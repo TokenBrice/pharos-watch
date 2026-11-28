@@ -169,6 +169,7 @@ type MakinaStrategyParams = LiveReserveAdapterParamsByKey["makina-strategy"];
 
 export interface MakinaMachineAccounting {
   aumUsd: number;
+  idleUsdcUsd?: number;
   accountedAt: number;
   blockNumber: number;
   blockTimestamp: number;
@@ -263,6 +264,7 @@ function redemptionTelemetryUnavailable(
 function buildMachineAccounting(args: {
   accountingDecimals: number;
   machineAumRaw: bigint | null;
+  idleUsdcUsd: number | null;
   machineAccountedAt: number | null;
   blockHeader: EvmBlockHeader | null;
   blockNumber: number;
@@ -277,6 +279,7 @@ function buildMachineAccounting(args: {
     args.machineAccountedAt > 0 && args.machineAccountedAt <= args.blockHeader.timestamp
     ? {
         aumUsd: machineAumUsd,
+        ...(args.idleUsdcUsd != null ? { idleUsdcUsd: args.idleUsdcUsd } : {}),
         accountedAt: args.machineAccountedAt,
         blockNumber: args.blockNumber,
         blockTimestamp: args.blockHeader.timestamp,
@@ -403,20 +406,6 @@ async function fetchMakinaRedemptionState(
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: same-block route state read failed");
     }
 
-    const accountingDecimals = params.accountingTokenDecimals ?? DEFAULT_ACCOUNTING_DECIMALS;
-    // The Machine accounting read is part of the same batch and does not need
-    // the reviewed AsyncRedeemer: keep it when only the redeemer proof fails.
-    const machineAccounting = buildMachineAccounting({
-      accountingDecimals,
-      blockHeader,
-      blockNumber,
-      nowSec: ctx?.nowSec ?? Math.floor(Date.now() / 1000),
-      machineAumRaw: decodeUint256Word(multicallResultByLabel(reads, "machine-last-total-aum")),
-      machineAccountedAt: readSafeOnchainNumber(decodeUint256Word(
-        multicallResultByLabel(reads, "machine-last-global-accounting-time"),
-      )),
-    });
-
     const redeemerMachine = decodeAddressWord(multicallResultByLabel(reads, "redeemer-machine"));
     if (redeemerMachine !== machineAddress) {
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: redeemer machine() does not match the configured Machine");
@@ -430,9 +419,26 @@ async function fetchMakinaRedemptionState(
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: Machine share token does not match the tracked DUSD contract");
     }
 
+    const accountingDecimals = params.accountingTokenDecimals ?? DEFAULT_ACCOUNTING_DECIMALS;
+    const machineIdleRaw = decodeUint256Word(multicallResultByLabel(reads, "machine-idle-usdc"));
+    const grossIdleCapacityUsd = machineIdleRaw == null ? null : finiteDecimalNumberFromBigInt(machineIdleRaw, accountingDecimals);
+    // The Machine accounting read is part of the same batch and does not need
+    // the reviewed AsyncRedeemer: keep it when only the redeemer proof fails.
+    const machineAccounting = buildMachineAccounting({
+      accountingDecimals,
+      idleUsdcUsd: grossIdleCapacityUsd,
+      blockHeader,
+      blockNumber,
+      nowSec: ctx?.nowSec ?? Math.floor(Date.now() / 1000),
+      machineAumRaw: decodeUint256Word(multicallResultByLabel(reads, "machine-last-total-aum")),
+      machineAccountedAt: readSafeOnchainNumber(decodeUint256Word(
+        multicallResultByLabel(reads, "machine-last-global-accounting-time"),
+      )),
+    });
+
     const beaconAddress = decodeAddressWord(beaconSlot);
     if (!beaconAddress) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: AsyncRedeemer proxy beacon was not resolved");
+      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: AsyncRedeemer proxy beacon was not resolved", machineAccounting);
     }
     const implementationRaw = await runAdapterIo(
       ctx,
@@ -469,7 +475,7 @@ async function fetchMakinaRedemptionState(
 
     const lockedSharesRaw = decodeUint256Word(multicallResultByLabel(reads, "redeemer-locked-shares"));
     if (lockedSharesRaw == null) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: locked DUSD share balance read failed");
+      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: locked DUSD share balance read failed", machineAccounting);
     }
     const queueDepthRaw = await fetchOnchainUint256({
       contract: machineAddress,
@@ -480,7 +486,7 @@ async function fetchMakinaRedemptionState(
       blockNumberOrTag: blockNumber,
     });
     if (queueDepthRaw == null) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: queued-share liability conversion failed");
+      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: queued-share liability conversion failed", machineAccounting);
     }
 
     const whitelistEnabled = decodeStrictBoolWord(multicallResultByLabel(reads, "redeemer-whitelist"));
@@ -495,7 +501,6 @@ async function fetchMakinaRedemptionState(
       multicallResultByLabel(reads, "redeemer-last-finalized-request-id"),
     ));
     const minimumRedeemRaw = decodeUint256Word(multicallResultByLabel(reads, "redeemer-min-redeem-amount"));
-    const machineIdleRaw = decodeUint256Word(multicallResultByLabel(reads, "machine-idle-usdc"));
     const reservedUnclaimedRaw = decodeUint256Word(multicallResultByLabel(reads, "redeemer-reserved-usdc"));
     if (
       whitelistEnabled == null ||
@@ -504,14 +509,12 @@ async function fetchMakinaRedemptionState(
       nextRequestId == null ||
       lastFinalizedRequestId == null ||
       minimumRedeemRaw == null ||
-      machineIdleRaw == null ||
       reservedUnclaimedRaw == null ||
       lastFinalizedRequestId >= nextRequestId
     ) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: route counters or balances failed validation");
+      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: route counters or balances failed validation", machineAccounting);
     }
 
-    const grossIdleCapacityUsd = finiteDecimalNumberFromBigInt(machineIdleRaw, accountingDecimals);
     const queueDepthUsd = finiteDecimalNumberFromBigInt(queueDepthRaw, accountingDecimals);
     const reservedUnclaimedUsdc = finiteDecimalNumberFromBigInt(reservedUnclaimedRaw, accountingDecimals);
     const lockedShares = finiteDecimalNumberFromBigInt(lockedSharesRaw, 18);
@@ -523,7 +526,7 @@ async function fetchMakinaRedemptionState(
       lockedShares == null ||
       minimumRedeemShares == null
     ) {
-      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: route amounts failed decimal normalization");
+      return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry unavailable: route amounts failed decimal normalization", machineAccounting);
     }
 
     return {
@@ -786,16 +789,43 @@ export function adaptMakinaStrategyReserves(
     });
   }
 
-  const netReserveUsd = [...buckets.values()].reduce((sum, bucket) => sum + bucket.value, 0);
-  if (!Number.isFinite(netReserveUsd) || netReserveUsd <= 0) {
+  const rawAllocationNetUsd = [...buckets.values()].reduce((sum, bucket) => sum + bucket.value, 0);
+  if (!Number.isFinite(rawAllocationNetUsd) || rawAllocationNetUsd <= 0) {
     throw new Error("makina-strategy produced zero net reserve value");
   }
-  const reconciliationDiffPct = Math.abs(netReserveUsd - currentAumUsd) / currentAumUsd * 100;
   const reconciliationTolerancePct =
     params.reconciliationTolerancePct ?? DEFAULT_RECONCILIATION_TOLERANCE_PCT;
+  const machineAccounting = redemptionState?.machineAccounting ?? sameRunMachineAccounting;
+  const machineIdleUsdcUsd = machineAccounting?.idleUsdcUsd ?? 0;
+  let addedMachineIdleUsdcUsd = 0;
+  if (machineAccounting && machineIdleUsdcUsd > 0) {
+    const rawShortfall = machineAccounting.aumUsd - rawAllocationNetUsd;
+    const toleranceUsd = machineAccounting.aumUsd * reconciliationTolerancePct / 100;
+    const allocatedEthereumUsdc = allocationData.base_tokens
+      .filter(({ token }) => token?.chainId === "1" && isKnownAccountingToken(token))
+      .reduce((sum, row) => sum + row.accounting_token_value, 0);
+    // Require a cent-level match to the missing balance and reject ambiguous existing USDC coverage.
+    if (rawShortfall > toleranceUsd && Math.abs(rawShortfall - machineIdleUsdcUsd) <= Math.min(toleranceUsd, 0.01)
+      && allocatedEthereumUsdc < machineIdleUsdcUsd) {
+      const machineIdleUsdc = {
+        key: "machine-idle-usdc",
+        sourceKey: "makina:machine-idle-usdc",
+        name: "Machine idle Ethereum USDC",
+        risk: "low",
+        kind: "base-token",
+        coinId: "usdc-circle",
+        depType: "collateral",
+      } as const;
+      pushBucket(assetBuckets, machineIdleUsdc, machineIdleUsdcUsd);
+      grossAssetsUsd += machineIdleUsdcUsd;
+      chainTotals.set("1", (chainTotals.get("1") ?? 0) + machineIdleUsdcUsd);
+      addedMachineIdleUsdcUsd = machineIdleUsdcUsd;
+    }
+  }
+  const netReserveUsd = rawAllocationNetUsd + addedMachineIdleUsdcUsd;
+  const reconciliationDiffPct = Math.abs(netReserveUsd - currentAumUsd) / currentAumUsd * 100;
   let reconciliationAumUsd = currentAumUsd;
   let reconciliationKind = "allocation-net-value-equals-current-aum";
-  const machineAccounting = redemptionState?.machineAccounting ?? sameRunMachineAccounting;
   const onchainDiffPct = machineAccounting
     ? Math.abs(netReserveUsd - machineAccounting.aumUsd) / machineAccounting.aumUsd * 100
     : null;
@@ -855,8 +885,8 @@ export function adaptMakinaStrategyReserves(
   const positiveBuckets = [...assetBuckets.values()].filter((bucket) => bucket.value > 0);
   const unknownBuckets = positiveBuckets.filter((bucket) => bucket.kind === "unknown");
   const knownBuckets = positiveBuckets.filter((bucket) => bucket.kind !== "unknown");
-  const major = knownBuckets.filter((bucket) => (bucket.value / grossAssetsUsd) * 100 >= otherThresholdPct);
-  const minor = knownBuckets.filter((bucket) => (bucket.value / grossAssetsUsd) * 100 < otherThresholdPct);
+  const major = knownBuckets.filter((bucket) => bucket.key === "machine-idle-usdc" || (bucket.value / grossAssetsUsd) * 100 >= otherThresholdPct);
+  const minor = knownBuckets.filter((bucket) => bucket.key !== "machine-idle-usdc" && (bucket.value / grossAssetsUsd) * 100 < otherThresholdPct);
   const displayedBuckets = [
     ...major,
     ...(minor.length > 0 ? [makeOtherBucket(minor)] : []),
@@ -933,6 +963,8 @@ export function adaptMakinaStrategyReserves(
         compositionDenominatorUsd: grossAssetsUsd,
         financingScope: "unallocated-protocol-debt",
         netAumUsd: netReserveUsd,
+        rawAllocationNetUsd,
+        addedMachineIdleUsdcUsd,
         financingBuckets: [...financingBuckets.values()].map((bucket) => ({
           key: bucket.key,
           name: bucket.name,

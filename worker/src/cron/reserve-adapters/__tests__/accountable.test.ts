@@ -167,6 +167,21 @@ describe("adaptAccountableDashboard", () => {
     expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-08-24T07:31:16Z") / 1000);
   });
 
+  it("links Yuzu's direct Sky USDS bucket and retains the signed Ethena leg", async () => {
+    const result = await runAccountablePayload(config, makeTimestampedYuzuPayload({
+      exposure_split: {
+        "[Sky]_USDS": { "": 250 }, "[Sky]_USDS_Staking": { "": 1_000 }, "[Ethena]_sUSDe_Loop": { "": -250 },
+      },
+    }));
+    expect(result.slices).toContainEqual(expect.objectContaining({
+      name: "Sky USDS", sourceKey: "accountable:yuzu:deployment:sky-usds",
+      coinId: "usds-sky", depType: "collateral", risk: "low", pct: 20,
+    }));
+    expect(result.slices).toContainEqual(expect.objectContaining({ coinId: "susds-sky", pct: 80 }));
+    expect(result.metadata?.signedBucketNames).toEqual(["[Ethena]_sUSDe_Loop"]);
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "signed-negative-bucket", effect: "degraded" }));
+  });
+
   it("still degrades material unseen Yuzu buckets after the reviewed October label additions", async () => {
     const result = await runAccountablePayload(yzusd.liveReservesConfig as LiveReservesConfig, makeTimestampedYuzuPayload({
       exposure_split: { "[Sky]_sUSDS_Loop": { "": 800 }, "[Unreviewed]_New_Loop": { "": 200 } },
@@ -452,6 +467,22 @@ describe("adaptAccountableDashboard", () => {
     ]);
     expect(result.warnings?.some((warning) => warning.code === "unmapped-bucket")).not.toBe(true);
     expect(result.slices.every((slice) => slice.coinId == null && slice.depType == null && slice.assetClass == null)).toBe(true);
+  });
+
+  it.each([
+    [null, "expected a JSON object"],
+    [{ res: "upstream-debug-secret" }, "non-ok res status (string)"],
+    [{ res: "ok", data: {} }, "missing or non-object data.reserves field"],
+  ])("reports XGLD's invalid envelope without emitting upstream values", async (payload, reason) => {
+    await expect(runAdapter("accountable", "xgld-unitas", {
+      network: { json: { [xgld.liveReservesConfig.inputs.primary.url]: payload } },
+    })).rejects.toThrow(new Error(`Accountable dashboard returned an invalid response: ${reason} (HTTP 200, JSON)`));
+  });
+
+  it("distinguishes an XGLD HTML response from a JSON envelope mismatch", async () => {
+    await expect(runAdapter("accountable", "xgld-unitas", {
+      network: { html: { [xgld.liveReservesConfig.inputs.primary.url]: "<html>Sign in</html>" } },
+    })).rejects.toThrow("JSON parse failed (HTTP 200, HTML)");
   });
 
   it("maps XGLD's reviewed gross location labels without claiming net backing or custody", async () => {
@@ -1069,6 +1100,24 @@ describe("adaptAccountableDashboard", () => {
     expect(dust.coinId).toBeUndefined();
     expect(result.slices.find((slice) => slice.sourceKey === "accountable:tori:ethereum:ausd-unverified")?.coinId).toBeUndefined();
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 10);
+  });
+
+  it("allows only Tori's explicitly private zero when the other mapped values reconcile to the cent", () => {
+    const bucket = "Delta-Neutral Equity Arbitrage";
+    const payload = dashboardPayload({
+      ts: "2026-11-28T18:00:00Z", collateralization: 1,
+      assetBreakdown: { [bucket]: { [bucket]: { status: "private", value: 0 } }, "Money Markets": 73_811_335.88 },
+      reserves: { total_reserves: 73_811_335.88, total_supply: 73_811_335.88 },
+    });
+    const result = adaptAccountableDashboard(payload, toriParams, "trusd-tori");
+    expect(result.metadata?.privateZeroMappedBucket).toBe(bucket);
+    expect(result.slices).toHaveLength(1);
+    expect(() => adaptAccountableDashboard(payload, toriParams, "other-coin")).toThrow("mapped bucket has zero value");
+    payload.data.reserves.total_reserves += 0.02;
+    expect(() => adaptAccountableDashboard(payload, toriParams, "trusd-tori")).toThrow("mapped bucket has zero value");
+    payload.data.reserves.total_reserves = 73_811_345.88;
+    payload.data.assetBreakdown[bucket][bucket].value = 10;
+    expect(adaptAccountableDashboard(payload, toriParams, "trusd-tori").slices).toHaveLength(2);
   });
 
   it("maps the Monad AUSD/Morpho leaf instead of publishing the raw chain path", () => {

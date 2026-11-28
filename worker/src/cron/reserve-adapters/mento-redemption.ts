@@ -344,21 +344,34 @@ function loadMentoExchangeIds(
   );
 }
 
-function loadMentoPoolExchange(
+function loadMentoPoolExchanges(
   params: MentoBrokerPoolParams,
-  exchangeId: `0x${string}`,
+  exchangeIds: readonly `0x${string}`[],
   callOptions: MentoPoolCallOptions,
-): Promise<MentoPoolExchange | null> {
+): Promise<Array<{ exchangeId: `0x${string}`; pool: MentoPoolExchange }>> {
   return loadCachedMentoPoolRead(
-    mentoPoolCacheKey(params, callOptions, `exchange:${exchangeId}`),
+    mentoPoolCacheKey(params, callOptions, "exchanges"),
     callOptions,
-    async () => decodePoolExchange(await fetchOnchainRawCall({
-      ...callOptions,
-      contract: MENTO_BIPOOL_MANAGER_ADDRESS,
-      data: `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${exchangeId.slice(2)}`,
-    })),
+    async () => {
+      const results = await fetchOnchainMulticall3({
+        ...callOptions,
+        multicallBatchSize: 16,
+        calls: exchangeIds.map((exchangeId) => ({
+          label: exchangeId,
+          contract: MENTO_BIPOOL_MANAGER_ADDRESS,
+          data: `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${exchangeId.slice(2)}`,
+          allowFailure: true,
+        })),
+      });
+      if (!results) throw new Error("mento broker-pool: BiPoolManager exchange discovery multicall failed");
+      return exchangeIds.flatMap((exchangeId, index) => {
+        const result = results[index];
+        const pool = result?.label === exchangeId && result.success ? decodePoolExchange(result.returnData) : null;
+        return pool ? [{ exchangeId, pool }] : [];
+      });
+    },
     // Fixed nested ABI record: three addresses, one bytes32 and seven uint256s.
-    2_048,
+    exchangeIds.length * 2_048,
   );
 }
 
@@ -376,7 +389,21 @@ async function fetchMentoBrokerPoolRedemption(
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
-  const plan = await pinnedBlockPlan({ chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl });
+  const readPhase = async <T>(phase: string, read: () => Promise<T>): Promise<T> => {
+    try {
+      const result = await read();
+      throwIfAborted(signal);
+      return result;
+    } catch (error) {
+      if (signal.aborted && signal.reason instanceof Error && signal.reason.message === "mento-redemption-timeout") {
+        throw new Error(`mento-redemption-timeout during broker-pool ${phase}`);
+      }
+      throw error;
+    }
+  };
+  const plan = await readPhase("block pin", () => pinnedBlockPlan({
+    chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+  }));
   const callOptions = {
     signal,
     ctx: plan.ctx,
@@ -387,32 +414,8 @@ async function fetchMentoBrokerPoolRedemption(
     chain: CELO_ONCHAIN_INPUT.chain,
   };
 
-  const exchangeIds = await loadMentoExchangeIds(params, callOptions);
-  const poolExchanges: Array<{ exchangeId: `0x${string}`; pool: MentoPoolExchange }> = [];
-  const matchedPoolIndexes = new Set<number>();
-  for (const exchangeId of exchangeIds) {
-    throwIfAborted(signal);
-    const poolExchange = await loadMentoPoolExchange(params, exchangeId, callOptions);
-    if (!poolExchange) continue;
-
-    let matchedExchange = false;
-    for (const [index, poolConfig] of params.pools.entries()) {
-      if (matchedPoolIndexes.has(index)) continue;
-      const selfAddress = poolConfig.selfTokenAddress.toLowerCase();
-      const counterAddress = poolConfig.counterAsset.address.toLowerCase();
-      const asset0 = poolExchange.asset0.toLowerCase();
-      const asset1 = poolExchange.asset1.toLowerCase();
-      if (
-        (asset0 === selfAddress && asset1 === counterAddress) ||
-        (asset0 === counterAddress && asset1 === selfAddress)
-      ) {
-        matchedPoolIndexes.add(index);
-        matchedExchange = true;
-      }
-    }
-    if (matchedExchange) poolExchanges.push({ exchangeId, pool: poolExchange });
-    if (matchedPoolIndexes.size === params.pools.length) break;
-  }
+  const exchangeIds = await readPhase("exchange enumeration", () => loadMentoExchangeIds(params, callOptions));
+  const poolExchanges = await readPhase("exchange discovery", () => loadMentoPoolExchanges(params, exchangeIds, callOptions));
 
   let capacityUsd = 0;
   let maxFeeBps: number | null = null;
@@ -431,13 +434,15 @@ async function fetchMentoBrokerPoolRedemption(
     });
     if (!match) {
       throw new Error(
-        `mento broker-pool: no matching BiPoolManager exchange for ${poolConfig.selfTokenAddress}/${poolConfig.counterAsset.address}`,
+        `mento broker-pool: no matching BiPoolManager exchange for ${poolConfig.selfTokenAddress}/${poolConfig.counterAsset.address}`
+          + ` (decoded ${poolExchanges.length}/${exchangeIds.length} rows)`,
       );
     }
     if (match.pool.config.spread >= MENTO_POOL_SPREAD_FIXIDITY_SCALE) {
       throw new Error("mento broker-pool: invalid spread");
     }
-    const observation = await observeBrokerCapacity(match.exchangeId, match.pool, selfAddress, counterAddress, callOptions);
+    const observation = await readPhase(`capacity observation for ${match.exchangeId}`, () =>
+      observeBrokerCapacity(match.exchangeId, match.pool, selfAddress, counterAddress, callOptions));
     capacityUsd += observation.capacityUsd;
     closedReason ??= observation.closedReason;
     settlementDelaySec = Math.max(settlementDelaySec, observation.settlementDelaySec ?? 0);

@@ -34,6 +34,7 @@ interface MentoReserveEntry {
   symbol: string;
   percent: number;
   chain?: string;
+  address?: unknown;
 }
 
 interface MentoCdpTroveEntry {
@@ -48,6 +49,7 @@ interface MentoReserveApiAsset {
   symbol?: unknown;
   percentage?: unknown;
   chain?: unknown;
+  address?: unknown;
 }
 
 interface MentoCdpTroveApiEntry {
@@ -138,14 +140,6 @@ const TOKEN_CONFIG: Record<string, TokenConfig> = {
     coinId: "susds-sky",
     stableLike: true,
   },
-  sfrxUSD: {
-    key: "sfrxUSD",
-    name: "sfrxUSD (Staked Frax USD, Celo OFT)",
-    risk: "medium",
-    coinId: "sfrxusd-frax",
-    stableLike: true,
-    intermediary: { kind: "bridge", label: "sfrxUSD (LayerZero OFT)", chain: "celo", contract: "0x00000000fD8C4B8A413A06821456801295921a71", verified: true, sourceUrl: "https://github.com/mento-protocol/mento-analytics-api/blob/main/src/api/reserve/config/assets.config.ts" },
-  },
   EURC: {
     key: "EURC",
     name: "EURC (Circle euro stablecoin)",
@@ -234,6 +228,25 @@ const TOKEN_CONFIG: Record<string, TokenConfig> = {
   },
 };
 
+const SFRXUSD_REPRESENTATIONS = {
+  celo: {
+    key: "sfrxUSD",
+    name: "sfrxUSD (Staked Frax USD, Celo OFT)",
+    risk: "medium",
+    coinId: "sfrxusd-frax",
+    stableLike: true,
+    address: "0x00000000fD8C4B8A413A06821456801295921a71",
+    intermediary: { kind: "bridge", label: "sfrxUSD (LayerZero OFT)", chain: "celo", contract: "0x00000000fD8C4B8A413A06821456801295921a71", verified: true, sourceUrl: "https://github.com/mento-protocol/mento-analytics-api/blob/main/src/api/reserve/config/assets.config.ts" },
+  },
+  ethereum: {
+    key: "sfrxUSD-ethereum",
+    name: "sfrxUSD (Staked Frax USD, Ethereum)",
+    risk: "medium",
+    coinId: "sfrxusd-frax",
+    stableLike: true,
+    address: "0xcf62F905562626CfcDD2261162a51fd02Fc9c5b6",
+  },
+} satisfies Record<string, TokenConfig & { address: string }>;
 
 const CDP_COLLATERAL_CONFIG: Record<string, TokenConfig & { depType: ReserveSlice["depType"] }> = {
   USDm: {
@@ -264,7 +277,12 @@ export function parseMentoReserveComposition(payload: unknown): MentoReserveEntr
   const assets = getCollateralAssets(payload);
   const entries = assets.flatMap((asset) => (
     typeof asset.symbol === "string" && typeof asset.percentage === "number"
-      ? [{ symbol: asset.symbol, percent: asset.percentage, ...(typeof asset.chain === "string" ? { chain: asset.chain } : {}) }]
+      ? [{
+          symbol: asset.symbol,
+          percent: asset.percentage,
+          ...(typeof asset.chain === "string" ? { chain: asset.chain } : {}),
+          ...("address" in asset ? { address: asset.address } : {}),
+        }]
       : []
   ));
 
@@ -447,11 +465,19 @@ export function adaptMentoReserveComposition(payload: unknown, sourceTimestamp: 
 
   let stablePct = 0;
   for (const entry of entries) {
-    const reviewed = TOKEN_CONFIG[entry.symbol];
-    const config = reviewed?.intermediary && entry.chain !== reviewed.intermediary.chain
-      ? undefined
-      : reviewed;
-    if (reviewed?.intermediary && !config) {
+    const representation: (TokenConfig & { address: string }) | undefined =
+      entry.symbol === "sfrxUSD" && (entry.chain === "celo" || entry.chain === "ethereum")
+        ? SFRXUSD_REPRESENTATIONS[entry.chain]
+        : undefined;
+    const reviewed = representation ?? TOKEN_CONFIG[entry.symbol];
+    const expectedAddress = representation?.address ?? reviewed?.intermediary?.contract;
+    // The analytics feed identifies these assets by chain and symbol. Check the token address when supplied.
+    const addressMatches = entry.address === undefined || !expectedAddress ||
+      (typeof entry.address === "string" && entry.address.toLowerCase() === expectedAddress.toLowerCase());
+    const config = addressMatches && (!reviewed?.intermediary || entry.chain === reviewed.intermediary.chain)
+      ? reviewed
+      : undefined;
+    if ((entry.symbol === "sfrxUSD" || reviewed?.intermediary) && !config) {
       warnings.push(reserveInfoWarning("unverified-mento-representation", `Unverified ${entry.symbol} representation on ${entry.chain}; canonical linkage withheld.`));
     }
     if (!config) {

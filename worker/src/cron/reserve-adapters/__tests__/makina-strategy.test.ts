@@ -320,6 +320,46 @@ describe("makina-strategy adapter", () => {
     expect(result.metadata?.sourceTimestamp).toBe(1791278963);
   });
 
+  it("adds only a separately proven Machine idle balance to material AUM shortfalls", () => {
+    const strategy = structuredClone(STRATEGY_FIXTURE);
+    strategy.data.aum = strategy.data.lastReportedAum = "1641902466037";
+    const allocations = structuredClone(ALLOCATIONS_FIXTURE);
+    allocations.data.base_tokens = [{ ...allocations.data.base_tokens[0], accounting_token_value: "576515" }];
+    allocations.data.positions = [{ ...allocations.data.positions[0], value: "1632007890598" }];
+    const machineAccounting = {
+      aumUsd: 1_641_902.466037, idleUsdcUsd: 9_894.000001,
+      accountedAt: 1785310740, blockNumber: 26515334, blockTimestamp: 1785311000,
+    };
+    const state = { ...REDEMPTION_STATE, machineAccounting, grossIdleCapacityUsd: 9_894.000001, capacityUsd: 6_789.110022 };
+    const adapt = () => adaptMakinaStrategyReserves(strategy, allocations, PARAMS, state);
+
+    const omitted = adapt();
+    expect(omitted.metadata?.totalReserveUsd).toBeCloseTo(1_641_902.467114, 6);
+    expect(omitted.metadata?.details).toMatchObject({
+      rawAllocationNetUsd: expect.closeTo(1_632_008.467113, 6),
+      addedMachineIdleUsdcUsd: 9_894.000001,
+    });
+    expect(omitted.slices).toContainEqual(expect.objectContaining({
+      sourceKey: "makina:machine-idle-usdc", coinId: "usdc-circle", pct: expect.closeTo(0.602593647, 6),
+    }));
+    expect(omitted.metadata?.sourceTimestamp).toBe(1785310739);
+    expect(omitted.metadata?.redemption).toMatchObject({
+      capacityUsd: 6_789.110022, routeStatus: "open", settlementBoundUnproven: true,
+    });
+
+    allocations.data.base_tokens[0].accounting_token_value = "9894576516";
+    const included = adapt();
+    expect(included.metadata?.totalReserveUsd).toBeCloseTo(1_641_902.467114, 6);
+    expect(included.metadata?.details?.addedMachineIdleUsdcUsd).toBe(0);
+    expect(included.slices.some((slice) => slice.sourceKey === "makina:machine-idle-usdc")).toBe(false);
+
+    allocations.data.positions[0].value = "1622113890597"; // Same shortfall, yet the API already has the USDC.
+    expect(adapt).toThrow(/differs from onchain Machine AUM/);
+    allocations.data.base_tokens[0].accounting_token_value = "576515";
+    allocations.data.positions[0].value = "1632006890598"; // Adjusted total would still be $1 short.
+    expect(adapt).toThrow(/differs from onchain Machine AUM/);
+  });
+
   it("rejects onchain disagreement even when an older API AUM matches", () => {
     expect(() => adaptMakinaStrategyReserves(STRATEGY_FIXTURE, ALLOCATIONS_FIXTURE, PARAMS, {
       ...REDEMPTION_STATE,
