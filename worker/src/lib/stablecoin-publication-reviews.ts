@@ -221,6 +221,30 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 10, 25, 10, 33) / 1000,
     expiresAt: Date.UTC(2026, 11, 9, 10, 33) / 1000,
   },
+  {
+    stablecoinId: "hollar-hydrated",
+    owner: "ops",
+    reason: "CoinGecko Pro's $0.997624 quote has been frozen since 2026-11-28 01:36:34 UTC, beyond the 15-minute budget. DefiLlama's list and price API have no quote and D1 has zero eligible DEX pools. DefiLlama shows $2.01M in HOLLAR-aUSDT and $1.74M in HOLLAR-aUSDC, and the Hydration EMA at block 17,547,747 reads $0.99873326 without a quote observation clock. Ops rechecks for an admitted dated source by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/simple/price?ids=hydrated-dollar&vs_currencies=usd&include_last_updated_at=true",
+      "https://defillama.com/token/HOLLAR",
+      "https://github.com/galacticcouncil/hydration-node/blob/master/runtime/hydradx/src/evm/precompiles/chainlink_adapter.rs",
+    ],
+    reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
+    expiresAt: Date.UTC(2026, 11, 5, 18, 30) / 1000,
+  },
+  {
+    stablecoinId: "tryb-bilira",
+    owner: "ops",
+    reason: "CoinGecko Pro's $0.01950153 quote has been frozen since 2026-11-21 07:42:35 UTC, over the 168-hour low-volume window, with $2.02 of 24-hour volume and no tickers. DefiLlama has no quote, Ethereum TRYB/3Crv holds $1,259.66 with zero 24-hour volume, and Avalanche pools hold under $100. Ops rechecks for an admitted dated source by expiry under the existing TRY FX and price bounds.",
+    sources: [
+      "https://api.coingecko.com/api/v3/coins/bilira/tickers",
+      "https://www.geckoterminal.com/eth/pools/0x51bcba35e5fa277592cea83ad14408a0963b86f8",
+      "https://coins.llama.fi/prices/current/coingecko:bilira",
+    ],
+    reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
+    expiresAt: Date.UTC(2026, 11, 12, 18, 30) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

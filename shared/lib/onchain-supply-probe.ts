@@ -526,6 +526,15 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "moveusd-cfx": {
     repairContracts: [{ chain: "solana", dropoutRepair: "registry" }],
   },
+  // Brale's native stock was reviewed on 2026-11-28 at Solana slot 475048086
+  // (9 decimals) and Polygon block 98122464 (18 decimals).
+  // https://brale.network/valuetype/sbc
+  "sbc-brale": {
+    repairContracts: [
+      { chain: "solana", dropoutRepair: "registry" },
+      { chain: "polygon", dropoutRepair: "registry" },
+    ],
+  },
   // Curve satellites lock Ethereum shares; reallocate, never add their stock.
   // Reviewed 2026-11-04: canonical stock / CG cap = 0.953799 at $1.11/share.
   "scrvusd-curve": {
@@ -710,7 +719,7 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
     aggregateContracts: [
       { chain: "ethereum" },
       { chain: "base" },
-      { chain: "arbitrum" },
+      { chain: "arbitrum", allowZeroSupply: true }, // Observed zero at Arbitrum block 528337782.
       { chain: "avalanche" },
       supplyProbeChain("plume"),
       { chain: "bsc" },
@@ -825,8 +834,8 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   "dusd-dialectic": {
     aggregateContracts: [
       { chain: "ethereum" },
-      // override: retain this asset's reviewed primary-only supply profile.
-      supplyProbeChain("ink", { fallbackRpcUrl: undefined }),
+      // PublicNode read 3,083.23868026 shares at Ink block 62387803.
+      supplyProbeChain("ink", { fallbackRpcUrl: "https://ink-rpc.publicnode.com" }),
     ],
     canonicalSupplyChain: "ethereum",
   },

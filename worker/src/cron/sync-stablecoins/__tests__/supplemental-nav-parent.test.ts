@@ -13,14 +13,14 @@ import susdc from "@shared/data/stablecoins/coins/susdc-spark-v1.json";
 import armusdcs from "@shared/data/stablecoins/coins/armusdcs-wintermute.json";
 import usdc from "@shared/data/stablecoins/coins/usdc-circle.json";
 
-const mocks = vi.hoisted(() => ({ resolveNav: vi.fn(), onChainMcap: vi.fn(), evmCall: vi.fn() }));
+const mocks = vi.hoisted(() => ({ resolveNav: vi.fn(), onChainMcap: vi.fn(), evmCall: vi.fn(), fetchPrices: vi.fn() }));
 
 vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
   stablecoins: [syzusd, yzusd, ybold, bold, susdc, armusdcs, { ...usdc, contracts: [] }].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
 }));
 vi.mock("../../../lib/fetch-retry", async (importOriginal) => ({
   ...(await importOriginal<typeof FetchRetry>()),
-  fetchTextWithRetry: async () => ({ response: Response.json({ coins: {} }), body: '{"coins":{}}' }),
+  fetchTextWithRetry: mocks.fetchPrices,
 }));
 vi.mock("../../../lib/authoritative-price-sources", async () => {
   const { getFreshSingleSourceNavParentId } = await import("../../../lib/authoritative-price-sources/erc4626-nav");
@@ -41,7 +41,15 @@ import { resolveVaultNavSupplyPrice } from "../../../lib/authoritative-price-sou
 
 const NOW_SEC = 1_793_268_940;
 const nowSec = () => NOW_SEC;
-beforeEach(() => { vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000); });
+const YUZU_PLASMA_KEY = "plasma:0x6695c0f8706c5ace3bdf8995073179cca47926dc";
+const contractQuote = { price: 0.999, timestamp: NOW_SEC - 60, confidence: 1, symbol: "yzUSD" };
+const llamaPrices = (coins: Record<string, object> = {}) => ({
+  response: Response.json({ coins }), body: JSON.stringify({ coins }),
+});
+beforeEach(() => {
+  vi.spyOn(Date, "now").mockReturnValue(NOW_SEC * 1000);
+  mocks.fetchPrices.mockReset().mockResolvedValue(llamaPrices());
+});
 afterEach(() => { vi.restoreAllMocks(); });
 const parentQuote = (ageSec: number, usd = 1): CoinGeckoMcapData => ({
   "yuzu-usd": { usd, usd_market_cap: 50_000_000, last_updated_at: nowSec() - ageSec },
@@ -53,7 +61,7 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
     mocks.resolveNav.mockReset().mockImplementation(async (id: string, parents: ReadonlyMap<string, PeggedAsset>) =>
       id === "syzusd-yuzu" && parents.has("yzusd-yuzu") ? { price: 1.05, source: "coingecko", confidence: "single-source" } : null);
     mocks.onChainMcap.mockReset().mockImplementation(async (_meta: unknown, price: number) => ({
-      mcap: 1_000_000 * price, supplySource: "onchain-total-supply", observedAt: nowSec() - 30,
+      mcap: 1_000_000 * price, nativeSupply: 1_000_000, supplySource: "onchain-total-supply", observedAt: nowSec() - 30,
       chainCirculating: { Plasma: { chainId: "plasma", current: 1_000_000 * price } },
     }));
   });
@@ -62,6 +70,7 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
     expect(FIAT_CG_NAV_PARENT_METAS.map((meta) => [meta.id, meta.geckoId])).toEqual([
       ["yzusd-yuzu", "yuzu-usd"], ["bold-liquity", "liquity-bold-2"], ["usdc-circle", "usd-coin"],
     ]);
+    mocks.fetchPrices.mockResolvedValue(llamaPrices({ [YUZU_PLASMA_KEY]: contractQuote }));
     const [asset] = await fetchFiatCoinGeckoTokens(parentQuote(60));
     expect(parentPassed().get("yzusd-yuzu")).toEqual({
       id: "yzusd-yuzu", name: yzusd.name, symbol: yzusd.symbol, price: 1, priceSource: "coingecko",
@@ -70,6 +79,38 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
     });
     expect(asset).toMatchObject({ id: "syzusd-yuzu", circulating: { peggedUSD: 1_050_000 }, supplySource: "onchain-total-supply" });
     expect(asset!.price ?? null).toBeNull();
+  });
+
+  it("values syzUSD stock from its exact Plasma parent quote when direct CoinGecko is stale", async () => {
+    mocks.fetchPrices.mockResolvedValue(llamaPrices({ [YUZU_PLASMA_KEY]: contractQuote }));
+    mocks.resolveNav.mockImplementation(resolveVaultNavSupplyPrice);
+    mocks.evmCall.mockReset().mockResolvedValue(`0x${(1_050n * 10n ** 15n).toString(16).padStart(64, "0")}`);
+    const [asset] = await fetchFiatCoinGeckoTokens(parentQuote(901));
+
+    expect(mocks.fetchPrices.mock.calls[0]?.[0]).toContain(YUZU_PLASMA_KEY);
+    expect(mocks.fetchPrices.mock.calls[0]?.[0]).not.toContain("monad:");
+    expect(parentPassed().get(yzusd.id)).toMatchObject({
+      price: contractQuote.price, priceSource: "defillama-contract", priceConfidence: "single-source",
+      priceObservedAt: contractQuote.timestamp, priceObservedAtMode: "upstream",
+    });
+    expect(asset).toMatchObject({
+      id: syzusd.id, circulating: { peggedUSD: 1_000_000 * (1.05 * contractQuote.price) },
+      supplySource: "onchain-total-supply",
+      valuationPriceUsd: 1.05 * contractQuote.price, valuationObservedAtSec: contractQuote.timestamp,
+    });
+    expect(asset!.price ?? null).toBeNull();
+  });
+
+  it.each([
+    { timestamp: undefined }, { timestamp: NOW_SEC - 3 * 3600 - 1 }, { timestamp: NOW_SEC + 601 },
+    { symbol: "SYZUSD" }, { confidence: 0.79 }, { price: 5 }, { price: 1 },
+  ])("rejects a failed exact-contract parent admission (%j)", async (invalid) => {
+    mocks.fetchPrices.mockResolvedValue(llamaPrices({
+      [YUZU_PLASMA_KEY]: { ...contractQuote, ...invalid },
+      "coingecko:yuzu-usd": { price: 1, symbol: "yzUSD", confidence: 1 },
+    }));
+    expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
+    expect(parentPassed().has(yzusd.id)).toBe(false);
   });
 
   it("keeps each vault's parent admission separate", async () => {

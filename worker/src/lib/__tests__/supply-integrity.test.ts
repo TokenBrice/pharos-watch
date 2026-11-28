@@ -480,8 +480,21 @@ describe("supply integrity", () => {
     expect(JSON.parse((select.get(SUPPLY_INTEGRITY_CONFIRM_KEY) as { value: string }).value)).toEqual({});
   });
 
+  it.each([
+    ["onyc-onre", 262_539_136.15],
+    ["senpyusdmwin-sentora", 197_382.88],
+  ] as const)("clears the held drift at %s's reviewed cache level", async (id, current) => {
+    const review = REVIEWED_SUPPLY_VALUE_REBASELINES.find(({ stablecoinId }) => stablecoinId === id)!;
+    const previous = current * 3;
+    expect(review.expiresAt - review.reviewedAt).toBe(14 * 86400);
+    const report = await loadReport({
+      assets: [{ id, current, previous }],
+      confirmState: { "value-drift": { signature: "x", runs: 2, held: { [id]: previous } } },
+    }, review.reviewedAt);
+    expect(report.value).toMatchObject({ driftFindings: [], heldDriftFindings: [], heldDriftBaselines: {} });
+  });
+
   it("honours reviewed re-baselines", async () => {
-    expect(REVIEWED_SUPPLY_VALUE_REBASELINES).toEqual([]);
     const start = Date.parse("2026-11-23T12:54:00Z") / 1000;
     const review = (stablecoinId: string, baselineUsd: number) =>
       ({ stablecoinId, baselineUsd, reviewedAt: start, expiresAt: start + 7 * 86400, evidenceUrls: [], reason: "fixture" });

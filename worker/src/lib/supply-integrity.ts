@@ -45,7 +45,32 @@ export interface ReviewedSupplyValueRebaseline {
   reason: string;
 }
 
-export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [];
+export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueRebaseline[] = [
+  {
+    stablecoinId: "onyc-onre",
+    baselineUsd: 263058078.65620826,
+    reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
+    expiresAt: Date.UTC(2026, 11, 12, 18, 30) / 1000,
+    evidenceUrls: [
+      "https://explorer.solana.com/address/BuPMet2URHuTVKSHpj32AjsXxHgdsqeA1i82dr1b4Mi5",
+      "https://github.com/onre-finance/onre-sol/blob/master/docs/INTEGRATION_GUIDE.md",
+      "https://api.llama.fi/protocol/onre",
+    ],
+    reason: "Finalized Solana slot 475,042,765 shows 224,740,447.284 ONyc net circulating (249.73M minted less 24.99M excluded), consistent with the issuer V2 market-stats PDA's $263.06M NAV and CoinGecko Pro cap. DefiLlama's separate $287.5M–$292.4M protocol TVL corroborates the corrected circulating perimeter.",
+  },
+  {
+    stablecoinId: "senpyusdmwin-sentora",
+    baselineUsd: 197379.80901800605,
+    reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
+    expiresAt: Date.UTC(2026, 11, 12, 18, 30) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/tx/0x987a6430340aa374b73aacab214463b8ea8c6c909deaf87fb5f311192a784da1",
+      "https://app.morpho.org/ethereum/vault/0x7cbcfc4f64be199ede6db1d916ddcdb69f666b57",
+      "https://etherscan.io/block/26515221",
+    ],
+    reason: "The Morpho vault withdrawal on 2026-11-25 at 12:32:35 UTC paid 527,373.44 PYUSD and burned 524,312.35 shares. At Ethereum block 26,515,221, totalAssets read 197,374.48 PYUSD worth $197,379.81 at $1.000027 per PYUSD.",
+  },
+];
 
 export interface ReviewedSupplyCarry {
   stablecoinId: string;

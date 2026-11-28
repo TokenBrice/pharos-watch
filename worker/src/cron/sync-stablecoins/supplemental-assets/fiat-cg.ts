@@ -35,6 +35,7 @@ import {
   resolveSupplementalPrice,
   toPositiveFiniteNumber,
   type CoinGeckoMcapData,
+  type SupplementalPriceResolution,
 } from "./shared";
 
 // BUIDL and reviewed non-commodity preferred-native assets retain DefiLlama detail/history
@@ -52,10 +53,15 @@ export const FIAT_CG_NAV_PARENT_METAS = [...new Map(FIAT_CG_METAS.flatMap((meta)
   const parent = parentId ? ACTIVE_META_BY_ID.get(parentId) : undefined;
   return parent?.geckoId ? [[parent.id, parent] as const] : [];
 })).values()];
+const YUZU_NAV_PARENT = FIAT_CG_NAV_PARENT_METAS.find(({ id }) => id === "yzusd-yuzu");
+const YUZU_NAV_PARENT_CHAIN = "plasma";
+const YUZU_NAV_PARENT_CONTRACT_KEY = YUZU_NAV_PARENT
+  ? getSupplementalDefiLlamaContractPriceKey(YUZU_NAV_PARENT, YUZU_NAV_PARENT_CHAIN)
+  : null;
 
 /**
  * Run-local NAV parent rows: previous published rows plus independently admitted
- * direct CoinGecko parent quotes (fresh upstream clock, positive reasonable price).
+ * parent quotes (fresh upstream clock, positive reasonable price).
  * These supply-only stubs are never published; the trust gate still judges each.
  */
 function buildNavParentAssetsById(
@@ -63,6 +69,7 @@ function buildNavParentAssetsById(
   previousAssetsById: ReadonlyMap<string, PeggedAsset> | undefined,
   fxFallbackRates: Record<string, number> | undefined,
   nowSec: number,
+  yuzuContractQuote: SupplementalPriceResolution | null,
 ): ReadonlyMap<string, PeggedAsset> {
   const current = FIAT_CG_NAV_PARENT_METAS.flatMap((parent) => {
     const entry = cgData[parent.geckoId!];
@@ -70,14 +77,18 @@ function buildNavParentAssetsById(
     const freshness = validatePricingSourceFreshness({
       source: "coingecko", observedAt: entry?.last_updated_at, observedAtMode: "upstream", nowSec, requireObservedAt: true,
     });
-    if (price == null || !freshness.accepted || freshness.observedAt == null) return [];
-    if (!isReasonablePrice(price, pegTypeKey(parent), fxFallbackRates, buildPriceReasonablenessOptions({
-      navToken: parent.flags.navToken, commodityOunces: parent.commodityOunces,
-    }))) return [];
+    const directQuote = price != null && freshness.accepted && freshness.observedAt != null &&
+      isReasonablePrice(price, pegTypeKey(parent), fxFallbackRates, buildPriceReasonablenessOptions({
+        navToken: parent.flags.navToken, commodityOunces: parent.commodityOunces,
+      }))
+      ? { price, source: "coingecko", observedAt: freshness.observedAt }
+      : null;
+    const quote = directQuote ?? (parent.id === YUZU_NAV_PARENT?.id ? yuzuContractQuote : null);
+    if (!quote) return [];
     const asset: PeggedAsset = {
-      id: parent.id, name: parent.name, symbol: parent.symbol, price,
-      priceSource: "coingecko", priceConfidence: "single-source",
-      priceObservedAt: freshness.observedAt, priceObservedAtMode: "upstream", priceSyncedAt: nowSec,
+      id: parent.id, name: parent.name, symbol: parent.symbol, price: quote.price,
+      priceSource: quote.source, priceConfidence: "single-source",
+      priceObservedAt: quote.observedAt, priceObservedAtMode: "upstream", priceSyncedAt: nowSec,
     };
     return [[parent.id, asset] as const];
   });
@@ -112,7 +123,6 @@ export async function fetchFiatCoinGeckoTokens(
   const previousTrustedPrices = buildPreviousTrustedPriceLookup(new Map(previousAssetsById), syncStartSec ?? runNowSec,
     replaySnapshot ?? undefined);
   throwIfAborted(signal);
-  const navParentAssetsById = buildNavParentAssetsById(cgData, previousAssetsById, fxFallbackRates, runNowSec);
   let partitionStage: { timeout: ReturnType<typeof createTimeoutSignal>; deadlineAtMs: number } | undefined;
   let partitionCandidateCount = 0;
   let partitionStartOffset = 0;
@@ -139,23 +149,34 @@ export async function fetchFiatCoinGeckoTokens(
     }
     const hasZephyrScannerAsset = FIAT_CG_METAS.some((meta) => REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id]?.nativeWorkflow === "zephyr-scanner");
     const [priceData, zephyrProtocolStats] = await Promise.all([
-      fetchSupplementalPriceData(FIAT_CG_METAS, "fiat-cg", signal, db),
+      fetchSupplementalPriceData(FIAT_CG_METAS, "fiat-cg", signal, db,
+        YUZU_NAV_PARENT_CONTRACT_KEY ? [YUZU_NAV_PARENT_CONTRACT_KEY] : []),
       hasZephyrScannerAsset ? fetchZephyrProtocolStats(signal) : Promise.resolve(null),
     ]);
-    const supplementalContractFillDefaults = detectDefiLlamaContractFillDefaultPrices(
-      FIAT_CG_METAS.flatMap((meta) => {
-        const priceKey = getSupplementalDefiLlamaContractPriceKey(meta);
-        const dlPrice = priceKey ? toPositiveFiniteNumber(priceData.coins[priceKey]?.price) : null;
-        return priceKey && dlPrice != null
-          ? [{
-              id: meta.id,
-              price: dlPrice,
-              lineageGroup: resolveContractFillLineageGroup(meta.id),
-              tokenKey: priceKey,
-            }]
-          : [];
-      }),
-    );
+    const supplementalContractQuotes = FIAT_CG_METAS.flatMap((meta) => {
+      const priceKey = getSupplementalDefiLlamaContractPriceKey(meta);
+      const dlPrice = priceKey ? toPositiveFiniteNumber(priceData.coins[priceKey]?.price) : null;
+      return priceKey && dlPrice != null
+        ? [{ id: meta.id, price: dlPrice, lineageGroup: resolveContractFillLineageGroup(meta.id), tokenKey: priceKey }]
+        : [];
+    });
+    const supplementalContractFillDefaults = detectDefiLlamaContractFillDefaultPrices(supplementalContractQuotes);
+    const yuzuPrice = YUZU_NAV_PARENT_CONTRACT_KEY
+      ? toPositiveFiniteNumber(priceData.coins[YUZU_NAV_PARENT_CONTRACT_KEY]?.price) : null;
+    const yuzuContractQuote = YUZU_NAV_PARENT && YUZU_NAV_PARENT_CONTRACT_KEY && yuzuPrice != null
+      ? resolveSupplementalContractPrice(priceData, YUZU_NAV_PARENT, fxFallbackRates,
+        detectDefiLlamaContractFillDefaultPrices([...supplementalContractQuotes, {
+          id: YUZU_NAV_PARENT.id, price: yuzuPrice,
+          lineageGroup: resolveContractFillLineageGroup(YUZU_NAV_PARENT.id), tokenKey: YUZU_NAV_PARENT_CONTRACT_KEY,
+        }]), YUZU_NAV_PARENT_CHAIN)
+      : null;
+    // Preserve the exact-contract publication bounds before valuing vault stock.
+    const admittedYuzuQuote = yuzuContractQuote && YUZU_NAV_PARENT && validatePublishedAssetPrice({
+      asset: { price: yuzuContractQuote.price, priceSource: yuzuContractQuote.source, priceConfidence: "single-source" },
+      validationContext: buildPriceValidationContext({ stablecoinId: YUZU_NAV_PARENT.id }),
+      previousTrustedPrice: previousTrustedPrices.get(YUZU_NAV_PARENT.id),
+    }).accepted ? yuzuContractQuote : null;
+    const navParentAssetsById = buildNavParentAssetsById(cgData, previousAssetsById, fxFallbackRates, runNowSec, admittedYuzuQuote);
 
     const mcapMap: Record<string, number> = {};
     for (const token of FIAT_CG_METAS) {
