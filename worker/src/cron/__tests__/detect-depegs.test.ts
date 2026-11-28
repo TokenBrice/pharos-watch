@@ -334,7 +334,7 @@ describe("detectDepegEvents", () => {
       .toEqual([{ id: 7, started_at: now - 7200, start_price: 0.985, peak_deviation_bps: -300, peak_price: 0.97, ended_at: null }]);
   });
 
-  it.each([[{}, false], [{ ethereum: 0 }, true]] as const)("closes a live event for supply %j: %s", async (circulating, closed) => {
+  it.each([[{}, false], [{ ethereum: 0 }, true]] as const)("evaluates supply-loss closure for supply %j (closed=%s)", async (circulating, closed) => {
     const now = nowSec();
     const { sqlite, db } = sqliteFixtures.open();
     seedOpenEvent(sqlite);

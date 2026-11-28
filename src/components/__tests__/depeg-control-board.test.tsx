@@ -83,7 +83,7 @@ describe("DepegControlBoard", () => {
     renderBoard([row]); const rendered = within(getRowFor());
     expect(rendered.getByText("open")).toBeTruthy(); expect(rendered.queryByText("live")).toBeNull();
     if (label) expect(rendered.getByText(label)).toBeTruthy();
-    else expect(rendered.queryByText("Recovery unconfirmed")).toBeNull();
+    else expect(rendered.queryByText(/Observed outside recovery band|Inside recovery band, awaiting confirmation|Recovery unconfirmed/)).toBeNull();
   });
 
   it("adds no incident evidence to rows without an open incident", () => {

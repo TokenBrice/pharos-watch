@@ -12,7 +12,11 @@ import {
   CURATED_AGGREGATE_ESCROW_RESIDUALS,
   CURATED_AGGREGATE_EXCLUDED_REPRESENTATIONS,
   getOnchainSupplyHoldReason,
+  getStrictCanonicalNativePegBucket,
+  hasReconciledStrictNativeSupplyPacket,
   hasRuntimeOnchainSupplyPath,
+  isKinesisWrapperSupplyId,
+  isPinnedNativeSharesWorkflow,
   isZephyrScannerSupplyId,
   onchainSupplyProbeFamily,
   prefersOnChainSupplyMcap,
@@ -673,7 +677,14 @@ it("keeps every tracked curated roster either complete or explicitly excused acr
   ).toEqual([]);
 });
 
-it("limits unmarked pinned-state packets to reviewed clocked supply preferences", () => {
+it("limits unmarked pinned-state packets to the five legacy clocked plans", () => {
+  const approvedLegacyIds = [
+    "brla-brla-digital",
+    "buidl-blackrock",
+    "eurc-circle",
+    "eurcv-societe-generale-forge",
+    "wm-m0",
+  ];
   const source = ts.createSourceFile("onchain-supply-probe.ts",
     readFileSync(new URL("../onchain-supply-probe.ts", import.meta.url), "utf8"), ts.ScriptTarget.Latest);
   const allowlist = source.statements.filter(ts.isVariableStatement)
@@ -682,10 +693,30 @@ it("limits unmarked pinned-state packets to reviewed clocked supply preferences"
   assert(allowlist && ts.isNewExpression(allowlist), "expected the pinned-state allowlist declaration");
   const entries = allowlist.arguments?.[0];
   assert(entries && ts.isArrayLiteralExpression(entries), "expected literal pinned-state allowlist entries");
-  for (const entry of entries.elements) {
+  const parsedIds = entries.elements.map((entry) => {
     assert(ts.isStringLiteral(entry), "expected an asset ID in the pinned-state allowlist");
     expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[entry.text], entry.text).toMatchObject({ requireStateClock: true, preferMcap: true });
+    return entry.text;
+  }).sort();
+  expect(parsedIds).toEqual(approvedLegacyIds);
+
+  const nowSec = 1_795_000_000;
+  const cohort = Object.entries(REVIEWED_ONCHAIN_SUPPLY_PLANS)
+    .filter(([id, plan]) =>
+      plan.requireStateClock === true && plan.preferMcap === true
+      && !isKinesisWrapperSupplyId(id)
+      && !isPinnedNativeSharesWorkflow({ id })
+      && getStrictCanonicalNativePegBucket({ id }) === null,
+    )
+    .map(([id]) => id);
+  expect(cohort.length).toBeGreaterThan(approvedLegacyIds.length);
+  const unmarkedAdmitted: string[] = [];
+  for (const id of cohort) {
+    const meta = TRACKED_META_BY_ID.get(id)!;
+    expect(hasReconciledStrictNativeSupplyPacket({ id, supplyObservedAt: nowSec - 60, supplyObservedAtKind: "pinned-state" }, meta, nowSec), id).toBe(true);
+    if (hasReconciledStrictNativeSupplyPacket({ id, supplyObservedAt: nowSec - 60 }, meta, nowSec)) unmarkedAdmitted.push(id);
   }
+  expect(unmarkedAdmitted.sort()).toEqual(approvedLegacyIds);
 });
 
 it("does not publish cNGN destination float as a global on-chain total without Bantu accounting", () => {

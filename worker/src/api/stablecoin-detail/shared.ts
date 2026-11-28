@@ -18,6 +18,7 @@ import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getCompletedSupplySnapshot } from "../../lib/supply-snapshot-completion";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
+import type { PegCurrency } from "@shared/types/core";
 
 export const CACHE_TTL_SECONDS = PER_COIN_CACHE_TTL_SECONDS;
 export const DETAIL_UPSTREAM_TIMEOUT_MS = 12_000;
@@ -29,10 +30,15 @@ const DETAIL_HISTORY_MAX_AGE_SECONDS = 3 * DAY_SECONDS;
 const DETAIL_CACHE_MAX_VALUE_BYTES = 1_900_000;
 const COMMODITY_HISTORY_VERSION = 3;
 
+export function isCommodityDetailMeta<
+  T extends { geckoId?: string; flags: { pegCurrency: PegCurrency } },
+>(meta: T | undefined): meta is T & { geckoId: string } {
+  return !!meta?.geckoId && isCommodityPeg(meta.flags.pegCurrency);
+}
+
 function commodityHistoryVersion(id: string): number | undefined {
   if (isKinesisWrapperSupplyId(id) && isKinesisWrapperSupplyCutoverActive(id, Math.floor(Date.now() / 1000))) return 1;
-  const meta = WORKER_TRACKED_META_BY_ID.get(id);
-  return meta?.geckoId && isCommodityPeg(meta.flags.pegCurrency) ? COMMODITY_HISTORY_VERSION : undefined;
+  return isCommodityDetailMeta(WORKER_TRACKED_META_BY_ID.get(id)) ? COMMODITY_HISTORY_VERSION : undefined;
 }
 
 export function hasCurrentCommodityHistory(id: string, detail: Record<string, unknown>): boolean {

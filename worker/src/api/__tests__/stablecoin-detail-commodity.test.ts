@@ -320,16 +320,17 @@ it("screens STT daily quotes and replaces its unscreened detail cache", async ()
   const outliers = new Map([[2, 6], [7, 10], [12, 6]]);
   const prices = dates.flatMap((date, i) => i === 5 ? [] : [[date + dayMs - 1, outliers.get(i) ?? 40]]);
   prices.reverse().unshift([dates[2]!, 40]);
+  const marketCaps = dates.map((date, i) => [date, (outliers.get(i) ?? 40) * 6]).reverse();
   fetchJsonWithRetryMock
-    .mockResolvedValueOnce({ response: new Response(), body: { prices, market_caps: dates.map((date) => [date, 240]).reverse() } })
+    .mockResolvedValueOnce({ response: new Response(), body: { prices, market_caps: marketCaps } })
     .mockResolvedValueOnce({ response: new Response(), body: {} });
   const refreshed = await handleStablecoinDetail(db, id, execCtx);
   expect(refreshed.status).toBe(200);
-  const tokens = dates.map((date, i) => ({
+  const tokens = dates.flatMap((date, i) => outliers.has(i) ? [] : [{
     date: date / 1000,
     totalCirculatingUSD: { peggedSILVER: 240 },
-    totalCirculating: i === 5 || outliers.has(i) ? {} : { peggedSILVER: 6 },
-  }));
+    totalCirculating: i === 5 ? {} : { peggedSILVER: 6 },
+  }]);
   const body = await refreshed.json() as Record<string, unknown>;
   expect([body.commodityHistoryVersion, body.tokens]).toEqual([3, tokens]);
   await Promise.all(pending.splice(0));
@@ -337,6 +338,24 @@ it("screens STT daily quotes and replaces its unscreened detail cache", async ()
   const cached = await (await handleStablecoinDetail(db, id, execCtx)).json() as Record<string, unknown>;
   expect([cached.commodityHistoryVersion, cached.tokens]).toEqual([3, tokens]);
   expect(fetchJsonWithRetryMock).not.toHaveBeenCalled();
+
+  const day1 = Date.UTC(2026, 10, 26), day2 = Date.UTC(2026, 10, 27);
+  fetchJsonWithRetryMock
+    .mockResolvedValueOnce({
+      response: new Response(),
+      body: {
+        prices: [[day1, 40], [day2, 40], [day2 + 3_600_000, 6]],
+        market_caps: [[day1, 240], [day2 + 3_600_000, 240]],
+      },
+    })
+    .mockResolvedValueOnce({ response: new Response(), body: {} });
+  expect(await fetchCommodityTokens({
+    stablecoinId: id, geckoId: "silver-token-stt", protocolSlug: "", pegType: "peggedSILVER",
+  })).toEqual([{
+    date: day1 / 1000,
+    totalCirculatingUSD: { peggedSILVER: 240 },
+    totalCirculating: { peggedSILVER: 6 },
+  }]);
 });
 
 it.each([true, false])("keeps XAUT USD history and admits only completed scoped checkpoints (%s)", async (completed) => {

@@ -159,7 +159,7 @@ export async function snapshotChainSupply(
     const restored = asset.supplyRestored === true;
     const kinesis = isKinesisWrapperSupplyId(asset.id);
     const wrapper = kinesis && isKinesisWrapperSupplyCutoverActive(asset.id, nowSec);
-    const requiresStateClock = requiresOnchainSupplyStateClock(asset.id) || wrapper;
+    const requiresStateClock = kinesis ? wrapper : requiresOnchainSupplyStateClock(asset.id);
     const totalObservedAt = asset.supplyObservedAt ?? (requiresStateClock ? null : cache.updatedAt);
     const observations = asset.chainPartition ? [totalObservedAt, asset.chainPartition.observedAt] : [totalObservedAt];
     const stale = observations.some((at) =>

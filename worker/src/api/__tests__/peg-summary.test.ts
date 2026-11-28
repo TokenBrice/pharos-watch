@@ -430,8 +430,10 @@ describe("handlePegSummary", () => {
   const xgld = makeAsset({ id: "xgld-unitas", name: "Unitas Gold", symbol: "xGLD", pegType: "peggedVAR", price: 1.12 });
   const cjpy = makeAsset({ id: "cjpy-yamato", symbol: "CJPY", name: "Convertible JPY Token", pegType: "peggedJPY", price: 0.005, priceSource: "coingecko", priceConfidence: "single-source", priceUpdatedAt: nowSec, circulating: { peggedJPY: 500_000 } });
 
-  it("includes NAV coins with peg signals withheld", async () => {
-    const body = await readSummary(makePegSummaryDb([xgld]));
+  it("includes NAV coins with peg signals and depeg rows withheld", async () => {
+    const body = await readSummary(makePegSummaryDb([xgld], undefined, [
+      makeDepegEventRow({ stablecoin_id: xgld.id, symbol: xgld.symbol, peg_type: xgld.pegType, direction: "above", peak_deviation_bps: 1200 }),
+    ]));
     expect(coinOf(body, xgld.id)).toMatchObject({
       currentDeviationBps: null, pegScore: null, pegPct: null, severityScore: 100, spreadPenalty: 0, activeDepeg: false,
       eventCount: 0, worstDeviationBps: null, lastEventAt: null, trackingSpanDays: 0,

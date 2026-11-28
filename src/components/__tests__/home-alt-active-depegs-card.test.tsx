@@ -102,6 +102,24 @@ describe("ActiveDepegsCard", () => {
     expect(screen.getByRole("link", { name: /USDC.*Recovery unconfirmed/ }).getAttribute("title")).toBe("Recovery unconfirmed");
   });
 
+  it.each([
+    ["an empty sidecar", {}, "Recovery unconfirmed", /USDC.*Recovery unconfirmed/],
+    ["off-peg coverage", {
+      "usdc-circle": {
+        eventId: 1, startedAt: 1_700_000_000, escalatedAt: null,
+        coverage: { intervals: [[1_700_000_000, 1_700_003_540]], atParIntervals: [], lastObservationKind: "trusted-off-peg" as const, lastTrustedObservationAt: 1_700_003_540, gapStartedAt: null },
+      },
+    }, "Observed outside recovery band", /USDC.*Observed outside recovery band/],
+  ] as const)("exposes recovery evidence for %s", (_label, openIncidents, expected, linkName) => {
+    vi.useFakeTimers({ now: 1_700_003_600 * 1000 });
+    setEvents([]);
+    setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }], openIncidents });
+    render(<ActiveDepegsCard />);
+    act(() => { vi.advanceTimersByTime(0); });
+    expect(screen.getByText(`, ${expected}`)).toBeTruthy();
+    expect(screen.getByRole("link", { name: linkName }).getAttribute("title")).toBe(expected);
+  });
+
   it("ranks rows by USD off peg with DDR call, cap and recency", () => {
     const now = 1_700_000_000 + 10 * 86_400; vi.useFakeTimers({ now: now * 1000 });
     setEvents([makeEvent({ id: 1, stablecoinId: "usdc-circle", symbol: "USDC", startedAt: now - 2 * 86_400 }), makeEvent({ id: 2, stablecoinId: "eur-stasis", symbol: "EURS", startedAt: now - 9 * 86_400 })]);

@@ -115,25 +115,44 @@ export async function fetchCommodityTokens(
       return [];
     }
 
-    // Screen the same last quote per UTC day that the chart would otherwise use.
-    const dailyPrices = new Map<number, number>();
-    for (const [timestamp, price] of marketHistory.prices) {
-      const date = new Date(timestamp).getTime();
-      if (!Number.isFinite(date) || !Number.isFinite(price)) continue;
-      dailyPrices.set(bucketUnixMillisecondsToUtcDay(date), price);
+    // Screen each UTC day's latest quote against both the timestamp-sorted raw
+    // series (matching backfill) and the collapsed daily series; withhold the
+    // day's market-cap row too because CoinGecko caps scale with the bad quote.
+    const validPrices = marketHistory.prices
+      .map(([timestamp, price]) => ({ timestamp: new Date(timestamp).getTime(), price }))
+      .filter(({ timestamp, price }) => Number.isFinite(timestamp) && Number.isFinite(price))
+      .sort((left, right) => left.timestamp - right.timestamp);
+    const rawPositivePrices = validPrices.filter(({ price }) => price > 0);
+    const rawRemoved = new Set(screenDailyPriceOutliers(rawPositivePrices).removed);
+    const latestByDay = new Map<number, (typeof validPrices)[number]>();
+    for (const point of validPrices) {
+      latestByDay.set(bucketUnixMillisecondsToUtcDay(point.timestamp), point);
     }
-    const { prices: screenedPrices } = screenDailyPriceOutliers(
-      [...dailyPrices]
-        .filter(([, price]) => price > 0)
-        .sort(([left], [right]) => left - right)
-        .map(([timestamp, price]) => ({ timestamp, price })),
+    const dailyPositivePrices = [...latestByDay.entries()]
+      .filter(([, point]) => point.price > 0)
+      .sort(([left], [right]) => left - right)
+      .map(([day, point]) => ({ timestamp: day, price: point.price, raw: point }));
+    const dailyRemovedDays = new Set(
+      screenDailyPriceOutliers(dailyPositivePrices).removed.map(({ timestamp }) => timestamp),
     );
+    const rejectedDays = new Set<number>();
+    const screenedPrices: [number, number][] = [];
+    for (const point of dailyPositivePrices) {
+      if (dailyRemovedDays.has(point.timestamp) || rawRemoved.has(point.raw)) {
+        rejectedDays.add(point.timestamp);
+      } else {
+        screenedPrices.push([point.timestamp, point.price]);
+      }
+    }
     tokens = buildTokenRowsFromMarketCaps(
       marketHistory.marketCaps
-        .filter(([timestamp]) => Number.isFinite(new Date(timestamp).getTime()))
+        .filter(([timestamp]) => {
+          const ms = new Date(timestamp).getTime();
+          return Number.isFinite(ms) && !rejectedDays.has(bucketUnixMillisecondsToUtcDay(ms));
+        })
         .sort(([left], [right]) => left - right),
       config.pegType,
-      buildPriceMapByDate(screenedPrices.map(({ timestamp, price }) => [timestamp, price])),
+      buildPriceMapByDate(screenedPrices),
     );
     if (xaut) {
       tokens = tokens.map((token) => ({ ...token, supplySource: "coingecko", supplyObservedAt: token.date }));
