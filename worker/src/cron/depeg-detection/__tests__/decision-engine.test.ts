@@ -930,85 +930,145 @@ describe("decideDepegAsset", () => {
       makeExistingEvent({ quote_mode: "usd", direction: "below", started_at: now - 35 * D, peg_reference: 1, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt, ...cov(cAt), ...extra });
     const pythBrl = (now: number, price: number, extra: Partial<PegAssetBase> = {}) => brzAsset(price, { priceSource: "pyth", priceObservedAt: now - 30, priceUpdatedAt: now - 30, ...extra });
 
-    it("guards local_fetch/null/replay, >20m gap, rollback advance, sub-15m spacing, fallback hydration, and negative anchor", () => {
-      const cAt = t0 - 30, unseeded = makeUsdEvent({ started_at: t0 - 31 * D, peak_deviation_bps: -400 });
-      for (const extra of [{ priceObservedAtMode: "local_fetch" as const }, { priceObservedAt: null }]) expect(escOf(t0, unseeded, 0.93, extra)).toBeUndefined();
-      const base = { started_at: t0 - 35 * D, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt }, armed = makeUsdEvent({ ...base, ...cov(cAt) });
-      for (const extra of [{ priceObservedAtMode: "local_fetch" as const }, { priceObservedAt: null }]) expect(escOf(t0 + 900, armed, 0.93, extra)).toEqual(uEsc(400));
+    const cAt = t0 - 30;
+    const base = { started_at: t0 - 35 * D, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt };
+    const armed = makeUsdEvent({ ...base, ...cov(cAt) });
+
+    it("cannot seed or advance escalation from local-fetch or clockless quotes", () => {
+      const unseeded = makeUsdEvent({ started_at: t0 - 31 * D, peak_deviation_bps: -400 });
+      for (const extra of [{ priceObservedAtMode: "local_fetch" as const }, { priceObservedAt: null }]) {
+        expect(escOf(t0, unseeded, 0.93, extra)).toBeUndefined();
+        expect(escOf(t0 + 900, armed, 0.93, extra)).toEqual(uEsc(400));
+      }
+    });
+
+    it("ignores a replay of the candidate's observation clock", () => {
       expect(escOf(t0 + 900, armed, 0.93, { priceObservedAt: cAt, priceUpdatedAt: cAt })).toBeUndefined();
+    });
+
+    it("restarts the candidate after an observation gap exceeding 20 minutes", () => {
       expect(escOf(t0 + 3_600, armed, 0.93)).toEqual(uEsc(400, t0 + 3_570));
       expect(escOf(cAt + 1_230, makeUsdEvent({ ...base, ...cov(cAt + 960) }), 0.93)).toEqual(uEsc(400, cAt + 1_200));
+    });
+
+    it("restarts instead of confirming after a rolled-back Worker advances coverage alone", () => {
       // Rolled-back Worker advancing coverage at +10m (without advancing candidate_seen_at) must reject confirmation.
       expect(escOf(cAt + 1_530, makeUsdEvent({ ...base, ...cov(cAt + 600) }), 0.93)).toEqual(uEsc(400, cAt + 1_500));
+    });
+
+    it("advances sub-15-minute ticks and confirms only once at least 15 minutes elapsed", () => {
       // Sustained <15m cadence ([890s, 890s]) pins candidate_at, advances candidate_seen_at, and confirms once >=15m elapsed.
       expect(escOf(t0 + 890, armed, 0.93)).toEqual(uEsc(400, cAt, null, cAt + 890));
       expect(escOf(t0 + 1_780, makeUsdEvent({ ...base, peak_escalation_candidate_seen_at: cAt + 890, ...cov(cAt + 890) }), 0.93)).toEqual(uEsc(700, null, cAt + 1_780));
+    });
+
+    it("restarts the candidate when a higher carry-forward anchor is admitted", () => {
       // Higher carry-forward anchor invalidates prior candidate; base fallback preserves state and clears candidate without confirming.
       expect(escOf(t0, makeUsdEvent({ started_at: t0 - 35 * D, peak_deviation_bps: -400, peak_escalation_anchor_bps: 400, ...cov(t0 - 930) }), 0.932)).toEqual(uEsc(400, cAt));
       expect(escOf(t0 + 900, makeUsdEvent({ ...base, carry_forward_escalation_anchor_bps: 1_000, ...cov(cAt) }), 0.87)).toEqual(uEsc(1_000, t0 + 870));
+    });
+
+    it("clears the candidate without confirming on incomplete escalation hydration", () => {
       expect(escOf(t0 + 900, makeUsdEvent({ ...base, escalation_metadata_hydrated: false, ...cov(cAt) }), 0.93)).toEqual(uEsc(400));
+    });
+
+    it("reseeds an invalid stored anchor", () => {
       // Negative/below-threshold stored anchor reseeds cleanly instead of manufacturing an escalation target.
       expect(escOf(t0, makeUsdEvent({ started_at: t0 - 35 * D, peak_deviation_bps: -200, peak_escalation_anchor_bps: -100, peak_escalation_candidate_at: cAt - 900, peak_escalation_candidate_seen_at: cAt - 900, ...cov(cAt - 900) }), 0.984)).toEqual(uEsc(160));
     });
 
-    it("guards confirm_required clears, pre-Day-30 clock, deadband seeding, and hydrated <=30d reset vs unhydrated fallback", () => {
-      const cAt = t0 - 30, base = makeUsdEvent({ started_at: t0 - 35 * D, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, ...cov(t0 - 930) });
-      expect(escOf(t0, base, 0.93)).toEqual(uEsc(400, cAt));
-      const armed = { ...base, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt, ...cov(cAt) };
+    it("clears escalation on confirmation-required ticks and starts a fresh candidate on the next valid tick", () => {
+      const unarmed = makeUsdEvent({ ...base, peak_escalation_candidate_at: null, peak_escalation_candidate_seen_at: null, ...cov(t0 - 930) });
+      expect(escOf(t0, unarmed, 0.93)).toEqual(uEsc(400, cAt));
       for (const price of [0.93, 0.9925, 0.999]) expect(escOf(t0 + 450, armed, price, { priceSource: "coingecko", priceConfidence: "low" })).toEqual(uEsc(400));
       expect(escOf(t0 + 900, { ...armed, peak_escalation_candidate_at: null, peak_escalation_candidate_seen_at: null }, 0.93)).toEqual(uEsc(400, t0 + 870));
+    });
+
+    it("rejects pre-Day-30 observations, including a replay after arming", () => {
       const s0 = t0 - 30 * D - 60;
       expect(escOf(t0, makeUsdEvent({ started_at: s0, peak_deviation_bps: -400 }), 0.96, { priceObservedAt: s0 + 30 * D, priceUpdatedAt: s0 + 30 * D })).toBeUndefined();
       // A replayed pre-Day-30 deadband quote is no new tick, so it cannot clear a candidate armed after Day 30.
       expect(escOf(t0, makeUsdEvent({ started_at: s0, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt, ...cov(cAt) }), 0.994, { priceObservedAt: t0 - 100, priceUpdatedAt: t0 - 100 })).toBeUndefined();
-      const db = makeUsdEvent({ started_at: t0 - 31 * D, peak_deviation_bps: -200 });
-      expect(escOf(t0, db, 0.9925)).toEqual(uEsc(100));
-      const seeded = { ...db, peak_escalation_anchor_bps: 100, ...cov(cAt) };
+    });
+
+    it("seeds the threshold anchor for a deadband observation and confirms a later worsening move", () => {
+      const event = makeUsdEvent({ started_at: t0 - 31 * D, peak_deviation_bps: -200 });
+      expect(escOf(t0, event, 0.9925)).toEqual(uEsc(100));
+      const seeded = { ...event, peak_escalation_anchor_bps: 100, ...cov(cAt) };
       expect(escOf(t0 + 900, seeded, 0.964)).toEqual(uEsc(100, t0 + 870));
       expect(escOf(t0 + 1_800, { ...seeded, peak_escalation_candidate_at: t0 + 870, peak_escalation_candidate_seen_at: t0 + 870, ...cov(t0 + 870) }, 0.964)).toEqual(uEsc(360, null, t0 + 1_770));
-      const stale = { started_at: t0 - 5 * D, peak_deviation_bps: -300, peak_escalated_at: t0 - D, peak_escalation_anchor_bps: 450, peak_escalation_candidate_at: t0 - 600, peak_escalation_candidate_seen_at: t0 - 600 };
+    });
+
+    const stale = { started_at: t0 - 5 * D, peak_deviation_bps: -300, peak_escalated_at: t0 - D, peak_escalation_anchor_bps: 450, peak_escalation_candidate_at: t0 - 600, peak_escalation_candidate_seen_at: t0 - 600 };
+
+    it("resets stored escalation for a verified incident aged at most 30 days", () => {
       for (const price of [0.97, 0.999]) expect(escOf(t0, makeUsdEvent({ ...stale, incident_started_at: t0 - 5 * D }), price)).toEqual(uEsc(null));
+    });
+
+    it("preserves escalation on an unhydrated replay or when the candidate is already clear", () => {
       // Unhydrated fallback preserves stored anchor & peak_escalated_at, clears transient candidate on newer obs, and no-ops on replay or cleared candidate.
       expect(escOf(t0, makeUsdEvent({ ...stale, peak_escalation_candidate_at: null, peak_escalation_candidate_seen_at: null }), 0.97)).toBeUndefined();
       expect(escOf(t0, makeUsdEvent({ ...stale, ...cov(t0 - 30) }), 0.97)).toBeUndefined();
+    });
+
+    it("does not seed an anchor from an older deadband quote", () => {
       // Older deadband quote (T-100 while coverage is already at T-30) must never seed an anchor.
       expect(escOf(t0, makeUsdEvent({ started_at: t0 - 35 * D, peak_deviation_bps: -400, ...cov(t0 - 30) }), 0.994, { priceObservedAt: t0 - 100 })).toBeUndefined();
+    });
+
+    it("falls back conservatively on an unhydrated fragment and rearms once the incident onset is known", () => {
       const frag = { started_at: t0 - D, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt, ...cov(cAt) };
       expect(escOf(t0 + 850, makeUsdEvent(frag), 0.97)).toEqual(uEsc(400));
       expect(escOf(t0 + 1_780, makeUsdEvent({ ...frag, incident_started_at: t0 - 40 * D, peak_escalation_candidate_at: null, peak_escalation_candidate_seen_at: null, ...cov(t0 + 820) }), 0.93)).toEqual(uEsc(400, t0 + 1_750));
     });
 
-    it("clears candidate on BRZ veto, early-exit blind/native-unavailable (newer vs replayed clock), closed-session, peer-move, and independentNativeBasis", () => {
-      const cAt = t0 - 30;
-      const brlDec = (now: number, existing: DepegDetectionRow, asset: PegAssetBase, ref: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
-        decide({ now, meta: brlMeta, existing, asset, ...ref, ...extra } as DecIn);
+    const brlDec = (now: number, existing: DepegDetectionRow, asset: PegAssetBase, ref: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+      decide({ now, meta: brlMeta, existing, asset, ...ref, ...extra } as DecIn);
+    const armedOpen = () => armedBrl(t0, t0 - 930);
+    const emptyFx = () => ({ ...referenceState({ peggedREAL: 1 }, t0 - 60), observations: {} });
+    const fxCtx = (rates: Record<string, number>) => ({ pegRates: rates, pegRateSources: { peggedREAL: "fx" as const }, pegRateCounts: { peggedREAL: 0 } });
+
+    it("clears the candidate on a BRZ native veto and rearms after the veto lifts", () => {
       const armedUsdBrl = armedBrl(t0, cAt, { peg_reference: 0.191895 });
       const vetoTick = brlDec(t0 + 450, armedUsdBrl, pythBrl(t0 + 450, 0.191895 * 0.93), clockedBenchmark("peggedREAL", 0.191895, t0 + 420), { nativePegQuote: brzQuote(0.99, t0 + 420) });
       expect(vetoTick.commands).toContainEqual(uEsc(400));
       expect(vetoTick.diagnostics[0]?.message).toContain("Suppressed live depeg mutation");
       expect(brlDec(t0 + 900, { ...armedUsdBrl, peak_escalation_candidate_at: null, peak_escalation_candidate_seen_at: null }, pythBrl(t0 + 900, 0.191895 * 0.93), clockedBenchmark("peggedREAL", 0.191895, t0 + 870)).commands).toContainEqual(uEsc(400, t0 + 870));
+    });
 
-      const armedUsd = makeUsdEvent({ started_at: t0 - 35 * D, peak_deviation_bps: -700, peak_escalation_anchor_bps: 400, peak_escalation_candidate_at: cAt, peak_escalation_candidate_seen_at: cAt, ...cov(cAt) });
-      expect(escOf(cAt + 450, armedUsd, 0.93, { circulating: {} })).toEqual(uEsc(400));
-      expect(escOf(cAt, armedUsd, 0.93, { circulating: {} })).toBeUndefined();
+    it("clears the candidate on a newer observation with unavailable supply and ignores a replay", () => {
+      expect(escOf(cAt + 450, armed, 0.93, { circulating: {} })).toEqual(uEsc(400));
+      expect(escOf(cAt, armed, 0.93, { circulating: {} })).toBeUndefined();
+    });
+
+    it("clears the candidate only on a newer observation when the native quote is unavailable", () => {
       const armedNative = armedBrl(t0, cAt, { quote_mode: undefined, start_price: 0.97, peak_price: 0.93 });
       for (const [now, expected] of [[cAt + 450, uEsc(400)], [cAt, undefined]] as const) {
         const d = brlDec(now, armedNative, brzAsset(0.191895, { priceObservedAt: now - 30, priceUpdatedAt: now - 30 }), clockedBenchmark("peggedREAL", 0.191895, now - 60));
         expect(d.observation).toEqual({ kind: "unavailable", reason: "native-quote-unavailable" });
         expect(d.commands.find((c) => c.type === "update-escalation")).toEqual(expected);
       }
+    });
 
+    it("clears the candidate during a closed reference session", () => {
       expect(brlDec(weekend, armedBrl(weekend, weekend - 930), pythBrl(weekend, 0.7), clockedBenchmark("peggedREAL", 1, fridayBrlClose)).commands).toContainEqual(uEsc(400));
-      const armedOpen = armedBrl(t0, t0 - 930), subj = pythBrl(t0, 0.93, { priceSource: "coingecko" }), peers = peerVenues.map((priceSource) => pythBrl(t0, 1, { id: priceSource, priceSource }));
-      const emptyFx = { ...referenceState({ peggedREAL: 1 }, t0 - 60), observations: {} }, fxCtx = (rates: Record<string, number>) => ({ pegRates: rates, pegRateSources: { peggedREAL: "fx" as const }, pegRateCounts: { peggedREAL: 0 } });
-      const peerRates = { peggedREAL: 1 };
-      attachDetectionReferenceContext(peerRates, [subj, ...peers], peerMetadata([subj, ...peers], brlMeta), new Set(), emptyFx).rollbackSupportsPeerEvents = true;
-      expect(brlDec(t0, armedOpen, subj, fxCtx(peerRates), { challengerPools: [pool(0.93, 210_000, "curve", "ethereum", "curve", t0 - 30)] }).commands).toContainEqual(uEsc(400));
+    });
 
+    it("clears the candidate when a broad peer move explains the deviation", () => {
+      const subj = pythBrl(t0, 0.93, { priceSource: "coingecko" }), peers = peerVenues.map((priceSource) => pythBrl(t0, 1, { id: priceSource, priceSource }));
+      const peerRates = { peggedREAL: 1 };
+      attachDetectionReferenceContext(peerRates, [subj, ...peers], peerMetadata([subj, ...peers], brlMeta), new Set(), emptyFx()).rollbackSupportsPeerEvents = true;
+      expect(brlDec(t0, armedOpen(), subj, fxCtx(peerRates), { challengerPools: [pool(0.93, 210_000, "curve", "ethereum", "curve", t0 - 30)] }).commands).toContainEqual(uEsc(400));
+    });
+
+    it("clears the candidate when an independent native quote supplies the basis", () => {
       const noPeer = { peggedREAL: 1 };
-      attachDetectionReferenceContext(noPeer, [], new Map(), new Set(), emptyFx);
-      for (const np of [0.995, 0.93]) expect(brlDec(t0, armedOpen, pythBrl(t0, 0.93), fxCtx(noPeer), { nativePegQuote: brzQuote(np, t0 - 30) }).commands).toContainEqual(uEsc(400));
-      expect(brlDec(t0, armedOpen, pythBrl(t0, 0.99), clockedBenchmark("peggedREAL", 1, t0 - 60)).commands).toContainEqual(uEsc(400));
+      attachDetectionReferenceContext(noPeer, [], new Map(), new Set(), emptyFx());
+      for (const np of [0.995, 0.93]) expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.93), fxCtx(noPeer), { nativePegQuote: brzQuote(np, t0 - 30) }).commands).toContainEqual(uEsc(400));
+    });
+
+    it("clears the candidate on a trusted at-par observation", () => {
+      expect(brlDec(t0, armedOpen(), pythBrl(t0, 0.99), clockedBenchmark("peggedREAL", 1, t0 - 60)).commands).toContainEqual(uEsc(400));
     });
   });
 });

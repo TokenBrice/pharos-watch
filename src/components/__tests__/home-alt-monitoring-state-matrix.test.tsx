@@ -147,15 +147,24 @@ describe("PegHealthCard median availability", () => {
 });
 
 describe("HomeAltRankingsSection loading and quick filters", () => {
-  it("suppresses Showing 0 while loading and wires peg + triage quick filters", () => {
-    const setActivePeg = vi.fn(); setupRankings("loading", "ready", { setActivePeg, pinnedIds: ["usdc-circle"] });
+  it("suppresses Showing 0 while loading", () => {
+    setupRankings("loading", "ready");
     const view = render(<HomeAltRankingsSection titleId="rankings-title" />);
     expect(view.container.textContent).not.toMatch(/Showing 0/);
-    fireEvent.click(screen.getByRole("button", { name: "USD" })); expect(setActivePeg).toHaveBeenCalledWith("usd-peg");
+  });
+
+  it("applies and clears the peg and Starred quick filters", () => {
+    const setActivePeg = vi.fn();
+    setupRankings("loading", "ready", { setActivePeg, pinnedIds: ["usdc-circle"] });
+    render(<HomeAltRankingsSection titleId="rankings-title" />);
+    fireEvent.click(screen.getByRole("button", { name: "USD" }));
+    expect(setActivePeg).toHaveBeenCalledWith("usd-peg");
     const starredBtn = screen.getByRole("button", { name: /Starred/ });
-    fireEvent.click(starredBtn); expect(starredBtn.getAttribute("aria-pressed")).toBe("true");
+    fireEvent.click(starredBtn);
+    expect(starredBtn.getAttribute("aria-pressed")).toBe("true");
     fireEvent.click(screen.getByRole("button", { name: "Clear filters" }));
-    expect(starredBtn.getAttribute("aria-pressed")).toBe("false"); expect(setActivePeg).toHaveBeenCalledWith("all");
+    expect(starredBtn.getAttribute("aria-pressed")).toBe("false");
+    expect(setActivePeg).toHaveBeenLastCalledWith("all");
   });
   it("keeps coin-state signals passive on cold load, fetches on Active alerts, and avoids false zero-alert claims while pending", () => {
     setupRankings("ready", "empty"); const view = render(<HomeAltRankingsSection titleId="rankings-title" />);

@@ -152,13 +152,20 @@ describe("HomepageTape", () => {
     expect(screen.queryByText("Chains")).toBeNull();
   });
 
-  it("renders recent vs >30d split in top slot when >30d exists", () => {
+  function renderWithDepegCounts(recentActiveDepegCount: number, longRunningActiveDepegCount: number) {
     mockEvents([makeTapeEvent({ id: "e", type: "freeze.address.blocked", title: "USDT freeze", coinId: "usdt-tether" })]);
-    useHomepageSnapshotMock.mockReturnValue({ data: { incidents: { data: { activeDepegCount: 17, recentActiveDepegCount: 4, longRunningActiveDepegCount: 13 } } } });
-    const v = render(<HomepageTape placement="top" />);
+    const activeDepegCount = recentActiveDepegCount + longRunningActiveDepegCount;
+    useHomepageSnapshotMock.mockReturnValue({ data: { incidents: { data: { activeDepegCount, recentActiveDepegCount, longRunningActiveDepegCount } } } });
+    render(<HomepageTape placement="top" />);
+  }
+
+  it("renders the recent and long-running split when long-running incidents exist", () => {
+    renderWithDepegCounts(4, 13);
     expect(screen.getByRole("link", { name: "17 active depegs: 4 recent, 13 long-running" }).textContent).toBe("4recent·13>30d");
-    useHomepageSnapshotMock.mockReturnValue({ data: { incidents: { data: { activeDepegCount: 4, recentActiveDepegCount: 4, longRunningActiveDepegCount: 0 } } } });
-    v.rerender(<HomepageTape placement="top" />);
+  });
+
+  it("renders the active total when all incidents are recent", () => {
+    renderWithDepegCounts(4, 0);
     expect(screen.getByRole("link", { name: "4 active depegs" })).toBeTruthy();
   });
 });

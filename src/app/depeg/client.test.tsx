@@ -383,10 +383,10 @@ describe("DepegClient", () => {
     expect(surfaces.resolverReview.refetch).not.toHaveBeenCalled();
   });
 
-  it("uses openIncidents sidecar, gates active-events off, and validates ?status", () => {
+  it("uses the openIncidents sidecar without polling active events", () => {
     vi.useFakeTimers(); vi.setSystemTime(NOW_SEC * 1000); const D = 86_400;
     const cov = (k: "trusted-off-peg" | "trusted-at-par") => ({ lastObservationKind: k, lastTrustedObservationAt: NOW_SEC - 120, gapStartedAt: k === "trusted-at-par" ? NOW_SEC - 300 : null });
-    const v = mountDepegRoute({
+    mountDepegRoute({
       coins: [makeCoin("f", "F", { activeDepeg: true }), makeCoin("e", "E", { activeDepeg: true }), makeCoin("o", "O", { activeDepeg: true })],
       openIncidents: { f: { eventId: 1, startedAt: NOW_SEC - 2 * D, escalatedAt: null, coverage: cov("trusted-off-peg") }, e: { eventId: 2, startedAt: NOW_SEC - 45 * D, escalatedAt: NOW_SEC - 2 * D, coverage: cov("trusted-at-par") }, o: { eventId: 3, startedAt: NOW_SEC - 60 * D, escalatedAt: null, coverage: null } },
       openIncidentsAsOfSec: NOW_SEC, params: { status: "long_running" },
@@ -395,7 +395,10 @@ describe("DepegClient", () => {
     const bd = boardEl().dataset;
     expect([bd.evidence, bd.tiers, bd.startedAt, bd.statusFilter, heroEl().dataset.map, resolverEl().dataset.map])
       .toEqual(["f:outside,e:inside,o:unconfirmed", "f:recent,e:escalating,o:long_running", `f:${NOW_SEC - 2 * D},e:${NOW_SEC - 45 * D},o:${NOW_SEC - 60 * D}`, "long_running", "f,e,o", "f,e,o"]);
-    v.unmount(); mountDepegRoute({ params: { status: "bogus" } });
+  });
+
+  it("falls back to all incidents for an invalid status filter", () => {
+    mountDepegRoute({ params: { status: "bogus" } });
     expect(boardEl().dataset.statusFilter).toBe("all");
   });
 });
