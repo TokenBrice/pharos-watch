@@ -72,6 +72,7 @@ vi.mock("../deployment-outcomes", () => ({
       })),
   ),
   buildStaticInaccessibleDeploymentOutcomes: vi.fn(() => []),
+  withholdContradictedEmptyCensuses: vi.fn(async (_db: D1Database, rows: unknown[]) => rows),
   upsertDexDeploymentOutcomes: vi.fn(async (_db: D1Database, rows: unknown[]) => rows.length),
 }));
 
@@ -172,11 +173,11 @@ describe("syncDexDiscovery", () => {
       deploymentOutcomes: [
         {
           stablecoinId: "coin-a", chain: "ethereum", address: "0xaaa", outcome: "verified_no_pools",
-          providers: ["coingecko"], reason: "empty", observedPoolCount: 0, observedAt: nowSec,
+          providers: ["coingecko", "dexscreener", "curve"], certifyingProviders: ["coingecko"], reason: "empty", observedPoolCount: 0, observedAt: nowSec,
         },
         {
           stablecoinId: "coin-a", chain: "ethereum", address: "0xbbb", outcome: "verified_no_pools",
-          providers: ["coingecko"], reason: "empty", observedPoolCount: 0, observedAt: nowSec,
+          providers: ["coingecko", "dexscreener", "curve"], certifyingProviders: ["coingecko"], reason: "empty", observedPoolCount: 0, observedAt: nowSec,
         },
       ],
     });
@@ -190,7 +191,7 @@ describe("syncDexDiscovery", () => {
             stablecoinId: row.stablecoinId,
             chain: row.chain,
             address: row.address,
-            providers: row.providers,
+            providers: row.certifyingProviders ?? [],
           });
         }
         return rows.length;

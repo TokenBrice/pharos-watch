@@ -5,6 +5,7 @@ import {
   type DexMeasuredExecutionProfile,
 } from "@shared/types/measured-execution";
 import { buildExitRouteCapacityPoint } from "@shared/lib/exit-route-capacity-point";
+import { hasCurveFiatMarketValuation } from "./valuation-admission";
 
 export interface DexMeasuredExecutionHistoryCycle {
   generationId: string;
@@ -117,8 +118,9 @@ export function summarizeDexMeasuredExecutionHistory(input: {
     cycle.profile.quoteGenerationId === cycle.generationId &&
     Number.isFinite(cycle.profile.quotedAt) &&
     cycle.profile.quotedAt <= input.nowSec + 60 &&
-    input.nowSec - cycle.profile.quotedAt <=
-      getDexMeasuredExecutionFreshnessMaxSec();
+    input.nowSec - cycle.profile.quotedAt <= getDexMeasuredExecutionFreshnessMaxSec() &&
+    hasCurveFiatMarketValuation(cycle.profile, cycle.targetCapturedAt ?? cycle.profile.quotedAt,
+      Math.max(cycle.targetCapturedAt ?? 0, cycle.profile.quotedAt));
   const successful = activeCycles.filter(isEligibleSuccess);
   if (successful.length === 0) return null;
   const capacityCurve = conservativeCurve(successful.map((cycle) => cycle.profile));

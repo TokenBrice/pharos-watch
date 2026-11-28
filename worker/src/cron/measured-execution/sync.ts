@@ -43,6 +43,7 @@ import {
 import { quoteQuoterV2Requests, resolveQuoterV2PoolBindings, validateQuoterV2ProfileProof } from "./quoter-v2";
 import { verifyDexMeasuredExecutionDeployment } from "./registry";
 import { canonicalEvmHash } from "./evm-codecs";
+import { DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, hasCurveFiatMarketValuation } from "./valuation-admission";
 import {
   quoteCurveCryptoSwapRequests,
   validateCurveCryptoSwapProfileProof,
@@ -480,8 +481,12 @@ async function syncDexMeasuredExecutionLane(
       heldEmpty.set(target.targetId, { ...proof, reused: true });
     }
   }
+  const valuationUnavailable = new Set(targetGeneration.targets
+    .filter((target) => !policyExcluded.has(target.targetId) && !heldEmpty.has(target.targetId) &&
+      !hasCurveFiatMarketValuation(target, target.capturedAt, startedAt))
+    .map((target) => target.targetId));
   const eligibleTargets = targetGeneration.targets.filter((target) =>
-    !policyExcluded.has(target.targetId) && !heldEmpty.has(target.targetId));
+    !policyExcluded.has(target.targetId) && !heldEmpty.has(target.targetId) && !valuationUnavailable.has(target.targetId));
   const expiringPriority = lane === "active" && scoreBearingRoutes
     ? selectExpiringScoreBearingPriorityPacket(eligibleTargets, scoreBearingRoutes)
     : null;
@@ -546,6 +551,7 @@ async function syncDexMeasuredExecutionLane(
     failedReason: policyExcluded.has(target.targetId) ? "current-policy-target-excluded"
       : heldEmpty.has(target.targetId) ? "pool-uninitialized-or-empty" : oversized.has(target.targetId)
       ? "admission-coin-group-oversized"
+      : valuationUnavailable.has(target.targetId) ? DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE
       : deferred.has(target.targetId)
         ? "budget-deferred"
         : null,
@@ -994,10 +1000,8 @@ async function syncDexMeasuredExecutionLane(
     }
   });
 
-  // Per-chain score-eligible output. A target that was not observed this run
-  // (policy-excluded or a quarantined empty pool) leaves both numerator and
-  // denominator, so a starved chain is one that should have measured and did
-  // not. The freshness sentinel compares two consecutive generations.
+  // Exclude unobserved and valuation-unavailable targets from chain starvation counts.
+  // The freshness sentinel compares two consecutive generations.
   const chains: Record<string, {
     scoreEligibleTargets: number;
     measured: number;
@@ -1006,7 +1010,7 @@ async function syncDexMeasuredExecutionLane(
   }> = {};
   for (const outcome of outcomes) {
     if (outcome.observedThisRun === false) continue;
-    if (!isDexMeasuredExecutionTargetScoreEligible(outcome.target)) continue;
+    if (!isDexMeasuredExecutionTargetScoreEligible(outcome.target) || valuationUnavailable.has(outcome.target.targetId)) continue;
     const summary = chains[outcome.target.chain] ??= {
       scoreEligibleTargets: 0,
       measured: 0,

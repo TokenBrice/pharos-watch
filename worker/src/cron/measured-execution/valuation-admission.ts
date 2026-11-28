@@ -1,10 +1,37 @@
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
+import { getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { DexMeasuredExecutionTarget, DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
 import { getClosedReferenceDexValuation, isClosureValuationMark, type DexMarketMark } from "../../lib/dex-api-token-pricing";
-import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
+import { canonicalExitRouteAssetKey as buildChainAddressKey } from "@shared/types/exit-route-identity";
+import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, getCurveCryptoSwapReviewedPolicy } from "./curve-cryptoswap";
 
 export const DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE = "reference-market-closed-valuation-unavailable";
+export const DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE = "curve-fiat-token-market-valuation-unavailable";
+
+type CurveFiatTargetIdentity = Pick<DexMeasuredExecutionTarget, "adapterProfileId" | "chain" | "poolId">;
+
+export function getCurveFiatMarketAssetId(target: CurveFiatTargetIdentity): string | undefined {
+  if (target.adapterProfileId !== CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID) return;
+  const [, address] = buildChainAddressKey(target.chain, target.poolId).split(":");
+  return getCurveCryptoSwapReviewedPolicy(target.chain, address ?? "")?.fiatMarketAssetId;
+}
+
+export function hasCurveFiatMarketValuation(
+  target: CurveFiatTargetIdentity & Pick<DexMeasuredExecutionTarget, "tokenIn" | "tokenOut">,
+  capturedAt: number,
+  assessedAt = capturedAt,
+): boolean {
+  const assetId = getCurveFiatMarketAssetId(target);
+  if (!assetId) return true;
+  const token = [target.tokenIn, target.tokenOut].find((leg) => leg.trackedAssetId === assetId);
+  const mark = token?.marketMark;
+  const closureStart = getReferenceMarketClosureStart("fx", assessedAt);
+  return mark != null && !mark.fxReference && mark.stablecoinId === assetId &&
+    mark.priceUsd === token?.referencePriceUsd && mark.observedAtSec <= Math.min(capturedAt, assessedAt) &&
+    assessedAt - mark.observedAtSec <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
+    (closureStart == null || isClosureValuationMark(mark, closureStart, assessedAt));
+}
 
 export function createDexMeasuredValuationAdmission(
   nowSec: number,

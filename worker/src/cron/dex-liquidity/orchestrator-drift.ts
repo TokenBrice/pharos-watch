@@ -137,10 +137,14 @@ export interface ReviewedChainTvlDisposition {
 }
 
 export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [{
-  flag: "chain-tvl-drop:blast", baselineValue: 9_232_068.94230654, observedValue: 26_138.05097650291,
-  retiredStablecoinId: "usdb-blast", reviewedAt: "2026-11-07T20:31:00Z", expiresAt: "2026-11-21T20:31:00Z",
-  evidenceUrls: ["https://x.com/blast/status/2106032805280891073"],
-  reason: "USDB was frozen on 2026-11-02 after Blast's L2 wind-down; its archived $9.232M is excluded from live aggregation.",
+  flag: "chain-tvl-drop:blast", baselineValue: 9_232_068.94230654, observedValue: 0, acceptsLevel: true,
+  retiredStablecoinId: "usdb-blast", reviewedAt: "2026-11-28T19:30:00Z", expiresAt: "2026-12-12T19:30:00Z",
+  evidenceUrls: [
+    "https://blast.io/",
+    "https://api.dexscreener.com/token-pairs/v1/blast/0x4300000000000000000000000000000000000003",
+    "https://yields.llama.fi/pools",
+  ],
+  reason: "Blast has shut down and USDB remains frozen. Blast handles recovery on Ethereum, and the independent pool checks found no active USDB pairs or Blast pools in their respective feeds.",
 }, {
   flag: "chain-tvl-drop:plasma", baselineValue: 24_510_038.23121091, observedValue: 19_633_877.97846795,
   retiredStablecoinId: null, reviewedAt: "2026-11-07T21:04:19Z", expiresAt: "2026-11-21T21:04:19Z",
@@ -424,9 +428,8 @@ export function computeDexLiquidityDriftSummary(params: {
       CHAIN_TVL_DROP_FLAG_PREFIX,
       COHORT_MIN_PREVIOUS_TVL_USD,
     )) {
-      const hasCurrentTvl =
-        Object.prototype.hasOwnProperty.call(params.currentChainTvl, chain) &&
-        Number.isFinite(params.currentChainTvl[chain]);
+      const hasChain = Object.prototype.hasOwnProperty.call(params.currentChainTvl, chain);
+      const hasCurrentTvl = hasChain && Number.isFinite(params.currentChainTvl[chain]);
       const currentTvl = hasCurrentTvl ? params.currentChainTvl[chain] : 0;
       const flag = `${CHAIN_TVL_DROP_FLAG_PREFIX}${chain}`;
       confirmCohortCondition(
@@ -436,16 +439,16 @@ export function computeDexLiquidityDriftSummary(params: {
         (baselineValue) => currentTvl < baselineValue * (1 - COHORT_DROP_RATIO),
       );
       const candidate = candidates.find((entry) => entry.flag === flag);
-      const review = hasCurrentTvl
-        ? (params.chainTvlDispositions ?? REVIEWED_CHAIN_TVL_DISPOSITIONS).find((entry) => entry.flag === flag
-            && entry.baselineValue === candidate?.baselineValue
-            && (entry.retiredStablecoinId == null || FROZEN_IDS.has(entry.retiredStablecoinId))
-            && nowSec >= Date.parse(entry.reviewedAt) / 1000 && nowSec < Date.parse(entry.expiresAt) / 1000
-            // Archived liquidity of a frozen coin only winds down; growth past the band reopens it.
-            && (entry.retiredStablecoinId != null
-              ? currentTvl <= entry.observedValue * 1.02
-              : Math.abs(currentTvl - entry.observedValue) <= entry.observedValue * 0.02))
-        : undefined;
+      const review = (params.chainTvlDispositions ?? REVIEWED_CHAIN_TVL_DISPOSITIONS).find((entry) => entry.flag === flag
+        && entry.baselineValue === candidate?.baselineValue
+        && (entry.retiredStablecoinId == null || FROZEN_IDS.has(entry.retiredStablecoinId))
+        && nowSec >= Date.parse(entry.reviewedAt) / 1000 && nowSec < Date.parse(entry.expiresAt) / 1000
+        // The sparse aggregate omits a wound-down chain with no remaining pools.
+        && (hasCurrentTvl || (!hasChain && entry.retiredStablecoinId != null && entry.acceptsLevel && entry.observedValue === 0))
+        && currentTvl >= 0
+        && (entry.retiredStablecoinId != null
+          ? currentTvl <= entry.observedValue * 1.02
+          : Math.abs(currentTvl - entry.observedValue) <= entry.observedValue * 0.02));
       if (review && candidate) {
         qualityDriftAccepted.push({ ...review, evidenceUrls: [...review.evidenceUrls] });
         if ("acceptsLevel" in review && review.acceptsLevel) {

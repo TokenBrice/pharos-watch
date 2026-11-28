@@ -52,6 +52,7 @@ import {
   buildFailedCrawlDeploymentOutcomes,
   buildStaticInaccessibleDeploymentOutcomes,
   upsertDexDeploymentOutcomes,
+  withholdContradictedEmptyCensuses,
   type DexDeploymentOutcomeWriteDiagnostics,
 } from "./deployment-outcomes";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -807,14 +808,12 @@ export async function syncDexDiscovery(
 
         try {
           stagedRowsChanged += await upsertStagedPools(db, result.pools, signal);
-          const outcomesWritten = await upsertDexDeploymentOutcomes(
-            db,
-            result.deploymentOutcomes,
-            signal,
-            censusDiagnostics,
+          const deploymentOutcomes = await withholdContradictedEmptyCensuses(
+            db, result.deploymentOutcomes, Math.floor(Date.now() / 1000),
           );
+          const outcomesWritten = await upsertDexDeploymentOutcomes(db, deploymentOutcomes, signal, censusDiagnostics);
           deploymentOutcomesWritten += outcomesWritten;
-          if (result.deploymentOutcomes.some((outcome) =>
+          if (deploymentOutcomes.some((outcome) =>
             outcome.outcome === "observed_pools" || outcome.outcome === "verified_no_pools")) {
             observedDeploymentOutcomesWritten += outcomesWritten;
           }

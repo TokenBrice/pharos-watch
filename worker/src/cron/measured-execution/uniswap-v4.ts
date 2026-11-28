@@ -803,11 +803,14 @@ export function validateUniswapV4ProfileProof(
     }
   }
   if (
-    sortedSuccessfulPoints.some(
-      (point, index) =>
-        index > 0 &&
-        point.costBps + 0.02 < sortedSuccessfulPoints[index - 1]!.costBps,
-    )
+    sortedSuccessfulPoints.some((point, index) => {
+      const previous = sortedSuccessfulPoints[index - 1];
+      if (!previous) return false;
+      const rawInputUnits = Number(previous.amountInRaw);
+      // The smaller probe has the coarsest input quantization.
+      const rawUnitRoundingBps = rawInputUnits > 0 ? 10_000 / rawInputUnits : 0;
+      return previous.costBps - point.costBps > Math.max(0.02, rawUnitRoundingBps);
+    })
   ) {
     issues.add("non-monotonic-quote-curve");
   }

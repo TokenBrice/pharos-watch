@@ -72,6 +72,7 @@ export interface CurveCryptoSwapPoolPolicy {
   expectedMathAddress?: `0x${string}`;
   expectedMathCodeHash?: `0x${string}`;
   transferSemanticsReviewed: boolean;
+  fiatMarketAssetId?: string;
 }
 
 const ETHEREUM_TWOCRYPTO_FACTORY = "0x98ee851a00abee0d95d08cf4ca2bdce32aeaaf7f";
@@ -212,7 +213,7 @@ export const CURVE_CRYPTOSWAP_REVIEWED_COHORT: readonly CurveCryptoSwapPoolPolic
   familyVerifiedPolicy("ethereum", "0xe79fb88c7937b39b3e1cabd44faefa5258578b2d"),
   familyVerifiedPolicy("ethereum", "0x384ca8992f955009bdd94849488e580559590157"),
   familyVerifiedPolicy("ethereum", "0x4fdccb810f22578ad6700fc10a8c9b6c1df61852"),
-  familyVerifiedPolicy("ethereum", "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0"),
+  { ...familyVerifiedPolicy("ethereum", "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0"), fiatMarketAssetId: "cjpy-yamato" },
   familyVerifiedPolicy("ethereum", "0x592878b920101946fb5915ab97961bc546f211cc"),
   activeEthereumTwocryptoPolicy(
     "0xf1f435b05d255a5dbde37333c0f61da6f69c6127",
@@ -233,7 +234,7 @@ export const CURVE_CRYPTOSWAP_REVIEWED_COHORT: readonly CurveCryptoSwapPoolPolic
     "0xe97fd5e910f41e3c85fd62c320b19b05e505422366e8c2cad63af015338b38d7",
   ),
   familyVerifiedPolicy("ethereum", "0xec977f46467a3021785cff88894886e617abd65b"),
-  familyVerifiedPolicy("ethereum", "0x26d85588b9ed20aba4fa8fb9b3c8977c4aad133c"),
+  { ...familyVerifiedPolicy("ethereum", "0x26d85588b9ed20aba4fa8fb9b3c8977c4aad133c"), fiatMarketAssetId: "krwq-iq" },
   familyVerifiedPolicy("ethereum", "0x57129759d0e23116c1e7402dbc084e53d2e209a2"),
   familyVerifiedPolicy("ethereum", "0x43b98eea5c689f0036918f590a4b55f22d853734"),
   familyVerifiedPolicy("ethereum", "0x51a57b0a36ef63828929683609fa1fc12c72a776"),

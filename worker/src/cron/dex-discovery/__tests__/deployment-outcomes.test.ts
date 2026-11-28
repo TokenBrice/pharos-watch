@@ -7,7 +7,9 @@ import {
   buildStaticInaccessibleDeploymentOutcomes,
   classifyDexDeploymentOutcomes,
   upsertDexDeploymentOutcomes,
+  withholdContradictedEmptyCensuses,
 } from "../deployment-outcomes";
+import { upsertStagedPools } from "../persistence";
 import { classifyStoredDexCensusState } from "../census-state-machine";
 import { classifyDexPlaceholderCoverage } from "../../dex-liquidity/deployment-census-coverage";
 import type { StagedPool } from "../types";
@@ -425,7 +427,7 @@ describe("DEX deployment outcomes", () => {
     ]);
   });
 
-  it("reports a census flip only when a previously non-empty deployment is certified empty", async () => {
+  it.each([false, true])("attributes clean flips and preserves fresh staged contradictions (%s)", async (fresh) => {
     const { sqlite, db } = fixtures.open();
     const flippedAddress = "0x0000000000000000000000000000000000000002";
     const alreadyEmptyAddress = "0x0000000000000000000000000000000000000003";
@@ -435,13 +437,24 @@ describe("DEX deployment outcomes", () => {
              ('test', 'ethereum', '${alreadyEmptyAddress}', 'verified_no_pools', 'prior-empty', 50)`);
     const diagnostics = { censusFlips: [], censusFlipReadFailed: false };
 
-    await upsertDexDeploymentOutcomes(db, [
-      { ...outcomeWrite({ chain: "ethereum", address: flippedAddress }), outcome: "verified_no_pools", observedPoolCount: 0 },
-      { ...outcomeWrite({ chain: "ethereum", address: alreadyEmptyAddress }), outcome: "verified_no_pools", observedPoolCount: 0 },
-    ], undefined, diagnostics);
+    const nowSec = 100_000;
+    const deployments = [flippedAddress, alreadyEmptyAddress].map((address) => ({ ...DEPLOYMENT, address }));
+    const candidates = classifyDexDeploymentOutcomes({
+      stablecoinId: "test", deployments, pools: [], nowSec,
+      providerChecks: deployments.flatMap((deployment) => [
+        { ...deployment, provider: "coingecko", status: "success", paginationComplete: true, observedPoolCount: 0 },
+        { ...deployment, provider: "curve", status: "success", observedPoolCount: 0 },
+        { ...deployment, provider: "dexscreener", status: "failure", retryable: true },
+      ]),
+    });
+    await upsertStagedPools(db, [stagedPool({ baseToken: flippedAddress, source: "gecko_terminal", refreshedAt: fresh ? nowSec - 60 : 1 })]);
+    const outcomes = await withholdContradictedEmptyCensuses(db, candidates, nowSec);
+    await upsertDexDeploymentOutcomes(db, outcomes, undefined, diagnostics);
 
+    expect(sqlite.prepare("SELECT outcome FROM dex_deployment_outcomes WHERE contract_address = ?").get(flippedAddress))
+      .toEqual({ outcome: fresh ? "observed_pools" : "verified_no_pools" });
     expect(diagnostics.censusFlipReadFailed).toBe(false);
-    expect(diagnostics.censusFlips).toEqual([{
+    expect(diagnostics.censusFlips).toEqual(fresh ? [] : [{
       stablecoinId: "test",
       chain: "ethereum",
       address: flippedAddress,

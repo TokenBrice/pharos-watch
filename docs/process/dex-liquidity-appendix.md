@@ -394,6 +394,10 @@ Curve NG score-facing routes need verified pool state. Simulated execution costs
 
 Reviewed deployment policies own exact pool/factory/index/runtime pins; this section owns proof differences, not duplicate addresses.
 
+The reviewed crvUSD/CJPY and frxUSD/KRWQ CryptoSwap pools value their CJPY and KRWQ legs with independent admitted token-market USD marks. The 30-minute primary-price age budget and closed-session observation rules apply. Missing, stale, or pool-dependent marks withhold the target with a valuation diagnostic when it reaches the quote lane. A genuinely implausible output still fails the 102% favorable-output guard. This is reference-price admission under the existing execution policy, with the same Liquidity Score formula and weights.
+
+The Uniswap V4 monotonicity check uses the larger of 0.02 bps and one raw input unit expressed in bps at the smaller probe. Every quote remains subject to its pinned pool-state spot bound.
+
 The common source hash is mandatory even when an adapter also carries stronger proof. V4 pool provenance and finalized NG/composite provenance must match the profile's block number and hash; the independent shared route admission checks this binding as well as current chain identity. Public profiles expose the source identity, not raw calldata or private proof.
 
 Flat pool, registry, finalized NG-factory and V4 provenance use explicit allowlisted picks of their private proof schemas for both projection and public parsing. New proof fields stay private unless deliberately allowlisted; calldata, returndata and nested proof bodies never enter public rows. Composite rate-provider/base-pool flattening stays explicit. The source chain/number/hash and existing field order are preserved.
