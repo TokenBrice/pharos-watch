@@ -23,6 +23,34 @@ export const STABLECOIN_CHART_CONTINUITY_THRESHOLDS = {
   perBucketRatioCeiling: 2,
 } as const;
 
+const REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE = 0.02;
+
+export interface ReviewedChartBucketRebaseline {
+  bucket: string;
+  previousUsd: number;
+  baselineUsd: number;
+  reviewedAt: number;
+  expiresAt: number;
+  evidenceUrls: readonly `https://${string}`[];
+  reason: string;
+}
+
+export const REVIEWED_CHART_BUCKET_REBASELINES: readonly ReviewedChartBucketRebaseline[] = [
+  {
+    bucket: "peggedARS",
+    previousUsd: 7_923_631.28,
+    baselineUsd: 17_365_259.28,
+    reviewedAt: Date.UTC(2026, 10, 28, 18) / 1000,
+    expiresAt: Date.UTC(2026, 11, 5, 18) / 1000,
+    evidenceUrls: [
+      "https://github.com/DefiLlama/peggedassets-server/pull/964",
+      "https://stablecoins.llama.fi/stablecoin/451",
+      "https://stablecoins.llama.fi/stablecoincharts/all",
+    ],
+    reason: "DefiLlama PR #964 added existing Twin Finance ARGt supply (16.326B ARGt at Arbitrum block 528341872), raising peggedARS from $7,923,631.28 to $17,365,259.28.",
+  },
+];
+
 /** Sibling cache key tracking the published aggregate perimeter identity for `stablecoin-charts`. */
 export const STABLECOIN_CHARTS_PERIMETER_CACHE_KEY = "stablecoin-charts:perimeter" as const;
 
@@ -93,11 +121,14 @@ export interface ChartContinuityFinding {
 export interface ChartContinuityOptions {
   previousUniverse?: CoreStablecoinAggregateUniverse | null;
   nextUniverse?: CoreStablecoinAggregateUniverse | null;
+  nowSec?: number;
+  rebaselines?: readonly ReviewedChartBucketRebaseline[];
 }
 
 export interface ChartContinuityAssessment {
   blockingFindings: ChartContinuityFinding[];
   acceptedCutoverFindings: ChartContinuityFinding[];
+  acceptedRebaselineFindings: ChartContinuityFinding[];
 }
 
 function latestPoint(points: readonly StablecoinChartPoint[]): StablecoinChartPoint | null {
@@ -110,9 +141,10 @@ function latestPoint(points: readonly StablecoinChartPoint[]): StablecoinChartPo
 
 /**
  * Compare a candidate publication with the previously published payload.
- * Only a forward `core-stablecoins-v1` -> `core-stablecoins-v2` cutover accepts
+ * A forward `core-stablecoins-v1` -> `core-stablecoins-v2` cutover accepts
  * finite non-negative non-USD bucket-value drift and non-USD bucket removals
- * once (returned in `acceptedCutoverFindings`). Truncation, point-count collapse,
+ * once. A dated re-baseline can accept a specific non-USD value change within
+ * `core-stablecoins-v2`. Truncation, point-count collapse,
  * invalid bucket values, `peggedUSD` disappearance or drift, and backward
  * `v2` -> `v1` universe regressions always remain blocking.
  */
@@ -121,16 +153,16 @@ export function assessStablecoinChartContinuityWithCutover(
   next: readonly StablecoinChartPoint[],
   options: ChartContinuityOptions = {},
 ): ChartContinuityAssessment {
-  if (previous.length === 0) {
-    return { blockingFindings: [], acceptedCutoverFindings: [] };
-  }
-  const blockingFindings: ChartContinuityFinding[] = [];
-  const acceptedCutoverFindings: ChartContinuityFinding[] = [];
+  const assessment: ChartContinuityAssessment = {
+    blockingFindings: [],
+    acceptedCutoverFindings: [],
+    acceptedRebaselineFindings: [],
+  };
+  const { blockingFindings, acceptedCutoverFindings, acceptedRebaselineFindings } = assessment;
+  if (previous.length === 0) return assessment;
   if (next.length === 0) {
-    return {
-      blockingFindings: [{ code: "point-count-collapse", previous: previous.length, next: 0 }],
-      acceptedCutoverFindings: [],
-    };
+    blockingFindings.push({ code: "point-count-collapse", previous: previous.length, next: 0 });
+    return assessment;
   }
   if (next.length < previous.length * STABLECOIN_CHART_CONTINUITY_THRESHOLDS.minPointShare) {
     blockingFindings.push({ code: "point-count-collapse", previous: previous.length, next: next.length });
@@ -147,6 +179,9 @@ export function assessStablecoinChartContinuityWithCutover(
   }
 
   const isPlannedCutover = isPlannedChartPerimeterCutover(options.previousUniverse, options.nextUniverse);
+  const isCurrentPerimeter = options.previousUniverse === CORE_STABLECOIN_AGGREGATE_UNIVERSE
+    && options.nextUniverse === CORE_STABLECOIN_AGGREGATE_UNIVERSE;
+  const { nowSec = Math.floor(Date.now() / 1000), rebaselines = REVIEWED_CHART_BUCKET_REBASELINES } = options;
 
   const previousLatest = latestPoint(previous);
   const nextLatest = latestPoint(next);
@@ -175,11 +210,19 @@ export function assessStablecoinChartContinuityWithCutover(
         const finding: ChartContinuityFinding = { code: "bucket-value-drift", previous: previousValue, next: nextValue, bucket };
         if (isPlannedCutover && bucket !== "peggedUSD") {
           acceptedCutoverFindings.push(finding);
+        } else if (isCurrentPerimeter && bucket !== "peggedUSD" && rebaselines.some((review) =>
+          review.bucket === bucket
+          && nowSec >= review.reviewedAt
+          && nowSec < review.expiresAt
+          && Math.abs(previousValue / review.previousUsd - 1) <= REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE
+          && Math.abs(nextValue / review.baselineUsd - 1) <= REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE
+        )) {
+          acceptedRebaselineFindings.push(finding);
         } else {
           blockingFindings.push(finding);
         }
       }
     }
   }
-  return { blockingFindings, acceptedCutoverFindings };
+  return assessment;
 }

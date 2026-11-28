@@ -384,6 +384,7 @@ const SIZE_GUARD_RUNGS: readonly {
 
 interface StablecoinsMetadataSizeGuardInput {
   metadata: Record<string, unknown>;
+  priceSourceHealth?: PriceSourceHealth;
   publicationCoverage: StablecoinPublicationCoverage;
   activePriceCoverage: StablecoinActivePriceCoverage;
   priceSourceAttemptLedger: PriceSourceAttemptLedger;
@@ -427,6 +428,7 @@ function sizeGuardMetadataForRung(
     reason: guard.metadata.reason,
     supplyChainGuard: guard.metadata.supplyChainGuard,
     quality: guard.metadata.quality,
+    priceSourceHealth: guard.priceSourceHealth,
     activePublicationCoverage: guard.publicationCoverage,
     activePriceCoverage: compactStablecoinActivePriceCoverage(
       guard.activePriceCoverage,
@@ -475,6 +477,8 @@ function sizeGuardTerminalMetadata(guard: StablecoinsMetadataSizeGuardInput): Re
     quality: census?.unavailableAssets ? { ...quality,
       depegObservation: { ...census, unavailableAssets: undefined, unavailableIdsDropped: true },
     } : quality,
+    // The health block contains fixed-key counters. Per-asset diagnostics live in the omitted audit report.
+    priceSourceHealth: guard.priceSourceHealth,
     activePublicationCoverage: {
       complete: guard.publicationCoverage.complete,
       expectedActiveCount: guard.publicationCoverage.expectedActiveCount,
@@ -752,6 +756,7 @@ export function buildStablecoinsSyncResult(input: {
   if (serializedByteLength(serializedMetadata) >= MAX_STABLECOINS_CRON_METADATA_BYTES) {
     serializedMetadata = buildSizeGuardedStablecoinsSyncMetadata({
       metadata,
+      priceSourceHealth,
       publicationCoverage,
       activePriceCoverage,
       priceSourceAttemptLedger,
