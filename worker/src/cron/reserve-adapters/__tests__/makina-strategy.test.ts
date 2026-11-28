@@ -366,15 +366,22 @@ describe("makina-strategy adapter", () => {
   it("rejects a $10k Machine idle top-up when $9k of Ethereum USDC may already overlap", () => {
     const strategy = structuredClone(STRATEGY_FIXTURE);
     strategy.data.aum = "100000000000";
-    const allocations = structuredClone(ALLOCATIONS_FIXTURE);
-    allocations.data.base_tokens = [{ ...allocations.data.base_tokens[0], accounting_token_value: "9000000000" }];
-    allocations.data.positions = [{ ...allocations.data.positions[0], value: "81000000000" }];
     const machineAccounting = {
       aumUsd: 100_000, idleUsdcUsd: 10_000, accountedAt: 1785310740,
       blockNumber: 26515334, blockTimestamp: 1785311000,
     };
-    expect(() => adaptMakinaStrategyReserves(strategy, allocations, PARAMS, null, undefined, machineAccounting))
-      .toThrow("differs from onchain Machine AUM by 10.000%");
+    const tokenVariants = [
+      ALLOCATIONS_FIXTURE.data.base_tokens[0].token,
+      { ...ALLOCATIONS_FIXTURE.data.base_tokens[0].token, address: null },
+      { ...ALLOCATIONS_FIXTURE.data.base_tokens[0].token, chainId: null },
+    ];
+    for (const token of tokenVariants) {
+      const allocations = structuredClone(ALLOCATIONS_FIXTURE);
+      allocations.data.base_tokens = [{ ...allocations.data.base_tokens[0], accounting_token_value: "9000000000", token }] as typeof allocations.data.base_tokens;
+      allocations.data.positions = [{ ...allocations.data.positions[0], value: "81000000000" }];
+      expect(() => adaptMakinaStrategyReserves(strategy, allocations, PARAMS, null, undefined, machineAccounting))
+        .toThrow("differs from onchain Machine AUM by 10.000%");
+    }
   });
 
   it("reads hub USDC at the pinned Machine block even when redeemer machine() mismatches", async () => {

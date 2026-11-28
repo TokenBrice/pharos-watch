@@ -388,14 +388,17 @@ describe("fetchSupplementalPriceData", () => {
     );
   });
 
-  it("records a malformed supplemental DefiLlama price envelope as a DL coins failure", async () => {
+  it.each([
+    ["envelope", { coins: [] }],
+    ["nonempty all-malformed batch", { coins: { "coingecko:test": { price: 1, timestamp: 1_800_000_000, confidence: null } } }],
+  ])("records a malformed supplemental DefiLlama price %s as a DL coins failure", async (_label, body) => {
     const db = mockD1([
       {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
         rows: [],
       },
     ]);
-    mockFetch([{ match: () => true, body: { coins: [] } }]);
+    mockFetch([{ match: () => true, body }]);
     const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test", undefined, db)).resolves.toEqual({ coins: {} });

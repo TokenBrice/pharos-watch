@@ -464,21 +464,23 @@ export async function fetchSupplementalPriceData(
     return { coins: {} };
   }
 
+  const rawEntries = Object.entries(parsed.data.coins);
   const invalidKeys: string[] = [];
-  const coins = Object.fromEntries(Object.entries(parsed.data.coins).flatMap(([key, value]) => {
+  const coins = Object.fromEntries(rawEntries.flatMap(([key, value]) => {
     const entry = SupplementalDefiLlamaPriceEntrySchema.safeParse(value);
     if (entry.success) return [[key, entry.data] as const];
     invalidKeys.push(key);
     return [];
   }));
+  const allEntriesMalformed = rawEntries.length > 0 && invalidKeys.length === rawEntries.length;
   if (invalidKeys.length > 0) {
     logWorkerEvent({
       scope: "handler", job: "sync-stablecoins", level: "warn", event: "supplemental-price-entries-quarantined",
       message: `[${logPrefix}] Malformed DefiLlama price entries omitted`,
-      metadata: { invalidCount: invalidKeys.length, invalidKeys },
+      metadata: { invalidCount: invalidKeys.length, invalidKeys, allEntriesMalformed },
     });
   }
 
-  if (db) await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_COINS, true);
+  if (db) await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_COINS, !allEntriesMalformed);
   return { coins };
 }

@@ -826,13 +826,21 @@ export function adaptMakinaStrategyReserves(
     const rawShortfall = machineAccounting.aumUsd - rawAllocationNetUsd;
     const toleranceUsd = machineAccounting.aumUsd * reconciliationTolerancePct / 100;
     const cent = 0.01;
+    const hasAmbiguousBaseTokenIdentity = allocationData.base_tokens.some(({ token, accounting_token_value }) => {
+      if (accounting_token_value <= 0) return false;
+      const chainId = token?.chainId ?? null;
+      const address = token?.address ?? null;
+      if (chainId != null && chainId !== "1") return false;
+      if (address != null && address.toLowerCase() !== CANONICAL_ETHEREUM_USDC) return false;
+      return chainId == null || address == null;
+    });
     const allocatedEthereumUsdc = allocationData.base_tokens
       .filter(({ token, accounting_token_value }) =>
         accounting_token_value > 0 && token?.chainId === "1" && isKnownAccountingToken(token))
       .reduce((sum, row) => sum + row.accounting_token_value, 0);
     const hubCaliberUsdcUsd = machineAccounting.hubCaliberUsdcUsd;
-    const allocatedUsdcIsDisjoint = allocatedEthereumUsdc <= cent ||
-      (hubCaliberUsdcUsd != null && Math.abs(allocatedEthereumUsdc - hubCaliberUsdcUsd) <= cent);
+    const allocatedUsdcIsDisjoint = !hasAmbiguousBaseTokenIdentity && (allocatedEthereumUsdc <= cent ||
+      (hubCaliberUsdcUsd != null && Math.abs(allocatedEthereumUsdc - hubCaliberUsdcUsd) <= cent));
     if (rawShortfall > toleranceUsd && Math.abs(rawShortfall - machineIdleUsdcUsd) <= Math.min(toleranceUsd, cent)
       && allocatedUsdcIsDisjoint) {
       const machineIdleUsdc = {
