@@ -15,12 +15,12 @@
   "detailProvider": "defillama",
   "links": [
     {
-      "label": "Website",
-      "url": "https://rd.group"
+      "label": "Website (archived)",
+      "url": "https://web.archive.org/web/20261010221702/https://rd.group/"
     },
     {
-      "label": "Product page",
-      "url": "https://rd.group/hkdr/"
+      "label": "Product page (archived)",
+      "url": "https://web.archive.org/web/20260719123048/https://www.rd.group/hkdr/"
     }
   ],
   "jurisdiction": {
@@ -46,7 +46,7 @@
   "featuredContent": [
     {
       "type": "article",
-      "url": "https://www.rd.group/news/blogs/Announcement-RD-Technologies-Joins-the-HKMA-Stablecoin-Issuer-Sandbox/",
+      "url": "https://web.archive.org/web/20251009052828/https://rd.group/news/blogs/Announcement-RD-Technologies-Joins-the-HKMA-Stablecoin-Issuer-Sandbox/",
       "title": "Announcement: RD Technologies joins the HKMA Stablecoin Issuer Sandbox",
       "description": "RD InnoTech enters the first July 2024 HKMA sandbox cohort to test HKDR for digital asset trading and cross-border trade payments.",
       "source": "RD Technologies"
@@ -79,7 +79,7 @@
       "type": "regulatory",
       "title": "RD InnoTech enters HKMA Stablecoin Issuer Sandbox (first cohort)",
       "description": "HKDR begins sandbox testing for digital asset trading and cross-border trade payments under HKMA supervision.",
-      "sourceUrl": "https://www.rd.group/news/blogs/Announcement-RD-Technologies-Joins-the-HKMA-Stablecoin-Issuer-Sandbox/"
+      "sourceUrl": "https://web.archive.org/web/20251009052828/https://rd.group/news/blogs/Announcement-RD-Technologies-Joins-the-HKMA-Stablecoin-Issuer-Sandbox/"
     },
     {
       "date": "2024-08-07",
@@ -91,7 +91,7 @@
       "date": "2024-10-28",
       "type": "partnership",
       "title": "RD InnoTech names HashKey Exchange as distribution partner; Ethereum confirmed as deployment chain",
-      "sourceUrl": "https://rd.group/news/press-releases/RDinnoTech_future_stablecoin_launch_with_hashkey/"
+      "sourceUrl": "https://web.archive.org/web/20251103015317/https://rd.group/news/press-releases/RDinnoTech_future_stablecoin_launch_with_hashkey/"
     },
     {
       "date": "2025-05-21",
