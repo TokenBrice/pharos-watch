@@ -184,8 +184,8 @@ export async function repairMintBurnCoverage(
     ? "halfHourlyMintBurnExtended" : "halfHourlyMintBurnCritical"].intervalSec;
   const offset = gaps.length ? Math.floor(input.runTimestamp / cadenceSec) % gaps.length : 0;
   const pending = (gap: MintBurnCoverageGap) => input.pendingAdmissionKeys?.has(mintBurnConfigKey(gap.config)) === true;
-  // A run that held requests back for coverage holes attempts them first, in rotation order; the first
-  // one attempted takes that allowance before peers share the rest.
+  // A run that held requests back attempts the eligible repairs first in rotation order. The first
+  // attempt gets the reserved allowance before peers share what remains.
   const lead = (gap: MintBurnCoverageGap) => options.leadKeys?.has(mintBurnConfigKey(gap.config)) === true;
   let leadAllowance = options.leadAllowance ?? 0;
   const ordered = [...gaps.slice(offset), ...gaps.slice(0, offset)]

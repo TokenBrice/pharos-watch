@@ -1221,6 +1221,67 @@ describe("conditional range destruction proofs", () => {
     expect(completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 0n, 100000000n)))
       .toMatchObject({ status: "proven", mintRaw: "0", zeroRaw: "100000000", deltaRaw: "-100000000" });
   });
+  it("replays the Nov 27 USYC bridge and fee receipts through the mint-free range gate", async () => {
+    const fixture = reviewedBurnFixture("usyc-hashnote");
+    const token = fixture.config.contractAddress.slice(2), transfer = fixture.config.events[0].topicHash.slice(2);
+    const router = "231d51f23dad8a58b867c47884e88e6e122f3f12", minter = "fd78ee919681417d192449715b2594ab58f5d002";
+    const teller = "ee35f963bfc71b51ec95147f26c030d674ea30e6", shares = "27b63775c14e", fee = "93e2c23ca";
+    // Exact proof-bearing logs, with each ABI word stored without left padding.
+    const receipts = [
+      ["0x51b9aa1ff526fc5656e5770a67ed5d11d9104d2094507ac8f88f94024baeff4d", "0x1947191", 0x2d, true, [
+        [token, `${transfer} 0 ${router}`, shares],
+        [teller, `dcbc1c05240f31ff3ad067ef1ee35ce4997762752e3a095284754544f4c709d7 ${router} ${router}`, `2d79883d2000 ${shares}`],
+        [teller, `3672435a0cb047a194a35f62a596f99687620b27db9f6690553d4f7e5e3b98e4 ${router} ${router}`, `2d79883d2000 ${shares} fe4480d719eb16e 0`],
+        [token, `${transfer} ${router} ${minter}`, shares],
+        [token, `${transfer} ${minter} 0`, shares],
+        [`81d40f21f12a8f0e3252bccb954d722d4c464b64`, `8c5261668696ce22758910d05bab8f186d6eb247ceac2af2e82c7dc17669b036`, `20 178 100000000000000110000000000000000000000000000000000000000 28b5a0e9c621a5ba daa536219b3a228c8168cf5d00000000000000000000000028b5a0e9c621a5ba daa536219b3a228c8168cf5d0000000000000000000000000000000000000000 7d000000000000000010000000000000000 136471a34f6ef19fe571effc1ca711fdb8e49f2b0000000000000000 87433fec6f8d9df13d1e17c4b11364ecd2e93a510000000000000000 27b63775c14e0000000000000000 231d51f23dad8a58b867c47884e88e6e122f3f120000000000000000 0 0 0`],
+        [`28b5a0e9c621a5badaa536219b3a228c8168cf5d`, `c8c1cbdc5190613ebd485511d4e2812cfa45eecb79d845893331fedad5130a5 ${token} ${router} 7d0`, `${shares} 87433fec6f8d9df13d1e17c4b11364ecd2e93a51 11 28b5a0e9c621a5badaa536219b3a228c8168cf5d 0 0 e0 0`],
+      ]],
+      ["0xf35de6dd9d0679a5de68a16cf84afdd49ff64224bd554617489e971cedb7bb37", "0x19476d5", 0x257, false, [
+        [token, `${transfer} 0 ed96e247655361031aee6514cd1b89c7141b59d5`, fee],
+        [`74f2199aeb743f68f05943e5715a33eaf2b61f53`, `9eb97636dd72f6900ac13af43ef8f121ec7f80d9d5d65ec478a0c2750b203075`, `232 fe58b1cc5ab8cee`],
+        [`9fde717a21c5b272b8956d3aa0c3551e1ffd23d7`, `4aa002eeef409b39c0a68c1e9974c8e847463e35e0032ec6d251786a3eb2bc2d ${token} 232`, `7b36884559998 43bf3c02f0 6b9c25ad7a4ad 6b09871b fe44e353eeb2447 ${fee} 26186d0220`],
+      ]],
+    ] as const;
+    for (const [hash, blockNumber, start, bridge, tuples] of receipts) {
+      const to = `0x${bridge ? router : "9fde717a21c5b272b8956d3aa0c3551e1ffd23d7"}`;
+      const block = Number(blockNumber), blockHash = word(12n), pad = (value: string) => value.padStart(64, "0");
+      const logs = tuples.map(([address, topics, data], index) => ({ ...fixture.log, address: `0x${address}`,
+        logIndex: `0x${(start + index).toString(16)}`, blockNumber, blockHash, transactionHash: hash,
+        topics: topics.split(" ").map((value) => `0x${pad(value)}`), data: `0x${data.split(" ").map(pad).join("")}` }));
+      const proof = completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 1n, bridge ? 1n : 0n, bridge ? 0n : 1n));
+      expect(proof).toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
+      const cases = bridge ? ["ok", "emitter", "amount", "order", "extra"] : ["ok", "emitter", "amount", "recipient"];
+      for (const change of cases) {
+        const receiptLogs = structuredClone(logs);
+        const witness = receiptLogs[bridge ? 6 : 2]!;
+        if (change === "emitter") witness.address = fixture.log.address;
+        if (change === "amount") {
+          const offset = bridge ? 2 : 2 + 5 * 64;
+          witness.data = witness.data.slice(0, offset) + pad("1") + witness.data.slice(offset + 64);
+        }
+        if (change === "order") [receiptLogs[1].logIndex, receiptLogs[3].logIndex] = [receiptLogs[3].logIndex, receiptLogs[1].logIndex];
+        if (change === "extra") receiptLogs.push({ ...receiptLogs[0], logIndex: `0x${(start + tuples.length).toString(16)}` });
+        if (change === "recipient") receiptLogs[0].topics[2] = word(1n);
+        const rows = fixture.config.events.flatMap((event) => parseMintBurnLogs(fixture.config, event,
+          receiptLogs.filter((entry) => entry.address === fixture.config.contractAddress && entry.topics[0] === event.topicHash
+            && entry.topics[event.direction === "mint" ? 1 : 2] === word(0n)),
+          new Map([[block, 1_795_737_600]]), fixture.priceContext).rows);
+        vi.mocked(getAlchemyTransactionContextBatchMany).mockResolvedValueOnce(new Map([[hash, {
+          tx: { hash, to, input: "0x", from: fixture.config.contractAddress, blockHash, blockNumber },
+          receipt: { to, transactionHash: hash, blockNumber, blockHash, status: "0x1", logs: receiptLogs },
+        }]]));
+        const result = await classifyBridgeBurnRows(rows, fixture.config, [mintBurnAlchemyEndpoint("https://rpc.example")],
+          { count: 0, limit: 20 }, new Map());
+        applyMintBurnRangeSupplyProof(rows, proof);
+        expect(result.txContextShortfalls).toBe(0);
+        expect(rows).toHaveLength(bridge ? change === "extra" ? 3 : 2 : 1);
+        for (const row of rows) expect([row.flow_type, row.burn_type], change).toEqual(change === "ok"
+          ? [bridge ? "bridge_transfer" : "protocol_internal", row.direction === "burn" ? "bridge_burn" : null]
+          : ["standard", "review_required"]);
+      }
+    }
+  });
   it("withholds both USYC mint semantics and exact net when the mint-free guard fails", () => {
     const proof = completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 1n, 1n, 0n));
     const rows = [{ id: "mint", direction: "mint", flow_type: "standard", burn_type: null }] as MintBurnRow[];

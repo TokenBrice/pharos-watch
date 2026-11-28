@@ -1,5 +1,17 @@
 [
   {
+    "version": "4.65",
+    "title": "Receipt-proven Paxos wipe amounts",
+    "date": "2026-11-28",
+    "effectiveAt": 1795824000,
+    "summary": "Ethereum PAXG and USDP can recover event-time wipe amounts from three consecutive receipt logs on the reviewed contract.",
+    "impact": [
+      "The amountless FrozenAddressWiped must be followed immediately by SupplyDecreased and a transfer to the zero address. Both amount-bearing logs must identify the wiped account and agree in raw units. Missing or ambiguous evidence leaves the amount unavailable."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.64",
     "title": "Wave-1 Ethereum pilots for Falcon USDf and OSL USDGO",
     "date": "2026-11-26",

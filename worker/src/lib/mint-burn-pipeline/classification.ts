@@ -15,8 +15,8 @@ import {
   classifyBridgeAwareBurnRows,
   type MintBurnTxContext,
 } from "../mint-burn-bridge-classifier";
-import { classifyOriginDollarFeeMints } from "../mint-burn-bridge-classifier-protocols";
-import type { MintBurnContractConfig } from "../mint-burn-contracts";
+import { classifyOriginDollarFeeMints, classifyUsycEthereumReceiptRows } from "../mint-burn-bridge-classifier-protocols";
+import { usesUsycEthereumReceiptProof, type MintBurnContractConfig } from "../mint-burn-contracts";
 import { budgetExhausted } from "../evm-logs";
 import type { RpcEndpoint } from "../chain-registry";
 import type { MintBurnSupplyProofEvidence } from "../mint-burn-supply-proofs";
@@ -288,7 +288,8 @@ export async function classifyBridgeBurnRows(
 
   const requiresSupplyProof = requiresReviewedSupplyBurnProof(config) && options?.rangeSupplyProof?.status !== "proven";
   const rebaseVault = config.originDollarRebaseVault;
-  if (!config.bridgeDetection && !requiresSupplyProof && !rebaseVault) {
+  const usycReceipt = "usycReceiptProof" in config && usesUsycEthereumReceiptProof(config);
+  if (!config.bridgeDetection && !requiresSupplyProof && !rebaseVault && !usycReceipt) {
     classifyBridgeAwareBurnRows(rows, undefined, new Map());
     const burnRows = rows.filter((row) => row.direction === "burn");
     return {
@@ -302,14 +303,14 @@ export async function classifyBridgeBurnRows(
 
   const burnRows = rows.filter((row) => row.direction === "burn");
   const receiptRequiredHashes = new Set(rows
-    .filter((row) => config.bridgeDetection || (rebaseVault && row.direction === "mint"))
+    .filter((row) => config.bridgeDetection || ((rebaseVault || usycReceipt) && row.direction === "mint"))
     .map((row) => row.tx_hash));
   const txHashes = [...new Set([...receiptRequiredHashes, ...(requiresSupplyProof ? burnRows.map((row) => row.tx_hash) : [])])];
   const batchResults = await mapWithConcurrency(
     chunkTxHashes(txHashes),
     TX_CONTEXT_BATCH_CONCURRENCY,
     (txHashBatch) => resolveTxContextBatch(rpcEndpoints, txHashBatch, budget, txContextCache, signal,
-      rebaseVault ? { ...options, requireCanonicalReceipt: true } : options),
+      rebaseVault || usycReceipt ? { ...options, requireCanonicalReceipt: true } : options),
   );
   const txContextByHash = new Map<string, MintBurnTxContext | null>();
   let txContextShortfalls = 0;
@@ -334,6 +335,7 @@ export async function classifyBridgeBurnRows(
   classifyBridgeAwareBurnRows(rows, config.bridgeDetection, txContextByHash);
   if (rebaseVault) classifyOriginDollarFeeMints(rows, config.contractAddress, rebaseVault, txContextByHash);
   if (requiresSupplyProof) applyReviewedSupplyBurnAdmission(rows, config, txContextByHash);
+  if (usycReceipt) classifyUsycEthereumReceiptRows(rows, txContextByHash);
 
   let effectiveBurns = 0;
   let bridgeBurns = 0;

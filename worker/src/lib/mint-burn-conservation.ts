@@ -1,7 +1,7 @@
 import type { MintBurnConservationRecord } from "@shared/types/status";
 import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { sha256Hex } from "@shared/lib/sha256";
-import type { MintBurnContractConfig, MintBurnEventDef } from "./mint-burn-contracts";
+import { USYC_ETHEREUM_RECEIPT_PROOF, type MintBurnContractConfig, type MintBurnEventDef } from "./mint-burn-contracts";
 import type { MintBurnSupplyBurnProof } from "./mint-burn-contracts-types";
 import type { AlchemyLogEntry, AlchemyTopicFilter } from "./alchemy-logs";
 import { createMintBurnLogIdentityValidator, mintBurnLogQuantity as quantity, MINT_BURN_TRANSFER_TOPIC as TRANSFER } from "./mint-burn-log-identity";
@@ -1038,6 +1038,10 @@ export function applyMintBurnRangeSupplyProof(rows: MintBurnRow[], proof: MintBu
         if (row.burn_type !== "review_required") row.burn_review_reason = "range-supply-destruction";
       }
     } else if (proof.mintEvidence === "require-empty" && row.direction === "mint") {
+      // Independent USYC receipt exclusions do not admit a range containing mints.
+      if (proof.configKey === `ethereum-${USYC_ETHEREUM_RECEIPT_PROOF.token}`
+        && row.chain_id === "ethereum" && row.stablecoin_id === "usyc-hashnote" && row.burn_type === null
+        && (row.flow_type === "bridge_transfer" || row.flow_type === "protocol_internal")) continue;
       row.burn_type = "review_required";
       row.burn_review_reason = "range-mint-evidence-required";
     }

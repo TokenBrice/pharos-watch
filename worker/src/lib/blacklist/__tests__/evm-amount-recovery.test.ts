@@ -74,6 +74,30 @@ function recoveryOptions(subrequestLimit = 20) {
 
 beforeEach(() => { vi.mocked(fetchJsonWithRetry).mockReset(); });
 
+it.each([
+  ["PAXG", 26493452, "0xbe3e3a8fbec3162a845e8e7a1fb6f672a3e0e67a30a74c4b077440a1548e8c65",
+    "0x5227f603c1ee34ce3c06efe6477003bdfccb2f8c", 663, 0x675c5485493d56b239n, "1906.667728691225080377"],
+  ["USDP", 26493457, "0xf91906491aa698d391c072c1de5685272b6553015fdfa296e1fc46f5cb7a8f97",
+    "0xa97bf7836f8a08f9ed91d41453d371493fae8d10", 127, 0x2daad328d24346090859n, "215657.653864192109250649"],
+] as const)("recovers the %s Paxos wipe from its exact receipt triplet", async (symbol, block, hash, account, index, raw, amount) => {
+  const paxos = CONTRACT_CONFIGS.find((entry) => entry.stablecoin === symbol && entry.chain.chainId === "ethereum")!;
+  const wipe = paxos.events.find((event) => event.eventType === "destroy")!.topicHash;
+  const logs = [
+    { topics: [wipe, word(account)], data: "0x" },
+    { topics: ["0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63", word(account)], data: rawWord(raw) },
+    { topics: [transferTopic, word(account), rawWord(0n)], data: rawWord(raw) },
+  ].map((log, offset) => ({ ...log, address: paxos.contractAddress, transactionHash: hash,
+    blockNumber: `0x${block.toString(16)}`, logIndex: `0x${(index + offset).toString(16)}` }));
+  const destroy = { id: `ethereum-${hash}-${logs[0].logIndex}`, tx_hash: hash, block_number: block, address: account, event_type: "destroy" };
+  for (const receiptLogs of [logs, [...logs, { ...logs[0], logIndex: "0x999" }],
+    [...logs.slice(0, 2), { ...logs[2], data: rawWord(raw + 1n) }]]) {
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null), body: { result: { logs: receiptLogs } } });
+    const result = await recoverBlacklistAmountForRow(destroy, paxos, recoveryOptions());
+    expect(result.amount).toBe(receiptLogs === logs ? Number(amount) : null);
+    expect(result.amountSource).toBe(receiptLogs === logs ? "event" : "unavailable");
+  }
+});
+
 describe("reconcileEvmEventBalance", () => {
   it("proves an unchanged balance, including measured zero", () => {
     expect(reconcileEvmEventBalance(row, config, 12n, 12n, [])).toBe(12n);
