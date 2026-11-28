@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.3",
+    "title": "Exact Plasma parent fallback for syzUSD supply and reviewed chain repairs",
+    "date": "2026-11-28",
+    "effectiveAt": 1795890000,
+    "summary": "Allows the exact DefiLlama Plasma contract quote for yzUSD to value syzUSD vault stock at intake when direct CoinGecko is unavailable or fails admission. Adds reviewed chain supply handling for JTRSY, dUSD and SBC.",
+    "impact": [
+      "The syzusd-yuzu intake NAV route can use a same-run defillama-contract quote for yzusd-yuzu after symbol, confidence, upstream freshness, fill-default and publication validation checks. A failed replay-cache read withholds this fallback. The existing parent-trust gate still applies, and the fallback supplies valuation only.",
+      "Supplemental DefiLlama pricing quarantines malformed quote entries by key and detects repeated fill defaults across the entire fiat contract batch, including the yzUSD Plasma parent.",
+      "The reviewed native roster for jtrsy-anemoy accepts observed zero on Arbitrum. dusd-dialectic can fall back to the verified Ink PublicNode RPC, and sbc-brale can use reviewed Solana and Polygon contracts for chain-dropout repair."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.2",
     "title": "DEWS Wave 2 non-USD native supply checkpoints, CADC legacy plus successor registers, and declarative supply state clocks",
     "date": "2026-11-28",

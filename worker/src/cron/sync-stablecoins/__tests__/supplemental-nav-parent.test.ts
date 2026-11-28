@@ -3,6 +3,7 @@ import { mockRegistry } from "../../../test-helpers/cron";
 import type * as FetchRetry from "../../../lib/fetch-retry";
 import type * as OnchainSupply from "../supplemental-assets/onchain-supply";
 import type * as EvmRpc from "../../../lib/evm-rpc";
+import type { PriceCacheEntry } from "../../../lib/price-cache";
 import type { PeggedAsset } from "../enrich-prices-shared";
 import type { CoinGeckoMcapData } from "../supplemental-assets/shared";
 import syzusd from "@shared/data/stablecoins/coins/syzusd-yuzu.json";
@@ -11,12 +12,13 @@ import ybold from "@shared/data/stablecoins/coins/ybold-yearn.json";
 import bold from "@shared/data/stablecoins/coins/bold-liquity.json";
 import susdc from "@shared/data/stablecoins/coins/susdc-spark-v1.json";
 import armusdcs from "@shared/data/stablecoins/coins/armusdcs-wintermute.json";
+import krusdc from "@shared/data/stablecoins/coins/krusdc-keyrock.json";
 import usdc from "@shared/data/stablecoins/coins/usdc-circle.json";
 
 const mocks = vi.hoisted(() => ({ resolveNav: vi.fn(), onChainMcap: vi.fn(), evmCall: vi.fn(), fetchPrices: vi.fn() }));
 
 vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
-  stablecoins: [syzusd, yzusd, ybold, bold, susdc, armusdcs, { ...usdc, contracts: [] }].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
+  stablecoins: [syzusd, yzusd, ybold, bold, susdc, armusdcs, krusdc, { ...usdc, contracts: [] }].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
 }));
 vi.mock("../../../lib/fetch-retry", async (importOriginal) => ({
   ...(await importOriginal<typeof FetchRetry>()),
@@ -111,6 +113,30 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
     }));
     expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
     expect(parentPassed().has(yzusd.id)).toBe(false);
+  });
+
+  it("rejects a repeated contract placeholder for both yzUSD and krUSDC", async () => {
+    const keyrockKey = `arc:${krusdc.contracts[0]!.address}`;
+    const placeholder = { ...contractQuote, price: 0.999123 };
+    mocks.fetchPrices.mockResolvedValue(llamaPrices({
+      [YUZU_PLASMA_KEY]: placeholder,
+      [keyrockKey]: { ...placeholder, symbol: krusdc.symbol },
+    }));
+    expect(await fetchFiatCoinGeckoTokens({})).toEqual([]);
+    expect(mocks.fetchPrices.mock.calls[0]?.[0]).toContain(keyrockKey);
+    expect(parentPassed().has(yzusd.id)).toBe(false);
+  });
+
+  it.each([
+    { label: "failed", replayPriceCache: null, admitted: false },
+    { label: "empty", replayPriceCache: new Map<string, PriceCacheEntry>(), admitted: true },
+    { label: "prior depeg", replayPriceCache: new Map<string, PriceCacheEntry>([[yzusd.id, {
+      price: 0.80, source: "curve-onchain", confidence: "high", observedAt: NOW_SEC - 120, updatedAt: NOW_SEC - 120,
+    }]]), admitted: false },
+  ])("checks the yzUSD fallback with a $label replay cache", async ({ replayPriceCache, admitted }) => {
+    mocks.fetchPrices.mockResolvedValue(llamaPrices({ [YUZU_PLASMA_KEY]: contractQuote }));
+    await fetchFiatCoinGeckoTokens({}, undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined, replayPriceCache);
+    expect(parentPassed().has(yzusd.id)).toBe(admitted);
   });
 
   it("keeps each vault's parent admission separate", async () => {

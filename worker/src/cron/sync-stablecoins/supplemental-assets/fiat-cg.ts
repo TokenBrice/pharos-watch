@@ -118,7 +118,8 @@ export async function fetchFiatCoinGeckoTokens(
     return [];
   }
   const runNowSec = Math.floor(Date.now() / 1000);
-  const replaySnapshot = replayPriceCache === undefined && db && FIAT_CG_METAS.some(meta => meta.id === "buidl-blackrock")
+  const replaySnapshot = replayPriceCache === undefined && db &&
+    (YUZU_NAV_PARENT != null || FIAT_CG_METAS.some(meta => meta.id === "buidl-blackrock"))
     ? await loadReplayPriceCacheForTrustedContinuity(db, true).catch(() => null) : replayPriceCache;
   const previousTrustedPrices = buildPreviousTrustedPriceLookup(new Map(previousAssetsById), syncStartSec ?? runNowSec,
     replaySnapshot ?? undefined);
@@ -153,25 +154,19 @@ export async function fetchFiatCoinGeckoTokens(
         YUZU_NAV_PARENT_CONTRACT_KEY ? [YUZU_NAV_PARENT_CONTRACT_KEY] : []),
       hasZephyrScannerAsset ? fetchZephyrProtocolStats(signal) : Promise.resolve(null),
     ]);
-    const supplementalContractQuotes = FIAT_CG_METAS.flatMap((meta) => {
-      const priceKey = getSupplementalDefiLlamaContractPriceKey(meta);
+    const supplementalContractQuotes = [...FIAT_CG_METAS, ...(YUZU_NAV_PARENT ? [YUZU_NAV_PARENT] : [])].flatMap((meta) => {
+      const priceKey = meta === YUZU_NAV_PARENT ? YUZU_NAV_PARENT_CONTRACT_KEY : getSupplementalDefiLlamaContractPriceKey(meta);
       const dlPrice = priceKey ? toPositiveFiniteNumber(priceData.coins[priceKey]?.price) : null;
       return priceKey && dlPrice != null
         ? [{ id: meta.id, price: dlPrice, lineageGroup: resolveContractFillLineageGroup(meta.id), tokenKey: priceKey }]
         : [];
     });
     const supplementalContractFillDefaults = detectDefiLlamaContractFillDefaultPrices(supplementalContractQuotes);
-    const yuzuPrice = YUZU_NAV_PARENT_CONTRACT_KEY
-      ? toPositiveFiniteNumber(priceData.coins[YUZU_NAV_PARENT_CONTRACT_KEY]?.price) : null;
-    const yuzuContractQuote = YUZU_NAV_PARENT && YUZU_NAV_PARENT_CONTRACT_KEY && yuzuPrice != null
-      ? resolveSupplementalContractPrice(priceData, YUZU_NAV_PARENT, fxFallbackRates,
-        detectDefiLlamaContractFillDefaultPrices([...supplementalContractQuotes, {
-          id: YUZU_NAV_PARENT.id, price: yuzuPrice,
-          lineageGroup: resolveContractFillLineageGroup(YUZU_NAV_PARENT.id), tokenKey: YUZU_NAV_PARENT_CONTRACT_KEY,
-        }]), YUZU_NAV_PARENT_CHAIN)
+    const yuzuContractQuote = YUZU_NAV_PARENT
+      ? resolveSupplementalContractPrice(priceData, YUZU_NAV_PARENT, fxFallbackRates, supplementalContractFillDefaults, YUZU_NAV_PARENT_CHAIN)
       : null;
     // Preserve the exact-contract publication bounds before valuing vault stock.
-    const admittedYuzuQuote = yuzuContractQuote && YUZU_NAV_PARENT && validatePublishedAssetPrice({
+    const admittedYuzuQuote = replaySnapshot !== null && yuzuContractQuote && YUZU_NAV_PARENT && validatePublishedAssetPrice({
       asset: { price: yuzuContractQuote.price, priceSource: yuzuContractQuote.source, priceConfidence: "single-source" },
       validationContext: buildPriceValidationContext({ stablecoinId: YUZU_NAV_PARENT.id }),
       previousTrustedPrice: previousTrustedPrices.get(YUZU_NAV_PARENT.id),

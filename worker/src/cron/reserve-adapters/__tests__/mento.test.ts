@@ -32,6 +32,7 @@ import {
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 import { MENTO_RESERVE_COMPOSITION_PAYLOAD as RAW_SAMPLE_PAYLOAD } from "./reserve-adapter-payloads.test-support";
+import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { brokerGuardFixture, brokerInventoryCalls, BROKER_FEED, BROKER_PRICING_MODULE, BROKER, BROKER_ORACLE } from "./mento-broker.test-support";
 
 const redemptionOverride = vi.hoisted(() => ({ error: null as Error | null }));
@@ -248,13 +249,53 @@ describe("mento adapter", () => {
       },
     });
     const native = result.slices.find((slice) => slice.sourceKey === "mento:reserve:sfrxusd-ethereum");
-    expect(native).toMatchObject({ pct: 10, risk: "medium", coinId: "sfrxusd-frax", depType: "collateral" });
+    expect(native).toMatchObject({ pct: 4, risk: "medium", coinId: "sfrxusd-frax", depType: "collateral" });
     expect(native?.intermediary).toBeUndefined();
     expect(result.slices.filter((slice) => slice.name === "sfrxUSD")).toMatchObject([
-      { pct: 5 }, { pct: 5 },
+      { pct: 11 }, { pct: 5 },
     ]);
     expect(result.slices.filter((slice) => slice.name === "sfrxUSD").every((slice) => !slice.coinId)).toBe(true);
-    expect(result.warnings?.filter((warning) => warning.code === "unverified-mento-representation")).toHaveLength(2);
+    expect(result.warnings?.filter((warning) => warning.code === "unverified-mento-representation")).toHaveLength(3);
+  });
+
+  it.each([
+    { onchain: 317_815_096_513n, linked: true },
+    { onchain: 200_000_000_000n, linked: false },
+    { onchain: null, linked: false },
+  ])("corroborates addressless Ethereum sfrxUSD once per cohort with balance $onchain", async ({ onchain, linked }) => {
+    const token = "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6";
+    const wallet = "0xD3D2e5c5Af667DA817b2D752d86c8f40c22137E1";
+    const rpcUrl = "https://mento-ethereum.test/";
+    const network = installAdapterNetwork({
+      chains: { ethereum: rpcUrl },
+      json: { [CATALOG_RESERVE_URL]: { collateral: { assets: [
+        { symbol: "USDC", chain: "ethereum", percentage: 70 },
+        { symbol: "CELO", chain: "celo", percentage: 29 },
+        { symbol: "sfrxUSD", chain: "ethereum", percentage: 1, balance: "3.17815096513e-7",
+          sources: [{ type: "wallet", identifier: wallet }] },
+      ] } } },
+      html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
+      rpc: { [`ethereum:${token}:${encodeBalanceOfCallData(wallet)}`]: onchain },
+    });
+    const ctx = directCtx(network, new Map<string, Promise<unknown>>());
+    const signal = new AbortController().signal;
+    const results = await Promise.all(["cusd-celo", "ceur-celo"].map((id) => {
+      const { coin, config } = resolveAdapterCoin("mento", id);
+      return fetchMentoReserves(coin, { ...config, params: { ...config.params, redemption: undefined } }, signal, ctx);
+    }));
+    for (const result of results) {
+      if (linked) {
+        expect(result.slices).toContainEqual(expect.objectContaining({
+          sourceKey: "mento:reserve:sfrxusd-ethereum", coinId: "sfrxusd-frax", pct: 1,
+        }));
+        expectWarnings(result, []);
+      } else {
+        expect(result.slices.find(({ name }) => name === "sfrxUSD")?.coinId).toBeUndefined();
+        expectWarningEffect(result, "unverified-mento-representation", "info");
+        expectWarningEffect(result, "unknown-asset", "degraded");
+      }
+    }
+    expect(network.requests.filter(({ url }) => url === rpcUrl)).toHaveLength(1);
   });
 
   it("extracts the historical dashboard reserve payload timestamp", () => {

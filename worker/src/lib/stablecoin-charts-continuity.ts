@@ -144,7 +144,8 @@ function latestPoint(points: readonly StablecoinChartPoint[]): StablecoinChartPo
  * A forward `core-stablecoins-v1` -> `core-stablecoins-v2` cutover accepts
  * finite non-negative non-USD bucket-value drift and non-USD bucket removals
  * once. A dated re-baseline can accept a specific non-USD value change within
- * `core-stablecoins-v2`. Truncation, point-count collapse,
+ * `core-stablecoins-v2` when the latest date and previously positive buckets
+ * are preserved. Truncation, point-count collapse,
  * invalid bucket values, `peggedUSD` disappearance or drift, and backward
  * `v2` -> `v1` universe regressions always remain blocking.
  */
@@ -186,11 +187,22 @@ export function assessStablecoinChartContinuityWithCutover(
   const previousLatest = latestPoint(previous);
   const nextLatest = latestPoint(next);
   if (previousLatest && nextLatest) {
-    for (const [bucket, previousValue] of Object.entries(previousLatest.totalCirculatingUSD)) {
-      // An unavailable previous bucket is not evidence that a series existed.
-      if (previousValue == null || !Number.isFinite(previousValue) || previousValue <= 0) continue;
-      const nextValue = nextLatest.totalCirculatingUSD[bucket];
-      if (nextValue === undefined) {
+    const previousPositiveBuckets = Object.entries(previousLatest.totalCirculatingUSD)
+      .filter((entry): entry is [string, number] => {
+        const value = entry[1];
+        return value != null && Number.isFinite(value) && value > 0;
+      });
+    const nextBuckets = nextLatest.totalCirculatingUSD;
+    const canRebaseline = isCurrentPerimeter
+      && nextLatest.date >= previousLatest.date
+      && previousPositiveBuckets.every(([bucket]) => {
+        const value = nextBuckets[bucket];
+        return value != null && Number.isFinite(value) && value >= 0;
+      });
+
+    for (const [bucket, previousValue] of previousPositiveBuckets) {
+      const nextValue = nextBuckets[bucket];
+      if (nextValue === undefined || (nextValue === null && bucket === "peggedUSD")) {
         const finding: ChartContinuityFinding = { code: "bucket-missing", previous: 1, next: 0, bucket };
         if (isPlannedCutover && bucket !== "peggedUSD") {
           acceptedCutoverFindings.push(finding);
@@ -210,12 +222,15 @@ export function assessStablecoinChartContinuityWithCutover(
         const finding: ChartContinuityFinding = { code: "bucket-value-drift", previous: previousValue, next: nextValue, bucket };
         if (isPlannedCutover && bucket !== "peggedUSD") {
           acceptedCutoverFindings.push(finding);
-        } else if (isCurrentPerimeter && bucket !== "peggedUSD" && rebaselines.some((review) =>
+        } else if (canRebaseline && bucket !== "peggedUSD" && rebaselines.some((review) =>
           review.bucket === bucket
           && nowSec >= review.reviewedAt
           && nowSec < review.expiresAt
-          && Math.abs(previousValue / review.previousUsd - 1) <= REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE
-          && Math.abs(nextValue / review.baselineUsd - 1) <= REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE
+          && previousValue >= review.previousUsd * (1 - REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
+          && previousValue <= review.previousUsd * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
+          && review.baselineUsd > 0
+          && nextValue >= review.baselineUsd * (1 - REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
+          && nextValue <= review.baselineUsd * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
         )) {
           acceptedRebaselineFindings.push(finding);
         } else {

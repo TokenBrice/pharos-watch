@@ -167,7 +167,7 @@ describe("adaptAccountableDashboard", () => {
     expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-08-24T07:31:16Z") / 1000);
   });
 
-  it("links Yuzu's direct Sky USDS bucket and retains the signed Ethena leg", async () => {
+  it("links Yuzu's direct Sky USDS bucket from registry params and retains the signed Ethena leg", async () => {
     const result = await runAccountablePayload(config, makeTimestampedYuzuPayload({
       exposure_split: {
         "[Sky]_USDS": { "": 250 }, "[Sky]_USDS_Staking": { "": 1_000 }, "[Ethena]_sUSDe_Loop": { "": -250 },
@@ -503,7 +503,7 @@ describe("adaptAccountableDashboard", () => {
 
 
   it.each([
-    ["not-a-number", /Accountable reserves_split bucket "Other" has invalid value/],
+    ["SECRET_TOKEN_XYZ", /^Accountable reserves_split\[3\]\.value has invalid value \(string\)$/],
     [0, /zero value: Other, SATA, STRC/],
   ])("rejects invalid Apyx reserves_split with Other at %s", async (other, error) => {
     const config = apxusd.liveReservesConfig as LiveReservesConfig;

@@ -321,7 +321,7 @@ describe("fetchSupplementalPriceData", () => {
     expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it("allows half-open supplemental DefiLlama price probes to recover the DL coins circuit", async () => {
+  it("quarantines malformed quotes by key while recovering the half-open DL coins circuit", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const db = mockD1([
       {
@@ -329,11 +329,16 @@ describe("fetchSupplementalPriceData", () => {
         rows: [makeCircuitRow(CIRCUIT_SOURCE.DL_COINS, "open", nowSec - 31 * 60)],
       },
     ]);
-    mockFetch([{ match: () => true, body: { coins: { "coingecko:test": { price: 1, timestamp: nowSec } } } }]);
-    const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
+    const keyrockKey = "arc:0x5befab92a5a3d60f578cb51eeb4e4fd50a1e3123";
+    const yuzuKey = "plasma:0x6695c0f8706c5ace3bdf8995073179cca47926dc";
+    const keyrockQuote = { price: 1.001, timestamp: nowSec, symbol: "krUSDC", confidence: 1 };
+    mockFetch([{ match: () => true, body: { coins: {
+      [keyrockKey]: keyrockQuote,
+      [yuzuKey]: { price: 0.999, timestamp: nowSec, symbol: "yzUSD", confidence: null },
+    } } }]);
 
-    await expect(fetchSupplementalPriceData([meta], "supplemental-test", undefined, db)).resolves.toEqual({
-      coins: { "coingecko:test": { price: 1, timestamp: nowSec } },
+    await expect(fetchSupplementalPriceData([], "supplemental-test", undefined, db, [keyrockKey, yuzuKey])).resolves.toEqual({
+      coins: { [keyrockKey]: keyrockQuote },
     });
 
     const circuitWrites = db
@@ -383,14 +388,14 @@ describe("fetchSupplementalPriceData", () => {
     );
   });
 
-  it("records malformed supplemental DefiLlama price payloads as DL coins failures", async () => {
+  it("records a malformed supplemental DefiLlama price envelope as a DL coins failure", async () => {
     const db = mockD1([
       {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
         rows: [],
       },
     ]);
-    mockFetch([{ match: () => true, body: { coins: { "coingecko:test": { price: "1.00" } } } }]);
+    mockFetch([{ match: () => true, body: { coins: [] } }]);
     const meta = { ...makeMeta([]), geckoId: "test" } as StablecoinMeta;
 
     await expect(fetchSupplementalPriceData([meta], "supplemental-test", undefined, db)).resolves.toEqual({ coins: {} });

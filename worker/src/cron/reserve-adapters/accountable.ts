@@ -58,7 +58,6 @@ interface AccountableTimelinePoint {
 type AccountableParams = LiveReserveAdapterParamsByKey["accountable"];
 
 const TORI_PRIVATE_EQUITY_BUCKET = "Delta-Neutral Equity Arbitrage";
-const YUZU_SKY_USDS_BUCKET = "[Sky]_USDS";
 
 const VALID_BUCKETS = new Set(["type", "reserves_split", "deployment", "type_split", "stablecoin_split", "exposure_split", "protocol_split"]);
 const TOTAL_RESERVES_RELATIVE_TOLERANCE = 0.01;
@@ -105,10 +104,12 @@ function extractAccountableBucketValue(value: unknown, depth = 0): number | null
   return (childValues as number[]).reduce((sum, numeric) => sum + numeric, 0);
 }
 
-function requireAccountableBucketValue(name: string, value: unknown, bucket: string): number {
+function requireAccountableBucketValue(name: string, value: unknown, bucket: string, rowIndex?: number): number {
   const numeric = extractAccountableBucketValue(value);
   if (numeric == null) {
-    throw new Error(`Accountable ${bucket} bucket "${name}" has invalid value: ${String(value)}`);
+    const field = rowIndex == null ? `${bucket} bucket "${name}"` : `${bucket}[${rowIndex}].value`;
+    const valueType = value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+    throw new Error(`Accountable ${field} has invalid value (${valueType})`);
   }
   return numeric;
 }
@@ -175,7 +176,7 @@ function extractReservesSplitEntries(value: unknown): Array<{ name: string; valu
     }
     return {
       name: record.name,
-      value: requireAccountableBucketValue(record.name, record.value, "reserves_split"),
+      value: requireAccountableBucketValue(record.name, record.value, "reserves_split", index),
     };
   });
 }
@@ -554,22 +555,7 @@ export function adaptAccountableDashboard(
     );
   }
 
-  const yuzuExposureSplit = coinId === "yzusd-yuzu" && breakdownBucket === "exposure_split";
-  const riskMap: NonNullable<AccountableParams["riskMap"]> = {
-    ...(yuzuExposureSplit ? { [YUZU_SKY_USDS_BUCKET]: "low" } : {}), ...params.riskMap,
-  };
-  const renameMap: NonNullable<AccountableParams["renameMap"]> = {
-    ...(yuzuExposureSplit ? { [YUZU_SKY_USDS_BUCKET]: "Sky USDS" } : {}), ...params.renameMap,
-  };
-  const sourceKeyMap: NonNullable<AccountableParams["sourceKeyMap"]> = {
-    ...(yuzuExposureSplit ? { [YUZU_SKY_USDS_BUCKET]: "accountable:yuzu:deployment:sky-usds" } : {}), ...params.sourceKeyMap,
-  };
-  const coinIdMap: NonNullable<AccountableParams["coinIdMap"]> = {
-    ...(yuzuExposureSplit ? { [YUZU_SKY_USDS_BUCKET]: "usds-sky" } : {}), ...params.coinIdMap,
-  };
-  const depTypeMap: NonNullable<AccountableParams["depTypeMap"]> = {
-    ...(yuzuExposureSplit ? { [YUZU_SKY_USDS_BUCKET]: "collateral" } : {}), ...params.depTypeMap,
-  };
+  const { riskMap = {}, renameMap = {}, sourceKeyMap = {}, coinIdMap = {}, depTypeMap = {} } = params;
   const totalReservesExcludeBuckets = new Set(params.totalReservesExcludeBuckets ?? []);
   if (params.accountingMode && (layout !== APYX_SOURCE_PROFILE.layout || bucket !== APYX_SOURCE_PROFILE.bucket || totalReservesExcludeBuckets.size > 0)) {
     throw new Error("Accountable Apyx accounting requires an unmodified reserves_split");
