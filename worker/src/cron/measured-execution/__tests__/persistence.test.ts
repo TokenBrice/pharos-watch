@@ -459,6 +459,7 @@ describe("measured execution last-known-good selection", () => {
     const { targetId: _baseTargetId, ...base } = fixtureTarget("ethereum");
     const prices = Object.assign(new Map([[fiatId, 0.01]]), { marketMarks: new Map([[fiatId, {
       priceUsd: 0.01, source: "coingecko", observedAtSec: capturedAt - 360, observedAtMode: "upstream" as const,
+      upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"],
     }]]) });
     const usd = { ...base.tokenIn, trackedAssetId: usdId };
     const fiat = { ...base.tokenOut, trackedAssetId: fiatId, referencePriceUsd: 0.02 };

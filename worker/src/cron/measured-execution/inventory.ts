@@ -12,7 +12,7 @@ import { getAdmittedDexMarketMark, getClosedReferenceDexValuation, getMeasuredTo
 import { logWorkerEvent } from "../../lib/structured-log";
 import { getDexMeasuredExecutionDeployment, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "./registry";
 import { normalizeEvmAddress } from "../../lib/evm-selectors";
-import { getCurveFiatMarketAssetId } from "./valuation-admission";
+import { getCurveFiatMarketAssetId, hasIndependentCurveFiatMarkProvenance } from "./valuation-admission";
 // Alias the canonical key builder locally instead of importing token-resolution's
 // wrapper: that import closed a module cycle (dex-liquidity/types -> inventory ->
 // token-resolution -> types) flagged by check:shared-cycles.
@@ -130,8 +130,7 @@ export function buildMeasuredExecutionTargetValue(
       const { marketMark: _marketMark, ...descriptor } = token;
       const poolKey = canonicalExitRouteAssetKey(input.chain, input.poolId);
       if (!mark || mark.observedAtMode !== "upstream" || mark.fxReference ||
-        mark.upstreamKeys?.includes(poolKey) || mark.pricePoolKeys?.includes(poolKey) ||
-        mark.upstreamKeys?.length === 0 || (mark.pricePoolKeys?.length === 0 && !mark.upstreamKeys)) return descriptor;
+        !hasIndependentCurveFiatMarkProvenance(id, mark, poolKey)) return descriptor;
       return { ...descriptor, referencePriceUsd: mark.priceUsd,
         marketMark: { stablecoinId: id, ...mark, valuationPolicy: "independent-token-market-v1" as const } };
     }

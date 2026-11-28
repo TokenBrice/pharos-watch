@@ -236,11 +236,12 @@ describe("P4 route observation persistence envelope", () => {
 
   it.each([false, true])("does not restore a valuation-rejected CJPY pool over a surviving route (closed=%s)", (closed) => {
     const { candidate, observation, coverage } = makeDexRouteHoldFixture();
-    const close = Date.parse("2026-11-27T21:00:00Z") / 1000;
+    const close = Date.parse("2026-11-27T22:00:00Z") / 1000;
     const now = close + (closed ? 960 : -300);
     const pool = "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0";
     const prior = {
       ...observation("crvusd-cjpy", 100_000, close - 600),
+      adapterProfileId: "curve-cryptoswap-get-dy-v1",
       scope: { kind: "chain-contract", chain: "ethereum", protocol: "curve", contractOrPoolId: pool },
       evidenceKind: "measured-executable-depth",
       output: { kind: "tracked-stablecoin", trackedAssetIds: ["cjpy-yamato"] },
@@ -248,11 +249,49 @@ describe("P4 route observation persistence envelope", () => {
     candidate.exitRouteObservations = [observation("crvusd-usdc", 1_000, now)];
     const raw = encodeCurrentRouteSet({ exitRouteObservations: [prior], exitRouteObservationCoverage: coverage });
     const valuation = { stablecoinId: "crvusd-curve", rejectedAssetIds: new Set(closed ? ["cjpy-yamato"] : []) };
-    expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, valuation)?.observations)
-      .toContainEqual(prior);
+    // Even without an explicit pool reason, a reviewed Curve fiat route is never carried from prior snapshots.
+    expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, valuation)).toBeNull();
     expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, {
       ...valuation, poolReasons: new Map([[`ethereum:${pool}`, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE]]),
     })).toBeNull();
+  });
+
+  it("keeps the current admitted Curve fiat observation and updates coverage when holding another collapsed route", () => {
+    const { candidate, observation, coverage } = makeDexRouteHoldFixture();
+    const now = Date.parse("2026-11-27T18:00:00Z") / 1000;
+    const pool = "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0";
+    const priorOther = observation("crvusd-usdc", 5_000_000, now - 600);
+    const fiatFields = {
+      adapterProfileId: "curve-cryptoswap-get-dy-v1",
+      scope: { kind: "chain-contract" as const, chain: "ethereum", protocol: "curve", contractOrPoolId: pool },
+      evidenceKind: "measured-executable-depth" as const,
+      output: { kind: "tracked-stablecoin" as const, trackedAssetIds: ["cjpy-yamato"] },
+    };
+    const staleFiat = { ...observation("crvusd-cjpy", 100_000, now - 190 * 60), ...fiatFields };
+    const currentFiat = { ...observation("crvusd-cjpy", 1_000, now), ...fiatFields };
+    const raw = encodeCurrentRouteSet({
+      exitRouteObservations: [priorOther, staleFiat],
+      exitRouteObservationCoverage: {
+        ...coverage, retainedPoolCount: 2, scoreEligibleCapabilityPoolCount: 2,
+        observationCount: 2, scoreEligibleObservationCount: 2, scoreEligiblePoolCount: 2,
+        evidenceCounts: { "reserve-based-amm-simulation": 1, "measured-executable-depth": 1 },
+      },
+    });
+    candidate.exitRouteObservations = [currentFiat];
+    const heldWithCurrentFiat = selectStillFreshDexRouteSetHold(candidate, raw, now);
+    expect(heldWithCurrentFiat?.observations).toEqual([priorOther, currentFiat]);
+    expect(heldWithCurrentFiat?.coverage).toMatchObject({ observationCount: 2, scoreEligibleObservationCount: 2, scoreEligiblePoolCount: 2 });
+    expect(ExitRouteObservationCoverageSchema.safeParse(heldWithCurrentFiat?.coverage).success).toBe(true);
+
+    // If the Curve fiat route dropped, hold only the non-fiat route and update coverage counts.
+    candidate.exitRouteObservations = [observation("crvusd-tiny", 1_000, now)];
+    const heldWithoutFiat = selectStillFreshDexRouteSetHold(candidate, raw, now);
+    expect(heldWithoutFiat?.observations).toEqual([priorOther]);
+    expect(heldWithoutFiat?.coverage).toMatchObject({
+      observationCount: 1, scoreEligibleObservationCount: 1, scoreEligiblePoolCount: 1,
+      evidenceCounts: { "reserve-based-amm-simulation": 1 },
+    });
+    expect(ExitRouteObservationCoverageSchema.safeParse(heldWithoutFiat?.coverage).success).toBe(true);
   });
 
   it("keeps current routes ahead of individually eligible closure carries and counts the published observations", () => {

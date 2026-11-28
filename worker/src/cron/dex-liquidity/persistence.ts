@@ -432,12 +432,17 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.("empty-previous");
     return null;
   }
-  const candidateIds = new Set(candidateObservations.map((route) => route.routeId));
+  const candidateById = new Map(candidateObservations.map((route) => [route.routeId, route]));
+  const candidateIds = new Set(candidateById.keys());
+  const isRejectedFiatPool = (route: ExitRouteObservation) =>
+    route.scope.kind === "chain-contract" &&
+    valuation?.poolReasons?.get(canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId)) ===
+      DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
   const cannotCarryFiatRoute = (route: ExitRouteObservation) => {
     if (route.scope.kind !== "chain-contract") return false;
     const { chain, contractOrPoolId: poolId } = route.scope;
     // Prior public observations have no valuation proof, including pools absent from this inventory.
-    return valuation?.poolReasons?.get(canonicalExitRouteScopedKey(chain, poolId)) === DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE ||
+    return isRejectedFiatPool(route) ||
       getCurveFiatMarketAssetId({ adapterProfileId: route.adapterProfileId ?? "", chain, poolId }) != null;
   };
   if (previous.observations.some((route) => route.scope.kind === "chain-contract" &&
@@ -482,12 +487,8 @@ export function selectStillFreshDexRouteSetHold(
       return { observations, coverage, previousBestCapacityUsd, candidateBestCapacityUsd };
     }
   }
-  if (previous.observations.some((route) =>
-    (!candidateIds.has(route.routeId) && cannotCarryFiatRoute(route)) ||
-    (route.scope.kind === "chain-contract" &&
-      valuation?.poolReasons?.get(canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId)) ===
-        DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE)
-  )) {
+  const carriedNonFiat = previous.observations.filter((route) => !cannotCarryFiatRoute(route));
+  if (carriedNonFiat.length === 0) {
     onDecision?.(DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE);
     return null;
   }
@@ -510,44 +511,45 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.("incompatible-measured-route-policy");
     return null;
   }
-  const previousRouteIds = new Set(
-    previous.observations.map((observation) => observation.routeId),
-  );
-  const routeSetChanged = candidateObservations.some(
-    (observation) => !previousRouteIds.has(observation.routeId),
-  ) || previous.observations.some(
-    (observation) =>
-      !candidateIds.has(observation.routeId),
-  );
+  // Never carry a prior Curve fiat observation: keep its current admitted quote or drop it.
+  const heldObservations = previous.observations.flatMap((route) => {
+    if (!cannotCarryFiatRoute(route)) return [route];
+    const current = candidateById.get(route.routeId);
+    return current && !isRejectedFiatPool(route) ? [current] : [];
+  });
+  const routeSetChanged = carriedNonFiat.some((route) => !candidateIds.has(route.routeId));
   if (!routeSetChanged) {
     onDecision?.("ids-unchanged");
     return null;
   }
 
-  const previousBestObservation = previous.observations.find(
+  const carriedBestCapacityUsd = Math.max(0, ...carriedNonFiat.map(stressCapacityUsd));
+  const carriedBestObservation = carriedNonFiat.find(
     (observation) =>
-      stressCapacityUsd(observation) === previousBestCapacityUsd,
+      stressCapacityUsd(observation) === carriedBestCapacityUsd,
   );
   if (
-    previousBestObservation === undefined ||
-    previousBestObservation.observedAt > nowSec ||
-    nowSec - previousBestObservation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC
+    carriedBestObservation === undefined ||
+    carriedBestObservation.observedAt > nowSec ||
+    nowSec - carriedBestObservation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC
   ) {
-    onDecision?.(previousBestObservation?.observedAt != null && previousBestObservation.observedAt > nowSec ? "prior-future" : "prior-too-old");
+    onDecision?.(carriedBestObservation?.observedAt != null && carriedBestObservation.observedAt > nowSec ? "prior-future" : "prior-too-old");
     return null;
   }
   if (
-    previousBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ||
-    candidateBestCapacityUsd > previousBestCapacityUsd * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO
+    carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ||
+    candidateBestCapacityUsd > carriedBestCapacityUsd * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO
   ) {
-    onDecision?.(previousBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
+    onDecision?.(carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
     return null;
   }
+  const heldSetModified = heldObservations.length !== previous.observations.length ||
+    heldObservations.some((route, index) => route !== previous.observations[index]);
   onDecision?.("held");
   return {
-    observations: previous.observations,
-    coverage: previous.coverage,
-    previousBestCapacityUsd,
+    observations: heldObservations,
+    coverage: heldSetModified ? { ...previous.coverage, ...publishedDexRouteCounts(heldObservations) } : previous.coverage,
+    previousBestCapacityUsd: carriedBestCapacityUsd,
     candidateBestCapacityUsd,
   };
 }

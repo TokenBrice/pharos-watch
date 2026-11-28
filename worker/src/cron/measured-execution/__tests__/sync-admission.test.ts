@@ -740,14 +740,22 @@ describe("measured execution overflow admission", () => {
       poolTokenAddresses: [fixture.tokenIn.address, fixture.tokenOut.address],
       tokenOut: { ...fixture.tokenOut, trackedAssetId: counterId, referencePriceUsd: fxUsd / 1e6 } };
     const mark = { priceUsd: marketUsd / 1e6, observedAtSec: capturedAt - 60,
-      observedAtMode: "upstream" as const, source: "coingecko" };
+      observedAtMode: "upstream" as const, source: "coingecko",
+      upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"] };
     const build = (marks: ReadonlyMap<string, DexMarketMark> = new Map()) =>
       buildMeasuredExecutionTargetValue(input, { tokenOut: Object.assign(new Map([[counterId, mark.priceUsd]]), { marketMarks: marks }) });
     const unavailable = build();
     expect(hasCurveFiatMarketValuation(unavailable, capturedAt)).toBe(false);
     expect(hasCurveFiatMarketValuation(build(new Map([[counterId, { ...mark, observedAtSec: capturedAt - 1801 }]])), capturedAt)).toBe(false);
-    for (const overlap of [{ upstreamKeys: [input.poolId] }, { pricePoolKeys: [input.poolId] }, { observedAtMode: undefined }]) {
-      expect(hasCurveFiatMarketValuation(build(new Map([[counterId, { ...mark, ...overlap }]])), capturedAt)).toBe(false);
+    for (const bad of [
+      { upstreamKeys: undefined, pricePoolKeys: undefined },
+      { upstreamKeys: [] },
+      { upstreamKeys: ["venue:coingecko"] },
+      { upstreamKeys: [input.poolId] },
+      { upstreamKeys: undefined, pricePoolKeys: [input.poolId] },
+      { observedAtMode: undefined },
+    ]) {
+      expect(hasCurveFiatMarketValuation(build(new Map([[counterId, { ...mark, ...bad }]])), capturedAt)).toBe(false);
     }
     expect(summarizeMeasuredExecutionQuoteFailures([{
       target: unavailable, status: "failed", failureReason: DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE,
