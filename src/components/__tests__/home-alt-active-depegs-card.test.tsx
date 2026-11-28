@@ -50,6 +50,8 @@ describe("ActiveDepegsCard", () => {
     expect(screen.getByText("Active depegs")).toBeTruthy(); expect(screen.getByText("USDC")).toBeTruthy(); expect(screen.getByText("EURS")).toBeTruthy();
     expect(screen.getByText(/120 bps/)).toBeTruthy(); expect(screen.queryByText(/9025/)).toBeNull(); expect(screen.queryByText("PMUSD")).toBeNull();
     expect(screen.queryByText(/Unconfirmed|Near par/)).toBeNull();
+    expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("title")).toBeNull();
+    expect(screen.queryByRole("link", { name: /USDC.*Recovery unconfirmed/ })).toBeNull();
   });
 
   it("publishes the filtered active count as the headline, not the render cap", () => {
@@ -94,10 +96,10 @@ describe("ActiveDepegsCard", () => {
     expect(screen.getByText(", Recovery unconfirmed")).toBeTruthy(); expect(screen.getByText("Age unavailable")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(0); });
     expect(screen.getByText(", Inside recovery band, awaiting confirmation")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("title")).toBe("Inside recovery band, awaiting confirmation");
+    expect(screen.getByRole("link", { name: /USDC.*Inside recovery band, awaiting confirmation/ }).getAttribute("title")).toBe("Inside recovery band, awaiting confirmation");
     expect(screen.getByText("1h")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(60_000); });
-    expect(screen.getByText(", Recovery unconfirmed")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /USDC.*Recovery unconfirmed/ }).getAttribute("title")).toBe("Recovery unconfirmed");
   });
 
   it("ranks rows by USD off peg with DDR call, cap and recency", () => {

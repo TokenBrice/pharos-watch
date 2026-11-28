@@ -189,13 +189,13 @@ behind an explicit toggle that mounts them only when opened.
 `DepegControlBoard` is the exact-value workbench: URL-backed filters, sort modes, ranked rows,
 pagination. It owns per-coin values only; page-level aggregates belong to the hero.
 
-An open confirmed incident's lifecycle pill reads `open`, paired with a sibling `Escalating` or `>30d` tier pill (`OPEN_INCIDENT_TIER_BADGES` in `shared/lib/classification/depeg.ts`) when `openIncidents` establishes its horizon and canonical onset age. Beside it,
+An open confirmed incident's lifecycle pill reads `open`, paired with a sibling `Escalating` or `>30d` tier pill (`OPEN_INCIDENT_TIER_BADGES` in `shared/lib/classification/depeg.ts`) when `openIncidents` establishes its horizon and canonical onset age. The board shows a recovery evidence label only after reading the peg-summary `openIncidents` sidecar or, when the sidecar is absent, the legacy active-events payload.
 `classifyOpenIncidentCoverage()` / `classifyOpenIncidentEvidence()` (`shared/lib/active-depegs.ts`, labels in
-`shared/lib/classification/depeg.ts`) names the latest trusted observation of the coin's
-unique open event from the peg-summary live coverage overlay (falling back to the active-events detail read when absent): a gap-free off-peg observation within
-`DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC` reads "Observed outside recovery band"; a trusted
-at-par observation within that limit reads "Inside recovery band, awaiting confirmation";
-missing, ambiguous, blind, expired or future evidence reads "Recovery unconfirmed". Spot
+`shared/lib/classification/depeg.ts`) checks the latest trusted observation of the coin's
+unique open event. A gap-free off-peg observation within
+`DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC` reads "Observed outside recovery band". A trusted
+at-par observation within that limit reads "Inside recovery band, awaiting confirmation".
+A readable payload with missing, ambiguous, blind, expired or future evidence reads "Recovery unconfirmed", including when the payload is empty. Spot
 bps never classify the band, the page minute clock expires the readings, and the census
 stays `summary.activeDepegCount`, never the capped event detail. A threshold crossing awaiting confirmation reads `awaiting`. Default `__attention` ordering uses the lexicographic comparator in `src/lib/depeg-sort.ts` (active incident → two-tier materiality → recent/escalating before quiet `>30d` → pending crossing → DEWS band → `|deviationBps|` → id), and CSV/NDJSON/Markdown exports include an `Incident Horizon` column (`recent` | `escalating` | `long_running` | `null`).
 Each row's meta line adds the coin's market cap (`cap unavailable` without an observed supply), a label rather than a sort key.

@@ -198,6 +198,7 @@ export function DepegClient() {
 
   // Merge peg coins with DEWS data for table rows
   const tableRows = useMemo((): DepegTrackerRow[] => {
+    const activeEvents = activeEventsData?.events;
     return filteredPegCoins.map((coin) => {
       const incident = openIncidentMap?.[coin.id];
       return {
@@ -207,7 +208,9 @@ export function DepegClient() {
         openIncidentEvidence: coin.activeDepeg
           ? openIncidentMap !== undefined
             ? classifyOpenIncidentCoverage(incident?.coverage, clockSec)
-            : classifyOpenIncidentEvidence(activeEventsData?.events, coin.id, clockSec)
+            : activeEvents != null
+              ? classifyOpenIncidentEvidence(activeEvents, coin.id, clockSec)
+              : null
           : null,
         openIncidentTier: coin.activeDepeg ? classifyOpenIncidentTier(incident, horizonClockSec) : null,
         openIncidentStartedAt: coin.activeDepeg ? (incident?.startedAt ?? null) : null,
