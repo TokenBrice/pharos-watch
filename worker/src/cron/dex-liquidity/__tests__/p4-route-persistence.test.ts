@@ -292,6 +292,18 @@ describe("P4 route observation persistence envelope", () => {
       evidenceCounts: { "reserve-based-amm-simulation": 1 },
     });
     expect(ExitRouteObservationCoverageSchema.safeParse(heldWithoutFiat?.coverage).success).toBe(true);
+
+    // A newly admitted Curve fiat route absent from the previous snapshot stays in the held set.
+    const priorOnlyOther = encodeCurrentRouteSet({ exitRouteObservations: [priorOther], exitRouteObservationCoverage: coverage });
+    candidate.exitRouteObservations = [currentFiat];
+    const heldWithNewFiat = selectStillFreshDexRouteSetHold(candidate, priorOnlyOther, now);
+    expect(heldWithNewFiat?.observations).toEqual([priorOther, currentFiat]);
+    expect(heldWithNewFiat?.coverage).toMatchObject({
+      retainedPoolCount: 2, scoreEligibleCapabilityPoolCount: 2,
+      observationCount: 2, scoreEligibleObservationCount: 2, scoreEligiblePoolCount: 2,
+      evidenceCounts: { "reserve-based-amm-simulation": 1, "measured-executable-depth": 1 },
+    });
+    expect(ExitRouteObservationCoverageSchema.safeParse(heldWithNewFiat?.coverage).success).toBe(true);
   });
 
   it("keeps current routes ahead of individually eligible closure carries and counts the published observations", () => {

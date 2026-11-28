@@ -7,6 +7,7 @@ import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitive
 import {
   ExitRouteObservationCoverageSchema,
   ExitRouteObservationSchema,
+  MAX_DEX_EXIT_ROUTE_OBSERVATIONS,
   type ExitRouteObservation,
   type ExitRouteObservationCoverage,
 } from "@shared/types/exit-route";
@@ -511,12 +512,23 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.("incompatible-measured-route-policy");
     return null;
   }
-  // Never carry a prior Curve fiat observation: keep its current admitted quote or drop it.
+  // Never carry a prior Curve fiat observation: keep current admitted fiat quotes or drop absent ones.
   const heldObservations = previous.observations.flatMap((route) => {
     if (!cannotCarryFiatRoute(route)) return [route];
     const current = candidateById.get(route.routeId);
     return current && !isRejectedFiatPool(route) ? [current] : [];
   });
+  const heldRouteIds = new Set(heldObservations.map((route) => route.routeId));
+  for (const route of candidateObservations) {
+    if (!heldRouteIds.has(route.routeId) && cannotCarryFiatRoute(route) && !isRejectedFiatPool(route)) {
+      if (heldObservations.length >= MAX_DEX_EXIT_ROUTE_OBSERVATIONS) {
+        onDecision?.("newly-admitted-fiat-route-overflow");
+        return null;
+      }
+      heldObservations.push(route);
+      heldRouteIds.add(route.routeId);
+    }
+  }
   const routeSetChanged = carriedNonFiat.some((route) => !candidateIds.has(route.routeId));
   if (!routeSetChanged) {
     onDecision?.("ids-unchanged");
@@ -545,10 +557,20 @@ export function selectStillFreshDexRouteSetHold(
   }
   const heldSetModified = heldObservations.length !== previous.observations.length ||
     heldObservations.some((route, index) => route !== previous.observations[index]);
+  const counts = heldSetModified ? publishedDexRouteCounts(heldObservations) : null;
   onDecision?.("held");
   return {
     observations: heldObservations,
-    coverage: heldSetModified ? { ...previous.coverage, ...publishedDexRouteCounts(heldObservations) } : previous.coverage,
+    coverage: counts
+      ? {
+          ...previous.coverage,
+          ...counts,
+          retainedPoolCount: Math.max(previous.coverage.retainedPoolCount, counts.scoreEligiblePoolCount),
+          ...(previous.coverage.scoreEligibleCapabilityPoolCount != null
+            ? { scoreEligibleCapabilityPoolCount: Math.max(previous.coverage.scoreEligibleCapabilityPoolCount, counts.scoreEligiblePoolCount) }
+            : {}),
+        }
+      : previous.coverage,
     previousBestCapacityUsd: carriedBestCapacityUsd,
     candidateBestCapacityUsd,
   };
