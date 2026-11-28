@@ -9,9 +9,9 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "CETES has two native issuance routes (Solana Token-2022 and classic Stellar) and four LayerZero V2 OFT representations (Base, Polygon, Monad, and Avalanche). Native Solana and Stellar controls remain in Mint Authority; the four EVM deployments burn source representations and mint destination representations through Etherfuse's LayerZero V2 OFT contracts. Base, Polygon, and Monad share one owner EOA and shared ProxyAdmin, while Avalanche's CETES_OFT proxy and ProxyAdmin are governed by a 3-of-5 Safe v1.4.1. Monad's unverified implementation source, the Solana-side LayerZero program permissions, and DVN/ULN configuration remain open evidence gaps.",
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos mint/bridge boundary migration; Codex FIX2-03; 2026-11-27 Avalanche and Stellar pin",
+    "summary": "Mint Authority covers native CETES issuance on Solana and Stellar. On Base, Polygon, Monad, and Avalanche, LayerZero V2 OFTs burn representations on the source chain and mint them on the destination chain. On all four EVM chains, Safe 0x14b928243340033db1abad1adab4727c11d027d7 (v1.4.1, 3-of-5) owns the OFT and its ProxyAdmin. The Base, Polygon, and Monad ProxyAdmins can upgrade their OFTs without a timelock. Monad implementation source, Solana-side LayerZero program permissions, and DVN/ULN configuration remain unverified.",
+    "reviewedAt": "2026-11-28",
+    "reviewer": "Pharos Bridge Risk re-review (#2450, Base, Polygon, and Monad) after the 2026-11-27 Avalanche and Stellar review",
     "confidence": "verified",
     "protocols": [
       {
@@ -27,14 +27,14 @@
       },
       {
         "source": "explorer",
-        "name": "LayerZero V2 OFT (TESOURO_OFT / RateLimitedOFTUpgradeable)",
+        "name": "LayerZero V2 OFT (GOVTEST_OFT / RateLimitedOFTUpgradeable)",
         "slug": "layerzero",
-        "url": "https://base.blockscout.com/address/0xd2acc459fd2a8f2ef7a42bff1e61b8d9dc71b678",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x39e85a42188060575b6ee77380fe1007c21b5988",
         "bridgeTypes": [
           "external-validated-network",
           "oft-burn-mint"
         ],
-        "note": "Verified Base implementation burns in _debit, mints in destination _credit, and exposes owner-controlled rate limits."
+        "note": "The verified Base implementation burns in _debit, mints in destination _credit, and exposes owner-controlled rate limits."
       }
     ],
     "sources": [
@@ -119,38 +119,42 @@
         "destinationChain": "base",
         "canonicalChain": "solana",
         "contractAddress": "0x834df4c1d8f51be24322e39e4766697be015512f",
-        "protocol": "LayerZero V2 OFT (TESOURO_OFT / RateLimitedOFTUpgradeable)",
+        "protocol": "LayerZero V2 OFT (GOVTEST_OFT / RateLimitedOFTUpgradeable)",
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Base block 50064297 on 2026-08-16, this transparent OFT proxy used implementation 0xd2acc459fd2a8f2ef7a42bff1e61b8d9dc71b678, endpoint 0x1a44076050125825900e736c501f859c50fe728c, and owner EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f. The Solana EID 30168 peer is G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc, the Polygon peer was reciprocal, and getAmountCanBeSent(30168) returned 8441397 CETES. Source burns and destination minting are LayerZero bridge representation behavior.",
+        "reviewNote": "At Base block 63163017 on 2026-11-27, the OFT proxy used implementation 0x39e85a42188060575b6ee77380fe1007c21b5988, LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c, and 3-of-5 Safe owner 0x14b928243340033db1abad1adab4727c11d027d7. EID 30168 resolved to Solana peer G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc, and getAmountCanBeSent(30168) reported 8,441,397 CETES available. The Polygon peer is reciprocal.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "base",
-        "controllerAddress": "0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:base:0x14b928243340033db1abad1adab4727c11d027d7",
           "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:base:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:base:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 50064297,
+        "observedAt": "2026-11-27",
+        "observedBlock": 63163017,
         "sources": [
           {
             "label": "Base CETES proxy",
             "url": "https://base.blockscout.com/address/0x834df4c1d8f51be24322e39e4766697be015512f"
           },
           {
-            "label": "Base TESOURO_OFT implementation",
-            "url": "https://base.blockscout.com/address/0xd2acc459fd2a8f2ef7a42bff1e61b8d9dc71b678"
+            "label": "Base GOVTEST_OFT implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x39e85a42188060575b6ee77380fe1007c21b5988"
           },
           {
             "label": "Base shared ProxyAdmin",
             "url": "https://base.blockscout.com/address/0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
+          },
+          {
+            "label": "Base Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
           }
         ]
       },
@@ -160,38 +164,42 @@
         "destinationChain": "polygon",
         "canonicalChain": "solana",
         "contractAddress": "0x834df4c1d8f51be24322e39e4766697be015512f",
-        "protocol": "LayerZero V2 OFT (TESOURO_OFT / RateLimitedOFTUpgradeable)",
+        "protocol": "LayerZero V2 OFT (GOVTEST_OFT / RateLimitedOFTUpgradeable)",
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Polygon block 92141955 on 2026-08-16, this transparent OFT proxy used implementation 0x8643d478e074b211b3c8d50f08a417e0c6e2490a, endpoint 0x1a44076050125825900e736c501f859c50fe728c, and owner EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f. The Solana EID 30168 peer is G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc, the Base peer was reciprocal, and getAmountCanBeSent(30168) returned 8441397 CETES. Source burns and destination minting are LayerZero bridge representation behavior.",
+        "reviewNote": "At Polygon block 98078299 on 2026-11-27, the OFT proxy used implementation 0x8a17c3830a8e77a5b2f9d9932b6e99ea5c8bcd5a, LayerZero endpoint 0x1a44076050125825900e736c501f859c50fe728c, and 3-of-5 Safe owner 0x14b928243340033db1abad1adab4727c11d027d7. EID 30168 resolved to Solana peer G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc, and getAmountCanBeSent(30168) reported 8,441,397 CETES available. The Base peer is reciprocal.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "polygon",
-        "controllerAddress": "0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:polygon:0x14b928243340033db1abad1adab4727c11d027d7",
           "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:polygon:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:polygon:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 92141955,
+        "observedAt": "2026-11-27",
+        "observedBlock": 98078299,
         "sources": [
           {
             "label": "Polygon CETES proxy",
             "url": "https://polygon.blockscout.com/address/0x834df4c1d8f51be24322e39e4766697be015512f"
           },
           {
-            "label": "Polygon TESOURO_OFT implementation",
-            "url": "https://polygon.blockscout.com/address/0x8643d478e074b211b3c8d50f08a417e0c6e2490a"
+            "label": "Polygon GOVTEST_OFT implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8a17c3830a8e77a5b2f9d9932b6e99ea5c8bcd5a"
           },
           {
             "label": "Polygon shared ProxyAdmin",
             "url": "https://polygon.blockscout.com/address/0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
+          },
+          {
+            "label": "Polygon Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-polygon-mainnet.n.dwellir.com"
           }
         ]
       },
@@ -201,30 +209,30 @@
         "destinationChain": "monad",
         "canonicalChain": "solana",
         "contractAddress": "0x834df4c1d8f51be24322e39e4766697be015512f",
-        "protocol": "LayerZero V2 OFT (TESOURO_OFT / RateLimitedOFTUpgradeable)",
+        "protocol": "LayerZero V2 OFT",
         "issuanceModel": "bridge-representation",
         "routeClass": "third-party",
         "riskTier": "external-validated-network",
         "semantics": "burn-mint",
         "scope": "peripheral",
         "reviewDisposition": "reviewed",
-        "reviewNote": "At Monad block 96604174 on 2026-08-16, live endpoint() returned 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, owner() returned EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f, implementation was 0x481e4d19c077a702cde596fda5e24aef6d5149c8, and getAmountCanBeSent(30168) returned 8441397 CETES. The Solana EID 30168 peer is G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc; no Base or Polygon peer was returned for the EIDs checked. The implementation was not independently source-verified on a Monad explorer, so no Base/Polygon source claim is copied.",
+        "reviewNote": "At Monad block 125995106 on 2026-11-27, the OFT proxy used implementation 0xbb6e3bb8ec0ccaf523403bd5d35918b8a5de0d7c, LayerZero endpoint 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, and 3-of-5 Safe owner 0x14b928243340033db1abad1adab4727c11d027d7. EID 30168 resolved to Solana peer G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc, and getAmountCanBeSent(30168) reported 8,441,397 CETES available. Neither the Base nor the Polygon EID returned a configured peer. Independent verification of the Monad implementation source and DVN/ULN configuration remains open.",
         "mappingVersion": "bridge-route-facts-v1",
         "controllerChain": "monad",
-        "controllerAddress": "0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:monad:0x14b928243340033db1abad1adab4727c11d027d7",
           "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:monad:0x834df4c1d8f51be24322e39e4766697be015512f",
           "contract:monad:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
-        "observedAt": "2026-08-16",
-        "observedBlock": 96604174,
+        "observedAt": "2026-11-27",
+        "observedBlock": 125995106,
         "sources": [
           {
-            "label": "Monad JSON-RPC",
-            "url": "https://rpc.monad.xyz"
+            "label": "Monad Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-monad-mainnet-full.n.dwellir.com"
           },
           {
             "label": "LayerZero V2 OFT documentation",
@@ -330,15 +338,19 @@
         ],
         "authorityType": "contract",
         "routeChecks": {
-          "trustedPeerOrRemote": "Base, Polygon, and Monad EID 30168 peers resolve to the Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc. Base and Polygon also returned reciprocal peers; Monad returned no Base/Polygon peer for the EIDs checked.",
-          "rateLimits": "getAmountCanBeSent(30168) returned 8441397 CETES (8441397000000 raw units) on Base block 50064297, Polygon block 92141955, and Monad block 96604174.",
-          "pausersAdminsUpgraders": "The verified EVM implementation burns in _debit and mints in destination _credit; the current Base mint(address,uint256) probe reverted. Peer/delegate/rate-limit administration and transparent-proxy replacement are separately controlled by the EVM owner and shared ProxyAdmin controls."
+          "trustedPeerOrRemote": "On Base, Polygon, and Monad, EID 30168 resolved to Solana peer G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc. Base and Polygon returned reciprocal peers. On Monad, neither of those EIDs returned a configured peer.",
+          "rateLimits": "getAmountCanBeSent(30168) reported 8,441,397 CETES available (8441397000000 raw units) at Base block 63163017, Polygon block 98078299, and Monad block 125995106.",
+          "pausersAdminsUpgraders": "The verified Base and Polygon implementations burn in _debit and mint in destination _credit. The OFT owner and ProxyAdmin controls record peer, delegate, rate-limit, and upgrade authority."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-11-27",
         "sources": [
           {
-            "label": "Base TESOURO_OFT implementation",
-            "url": "https://base.blockscout.com/address/0xd2acc459fd2a8f2ef7a42bff1e61b8d9dc71b678"
+            "label": "Base GOVTEST_OFT implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x39e85a42188060575b6ee77380fe1007c21b5988"
+          },
+          {
+            "label": "Polygon GOVTEST_OFT implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8a17c3830a8e77a5b2f9d9932b6e99ea5c8bcd5a"
           },
           {
             "label": "Etherfuse Stablebond bridge page",
@@ -349,11 +361,11 @@
             "url": "https://docs.layerzero.network/v2/developers/evm/oft/overview"
           }
         ],
-        "evidence": "The Base verified TESOURO_OFT / RateLimitedOFTUpgradeable source burns source units in _debit and mints destination units in _credit, so the Base, Polygon, and Monad token contracts are LayerZero representations rather than issuer-native mint surfaces. Fixed-block peers connect each EVM route to Solana EID 30168; the Solana peer identity G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc is also one signer of the native Solana mint multisig and is retained as an overlapping failure domain."
+        "evidence": "Verified Base and Polygon GOVTEST_OFT implementations burn source units in _debit and mint destination units in _credit. The pinned Monad runtime differs from the verified Base runtime only in the embedded LayerZero endpoint. Independent Monad source verification remains open. The pinned Solana peer G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc also signs for the native Solana mint multisig."
       },
       {
         "id": "cetes-base-oft-owner",
-        "label": "CETES Base OFT owner EOA",
+        "label": "CETES Base OFT owner Safe (3-of-5)",
         "routeRefs": [
           "base:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
@@ -363,39 +375,62 @@
           "rate-limit"
         ],
         "controllerChain": "base",
-        "controllerAddress": "0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:base:0x14b928243340033db1abad1adab4727c11d027d7",
           "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:base:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The owner EOA can change LayerZero peers, delegate/application configuration, and the route rate limit; it is not a current issuer-owner public mint path.",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x8aab8767cf48f05ac279e194f16c72d07f325641",
+            "0x88d0cff3281d5f95f58549a0b33a28a42b731a09",
+            "0x99c0d59e2e6b0563fb81a5ad3e8b26d499969232",
+            "0xda95406639296bb5052ab28715ab42ad1031e547",
+            "0xface94539a882e333741c7e021513bef032f1e55"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 63163017,
+          "observedAt": "2026-11-27",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Safe can change LayerZero peers, delegate configuration, and route rate limits.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Base block 50064297, the EID 30168 peer resolved to Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc and the EID 30109 peer resolved to the Polygon CETES address.",
-          "rateLimits": "getAmountCanBeSent(30168) returned 8441397 CETES at Base block 50064297; the owner-only setRateLimits surface can change route limits.",
-          "pausersAdminsUpgraders": "owner() returned this code-empty EOA at Base block 50064297; the shared ProxyAdmin upgrade path is separately scored below."
+          "trustedPeerOrRemote": "At Base block 63163017, the EID 30168 peer resolved to Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc and the EID 30109 peer resolved to the Polygon CETES address.",
+          "rateLimits": "At Base block 63163017, getAmountCanBeSent(30168) reported 8,441,397 CETES available (8441397000000 raw units).",
+          "pausersAdminsUpgraders": "OFT owner() returned Safe 0x14b928243340033db1abad1adab4727c11d027d7 at Base block 63163017. The ProxyAdmin upgrade path has its own control."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 50064297,
+        "observedAt": "2026-11-27",
+        "observedBlock": 63163017,
         "sources": [
           {
             "label": "Base CETES proxy",
             "url": "https://base.blockscout.com/address/0x834df4c1d8f51be24322e39e4766697be015512f"
           },
           {
-            "label": "Base JSON-RPC",
-            "url": "https://mainnet.base.org"
+            "label": "Base GOVTEST_OFT implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x39e85a42188060575b6ee77380fe1007c21b5988"
+          },
+          {
+            "label": "Base Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
           }
         ],
-        "evidence": "At Base block 50064297, owner() returned the code-empty EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f. The verified OFT owner-only surfaces include peer/delegate and rate-limit administration; a direct mint(address,uint256) probe reverted. This is bridge control, not native CETES issuance."
+        "evidence": "At Base block 63163017 (0xf36876a8b154687fa53341d9cecbf691155197b328d38c466feb82e70d9b9398, 2026-11-27T23:42:59Z), OFT owner() returned Safe v1.4.1 0x14b928243340033db1abad1adab4727c11d027d7. The Safe returned a threshold of 3, five owners, no enabled modules, and a zero transaction guard. The Sourcify-verified OFT implementation applies owner checks to peer, delegate, and rate-limit changes."
       },
       {
         "id": "cetes-polygon-oft-owner",
-        "label": "CETES Polygon OFT owner EOA",
+        "label": "CETES Polygon OFT owner Safe (3-of-5)",
         "routeRefs": [
           "polygon:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
@@ -405,39 +440,62 @@
           "rate-limit"
         ],
         "controllerChain": "polygon",
-        "controllerAddress": "0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:polygon:0x14b928243340033db1abad1adab4727c11d027d7",
           "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:polygon:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The owner EOA can change LayerZero peers, delegate/application configuration, and the route rate limit; it is not a current issuer-owner public mint path.",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x8aab8767cf48f05ac279e194f16c72d07f325641",
+            "0x88d0cff3281d5f95f58549a0b33a28a42b731a09",
+            "0x99c0d59e2e6b0563fb81a5ad3e8b26d499969232",
+            "0xda95406639296bb5052ab28715ab42ad1031e547",
+            "0xface94539a882e333741c7e021513bef032f1e55"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 98078299,
+          "observedAt": "2026-11-27",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Safe can change LayerZero peers, delegate configuration, and route rate limits.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Polygon block 92141955, the EID 30168 peer resolved to Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc and the EID 30184 peer resolved to the Base CETES address.",
-          "rateLimits": "getAmountCanBeSent(30168) returned 8441397 CETES at Polygon block 92141955; the owner-only setRateLimits surface can change route limits.",
-          "pausersAdminsUpgraders": "owner() returned this code-empty EOA at Polygon block 92141955; the shared ProxyAdmin upgrade path is separately scored below."
+          "trustedPeerOrRemote": "At Polygon block 98078299, the EID 30168 peer resolved to Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc and the EID 30184 peer resolved to the Base CETES address.",
+          "rateLimits": "At Polygon block 98078299, getAmountCanBeSent(30168) reported 8,441,397 CETES available (8441397000000 raw units).",
+          "pausersAdminsUpgraders": "OFT owner() returned Safe 0x14b928243340033db1abad1adab4727c11d027d7 at Polygon block 98078299. The ProxyAdmin upgrade path has its own control."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 92141955,
+        "observedAt": "2026-11-27",
+        "observedBlock": 98078299,
         "sources": [
           {
             "label": "Polygon CETES proxy",
             "url": "https://polygon.blockscout.com/address/0x834df4c1d8f51be24322e39e4766697be015512f"
           },
           {
-            "label": "Polygon JSON-RPC",
-            "url": "https://polygon.drpc.org"
+            "label": "Polygon GOVTEST_OFT implementation (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/137/0x8a17c3830a8e77a5b2f9d9932b6e99ea5c8bcd5a"
+          },
+          {
+            "label": "Polygon Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-polygon-mainnet.n.dwellir.com"
           }
         ],
-        "evidence": "At Polygon block 92141955, owner() returned the code-empty EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f. The verified OFT owner-only surfaces include peer/delegate and rate-limit administration; the EVM representation is not a native CETES issuer mint path."
+        "evidence": "At Polygon block 98078299 (0xd6bfdc9931b5ae640c416dc0f69a463c32b51bc7c6d047095ff2c7bb0371cf46, 2026-11-27T23:42:07Z), OFT owner() returned Safe v1.4.1 0x14b928243340033db1abad1adab4727c11d027d7. The Safe returned a threshold of 3, five owners, no enabled modules, and a zero transaction guard. The Sourcify-verified OFT implementation applies owner checks to peer, delegate, and rate-limit changes."
       },
       {
         "id": "cetes-monad-oft-owner",
-        "label": "CETES Monad OFT owner EOA",
+        "label": "CETES Monad OFT owner Safe (3-of-5)",
         "routeRefs": [
           "monad:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
@@ -447,39 +505,58 @@
           "rate-limit"
         ],
         "controllerChain": "monad",
-        "controllerAddress": "0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:monad:0x14b928243340033db1abad1adab4727c11d027d7",
           "eoa:solana:G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc",
           "contract:monad:0x834df4c1d8f51be24322e39e4766697be015512f"
         ],
-        "authorityType": "eoa",
-        "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The owner EOA can change LayerZero peers, delegate/application configuration, and the route rate limit; it is not a current issuer-owner public mint path.",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x8aab8767cf48f05ac279e194f16c72d07f325641",
+            "0x88d0cff3281d5f95f58549a0b33a28a42b731a09",
+            "0x99c0d59e2e6b0563fb81a5ad3e8b26d499969232",
+            "0xda95406639296bb5052ab28715ab42ad1031e547",
+            "0xface94539a882e333741c7e021513bef032f1e55"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 125995106,
+          "observedAt": "2026-11-27",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Safe can change LayerZero peers, delegate configuration, and route rate limits.",
         "canRaiseCap": true,
         "routeChecks": {
-          "trustedPeerOrRemote": "At Monad block 96604174, the EID 30168 peer resolved to Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc; no Base or Polygon peer was returned for the EIDs checked.",
-          "rateLimits": "getAmountCanBeSent(30168) returned 8441397 CETES at Monad block 96604174; the owner-only setRateLimits surface can change route limits.",
-          "pausersAdminsUpgraders": "owner() returned this code-empty EOA at Monad block 96604174. The implementation 0x481e4d19c077a702cde596fda5e24aef6d5149c8 was not independently source-verified on a Monad explorer, so the live owner evidence is retained without copying Base/Polygon source claims."
+          "trustedPeerOrRemote": "At Monad block 125995106, the EID 30168 peer resolved to Solana key G26XjZN79HvpTCJKwKCBqw1EWSurUAdTjLwXjB89yBAc; neither the Base nor the Polygon EID returned a configured peer.",
+          "rateLimits": "At Monad block 125995106, getAmountCanBeSent(30168) reported 8,441,397 CETES available (8441397000000 raw units).",
+          "pausersAdminsUpgraders": "OFT owner() returned Safe 0x14b928243340033db1abad1adab4727c11d027d7 at Monad block 125995106. The ProxyAdmin upgrade path has its own control."
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 96604174,
+        "observedAt": "2026-11-27",
+        "observedBlock": 125995106,
         "sources": [
           {
-            "label": "Monad JSON-RPC",
-            "url": "https://rpc.monad.xyz"
+            "label": "Monad Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-monad-mainnet-full.n.dwellir.com"
           },
           {
             "label": "LayerZero V2 OFT documentation",
             "url": "https://docs.layerzero.network/v2/developers/evm/oft/overview"
           }
         ],
-        "evidence": "At Monad block 96604174, owner() returned the code-empty EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f and the live OFT peer/rate-limit surfaces were present. This is bridge administration over a representation, not native CETES issuance; the Monad implementation-source gap remains explicit."
+        "evidence": "At Monad block 125995106 (0xbe51792117944189ba598703f22818ea44eddcf2b61dcc6dd7c4c371b24583cb, 2026-11-27T23:42:56Z), OFT owner() returned Safe v1.4.1 0x14b928243340033db1abad1adab4727c11d027d7. The Safe returned a threshold of 3, five owners, no enabled modules, and a zero transaction guard. The Monad implementation 0xbb6e3bb8ec0ccaf523403bd5d35918b8a5de0d7c has no independently verified source in this review. Its pinned runtime matches the verified Base runtime except for the immutable LayerZero endpoint address."
       },
       {
         "id": "cetes-evm-shared-proxy-admin",
-        "label": "CETES EVM shared ProxyAdmin",
+        "label": "CETES EVM shared ProxyAdmin owner Safe (3-of-5)",
         "routeRefs": [
           "base:0x834df4c1d8f51be24322e39e4766697be015512f",
           "polygon:0x834df4c1d8f51be24322e39e4766697be015512f",
@@ -490,37 +567,64 @@
           "upgrade"
         ],
         "controllerChain": "base",
-        "controllerAddress": "0x322922f0e1675a8e7be2a38b0636a7c184082ca8",
+        "controllerAddress": "0x14b928243340033db1abad1adab4727c11d027d7",
         "failureDomainKeys": [
           "protocol:layerzero",
-          "eoa:0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f",
+          "safe:base:0x14b928243340033db1abad1adab4727c11d027d7",
+          "safe:polygon:0x14b928243340033db1abad1adab4727c11d027d7",
+          "safe:monad:0x14b928243340033db1abad1adab4727c11d027d7",
           "contract:base:0x322922f0e1675a8e7be2a38b0636a7c184082ca8",
           "contract:polygon:0x322922f0e1675a8e7be2a38b0636a7c184082ca8",
           "contract:monad:0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
         ],
-        "authorityType": "contract",
-        "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "The shared transparent ProxyAdmin can replace the live OFT implementation on Base, Polygon, and Monad; a replacement can alter mint/burn, peer, or rate-limit logic, but no Safe threshold or timelock was verified.",
+        "authorityType": "safe",
+        "threshold": 3,
+        "signerCount": 5,
+        "timelockDelaySec": 0,
+        "safe": {
+          "version": "1.4.1",
+          "owners": [
+            "0x8aab8767cf48f05ac279e194f16c72d07f325641",
+            "0x88d0cff3281d5f95f58549a0b33a28a42b731a09",
+            "0x99c0d59e2e6b0563fb81a5ad3e8b26d499969232",
+            "0xda95406639296bb5052ab28715ab42ad1031e547",
+            "0xface94539a882e333741c7e021513bef032f1e55"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": null,
+          "masterCopy": "0x29fcb43b46531bca003ddc8fcb67ffe91900c762",
+          "observedBlock": 63163017,
+          "observedAt": "2026-11-27",
+          "source": "onchain"
+        },
+        "modulesOrGuardsStatus": "none-detected",
+        "capDescription": "The Safe can replace the OFT implementations through the ProxyAdmins on Base, Polygon, and Monad without a timelock. An upgrade can alter representation minting, burning, peer configuration, or rate limits.",
         "canRaiseCap": true,
         "routeChecks": {
-          "pausersAdminsUpgraders": "The EIP-1967 admin on all three EVM proxies is 0x322922f0e1675a8e7be2a38b0636a7c184082ca8, whose owner() returns EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f. Implementations observed were Base 0xd2acc459fd2a8f2ef7a42bff1e61b8d9dc71b678 at block 50064297, Polygon 0x8643d478e074b211b3c8d50f08a417e0c6e2490a at block 92141955, and Monad 0x481e4d19c077a702cde596fda5e24aef6d5149c8 at block 96604174."
+          "pausersAdminsUpgraders": "On all three chains the EIP-1967 admin slot resolved to ProxyAdmin 0x322922f0e1675a8e7be2a38b0636a7c184082ca8, whose owner() returned Safe 0x14b928243340033db1abad1adab4727c11d027d7. The implementation slots returned 0x39e85a42188060575b6ee77380fe1007c21b5988 on Base at block 63163017, 0x8a17c3830a8e77a5b2f9d9932b6e99ea5c8bcd5a on Polygon at block 98078299, and 0xbb6e3bb8ec0ccaf523403bd5d35918b8a5de0d7c on Monad at block 125995106."
         },
-        "observedAt": "2026-08-16",
+        "observedAt": "2026-11-27",
+        "observedBlock": 63163017,
         "sources": [
           {
-            "label": "Base shared ProxyAdmin",
-            "url": "https://base.blockscout.com/address/0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
+            "label": "Base ProxyAdmin verified source (Sourcify)",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
           },
           {
-            "label": "Polygon shared ProxyAdmin",
-            "url": "https://polygon.blockscout.com/address/0x322922f0e1675a8e7be2a38b0636a7c184082ca8"
+            "label": "Base Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-base-mainnet-archive.n.dwellir.com"
           },
           {
-            "label": "Monad JSON-RPC",
-            "url": "https://rpc.monad.xyz"
+            "label": "Polygon Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-polygon-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Monad Dwellir JSON-RPC (pinned state)",
+            "url": "https://api-monad-mainnet-full.n.dwellir.com"
           }
         ],
-        "evidence": "At Base block 50064297, Polygon block 92141955, and Monad block 96604174, the three transparent OFT proxies resolved to the shared ProxyAdmin address 0x322922f0e1675a8e7be2a38b0636a7c184082ca8. Its owner was the same code-empty EOA 0xf0a5e0932f2a648dbe6e5089ea37e178dc16600f. No Safe threshold, timelock, or bounded upgrade delay was verified, so the upgrade failure domain remains adverse and route-scoped."
+        "evidence": "At Base block 63163017, Polygon block 98078299, and Monad block 125995106, the ProxyAdmin owner() was Safe 0x14b928243340033db1abad1adab4727c11d027d7 (v1.4.1, 3-of-5, no enabled modules or transaction guard). All three ProxyAdmin runtimes matched the source-verified Base ProxyAdmin byte for byte. Its owner-only upgrade and upgradeAndCall methods have no enforced delay."
       },
       {
         "id": "cetes-avalanche-oft-owner-safe",
