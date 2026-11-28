@@ -1,3 +1,6 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -668,6 +671,21 @@ it("keeps every tracked curated roster either complete or explicitly excused acr
       .map(([id]) => id),
     "REVIEWED_ONCHAIN_SUPPLY_PLANS aggregateContracts entries must reference tracked assets",
   ).toEqual([]);
+});
+
+it("limits unmarked pinned-state packets to reviewed clocked supply preferences", () => {
+  const source = ts.createSourceFile("onchain-supply-probe.ts",
+    readFileSync(new URL("../onchain-supply-probe.ts", import.meta.url), "utf8"), ts.ScriptTarget.Latest);
+  const allowlist = source.statements.filter(ts.isVariableStatement)
+    .flatMap(({ declarationList }) => [...declarationList.declarations])
+    .find(({ name }) => name.getText(source) === "UNMARKED_PINNED_STATE_CLOCK_PLAN_IDS")?.initializer;
+  assert(allowlist && ts.isNewExpression(allowlist), "expected the pinned-state allowlist declaration");
+  const entries = allowlist.arguments?.[0];
+  assert(entries && ts.isArrayLiteralExpression(entries), "expected literal pinned-state allowlist entries");
+  for (const entry of entries.elements) {
+    assert(ts.isStringLiteral(entry), "expected an asset ID in the pinned-state allowlist");
+    expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[entry.text], entry.text).toMatchObject({ requireStateClock: true, preferMcap: true });
+  }
 });
 
 it("does not publish cNGN destination float as a global on-chain total without Bantu accounting", () => {
