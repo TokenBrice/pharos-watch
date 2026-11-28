@@ -164,7 +164,9 @@ describe("depeg canary checks", () => {
     ["reopened", false, gap, 0, {}, 1],
   ] as const)("grades actionable census gaps: %s", async (kind, nominal, reason, reviewClock, overrides, actionable) => {
     const review = kind === "psi" ? psi[0] : gaps[0];
-    if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual([1795351080, 1796560680]);
+    if (kind === "psi") expect([review?.reviewedAt, review?.expiresAt]).toEqual(
+      [Date.UTC(2026, 10, 28, 23, 26) / 1000, Date.UTC(2026, 11, 12, 23, 26) / 1000],
+    );
     if (kind !== "psi") psi.length = 0;
     const reopen = Date.UTC(2026, 10, 8, 23) / 1000;
     const market = ["closure", "reopening wait", "reopened"].includes(kind);
@@ -426,11 +428,11 @@ describe("depeg canary checks", () => {
   });
 
   it("validates the blind review registry and rejects duplicates", () => {
-    const at = Date.UTC(2026, 10, 22, 12, 38) / 1000;
+    const at = Date.UTC(2026, 10, 28, 23, 26) / 1000;
     for (const entry of DEPEG_BLIND_EVENT_REVIEWS) {
       expect([DepegBlindEventReviewSchema.safeParse(entry).success, entry.reviewedAt, entry.expiresAt]).toEqual([true, at, at + 14 * 86400]);
     }
-    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 90748, 84563, 90804, 91037, 90807, 89787, 90773, 90738]);
+    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 84563, 90804, 91037, 90807, 90773, 90738]);
     expect(resolveDepegBlindEventReviews(review.reviewedAt, [review, review]).size).toBe(0);
     expect(resolveDepegBlindEventReviews(review.reviewedAt, [review, { ...review, reason: "" }]).size).toBe(0);
     expect(resolveDepegBlindEventReviews(structural.expiresAt - 1, [structural]).get(review.eventId)).toEqual(structural);

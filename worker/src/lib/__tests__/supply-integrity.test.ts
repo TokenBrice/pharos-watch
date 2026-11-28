@@ -190,8 +190,8 @@ describe("supply integrity", () => {
     expect(expiresAt - reviewedAt).toBeGreaterThan(0);
     expect(expiresAt - reviewedAt).toBeLessThanOrEqual(RESERVE_FEED_REVIEW_MAX_AGE_SEC);
     if (review.stablecoinId === "said-gaib") {
-      expect(reviewedAt).toBe(Date.UTC(2026, 10, 22, 12, 38) / 1000);
-      expect(expiresAt).toBe(Date.UTC(2026, 11, 6, 12, 38) / 1000);
+      expect(reviewedAt).toBe(Date.UTC(2026, 10, 28, 23, 26) / 1000);
+      expect(expiresAt).toBe(Date.UTC(2026, 11, 12, 23, 26) / 1000);
     }
     const carried = [{ id: stablecoinId, current: 0, previous: 100, supplyRestored: true, supplyObservedAt: reviewedAt - 3600,
       guard: review.reason === "defillama-list-fill-default-carry", currentSource: review.reason === "coingecko-cap-carry"

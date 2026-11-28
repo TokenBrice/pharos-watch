@@ -477,7 +477,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(next.missingActiveAssets[0]).toMatchObject({ consecutiveMissingGenerations: null, alertEligible: true });
   });
 
-  it.each(["usdn-smardex", "dllr-sovryn", "gbpe-monerium", "deuro-deuro", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
+  it.each(["usdn-smardex", "dllr-sovryn", "gbpe-monerium", "fusd-finchain", "xusd-babelfish"])("keeps %s missing while acknowledged, re-alerts at expiry, and clears on a real price", (id) => {
     const review = reviewFor(id);
     const ids = [review.stablecoinId, "usdt-tether"];
     const first = priceCoverage(
@@ -886,7 +886,8 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     const id = "hbd-hive";
     const review = reviewFor(id);
     expect(review && review.expiresAt - review.reviewedAt).toBe(14 * 24 * 3600);
-    expect(review.reason).toContain("insufficient_depth");
+    expect(review.reason).toContain("trade_stale");
+    expect(review.reason).toContain("hive_market_divergence_veto");
     const accepted = priceCoverage([{
       id, price: 0.99759, priceSource: "hive-native-cg", priceObservedAt: Date.UTC(2026, 9, 24, 14, 15, 43) / 1000,
       priceObservedAtMode: "local_fetch", circulating: { peggedUSD: 32_000_000 },

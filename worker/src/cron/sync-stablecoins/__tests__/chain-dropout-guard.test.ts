@@ -372,7 +372,7 @@ describe("chain dropout guard", () => {
     const display = chainCirculatingForDisplay(published)!;
     expect(display.Tempo.current).toBe(tempoBaselineUsd);
     expect(Object.values(display).reduce((sum, row) => sum + row.current!, 0)).toBeCloseTo(headline, 2);
-    const reviewedAt = Date.parse("2026-11-22T12:38:00Z") / 1000;
+    const reviewedAt = Date.parse("2026-11-28T23:26:00Z") / 1000;
     const expiresAt = reviewedAt + 14 * DAY;
     const otherBaseline = observedTotal / 19 + 1;
     for (const [now, incident, restored, expected, other] of [
@@ -1175,20 +1175,18 @@ describe("chain dropout guard", () => {
       previousAssetsById: new Map(p ? [[id, row(p)]] : []) })).flagged).toBe(n);
   });
 
-  it.each([0, 14 * DAY])("expires frxUSD's reviewed omitted HyperEVM identity after 14 days (%s)", async (offset) => {
-    const reviewedAt = Date.parse("2026-11-19T22:47:00Z") / 1000;
+  it("keeps frxUSD's reviewed omitted HyperEVM identity excluded past the former expiry", async () => {
+    const reviewedAt = Date.parse("2026-11-28T23:26:00Z") / 1000;
     const asset: PeggedAsset = { ...usdg(), id: "frxusd-frax", circulating: { peggedUSD: 91_508_143.55 },
       chainCirculating: { Ethereum: { current: 91_465_070.06 }, "Hyperliquid L1": { current: 43_073.49 } } };
     const state = savedState(asset.id, { chainId: "hyperevm", chainLabel: "HyperEVM", baselineUsd: 3_749_116.70,
       baselineObservedAt: reviewedAt - 29 * DAY, quarantinedSince: reviewedAt - 24 * DAY });
-    const result = await runGuard(asset, { now: reviewedAt + offset, state });
+    const result = await runGuard(asset, { now: reviewedAt + 400 * DAY, state });
     expect(getCirculatingRawOrNull(asset)).toBe(91_508_143.55);
     expect(asset.supplyRestored).toBeUndefined();
     expect(asset.chainCirculating!.HyperEVM.current).toBeNull();
-    expect(result.quarantinedAssetIds).toEqual(offset ? [asset.id] : []);
-    const review = asset.supplyChainGuard?.chains[0].reviewedExclusion;
-    if (offset) expect(review).toBeUndefined();
-    else expect(review?.expiresAt).toBe(reviewedAt + 14 * DAY);
+    expect(result.quarantinedAssetIds).toEqual([]);
+    expect(asset.supplyChainGuard?.chains[0].reviewedExclusion?.expiresAt).toBe(Date.parse("2100-01-01T00:00:00Z") / 1000);
   });
 
   it("holds Legacy FRAX's reviewed Fraxtal exclusion permanently (far-future sentinel)", async () => {
