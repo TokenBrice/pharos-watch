@@ -363,9 +363,9 @@ function buildPricingSourceAuditReport(
 // verbose per-gap details (compact streak state always survives in full), and
 // ledger attempt records (recordCount/truncated keep the totals). If no rung
 // fits — a catalog so large that the exact ID sets and streak state alone
-// exceed the budget — the guard fails closed with a scalar-only envelope
-// instead of letting the global 64 KiB persistence compaction destroy the
-// evidence unmarked.
+// exceed the budget — the guard fails closed with a bounded terminal envelope
+// that retains the fixed-key priceSourceHealth block and marks dropped
+// evidence before global 64 KiB persistence compaction.
 const SIZE_GUARD_RUNGS: readonly {
   coverageDetailCount: number;
   ledgerRecordCount: number;
@@ -384,6 +384,7 @@ const SIZE_GUARD_RUNGS: readonly {
 
 interface StablecoinsMetadataSizeGuardInput {
   metadata: Record<string, unknown>;
+  priceSourceHealth?: PriceSourceHealth;
   publicationCoverage: StablecoinPublicationCoverage;
   activePriceCoverage: StablecoinActivePriceCoverage;
   priceSourceAttemptLedger: PriceSourceAttemptLedger;
@@ -427,6 +428,7 @@ function sizeGuardMetadataForRung(
     reason: guard.metadata.reason,
     supplyChainGuard: guard.metadata.supplyChainGuard,
     quality: guard.metadata.quality,
+    priceSourceHealth: guard.priceSourceHealth,
     activePublicationCoverage: guard.publicationCoverage,
     activePriceCoverage: compactStablecoinActivePriceCoverage(
       guard.activePriceCoverage,
@@ -439,8 +441,9 @@ function sizeGuardMetadataForRung(
   };
 }
 
-// Terminal fail-closed envelope: bounded scalars only. With the coverage ID
-// arrays absent, health readers fail closed to `unknown`, which degrades
+// The terminal fail-closed envelope retains bounded summaries and the
+// fixed-key priceSourceHealth block. With the coverage ID arrays absent,
+// health readers fail closed to `unknown`, which degrades
 // public health (`active-price-coverage-unknown` in public-health-assessment),
 // and the next run's continuity loader reports the previous coverage as
 // malformed rather than as a healthy empty missing set — strictly better than
@@ -475,6 +478,8 @@ function sizeGuardTerminalMetadata(guard: StablecoinsMetadataSizeGuardInput): Re
     quality: census?.unavailableAssets ? { ...quality,
       depegObservation: { ...census, unavailableAssets: undefined, unavailableIdsDropped: true },
     } : quality,
+    // The health block contains fixed-key counters. Per-asset diagnostics live in the omitted audit report.
+    priceSourceHealth: guard.priceSourceHealth,
     activePublicationCoverage: {
       complete: guard.publicationCoverage.complete,
       expectedActiveCount: guard.publicationCoverage.expectedActiveCount,
@@ -752,6 +757,7 @@ export function buildStablecoinsSyncResult(input: {
   if (serializedByteLength(serializedMetadata) >= MAX_STABLECOINS_CRON_METADATA_BYTES) {
     serializedMetadata = buildSizeGuardedStablecoinsSyncMetadata({
       metadata,
+      priceSourceHealth,
       publicationCoverage,
       activePriceCoverage,
       priceSourceAttemptLedger,

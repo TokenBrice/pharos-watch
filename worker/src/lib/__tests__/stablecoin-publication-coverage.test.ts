@@ -707,11 +707,12 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(expired.expiredCalendarIds).toEqual([calendar.calendarId]);
   });
 
-  it("retires the recovered TRYB and delisted PHT reviews", () => {
+  it("keeps the November 8 TRYB recovery unreviewed and delisted PHT out of the registry", () => {
     const ids = ["tryb-bilira", "pht-pht"];
-    const reviews = GAP_REVIEWS.filter((entry) => ids.includes(entry.stablecoinId));
-    expect(reviews.map((review) => review.stablecoinId).sort()).toEqual([]);
     const nowSec = Date.UTC(2026, 10, 8) / 1000;
+    expect(GAP_REVIEWS.some(({ stablecoinId }) => stablecoinId === "pht-pht")).toBe(false);
+    const reviews = GAP_REVIEWS.filter((entry) => ids.includes(entry.stablecoinId) && entry.reviewedAt <= nowSec);
+    expect(reviews).toEqual([]);
     const coverage = priceCoverage(
       ids.map((id) => ({ id, price: id === "tryb-bilira" ? 0.0203935242416747 : null })),
       ids.filter((id) => ACTIVE_IDS.has(id)),
@@ -739,6 +740,19 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     });
     expect(missingAgain.alertEligibleIds).toEqual(["tryb-bilira"]);
     expect(missingAgain.acknowledgedGapIds).toEqual([]);
+  });
+
+  it.each([
+    ["hollar-hydrated", 7],
+    ["tryb-bilira", 14],
+  ] as const)("acknowledges %s's missing price for %d days", (id, days) => {
+    const review = reviewFor(id);
+    const geckoId = TRACKED_META_BY_ID.get(id)!.geckoId!;
+    expect(review.sources.some((url) => url.includes(geckoId))).toBe(true);
+    expect(review.expiresAt - review.reviewedAt).toBe(days * 86400);
+    expect(priceCoverage([unpricedUsd(id)], [id], { nowSec: review.reviewedAt, priceGapReviews: [review] }))
+      .toMatchObject({ missingActiveIds: [id], acknowledgedGapIds: [id], alertEligibleIds: [] });
+    expect(resolveGapReviews([id], review.expiresAt, [review]).expiredGapReviewIds).toEqual([id]);
   });
 
   it.each([

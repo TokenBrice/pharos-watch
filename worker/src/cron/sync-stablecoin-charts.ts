@@ -382,12 +382,11 @@ async function runStablecoinChartsPublication(
       ?? (latestPreviousDate < CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC + DAY_SECONDS
         ? CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1
         : CORE_STABLECOIN_AGGREGATE_UNIVERSE);
-  const continuityAssessment = previousPayload == null
-    ? { blockingFindings: [], acceptedCutoverFindings: [] }
-    : assessStablecoinChartContinuityWithCutover(previousPayload, payload, {
-      previousUniverse,
-      nextUniverse: candidateUniverse,
-    });
+  const continuityAssessment = assessStablecoinChartContinuityWithCutover(previousPayload ?? [], payload, {
+    previousUniverse,
+    nextUniverse: candidateUniverse,
+    nowSec: syncStartSec,
+  });
   const continuityFindings = continuityAssessment.blockingFindings;
   if (continuityFindings.length > 0) {
     logWorkerEvent({
@@ -579,6 +578,10 @@ async function runStablecoinChartsPublication(
             [finding.code, finding.previous, finding.next, finding.bucket ?? null] as const),
         }
         : null,
+      ...(cacheResult.written && continuityAssessment.acceptedRebaselineFindings.length > 0
+        ? { acceptedRebaselineFindings: continuityAssessment.acceptedRebaselineFindings.slice(0, 20).map((finding) =>
+          [finding.code, finding.previous, finding.next, finding.bucket ?? null] as const) }
+        : {}),
       cacheKey: "stablecoin-charts",
       syncStartSec,
       cacheWriteMode: cacheResult.written ? "published" : "skipped-newer",

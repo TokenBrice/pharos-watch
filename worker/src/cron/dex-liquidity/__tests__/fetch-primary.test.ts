@@ -41,6 +41,7 @@ import { logWorkerEvent } from "../../../lib/structured-log";
 import { buildPoolFingerprint } from "../pool-helpers";
 import { buildPoolIdentity, getIdentityDedupReason } from "../pool-identity";
 import { CURVE_CHAINS, curvePoolsApiUrl } from "../constants";
+import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
 import { CURVE_DOLA_SUSDE_COMPOSITE_POOL_ADDRESS,
 CURVE_LUSD_3CRV_METAPOOL_ADDRESS,
 CURVE_NXUSD_COMPOSITE_POOL_ADDRESS,
@@ -423,6 +424,23 @@ describe("fetchDataSources", () => {
 });
 
 describe("buildCurveLookups", () => {
+  it("fetches Taiko from API Core without admitting it to the Curve Lite reserve model", async () => {
+    expect(curvePoolsApiUrl("taiko")).toBe("https://api-core.curve.finance/v1/getPools/all/taiko");
+    expect(curvePoolsApiUrl("monad")).toBe("https://api-core.curve.finance/v1/getPools/all/monad");
+    expect(curvePoolsApiUrl("gnosis")).toBe("https://api.curve.finance/v1/getPools/all/xdai");
+    expect(CURVE_LITE_DEPLOYMENTS.has("taiko")).toBe(false);
+
+    const pool = makeApiPool("0x1111111111111111111111111111111111111111", [
+      { symbol: "USDC", address: "0xusdc" }, { symbol: "USDT", address: "0xusdt" },
+    ]);
+    const { curvePoolMap } = await buildCurveLookups(
+      CURVE_CHAINS.map((chain) => chain === "taiko" ? { data: { poolData: [pool as CurvePool] } } : null),
+      new Map(), new Map(), new Map(),
+    );
+    expect(curvePoolMap.get(`taiko:${pool.address}`)).toMatchObject({ poolAddress: pool.address });
+    expect(curvePoolMap.get(`taiko:${pool.address}`)?.liteNgCoins).toBeUndefined();
+  });
+
   it.each([
     ["poolBalance", undefined], ["poolBalance", null], ["poolBalance", ""],
     ["poolBalance", "100oops"], ["poolBalance", "Infinity"], ["poolBalance", "NaN"],

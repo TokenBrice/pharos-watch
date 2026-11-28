@@ -667,6 +667,74 @@ describe("syncStablecoinCharts", () => {
     expect(getCacheInsert(nextRunDb)).toBeUndefined();
   });
 
+  it("preserves the cache for damaged ARS re-baseline candidates and advances it for a healthy one", async () => {
+    const nowSec = Date.UTC(2026, 10, 28, 19) / 1000;
+    const chartDate = Date.UTC(2026, 10, 28) / 1000;
+    const previousUsd = 7_923_631.28;
+    const baselineUsd = 17_365_259.28;
+    const rebaselineDrift = ["bucket-value-drift", previousUsd, baselineUsd, "peggedARS"];
+    const previousPoints = makeRawChartPoints(120, chartDate).map((point) => ({
+      date: point.date,
+      totalCirculatingUSD: { ...point.totalCirculatingUSD, peggedARS: previousUsd },
+    }));
+    const { db, sqlite } = sqliteFixtures.open();
+    const seed = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    const previousChart = {
+      value: JSON.stringify(sampleHistoricalDatePoints(previousPoints, nowSec - 3600)),
+      updated_at: nowSec - 3600,
+    };
+    seed.run("stablecoin-charts", previousChart.value, previousChart.updated_at);
+    seed.run(STABLECOIN_CHARTS_PERIMETER_CACHE_KEY, JSON.stringify({
+      universe: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
+    }), nowSec - 3600);
+    const readChart = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'stablecoin-charts'");
+
+    vi.setSystemTime(new Date(nowSec * 1000));
+    for (const [count, peggedUSD, otherFindings] of [
+      [previousPoints.length, -1, [["bucket-missing", 1, 0, "peggedUSD"]]],
+      [previousPoints.length - 1, 1_090_000, []],
+    ] as const) {
+      const candidate = previousPoints.slice(0, count - 1);
+      const buckets = { peggedUSD, peggedARS: baselineUsd };
+      candidate.push({
+        date: previousPoints[count - 1].date,
+        totalCirculatingUSD: buckets,
+      });
+      mockFetch([{ match: "stablecoincharts/all", body: candidate }]);
+      const result = await syncStablecoinCharts(db);
+      expect(result.status).toBe("degraded");
+      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+        reason: "chart-history-truncated",
+        continuityFindings: [...otherFindings, rebaselineDrift],
+      });
+      expect(readChart.get()).toEqual(previousChart);
+    }
+
+    const upstreamPoints = [...previousPoints];
+
+    for (const [runOffset, nextUsd] of [[0, baselineUsd], [86_400, baselineUsd * 1.01]] as const) {
+      const runSec = nowSec + runOffset;
+      vi.setSystemTime(new Date(runSec * 1000));
+      const date = chartDate + runOffset;
+      const buckets = { peggedUSD: 1_090_000, peggedARS: nextUsd };
+      upstreamPoints.push({ date, totalCirculatingUSD: buckets });
+      mockFetch([{ match: "stablecoincharts/all", body: upstreamPoints }]);
+      const result = await syncStablecoinCharts(db);
+      const metadata = JSON.parse(result.metadata ?? "{}");
+      expect(result.status).toBeUndefined();
+      expect(metadata).toMatchObject({
+        cacheWriteMode: "published", perimeterCutover: null, previousPerimeterUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      });
+      expect(metadata.acceptedRebaselineFindings).toEqual(runOffset === 0
+        ? [rebaselineDrift]
+        : undefined);
+      const storedChart = readChart.get() as { value: string; updated_at: number };
+      expect(storedChart.updated_at).toBe(runSec);
+      expect(JSON.parse(storedChart.value).at(-1).totalCirculatingUSD.peggedARS).toBe(nextUsd);
+    }
+  });
+
   it("fails closed when the chart perimeter cache row is malformed, invalid, or unreadable", async () => {
     const nowSec = Math.floor(Date.now() / 1000);
     mockFetch([{ match: "stablecoincharts/all", body: makeRawChartPoints(120, nowSec) }]);

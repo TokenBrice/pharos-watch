@@ -1254,4 +1254,28 @@ describe("chain dropout guard", () => {
     }
     expect(ChainDropoutStateSchema.parse({ version: 1, pairs: {} })).toEqual({ version: 1, pairs: {} } satisfies ChainDropoutState);
   });
+
+  it("repairs SBC's native Solana and Polygon stocks at their catalog scales", async () => {
+    const asset: PeggedAsset = {
+      id: "sbc-brale", name: "Brale SBC", symbol: "SBC", pegType: "peggedUSD",
+      circulating: { peggedUSD: 2_000_000 },
+      chainCirculating: { Ethereum: leg(2_000_000), Polygon: leg(0) },
+    };
+    mocks.solana.mockResolvedValue(5_900_000n * 10n ** 9n);
+    mocks.onchain.mockResolvedValue(355_000n * 10n ** 18n);
+    const state = savedState(asset.id, baseline("solana", 15_900_000, LATE_NOW - DAY),
+      baseline("polygon", 1_800_000, LATE_NOW - DAY), baseline("ethereum", 2_000_000, LATE_NOW - DAY));
+    const result = await runGuard(asset, { now: LATE_NOW, state, chainRpcs: buildChainRpcs("test-alchemy") });
+
+    expect(result).toMatchObject({ repaired: 2, quarantinedAssetIds: [] });
+    expect(mocks.solana.mock.calls[0]?.[0]).toBe("DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA");
+    expect(mocks.onchain.mock.calls[0]?.slice(0, 2)).toEqual([
+      expect.objectContaining({ chain: "polygon" }), "0xfdcc3dd6671eab0709a4c0f3f53de9a333d80798",
+    ]);
+    expect(asset).toMatchObject({
+      circulating: { peggedUSD: 8_255_000 }, supplySource: "defillama-chain-repair",
+      chainCirculating: { Solana: { current: 5_900_000 }, Polygon: { current: 355_000 } },
+    });
+    expect(mocks.chart).not.toHaveBeenCalled();
+  });
 });

@@ -16,7 +16,7 @@ import {
   sourceKeySlug,
 } from "./helpers";
 import { buildBrowserHeaders } from "./request";
-import { coerceFiniteNumber } from "@shared/lib/type-guards";
+import { coerceFiniteNumber, isRecord } from "@shared/lib/type-guards";
 import { canonicalizeDecimal } from "@shared/lib/protocol-api-sources/decimal";
 import { decimalNumberFromBigInt } from "../../lib/bigint";
 
@@ -56,6 +56,8 @@ interface AccountableTimelinePoint {
 }
 
 type AccountableParams = LiveReserveAdapterParamsByKey["accountable"];
+
+const TORI_PRIVATE_EQUITY_BUCKET = "Delta-Neutral Equity Arbitrage";
 
 const VALID_BUCKETS = new Set(["type", "reserves_split", "deployment", "type_split", "stablecoin_split", "exposure_split", "protocol_split"]);
 const TOTAL_RESERVES_RELATIVE_TOLERANCE = 0.01;
@@ -102,10 +104,12 @@ function extractAccountableBucketValue(value: unknown, depth = 0): number | null
   return (childValues as number[]).reduce((sum, numeric) => sum + numeric, 0);
 }
 
-function requireAccountableBucketValue(name: string, value: unknown, bucket: string): number {
+function requireAccountableBucketValue(name: string, value: unknown, bucket: string, rowIndex?: number): number {
   const numeric = extractAccountableBucketValue(value);
   if (numeric == null) {
-    throw new Error(`Accountable ${bucket} bucket "${name}" has invalid value: ${String(value)}`);
+    const field = rowIndex == null ? `${bucket} bucket "${name}"` : `${bucket}[${rowIndex}].value`;
+    const valueType = value === null ? "null" : Array.isArray(value) ? "array" : typeof value;
+    throw new Error(`Accountable ${field} has invalid value (${valueType})`);
   }
   return numeric;
 }
@@ -172,7 +176,7 @@ function extractReservesSplitEntries(value: unknown): Array<{ name: string; valu
     }
     return {
       name: record.name,
-      value: requireAccountableBucketValue(record.name, record.value, "reserves_split"),
+      value: requireAccountableBucketValue(record.name, record.value, "reserves_split", index),
     };
   });
 }
@@ -323,8 +327,9 @@ function buildCollateralizationReconciliationWarning(
 function validateMappedBucketValues(
   mapped: Array<{ name: string; value: number }>,
   bucket: string,
+  privateZeroBucket?: string,
 ): void {
-  const invalid = mapped.filter((entry) => entry.value === 0);
+  const invalid = mapped.filter((entry) => entry.value === 0 && entry.name !== privateZeroBucket);
   if (invalid.length > 0) {
     throw new Error(`Accountable ${bucket} mapped bucket has zero value: ${invalid.map((entry) => entry.name).sort().join(", ")}`);
   }
@@ -521,10 +526,19 @@ function reconcileApyxExternalReserves(
 export function adaptAccountableDashboard(
   payload: AccountableDashboardResponse,
   params: AccountableParams,
+  coinId?: string,
+  responseContext = "",
 ): AdapterResult {
-  if (payload.res !== "ok" || !payload.data?.reserves) {
-    throw new Error("Accountable dashboard returned an invalid response");
+  const invalidEnvelope = (reason: string) => new Error(`Accountable dashboard returned an invalid response: ${reason}${responseContext}`);
+  if (!isRecord(payload)) throw invalidEnvelope("expected a JSON object");
+  if (payload.res !== "ok") {
+    const status = payload.res;
+    const knownStatus = status === "error" || status === "fail" || status === "unauthorized" || status === "forbidden";
+    throw invalidEnvelope(status === undefined ? "missing res status" :
+      `non-ok res status (${knownStatus ? status : status === null ? "null" : typeof status})`);
   }
+  if (!isRecord(payload.data)) throw invalidEnvelope("missing or non-object data field");
+  if (!isRecord(payload.data.reserves)) throw invalidEnvelope("missing or non-object data.reserves field");
 
   const layout = params.layout ?? "reserves-types";
   const bucket = params.bucket ?? "type";
@@ -541,11 +555,7 @@ export function adaptAccountableDashboard(
     );
   }
 
-  const riskMap = params.riskMap ?? {};
-  const renameMap = params.renameMap ?? {};
-  const sourceKeyMap = params.sourceKeyMap ?? {};
-  const coinIdMap = params.coinIdMap ?? {};
-  const depTypeMap = params.depTypeMap ?? {};
+  const { riskMap = {}, renameMap = {}, sourceKeyMap = {}, coinIdMap = {}, depTypeMap = {} } = params;
   const totalReservesExcludeBuckets = new Set(params.totalReservesExcludeBuckets ?? []);
   if (params.accountingMode && (layout !== APYX_SOURCE_PROFILE.layout || bucket !== APYX_SOURCE_PROFILE.bucket || totalReservesExcludeBuckets.size > 0)) {
     throw new Error("Accountable Apyx accounting requires an unmodified reserves_split");
@@ -560,11 +570,24 @@ export function adaptAccountableDashboard(
     ? params.maxUnattributedResidualShare : undefined;
   const reconciledBreakdown = breakdown.filter((entry) => !(totalReservesExcludeBuckets.has(entry.name) || ownClaimNames.has(entry.name)));
   const positiveBreakdown = reconciledBreakdown.filter((entry) => entry.value > 0);
-  validateMappedBucketValues(breakdown.filter(({ name }) => name in riskMap && !ownClaimNames.has(name)), breakdownBucket);
   const mapped = positiveBreakdown.filter(({ name }) => name in riskMap);
   const totalReserves = extractOptionalReserveScalar(payload.data.reserves.total_reserves, "total_reserves", {
     requirePositive: true,
   });
+  const toriEquity = coinId === "trusd-tori" && layout === "asset-breakdown"
+    ? payload.data.assetBreakdown?.[TORI_PRIVATE_EQUITY_BUCKET] : undefined;
+  const privateEquity = isRecord(toriEquity) && isRecord(toriEquity[TORI_PRIVATE_EQUITY_BUCKET])
+    ? toriEquity[TORI_PRIVATE_EQUITY_BUCKET] : toriEquity;
+  const verifiedPrivateZero = TORI_PRIVATE_EQUITY_BUCKET in riskMap &&
+    isRecord(privateEquity) && privateEquity.status === "private" && privateEquity.value === 0 &&
+    breakdown.some(({ name, value }) => name === TORI_PRIVATE_EQUITY_BUCKET && value === 0) &&
+    totalReserves != null && signedBuckets.length === 0 && mapped.length === positiveBreakdown.length &&
+    Math.abs(sumReconciledBuckets(mapped) - totalReserves) <= 0.01;
+  validateMappedBucketValues(
+    breakdown.filter(({ name }) => name in riskMap && !ownClaimNames.has(name)),
+    breakdownBucket,
+    verifiedPrivateZero ? TORI_PRIVATE_EQUITY_BUCKET : undefined,
+  );
   const totalSupply = extractOptionalReserveScalar(payload.data.reserves.total_supply, "total_supply", {
     requirePositive: true,
   });
@@ -721,6 +744,7 @@ export function adaptAccountableDashboard(
       interval: payload.data.reserves.interval,
       verifiability: payload.data.reserves.verifiability,
       totalReserves,
+      ...(verifiedPrivateZero ? { privateZeroMappedBucket: TORI_PRIVATE_EQUITY_BUCKET } : {}),
       ...(unattributedBackingUsd > 0 ? { unattributedBackingUsd, unattributedBackingShare } : {}),
       ...(exposureSplitSourceTimestamp != null
         ? {
@@ -770,6 +794,7 @@ export async function fetchAccountableReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const params = parseAccountableParams(config);
+  let responseContext = "";
   const payload = await fetchJsonAdapterInput<AccountableDashboardResponse>(
     config,
     "accountable",
@@ -778,7 +803,25 @@ export async function fetchAccountableReserves(
     ctx,
     coin.id === APYX_SOURCE_PROFILE.coinId
       ? { headers: buildBrowserHeaders(APYX_SOURCE_PROFILE.requestOrigin, APYX_SOURCE_PROFILE.requestReferer) }
-      : undefined,
-  );
-  return adaptAccountableDashboard(payload, params);
+      : coin.id === "xgld-unitas"
+        ? { onResponse: (response) => {
+            const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+            const kind = mediaType === "text/html" ? "HTML" :
+              mediaType === "application/json" || mediaType?.endsWith("+json") ? "JSON" :
+                mediaType ? "other content type" : "no content type";
+            responseContext = ` (HTTP ${response.status}, ${kind})`;
+          } }
+        : undefined,
+  ).catch((error: unknown) => {
+    if (responseContext && error instanceof Error) {
+      if (error.message.startsWith("JSON parse failed")) {
+        throw new Error(`Accountable dashboard JSON parse failed${responseContext}`);
+      }
+      if (/^HTTP [45]\d{2} for /.test(error.message)) {
+        throw new Error(`Accountable dashboard request failed${responseContext}`);
+      }
+    }
+    throw error;
+  });
+  return adaptAccountableDashboard(payload, params, coin.id, responseContext);
 }

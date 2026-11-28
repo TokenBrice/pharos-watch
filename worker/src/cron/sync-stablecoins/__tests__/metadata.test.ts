@@ -1,6 +1,7 @@
 import { sampleDepegDeadBandNotices } from "../../detect-depegs";
 import { describe, expect, it } from "vitest";
 import { ACTIVE_STABLECOINS, ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { PriceSourceHealthSchema } from "@shared/types/pricing-source-health";
 import {
   buildFallbackStablecoinsSyncResult,
   buildSizeGuardedStablecoinsSyncMetadata,
@@ -23,6 +24,7 @@ import {
   MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES,
 } from "../../../lib/cron-metadata-persistence";
 import { fetchHiveNativeHbdPrice } from "../../../lib/hive-market-price";
+import { loadSupplyIntegrityReport } from "../../../lib/supply-integrity";
 
 it.each([false, true])("preserves bounded native evidence for successful and unavailable attempts (success=%s)", async (success) => {
   const { diagnostic } = await fetchHiveNativeHbdPrice(undefined, { generation: 1_777_000_000 });
@@ -320,10 +322,10 @@ describe("stablecoins pricing metadata", () => {
     expect(sh.active.supplyCoverage).toEqual(sh.supplyCoverage);
   });
 
-  it("keeps health evidence intact after scheduler metadata enrichment", () => {
+  it("keeps health evidence intact after scheduler metadata enrichment and terminal compaction", async () => {
     const sentinel = "full-asset-payload-must-not-be-persisted";
     const diag = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`diagnostic${i}`, "x".repeat(500)]));
-    const assets = ACTIVE_STABLECOINS.map((c) => ({ ...identity(c), price: 1, priceSource: "defillama-list", priceConfidence: "single-source" as const, circulating: { peggedUSD: 1 }, diagnosticSentinel: sentinel })) as PeggedAsset[];
+    const assets = ACTIVE_STABLECOINS.map((c, index) => ({ ...identity(c), price: 1, priceSource: "defillama-list", priceConfidence: "single-source" as const, circulating: index === 0 ? {} : { peggedUSD: 1 }, diagnosticSentinel: sentinel })) as PeggedAsset[];
     const result = buildStablecoinsSyncResult({
       ...syncInput(assets),
       canonicalDeduplication: { duplicateRows: 1, affectedIds: assets.map((a) => a.id) },
@@ -346,6 +348,29 @@ describe("stablecoins pricing metadata", () => {
     expect(metadata.canonicalDeduplication).not.toHaveProperty("dedupedAssets");
     expect(metadata.activePublicationCoverage).toMatchObject({ complete: true });
     expect(metadata.activePriceCoverage).toMatchObject({ complete: true, pricedActiveCount: ACTIVE_STABLECOINS.length, missingPriceCount: 0 });
+    const health = PriceSourceHealthSchema.parse(metadata.priceSourceHealth);
+    const coverage = { complete: false, observedCount: ACTIVE_STABLECOINS.length - 1, unavailableCount: 1 };
+    expect(health.active?.supplyCoverage).toEqual(coverage);
+
+    const { guard } = allMissingSizeGuardFixture();
+    guard.priceSourceHealth = health;
+    guard.publicationCoverage.missingActiveIds = Array.from({ length: 5_000 }, (_, index) => `synthetic-active-id-${index}`);
+    const terminal = buildSizeGuardedStablecoinsSyncMetadata(guard);
+    expect(new TextEncoder().encode(terminal).byteLength).toBeLessThan(MAX_CRON_METADATA_BEFORE_SCHEDULER_ENRICHMENT_BYTES);
+    const terminalMeta = JSON.parse(terminal);
+    expect(terminalMeta.sizeGuardEvidenceDropped).toBe(true);
+    expect(PriceSourceHealthSchema.parse(terminalMeta.priceSourceHealth).active?.supplyCoverage).toEqual(coverage);
+
+    for (const runMetadata of [persisted.metadata, terminal]) {
+      const db = mockD1([{
+        match: "WHERE job = 'sync-stablecoins'",
+        rows: [{ started_at: 1_777_000_000, status: "ok", metadata: runMetadata }],
+      }]);
+      const report = await loadSupplyIntegrityReport(db, 1_777_000_000);
+      expect(report.availability).toMatchObject({
+        status: "ok", reason: null, observedCount: coverage.observedCount, unavailableCount: coverage.unavailableCount,
+      });
+    }
   });
 
   it("reports missing active prices without downgrading a complete row publication", () => {

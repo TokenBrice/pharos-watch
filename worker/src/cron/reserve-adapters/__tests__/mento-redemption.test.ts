@@ -7,6 +7,7 @@ import {
   mentoSpreadToFeeBps,
   MENTO_POOL_SPREAD_FIXIDITY_SCALE,
   MENTO_GET_EXCHANGE_IDS_SELECTOR,
+  MENTO_GET_POOL_EXCHANGE_SELECTOR,
   MENTO_POOL_EXCHANGE_ABI_PARAMETERS,
 } from "@shared/lib/mento-contracts";
 import { fetchMentoRedemptionMetadata as fetchRedemptionForAsset, MentoFxMarketClosedError } from "../mento-redemption";
@@ -350,7 +351,9 @@ describe("Mento Broker anchored inventory", () => {
     setupPlan();
     const guards = brokerGuardFixture(exchangeId, self, pools[0].counterAsset.address, Number((capacity ?? 0n) / 10n ** 18n) || 100, block.timestamp);
     vi.mocked(fetchOnchainMulticall3).mockImplementation(async ({ calls }) => Promise.all(calls.map(async ({ label, contract, data }) => {
-      const raw = label in change ? change[label] : await brokerFixtureResponse(guards, contract, data);
+      const raw = data.startsWith(MENTO_GET_POOL_EXCHANGE_SELECTOR)
+        ? capacity == null ? null : poolExchange(capacity)
+        : label in change ? change[label] : await brokerFixtureResponse(guards, contract, data);
       return { label, success: raw != null, returnData: raw ?? "0x" };
     })));
     vi.mocked(fetchOnchainUint256).mockImplementation(async ({ contract, data }) => {
@@ -360,7 +363,7 @@ describe("Mento Broker anchored inventory", () => {
     vi.mocked(fetchOnchainRawCall).mockImplementation(async ({ data }) =>
       data === MENTO_GET_EXCHANGE_IDS_SELECTOR
         ? encodeAbiParameters([{ type: "bytes32[]" }], [[exchangeId]])
-        : capacity == null ? null : poolExchange(capacity),
+        : null,
     );
   }
   it.each([0n, 100n * 10n ** 18n])("uses guarded quotes instead of virtual inventory (%s) at one pin", async (capacity) => {
@@ -379,14 +382,16 @@ describe("Mento Broker anchored inventory", () => {
   });
   it("does not equate an unreadable matching pool with observed zero", async () => {
     setupBroker(null);
-    await expect(fetchBroker()).rejects.toThrow();
+    await expect(fetchBroker()).rejects.toThrow(/no matching BiPoolManager exchange.*decoded 0\/1 rows/);
+    vi.mocked(fetchOnchainMulticall3).mockResolvedValueOnce(null);
+    await expect(fetchBroker()).rejects.toThrow("BiPoolManager exchange discovery multicall failed");
   });
 
   it("reads the deployed Celo Broker reserve getter and withholds an unreadable reserve", async () => {
     setupBroker(100n * 10n ** 18n, { reserve: null });
     await expect(fetchBroker())
       .rejects.toThrow("observation failed: reserve");
-    const reserveCall = vi.mocked(fetchOnchainMulticall3).mock.calls[0][0].calls.find(({ label }) => label === "reserve");
+    const reserveCall = vi.mocked(fetchOnchainMulticall3).mock.calls.flatMap(([options]) => options.calls).find(({ label }) => label === "reserve");
     expect(reserveCall?.data).toBe(toFunctionSelector("reserve()"));
     expect(fetchOnchainUint256).not.toHaveBeenCalled();
   });

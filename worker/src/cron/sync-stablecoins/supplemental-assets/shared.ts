@@ -1,5 +1,5 @@
 import { isSolomonPriceIdentityAllowed } from "../../../lib/solomon-usdv-identity";
-import { logWorkerEventArgs } from "../../../lib/structured-log";
+import { logWorkerEvent, logWorkerEventArgs } from "../../../lib/structured-log";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { selectSupplementalOnchainSupplyProbeContract } from "@shared/lib/onchain-supply-probe";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
@@ -19,6 +19,7 @@ import {
 } from "../../../lib/price-validation";
 import { validatePublishedAssetPrice, type TrustedPriceReference } from "../../../lib/price-publish-policy";
 import { validatePricingSourceFreshness } from "../../../lib/pricing-source-freshness";
+import { DLPriceResponseSchema } from "../../../lib/schemas";
 import { DefiLlamaCoinsPriceSchema, type DefiLlamaCoinsPriceResponse } from "../../../lib/upstream-schemas";
 import type { PeggedAsset } from "../enrich-prices";
 import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./onchain-supply";
@@ -27,6 +28,7 @@ type SupplyQuantityFields = Pick<StablecoinData, "circulatingNative" | "valuatio
 
 export type CoinGeckoMcapData = Record<string, { usd?: number; usd_market_cap?: number; last_updated_at?: number }>;
 type SupplementalDefiLlamaPriceData = { coins: NonNullable<DefiLlamaCoinsPriceResponse["coins"]> };
+const SupplementalDefiLlamaPriceEntrySchema = DefiLlamaCoinsPriceSchema.shape.coins.unwrap().valueType;
 const SUPPLEMENTAL_DL_CONTRACT_MIN_CONFIDENCE = 0.8;
 
 export interface SupplementalPriceResolution {
@@ -192,10 +194,12 @@ export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, gec
   return null;
 }
 
-export function getSupplementalDefiLlamaContractPriceKey(meta: StablecoinMeta): string | null {
-  if (meta.geckoId || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
+export function getSupplementalDefiLlamaContractPriceKey(meta: StablecoinMeta, reviewedChain?: string): string | null {
+  if ((meta.geckoId && !reviewedChain) || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
 
-  const contract = selectSupplementalOnchainSupplyProbeContract(meta);
+  const contract = selectSupplementalOnchainSupplyProbeContract(reviewedChain
+    ? { ...meta, contracts: meta.contracts?.filter(({ chain }) => chain === reviewedChain) }
+    : meta);
   if (!contract) return null;
 
   const address = CHAIN_META[contract.chain]?.type === "evm" ? contract.address.toLowerCase() : contract.address;
@@ -207,8 +211,9 @@ export function resolveSupplementalContractPrice(
   meta: StablecoinMeta,
   fxRates?: Record<string, number>,
   contractFillDefaultPrices?: ReadonlySet<number>,
+  reviewedChain?: string,
 ): SupplementalPriceResolution | null {
-  const priceKey = getSupplementalDefiLlamaContractPriceKey(meta);
+  const priceKey = getSupplementalDefiLlamaContractPriceKey(meta, reviewedChain);
   if (!priceKey) return null;
 
   const dlEntry = priceData.coins[priceKey];
@@ -401,9 +406,8 @@ export async function fetchSupplementalPriceData(
   logPrefix: string,
   signal?: AbortSignal,
   db?: D1Database,
+  additionalContractKeys: readonly string[] = [],
 ): Promise<SupplementalDefiLlamaPriceData> {
-  if (metas.length === 0) return { coins: {} };
-
   const coinIds = metas
     .flatMap((token) => {
       const ids: string[] = [];
@@ -412,6 +416,7 @@ export async function fetchSupplementalPriceData(
       if (contractPriceKey) ids.push(contractPriceKey);
       return ids;
     })
+    .concat(additionalContractKeys)
     .join(",");
   if (!coinIds) return { coins: {} };
 
@@ -453,12 +458,29 @@ export async function fetchSupplementalPriceData(
     return { coins: {} };
   }
 
-  const parsed = DefiLlamaCoinsPriceSchema.safeParse(rawPriceData);
+  const parsed = DLPriceResponseSchema.safeParse(rawPriceData);
   if (!parsed.success) {
     if (db) await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_COINS, false);
     return { coins: {} };
   }
 
-  if (db) await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_COINS, true);
-  return { coins: parsed.data.coins ?? {} };
+  const rawEntries = Object.entries(parsed.data.coins);
+  const invalidKeys: string[] = [];
+  const coins = Object.fromEntries(rawEntries.flatMap(([key, value]) => {
+    const entry = SupplementalDefiLlamaPriceEntrySchema.safeParse(value);
+    if (entry.success) return [[key, entry.data] as const];
+    invalidKeys.push(key);
+    return [];
+  }));
+  const allEntriesMalformed = rawEntries.length > 0 && invalidKeys.length === rawEntries.length;
+  if (invalidKeys.length > 0) {
+    logWorkerEvent({
+      scope: "handler", job: "sync-stablecoins", level: "warn", event: "supplemental-price-entries-quarantined",
+      message: `[${logPrefix}] Malformed DefiLlama price entries omitted`,
+      metadata: { invalidCount: invalidKeys.length, invalidKeys, allEntriesMalformed },
+    });
+  }
+
+  if (db) await recordOutcomeSafe(db, CIRCUIT_SOURCE.DL_COINS, !allEntriesMalformed);
+  return { coins };
 }

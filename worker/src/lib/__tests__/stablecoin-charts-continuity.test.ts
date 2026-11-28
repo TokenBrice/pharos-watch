@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+  CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
   CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
 } from "@shared/lib/stablecoins/aggregate-universe";
 import {
   assessStablecoinChartContinuityWithCutover,
   parseStablecoinChartsPerimeterRecord,
+  REVIEWED_CHART_BUCKET_REBASELINES,
   STABLECOIN_CHART_CONTINUITY_THRESHOLDS,
 } from "../stablecoin-charts-continuity";
 import type { StablecoinChartPoint } from "@shared/types/supply";
@@ -15,7 +18,7 @@ const NOW = 1_790_000_000;
 const assess = (previous: readonly StablecoinChartPoint[], next: readonly StablecoinChartPoint[]) =>
   assessStablecoinChartContinuityWithCutover(previous, next).blockingFindings;
 
-function points(count: number, oldest: number, buckets: Record<string, number> = { peggedUSD: 100 }): StablecoinChartPoint[] {
+function points(count: number, oldest: number, buckets: StablecoinChartPoint["totalCirculatingUSD"] = { peggedUSD: 100 }): StablecoinChartPoint[] {
   return Array.from({ length: count }, (_, index) => ({
     date: oldest + index * DAY,
     totalCirculatingUSD: { ...buckets },
@@ -56,6 +59,9 @@ describe("stablecoin chart continuity", () => {
     const findings = assess(previous, next);
     expect(findings).toContainEqual(expect.objectContaining({ code: "bucket-missing", bucket: "peggedEUR" }));
     expect(findings).toContainEqual(expect.objectContaining({ code: "bucket-value-drift", bucket: "peggedUSD" }));
+    expect(assess(previous, points(30, NOW - 30 * DAY, { peggedUSD: null, peggedEUR: 50 }))).toEqual([
+      { code: "bucket-missing", previous: 1, next: 0, bucket: "peggedUSD" },
+    ]);
   });
 
   it("treats an absent baseline as no finding but a truly empty candidate as a collapse", () => {
@@ -155,5 +161,98 @@ describe("stablecoin chart continuity", () => {
     expect(parseStablecoinChartsPerimeterRecord(JSON.stringify({ universe: "core-stablecoins-v2", cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE, acceptedFromUniverse: "unknown" }))).toBeNull();
     expect(parseStablecoinChartsPerimeterRecord(JSON.stringify({ universe: "core-stablecoins-v2", cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE, acceptedFromUniverse: "core-stablecoins-v2" }))).toBeNull();
     expect(parseStablecoinChartsPerimeterRecord(JSON.stringify({ universe: "core-stablecoins-v1", cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE, acceptedFromUniverse: "core-stablecoins-v2" }))).toBeNull();
+  });
+
+  it("accepts only the reviewed v2 bucket and value pair during its review window", () => {
+    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
+    const options = {
+      previousUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      nowSec: review.reviewedAt,
+    };
+    const previous = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedARS: 7_923_631.28 });
+    const next = points(61, NOW - 60 * DAY, { peggedUSD: 101, peggedARS: 17_365_125.02 });
+    const drift = { code: "bucket-value-drift", bucket: "peggedARS", previous: 7_923_631.28, next: 17_365_125.02 };
+    expect(assessStablecoinChartContinuityWithCutover(previous, next, options)).toEqual({
+      blockingFindings: [],
+      acceptedCutoverFindings: [],
+      acceptedRebaselineFindings: [drift],
+    });
+    for (const inactive of [
+      { nowSec: review.reviewedAt - 1 },
+      { nowSec: review.expiresAt },
+      { rebaselines: [{ ...review, previousUsd: review.previousUsd * 0.97 }] },
+      { rebaselines: [{ ...review, baselineUsd: review.baselineUsd * 1.03 }] },
+      { rebaselines: [{ ...review, baselineUsd: Infinity }] },
+    ]) {
+      expect(assessStablecoinChartContinuityWithCutover(previous, next, { ...options, ...inactive })).toMatchObject({
+        blockingFindings: [drift],
+        acceptedRebaselineFindings: [],
+      });
+    }
+    const truncated = points(10, NOW - 10 * DAY, { peggedUSD: 40, peggedARS: drift.next });
+    const otherBucket = points(60, NOW - 60 * DAY, { peggedUSD: 100, peggedARS: drift.previous, peggedEUR: 50 });
+    expect(assessStablecoinChartContinuityWithCutover(otherBucket, truncated, {
+      ...options,
+      rebaselines: [review, { ...review, bucket: "peggedUSD", previousUsd: 100, baselineUsd: 40 }],
+    })).toMatchObject({
+      acceptedRebaselineFindings: [],
+      blockingFindings: [
+        { code: "point-count-collapse" },
+        { code: "history-start-truncated" },
+        { code: "bucket-value-drift", bucket: "peggedUSD" },
+        drift,
+        { code: "bucket-missing", bucket: "peggedEUR" },
+      ],
+    });
+    expect(assessStablecoinChartContinuityWithCutover(
+      otherBucket,
+      points(61, NOW - 60 * DAY, { peggedUSD: 100, peggedARS: drift.next, peggedEUR: null }),
+      options,
+    )).toMatchObject({
+      blockingFindings: [drift],
+      acceptedRebaselineFindings: [],
+    });
+    expect(assessStablecoinChartContinuityWithCutover(previous, next, {
+      ...options, nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
+    })).toMatchObject({
+      blockingFindings: [{ code: "perimeter-universe-regression" }, drift],
+      acceptedRebaselineFindings: [],
+    });
+  });
+
+  it("includes the exact 2% bounds for both chart re-baseline totals", () => {
+    const review = REVIEWED_CHART_BUCKET_REBASELINES[0]!;
+    const options = {
+      previousUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      nowSec: review.reviewedAt,
+    };
+    for (const [previousFactor, nextFactor, accepted] of [
+      [0.98, 0.98, true],
+      [1.02, 1.02, true],
+      [0.979999, 1, false],
+      [1.020001, 1, false],
+      [1, 0.979999, false],
+      [1, 1.020001, false],
+    ] as const) {
+      const previous = review.previousUsd * previousFactor;
+      const next = review.baselineUsd * nextFactor;
+      const assessment = assessStablecoinChartContinuityWithCutover(
+        points(1, NOW, { [review.bucket]: previous }),
+        points(1, NOW, { [review.bucket]: next }),
+        options,
+      );
+      const drift = { code: "bucket-value-drift", bucket: review.bucket, previous, next };
+      expect(assessment.blockingFindings).toEqual(accepted ? [] : [drift]);
+      expect(assessment.acceptedRebaselineFindings).toEqual(accepted ? [drift] : []);
+    }
+  });
+
+  it("caps every chart re-baseline review window at 14 days", () => {
+    for (const { bucket, reviewedAt, expiresAt } of REVIEWED_CHART_BUCKET_REBASELINES) {
+      expect(expiresAt - reviewedAt, bucket).toBeGreaterThan(0);
+      expect(expiresAt - reviewedAt, bucket).toBeLessThanOrEqual(14 * DAY);
+    }
   });
 });

@@ -32,6 +32,7 @@ import {
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 import { MENTO_RESERVE_COMPOSITION_PAYLOAD as RAW_SAMPLE_PAYLOAD } from "./reserve-adapter-payloads.test-support";
+import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { brokerGuardFixture, brokerInventoryCalls, BROKER_FEED, BROKER_PRICING_MODULE, BROKER, BROKER_ORACLE } from "./mento-broker.test-support";
 
 const redemptionOverride = vi.hoisted(() => ({ error: null as Error | null }));
@@ -232,44 +233,70 @@ describe("mento adapter", () => {
     expect(result.warnings?.some((warning) => warning.code === "unverified-mento-representation")).toBe(true);
   });
 
-  it("maps verified Celo sfrxUSD OFT collateral and withholds linkage on unverified chains", () => {
-    const celoPayload = {
-      collateral: {
-        assets: [
-          { symbol: "AUSD", chain: "ethereum", percentage: 70 },
-          { symbol: "sfrxUSD", chain: "celo", percentage: 20 },
-          { symbol: "CELO", chain: "celo", percentage: 10 },
-        ],
-      },
-    };
-    const celoResult = adaptMentoReserveComposition(celoPayload);
-    expect(celoResult.warnings).toBeUndefined();
-    expect(celoResult.slices.find((slice) => slice.sourceKey === "mento:reserve:sfrxusd")).toMatchObject({
-      pct: 20,
-      risk: "medium",
-      coinId: "sfrxusd-frax",
-      depType: "collateral",
+  it("maps Celo and Ethereum sfrxUSD separately and withholds unverified representations", () => {
+    const result = adaptMentoReserveComposition({ collateral: { assets: [
+      { symbol: "AUSD", chain: "ethereum", percentage: 60 },
+      { symbol: "sfrxUSD", chain: "celo", percentage: 20 },
+      { symbol: "sfrxUSD", chain: "ethereum", percentage: 6 },
+      { symbol: "sfrxUSD", chain: "ethereum", address: "0xcf62F905562626CfcDD2261162a51fd02Fc9c5b6", percentage: 4 },
+      { symbol: "sfrxUSD", chain: "base", percentage: 5 },
+      { symbol: "sfrxUSD", chain: "ethereum", address: "0x00000000fD8C4B8A413A06821456801295921a71", percentage: 5 },
+    ] } });
+    expect(result.slices.find((slice) => slice.sourceKey === "mento:reserve:sfrxusd")).toMatchObject({
+      pct: 20, risk: "medium", coinId: "sfrxusd-frax", depType: "collateral",
       intermediary: {
-        kind: "bridge",
-        chain: "celo",
-        contract: "0x00000000fD8C4B8A413A06821456801295921a71",
-        verified: true,
+        kind: "bridge", chain: "celo", contract: "0x00000000fD8C4B8A413A06821456801295921a71", verified: true,
       },
     });
-
-    const otherChainResult = adaptMentoReserveComposition({
-      collateral: {
-        assets: [
-          { symbol: "AUSD", chain: "ethereum", percentage: 70 },
-          { symbol: "sfrxUSD", chain: "ethereum", percentage: 20 },
-          { symbol: "CELO", chain: "celo", percentage: 10 },
-        ],
-      },
-    });
-    expect(otherChainResult.slices.find((slice) => slice.name === "sfrxUSD")?.coinId).toBeUndefined();
-    expect(otherChainResult.warnings?.some((warning) => warning.code === "unverified-mento-representation")).toBe(true);
+    const native = result.slices.find((slice) => slice.sourceKey === "mento:reserve:sfrxusd-ethereum");
+    expect(native).toMatchObject({ pct: 4, risk: "medium", coinId: "sfrxusd-frax", depType: "collateral" });
+    expect(native?.intermediary).toBeUndefined();
+    expect(result.slices.filter((slice) => slice.name === "sfrxUSD")).toMatchObject([
+      { pct: 11 }, { pct: 5 },
+    ]);
+    expect(result.slices.filter((slice) => slice.name === "sfrxUSD").every((slice) => !slice.coinId)).toBe(true);
+    expect(result.warnings?.filter((warning) => warning.code === "unverified-mento-representation")).toHaveLength(3);
   });
 
+  it.each([
+    { onchain: 317_815_096_513n, linked: true },
+    { onchain: 200_000_000_000n, linked: false },
+    { onchain: null, linked: false },
+  ])("corroborates addressless Ethereum sfrxUSD once per cohort with balance $onchain", async ({ onchain, linked }) => {
+    const token = "0xcf62f905562626cfcdd2261162a51fd02fc9c5b6";
+    const wallet = "0xD3D2e5c5Af667DA817b2D752d86c8f40c22137E1";
+    const rpcUrl = "https://mento-ethereum.test/";
+    const network = installAdapterNetwork({
+      chains: { ethereum: rpcUrl },
+      json: { [CATALOG_RESERVE_URL]: { collateral: { assets: [
+        { symbol: "USDC", chain: "ethereum", percentage: 70 },
+        { symbol: "CELO", chain: "celo", percentage: 29 },
+        { symbol: "sfrxUSD", chain: "ethereum", percentage: 1, balance: "3.17815096513e-7",
+          sources: [{ type: "wallet", identifier: wallet }] },
+      ] } } },
+      html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
+      rpc: { [`ethereum:${token}:${encodeBalanceOfCallData(wallet)}`]: onchain },
+    });
+    const ctx = directCtx(network, new Map<string, Promise<unknown>>());
+    const signal = new AbortController().signal;
+    const results = await Promise.all(["cusd-celo", "ceur-celo"].map((id) => {
+      const { coin, config } = resolveAdapterCoin("mento", id);
+      return fetchMentoReserves(coin, { ...config, params: { ...config.params, redemption: undefined } }, signal, ctx);
+    }));
+    for (const result of results) {
+      if (linked) {
+        expect(result.slices).toContainEqual(expect.objectContaining({
+          sourceKey: "mento:reserve:sfrxusd-ethereum", coinId: "sfrxusd-frax", pct: 1,
+        }));
+        expectWarnings(result, []);
+      } else {
+        expect(result.slices.find(({ name }) => name === "sfrxUSD")?.coinId).toBeUndefined();
+        expectWarningEffect(result, "unverified-mento-representation", "info");
+        expectWarningEffect(result, "unknown-asset", "degraded");
+      }
+    }
+    expect(network.requests.filter(({ url }) => url === rpcUrl)).toHaveLength(1);
+  });
 
   it("extracts the historical dashboard reserve payload timestamp", () => {
     expect(extractMentoDashboardTimestamp(MENTO_DASHBOARD_HTML_FIXTURE)).toBe(DASHBOARD_FRAGMENT_TS_SEC);
@@ -706,6 +733,11 @@ describe("mento redemption telemetry", () => {
     expect(brokerInventoryCalls(network.rpcCalls)).toEqual([
       MENTO_GET_EXCHANGE_IDS_SELECTOR,
       `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
+      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
+    ]);
+    expect(network.rpcCalls.filter(({ selector }) => selector === MENTO_GET_POOL_EXCHANGE_SELECTOR)).toMatchObject([
+      { viaMulticall: true, block: "0x3039" },
+      { viaMulticall: true, block: "0x3039" },
     ]);
   });
 
@@ -786,65 +818,71 @@ describe("mento redemption telemetry", () => {
     expectWarnings(result, []);
   });
 
-  it("caches broker reads separately and stops each coin once its configured pools match", async () => {
+  it("falls back to another RPC and reuses the pinned exchange census across coins", async () => {
+    const primaryRpc = "https://celo-primary-mento.test/";
+    const fallbackRpc = "https://celo-fallback-mento.test/";
+    const rpc: Record<string, AdapterRpcValue> = {
+      ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
+      ...brokerGuardFixture(EXCHANGE_ID_3, USDM_ADDRESS, USDT_ADDRESS, 2, DASHBOARD_FRAGMENT_TS_SEC),
+      [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2, EXCHANGE_ID_3]),
+      [poolExchangeKey(EXCHANGE_ID_1)]: ({ url }) => {
+        if (url === primaryRpc) throw new Error("primary RPC failed");
+        return encodePoolExchange({
+          asset0: USDM_ADDRESS, asset1: USDC_ADDRESS,
+          bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
+        });
+      },
+      [poolExchangeKey(EXCHANGE_ID_2)]: null,
+      [poolExchangeKey(EXCHANGE_ID_3)]: encodePoolExchange({
+        asset0: USDT_ADDRESS,
+        asset1: USDM_ADDRESS,
+        bucket0: 2n * 10n ** 18n,
+        bucket1: 0n,
+        spread: 10n ** 22n,
+      }),
+    };
     const network = installAdapterNetwork({
+      chains: { celo: primaryRpc, "test-fallback": fallbackRpc },
       json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
       html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
       block: { number: 12345, timestamp: DASHBOARD_FRAGMENT_TS_SEC },
-      rpc: {
-        ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
-        ...brokerGuardFixture(EXCHANGE_ID_3, USDM_ADDRESS, USDT_ADDRESS, 2, DASHBOARD_FRAGMENT_TS_SEC),
-        [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2, EXCHANGE_ID_3]),
-        [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
-          asset0: USDM_ADDRESS,
-          asset1: USDC_ADDRESS,
-          bucket0: 0n,
-          bucket1: 10n ** 18n,
-          spread: 5n * 10n ** 20n,
-        }),
-        [poolExchangeKey(EXCHANGE_ID_2)]: null,
-        [poolExchangeKey(EXCHANGE_ID_3)]: encodePoolExchange({
-          asset0: USDT_ADDRESS,
-          asset1: USDM_ADDRESS,
-          bucket0: 2n * 10n ** 18n,
-          bucket1: 0n,
-          spread: 10n ** 22n,
-        }),
-      },
+      rpc: Object.fromEntries(Object.entries(rpc).map(([key, value]) => [key.replace(/^celo:/, ""), value])),
     });
+    const configFor = (counterAssetAddress: string) => {
+      const config = brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress }]);
+      const redemption = config.params?.redemption as Record<string, unknown>;
+      return { ...config, params: { ...config.params, redemption: { ...redemption, fallbackRpcUrl: fallbackRpc } } };
+    };
     const requestCache = new Map<string, Promise<unknown>>();
     const ctx = directCtx(network, requestCache);
 
     const usdc = await fetchMentoReserves(
       { id: "cusd-celo" } as never,
-      brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]),
+      configFor(USDC_ADDRESS),
       new AbortController().signal,
       ctx,
     );
     expect(usdc.metadata?.redemption).toMatchObject({ capacityUsd: 1, feeBps: 5 });
-    expect(brokerInventoryCalls(network.rpcCalls)).toEqual([
-      MENTO_GET_EXCHANGE_IDS_SELECTOR,
-      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
-    ]);
 
     const usdt = await fetchMentoReserves(
       { id: "ceur-celo" } as never,
-      brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDT_ADDRESS }]),
+      configFor(USDT_ADDRESS),
       new AbortController().signal,
       ctx,
     );
-    // The exchange-id census and the already-decoded pool survive across coins;
-    // the scan resumes at the first unread pool and stops at its match.
     expect(usdt.metadata?.redemption).toMatchObject({ capacityUsd: 2, feeBps: 100 });
-    expect(brokerInventoryCalls(network.rpcCalls)).toEqual([
+    expect(brokerInventoryCalls(network.rpcCalls).filter((data) =>
+      !data.endsWith(EXCHANGE_ID_1.slice(2)))).toEqual([
       MENTO_GET_EXCHANGE_IDS_SELECTOR,
-      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
       `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
       `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_3.slice(2)}`,
     ]);
+    const retries = network.rpcCalls.filter(({ data }) => data === `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`);
+    expect([...new Set(retries.map(({ url }) => url))]).toEqual([primaryRpc, fallbackRpc]);
+    expect(retries.every(({ block, viaMulticall }) => block === "0x3039" && viaMulticall)).toBe(true);
   });
 
-  it("continues a broker scan after another coin times out without inheriting its rejected read", async () => {
+  it("retries discovery after a timed-out batch and names the failed phase", async () => {
     vi.useFakeTimers();
     try {
       let exchangeTwoAttempts = 0;
@@ -895,12 +933,16 @@ describe("mento redemption telemetry", () => {
       );
 
       expect(firstResult.metadata?.redemption).toBeUndefined();
-      expectWarnings(firstResult, ["mento-redemption-telemetry-failed"]);
+      expect(firstResult.warnings).toContainEqual(expect.objectContaining({
+        code: "mento-redemption-telemetry-failed",
+        message: expect.stringContaining("mento-redemption-timeout during broker-pool exchange discovery"),
+      }));
       expect(secondResult.metadata?.redemption).toMatchObject({ capacityUsd: 1 });
       expect(brokerInventoryCalls(network.rpcCalls)).toEqual([
         MENTO_GET_EXCHANGE_IDS_SELECTOR,
         `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
         `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
+        `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`,
         `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
         `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_3.slice(2)}`,
       ]);

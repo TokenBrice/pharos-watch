@@ -5,6 +5,8 @@ import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters
 import { CANONICAL_ETH_RESERVE_RISK, getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import type { AdapterContext, AdapterResult } from "./types";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { isRecord } from "@shared/lib/type-guards";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import {
   calculateRawPercentageSumDeviation,
   decimalNumberFromBigInt,
@@ -20,13 +22,16 @@ import {
   slicesFromValues,
   unverifiedFreshnessMetadata,
 } from "./helpers";
-import { fetchWithBrowserFallback } from "./request";
+import { fetchWithBrowserFallback, getCachedRequest } from "./request";
 import { requireJsonInput } from "./input-guards";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { extractEscapedJsonValueAfterKey } from "./html";
 import { fetchMentoRedemptionMetadata, MentoFxMarketClosedError } from "./mento-redemption";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import { decodeStrictAddressWord, decodeUint256Word } from "./abi-decode";
+import { parseDecimalNumber } from "./strict-amount";
+import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
+import { rethrowIfAborted } from "../../lib/abort";
 
 type MentoCdpStablecoin = "GBPm" | "JPYm" | "CHFm";
 
@@ -34,6 +39,8 @@ interface MentoReserveEntry {
   symbol: string;
   percent: number;
   chain?: string;
+  address?: unknown;
+  walletEvidence?: { balance: number; wallets: string[] };
 }
 
 interface MentoCdpTroveEntry {
@@ -48,6 +55,9 @@ interface MentoReserveApiAsset {
   symbol?: unknown;
   percentage?: unknown;
   chain?: unknown;
+  address?: unknown;
+  balance?: unknown;
+  sources?: unknown;
 }
 
 interface MentoCdpTroveApiEntry {
@@ -138,14 +148,6 @@ const TOKEN_CONFIG: Record<string, TokenConfig> = {
     coinId: "susds-sky",
     stableLike: true,
   },
-  sfrxUSD: {
-    key: "sfrxUSD",
-    name: "sfrxUSD (Staked Frax USD, Celo OFT)",
-    risk: "medium",
-    coinId: "sfrxusd-frax",
-    stableLike: true,
-    intermediary: { kind: "bridge", label: "sfrxUSD (LayerZero OFT)", chain: "celo", contract: "0x00000000fD8C4B8A413A06821456801295921a71", verified: true, sourceUrl: "https://github.com/mento-protocol/mento-analytics-api/blob/main/src/api/reserve/config/assets.config.ts" },
-  },
   EURC: {
     key: "EURC",
     name: "EURC (Circle euro stablecoin)",
@@ -234,6 +236,25 @@ const TOKEN_CONFIG: Record<string, TokenConfig> = {
   },
 };
 
+const SFRXUSD_REPRESENTATIONS = {
+  celo: {
+    key: "sfrxUSD",
+    name: "sfrxUSD (Staked Frax USD, Celo OFT)",
+    risk: "medium",
+    coinId: "sfrxusd-frax",
+    stableLike: true,
+    address: "0x00000000fD8C4B8A413A06821456801295921a71",
+    intermediary: { kind: "bridge", label: "sfrxUSD (LayerZero OFT)", chain: "celo", contract: "0x00000000fD8C4B8A413A06821456801295921a71", verified: true, sourceUrl: "https://github.com/mento-protocol/mento-analytics-api/blob/main/src/api/reserve/config/assets.config.ts" },
+  },
+  ethereum: {
+    key: "sfrxUSD-ethereum",
+    name: "sfrxUSD (Staked Frax USD, Ethereum)",
+    risk: "medium",
+    coinId: "sfrxusd-frax",
+    stableLike: true,
+    address: "0xcf62F905562626CfcDD2261162a51fd02Fc9c5b6",
+  },
+} satisfies Record<string, TokenConfig & { address: string }>;
 
 const CDP_COLLATERAL_CONFIG: Record<string, TokenConfig & { depType: ReserveSlice["depType"] }> = {
   USDm: {
@@ -260,13 +281,36 @@ function getCollateralAssets(payload: unknown): MentoReserveApiAsset[] {
   return assets;
 }
 
+function parseMentoWalletEvidence(asset: MentoReserveApiAsset): MentoReserveEntry["walletEvidence"] {
+  const balance = parseDecimalNumber(asset.balance);
+  if (balance == null || balance <= 0 || !Array.isArray(asset.sources)) return undefined;
+
+  const sources: unknown[] = asset.sources;
+  const wallets = new Set<string>();
+  for (const source of sources) {
+    if (!isRecord(source) || source.type !== "wallet") continue;
+    const wallet = canonicalEvmAddress(source.identifier, { allowZero: false });
+    if (!wallet) return undefined;
+    wallets.add(wallet);
+  }
+  return wallets.size > 0 ? { balance, wallets: [...wallets] } : undefined;
+}
+
 export function parseMentoReserveComposition(payload: unknown): MentoReserveEntry[] {
   const assets = getCollateralAssets(payload);
-  const entries = assets.flatMap((asset) => (
-    typeof asset.symbol === "string" && typeof asset.percentage === "number"
-      ? [{ symbol: asset.symbol, percent: asset.percentage, ...(typeof asset.chain === "string" ? { chain: asset.chain } : {}) }]
-      : []
-  ));
+  const entries = assets.flatMap((asset) => {
+    if (typeof asset?.symbol !== "string" || typeof asset.percentage !== "number") return [];
+    const walletEvidence = asset.symbol === "sfrxUSD" && asset.chain === "ethereum" && !("address" in asset)
+      ? parseMentoWalletEvidence(asset)
+      : undefined;
+    return [{
+      symbol: asset.symbol,
+      percent: asset.percentage,
+      ...(typeof asset.chain === "string" ? { chain: asset.chain } : {}),
+      ...("address" in asset ? { address: asset.address } : {}),
+      ...(walletEvidence ? { walletEvidence } : {}),
+    }];
+  });
 
   if (entries.length === 0) {
     throw new Error("mento: layout-changed: collateral.assets contained no usable entries");
@@ -425,7 +469,11 @@ function mentoCdpCoherenceDivergence(
   return { collateralPct, debtPct };
 }
 
-export function adaptMentoReserveComposition(payload: unknown, sourceTimestamp: number | null = null): AdapterResult {
+export function adaptMentoReserveComposition(
+  payload: unknown,
+  sourceTimestamp: number | null = null,
+  options?: { corroboratedEthereumSfrxUsdRows: ReadonlySet<number> },
+): AdapterResult {
   const entries = parseMentoReserveComposition(payload);
   const warnings: LiveReserveWarning[] = [];
 
@@ -446,12 +494,20 @@ export function adaptMentoReserveComposition(payload: unknown, sourceTimestamp: 
   }>();
 
   let stablePct = 0;
-  for (const entry of entries) {
-    const reviewed = TOKEN_CONFIG[entry.symbol];
-    const config = reviewed?.intermediary && entry.chain !== reviewed.intermediary.chain
-      ? undefined
-      : reviewed;
-    if (reviewed?.intermediary && !config) {
+  for (const [index, entry] of entries.entries()) {
+    const representation: (TokenConfig & { address: string }) | undefined =
+      entry.symbol === "sfrxUSD" && (entry.chain === "celo" || entry.chain === "ethereum")
+        ? SFRXUSD_REPRESENTATIONS[entry.chain]
+        : undefined;
+    const reviewed = representation ?? TOKEN_CONFIG[entry.symbol];
+    const expectedAddress = representation?.address ?? reviewed?.intermediary?.contract;
+    const addressMatches = !expectedAddress || ("address" in entry
+      ? typeof entry.address === "string" && entry.address.toLowerCase() === expectedAddress.toLowerCase()
+      : entry.symbol !== "sfrxUSD" || entry.chain !== "ethereum" || options?.corroboratedEthereumSfrxUsdRows.has(index));
+    const config = addressMatches && (!reviewed?.intermediary || entry.chain === reviewed.intermediary.chain)
+      ? reviewed
+      : undefined;
+    if ((entry.symbol === "sfrxUSD" || reviewed?.intermediary) && !config) {
       warnings.push(reserveInfoWarning("unverified-mento-representation", `Unverified ${entry.symbol} representation on ${entry.chain}; canonical linkage withheld.`));
     }
     if (!config) {
@@ -727,6 +783,62 @@ async function fetchMentoDashboardSnapshot(
 }
 
 const MENTO_REDEMPTION_TIMEOUT_MS = 8_000;
+const MENTO_SFRXUSD_MAX_WALLETS = 32;
+
+async function corroborateMentoEthereumSfrxUsd(
+  payload: unknown,
+  signal: AbortSignal,
+  ctx?: AdapterContext,
+): Promise<ReadonlySet<number>> {
+  const entries = parseMentoReserveComposition(payload);
+  const wallets = [...new Set(entries.flatMap(({ walletEvidence }) => walletEvidence?.wallets ?? []))].sort();
+  const corroborated = new Set<number>();
+  if (wallets.length === 0 || wallets.length > MENTO_SFRXUSD_MAX_WALLETS) return corroborated;
+
+  const cacheKey = `mento:ethereum-sfrxusd-wallet-balances:${wallets.join(",")}`;
+  const balances = await getCachedRequest(cacheKey, async () => {
+    let value: Map<string, bigint | null> | null = null;
+    try {
+      const reads = await fetchOnchainMulticall3({
+        chain: "ethereum",
+        signal,
+        ctx,
+        calls: wallets.map((wallet) => ({
+          label: wallet,
+          contract: SFRXUSD_REPRESENTATIONS.ethereum.address,
+          data: encodeBalanceOfCallData(wallet),
+        })),
+      });
+      if (reads) value = new Map(reads.map(({ label, success, returnData }) => [
+        label, success ? decodeUint256Word(returnData) : null,
+      ]));
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+    }
+    return { value, cacheBytes: 128 + 2 * cacheKey.length + 160 * wallets.length, basis: "declared-estimate" };
+  }, ctx);
+  if (!balances) return corroborated;
+
+  for (const [index, { walletEvidence }] of entries.entries()) {
+    if (!walletEvidence) continue;
+    const { balance, wallets } = walletEvidence;
+    let total: bigint | null = 0n;
+    for (const wallet of wallets) {
+      const amount = balances.get(wallet);
+      if (amount == null) {
+        total = null;
+        break;
+      }
+      total += amount;
+    }
+    if (total == null) continue;
+    const observedBalance = decimalNumberFromBigInt(total, 18);
+    if (observedBalance > 0 && Math.abs(observedBalance - balance) <= Math.max(1e-9, balance * 0.01)) {
+      corroborated.add(index);
+    }
+  }
+  return corroborated;
+}
 
 export async function fetchMentoReserves(
   coin: ReserveAdapterCoin,
@@ -753,7 +865,9 @@ export async function fetchMentoReserves(
     ? await fetchMentoCdpSystem(payload, params.cdpSystem, dashboard?.sourceTimestamp ?? null, signal, ctx)
     : params.cdpStablecoin
     ? adaptMentoCdpComposition(payload, params.cdpStablecoin, dashboard?.sourceTimestamp ?? null)
-    : adaptMentoReserveComposition(payload, dashboard?.sourceTimestamp ?? null);
+    : adaptMentoReserveComposition(payload, dashboard?.sourceTimestamp ?? null, {
+        corroboratedEthereumSfrxUsdRows: await corroborateMentoEthereumSfrxUsd(payload, signal, ctx),
+      });
 
   // Compare like scopes: configured GBPm pool totals or the other currencies'
   // API CDP totals against the dashboard. A readable disagreement still

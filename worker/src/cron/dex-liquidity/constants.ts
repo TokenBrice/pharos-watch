@@ -26,7 +26,10 @@ export const CURVE_CHAINS = [...CURVE_NATIVE_DISCOVERY_CHAINS] as const;
  */
 export const CURVE_API_CHAIN_PATHS: Record<string, string> = { gnosis: "xdai" };
 export function curvePoolsApiUrl(chain: string): string {
-  const origin = CURVE_LITE_DEPLOYMENTS.has(chain) ? "https://api-core.curve.finance" : "https://api.curve.finance";
+  // Taiko's pool endpoint is on API Core independently of the reviewed Lite factory registry.
+  const origin = chain === "taiko" || CURVE_LITE_DEPLOYMENTS.has(chain)
+    ? "https://api-core.curve.finance"
+    : "https://api.curve.finance";
   return `${origin}/v1/getPools/all/${CURVE_API_CHAIN_PATHS[chain] ?? chain}`;
 }
 export const DEX_LIQUIDITY_POOL_MIN_TVL_USD = 10_000;

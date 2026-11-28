@@ -105,7 +105,7 @@ describe("curated on-chain supply paths", () => {
   it.each([
     { id: "buidl-blackrock", chains: ["ethereum", "ethereum", "bsc", "optimism", "arbitrum", "avalanche", "polygon", "solana", "aptos", "tempo"], zero: [] },
     { id: "usyc-hashnote", chains: ["ethereum", "bsc", "solana", "arc"], zero: ["arc"] },
-    { id: "jtrsy-anemoy", chains: ["ethereum", "base", "arbitrum", "avalanche", "plume", "bsc", "monad", "solana", "pharos", "xlayer", "arc"], zero: ["solana", "xlayer", "arc"] },
+    { id: "jtrsy-anemoy", chains: ["ethereum", "base", "arbitrum", "avalanche", "plume", "bsc", "monad", "solana", "pharos", "xlayer", "arc"], zero: ["arbitrum", "solana", "xlayer", "arc"] },
     { id: "syrupusdg-maple", chains: ["ethereum", "robinhood", "arbitrum", "ink", "solana"], zero: ["ink", "solana"], canonical: "ethereum" },
     { id: "strusd-tori", chains: ["ethereum", "monad", "pharos"], zero: [], canonical: "ethereum" },
     { id: "uty-xsy", chains: ["base", "avalanche", "katana"], zero: ["avalanche", "katana"], canonical: "base" },
@@ -349,6 +349,7 @@ describe("curated on-chain supply paths", () => {
     expect(selected?.map((entry) => entry.contract)).toEqual([ethereumContract, inkContract]);
     expect(selected?.map((entry) => entry.config.chain)).toEqual(["ethereum", "ink"]);
     expect(selected?.[1]?.config.rpcUrl).toBe("https://rpc-gel.inkonchain.com");
+    expect(selected?.[1]?.config.fallbackRpcUrl).toBe("https://ink-rpc.publicnode.com");
   });
 
   it.each([
