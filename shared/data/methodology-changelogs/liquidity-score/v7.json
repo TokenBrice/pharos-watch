@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.58",
+    "title": "Independent Curve fiat-token valuation and Uniswap V4 quote precision",
+    "date": "2026-11-28",
+    "effectiveAt": 1795899600,
+    "summary": "The reviewed crvUSD/CJPY and frxUSD/KRWQ CryptoSwap routes require independent token-market marks. Uniswap V4 accounts for raw input precision when checking that execution cost rises with trade size.",
+    "impact": [
+      "CJPY and KRWQ use upstream-clocked market marks independent of the quoted pool in both swap directions. A quote's own target and profile must retain proof of admission. The newest qualifying quote can survive a later valuation miss within the three-hour source window. Routes without eligible valuation stay out of scoring, route-set holds and market-closure carries.",
+      "Uniswap V4 monotonicity allows for one raw input unit at the smaller probe, admitting reviewed six-decimal XAUt and XRBG profiles. The pool-state spot bound and 102% favorable-output guard still apply.",
+      "The release refines execution admission and keeps the existing retained-TVL comparison epoch."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.57",
     "title": "Fluid swap availability and Monad Curve Lite liquidity",
     "date": "2026-11-28",

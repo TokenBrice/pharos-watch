@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { isDexExitRouteCoverageComplete } from "@shared/lib/p4-exit-route-capability-policy";
 import { getDexMeasuredExecutionFreshnessMaxSec } from "@shared/types/measured-execution";
-import { DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE } from "../../measured-execution/valuation-admission";
+import { DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "../../measured-execution/valuation-admission";
 import { ExitRouteObservationCoverageSchema, ExitRouteObservationSchema, MAX_DEX_EXIT_ROUTE_OBSERVATIONS } from "@shared/types/exit-route";
 import { classifyDexPlaceholderCoverage } from "../deployment-census-coverage";
 import {
@@ -232,6 +232,27 @@ describe("P4 route observation persistence envelope", () => {
     const expiredBeforeClosure = encodeCurrentRouteSet({ ...details,
       exitRouteObservations: [{ ...previous, observedAt: previous.observedAt - 86_400 }] });
     expect(hold(expiredBeforeClosure)).toBeNull();
+  });
+
+  it.each([false, true])("does not restore a valuation-rejected CJPY pool over a surviving route (closed=%s)", (closed) => {
+    const { candidate, observation, coverage } = makeDexRouteHoldFixture();
+    const close = Date.parse("2026-11-27T21:00:00Z") / 1000;
+    const now = close + (closed ? 960 : -300);
+    const pool = "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0";
+    const prior = {
+      ...observation("crvusd-cjpy", 100_000, close - 600),
+      scope: { kind: "chain-contract", chain: "ethereum", protocol: "curve", contractOrPoolId: pool },
+      evidenceKind: "measured-executable-depth",
+      output: { kind: "tracked-stablecoin", trackedAssetIds: ["cjpy-yamato"] },
+    };
+    candidate.exitRouteObservations = [observation("crvusd-usdc", 1_000, now)];
+    const raw = encodeCurrentRouteSet({ exitRouteObservations: [prior], exitRouteObservationCoverage: coverage });
+    const valuation = { stablecoinId: "crvusd-curve", rejectedAssetIds: new Set(closed ? ["cjpy-yamato"] : []) };
+    expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, valuation)?.observations)
+      .toContainEqual(prior);
+    expect(selectStillFreshDexRouteSetHold(candidate, raw, now, undefined, {
+      ...valuation, poolReasons: new Map([[`ethereum:${pool}`, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE]]),
+    })).toBeNull();
   });
 
   it("keeps current routes ahead of individually eligible closure carries and counts the published observations", () => {

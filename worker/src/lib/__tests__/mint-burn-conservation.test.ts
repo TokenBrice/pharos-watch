@@ -1251,10 +1251,16 @@ describe("conditional range destruction proofs", () => {
         topics: topics.split(" ").map((value) => `0x${pad(value)}`), data: `0x${data.split(" ").map(pad).join("")}` }));
       const proof = completeMintBurnRangeSupplyProof(sample("usyc-hashnote", 1n, bridge ? 1n : 0n, bridge ? 0n : 1n));
       expect(proof).toMatchObject({ status: "unavailable", reason: "range-mint-evidence-required" });
-      const cases = bridge ? ["ok", "emitter", "amount", "order", "extra"] : ["ok", "emitter", "amount", "recipient"];
+      const cases = bridge ? ["ok", "emitter", "amount", "order", "extra"]
+        : ["ok", "aggregator", "duplicate-report", "emitter", "amount", "recipient"];
       for (const change of cases) {
         const receiptLogs = structuredClone(logs);
         const witness = receiptLogs[bridge ? 6 : 2]!;
+        if (change === "aggregator") {
+          receiptLogs.splice(2, 0, { ...receiptLogs[1], logIndex: witness.logIndex });
+          witness.logIndex = `0x${(start + 3).toString(16)}`;
+        }
+        if (change === "duplicate-report") receiptLogs.push({ ...witness, logIndex: `0x${(start + 3).toString(16)}` });
         if (change === "emitter") witness.address = fixture.log.address;
         if (change === "amount") {
           const offset = bridge ? 2 : 2 + 5 * 64;
@@ -1276,7 +1282,7 @@ describe("conditional range destruction proofs", () => {
         applyMintBurnRangeSupplyProof(rows, proof);
         expect(result.txContextShortfalls).toBe(0);
         expect(rows).toHaveLength(bridge ? change === "extra" ? 3 : 2 : 1);
-        for (const row of rows) expect([row.flow_type, row.burn_type], change).toEqual(change === "ok"
+        for (const row of rows) expect([row.flow_type, row.burn_type], change).toEqual(change === "ok" || change === "aggregator"
           ? [bridge ? "bridge_transfer" : "protocol_internal", row.direction === "burn" ? "bridge_burn" : null]
           : ["standard", "review_required"]);
       }

@@ -635,6 +635,11 @@ async function syncDexMeasuredExecutionLane(
 
     const deploymentGroups = new Map<string, TargetQuoteState[]>();
     for (const state of rows) {
+      if (blockObservedAt != null && !hasCurveFiatMarketValuation(state.target, state.target.capturedAt, blockObservedAt)) {
+        state.failedReason = DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
+        valuationUnavailable.add(state.target.targetId);
+        continue;
+      }
       const config = state.deployment!.config;
       const key = `${state.deployment!.kind}:${config.endpointAddress}`;
       const group = deploymentGroups.get(key) ?? [];

@@ -3,7 +3,7 @@
     "version": "6.48",
     "title": "Receipt-proven Ethereum USYC bridge and fee flows",
     "date": "2026-11-28",
-    "effectiveAt": 1795824000,
+    "effectiveAt": 1795899600,
     "summary": "Ethereum USYC uses matched receipts to exclude the reviewed CrossChainTeller CCTP v2 mint and burn and the PriceReporter fee mint from holder flows.",
     "impact": [
       "The bridge proof matches the router mint, Teller deposits, minter funding and burn, and CCTP deposit and message against the same raw amount. The PriceReporter fee must match the exact amount minted to the reviewed fee recipient.",

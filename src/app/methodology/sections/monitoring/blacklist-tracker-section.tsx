@@ -77,7 +77,9 @@ export function BlacklistTrackerMethodologySection() {
           is measured zero, but EURC mirror suppression still requires emitted event-time zero. Previously
           unproved EVM freeze and release amounts receive bounded re-review; suppressed history stays
           untouched. Emitted destroy amounts retain their unambiguous receipt proof, and current-balance
-          snapshots remain independent.
+          snapshots remain independent. For Ethereum PAXG and USDP, a <code>FrozenAddressWiped</code>{" "}
+          amount requires matching <code>SupplyDecreased</code> and zero-address transfer logs immediately
+          after the wipe in the same receipt, both agreeing on the wiped account and raw amount.
         </p>
         <p>
           Public frozen totals are last-known successful freeze-ledger snapshots rather than live balance guarantees.

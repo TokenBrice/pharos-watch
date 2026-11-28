@@ -265,7 +265,7 @@ export async function withholdContradictedEmptyCensuses(
   const staged = await db.prepare(
     `SELECT stablecoin_id AS stablecoinId, chain, source, base_token AS baseToken, quote_token AS quoteToken
        FROM dex_pool_registry WHERE stablecoin_id IN (${ids.map(() => "?").join(", ")})
-        AND refreshed_at BETWEEN ? AND ? AND tvl_usd > 0 AND source <> 'cg_tickers'`,
+        AND refreshed_at BETWEEN ? AND ? AND (tvl_usd IS NULL OR tvl_usd > 0) AND source <> 'cg_tickers'`,
   ).bind(...ids, nowSec - STAGED_POOL_FRESH_HOURS * 3600, nowSec)
     .all<StagedDeploymentPool & { stablecoinId: string }>();
   return outcomes.filter((outcome) => outcome.outcome !== "verified_no_pools" ||

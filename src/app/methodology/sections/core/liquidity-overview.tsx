@@ -53,6 +53,11 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.58 requires independent token-market marks for the CJPY and KRWQ legs of the reviewed crvUSD/CJPY
+          and frxUSD/KRWQ Curve pools. Without a qualifying quote, the route stays out of scoring and continuity holds.
+          Uniswap V4 accounts for one raw input unit of rounding when checking execution costs across trade sizes.
+        </p>
+        <p>
           Methodology v6.95 adds pinned reviewed targets on already-active Pancake V3 and Uniswap V3 families.
           Active targets still need quote-time identity, freshness and execution checks; shadow pools remain
           score-ineligible. Reviewed Aquarius Soroban identities supply supplemental non-exhaustive coverage

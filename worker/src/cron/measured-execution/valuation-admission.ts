@@ -1,7 +1,7 @@
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import type { DexMeasuredExecutionTarget, DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
+import type { DexMeasuredExecutionTarget, DexMeasuredExecutionProfile, DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
 import { getClosedReferenceDexValuation, isClosureValuationMark, type DexMarketMark } from "../../lib/dex-api-token-pricing";
 import { canonicalExitRouteAssetKey as buildChainAddressKey } from "@shared/types/exit-route-identity";
 import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, getCurveCryptoSwapReviewedPolicy } from "./curve-cryptoswap";
@@ -27,10 +27,21 @@ export function hasCurveFiatMarketValuation(
   const token = [target.tokenIn, target.tokenOut].find((leg) => leg.trackedAssetId === assetId);
   const mark = token?.marketMark;
   const closureStart = getReferenceMarketClosureStart("fx", assessedAt);
-  return mark != null && !mark.fxReference && mark.stablecoinId === assetId &&
+  return mark?.valuationPolicy === "independent-token-market-v1" && mark.observedAtMode === "upstream" &&
+    !mark.fxReference && mark.stablecoinId === assetId &&
     mark.priceUsd === token?.referencePriceUsd && mark.observedAtSec <= Math.min(capturedAt, assessedAt) &&
     assessedAt - mark.observedAtSec <= DEPEG_PRIMARY_PRICE_MAX_AGE_SEC &&
     (closureStart == null || isClosureValuationMark(mark, closureStart, assessedAt));
+}
+
+export function hasQuotedCurveFiatMarketValuation(
+  target: DexMeasuredExecutionTarget,
+  profile: DexMeasuredExecutionProfile,
+): boolean {
+  if (!getCurveFiatMarketAssetId(target)) return true;
+  if (profile.adapterProfileId !== target.adapterProfileId || profile.chain !== target.chain || profile.poolId !== target.poolId) return false;
+  return hasCurveFiatMarketValuation(target, target.capturedAt, profile.quotedAt) &&
+    hasCurveFiatMarketValuation(profile, target.capturedAt, profile.quotedAt);
 }
 
 export function createDexMeasuredValuationAdmission(
@@ -98,8 +109,9 @@ export function createDexMeasuredValuationAdmission(
   return {
     rejectedQuoteAssetIds,
     rejectsQuotedTarget(target: DexMeasuredExecutionTarget, history?: DexMeasuredExecutionObservationHistory | null): boolean {
+      const fiatMarketAssetId = getCurveFiatMarketAssetId(target);
       return legs(target).some(([id, token]) => {
-        if (id == null) return false;
+        if (id == null || id === fiatMarketAssetId) return false;
         if (rejectsLeg(id, token, target.capturedAt)) return true;
         if (!closedAssets.has(id)) return false;
         const observations = history?.valuationObservations;
@@ -110,7 +122,9 @@ export function createDexMeasuredValuationAdmission(
       });
     },
     rejectsStagedTarget(target: DexMeasuredExecutionTarget): boolean {
-      return legs(target).some(([id, token]) => id != null &&
+      // These fiat legs have their own proof and quote-time admission policy.
+      const fiatMarketAssetId = getCurveFiatMarketAssetId(target);
+      return legs(target).some(([id, token]) => id != null && id !== fiatMarketAssetId &&
         (rejectsLeg(id, token, target.capturedAt) || rejectsMark(id, token.marketMark, nowSec)));
     },
   };

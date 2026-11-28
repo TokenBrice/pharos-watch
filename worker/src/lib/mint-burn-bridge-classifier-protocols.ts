@@ -199,8 +199,10 @@ function isUsycBridge(logs: Log[], mint: Log, burn: Log): boolean {
 
 function isUsycFeeMint(logs: Log[], mint: Log): boolean {
   const { token, priceReporter, feeRecipient } = USYC_ETHEREUM_RECEIPT_PROOF;
-  const report = logs[logs.indexOf(mint) + 2];
-  if (!report || !isEvent(mint, token, BRIDGE_TOPICS.transfer, 3, 1) || mint.topics[1] !== ZERO
+  const mintIndex = Number(mint.logIndex);
+  const [report, duplicate] = logs.filter((log) => Number(log.logIndex) > mintIndex
+    && log.address === priceReporter && log.topics[0] === USYC_TRANSMITTED);
+  if (!report || duplicate || !isEvent(mint, token, BRIDGE_TOPICS.transfer, 3, 1) || mint.topics[1] !== ZERO
     || mint.topics[2] !== addressWord(feeRecipient) || mint.data === ZERO
     || !isEvent(report, priceReporter, USYC_TRANSMITTED, 3, 7)) return false;
   // Transmitted indexes token and round ID. The fee is the sixth data word.

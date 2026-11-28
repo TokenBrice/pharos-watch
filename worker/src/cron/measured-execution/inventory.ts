@@ -129,9 +129,11 @@ export function buildMeasuredExecutionTargetValue(
       const mark = closure ? closure.mark : getAdmittedDexMarketMark(prices, id, input.capturedAt);
       const { marketMark: _marketMark, ...descriptor } = token;
       const poolKey = canonicalExitRouteAssetKey(input.chain, input.poolId);
-      if (!mark || mark.fxReference || mark.upstreamKeys?.includes(poolKey) || mark.pricePoolKeys?.includes(poolKey) ||
+      if (!mark || mark.observedAtMode !== "upstream" || mark.fxReference ||
+        mark.upstreamKeys?.includes(poolKey) || mark.pricePoolKeys?.includes(poolKey) ||
         mark.upstreamKeys?.length === 0 || (mark.pricePoolKeys?.length === 0 && !mark.upstreamKeys)) return descriptor;
-      return { ...descriptor, referencePriceUsd: mark.priceUsd, marketMark: { stablecoinId: id, ...mark } };
+      return { ...descriptor, referencePriceUsd: mark.priceUsd,
+        marketMark: { stablecoinId: id, ...mark, valuationPolicy: "independent-token-market-v1" as const } };
     }
     const mark = closure?.mark ?? getAdmittedDexMarketMark(prices, id, input.capturedAt);
     return (mark?.observedAtMode === "upstream" || mark?.corroboration === "multi-source" || mark?.fxReference) &&

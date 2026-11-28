@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   mintBurnEventInsertBinds,
@@ -86,6 +87,7 @@ import { MintBurnRun } from "../mint-burn/run";
 import { getMintBurnFinalizedHead, mintBurnAlchemyEndpoint } from "../../lib/mint-burn-pipeline/rpc";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { syncMintBurnConfig } from "../mint-burn/sync-config";
+import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { batchExecute } from "../../lib/db";
 import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
@@ -934,6 +936,27 @@ describe("syncMintBurn", () => {
         expect(meta.coverageRepairs[0]).toMatchObject({ key, attempted: true, requestBudgetLimit: 12 });
         expect(meta.coverageRepairs[0].requestBudgetUsed).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it("rotates two admitted repair leaders independently of eight pending repairs", async () => {
+    const configs = Array.from({ length: 10 }, (_, index) => ({
+      ...MINT_BURN_CONFIGS[1]!, contractAddress: "0x" + (index + 1).toString(16).padStart(40, "0"),
+    }));
+    const keys = configs.map(mintBurnConfigKey);
+    const gaps = configs.map((config) => ({ config, fromBlock: 21_999_999, toBlock: 22_000_000 }));
+    const input: Parameters<typeof coverageRepair.repairMintBurnCoverage>[0] = {
+      db: makeDb(), configs, lane: "extended", jobName: "sync-mint-burn-extended",
+      pendingAdmissionKeys: new Set(keys.slice(2)), budget: { count: 188, limit: 200 },
+      chainContexts: new Map(), runTimestamp: 0, priceContext: { priceObservations: new Map(), priceHistory: new Map() },
+      lastBlocksAfterRun: new Map(), pendingCursorUpdates: new Map(), affectedHours: new Map(),
+      maxScanRange: 50_000, criticalConfigBudgetLimit: 150, extendedConfigBudgetLimit: 25,
+    };
+    for (let run = 0; run < 10; run++) {
+      input.runTimestamp = run * CRON_SCHEDULE_CADENCES.halfHourlyMintBurnExtended.intervalSec;
+      const repairs = await coverageRepair.repairMintBurnCoverage(input, gaps, [], new Map(),
+        { leadKeys: new Set(keys.slice(0, 2)), leadAllowance: 12 });
+      expect(repairs.slice(0, 3).map(({ key }) => key)).toEqual([keys[run % 2], keys[1 - run % 2], keys[2 + run % 8]]);
     }
   });
 

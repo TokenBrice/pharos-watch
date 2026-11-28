@@ -446,6 +446,7 @@ export async function syncDexDiscovery(
   let cleanupSkippedForBudget = false;
   let cleanup: Awaited<ReturnType<typeof cleanupStaging>> | null = null;
   let deploymentOutcomesWritten = 0;
+  let contradictedEmptyWithheld = 0;
   const failedCoins: string[] = [];
   const failedCoinErrors: Record<string, string> = {};
   const persistenceFailedCoins = new Set<string>();
@@ -507,6 +508,7 @@ export async function syncDexDiscovery(
     continuationPending: pendingCandidates.length - completedCandidates.size,
     runBudgetMs: DEX_DISCOVERY_RUN_BUDGET_MS,
     deploymentOutcomesWritten,
+    contradictedEmptyWithheld,
     windowedCoins,
     windowedDeploymentsDeferred,
     outcomeCurrentCoins,
@@ -811,6 +813,7 @@ export async function syncDexDiscovery(
           const deploymentOutcomes = await withholdContradictedEmptyCensuses(
             db, result.deploymentOutcomes, Math.floor(Date.now() / 1000),
           );
+          contradictedEmptyWithheld += result.deploymentOutcomes.length - deploymentOutcomes.length;
           const outcomesWritten = await upsertDexDeploymentOutcomes(db, deploymentOutcomes, signal, censusDiagnostics);
           deploymentOutcomesWritten += outcomesWritten;
           if (deploymentOutcomes.some((outcome) =>

@@ -427,7 +427,8 @@ describe("DEX deployment outcomes", () => {
     ]);
   });
 
-  it.each([false, true])("attributes clean flips and preserves fresh staged contradictions (%s)", async (fresh) => {
+  it.each([[false, null], [true, null], [true, 10_000], [true, 0]])(
+    "attributes clean flips and preserves fresh staged contradictions (fresh=%s, TVL=%s)", async (fresh, tvlUsd) => {
     const { sqlite, db } = fixtures.open();
     const flippedAddress = "0x0000000000000000000000000000000000000002";
     const alreadyEmptyAddress = "0x0000000000000000000000000000000000000003";
@@ -447,14 +448,18 @@ describe("DEX deployment outcomes", () => {
         { ...deployment, provider: "dexscreener", status: "failure", retryable: true },
       ]),
     });
-    await upsertStagedPools(db, [stagedPool({ baseToken: flippedAddress, source: "gecko_terminal", refreshedAt: fresh ? nowSec - 60 : 1 })]);
+    await upsertStagedPools(db, [stagedPool({
+      baseToken: flippedAddress, source: "gecko_terminal", tvlUsd, refreshedAt: fresh ? nowSec - 60 : 1,
+    })]);
     const outcomes = await withholdContradictedEmptyCensuses(db, candidates, nowSec);
     await upsertDexDeploymentOutcomes(db, outcomes, undefined, diagnostics);
 
-    expect(sqlite.prepare("SELECT outcome FROM dex_deployment_outcomes WHERE contract_address = ?").get(flippedAddress))
-      .toEqual({ outcome: fresh ? "observed_pools" : "verified_no_pools" });
+    const contradicted = fresh && tvlUsd !== 0;
+    expect(sqlite.prepare("SELECT outcome, observed_at FROM dex_deployment_outcomes WHERE contract_address = ?").get(flippedAddress))
+      .toEqual(contradicted ? { outcome: "observed_pools", observed_at: 50 }
+        : { outcome: "verified_no_pools", observed_at: nowSec });
     expect(diagnostics.censusFlipReadFailed).toBe(false);
-    expect(diagnostics.censusFlips).toEqual(fresh ? [] : [{
+    expect(diagnostics.censusFlips).toEqual(contradicted ? [] : [{
       stablecoinId: "test",
       chain: "ethereum",
       address: flippedAddress,

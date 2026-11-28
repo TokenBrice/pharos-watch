@@ -8,7 +8,7 @@ import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { CurveStableswapPlainAdmissionDiagnostic, LiquidityFallbackCounters, LiquidityMetrics, SourcePoolGraph, FullScoreResult, GlobalAgg } from "./types";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { DexMarketMark } from "../../lib/dex-api-token-pricing";
-import { createDexMeasuredValuationAdmission, DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE } from "../measured-execution/valuation-admission";
+import { createDexMeasuredValuationAdmission, DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "../measured-execution/valuation-admission";
 import { isCurveCompositeAdapterProfileId, matchesCurveCompositeTarget } from "@shared/lib/curve-composite-policies";
 import { buildMeasuredPoolDirectionKey } from "../measured-execution/inventory";
 import { applyDexMeasuredExecutionGate, buildDexMeasuredExecutionRetainedRoutePools, joinDexMeasuredExecutionEvidence, loadDexMeasuredExecutionJoinEvidence, releaseDexMeasuredExecutionProofFields, stripDexMeasuredExecutionInternalFields, type DexMeasuredExecutionJoinDiagnostics } from "../measured-execution/join";
@@ -199,9 +199,9 @@ export async function computeStablecoinScores(
   const routeObservedAt = Math.max(0, Math.floor(routeObservedAtSec));
   const valuation = createDexMeasuredValuationAdmission(routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks);
   const valuationRejections = new Map<string, Map<string, string>>();
-  function rememberValuationRejection(target: DexMeasuredExecutionTarget): true {
+  function rememberValuationRejection(target: DexMeasuredExecutionTarget, reason = DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE): true {
     const pools = valuationRejections.get(target.stablecoinId) ?? new Map();
-    pools.set(canonicalExitRouteScopedKey(target.chain, target.poolId), DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE);
+    pools.set(canonicalExitRouteScopedKey(target.chain, target.poolId), reason);
     valuationRejections.set(target.stablecoinId, pools);
     return true;
   }
@@ -517,6 +517,7 @@ export async function computeStablecoinScores(
     evidence: joinEvidence,
     nowSec: routeObservedAt,
     rejectsQuotedTarget,
+    onCurveFiatValuationRejected: (target) => rememberValuationRejection(target, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE),
   });
   const retainedMeasuredRoutePools = buildDexMeasuredExecutionRetainedRoutePools({
     poolsByStablecoin: preparedRetainedPools,
@@ -576,10 +577,9 @@ export async function computeStablecoinScores(
         removalEvidence.poolReasons.set(canonicalExitRouteScopedKey(pool.chain, pool.poolId), `invalid-model:${issues[0]}`);
       },
     });
-    const rejectedPools = valuationRejections.get(id);
-    if (rejectedPools?.size) {
-      baseRouteResult.coverage.unsupportedReasons[DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE] = rejectedPools.size;
-      for (const [key, reason] of rejectedPools) removalEvidence.poolReasons.set(key, reason);
+    for (const [key, reason] of valuationRejections.get(id) ?? []) {
+      incrementReason(baseRouteResult.coverage.unsupportedReasons, reason);
+      removalEvidence.poolReasons.set(key, reason);
     }
     for (const route of baseRouteResult.observations) {
       if (route.evidenceKind !== "reserve-based-amm-simulation" || route.scope.kind !== "chain-contract" ||

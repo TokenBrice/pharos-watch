@@ -440,6 +440,25 @@ describe("buildCurveStableswapExecutionModel", () => {
     })).toBeNull();
     expect(noMarkRejected.has("cadd-cad-digital")).toBe(true);
 
+    // Reviewed fiat-market Curve pools keep an unproved descriptor during FX closure so
+    // join/sync can enforce quote-level independent marks without dropping eligible <2h quotes.
+    const CJPY = "0x1cfa5641c01406ab8ac350ded7d735ec41298372";
+    const cjpyTarget = buildCurveCryptoSwapMeasuredExecutionTarget({
+      curveData: entry({
+        poolAddress: "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0", apiIsBroken: false, registryId: "factory-twocrypto",
+        executionCoins: [
+          { address: CRVUSD, symbol: "crvUSD", decimals: 18, balance: 250_000, usdPrice: 1 },
+          { address: CJPY, symbol: "CJPY", decimals: 18, balance: 39_000_000, usdPrice: 0.0064 },
+        ],
+      }),
+      chain: "ethereum", stablecoinId: "crvusd-curve",
+      chainAddressToId: new Map([[`ethereum:${CRVUSD}`, "crvusd-curve"], [`ethereum:${CJPY}`, "cjpy-yamato"]]),
+      stablecoinPriceById: Object.assign(new Map([["crvusd-curve", 1]]), { marketMarks: new Map<string, DexMarketMark>() }),
+      retainedTvlUsd: 500_000, capturedAt: saturdaySec,
+    });
+    expect(cjpyTarget?.tokenOut.trackedAssetId).toBe("cjpy-yamato");
+    expect(cjpyTarget?.tokenOut.marketMark).toBeUndefined();
+
     // Guardrail: open-session depegged USD coin without canonical price keeps Curve usdPrice (never $1.00).
     const pmUsdTarget = buildCurveCryptoSwapMeasuredExecutionTarget({
       curveData: entry({
