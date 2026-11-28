@@ -2,14 +2,16 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
 import { SolanaDexBankCaptureSchema, type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
 import nativeFixture from "../../dex-liquidity/__tests__/fixtures/whirlpool-slot-449058549.json";
 import { decodeWhirlpool } from "../../dex-liquidity/solana/whirlpool-quote";
-import { createDexMeasuredValuationAdmission } from "../valuation-admission";
+import { createDexMeasuredValuationAdmission, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, hasCurveFiatMarketValuation } from "../valuation-admission";
 import { buildFxReferenceClosureMarks } from "../../../lib/dex-api-token-pricing";
 import { buildMeasuredExecutionTargetValue, buildNativeDexExecutionTarget } from "../inventory";
 import { captureNativeDexPublisherFence, loadCurrentNativeDexGeneration, publishNativeDexGeneration, pruneNativeDexGenerations } from "../native-generation-store";
-import { loadNativeDexExecutionDiagnostic } from "../join";
+import { joinDexMeasuredExecutionEvidence, loadNativeDexExecutionDiagnostic } from "../join";
+import { CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, encodeCurveCryptoSwapGetDy } from "../curve-cryptoswap";
 
 import {
   DEX_MEASURED_FRESHNESS_MAX_SEC,
@@ -29,6 +31,7 @@ import {
 } from "../persistence";
 import { buildDexMeasuredExecutionProfile } from "../profiles";
 import { makeV3Target } from "./measured-execution.test-support";
+import { makeJoinPool } from "./join.test-support";
 import { databases, evidenceDb, seedGeneration, seedMeasuredProducerAttempt } from "./persistence.test-support";
 
 afterEach(() => databases.closeAll());
@@ -446,6 +449,87 @@ describe("measured execution durable publication", () => {
 });
 
 describe("measured execution last-known-good selection", () => {
+  it.each([
+    ["crvusd-curve", "cjpy-yamato", "0xca546ae6c3b2bb9fba2b6e5eeb0881097cece5b0"],
+    ["frxusd-frax", "krwq-iq", "0x26d85588b9ed20aba4fa8fb9b3c8977c4aad133c"],
+  ] as const)("scores both %s/%s directions after hourly mark-age misses", async (usdId, fiatId, address) => {
+    const { db, sqlite } = databases.open();
+    const capturedAt = Date.parse("2026-11-27T12:16:00Z") / 1000;
+    const reason = DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
+    const { targetId: _baseTargetId, ...base } = fixtureTarget("ethereum");
+    const prices = Object.assign(new Map([[fiatId, 0.01]]), { marketMarks: new Map([[fiatId, {
+      priceUsd: 0.01, source: "coingecko", observedAtSec: capturedAt - 360, observedAtMode: "upstream" as const,
+      upstreamKeys: ["ethereum:0x1111111111111111111111111111111111111111"],
+    }]]) });
+    const usd = { ...base.tokenIn, trackedAssetId: usdId };
+    const fiat = { ...base.tokenOut, trackedAssetId: fiatId, referencePriceUsd: 0.02 };
+    const descriptors = [false, true].map((reverse) => ({
+      ...base, poolId: `ethereum:${address}`, protocol: "curve", feePips: undefined,
+      adapterProfileId: CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID, capturedAt,
+      stablecoinId: reverse ? fiatId : usdId, tokenIn: reverse ? fiat : usd, tokenOut: reverse ? usd : fiat,
+      retainedPoolPriceUsd: reverse ? fiat.referencePriceUsd : usd.referencePriceUsd,
+    }));
+    const targets = descriptors.map((descriptor) =>
+      buildMeasuredExecutionTargetValue(descriptor, { tokenIn: prices, tokenOut: prices }));
+    for (const minute of [4, 19, 34, 49]) {
+      const quotedAt = capturedAt + minute * 60;
+      const quoteGenerationId = `quotes-${minute}`;
+      const rows = targets.map((target, inputIndex) => {
+        const admitted = hasCurveFiatMarketValuation(target, capturedAt, quotedAt);
+        expect(admitted).toBe(minute <= 19);
+        if (!admitted) return { target, status: "failed" as const, failureReason: reason };
+        const points = [1_000, 100_000].map((notional) => {
+          const amountInRaw = BigInt(notional * (inputIndex === 0 ? 1e6 : 1e8));
+          const amountOutRaw = BigInt(notional * (inputIndex === 0 ? 1e8 : 1e6));
+          return {
+            amountInRaw: String(amountInRaw), amountOutRaw: String(amountOutRaw),
+            callData: encodeCurveCryptoSwapGetDy({ inputIndex: inputIndex as 0 | 1, outputIndex: inputIndex === 0 ? 1 : 0, amountInRaw }),
+            returnData: `0x${amountOutRaw.toString(16).padStart(64, "0")}`,
+            inputUsd: notional, outputUsd: notional, costBps: 0, passesCostBound: true,
+          };
+        });
+        return { target, profile: buildDexMeasuredExecutionProfile({
+          target, quotedAt, quoteGenerationId, targetGenerationId: "targets-16", points,
+          blockNumber: 1, blockHash: `0x${"ab".repeat(32)}`,
+          endpointAddress: address, endpointCodeHash: `0x${"cd".repeat(32)}`,
+        }) };
+      });
+      seedGeneration(sqlite, { generationId: quoteGenerationId, targetGenerationId: "targets-16",
+        publishedAt: quotedAt, state: minute === 49 ? "published" : "superseded", rows });
+    }
+    for (const hours of [1, 4]) {
+      const nowSec = capturedAt + hours * 3600;
+      const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, nowSec, undefined, { deferProfiles: true });
+      const rejected = vi.fn();
+      for (const descriptor of descriptors) {
+        const target = buildMeasuredExecutionTargetValue({ ...descriptor, capturedAt: nowSec });
+        const pool = makeJoinPool(target, { poolType: "curve-cryptoswap" });
+        joinDexMeasuredExecutionEvidence({ nowSec, evidence, poolsByStablecoin: new Map([[target.stablecoinId, [pool]]]),
+          onCurveFiatValuationRejected: rejected });
+        const routes = buildP4DexExitRouteObservations({ stablecoinId: target.stablecoinId, retainedPools: [pool], observedAt: nowSec });
+        if (hours === 1) {
+          expect(evidence?.byTargetId.get(target.targetId)).toMatchObject({
+            quoteGenerationId: "quotes-19", latestFailureReason: reason,
+            observationHistory: { successfulObservationCount: 2, latestOperationalFailureAt: capturedAt + 49 * 60 },
+          });
+          expect(routes.observations[0]).toMatchObject({ observedAt: capturedAt + 19 * 60 });
+          expect(routes.observations[0]?.executableUsd).toBeGreaterThan(0);
+        } else {
+          expect(routes.observations).toEqual([]);
+          expect(rejected).toHaveBeenCalledWith(expect.objectContaining({ poolId: target.poolId, stablecoinId: target.stablecoinId }));
+        }
+      }
+    }
+    sqlite.exec(`UPDATE dex_measured_execution_quotes SET quote_profile_json = json_remove(quote_profile_json,
+      '$.tokenIn.marketMark.valuationPolicy', '$.tokenOut.marketMark.valuationPolicy') WHERE generation_id = 'quotes-19'`);
+    const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, capturedAt + 3600);
+    for (const target of targets) {
+      expect(evidence?.byTargetId.get(target.targetId)).toMatchObject({
+        quoteGenerationId: "quotes-4", observationHistory: { successfulObservationCount: 1 },
+      });
+    }
+  });
+
   it.each([false, true])("refuses retained number-only JSON without renewing it (deferred=%s)", async (deferProfiles) => {
     const target = fixtureTarget("ethereum");
     const profile = fixtureProfile(target, {

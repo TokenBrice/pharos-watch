@@ -12,6 +12,7 @@ import { getAdmittedDexMarketMark, getClosedReferenceDexValuation, getMeasuredTo
 import { logWorkerEvent } from "../../lib/structured-log";
 import { getDexMeasuredExecutionDeployment, isTickSpacingQuoterV2Profile, type DexMeasuredExecutionDeployment } from "./registry";
 import { normalizeEvmAddress } from "../../lib/evm-selectors";
+import { getCurveFiatMarketAssetId, hasIndependentCurveFiatMarkProvenance } from "./valuation-admission";
 // Alias the canonical key builder locally instead of importing token-resolution's
 // wrapper: that import closed a module cycle (dex-liquidity/types -> inventory ->
 // token-resolution -> types) flagged by check:shared-cycles.
@@ -117,17 +118,30 @@ export function buildMeasuredExecutionTargetValue(
   input: Omit<DexMeasuredExecutionTarget, "schemaVersion" | "targetId">,
   valuation?: { tokenIn?: DexValuationPrices; tokenOut?: DexValuationPrices },
 ): DexMeasuredExecutionTarget {
+  const fiatMarketAssetId = getCurveFiatMarketAssetId(input);
   function withMarketMark(leg: "tokenIn" | "tokenOut") {
     const token = input[leg];
     const id = token.trackedAssetId;
     if (!id) return token;
-    const mark = getClosedReferenceDexValuation(valuation?.[leg], id, input.capturedAt)?.mark ??
-      getAdmittedDexMarketMark(valuation?.[leg], id, input.capturedAt);
+    const prices = valuation?.[leg];
+    const closure = getClosedReferenceDexValuation(prices, id, input.capturedAt);
+    if (id === fiatMarketAssetId) {
+      const mark = closure ? closure.mark : getAdmittedDexMarketMark(prices, id, input.capturedAt);
+      const { marketMark: _marketMark, ...descriptor } = token;
+      const poolKey = canonicalExitRouteAssetKey(input.chain, input.poolId);
+      if (!mark || mark.observedAtMode !== "upstream" || mark.fxReference ||
+        !hasIndependentCurveFiatMarkProvenance(id, mark, poolKey)) return descriptor;
+      return { ...descriptor, referencePriceUsd: mark.priceUsd,
+        marketMark: { stablecoinId: id, ...mark, valuationPolicy: "independent-token-market-v1" as const } };
+    }
+    const mark = closure?.mark ?? getAdmittedDexMarketMark(prices, id, input.capturedAt);
     return (mark?.observedAtMode === "upstream" || mark?.corroboration === "multi-source" || mark?.fxReference) &&
       mark.priceUsd === token.referencePriceUsd
       ? { ...token, marketMark: { stablecoinId: id, ...mark } }
       : token;
   }
+  const tokenIn = withMarketMark("tokenIn");
+  const tokenOut = withMarketMark("tokenOut");
   return {
     schemaVersion: DEX_MEASURED_TARGET_SCHEMA_VERSION,
     targetId: buildDexMeasuredExecutionTargetId({
@@ -144,8 +158,9 @@ export function buildMeasuredExecutionTargetValue(
       ...(input.hookAddress ? { hookAddress: input.hookAddress } : {}),
     }),
     ...input,
-    tokenIn: withMarketMark("tokenIn"),
-    tokenOut: withMarketMark("tokenOut"),
+    tokenIn,
+    tokenOut,
+    ...(tokenIn.referencePriceUsd !== input.tokenIn.referencePriceUsd ? { retainedPoolPriceUsd: tokenIn.referencePriceUsd } : {}),
   };
 }
 

@@ -1,6 +1,6 @@
 /** Receipt-bound bridge proofs. No selector or transaction-wide topic authorizes an exclusion. */
 import { decodeAbiParameters, decodeEventLog, encodePacked, keccak256, parseAbiItem, parseAbiParameters, toEventSelector } from "viem/utils";
-import type { MintBurnCcipBridgeDetectionConfig, MintBurnCctpBridgeDetectionConfig, MintBurnLayerZeroOftBridgeDetectionConfig } from "./mint-burn-contracts";
+import { USYC_ETHEREUM_RECEIPT_PROOF, type MintBurnCcipBridgeDetectionConfig, type MintBurnCctpBridgeDetectionConfig, type MintBurnLayerZeroOftBridgeDetectionConfig } from "./mint-burn-contracts";
 import type { MintBurnBridgeClassifiableRow, MintBurnTxContext } from "./mint-burn-bridge-classifier-types";
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
 
@@ -152,6 +152,94 @@ export function classifyOriginDollarFeeMints(
       } else if (feeVerdicts.has(transfer)) {
         row.burn_type = "review_required";
         row.burn_review_reason = "ousd-trustee-fee-unproven";
+      }
+    }
+  }
+}
+
+const USYC_TELLER_DEPOSIT = topic("Deposit(address,address,uint256,uint256)");
+const USYC_TELLER_SUBSCRIBE = topic("Subscribe(address,address,uint256,uint256,uint256,uint256)");
+const USYC_TRANSMITTED = topic("Transmitted(address,uint256,uint256,uint256,uint256,uint256,uint256,uint256,uint256)");
+
+function isUsycBridge(logs: Log[], mint: Log, burn: Log): boolean {
+  const { token, router, teller, cctp, destinationDomain } = USYC_ETHEREUM_RECEIPT_PROOF;
+  const routerWord = addressWord(router), minterWord = addressWord(cctp.tokenMinter);
+  const amount = mint.data;
+  const start = logs.indexOf(mint);
+  const [, deposit, subscribe, funding, burnAtPosition, message, cctpDeposit] = logs.slice(start, start + 7);
+  if (burn !== burnAtPosition || !deposit || !subscribe || !funding || !message || !cctpDeposit
+    || !isEvent(mint, token, BRIDGE_TOPICS.transfer, 3, 1) || mint.topics[1] !== ZERO || mint.topics[2] !== routerWord
+    || !isEvent(deposit, teller, USYC_TELLER_DEPOSIT, 3, 2) || deposit.topics[1] !== routerWord
+    || deposit.topics[2] !== routerWord || words(deposit)[1] !== amount
+    || !isEvent(subscribe, teller, USYC_TELLER_SUBSCRIBE, 3, 4) || subscribe.topics[1] !== routerWord
+    || subscribe.topics[2] !== routerWord || words(subscribe)[1] !== amount
+    || !isEvent(funding, token, BRIDGE_TOPICS.transfer, 3, 1) || funding.topics[1] !== routerWord
+    || funding.topics[2] !== minterWord || funding.data !== amount
+    || !isEvent(burn, token, BRIDGE_TOPICS.transfer, 3, 1) || burn.topics[1] !== minterWord
+    || burn.topics[2] !== ZERO || burn.data !== amount || amount === ZERO
+    || !isEvent(message, cctp.messageTransmitter, BRIDGE_TOPICS.messageSent, 1)
+    || cctpDeposit.address !== cctp.tokenMessenger || cctpDeposit.topics.length !== 4
+    || cctpDeposit.topics[1] !== addressWord(token) || cctpDeposit.topics[2] !== routerWord) return false;
+  try {
+    const { args } = decodeEventLog({ abi: [CCTP_DEPOSITS[2]], topics: cctpDeposit.topics as [`0x${string}`, ...`0x${string}`[]],
+      data: cctpDeposit.data as `0x${string}` });
+    if (args.destinationDomain !== destinationDomain || args.amount !== BigInt(amount)) return false;
+    const [messageBytes] = decodeAbiParameters(MESSAGE_SENT_DATA, message.data as `0x${string}`);
+    const header = messageBytes.slice(2, 2 + 148 * 2);
+    const body = messageBytes.slice(2 + 148 * 2);
+    // CCTP v2 source/destination domains, sender/recipient, and burn message body.
+    return header.startsWith("0000000100000000" + destinationDomain.toString(16).padStart(8, "0"))
+      && header.slice(44 * 2, 76 * 2) === addressWord(cctp.tokenMessenger).slice(2)
+      && header.slice(76 * 2, 108 * 2) === args.destinationTokenMessenger.slice(2)
+      && body.startsWith("00000001" + addressWord(token).slice(2) + args.mintRecipient.slice(2)
+        + amount.slice(2) + routerWord.slice(2))
+      && body.length >= 228 * 2;
+  } catch { return false; }
+}
+
+function isUsycFeeMint(logs: Log[], mint: Log): boolean {
+  const { token, priceReporter, feeRecipient } = USYC_ETHEREUM_RECEIPT_PROOF;
+  const mintIndex = Number(mint.logIndex);
+  const [report, duplicate] = logs.filter((log) => Number(log.logIndex) > mintIndex
+    && log.address === priceReporter && log.topics[0] === USYC_TRANSMITTED);
+  if (!report || duplicate || !isEvent(mint, token, BRIDGE_TOPICS.transfer, 3, 1) || mint.topics[1] !== ZERO
+    || mint.topics[2] !== addressWord(feeRecipient) || mint.data === ZERO
+    || !isEvent(report, priceReporter, USYC_TRANSMITTED, 3, 7)) return false;
+  // Transmitted indexes token and round ID. The fee is the sixth data word.
+  return report.topics[1] === addressWord(token) && words(report)[5] === mint.data;
+}
+
+/** Classify only the receipt legs of the reviewed USYC route or issuer fee. */
+export function classifyUsycEthereumReceiptRows(
+  rows: MintBurnRow[], contexts: ReadonlyMap<string, MintBurnTxContext | null>,
+): void {
+  const { token, router, priceReporter } = USYC_ETHEREUM_RECEIPT_PROOF;
+  for (const [hash, txRows] of groupRowsByTx(rows)) {
+    const context = contexts.get(hash);
+    const receipt = receiptLogs(context ?? null);
+    const logs = receipt?.every((log, index) => index === 0 || Number(log.logIndex) === Number(receipt[index - 1].logIndex) + 1)
+      ? receipt : [];
+    const zeroTransfers = logs.filter((log) => log.address === token && log.topics[0] === BRIDGE_TOPICS.transfer
+      && (log.topics[1] === ZERO || log.topics[2] === ZERO));
+    const [mint, burn] = zeroTransfers;
+    const to = context?.to?.toLowerCase();
+    const bridge = zeroTransfers.length === 2 && to === router && isUsycBridge(logs, mint, burn);
+    const fee = zeroTransfers.length === 1 && to === priceReporter && isUsycFeeMint(logs, mint);
+    const evidence = context?.supplyProofContext;
+    for (const row of txRows) {
+      const transfer = row.direction === "mint" ? mint : burn;
+      if (evidence?.success && evidence.blockNumber === row.block_number && (bridge || (fee && row.direction === "mint"))
+        && transferRows([row], transfer).length === 1 && BigInt(transfer.data).toString() === row.amount_raw) {
+        if (bridge) markBridgeTransfer(row);
+        else {
+          row.flow_type = "protocol_internal";
+          row.burn_type = null;
+          row.burn_review_reason = null;
+        }
+      } else if (row.direction === "mint") {
+        row.flow_type = "standard";
+        row.burn_type = "review_required";
+        row.burn_review_reason = "range-mint-evidence-required";
       }
     }
   }

@@ -49,6 +49,7 @@ vi.mock("../crawl-dexscreener-pools", () => ({
 vi.mock("../deployment-outcomes", () => ({
   buildFailedCrawlDeploymentOutcomes: vi.fn(() => []),
   buildStaticInaccessibleDeploymentOutcomes: vi.fn(() => []),
+  withholdContradictedEmptyCensuses: vi.fn(async (_db: D1Database, rows: unknown[]) => rows),
   upsertDexDeploymentOutcomes: vi.fn(async (_db: D1Database, rows: unknown[]) => rows.length),
 }));
 

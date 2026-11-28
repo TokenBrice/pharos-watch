@@ -17,7 +17,10 @@ import {
   type DexMeasuredExecutionValidationReason,
 } from "@shared/types/measured-execution";
 import type { DexExecutionCapabilityGate } from "@shared/types/dex-execution";
-import { DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE } from "./valuation-admission";
+import {
+  DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE,
+  getCurveFiatMarketAssetId, hasCurveFiatMarketValuation, hasQuotedCurveFiatMarketValuation,
+} from "./valuation-admission";
 import type { PoolEntry } from "../dex-liquidity/types";
 import {
   CURVE_CRYPTOSWAP_ADAPTER_PROFILE_ID,
@@ -507,6 +510,7 @@ export function buildDexMeasuredExecutionRetainedRoutePools(input: {
     const physicalPoolKey =
       `${target.stablecoinId}:${profile.chain.toLowerCase()}:${canonicalExitRouteScopedId(profile.chain, profile.poolId)}`;
     if (currentPoolKeys.has(physicalPoolKey) || retainedPoolKeys.has(physicalPoolKey) ||
+      !hasCurveFiatMarketValuation(target, target.capturedAt) ||
       input.rejectsQuotedTarget?.(target, quote.observationHistory)) continue;
     retainedPoolKeys.add(physicalPoolKey);
     const pools = retained.get(target.stablecoinId) ?? [];
@@ -555,6 +559,7 @@ export function joinDexMeasuredExecutionEvidence(input: {
   evidence: LoadedDexMeasuredQuoteEvidence | null;
   nowSec: number;
   rejectsQuotedTarget?: (target: DexMeasuredExecutionTarget, history?: LoadedDexMeasuredQuote["observationHistory"]) => boolean;
+  onCurveFiatValuationRejected?: (target: DexMeasuredExecutionTarget) => void;
 }): DexMeasuredExecutionJoinDiagnostics {
   const diagnostics: DexMeasuredExecutionJoinDiagnostics = {
     targetCount: 0,
@@ -707,13 +712,15 @@ export function joinDexMeasuredExecutionEvidence(input: {
         diagnostics.gatedCount++;
         increment(diagnostics.failuresByReason, `${target.adapterProfileId}:${reason}`);
       };
-      if (!input.evidence) {
-        fail("quote-missing");
-        continue;
-      }
-      const quote = input.evidence.byTargetId.get(target.targetId);
+      const fiatMarketAssetId = getCurveFiatMarketAssetId(target);
+      const failCurveFiatValuation = () => {
+        input.onCurveFiatValuationRejected?.(target);
+        fail("invalid-observation", DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE);
+      };
+      const quote = input.evidence?.byTargetId.get(target.targetId);
       if (!quote) {
-        fail("quote-missing");
+        if (fiatMarketAssetId) failCurveFiatValuation();
+        else fail("quote-missing");
         continue;
       }
       if (input.rejectsQuotedTarget?.(quote.quotedTarget, quote.observationHistory)) {
@@ -722,16 +729,39 @@ export function joinDexMeasuredExecutionEvidence(input: {
       }
       const profile = materializeDexMeasuredQuoteProfile(quote);
       if (quote.status !== "measured" || !profile) {
+        if (fiatMarketAssetId &&
+          (quote.failureReason === DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE ||
+            !hasCurveFiatMarketValuation(quote.quotedTarget, quote.quotedTarget.capturedAt))) {
+          failCurveFiatValuation();
+          continue;
+        }
         fail(
           quoteFailureGateReason([quote.failureReason]),
           quote.failureReason?.trim() || undefined,
         );
         continue;
       }
+      if (fiatMarketAssetId && (
+        !hasQuotedCurveFiatMarketValuation(quote.quotedTarget, profile) ||
+        input.nowSec - profile.quotedAt > DEX_MEASURED_FRESHNESS_MAX_SEC
+      )) {
+        failCurveFiatValuation();
+        continue;
+      }
+      let comparisonTarget = target;
+      if (fiatMarketAssetId && !hasCurveFiatMarketValuation(target, target.capturedAt)) {
+        // The stage can still carry an FX estimate when the admitted market mark disappears.
+        const leg = target.tokenIn.trackedAssetId === fiatMarketAssetId ? "tokenIn" : "tokenOut";
+        comparisonTarget = {
+          ...target,
+          [leg]: { ...target[leg], referencePriceUsd: profile[leg].referencePriceUsd },
+          ...(leg === "tokenIn" ? { retainedPoolPriceUsd: profile.retainedPoolPriceUsdAtQuote } : {}),
+        };
+      }
       const genericIssues = validateDexMeasuredExecutionProfile({
         profile,
         quotedTarget: quote.quotedTarget,
-        currentTarget: target,
+        currentTarget: comparisonTarget,
         expectedTargetGenerationId: quote.targetGenerationId,
         expectedQuoteGenerationId: quote.quoteGenerationId,
         nowSec: input.nowSec,

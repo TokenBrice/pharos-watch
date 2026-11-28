@@ -14,6 +14,9 @@ import { DEX_MEASURED_QUOTE_SURFACE, DEX_MEASURED_TARGET_SURFACE, hashMeasuredTa
   latestPublishedGenerationAtOrBefore,
   loadSupersededQuoteGenerationIds, parsePersistedJson, type MeasuredQuoteGenerationDependency, type SurfaceGenerationRow } from "./generation-store";
 import { summarizeDexMeasuredExecutionHistory, type DexMeasuredExecutionHistoryCycle } from "./history";
+import {
+  DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, getCurveFiatMarketAssetId, hasQuotedCurveFiatMarketValuation,
+} from "./valuation-admission";
 // This generation-level query must cover the longest adapter-specific freshness
 // window; row admission below still applies the exact per-adapter bound.
 const DEX_MEASURED_HISTORY_LOOKBACK_MAX_SEC = DEX_MEASURED_FRESHNESS_MAX_SEC;
@@ -83,6 +86,7 @@ const OPERATIONAL_DEX_MEASURED_FAILURE_REASONS = new Set([
   "block-number-unavailable",
   "budget-deferred",
   "chain-circuit-open",
+  DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE,
   "dependency-code-unavailable",
   "block-header-unavailable",
   "block-timestamp-unavailable",
@@ -496,7 +500,8 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
         status: current.status,
         operationalFailure:
           current.status === "failed" && isOperationalDexMeasuredFailure(current.failureReason),
-        profile: current.profile,
+        profile: current.profile && hasQuotedCurveFiatMarketValuation(current.quotedTarget, current.profile)
+          ? current.profile : null,
       },
     ]);
   }
@@ -506,15 +511,17 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
     if (!profileJson) return;
     const cycles = historyCyclesByTargetId.get(targetId);
     const currentCycle = cycles?.find((cycle) => cycle.generationId === quoteGenerationId);
-    if (currentCycle?.status === "measured" && currentCycle.profile === null) {
-      currentCycle.profile = DexMeasuredExecutionProfileSchema.parse(
+    const current = byTargetId.get(targetId);
+    if (currentCycle?.status === "measured" && currentCycle.profile === null && current) {
+      const profile = DexMeasuredExecutionProfileSchema.parse(
         parsePersistedJson(profileJson, "DEX measured deferred history profile JSON"),
       );
+      if (hasQuotedCurveFiatMarketValuation(current.quotedTarget, profile)) currentCycle.profile = profile;
     }
     currentProfileJsonByTargetId.delete(targetId);
   };
 
-  // A transport or runtime-budget failure says nothing about executable depth.
+  // Operational misses leave older eligible quotes at their original source clocks.
   // Reuse the newest still-fresh measured row for that exact target identity;
   // consumer validation below retains the original quote clock and snapshot.
   try {
@@ -618,13 +625,14 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
             recordIntegrityBarrier();
             continue;
           }
+          const admittedProfile = profile && hasQuotedCurveFiatMarketValuation(quotedTarget, profile) ? profile : null;
           recordCycle({
             generationId: row.generation_id,
             publishedAt: row.quote_published_at,
             targetCapturedAt: quotedTarget.capturedAt,
             status: row.status,
             operationalFailure: row.status === "failed" && isOperationalDexMeasuredFailure(row.failure_reason),
-            profile,
+            profile: admittedProfile,
           });
           if (row.status === "failed" && !isOperationalDexMeasuredFailure(row.failure_reason)) {
             lkgBlockedTargetIds.add(row.target_id);
@@ -633,7 +641,10 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
           const latest = byTargetId.get(row.target_id);
           if (
             row.status !== "measured" ||
-            profile === null ||
+            admittedProfile === null ||
+            (getCurveFiatMarketAssetId(quotedTarget) != null &&
+              (assessmentAtSec - admittedProfile.quotedAt > getDexMeasuredHistoryFreshnessSec() ||
+                admittedProfile.quotedAt > assessmentAtSec + 60)) ||
             lkgBlockedTargetIds.has(row.target_id) ||
             latest?.resolution === "last-known-good" ||
             (latest != null && (latest.status === "measured" || !isOperationalDexMeasuredFailure(latest.failureReason)))
@@ -644,7 +655,7 @@ export async function loadLatestPublishedDexMeasuredQuoteEvidence(
             quotedTarget,
             status: "measured",
             failureReason: null,
-            profile: options.deferProfiles ? null : profile,
+            profile: options.deferProfiles ? null : admittedProfile,
             ...(options.deferProfiles && row.quote_profile_json
               ? { deferredProfileJson: row.quote_profile_json }
               : {}),

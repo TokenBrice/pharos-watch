@@ -24,6 +24,7 @@ import { CURVE_STABLESWAP_ADAPTER_PROFILE_ID, getCurveStableSwapPolicy, type Cur
 import { getCurveStableSwapNgPolicy, type CurveStableSwapNgPoolPolicy } from "./curve-stableswap-ng";
 import { getCurveCompositePolicy, matchesCurveCompositeTarget, type CurveCompositePoolPolicy } from "@shared/lib/curve-composite-policies";
 import { getUniswapV4Deployment, type UniswapV4Deployment } from "./uniswap-v4";
+import { DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE } from "./valuation-admission";
 
 export const MEASURED_EXECUTION_RPC_REQUEST_LIMIT = 1_300;
 const RPC_ADMISSION_FRAGMENTATION_HEADROOM = 80;
@@ -240,8 +241,8 @@ export function isDexMeasuredExecutionTargetInLane(
 export function isDiagnosticDexMeasuredQuoteFailure(outcome: Pick<DexMeasuredQuoteOutcome, "status" | "failureReason" | "target">): boolean {
   return (
     outcome.status === "failed" &&
-    outcome.failureReason === "profile-validation:quote-price-mismatch" &&
-    outcome.target.tokenOut.trackedAssetId == null
+    (outcome.failureReason === DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE ||
+      (outcome.failureReason === "profile-validation:quote-price-mismatch" && outcome.target.tokenOut.trackedAssetId == null))
   );
 }
 

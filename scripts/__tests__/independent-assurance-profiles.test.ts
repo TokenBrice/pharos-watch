@@ -12,20 +12,20 @@ import { PROFILE as myrc } from "../lib/independent-assurance-profiles/myrc";
 import { PROFILE as rlusd } from "../lib/independent-assurance-profiles/rlusd";
 import { assertProfileText, prepareAssuranceExtractionText } from "../lib/independent-assurance-profiles/shared";
 
-// Extracted layout of the September 2026 examination: two examined columns,
+// Extracted layout of the October 2026 examination: two examined columns,
 // with footnote markers printed inline beside the row labels.
-const headers = "September 9, 2026         September 30, 2026";
+const headers = "October 7, 2026         October 30, 2026";
 const table = `
 ${headers}
-GUSD issued and in circulation1    39,271,895.43    38,378,754.40
+GUSD issued and in circulation1    38,211,732.26    35,602,333.53
 Market value of the reserve 2:
 Cash deposits held at U.S. regulated
-financial institutions    $ 40,042,781.84    $ 39,246,582.59
+financial institutions    $ 39,082,074.82    $ 36,572,671.12
 Net cash receivable (payable) due to
-timing and settlement differences 3    (770,886.41)    (867,828.19)
-Total Reserve    $ 39,271,895.43    $ 38,378,754.40
+timing and settlement differences 3    (870,342.56)    (970,337.59)
+Total Reserve    $ 38,211,732.26    $ 35,602,333.53
 `;
-const monthEndTotals = ["39246582.59", "-867828.19", "38378754.40", "38378754.40"];
+const monthEndTotals = ["36572671.12", "-970337.59", "35602333.53", "35602333.53"];
 
 function extracted(pattern: RegExp, text = table): string | undefined {
   const raw = text.match(pattern)?.[1];
@@ -34,19 +34,19 @@ function extracted(pattern: RegExp, text = table): string | undefined {
 
 const columnOrder = gusd.requiredText.find((check) => check.label === "examined column order")!;
 
-describe("GUSD September examination extraction", () => {
+describe("GUSD October examination extraction", () => {
   it("extracts every latest-column amount without subtracting the payable twice", () => {
-    expect(gusd.assetRows.map((row) => extracted(row.pattern))).toEqual(["38378754.40"]);
-    expect(gusd.liabilityRows.map((row) => extracted(row.pattern))).toEqual(["38378754.40"]);
-    expect(gusd.adjustments!.map((row) => extracted(row.pattern))).toEqual(["-867828.19"]);
+    expect(gusd.assetRows.map((row) => extracted(row.pattern))).toEqual(["35602333.53"]);
+    expect(gusd.liabilityRows.map((row) => extracted(row.pattern))).toEqual(["35602333.53"]);
+    expect(gusd.adjustments!.map((row) => extracted(row.pattern))).toEqual(["-970337.59"]);
     expect(gusd.reportedTotals.map((row) => extracted(row.pattern))).toEqual(monthEndTotals);
   });
 
   it("does not mix the earlier examined instant into month-end accounting", () => {
     const earlierChanged = table
-      .replaceAll("39,271,895.43", "1,234,567.89")
-      .replace("40,042,781.84", "1,334,567.89")
-      .replace("770,886.41", "100,000.00");
+      .replaceAll("38,211,732.26", "1,234,567.89")
+      .replace("39,082,074.82", "1,334,567.89")
+      .replace("870,342.56", "100,000.00");
     expect(gusd.reportedTotals.map((row) => extracted(row.pattern, earlierChanged))).toEqual(monthEndTotals);
   });
 
@@ -54,15 +54,15 @@ describe("GUSD September examination extraction", () => {
     expect(columnOrder.pattern.test(table)).toBe(true);
     expect(columnOrder.pattern.test(table.replace(
       headers,
-      "September 30, 2026         September 9, 2026",
+      "October 30, 2026         October 7, 2026",
     ))).toBe(false);
-    expect(columnOrder.pattern.test(table.replace("September 30, 2026", "October 31, 2026"))).toBe(false);
+    expect(columnOrder.pattern.test(table.replace("October 30, 2026", "October 31, 2026"))).toBe(false);
   });
 
   it.each([
-    ["(770,886.41)", "770,886.41"],
-    ["(867,828.19)", "867,828.19"],
-    ["(770,886.41)", ""],
+    ["(870,342.56)", "870,342.56"],
+    ["(970,337.59)", "970,337.59"],
+    ["(870,342.56)", ""],
   ])("withholds settlement extraction when signed column %s becomes %s", (before, after) => {
     expect(extracted(gusd.adjustments![0].pattern, table.replace(before, after))).toBeUndefined();
   });

@@ -254,9 +254,11 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     flag: `chain-tvl-drop:${chain}`, baselineValue, observedValue, acceptsLevel: true as const, retiredStablecoinId: null,
     reviewedAt: "2026-11-08T11:32:23Z", expiresAt: "2026-11-22T11:32:23Z", evidenceUrls: ["https://yields.llama.fi/pools"], reason: "fixture",
   });
-  const blast = { ...REVIEWED_CHAIN_TVL_DISPOSITIONS[0], acceptsLevel: true as const };
+  const oldBlast = { ...REVIEWED_CHAIN_TVL_DISPOSITIONS[0], observedValue: 26_138.05097650291,
+    acceptsLevel: undefined, reviewedAt: "2026-11-07T20:31:00Z", expiresAt: "2026-11-21T20:31:00Z" };
+  const blast = { ...oldBlast, acceptsLevel: true as const };
   const dispositions = [
-    ...REVIEWED_CHAIN_TVL_DISPOSITIONS, accepts("mezo", 5_292_320, 301_421), accepts("near", 17_095_846, 9_759_494),
+    oldBlast, REVIEWED_CHAIN_TVL_DISPOSITIONS[1], accepts("mezo", 5_292_320, 301_421), accepts("near", 17_095_846, 9_759_494),
     blast, { ...blast, retiredStablecoinId: "usdc-circle" },
   ];
   it.each([
@@ -302,6 +304,17 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     expect(drop.cohortDriftFlags.includes(flag)).toBe(!rebase);
     expect(drop.qualityDriftCandidates[0]?.baselineValue).toBe(reopens ? rebase ? level : baselineValue : undefined);
     expect(run(observedValue * 0.8, observedValue * 0.8, drop.qualityDriftCandidates).cohortDriftFlags).toEqual(reopens ? [flag] : []);
+  });
+
+  it.each([null, 0, Number.NaN, -1, 1])("only rebaselines reviewed zero Blast TVL (%s)", (level) => {
+    const [review] = REVIEWED_CHAIN_TVL_DISPOSITIONS;
+    const currentChainTvl: Record<string, number> = { ethereum: 1e7 };
+    if (level != null) currentChainTvl.blast = level;
+    const summary = drift({ nowSec: Date.parse(review.reviewedAt) / 1000,
+      previousCandidates: [{ flag: review.flag, baselineValue: 9_232_068.94230654, observedValue: 0, consecutiveRuns: 623 }],
+      currentChainTvl,
+    });
+    expect(summary.qualityDriftRebaselined.map((row) => row.acceptedValue)).toEqual(level == null || level === 0 ? [0] : []);
   });
 
   it.each<{ previousChainTvl: Record<string, number> | null; current: number }>([

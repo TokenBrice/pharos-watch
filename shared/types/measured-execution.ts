@@ -89,6 +89,7 @@ const DexMeasuredExecutionMarketMarkSchema = /* @__PURE__ */ (() => z.object({
   observedAtSec: z.number().int().positive(),
   observedAtMode: z.literal("upstream").optional(),
   corroboration: z.literal("multi-source").optional(),
+  valuationPolicy: z.literal("independent-token-market-v1").optional(),
   fxReference: z.object({
     pegKey: z.string().trim().min(1).max(64),
     cadence: FxSourceCadenceSchema,

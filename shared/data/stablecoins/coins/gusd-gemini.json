@@ -7,7 +7,7 @@
     "backing": "rwa-backed",
     "governance": "centralized"
   },
-  "collateral": "The August 31, 2026 BPM examination identifies cash deposits at State Street and Western Alliance Bank in segregated accounts for GUSD holders. Permitted reserve assets also include short U.S. Treasury bills and government money market funds; those eligible categories are not holdings reported at that snapshot.",
+  "collateral": "The October 30, 2026 BPM examination identifies cash deposits at State Street and Western Alliance Bank in segregated accounts for GUSD holders. Permitted reserve assets also include short U.S. Treasury bills and government money market funds; those eligible categories are not holdings reported at that snapshot.",
   "pegMechanism": "Direct 1:1 redemption through Gemini",
   "mechanismArchetype": "fiat-cash",
   "llamaId": "19",
@@ -23,18 +23,18 @@
     "attestorJurisdiction": "United States",
     "attestorLicense": "PCAOB-registered",
     "latestReport": {
-      "periodEnd": "2026-08-31",
-      "publishedAt": "2026-10-06",
+      "periodEnd": "2026-10-30",
+      "publishedAt": "2026-11-25",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol curation campaign 2026-10-09 (W4T04Frax)",
+      "reviewer": "Independent assurance report renewal 2026-11-28",
       "confidence": "verified",
       "sources": [
         {
-          "label": "BPM GUSD reserves examination - August 31, 2026; signed October 6, 2026",
-          "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/7m6P0Or1IDsjF8Nj71yoOY/aff37499c0d462e444c5e614ed065e79/Gemini_Trust_Company__LLC_-_GUSD_RR_August_2026_-_Issued.pdf"
+          "label": "BPM GUSD reserves examination - October 30, 2026, signed November 25, 2026",
+          "url": "https://assets.ctfassets.net/jg6lo9a2ukvr/3dewKBV2Jzi4MW4FLVoGO8/1e5bf557578970a9aa7ca5f9a1023046/Gemini_Trust_Company__LLC-_GUSD_RR_-_October_2026_-_Issued.pdf"
         }
       ]
     }

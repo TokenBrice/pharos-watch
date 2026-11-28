@@ -325,14 +325,15 @@ function resolveCurveCryptoSwapLegReferencePriceUsd(input: {
   sourceUsdPrice: number;
   stablecoinPriceById: DexValuationPrices | undefined;
   capturedAt: number;
+  allowClosedFallback?: boolean;
 }): number | null {
-  const { trackedAssetId, sourceUsdPrice, stablecoinPriceById, capturedAt } = input;
+  const { trackedAssetId, sourceUsdPrice, stablecoinPriceById, capturedAt, allowClosedFallback } = input;
   if (trackedAssetId) {
     const closure = getClosedReferenceDexValuation(stablecoinPriceById, trackedAssetId, capturedAt);
     if (closure != null) {
       if (closure.mark) return closure.mark.priceUsd;
       stablecoinPriceById?.closureValuationRejectedAssetIds?.add(trackedAssetId);
-      return null;
+      if (!allowClosedFallback) return null;
     }
     const canonicalPriceUsd = stablecoinPriceById?.get(trackedAssetId);
     if (canonicalPriceUsd != null && Number.isFinite(canonicalPriceUsd) && canonicalPriceUsd > 0) {
@@ -377,12 +378,14 @@ export function buildCurveCryptoSwapMeasuredExecutionTarget(input: {
     sourceUsdPrice: tokenIn.usdPrice,
     stablecoinPriceById: input.stablecoinPriceById,
     capturedAt: input.capturedAt,
+    allowClosedFallback: input.stablecoinId === policy.fiatMarketAssetId,
   });
   const outputReferencePriceUsd = resolveCurveCryptoSwapLegReferencePriceUsd({
     trackedAssetId: outputStablecoinId,
     sourceUsdPrice: tokenOut.usdPrice,
     stablecoinPriceById: input.stablecoinPriceById,
     capturedAt: input.capturedAt,
+    allowClosedFallback: outputStablecoinId === policy.fiatMarketAssetId,
   });
   if (inputReferencePriceUsd == null || outputReferencePriceUsd == null) return null;
   const poolId = canonicalExitRouteAssetKey(input.chain, poolAddress);

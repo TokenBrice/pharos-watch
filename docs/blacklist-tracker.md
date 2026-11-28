@@ -4,7 +4,7 @@ FreezeWatch tracks observed stablecoin blacklist, freeze, release and destroy ev
 
 ## Methodology And Ownership
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.64`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.65`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
 - **Public changelog:** [Blacklist Tracker history](https://pharos.watch/methodology/blacklist-tracker-changelog/)
 
 ## Public Exposure Contract
@@ -97,7 +97,7 @@ Conflicting Tron effects without proven transaction positions remain ambiguous. 
 
 ### Amount evidence
 
-An emitted destroy or seize amount is preferred. Amountless EVM freezes and releases require all affected-account transfers in the event block to reconcile exactly with balances before and after that block. Replaying transfers before the freeze or release log then proves its quantity. Ambiguous log positions, negative intermediate balances or failed reconciliation leave it unavailable. A burn-shaped transfer alone cannot prove a wipe amount; missing amounts never become zero.
+An emitted destroy or seize amount is preferred. Amountless EVM freezes and releases require all affected-account transfers in the event block to reconcile exactly with balances before and after that block. Replaying transfers before the freeze or release log then proves its quantity. Ambiguous log positions, negative intermediate balances or failed reconciliation leave it unavailable. A burn-shaped transfer alone cannot prove a wipe amount. For Ethereum PAXG and USDP, the receipt can recover an amountless `FrozenAddressWiped` when `SupplyDecreased` and a transfer to the zero address immediately follow it on the same contract. Both must name the wiped account and carry the same raw amount. Ambiguous or incomplete evidence leaves the amount unavailable.
 
 Confirmed Tron transfer replay can reconstruct an amount only with the exact freeze receipt, unique ordered transfer identities, complete pagination and a ledger reconciling exactly with balances bracketing the same solidified head. Shared-millisecond transfers need proven transaction ordering; negative intermediate balances, duplicate transfers and incomplete evidence are rejected. A provider response timestamp is not proof that indexed history is complete. Amountless Tron release (`unblacklist`) events are not replayed and remain permanently unavailable.
 

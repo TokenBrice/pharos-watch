@@ -106,6 +106,8 @@ Other continuity findings still block publication. On success, `acceptedRebaseli
 
 For a documented chain wind-down, a disposition in `REVIEWED_CHAIN_TVL_DISPOSITIONS` can set both `retiredStablecoinId` and `acceptsLevel: true`. Check independent pool coverage and confirm that the asset is still frozen. The next productive run within the 14-day review window must match the exact pre-event baseline and observe chain TVL at or below 102% of the reviewed level. It clears the matched candidate and records the level in `qualityDriftRebaselined`. Future runs compare against the new baseline and apply ordinary drift checks to further losses. [DEX liquidity drift](../dex-liquidity.md#dex-liquidity-score) documents the matching rules.
 
+A productive run can omit the chain when the disposition explicitly accepts a reviewed TVL level of zero and the other matching rules pass.
+
 ## At expiry
 
 At `nowSec >= expiresAt`, the registry ignores the acknowledgement automatically. Price gaps remain missing and their normal alert eligibility and duration gates re-arm; matched reserve exclusions stop applying and the unchanged reserve-health gates re-arm. A still-carried supply value immediately rejoins the ordinary carry count/age gate and emits `supply_carry_reviews_expired`. `*_reviews_expired` remains an informational diagnostic, while the underlying unacknowledged gap or feed can independently warn or degrade health. Invalid reviews acknowledge nothing and emit `*_reviews_invalid`. The `*_expiring` reminder disappears at expiry, including if an old payload still carries a past expiry.

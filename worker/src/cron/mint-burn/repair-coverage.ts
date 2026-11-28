@@ -182,14 +182,20 @@ export async function repairMintBurnCoverage(
   // Step by the running lane's cadence, or an hourly lane only ever leads with even offsets.
   const cadenceSec = CRON_SCHEDULE_CADENCES[input.lane === "extended"
     ? "halfHourlyMintBurnExtended" : "halfHourlyMintBurnCritical"].intervalSec;
-  const offset = gaps.length ? Math.floor(input.runTimestamp / cadenceSec) % gaps.length : 0;
+  const runIndex = Math.floor(input.runTimestamp / cadenceSec);
   const pending = (gap: MintBurnCoverageGap) => input.pendingAdmissionKeys?.has(mintBurnConfigKey(gap.config)) === true;
-  // A run that held requests back for coverage holes attempts them first, in rotation order; the first
-  // one attempted takes that allowance before peers share the rest.
+  // A run that held requests back attempts the eligible repairs first in rotation order. The first
+  // attempt gets the reserved allowance before peers share what remains.
   const lead = (gap: MintBurnCoverageGap) => options.leadKeys?.has(mintBurnConfigKey(gap.config)) === true;
   let leadAllowance = options.leadAllowance ?? 0;
-  const ordered = [...gaps.slice(offset), ...gaps.slice(0, offset)]
-    .sort((a, b) => Number(pending(a)) - Number(pending(b)) || Number(lead(b)) - Number(lead(a)));
+  // Admitted repairs precede pending repairs, with reserve-eligible repairs first in each group.
+  const priorityGroups: MintBurnCoverageGap[][] = [[], [], [], []];
+  for (const gap of gaps) priorityGroups[2 * Number(pending(gap)) + Number(!lead(gap))]!.push(gap);
+  const ordered = priorityGroups.flatMap((group) => {
+    if (group.length < 2) return group;
+    const offset = runIndex % group.length;
+    return [...group.slice(offset), ...group.slice(0, offset)];
+  });
   for (let i = 0; i < ordered.length; i++) {
     if (!stopped && i >= COVERAGE_REPAIR_MAX_CONFIGS) break;
     throwIfAborted(input.signal);

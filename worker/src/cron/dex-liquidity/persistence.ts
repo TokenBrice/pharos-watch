@@ -29,7 +29,9 @@ import { normalizeProtocol } from "./pool-helpers";
 import { getReferenceMarket, getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
 import { getDexMeasuredExecutionFreshnessMaxSec } from "@shared/types/measured-execution";
 import { canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
-import { DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE } from "../measured-execution/valuation-admission";
+import {
+  DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE, DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE, getCurveFiatMarketAssetId,
+} from "../measured-execution/valuation-admission";
 import { buildStoredChallengerPoolsJson, evaluateDexPriceChallengerPoolAdmission } from "./challenger-publish";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -430,7 +432,19 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.("empty-previous");
     return null;
   }
-  const candidateIds = new Set(candidateObservations.map((route) => route.routeId));
+  const candidateById = new Map(candidateObservations.map((route) => [route.routeId, route]));
+  const candidateIds = new Set(candidateById.keys());
+  const isRejectedFiatPool = (route: ExitRouteObservation) =>
+    route.scope.kind === "chain-contract" &&
+    valuation?.poolReasons?.get(canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId)) ===
+      DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE;
+  const cannotCarryFiatRoute = (route: ExitRouteObservation) => {
+    if (route.scope.kind !== "chain-contract") return false;
+    const { chain, contractOrPoolId: poolId } = route.scope;
+    // Prior public observations have no valuation proof, including pools absent from this inventory.
+    return isRejectedFiatPool(route) ||
+      getCurveFiatMarketAssetId({ adapterProfileId: route.adapterProfileId ?? "", chain, poolId }) != null;
+  };
   if (previous.observations.some((route) => route.scope.kind === "chain-contract" &&
     normalizeProtocol(route.scope.protocol) === "fluid" && !candidateIds.has(route.routeId))) {
     onDecision?.("fluid-route-no-longer-admitted");
@@ -444,7 +458,7 @@ export function selectStillFreshDexRouteSetHold(
     let hasClosureAffectedRoute = false;
     const budget = getDexMeasuredExecutionFreshnessMaxSec();
     for (const route of previous.observations) {
-      if (route.evidenceKind !== "measured-executable-depth") continue;
+      if (route.evidenceKind !== "measured-executable-depth" || cannotCarryFiatRoute(route)) continue;
       const poolReason = route.scope.kind === "chain-contract" ? valuation.poolReasons?.get(
         canonicalExitRouteScopedKey(route.scope.chain, route.scope.contractOrPoolId),
       ) : undefined;
@@ -473,6 +487,11 @@ export function selectStillFreshDexRouteSetHold(
       return { observations, coverage, previousBestCapacityUsd, candidateBestCapacityUsd };
     }
   }
+  const carriedNonFiat = previous.observations.filter((route) => !cannotCarryFiatRoute(route));
+  if (carriedNonFiat.length === 0) {
+    onDecision?.(DEX_MEASURED_CURVE_FIAT_VALUATION_UNAVAILABLE);
+    return null;
+  }
   if ((candidate.effectiveDepth?.unknownPoolCount ?? 0) > 0) {
     // The old coverage denominator cannot certify this generation's unresolved Fluid venues.
     onDecision?.("fluid-swap-state-unavailable");
@@ -492,44 +511,54 @@ export function selectStillFreshDexRouteSetHold(
     onDecision?.("incompatible-measured-route-policy");
     return null;
   }
-  const previousRouteIds = new Set(
-    previous.observations.map((observation) => observation.routeId),
-  );
-  const routeSetChanged = candidateObservations.some(
-    (observation) => !previousRouteIds.has(observation.routeId),
-  ) || previous.observations.some(
-    (observation) =>
-      !candidateIds.has(observation.routeId),
-  );
+  // Decline the hold if it would drop a newly admitted Curve fiat route absent from previous;
+  // appending one cannot prove prior denominator/packing invariants.
+  const previousRouteIds = new Set(previous.observations.map((route) => route.routeId));
+  if (candidateObservations.some((route) =>
+    !previousRouteIds.has(route.routeId) && cannotCarryFiatRoute(route) && !isRejectedFiatPool(route)
+  )) {
+    onDecision?.("newly-admitted-fiat-route");
+    return null;
+  }
+  // Never carry a prior Curve fiat observation: replace same-ID fiat routes in place or drop absent ones.
+  const heldObservations = previous.observations.flatMap((route) => {
+    if (!cannotCarryFiatRoute(route)) return [route];
+    const current = candidateById.get(route.routeId);
+    return current && !isRejectedFiatPool(route) ? [current] : [];
+  });
+  const routeSetChanged = carriedNonFiat.some((route) => !candidateIds.has(route.routeId));
   if (!routeSetChanged) {
     onDecision?.("ids-unchanged");
     return null;
   }
 
-  const previousBestObservation = previous.observations.find(
+  const carriedBestCapacityUsd = Math.max(0, ...carriedNonFiat.map(stressCapacityUsd));
+  const carriedBestObservation = carriedNonFiat.find(
     (observation) =>
-      stressCapacityUsd(observation) === previousBestCapacityUsd,
+      stressCapacityUsd(observation) === carriedBestCapacityUsd,
   );
   if (
-    previousBestObservation === undefined ||
-    previousBestObservation.observedAt > nowSec ||
-    nowSec - previousBestObservation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC
+    carriedBestObservation === undefined ||
+    carriedBestObservation.observedAt > nowSec ||
+    nowSec - carriedBestObservation.observedAt > DEX_ROUTE_SET_HOLD_MAX_AGE_SEC
   ) {
-    onDecision?.(previousBestObservation?.observedAt != null && previousBestObservation.observedAt > nowSec ? "prior-future" : "prior-too-old");
+    onDecision?.(carriedBestObservation?.observedAt != null && carriedBestObservation.observedAt > nowSec ? "prior-future" : "prior-too-old");
     return null;
   }
   if (
-    previousBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ||
-    candidateBestCapacityUsd > previousBestCapacityUsd * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO
+    carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ||
+    candidateBestCapacityUsd > carriedBestCapacityUsd * DEX_ROUTE_SET_HOLD_MAX_CAPACITY_RATIO
   ) {
-    onDecision?.(previousBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
+    onDecision?.(carriedBestCapacityUsd < DEX_ROUTE_SET_HOLD_MIN_PRIOR_CAPACITY_USD ? "capacity-below-floor" : "not-collapsed");
     return null;
   }
+  const heldSetModified = heldObservations.length !== previous.observations.length ||
+    heldObservations.some((route, index) => route !== previous.observations[index]);
   onDecision?.("held");
   return {
-    observations: previous.observations,
-    coverage: previous.coverage,
-    previousBestCapacityUsd,
+    observations: heldObservations,
+    coverage: heldSetModified ? { ...previous.coverage, ...publishedDexRouteCounts(heldObservations) } : previous.coverage,
+    previousBestCapacityUsd: carriedBestCapacityUsd,
     candidateBestCapacityUsd,
   };
 }
@@ -1134,7 +1163,6 @@ export async function persistScores(
       const sr = scoreResults.get(id);
       if (!sr) continue;
       const removal = routeRemovalEvidence?.get(id);
-      const rejectedAssetIds = removal?.closureValuationRejectedAssetIds;
       const heldRouteSet = selectStillFreshDexRouteSetHold(
         sr,
         currentRouteSets.get(id) ?? null,
@@ -1150,8 +1178,9 @@ export async function persistScores(
             incrementReason(exitRouteContinuity.refusedReasons, reason);
           }
         },
-        rejectedAssetIds ? {
-          stablecoinId: id, rejectedAssetIds, poolReasons: removal?.poolReasons, omittedRouteIds: removal?.omittedRouteIds,
+        removal ? {
+          stablecoinId: id, rejectedAssetIds: removal.closureValuationRejectedAssetIds ?? new Set(),
+          poolReasons: removal.poolReasons, omittedRouteIds: removal.omittedRouteIds,
         } : undefined,
       );
       const persistedScoreResult: FullScoreResult =

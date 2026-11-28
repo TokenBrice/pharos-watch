@@ -211,7 +211,7 @@ function rowKeys(rows: readonly { family: string; assetId: string; disposition: 
 
 describe("buildCurationExpiryReport evidence families", () => {
   it.each([
-    ["gusd-gemini", "2026-12-09"],
+    ["gusd-gemini", "2027-02-07"],
     ["usdc-circle", "2027-01-08"],
     ["pyusd-paypal", null],
   ] as const)("queues only report-derived assurance for %s (last admitted %s)", (assetId, date) => {
@@ -228,7 +228,7 @@ describe("buildCurationExpiryReport evidence families", () => {
     const replay = familyReplay({ extensionAssets: extension.assets, liveReserveMap: initial.liveReserveMap });
     replay.pipeline.fixedInput.clockSec = initial.clockSec;
     const sources = emptySources({ metaById });
-    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-01-19"));
+    const report = buildCurationExpiryReport(replay, 0, sources, initial.clockSec, parseCurationExpiryHorizon("2027-02-15"));
     expect(report.status).toBe("complete");
     expect(report.reserveRows).toEqual([]);
     if (date === null) {

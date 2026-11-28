@@ -6,6 +6,7 @@ import type {
   MintBurnContractConfig,
 } from "./mint-burn-contracts-types";
 import {
+  cctpBridgeDetection,
   resolveMintBurnContractConfig,
   uniqueChainIds,
 } from "./mint-burn-contracts-helpers";
@@ -48,9 +49,31 @@ export function validateMintBurnBridgeDetection(d: MintBurnBridgeDetectionConfig
   }
 }
 
-export const MINT_BURN_CONFIGS: MintBurnContractConfig[] = MINT_BURN_CONFIG_SPECS.map(
-  resolveMintBurnContractConfig,
-);
+const usycCctp = cctpBridgeDetection([], "usyc-hashnote");
+const usycCctpV2 = usycCctp.protocol === "cctp" && usycCctp.deployments.find(({ version }) => version === 2);
+if (!usycCctpV2) throw new Error("Expected Ethereum CCTP v2 deployment for USYC");
+
+export const USYC_ETHEREUM_RECEIPT_PROOF = {
+  decoderVersion: 1,
+  token: "0x136471a34f6ef19fe571effc1ca711fdb8e49f2b",
+  router: "0x231d51f23dad8a58b867c47884e88e6e122f3f12",
+  teller: "0xee35f963bfc71b51ec95147f26c030d674ea30e6",
+  priceReporter: "0x9fde717a21c5b272b8956d3aa0c3551e1ffd23d7",
+  feeRecipient: "0xed96e247655361031aee6514cd1b89c7141b59d5",
+  cctp: usycCctpV2,
+  destinationDomain: 17,
+} as const;
+
+export function usesUsycEthereumReceiptProof(config: MintBurnContractConfig): boolean {
+  return config.stablecoinId === "usyc-hashnote" && config.chain.chainId === "ethereum" && config.decimals === 6
+    && config.contractAddress.toLowerCase() === USYC_ETHEREUM_RECEIPT_PROOF.token;
+}
+
+export const MINT_BURN_CONFIGS: MintBurnContractConfig[] = MINT_BURN_CONFIG_SPECS.map((spec) => {
+  const config = resolveMintBurnContractConfig(spec);
+  // Include the receipt decoder identity in just this deployment's scan fingerprint.
+  return usesUsycEthereumReceiptProof(config) ? { ...config, usycReceiptProof: USYC_ETHEREUM_RECEIPT_PROOF } : config;
+});
 
 export function collectMintBurnBridgeValidationErrors(
   configs: readonly MintBurnContractConfig[],

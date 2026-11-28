@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
   mintBurnEventInsertBinds,
@@ -86,6 +87,7 @@ import { MintBurnRun } from "../mint-burn/run";
 import { getMintBurnFinalizedHead, mintBurnAlchemyEndpoint } from "../../lib/mint-burn-pipeline/rpc";
 import { mintBurnScanFingerprint } from "../../lib/mint-burn-pipeline/scan-coverage";
 import { syncMintBurnConfig } from "../mint-burn/sync-config";
+import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
 import { batchExecute } from "../../lib/db";
 import { recalcAffectedHours } from "../../lib/mint-burn-pipeline/persistence";
@@ -99,6 +101,7 @@ import {
 import { createBudget, decodeUint256AtSlotOrNull } from "../../lib/evm-logs";
 import * as mintBurnConservation from "../../lib/mint-burn-conservation";
 import * as coverageRepair from "../mint-burn/repair-coverage";
+import * as supplyRepair from "../mint-burn/repair-supply-proofs";
 import * as phases from "../mint-burn/run-configs";
 import type * as DbModule from "../../lib/db";
 import type * as PersistenceModule from "../../lib/mint-burn-pipeline/persistence";
@@ -900,24 +903,61 @@ describe("syncMintBurn", () => {
       .toEqual([{ key: aggregateKey }]);
   });
 
-  it("reserves extended live requests only for a coverage hole", async () => {
-    const live = phases.runMintBurnConfigPhase, seen: number[][] = [];
-    for (const [lane, hole] of [["extended", false], ["extended", true], ["critical", true]] as const) {
+  it("reserves extended requests for a rotating proof-only repair when admitted holes are absent", async () => {
+    const live = phases.runMintBurnConfigPhase;
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, _contract, _topics, _from, to, budget) => {
+      budget.count++;
+      return mintBurnScanResult(to);
+    });
+    for (const [lane, hole, proof] of [["extended", false, false], ["extended", false, true],
+      ["extended", true, true], ["critical", true, true]] as const) {
       const { sqlite, db } = sqliteFixtures.open();
       seedMintBurnAdmissions(sqlite, MINT_BURN_CONFIGS);
-      const config = MINT_BURN_CONFIGS[lane === "critical" ? 0 : 1]!;
-      vi.spyOn(coverageRepair, "loadMintBurnCoverageGaps").mockResolvedValue(hole ? [{ config, fromBlock: 1, toBlock: 9e9 }] : []);
+      const config = MINT_BURN_CONFIGS[1]!, proofConfig = { ...config, contractAddress: "0x" + "01".repeat(20) };
+      const fromBlock = 21_999_999, toBlock = 22_000_000;
+      vi.spyOn(coverageRepair, "loadMintBurnCoverageGaps").mockResolvedValue(hole ? [{ config, fromBlock, toBlock }] : []);
+      vi.spyOn(supplyRepair, "loadMintBurnSupplyProofRepairRanges").mockResolvedValue(proof
+        ? [{ config: proofConfig, fromBlock, toBlock }] : []);
       const repair = vi.spyOn(coverageRepair, "repairMintBurnCoverage");
-      let at = 0;
-      vi.spyOn(phases, "runMintBurnConfigPhase").mockImplementation((input) => (at = input.budget.limit, live(input)));
+      let limit = 0;
+      vi.spyOn(phases, "runMintBurnConfigPhase").mockImplementation(async (input) => {
+        limit = input.budget.limit;
+        const result = await live(input);
+        input.budget.count = limit - phases.MINT_BURN_REQUEST_RESERVE;
+        return result;
+      });
       const meta = JSON.parse((await syncMintBurn(db, "alchemy-key", { lane })).metadata), options = repair.mock.lastCall![4];
-      seen.push([at, meta.budgetLimit, meta.budgetUsed, options?.leadKeys?.size ?? 0, options?.leadAllowance ?? 0]);
+      const reserve = lane === "extended" && proof;
+      expect([limit, meta.budgetLimit, options?.leadAllowance ?? 0]).toEqual(reserve ? [188, 200, 12] : [200, 200, 0]);
+      expect(meta.budgetUsed).toBeLessThanOrEqual(200);
+      if (reserve) {
+        const key = `ethereum-${(hole ? config : proofConfig).contractAddress}`;
+        expect([...options!.leadKeys!]).toEqual([key]);
+        expect(meta.coverageRepairs[0]).toMatchObject({ key, attempted: true, requestBudgetLimit: 12 });
+        expect(meta.coverageRepairs[0].requestBudgetUsed).toBeGreaterThan(0);
+      }
     }
-    // The live scan sees a lower limit, restored after it; the repair pass gets the hole and the allowance.
-    expect(seen[0]!.slice(0, 2)).toEqual([200, 200]);
-    expect(seen[1]).toEqual([188, 200, seen[0]![2], 1, 12]);
-    // The critical lane never reserves.
-    expect([seen[2]![0], seen[2]![3]]).toEqual([200, 0]);
+  });
+
+  it("rotates two admitted repair leaders independently of eight pending repairs", async () => {
+    const configs = Array.from({ length: 10 }, (_, index) => ({
+      ...MINT_BURN_CONFIGS[1]!, contractAddress: "0x" + (index + 1).toString(16).padStart(40, "0"),
+    }));
+    const keys = configs.map(mintBurnConfigKey);
+    const gaps = configs.map((config) => ({ config, fromBlock: 21_999_999, toBlock: 22_000_000 }));
+    const input: Parameters<typeof coverageRepair.repairMintBurnCoverage>[0] = {
+      db: makeDb(), configs, lane: "extended", jobName: "sync-mint-burn-extended",
+      pendingAdmissionKeys: new Set(keys.slice(2)), budget: { count: 188, limit: 200 },
+      chainContexts: new Map(), runTimestamp: 0, priceContext: { priceObservations: new Map(), priceHistory: new Map() },
+      lastBlocksAfterRun: new Map(), pendingCursorUpdates: new Map(), affectedHours: new Map(),
+      maxScanRange: 50_000, criticalConfigBudgetLimit: 150, extendedConfigBudgetLimit: 25,
+    };
+    for (let run = 0; run < 10; run++) {
+      input.runTimestamp = run * CRON_SCHEDULE_CADENCES.halfHourlyMintBurnExtended.intervalSec;
+      const repairs = await coverageRepair.repairMintBurnCoverage(input, gaps, [], new Map(),
+        { leadKeys: new Set(keys.slice(0, 2)), leadAllowance: 12 });
+      expect(repairs.slice(0, 3).map(({ key }) => key)).toEqual([keys[run % 2], keys[1 - run % 2], keys[2 + run % 8]]);
+    }
   });
 
   it("emits nullPriceBacklog and roundtripsBacklogSaturated in metadata", async () => {

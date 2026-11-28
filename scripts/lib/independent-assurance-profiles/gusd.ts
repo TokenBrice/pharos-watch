@@ -7,13 +7,14 @@ export const PROFILE: CompilerProfile = {
   // delivery collection (space jg6lo9a2ukvr, content_type=gusdAttestation,
   // newest first) that powers the /dollar attestation list. The delivery token
   // is public client-bundle configuration, not a secret, and is the reviewed
-  // official index. Newest entry: September 30, 2026, resolving to the BPM
-  // examination signed October 29, 2026 below.
+  // official index. The October 31 index entry points to the October 30
+  // BPM examination.
   officialIndexUrl: "https://cdn.contentful.com/spaces/jg6lo9a2ukvr/entries?access_token=AIRFWcFNIs83Nw7SKtdz1wLW9j94yxYlS5ef5qHGo8A&content_type=gusdAttestation&order=-fields.reportDate&limit=1000&include=1",
-  reportUrl: "https://assets.ctfassets.net/jg6lo9a2ukvr/3HYXlAhHtWfLDSCry4eiyI/d7096b458d345243a4aa786b6bb86c6e/Gemini_Trust_Company__LLC_-_GUSD_Reserves_Report_September_2026_-_Issued.pdf",
-  reportDate: "2026-09-30",
-  reportAsOf: "2026-09-30T17:00:00-04:00",
+  reportUrl: "https://assets.ctfassets.net/jg6lo9a2ukvr/3dewKBV2Jzi4MW4FLVoGO8/1e5bf557578970a9aa7ca5f9a1023046/Gemini_Trust_Company__LLC-_GUSD_RR_-_October_2026_-_Issued.pdf",
+  reportDate: "2026-10-30",
+  reportAsOf: "2026-10-30T17:00:00-04:00",
   reportTimeZone: "Eastern Daylight Time (UTC-4)",
+  reportIssuedAt: "2026-11-25T23:59:00-08:00",
   attestor: "BPM LLP",
   engagement: "Independent accountants' examination under AICPA attestation standards",
   conclusion: "unmodified",
@@ -21,7 +22,7 @@ export const PROFILE: CompilerProfile = {
   // The Reserve (market value) is gross cash deposits less a net timing and
   // settlement difference. Reported totals must equal the asset sum, so the
   // net reserve is the asset row and the gross/receivable bridge is pinned via
-  // reportedTotals and recorded as an adjustment. Latest (September 30) column only.
+  // reportedTotals and recorded as an adjustment. Latest (October 30) column only.
   assetRows: [
     {
       code: "cash-deposits",
@@ -45,12 +46,14 @@ export const PROFILE: CompilerProfile = {
   ],
   requiredText: [
     { label: "BPM letterhead", pattern: /bpm\.com|bpm@bpm\.com/ },
-    { label: "examined instants", pattern: /as of September 9, 2026, and as of September 30, 2026/ },
+    { label: "examined instants", pattern: /as of October 7, 2026, and as of October 30, 2026/ },
     { label: "AICPA attestation standards", pattern: /attestation standards established by the American Institute of\s+Certified Public Accountants/ },
-    { label: "unmodified opinion", pattern: /In our opinion, Management.s Assertion that the Company complied with the requirements of item 3\(a\) of the DFS\s+Letter as of September 9, 2026, and as of September 30, 2026, is fairly stated, in all material respects/ },
+    { label: "unmodified opinion", pattern: /In our opinion, Management.s Assertion that the Company complied with the requirements of item 3\(a\) of the DFS\s+Letter as of October 7, 2026, and as of October 30, 2026, is fairly stated, in all material respects/ },
+    { label: "signed November 25", pattern: /San Francisco, California\s+November 25, 2026/ },
+    { label: "reserve depositories", pattern: /cash deposits at State Street and Western Alliance Bank/ },
     { label: "5pm Eastern end of day", pattern: /5pm Eastern Time/ },
     { label: "NYDFS DFS letter", pattern: /New York\s+State Department of Financial Services/ },
-    { label: "examined column order", pattern: /^\s*September 9, 2026\s+September 30, 2026\s*$/m },
+    { label: "examined column order", pattern: /^\s*October 7, 2026\s+October 30, 2026\s*$/m },
     { label: "negative settlement pair", pattern: /timing and settlement differences\s*\d*\s+\([\d,]+\.\d+\)\s+\([\d,]+\.\d+\)/ },
   ],
   rejectedText: [
@@ -58,25 +61,25 @@ export const PROFILE: CompilerProfile = {
   ],
   reportedTotals: [
     {
-      label: "cash deposits (September 30)",
-      expected: "39246582.59",
+      label: "cash deposits (October 30)",
+      expected: "36572671.12",
       pattern: /Cash deposits held at U\.S\. regulated\s*\n\s*financial institutions\s+\$\s*[0-9][0-9,]*\.[0-9]+\s+\$\s*([0-9][0-9,]*\.[0-9]+)/,
     },
     {
-      label: "net settlement difference (September 30)",
-      expected: "-867828.19",
+      label: "net settlement difference (October 30)",
+      expected: "-970337.59",
       pattern: /Net cash receivable \(payable\) due to\s*\n\s*\d*\s*timing and settlement differences\s*\d*\s+\([0-9][0-9,]*\.[0-9]+\)\s+(\([0-9][0-9,]*\.[0-9]+\))/,
     },
     {
       label: "Total Reserve",
-      expected: "38378754.40",
+      expected: "35602333.53",
       pattern: /^\s*Total Reserve\s+\$?\s*[0-9][0-9,]*\.[0-9]+\s+\$?\s*([0-9][0-9,]*\.[0-9]+)\s*$/m,
     },
-    { label: "GUSD issued and in circulation", expected: "38378754.40", pattern: /^\s*GUSD issued and in circulation\d*\s+\$?[0-9][0-9,]*\.[0-9]+\s+([0-9][0-9,]*\.[0-9]+)\s*$/m },
+    { label: "GUSD issued and in circulation", expected: "35602333.53", pattern: /^\s*GUSD issued and in circulation\d*\s+\$?[0-9][0-9,]*\.[0-9]+\s+([0-9][0-9,]*\.[0-9]+)\s*$/m },
   ],
-  reportedAssetTotal: "38378754.40",
-  computedAssetTotal: "38378754.40",
-  reportedLiabilityTotal: "38378754.40",
+  reportedAssetTotal: "35602333.53",
+  computedAssetTotal: "35602333.53",
+  reportedLiabilityTotal: "35602333.53",
   // Parenthesized figures denote the net payable; normalize to a signed decimal.
   normalizeAmount: (raw) => {
     const negative = raw.startsWith("(") && raw.endsWith(")");

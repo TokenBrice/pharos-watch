@@ -103,9 +103,15 @@ function target() {
 async function runV4ProofScenario({
   amountOutRaw,
   quoteSuccess = true,
+  measuredTarget = target(),
+  notionals = DEMANDED_GRID_USD,
+  sqrtPriceX96 = 2n ** 96n,
 }: {
-  amountOutRaw: bigint;
+  amountOutRaw: bigint | ((amountIn: bigint) => bigint);
   quoteSuccess?: boolean;
+  measuredTarget?: ReturnType<typeof target>;
+  notionals?: readonly number[];
+  sqrtPriceX96?: bigint;
 }): Promise<{
   target: ReturnType<typeof target>;
   quotes: readonly [
@@ -115,7 +121,6 @@ async function runV4ProofScenario({
   ];
   profile: ReturnType<typeof buildDexMeasuredExecutionProfile>;
 }> {
-  const measuredTarget = target();
   const deployment = getUniswapV4Deployment("ethereum");
   if (!deployment) throw new Error("missing V4 deployment");
   const poolManagerAbi = parseAbi([
@@ -133,7 +138,7 @@ async function runV4ProofScenario({
     parseAbiParameters(
       "uint160 sqrtPriceX96,int24 tick,uint24 protocolFee,uint24 lpFee",
     ),
-    [2n ** 96n, 0, 0, 100],
+    [sqrtPriceX96, 0, 0, 100],
   );
   const liquidityReturnData = encodeAbiParameters(
     parseAbiParameters("uint128 liquidity"),
@@ -162,7 +167,7 @@ async function runV4ProofScenario({
                 return encodeAbiParameters(
                   parseAbiParameters("uint256 amountOut,uint256 gasEstimate"),
                   [
-                    amountOutRaw * params.exactAmount / 1_000_000_000n,
+                    typeof amountOutRaw === "function" ? amountOutRaw(params.exactAmount) : amountOutRaw * params.exactAmount / 1_000_000_000n,
                     130_000n,
                   ],
                 );
@@ -187,7 +192,7 @@ async function runV4ProofScenario({
   });
   const quotes = await quoteUniswapV4Requests({
     blockHash: `0x${"ab".repeat(32)}`,
-    requests: DEMANDED_GRID_USD.map((inputUsd) => ({
+    requests: notionals.map((inputUsd) => ({
       target: measuredTarget,
       inputUsd,
       endpointAddress: deployment.endpointAddress,
@@ -197,7 +202,7 @@ async function runV4ProofScenario({
   });
   const binding = bindings[0];
   const exactQuotes = quotes.flatMap((quote) => quote.point ? [{ ...quote, point: quote.point }] : []);
-  if (!binding?.proof || exactQuotes.length !== DEMANDED_GRID_USD.length) {
+  if (!binding?.proof || exactQuotes.length !== notionals.length) {
     throw new Error("missing V4 proof fixture");
   }
   const profile = buildDexMeasuredExecutionProfile({
@@ -406,6 +411,27 @@ describe("hook-free Uniswap V4 measured execution", () => {
       );
     }
     expect(validateUniswapV4ProfileProof(profile)).toEqual([]);
+  });
+
+  it.each([0n, 2_000_000_000_000_000n])("bounds the XAUt/XRBG rounding allowance with extra output %s", async (extra) => {
+    const xaut = "0x68749665ff8d2d112fa859aa293f07a622782f38";
+    const xrbg = "0xfe2a78e07b35c79b91baf53bf42d9943fb167b10";
+    const { profile } = await runV4ProofScenario({
+      measuredTarget: { ...target(), stablecoinId: "xaut-tether", retainedTvlUsd: 200_000,
+        poolId: "ethereum:0x05793adaa799635214ce979818de28054a62c77823ee891383ced98efa524b24",
+        poolTokenAddresses: [xaut, xrbg],
+        tokenIn: { address: xaut, symbol: "XAUt", decimals: 6, referencePriceUsd: 3642.5382690535375, trackedAssetId: "xaut-tether" },
+        tokenOut: { address: xrbg, symbol: "XRBG", decimals: 18, referencePriceUsd: 117.12134647418893 } },
+      notionals: [1_000, 100_000],
+      sqrtPriceX96: 5_600_000n * 2n ** 96n,
+      amountOutRaw: (amountIn) => amountIn === 274_533n ? 8_537_038_683_476_593_813n : 853_708_203_792_782_134_633n + extra,
+    });
+    expect(profile.quoteProof.map((point) => point.amountInRaw)).toEqual(["274533", "27453383"]);
+    if (!extra) {
+      expect(profile.quoteProof[0]!.costBps).toBeCloseTo(1.274934, 6);
+      expect(profile.quoteProof[1]!.costBps).toBeCloseTo(1.254387, 6);
+    }
+    expect(validateUniswapV4ProfileProof(profile)).toEqual(extra ? ["non-monotonic-quote-curve"] : []);
   });
 
   it("bounds both swap directions from sqrtPriceX96", () => {

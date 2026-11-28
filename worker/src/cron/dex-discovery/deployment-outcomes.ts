@@ -17,7 +17,7 @@ import {
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import { batchExecute } from "../../lib/db";
-import type { DexDeploymentProviderCheck, StagedPool } from "./types";
+import { STAGED_POOL_FRESH_HOURS, type DexDeploymentProviderCheck, type StagedPool } from "./types";
 import {
   resolveDexCensusAttempt,
   type DexCensusAttemptSignals,
@@ -29,6 +29,7 @@ export interface DexDeploymentOutcomeWrite {
   address: string;
   outcome: DexDeploymentOutcome;
   providers: string[];
+  certifyingProviders?: string[];
   reason: string;
   observedPoolCount: number;
   observedAt: number;
@@ -102,7 +103,9 @@ function supersededLowercaseAddress(canonicalAddress: string): string | null {
   return lowercased === canonicalAddress ? null : lowercased;
 }
 
-function matchesDeployment(pool: StagedPool, deployment: ContractDeployment): boolean {
+type StagedDeploymentPool = Pick<StagedPool, "chain" | "source" | "baseToken" | "quoteToken">;
+
+function matchesDeployment(pool: StagedDeploymentPool, deployment: Pick<ContractDeployment, "chain" | "address">): boolean {
   if (canonicalExitRouteChain(pool.chain) !== canonicalExitRouteChain(deployment.chain)) return false;
   const canonicalAddress = (address: string): string =>
     pool.source === "gecko_terminal"
@@ -134,11 +137,8 @@ export function classifyDexDeploymentOutcomes(params: {
   providerChecks: DexDeploymentProviderCheck[];
   nowSec: number;
 }): DexDeploymentOutcomeWrite[] {
-  const exhaustiveSuccessfulChecks = new Set(
-    params.providerChecks
-      .filter((check) => check.status === "success" && hasExhaustiveCensusAuthority(check))
-      .map((check) => deploymentKey(check.chain, check.address)),
-  );
+  const exhaustiveSuccessfulChecks = params.providerChecks
+    .filter((check) => check.status === "success" && hasExhaustiveCensusAuthority(check) && (check.observedPoolCount ?? 0) === 0);
   const nonExhaustiveSuccessfulEmptyChecks = new Set(
     params.providerChecks
       .filter(
@@ -169,7 +169,10 @@ export function classifyDexDeploymentOutcomes(params: {
   return params.deployments.map((deployment) => {
     const providers = getDexDiscoveryProviders(deployment.chain, deployment.address);
     const key = deploymentKey(deployment.chain, deployment.address);
-    const exhaustiveSucceeded = exhaustiveSuccessfulChecks.has(key);
+    const certifyingProviders = [...new Set(exhaustiveSuccessfulChecks
+      .filter((check) => providers.includes(check.provider) && deploymentKey(check.chain, check.address) === key)
+      .map((check) => check.provider))];
+    const exhaustiveSucceeded = certifyingProviders.length > 0;
     const gateOpen = providers.every((provider) =>
       !DEX_DISCOVERY_EMPTY_CENSUS_GATES.has(provider) || cleanGateChecks.has(`${provider}|${key}`));
     const stagedPoolCount = params.pools.filter((pool) => matchesDeployment(pool, deployment)).length;
@@ -192,6 +195,7 @@ export function classifyDexDeploymentOutcomes(params: {
       address: deployment.address,
       ...legacyCensusColumns(attempt.attemptResult, attempt.legacyReason),
       providers,
+      ...(attempt.attemptResult === "verified_no_pools" ? { certifyingProviders } : {}),
       observedPoolCount,
       observedAt: params.nowSec,
     };
@@ -249,12 +253,26 @@ export function buildFailedCrawlDeploymentOutcomes(params: {
   });
 }
 
-/**
- * A completed-empty answer only certifies emptiness when the deployment was not
- * just observed with pools. The prior read is scoped to the coins in this batch
- * (one indexed statement per upsert call); its failure leaves flips unknown so
- * the producer still publishes, never claiming a clean census.
- */
+/** Keep the original observation clock on a fresh staged pool that contradicts an empty crawl. */
+export async function withholdContradictedEmptyCensuses(
+  db: D1Database,
+  outcomes: readonly DexDeploymentOutcomeWrite[],
+  nowSec: number,
+): Promise<readonly DexDeploymentOutcomeWrite[]> {
+  const empty = outcomes.filter((outcome) => outcome.outcome === "verified_no_pools");
+  if (empty.length === 0) return outcomes;
+  const ids = [...new Set(empty.map((outcome) => outcome.stablecoinId))];
+  const staged = await db.prepare(
+    `SELECT stablecoin_id AS stablecoinId, chain, source, base_token AS baseToken, quote_token AS quoteToken
+       FROM dex_pool_registry WHERE stablecoin_id IN (${ids.map(() => "?").join(", ")})
+        AND refreshed_at BETWEEN ? AND ? AND (tvl_usd IS NULL OR tvl_usd > 0) AND source <> 'cg_tickers'`,
+  ).bind(...ids, nowSec - STAGED_POOL_FRESH_HOURS * 3600, nowSec)
+    .all<StagedDeploymentPool & { stablecoinId: string }>();
+  return outcomes.filter((outcome) => outcome.outcome !== "verified_no_pools" ||
+    !staged.results.some((pool) => pool.stablecoinId === outcome.stablecoinId && matchesDeployment(pool, outcome)));
+}
+
+/** A failed prior-outcome read leaves flip counts unknown without blocking certified outcomes. */
 async function collectDeploymentCensusFlips(
   db: D1Database,
   outcomes: readonly DexDeploymentOutcomeWrite[],
@@ -285,7 +303,7 @@ async function collectDeploymentCensusFlips(
         stablecoinId: outcome.stablecoinId,
         chain: outcome.chain,
         address,
-        providers: outcome.providers,
+        providers: outcome.certifyingProviders ?? [],
       });
     }
   } catch {

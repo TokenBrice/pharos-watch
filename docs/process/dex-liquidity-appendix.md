@@ -394,6 +394,10 @@ Curve NG score-facing routes need verified pool state. Simulated execution costs
 
 Reviewed deployment policies own exact pool/factory/index/runtime pins; this section owns proof differences, not duplicate addresses.
 
+Liquidity v7.58 values the CJPY and KRWQ legs of the reviewed crvUSD/CJPY and frxUSD/KRWQ CryptoSwap pools in either direction with upstream-clocked token-market USD marks independent of the physical pool. The target and quote profile both retain the admission proof. The 30-minute mark-age budget and closed-session observation rules apply at the quote's original source clock. With hourly targets at `:16`, the `:50` and `:05` quote slots can outlive the frozen mark. A valuation miss leaves earlier independently admitted quotes and their history eligible within the three-hour execution window. If none qualifies, scoring withholds the route and both route-set holds and market-closure carries exclude it. The 102% favorable-output guard still applies.
+
+The v7.58 Uniswap V4 monotonicity check uses the larger of 0.02 bps and one raw input unit expressed in bps at the smaller probe. This admits six-decimal XAUt and XRBG profiles while preserving the pinned pool-state spot bound and 102% favorable-output guard. These execution admission changes keep the existing retained-TVL comparison epoch.
+
 The common source hash is mandatory even when an adapter also carries stronger proof. V4 pool provenance and finalized NG/composite provenance must match the profile's block number and hash; the independent shared route admission checks this binding as well as current chain identity. Public profiles expose the source identity, not raw calldata or private proof.
 
 Flat pool, registry, finalized NG-factory and V4 provenance use explicit allowlisted picks of their private proof schemas for both projection and public parsing. New proof fields stay private unless deliberately allowlisted; calldata, returndata and nested proof bodies never enter public rows. Composite rate-provider/base-pool flattening stays explicit. The source chain/number/hash and existing field order are preserved.

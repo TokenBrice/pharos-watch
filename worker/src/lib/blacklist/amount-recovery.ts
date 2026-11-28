@@ -15,6 +15,7 @@ import {
   type RateLimitedFetch,
   type SubrequestBudget,
   budgetExhausted,
+  decodeUint256Word,
 } from "../evm-logs";
 import { ETHERSCAN_V2_BASE } from "../constants";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -30,7 +31,7 @@ import {
 import { decodeBlacklistEvmPayload, type BlacklistEvmPayload } from "./evm-payload";
 import { BlacklistDecodeError } from "./decode-quarantine";
 import type { ChainRpcConfig } from "../chain-registry";
-import { evmBracketProofAdmitted, recoverEvmBracketAmount } from "./evm-amount-recovery";
+import { evmBracketProofAdmitted, recoverEvmBracketAmount, TRANSFER_TOPIC } from "./evm-amount-recovery";
 
 // Read candidates one D1 batch chunk at a time.
 const BACKFILL_BATCH_SIZE = 100;
@@ -169,18 +170,64 @@ function normalizeEvmAddress(address: string): string | null {
 }
 
 
+const PAXOS_WIPE_CONTRACTS: Readonly<Record<string, string>> = {
+  "paxg-paxos": "0x45804880de22913dafe09f4980848ece6ecbaf78",
+  "usdp-paxos": "0x8e870d67f660d95d5be530380d0ec0bd388289e1",
+};
+const PAXOS_SUPPLY_DECREASED = "0x1b7e18241beced0d7f41fbab1ea8ed468732edbcb74ec4420151654ca71c8a63";
+const ZERO_WORD = `0x${"0".repeat(64)}`;
+
+function paxosWipeAmount(
+  config: ContractEventConfig, logs: readonly EtherscanLogEntry[], account: string, row: RecoverableAmountRow,
+): number | null {
+  const contract = config.contractAddress.toLowerCase();
+  const byIndex = new Map<number, EtherscanLogEntry>();
+  let wipe: EtherscanLogEntry | undefined;
+  for (const log of logs) {
+    if (!log || !/^0x[0-9a-f]+$/i.test(log.logIndex) || typeof log.address !== "string"
+      || !Array.isArray(log.topics) || log.topics.some((topic) => typeof topic !== "string")) return null;
+    const index = Number(log.logIndex);
+    if (!Number.isSafeInteger(index) || byIndex.has(index)) return null;
+    byIndex.set(index, log);
+    if (log.address.toLowerCase() === contract
+      && getBlacklistEventByTopic(config, log.topics[0])?.signature === "FrozenAddressWiped(address)") {
+      if (wipe) return null;
+      wipe = log;
+    }
+  }
+
+  const accountWord = `0x${account.slice(2).padStart(64, "0")}`;
+  if (!wipe || wipe.topics.length !== 2 || wipe.topics[1].toLowerCase() !== accountWord || wipe.data !== "0x") return null;
+  const index = Number(wipe.logIndex);
+  if (row.id !== `ethereum-${row.tx_hash.toLowerCase()}-0x${index.toString(16)}`) return null;
+  const decrease = byIndex.get(index + 1), burn = byIndex.get(index + 2);
+  const sameEvent = (log: EtherscanLogEntry) => log.address.toLowerCase() === contract
+    && log.transactionHash?.toLowerCase() === row.tx_hash.toLowerCase() && Number(log.blockNumber) === row.block_number
+    && log.topics[1]?.toLowerCase() === accountWord;
+  if (!decrease || !burn || !sameEvent(wipe) || !sameEvent(decrease) || !sameEvent(burn)
+    || decrease.topics.length !== 2 || decrease.topics[0]?.toLowerCase() !== PAXOS_SUPPLY_DECREASED
+    || burn.topics.length !== 3 || burn.topics[0]?.toLowerCase() !== TRANSFER_TOPIC || burn.topics[2]?.toLowerCase() !== ZERO_WORD
+    || !/^0x[0-9a-f]{64}$/i.test(decrease.data) || decrease.data.toLowerCase() !== burn.data?.toLowerCase()) return null;
+  return decodeUint256Word(decrease.data, config.decimals);
+}
+
 export function extractDestroyAmountFromReceiptLogs(
   config: ContractEventConfig,
   logs: readonly EtherscanLogEntry[],
   affectedAddress: string,
+  row?: RecoverableAmountRow,
 ): number | null {
   const normalizedAffectedAddress = normalizeEvmAddress(affectedAddress);
   if (!normalizedAffectedAddress) return null;
+  const contract = config.contractAddress.toLowerCase();
+  if (config.chain.chainId === "ethereum" && config.decimals === 18 && PAXOS_WIPE_CONTRACTS[config.stablecoinId] === contract) {
+    return row ? paxosWipeAmount(config, logs, normalizedAffectedAddress, row) : null;
+  }
   let recovered: number | null = null;
   let matches = 0;
 
   for (const log of logs) {
-    if (log.address.toLowerCase() !== config.contractAddress.toLowerCase()) continue;
+    if (log.address.toLowerCase() !== contract) continue;
     const matchingEvent = getBlacklistEventByTopic(config, log.topics[0]);
     if (matchingEvent?.eventType !== "destroy") continue;
 
@@ -205,10 +252,7 @@ export function extractDestroyAmountFromReceiptLogs(
 }
 
 async function fetchDestroyAmountFromLog(
-  evmChainId: number,
-  contractAddress: string,
-  txHash: string,
-  affectedAddress: string,
+  row: RecoverableAmountRow,
   config: ContractEventConfig,
   apiKey: string | null,
   rateLimit: RateLimitedFetch,
@@ -217,13 +261,12 @@ async function fetchDestroyAmountFromLog(
   deadlineMs?: number,
 ): Promise<number | null> {
   if (budgetExhausted(budget)) return null;
-  if (config.contractAddress.toLowerCase() !== contractAddress.toLowerCase()) return null;
 
   const params = new URLSearchParams({
-    chainid: evmChainId.toString(),
+    chainid: config.chain.evmChainId!.toString(),
     module: "proxy",
     action: "eth_getTransactionReceipt",
-    txhash: txHash,
+    txhash: row.tx_hash,
   });
   if (apiKey) params.set("apikey", apiKey);
 
@@ -244,7 +287,7 @@ async function fetchDestroyAmountFromLog(
     });
 
     if (!json?.result?.logs) return null;
-    return extractDestroyAmountFromReceiptLogs(config, json.result.logs, affectedAddress);
+    return extractDestroyAmountFromReceiptLogs(config, json.result.logs, row.address, row);
   } catch (error) {
     rethrowIfAborted(error, signal);
     logWorkerEventArgs("lib", "warn", "[sync-blacklist] fetchDestroyAmountFromLog failed:", error);
@@ -332,10 +375,7 @@ async function recoverEvmEventAmount(opts: {
     lastProvider = "event_receipt";
     onProviderAttempt?.(lastProvider);
     amount = await fetchDestroyAmountFromLog(
-      config.chain.evmChainId!,
-      config.contractAddress,
-      row.tx_hash,
-      row.address,
+      row,
       config,
       etherscanApiKey,
       etherscanLimiter,

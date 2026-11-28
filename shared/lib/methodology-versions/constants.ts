@@ -4,7 +4,7 @@ function methodologyLabel(version: string): string {
   return `v${version}`;
 }
 
-export const BLACKLIST_TRACKER_METHODOLOGY_VERSION = "4.64";
+export const BLACKLIST_TRACKER_METHODOLOGY_VERSION = "4.65";
 export const BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL = methodologyLabel(BLACKLIST_TRACKER_METHODOLOGY_VERSION);
 export const BLACKLIST_TRACKER_METHODOLOGY_CHANGELOG_PATH = "/methodology/blacklist-tracker-changelog/";
 
@@ -20,7 +20,7 @@ export const DDR_METHODOLOGY_VERSION = "5.2";
 export const DDR_METHODOLOGY_VERSION_LABEL = methodologyLabel(DDR_METHODOLOGY_VERSION);
 export const DDR_METHODOLOGY_CHANGELOG_PATH = "/methodology/depeg-resolver-changelog/";
 
-export const LIQUIDITY_METHODOLOGY_VERSION = "7.57";
+export const LIQUIDITY_METHODOLOGY_VERSION = "7.58";
 export const LIQUIDITY_METHODOLOGY_VERSION_LABEL = methodologyLabel(LIQUIDITY_METHODOLOGY_VERSION);
 export const LIQUIDITY_METHODOLOGY_CHANGELOG_PATH = "/methodology/liquidity-score-changelog/";
 
@@ -28,7 +28,7 @@ export const MINT_AUTHORITY_METHODOLOGY_VERSION = "1.3";
 export const MINT_AUTHORITY_METHODOLOGY_VERSION_LABEL = methodologyLabel(MINT_AUTHORITY_METHODOLOGY_VERSION);
 export const MINT_AUTHORITY_METHODOLOGY_PATH = "/methodology/#mint-authority-score";
 
-export const MINT_BURN_FLOW_METHODOLOGY_VERSION = "6.47";
+export const MINT_BURN_FLOW_METHODOLOGY_VERSION = "6.48";
 export const MINT_BURN_FLOW_METHODOLOGY_VERSION_LABEL = methodologyLabel(MINT_BURN_FLOW_METHODOLOGY_VERSION);
 export const MINT_BURN_FLOW_METHODOLOGY_CHANGELOG_PATH = "/methodology/mint-burn-flow-changelog/";
 
