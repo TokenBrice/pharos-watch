@@ -7,6 +7,8 @@ import {
   type IndependentAssuranceReconciliation,
 } from "@shared/lib/independent-assurance";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
+import { parseRetryAfterSeconds } from "@shared/lib/retry-after";
+import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import {
   getLiveReserveAdapterDefinition,
   parseLiveReserveAdapterParams,
@@ -20,6 +22,7 @@ import { fetchBinaryResponseWithRetry, fetchTextResponseWithRetry } from "./requ
 import type { AdapterContext, AdapterFn, AdapterResult } from "./types";
 import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
+import { sleepWithSignal } from "../../lib/abort";
 import { NEWER_UNREVIEWED_REPORT_WARNING_CODE } from "../../lib/live-reserves/store-shared";
 import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./report-date";
 import { AGORA_INDEPENDENT_ASSURANCE_PROFILE } from "./agora-independent-assurance-profile";
@@ -34,6 +37,8 @@ const MAX_PDF_BYTES = 4 * 1024 * 1024;
 // Reviewed issuer indexes run under 300 KB; bound the anchor parser's input far
 // below the shared 16 MiB transport default.
 const MAX_INDEX_BYTES = 1024 * 1024;
+const INDEX_TIMEOUT_MS = 15_000;
+const AUDX_MAX_RETRY_WAIT_MS = 3_000;
 const PDF_MAGIC = "%PDF-";
 
 const formatDate = (year: number, month: number, day: number): string | null =>
@@ -388,7 +393,16 @@ async function fetchIndexHtml(
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<string> {
-  const response = await fetchTextResponseWithRetry(url, signal, 15_000, ctx, {
+  const retry429 = profile === AUDX_INDEPENDENT_ASSURANCE_PROFILE;
+  const deadlineMs = Math.min(Date.now() + INDEX_TIMEOUT_MS, ctx?.attemptDeadlineMs ?? Infinity);
+  const timeout = retry429 ? createTimeoutSignal({
+    timeoutMs: Math.max(0, deadlineMs - Date.now()),
+    timeoutReason: new DOMException("AUDX index deadline exceeded", "TimeoutError"),
+    parentSignal: signal,
+  }) : undefined;
+  const indexSignal = timeout?.signal ?? signal;
+  let retryAfterMs = Infinity;
+  const readIndex = () => fetchTextResponseWithRetry(url, indexSignal, INDEX_TIMEOUT_MS, ctx, {
     headers: {
       Accept: "text/html,application/xhtml+xml",
       "User-Agent": "Mozilla/5.0 Pharos reserve verifier",
@@ -396,10 +410,29 @@ async function fetchIndexHtml(
     },
     maxRetries: 0,
     maxResponseBytes: MAX_INDEX_BYTES,
-    validateResponse: (res) => assertAllowedHost(res.url || url, [indexHost], "index response"),
+    validateResponse: (res) => {
+      assertAllowedHost(res.url || url, [indexHost], "index response");
+      if (retry429 && res.status === 429) {
+        retryAfterMs = 1000 * (parseRetryAfterSeconds(res.headers.get("Retry-After")) ?? 1);
+      }
+    },
   });
-  assertAllowedHost(response.finalUrl, [indexHost], "index response");
-  return response.body;
+  try {
+    if (retry429 && Date.now() >= deadlineMs) throw new DOMException("AUDX index deadline exceeded", "TimeoutError");
+    const response = await readIndex().catch(async (error: unknown) => {
+      // The text reader drains or cancels the failed response before rejecting.
+      if (indexSignal.aborted || retryAfterMs > AUDX_MAX_RETRY_WAIT_MS || Date.now() + retryAfterMs >= deadlineMs) {
+        throw error;
+      }
+      await sleepWithSignal(retryAfterMs, indexSignal);
+      if (Date.now() >= deadlineMs) throw error;
+      return readIndex();
+    });
+    assertAllowedHost(response.finalUrl, [indexHost], "index response");
+    return response.body;
+  } finally {
+    timeout?.dispose();
+  }
 }
 
 function bytesToHex(bytes: ArrayBuffer): string {

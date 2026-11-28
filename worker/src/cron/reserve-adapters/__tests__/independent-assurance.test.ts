@@ -219,7 +219,7 @@ function assuranceFenceCases() {
         reportUrl: featured ? undefined : reportUrl, html, newerHtml: html + `<a href="${auddHost}${nov}">November 2026</a>`,
       } as const;
     }),
-    assuranceIndexCase("cadd-independent-assurance", "cadd-cad-digital", "CADD", indexFixture("cadd-independent-assurance.html"), '<a href="https://drive.google.com/file/d/1OctFailsClosedPlaceholderID/view?usp=sharing">October 2026 attestation</a>'),
+    assuranceIndexCase("cadd-independent-assurance", "cadd-cad-digital", "CADD", indexFixture("cadd-independent-assurance.html"), '<a href="https://drive.google.com/file/d/1NovFailsClosedPlaceholderID/view?usp=sharing">November 2026 attestation</a>'),
     assuranceIndexCase("fdusd-independent-assurance", "fdusd-first-digital", "FDUSD", indexFixture("fdusd-independent-assurance.html"), '<div role="listitem" class="transparency-report_item w-dyn-item"><div>Nov 2026</div><a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/cafe_Attestation%20Report%20on%20Reserves%20Account%20Nov.pdf">Download</a></div>'),
     assuranceIndexCase("rlusd-independent-assurance", "rlusd-ripple", "RLUSD", indexFixture("rlusd-independent-assurance.html"), '<a href="https://ripple.com/RLUSD_Reserve_Report_October_2026.pdf">October</a>'),
     assuranceIndexCase("sbc-independent-assurance", "sbc-brale", "SBC", `<a href="${getIndependentAssuranceManifest("SBC").reportUrl}">September</a>`, '<a href="https://brale.xyz/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf">October</a>'),
@@ -363,6 +363,54 @@ describe("independent-assurance manifest framework", () => {
       ).rejects.toThrow("ambiguous report date");
     },
   );
+
+  it.each([200, 429])("drains the AUDX index 429 before retrying once and receiving HTTP %s", async (status) => {
+    vi.useFakeTimers();
+    const coin = routedAssuranceCoin("audx-aussie-dollar-token");
+    const reviewed = getIndependentAssuranceManifest("AUDX");
+    vi.spyOn(assurance, "getIndependentAssuranceManifest").mockReturnValue({
+      ...reviewed, reportByteLength: PDF_BYTES.length, reportSha256: PDF_SHA256,
+    });
+    const limited = new Response("rate limited", { status: 429, headers: { "Retry-After": "2" } });
+    const index = assuranceCandidate("AUDX", reviewed.reportUrl, reviewed.reportDate);
+    const fetch = vi.fn().mockResolvedValueOnce(limited)
+      .mockResolvedValueOnce(new Response(index, { status, headers: { "Retry-After": "1" } }))
+      .mockResolvedValueOnce(new Response(PDF_BYTES));
+    vi.stubGlobal("fetch", fetch);
+    const result = fetchIndependentAssuranceAdapter(coin, coin.liveReservesConfig!, new AbortController().signal);
+    const settled = status === 200
+      ? expect(result).resolves.toMatchObject({ slices: [expect.objectContaining({ pct: 100 })] })
+      : expect(result).rejects.toThrow("HTTP 429");
+    await vi.advanceTimersByTimeAsync(1_999);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    expect(limited.bodyUsed).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetch.mock.calls[1]?.[0]).toBe(reviewed.officialIndexUrl);
+    await vi.advanceTimersByTimeAsync(3_000);
+    await settled;
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+      reviewed.officialIndexUrl, reviewed.officialIndexUrl, ...(status === 200 ? [reviewed.reportUrl] : []),
+    ]);
+  });
+
+  it.each([
+    ["audx-aussie-dollar-token", 403, "1", 0],
+    ["audx-aussie-dollar-token", 500, "1", 0],
+    ["audx-aussie-dollar-token", 429, "4", 0],
+    ["audx-aussie-dollar-token", 429, "2", 1_000],
+    ["cadd-cad-digital", 429, "1", 0],
+  ] as const)("does not retry %s HTTP %s with Retry-After %s and deadline offset %s", async (id, status, delay, timeLeft) => {
+    vi.useFakeTimers();
+    const coin = ACTIVE_STABLECOINS.find((candidate) => candidate.id === id)!;
+    const fetch = vi.fn(async () => new Response("rejected", { status, headers: { "Retry-After": delay } }));
+    vi.stubGlobal("fetch", fetch);
+    const result = fetchIndependentAssuranceAdapter(coin, coin.liveReservesConfig!, new AbortController().signal,
+      timeLeft ? { attemptDeadlineMs: Date.now() + timeLeft } : undefined);
+    const rejected = expect(result).rejects.toThrow("HTTP " + status);
+    await vi.advanceTimersByTimeAsync(4_000);
+    await rejected;
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
 
   it.each(["agreed-upon-procedures", "issuer-attested"] as const)(
     "derives %s provenance and prevents independent publication",
@@ -867,6 +915,7 @@ const agoraCurrentIndex = () => indexFixture(agoraFixture) + agoraAnchor(agoraFe
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe("Agora reviewed September examination", () => {
@@ -1033,27 +1082,27 @@ describe("audd-independent-assurance (William Buck ASRS 4400 AUP)", () => {
 
 describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
 
-  it("reviews the September 30 2026 reasonable assurance report and reconciles CAD circulation across Base, Tempo and Ethereum", () => {
+  it("reviews the October 30 2026 reasonable assurance report and reconciles CAD circulation across Base, Solana, Arc, Tempo and Ethereum", () => {
     const manifest = getIndependentAssuranceManifest("CADD");
     expect(manifest.assuranceTier).toBe("independent-assurance");
     expect(manifest.conclusion).toBe("unmodified");
     expect(manifest.attestor).toBe("Baker Tilly WM LLP");
-    expect(manifest.reportAsOf).toBe("2026-09-30T23:59:00Z");
+    expect(manifest.reportAsOf).toBe("2026-10-30T23:59:00Z");
     expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({
-      computedAssetTotal: "1320001.34",
-      liabilityTotal: "1319658.34",
+      computedAssetTotal: "2114306.37",
+      liabilityTotal: "2103529.34",
       reportedAssetDifference: "0",
       reportedLiabilityDifference: "0",
     });
     expect(manifest.assets).toEqual([
-      assuranceLine("cad-cash", "Canadian Dollar Cash", "1320001.34"),
+      assuranceLine("cad-cash", "Canadian Dollar Cash", "2114306.37"),
     ]);
     expect(manifest.liabilities).toHaveLength(1);
     const liability = manifest.liabilities[0];
-    for (const chain of ["Base", "Tempo", "Ethereum"]) {
+    for (const chain of ["Base", "Solana", "Arc", "Tempo", "Ethereum"]) {
       expect(liability.label).toContain(chain);
     }
-    expect(liability.amount).toBe("1319658.34");
+    expect(liability.amount).toBe("2103529.34");
   });
 
   it("rewrites Drive share links to direct downloads and dates candidates from anchor text", async () => {
@@ -1071,6 +1120,8 @@ describe("cadd-independent-assurance (Baker Tilly CSAE 3000)", () => {
     expect(date("", "July 2026 attestation")).toBe("2026-07-31");
     expect(date("", "August 2026 attestation")).toBe("2026-08-31");
     expect(date("", "September 2026 attestation")).toBe("2026-09-30");
+    expect(date(getIndependentAssuranceManifest("CADD").reportUrl, "October 2026 attestation")).toBe("2026-10-30");
+    expect(date("https://drive.google.com/other.pdf", "October 2026 attestation")).toBe("2026-10-31");
     expect(date("", "Daily Reserve Ratio Reports")).toBeNull();
     expect(
       CADD_INDEPENDENT_ASSURANCE_PROFILE.isReportCandidate(

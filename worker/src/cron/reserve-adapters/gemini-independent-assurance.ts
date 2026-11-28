@@ -6,14 +6,10 @@ import { fetchIndependentAssuranceReserves } from "./independent-assurance";
 import type { AdapterContext } from "./types";
 import type { IndependentAssuranceProfile, NewerUnreviewedReport } from "./independent-assurance-types";
 
-// Reviewed 2026-11-03: Gemini's /dollar attestation list loads from the public
-// Contentful delivery collection below (space jg6lo9a2ukvr,
-// content_type=gusdAttestation, newest first). The September 30, 2026 entry
-// resolves to the reviewed September 30, 2026 BPM examination signed
-// October 29. The delivery token is public client-bundle configuration, not a
-// secret; the collection is the official machine-readable index.
+// Gemini's /dollar list uses the public gusdAttestation Contentful collection.
+// Its October 31 index key points to BPM's October 30 examination.
 const GEMINI_ATTESTATION_CONTENT_TYPE = "gusdAttestation";
-const GEMINI_REVIEWED_ENTRY_REPORT_DATE = "2026-09-30T05:00:00Z";
+const GEMINI_REVIEWED_ENTRY_REPORT_DATE = "2026-10-31T05:00:00.000Z";
 
 interface ContentfulEntry {
   sys?: { contentType?: { sys?: { id?: string } } };
