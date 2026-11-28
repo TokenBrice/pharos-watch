@@ -313,13 +313,19 @@ describe("TimelineClient", () => {
   ])("retains a complete %s cohort as a dated observation", (label, status, ov) => {
     const obs = Date.UTC(2026, 9, 26), startedAt = obs / 1000 - 3600;
     freeze(obs);
-    setActive([activeEvt({ id: 123, symbol: "USDC", startedAt })], { ...ov, dataUpdatedAt: obs, meta: status ? metaOf(status, { updatedAt: obs / 1000 }) : null });
+    setActive([activeEvt({ id: 123, stablecoinId: "usdc-circle", symbol: "USDC", startedAt, constituentEventCount: 3 })], { ...ov, dataUpdatedAt: obs, meta: status ? metaOf(status, { updatedAt: obs / 1000 }) : null });
     mount([peak()]);
     const r = reg(L_OPEN_LAST);
-    for (const s of ["Incidents open at last observation, newest first · independent of feed filters", "Observed open for 1h as of 2026-10-26 00:00 UTC"]) expect(r.textContent).toContain(s);
+    expect(r.textContent).toContain("Incidents open at last observation, newest first · independent of feed filters");
     expect(r.textContent).not.toMatch(/OPEN|Currently open|active/);
-    expect(within(r).getByRole("link", { name: "USDC depeg incident 123, open at last observation" })).toBeTruthy();
-    expect(r.querySelector("time")?.dateTime).toBe(new Date(startedAt * 1000).toISOString());
+    const row = within(within(r).getByRole("link", { name: "USDC depeg incident 123, open at last observation" }));
+    const prefix = row.getByText("Observed open for 1h as of 2026-10-26 00:00 UTC");
+    expect(prefix.classList).toContain("max-sm:col-span-full");
+    expect(prefix.classList).not.toContain("truncate");
+    const start = row.getByText("Started 2026-10-25 23:00 UTC") as HTMLTimeElement;
+    expect(start.dateTime).toBe(new Date(startedAt * 1000).toISOString());
+    expect(start.classList).toContain("max-sm:col-span-full");
+    expect([...row.getByText("3 threshold crossings").classList]).toEqual(expect.arrayContaining(["max-sm:col-start-2", "max-sm:row-start-1"]));
     noT(/open incident/);
     expect(screen.queryByText(L_OLDER) != null).toBe(label === "stale");
   });
