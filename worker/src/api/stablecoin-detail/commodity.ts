@@ -1,11 +1,12 @@
 import { DEFILLAMA_API, DEFILLAMA_COINS } from "../../lib/constants";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
-import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
+import { bucketUnixMillisecondsToUtcDay, bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { findAsOfSnapshot } from "@shared/lib/rate-series";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
 import { fetchCoinGeckoMarketHistory } from "../../lib/coingecko-market-history";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
+import { screenDailyPriceOutliers } from "../../lib/historical-market-prices";
 import {
   buildNativeSupplyBuckets,
   buildPriceMapByDate,
@@ -114,11 +115,25 @@ export async function fetchCommodityTokens(
       return [];
     }
 
-    const priceMap = buildPriceMapByDate(marketHistory.prices);
+    // Screen the same last quote per UTC day that the chart would otherwise use.
+    const dailyPrices = new Map<number, number>();
+    for (const [timestamp, price] of marketHistory.prices) {
+      const date = new Date(timestamp).getTime();
+      if (!Number.isFinite(date) || !Number.isFinite(price)) continue;
+      dailyPrices.set(bucketUnixMillisecondsToUtcDay(date), price);
+    }
+    const { prices: screenedPrices } = screenDailyPriceOutliers(
+      [...dailyPrices]
+        .filter(([, price]) => price > 0)
+        .sort(([left], [right]) => left - right)
+        .map(([timestamp, price]) => ({ timestamp, price })),
+    );
     tokens = buildTokenRowsFromMarketCaps(
-      marketHistory.marketCaps,
+      marketHistory.marketCaps
+        .filter(([timestamp]) => Number.isFinite(new Date(timestamp).getTime()))
+        .sort(([left], [right]) => left - right),
       config.pegType,
-      priceMap,
+      buildPriceMapByDate(screenedPrices.map(({ timestamp, price }) => [timestamp, price])),
     );
     if (xaut) {
       tokens = tokens.map((token) => ({ ...token, supplySource: "coingecko", supplyObservedAt: token.date }));
