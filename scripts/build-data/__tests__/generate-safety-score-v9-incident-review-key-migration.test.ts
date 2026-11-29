@@ -79,7 +79,7 @@ describe("incident review key migration", () => {
     const authoredRetirements = retired.filter((r) => typeof r.scope.controlKey !== "string");
     const legacyDigests = neg.filter((r) =>
       typeof r.scope.controlKey === "string");
-    expect(authored).toHaveLength(744);
+    expect(authored).toHaveLength(752);
     expect(authored).toHaveLength(generated.counts.authoredApplied + generated.counts.legacyBlocked);
     expect(authored.every((review) => typeof review.scope.routeId === "string" || review.scope.controlId !== undefined)).toBe(true);
     expect(retired).toHaveLength(generated.counts.retired);
