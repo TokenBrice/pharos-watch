@@ -241,7 +241,7 @@ export function getTrackedFeatures({
     {
       title: "Failure scenarios",
       description:
-        "On selected coins, a curated narrative of one hypothetical way the coin could break: each step, the safeguard missing at it, who could stop it, and what would invalidate the story. Every scenario is approved by a maintainer and re-checked on a schedule. It is not a simulator and never changes a Safety Score.",
+        "On selected coins, a curated narrative of one hypothetical way the coin could break: each step, the safeguard missing at it, who could stop it, and what would invalidate the story. A maintainer approves each scenario's exact content, and policy calls for a monthly re-check of its recorded facts. It is not a simulator and never changes a Safety Score.",
       icon: Unlink,
       href: "/learn/scenarios/",
       linkLabel: "Browse scenarios",

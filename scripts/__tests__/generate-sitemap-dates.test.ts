@@ -1,8 +1,12 @@
 import { join, resolve } from "node:path";
 import { beforeAll, describe, expect, it, vi } from "vitest";
-import { generateSitemapDates } from "../maintenance/generate-sitemap-dates.ts";
+import { generateSitemapDates, lifecycleChangeLogArgs } from "../maintenance/generate-sitemap-dates.ts";
 import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
-import { collectStablecoinDetailDates, STABLECOIN_DETAIL_CONTENT_REVISED_AT } from "../lib/sitemap-detail-dates";
+import {
+  collectFailureScenarioPublicationDates,
+  collectStablecoinDetailDates,
+  STABLECOIN_DETAIL_CONTENT_REVISED_AT,
+} from "../lib/sitemap-detail-dates";
 import { GIT_DATE_SCAN_PATHS, SITEMAP_COMMIT_DERIVED_SOURCE_PATHS } from "../lib/sitemap-source-paths.mts";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { getIndexableChainIds } from "../../src/lib/chain-indexing";
@@ -13,6 +17,10 @@ import { ALL_STABLECOIN_TAXONOMY_PAGES } from "../../src/lib/stablecoin-taxonomy
 const generator = vi.hoisted(() => ({
   gitLog: "",
   gitLogArgs: [] as string[],
+  /** `<sha> <date>` lines and per-sha contents of the scenario file; none by default. */
+  scenarioLog: "",
+  scenarioFiles: {} as Record<string, string>,
+  lifecycleDate: "",
   mtime: new Date("2026-01-01T00:00:00.000Z"),
   written: null as Record<string, string> | null,
 }));
@@ -22,6 +30,9 @@ vi.mock("node:child_process", async (importOriginal) => {
   return {
     ...actual,
     execFileSync: vi.fn((file: string, args: readonly string[], options?: object) => {
+      if (file === "git" && args[0] === "show") return generator.scenarioFiles[args[1]!.split(":")[0]!];
+      if (file === "git" && args[0] === "log" && args.includes("--format=%H %aI")) return generator.scenarioLog;
+      if (file === "git" && args[0] === "log" && args.some((arg) => arg.startsWith("-G"))) return generator.lifecycleDate;
       if (file === "git" && args[0] === "log") {
         generator.gitLogArgs = [...args];
         return generator.gitLog;
@@ -105,6 +116,18 @@ describe("stablecoin detail sitemap dates", () => {
     expect(dates[`/stablecoin/${edited.id}/`]).toBe(laterEdit);
     const others = new Set(entries.slice(1).map((entry) => dates[`/stablecoin/${entry.id}/`]));
     expect(others).toEqual(new Set([STABLECOIN_DETAIL_CONTENT_REVISED_AT]));
+  });
+
+  it("dates a dossier from what its scenario publishes, never from draft-only edits", () => {
+    const approved = (title: string) => ({ title, review: { status: "approved" } });
+    const draft = (title: string) => ({ title, review: { status: "draft" } });
+    const scenarioDates = collectFailureScenarioPublicationDates([
+      // Newest first: a is withdrawn, c gets a draft-only edit, d only reorders keys, e is removed.
+      { date: "2026-11-04T00:00:00Z", scenarios: { a: draft("a"), b: approved("b"), c: draft("c2"), d: { review: { status: "approved" }, title: "d" } } },
+      { date: "2026-10-12T00:00:00Z", scenarios: { a: approved("a"), b: approved("b"), c: draft("c1"), d: approved("d"), e: approved("e") } },
+      { date: "2026-10-08T00:00:00Z", scenarios: { a: approved("a"), c: draft("c1"), d: approved("d"), e: approved("e") } },
+    ]);
+    expect(scenarioDates).toEqual({ a: "2026-11-04T00:00:00Z", b: "2026-10-12T00:00:00Z", d: "2026-10-08T00:00:00Z", e: "2026-11-04T00:00:00Z" });
   });
 
   it("pins the shared-content revision to a valid, explicit UTC date", () => {
@@ -207,6 +230,16 @@ describe("generated sitemap dates are independent of checkout time", () => {
 
       commit("rewritten", "feat: rewrite the page\n\nThe line Sitemap-Date: unchanged inside a sentence is not the marker.\n", "2026-10-01T00:00:00+00:00");
       expect(git(generator.gitLogArgs)).toContain(`${GIT_MARKER}2026-10-01T00:00:00`);
+
+      // The hub's lifecycle read sees a top-level `status` edit, not a nested one.
+      const coinFile = "shared/data/stablecoins/coins/x.json";
+      mkdirSync(join(repo, "shared/data/stablecoins/coins"), { recursive: true });
+      for (const [status, nested, day] of [["active", "a", "02"], ["frozen", "a", "03"], ["frozen", "b", "04"]]) {
+        writeFileSync(join(repo, coinFile), JSON.stringify({ id: "x", status, review: { status: nested } }, null, 2));
+        git(["add", "-A"]);
+        git(["commit", "-q", "-m", "data: edit x"], `2026-10-${day}T00:00:00+00:00`);
+      }
+      expect(git(lifecycleChangeLogArgs([coinFile]))).toContain("2026-10-03T00:00:00");
     } finally {
       rmSync(repo, { recursive: true, force: true });
     }
@@ -279,6 +312,25 @@ describe("generated sitemap dates are independent of checkout time", () => {
     expect(changedRoutes(baseline, rendererEdit).sort()).toEqual(
       BLOG_POSTS.map((post) => `/blog/${post.slug}/`).sort(),
     );
+  });
+
+  it("moves a dossier for its own scenario change and the hub for that coin's lifecycle edit", async () => {
+    const [coin] = entries;
+    const [newer, older] = ["a".repeat(40), "b".repeat(40)];
+    const scenarioCommit = "2026-11-04T00:00:00+00:00";
+    Object.assign(generator, {
+      scenarioLog: `${newer} ${scenarioCommit}\n${older} ${BASE_COMMIT}\n`,
+      scenarioFiles: { [newer]: JSON.stringify({ [coin.id]: { review: { status: "draft" } } }), [older]: JSON.stringify({ [coin.id]: { review: { status: "approved" } } }) },
+      lifecycleDate: `${LATER_COMMIT}\n`,
+    });
+    try {
+      const edited = await runGenerator({ gitLog: gitLogFor(files), mtime: "2026-10-27T09:00:00.000Z" });
+      expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/stablecoin/${coin.id}/`]);
+      expect(edited[`/stablecoin/${coin.id}/`]).toBe(scenarioCommit);
+      expect(edited["/learn/scenarios/"]).toBe(LATER_COMMIT);
+    } finally {
+      Object.assign(generator, { scenarioLog: "", scenarioFiles: {}, lifecycleDate: "" });
+    }
   });
 
   it("gives the root route its own Git date", async () => {

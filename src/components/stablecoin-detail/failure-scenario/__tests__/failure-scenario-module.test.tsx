@@ -19,17 +19,19 @@ describe("FailureScenarioModule claim-scoped evidence", () => {
   it("does not present approved USDC reserve access or redemption gates as verified on-chain", () => {
     const selection = selectFailureScenario(scenarios, "usdc-circle", {
       allowDrafts: false,
-      now: new Date("2026-10-10T00:00:00Z"),
+      now: new Date("2027-01-01T00:00:00Z"),
     });
     expect(selection).not.toBeNull();
     expect(selection!.isDraft).toBe(false);
     const { container } = render(<FailureScenarioModule selection={selection!} />);
 
-    expect(footerLine(container).textContent).toMatch(/^State at block [\d,]+ · Reviewed \d{4}-\d{2}-\d{2}$/);
+    expect(footerLine(container).textContent).toMatch(
+      /^Evidence pinned \d{4}-\d{2}-\d{2} · Ethereum block [\d,]+ · Content approved \d{4}-\d{2}-\d{2}$/,
+    );
     expect(footerLine(container).textContent).not.toMatch(/verified|on[- ]?chain/i);
     for (const [id, evidence] of [
       ["bank-shock", "Inferred"],
-      ["cash-access", "Documented"],
+      ["cash-access", "Inferred"],
       ["mint-queue", "Documented"],
       ["secondary-sale", "Inferred"],
     ]) {
@@ -39,16 +41,19 @@ describe("FailureScenarioModule claim-scoped evidence", () => {
     }
     // A measured pool quote remains on-chain evidence only for that figure.
     // Figure and ticker render as separate mono tokens; match the whole value cell.
-    const figure = screen.getByText((_, element) => element?.textContent === "0.908 USDT" && element.childElementCount === 2);
+    const figure = screen.getByText((_, element) => element?.textContent === "1.0004 USDT" && element.childElementCount === 2);
     expect(figure.closest("[title]")?.getAttribute("title")).toBe("Verified onchain");
   });
 
   it("formats sub-unit figures and keeps word spacing out of the mono face", () => {
-    const selection = selectFailureScenario(scenarios, "usde-ethena", {
-      allowDrafts: false,
-      now: new Date("2026-10-10T00:00:00Z"),
-    });
-    render(<FailureScenarioModule selection={selection!} />);
+    // A fixed sub-unit value keeps this formatting case independent of the record's current quote.
+    const original = scenarios["usde-ethena"]!;
+    const scenario: FailureScenario = {
+      ...original,
+      keyFigures: original.keyFigures.map((figure) => (figure.value.endsWith("M tokens") ? { ...figure, value: "0.808M tokens" } : figure)),
+      review: { status: "draft" },
+    };
+    render(<FailureScenarioModule selection={{ scenario, isDraft: true }} />);
     const figures = screen.getByRole("group", { name: "Key figures" });
     expect(figures.textContent).toContain("808K tokens");
     expect(figures.textContent).not.toContain("0.808M");
