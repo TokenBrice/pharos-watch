@@ -22,23 +22,18 @@
     "cadence": "real-time",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-08-31",
-      "publishedAt": "2026-09-24",
+      "periodEnd": "2026-10-31",
+      "publishedAt": "2026-11-24",
       "publishedAtBasis": "signed-date-standin",
-      "reviewReference": {
-        "date": "2026-09-24",
-        "reviewedAt": "2026-10-01",
-        "dateKind": "unspecified"
-      },
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "Sol curation pass 2026-10-01 (CurA07USD1)",
+      "reviewer": "Catalog correction pass 2026-11-29; KPMG October 2026 USD1 Reserve Report PDF (sha256 0442552f…bd0cc) re-read",
       "confidence": "verified",
       "sources": [
         {
-          "label": "KPMG USD1 Reserve Report - August 2026 (examination dated September 24, 2026; publication date not stated)",
-          "url": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_August_2026.pdf?version=0"
+          "label": "KPMG USD1 Reserve Report - October 2026 (examination of October 13 and October 31 report dates, signed November 24, 2026; publication date not stated)",
+          "url": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_October_2026.pdf"
         }
       ]
     }

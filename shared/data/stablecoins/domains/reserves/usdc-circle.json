@@ -4,7 +4,7 @@
     {
       "sourceKey": "circle:usdc:treasuries-under-3m",
       "name": "<3-Month U.S. Treasuries",
-      "pct": 36.66910665,
+      "pct": 38.69039922,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -14,12 +14,12 @@
         "custody"
       ],
       "liquidityHorizon": "one-day",
-      "maturityDaysMax": 92
+      "maturityDaysMax": 90
     },
     {
       "sourceKey": "circle:usdc:bank-deposits",
       "name": "Cash at Regulated Financial Institutions (net settlement adjustments)",
-      "pct": 13.76945254,
+      "pct": 15.31336939,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Regulated financial institutions (individual counterparties undisclosed)",
@@ -33,7 +33,7 @@
     {
       "sourceKey": "circle:usdc:overnight-reverse-treasury-repo",
       "name": "Overnight Reverse Treasury Repo",
-      "pct": 49.56144081,
+      "pct": 45.99623139,
       "risk": "very-low",
       "assetClass": "repo",
       "issuerOrObligor": "Leading global banks",
@@ -47,18 +47,18 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "D02 evidence renewal 2026-10-27, independently reproduced September examination arithmetic",
+    "reviewedAt": "2026-11-29",
+    "reviewer": "Catalog correction pass 2026-11-29, independently reproduced October examination arithmetic",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Deloitte USDC examination report - September 2026",
-        "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20September%2026.pdf"
+        "label": "Deloitte USDC examination report - October 2026",
+        "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20October%2026.pdf"
       }
     ],
-    "rationale": "The complete September 30, 2026 examination, signed October 26, 2026, reports USD 73,956,687,701 of reserve assets. Treasury fair values are USD 25,361,578,416 in the fund plus USD 1,757,678,272 outside it, totaling USD 27,119,256,688. Overnight Treasury repurchase agreements are USD 36,654,000,000. Net cash and settlement balances are USD 1,003,847,741 - USD 552,000,382 + USD 9,502,194,346 + USD 229,389,308 = USD 10,183,431,013. Each percentage is independently calculated as its amount divided by USD 73,956,687,701 times 100, rounded to eight decimal places; the three amounts reconcile exactly. The latest listed Treasury maturity is December 31, 2026, 92 days after the report date. Settlement adjustments are reported cash due to or owed by Circle, not an invented residual. The examination does not disclose a SIFI/non-SIFI split, so aggregate bank cash has one conservative common-mode issuer domain. The live adapter uses the same aggregate bank key and retains its weekly split only as contextual metadata.",
-    "compositionBasis": "Complete September 30, 2026 examined USD fair-value balances; independently reproduced arithmetic",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "The October 2026 examination, with report dates October 23 and October 30, 2026 and signed November 25, 2026, reports USD 70,531,865,375 of reserve assets at October 30 against 70,453,807,800 USDC in circulation. Treasury fair values are USD 25,400,521,275 in the fund plus USD 1,888,539,014 outside it, totaling USD 27,289,060,289. Overnight Treasury repurchase agreements are USD 32,442,000,000. Net cash and settlement balances are USD 1,003,464,665 + USD 121,670,296 + USD 10,631,263,017 - USD 955,592,892 = USD 10,800,805,086. Each percentage is independently calculated as its amount divided by USD 70,531,865,375 times 100, rounded to eight decimal places; the three amounts reconcile exactly. The latest listed Treasury maturity is January 28, 2027, 90 days after the October 30 report date. Settlement adjustments are reported cash due to or owed by Circle, not an invented residual. The examination does not disclose a SIFI/non-SIFI split, so aggregate bank cash has one conservative common-mode issuer domain. The live adapter uses the same aggregate bank key and retains its weekly split only as contextual metadata.",
+    "compositionBasis": "Complete October 30, 2026 examined USD fair-value balances; independently reproduced arithmetic",
+    "compositionAsOf": "2026-10-30",
     "scope": "full-composition",
     "knownUnknownExposure": "All reported reserve assets are classified as Treasury securities, overnight Treasury repos, or net cash and settlement balances. Individual banks, bank shares, and repo counterparties are not disclosed. Aggregate bank exposure is one concentration domain, with no diversification credit inferred from institution categories.",
     "knownUnknownExposurePct": 0

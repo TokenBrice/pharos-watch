@@ -403,7 +403,7 @@ describe("buildSafetyScoreV9RetainedRedemptionRoutes", () => {
       { requestedNotionalUsd: 1e6, maxCostBps: 100, executableUsd: 1e6, completionRatio: 1 },
     ];
     setObs(row, [obs]);
-    withCfg(row.stablecoinId, { costModel: { kind: "fee-bps", feeBps: 10, minFeeUsd: 1e3, gasOrBridgeCostUsd: 100 } }, () => {
+    withCfg(row.stablecoinId, { costModel: { kind: "fee-bps", feeBps: 10, minFeeUsd: 1e3, gasOrBridgeCostUsd: 100 }, v9RouteCostTerms: { feeBpsMax: 10 } }, () => {
       expect(rev0(stub(row), row.stablecoinId).executionCosts).toEqual(expect.arrayContaining([
         { requestedNotionalUsd: 1e5, maxCostBps: 200, executionCostBps: 111 }, { requestedNotionalUsd: 1e6, maxCostBps: 200, executionCostBps: 12 },
         { requestedNotionalUsd: 5e6, maxCostBps: 200, executionCostBps: expect.closeTo(10.2, 10) }, { requestedNotionalUsd: 1e6, maxCostBps: 100, executionCostBps: 11 },

@@ -78,10 +78,10 @@ describe("reviewed Spiko and major-issuer route boundaries", () => {
     expect(config.costModel).not.toHaveProperty("feeBpsMax");
   });
 
-  it.each(["usdc-circle", "eurc-circle"])("retains %s conservative tier ceiling without assuming an allowance or credit", (id) => {
+  it.each([["usdc-circle", 5], ["eurc-circle", 10]] as const)("retains %s conservative tier ceiling without assuming an allowance or credit", (id, feeBpsMax) => {
     const config = getRedemptionBackstopConfig(id)!;
-    expect(config.v9RouteCostTerms).toEqual({ feeBpsMax: 10 });
-    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 100_000)).toBe(10);
+    expect(config.v9RouteCostTerms).toEqual({ feeBpsMax });
+    expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 100_000)).toBe(feeBpsMax);
     expect(config.costModel.kind).not.toBe("fee-bps");
     expect(resolveReviewedRedemptionSettlementDelay(config.v9RouteReviewTerms, clock)).toBeUndefined();
   });

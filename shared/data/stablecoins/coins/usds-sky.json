@@ -88,17 +88,25 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Korean exchange halts and USDC freeze scrutiny",
-      "message": "Upbit, Bithumb, and Coinone halted USDS deposits on November 23, 2026 ahead of a December 21 to 24 delisting review. The actions followed a November 19 report alleging $518M in illicit-linked Sky USDC PSM swaps (disputed by Sky at under 0.06% of volume), raising Circle freeze risk; USDS's peg held.",
-      "asOf": "2026-11-26",
+      "title": "Korean exchanges halted USDS deposits",
+      "message": "Upbit, Bithumb and Coinone designated USDS for trading caution and suspended deposits on November 23, 2026; Upbit and Bithumb plan to extend, lift or end trading support during December 21 to 24. Coinone cited stUSDS loss absorption and possible withdrawal limits. With deposits closed, Upbit's KRW-USDS price reached ₩7,835 on November 24.",
+      "asOf": "2026-11-29",
       "sources": [
         {
-          "label": "The Defiant: exchange halts",
-          "url": "https://thedefiant.io/news/cefi/upbit-bithumb-flag-sky-and-usds-for-trading-caution"
+          "label": "Upbit: trading caution",
+          "url": "https://www.upbit.com/service_center/notice?id=6818"
         },
         {
-          "label": "CoinDesk: PSM freeze risk",
-          "url": "https://www.coindesk.com/business/2026/11/19/north-korean-hackers-used-sky-s-stablecoin-system-putting-billions-at-freeze-risk"
+          "label": "Bithumb: trading caution",
+          "url": "https://feed.bithumb.com/notice/1655779"
+        },
+        {
+          "label": "Coinone: trading caution",
+          "url": "https://coinone.co.kr/info/notice/5989"
+        },
+        {
+          "label": "Upbit: KRW-USDS candles",
+          "url": "https://api.upbit.com/v1/candles/days?market=KRW-USDS&to=2026-11-26T00%3A00%3A00Z&count=4"
         }
       ]
     }

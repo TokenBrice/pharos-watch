@@ -4,7 +4,7 @@
     "mintPath": "issuer-direct-mint",
     "authorityPosture": "unbounded-reconciled",
     "confidence": "verified",
-    "summary": "PYUSD has five genuinely native issuance surfaces: Ethereum, Arbitrum, Stable, Solana, and Stellar. Ethereum, Arbitrum, and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-4 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper ingress/egress is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
+    "summary": "PYUSD has five genuinely native issuance surfaces: Ethereum, Arbitrum, Stable, Solana, and Stellar. Ethereum, Arbitrum, and Stable use Paxos SupplyControl-listed issuer controllers with rolling limits and administrator paths that can change controllers, caps, SupplyControl, and token logic; Solana uses a Paxos-controlled 1-of-6 Token-2022 mint multisig, while Stellar uses the Paxos issuer account without an observed protocol supply cap. LayerZero OFTWrapper ingress/egress is bridge machinery reviewed separately under Bridge Risk and is not counted as native Mint Authority.",
     "upgradeability": {
       "model": "custom",
       "deploymentRefs": [
@@ -360,7 +360,7 @@
       },
       {
         "chain": "solana",
-        "address": "8Jornc27vtAYPkwDzsZVgLQchAYyC8nD7aCNPCDV8Qk2",
+        "address": "DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX",
         "label": "PYUSD Solana Token-2022 mint authority multisig",
         "role": "direct-minter",
         "authorityType": "multisig",
@@ -369,11 +369,11 @@
           "solana:2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo"
         ],
         "threshold": 1,
-        "signerCount": 4,
+        "signerCount": 6,
         "modulesOrGuardsStatus": "not-applicable",
-        "capDescription": "No economic supply cap is exposed by the Token-2022 mint account; the current mint authority is the 1-of-4 multisig.",
-        "observedAt": "2026-10-01",
-        "observedBlock": 452213788,
+        "capDescription": "No economic supply cap is exposed by the Token-2022 mint account; the current mint authority is the 1-of-6 multisig.",
+        "observedAt": "2026-11-29",
+        "observedBlock": 475411609,
         "sources": [
           {
             "label": "PYUSD Solana mint",
@@ -388,7 +388,7 @@
             "url": "https://api.mainnet-beta.solana.com"
           }
         ],
-        "evidence": "A paired getMultipleAccounts read at finalized Solana slot 452213788 identified mint authority 8Jornc27vtAYPkwDzsZVgLQchAYyC8nD7aCNPCDV8Qk2 on the PYUSD Token-2022 mint and confirmed one required signer out of four valid signers on that authority account: 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk, 3QaqDJS5angcPhW1HsMbB74vJbzWNcy1r5bwtATUro7d, BfWsvypxRvQ4KUhyJ2gLeFEkhRx3LgfkVahXMj6Kz3LN and AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh. The previously authored address omitted the Z after Dzs and returned no account."
+        "evidence": "A finalized getMultipleAccounts read at Solana slot 475411609 (2026-11-29 15:38:50 UTC) returned mint authority DRXA1H9SjZPyPCEeuAWpfwk8GqVW6dZsKFAtdfpFwApX on the PYUSD Token-2022 mint 2b1kV6DkPAnxd5ixfnxCpjxmKwqjjaYmCZfHsFu24GXo. That SPL Token-2022 multisig account requires one signer out of six valid signers: 2apBGMsS6ti9RyF5TwQTDswXBWskiJP2LD4cUEDqYJjk, 3QaqDJS5angcPhW1HsMbB74vJbzWNcy1r5bwtATUro7d, BfWsvypxRvQ4KUhyJ2gLeFEkhRx3LgfkVahXMj6Kz3LN, AuVW19qwit2bxZqcspGZLsbq2ZiqosvryTNXE8UZSeGh, HVU44QhbeMGuMvmnqsjsoRmZiSB6iFp1z2rXEiJnpgEU and 8rjAiCX71uGK7FQLkfbMLvikLkB6HfNjnX81VnYY2Z3X. It was initialized with m = 1 at slot 471486515 (2026-11-19 21:29:17 UTC). The prior mint authority, 1-of-4 multisig 8Jornc27vtAYPkwDzsZVgLQchAYyC8nD7aCNPCDV8Qk2 observed at slot 452213788, still exists with the first four of those signers but no longer holds the mint authority. The exact slot of the authority change was not read."
       },
       {
         "chain": "stellar",

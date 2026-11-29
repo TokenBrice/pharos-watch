@@ -23,18 +23,18 @@
     "attestorJurisdiction": "United States",
     "attestorLicense": "PCAOB-registered",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-26",
+      "periodEnd": "2026-10-30",
+      "publishedAt": "2026-11-25",
       "publishedAtBasis": "signed-date-standin",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "D02 evidence renewal 2026-10-27: September examination and management assertion dated October 26, 2026 retrieved (SHA-256 3c7d773aedb18078d92d8f9be3e6d26fb1e219446ee17624e0f6a376e9399e6a); upload date not separately stated",
+      "reviewer": "Catalog correction pass 2026-11-29: October examination (report dates October 23 and October 30, 2026) and management assertion dated November 25, 2026 retrieved (SHA-256 b6af59ec5e8b83dff32fd37c3fb273d960bbc61105a1598921030c3776c2c833); upload date not separately stated",
       "confidence": "verified",
       "sources": [
         {
-          "label": "Deloitte USDC examination report: September 2026",
-          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20September%2026.pdf"
+          "label": "Deloitte USDC examination report: October 2026",
+          "url": "https://6778953.fs1.hubspotusercontent-na1.net/hubfs/6778953/USDCAttestationReports/2026/2026%20USDC_Examination%20Report%20October%2026.pdf"
         }
       ]
     }
