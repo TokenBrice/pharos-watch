@@ -1,3 +1,5 @@
+import { computeLiveReserveConfigFingerprint, LiveReservesConfigSchema } from "@shared/lib/live-reserve-adapters";
+import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../../../lib/live-reserve-policy";
 import { describe, expect, it } from "vitest";
 import {
@@ -19,25 +21,33 @@ const IUSD_DENOM = "move/6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db
 const IUSD_METADATA = "0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e";
 const VAULT_OWNER = "0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a";
 const AUSD0_METADATA = "0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef";
+const USDC_INJ_METADATA = "0xed4aede44bd700d6d6143a203b2e92e0875eb6949999927cb4445dadfb9502a6";
+const USDC_INJ_DENOM = "ibc/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048";
+const VAULT_MODULE = "0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6";
+const MODULE_STORE_TYPE = `${VAULT_MODULE}::vault::ModuleStore`;
+const TABLE = "0xa13cdd04f2345ceb36ad726d85ee944d418e591896c7047ff7c54e638e0572dd";
 const WRONG_OWNER = "0x1111111111111111111111111111111111111111111111111111111111111111";
 const MOVE_METADATA_TYPE = "0x1::fungible_asset::Metadata";
 const MOVE_OBJECT_CORE_TYPE = "0x1::object::ObjectCore";
 const IUSD_SUPPLY = "2519552759503";
 const RETRY_SUPPLY = "2519553759503";
 const REVIEWED_TRANSPORT = { lcdUrls: [BASE_URL, ALT_URL], chainId: CHAIN_ID };
-const DEFAULT_AUSD0_METADATA = {
-  name: "AUSD0",
-  symbol: "AUSD0",
-  decimals: 6,
-  project_uri: "https://www.agora.finance",
+const DEFAULT_COLLATERAL_METADATA = {
+  name: `${USDC_INJ_DENOM} Coin`,
+  symbol: USDC_INJ_DENOM,
+  decimals: 0,
+  project_uri: "",
 };
 
 interface ProviderFixture {
   balance?: string;
+  secondaryBalance?: string;
+  rosterLength?: string;
+  rosterKeys?: string[];
   supply?: string;
   chainId?: string;
   owner?: string;
-  ausd0Metadata?: Record<string, unknown>;
+  collateralMetadata?: Record<string, unknown>;
   /** Heights answered by successive `blocks/latest` reads. */
   blockHeights?: number[];
   blockTimeSec?: number;
@@ -80,18 +90,30 @@ function providerRoutes(baseUrl: string, fixture: ProviderFixture = {}): Record<
       blockReads += 1;
       return blockResponse(height, blockTimeSec);
     },
-    [`${baseUrl}/initia/move/v1/view/json`]: {
-      data: JSON.stringify(fixture.balance ?? IUSD_SUPPLY),
-      events: [],
-      gas_used: "7553",
+    [`${baseUrl}/initia/move/v1/view/json`]: async (request: Request) => {
+      const { args } = await request.json() as { args: string[] };
+      expect(args[0]).toBe(JSON.stringify(VAULT_OWNER));
+      if (args[1] === JSON.stringify(AUSD0_METADATA)) {
+        return { data: JSON.stringify(fixture.secondaryBalance ?? "0") };
+      }
+      expect(args[1]).toBe(JSON.stringify(USDC_INJ_METADATA));
+      return { data: JSON.stringify(fixture.balance ?? IUSD_SUPPLY) };
     },
     [`${baseUrl}/cosmos/bank/v1beta1/supply/by_denom?denom=${encodeURIComponent(IUSD_DENOM)}`]: {
       amount: { denom: IUSD_DENOM, amount: fixture.supply ?? IUSD_SUPPLY },
     },
     [`${baseUrl}/initia/move/v1/accounts/${IUSD_METADATA}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_OBJECT_CORE_TYPE)}`]:
       resource(IUSD_METADATA, MOVE_OBJECT_CORE_TYPE, { owner: fixture.owner ?? VAULT_OWNER }),
-    [`${baseUrl}/initia/move/v1/accounts/${AUSD0_METADATA}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_METADATA_TYPE)}`]:
-      resource(AUSD0_METADATA, MOVE_METADATA_TYPE, fixture.ausd0Metadata ?? DEFAULT_AUSD0_METADATA),
+    [`${baseUrl}/initia/move/v1/accounts/${USDC_INJ_METADATA}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_METADATA_TYPE)}`]:
+      resource(USDC_INJ_METADATA, MOVE_METADATA_TYPE, fixture.collateralMetadata ?? DEFAULT_COLLATERAL_METADATA),
+    [`${baseUrl}/initia/move/v1/accounts/${VAULT_MODULE}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MODULE_STORE_TYPE)}`]:
+      resource(VAULT_MODULE, MODULE_STORE_TYPE, { base_tokens: { length: fixture.rosterLength ?? "2", handle: TABLE } }),
+    [`${baseUrl}/initia/move/v1/tables/${TABLE}/entries?pagination.limit=3`]: {
+      table_entries: (fixture.rosterKeys ?? [AUSD0_METADATA, USDC_INJ_METADATA]).map((inner) => ({
+        address: TABLE, key: JSON.stringify({ inner }),
+      })),
+      pagination: { next_key: null },
+    },
   };
   if (fixture.transportFailure) {
     routes[`${baseUrl}/cosmos/base/tendermint/v1beta1/node_info`] = { status: 502, body: "bad gateway" };
@@ -135,7 +157,7 @@ describe("fetchInitiaWrapperVaultReserves", () => {
     expectWarningEffect(result, "reserve-overcollateralized-dust", "info");
   });
 
-  it("publishes a six-AUSD0 surplus without degrading", async () => {
+  it("publishes a six-USDC.inj surplus without degrading", async () => {
     const { result } = await runInitia(singleProvider({ balance: (BigInt(IUSD_SUPPLY) + 6_000_000n).toString() }));
     expect(result.metadata?.collateralizationRatio).toBeGreaterThan(1);
     expect(result.warnings?.every((warning) => warning.effect === "info")).toBe(true);
@@ -156,11 +178,11 @@ describe("fetchInitiaWrapperVaultReserves", () => {
 
     expect(result.slices).toEqual([
       {
-        sourceKey: "initia-wrapper-vault:ausd",
-        name: "Agora AUSD bridged via LayerZero (Initia AUSD0)",
+        sourceKey: "initia-wrapper-vault:usdc-inj",
+        name: "Circle USDC bridged from Injective via IBC (USDC.inj)",
         pct: 100,
         risk: "low",
-        coinId: "ausd-agora",
+        coinId: "usdc-circle",
         depType: "wrapper",
       },
     ]);
@@ -184,7 +206,11 @@ describe("fetchInitiaWrapperVaultReserves", () => {
         iusdSupplyAgreement: { observedEndpoints: 1, agreement: "unavailable" },
         vaultBalanceRaw: IUSD_SUPPLY,
         iusdSupplyRaw: IUSD_SUPPLY,
-        ausd0MetadataAddress: AUSD0_METADATA,
+        collateralMetadataAddress: USDC_INJ_METADATA,
+        collateralDenom: USDC_INJ_DENOM,
+        collateralMetadata: { decimals: 0, projectUri: "" },
+        baseTokensLength: 2,
+        secondaryCollateralBalancesRaw: { [AUSD0_METADATA]: "0" },
       },
     });
     expectWarningEffect(result, "single-node-observation", "info");
@@ -195,16 +221,15 @@ describe("fetchInitiaWrapperVaultReserves", () => {
       .rejects.toThrow("iUSD metadata owner mismatch");
   });
 
-  it("fails closed when AUSD0 metadata has the wrong symbol", async () => {
-    await expect(runInitia(singleProvider({
-      ausd0Metadata: { ...DEFAULT_AUSD0_METADATA, symbol: "NOT-AUSD0" },
-    }))).rejects.toThrow("AUSD0 metadata symbol/name mismatch");
-  });
-
-  it("fails closed when AUSD0 metadata has the wrong project_uri", async () => {
-    await expect(runInitia(singleProvider({
-      ausd0Metadata: { ...DEFAULT_AUSD0_METADATA, project_uri: "https://example.invalid" },
-    }))).rejects.toThrow("AUSD0 metadata project_uri mismatch");
+  it.each([
+    [{ rosterLength: "3" }, "unexpected-base-token-count"],
+    [{ rosterKeys: [WRONG_OWNER, USDC_INJ_METADATA] }, "unexpected-base-token-roster"],
+    [{ secondaryBalance: "1" }, "unexpected-secondary-collateral-balance"],
+    [{ collateralMetadata: { ...DEFAULT_COLLATERAL_METADATA, symbol: "USDC.inj" } }, "metadata symbol/name mismatch"],
+    [{ collateralMetadata: { ...DEFAULT_COLLATERAL_METADATA, decimals: 6 } }, "metadata decimals mismatch"],
+    [{ collateralMetadata: { ...DEFAULT_COLLATERAL_METADATA, project_uri: "https://example.invalid" } }, "metadata project_uri mismatch"],
+  ])("rejects a changed vault roster, secondary balance or metadata (%j)", async (fixture, error) => {
+    await expect(runInitia(singleProvider(fixture))).rejects.toThrow(error);
   });
 
   it("fails over a transport failure to the next reviewed provider", async () => {
@@ -245,19 +270,19 @@ describe("fetchInitiaWrapperVaultReserves", () => {
   });
 
   it("publishes exact multi-provider agreement with the agreeing providers and block clock", async () => {
-    // The catalog feed is suspended while Initia is halted; this covers the adapter
-    // path that resumes once the suspension is lifted.
-    const run = await runAdapter("initia-wrapper-vault", "iusd-initia", {
-      network: twoProviders(),
-      nowSec: NOW,
-      params: REVIEWED_TRANSPORT,
-      config: { suspended: undefined },
-    });
+    const run = await runInitia(twoProviders(), REVIEWED_TRANSPORT);
     const { result } = run;
-    // Admission is asserted on the unsuspended binding: the catalog suspension
-    // above is a lifecycle decision, not an adapter-output rejection.
-    const unsuspended = { ...run, config: { ...run.config, suspended: undefined } };
-    expect(evaluateAdapterSnapshotAdmission(unsuspended, NOW).eligible).toBe(true);
+    expect(evaluateAdapterSnapshotAdmission(run, NOW).eligible).toBe(true);
+    const legacyConfig = { ...run.config, version: 1 };
+    expect(LiveReservesConfigSchema.safeParse(legacyConfig).success).toBe(false);
+    const warnings = result.warnings ?? [];
+    expect(evaluateLiveReserveAdmission({
+      stablecoinId: run.coin.id, source: run.config.adapter, slices: result.slices,
+      fetchedAt: NOW, metadata: result.metadata ?? {}, warnings, warningCount: warnings.length,
+      adapterSourceModel: "single-bucket", adapterEvidenceClass: "independent",
+      configFingerprint: computeLiveReserveConfigFingerprint(legacyConfig),
+    }, { lastSuccessAt: NOW, lastSuccessAttemptId: null }, { liveReservesConfig: run.config }, NOW).reasons)
+      .toEqual(["config-mismatch"]);
     expect(result.metadata?.collateralizationRatio).toBe(1);
     expect(result.metadata?.details).toMatchObject({
       lcdProvider: BASE_URL,

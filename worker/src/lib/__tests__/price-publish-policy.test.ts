@@ -160,8 +160,9 @@ describe("DefiLlama exact-reference and fill defaults", () => {
     const contractRows = (ids: string[], tokenKey?: string) => ids.map((id) => ({ id, price: CONTRACT_FILL, lineageGroup: resolveContractFillLineageGroup(id), tokenKey }));
     expect(detectDefiLlamaContractFillDefaultPrices(contractRows(["nusd-nexus", "usdu-usdu-finance"]))).toEqual(new Set([CONTRACT_FILL]));
     expect(detectDefiLlamaContractFillDefaultPrices(contractRows(["rwausdi-multipli", "m-m0", "nusd-nexus", "usdu-usdu-finance"]))).toEqual(new Set([CONTRACT_FILL]));
+    expect(resolveContractFillLineageGroup("ausd-agora")).not.toBe(resolveContractFillLineageGroup("usdc-circle"));
     for (const related of [
-      contractRows(["ausd-agora", "iusd-initia"]),
+      contractRows(["usdc-circle", "iusd-initia"]),
       contractRows(["m-m0", "wm-m0", "mantrausd-mantra"]),
       contractRows(["pyusd-paypal", "pyusdx-moonpay"]),
       contractRows(["gho-aave", "stkgho-umbrella-aave"]),

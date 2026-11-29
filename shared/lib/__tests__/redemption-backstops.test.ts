@@ -19,13 +19,13 @@ describe("getRedemptionBackstopConfig", () => {
   });
 
   it.each([
-    ["usdv-solomon-v2", "defer", "issuer-terms-missing", "https://raw.githubusercontent.com/SolomonLabs/chancery/main/spec/04_Settlement_Pathways_and_Permissions.md"],
-    ["iusd-initia", "needs-research", "documentation-insufficient", "https://contents.initia.xyz/app/iusd-faq.json"],
-  ])("keeps %s's opaque composite path unconfigured with its sourced unresolved disposition", (id, disposition, reasonCode, evidenceUrl) => {
+    ["usdv-solomon-v2", "defer", "issuer-terms-missing", "2026-10-11", "https://raw.githubusercontent.com/SolomonLabs/chancery/main/spec/04_Settlement_Pathways_and_Permissions.md"],
+    ["iusd-initia", "needs-research", "documentation-insufficient", "2026-11-28", "https://contents.initia.xyz/app/iusd-faq.json"],
+  ])("keeps %s's opaque composite path unconfigured with its sourced unresolved disposition", (id, disposition, reasonCode, reviewedDate, evidenceUrl) => {
     expect(getRedemptionBackstopConfig(id)).toBeNull();
     const review = REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS.filter((row) => row.id === id);
     expect(review).toHaveLength(1);
-    expect(review[0]).toMatchObject({ disposition, reasonCode, reviewedDate: "2026-10-11" });
+    expect(review[0]).toMatchObject({ disposition, reasonCode, reviewedDate });
     expect(review[0]!.evidenceUrls).toContain(evidenceUrl);
     expect(review[0]!.evidenceNeeded).toMatch(/capacity|liquidity/);
     expect(review[0]!.evidenceNeeded).toMatch(/fees|deductions/);

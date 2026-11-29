@@ -691,7 +691,7 @@ describe("enrichMissingPrices", () => {
       makePeggedAsset({ id: "a7a5-old-vector", symbol: "A7A5", price: null, pegType: "peggedRUB", address: "ethereum:0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9" }),
       makePeggedAsset({ id: "nusd-nexus", symbol: "NUSD", price: null, address: "ethereum:0x1111111111111111111111111111111111111111" }),
       makePeggedAsset({ id: "usdu-usdu-finance", symbol: "USDU", price: null, address: "ethereum:0x2222222222222222222222222222222222222222" }),
-      makePeggedAsset({ id: "ausd-agora", symbol: "AUSD", price: null, address: "ethereum:0x3333333333333333333333333333333333333333" }),
+      makePeggedAsset({ id: "usdc-circle", symbol: "USDC", price: null, address: "ethereum:0x3333333333333333333333333333333333333333" }),
       makePeggedAsset({ id: "iusd-initia", symbol: "iUSD", price: null, address: "ethereum:0x4444444444444444444444444444444444444444" }),
     ];
     mockFetch([{
@@ -700,7 +700,7 @@ describe("enrichMissingPrices", () => {
         "ethereum:0x6fa0be17e4bea2fcfa22ef89bf8ac9aab0ab0fc9": dlQuote(0.0124, "A7A5", { timestamp: now - 2 * 3600 }),
         "ethereum:0x1111111111111111111111111111111111111111": dlQuote(placeholder, "NUSD", { timestamp: now - 60 }),
         "ethereum:0x2222222222222222222222222222222222222222": dlQuote(placeholder, "USDU", { timestamp: now - 60 }),
-        "ethereum:0x3333333333333333333333333333333333333333": dlQuote(0.999746, "AUSD", { timestamp: now - 60 }),
+        "ethereum:0x3333333333333333333333333333333333333333": dlQuote(0.999746, "USDC", { timestamp: now - 60 }),
         "ethereum:0x4444444444444444444444444444444444444444": dlQuote(0.999746, "iUSD", { timestamp: now - 60 }),
       } },
     }]);

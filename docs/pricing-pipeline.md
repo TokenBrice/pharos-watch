@@ -33,7 +33,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.3`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.4`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -89,6 +89,8 @@ Pricing v7.0 expands authoritative ERC-4626 `convertToAssets` NAV pricing to fiv
 Pricing v7.2 enrolls the #2169 Wave 2 non-USD assets in reviewed clocked native supply (`preferMcap: true` with enforced state clocks): `cadd-cad-digital` (Ethereum, Base, Solana, Tempo and Arc; an owner-approved restatement adding the Solana, Tempo and Arc stock DefiLlama omits), `krwq-iq` (conserved Ethereum canonical supply with the OFT adapter remainder under a non-canonical escrow label), `xofm-mento`, `zarm-mento` and `tgbp-tokenised` (nine deployments including Arc). `cadc-cad-coin` counts its legacy and reissued successor registers together (#2393). A declarative `requireStateClock` plan flag replaces the hardcoded state-clock list and extends EIP-1898 block clocks to ZCHF and EURI (detail, live summary and carry-forward restoration then admit those plans only as an `onchain-*` packet with its original `supplyObservedAt` and the reader's `supplyObservedAtKind: "pinned-state"` marker, never a DefiLlama row, a cache-write clock or ZCHF's and EURI's pre-release run-clocked packets; BUIDL, EURC, EURCV, BRLA and wM, already pinned before v7.2, keep their unmarked last publication), and reviewed preferred-native stock now outranks a DefiLlama list row for CoinGecko-detail assets such as ZARm. Each enrolled asset has an asset-scoped `SUPPLY_PERIMETER_CHANGES` cutover. [Coverage Decisions](supply-snapshot.md#coverage-decisions) records the Wave 2 deferrals (JPYC, A7A5, JPYm, EUROP and the infeasible or below-cutoff tail) and wM's permanent Mantra EVM and Moca exclusion.
 
 Pricing v7.3 adds an exact DefiLlama Plasma contract fallback for the yzUSD parent of syzUSD. It is scoped to [intake NAV supply valuation](process/pricing-pipeline-appendix.md#coingecko-low-volume-lane) when the direct CoinGecko parent fails admission. The release also admits observed-zero JTRSY on Arbitrum, adds dUSD's reviewed Ink RPC fallback, and adds SBC's reviewed Solana and Polygon dropout repair contracts.
+
+Pricing v7.4 switches Initia iUSD to the tracked Circle USDC price after the vault migrated to USDC.inj over Injective IBC. Its catalog parent, peg reference and live price provider align on `usdc-circle`, keeping Circle USDC and Agora AUSD in separate DefiLlama contract-fill lineages. The effective timestamp is provisional until the first `sync-stablecoins` publication carrying the cutover.
 
 ### Release obligations
 

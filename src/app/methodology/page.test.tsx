@@ -320,7 +320,7 @@ describe("MethodologyPage", () => {
     for (const id of ["methodology-pricing-source-weights", "methodology-pricing-confidence-levels"]) {
       expect(section.querySelector(`[data-table-id="${id}"]`)).not.toBeNull();
     }
-    for (const rule of ["ONED / PYUSDx", "do not establish direct-wrapper", "1.05", "1.45", "1.02", "1.50"]) {
+    for (const rule of ["ONED / PYUSDx", "do not establish direct-wrapper", "1.05", "1.45", "1.02", "1.50", "Since Pricing v7.4, Initia iUSD inherits the tracked Circle USDC price"]) {
       expect(section.textContent).toContain(rule);
     }
   });

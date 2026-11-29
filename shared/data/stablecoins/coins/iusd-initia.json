@@ -2,60 +2,76 @@
   "id": "iusd-initia",
   "name": "Initia iUSD",
   "symbol": "iUSD",
-  "oneLiner": "iUSD is Initia's appchain dollar, originally backed 1:1 by Agora AUSD; Initia says reserves moved to USDC.inj in November 2026, which Pharos has not verified.",
+  "oneLiner": "Initia's appchain dollar, backed 1:1 on-chain by Injective-bridged Circle USDC (USDC.inj) via IBC channel-113 after switching from Agora AUSD.",
   "flags": {
     "backing": "rwa-backed",
     "governance": "centralized-dependent"
   },
-  "variantOf": "ausd-agora",
+  "variantOf": "usdc-circle",
   "variantKind": "pure-wrapper",
-  "pegReferenceId": "ausd-agora",
+  "pegReferenceId": "usdc-circle",
   "dependencyReview": {
-    "reviewedAt": "2026-07-21",
-    "reviewer": "Codex Safety Score V9 NR-recovery wave 3",
+    "reviewedAt": "2026-11-28",
+    "reviewer": "Pharos #2392 wrapper identity review",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Initia iusd-vault resources",
-        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/resources"
+        "label": "Initia interwoven-1 block 24024871",
+        "url": "https://rpc.initia.xyz/block?height=24024871"
       },
       {
-        "label": "Initia iUSD/AUSD0 route resources",
-        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0xf407bcfb373a0ff7f6ddc765a1e2f51056334afaf9bdeb8ecdebb877f0249be2/resources"
+        "label": "Initia Move vault balance queries",
+        "url": "https://rest.initia.xyz/initia/move/v1/view/json"
       },
       {
-        "label": "LayerZero AUSD deployment announcement",
-        "url": "https://layerzero.network/blog/agora-and-layerzero-bring-ausd-to-5-blockchains"
+        "label": "Initia USDC.inj IBC denom trace",
+        "url": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
+      },
+      {
+        "label": "Injective injective-1 block 193762443",
+        "url": "https://sentry.tm.injective.network/block?height=193762443"
+      },
+      {
+        "label": "Initia network asset registry",
+        "url": "https://github.com/initia-labs/initia-registry/blob/main/mainnets/initia/assetlist.json"
+      },
+      {
+        "label": "Circle native USDC on Injective",
+        "url": "https://www.circle.com/multi-chain-usdc/injective"
       }
     ],
-    "rationale": "Initia's reviewed vault and AUSD0 OFT resources establish that every iUSD is minted 1:1 against deposited AUSD0, the Initia representation of Agora AUSD. The complete holder claim therefore propagates serially from AUSD, while the local vault, OFT, LayerZero, and Initia controls remain wrapper-local risks.",
+    "rationale": "The November 28 vault and supply reads establish 1:1 direct backing by USDC.inj. The IBC trace and dated Injective escrow observation link the voucher to Circle USDC. The whole holder claim depends serially on USDC, with separate local vault and IBC route risks.",
     "relationships": [
       {
-        "id": "ausd-agora",
+        "id": "usdc-circle",
         "weight": 1,
         "type": "wrapper",
         "economicRole": "serial-claim",
-        "reason": "Every iUSD unit is a direct 1:1 wrapper claim on AUSD0 deposited in the Initia iusd-vault."
+        "reason": "Every iUSD unit depends on the Circle USDC held via the USDC.inj voucher in the Initia vault."
       }
     ]
   },
-  "collateral": "1:1 backing in Agora AUSD bridged to Initia via LayerZero. Agora's August 2026 reserve report identifies Agora Bermuda Limited as the AUSD issuer and Agora Reserve Fund LP as its reserve-asset structure.",
-  "pegMechanism": "iUSD expands when users deposit and contracts when they withdraw, with protocol smart contracts designed for 1 iUSD : 1 AUSD convertibility. Initia's Bridge converts withdrawn iUSD into AUSD, bridges it through LayerZero to Ethereum, and swaps it into USDC. Reserve-related revenue may support ecosystem incentives, development, grants, and other programs; holding iUSD does not entitle holders to reserve yield. Agora retains administrative freeze controls over underlying AUSD.",
+  "collateral": "1:1 Circle USDC bridged from Injective to Initia over IBC channel-113 as USDC.inj. Circle backs the underlying USDC with Treasuries, repos, and cash.",
+  "pegMechanism": "Users deposit registered USDC.inj into Initia's iusd-vault for 1:1 iUSD minting. Initia's FAQ still describes the legacy AUSD and LayerZero route. Live redemption remains unverified.",
   "mechanismArchetype": "fiat-cash",
   "implementationLaunchDate": "2026-01-19",
   "mechanismArchetypeReview": {
     "disposition": "resolved",
-    "reviewedAt": "2026-07-21",
-    "reviewer": "Codex V9 curation",
-    "rationale": "Initia transaction B56AAED7EA34A4F8455FB26961BCB3EDF2493AB8E08F99058BEC21995C4E1FB9 emitted Object::CreateEvent and CoinCreatedEvent for the exact tracked iUSD metadata object at block 12,373,542 on January 19, 2026. The official vault resources establish a 1:1 AUSD-backed wrapper, so the inherited fiat-cash archetype is retained.",
+    "reviewedAt": "2026-11-28",
+    "reviewer": "Pharos #2392 wrapper identity review",
+    "rationale": "The January 19 creation transaction identifies the same tracked iUSD object. The November 28 vault, bank supply and IBC trace identify Circle USDC as its sole funded collateral. The reserve exposure resolves to Circle fiat-cash backing and the original token launch clock still applies.",
     "sources": [
       {
         "label": "Initia iUSD creation transaction",
         "url": "https://scan.initia.xyz/interwoven-1/txs/B56AAED7EA34A4F8455FB26961BCB3EDF2493AB8E08F99058BEC21995C4E1FB9"
       },
       {
-        "label": "Initia iusd-vault resources",
-        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/resources"
+        "label": "Initia interwoven-1 block 24024871",
+        "url": "https://rpc.initia.xyz/block?height=24024871"
+      },
+      {
+        "label": "Initia USDC.inj IBC denom trace",
+        "url": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
       }
     ]
   },
@@ -92,17 +108,12 @@
   "governanceQuality": "single-entity",
   "liveReservesConfig": {
     "adapter": "initia-wrapper-vault",
-    "version": 1,
+    "version": 2,
     "semantics": "single-asset",
     "breakerScope": "iusd-initia",
-    "suspended": {
-      "reason": "After the 2026-11-20 Initia relaunch the iUSD vault holds USDC.inj, not AUSD0 (at height 23989077, 2026-11-27, vault USDC.inj equals iUSD supply 1,671,062.439681 and AUSD0 is 0), while this adapter reads only AUSD0; stays suspended until the usdc-circle wrapper identity and adapter migration (#2392) ship",
-      "since": "2026-10-23",
-      "reviewBy": "2026-12-03"
-    },
     "display": {
       "url": "https://rest.initia.xyz/cosmos/bank/v1beta1/supply/by_denom?denom=move%2F6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e",
-      "label": "Initia LCD — iusd-vault AUSD0 balance vs iUSD supply"
+      "label": "Initia LCD — iusd-vault USDC.inj balance vs iUSD supply"
     },
     "inputs": {
       "primary": { "kind": "http-json", "url": "https://rest.initia.xyz" }
@@ -112,12 +123,19 @@
       "iusdDenom": "move/6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e",
       "iusdMetadataAddress": "0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e",
       "vaultOwnerAddress": "0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a",
-      "ausd0MetadataAddress": "0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef",
+      "vaultModuleAddress": "0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6",
+      "collateralDenom": "ibc/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048",
+      "collateralMetadataAddress": "0xed4aede44bd700d6d6143a203b2e92e0875eb6949999927cb4445dadfb9502a6",
+      "collateralMetadataDecimals": 0,
+      "expectedBaseTokenCount": 2,
+      "secondaryBaseTokenMetadataAddresses": [
+        "0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef"
+      ],
       "decimals": 6,
       "slice": {
-        "name": "Agora AUSD bridged via LayerZero (Initia AUSD0)",
+        "name": "Circle USDC bridged from Injective via IBC (USDC.inj)",
         "risk": "low",
-        "coinId": "ausd-agora",
+        "coinId": "usdc-circle",
         "depType": "wrapper"
       }
     }
@@ -125,9 +143,9 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Post-halt backing switch to USDC.inj unverified",
-      "message": "Initia L1 relaunched November 20, 2026 after two halts (October 23 MoveVM exploit; November 10 $3.27M IBC compromise). Initia Foundation stated it covered shortfalls and switched iUSD backing from AUSD0 to USDC.inj. Zero AUSD0 remains in the vault, and Pharos has not verified the replacement USDC.inj reserve or live redemption.",
-      "asOf": "2026-11-26",
+      "title": "USDC.inj backing verified on-chain, redemption unverified",
+      "message": "Initia relaunched November 20, 2026 after two chain halts and switched iUSD vault collateral from AUSD0 to USDC.inj (Injective USDC over IBC channel-113). On-chain vault reads confirm 1:1 USDC.inj backing, but Initia's FAQ still cites AUSD and Pharos has not verified live iUSD redemption.",
+      "asOf": "2026-11-29",
       "sources": [
         {
           "label": "Initia: Nov 20 relaunch",

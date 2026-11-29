@@ -27,7 +27,6 @@ const XO_EXODUS_ID = "xo-exodus";
 const USDNR_NERONA_ID = "usdnr-nerona";
 const USDN_NOBLE_ID = "usdn-noble";
 const WM_M0_ID = "wm-m0";
-const AUSD_AGORA_ID = "ausd-agora";
 const WEUSD_PICWE_ID = "weusd-picwe";
 
 interface InheritedTrackedPriceConfig {
@@ -44,7 +43,7 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
   // Reviewed issuer conversion references, not unconditional market-price pegs.
   "oned-gennius": { parentId: USDC_CIRCLE_ID, marketPriceWins: true },
   "pyusdx-moonpay": { parentId: PYUSD_PAYPAL_ID, marketPriceWins: true },
-  "iusd-initia": { parentId: AUSD_AGORA_ID },
+  "iusd-initia": { parentId: USDC_CIRCLE_ID },
   "usdcx-movement": { parentId: USDC_CIRCLE_ID },
   // wM (`wm-m0`) is a pure 1:1 wrapper of M (`m-m0`). Inherit M's quote only
   // while M carries a trusted, fresh, replay-safe observation per

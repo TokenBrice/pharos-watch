@@ -24,8 +24,6 @@ const BANK_SUPPLY_URL = "/cosmos/bank/v1beta1/supply/by_denom";
 const RESOURCES_BY_STRUCT_TAG_URL = "/initia/move/v1/accounts";
 const NODE_INFO_URL = "/cosmos/base/tendermint/v1beta1/node_info";
 const LATEST_BLOCK_URL = "/cosmos/base/tendermint/v1beta1/blocks/latest";
-const EXPECTED_AUSD0_SYMBOL = "AUSD0";
-const EXPECTED_AUSD0_PROJECT_URI = "https://www.agora.finance";
 const REQUEST_TIMEOUT_MS = 12_000;
 
 /**
@@ -41,21 +39,13 @@ const MAX_REVIEWED_LCD_ENDPOINTS = 3;
 /**
  * A latest-state batch is only one coherent observation when the head it
  * starts from and the head it ends at are close. Initia produces roughly a
- * block every 2.3s; twenty blocks (~46s) comfortably contains four sequential
+ * block every 2.3s; twenty blocks (~46s) allows for the sequential
  * LCD reads while still catching a load-balanced provider whose reads land on
  * different replicas. Crossing it retries the batch once, then publishes with
  * `latest-state-height-drift`.
  */
 const MAX_BATCH_BLOCK_HEIGHT_DRIFT = 20;
-/**
- * The two reviewed heights showed the parent supply exceeding iUSD supply by
- * about 2.56 AUSD0. Keep a small, explicit base-unit tolerance for that stable
- * parent-side dust instead of rounding the live coverage ratio to 100%.
- *
- * The adapter reads the vault's balance, not the parent's total supply, so a
- * balance surplus within this tolerance is informational and keeps its exact
- * collateralizationRatio. Larger surpluses remain informational; shortfalls degrade.
- */
+// Use a small surplus band for stray USDC.inj transfers and preserve the measured ratio.
 const DUST_TOLERANCE_RAW = 5_000_000n;
 const DUST_TOLERANCE_TOKENS = 5;
 
@@ -87,7 +77,7 @@ interface ParsedMoveResource {
   data: Record<string, unknown>;
 }
 
-interface Ausd0Metadata {
+interface CollateralMetadata {
   name: string;
   symbol: string;
   decimals: number;
@@ -110,7 +100,9 @@ interface EndpointBatchObservation {
   after: BlockHeaderObservation;
   vaultBalanceRaw: bigint;
   iusdSupplyRaw: bigint;
-  ausd0Metadata: Ausd0Metadata;
+  collateralMetadata: CollateralMetadata;
+  baseTokensLength: number;
+  secondaryCollateralBalancesRaw: Record<string, string>;
   heightDriftBlocks: number;
 }
 
@@ -208,7 +200,7 @@ function parseViewBalance(response: InitiaViewResponse): bigint {
     // Some compatible LCD proxies return the unescaped numeric string directly.
     // It is still checked strictly below; arbitrary text never becomes zero.
   }
-  return parseRawUnsigned(value, "vault AUSD0 balance");
+  return parseRawUnsigned(value, "vault collateral balance");
 }
 
 function parseBankSupply(response: InitiaSupplyResponse, expectedDenom: string): bigint {
@@ -222,50 +214,43 @@ function parseBankSupply(response: InitiaSupplyResponse, expectedDenom: string):
 }
 
 function readSlice(params: InitiaWrapperVaultParams): ReserveSlice {
-  if (params.slice.coinId !== "ausd-agora" || params.slice.depType !== "wrapper") {
-    throw new Error(`${ADAPTER}: slice must target ausd-agora with depType wrapper`);
+  if (params.slice.coinId !== "usdc-circle" || params.slice.depType !== "wrapper") {
+    throw new Error(`${ADAPTER}: slice must target usdc-circle with depType wrapper`);
   }
   return {
-    sourceKey: "initia-wrapper-vault:ausd",
+    sourceKey: "initia-wrapper-vault:usdc-inj",
     name: params.slice.name,
     pct: 100,
     risk: params.slice.risk,
-    coinId: "ausd-agora",
+    coinId: "usdc-circle",
     depType: "wrapper",
   };
 }
 
-function readAUsd0Metadata(
+function readCollateralMetadata(
   response: InitiaResourceEnvelope,
   params: InitiaWrapperVaultParams,
-): Ausd0Metadata {
+): CollateralMetadata {
   const metadata = assertResourceIdentity(
     response,
-    params.ausd0MetadataAddress,
+    params.collateralMetadataAddress,
     MOVE_METADATA_TYPE,
-    "AUSD0 metadata",
+    "USDC.inj metadata",
   );
   const name = metadata.data.name;
   const symbol = metadata.data.symbol;
   const decimals = metadata.data.decimals;
   const projectUri = metadata.data.project_uri;
-  if (
-    typeof name !== "string" ||
-    typeof symbol !== "string" ||
-    name !== EXPECTED_AUSD0_SYMBOL ||
-    symbol !== EXPECTED_AUSD0_SYMBOL
-  ) {
-    throw new Error(`${ADAPTER}: AUSD0 metadata symbol/name mismatch`);
+  if (name !== `${params.collateralDenom} Coin` || symbol !== params.collateralDenom) {
+    throw new Error(`${ADAPTER}: USDC.inj metadata symbol/name mismatch`);
   }
-  if (typeof decimals !== "number" || !Number.isInteger(decimals) || decimals !== params.decimals || params.decimals !== 6) {
+  if (decimals !== params.collateralMetadataDecimals) {
     throw new Error(
-      `${ADAPTER}: AUSD0 metadata decimals mismatch (expected ${params.decimals}, got ${String(decimals)})`,
+      `${ADAPTER}: USDC.inj metadata decimals mismatch (expected ${params.collateralMetadataDecimals}, got ${String(decimals)})`,
     );
   }
-  if (typeof projectUri !== "string" || projectUri !== EXPECTED_AUSD0_PROJECT_URI) {
-    throw new Error(
-      `${ADAPTER}: AUSD0 metadata project_uri mismatch (expected ${EXPECTED_AUSD0_PROJECT_URI}, got ${String(projectUri)})`,
-    );
+  if (projectUri !== "") {
+    throw new Error(`${ADAPTER}: USDC.inj metadata project_uri mismatch`);
   }
   return { name, symbol, decimals, projectUri };
 }
@@ -444,26 +429,27 @@ async function readEndpointBatch(
     chainId,
   );
 
-  // Keep these four reads sequential. The trigger-wide budget limits concurrent
-  // header waits; identity correctness is worth four single-connection reads.
-  throwIfAborted(signal);
-  const viewResponse = await fetchJsonPostWithRetry<InitiaViewResponse>(
-    `${provider}${MOVE_VIEW_URL}`,
-    {
-      address: "0x1",
-      module_name: "primary_fungible_store",
-      function_name: "balance",
-      type_args: [MOVE_METADATA_TYPE],
-      // Initia's ViewJSON args are JSON-stringified Move values. These two
-      // authored object identities are therefore part of every balance read.
-      args: [JSON.stringify(params.vaultOwnerAddress), JSON.stringify(params.ausd0MetadataAddress)],
-    },
-    signal,
-    REQUEST_TIMEOUT_MS,
-    ctx,
-    refreshOptions,
-  );
-  const vaultBalanceRaw = parseViewBalance(viewResponse);
+  // Keep reads sequential to stay within the trigger-wide connection budget.
+  async function readVaultBalance(metadataAddress: string): Promise<bigint> {
+    throwIfAborted(signal);
+    const response = await fetchJsonPostWithRetry<InitiaViewResponse>(
+      `${provider}${MOVE_VIEW_URL}`,
+      {
+        address: "0x1",
+        module_name: "primary_fungible_store",
+        function_name: "balance",
+        type_args: [MOVE_METADATA_TYPE],
+        args: [JSON.stringify(params.vaultOwnerAddress), JSON.stringify(metadataAddress)],
+      },
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+      refreshOptions,
+    );
+    return parseViewBalance(response);
+  }
+
+  const vaultBalanceRaw = await readVaultBalance(params.collateralMetadataAddress);
 
   throwIfAborted(signal);
   const supplyResponse = await fetchJsonWithRetry<InitiaSupplyResponse>(
@@ -496,17 +482,81 @@ async function readEndpointBatch(
   }
 
   throwIfAborted(signal);
-  // The metadata object is mutable: the params and view arg pin which object
-  // was requested, while this live read proves it still identifies Agora AUSD0
-  // with the authored six-decimal representation.
-  const ausd0MetadataResponse = await fetchJsonWithRetry<InitiaResourceEnvelope>(
-    `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.ausd0MetadataAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_METADATA_TYPE)}`,
+  const moduleStoreType = `${params.vaultModuleAddress}::vault::ModuleStore`;
+  const moduleStore = assertResourceIdentity(
+    await fetchJsonWithRetry<InitiaResourceEnvelope>(
+      `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.vaultModuleAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(moduleStoreType)}`,
+      signal,
+      REQUEST_TIMEOUT_MS,
+      ctx,
+      refreshOptions,
+    ),
+    params.vaultModuleAddress,
+    moduleStoreType,
+    "vault ModuleStore",
+  );
+  const baseTokens = requireRecord(moduleStore.data.base_tokens, "vault base_tokens");
+  const baseTokensLength = parseRawUnsigned(baseTokens.length, "vault base_tokens.length");
+  if (baseTokensLength !== BigInt(params.expectedBaseTokenCount)) {
+    throw new Error(`${ADAPTER}: unexpected-base-token-count (${baseTokensLength})`);
+  }
+
+  // Count alone would miss a collateral substitution that leaves the roster size unchanged.
+  const handle = baseTokens.handle;
+  if (typeof handle !== "string" || !/^0x[0-9a-f]{64}$/.test(handle)) {
+    throw new Error(`${ADAPTER}: vault base_tokens table handle is missing or malformed`);
+  }
+  throwIfAborted(signal);
+  const roster = await fetchJsonWithRetry<{ table_entries?: unknown; pagination?: { next_key?: unknown } }>(
+    `${provider}/initia/move/v1/tables/${handle}/entries?pagination.limit=${params.expectedBaseTokenCount + 1}`,
     signal,
     REQUEST_TIMEOUT_MS,
     ctx,
     refreshOptions,
   );
-  const ausd0Metadata = readAUsd0Metadata(ausd0MetadataResponse, params);
+  const expected = new Set<string>([params.collateralMetadataAddress, ...params.secondaryBaseTokenMetadataAddresses]);
+  if (
+    !Array.isArray(roster.table_entries) ||
+    roster.table_entries.length !== expected.size ||
+    roster.pagination?.next_key !== null ||
+    !roster.table_entries.every((entry: unknown) => {
+      const row = requireRecord(entry, "vault base_tokens entry");
+      if (typeof row.key !== "string") return false;
+      let parsedKey: unknown;
+      try {
+        parsedKey = JSON.parse(row.key);
+      } catch {
+        return false;
+      }
+      const key =
+        typeof parsedKey === "object" && parsedKey !== null && !Array.isArray(parsedKey)
+          ? (parsedKey as Record<string, unknown>)
+          : null;
+      return row.address === handle && typeof key?.inner === "string" && expected.delete(key.inner);
+    })
+  ) {
+    throw new Error(`${ADAPTER}: unexpected-base-token-roster`);
+  }
+
+  const secondaryCollateralBalancesRaw: Record<string, string> = {};
+  for (const address of params.secondaryBaseTokenMetadataAddresses) {
+    const balance = await readVaultBalance(address);
+    if (balance > 0n) {
+      throw new Error(`${ADAPTER}: unexpected-secondary-collateral-balance (${address}: ${balance})`);
+    }
+    secondaryCollateralBalancesRaw[address] = balance.toString();
+  }
+
+  // This identifies the local voucher. IBC trace and escrow reconciliation are dated research.
+  throwIfAborted(signal);
+  const collateralMetadataResponse = await fetchJsonWithRetry<InitiaResourceEnvelope>(
+    `${provider}${RESOURCES_BY_STRUCT_TAG_URL}/${params.collateralMetadataAddress}/resources/by_struct_tag?struct_tag=${encodeURIComponent(MOVE_METADATA_TYPE)}`,
+    signal,
+    REQUEST_TIMEOUT_MS,
+    ctx,
+    refreshOptions,
+  );
+  const collateralMetadata = readCollateralMetadata(collateralMetadataResponse, params);
 
   throwIfAborted(signal);
   const after = parseLatestBlockHeader(
@@ -525,7 +575,9 @@ async function readEndpointBatch(
     after,
     vaultBalanceRaw,
     iusdSupplyRaw,
-    ausd0Metadata,
+    collateralMetadata,
+    baseTokensLength: Number(baseTokensLength),
+    secondaryCollateralBalancesRaw,
     heightDriftBlocks: Math.abs(after.height - before.height),
   };
 }
@@ -680,7 +732,7 @@ export async function fetchInitiaWrapperVaultReserves(
   if (surplusRaw > 0n) {
     warnings.push(reserveInfoWarning(
       "reserve-overcollateralized-dust",
-      `${coin.id} vault exceeds iUSD supply by ${decimalNumberFromBigInt(surplusRaw, params.decimals)} AUSD0 (${surplusRaw <= DUST_TOLERANCE_RAW ? "within" : "above"} the ${DUST_TOLERANCE_TOKENS} AUSD0 dust threshold)`,
+      `${coin.id} vault exceeds iUSD supply by ${decimalNumberFromBigInt(surplusRaw, params.decimals)} USDC.inj (${surplusRaw <= DUST_TOLERANCE_RAW ? "within" : "above"} the ${DUST_TOLERANCE_TOKENS} USDC.inj dust threshold)`,
     ));
   }
   if (surplusRaw < 0n || observation.iusdSupplyRaw === 0n) {
@@ -736,8 +788,11 @@ export async function fetchInitiaWrapperVaultReserves(
         vaultOwnerAddress: params.vaultOwnerAddress,
         iusdMetadataAddress: params.iusdMetadataAddress,
         iusdDenom: params.iusdDenom,
-        ausd0MetadataAddress: params.ausd0MetadataAddress,
-        ausd0Metadata: observation.ausd0Metadata,
+        baseTokensLength: observation.baseTokensLength,
+        secondaryCollateralBalancesRaw: observation.secondaryCollateralBalancesRaw,
+        collateralDenom: params.collateralDenom,
+        collateralMetadataAddress: params.collateralMetadataAddress,
+        collateralMetadata: observation.collateralMetadata,
       },
     },
   };
