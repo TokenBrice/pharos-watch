@@ -1,5 +1,5 @@
 {
-  "last_updated_at": 1795342560,
+  "last_updated_at": 1795947593,
   "donations": [
     {
       "chain": "ethereum",
@@ -1130,6 +1130,19 @@
       "token_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
       "amount_decimal": 150,
       "usd_at_receipt": 150,
+      "price_note": "stablecoin-1-to-1"
+    },
+    {
+      "chain": "ethereum",
+      "tx_hash": "0x4c67de8f75200ffc58046817ad5630b6d43f2c029bc75e93677c8438c0f580c0",
+      "block_timestamp": 1795524587,
+      "from_address": "0x009d13e9bec94bf16791098ce4e5c168d27a9f07",
+      "display": "figue.eth",
+      "kind": "community",
+      "asset_symbol": "USDC",
+      "token_address": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      "amount_decimal": 10.01,
+      "usd_at_receipt": 10.01,
       "price_note": "stablecoin-1-to-1"
     }
   ]
