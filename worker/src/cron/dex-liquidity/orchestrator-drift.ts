@@ -165,7 +165,7 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:ethereum", baselineValue: 3_547_717_050.514608, observedValue: 2_607_024_023.964061,
   evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.llama.fi/protocol/curve-dex", "https://github.com/TokenBrice/pharos-watch/pull/2374"],
-  reason: "Down 26.5% after 60 runs; no source-family drop. Policy 2.0 exits carried $2.69M of archived Ethereum TVL. The larger gap overlaps the v7.56 TVL basis change; venue history shows mixed moves.",
+  reason: "Down 26.5% after 60 runs; no source-family drop. Policy 2.0 exits carried $2.69M of archived Ethereum TVL. Independent Curve and Uniswap Ethereum venue TVL rose on Nov 25-26; the gap overlaps the v7.56 retained-TVL basis change.",
 }, {
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:avalanche", baselineValue: 46_803_176.35046648, observedValue: 35_396_966.1902457,
@@ -200,17 +200,17 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:etherlink", baselineValue: 7_795_652.874872695, observedValue: 2_033_022.9180191846,
   evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/etherlink/pools"],
-  reason: "Down 73.9% after 107 runs; no source-family drop. Predates Policy 2.0. GeckoTerminal lists 20 pools, including USDC/WBTC.",
+  reason: "Down 73.9% after 107 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes USDC/WBTC.",
 }, {
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:flow", baselineValue: 3_255_450.500067377, observedValue: 2_323_861.5792121287,
   evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/flow-evm/pools"],
-  reason: "Down 28.6% after 419 runs; no source-family drop. Predates Policy 2.0. GeckoTerminal lists 20 pools, including PYUSD0/WFLOW.",
+  reason: "Down 28.6% after 419 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes PYUSD0/WFLOW.",
 }, {
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:scroll", baselineValue: 2_026_407.8839245103, observedValue: 1_229_476.0836310943,
   evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/scroll/pools"],
-  reason: "Down 39.3% after 196 runs; no source-family drop. Predates Policy 2.0. GeckoTerminal lists 20 pools, including USDC/USDT.",
+  reason: "Down 39.3% after 196 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes USDC/USDT.",
 }, {
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:robinhood", baselineValue: 854_416_206.8987744, observedValue: 464_317_190.79554665,
@@ -225,7 +225,7 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:somnia", baselineValue: 1_457_853.2252239636, observedValue: 224_661.57160000002,
   evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/somnia/pools"],
-  reason: "Down 84.6% after 371 runs; no source-family drop. Predates Policy 2.0. GeckoTerminal lists 20 pools, including USDC.e/WSOMI.",
+  reason: "Down 84.6% after 371 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes USDC.e/WSOMI.",
 }, {
   ...NOVEMBER_29_CHAIN_TVL_REVIEW,
   flag: "chain-tvl-drop:starknet", baselineValue: 1_013_675.9131, observedValue: 222_125,

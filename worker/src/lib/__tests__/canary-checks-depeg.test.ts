@@ -432,7 +432,7 @@ describe("depeg canary checks", () => {
     for (const entry of DEPEG_BLIND_EVENT_REVIEWS) {
       expect([DepegBlindEventReviewSchema.safeParse(entry).success, entry.reviewedAt, entry.expiresAt]).toEqual([true, at, at + 14 * 86400]);
     }
-    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 84563, 90804, 91037, 90807, 90773, 90738]);
+    expect([...resolveDepegBlindEventReviews(at).keys()]).toEqual([91042, 90793, 84563, 90804, 91037, 90807, 90773, 90738, 89786]);
     expect(resolveDepegBlindEventReviews(review.reviewedAt, [review, review]).size).toBe(0);
     expect(resolveDepegBlindEventReviews(review.reviewedAt, [review, { ...review, reason: "" }]).size).toBe(0);
     expect(resolveDepegBlindEventReviews(structural.expiresAt - 1, [structural]).get(review.eventId)).toEqual(structural);

@@ -262,6 +262,17 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
     oldBlast, plasma, accepts("mezo", 5_292_320, 301_421), accepts("near", 17_095_846, 9_759_494),
     blast, { ...blast, retiredStablecoinId: "usdc-circle" },
   ];
+  it("marks all 15 reviewed chain-TVL dispositions as level-accepting", () => {
+    const batch = REVIEWED_CHAIN_TVL_DISPOSITIONS.slice(1);
+    expect(batch.map((entry) => entry.flag)).toEqual([
+      "chain-tvl-drop:plasma", "chain-tvl-drop:ethereum", "chain-tvl-drop:avalanche",
+      "chain-tvl-drop:unichain", "chain-tvl-drop:monad", "chain-tvl-drop:aptos",
+      "chain-tvl-drop:fantom", "chain-tvl-drop:bsc", "chain-tvl-drop:etherlink",
+      "chain-tvl-drop:flow", "chain-tvl-drop:scroll", "chain-tvl-drop:robinhood",
+      "chain-tvl-drop:icp", "chain-tvl-drop:somnia", "chain-tvl-drop:starknet",
+    ]);
+    expect(batch.every((entry) => entry.acceptsLevel === true)).toBe(true);
+  });
   it.each([
     [0, "2026-11-08", 1, 1, true], [0, "2026-11-07", 1, 1, false],
     [0, "2026-11-21T20:31:00Z", 1, 1, false], [0, "2026-11-08", 1.01, 1, false], [0, "2026-11-08", 1, 0.9, true],

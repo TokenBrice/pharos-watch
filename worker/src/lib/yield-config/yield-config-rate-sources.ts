@@ -221,6 +221,7 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "stkgho-umbrella-aave": {
     code: "external-emissions-only",
     since: "2026-04-14",
+    nextReviewAt: "2027-02-26",
     note: "Reviewed 2026-11-28. Aave AIP-507 ended stkGHO.v1 emissions on 2026-07-26. The position remains slashable and subject to a withdrawal cooldown. Reopen on verified emissions reactivation.",
   },
   "thgold-theo": {

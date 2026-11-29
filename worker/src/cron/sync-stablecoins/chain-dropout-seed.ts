@@ -126,6 +126,7 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
   // 2026-11-28 23:20 UTC: Tempo is still absent from DefiLlama detail 173 (8 chains).
   // Finalized Tempo block 51304202 (hash 0x000420...0c89) reads 17,204,773.77 BUIDL shares
   // (6 decimals), matching the native aggregate's Tempo row in the 23:15:35 UTC publication.
+  // Retain provider omission, never par-NAV valuation.
   {
     assetId: "buidl-blackrock", chainId: "tempo",
     policy: "exclude-omitted",

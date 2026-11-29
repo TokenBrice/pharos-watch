@@ -487,6 +487,12 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true"],
     reviewedAt: Date.UTC(2026, 10, 28, 23, 26) / 1000, expiresAt: Date.UTC(2026, 11, 12, 23, 26) / 1000,
   },
+  {
+    eventId: 89786, stablecoinId: "alusd-alchemix", owner: "ops",
+    reason: "Reviewed 2026-11-28 23:26 UTC per #2351 owner ruling D3. Event 89786 is open and blind (23:24:15 UTC canary, blindAge 15,703s; last trusted observation 18:45:40 UTC, gap start 19:02:32 UTC; still blind 20,230s at 00:39:42 UTC). curve-onchain low-confidence $0.971391 (-286 bps) requires confirmation; DEX reports missing-price with unavailable priced depth despite $4.16M retained (structural depth below the $1M/two-family floor).",
+    sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?stablecoin=alusd-alchemix&limit=40"],
+    reviewedAt: Date.UTC(2026, 10, 28, 23, 26) / 1000, expiresAt: Date.UTC(2026, 11, 12, 23, 26) / 1000,
+  },
 ];
 
 export function resolveDepegBlindEventReviews(nowSec: number, reviews: readonly unknown[] = DEPEG_BLIND_EVENT_REVIEWS) {
