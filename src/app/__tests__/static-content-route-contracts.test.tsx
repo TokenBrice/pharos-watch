@@ -161,7 +161,7 @@ describe("static content route adapters", () => {
       coinId: activeId, title: "t", thesis: "t", premise: "p",
       stages: [st, { ...st, id: "b", kind: "holder-outcome", sourceIds: [] }],
       keyFigures: [], defenders: [], exposure: [],
-      falsifiers: [{ id: "f", condition: "c", status: "not-met", checkedAtBlock: 1 }],
+      falsifiers: [{ id: "f", effect: "invalidates", condition: "c", status: "not-met", checkedAtBlock: 1 }],
       sources: [{ id: "s", label: "s", url: "https://example.com", observedAt: "2026-10-07", block: 1 }],
       evidencePin: { chainId: 1, block: 1, observedAt: "2026-10-07" },
       review: { status: "draft" },

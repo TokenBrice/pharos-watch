@@ -36,7 +36,7 @@ function makeScenario(overrides: Partial<FailureScenario> = {}): FailureScenario
     stages: Array.from({ length: 5 }, (_, index) => makeStage(`linear-${index + 1}`, `T+${index}d`)),
     keyFigures: [{ value: "5 days", label: "Settlement horizon", evidence: "inferred", sourceIds: ["fixture-source"] }],
     defenders: [{ name: "Provider", verdict: "partial", why: "It can restore settlement.", evidence: "inferred", sourceIds: ["fixture-source"] }],
-    falsifiers: [{ id: "independent-settlement", condition: "An independent settlement path becomes available", status: "unverified" }],
+    falsifiers: [{ id: "independent-settlement", effect: "invalidates", condition: "An independent settlement path becomes available", status: "unverified" }],
     exposure: [],
     sources: [{ id: "fixture-source", label: "Synthetic evidence", url: "https://example.com/evidence" }],
     evidencePin: { chainId: 1, block: 1, observedAt: "2026-10-07" },
@@ -92,8 +92,9 @@ function expectSummaryBudget(container: HTMLElement, scenario: FailureScenario) 
 const renderDraft = (scenario: FailureScenario) => render(<FailureScenarioModule selection={{ scenario, isDraft: true }} />);
 
 describe("coin-agnostic failure scenarios", () => {
-  it("stamps the state pin and review date once, in the footer, and folds the reviewer", () => {
+  it("stamps the evidence pin and approval date apart, in the footer, and folds the reviewer", () => {
     const scenario = makeScenario({
+      sources: [{ ...LINEAR.sources[0]!, observedAt: "2026-10-06T09:00:00Z" }],
       evidencePin: { chainId: 1, block: 26_138_725, observedAt: "2026-10-07" },
       review: {
         status: "approved",
@@ -103,13 +104,17 @@ describe("coin-agnostic failure scenarios", () => {
       },
     });
     const { container } = render(<FailureScenarioModule selection={{ scenario, isDraft: false }} />);
-    // No header pill: the footer's review date is the only one.
-    expect(screen.getAllByText(/^Reviewed/).map((node) => node.textContent)).toEqual(["Reviewed 2020-01-02"]);
-    const stamp = screen.getByText(/^State at block/);
-    expect(stamp.textContent).toBe("State at block 26,138,725");
+    // No header pill and no generic "Reviewed": the approval date is labelled as such, once.
+    expect(screen.getAllByText(/^Content approved/).map((node) => node.textContent)).toEqual(["Content approved 2020-01-02"]);
+    expect(screen.queryByText(/^Reviewed/)).toBeNull();
+    expect(screen.getByText("Evidence pinned 2026-10-07")).toBeDefined();
+    const stamp = screen.getByText(/^Ethereum block/);
+    expect(stamp.textContent).toBe("Ethereum block 26,138,725");
     expect(stamp.classList.contains("whitespace-nowrap")).toBe(true);
     expect(within(stamp).getByText("26,138,725").classList.contains("pharos-numeric")).toBe(true);
-    expect(within(container.querySelector("#failure-scenario-sources")! as HTMLElement).getByText("Approved by Fixture Maintainer.")).toBeDefined();
+    const sources = within(container.querySelector("#failure-scenario-sources")! as HTMLElement);
+    expect(sources.getByText("Approved by Fixture Maintainer.")).toBeDefined();
+    expect(sources.getByText("Observed 2026-10-06")).toBeDefined();
     expect(container.textContent).not.toMatch(/re-review|expir/i);
     expect(screen.getByText("Hypothetical · unscored")).toBeDefined();
     expect(screen.queryByText("Draft · not approved")).toBeNull();
@@ -122,7 +127,8 @@ describe("coin-agnostic failure scenarios", () => {
     expect(screen.getByText("Draft · not approved")).toBeDefined();
     expect(screen.getByRole("note", { name: "Draft scenario" }).textContent)
       .toContain("Draft, not approved: development preview only.");
-    expect(screen.queryByText(/^Reviewed/)).toBeNull();
+    expect(screen.queryByText(/^Content approved/)).toBeNull();
+    expect(screen.getByText("Evidence pinned 2026-10-07")).toBeDefined();
     expect(screen.queryByText(/^Approved by/)).toBeNull();
   });
 
@@ -167,6 +173,23 @@ describe("coin-agnostic failure scenarios", () => {
     expect(container.querySelectorAll("details[data-scenario-step][open]")).toHaveLength(route.steps.length);
     fireEvent.click(within(path).getByRole("button", { name: "Collapse all" }));
     expect(container.querySelectorAll("details[data-scenario-step][open]")).toHaveLength(0);
+  });
+
+  it("counts only drawn locks when the outcome also lacks a defense", () => {
+    const annotated = new Set(["fork", "route-2-2", "outcome"]);
+    const withDefense = (stage: FailureScenarioStage) => annotated.has(stage.id) ? { ...stage, missingDefense: `No guard at ${stage.id}` } : stage;
+    const scenario = makeScenario({
+      ...THREE_BRANCHES,
+      stages: THREE_BRANCHES.stages.map(withDefense),
+      branchPoint: { ...THREE_BRANCHES.branchPoint!, branches: THREE_BRANCHES.branchPoint!.branches.map((branch) => ({ ...branch, stages: branch.stages.map(withDefense) })) },
+    });
+    const { container } = renderDraft(scenario);
+    // The fork stub and one rejoin carry locks; the outcome has no outgoing hop.
+    expect(container.textContent).toContain("2 missing defenses between steps");
+    for (const layout of ["horizontal", "vertical"]) {
+      expect(container.querySelectorAll(`[data-route-layout="${layout}"] .lucide-lock-open`)).toHaveLength(2);
+    }
+    expect(container.querySelector("#failure-scenario-outcome > summary")!.textContent).toContain("No guard at outcome");
   });
 
   it("opens the corresponding step from the route map", () => {

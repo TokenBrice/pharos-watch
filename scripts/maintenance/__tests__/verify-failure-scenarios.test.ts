@@ -55,41 +55,81 @@ describe("scenario document substance fingerprints", () => {
   });
 });
 
-function skyContext(overrides: { hat?: string; pauseAuthority?: string; pauseProxy?: string; proxyOwner?: string; currentCode?: string; approvals?: bigint } = {}): ScenarioCheckContext {
-  const chief = scenarioSourceAddress(record, "chief");
-  const pause = scenarioSourceAddress(record, "pause");
-  const proxy = scenarioSourceAddress(record, "pause-proxy");
+const skyPin = BigInt(record.evidencePin.block);
+const skyOther = "0x0000000000000000000000000000000000000001";
+const skyApprovals = 7_021_965_956n * 10n ** 18n;
+interface SkyOverrides {
+  hat?: string; approvals?: bigint; live?: bigint; usdsWard?: bigint; momWard?: bigint; delay?: bigint;
+  pauseAuthority?: string; momAuthority?: string; pauseProxy?: string; proxyOwner?: string; currentCode?: string;
+  logs?: readonly { eventName: "Rely" | "Deny"; usr: string }[];
+}
+
+function skyContext(overrides: SkyOverrides = {}): ScenarioCheckContext {
+  const [chief, pause, proxy, mom, psm] = ["chief", "pause", "pause-proxy", "lite-psm-mom", "lite-psm"].map((id) => scenarioSourceAddress(record, id).toLowerCase());
   const client = {
-    readContract: vi.fn(async ({ address, functionName, blockNumber }: { address: string; functionName: string; blockNumber: bigint }) => {
+    readContract: vi.fn(async ({ address, functionName, args, blockNumber }: { address: string; functionName: string; args?: readonly string[]; blockNumber: bigint }) => {
+      const pinned = blockNumber === skyPin;
       switch (functionName) {
-        case "hat": return overrides.hat ?? scenarioSourceAddress(record, "sitting-hat");
-        case "owner": return address.toLowerCase() === pause.toLowerCase() ? "0x0000000000000000000000000000000000000000" : overrides.proxyOwner ?? pause;
-        case "authority": return overrides.pauseAuthority ?? chief;
+        case "hat": return pinned ? scenarioSourceAddress(record, "sitting-hat") : overrides.hat ?? scenarioSourceAddress(record, "sitting-hat");
+        case "approvals": return pinned ? skyApprovals : overrides.approvals ?? skyApprovals;
+        case "live": return overrides.live ?? 1n;
+        case "owner": return address.toLowerCase() === pause ? "0x0000000000000000000000000000000000000000" : overrides.proxyOwner ?? pause;
+        case "authority": return address.toLowerCase() === mom ? overrides.momAuthority ?? chief : overrides.pauseAuthority ?? chief;
         case "proxy": return overrides.pauseProxy ?? proxy;
-        case "approvals": return blockNumber === 26139200n ? 7044339374n * 10n ** 18n : overrides.approvals ?? 7044269284n * 10n ** 18n;
+        case "wards": return address.toLowerCase() === psm && args?.[0]?.toLowerCase() === mom ? overrides.momWard ?? 1n : overrides.usdsWard ?? 1n;
+        case "delay": return overrides.delay ?? 172_800n;
         default: throw new Error(`Unexpected read ${functionName}`);
       }
     }),
-    getBytecode: vi.fn(async ({ blockNumber }: { blockNumber: bigint }) => blockNumber === 26139200n ? "0x6000" : overrides.currentCode ?? "0x6000"),
+    getBytecode: vi.fn(async ({ blockNumber }: { blockNumber: bigint }) => blockNumber === skyPin ? "0x6000" : overrides.currentCode ?? "0x6000"),
+    getLogs: vi.fn(async () => (overrides.logs ?? []).map(({ eventName, usr }, logIndex) => ({ eventName, args: { usr }, blockNumber: skyPin + 1n, logIndex, removed: false }))),
   } as unknown as ScenarioReadClient;
-  return { record, chains: { 1: { client, blockNumber: 26140166n } }, memo: new Map() };
+  return { record, chains: { 1: { client, blockNumber: skyPin + 1n } }, memo: new Map() };
 }
 
 const skyChecks = FAILURE_SCENARIO_CHECKS["usds-sky"]!.checks;
-const structuralChecks = skyChecks.filter((check) => check.id === "hat-approvals-bar");
+const runSky = (id: string, overrides: SkyOverrides = {}) => skyChecks.find((check) => check.id === id)!.run(skyContext(overrides));
 
-describe("Sky structural governance bar and live figure", () => {
-  it.each(["hat", "pauseAuthority", "pauseProxy", "proxyOwner"] as const)("detects a changed %s", async (field) => {
-    const result = await structuralChecks[0]!.run(skyContext({ [field]: "0x0000000000000000000000000000000000000001" }));
-    expect(result.verdict).toBe("changed");
+describe("Sky governance route, halt authority and live figures", () => {
+  it.each<SkyOverrides>([{ live: 0n }, { usdsWard: 0n }, { pauseAuthority: skyOther }, { pauseProxy: skyOther }, { proxyOwner: skyOther }])("breaks the Chief-to-PauseProxy route on %o", async (override) => {
+    expect((await runSky("hat-approvals-bar", override)).verdict).toBe("changed");
   });
 
-  it("detects changed Chief/route runtime without treating weight as structural", async () => {
-    for (const check of structuralChecks) expect((await check.run(skyContext({ currentCode: "0x6001" }))).verdict).toBe("changed");
+  it("reports hat rotation, weight and code drift outside the route verdict", async () => {
+    expect((await runSky("hat-approvals-bar", { hat: skyOther, approvals: 1n, currentCode: "0x6001" })).verdict).toBe("holds");
+    expect((await runSky("hat-approval-weight", { hat: skyOther })).verdict).toBe("changed");
+    expect((await runSky("hat-approval-weight", { approvals: 1n })).verdict).toBe("changed");
+    expect((await runSky("governance-runtime", { currentCode: "0x6001" })).verdict).toBe("changed");
+    expect((await runSky("governance-runtime")).verdict).toBe("holds");
+  });
+
+  it.each([[172_799n, "changed"], [172_800n, "holds"], [172_801n, "changed"]] as const)("treats a %s-second Pause delay as %s", async (delay, verdict) => {
+    expect((await runSky("pause-delay", { delay })).verdict).toBe(verdict);
+  });
+
+  it("needs the live Chief, the Mom's Chief authority and its LitePSM ward for the immediate halt", async () => {
+    for (const override of [{ live: 0n }, { momWard: 0n }, { momAuthority: skyOther }]) expect((await runSky("litepsm-halt-authority", override)).verdict).toBe("changed");
+    expect((await runSky("litepsm-halt-authority", { hat: skyOther })).verdict).toBe("holds");
+  });
+
+  it("replays LitePSM ward events after the reviewed roster", async () => {
+    expect((await runSky("litepsm-wards")).verdict).toBe("holds");
+    expect((await runSky("litepsm-wards", { logs: [{ eventName: "Rely", usr: skyOther }] })).verdict).toBe("changed");
+    expect((await runSky("litepsm-wards", { logs: [{ eventName: "Rely", usr: skyOther }, { eventName: "Deny", usr: skyOther }] })).verdict).toBe("holds");
   });
 });
 
 const capChecks = FAILURE_SCENARIO_CHECKS["cusd-cap"]!.checks;
+const capRecord = records["cusd-cap"]!;
+const capDevSafe = scenarioSourceAddress(capRecord, "dev-safe");
+const capVault = scenarioSourceAddress(capRecord, "yearn-fr-usdc");
+const capOwners = [
+  "0x62d0b3c0a77be77eab2060266a95ffad9e6a3f51",
+  "0x7c29f6a93df60bcd3b20f03b57a2f9e698fd4128",
+  "0xa62f87a9d4b5ee1f83cb644ea076832a396101b8",
+  "0xdd30a4712e6b34926d4f5aa99c1881573407538c",
+  "0xdf466fa3ddd0042d990fa9a023e040884cbad439",
+];
 const capZeroWord = `0x${"0".repeat(64)}`;
 const capCloneTarget = "d8063123bba3b480569244ae66bfe72b6c84b00d";
 const capCloneCode = `0x363d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf3`;
@@ -98,6 +138,8 @@ function capContext(overrides: {
   storage?: { slot: "guard" | "module"; value: string | undefined };
   bytecode?: { value: string | undefined };
   supply?: bigint;
+  threshold?: bigint;
+  roleMask?: bigint;
   borrows?: bigint;
 } = {}): ScenarioCheckContext {
   const client = {
@@ -106,25 +148,33 @@ function capContext(overrides: {
       return overrides.storage?.slot === kind ? overrides.storage.value : capZeroWord;
     }),
     getBytecode: vi.fn(async () => overrides.bytecode ? overrides.bytecode.value : capCloneCode),
+    getBlock: vi.fn(async ({ blockNumber }: { blockNumber: bigint }) => {
+      expect(blockNumber).toBe(26176412n);
+      return { hash: "0x56f2912d76897450bce60bae7090204c9b7fdc54223472a5d54571b319b999d1" };
+    }),
+    getLogs: vi.fn(async () => []),
     readContract: vi.fn(async ({ functionName }: { functionName: string }) => {
       switch (functionName) {
-        case "getThreshold": return 3n;
-        case "getOwners": return Array.from({ length: 5 }, (_, i) => `0x${(i + 2).toString(16).padStart(40, "0")}`);
-        case "roles": return 16383n;
+        case "getThreshold": return overrides.threshold ?? 3n;
+        case "getOwners": return capOwners;
+        case "roles": return overrides.roleMask ?? 16383n;
+        case "fractionalReserveVault": return capVault;
+        case "getMinDelay": return 86400n;
+        case "hasRole": return true;
         case "totalSupply": return overrides.supply ?? 100n * 10n ** 18n;
         case "totalBorrows": return overrides.borrows ?? 76n * 10n ** 6n;
         default: throw new Error(`Unexpected Cap read ${functionName}`);
       }
     }),
   } as unknown as ScenarioReadClient;
-  return { record: records["cusd-cap"]!, chains: { 1: { client, blockNumber: 26176412n } }, memo: new Map() };
+  return { record: capRecord, chains: { 1: { client, blockNumber: 26521648n } }, memo: new Map() };
 }
 
 function runCapCheck(id: string, overrides: Parameters<typeof capContext>[0] = {}) {
   return capChecks.find((check) => check.id === id)!.run(capContext(overrides));
 }
 
-describe("Cap pinned falsifier evidence", () => {
+describe("Cap pinned scenario evidence", () => {
   it.each(["guard", "module"] as const)("rejects unavailable or malformed %s storage rather than inventing zero", async (slot) => {
     for (const value of [undefined, "", "0x", "0x00", `0x${"0".repeat(63)}`, `0x${"g".repeat(64)}`, `0x${"0".repeat(66)}`]) {
       await expect(runCapCheck("safe-composition", { storage: { slot, value } })).rejects.toMatchObject({
@@ -138,24 +188,57 @@ describe("Cap pinned falsifier evidence", () => {
     const result = await runCapCheck("safe-composition");
     expect(result).toMatchObject({
       verdict: "holds",
-      observed: { threshold: 3, ownerCount: 5, guard: `0x${"0".repeat(40)}`, moduleHead: "none" },
+      observed: { threshold: 3, owners: capOwners, guard: `0x${"0".repeat(40)}`, moduleHead: "none" },
     });
   });
 
   it.each([
-    { borrows: 24_999_999n, verdict: "changed", displayed: 24.99 },
-    { borrows: 25_000_000n, verdict: "changed", displayed: 25 },
-    { borrows: 25_000_001n, verdict: "holds", displayed: 25 },
-  ])("uses exact quarter comparison for $borrows raw USDC units", async ({ borrows, verdict, displayed }) => {
+    { borrows: 24_999_999n, verdict: "changed", displayed: 25 },
+    { borrows: 85_830_000n, verdict: "holds", displayed: 85.83 },
+  ])("compares the rounded published share for $borrows raw USDC units", async ({ borrows, verdict, displayed }) => {
     const result = await runCapCheck("operator-lending-share", { borrows });
     expect(result).toMatchObject({ verdict, observed: { borrowSharePct: displayed } });
+    expect(capChecks.find((check) => check.id === "operator-lending-share")?.kind).toBe("figure");
   });
 
-  it("accepts only the complete reviewed minimal proxy with the required roles", async () => {
-    expect(await runCapCheck("fr-vault-roles")).toMatchObject({
-      verdict: "holds",
-      observed: { roleMask: "16383", missingRequiredBits: [], cloneTarget: `0x${capCloneTarget}` },
+  it("measures three-owner authorization independently of Safe configuration drift", async () => {
+    expect((await runCapCheck("safe-quorum", { threshold: 2n })).verdict).toBe("holds");
+    expect((await runCapCheck("safe-quorum", { threshold: 4n })).verdict).toBe("changed");
+    expect((await runCapCheck("safe-composition", { threshold: 2n })).verdict).toBe("changed");
+  });
+
+  it("tests the withdrawal-limit role independently of clone drift", async () => {
+    expect(await runCapCheck("fr-vault-roles", { roleMask: 512n })).toMatchObject({
+      verdict: "holds", observed: { roleMask: "512" },
     });
+    expect((await runCapCheck("fr-vault-roles", { roleMask: 16383n - 512n })).verdict).toBe("changed");
+  });
+
+  it("tests the reallocation roles independently of the withdrawal-limit role", async () => {
+    expect((await runCapCheck("fr-vault-debt-roles", { roleMask: 193n })).verdict).toBe("holds");
+    for (const bit of [1n, 64n, 128n]) {
+      expect((await runCapCheck("fr-vault-debt-roles", { roleMask: 16383n - bit })).verdict).toBe("changed");
+    }
+  });
+
+  it("accepts the complete reviewed minimal proxy and its current pointer", async () => {
+    expect(await runCapCheck("fr-vault-runtime")).toMatchObject({
+      verdict: "holds",
+      observed: { cloneTarget: `0x${capCloneTarget}`, vault: capVault },
+    });
+  });
+
+  it("replays the entire proposer suffix through the evidence pin", async () => {
+    const context = capContext();
+    const check = capChecks.find((entry) => entry.id === "timelock-proposer")!;
+    expect(await check.run(context)).toMatchObject({
+      verdict: "holds",
+      observed: { minDelaySec: 86400, replayedProposers: [capDevSafe], cachedThroughBlock: 26176412 },
+    });
+    const logs = vi.mocked(context.chains[1]!.client.getLogs);
+    expect(logs).toHaveBeenCalledTimes(35);
+    expect(logs).toHaveBeenNthCalledWith(1, expect.objectContaining({ fromBlock: 26176413n, toBlock: 26186412n }));
+    expect(logs).toHaveBeenLastCalledWith(expect.objectContaining({ toBlock: 26521648n }));
   });
 
   it.each([
@@ -163,12 +246,12 @@ describe("Cap pinned falsifier evidence", () => {
     `0x363d3d373d3d3d363d73${capCloneTarget}5af43d82803e903d91602b57fd5bf2`,
     `0x613fff5f5260205ff300${capCloneTarget}${"00".repeat(15)}`,
     `0x363d3d373d3d3d363d73${"0".repeat(40)}5af43d82803e903d91602b57fd5bf3`,
-  ])("detects a runtime or target change even with all role bits: %s", async (value) => {
-    expect((await runCapCheck("fr-vault-roles", { bytecode: { value } })).verdict).toBe("changed");
+  ])("detects a runtime or target change: %s", async (value) => {
+    expect((await runCapCheck("fr-vault-runtime", { bytecode: { value } })).verdict).toBe("changed");
   });
 
   it.each([undefined, "", "0x", "0x0", "0xzz"])("preserves missing or malformed runtime as unavailable: %s", async (value) => {
-    await expect(runCapCheck("fr-vault-roles", { bytecode: { value } })).rejects.toMatchObject({
+    await expect(runCapCheck("fr-vault-runtime", { bytecode: { value } })).rejects.toMatchObject({
       name: "ScenarioReadUnavailableError",
       message: expect.stringContaining("Bytecode unavailable"),
     });

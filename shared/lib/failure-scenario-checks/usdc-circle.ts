@@ -1,4 +1,4 @@
-import { decodeFunctionResult, encodeFunctionData, formatUnits, parseAbi, zeroAddress } from "viem";
+import { decodeFunctionResult, encodeFunctionData, formatUnits, isHex, keccak256, parseAbi, sha256, stringToBytes, toHex, zeroAddress } from "viem";
 import {
   requireScenarioChain,
   scenarioSourceAddress,
@@ -6,6 +6,7 @@ import {
   type ScenarioCheck,
   type ScenarioCheckContext,
   type ScenarioCheckVerdict,
+  type ScenarioDocument,
 } from "./context";
 
 const usdcAbi = parseAbi([
@@ -33,6 +34,9 @@ const quoteAbi = parseAbi([
 ]);
 const usdt = "0xdac17f958d2ee523a2206206994597c13d831ec7";
 const dai = "0x6b175474e89094c44da98b954eedeac495271d0f";
+const implementationSlot = keccak256(toHex("org.zeppelinos.proxy.implementation"));
+const reviewedImplementationHash = "0xcdfb7d322961af3acae7a8f7ee8b69c205b36f576cc5b077f170c7eb8ecbe3ea";
+const uniswapQuoteFigure = "USDT per USDC, 10M sale at pin";
 
 function recordedFigure(context: ScenarioCheckContext, label: string): string {
   const figure = context.record.keyFigures.find((entry) => entry.label === label)?.value;
@@ -65,6 +69,30 @@ function comparePublished(amount: bigint, figure: string, decimals = 6): Scenari
   };
 }
 
+// Circle reprints "As of <date>" on its disclosure page every week, and nothing else in the
+// runner's page text moves on a routine refresh (Wayback captures of November 9-26, 2026).
+// Comparing the page without that stamp keeps a weekly refresh at holds while any
+// substantive edit to the page text still reads changed.
+const weeklyPage = "reserve-disclosures";
+const weeklyStamp = /\bAs of [A-Z][a-z]{2,8}\.? \d{1,2}, \d{4}\b/g;
+
+function withoutWeeklyStamp(document: ScenarioDocument): ScenarioDocument {
+  if (document.sourceId !== weeklyPage || !document.fingerprint || document.normalizedText === undefined) return document;
+  const normalizedText = document.normalizedText.replace(weeklyStamp, "As of <weekly date>");
+  return { ...document, normalizedText, fingerprint: { ...document.fingerprint, contentHash: `weekly-stamp-removed:${sha256(stringToBytes(normalizedText)).slice(2)}` } };
+}
+
+function weeklyDisclosureWatch(...args: Parameters<typeof scenarioDocumentWatch>): ScenarioCheck {
+  const watch = scenarioDocumentWatch(...args);
+  return {
+    ...watch,
+    run: (context) => watch.run(context.documentWatch ? {
+      ...context,
+      documentWatch: { recorded: context.documentWatch.recorded.map(withoutWeeklyStamp), fetched: context.documentWatch.fetched.map(withoutWeeklyStamp) },
+    } : context),
+  };
+}
+
 function baselineBlock(context: ScenarioCheckContext): bigint {
   const block = context.record.sources.find((entry) => entry.id === "usdc-token")?.block;
   if (block === undefined) throw new Error("No recorded USDC role baseline block");
@@ -72,18 +100,41 @@ function baselineBlock(context: ScenarioCheckContext): bigint {
 }
 
 const checks: readonly ScenarioCheck[] = [
-  scenarioDocumentWatch("bank-cash-exposure", "Reserve bank cash and settlement access",
-    [{ sourceId: "reserves-august", publisher: "Deloitte / Circle" }],
-    "The reserve attestation and continuity of bank/Treasury/repo settlement access cannot be verified from token chain state."),
-  scenarioDocumentWatch("universal-redemption", "Non-EEA direct redemption eligibility",
+  weeklyDisclosureWatch("bank-cash-exposure", "Reserve bank cash and settlement access",
+    [{ sourceId: "reserve-examination", publisher: "Deloitte / Circle" }, { sourceId: weeklyPage, publisher: "Circle" }],
+    "The weekly \"As of\" stamp is ignored, so a routine refresh reads holds. A newly linked examination changes the page text and reads changed: open it, repoint reserve-examination at it, and seek separate evidence of settlement continuity and capacity."),
+  scenarioDocumentWatch("universal-redemption", "Circle redemption terms and Mint agreement revisions",
     [{ sourceId: "usdc-terms", publisher: "Circle" }, { sourceId: "mint-terms", publisher: "Circle" }],
-    "Circle Mint terms and enforceable non-EEA redemption eligibility are legal/account facts, not smart-contract state."),
-  scenarioDocumentWatch("named-bank-exposure", "Named banks and replacement liquidity",
-    [{ sourceId: "reserves-august", publisher: "Deloitte / Circle" }, { sourceId: "annual-filing", publisher: "Circle / SEC" }],
-    "Named bank exposures and tested replacement liquidity require issuer disclosure; a reserve total or token balance cannot establish either."),
+    "Recheck ordinary non-EEA eligibility, bank-account requirements and settlement terms when either document changes."),
+  weeklyDisclosureWatch("named-bank-exposure", "Named banks and replacement liquidity",
+    [{ sourceId: weeklyPage, publisher: "Circle" }, { sourceId: "quarterly-filing", publisher: "Circle / SEC" }],
+    "The weekly \"As of\" stamp is ignored, so a routine refresh reads holds and an edit to the page text, such as bank-level detail, reads changed. Compare the latest disclosures and the newest quarterly or annual filing with tested replacement liquidity and payout capacity during a joint reserve-bank outage. The pinned 10-Q URL does not change when a new filing posts; at each re-pin, check EDGAR for the newest 10-Q or 10-K and repoint quarterly-filing."),
   scenarioDocumentWatch("standing-backstop", "Binding standing reserve-access backstop",
-    [{ sourceId: "usdc-terms", publisher: "Circle" }, { sourceId: "mint-terms", publisher: "Circle" }, { sourceId: "federal-backstop", publisher: "Treasury / Federal Reserve / FDIC" }],
-    "A discretionary historical rescue is not a binding standing guarantee. Legal terms and any newly issued backstop documents need human review."),
+    [{ sourceId: "usdc-terms", publisher: "Circle" }, { sourceId: "mint-terms", publisher: "Circle" }, { sourceId: "quarterly-filing", publisher: "Circle / SEC" }, { sourceId: "federal-backstop", publisher: "Treasury / Federal Reserve / FDIC" }],
+    "Review the latest deposit-insurance disclosure, issuer and regulatory terms, and any binding coverage instrument for a guarantee of timely payout. The pinned 10-Q URL does not change when a new filing posts; at each re-pin, check EDGAR for the newest 10-Q or 10-K and repoint quarterly-filing."),
+  {
+    id: "usdc-transfer-implementation",
+    label: "USDC transfer-control implementation and runtime",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const address = scenarioSourceAddress(context.record, "usdc-token");
+      const implementation = scenarioSourceAddress(context.record, "usdc-implementation");
+      const storage = await client.getStorageAt({ address, slot: implementationSlot, blockNumber });
+      if (!storage || !/^0x0{24}[\da-f]{40}$/i.test(storage)) {
+        return { verdict: "unavailable", reason: "USDC implementation slot did not return a complete address word" };
+      }
+      const observedImplementation = `0x${storage.slice(-40)}`.toLowerCase();
+      if (observedImplementation !== implementation.toLowerCase()) {
+        return { verdict: "changed", observed: observedImplementation, recorded: implementation, reason: "USDC implementation pointer changed" };
+      }
+      const code = await client.getBytecode({ address: implementation, blockNumber });
+      if (!isHex(code, { even: true }) || code === "0x") {
+        return { verdict: "unavailable", reason: "USDC implementation runtime was empty or malformed" };
+      }
+      const observed = keccak256(code);
+      return { verdict: observed === reviewedImplementationHash ? "holds" : "changed", observed, recorded: reviewedImplementationHash };
+    },
+  },
   ...(["blacklister", "pauser", "paused"] as const).map((functionName): ScenarioCheck => ({
     kind: "observation",
     id: `usdc-${functionName}`,
@@ -175,7 +226,7 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     kind: "figure",
-    recordField: { collection: "keyFigures", label: "USDT per USDC, 10M sale" },
+    recordField: { collection: "keyFigures", label: uniswapQuoteFigure },
     id: "usdc-uniswap-ten-million-quote",
     label: "Uniswap USDC/USDT static 10M sale quote",
     async run(context) {
@@ -199,7 +250,7 @@ const checks: readonly ScenarioCheck[] = [
       if (!call.data) return { verdict: "unavailable", reason: "Uniswap QuoterV2 returned no quote data" };
       const data = decodeFunctionResult({ abi: quoteAbi, functionName: "quoteExactInputSingle", data: call.data });
       // QuoterV2's non-view quote runs exclusively via eth_call, never a transaction.
-      return comparePublished(data[0], recordedFigure(context, "USDT per USDC, 10M sale"), 13);
+      return comparePublished(data[0], recordedFigure(context, uniswapQuoteFigure), 13);
     },
   },
   {

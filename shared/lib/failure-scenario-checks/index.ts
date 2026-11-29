@@ -8,6 +8,8 @@ import usdsChecks from "./usds-sky";
 import usdtChecks from "./usdt-tether";
 import usd1Checks from "./usd1-world-liberty-financial";
 import lusdChecks from "./lusd-liquity";
+import pusdChecks from "./pusd-polymarket";
+import pyusdChecks from "./pyusd-paypal";
 
 /** Registry is the CLI's selection and required-chain authority. */
 export const FAILURE_SCENARIO_CHECKS: Readonly<Record<string, {
@@ -23,4 +25,6 @@ export const FAILURE_SCENARIO_CHECKS: Readonly<Record<string, {
   "usd1-world-liberty-financial": { chainIds: [1, 56], checks: usd1Checks },
   "cusd-cap": { chainIds: [1], checks: cusdCapChecks },
   "lusd-liquity": { chainIds: [1], checks: lusdChecks },
+  "pusd-polymarket": { chainIds: [1, 137], checks: pusdChecks },
+  "pyusd-paypal": { chainIds: [1, 42161], checks: pyusdChecks },
 };

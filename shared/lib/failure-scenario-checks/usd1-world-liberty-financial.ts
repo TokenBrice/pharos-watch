@@ -1,7 +1,7 @@
-import { keccak256, parseAbi, toHex } from "viem";
+import { formatUnits, keccak256, parseAbi, toHex, zeroAddress, zeroHash } from "viem";
 import type { Address, Hex } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
 
 const implementationSlot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const adminSlot = "0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103";
@@ -17,6 +17,7 @@ const abi = parseAbi([
   "function getOwners() view returns (address[])",
   "function getThreshold() view returns (uint256)",
   "function getModulesPaginated(address,uint256) view returns (address[],address)",
+  "function totalSupply() view returns (uint256)",
 ]);
 
 function baselineBlock(context: ScenarioCheckContext, chainId: number): bigint {
@@ -78,7 +79,7 @@ async function mintPath(context: ScenarioCheckContext, chainId: number, blockNum
   const checker = await client.readContract({ address: governor, abi, functionName: "getChecker", blockNumber });
   const governedToken = await client.readContract({ address: governor, abi, functionName: "getToken", blockNumber });
   return {
-    governor: governor.toLowerCase(),
+    governor: governor.toLowerCase() as Address,
     governedToken: governedToken.toLowerCase(),
     implementation: implementation.toLowerCase(),
     checker: checker.toLowerCase(),
@@ -105,15 +106,15 @@ async function safeState(context: ScenarioCheckContext, chainId: number, safe: A
     cursor = next;
   } while (cursor.toLowerCase() !== sentinel);
   const singleton = await storedAddress(context, chainId, safe, singletonSlot, blockNumber);
-  const ownerCodeSizes: { address: string; codeBytes: number }[] = [];
+  const ownerCodes: { address: string; codeHash: Hex | null }[] = [];
   for (const address of [...owners].sort((a, b) => a.toLowerCase().localeCompare(b.toLowerCase()))) {
     const code = await client.getBytecode({ address, blockNumber });
-    ownerCodeSizes.push({ address: address.toLowerCase(), codeBytes: code ? (code.length - 2) / 2 : 0 });
+    ownerCodes.push({ address: address.toLowerCase(), codeHash: code && code !== "0x" ? keccak256(code) : null });
   }
   return {
     threshold: threshold.toString(),
     ownerCount: owners.length,
-    owners: ownerCodeSizes,
+    owners: ownerCodes,
     modules: modules.sort(),
     guard: guard.toLowerCase(),
     safeCodeHash: await codeHash(context, chainId, safe, blockNumber),
@@ -122,21 +123,22 @@ async function safeState(context: ScenarioCheckContext, chainId: number, safe: A
   };
 }
 
-async function upgradeOwner(context: ScenarioCheckContext, chainId: number, blockNumber: bigint) {
+async function upgradePath(context: ScenarioCheckContext, chainId: number, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
   const admin = await storedAddress(context, chainId, tokenAddress(context), adminSlot, blockNumber);
   const safe = await client.readContract({ address: admin, abi, functionName: "owner", blockNumber });
-  return { admin, safe };
+  const state = safe.toLowerCase() === scenarioSourceAddress(context.record, "safe-proxyadmin").toLowerCase()
+    ? await safeState(context, chainId, safe, blockNumber)
+    : null;
+  return { admin, safe, adminCodeHash: await codeHash(context, chainId, admin, blockNumber), state };
 }
 
-async function operationalControls(context: ScenarioCheckContext, chainId: number, blockNumber: bigint) {
+async function roleControls(context: ScenarioCheckContext, chainId: number, governor: Address, blockNumber: bigint) {
   const { client } = requireScenarioChain(context, chainId);
-  const path = await mintPath(context, chainId, blockNumber);
-  const governor = path.governor as Address;
   const adminSafe = await client.readContract({ address: governor, abi, functionName: "defaultAdmin", blockNumber });
   const roles: Record<string, ScenarioCheckValue> = {};
   let adminSafeState: ScenarioCheckValue | undefined;
-  for (const role of ["MINTER_ROLE", "FREEZER_ROLE", "PAUSER_ROLE"]) {
+  for (const role of ["MINTER_ROLE", "FREEZER_ROLE", "PAUSER_ROLE", "UNPAUSER_ROLE"]) {
     const members = await roleMembers(context, chainId, governor, role, blockNumber);
     const holders: ScenarioCheckValue[] = [];
     for (const address of members) {
@@ -155,55 +157,91 @@ async function operationalControls(context: ScenarioCheckContext, chainId: numbe
     }
     roles[role] = holders;
   }
-  // AccessControlDefaultAdminRules' three-day defaultAdminDelay delays admin
-  // handover, not mint/freeze/pause. The reviewed operational functions call the
-  // token immediately; their code, checker and caller protections are the proof.
-  return { path, roles };
+  return { adminSafe, roles };
 }
 
 const checks: readonly ScenarioCheck[] = [1, 56].flatMap((chainId): ScenarioCheck[] => {
   const chainLabel = chainId === 1 ? "Ethereum" : "BNB Chain";
+  const readMintPath = (context: ScenarioCheckContext, block: bigint) =>
+    memoizeRead(context, `usd1:mint:${chainId}:${block}`, () => mintPath(context, chainId, block));
+  const readUpgradePath = (context: ScenarioCheckContext, block: bigint) =>
+    memoizeRead(context, `usd1:upgrade:${chainId}:${block}`, () => upgradePath(context, chainId, block));
   return [
     {
       id: "single-key-minter",
       label: `${chainLabel} MINTER_ROLE plain EOAs`,
       async run(context) {
         const { blockNumber } = requireScenarioChain(context, chainId);
-        return compare(await minters(context, chainId, blockNumber), await minters(context, chainId, baselineBlock(context, chainId)));
-      },
-    },
-    {
-      id: "supply-cap",
-      label: `${chainLabel} supply-cap logic and mint checker`,
-      async run(context) {
-        const { blockNumber } = requireScenarioChain(context, chainId);
-        return compare(await mintPath(context, chainId, blockNumber), await mintPath(context, chainId, baselineBlock(context, chainId)), "The source-reviewed governor and implementation have no supply cap; implementation, ownership, bytecode or checker drift requires review, not an inferred new cap");
+        const observed = await minters(context, chainId, blockNumber);
+        return { verdict: observed.hasPlainEoa ? "holds" : "changed", observed, recorded: { hasPlainEoa: true } };
       },
     },
     {
       id: "proxyadmin-safe-guard",
-      label: `${chainLabel} ProxyAdmin owner Safe threshold, modules, guard and upgrade path`,
+      label: `${chainLabel} ProxyAdmin owner Safe signing threshold`,
       async run(context) {
         const { blockNumber } = requireScenarioChain(context, chainId);
-        const baseline = baselineBlock(context, chainId);
-        const recordedPath = await upgradeOwner(context, chainId, baseline);
-        const observedPath = await upgradeOwner(context, chainId, blockNumber);
-        const expectedSafe = scenarioSourceAddress(context.record, "safe-proxyadmin");
-        const figure = context.record.keyFigures.find((entry) => entry.label === "Keys replace token logic")?.value.match(/^(\d+) of (\d+)$/);
-        if (!figure) return { verdict: "unavailable", reason: "Recorded ProxyAdmin Safe signing threshold is missing" };
-        const recorded = { admin: recordedPath.admin.toLowerCase(), safe: expectedSafe.toLowerCase(), adminCodeHash: await codeHash(context, chainId, recordedPath.admin, baseline), state: { ...await safeState(context, chainId, recordedPath.safe, baseline), threshold: figure[1], ownerCount: Number(figure[2]) } };
-        if (observedPath.admin.toLowerCase() !== recorded.admin || observedPath.safe.toLowerCase() !== recorded.safe) {
-          return { verdict: "changed", observed: { admin: observedPath.admin.toLowerCase(), safe: observedPath.safe.toLowerCase() }, recorded, reason: "ProxyAdmin or its owner changed; the recorded immediate Safe upgrade path no longer matches" };
+        const observed = await readUpgradePath(context, blockNumber);
+        const recorded = await readUpgradePath(context, baselineBlock(context, chainId));
+        if (!observed.state || !recorded.state || observed.state.singletonCodeHash !== recorded.state.singletonCodeHash ||
+            observed.state.safeCodeHash !== recorded.state.safeCodeHash) {
+          return { verdict: "unavailable", observed, recorded, reason: "Confirm signing requirements on the changed ProxyAdmin owner or Safe code." };
         }
-        return compare({ admin: observedPath.admin.toLowerCase(), safe: observedPath.safe.toLowerCase(), adminCodeHash: await codeHash(context, chainId, observedPath.admin, blockNumber), state: await safeState(context, chainId, observedPath.safe, blockNumber) }, recorded);
+        return { verdict: BigInt(observed.state.threshold) > 3n ? "changed" : "holds", observed, recorded };
       },
     },
     {
       id: "control-delay",
-      label: `${chainLabel} mint, freeze and pause execution protections`,
+      label: `${chainLabel} mandatory mint or upgrade delay, cap or checker`,
       async run(context) {
         const { blockNumber } = requireScenarioChain(context, chainId);
-        return compare(await operationalControls(context, chainId, blockNumber), await operationalControls(context, chainId, baselineBlock(context, chainId)), "Unchanged immediate governor/token logic and role-holder protections imply no newly introduced operational delay; changed code or caller protections require human review");
+        const baseline = baselineBlock(context, chainId);
+        const { checker, ...observedMintCode } = await readMintPath(context, blockNumber);
+        const { checker: recordedChecker, ...recordedMintCode } = await readMintPath(context, baseline);
+        const observedUpgrade = await readUpgradePath(context, blockNumber);
+        const recordedUpgrade = await readUpgradePath(context, baseline);
+        const observed = { checker, mint: observedMintCode, upgrade: observedUpgrade };
+        const recorded = { checker: recordedChecker, mint: recordedMintCode, upgrade: recordedUpgrade };
+        const mintUnchanged = compare(observedMintCode, recordedMintCode).verdict === "holds";
+        // The reviewed governor calls a configured checker; its default-admin handover delay is separate.
+        if (mintUnchanged && checker !== zeroAddress) {
+          return { verdict: "changed", observed, recorded, reason: "The source-reviewed mint route calls the configured checker." };
+        }
+        if (!mintUnchanged || observedUpgrade.admin !== recordedUpgrade.admin ||
+            observedUpgrade.adminCodeHash !== recordedUpgrade.adminCodeHash || !observedUpgrade.state || !recordedUpgrade.state ||
+            observedUpgrade.state.safeCodeHash !== recordedUpgrade.state.safeCodeHash ||
+            observedUpgrade.state.singletonCodeHash !== recordedUpgrade.state.singletonCodeHash ||
+            observedUpgrade.state.guard !== zeroHash) {
+          return { verdict: "unavailable", observed, recorded, reason: "Review the changed route or guard for an enforced delay, issuance cap or checker." };
+        }
+        return { verdict: "holds", observed, recorded };
+      },
+    },
+    {
+      id: "control-drift",
+      label: `${chainLabel} role, code and authority drift`,
+      async run(context) {
+        const { blockNumber } = requireScenarioChain(context, chainId);
+        const read = async (block: bigint) => {
+          const mint = await readMintPath(context, block);
+          const upgrade = await readUpgradePath(context, block);
+          return { mint, upgrade, controls: await roleControls(context, chainId, mint.governor, block) };
+        };
+        return compare(await read(blockNumber), await read(baselineBlock(context, chainId)));
+      },
+    },
+    {
+      id: `contract-supply-${chainId}`,
+      label: `${chainLabel} contract supply`,
+      kind: "figure",
+      recordField: { collection: "exposure", label: "Pinned-block supply" },
+      async run(context) {
+        const { client, blockNumber } = requireScenarioChain(context, chainId);
+        const address = tokenAddress(context);
+        const read = async (block: bigint) => formatUnits(await client.readContract({
+          address, abi, functionName: "totalSupply", blockNumber: block,
+        }), 18);
+        return compare(await read(blockNumber), await read(baselineBlock(context, chainId)));
       },
     },
   ];
@@ -213,5 +251,5 @@ export default [
   ...checks,
   scenarioDocumentWatch("universal-redemption", "Universal issuer cash redemption eligibility",
     [{ sourceId: "bitgo-terms", publisher: "BitGo" }, { sourceId: "bitgo-services-terms", publisher: "BitGo" }],
-    "Manual document review required. RPC reads cannot establish Accountholder eligibility, issuer transaction limits or redemption suspension rights."),
+    "Review whether the terms remove the account and eligibility gate for direct par redemption by every holder."),
 ] satisfies readonly ScenarioCheck[];

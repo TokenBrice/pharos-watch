@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { createPublicClient, ExecutionRevertedError, fallback, http } from "viem";
 import type { Transport } from "viem";
-import { bsc, mainnet } from "viem/chains";
+import { arbitrum, bsc, mainnet, polygon } from "viem/chains";
 import { z } from "zod";
 import { FailureScenariosByIdSchema } from "@shared/lib/failure-scenarios";
 import { FAILURE_SCENARIO_CHECKS } from "@shared/lib/failure-scenario-checks";
@@ -21,10 +21,11 @@ Read-only monthly drift report; never edits or approves scenarios.
 Default: every registered coin, including drafts, pinned to each chain's head at startup.
 --block pins the same numeric height on every required chain (heights are chain-local).
 --refresh-documents explicitly records fetched source fingerprints after maintainer review.
-Exit 0: no decisive changed/unchecked falsifier (unavailable still needs human review).
-Exit 1: decisive changed/unchecked falsifier or runtime error; 2: usage error.
-Figures, observations and document watches are informational and never fail the run.
-RPC_URLS_<chainId>/RPC_URL_<chainId> configure ordered providers; RPC_URLS/RPC_URL apply to Ethereum.`;
+Exit 0: no changed path-breaking (invalidates) falsifier and no unchecked falsifier (unavailable still needs human review).
+Exit 1: changed path-breaking falsifier, unchecked falsifier or runtime error; 2: usage error.
+Changed re-pin triggers, figures, observations and document watches are informational and never fail the run.
+RPC_URLS_<chainId>/RPC_URL_<chainId> configure ordered providers; RPC_URLS/RPC_URL apply to Ethereum.
+ALCHEMY_API_KEY, when set, adds Alchemy after any configured provider and before the public defaults.`;
 
 const DOCUMENT_PATH = resolve("shared/data/failure-scenario-documents.json");
 const documentSchema = z.object({
@@ -47,7 +48,7 @@ export function documentText(html: string): string {
   const dom = new JSDOM(html);
   try {
     const document = dom.window.document;
-    document.querySelectorAll('script, style, noscript, template, nav, header, footer, svg, [hidden], [style*="display:none"], [style*="display: none"], ix\\:hidden').forEach((node) => node.remove());
+    document.querySelectorAll('script, style, noscript, template, nav, header, footer, svg, [hidden], [style*="display:none"], [style*="display: none"], .w-condition-invisible, ix\\:hidden').forEach((node) => node.remove());
     const root = document.querySelector("main") ?? document.body;
     const blocks: Record<string, true> = { P: true, DIV: true, SECTION: true, ARTICLE: true, BR: true, LI: true, TR: true, TD: true, TH: true, H1: true, H2: true, H3: true, H4: true, H5: true, H6: true };
     function text(node: Node): string {
@@ -74,7 +75,7 @@ function documentRevision(text: string, sourceId: string): string | null {
   if (effective) return effective[0];
   // The examination's printed signing date is the final full date, not an
   // earlier reserve measurement date; do not label arbitrary filing dates revisions.
-  if (sourceId === "reserves-august") return text.match(new RegExp(date, "g"))?.at(-1) ?? null;
+  if (sourceId === "reserve-examination") return text.match(new RegExp(date, "g"))?.at(-1) ?? null;
   return null;
 }
 
@@ -117,15 +118,27 @@ async function fetchDocument(sourceId: string, url: string, publisher: string): 
   return document;
 }
 
+const SUPPORTED_CHAINS = {
+  1: { chain: mainnet, envName: "ETHEREUM", alchemyNetwork: "eth-mainnet", defaults: ["https://rpc.flashbots.net", "https://eth.drpc.org", "https://eth-mainnet.public.blastapi.io", "https://ethereum.publicnode.com", "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth"] },
+  56: { chain: bsc, envName: "BSC", alchemyNetwork: "bnb-mainnet", defaults: ["https://bsc-dataseed.binance.org", "https://bsc-mainnet.public.blastapi.io"] },
+  137: { chain: polygon, envName: "POLYGON", alchemyNetwork: "polygon-mainnet", defaults: ["https://polygon-rpc.com", "https://polygon.drpc.org", "https://polygon-bor-rpc.publicnode.com"] },
+  42161: { chain: arbitrum, envName: "ARBITRUM", alchemyNetwork: "arb-mainnet", defaults: ["https://arb1.arbitrum.io/rpc", "https://arbitrum.drpc.org", "https://arbitrum-one-rpc.publicnode.com"] },
+} as const;
+
+function supportedChain(chainId: number): (typeof SUPPORTED_CHAINS)[keyof typeof SUPPORTED_CHAINS] {
+  if (!Object.hasOwn(SUPPORTED_CHAINS, chainId)) throw new Error(`Unsupported verifier chain ${chainId}; register it in SUPPORTED_CHAINS`);
+  return SUPPORTED_CHAINS[chainId as keyof typeof SUPPORTED_CHAINS];
+}
+
 function providerUrls(chainId: number): string[] {
-  const defaults = chainId === 1
-    ? ["https://rpc.flashbots.net", "https://eth.drpc.org", "https://eth-mainnet.public.blastapi.io", "https://ethereum.publicnode.com", "https://ethereum-rpc.publicnode.com", "https://eth.llamarpc.com", "https://rpc.ankr.com/eth"]
-    : ["https://bsc-dataseed.binance.org", "https://bsc-mainnet.public.blastapi.io"];
-  const chainName = chainId === 1 ? "ETHEREUM" : "BSC";
+  const { envName: chainName, defaults, alchemyNetwork } = supportedChain(chainId);
+  // Event-log and archive reads need a capable provider; the public defaults often refuse them.
+  const alchemyKey = process.env.ALCHEMY_API_KEY?.trim();
+  const alchemy = alchemyKey ? [`https://${alchemyNetwork}.g.alchemy.com/v2/${alchemyKey}`] : [];
   const configured = process.env[`RPC_URLS_${chainId}`] ?? process.env[`RPC_URL_${chainId}`] ??
     process.env[`${chainName}_RPC_URLS`] ?? process.env[`${chainName}_RPC_URL`] ??
     (chainId === 1 ? process.env.RPC_URLS ?? process.env.RPC_URL : undefined);
-  const urls = [...new Set([...(configured?.split(/[\s,]+/).filter(Boolean) ?? []), ...defaults])];
+  const urls = [...new Set([...(configured?.split(/[\s,]+/).filter(Boolean) ?? []), ...alchemy, ...defaults])];
   for (const url of urls) assertCliUsage(/^https?:\/\//.test(url), `RPC provider for chain ${chainId} must be an HTTP(S) URL`);
   return urls;
 }
@@ -162,6 +175,8 @@ type ReportRow = {
   kind: "falsifier" | "figure" | "observation" | "document";
   recordField?: { collection: "keyFigures" | "exposure"; label: string };
   recordedStatus?: string;
+  /** Present on falsifier rows: only a changed `invalidates` row fails the run. */
+  effect?: "invalidates" | "re-pin";
   humanReviewReason?: string;
   documents?: { sourceId: string; url: string; publisher: string }[];
 } & (ScenarioCheckVerdict | { verdict: "unchecked"; reason: string });
@@ -192,8 +207,7 @@ runDirectCli(import.meta.url, async () => {
     const urls = providerUrls(chainId);
     providers[chainId] = urls.map((url) => new URL(url).hostname);
     try {
-      const chain = chainId === 1 ? mainnet : bsc;
-      const client = createPublicClient({ chain, transport: providerTransport(chainId, urls) });
+      const client = createPublicClient({ chain: supportedChain(chainId).chain, transport: providerTransport(chainId, urls) });
       const block = await client.getBlock(override === undefined ? { blockTag: "latest" } : { blockNumber: override });
       if (block.number === null || block.hash === null) throw new Error("RPC returned an unmined block");
       chains[chainId] = { client, blockNumber: block.number };
@@ -256,12 +270,12 @@ runDirectCli(import.meta.url, async () => {
         id: check.id, label: check.label, kind,
         ...(check.kind === "figure" ? { recordField: check.recordField } : {}),
         ...(check.kind === "document" ? { documents: watched, humanReviewReason: check.humanReviewReason } : {}),
-        ...(falsifier ? { recordedStatus: falsifier.status } : {}), ...result,
+        ...(falsifier ? { recordedStatus: falsifier.status, effect: falsifier.effect } : {}), ...result,
       });
     }
     for (const falsifier of record.falsifiers) {
       if (!covered.has(falsifier.id)) falsifiers.push({
-        id: falsifier.id, label: falsifier.condition, kind: "falsifier", recordedStatus: falsifier.status,
+        id: falsifier.id, label: falsifier.condition, kind: "falsifier", recordedStatus: falsifier.status, effect: falsifier.effect,
         verdict: "unchecked", reason: "No registered check or document-watch human-review route; maintainer evidence review required",
       });
     }
@@ -270,12 +284,16 @@ runDirectCli(import.meta.url, async () => {
   if (values["refresh-documents"] === true) writeFileSync(DOCUMENT_PATH, `${JSON.stringify(baselines, null, 2)}\n`);
   const summary = {
     falsifiers: { holds: 0, changed: 0, unavailable: 0, unchecked: 0 },
+    repinTriggers: { holds: 0, repinDue: 0, unavailable: 0, unchecked: 0 },
     figures: { unchanged: 0, figuresToRefresh: 0, unavailable: 0 },
     observations: { holds: 0, changed: 0, unavailable: 0 },
     documents: { unchanged: 0, changed: 0, unavailable: 0 },
   };
   for (const coin of coins) {
-    for (const row of coin.falsifiers) summary.falsifiers[row.verdict]++;
+    for (const row of coin.falsifiers) {
+      if (row.effect !== "re-pin") summary.falsifiers[row.verdict]++;
+      else summary.repinTriggers[row.verdict === "changed" ? "repinDue" : row.verdict]++;
+    }
     for (const row of coin.figures) {
       if (row.verdict === "holds") summary.figures.unchanged++;
       else if (row.verdict === "changed") summary.figures.figuresToRefresh++;
@@ -301,7 +319,8 @@ runDirectCli(import.meta.url, async () => {
     for (const coin of coins) {
       console.log(`\n${coin.coinId} (${coin.reviewStatus})`);
       for (const [title, rows] of [
-        ["Decisive falsifier checks", coin.falsifiers],
+        ["Path-breaking falsifier checks (decisive)", coin.falsifiers.filter((row) => row.effect !== "re-pin")],
+        ["Re-pin triggers (changed means revise and re-approve; the record stays published)", coin.falsifiers.filter((row) => row.effect === "re-pin")],
         ["Published figures (informational; changed means figures to refresh)", coin.figures],
         ["Contextual observations (informational)", coin.observations],
         ["Document watches (source drift only; underlying condition needs human judgement)", coin.documents],
@@ -318,12 +337,13 @@ runDirectCli(import.meta.url, async () => {
     }
     const decisive = summary.falsifiers;
     console.log(`\nFalsifiers: ${decisive.holds} holds, ${decisive.changed} changed, ${decisive.unavailable} unavailable, ${decisive.unchecked} unchecked.`);
+    console.log(`Re-pin triggers: ${summary.repinTriggers.repinDue} due, ${summary.repinTriggers.holds} holds, ${summary.repinTriggers.unavailable} unavailable, ${summary.repinTriggers.unchecked} unchecked.`);
     console.log(`Figures: ${summary.figures.figuresToRefresh} figures to refresh, ${summary.figures.unchanged} unchanged, ${summary.figures.unavailable} unavailable.`);
     console.log(`Contextual observations: ${summary.observations.holds} holds, ${summary.observations.changed} changed, ${summary.observations.unavailable} unavailable.`);
     console.log(`Document watches: ${summary.documents.unchanged} unchanged, ${summary.documents.changed} changed, ${summary.documents.unavailable} unavailable.`);
     if (values["refresh-documents"] === true) console.log(`Explicit document refresh: ${JSON.stringify(refreshes)}. Failed fetches never overwrite an existing reviewed fingerprint.`);
-    console.log("Only decisive changed or unchecked falsifiers fail this report. Unavailable always needs human review; exit 0 is not proof of complete verification.");
-    console.log("Reports never mutate falsifiers or approval. Decisive changed requires maintainer review, not automatic status=met; figures and source watches are informational.");
+    console.log("Only a changed path-breaking falsifier or an unchecked falsifier fails this report. Unavailable always needs human review; exit 0 is not proof of complete verification.");
+    console.log("Reports never mutate falsifiers or approval. Decisive changed requires maintainer review, not automatic status=met; re-pin triggers, figures and source watches are informational.");
   }
-  if (summary.falsifiers.changed || summary.falsifiers.unchecked) process.exitCode = 1;
+  if (summary.falsifiers.changed || summary.falsifiers.unchecked || summary.repinTriggers.unchecked) process.exitCode = 1;
 }, { label: "verify:failure-scenarios", usage: USAGE });

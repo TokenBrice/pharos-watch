@@ -1,4 +1,4 @@
-import { formatUnits, keccak256, parseAbi } from "viem";
+import { formatUnits, keccak256, parseAbi, toBytes } from "viem";
 import {
   memoizeRead,
   requireScenarioChain,
@@ -9,10 +9,12 @@ import {
 } from "./context";
 
 const ADDRESS_ABI = parseAbi([
+  "function aggregator() view returns (address)",
   "function owner() view returns (address)",
   "function priceAggregator() view returns (address)",
   "function tellorCaller() view returns (address)",
   "function tellor() view returns (address)",
+  "function tellorFlex() view returns (address)",
   "function priceFeed() view returns (address)",
   "function borrowerOperationsAddress() view returns (address)",
   "function stabilityPool() view returns (address)",
@@ -34,6 +36,7 @@ const UINT_ABI = parseAbi([
   "function totalSupply() view returns (uint256)",
 ]);
 const ABI = parseAbi([
+  "function getAddressVars(bytes32) view returns (address)",
   "function status() view returns (uint8)",
   "function latestRoundData() view returns (uint80,int256,uint256,uint256,uint80)",
   "function getRoundData(uint80) view returns (uint80,int256,uint256,uint256,uint80)",
@@ -43,9 +46,11 @@ const ABI = parseAbi([
   "function balanceOf(address) view returns (uint256)",
   "function getPool(address,address,uint24) view returns (address)",
   "function get_dy_underlying(int128,int128,uint256) view returns (uint256)",
+  "function get_dy(int128,int128,uint256) view returns (uint256)",
 ]);
 const ZERO = "0x0000000000000000000000000000000000000000";
 const WAD = 10n ** 18n;
+const TELLOR_MINIMUM_AGE = 15n * 60n;
 // The same bounded venue census as the reviewed exit-depth probe. Not a global census.
 const PAIRS = [
   { label: "USDC", address: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48" },
@@ -71,9 +76,11 @@ async function uintValue(context: ScenarioCheckContext, sourceId: string, functi
 
 async function runtime(context: ScenarioCheckContext, sourceId: string, blockNumber: bigint) {
   const { client } = requireScenarioChain(context);
-  const code = await client.getBytecode({ address: scenarioSourceAddress(context.record, sourceId), blockNumber });
-  if (!code || code === "0x") throw new Error(`No runtime bytecode for ${sourceId} at ${blockNumber}`);
-  return keccak256(code);
+  return memoizeRead(context, `lusd-runtime:1:${sourceId}:${blockNumber}`, async () => {
+    const code = await client.getBytecode({ address: scenarioSourceAddress(context.record, sourceId), blockNumber });
+    if (!code || code === "0x") throw new Error(`No runtime bytecode for ${sourceId} at ${blockNumber}`);
+    return keccak256(code);
+  });
 }
 
 async function reviewedRuntimes(context: ScenarioCheckContext, sources: readonly string[]) {
@@ -87,8 +94,48 @@ async function reviewedRuntimes(context: ScenarioCheckContext, sources: readonly
   return { recorded, observed, unchanged: JSON.stringify(recorded) === JSON.stringify(observed) };
 }
 
+function tellorRoute(context: ScenarioCheckContext) {
+  const { client, blockNumber } = requireScenarioChain(context);
+  return memoizeRead(context, `lusd-tellor-route:1:${blockNumber}`, async () => {
+    const source = (id: string) => scenarioSourceAddress(context.record, id).toLowerCase();
+    const getPointer = async (name: string) => (await client.readContract({
+      address: scenarioSourceAddress(context.record, "tellor-master"),
+      abi: ABI, functionName: "getAddressVars", args: [keccak256(toBytes(name))], blockNumber,
+    })).toLowerCase();
+    const recorded = {
+      caller: source("tellor-caller"),
+      master: source("tellor-master"),
+      implementation: source("tellor-legacy-implementation"),
+      bridge: source("tellor-legacy-bridge"),
+      flex: source("tellor-legacy-flex"),
+    };
+    const observed = {
+      caller: await addressValue(context, "price-feed", "tellorCaller"),
+      master: await addressValue(context, "tellor-caller", "tellor"),
+      implementation: await getPointer("_TELLOR_CONTRACT"),
+      bridge: await getPointer("_ORACLE_CONTRACT"),
+      flex: await addressValue(context, "tellor-legacy-bridge", "tellorFlex"),
+    };
+    const codes = await reviewedRuntimes(context, [
+      "tellor-caller", "tellor-master", "tellor-legacy-implementation", "tellor-legacy-bridge", "tellor-legacy-flex",
+    ]);
+    return {
+      recorded: { ...recorded, runtimeHashes: codes.recorded },
+      observed: { ...observed, runtimeHashes: codes.observed },
+      unchanged: codes.unchanged && JSON.stringify(recorded) === JSON.stringify(observed),
+    };
+  });
+}
+
 function percent(value: bigint): string {
   return formatUnits((value * 1_000n + WAD / 2n) / WAD, 1);
+}
+
+function reportAge(seconds: bigint): string {
+  const minutes = seconds / 60n;
+  const days = minutes / 1440n;
+  const hours = minutes / 60n % 24n;
+  return `${days > 0n ? `${days}d ` : ""}${hours}h ${minutes % 60n}m`;
 }
 
 interface SystemState {
@@ -149,15 +196,20 @@ function venueEvidence(entries: Venue[]) {
 const checks: readonly ScenarioCheck[] = [
   {
     id: "primary-feed-healthy",
-    label: "Reviewed primary and fallback address wiring",
+    label: "Reviewed Chainlink and Tellor routes",
     async run(context) {
       const primary = await addressValue(context, "price-feed", "priceAggregator");
-      const fallback = await addressValue(context, "price-feed", "tellorCaller");
-      const recorded = { primary: scenarioSourceAddress(context.record, "chainlink-eth-usd").toLowerCase(), fallback: scenarioSourceAddress(context.record, "tellor-caller").toLowerCase() };
+      const aggregator = await addressValue(context, "chainlink-eth-usd", "aggregator");
+      const route = await tellorRoute(context);
+      const recorded = {
+        primary: scenarioSourceAddress(context.record, "chainlink-eth-usd").toLowerCase(),
+        aggregator: scenarioSourceAddress(context.record, "chainlink-eth-usd-aggregator").toLowerCase(),
+        tellor: route.recorded,
+      };
       return {
-        verdict: primary === recorded.primary && fallback === recorded.fallback ? "holds" : "changed",
-        recorded, observed: { primary, fallback },
-        reason: "Oracle wiring is decisive. Current status and feed freshness are informational observations, not evidence that the hypothetical outage cannot occur.",
+        verdict: primary === recorded.primary && aggregator === recorded.aggregator && route.unchanged ? "holds" : "changed",
+        recorded, observed: { primary, aggregator, tellor: route.observed },
+        reason: "Oracle pointers and Tellor runtime hashes identify which deployments were reviewed. Current feed status and age are reported separately.",
       };
     },
   },
@@ -191,23 +243,25 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "fallback-within-freshness",
-    label: "Deployed fallback freshness rule, request id and immutable caller",
+    label: "Overlap between the deployed Tellor age limits",
     async run(context) {
-      const codes = await reviewedRuntimes(context, ["price-feed", "tellor-caller"]);
-      const timeout = await uintValue(context, "price-feed", "TIMEOUT");
+      const route = await tellorRoute(context);
       const requestId = await uintValue(context, "price-feed", "ETHUSD_TELLOR_REQ_ID");
-      const tellor = await addressValue(context, "tellor-caller", "tellor");
+      if (!route.unchanged || requestId !== 1n) {
+        return { verdict: "unavailable", reason: "The reviewed request-1 Tellor route changed. Re-read its report age rule before testing overlap." };
+      }
+      const timeout = await uintValue(context, "price-feed", "TIMEOUT");
       return {
-        verdict: codes.unchanged && timeout === 14400n && requestId === 1n && tellor === scenarioSourceAddress(context.record, "tellor-master").toLowerCase() ? "holds" : "changed",
-        recorded: { runtimeHashes: codes.recorded, timeoutSeconds: "14400", requestId: "1", tellor: scenarioSourceAddress(context.record, "tellor-master").toLowerCase() },
-        observed: { runtimeHashes: codes.observed, timeoutSeconds: timeout.toString(), requestId: requestId.toString(), tellor },
-        reason: "Reviewed source rejects a fallback age strictly greater than TIMEOUT, zero/future timestamps or zero values. The caller reads the newest request-1 value without a dispute buffer. Current age/freshness is an informational figure; Tellor master governance and reporter economics are not proved immutable.",
+        verdict: timeout >= TELLOR_MINIMUM_AGE ? "holds" : "changed",
+        recorded: { timeoutSeconds: "14400", minimumReportAgeSeconds: TELLOR_MINIMUM_AGE.toString() },
+        observed: { timeoutSeconds: timeout.toString(), minimumReportAgeSeconds: TELLOR_MINIMUM_AGE.toString() },
+        reason: "The reviewed Tellor adapter admits reports at least 15 minutes old. V1 rejects ages strictly greater than TIMEOUT. If TIMEOUT falls below 900 seconds, no report can satisfy both age rules.",
       };
     },
   },
   {
     id: "fallback-deviation-bound",
-    label: "Reviewed ownerless deployments and unbounded fallback-adoption path",
+    label: "Reviewed V1 deployments, owners and price rules",
     async run(context) {
       const sources = ["price-feed", "tellor-caller", "trove-manager", "borrower-operations", "stability-pool", "lusd-token"];
       const codes = await reviewedRuntimes(context, sources);
@@ -215,11 +269,13 @@ const checks: readonly ScenarioCheck[] = [
       for (const id of ["price-feed", "trove-manager", "borrower-operations", "stability-pool"]) owners[id] = await addressValue(context, id, "owner");
       const previousDeviation = await uintValue(context, "price-feed", "MAX_PRICE_DEVIATION_FROM_PREVIOUS_ROUND");
       const recoveryDifference = await uintValue(context, "price-feed", "MAX_PRICE_DIFFERENCE_BETWEEN_ORACLES");
+      const timeout = await uintValue(context, "price-feed", "TIMEOUT");
+      const requestId = await uintValue(context, "price-feed", "ETHUSD_TELLOR_REQ_ID");
       return {
-        verdict: codes.unchanged && Object.values(owners).every((owner) => owner === ZERO) && previousDeviation === 5n * 10n ** 17n && recoveryDifference === 5n * 10n ** 16n ? "holds" : "changed",
-        recorded: { runtimeHashes: codes.recorded, owners: Object.fromEntries(Object.keys(owners).map((id) => [id, ZERO])), previousRoundDeviationWad: "500000000000000000", recoveryDifferenceWad: "50000000000000000", fallbackVsLastGoodBound: false },
-        observed: { runtimeHashes: codes.observed, owners, previousRoundDeviationWad: previousDeviation.toString(), recoveryDifferenceWad: recoveryDifference.toString() },
-        reason: "Same runtimes as the source-reviewed/fork-replayed deployments preserve the no-admin/no-pause/no-upgrade price route and the verbatim fallback adoption on primary failure. The 50% consecutive-Chainlink-round and 5% oracle-recovery rules are NOT bounds against lastGoodPrice. A runtime change requires renewed source/fork review; hashing arbitrary code alone would not prove these properties.",
+        verdict: codes.unchanged && Object.values(owners).every((owner) => owner === ZERO) && previousDeviation === 5n * 10n ** 17n && recoveryDifference === 5n * 10n ** 16n && timeout === 14400n && requestId === 1n ? "holds" : "changed",
+        recorded: { runtimeHashes: codes.recorded, owners: Object.fromEntries(Object.keys(owners).map((id) => [id, ZERO])), previousRoundDeviationWad: "500000000000000000", recoveryDifferenceWad: "50000000000000000", timeoutSeconds: "14400", requestId: "1" },
+        observed: { runtimeHashes: codes.observed, owners, previousRoundDeviationWad: previousDeviation.toString(), recoveryDifferenceWad: recoveryDifference.toString(), timeoutSeconds: timeout.toString(), requestId: requestId.toString() },
+        reason: "Deployments and constants identify the reviewed code. The 50% consecutive Chainlink round and 5% oracle recovery rules do not bound a fallback against the stored price.",
       };
     },
   },
@@ -281,14 +337,11 @@ const checks: readonly ScenarioCheck[] = [
       const valid = value > 0n && updatedAt > 0n && updatedAt <= timestamp;
       const age = updatedAt <= timestamp ? timestamp - updatedAt : null;
       const published = context.record.keyFigures.find((entry) => entry.label === "Fallback age at the pin")!.value;
-      const match = published.match(/^(\d+)h (\d+)m$/);
-      if (!match) throw new Error(`Cannot parse recorded fallback age: ${published}`);
-      const recordedMinutes = BigInt(match[1]) * 60n + BigInt(match[2]);
       return {
-        verdict: valid && age !== null && age / 60n === recordedMinutes ? "holds" : "changed",
+        verdict: valid && age !== null && reportAge(age) === published ? "holds" : "changed",
         recorded: published,
         observed: { retrieved, valueUsd6: value.toString(), updatedAt: updatedAt.toString(), blockTimestamp: timestamp.toString(), ageSeconds: age?.toString() ?? null, timeoutSeconds: timeout.toString(), validResponse: valid, eligibleIfPrimaryBreaks: valid && age !== null && age <= timeout },
-        reason: "Age uses the pinned canonical block timestamp, not wall clock or fork genesis time. Ordinary publication cycles, including crossing the four-hour budget, are informational; only the deployed freshness rule is decisive.",
+        reason: "Age is measured from the pinned block timestamp. Crossing the four-hour budget changes immediate fallback eligibility and is reported as figure drift.",
       };
     },
   },
@@ -341,19 +394,22 @@ const checks: readonly ScenarioCheck[] = [
     id: "measured-exit",
     kind: "figure",
     recordField: { collection: "exposure", label: "Measured exit" },
-    label: "Known-venue LUSD balances and static Curve five-million-LUSD USDC quote",
+    label: "Known-venue LUSD balances and static Curve quotes",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const pin = sourcePin(context, "curve-lusd-3crv");
       const current = await venues(context, blockNumber);
       const previous = await venues(context, pin);
-      const quote = (block: bigint) => client.readContract({ address: scenarioSourceAddress(context.record, "curve-lusd-3crv"), abi: ABI, functionName: "get_dy_underlying", args: [0n, 2n, 5_000_000n * WAD], blockNumber: block });
-      const recordedQuote = await quote(pin);
-      const currentQuote = await quote(blockNumber);
+      const quotes = async (block: bigint) => ({
+        fiveMillionLusdQuoteUsdc: formatUnits(await client.readContract({ address: scenarioSourceAddress(context.record, "curve-lusd-3crv"), abi: ABI, functionName: "get_dy_underlying", args: [0n, 2n, 5_000_000n * WAD], blockNumber: block }), 6),
+        thousandLusdQuoteBold: formatUnits(await client.readContract({ address: scenarioSourceAddress(context.record, "curve-bold-lusd"), abi: ABI, functionName: "get_dy", args: [1n, 0n, 1_000n * WAD], blockNumber: block }), 18),
+      });
+      const recordedQuotes = await quotes(pin);
+      const currentQuotes = await quotes(blockNumber);
       return {
-        verdict: JSON.stringify(venueEvidence(current)) === JSON.stringify(venueEvidence(previous)) && currentQuote === recordedQuote ? "holds" : "changed",
-        recorded: { published: context.record.exposure.find((entry) => entry.label === "Measured exit")!.detail, sourceBlock: pin.toString(), venues: venueEvidence(previous), fiveMillionLusdQuoteUsdc: formatUnits(recordedQuote, 6) },
-        observed: { venues: venueEvidence(current), fiveMillionLusdQuoteUsdc: formatUnits(currentQuote, 6), staticPoolAssumption: true },
+        verdict: JSON.stringify(venueEvidence(current)) === JSON.stringify(venueEvidence(previous)) && JSON.stringify(currentQuotes) === JSON.stringify(recordedQuotes) ? "holds" : "changed",
+        recorded: { published: context.record.exposure.find((entry) => entry.label === "Measured exit")!.detail, sourceBlock: pin.toString(), venues: venueEvidence(previous), ...recordedQuotes },
+        observed: { venues: venueEvidence(current), ...currentQuotes, staticPoolAssumption: true },
         reason: "Pinned static-pool quote only: no arbitrage replenishment, multi-hop routing or execution guarantee. Known-venue balances/quotes are informational; failed reads are unavailable, never zero depth. The bounded census cannot establish global exit concentration.",
       };
     },
