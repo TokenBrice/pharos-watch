@@ -305679,6 +305679,201 @@
       ],
       "nextReviewTrigger": "Verify on the first accepted production publication after this change activates that the 0186a7d5a57c852da354 aggregate opens no gap; re-review on any BSC role, implementation or Safe configuration change, or when issuer BSC execution-scope or bridge liability evidence is published.",
       "factsClosed": 0
+    },
+    {
+      "claimGroupId": "RESERVE_COMPOSITION:iusd-initia",
+      "taskIds": [
+        "V9G-f6d5d37c67891277"
+      ],
+      "workType": "RESERVE_COMPOSITION",
+      "resolutionMode": "agent-curation",
+      "decision": "promote",
+      "reviewedAt": "2026-11-29T02:46:46Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "evidence": [
+        "https://rpc.initia.xyz/block?height=24024871",
+        "https://sentry.tm.injective.network/block?height=193762443",
+        "https://github.com/TokenBrice/pharos-watch/issues/2392"
+      ],
+      "rationale": "The complete registered vault roster and matching raw USDC.inj balance and iUSD supply support 100% direct USDC.inj composition. The capture replay clears missing-reserve-composition. Continued live admission depends on adapter v2.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/iusd-initia.json",
+        "worker/src/cron/reserve-adapters/initia-wrapper-vault.ts"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:reserve-composition",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Read the first accepted post-cutover reserve and Safety Score generations. Reopen on a vault roster change, nonzero secondary collateral or a supply shortfall.",
+      "factsClosed": 1
+    },
+    {
+      "claimGroupId": "RESERVE_SLICE:iusd-initia",
+      "taskIds": [
+        "V9G-5ccd3c62411cfad5"
+      ],
+      "workType": "RESERVE_SLICE",
+      "resolutionMode": "issuer-or-onchain-evidence",
+      "decision": "reject",
+      "reviewedAt": "2026-11-29T02:46:46Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "evidence": [
+        "https://rpc.initia.xyz/block?height=24024871",
+        "https://sentry.tm.injective.network/block?height=193762443",
+        "https://contents.initia.xyz/app/iusd-faq.json"
+      ],
+      "rationale": "The USDC.inj balances establish composition and leave the whole-position realization horizon undisclosed. The exact successor exposure has a researched nondisclosure classification.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/reserves/iusd-initia.json",
+        "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:reserve:reserve:9f7d3eab45353b07fd923be2:liquidity",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Reopen on a binding current holder realization horizon for the complete iUSD and USDC.inj path.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "DEPLOYMENT_CONTROLS:iusd-initia",
+      "taskIds": [
+        "V9G-1ba9da22baecf1ba",
+        "V9G-b646c394279b5dae",
+        "V9G-8a8bd3e12f513aa0"
+      ],
+      "workType": "DEPLOYMENT_CONTROLS",
+      "resolutionMode": "agent-curation",
+      "decision": "defer",
+      "reviewedAt": "2026-11-29T02:46:46Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "evidence": [
+        "https://rpc.initia.xyz/block?height=24024871",
+        "https://sentry.tm.injective.network/block?height=193762443",
+        "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault",
+        "https://github.com/TokenBrice/pharos-watch/issues/2392"
+      ],
+      "rationale": "The replacement escrow and transfer-module identities are pinned. The global third-party IBC lane still has an unknown incident state, and local deployed source and effective cap semantics remain unresolved.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/risk-review/iusd-initia.json",
+        "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1:incidentState",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:deployment-control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:deployment-controls",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Reopen on admitted complete IBC lane closure or current source-matched Initia vault mint and admin evidence with independent incident remediation.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "BRIDGE_ROUTE_REVIEW:iusd-initia",
+      "taskIds": [
+        "V9G-b646c394279b5dae"
+      ],
+      "workType": "BRIDGE_ROUTE_REVIEW",
+      "resolutionMode": "agent-curation",
+      "decision": "defer",
+      "reviewedAt": "2026-11-29T02:46:46Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "evidence": [
+        "https://rpc.initia.xyz/block?height=24024871",
+        "https://sentry.tm.injective.network/block?height=193762443",
+        "https://github.com/TokenBrice/pharos-watch/issues/2392"
+      ],
+      "rationale": "The verified reciprocal channel and system controllers identify the selected path. The current admission rules leave global third-party IBC incident state unknown under D21.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/risk-review/iusd-initia.json",
+        "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1:incidentState",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Reopen when supported IBC provider and non-EVM lane closure evidence plus current emergency controls can be admitted.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "MINT_AUTHORITY:iusd-initia",
+      "taskIds": [
+        "V9G-bab5fb1f041b1a63"
+      ],
+      "workType": "MINT_AUTHORITY",
+      "resolutionMode": "agent-curation",
+      "decision": "defer",
+      "reviewedAt": "2026-11-29T02:46:46Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "evidence": [
+        "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault",
+        "https://rpc.initia.xyz/block?height=24024871",
+        "https://contents.initia.xyz/app/iusd-faq.json"
+      ],
+      "rationale": "The vault ABI and the point-in-time reserve comparison leave the whole-supply mint reconciliation process undisclosed.",
+      "changeRefs": [
+        "shared/data/stablecoins/domains/mint-authority/iusd-initia.json",
+        "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:economic-control:mint::reconciliation",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Reopen on source-matched recurring reconciliation evidence that covers the complete live iUSD mint perimeter.",
+      "factsClosed": 0
+    },
+    {
+      "claimGroupId": "EXIT_RUNTIME_ROUTE:iusd-initia",
+      "taskIds": [
+        "V9G-979e3cfc00810df3"
+      ],
+      "workType": "EXIT_RUNTIME_ROUTE",
+      "resolutionMode": "producer-runtime",
+      "decision": "defer",
+      "deferState": "structured-pending-production",
+      "reviewedAt": "2026-11-29T02:46:46Z",
+      "reviewer": "Pharos #2392 wrapper identity review",
+      "evidence": [
+        "https://contents.initia.xyz/app/iusd-faq.json",
+        "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault",
+        "https://rpc.initia.xyz/block?height=24024871",
+        "https://github.com/TokenBrice/pharos-watch/issues/2392"
+      ],
+      "rationale": "Capture 1 reports no retained DEX venue with a reviewed execution model. The legacy FAQ and public Move ABI leave the callable USDC.inj issuer route, wrapper withdrawal terms and measured unwind unverified. The method gap remains open pending measured execution.",
+      "changeRefs": [
+        "shared/data/coverage-dispositions/redemption-coverage-dispositions.ts",
+        "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
+      ],
+      "sentinels": [
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:exit-routes",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:wrapper-local:withdrawalTerms",
+          "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": "iusd-initia:gap:wrapper-local:measuredUnwind",
+          "doneWhenScoreReasonAbsent": null
+        }
+      ],
+      "nextReviewTrigger": "Reopen on an accepted same-notional DEX model or a source-matched executable USDC.inj withdrawal with measured capacity and settlement.",
+      "factsClosed": 0
     }
   ]
 }

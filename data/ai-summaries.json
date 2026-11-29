@@ -5081,20 +5081,12 @@
     "factsAsOf": "2026-10-19"
   },
   "iusd-initia": {
-    "title": "Initia's appchain dollar amid an unverified reserve switch",
-    "text": "iUSD is the native dollar on Initia, a Move-based Cosmos L1. It launched as a 1:1 wrapper backed by AUSD0 (bridged Agora AUSD on Initia), with holders receiving no claim on reserve yield because Initia directs reserve revenue toward ecosystem incentives and grants. That backing is now in transition: after two chain halts in October and November 2026, Initia relaunched on November 20 and stated it migrated iUSD reserves from AUSD0 to USDC.inj (Initia's replacement USDC token). On-chain vault reads confirm zero AUSD0 remains, while Pharos has not yet verified the replacement USDC.inj balance or live {{term:redemption}}redemption{{/term}} path, and Pharos's automated vault feed remains suspended. No DEX pool or verified issuer exit route is credited on the card, leaving the overall grade at {{grade}}. Until Pharos verifies the replacement collateral and exit {{term:bridge}}bridge{{/term}} path, holders bear unverified reserve {{term:custody}}custody{{/term}} and operational continuity risk on Initia.",
-    "updatedAt": "2026-11-26",
+    "title": "Initia's iUSD wraps USDC across IBC",
+    "text": "iUSD is Initia's appchain dollar. After the November 2026 restart, the vault switched from bridged Agora AUSD to USDC.inj, an IBC voucher for Circle USDC on Injective. At the November 28 on-chain read, the vault held one USDC.inj for each iUSD outstanding, with zero of the legacy collateral. The reserve claim passes through the local vault and Injective's channel escrow to Circle USDC. That means a problem with the vault, IBC transfer path, or an upstream Circle freeze can impair access even when the local balance covers supply. Initia's FAQ still describes the old AUSD withdrawal path. The vault ABI exposes burn functions, but Pharos has yet to verify the live {{term:redemption}}redemption{{/term}} path or its fees, eligibility, and settlement time. The local backing is measurable, while holders' ability to turn iUSD into spendable USDC still depends on both the vault and the {{term:bridge}}bridge{{/term}}.",
+    "updatedAt": "2026-11-29",
     "authoredBy": "ai",
-    "model": "gemini-4-neon-xhigh",
-    "factsAsOf": "2026-11-26",
-    "claimTokens": [
-      {
-        "token": "grade",
-        "placeholder": "{{grade}}",
-        "source": "report-card.grade",
-        "factsAsOf": "2026-11-26"
-      }
-    ]
+    "model": "gpt-6.2-sol",
+    "factsAsOf": "2026-11-28"
   },
   "usdcx-movement": {
     "title": "Movement's xReserve-wrapped USDC",

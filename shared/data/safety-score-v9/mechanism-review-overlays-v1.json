@@ -16262,42 +16262,30 @@
     {
       "assetId": "iusd-initia",
       "archetype": "fiat-cash",
-      "reviewedAt": "2026-07-20",
+      "reviewedAt": "2026-11-28T22:13:32Z",
       "sources": [
         {
-          "label": "Initia iUSD FAQ (1:1 AUSD backing and contract-managed supply)",
-          "url": "https://contents.initia.xyz/app/iusd-faq.json"
+          "label": "Initia block 24024871",
+          "url": "https://rpc.initia.xyz/block?height=24024871"
         },
         {
-          "label": "Initia iUSD vault Move module ABI, bytecode, and compatible upgrade policy",
+          "label": "Initia iUSD vault ABI",
           "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault"
         },
         {
-          "label": "Initia iUSD package, vault, and 3-of-4 multisig resources",
-          "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/resources"
+          "label": "Initia USDC.inj trace",
+          "url": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
         },
         {
-          "label": "Initia Move view endpoint used for pinned vault and fungible-store reads",
-          "url": "https://rest.initia.xyz/initia/move/v1/view/json"
-        },
-        {
-          "label": "Initia pinned iUSD bank supply endpoint",
-          "url": "https://rest.initia.xyz/cosmos/bank/v1beta1/supply/by_denom?denom=move%2F6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e"
-        },
-        {
-          "label": "Initia AUSD0 fungible-asset metadata and supply resources",
-          "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef/resources"
-        },
-        {
-          "label": "Initia block 19708949 header",
-          "url": "https://rest.initia.xyz/cosmos/base/tendermint/v1beta1/blocks/19708949"
+          "label": "Injective escrow pin 193762443",
+          "url": "https://sentry.tm.injective.network/block?height=193762443"
         }
       ],
-      "notes": "Reviewed and measured on Initia at height 19708949 (2026-07-20T17:20:30.053030593Z). Initia's FAQ states that iUSD is backed 1:1 by Agora AUSD, that supply expands only when users deposit and contracts when they withdraw, and that withdrawal converts iUSD back to AUSD before any subsequent bridge or swap. Pinned Move view calls resolved the vault to 0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a and iUSD metadata to 0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e. primary_fungible_store::balances on that vault returned exactly 3,309,388.939362 AUSD0 and zero iUSD; the pinned bank-supply query returned exactly 3,309,388.939362 iUSD. The base-token resource identifies AUSD0, 6 decimals, project URI agora.finance, and a total AUSD0 supply of 3,309,391.497341. This complete fixed-height wrapper assets-and-liabilities match supports limited assurance and reconciliation under D1: it is reproducible primary state, but there is no recent independent attestation naming custodians and no issuer-term segregation, so D1's conjunctive adequate line is not met. The direct programmatic iUSD-for-AUSD withdrawal claim and single-purpose on-chain vault support only limited claim/segregation and custody continuity: they are contract mechanics rather than holder legal terms or institutional custody protections. The package is COMPATIBLE-upgradeable and its resources show a weighted 3-of-4 `iusd-vault` multisig, so the reserve logic is administratively changeable. NOT established: any binding iUSD holder terms, trust or bankruptcy-remoteness protection, pass-through of Agora reserve rights to iUSD holders, the legal owner of vault assets, signer identities, an upgrade delay, LayerZero or upstream AUSD recovery mechanics, institutional custodian-failure continuity, a recent attestation naming custodians, or an independent examination of the iUSD wrapper. The exact reconciliation proves AUSD0 units in the wrapper vault, not the composition or legal availability of Agora's off-chain reserves.",
+      "notes": "Initia height 24024871 measures 1,671,035.379486 USDC.inj in the iUSD vault against equal iUSD supply. The two registered base tokens are USDC.inj and legacy AUSD0, with zero AUSD0 in the vault. The IBC trace identifies Injective native Circle USDC. Technical vault custody and this balance comparison leave legal segregation, custody continuity, independent reconciliation and verified holder redemption limited.",
       "metrics": {},
       "analogousMetrics": {
-        "vaultAusd0": 3309388.939362,
-        "iusdSupply": 3309388.939362,
+        "vaultUsdcInj": 1671035.379486,
+        "iusdSupply": 1671035.379486,
         "wrapperCoverageRatio": 1
       },
       "components": {

@@ -7,6 +7,14 @@ These records preserve review dates, scope limits and operator observations form
 The existing wrapper allocation/local-review schemas carry scoped rationale and observations, not a free-standing historical-ruling field. Per-asset measurement summaries are capture manifests, not review-note sidecars. These records therefore stay here rather than adding fields or unrelated history to score-bearing JSON.
 
 
+## Initia iUSD USDC.inj Wrapper Review — 2026-11-29
+
+[#2392](https://github.com/TokenBrice/pharos-watch/issues/2392) applies D11, D21 and D5. At [Initia height 24024871](https://rpc.initia.xyz/block?height=24024871), hash `74ECAED1E6C4CEC576DFC66C21A8A99FFFE85637063144F1039EBC6F808C03FB` at `2026-11-28T22:13:28.037561247Z`, the vault held 1,671,035.379486 USDC.inj against equal iUSD bank supply and zero AUSD0. Two exact-height key reads at [height 23989077](https://rpc.initia.xyz/block?height=23989077) exhausted the registered vault table: USDC.inj and legacy AUSD0. The length and both keys also matched at height 24024871. The pinned denom trace ties Initia transfer/channel-113 to Circle's native USDC on Injective transfer/channel-488.
+
+At [Injective height 193762443](https://sentry.tm.injective.network/block?height=193762443), hash `70A649393A5ACB4DD7696BEF3E8C152C8F10BA56708C0487D09B3656B91D3ABC` at `2026-11-28T22:13:31.622212307Z`, escrow `inj1geedm0nnkp49cjl6guwvv3lmmfvsx2fwrgud6q` held 2,403,220.727362 USDC. The Initia voucher supply was 2,403,218.666898. The 2.060464 USDC residual spans a 3.58-second clock skew and its cause remains unverified. The Initia transfer module is `init1yl6hdjhmkf37639730gffanpzndzdpmhqfk6up`. D21 keeps the lane global and third-party with unknown incident state. The local October root-claim incident remains active in both replays. The issuer FAQ still covers the legacy withdrawal path, and callable redemption on the funded path remains unverified.
+
+The two frozen captures at clocks `1795904241` and `1795911444` both replayed with zero quarantines. iUSD remained provisional D and rated. Its score moved from 40 to 41, Backing from 54.5 to 54.852, and the nonbinding parent limit from 74 to 84. Control stayed 25 and Exit stayed unavailable. The reviewed reserve-liquidity gap replaced missing composition. The selected IBC route and same-notional exit gaps remain open. No other score, grade, status or pillar score moved. Removing iUSD's legacy LayerZero route changed shared-exposure diagnostics on other assets. This is single-asset curation under Safety Score v10.59. Pricing v7.4 owns the live price-parent switch.
+
 ## YLDS v10.53 Filing Budget And Oracleless Ruling — 2026-11-23
 
 ### Reserve composition — v10.53 periodic-filing budget supersedes 2026-11-20 Form 10-Q caveat

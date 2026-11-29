@@ -2,14 +2,14 @@
   "id": "iusd-initia",
   "reserves": [
     {
-      "sourceKey": "initia-wrapper-vault:ausd",
-      "name": "Agora AUSD bridged via LayerZero (Initia AUSD0)",
+      "sourceKey": "initia-wrapper-vault:usdc-inj",
+      "name": "Circle USDC bridged from Injective via IBC (USDC.inj)",
       "pct": 100,
-      "risk": "high",
-      "coinId": "ausd-agora",
+      "risk": "low",
+      "coinId": "usdc-circle",
       "depType": "wrapper",
       "assetClass": "stablecoin",
-      "issuerOrObligor": "Agora AUSD via AUSD0 on Initia",
+      "issuerOrObligor": "Circle Internet Financial, LLC (via Injective IBC USDC.inj)",
       "riskFactors": [
         "counterparty",
         "custody",
@@ -21,70 +21,54 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-10",
-    "reviewer": "Safety evidence refutation review 2026-11-10 (#1922)",
+    "reviewedAt": "2026-11-28",
+    "reviewer": "Pharos #2392 wrapper identity review",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Initia iUSD FAQ",
-        "url": "https://contents.initia.xyz/app/iusd-faq.json"
+        "label": "Initia interwoven-1 block 24024871",
+        "url": "https://rpc.initia.xyz/block?height=24024871"
       },
       {
-        "label": "Initia primary_fungible_store::balance view endpoint at block 21248472",
+        "label": "Initia block 23989077 and historical table entry pin",
+        "url": "https://rpc.initia.xyz/block?height=23989077"
+      },
+      {
+        "label": "Initia Move vault balance queries",
         "url": "https://rest.initia.xyz/initia/move/v1/view/json"
       },
       {
-        "label": "Initia iUSD metadata resources at block 21248472",
-        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e/resources"
-      },
-      {
-        "label": "Initia AUSD0 metadata resources at block 21248472",
-        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef/resources"
-      },
-      {
-        "label": "Initia iUSD bank supply at block 21248472",
+        "label": "Initia iUSD bank supply",
         "url": "https://rest.initia.xyz/cosmos/bank/v1beta1/supply/by_denom?denom=move%2F6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e"
       },
       {
-        "label": "Initia block 21248472 header",
-        "url": "https://rest.initia.xyz/cosmos/base/tendermint/v1beta1/blocks/21248472"
+        "label": "Initia vault base_tokens table",
+        "url": "https://rest.initia.xyz/initia/move/v1/tables/0xa13cdd04f2345ceb36ad726d85ee944d418e591896c7047ff7c54e638e0572dd/entries"
       },
       {
-        "label": "LayerZero AUSD deployment announcement",
-        "url": "https://layerzero.network/blog/agora-and-layerzero-bring-ausd-to-5-blockchains"
+        "label": "Initia USDC.inj Move metadata",
+        "url": "https://rest.initia.xyz/initia/move/v1/accounts/0xed4aede44bd700d6d6143a203b2e92e0875eb6949999927cb4445dadfb9502a6/resources"
       },
       {
-        "label": "Agora AUSD reserve report - May 31, 2026",
-        "url": "https://files.buildwithfern.com/agora.docs.buildwithfern.com/938a11767a399cc2cfd2a15efc4cdfab65a53e59402e61c9e166b5354b5c9673/docs/assets/2026%20May%20-%20Agora%20Dollar%20Reserve%20Report.pdf"
+        "label": "Initia USDC.inj IBC denom trace",
+        "url": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
       },
       {
-        "label": "Initia Foundation: iUSD collateral restoration (2026-10-28)",
-        "url": "https://x.com/initiaFDN/status/2115345150369038598"
-      },
-      {
-        "label": "Initia: restart Monday 2026-11-02 (2026-10-30)",
-        "url": "https://x.com/initia/status/2116087208688099687"
-      },
-      {
-        "label": "Initia public LCD: all state reads pinned with X-Cosmos-Block-Height 23680323, retrieved 2026-11-10",
-        "url": "https://initia-api.polkachu.com"
-      },
-      {
-        "label": "Initia official RPC: header 23680323, independently matched before/after LCD reads",
-        "url": "https://rpc.initia.xyz/block?height=23680323"
+        "label": "Injective injective-1 block 193762443",
+        "url": "https://sentry.tm.injective.network/block?height=193762443"
       }
     ],
-    "rationale": "Re-reviewed 2026-08-29. Initia's FAQ says iUSD is backed 1:1 by Agora AUSD and that supply expands on deposits and contracts on withdrawals. At interwoven-1 block 21248472 (hash oLp2oqBrLNW+e3Jbsmn+wta6wc9+Qum61EFE+Flexgo=; 2026-08-29T18:49:43.399544346Z), the current iUSD metadata object 0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e has supply 2,511,330.584682 (6 decimals), and the bank supply endpoint reports the same amount. A pinned primary_fungible_store::balance view for owner vault object 0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a and AUSD0 metadata 0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef returns exactly 2,511,330.584682 AUSD0. AUSD0 total supply is 2,511,333.142661, leaving only 2.557979 AUSD0 outside the iUSD vault. Initia reports iUSD collateral held AUSD0, Noble USDC and WETH; shares unmeasured since the 2026-10-23 halt. New direct-vault observation at interwoven-1 height 23680323 (hash AFD8D107D545059342A7EB5F32325380AA439CF3BFF7DB429D76B250A234541C; 2026-11-10T06:18:40.643481570Z): vault::ModuleStore base_tokens.length is 1 and the exhausted registered-collateral table contains only AUSD0 metadata 0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef. get_vault_address() identifies owner 0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a and get_iusd_metadata() identifies the tracked token. primary_fungible_store::balance(owner, AUSD0) returns raw 1641448540907, matching both bank supply/by_denom and iUSD fungible_asset::Supply.current; both tokens have six decimals. This is 1,641,448.540907 AUSD0 against the same iUSD token supply. All state responses acknowledge the requested height; numeric-height headers agree before/after and with the official RPC. The reopened issuer FAQ and AUSD0 metadata bind Agora AUSD. Only direct registered collateral is measured: this neither proves upstream bridge reserves or current redemption nor resolves the October incident. The source block precedes retrieval by about ten hours. Existing custody, incident, adapter-suspension and upstream evidence clocks are retained.",
-    "compositionBasis": "Complete registered direct-vault collateral table and exact AUSD0 balance/iUSD supply at Initia interwoven-1 height 23680323, 2026-11-10T06:18:40.643481570Z; X-Cosmos-Block-Height acknowledged on every state response, with matching before/after and official RPC headers.",
+    "rationale": "At Initia height 24024871 (2026-11-28T22:13:28.037561247Z, hash 74ECAED1E6C4CEC576DFC66C21A8A99FFFE85637063144F1039EBC6F808C03FB), the vault held 1,671,035.379486 USDC.inj against 1,671,035.379486 iUSD supply and zero legacy AUSD0. At height 23989077, two exact table-entry reads exhausted the length-2 base_tokens roster at 0xa13cdd04f2345ceb36ad726d85ee944d418e591896c7047ff7c54e638e0572dd: USDC.inj and legacy AUSD0. The roster and ModuleStore were also read at height 24024871. Initia transfer/channel-113 resolves the voucher to erc20:0xa00C59fF5a080D2b954d0c75e46E22a0c371235a, the listed native Circle USDC on Injective. Its open counterparty is Injective transfer/channel-488. Client 07-tendermint-65 on Initia tracks injective-1 and client 07-tendermint-349 on Injective tracks interwoven-1. At Injective height 193762443 (2026-11-28T22:13:31.622212307Z, hash 70A649393A5ACB4DD7696BEF3E8C152C8F10BA56708C0487D09B3656B91D3ABC), channel-488 escrow inj1geedm0nnkp49cjl6guwvv3lmmfvsx2fwrgud6q held 2,403,220.727362 USDC. Initia height 24024871 reported 2,403,218.666898 USDC.inj voucher supply. The observed escrow surplus is 2.060464 USDC across a 3.58-second chain-clock skew. Its cause and packet-level reconciliation remain unverified.",
+    "compositionBasis": "Complete registered direct-vault collateral roster and vault balance versus iUSD bank supply at Initia height 24024871. Six-decimal economic amounts scale the raw balances. The voucher Move Metadata reports zero decimals.",
     "scope": "full-composition",
-    "knownUnknownExposure": "The direct registered inventory is AUSD0 at this dated pin. Upstream AUSD0 bridge solvency, Agora reserves, post-restart health and executable redemption remain separate, unproved claims; the October incident and adapter suspension remain in force.",
+    "knownUnknownExposure": "Full composition describes the registered direct vault inventory. Upstream escrow coverage is a dated two-clock observation. Executable redemption, holder legal protections, and remediation of the October incident remain open.",
     "knownUnknownExposurePct": 0,
-    "compositionAsOf": "2026-11-10"
+    "compositionAsOf": "2026-11-28"
   },
   "custodyProfile": {
     "providers": [
       {
-        "name": "Initia iusd-vault and AUSD0 OFT contracts",
+        "name": "Initia iusd-vault and IBC ICS-20 (channel-113) USDC.inj path",
         "role": "other",
         "jurisdiction": "Onchain protocol"
       }
@@ -92,19 +76,27 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (RuleC15)",
+    "reviewedAt": "2026-11-28",
+    "reviewer": "Pharos #2392 wrapper identity review",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Initia interwoven-1 block 24024871",
+        "url": "https://rpc.initia.xyz/block?height=24024871"
+      },
       {
         "label": "Initia iusd-vault resources",
         "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/resources"
       },
       {
-        "label": "Initia official iUSD FAQ",
-        "url": "https://contents.initia.xyz/app/iusd-faq.json"
+        "label": "Initia USDC.inj IBC denom trace",
+        "url": "https://rest.initia.xyz/ibc/apps/transfer/v1/denom_traces/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"
+      },
+      {
+        "label": "Injective injective-1 block 193762443",
+        "url": "https://sentry.tm.injective.network/block?height=193762443"
       }
     ],
-    "uncertainty": "Direct iUSD custody is the Initia iusd-vault and AUSD0 OFT contract path. Agora reserve custody and assurance are upstream AUSD facts, not direct wrapper providers or legal safeguards. The current vault resources demonstrate a separate technical account, but the reopened FAQ and resources do not establish enforceable iUSD holder segregation or insolvency protection. Segregation, bankruptcy remoteness, and rehypothecation remain unknown."
+    "uncertainty": "The registered inventory sits in the local Move vault. The voucher depends on Injective channel-488 escrow, with Circle custody further upstream. No enforceable iUSD holder segregation, insolvency protection, or restrictions on rehypothecation were established."
   }
 }

@@ -1924,10 +1924,18 @@ const initiaWrapperVaultParamsSchema = z
     iusdDenom: z.literal("move/6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e"),
     iusdMetadataAddress: z.literal("0x6c69733a9e722f3660afb524f89fce957801fa7e4408b8ef8fe89db9627b570e"),
     vaultOwnerAddress: z.literal("0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a"),
-    ausd0MetadataAddress: z.literal("0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef"),
+    vaultModuleAddress: z.literal("0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6"),
+    collateralDenom: z.literal("ibc/A64E1233F240D4B886413A12CF0300D6EC6FA0554DBD176119C399D0E2CA8048"),
+    collateralMetadataAddress: z.literal("0xed4aede44bd700d6d6143a203b2e92e0875eb6949999927cb4445dadfb9502a6"),
+    collateralMetadataDecimals: z.literal(0),
+    expectedBaseTokenCount: z.literal(2),
+    secondaryBaseTokenMetadataAddresses: z.tuple([
+      z.literal("0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef"),
+    ]),
     decimals: z.literal(6),
     slice: reserveSliceDescriptorSchema.extend({
-      coinId: z.literal("ausd-agora"),
+      coinId: z.literal("usdc-circle"),
+      risk: z.literal("low"),
       depType: z.literal("wrapper"),
     }),
   })
@@ -2713,7 +2721,7 @@ const ADAPTER_DECLARATIONS = {
     evidenceClass: "independent",
     sourceOriginClass: "onchain-observation",
     sharedSourceMode: "none",
-    configValidation: CONFIG_SINGLE_ASSET_V1,
+    configValidation: CONFIG_SINGLE_ASSET_V2,
     // Initia has no EVM read path, so the vault balance is read over the chain's
     // LCD; the wrapper has no published redemption terms, so no capacity.
     redemptionTelemetry: NO_REDEMPTION_TELEMETRY,
