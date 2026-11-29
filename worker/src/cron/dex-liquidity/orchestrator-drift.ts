@@ -136,6 +136,17 @@ export interface ReviewedChainTvlDisposition {
   reason: string;
 }
 
+const NOVEMBER_29_CHAIN_TVL_REVIEW = {
+  acceptsLevel: true,
+  retiredStablecoinId: null,
+  reviewedAt: "2026-11-29T00:36:00Z",
+  expiresAt: "2026-12-13T00:36:00Z",
+} as const;
+
+const CHAIN_TVL_REVIEW_RUN_URL = "https://ops-api.pharos.watch/api/status-cron-detail?job=sync-dex-liquidity";
+const CHAIN_TVL_REVIEW_PUBLIC_URL = "https://api.pharos.watch/api/dex-liquidity";
+const CHAIN_TVL_REVIEW_POOL_URLS = [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://yields.llama.fi/pools"];
+
 export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDisposition[] = [{
   flag: "chain-tvl-drop:blast", baselineValue: 9_232_068.94230654, observedValue: 0, acceptsLevel: true,
   retiredStablecoinId: "usdb-blast", reviewedAt: "2026-11-28T19:30:00Z", expiresAt: "2026-12-12T19:30:00Z",
@@ -146,10 +157,80 @@ export const REVIEWED_CHAIN_TVL_DISPOSITIONS: readonly ReviewedChainTvlDispositi
   ],
   reason: "Blast has shut down and USDB remains frozen. Blast handles recovery on Ethereum, and the independent pool checks found no active USDB pairs or Blast pools in their respective feeds.",
 }, {
-  flag: "chain-tvl-drop:plasma", baselineValue: 24_510_038.23121091, observedValue: 19_633_877.97846795,
-  retiredStablecoinId: null, reviewedAt: "2026-11-07T21:04:19Z", expiresAt: "2026-11-21T21:04:19Z",
-  evidenceUrls: ["https://api.fluid.instadapp.io/v2/9745/dexes/0x080574d224e960c272e005aa03efbe793f317640/historical-stats", "https://api.llama.fi/protocol/fluid-dex"],
-  reason: "Fluid GHO/USDT0 supply and borrow shares burned about 43% in the Nov 3 04h window; reconstructed gross notional fell $8.33M -> $4.77M -> $3.68M, explaining the dominant chain loss. About $325k of the later chain loss remains unattributed.",
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:plasma", baselineValue: 24_884_603.044971496, observedValue: 13_983_649.996675694,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.llama.fi/protocol/fluid-dex", "https://api.fluid.instadapp.io/v2/9745/dexes/0x080574d224e960c272e005aa03efbe793f317640/historical-stats"],
+  reason: "Down 43.8% after 188 runs; no source-family drop. Predates Policy 2.0. Fluid Plasma TVL fell $6.45M to $2.15M on Nov 21-22; GHO/USDT0 shares fell. Other losses remain unattributed.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:ethereum", baselineValue: 3_547_717_050.514608, observedValue: 2_607_024_023.964061,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.llama.fi/protocol/curve-dex", "https://github.com/TokenBrice/pharos-watch/pull/2374"],
+  reason: "Down 26.5% after 60 runs; no source-family drop. Policy 2.0 exits carried $2.69M of archived Ethereum TVL. Independent Curve and Uniswap Ethereum venue TVL rose on Nov 25-26; the gap overlaps the v7.56 retained-TVL basis change.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:avalanche", baselineValue: 46_803_176.35046648, observedValue: 35_396_966.1902457,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 24.4% after 139 runs; no source-family drop. Predates Policy 2.0. Yields lists 135 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:unichain", baselineValue: 57_721_014.01585958, observedValue: 16_145_564.057722744,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 72.0% after 365 runs; no source-family drop. Predates Policy 2.0. Yields lists 20 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:monad", baselineValue: 42_754_515.206304796, observedValue: 33_220_352.007130075,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 22.3% after 401 runs; no source-family drop. Predates Policy 2.0. Yields lists 20 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:aptos", baselineValue: 10_974_722.7567, observedValue: 2_224_002.6105,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 79.7% after 292 runs; no source-family drop. Predates Policy 2.0. Yields lists 30 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:fantom", baselineValue: 2_437_566.0601845463, observedValue: 1_860_390.0757250797,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 23.7% after 361 runs; no source-family drop. Predates Policy 2.0. Yields lists 9 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:bsc", baselineValue: 1_215_238_847.7624626, observedValue: 834_521_397.648779,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 31.3% after 179 runs; no source-family drop. Predates Policy 2.0. Yields lists 374 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:etherlink", baselineValue: 7_795_652.874872695, observedValue: 2_033_022.9180191846,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/etherlink/pools"],
+  reason: "Down 73.9% after 107 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes USDC/WBTC.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:flow", baselineValue: 3_255_450.500067377, observedValue: 2_323_861.5792121287,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/flow-evm/pools"],
+  reason: "Down 28.6% after 419 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes PYUSD0/WFLOW.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:scroll", baselineValue: 2_026_407.8839245103, observedValue: 1_229_476.0836310943,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/scroll/pools"],
+  reason: "Down 39.3% after 196 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes USDC/USDT.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:robinhood", baselineValue: 854_416_206.8987744, observedValue: 464_317_190.79554665,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 45.7% after 185 runs; no source-family drop. Predates Policy 2.0. Yields lists 38 DEX pool rows.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:icp", baselineValue: 1_055_974.1542386618, observedValue: 661_149.0416996233,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.llama.fi/protocol/icpswap"],
+  reason: "Down 37.4% after 79 runs; no source-family drop. VCHF and GLDT stayed active through Policy 2.0. ICPSwap TVL fell $2.69M to $1.99M on Nov 25-26; the exact pool split is unresolved.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:somnia", baselineValue: 1_457_853.2252239636, observedValue: 224_661.57160000002,
+  evidenceUrls: [CHAIN_TVL_REVIEW_RUN_URL, CHAIN_TVL_REVIEW_PUBLIC_URL, "https://api.geckoterminal.com/api/v2/networks/somnia/pools"],
+  reason: "Down 84.6% after 371 runs; no source-family drop. Predates Policy 2.0. The first GeckoTerminal page (20 pools) includes USDC.e/WSOMI.",
+}, {
+  ...NOVEMBER_29_CHAIN_TVL_REVIEW,
+  flag: "chain-tvl-drop:starknet", baselineValue: 1_013_675.9131, observedValue: 222_125,
+  evidenceUrls: CHAIN_TVL_REVIEW_POOL_URLS,
+  reason: "Down 78.1% after 466 runs; no source-family drop. Predates Policy 2.0. Yields lists 55 DEX pool rows.",
 }];
 
 const MAJOR_TVL_CLIFF_FLAG_PREFIX = "major-tvl-cliff:";

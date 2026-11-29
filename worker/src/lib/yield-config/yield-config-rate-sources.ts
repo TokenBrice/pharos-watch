@@ -188,31 +188,19 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "usdn-smardex": {
     code: "no-public-yield-source",
     since: "2026-11-07",
-    nextReviewAt: "2026-11-21",
-    note: "2026-11-07 review: the native DeFiLlama pool is absent and its chart ends on 2026-08-26; no reviewed rebasing-return reader replaces it. Revisit on a current issuer holder-rate feed or verified rebase adapter; price appreciation cannot measure rebasing income",
-  },
-  "bfusd-binance": {
-    code: "off-chain-account-product",
-    since: "2026-04-14",
-    nextReviewAt: "2026-10-09",
-    note: "2026-07-09 review: keep intentional gap for off-chain Binance account yield product; no public runtime APY feed is wired or confirmed for holder-rate resolution",
+    nextReviewAt: "2026-12-12",
+    note: "Reviewed 2026-11-28. The native DeFiLlama pool is still absent and its chart ends on 2026-08-26. SmarDex distributes yield through rebases. Revisit when a current holder-rate feed or reviewed rebase reader is available.",
   },
   "brd-volpon": {
     code: "pre-launch",
     since: "2026-04-14",
     note: "pre-launch yield-bearing BRL asset with no reliable runtime yield source yet",
   },
-  "dusd-standx": {
-    code: "no-public-yield-source",
-    since: "2026-06-23",
-    nextReviewAt: "2026-09-12",
-    note: "2026-08-12 review: official StandX docs still describe seven-day holder reward cycles and revenue sources, but the documented public Perps API exposes market/funding data rather than a current holder APY; keep the intentional gap pending a stable machine-readable rate contract",
-  },
   "gldy-streamex": {
     code: "issuer-distributed-yield",
     since: "2026-04-14",
-    nextReviewAt: "2026-10-09",
-    note: "2026-07-09 review: keep intentional gap for issuer-distributed gold leasing yield; no public runtime APY feed is wired or confirmed for holder-rate resolution",
+    nextReviewAt: "2026-12-21",
+    note: "Reviewed 2026-11-28. Streamex disclosed October's gold-lease distribution on November 17. No public machine-readable holder return feed or exact native yield pool was verified. Recheck after the next monthly distribution.",
   },
   "gynusd-gyndore": {
     code: "pre-launch",
@@ -222,32 +210,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "hbd-hive": {
     code: "source-family-adapter-unimplemented",
     since: "2026-06-21",
-    nextReviewAt: "2026-09-12",
-    note: "2026-08-12 review: the official Hive RPC exposes the protocol-set hbd_interest_rate through dynamic global properties, but Pharos has no reviewed Hive savings-rate adapter or freshness contract yet; keep uncovered until that reusable reader is implemented",
-  },
-  "pc0000031-tradable": {
-    code: "private-credit-note",
-    since: "2026-04-14",
-    nextReviewAt: "2026-10-09",
-    note: "2026-07-09 review: keep intentional gap for reviewed Tradable private-credit note; no public runtime APY feed is wired or confirmed for holder-rate resolution",
-  },
-  "pc0000033-tradable": {
-    code: "private-credit-note",
-    since: "2026-04-14",
-    nextReviewAt: "2026-10-09",
-    note: "2026-07-09 review: keep intentional gap for reviewed Tradable private-credit note; no public runtime APY feed is wired or confirmed for holder-rate resolution",
-  },
-  "pc0000089-tradable": {
-    code: "private-credit-note",
-    since: "2026-04-14",
-    nextReviewAt: "2026-10-09",
-    note: "2026-07-09 review: keep intentional gap for reviewed Tradable private-credit note; no public runtime APY feed is wired or confirmed for holder-rate resolution",
-  },
-  "pc0000101-tradable": {
-    code: "private-credit-note",
-    since: "2026-04-14",
-    nextReviewAt: "2026-10-09",
-    note: "2026-07-09 review: keep intentional gap for reviewed Tradable private-credit note; no public runtime APY feed is wired or confirmed for holder-rate resolution",
+    nextReviewAt: "2026-12-12",
+    note: "Reviewed 2026-11-28. Hive RPC returned a protocol-set savings rate of 800 bps at block 112070384. Coverage awaits a reviewed Hive savings-rate reader with a freshness check against the observed head block.",
   },
   "pusd-polaris": {
     code: "no-public-yield-source",
@@ -257,8 +221,8 @@ const INTENTIONAL_GAP_REASONS_TYPED: Record<string, YieldAdapterLifecycleReason>
   "stkgho-umbrella-aave": {
     code: "external-emissions-only",
     since: "2026-04-14",
-    nextReviewAt: "2026-09-12",
-    note: "2026-08-12 review: current Aave Umbrella docs confirm dynamic on-chain rewards plus slashing/cooldown exposure, but Pharos still lacks an emissions-aware adapter that combines every reward stream with the holder-risk contract; keep the intentional gap until that reader is scoped",
+    nextReviewAt: "2027-02-26",
+    note: "Reviewed 2026-11-28. Aave AIP-507 ended stkGHO.v1 emissions on 2026-07-26. The position remains slashable and subject to a withdrawal cooldown. Reopen on verified emissions reactivation.",
   },
   "thgold-theo": {
     code: "pre-launch",

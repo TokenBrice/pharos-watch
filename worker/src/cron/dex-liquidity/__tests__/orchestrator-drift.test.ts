@@ -257,16 +257,29 @@ describe("computeDexLiquidityDriftSummary cohort drops", () => {
   const oldBlast = { ...REVIEWED_CHAIN_TVL_DISPOSITIONS[0], observedValue: 26_138.05097650291,
     acceptsLevel: undefined, reviewedAt: "2026-11-07T20:31:00Z", expiresAt: "2026-11-21T20:31:00Z" };
   const blast = { ...oldBlast, acceptsLevel: true as const };
+  const plasma = REVIEWED_CHAIN_TVL_DISPOSITIONS[1];
   const dispositions = [
-    oldBlast, REVIEWED_CHAIN_TVL_DISPOSITIONS[1], accepts("mezo", 5_292_320, 301_421), accepts("near", 17_095_846, 9_759_494),
+    oldBlast, plasma, accepts("mezo", 5_292_320, 301_421), accepts("near", 17_095_846, 9_759_494),
     blast, { ...blast, retiredStablecoinId: "usdc-circle" },
   ];
+  it("marks all 15 reviewed chain-TVL dispositions as level-accepting", () => {
+    const batch = REVIEWED_CHAIN_TVL_DISPOSITIONS.slice(1);
+    expect(batch.map((entry) => entry.flag)).toEqual([
+      "chain-tvl-drop:plasma", "chain-tvl-drop:ethereum", "chain-tvl-drop:avalanche",
+      "chain-tvl-drop:unichain", "chain-tvl-drop:monad", "chain-tvl-drop:aptos",
+      "chain-tvl-drop:fantom", "chain-tvl-drop:bsc", "chain-tvl-drop:etherlink",
+      "chain-tvl-drop:flow", "chain-tvl-drop:scroll", "chain-tvl-drop:robinhood",
+      "chain-tvl-drop:icp", "chain-tvl-drop:somnia", "chain-tvl-drop:starknet",
+    ]);
+    expect(batch.every((entry) => entry.acceptsLevel === true)).toBe(true);
+  });
   it.each([
     [0, "2026-11-08", 1, 1, true], [0, "2026-11-07", 1, 1, false],
     [0, "2026-11-21T20:31:00Z", 1, 1, false], [0, "2026-11-08", 1.01, 1, false], [0, "2026-11-08", 1, 0.9, true],
     [0, "2026-11-08", 1, 1.019, true], [0, "2026-11-08", 1, 1.021, false],
-    [1, "2026-11-08", 1, 1, true], [1, "2026-11-08", 1, 0.979, false], [1, "2026-11-08", 1.01, 1, false],
-    [1, "2026-11-21T21:04:19Z", 1, 1, false],
+    [1, plasma.reviewedAt, 1, 1, true], [1, plasma.reviewedAt, 1, 0.979, false],
+    [1, plasma.reviewedAt, 1, 1.021, false], [1, plasma.reviewedAt, 1.01, 1, false],
+    [1, plasma.expiresAt, 1, 1, false],
     [2, "2026-11-08", 1, 0.9, false], [2, "2026-11-08", 1, 1, false], [2, "2026-11-09", 1, 1, true],
     [3, "2026-11-09", 1, 1, true], [3, "2026-11-09", 1, 1.019, true],
     [4, "2026-11-08", 1, 0.9, true], [4, "2026-11-08", 1, null, false], [5, "2026-11-08", 1, 0.9, false],

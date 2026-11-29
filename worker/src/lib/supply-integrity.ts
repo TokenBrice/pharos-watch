@@ -85,11 +85,11 @@ export interface ReviewedSupplyCarry {
 export const REVIEWED_SUPPLY_CARRIES: readonly ReviewedSupplyCarry[] = [
   {
     stablecoinId: "said-gaib",
-    reviewedAt: Date.UTC(2026, 10, 22, 12, 38) / 1000,
-    expiresAt: Date.UTC(2026, 11, 6, 12, 38) / 1000,
+    reviewedAt: Date.UTC(2026, 10, 28, 23, 26) / 1000,
+    expiresAt: Date.UTC(2026, 11, 12, 23, 26) / 1000,
     owner: "ops",
     reason: "nav-parent-price-gap",
-    evidence: "Re-reviewed 2026-11-22 12:38 UTC with fresh GETs: CoinGecko (https://api.coingecko.com/api/v3/simple/price?ids=gaib-aid,gaib-said&vs_currencies=usd&include_24hr_vol=true&include_market_cap=true&include_last_updated_at=true) still reports gaib-said $0.64483 frozen at 2026-07-05T21:35:30Z and parent gaib-aid $0.997702 ($1.00 24h volume) dated 2026-11-19T15:02:33Z; AID tickers are empty (https://api.coingecko.com/api/v3/coins/gaib-aid/tickers) and its largest GeckoTerminal Ethereum pools hold $1,402.52 and $1,378.62 with zero volume (https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x18f52b3fb465118731d9e0d276d4eb3599d57596/pools). No fresh trusted AID parent supports ERC-4626 NAV supply valuation. Live /api/stablecoins (https://api.pharos.watch/api/stablecoins) confirms supplyRestored true, supplySource onchain-total-supply and supplyObservedAt 2026-11-19T15:30:35Z. STABLECOIN_PRICE_GAP_REVIEWS in stablecoin-publication-reviews.ts supports aid-gaib's gap through 2026-12-06T12:38:00Z. This review classifies only: no price, supply, original clock, quarantine or carry ceiling changes.",
+    evidence: "Re-reviewed 2026-11-28 23:26 UTC. The 23:15:35 UTC publication (https://api.pharos.watch/api/stablecoins) carries $15,616,581.47 of sAID onchain-total-supply with supplyRestored true and its original 12:00:44 UTC observation. AID displays a $0.998845 protocol-redeem fallback at 23:15:57 UTC. Fallback confidence fails the ERC-4626 NAV parent trust gate. CoinGecko (https://api.coingecko.com/api/v3/simple/price?ids=gaib-aid,gaib-said&vs_currencies=usd&include_24hr_vol=true&include_last_updated_at=true) shows AID $0.990807 last updated 11:33:42 UTC on $207.50 of 24h volume, with no tickers. GeckoTerminal (https://api.geckoterminal.com/api/v2/networks/eth/tokens/0x18f52b3fb465118731d9e0d276d4eb3599d57596/pools) shows the largest Ethereum pools at $1,430 and $1,403 with zero 24h volume. Ops rechecks the carry when AID has an eligible NAV parent quote or by expiry.",
   },
 ];
 

@@ -2784,18 +2784,18 @@
     "factsAsOf": "2026-11-27"
   },
   "zarp-zarp": {
-    "title": "Rand cash reserve with an uneven peg",
-    "text": "ZARP is a South African rand stablecoin minted and burned 1:1 against rand through ZARP Stablecoin (Pty) Ltd's issuing partners, with reserves held only for redemption. The reserve is rand cash, nearly all of it in an Old Mutual Wealth trust account and the rest at Standard Bank. Kempen's report on the 30 September 2026 balances verified those accounts, and management's figures put the cash comfortably above circulating ZARP. Those reports are ISRS 4400 agreed-upon procedures that expressly give no assurance opinion, arrive on no fixed schedule, and leave bankruptcy remoteness and redemption settlement time unaddressed. That is why backing is the weakest pillar on the {{grade}} card, below economic control and an exit pillar that leads it. The peg record is the other drag: ZARP has logged dozens of depeg events, including one deep excursion, and crossed thresholds again in the last 90 days, which pulls the overall score down. The issuer's site describes the South African crypto-asset service provider licence held through Inves Capital (Pty) Ltd as still pending. The durable constraint is that a well-funded rand reserve has not yet produced a steady secondary-market price.",
-    "updatedAt": "2026-10-19",
+    "title": "Rand reserves and limited trading depth",
+    "text": "ZARP is a South African rand stablecoin that issuing partners mint and redeem at one rand per token. Most of its cash reserve sits in an Old Mutual Wealth trust account, with the remainder at Standard Bank. Kempen checked the 31 October 2026 bank balances under agreed-upon procedures that provide no assurance opinion. Exit is the weakest pillar on the {{grade}} card as of 28 November. Pharos documents partner redemption for verified customers and treats that route as eventual. The exit score relies on a measured Ethereum pool that could fill only a small share of the modeled sale within the test's cost limit. ZARP's history of trading away from its rand peg also weighs on the overall score. Holders who need to sell promptly through an exchange depend on the depth of the secondary market.",
+    "updatedAt": "2026-11-28",
     "authoredBy": "ai",
-    "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "model": "gpt-6.2-sol",
+    "factsAsOf": "2026-11-28",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-11-28"
       }
     ]
   },
