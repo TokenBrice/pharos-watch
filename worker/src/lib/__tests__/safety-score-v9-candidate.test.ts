@@ -517,7 +517,6 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
   });
 
   it.each([
-    ["iusd-initia", "variant-standalone-ineligible"],
     ["susdat-saturn", "variant-standalone-ineligible"],
     ["stbt-matrixdock", "observation-obligations-unresolved"],
     ["zaru-blocktower", "selected-slices"],
@@ -529,6 +528,14 @@ describe("Safety Score v9 publication pipeline", { timeout: V9_EVALUATION_TEST_T
     const fixedInput = makeV9FixedInput({ assetId, clockSec, reserves: [] });
     const { candidate } = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec + 10, includeReserveCompositionAdmission: true });
     expect(candidate.cards[0]?.reserveCompositionAdmission).toEqual({ reasons: [reason] });
+  });
+
+  it("admits iusd-initia reviewed USDC.inj fallback when live rows are absent", () => {
+    const clockSec = Date.parse("2026-11-29T00:17:24Z") / 1000;
+    const fixedInput = makeV9FixedInput({ assetId: "iusd-initia", clockSec, reserves: [] });
+    const { candidate } = buildSafetyScoreV9Candidate({ fixedInput, publishedAtSec: clockSec + 10, includeReserveCompositionAdmission: true });
+    expect(candidate.cards[0]?.reserveCompositionAdmission).toBeUndefined();
+    expect(candidate.cards[0]?.reasonCodes).not.toContain("missing-reserve-composition");
   });
 
   it.each([false, true])("diagnoses a rejected fallback only without live reserves (live=%s)", (live) => {

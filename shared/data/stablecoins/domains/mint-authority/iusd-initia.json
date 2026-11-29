@@ -123,8 +123,8 @@
     "reconciliation": "unknown",
     "supervision": "none",
     "review": {
-      "evidence": "At Initia height 20754353, 0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a remained a sticky Move Object and vault::VaultAccount.extend_ref remained stored at iusd-vault contract 0x2981d795..., so the local vault controls the iUSD capabilities. The current base_tokens table has length 1 and identifies vault::BaseTokenConfig; its item and optional max_balance were not returned by the public table endpoint. The published March 2026 Zellic audit describes the user mint path as depositing a registered base token before minting iUSD 1:1. The vault package was COMPATIBLE and its publishing account was a native 3-of-4 multisig with no separately observed timelock or delay. These native facts support partially-bounded-admin, raiseable, continuous, and attestation-only annotations. AUSD0/LayerZero bridge administration and its package upgrade surface are excluded from Mint Authority and preserved under the reviewed Bridge Risk route. D14/D29 sweep (2026-10-03): The published Zellic assessment describes deposit-only 1:1 minting and admin registration/max_balance powers, and the deployed vault ABI/raw bytecode was readable from Initia REST. However the assessed repository https://github.com/initia-labs/iUSD-vault returns 404, and an exact deployed-source/bytecode match cannot be certified. An audit excerpt cannot certify every mint-capable function or authorization bypass. Economic cap semantics is therefore unknown, without a favorable capSemanticsReview or an asserted arbitrary mint path; the existing cap-limited/canRaiseCap=true control conservatively encodes raiseable/bounded impairment and derives partially-bounded-admin. Parent Agora issuance is carried through the serial-claim dependency; package upgrades remain separate. Pinned historical Initia height 20754353 hash read this review: 361282C3C0CC890D0158990A2191CF97171E48D9781089B00CDFDFAF0232BBE5 (Polkachu RPC; existing historical authority observations reused). No transaction was sent; no governed-issuance qualification is claimed. Retrieved 2026-10-20: Zellic's March 4, 2026 report is a one-day application-security assessment of repository commit eaa3b56c51609d95bc6327c24f754b257f57b523, not recurring independent financial assurance of the iUSD liability book. The current FAQ describes intended 1:1 mint/burn and inherited AUSD backing, not a separately attested wrapper. Source-scope correction reviewed 2026-10-22: Withdraw continuous reconciliation and attestation-only supervision from this iUSD authority review. The cited Zellic assessment is a one-day application-security audit, not independent financial supervision or a whole-iUSD reserve-to-liability reconciliation. The FAQ's intended 1:1 mint/burn and inherited AUSD backing do not establish the local liability book, especially with the base-token item and exact deployed-source correspondence unresolved. Parent Agora assurance cannot fill those asset-local gaps. The original review start, authority and implementation observations, and all evidence clocks are unchanged.",
-      "reviewer": "Sol v10.02 D14/D29 sweep (MiscRaiseable)",
+      "evidence": "Historical (2026-08-16 / 2026-10-03 / 2026-10-22): At Initia height 20754353 (hash 361282C3C0CC890D0158990A2191CF97171E48D9781089B00CDFDFAF0232BBE5), 0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a remained a sticky Move Object and vault::VaultAccount.extend_ref remained stored at iusd-vault contract 0x2981d795..., so the local vault controlled the iUSD capabilities. Under the legacy AUSD0 configuration, the base_tokens table had length 1 with its entry unresolved via public REST, AUSD0/LayerZero bridge administration was preserved under Bridge Risk, and parent Agora issuance flowed through the serial claim. The published March 4, 2026 Zellic assessment (commit eaa3b56c51609d95bc6327c24f754b257f57b523) described deposit-only 1:1 minting and admin registration/max_balance powers, but https://github.com/initia-labs/iUSD-vault returned 404, so an exact deployed-source/bytecode match could not be certified; the October 2026 D14/D29 and source-scope sweeps therefore set economicCapSemantics and reconciliation to unknown and supervision to none. Update (2026-11-28, Initia heights 23989077 and 24024871, hash 74ECAED1E6C4CEC576DFC66C21A8A99FFFE85637063144F1039EBC6F808C03FB): Following the November 20, 2026 relaunch, vault::ModuleStore.base_tokens (table handle 0xa13cdd04f2345ceb36ad726d85ee944d418e591896c7047ff7c54e638e0572dd) has length 2 and was exhaustively decoded to USDC.inj (0xed4aede44bd700d6d6143a203b2e92e0875eb6949999927cb4445dadfb9502a6, max_balance null, vault balance 1,671,035.379486 matching iUSD supply) and legacy AUSD0 (0x8078cf9fee50e15069402e9d1d9db70b28fc0d5197d79e8a2b41e2ade432efef, max_balance 0, balance 0). Parent Circle USDC issuance now flows through the usdc-circle serial-claim dependency, while IBC ICS-20 (channel-113 / Injective channel-488) bridge administration stays under Bridge Risk. The vault module retains COMPATIBLE upgradeability and 3,605-byte bytecode SHA-256 cebcd7ee13023351f1b0cebf6e603a952d59ce077cf8b34c709b3631f27e87e5 (exposing mint, burn, migration and admin entrypoints) with no certified deployed-source match, and the 3-of-4 multisig observation clock (height 20754353, 2026-08-16), unknown economic cap semantics, unknown recurring reconciliation, and supervision none are preserved.",
+      "reviewer": "Sol v10.02 D14/D29 sweep (MiscRaiseable); 2026-11-28 USDC.inj wrapper update (#2392)",
       "reviewedAt": "2026-10-03",
       "sources": [
         {
@@ -132,8 +132,12 @@
           "url": "https://raw.githubusercontent.com/initia-labs/audits/main/iUSD%20Vault%20-%20Zellic%20Audit%20Report.pdf"
         },
         {
-          "label": "Deployed iUSD vault ABI/raw bytecode; reviewed 2026-10-03",
+          "label": "Deployed iUSD vault ABI/raw bytecode; reviewed 2026-10-03 and 2026-11-28",
           "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules"
+        },
+        {
+          "label": "Initia block 24024871 (2026-11-28 USDC.inj roster and supply pin)",
+          "url": "https://rpc.initia.xyz/block?height=24024871"
         },
         {
           "label": "Initia docs",
@@ -148,11 +152,7 @@
           "url": "https://scan.initia.xyz/initia-1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6"
         },
         {
-          "label": "Initia REST: iusd-vault package modules",
-          "url": "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules"
-        },
-        {
-          "label": "Current Initia iUSD FAQ (retrieved 2026-10-20; wrapper and inherited parent scope)",
+          "label": "Current Initia iUSD FAQ (retrieved 2026-10-20 and 2026-11-28; stale legacy AUSD copy)",
           "url": "https://contents.initia.xyz/app/iusd-faq.json"
         }
       ]

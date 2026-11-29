@@ -68213,7 +68213,7 @@
       "rationale": "Midas publishes the Compartment mGLO strategy envelope and an aggregate vlayer-notarized monthly JTC Luxembourg Fund Value ($193,415,658.76 as of 2026-10-31 against 186.82M tokens, plus $188.95 in 1token general_wallet) in SAVE attestation CID QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1, and midas-por-v2 tokens.json declares no on-chain reserve wallets or itemized constituent holdings. Loan-level receivables obligors, originators, cash-versus-receivables split, and post-October 31 subscriptions bridging to the 220.64M six-chain supply are unpublished by the issuer. Inaccessible Cloudflare-protected web pages (midas.app/mglo, docs.midas.app returning HTTP 403) are not treated as negative facts; nondisclosure is established directly from the canonical PoR v2 registry and SAVE attestation."
     },
     {
-      "id": "pr4-iusd-initia-ibc-incident-state",
+      "id": "iusd-2392-ibc-incident-state",
       "assetId": "iusd-initia",
       "scope": {
         "pillar": "control",
@@ -68237,10 +68237,10 @@
         "surface:b07e765105f2b1b4c52bd98c",
         "surface:48b67ecf5d523a5b207dd739"
       ],
-      "rationale": "The reviewed reciprocal channel and escrow observations identify this IBC lane. The chain and relaunch surfaces do not disclose an independent, complete incident review for the current voucher lane. Its global third-party route has no admitted lane-closure witness, so incidentState remains unknown."
+      "rationale": "The reviewed reciprocal channel and escrow observations identify this IBC lane, but Initia's chain, relaunch and public disclosure surfaces do not publish an independent post-mortem or incident review covering IBC channel-113 or Injective channel-488 after the November 10, 2026 IBC compromise."
     },
     {
-      "id": "pr4-iusd-initia-mint-reconciliation",
+      "id": "iusd-2392-mint-reconciliation",
       "assetId": "iusd-initia",
       "scope": {
         "pillar": "control",

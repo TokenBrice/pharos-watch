@@ -305741,7 +305741,7 @@
     {
       "claimGroupId": "DEPLOYMENT_CONTROLS:iusd-initia",
       "taskIds": [
-        "V9G-1ba9da22baecf1ba",
+        "V9G-c15cc0a354e5a7d0",
         "V9G-b646c394279b5dae",
         "V9G-8a8bd3e12f513aa0"
       ],
@@ -305756,7 +305756,7 @@
         "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault",
         "https://github.com/TokenBrice/pharos-watch/issues/2392"
       ],
-      "rationale": "The replacement escrow and transfer-module identities are pinned. The global third-party IBC lane still has an unknown incident state, and local deployed source and effective cap semantics remain unresolved.",
+      "rationale": "The replacement escrow and transfer-module identities are pinned. The global third-party IBC lane still has an unknown incident state (task V9G-c15cc0a354e5a7d0), and local deployed source and effective cap semantics remain unresolved.",
       "changeRefs": [
         "shared/data/stablecoins/domains/risk-review/iusd-initia.json",
         "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
@@ -305793,24 +305793,28 @@
         "https://sentry.tm.injective.network/block?height=193762443",
         "https://github.com/TokenBrice/pharos-watch/issues/2392"
       ],
-      "rationale": "The verified reciprocal channel and system controllers identify the selected path. The current admission rules leave global third-party IBC incident state unknown under D21.",
+      "rationale": "The verified reciprocal channel and escrow/transfer-module controllers identify the selected IBC path, while the IBC light-client/validator control surface remains to be modeled separately and current admission rules leave global third-party IBC incident state unknown under D21 Option C.",
       "changeRefs": [
         "shared/data/stablecoins/domains/risk-review/iusd-initia.json",
         "shared/data/safety-score-v9/evidence-gap-classifications-v1.json"
       ],
       "sentinels": [
         {
-          "doneWhenGapIdAbsent": "iusd-initia:gap:control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1:incidentState",
+          "doneWhenGapIdAbsent": "iusd-initia:gap:deployment-control:bridge-meta:iusd-initia:9ac3381b7e7e20680cc1",
           "doneWhenScoreReasonAbsent": null
+        },
+        {
+          "doneWhenGapIdAbsent": null,
+          "doneWhenScoreReasonAbsent": "selected-bridge-route-unresolved"
         }
       ],
-      "nextReviewTrigger": "Reopen when supported IBC provider and non-EVM lane closure evidence plus current emergency controls can be admitted.",
+      "nextReviewTrigger": "Reopen when the IBC light-client/validator control surface is modeled and supported IBC provider and non-EVM lane closure evidence plus current emergency controls can be admitted.",
       "factsClosed": 0
     },
     {
       "claimGroupId": "MINT_AUTHORITY:iusd-initia",
       "taskIds": [
-        "V9G-bab5fb1f041b1a63"
+        "V9G-3f0a805bbce98428"
       ],
       "workType": "MINT_AUTHORITY",
       "resolutionMode": "agent-curation",
@@ -305844,7 +305848,6 @@
       "workType": "EXIT_RUNTIME_ROUTE",
       "resolutionMode": "producer-runtime",
       "decision": "defer",
-      "deferState": "structured-pending-production",
       "reviewedAt": "2026-11-29T02:46:46Z",
       "reviewer": "Pharos #2392 wrapper identity review",
       "evidence": [

@@ -521,7 +521,17 @@ async function readEndpointBatch(
     roster.pagination?.next_key !== null ||
     !roster.table_entries.every((entry: unknown) => {
       const row = requireRecord(entry, "vault base_tokens entry");
-      const key = typeof row.key === "string" ? requireRecord(JSON.parse(row.key), "vault base_tokens key") : null;
+      if (typeof row.key !== "string") return false;
+      let parsedKey: unknown;
+      try {
+        parsedKey = JSON.parse(row.key);
+      } catch {
+        return false;
+      }
+      const key =
+        typeof parsedKey === "object" && parsedKey !== null && !Array.isArray(parsedKey)
+          ? (parsedKey as Record<string, unknown>)
+          : null;
       return row.address === handle && typeof key?.inner === "string" && expected.delete(key.inner);
     })
   ) {
