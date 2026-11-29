@@ -215,18 +215,26 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Tetra's Supported Blockchains page (updated 2026-11-03) lists this exact Arc CADD contract at 18 decimals. At Arc block 33493732 (2026-11-27) it reads name 'CAD Digital' and symbol CADD, resolves through EIP-1967 to the same ERC20F implementation 0x0f25045d15c163478bb67c56c5d9d602628f4f62 as Ethereum and Base, and hasRole confirms MINTER_ROLE for 0x4b37dd8b672ba9f738d888e43ecfaf946cdcadd9 and DEFAULT_ADMIN_ROLE for 0xb3a77dd7c30cdf4f30ae515f73d96f3f41593fce, the Ethereum and Base holders; totalSupply was 1.0 CADD. 0x9367b51c7833f4ea32898079e7f4318e4f412b78 does not hold UPGRADER_ROLE on Arc and the Arc holder was not resolved (keyless Arc RPCs refuse full-range RoleGranted scans), so this is an issuer-native issuance surface, not a bridge representation, with its upgrade role holder unreviewed.",
+        "reviewNote": "Tetra lists this contract as its native Arc issuance. At block 33671774 (2026-11-29T00:30:54Z), the unpaused CAD Digital (CADD) proxy had 18 decimals, 1 CADD in total supply and the same ERC20F implementation as Ethereum and Base. Archive logs from deployment through the pin show zero UPGRADER_ROLE grants. The default admin's only transaction through the pin granted BURNER_ROLE. DEFAULT_ADMIN_ROLE can grant UPGRADER_ROLE without a timelock. The Arc minter and default admin are recorded under Mint Authority.",
         "mappingVersion": "bridge-route-facts-v1",
-        "observedAt": "2026-11-27",
-        "observedBlock": 33493732,
+        "observedAt": "2026-11-29",
+        "observedBlock": 33671774,
         "sources": [
           {
             "label": "Tetra CADD Supported Blockchains",
             "url": "https://tetradg.com/supported-blockchains/"
           },
           {
-            "label": "Arc mainnet RPC (pinned block 33493732)",
+            "label": "Arc mainnet RPC (block 33671774, deployment and role-grant receipts)",
             "url": "https://rpc.mainnet.arc.io"
+          },
+          {
+            "label": "Dwellir Arc archive (role and upgrade logs, blocks 21039488–33671774)",
+            "url": "https://api-arc-mainnet.n.dwellir.com"
+          },
+          {
+            "label": "Verified CADD ERC20F implementation",
+            "url": "https://sourcify.dev/server/v2/contract/1/0x0f25045d15c163478bb67c56c5d9d602628f4f62?fields=sources,abi,metadata"
           }
         ]
       }
