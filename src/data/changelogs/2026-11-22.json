@@ -13,9 +13,9 @@
       "href": "/methodology/"
     },
     {
-      "label": "Pricing 6.90",
+      "label": "Pricing 6.91",
       "tag": "feature",
-      "description": "Seven releases, 6.84 to 6.90. A rejected vault rate no longer falls back to its cached rate, stale DEX pools cannot replace a fresh quote, and USDC regains its 24h and 7d changes across a Cardano provider gap.",
+      "description": "Eight releases, 6.84 to 6.91. Rejected vault rates no longer fall back to cache, USDC regains 24h and 7d changes across a Cardano gap, and Movement USDCx plus five non-USD coins move to reviewed on-chain native supply.",
       "href": "/methodology/pricing-pipeline-changelog/"
     },
     {
@@ -25,21 +25,21 @@
       "href": "/methodology/depeg-changelog/"
     },
     {
-      "label": "Safety Score 10.49",
+      "label": "Safety Score 10.50",
       "tag": "feature",
-      "description": "Four releases, 10.46 to 10.49. Reserve claims on the coin itself earn no Backing credit, an expired reviewed composition no longer reads as nondisclosure, and PAXG and XAUT exits stay scored through metal closures.",
+      "description": "Five releases, 10.46 to 10.50. Self-referential reserves earn no Backing credit, PAXG and XAUT exits stay scored through metal closures, and a 48h verified-empty ceiling stops DEX outages inflating zero-exit scores.",
       "href": "/methodology/scoring-changelog/"
     },
     {
-      "label": "Liquidity Score 7.53",
+      "label": "Liquidity Score 7.55",
       "tag": "feature",
-      "description": "Four releases, 7.5 to 7.53. DEX prices keep their observation clocks, headline TVL deducts reviewed Curve overlap, and a closed FX or metal market no longer strips measured exit capacity from a route.",
+      "description": "Six releases, 7.5 to 7.55. Headline TVL deducts Curve overlap, closed FX and metal routes keep exit capacity, SundaeSwap adds 24h volume with unmeasured empty windows, and superseded census rows fail closed.",
       "href": "/methodology/liquidity-score-changelog/"
     },
     {
-      "label": "Yield 8.60",
+      "label": "Yield 8.61",
       "tag": "feature",
-      "description": "Six releases, 8.55 to 8.60. Unclaimable reward campaigns no longer inflate APY, on-chain sources measure 30-day APY from the share price, two Morpho vaults use Morpho's net APY and sBOLD is held after its exploit.",
+      "description": "Seven releases, 8.55 to 8.61. Unclaimable rewards no longer inflate APY, on-chain sources measure 30-day APY from share price, gtUSDC and bbqUSDC migrate to Morpho REST v0 net APY, and sBOLD is held after its exploit.",
       "href": "/methodology/yield-changelog/"
     },
     {
@@ -51,97 +51,102 @@
     {
       "label": "Pages and previews",
       "tag": "design",
-      "description": "Coin pages put a halt, open depeg or paused redemption above calm figures, and the redesign reaches nearly every page. Shared links show grade-free artwork, while grades move to dated scorecards."
+      "description": "Coin pages put halts, open depegs or paused redemptions above calm figures, the redesign reaches nearly every route, shared links serve R2-first grade-free previews and grades move to dated scorecards."
     },
     {
       "label": "Catalog and reserves",
       "tag": "coverage",
-      "description": "DJED joins the cemetery after its wind-down notice, with three older failures recorded. MiCA coverage grows from 236 to 294 assessed coins, 11 stale reserve compositions are renewed and six adapters repaired."
+      "description": "DJED joins the cemetery after its wind-down notice, with three older failures recorded. MiCA grows from 236 to 294 assessed coins, 59 ERC-4626 reviews and 27 registry entries renew, and six reserve adapters are repaired."
+    },
+    {
+      "label": "Build and snapshot speed",
+      "tag": "infra",
+      "description": "Generated artifacts build as a DAG with parallel OG rendering, bulk detail snapshots batch D1 reads, and mobile Safety Score pages serve a 400px WebP map preview alongside tighter API and site-data limits."
     }
   ],
   "stats": {
-    "totalCommits": 258
+    "totalCommits": 294
   },
   "commits": [
     {
-      "hash": "74ea83bd",
-      "message": "test(compliance): align client-boundary assertions with mounted hidden regime panels"
+      "hash": "bb5460bb",
+      "message": "fix(ci): harden Wave 1-3 security, runtime, build, and workflow invariants"
     },
     {
-      "hash": "2cd05e04",
-      "message": "fix(pages): clear build-size, CSS canary, and SEO static gates"
+      "hash": "4d2838a3",
+      "message": "perf(ci): slim workspace tar, shallow checkouts, direct site-api refresh, and upstream DAG trims"
     },
     {
-      "hash": "abbda670",
-      "message": "fix(ci): refresh og-cemetery, fix architecture boundaries, and align updated tests"
+      "hash": "abb8d7fe",
+      "message": "perf(ci): query workflow runs for release data and single-pass docs metadata"
     },
     {
-      "hash": "b8213286",
-      "message": "chore(methodology): date Pricing v6.90 from its first publication"
+      "hash": "37dac219",
+      "message": "perf(build-data): switch detail snapshots and release refresh to Wave 2 Worker fast paths"
     },
     {
-      "hash": "e97c50da",
-      "message": "fix(table): reset sticky thead offset when horizontal scroll viewport is active"
+      "hash": "d5b293b2",
+      "message": "perf(build): exclude server-only shared/data from nextBuildId and zero RSC generatedAt"
     },
     {
-      "hash": "72e2a1c5",
-      "message": "fix(stability-index): balance hero columns with top drags, Beacon sizing, and Regime scale pills"
+      "hash": "ef6cc9c0",
+      "message": "perf(worker): add bulk detail snapshot batching/inlining and site-api depeg limit 5000"
     },
     {
-      "hash": "f38113cf",
-      "message": "fix(supply): compare a matched perimeter across an uncounted chain gap (Pricing v6.90)"
+      "hash": "bf1cb243",
+      "message": "perf(og): serve /og/v2/ R2-first with POP cache and classifier-gated PR render checks"
     },
     {
-      "hash": "151e2a46",
-      "message": "fix(depeg): balance hero columns by moving DEWS alert queue to full-width bottom band"
+      "hash": "77018ff8",
+      "message": "perf(ci): tune Webpack CI build, Tailwind @source exclusions, and SSG memoization"
     },
     {
-      "hash": "81e89ff2",
-      "message": "Fix Carbon High review and live QA findings across redesign"
+      "hash": "82b25be3",
+      "message": "perf(ci): schedule generated artifacts as a DAG and parallelize OG rendering"
     },
     {
-      "hash": "7eadddff",
-      "message": "Implement Phases 4 & 5 redesign: power tools, chrome, analytics, compliance, discovery"
+      "hash": "4f1868b2",
+      "message": "perf(ci): speed up critical CSS inlining, postbuild, and pages release gates"
     },
     {
-      "hash": "15844fdb",
-      "message": "fix(overview-table): calibrate column min-widths for shared table-shell padding and visible star cells"
+      "hash": "1e2b2814",
+      "message": "data(safety-score): #1683 Part 2 — sUSDS/VBILL complete scopes, sUSDe active EVM lanes + blast retirement"
     },
     {
-      "hash": "13b24692",
-      "message": "feat(api-page): own section for free badges, symmetric offers, policy copy"
+      "hash": "dec3dc6f",
+      "message": "data(safety-score): #1683 Part 1 — apyUSD Monad CCIP, nOPAL partition/controls, syrupUSDG issuer witness"
     },
     {
-      "hash": "6c729f2c",
-      "message": "fix(yield): deduplicate SourceRiskDriverChips keys and layer T-Bill label above scatter"
+      "hash": "befe5240",
+      "message": "data(safety-score): renew 59 #945 Wave B ERC-4626 execution reviews (hold sbold and frxusd)"
     },
     {
-      "hash": "c0005737",
-      "message": "fix(ui-qa): deduplicate yield warnings, float scatter T-Bill label, tighten compact no-call label"
+      "hash": "b5069c75",
+      "message": "data(safety-score): renew #945 Wave B non-ERC-4626 reviews and retire obsolete frax exclusion"
     },
     {
-      "hash": "9f087527",
-      "message": "design(phase-2-3): overhaul dossier, homepage, and 5 core rail instruments"
+      "hash": "7c22ea45",
+      "message": "test(reserves): update reviewed coinId warning allowlist for usdh and weusd"
     },
     {
-      "hash": "38818648",
-      "message": "design(phase-0-1): fix P0 collisions, WCAG frost-blue, tonal ladder, and unified tables"
+      "hash": "0f99fffc",
+      "message": "data(reserves): renew #945 Wave A and #2148 actionable reserve compositions"
     },
     {
-      "hash": "39e2bf71",
-      "message": "feat(api-page): value-first /api/ landing with real examples and team plans"
+      "hash": "13e5a375",
+      "message": "fix(methodology): date Liquidity v7.55 at its first production run"
     },
     {
-      "hash": "07a5361d",
-      "message": "test(ci): expect the new public routes in the post-deploy sweep run"
+      "hash": "e8ab06a9",
+      "message": "data,docs(annotations,reserves): drain K-015 annotation backlog and log OUSG audit gating"
     },
     {
-      "hash": "9521a928",
-      "message": "test(ci): register the new isolate caches and sweep the new public routes"
+      "hash": "ac9fce62",
+      "message": "fix(web): serve the 400px map teaser to phones only and reserve the score card only for a saved grade"
     },
     {
-      "hash": "4fbbd8e0",
-      "message": "fix(api-page,blog): real MCP tool names, supporter wording, one partner roster"
+      "hash": "6dddc944",
+      "message": "fix(safety-score-v9): persist the :38 materialization recovery outcome in attribution cron metadata"
     }
   ]
 }
