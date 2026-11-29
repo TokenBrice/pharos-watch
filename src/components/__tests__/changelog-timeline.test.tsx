@@ -41,7 +41,15 @@ describe("ChangelogTimeline partitions", () => {
   });
 
   it("filters updates client-side by tag without unmounting week anchors", () => {
-    render(<ChangelogTimeline entries={RECENT_CHANGELOGS} />);
+    const withDesign = changelogs.find((entry) =>
+      entry.summary.some((item) => item.tag === "design"),
+    )!;
+    const withoutDesign = changelogs.find((entry) =>
+      entry.summary.every((item) => item.tag !== "design"),
+    )!;
+    const entries = [withDesign, withoutDesign];
+
+    render(<ChangelogTimeline entries={entries} />);
     const allBtn = screen.getByRole("button", { name: /^All\b/ });
     expect(allBtn.getAttribute("aria-pressed")).toBe("true");
 
@@ -51,7 +59,7 @@ describe("ChangelogTimeline partitions", () => {
     expect(allBtn.getAttribute("aria-pressed")).toBe("false");
     expect(designBtn.closest("[data-active-tag]")?.getAttribute("data-active-tag")).toBe("design");
 
-    for (const entry of RECENT_CHANGELOGS) {
+    for (const entry of entries) {
       const week = document.getElementById(`week-${entry.dateRange.to}`);
       expect(week).not.toBeNull();
       expect(document.getElementById(entry.dateRange.to)).not.toBeNull();
