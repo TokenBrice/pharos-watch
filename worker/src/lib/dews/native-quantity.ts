@@ -21,9 +21,13 @@ export function isDailyStockObservation(id: string, day: number, observedAt: num
 
 /** A missing count or clock selects legacy history. Malformed reported evidence still requires admission. */
 export function hasNativeSupplyEvidence(row: NativeSupplyHistoryRow | undefined): boolean {
-  if (row?.circulating_native == null) return false;
+  // Evidence exists if we have a native count (circulating_native) regardless of whether a
+  // stock clock (supplyObservedAt) is present, or if the provenance is malformed/invalid.
+  // This restores support for non‑USD coins that provide native‑count checkpoints without
+  // a clock, enabling DEWS to compute supply velocity from those anchors.
+  if (!row) return false;
   const { provenance, invalid } = parseSupplyObservationProvenance(row.supply_provenance);
-  return invalid || provenance?.supplyObservedAt != null;
+  return row.circulating_native != null || invalid || provenance?.supplyObservedAt != null;
 }
 
 export function readNativeSupplyCheckpoint(row: NativeSupplyHistoryRow, through: number) {
