@@ -1,0 +1,166 @@
+{
+  "dateRange": {
+    "from": "2026-11-23",
+    "to": "2026-11-29"
+  },
+  "headline": "Listing policy 2.0 separates tokenized funds from core stablecoins, and >30-day open depegs split from recent ones.",
+  "fieldNotes": "Mixing tokenized money-market funds into stablecoin aggregates distorted market totals and left funds carrying grades built for payment coins. On 25 November, Listing Policy 2.0 moved tokenized funds onto their own Funds tab and marked them Not graded on public Safety cards while keeping them inside dependent stablecoin graphs. Across the same week, 45 out-of-scope or marketless assets were delisted, FPI froze after FIP-448, and 23 active listings entered the catalog.",
+  "summary": [
+    {
+      "label": "Listing policy 2.0",
+      "tag": "coverage",
+      "description": "Tokenized funds leave the core aggregate on 25 November without restating history (PSI 3.71, Chain Health 1.91). 45 delistings, FPI frozen, 23 active additions and 12 stubs leave 366 active assets; Bluechip is retired.",
+      "href": "/methodology/"
+    },
+    {
+      "label": "Pricing 7.4",
+      "tag": "feature",
+      "description": "Thirteen releases, 6.92 to 7.4. Clocked Kraken Depth, Curve StableSwap-NG NAV quotes, NZD FX, fail-closed XAUT supply, 17-chain wM and Wave 2 non-USD native rosters ship alongside Initia iUSD's move to Circle USDC.",
+      "href": "/methodology/pricing-pipeline-changelog/"
+    },
+    {
+      "label": "Safety Score 10.59",
+      "tag": "feature",
+      "description": "Nine releases, 10.51 to 10.59. Tokenized funds publish Not graded while dependents stay scored, first-loss wrappers take the 10-point vault deduction, lapsed bridge reviews cap at 45 and wrapper swaps split from exits.",
+      "href": "/methodology/scoring-changelog/"
+    },
+    {
+      "label": "Depeg detection 6.58",
+      "tag": "feature",
+      "description": "Four releases, 6.55 to 6.58. Open depegs past 30 days split from recent incidents with Day-30 two-sample re-escalation, NZD joins reference-market bands, superseded duplicate gaps clear and DEWS reads assessment time.",
+      "href": "/methodology/depeg-changelog/"
+    },
+    {
+      "label": "Liquidity Score 7.58",
+      "tag": "feature",
+      "description": "Three releases, 7.56 to 7.58. Curve pools resolve canonical addresses with twin guards, SundaeSwap values ADA-paired TVL and volume, Monad Curve Lite enters measured routes and Uniswap V4 checks raw input precision.",
+      "href": "/methodology/liquidity-score-changelog/"
+    },
+    {
+      "label": "Redemption Backstop 4.57",
+      "tag": "feature",
+      "description": "Three releases, 4.55 to 4.57. Payout baskets widen to 32 members with satUSD's 22-asset set, Sky stUSDS reads unused funds instead of encumbered idle USDS, and Morpho capacity migrates from GraphQL to the Read API.",
+      "href": "/methodology/redemption-backstop-changelog/"
+    },
+    {
+      "label": "Yield 8.63",
+      "tag": "feature",
+      "description": "Two releases, 8.62 and 8.63. Supplemental Morpho V1 vault discovery moves off retiring GraphQL to Morpho REST v0 with an 8-hour freshness window, and re-admitted CETES adds a Banxico 28-day rate-derived source.",
+      "href": "/methodology/yield-changelog/"
+    },
+    {
+      "label": "Blacklist tracker 4.65",
+      "tag": "feature",
+      "description": "Two releases, 4.64 and 4.65. Ethereum FreezeWatch adds Wave-1 pilots for Falcon USDf and OSL USDGO, Paxos PAXG and USDP recover wipe amounts from receipt logs, and stuck amountless Tron unblacklist rows backfill.",
+      "href": "/methodology/blacklist-tracker-changelog/"
+    },
+    {
+      "label": "Mint/burn 6.48",
+      "tag": "feature",
+      "description": "Ethereum USYC uses matched transaction receipts to exclude CrossChainTeller CCTP v2 bridge transfers and PriceReporter fee mints from holder flows, and detail supply shares now divide by window-start supply.",
+      "href": "/methodology/mint-burn-flow-changelog/"
+    },
+    {
+      "label": "Telegram and MCP",
+      "tag": "feature",
+      "description": "The Telegram Mini App upgrades to Contract v10 and Catalog v3 with single-RTT bulk saves, upgraded alert keyboards and group settings, while /api/mcp opens to free-partner and donor keys with per-tool plan gating.",
+      "href": "/pharoswatchbot/"
+    },
+    {
+      "label": "Learn, Cemetery and notices",
+      "tag": "design",
+      "description": "A /learn/scenarios/ Failure Scenarios hub ships with Portfolio links, Cemetery gains a rebuilt plot map and headland scene, Learn and reference pages refresh, and active coin notices add structured sources and gating.",
+      "href": "/learn/scenarios/"
+    },
+    {
+      "label": "Worker queue and guards",
+      "tag": "infra",
+      "description": "ADR-26 V9 Queue chunked evaluation enters its 7-day soak with staging tables and 24 MiB reader caps, alongside post-deploy first-execution monitoring, static and runtime fix-cause guards G1 to G6 and R2 archives."
+    }
+  ],
+  "stats": {
+    "totalCommits": 386
+  },
+  "commits": [
+    {
+      "hash": "dfbdde0d",
+      "message": "docs(pricing): re-date Pricing v7.4 effectiveAt to first live sync-stablecoins publication (#2392)"
+    },
+    {
+      "hash": "be2d55cb",
+      "message": "fix(iusd-initia): address PR-4 council R1 test, Mint Authority, gap and ledger findings (#2392)"
+    },
+    {
+      "hash": "2142940c",
+      "message": "Migrate Initia iUSD backing and pricing to Circle USDC"
+    },
+    {
+      "hash": "25f19856",
+      "message": "safety: expand tGBP Arc incident log scan to 50,000 blocks (#2452)"
+    },
+    {
+      "hash": "01aa8127",
+      "message": "safety: address PR-3 council R1 evidence findings (#2452, #2251)"
+    },
+    {
+      "hash": "e51265a4",
+      "message": "data(pre-launch): repoint HTTP 525 rd.group links to Wayback captures (#2251)"
+    },
+    {
+      "hash": "b57a7771",
+      "message": "data(cadd): review Arc upgrade authority"
+    },
+    {
+      "hash": "e09261e9",
+      "message": "curation(safety): review tGBP bridge controls and finalize AUSD0 incident"
+    },
+    {
+      "hash": "63fb7b6d",
+      "message": "data(cetes): update Bridge Risk OFT and ProxyAdmin owners to 3-of-5 Safe (#2450)"
+    },
+    {
+      "hash": "cab5d388",
+      "message": "fix(pr2): address council R1 findings for alusd#89786, frxUSD docs, and DEX test guards"
+    },
+    {
+      "hash": "9c4e42f0",
+      "message": "chore(dex): refresh plasma and intact-pool chain-tvl-drop dispositions (#2435)"
+    },
+    {
+      "hash": "cb5ecee7",
+      "message": "chore(curation): renew expired yield lifecycle gaps and refresh zarp-zarp summary (#2354)"
+    },
+    {
+      "hash": "c422e15d",
+      "message": "chore(reviews): drain 2026-12-06 review cohort and make frxusd hyperevm permanent (#2262, #2354)"
+    },
+    {
+      "hash": "6bb70fc2",
+      "message": "fix(pr1): withhold any raw-rejected commodity day and preserve SQLite JSON subtype"
+    },
+    {
+      "hash": "a4ab12d2",
+      "message": "fix(pr1): address council R1 commodity screening and test-guard findings"
+    },
+    {
+      "hash": "2b82ce59",
+      "message": "fix(supply): unify snapshot-chain-supply clock authority and test allowlist (#2452)"
+    },
+    {
+      "hash": "8cef1629",
+      "message": "fix(timeline): verify retained-incident prefix layout at 390px (#2055)"
+    },
+    {
+      "hash": "da1716e6",
+      "message": "fix(depeg): gate open-incident evidence labels on read evidence"
+    },
+    {
+      "hash": "d4d1e41a",
+      "message": "fix(api): screen CoinGecko price outliers on commodity detail chart"
+    },
+    {
+      "hash": "a0f92ad3",
+      "message": "test(depeg): restore standalone test granularity from #2426"
+    }
+  ]
+}
