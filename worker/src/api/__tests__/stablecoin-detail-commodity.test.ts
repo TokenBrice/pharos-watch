@@ -339,7 +339,8 @@ it("screens STT daily quotes and replaces its unscreened detail cache", async ()
   expect([cached.commodityHistoryVersion, cached.tokens]).toEqual([3, tokens]);
   expect(fetchJsonWithRetryMock).not.toHaveBeenCalled();
 
-  const day1 = Date.UTC(2026, 10, 26), day2 = Date.UTC(2026, 10, 27);
+  const day1 = Date.UTC(2026, 10, 26), day2 = Date.UTC(2026, 10, 27), day3 = Date.UTC(2026, 10, 28);
+  const sttConfig = { stablecoinId: id, geckoId: "silver-token-stt", protocolSlug: "", pegType: "peggedSILVER" };
   fetchJsonWithRetryMock
     .mockResolvedValueOnce({
       response: new Response(),
@@ -348,14 +349,24 @@ it("screens STT daily quotes and replaces its unscreened detail cache", async ()
         market_caps: [[day1, 240], [day2 + 3_600_000, 240]],
       },
     })
+    .mockResolvedValueOnce({ response: new Response(), body: {} })
+    .mockResolvedValueOnce({
+      response: new Response(),
+      body: {
+        prices: [[day1, 60], [day2, 6], [day2 + 3_600_000, 60], [day3, 60]],
+        market_caps: [[day1, 6_000], [day2, 600], [day2 + 3_600_000, 6_000], [day3, 6_000]],
+      },
+    })
     .mockResolvedValueOnce({ response: new Response(), body: {} });
-  expect(await fetchCommodityTokens({
-    stablecoinId: id, geckoId: "silver-token-stt", protocolSlug: "", pegType: "peggedSILVER",
-  })).toEqual([{
+  expect(await fetchCommodityTokens(sttConfig)).toEqual([{
     date: day1 / 1000,
     totalCirculatingUSD: { peggedSILVER: 240 },
     totalCirculating: { peggedSILVER: 6 },
   }]);
+  expect(await fetchCommodityTokens(sttConfig)).toEqual([
+    { date: day1 / 1000, totalCirculatingUSD: { peggedSILVER: 6_000 }, totalCirculating: { peggedSILVER: 100 } },
+    { date: day3 / 1000, totalCirculatingUSD: { peggedSILVER: 6_000 }, totalCirculating: { peggedSILVER: 100 } },
+  ]);
 });
 
 it.each([true, false])("keeps XAUT USD history and admits only completed scoped checkpoints (%s)", async (completed) => {

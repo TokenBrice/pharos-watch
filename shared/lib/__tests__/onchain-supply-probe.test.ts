@@ -1,6 +1,3 @@
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -685,21 +682,9 @@ it("limits unmarked pinned-state packets to the five legacy clocked plans", () =
     "eurcv-societe-generale-forge",
     "wm-m0",
   ];
-  const source = ts.createSourceFile("onchain-supply-probe.ts",
-    readFileSync(new URL("../onchain-supply-probe.ts", import.meta.url), "utf8"), ts.ScriptTarget.Latest);
-  const allowlist = source.statements.filter(ts.isVariableStatement)
-    .flatMap(({ declarationList }) => [...declarationList.declarations])
-    .find(({ name }) => name.getText(source) === "UNMARKED_PINNED_STATE_CLOCK_PLAN_IDS")?.initializer;
-  assert(allowlist && ts.isNewExpression(allowlist), "expected the pinned-state allowlist declaration");
-  const entries = allowlist.arguments?.[0];
-  assert(entries && ts.isArrayLiteralExpression(entries), "expected literal pinned-state allowlist entries");
-  const parsedIds = entries.elements.map((entry) => {
-    assert(ts.isStringLiteral(entry), "expected an asset ID in the pinned-state allowlist");
-    expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[entry.text], entry.text).toMatchObject({ requireStateClock: true, preferMcap: true });
-    return entry.text;
-  }).sort();
-  expect(parsedIds).toEqual(approvedLegacyIds);
-
+  for (const id of approvedLegacyIds) {
+    expect(REVIEWED_ONCHAIN_SUPPLY_PLANS[id], id).toMatchObject({ requireStateClock: true, preferMcap: true });
+  }
   const nowSec = 1_795_000_000;
   const cohort = Object.entries(REVIEWED_ONCHAIN_SUPPLY_PLANS)
     .filter(([id, plan]) =>

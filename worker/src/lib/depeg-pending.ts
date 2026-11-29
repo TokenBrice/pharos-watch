@@ -320,7 +320,7 @@ export function buildUpsertPendingDepegStmt(
                json_extract(depeg_pending.peer_basis_json, '$.sourceFamilies'))
              ELSE json_extract(depeg_pending.peer_basis_json, '$.onset') END END,
          'latest', json_extract(excluded.peer_basis_json, '$.latest'),
-         'sourceKeys', (
+         'sourceKeys', json((
            SELECT json_group_array(value) FROM (
              SELECT value FROM json_each(excluded.peer_basis_json, '$.sourceKeys')
              UNION SELECT value FROM json_each(CASE WHEN json_valid(depeg_pending.peer_basis_json) THEN
@@ -335,7 +335,7 @@ export function buildUpsertPendingDepegStmt(
                  END END
              END) WHERE type = 'text' AND value <> ''
            )
-         ),
+         )),
          'peak', CASE WHEN ${strongerPeak}
            THEN json_extract(excluded.peer_basis_json, '$.peak')
            WHEN json_valid(depeg_pending.peer_basis_json) THEN json_extract(depeg_pending.peer_basis_json, '$.peak') END
