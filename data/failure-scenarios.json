@@ -58,6 +58,191 @@
         ]
       }
     ],
+    "branchPoint": {
+      "afterStageId": "outvote-hat",
+      "branches": [
+        {
+          "id": "delayed-token-control",
+          "label": "Mint or upgrade after notice",
+          "keys": "Elected hat and an uncancelled spell",
+          "premise": "The captured hat queues a spell that survives the public delay. The pocket comparison assumes the exit stays open and the token remains transferable.",
+          "stages": [
+            {
+              "id": "queue-spell",
+              "kind": "governance",
+              "title": "Queue one spell",
+              "actor": "New hat",
+              "action": "DSPause.plot(action, extcodehash(action), fax, eta) with eta ≥ now + 172800",
+              "actionIsCode": true,
+              "targets": [
+                {
+                  "label": "DSPause",
+                  "address": "0xbE286431454714F511008713973d3B053A2d38f3",
+                  "chainId": 1
+                }
+              ],
+              "elapsed": "T+0",
+              "cost": "One transaction from the hat",
+              "missingDefense": "Independent spell approval",
+              "explanation": "Only the current hat can queue a plan through the Chief-authorized Pause. In the fork replay at block 26,521,645, a non-hat call and a hat call one second short of the delay reverted, while scheduling exactly 172,800 seconds ahead succeeded.",
+              "evidence": "verified-onchain",
+              "sourceIds": [
+                "pause",
+                "chief"
+              ]
+            },
+            {
+              "id": "wait-out-delay",
+              "kind": "governance",
+              "title": "Wait out 48 hours",
+              "actor": "Voters",
+              "action": "Elect a replacement hat that drops the queued plan before its ETA",
+              "elapsed": "T+0 to T+2d",
+              "cost": "Two days of public notice",
+              "missingDefense": "Veto outside elected governance",
+              "explanation": "Cancellation belongs to the current hat, so voters must elect a replacement that calls drop. In the replay, electing one alone left the plan executable, while a drop made execution revert. Execution one second before the ETA also reverted.",
+              "evidence": "verified-onchain",
+              "sourceIds": [
+                "pause",
+                "chief"
+              ]
+            },
+            {
+              "id": "execute-spell",
+              "kind": "authority-capture",
+              "title": "Execute the spell",
+              "actor": "Attacker",
+              "action": "DSPause.exec(action, extcodehash(action), fax, eta) once now ≥ eta",
+              "actionIsCode": true,
+              "targets": [
+                {
+                  "label": "DSPause",
+                  "address": "0xbE286431454714F511008713973d3B053A2d38f3",
+                  "chainId": 1
+                },
+                {
+                  "label": "MCD_PAUSE_PROXY",
+                  "address": "0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB",
+                  "chainId": 1
+                }
+              ],
+              "elapsed": "T+2d",
+              "cost": "One transaction, and any address may send it",
+              "missingDefense": "Independent execution approval",
+              "explanation": "Anyone can execute an uncancelled plan once its ETA arrives, if the action’s code hash still matches; the replay used an unrelated caller. PauseProxy delegatecalls the action, so its token calls carry the governor’s authority, and DSPause must still own the proxy afterwards.",
+              "evidence": "verified-onchain",
+              "sourceIds": [
+                "pause",
+                "pause-proxy",
+                "usds"
+              ]
+            },
+            {
+              "id": "mint-or-replace",
+              "kind": "mint-or-upgrade",
+              "title": "Mint or replace USDS",
+              "actor": "MCD_PAUSE_PROXY",
+              "action": "Usds.mint(to, amount) and Usds.upgradeToAndCall(newImplementation, data), run inside MCD_PAUSE_PROXY",
+              "actionIsCode": true,
+              "targets": [
+                {
+                  "label": "USDS token proxy",
+                  "address": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
+                  "chainId": 1
+                },
+                {
+                  "label": "USDS implementation",
+                  "address": "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102",
+                  "chainId": 1
+                }
+              ],
+              "elapsed": "T+2d",
+              "cost": "One scheduled spell can exercise both permissions",
+              "missingDefense": "Token-level mint or upgrade veto",
+              "explanation": "PauseProxy is already a USDS ward, so no new minter is needed. In the replay, one executed action minted 1,000,000 USDS without collateral and passed the upgrade gate by reinstalling the current implementation. A non-ward mint, a non-ward upgrade and a governor burn without allowance reverted. No hostile replacement was replayed.",
+              "evidence": "verified-onchain",
+              "sourceIds": [
+                "usds",
+                "usds-impl",
+                "pause-proxy"
+              ]
+            },
+            {
+              "id": "cash-out-psm",
+              "kind": "market-shock",
+              "title": "Redeem the PSM stock",
+              "actor": "Holders",
+              "action": "UsdsPsmWrapper.buyGem(usr, gemAmt) pays USDC from the LitePSM pocket at par",
+              "actionIsCode": true,
+              "targets": [
+                {
+                  "label": "USDS PSM wrapper",
+                  "address": "0xA188EEC8F81263234dA3622A406892F3D630f98c",
+                  "chainId": 1
+                },
+                {
+                  "label": "LitePSM USDC",
+                  "address": "0xf6e72Db5454dd049d0788e411b06CfAF16853042",
+                  "chainId": 1
+                },
+                {
+                  "label": "LitePSM pocket",
+                  "address": "0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341",
+                  "chainId": 1
+                }
+              ],
+              "elapsed": "While the LitePSM exit is open",
+              "cost": "Approved USDS balance, no exit fee",
+              "missingDefense": "Guaranteed inventory replenishment",
+              "explanation": "In the replay, a funded caller swapped 1,000,000 USDS for 1,000,000 USDC, then took the remaining 2.022bn USDC in one call; requests above the pocket balance reverted. The 2.023bn pocket equals 65.0% of Ethereum USDS supply, or 27.2% of combined USDS and DAI contract supply.",
+              "evidence": "verified-onchain",
+              "sourceIds": [
+                "lite-psm",
+                "psm-wrapper",
+                "usds",
+                "usdc"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "immediate-litepsm-halt",
+          "label": "Close the LitePSM exit",
+          "keys": "Elected hat",
+          "premise": "The captured hat uses the LitePSM emergency control while the pocket is still funded.",
+          "stages": [
+            {
+              "id": "halt-litepsm",
+              "kind": "redemption-blocked",
+              "title": "Halt USDC outflows",
+              "actor": "New hat",
+              "action": "DssLitePsmMom.halt(LitePSM, Flow.BUY), called by the hat",
+              "actionIsCode": true,
+              "targets": [
+                {
+                  "label": "LitePSM Mom",
+                  "address": "0x467b32b0407Ad764f56304420Cddaa563bDab425",
+                  "chainId": 1
+                }
+              ],
+              "elapsed": "T+0",
+              "cost": "One transaction from the hat",
+              "missingDefense": "Notice before an exit halt",
+              "explanation": "The Mom, a LitePSM ward, lets the live Chief’s hat set the USDC exit fee to HALTED with no delay. In the fork replay at the pin, a stranger and the replaced hat reverted, while the new hat’s call closed the shared exit for USDS and DAI alike. The Mom has no reopen function and PauseProxy is the only other ward, so reopening took a new hat plus a 48-hour Pause spell.",
+              "evidence": "verified-onchain",
+              "sourceIds": [
+                "lite-psm-mom",
+                "chief",
+                "lite-psm",
+                "psm-wrapper",
+                "pause",
+                "pause-proxy"
+              ]
+            }
+          ]
+        }
+      ]
+    },
     "keyFigures": [
       {
         "value": "7.022bn SKY",
@@ -494,193 +679,10 @@
       "observedAt": "2026-11-29T14:55:11Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
-    },
-    "branchPoint": {
-      "afterStageId": "outvote-hat",
-      "branches": [
-        {
-          "id": "delayed-token-control",
-          "label": "Mint or upgrade after notice",
-          "keys": "Elected hat and an uncancelled spell",
-          "premise": "The captured hat queues a spell that survives the public delay. The pocket comparison assumes the exit stays open and the token remains transferable.",
-          "stages": [
-            {
-              "id": "queue-spell",
-              "kind": "governance",
-              "title": "Queue one spell",
-              "actor": "New hat",
-              "action": "DSPause.plot(action, extcodehash(action), fax, eta) with eta ≥ now + 172800",
-              "targets": [
-                {
-                  "label": "DSPause",
-                  "address": "0xbE286431454714F511008713973d3B053A2d38f3",
-                  "chainId": 1
-                }
-              ],
-              "elapsed": "T+0",
-              "cost": "One transaction from the hat",
-              "missingDefense": "Independent spell approval",
-              "explanation": "Only the current hat can queue a plan through the Chief-authorized Pause. In the fork replay at block 26,521,645, a non-hat call and a hat call one second short of the delay reverted, while scheduling exactly 172,800 seconds ahead succeeded.",
-              "evidence": "verified-onchain",
-              "sourceIds": [
-                "pause",
-                "chief"
-              ],
-              "actionIsCode": true
-            },
-            {
-              "id": "wait-out-delay",
-              "kind": "governance",
-              "title": "Wait out 48 hours",
-              "actor": "Voters",
-              "action": "Elect a replacement hat that drops the queued plan before its ETA",
-              "elapsed": "T+0 to T+2d",
-              "cost": "Two days of public notice",
-              "missingDefense": "Veto outside elected governance",
-              "explanation": "Cancellation belongs to the current hat, so voters must elect a replacement that calls drop. In the replay, electing one alone left the plan executable, while a drop made execution revert. Execution one second before the ETA also reverted.",
-              "evidence": "verified-onchain",
-              "sourceIds": [
-                "pause",
-                "chief"
-              ]
-            },
-            {
-              "id": "execute-spell",
-              "kind": "authority-capture",
-              "title": "Execute the spell",
-              "actor": "Attacker",
-              "action": "DSPause.exec(action, extcodehash(action), fax, eta) once now ≥ eta",
-              "targets": [
-                {
-                  "label": "DSPause",
-                  "address": "0xbE286431454714F511008713973d3B053A2d38f3",
-                  "chainId": 1
-                },
-                {
-                  "label": "MCD_PAUSE_PROXY",
-                  "address": "0xBE8E3e3618f7474F8cB1d074A26afFef007E98FB",
-                  "chainId": 1
-                }
-              ],
-              "elapsed": "T+2d",
-              "cost": "One transaction, and any address may send it",
-              "missingDefense": "Independent execution approval",
-              "explanation": "Anyone can execute an uncancelled plan once its ETA arrives, if the action’s code hash still matches; the replay used an unrelated caller. PauseProxy delegatecalls the action, so its token calls carry the governor’s authority, and DSPause must still own the proxy afterwards.",
-              "evidence": "verified-onchain",
-              "sourceIds": [
-                "pause",
-                "pause-proxy",
-                "usds"
-              ],
-              "actionIsCode": true
-            },
-            {
-              "id": "mint-or-replace",
-              "kind": "mint-or-upgrade",
-              "title": "Mint or replace USDS",
-              "actor": "MCD_PAUSE_PROXY",
-              "action": "Usds.mint(to, amount) and Usds.upgradeToAndCall(newImplementation, data), run inside MCD_PAUSE_PROXY",
-              "targets": [
-                {
-                  "label": "USDS token proxy",
-                  "address": "0xdC035D45d973E3EC169d2276DDab16f1e407384F",
-                  "chainId": 1
-                },
-                {
-                  "label": "USDS implementation",
-                  "address": "0x1923DfeE706A8E78157416C29cBCCFDe7cdF4102",
-                  "chainId": 1
-                }
-              ],
-              "elapsed": "T+2d",
-              "cost": "One scheduled spell can exercise both permissions",
-              "missingDefense": "Token-level mint or upgrade veto",
-              "explanation": "PauseProxy is already a USDS ward, so no new minter is needed. In the replay, one executed action minted 1,000,000 USDS without collateral and passed the upgrade gate by reinstalling the current implementation. A non-ward mint, a non-ward upgrade and a governor burn without allowance reverted. No hostile replacement was replayed.",
-              "evidence": "verified-onchain",
-              "sourceIds": [
-                "usds",
-                "usds-impl",
-                "pause-proxy"
-              ],
-              "actionIsCode": true
-            },
-            {
-              "id": "cash-out-psm",
-              "kind": "market-shock",
-              "title": "Redeem the PSM stock",
-              "actor": "Holders",
-              "action": "UsdsPsmWrapper.buyGem(usr, gemAmt) pays USDC from the LitePSM pocket at par",
-              "targets": [
-                {
-                  "label": "USDS PSM wrapper",
-                  "address": "0xA188EEC8F81263234dA3622A406892F3D630f98c",
-                  "chainId": 1
-                },
-                {
-                  "label": "LitePSM USDC",
-                  "address": "0xf6e72Db5454dd049d0788e411b06CfAF16853042",
-                  "chainId": 1
-                },
-                {
-                  "label": "LitePSM pocket",
-                  "address": "0x37305B1cD40574E4C5Ce33f8e8306Be057fD7341",
-                  "chainId": 1
-                }
-              ],
-              "elapsed": "While the LitePSM exit is open",
-              "cost": "Approved USDS balance, no exit fee",
-              "missingDefense": "Guaranteed inventory replenishment",
-              "explanation": "In the replay, a funded caller swapped 1,000,000 USDS for 1,000,000 USDC, then took the remaining 2.022bn USDC in one call; requests above the pocket balance reverted. The 2.023bn pocket equals 65.0% of Ethereum USDS supply, or 27.2% of combined USDS and DAI contract supply.",
-              "evidence": "verified-onchain",
-              "sourceIds": [
-                "lite-psm",
-                "psm-wrapper",
-                "usds",
-                "usdc"
-              ],
-              "actionIsCode": true
-            }
-          ]
-        },
-        {
-          "id": "immediate-litepsm-halt",
-          "label": "Close the LitePSM exit",
-          "keys": "Elected hat",
-          "premise": "The captured hat uses the LitePSM emergency control while the pocket is still funded.",
-          "stages": [
-            {
-              "id": "halt-litepsm",
-              "kind": "redemption-blocked",
-              "title": "Halt USDC outflows",
-              "actor": "New hat",
-              "action": "DssLitePsmMom.halt(LitePSM, Flow.BUY), called by the hat",
-              "targets": [
-                {
-                  "label": "LitePSM Mom",
-                  "address": "0x467b32b0407Ad764f56304420Cddaa563bDab425",
-                  "chainId": 1
-                }
-              ],
-              "elapsed": "T+0",
-              "cost": "One transaction from the hat",
-              "missingDefense": "Notice before an exit halt",
-              "explanation": "The Mom, a LitePSM ward, lets the live Chief’s hat set the USDC exit fee to HALTED with no delay. In the fork replay at the pin, a stranger and the replaced hat reverted, while the new hat’s call closed the shared exit for USDS and DAI alike. The Mom has no reopen function and PauseProxy is the only other ward, so reopening took a new hat plus a 48-hour Pause spell.",
-              "evidence": "verified-onchain",
-              "sourceIds": [
-                "lite-psm-mom",
-                "chief",
-                "lite-psm",
-                "psm-wrapper",
-                "pause",
-                "pause-proxy"
-              ],
-              "actionIsCode": true
-            }
-          ]
-        }
-      ]
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:51:36.467Z",
+      "contentSha256": "cb1b5a84d4fc81f153070169451dfb46f091a186fd3981176f96d958215aa2e0"
     }
   },
   "crvusd-curve": {
@@ -1263,8 +1265,10 @@
       "observedAt": "2026-11-29"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:51:52.738Z",
+      "contentSha256": "dde0bab4288ec10bd022afc7d110872af2f82d826b85abbdb015641c6af2ed14"
     }
   },
   "usdc-circle": {
@@ -1742,8 +1746,10 @@
       "observedAt": "2026-11-29T14:55:47.000Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:52:08.218Z",
+      "contentSha256": "d54e11376c305b9fb669a1d3870f4388bcd47525f6b8e096c57f8c6c9f22fbdc"
     }
   },
   "gho-aave": {
@@ -1786,6 +1792,7 @@
         "title": "Double the mint bucket",
         "actor": "Compromised Risk Council Safe",
         "action": "GhoBucketSteward.updateFacilitatorBucketCapacity(mainnet GSM facilitator, 620,000,000 GHO)",
+        "actionIsCode": true,
         "targets": [
           {
             "label": "GHO Bucket Steward",
@@ -1808,8 +1815,7 @@
           "gho",
           "aave-docs-gho",
           "fork"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "mint",
@@ -1817,6 +1823,7 @@
         "title": "Mint to any address",
         "actor": "Compromised Risk Council Safe",
         "action": "GhoDirectFacilitator.mint(recipient, 310,000,000 GHO) → GhoToken.mint",
+        "actionIsCode": true,
         "targets": [
           {
             "label": "Mainnet GSM facilitator",
@@ -1838,8 +1845,7 @@
           "facilitator",
           "gho",
           "fork"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "repeat",
@@ -1885,6 +1891,7 @@
         "title": "Governance arrives late",
         "actor": "Aave governance",
         "action": "GhoDirectFacilitator.revokeRole(MINTER_ROLE, Risk Council); GhoToken.setFacilitatorBucketCapacity(mainnet GSM facilitator, 0)",
+        "actionIsCode": true,
         "targets": [
           {
             "label": "Aave Executor Level 1",
@@ -1910,8 +1917,7 @@
           "gho",
           "steward",
           "fork"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "holders",
@@ -2416,8 +2422,10 @@
       "observedAt": "2026-11-29T14:55:11Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Final revision after the 2026-11-29 review and verification; fork replay at 26,521,645; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:52:22.749Z",
+      "contentSha256": "861334029c6511b8625721657e3ec08ee728f978a244ba0a05a89f0efb2c2e5c"
     }
   },
   "usde-ethena": {
@@ -2449,6 +2457,7 @@
         "title": "Schedule the minter swap",
         "actor": "Compromised Safe",
         "action": "TimelockController.schedule(USDe, 0, setMinter(attacker), 0, salt, 86400)",
+        "actionIsCode": true,
         "targets": [
           {
             "label": "EthenaTimelockController",
@@ -2473,8 +2482,7 @@
           "guard",
           "fork",
           "blockscout-history"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "wait-delay",
@@ -2500,6 +2508,7 @@
         "title": "Execute the swap",
         "actor": "Safe or another timelock-role executor",
         "action": "TimelockController.execute(USDe, 0, setMinter(attacker), 0, salt)",
+        "actionIsCode": true,
         "targets": [
           {
             "label": "EthenaTimelockController",
@@ -2522,8 +2531,7 @@
           "timelock",
           "guard",
           "fork"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "mint-unbacked",
@@ -2531,6 +2539,7 @@
         "title": "Mint without collateral",
         "actor": "Replacement minter",
         "action": "USDe.mint(attacker, amount)",
+        "actionIsCode": true,
         "targets": [
           {
             "label": "USDe token",
@@ -2547,8 +2556,7 @@
           "token",
           "minting",
           "fork"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "redeem-gate",
@@ -2940,8 +2948,10 @@
       "observedAt": "2026-11-29T14:55:47Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:52:35.536Z",
+      "contentSha256": "5415125f0de83850d254b91841dbca4ed6e67796c6e9155dabd90404e6419ff7"
     }
   },
   "usdt-tether": {
@@ -3378,8 +3388,10 @@
       "observedAt": "2026-11-29T14:55:35.000Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:52:47.059Z",
+      "contentSha256": "90c054599ef146654a33fc67d19f1c30ea085abdb0f6efe301287d5f09fe970f"
     }
   },
   "usd1-world-liberty-financial": {
@@ -3994,8 +4006,10 @@
       "observedAt": "2026-11-29T14:55:11.000Z"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:53:08.232Z",
+      "contentSha256": "7113e1ddb700627b652715e942ce453d9ddb4a4214aa7835dc3b2e542e5eb420"
     }
   },
   "lusd-liquity": {
@@ -4478,8 +4492,10 @@
       "observedAt": "2026-11-29"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:53:24.703Z",
+      "contentSha256": "9372e64aab733cbf3d7d504b560f0e82a75eb44fb9c57cee1bb16cb39e2440da"
     }
   },
   "cusd-cap": {
@@ -5160,8 +5176,10 @@
       "observedAt": "2026-11-29"
     },
     "review": {
-      "status": "draft",
-      "note": "Revision after the 2026-11-29 review; fork replays re-run at Ethereum block 26,521,648; awaiting maintainer re-approval."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:53:34.866Z",
+      "contentSha256": "ace7086b666a98ce8e24c99bf9acabed58cbbc0990339f19596518cc34b8828e"
     }
   },
   "pyusd-paypal": {
@@ -5856,8 +5874,10 @@
       "observedAt": "2026-11-29T14:56:23Z"
     },
     "review": {
-      "status": "draft",
-      "note": "New draft 2026-11-29, finished after independent verification and a last adversarial round; awaiting maintainer review."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:53:49.336Z",
+      "contentSha256": "eed401b1a9cc69ae25868ad86014a98e272a67a0ec03df98e69e69db3ae602c7"
     }
   },
   "pusd-polymarket": {
@@ -5910,6 +5930,7 @@
         "title": "Freeze, but exits stay shut",
         "actor": "Circle and Polymarket",
         "action": "USDC.blacklist(escrow) or USDC.blacklist(recipient); pause(USDC.e) on every pUSD exit",
+        "actionIsCode": true,
         "elapsed": "Before the migration, or after it if detected",
         "cost": "One transaction per action",
         "missingDefense": "A built-in or committed way to return frozen USDC to the escrow",
@@ -5922,8 +5943,7 @@
           "escrow",
           "offramp",
           "permissioned-ramp"
-        ],
-        "actionIsCode": true
+        ]
       },
       {
         "id": "holders-short",
@@ -6578,8 +6598,10 @@
       "observedAt": "2026-11-29T14:38:11Z"
     },
     "review": {
-      "status": "draft",
-      "note": "New draft from the 2026-11-29 scenario review; awaiting maintainer approval. Polygon pin: block 98,172,400 (2026-11-29T14:54:41Z)."
+      "status": "approved",
+      "reviewedBy": "TokenBrice",
+      "reviewedAt": "2026-11-29T17:54:02.283Z",
+      "contentSha256": "a974d9451d19284995a89c72659f856f30499ee326db5e661361713b09f2f2a6"
     }
   }
 }
