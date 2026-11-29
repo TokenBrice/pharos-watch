@@ -3,12 +3,13 @@ import type {
   FailureScenarioBranch,
   FailureScenarioDefenderVerdict,
   FailureScenarioEvidence,
+  FailureScenarioFalsifierEffect,
   FailureScenarioFalsifierStatus,
   FailureScenarioSource,
   FailureScenarioStage,
 } from "@shared/types/failure-scenarios";
 import { buildExplorerUrl } from "@shared/lib/explorer";
-import { resolveChainId } from "@shared/types/chain-identity";
+import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 
 /** What the route passes down: one publishable (or dev-preview draft) record. */
 export interface FailureScenarioSelection {
@@ -39,6 +40,12 @@ export const FALSIFIER_STATUS_LABEL: Record<FailureScenarioFalsifierStatus, stri
   met: "Met: scenario suspended",
   unverified: "Not yet checked",
 };
+
+/** Path-breaking conditions first; a met one withholds the scenario, a fired re-pin trigger only sends it back for review. */
+export const FALSIFIER_EFFECT_GROUPS: readonly { effect: FailureScenarioFalsifierEffect; heading: string; note: string }[] = [
+  { effect: "invalidates", heading: "Would break this path", note: "If one of these is met, the scenario is withdrawn from the site." },
+  { effect: "re-pin", heading: "Would send it back for review", note: "If a recorded fact changes, the scenario is re-checked and re-approved." },
+];
 
 /**
  * A step is drawn as a hypothetical hop (dashed node and incoming line) when
@@ -357,4 +364,15 @@ const BLOCK_FORMAT = new Intl.NumberFormat("en-US");
 
 export function formatBlock(block: number): string {
   return BLOCK_FORMAT.format(block);
+}
+
+/** The evidence pin's chain by name; an unregistered id stays explicit rather than guessed. */
+export function formatChainName(chainId: number): string {
+  const key = resolveChainId(chainId);
+  return (key ? CHAIN_META[key]?.name : undefined) ?? `Chain ${chainId}`;
+}
+
+/** The calendar date (`YYYY-MM-DD`) an ISO date or timestamp was authored with. */
+export function formatIsoDay(value: string): string {
+  return value.slice(0, 10);
 }

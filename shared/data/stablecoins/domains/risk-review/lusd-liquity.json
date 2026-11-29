@@ -79,7 +79,7 @@
             ]
           }
         ],
-        "fallbackBehavior": "Liquity falls back from Chainlink to Tellor when the Chainlink call fails, returns invalid data, is more than four hours stale, or moves by more than 50% between consecutive updates; the PriceFeed contract retains a last-good price across oracle status transitions.",
+        "fallbackBehavior": "Liquity's PriceFeed switches to Tellor only when Tellor itself is usable: when the Chainlink call fails or returns invalid data, when Chainlink is more than four hours stale, or when Chainlink moves more than 50% between consecutive rounds and a live Tellor value differs from it by more than 5%. Tellor's ETH/USD value for Liquity is the latest report at least 15 minutes old, and Liquity treats a Tellor report more than four hours old as frozen. When the selected feed is unusable, the PriceFeed status machine returns its stored last-good price, and recovery to Chainlink depends on that status. At Ethereum block 26521813, PriceFeed.status() was 0 (Chainlink working), TIMEOUT() 14400, MAX_PRICE_DEVIATION_FROM_PREVIOUS_ROUND() 50% and MAX_PRICE_DIFFERENCE_BETWEEN_ORACLES() 5%.",
         "observedAt": "2026-07-14",
         "collateralParameters": [
           {
@@ -90,7 +90,7 @@
         ],
         "liquidationMechanism": "Any caller may liquidate an ETH Trove below the 110% minimum collateral ratio in Normal Mode. Stability Pool LUSD is burned against the debt and depositors receive the collateral; batch liquidation is supported.",
         "liquidationDelaySec": 0,
-        "backstop": "The Stability Pool is the first liquidation backstop. When it cannot cover the full debt, Liquity redistributes the uncovered debt and collateral pro rata across active Troves according to the documented Normal and Recovery Mode rules.",
+        "backstop": "The Stability Pool offsets liquidated debt up to its LUSD deposits, and Liquity redistributes any uncovered debt and collateral pro rata across active Troves. In Recovery Mode, a Trove at or below 100% collateralization is redistributed without a Stability Pool offset, and a Trove between 110% and the system collateral ratio is liquidated only when the Stability Pool can absorb its entire debt.",
         "shutdownOrBadDebtBehavior": "Liquity V1 documents no global shutdown path. When the Stability Pool is empty or insufficient, liquidation debt and collateral are redistributed to active Troves; Recovery Mode below 150% system TCR restricts risk-increasing borrowing and expands the set of Troves eligible for liquidation.",
         "failureDomainKeys": [
           "chainlink-eth-usd",
@@ -115,6 +115,14 @@
           {
             "label": "Liquity V1 PriceFeed source",
             "url": "https://github.com/liquity/dev/blob/main/packages/contracts/contracts/PriceFeed.sol"
+          },
+          {
+            "label": "Liquity Tellor issue and fix (15-minute minimum Tellor value age)",
+            "url": "https://www.liquity.org/blog/tellor-issue-and-fix"
+          },
+          {
+            "label": "Liquity V1 TroveManager verified source",
+            "url": "https://etherscan.io/address/0xA39739EF8b0231DbFA0DcdA07d7e29faAbCf4bb2#code"
           }
         ]
       }

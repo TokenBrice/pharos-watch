@@ -77,6 +77,11 @@ export const FailureScenarioStructuralSchema = z.object({
   }).strict()),
   falsifiers: z.array(z.object({
     id: CanonicalTextSchema,
+    /**
+     * `invalidates`: the condition, once true, breaks the failure path; `met` withholds publication.
+     * `re-pin`: a recorded fact drifted; the record needs fresh review and re-approval but stays published.
+     */
+    effect: z.enum(["invalidates", "re-pin"]),
     condition: CanonicalTextSchema,
     status: z.enum(["not-met", "met", "unverified"]),
     checkedAtBlock: BlockSchema.optional(),
@@ -116,6 +121,7 @@ export type FailureScenarioDefender = FailureScenario["defenders"][number];
 export type FailureScenarioDefenderVerdict = FailureScenarioDefender["verdict"];
 export type FailureScenarioFalsifier = FailureScenario["falsifiers"][number];
 export type FailureScenarioFalsifierStatus = FailureScenarioFalsifier["status"];
+export type FailureScenarioFalsifierEffect = FailureScenarioFalsifier["effect"];
 export type FailureScenarioSource = FailureScenario["sources"][number];
 /** Alternative routes rejoin at the next trunk stage, never run sequentially. */
 export type FailureScenarioBranchPoint = NonNullable<FailureScenario["branchPoint"]>;

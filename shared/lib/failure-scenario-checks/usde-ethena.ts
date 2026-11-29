@@ -1,4 +1,4 @@
-import { decodeFunctionData, keccak256, parseAbi, toFunctionSelector, toHex, type Address, type Hex } from "viem";
+import { decodeFunctionData, decodeFunctionResult, encodeFunctionData, formatUnits, keccak256, parseAbi, parseEther, toFunctionSelector, toHex, type Address, type Hex } from "viem";
 import timelockHistory from "../../data/failure-scenarios/usde-timelock-history.json";
 import {
   memoizeRead,
@@ -12,12 +12,24 @@ import {
 const ABI = parseAbi([
   "function owner() view returns (address)",
   "function getMinDelay() view returns (uint256)",
-  "function PROPOSER_ROLE() view returns (bytes32)",
   "function hasRole(bytes32 role, address account) view returns (bool)",
   "function getThreshold() view returns (uint256)",
   "function getOwners() view returns (address[])",
   "function getModulesPaginated(address start, uint256 pageSize) view returns (address[] array, address next)",
   "function allowedSafes(address safe) view returns (bool)",
+  "function executorWhitelist(address executor) view returns (bool)",
+]);
+const WHITELIST_EVENT = parseAbi(["event ExecutorWhitelistUpdated(address indexed caller, address indexed executor, bool isWhitelisted)"]);
+// Complete ExecutorWhitelistUpdated replay from guard deployment (block 25,228,259)
+// through the review baseline: three grants, no removals.
+const REVIEWED_RELAYERS: readonly Address[] = [
+  "0x352040dc5f272563a2d6e0ef7abcd567a7440e8f",
+  "0xa07591b02fbd07d03df21ed9a574f058bf45c344",
+  "0x3d5edb98650537b273e91aa5d873e0280d439e07",
+];
+const CURVE_ABI = parseAbi(["function get_dy(int128 i, int128 j, uint256 dx) view returns (uint256)"]);
+const QUOTER_ABI = parseAbi([
+  "function quoteExactInputSingle((address tokenIn, address tokenOut, uint256 amountIn, uint24 fee, uint160 sqrtPriceLimitX96) params) returns (uint256 amountOut, uint160 sqrtPriceX96After, uint32 initializedTicksCrossed, uint256 gasEstimate)",
 ]);
 const HISTORY_EVENTS = parseAbi([
   "event CallScheduled(bytes32 indexed id, uint256 indexed index, address target, uint256 value, bytes data, bytes32 predecessor, uint256 delay)",
@@ -32,11 +44,15 @@ const ROLES = {
   PROPOSER_ROLE: keccak256(toHex("PROPOSER_ROLE")),
   CANCELLER_ROLE: keccak256(toHex("CANCELLER_ROLE")),
   EXECUTOR_ROLE: keccak256(toHex("EXECUTOR_ROLE")),
+  WHITELISTED_EXECUTOR_ROLE: keccak256(toHex("WHITELISTED_EXECUTOR_ROLE")),
 };
 const MINTER_SELECTOR = toFunctionSelector("setMinter(address)");
 const MINTER_ABI = parseAbi(["function setMinter(address newMinter)"]);
 const SENTINEL = "0x0000000000000000000000000000000000000001";
 const GUARD_SLOT = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
+const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+const THRESHOLD_FIGURE = "Signatures to repoint the minter";
+const QUOTES_FIGURE = "Payout for 9M USDe in three sampled pools";
 
 function baseline(context: ScenarioCheckContext, id: string): bigint {
   const block = context.record.falsifiers.find((entry) => entry.id === id)?.checkedAtBlock;
@@ -56,6 +72,23 @@ async function code(context: ScenarioCheckContext, sourceId: string, blockNumber
   const bytecode = await client.getBytecode({ address: scenarioSourceAddress(context.record, sourceId), blockNumber });
   if (!bytecode || bytecode === "0x") throw new Error(`No runtime bytecode for ${sourceId} at ${blockNumber}`);
   return keccak256(bytecode);
+}
+
+function safeThreshold(context: ScenarioCheckContext) {
+  const { client, blockNumber } = requireScenarioChain(context);
+  const address = scenarioSourceAddress(context.record, "safe");
+  return memoizeRead(context, `usde-safe-threshold:${blockNumber}:${address}`, () =>
+    client.readContract({ address, abi: ABI, functionName: "getThreshold", blockNumber }));
+}
+
+async function safeGuardAddress(context: ScenarioCheckContext): Promise<Address> {
+  const { client, blockNumber } = requireScenarioChain(context);
+  const address = scenarioSourceAddress(context.record, "safe");
+  return memoizeRead(context, `usde-safe-guard:${blockNumber}:${address}`, async () => {
+    const storage = await client.getStorageAt({ address, slot: GUARD_SLOT, blockNumber });
+    if (!storage || !/^0x0{24}[0-9a-fA-F]{40}$/.test(storage)) throw new Error("Safe guard storage unavailable or malformed");
+    return `0x${storage.slice(-40).toLowerCase()}` as const;
+  });
 }
 
 type RoleChange = { event: string; block: number; transaction: string; role: string; account: string; sender: string };
@@ -196,12 +229,12 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "timelock-delay-proposers",
-    label: "Timelock minimum delay remains at least the recorded delay",
+    label: "Timelock minimum delay matches the recorded delay",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const recorded = delay(context);
       const observed = await client.readContract({ address: scenarioSourceAddress(context.record, "timelock"), abi: ABI, functionName: "getMinDelay", blockNumber });
-      return { verdict: observed >= recorded ? "holds" : "changed", observed: observed.toString(), recorded: recorded.toString() };
+      return { verdict: observed === recorded ? "holds" : "changed", observed: observed.toString(), recorded: recorded.toString() };
     },
   },
   {
@@ -210,7 +243,6 @@ const checks: readonly ScenarioCheck[] = [
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "timelock");
-      const safe = scenarioSourceAddress(context.record, "safe").toLowerCase();
       const pin = baseline(context, "timelock-delay-proposers");
       const recordedCode = await code(context, "timelock", pin);
       const observedCode = await code(context, "timelock", blockNumber);
@@ -230,31 +262,85 @@ const checks: readonly ScenarioCheck[] = [
         }
         return { role, account: grant.account, grantedAtBlock: grant.block, grantTransaction: grant.transaction, liveAtRecordedBlock, liveAtRunBlock };
       }));
-      const proposers = liveRoles(scanned.roles, ROLES.PROPOSER_ROLE!, blockNumber);
+      const roleSets = (throughBlock: bigint) => Object.fromEntries(
+        Object.entries(ROLES).map(([role, hash]) => [role, liveRoles(scanned.roles, hash, throughBlock)]),
+      );
+      const recordedRoles = roleSets(pin);
+      const observedRoles = roleSets(blockNumber);
       return {
-        verdict: proposers.length === 1 && proposers[0] === safe ? "holds" : "changed",
-        recorded: { proposers: [safe], block: pin.toString() },
-        observed: { proposers, inventory, throughBlock: blockNumber.toString() },
+        verdict: JSON.stringify(observedRoles) === JSON.stringify(recordedRoles) ? "holds" : "changed",
+        recorded: { roles: recordedRoles, block: pin.toString() },
+        observed: { roles: observedRoles, inventory, throughBlock: blockNumber.toString() },
         reason: "Every historical grant is included, including revoked accounts; pinned hasRole reads reconcile the complete event replay",
       };
     },
   },
   {
+    id: "safe-proposer-access",
+    label: "Governance Safe retains timelock proposer access",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const address = scenarioSourceAddress(context.record, "timelock");
+      const safe = scenarioSourceAddress(context.record, "safe");
+      const observed = await client.readContract({ address, abi: ABI, functionName: "hasRole", args: [ROLES.PROPOSER_ROLE, safe], blockNumber });
+      return { verdict: observed ? "holds" : "changed", observed, recorded: true };
+    },
+  },
+  {
+    id: "safe-signature-budget",
+    label: "Five owner signatures still meet the Safe threshold",
+    async run(context) {
+      const threshold = await safeThreshold(context);
+      return { verdict: threshold <= 5n ? "holds" : "changed", observed: threshold.toString(), recorded: "at most 5" };
+    },
+  },
+  {
     id: "safe-signature-threshold",
     kind: "figure",
-    recordField: { collection: "keyFigures", label: "Signatures to repoint the minter" },
+    recordField: { collection: "keyFigures", label: THRESHOLD_FIGURE },
     label: "Governance Safe signature threshold and owner count",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const figure = context.record.keyFigures.find((entry) => entry.label === "Signatures to repoint the minter");
+      const figure = context.record.keyFigures.find((entry) => entry.label === THRESHOLD_FIGURE);
       const match = figure?.value.match(/^(\d+) of (\d+)$/);
       if (!match) throw new Error("No exact recorded Safe threshold and owner count");
       const address = scenarioSourceAddress(context.record, "safe");
-      const threshold = await client.readContract({ address, abi: ABI, functionName: "getThreshold", blockNumber });
+      const threshold = await safeThreshold(context);
       const owners = await client.readContract({ address, abi: ABI, functionName: "getOwners", blockNumber });
       const recorded = { threshold: match[1], owners: Number(match[2]) };
       const observed = { threshold: threshold.toString(), owners: owners.length };
       return { verdict: observed.threshold === recorded.threshold && observed.owners === recorded.owners ? "holds" : "changed", recorded, observed };
+    },
+  },
+  {
+    id: "sampled-exit-quotes",
+    kind: "figure",
+    recordField: { collection: "keyFigures", label: QUOTES_FIGURE },
+    label: "Three standalone Ethereum USDe exit quotes",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const recorded = context.record.keyFigures.find((entry) => entry.label === QUOTES_FIGURE)?.value;
+      if (!recorded) throw new Error("No recorded sampled exit quote figure");
+      const [curveUsdc, curveUsdt, quote] = await Promise.all([
+        client.readContract({ address: scenarioSourceAddress(context.record, "curve-pools"), abi: CURVE_ABI, functionName: "get_dy", args: [0n, 1n, parseEther("2000000")], blockNumber }),
+        client.readContract({ address: scenarioSourceAddress(context.record, "curve-usdt"), abi: CURVE_ABI, functionName: "get_dy", args: [1n, 0n, parseEther("2000000")], blockNumber }),
+        client.call({
+          to: scenarioSourceAddress(context.record, "uniswap-quotes"),
+          data: encodeFunctionData({
+            abi: QUOTER_ABI, functionName: "quoteExactInputSingle",
+            args: [{ tokenIn: scenarioSourceAddress(context.record, "token"), tokenOut: USDC, amountIn: parseEther("5000000"), fee: 100, sqrtPriceLimitX96: 0n }],
+          }),
+          blockNumber,
+        }),
+      ]);
+      if (!quote.data) throw new Error("Uniswap quote returned no data");
+      const [uniswapUsdc] = decodeFunctionResult({ abi: QUOTER_ABI, functionName: "quoteExactInputSingle", data: quote.data });
+      const total = curveUsdc + curveUsdt + uniswapUsdc;
+      const roundedMillions = formatUnits((total + 500_000_000n) / 1_000_000_000n, 3);
+      const [whole, fraction = ""] = roundedMillions.split(".");
+      const value = `${whole}.${fraction.padEnd(3, "0")}M tokens`;
+      const observed = { value, totalTokens: formatUnits(total, 6), curveUsdc: formatUnits(curveUsdc, 6), curveUsdt: formatUnits(curveUsdt, 6), uniswapUsdc: formatUnits(uniswapUsdc, 6) };
+      return { verdict: value === recorded ? "holds" : "changed", recorded, observed };
     },
   },
   {
@@ -271,26 +357,65 @@ const checks: readonly ScenarioCheck[] = [
     label: "Safe guard, guard runtime and guard owner remain unchanged",
     async run(context): Promise<ScenarioCheckVerdict> {
       const { client, blockNumber } = requireScenarioChain(context);
-      const address = scenarioSourceAddress(context.record, "safe");
       const guard = scenarioSourceAddress(context.record, "guard");
-      const storage = await client.getStorageAt({ address, slot: GUARD_SLOT, blockNumber });
-      if (!storage) throw new Error("Safe guard storage unavailable");
-      const observedGuard = `0x${storage.slice(-40)}`.toLowerCase();
+      const observedGuard = await safeGuardAddress(context);
       if (observedGuard !== guard.toLowerCase()) return { verdict: "changed", recorded: guard.toLowerCase(), observed: observedGuard, reason: "Safe guard changed; review its veto capabilities" };
       const pin = baseline(context, "safe-independent-veto");
       const recorded = {
         guard: guard.toLowerCase(),
         code: await code(context, "guard", pin),
         owner: (await client.readContract({ address: guard, abi: ABI, functionName: "owner", blockNumber: pin })).toLowerCase(),
-        allowedSafe: true,
       };
       const observed = {
         guard: observedGuard,
         code: await code(context, "guard", blockNumber),
         owner: (await client.readContract({ address: guard, abi: ABI, functionName: "owner", blockNumber })).toLowerCase(),
-        allowedSafe: await client.readContract({ address: guard, abi: ABI, functionName: "allowedSafes", args: [address], blockNumber }),
       };
-      return { verdict: observed.code === recorded.code && observed.owner === recorded.owner && observed.allowedSafe ? "holds" : "changed", recorded, observed, reason: "Unchanged recorded guard is an executor-policy guard, not an independent intent veto" };
+      return { verdict: observed.code === recorded.code && observed.owner === recorded.owner ? "holds" : "changed", recorded, observed, reason: "Unchanged recorded guard enforces relayer and operation policy" };
+    },
+  },
+  {
+    id: "safe-independent-veto",
+    label: "Guard relayer whitelist matches the three reviewed entries",
+    async run(context): Promise<ScenarioCheckVerdict> {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const guard = scenarioSourceAddress(context.record, "guard");
+      const pin = baseline(context, "safe-independent-veto");
+      if (blockNumber < pin) return { verdict: "unavailable", reason: "Run block predates the reviewed relayer whitelist" };
+      const flags = await Promise.all(REVIEWED_RELAYERS.map((executor) =>
+        client.readContract({ address: guard, abi: ABI, functionName: "executorWhitelist", args: [executor], blockNumber })));
+      const updates: { block: string; executor: string; isWhitelisted: boolean }[] = [];
+      for (let fromBlock = pin + 1n; fromBlock <= blockNumber; fromBlock += 10_000n) {
+        const toBlock = fromBlock + 9_999n < blockNumber ? fromBlock + 9_999n : blockNumber;
+        let logs;
+        try {
+          logs = await client.getLogs({ address: guard, events: WHITELIST_EVENT, fromBlock, toBlock, strict: true });
+        } catch (error) {
+          throw new Error(`Missing ExecutorWhitelistUpdated history in block range ${fromBlock}-${toBlock}: ${error instanceof Error ? error.message : String(error)}`);
+        }
+        for (const log of logs) updates.push({ block: log.blockNumber.toString(), executor: log.args.executor.toLowerCase(), isWhitelisted: log.args.isWhitelisted });
+      }
+      return {
+        verdict: flags.every(Boolean) && updates.length === 0 ? "holds" : "changed",
+        recorded: { relayers: [...REVIEWED_RELAYERS], throughBlock: pin.toString() },
+        observed: { whitelisted: Object.fromEntries(REVIEWED_RELAYERS.map((executor, index) => [executor, flags[index]])), updatesSinceBaseline: updates, throughBlock: blockNumber.toString() },
+        reason: "Any whitelist update after the baseline changes who can relay Safe schedules and cancellations",
+      };
+    },
+  },
+  {
+    id: "safe-guard-denial",
+    label: "The reviewed guard still allows the governance Safe",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const safe = scenarioSourceAddress(context.record, "safe");
+      const guard = scenarioSourceAddress(context.record, "guard");
+      if (await safeGuardAddress(context) !== guard.toLowerCase() ||
+          await code(context, "guard", blockNumber) !== await code(context, "guard", baseline(context, "safe-guard-denial"))) {
+        return { verdict: "unavailable", reason: "Guard address or runtime changed; its allowlist semantics require review" };
+      }
+      const observed = await client.readContract({ address: guard, abi: ABI, functionName: "allowedSafes", args: [safe], blockNumber });
+      return { verdict: observed ? "holds" : "changed", observed, recorded: true };
     },
   },
   {

@@ -32,10 +32,13 @@ import { ScenarioSteps } from "./scenario-steps";
 import {
   DEFENDER_VERDICT_LABEL,
   EVIDENCE_LABEL,
+  FALSIFIER_EFFECT_GROUPS,
   FALSIFIER_STATUS_LABEL,
   buildScenarioClock,
   buildScenarioRoute,
   formatBlock,
+  formatChainName,
+  formatIsoDay,
   numberSources,
   resolveCitations,
   stepAnchorId,
@@ -172,29 +175,40 @@ function Defenders({
 
 function Falsifiers({ scenario }: { scenario: FailureScenario }) {
   return (
-    <div className="min-w-0">
+    <div className="min-w-0 space-y-3">
       <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
-        Re-tested at every review; if any condition is met, the scenario comes off the page.
+        Statuses are as recorded in this version, not live readings; policy calls for a monthly re-check.
       </p>
-      <ul className="divide-y divide-border/40">
-        {scenario.falsifiers.map((falsifier) => {
-          const { icon: Icon, tone } = FALSIFIER_PRESENTATION[falsifier.status];
-          return (
-            <li key={falsifier.condition} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 py-2.5">
-              <Icon aria-hidden="true" className={cn("mt-0.5 h-4 w-4", tone)} />
-              <p className="text-xs leading-snug text-foreground/90 text-pretty">{falsifier.condition}</p>
-              <p className="col-start-2 flex flex-wrap items-baseline gap-x-1.5 text-2xs text-muted-foreground">
-                <span className={cn("font-medium", tone)}>{FALSIFIER_STATUS_LABEL[falsifier.status]}</span>
-                {falsifier.checkedAtBlock != null ? (
-                  <span>
-                    · block <span className="pharos-numeric">{formatBlock(falsifier.checkedAtBlock)}</span>
-                  </span>
-                ) : null}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
+      {FALSIFIER_EFFECT_GROUPS.map(({ effect, heading, note }) => {
+        const falsifiers = scenario.falsifiers.filter((falsifier) => falsifier.effect === effect);
+        if (falsifiers.length === 0) return null;
+        return (
+          <div key={effect}>
+            <p className="text-xs leading-relaxed text-muted-foreground text-pretty">
+              <span className="font-medium text-foreground/90">{heading}.</span> {note}
+            </p>
+            <ul className="divide-y divide-border/40">
+              {falsifiers.map((falsifier) => {
+                const { icon: Icon, tone } = FALSIFIER_PRESENTATION[falsifier.status];
+                return (
+                  <li key={falsifier.id} className="grid grid-cols-[1rem_minmax(0,1fr)] gap-x-2.5 gap-y-0.5 py-2.5">
+                    <Icon aria-hidden="true" className={cn("mt-0.5 h-4 w-4", tone)} />
+                    <p className="text-xs leading-snug text-foreground/90 text-pretty">{falsifier.condition}</p>
+                    <p className="col-start-2 flex flex-wrap items-baseline gap-x-1.5 text-2xs text-muted-foreground">
+                      <span className={cn("font-medium", tone)}>{FALSIFIER_STATUS_LABEL[falsifier.status]}</span>
+                      {falsifier.checkedAtBlock != null ? (
+                        <span>
+                          · block <span className="pharos-numeric">{formatBlock(falsifier.checkedAtBlock)}</span>
+                        </span>
+                      ) : null}
+                    </p>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -224,19 +238,29 @@ function Exposure({ scenario }: { scenario: FailureScenario }) {
 }
 
 /**
- * The footer stamp: the state pin, then the review date the footer prints in
- * every module's grammar. Each part stays on one line, so a narrow footer
- * wraps between them and never strands the block number.
+ * The footer stamp: when the evidence was pinned (date, then chain and block),
+ * then when this exact content was approved. The figures are as of the pin,
+ * so the two dates stay distinct. Each part stays on one line, so a narrow
+ * footer wraps between them and never strands the block number.
  */
 function StateStamp({ selection }: { selection: FailureScenarioSelection }) {
-  const block = <span className="pharos-numeric">{formatBlock(selection.scenario.evidencePin.block)}</span>;
-  if (selection.scenario.review.status === "approved") {
-    return <span className="whitespace-nowrap">State at block {block}</span>;
-  }
+  const { evidencePin, review } = selection.scenario;
   return (
     <>
-      <span className={cn("whitespace-nowrap font-medium", SEVERITY_TONE_CLASS.caution.text)}>Draft, not approved</span> ·{" "}
-      <span className="whitespace-nowrap">state at block {block}</span>
+      {review.status === "draft" ? (
+        <>
+          <span className={cn("whitespace-nowrap font-medium", SEVERITY_TONE_CLASS.caution.text)}>Draft, not approved</span> ·{" "}
+        </>
+      ) : null}
+      <span className="whitespace-nowrap">Evidence pinned {formatIsoDay(evidencePin.observedAt)}</span> ·{" "}
+      <span className="whitespace-nowrap">
+        {formatChainName(evidencePin.chainId)} block <span className="pharos-numeric">{formatBlock(evidencePin.block)}</span>
+      </span>
+      {review.status === "approved" ? (
+        <>
+          {" "}· <span className="whitespace-nowrap">Content approved {formatIsoDay(review.reviewedAt)}</span>
+        </>
+      ) : null}
     </>
   );
 }
@@ -275,7 +299,11 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
   const premise = summaryPremise(scenario.premise);
   // The fold carries only what the summary did not already show.
   const foldPremise = premise ? scenario.premise.slice(premise.length).trim() : scenario.premise;
-  const lockCount = route.steps.filter((step) => step.stage.missingDefense).length;
+  // Locks sit on the hop leaving a stage. The outcome has none, so its missing
+  // defense stays in its step detail and the legend counts only drawn locks.
+  const lockCount = route.steps.filter(
+    (step) => step.stage.missingDefense && step.stage.id !== route.terminalStageId,
+  ).length;
 
   // A step hash typed or pasted while the page is open opens that step; the
   // cold-load hash is aligned by the detail page itself.
@@ -317,12 +345,15 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
       }
       footer={
         <EvidenceFooter
-          sources={scenario.sources.map((source) => ({ label: source.label, url: source.url }))}
+          sources={scenario.sources.map((source) => ({
+            label: source.label,
+            url: source.url,
+            note: source.observedAt ? `Observed ${formatIsoDay(source.observedAt)}` : undefined,
+          }))}
           numberedSources
           foldId={`${FAILURE_SCENARIO_MODULE_ID}-sources`}
           sourcesFootnote={approval ? <>Approved by {approval.reviewedBy}.</> : undefined}
           trailing={<StateStamp selection={selection} />}
-          reviewed={approval?.reviewedAt}
         />
       }
       verdict={scenario.thesis}
@@ -422,7 +453,7 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
               <MissingDefenseMark size="sm" />
               <span>
                 <span className="pharos-numeric">{lockCount}</span> missing{" "}
-                {lockCount === 1 ? "defense" : "defenses"}
+                {lockCount === 1 ? "defense" : "defenses"} between steps
               </span>
             </span>
             <span className="inline-flex items-center gap-1.5">

@@ -1,4 +1,4 @@
-import { encodeFunctionData, keccak256, parseAbi, zeroAddress, type Hex } from "viem";
+import { encodeFunctionData, keccak256, parseAbi, type Hex } from "viem";
 import {
   memoizeRead,
   requireScenarioChain,
@@ -21,8 +21,11 @@ const safeAbi = parseAbi([
   "function getThreshold() view returns (uint256)",
   "function getOwners() view returns (address[])",
   "function getModulesPaginated(address,uint256) view returns (address[],address)",
+  "function masterCopy() view returns (address)",
 ]);
 const tokenAbi = parseAbi([
+  "function BUCKET_MANAGER_ROLE() view returns (bytes32)",
+  "function hasRole(bytes32,address) view returns (bool)",
   "function getFacilitatorsList() view returns (address[])",
   "function getFacilitatorBucket(address) view returns (uint256,uint256)",
   "function getFacilitator(address) view returns ((uint128,uint128,string))",
@@ -50,6 +53,7 @@ const reserveAbi = parseAbi([
   "function getUsage(address) view returns (uint256,uint256)",
 ]);
 const guardSlot = "0x4a204f620c8c5ccdca3fd54d003badd85ba500436a431f0cbda4f558c93c34c8";
+const fallbackSlot = "0x6c9a6c4a39284e37ed1cf53d337577d14212a4870fb976a4366c693b939918d5";
 const sentinel = "0x0000000000000000000000000000000000000001";
 const probeRecipient = "0x00000000000000000000000000000000ca1d0001";
 
@@ -57,6 +61,28 @@ function baselineBlock(context: ScenarioCheckContext, id: string): bigint {
   const block = context.record.falsifiers.find((entry) => entry.id === id)?.checkedAtBlock;
   if (block === undefined) throw new Error(`No recorded baseline block for ${id}`);
   return BigInt(block);
+}
+
+function safeState(context: ScenarioCheckContext, address: Hex, blockNumber: bigint) {
+  return memoizeRead(context, `gho-safe:1:${blockNumber}:${address}`, async () => {
+    const { client } = requireScenarioChain(context);
+    const target = { address, abi: safeAbi, blockNumber };
+    const [threshold, owners, [modules, next], singleton, guard, fallback] = await Promise.all([
+      client.readContract({ ...target, functionName: "getThreshold" }),
+      client.readContract({ ...target, functionName: "getOwners" }),
+      client.readContract({ ...target, functionName: "getModulesPaginated", args: [sentinel, 100n] }),
+      client.readContract({ ...target, functionName: "masterCopy" }),
+      client.getStorageAt({ address, slot: guardSlot, blockNumber }),
+      client.getStorageAt({ address, slot: fallbackSlot, blockNumber }),
+    ]);
+    if (!guard || !fallback || !/^0x[0-9a-f]{64}$/i.test(guard) || !/^0x[0-9a-f]{64}$/i.test(fallback)) {
+      throw new Error(`Safe guard or fallback storage is incomplete for ${address}`);
+    }
+    return {
+      threshold: threshold.toString(), owners: owners.map((owner) => owner.toLowerCase()).sort(),
+      modules: [...modules].sort(), modulesNext: next, singleton, guard, fallback,
+    };
+  });
 }
 
 // These contracts were verified as immutable, non-proxy contracts in the original
@@ -117,9 +143,24 @@ interface ReserveInventory {
   mainnetLevel: bigint;
   reserveAccountedGho: bigint;
   resolvableAssetsAtPar: bigint;
-  mainnetUnresolvedAtPar: bigint;
-  protocolPositionRemainderAtPar: bigint;
   redemptionGho: bigint;
+}
+
+function inventoryTopology(context: ScenarioCheckContext, blockNumber: bigint) {
+  return memoizeRead(context, `gho-inventory-topology:1:${blockNumber}`, async () => {
+    const { client } = requireScenarioChain(context);
+    const addresses = await client.readContract({
+      address: scenarioSourceAddress(context.record, "gho"), abi: tokenAbi, functionName: "getFacilitatorsList", blockNumber,
+    });
+    const modules = await Promise.all(["gsm-usdc", "gsm-usdt"].map(async (sourceId) => {
+      const address = scenarioSourceAddress(context.record, sourceId);
+      const wrapper = await client.readContract({ address, abi: gsmAbi, functionName: "UNDERLYING_ASSET", blockNumber });
+      const asset = await client.readContract({ address: wrapper, abi: vaultAbi, functionName: "asset", blockNumber });
+      const reserve = await client.readContract({ address, abi: gsmAbi, functionName: "getGhoReserve", blockNumber });
+      return { sourceId, address, wrapper, asset, reserve };
+    }));
+    return { addresses: [...addresses].sort(), modules };
+  });
 }
 
 // The runner reuses its chain pin across checks. Share those exact reads, including
@@ -133,7 +174,7 @@ async function readReserveInventory(context: ScenarioCheckContext, blockNumber: 
   const gho = scenarioSourceAddress(context.record, "gho");
   const totalSupply = await client.readContract({ address: gho, abi: tokenAbi, functionName: "totalSupply", blockNumber });
   if (totalSupply === 0n) throw new Error("Zero GHO supply cannot establish a backing share");
-  const addresses = await client.readContract({ address: gho, abi: tokenAbi, functionName: "getFacilitatorsList", blockNumber });
+  const { addresses, modules: topology } = await inventoryTopology(context, blockNumber);
   const buckets: ReserveInventory["buckets"] = [];
   for (const address of addresses) {
     const [capacity, level] = await client.readContract({ address: gho, abi: tokenAbi, functionName: "getFacilitatorBucket", args: [address], blockNumber });
@@ -141,10 +182,7 @@ async function readReserveInventory(context: ScenarioCheckContext, blockNumber: 
     buckets.push({ address: address.toLowerCase(), label: info[2], capacity, level });
   }
   const modules: ReserveInventory["modules"] = [];
-  for (const sourceId of ["gsm-usdc", "gsm-usdt"]) {
-    const address = scenarioSourceAddress(context.record, sourceId);
-    const wrapper = await client.readContract({ address, abi: gsmAbi, functionName: "UNDERLYING_ASSET", blockNumber });
-    const asset = await client.readContract({ address: wrapper, abi: vaultAbi, functionName: "asset", blockNumber });
+  for (const { sourceId, address, wrapper, asset, reserve } of topology) {
     // Canonical token identity, not a recorded quantitative baseline or a symbol
     // assertion. A new collateral token needs an explicit valuation review.
     const canonicalAsset = sourceId === "gsm-usdc"
@@ -159,7 +197,6 @@ async function readReserveInventory(context: ScenarioCheckContext, blockNumber: 
     const liquidity = await client.readContract({ address, abi: gsmAbi, functionName: "getAvailableLiquidity", blockNumber });
     const used = await client.readContract({ address, abi: gsmAbi, functionName: "getUsed", blockNumber });
     const [excess, deficit] = await client.readContract({ address, abi: gsmAbi, functionName: "getCurrentBacking", blockNumber });
-    const reserve = await client.readContract({ address, abi: gsmAbi, functionName: "getGhoReserve", blockNumber });
     const frozen = await client.readContract({ address, abi: gsmAbi, functionName: "getIsFrozen", blockNumber });
     const seized = await client.readContract({ address, abi: gsmAbi, functionName: "getIsSeized", blockNumber });
     const quote = liquidity === 0n || frozen || seized ? undefined
@@ -193,8 +230,6 @@ async function readReserveInventory(context: ScenarioCheckContext, blockNumber: 
     bucketCapacitySum: buckets.reduce((sum, entry) => sum + entry.capacity, 0n),
     mainnetLevel: mainnetBucket.level, resolvableAssetsAtPar,
     reserveAccountedGho: reserves.reduce((sum, entry) => sum + entry.ghoBalance + entry.usage.reduce((used, entity) => used + entity.used, 0n), 0n),
-    mainnetUnresolvedAtPar: mainnetBucket.level - resolvableAssetsAtPar,
-    protocolPositionRemainderAtPar: totalSupply - resolvableAssetsAtPar,
     redemptionGho: modules.reduce((sum, entry) => sum + entry.redemptionGho, 0n),
   };
 }
@@ -224,17 +259,7 @@ function inventoryEvidence(inventory: ReserveInventory) {
     mainnetReserveAllocationDifferenceGho: (inventory.mainnetLevel - inventory.reserveAccountedGho).toString(),
     resolvableAssetsAtPar: inventory.resolvableAssetsAtPar.toString(),
     resolvableSupplyPctAtPar: supplyShare(inventory.resolvableAssetsAtPar, inventory.totalSupply),
-    mainnetUnresolvedAtPar: inventory.mainnetUnresolvedAtPar.toString(),
-    mainnetUnresolvedSupplyPctAtPar: supplyShare(inventory.mainnetUnresolvedAtPar, inventory.totalSupply),
-    protocolPositionRemainderAtPar: inventory.protocolPositionRemainderAtPar.toString(),
-    protocolPositionRemainderPctAtPar: supplyShare(inventory.protocolPositionRemainderAtPar, inventory.totalSupply),
   };
-}
-
-function recordedInventoryBlock(context: ScenarioCheckContext): bigint {
-  const pin = context.record.evidencePin;
-  if (!pin || pin.chainId !== 1) throw new Error("No recorded Ethereum evidence pin for the reserve inventory baseline");
-  return BigInt(pin.block);
 }
 
 function roundedMillions(amount: bigint): number {
@@ -258,54 +283,90 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "steward-risk-council",
-    label: "Bucket Steward council and controlled list",
+    label: "Bucket Steward authority over the facilitator",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "steward");
       const council = scenarioSourceAddress(context.record, "council");
       const facilitator = scenarioSourceAddress(context.record, "facilitator");
+      const gho = { address: scenarioSourceAddress(context.record, "gho"), abi: tokenAbi, blockNumber };
       const riskCouncil = await client.readContract({ address, abi: stewardAbi, functionName: "RISK_COUNCIL", blockNumber });
       const list = await client.readContract({ address, abi: stewardAbi, functionName: "getControlledFacilitators", blockNumber });
       const controlled = await client.readContract({ address, abi: stewardAbi, functionName: "isControlledFacilitator", args: [facilitator], blockNumber });
+      const role = await client.readContract({ ...gho, functionName: "BUCKET_MANAGER_ROLE" });
+      const bucketManager = await client.readContract({ ...gho, functionName: "hasRole", args: [role, address] });
       const listed = list.some((entry) => entry.toLowerCase() === facilitator.toLowerCase());
       return {
-        verdict: riskCouncil.toLowerCase() === council.toLowerCase() && controlled && listed ? "holds" : "changed",
-        observed: { riskCouncil: riskCouncil.toLowerCase(), controlled, listed },
-        recorded: { riskCouncil: council.toLowerCase(), controlled: true, listed: true },
+        verdict: riskCouncil.toLowerCase() === council.toLowerCase() && controlled && listed && bucketManager ? "holds" : "changed",
+        observed: { riskCouncil: riskCouncil.toLowerCase(), controlled, listed, bucketManager },
+        recorded: { riskCouncil: council.toLowerCase(), controlled: true, listed: true, bucketManager: true },
       };
     },
   },
   {
-    id: "council-safe-guard",
-    label: "Council Safe threshold, modules and guard",
+    id: "bucket-no-mint-headroom",
+    label: "Mint headroom after the maximum permitted capacity increase",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const address = scenarioSourceAddress(context.record, "council");
-      const figure = context.record.keyFigures.find((entry) => entry.label === "Keys that mint GHO")?.value.match(/^(\d+) of (\d+)$/);
-      if (!figure) return { verdict: "unavailable", reason: "Recorded Council threshold and owner count could not be read from keyFigures" };
-      const threshold = await client.readContract({ address, abi: safeAbi, functionName: "getThreshold", blockNumber });
-      const owners = await client.readContract({ address, abi: safeAbi, functionName: "getOwners", blockNumber });
-      const [modules, next] = await client.readContract({ address, abi: safeAbi, functionName: "getModulesPaginated", args: [sentinel, 100n], blockNumber });
-      const guard = await client.getStorageAt({ address, slot: guardSlot, blockNumber });
-      if (guard === undefined) return { verdict: "unavailable", reason: "Council Safe guard storage is unavailable" };
-      const guardAddress = `0x${guard.slice(-40)}`;
-      const unchanged = threshold === BigInt(figure[1]) && owners.length === Number(figure[2]) && modules.length === 0 && next.toLowerCase() === sentinel && BigInt(guard) === 0n;
+      const [capacity, level] = await client.readContract({
+        address: scenarioSourceAddress(context.record, "gho"), abi: tokenAbi,
+        functionName: "getFacilitatorBucket", args: [scenarioSourceAddress(context.record, "facilitator")], blockNumber,
+      });
+      const maxUint128 = (1n << 128n) - 1n;
+      const maximumCapacity = capacity * 2n < maxUint128 ? capacity * 2n : maxUint128;
       return {
-        verdict: unchanged ? "holds" : "changed",
-        observed: { threshold: threshold.toString(), owners: owners.length, modules: [...modules], modulesNext: next, guard: guardAddress },
-        recorded: { threshold: figure[1], owners: Number(figure[2]), modules: [], modulesNext: sentinel, guard: zeroAddress },
+        verdict: maximumCapacity > level ? "holds" : "changed",
+        observed: { capacity: capacity.toString(), level: level.toString(), maximumCapacity: maximumCapacity.toString() },
+        recorded: "maximum capacity must exceed bucket level",
+      };
+    },
+  },
+  {
+    id: "council-two-approvals",
+    label: "Two owner approvals remain sufficient at the Council layer",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const threshold = await client.readContract({
+        address: scenarioSourceAddress(context.record, "council"), abi: safeAbi, functionName: "getThreshold", blockNumber,
+      });
+      if (threshold === 0n) return { verdict: "unavailable", reason: "Council returned an uninitialized Safe threshold" };
+      return { verdict: threshold > 2n ? "changed" : "holds", observed: threshold.toString(), recorded: "at most 2" };
+    },
+  },
+  {
+    id: "council-safe-guard",
+    label: "Council and nested Safe configuration",
+    async run(context) {
+      const { blockNumber } = requireScenarioChain(context);
+      const address = scenarioSourceAddress(context.record, "council");
+      const oldBlock = baselineBlock(context, "council-safe-guard");
+      const recordedParent = await safeState(context, address, oldBlock);
+      const observedParent = await safeState(context, address, blockNumber);
+      if (JSON.stringify(recordedParent) !== JSON.stringify(observedParent)) {
+        return { verdict: "changed", observed: observedParent, recorded: recordedParent, reason: "Council configuration changed. Re-read the owner Safes and review transaction authorization." };
+      }
+      const nested = (block: bigint) => Promise.all(recordedParent.owners.map(async (owner) => ({
+        address: owner, ...await safeState(context, owner as Hex, block),
+      })));
+      const recorded = await nested(oldBlock);
+      const observed = await nested(blockNumber);
+      return {
+        verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" : "changed",
+        observed: { council: observedParent, ownerSafes: observed },
+        recorded: { council: recordedParent, ownerSafes: recorded },
+        reason: "Changes to nested Safe signer addresses can change the distinct signer count. Review changed signing controls for their actual effect.",
       };
     },
   },
   {
     id: "fixed-mint-recipient",
-    label: "Arbitrary mint recipient semantics",
+    label: "Runtime behind the arbitrary recipient finding",
     run: (context) => compareCode(context, "fixed-mint-recipient", ["facilitator", "gho"],
       "Compare both immutable contracts to the verified replay: facilitator forwards the chosen recipient and GHO has no fixed-recipient gate. A capacity-rejected mint alone would not establish a recipient restriction."),
   },
   {
     id: "capacity-increase-delay",
-    label: "Immediate capacity increase semantics",
+    label: "Runtime behind the immediate capacity increase finding",
     run: (context) => compareCode(context, "capacity-increase-delay", ["steward", "gho"],
       "Verified immutable steward updates token capacity in the same call. Its one-day debounce limits repeated calls, not execution of an accepted increase; it is not a queued governance-veto delay."),
   },
@@ -348,45 +409,34 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "lifetime-issuance-budget",
-    label: "No lifetime issuance counter",
+    label: "Runtime behind the lifetime issuance budget finding",
     run: (context) => compareCode(context, "lifetime-issuance-budget", ["facilitator", "steward", "gho"],
       "Verified immutable contracts track current bucket level and per-call doubling/debounce, not cumulative lifetime issuance. A changed implementation needs a new replay."),
   },
   {
     id: "gsm-reserve-backing",
-    label: "Facilitator census and tracked GSM accounting (partial chain check)",
+    label: "Facilitator census and tracked GSM accounting",
     async run(context) {
+      const { blockNumber } = requireScenarioChain(context);
+      const oldBlock = baselineBlock(context, "gsm-reserve-backing");
+      const observed = await inventoryTopology(context, blockNumber);
+      const recorded = await inventoryTopology(context, oldBlock);
+      if (JSON.stringify(observed) !== JSON.stringify(recorded)) {
+        return { verdict: "changed", observed, recorded, reason: "The facilitator census or a tracked module, wrapper, backing token or reserve identity changed." };
+      }
       const current = await reserveInventory(context);
-      const baseline = await reserveInventory(context, recordedInventoryBlock(context));
-      const census = (inventory: ReserveInventory) => inventory.buckets.map((entry) => entry.address).sort().join(",");
-      const moduleIdentity = (inventory: ReserveInventory) => inventory.modules.map((entry) =>
-        `${entry.address}:${entry.wrapper}:${entry.asset}:${entry.reserve}`).sort().join(",");
+      const baseline = await reserveInventory(context, oldBlock);
       const reserveEntities = (inventory: ReserveInventory) => inventory.reserves.map((entry) =>
         `${entry.address}:${entry.usage.map((entity) => entity.address).sort().join(",")}`).sort().join(";");
-      const unchanged = census(current) === census(baseline)
-        && moduleIdentity(current) === moduleIdentity(baseline)
-        && reserveEntities(current) === reserveEntities(baseline)
+      const unchanged = reserveEntities(current) === reserveEntities(baseline)
         && current.bucketLevelSum === current.totalSupply
         && current.reserveAccountedGho === current.mainnetLevel
         && current.modules.every((entry) => entry.shares >= entry.liquidity && entry.deficit === 0n);
       return {
         verdict: unchanged ? "holds" : "changed",
         observed: inventoryEvidence(current),
-        recorded: { blockNumber: baseline.blockNumber.toString(), facilitators: census(baseline), modules: moduleIdentity(baseline), reserveEntities: reserveEntities(baseline), bucketsReconcile: true, mainnetReserveAllocationDifferenceGho: (baseline.mainnetLevel - baseline.reserveAccountedGho).toString(), trackedModuleDeficits: "0" },
-        reason: "Tests the recorded facilitator/module/entity census, bucket-level sum against supply, mainnet reserve-held GHO plus entity usage against its bucket, actual wrapper inventory and module-reported deficits only. New addresses or accounting drift need review; holds does not decide the disclosure falsifier or establish backing of the remaining protocol positions.",
-      };
-    },
-  },
-  {
-    id: "gsm-reserve-backing",
-    label: "Unresolved stablecoin-module disclosure reconciliation",
-    async run(context) {
-      const inventory = await reserveInventory(context);
-      const docs = context.record.sources.find((entry) => entry.id === "aave-docs-gho")?.url;
-      return {
-        verdict: "unavailable",
-        observed: inventoryEvidence(inventory),
-        reason: `At Ethereum block ${inventory.blockNumber}, named USDC/USDT receipt claims resolve ${supplyShare(inventory.resolvableAssetsAtPar, inventory.totalSupply)}% of supply at underlying-token par; the mainnet GSM bucket still has ${supplyShare(inventory.mainnetUnresolvedAtPar, inventory.totalSupply)}% of supply not reconciled to external assets. Read Aave/TokenLogic's GHO reserve and facilitator dashboard (https://aave.tokenlogic.xyz/gho) and the facilitator/GSM disclosures (${docs ?? "no recorded Aave GHO documentation source"}) to reconcile this residual plus non-mainnet facilitator allocations. Reserve-held GHO is self-issued inventory, not external backing. Wrapper convertToAssets establishes an Aave receipt claim, not immediate issuer-token liquidity, borrower collateral quality, or publication of a reconciled disclosure.`,
+        recorded: { blockNumber: baseline.blockNumber.toString(), ...recorded, reserveEntities: reserveEntities(baseline), bucketsReconcile: true, mainnetReserveAllocationDifferenceGho: (baseline.mainnetLevel - baseline.reserveAccountedGho).toString(), trackedModuleDeficits: "0" },
+        reason: "Checks the tracked facilitator, module and entity census, supply and reserve ledgers, wrapper inventory and module deficits. This reconciliation is limited to the tracked on-chain balances and receipt claims.",
       };
     },
   },
@@ -397,7 +447,7 @@ const checks: readonly ScenarioCheck[] = [
     recordField: { collection: "exposure", label: "Redemption inventory" },
     async run(context) {
       const detail = context.record.exposure.find((entry) => entry.label === "Redemption inventory")?.detail;
-      const value = detail?.match(/redeem ([\d.]+) million GHO/);
+      const value = detail?.match(/quoted swaps of ([\d.]+) million GHO/);
       if (!value) return { verdict: "unavailable", reason: "No published million-GHO redemption inventory in exposure: Redemption inventory" };
       const inventory = await reserveInventory(context);
       const observed = roundedMillions(inventory.redemptionGho);
@@ -414,11 +464,11 @@ const checks: readonly ScenarioCheck[] = [
     id: "gho-outstanding-supply",
     label: "GHO supply and facilitator bucket reconciliation",
     kind: "figure",
-    recordField: { collection: "exposure", label: "GHO holders" },
+    recordField: { collection: "exposure", label: "Ethereum minted supply" },
     async run(context) {
-      const detail = context.record.exposure.find((entry) => entry.label === "GHO holders")?.detail;
-      const value = detail?.match(/([\d.]+) million GHO was outstanding/);
-      if (!value) return { verdict: "unavailable", reason: "No published million-GHO supply in exposure: GHO holders" };
+      const detail = context.record.exposure.find((entry) => entry.label === "Ethereum minted supply")?.detail;
+      const value = detail?.match(/total minted supply was ([\d.]+) million GHO/);
+      if (!value) return { verdict: "unavailable", reason: "No published million-GHO supply in exposure: Ethereum minted supply" };
       const inventory = await reserveInventory(context);
       const observed = roundedMillions(inventory.totalSupply);
       const recorded = Number(value[1]);

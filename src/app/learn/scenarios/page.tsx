@@ -95,7 +95,7 @@ export default function FailureScenariosHub() {
                 <span aria-hidden="true" className="px-1.5 text-muted-foreground/50">
                   ·
                 </span>
-                Latest review{" "}
+                Latest content approval{" "}
                 <time dateTime={latestReviewedDate} className="pharos-numeric text-foreground/85">
                   {latestReviewedDate}
                 </time>
@@ -112,9 +112,10 @@ export default function FailureScenariosHub() {
             Hypothetical failure paths
           </SectionHeading>
           <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Every entry links to the coin&apos;s How it breaks section. Each scenario is maintainer-approved,
-            hash-bound to its exact text, and re-verified on a monthly schedule. None is a prediction, an observed
-            compromise, or a Safety Score input.
+            Every entry links to the coin&apos;s How it breaks section. A maintainer approves each scenario&apos;s
+            exact text, bound by a content hash, and each card shows that approval date. Policy calls for a monthly
+            re-check of the recorded facts; a scenario is withdrawn if a condition that breaks its path is met. None is
+            a prediction, an observed compromise, or a Safety Score input.
           </p>
         </div>
         {PUBLISHED_FAILURE_SCENARIOS.length === 0 ? (
@@ -174,7 +175,7 @@ export default function FailureScenariosHub() {
                       </>
                     ) : null}
                     <span className="whitespace-nowrap">
-                      Reviewed{" "}
+                      Content approved{" "}
                       <time dateTime={reviewedDate} className="pharos-numeric text-foreground/85">
                         {reviewedDate}
                       </time>

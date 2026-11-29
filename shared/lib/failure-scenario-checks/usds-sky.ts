@@ -95,24 +95,16 @@ function name(key: `0x${string}`): string {
   return hexToString(key, { size: 32 }).replace(/\u0000+$/, "");
 }
 
-interface BookInventory {
+interface BookState {
   ilks: `0x${string}`[];
-  allocators: Record<string, `0x${string}`>;
-}
-interface BookState extends BookInventory {
   positions: { key: string; vault: string; ilk: string; buffer: string; inkWad: string; debtRad: string; bufferUsdsWad: string }[];
   debts: { ilk: string; debtRad: bigint; lineRad: bigint }[];
 }
-// Do not let an unavailable debt/urn read erase the independent discovery of
-// registered ilks and allocator identities. Reuse discovery at each chain pin.
-function inventory(context: ScenarioCheckContext, blockNumber: bigint): Promise<BookInventory> {
+function allocatorAddresses(context: ScenarioCheckContext, blockNumber: bigint): Promise<Record<string, `0x${string}`>> {
   const chain = requireScenarioChain(context);
-  return memoizeRead(context, `usds-book-inventory:1:${blockNumber}`, async () => {
+  return memoizeRead(context, `usds-allocator-addresses:1:${blockNumber}`, async () => {
     const { client } = chain;
-    const registry = scenarioSourceAddress(context.record, "ils");
     const chainlog = scenarioSourceAddress(context.record, "chainlog");
-    const ilks = [...await client.readContract({ address: registry, abi: ABI, functionName: "list", blockNumber })].sort();
-    if (new Set(ilks).size !== ilks.length || ilks.length === 0) throw new Error("Ilk registry enumeration is empty or contains duplicates");
     const keys = (await client.readContract({ address: chainlog, abi: ABI, functionName: "list", blockNumber }))
       .filter((key) => /^ALLOCATOR_.*_(VAULT|BUFFER)$/.test(name(key))).sort();
     if (keys.length === 0) throw new Error("Chainlog contains no allocator vaults or buffers");
@@ -120,13 +112,16 @@ function inventory(context: ScenarioCheckContext, blockNumber: bigint): Promise<
     for (const key of keys) {
       allocators[name(key)] = (await client.readContract({ address: chainlog, abi: ABI, functionName: "getAddress", args: [key], blockNumber })).toLowerCase() as `0x${string}`;
     }
-    return { ilks, allocators };
+    return allocators;
   });
 }
 
 async function book(context: ScenarioCheckContext, blockNumber: bigint): Promise<BookState> {
   const { client } = requireScenarioChain(context);
-  const { ilks, allocators } = await inventory(context, blockNumber);
+  const registry = scenarioSourceAddress(context.record, "ils");
+  const ilks = [...await client.readContract({ address: registry, abi: ABI, functionName: "list", blockNumber })].sort();
+  if (new Set(ilks).size !== ilks.length || ilks.length === 0) throw new Error("Ilk registry enumeration is empty or contains duplicates");
+  const allocators = await allocatorAddresses(context, blockNumber);
   const vat = scenarioSourceAddress(context.record, "vat");
   const debts: BookState["debts"] = [];
   for (const ilk of ilks) {
@@ -155,11 +150,15 @@ async function book(context: ScenarioCheckContext, blockNumber: bigint): Promise
       throw new Error(`Cannot measure ${key} (${address}) at block ${blockNumber}: need vault ilk/buffer/usds getters, Vat urn debt and buffer balance before reporting allocator figures. ${error instanceof Error ? error.message : String(error)}`);
     }
   }
-  return { ilks, allocators, positions, debts };
+  return { ilks, positions, debts };
 }
 
 const TRANSFER = parseAbiItem("event Transfer(address indexed from, address indexed to, uint256 value)");
 const SELL_GEM = parseAbiItem("event SellGem(address indexed owner, uint256 value, uint256 fee)");
+const PSM_WARD_EVENTS = [
+  parseAbiItem("event Rely(address indexed usr)"),
+  parseAbiItem("event Deny(address indexed usr)"),
+] as const;
 
 async function pocketInflows(context: ScenarioCheckContext): Promise<ScenarioCheckValue> {
   const { client, blockNumber } = requireScenarioChain(context);
@@ -241,40 +240,40 @@ async function pocketInflows(context: ScenarioCheckContext): Promise<ScenarioChe
 const checks: readonly ScenarioCheck[] = [
   {
     id: "hat-approvals-bar",
-    label: "Recorded hat and Chief-to-PauseProxy governance route",
+    label: "Chief-to-PauseProxy route retains USDS token authority",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const chief = scenarioSourceAddress(context.record, "chief");
       const pause = scenarioSourceAddress(context.record, "pause");
       const proxy = scenarioSourceAddress(context.record, "pause-proxy");
-      const pin = baseline(context, "hat-approvals-bar");
       const recorded = {
-        hat: scenarioSourceAddress(context.record, "sitting-hat").toLowerCase(),
-        pauseOwner: ZERO, pauseAuthority: chief.toLowerCase(), pauseProxy: proxy.toLowerCase(), proxyOwner: pause.toLowerCase(),
-        pauseCode: await code(context, "pause", pin), proxyCode: await code(context, "pause-proxy", pin),
+        chiefLive: "1", pauseAuthority: chief.toLowerCase(), pauseProxy: proxy.toLowerCase(),
+        proxyOwner: pause.toLowerCase(), usdsWard: "1",
       };
       const observed = {
-        hat: (await client.readContract({ address: chief, abi: ABI, functionName: "hat", blockNumber })).toLowerCase(),
-        pauseOwner: (await client.readContract({ address: pause, abi: ABI, functionName: "owner", blockNumber })).toLowerCase(),
+        chiefLive: (await client.readContract({ address: chief, abi: ABI, functionName: "live", blockNumber })).toString(),
         pauseAuthority: (await client.readContract({ address: pause, abi: ABI, functionName: "authority", blockNumber })).toLowerCase(),
         pauseProxy: (await client.readContract({ address: pause, abi: ABI, functionName: "proxy", blockNumber })).toLowerCase(),
         proxyOwner: (await client.readContract({ address: proxy, abi: ABI, functionName: "owner", blockNumber })).toLowerCase(),
-        pauseCode: await code(context, "pause", blockNumber), proxyCode: await code(context, "pause-proxy", blockNumber),
+        usdsWard: (await client.readContract({ address: scenarioSourceAddress(context.record, "usds"), abi: ABI, functionName: "wards", args: [proxy], blockNumber })).toString(),
       };
       return {
         verdict: JSON.stringify(recorded) === JSON.stringify(observed) ? "holds" : "changed", recorded, observed,
-        reason: "Tests the named sitting hat, ownerless Chief-authorized Pause, recorded PauseProxy and its Pause owner, plus the reviewed execution runtimes. Live staking weight is a separate informational figure.",
+        reason: "Tests whether the live Chief still authorizes the recorded Pause, whose proxy must be owned by Pause and retain its USDS ward.",
       };
     },
   },
   {
-    id: "hat-approvals-bar",
-    label: "Chief.lift retains its strict-greater-than comparison",
+    id: "governance-runtime",
+    label: "Chief, Pause and PauseProxy retain their reviewed runtimes",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context);
-      const recorded = await code(context, "chief", baseline(context, "hat-approvals-bar"));
-      const observed = await code(context, "chief", blockNumber);
-      return { verdict: recorded === observed ? "holds" : "changed", recorded, observed, reason: "The pinned immutable Chief requires approvals[candidate] > approvals[hat], not a majority of the entire SKY supply; changed code needs source review" };
+      const read = (block: bigint) => Promise.all(["chief", "pause", "pause-proxy"].map(async (id) => ({
+        id, codeHash: await code(context, id, block),
+      })));
+      const recorded = await read(baseline(context, "governance-runtime"));
+      const observed = await read(blockNumber);
+      return { verdict: JSON.stringify(recorded) === JSON.stringify(observed) ? "holds" : "changed", recorded, observed, reason: "Code drift requires source review of the Chief election and the Pause scheduling, cancellation and execution gates." };
     },
   },
   {
@@ -294,7 +293,7 @@ const checks: readonly ScenarioCheck[] = [
       const previous = await readWeight(pin);
       const current = await readWeight(blockNumber);
       return {
-        verdict: current.approvalsWad === previous.approvalsWad ? "holds" : "changed",
+        verdict: current.hat === previous.hat && current.approvalsWad === previous.approvalsWad ? "holds" : "changed",
         recorded: { published: context.record.keyFigures.find((entry) => entry.label === "Approvals to beat")!.value, sourceBlock: pin.toString(), ...previous },
         observed: current,
         reason: "Exact approval-weight movement is informational, even if the rounded published figure is unchanged. Chief.lift requires strictly more than this live weight, not a frozen snapshot or a majority of supply.",
@@ -303,17 +302,15 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "pause-delay",
-    label: "DSPause delay and plot's earliest-eta enforcement",
+    label: "DSPause retains the reviewed 48-hour delay",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const seconds = condition(context, "pause-delay").match(/below ([\d,]+) seconds/)?.[1];
+      const seconds = condition(context, "pause-delay").match(/differs from ([\d,]+) seconds/)?.[1];
       if (!seconds) throw new Error("No exact recorded pause delay");
-      const minimum = BigInt(seconds.replaceAll(",", ""));
-      const pin = baseline(context, "pause-delay");
-      const recorded = { minimumDelaySeconds: minimum.toString(), code: await code(context, "pause", pin) };
+      const reviewed = BigInt(seconds.replaceAll(",", ""));
+      const recorded = { delaySeconds: reviewed.toString() };
       const actual = await client.readContract({ address: scenarioSourceAddress(context.record, "pause"), abi: ABI, functionName: "delay", blockNumber });
-      const observed = { delaySeconds: actual.toString(), code: await code(context, "pause", blockNumber) };
-      return { verdict: actual >= minimum && observed.code === recorded.code ? "holds" : "changed", recorded, observed, reason: "Unchanged recorded DSPause runtime enforces eta >= now + delay at plot and eta <= now at execution" };
+      return { verdict: actual === reviewed ? "holds" : "changed", recorded, observed: { delaySeconds: actual.toString() }, reason: "Any delay change outdates the stated notice and reopening window without closing either path. The timing code has a separate runtime check." };
     },
   },
   {
@@ -324,8 +321,9 @@ const checks: readonly ScenarioCheck[] = [
       const pin = baseline(context, "usds-holder-controls");
       const implementation = scenarioSourceAddress(context.record, "usds-impl").toLowerCase();
       const storage = await client.getStorageAt({ address: scenarioSourceAddress(context.record, "usds"), slot: IMPL_SLOT, blockNumber });
-      if (!storage) throw new Error("USDS implementation slot unavailable");
+      if (!storage || !/^0x0{24}[0-9a-f]{40}$/i.test(storage)) throw new Error("USDS implementation slot unavailable or malformed");
       const observedImplementation = `0x${storage.slice(-40)}`.toLowerCase();
+      if (observedImplementation === ZERO) throw new Error("USDS implementation slot is empty");
       if (observedImplementation !== implementation) return { verdict: "changed", recorded: implementation, observed: observedImplementation, reason: "USDS implementation changed; a human must inspect pause/freeze/blacklist/seizure and burn-allowance semantics before re-approval" };
       const recorded = { implementation, proxyCode: await code(context, "usds", pin), implementationCode: await code(context, "usds-impl", pin) };
       const observed = { implementation: observedImplementation, proxyCode: await code(context, "usds", blockNumber), implementationCode: await code(context, "usds-impl", blockNumber) };
@@ -334,11 +332,12 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "esm-can-fire",
+    kind: "observation",
     label: "ESM activation threshold against staked and potentially stakeable MKR",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const address = scenarioSourceAddress(context.record, "esm");
-      const pin = baseline(context, "esm-can-fire");
+      const pin = sourcePin(context, "esm");
       const readState = async (block: bigint): Promise<EsmState> => {
         const min = await client.readContract({ address, abi: ABI, functionName: "min", blockNumber: block });
         const staked = await client.readContract({ address, abi: ABI, functionName: "Sum", blockNumber: block });
@@ -377,22 +376,18 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "spell-veto",
-    label: "Queued-spell cancellation remains gated only to the Chief hat",
+    label: "DSPause has no separate owner with cancellation authority",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const pin = baseline(context, "spell-veto");
       const address = scenarioSourceAddress(context.record, "pause");
-      const recorded = { owner: ZERO, authority: scenarioSourceAddress(context.record, "chief").toLowerCase(), pauseCode: await code(context, "pause", pin), authorityCode: await code(context, "chief", pin) };
-      const observed = {
-        owner: (await client.readContract({ address, abi: ABI, functionName: "owner", blockNumber })).toLowerCase(),
-        authority: (await client.readContract({ address, abi: ABI, functionName: "authority", blockNumber })).toLowerCase(),
-        pauseCode: await code(context, "pause", blockNumber), authorityCode: await code(context, "chief", blockNumber),
-      };
-      return { verdict: observed.owner === recorded.owner && observed.authority === recorded.authority && observed.pauseCode === recorded.pauseCode && observed.authorityCode === recorded.authorityCode ? "holds" : "changed", recorded, observed, reason: "DSPause.drop is auth-gated; unchanged Chief.canCall permits only the current hat. A new owner/authority or runtime requires veto review" };
+      const observed = (await client.readContract({ address, abi: ABI, functionName: "owner", blockNumber })).toLowerCase();
+      return { verdict: observed === ZERO ? "holds" : "changed", recorded: ZERO, observed, reason: "An owner could cancel a spell independently of the hat. Review that defence if an owner is named." };
     },
   },
   {
     id: "vow-surplus",
+    kind: "figure",
+    recordField: { collection: "keyFigures", label: "Vow cushion at the pin" },
     label: "Vow credit against its recognised debt",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
@@ -403,47 +398,72 @@ const checks: readonly ScenarioCheck[] = [
         const debt = await client.readContract({ address, abi: ABI, functionName: "sin", args: [vow], blockNumber: block });
         return { credit, debt, net: credit - debt };
       };
-      const previous = await readBalances(baseline(context, "vow-surplus"));
+      const previous = await readBalances(sourcePin(context, "vow"));
       const current = await readBalances(blockNumber);
       const values = (state: VowBalances) => ({ creditRad: state.credit.toString(), recognisedDebtRad: state.debt.toString(), netRad: state.net.toString() });
-      return { verdict: current.net > 0n ? "changed" : "holds", recorded: values(previous), observed: values(current), reason: "Positive net credit needs review: the record supplies no numerical liquidation-gap threshold. Non-positive net credit is still no surplus; queued Sin is already included in Vat.sin and must not be added twice" };
+      return { verdict: current.net === previous.net ? "holds" : "changed", recorded: values(previous), observed: values(current), reason: "Net DAI credit is informational. Vat.sin already includes queued debt." };
+    },
+  },
+  {
+    id: "litepsm-halt-authority",
+    label: "The live Chief hat can still halt the LitePSM immediately",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const chief = scenarioSourceAddress(context.record, "chief");
+      const mom = scenarioSourceAddress(context.record, "lite-psm-mom");
+      const psm = scenarioSourceAddress(context.record, "lite-psm");
+      const recorded = { chiefLive: "1", authority: chief.toLowerCase(), momWard: "1" };
+      const observed = {
+        chiefLive: (await client.readContract({ address: chief, abi: ABI, functionName: "live", blockNumber })).toString(),
+        authority: (await client.readContract({ address: mom, abi: ABI, functionName: "authority", blockNumber })).toLowerCase(),
+        momWard: (await client.readContract({ address: psm, abi: ABI, functionName: "wards", args: [mom], blockNumber })).toString(),
+      };
+      return { verdict: JSON.stringify(recorded) === JSON.stringify(observed) ? "holds" : "changed", recorded, observed, reason: "The Mom must delegate authorization to the live Chief and retain its LitePSM ward. Routine hat rotations preserve this route." };
     },
   },
   {
     id: "litepsm-non-circle-usdc",
-    label: "LitePSM exit asset remains the recorded Circle USDC",
+    label: "LitePSM exit wiring and emergency-halt code match the reviewed deployment",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const psm = scenarioSourceAddress(context.record, "lite-psm");
       const wrapper = scenarioSourceAddress(context.record, "psm-wrapper");
-      const pin = sourcePin(context, "lite-psm");
+      const mom = scenarioSourceAddress(context.record, "lite-psm-mom");
+      const proxy = scenarioSourceAddress(context.record, "pause-proxy");
+      const pin = baseline(context, "litepsm-non-circle-usdc");
       const recorded = {
         gem: scenarioSourceAddress(context.record, "usdc").toLowerCase(), psm: psm.toLowerCase(),
-        psmCode: await code(context, "lite-psm", pin), wrapperCode: await code(context, "psm-wrapper", pin),
+        pocket: (await client.readContract({ address: psm, abi: ABI, functionName: "pocket", blockNumber: pin })).toLowerCase(),
+        momOwner: proxy.toLowerCase(), proxyWard: "1",
+        psmCode: await code(context, "lite-psm", pin), wrapperCode: await code(context, "psm-wrapper", pin), momCode: await code(context, "lite-psm-mom", pin),
       };
       const observed = {
         gem: (await client.readContract({ address: psm, abi: ABI, functionName: "gem", blockNumber })).toLowerCase(),
         wrapperGem: (await client.readContract({ address: wrapper, abi: ABI, functionName: "gem", blockNumber })).toLowerCase(),
         psm: (await client.readContract({ address: wrapper, abi: ABI, functionName: "psm", blockNumber })).toLowerCase(),
-        psmCode: await code(context, "lite-psm", blockNumber), wrapperCode: await code(context, "psm-wrapper", blockNumber),
+        pocket: (await client.readContract({ address: psm, abi: ABI, functionName: "pocket", blockNumber })).toLowerCase(),
+        momOwner: (await client.readContract({ address: mom, abi: ABI, functionName: "owner", blockNumber })).toLowerCase(),
+        proxyWard: (await client.readContract({ address: psm, abi: ABI, functionName: "wards", args: [proxy], blockNumber })).toString(),
+        psmCode: await code(context, "lite-psm", blockNumber), wrapperCode: await code(context, "psm-wrapper", blockNumber), momCode: await code(context, "lite-psm-mom", blockNumber),
       };
       return {
         verdict: observed.gem === recorded.gem && observed.wrapperGem === recorded.gem && observed.psm === recorded.psm
-          && observed.psmCode === recorded.psmCode && observed.wrapperCode === recorded.wrapperCode ? "holds" : "changed",
+          && observed.pocket === recorded.pocket && observed.momOwner === recorded.momOwner && observed.proxyWard === recorded.proxyWard
+          && observed.psmCode === recorded.psmCode && observed.wrapperCode === recorded.wrapperCode && observed.momCode === recorded.momCode ? "holds" : "changed",
         recorded, observed,
-        reason: "Establishes only the unchanged USDC-denominated exit path. Every transfer of this token retains its issuer dependency; a different sending address is not an independent issuer or a guarantee of replenishment.",
+        reason: "Drift requires reviewing the USDC exit route and which contract can reopen it.",
       };
     },
   },
   {
-    id: "litepsm-non-circle-usdc",
+    id: "litepsm-availability",
+    kind: "observation",
     label: "Pocket inventory remains the zero-fee cash-exit ceiling",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const psm = scenarioSourceAddress(context.record, "lite-psm");
       const usdc = scenarioSourceAddress(context.record, "usdc");
       const pocket = await client.readContract({ address: psm, abi: ABI, functionName: "pocket", blockNumber });
-      const previousPocket = await client.readContract({ address: psm, abi: ABI, functionName: "pocket", blockNumber: sourcePin(context, "lite-psm") });
       const balance = await client.readContract({ address: usdc, abi: ABI, functionName: "balanceOf", args: [pocket], blockNumber });
       const usdsSupply = await client.readContract({ address: scenarioSourceAddress(context.record, "usds"), abi: ABI, functionName: "totalSupply", blockNumber });
       const allowance = await client.readContract({ address: usdc, abi: ABI, functionName: "allowance", args: [pocket, psm], blockNumber });
@@ -451,37 +471,55 @@ const checks: readonly ScenarioCheck[] = [
       const paused = await client.readContract({ address: usdc, abi: ABI, functionName: "paused", blockNumber });
       const blacklisted = await client.readContract({ address: usdc, abi: ABI, functionName: "isBlacklisted", args: [pocket], blockNumber });
       const psmBlacklisted = await client.readContract({ address: usdc, abi: ABI, functionName: "isBlacklisted", args: [psm], blockNumber });
+      const wrapperBlacklisted = await client.readContract({ address: usdc, abi: ABI, functionName: "isBlacklisted", args: [scenarioSourceAddress(context.record, "psm-wrapper")], blockNumber });
       const vat = await client.readContract({ address: psm, abi: ABI, functionName: "vat", blockNumber });
       const live = await client.readContract({ address: vat, abi: ABI, functionName: "live", blockNumber });
-      const pin = sourcePin(context, "lite-psm");
-      const recorded = {
-        pocket: previousPocket.toLowerCase(),
-        toutWad: (await client.readContract({ address: psm, abi: ABI, functionName: "tout", blockNumber: pin })).toString(),
-        psmCode: await code(context, "lite-psm", pin), wrapperCode: await code(context, "psm-wrapper", pin),
-      };
+      const recorded = { toutWad: "0", paused: false, pocketBlacklisted: false, psmBlacklisted: false, wrapperBlacklisted: false, vatLive: "1" };
       const observed = {
         pocket: pocket.toLowerCase(), pocketUsdcBaseUnits: balance.toString(), allowanceUsdcBaseUnits: allowance.toString(),
         usdsSupplyWad: usdsSupply.toString(),
-        toutWad: tout.toString(), paused, pocketBlacklisted: blacklisted, psmBlacklisted, vatLive: live.toString(),
-        psmCode: await code(context, "lite-psm", blockNumber), wrapperCode: await code(context, "psm-wrapper", blockNumber),
+        toutWad: tout.toString(), paused, pocketBlacklisted: blacklisted, psmBlacklisted, wrapperBlacklisted, vatLive: live.toString(),
       };
       return {
-        verdict: observed.pocket === recorded.pocket && tout === 0n && recorded.toutWad === "0" && allowance >= balance
-          && !paused && !blacklisted && !psmBlacklisted && live === 1n && balance * 10n ** 12n < usdsSupply
-          && observed.psmCode === recorded.psmCode && observed.wrapperCode === recorded.wrapperCode ? "holds" : "changed",
+        verdict: tout === 0n && allowance >= balance && !paused && !blacklisted && !psmBlacklisted
+          && !wrapperBlacklisted && live === 1n && balance * 10n ** 12n < usdsSupply ? "holds" : "changed",
         recorded, observed,
-        reason: "Tests the reviewed pocket-only buyGem runtime, zero exit fee, sufficient pocket allowance, issuer/Vat availability and USDC inventory below USDS supply. The instantaneous inventory ceiling is conditional on a funded/approved holder and the USDS/join path; it guarantees neither future inflows, holder access nor post-capture solvency. A restriction makes inventory alone insufficient, while enough inventory to cover all USDS removes this particular binding bound.",
+        reason: "Reports zero-fee exit availability, pocket allowance and USDC inventory relative to USDS supply. Restrictions can make actual exit capacity lower than the balance.",
       };
+    },
+  },
+  {
+    id: "litepsm-wards",
+    label: "LitePSM ward roster retains the reviewed halt and reopen roles",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const pin = baseline(context, "litepsm-wards");
+      if (blockNumber < pin) throw new Error("LitePSM ward roster cannot be verified before its reviewed pin");
+      const psm = scenarioSourceAddress(context.record, "lite-psm");
+      const recorded = ["lite-psm-mom", "pause-proxy"].map((id) => scenarioSourceAddress(context.record, id).toLowerCase()).sort();
+      const wards = new Set(recorded);
+      for (let fromBlock = pin + 1n; fromBlock <= blockNumber; fromBlock += 5_000n) {
+        const toBlock = fromBlock + 4_999n < blockNumber ? fromBlock + 4_999n : blockNumber;
+        const logs = await client.getLogs({ address: psm, events: PSM_WARD_EVENTS, fromBlock, toBlock, strict: true });
+        for (const log of logs.sort((a, b) => Number(a.blockNumber - b.blockNumber) || a.logIndex - b.logIndex)) {
+          if (log.removed) throw new Error("Removed log in pinned LitePSM ward history");
+          const ward = log.args.usr.toLowerCase();
+          if (log.eventName === "Rely") wards.add(ward);
+          else wards.delete(ward);
+        }
+      }
+      const observed = [...wards].sort();
+      return { verdict: JSON.stringify(recorded) === JSON.stringify(observed) ? "holds" : "changed", recorded, observed, reason: "Replays ward events since the reviewed roster. An added ward could reopen the exit outside the reviewed governance route." };
     },
   },
   {
     id: "litepsm-cash-at-par",
     kind: "figure",
-    recordField: { collection: "keyFigures", label: "Cash available at par" },
+    recordField: { collection: "keyFigures", label: "USDC in the LitePSM pocket" },
     label: "LitePSM pocket balance against the published cash figure",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const published = context.record.keyFigures.find((entry) => entry.label === "Cash available at par")!.value;
+      const published = context.record.keyFigures.find((entry) => entry.label === "USDC in the LitePSM pocket")!.value;
       const match = published.match(/^([\d.]+)bn USDC$/);
       if (!match) throw new Error(`Cannot parse recorded cash figure: ${published}`);
       const psm = scenarioSourceAddress(context.record, "lite-psm");
@@ -515,7 +553,8 @@ const checks: readonly ScenarioCheck[] = [
     },
   },
   {
-    id: "litepsm-non-circle-usdc",
+    id: "litepsm-funding-independence",
+    kind: "observation",
     label: "Documentary independence of LitePSM replenishment",
     async run() {
       return {
@@ -525,17 +564,15 @@ const checks: readonly ScenarioCheck[] = [
     },
   },
   {
-    id: "book-look-through",
-    label: "Registered ilks and allocator vault/buffer identities against the record's pin",
+    id: "allocator-identities",
+    label: "Allocator vault and buffer identities against the reviewed pin",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context);
-      const previous = await inventory(context, sourcePin(context, "ils"));
-      const current = await inventory(context, blockNumber);
-      const recorded = { ilks: previous.ilks.map(name), allocators: previous.allocators };
-      const observed = { ilks: current.ilks.map(name), allocators: current.allocators };
+      const recorded = await allocatorAddresses(context, baseline(context, "allocator-identities"));
+      const observed = await allocatorAddresses(context, blockNumber);
       return {
         verdict: JSON.stringify(recorded) === JSON.stringify(observed) ? "holds" : "changed", recorded, observed,
-        reason: "Tests the chain-visible inventory of registered ilks and Chainlog allocator vault/buffer addresses only. New, removed or replaced entries require renewed look-through; unchanged entries do not establish named underlying assets. Unregistered positions and within-allocator deployments remain outside this enumeration.",
+        reason: "New, removed or replaced Chainlog vault/buffer entries require renewed look-through. Ilk roster movement is reported with the shared-book figure.",
       };
     },
   },
@@ -575,6 +612,7 @@ const checks: readonly ScenarioCheck[] = [
   },
   {
     id: "book-look-through",
+    kind: "observation",
     label: "Documentary reconciliation of Spark, Bloom and Grove deployments",
     async run() {
       return {

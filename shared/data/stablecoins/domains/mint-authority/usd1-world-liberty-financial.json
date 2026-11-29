@@ -65,18 +65,22 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
-        "timelockDelaySec": 259200,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-10-01",
-        "observedBlock": 26095806,
+        "observedAt": "2026-11-29",
+        "observedBlock": 26521795,
         "sources": [
           {
             "label": "Ethereum USD1 contract",
             "url": "https://etherscan.io/address/0x8d0D000Ee44948FC98c9B98A4FA4921476f08B0d#readProxyContract"
+          },
+          {
+            "label": "USD1 TokenGovernor verified source (Blockscout)",
+            "url": "https://eth.blockscout.com/address/0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2?tab=contract"
           }
         ],
-        "evidence": "At Ethereum block 26095806, USD1 owner() returned this controller, defaultAdmin() returned Safe 0x0d190b74308669e8f4fe7dbce3466169b285289d, and defaultAdminDelay() returned 259200 seconds. The prior bytecode-size observation at block 25294739 is historical."
+        "evidence": "At Ethereum block 26521795 (2026-11-29 15:25:11 UTC), USD1 owner() returned this TokenGovernor, defaultAdmin() returned 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d with no pending transfer, defaultAdminDelay() returned 259200 seconds and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE. MINTER_ROLE members were the Safe, 0x0f33afb00334EA05F6f0E64fC919920eCd4Bd16C and 0x87E0017503560A655309c470666645472c66246e. The verified source inherits OpenZeppelin AccessControlDefaultAdminRules: the 259,200-second delay applies only to handing over the default-admin role, while grantRole for MINTER_ROLE executes immediately for the default admin. The controller mints immediately after its role and checker conditions, so no timelock applies to native issuance. The earlier block 26095806 and 25294739 observations are historical."
       },
       {
         "chain": "ethereum",
@@ -90,7 +94,7 @@
         "directMintAbility": "can-authorize",
         "threshold": 3,
         "signerCount": 6,
-        "timelockDelaySec": 259200,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
@@ -107,16 +111,23 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
           "masterCopy": "0x41675C099F32341bf84BFc5382aF534df5C7461a",
-          "observedBlock": 25294739,
-          "source": "safe-api"
+          "observedBlock": 26521795,
+          "observedAt": "2026-11-29",
+          "source": "onchain"
         },
         "sources": [
           {
             "label": "Safe API snapshot",
             "url": "https://api.safe.global/tx-service/eth/api/v1/safes/0x0D190B74308669E8f4fE7DBCe3466169B285289d"
+          },
+          {
+            "label": "USD1 TokenGovernor verified source (Blockscout)",
+            "url": "https://eth.blockscout.com/address/0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2?tab=contract"
           }
         ],
-        "evidence": "At Ethereum block 25294739, controller defaultAdmin() returned this Safe (confirmed). Safe API: threshold=3, 6 owners, modules=[], guard=zero, masterCopy=0x41675C (Gnosis Safe 1.4.1). Also holds MINTER_ROLE on the controller directly."
+        "evidence": "At Ethereum block 26521795, controller defaultAdmin() returned this Safe and hasRole(MINTER_ROLE, Safe) returned true. Safe reads: getThreshold() = 3, six getOwners() entries, getModulesPaginated() empty, zero guard slot, fallback handler 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99 and singleton 0x41675C099F32341bf84BFc5382aF534df5C7461a (VERSION 1.4.1). The 3-of-6 Safe is the current default admin and already holds native MINTER_ROLE. It can grant MINTER_ROLE without the 259,200-second default-admin handover delay, which applies only to transferring the default-admin role.",
+        "observedAt": "2026-11-29",
+        "observedBlock": 26521795
       },
       {
         "chain": "ethereum",
@@ -205,11 +216,11 @@
         "role": "direct-minter",
         "authorityType": "contract",
         "directMintAbility": "direct",
-        "timelockDelaySec": 259200,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "not-applicable",
-        "observedAt": "2026-08-16",
-        "observedBlock": 116349979,
+        "observedAt": "2026-11-29",
+        "observedBlock": 136446063,
         "failureDomainKeys": [
           "contract:bsc:0xee9b1a09aedaced9dcda74964ea447feb93861c2"
         ],
@@ -221,9 +232,13 @@
           {
             "label": "World Liberty Financial USD1 contract addresses",
             "url": "https://docs.worldlibertyfinancial.com/usd1-token/contract-addresses"
+          },
+          {
+            "label": "USD1 TokenGovernor verified source (Blockscout)",
+            "url": "https://eth.blockscout.com/address/0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2?tab=contract"
           }
         ],
-        "evidence": "At BNB block 116349979 (2026-08-16 22:10:15 UTC), the USD1 deployment at 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d returned owner() = TokenGovernor 0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2. Its independent controller has native MINTER_ROLE members separate from the BNB CCIP pool's BRIDGE_MINTER_OR_BURNER_ROLE, establishing an issuer-native issuance path."
+        "evidence": "At BNB block 136446063 (2026-11-29 15:25:24 UTC), the USD1 deployment at 0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d returned owner() = TokenGovernor 0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2. defaultAdmin() returned 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d with no pending transfer, defaultAdminDelay() returned 259200 seconds and getRoleAdmin(MINTER_ROLE) returned DEFAULT_ADMIN_ROLE. Native MINTER_ROLE members were the Safe, 0x2ce40f5C4ca78337F281d85245a4977d4aB5eef1 and 0x8217fb24d076D71864EB69684de2024c3c111151, separate from the BNB CCIP pool's BRIDGE_MINTER_OR_BURNER_ROLE. The 259,200-second delay applies only to handing over the default-admin role; the controller mints immediately after its role and checker conditions. The block 116349979 observation is historical."
       },
       {
         "chain": "bsc",
@@ -237,29 +252,29 @@
         "directMintAbility": "can-authorize",
         "threshold": 3,
         "signerCount": 6,
-        "timelockDelaySec": 259200,
+        "timelockDelaySec": 0,
         "canRaiseCap": true,
         "modulesOrGuardsStatus": "none-detected",
         "safe": {
           "owners": [
             "0xCa09699CA19324C42884A5C88805E715F48A24B1",
             "0x12F9FAcFa1a3F1658c060795083aF4B07A9a2ff7",
-            "0xb9019Fd4503C90f524EEc0807A80e4C8f3eB38Cd",
-            "0x99c9f601100ddC6DEbF6d24Fc1A8CD673cD53a3C",
             "0x74c6551dEFb2E44fe888ED23818986D4FcE23DEa",
+            "0x99c9f601100ddC6DEbF6d24Fc1A8CD673cD53a3C",
+            "0xb9019Fd4503C90f524EEc0807A80e4C8f3eB38Cd",
             "0x03E798b42d81D8328041de1e3294545b701550f0"
           ],
           "threshold": 3,
           "enabledModules": [],
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99",
-          "masterCopy": "0x41675C099F32341bf84BFc5382aF534df5C7461a",
-          "observedBlock": 116349979,
-          "observedAt": "2026-08-16",
-          "source": "safe-api"
+          "masterCopy": "0x29fcB43b46531BcA003ddC8FCB67FFE91900C762",
+          "observedBlock": 136446063,
+          "observedAt": "2026-11-29",
+          "source": "onchain"
         },
-        "observedAt": "2026-08-16",
-        "observedBlock": 116349979,
+        "observedAt": "2026-11-29",
+        "observedBlock": 136446063,
         "failureDomainKeys": [
           "safe:bsc:0x0d190b74308669e8f4fe7dbce3466169b285289d"
         ],
@@ -271,9 +286,13 @@
           {
             "label": "BNB USD1 token explorer record",
             "url": "https://bscscan.com/address/0x8d0D000Ee44948FC98c9B98A4FA4921476f08B0d#code"
+          },
+          {
+            "label": "USD1 TokenGovernor verified source (Blockscout)",
+            "url": "https://eth.blockscout.com/address/0xee9b1a09AEdAceD9DCdA74964eA447fEB93861C2?tab=contract"
           }
         ],
-        "evidence": "At BNB block 116349979, the BNB TokenGovernor defaultAdmin is the same 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d, with empty modules and zero guard/module guard in the Safe snapshot. Its 259200-second default-admin delay governs native MINTER_ROLE administration; the BNB CCIP pool is not a native minter."
+        "evidence": "At BNB block 136446063, the BNB TokenGovernor defaultAdmin() is the same 3-of-6 Safe 0x0D190B74308669E8f4fE7DBCe3466169B285289d and hasRole(MINTER_ROLE, Safe) returned true. Safe reads: getThreshold() = 3, the same six owners, getModulesPaginated() empty, zero guard slot, fallback handler 0xfd0732Dc9E303f09fCEf3a7388Ad10A83459Ec99 and singleton 0x29fcB43b46531BcA003ddC8FCB67FFE91900C762 (VERSION 1.4.1; the prior snapshot copied the Ethereum singleton). The Safe is the current default admin and already holds native MINTER_ROLE. It can grant MINTER_ROLE without the 259,200-second default-admin handover delay, which applies only to transferring the default-admin role. The BNB CCIP pool is not a native minter."
       },
       {
         "chain": "bsc",

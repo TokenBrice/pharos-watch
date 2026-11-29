@@ -62,7 +62,7 @@
         "deploymentRefs": [
           "polygon:0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb"
         ],
-        "capDescription": "CollateralToken.wrap() accepts only USDC or USDC.e, mints the requested amount, and transfers the same amount of pre-deposited collateral to the immutable vault within the same atomic transaction.",
+        "capDescription": "CollateralToken.wrap() accepts only USDC or USDC.e, mints the requested amount, and transfers the same amount of pre-deposited collateral to the vault within the same atomic transaction. The vault is an upgradeable ERC-1967 Circle SingleOwnerMSCA account whose native owner is the 12-hour Timelock.",
         "canRaiseCap": false,
         "modulesOrGuardsStatus": "present",
         "observedAt": "2026-10-01",
@@ -75,9 +75,13 @@
           {
             "label": "Polygon Blockscout - CollateralOnramp",
             "url": "https://polygon.blockscout.com/address/0x93070a847efEf7F70739046A929D47a521F5B8ee"
+          },
+          {
+            "label": "Polygonscan - pUSD vault SingleOwnerMSCA implementation",
+            "url": "https://polygonscan.com/address/0xd206ac7fef53d83ed4563e770b28dba90d0d9ec8#code"
           }
         ],
-        "evidence": "At Polygon block 94755001, token rolesOf(onramp) returned 2 and owner() returned Timelock 0x47ebfac3353314c788b96cdcbf41daadfe03629c. Correct EIP-1967 implementation and admin slots were zero. The verified immutable onramp transfers collateral from the caller to PUSD before calling wrap(); the current token implementation atomically mints and forwards that amount to VAULT. The onramp's per-asset pause surface remains present; USDC.e was unpaused."
+        "evidence": "At Polygon block 94755001, token rolesOf(onramp) returned 2 and owner() returned Timelock 0x47ebfac3353314c788b96cdcbf41daadfe03629c. Correct EIP-1967 implementation and admin slots were zero. The verified immutable onramp transfers collateral from the caller to PUSD before calling wrap(); the current token implementation atomically mints and forwards that amount to VAULT. The onramp's per-asset pause surface remains present; USDC.e was unpaused. At Polygon block 98174204 (2026-11-29 15:39:47 UTC), PUSD VAULT() returned 0xC417fD8E9661c0d2120B64a04Bb3278C17E99DB1, an ERC-1967 proxy whose implementation slot resolves to verified Circle SingleOwnerMSCA 0xd206ac7fef53d83ed4563e770b28dba90d0d9ec8. getNativeOwner() returned Timelock 0x47ebfac3353314c788b96cdcbf41daadfe03629c and getInstalledPlugins() returned none. upgradeTo and upgradeToAndCall are gated by native-function validation, so the vault is not immutable."
       },
       {
         "label": "Polymarket CollateralOfframp",
@@ -245,12 +249,12 @@
         "modulesOrGuardsStatus": "present",
         "safe": {
           "owners": [
+            "0x9c23eddf6f2a0fd7b738b1c4a1de35b84292f8f9",
             "0x3b0dfce5306c98789533e22e61f8102ab00985cb",
-            "0xdccd5d77a0d15ba3c6a5904869a266181a8f3a33",
             "0x687c423646a4fae6561908cfc28265f73f95b32f",
-            "0xdba96793a909415b0748f48626cf207b7e1a887f",
-            "0xd4848efd79bd87b54f499bd087810e9f6dab9ff1",
-            "0xd09b1e6f140fc3d602ad9984a4de5005d9f5279e",
+            "0xb6844b24aebb393fa43b428b5d1f1fb8912683e6",
+            "0x9d3979d4dd59d332c0294484327363c85205619d",
+            "0x54417dfe4fdffb84170fc108e20bae5fbd01be8c",
             "0x00447a08bf275b7fb3d5d832387a54be1090d281"
           ],
           "threshold": 3,
@@ -258,11 +262,12 @@
           "guard": "0x0000000000000000000000000000000000000000",
           "fallbackHandler": "0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4",
           "version": "1.3.0",
-          "observedBlock": 94755196,
+          "observedBlock": 98174204,
+          "observedAt": "2026-11-29",
           "source": "onchain"
         },
-        "observedAt": "2026-10-01",
-        "observedBlock": 94755196,
+        "observedAt": "2026-11-29",
+        "observedBlock": 98174204,
         "sources": [
           {
             "label": "Polygon Blockscout - Polymarket governance Safe",
@@ -277,7 +282,7 @@
             "url": "https://polygon.blockscout.com/address/0xc011a7e12a19f7b1f670d46f03b03f3342e82dfb"
           }
         ],
-        "evidence": "At Polygon block 94755001, the token owner remained Timelock 0x47ebfac3353314c788b96cdcbf41daadfe03629c; minDelay() returned 43200, and admin, proposer, executor, and canceller roleHolders(uint256) each returned only this Safe. At block 94755196, Safe getThreshold() returned 3 and getOwners() returned seven addresses, including new owner 0x3b0dfce5306c98789533e22e61f8102ab00985cb. No enabled modules were returned; guard storage was zero; fallback-handler storage was 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4. VERSION() remained 1.3.0. The previous 3-of-6 and zero-fallback descriptions are stale."
+        "evidence": "At Polygon block 98174204 (2026-11-29 15:39:47 UTC), PUSD owner() returned Timelock 0x47ebfac3353314c788b96cdcbf41daadfe03629c, which is also the native owner of the pUSD vault. Safe getThreshold() returned 3 and getOwners() returned seven addresses; 0x9c23eddf…f8f9, 0xb6844b24…83e6, 0x9d3979d4…619d and 0x54417dfe…be8c replaced 0xdccd5d77…3a33, 0xdba96793…887f, 0xd4848efd…9ff1 and 0xd09b1e6f…279e from the block 94755196 owner set. getModulesPaginated() returned no modules, guard storage was zero, fallback-handler storage was 0xf48f2b2d2a534e402487b3ee7c18c33aec0fe5e4 and VERSION() was 1.3.0. At the same block, Timelock minDelay() returned 43200 and roleHolders(0) through roleHolders(3) (admin, proposer, executor and canceller) each returned only this Safe; roleHolders(4) was empty."
       },
       {
         "label": "Polymarket PermissionedRamp (witness-gated wrapper)",

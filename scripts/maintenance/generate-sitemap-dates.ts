@@ -18,9 +18,11 @@ import { assertFullGitHistory } from "../lib/git-history.mts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { loadPerCoinStablecoinEntries } from "../lib/stablecoin-catalog-sources";
 import {
+  collectFailureScenarioPublicationDates,
   collectStablecoinDetailDates,
   latestIso,
   STABLECOIN_DETAIL_CONTENT_REVISED_AT,
+  type FailureScenarioRevision,
 } from "../lib/sitemap-detail-dates";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
@@ -32,6 +34,7 @@ import {
   selectStablecoinTaxonomyCohorts,
 } from "../../src/lib/stablecoin-taxonomy-urls";
 import { getActiveChainIds } from "../../shared/lib/chains";
+import { isRecord } from "../../shared/lib/type-guards";
 import {
   METHODOLOGY_CHANGELOG_REGISTRY,
 } from "../../shared/lib/methodology-versions/registry";
@@ -51,6 +54,10 @@ const OUTPUT = join(__dirname, "../../src/generated/sitemap-dates.json");
 const OUTPUT_TYPES = join(__dirname, "../../src/generated/sitemap-dates.json.d.ts");
 
 const GIT_LOG_MARKER = "--PHAROS-SITEMAP-COMMIT--";
+// A commit carrying this exact message line changed no page content (a
+// refactor of a date source), so it must not move a published date.
+const SKIP_UNCHANGED_COMMITS = ["--invert-grep", "--grep=^Sitemap-Date: unchanged$"];
+const FAILURE_SCENARIOS_PATH = "data/failure-scenarios.json";
 
 interface GitDateIndex {
   fileDates: Map<string, string>;
@@ -59,18 +66,40 @@ interface GitDateIndex {
 
 let gitDateIndex: GitDateIndex | undefined;
 
+function git(args: readonly string[]): string {
+  return execFileSync("git", args, { cwd: REPO_ROOT, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 });
+}
+
+/** Every committed revision of the scenario file, newest first. */
+function loadFailureScenarioRevisions(): FailureScenarioRevision[] {
+  return git(["log", ...SKIP_UNCHANGED_COMMITS, "--format=%H %aI", "--", FAILURE_SCENARIOS_PATH])
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => {
+      const [sha, date] = line.split(" ");
+      const scenarios: unknown = JSON.parse(git(["show", `${sha}:${FAILURE_SCENARIOS_PATH}`]));
+      if (!isRecord(scenarios)) {
+        throw new Error(`[sitemap-dates] ${FAILURE_SCENARIOS_PATH} at ${sha} is not an object keyed by coin ID.`);
+      }
+      return { date: date!, scenarios };
+    });
+}
+
+/**
+ * Git arguments for the newest commit that edited a coin file's top-level
+ * `status` line, the lifecycle that admits a dossier (and so its scenario) to
+ * the hub. Nested `status` fields sit deeper and never match.
+ */
+export function lifecycleChangeLogArgs(coinFiles: readonly string[]): string[] {
+  return ["log", ...SKIP_UNCHANGED_COMMITS, '-G^  "status":', "-1", "--format=%aI", "--", ...coinFiles];
+}
+
 function toGitPath(path: string): string {
   return relative(REPO_ROOT, path).replaceAll("\\", "/");
 }
 
 function loadGitDateIndex(): GitDateIndex {
-  const output = execFileSync(
-    "git",
-    // A commit carrying this exact message line changed no page content (a
-    // refactor of a date source), so it must not move a published date.
-    ["log", "--invert-grep", "--grep=^Sitemap-Date: unchanged$", `--format=${GIT_LOG_MARKER}%aI`, "--name-only", "--", ...GIT_DATE_SCAN_PATHS],
-    { cwd: REPO_ROOT, encoding: "utf-8", maxBuffer: 64 * 1024 * 1024 },
-  );
+  const output = git(["log", ...SKIP_UNCHANGED_COMMITS, `--format=${GIT_LOG_MARKER}%aI`, "--name-only", "--", ...GIT_DATE_SCAN_PATHS]);
   const fileDates = new Map<string, string>();
   const changedPaths: GitDateIndex["changedPaths"] = [];
   let currentDate: string | null = null;
@@ -148,6 +177,7 @@ function walkPages(dir: string, prefix: string, dates: Record<string, string>): 
 function addStablecoinDetailDates(
   dates: Record<string, string>,
   entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
+  scenarioDates: Readonly<Record<string, string>>,
 ): void {
   Object.assign(
     dates,
@@ -156,8 +186,24 @@ function addStablecoinDetailDates(
       getLastModified,
       STABLECOIN_DETAIL_CONTENT_REVISED_AT,
       REPO_ROOT,
+      scenarioDates,
     ),
   );
+}
+
+/**
+ * The hub lists approved scenarios of active or frozen coins, so a lifecycle
+ * edit to a coin that has ever published a scenario (every such coin has a
+ * scenario date) can change the list without touching the scenario file.
+ */
+function lastScenarioLifecycleChange(
+  entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
+  scenarioDates: Readonly<Record<string, string>>,
+): string[] {
+  const coinFiles = entries.filter((entry) => Object.hasOwn(scenarioDates, entry.id)).map((entry) => entry.file);
+  if (coinFiles.length === 0) return [];
+  const date = git(lifecycleChangeLogArgs(coinFiles)).trim();
+  return date ? [date] : [];
 }
 
 function addCaseStudyDates(dates: Record<string, string>): void {
@@ -250,11 +296,13 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   const activeCoins = coins.filter(isActiveStablecoinMeta);
   const preLaunchCoins = coins.filter(isPreLaunchStablecoinMeta);
 
+  const scenarioDates = collectFailureScenarioPublicationDates(loadFailureScenarioRevisions());
+
   const dates: Record<string, string> = {};
   walkPages(APP_DIR, "/", dates);
   // walkPages only descends into directories; the root page owns "/".
   dates["/"] = getLastModified(join(APP_DIR, "page.tsx"));
-  addStablecoinDetailDates(dates, entries);
+  addStablecoinDetailDates(dates, entries, scenarioDates);
   addCaseStudyDates(dates);
   addBlogDates(dates);
   addMethodologyChangelogDates(dates);
@@ -267,10 +315,12 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   // its dateModified from this entry — not only when the hub page.tsx does.
   dates["/learn/mechanisms/"] = getLastModified(join(APP_DIR, "learn/mechanisms"));
   // Failure-scenario withdrawals or edits in `data/failure-scenarios.json` must
-  // also move `/learn/scenarios/` even when no newer `reviewedAt` remains.
+  // also move `/learn/scenarios/` even when no newer `reviewedAt` remains, and
+  // so must a lifecycle edit that drops or restores a listed coin.
   dates["/learn/scenarios/"] = latestIso(
     getLastModified(join(APP_DIR, "learn/scenarios/page.tsx")),
-    getLastModified(join(REPO_ROOT, "data/failure-scenarios.json")),
+    getLastModified(join(REPO_ROOT, FAILURE_SCENARIOS_PATH)),
+    ...lastScenarioLifecycleChange(entries, scenarioDates),
   );
 
   syncGeneratedArtifacts({

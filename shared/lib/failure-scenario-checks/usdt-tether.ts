@@ -1,7 +1,7 @@
-import { keccak256, parseAbi, zeroAddress } from "viem";
+import { formatUnits, keccak256, parseAbi, zeroAddress } from "viem";
 import type { Address } from "viem";
 import type { ScenarioCheck, ScenarioCheckContext, ScenarioCheckValue } from "./context";
-import { requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
+import { memoizeRead, requireScenarioChain, scenarioDocumentWatch, scenarioSourceAddress } from "./context";
 
 const abi = parseAbi([
   "function owner() view returns (address)",
@@ -12,6 +12,7 @@ const abi = parseAbi([
   "function basisPointsRate() view returns (uint256)",
   "function maximumFee() view returns (uint256)",
   "function decimals() view returns (uint256)",
+  "function totalSupply() view returns (uint256)",
 ]);
 
 function baselineBlock(context: ScenarioCheckContext): bigint {
@@ -24,68 +25,100 @@ function compare(observed: ScenarioCheckValue, recorded: ScenarioCheckValue, rea
   return { verdict: JSON.stringify(observed) === JSON.stringify(recorded) ? "holds" as const : "changed" as const, observed, recorded, reason };
 }
 
-async function codeHash(context: ScenarioCheckContext, address: Address, blockNumber: bigint): Promise<string> {
+async function codeHash(context: ScenarioCheckContext, address: Address, blockNumber: bigint) {
   const { client } = requireScenarioChain(context);
   const code = await client.getBytecode({ address, blockNumber });
-  if (!code || code === "0x") throw new Error(`No contract code at ${address}, block ${blockNumber}`);
-  return keccak256(code);
+  return code && code !== "0x" ? keccak256(code) : null;
 }
 
-async function redirectPath(context: ScenarioCheckContext, blockNumber: bigint) {
-  const { client } = requireScenarioChain(context);
-  const token = scenarioSourceAddress(context.record, "token");
-  const owner = await client.readContract({ address: token, abi, functionName: "owner", blockNumber });
-  return {
-    owner: owner.toLowerCase(),
-    tokenCodeHash: await codeHash(context, token, blockNumber),
-    ownerCodeHash: await codeHash(context, owner, blockNumber),
-  };
+function redirectPath(context: ScenarioCheckContext, blockNumber: bigint) {
+  return memoizeRead(context, `USDT redirect path at ${blockNumber}`, async () => {
+    const { client } = requireScenarioChain(context);
+    const token = scenarioSourceAddress(context.record, "token");
+    const owner = await client.readContract({ address: token, abi, functionName: "owner", blockNumber });
+    return {
+      owner: owner.toLowerCase() as Address,
+      tokenCodeHash: await codeHash(context, token, blockNumber),
+      ownerCodeHash: await codeHash(context, owner, blockNumber),
+    };
+  });
 }
 
 const checks: readonly ScenarioCheck[] = [
   {
     id: "owner-threshold",
-    label: "Ethereum owner, multisig threshold and signer set",
+    label: "Reviewed issuer wallet owns the token and three confirmations still suffice",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
-      const token = scenarioSourceAddress(context.record, "token");
-      const owner = await client.readContract({ address: token, abi, functionName: "owner", blockNumber });
-      const recordedOwner = scenarioSourceAddress(context.record, "owner-wallet");
-      const thresholdFigure = context.record.keyFigures.find((entry) => entry.sourceIds.includes("owner-wallet") && /^\d+ of \d+$/.test(entry.value));
-      const threshold = thresholdFigure?.value.match(/^(\d+) of (\d+)$/);
-      if (!threshold) return { verdict: "unavailable", reason: "Recorded Ethereum issuer signing threshold is missing" };
-      const recordedSigners = await client.readContract({ address: recordedOwner, abi, functionName: "getOwners", blockNumber: baselineBlock(context) });
-      const recorded = { owner: recordedOwner.toLowerCase(), codePresent: true, required: threshold[1], signerCount: Number(threshold[2]), signers: recordedSigners.map((address) => address.toLowerCase()).sort() };
-      const code = await client.getBytecode({ address: owner, blockNumber });
-      const codePresent = !!code && code !== "0x";
-      if (owner.toLowerCase() !== recordedOwner.toLowerCase() || !codePresent) {
-        return { verdict: "changed", observed: { owner: owner.toLowerCase(), codePresent }, recorded, reason: "The recorded issuer multisig no longer owns the token, or its code is absent" };
+      const path = await redirectPath(context, blockNumber);
+      const baseline = await redirectPath(context, baselineBlock(context));
+      if (!baseline.ownerCodeHash) {
+        return { verdict: "unavailable", reason: "The evidence-pin token owner has no contract code, so the reviewed issuer wallet cannot be confirmed." };
       }
-      const required = await client.readContract({ address: owner, abi, functionName: "required", blockNumber });
-      const signers = await client.readContract({ address: owner, abi, functionName: "getOwners", blockNumber });
-      return compare({ owner: owner.toLowerCase(), codePresent, required: required.toString(), signerCount: signers.length, signers: signers.map((address) => address.toLowerCase()).sort() }, recorded);
+      const pathDrift = compare(path, baseline, "The reviewed issuer wallet no longer owns Ethereum USDT, or the token or wallet runtime differs; three confirmations may no longer reach a redirect.");
+      if (pathDrift.verdict === "changed") return pathDrift;
+      const threshold = context.record.keyFigures.find((entry) => entry.label === "Ethereum issuer signing threshold")?.value.match(/^(\d+) of \d+$/);
+      if (!threshold) return { verdict: "unavailable", reason: "Recorded Ethereum issuer signing threshold is missing" };
+      const required = await client.readContract({ address: path.owner, abi, functionName: "required", blockNumber });
+      if (required < 1n) return { verdict: "unavailable", reason: "Issuer wallet reported an invalid zero threshold" };
+      return {
+        verdict: required > BigInt(threshold[1]) ? "changed" : "holds",
+        observed: { required: required.toString() },
+        recorded: { maximumRequired: threshold[1] },
+      };
     },
   },
   {
     id: "redirect-delay",
-    label: "Redirect delay or independent veto",
+    label: "Immediate redirect path: token owner and runtimes",
     async run(context) {
       const { blockNumber } = requireScenarioChain(context);
-      // The verified, non-proxy token and legacy wallet execute deprecate on the
-      // threshold confirmation. Any owner/code change invalidates that proof.
-      return compare(await redirectPath(context, blockNumber), await redirectPath(context, baselineBlock(context)), "Compare the entire immediate redirect path with the source-reviewed evidence pin; code drift needs manual delay/veto review");
+      // Neither the token nor the wallet is a proxy, so a delay, veto or replacement
+      // check can only enter through a new owner or new runtime: any drift fails closed.
+      return compare(await redirectPath(context, blockNumber), await redirectPath(context, baselineBlock(context)),
+        "Owner or runtime drift is the only route for a delay, veto or replacement check to enter this path; review the new path before deciding the falsifier is met.");
+    },
+  },
+  {
+    id: "signer-set",
+    label: "Issuer wallet signer roster",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const wallet = scenarioSourceAddress(context.record, "owner-wallet");
+      async function roster(at: bigint) {
+        const signers = await client.readContract({ address: wallet, abi, functionName: "getOwners", blockNumber: at });
+        if (signers.length === 0) throw new Error("Issuer wallet returned an empty signer roster");
+        return signers.map((address) => address.toLowerCase()).sort();
+      }
+      return compare(await roster(blockNumber), await roster(baselineBlock(context)));
     },
   },
   {
     id: "replacement-compatibility",
-    label: "Undeprecated token, zero replacement and unchanged settlement logic",
+    label: "Legacy token deprecation and replacement pointer",
     async run(context) {
       const { client, blockNumber } = requireScenarioChain(context);
       const token = scenarioSourceAddress(context.record, "token");
       const deprecated = await client.readContract({ address: token, abi, functionName: "deprecated", blockNumber });
       const upgradedAddress = await client.readContract({ address: token, abi, functionName: "upgradedAddress", blockNumber });
-      const recordedHash = await codeHash(context, token, baselineBlock(context));
-      return compare({ deprecated, upgradedAddress: upgradedAddress.toLowerCase(), tokenCodeHash: await codeHash(context, token, blockNumber) }, { deprecated: false, upgradedAddress: zeroAddress, tokenCodeHash: recordedHash }, "The recorded legacy source has no replacement compatibility validation or independent settlement path");
+      return compare({ deprecated, upgradedAddress: upgradedAddress.toLowerCase() },
+        { deprecated: false, upgradedAddress: zeroAddress }, "Review the active replacement before relying on the original settlement path.");
+    },
+  },
+  {
+    id: "ethereum-supply",
+    kind: "figure",
+    recordField: { collection: "keyFigures", label: "Ethereum contract supply" },
+    label: "Ethereum USDT totalSupply",
+    async run(context) {
+      const { client, blockNumber } = requireScenarioChain(context);
+      const token = scenarioSourceAddress(context.record, "token");
+      async function supply(at: bigint) {
+        const supply = await client.readContract({ address: token, abi, functionName: "totalSupply", blockNumber: at });
+        const decimals = await client.readContract({ address: token, abi, functionName: "decimals", blockNumber: at });
+        return formatUnits(supply, Number(decimals));
+      }
+      return compare(await supply(blockNumber), await supply(baselineBlock(context)), "Contract units include treasury and bridge inventory.");
     },
   },
   {
@@ -107,7 +140,7 @@ const checks: readonly ScenarioCheck[] = [
         const maxFee = BigInt(caps![2]) * 10n ** decimals;
         return { basisPointsRate: rate.toString(), maximumFee: maximumFee.toString(), decimals: decimals.toString(), maximumRateCap: maxRate.toString(), maximumFeeCap: maxFee.toString(), withinCaps: rate <= maxRate && maximumFee <= maxFee, tokenCodeHash: await codeHash(context, token, at) };
       }
-      return compare(await fees(blockNumber), await fees(baselineBlock(context)), "setParams enforces newBasisPoints < 20 and newMaxFee < 50; even within-cap fee changes require review");
+      return compare(await fees(blockNumber), await fees(baselineBlock(context)), "The reviewed legacy runtime limits transfer fees to 19 basis points and 49 USDT.");
     },
   },
   scenarioDocumentWatch("independent-recovery", "Independent guaranteed recovery",

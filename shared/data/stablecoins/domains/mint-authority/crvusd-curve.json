@@ -85,13 +85,13 @@
             "position": "ethereum:26300200",
             "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
             "runtimeIdentity": "keccak256:0x0d3f87cb418b8edf6536a6e3fe9e03d96590802dfec656106027e82d97da176a",
-            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79."
+            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1 (factory.admin() from block 26300155; 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79 until block 26300154)."
           },
           "observedState": {
             "position": "ethereum:26300200",
             "hash": "0x5e82f30b5281d550458cee26f2cc41e229c41b8b762b986a193ec7570ff8cb09",
             "runtimeIdentity": "keccak256:0x0d3f87cb418b8edf6536a6e3fe9e03d96590802dfec656106027e82d97da176a",
-            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79."
+            "signerIdentity": "Governance execution: 0xe478de485ad2fe566d49342cbd03e49ed7db3356 -> 0x40907540d8a6c65c637785e8f8b742ae6b0b9968 -> 0xeda020b067872717901916a3b8c724c21f6080d1 (factory.admin() from block 26300155; 0xb7400d2ea0f6dc1d7b153aa430b9e572f28afb79 until block 26300154)."
           },
           "authorityBinding": {
             "graphId": "crvusd-authority-v1005",

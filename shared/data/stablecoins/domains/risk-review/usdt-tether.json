@@ -1691,7 +1691,7 @@
         "semantics": "native-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Tether's supported-protocols page lists this exact Liquid asset id as its USDt integration path, and Blockstream's Liquid API resolves it as Tether USD (precision 8) with issuer entity tether.to, a live reissuance token and issuance at block 365526 (2026-10-30). Tether issues and reissues the asset directly on Liquid; no bridge contract or representation wrapper exists on this chain. Issuer key custody and reissuance controls were not read.",
+        "reviewNote": "Tether's supported-protocols page lists this exact Liquid asset id as its USDt integration path, and Blockstream's Liquid API resolves it as Tether USD (precision 8) with issuer entity tether.to and a live reissuance token. Blockstream records the initial issuance at Liquid block 365,526 (2019-06-28 10:35:58 UTC); 2026-10-30 is the observation date. Tether issues and reissues the asset directly on Liquid; no bridge contract or representation wrapper exists on this chain. Issuer key custody and reissuance controls were not read.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-10-30",
         "sources": [

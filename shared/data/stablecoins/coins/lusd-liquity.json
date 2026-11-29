@@ -8,7 +8,7 @@
     "governance": "decentralized"
   },
   "collateral": "ETH only; 110% minimum collateralization ratio per Trove (CDP), with a one-time borrowing fee instead of ongoing interest",
-  "pegMechanism": "Overcollateralized ETH CDPs (Troves) with three peg mechanisms: (1) hard floor at $1 via direct on-chain redemption of LUSD for $1 of ETH from the riskiest Trove; (2) Stability Pool absorbs liquidations at 110% collateral ratio; (3) algorithmically adjusted borrowing and redemption fees throttle arbitrage volume",
+  "pegMechanism": "Overcollateralized ETH CDPs (Troves) with three peg mechanisms: (1) any holder can redeem LUSD on-chain for $1 of ETH at the PriceFeed oracle price, less a redemption fee of at least 0.5%, drawn from the lowest-collateralized Troves at or above 110%, while the system collateral ratio is at least 110%; (2) the Stability Pool offsets liquidated debt, with uncovered debt and collateral redistributed to active Troves under Normal and Recovery Mode rules; (3) algorithmically adjusted borrowing and redemption fees throttle arbitrage volume",
   "mechanismArchetype": "cdp",
   "llamaId": "8",
   "detailProvider": "defillama",

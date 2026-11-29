@@ -212,7 +212,7 @@ function rowKeys(rows: readonly { family: string; assetId: string; disposition: 
 describe("buildCurationExpiryReport evidence families", () => {
   it.each([
     ["gusd-gemini", "2027-02-07"],
-    ["usdc-circle", "2027-01-08"],
+    ["usdc-circle", "2027-02-07"],
     ["pyusd-paypal", null],
   ] as const)("queues only report-derived assurance for %s (last admitted %s)", (assetId, date) => {
     const metaById = new Map([[assetId, ACTIVE_META_BY_ID.get(assetId)!]]);

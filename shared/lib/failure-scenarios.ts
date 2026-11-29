@@ -32,6 +32,10 @@ export const FailureScenarioSchema = FailureScenarioStructuralSchema.extend({
       ctx.addIssue({ code: "custom", path: ["falsifiers", index, "id"], message: "Duplicate falsifier id" });
     }
     falsifierIds.add(falsifier.id);
+    // A fired re-pin trigger is resolved by revising and re-approving the record, never by recording `met`.
+    if (falsifier.effect === "re-pin" && falsifier.status === "met") {
+      ctx.addIssue({ code: "custom", path: ["falsifiers", index, "status"], message: "A re-pin trigger cannot be met; revise and re-approve the record" });
+    }
   });
   const sourceIds = new Set<string>();
   scenario.sources.forEach((source, index) => {

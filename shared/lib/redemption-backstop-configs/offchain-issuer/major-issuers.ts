@@ -251,7 +251,7 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     settlementModel: "days",
     reviewedAt: "2026-05-17",
     costModel: documentedVariableFee("1:1 via Circle Mint; EEA burn fee is 0 bps, other Circle fees may vary", "documented-variable"),
-    v9RouteCostTerms: { feeBpsMax: 10 },
+    v9RouteCostTerms: { feeBpsMax: 5 },
     docs: [
       sourceRef("Circle USD withdrawal FAQ", "https://help.circle.com/s/article/USD-withdrawals-FAQs?category=Transactions&language=en_US", ["settlement"]),
       sourceRef("Circle USDC terms", "https://www.circle.com/legal/usdc-terms", [
@@ -260,15 +260,15 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
         "access",
         "fees",
       ]),
-      sourceRef("Circle redemption structure (effective March 15, 2026)", "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644", ["fees"]),
+      sourceRef("Circle redemption structure (effective October 19, 2026; reviewed 2026-11-29)", "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644", ["fees"]),
       sourceRef("Circle published KB0010644 direct Knowledge API (reviewed 2026-10-07)", "https://help.circle.com/api/sn_km_api/knowledge/articles/KB0010644?fields=number%2Cshort_description%2Ctext%2Cworkflow_state%2Csys_updated_on", ["fees"]),
       sourceRef("Circle product fee schedule", "https://help.circle.com/support/en/circle-product-fee-schedule?id=kb_article_view&sysparm_article=KB0010626", ["fees"]),
     ],
     notes: [
       "Reserve cash is backing evidence, not a funded and available payout rail. Ordinary bank withdrawals follow Federal Reserve business days and wire credit can take another one to three business days.",
-      "Sol unknown-resolver wave 2026-10-07 (EXIT_ROUTE_3): Circle's redemption structure effective March 15, 2026 caps the institutional daily gross-redemption charge at 5 bps, plus at most 5 bps marginal monthly net-redemption overage. The V9-only 10 bps issuer-fee ceiling covers the additive maximum without assuming fee credits, unused monthly allowances, or eligibility for a lower-fee tier.",
-      "Circle and its banking partners do not charge an outgoing redemption-wire fee. Receiving-bank charges are third-party costs outside this issuer-fee ceiling, not asserted zero. The Standard tier's gross-redemption cap does not constrain the modeled Institutional route; no captured capacity or settlement term is increased by this cost review.",
-      "Basic has no daily fee but marginal monthly overage; Standard's $2M/day free allowance is tier-specific, and Institutional's base fee is on gross redemption. EEA zero burn fees and optional credits are not a universal exemption. Near-instant processing does not establish final bank-receipt timing.",
+      "Catalog correction 2026-11-29: Circle's redemption structure effective on or after October 19, 2026 charges no Circle fee on Standard (formerly Basic) redemptions and 5 bps on gross Express (formerly Institutional) redemptions, retires the prior Standard tier and removes the Net Redemption Overage from all tiers. The V9-only 5 bps issuer-fee ceiling covers the Express maximum without assuming Net Mint Redemption Credits. The March 15, 2026 schedule's 5 bps base plus 5 bps overage no longer applies.",
+      "Circle and its banking partners do not charge an outgoing redemption-wire fee. Receiving-bank charges are third-party costs outside this issuer-fee ceiling, not asserted zero. No captured capacity or settlement term is increased by this cost review.",
+      "Circle quotes Standard processing as two business days before bank settlement; Express processes near-instantly, also before bank settlement, and its fee is on gross redemption. Net Mint Redemption Credits are conditional on net minting and are not a universal exemption. Near-instant processing does not establish final bank-receipt timing.",
     ],
   },
   "usdp-paxos": {

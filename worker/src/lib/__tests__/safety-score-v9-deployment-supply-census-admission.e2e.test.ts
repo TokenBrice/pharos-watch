@@ -33,7 +33,7 @@ import {
   safetyScoreV9RouteSupplyShare,
   V9_DEPLOYMENT_SUPPLY_SHARE_REQUIRES_REVIEWED_ESCROW,
 } from "../safety-score-v9/extension-supply";
-import { makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
+import { makeV9FixedInput, v9CoinMaxReviewedAtSec } from "../../test-helpers/v9-fixed-input";
 import {
   deriveNativeV9BaseInputGenerationId,
   normalizeSafetyScoreV9CompilerInput,
@@ -507,16 +507,31 @@ describe("v10.38 deployment supply census admission (end to end)", () => {
   });
 
   it("replays the same candidate with and without the non-admitting recorded packet", () => {
+    // The replay scores the live registry's USDC, whose reviews curation moves
+    // forward, so it runs a day past the newest one; the recorded generation
+    // moves by the same offset, keeping every age the census was read at.
+    const clockSec = v9CoinMaxReviewedAtSec(USDC_ASSET) + 86_400;
+    const shift = (sec: number) => sec + clockSec - RECORDED_CLOCK_SEC;
+    const packet: SafetyScoreV9DeploymentSupplyCensus = {
+      ...recordedPacket,
+      observedAtSec: shift(recordedPacket.observedAtSec),
+      deployments: recordedPacket.deployments.map((row) => ({
+        ...row,
+        pin: { ...row.pin, blockTimeSec: shift(row.pin.blockTimeSec) },
+        referencePriceObservedAtSec: shift(row.referencePriceObservedAtSec),
+      })),
+    };
+    expect(SafetyScoreV9DeploymentSupplyCensusSchema.parse(packet)).toEqual(packet);
     const capture = fixedInput({
       assetId: USDC_ASSET,
-      clockSec: RECORDED_CLOCK_SEC,
+      clockSec,
       aggregateUsd: recordedGeneration.aggregateSupplyUsd,
       chains: recordedGeneration.chainSupplyUsdByChainId,
     });
-    const enriched = bindCensus(capture, recordedPacket);
+    const enriched = bindCensus(capture, packet);
     const artifactOf = (value: unknown) => buildSafetyScoreV9ReplayArtifact({
       fixedInput: value,
-      publishedAtSec: RECORDED_CLOCK_SEC + 10,
+      publishedAtSec: clockSec + 10,
     });
     const baseline = artifactOf(capture);
     const replay = artifactOf(enriched);

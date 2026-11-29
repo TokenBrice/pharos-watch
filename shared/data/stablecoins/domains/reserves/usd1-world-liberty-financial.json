@@ -20,13 +20,13 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-01",
-    "reviewer": "Sol curation pass 2026-10-01 (CurA07USD1)",
+    "reviewedAt": "2026-11-29",
+    "reviewer": "Catalog correction pass 2026-11-29 (KPMG October 2026 report re-read, PDF sha256 0442552f…bd0cc)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "KPMG USD1 Reserve Report - August 2026 (examination dated September 24, 2026)",
-        "url": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_August_2026.pdf?version=0"
+        "label": "KPMG USD1 Reserve Report - October 2026 (examination of October 13 and October 31 report dates, signed November 24, 2026)",
+        "url": "https://landing.bitgo.com/rs/552-OGK-141/images/USD1_Reserve_Attestation_Report_October_2026.pdf"
       },
       {
         "label": "Fidelity Government Portfolio institutional fund literature",
@@ -37,9 +37,9 @@
         "url": "https://por.worldlibertyfinancial.com"
       }
     ],
-    "rationale": "The adapter's aggregate U.S. Treasury Bills, Money Market Funds & Cash row is retained without converting dated report constituents into live adapter rows. Note B of the KPMG-examined August 31, 2026 report records $1,129,357,410 in demand-deposit cash and cash equivalents and $3,066,358,657 in government money-market fund shares (CUSIP 31607A703), totaling $4,195,716,067. The separate BitGo Bank & Trust account balance is zero.",
-    "compositionBasis": "USD1 proof-of-reserves aggregate with KPMG examination of the August 31, 2026 reserve report, Note B",
-    "compositionAsOf": "2026-08-31",
+    "rationale": "The adapter's aggregate U.S. Treasury Bills, Money Market Funds & Cash row is retained without converting dated report constituents into live adapter rows. Note B of the KPMG-examined October 31, 2026 report records $1,081,267,410 in demand-deposit cash and cash equivalents and $2,793,848,658 in government money-market fund shares (CUSIP 31607A703), totaling $3,875,116,068. The separate BitGo Bank & Trust account balance is zero. Note A separately records 27,824,040 temporarily access-restricted tokens excluded from the 3,846,837,649 redeemable tokens outstanding, and Note C reports a $454,379 reconciled surplus.",
+    "compositionBasis": "USD1 proof-of-reserves aggregate with KPMG examination of the October 31, 2026 reserve report, Note B",
+    "compositionAsOf": "2026-10-31",
     "scope": "full-composition",
     "knownUnknownExposure": "No material unclassified reserve exposure is present in the examined report; individual deposit banks and the money-market fund's current underlying positions are not enumerated in the USD1 report.",
     "knownUnknownExposurePct": 0,

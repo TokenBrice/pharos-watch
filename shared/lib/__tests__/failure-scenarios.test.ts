@@ -36,7 +36,7 @@ function fixture(): FailureScenario {
     keyFigures: [{ value: "3 of 5", label: "Hypothetical threshold", evidence: "inferred", sourceIds: ["source"] }],
     window: { label: "Response window", fromStageId: "capture", toStageId: "outcome", duration: "One day", note: "Hypothetical." },
     defenders: [{ name: "Fixture defender", verdict: "partial", why: "A qualified test claim.", evidence: "documented", sourceIds: ["source"] }],
-    falsifiers: [{ id: "route-removed", condition: "The route is removed", status: "not-met", checkedAtBlock: 100 }],
+    falsifiers: [{ id: "route-removed", effect: "invalidates", condition: "The route is removed", status: "not-met", checkedAtBlock: 100 }],
     exposure: [{ label: "Holders", detail: "A qualitative test consequence.", evidence: "inferred" }],
     sources: [{ id: "source", label: "Fixture source", url: "https://example.com/evidence", observedAt: "2026-10-07", block: 100 }],
     evidencePin: { chainId: 1, block: 100, observedAt: "2026-10-07" },
@@ -114,6 +114,17 @@ describe("failure scenario publication", () => {
     expect(select(scenario)).toBeNull();
     scenario.review = { status: "draft" };
     expect(select(scenario, true)).toBeNull();
+  });
+
+  it("rejects a met re-pin trigger: drift is resolved by revising the record, and never withholds it", () => {
+    const scenario = fixture();
+    scenario.falsifiers[0]!.effect = "re-pin";
+    expect(FailureScenarioSchema.safeParse(scenario).success).toBe(true);
+    expect(select(scenario, true)).not.toBeNull();
+    scenario.falsifiers[0]!.status = "met";
+    expect(FailureScenarioSchema.safeParse(scenario).error?.issues).toEqual([
+      expect.objectContaining({ path: ["falsifiers", 0, "status"], message: "A re-pin trigger cannot be met; revise and re-approve the record" }),
+    ]);
   });
 
   it("withholds future reviews but publishes at the reviewed timestamp", () => {
