@@ -20,8 +20,8 @@
         ],
         "incidentState": "resolved"
       },
-      "reviewedAt": "2026-11-15",
-      "reviewer": "IR provisional screening 2026-11-15 (#1778 Q9 owner ruling 2026-11-15; Initia full post-mortem unpublished; re-review by 2026-12-01)",
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos incident review 2026-11-28 (#1778 Q9, owner ruling D8)",
       "primarySources": [
         {
           "label": "Ethereum block 26256090 (2026-10-23T15:01:47Z) pin: AUSD0 lockbox 0x38b8b7ca28e672018a299b20565aca8cf200c844 held 1,976,141.044594 AUSD with peers(30326) = Initia AUSD0 OApp and peers(30383) = Plasma AUSD0 adapter; Agora's MintBurnOFTAdapter 0x9cab7ede13dc56652e44d2404e969c212f22689b returned zero for both peers",
@@ -54,11 +54,11 @@
           "publishedAt": "2026-10-23"
         }
       ],
-      "finding": "Unbacked release from the escrow that backs this asset's Plasma AUSD0 representation. AUSD0 is a third-party LayerZero OFT representation of AUSD: its Ethereum lock/release adapter 0x38b8b7ca28e672018a299b20565aca8cf200c844 (token() = AUSD, approvalRequired() = true) is peered with the Initia AUSD0 OApp (eid 30326) and the Plasma AUSD0 adapter (eid 30383), and the Plasma adapter's Ethereum peer is that lockbox while it has no Initia peer, so Plasma's exposure is the shared escrow. Initia states (2026-10-24) that on 2026-10-23 an attacker exploited a MoveVM script-caching bug, credited itself unbacked tokens without changing total supply and bridged out about 1.4M AUSD0 over LayerZero before the halt. Pinned reads show the AUSD0 leg was unbacked: Initia AUSD0 supply fell by 1,400,000 and then 200,000 to 89,663.715709 while the iUSD vault alone kept holding 1,689,661.157541 AUSD0, and at Ethereum block 26256091 (2026-10-23T15:01:59Z) the lockbox released 1,400,000 real AUSD to 0xdd922c841d85e12dac2dc2eef5a5e29cfff6edfa on a message from eid 30326, about 71% of its 1,976,141.044594 balance. Agora states (2026-10-23) that the AUSD contract is not deployed on Initia, that no AUSD was minted there and that a separate third-party product was impacted; at blocks 26256090 and 26420000 Agora's own MintBurnOFTAdapter has no Initia or Plasma peer. This row therefore binds only bridge-meta:ausd-agora:69930efef776c860abe9 (route plasma:0x00000000efe302beaa2b3e6e1b18d08d69a9012a), not Agora's mint, upgrade or Ethereum adapter controls. Plasma AUSD0 supply was 1.5 at Plasma block 37800000; no holder loss, per-holder figure or exposure share is published, so none is asserted. Provisional screening under the 2026-11-15 owner ruling (#1778 Q9): Initia's full post-mortem is unpublished at reviewedAt, so how the unbacked balance arose is not independently established; re-review when it is published or by 2026-12-01, whichever comes first.",
+      "finding": "Unbacked release from the escrow that backs this asset's Plasma AUSD0 representation. AUSD0 is a third-party LayerZero OFT representation of AUSD: its Ethereum lock/release adapter 0x38b8b7ca28e672018a299b20565aca8cf200c844 (token() = AUSD, approvalRequired() = true) is peered with the Initia AUSD0 OApp (eid 30326) and the Plasma AUSD0 adapter (eid 30383), and the Plasma adapter's Ethereum peer is that lockbox while it has no Initia peer, so Plasma's exposure is the shared escrow. Initia states (2026-10-24) that on 2026-10-23 an attacker exploited a MoveVM script-caching bug, credited itself unbacked tokens without changing total supply and bridged out about 1.4M AUSD0 over LayerZero before the halt. Pinned reads show the AUSD0 leg was unbacked: Initia AUSD0 supply fell by 1,400,000 and then 200,000 to 89,663.715709 while the iUSD vault alone kept holding 1,689,661.157541 AUSD0, and at Ethereum block 26256091 (2026-10-23T15:01:59Z) the lockbox released 1,400,000 real AUSD to 0xdd922c841d85e12dac2dc2eef5a5e29cfff6edfa on a message from eid 30326, about 71% of its 1,976,141.044594 balance. Agora states (2026-10-23) that the AUSD contract is not deployed on Initia, that no AUSD was minted there and that a separate third-party product was impacted; at blocks 26256090 and 26420000 Agora's own MintBurnOFTAdapter has no Initia or Plasma peer. This row therefore binds only bridge-meta:ausd-agora:69930efef776c860abe9 (route plasma:0x00000000efe302beaa2b3e6e1b18d08d69a9012a), not Agora's mint, upgrade or Ethereum adapter controls. Plasma AUSD0 supply was 1.5 at Plasma block 37800000; no holder loss, per-holder figure or exposure share is published, so none is asserted.",
       "remediation": {
         "state": "in-progress",
-        "lastVerifiedAt": "2026-11-15",
-        "summary": "Backing restoration is verified at the escrow, but resolution is held open. The Initia Foundation approved funding on 2026-10-28 for verified shortfalls up to 1.4M AUSD0. Two plain AUSD transfers from 0xd93bd67dab17d83081982fff6ecedd0d3d0a4149 (Ethereum blocks 26323117 and 26323124, the second at 2026-11-01T23:11:59Z) returned the lockbox to exactly 1,976,141.044594 AUSD; Initia restarted at height 23365927 (2026-11-02T02:01:21Z) with AUSD0 supply back at 1,689,663.715709 and stated on 2026-11-02 that AUSD0 backing was fully restored. At Ethereum block 26420000 (2026-11-15T11:07:23Z) the lockbox held 1,989,306.529966 AUSD against 1,641,451.089064 AUSD0 on Initia at its current halt height 23680323 and 1.5 on Plasma; supply on the lockbox's five other peers was not read, so mesh-wide conservation is not verified. A separate infrastructure compromise halted the Initia L1 at 06:18 UTC on 2026-11-10: Initia's statements name rollup escrow unlocks and TIA, USDC.inj and Noble USDC withdrawals, and the lockbox emitted no OFTReceived between Ethereum blocks 26373600 and 26383500, but the Initia lane remains suspended. Mitigated, not resolved: resolution waits for Initia's full post-mortem, promised on 2026-11-02 and unpublished at 2026-11-15.",
+        "lastVerifiedAt": "2026-11-28",
+        "summary": "The Initia Foundation approved funding on 2026-10-28 for verified shortfalls up to 1.4M AUSD0. Two plain AUSD transfers from 0xd93bd67dab17d83081982fff6ecedd0d3d0a4149 (Ethereum blocks 26323117 and 26323124, the second at 2026-11-01T23:11:59Z) returned the lockbox to exactly 1,976,141.044594 AUSD; Initia restarted at height 23365927 (2026-11-02T02:01:21Z) with AUSD0 supply back at 1,689,663.715709 and stated on 2026-11-02 that AUSD0 backing was fully restored. At Ethereum block 26420000 (2026-11-15T11:07:23Z) the lockbox held 1,989,306.529966 AUSD against 1,641,451.089064 AUSD0 on Initia at the November 10 halt height 23680323 and 1.5 on Plasma; supply on the lockbox's five other peers was not read, so mesh-wide conservation is not verified. A separate infrastructure compromise halted the Initia L1 at 06:18 UTC on 2026-11-10. Initia reported rollup escrow unlocks and TIA, USDC.inj and Noble USDC withdrawals. The lockbox emitted no OFTReceived between Ethereum blocks 26373600 and 26383500. On 2026-11-20 Initia announced that the L1 and rollups had relaunched and that the iUSD vault backing had migrated from AUSD0 to USDC.inj. At Initia block 24024871 (2026-11-28T22:13:28Z), pinned balance reads returned 0 AUSD0 and 1,671,035.379486 USDC.inj in the iUSD vault. The review is final under ruling D8. The incident retains mitigated status because current mesh-wide backing was outside the scope of the vault read.",
         "sources": [
           {
             "label": "Ethereum block 26420000 (2026-11-15T11:07:23Z) pin: AUSD0 lockbox held 1,989,306.529966 AUSD with peers(30326) = Initia AUSD0 OApp and peers(30383) = Plasma AUSD0 adapter; Agora's MintBurnOFTAdapter returned zero for both peers",
@@ -89,6 +89,21 @@
             "label": "Initia Foundation (2026-10-28): funding approved to restore 1:1 backing of affected Noble USDC, WETH and AUSD0 held as iUSD collateral, for verified shortfalls up to 1.08M USDC, 105 ETH and 1.4M AUSD0",
             "url": "https://x.com/initiaFDN/status/2115345150369038598",
             "publishedAt": "2026-10-28"
+          },
+          {
+            "label": "Initia announced the relaunch of its L1 and rollups on 2026-11-20",
+            "url": "https://x.com/initia/status/2123806230296858754",
+            "publishedAt": "2026-11-20"
+          },
+          {
+            "label": "Initia confirmed that iUSD vault backing switched from AUSD0 to USDC.inj",
+            "url": "https://x.com/initia/status/2123806242435133519",
+            "publishedAt": "2026-11-20"
+          },
+          {
+            "label": "Initia block 24024871 (2026-11-28T22:13:28.037561247Z, hash 74ECAED1E6C4CEC576DFC66C21A8A99FFFE85637063144F1039EBC6F808C03FB). Height-verified ViewJSON primary_fungible_store::balance for vault 0xfd6a07594842ac5d7501ff55243aff06e4f991f320828be05a4590970145e90a returned 0 AUSD0 and 1,671,035.379486 USDC.inj.",
+            "url": "https://rpc.initia.xyz/block?height=24024871",
+            "publishedAt": "2026-11-28"
           }
         ]
       }
@@ -31709,6 +31724,282 @@
         "source:26463ba95c5faedf75b7a70d",
         "source:a62f752821ece6a7263c61e5",
         "source:a8882a40333eecdcf2cd7f26"
+      ]
+    },
+    {
+      "reviewId": "tgbp-arbitrum-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "arbitrum:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1782920279,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:bcdd071d40cf174e2f44bf85"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:e401d694dcdcb7bc35805a85",
+        "source:396340404511b6a7079ec094",
+        "source:d786874818d4e91391a9a46c"
+      ]
+    },
+    {
+      "reviewId": "tgbp-arc-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "arc:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1795822066,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:6e15326c9947e471a3221703"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:9fd5c6be73f0c361b816d5cf"
+      ]
+    },
+    {
+      "reviewId": "tgbp-base-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "base:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1756897377,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:2481b57574d8a1381a2ccd78"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:cb56d05b417a179476ecbdc1",
+        "source:67e4a5cfe0121c9c0b1cd5b7",
+        "source:99f7a29402c7acc02a27f575"
+      ]
+    },
+    {
+      "reviewId": "tgbp-bsc-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "bsc:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1759489065,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:b127bc729b6f17dd38e7dccc"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:295b5968df1395b53819afa3",
+        "source:40c163625a648230a8e45f13"
+      ]
+    },
+    {
+      "reviewId": "tgbp-ethereum-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "ethereum:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1754053223,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:b7c496e74cf7d4943e50590d"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:f7444a932564080878c78650",
+        "source:61987e4617392b0ece46e541",
+        "source:ccf3d3723f712a2e7c6800a3"
+      ]
+    },
+    {
+      "reviewId": "tgbp-gnosis-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "gnosis:0x1f34490f8e8e776ffc547b39b864364035eaf44f",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1778704230,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:2587c063f345305eba7bd8d6"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:5ca592ad138c13aacc0d23f6",
+        "source:3e7c2ac5a2d64f63cb92e1c7",
+        "source:644bedc57277752e207b87da"
+      ]
+    },
+    {
+      "reviewId": "tgbp-polygon-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "polygon:0x27f6c8289550fce67f6b50bed1f519966afe5287",
+        "controlIds": [
+          "tgbp-evm-layerzero-oft-owner",
+          "tgbp-evm-proxyadmin-upgrade"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1754053352,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:791aa21f1b9a8b68cb9482a5"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:87671df0fc21dd9dd5f64f18",
+        "source:89157c15a57ec616402452f4",
+        "source:47e8b3f1b96f87a3618f3fed"
+      ]
+    },
+    {
+      "reviewId": "tgbp-solana-bridge-control-20261128",
+      "assetId": "tgbp-tokenised",
+      "scope": {
+        "kind": "control",
+        "routeId": "solana:2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW",
+        "controlIds": [
+          "tgbp-solana-oft-mint-multisig",
+          "tgbp-solana-oft-program-upgrade-authority",
+          "tgbp-solana-oft-store"
+        ]
+      },
+      "reviewedAt": "2026-11-28",
+      "reviewer": "Pharos Wave 3 control incident review (#2452)",
+      "windowStartSec": 1759682096,
+      "windowEndSec": 1795909500,
+      "conclusion": "no-known-incident",
+      "searchedSurfacesRefs": [
+        "surface:8367927f94959e1ea759df10",
+        "surface:0b5560d73d3b71b18b647288",
+        "surface:a0591c48c56a93bd274d6bf1",
+        "surface:78e25206e8b2010ba5cd4692",
+        "surface:22adaaf702dc08c91ff498e8",
+        "surface:3b40c1e09ac6ea0b29272d63"
+      ],
+      "sourcesRefs": [
+        "source:e32d399ff3c432703b4197fa",
+        "source:53758999fa9ad7b002f6a276",
+        "source:24ac45d20bfd5e9218d3d769",
+        "source:bf581746de2cef6e2a71d5ac",
+        "source:44b8a5a227b03507f1b7ecb7",
+        "source:12ef3479675e5fd512c3bb6e"
       ]
     }
   ],
@@ -75322,6 +75613,106 @@
         "location": "shared/data/stablecoins/domains/mint-authority/idrx-idrx.json BSC controls; complete RoleGranted/RoleRevoked history from deployment block 29948779 through BSC block 135641119 (hash 0x00aa4f88e8f13d8abc7ecade467ea244f499c8a5068d6884bf3259f534931520)",
         "excerpt": "32 role events since deployment. The four after the 2026-07-30 review (28 events through block 113086546) are issuer-initiated DEFAULT_ADMIN rotations: MINTER_ROLE revoked from counterfactual Safe 0xf80fdf24 at block 131940931 and from Safe 0xfcdd2816 at block 131940992 (2026-11-06), and granted to Safe 1.5.0 proxies 0x74fc44f2 at block 134627818 and 0x691e35e2 at block 134627897 (2026-11-20). They are enumerated as operational role changes, not as compromise or unauthorized-mint incidents."
       }
+    },
+    {
+      "id": "source:bf581746de2cef6e2a71d5ac",
+      "value": {
+        "label": "DefiLlama hacks feed, exact asset and deployment search",
+        "url": "https://api.llama.fi/hacks",
+        "observedAt": "2026-11-28T23:59:02.641Z",
+        "location": "All 1,380 records and their fields, including the asset name, issuer name and exact deployment addresses",
+        "excerpt": "Zero matches for tGBP, Tokenised GBP, Tokenized GBP, BCP Markets or the tGBP deployment addresses. Unrelated LayerZero incidents were reviewed separately."
+      }
+    },
+    {
+      "id": "source:44b8a5a227b03507f1b7ecb7",
+      "value": {
+        "label": "Rekt incident leaderboard, exact asset and issuer search",
+        "url": "https://rekt.news/leaderboard",
+        "observedAt": "2026-11-28T23:59:02.938Z",
+        "location": "Published leaderboard and indexed tGBP, Tokenised GBP and BCP Markets searches",
+        "excerpt": "No matching tGBP incident in the consulted entries. The leaderboard is a bounded public source."
+      }
+    },
+    {
+      "id": "source:e401d694dcdcb7bc35805a85",
+      "value": {
+        "label": "arbitrum tGBP proxy and emergency-state pin",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:25.887Z",
+        "location": "arbitrum block 528403978 (0x2170dbe8b5f3de3ac6469aa01d70010cdf10e05650746e40ff6506cecc599e67, 2026-11-28T23:44:25.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 528353979–528403978. The interval is bounded."
+      }
+    },
+    {
+      "id": "source:9fd5c6be73f0c361b816d5cf",
+      "value": {
+        "label": "Arc tGBP proxy and emergency-state pins",
+        "url": "https://rpc.mainnet.arc.io",
+        "observedAt": "2026-11-28T23:59:25.353Z",
+        "location": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots and ProxyAdmin owner(). Retained Nov 27 block 33493732 (0x5128fa3347d977620c6bb19e77ecb1387533ff0aef3238710b0e609059ffb334, 2026-11-27T23:27:46Z) provides the earlier deployment-state anchor.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 33665778–33666277. The interval is bounded."
+      }
+    },
+    {
+      "id": "source:cb56d05b417a179476ecbdc1",
+      "value": {
+        "label": "base tGBP proxy and emergency-state pin",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:25.909Z",
+        "location": "base block 63595523 (0x5ea7892002facc51386a6ac379b4b3edf0c27acb8103e63c0a0ff80ce1882a1a, 2026-11-28T23:44:40.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 63545524–63595523. The interval is bounded."
+      }
+    },
+    {
+      "id": "source:295b5968df1395b53819afa3",
+      "value": {
+        "label": "bsc tGBP proxy and emergency-state pin",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "observedAt": "2026-11-28T23:59:25.361Z",
+        "location": "bsc block 136320675 (0x6ca390f7a7f1454dd84be2d9ef0fb8bcd022da49aebb9d11c2676a943531ffa4, 2026-11-28T23:44:39.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "id": "source:f7444a932564080878c78650",
+      "value": {
+        "label": "ethereum tGBP proxy and emergency-state pin",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:31.406Z",
+        "location": "ethereum block 26517105 (0x013863b3e8d4430fd0a3b8425ed1893e105cf45750a3a3b206ba5c3001ba839f, 2026-11-28T23:44:35.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x94321d80d3c5cdac63b75f723ae64ca7f94be547 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 26467106–26517105. The interval is bounded."
+      }
+    },
+    {
+      "id": "source:5ca592ad138c13aacc0d23f6",
+      "value": {
+        "label": "gnosis tGBP proxy and emergency-state pin",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:26.111Z",
+        "location": "gnosis block 49520749 (0x0530ddd476f9a8d39659391c91302fede396d6fb058285cfa057971a22ca6203, 2026-11-28T23:44:30.000Z). Exact token 0x1f34490f8e8e776ffc547b39b864364035eaf44f, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x394b60848b51672260f4644d007aaf7e01a481a6 and ProxyAdmin 0xe7dc79cd19c604ed5846cbae6ed4401ed92a23d4 match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 49470750–49520749. The interval is bounded."
+      }
+    },
+    {
+      "id": "source:87671df0fc21dd9dd5f64f18",
+      "value": {
+        "label": "polygon tGBP proxy and emergency-state pin",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "observedAt": "2026-11-28T23:59:25.736Z",
+        "location": "polygon block 98136009 (0x618a16ddca0c8e6cf1ee7494beb6c7c0e3de8b6ff97cc7e741610f31068da29a, 2026-11-28T23:44:53.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots, ProxyAdmin owner() and reviewed ABI event filters.",
+        "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xe6ef973354f65cefd3c3ab499712441a78e1eb9f and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "id": "source:12ef3479675e5fd512c3bb6e",
+      "value": {
+        "label": "Finalized Solana tGBP bridge-account histories and retained state pins",
+        "url": "https://api.mainnet-beta.solana.com",
+        "observedAt": "2026-11-28T23:59:03.417Z",
+        "location": "getSignaturesForAddress for mint 2zMqyX4AYCk6mgy5UZ2S7zUaLxwERhK5WjqDzkPPbSpW, OFT Store 9hbekmg6j6YFpuYcDoJJovndnNkBaVayzKZuAWaX6dLb, multisig 3NsEdxXZX6QXNtZT2prWQF2c8VFznc9zK1A2BjzAMyjs and ProgramData 7fQxz4rpgF4CHKynjBstoLevN2UhZqozyRrr4tydjGsP",
+        "excerpt": "Finalized signature queries returned two successful ProgramData records (slots 371390344 and 425144655) and bounded pages of 100 records each for the mint, multisig and OFT Store. The ProgramData records are the program deployment and a signed authority change. The retained pins bind the tGBP 1-of-2 mint/freeze multisig and OFT Store bridge signer at slot 439747729, the Store at slot 439748066 and the OFT program with upgrade authority Chf6s8wPRzhXtjqcNNqye4e8JTFU8ntSQA6CScvSuajH at slot 439748101. This bounded screen disclosed no confirmed control incident."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -94035,6 +94426,110 @@
         "kind": "explorer-events",
         "url": "https://api-bsc-mainnet-full.n.dwellir.com",
         "finding": "Pinned BSC reads at BSC block 136126254 (hash 0xcadffc7dea5776189be5832eaf2be8a8ac3dbd8a293df987c33d4a86bd32546b, 2026-11-27T23:25:58Z): paused()=false; role holders match the reviewed controls (MINTER Safes 0x942ca56d, 0x3274da26, 0x74fc44f2, 0x691e35e2; DEFAULT_ADMIN Safe 0xfcdd2816 and EOA 0x5515be1d; UPGRADER timelock 0x58aa9720). Role/upgrade/admin-change scan [135641119,136126254] returned no events. The complete deployment-to-135641119 history holds 32 role events; the four after the 2026-07-30 review (28 events through block 113086546) are the 2026-11-06 MINTER_ROLE revocations and 2026-11-20 grants, issuer role rotations, not incidents (bounded window, not lifetime proof)."
+      }
+    },
+    {
+      "id": "surface:8367927f94959e1ea759df10",
+      "value": {
+        "kind": "issuer-announcements",
+        "url": "https://www.tokenisedgbp.com/news",
+        "finding": "The issuer news index and targeted searches for tGBP, BCP Markets, its deployments and the LayerZero bridge surfaced no tGBP control compromise, unauthorized upgrade, unbacked mint or active suspension."
+      }
+    },
+    {
+      "id": "surface:0b5560d73d3b71b18b647288",
+      "value": {
+        "kind": "issuer-status",
+        "url": "https://www.tokenisedgbp.com/security",
+        "finding": "BCP Markets publishes a vulnerability disclosure policy. The linked asset repository advisory index (https://github.com/bcp-markets/tGBPv2/security/advisories) displayed no published advisories. These public surfaces do not report private submissions."
+      }
+    },
+    {
+      "id": "surface:a0591c48c56a93bd274d6bf1",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://api.llama.fi/hacks",
+        "finding": "Search of all 1,380 records for the asset, issuer and exact deployment addresses returned zero matches."
+      }
+    },
+    {
+      "id": "surface:78e25206e8b2010ba5cd4692",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://rekt.news/leaderboard",
+        "finding": "The leaderboard and targeted indexed searches yielded no exact tGBP incident."
+      }
+    },
+    {
+      "id": "surface:22adaaf702dc08c91ff498e8",
+      "value": {
+        "kind": "incident-tracker",
+        "url": "https://layerzero.network/blog/layerzero-labs-kelpdao-incident-report",
+        "finding": "The primary April 2026 incident report limits the compromised application to KelpDAO rsETH. The review concerns the named tGBP controls and makes no historical DVN exemption."
+      }
+    },
+    {
+      "id": "surface:bcdd071d40cf174e2f44bf85",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-arbitrum-mainnet-archive.n.dwellir.com",
+        "finding": "arbitrum block 528403978 (0x2170dbe8b5f3de3ac6469aa01d70010cdf10e05650746e40ff6506cecc599e67, 2026-11-28T23:44:25.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 528353979–528403978. The interval is bounded."
+      }
+    },
+    {
+      "id": "surface:6e15326c9947e471a3221703",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://rpc.mainnet.arc.io",
+        "finding": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 33665778–33666277. The interval is bounded."
+      }
+    },
+    {
+      "id": "surface:2481b57574d8a1381a2ccd78",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-base-mainnet-archive.n.dwellir.com",
+        "finding": "base block 63595523 (0x5ea7892002facc51386a6ac379b4b3edf0c27acb8103e63c0a0ff80ce1882a1a, 2026-11-28T23:44:40.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 63545524–63595523. The interval is bounded."
+      }
+    },
+    {
+      "id": "surface:b127bc729b6f17dd38e7dccc",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://bnb-mainnet.g.alchemy.com/v2/",
+        "finding": "bsc block 136320675 (0x6ca390f7a7f1454dd84be2d9ef0fb8bcd022da49aebb9d11c2676a943531ffa4, 2026-11-28T23:44:39.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "id": "surface:b7c496e74cf7d4943e50590d",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com",
+        "finding": "ethereum block 26517105 (0x013863b3e8d4430fd0a3b8425ed1893e105cf45750a3a3b206ba5c3001ba839f, 2026-11-28T23:44:35.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x94321d80d3c5cdac63b75f723ae64ca7f94be547 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 26467106–26517105. The interval is bounded."
+      }
+    },
+    {
+      "id": "surface:2587c063f345305eba7bd8d6",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-gnosis-mainnet.n.dwellir.com",
+        "finding": "gnosis block 49520749 (0x0530ddd476f9a8d39659391c91302fede396d6fb058285cfa057971a22ca6203, 2026-11-28T23:44:30.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0x394b60848b51672260f4644d007aaf7e01a481a6 and ProxyAdmin 0xe7dc79cd19c604ed5846cbae6ed4401ed92a23d4 match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 49470750–49520749. The interval is bounded."
+      }
+    },
+    {
+      "id": "surface:791aa21f1b9a8b68cb9482a5",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api-polygon-mainnet.n.dwellir.com",
+        "finding": "polygon block 98136009 (0x618a16ddca0c8e6cf1ee7494beb6c7c0e3de8b6ff97cc7e741610f31068da29a, 2026-11-28T23:44:53.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xe6ef973354f65cefd3c3ab499712441a78e1eb9f and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The retained exact-deployment explorer evidence supplies the historical event screen. The Nov 28 evidence supplies the current emergency-state and controller pins."
+      }
+    },
+    {
+      "id": "surface:3b40c1e09ac6ea0b29272d63",
+      "value": {
+        "kind": "explorer-events",
+        "url": "https://api.mainnet-beta.solana.com",
+        "finding": "Finalized signature queries returned two successful ProgramData records (slots 371390344 and 425144655) and bounded pages of 100 records each for the mint, multisig and OFT Store. The ProgramData records are the program deployment and a signed authority change. The retained pins bind the tGBP 1-of-2 mint/freeze multisig and OFT Store bridge signer at slot 439747729, the Store at slot 439748066 and the OFT program with upgrade authority Chf6s8wPRzhXtjqcNNqye4e8JTFU8ntSQA6CScvSuajH at slot 439748101. This bounded screen disclosed no confirmed control incident."
       }
     }
   ]

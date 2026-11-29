@@ -30,7 +30,7 @@
   },
   "bridgeRouteRisk": {
     "tier": "external-validated-network",
-    "summary": "tGBP has issuer-native StableTokenV1OFT deployments on Ethereum, Base, BSC, Polygon, Avalanche, Arbitrum, Gnosis, and Arc plus an issuer-native Solana SPL mint. LayerZero V2 supplies a separate direct OFT burn/mint mesh: EVM owners configure peers and bridge options, while the Solana OFT Store 9hbekmg6j6YFpuYcDoJJovndnNkBaVayzKZuAWaX6dLb is one signer of the 1-of-2 mint multisig for inbound bridge credits. The shared EVM owner can mint, pause and configure OFT peers on all eight EVM deployments, and authorize upgrades through the ProxyAdmin it owns on seven of them (Avalanche's ProxyAdmin is self-owned), without a verified immutable numeric ceiling, so its bridge cap semantics are conservatively raiseable. LayerZero Scan observations of the Solana-to-Ethereum route show V302, ten confirmations, three required DVNs, and a route-specific executor, so that route is externally validated; Arc uses a different Endpoint V2, has no Avalanche or Gnosis peer, and its DVN quorum is unknown pending evidence. Direct native minting remains independently scored under Mint Authority.",
+    "summary": "tGBP has issuer-native StableTokenV1OFT deployments on Ethereum, Base, BSC, Polygon, Avalanche, Arbitrum, Gnosis, and Arc plus an issuer-native Solana SPL mint. LayerZero V2 supplies a separate direct OFT burn/mint mesh: EVM owners configure peers and bridge options, while the Solana OFT Store 9hbekmg6j6YFpuYcDoJJovndnNkBaVayzKZuAWaX6dLb is one signer of the 1-of-2 mint multisig for inbound bridge credits. The shared EVM owner can mint, pause and configure OFT peers on all eight EVM deployments, and authorize upgrades through the ProxyAdmin it owns on seven of them (Avalanche's ProxyAdmin is self-owned), without a verified immutable numeric ceiling, so its bridge cap semantics are conservatively raiseable. LayerZero Scan observations of the Solana-to-Ethereum route show V302, ten confirmations, three required DVNs, and a route-specific executor, so that route is externally validated; Arc uses a distinct Endpoint V2 and has no Avalanche or Gnosis peer. At the Arc pin, its send and receive configurations require three DVNs for each of its six configured peers. Direct native minting remains independently scored under Mint Authority.",
     "reviewedAt": "2026-08-28",
     "reviewer": "Codex mint-bridge-boundary migration; BRDG cap-semantics review 2026-08-28",
     "confidence": "verified",
@@ -325,18 +325,22 @@
         "semantics": "burn-mint",
         "scope": "canonical",
         "reviewDisposition": "reviewed",
-        "reviewNote": "Native issuer-owned StableTokenV1OFT deployment on arc (listed by the issuer API alongside the other eight deployments): endpoint() = LayerZero EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, owner() = 0xAF4fCE2984Fb307a368f3Ff01f900909956595C0, EIP-1967 implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f verified at block 33493732 on 2026-11-27; peers() resolve to the Ethereum, Base, BSC, Polygon and Arbitrum deployments and the Solana OFT Store at block 33495162, while the Avalanche and Gnosis peers are zero. Arc's DVN configuration and quorum were not read and remain unknown. totalSupply was 0.000361 tGBP. The direct owner-only mint/burn path is native issuance; the LayerZero OFT burn/mint overlay and peer controls are scored separately in bridgeRouteRisk.controls.",
+        "reviewNote": "Native issuer-owned StableTokenV1OFT deployment on arc (listed by the issuer API alongside the other eight deployments): endpoint() = LayerZero EndpointV2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b, owner() = 0xAF4fCE2984Fb307a368f3Ff01f900909956595C0, EIP-1967 implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f verified at block 33493732 on 2026-11-27. At that pin totalSupply was 0.000361 tGBP. The peers() calls resolve to the Ethereum, Base, BSC, Polygon and Arbitrum deployments and the Solana OFT Store at block 33495162, while the Avalanche and Gnosis peers are zero. At Arc block 33666277 (2026-11-28T23:44:29Z, hash 0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb), getSendLibrary and getReceiveLibrary returned 0xc39161c743d0307eb9bc9fef03eeb9dc4802de7 and 0xe1844c5d63a9543023008d332bd3d2e6f1fe1043 for each configured peer (Ethereum 30101, Base 30184, BSC 30102, Polygon 30109, Arbitrum 30110, Solana 30168). For both libraries and every listed EID, getConfig type 2 returned ten confirmations, three required DVNs (0x9e0e95ede70f680f74480b510ff9f45c70e3da80, 0xa2447e5b58d357c49bf74b50b14421e6a100e525, 0xd36246c322ee102a2203bca9cafb84c179d306f6), zero optional DVNs and optional threshold zero. This pin covers the Arc side of the six paths. The direct owner-only mint/burn path is native issuance; the LayerZero OFT burn/mint overlay and peer controls are scored separately in bridgeRouteRisk.controls.",
         "mappingVersion": "bridge-route-facts-v1",
         "observedAt": "2026-11-27",
         "observedBlock": 33493732,
         "sources": [
           {
-            "label": "Arc mainnet RPC (pinned block 33493732)",
+            "label": "Arc mainnet RPC (pinned blocks 33493732, 33495162 and 33666277)",
             "url": "https://rpc.mainnet.arc.io"
           },
           {
             "label": "tGBP StableTokenV1OFT source",
             "url": "https://raw.githubusercontent.com/bcp-markets/tGBPv2/main/contracts/StableTokenV1OFT.sol"
+          },
+          {
+            "label": "LayerZero endpoint library and ULN configuration reads",
+            "url": "https://docs.layerzero.network/v2/developers/evm/configuration/dvn-executor-config"
           }
         ],
         "failureDomainKeys": [
@@ -407,9 +411,13 @@
           {
             "label": "Ethereum tGBP token",
             "url": "https://eth.blockscout.com/address/0x27f6c8289550fce67f6b50bed1f519966afe5287"
+          },
+          {
+            "label": "Arc mainnet RPC (OApp peer and effective LayerZero configuration at block 33666277)",
+            "url": "https://rpc.mainnet.arc.io"
           }
         ],
-        "evidence": "At the 2026-08-16 observations (Ethereum block 25771292, Base 50069042, BSC 116370461, Polygon 92148275, Avalanche 92987083, Arbitrum 495314108, and Gnosis 47763307), owner() on each of those seven EVM StableTokenV1OFT deployments returned issuer EOA 0xAF4fCE2984Fb307a368f3Ff01f900909956595C0 and endpoint() returned LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c; their peers bound them to one another and to the Solana OFT Store. At Arc block 33493732 (2026-11-27) owner() returned the same EOA and endpoint() returned Endpoint V2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b; at Arc block 33495162 its peers resolved to Ethereum, Base, BSC, Polygon, Arbitrum and the Solana OFT Store, with zero Avalanche and Gnosis peers. The owner's setPeer, enforced-options, endpoint delegate/OApp and pause surfaces are bridge machinery, and its ProxyAdmin upgrade path is recorded separately for the seven deployments where it owns the ProxyAdmin; native direct mint/burn remains separately authored in Mint Authority. A recent Solana-to-Ethereum LayerZero message delivered on Ethereum block 25753011 used ULN V302, ten confirmations, required LayerZero Labs, Nethermind, and Google DVNs, no optional DVNs or optional threshold, and a route-specific executor. That quorum is evidenced for the observed route only; Arc's DVN quorum is unknown pending evidence."
+        "evidence": "At the 2026-08-16 observations (Ethereum block 25771292, Base 50069042, BSC 116370461, Polygon 92148275, Avalanche 92987083, Arbitrum 495314108, and Gnosis 47763307), owner() on each of those seven EVM StableTokenV1OFT deployments returned issuer EOA 0xAF4fCE2984Fb307a368f3Ff01f900909956595C0 and endpoint() returned LayerZero Endpoint V2 0x1a44076050125825900e736c501f859c50fe728c; their peers bound them to one another and to the Solana OFT Store. At Arc block 33493732 (2026-11-27) owner() returned the same EOA and endpoint() returned Endpoint V2 0x6f475642a6e85809b1c36fa62763669b1b48dd5b; at Arc block 33495162 its peers resolved to Ethereum, Base, BSC, Polygon, Arbitrum and the Solana OFT Store, with zero Avalanche and Gnosis peers. The owner's setPeer, enforced-options, endpoint delegate/OApp and pause surfaces are bridge machinery, and its ProxyAdmin upgrade path is recorded separately for the seven deployments where it owns the ProxyAdmin; native direct mint/burn remains separately authored in Mint Authority. A recent Solana-to-Ethereum LayerZero message delivered on Ethereum block 25753011 used ULN V302, ten confirmations, required LayerZero Labs, Nethermind, and Google DVNs, no optional DVNs or optional threshold, and a route-specific executor. The Solana-to-Ethereum observation covers that route. At Arc block 33666277, the Arc-side send and receive libraries separately returned the same 3-of-3 required DVN set, ten confirmations and zero optional DVNs for all six configured peers. The Arc route record lists the exact libraries, addresses and EIDs."
       },
       {
         "id": "tgbp-evm-proxyadmin-upgrade",
