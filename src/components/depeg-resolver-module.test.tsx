@@ -77,8 +77,7 @@ const response = (overrides: Partial<DdrResponse> = {}): DdrResponse => ({
 });
 
 function renderResolver(overrides: Partial<DdrResponse> = {}, extra: Omit<Parameters<typeof DepegResolverModule>[0], "data"> = {}) {
-  const view = render(<DepegResolverModule data={response(overrides)} {...extra} />);
-  return { ...view, re: (o: Partial<DdrResponse> = {}) => view.rerender(<DepegResolverModule data={response(o)} {...extra} />) };
+  return render(<DepegResolverModule data={response(overrides)} {...extra} />);
 }
 function renderCoinRows(overrides: Partial<DdrResponse>, stablecoinId = LUSD) {
   const view = render(<StablecoinDepegResolverRows stablecoinId={stablecoinId} data={response(overrides)} />);
@@ -130,11 +129,13 @@ describe("DepegResolverModule", () => {
       if (frozenPeak === -380 && livePeak === -825) expect(r.kind === "prediction" ? r.frozen.sourceRow.peakDeviationBps : null).toBe(-380);
     });
 
-    it("ranks by flag, deviation, verdict, exposure, and confirmed census exposure", () => {
+    it("ranks new worst breaks above larger deviations that are inside their peak", () => {
       const order = [peakRow("tie-b", -100, { peak: -2_000, current: -500 }), peakRow("alusd", -380, { peak: -825, current: -425 }), peakRow("wide", -100, { peak: -2_000, current: -1_500 }), peakRow("tie-a", -100, { peak: -2_000, current: -500 }), peakRow("usda", -800, { peak: -300, current: -350 })]
         .sort(compareResolverUrgency).map((r) => r.stablecoinId);
       expect(order).toEqual(["usda", "wide", "tie-a", "tie-b", "alusd"]);
+    });
 
+    it("ranks resolver rows by verdict and then known market cap", () => {
       const caps = new Map<string, number | null>([["terminal", 1e6], ["small", 1e6], ["large", 1e9], ["likely", 1e10], ["nocap", null]]);
       const rows = [tiered("likely", "recovery_likely", -5_000), tiered("nocap", "at_risk", -9_000), tiered("small", "at_risk", -1_000), tiered("large", "at_risk", -100), { ...makePendingRow("pending_lock"), stablecoinId: "unlocked" }, tiered("closed", "recovery_unlikely", -9_000, "closed_pending_review"), tiered("terminal", "recovery_unlikely", -50)];
       expect([...rows].sort((a, b) => compareResolverUrgency(a, b, caps)).map((r) => r.stablecoinId))
@@ -142,30 +143,42 @@ describe("DepegResolverModule", () => {
       renderResolver({ rows: rows.slice(0, 2) }, { marketCaps: caps });
       gt("$10.0B market cap");
       gt("Market cap unavailable");
+    });
 
+    it("ranks census rows by exposure and matches only active resolver rows", () => {
       const coin = (id: string, bps: number, activeDepeg = true) => makePegSummaryCoin({ id, symbol: id, currentDeviationBps: bps, activeDepeg });
       expect(rankOpenIncidents([coin("calm", -10, false), coin("big", -14), coin("nocap", -9_000), coin("small", -4_500)],
         [tiered("big", "at_risk", -14), tiered("small", "recovery_likely", -4_500, "closed_pending_review")], new Map([["small", 49e6], ["big", 1.5e9]])))
         .toMatchObject([{ id: "small", ddr: null }, { id: "nocap", ddr: null, marketCapUsd: null }, { id: "big", ddr: { stablecoinId: "big" } }]);
+    });
 
+    it("keeps stale-reference census rows without inventing a current deviation", () => {
       const fx = (id: string, status: "admitted" | "stale-reference") => makePegSummaryCoin({ id, activeDepeg: true, pegCurrency: "EUR", priceObservedAt: FX_REOPEN_QUOTE_AT, ...makeFxCurrentPeg(status, status === "admitted" ? 0 : null) });
       expect(rankOpenIncidents([fx("stale", "stale-reference"), fx("live", "admitted")], [], new Map([["stale", 1e9], ["live", 1e6]])))
         .toMatchObject([{ id: "stale", deviationBps: null, referenceNote: "Reference not yet updated" }, { id: "live", deviationBps: 0, referenceNote: null }]);
     });
 
-    it("ranks verdict > horizon, recent > >30d on equal verdict, and badges by eventId", () => {
-      const D = 86_400, now = 1_700_000_000 + 120 * D;
-      const s = (eventId: number, d: number, e?: number) => ({ eventId, startedAt: now - d * D, escalatedAt: e ? now - e * D : null, coverage: null });
-      const r = (id: string, eventId: number, tier: DdrResolutionTier) => predRow({ stablecoinId: id, symbol: id.toUpperCase(), eventId, resolution: { tier, factors: [] }, peakDeviationBps: -1e4, currentDeviationBps: -500 }, { currentEventId: eventId });
-      const openIncidents = { term: s(11, 60), insuff: s(12, 2), old: s(13, 90), rec: s(14, 3), esc: s(15, 50, 2), miss: s(99, 80) };
-      expect([r("insuff", 12, "insufficient_signal"), r("old", 13, "at_risk"), r("term", 11, "recovery_unlikely"), r("rec", 14, "at_risk"), r("esc", 15, "at_risk")]
+    const D = 86_400, now = 1_700_000_000 + 120 * D;
+    const s = (eventId: number, d: number, e?: number) => ({ eventId, startedAt: now - d * D, escalatedAt: e ? now - e * D : null, coverage: null });
+    const incidentRow = (id: string, eventId: number, tier: DdrResolutionTier) => predRow({ stablecoinId: id, symbol: id.toUpperCase(), eventId, resolution: { tier, factors: [] }, peakDeviationBps: -1e4, currentDeviationBps: -500 }, { currentEventId: eventId });
+    const openIncidents = { term: s(11, 60), insuff: s(12, 2), old: s(13, 90), rec: s(14, 3), esc: s(15, 50, 2), miss: s(99, 80) };
+
+    it("orders active incidents by verdict and then horizon", () => {
+      expect([incidentRow("insuff", 12, "insufficient_signal"), incidentRow("old", 13, "at_risk"), incidentRow("term", 11, "recovery_unlikely"), incidentRow("rec", 14, "at_risk"), incidentRow("esc", 15, "at_risk")]
         .sort((a, b) => compareResolverUrgency(a, b, null, { openIncidents, clockSec: now })).map((x) => x.stablecoinId)).toEqual(["term", "esc", "rec", "old", "insuff"]);
+    });
+
+    it("keeps equal-verdict horizon ordering transitive when exposure conflicts", () => {
       // Transitivity across equal-verdict active recent, active >30d, and terminal rows regardless of exposure order.
-      const tRow: ReturnType<typeof r> = { ...r("closed", 17, "at_risk"), live: { ...r("closed", 17, "at_risk").live, eventState: "closed_pending_review" } };
+      const closed = incidentRow("closed", 17, "at_risk");
+      const terminal = { ...closed, live: { ...closed.live, eventState: "closed_pending_review" as const } };
       const caps = new Map<string, number | null>([["old", 300e6], ["closed", 200e6], ["rec", 100e6]]);
-      const cmp = (a: ReturnType<typeof r>, b: ReturnType<typeof r>) => compareResolverUrgency(a, b, caps, { openIncidents, clockSec: now });
-      expect([cmp(r("rec", 14, "at_risk"), r("old", 13, "at_risk")) < 0, cmp(r("old", 13, "at_risk"), tRow) < 0, cmp(r("rec", 14, "at_risk"), tRow) < 0]).toEqual([true, true, true]);
-      const { container } = renderResolver({ rows: [r("esc", 15, "at_risk"), r("old", 13, "at_risk"), r("miss", 16, "at_risk")] }, { openIncidents, clockSec: now });
+      const cmp = (a: ReturnType<typeof incidentRow>, b: ReturnType<typeof incidentRow>) => compareResolverUrgency(a, b, caps, { openIncidents, clockSec: now });
+      expect([cmp(incidentRow("rec", 14, "at_risk"), incidentRow("old", 13, "at_risk")) < 0, cmp(incidentRow("old", 13, "at_risk"), terminal) < 0, cmp(incidentRow("rec", 14, "at_risk"), terminal) < 0]).toEqual([true, true, true]);
+    });
+
+    it("badges escalating and long-running rows only for matching event IDs", () => {
+      const { container } = renderResolver({ rows: [incidentRow("esc", 15, "at_risk"), incidentRow("old", 13, "at_risk"), incidentRow("miss", 16, "at_risk")] }, { openIncidents, clockSec: now });
       expect([container.querySelector('[data-incident-tier="escalating"]')?.textContent?.includes("Escalating"), container.querySelector('[data-incident-tier="long_running"]')?.textContent?.includes(">30d"), container.querySelectorAll("[data-incident-tier]").length]).toEqual([true, true, 2]);
     });
 
@@ -196,54 +209,71 @@ describe("DepegResolverModule", () => {
     });
   });
 
-  it("distinguishes loading, healthy empty, degraded empty, stale-cache retained, and unknown-failure states", () => {
-    const { rerender } = render(<DepegResolverModule data={undefined} />);
-    const re = (o: Partial<DdrResponse> = {}) => rerender(<DepegResolverModule data={response(o)} />);
-    const unavail = "Resolver data is temporarily unavailable.";
+  const unavail = "Resolver data is temporarily unavailable.";
+
+  it("renders loading before the resolver response arrives", () => {
+    render(<DepegResolverModule data={undefined} />);
     expect(gt("Resolver data is loading.")).toBeTruthy();
     expect(qt(/No active confirmed depegs/)).toBeNull();
-    for (const r of ["missing-cache", "stale-cache"]) {
-      re({ _meta: degMeta(r) });
-      expect(gt(unavail)).toBeTruthy();
-      expect(qt(/No active confirmed depegs|Whole book/)).toBeNull();
-    }
-    re();
+  });
+
+  it.each(["missing-cache", "stale-cache"])("withholds the empty forecast book when degraded: %s", (reason) => {
+    renderResolver({ _meta: degMeta(reason) });
+    expect(gt(unavail)).toBeTruthy();
+    expect(qt(/No active confirmed depegs|Whole book/)).toBeNull();
+  });
+
+  it("renders the empty incident state after a healthy read", () => {
+    renderResolver();
     expect(gt("No active confirmed depegs.")).toBeTruthy();
     expect(qt(unavail)).toBeNull();
-    re({ _meta: degMeta("stale-cache"), rows: [row] });
+  });
+
+  it("retains the forecast book on a stale-cache response", () => {
+    renderResolver({ _meta: degMeta("stale-cache"), rows: [row] });
     expect(gt(/Whole book/).textContent).toContain("1 forecast across 1 incident rows");
     expect(qt(/live overlay is stale/i)).toBeNull();
     expect(gt("Stress signals")).toBeTruthy();
-    re({ _meta: degMeta("unknown-failure"), rows: [row] });
+  });
+
+  it("withholds the forecast book after an unknown failure", () => {
+    renderResolver({ _meta: degMeta("unknown-failure"), rows: [row] });
     expect(gt(unavail)).toBeTruthy();
     expect(qt(/Whole book|showing all|most urgent|Stress signals/)).toBeNull();
   });
 
-  it("renders pre-v5 terminal, v5 terminal, inline terminal kill signals, and above-peg kill signals accurately", () => {
-    const term = (factors: DdrRow["resolution"]["factors"] = [], durExtra: Record<string, unknown> = {}) =>
-      predRow({ resolution: { tier: "recovery_unlikely", factors }, duration: terminalDuration(durExtra) as DdrRow["duration"] });
-    const { re, container } = renderResolver({ rows: [lockedUnder("4.3", term())] });
+  const terminalRow = (factors: DdrRow["resolution"]["factors"] = [], durExtra: Record<string, unknown> = {}) =>
+    predRow({ resolution: { tier: "recovery_unlikely", factors }, duration: terminalDuration(durExtra) as DdrRow["duration"] });
+
+  it("renders the pre-v5 terminal verdict and withheld duration", () => {
+    renderResolver({ rows: [lockedUnder("4.3", terminalRow())] });
     expect(gt("No recovery expected")).toBeTruthy();
     expect(qt("Terminal evidence")).toBeNull();
     expect(gt("DDR does not expect this depeg to recover.")).toBeTruthy();
     expect(gt("Comparable structural failures did not return to peg, so no duration estimate is shown.")).toBeTruthy();
     expect(qt(/Duration not estimated/)).toBeNull();
+  });
 
-    re({ rows: [term([], { estimand: "cumulative_incidence", unresolvedShare30d: null })] });
+  it("renders the v5 terminal evidence verdict and accessible label", () => {
+    renderResolver({ rows: [terminalRow([], { estimand: "cumulative_incidence", unresolvedShare30d: null })] });
     expect(gt("Terminal evidence")).toBeTruthy();
     expect(gt("Terminal evidence fired for this break.")).toBeTruthy();
     expect(gt(/Hard evidence that this break may not recover/)).toBeTruthy();
     expect(qt("DDR does not expect this depeg to recover.")).toBeNull();
     expect(screen.getByRole("img", { name: /verdict Terminal evidence; may not recover/ })).toBeTruthy();
+  });
 
-    re({ rows: [lockedUnder("4.3", term([{ code: "K6_wind_down", kind: "kill", severity: "severe", label: "Issuer announced orderly wind-down" }]))] });
+  it("renders the fired terminal kill signal inline", () => {
+    const { container } = renderResolver({ rows: [lockedUnder("4.3", terminalRow([{ code: "K6_wind_down", kind: "kill", severity: "severe", label: "Issuer announced orderly wind-down" }]))] });
     const inline = container.querySelector("[data-ddr-terminal-signals]");
     expect(inline?.textContent).toContain("Fired kill signal");
     expect(inline?.textContent).toContain("Issuer announced orderly wind-down");
     expect(inline?.textContent).toContain("Severe");
     expect(qt("Will it recover?")).toBeNull();
+  });
 
-    re({ rows: [predRow({ direction: "above", peakDeviationBps: 1_500, currentDeviationBps: 900, resolution: { tier: "recovery_likely", factors: [{ code: "K2_backing_impairment", kind: "kill", severity: "severe", label: "Depends on a frozen/dead collateral asset" }] } })] });
+  it("shows fired signals for an above-peg break", () => {
+    renderResolver({ rows: [predRow({ direction: "above", peakDeviationBps: 1_500, currentDeviationBps: 900, resolution: { tier: "recovery_likely", factors: [{ code: "K2_backing_impairment", kind: "kill", severity: "severe", label: "Depends on a frozen/dead collateral asset" }] } })] });
     expect(gt("No break signals")).toBeTruthy();
     expect(qt(/No kill signal fired/)).toBeNull();
     expect(gt("Will it recover?").parentElement?.textContent).toContain("1 kill signal · 0 anchors");
@@ -259,17 +289,19 @@ describe("DepegResolverModule", () => {
     },
   );
 
-  it("renders v5 horizon odds without unreached quantiles and renders a reached v5 median", () => {
+  it("renders v5 horizon odds and withholds an unreached median", () => {
     const hz = (horizon: "6h" | "24h" | "7d" | "30d", state: "benchmarked" | "not_informative", probability: number | null) =>
       ({ horizon, state, probability, probabilityDisplay: null, probabilityInterval: null, rawAtRisk: 10, uniqueCoins: 8, intervalClosures: 4, intervalNonClosures: 6 });
-    const { re } = renderResolver({ rows: [predRow({ duration: activeDuration({ stratum: "below · deep · USD", medianSec: null, iqrSec: null, horizons: [hz("6h", "not_informative", 0.12), hz("24h", "benchmarked", 0.31), hz("7d", "benchmarked", 0.42), hz("30d", "benchmarked", 0.47)], estimand: "cumulative_incidence", unresolvedShare30d: 0.53 }) as DdrRow["duration"] })] });
+    renderResolver({ rows: [predRow({ duration: activeDuration({ stratum: "below · deep · USD", medianSec: null, iqrSec: null, horizons: [hz("6h", "not_informative", 0.12), hz("24h", "benchmarked", 0.31), hz("7d", "benchmarked", 0.42), hz("30d", "benchmarked", 0.47)], estimand: "cumulative_incidence", unresolvedShare30d: 0.53 }) as DdrRow["duration"] })] });
     expect(gt("31%")).toBeTruthy();
     expect(qt("12%")).toBeNull();
     expect(gt("6h odds: Not informative at this age")).toBeTruthy();
     expect(gt("~55%").parentElement?.textContent).toBe("~55% may not resolve within 30 days");
     expect(qt(/Half of comparable incidents|Typical range|typical range|anchored duration/)).toBeNull();
+  });
 
-    re({ rows: [predRow({ duration: activeDuration({ stratum: null, medianSec: 3 * 86_400 + 5 * 3600, iqrSec: [5 * 3600 + 1200, 9 * 86_400], estimand: "cumulative_incidence", unresolvedShare30d: 0.02 }) as DdrRow["duration"] })] });
+  it("renders the reached v5 median and its interval", () => {
+    renderResolver({ rows: [predRow({ duration: activeDuration({ stratum: null, medianSec: 3 * 86_400 + 5 * 3600, iqrSec: [5 * 3600 + 1200, 9 * 86_400], estimand: "cumulative_incidence", unresolvedShare30d: 0.02 }) as DdrRow["duration"] })] });
     expect(gt(/Half of comparable incidents recovered within/).textContent).toBe("Half of comparable incidents recovered within ~3d");
     expect(gt("5h–9d")).toBeTruthy();
     expect(gt("<5%")).toBeTruthy();
@@ -277,27 +309,42 @@ describe("DepegResolverModule", () => {
     expect(screen.getByRole("img", { name: /half of comparable incidents recovered within about 3d after lock/ })).toBeTruthy();
   });
 
-  it("renders pending, deferred, retry-pending, no-call, and invalidated rows cleanly", () => {
-    const { re } = renderResolver({ rows: [makePendingRow("pending_lock")] });
+  it("renders a pending lock without a forecast verdict", () => {
+    renderResolver({ rows: [makePendingRow("pending_lock")] });
     expect(gt("Forecast not locked yet")).toBeTruthy();
     expect(qt(/Stress signals|~resolve/)).toBeNull();
-    re({ rows: [makePendingRow("lock_deferred", { deferralReason: "stablecoins cache stale" })] });
+  });
+
+  it("renders a health deferral and its reason", () => {
+    renderResolver({ rows: [makePendingRow("lock_deferred", { deferralReason: "stablecoins cache stale" })] });
     expect(gt("Health deferral")).toBeTruthy();
     expect(gt("Deferral reason: stablecoins cache stale")).toBeTruthy();
     expect(qt("Stress signals")).toBeNull();
-    re({ rows: [makePendingRow("publication_retry_pending")] });
+  });
+
+  it("renders a publication retry without a forecast verdict", () => {
+    renderResolver({ rows: [makePendingRow("publication_retry_pending")] });
     expect(gt("Forecast publication delayed")).toBeTruthy();
     expect(qt("Stress signals")).toBeNull();
-    re({ rows: [makeNoCallRow()] });
+  });
+
+  it("renders a sealed no-call as insufficient signal", () => {
+    renderResolver({ rows: [makeNoCallRow()] });
     expect(gt("No-call at lock")).toBeTruthy();
     expect(gt("Insufficient signal (sealed)")).toBeTruthy();
     expect(qt("No-call locked")).toBeNull();
     expect(gt("no usable live price")).toBeTruthy();
     expect(qt("DDR does not expect this depeg to recover.")).toBeNull();
-    re({ rows: [makeInvalidatedRow()] });
+  });
+
+  it("renders an invalidated prediction and its erratum", () => {
+    renderResolver({ rows: [makeInvalidatedRow()] });
     expect(gt("Prediction invalidated by erratum")).toBeTruthy();
     expect(gt("Erratum and original outcome")).toBeTruthy();
-    re({ rows: [makeInvalidatedRow("no_call")] });
+  });
+
+  it("identifies the original no-call in an invalidation", () => {
+    renderResolver({ rows: [makeInvalidatedRow("no_call")] });
     expect(gt("no-call")).toBeTruthy();
     expect(qt("published prediction")).toBeNull();
   });

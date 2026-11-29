@@ -3,7 +3,7 @@ import { handleCommodityDetail } from "./commodity";
 import { handleCoinGeckoOnlyDetail } from "./coingecko-only";
 import { handleCacheBackedDetail } from "./cache-fallback";
 import { handleDefiLlamaDetail } from "./defillama";
-import type { DetailResponseHelpers } from "./shared";
+import { isCommodityDetailMeta, type DetailResponseHelpers } from "./shared";
 
 export function routeStablecoinDetail(
   config: {
@@ -16,14 +16,12 @@ export function routeStablecoinDetail(
 ): Promise<Response> {
   const meta = TRACKED_META_BY_ID.get(config.stablecoinId);
   const geckoId = meta?.geckoId;
-  const isCommodity =
-    !!meta && (meta.flags.pegCurrency === "GOLD" || meta.flags.pegCurrency === "SILVER") && !!geckoId;
 
-  if (isCommodity) {
+  if (isCommodityDetailMeta(meta)) {
     return handleCommodityDetail(
       {
         stablecoinId: config.stablecoinId,
-        geckoId,
+        geckoId: meta.geckoId,
         protocolSlug: meta.protocolSlug ?? "",
         pegType: config.pegType,
         coingeckoApiKey: config.coingeckoApiKey,

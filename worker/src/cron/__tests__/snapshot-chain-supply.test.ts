@@ -340,6 +340,50 @@ describe("snapshotChainSupply", () => {
     },
   );
 
+  it("defers chain supply for a reviewed clocked plan without a supply observation clock", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const asset = makeSnapshotAsset({
+        id: "eurc-circle", symbol: "EURC", name: "EURC", pegType: "peggedEUR",
+        circulating: { peggedEUR: 100 }, supplySource: "onchain-total-supply",
+        chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
+      });
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+        .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
+      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["eurc-circle"] });
+      expect(result.status).toBe("degraded");
+      expect(JSON.parse(result.metadata!)).toMatchObject({
+        reason: "chain_observations_unavailable", staleSupplyIds: ["eurc-circle"], deferredChains: { ethereum: ["eurc-circle"] },
+      });
+      expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history").all()).toEqual([]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
+  it("keeps an undated pre-cutover Kinesis legacy packet eligible when cache is fresh", async () => {
+    const { db, sqlite } = createLatestSchemaSqlite();
+    try {
+      const nowSec = Math.floor(Date.now() / 1000);
+      const asset = makeSnapshotAsset({
+        id: "kau-kinesis", symbol: "KAU", name: "Kinesis Gold", pegType: "peggedGOLD",
+        circulating: { peggedGOLD: 100 }, supplySource: "coingecko-fallback",
+        chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
+      });
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+        .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
+      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["kau-kinesis"] });
+      expect(result.status).toBe("ok");
+      expect(JSON.parse(result.metadata!)).toMatchObject({ staleSupplyIds: [], deferredChainIds: [] });
+      expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all()).toEqual([
+        { chain_id: "ethereum", total_usd: 100 },
+      ]);
+    } finally {
+      sqlite.close();
+    }
+  });
+
   it("returns degraded when cache is missing", async () => {
     const db = mockD1();
     const result = await snapshotChainSupply(db);

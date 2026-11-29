@@ -6,7 +6,7 @@ import { recordCronFailure, type CronResult } from "../lib/cron-logger";
 import { createCronResult, type CronMetadataRecord } from "../lib/cron-result";
 import { canonicalizeChainCirculating } from "@shared/lib/chains/circulating";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
-import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
+import { isKinesisWrapperSupplyId, requiresOnchainSupplyStateClock } from "@shared/lib/onchain-supply-probe";
 import { formatIsoDate } from "@shared/lib/format";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/api-freshness";
 import { CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/aggregate-registry";
@@ -159,7 +159,7 @@ export async function snapshotChainSupply(
     const restored = asset.supplyRestored === true;
     const kinesis = isKinesisWrapperSupplyId(asset.id);
     const wrapper = kinesis && isKinesisWrapperSupplyCutoverActive(asset.id, nowSec);
-    const requiresStateClock = asset.id === "buidl-blackrock" || wrapper;
+    const requiresStateClock = kinesis ? wrapper : requiresOnchainSupplyStateClock(asset.id);
     const totalObservedAt = asset.supplyObservedAt ?? (requiresStateClock ? null : cache.updatedAt);
     const observations = asset.chainPartition ? [totalObservedAt, asset.chainPartition.observedAt] : [totalObservedAt];
     const stale = observations.some((at) =>

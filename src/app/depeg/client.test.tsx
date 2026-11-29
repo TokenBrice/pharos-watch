@@ -58,7 +58,7 @@ vi.mock("@/components/depeg/depeg-control-board", async (importOriginal) => ({
     <div
       data-testid="depeg-control-board"
       data-row-ids={rows.map((r) => r.coin.id).join(",")}
-      data-evidence={rows.map((r) => `${r.coin.id}:${r.openIncidentEvidence ?? "none"}`).join(",")}
+      data-evidence={rows.map((r) => `${r.coin.id}:${r.openIncidentEvidence}`).join(",")}
       data-tiers={rows.map((r) => `${r.coin.id}:${r.openIncidentTier ?? "none"}`).join(",")}
       data-started-at={rows.map((r) => `${r.coin.id}:${r.openIncidentStartedAt ?? "none"}`).join(",")}
       data-pending-rows={String(rows.filter((r) => r.pendingIncident).length)}
@@ -223,6 +223,16 @@ describe("DepegClient", () => {
     expect(qId("dews-alert-feed")).toBeNull();
   });
 
+  it.each([
+    [undefined, undefined, "null"],
+    [{}, undefined, "unconfirmed"],
+    [undefined, { events: [] }, "unconfirmed"],
+  ] as const)("maps board evidence with sidecar %j and legacy data %j to %s", (openIncidents, data, evidence) => {
+    mocks.useActiveDepegEvents.mockReturnValue({ data });
+    mountDepegRoute({ coins: [makeCoin("off", "OFF", { activeDepeg: true })], openIncidents });
+    expect(boardEl().dataset.evidence).toBe(`off:${evidence}`);
+  });
+
   it("labels open incidents from their unique event's latest trusted observation, without touching the census", () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);
@@ -234,11 +244,11 @@ describe("DepegClient", () => {
     mocks.useActiveDepegEvents.mockReturnValue({ data: { events: [ev(1, "off", "trusted-off-peg", NOW_SEC - 60), ev(2, "par", "trusted-at-par", NOW_SEC - 1_200), ev(3, "dup", "trusted-off-peg", NOW_SEC - 60), ev(4, "dup", "trusted-off-peg", NOW_SEC - 60)] } });
     mountDepegRoute({ coins: [makeCoin("off", "OFF", { activeDepeg: true, currentDeviationBps: 0 }), makeCoin("par", "PAR", { activeDepeg: true }), makeCoin("dup", "DUP", { activeDepeg: true }), makeCoin("blind", "BLIND", { activeDepeg: true }), makeCoin("calm", "CALM")] });
     expect(mocks.useActiveDepegEvents).toHaveBeenCalledWith({ enabled: true });
-    expect(boardEl().dataset.evidence).toBe("off:outside,par:inside,dup:unconfirmed,blind:unconfirmed,calm:none");
+    expect(boardEl().dataset.evidence).toBe("off:outside,par:inside,dup:unconfirmed,blind:unconfirmed,calm:null");
     expect(heroEl().dataset.openEv).toMatch(/off:outside.*par:inside/);
     expect(heroEl().dataset.activeIds).toBe("off,par,dup,blind");
     advanceTime(60_000);
-    expect(boardEl().dataset.evidence).toBe("off:outside,par:unconfirmed,dup:unconfirmed,blind:unconfirmed,calm:none");
+    expect(boardEl().dataset.evidence).toBe("off:outside,par:unconfirmed,dup:unconfirmed,blind:unconfirmed,calm:null");
   });
 
   it("feeds stablecoin-list caps to the hero ranking and board rows", () => {
@@ -383,10 +393,10 @@ describe("DepegClient", () => {
     expect(surfaces.resolverReview.refetch).not.toHaveBeenCalled();
   });
 
-  it("uses openIncidents sidecar, gates active-events off, and validates ?status", () => {
+  it("uses the openIncidents sidecar without polling active events", () => {
     vi.useFakeTimers(); vi.setSystemTime(NOW_SEC * 1000); const D = 86_400;
     const cov = (k: "trusted-off-peg" | "trusted-at-par") => ({ lastObservationKind: k, lastTrustedObservationAt: NOW_SEC - 120, gapStartedAt: k === "trusted-at-par" ? NOW_SEC - 300 : null });
-    const v = mountDepegRoute({
+    mountDepegRoute({
       coins: [makeCoin("f", "F", { activeDepeg: true }), makeCoin("e", "E", { activeDepeg: true }), makeCoin("o", "O", { activeDepeg: true })],
       openIncidents: { f: { eventId: 1, startedAt: NOW_SEC - 2 * D, escalatedAt: null, coverage: cov("trusted-off-peg") }, e: { eventId: 2, startedAt: NOW_SEC - 45 * D, escalatedAt: NOW_SEC - 2 * D, coverage: cov("trusted-at-par") }, o: { eventId: 3, startedAt: NOW_SEC - 60 * D, escalatedAt: null, coverage: null } },
       openIncidentsAsOfSec: NOW_SEC, params: { status: "long_running" },
@@ -395,7 +405,10 @@ describe("DepegClient", () => {
     const bd = boardEl().dataset;
     expect([bd.evidence, bd.tiers, bd.startedAt, bd.statusFilter, heroEl().dataset.map, resolverEl().dataset.map])
       .toEqual(["f:outside,e:inside,o:unconfirmed", "f:recent,e:escalating,o:long_running", `f:${NOW_SEC - 2 * D},e:${NOW_SEC - 45 * D},o:${NOW_SEC - 60 * D}`, "long_running", "f,e,o", "f,e,o"]);
-    v.unmount(); mountDepegRoute({ params: { status: "bogus" } });
+  });
+
+  it("falls back to all incidents for an invalid status filter", () => {
+    mountDepegRoute({ params: { status: "bogus" } });
     expect(boardEl().dataset.statusFilter).toBe("all");
   });
 });

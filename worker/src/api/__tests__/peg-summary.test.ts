@@ -4,7 +4,7 @@ import { PEG_CURRENCY_VALUES, type PegCurrency } from "@shared/types/core";
 import { PegSummaryResponseSchema, type PegSummaryCoin, type PegSummaryResponse } from "@shared/types/peg";
 import { type StablecoinData } from "@shared/types/supply";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
-import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
+import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { selectActiveDepegCoins } from "@shared/lib/active-depegs";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
@@ -283,14 +283,16 @@ describe("handlePegSummary", () => {
     },
   );
 
-  it("handles unknown legacy-open coverage, currency vocabulary, 503 cache errors, deriveDexDeviationBps, and basic 200/provenance", async () => {
+  it("publishes wholly unknown legacy-open coverage as unavailable", async () => {
     const legacy = await readRaw(makePegSummaryDb([usdt({ price: 1 })], undefined, [makeDepegEventRow({ started_at: nowSec - 6 * 365 * 86400 })]));
     const lc = coinOf(legacy, "usdt-tether")!;
     expect(lc.pegScore).toBeNull();
     expect(lc.pegPct).toBeNull();
     expect(lc.unknownCoverageSeconds).toBeGreaterThan(3 * 365 * 86400);
     expect(lc.recent90d).toMatchObject({ pegPct: null, observedDays: 0, coverageLimited: true });
+  });
 
+  it("uses the exhaustive canonical currency-to-peg-type vocabulary", () => {
     const expected: Record<PegCurrency, string | undefined> = {
       USD: "peggedUSD", EUR: "peggedEUR", GBP: "peggedGBP", CHF: "peggedCHF", BRL: "peggedREAL", RUB: "peggedRUB", JPY: "peggedJPY",
       KRW: "peggedKRW", IDR: "peggedIDR", INR: "peggedINR", MYR: "peggedMYR", SGD: "peggedSGD", HKD: "peggedHKD", TRY: "peggedTRY",
@@ -300,14 +302,24 @@ describe("handlePegSummary", () => {
       NZD: "peggedNZD", GOLD: "peggedGOLD", SILVER: "peggedSILVER", VAR: undefined, OTHER: undefined,
     };
     expect(Object.fromEntries(PEG_CURRENCY_VALUES.map((c) => [c, __pegSummaryTestHooks.normalizePegTypeFromCurrency(c)]))).toEqual(expected);
+  });
 
+  it("returns 503 when stablecoins cache is missing", async () => {
     expect((await handlePegSummary(mockD1([{ match: "FROM cache WHERE key = ?", matchBinds: ["stablecoins"], rows: [], first: null }]))).status).toBe(503);
+  });
+
+  it("returns 503 when stablecoins cache payload is corrupt", async () => {
     const corrupt = await handlePegSummary(mockD1([cacheTable("stablecoins", { nope: true }, nowSec, false)]));
     expect(corrupt.status).toBe(503);
     await expect(corrupt.json()).resolves.toMatchObject({ error: "Cached stablecoins data is corrupt" });
+  });
+
+  it("derives DEX deviation from primary deviation when no peg reference is usable", () => {
     expect(__pegSummaryTestHooks.deriveDexDeviationBps(1.02, null, {}, undefined, -100, 200)).toBe(98);
     expect(__pegSummaryTestHooks.deriveDexDeviationBps(1.02, null, {}, undefined, null, 200)).toBeNull();
+  });
 
+  it("returns 200 with coins, summary and methodology", async () => {
     const ok = await readSummary(makePegSummaryDb([usdt({ price: 1 })]));
     expect(Array.isArray(ok.coins)).toBe(true);
     expect(ok.coins.some((c) => c.id === "usdt-tether")).toBe(true);
@@ -315,7 +327,9 @@ describe("handlePegSummary", () => {
     expect(ok.coins[0].methodologyVersion).toBe(ok.methodology.version);
     expect(ok.methodology.versionLabel.length).toBeGreaterThan(0);
     expect(ok.methodology.changelogPath).toBe("/methodology/depeg-changelog/");
+  });
 
+  it("returns price provenance and trust fields for each coin", async () => {
     const provBody = await readSummary(makePegSummaryDb([usdt({ priceSource: "cached", price: 0.997, priceConfidence: "fallback", priceObservedAt: nowSec - 3600, priceObservedAtMode: "local_fetch", priceSyncedAt: nowSec - 1200, priceUpdatedAt: nowSec - 1800 })]));
     expect(coinOf(provBody, "usdt-tether")).toMatchObject({ price: 0.997, priceSource: "cached", priceConfidence: "fallback", priceObservedAt: nowSec - 3600, priceObservedAtMode: "local_fetch", priceSyncedAt: nowSec - 1200, priceUpdatedAt: nowSec - 1800, primaryTrust: "confirm_required" });
   });
@@ -336,7 +350,11 @@ describe("handlePegSummary", () => {
     else expect(check).toBeUndefined();
   });
 
-  it("handles DEX failure degradation, missing primary with DEX, fixed-USD primary unavailable, NAV DEX basis, and secondary FX DEX", async () => {
+  const dexCoinFor = async (asset: StablecoinData, dexPrice: number) =>
+    coinOf(await readSummary(makePegSummaryDbWithDexPrice([asset], nowSec - 60, 10_000_000, nowSec - 60, dexPrice, null)), asset.id);
+  const navAsset = (ov: Partial<StablecoinData> = {}) => makeAsset({ id: "susde-ethena", name: "Ethena Staked USDe", symbol: "sUSDe", geckoId: "ethena-staked-usde", price: 1.2514, ...ov });
+
+  it("serves an explicitly degraded no-store response when the DEX price read fails", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const failRes = await handlePegSummary(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt()] }, nowSec, false),
@@ -348,29 +366,45 @@ describe("handlePegSummary", () => {
     expect(failRes.headers.get("Cache-Control")).toBe("no-store");
     expect(failRes.headers.get("Warning")).toContain("DEX price read failed");
     expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("[peg-summary] DEX price query failed, serving degraded response:"));
+  });
 
+  it("keeps dexPriceCheck when the primary price is temporarily missing", async () => {
     const noPrim = await readSummary(makePegSummaryDbWithDexPrice([usdt({ price: null })], nowSec - 1800));
     expect(coinOf(noPrim, "usdt-tether")?.dexPriceCheck).toEqual({ observedAtSec: nowSec - 1800, dexPrice: 1.0002, dexDeviationBps: 2, agrees: true, sourcePools: 4, sourceTvl: 10_000_000 });
+  });
 
+  it("keeps a fresh fixed-USD DEX check when the publication marks the primary unavailable", async () => {
     const at = nowSec - 60;
     const fixedUsd = await readSummary(makePegSummaryDbWithDexPrice([usdt({ price: null, currentPeg: { currentDeviationBps: null, pegReference: null, pegReferenceUnavailable: false, currentPriceUnavailable: true, primaryTrust: "unusable", dexPriceCheck: null } })], at, 10_000_000, at, 0.96, -400));
     expect(coinOf(fixedUsd, "usdt-tether")).toMatchObject({ price: null, currentDeviationBps: null, currentPriceUnavailable: true, dexPriceCheck: { observedAtSec: at, dexPrice: 0.96, dexDeviationBps: -400, agrees: false, sourcePools: 4, sourceTvl: 10_000_000 } });
+  });
 
-    const dexCoinFor = async (asset: StablecoinData, dexPrice: number) =>
-      coinOf(await readSummary(makePegSummaryDbWithDexPrice([asset], at, 10_000_000, at, dexPrice, null)), asset.id);
-    const navAsset = (ov: Partial<StablecoinData> = {}) => makeAsset({ id: "susde-ethena", name: "Ethena Staked USDe", symbol: "sUSDe", geckoId: "ethena-staked-usde", price: 1.2514, ...ov });
+  it("measures a NAV token against its own reference price", async () => {
     const navOk = await dexCoinFor(navAsset(), 1.2513);
     expect(navOk?.price).toBe(1.2514);
     expect(navOk?.dexPriceCheck?.agrees).toBe(true);
     expect(Math.abs(navOk?.dexPriceCheck?.dexDeviationBps ?? Infinity)).toBeLessThan(50);
-    expect((await dexCoinFor(navAsset(), 1.2))?.dexPriceCheck?.agrees).toBe(false);
-    for (const ov of [{ price: null }, { priceObservedAtMode: "nominal_reference" as const }]) {
-      const c = await dexCoinFor(navAsset(ov), 1.2513);
-      expect(c?.price).toBeNull();
-      expect(c?.dexPriceCheck).toBeUndefined();
-    }
-    for (const [p, bps] of [[0.97, -300], [0.4, -6000]]) expect((await dexCoinFor(makeAsset({ price: p }), p))?.dexPriceCheck).toMatchObject({ dexDeviationBps: bps, agrees: true });
+  });
 
+  it("flags a NAV token whose DEX print diverges from its reference price", async () => {
+    expect((await dexCoinFor(navAsset(), 1.2))?.dexPriceCheck?.agrees).toBe(false);
+  });
+
+  it.each([{ price: null }, { priceObservedAtMode: "nominal_reference" as const }])(
+    "withholds NAV DEX comparison without an observed primary price (%j)",
+    async (overrides) => {
+      const coin = await dexCoinFor(navAsset(overrides), 1.2513);
+      expect(coin?.price).toBeNull();
+      expect(coin?.dexPriceCheck).toBeUndefined();
+    },
+  );
+
+  it.each([[0.97, -300], [0.4, -6000]])("compares a fixed-peg token with its peg ($%s)", async (price, bps) => {
+    expect((await dexCoinFor(makeAsset({ price }), price))?.dexPriceCheck).toMatchObject({ dexDeviationBps: bps, agrees: true });
+  });
+
+  it("derives secondary FX DEX deviation from tracked peg metadata when cache pegType is empty", async () => {
+    const at = nowSec - 60;
     const fxSpecs = [["kgst-kyrgyz-som", "KGST", "peggedKGS", 1 / 87], ["cngn-compliant-naira", "cNGN", "peggedNGN", 1 / 1370], ["xofm-mento", "XOFm", "peggedXOF", 1 / 600]] as const;
     const fxBody = await readRaw(mockD1([
       cacheTable("stablecoins", { peggedAssets: fxSpecs.map(([id, symbol, peg]) => makeAsset({ id, symbol, pegType: "", price: null, circulating: { [peg]: 2_000_000 } })), fxFallbackRates: Object.fromEntries(fxSpecs.map(([, , peg, r]) => [peg, r])) }, nowSec, false),
@@ -393,20 +427,43 @@ describe("handlePegSummary", () => {
     expect(body.summary).toMatchObject({ coinsAtPeg: atPeg, totalTracked: atPeg });
   });
 
-  it("withholds NAV peg signals/event counters, bounds denominator to priced coins, enforces thin FX fallback, counts today/yesterday, and marks low-cap", async () => {
-    const xgld = makeAsset({ id: "xgld-unitas", name: "Unitas Gold", symbol: "xGLD", pegType: "peggedVAR", price: 1.12 });
-    const cjpy = makeAsset({ id: "cjpy-yamato", symbol: "CJPY", name: "Convertible JPY Token", pegType: "peggedJPY", price: 0.005, priceSource: "coingecko", priceConfidence: "single-source", priceUpdatedAt: nowSec, circulating: { peggedJPY: 500_000 } });
-    const navBody = await readSummary(makePegSummaryDb([usdt(), xgld, cjpy], undefined, [makeDepegEventRow({ stablecoin_id: "xgld-unitas", symbol: "xGLD", peg_type: "peggedVAR", direction: "above", peak_deviation_bps: 1200 })]));
-    expect(navBody.coins.length).toBeGreaterThanOrEqual(3);
-    expect(coinOf(navBody, "usdt-tether")?.currentDeviationBps).not.toBeNull();
-    expect(coinOf(navBody, "xgld-unitas")).toMatchObject({ currentDeviationBps: null, pegScore: null, pegPct: null, severityScore: 100, spreadPenalty: 0, activeDepeg: false, eventCount: 0, worstDeviationBps: null, lastEventAt: null, trackingSpanDays: 0 });
-    expect(coinOf(navBody, "cjpy-yamato")).toMatchObject({ currentDeviationBps: null, depegEventCoverageLimited: true });
-    expect(navBody.summary).toMatchObject({ activeDepegCount: 0, depegEventsToday: 0, depegEventsYesterday: 0, totalTracked: 1 });
+  const xgld = makeAsset({ id: "xgld-unitas", name: "Unitas Gold", symbol: "xGLD", pegType: "peggedVAR", price: 1.12 });
+  const cjpy = makeAsset({ id: "cjpy-yamato", symbol: "CJPY", name: "Convertible JPY Token", pegType: "peggedJPY", price: 0.005, priceSource: "coingecko", priceConfidence: "single-source", priceUpdatedAt: nowSec, circulating: { peggedJPY: 500_000 } });
 
-    for (const priceUpdatedAt of [OPEN_FX_QUOTE_AT, null]) {
-      expect((await readSummary(makePegSummaryDb([eurc({ price: 1.065, priceSource: "defillama", priceConfidence: "single-source", priceObservedAt: null, priceUpdatedAt })], { peggedEUR: 1.07 }))).summary).toMatchObject({ coinsAtPeg: 1, totalTracked: 1 });
-    }
+  it("includes NAV coins with peg signals and depeg rows withheld", async () => {
+    const body = await readSummary(makePegSummaryDb([xgld], undefined, [
+      makeDepegEventRow({ stablecoin_id: xgld.id, symbol: xgld.symbol, peg_type: xgld.pegType, direction: "above", peak_deviation_bps: 1200 }),
+    ]));
+    expect(coinOf(body, xgld.id)).toMatchObject({
+      currentDeviationBps: null, pegScore: null, pegPct: null, severityScore: 100, spreadPenalty: 0, activeDepeg: false,
+      eventCount: 0, worstDeviationBps: null, lastEventAt: null, trackingSpanDays: 0,
+    });
+  });
 
+  it("excludes NAV depeg rows from summary event counters", async () => {
+    const body = await readSummary(makePegSummaryDb([usdt(), xgld], undefined, [
+      makeDepegEventRow({ stablecoin_id: xgld.id, symbol: xgld.symbol, peg_type: xgld.pegType, direction: "above", peak_deviation_bps: 1200 }),
+    ]));
+    expect(body.summary).toMatchObject({ activeDepegCount: 0, depegEventsToday: 0, depegEventsYesterday: 0 });
+  });
+
+  it("counts only coins with a live deviation in the summary denominator", async () => {
+    const body = await readSummary(makePegSummaryDb([usdt(), xgld, cjpy]));
+    expect(body.coins.length).toBeGreaterThanOrEqual(3);
+    expect(coinOf(body, "usdt-tether")?.currentDeviationBps).not.toBeNull();
+    expect(body.summary).toMatchObject({ totalTracked: 1 });
+  });
+
+  it("marks low-cap coins as depeg-event coverage limited", async () => {
+    const body = await readSummary(makePegSummaryDb([cjpy]));
+    expect(coinOf(body, cjpy.id)).toMatchObject({ currentDeviationBps: null, depegEventCoverageLimited: true });
+  });
+
+  it.each([OPEN_FX_QUOTE_AT, null])("counts clockless FX in the legacy census with quote timestamp %s", async (priceUpdatedAt) => {
+    expect((await readSummary(makePegSummaryDb([eurc({ price: 1.065, priceSource: "defillama", priceConfidence: "single-source", priceObservedAt: null, priceUpdatedAt })], { peggedEUR: 1.07 }))).summary).toMatchObject({ coinsAtPeg: 1, totalTracked: 1 });
+  });
+
+  it("withholds deviation for a thin non-USD peer group without an FX fallback", async () => {
     const thinBody = await readRaw(mockD1([
       cacheTable("stablecoins", { peggedAssets: [eurc({ price: 1.065, priceSource: "defillama", priceUpdatedAt: nowSec })] }, nowSec, false),
       { match: "depeg_events", rows: [] }, { match: "dex_prices", rows: [dexPriceRow("eurc-circle", 1.065, nowSec - 60, { bps: 0, arrayFormat: true })] }, { match: "supply_history", rows: [] },
@@ -415,7 +472,9 @@ describe("handlePegSummary", () => {
     expect(thinCoin).toMatchObject({ currentDeviationBps: null, pegReferenceUnavailable: true });
     expect(thinCoin?.dexPriceCheck).toBeUndefined();
     expect(thinBody.summary?.coinsAtPeg).toBe(0);
+  });
 
+  it("counts depeg events that started today and yesterday", async () => {
     const dayBody = await readRaw(makePegSummaryDb([usdt()], undefined, [
       makeDepegEventRow({ id: 1, started_at: Math.max(TODAY_START_SEC, nowSec - 60) }),
       makeDepegEventRow({ id: 2, started_at: TODAY_START_SEC - 60 }),
@@ -426,7 +485,10 @@ describe("handlePegSummary", () => {
     expect(dayBody.summary).toMatchObject({ depegEventsToday: 1, depegEventsYesterday: 1 });
   });
 
-  it("serves fresh peg-analytics cache, recomputes live deviations, falls back when cache throws, and handles midnight re-bucketing", async () => {
+  const pubAt = Date.parse("2026-07-12T23:46:00Z") / 1000;
+  const todayStart = Date.parse("2026-07-13T00:00:00Z") / 1000;
+
+  it("serves peg data and event counters from the peg-analytics cache when fresh", async () => {
     vi.useFakeTimers(); vi.setSystemTime(nowSec * 1000);
     const cachedAt = sameDayCachedAt(1200);
     const cachedRes = await handlePegSummary(mockD1([
@@ -439,7 +501,11 @@ describe("handlePegSummary", () => {
     expect(coinOf(cachedBody, "usdt-tether")).toMatchObject({ currentDeviationBps: -200, pegScore: 99, pegPct: 99.9, eventCount: 1, observationStartedAt: nowSec - 2000 * 86_400 });
     expect(cachedBody.methodology.asOf).toBe(cachedAt);
     expect(Number(cachedRes.headers.get("X-Data-Age"))).toBe(nowSec - cachedAt);
+  });
 
+  it("recomputes current deviation and reference admission from the live snapshot", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(nowSec * 1000);
+    const cachedAt = sameDayCachedAt(1200);
     const liveCases = [
       { id: "usdt-tether", asset: usdt({ price: 0.98 }), peg: makeCachedPegCoin(), expected: -200 },
       { id: "eurc-circle", asset: eurc({ symbol: "EURC", price: 1.08 }), peg: makeCachedPegCoin({ id: "eurc-circle", symbol: "EURC", name: "Euro Coin", pegType: "peggedEUR", pegCurrency: "EUR", pegReference: { valueUsd: 1.2, source: "fx", contributorCount: 0, asOf: nowSec - 1200 } }), expected: -1000 },
@@ -455,23 +521,31 @@ describe("handlePegSummary", () => {
     ]));
     expect(Object.fromEntries(liveCases.map(({ id }) => { const c = coinOf(multiBody, id); return [id, [c?.price, c?.currentDeviationBps]]; })))
       .toEqual(Object.fromEntries(liveCases.map(({ id, asset, expected }) => [id, [asset.price, expected]])));
+  });
 
+  it("falls back to direct compute when the peg-analytics cache read throws", async () => {
+    vi.useFakeTimers(); vi.setSystemTime(nowSec * 1000);
     const fbBody = await readRaw(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt()] }),
       { match: "cache", matchBinds: ["peg-analytics"], rows: [], throwError: new Error("cache read failed") },
       { match: "FROM cache WHERE key = ?", rows: [], first: null }, { match: "INSERT INTO cache", rows: [] }, ...emptyEventsTail,
     ]));
     expect(fbBody.coins.some((c) => c.id === "usdt-tether")).toBe(true);
+  });
 
-    const pubAt = Date.parse("2026-07-12T23:46:00Z") / 1000;
-    const todayStart = Date.parse("2026-07-13T00:00:00Z") / 1000;
+  it("rebuckets day-scoped counters when the request crosses the producer's UTC day", async () => {
+    vi.useFakeTimers();
     vi.setSystemTime((todayStart + 300) * 1000);
     expect((await readSummary(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt({ price: 1 })] }, pubAt),
       cacheTable("peg-analytics", { computedAtSec: pubAt, depegEventsToday: 1, depegEventsYesterday: 0, pegData: [makeCachedPegCoin()] }, pubAt),
       ...emptyEventsTail,
     ]))).summary).toMatchObject({ depegEventsToday: 0, depegEventsYesterday: 0 });
+  });
 
+  it("returns an explicit 503 when the midnight re-bucketing read fails", async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime((todayStart + 300) * 1000);
     const errRes = await handlePegSummary(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt({ price: 1 })] }, pubAt),
       cacheTable("peg-analytics", { computedAtSec: pubAt, depegEventsToday: 3, depegEventsYesterday: 4, pegData: [makeCachedPegCoin()] }, pubAt),
@@ -479,8 +553,12 @@ describe("handlePegSummary", () => {
     ]));
     expect(errRes.headers.get("Cache-Control")).toBe("no-store");
     expect(await readJsonResponse(errRes, 503)).toMatchObject({ error: expect.stringContaining("depeg event"), reason: "peg-event-day-count-read-failed" });
+  });
 
-    for (const [minute, retained] of [[5, false], [26, true]] as const) {
+  it.each([[5, false], [26, true]] as const)(
+    "rebuckets midnight counters %s minutes after midnight (retained: %s) when projection fails",
+    async (minute, retained) => {
+      vi.useFakeTimers();
       const readAt = todayStart + minute * 60;
       vi.setSystemTime(readAt * 1000);
       const price = retained ? 0.98 : 1;
@@ -497,8 +575,11 @@ describe("handlePegSummary", () => {
       expect(res.headers.get("Cache-Control")).toContain(retained ? "no-store" : "s-maxage=300");
       expect(coinOf(body, "usdt-tether")).toMatchObject({ eventCount: 7, price, currentDeviationBps: retained ? -200 : 0, priceObservedAt: readAt - 60 });
       expect(body.summary).toMatchObject({ depegEventsToday: 1, depegEventsYesterday: 1 });
-    }
+    },
+  );
 
+  it("rebuckets a previous-day generation on the projected incident onset", async () => {
+    vi.useFakeTimers();
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       vi.setSystemTime((todayStart + 300) * 1000);
@@ -603,121 +684,149 @@ describe("open-incident sidecar and live coverage overlay", () => {
     });
   });
 
-  it("keeps split counts without Warning/no-store on coverage error or 201-row truncation, admits 200 rows, and ignores extra retired/NAV keys in retained sidecar", async () => {
+  const usdtSidecar = { eventId: 101, startedAt: NOW - 2 * DAY, escalatedAt: null };
+  const usdtPegCoin = makeCachedPegCoin({ id: U, symbol: "USDT", activeDepeg: true });
+
+  it("keeps split counts and ignores extra retired and NAV keys when live coverage fails", async () => {
     vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const pegData = [
-      makeCachedPegCoin({ id: U, symbol: "USDT", activeDepeg: true }),
+      usdtPegCoin,
       makeCachedPegCoin({ id: "xgld-unitas", symbol: "xGLD", name: "Unitas Gold", pegType: "peggedVAR", pegCurrency: "VAR", activeDepeg: true }),
       makeCachedPegCoin({ id: "usr-resolv", symbol: "USR", name: "Resolv USD", activeDepeg: true }),
     ];
     const sidecar = {
-      [U]: { eventId: 101, startedAt: NOW - 2 * DAY, escalatedAt: null },
+      [U]: usdtSidecar,
       "usr-resolv": { eventId: 901, startedAt: NOW - 40 * DAY, escalatedAt: null },
       "xgld-unitas": { eventId: 902, startedAt: NOW - 5 * DAY, escalatedAt: null },
     };
     const { res: failRes, body: failBody } = await parsed(sidecarDb({ pegData, openIncidents: sidecar, coverageError: new Error("D1 coverage timeout") }));
     expect([failRes.headers.get("Warning"), failRes.headers.get("Cache-Control")?.includes("no-store")]).toEqual([null, false]);
     expect(failBody.summary).toMatchObject({ activeDepegCount: 1, recentActiveDepegCount: 1, longRunningActiveDepegCount: 0 });
-    expect(failBody.openIncidents).toEqual({ [U]: { eventId: 101, startedAt: NOW - 2 * DAY, escalatedAt: null, coverage: null } });
-
-    const mk = (i: number) => covRow(i === 0 ? 101 : 1000 + i, i === 0 ? U : `filler-${i}`);
-    const one = { pegData: [pegData[0]], openIncidents: { [U]: sidecar[U] } };
-    const { res: truncRes, body: truncBody } = await parsed(sidecarDb({ ...one, coverageRows: Array.from({ length: MAX_OPEN_DEPEG_EVENTS + 1 }, (_, i) => mk(i)) }));
-    expect([truncRes.headers.get("Warning"), truncRes.headers.get("Cache-Control")?.includes("no-store")]).toEqual([null, false]);
-    expect(truncBody.openIncidents?.[U]?.coverage).toBeNull();
-    expect(truncBody.summary).toMatchObject({ recentActiveDepegCount: 1, longRunningActiveDepegCount: 0 });
-
-    const { body: exactBody } = await parsed(sidecarDb({ ...one, coverageRows: Array.from({ length: MAX_OPEN_DEPEG_EVENTS }, (_, i) => mk(i)) }));
-    expect(exactBody.openIncidents?.[U]?.coverage).toEqual(covObj());
+    expect(failBody.openIncidents).toEqual({ [U]: { ...usdtSidecar, coverage: null } });
     expect(warnSpy).toHaveBeenCalled();
   });
 
-  it("omits split and openIncidents when sidecar is absent, inconsistent, or future-dated without mutating activeDepeg", async () => {
+  it.each([[MAX_OPEN_DEPEG_EVENTS, covObj()], [MAX_OPEN_DEPEG_EVENTS + 1, null]] as const)(
+    "keeps split counts on a coverage query of %s rows and admits only complete coverage",
+    async (length, expectedCoverage) => {
+      vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
+      const coverageRows = Array.from({ length }, (_, i) => i === 0 ? covRow(101, U) : covRow(1000 + i, `filler-${i}`));
+      const { res, body } = await parsed(sidecarDb({ pegData: [usdtPegCoin], openIncidents: { [U]: usdtSidecar }, coverageRows }));
+      expect([res.headers.get("Warning"), res.headers.get("Cache-Control")?.includes("no-store")]).toEqual([null, false]);
+      expect(body.openIncidents?.[U]?.coverage).toEqual(expectedCoverage);
+      expect(body.summary).toMatchObject({ recentActiveDepegCount: 1, longRunningActiveDepegCount: 0 });
+    },
+  );
+
+  it.each([
+    ["absent", undefined],
+    ["empty", {}],
+    ["includes an inactive coin", { [U]: usdtSidecar, [C]: { eventId: 201, startedAt: NOW - DAY, escalatedAt: null } }],
+    ["future-dated", { [U]: { ...usdtSidecar, startedAt: NOW + 60 } }],
+  ] as const)("omits the split and sidecar without changing activeDepeg when the sidecar is %s", async (_scenario, openIncidents) => {
     vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
-    const pegData = [makeCachedPegCoin({ id: U, symbol: "USDT", activeDepeg: true }), makeCachedPegCoin({ id: C, symbol: "USDC", name: "USD Coin", activeDepeg: false })];
-    for (const openIncidents of [
-      undefined, {},
-      { [U]: { eventId: 101, startedAt: NOW - DAY, escalatedAt: null }, [C]: { eventId: 201, startedAt: NOW - DAY, escalatedAt: null } },
-      { [U]: { eventId: 101, startedAt: NOW + 60, escalatedAt: null } },
-    ] as Array<Record<string, { eventId: number; startedAt: number; escalatedAt: number | null }> | undefined>) {
-      const { body } = await parsed(sidecarDb({ pegData, openIncidents }));
-      expect([coinOf(body, U)?.activeDepeg, body.summary?.activeDepegCount]).toEqual([true, 1]);
-      for (const k of ["recentActiveDepegCount", "longRunningActiveDepegCount"]) expect(body.summary).not.toHaveProperty(k);
-      for (const k of ["openIncidents", "openIncidentsAsOfSec"]) expect(body).not.toHaveProperty(k);
+    const pegData = [usdtPegCoin, makeCachedPegCoin({ id: C, symbol: "USDC", name: "USD Coin", activeDepeg: false })];
+    const { body } = await parsed(sidecarDb({ pegData, openIncidents }));
+    expect([coinOf(body, U)?.activeDepeg, body.summary?.activeDepegCount]).toEqual([true, 1]);
+    for (const k of ["recentActiveDepegCount", "longRunningActiveDepegCount"]) expect(body.summary).not.toHaveProperty(k);
+    for (const k of ["openIncidents", "openIncidentsAsOfSec"]) expect(body).not.toHaveProperty(k);
+  });
+
+  const sqliteFixtures = createLatestSchemaFixtureTracker();
+  afterEach(() => sqliteFixtures.closeAll());
+
+  function seedSidecarFixture() {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW * 1000);
+    const { sqlite, db } = sqliteFixtures.open();
+    const first = NOW - 45 * DAY;
+    const cur = NOW - 3600;
+    const esc = NOW - 1800;
+    const assets = [usdt({ price: 0.96, priceObservedAt: NOW - 60 }), makeAsset({ id: C, symbol: "USDC", price: 0.97, priceObservedAt: NOW - 60 })];
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)").run(JSON.stringify({ peggedAssets: assets }), NOW);
+    const ins = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peak_price, peg_reference, source, peak_escalated_at, price_coverage_json, last_trusted_price_at, price_coverage_gap_started_at) VALUES (?, ?, ?, 'peggedUSD', 'below', -400, ?, ?, 0.96, 0.96, 1, 'live', ?, ?, ?, ?)");
+    ins.run(501, U, "USDT", first, cur - 300, null, null, null, null);
+    ins.run(502, U, "USDT", cur, null, esc, JSON.stringify({ intervals: [[cur, NOW - 60]], lastObservationKind: "trusted-off-peg" }), NOW - 60, null);
+    ins.run(601, C, "USDC", NOW - 40 * DAY, null, null, JSON.stringify({ intervals: [[NOW - 40 * DAY, NOW - 1800]], atParIntervals: [[NOW - 600, NOW - 60]], lastObservationKind: "trusted-at-par" }), NOW - 60, NOW - 600);
+    const key = `ddr2:${"d".repeat(32)}`;
+    sqlite.prepare("INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at) VALUES (?, 501, 'observed', ?), (?, 502, 'observed', ?)").run(key, first, key, cur);
+    sqlite.prepare("INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id, first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at) VALUES (?, 'usdt-tether', 'USD', 'below', 501, 502, ?, ?, 400, ?, ?, ?)").run(key, first, cur, "e".repeat(64), first, cur);
+
+    const publish = async () => expect(await publishPegAnalyticsCache(db, await derivePegAnalyticsSnapshot(db, { peggedAssets: assets, methodologyAsOf: NOW, includeNavTokens: true }))).toBe(true);
+    const seedDuplicate = () => ins.run(602, C, "USDC", NOW - 300, null, null, JSON.stringify({ intervals: [[NOW - 300, NOW - 60]], lastObservationKind: "trusted-off-peg" }), NOW - 60, null);
+    return { sqlite, db, ins, first, cur, esc, publish, seedDuplicate };
+  }
+
+  it("projects logical incident onset and coverage on direct compute", async () => {
+    const { db, first, esc } = seedSidecarFixture();
+    const { body: direct } = await parsed(db);
+    expect(direct.summary).toMatchObject({ activeDepegCount: 2, recentActiveDepegCount: 1, longRunningActiveDepegCount: 1 });
+    expect(direct.openIncidents).toEqual({
+      [U]: { eventId: 502, startedAt: first, escalatedAt: esc, coverage: covObj() },
+      [C]: { eventId: 601, startedAt: NOW - 40 * DAY, escalatedAt: null, coverage: covObj(NOW - 60, "trusted-at-par", NOW - 600) },
+    });
+  });
+
+  it("overlays newer live coverage on a retained analytics generation", async () => {
+    const { db, sqlite, cur, publish } = seedSidecarFixture();
+    await publish();
+    sqlite.prepare("UPDATE depeg_events SET last_trusted_price_at = ?, price_coverage_json = ? WHERE id = 502").run(NOW - 10, JSON.stringify({ intervals: [[cur, NOW - 10]], lastObservationKind: "trusted-off-peg" }));
+    expect((await parsed(db)).body.openIncidents?.[U]?.coverage).toEqual(covObj(NOW - 10));
+  });
+
+  it("withholds coverage for duplicate fragments on both direct and cached reads", async () => {
+    const { db, publish, seedDuplicate } = seedSidecarFixture();
+    seedDuplicate();
+    const { body: dupDirect } = await parsed(db);
+    await publish();
+    const { body: dupCached } = await parsed(db);
+    expect([dupDirect.openIncidents?.[C]?.coverage, dupCached.openIncidents?.[C]?.coverage]).toEqual([null, null]);
+    expect(dupDirect.openIncidents?.[U]?.coverage).toEqual(dupCached.openIncidents?.[U]?.coverage);
+  });
+
+  it("withholds the sidecar beyond the coverage cap on both direct and cached reads", async () => {
+    const { db, ins, publish, seedDuplicate } = seedSidecarFixture();
+    seedDuplicate();
+    for (let i = 0; i < MAX_OPEN_DEPEG_EVENTS; i++) ins.run(1000 + i, `filler-${i}`, `F${i}`, NOW - 600, null, null, null, null, null);
+    const { body: overDirect } = await parsed(db);
+    await publish();
+    const { body: overCached } = await parsed(db);
+    for (const b of [overDirect, overCached]) {
+      expect(b.summary?.activeDepegCount).toBe(2);
+      expect(b.openIncidents).toBeUndefined();
+      expect(b.summary?.recentActiveDepegCount).toBeUndefined();
+      expect(b.summary?.longRunningActiveDepegCount).toBeUndefined();
     }
   });
 
-  it("matches direct-compute and cached coverage overlay parity across normal rows, duplicate physical fragments, and >200 open rows", async () => {
-    vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const first = NOW - 45 * DAY;
-      const cur = NOW - 3600;
-      const esc = NOW - 1800;
-      const assets = [usdt({ price: 0.96, priceObservedAt: NOW - 60 }), makeAsset({ id: C, symbol: "USDC", price: 0.97, priceObservedAt: NOW - 60 })];
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)").run(JSON.stringify({ peggedAssets: assets }), NOW);
-      const ins = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peak_price, peg_reference, source, peak_escalated_at, price_coverage_json, last_trusted_price_at, price_coverage_gap_started_at) VALUES (?, ?, ?, 'peggedUSD', 'below', -400, ?, ?, 0.96, 0.96, 1, 'live', ?, ?, ?, ?)");
-      ins.run(501, U, "USDT", first, cur - 300, null, null, null, null);
-      ins.run(502, U, "USDT", cur, null, esc, JSON.stringify({ intervals: [[cur, NOW - 60]], lastObservationKind: "trusted-off-peg" }), NOW - 60, null);
-      ins.run(601, C, "USDC", NOW - 40 * DAY, null, null, JSON.stringify({ intervals: [[NOW - 40 * DAY, NOW - 1800]], atParIntervals: [[NOW - 600, NOW - 60]], lastObservationKind: "trusted-at-par" }), NOW - 60, NOW - 600);
-      const key = `ddr2:${"d".repeat(32)}`;
-      sqlite.prepare("INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at) VALUES (?, 501, 'observed', ?), (?, 502, 'observed', ?)").run(key, first, key, cur);
-      sqlite.prepare("INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id, first_started_at, current_started_at, first_observed_peak_bucket_bps, source_fingerprint, created_at, updated_at) VALUES (?, 'usdt-tether', 'USD', 'below', 501, 502, ?, ?, 400, ?, ?, ?)").run(key, first, cur, "e".repeat(64), first, cur);
+  it.each([-1, NOW - 899.5])("omits the direct-compute split for an invalid escalation clock %s", async (badTs) => {
+    const { db, sqlite, seedDuplicate } = seedSidecarFixture();
+    seedDuplicate();
+    sqlite.prepare("UPDATE depeg_events SET peak_escalated_at = ? WHERE id = 502").run(badTs);
+    const { body: badEsc } = await parsed(db);
+    expect([badEsc.summary?.activeDepegCount, badEsc.openIncidents, badEsc.summary?.recentActiveDepegCount]).toEqual([2, undefined, undefined]);
+  });
 
-      const { body: direct } = await parsed(db);
-      expect(direct.summary).toMatchObject({ activeDepegCount: 2, recentActiveDepegCount: 1, longRunningActiveDepegCount: 1 });
-      expect(direct.openIncidents).toEqual({
-        [U]: { eventId: 502, startedAt: first, escalatedAt: esc, coverage: covObj() },
-        [C]: { eventId: 601, startedAt: NOW - 40 * DAY, escalatedAt: null, coverage: covObj(NOW - 60, "trusted-at-par", NOW - 600) },
-      });
+  it("reselects the recent fragment when a cached escalation expires", async () => {
+    const { db, sqlite, ins, publish, seedDuplicate } = seedSidecarFixture();
+    seedDuplicate();
+    sqlite.prepare("UPDATE depeg_events SET peak_escalated_at = ? WHERE id = 502").run(NOW - 7 * DAY + 60);
+    ins.run(503, U, "USDT", NOW - DAY, null, null, null, null, null);
+    await publish();
+    expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(502);
+    vi.setSystemTime((NOW + 120) * 1000);
+    expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(503);
+  });
 
-      const publish = async () => expect(await publishPegAnalyticsCache(db, await derivePegAnalyticsSnapshot(db, { peggedAssets: assets, methodologyAsOf: NOW, includeNavTokens: true }))).toBe(true);
-      await publish();
-      sqlite.prepare("UPDATE depeg_events SET last_trusted_price_at = ?, price_coverage_json = ? WHERE id = 502").run(NOW - 10, JSON.stringify({ intervals: [[cur, NOW - 10]], lastObservationKind: "trusted-off-peg" }));
-      expect((await parsed(db)).body.openIncidents?.[U]?.coverage).toEqual(covObj(NOW - 10));
-
-      ins.run(602, C, "USDC", NOW - 300, null, null, JSON.stringify({ intervals: [[NOW - 300, NOW - 60]], lastObservationKind: "trusted-off-peg" }), NOW - 60, null);
-      sqlite.exec("DELETE FROM cache WHERE key = 'peg-analytics'");
-      const { body: dupDirect } = await parsed(db);
-      await publish();
-      const { body: dupCached } = await parsed(db);
-      expect([dupDirect.openIncidents?.[C]?.coverage, dupCached.openIncidents?.[C]?.coverage]).toEqual([null, null]);
-      expect(dupDirect.openIncidents?.[U]?.coverage).toEqual(dupCached.openIncidents?.[U]?.coverage);
-
-      for (let i = 0; i < MAX_OPEN_DEPEG_EVENTS; i++) ins.run(1000 + i, `filler-${i}`, `F${i}`, NOW - 600, null, null, null, null, null);
-      sqlite.exec("DELETE FROM cache WHERE key = 'peg-analytics'");
-      const { body: overDirect } = await parsed(db);
-      await publish();
-      const { body: overCached } = await parsed(db);
-      for (const b of [overDirect, overCached]) {
-        expect(b.summary?.activeDepegCount).toBe(2);
-        expect(b.openIncidents).toBeUndefined();
-        expect(b.summary?.recentActiveDepegCount).toBeUndefined();
-        expect(b.summary?.longRunningActiveDepegCount).toBeUndefined();
-      }
-      // Malformed negative or fractional REAL peak_escalated_at on direct compute omits the split without failing schema validation.
-      sqlite.exec("DELETE FROM depeg_events WHERE id >= 1000; DELETE FROM cache WHERE key = 'peg-analytics';");
-      for (const badTs of [-1, NOW - 899.5]) {
-        sqlite.prepare("UPDATE depeg_events SET peak_escalated_at = ? WHERE id = 502").run(badTs);
-        const { body: badEsc } = await parsed(db);
-        expect([badEsc.summary?.activeDepegCount, badEsc.openIncidents, badEsc.summary?.recentActiveDepegCount]).toEqual([2, undefined, undefined]);
-      }
-      // Cached boundary crossing: 40d escalating expiring in 60s + 1d recent reselects 1d at NOW + 120s;
-      // 40d long-running + 30d-60s recent reselects older 40d (502) once both become long-running at NOW + 120s.
-      sqlite.prepare("UPDATE depeg_events SET peak_escalated_at = ? WHERE id = 502").run(NOW - 7 * DAY + 60);
-      ins.run(503, U, "USDT", NOW - DAY, null, null, null, null, null);
-      await publish();
-      expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(502);
-      vi.setSystemTime((NOW + 120) * 1000);
-      expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(503);
-      vi.setSystemTime(NOW * 1000);
-      sqlite.prepare("UPDATE depeg_events SET peak_escalated_at = NULL WHERE id = 502").run();
-      sqlite.prepare("UPDATE depeg_events SET started_at = ? WHERE id = 503").run(NOW - 30 * DAY + 60);
-      await publish();
-      expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(503);
-      vi.setSystemTime((NOW + 120) * 1000);
-      expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(502);
-    } finally { sqlite.close(); }
+  it("reselects the older fragment when both cached fragments become long-running", async () => {
+    const { db, sqlite, ins, publish, seedDuplicate } = seedSidecarFixture();
+    seedDuplicate();
+    sqlite.prepare("UPDATE depeg_events SET peak_escalated_at = NULL WHERE id = 502").run();
+    ins.run(503, U, "USDT", NOW - 30 * DAY + 60, null, null, null, null, null);
+    await publish();
+    expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(503);
+    vi.setSystemTime((NOW + 120) * 1000);
+    expect((await parsed(db)).body.openIncidents?.[U]?.eventId).toBe(502);
   });
 });

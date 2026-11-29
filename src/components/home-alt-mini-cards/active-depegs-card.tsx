@@ -371,6 +371,7 @@ function DepegRow({
     row.bps == null ? "text-muted-foreground" : below
       ? DEPEG_DIRECTION_CLASSES.below.text : DEPEG_DIRECTION_CLASSES.above.text;
   const isNew = row.ageSec != null && row.ageSec <= WEEK_SECONDS;
+  const evidenceLabel = hasSidecar ? OPEN_INCIDENT_EVIDENCE_LABELS[row.evidence] : undefined;
   const isNearParUnconfirmed = hasSidecar && isNearParUnconfirmedOpenIncident(row.evidence, row.bps, row.pegCurrency);
   const evidenceQualifier = !hasSidecar
     ? null
@@ -384,7 +385,7 @@ function DepegRow({
       <Link
         prefetch={false}
         href={buildStablecoinUrl(row.id)}
-        title={OPEN_INCIDENT_EVIDENCE_LABELS[row.evidence]}
+        title={evidenceLabel}
         className={`pharos-focus-ring -mx-1 grid grid-cols-[1.25rem_minmax(0,1fr)_auto] items-center gap-x-2 rounded-sm px-1 py-1 pharos-numeric transition-colors hover:bg-muted/50 ${isLead ? "bg-muted/55" : ""}`}
       >
         <CoinCell logoSrc={logoSrc} />
@@ -406,7 +407,7 @@ function DepegRow({
               {OPEN_INCIDENT_TIER_BADGES.escalating.short}
             </span>
           ) : null}
-          <span className="sr-only">{`, ${OPEN_INCIDENT_EVIDENCE_LABELS[row.evidence]}`}</span>
+          {evidenceLabel ? <span className="sr-only">{`, ${evidenceLabel}`}</span> : null}
         </span>
         <span
           className={`shrink-0 font-semibold pharos-numeric ${colorClass}`}

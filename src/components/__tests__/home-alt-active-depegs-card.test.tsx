@@ -50,6 +50,8 @@ describe("ActiveDepegsCard", () => {
     expect(screen.getByText("Active depegs")).toBeTruthy(); expect(screen.getByText("USDC")).toBeTruthy(); expect(screen.getByText("EURS")).toBeTruthy();
     expect(screen.getByText(/120 bps/)).toBeTruthy(); expect(screen.queryByText(/9025/)).toBeNull(); expect(screen.queryByText("PMUSD")).toBeNull();
     expect(screen.queryByText(/Unconfirmed|Near par/)).toBeNull();
+    expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("title")).toBeNull();
+    expect(screen.queryByRole("link", { name: /USDC.*Recovery unconfirmed/ })).toBeNull();
   });
 
   it("publishes the filtered active count as the headline, not the render cap", () => {
@@ -94,10 +96,28 @@ describe("ActiveDepegsCard", () => {
     expect(screen.getByText(", Recovery unconfirmed")).toBeTruthy(); expect(screen.getByText("Age unavailable")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(0); });
     expect(screen.getByText(", Inside recovery band, awaiting confirmation")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /USDC/ }).getAttribute("title")).toBe("Inside recovery band, awaiting confirmation");
+    expect(screen.getByRole("link", { name: /USDC.*Inside recovery band, awaiting confirmation/ }).getAttribute("title")).toBe("Inside recovery band, awaiting confirmation");
     expect(screen.getByText("1h")).toBeTruthy();
     act(() => { vi.advanceTimersByTime(60_000); });
-    expect(screen.getByText(", Recovery unconfirmed")).toBeTruthy();
+    expect(screen.getByRole("link", { name: /USDC.*Recovery unconfirmed/ }).getAttribute("title")).toBe("Recovery unconfirmed");
+  });
+
+  it.each([
+    ["an empty sidecar", {}, "Recovery unconfirmed", /USDC.*Recovery unconfirmed/],
+    ["off-peg coverage", {
+      "usdc-circle": {
+        eventId: 1, startedAt: 1_700_000_000, escalatedAt: null,
+        coverage: { intervals: [[1_700_000_000, 1_700_003_540]], atParIntervals: [], lastObservationKind: "trusted-off-peg" as const, lastTrustedObservationAt: 1_700_003_540, gapStartedAt: null },
+      },
+    }, "Observed outside recovery band", /USDC.*Observed outside recovery band/],
+  ] as const)("exposes recovery evidence for %s", (_label, openIncidents, expected, linkName) => {
+    vi.useFakeTimers({ now: 1_700_003_600 * 1000 });
+    setEvents([]);
+    setPeg({ coins: [{ id: "usdc-circle", symbol: "USDC", pegCurrency: "USD", activeDepeg: true, currentDeviationBps: -120 }], openIncidents });
+    render(<ActiveDepegsCard />);
+    act(() => { vi.advanceTimersByTime(0); });
+    expect(screen.getByText(`, ${expected}`)).toBeTruthy();
+    expect(screen.getByRole("link", { name: linkName }).getAttribute("title")).toBe(expected);
   });
 
   it("ranks rows by USD off peg with DDR call, cap and recency", () => {

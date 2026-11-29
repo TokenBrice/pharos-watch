@@ -78,10 +78,12 @@ describe("DepegControlBoard", () => {
     expect(rendered.getByText(status)).toBeTruthy(); expect(rendered.queryByText("unknown")).toBeNull();
   });
 
-  it.each([["outside", "Observed outside recovery band"], ["inside", "Inside recovery band, awaiting confirmation"], ["unconfirmed", "Recovery unconfirmed"], [null, "Recovery unconfirmed"]] as const)("labels an open incident's %s evidence beside its lifecycle pill", (evidence, label) => {
+  it.each([["outside", "Observed outside recovery band"], ["inside", "Inside recovery band, awaiting confirmation"], ["unconfirmed", "Recovery unconfirmed"], [null, null]] as const)("renders an open incident's %s evidence beside its lifecycle pill when read", (evidence, label) => {
     const row = makeRow({ activeDepeg: true, currentDeviationBps: 0 }); row.openIncidentEvidence = evidence;
     renderBoard([row]); const rendered = within(getRowFor());
-    expect(rendered.getByText("open")).toBeTruthy(); expect(rendered.getByText(label)).toBeTruthy(); expect(rendered.queryByText("live")).toBeNull();
+    expect(rendered.getByText("open")).toBeTruthy(); expect(rendered.queryByText("live")).toBeNull();
+    if (label) expect(rendered.getByText(label)).toBeTruthy();
+    else expect(rendered.queryByText(/Observed outside recovery band|Inside recovery band, awaiting confirmation|Recovery unconfirmed/)).toBeNull();
   });
 
   it("adds no incident evidence to rows without an open incident", () => {

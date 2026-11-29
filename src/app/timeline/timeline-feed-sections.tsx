@@ -238,13 +238,16 @@ export function OpenIncidentsSection({ incidents, inactive, status, health, onRe
         <StablecoinLogo src={getLogoSrc(logos, event.stablecoinId)} name={event.symbol} size={20} />
         <span className="truncate font-semibold">{event.symbol}</span>
       </span>
-      <span className="truncate text-amber-700 dark:text-amber-400">
+      <span className={`${retained ? "max-sm:col-span-full max-sm:text-pretty sm:truncate" : "truncate"} text-amber-700 dark:text-amber-400`}>
         {retained ? retainedIncidentPrefix(event, health.dataUpdatedAt) : openIncidentPrefix(event, nowMs)}
       </span>
-      <time dateTime={new Date(event.startedAt * 1000).toISOString()} className="whitespace-nowrap text-muted-foreground">
+      <time
+        dateTime={new Date(event.startedAt * 1000).toISOString()}
+        className={`whitespace-nowrap text-muted-foreground${retained ? " max-sm:col-span-full" : ""}`}
+      >
         Started {new Date(event.startedAt * 1000).toISOString().replace("T", " ").slice(0, 16)} UTC
       </time>
-      <span className="whitespace-nowrap text-right text-muted-foreground">
+      <span className={`whitespace-nowrap text-right text-muted-foreground${retained ? " max-sm:col-start-2 max-sm:row-start-1" : ""}`}>
         {event.constituentEventCount != null
           ? `${event.constituentEventCount} threshold ${event.constituentEventCount === 1 ? "crossing" : "crossings"}`
           : "—"}

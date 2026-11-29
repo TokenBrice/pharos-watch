@@ -92,9 +92,13 @@ describe("buildInsertDepegEventStmt + rowToDepegEvent provenance", () => {
     expect(() => rowToDepegEvent({ ...baseDepegRow, [field]: value })).toThrow(`[depeg-helpers] Invalid ${field} "${value}" for event 1`);
   });
 
-  it("keeps rowToDepegEvent free of escalation columns while buildInsertDepegEventStmt persists optional carry-forward", async () => {
+  it("keeps storage-only escalation columns out of rowToDepegEvent", () => {
     const event = rowToDepegEvent({ ...baseDepegRow, peak_escalated_at: 1_700_000_500, peak_escalation_anchor_bps: 450, peak_escalation_candidate_at: 1_700_000_900, peak_escalation_candidate_seen_at: 1_700_000_900 });
     for (const k of ["peakEscalatedAt", "peakEscalationAnchorBps", "peakEscalationCandidateAt", "peakEscalationCandidateSeenAt"]) expect(event).not.toHaveProperty(k);
+  });
+
+  it("persists escalation only when carry-forward is supplied to the insert", async () => {
+    const event = rowToDepegEvent(baseDepegRow);
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       await buildInsertDepegEventStmt(db, { ...event, startedAt: 1_700_000_000 }).run();
@@ -239,25 +243,38 @@ describe("buildUpsertPendingDepegStmt", () => {
     sqlite.close();
   });
 
-  it("refreshes same-direction rows and resets opposite-direction rows when executed", async () => {
+  const upsertPending = (db: D1Database, overrides: Partial<PendingDepegUpsertParams>) =>
+    buildUpsertPendingDepegStmt(db, { stablecoinId: "usdt-tether", symbol: "USDT", pegType: "peggedUSD", direction: "below", bps: -200, seenAt: 1_700_000_000, price: 0.98, pegReference: 1, reason: "large-cap", ...overrides }).run();
+
+  it("refreshes a same-direction pending row at a deeper raw price with equal rounded peak bps", async () => {
     const { sqlite, db } = createLatestSchemaSqlite();
-    const upsert = async (overrides: Partial<PendingDepegUpsertParams>) => {
-      await buildUpsertPendingDepegStmt(db, { stablecoinId: "usdt-tether", symbol: "USDT", pegType: "peggedUSD", direction: "below", bps: -200, seenAt: 1_700_000_000, price: 0.98, pegReference: 1, reason: "large-cap", ...overrides }).run();
-    };
-    await upsert({ rawBps: -200.00000000000017 });
-    await upsert({ bps: -350, rawBps: -350.01, seenAt: 1_700_000_899, price: 0.964999 });
+    await upsertPending(db, { rawBps: -200.00000000000017 });
+    await upsertPending(db, { bps: -350, rawBps: -350.01, seenAt: 1_700_000_899, price: 0.964999 });
     sqlite.exec("UPDATE depeg_pending SET first_seen_bps = -200.5, last_seen_bps = -350.01, peak_seen_bps = -350.01");
     expect(normalizePendingDepegRow(sqlite.prepare("SELECT * FROM depeg_pending").get() as unknown as PendingDepegRow)).toMatchObject({ firstSeenBps: -200, lastSeenBps: -350, peakSeenBps: -350 });
-    await upsert({ bps: -350, rawBps: -350.02, seenAt: 1_700_000_900, price: 0.964998 });
+    await upsertPending(db, { bps: -350, rawBps: -350.02, seenAt: 1_700_000_900, price: 0.964998 });
     expect(sqlite.prepare("SELECT * FROM depeg_pending").get()).toMatchObject({ direction: "below", first_seen_bps: -200, first_seen_at: 1_700_000_000, first_price: 0.98, last_seen_bps: -350, last_seen_at: 1_700_000_900, last_price: 0.964998, peak_seen_bps: -350, peak_price: 0.964998 });
+    sqlite.close();
+  });
 
+  it("keeps the pending onset through the gap tolerance and resets it beyond the tolerance", async () => {
+    const { sqlite, db } = createLatestSchemaSqlite();
+    await upsertPending(db, {});
+    await upsertPending(db, { seenAt: 1_700_000_900, bps: -350, price: 0.965 });
     const tol = DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC, withinA = 1_700_000_900 + tol - 1, withinB = withinA + tol, afterGapAt = withinB + tol + 1;
-    for (const seenAt of [withinA, withinB]) await upsert({ bps: -300, seenAt, price: 0.97 });
+    for (const seenAt of [withinA, withinB]) await upsertPending(db, { bps: -300, seenAt, price: 0.97 });
     expect(sqlite.prepare("SELECT first_seen_at, last_seen_at FROM depeg_pending WHERE stablecoin_id = ?").get("usdt-tether")).toEqual({ first_seen_at: 1_700_000_000, last_seen_at: withinB });
-    await upsert({ bps: -280, seenAt: afterGapAt, price: 0.972 });
+    await upsertPending(db, { bps: -280, seenAt: afterGapAt, price: 0.972 });
     expect(sqlite.prepare("SELECT first_seen_at, last_seen_at, peak_seen_bps FROM depeg_pending WHERE stablecoin_id = ?").get("usdt-tether")).toEqual({ first_seen_at: afterGapAt, last_seen_at: afterGapAt, peak_seen_bps: -280 });
-    await upsert({ direction: "above", bps: 180, seenAt: afterGapAt + 1, price: 1.018, reason: "low-confidence" });
-    expect(sqlite.prepare("SELECT * FROM depeg_pending").get()).toMatchObject({ direction: "above", first_seen_bps: 180, first_seen_at: afterGapAt + 1, first_price: 1.018, last_seen_bps: 180, last_seen_at: afterGapAt + 1, last_price: 1.018, peak_seen_bps: 180, peak_price: 1.018, reason: "low-confidence" });
+    sqlite.close();
+  });
+
+  it("resets the pending onset and peak after an opposite-direction observation", async () => {
+    const { sqlite, db } = createLatestSchemaSqlite();
+    await upsertPending(db, {});
+    const flippedAt = 1_700_000_001;
+    await upsertPending(db, { direction: "above", bps: 180, seenAt: flippedAt, price: 1.018, reason: "low-confidence" });
+    expect(sqlite.prepare("SELECT * FROM depeg_pending").get()).toMatchObject({ direction: "above", first_seen_bps: 180, first_seen_at: flippedAt, first_price: 1.018, last_seen_bps: 180, last_seen_at: flippedAt, last_price: 1.018, peak_seen_bps: 180, peak_price: 1.018, reason: "low-confidence" });
     sqlite.close();
   });
 

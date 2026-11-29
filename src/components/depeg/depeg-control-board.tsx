@@ -298,8 +298,8 @@ function InstrumentTableRow({
               {tierBadge.short}
             </span>
           ) : null}
-          {coin.activeDepeg ? (
-            <span className="pharos-meta">{OPEN_INCIDENT_EVIDENCE_LABELS[row.openIncidentEvidence ?? "unconfirmed"]}</span>
+          {coin.activeDepeg && row.openIncidentEvidence != null ? (
+            <span className="pharos-meta">{OPEN_INCIDENT_EVIDENCE_LABELS[row.openIncidentEvidence]}</span>
           ) : null}
           <span className="pharos-meta pharos-numeric">{eventAge}</span>
           <span className="pharos-meta pharos-numeric">{coin.pegCurrency}</span>

@@ -223,7 +223,7 @@ describe("fetchCommodityTokens", () => {
     ]);
     const detail = createDetailResponseHelpers({
       db, stablecoinId: config.stablecoinId, pegType: config.pegType,
-      cached: mode === "stale" ? { value: JSON.stringify({ commodityHistoryVersion: 2, tokens: [{ date: 50 }] }), updatedAt: 50 } : null,
+      cached: mode === "stale" ? { value: JSON.stringify({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] }), updatedAt: 50 } : null,
       execCtx: { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext,
     });
     const response = await handleCommodityDetail(config, detail);
@@ -233,7 +233,7 @@ describe("fetchCommodityTokens", () => {
         { date: 100, totalCirculatingUSD: { peggedGOLD: 200 }, totalCirculating: {} },
       ] });
     } else if (mode === "stale") {
-      expect(await response.json()).toEqual({ commodityHistoryVersion: 2, tokens: [{ date: 50 }] });
+      expect(await response.json()).toEqual({ commodityHistoryVersion: 3, tokens: [{ date: 50 }] });
       expect(response.headers.get("Warning")).toContain("stale");
       expect(response.headers.get("Cache-Control")).toBe("no-store");
     } else {
@@ -250,7 +250,7 @@ describe("commodity detail missing upstream history", () => {
     fetchJsonWithRetryMock.mockResolvedValue(null);
     const now = Math.floor(Date.now() / 1000);
     const cachedBody = JSON.stringify({
-      commodityHistoryVersion: 2,
+      commodityHistoryVersion: 3,
       price: 2_501.5,
       tokens: [{
         date: now - 86_400,
@@ -301,6 +301,73 @@ describe("commodity detail missing upstream history", () => {
 const execCtx = { waitUntil: (promise: Promise<unknown>) => { pending.push(promise); } } as ExecutionContext;
 const supplyHistoryInsert = (sqlite: ReturnType<typeof fixtures.open>["sqlite"]) => sqlite.prepare(`INSERT INTO supply_history
   (stablecoin_id, snapshot_date, circulating_usd, circulating_native, supply_provenance) VALUES (?, ?, ?, ?, ?)`);
+
+it("screens STT daily quotes and replaces its unscreened detail cache", async () => {
+  const { db, sqlite } = fixtures.open();
+  const id = "stt-silvertimes";
+  const dayMs = 86_400_000;
+  const dates = Array.from({ length: 17 }, (_, i) => Date.UTC(2026, 10, 1) + i * dayMs);
+  const now = dates[dates.length - 1]! / 1000 + 60;
+  vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+  const legacy = { tokens: [{ date: dates[2]! / 1000, totalCirculating: { peggedSILVER: 40 } }] };
+  const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+  fetchJsonWithRetryMock.mockReset().mockResolvedValue(null);
+  for (const updatedAt of [now - 60, now - 3_600]) {
+    put.run(`detail:${id}`, JSON.stringify(legacy), updatedAt);
+    expect((await handleStablecoinDetail(db, id, execCtx)).status).toBe(502);
+  }
+
+  const outliers = new Map([[2, 6], [7, 10], [12, 6]]);
+  const prices = dates.flatMap((date, i) => i === 5 ? [] : [[date + dayMs - 1, outliers.get(i) ?? 40]]);
+  prices.reverse().unshift([dates[2]!, 40]);
+  const marketCaps = dates.map((date, i) => [date, (outliers.get(i) ?? 40) * 6]).reverse();
+  fetchJsonWithRetryMock
+    .mockResolvedValueOnce({ response: new Response(), body: { prices, market_caps: marketCaps } })
+    .mockResolvedValueOnce({ response: new Response(), body: {} });
+  const refreshed = await handleStablecoinDetail(db, id, execCtx);
+  expect(refreshed.status).toBe(200);
+  const tokens = dates.flatMap((date, i) => outliers.has(i) ? [] : [{
+    date: date / 1000,
+    totalCirculatingUSD: { peggedSILVER: 240 },
+    totalCirculating: i === 5 ? {} : { peggedSILVER: 6 },
+  }]);
+  const body = await refreshed.json() as Record<string, unknown>;
+  expect([body.commodityHistoryVersion, body.tokens]).toEqual([3, tokens]);
+  await Promise.all(pending.splice(0));
+  fetchJsonWithRetryMock.mockClear();
+  const cached = await (await handleStablecoinDetail(db, id, execCtx)).json() as Record<string, unknown>;
+  expect([cached.commodityHistoryVersion, cached.tokens]).toEqual([3, tokens]);
+  expect(fetchJsonWithRetryMock).not.toHaveBeenCalled();
+
+  const day1 = Date.UTC(2026, 10, 26), day2 = Date.UTC(2026, 10, 27), day3 = Date.UTC(2026, 10, 28);
+  const sttConfig = { stablecoinId: id, geckoId: "silver-token-stt", protocolSlug: "", pegType: "peggedSILVER" };
+  fetchJsonWithRetryMock
+    .mockResolvedValueOnce({
+      response: new Response(),
+      body: {
+        prices: [[day1, 40], [day2, 40], [day2 + 3_600_000, 6]],
+        market_caps: [[day1, 240], [day2 + 3_600_000, 240]],
+      },
+    })
+    .mockResolvedValueOnce({ response: new Response(), body: {} })
+    .mockResolvedValueOnce({
+      response: new Response(),
+      body: {
+        prices: [[day1, 60], [day2, 6], [day2 + 3_600_000, 60], [day3, 60]],
+        market_caps: [[day1, 6_000], [day2, 600], [day2 + 3_600_000, 6_000], [day3, 6_000]],
+      },
+    })
+    .mockResolvedValueOnce({ response: new Response(), body: {} });
+  expect(await fetchCommodityTokens(sttConfig)).toEqual([{
+    date: day1 / 1000,
+    totalCirculatingUSD: { peggedSILVER: 240 },
+    totalCirculating: { peggedSILVER: 6 },
+  }]);
+  expect(await fetchCommodityTokens(sttConfig)).toEqual([
+    { date: day1 / 1000, totalCirculatingUSD: { peggedSILVER: 6_000 }, totalCirculating: { peggedSILVER: 100 } },
+    { date: day3 / 1000, totalCirculatingUSD: { peggedSILVER: 6_000 }, totalCirculating: { peggedSILVER: 100 } },
+  ]);
+});
 
 it.each([true, false])("keeps XAUT USD history and admits only completed scoped checkpoints (%s)", async (completed) => {
   const { db, sqlite } = fixtures.open();
