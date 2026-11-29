@@ -30,11 +30,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "de6b6c15eee9c657f1d4835febdd21b0aed586018674b9227cb959821de31d48"
+      "sha256": "e32d975c09c292ae80d292e6a8cdfa8bd631cc9784feaa3c5a2957798bf82fed"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "2e9734680563609df8336386c0ae4a908cdbf01f17159365f872f4b359ae9fdd"
+      "sha256": "9b26235ab2439443a545fc1f21427ebf52d34fefb41eac80feabba89062e2914"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
@@ -82,11 +82,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "6d68a62250a1d4ab93bcecf4e39ba8bdded63957e208b4f4447bbff4f2629f6a"
+      "sha256": "1cea880ebd4d35daf20e97d2ff75e70c6ba8da56f8cbd18020d28483b55e6a47"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "7855c2fdda0b82d717f5c35a033cae0257fd2fb8651dce19e47bf51004930346"
+      "sha256": "3cd3ee3f8e00078f05eb2d9fb17485e2e11c8109d59e1a4e37fd7b07570d17d3"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-11-28-block-26513589-shock-coverage.json.gz"
     }
   ],
-  "digest": "f7c269614262e30b64a691947aad5fc87344ce8226f72690269b3c80ae3b9213"
+  "digest": "63911e4c96156f4c3bb50826c6ed9dc8e8de9be2f9cc7e222a32d18b8c64f369"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

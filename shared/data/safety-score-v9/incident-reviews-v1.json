@@ -31774,7 +31774,7 @@
       },
       "reviewedAt": "2026-11-28",
       "reviewer": "Pharos Wave 3 control incident review (#2452)",
-      "windowStartSec": 1795822066,
+      "windowStartSec": 1790183285,
       "windowEndSec": 1795909500,
       "conclusion": "no-known-incident",
       "searchedSurfacesRefs": [
@@ -31783,7 +31783,7 @@
         "surface:a0591c48c56a93bd274d6bf1",
         "surface:78e25206e8b2010ba5cd4692",
         "surface:22adaaf702dc08c91ff498e8",
-        "surface:6e15326c9947e471a3221703"
+        "surface:7b51e46b5039b7659d9b2965"
       ],
       "sourcesRefs": [
         "source:e32d399ff3c432703b4197fa",
@@ -31791,7 +31791,7 @@
         "source:24ac45d20bfd5e9218d3d769",
         "source:bf581746de2cef6e2a71d5ac",
         "source:44b8a5a227b03507f1b7ecb7",
-        "source:9fd5c6be73f0c361b816d5cf"
+        "source:3a3c406dc4f7ecf48f6b8691"
       ]
     },
     {
@@ -75645,12 +75645,12 @@
       }
     },
     {
-      "id": "source:9fd5c6be73f0c361b816d5cf",
+      "id": "source:3a3c406dc4f7ecf48f6b8691",
       "value": {
         "label": "Arc tGBP proxy and emergency-state pins",
         "url": "https://rpc.mainnet.arc.io",
         "observedAt": "2026-11-28T23:59:25.353Z",
-        "location": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots and ProxyAdmin owner(). Retained Nov 27 block 33493732 (0x5128fa3347d977620c6bb19e77ecb1387533ff0aef3238710b0e609059ffb334, 2026-11-27T23:27:46Z) provides the earlier deployment-state anchor.",
+        "location": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). Exact token 0x27f6c8289550fce67f6b50bed1f519966afe5287, owner(), paused(), EIP-1967 slots and ProxyAdmin owner(). First deployment activity verified at arc block 22380407 (0xfb27ba064dcf948845aad2b21eaa1da05655d439617787e450feca30efce709b, 2026-09-23T17:08:05Z; eth_getCode transitions from empty at 22380406 to deployed proxy bytecode at 22380407). Retained Nov 27 block 33493732 (0x5128fa3347d977620c6bb19e77ecb1387533ff0aef3238710b0e609059ffb334, 2026-11-27T23:27:46Z) provides the prior deployment-state pin.",
         "excerpt": "The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 33665778–33666277. The interval is bounded."
       }
     },
@@ -94477,11 +94477,11 @@
       }
     },
     {
-      "id": "surface:6e15326c9947e471a3221703",
+      "id": "surface:7b51e46b5039b7659d9b2965",
       "value": {
         "kind": "explorer-events",
         "url": "https://rpc.mainnet.arc.io",
-        "finding": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 33665778–33666277. The interval is bounded."
+        "finding": "arc block 33666277 (0x2685b8ac469d1077958eb4b876ad97093cefdb1987e9cc11649e972ace80abcb, 2026-11-28T23:44:29.000Z). Deployment first-activity start verified at arc block 22380407 (0xfb27ba064dcf948845aad2b21eaa1da05655d439617787e450feca30efce709b, 2026-09-23T17:08:05Z; empty code at 22380406, proxy bytecode deployed at 22380407). The tGBP proxy returned paused() = false. Token owner and ProxyAdmin owner both returned 0xaf4fce2984fb307a368f3ff01f900909956595c0. Implementation 0xc608f7750b91f2e655ce7702bce3d30b8504abf2 and ProxyAdmin 0x666b8f67969a22a4015d6d523d8671ee714b114f match the reviewed deployment. The pinned exact-proxy and ProxyAdmin log search for upgrade, admin/owner change, pause, ban and OFT peer/options topics returned zero matches in blocks 33665778–33666277. The interval is bounded."
       }
     },
     {
