@@ -3,11 +3,10 @@
     "version": "7.4",
     "title": "Initia iUSD inherits Circle USDC pricing",
     "date": "2026-11-29",
-    "effectiveAt": 1795924800,
+    "effectiveAt": 1795941024,
     "summary": "Initia iUSD inherits the tracked Circle USDC price after its vault migrated to USDC.inj over Injective IBC.",
     "impact": [
-      "The catalog parent, peg reference and live inherited price provider now agree on usdc-circle for iusd-initia. DefiLlama contract-fill detection keeps USDC and Agora AUSD in separate lineage groups.",
-      "The effective timestamp is provisional until the first sync-stablecoins publication carrying this cutover."
+      "The catalog parent, peg reference and live inherited price provider now agree on usdc-circle for iusd-initia. DefiLlama contract-fill detection keeps USDC and Agora AUSD in separate lineage groups."
     ],
     "commits": [],
     "reconstructed": false

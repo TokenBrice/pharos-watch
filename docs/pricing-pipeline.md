@@ -90,7 +90,7 @@ Pricing v7.2 enrolls the #2169 Wave 2 non-USD assets in reviewed clocked native 
 
 Pricing v7.3 adds an exact DefiLlama Plasma contract fallback for the yzUSD parent of syzUSD. It is scoped to [intake NAV supply valuation](process/pricing-pipeline-appendix.md#coingecko-low-volume-lane) when the direct CoinGecko parent fails admission. The release also admits observed-zero JTRSY on Arbitrum, adds dUSD's reviewed Ink RPC fallback, and adds SBC's reviewed Solana and Polygon dropout repair contracts.
 
-Pricing v7.4 switches Initia iUSD to the tracked Circle USDC price after the vault migrated to USDC.inj over Injective IBC. Its catalog parent, peg reference and live price provider align on `usdc-circle`, keeping Circle USDC and Agora AUSD in separate DefiLlama contract-fill lineages. The effective timestamp is provisional until the first `sync-stablecoins` publication carrying the cutover.
+Pricing v7.4 switches Initia iUSD to the tracked Circle USDC price after the vault migrated to USDC.inj over Injective IBC. Its catalog parent, peg reference and live price provider align on `usdc-circle`, keeping Circle USDC and Agora AUSD in separate DefiLlama contract-fill lineages. Effective at `2026-11-29 08:30:24 UTC` (`1795941024`), the first `sync-stablecoins` publication carrying the cutover.
 
 ### Release obligations
 
