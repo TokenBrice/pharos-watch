@@ -164,6 +164,9 @@ describe("rlusd-independent-assurance", () => {
     await expect(verify("<p>No reports</p>")).rejects.toThrow("reviewed report URL is missing or duplicated");
     await expect(verify(html + '<a href="https://cdn.sanity.io/RLUSD_Attestation_Report_October_26.pdf">Oct</a>'))
       .rejects.toThrow("missing or duplicated");
+    const dated = "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30_2026.pdf";
+    expect(profile.reportDateFromCandidate!(dated, "Oct 2026")).toBe("2026-10-31");
+    await expect(verify(`${html}<a href="${dated}">Oct 2026</a>`)).rejects.toThrow("missing or duplicated");
     await expect(verify(html, { ...fixtureManifest, reportDate: "2026-10-29" }))
       .rejects.toThrow("does not match the reviewed manifest");
   });

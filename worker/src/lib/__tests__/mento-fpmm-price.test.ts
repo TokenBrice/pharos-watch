@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { buildChainRpcs } from "../chain-registry";
 const latestHeader = vi.fn();
 const blockHeader = vi.fn();
 const multicall = vi.fn();
@@ -45,9 +47,10 @@ function pool(overrides: Record<string, `0x${string}`> = {}) {
     ...overrides,
   };
   multicall.mockImplementation(async (_chain, calls) => calls.map(({ label }: { label: string }) => ({ label, returnData: values[label as keyof typeof values], success: true })));
+  return values;
 }
 describe("CHFm guarded FPMM price", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
@@ -75,6 +78,38 @@ describe("CHFm guarded FPMM price", () => {
     expect(multicall).toHaveBeenCalledTimes(1);
     expect(multicall.mock.calls[0][2]).toBe(77580896);
     expect(multicall.mock.calls[0][1]).toHaveLength(17);
+  });
+  it("completes the FPMM candidate through PublicNode when dRPC and Forno stall", async () => {
+    const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
+    const chainRpcs = buildChainRpcs(undefined, "test-key");
+    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+    const values: Record<string, `0x${string}`> = pool();
+    const block = head();
+    const header = { number: `0x${block.number.toString(16)}`, timestamp: `0x${block.timestamp.toString(16)}`, hash: block.hash };
+    let aggregate: `0x${string}`;
+    latestHeader.mockImplementationOnce(rpc.fetchEvmBlockHeaderAtTag);
+    blockHeader.mockImplementationOnce(rpc.fetchEvmBlockHeader);
+    storage.mockImplementationOnce(rpc.fetchEvmStorageAtBlock);
+    multicall.mockImplementationOnce((chain, calls: Parameters<typeof rpc.fetchEvmMulticall3Aggregate3AtBlock>[1], height, options) => {
+      aggregate = encode("(bool,bytes)[]", [calls.map(({ label }) => [true, values[label]])]);
+      return rpc.fetchEvmMulticall3Aggregate3AtBlock(chain, calls, height, options);
+    });
+    const transport = mockFetch([
+      { match: drpc, respond: () => ({ stall: true }) },
+      { match: forno, respond: () => ({ stall: true }) },
+      { match: publicNode, matchBody: "eth_getBlockByNumber", body: { id: 1, result: header } },
+      { match: publicNode, matchBody: "eth_getStorageAt", body: { id: 1, result: "0x0000000000000000000000008cb0518a0510ab62450f79f3cd9ee0cbddb77f30" } },
+      { match: publicNode, respond: () => ({ body: { id: 1, result: aggregate } }) },
+    ]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const deadline = new AbortController();
+    setTimeout(() => deadline.abort(), 6_000);
+    const result = expect(fetchPrice("chfm-mento", { ...context(), chainRpcs }, deadline.signal))
+      .resolves.toMatchObject({ source: "mento-fpmm", price: 1.208364 });
+    await vi.advanceTimersByTimeAsync(6_000);
+    await result;
+    expect(transport.getHistory().map(({ url }) => new URL(url).hostname))
+      .toEqual([drpc, forno, publicNode, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
   });
   it("survives shared publication validation near the CHF reference, while severe downside remains guarded", async () => {
     const override = await fetchPrice("chfm-mento", context());

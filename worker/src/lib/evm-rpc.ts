@@ -39,6 +39,8 @@ export interface EvmRpcOptions {
   extraRpcUrls?: string[];
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** Observation-local preference, updated only when a single RPC result passes admission. */
+  rpcAffinity?: { url?: string };
   /** Optional streamed response-body ceiling; omitted callers retain the fetch helper's default. */
   maxResponseBytes?: number;
   /** Absolute wall-clock deadline. Each retry/fallback caps its timeout to the remaining time. */
@@ -628,6 +630,8 @@ async function fetchJsonRpcOutcome<T>(
   const failures: string[] = [];
   const onRpcRequest = chainId ? options?.chainRpcs?.get(chainId)?.onRpcRequest : undefined;
   const requirement = options?.recentStatePin ? rpcReadRequirement({ method, params }, options) : undefined;
+  const preferredIndex = options?.rpcAffinity?.url == null ? -1 : urls.indexOf(options.rpcAffinity.url);
+  if (preferredIndex > 0) urls = [urls[preferredIndex], ...urls.filter((_, index) => index !== preferredIndex)];
 
   for (const rpcUrl of urls) {
     if (!supportsEvmRpcBlockSelectors(rpcUrl) && requiresHistoricalEvmState(method, params)) continue;
@@ -700,6 +704,7 @@ async function fetchJsonRpcOutcome<T>(
         continue;
       }
 
+      if (options?.rpcAffinity) options.rpcAffinity.url = rpcUrl;
       return { status: "data", value: body.result as T };
     } catch (err) {
       rethrowIfAborted(err, options?.signal);

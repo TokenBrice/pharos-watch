@@ -3,49 +3,58 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { Abi } from "abitype";
 import { decodeFunctionResult, encodeFunctionData } from "viem/utils";
-import { fetchEvmBlockHeaderAtTag, type EvmRpcOptions } from "../../lib/evm-rpc";
+import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag, type EvmRpcOptions } from "../../lib/evm-rpc";
 import type { AdapterContext } from "./types";
 import { runAdapterIo } from "./concurrency";
 import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
 import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "./onchain-identity";
 import { normalizeEvmAddress } from "./evm";
 
-/** One attempt-local anchor shared by dependent batches and individual fallbacks. */
-export async function pinnedBlockPlan(options: {
+interface ObservationBlockOptions extends Pick<EvmRpcOptions, "timeoutMs" | "maxRetries" | "rpcAffinity"> {
   chain: string;
   signal: AbortSignal;
   ctx?: AdapterContext;
   rpcUrl?: string;
   fallbackRpcUrl?: string;
-  timeoutMs?: number;
-  maxRetries?: number;
-}): Promise<{ observedBlock: NonNullable<AdapterContext["observedBlock"]>; ctx: AdapterContext }> {
+}
+
+export function readObservationBlockHeader(options: ObservationBlockOptions, block: number | "latest") {
+  const rpcOptions: EvmRpcOptions = {
+    signal: options.signal,
+    chainRpcs: options.ctx?.chainRpcs,
+    timeoutMs: options.timeoutMs ?? 10_000,
+    maxRetries: options.maxRetries,
+    rpcAffinity: options.rpcAffinity,
+    extraRpcUrls: [options.rpcUrl, options.fallbackRpcUrl].filter(
+      (url): url is string => typeof url === "string" && url.length > 0,
+    ),
+  };
+  return runAdapterIo(options.ctx, `evm-block:${options.chain}`, () => block === "latest"
+    ? fetchEvmBlockHeaderAtTag(options.chain, block, rpcOptions)
+    : fetchEvmBlockHeader(options.chain, block, rpcOptions));
+}
+
+/** One attempt-local anchor shared by dependent batches and individual fallbacks. */
+export async function pinnedBlockPlan(
+  options: ObservationBlockOptions & { requireHash?: boolean },
+): Promise<{ observedBlock: NonNullable<AdapterContext["observedBlock"]>; ctx: AdapterContext }> {
   if (options.chain === "tron" || options.ctx?.chainRpcs?.get(options.chain)?.type === "tron") {
     throw new Error("historical-state-unsupported: TRON constant calls execute latest state");
   }
   const existing = options.ctx?.observedBlock;
   if (existing) {
     if (existing.chain !== options.chain) throw new Error("Pinned block plan chain mismatch");
-    return { observedBlock: existing, ctx: options.ctx! };
+    if (!options.requireHash || existing.blockHash) return { observedBlock: existing, ctx: options.ctx! };
   }
-  const rpcOptions: EvmRpcOptions = {
-    signal: options.signal,
-    chainRpcs: options.ctx?.chainRpcs,
-    timeoutMs: options.timeoutMs ?? 10_000,
-    maxRetries: options.maxRetries,
-    extraRpcUrls: [options.rpcUrl, options.fallbackRpcUrl].filter(
-      (url): url is string => typeof url === "string" && url.length > 0,
-    ),
+  // A validated header supplies the identity in one round trip without proving finality.
+  const header = await readObservationBlockHeader(options, existing?.number ?? "latest");
+  if (header == null || (existing && existing.timestamp !== header.timestamp)) {
+    throw new Error(`Unable to read ${options.chain} observation block header`);
+  }
+  const observedBlock = {
+    chain: options.chain, number: header.number, timestamp: header.timestamp,
+    ...(options.requireHash ? { blockHash: header.hash } : {}),
   };
-  const observedBlock = await runAdapterIo(options.ctx, `evm-block:${options.chain}`, async () => {
-    // A validated latest header supplies both coordinates in one round trip.
-    // Dependent reads use its concrete number; this does not prove finality.
-    const header = await fetchEvmBlockHeaderAtTag(options.chain, "latest", rpcOptions);
-    if (header == null) {
-      throw new Error(`Unable to read ${options.chain} observation block header`);
-    }
-    return { chain: options.chain, number: header.number, timestamp: header.timestamp };
-  });
   return { observedBlock, ctx: { ...options.ctx, observedBlock } };
 }
 

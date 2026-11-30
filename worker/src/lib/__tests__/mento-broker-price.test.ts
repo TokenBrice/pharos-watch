@@ -4,6 +4,8 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { loadFreshFxRates } from "../../cron/sync-stablecoins/shared";
 import { MENTO_POOL_EXCHANGE_ABI_PARAMETERS, MENTO_POOL_SPREAD_FIXIDITY_SCALE } from "@shared/lib/mento-contracts";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { buildChainRpcs } from "../chain-registry";
 const latestHeader = vi.fn(), blockHeader = vi.fn(), multicall = vi.fn();
 vi.mock("../evm-rpc", () => ({ fetchEvmBlockHeaderAtTag: (...args: unknown[]) => latestHeader(...args),
   fetchEvmBlockHeader: (...args: unknown[]) => blockHeader(...args),
@@ -45,9 +47,10 @@ function fixture(overrides: Record<string, `0x${string}`> = {}, spread = 0n, id 
     inputState: encode("uint32,uint32,int48,int48,int48", [0, 0, 0, 0, 0]), outputState: encode("uint32,uint32,int48,int48,int48", [0, 0, 0, 0, 0]), ...overrides,
   };
   multicall.mockImplementation(async (_chain, calls) => calls.map(({ label }: { label: string }) => ({ label, success: true, returnData: values[label] })));
+  return values;
 }
 describe("Mento V2 Broker guarded prices", () => {
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
   beforeEach(() => { vi.clearAllMocks(); vi.spyOn(Date, "now").mockReturnValue(1_789_480_000_000); latestHeader.mockReset().mockResolvedValue(head()); blockHeader.mockReset().mockResolvedValue(head()); fixture(); });
   it.each<Record<string, `0x${string}`>>([
     { mode: uint(1n) }, { brokerImplementation: address(USDM) }, { oracleTime: uint(1n) }, { inputLimits: config(999) },
@@ -88,6 +91,36 @@ describe("Mento V2 Broker guarded prices", () => {
     expect(latestHeader).toHaveBeenLastCalledWith("celo", "latest", rpcOptions);
     expect(blockHeader).toHaveBeenCalledTimes(2);
     expect(blockHeader).toHaveBeenLastCalledWith("celo", 100, rpcOptions);
+  });
+  it("completes the Broker candidate through PublicNode when dRPC and Forno stall", async () => {
+    const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
+    const chainRpcs = buildChainRpcs(undefined, "test-key");
+    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+    const values = fixture();
+    const block = head();
+    const header = { number: `0x${block.number.toString(16)}`, timestamp: `0x${block.timestamp.toString(16)}`, hash: block.hash };
+    let aggregate: `0x${string}`;
+    latestHeader.mockImplementationOnce(rpc.fetchEvmBlockHeaderAtTag);
+    blockHeader.mockImplementationOnce(rpc.fetchEvmBlockHeader);
+    multicall.mockImplementationOnce((chain, calls: Parameters<typeof rpc.fetchEvmMulticall3Aggregate3AtBlock>[1], height, options) => {
+      aggregate = encode("(bool,bytes)[]", [calls.map(({ label }) => [true, values[label]])]);
+      return rpc.fetchEvmMulticall3Aggregate3AtBlock(chain, calls, height, options);
+    });
+    const transport = mockFetch([
+      { match: drpc, respond: () => ({ stall: true }) },
+      { match: forno, respond: () => ({ stall: true }) },
+      { match: publicNode, matchBody: "eth_getBlockByNumber", body: { id: 1, result: header } },
+      { match: publicNode, respond: () => ({ body: { id: 1, result: aggregate } }) },
+    ]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const deadline = new AbortController();
+    setTimeout(() => deadline.abort(), 6_000);
+    const result = expect(fetchPrice("cadm-mento", { ...context(), chainRpcs }, deadline.signal))
+      .resolves.toMatchObject({ source: "mento-broker", price: 0.7272 });
+    await vi.advanceTimersByTimeAsync(6_000);
+    await result;
+    expect(transport.getHistory().map(({ url }) => new URL(url).hostname))
+      .toEqual([drpc, forno, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
   });
   it("rechecks parent and cancellation", async () => {
     const shared = context();

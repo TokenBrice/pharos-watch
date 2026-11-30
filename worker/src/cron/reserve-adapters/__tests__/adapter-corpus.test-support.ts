@@ -150,9 +150,8 @@ const AXIS_TRANSPARENCY_CAPTURE: unknown = JSON.parse(
 );
 const AXIS_DASHBOARD_BREAKDOWN = "dashboard_details";
 
-// RA-3b reviewed custodian roster with the packet's exact USDC/USDtb raws at
-// Ethereum block 26300177 (2026-10-29T18:25:11Z). Discovery is answered with a
-// geo-block, the production steady state.
+// RA-3b USDC/USDtb balances at block 26300177 with geo-blocked discovery.
+const { coin: megausd, config: megausdConfig } = resolveAdapterCoin("megausd-custody-onchain", "usdm-mega");
 const MEGAUSD_ONCHAIN_CUSTODIANS = [
   "0xe0406bee6d58bcd7c1ca78191b6fde9ca060f6f2",
   "0x343c18b0f1710b65ce33a7ce720b5d540215d343",
@@ -278,8 +277,9 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
   "megausd-custody-onchain": {
     coinId: "usdm-mega",
     nowSec: MEGAUSD_ONCHAIN_NOW,
-    // Production Worker egress is geo-gated, so discovery-unavailable is the
-    // steady state; the roster identities come from reviewed params.
+    coin: { ...megausd, liveReservesConfig: {
+      ...megausdConfig, params: { ...megausdConfig.params, rosterReviewedAt: "2026-10-29T18:25:11Z" },
+    } },
     network: MEGAUSD_ONCHAIN_NETWORK,
     drift: {
       label: "one roster custodian balance is unreadable",

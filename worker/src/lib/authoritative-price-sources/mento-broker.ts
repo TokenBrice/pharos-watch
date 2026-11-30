@@ -45,7 +45,7 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   const maxObservationAgeSec = getPricingSourceRegistryEntry("mento-broker")?.maxTrustedAgeSec;
   if (parentAge < 0 || maxObservationAgeSec == null || parentAge >= maxObservationAgeSec) return reject("parent-age");
   // Leave room for the public fallback inside the candidate deadline.
-  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0 };
+  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0, rpcAffinity: {} };
   throwIfAborted(signal);
   const head = await fetchEvmBlockHeaderAtTag("celo", "latest", options);
   throwIfAborted(signal);

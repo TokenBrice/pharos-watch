@@ -34,6 +34,7 @@ import {
 } from "./reserve-adapter.test-support";
 import { MENTO_RESERVE_COMPOSITION_PAYLOAD as RAW_SAMPLE_PAYLOAD } from "./reserve-adapter-payloads.test-support";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
+import { buildChainRpcs } from "../../../lib/chain-registry";
 import { brokerGuardFixture, brokerInventoryCalls, BROKER_FEED, BROKER_PRICING_MODULE, BROKER, BROKER_ORACLE } from "./mento-broker.test-support";
 
 const redemptionOverride = vi.hoisted(() => ({ error: null as Error | null }));
@@ -820,12 +821,13 @@ describe("mento redemption telemetry", () => {
     expectWarnings(result, []);
   });
 
-  it("falls back after one stalled attempt and reuses the pinned exchange census across coins", async () => {
+  it("completes Broker redemption through PublicNode and discards a reorged shared census", async () => {
     vi.useFakeTimers();
     const startedAt = DASHBOARD_FRAGMENT_TS_SEC * 1000;
     vi.setSystemTime(startedAt - startedAt % 15_000);
-    const primaryRpc = "https://celo-primary-mento.test/";
-    const fallbackRpc = "https://celo-fallback-mento.test/";
+    const chainRpcs = buildChainRpcs(undefined, "test-key");
+    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+    let hash = `0x${"11".repeat(32)}`;
     const discoveryCall = `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`;
     const rpc: Record<string, AdapterRpcValue> = {
       ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
@@ -836,66 +838,61 @@ describe("mento redemption telemetry", () => {
         bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
       }),
       [poolExchangeKey(EXCHANGE_ID_2)]: null,
-      [poolExchangeKey(EXCHANGE_ID_3)]: encodePoolExchange({
+      [poolExchangeKey(EXCHANGE_ID_3)]: () => encodePoolExchange({
         asset0: USDT_ADDRESS,
         asset1: USDM_ADDRESS,
         bucket0: 2n * 10n ** 18n,
         bucket1: 0n,
-        spread: 10n ** 22n,
+        spread: (hash.startsWith("0x11") ? 1n : 2n) * 10n ** 22n,
       }),
     };
     const network = installAdapterNetwork({
-      chains: { celo: primaryRpc, "test-fallback": fallbackRpc },
+      chains: { celo: publicNode },
       json: { [CATALOG_RESERVE_URL]: SAMPLE_PAYLOAD },
       html: { [MENTO_DASHBOARD_URL]: MENTO_DASHBOARD_HTML_FIXTURE },
       block: { number: 12345, timestamp: DASHBOARD_FRAGMENT_TS_SEC },
-      rpc: Object.fromEntries(Object.entries(rpc).map(([key, value]) => [key.replace(/^celo:/, ""), value])),
+      rpc: {
+        ...rpc,
+        "eth_getBlockByNumber:latest": () => ({ hash }),
+        "eth_getBlockByNumber:0x3039": () => ({ hash }),
+      },
     });
-    const configFor = (counterAssetAddress: string) => {
-      const config = brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress }]);
-      const redemption = config.params?.redemption as Record<string, unknown>;
-      return { ...config, params: { ...config.params, redemption: { ...redemption, fallbackRpcUrl: fallbackRpc } } };
-    };
-    const requestCache = new Map<string, Promise<unknown>>();
-    const ctx = directCtx(network, requestCache);
+    const ctx: AdapterContext = { chainRpcs, requestCache: new Map() };
     const transport = mockFetch([
-      { match: primaryRpc, matchBody: discoveryCall.slice(2), outcomes: [{ stall: true }] },
+      { match: drpc, respond: () => ({ stall: true }) },
+      { match: forno, respond: () => ({ stall: true }) },
       { match: () => true, respond: (request) => network.fetchSpy(request) },
     ]);
+    const observe = async (id: string, counterAssetAddress: string) => {
+      const result = fetchMentoReserves(
+        { id } as never,
+        brokerPoolConfig(id, [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress }]),
+        new AbortController().signal,
+        ctx,
+      );
+      await vi.advanceTimersByTimeAsync(1_500);
+      return result;
+    };
+    const usdc = await observe("cusd-celo", USDC_ADDRESS);
+    expect(usdc.metadata?.redemption).toMatchObject({ capacityUsd: 1, feeBps: 5, freshnessKind: "same-run-onchain" });
+    const hosts = transport.getHistory().filter(({ method }) => method === "POST").map(({ url }) => new URL(url).hostname);
+    expect(hosts.slice(0, 2)).toEqual([new URL(drpc).hostname, new URL(forno).hostname]);
+    expect(hosts.slice(2)).toEqual(Array<string>(8).fill(new URL(publicNode).hostname));
+    expect(network.rpcCalls.find(({ data }) => data === discoveryCall))
+      .toMatchObject({ block: "0x3039", viaMulticall: true });
 
-    const usdcPromise = fetchMentoReserves(
-      { id: "cusd-celo" } as never,
-      configFor(USDC_ADDRESS),
-      new AbortController().signal,
-      ctx,
-    );
-    await vi.waitFor(() => expect(transport.getHistory().some(({ url, body }) =>
-      url === primaryRpc && body?.includes(discoveryCall.slice(2)))).toBe(true));
-    await vi.advanceTimersByTimeAsync(750);
-    const usdc = await usdcPromise;
-    expect(usdc.metadata?.redemption).toMatchObject({ capacityUsd: 1, feeBps: 5 });
+    hash = `0x${"22".repeat(32)}`;
+    const reorged = await observe("ceur-celo", USDT_ADDRESS);
+    expect(reorged.metadata?.redemption).toBeUndefined();
+    expect(reorged.warnings).toContainEqual(expect.objectContaining({
+      code: "mento-redemption-telemetry-failed", message: expect.stringContaining("observation block hash changed"),
+    }));
+    expect(brokerInventoryCalls(network.rpcCalls).filter((data) => data === MENTO_GET_EXCHANGE_IDS_SELECTOR)).toHaveLength(1);
+    expect([...ctx.requestCache!.keys()].some((key) => key.startsWith("mento-bipool"))).toBe(false);
 
-    const usdt = await fetchMentoReserves(
-      { id: "ceur-celo" } as never,
-      configFor(USDT_ADDRESS),
-      new AbortController().signal,
-      ctx,
-    );
-    expect(usdt.metadata?.redemption).toMatchObject({ capacityUsd: 2, feeBps: 100 });
-    expect(brokerInventoryCalls(network.rpcCalls).filter((data) =>
-      !data.endsWith(EXCHANGE_ID_1.slice(2)))).toEqual([
-      MENTO_GET_EXCHANGE_IDS_SELECTOR,
-      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
-      `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_3.slice(2)}`,
-    ]);
-    const retries = network.rpcCalls.filter(({ data }) => data === discoveryCall);
-    expect(retries.map(({ url }) => url)).toEqual([fallbackRpc]);
-    expect(retries.every(({ block, viaMulticall }) => block === "0x3039" && viaMulticall)).toBe(true);
-    const headReads = () => transport.getHistory().filter(({ body }) => body?.includes('"eth_getBlockByNumber"'));
-    expect(headReads()).toHaveLength(1);
-    vi.setSystemTime(Date.now() + 15_000);
-    await fetchMentoReserves({ id: "ceur-celo" } as never, configFor(USDT_ADDRESS), new AbortController().signal, ctx);
-    expect(headReads()).toHaveLength(2);
+    const recovered = await observe("ceur-celo", USDT_ADDRESS);
+    expect(recovered.metadata?.redemption).toMatchObject({ capacityUsd: 2, feeBps: 200, freshnessKind: "same-run-onchain" });
+    expect(brokerInventoryCalls(network.rpcCalls).filter((data) => data === MENTO_GET_EXCHANGE_IDS_SELECTOR)).toHaveLength(2);
   });
 
   it("retries discovery after a timed-out batch and names the failed phase", async () => {
@@ -1090,7 +1087,8 @@ describe("mento redemption telemetry", () => {
     expect(network.rpcCalls.some(({ data }) => data.startsWith(MENTO_GET_POOL_EXCHANGE_SELECTOR))).toBe(false);
   });
 
-  it("computes liquity-v2-cr capacity ratio and fee for the GBPm CDP branch", async () => {
+  it("computes GBPm capacity and fee through PublicNode within the redemption deadline", async () => {
+    vi.useFakeTimers();
     const { coin } = resolveAdapterCoin("mento", "gbpm-mento");
     const liquity = coin.liveReservesConfig!.params!.redemption! as {
       collateralRegistryAddress: string;
@@ -1100,8 +1098,10 @@ describe("mento redemption telemetry", () => {
       sourceUrls: string[];
     };
 
-    const { result } = await runAdapter("mento", "gbpm-mento", {
-      network: mentoNetwork({
+    const chainRpcs = buildChainRpcs(undefined, "test-key");
+    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+    const network = installAdapterNetwork({
+      ...mentoNetwork({
         block: { number: 12345, timestamp: OVERRIDE_DASHBOARD_NOW_SEC - 60 },
         dashboardHtml: sampleMatchingDashboardHtml("GBPm"),
         rpc: {
@@ -1112,9 +1112,21 @@ describe("mento redemption telemetry", () => {
           [`celo:${liquity.tokenAddress.toLowerCase()}:totalSupply()`]: 1_000n * 10n ** 18n,
         },
       }),
+      chains: { celo: publicNode },
+    });
+    const transport = mockFetch([
+      { match: drpc, respond: () => ({ stall: true }) },
+      { match: forno, respond: () => ({ stall: true }) },
+      { match: () => true, respond: (request) => network.fetchSpy(request) },
+    ]);
+    const pending = runAdapter("mento", "gbpm-mento", {
+      network,
+      ctx: { chainRpcs },
       params: { cdpSystem: undefined },
       nowSec: OVERRIDE_DASHBOARD_NOW_SEC,
     });
+    await vi.advanceTimersByTimeAsync(8_000);
+    const { result } = await pending;
 
     expect(result.metadata?.redemption).toMatchObject({
       capacityRatioOfSupply: 0.5,
@@ -1127,6 +1139,10 @@ describe("mento redemption telemetry", () => {
     });
     expect(result.slices).toHaveLength(1);
     expectWarnings(result, []);
+    const posts = transport.getHistory().filter(({ method }) => method === "POST");
+    expect(posts.map(({ url }) => new URL(url).hostname))
+      .toEqual([drpc, forno, publicNode, publicNode, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
+    expect(network.rpcCalls.map(({ block }) => block)).toEqual(Array<string>(4).fill("0x3039"));
   });
 
   it("fails closed when the liquity-v2-cr onchain read fails, leaving reserve slices unaffected", async () => {

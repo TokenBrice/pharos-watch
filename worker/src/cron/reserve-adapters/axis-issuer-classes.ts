@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { toErrorMessage } from "@shared/lib/error-utils";
@@ -152,7 +153,13 @@ function requireClose(actual: number, expected: number, tolerance: number, detai
   }
 }
 
-function reconcileLatestAccountingPoint(dashboard: AxisDashboard, overviewTimestamp: number, tolerance: number) {
+function reconcileLatestAccountingPoint(
+  dashboard: AxisDashboard,
+  overviewTimestamp: number,
+  nowSec: number,
+  maxAccountingLagSec: number,
+  tolerance: number,
+) {
   const points = dashboard.reserves_history.data.map((point) => {
     const time = parseIsoDateOrUtcInstantSec(point.timestamp);
     if (!Number.isFinite(time)) throw htmlLayoutChangedError(KEY, "reserves history has an invalid accounting timestamp");
@@ -161,10 +168,13 @@ function reconcileLatestAccountingPoint(dashboard: AxisDashboard, overviewTimest
   const latest = points.reduce((left, right) => left.time > right.time ? left : right);
   const overviewDay = new Date(overviewTimestamp * 1000).toISOString().slice(0, 10);
   const accountingDay = new Date(latest.time * 1000).toISOString().slice(0, 10);
-  if (accountingDay > overviewDay) {
+  if (latest.time > overviewTimestamp + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC || accountingDay > overviewDay) {
     throw htmlLayoutChangedError(KEY, "reserves history accounting point is ahead of overview.last_updated");
   }
   const sameDay = accountingDay === overviewDay;
+  if (!sameDay && Math.max(nowSec, overviewTimestamp) - latest.time > maxAccountingLagSec) {
+    throw htmlLayoutChangedError(KEY, `reserves history accounting point exceeds the ${maxAccountingLagSec}-second lag budget`);
+  }
   const classTotal = dashboard.dashboard_details.asset_classes.total;
   const overviewTotal = dashboard.overview.total_reserves.value;
   requireClose(overviewTotal, classTotal, tolerance,
@@ -176,7 +186,7 @@ function reconcileLatestAccountingPoint(dashboard: AxisDashboard, overviewTimest
     requireClose(point.value, sameDay ? classTotal : overviewTotal, sameDay ? tolerance : 0,
       `the ${accountingDay} timeline point does not match the asset-class total`);
   }
-  return { sourceTimestamp: sameDay ? overviewTimestamp : Math.floor(latest.time), accountingPointTimestamp: latest.timestamp };
+  return { sourceTimestamp: Math.floor(sameDay ? overviewTimestamp : latest.time), accountingPointTimestamp: latest.timestamp };
 }
 
 function readSourceTimestamp(lastUpdated: string, nowSec: number): number {
@@ -191,10 +201,10 @@ function readSourceTimestamp(lastUpdated: string, nowSec: number): number {
   if (seconds > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
     throw htmlLayoutChangedError(KEY, "overview.last_updated is beyond the source-clock skew allowance");
   }
-  return seconds;
+  return milliseconds / 1000;
 }
 
-export function adaptAxisIssuerClasses(payload: unknown, nowSec: number): AdapterResult {
+export function adaptAxisIssuerClasses(payload: unknown, nowSec: number, maxAccountingLagSec = DASHBOARD_SOURCE_MAX_AGE_SEC): AdapterResult {
   const dashboard = parseDashboard(payload);
   const { overview, dashboard_details: details } = dashboard;
   const classes = details.asset_classes;
@@ -203,7 +213,9 @@ export function adaptAxisIssuerClasses(payload: unknown, nowSec: number): Adapte
   const overviewTimestamp = readSourceTimestamp(overview.last_updated, nowSec);
   const totalTolerance = Math.max(TOTAL_ABSOLUTE_TOLERANCE_USD, total * TOTAL_RELATIVE_TOLERANCE);
 
-  const { sourceTimestamp, accountingPointTimestamp } = reconcileLatestAccountingPoint(dashboard, overviewTimestamp, totalTolerance);
+  const { sourceTimestamp, accountingPointTimestamp } = reconcileLatestAccountingPoint(
+    dashboard, overviewTimestamp, nowSec, maxAccountingLagSec, totalTolerance,
+  );
 
   const byId = new Map<string, z.output<typeof AxisAssetClassSchema>>();
   for (const row of classes.breakdown) {
@@ -306,5 +318,6 @@ export async function fetchAxisIssuerClassesReserves(
   }
   const payload = await fetchJsonWithRetry<unknown>(input.url, signal, 15_000, ctx);
   const nowSec = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
-  return adaptAxisIssuerClasses(payload, nowSec);
+  const maxAccountingLagSec = Math.min(config.scoring?.maxSourceAgeSec ?? Infinity, DASHBOARD_SOURCE_MAX_AGE_SEC);
+  return adaptAxisIssuerClasses(payload, nowSec, maxAccountingLagSec);
 }

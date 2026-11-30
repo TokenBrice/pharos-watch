@@ -44,7 +44,7 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
   const maxObservationAgeSec = getPricingSourceRegistryEntry("mento-fpmm")?.maxTrustedAgeSec;
   if (parentAge < 0 || maxObservationAgeSec == null || parentAge >= maxObservationAgeSec) return reject("parent-age");
   // Leave room for the public fallback inside the candidate deadline.
-  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0 };
+  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0, rpcAffinity: {} };
   throwIfAborted(signal);
   const head = await fetchEvmBlockHeaderAtTag("celo", "latest", options);
   throwIfAborted(signal);

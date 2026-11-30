@@ -5,12 +5,13 @@ import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./repo
 
 // Ripple's archive uses month-only anchor labels and groups the reports under
 // one heading per calendar year. The filename usually carries the year, with
-// both full years and abbreviated forms such as June'26. Some signed files
+// both month-day-year dates and abbreviated forms such as June'26. Some signed files
 // omit it ("RLUSD Attestation Report (Sep)_Final Signed.pdf"),
 // so prepareIndexHtml copies the enclosing archive year into the anchor text
 // and the month-only filename is dated by that section, not by its neighbours.
 const MONTH_LABEL =
   "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec";
+const FILENAME_MONTH_DAY_YEAR = new RegExp(`\\b(${MONTH_LABEL})[ -]+(\\d{1,2})[ ,\\-]+(20\\d{2})(?!\\d)`, "i");
 const FILENAME_MONTH_YEAR = new RegExp(`\\b(${MONTH_LABEL})[ '\\u2019-]+(20\\d{2}|\\d{2})(?!\\d)`, "i");
 const FILENAME_MONTH = new RegExp(`\\b(${MONTH_LABEL})\\b`, "i");
 const ARCHIVE_YEAR = /\b(?:19|20)\d{2}\b/;
@@ -20,13 +21,15 @@ function rlusdReportDate(href: string, text: string): string | null {
   const filename = (decodeHtmlEntities(decodeURIComponent(href)).split("/").pop() ?? "").replace(/_/g, " ");
   const reviewed = getIndependentAssuranceManifest("RLUSD");
   const isReviewedUrl = new URL(href).href === new URL(reviewed.reportUrl).href;
-  const match = filename.match(FILENAME_MONTH_YEAR);
-  const monthLabel = match?.[1] ?? filename.match(FILENAME_MONTH)?.[1];
-  const yearLabel = match?.[2] ?? text.match(ARCHIVE_YEAR)?.[0];
+  const fullDate = filename.match(FILENAME_MONTH_DAY_YEAR);
+  const monthYear = fullDate ? null : filename.match(FILENAME_MONTH_YEAR);
+  const monthLabel = fullDate?.[1] ?? monthYear?.[1] ?? filename.match(FILENAME_MONTH)?.[1];
+  const yearLabel = fullDate?.[3] ?? monthYear?.[2] ?? text.match(ARCHIVE_YEAR)?.[0];
   const month = monthLabel ? monthNumberFromLabel(monthLabel) : null;
   if (!month || !yearLabel) return isReviewedUrl ? reviewed.reportDate : null;
 
   const year = Number(yearLabel) + (yearLabel.length === 2 ? 2000 : 0);
+  if (fullDate && !formatValidIsoDate(year, month, Number(fullDate[2]))) return null;
   const archiveDate = formatValidIsoDate(year, month, lastDayOfMonth(year, month)!);
   // Archive months order discovery candidates. Only the exact reviewed PDF can
   // establish an earlier examined day within that month.
