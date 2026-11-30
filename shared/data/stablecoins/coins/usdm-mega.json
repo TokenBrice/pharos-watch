@@ -109,7 +109,7 @@
       }
     },
     "params": {
-      "rosterReviewedAt": "2026-10-29T18:25:11Z",
+      "rosterReviewedAt": "2026-11-30T07:13:42Z",
       "roster": [
         { "chain": "ethereum", "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "custodian": "0xE0406beE6D58bCd7C1cA78191b6fde9CA060F6f2", "assetKey": "usdc" },
         { "chain": "ethereum", "token": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", "custodian": "0x343c18B0f1710B65cE33A7CE720b5D540215d343", "assetKey": "usdc" },

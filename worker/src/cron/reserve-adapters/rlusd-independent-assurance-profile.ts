@@ -5,8 +5,8 @@ import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./repo
 
 // Ripple's archive uses month-only anchor labels and groups the reports under
 // one heading per calendar year. The filename usually carries the year, with
-// both full years and abbreviated forms such as June'26; since August 2026 the
-// signed files omit it ("RLUSD Attestation Report (Sep)_Final Signed.pdf"),
+// both full years and abbreviated forms such as June'26. Some signed files
+// omit it ("RLUSD Attestation Report (Sep)_Final Signed.pdf"),
 // so prepareIndexHtml copies the enclosing archive year into the anchor text
 // and the month-only filename is dated by that section, not by its neighbours.
 const MONTH_LABEL =
@@ -18,26 +18,21 @@ const ARCHIVE_SECTION_HEADING = /<div\b[^>]*\bclass="[^"]*\btext-heading2\b[^"]*
 
 function rlusdReportDate(href: string, text: string): string | null {
   const filename = (decodeHtmlEntities(decodeURIComponent(href)).split("/").pop() ?? "").replace(/_/g, " ");
-  const match = filename.match(FILENAME_MONTH_YEAR);
-  if (match) {
-    const month = monthNumberFromLabel(match[1]);
-    const year = Number(match[2]) + (match[2].length === 2 ? 2000 : 0);
-    return month ? formatValidIsoDate(year, month, lastDayOfMonth(year, month)!) : null;
-  }
-  // A month-only filename is dated only from the archive year heading that
-  // prepareIndexHtml copied into the anchor text; an unlabelled month stays
-  // undated so discovery fails closed on the ambiguity.
-  const monthOnly = filename.match(FILENAME_MONTH);
-  const sectionYear = text.match(ARCHIVE_YEAR);
-  if (monthOnly && sectionYear) {
-    const month = monthNumberFromLabel(monthOnly[1]);
-    const year = Number(sectionYear[0]);
-    return month ? formatValidIsoDate(year, month, lastDayOfMonth(year, month)!) : null;
-  }
-  // Without a reviewed year, only the exact reviewed artifact may inherit its
-  // document-verified date; other month-only URLs stay closed.
   const reviewed = getIndependentAssuranceManifest("RLUSD");
-  return new URL(href).href === new URL(reviewed.reportUrl).href ? reviewed.reportDate : null;
+  const isReviewedUrl = new URL(href).href === new URL(reviewed.reportUrl).href;
+  const match = filename.match(FILENAME_MONTH_YEAR);
+  const monthLabel = match?.[1] ?? filename.match(FILENAME_MONTH)?.[1];
+  const yearLabel = match?.[2] ?? text.match(ARCHIVE_YEAR)?.[0];
+  const month = monthLabel ? monthNumberFromLabel(monthLabel) : null;
+  if (!month || !yearLabel) return isReviewedUrl ? reviewed.reportDate : null;
+
+  const year = Number(yearLabel) + (yearLabel.length === 2 ? 2000 : 0);
+  const archiveDate = formatValidIsoDate(year, month, lastDayOfMonth(year, month)!);
+  // Archive months order discovery candidates. Only the exact reviewed PDF can
+  // establish an earlier examined day within that month.
+  return isReviewedUrl && archiveDate?.slice(0, 7) === reviewed.reportDate.slice(0, 7)
+    ? reviewed.reportDate
+    : archiveDate;
 }
 
 // Each yearly heading is followed by one grid holding that year's report

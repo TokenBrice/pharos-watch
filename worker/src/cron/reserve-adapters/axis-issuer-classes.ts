@@ -2,6 +2,7 @@ import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { AdapterContext, AdapterResult } from "./types";
@@ -17,7 +18,7 @@ import {
  *  transparency page embeds server-side. The HTML page itself geo-restricts
  *  non-issuer regions to a "Not available in your region" shell (observed for
  *  Worker egress since 2026-10-30), so the JSON API is the machine-readable
- *  reviewed feed. `reserves_period=max` keeps the dated history the same-day
+ *  reviewed feed. `reserves_period=max` keeps the dated history the accounting
  *  reconciliation reads. */
 export const AXIS_TRANSPARENCY_API_URL = "https://transparency-api.axis.to/dashboard?reserves_period=max&performance_period=max";
 const KEY = "axis-issuer-classes";
@@ -151,22 +152,31 @@ function requireClose(actual: number, expected: number, tolerance: number, detai
   }
 }
 
-function requireSameDayTimelinePoint(dashboard: AxisDashboard, sourceTimestamp: number, tolerance: number): void {
-  const day = new Date(sourceTimestamp * 1000).toISOString().slice(0, 10);
-  const points = dashboard.reserves_history.data.filter((point) => {
-    const parsed = Date.parse(point.timestamp);
-    return Number.isFinite(parsed) && new Date(parsed).toISOString().slice(0, 10) === day;
+function reconcileLatestAccountingPoint(dashboard: AxisDashboard, overviewTimestamp: number, tolerance: number) {
+  const points = dashboard.reserves_history.data.map((point) => {
+    const time = parseIsoDateOrUtcInstantSec(point.timestamp);
+    if (!Number.isFinite(time)) throw htmlLayoutChangedError(KEY, "reserves history has an invalid accounting timestamp");
+    return { timestamp: point.timestamp, value: point.value, time };
   });
-  const point = points[points.length - 1];
-  if (point === undefined) {
-    throw htmlLayoutChangedError(KEY, `reserves history has no ${day} accounting point`);
+  const latest = points.reduce((left, right) => left.time > right.time ? left : right);
+  const overviewDay = new Date(overviewTimestamp * 1000).toISOString().slice(0, 10);
+  const accountingDay = new Date(latest.time * 1000).toISOString().slice(0, 10);
+  if (accountingDay > overviewDay) {
+    throw htmlLayoutChangedError(KEY, "reserves history accounting point is ahead of overview.last_updated");
   }
-  requireClose(
-    point.value,
-    dashboard.dashboard_details.asset_classes.total,
-    tolerance,
-    `the ${day} timeline point does not match the asset-class total`,
-  );
+  const sameDay = accountingDay === overviewDay;
+  const classTotal = dashboard.dashboard_details.asset_classes.total;
+  const overviewTotal = dashboard.overview.total_reserves.value;
+  requireClose(overviewTotal, classTotal, tolerance,
+    "overview total reserves differ from the asset-class total");
+  // A newer overview can republish the earlier book. Require an exact match
+  // for that join and age the result from the accounting point itself.
+  for (const point of points) {
+    if (point.time !== latest.time) continue;
+    requireClose(point.value, sameDay ? classTotal : overviewTotal, sameDay ? tolerance : 0,
+      `the ${accountingDay} timeline point does not match the asset-class total`);
+  }
+  return { sourceTimestamp: sameDay ? overviewTimestamp : Math.floor(latest.time), accountingPointTimestamp: latest.timestamp };
 }
 
 function readSourceTimestamp(lastUpdated: string, nowSec: number): number {
@@ -190,11 +200,10 @@ export function adaptAxisIssuerClasses(payload: unknown, nowSec: number): Adapte
   const classes = details.asset_classes;
   const total = classes.total;
   if (!Number.isFinite(nowSec)) throw new Error(`${KEY}: adapter clock is not finite`);
-  const sourceTimestamp = readSourceTimestamp(overview.last_updated, nowSec);
+  const overviewTimestamp = readSourceTimestamp(overview.last_updated, nowSec);
   const totalTolerance = Math.max(TOTAL_ABSOLUTE_TOLERANCE_USD, total * TOTAL_RELATIVE_TOLERANCE);
 
-  requireClose(overview.total_reserves.value, total, totalTolerance, "overview total reserves differ from the asset-class total");
-  requireSameDayTimelinePoint(dashboard, sourceTimestamp, totalTolerance);
+  const { sourceTimestamp, accountingPointTimestamp } = reconcileLatestAccountingPoint(dashboard, overviewTimestamp, totalTolerance);
 
   const byId = new Map<string, z.output<typeof AxisAssetClassSchema>>();
   for (const row of classes.breakdown) {
@@ -267,6 +276,7 @@ export function adaptAxisIssuerClasses(payload: unknown, nowSec: number): Adapte
       details: {
         sourceUrl: AXIS_TRANSPARENCY_API_URL,
         lastUpdated: overview.last_updated,
+        accountingPointTimestamp,
         classCount: rows.length,
         classSumUsd: sum,
         unclassifiedGrossUsd: unclassifiedGross,
