@@ -657,9 +657,15 @@ export function AboutPageContent() {
             <CardHeader className="px-5 sm:px-6" kicker="The team" heading="Who is building Pharos?" />
             <CardContent className="px-5 text-sm leading-relaxed text-muted-foreground sm:px-6">
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)] lg:items-start">
-                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-2">
-                  {TEAM_MEMBERS.map((member) => (
-                    <figure key={member.name} className="pharos-inset flex items-center gap-3 p-3">
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-2">
+                  {TEAM_MEMBERS.map((member, index) => (
+                    <figure
+                      key={member.name}
+                      className={cn(
+                        "pharos-inset flex items-center gap-3 p-3",
+                        index === 0 && "col-span-2 sm:col-span-1 lg:col-span-2",
+                      )}
+                    >
                       <Image
                         src={member.imageSrc}
                         alt={member.name}
@@ -687,17 +693,7 @@ export function AboutPageContent() {
                     </a>{" "}
                     created Pharos and leads product direction, scoring methodology, and the data pipeline. TokenBrice
                     also works on Polaris, and Polaris-related coverage, like everything else on Pharos, remains purely
-                    data-driven.{" "}
-                    <a
-                      href="https://x.com/Ikebillion_"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className={INLINE_EXTERNAL_LINK_CLASS}
-                    >
-                      Ike
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                    </a>{" "}
-                    drives growth and communications. Most of the codebase is written and maintained by{" "}
+                    data-driven. Most of the codebase is written and maintained by{" "}
                     <a
                       href="https://www.anthropic.com/claude-code"
                       target="_blank"
