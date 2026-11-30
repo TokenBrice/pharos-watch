@@ -397,8 +397,10 @@ export async function guardChainDropouts(input: {
       }
       const flagged = baseline != null && baseline >= CHAIN_DROPOUT_POLICY.minBaselineUsd && (observation.current == null || observation.current <= CHAIN_DROPOUT_POLICY.collapseRatio * baseline);
       const totals = conservation.get(asset)!;
-      // A chain with neither a reference nor a current observation leaves the vetted total unknown (R1).
-      if (baseline == null && observation.current == null) totals.vettedComplete = false;
+      // Missing observations and unflagged material fill-rescaled legs cannot support a vetted total.
+      if ((baseline == null && observation.current == null)
+        || (fillDefaultAssets.has(asset) && !flagged && observation.current != null
+          && observation.current >= CHAIN_DROPOUT_POLICY.minBaselineUsd)) totals.vettedComplete = false;
       else totals.vettedTotal += baseline ?? observation.current!;
       if (!flagged && observation.current != null && baseline != null && observation.current > baseline) {
         totals.gains += observation.current - baseline;
@@ -670,7 +672,7 @@ export async function guardChainDropouts(input: {
       } else {
         const carriedClockSec = Math.min(...carriedClocks);
         asset.supplyObservedAt = carriedClockSec;
-        if (carryExpired || (ambiguous && heldTotal == null)) {
+        if (carryExpired || (ambiguous && heldTotal == null) || (!vettedComplete && fillDefaultAssets.has(asset))) {
           asset.circulating = {};
           status = "unavailable";
           result.unavailableAssetIds.push(String(asset.id));
