@@ -101,8 +101,10 @@ describe("USDm V3 output pools", () => {
       blockNumber: observedBlock.number, sourceTimestamp: observedBlock.timestamp,
     });
     expect(pinnedBlockPlan).toHaveBeenCalledTimes(1);
-    for (const [options] of vi.mocked(fetchOnchainMulticall3).mock.calls) expect(options.ctx?.observedBlock?.number).toBe(123);
-    for (const [options] of vi.mocked(fetchOnchainUint256).mock.calls) expect(options.ctx?.observedBlock?.number).toBe(123);
+    for (const [options] of [...vi.mocked(fetchOnchainMulticall3).mock.calls, ...vi.mocked(fetchOnchainUint256).mock.calls]) {
+      expect(options.ctx?.observedBlock?.number).toBe(123);
+      expect(options.stateBlockHash).toBe(hash);
+    }
   });
   it.each([
     ["token mismatch", { token1: address(self) }],

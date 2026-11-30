@@ -205,4 +205,14 @@ describe("adaptAxisIssuerClasses", () => {
     expect(() => adaptAxisIssuerClasses(FIXTURE, SOURCE_TIMESTAMP - 600)).not.toThrow();
     expect(() => adaptAxisIssuerClasses(FIXTURE, SOURCE_TIMESTAMP - 601)).toThrow(/source-clock skew allowance/);
   });
+
+  it("rejects an accounting point that stacks its future skew on the overview's skew", () => {
+    const payload = mutateDashboard((dashboard) => {
+      dashboard.overview.last_updated = "2026-11-02T09:10:00Z";
+      dashboard.reserves_history.data.unshift({
+        timestamp: "2026-11-02T09:20:00Z", value: dashboard.dashboard_details.asset_classes.total,
+      });
+    });
+    expect(() => adaptAxisIssuerClasses(payload, NOW)).toThrow(/accounting point is ahead of the run clock/);
+  });
 });

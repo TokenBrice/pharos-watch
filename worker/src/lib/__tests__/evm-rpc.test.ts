@@ -416,6 +416,22 @@ describe("evm-rpc helpers", () => {
     expect(fetchWithRetryMock.mock.calls[0]?.[3]).toEqual(expect.objectContaining({ retryMode: "network-only" }));
   });
 
+  it("starts batches at the preferred RPC and promotes the endpoint that passes admission", async () => {
+    const primary = "https://primary.example", preferred = "https://preferred.example";
+    const rpcAffinity = { url: preferred };
+    const options = { extraRpcUrls: [primary, preferred], rpcAffinity, maxRetries: 0 };
+    const calls = [{ method: "eth_blockNumber", params: [] }];
+    fetchWithRetryMock
+      .mockResolvedValueOnce(rpcResponse([{ id: 1, error: { code: -32001 } }]))
+      .mockResolvedValueOnce(rpcResponse([{ id: 1, result: "0x64" }]))
+      .mockResolvedValueOnce(rpcResponse([{ id: 1, result: "0x65" }]));
+
+    expect(await fetchEvmRpcBatch(undefined, calls, options)).toEqual(["0x64"]);
+    expect(rpcAffinity.url).toBe(primary);
+    expect(await fetchEvmRpcBatch(undefined, calls, options)).toEqual(["0x65"]);
+    expect(attemptedUrls()).toEqual([preferred, primary, primary]);
+  });
+
 
 
   it.each(["single", "batch"] as const)("bounds %s fallback deadlines and request admission", async kind => {

@@ -290,6 +290,7 @@ interface MentoPoolCallOptions {
   timeoutMs: number;
   maxRetries: number;
   rpcAffinity: NonNullable<EvmRpcOptions["rpcAffinity"]>;
+  stateBlockHash: EvmRpcOptions["stateBlockHash"];
 }
 
 type MentoParams = LiveReserveAdapterParamsByKey["mento"];
@@ -430,6 +431,7 @@ async function fetchMentoBrokerPoolRedemption(
     ...rpcOptions,
     ctx: { ...ctx, observedBlock },
     observedBlock,
+    stateBlockHash: observedBlock.blockHash,
     rpcMode: CELO_ONCHAIN_INPUT.rpcMode,
   };
 
@@ -505,12 +507,12 @@ async function fetchMentoLiquityV2CrRedemption(
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
-  const rpcOptions = { ...MENTO_REDEMPTION_RPC, rpcAffinity: {} };
   const pinOptions = {
-    chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl, ...rpcOptions,
+    chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+    ...MENTO_REDEMPTION_RPC, rpcAffinity: {},
   };
-  const plan = await pinnedBlockPlan(pinOptions);
-  const callOptions = { ...pinOptions, ctx: plan.ctx, rpcMode: CELO_ONCHAIN_INPUT.rpcMode };
+  const plan = await pinnedBlockPlan({ ...pinOptions, requireHash: true });
+  const callOptions = { ...pinOptions, ctx: plan.ctx, rpcMode: CELO_ONCHAIN_INPUT.rpcMode, stateBlockHash: plan.observedBlock.blockHash };
 
   const [debtRaw, shutDownRaw, feeBps, totalSupplyRaw] = await Promise.all([
     fetchOnchainUint256({ ...callOptions, contract: params.activePoolAddress, data: LIQUITY_V2_DEBT_SELECTOR }),
@@ -522,9 +524,9 @@ async function fetchMentoLiquityV2CrRedemption(
       plan.ctx,
       params.rpcUrl,
       params.fallbackRpcUrl,
-      rpcOptions,
+      callOptions,
     ),
-    fetchErc20TotalSupply(CELO_ONCHAIN_INPUT, params.tokenAddress, signal, plan.ctx, params.rpcUrl, params.fallbackRpcUrl, rpcOptions),
+    fetchErc20TotalSupply(CELO_ONCHAIN_INPUT, params.tokenAddress, signal, plan.ctx, params.rpcUrl, params.fallbackRpcUrl, callOptions),
   ]);
 
   if (debtRaw == null || totalSupplyRaw == null || totalSupplyRaw <= 0n) {
@@ -580,8 +582,8 @@ async function fetchMentoFpmmPoolsRedemption(
     throw new Error("mento fpmm-pools: duplicate pool");
   }
   const rpcOptions = { chain: CELO_CHAIN, signal, ctx, ...MENTO_REDEMPTION_RPC, rpcAffinity: {} };
-  const plan = await pinnedBlockPlan(rpcOptions);
-  const callOptions = { ...rpcOptions, ctx: plan.ctx };
+  const plan = await pinnedBlockPlan({ ...rpcOptions, requireHash: true });
+  const callOptions = { ...rpcOptions, ctx: plan.ctx, stateBlockHash: plan.observedBlock.blockHash };
   const word = (address: string) => address.toLowerCase().slice(2).padStart(64, "0");
   const quoteData = (amount: bigint) => `0xf140a35a${amount.toString(16).padStart(64, "0")}${word(self)}`;
   let capacityUsd = 0;

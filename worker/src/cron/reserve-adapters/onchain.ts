@@ -26,7 +26,7 @@ type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
 type EvmCallInput = Pick<EvmInput, "chain"> & { rpcMode?: EvmInput["rpcMode"] };
 type EvmBlockNumberOrTag = number | "latest";
 
-type OnchainRpcOptions = Pick<EvmRpcOptions, "timeoutMs" | "maxRetries" | "rpcAffinity">;
+type OnchainRpcOptions = Pick<EvmRpcOptions, "timeoutMs" | "maxRetries" | "rpcAffinity" | "stateBlockHash">;
 
 interface EvmCallOptions extends OnchainRpcOptions {
   contract: string;
@@ -109,7 +109,7 @@ async function runWithRpcFallback<T>(
       return rpcValue;
     }
 
-    if (options.rpcMode === "etherscan-proxy") {
+    if (options.rpcMode === "etherscan-proxy" && options.stateBlockHash == null) {
       if (options.chain !== "ethereum") return null;
       return runEtherscan();
     }
@@ -158,6 +158,7 @@ export async function fetchOnchainUint256(options: EvmCallOptions): Promise<bigi
         timeoutMs: options.timeoutMs ?? 10_000,
         maxRetries: options.maxRetries,
         rpcAffinity: options.rpcAffinity,
+        stateBlockHash: options.stateBlockHash,
         chainRpcs: options.ctx?.chainRpcs,
       }),
     () =>
@@ -192,6 +193,7 @@ export async function fetchOnchainMulticall3(options: EvmMulticall3Options): Pro
         multicallBatchSize: options.multicallBatchSize,
         maxRetries: options.maxRetries,
         rpcAffinity: options.rpcAffinity,
+        stateBlockHash: options.stateBlockHash,
       },
     );
   });
@@ -412,6 +414,7 @@ export async function fetchOnchainRawCall(options: EvmCallOptions): Promise<stri
         timeoutMs: options.timeoutMs ?? 10_000,
         maxRetries: options.maxRetries,
         rpcAffinity: options.rpcAffinity,
+        stateBlockHash: options.stateBlockHash,
         chainRpcs: options.ctx?.chainRpcs,
       }),
     () =>

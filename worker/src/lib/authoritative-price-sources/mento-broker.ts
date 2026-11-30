@@ -82,7 +82,7 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   }
   for (const [label, amount] of [["small", UNIT], ["depth", route.depth]] as const) calls.push(call(label, BROKER,
     "function getAmountOut(address,bytes32,address,address,uint256) view returns(uint256)", [MANAGER, route.exchange, route.token, USDM, amount]));
-  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, options);
+  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, { ...options, stateBlockHash: head.hash });
   throwIfAborted(signal);
   if (!rows || rows.length !== calls.length || rows.some((r, i) => !r.success || r.label !== calls[i].label)) return reject("state-unavailable");
   const closing = await fetchEvmBlockHeader("celo", block, options);

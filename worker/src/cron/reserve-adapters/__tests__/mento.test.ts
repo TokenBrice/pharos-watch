@@ -87,6 +87,7 @@ const EXCHANGE_ID_3 = `0x${"33".repeat(32)}`;
 const LIQUITY_V2_DEBT_SELECTOR = "0x45507998"; // getBoldDebt()
 const LIQUITY_V2_SHUTDOWN_SELECTOR = "0x58569081"; // shutdownTime()
 const LIQUITY_V2_REDEMPTION_RATE_SELECTOR = "0xc52861f2"; // getRedemptionRateWithDecay()
+const BLOCK_12345_HASH = `0x${"3039".padStart(64, "0")}`;
 
 function encodeExchangeIds(ids: string[]): `0x${string}` {
   return encodeAbiParameters([{ type: "bytes32[]" }], [ids as `0x${string}`[]]) as `0x${string}`;
@@ -202,6 +203,14 @@ function brokerPoolConfig(coinId: string, pools: Array<{
 
 function directCtx(network: AdapterNetwork, requestCache: Map<string, Promise<unknown>>): AdapterContext {
   return { chainRpcs: network.chainRpcs, requestCache };
+}
+
+function mentoStateSelectors(network: AdapterNetwork): unknown[] {
+  return network.fetchSpy.getHistory().flatMap(({ body }) => {
+    if (body == null) return [];
+    const payload = JSON.parse(body) as { method: string; params: unknown[] };
+    return payload.method === "eth_call" ? [payload.params[1]] : [];
+  });
 }
 
 afterEach(() => {
@@ -739,9 +748,12 @@ describe("mento redemption telemetry", () => {
       `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
     ]);
     expect(network.rpcCalls.filter(({ selector }) => selector === MENTO_GET_POOL_EXCHANGE_SELECTOR)).toMatchObject([
-      { viaMulticall: true, block: "0x3039" },
-      { viaMulticall: true, block: "0x3039" },
+      { viaMulticall: true },
+      { viaMulticall: true },
     ]);
+    for (const selector of mentoStateSelectors(network)) {
+      expect(selector).toEqual({ blockHash: BLOCK_12345_HASH, requireCanonical: true });
+    }
   });
 
   it.each([
@@ -878,8 +890,10 @@ describe("mento redemption telemetry", () => {
     const hosts = transport.getHistory().filter(({ method }) => method === "POST").map(({ url }) => new URL(url).hostname);
     expect(hosts.slice(0, 2)).toEqual([new URL(drpc).hostname, new URL(forno).hostname]);
     expect(hosts.slice(2)).toEqual(Array<string>(8).fill(new URL(publicNode).hostname));
-    expect(network.rpcCalls.find(({ data }) => data === discoveryCall))
-      .toMatchObject({ block: "0x3039", viaMulticall: true });
+    expect(network.rpcCalls.find(({ data }) => data === discoveryCall)).toMatchObject({ viaMulticall: true });
+    for (const selector of mentoStateSelectors(network)) {
+      expect(selector).toEqual({ blockHash: hash, requireCanonical: true });
+    }
 
     hash = `0x${"22".repeat(32)}`;
     const reorged = await observe("ceur-celo", USDT_ADDRESS);
@@ -893,6 +907,47 @@ describe("mento redemption telemetry", () => {
     const recovered = await observe("ceur-celo", USDT_ADDRESS);
     expect(recovered.metadata?.redemption).toMatchObject({ capacityUsd: 2, feeBps: 200, freshnessKind: "same-run-onchain" });
     expect(brokerInventoryCalls(network.rpcCalls).filter((data) => data === MENTO_GET_EXCHANGE_IDS_SELECTOR)).toHaveLength(2);
+  });
+
+  it("withholds Broker capacity when only a different fork can serve the pool census at the same height", async () => {
+    const primaryUrl = "https://primary.example/", forkUrl = "https://fork.example/";
+    const discoveryData = `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`.slice(2);
+    const block = { number: 123, timestamp: DASHBOARD_FRAGMENT_TS_SEC, hash: `0x${"aa".repeat(32)}` };
+    const primary = installAdapterNetwork({
+      ...mentoNetwork({ dashboardHtml: MENTO_DASHBOARD_HTML_FIXTURE }),
+      chains: { celo: primaryUrl }, block,
+      rpc: {
+        ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
+        [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1]),
+      },
+    });
+    const fork = installAdapterNetwork({
+      chains: { celo: forkUrl }, block: { ...block, hash: `0x${"bb".repeat(32)}` },
+      rpc: {
+        [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
+          asset0: USDM_ADDRESS, asset1: USDC_ADDRESS, bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
+        }),
+      },
+    });
+    const primaryRpc = primary.chainRpcs.get("celo")!;
+    primaryRpc.endpoints = [primaryRpc.endpoints[0]!, fork.chainRpcs.get("celo")!.endpoints[0]!];
+    const unavailable = { id: 1, error: { code: -32001, message: "canonical state unavailable" } };
+    const transport = mockFetch([
+      { match: primaryUrl, matchBody: discoveryData, body: unavailable },
+      { match: forkUrl, matchBody: '"blockHash"', body: unavailable },
+      { match: forkUrl, matchBody: discoveryData, respond: (request) => fork.fetchSpy(request) },
+      { match: forkUrl, body: unavailable },
+      { match: () => true, respond: (request) => primary.fetchSpy(request) },
+    ]);
+    const result = await fetchMentoReserves({ id: "cusd-celo" } as never,
+      brokerPoolConfig("cusd-celo", [{ selfTokenAddress: USDM_ADDRESS, counterAssetAddress: USDC_ADDRESS }]),
+      new AbortController().signal,
+      directCtx(primary, new Map()),
+    );
+    expect(result.metadata?.redemption).toBeUndefined();
+    const discovery = transport.getHistory().filter(({ body }) => body?.includes(discoveryData));
+    expect(discovery.map(({ url }) => url)).toEqual([primaryUrl, forkUrl]);
+    expect(discovery.every(({ body }) => body?.includes(JSON.stringify({ blockHash: block.hash, requireCanonical: true })))).toBe(true);
   });
 
   it("retries discovery after a timed-out batch and names the failed phase", async () => {
@@ -1142,7 +1197,7 @@ describe("mento redemption telemetry", () => {
     const posts = transport.getHistory().filter(({ method }) => method === "POST");
     expect(posts.map(({ url }) => new URL(url).hostname))
       .toEqual([drpc, forno, publicNode, publicNode, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
-    expect(network.rpcCalls.map(({ block }) => block)).toEqual(Array<string>(4).fill("0x3039"));
+    expect(mentoStateSelectors(network)).toEqual(Array(4).fill({ blockHash: BLOCK_12345_HASH, requireCanonical: true }));
   });
 
   it("fails closed when the liquity-v2-cr onchain read fails, leaving reserve slices unaffected", async () => {
@@ -1214,7 +1269,7 @@ describe("GBPm whole-system accounting", () => {
     expect(observed.result.slices).toMatchObject([{ pct: 100, coinId: "cusd-celo" }]);
     const reads = observed.network.rpcCalls.filter((call) => call.method === "eth_call");
     expect(reads.length).toBeGreaterThanOrEqual(6);
-    expect(reads.every((call) => call.block === "0x3039")).toBe(true);
+    expect(mentoStateSelectors(observed.network)).toEqual([{ blockHash: BLOCK_12345_HASH, requireCanonical: true }]);
   });
 
   it("accepts an empty DefaultPool and retains the older chain observation clock", async () => {

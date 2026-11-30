@@ -171,6 +171,9 @@ function reconcileLatestAccountingPoint(
   if (latest.time > overviewTimestamp + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC || accountingDay > overviewDay) {
     throw htmlLayoutChangedError(KEY, "reserves history accounting point is ahead of overview.last_updated");
   }
+  if (latest.time > nowSec + MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
+    throw htmlLayoutChangedError(KEY, "reserves history accounting point is ahead of the run clock beyond the allowed skew");
+  }
   const sameDay = accountingDay === overviewDay;
   if (!sameDay && Math.max(nowSec, overviewTimestamp) - latest.time > maxAccountingLagSec) {
     throw htmlLayoutChangedError(KEY, `reserves history accounting point exceeds the ${maxAccountingLagSec}-second lag budget`);

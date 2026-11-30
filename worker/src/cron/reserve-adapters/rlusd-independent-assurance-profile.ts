@@ -11,8 +11,8 @@ import { formatValidIsoDate, lastDayOfMonth, monthNumberFromLabel } from "./repo
 // and the month-only filename is dated by that section, not by its neighbours.
 const MONTH_LABEL =
   "January|February|March|April|May|June|July|August|September|October|November|December|Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec";
-const FILENAME_MONTH_DAY_YEAR = new RegExp(`\\b(${MONTH_LABEL})[ -]+(\\d{1,2})[ ,\\-]+(20\\d{2})(?!\\d)`, "i");
-const FILENAME_MONTH_YEAR = new RegExp(`\\b(${MONTH_LABEL})[ '\\u2019-]+(20\\d{2}|\\d{2})(?!\\d)`, "i");
+const FILENAME_MONTH_DAY_YEAR = new RegExp(`\\b(${MONTH_LABEL})[ -]+(\\d{1,2})(?:st|nd|rd|th)?[ ,\\-]+(20\\d{2})\\b`, "i");
+const FILENAME_MONTH_YEAR = new RegExp(`\\b(${MONTH_LABEL})(?:[ '\\u2019-]+(20\\d{2})|[ -]*['\\u2019](\\d{2}))\\b`, "i");
 const FILENAME_MONTH = new RegExp(`\\b(${MONTH_LABEL})\\b`, "i");
 const ARCHIVE_YEAR = /\b(?:19|20)\d{2}\b/;
 const ARCHIVE_SECTION_HEADING = /<div\b[^>]*\bclass="[^"]*\btext-heading2\b[^"]*"[^>]*>\s*((?:19|20)\d{2})\s*<\/div>/gi;
@@ -24,7 +24,7 @@ function rlusdReportDate(href: string, text: string): string | null {
   const fullDate = filename.match(FILENAME_MONTH_DAY_YEAR);
   const monthYear = fullDate ? null : filename.match(FILENAME_MONTH_YEAR);
   const monthLabel = fullDate?.[1] ?? monthYear?.[1] ?? filename.match(FILENAME_MONTH)?.[1];
-  const yearLabel = fullDate?.[3] ?? monthYear?.[2] ?? text.match(ARCHIVE_YEAR)?.[0];
+  const yearLabel = fullDate?.[3] ?? monthYear?.[2] ?? monthYear?.[3] ?? text.match(ARCHIVE_YEAR)?.[0];
   const month = monthLabel ? monthNumberFromLabel(monthLabel) : null;
   if (!month || !yearLabel) return isReviewedUrl ? reviewed.reportDate : null;
 

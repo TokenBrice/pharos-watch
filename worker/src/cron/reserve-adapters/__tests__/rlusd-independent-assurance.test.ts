@@ -105,7 +105,7 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("keeps the reviewed report and names a newer unreviewed report", async () => {
-    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November_26.pdf";
+    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
     await expect(verify(`${html}<a href="${newer}">Nov</a>`)).resolves.toMatchObject({
       sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000,
       newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newer },
@@ -145,7 +145,7 @@ describe("rlusd-independent-assurance", () => {
       now: Date.parse("2026-10-30T21:00:00Z") / 1000 + 60,
     }).valid).toBe(true);
 
-    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November_26.pdf";
+    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
     const combined = await fetchAdapter(html + `<a href="${undated}">Latest</a><a href="${newer}">Nov</a>`);
     expect(combined.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "undated-index-report-candidate", effect: "degraded" }),
@@ -162,11 +162,17 @@ describe("rlusd-independent-assurance", () => {
 
   it("still fails closed on a missing, duplicated, or mis-dated reviewed URL", async () => {
     await expect(verify("<p>No reports</p>")).rejects.toThrow("reviewed report URL is missing or duplicated");
-    await expect(verify(html + '<a href="https://cdn.sanity.io/RLUSD_Attestation_Report_October_26.pdf">Oct</a>'))
-      .rejects.toThrow("missing or duplicated");
-    const dated = "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30_2026.pdf";
-    expect(profile.reportDateFromCandidate!(dated, "Oct 2026")).toBe("2026-10-31");
-    await expect(verify(`${html}<a href="${dated}">Oct 2026</a>`)).rejects.toThrow("missing or duplicated");
+    for (const filename of ["October%2726", "October_30_2026", "October_30th_2026", "October_30"]) {
+      const dated = `https://cdn.sanity.io/RLUSD_Attestation_Report_${filename}.pdf`;
+      expect(profile.reportDateFromCandidate!(dated, "Oct 2026")).toBe("2026-10-31");
+      await expect(verify(`${html}<a href="${dated}">Oct 2026</a>`)).rejects.toThrow("missing or duplicated");
+    }
+    expect(profile.reportDateFromCandidate!(
+      "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30th_2026.pdf", "",
+    )).toBe("2026-10-31");
+    expect(profile.reportDateFromCandidate!(
+      "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30.pdf", "",
+    )).toBeNull();
     await expect(verify(html, { ...fixtureManifest, reportDate: "2026-10-29" }))
       .rejects.toThrow("does not match the reviewed manifest");
   });

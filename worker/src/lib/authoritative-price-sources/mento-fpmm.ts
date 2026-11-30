@@ -53,7 +53,8 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
   const now = Math.floor(Date.now() / 1000);
   if (timestamp > now + STATUS_ALLOWED_FUTURE_SKEW_SEC) return reject("block-age-future");
   if (now - timestamp >= MAX_BLOCK_AGE_SEC) return reject("block-age-stale");
-  const implementation = await fetchEvmStorageAtBlock("celo", route.pool, IMPLEMENTATION_SLOT, block, options);
+  const stateOptions = { ...options, stateBlockHash: head.hash };
+  const implementation = await fetchEvmStorageAtBlock("celo", route.pool, IMPLEMENTATION_SLOT, block, stateOptions);
   throwIfAborted(signal);
   if (implementation?.toLowerCase() !== POOL_IMPLEMENTATION_WORD) return reject("pool-implementation");
 
@@ -70,7 +71,7 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
     ["smallQuote", route.pool, quoteData(UNIT, route.token)], ["impactQuote", route.pool, quoteData(route.impactInput, route.token)],
     ["rate", route.pool, "0x93965ec9"], // getRebalancingState()
   ].map(([label, target, callData]) => ({ label, target, callData }));
-  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, options);
+  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, stateOptions);
   throwIfAborted(signal);
   if (!rows) return reject(`state-rpc-null:block-${block}`);
   if (rows.length !== calls.length || rows.some((row, index) => row.label !== calls[index].label)) {

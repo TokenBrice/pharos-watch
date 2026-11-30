@@ -73,10 +73,10 @@ describe("CHFm guarded FPMM price", () => {
       observedAt: ctx.assetsById.get("cusd-celo")!.priceObservedAt, observedAtMode: "upstream" });
     const rpcOptions = expect.objectContaining({ timeoutMs: 1_000, maxRetries: 0, extraRpcUrls: ["https://forno.celo.org"] });
     expect(latestHeader).toHaveBeenCalledExactlyOnceWith("celo", "latest", rpcOptions);
-    expect(storage).toHaveBeenCalledWith("celo", expect.any(String), expect.any(String), 77580896, rpcOptions);
+    const stateOptions = expect.objectContaining({ stateBlockHash: head().hash });
+    expect(storage).toHaveBeenCalledWith("celo", expect.any(String), expect.any(String), 77580896, stateOptions);
     expect(blockHeader).toHaveBeenCalledExactlyOnceWith("celo", 77580896, rpcOptions);
-    expect(multicall).toHaveBeenCalledTimes(1);
-    expect(multicall.mock.calls[0][2]).toBe(77580896);
+    expect(multicall).toHaveBeenCalledExactlyOnceWith("celo", expect.any(Array), 77580896, stateOptions);
     expect(multicall.mock.calls[0][1]).toHaveLength(17);
   });
   it("completes the FPMM candidate through PublicNode when dRPC and Forno stall", async () => {

@@ -91,6 +91,7 @@ describe("Mento V2 Broker guarded prices", () => {
     expect(latestHeader).toHaveBeenLastCalledWith("celo", "latest", rpcOptions);
     expect(blockHeader).toHaveBeenCalledTimes(2);
     expect(blockHeader).toHaveBeenLastCalledWith("celo", 100, rpcOptions);
+    expect(multicall).toHaveBeenLastCalledWith("celo", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: head().hash }));
   });
   it("completes the Broker candidate through PublicNode when dRPC and Forno stall", async () => {
     const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
