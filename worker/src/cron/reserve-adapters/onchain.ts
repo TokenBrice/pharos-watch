@@ -35,6 +35,7 @@ interface EvmCallOptions {
   rpcMode?: EvmInput["rpcMode"];
   chain?: string;
   timeoutMs?: number;
+  maxRetries?: number;
   blockNumberOrTag?: EvmBlockNumberOrTag;
 }
 
@@ -76,6 +77,7 @@ interface EvmMulticall3Options {
   fallbackRpcUrl?: string;
   chain?: string;
   timeoutMs?: number;
+  maxRetries?: number;
   multicallBatchSize?: number;
   blockNumberOrTag?: EvmBlockNumberOrTag;
 }
@@ -155,6 +157,7 @@ export async function fetchOnchainUint256(options: EvmCallOptions): Promise<bigi
         extraRpcUrls,
         signal: options.signal,
         timeoutMs: options.timeoutMs ?? 10_000,
+        maxRetries: options.maxRetries,
         chainRpcs: options.ctx?.chainRpcs,
       }),
     () =>
@@ -187,6 +190,7 @@ export async function fetchOnchainMulticall3(options: EvmMulticall3Options): Pro
         timeoutMs: options.timeoutMs ?? 10_000,
         chainRpcs: options.ctx?.chainRpcs,
         multicallBatchSize: options.multicallBatchSize,
+        maxRetries: options.maxRetries,
       },
     );
   });
@@ -403,6 +407,7 @@ export async function fetchOnchainRawCall(options: EvmCallOptions): Promise<stri
         extraRpcUrls,
         signal: options.signal,
         timeoutMs: options.timeoutMs ?? 10_000,
+        maxRetries: options.maxRetries,
         chainRpcs: options.ctx?.chainRpcs,
       }),
     () =>

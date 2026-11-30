@@ -18,6 +18,7 @@ export async function pinnedBlockPlan(options: {
   rpcUrl?: string;
   fallbackRpcUrl?: string;
   timeoutMs?: number;
+  maxRetries?: number;
 }): Promise<{ observedBlock: NonNullable<AdapterContext["observedBlock"]>; ctx: AdapterContext }> {
   if (options.chain === "tron" || options.ctx?.chainRpcs?.get(options.chain)?.type === "tron") {
     throw new Error("historical-state-unsupported: TRON constant calls execute latest state");
@@ -31,6 +32,7 @@ export async function pinnedBlockPlan(options: {
     signal: options.signal,
     chainRpcs: options.ctx?.chainRpcs,
     timeoutMs: options.timeoutMs ?? 10_000,
+    maxRetries: options.maxRetries,
     extraRpcUrls: [options.rpcUrl, options.fallbackRpcUrl].filter(
       (url): url is string => typeof url === "string" && url.length > 0,
     ),

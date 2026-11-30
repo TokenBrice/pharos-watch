@@ -11,6 +11,7 @@ import {
 } from "@shared/lib/mento-contracts";
 import gbpmSource from "@shared/data/stablecoins/coins/gbpm-mento.json";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
   adaptMentoCdpComposition,
   adaptMentoReserveComposition,
@@ -203,6 +204,7 @@ function directCtx(network: AdapterNetwork, requestCache: Map<string, Promise<un
 }
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   redemptionOverride.error = null;
 });
@@ -818,20 +820,21 @@ describe("mento redemption telemetry", () => {
     expectWarnings(result, []);
   });
 
-  it("falls back to another RPC and reuses the pinned exchange census across coins", async () => {
+  it("falls back after one stalled attempt and reuses the pinned exchange census across coins", async () => {
+    vi.useFakeTimers();
+    const startedAt = DASHBOARD_FRAGMENT_TS_SEC * 1000;
+    vi.setSystemTime(startedAt - startedAt % 15_000);
     const primaryRpc = "https://celo-primary-mento.test/";
     const fallbackRpc = "https://celo-fallback-mento.test/";
+    const discoveryCall = `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`;
     const rpc: Record<string, AdapterRpcValue> = {
       ...brokerGuardFixture(EXCHANGE_ID_1, USDM_ADDRESS, USDC_ADDRESS, 1, DASHBOARD_FRAGMENT_TS_SEC),
       ...brokerGuardFixture(EXCHANGE_ID_3, USDM_ADDRESS, USDT_ADDRESS, 2, DASHBOARD_FRAGMENT_TS_SEC),
       [exchangeIdsKey]: encodeExchangeIds([EXCHANGE_ID_1, EXCHANGE_ID_2, EXCHANGE_ID_3]),
-      [poolExchangeKey(EXCHANGE_ID_1)]: ({ url }) => {
-        if (url === primaryRpc) throw new Error("primary RPC failed");
-        return encodePoolExchange({
-          asset0: USDM_ADDRESS, asset1: USDC_ADDRESS,
-          bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
-        });
-      },
+      [poolExchangeKey(EXCHANGE_ID_1)]: encodePoolExchange({
+        asset0: USDM_ADDRESS, asset1: USDC_ADDRESS,
+        bucket0: 0n, bucket1: 10n ** 18n, spread: 5n * 10n ** 20n,
+      }),
       [poolExchangeKey(EXCHANGE_ID_2)]: null,
       [poolExchangeKey(EXCHANGE_ID_3)]: encodePoolExchange({
         asset0: USDT_ADDRESS,
@@ -855,13 +858,21 @@ describe("mento redemption telemetry", () => {
     };
     const requestCache = new Map<string, Promise<unknown>>();
     const ctx = directCtx(network, requestCache);
+    const transport = mockFetch([
+      { match: primaryRpc, matchBody: discoveryCall.slice(2), outcomes: [{ stall: true }] },
+      { match: () => true, respond: (request) => network.fetchSpy(request) },
+    ]);
 
-    const usdc = await fetchMentoReserves(
+    const usdcPromise = fetchMentoReserves(
       { id: "cusd-celo" } as never,
       configFor(USDC_ADDRESS),
       new AbortController().signal,
       ctx,
     );
+    await vi.waitFor(() => expect(transport.getHistory().some(({ url, body }) =>
+      url === primaryRpc && body?.includes(discoveryCall.slice(2)))).toBe(true));
+    await vi.advanceTimersByTimeAsync(750);
+    const usdc = await usdcPromise;
     expect(usdc.metadata?.redemption).toMatchObject({ capacityUsd: 1, feeBps: 5 });
 
     const usdt = await fetchMentoReserves(
@@ -877,9 +888,14 @@ describe("mento redemption telemetry", () => {
       `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_2.slice(2)}`,
       `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_3.slice(2)}`,
     ]);
-    const retries = network.rpcCalls.filter(({ data }) => data === `${MENTO_GET_POOL_EXCHANGE_SELECTOR}${EXCHANGE_ID_1.slice(2)}`);
-    expect([...new Set(retries.map(({ url }) => url))]).toEqual([primaryRpc, fallbackRpc]);
+    const retries = network.rpcCalls.filter(({ data }) => data === discoveryCall);
+    expect(retries.map(({ url }) => url)).toEqual([fallbackRpc]);
     expect(retries.every(({ block, viaMulticall }) => block === "0x3039" && viaMulticall)).toBe(true);
+    const headReads = () => transport.getHistory().filter(({ body }) => body?.includes('"eth_getBlockByNumber"'));
+    expect(headReads()).toHaveLength(1);
+    vi.setSystemTime(Date.now() + 15_000);
+    await fetchMentoReserves({ id: "ceur-celo" } as never, configFor(USDT_ADDRESS), new AbortController().signal, ctx);
+    expect(headReads()).toHaveLength(2);
   });
 
   it("retries discovery after a timed-out batch and names the failed phase", async () => {

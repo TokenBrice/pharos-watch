@@ -93,15 +93,24 @@ describe("buildChainRpcs", () => {
         expect(config.endpoints.some((endpoint) => endpoint.operator === "dwellir")).toBe(false);
         expect(config.endpoints.some((endpoint) => endpoint.url.includes(".n.dwellir.com"))).toBe(false);
         for (const endpoint of supplementalRpcEndpoints(config)) {
-          // Pharos deliberately has keyless state-only supplemental readers;
-          // non-Dwellir supplemental endpoints are no longer all Alchemy.
           expect(endpoint).toMatchObject({
-            operator: ["pharos", "ink"].includes(config.chainId) ? "public" : "alchemy",
-            stateHistory: config.chainId === "ink" ? "unknown" : "archive", logsHistory: "none",
+            operator: ["pharos", "ink", "celo"].includes(config.chainId) ? "public" : "alchemy",
+            stateHistory: ["ink", "celo"].includes(config.chainId) ? "unknown" : "archive", logsHistory: "none",
           });
         }
       }
     }
+  });
+
+  it.each(KEY_COMBINATIONS)("adds Celo PublicNode after the incumbent state routes ($label)", ({ alchemyApiKey, drpcApiKey }) => {
+    const celo = buildChainRpcs(alchemyApiKey, drpcApiKey).get("celo")!;
+    expect(celo.endpoints.map(({ operator }) => operator)).toEqual(drpcApiKey
+      ? ["drpc", "public", "public"] : ["public", "public"]);
+    expect(celo.endpoints[celo.endpoints.length - 2]?.url).toBe("https://forno.celo.org");
+    expect(supplementalRpcEndpoints(celo)).toMatchObject([{
+      url: "https://celo-rpc.publicnode.com", position: "supplemental", stateHistory: "unknown", logsHistory: "none",
+    }]);
+    expect(logScanRpcEndpoints(celo)).toEqual(registryRpcEndpoints(celo));
   });
 
   it.each(KEY_COMBINATIONS)("keeps Ink public state reads outside archive/log inventory ($label)", ({ alchemyApiKey, drpcApiKey }) => {

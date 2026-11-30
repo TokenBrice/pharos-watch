@@ -52,6 +52,9 @@ type EvmOnchainInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
 
 const CELO_CHAIN = "celo";
 const CELO_ONCHAIN_INPUT: EvmOnchainInput = { kind: "onchain-evm", chain: CELO_CHAIN, rpcMode: "public-rpc" };
+// A Broker route can take eight serial reads inside its eight-second deadline.
+const MENTO_REDEMPTION_RPC = { timeoutMs: 750, maxRetries: 0 };
+const MENTO_BROKER_PIN_WINDOW_MS = 15_000;
 
 const MENTO_BROKER_POOL_MAX_EXCHANGE_IDS = 64;
 const MENTO_BROKER = "0x777a8255ca72412f0d706dc03c9d1987306b4cad";
@@ -282,6 +285,8 @@ interface MentoPoolCallOptions {
   rpcMode: EvmOnchainInput["rpcMode"];
   chain: string;
   observedBlock: NonNullable<AdapterContext["observedBlock"]>;
+  timeoutMs: number;
+  maxRetries: number;
 }
 
 type MentoParams = LiveReserveAdapterParamsByKey["mento"];
@@ -401,13 +406,26 @@ async function fetchMentoBrokerPoolRedemption(
       throw error;
     }
   };
-  const plan = await readPhase("block pin", () => pinnedBlockPlan({
-    chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
-  }));
+  const observedBlock = await readPhase("block pin", async () => {
+    const pin = () => pinnedBlockPlan({
+      chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+      ...MENTO_REDEMPTION_RPC,
+    });
+    if (ctx?.observedBlock) return (await pin()).observedBlock;
+    // Keep the census reusable within the slice. UTC-aligned windows end at market phase boundaries.
+    const key = JSON.stringify(["mento-bipool-pin", params.rpcUrl, params.fallbackRpcUrl,
+      Math.floor(Date.now() / MENTO_BROKER_PIN_WINDOW_MS)]);
+    return getCachedRequest(key, async () => {
+      const { observedBlock: value } = await pin();
+      throwIfAborted(signal);
+      return { value, cacheBytes: 256 + 2 * key.length, basis: "declared-estimate" };
+    }, ctx);
+  });
   const callOptions = {
     signal,
-    ctx: plan.ctx,
-    observedBlock: plan.observedBlock,
+    ctx: { ...ctx, observedBlock },
+    observedBlock,
+    ...MENTO_REDEMPTION_RPC,
     rpcUrl: params.rpcUrl,
     fallbackRpcUrl: params.fallbackRpcUrl,
     rpcMode: CELO_ONCHAIN_INPUT.rpcMode,
@@ -458,8 +476,8 @@ async function fetchMentoBrokerPoolRedemption(
     capacityUsd,
     capacityKind: "live-direct-bounded",
     freshnessKind: "same-run-onchain",
-    blockNumber: plan.observedBlock.number,
-    sourceTimestamp: plan.observedBlock.timestamp,
+    blockNumber: observedBlock.number,
+    sourceTimestamp: observedBlock.timestamp,
     routeStatus: closedReason ? "degraded" : "open",
     ...(closedReason ? { routeStatusReason: closedReason } : {}),
     routeStatusSource: "onchain",
@@ -552,7 +570,8 @@ async function fetchMentoFpmmPoolsRedemption(
   if (new Set(params.pools.map((pool) => pool.poolAddress.toLowerCase())).size !== params.pools.length) {
     throw new Error("mento fpmm-pools: duplicate pool");
   }
-  const plan = await pinnedBlockPlan({ chain: CELO_CHAIN, signal, ctx });
+  const plan = await pinnedBlockPlan({ chain: CELO_CHAIN, signal, ctx, ...MENTO_REDEMPTION_RPC });
+  const callOptions = { chain: CELO_CHAIN, signal, ctx: plan.ctx, ...MENTO_REDEMPTION_RPC };
   const word = (address: string) => address.toLowerCase().slice(2).padStart(64, "0");
   const quoteData = (amount: bigint) => `0xf140a35a${amount.toString(16).padStart(64, "0")}${word(self)}`;
   let capacityUsd = 0;
@@ -567,7 +586,7 @@ async function fetchMentoFpmmPoolsRedemption(
     const outputDecimals = pool.counterAsset.decimals;
     if (output === self) throw new Error("mento fpmm-pools: token identity mismatch");
     const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
-      fetchOnchainMulticall3({ chain: CELO_CHAIN, signal, ctx: plan.ctx, calls });
+      fetchOnchainMulticall3({ ...callOptions, calls });
     const observation = await executeEvmObservationPlan({
       adapterKey: "mento fpmm-pools",
       fields: [
@@ -670,7 +689,7 @@ async function fetchMentoFpmmPoolsRedemption(
       amountIn = (inventoryBound * 10n ** BigInt(params.selfDecimals + 6)) / unitQuote;
       if (inventoryBound > 0n && amountIn <= 0n) throw new Error("mento fpmm-pools: bounded quote failed");
       const quotedOutput = inventoryBound === 0n ? 0n : await fetchOnchainUint256({
-        chain: CELO_CHAIN, signal, ctx: plan.ctx, contract: pool.poolAddress, data: quoteData(amountIn),
+        ...callOptions, contract: pool.poolAddress, data: quoteData(amountIn),
       });
       if (quotedOutput == null || quotedOutput < 0n || quotedOutput > inventoryBound) {
         throw new Error("mento fpmm-pools: bounded quote failed");

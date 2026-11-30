@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
-const blockNumber = vi.fn();
+const latestHeader = vi.fn();
 const blockHeader = vi.fn();
 const multicall = vi.fn();
 const storage = vi.fn();
 vi.mock("../evm-rpc", () => ({
-  fetchEvmBlockNumber: (...args: unknown[]) => blockNumber(...args),
+  fetchEvmBlockHeaderAtTag: (...args: unknown[]) => latestHeader(...args),
   fetchEvmBlockHeader: (...args: unknown[]) => blockHeader(...args),
   fetchEvmMulticall3Aggregate3AtBlock: (...args: unknown[]) => multicall(...args),
   fetchEvmStorageAtBlock: (...args: unknown[]) => storage(...args),
@@ -51,14 +51,14 @@ describe("CHFm guarded FPMM price", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
-    blockNumber.mockResolvedValue(77580896);
+    latestHeader.mockReset().mockResolvedValue(head());
     storage.mockResolvedValue("0x0000000000000000000000008cb0518a0510ab62450f79f3cd9ee0cbddb77f30");
     blockHeader.mockReset().mockResolvedValue(head());
     pool();
   });
   it.each([["unavailable", null], [null, 1], [null, 60], ["future", 61], ["stale", -300]] as const)("reports block-age-%s at offset %s", async (reason, offset) => {
     const ctx = context();
-    blockHeader.mockResolvedValue(offset == null ? null : head(offset));
+    latestHeader.mockResolvedValue(offset == null ? null : head(offset));
     const result = await fetchPrice("chfm-mento", ctx);
     expect(ctx.lastRejectionReason).toBe(reason && `mento-fpmm:block-age-${reason}`);
     expect(result?.observedAt ?? null).toBe(reason ? null : nowSec() - 30);
@@ -68,6 +68,10 @@ describe("CHFm guarded FPMM price", () => {
     const result = await fetchPrice("chfm-mento", ctx);
     expect(result).toMatchObject({ price: 1.208364, source: "mento-fpmm", confidence: "fallback",
       observedAt: ctx.assetsById.get("cusd-celo")!.priceObservedAt, observedAtMode: "upstream" });
+    const rpcOptions = expect.objectContaining({ timeoutMs: 1_000, maxRetries: 0, extraRpcUrls: ["https://forno.celo.org"] });
+    expect(latestHeader).toHaveBeenCalledExactlyOnceWith("celo", "latest", rpcOptions);
+    expect(storage).toHaveBeenCalledWith("celo", expect.any(String), expect.any(String), 77580896, rpcOptions);
+    expect(blockHeader).toHaveBeenCalledExactlyOnceWith("celo", 77580896, rpcOptions);
     expect(multicall).toHaveBeenCalledTimes(1);
     expect(multicall.mock.calls[0][2]).toBe(77580896);
     expect(multicall.mock.calls[0][1]).toHaveLength(17);
@@ -145,16 +149,16 @@ describe("CHFm guarded FPMM price", () => {
   });
   it("rejects a trusted parent already too old for the five-minute derived source", async () => {
     expect(await fetchPrice("chfm-mento", context({ priceObservedAt: nowSec() - 300 }))).toBeNull();
-    expect(blockNumber).not.toHaveBeenCalled();
+    expect(latestHeader).not.toHaveBeenCalled();
   });
   it.each(["stale", "future"])("rejects a %s block before reading pool state", async (kind) => {
-    blockHeader.mockResolvedValue(head(kind === "stale" ? -301 : 61));
+    latestHeader.mockResolvedValue(head(kind === "stale" ? -301 : 61));
     expect(await fetchPrice("chfm-mento", context())).toBeNull();
     expect(multicall).not.toHaveBeenCalled();
   });
   it.each([{ priceSource: "cached" }, { priceObservedAt: 1 }, { price: null }])("requires a fresh trusted USDm parent: %j", async (overrides) => {
     expect(await fetchPrice("chfm-mento", context(overrides))).toBeNull();
-    expect(blockNumber).not.toHaveBeenCalled();
+    expect(latestHeader).not.toHaveBeenCalled();
   });
   it("only targets missing reviewed FPMM routes and preserves a published market price", async () => {
     expect(mentoFpmmProvider.matches("copm-mento")).toBe(false);
@@ -162,7 +166,7 @@ describe("CHFm guarded FPMM price", () => {
     expect(mentoFpmmProvider.matches("jpym-mento")).toBe(true);
     const priced = context().assetsById.get("cusd-celo")!;
     expect(await mentoFpmmProvider.fetchLivePrice!(priced, context())).toBeNull();
-    expect(blockNumber).not.toHaveBeenCalled();
+    expect(latestHeader).not.toHaveBeenCalled();
   });
   describe("JPYm route", () => {
     const JPYM = "0xc45ecf20f3cd864b32d9794d6f76814ae8892e20";
