@@ -69,20 +69,19 @@ describe("fetchBalancerPools sanity cap and pool.price footgun", () => {
     expect(index.enforcedChainsByProtocol.get("balancer")?.has("base")).toBe(true);
   });
 
-  it("rejects pools with totalLiquidity above the per-source sanity cap", async () => {
+  it("rejects all above-cap rows and warns for an outlier outside the reviewed Fantom pool", async () => {
+    const knownOutlier = fantomJunkPool();
     mockFetch([{
       match: "api-v3.balancer.fi",
       outcomes: [
-        { body: { data: { poolGetPools: [fantomJunkPool(), cleanPool()] } } },
+        { body: { data: { poolGetPools: [knownOutlier, { ...knownOutlier, chain: "MAINNET" }, cleanPool()] } } },
         { body: { data: { aggregatorPools: [] } } },
       ],
     }], { requireMatch: true });
     const result = await fetchBalancerPools();
-    expect(result.pools.find((p) => p.tvlUsd > 2_000_000_000)).toBeUndefined();
-    expect(
-      result.pools.some((p) => p.poolAddress.toLowerCase() === "0x4e415957aa4fd703ad701e43ee5335d1d7891d83"),
-    ).toBe(false);
-    expect(result.pools.length).toBeGreaterThanOrEqual(1);
+    expect(result.pools.map((pool) => pool.poolAddress)).toEqual([cleanPool().address]);
+    expect(result.warnings).toEqual(["page 1 skipped 1 malformed pool rows"]);
+    expect(result.physicalPoolCensus?.exactPoolKeys).toContain(`fantom:${knownOutlier.address}`);
   });
 
   it("sets pool.price to null (per-token priceUsd is authoritative)", async () => {

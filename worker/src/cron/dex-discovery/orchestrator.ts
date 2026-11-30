@@ -727,6 +727,15 @@ export async function syncDexDiscovery(
       refreshPending = false;
     }
 
+    // A busy continuation can use the entire crawl window. Prune expired
+    // staging after refresh while the optional coin crawl still has headroom.
+    if (hasDiscoveryFinalizationWindow(deadlineMs)) {
+      cleanup = await cleanupStaging(db, nowSec, signal);
+    } else {
+      cleanupSkippedForBudget = true;
+      budgetExhausted = true;
+    }
+
     for (let index = 0; index < eligibleCoins.length; index++) {
       const candidate = eligibleCoins[index];
       throwIfAborted(signal);
@@ -822,7 +831,7 @@ export async function syncDexDiscovery(
           }
           if (!hasDiscoveryFinalizationWindow(deadlineMs)) {
             // Preserve both completed provider outputs before deferring meta,
-            // cursor advancement and cleanup to the next run.
+            // cursor advancement to the next run.
             budgetExhausted = true;
             break;
           }
@@ -914,12 +923,6 @@ export async function syncDexDiscovery(
     await finalizeDexScreenerOutcome();
     await persistCheckpoint();
 
-    if (hasDiscoveryFinalizationWindow(deadlineMs)) {
-      cleanup = await cleanupStaging(db, nowSec, signal);
-    } else {
-      cleanupSkippedForBudget = true;
-      budgetExhausted = true;
-    }
     await onProgress?.({
       stage: completedCandidates.size < eligibleCoins.length || refreshPending ? "deferred" : "complete",
       itemsDone: completedCandidates.size,

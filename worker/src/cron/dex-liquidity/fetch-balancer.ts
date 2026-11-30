@@ -66,10 +66,9 @@ const STABLE_DISPLAY_POOL_TYPES = new Set([
 ]);
 const REVIEWED_POOL_TYPES = new Set([...STABLE_MATH_POOL_TYPES, ...REVIEWED_CUSTOM_POOL_TYPES, "WEIGHTED"]);
 
-// Direct Balancer fetcher sanity cap — protects against upstream-corrupt totalLiquidity
-// values (e.g. legacy Fantom multiUSDC/DEI pool reports $337B). Set conservatively below
-// the global DIRECT_API_MAX_POOL_TVL_USD ($10B) so obvious garbage is rejected at source.
+// Keep known bad valuations out of scoring and preserve warnings for new outliers.
 const BALANCER_MAX_POOL_TVL_USD = 2_000_000_000;
+const BALANCER_FANTOM_DEI_POOL_ID = "0x4e415957aa4fd703ad701e43ee5335d1d7891d8300020000000000000000053b";
 const QUERY = `query($first: Int!, $skip: Int!) {
   poolGetPools(
     first: $first,
@@ -489,7 +488,10 @@ export async function fetchBalancerPools(signal?: AbortSignal): Promise<DexApiFe
       const tvlUsd = parseStrictFiniteDecimal(pool.dynamicData.totalLiquidity);
       if (tvlUsd == null || tvlUsd <= 0) return null;
       if (tvlUsd > BALANCER_MAX_POOL_TVL_USD) {
-        malformedRowsByPage.set(page, (malformedRowsByPage.get(page) ?? 0) + 1);
+        // The legacy multiUSDC/DEI valuation is a known outlier. Keep its physical census entry.
+        if (chain !== "fantom" || pool.id.toLowerCase() !== BALANCER_FANTOM_DEI_POOL_ID) {
+          malformedRowsByPage.set(page, (malformedRowsByPage.get(page) ?? 0) + 1);
+        }
         return null;
       }
 

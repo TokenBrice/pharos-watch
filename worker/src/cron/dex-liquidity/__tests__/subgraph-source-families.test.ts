@@ -90,6 +90,13 @@ describe("subgraph source families", () => {
         const ethereum = request.url.endsWith(UNISWAP_V4_SOURCE_PROVENANCE.ethereum.subgraphId);
         const { query } = await request.json() as { query: string };
         if (ethereum) expect(query).toContain("feeTier: fee");
+        if (ethereum && !query.includes("id_in")) {
+          expect(query).toContain('token0_: { id_gte: "0x0000000000000000000000000000000000000000" }');
+          expect(query).toContain('token1_: { id_gte: "0x0000000000000000000000000000000000000000" }');
+        } else {
+          expect(query).not.toContain("token0_");
+          expect(query).not.toContain("token1_");
+        }
         return { body: { data: { pools: ethereum ? [{
           ...THUSD_POOL, feeTier: 100, tickSpacing: 1, totalValueLockedUSD: "100000",
         }] : [] } } };
