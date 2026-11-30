@@ -7,6 +7,8 @@ import type { OnchainMulticall3Call } from "../onchain";
 import type * as EvmRpc from "../../../lib/evm-rpc";
 import type * as Onchain from "../onchain";
 import { validateAdapterOutput } from "../validate";
+import forest from "./fixtures/forest-road-observer-pinned.json";
+import beforeUpgrade from "./fixtures/forest-road-observer-live-2026-10-19.json";
 
 const transport = vi.hoisted(() => ({ storage: vi.fn(), multicall: vi.fn() }));
 vi.mock("../../../lib/evm-rpc", async (importOriginal) => ({
@@ -21,8 +23,8 @@ vi.mock("../onchain", async (importOriginal) => ({
 const MANAGER = "0x8317736611b542ddb4a820fe344b621a904bdd48";
 const TOKEN = "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d";
 const USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const IMPLEMENTATION = "0x99b4dfa4e1344273d5335bd90de1dea3a02b9c3a";
-const BLOCK = { chain: "ethereum", number: 26143056, timestamp: 1791406775 };
+const IMPLEMENTATION = "0x4dca54b32c7995f48dbc3391892d10df1fff9449";
+const BLOCK = { chain: "ethereum", ...forest.block };
 const SCALE = 1_000_000_000_000n;
 const coin: ReserveAdapterCoin = {
   id: "usdfr-forest-road", name: "Forest Road USDfr", symbol: "USDfr",
@@ -35,26 +37,9 @@ const config: LiveReservesConfig = {
   params: { managerAddress: MANAGER, managerImplementation: IMPLEMENTATION, usdcAddress: USDC, tokenAddress: TOKEN },
 };
 
-// Raw outputs saved at Ethereum 26143056, 2026-10-07T20:59:35Z (keyless Dwellir).
-// Historical accounting and identity outputs are embedded below.
-// Same-block accrualSnapshot recaptured 2026-10-15T11:01:39.687Z; retained in
-// agents/2026-10-15-batch64-review/usdfr-historical-accrual-snapshot.json.
-// Endpoint: https://api-ethereum-mainnet.n.dwellir.com. It is not a zero fixture.
-const RAW_ACCOUNTING = {
-  "0x11af8243": "0x000000000000000000000000000000000000000000001d68658ba1111eb8a000",
-  "0x6af2fa06": "0x00000000000000000000000000000000000000000000000000000020558f466a",
-  "0x6fa4a33b": "0x000000000000000000000000000000000000000000042821266f267ffbd7f6ee",
-  "0x02df9274": "0x0000000000000000000000000000000000000000000445898bfac7911a9096ee",
-  "0xb5984016": "0x0000000000000000000000000000000000000000000000000000000000000000",
-  "0x18160ddd": "0x00000000000000000000000000000000000000000004416bf3fbecc495302e21",
-  "0x70a082310000000000000000000000008317736611b542ddb4a820fe344b621a904bdd48":
-    "0x00000000000000000000000000000000000000000000000000000020558f466a",
-  "0xd0a6c794": "0x0000000000000000000000000000000000000000000445898bfac7911a9096ee",
-  "0x3e413bee": "0x000000000000000000000000a0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-  "0x5c975abb": "0x0000000000000000000000000000000000000000000000000000000000000000",
-  "0xe2d252ad": `0x${"0".repeat(1152)}`,
-  "0x79a50278": "0x0000000000000000000000000000000000000000000007046ab2561e3e9a7a7a000000000000000000000000000000000000000000000548f592dcd8199d16ee00000000000000000000000000000000000000000000041d97fedacc856068cd000000000000000000000000000000000000000000000369f3b9d22fe584295b0000000000000000000000000000000000000000000000b3a445089c9fdc3f720000000000000000000000009fa085bfd15e5f80d7df056e7cd654c1dea4d297000000000000000000000000000000000000000000000000000000006ac6b2b700000000000000000000000000000000000000000000000000000000000000010000000000000000000000000000000000000000000000000000000000000001",
-};
+const RAW_ACCOUNTING = Object.fromEntries(
+  [...forest.calls, ...forest.accountingCalls].map(({ callData, returnData }) => [callData, returnData]),
+);
 function word(value: bigint): `0x${string}` {
   return `0x${value.toString(16).padStart(64, "0")}`;
 }
@@ -72,13 +57,13 @@ beforeEach(() => {
   overrides = {};
   transport.storage.mockReset();
   transport.multicall.mockReset();
-  transport.storage.mockResolvedValue("0x00000000000000000000000099b4dfa4e1344273d5335bd90de1dea3a02b9c3a");
+  transport.storage.mockResolvedValue(word(BigInt(IMPLEMENTATION)));
   transport.multicall.mockImplementation(async (options: { calls: readonly OnchainMulticall3Call[]; blockNumberOrTag: number }) => {
     if (options.blockNumberOrTag !== BLOCK.number) throw new Error("fixture block mismatch");
     return options.calls.map((call) => {
       const raw = call.label in overrides ? overrides[call.label] :
-        call.label === "usdcDecimals" ? word(6n) : call.label === "tokenDecimals" ? word(18n) :
-        RAW_ACCOUNTING[call.data as keyof typeof RAW_ACCOUNTING];
+        [...forest.calls, ...forest.accountingCalls].find(({ target, callData }) =>
+          target === call.contract.toLowerCase() && callData === call.data)?.returnData;
       return { label: call.label, success: raw != null, returnData: raw ?? "0x" };
     });
   });
@@ -94,18 +79,18 @@ describe("Forest Road measured accounting", () => {
 
   it("replays accrued face and reconciles 6/18 units without treating credit as USDC", async () => {
     const result = await run();
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(5164083.856308362, 6);
-    expect(result.metadata?.supplyTokens).toBeCloseTo(5164083.856308362, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11228112.0789018, 6);
+    expect(result.metadata?.supplyTokens).toBeCloseTo(11228112.0789018, 6);
     expect(result.metadata?.details).toMatchObject({
-      physicalSupply18Raw: "5144648482366829991308833",
-      accruedUnissued18Raw: "19435373941531915348173",
-      effectiveSupply18Raw: "5164083856308361906657006",
+      physicalSupply18Raw: "11188150478784755387848306",
+      accruedUnissued18Raw: "39961600117043982207544",
+      effectiveSupply18Raw: "11228112078901799370055850",
       liabilityBasis: "physical-plus-accrued-unissued",
     });
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
     expect(result.metadata?.sourceTimestamp).toBe(BLOCK.timestamp);
     expect(result.metadata?.ratioSkewSec).toBe(0);
-    expect(result.metadata?.details?.accruedDeployedCredit18Raw).toBe("5025209449802361906657006");
+    expect(result.metadata?.details?.accruedDeployedCredit18Raw).toBe("10534712139241799370055850");
     const credit = result.slices.find((slice) => slice.assetClass === "private-credit")!;
     expect(credit.risk).toBe("high");
     expect(credit.coinId).toBeUndefined();
@@ -113,7 +98,7 @@ describe("Forest Road measured accounting", () => {
     expect(credit.maturityDaysMax).toBeUndefined();
     expect(credit.liquidityHorizon).toBe("unknown");
     expect(result.metadata?.details).toMatchObject({ creditBorrowerIdentity: "unknown", creditValuation: "unverified", holderPriority: "unknown" });
-    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBeCloseTo(2.689236084661043, 6);
+    expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBeCloseTo(6.175570165201096, 6);
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBe(100);
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.immediateRedeemableUsd).toBeUndefined();
@@ -127,7 +112,7 @@ describe("Forest Road measured accounting", () => {
     overrides = { impairment: word(impaired), totalBacking: word(total), recognizedBacking: word(total) };
     const result = await run();
     expect(result.metadata?.details?.netPrivateCredit18Raw).toBe((gross - impaired).toString());
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(5064083.856308362, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11128112.0789018, 6);
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
     expect(result.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "forest-road-credit-impairment", effect: "degraded" }),
@@ -157,7 +142,7 @@ describe("Forest Road measured accounting", () => {
     overrides.actualUSDC = word(BigInt(RAW_ACCOUNTING["0x6af2fa06"]) + 10_000_000n);
     const result = await run();
     expect(result.metadata?.details?.unrecognizedUSDC6Raw).toBe("10000000");
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(5164083.856308362, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11228112.0789018, 6);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-unrecognized-usdc-surplus", effect: "info" }));
   });
@@ -184,7 +169,7 @@ describe("Forest Road measured accounting", () => {
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ assetClass: "private-credit", pct: 100 });
     expect(result.metadata?.details).toMatchObject({ idleUSDC6Raw: "0", idleReserve18Raw: "0" });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(5025209.449802362, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(10534712.1392418, 6);
     expect(validateAdapterOutput(result, { now: BLOCK.timestamp }).valid).toBe(true);
   });
 
@@ -194,7 +179,7 @@ describe("Forest Road measured accounting", () => {
     const result = await run();
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0]).toMatchObject({ coinId: "usdc-circle", pct: 100 });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(138874.406506, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(693399.939660, 6);
     expect(validateAdapterOutput(result, { now: BLOCK.timestamp }).valid).toBe(true);
     expect(result.metadata?.details?.netPrivateCredit18Raw).toBe("0");
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
@@ -215,7 +200,8 @@ describe("Forest Road measured accounting", () => {
     overrides.usdc = word(1n);
     await expect(run()).rejects.toThrow(/USDC identity drift/);
     overrides = {};
-    transport.storage.mockResolvedValue(word(1n));
+    const previous = beforeUpgrade.identities.find(({ address }) => address === MANAGER)!;
+    transport.storage.mockResolvedValue(word(BigInt(previous.implementationAddress)));
     await expect(run()).rejects.toThrow(/implementation drift/);
     transport.storage.mockResolvedValue(null);
     await expect(run()).rejects.toThrow(/implementation drift/);
@@ -228,9 +214,9 @@ describe("Forest Road measured accounting", () => {
   });
 
   it("retains a pure liability shortfall without clamping the ratio to par", async () => {
-    overrides.supply = word(6_000_000n * 10n ** 18n);
+    overrides.supply = word(12_000_000n * 10n ** 18n);
     const result = await run();
-    expect(result.metadata?.collateralizationRatio).toBeCloseTo(5164083.856308362 / (6_000_000 + 19435.373941531914), 12);
+    expect(result.metadata?.collateralizationRatio).toBeCloseTo(11228112.0789018 / (12_000_000 + 39961.60011704398), 12);
     expect(result.metadata?.details?.principalImpairment18Raw).toBe("0");
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "forest-road-backing-shortfall", effect: "degraded" }));
   });
@@ -295,7 +281,7 @@ describe("Forest Road measured accounting", () => {
     const result = await run(coin, {
       ...config, params: { ...config.params, [key]: "https://ethereum-rpc.publicnode.com" },
     });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(5164083.856308362, 6);
+    expect(result.metadata?.totalReserveUsd).toBeCloseTo(11228112.0789018, 6);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1, 12);
   });
 });

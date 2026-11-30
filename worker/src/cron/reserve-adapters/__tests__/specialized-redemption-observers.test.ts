@@ -6,7 +6,7 @@ import { observeMonetrixRedeemRequest } from "../monetrix-funded-queue-observer"
 import { observeSaturnV2Queue } from "../saturn-v2-queue-observer";
 import { observeApyusdUnlockReceipt } from "../apyusd-unlock-receipt-observer";
 import forest from "./fixtures/forest-road-observer-pinned.json";
-import forestLive from "./fixtures/forest-road-observer-live-2026-10-19.json";
+import forestBeforeUpgrade from "./fixtures/forest-road-observer-live-2026-10-19.json";
 import monetrix from "./fixtures/monetrix-observer-pinned.json";
 import saturn from "./fixtures/saturn-observer-pinned.json";
 import apyusd from "./fixtures/apyusd-observer-pinned.json";
@@ -69,7 +69,7 @@ function fixtureClient(fixture: Fixture, options: ClientOptions = {}): Executabl
         const recorded = fixture.calls.find(c => c.target === call.target.toLowerCase() && c.callData.toLowerCase() === call.callData.toLowerCase());
         let raw = state[call.label] !== undefined ? state[call.label] : recorded?.returnData as Hex | undefined;
         if (call.label.startsWith("preview") && options.quote !== undefined) raw = options.quote;
-        if (raw === undefined && call.label.startsWith("preview-") && fixture === forest) {
+        if (raw === undefined && call.label.startsWith("preview-") && fixture === forest && state["effective-supply"] !== undefined) {
           const input = BigInt(`0x${call.callData.slice(-64)}`);
           raw = words(input / 10n ** 12n, input / 10n ** 12n * 10n ** 12n);
         }
@@ -164,28 +164,29 @@ describe("native quote guards remain independent of all-in USD admission", () =>
   }
 });
 describe("USDfr exact par controller", () => {
-  it("replays the live October 19 controller response without inventing all-in capacity", async () => {
-    const observation = await observe(FOREST_ROAD_USDFR_OBSERVER, forestLive);
+  it("admits the post-upgrade controller while rejecting the old pin and withholding all-in capacity", async () => {
+    await expect(observe(FOREST_ROAD_USDFR_OBSERVER, forestBeforeUpgrade)).rejects.toThrow(/implementation identity drift/);
+    const observation = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
     expect(observation).toMatchObject({
-      blockNumber: 26223068, routeStatus: "open", capacityState: "measured",
-      capacityRaw: 618894406506n, underlyingDecimals: 6, allInFeeBps: null,
+      blockNumber: 26526451, routeStatus: "open", capacityState: "measured",
+      capacityRaw: 693399939660n, underlyingDecimals: 6, allInFeeBps: null,
     });
     const config = getRedemptionBackstopConfig("usdfr-forest-road")!;
     const entry = await buildRedemptionBackstopEntry(mockD1Strict([]), "usdfr-forest-road",
-      config, 5_670_077, null, forestLive.block.timestamp + 30, {
+      config, 11_228_112, null, forest.block.timestamp + 30, {
         executableRedemptionObservation: observation,
-        executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: forestLive.block.timestamp },
+        executableObserverValuation: { outputAssetKey: "usdc-circle", priceUsd: 1, observedAt: forest.block.timestamp },
       });
     expect(entry).toMatchObject({
       provider: "executable-observer", routeStatus: "open", resolutionState: "missing-capacity",
       capacityRejectionReason: "all-in-cost-unobserved", immediateCapacityUsd: null,
     });
-    expect(observation?.diagnostics.observedBlockHash).toBe(forestLive.block.hash);
+    expect(observation?.diagnostics.observedBlockHash).toBe(forest.block.hash);
   });
 
   it("measures only guarded cash and only the KYC holder cohort", async () => {
     const r = await observe(FOREST_ROAD_USDFR_OBSERVER, forest);
-    expect(r).toMatchObject({ capacityRaw: 138874406506n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
+    expect(r).toMatchObject({ capacityRaw: 693399939660n, capacityState: "measured", feeBps: 0, holderEligibility: "whitelisted-primary", underlyingDecimals: 6 });
     expect(r?.diagnostics).toMatchObject({ anyHolderCertified: false, gasCostVerified: false, reserveCompositionUsedAsCapacity: false });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "100000000000000000000000", outputRaw: "100000000000", burnedRaw: "100000000000000000000000", supportedByInventory: true });
     expect(r?.diagnostics.quotes).toContainEqual({ inputRaw: "1000000000000000000000000", outputRaw: "1000000000000", burnedRaw: "1000000000000000000000000", supportedByInventory: false });
@@ -196,7 +197,7 @@ describe("USDfr exact par controller", () => {
     });
   }
   it("does not substitute physical donations for the recorded idle ledger", async () => {
-    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(200000000000n) } }))?.capacityRaw).toBe(138874406506n);
+    expect((await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(800000000000n) } }))?.capacityRaw).toBe(693399939660n);
   });
   it("closes the custodied par path when the ledger is short", async () => {
     expect(await observe(FOREST_ROAD_USDFR_OBSERVER, forest, { state: { physical: words(1) } })).toMatchObject({ capacityState: "closed", capacityRaw: 0n });

@@ -199,7 +199,7 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
   },
   "forest-road-reserve-manager": {
     coinId: "usdfr-forest-road",
-    nowSec: 1791407717,
+    nowSec: FOREST_ACCOUNTING_NETWORK.block.timestamp + 30,
     network: FOREST_ACCOUNTING_NETWORK,
     drift: {
       label: "aggregate backing diverges from normalized cash and accrued net credit",
