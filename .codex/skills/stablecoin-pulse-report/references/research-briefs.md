@@ -17,7 +17,7 @@ Research explains the Pharos numbers; it never replaces them. With delegation, d
 
 1. Run a control query against a busy account over the last 7 days (for example `@circle`). Zero posts means the tool is not working; zero posts on a real query is only meaningful after a passing control.
 2. If live X search is not callable, check the current session's available capabilities. Do not load personal tool bridges or change global credentials/configuration as part of this report workflow; use web-only research when the capability is unavailable.
-3. Budget: X search bills per post fetched. Ask each scout for 12–18 focused calls with handle and date filters, confirm the total with the user before dispatch, and record the spend in the handoff.
+3. Budget: ask each scout for 12–18 focused calls with handle and date filters. When the session uses a pay-per-post X search tool, confirm the estimated call count with the user before dispatch and record the spend in the handoff. When X search is bundled with an authorized model, keep the same focused call cap without requiring a separate per-post billing pause.
 
 If X still fails, continue web-only and state it.
 
@@ -43,8 +43,8 @@ X scouts additionally get: cite posts as `@handle · UTC date · quote · https:
 
 Assign each candidate story to exactly one cluster; give both agents of a cluster the same item list with the Pharos numbers (Δ USD, %, chain split, flagged mints).
 
-1. **Growth movers:** crypto-native and fintech dollars gaining supply (yield loops, lending markets, exchange earn products, incentive campaigns, new chain listings).
-2. **Dominant issuers and venues:** USDT and USDC daily swings, chain rotation, new chains and L1 launches, exchange and treasury flows, issuer corporate news.
+1. **Crypto-native & DeFi movers (gainers and losers):** crypto-native, CDP, synthetic, and DeFi-yield dollars moving materially in either direction (yield loops, lending caps, PSM runs, vault redemptions, incentive campaigns, new chain deployments, and variant spillovers).
+2. **Dominant & fintech issuers, venues, and chain rotation:** USDT, USDC, and major fiat/fintech issuers (such as PYUSD, RLUSD, USD1, USDG, USDGO, OUSD) moving in either direction, treasury mints and burns, chain rotation, new chains and L1 launches, exchange and custodian flows, issuer corporate news.
 3. **Tokenized cash, RWAs, commodities, rates:** tokenized funds as labelled context (not stablecoin movers), savings rates, gold and FX tokens, unit-versus-price splits, the month's central-bank decisions and bill yields.
 4. **Depegs, incidents, enforcement:** every material depeg in `depegs.json` (cause, status, recovery), exploits and bridge incidents, oracle misprints, freezes, sanctions.
 5. **Launches, institutions, policy, market-wide:** new stablecoins and bank or payment-network rails, major issuer developments, regulation milestones (US, EU, UK, Asia), and other trackers' market-wide stats for corroboration.

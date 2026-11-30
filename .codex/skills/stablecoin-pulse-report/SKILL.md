@@ -33,21 +33,21 @@ Read `<dir>/data/brief.md` end to end, then the data traps in editorial-rules.md
 
 ### 2. Research in one parallel batch
 
-Split the candidate stories into the five clusters in research-briefs.md. When delegation is available, dispatch one web researcher and one X scout per cluster together in a single batch (ten agents), all reading `<dir>/data/brief.md`. X search bills per post: before dispatching scouts, tell the user the expected billed call count and get a go-ahead, otherwise run web-only. Preflight X search with a control query first; if unavailable, run web-only and state "X unavailable" in the handoff. Without delegation, perform the research and skeptical review sequentially and disclose that review was not independent. Save every result verbatim to `research/<Agent>.md` (or named sequential-pass notes).
+Split the candidate stories into the five clusters in research-briefs.md. When delegation is available, dispatch one web researcher and one X scout per cluster together in a single batch (ten agents), all reading `<dir>/data/brief.md`. For pay-per-post X search tools, tell the user the expected billed call count and get a go-ahead before dispatching scouts (otherwise run web-only); when X search is bundled with an authorized model, still keep scouts to the focused call cap. Preflight X search with a control query first; if unavailable, run web-only and state "X unavailable" in the handoff. Without delegation, perform the research and skeptical review sequentially and disclose that review was not independent. Save every result verbatim to `research/<Agent>.md` (or named sequential-pass notes).
 
-### 3. Write `content.json`
+### 3. Write `content.json` and dry-run fit
 
-The orchestrator writes the copy; do not delegate synthesis. Follow the schema and character budgets in layout.md and the evidence ladder in editorial-rules.md. Every number must trace to `data/` or a cited source; every causal claim must match its evidence strength.
+The orchestrator writes the copy; do not delegate synthesis. Follow the schema and character budgets in layout.md and the evidence ladder in editorial-rules.md. Every number must trace to `data/` or a cited source; every causal claim must match its evidence strength. Run a dry-run [layout build](references/layout.md#build) once `content.json` is drafted so page fit, editorial-style preflight, and URL provenance advisories are resolved before fact-checking.
 
 ### 4. Fact-check
 
-Dispatch one independent read-only reviewer when available (prompt in research-briefs.md) over `content.json`, `data/`, and `research/`; otherwise use the disclosed sequential review. Apply every accepted fix yourself; re-verify disputed numbers against `data/` rather than choosing between agents.
+Dispatch one independent read-only reviewer when available (prompt in research-briefs.md) over the fit-checked `content.json`, `data/`, and `research/`; otherwise use the disclosed sequential review. Apply every accepted fix yourself; re-verify disputed numbers against `data/` rather than choosing between agents.
 
 ### 5. Build and inspect
 
-Run the [layout build command](references/layout.md#build) from the repository root.
+Run the [layout build command](references/layout.md#build) from the repository root after applying any fact-check edits.
 
-The build fails on overflow or a page count other than two. Check its stdout for the PNG path: `pdftoppm` output is the rasterized PDF, while the fallback Playwright screenshots are HTML previews and do not prove the PDF. Open `out/page-1.png` and `out/page-2.png` and inspect them visually: no clipping, collisions, split `−$` amounts, or orphaned heading words. Fix fit by trimming copy, never by shrinking type below the documented minimum.
+The build fails on hard `docs/editorial-style.md` (`weekly` register) violations, layout overflow (printing per-section and per-block height diagnostics), or a page count other than two, and logs style, mechanical, and URL-provenance advisories into `out/build-info.json`. After balancing annex columns, the builder renumbers annex badges row-major so visual order stays sequential. Check stdout for the PNG path: `pdftoppm` output is the rasterized PDF, while the fallback Playwright screenshots are HTML previews and do not prove the PDF. Open `out/page-1.png` and `out/page-2.png` and inspect them visually: no clipping, collisions, split `−$` amounts, or orphaned heading words. Fix fit by trimming copy, never by shrinking type below the documented minimum.
 
 ## Completion Report
 
