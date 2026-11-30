@@ -292,7 +292,7 @@ export const SUPPLY_PERIMETER_CHANGES = [
   // Only Ethereum's carried gross-issuance baseline needs a reviewed release.
   {
     stablecoinId: "dola-inverse-finance",
-    changedAt: Date.parse("2026-11-30T11:45:00Z") / 1000,
+    changedAt: Date.parse("2026-11-30T12:00:00Z") / 1000,
     chainIds: ["ethereum"],
     reviewedChainUsdRange: [47_000_000, 63_000_000],
     evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1036",

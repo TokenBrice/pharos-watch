@@ -174,15 +174,15 @@ describe("chain dropout guard", () => {
   });
 
   it.each([
-    ["fusd-finchain", ["Ethereum"], 950_000, false, false, false],
-    ["fusd-finchain", ["Ethereum", "Avalanche"], 950_000, false, false, false],
-    ["fusd-finchain", ["Ethereum"], 50, false, false, false],
-    ["moveusd-cfx", ["Solana"], 114e6, true, true, false],
-    ["moveusd-cfx", ["Solana", "Ethereum"], 114e6, true, false, false],
+    ["fusd-finchain", ["Ethereum"], 950_000],
+    ["fusd-finchain", ["Ethereum", "Avalanche"], 950_000],
+    ["fusd-finchain", ["Ethereum"], 50],
+    ["moveusd-cfx", ["Solana"], 114e6, true, true],
+    ["moveusd-cfx", ["Solana", "Ethereum"], 114e6, true],
     ["doc-money-on-chain", ["Rootstock"], 2_300_000, false, false, true],
     ["nusd-nexus", ["Ethereum"], 1_360_000, false, false, true],
     ["usdnr-nerona", ["Fluent"], 1_280_000, false, false, true],
-  ] as const)("rejects fill-rescaled %s (%s) while preserving bounded guard carry", async (id, labels, baselineUsd, native, admitted, carried) => {
+  ] as const)("rejects fill-rescaled %s (%s) while preserving bounded guard carry", async (id, labels, baselineUsd, native = false, admitted = false, carried?) => {
     const current = native ? 6345.816067559877 : 50;
     const nativeUsd = 114853902.359254;
     const asset = usdAsset(current * labels.length, Object.fromEntries(labels.map((label) => [label, leg(current, baselineUsd)])), id);
@@ -245,13 +245,10 @@ describe("chain dropout guard", () => {
       supplyChainGuard: { status: "repaired", chains: [nativeRead(nativeObservedAt)] },
     });
     expect(asset.supplyRestored).toBeUndefined();
-    expect(asset.circulatingPrevDay).toBeNull();
-    expect(asset.circulatingPrevWeek).toBeNull();
-    expect(asset.circulatingPrevMonth).toBeNull();
+    expect(asset).toMatchObject({ circulatingPrevDay: null, circulatingPrevWeek: null, circulatingPrevMonth: null });
     const saved = Object.values(result.state.pairs).find((pair) => pair.chainId === "solana")!;
     expect(saved).toMatchObject({ baselineUsd: 13e6, baselineObservedAt: nativeObservedAt, quarantinedSince: null });
-    expect(saved.ambiguousSince).toBeUndefined();
-    expect(saved.heldTotalUsd).toBeUndefined();
+    expect([saved.ambiguousSince, saved.heldTotalUsd]).toEqual([undefined, undefined]);
   });
 
   it("keeps pre-resolved corroboration URLs incumbent-only even with promoted Dwellir", async () => {
@@ -393,9 +390,7 @@ describe("chain dropout guard", () => {
     expect(result.quarantinedAssetIds).toEqual(["buidl-blackrock"]);
     expect(asset).toMatchObject(restoredGuard("quarantined"));
     expect(currentSupply(asset)).toBeCloseTo(2_114_965_279.33, 2);
-    expect(prevDaySupply(asset)).toBeNull();
-    expect(prevWeekSupply(asset)).toBeNull();
-    expect(prevMonthSupply(asset)).toBeNull();
+    expect([prevDaySupply(asset), prevWeekSupply(asset), prevMonthSupply(asset)]).toEqual([null, null, null]);
   });
 
   it.each([
@@ -679,7 +674,7 @@ describe("chain dropout guard", () => {
     expect(next.supplyRestored).toBe(true);
   });
 
-  it("publishes the native amount, not the disproven list zero, when native supply corroborates a low-but-positive collapse", async () => {
+  it("publishes a native-confirmed positive amount over the list zero", async () => {
     mocks.onchain.mockResolvedValue(40_000_000n * XLAYER_SCALE);
     const asset = usdgXlayer();
     asset.supplyObservedAt = NOW - 900;
@@ -776,8 +771,7 @@ describe("chain dropout guard", () => {
       expect(currentSupply(asset)).toBeCloseTo(34_181_068, 2);
       expectXusdRepair(asset, pair, now, null);
       expect(asset.supplyChainGuard!.concurrentGainUsd).toBeUndefined();
-      expect(pair.ambiguousSince).toBeUndefined();
-      expect(pair.heldTotalUsd).toBeUndefined();
+      expect([pair.ambiguousSince, pair.heldTotalUsd]).toEqual([undefined, undefined]);
     } else {
       expect(result).toMatchObject({ repaired: 0, quarantinedAssetIds: [xusd.id] });
       expect(currentSupply(asset)).toBe(heldTotalUsd);
@@ -787,7 +781,7 @@ describe("chain dropout guard", () => {
     }
   });
 
-  it("keeps a natively confirmed zero at zero across persist/reload when later native and chart reads fail", async () => {
+  it("recovers a native-confirmed zero despite later read failures", async () => {
     mocks.onchain.mockResolvedValueOnce(0n);
     const first = usdgXlayer();
     const confirmed = await runGuard(first);
@@ -835,7 +829,7 @@ describe("chain dropout guard", () => {
     expect(result.state.pairs[xlayerKey]).toMatchObject(released(nativeUsd, now));
   });
 
-  it("publishes unavailable, not a partial held total, when an ambiguous asset has a chain with no reference or current", async () => {
+  it("withholds an ambiguous total when a chain lacks a reference and current", async () => {
     const now = LATE_NOW;
     const state = bridgeState();
     const asset = usdAsset(25e6, { Ethereum: leg(25e6, 20e6), "X Layer": leg(0, 100e6), Ink: { current: null } });
@@ -846,27 +840,40 @@ describe("chain dropout guard", () => {
     expect(result.state.pairs[xlayerKey]).toMatchObject({ heldTotalUsd: null, quarantinedSince: now });
   });
 
-  it("makes a persisted ambiguous hold unknown, never a clamped zero, when another chain is later natively confirmed", async () => {
+  it("recovers an invalidated hold after a failed write across staggered quarantines", async () => {
     const now = LATE_NOW;
+    const t1 = now - DAY, t2 = t1 + 900, t3 = t2 + 900;
     mocks.onchain.mockResolvedValueOnce(0n);
-    // Frozen $100M packet held for Solana (B=$80M) when X Layer (A) was $20M; A then grew to $100M
-    // as an independent baseline before burning to a natively confirmed zero.
-    const solana = pairKey(USDG, "solana");
-    const state = savedState(USDG, { ...baseline("solana", 80e6, now - 2 * DAY, now - DAY), ambiguousSince: now - DAY, heldTotalUsd: 100e6 },
+    mocks.setCache.mockRejectedValueOnce(new Error("D1 write failed"));
+    const eth = pairKey(USDG, "ethereum"), sol = pairKey(USDG, "solana");
+    const state = savedState(USDG,
+      { ...baseline("ethereum", 10e6, t1 - 900, t1), ambiguousSince: t1, heldTotalUsd: 100e6 },
+      { ...baseline("solana", 80e6, t2, t3), ambiguousSince: t3, heldTotalUsd: 100e6 },
       baseline("xlayer", 100e6, now - 900, now - 900));
-    const zero = () => usdAsset(0, { Solana: leg(0), "X Layer": leg(0, 100e6) });
+    const zero = () => usdAsset(0, { Ethereum: leg(0), Solana: leg(0), "X Layer": leg(0, 100e6) });
     const asset = zero();
     const result = await runGuard(asset, { now, state: structuredClone(state) });
+    await expect(persist(result, now)).resolves.toBeUndefined();
+    expect(mocks.setCache).toHaveBeenCalledTimes(1);
     expect(xlayerRow(asset).current).toBe(0);
     expect(asset.chainCirculating!.Solana.current).toBeNull();
     expect(asset.circulating).toEqual({});
-    expect(asset).toMatchObject(restoredGuard("unavailable"));
+    expect(asset).toMatchObject(restoredGuard("unavailable", t1));
+    expect(asset.supplyChainGuard?.concurrentGainUsd).toBe(0);
     expect(result.unavailableAssetIds).toEqual([USDG]);
-    expect(result.state.pairs[solana]).toMatchObject({ heldTotalUsd: null, quarantinedSince: now - DAY });
-    const retry = zero();
-    const recovered = await runGuard(retry, { now: now + 900, state, ...fromPublication(normalize(asset).peggedAssets[0]) });
-    expect(currentSupply(retry)).toBeNull();
-    expect(recovered.state.pairs[solana].heldTotalUsd).toBeNull();
+    expect(result.state.pairs[sol]).toMatchObject({ heldTotalUsd: null, quarantinedSince: t3 });
+    // Without publication recovery, Solana's larger deficit puts its numeric hold first.
+    for (const previous of [normalize(asset).peggedAssets[0], undefined]) {
+      state.pairs[sol].heldTotalUsd = 100e6;
+      const retry = zero();
+      await runGuard(retry, { now: now + 900, state, ...fromPublication(previous) });
+      expect(currentSupply(retry)).toBeNull();
+      expect(guardStatus(retry)).toBe("unavailable");
+      expect(state.pairs).toMatchObject({
+        [eth]: { heldTotalUsd: null, quarantinedSince: t1, ambiguousSince: t1 },
+        [sol]: { heldTotalUsd: null, baselineObservedAt: t2, quarantinedSince: t2, ambiguousSince: t2 },
+      });
+    }
   });
 
   it.each([[undefined, 0], [NOW - 900, 0], [NOW - 900, 0.5]] as const)("uses only epoch repair clocks (incoming %s, run offset %s)", async (listObservedAt, offset) => {
@@ -934,17 +941,10 @@ describe("chain dropout guard", () => {
     expect(Object.values(result.state.pairs)[0].chartPoint).toBeUndefined();
   });
 
-  it("keeps publication successful when persisting guard state fails", async () => {
-    mocks.setCache.mockRejectedValue(new Error("D1 write failed"));
-    const result = await runGuard(usdg());
-    await expect(persist(result)).resolves.toBeUndefined();
-    expect(mocks.setCache).toHaveBeenCalledTimes(1);
-  });
-
   it.each([
     ["full", 100e6],
     ["partial", 85e6],
-  ])("never double-counts a %s source reattribution of a dropped destination, across two persisted runs", async (_case, source) => {
+  ])("avoids double-counting %s reattribution across persisted runs", async (_case, source) => {
     const start = LATE_NOW;
     const bridged = (sourceUsd: number, destinationUsd: number) => usdAsset(sourceUsd + destinationUsd, {
       Ethereum: leg(sourceUsd, 80e6), "X Layer": leg(destinationUsd, 20e6),
@@ -956,8 +956,7 @@ describe("chain dropout guard", () => {
     let state = healthy.state;
     for (const now of [start + 900, start + 1800]) {
       await persist({ ...healthy, state }, now);
-      const calls = mocks.setCache.mock.calls;
-      mocks.getCache.mockResolvedValue({ value: calls[calls.length - 1][2], updatedAt: now });
+      mocks.getCache.mockResolvedValue({ value: mocks.setCache.mock.lastCall![2], updatedAt: now });
       const loaded = await loadState();
       const outage = bridged(source, 0);
       const run = await runGuard(outage, { now, ...loaded });
@@ -966,13 +965,13 @@ describe("chain dropout guard", () => {
       expect(xlayerRow(outage).current).toBeNull();
       expect(outage.chainCirculating!.Ethereum.current).toBe(source);
       expect(outage.supplyChainGuard).toMatchObject({ status: "quarantined", chains: [{ chainId: "xlayer", resolution: "carried-baseline" }] });
-      expect(firstChain(outage)?.repairedCurrentUsd).toBeUndefined();
-      expect(firstChain(outage)?.observedAtKind).toBeUndefined();
+      const repair = firstChain(outage);
+      expect([repair?.repairedCurrentUsd, repair?.observedAtKind]).toEqual([undefined, undefined]);
       state = run.state;
     }
   });
 
-  it("keeps the first-detection clock when a native-low release is withheld for a concurrent healthy-chain gain", async () => {
+  it("preserves the incident clock when a healthy-chain gain blocks release", async () => {
     mocks.onchain.mockResolvedValue(40_000_000n * XLAYER_SCALE);
     const asset = usdg();
     asset.chainCirculating = {
@@ -983,8 +982,8 @@ describe("chain dropout guard", () => {
     const result = await runGuard(asset);
     expect(xlayerRow(asset).current).toBeNull();
     expect(asset.supplyChainGuard).toMatchObject({ status: "quarantined", quarantinedSince: NOW, concurrentGainUsd: 8_700_000 });
-    expect(firstChain(asset)?.repairedCurrentUsd).toBeUndefined();
-    expect(firstChain(asset)?.observedAtKind).toBeUndefined();
+    const repair = firstChain(asset);
+    expect([repair?.repairedCurrentUsd, repair?.observedAtKind]).toEqual([undefined, undefined]);
     expect(currentSupply(asset)).toBeGreaterThan(0);
     const xlayer = result.state.pairs[xlayerKey];
     expect(xlayer).toMatchObject({ quarantinedSince: NOW, baselineSource: "list-prev-day", ambiguousSince: NOW });
@@ -992,7 +991,7 @@ describe("chain dropout guard", () => {
     expect(xlayer.releasedAt).toBeUndefined();
   });
 
-  it.each([0, 600_000])("nulls an immaterial flagged chain without changing aggregate or restored status (list %s)", async (listCurrent) => {
+  it.each([0, 600_000])("keeps the aggregate after an immaterial dropout (list %s)", async (listCurrent) => {
     const asset: PeggedAsset = { ...usdg(), circulatingNative: 1_645_300_000,
       chainCirculating: { "Hyperliquid L1": leg(listCurrent, 1_200_000, 1_100_000, 1e6) } };
     const before = { ...asset.circulating };
@@ -1137,15 +1136,19 @@ describe("chain dropout guard", () => {
   });
 
   it("retains DOLA's baseline until a clean reviewed observation at or after cutover", async () => {
-    const cut = 1796039100, id = "dola-inverse-finance", key = pairKey(id, "ethereum");
+    const cut = 1796040000, id = "dola-inverse-finance", key = pairKey(id, "ethereum");
     const rev = 54_651_778.12742587, bUsd = 130_460_982.0642948, oUsd = 2_420_145.87257413;
     const base = baseline("ethereum", bUsd, 1795892429, 1795893335);
     const cp = () => savedState(id, base);
     const dola = (cur: number) => usdAsset(cur + oUsd, { Ethereum: leg(cur, bUsd), Base: { current: oUsd } }, id);
+    const expectBaseline = ({ state }: SupplyChainGuardResult) => {
+      const pair = state.pairs[key];
+      expect(pair).toMatchObject(base);
+      expect(pair.releasedAt).toBeUndefined();
+    };
     const held = (a: PeggedAsset, r: SupplyChainGuardResult) => {
       expect(r).toMatchObject({ flagged: 1, quarantinedAssetIds: [id] });
-      expect(r.state.pairs[key]).toMatchObject(base);
-      expect(r.state.pairs[key].releasedAt).toBeUndefined();
+      expectBaseline(r);
       expect(a.chainCirculating!.Ethereum.current).toBeNull();
       expect(currentSupply(a)).toBeCloseTo(bUsd + oUsd);
     };
@@ -1155,8 +1158,7 @@ describe("chain dropout guard", () => {
       const r1 = await runGuard(bad, { now: cut, state: cp() });
       expectFillWithheld(bad, r1);
       if (fillUsd === rev) expect(r1).toMatchObject({ flagged: 1, quarantinedAssetIds: [id] });
-      expect(r1.state.pairs[key]).toMatchObject(base);
-      expect(r1.state.pairs[key].releasedAt).toBeUndefined();
+      expectBaseline(r1);
       const next = dola(nextUsd); held(next, await runGuard(next, { now: cut + 900, state: r1.state }));
     }
     for (const now of [cut, cut + 900]) {

@@ -269,6 +269,12 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
         const confirmedLow = chain.resolution === "onchain-total-supply" && repairedCurrentUsd != null && observedAt != null
           && repairedCurrentUsd <= CHAIN_DROPOUT_POLICY.collapseRatio * chain.baselineUsd;
         const publishedQuarantinedSince = chain.reviewedExclusion?.quarantinedSince ?? guard.quarantinedSince;
+        const samePublishedBaseline = existing != null
+          && existing.baselineObservedAt === chain.baselineObservedAt
+          && existing.baselineUsd === chain.baselineUsd;
+        const matchesPublishedIncident = publishedQuarantinedSince != null && (samePublishedBaseline
+          || (existing != null && existing.baselineObservedAt <= publishedQuarantinedSince
+            && (existing.releasedAt == null || existing.releasedAt < publishedQuarantinedSince)));
         const retained = existing != null && !staleRemoved;
         if (confirmedLow && (!retained || (observedAt >= existing.baselineObservedAt
           && (existing.releasedAt == null || observedAt > existing.releasedAt)))) {
@@ -276,17 +282,17 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
           continue;
         }
         if (retained) {
-          if (!confirmedLow && publishedQuarantinedSince != null && existing.baselineObservedAt <= publishedQuarantinedSince
-            && (existing.releasedAt == null || existing.releasedAt < publishedQuarantinedSince)) {
-            if (existing.quarantinedSince == null || publishedQuarantinedSince < existing.quarantinedSince) {
-              existing.quarantinedSince = publishedQuarantinedSince;
+          if (!confirmedLow && matchesPublishedIncident) {
+            const pairQuarantinedSince = Math.max(existing.baselineObservedAt, publishedQuarantinedSince);
+            if (existing.quarantinedSince == null || pairQuarantinedSince < existing.quarantinedSince) {
+              existing.quarantinedSince = pairQuarantinedSince;
             }
             if (guard.concurrentGainUsd != null) {
               if (existing.ambiguousSince == null) {
-                existing.ambiguousSince = publishedQuarantinedSince;
+                existing.ambiguousSince = pairQuarantinedSince;
                 existing.heldTotalUsd = heldTotal;
               } else {
-                existing.ambiguousSince = Math.min(existing.ambiguousSince, publishedQuarantinedSince);
+                existing.ambiguousSince = Math.min(existing.ambiguousSince, pairQuarantinedSince);
                 if (heldTotal == null || existing.heldTotalUsd === null) existing.heldTotalUsd = null;
                 else if (existing.heldTotalUsd == null || heldTotal < existing.heldTotalUsd) existing.heldTotalUsd = heldTotal;
               }
@@ -619,8 +625,8 @@ export async function guardChainDropouts(input: {
     const unresolved = affected.filter((candidate) => !confirmations.includes(candidate) && !exclusions.includes(candidate));
     const dropped = unresolved.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd - (candidate.evidence.listCurrentUsd ?? 0), 0);
     const ambiguousNow = dropped > 0 && gains > 0;
-    const persisted = unresolved.find((candidate) => candidate.state.ambiguousSince != null);
-    const ambiguous = ambiguousNow || persisted != null;
+    const persisted = unresolved.filter((candidate) => candidate.state.ambiguousSince != null);
+    const ambiguous = ambiguousNow || persisted.length > 0;
     // The held total must not resurrect a chain whose redemption was natively confirmed: replace that
     // chain's contribution with its confirmed native amount. That contribution is exact only for a
     // total summed this run (its reference is the same pre-run baseline); a persisted packet froze an
@@ -628,10 +634,14 @@ export async function guardChainDropouts(input: {
     // A negative remainder is inconsistent evidence, never clamped to a published zero (R7).
     const confirmedAdjustment = confirmations
       .reduce((sum, candidate) => sum + candidate.evidence.baselineUsd - candidate.evidence.repairedCurrentUsd!, 0);
-    // A persisted hold (number, or null when it was unknown) wins over a re-summed total whose healthy
-    // baselines may already have absorbed the reattributed supply.
-    const heldBase = persisted ? persisted.state.heldTotalUsd ?? null : vettedComplete ? vettedTotal : null;
-    const adjustedHeld = heldBase == null || (persisted != null && (confirmations.length > 0 || exclusions.length > 0)) ? null : heldBase - confirmedAdjustment;
+    // Use the most conservative persisted hold: healthy baselines may already include reattributed supply.
+    const heldBase = persisted.length > 0
+      ? (persisted.some((candidate) => candidate.state.heldTotalUsd == null)
+        ? null
+        : Math.min(...persisted.map((candidate) => candidate.state.heldTotalUsd!)))
+      : vettedComplete ? vettedTotal : null;
+    const adjustedHeld = heldBase == null || (persisted.length > 0 && (confirmations.length > 0 || exclusions.length > 0))
+      ? null : heldBase - confirmedAdjustment;
     const heldTotal = adjustedHeld != null && adjustedHeld >= 0 ? adjustedHeld : null;
     if (ambiguous) {
       for (const candidate of unresolved) {
