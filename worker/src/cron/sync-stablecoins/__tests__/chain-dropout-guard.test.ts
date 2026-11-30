@@ -840,39 +840,38 @@ describe("chain dropout guard", () => {
     expect(result.state.pairs[xlayerKey]).toMatchObject({ heldTotalUsd: null, quarantinedSince: now });
   });
 
-  it("recovers an invalidated hold after a failed write across staggered quarantines", async () => {
-    const now = LATE_NOW;
-    const t1 = now - DAY, t2 = t1 + 900, t3 = t2 + 900;
+  it("recovers an invalidated hold and staggered expiry across retained and empty state", async () => {
+    const now = LATE_NOW, t1 = now - DAY, t2 = t1 + 900, t3 = t2 + 900, t0 = now - MAX_CARRY_AGE;
     mocks.onchain.mockResolvedValueOnce(0n);
     mocks.setCache.mockRejectedValueOnce(new Error("D1 write failed"));
     const eth = pairKey(USDG, "ethereum"), sol = pairKey(USDG, "solana");
-    const state = savedState(USDG,
+    const st0 = savedState(USDG,
       { ...baseline("ethereum", 10e6, t1 - 900, t1), ambiguousSince: t1, heldTotalUsd: 100e6 },
       { ...baseline("solana", 80e6, t2, t3), ambiguousSince: t3, heldTotalUsd: 100e6 },
       baseline("xlayer", 100e6, now - 900, now - 900));
     const zero = () => usdAsset(0, { Ethereum: leg(0), Solana: leg(0), "X Layer": leg(0, 100e6) });
-    const asset = zero();
-    const result = await runGuard(asset, { now, state: structuredClone(state) });
-    await expect(persist(result, now)).resolves.toBeUndefined();
-    expect(mocks.setCache).toHaveBeenCalledTimes(1);
-    expect(xlayerRow(asset).current).toBe(0);
-    expect(asset.chainCirculating!.Solana.current).toBeNull();
-    expect(asset.circulating).toEqual({});
-    expect(asset).toMatchObject(restoredGuard("unavailable", t1));
-    expect(asset.supplyChainGuard?.concurrentGainUsd).toBe(0);
-    expect(result.unavailableAssetIds).toEqual([USDG]);
-    expect(result.state.pairs[sol]).toMatchObject({ heldTotalUsd: null, quarantinedSince: t3 });
-    // Without publication recovery, Solana's larger deficit puts its numeric hold first.
-    for (const previous of [normalize(asset).peggedAssets[0], undefined]) {
-      state.pairs[sol].heldTotalUsd = 100e6;
-      const retry = zero();
-      await runGuard(retry, { now: now + 900, state, ...fromPublication(previous) });
-      expect(currentSupply(retry)).toBeNull();
-      expect(guardStatus(retry)).toBe("unavailable");
-      expect(state.pairs).toMatchObject({
+    const a = zero(), r0 = await runGuard(a, { now, state: structuredClone(st0) });
+    await expect(persist(r0, now)).resolves.toBeUndefined();
+    expect([mocks.setCache.mock.calls.length, xlayerRow(a).current, a.chainCirculating!.Solana.current, a.circulating, a.supplyChainGuard?.concurrentGainUsd, r0.unavailableAssetIds]).toEqual([1, 0, null, {}, 0, [USDG]]);
+    expect(a).toMatchObject(restoredGuard("unavailable", t1));
+    expect(r0.state.pairs[sol]).toMatchObject({ heldTotalUsd: null, quarantinedSince: t3 });
+    const pub = normalize(a).peggedAssets[0];
+    for (const [prev, st] of [[pub, st0], [undefined, st0], [pub, emptyState()]] as const) {
+      if (st === st0) st0.pairs[sol].heldTotalUsd = 100e6;
+      const retry = zero(), r = await runGuard(retry, { now: now + 900, state: st, ...fromPublication(prev) });
+      const sc = st === st0 ? t3 : t2;
+      expect([currentSupply(retry), guardStatus(retry)]).toEqual([null, "unavailable"]);
+      expect(r.state.pairs).toMatchObject({
         [eth]: { heldTotalUsd: null, quarantinedSince: t1, ambiguousSince: t1 },
-        [sol]: { heldTotalUsd: null, baselineObservedAt: t2, quarantinedSince: t2, ambiguousSince: t2 },
+        [sol]: { heldTotalUsd: null, baselineObservedAt: t2, quarantinedSince: sc, ambiguousSince: sc },
       });
+    }
+    const c = usdAsset(0, { Ethereum: leg(0), Solana: leg(0) });
+    const c1 = await runGuard(c, { now, state: savedState(USDG, baseline("ethereum", 10e6, t0 - 900, t0), baseline("solana", 80e6, t2, t3)) });
+    for (const st of [c1.state, emptyState()]) {
+      const rec = usdAsset(10e6, { Ethereum: leg(10e6), Solana: leg(0) });
+      const r = await runGuard(rec, { now: now + 900, state: st, ...fromPublication(normalize(c).peggedAssets[0]) });
+      expect([currentSupply(rec), guardStatus(rec), r.state.pairs[sol].quarantinedSince]).toEqual([90e6, "quarantined", st === c1.state ? t3 : t2]);
     }
   });
 
@@ -1179,84 +1178,65 @@ describe("chain dropout guard", () => {
     }
   });
 
-  it.each([[null], [null, "empty"], [null, "failed-write"], [{ current: 1e6 }], [{ current: 999_999 }], [leg(1e6, 4e6)]] as const)("withholds fill-default SOFID retries, then accepts clean supply (%#)", async (retry, recovery?) => {
-    const id = SOFID, ethereum = pairKey(id, "ethereum"), base = pairKey(id, "base");
-    const initial = savedState(id, baseline("base", 10e6, NOW),
-      ...(recovery === "failed-write" ? [] : [baseline("ethereum", retry ? 9e8 : 2e6, NOW - 8 * DAY)]));
-    let state = structuredClone(initial);
-    let publication = fromPublication();
-    for (const [index, row] of [retry || recovery === "failed-write" ? { current: 1e6 } : null, retry].entries()) {
-      const asset = filled(sofid(row), retry ? 0.49 : undefined);
-      if (index && recovery) state = recovery === "empty" ? emptyState() : initial;
-      const now = NOW + index * 900;
-      const result = await runGuard(asset, { now, state, ...publication });
-      expectFillWithheld(asset, result, row != null);
-      expect(asset.supplyChainGuard).toMatchObject({ status: "unavailable", chains: [{ chainId: "base", resolution: "unavailable" }] });
-      expect(result.state.pairs[ethereum]).toBeUndefined();
-      expect(result.state.pairs[base]).toMatchObject({
-        baselineUsd: 10e6, quarantinedSince: NOW, fillDefaultCarryBlocked: true,
-      });
-      state = ChainDropoutStateSchema.parse(result.state);
-      publication = fromPublication(normalize(asset).peggedAssets[0]);
+  it.each([[null], [null, "empty"], [null, "failed-write"], [{ current: 1e6 }], [{ current: 999_999 }], [leg(1e6, 4e6)]] as const)("withholds fill-default SOFID retries, then accepts clean supply (%#)", async (retry, mode?) => {
+    const id = SOFID, eth = pairKey(id, "ethereum"), base = pairKey(id, "base");
+    const init = savedState(id, baseline("base", 10e6, NOW),
+      ...(mode === "failed-write" ? [] : [baseline("ethereum", retry ? 9e8 : 2e6, NOW - 8 * DAY)]));
+    let st = structuredClone(init), pub = fromPublication();
+    for (const [i, row] of [retry || mode === "failed-write" ? { current: 1e6 } : null, retry].entries()) {
+      const a = filled(sofid(row), retry ? 0.49 : undefined);
+      if (i && mode) st = mode === "empty" ? emptyState() : init;
+      const r = await runGuard(a, { now: NOW + i * 900, state: st, ...pub });
+      expectFillWithheld(a, r, row != null);
+      expect(a.supplyChainGuard).toMatchObject({ status: "unavailable", chains: [{ chainId: "base", resolution: "unavailable" }] });
+      expect(r.state.pairs[eth]).toBeUndefined();
+      expect(r.state.pairs[base]).toMatchObject({ baselineUsd: 10e6, quarantinedSince: NOW, fillDefaultCarryBlocked: true });
+      st = ChainDropoutStateSchema.parse(r.state);
+      pub = fromPublication(normalize(a).peggedAssets[0]);
     }
-    if (recovery === "failed-write") {
-      const expired = sofid(null);
-      await runGuard(expired, { now: NOW + MAX_CARRY_AGE + 30, state: structuredClone(state) });
-      expect(currentSupply(expired)).toBeNull();
-      expect(guardStatus(expired)).toBe("unavailable");
+    if (mode === "failed-write") {
+      const exp = sofid(null);
+      await runGuard(exp, { now: NOW + MAX_CARRY_AGE + 30, state: structuredClone(st) });
+      expect([currentSupply(exp), guardStatus(exp)]).toEqual([null, "unavailable"]);
     }
     const clean = usdAsset(10.4e6, { Ethereum: leg(4e5), Base: leg(10e6) }, id);
-    const result = await runGuard(clean, { now: NOW + 1800, state, ...publication });
-    expect(result).toMatchObject({ flagged: 0, quarantinedAssetIds: [], unavailableAssetIds: [] });
-    expect(currentSupply(clean)).toBe(10.4e6);
-    expect(result.state.pairs[base]).toMatchObject({ baselineUsd: 10e6, quarantinedSince: null });
-    expect(result.state.pairs[base].fillDefaultCarryBlocked).toBeUndefined();
-    expect(result.state.pairs[ethereum]).toBeUndefined();
+    const r = await runGuard(clean, { now: NOW + 1800, state: st, ...pub });
+    expect(r).toMatchObject({ flagged: 0, quarantinedAssetIds: [], unavailableAssetIds: [] });
+    expect([currentSupply(clean), r.state.pairs[base].fillDefaultCarryBlocked, r.state.pairs[eth]]).toEqual([10.4e6, undefined, undefined]);
+    expect(r.state.pairs[base]).toMatchObject({ baselineUsd: 10e6, quarantinedSince: null });
   });
 
   it("recovers a native-low baseline after a failed guard state write", async () => {
-    const id = "moveusd-cfx";
-    const prior = () => savedState(id, baseline("solana", 114e6, NOW));
-    const move = (ethereum = 0) => filled(usdAsset(1 + ethereum, {
-      Solana: leg(1), ...(ethereum ? { Ethereum: leg(ethereum) } : {}),
-    }, id));
-    const first = move(1e6);
+    const id = "moveusd-cfx", prior = () => savedState(id, baseline("solana", 114e6, NOW));
+    const move = (e = 0) => filled(usdAsset(1 + e, { Solana: leg(1), ...(e ? { Ethereum: leg(e) } : {}) }, id));
+    const a1 = move(1e6);
     mocks.solana.mockResolvedValueOnce(40_000_000_000_000n);
-    await runGuard(first, { chainRpcs: solanaRpcs, state: prior() });
-    expect(first.supplyUnavailableReason).toBe("supply-chain-dropout");
-    const retry = { now: NOW + 900, chainRpcs: solanaRpcs, ...fromPublication(normalize(first).peggedAssets[0]) };
+    await runGuard(a1, { chainRpcs: solanaRpcs, state: prior() });
+    expect(a1.supplyUnavailableReason).toBe("supply-chain-dropout");
+    const opt = { now: NOW + 900, chainRpcs: solanaRpcs, ...fromPublication(normalize(a1).peggedAssets[0]) };
     for (const state of [emptyState(), prior()]) {
-      const next = move();
-      const result = await runGuard(next, { ...retry, state });
-      expect(currentSupply(next)).toBeNull();
-      expect(result.state.pairs[pairKey(id, "solana")]).toMatchObject({ baselineUsd: 40e6, fillDefaultCarryBlocked: true, releasedAt: NOW });
+      const a2 = move(), r = await runGuard(a2, { ...opt, state });
+      expect(currentSupply(a2)).toBeNull();
+      expect(r.state.pairs[pairKey(id, "solana")]).toMatchObject({ baselineUsd: 40e6, fillDefaultCarryBlocked: true, releasedAt: NOW });
     }
     const clean = usdAsset(40e6, { Solana: leg(40e6) }, id);
-    expect((await runGuard(clean, { ...retry, state: prior() })).flagged).toBe(0);
-    expect(currentSupply(clean)).toBe(40e6);
+    expect([(await runGuard(clean, { ...opt, state: prior() })).flagged, currentSupply(clean)]).toEqual([0, 40e6]);
   });
 
-  it.each([
-    ["aggregate residue", 4e6, null],
-    ["unvetted gain", 6e6, 3e6],
-    ["chart repair", 4e6, 1e6],
-  ] as const)("withholds fill-default SOFID with %s", async (mode, total, ethereum) => {
-    const asset = filled(sofid(ethereum == null ? null : leg(ethereum), total));
-    const state = savedState(SOFID, baseline("base", 10e6, NOW), ...(ethereum == null ? [] : [baseline("ethereum", 2e6, NOW)]));
-    if (mode === "chart repair") state.pairs[pairKey(SOFID, "ethereum")].chartPoint = { valueUsd: 2e6, pointDate: NOW, fetchedAt: NOW };
-    const result = await runGuard(asset, { state });
-    expectFillWithheld(asset, result, ethereum != null);
-    expect(guardStatus(asset)).toBe("unavailable");
-    const base = result.state.pairs[pairKey(SOFID, "base")];
-    expect(base).toMatchObject({ baselineUsd: 10e6, quarantinedSince: NOW });
-    if (mode === "chart repair") expect(result.repaired).toBe(1);
+  it.each([["aggregate residue", 4e6, null], ["unvetted gain", 6e6, 3e6], ["chart repair", 4e6, 1e6]] as const)("withholds fill-default SOFID with %s", async (mode, tot, eth) => {
+    const a = filled(sofid(eth == null ? null : leg(eth), tot));
+    const st = savedState(SOFID, baseline("base", 10e6, NOW), ...(eth == null ? [] : [baseline("ethereum", 2e6, NOW)]));
+    if (mode === "chart repair") st.pairs[pairKey(SOFID, "ethereum")].chartPoint = { valueUsd: 2e6, pointDate: NOW, fetchedAt: NOW };
+    const r = await runGuard(a, { state: st }), b = r.state.pairs[pairKey(SOFID, "base")];
+    expectFillWithheld(a, r, eth != null);
+    expect([guardStatus(a), b.baselineUsd, b.quarantinedSince]).toEqual(["unavailable", 10e6, NOW]);
+    if (mode === "chart repair") expect(r.repaired).toBe(1);
     if (mode !== "unvetted gain") return;
-    expect([base.ambiguousSince, base.heldTotalUsd]).toEqual([undefined, undefined]);
+    expect([b.ambiguousSince, b.heldTotalUsd]).toEqual([undefined, undefined]);
     const clean = sofid(leg(2e6));
-    await runGuard(clean, { now: NOW + 900, state: result.state, ...fromPublication(asset) });
+    await runGuard(clean, { now: NOW + 900, state: r.state, ...fromPublication(a) });
     expect(currentSupply(clean)).toBe(12e6);
-    expect(clean).toMatchObject({ supplyChainGuard: { status: "quarantined" },
-      chainCirculating: { Ethereum: { current: 2e6 }, Base: { current: null } } });
+    expect(clean).toMatchObject({ supplyChainGuard: { status: "quarantined" }, chainCirculating: { Ethereum: { current: 2e6 }, Base: { current: null } } });
   });
 
   it.each([[3, 0, {}, 2], [8, 0, {}, 1], [8, 0, { releasedAt: 1 }, 2], [5, 3, {}, 2], [9, -9, {}, 2], [8, 0, {}, 2, 9e8], [8, 0, {}, 2, 0, USDG]])("list scope, stale pairs %#", async (a, i, x, n, p = 0, id = SOFID) => {

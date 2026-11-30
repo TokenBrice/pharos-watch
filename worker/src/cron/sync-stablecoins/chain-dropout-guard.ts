@@ -284,7 +284,8 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
         if (retained) {
           if (!confirmedLow && matchesPublishedIncident) {
             const pairQuarantinedSince = Math.max(existing.baselineObservedAt, publishedQuarantinedSince);
-            if (existing.quarantinedSince == null || pairQuarantinedSince < existing.quarantinedSince) {
+            if (existing.quarantinedSince == null
+              || (publishedQuarantinedSince >= existing.baselineObservedAt && publishedQuarantinedSince < existing.quarantinedSince)) {
               existing.quarantinedSince = pairQuarantinedSince;
             }
             if (guard.concurrentGainUsd != null) {
@@ -292,7 +293,9 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
                 existing.ambiguousSince = pairQuarantinedSince;
                 existing.heldTotalUsd = heldTotal;
               } else {
-                existing.ambiguousSince = Math.min(existing.ambiguousSince, pairQuarantinedSince);
+                if (publishedQuarantinedSince >= existing.baselineObservedAt && publishedQuarantinedSince < existing.ambiguousSince) {
+                  existing.ambiguousSince = publishedQuarantinedSince;
+                }
                 if (heldTotal == null || existing.heldTotalUsd === null) existing.heldTotalUsd = null;
                 else if (existing.heldTotalUsd == null || heldTotal < existing.heldTotalUsd) existing.heldTotalUsd = heldTotal;
               }
@@ -305,8 +308,8 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
           baselineUsd: chain.baselineUsd,
           baselineObservedAt: chain.baselineObservedAt,
           baselineSource: "state",
-          quarantinedSince: publishedQuarantinedSince ?? now,
-          ...(guard.concurrentGainUsd != null ? { ambiguousSince: guard.quarantinedSince ?? now } : {}),
+          quarantinedSince: Math.max(chain.baselineObservedAt, publishedQuarantinedSince ?? now),
+          ...(guard.concurrentGainUsd != null ? { ambiguousSince: Math.max(chain.baselineObservedAt, guard.quarantinedSince ?? now) } : {}),
           ...(guard.concurrentGainUsd != null ? { heldTotalUsd: heldTotal } : {}),
         };
       }
