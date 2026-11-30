@@ -223,12 +223,17 @@ export async function fetchFiatCoinGeckoTokens(
         // with llamaId=null + low volume → upstream last_updated_at exceeds 15min.
         let priceResolution = resolveSupplementalPrice(priceData, cgData, meta.geckoId);
         if (!priceResolution) {
-          priceResolution = resolveSupplementalContractPrice(
+          const contractQuote = resolveSupplementalContractPrice(
             priceData,
             meta,
             fxFallbackRates,
             supplementalContractFillDefaults,
           );
+          if (contractQuote && (!meta.geckoId || (replaySnapshot !== null && validatePublishedAssetPrice({
+            asset: { price: contractQuote.price, priceSource: contractQuote.source, priceConfidence: "single-source" },
+            validationContext: buildPriceValidationContext({ stablecoinId: meta.id }),
+            previousTrustedPrice: previousTrustedPrices.get(meta.id),
+          }).accepted))) priceResolution = contractQuote;
         }
         if (!priceResolution) {
           priceResolution = resolveLowVolumeCoinGeckoPrice(cgData, meta.geckoId);

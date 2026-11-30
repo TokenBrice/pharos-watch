@@ -505,6 +505,7 @@ describe("syncDexDiscovery", () => {
     try {
       const result = await syncDexDiscovery(db, null);
       expect(crawlCoin).not.toHaveBeenCalled();
+      expect(cleanupStaging).not.toHaveBeenCalled();
       expect(writeDiscoveryRunCheckpoint).toHaveBeenLastCalledWith(db, {
         runSeq: 2, refreshPending: true,
         pendingCandidates: [{ stablecoinId: "coin-a", tier: "refresh" }],
@@ -584,7 +585,9 @@ describe("syncDexDiscovery", () => {
       [expect.objectContaining({ poolId: "ethereum:0xpool1" })],
       undefined,
     );
-    expect(vi.mocked(cleanupStaging)).not.toHaveBeenCalled();
+    expect(vi.mocked(cleanupStaging)).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(cleanupStaging).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(crawlCoin).mock.invocationCallOrder[0]!);
     expect(upsertDexDeploymentOutcomes).toHaveBeenLastCalledWith(
       db,
       [expect.objectContaining({ outcome: "observed_pools", observedAt: 1_700_000_000 })],
@@ -599,7 +602,7 @@ describe("syncDexDiscovery", () => {
       poolsDiscovered: 0,
       budgetExhausted: true,
       stagingWritesSkippedForBudget: 0,
-      cleanupSkippedForBudget: true,
+      cleanupSkippedForBudget: false,
       deploymentOutcomesWritten: 1,
       observedDeploymentOutcomesWritten: 1,
       finalizationTailBudgetMs: DEX_DISCOVERY_FINALIZATION_TAIL_BUDGET_MS,
@@ -639,9 +642,8 @@ describe("syncDexDiscovery", () => {
       expect(result.status).toBe("degraded");
       expect(upsertDexDeploymentOutcomes).toHaveBeenLastCalledWith(db, [row], undefined, expect.anything());
       expect(updateDiscoveryMeta).not.toHaveBeenCalled();
-      expect(cleanupStaging).not.toHaveBeenCalled();
       expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        coinsCrawled: 0, budgetExhausted: true, cleanupSkippedForBudget: true,
+        coinsCrawled: 0, budgetExhausted: true,
         deploymentOutcomesWritten: 1,
         observedDeploymentOutcomesWritten: outcome === "verified_no_pools" ? 1 : 0,
         outputPublishedAt: outcome === "verified_no_pools" ? 1_700_000_000 : null,

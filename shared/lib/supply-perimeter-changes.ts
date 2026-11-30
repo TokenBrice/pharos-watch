@@ -288,6 +288,16 @@ export const SUPPLY_PERIMETER_CHANGES = [
     evidenceUrl: "https://loon.finance/cadc",
     marketWide: false,
   },
+  // DefiLlama excludes unborrowed FiRM liquidity, anDOLA and L2 Fed farmer inventory.
+  // Only Ethereum's carried gross-issuance baseline needs a reviewed release.
+  {
+    stablecoinId: "dola-inverse-finance",
+    changedAt: Date.parse("2026-11-30T12:00:00Z") / 1000,
+    chainIds: ["ethereum"],
+    reviewedChainUsdRange: [47_000_000, 63_000_000],
+    evidenceUrl: "https://github.com/DefiLlama/peggedassets-server/pull/1036",
+    marketWide: false,
+  },
   // Listing policy v2 (core-stablecoins-v2): Pharos stablecoin totals and non-USD cohorts exclude
   // tokenized fund shares from the cutover without restating pre-cutover core-stablecoins-v1
   // history; provider-sourced /api/stablecoin-charts may still include llamaId fund shares while

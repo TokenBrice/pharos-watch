@@ -483,6 +483,9 @@ describe("supply integrity", () => {
   it.each([
     ["onyc-onre", 262_539_136.15],
     ["senpyusdmwin-sentora", 197_382.88],
+    ["gtusdtp-gauntlet", 1_016_376.16],
+    ["sbc-brale", 8_802_421.12],
+    ["dola-inverse-finance", 57_048_227.13],
   ] as const)("clears the held drift at %s's reviewed cache level", async (id, current) => {
     const review = REVIEWED_SUPPLY_VALUE_REBASELINES.find(({ stablecoinId }) => stablecoinId === id)!;
     const previous = current * 3;

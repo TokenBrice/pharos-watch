@@ -245,13 +245,21 @@ export const UNISWAP_V4_EXACT_BISECT_MAX_REQUESTS = 32;
 /** Isolated bad pool ids named in `subgraphFailures` (the count is always complete). */
 export const UNISWAP_V4_EXACT_ISOLATED_ID_SAMPLE = 5;
 
+// The Ethereum fork can list pools with dangling token relations, nulling the whole page.
+// Require both relation rows while including the zero address for native ETH.
+const UNISWAP_V4_ETHEREUM_TOKEN_FILTER = `
+      token0_: { id_gte: "0x0000000000000000000000000000000000000000" }
+      token1_: { id_gte: "0x0000000000000000000000000000000000000000" }`;
+
 export const buildUniswapV4PoolQuery = (skip: number, chain: string): string => `{
   pools(
     first: ${UNISWAP_V4_POOL_PAGE_SIZE},
     skip: ${skip},
     orderBy: totalValueLockedUSD,
     orderDirection: desc,
-    where: { totalValueLockedUSD_gt: "10000" }
+    where: {
+      totalValueLockedUSD_gt: "10000"${chain === "ethereum" ? UNISWAP_V4_ETHEREUM_TOKEN_FILTER : ""}
+    }
   ) {
     id
     token0 { id symbol decimals }

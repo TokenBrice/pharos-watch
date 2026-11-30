@@ -216,6 +216,37 @@ export const STABLECOIN_PRICE_GAP_REVIEWS: readonly StablecoinPriceGapReview[] =
     reviewedAt: Date.UTC(2026, 10, 28, 18, 30) / 1000,
     expiresAt: Date.UTC(2026, 11, 12, 18, 30) / 1000,
   },
+  {
+    stablecoinId: "zsd-zephyr-protocol",
+    owner: "ops",
+    reason: "CoinGecko Pro quoted $1.55 at 07:13:05 UTC on $6,466.53 24h volume. Its NonKYC ZEPH/ZSD ticker implied $1.54, while the direct NonKYC ZSD/USDT ticker last traded at 07:07:14 UTC and showed $0.877318, flagged anomalous by CoinGecko. NonKYC's own direct ticker showed 0.878041 USDT on $7,574.88 estimated volume. DefiLlama's CoinGecko-derived $1.498498 at 04:07:59 UTC shares that lineage. DexScreener has no exact ZSD pair. Zephyr's undated $0.9997 scanner value and reserve snapshot at height 918614 describe protocol state, not a corroborated market. Ops rechecks venue divergence by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/coins/zephyr-protocol-stable-dollar/tickers",
+      "https://api.nonkyc.io/api/v2/ticker/ZSD_USDT",
+      "https://coins.llama.fi/prices/current/coingecko:zephyr-protocol-stable-dollar",
+      "https://api.dexscreener.com/latest/dex/search?q=Zephyr%20Protocol%20Stable%20Dollar",
+      "https://zephyrprotocol.com/api/v1/livestats",
+      "https://zephyrprotocol.com/api/v1/reservesnapshots?limit=1&order=desc",
+    ],
+    reviewedAt: Date.UTC(2026, 10, 30, 7, 17) / 1000,
+    expiresAt: Date.UTC(2026, 11, 3, 7, 17) / 1000,
+  },
+  {
+    stablecoinId: "bnbusd-sigma-money",
+    owner: "ops",
+    reason: "CoinGecko Pro last updated its $0.998938 quote on 2026-11-29 at 15:21:32 UTC with $1.04 24h volume and returned three stale Curve tickers. DefiLlama list 293 has no price, its exact BSC contract quote is absent, and DexScreener returned an empty pair list. GeckoTerminal's deepest pool is bnbUSD/U at $2,607.12 with $0.99 24h volume. On BSC block 136,572,354 the issuer's Curve pool held 850.414549 USDT and 864.136177 bnbUSD, below the existing price depth requirement. GeckoTerminal reported zero 24h volume for that pool. Ops rechecks for a fresh qualifying market by expiry.",
+    sources: [
+      "https://api.coingecko.com/api/v3/coins/sigma-bnb-usd/tickers",
+      "https://stablecoins.llama.fi/stablecoin/293",
+      "https://coins.llama.fi/prices/current/bsc:0x5519a479da8ce3af7f373c16f14870bbeafda265",
+      "https://api.dexscreener.com/token-pairs/v1/bsc/0x5519a479da8ce3af7f373c16f14870bbeafda265",
+      "https://api.geckoterminal.com/api/v2/networks/bsc/tokens/0x5519a479da8ce3af7f373c16f14870bbeafda265/pools",
+      "https://api.curve.finance/v1/getPools/bsc/factory-stable-ng",
+      "https://bscscan.com/block/136572354",
+    ],
+    reviewedAt: Date.UTC(2026, 10, 30, 7, 17) / 1000,
+    expiresAt: Date.UTC(2026, 11, 7, 7, 17) / 1000,
+  },
 ];
 
 /** Standing source-calendar review, separate from temporary gap acknowledgements.

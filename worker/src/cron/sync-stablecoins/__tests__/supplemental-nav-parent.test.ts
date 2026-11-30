@@ -8,6 +8,7 @@ import type { PeggedAsset } from "../enrich-prices-shared";
 import type { CoinGeckoMcapData } from "../supplemental-assets/shared";
 import syzusd from "@shared/data/stablecoins/coins/syzusd-yuzu.json";
 import yzusd from "@shared/data/stablecoins/coins/yzusd-yuzu.json";
+import dusd from "@shared/data/stablecoins/coins/dusd-dialectic.json";
 import ybold from "@shared/data/stablecoins/coins/ybold-yearn.json";
 import bold from "@shared/data/stablecoins/coins/bold-liquity.json";
 import susdc from "@shared/data/stablecoins/coins/susdc-spark-v1.json";
@@ -18,7 +19,7 @@ import usdc from "@shared/data/stablecoins/coins/usdc-circle.json";
 const mocks = vi.hoisted(() => ({ resolveNav: vi.fn(), onChainMcap: vi.fn(), evmCall: vi.fn(), fetchPrices: vi.fn() }));
 
 vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
-  stablecoins: [syzusd, yzusd, ybold, bold, susdc, armusdcs, krusdc, { ...usdc, contracts: [] }].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
+  stablecoins: [syzusd, yzusd, ybold, bold, susdc, armusdcs, krusdc, { ...usdc, contracts: [] }, dusd].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
 }));
 vi.mock("../../../lib/fetch-retry", async (importOriginal) => ({
   ...(await importOriginal<typeof FetchRetry>()),
@@ -66,6 +67,23 @@ describe("fiat-cg NAV supply valuation from an admitted same-run parent (K-033)"
       mcap: 1_000_000 * price, nativeSupply: 1_000_000, supplySource: "onchain-total-supply", observedAt: nowSec() - 30,
       chainCirculating: { Plasma: { chainId: "plasma", current: 1_000_000 * price } },
     }));
+  });
+
+  it("values Makina dUSD supply with its clocked Ethereum contract when CoinGecko is stalled", async () => {
+    const key = `ethereum:${dusd.contracts[0].address}`;
+    const quote = { price: 1.059, timestamp: NOW_SEC - 60, confidence: 1, symbol: "DUSD" };
+    mocks.fetchPrices.mockResolvedValue(llamaPrices({ [key]: quote }));
+    const coins = { [dusd.geckoId]: { usd: 1.056, last_updated_at: NOW_SEC - 8 * 86400 } };
+    const tokens = await fetchFiatCoinGeckoTokens(coins);
+
+    expect(mocks.fetchPrices.mock.calls[0]?.[0]).toContain(key);
+    expect(tokens.find(({ id }) => id === dusd.id)).toMatchObject({
+      priceSource: "defillama-contract", supplySource: "onchain-total-supply",
+      circulating: { peggedUSD: 1_000_000 * quote.price },
+      valuationPriceUsd: quote.price, valuationObservedAtSec: quote.timestamp,
+    });
+    expect((await fetchFiatCoinGeckoTokens(coins, undefined, undefined, undefined, undefined, undefined,
+      undefined, undefined, undefined, null)).some(({ id }) => id === dusd.id)).toBe(false);
   });
 
   it("admits syzUSD supply from its batched direct CoinGecko parent", async () => {

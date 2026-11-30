@@ -5,6 +5,7 @@ type ReviewedChainSupplyCollapse = {
 } & (
   | {
     policy: "accept-observed-collapse"; excludeOmittedUntil?: never;
+    reviewedChainUsdRange?: readonly [min: number, max: number];
   }
   | { policy: "exclude-omitted"; excludeOmittedUntil: number }
   // From `reviewedAt`, the guard removes the pair only while it holds exactly this reviewed baseline: the same
@@ -251,6 +252,7 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
       policy: "accept-observed-collapse" as const,
       reviewedAt: change.changedAt,
       evidenceUrl: change.evidenceUrl,
+      ...("reviewedChainUsdRange" in change ? { reviewedChainUsdRange: change.reviewedChainUsdRange } : {}),
     }));
   }),
 ];

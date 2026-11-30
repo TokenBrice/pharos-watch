@@ -194,7 +194,10 @@ export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, gec
   return null;
 }
 
-export function getSupplementalDefiLlamaContractPriceKey(meta: StablecoinMeta, reviewedChain?: string): string | null {
+export function getSupplementalDefiLlamaContractPriceKey(
+  meta: StablecoinMeta,
+  reviewedChain = meta.id === "dusd-dialectic" ? "ethereum" : undefined,
+): string | null {
   if ((meta.geckoId && !reviewedChain) || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
 
   const contract = selectSupplementalOnchainSupplyProbeContract(reviewedChain

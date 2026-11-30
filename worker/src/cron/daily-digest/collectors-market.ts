@@ -394,10 +394,10 @@ export async function collectBlacklistActivity(
 }
 
 function supplyMoverCheckpoint(row: NativeSupplyHistoryRow | undefined, through: number) {
-  if (!row) return undefined;
-  const { provenance } = parseSupplyObservationProvenance(row.supply_provenance);
-  if (provenance?.nativeQuantityUnavailable) return null;
-  return hasNativeSupplyEvidence(row) ? readNativeSupplyCheckpoint(row, through) : undefined;
+  const { provenance } = parseSupplyObservationProvenance(row?.supply_provenance);
+  const native = provenance?.nativeQuantityUnavailable ? null
+    : row && hasNativeSupplyEvidence(row) ? readNativeSupplyCheckpoint(row, through) : undefined;
+  return { native, observedAt: provenance?.supplyObservedAt };
 }
 
 function legacyUsdDelta(current: number | null | undefined, previous: number | null | undefined) {
@@ -452,11 +452,12 @@ export async function collectNativeSupplyMovers(ctx: CollectorContext): Promise<
       const today = history?.get(ctx.todayTs);
       const week = history?.get(weekAgo);
       if (!hasComparableSupplyPerimeter(coin.id, ctx.todayTs, weekAgo)) continue;
-      const current = supplyMoverCheckpoint(today, ctx.nowSec);
-      const weekCheckpoint = supplyMoverCheckpoint(week, ctx.nowSec - 7 * DAY_SECONDS);
+      const { native: current, observedAt: currentObservedAt } = supplyMoverCheckpoint(today, ctx.nowSec);
+      const { native: weekCheckpoint, observedAt: weekObservedAt } = supplyMoverCheckpoint(week, ctx.nowSec);
       const price = today?.valuation_price_usd;
       const priceAt = today?.valuation_observed_at_sec;
       if (current === null || weekCheckpoint === null ||
+          (currentObservedAt != null && weekObservedAt != null && weekObservedAt >= currentObservedAt) ||
           (price != null && (!Number.isFinite(price) || price <= 0)) ||
           (priceAt != null && (!Number.isSafeInteger(priceAt) || priceAt < ctx.todayTs - SUPPLY_SNAPSHOT_MAX_AGE_SEC ||
             priceAt > ctx.nowSec))) continue;
@@ -481,8 +482,8 @@ export async function collectNativeSupplyMovers(ctx: CollectorContext): Promise<
 
       const yesterdayRow = history?.get(yesterday);
       if (!top10.has(coin.id) || !hasComparableSupplyPerimeter(coin.id, ctx.todayTs, yesterday)) continue;
-      const dayAgo = supplyMoverCheckpoint(yesterdayRow, ctx.nowSec - DAY_SECONDS);
-      if (dayAgo === null) continue;
+      const { native: dayAgo, observedAt: dayObservedAt } = supplyMoverCheckpoint(yesterdayRow, ctx.nowSec);
+      if (dayAgo === null || (currentObservedAt != null && dayObservedAt != null && dayObservedAt >= currentObservedAt)) continue;
       const velocityEvidence = quantityEvidence && dayAgo ? { ...quantityEvidence, dayAgo } : undefined;
       const change7d = velocityEvidence ? weeklyChange : legacyUsdDelta(today?.circulating_usd, week?.circulating_usd);
       const change1d = velocityEvidence

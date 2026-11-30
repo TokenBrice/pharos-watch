@@ -690,39 +690,98 @@ describe("market and risk collectors", () => {
     }
   });
 
+  function supplyHistory(
+    points: readonly (readonly [daysAgo: number, usd: number, observationOffset?: number])[],
+    source = "defillama",
+  ) {
+    const ctx = ctxFor([]);
+    const rows = points.map(([daysAgo, usd, offset]) => {
+      const snapshot_date = ctx.todayTs - daysAgo * 86_400;
+      const observedAt = offset == null ? null : snapshot_date + offset;
+      return {
+        stablecoin_id: "usdt-tether", snapshot_date, circulating_usd: usd,
+        circulating_native: observedAt == null ? null : usd,
+        valuation_price_usd: observedAt == null ? null : 1,
+        valuation_observed_at_sec: observedAt,
+        supply_provenance: observedAt == null ? null : js({ supplySource: source, supplyObservedAt: observedAt, supplyChainGuard: null }),
+      };
+    });
+    ctx.db = mockD1([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]);
+    return { ctx, rows, today: ctx.todayTs };
+  }
+
+  function setUsdtSupply(ctx: CollectorContext, current: number, weekAgo: number) {
+    ctx.coreAggregateStablecoinAssets = [makeAsset({ id: "usdt-tether", symbol: "USDT",
+      circulating: { peggedUSD: current }, circulatingPrevWeek: { peggedUSD: weekAgo } })];
+  }
+
   it("uses the legacy weekly bucket and daily USD snapshots until native evidence exists", async () => {
-    const now = ctxFor([]).todayTs, rows = [[0, 101.4e9], [1, 101.35e9], [7, 100e9]].map(([d, u]) => ({ stablecoin_id: "usdt-tether", snapshot_date: now - d * 86_400, circulating_usd: u, circulating_native: null }));
-    const r = await colMovers(ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]));
-    expect(r.degradedReasons).toEqual([]); expect(r.value.biggestSupplyChange).toMatchObject({ symbol: "USDT", changeUsd: 5e9 });
+    const { ctx } = supplyHistory([[0, 101.4e9], [1, 101.35e9], [7, 100e9]]);
+    const r = await colMovers(ctx);
+    expect(r.degradedReasons).toEqual([]);
+    expect(r.value.biggestSupplyChange).toMatchObject({ symbol: "USDT", changeUsd: 5e9 });
     expect(r.value.biggestSupplyChange?.quantityEvidence).toBeUndefined();
     expect(r.value.supplyVelocity).toEqual([{ stablecoinId: "usdt-tether", coin: "USDT", change1d: 50e6, change7d: 1.4e9, signal: "decelerating" }]);
-    const nh = ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows: [] }]);
-    nh.coreAggregateStablecoinAssets = nh.coreAggregateStablecoinAssets.map((c) => ({ ...c, circulatingPrevWeek: {} }));
-    expect((await colMovers(nh)).degradedReasons).toEqual(["supply-movers-unavailable"]);
+    const { ctx: empty } = supplyHistory([]);
+    empty.coreAggregateStablecoinAssets = empty.coreAggregateStablecoinAssets.map((asset) => ({ ...asset, circulatingPrevWeek: {} }));
+    expect((await colMovers(empty)).degradedReasons).toEqual(["supply-movers-unavailable"]);
   });
 
   it("withholds supply movers and velocity when today's native quantity is explicitly unavailable", async () => {
-    const today = ctxFor([]).todayTs, rows = [[0, 110e6], [1, 101e6], [7, 100e6]].map(([d, u]) => { const dt = today - d * 86_400; return { stablecoin_id: "usdt-tether", snapshot_date: dt, circulating_usd: u, circulating_native: d === 0 ? null : 100e6, valuation_price_usd: d === 0 ? null : u / 100e6, valuation_observed_at_sec: d === 0 ? null : dt, supply_provenance: js({ supplySource: "defillama", supplyObservedAt: dt, supplyChainGuard: null, ...(d === 0 ? { nativeQuantityUnavailable: true, marketQuote: { price: 1.1, observedAt: dt } } : {}) }) }; });
-    const ctx = ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]);
-    ctx.coreAggregateStablecoinAssets = [makeAsset({ id: "usdt-tether", symbol: "USDT", price: 1.1, circulating: { peggedUSD: 110e6 }, circulatingPrevWeek: { peggedUSD: 100e6 } })];
+    const { ctx, rows, today } = supplyHistory([[0, 110e6], [1, 101e6, 0], [7, 100e6, 0]]);
+    rows[0].supply_provenance = js({ supplySource: "defillama", supplyObservedAt: today, supplyChainGuard: null,
+      nativeQuantityUnavailable: true, marketQuote: { price: 1.1, observedAt: today } });
+    setUsdtSupply(ctx, 110e6, 100e6);
     const r = await colMovers(ctx);
-    expect(r.value).toStrictEqual({ biggestSupplyChange: null, supplyChanges7d: [] }); expect(r.degradedReasons).toEqual(["supply-movers-unavailable"]);
+    expect(r.value).toStrictEqual({ biggestSupplyChange: null, supplyChanges7d: [] });
+    expect(r.degradedReasons).toEqual(["supply-movers-unavailable"]);
   });
 
-  it("uses the paired pre-midnight valuation for weekly supply and daily velocity", async () => {
-    const today = ctxFor([]).todayTs, rows = [[0, 110e9], [1, 101e9], [7, 100e9]].map(([d, q]) => { const dt = today - d * 86_400, at = dt + (d === 0 ? -15 : 10); return { stablecoin_id: "usdt-tether", snapshot_date: dt, circulating_native: q, valuation_price_usd: 1, valuation_observed_at_sec: at, supply_provenance: js({ supplySource: "coingecko-fallback", supplyObservedAt: at, supplyChainGuard: null }) }; });
-    const ctx = ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]);
-    ctx.coreAggregateStablecoinAssets = ctx.coreAggregateStablecoinAssets.filter(({ id }) => id === "usdt-tether");
-    const { value } = await colMovers(ctx);
-    expect(value.biggestSupplyChange).toMatchObject({ id: "usdt-tether", changeUsd: 10e9, quantityEvidence: { valuationObservedAt: today - 15 } });
-    expect(value.supplyVelocity).toMatchObject([{ change1d: 9e9, change7d: 10e9, signal: "accelerating" }]);
+  it.each([
+    { clock: "after the digest hour", offsets: [60, 20 * 3600, 14 * 3600], source: "defillama" },
+    { clock: "before midnight", offsets: [-15, 10, 10], source: "coingecko-fallback" },
+  ])("uses paired valuation and complete UTC checkpoints recorded $clock", async ({ offsets: [current, day, week], source }) => {
+    const { ctx, rows, today } = supplyHistory([[0, 110e9, current], [1, 101e9, day], [7, 100e9, week]], source);
+    ctx.nowSec = today + 8 * 3600 + 5 * 60;
+    setUsdtSupply(ctx, 110e9, 100e9);
+    const result = await colMovers(ctx);
+    expect(result.degradedReasons).toEqual([]);
+    expect(result.value.biggestSupplyChange).toMatchObject({
+      id: "usdt-tether", changeUsd: 10e9, quantityEvidence: {
+        valuationObservedAt: today + current, weekAgo: { observedAt: rows[2].snapshot_date + week },
+      },
+    });
+    expect(result.value.supplyVelocity).toMatchObject([{ change1d: 9e9, change7d: 10e9, signal: "accelerating" }]);
+
+    const savedWeek = rows[2].supply_provenance;
+    rows[2].supply_provenance = js({ supplySource: source, supplyObservedAt: rows[2].snapshot_date + 86_400 });
+    expect((await colMovers(ctx)).degradedReasons).toEqual(["supply-movers-unavailable"]);
+    rows[2].supply_provenance = savedWeek;
     rows[0].valuation_observed_at_sec = today - 3600;
     expect((await colMovers(ctx)).value.biggestSupplyChange).toBeNull();
   });
 
+  it.each([true, false])("withholds inverted or overlapping velocity with today's native count present: %s", async (hasNativeCount) => {
+    const { ctx, rows } = supplyHistory([[0, 101e9, -600], [1, 110e9, 86_400 - 60], [7, 100e9, 0]]);
+    if (!hasNativeCount) rows[0].circulating_native = null;
+    setUsdtSupply(ctx, 101e9, 100e9);
+
+    const result = await colMovers(ctx);
+    expect(result.degradedReasons).toEqual([]);
+    expect(result.value.supplyChanges7d).toMatchObject([{ change7d: 1e9 }]);
+    expect(result.value.supplyChanges7d?.[0].quantityEvidence?.basis).toBe(hasNativeCount ? "native-quantity" : undefined);
+    expect(result.value.supplyVelocity).toBeUndefined();
+
+    rows[1].supply_provenance = rows[0].supply_provenance;
+    expect((await colMovers(ctx)).value.supplyVelocity).toBeUndefined();
+    if (!hasNativeCount) rows[2].circulating_native = null;
+    rows[2].supply_provenance = rows[0].supply_provenance;
+    expect((await colMovers(ctx)).value.supplyChanges7d).toEqual([]);
+  });
+
   it("covers velocity and silent collector failures", async () => {
-    const now = ctxFor([]).todayTs, rows = [[0, 101.4e9], [1, 101.35e9], [7, 100e9]].map(([d, q]) => ({ stablecoin_id: "usdt-tether", snapshot_date: now - d * 86_400, circulating_native: q, supply_provenance: js({ supplySource: "defillama", supplyObservedAt: now - d * 86_400, supplyChainGuard: null }), valuation_price_usd: 1, valuation_observed_at_sec: now }));
-    expect((await colMovers(ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]))).value.supplyVelocity).toEqual([expect.objectContaining({ coin: "USDT", signal: "decelerating", quantityEvidence: expect.objectContaining({ basis: "native-quantity" }) })]);
+    const { ctx } = supplyHistory([[0, 101.4e9, 0], [1, 101.35e9, 0], [7, 100e9, 0]]);
+    expect((await colMovers(ctx)).value.supplyVelocity).toMatchObject([{ coin: "USDT", signal: "decelerating", quantityEvidence: { basis: "native-quantity" } }]);
     expect((await colResDepegs(ctxFor([{ match: "depeg_events", rows: [], throwError: new Error("boom") }]))).degradedReasons).toContain("resolved-depegs-query");
     expect((await colLiq(ctxFor([{ match: "dex_liquidity", rows: [], throwError: new Error("boom") }]))).degradedReasons).toContain("liquidity-shifts-query");
   });
