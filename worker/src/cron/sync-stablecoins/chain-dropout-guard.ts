@@ -241,6 +241,7 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
   for (const previous of previousAssetsById.values()) {
     const assetId = String(previous.id);
     const guard = previous.supplyChainGuard;
+    const guardedKeys = new Set<string>();
     const listRows = !previous.supplyRestored && ["defillama", "defillama-chain-repair", "coingecko-gap-fill"].includes(previous.supplySource ?? "defillama");
     const fillDefaultCarryBlocked = previous.supplyUnavailableReason === "supply-chain-dropout"
       && getCirculatingRawOrNull(previous) == null
@@ -254,6 +255,7 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
       const heldTotal = guard.concurrentGainUsd != null && guard.status === "quarantined" ? getCirculatingRawOrNull(previous) : null;
       for (const chain of guard.chains) {
         const key = pairKey(assetId, chain.chainId ?? `label:${chain.chainLabel}`);
+        guardedKeys.add(key);
         const existing = state.pairs[key];
         const staleRemoved = existing != null && stale.delete(key);
         const identity = {
@@ -279,9 +281,15 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
             if (existing.quarantinedSince == null || publishedQuarantinedSince < existing.quarantinedSince) {
               existing.quarantinedSince = publishedQuarantinedSince;
             }
-            if (guard.concurrentGainUsd != null && existing.ambiguousSince == null) {
-              existing.ambiguousSince = publishedQuarantinedSince;
-              existing.heldTotalUsd = heldTotal;
+            if (guard.concurrentGainUsd != null) {
+              if (existing.ambiguousSince == null) {
+                existing.ambiguousSince = publishedQuarantinedSince;
+                existing.heldTotalUsd = heldTotal;
+              } else {
+                existing.ambiguousSince = Math.min(existing.ambiguousSince, publishedQuarantinedSince);
+                if (heldTotal == null || existing.heldTotalUsd === null) existing.heldTotalUsd = null;
+                else if (existing.heldTotalUsd == null || heldTotal < existing.heldTotalUsd) existing.heldTotalUsd = heldTotal;
+              }
             }
           }
           continue;
@@ -305,11 +313,25 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
       // An aggregate remainder is not a provider chain observation or a dropout baseline.
       if (chainId && chainId === previous.supplyGapFill?.missingChainId) continue;
       const key = pairKey(assetId, chainId ?? `label:${label}`);
-      if (state.pairs[key] && !(listRows && stale.has(key))) continue;
+      const existing = state.pairs[key];
       const current = chainId ? canonical.get(chainId)?.current : normalizeChainSupplyValue(row.current);
       if (current == null) continue;
+      const publishedRelease = existing != null && listRows && !fillDefaultCarryBlocked && !guardedKeys.has(key)
+        && (previous.supplyObservedAt == null
+          || (previous.supplyObservedAt >= existing.baselineObservedAt
+            && (existing.quarantinedSince == null || previous.supplyObservedAt >= existing.quarantinedSince)
+            && (existing.releasedAt == null || previous.supplyObservedAt >= existing.releasedAt)))
+        && (existing.quarantinedSince != null
+          || (current <= CHAIN_DROPOUT_POLICY.collapseRatio * existing.baselineUsd
+            && existing.baselineUsd >= CHAIN_DROPOUT_POLICY.minBaselineUsd));
+      if (existing && !(listRows && stale.has(key)) && !publishedRelease) continue;
       stale.delete(key);
-      state.pairs[key] = { assetId, chainLabel: label, ...(chainId ? { chainId } : {}), baselineUsd: current, baselineObservedAt: observedAt, baselineSource: "state", quarantinedSince: null };
+      const confirmedDrop = publishedRelease && current <= CHAIN_DROPOUT_POLICY.collapseRatio * existing.baselineUsd;
+      state.pairs[key] = {
+        assetId, chainLabel: label, ...(chainId ? { chainId } : {}),
+        baselineUsd: current, baselineObservedAt: observedAt, baselineSource: "state",
+        quarantinedSince: null, ...(confirmedDrop ? { releasedAt: observedAt } : {}),
+      };
     }
   }
 }

@@ -92,7 +92,7 @@ Pricing v7.3 adds an exact DefiLlama Plasma contract fallback for the yzUSD pare
 
 Pricing v7.4 switches Initia iUSD to the tracked Circle USDC price after the vault migrated to USDC.inj over Injective IBC. Its catalog parent, peg reference and live price provider align on `usdc-circle`, keeping Circle USDC and Agora AUSD in separate DefiLlama contract-fill lineages. Effective at `2026-11-29 08:30:24 UTC` (`1795941024`), the first `sync-stablecoins` publication carrying the cutover.
 
-Pricing v7.5 adopts DefiLlama's issuer-reconciled DOLA circulating perimeter and adds an exact Ethereum contract quote to Makina dUSD supplemental supply valuation when the ordinary quote is unavailable. The quote retains its upstream clock and must pass symbol, confidence, freshness, fill-default and publication checks. A failed replay-cache read withholds the exact-contract fallback. The provisional v7.5 activation is `2026-11-30 11:30 UTC` (`1796038200`). The [supply contract](supply-snapshot.md#chain-dropout-guard) owns the DOLA release criteria and the historical comparison fence.
+Pricing v7.5 adopts DefiLlama's issuer-reconciled DOLA circulating perimeter and adds an exact Ethereum contract quote to Makina dUSD supplemental supply valuation when the ordinary quote is unavailable. The quote retains its upstream clock and must pass symbol, confidence, freshness, fill-default and publication checks. A failed replay-cache read withholds the exact-contract fallback. The provisional v7.5 activation is `2026-11-30 11:45 UTC` (`1796039100`). The [supply contract](supply-snapshot.md#chain-dropout-guard) owns the DOLA release criteria and the historical comparison fence.
 
 ### Release obligations
 
