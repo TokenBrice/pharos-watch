@@ -8,7 +8,7 @@ import type { CostLineItem, Donation } from "../schema";
 import { makeDonation } from "./funding.test-support";
 
 const COSTS: CostLineItem[] = [
-  { label: "Ike", category: "team", usd_per_month: 1500 },
+  { label: "Contractor", category: "team", usd_per_month: 1500 },
   { label: "Brice", category: "team", usd_per_month: 0, note: "Volunteer" },
   { label: "CoinGecko API", category: "infra", usd_per_month: 129 },
   { label: "Alchemy", category: "infra", usd_per_month: 40 },
@@ -75,16 +75,22 @@ describe("summarizeDonations", () => {
 describe("buildMonthlyFunding", () => {
   const [feb, apr, may] = [1, 3, 4].map((m) => Date.UTC(2026, m, 15) / 1000);
   const costs = { items: COSTS, monthly_totals: [{ month: "2026-02", usd: 1709 }, { month: "2026-04", usd: 1709 }] };
-  const view = (rows: Donation[], max?: number) => buildMonthlyFunding(rows, costs, may, max).map((m) => [m.monthKey, m.communityUsd, m.costUsd, m.isCurrent]);
+  const view = (rows: Donation[], max?: number) => buildMonthlyFunding(rows, costs, may, max).map((m) => [m.monthKey, m.communityUsd, m.revenueUsd, m.costUsd, m.isCurrent]);
 
-  it("lists every month oldest first, each against its own recorded cost, never today's backfilled", () => {
-    expect(view([D(may, "community", 5), D(apr, "community", 100), D(apr, "community", 50, "b"), D(apr, "founder", 999, "f"), D(feb, "community", 25)])).toEqual([
-      ["2026-02", 25, 1709, false],
-      ["2026-03", 0, null, false], // no recorded total: unavailable, not today's cost
-      ["2026-04", 150, 1709, false],
-      ["2026-05", 5, computeCostsTotal(COSTS), true],
+  it("lists every month oldest first, stacking revenue beside donations against each month's own recorded cost", () => {
+    expect(view([D(may, "community", 5), D(may, "revenue", 150, "r"), D(apr, "community", 100), D(apr, "community", 50, "b"), D(apr, "founder", 999, "f"), D(feb, "community", 25)])).toEqual([
+      ["2026-02", 25, 0, 1709, false],
+      ["2026-03", 0, 0, null, false], // no recorded total: unavailable, not today's cost
+      ["2026-04", 150, 0, 1709, false],
+      ["2026-05", 5, 150, computeCostsTotal(COSTS), true],
     ]);
     expect(view([D(feb, "community", 25)], 2).map(([key]) => key)).toEqual(["2026-04", "2026-05"]);
-    expect(view([D(apr, "founder", 999, "f"), D(apr, "revenue", 250, "r")])).toEqual([]);
+    expect(view([D(apr, "founder", 999, "f")])).toEqual([]);
+    expect(view([D(apr, "revenue", 250, "r")])).toEqual([
+      ["2026-04", 0, 250, 1709, false],
+      ["2026-05", 0, 0, computeCostsTotal(COSTS), true],
+    ]);
+    const withCurrentRecorded = { items: COSTS, monthly_totals: [...costs.monthly_totals, { month: "2026-05", usd: 1678.21 }] };
+    expect(buildMonthlyFunding([D(may, "community", 5)], withCurrentRecorded, may)[0].costUsd).toBe(1678.21);
   });
 });

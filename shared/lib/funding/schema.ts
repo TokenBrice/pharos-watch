@@ -61,11 +61,30 @@ const OneTimeCostSchema = z.object({
   label: z.string().min(1),
   usd: NonNegativeFiniteSchema,
   paid_by: z.enum(["founder"]),
+  /** Square vendor mark from `public/media/`, rendered in a circle beside the line. */
+  mark: MediaArtPathSchema.optional(),
+  /** Optional vendor credit displayed beside the payer note. */
+  vendor: z.string().min(1).optional(),
+  vendor_url: z.string().regex(/^https:\/\/\S+$/, "vendor url must be https").optional(),
 }).strict();
+
+/** Ended recurring line item, retained so historical monthly_totals stay explained. */
+const PastCostItemSchema = z.object({
+  label: z.string().min(1),
+  category: CostCategorySchema,
+  usd_per_month: NonNegativeFiniteSchema,
+  from: MonthKeySchema,
+  to: MonthKeySchema,
+  note: z.string().optional(),
+}).strict().refine((item) => item.to >= item.from, {
+  message: "past cost end month must not precede start month",
+  path: ["to"],
+});
 
 export const CostsFileSchema = z.object({
   last_reviewed_at: UnixSecondsSchema,
   items: z.array(CostLineItemSchema),
+  past_items: z.array(PastCostItemSchema).optional(),
   monthly_totals: z.array(MonthlyCostTotalSchema).superRefine((rows, ctx) => {
     rows.forEach((row, index) => {
       if (index > 0 && row.month <= rows[index - 1].month) {

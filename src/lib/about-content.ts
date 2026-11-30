@@ -111,7 +111,6 @@ export const DATA_SOURCE_GROUPS = [
 
 export const TEAM_MEMBERS = [
   { name: "TokenBrice", role: "Creator", imageSrc: "/tokenbrice.png" },
-  { name: "Ike", role: "Champion", imageSrc: "/ike.jpg" },
   { name: "Claude", role: "AI Brainstormer", imageSrc: "/claude.png" },
   { name: "Codex", role: "AI Engineer", imageSrc: "/codex.svg" },
 ] as const satisfies readonly AboutTeamMember[];
@@ -304,7 +303,7 @@ export function getAboutFaqItems({
     {
       question: "Why does Pharos exist?",
       answer:
-        "Pharos is a project by TokenBrice, Ike, Claude, and Codex. It puts the stablecoin data you want to monitor in one place: honest classification, freeze tracking, and a graveyard for the ones that didn't make it.",
+        "Pharos is a project by TokenBrice, Claude, and Codex. It puts the stablecoin data you want to monitor in one place: honest classification, freeze tracking, and a graveyard for the ones that didn't make it.",
     },
     {
       question: "What does Pharos track?",

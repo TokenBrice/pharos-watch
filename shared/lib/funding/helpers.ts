@@ -48,10 +48,14 @@ export interface MonthlyFunding {
   /** "Oct 2026". */
   label: string;
   communityUsd: number;
+  /** Paid partner-key revenue received that month, stacked above donations on the chart. */
+  revenueUsd: number;
   /**
    * Monthly cost published for that month: the recorded `monthly_totals` row
-   * for a closed month, today's line items for the current month. `null` when
-   * a closed month has no recorded total: unavailable, never today's cost.
+   * when present (for closed months, or a current month finalized ahead of a
+   * next-month change), otherwise today's line items for the current month.
+   * `null` when a closed month has no recorded total: unavailable, never
+   * today's cost.
    */
   costUsd: number | null;
   isCurrent: boolean;
@@ -63,10 +67,10 @@ function monthLabel(key: string): string {
 }
 
 /**
- * Community donations per UTC month, oldest first, from the first community
- * donation (or at most `maxMonths` back) through `nowSec`'s month. A month
- * with no donations shows as $0 rather than disappearing; founder and revenue
- * rows never count as community.
+ * Community donations and partner-key revenue per UTC month, oldest first,
+ * from the first non-founder receipt (or at most `maxMonths` back) through
+ * `nowSec`'s month. A month with no receipts shows as $0 rather than
+ * disappearing; founder transfers never enter either series.
  */
 export function buildMonthlyFunding(
   donations: readonly Donation[],
@@ -75,14 +79,16 @@ export function buildMonthlyFunding(
   maxMonths = 12,
 ): MonthlyFunding[] {
   const currentMonth = monthKey(nowSec);
-  const totals = new Map<string, number>();
+  const communityTotals = new Map<string, number>();
+  const revenueTotals = new Map<string, number>();
   let earliest: string | null = null;
   for (const d of donations) {
     requireFinite(d.usd_at_receipt, "donation amount");
-    if (!isCommunityDonation(d)) continue;
+    if (d.kind === "founder") continue;
     const key = monthKey(d.block_timestamp);
     if (key > currentMonth) continue;
     if (earliest === null || key < earliest) earliest = key;
+    const totals = d.kind === "revenue" ? revenueTotals : communityTotals;
     totals.set(key, (totals.get(key) ?? 0) + d.usd_at_receipt);
   }
   if (earliest === null) return [];
@@ -98,8 +104,9 @@ export function buildMonthlyFunding(
     months.push({
       monthKey: key,
       label: monthLabel(key),
-      communityUsd: totals.get(key) ?? 0,
-      costUsd: isCurrent ? currentCost : (recorded.get(key) ?? null),
+      communityUsd: communityTotals.get(key) ?? 0,
+      revenueUsd: revenueTotals.get(key) ?? 0,
+      costUsd: recorded.get(key) ?? (isCurrent ? currentCost : null),
       isCurrent,
     });
     m -= 1;

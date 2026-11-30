@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { CostBreakdown, DonorList, FundingFaq, FundingHero, SupportCtas } from "../funding-page-sections";
 import type { CostLineItem, Donation } from "@shared/lib/funding/schema";
 import type { DonationSummary, MonthlyFunding } from "@shared/lib/funding/helpers";
@@ -10,8 +10,8 @@ const NOW = Math.floor(Date.UTC(2026, 4, 10) / 1000);
 const summary = (patch: Partial<DonationSummary> = {}): DonationSummary => ({
   currentMonthCommunityUsd: 300, currentMonthFounderUsd: 0, lifetimeCommunityUsd: 300, lifetimeFounderUsd: 0, lifetimeCommunityDonorCount: 2, lifetimeRevenueUsd: 0, ...patch,
 });
-const month = (monthKey: string, communityUsd: number, costUsd: number | null, isCurrent = false): MonthlyFunding => ({
-  monthKey, label: new Date(`${monthKey}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), communityUsd, costUsd, isCurrent,
+const month = (monthKey: string, communityUsd: number, costUsd: number | null, isCurrent = false, revenueUsd = 0): MonthlyFunding => ({
+  monthKey, label: new Date(`${monthKey}-01T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" }), communityUsd, revenueUsd, costUsd, isCurrent,
 });
 const MONTHS = [month("2026-03", 80, null), month("2026-04", 427.5, 1710), month("2026-05", 300, 1540, true)];
 const donation = (tx_hash: string, patch: Partial<Donation> = {}): Donation => ({
@@ -33,37 +33,50 @@ describe("FundingHero", () => {
   });
 
   it("keeps a small positive share visible and shows cold-start copy before any donation", () => {
-    const { unmount } = render(<FundingHero summary={summary({ currentMonthCommunityUsd: 1.24 })} months={MONTHS} monthlyCostUsd={1709} founderUsd={0} ledgerUpdatedAt={NOW} />);
+    const { unmount } = render(<FundingHero summary={summary({ currentMonthCommunityUsd: 1.24 })} months={MONTHS} monthlyCostUsd={178} founderUsd={0} ledgerUpdatedAt={NOW} />);
+    // Uses the current month's recorded cost ($1,540) rather than next month's recurring $178.
     expect(heroRows().getByText("<1%")).toBeTruthy();
     unmount();
     render(<FundingHero summary={summary({ currentMonthCommunityUsd: 0, lifetimeCommunityUsd: 0, lifetimeCommunityDonorCount: 0 })} months={[]} monthlyCostUsd={1540} founderUsd={0} ledgerUpdatedAt={NOW} />);
     for (const text of ["Tracking begins", "Be the first", /starts with the first community donation/]) expect(screen.getByText(text)).toBeTruthy();
   });
 
-  it("shows partner-key revenue as its own line, nothing when there is none", () => {
-    const { unmount } = render(<FundingHero summary={summary({ lifetimeRevenueUsd: 250 })} months={MONTHS} monthlyCostUsd={1540} founderUsd={0} ledgerUpdatedAt={NOW} />);
+  it("shows partner-key revenue as its own line and stacks it atop donations in the chart when present", () => {
+    const monthsWithRevenue = [...MONTHS.slice(0, 2), month("2026-05", 50, 200, true, 150)];
+    const { unmount } = render(<FundingHero summary={summary({ lifetimeRevenueUsd: 150 })} months={monthsWithRevenue} monthlyCostUsd={200} founderUsd={0} ledgerUpdatedAt={NOW} />);
     expect(heroRows().getByText("API revenue since launch")).toBeTruthy();
-    expect(heroRows().getByText("$250")).toBeTruthy();
+    expect(heroRows().getByText("$150")).toBeTruthy();
+    expect(screen.getByText("Donations and API revenue by month")).toBeTruthy();
+    const mayRow = within(screen.getByRole("rowheader", { name: "May 2026 (so far)" }).closest("tr")!);
+    for (const text of ["$50", "$150", "$200", "100%"]) expect(mayRow.getByText(text)).toBeTruthy();
     unmount();
     render(<FundingHero summary={summary()} months={MONTHS} monthlyCostUsd={1540} founderUsd={0} ledgerUpdatedAt={NOW} />);
     expect(screen.queryByText("API revenue since launch")).toBeNull();
+    expect(screen.queryByRole("columnheader", { name: "API revenue" })).toBeNull();
   });
 });
 
 describe("CostBreakdown", () => {
   it("splits paid infrastructure by share, keeps $0 lines and one-time spend apart", () => {
     const items: CostLineItem[] = [
-      { label: "Ike", category: "team", usd_per_month: 1500 },
+      { label: "Contractor", category: "team", usd_per_month: 1500 },
       { label: "Brice", category: "team", usd_per_month: 0 },
       { label: "Small", category: "infra", usd_per_month: 0.4 },
       { label: "Big", category: "infra", usd_per_month: 99.6, mark: "/media/big.svg" },
       { label: "Sponsor", category: "infra", usd_per_month: 0, sponsor: { logo: "/media/s.svg", url: "https://s.example", blurb: "Thank you, Sponsor.", announcement: "/blog/s/" } },
     ];
-    render(<CostBreakdown items={items} oneTime={[{ label: "Redesign", usd: 5800, paid_by: "founder" }]} lastReviewedAt={NOW} />);
+    render(
+      <CostBreakdown
+        items={items}
+        oneTime={[{ label: "Redesign", usd: 5800, paid_by: "founder" }]}
+        founderTransfers={[donation("0xfounder", { kind: "founder", display: "tokenbrice.eth", usd_at_receipt: 10000 })]}
+        lastReviewedAt={NOW}
+      />,
+    );
     const share = screen.getByRole("img", { name: /infrastructure cost: Big 100%, Small <1%/ });
     // The sponsored line never reappears as a paid share.
     expect(share.getAttribute("aria-label")).not.toContain("Sponsor");
-    for (const text of ["$100 / month", "$1,500 / month", "$5,800", /Costs reviewed/]) expect(screen.getByText(text)).toBeTruthy();
+    for (const text of ["$100 / month", "$1,500 / month", "$5,800", "$10,000", "Direct treasury transfer", /Costs reviewed/]) expect(screen.getByText(text)).toBeTruthy();
     const free = within(screen.getByText("Covered at no cost").closest("section")!);
     expect(free.getByText("Thank you, Sponsor.")).toBeTruthy();
     expect(free.getByText("Brice")).toBeTruthy();
@@ -99,21 +112,29 @@ describe("DonorList", () => {
     expect(screen.queryByText("$0")).toBeNull();
   });
 
-  it("folds earlier rows and counts the footer in donation rows, not supporters", () => {
-    render(<DonorList donations={Array.from({ length: 25 }, (_, i) => donation(`0x${i}`, { block_timestamp: NOW - i * 60, display: `donor-${i % 10}` }))} lastUpdatedAt={NOW} />);
+  it("folds earlier rows, supports switching to Largest, and counts rows in the footer", () => {
+    const rows = Array.from({ length: 25 }, (_, i) =>
+      donation(`0x${i}`, { block_timestamp: NOW - i * 60, display: `donor-${i}`, usd_at_receipt: i === 20 ? 2500 : 10 }),
+    );
+    render(<DonorList donations={rows} lastUpdatedAt={NOW} />);
     expect(screen.getByText("Show 15 earlier donations")).toBeTruthy();
     expect(screen.getByText("25 donations in the public ledger, newest first.")).toBeTruthy();
     expect(screen.getAllByRole("row")).toHaveLength(27);
+    fireEvent.click(screen.getByRole("button", { name: "Largest" }));
+    expect(screen.getByText("25 donations in the public ledger, largest first.")).toBeTruthy();
+    expect(within(screen.getAllByRole("row")[1]).getByText("donor-20")).toBeTruthy();
   });
 });
 
 describe("SupportCtas and FundingFaq", () => {
-  it("exposes the #direct-wallet anchor and clarifies A/B-grade direct-wallet eligibility", () => {
-    render(<SupportCtas />);
+  it("exposes #direct-wallet with QR, ledger cost anchors, and A/B-grade eligibility", () => {
+    render(<SupportCtas items={[{ label: "CoinGecko API", category: "infra", usd_per_month: 129 }]} />);
     const walletCard = document.getElementById("direct-wallet");
     expect(walletCard).not.toBeNull();
     expect(walletCard!.textContent).toMatch(/A- or B-grade stablecoin/i);
     expect(walletCard!.textContent).toMatch(/not Giveth or ETH/i);
+    expect(screen.getByAltText(/QR code for pharos-watch\.eth/)).toBeTruthy();
+    expect(screen.getByText("1 month of CoinGecko API")).toBeTruthy();
   });
 
   it("renders FundingFaq via the shared FaqSection disclosures with inline API links", () => {

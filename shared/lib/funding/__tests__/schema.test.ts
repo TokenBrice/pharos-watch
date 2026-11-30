@@ -60,38 +60,24 @@ describe("funding schemas", () => {
     })).success).toBe(valid);
   });
 
-  it("rejects mixed-case and malformed sender addresses", () => {
-    expect(DonationSchema.safeParse(makeDonation({ from_address: DONATION.from_address.toUpperCase().replace("0X", "0x") })).success).toBe(false);
-    expect(DonationSchema.safeParse(makeDonation({ from_address: "0xabc" })).success).toBe(false);
-  });
-
-  it("requires a lowercase token address, or null for native assets", () => {
+  it("validates addresses, token_address, amounts, timestamps, chains, and extra fields", () => {
     const native = makeDonation({ asset_symbol: "ETH", token_address: null });
-    expect(DonationSchema.parse(native)).toEqual(native);
-    expect(DonationSchema.safeParse(makeDonation({ token_address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" })).success).toBe(false);
-    const { token_address: _omitted, ...missing } = DONATION;
-    expect(DonationSchema.safeParse(missing).success).toBe(false);
-  });
-
-  it("accepts zero but rejects either negative amount independently", () => {
     const zero = makeDonation({ amount_decimal: 0, usd_at_receipt: 0 });
+    expect(DonationSchema.parse(native)).toEqual(native);
     expect(DonationSchema.parse(zero)).toEqual(zero);
-    expect(DonationSchema.safeParse(makeDonation({ amount_decimal: -1 })).success).toBe(false);
-    expect(DonationSchema.safeParse(makeDonation({ usd_at_receipt: -1 })).success).toBe(false);
-  });
-
-  it("rejects millisecond donation timestamps", () => {
-    expect(() => DonationSchema.parse({
-      ...DONATION,
-      block_timestamp: DONATION.block_timestamp * 1000,
-    })).toThrow();
-  });
-
-  it("rejects NaN donation amounts", () => {
-    expect(() => DonationSchema.parse({
-      ...DONATION,
-      usd_at_receipt: Number.NaN,
-    })).toThrow();
+    const { token_address: _omitted, ...missing } = DONATION;
+    for (const bad of [
+      makeDonation({ from_address: DONATION.from_address.toUpperCase().replace("0X", "0x") }),
+      makeDonation({ from_address: "0xabc" }),
+      makeDonation({ token_address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48" }),
+      missing,
+      makeDonation({ amount_decimal: -1 }),
+      makeDonation({ usd_at_receipt: -1 }),
+      { ...DONATION, block_timestamp: DONATION.block_timestamp * 1000 },
+      { ...DONATION, usd_at_receipt: Number.NaN },
+      { ...DONATION, chain: "not-a-chain" },
+      { ...DONATION, extra: true },
+    ]) expect(DonationSchema.safeParse(bad).success).toBe(false);
   });
 
   it("keeps cost history ordered, sponsorships at $0 and artwork self-hosted", () => {
@@ -104,10 +90,5 @@ describe("funding schemas", () => {
       { items: [{ ...item, usd_per_month: 10 }] },
       { items: [{ label: "V", category: "infra", usd_per_month: 5, mark: "https://cdn.example/v.svg" }] },
     ]) expect(CostsFileSchema.safeParse({ ...costs, ...patch }).success).toBe(false);
-  });
-
-  it("rejects unknown chains and extra fields", () => {
-    expect(() => DonationSchema.parse({ ...DONATION, chain: "not-a-chain" })).toThrow();
-    expect(() => DonationSchema.parse({ ...DONATION, extra: true })).toThrow();
   });
 });

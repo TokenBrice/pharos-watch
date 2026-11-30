@@ -1863,3 +1863,27 @@
     opacity: 1;
   }
 }
+
+/* Theme-paired /funding/ monthly chart series (slate donations, green API revenue, muted red cost). */
+.pharos-funding-donations-fill {
+  background-color: var(--chart-series-slate);
+}
+.pharos-funding-donations-fill-current {
+  background-color: color-mix(in oklab, var(--chart-series-slate) 48%, transparent);
+}
+.pharos-funding-revenue-fill {
+  background-color: var(--chart-series-green);
+}
+.pharos-funding-revenue-fill-current {
+  background-color: color-mix(in oklab, var(--chart-series-green) 72%, transparent);
+}
+.pharos-funding-current-outline {
+  outline: 1px dashed color-mix(in oklab, var(--foreground) 42%, transparent);
+  outline-offset: -1px;
+}
+.pharos-funding-cost-line {
+  border-color: color-mix(in oklab, var(--chart-negative) 78%, transparent);
+}
+.pharos-funding-cost-label {
+  color: var(--state-danger-text);
+}

@@ -28,6 +28,7 @@ export default function FundingPage() {
   const donations = TransferDonationsFileSchema.parse(donationsData);
   const summary = summarizeDonations(donations.donations, BUILD_TIMESTAMP_SEC);
   const months = buildMonthlyFunding(donations.donations, costs, BUILD_TIMESTAMP_SEC);
+  const founderTransfers = donations.donations.filter((donation) => donation.kind === "founder");
   const founderOneTimeUsd = costs.one_time
     .filter((cost) => cost.paid_by === "founder")
     .reduce((sum, cost) => sum + cost.usd, 0);
@@ -47,10 +48,18 @@ export default function FundingPage() {
           months={months}
           monthlyCostUsd={computeCostsTotal(costs.items)}
           founderUsd={summary.lifetimeFounderUsd + founderOneTimeUsd}
+          founderTransferUsd={summary.lifetimeFounderUsd}
+          founderOneTimeUsd={founderOneTimeUsd}
           ledgerUpdatedAt={donations.last_updated_at}
         />
-        <CostBreakdown items={costs.items} oneTime={costs.one_time} lastReviewedAt={costs.last_reviewed_at} />
-        <SupportCtas />
+        <CostBreakdown
+          items={costs.items}
+          pastItems={costs.past_items}
+          oneTime={costs.one_time}
+          founderTransfers={founderTransfers}
+          lastReviewedAt={costs.last_reviewed_at}
+        />
+        <SupportCtas items={costs.items} />
         <DonorList donations={donations.donations} lastUpdatedAt={donations.last_updated_at} />
         <FundingFaq />
       </div>
