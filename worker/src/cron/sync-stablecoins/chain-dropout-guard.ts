@@ -362,7 +362,10 @@ export async function guardChainDropouts(input: {
     }
     // A stale pair (see `staleKeys`) is no baseline: relearn it from this row before any comparison,
     // or drop it when the row is absent or unobserved.
-    for (const key of staleKeys) if (state.pairs[key]?.assetId === meta.id && !groups.has(JSON.parse(key)[1])) delete state.pairs[key];
+    for (const key of staleKeys) if (state.pairs[key]?.assetId === meta.id && !groups.has(JSON.parse(key)[1])) {
+      delete state.pairs[key];
+      if (fillDefaultAssets.has(asset)) conservation.get(asset)!.vettedComplete = false;
+    }
     const canonical = canonicalizeChainCirculating(rows);
     for (const [identity, group] of groups) {
       const label = group.labels[0];
@@ -401,7 +404,7 @@ export async function guardChainDropouts(input: {
       if ((baseline == null && observation.current == null)
         || (fillDefaultAssets.has(asset) && !flagged)) totals.vettedComplete = false;
       else totals.vettedTotal += baseline ?? observation.current!;
-      if (!flagged && observation.current != null && baseline != null && observation.current > baseline) {
+      if (!flagged && !fillDefaultAssets.has(asset) && observation.current != null && baseline != null && observation.current > baseline) {
         totals.gains += observation.current - baseline;
       }
       conservation.set(asset, totals);
@@ -671,12 +674,20 @@ export async function guardChainDropouts(input: {
       } else {
         const carriedClockSec = Math.min(...carriedClocks);
         asset.supplyObservedAt = carriedClockSec;
-        if (carryExpired || (ambiguous && heldTotal == null) || (!vettedComplete && fillDefaultAssets.has(asset))) {
+        const listCarryTotal = (asset.circulating![pegKey] ?? 0) + deficit;
+        const carriedTotal = ambiguous ? heldTotal : listCarryTotal;
+        const expectedVettedTotal = repairs.reduce((sum, candidate) => sum + candidate.evidence.repairedCurrentUsd!, 0)
+          + unrepaired.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd, 0);
+        const fillDefaultCarryInvalid = fillDefaultAssets.has(asset)
+          && (!vettedComplete
+            || repairs.some((candidate) => candidate.evidence.resolution !== "onchain-total-supply")
+            || (!ambiguous && Math.abs(listCarryTotal - expectedVettedTotal) > 0.01));
+        if (carryExpired || carriedTotal == null || fillDefaultCarryInvalid) {
           asset.circulating = {};
           status = "unavailable";
           result.unavailableAssetIds.push(String(asset.id));
         } else {
-          asset.circulating![pegKey] = ambiguous ? heldTotal! : (asset.circulating![pegKey] ?? 0) + deficit;
+          asset.circulating![pegKey] = carriedTotal;
           status = "quarantined";
           for (const candidate of unrepaired) {
             candidate.evidence.resolution = "carried-baseline";
