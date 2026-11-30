@@ -379,7 +379,7 @@ export async function guardChainDropouts(input: {
           }
         } else Object.assign(previous, { baselineUsd: observation.current, baselineObservedAt: now });
       }
-      const baseline = previous?.baselineUsd ?? observation.circulatingPrevDay;
+      const baseline = previous?.baselineUsd ?? (fillDefaultAssets.has(asset) ? undefined : observation.circulatingPrevDay);
       const baselineSource = previous ? "state" : "list-prev-day";
       const pair: PairState = previous ?? { assetId: meta.id, chainLabel: label, ...(group.chainId ? { chainId: group.chainId } : {}), baselineUsd: baseline ?? 0, baselineObservedAt: Math.max(0, now - 86400), baselineSource, quarantinedSince: null };
       const reviewed = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((entry) => entry.assetId === meta.id && entry.chainId === group.chainId
@@ -397,10 +397,9 @@ export async function guardChainDropouts(input: {
       }
       const flagged = baseline != null && baseline >= CHAIN_DROPOUT_POLICY.minBaselineUsd && (observation.current == null || observation.current <= CHAIN_DROPOUT_POLICY.collapseRatio * baseline);
       const totals = conservation.get(asset)!;
-      // Missing observations and unflagged material fill-rescaled legs cannot support a vetted total.
+      // Missing observations and unflagged fill-rescaled legs cannot support a vetted total.
       if ((baseline == null && observation.current == null)
-        || (fillDefaultAssets.has(asset) && !flagged && observation.current != null
-          && observation.current >= CHAIN_DROPOUT_POLICY.minBaselineUsd)) totals.vettedComplete = false;
+        || (fillDefaultAssets.has(asset) && !flagged)) totals.vettedComplete = false;
       else totals.vettedTotal += baseline ?? observation.current!;
       if (!flagged && observation.current != null && baseline != null && observation.current > baseline) {
         totals.gains += observation.current - baseline;

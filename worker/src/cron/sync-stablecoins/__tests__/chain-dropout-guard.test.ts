@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
-import { CHAIN_META } from "@shared/types/chain-identity";
+import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { aggregateChains } from "@shared/lib/chains/aggregator";
 import { chainCirculatingForDisplay } from "@shared/lib/chains/circulating";
@@ -148,19 +148,18 @@ describe("chain dropout guard", () => {
     ["doc-money-on-chain", ["Rootstock"], 2_300_000, false, false, true],
     ["nusd-nexus", ["Ethereum"], 1_360_000, false, false, true],
     ["usdnr-nerona", ["Fluent"], 1_280_000, false, false, true],
-  ] as const)("rejects fill-rescaled %s (%s) while preserving bounded guard carry", async (id, labels, baseline, native, admitted, carried) => {
+  ] as const)("rejects fill-rescaled %s (%s) while preserving bounded guard carry", async (id, labels, baselineUsd, native, admitted, carried) => {
     const current = native ? 6345.816067559877 : 50;
     const nativeUsd = 114853902.359254;
-    const asset: PeggedAsset = {
-      ...usdg(), id, price: native ? null : 1, priceListFillDefault: fillDefault(),
-      circulating: { peggedUSD: current * labels.length },
-      chainCirculating: Object.fromEntries(labels.map((label) => [label, leg(current, baseline)])),
-    };
+    const asset = usdAsset(current * labels.length, Object.fromEntries(labels.map((label) => [label, leg(current, baselineUsd)])), id);
+    asset.price = native ? null : 1;
+    asset.priceListFillDefault = fillDefault();
     const incoming = structuredClone(asset);
     if (native) mocks.solana.mockResolvedValue(114853902359254n);
-    if (!carried) mocks.chart.mockResolvedValue(chartPoint(baseline, NOW));
-    const result = await runGuard(asset, { chainRpcs: buildChainRpcs("test-placeholder") });
-    expect(currentSupply(asset)).toBe(carried ? baseline : admitted ? nativeUsd : null);
+    if (!carried) mocks.chart.mockResolvedValue(chartPoint(baselineUsd, NOW));
+    const state = savedState(id, ...labels.map((label) => baseline(resolveChainId(label)!, baselineUsd, NOW - DAY)));
+    const result = await runGuard(asset, { state, chainRpcs: buildChainRpcs("test-placeholder") });
+    expect(currentSupply(asset)).toBe(carried ? baselineUsd : admitted ? nativeUsd : null);
     expect(result.unavailableAssetIds).toEqual(admitted || carried ? [] : [id]);
     expect(asset.supplyRestored).toBe(carried ? true : undefined);
     if (admitted) expect(asset.supplyChainGuard?.status).toBe("repaired");
@@ -1111,10 +1110,10 @@ describe("chain dropout guard", () => {
   });
 
   it("retains DOLA's baseline until a clean reviewed observation at or after cutover", async () => {
-    const cut = Date.parse("2026-11-30T10:00:00Z") / 1000, id = "dola-inverse-finance", key = pairKey(id, "ethereum");
+    const cut = Date.parse("2026-11-30T10:30:00Z") / 1000, id = "dola-inverse-finance", key = pairKey(id, "ethereum");
     const rev = 54_651_778.12742587, bUsd = 130_460_982.0642948, oUsd = 2_420_145.87257413;
-    const base = { baselineUsd: bUsd, baselineObservedAt: 1795892429, quarantinedSince: 1795893335 };
-    const st = savedState(id, baseline("ethereum", bUsd, base.baselineObservedAt, base.quarantinedSince));
+    const base = baseline("ethereum", bUsd, 1795892429, 1795893335);
+    const st = savedState(id, base);
     const cp = () => structuredClone(st);
     const dola = (cur: number) => usdAsset(cur + oUsd, { Ethereum: leg(cur, bUsd), Base: { current: oUsd } }, id);
     const held = (a: PeggedAsset, r: SupplyChainGuardResult) => {
@@ -1145,14 +1144,14 @@ describe("chain dropout guard", () => {
     }
   });
 
-  it("withholds a fill-default chain after its stale baseline is dropped, then accepts clean supply", async () => {
+  it.each([{ current: 1e6 }, { current: 999_999 }, leg(1e6, 4e6)])("withholds fill-default SOFID, then accepts clean supply (%#)", async (second) => {
     const id = "sofid-sofi", ethereum = pairKey(id, "ethereum"), base = pairKey(id, "base");
-    const row = (eth: number, baseUsd: number) => usdAsset(eth + baseUsd, { Ethereum: { current: eth }, Base: { current: baseUsd } }, id);
     let state = savedState(id, baseline("ethereum", 9e8, NOW - 8 * DAY), baseline("base", 10e6, NOW));
     let previousAssetsById = new Map<string, PeggedAsset>();
-    for (const now of [NOW, NOW + 900]) {
-      const asset = { ...row(1e6, 3e6), priceListFillDefault: fillDefault(0.49) };
-      const result = await runGuard(asset, { now, state, previousAssetsById });
+    for (const [index, Ethereum] of [{ current: 1e6 }, second].entries()) {
+      const asset = usdAsset(Ethereum.current + 3e6, { Ethereum, Base: { current: 3e6 } }, id);
+      asset.priceListFillDefault = fillDefault(0.49);
+      const result = await runGuard(asset, { now: NOW + index * 900, state, previousAssetsById });
       expectFillWithheld(asset, result);
       expect(asset.supplyChainGuard).toMatchObject({ status: "unavailable", chains: [{ chainId: "base", resolution: "unavailable" }] });
       expect(result.state.pairs[ethereum]).toBeUndefined();
@@ -1160,7 +1159,7 @@ describe("chain dropout guard", () => {
       state = result.state;
       previousAssetsById = previousAsset(asset);
     }
-    const clean = row(4e5, 10e6);
+    const clean = usdAsset(10.4e6, { Ethereum: { current: 4e5 }, Base: { current: 10e6 } }, id);
     const result = await runGuard(clean, { now: NOW + 1800, state, previousAssetsById });
     expect(result).toMatchObject({ flagged: 0, quarantinedAssetIds: [], unavailableAssetIds: [] });
     expect(currentSupply(clean)).toBe(10.4e6);
