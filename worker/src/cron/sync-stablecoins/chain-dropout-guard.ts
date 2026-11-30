@@ -370,10 +370,14 @@ export async function guardChainDropouts(input: {
       const key = pairKey(meta.id, identity);
       let previous: PairState | undefined = state.pairs[key];
       if (previous && staleKeys.has(key)) {
-        if (observation.current == null) {
+        if (observation.current == null || fillDefaultAssets.has(asset)) {
           delete state.pairs[key];
           previous = undefined;
-        } else if (!fillDefaultAssets.has(asset)) Object.assign(previous, { baselineUsd: observation.current, baselineObservedAt: now });
+          if (fillDefaultAssets.has(asset)) {
+            conservation.get(asset)!.vettedComplete = false;
+            continue;
+          }
+        } else Object.assign(previous, { baselineUsd: observation.current, baselineObservedAt: now });
       }
       const baseline = previous?.baselineUsd ?? observation.circulatingPrevDay;
       const baselineSource = previous ? "state" : "list-prev-day";
