@@ -3,10 +3,10 @@
     "version": "7.5",
     "title": "DOLA circulating perimeter and Makina dUSD supply valuation",
     "date": "2026-11-30",
-    "effectiveAt": 1796025600,
+    "effectiveAt": 1796030100,
     "summary": "Adopts DefiLlama's issuer-reconciled DOLA circulating perimeter and adds the exact Ethereum dUSD contract quote to supplemental supply intake.",
     "impact": [
-      "DefiLlama excludes unborrowed FiRM liquidity, anDOLA and Fed farmer balances. A dated asset-scoped perimeter change releases the gross-supply baseline and withholds comparisons spanning the cutover. The admitted DefiLlama list value keeps its original USD basis.",
+      "DefiLlama excludes unborrowed FiRM liquidity, anDOLA and Fed farmer balances. The asset-scoped cutover releases the gross-supply baseline when Ethereum's observed supply falls within the reviewed range and withholds comparisons spanning the cutover. The admitted DefiLlama list value keeps its original USD basis.",
       "When the ordinary supplemental quote is unavailable, Makina dUSD can value its on-chain stock with a dated exact Ethereum contract quote. Existing symbol, confidence, freshness, fill-default and publication validation gates apply. A failed replay-cache read withholds the exact-contract fallback."
     ],
     "commits": [],

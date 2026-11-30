@@ -1168,22 +1168,36 @@ describe("chain dropout guard", () => {
     }
   });
 
-  it("releases DOLA's gross-issued baseline at the reviewed circulating cutover", async () => {
-    const cutover = Date.parse("2026-11-30T08:00:00Z") / 1000;
+  it.each([
+    { current: 54_651_778.12742587, offset: -1, released: false },
+    { current: 0, offset: 0, released: false },
+    { current: 30_000_000, offset: 0, released: false },
+    { current: 64_000_000, offset: 0, released: false },
+    { current: 54_651_778.12742587, offset: 0, released: true },
+  ])("checks DOLA's cutover clock and Ethereum observation ($current at offset $offset)", async ({ current, offset, released }) => {
+    const cutover = Date.parse("2026-11-30T09:15:00Z") / 1000;
+    const now = cutover + offset;
     const baselineUsd = 130_460_982.0642948;
-    const current = 54_651_778.12742587;
+    const quarantinedSince = 1795893335;
+    const otherChainsUsd = 2_420_145.87257413;
     const asset: PeggedAsset = {
-      ...usdg(), id: "dola-inverse-finance", circulating: { peggedUSD: 57_071_924 },
-      chainCirculating: { Ethereum: leg(current, baselineUsd) },
+      ...usdg(), id: "dola-inverse-finance", circulating: { peggedUSD: current + otherChainsUsd },
+      chainCirculating: { Ethereum: leg(current, baselineUsd), Base: { current: otherChainsUsd } },
     };
-    const result = await runGuard(asset, { now: cutover, state: savedState(asset.id, {
+    const result = await runGuard(asset, { now, state: savedState(asset.id, {
       chainId: "ethereum", chainLabel: "Ethereum", baselineUsd, baselineObservedAt: 1795892429,
-      quarantinedSince: 1795893335,
+      quarantinedSince,
     }) });
-    expect(result.quarantinedAssetIds).toEqual([]);
-    expect(asset.chainCirculating!.Ethereum).toMatchObject({ current, circulatingPrevDay: null });
-    expect(getCirculatingRawOrNull(asset)).toBe(57_071_924);
-    expect(getPrevDayRawOrNull(asset)).toBeNull();
+    const pair = result.state.pairs[JSON.stringify([asset.id, "ethereum"])];
+    expect(result.quarantinedAssetIds).toEqual(released ? [] : [asset.id]);
+    expect(pair).toMatchObject({ baselineUsd: released ? current : baselineUsd, quarantinedSince: released ? null : quarantinedSince });
+    expect(pair.releasedAt).toBe(released ? now : undefined);
+    expect(getCirculatingRawOrNull(asset)).toBeCloseTo((released ? current : baselineUsd) + otherChainsUsd);
+    if (released) {
+      expect(asset.chainCirculating!.Ethereum).toMatchObject({ current, circulatingPrevDay: null });
+      expect(getPrevDayRawOrNull(asset)).toBeNull();
+      expect(asset.supplyChainGuard).toBeUndefined();
+    }
   });
 
   it.each([[3, 0, {}, 2], [8, 0, {}, 1], [8, 0, { releasedAt: 1 }, 2], [5, 3, {}, 2], [9, -9, {}, 2], [8, 0, {}, 2, 9e8], [8, 0, {}, 2, 0, "usdg-paxos"]])("list scope, stale pairs %#", async (a, i, x, n, p = 0, id = "sofid-sofi") => {

@@ -417,7 +417,9 @@ export async function guardChainDropouts(input: {
       result.flagged++;
       pair.quarantinedSince ??= now;
       state.pairs[key] = pair;
-      if (reviewed?.policy === "accept-observed-collapse" && observation.current != null) {
+      if (reviewed?.policy === "accept-observed-collapse" && observation.current != null
+        && (!reviewed.reviewedChainUsdRange || (observation.current >= reviewed.reviewedChainUsdRange[0]
+          && observation.current <= reviewed.reviewedChainUsdRange[1]))) {
         pair.baselineUsd = observation.current;
         pair.baselineObservedAt = now;
         pair.quarantinedSince = null;

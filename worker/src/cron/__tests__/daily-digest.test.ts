@@ -747,6 +747,26 @@ describe("market and risk collectors", () => {
     expect((await colMovers(ctx)).value.biggestSupplyChange).toBeNull();
   });
 
+  it("withholds velocity when yesterday's checkpoint is at or after today's pre-midnight observation", async () => {
+    const today = ctxFor([]).todayTs;
+    const rows = [[today, today - 600, 101e9], [today - 86400, today - 60, 110e9], [today - 7 * 86400, today - 7 * 86400, 100e9]]
+      .map(([snapshot_date, observedAt, quantity]) => ({
+        stablecoin_id: "usdt-tether", snapshot_date, circulating_usd: quantity, circulating_native: quantity,
+        valuation_price_usd: 1, valuation_observed_at_sec: observedAt,
+        supply_provenance: js({ supplySource: "defillama", supplyObservedAt: observedAt, supplyChainGuard: null }),
+      }));
+    const ctx = ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]);
+    ctx.coreAggregateStablecoinAssets = ctx.coreAggregateStablecoinAssets.filter(({ id }) => id === "usdt-tether");
+
+    const result = await colMovers(ctx);
+    expect(result.degradedReasons).toEqual([]);
+    expect(result.value.supplyChanges7d).toMatchObject([{ change7d: 1e9, quantityEvidence: { basis: "native-quantity" } }]);
+    expect(result.value.supplyVelocity).toBeUndefined();
+
+    rows[1].supply_provenance = rows[0].supply_provenance;
+    expect((await colMovers(ctx)).value.supplyVelocity).toBeUndefined();
+  });
+
   it("covers velocity and silent collector failures", async () => {
     const now = ctxFor([]).todayTs, rows = [[0, 101.4e9], [1, 101.35e9], [7, 100e9]].map(([d, q]) => ({ stablecoin_id: "usdt-tether", snapshot_date: now - d * 86_400, circulating_native: q, supply_provenance: js({ supplySource: "defillama", supplyObservedAt: now - d * 86_400, supplyChainGuard: null }), valuation_price_usd: 1, valuation_observed_at_sec: now }));
     expect((await colMovers(ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]))).value.supplyVelocity).toEqual([expect.objectContaining({ coin: "USDT", signal: "decelerating", quantityEvidence: expect.objectContaining({ basis: "native-quantity" }) })]);
