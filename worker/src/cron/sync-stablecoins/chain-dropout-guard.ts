@@ -65,6 +65,8 @@ const PairStateSchema = z.object({
   // `null`: no complete coherent total was available when attribution became ambiguous (R1), so a
   // material drop publishes unavailable supply rather than a partial sum.
   heldTotalUsd: z.number().finite().nonnegative().nullable().optional(),
+  // An incomplete fill-default perimeter stays blocked until a clean observation or complete native replacement.
+  fillDefaultCarryBlocked: z.literal(true).optional(),
 }).strict();
 export const ChainDropoutStateSchema = z.object({ version: z.literal(1), pairs: z.record(z.string(), PairStateSchema) }).strict();
 export type ChainDropoutState = z.infer<typeof ChainDropoutStateSchema>;
@@ -241,6 +243,8 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
     const listRows = !previous.supplyRestored && ["defillama", "defillama-chain-repair", "coingecko-gap-fill"].includes(previous.supplySource ?? "defillama");
     if (guard) {
       const heldTotal = guard.concurrentGainUsd != null && guard.status === "quarantined" ? getCirculatingRawOrNull(previous) : null;
+      const fillDefaultCarryBlocked = guard.status === "unavailable" && previous.supplyUnavailableReason === "supply-chain-dropout"
+        && getCirculatingRawOrNull(previous) == null;
       for (const chain of guard.chains) {
         const key = pairKey(assetId, chain.chainId ?? `label:${chain.chainLabel}`);
         if (state.pairs[key] && !stale.delete(key)) continue;
@@ -259,6 +263,7 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
             quarantinedSince: chain.reviewedExclusion?.quarantinedSince ?? guard.quarantinedSince ?? now,
             ...(guard.concurrentGainUsd != null ? { ambiguousSince: guard.quarantinedSince ?? now } : {}),
             ...(guard.concurrentGainUsd != null ? { heldTotalUsd: heldTotal } : {}),
+            ...(fillDefaultCarryBlocked ? { fillDefaultCarryBlocked: true } : {}),
           };
       }
     }
@@ -341,6 +346,9 @@ export async function guardChainDropouts(input: {
     if (getCirculatingRawOrNull(asset) == null) continue;
     if (meta.flags.pegCurrency === "USD" && asset.priceListFillDefault
       && asset.priceListFillDefault.value < FIXED_PEG_SEVERE_DOWNSIDE_RATIO) fillDefaultAssets.set(asset, getCirculatingRawOrNull(asset)!);
+    if (!fillDefaultAssets.has(asset)) {
+      for (const pair of Object.values(state.pairs)) if (pair.assetId === meta.id) delete pair.fillDefaultCarryBlocked;
+    }
     conservation.set(asset, { gains: 0, vettedTotal: 0, vettedComplete: true });
     const rows = asset.chainCirculating ?? (asset.chainCirculating = {});
     const groups = new Map<string, { chainId?: string; labels: string[] }>();
@@ -484,6 +492,7 @@ export async function guardChainDropouts(input: {
     asset.supplyChainGuard = { reason: "supply-chain-dropout", status: "repaired", chains: affected.map((entry) => entry.evidence) };
     for (const pair of Object.values(state.pairs)) {
       if (pair.assetId !== candidate.state.assetId) continue;
+      delete pair.fillDefaultCarryBlocked;
       const row = rows.find((value) => value.chainId === pair.chainId);
       if (!row) continue;
       pair.baselineUsd = row.current;
@@ -680,6 +689,7 @@ export async function guardChainDropouts(input: {
           + unrepaired.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd, 0);
         const fillDefaultCarryInvalid = fillDefaultAssets.has(asset)
           && (!vettedComplete
+            || unrepaired.some((candidate) => candidate.state.fillDefaultCarryBlocked)
             || repairs.some((candidate) => candidate.evidence.resolution !== "onchain-total-supply")
             || (!ambiguous && Math.abs(listCarryTotal - expectedVettedTotal) > 0.01));
         if (carryExpired || carriedTotal == null || fillDefaultCarryInvalid) {
@@ -741,13 +751,14 @@ export async function guardChainDropouts(input: {
       row.circulatingPrevMonth = null;
     }
     if (asset.supplyChainGuard?.status === "quarantined" && asset.supplyRestored && getCirculatingRawOrNull(asset) != null) continue;
-    const nativeComplete = nativeRecovered.has(asset) || (rows.length > 0 && rows.every(([label, row]) =>
+    const affected = candidates.filter((candidate) => candidate.asset === asset);
+    const nativeComplete = nativeRecovered.has(asset) || (rows.length > 0
+      && !affected.some((candidate) => candidate.state.fillDefaultCarryBlocked) && rows.every(([label, row]) =>
       asset.supplyChainGuard?.chains.some((chain) => chain.chainLabel === label && chain.resolution === "onchain-total-supply"
         && chain.repairedCurrentUsd != null && chain.repairedCurrentUsd === normalizeChainSupplyValue(row.current)))
       && Math.abs(rows.reduce((sum, [, row]) => sum + normalizeChainSupplyValue(row.current)!, 0) - getCirculatingRawOrNull(asset)!) <= 0.01);
     if (nativeComplete) continue;
     // A reviewed census may lose a small leg; publish only its native remainder, never the rescaled list residue.
-    const affected = candidates.filter((candidate) => candidate.asset === asset);
     const native = affected.filter((candidate) => candidate.evidence.resolution === "onchain-total-supply");
     const missing = affected.filter((candidate) => !candidate.resolved);
     const meta = ACTIVE_META_BY_ID.get(String(asset.id));
@@ -774,6 +785,9 @@ export async function guardChainDropouts(input: {
     }
     asset.circulating = {};
     for (const [, row] of rows) row.current = null;
+    if (!conservation.get(asset)!.vettedComplete) {
+      for (const pair of Object.values(state.pairs)) if (pair.assetId === String(asset.id)) pair.fillDefaultCarryBlocked = true;
+    }
     delete asset.supplyRestored;
     delete asset.supplyObservedAt;
     asset.supplyUnavailableReason = "supply-chain-dropout";
