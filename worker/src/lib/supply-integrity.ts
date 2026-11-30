@@ -70,6 +70,47 @@ export const REVIEWED_SUPPLY_VALUE_REBASELINES: readonly ReviewedSupplyValueReba
     ],
     reason: "The Morpho vault withdrawal on 2026-11-25 at 12:32:35 UTC paid 527,373.44 PYUSD and burned 524,312.35 shares. At Ethereum block 26,515,221, totalAssets read 197,374.48 PYUSD worth $197,379.81 at $1.000027 per PYUSD.",
   },
+  {
+    stablecoinId: "gtusdtp-gauntlet",
+    baselineUsd: 1_016_375.97,
+    reviewedAt: Date.UTC(2026, 10, 30, 7, 19) / 1000,
+    expiresAt: Date.UTC(2026, 11, 14, 7, 19) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26526451",
+      "https://etherscan.io/token/0xf3557ad5e984211ac8a0874a670344f2c3376471",
+      "https://app.morpho.org/ethereum/vault/0xf3557ad5e984211ac8a0874a670344f2c3376471",
+    ],
+    reason: "Ethereum block 26,526,451 confirms 986,318.033143897907074648 issued vault shares. The observed $1.0304748943353939 quote values the stock at $1,016,375.97. Vault totalAssets at block 26,526,483 independently reads 1,017,131.447275 USDT, consistent with that level.",
+  },
+  {
+    stablecoinId: "sbc-brale",
+    baselineUsd: 8_753_535.60,
+    reviewedAt: Date.UTC(2026, 10, 30, 7, 19) / 1000,
+    expiresAt: Date.UTC(2026, 11, 14, 7, 19) / 1000,
+    evidenceUrls: [
+      "https://stablecoins.llama.fi/stablecoin/324",
+      "https://explorer.solana.com/block/474342175",
+      "https://explorer.solana.com/block/474742537",
+      "https://explorer.solana.com/block/475674535",
+      "https://explorer.solana.com/address/DBAzBUXaLj1qANCseUPZz4sp9F8d2sc78C4vKjhbTGMA",
+      "https://brale.network/guide",
+    ],
+    reason: "The Solana mint held 15,919,876.035730852 SBC at archived slot 474,342,175 and 6,194,235.175730852 at archived slot 474,742,537, confirming the stock reduction. It now reads 5,811,178.785730852 at finalized slot 475,674,535. Direct reads across all 11 listed chains sum to 8,760,671.92 SBC, worth $8.75M at the observed $0.9991854142999467 price and consistent with DefiLlama's $8.77M list.",
+  },
+  {
+    stablecoinId: "dola-inverse-finance",
+    baselineUsd: 57_048_227.13,
+    reviewedAt: Date.UTC(2026, 10, 30, 7, 22) / 1000,
+    expiresAt: Date.UTC(2026, 11, 14, 7, 22) / 1000,
+    evidenceUrls: [
+      "https://etherscan.io/block/26526483",
+      "https://www.inverse.finance/api/dola/circulating-supply-evolution",
+      "https://github.com/DefiLlama/peggedassets-server/pull/1034",
+      "https://github.com/DefiLlama/peggedassets-server/pull/1036",
+      "https://stablecoins.llama.fi/stablecoin/15",
+    ],
+    reason: "At Ethereum block 26,526,483, 133,493,118.240939 DOLA issued less 75,746,448.302528 in FiRM markets and 420,797.318804 in anDOLA leaves 57,325,872.619606 DOLA, matching Inverse's circulating endpoint. DefiLlama's corrected list reports $57,048,227.13 across chains. The earlier $132.88M publication counted idle inventory.",
+  },
 ];
 
 export interface ReviewedSupplyCarry {

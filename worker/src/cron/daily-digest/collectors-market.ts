@@ -453,7 +453,7 @@ export async function collectNativeSupplyMovers(ctx: CollectorContext): Promise<
       const week = history?.get(weekAgo);
       if (!hasComparableSupplyPerimeter(coin.id, ctx.todayTs, weekAgo)) continue;
       const current = supplyMoverCheckpoint(today, ctx.nowSec);
-      const weekCheckpoint = supplyMoverCheckpoint(week, ctx.nowSec - 7 * DAY_SECONDS);
+      const weekCheckpoint = supplyMoverCheckpoint(week, ctx.nowSec);
       const price = today?.valuation_price_usd;
       const priceAt = today?.valuation_observed_at_sec;
       if (current === null || weekCheckpoint === null ||
@@ -481,7 +481,7 @@ export async function collectNativeSupplyMovers(ctx: CollectorContext): Promise<
 
       const yesterdayRow = history?.get(yesterday);
       if (!top10.has(coin.id) || !hasComparableSupplyPerimeter(coin.id, ctx.todayTs, yesterday)) continue;
-      const dayAgo = supplyMoverCheckpoint(yesterdayRow, ctx.nowSec - DAY_SECONDS);
+      const dayAgo = supplyMoverCheckpoint(yesterdayRow, ctx.nowSec);
       if (dayAgo === null) continue;
       const velocityEvidence = quantityEvidence && dayAgo ? { ...quantityEvidence, dayAgo } : undefined;
       const change7d = velocityEvidence ? weeklyChange : legacyUsdDelta(today?.circulating_usd, week?.circulating_usd);

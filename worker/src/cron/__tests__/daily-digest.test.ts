@@ -709,6 +709,33 @@ describe("market and risk collectors", () => {
     expect(r.value).toStrictEqual({ biggestSupplyChange: null, supplyChanges7d: [] }); expect(r.degradedReasons).toEqual(["supply-movers-unavailable"]);
   });
 
+  it("uses complete historical UTC buckets even when their checkpoints were recorded after the digest hour", async () => {
+    const ctx = ctxFor([]);
+    const today = ctx.todayTs;
+    const nowSec = today + 8 * 3600 + 5 * 60;
+    const rows = [[0, 110e9, 60], [1, 101e9, 20 * 3600], [7, 100e9, 14 * 3600]].map(([days, quantity, offset]) => {
+      const snapshot_date = today - days * 86400;
+      const observedAt = snapshot_date + offset;
+      return { stablecoin_id: "usdt-tether", snapshot_date, circulating_native: quantity,
+        valuation_price_usd: 1, valuation_observed_at_sec: observedAt,
+        supply_provenance: js({ supplySource: "defillama", supplyObservedAt: observedAt, supplyChainGuard: null }) };
+    });
+    const replay = {
+      ...ctx, nowSec,
+      db: mockD1([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]),
+      coreAggregateStablecoinAssets: ctx.coreAggregateStablecoinAssets.filter(({ id }) => id === "usdt-tether"),
+    };
+    const result = await colMovers(replay);
+    expect(result.degradedReasons).toEqual([]);
+    expect(result.value.biggestSupplyChange).toMatchObject({
+      changeUsd: 10e9, quantityEvidence: { weekAgo: { observedAt: today - 7 * 86400 + 14 * 3600 } },
+    });
+    expect(result.value.supplyVelocity).toMatchObject([{ change1d: 9e9, signal: "accelerating" }]);
+
+    rows[2].supply_provenance = js({ supplySource: "defillama", supplyObservedAt: rows[2].snapshot_date + 86400 });
+    expect((await colMovers(replay)).degradedReasons).toEqual(["supply-movers-unavailable"]);
+  });
+
   it("uses the paired pre-midnight valuation for weekly supply and daily velocity", async () => {
     const today = ctxFor([]).todayTs, rows = [[0, 110e9], [1, 101e9], [7, 100e9]].map(([d, q]) => { const dt = today - d * 86_400, at = dt + (d === 0 ? -15 : 10); return { stablecoin_id: "usdt-tether", snapshot_date: dt, circulating_native: q, valuation_price_usd: 1, valuation_observed_at_sec: at, supply_provenance: js({ supplySource: "coingecko-fallback", supplyObservedAt: at, supplyChainGuard: null }) }; });
     const ctx = ctxFor([{ match: "FROM supply_history WHERE stablecoin_id IN", rows }]);

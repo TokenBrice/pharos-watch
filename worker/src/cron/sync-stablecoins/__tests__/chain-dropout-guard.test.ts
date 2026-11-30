@@ -1168,6 +1168,24 @@ describe("chain dropout guard", () => {
     }
   });
 
+  it("releases DOLA's gross-issued baseline at the reviewed circulating cutover", async () => {
+    const cutover = Date.parse("2026-11-30T08:00:00Z") / 1000;
+    const baselineUsd = 130_460_982.0642948;
+    const current = 54_651_778.12742587;
+    const asset: PeggedAsset = {
+      ...usdg(), id: "dola-inverse-finance", circulating: { peggedUSD: 57_071_924 },
+      chainCirculating: { Ethereum: leg(current, baselineUsd) },
+    };
+    const result = await runGuard(asset, { now: cutover, state: savedState(asset.id, {
+      chainId: "ethereum", chainLabel: "Ethereum", baselineUsd, baselineObservedAt: 1795892429,
+      quarantinedSince: 1795893335,
+    }) });
+    expect(result.quarantinedAssetIds).toEqual([]);
+    expect(asset.chainCirculating!.Ethereum).toMatchObject({ current, circulatingPrevDay: null });
+    expect(getCirculatingRawOrNull(asset)).toBe(57_071_924);
+    expect(getPrevDayRawOrNull(asset)).toBeNull();
+  });
+
   it.each([[3, 0, {}, 2], [8, 0, {}, 1], [8, 0, { releasedAt: 1 }, 2], [5, 3, {}, 2], [9, -9, {}, 2], [8, 0, {}, 2, 9e8], [8, 0, {}, 2, 0, "usdg-paxos"]])("list scope, stale pairs %#", async (a, i, x, n, p = 0, id = "sofid-sofi") => {
     const row = (c = 0, k = id) => ({ ...usdg(), id: k, chainCirculating: { Ethereum: leg(c, 5e6) } });
     const state = savedState(id, baseline("ink", 1, NOW + i * DAY), { ...baseline("ethereum", 9e8, NOW - a * DAY), ...x });
