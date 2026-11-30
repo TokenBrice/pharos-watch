@@ -4,12 +4,12 @@ import {fileURLToPath, pathToFileURL} from 'node:url';
 import {execFileSync} from 'node:child_process';
 import {inflateSync} from 'node:zlib';
 import {chromium} from 'playwright';
-import {validateEditorialContent} from './rich-text.mjs';
+import {auditPulseContent, validateEditorialContent} from './rich-text.mjs';
 import {parseStrictCliArgs, requireCliString} from '../../../../scripts/lib/cli-args.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../../..');
-const {values} = parseStrictCliArgs(process.argv.slice(2), {options: {dir: {type: 'string'}, partner: {type: 'string'}}});
-if (values.help) { console.log('Usage: node .codex/skills/stablecoin-pulse-report/scripts/build-pulse-pdf.mjs --dir <report-directory> --partner <recipient name>'); process.exit(0); }
+const {values} = parseStrictCliArgs(process.argv.slice(2), {options: {dir: {type: 'string'}, partner: {type: 'string'}, 'skip-style-check': {type: 'boolean'}}});
+if (values.help) { console.log('Usage: node .codex/skills/stablecoin-pulse-report/scripts/build-pulse-pdf.mjs --dir <report-directory> --partner <recipient name> [--skip-style-check]'); process.exit(0); }
 const work = path.resolve(requireCliString(values.dir, '--dir'));
 // The recipient is supplied per run; no partner name lives in this repository.
 const partner = requireCliString(values.partner, '--partner').trim();
@@ -46,6 +46,19 @@ if (!Array.isArray(c.chartAnnotations)) fail('chartAnnotations must be an array 
 c.chartAnnotations.forEach((a,i)=>{date(a.date,`chartAnnotations[${i}].date`);text(a.label,`chartAnnotations[${i}].label`);if(a.date<c.period.start||a.date>c.period.end)fail(`chartAnnotations[${i}].date falls outside period`);});
 // Enforce the same rich-text contract at every editorial HTML position.
 validateEditorialContent(c);
+// Audit prose against docs/editorial-style.md (weekly register), mechanical traps, and research URL provenance.
+const audit = await auditPulseContent(c, { rootDir: root, workDir: work });
+if (audit.hard.length) {
+  const summary = audit.hard.map((f) => `${f.field} [${f.ruleId}]: "${f.excerpt}"${f.advice ? ` (${f.advice})` : ''}`).join('; ');
+  if (!values['skip-style-check']) throw new Error(`Editorial style violation(s) (pass --skip-style-check to bypass): ${summary}`);
+  console.warn(`Warning (--skip-style-check): bypassed ${audit.hard.length} hard editorial style finding(s): ${summary}`);
+}
+for (const finding of audit.advisory) {
+  console.warn(`Style advisory (${finding.field}) [${finding.ruleId}]: "${finding.excerpt}"${finding.advice ? ` (${finding.advice})` : ''}`);
+}
+for (const missing of audit.unverifiedUrls) {
+  console.warn(`URL provenance advisory (${missing.field}): ${missing.url} not found in research/ or data/`);
+}
 const esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
 const archive=JSON.parse(await fs.readFile(path.join(data,'digest-archive.json'),'utf8'));
 const days=new Map();
@@ -166,6 +179,8 @@ footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid 
 const html=`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>${esc(c.title)}</title><style>${css}</style></head><body><article class="page" id="page-1"><div class="page-body"><header><div class="eyebrow"><span>PHAROS × ${esc(partner.toUpperCase())} · MONTHLY STABLECOIN PULSE</span><span class="brand"><span>${esc(range).toUpperCase()}</span>${logo}</span></div><h1>${esc(c.title)}</h1><p class="subtitle">${esc(c.subtitle)}</p><div class="window">${esc(c.window)}</div></header><div class="kpis" style="--count:${c.kpis.length}">${c.kpis.map(k=>`<div class="kpi"><div class="label">${esc(k.label)}</div><div class="value">${esc(k.value)}</div><div class="delta ${esc(k.tone)}">${esc(k.delta)}</div></div>`).join('')}</div><div class="lede"><section><h2>The month in brief</h2>${list(c.tldr)}</section><figure class="line" style="margin:0"><figcaption class="chart-title">Market capitalization</figcaption>${lineChart()}<div class="chart-note">Daily market cap · USD billions · axis not zero-based</div></figure></div><section class="movers"><h2><span>01</span>${esc(sections.movers.title)}</h2><table><thead><tr><th>Asset</th><th>Δ 30d</th><th>Where the change came from</th></tr></thead><tbody>${sections.movers.rows.map(r=>`<tr><td>${esc(r.asset)}</td><td class="${esc(r.tone)}"><span class="usd"><span class="direction">${r.tone==="up"?"▴":r.tone==="down"?"▾":"·"}</span>${esc(r.delta)}</span><span class="pct">${esc(r.pct)}</span></td><td>${r.why}</td></tr>`).join('')}</tbody></table><figure class="bars" style="margin-left:0;margin-right:0;margin-bottom:0"><figcaption class="chart-title">Where the dollars moved · Δ 30d</figcaption>${barChart()}${noBaseline?`<div class="chart-note baseline">no 30d baseline: ${esc(noBaseline)}</div>`:""}</figure></section><div class="three">${smallSection('launches','02')}${smallSection('stress','03')}${smallSection('market','04')}</div><aside class="watch"><h2>What to watch</h2>${list(c.watch)}</aside></div>${footer(1)}</article><article class="page" id="page-2"><div class="page-body"><header><div class="eyebrow"><span>PHAROS × ${esc(partner.toUpperCase())} · EVIDENCE & CONTEXT</span><span>${esc(reportLabel).toUpperCase()}</span></div><h1>${esc(c.annex.title)}</h1><p class="subtitle">Source notes, attribution limits and the signals behind the headline.</p></header><div class="annex-grid">${c.annex.blocks.map((b,i)=>`<section class="annex-block"><div class="tag">${esc(b.tag)}</div><h2><span>${String(i+1).padStart(2,'0')}</span>${esc(b.heading)}</h2><div class="body">${b.body}</div><div class="sources">${b.sources.map(s=>`<a href="${esc(s.url)}"><span class="source-type">${sourceType(s.url)}</span> · ${esc(s.label)}</a>`).join('')}</div></section>`).join('')}</div><section class="method"><h2>Methodology & reading notes</h2>${c.annex.methodology}</section></div>${footer(2)}</article></body></html>`;
 await fs.mkdir(dir,{recursive:true});
 await fs.writeFile(path.join(dir,'report.html'),html);
+// Linux Unix-domain sockets cap paths at 108 bytes; shorten long TMPDIRs so Chrome's SingletonSocket fits.
+if (process.platform === 'linux' && (process.env.TMPDIR || '').length > 40) process.env.TMPDIR = '/tmp';
 let browser,browserPath;
 try { browser=await chromium.launch({headless:true}); browserPath='Playwright bundled Chromium'; }
 catch (bundledError) { try { browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{channel:'chrome'})}); browserPath=process.env.CHROME_PATH?'CHROME_PATH: '+process.env.CHROME_PATH:'installed Google Chrome (channel chrome)'; } catch (chromeError) { throw new Error('No usable Chromium browser. Install with npx playwright install chromium, install Google Chrome, or set CHROME_PATH. '+bundledError.message+'; '+chromeError.message); } }
@@ -176,10 +191,30 @@ try {
   await page.goto(reportUrl);
   await page.emulateMedia({media:'print'});
   await page.evaluate(()=>document.fonts.ready);
-  // Balance actual measured block heights, keeping each evidence block intact.
-  await page.evaluate(()=>{const grid=document.querySelector('.annex-grid'),blocks=[...grid.children];const columns=[document.createElement('div'),document.createElement('div')];columns.forEach(e=>{e.className='annex-column';grid.append(e);});for(const block of blocks){const target=columns[0].getBoundingClientRect().height<=columns[1].getBoundingClientRect().height?columns[0]:columns[1];target.append(block);}});
+  // Balance actual measured block heights, keeping each evidence block intact, then renumber badges row-major.
+  await page.evaluate(()=>{
+    const grid=document.querySelector('.annex-grid'),blocks=[...grid.children];
+    const columns=[document.createElement('div'),document.createElement('div')];
+    columns.forEach(e=>{e.className='annex-column';grid.append(e);});
+    for(const block of blocks){const target=columns[0].getBoundingClientRect().height<=columns[1].getBoundingClientRect().height?columns[0]:columns[1];target.append(block);}
+    const maxRows=Math.max(columns[0].children.length,columns[1].children.length);
+    let num=0;
+    for(let r=0;r<maxRows;r++){for(const col of columns){const badge=col.children[r]?.querySelector('h2 > span');if(badge)badge.textContent=String(++num).padStart(2,'0');}}
+  });
   const layout=await page.evaluate(()=>[...document.querySelectorAll('.page')].map(p=>{const body=p.querySelector('.page-body'),footer=p.querySelector('footer'),f=footer.getBoundingClientRect(),bounds=p.getBoundingClientRect();const elements=[...body.querySelectorAll('*')].filter(e=>!(e instanceof SVGElement));const end=Math.max(...elements.map(e=>e.getBoundingClientRect().bottom));const small=elements.filter(e=>[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim())&&parseFloat(getComputedStyle(e).fontSize)<10);const horizontal=elements.some(e=>{const r=e.getBoundingClientRect();return r.left<bounds.left-.5||r.right>bounds.right+.5||e.scrollWidth>e.clientWidth+1;});return {page:p.id,contentBottom:end-bounds.top,footerTop:f.top-bounds.top,clearancePx:f.top-end,clearanceMm:(f.top-end)*25.4/96,overflow:Math.max(0,end-f.top),horizontal,undersizedText:small.map(e=>e.className)};}));
-  if(layout.some(p=>p.overflow>0||p.horizontal||p.undersizedText.length))throw new Error('Content exceeds page budget: '+JSON.stringify(layout));
+  if(layout.some(p=>p.overflow>0||p.horizontal||p.undersizedText.length)){
+    const diagnostics=await page.evaluate(()=>{
+      const h=el=>el?Math.round(el.getBoundingClientRect().height):null;
+      const p1=document.querySelector('#page-1'),p2=document.querySelector('#page-2');
+      const horizontalOffenders=[...document.querySelectorAll('.page')].flatMap(p=>{const bounds=p.getBoundingClientRect();return [...p.querySelectorAll('.page-body *')].filter(e=>!(e instanceof SVGElement)).filter(e=>{const r=e.getBoundingClientRect();return r.left<bounds.left-.5||r.right>bounds.right+.5||e.scrollWidth>e.clientWidth+1;}).slice(0,5).map(e=>({page:p.id,tag:e.tagName.toLowerCase(),className:e.className||null,text:(e.textContent||'').trim().slice(0,48),scrollWidth:e.scrollWidth,clientWidth:e.clientWidth}));});
+      return {
+        page1:{header:h(p1.querySelector('header')),kpis:h(p1.querySelector('.kpis')),lede:h(p1.querySelector('.lede')),movers:h(p1.querySelector('.movers')),moverRows:[...p1.querySelectorAll('.movers tbody tr')].map(tr=>({asset:tr.cells[0]?.textContent?.trim(),height:h(tr)})),bars:h(p1.querySelector('.bars')),three:h(p1.querySelector('.three')),compactSections:[...p1.querySelectorAll('.compact')].map(s=>({title:s.querySelector('h2')?.textContent?.trim(),height:h(s)})),watch:h(p1.querySelector('.watch'))},
+        page2:{header:h(p2.querySelector('header')),columns:[...p2.querySelectorAll('.annex-column')].map((col,idx)=>({col:idx,height:h(col),blocks:[...col.querySelectorAll('.annex-block')].map(b=>({badge:b.querySelector('h2 > span')?.textContent?.trim(),heading:b.querySelector('h2')?.textContent?.trim()?.slice(0,40),height:h(b)}))})),method:h(p2.querySelector('.method'))},
+        ...(horizontalOffenders.length?{horizontalOffenders}:{}),
+      };
+    });
+    throw new Error('Content exceeds page budget: '+JSON.stringify({layout,diagnostics}));
+  }
   // Save the balanced DOM so report.html exactly matches the exported PDF.
   await fs.writeFile(path.join(dir,'report.html'),'<!doctype html>'+await page.content());
   const pdfPath=path.join(dir,'report.pdf');
@@ -193,10 +228,11 @@ try {
   catch(error){if(error.code!=='ENOENT')throw error;for(let i=1;i<=2;i++){await page.locator('#page-'+i).screenshot({path:path.join(dir,'page-'+i+'.png')});}pngPath='Playwright printed-page screenshots (HTML preview, 140 dpi; not PDF rasterization)';}
   const namedCopy=path.join(work,'Stablecoin-Pulse-'+fileLabel.replace(' ','-')+'.pdf');
   await fs.copyFile(pdfPath,namedCopy);
-  const info={dailyPoints:points.length,first:points[0],last:points.at(-1),coins:coinRank,chains:chainRank,noBaseline,pages,browserPath,pageCountPath,pngPath,layout};
+  const info={dailyPoints:points.length,first:points[0],last:points.at(-1),coins:coinRank,chains:chainRank,noBaseline,pages,browserPath,pageCountPath,pngPath,layout,audit:{...audit,skippedHardCheck:Boolean(values['skip-style-check'])}};
   await fs.writeFile(path.join(dir,'build-info.json'),JSON.stringify(info,null,2)+'\n');
   console.log('Built '+pdfPath+' (2 A4 pages); '+points.length+' daily points.');
   console.log('Browser: '+browserPath+'; page count: '+pageCountPath+'; PNG: '+pngPath);
+  console.log('Audit (editorial-style v'+audit.policyVersion+'): '+audit.hard.length+' hard, '+audit.advisory.length+' advisory'+(audit.provenanceChecked?', '+audit.unverifiedUrls.length+' unverified URLs':', URL provenance skipped (no research/)')+'.');
   for(const p of layout)console.log(p.page+': footer clearance '+p.clearancePx.toFixed(2)+' CSS px ('+p.clearanceMm.toFixed(2)+' mm); no overflow; body text ≥ 7.5pt.');
   console.log('Final copy: '+namedCopy);
 } finally {await browser.close();}

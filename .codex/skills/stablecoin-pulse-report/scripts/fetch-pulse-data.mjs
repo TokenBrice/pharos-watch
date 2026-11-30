@@ -63,6 +63,26 @@ function csv(columns, rows) {
 function atDay(rows, target) {
   return rows.filter((row) => row.date <= target).at(-1) ?? null;
 }
+// A total on one side of a market perimeter change cannot be compared with a total on the other.
+const markerTsSet = new Set(MARKET_PERIMETER_MARKERS.map((marker) => marker.tsMs));
+const perimeterSteps = [
+  ...MARKET_PERIMETER_MARKERS.map((marker) => ({ tsMs: marker.tsMs, label: `${marker.shortLabel} (${marker.date})` })),
+  ...SUPPLY_PERIMETER_CHANGES
+    .filter((step) => step.marketWide && !(step.stablecoinId == null && markerTsSet.has(step.changedAt * 1000)))
+    .map((step) => ({ tsMs: step.changedAt * 1000, label: step.stablecoinId ? `${step.stablecoinId} supply perimeter change (${date(step.changedAt)})` : `market perimeter change (${date(step.changedAt)})` })),
+];
+export function findCrossedPerimeterStep(fromMs, toMs) {
+  return finite(fromMs) && finite(toMs)
+    ? perimeterSteps.find((step) => fromMs < step.tsMs && step.tsMs <= toMs) ?? null
+    : null;
+}
+export function summarizeNonUsdShare(rows, startDaySec, endSec) {
+  const sorted = [...rows].sort((a, b) => a.date - b.date);
+  const from = atDay(sorted, startDaySec);
+  const to = atDay(sorted, endSec);
+  const marker = from && to ? findCrossedPerimeterStep(from.date * 1000, to.date * 1000) : null;
+  return { start: from, end: to, withheld: marker ? `crosses ${marker.label}` : null };
+}
 
 async function main() {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: { out: { type: 'string' } } });
@@ -151,17 +171,18 @@ async function main() {
   required(Array.isArray(raw['non-usd-share']) && raw['non-usd-share'].length, 'non-usd-share');
   required(raw['blacklist-summary'].stats && Object.keys(raw['blacklist-summary'].stats).length, 'blacklist-summary.stats');
   const coinMap = new Map(coins.map((coin) => [coin.id, coin]));
-  // Listing policy: tokenized funds are tracked but are not stablecoins, so they stay out of rankings and aggregates.
-  const isFund = (coin) => getListingClass(coin.id) === 'tokenized-fund';
+  // Listing policy: tokenized funds and excluded assets are not stablecoins, so they stay out of rankings and aggregates.
+  const listingClassFor = (coin) => getListingClass(coin.id) ?? (typeof coin.listingClass === 'string' && coin.listingClass ? coin.listingClass : null);
   // Aggregates follow the headline's core universe: a variant's supply is already counted in its parent.
-  const stablecoins = coins.filter((coin) => { const listingClass = getListingClass(coin.id); return listingClass == null || isCoreAggregateListingClass(listingClass); });
+  const stablecoins = coins.filter((coin) => { const listingClass = listingClassFor(coin); return listingClass == null || isCoreAggregateListingClass(listingClass); });
   const movers = [];
   const excluded = [];
   for (const coin of coins) {
     const now = getCirculatingRawOrNull(coin);
     const before = getPrevMonthRawOrNull(coin);
-    const row = { id: coin.id, symbol: coin.symbol, listingClass: getListingClass(coin.id) ?? '', pegType: coin.pegType, mechanism: coin.pegMechanism, supplyUsd_now: now, supplyUsd_30dAgo: before, deltaUsd: now != null && before != null ? now - before : null, deltaPct: pct(now, before) };
-    const reasons = [numericId(coin.id) && 'numeric-id', isFund(coin) && 'tokenized-fund', now == null && 'absent-current', before == null && 'absent-baseline', before === 0 && 'zero-baseline'].filter(Boolean);
+    const listingClass = listingClassFor(coin);
+    const row = { id: coin.id, symbol: coin.symbol, listingClass: listingClass ?? '', pegType: coin.pegType, mechanism: coin.pegMechanism, supplyUsd_now: now, supplyUsd_30dAgo: before, deltaUsd: now != null && before != null ? now - before : null, deltaPct: pct(now, before) };
+    const reasons = [numericId(coin.id) && 'numeric-id', listingClass === 'tokenized-fund' && 'tokenized-fund', listingClass === 'excluded' && 'excluded', now == null && 'absent-current', before == null && 'absent-baseline', before === 0 && 'zero-baseline'].filter(Boolean);
     if (reasons.length) excluded.push({ ...row, reason: reasons.join(';') }); else movers.push(row);
   }
   movers.sort(absDelta);
@@ -196,12 +217,7 @@ async function main() {
   const baselineFor = (day) => series.filter((row) => row.date <= day).at(-1) ?? null;
   const baseline30d = baselineFor(date(start));
   const baselineMtd = baselineFor(`${date(end).slice(0, 7)}-01`);
-  // A total on one side of a market perimeter change cannot be compared with a total on the other.
-  const perimeterSteps = [
-    ...MARKET_PERIMETER_MARKERS.map((marker) => ({ tsMs: marker.tsMs, label: `${marker.shortLabel} (${marker.date})` })),
-    ...SUPPLY_PERIMETER_CHANGES.filter((step) => step.marketWide).map((step) => ({ tsMs: step.changedAt * 1000, label: `${step.stablecoinId} supply perimeter change (${date(step.changedAt)})` })),
-  ];
-  const crossed = (row) => row ? perimeterSteps.find((step) => row.generatedAt * 1000 < step.tsMs && step.tsMs <= current.generatedAt * 1000) ?? null : null;
+  const crossed = (row) => (row ? findCrossedPerimeterStep(row.generatedAt * 1000, current.generatedAt * 1000) : null);
   const change = (baseline) => {
     const marker = crossed(baseline);
     const comparable = baseline && !marker;
@@ -211,7 +227,6 @@ async function main() {
   const peak = series.filter((row) => !crossed(row)).reduce((best, row) => row.totalMcapUsd > best.totalMcapUsd ? row : best);
   const psiHistory = raw.psi.history.filter((row) => row.date >= startDay && row.date <= end && finite(row.score)).sort((a, b) => a.date - b.date);
   required(psiHistory.length, 'PSI scores inside window');
-  const nonUsd = [...raw['non-usd-share']].sort((a, b) => a.date - b.date);
   const market = {
     window: { start: iso(start), end: iso(end), dailyBaselineDay: date(start) },
     headlineSource: 'digest-archive.json: daily, positive totalMcapUsd, latest generatedAt per UTC day',
@@ -219,7 +234,7 @@ async function main() {
     peak: { ...peak, drawdownPct: pct(current.totalMcapUsd, peak.totalMcapUsd) },
     shares: Object.fromEntries(['usdt-tether', 'usdc-circle'].map((id) => { const value = getCirculatingRawOrNull(coinMap.get(id)); return [id, { supplyUsd: value, sharePct: value == null ? null : value / current.totalMcapUsd * 100 }]; })),
     byPegType: aggregatePulseSupply(stablecoins, 'pegType'), byPegMechanism: aggregatePulseSupply(stablecoins, 'pegMechanism'),
-    nonUsdShare: { start: atDay(nonUsd, startDay), end: atDay(nonUsd, end) },
+    nonUsdShare: summarizeNonUsdShare(raw['non-usd-share'], startDay, end),
     psi: { daily: psiHistory, start: psiHistory[0], end: psiHistory.at(-1), min: Math.min(...psiHistory.map((row) => row.score)), max: Math.max(...psiHistory.map((row) => row.score)), bandsSeen: [...new Set(psiHistory.map((row) => row.band))] },
     pegSummary: { coinsAtPeg: raw['peg-summary'].summary.coinsAtPeg, totalTracked: raw['peg-summary'].summary.totalTracked },
     blacklistWeekly: raw['blacklist-summary'].stats ? Object.fromEntries(Object.entries(raw['blacklist-summary'].stats).filter(([key]) => /7d|week/i.test(key))) : null,
@@ -253,7 +268,17 @@ async function main() {
     }
     required(Array.isArray(response.events), path);
     await save(`mint-burn-events-${row.id}.json`, response);
-    const inside = response.events.filter((event) => event.timestamp >= start && event.timestamp <= end).map((event) => ({ ...event, utcTime: iso(event.timestamp), monthlyDeltaSharePct: finite(event.amountUsd) ? event.amountUsd / Math.abs(row.deltaUsd) * 100 : null, flagged: finite(event.amountUsd) ? event.amountUsd >= 0.4 * Math.abs(row.deltaUsd) : null }));
+    const inside = response.events
+      .filter((event) => event.timestamp >= start && event.timestamp <= end)
+      .map((event) => {
+        const isRoundtrip = event.flowType === 'atomic_roundtrip';
+        return {
+          ...event,
+          utcTime: iso(event.timestamp),
+          monthlyDeltaSharePct: finite(event.amountUsd) ? event.amountUsd / Math.abs(row.deltaUsd) * 100 : null,
+          flagged: isRoundtrip ? false : (finite(event.amountUsd) ? event.amountUsd >= 0.4 * Math.abs(row.deltaUsd) : null),
+        };
+      });
     const truncated = Boolean(response.nextCursor) && (response.events.at(-1)?.timestamp ?? 0) >= start;
     if (truncated) issues.push(`${path}: 50-event cap reached inside window; not exhaustive`);
     largeMints.push({ id: row.id, symbol: row.symbol, monthlyDeltaUsd: row.deltaUsd, minAmountUsd: minAmount, truncated, events: inside });
@@ -274,9 +299,20 @@ async function main() {
     `- Current-perimeter daily-series peak: ${usd(peak.totalMcapUsd)} on ${peak.date}; drawdown ${percent(market.peak.drawdownPct)}.`,
     ...Object.entries(market.shares).map(([id, value]) => `- ${id}: ${usd(value.supplyUsd)}, ${percent(value.sharePct)} of headline.`),
     ...Object.entries(market.byPegMechanism).map(([key, value]) => `- ${key}: ${usd(value.currentUsd)} now; current coverage ${value.currentCoins}/${value.totalCoins} (${value.currentCoverage}); baseline coverage ${value.previousCoins}/${value.totalCoins} (${value.previousCoverage}); comparable Δ30d ${usd(value.deltaUsd)} (${percent(value.deltaPct)}); comparable coverage ${value.comparableCoins}/${value.totalCoins} (${value.comparableCoverage}).`),
+    ...Object.entries(market.byPegType)
+      .filter(([key, value]) => key === 'peggedUSD' || (value.currentUsd ?? 0) >= 50e6)
+      .sort(([aKey, aVal], [bKey, bVal]) => (aKey === 'peggedUSD' ? -1 : bKey === 'peggedUSD' ? 1 : (bVal.currentUsd ?? -1) - (aVal.currentUsd ?? -1)))
+      .map(([key, value]) => `- peg ${key}: ${usd(value.currentUsd)} now; current coverage ${value.currentCoins}/${value.totalCoins} (${value.currentCoverage}); baseline coverage ${value.previousCoins}/${value.totalCoins} (${value.previousCoverage}); comparable Δ30d ${usd(value.deltaUsd)} (${percent(value.deltaPct)}); comparable coverage ${value.comparableCoins}/${value.totalCoins} (${value.comparableCoverage}).`),
     `- PSI: ${market.psi.start.score} (${date(market.psi.start.date)}) → ${market.psi.end.score} (${date(market.psi.end.date)}); min/max ${market.psi.min}/${market.psi.max}; bands ${market.psi.bandsSeen.join(', ')}.`,
     `- At peg: ${market.pegSummary.coinsAtPeg}/${market.pegSummary.totalTracked}.`,
-    `- Non-USD share: commodity ${percent(market.nonUsdShare.start?.commodityShare)} → ${percent(market.nonUsdShare.end?.commodityShare)}; fiat non-USD ${percent(market.nonUsdShare.start?.fiatNonUsdShare)} → ${percent(market.nonUsdShare.end?.fiatNonUsdShare)}.`,
+    ...(market.nonUsdShare.withheld
+      ? [
+          `- Non-USD share (${market.nonUsdShare.end ? date(market.nonUsdShare.end.date) : 'unavailable'} current perimeter): commodity ${percent(market.nonUsdShare.end?.commodityShare)}; fiat non-USD ${percent(market.nonUsdShare.end?.fiatNonUsdShare)}.`,
+          `- Non-USD share Δ30d withheld: the comparison ${market.nonUsdShare.withheld}; do not quote a 30d share change across it.`,
+        ]
+      : [
+          `- Non-USD share: commodity ${percent(market.nonUsdShare.start?.commodityShare)} → ${percent(market.nonUsdShare.end?.commodityShare)}; fiat non-USD ${percent(market.nonUsdShare.start?.fiatNonUsdShare)} → ${percent(market.nonUsdShare.end?.fiatNonUsdShare)}.`,
+        ]),
     `- Available trailing-week blacklist stats (not monthly totals): ${JSON.stringify(market.blacklistWeekly)}.`, '',
     '## Biggest supply movers [movers-30d.csv; chain-attribution.json; unit-moves.json; large-mints.json]',
   ];
@@ -285,14 +321,21 @@ async function main() {
     for (const row of rows) {
       const chain = attribution.find((entry) => entry.id === row.id);
       const unit = units.find((entry) => entry.id === row.id);
-      lines.push(`- ${row.symbol} (${row.id}): ${usd(row.supplyUsd_30dAgo)} → ${usd(row.supplyUsd_now)}, Δ ${usd(row.deltaUsd)} (${percent(row.deltaPct)}).`);
+      const classTag = row.listingClass && row.listingClass !== 'core-stablecoin' ? ` [${row.listingClass}]` : '';
+      lines.push(`- ${row.symbol} (${row.id})${classTag}: ${usd(row.supplyUsd_30dAgo)} → ${usd(row.supplyUsd_now)}, Δ ${usd(row.deltaUsd)} (${percent(row.deltaPct)}).`);
       if (chain) {
         lines.push(`  - Chain attribution: ${chain.chains.slice(0, 5).map((entry) => `${entry.chain} ${usd(entry.deltaUsd)}`).join('; ') || 'no comparable observations'}.`);
         if (chain.noBaseline.length) lines.push(`  - No baseline: ${chain.noBaseline.map((entry) => `${entry.chain} ${usd(entry.currentUsd)} now`).join('; ')}.`);
       }
       if (unit?.status === 'ok') lines.push(`  - History ${date(unit.start.date)} → ${date(unit.end.date)}: units ${unit.start.units.toFixed(3)} → ${unit.end.units.toFixed(3)} (${percent(unit.unitChangePct)}); price ${unit.start.price.toFixed(4)} → ${unit.end.price.toFixed(4)} (${percent(unit.priceChangePct)}). USD split: price ${usd(unit.priceEffectUsd)}, units ${usd(unit.unitEffectUsd)}.`);
       else if (unit) lines.push(`  - Unit/price split unavailable: ${unit.status}.`);
-      for (const event of largeMints.find((entry) => entry.id === row.id)?.events.filter((entry) => entry.flagged) ?? []) lines.push(`  - FLAGGED single ${event.direction}: ${event.amount} ${row.symbol} / ${usd(event.amountUsd)} (${percent(event.monthlyDeltaSharePct)} of |monthly delta|), ${event.utcTime}, ${event.chainId}, counterparty ${event.counterparty ?? 'unavailable'}, ${event.explorerTxUrl ?? event.txHash}.`);
+      const mintEntry = largeMints.find((entry) => entry.id === row.id);
+      for (const event of mintEntry?.events.filter((entry) => entry.flagged) ?? []) {
+        const flowTag = event.flowType && event.flowType !== 'standard' ? ` [${event.flowType}]` : '';
+        lines.push(`  - FLAGGED single ${event.direction}${flowTag}: ${event.amount} ${row.symbol} / ${usd(event.amountUsd)} (${percent(event.monthlyDeltaSharePct)} of |monthly delta|), ${event.utcTime}, ${event.chainId}, counterparty ${event.counterparty ?? 'unavailable'}, ${event.explorerTxUrl ?? event.txHash}.`);
+      }
+      const roundtrips = mintEntry?.events.filter((entry) => entry.flowType === 'atomic_roundtrip' && finite(entry.amountUsd) && entry.amountUsd >= 0.4 * Math.abs(row.deltaUsd)) ?? [];
+      if (roundtrips.length) lines.push(`  - Excluded from single-event flags: ${roundtrips.length} atomic_roundtrip event(s) (same-tx mint+burn, net zero supply effect).`);
     }
   }
   const comparableChains = chainRows.filter((row) => row.baseline === 'ok').sort((a, b) => b.change30dUsd - a.change30dUsd);
@@ -304,13 +347,13 @@ async function main() {
   lines.push('', '## Data caveats',
     '- Headline, 30d/MTD changes, peak and drawdown use only the daily digest totalMcapUsd series, not chart totals or summed registry supply. Baselines use the last available UTC daily observation on/before the target day; dates are explicit in market.json.',
     '- Daily PSI, non-USD share and supply histories include the start UTC day. Event and digest-text filters use the exact rolling timestamps. Unit decomposition uses historical daily observations, not live circulatingPrevMonth; missing prices remain unavailable.',
-    '- Tokenized funds (listing class tokenized-fund) are not stablecoins: they are left out of mechanism/peg aggregates and ranked movers and listed in movers-excluded.csv.',
+    '- Tokenized funds (listing class tokenized-fund) and excluded assets (listing class excluded) are not stablecoins: they are left out of mechanism/peg aggregates and ranked movers and listed in movers-excluded.csv. Non-core rankable movers (stablecoin-variant, review-hold) are tagged with their listing class and excluded from headline/mechanism/peg aggregates.',
     '- Mechanism/peg aggregates use non-numeric registry ids and canonical admitted supply; no observations means unavailable, not zero. Partial totals retain observed-member counts and coverage. Deltas compare only coins with both observations. Explicit zero baselines remain observed in aggregates but are excluded from ranked movers.',
     `- Excluded mover rows: ${excluded.length}; ids/reasons: ${excluded.map((row) => `${row.id} (${row.reason})`).join(', ')}. Full detail: movers-excluded.csv.`,
     `- Chain rows without a comparable baseline: ${chainRows.filter((row) => row.baseline === 'none').map((row) => row.chain).join(', ') || 'none'}. Never treat these as +100% growth. Per-coin unavailable chains are separate in chain-attribution.json.`,
     '- Chain attribution is raw and may not reconcile to global coin supply; no rescaling. Current coin prices come from stablecoins.json; deviations and peg counts come from peg-summary.json.',
     '- Recent depeg pages stop after crossing window-start minus 30 days; all active events are fetched separately. Older-started closed incidents may be outside this feed cut. Raw pages retain API metadata; merged depeg-events.json keeps the first response metadata (total is upstream, not collected count).',
-    '- Mint/burn lookups cover top ten gainers and losers, capped at 50 events per coin above max($25M, 20% of |monthly delta|). Flags compare gross event USD with net monthly supply delta; they are not a causal attribution. Unknown USD valuation is never zero.',
+    '- Mint/burn lookups cover top ten gainers and losers, capped at 50 events per coin above max($25M, 20% of |monthly delta|). Flags compare gross event USD with net monthly supply delta; they are not a causal attribution. Same-tx atomic_roundtrip events (net zero supply effect) are excluded from single-event flags; non-standard flow types are tagged. Unknown USD valuation is never zero.',
     ...issues.map((issue) => `- Endpoint issue: ${issue}`), '', '## Digest research', 'Full window text: digests.md (daily and weekly entries, oldest first).', '');
   await save('brief.md', lines.join('\n'));
   const run = { generatedAt: iso(end), window: market.window, runtimeSeconds: (Date.now() - launched) / 1000, requestCount, issues, movers: movers.length, excluded: excluded.length, depegEventsCollected: events.size };
