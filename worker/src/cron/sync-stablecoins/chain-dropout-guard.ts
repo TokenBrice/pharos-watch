@@ -373,7 +373,7 @@ export async function guardChainDropouts(input: {
         if (observation.current == null) {
           delete state.pairs[key];
           previous = undefined;
-        } else Object.assign(previous, { baselineUsd: observation.current, baselineObservedAt: now });
+        } else if (!fillDefaultAssets.has(asset)) Object.assign(previous, { baselineUsd: observation.current, baselineObservedAt: now });
       }
       const baseline = previous?.baselineUsd ?? observation.circulatingPrevDay;
       const baselineSource = previous ? "state" : "list-prev-day";
@@ -401,7 +401,7 @@ export async function guardChainDropouts(input: {
       }
       conservation.set(asset, totals);
       if (!flagged) {
-        if (observation.current != null) {
+        if (observation.current != null && !fillDefaultAssets.has(asset)) {
           pair.baselineUsd = observation.current;
           pair.baselineObservedAt = now;
           pair.baselineSource = "state";

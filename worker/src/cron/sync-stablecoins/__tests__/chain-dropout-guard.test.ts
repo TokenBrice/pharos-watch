@@ -1128,43 +1128,37 @@ describe("chain dropout guard", () => {
   });
 
   it("retains DOLA's baseline until a clean reviewed observation at or after cutover", async () => {
-    const cutover = Date.parse("2026-11-30T09:30:00Z") / 1000;
-    const id = "dola-inverse-finance", key = JSON.stringify([id, "ethereum"]);
-    const reviewedUsd = 54_651_778.12742587, baselineUsd = 130_460_982.0642948, otherUsd = 2_420_145.87257413;
-    const baselineObservedAt = 1795892429, quarantinedSince = 1795893335;
-    const state = savedState(id, baseline("ethereum", baselineUsd, baselineObservedAt, quarantinedSince));
-    const makeDola = (current: number): PeggedAsset => ({
-      ...usdg(), id, circulating: { peggedUSD: current + otherUsd },
-      chainCirculating: { Ethereum: leg(current, baselineUsd), Base: { current: otherUsd } },
+    const cut = Date.parse("2026-11-30T09:30:00Z") / 1000, id = "dola-inverse-finance", key = JSON.stringify([id, "ethereum"]);
+    const rev = 54_651_778.12742587, bUsd = 130_460_982.0642948, oUsd = 2_420_145.87257413;
+    const base = { baselineUsd: bUsd, baselineObservedAt: 1795892429, quarantinedSince: 1795893335 };
+    const st = savedState(id, baseline("ethereum", bUsd, base.baselineObservedAt, base.quarantinedSince));
+    const cp = () => structuredClone(st);
+    const dola = (cur: number): PeggedAsset => ({
+      ...usdg(), id, circulating: { peggedUSD: cur + oUsd }, chainCirculating: { Ethereum: leg(cur, bUsd), Base: { current: oUsd } },
     });
-    const expectHeld = (asset: PeggedAsset, result: Awaited<ReturnType<typeof runGuard>>) => {
-      expect(result).toMatchObject({ flagged: 1, quarantinedAssetIds: [id] });
-      expect(result.state.pairs[key]).toMatchObject({ baselineUsd, baselineObservedAt, quarantinedSince });
-      expect(result.state.pairs[key].releasedAt).toBeUndefined();
-      expect(asset.chainCirculating!.Ethereum.current).toBeNull();
-      expect(getCirculatingRawOrNull(asset)).toBeCloseTo(baselineUsd + otherUsd);
+    const held = (a: PeggedAsset, r: Awaited<ReturnType<typeof runGuard>>) => {
+      expect(r).toMatchObject({ flagged: 1, quarantinedAssetIds: [id] });
+      expect(r.state.pairs[key]).toMatchObject(base);
+      expect(r.state.pairs[key].releasedAt).toBeUndefined();
+      expect(a.chainCirculating!.Ethereum.current).toBeNull();
+      expect(getCirculatingRawOrNull(a)).toBeCloseTo(bUsd + oUsd);
     };
-    for (const [current, now] of [[reviewedUsd, cutover - 1], [0, cutover], [64e6, cutover]]) {
-      const asset = makeDola(current);
-      expectHeld(asset, await runGuard(asset, { now, state: structuredClone(state) }));
+    for (const [cur, now] of [[rev, cut - 1], [0, cut], [64e6, cut]]) { const a = dola(cur); held(a, await runGuard(a, { now, state: cp() })); }
+    for (const [fillUsd, fillPx, nextUsd] of [[rev, 0.42, 30e6], [65.4e6, 0.49, 35e6]]) {
+      const bad = dola(fillUsd); bad.priceListFillDefault = { value: fillPx, upstreamSource: null };
+      const r1 = await runGuard(bad, { now: cut, state: cp() });
+      if (fillUsd === rev) held(bad, r1);
+      else { expect(r1.unavailableAssetIds).toEqual([id]); expect(r1.state.pairs[key]).toMatchObject(base); expect(getCirculatingRawOrNull(bad)).toBeNull(); }
+      const next = dola(nextUsd); held(next, await runGuard(next, { now: cut + 900, state: r1.state }));
     }
-
-    const rejected = makeDola(reviewedUsd);
-    rejected.priceListFillDefault = { value: 0.42, upstreamSource: null };
-    expectHeld(rejected, await runGuard(rejected, { now: cutover, state }));
-
-    const low = makeDola(30e6);
-    expectHeld(low, await runGuard(low, { now: cutover + 900, state: structuredClone(state) }));
-
-    for (const now of [cutover, cutover + 900]) {
-      const clean = makeDola(reviewedUsd);
-      const accepted = await runGuard(clean, { now, state: structuredClone(state) });
-      expect(accepted.quarantinedAssetIds).toEqual([]);
-      expect(accepted.state.pairs[key]).toMatchObject({ baselineUsd: reviewedUsd, quarantinedSince: null, releasedAt: now });
-      expect(getCirculatingRawOrNull(clean)).toBeCloseTo(reviewedUsd + otherUsd);
-      expect(getPrevDayRawOrNull(clean)).toBeNull();
-      expect(clean.chainCirculating!.Ethereum).toMatchObject({ current: reviewedUsd, circulatingPrevDay: null });
-      expect(clean.supplyChainGuard).toBeUndefined();
+    for (const now of [cut, cut + 900]) {
+      const a = dola(rev), r = await runGuard(a, { now, state: cp() });
+      expect(r.quarantinedAssetIds).toEqual([]);
+      expect(r.state.pairs[key]).toMatchObject({ baselineUsd: rev, quarantinedSince: null, releasedAt: now });
+      expect(getCirculatingRawOrNull(a)).toBeCloseTo(rev + oUsd);
+      expect(getPrevDayRawOrNull(a)).toBeNull();
+      expect(a.chainCirculating!.Ethereum).toMatchObject({ current: rev, circulatingPrevDay: null });
+      expect(a.supplyChainGuard).toBeUndefined();
     }
   });
 
