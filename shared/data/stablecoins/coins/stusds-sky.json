@@ -52,26 +52,22 @@
   },
   "notices": [
     {
-      "type": "warning",
-      "title": "Full utilization blocks contract exit",
-      "message": "Contract withdrawals have been virtually blocked since November 10, 2026 near 100% Lockstake utilization, leaving holders reliant on thin DEX liquidity at steep discounts. stUSDS absorbs first losses while liquidations stay disabled, and Sky opened a November 25 governance vote for a $25M USDS transfer to restore liquidity.",
-      "asOf": "2026-11-26",
+      "type": "info",
+      "title": "Loan repayment restores some stUSDS withdrawal capacity",
+      "message": "On November 30, Rune Christensen reported repaying 69 million USDS through a Galaxy-led SKY sale, with 5.55 million USDS still owed. Sky’s dashboard showed 83.77% utilization and $17.4 million available for withdrawals that day. Holders can redeem only while the pool has unused USDS.",
+      "asOf": "2026-11-30",
       "sources": [
         {
-          "label": "Rune Christensen: debt note",
-          "url": "https://x.com/RuneKek/status/2124860307998732354"
+          "label": "Rune Christensen: repayment",
+          "url": "https://x.com/RuneKek/status/2127499160215765426"
         },
         {
-          "label": "Sky Forum: OTC proposal",
-          "url": "https://forum.skyeco.com/t/proposal-to-resolve-the-stusds-liquidity-crisis-immediately-40-50m-atomic-otc-debt-for-sky/28473"
+          "label": "Sky Frontier: SKY sale",
+          "url": "https://insights.skyeco.com/insights/sky-frontier-foundation-announces-sky-token-sale-to-galaxy-digital"
         },
         {
-          "label": "Cointelegraph: $25M vote",
-          "url": "https://cointelegraph.com/news/sky-emergency-vote-25m-transfer-stusds-liquidity-stress"
-        },
-        {
-          "label": "Sky: stUSDS docs",
-          "url": "https://developers.skyeco.com/protocol/tokens/stusds/"
+          "label": "Sky: stUSDS dashboard",
+          "url": "https://info.skyeco.com/stusds"
         }
       ]
     }
