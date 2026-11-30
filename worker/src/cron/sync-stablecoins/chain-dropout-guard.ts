@@ -228,7 +228,8 @@ async function readChart(candidate: Candidate, now: number, signal?: AbortSignal
 /**
  * R2: an unreadable state row must neither release quarantines nor resurrect disproven baselines.
  * Rebuild pairs from the last accepted publication: guarded chains from `supplyChainGuard` provenance
- * (frozen baseline, first detection, held ambiguous total, or a confirmed native-low level), then every
+ * (frozen baseline, first detection, held ambiguous total, or a confirmed native-low level). Reconcile
+ * retained pairs too: a failed state write may leave them behind the publication. Then recover every
  * other published chain current except the CoinGecko gap-fill remainder as its accepted level,
  * including a confirmed low/zero whose guard sidecar disappeared once the chain stopped being flagged.
  * One exception: a reviewed `retire-baseline` entry is
@@ -253,7 +254,8 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
       const heldTotal = guard.concurrentGainUsd != null && guard.status === "quarantined" ? getCirculatingRawOrNull(previous) : null;
       for (const chain of guard.chains) {
         const key = pairKey(assetId, chain.chainId ?? `label:${chain.chainLabel}`);
-        if (state.pairs[key] && !stale.delete(key)) continue;
+        const existing = state.pairs[key];
+        const staleRemoved = existing != null && stale.delete(key);
         const identity = {
           assetId, chainLabel: chain.chainLabel,
           ...(chain.chainId ? { chainId: chain.chainId } : {}),
@@ -261,19 +263,38 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
         };
         // A published native-low corroboration released the pair at the native amount: recover that
         // confirmed level, never the old positive baseline it disproved.
-        const confirmedLow = chain.resolution === "onchain-total-supply" && chain.repairedCurrentUsd != null && chain.observedAt != null
-          && chain.repairedCurrentUsd <= CHAIN_DROPOUT_POLICY.collapseRatio * chain.baselineUsd;
-        state.pairs[key] = confirmedLow
-          ? { ...identity, baselineUsd: chain.repairedCurrentUsd!, baselineObservedAt: chain.observedAt!, baselineSource: "state", quarantinedSince: null, releasedAt: chain.observedAt! }
-          : {
-            ...identity,
-            baselineUsd: chain.baselineUsd,
-            baselineObservedAt: chain.baselineObservedAt,
-            baselineSource: "state",
-            quarantinedSince: chain.reviewedExclusion?.quarantinedSince ?? guard.quarantinedSince ?? now,
-            ...(guard.concurrentGainUsd != null ? { ambiguousSince: guard.quarantinedSince ?? now } : {}),
-            ...(guard.concurrentGainUsd != null ? { heldTotalUsd: heldTotal } : {}),
-          };
+        const { repairedCurrentUsd, observedAt } = chain;
+        const confirmedLow = chain.resolution === "onchain-total-supply" && repairedCurrentUsd != null && observedAt != null
+          && repairedCurrentUsd <= CHAIN_DROPOUT_POLICY.collapseRatio * chain.baselineUsd;
+        const publishedQuarantinedSince = chain.reviewedExclusion?.quarantinedSince ?? guard.quarantinedSince;
+        const retained = existing != null && !staleRemoved;
+        if (confirmedLow && (!retained || (observedAt >= existing.baselineObservedAt
+          && (existing.releasedAt == null || observedAt > existing.releasedAt)))) {
+          state.pairs[key] = { ...identity, baselineUsd: repairedCurrentUsd, baselineObservedAt: observedAt, baselineSource: "state", quarantinedSince: null, releasedAt: observedAt };
+          continue;
+        }
+        if (retained) {
+          if (!confirmedLow && publishedQuarantinedSince != null && existing.baselineObservedAt <= publishedQuarantinedSince
+            && (existing.releasedAt == null || existing.releasedAt < publishedQuarantinedSince)) {
+            if (existing.quarantinedSince == null || publishedQuarantinedSince < existing.quarantinedSince) {
+              existing.quarantinedSince = publishedQuarantinedSince;
+            }
+            if (guard.concurrentGainUsd != null && existing.ambiguousSince == null) {
+              existing.ambiguousSince = publishedQuarantinedSince;
+              existing.heldTotalUsd = heldTotal;
+            }
+          }
+          continue;
+        }
+        state.pairs[key] = {
+          ...identity,
+          baselineUsd: chain.baselineUsd,
+          baselineObservedAt: chain.baselineObservedAt,
+          baselineSource: "state",
+          quarantinedSince: publishedQuarantinedSince ?? now,
+          ...(guard.concurrentGainUsd != null ? { ambiguousSince: guard.quarantinedSince ?? now } : {}),
+          ...(guard.concurrentGainUsd != null ? { heldTotalUsd: heldTotal } : {}),
+        };
       }
     }
     const rows = previous.chainCirculating ?? {};
