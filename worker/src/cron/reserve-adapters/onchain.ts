@@ -10,6 +10,7 @@ import {
   fetchEvmRpcBatchDetailed,
   usableCcipRpcEndpoints,
   toBlockTag,
+  type EvmRpcOptions,
   type EvmMulticall3Result,
   type EvmRpcBatchError,
 } from "../../lib/evm-rpc";
@@ -25,7 +26,9 @@ type EvmInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
 type EvmCallInput = Pick<EvmInput, "chain"> & { rpcMode?: EvmInput["rpcMode"] };
 type EvmBlockNumberOrTag = number | "latest";
 
-interface EvmCallOptions {
+type OnchainRpcOptions = Pick<EvmRpcOptions, "timeoutMs" | "maxRetries" | "rpcAffinity" | "stateBlockHash">;
+
+interface EvmCallOptions extends OnchainRpcOptions {
   contract: string;
   data: string;
   signal: AbortSignal;
@@ -34,7 +37,6 @@ interface EvmCallOptions {
   fallbackRpcUrl?: string;
   rpcMode?: EvmInput["rpcMode"];
   chain?: string;
-  timeoutMs?: number;
   blockNumberOrTag?: EvmBlockNumberOrTag;
 }
 
@@ -68,14 +70,13 @@ export interface OnchainMulticall3Call {
   allowFailure?: boolean;
 }
 
-interface EvmMulticall3Options {
+interface EvmMulticall3Options extends OnchainRpcOptions {
   calls: readonly OnchainMulticall3Call[];
   signal: AbortSignal;
   ctx?: AdapterContext;
   rpcUrl?: string;
   fallbackRpcUrl?: string;
   chain?: string;
-  timeoutMs?: number;
   multicallBatchSize?: number;
   blockNumberOrTag?: EvmBlockNumberOrTag;
 }
@@ -108,7 +109,7 @@ async function runWithRpcFallback<T>(
       return rpcValue;
     }
 
-    if (options.rpcMode === "etherscan-proxy") {
+    if (options.rpcMode === "etherscan-proxy" && options.stateBlockHash == null) {
       if (options.chain !== "ethereum") return null;
       return runEtherscan();
     }
@@ -155,6 +156,9 @@ export async function fetchOnchainUint256(options: EvmCallOptions): Promise<bigi
         extraRpcUrls,
         signal: options.signal,
         timeoutMs: options.timeoutMs ?? 10_000,
+        maxRetries: options.maxRetries,
+        rpcAffinity: options.rpcAffinity,
+        stateBlockHash: options.stateBlockHash,
         chainRpcs: options.ctx?.chainRpcs,
       }),
     () =>
@@ -187,6 +191,9 @@ export async function fetchOnchainMulticall3(options: EvmMulticall3Options): Pro
         timeoutMs: options.timeoutMs ?? 10_000,
         chainRpcs: options.ctx?.chainRpcs,
         multicallBatchSize: options.multicallBatchSize,
+        maxRetries: options.maxRetries,
+        rpcAffinity: options.rpcAffinity,
+        stateBlockHash: options.stateBlockHash,
       },
     );
   });
@@ -368,6 +375,7 @@ export async function fetchOnchainRateBps(
   ctx?: AdapterContext,
   rpcUrl?: string,
   fallbackRpcUrl?: string,
+  rpcOptions?: OnchainRpcOptions,
 ): Promise<number | null> {
   const decimals = probe.decimals;
   if (decimals == null) {
@@ -378,6 +386,7 @@ export async function fetchOnchainRateBps(
   }
   const scale = 10n ** BigInt(decimals);
   const raw = await fetchOnchainUint256({
+    ...rpcOptions,
     contract: probe.contract,
     data: probe.selector,
     signal,
@@ -403,6 +412,9 @@ export async function fetchOnchainRawCall(options: EvmCallOptions): Promise<stri
         extraRpcUrls,
         signal: options.signal,
         timeoutMs: options.timeoutMs ?? 10_000,
+        maxRetries: options.maxRetries,
+        rpcAffinity: options.rpcAffinity,
+        stateBlockHash: options.stateBlockHash,
         chainRpcs: options.ctx?.chainRpcs,
       }),
     () =>
@@ -447,8 +459,10 @@ export async function fetchErc20TotalSupply(
   ctx?: AdapterContext,
   rpcUrl?: string,
   fallbackRpcUrl?: string,
+  rpcOptions?: OnchainRpcOptions,
 ): Promise<bigint | null> {
   return fetchOnchainUint256({
+    ...rpcOptions,
     contract,
     data: TOTAL_SUPPLY_SELECTOR,
     signal,

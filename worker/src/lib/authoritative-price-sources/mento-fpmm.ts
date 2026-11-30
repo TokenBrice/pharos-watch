@@ -3,7 +3,7 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmStorageAtBlock } from "../evm-rpc";
+import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmStorageAtBlock } from "../evm-rpc";
 import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
@@ -43,16 +43,18 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   const maxObservationAgeSec = getPricingSourceRegistryEntry("mento-fpmm")?.maxTrustedAgeSec;
   if (parentAge < 0 || maxObservationAgeSec == null || parentAge >= maxObservationAgeSec) return reject("parent-age");
-  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), maxRetries: 0 };
-  const block = await fetchEvmBlockNumber("celo", options);
-  if (block == null) return reject("block-unavailable");
-  const head = await fetchEvmBlockHeader("celo", block, options);
-  const timestamp = head?.timestamp;
+  // Leave room for the public fallback inside the candidate deadline.
+  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0, rpcAffinity: {} };
+  throwIfAborted(signal);
+  const head = await fetchEvmBlockHeaderAtTag("celo", "latest", options);
+  throwIfAborted(signal);
+  if (!head) return reject("block-age-unavailable");
+  const { number: block, timestamp } = head;
   const now = Math.floor(Date.now() / 1000);
-  if (timestamp == null) return reject("block-age-unavailable");
   if (timestamp > now + STATUS_ALLOWED_FUTURE_SKEW_SEC) return reject("block-age-future");
   if (now - timestamp >= MAX_BLOCK_AGE_SEC) return reject("block-age-stale");
-  const implementation = await fetchEvmStorageAtBlock("celo", route.pool, IMPLEMENTATION_SLOT, block, options);
+  const stateOptions = { ...options, stateBlockHash: head.hash };
+  const implementation = await fetchEvmStorageAtBlock("celo", route.pool, IMPLEMENTATION_SLOT, block, stateOptions);
   throwIfAborted(signal);
   if (implementation?.toLowerCase() !== POOL_IMPLEMENTATION_WORD) return reject("pool-implementation");
 
@@ -69,7 +71,7 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
     ["smallQuote", route.pool, quoteData(UNIT, route.token)], ["impactQuote", route.pool, quoteData(route.impactInput, route.token)],
     ["rate", route.pool, "0x93965ec9"], // getRebalancingState()
   ].map(([label, target, callData]) => ({ label, target, callData }));
-  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, options);
+  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, stateOptions);
   throwIfAborted(signal);
   if (!rows) return reject(`state-rpc-null:block-${block}`);
   if (rows.length !== calls.length || rows.some((row, index) => row.label !== calls[index].label)) {
@@ -79,7 +81,7 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
   if (failedCall >= 0) return reject(`state-subcall-${calls[failedCall].label}:block-${block}`);
   const closing = await fetchEvmBlockHeader("celo", block, options);
   throwIfAborted(signal);
-  if (!head || closing?.hash !== head.hash) return reject("canonical-check");
+  if (closing?.hash !== head.hash) return reject("canonical-check");
   const values = new Map(rows.map((row) => [row.label, row.returnData]));
   const raw = (label: string) => values.get(label)!;
   try {

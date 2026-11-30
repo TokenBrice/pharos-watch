@@ -419,7 +419,7 @@ describe("identity-bound reserve reader configuration", () => {
   const input = { primary: { kind: "onchain-evm", chain: "ethereum", rpcMode: "public-rpc" } };
   const forestParams = {
     managerAddress: "0x8317736611b542ddb4a820fe344b621a904bdd48",
-    managerImplementation: "0x99b4dfa4e1344273d5335bd90de1dea3a02b9c3a",
+    managerImplementation: "0x4dca54b32c7995f48dbc3391892d10df1fff9449",
     usdcAddress: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
     tokenAddress: "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d",
   };

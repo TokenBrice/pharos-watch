@@ -526,7 +526,9 @@ export async function verifyIndependentAssuranceReport(args: {
     // that period; every other entry is discovery signal only.
     const reviewedCandidates = datedCandidates.filter((candidate) => candidate.url === manifestUrl);
     const duplicateReviewedDate = datedCandidates.some(
-      (candidate) => candidate.url !== manifestUrl && candidate.date === args.manifest.reportDate,
+      (candidate) => candidate.url !== manifestUrl && (isRlusdPolicy
+        ? candidate.date?.slice(0, 7) === args.manifest.reportDate.slice(0, 7)
+        : candidate.date === args.manifest.reportDate),
     );
     if (reviewedCandidates.length !== 1 || duplicateReviewedDate) {
       throw new Error("independent-assurance: reviewed report URL is missing or duplicated on official index");

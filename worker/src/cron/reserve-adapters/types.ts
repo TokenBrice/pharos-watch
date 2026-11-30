@@ -21,7 +21,7 @@ export interface AdapterContext {
   chainRpcs?: Map<string, ChainRpcConfig>;
   dwellirNative?: DwellirNativeCapability;
   nowSec?: number;
-  observedBlock?: { chain: string; number: number; timestamp: number };
+  observedBlock?: { chain: string; number: number; timestamp: number; blockHash?: `0x${string}` };
   requestCache?: Map<string, Promise<unknown>>;
   /** Request helper observes retained and pending hits explicitly; never infer from Map operations. */
   onRequestCache?: (event: { key: string; hit: boolean; promise: Promise<unknown> }) => void;

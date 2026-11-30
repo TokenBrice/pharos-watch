@@ -114,6 +114,7 @@ describe("adaptAxisIssuerClasses", () => {
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(67_515_210.22623903 / 67_150_862.74296746, 10);
     expect(result.metadata?.details).toMatchObject({
       lastUpdated: "2026-11-02T08:46:44.936Z",
+      accountingPointTimestamp: "2026-11-02T00:00:00Z",
       classCount: 5,
       unclassifiedAssetCount: 462,
     });
@@ -165,8 +166,53 @@ describe("adaptAxisIssuerClasses", () => {
     expect(() => adaptAxisIssuerClasses(payload, NOW)).toThrow(/timeline point does not match/);
   });
 
+  it("ages a lagged overview from the newest exactly matching accounting point", () => {
+    const payload = mutateDashboard((dashboard) => {
+      dashboard.overview.last_updated = "2026-11-04T06:14:10.314Z";
+      dashboard.reserves_history.data.reverse();
+    });
+    const accountingTimestamp = Date.parse("2026-11-02T00:00:00Z") / 1000;
+    const result = adaptAxisIssuerClasses(payload, accountingTimestamp + 3 * 86_400);
+    expect(result.metadata).toMatchObject({
+      sourceTimestamp: accountingTimestamp,
+      details: { lastUpdated: "2026-11-04T06:14:10.314Z", accountingPointTimestamp: "2026-11-02T00:00:00Z" },
+    });
+    expect(() => adaptAxisIssuerClasses(payload, accountingTimestamp + 3 * 86_400 + 1))
+      .toThrow(/exceeds the 259200-second lag budget/);
+  });
+
+  it("rejects a lagged book when only an older point matches, even if the latest misses by just one cent", () => {
+    const payload = mutateDashboard((dashboard) => {
+      dashboard.overview.last_updated = "2026-11-04T06:14:10.314Z";
+      dashboard.reserves_history.data.push({
+        timestamp: "2026-11-03T00:00:00Z",
+        value: dashboard.dashboard_details.asset_classes.total + 0.01,
+      });
+    });
+    expect(() => adaptAxisIssuerClasses(payload, Date.parse("2026-11-04T07:00:00Z") / 1000))
+      .toThrow(/2026-11-03 timeline point does not match/);
+  });
+
+  it.each(["2026-11-02T23:59:59Z", "2026-11-03T00:00:00Z"])("rejects future accounting point %s", (timestamp) => {
+    const payload = mutateDashboard((dashboard) => {
+      dashboard.overview.last_updated = "2026-11-02T08:46:45Z";
+      dashboard.reserves_history.data.unshift({ timestamp, value: dashboard.dashboard_details.asset_classes.total });
+    });
+    expect(() => adaptAxisIssuerClasses(payload, NOW)).toThrow(/accounting point is ahead/);
+  });
+
   it("allows the 10-minute future skew and rejects a clock one second beyond it", () => {
     expect(() => adaptAxisIssuerClasses(FIXTURE, SOURCE_TIMESTAMP - 600)).not.toThrow();
     expect(() => adaptAxisIssuerClasses(FIXTURE, SOURCE_TIMESTAMP - 601)).toThrow(/source-clock skew allowance/);
+  });
+
+  it("rejects an accounting point that stacks its future skew on the overview's skew", () => {
+    const payload = mutateDashboard((dashboard) => {
+      dashboard.overview.last_updated = "2026-11-02T09:10:00Z";
+      dashboard.reserves_history.data.unshift({
+        timestamp: "2026-11-02T09:20:00Z", value: dashboard.dashboard_details.asset_classes.total,
+      });
+    });
+    expect(() => adaptAxisIssuerClasses(payload, NOW)).toThrow(/accounting point is ahead of the run clock/);
   });
 });

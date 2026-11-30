@@ -5,6 +5,7 @@ import {
   customObservation,
   executeEvmObservationPlan,
   pinnedBlockPlan,
+  readObservationBlockHeader,
   uint256Observation,
 } from "./evm-observation-plan";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
@@ -30,6 +31,7 @@ import {
   fetchOnchainUint256,
 } from "./helpers";
 import { throwIfAborted } from "../../lib/abort";
+import type { EvmRpcOptions } from "../../lib/evm-rpc";
 import { resolveMentoFxMarketReopen, resolveStablecoinScheduledPriceClosures } from "../../lib/stablecoin-publication-coverage";
 import { getCachedRequest } from "./request";
 
@@ -52,6 +54,9 @@ type EvmOnchainInput = Extract<LiveReserveInput, { kind: "onchain-evm" }>;
 
 const CELO_CHAIN = "celo";
 const CELO_ONCHAIN_INPUT: EvmOnchainInput = { kind: "onchain-evm", chain: CELO_CHAIN, rpcMode: "public-rpc" };
+// A Broker route can take eight serial reads inside its eight-second deadline.
+const MENTO_REDEMPTION_RPC = { timeoutMs: 750, maxRetries: 0 };
+const MENTO_BROKER_PIN_WINDOW_MS = 15_000;
 
 const MENTO_BROKER_POOL_MAX_EXCHANGE_IDS = 64;
 const MENTO_BROKER = "0x777a8255ca72412f0d706dc03c9d1987306b4cad";
@@ -282,6 +287,10 @@ interface MentoPoolCallOptions {
   rpcMode: EvmOnchainInput["rpcMode"];
   chain: string;
   observedBlock: NonNullable<AdapterContext["observedBlock"]>;
+  timeoutMs: number;
+  maxRetries: number;
+  rpcAffinity: NonNullable<EvmRpcOptions["rpcAffinity"]>;
+  stateBlockHash: EvmRpcOptions["stateBlockHash"];
 }
 
 type MentoParams = LiveReserveAdapterParamsByKey["mento"];
@@ -300,7 +309,7 @@ function mentoPoolCacheKey(
     params.fallbackRpcUrl ?? "",
     callOptions.observedBlock.chain,
     callOptions.observedBlock.number,
-    callOptions.observedBlock.timestamp,
+    callOptions.observedBlock.blockHash,
     resource,
   ].join(":");
 }
@@ -401,17 +410,29 @@ async function fetchMentoBrokerPoolRedemption(
       throw error;
     }
   };
-  const plan = await readPhase("block pin", () => pinnedBlockPlan({
+  const rpcOptions = {
     chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
-  }));
+    ...MENTO_REDEMPTION_RPC, rpcAffinity: {},
+  };
+  const pin = async () => {
+    const { observedBlock } = await pinnedBlockPlan({ ...rpcOptions, requireHash: true });
+    if (!observedBlock.blockHash) throw new Error("mento broker-pool: missing observation block hash");
+    throwIfAborted(signal);
+    return observedBlock;
+  };
+  // UTC-aligned windows keep the census reusable within the slice and end at market phase boundaries.
+  const pinKey = ctx?.observedBlock ? null : JSON.stringify(["mento-bipool-pin", params.rpcUrl, params.fallbackRpcUrl,
+    Math.floor(Date.now() / MENTO_BROKER_PIN_WINDOW_MS)]);
+  const pinRequest = pinKey == null ? pin() : getCachedRequest(pinKey, async () => ({
+    value: await pin(), cacheBytes: 512 + 2 * pinKey.length, basis: "declared-estimate",
+  }), ctx);
+  const observedBlock = await readPhase("block pin", () => pinRequest);
   const callOptions = {
-    signal,
-    ctx: plan.ctx,
-    observedBlock: plan.observedBlock,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
+    ...rpcOptions,
+    ctx: { ...ctx, observedBlock },
+    observedBlock,
+    stateBlockHash: observedBlock.blockHash,
     rpcMode: CELO_ONCHAIN_INPUT.rpcMode,
-    chain: CELO_ONCHAIN_INPUT.chain,
   };
 
   const exchangeIds = await readPhase("exchange enumeration", () => loadMentoExchangeIds(params, callOptions));
@@ -454,12 +475,22 @@ async function fetchMentoBrokerPoolRedemption(
     throw new Error("mento broker-pool: invalid counter-asset capacity");
   }
 
+  const closing = await readPhase("canonical block check", () => readObservationBlockHeader(rpcOptions, observedBlock.number));
+  if (closing == null) throw new Error("mento broker-pool: closing block header unavailable");
+  if (closing.hash !== observedBlock.blockHash) {
+    const cache = ctx?.requestCache;
+    if (pinKey != null && cache?.get(pinKey) === pinRequest) cache.delete(pinKey);
+    cache?.delete(mentoPoolCacheKey(params, callOptions, "exchange-ids"));
+    cache?.delete(mentoPoolCacheKey(params, callOptions, "exchanges"));
+    throw new Error("mento broker-pool: observation block hash changed");
+  }
+
   return buildRedemptionSnapshotMetadata({
     capacityUsd,
     capacityKind: "live-direct-bounded",
     freshnessKind: "same-run-onchain",
-    blockNumber: plan.observedBlock.number,
-    sourceTimestamp: plan.observedBlock.timestamp,
+    blockNumber: observedBlock.number,
+    sourceTimestamp: observedBlock.timestamp,
     routeStatus: closedReason ? "degraded" : "open",
     ...(closedReason ? { routeStatusReason: closedReason } : {}),
     routeStatusSource: "onchain",
@@ -476,15 +507,12 @@ async function fetchMentoLiquityV2CrRedemption(
   signal: AbortSignal,
   ctx: AdapterContext | undefined,
 ): Promise<NonNullable<AdapterResult["metadata"]>> {
-  const plan = await pinnedBlockPlan({ chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl });
-  const callOptions = {
-    signal,
-    ctx: plan.ctx,
-    rpcUrl: params.rpcUrl,
-    fallbackRpcUrl: params.fallbackRpcUrl,
-    rpcMode: CELO_ONCHAIN_INPUT.rpcMode,
-    chain: CELO_ONCHAIN_INPUT.chain,
+  const pinOptions = {
+    chain: CELO_CHAIN, signal, ctx, rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+    ...MENTO_REDEMPTION_RPC, rpcAffinity: {},
   };
+  const plan = await pinnedBlockPlan({ ...pinOptions, requireHash: true });
+  const callOptions = { ...pinOptions, ctx: plan.ctx, rpcMode: CELO_ONCHAIN_INPUT.rpcMode, stateBlockHash: plan.observedBlock.blockHash };
 
   const [debtRaw, shutDownRaw, feeBps, totalSupplyRaw] = await Promise.all([
     fetchOnchainUint256({ ...callOptions, contract: params.activePoolAddress, data: LIQUITY_V2_DEBT_SELECTOR }),
@@ -496,8 +524,9 @@ async function fetchMentoLiquityV2CrRedemption(
       plan.ctx,
       params.rpcUrl,
       params.fallbackRpcUrl,
+      callOptions,
     ),
-    fetchErc20TotalSupply(CELO_ONCHAIN_INPUT, params.tokenAddress, signal, plan.ctx, params.rpcUrl, params.fallbackRpcUrl),
+    fetchErc20TotalSupply(CELO_ONCHAIN_INPUT, params.tokenAddress, signal, plan.ctx, params.rpcUrl, params.fallbackRpcUrl, callOptions),
   ]);
 
   if (debtRaw == null || totalSupplyRaw == null || totalSupplyRaw <= 0n) {
@@ -552,7 +581,9 @@ async function fetchMentoFpmmPoolsRedemption(
   if (new Set(params.pools.map((pool) => pool.poolAddress.toLowerCase())).size !== params.pools.length) {
     throw new Error("mento fpmm-pools: duplicate pool");
   }
-  const plan = await pinnedBlockPlan({ chain: CELO_CHAIN, signal, ctx });
+  const rpcOptions = { chain: CELO_CHAIN, signal, ctx, ...MENTO_REDEMPTION_RPC, rpcAffinity: {} };
+  const plan = await pinnedBlockPlan({ ...rpcOptions, requireHash: true });
+  const callOptions = { ...rpcOptions, ctx: plan.ctx, stateBlockHash: plan.observedBlock.blockHash };
   const word = (address: string) => address.toLowerCase().slice(2).padStart(64, "0");
   const quoteData = (amount: bigint) => `0xf140a35a${amount.toString(16).padStart(64, "0")}${word(self)}`;
   let capacityUsd = 0;
@@ -567,7 +598,7 @@ async function fetchMentoFpmmPoolsRedemption(
     const outputDecimals = pool.counterAsset.decimals;
     if (output === self) throw new Error("mento fpmm-pools: token identity mismatch");
     const read = (calls: Parameters<typeof fetchOnchainMulticall3>[0]["calls"]) =>
-      fetchOnchainMulticall3({ chain: CELO_CHAIN, signal, ctx: plan.ctx, calls });
+      fetchOnchainMulticall3({ ...callOptions, calls });
     const observation = await executeEvmObservationPlan({
       adapterKey: "mento fpmm-pools",
       fields: [
@@ -670,7 +701,7 @@ async function fetchMentoFpmmPoolsRedemption(
       amountIn = (inventoryBound * 10n ** BigInt(params.selfDecimals + 6)) / unitQuote;
       if (inventoryBound > 0n && amountIn <= 0n) throw new Error("mento fpmm-pools: bounded quote failed");
       const quotedOutput = inventoryBound === 0n ? 0n : await fetchOnchainUint256({
-        chain: CELO_CHAIN, signal, ctx: plan.ctx, contract: pool.poolAddress, data: quoteData(amountIn),
+        ...callOptions, contract: pool.poolAddress, data: quoteData(amountIn),
       });
       if (quotedOutput == null || quotedOutput < 0n || quotedOutput > inventoryBound) {
         throw new Error("mento fpmm-pools: bounded quote failed");

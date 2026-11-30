@@ -221,7 +221,7 @@ function assuranceFenceCases() {
     }),
     assuranceIndexCase("cadd-independent-assurance", "cadd-cad-digital", "CADD", indexFixture("cadd-independent-assurance.html"), '<a href="https://drive.google.com/file/d/1NovFailsClosedPlaceholderID/view?usp=sharing">November 2026 attestation</a>'),
     assuranceIndexCase("fdusd-independent-assurance", "fdusd-first-digital", "FDUSD", indexFixture("fdusd-independent-assurance.html"), '<div role="listitem" class="transparency-report_item w-dyn-item"><div>Nov 2026</div><a href="https://cdn.prod.website-files.com/675ab99bf1f7ea944d49a55b/cafe_Attestation%20Report%20on%20Reserves%20Account%20Nov.pdf">Download</a></div>'),
-    assuranceIndexCase("rlusd-independent-assurance", "rlusd-ripple", "RLUSD", indexFixture("rlusd-independent-assurance.html"), '<a href="https://ripple.com/RLUSD_Reserve_Report_October_2026.pdf">October</a>'),
+    assuranceIndexCase("rlusd-independent-assurance", "rlusd-ripple", "RLUSD", indexFixture("rlusd-independent-assurance.html"), '<a href="https://ripple.com/RLUSD_Reserve_Report_November_2026.pdf">November</a>'),
     assuranceIndexCase("sbc-independent-assurance", "sbc-brale", "SBC", `<a href="${getIndependentAssuranceManifest("SBC").reportUrl}">September</a>`, '<a href="https://brale.xyz/SBC-Stable-Coin-Reserve-Attestation-Report-10-2026.pdf">October</a>'),
     {
       adapter: "fidd-independent-assurance",

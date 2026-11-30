@@ -43,14 +43,14 @@ describe("pinnedBlockPlan", () => {
     vi.restoreAllMocks();
   });
 
-  it("pins the number and timestamp from one validated latest header request", async () => {
+  it("pins the number, timestamp and hash from one validated latest header request", async () => {
     fetchJsonWithRetryMock.mockResolvedValueOnce({
       response: new Response(),
       body: { id: 1, result: { number: "0x10", timestamp: "0x64", hash } },
     });
 
-    const plan = await pinnedBlockPlan(options);
-    expect(plan.observedBlock).toEqual({ chain: "rootstock", number: 16, timestamp: 100 });
+    const plan = await pinnedBlockPlan({ ...options, requireHash: true });
+    expect(plan.observedBlock).toEqual({ chain: "rootstock", number: 16, timestamp: 100, blockHash: hash });
     expect(plan.ctx.observedBlock).toBe(plan.observedBlock);
     const requests = fetchJsonWithRetryMock.mock.calls.map((call) => JSON.parse(call[1].body));
     expect(requests.map(({ method, params }) => ({ method, params }))).toEqual([

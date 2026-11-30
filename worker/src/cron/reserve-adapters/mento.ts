@@ -693,14 +693,16 @@ async function fetchMentoCdpSystem(
     || fxRates.some((rate) => !Number.isFinite(rate) || mentoCdpDivergence(rate, debtFxUsd) > 0.000001)) {
     throw new Error("mento: inconsistent or missing CDP GBP/USD conversion");
   }
-  const plan = await pinnedBlockPlan({ chain: "celo", signal, ctx });
+  const plan = await pinnedBlockPlan({ chain: "celo", signal, ctx, requireHash: true });
   const pools = [system.activePoolAddress, system.defaultPoolAddress];
   const calls = pools.flatMap((contract, index) => [
     { label: `${index}:collateral`, contract, data: "0x0367b302" }, // getCollBalance()
     { label: `${index}:debt`, contract, data: "0x45507998" }, // getBoldDebt()
     { label: `${index}:token`, contract, data: "0x31b8c946" }, // collToken()
   ]);
-  const rows = await fetchOnchainMulticall3({ chain: "celo", signal, ctx: plan.ctx, calls });
+  const rows = await fetchOnchainMulticall3({
+    chain: "celo", signal, ctx: plan.ctx, calls, stateBlockHash: plan.observedBlock.blockHash,
+  });
   const byLabel = new Map(rows?.filter((row) => row.success).map((row) => [row.label, row.returnData]));
   let collateralRaw = 0n;
   let debtRaw = 0n;

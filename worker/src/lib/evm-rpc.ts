@@ -39,6 +39,8 @@ export interface EvmRpcOptions {
   extraRpcUrls?: string[];
   signal?: AbortSignal;
   timeoutMs?: number;
+  /** Observation-local preference, updated only after a result or batch passes admission. */
+  rpcAffinity?: { url?: string };
   /** Optional streamed response-body ceiling; omitted callers retain the fetch helper's default. */
   maxResponseBytes?: number;
   /** Absolute wall-clock deadline. Each retry/fallback caps its timeout to the remaining time. */
@@ -615,6 +617,12 @@ function describeRpcFailure(result: { response: Response } | null, rpcUrl: strin
   return `HTTP ${result.response.status}`;
 }
 
+function preferRpcAffinity(urls: string[], options?: EvmRpcOptions): string[] {
+  const preferred = options?.rpcAffinity?.url;
+  const index = preferred == null ? -1 : urls.indexOf(preferred);
+  return index > 0 ? [urls[index], ...urls.filter((_, current) => current !== index)] : urls;
+}
+
 async function fetchJsonRpcOutcome<T>(
   urls: string[],
   method: string,
@@ -628,8 +636,7 @@ async function fetchJsonRpcOutcome<T>(
   const failures: string[] = [];
   const onRpcRequest = chainId ? options?.chainRpcs?.get(chainId)?.onRpcRequest : undefined;
   const requirement = options?.recentStatePin ? rpcReadRequirement({ method, params }, options) : undefined;
-
-  for (const rpcUrl of urls) {
+  for (const rpcUrl of preferRpcAffinity(urls, options)) {
     if (!supportsEvmRpcBlockSelectors(rpcUrl) && requiresHistoricalEvmState(method, params)) continue;
     if (isTronRpcUrl(rpcUrl) && requiresHistoricalEvmState(method, params)) continue;
     const remainingMs = options?.deadlineMs == null
@@ -700,6 +707,7 @@ async function fetchJsonRpcOutcome<T>(
         continue;
       }
 
+      if (options?.rpcAffinity) options.rpcAffinity.url = rpcUrl;
       return { status: "data", value: body.result as T };
     } catch (err) {
       rethrowIfAborted(err, options?.signal);
@@ -800,7 +808,7 @@ async function runEvmRpcBatch<Value>(
   const configuredTimeoutMs = options?.timeoutMs ?? 10_000;
   const maxRetries = options?.maxRetries ?? 1;
   const onRpcRequest = chainId ? options?.chainRpcs?.get(chainId)?.onRpcRequest : undefined;
-  endpoints: for (const rpcUrl of urls) {
+  endpoints: for (const rpcUrl of preferRpcAffinity(urls, options)) {
     if (!supportsEvmRpcBlockSelectors(rpcUrl) && calls.some(call => requiresHistoricalEvmState(call.method, call.params))) continue;
     if (isTronRpcUrl(rpcUrl) && calls.some(call => requiresHistoricalEvmState(call.method, call.params))) continue;
     const endpoint = chainId ? options?.chainRpcs?.get(chainId)?.endpoints.find(row => row.url === rpcUrl) : undefined;
@@ -849,7 +857,10 @@ async function runEvmRpcBatch<Value>(
       }
       if (byId.size !== calls.length) continue;
       const projected = project(byId);
-      if (projected !== null) return projected;
+      if (projected !== null) {
+        if (options?.rpcAffinity) options.rpcAffinity.url = rpcUrl;
+        return projected;
+      }
     } catch (error) {
       rethrowIfAborted(error, options?.signal);
       if (error instanceof FetchRequestNotStartedError) {

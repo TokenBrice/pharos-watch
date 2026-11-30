@@ -10,11 +10,11 @@ const RESERVE = "0x8317736611b542ddb4a820fe344b621a904bdd48";
 const TOKEN = "0xcc07e7c4e5e35affd47b351e420a22c667d7f83d";
 const COMPLIANCE = "0x1f9491817a039a0cc9781994f7b9e507ebaee062";
 const SCALE = 10n ** 12n;
-// Runtime and implementation identities captured at Ethereum 26143056; source evidence RD3.
+// Controller, reserve, token and compliance identities reverified at Ethereum block 26526451.
 const PROXY_HASH = "0xc935d7fce89600f808e1ee0728689f34cf1b9aa6d7163bdf56db81bd6350cf32";
 const IDENTITIES = [
   { address: CONTROLLER, codeHash: PROXY_HASH, implementationAddress: "0x101adfc1a6fa8c5dfccd76db9f67541cf3f92e4d", implementationCodeHash: "0x447c092aa09aafb7b61251e88feff8262564f4d164a9f736c1a8161533ae2e1e" },
-  { address: RESERVE, codeHash: PROXY_HASH, implementationAddress: "0x99b4dfa4e1344273d5335bd90de1dea3a02b9c3a", implementationCodeHash: "0xa08e17d75b3860c668345a0ab84beb4a7b221da3617f5eccf00f944d9c514716" },
+  { address: RESERVE, codeHash: PROXY_HASH, implementationAddress: "0x4dca54b32c7995f48dbc3391892d10df1fff9449", implementationCodeHash: "0x36ef779d375098eb84444b9675e1d5df789b9f264962c4bb12a0322a7609d03b" },
   { address: TOKEN, codeHash: PROXY_HASH, implementationAddress: "0x9eef9b0b566c82e0802ced653dc8c0a5df1edc26", implementationCodeHash: "0x9ab436fd9e980982fcf26556fe62e55c0d31d2846d5ea5127beb54d70100b0c8" },
   { address: COMPLIANCE, codeHash: PROXY_HASH, implementationAddress: "0x52cb8a8aa3e31b2f554a5334e34f5ea8e9e597bb", implementationCodeHash: "0x825bf555be3ee72d5454096463b920fad6ea6383c90b4c2479a05edd58643d9a" },
 ] as const;

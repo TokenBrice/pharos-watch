@@ -4,7 +4,7 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import { CIRCUIT_SOURCE } from "../constants";
-import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, type EvmBlockHeader } from "../evm-rpc";
+import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock } from "../evm-rpc";
 import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { buildPriceValidationContext, getFreshReferencePriceForContext } from "../price-validation";
@@ -32,10 +32,6 @@ const CONFIG = parseAbiParameters("uint32,uint32,int48,int48,int48,uint8");
 /** Celo USDm row this route multiplies its sell quote by. */
 const MENTO_BROKER_PARENT_ID = "cusd-celo";
 const STATE = parseAbiParameters("uint32,uint32,int48,int48,int48");
-// Context identity confines reuse to one serial override stage. Every route still
-// reads its full state and rechecks this block's canonical hash before publishing.
-const validatedHeads = new WeakMap<LivePriceContext, { block: number; head: EvmBlockHeader }>();
-
 export async function fetchMentoBrokerPrice(id: string, context: LivePriceContext, signal?: AbortSignal): Promise<CurrentPriceOverride | null> {
   const reject = (reason: string): null => { context.lastRejectionReason = `mento-broker:${reason}`; return null; };
   const route = Object.prototype.hasOwnProperty.call(ROUTES, id) ? ROUTES[id] : undefined;
@@ -48,16 +44,14 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   const parentAge = Math.floor(Date.now() / 1000) - parent.trustedParent.observedAt;
   const maxObservationAgeSec = getPricingSourceRegistryEntry("mento-broker")?.maxTrustedAgeSec;
   if (parentAge < 0 || maxObservationAgeSec == null || parentAge >= maxObservationAgeSec) return reject("parent-age");
-  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), maxRetries: 0 };
+  // Leave room for the public fallback inside the candidate deadline.
+  const options = { signal, chainRpcs: context.chainRpcs, extraRpcUrls: getPublicFallbackRpcUrls("celo"), timeoutMs: 1_000, maxRetries: 0, rpcAffinity: {} };
   throwIfAborted(signal);
-  const cached = validatedHeads.get(context);
-  const cachedAge = cached ? Math.floor(Date.now() / 1000) - cached.head.timestamp : Infinity;
-  const reusable = cached && cachedAge >= -STATUS_ALLOWED_FUTURE_SKEW_SEC && cachedAge < MAX_BLOCK_AGE_SEC ? cached : undefined;
-  const block = reusable?.block ?? await fetchEvmBlockNumber("celo", options);
-  if (block == null) return reject("block-unavailable");
-  const head = reusable?.head ?? await fetchEvmBlockHeader("celo", block, options);
+  const head = await fetchEvmBlockHeaderAtTag("celo", "latest", options);
+  throwIfAborted(signal);
   const now = Math.floor(Date.now() / 1000);
   if (!head) return reject("block-age-unavailable");
+  const block = head.number;
   if (head.timestamp > now + STATUS_ALLOWED_FUTURE_SKEW_SEC) return reject("block-age-future");
   if (now - head.timestamp >= MAX_BLOCK_AGE_SEC) return reject("block-age-stale");
   const call = (label: string, target: string, signature: string, args: readonly unknown[] = []) => ({ label, target,
@@ -88,15 +82,12 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
   }
   for (const [label, amount] of [["small", UNIT], ["depth", route.depth]] as const) calls.push(call(label, BROKER,
     "function getAmountOut(address,bytes32,address,address,uint256) view returns(uint256)", [MANAGER, route.exchange, route.token, USDM, amount]));
-  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, options);
+  const rows = await fetchEvmMulticall3Aggregate3AtBlock("celo", calls, block, { ...options, stateBlockHash: head.hash });
   throwIfAborted(signal);
   if (!rows || rows.length !== calls.length || rows.some((r, i) => !r.success || r.label !== calls[i].label)) return reject("state-unavailable");
   const closing = await fetchEvmBlockHeader("celo", block, options);
   throwIfAborted(signal);
-  if (closing?.hash !== head.hash) {
-    validatedHeads.delete(context);
-    return reject("canonical-check");
-  }
+  if (closing?.hash !== head.hash) return reject("canonical-check");
   const values = new Map(rows.map((r) => [r.label, r.returnData]));
   const raw = (label: string) => values.get(label)!;
   try {
@@ -137,7 +128,6 @@ export async function fetchMentoBrokerPrice(id: string, context: LivePriceContex
     if (age < 0 || age >= maxObservationAgeSec) return reject("dependency-age");
     const exitPriceUsd = Number(small) / Number(UNIT) * parent.trustedParent.price;
     if (!Number.isFinite(exitPriceUsd) || exitPriceUsd <= 0) return reject("price-invalid");
-    validatedHeads.set(context, { block, head });
     return {
       price: exitPriceUsd, source: "mento-broker", confidence: "fallback", observedAt, observedAtMode: "upstream",
       metadata: {

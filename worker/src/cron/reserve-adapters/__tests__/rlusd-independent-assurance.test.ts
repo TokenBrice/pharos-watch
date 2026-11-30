@@ -70,13 +70,13 @@ describe("rlusd-independent-assurance", () => {
     const prepared = await profile.prepareIndexHtml!(html, new AbortController().signal, undefined) as string;
     const anchors = [...prepared.matchAll(/<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/g)]
       .map((match) => ({ href: match[1]!, text: match[2]! }));
-    expect(anchors).toHaveLength(22);
+    expect(anchors).toHaveLength(23);
     expect(anchors.every(({ href, text }) => profile.isReportCandidate(href, text))).toBe(true);
     expect(anchors.map(({ href, text }) => profile.reportDateFromCandidate(href, text))).toEqual([
       "2024-12-31", "2025-01-31", "2025-02-28", "2025-03-31", "2025-04-30", "2025-05-31",
       "2025-06-30", "2025-07-31", "2025-08-31", "2025-09-30", "2025-10-31", "2025-11-30",
       "2025-12-31", "2026-01-31", "2026-02-28", "2026-03-31", "2026-04-30", "2026-05-31",
-      "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30",
+      "2026-06-30", "2026-07-31", "2026-08-31", "2026-09-30", "2026-10-30",
     ]);
   });
 
@@ -90,34 +90,33 @@ describe("rlusd-independent-assurance", () => {
       expect(decodeURIComponent(anchor!.href.split("/").pop()!), `${text} filename`).not.toMatch(/\b(?:19|20)\d{2}\b/);
       expect(profile.reportDateFromCandidate!(anchor!.href, anchor!.text)).toBe(expected);
     }
-    // The headings are the only year source; without them only the reviewed
-    // artifact inherits its document-verified date.
-    expect(profile.reportDateFromCandidate!(reviewed.reportUrl, "")).toBe("2026-09-30");
+    // The October filename dates the archive month. The reviewed PDF dates the observation.
+    expect(profile.reportDateFromCandidate!(reviewed.reportUrl, "")).toBe("2026-10-30");
     expect(profile.reportDateFromCandidate!(
-      "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Oct)_Final%20Signed.pdf",
+      "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf",
       "",
     )).toBeNull();
   });
 
   it("verifies the newest official report URL and binds its PDF bytes to the source basis", async () => {
     await expect(verify()).resolves.toMatchObject({
-      sourceTimestamp: Date.parse("2026-09-30T21:00:00Z") / 1000, byteLength: Buffer.byteLength(pdf),
+      sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000, byteLength: Buffer.byteLength(pdf),
     });
   });
 
   it("keeps the reviewed report and names a newer unreviewed report", async () => {
-    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_October_26.pdf";
-    await expect(verify(`${html}<a href="${newer}">Oct</a>`)).resolves.toMatchObject({
-      sourceTimestamp: Date.parse("2026-09-30T21:00:00Z") / 1000,
-      newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: newer },
+    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
+    await expect(verify(`${html}<a href="${newer}">Nov</a>`)).resolves.toMatchObject({
+      sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000,
+      newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: newer },
       undatedIndexReportCandidates: [],
     });
   });
 
   it("still surfaces a newer year-less report filed under a later archive heading", async () => {
-    const october = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Oct)_Final%20Signed.pdf";
-    await expect(verify(`${html}<div class="mb-4 text-heading2">2026</div><div class="grid"><a href="${october}">Oct</a></div>`))
-      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-10-31", reportUrl: october } });
+    const november = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf";
+    await expect(verify(`${html}<div class="mb-4 text-heading2">2026</div><div class="grid"><a href="${november}">Nov</a></div>`))
+      .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2026-11-30", reportUrl: november } });
     const january = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Jan)_Final%20Signed.pdf";
     await expect(verify(`${html}<div class="mb-4 text-heading2">2027</div><div class="grid"><a href="${january}">Jan</a></div>`))
       .resolves.toMatchObject({ newerUnreviewedReport: { reportDate: "2027-01-31", reportUrl: january } });
@@ -126,7 +125,7 @@ describe("rlusd-independent-assurance", () => {
   it("publishes the reviewed report degraded when a non-reviewed index entry cannot be dated", async () => {
     const undated = "https://cdn.sanity.io/RLUSD_Attestation_Report_latest.pdf";
     await expect(verify(html + `<a href="${undated}">Latest</a>`)).resolves.toMatchObject({
-      sourceTimestamp: Date.parse("2026-09-30T21:00:00Z") / 1000,
+      sourceTimestamp: Date.parse("2026-10-30T21:00:00Z") / 1000,
       newerUnreviewedReport: null,
       undatedIndexReportCandidates: [{ reportUrl: undated, label: "Latest" }],
     });
@@ -140,14 +139,14 @@ describe("rlusd-independent-assurance", () => {
     }));
     expect(result.warnings?.some((warning) => warning.code === "newer-unreviewed-report")).not.toBe(true);
     expect(result.slices.reduce((total, slice) => total + slice.pct, 0)).toBeCloseTo(100, 5);
-    expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-09-30T21:00:00Z") / 1000);
+    expect(result.metadata?.sourceTimestamp).toBe(Date.parse("2026-10-30T21:00:00Z") / 1000);
     expect(validateAdapterOutput(result, {
       adapter: getReserveAdapter("rlusd-independent-assurance") ?? undefined,
-      now: Date.parse("2026-09-30T21:00:00Z") / 1000 + 60,
+      now: Date.parse("2026-10-30T21:00:00Z") / 1000 + 60,
     }).valid).toBe(true);
 
-    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_October_26.pdf";
-    const combined = await fetchAdapter(html + `<a href="${undated}">Latest</a><a href="${newer}">Oct</a>`);
+    const newer = "https://cdn.sanity.io/RLUSD_Attestation_Report_November%2726.pdf";
+    const combined = await fetchAdapter(html + `<a href="${undated}">Latest</a><a href="${newer}">Nov</a>`);
     expect(combined.warnings).toEqual(expect.arrayContaining([
       expect.objectContaining({ code: "undated-index-report-candidate", effect: "degraded" }),
       expect.objectContaining({ code: "newer-unreviewed-report", effect: "degraded" }),
@@ -155,17 +154,26 @@ describe("rlusd-independent-assurance", () => {
   });
 
   it("warns instead of throwing when a month-only artifact has no enclosing archive year", async () => {
-    const monthOnly = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Oct)_Final%20Signed.pdf";
-    await expect(verify(`${html}<a href="${monthOnly}">Oct</a>`)).resolves.toMatchObject({
-      undatedIndexReportCandidates: [{ reportUrl: monthOnly, label: "Oct" }],
+    const monthOnly = "https://cdn.sanity.io/files/ior4a5y3/production/unreviewed.pdf/RLUSD%20Attestation%20Report%20(Nov)_Final%20Signed.pdf";
+    await expect(verify(`${html}<a href="${monthOnly}">Nov</a>`)).resolves.toMatchObject({
+      undatedIndexReportCandidates: [{ reportUrl: monthOnly, label: "Nov" }],
     });
   });
 
   it("still fails closed on a missing, duplicated, or mis-dated reviewed URL", async () => {
     await expect(verify("<p>No reports</p>")).rejects.toThrow("reviewed report URL is missing or duplicated");
-    await expect(verify(html + '<a href="https://cdn.sanity.io/RLUSD_Attestation_Report_September_26.pdf">Sep</a>'))
-      .rejects.toThrow("missing or duplicated");
-    await expect(verify(html, { ...fixtureManifest, reportDate: "2026-09-29" }))
+    for (const filename of ["October%2726", "October_30_2026", "October_30th_2026", "October_30"]) {
+      const dated = `https://cdn.sanity.io/RLUSD_Attestation_Report_${filename}.pdf`;
+      expect(profile.reportDateFromCandidate!(dated, "Oct 2026")).toBe("2026-10-31");
+      await expect(verify(`${html}<a href="${dated}">Oct 2026</a>`)).rejects.toThrow("missing or duplicated");
+    }
+    expect(profile.reportDateFromCandidate!(
+      "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30th_2026.pdf", "",
+    )).toBe("2026-10-31");
+    expect(profile.reportDateFromCandidate!(
+      "https://cdn.sanity.io/RLUSD_Attestation_Report_October_30.pdf", "",
+    )).toBeNull();
+    await expect(verify(html, { ...fixtureManifest, reportDate: "2026-10-29" }))
       .rejects.toThrow("does not match the reviewed manifest");
   });
 

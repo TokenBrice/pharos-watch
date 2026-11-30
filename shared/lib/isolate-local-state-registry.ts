@@ -389,14 +389,6 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "Signed Telegram initData and current request fields are authoritative; this only suppresses duplicate logs.",
   },
   {
-    sourcePath: "worker/src/lib/authoritative-price-sources/mento-broker.ts",
-    stateNames: ["validatedHeads"],
-    owner: "Mento Broker Celo head reuse",
-    kind: "cache",
-    resetOrTtl: "WeakMap keyed by each price stage's LivePriceContext; a head is reused only while under 300 s old and dies with the context or isolate.",
-    durableTruth: "Celo RPC state is authoritative; every route rereads full broker state and rechecks the block's canonical hash before publishing.",
-  },
-  {
     sourcePath: "worker/src/lib/evm-rpc.ts",
     stateNames: ["demotedSupplementalRpcOriginsByRun"],
     owner: "EVM RPC Dwellir run-local failover",

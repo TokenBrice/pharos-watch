@@ -13,7 +13,7 @@ import {
 import { fetchMentoRedemptionMetadata as fetchRedemptionForAsset, MentoFxMarketClosedError } from "../mento-redemption";
 import { fetchErc20TotalSupply, fetchOnchainMulticall3, fetchOnchainRateBps, fetchOnchainRawCall, fetchOnchainUint256 } from "../helpers";
 import type { AdapterContext } from "../types";
-import { pinnedBlockPlan } from "../evm-observation-plan";
+import { pinnedBlockPlan, readObservationBlockHeader } from "../evm-observation-plan";
 import type * as HelpersModule from "../helpers";
 import type * as ObservationPlanModule from "../evm-observation-plan";
 
@@ -29,6 +29,7 @@ vi.mock("../helpers", async (original) => ({
 vi.mock("../evm-observation-plan", async (original) => ({
   ...await original<typeof ObservationPlanModule>(),
   pinnedBlockPlan: vi.fn(),
+  readObservationBlockHeader: vi.fn(),
 }));
 type RedemptionParams = NonNullable<LiveReserveAdapterParamsByKey["mento"]["redemption"]>;
 function fetchMentoRedemptionMetadata(
@@ -51,14 +52,18 @@ const diagnosticRate = (tradingMode = 0, open = false, numerator = 1n, denominat
   [numerator, denominator, tradingMode, false, open],
 );
 const diagnosticOracle = "0x0000000000000000000000000000000000001001";
-const observedBlock = { chain: "celo", number: 123, timestamp: 1789431241 };
-const fxWeekendBlock = { chain: "celo", number: 456, timestamp: Date.UTC(2026, 9, 31, 12) / 1_000 };
+const hash = `0x${"12".repeat(32)}` as const;
+const observedBlock = { chain: "celo", number: 123, timestamp: 1789431241, blockHash: hash };
+const fxWeekendBlock = { chain: "celo", number: 456, timestamp: Date.UTC(2026, 9, 31, 12) / 1_000, blockHash: hash };
 const fxWeekendReopen = Date.UTC(2026, 10, 1, 23) / 1_000;
 function setupPlan() {
   vi.mocked(pinnedBlockPlan).mockImplementation(async ({ ctx }) => {
     const block = ctx?.observedBlock ?? observedBlock;
     return { observedBlock: block, ctx: { ...ctx, observedBlock: block } };
   });
+  vi.mocked(readObservationBlockHeader).mockImplementation(async (_options, block) => ({
+    hash, timestamp: observedBlock.timestamp, number: block === "latest" ? observedBlock.number : block,
+  }));
 }
 function setup(change: Partial<Record<string, `0x${string}` | null>> = {}, outputReserve = 1_000_000_000n) {
   setupPlan();
@@ -96,8 +101,10 @@ describe("USDm V3 output pools", () => {
       blockNumber: observedBlock.number, sourceTimestamp: observedBlock.timestamp,
     });
     expect(pinnedBlockPlan).toHaveBeenCalledTimes(1);
-    for (const [options] of vi.mocked(fetchOnchainMulticall3).mock.calls) expect(options.ctx?.observedBlock?.number).toBe(123);
-    for (const [options] of vi.mocked(fetchOnchainUint256).mock.calls) expect(options.ctx?.observedBlock?.number).toBe(123);
+    for (const [options] of [...vi.mocked(fetchOnchainMulticall3).mock.calls, ...vi.mocked(fetchOnchainUint256).mock.calls]) {
+      expect(options.ctx?.observedBlock?.number).toBe(123);
+      expect(options.stateBlockHash).toBe(hash);
+    }
   });
   it.each([
     ["token mismatch", { token1: address(self) }],

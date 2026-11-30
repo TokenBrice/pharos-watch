@@ -4,8 +4,10 @@ import { sha256Hex } from "@shared/lib/sha256";
 import { loadFreshFxRates } from "../../cron/sync-stablecoins/shared";
 import { MENTO_POOL_EXCHANGE_ABI_PARAMETERS, MENTO_POOL_SPREAD_FIXIDITY_SCALE } from "@shared/lib/mento-contracts";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
-const blockNumber = vi.fn(), blockHeader = vi.fn(), multicall = vi.fn();
-vi.mock("../evm-rpc", () => ({ fetchEvmBlockNumber: (...args: unknown[]) => blockNumber(...args),
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { buildChainRpcs } from "../chain-registry";
+const latestHeader = vi.fn(), blockHeader = vi.fn(), multicall = vi.fn();
+vi.mock("../evm-rpc", () => ({ fetchEvmBlockHeaderAtTag: (...args: unknown[]) => latestHeader(...args),
   fetchEvmBlockHeader: (...args: unknown[]) => blockHeader(...args),
   fetchEvmMulticall3Aggregate3AtBlock: (...args: unknown[]) => multicall(...args) }));
 import { fetchMentoBrokerPrice as fetchPrice, mentoBrokerProvider } from "../authoritative-price-sources/mento-broker";
@@ -45,44 +47,81 @@ function fixture(overrides: Record<string, `0x${string}`> = {}, spread = 0n, id 
     inputState: encode("uint32,uint32,int48,int48,int48", [0, 0, 0, 0, 0]), outputState: encode("uint32,uint32,int48,int48,int48", [0, 0, 0, 0, 0]), ...overrides,
   };
   multicall.mockImplementation(async (_chain, calls) => calls.map(({ label }: { label: string }) => ({ label, success: true, returnData: values[label] })));
+  return values;
 }
 describe("Mento V2 Broker guarded prices", () => {
-  afterEach(() => vi.restoreAllMocks());
-  beforeEach(() => { vi.clearAllMocks(); vi.spyOn(Date, "now").mockReturnValue(1_789_480_000_000); blockNumber.mockResolvedValue(100); blockHeader.mockReset().mockResolvedValue(head()); fixture(); });
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+  beforeEach(() => { vi.clearAllMocks(); vi.spyOn(Date, "now").mockReturnValue(1_789_480_000_000); latestHeader.mockReset().mockResolvedValue(head()); blockHeader.mockReset().mockResolvedValue(head()); fixture(); });
   it.each<Record<string, `0x${string}`>>([
     { mode: uint(1n) }, { brokerImplementation: address(USDM) }, { oracleTime: uint(1n) }, { inputLimits: config(999) },
-  ])("validates each route even when sharing a head: %j", async (bad) => {
+  ])("validates each route in a reused context: %j", async (bad) => {
+    latestHeader.mockResolvedValue(head(60));
     blockHeader.mockResolvedValue(head(60));
     for (const success of [false, true]) {
-      const shared = context(); blockNumber.mockClear();
+      const shared = context(); latestHeader.mockClear();
       fixture(success ? {} : bad);
       expect(await fetchPrice("cadm-mento", shared) !== null).toBe(success);
       fixture(success ? bad : {}, 0n, "audm-mento");
       expect(await fetchPrice("audm-mento", shared) !== null).toBe(!success);
-      expect(blockNumber).toHaveBeenCalledTimes(success ? 1 : 2);
+      expect(latestHeader).toHaveBeenCalledTimes(2);
       expect(multicall.mock.calls.slice(-2).map((c) => [c[2], c[1].length])).toEqual([[100, 26], [100, 26]]);
     }
   });
-  it("rejects a second-route reorg and discards the shared head", async () => {
+  it("rejects a closing-header reorg and reads a fresh header on retry", async () => {
     const shared = context();
     expect(await fetchPrice("cadm-mento", shared)).not.toBeNull();
     fixture({}, 0n, "audm-mento");
     blockHeader.mockResolvedValueOnce({ ...head(), hash: "0xbb" });
     expect(await fetchPrice("audm-mento", shared)).toBeNull();
     expect(await fetchPrice("audm-mento", shared)).not.toBeNull();
-    expect(blockNumber).toHaveBeenCalledTimes(2);
+    expect(latestHeader).toHaveBeenCalledTimes(3);
   });
-  it("refreshes heads at five minutes", async () => {
+  it("pins once per candidate and rechecks the numbered block within the candidate budget", async () => {
     const shared = context();
     expect(await fetchPrice("cadm-mento", shared)).not.toBeNull();
     const later = Date.now() + 298_000;
     vi.spyOn(Date, "now").mockReturnValue(later);
     shared.assetsById.get("cusd-celo")!.priceObservedAt = Math.floor(later / 1000) - 20;
+    latestHeader.mockResolvedValue(head());
     blockHeader.mockResolvedValue(head());
     fixture({}, 0n, "audm-mento");
     expect(await fetchPrice("audm-mento", shared)).not.toBeNull();
-    expect(blockNumber).toHaveBeenCalledTimes(2);
-    expect(blockHeader).toHaveBeenCalledTimes(4);
+    const rpcOptions = expect.objectContaining({ timeoutMs: 1_000, maxRetries: 0, extraRpcUrls: ["https://forno.celo.org"] });
+    expect(latestHeader).toHaveBeenCalledTimes(2);
+    expect(latestHeader).toHaveBeenLastCalledWith("celo", "latest", rpcOptions);
+    expect(blockHeader).toHaveBeenCalledTimes(2);
+    expect(blockHeader).toHaveBeenLastCalledWith("celo", 100, rpcOptions);
+    expect(multicall).toHaveBeenLastCalledWith("celo", expect.any(Array), 100, expect.objectContaining({ stateBlockHash: head().hash }));
+  });
+  it("completes the Broker candidate through PublicNode when dRPC and Forno stall", async () => {
+    const rpc = await vi.importActual<typeof import("../evm-rpc")>("../evm-rpc");
+    const chainRpcs = buildChainRpcs(undefined, "test-key");
+    const [drpc, forno, publicNode] = chainRpcs.get("celo")!.endpoints.map(({ url }) => url);
+    const values = fixture();
+    const block = head();
+    const header = { number: `0x${block.number.toString(16)}`, timestamp: `0x${block.timestamp.toString(16)}`, hash: block.hash };
+    let aggregate: `0x${string}`;
+    latestHeader.mockImplementationOnce(rpc.fetchEvmBlockHeaderAtTag);
+    blockHeader.mockImplementationOnce(rpc.fetchEvmBlockHeader);
+    multicall.mockImplementationOnce((chain, calls: Parameters<typeof rpc.fetchEvmMulticall3Aggregate3AtBlock>[1], height, options) => {
+      aggregate = encode("(bool,bytes)[]", [calls.map(({ label }) => [true, values[label]])]);
+      return rpc.fetchEvmMulticall3Aggregate3AtBlock(chain, calls, height, options);
+    });
+    const transport = mockFetch([
+      { match: drpc, respond: () => ({ stall: true }) },
+      { match: forno, respond: () => ({ stall: true }) },
+      { match: publicNode, matchBody: "eth_getBlockByNumber", body: { id: 1, result: header } },
+      { match: publicNode, respond: () => ({ body: { id: 1, result: aggregate } }) },
+    ]);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const deadline = new AbortController();
+    setTimeout(() => deadline.abort(), 6_000);
+    const result = expect(fetchPrice("cadm-mento", { ...context(), chainRpcs }, deadline.signal))
+      .resolves.toMatchObject({ source: "mento-broker", price: 0.7272 });
+    await vi.advanceTimersByTimeAsync(6_000);
+    await result;
+    expect(transport.getHistory().map(({ url }) => new URL(url).hostname))
+      .toEqual([drpc, forno, publicNode, publicNode, publicNode].map((url) => new URL(url).hostname));
   });
   it("rechecks parent and cancellation", async () => {
     const shared = context();
@@ -95,7 +134,7 @@ describe("Mento V2 Broker guarded prices", () => {
   });
   it.each([["unavailable", null], [null, 1], [null, 60], ["future", 61], ["stale", -300]] as const)("reports block-age-%s at offset %s", async (reason, offset) => {
     const ctx = { ...context(), lastRejectionReason: null as string | null };
-    blockHeader.mockResolvedValue(offset == null ? null : head(offset));
+    latestHeader.mockResolvedValue(offset == null ? null : head(offset));
     const result = await fetchPrice("cadm-mento", ctx);
     expect(ctx.lastRejectionReason).toBe(reason && `mento-broker:block-age-${reason}`);
     expect(result?.observedAt ?? null).toBe(reason ? null : nowSec() - 60);

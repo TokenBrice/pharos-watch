@@ -105,6 +105,11 @@ const CCIP_ARCHIVE_ALCHEMY_CHAINS: Readonly<Record<string, { slug: string; verif
 
 /** Reviewed keyless routes; state-only probes do not admit archive/log inventory. */
 const REVIEWED_PUBLIC_ENDPOINTS: Readonly<Record<string, readonly RpcEndpoint[]>> = {
+  // Mento numbered Multicall3, quotes and EIP-1967 storage verified on Celo (42220).
+  celo: [{
+    url: "https://celo-rpc.publicnode.com", operator: "public", keyed: false, position: "supplemental",
+    stateHistory: "unknown", logsHistory: "none", verifiedAt: "2026-11-30",
+  }],
   // 10,000-block historical ramp logs and canonical pool code verified 2026-10-06.
   berachain: [{
     url: "https://rpc.berachain.com", operator: "public", keyed: false, position: "registry",
