@@ -7,10 +7,9 @@ import { Button } from "@/components/ui/button";
 import { CopyButton } from "@/components/copy-button";
 import { FaqSection } from "@/components/faq-section";
 import { FeatureHeroSplit, HeroMetricRow } from "@/components/feature-hero-split";
-import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import type { FaqItem } from "@/lib/faq";
 import { buildExplorerUrl } from "@shared/lib/explorer";
-import { formatAddress, formatDecimal, formatEventDate } from "@shared/lib/format";
+import { formatAddress, formatEventDate } from "@shared/lib/format";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { fundingTransferId, type CostLineItem, type CostsFile, type Donation, type FundingChain } from "@shared/lib/funding/schema";
@@ -29,12 +28,14 @@ import {
   INSTITUTIONAL_API_KEY_USD_PER_MONTH,
 } from "@shared/lib/public-api-contract";
 import { DONOR_KEY_QUALIFYING_STABLECOINS } from "@shared/lib/funding/donor-eligibility";
-import { formatCoveragePct, isCommunityDonation, isUnpricedDonation } from "@shared/lib/funding/helpers";
+import { computeCostsTotal, formatCoveragePct, isCommunityDonation } from "@shared/lib/funding/helpers";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
+import { DonorListCard } from "./donor-list-table";
 import { CostAllocation, CostMark, MonthlyFundingChart, formatUsdWhole } from "./funding-visuals";
 
 const PHAROS_FUNDING_WALLET_DISPLAY = "0x5d698362EDb8AEa1C2b2483096BDeE3265D860DB";
 const PHAROS_FUNDING_ENS = "pharos-watch.eth";
+const PHAROS_FUNDING_QR_SRC = "/media/funding-wallet-qr.svg";
 const GIVETH_URL = "https://giveth.io/project/pharos-watch:-transparent-stablecoins-analytics";
 const GITHUB_URL = "https://github.com/TokenBrice/pharos-watch";
 const DWELLIR_POST_HREF = "/blog/dwellir-in-kind-sponsorship/";
@@ -76,17 +77,13 @@ function TelegramIcon({ className }: { className?: string }) {
   );
 }
 
-/** Donor-wall receipts: provenance says whether the receipt was priced; zero is a value. */
-function formatDonationUsd(value: number, priceNote: string): string {
-  if (isUnpricedDonation(priceNote)) return "—";
-  // A priced gift below one cent would round to "$0.00"; print the bound instead.
-  if (value > 0 && value < 0.01) return "<$0.01";
-  if (value < 1) return `$${formatDecimal(value, 2, 2)}`;
-  return formatUsdWhole(value);
-}
-
 function formatMonthYear(timestampSec: number): string {
   return new Date(timestampSec * 1000).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+function formatMonthKey(monthKey: string): string {
+  const [year, month] = monthKey.split("-").map(Number);
+  return new Date(Date.UTC(year, month - 1, 1)).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 }
 
 export interface FundingHeroProps {
@@ -95,6 +92,8 @@ export interface FundingHeroProps {
   monthlyCostUsd: number;
   /** Founder ledger transfers plus founder-paid one-time costs. */
   founderUsd: number;
+  founderTransferUsd?: number;
+  founderOneTimeUsd?: number;
   ledgerUpdatedAt: number;
 }
 
@@ -103,9 +102,21 @@ export interface FundingHeroProps {
  * coverage this month and last full month, lifetime community and founder
  * support) and the monthly history as the drawn visual.
  */
-export function FundingHero({ summary, months, monthlyCostUsd, founderUsd, ledgerUpdatedAt }: FundingHeroProps) {
+export function FundingHero({
+  summary,
+  months,
+  monthlyCostUsd,
+  founderUsd,
+  founderTransferUsd = 0,
+  founderOneTimeUsd = 0,
+  ledgerUpdatedAt,
+}: FundingHeroProps) {
+  const currentMonthCostUsd = months.find((month) => month.isCurrent)?.costUsd ?? monthlyCostUsd;
   const lastFullMonth = [...months].reverse().find((month) => !month.isCurrent) ?? null;
   const noCommunity = summary.lifetimeCommunityUsd === 0;
+  const founderDetail = founderTransferUsd > 0 && founderOneTimeUsd > 0
+    ? `${formatUsdWhole(founderTransferUsd)} direct + ${formatUsdWhole(founderOneTimeUsd)} redesign, plus unpaid work`
+    : "plus unpaid maintenance";
   return (
     <FeatureHeroSplit
       ariaLabel="Funding overview"
@@ -123,7 +134,7 @@ export function FundingHero({ summary, months, monthlyCostUsd, founderUsd, ledge
           <div className="divide-y divide-border/50">
             <HeroMetricRow
               label="Community, this month"
-              value={noCommunity ? "Tracking begins" : formatCoveragePct(summary.currentMonthCommunityUsd, monthlyCostUsd)}
+              value={noCommunity ? "Tracking begins" : formatCoveragePct(summary.currentMonthCommunityUsd, currentMonthCostUsd)}
               detail={`ledger of ${formatEventDate(ledgerUpdatedAt)}`}
             />
             {lastFullMonth ? (
@@ -138,12 +149,12 @@ export function FundingHero({ summary, months, monthlyCostUsd, founderUsd, ledge
               value={noCommunity ? "Be the first" : formatUsdWhole(summary.lifetimeCommunityUsd)}
               detail={noCommunity ? undefined : `${summary.lifetimeCommunityDonorCount} supporters`}
             />
-            <HeroMetricRow label="TokenBrice since launch" value={formatUsdWhole(founderUsd)} detail="plus unpaid maintenance" />
+            <HeroMetricRow label="TokenBrice since launch" value={formatUsdWhole(founderUsd)} detail={founderDetail} />
             {summary.lifetimeRevenueUsd > 0 ? (
               <HeroMetricRow
                 label="API revenue since launch"
                 value={formatUsdWhole(summary.lifetimeRevenueUsd)}
-                detail="paid partner-key revenue, counted separately from donations"
+                detail="paid partner keys"
               />
             ) : null}
           </div>
@@ -176,16 +187,25 @@ function CostGroup({ title, totalUsd, children }: { title: string; totalUsd?: nu
   );
 }
 
-function CostRow({ item, amount }: { item: Pick<CostLineItem, "label" | "note" | "mark" | "category">; amount: string }) {
+function CostRow({
+  item,
+  amount,
+  note,
+}: {
+  item: Pick<CostLineItem, "label" | "note" | "mark" | "category">;
+  amount: ReactNode;
+  note?: ReactNode;
+}) {
+  const renderedNote = note ?? item.note;
   return (
     <li className="flex items-start gap-3">
       <CostMark item={item} />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-3">
           <span className="text-sm font-medium text-foreground">{item.label}</span>
-          <span className="pharos-numeric text-sm text-foreground">{amount}</span>
+          <span className="pharos-numeric shrink-0 text-sm text-foreground">{amount}</span>
         </div>
-        {item.note ? <p className="text-xs text-muted-foreground">{item.note}</p> : null}
+        {renderedNote ? <p className="text-xs text-muted-foreground">{renderedNote}</p> : null}
       </div>
     </li>
   );
@@ -226,19 +246,25 @@ function InKindSponsor({ item }: { item: CostLineItem }) {
 
 export interface CostBreakdownProps {
   items: CostLineItem[];
+  pastItems?: CostsFile["past_items"];
   oneTime: CostsFile["one_time"];
+  founderTransfers?: readonly Donation[];
   lastReviewedAt: number;
 }
 
 /**
  * Where the money goes: paid infrastructure as a share bar, the paid team,
- * lines that cost nothing (in-kind sponsors first) and one-time spend kept
- * outside the recurring total. The total itself is the hero's beam.
+ * ended recurring costs retained to explain historical monthly totals, lines
+ * that cost nothing (in-kind sponsors first), one-time spend and direct
+ * founder transfers kept outside the recurring and community totals. The
+ * recurring total itself is the hero's beam.
  */
-export function CostBreakdown({ items, oneTime, lastReviewedAt }: CostBreakdownProps) {
+export function CostBreakdown({ items, pastItems = [], oneTime, founderTransfers = [], lastReviewedAt }: CostBreakdownProps) {
   const paidInfra = items.filter((item) => item.category === "infra" && item.usd_per_month > 0);
   const paidTeam = items.filter((item) => item.category === "team" && item.usd_per_month > 0);
   const free = items.filter((item) => item.usd_per_month === 0);
+  const founderMark = items.find((item) => item.category === "team" && item.mark)?.mark;
+  const sortedFounderTransfers = [...founderTransfers].sort((a, b) => b.block_timestamp - a.block_timestamp);
   const sum = (lines: readonly CostLineItem[]) => lines.reduce((total, item) => total + item.usd_per_month, 0);
   const reviewed = new Date(lastReviewedAt * 1000);
 
@@ -267,6 +293,27 @@ export function CostBreakdown({ items, oneTime, lastReviewedAt }: CostBreakdownP
               </ul>
             </CostGroup>
           ) : null}
+          {pastItems.length > 0 ? (
+            <CostGroup title="Past recurring costs">
+              <ul className="space-y-3">
+                {pastItems.map((item) => {
+                  const range = `${formatMonthKey(item.from)}-${formatMonthKey(item.to)}`;
+                  return (
+                    <CostRow
+                      key={`${item.label}-${item.from}-${item.to}`}
+                      item={{ label: item.label, category: item.category }}
+                      note={item.note ? `${item.note} · ${range}` : range}
+                      amount={
+                        <span className="text-muted-foreground">
+                          {formatUsdWhole(item.usd_per_month)} / mo
+                        </span>
+                      }
+                    />
+                  );
+                })}
+              </ul>
+            </CostGroup>
+          ) : null}
         </div>
         <div className="space-y-8">
           {free.length > 0 ? (
@@ -285,10 +332,65 @@ export function CostBreakdown({ items, oneTime, lastReviewedAt }: CostBreakdownP
                 {oneTime.map((cost) => (
                   <CostRow
                     key={cost.label}
-                    item={{ label: cost.label, note: "Paid by TokenBrice", category: "team" }}
+                    item={{ label: cost.label, category: "team", mark: cost.mark }}
+                    note={
+                      cost.vendor ? (
+                        <>
+                          {cost.vendor_url ? (
+                            <a
+                              href={cost.vendor_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="underline underline-offset-2 hover:text-foreground"
+                            >
+                              {cost.vendor}
+                            </a>
+                          ) : (
+                            cost.vendor
+                          )}
+                          {" · Paid by TokenBrice"}
+                        </>
+                      ) : (
+                        "Paid by TokenBrice"
+                      )
+                    }
                     amount={formatUsdWhole(cost.usd)}
                   />
                 ))}
+              </ul>
+            </CostGroup>
+          ) : null}
+          {sortedFounderTransfers.length > 0 ? (
+            <CostGroup title="Founder funding, outside community totals">
+              <ul className="space-y-3">
+                {sortedFounderTransfers.map((transfer) => {
+                  const explorerUrl = buildExplorerUrl({ chainKey: transfer.chain, entityType: "tx", value: transfer.tx_hash });
+                  const chainName = CHAIN_META[transfer.chain]?.name ?? transfer.chain;
+                  const amount = formatUsdWhole(transfer.usd_at_receipt);
+                  return (
+                    <CostRow
+                      key={fundingTransferId(transfer.chain, transfer.tx_hash, transfer.transfer_discriminator)}
+                      item={{ label: "Direct treasury transfer", category: "team", mark: founderMark }}
+                      note={`${transfer.display} · ${formatEventDate(transfer.block_timestamp)} · ${transfer.asset_symbol} on ${chainName}`}
+                      amount={
+                        explorerUrl ? (
+                          <a
+                            href={explorerUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label={`${amount} founder transfer from ${transfer.display}: view the transaction`}
+                            className="inline-flex items-center gap-1 underline-offset-2 hover:underline"
+                          >
+                            {amount}
+                            <ArrowUpRight aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
+                          </a>
+                        ) : (
+                          amount
+                        )
+                      }
+                    />
+                  );
+                })}
               </ul>
             </CostGroup>
           ) : null}
@@ -305,114 +407,54 @@ export interface DonorListProps {
   limit?: number;
 }
 
-function DonationTable({ rows, label }: { rows: readonly Donation[]; label: string }) {
-  return (
-    <TableFrame
-      tableId={`funding-donations-${label.toLowerCase().replace(/\W+/g, "-")}`}
-      chrome="bare"
-      className="overflow-hidden rounded-lg border border-border/60"
-      tableClassName="text-sm"
-      tableProps={{ "aria-label": label }}
-    >
-      <TableHeader className="bg-muted/35">
-        <TableRow rowIntent="static" className="hover:bg-transparent">
-          <TableHead scope="col" className="h-9 px-3 text-xs font-medium">Supporter</TableHead>
-          <TableHead scope="col" className="h-9 px-3 text-xs font-medium">Date</TableHead>
-          <TableHead scope="col" className="h-9 px-3 text-xs font-medium">Sent</TableHead>
-          <TableHead scope="col" className="h-9 px-3 text-right text-xs font-medium">Amount</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {rows.map((d) => {
-          const explorerUrl = buildExplorerUrl({ chainKey: d.chain, entityType: "tx", value: d.tx_hash });
-          const displayText = d.display || formatAddress(d.from_address);
-          const chain = CHAIN_META[d.chain];
-          const amount = formatDonationUsd(d.usd_at_receipt, d.price_note);
-          return (
-            <TableRow key={fundingTransferId(d.chain, d.tx_hash, d.transfer_discriminator)} rowIntent="static" className="hover:bg-muted/20">
-              <TableHead scope="row" className="h-auto max-w-56 truncate px-3 py-2 font-mono text-xs font-normal text-foreground">
-                {displayText}
-              </TableHead>
-              <TableCell className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
-                {formatEventDate(d.block_timestamp)}
-              </TableCell>
-              <TableCell className="whitespace-nowrap px-3 py-2 text-xs text-muted-foreground">
-                <span className="inline-flex items-center gap-1.5">
-                  {chain?.logoPath ? (
-                    <Image src={resolveCompactLogoSrc(chain.logoPath, 12)!} alt="" width={12} height={12} />
-                  ) : null}
-                  {d.asset_symbol} on {chain?.name ?? d.chain}
-                </span>
-              </TableCell>
-              <TableCell className="whitespace-nowrap px-3 py-2 text-right">
-                {explorerUrl ? (
-                  <a
-                    href={explorerUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label={`${amount} from ${displayText}: view the transaction`}
-                    className="pharos-numeric inline-flex items-center gap-1 text-foreground underline-offset-2 hover:underline"
-                  >
-                    {amount}
-                    <ArrowUpRight aria-hidden="true" className="h-3 w-3 text-muted-foreground" />
-                  </a>
-                ) : (
-                  <span className="pharos-numeric text-foreground">{amount}</span>
-                )}
-              </TableCell>
-            </TableRow>
-          );
-        })}
-      </TableBody>
-    </TableFrame>
-  );
-}
-
 export function DonorList({ donations, lastUpdatedAt, limit = 10 }: DonorListProps) {
-  const community = donations.filter(isCommunityDonation).sort((a, b) => b.block_timestamp - a.block_timestamp);
-  const visible = community.slice(0, limit);
-  const earlier = community.slice(limit);
+  const community = donations.filter(isCommunityDonation);
+  return <DonorListCard community={community} lastUpdatedAt={lastUpdatedAt} limit={limit} />;
+}
 
+export interface SupportCtasProps {
+  /** Recurring cost lines used to derive concrete "what a donation covers" anchors. */
+  items?: readonly CostLineItem[];
+}
+
+function SupportAnchorsStrip({ items }: { items: readonly CostLineItem[] }) {
+  const paid = items.filter((item) => item.usd_per_month >= 5).sort((a, b) => b.usd_per_month - a.usd_per_month);
+  const total = computeCostsTotal(items);
+  if (paid.length === 0 || total <= 0) return null;
+  const featured = paid.slice(0, 3).sort((a, b) => a.usd_per_month - b.usd_per_month);
+  const anchors = [
+    ...featured.map((item) => ({
+      amount: formatUsdWhole(item.usd_per_month),
+      label: `1 month of ${item.label}`,
+    })),
+    {
+      amount: formatUsdWhole(total),
+      label: "1 full month of Pharos",
+    },
+  ];
   return (
-    <Card id="supporters" variant="shell">
-      <CardHeader
-        kicker="Where it comes from"
-        heading="Supporters"
-        freshness={lastUpdatedAt > 0 ? `Ledger updated ${formatEventDate(lastUpdatedAt)}, every Sunday` : undefined}
-      />
-      <CardContent className="space-y-3">
-        {visible.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No community donations yet.</p>
-        ) : (
-          <>
-            <DonationTable rows={visible} label="Most recent donations" />
-            {earlier.length > 0 ? (
-              <details className="space-y-3">
-                <summary className="cursor-pointer text-sm text-muted-foreground hover:text-foreground">
-                  Show {earlier.length} earlier donations
-                </summary>
-                <div className="pt-3">
-                  <DonationTable rows={earlier} label="Earlier donations" />
-                </div>
-              </details>
-            ) : null}
-            <p className="text-xs text-muted-foreground">
-              {community.length} donations in the public ledger, newest first.
-            </p>
-          </>
-        )}
-      </CardContent>
-    </Card>
+    <div className="space-y-2">
+      <p className="pharos-label text-muted-foreground">What your support covers</p>
+      <dl className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+        {anchors.map((anchor) => (
+          <div key={anchor.label} className="pharos-inset flex flex-col gap-0.5 px-3.5 py-2.5">
+            <dt className="text-xs text-muted-foreground">{anchor.label}</dt>
+            <dd className="pharos-numeric text-base font-semibold text-foreground">{anchor.amount}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
-export function SupportCtas() {
+export function SupportCtas({ items }: SupportCtasProps = {}) {
   return (
     <section id="how-to-support" className="scroll-mt-20">
       <Card variant="shell">
         <CardHeader kicker="Get involved" heading="How to support" />
         <CardContent className="space-y-6">
-          <div className="grid gap-3 lg:grid-cols-3">
+          {items ? <SupportAnchorsStrip items={items} /> : null}
+          <div className="grid gap-4 lg:grid-cols-2">
             <PrimaryGivethTile />
             <WalletTile />
           </div>
@@ -454,7 +496,7 @@ export function SupportCtas() {
           </div>
           <p className="text-xs text-muted-foreground">
             Found bad data or a broken view? The feedback form on any stablecoin detail page goes straight to the
-            maintainers.
+            maintainer.
           </p>
         </CardContent>
       </Card>
@@ -521,18 +563,18 @@ function SupporterKeyNote() {
 
 function PrimaryGivethTile() {
   return (
-    <div className="flex h-full flex-col gap-3 pharos-inset p-5 lg:col-span-2">
+    <div className="flex h-full flex-col gap-3 pharos-inset p-5">
       <div className="flex items-center gap-2">
-        <Heart className="h-4 w-4 text-foreground" />
-        <p className="pharos-label text-muted-foreground">Recommended</p>
+        <Heart className="h-4 w-4 text-foreground" aria-hidden="true" />
+        <p className="pharos-label text-muted-foreground">Recurring support</p>
       </div>
       <p className="text-base font-semibold text-foreground">Recurring via Giveth</p>
       <p className="text-sm text-muted-foreground leading-relaxed">
-        The strongest long-term signal: a recurring donation gives Pharos predictable runway while the website stays
+        The strongest long-term signal: a recurring stream gives Pharos predictable runway while the website stays
         free for everyone. Streams run on Optimism or Base and appear on the supporter list as one &ldquo;via
         Giveth&rdquo; entry.
       </p>
-      <p className="text-sm text-muted-foreground leading-relaxed">
+      <p className="text-xs text-muted-foreground leading-relaxed">
         Giveth streams support Pharos but do not unlock the supporter API key.
       </p>
       <div className="mt-auto pt-2">
@@ -552,39 +594,54 @@ function PrimaryGivethTile() {
 
 function WalletTile() {
   return (
-    <div id="direct-wallet" className="flex h-full scroll-mt-24 flex-col gap-2 pharos-inset p-4 lg:col-span-1">
+    <div id="direct-wallet" className="flex h-full scroll-mt-24 flex-col gap-3 pharos-inset p-5">
       <div className="flex items-center gap-2">
-        <Wallet className="h-4 w-4 text-foreground" />
-        <p className="text-sm font-medium text-foreground">Direct wallet</p>
+        <Wallet className="h-4 w-4 text-foreground" aria-hidden="true" />
+        <p className="pharos-label text-muted-foreground">Direct transfer · Supporter API key</p>
       </div>
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-mono text-base font-semibold text-foreground">{PHAROS_FUNDING_ENS}</p>
-        <CopyButton text={PHAROS_FUNDING_ENS} />
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="font-mono text-base font-semibold text-foreground">{PHAROS_FUNDING_ENS}</p>
+            <CopyButton text={PHAROS_FUNDING_ENS} />
+          </div>
+          <div className="flex items-center gap-2 rounded-md border border-border/60 bg-background px-3 py-1.5">
+            <span className="flex-1 truncate font-mono text-xs">{formatAddress(PHAROS_FUNDING_WALLET_DISPLAY)}</span>
+            <CopyButton text={PHAROS_FUNDING_WALLET_DISPLAY} />
+          </div>
+          <p className="text-xs leading-relaxed text-muted-foreground">
+            Same Safe address on every supported chain; Base and Gnosis have the lowest gas. ETH, stablecoins, and
+            other ERC-20s are accepted. For a supporter API key, send ${DONOR_API_KEY_MIN_USD}+ in a reviewed A- or
+            B-grade stablecoin directly from a wallet you control (not Giveth or ETH).
+          </p>
+        </div>
+        <figure className="flex shrink-0 flex-col items-center gap-1 self-center sm:self-start">
+          <div className="rounded-lg border border-border/60 bg-white p-1.5 shadow-xs">
+            <Image
+              src={PHAROS_FUNDING_QR_SRC}
+              alt={`QR code for ${PHAROS_FUNDING_ENS} (${PHAROS_FUNDING_WALLET_DISPLAY})`}
+              width={92}
+              height={92}
+              unoptimized
+              className="block size-[92px]"
+            />
+          </div>
+          <figcaption className="text-3xs text-muted-foreground">Scan to send</figcaption>
+        </figure>
       </div>
-      <p className="text-xs leading-relaxed text-muted-foreground">
-        The same address on every supported chain; Base and Gnosis usually have the cheapest gas. ETH, stablecoins,
-        and other ERC-20s are accepted as donations. For a supporter API key, send ${DONOR_API_KEY_MIN_USD}+ in a
-        reviewed A- or B-grade stablecoin directly from a wallet you control (not Giveth or ETH).
-      </p>
-      <div className="mt-auto space-y-2 pt-2">
-        <div className="flex items-center gap-2 rounded-md border border-border/60 bg-background px-3 py-1.5">
-          <span className="flex-1 truncate font-mono text-xs">{formatAddress(PHAROS_FUNDING_WALLET_DISPLAY)}</span>
-          <CopyButton text={PHAROS_FUNDING_WALLET_DISPLAY} />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {SUPPORTED_CHAINS.map((c) => {
-            const meta = CHAIN_META[c];
-            return (
-              <span
-                key={c}
-                className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-3xs"
-              >
-                {meta?.logoPath ? <Image src={resolveCompactLogoSrc(meta.logoPath, 12)!} alt="" width={12} height={12} /> : null}
-                {meta?.name ?? c}
-              </span>
-            );
-          })}
-        </div>
+      <div className="mt-auto flex flex-wrap gap-1.5 pt-1">
+        {SUPPORTED_CHAINS.map((c) => {
+          const meta = CHAIN_META[c];
+          return (
+            <span
+              key={c}
+              className="inline-flex items-center gap-1 rounded-full border border-border/60 bg-muted/40 px-2 py-0.5 text-3xs"
+            >
+              {meta?.logoPath ? <Image src={resolveCompactLogoSrc(meta.logoPath, 12)!} alt="" width={12} height={12} /> : null}
+              {meta?.name ?? c}
+            </span>
+          );
+        })}
       </div>
     </div>
   );

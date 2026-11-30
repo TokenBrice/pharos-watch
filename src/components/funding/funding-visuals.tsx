@@ -1,10 +1,11 @@
 import Image from "next/image";
 import { Globe, UserRound } from "lucide-react";
-import { TableBody, TableCell, TableFrame, TableHead, TableHeader, TableRow } from "@/components/table";
 import { cn } from "@/lib/utils";
 import { formatDecimal } from "@shared/lib/format";
-import { formatCoveragePct, type MonthlyFunding } from "@shared/lib/funding/helpers";
+import { formatCoveragePct } from "@shared/lib/funding/helpers";
 import type { CostLineItem } from "@shared/lib/funding/schema";
+
+export { MonthlyFundingChart } from "./monthly-funding-chart";
 
 /** Whole-dollar grouped USD; every value here is a non-negative sum or line cost. */
 export function formatUsdWhole(value: number): string {
@@ -90,120 +91,5 @@ export function CostAllocation({ items, ariaLabel }: { items: readonly CostLineI
         ))}
       </ul>
     </div>
-  );
-}
-
-function shortMonth(month: MonthlyFunding, index: number): React.ReactNode {
-  const [name, year] = month.label.split(" ");
-  // The first column and every January carry the year so a long window stays unambiguous;
-  // narrow columns drop it rather than truncate the month.
-  if (index !== 0 && !month.monthKey.endsWith("-01")) return name;
-  return (
-    <>
-      {name}
-      <span className="hidden sm:inline"> &apos;{year.slice(2)}</span>
-    </>
-  );
-}
-
-function describeMonth(month: MonthlyFunding): string {
-  const cost = month.costUsd == null
-    ? "monthly cost not recorded"
-    : `${formatCoveragePct(month.communityUsd, month.costUsd)} of the ${formatUsdWhole(month.costUsd)} monthly cost`;
-  return `${month.label}${month.isCurrent ? " so far" : ""}: ${formatUsdWhole(month.communityUsd)} donated, ${cost}`;
-}
-
-/**
- * Community donations per month as columns, each against a dashed tick at the
- * monthly cost published for that month (never today's cost backfilled). Exact
- * figures stay one click away in the table below the plot.
- */
-export function MonthlyFundingChart({ months }: { months: readonly MonthlyFunding[] }) {
-  if (months.length === 0) {
-    return <p className="pharos-empty-note m-5 sm:m-6 lg:m-7">The monthly history starts with the first community donation.</p>;
-  }
-  const domain = Math.max(1, ...months.map((month) => Math.max(month.communityUsd, month.costUsd ?? 0))) * 1.15;
-  const pct = (value: number) => `${(value / domain) * 100}%`;
-  return (
-    <figure className="flex h-full flex-col gap-4 p-5 sm:p-6 lg:p-7">
-      <figcaption className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
-        <span className="pharos-label">Community donations by month</span>
-        <span aria-hidden="true" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-xs bg-foreground/55" />
-            Donations
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="size-2.5 rounded-xs bg-foreground/20" />
-            Month in progress
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="w-3.5 border-t border-dashed border-foreground/70" />
-            Monthly cost at the time
-          </span>
-        </span>
-      </figcaption>
-      <div
-        aria-hidden="true"
-        className="grid min-h-52 flex-1 gap-1.5 sm:gap-2.5"
-        style={{ gridTemplateColumns: `repeat(${months.length}, minmax(0, 1fr))` }}
-      >
-        {months.map((month, index) => (
-          <div key={month.monthKey} className="flex min-w-0 flex-col gap-1.5" title={describeMonth(month)}>
-            <div className="relative flex-1">
-              {month.costUsd == null ? null : (
-                <div className="absolute -inset-x-0.5 border-t border-dashed border-foreground/70" style={{ bottom: pct(month.costUsd) }} />
-              )}
-              <div
-                className={cn("absolute inset-x-[14%] bottom-0 rounded-t-xs", month.isCurrent ? "bg-foreground/20" : "bg-foreground/55")}
-                style={{ height: pct(month.communityUsd), minHeight: month.communityUsd > 0 ? 2 : 0 }}
-              />
-              <span
-                className="pharos-numeric absolute inset-x-0 hidden text-center text-2xs text-foreground sm:block"
-                style={{ bottom: `calc(${pct(month.communityUsd)} + 4px)` }}
-              >
-                {formatUsdWhole(month.communityUsd)}
-              </span>
-            </div>
-            <span className="truncate text-center text-2xs text-muted-foreground">{shortMonth(month, index)}</span>
-          </div>
-        ))}
-      </div>
-      <details className="text-xs">
-        <summary className="cursor-pointer text-muted-foreground hover:text-foreground">Monthly figures</summary>
-        <TableFrame
-          tableId="funding-monthly-figures"
-          chrome="bare"
-          className="mt-2 overflow-hidden rounded-lg border border-border/60"
-          tableClassName="text-xs"
-          tableProps={{ "aria-label": "Community donations against the monthly cost published for each month" }}
-        >
-          <TableHeader className="bg-muted/35">
-            <TableRow rowIntent="static" className="hover:bg-transparent">
-              <TableHead scope="col" className="h-8 px-3">Month</TableHead>
-              <TableHead scope="col" className="h-8 px-3 text-right">Donations</TableHead>
-              <TableHead scope="col" className="h-8 px-3 text-right">Monthly cost</TableHead>
-              <TableHead scope="col" className="h-8 px-3 text-right">Coverage</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {[...months].reverse().map((month) => (
-              <TableRow key={month.monthKey} rowIntent="static">
-                <TableHead scope="row" className="h-auto px-3 py-2 font-medium text-foreground">
-                  {month.isCurrent ? `${month.label} (so far)` : month.label}
-                </TableHead>
-                <TableCell className="pharos-numeric px-3 py-2 text-right">{formatUsdWhole(month.communityUsd)}</TableCell>
-                <TableCell className="pharos-numeric px-3 py-2 text-right">
-                  {month.costUsd == null ? "—" : formatUsdWhole(month.costUsd)}
-                </TableCell>
-                <TableCell className="pharos-numeric px-3 py-2 text-right">
-                  {month.costUsd == null ? "—" : formatCoveragePct(month.communityUsd, month.costUsd)}
-                </TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </TableFrame>
-      </details>
-    </figure>
   );
 }

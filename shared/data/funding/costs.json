@@ -1,7 +1,6 @@
 {
-  "last_reviewed_at": 1794836349,
+  "last_reviewed_at": 1796040000,
   "items": [
-    { "label": "Ike", "category": "team", "usd_per_month": 1500, "note": "Growth & comms", "mark": "/media/ike.png" },
     { "label": "Brice", "category": "team", "usd_per_month": 0, "note": "Uncompensated", "mark": "/media/brice.png" },
     { "label": "CoinGecko API", "category": "infra", "usd_per_month": 129, "note": "Prices, market caps and pool data; Analyst plan", "mark": "/media/coingecko.svg" },
     { "label": "Alchemy", "category": "infra", "usd_per_month": 31.54, "note": "RPC and token prices; pay-as-you-go, Jul–Nov 2026 invoice average", "mark": "/media/alchemy.svg" },
@@ -11,6 +10,16 @@
     { "label": "Domain registration", "category": "infra", "usd_per_month": 2.85, "note": "pharos.watch, annualized" },
     { "label": "X Premium", "category": "infra", "usd_per_month": 2.16, "note": "@PharosWatch; 2 EUR/month", "mark": "/media/x.svg" }
   ],
+  "past_items": [
+    {
+      "label": "Ike",
+      "category": "team",
+      "usd_per_month": 1500,
+      "from": "2026-04",
+      "to": "2026-11",
+      "note": "Growth & comms"
+    }
+  ],
   "monthly_totals": [
     { "month": "2026-04", "usd": 1709.01 },
     { "month": "2026-05", "usd": 1709.01 },
@@ -18,9 +27,17 @@
     { "month": "2026-07", "usd": 1709.01 },
     { "month": "2026-08", "usd": 1709.01 },
     { "month": "2026-09", "usd": 1709.01 },
-    { "month": "2026-10", "usd": 1709.01 }
+    { "month": "2026-10", "usd": 1709.01 },
+    { "month": "2026-11", "usd": 1678.21 }
   ],
   "one_time": [
-    { "label": "Full website redesign and logo", "usd": 5800, "paid_by": "founder" }
+    {
+      "label": "Full website redesign and logo",
+      "usd": 5800,
+      "paid_by": "founder",
+      "mark": "/media/kajmak.png",
+      "vendor": "Kajmak Studio",
+      "vendor_url": "https://www.kajmak.studio/"
+    }
   ]
 }
