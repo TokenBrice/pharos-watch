@@ -241,14 +241,24 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
     const assetId = String(previous.id);
     const guard = previous.supplyChainGuard;
     const listRows = !previous.supplyRestored && ["defillama", "defillama-chain-repair", "coingecko-gap-fill"].includes(previous.supplySource ?? "defillama");
+    const fillDefaultCarryBlocked = previous.supplyUnavailableReason === "supply-chain-dropout"
+      && getCirculatingRawOrNull(previous) == null
+      && (!guard || guard.status === "unavailable");
+    if (fillDefaultCarryBlocked) {
+      for (const [key, pair] of Object.entries(state.pairs)) {
+        if (pair.assetId === assetId && !stale.has(key)) pair.fillDefaultCarryBlocked = true;
+      }
+    }
     if (guard) {
       const heldTotal = guard.concurrentGainUsd != null && guard.status === "quarantined" ? getCirculatingRawOrNull(previous) : null;
-      const fillDefaultCarryBlocked = guard.status === "unavailable" && previous.supplyUnavailableReason === "supply-chain-dropout"
-        && getCirculatingRawOrNull(previous) == null;
       for (const chain of guard.chains) {
         const key = pairKey(assetId, chain.chainId ?? `label:${chain.chainLabel}`);
         if (state.pairs[key] && !stale.delete(key)) continue;
-        const identity = { assetId, chainLabel: chain.chainLabel, ...(chain.chainId ? { chainId: chain.chainId } : {}) };
+        const identity = {
+          assetId, chainLabel: chain.chainLabel,
+          ...(chain.chainId ? { chainId: chain.chainId } : {}),
+          ...(fillDefaultCarryBlocked ? { fillDefaultCarryBlocked: true as const } : {}),
+        };
         // A published native-low corroboration released the pair at the native amount: recover that
         // confirmed level, never the old positive baseline it disproved.
         const confirmedLow = chain.resolution === "onchain-total-supply" && chain.repairedCurrentUsd != null && chain.observedAt != null
@@ -263,7 +273,6 @@ function recoverStateFromPublication(state: ChainDropoutState, previousAssetsByI
             quarantinedSince: chain.reviewedExclusion?.quarantinedSince ?? guard.quarantinedSince ?? now,
             ...(guard.concurrentGainUsd != null ? { ambiguousSince: guard.quarantinedSince ?? now } : {}),
             ...(guard.concurrentGainUsd != null ? { heldTotalUsd: heldTotal } : {}),
-            ...(fillDefaultCarryBlocked ? { fillDefaultCarryBlocked: true } : {}),
           };
       }
     }
@@ -689,7 +698,7 @@ export async function guardChainDropouts(input: {
           + unrepaired.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd, 0);
         const fillDefaultCarryInvalid = fillDefaultAssets.has(asset)
           && (!vettedComplete
-            || unrepaired.some((candidate) => candidate.state.fillDefaultCarryBlocked)
+            || affected.some((candidate) => candidate.state.fillDefaultCarryBlocked)
             || repairs.some((candidate) => candidate.evidence.resolution !== "onchain-total-supply")
             || (!ambiguous && Math.abs(listCarryTotal - expectedVettedTotal) > 0.01));
         if (carryExpired || carriedTotal == null || fillDefaultCarryInvalid) {
