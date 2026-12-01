@@ -60,7 +60,7 @@ type EventMap = {
   portfolio_watchlist_imported: { coin_count: number };
   theme_toggled: { theme: string };
   social_share: {
-    action: "copy_link" | "copy_image" | "download_png" | "dated_scorecard";
+    action: "copy_link" | "copy_badge" | "copy_image" | "download_png" | "dated_scorecard";
     outcome: "success" | "error";
     surface: "stablecoin" | "safety-scores" | "route";
   };

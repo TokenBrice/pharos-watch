@@ -365,4 +365,28 @@ describe("ShareButton", () => {
     expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
   });
 
+  it("copies live Safety Score badge Markdown on rated stablecoin dossiers and handles clipboard failure", async () => {
+    const expected = "[![Pharos Safety Score](https://api.pharos.watch/api/badge/usdc-circle.svg)](https://pharos.watch/stablecoin/usdc-circle/)";
+    const writeText = mockCopy();
+    render(<ShareButton stablecoinId="usdc-circle" />);
+    await select("Copy live badge (Markdown)");
+    expect(writeText).toHaveBeenCalledWith(expected);
+    expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "copy_badge", outcome: "success", surface: "stablecoin" });
+
+    writeText.mockRejectedValueOnce(new Error("blocked"));
+    await select("Copy live badge (Markdown)");
+    expect(screen.getByRole("textbox", { name: "Share link" })).toHaveProperty("value", expected);
+    expect(screen.getByRole("alert").textContent).toContain("Copy the badge Markdown manually");
+    expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "copy_badge", outcome: "error", surface: "stablecoin" });
+  });
+
+  it.each([
+    { label: "unrated coin", props: { stablecoinId: "usdc-circle", datedScorecard: false } },
+    { label: "safety-scores overview", props: { stablecoinId: "safety-scores", datedScorecard: true } },
+    { label: "generic route", props: {} },
+  ])("omits the live badge copy item for $label", ({ props }) => {
+    render(<ShareButton {...props} />);
+    expect(screen.queryByRole("button", { name: "Copy live badge (Markdown)" })).toBeNull();
+  });
+
 });
