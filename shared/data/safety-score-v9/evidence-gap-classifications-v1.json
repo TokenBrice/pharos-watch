@@ -37507,50 +37507,6 @@
       "rationale": "nTBILL is the exact Nest Treasury vault holding identified in nWISDOM. Current directory states Redemption estimate Up to 4 days, while the public liquidity policy permits additional time for larger or liquidity-constrained withdrawals and operations settle as liquidity becomes available. These estimates do not establish the exact reserve exposure final realization horizon or unconditional stressed settlement maximum. Do not promote an estimate to seven-days liquidity, a binding guarantee or same-notional Exit capacity."
     },
     {
-      "id": "lane37-hyusd-oracle-review-public",
-      "assetId": "hyusd-hylo",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:oracle",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "economic-control:oracle"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T10:33:04Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane37Reservoir)",
-      "sourcesRefs": [
-        "source:a4adccb4311b977d4e818ac2",
-        "source:e65cdc1a4da574e8c09f8401",
-        "source:d3d26deb5c10cf9c32c66b89",
-        "source:91e71a291f5f4a230fe1b344"
-      ]
-    },
-    {
-      "id": "lane37-hyusd-oracle-tier-public",
-      "assetId": "hyusd-hylo",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:oracle",
-        "factorKey": "tier",
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "tier"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-09T10:33:04Z",
-      "reviewer": "Sol curation campaign 2026-10-09 (Lane37Reservoir)",
-      "sourcesRefs": [
-        "source:a4adccb4311b977d4e818ac2",
-        "source:e65cdc1a4da574e8c09f8401",
-        "source:d3d26deb5c10cf9c32c66b89",
-        "source:91e71a291f5f4a230fe1b344"
-      ]
-    },
-    {
       "id": "lane37-hyusd-usdc-pool-liquidity-nondisclosure",
       "assetId": "hyusd-hylo",
       "scope": {
@@ -52132,7 +52088,7 @@
       "rationale": "Eleven controls are authored across seven deployments, but the issuer publishes no deployment-level reconciliation: no incident register, no authority policy behind the issuer EOAs and no complete execution-scope inventory. The component gap is therefore a disclosure gap, not an unmeasured one; no claim about control safety or incident history is implied."
     },
     {
-      "id": "rs2-010-v9g-1ad6e88e86b797dd",
+      "id": "pe2026-12-onyc-tbill-maturity-nondisclosure",
       "assetId": "onyc-onre",
       "scope": {
         "pillar": "backing",
@@ -52142,37 +52098,28 @@
         "exposureId": "reserve:451db70e0e6203a4864e4017",
         "requiredDatum": "maturityDaysMax"
       },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:00Z",
-      "reviewer": "RS2-010 research shard 2026-10-30",
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-01T23:22:00Z",
+      "reviewer": "Partial-evidence resolution lane 1 (research packet 2026-12-01)",
       "sourcesRefs": [
-        "source:80cb0d37341f489706b46dd8",
-        "source:b2d5dfddc7a6b15dfb48740c",
-        "source:b2707ef2e63984ae11a0dee3"
-      ]
-    },
-    {
-      "id": "rs2-010-v9g-69fa49d7e75d9bd6",
-      "assetId": "onyc-onre",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": "liquidity",
-        "routeKey": null,
-        "exposureId": "reserve:edb08426c39ee78b835ae555",
-        "requiredDatum": "liquidityHorizon"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:00Z",
-      "reviewer": "RS2-010 research shard 2026-10-30",
-      "sourcesRefs": [
-        "source:0d5772d168e13d7242552d13",
-        "source:fd9ec60b904c9ae613a35387",
-        "source:07075e4ea8a8c36f37fae87d",
-        "source:b2707ef2e63984ae11a0dee3"
-      ]
+        "source:26f574f6d2a9085fa6c62423",
+        "source:84b7b9dfeacfe68466ee0782",
+        "source:6242c16ed5e5e54e23b780c2",
+        "source:0387f91132f164757bf58506"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6a70eb909058964c7d72aa32",
+        "surface:f7fdf31e6b45f9c00626c590",
+        "surface:66ea69e7e8965af111f018af",
+        "surface:ef78f06f649d318bf3499d1e",
+        "surface:33093bb56b3140c3cc516d17",
+        "surface:f8f6cb777e8706eddcc0b3bf",
+        "surface:261baf430b87314c32d97b69",
+        "surface:c9ac8635964a1c369bb1968f",
+        "surface:21a76c81e2bdb42c13f76f2e"
+      ],
+      "rationale": "Reviewed the issuer's Treasury-bill page, collateral and reinsurance-framework pages, legal terms, the 30/11/2026 Schedule of Assets, and all 24 published Clarien appraisal reports and BNY Mellon trust statements dated 30 November 2026. The issuer describes a current 3-month strategy, not a binding maximum tenor. The published custody statements identify only USD 11,867,699.04 of Treasury bills against the schedule's same-date USD 179,700,123.25 Treasury-bill category, so no complete dated maturity roster reconciles to the category denominator. Preserve maturityDaysMax unknown; classify only this exact missing reserve factor as researched non-disclosure."
     },
     {
       "id": "rs2-010-v9g-b45c7d6c013b12fe",
@@ -58349,111 +58296,6 @@
       "rationale": "The aggregate deployment-controls datum is open because one authored control (EURSPKCC newly inventoried native-register operators) carries no exact operator. The issuer's current share-class register and address page publish every per-network token, PermissionManager, Redemption Manager and Minter address, and the technical documentation publishes the token standards, allowlisting and Redemption Manager mechanics, but no surface names the operator, signer set, threshold, admin or program upgrade authority for the Etherlink or Solana native registers. The scoped question on that control was reviewed 2026-10-29 against address-level on-chain reads (Solana MinterConfig and program upgrade authority) and those address-level facts are retained; what remains unpublished is the issuer's operator/authority attribution, so the aggregate is issuer nondisclosure rather than an unsearched surface. The eurSPKCC redemption settlement and capacity questions are unaffected because this classification covers only the deployment-controls aggregate."
     },
     {
-      "id": "rs2-043-money-defi-slice-other-arb-public-class",
-      "assetId": "money-defi-money",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:fcd48b809f6889cbf01a22c7",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:03:00Z",
-      "reviewer": "RS2-043 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:a3f9ae94f58a7e3dd45dd650",
-        "source:b6b395a3e7fd08c3194957db",
-        "source:d66913108e491047468db3a3"
-      ]
-    },
-    {
-      "id": "rs2-043-money-defi-slice-other-op-public-class",
-      "assetId": "money-defi-money",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:5fb4d89103b261194829451e",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:03:00Z",
-      "reviewer": "RS2-043 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:a3f9ae94f58a7e3dd45dd650",
-        "source:b6b395a3e7fd08c3194957db",
-        "source:a41fd08f237fc9d28ad84890"
-      ]
-    },
-    {
-      "id": "rs2-043-money-defi-slice-other-cbeth-public-class",
-      "assetId": "money-defi-money",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:cddca4d2f2b9c8a65ab7caa4",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:03:00Z",
-      "reviewer": "RS2-043 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:a3f9ae94f58a7e3dd45dd650",
-        "source:b6b395a3e7fd08c3194957db",
-        "source:3d1a42f1ff5c92852d0df4da"
-      ]
-    },
-    {
-      "id": "rs2-043-money-defi-slice-other-velo-public-class",
-      "assetId": "money-defi-money",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:4eef8e2123ef1926b475a8dd",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:03:00Z",
-      "reviewer": "RS2-043 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:a3f9ae94f58a7e3dd45dd650",
-        "source:b6b395a3e7fd08c3194957db",
-        "source:7adffb7c94aaa3b66e965185"
-      ]
-    },
-    {
-      "id": "rs2-043-money-defi-slice-other-aero-public-class",
-      "assetId": "money-defi-money",
-      "scope": {
-        "pillar": "backing",
-        "componentKey": "reserve-exposure",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": "reserve:59814b61618c443464c24ad2",
-        "requiredDatum": "reserve-exposure"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:03:00Z",
-      "reviewer": "RS2-043 research sprint 2026-10-30",
-      "sourcesRefs": [
-        "source:a3f9ae94f58a7e3dd45dd650",
-        "source:b6b395a3e7fd08c3194957db",
-        "source:b6bcdd08aedd1f5415f38c18"
-      ]
-    },
-    {
       "id": "rs2-044-chfsafo-spiko-native-operator-principals-20261030",
       "assetId": "chfsafo-spiko",
       "scope": {
@@ -59908,25 +59750,6 @@
         "surface:8ab73a6af318441ef0d1483f"
       ],
       "rationale": "The aggregate control inventory remains bounded only because each identified controller's complete execution closure and address-bound custody are unpublished. Steakhouse publishes the owner-Safe quorum, the 7-day market-onboarding timelock, the Aragon DAO Guardian veto and the Supervisor v2 contract class, and its page for this exact vault names only the vault address. Pinned Base reads at block 53284370 confirm the controller runtimes, versions and thresholds are unchanged (Safe 1.4.1 at 3 and 5, Safe 1.3.0 at 1, two codeless accounts, two EIP-7702 accounts, two contract runtimes). Existing immutable-core, delegation, asset-backed issuance and prior adverse facts are preserved; no new native mint/upgrade path, custody conclusion or incident absence is inferred."
-    },
-    {
-      "id": "rs2008-autousd-oracle-profile-public-20261030",
-      "assetId": "autousd-auto-finance",
-      "scope": {
-        "pillar": "control",
-        "componentKey": "economic-control:oracle",
-        "factorKey": null,
-        "routeKey": null,
-        "exposureId": null,
-        "requiredDatum": "economic-control:oracle"
-      },
-      "cause": "B",
-      "assertion": "required-data-public",
-      "reviewedAt": "2026-10-30T11:02:57Z",
-      "reviewer": "RS2-008 research sprint 2026-10-30 (IDRX, GUSD, USDP, AutoUSD control identity)",
-      "sourcesRefs": [
-        "source:957686a0bfd9eff178be949d"
-      ]
     },
     {
       "id": "rs2030-v9g-60f04c8a656c7d54",
@@ -103599,6 +103422,50 @@
         "excerpt": "Initia reports resuming L1 operation after the November halt.",
         "assertion": "Relaunch and the new vault balance do not resolve the retained October root-claim incident or prove the local controls are complete."
       }
+    },
+    {
+      "id": "source:26f574f6d2a9085fa6c62423",
+      "value": {
+        "url": "https://docs.onre.finance/for-capital-providers/collateral-composition/t-bills-or-u.s.-treasury-bills.md",
+        "observedAt": "2026-12-01T23:05:00Z",
+        "datumAsOf": null,
+        "location": "T-Bills | U.S. Treasury Bills, opening paragraph and Proof of Assets tab",
+        "excerpt": "ONyc utilizes 3-month Treasury bills to balance yield capture and liquidity under current market conditions.",
+        "assertion": "The issuer describes a current 3-month tenor strategy conditioned on market conditions; the page states no maximum permitted maturity, eligibility covenant or binding investment guideline for the Treasury-bill sleeve, and its documentation query endpoint answered that the docs do not specify a maximum permitted maturity or a contractually binding 3-month tenor."
+      }
+    },
+    {
+      "id": "source:84b7b9dfeacfe68466ee0782",
+      "value": {
+        "url": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT-bLCCxKNCB2GHgFV5Jo6_fbv4t3CT60dwPMbUDfwhHglt5GBoLp47jp1wcCOY8Ob1ZgjA6KXNczdq/pub?output=csv&gid=649502523&single=true",
+        "observedAt": "2026-12-01T23:12:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Schedule of Assets rows, Snapshot date 30/11/2026",
+        "excerpt": "Short-Term US T-Bills,173544353.16 | Short-Term U.S. T-Bills,6155770.09 | Total,276255486.17",
+        "assertion": "The issuer's dated schedule publishes the Treasury-bill category as two amount rows totalling USD 179,700,123.25 with no CUSIP, maturity date, tenor or per-instrument roster."
+      }
+    },
+    {
+      "id": "source:6242c16ed5e5e54e23b780c2",
+      "value": {
+        "url": "https://drive.google.com/drive/folders/1DWxane74PIp3UAst12I-Su55GJmbLyJH",
+        "observedAt": "2026-12-01T23:14:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Clarien Trust Limited Monthly Appraisal Reports as of 11/30/2026 (On Re SAC Ltd and The 004-009 Trusts), Portfolio Appraisal pages",
+        "excerpt": "United States Treas Bills 0% 02/18/2027 6,204,400.00 98.88 6,135,071.90 99.09 6,148,064.05 99.78% 12,992.15",
+        "assertion": "The seven distinct published Clarien accounts hold USD 11,867,699.04 market value of Treasury bills (maturities 2027-01-07 and 2027-02-18) and USD 21,236,538.35 cash. This roster covers about 6.6% of the schedule's same-date Treasury-bill category and cannot be reconciled to it."
+      }
+    },
+    {
+      "id": "source:0387f91132f164757bf58506",
+      "value": {
+        "url": "https://drive.google.com/drive/folders/1J35EAotmC_UUzBwHM27ygoBx6GRtQdgU",
+        "observedAt": "2026-12-01T23:18:00Z",
+        "datumAsOf": "2026-11-30",
+        "location": "Bank of New York Mellon Trust Co. Monthly Account Statements, The 010-025 Trusts, ASSETS HELD November 30, 2026",
+        "excerpt": "13,500,000 BLACKROCK QII TRES TRST 10 13,500,000.00 13,500,000.00 0.00 0.000",
+        "assertion": "The sixteen published BNY Mellon trust statements hold USD 103,836,880.04 entirely as principal cash and BlackRock Treasury Trust money-market shares, with no Treasury bill positions. Together with the Clarien reports, the published proof of assets totals USD 136,941,117.43 and does not itemize the USD 179,700,123.25 Treasury-bill category by instrument or maturity."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -118957,6 +118824,22 @@
     {
       "id": "surface:1bb0e5f3d16e8e7f14aef665",
       "value": "https://rpc.initia.xyz/block?height=24024871"
+    },
+    {
+      "id": "surface:f8f6cb777e8706eddcc0b3bf",
+      "value": "https://docs.onre.finance/reinsurance-framework/collateral-security-and-segregation.md"
+    },
+    {
+      "id": "surface:261baf430b87314c32d97b69",
+      "value": "https://docs.google.com/spreadsheets/d/e/2PACX-1vT-bLCCxKNCB2GHgFV5Jo6_fbv4t3CT60dwPMbUDfwhHglt5GBoLp47jp1wcCOY8Ob1ZgjA6KXNczdq/pub?output=csv&gid=649502523&single=true"
+    },
+    {
+      "id": "surface:c9ac8635964a1c369bb1968f",
+      "value": "https://drive.google.com/drive/folders/1DWxane74PIp3UAst12I-Su55GJmbLyJH"
+    },
+    {
+      "id": "surface:21a76c81e2bdb42c13f76f2e",
+      "value": "https://drive.google.com/drive/folders/1J35EAotmC_UUzBwHM27ygoBx6GRtQdgU"
     }
   ]
 }
