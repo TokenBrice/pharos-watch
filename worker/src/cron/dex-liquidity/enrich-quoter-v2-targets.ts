@@ -46,6 +46,17 @@ export function selectQuoterV2EnrichmentCandidates(
   return selected;
 }
 
+function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): boolean {
+  // Staging already flags V2/Solidly constant-product pools before enrichEvmV2ExecutionModels runs.
+  if (pool.extra?.evmV2ExecutionCandidate) return true;
+  if (protocol !== "pancakeswap" && protocol !== "aerodrome") return false;
+  const descriptor = `${pool.project} ${pool.poolType}`.toLowerCase();
+  return (
+    /(^|[\s_-])v2([\s_-]|$)|stableswap/.test(descriptor) ||
+    /^(cg|gt)-(stable-)?amm$/.test(pool.poolType.trim().toLowerCase())
+  );
+}
+
 /** Address-bound recovery only; fingerprints continue through the unique-source candidate resolver. */
 export async function enrichQuoterV2ExecutionTargets(input: {
   metrics: Map<string, SourcePoolGraph>;
@@ -57,12 +68,17 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   deadline?: SlotDeadline;
   pancakeMeasuredTargets: Map<string, DexMeasuredExecutionTarget>;
   slipstreamMeasuredTargets: Map<string, DexMeasuredExecutionTarget>;
+  /** Exact `chain:address` keys whose staged tokens include an untracked ERC-20 counterparty. */
+  untrackedCounterpartyPoolKeys?: ReadonlySet<string>;
+  /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
+  includeShadowDeployments?: boolean;
 }): Promise<{ exactPoolCount: number; exactCapableAssets: string[]; telemetry: TargetEnrichmentTelemetry }> {
   const groups = new Map<string, { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, Array<{ stablecoinId: string; pool: PoolEntry }>> }>();
   for (const [stablecoinId, metric] of input.metrics) {
     for (const pool of metric.pools) {
       if (pool.extra?.measuredExecutionTarget || pool.extra?.ammExecutionModel || pool.extra?.measurement?.synthetic) continue;
       const protocol = normalizeProtocol(pool.project);
+      if (isExcludedNonClQuoterCandidate(protocol, pool)) continue;
       const adapterProfileId = protocol === "uniswap-v3" ? "uniswap-v3-quoter-v2"
         : protocol === "pancakeswap" ? "pancakeswap-v3-quoter-v2"
         : protocol === "aerodrome" ? "aerodrome-slipstream-quoter-v2"
@@ -74,9 +90,15 @@ export async function enrichQuoterV2ExecutionTargets(input: {
       if (!adapterProfileId) continue;
       const chain = canonicalExitRouteChain(pool.chain);
       if (!getDexMeasuredExecutionDeployment(adapterProfileId, chain)) continue;
+      if (input.includeShadowDeployments === false && !isDexMeasuredExecutionDeploymentScoreEligible(adapterProfileId, chain)) continue;
       // Never peel the final address off a fingerprint or other synthetic id.
       const address = canonicalEvmAddress(pool.poolId.startsWith(`${chain}:`) ? pool.poolId.slice(chain.length + 1) : pool.poolId);
       if (!address) continue;
+      // PancakeSwap target construction strictly requires measured USD references on both legs.
+      if (
+        adapterProfileId === "pancakeswap-v3-quoter-v2" &&
+        input.untrackedCounterpartyPoolKeys?.has(canonicalExitRouteAssetKey(chain, address))
+      ) continue;
       const key = `${adapterProfileId}:${chain}`;
       const group = groups.get(key) ?? { chain, adapterProfileId, pools: new Map() };
       const references = group.pools.get(address) ?? [];

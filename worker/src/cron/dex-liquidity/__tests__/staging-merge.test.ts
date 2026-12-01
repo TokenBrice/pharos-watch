@@ -925,6 +925,9 @@ describe("mergeStagedPools dead-pool floor (v6.92)", () => {
     );
     expect(counters.stagedDeadPoolPriceObservationExcluded).toBe(2);
     expect(scoreRetained(metric).sort()).toEqual([2, 3, 5, 6, 7].map((n) => `base:${address(n)}`));
+    expect(result.untrackedCounterpartyPoolKeys.has(`base:${address(1)}`)).toBe(true);
+    expect(result.untrackedCounterpartyPoolKeys.has(`base:${address(2)}`)).toBe(false);
+    expect(result.untrackedCounterpartyPoolKeys.has(`base:${address(7)}`)).toBe(false);
   });
 
   it("signs no zero on a chain where CoinGecko reports no positive in-window volume", async () => {

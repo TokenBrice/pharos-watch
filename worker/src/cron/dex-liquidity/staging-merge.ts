@@ -3,7 +3,8 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import { isReviewedYouvesPoolAddress } from "../dex-discovery/crawl-tezos-pools";
 import type { StagedPool } from "../dex-discovery/types";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import { canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
+import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { canonicalExitRouteAssetKey, canonicalExitRouteChain, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import {
   TEZOS_POOL_IDENTITY_REVIEW_VERSION,
   SLIPSTREAM_POOL_IDENTITY_REVIEW_VERSION,
@@ -566,6 +567,7 @@ export async function mergeStagedPools(
   registryMultiSourcePools: number;
   registryFamilyBySource: Record<string, number>;
   deadPoolUnindexedChainSkips: DeadPoolUnindexedChainSkips;
+  untrackedCounterpartyPoolKeys: Set<string>;
 }> {
   // Backfilled registry rows must retain their original clocks and provenance.
   const stagedWriteback = buildStagedPoolWriteback(metrics, syncStartSec);
@@ -677,6 +679,8 @@ export async function mergeStagedPools(
     string,
     { identity: StagedPoolIdentity; stablecoinIds: Set<string> }
   >();
+  const trackedPairPoolKeys = new Set<string>();
+  const untrackedPairPoolKeys = new Set<string>();
 
   for (let viewIndex = 0; viewIndex < views.length; viewIndex++) {
     const view = views[viewIndex];
@@ -902,6 +906,18 @@ export async function mergeStagedPools(
         stablecoinIds: new Set([stagedPool.stablecoinId]),
       });
     }
+    const exactEvmAddress = canonicalEvmAddress(address);
+    const baseEvmAddress = canonicalEvmAddress(stagedPool.baseToken);
+    const quoteEvmAddress = canonicalEvmAddress(stagedPool.quoteToken);
+    if (exactEvmAddress && baseEvmAddress && quoteEvmAddress && baseEvmAddress !== quoteEvmAddress) {
+      const canonicalChain = canonicalExitRouteChain(stagedPool.chain);
+      const exactPoolKey = canonicalExitRouteAssetKey(canonicalChain, exactEvmAddress);
+      const bothTracked =
+        trackedDeployments.has(buildChainAddressKey(canonicalChain, baseEvmAddress)) &&
+        trackedDeployments.has(buildChainAddressKey(canonicalChain, quoteEvmAddress));
+      if (bothTracked) trackedPairPoolKeys.add(exactPoolKey);
+      else untrackedPairPoolKeys.add(exactPoolKey);
+    }
 
     const curveOverlap = getRegistryCurveOverlap(view.value);
     const pool: GtNewPool = {
@@ -989,6 +1005,9 @@ export async function mergeStagedPools(
     gtPoolMap.clear();
   }
 
+  for (const key of trackedPairPoolKeys) untrackedPairPoolKeys.delete(key);
+  trackedPairPoolKeys.clear();
+
   return {
     stagedWriteback,
     observedThisRun,
@@ -1010,5 +1029,6 @@ export async function mergeStagedPools(
         { poolCount, tvlUsd: Math.round(tvlUsd) },
       ]),
     ),
+    untrackedCounterpartyPoolKeys: untrackedPairPoolKeys,
   };
 }

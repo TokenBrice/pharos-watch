@@ -5,6 +5,8 @@ import type { CronProgressReporter, CronResult } from "../../lib/cron-logger";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
+import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences";
+import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
@@ -1038,6 +1040,8 @@ async function buildDexLiquidityPoolState(
   // Disjoint V3/Slipstream and V4 pool families each issue serial RPCs. Their
   // bounded pair peaks at two, below the four-connection reservation.
   // Keep Curve rate -> factory ordering and direct provider intake unchanged.
+  const includeShadowQuoterDeployments = ctx.sourceSlotStartedAt == null ||
+    isDailyDexShadowTargetPublicationSlot(ctx.sourceSlotStartedAt + DEX_LIQUIDITY_STAGE_LEAD_SEC);
   const [quoterResult, v4Result] = await Promise.allSettled([
     enrichQuoterV2ExecutionTargets({
       metrics,
@@ -1049,6 +1053,8 @@ async function buildDexLiquidityPoolState(
       deadline: ctx.deadline,
       pancakeMeasuredTargets: sourceState.pancakeMeasuredExecutionTargets,
       slipstreamMeasuredTargets: sourceState.slipstreamMeasuredExecutionTargets,
+      untrackedCounterpartyPoolKeys: staged.untrackedCounterpartyPoolKeys,
+      includeShadowDeployments: includeShadowQuoterDeployments,
     }),
     enrichUniswapV4ExecutionTargets({
       metrics,
@@ -1059,6 +1065,7 @@ async function buildDexLiquidityPoolState(
       deadline: ctx.deadline,
     }),
   ]);
+  staged.untrackedCounterpartyPoolKeys?.clear();
   // Settle both before releasing the source lease, including unexpected failures.
   if (quoterResult.status === "rejected") throw quoterResult.reason;
   if (v4Result.status === "rejected") throw v4Result.reason;
