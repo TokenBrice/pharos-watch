@@ -75,6 +75,11 @@ interface ParallelizerNetworkOptions {
   pausedVaults?: string[];
   decimalsByAddress?: Record<string, bigint>;
   tokenP?: bigint;
+  quoteByChain?: Record<string, string | null>;
+}
+
+function quoteResult(tokens: `0x${string}`[], amounts: bigint[]): string {
+  return encodeAbiParameters([{ type: "address[]" }, { type: "uint256[]" }], [tokens, amounts]);
 }
 
 function parallelizerNetwork(options: ParallelizerNetworkOptions = {}): AdapterNetworkSpec {
@@ -105,6 +110,14 @@ function parallelizerNetwork(options: ParallelizerNetworkOptions = {}): AdapterN
         ? encodeAbiParameters([{ type: "address[]" }], [[FRXUSD]])
         : encodeAbiParameters([{ type: "address[]" }], [[SUSDE, UNKNOWN]]),
       "0x38c269eb": oracleResult(1_000_000_000_000_000_000n),
+      "0xd703a0cd": ({ chain }) => {
+        if (chain && options.quoteByChain && chain in options.quoteByChain) {
+          return options.quoteByChain[chain]!;
+        }
+        return chain === "ethereum"
+          ? quoteResult([FRXUSD], [995_000n * 10n ** 15n])
+          : quoteResult([SUSDE, UNKNOWN], [800_000n * 10n ** 15n, 190_000_000n]);
+      },
     },
   };
 }
@@ -157,15 +170,15 @@ describe("fetchParallelizerBalancesReserves", () => {
       unknownExposurePct: expect.closeTo(100 / 9, 8),
       redemption: {
         capacityUsd: 450,
+        feeBps: 100,
         routeStatus: "open",
         routeStatusSource: "onchain",
       },
     });
-    // 15 inner multicall calls: per deployment, identity (tokenP + getCollateralList)
-    // then redemption-pause (needs collateralAddresses[0], so it cannot merge into
-    // the identity batch), then per collateral decimals + balanceOf(vault) +
-    // getOracleValues. Ethereum (1 collateral) = 6, HyperEVM (2) = 9.
-    expect(network.rpcCalls.filter((call) => call.viaMulticall)).toHaveLength(15);
+    // 17 inner multicall calls: per deployment, identity (tokenP + getCollateralList),
+    // redemption-pause, per-collateral decimals + balanceOf(vault) + getOracleValues,
+    // and quoteRedemptionCurve(1e18). Ethereum (1 collateral) = 7, HyperEVM (2) = 10.
+    expect(network.rpcCalls.filter((call) => call.viaMulticall)).toHaveLength(17);
     expect(network.rpcCalls.every((call) => call.viaMulticall)).toBe(true);
   });
 
@@ -223,6 +236,7 @@ describe("fetchParallelizerBalancesReserves", () => {
       totalReserveUsd: 450,
       redemption: {
         capacityUsd: 100,
+        feeBps: 50,
         routeStatus: "degraded",
         routeStatusReason: expect.any(String),
       },
@@ -239,6 +253,16 @@ describe("fetchParallelizerBalancesReserves", () => {
         routeStatus: "paused",
       },
     });
+    expect(result.metadata?.redemption?.feeBps).toBeUndefined();
+  });
+
+  it("fails closed when quoteRedemptionCurve returns an unlisted token or invalid payout", async () => {
+    await expect(runParallel(parallelizerNetwork({
+      quoteByChain: { ethereum: quoteResult(["0x9000000000000000000000000000000000000009"], [995_000_000_000_000_000n]) },
+    }), false)).rejects.toThrow("unlisted token");
+    await expect(runParallel(parallelizerNetwork({
+      quoteByChain: { ethereum: quoteResult([FRXUSD], [0n]) },
+    }), false)).rejects.toThrow("invalid redemption quote value");
   });
 
   it("fails closed when configured decimals disagree with the vault's on-chain decimals", async () => {

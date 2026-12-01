@@ -92,12 +92,14 @@ function escrowNetwork(options: {
   tokenBalance?: bigint | null;
   pauseCheck?: bigint | null;
   supply?: bigint | null;
+  redeemFee?: bigint | null;
 } = {}) {
   const network = installAdapterNetwork({
     chains: { ethereum: "https://rpc.example" },
     rpc: {
       [`${XRESERVE}:${escrowCall}`]: options.balance === undefined ? 1_791_066_499_458n : options.balance,
       [`${XRESERVE}:${pauseCall}`]: options.paused === undefined ? 0n : options.paused,
+      [`${XRESERVE}:0x965fa21e`]: options.redeemFee === undefined ? 0n : options.redeemFee,
       [`${PARALLELIZER}:0x1978a5ed`]: options.identity === undefined ? BigInt(PARALLEL_USDP) : options.identity,
       [`${PARALLELIZER}:${multiSelectorCall}`]: options.selectorBalance === undefined
         ? `0x${1_250_000n.toString(16).padStart(64, "0")}${4_000_000n.toString(16).padStart(64, "0")}`
@@ -251,6 +253,20 @@ describe("fetchEscrowBalanceReserves", () => {
     await expect(
       runEscrow(usdpCoin, multiReadConfig, { tokenBalance: null }),
     ).rejects.toThrow("capacity read 2 failed");
+  });
+
+  it("emits redemption feeBps when configured and withholds failed or out-of-range fee reads", async () => {
+    const feeConfig: LiveReservesConfig = {
+      ...config,
+      params: { ...config.params, redemptionFee: { contract: XRESERVE, selector: "0x965fa21e", unit: "wad-fraction" } },
+    };
+    expect((await runEscrow(coin, feeConfig, { redeemFee: 0n })).result.metadata?.redemption?.feeBps).toBe(0);
+    expect((await runEscrow(coin, feeConfig, { redeemFee: 15n * 10n ** 14n })).result.metadata?.redemption?.feeBps).toBe(15);
+    for (const badFee of [null, 10n ** 18n]) {
+      const { result } = await runEscrow(coin, feeConfig, { redeemFee: badFee });
+      expect(result.metadata?.redemption?.feeBps).toBeUndefined();
+      expect(result.warnings).toContainEqual(expect.objectContaining({ code: "escrow-redemption-fee-unavailable", effect: "info" }));
+    }
   });
 
   it("rejects multi-read configs above the bounded item cap", async () => {

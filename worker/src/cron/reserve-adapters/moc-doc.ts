@@ -14,6 +14,12 @@ const STATE = "0xb9c42efc8ec54490a37ca91c423f7285fa01e257";
 const CONNECTOR = "0xce2a128cc73e5d98355aafb2595647f2d3171faa";
 const DOC = "0xe700691da7b9851f2f35f8b8182c69c53ccad9db";
 const ORACLE = "0xe2927a0620b82a66d67f678fc9b826b0e01b1bfd";
+const INRATE = "0xc0f9b54c41e3d0587ce0f7540738d8d649b0a3f3";
+const INRATE_IMPLEMENTATION = "0xce231cc7b1cb83d2b46330940cf7d219a13e1a85";
+const REDEEM_DOC_FEES_RBTC = 4n;
+const REDEEM_DOC_FEES_MOC = 10n;
+const FEE_CALL_COUNT = 6;
+const word = (value: bigint) => value.toString(16).padStart(64, "0");
 const LEGACY_IMPLEMENTATION_SLOT = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3";
 const IMPLEMENTATIONS = [
   // Reviewed after the 2026-09-25 governance upgrade (tx 0x30983b67…bf495, block 9271198) rotated all
@@ -27,6 +33,8 @@ const IMPLEMENTATIONS = [
 const SOURCE_URLS = [
   "https://docs.moneyonchain.com/main-rbtc-contract/integration-with-moc-platform/introduction-to-moc/the-moc-state-contract",
   "https://rootstock.blockscout.com/address/0xf65BE577b252A41887e2f1a19b576A0925201186?tab=contract",
+  "https://rootstock.blockscout.com/address/0xce231cc7b1cb83d2b46330940cf7d219a13e1a85?tab=contract",
+  "https://rootstock.blockscout.com/address/0x9bfbbdb1bf118e15249bb70460a1f4886511b53c?tab=contract",
 ];
 
 function uint(value: unknown, label: string): bigint {
@@ -92,6 +100,12 @@ export async function fetchMocDocReserves(
     call(STATE, "0xf715e293"), // MoC precision
     call(STATE, `0x04bda17f${"5832".padEnd(64, "0")}`), // X2 nBPro must remain zero
     call(STATE, "0xe480e5b9"), // getProtected(): free DOC redemption requires coverage strictly above this
+    call(CONNECTOR, "0xffb69130"), // mocInrate()
+    { method: "eth_getStorageAt", params: [INRATE, LEGACY_IMPLEMENTATION_SLOT, block.number] },
+    call(INRATE, "0xbfac83c2"), // REDEEM_DOC_FEES_RBTC()
+    call(INRATE, "0x72690459"), // REDEEM_DOC_FEES_MOC()
+    call(INRATE, `0xd795d141${word(REDEEM_DOC_FEES_RBTC)}`), // commissionRatesByTxType(4)
+    call(INRATE, `0xd795d141${word(REDEEM_DOC_FEES_MOC)}`), // commissionRatesByTxType(10)
   ];
   const values = await read("accounting", calls);
   if (!values || values.length !== calls.length) throw new Error(`${KEY}: incomplete accounting reads`);
@@ -121,6 +135,23 @@ export async function fetchMocDocReserves(
   const expectedRemainder = accounted > locked ? accounted - locked : 0n;
   if (locked <= 0n || locked !== expectedLocked || remainder !== expectedRemainder
     || coverage !== collateral * WAD / locked) throw new Error(`${KEY}: DOC/BPRO accounting does not reconcile`);
+  const feeBase = calls.length - FEE_CALL_COUNT;
+  if (nums[feeBase]!.toString(16).padStart(40, "0") !== INRATE.slice(2)) {
+    throw new Error(`${KEY}: MoCInrate identity mismatch`);
+  }
+  if (typeof values[feeBase + 1] !== "string"
+    || implementationAddressFromSlot(values[feeBase + 1] as `0x${string}`) !== INRATE_IMPLEMENTATION) {
+    throw new Error(`${KEY}: unreviewed MoCInrate implementation`);
+  }
+  if (nums[feeBase + 2] !== REDEEM_DOC_FEES_RBTC || nums[feeBase + 3] !== REDEEM_DOC_FEES_MOC) {
+    throw new Error(`${KEY}: unsupported redemption fee transaction types`);
+  }
+  const feeRbtcRaw = nums[feeBase + 4]!;
+  const feeMocRaw = nums[feeBase + 5]!;
+  const feeRate = feeRbtcRaw > feeMocRaw ? feeRbtcRaw : feeMocRaw;
+  if (feeRate >= WAD) throw new Error(`${KEY}: invalid redemption commission rate`);
+  // Ceil to 1e-4 bps so the published cost never understates the protocol deduction.
+  const feeBps = Number((feeRate * 100_000_000n + WAD - 1n) / WAD) / 10_000;
   const closing = await read("closing-header", [{ method: "eth_getBlockByNumber", params: [block.number, false] }]);
   if (header(closing?.[0]).hash !== block.hash) throw new Error(`${KEY}: pinned block changed`);
 
@@ -153,12 +184,14 @@ export async function fetchMocDocReserves(
         docLockedRbtcRaw: locked.toString(), juniorBproResidualRbtcRaw: remainder.toString(),
         protocolCoverageRatio: Number(coverage) / 1e18,
         protectionCoverageRatio: Number(protectedThreshold) / 1e18,
+        redeemDocFeeRbtcRaw: feeRbtcRaw.toString(),
+        redeemDocFeeMocRaw: feeMocRaw.toString(),
         basis: "Protocol-oracle-valued accounted rBTC for senior DOC claims; BPRO is residual risk capital, not a second par liability",
       },
       redemption: {
         capacityUsd: routeOpen ? decimalNumberFromBigInt(freeDoc, 18) : 0,
         capacityKind: "live-direct", freshnessKind: "same-run-onchain", holderEligibility: "any-holder",
-        settlementDelaySec: 0, routeStatus: paused === 1n ? "paused" : routeOpen ? "open" : "degraded",
+        settlementDelaySec: 0, feeBps, routeStatus: paused === 1n ? "paused" : routeOpen ? "open" : "degraded",
         routeStatusSource: "onchain", routeStatusReason: "Pinned canonical MoC freeDoc(), pause and accounting health checks",
         sourceUrls: SOURCE_URLS,
       },

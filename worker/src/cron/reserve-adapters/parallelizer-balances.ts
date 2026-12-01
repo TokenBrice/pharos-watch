@@ -26,10 +26,14 @@ const SELECTORS = {
   getCollateralDecimals: "0xeb7aac5f",
   getOracleValues: "0x38c269eb",
   isPaused: "0x0d126627",
+  quoteRedemptionCurve: "0xd703a0cd",
 } as const;
 const ERC20_BALANCE_OF_SELECTOR = "0x70a08231";
 const REDEEM_ACTION = 2n;
 const MAX_COLLATERALS_PER_DEPLOYMENT = 32;
+const WAD = 10n ** 18n;
+const REDEMPTION_PROBE_UNITS = 1_000n;
+const REDEMPTION_PROBE_RAW = REDEMPTION_PROBE_UNITS * WAD; // 1,000 USDp avoids 6-decimal USDC dust truncation
 
 type ParallelizerBalancesParams = ReturnType<typeof parseLiveReserveAdapterParams<typeof ADAPTER_KEY>>;
 type ParallelizerAsset = ParallelizerBalancesParams["deployments"][number]["assets"][number];
@@ -70,7 +74,7 @@ function parseAddressArray(raw: string | null, label: string): string[] {
   }
 }
 
-function parseOraclePrice(raw: string | null, label: string): number {
+function parseOraclePrice(raw: string | null, label: string): { priceRaw: bigint; priceUsd: number } {
   if (raw == null || !/^0x[0-9a-fA-F]{320,}$/.test(raw)) {
     throw new Error(`${ADAPTER_KEY}: ${label} returned malformed oracle data`);
   }
@@ -79,7 +83,23 @@ function parseOraclePrice(raw: string | null, label: string): number {
   if (!Number.isFinite(priceUsd) || priceUsd <= 0) {
     throw new Error(`${ADAPTER_KEY}: ${label} returned a non-positive oracle price`);
   }
-  return priceUsd;
+  return { priceRaw, priceUsd };
+}
+
+function parseRedemptionQuote(raw: string | null, label: string): { tokens: string[]; amounts: bigint[] } {
+  if (raw == null || !/^0x[0-9a-fA-F]+$/.test(raw)) {
+    throw new Error(`${ADAPTER_KEY}: ${label} returned malformed data`);
+  }
+  try {
+    const [tokens, amounts] = decodeAbiParameters([{ type: "address[]" }, { type: "uint256[]" }], raw as `0x${string}`);
+    if (tokens.length === 0 || tokens.length !== amounts.length || tokens.length > MAX_COLLATERALS_PER_DEPLOYMENT) {
+      throw new Error("inconsistent quote dimensions");
+    }
+    return { tokens: tokens.map((token) => token.toLowerCase()), amounts: [...amounts] };
+  } catch (error) {
+    const message = toErrorMessage(error);
+    throw new Error(`${ADAPTER_KEY}: ${label} could not be decoded (${message})`);
+  }
 }
 
 async function readDeployment(
@@ -87,7 +107,12 @@ async function readDeployment(
   deployment: ParallelizerDeployment,
   signal: AbortSignal,
   ctx?: AdapterContext,
-): Promise<{ observations: ParallelizerBalanceObservation[]; observedBlock: NonNullable<AdapterContext["observedBlock"]> }> {
+): Promise<{
+  observations: ParallelizerBalanceObservation[];
+  observedBlock: NonNullable<AdapterContext["observedBlock"]>;
+  paused: boolean;
+  redemptionFeeBps: number | null;
+}> {
   const input = { chain: deployment.chain, rpcMode: primaryInput.rpcMode };
   const plan = await pinnedBlockPlan({
     chain: input.chain, signal,
@@ -197,6 +222,7 @@ async function readDeployment(
     },
   });
 
+  const valuationByAddress = new Map<string, { priceRaw: bigint; decimals: number }>();
   const observations = collateralAddresses.map((address, index) => {
     const descriptor = configuredByAddress.get(address);
     // Decimals are always read from the vault (addCollateral stores the
@@ -204,7 +230,7 @@ async function readDeployment(
     // against chain truth instead of being trusted.
     const decimalsRaw = assetStage.values[`asset:${index}:decimals`];
     const balanceRaw = assetStage.values[`asset:${index}:balance`];
-    const priceUsd = assetStage.values[`asset:${index}:oracle`];
+    const oraclePrice = assetStage.values[`asset:${index}:oracle`];
     if (decimalsRaw == null || decimalsRaw < 0n || decimalsRaw > 36n) {
       throw new Error(`${ADAPTER_KEY}: ${deployment.chain} ${address} returned invalid decimals`);
     }
@@ -217,22 +243,61 @@ async function readDeployment(
     if (balanceRaw == null) {
       throw new Error(`${ADAPTER_KEY}: ${deployment.chain} ${address} balance read failed`);
     }
-    const value = valueUsdFromBigIntPrice(balanceRaw, decimals, priceUsd);
+    const value = valueUsdFromBigIntPrice(balanceRaw, decimals, oraclePrice.priceUsd);
     if (!Number.isFinite(value) || value < 0) {
       throw new Error(`${ADAPTER_KEY}: ${deployment.chain} ${address} produced an invalid USD value`);
     }
+    valuationByAddress.set(address, { priceRaw: oraclePrice.priceRaw, decimals });
     return {
       chain: deployment.chain,
       vaultAddress: deployment.vaultAddress,
       address,
       value,
       balanceRaw: balanceRaw.toString(),
-      priceUsd,
+      priceUsd: oraclePrice.priceUsd,
       ...(descriptor ? { descriptor } : {}),
       paused,
     };
   });
-  return { observations, observedBlock: plan.observedBlock };
+
+  let redemptionFeeBps: number | null = null;
+  if (!paused && observations.some((observation) => observation.value > 0)) {
+    const quoteStage = await executeEvmObservationPlan({
+      adapterKey: ADAPTER_KEY,
+      fields: [customObservation({
+        label: "redemption-quote",
+        contract: deployment.vaultAddress,
+        data: `${SELECTORS.quoteRedemptionCurve}${encodeUint256(REDEMPTION_PROBE_RAW)}`,
+        decode: (raw) => parseRedemptionQuote(raw, `${deployment.chain} quoteRedemptionCurve()`),
+      })] as const,
+      onDecodeError: (error) => { throw error; },
+      read: async (calls) => {
+        const results = await fetchOnchainMulticall3({ ...callOptions, calls });
+        if (!results) throw new Error(`${ADAPTER_KEY}: ${deployment.chain} redemption quote multicall failed`);
+        return results;
+      },
+    });
+    const quote = quoteStage.values["redemption-quote"];
+    let totalPayoutWad = 0n;
+    for (const [i, token] of quote.tokens.entries()) {
+      const leg = valuationByAddress.get(token);
+      // Managed sub-collateral or any unlisted token has no reviewed valuation: fail closed.
+      if (!leg) {
+        throw new Error(`${ADAPTER_KEY}: ${deployment.chain} redemption quote names unlisted token ${token}`);
+      }
+      totalPayoutWad += quote.amounts[i]! * leg.priceRaw / (10n ** BigInt(leg.decimals));
+    }
+    const probeWad = REDEMPTION_PROBE_UNITS * WAD;
+    if (totalPayoutWad <= 0n || totalPayoutWad > (probeWad * 105n) / 100n) {
+      throw new Error(`${ADAPTER_KEY}: ${deployment.chain} invalid redemption quote value`);
+    }
+    const feeWad = totalPayoutWad >= probeWad ? 0n : probeWad - totalPayoutWad;
+    // Round to nearest 1e-4 bps so 1-wei Solidity integer-division dust (~1e-5 bps
+    // on a 1,000-USDp probe) does not falsely push an exact 50 bps curve above 50.
+    redemptionFeeBps = Number((feeWad * 100_000_000n + probeWad / 2n) / probeWad) / 10_000;
+  }
+
+  return { observations, observedBlock: plan.observedBlock, paused, redemptionFeeBps };
 }
 
 export async function fetchParallelizerBalancesReserves(
@@ -315,6 +380,10 @@ export async function fetchParallelizerBalancesReserves(
     : unpausedReserveUsd > 0
       ? "degraded" as const
       : "paused" as const;
+  const openFees = deployments
+    .filter((deployment) => !deployment.paused && deployment.redemptionFeeBps != null)
+    .map((deployment) => deployment.redemptionFeeBps!);
+  const feeBps = openFees.length > 0 ? Math.max(...openFees) : undefined;
 
   return {
     slices,
@@ -327,6 +396,9 @@ export async function fetchParallelizerBalancesReserves(
         vaultAddress: deployment.vaultAddress,
         assetCount: deployment.assets.length,
         observedBlock: deployments[index].observedBlock,
+        ...(deployments[index].redemptionFeeBps != null
+          ? { redemptionFeeBps: deployments[index].redemptionFeeBps }
+          : {}),
       })),
       parallelizerBalanceObservations: positiveObservations.map((observation) => ({
         chain: observation.chain,
@@ -351,6 +423,7 @@ export async function fetchParallelizerBalancesReserves(
         routeStatusReason: pausedDeployments.length > 0
           ? `Parallelizer redemption is paused on ${pausedDeployments.join(", ")}`
           : "All Parallelizer deployment redemption pause checks returned false",
+        ...(feeBps != null ? { feeBps } : {}),
         ...(params.holderEligibility ? { holderEligibility: params.holderEligibility } : {}),
         ...(params.settlementDelaySec != null ? { settlementDelaySec: params.settlementDelaySec } : {}),
         sourceUrls: params.sourceUrls,

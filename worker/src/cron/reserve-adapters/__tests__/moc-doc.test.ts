@@ -16,6 +16,8 @@ const STATE = "0xb9c42efc8ec54490a37ca91c423f7285fa01e257";
 const CONNECTOR = "0xce2a128cc73e5d98355aafb2595647f2d3171faa";
 const DOC = "0xe700691da7b9851f2f35f8b8182c69c53ccad9db";
 const ORACLE = "0xe2927a0620b82a66d67f678fc9b826b0e01b1bfd";
+const INRATE = "0xc0f9b54c41e3d0587ce0f7540738d8d649b0a3f3";
+const INRATE_IMPLEMENTATION = "0xce231cc7b1cb83d2b46330940cf7d219a13e1a85";
 const LEGACY_IMPLEMENTATION_SLOT = "0x7050c9e0f4ca769c69bd3a8ef740bc37934f8e2c036e5a723fd8ee048ed3f8c3";
 const EIP1967_IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 
@@ -36,6 +38,7 @@ function accounting(collateral = 200n * WAD): string[] {
     collateral, collateral, collateral, supply, supply, price, 0n, locked,
     collateral > locked ? collateral - locked : 0n, collateral * WAD / locked,
     3, 0, supply, 104n * WAD / 100n, 1, WAD, WAD, 0, 15n * WAD / 10n,
+    INRATE, INRATE_IMPLEMENTATION, 4, 10, 15n * 10n ** 14n, 10n ** 15n,
   ].map((value, i) => i === 15 ? `${word(price)}${word(1).slice(2)}${word(250).slice(2)}` : word(value));
 }
 
@@ -79,8 +82,14 @@ function mocNetwork(
     [STATE, "0xf715e293", 25],
     [STATE, `0x04bda17f${"5832".padEnd(64, "0")}`, 26],
     [STATE, "0xe480e5b9", 27],
+    [CONNECTOR, "0xffb69130", 28],
+    [INRATE, "0xbfac83c2", 30],
+    [INRATE, "0x72690459", 31],
+    [INRATE, `0xd795d141${(4n).toString(16).padStart(64, "0")}`, 32],
+    [INRATE, `0xd795d141${(10n).toString(16).padStart(64, "0")}`, 33],
   ];
   for (const [contract, data, index] of calls) rpc[key("eth_call", contract, data)] = values[index]!;
+  rpc[key("eth_getStorageAt", INRATE, LEGACY_IMPLEMENTATION_SLOT)] = values[29]!;
   rpc[key("eth_getBalance", MOC)] = values[11]!;
   return {
     chains: { rootstock: "https://public-node.rsk.co" },
@@ -125,7 +134,7 @@ describe("MoC DOC accounted rBTC", () => {
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable", totalReserveUsd: 10_000_000, supplyUsd: 2_000_000, collateralizationRatio: 5,
       details: { docLockedRbtcRaw: (40n * WAD).toString(), juniorBproResidualRbtcRaw: (160n * WAD).toString() },
-      redemption: { capacityUsd: 2_000_000, routeStatus: "open" },
+      redemption: { capacityUsd: 2_000_000, feeBps: 15, routeStatus: "open" },
     });
     expectWarnings(result, []);
     expect(network.rpcCalls.every((call) => call.block === "0x100")).toBe(true);
@@ -162,6 +171,10 @@ describe("MoC DOC accounted rBTC", () => {
     [16, word(1), "reconcile"],
     [26, word(1), "accounting state"],
     [15, `${word(50_000n * WAD)}${word(0).slice(2)}${word(250).slice(2)}`, "oracle"],
+    [28, word(1), "MoCInrate identity"],
+    [29, word(1), "MoCInrate implementation"],
+    [30, word(99), "transaction types"],
+    [32, word(WAD), "commission rate"],
   ])("fails closed for invalid read %i", async (index, value, error) => {
     const values = accounting();
     values[index as number] = value;

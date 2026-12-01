@@ -17,6 +17,11 @@
       "holderEligibility": "any-holder",
       "settlementDelaySec": 0,
       "compareToCoinSupply": true,
+      "redemptionFee": {
+        "contract": "0xebc80dc35a23a76a6d43fdd99578d3bbd60766d9",
+        "selector": "0x965fa21e",
+        "unit": "wad-fraction"
+      },
       "sourceUrls": ["https://somnia.network/usdso-stablecoin", "https://explorer.somnia.network/api/v2/smart-contracts/0xD2478F5db285e7d4f1a260C9f142168124d02370"],
       "rpcUrl": "https://api.infra.mainnet.somnia.network"
     }

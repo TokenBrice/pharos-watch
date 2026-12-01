@@ -1205,6 +1205,15 @@ const escrowBalancePauseCheckSchema = z
   })
   .strict();
 
+const escrowBalanceRedemptionFeeSchema = z
+  .object({
+    contract: EvmAddressSchema,
+    selector: EvmSelectorSchema,
+    // Fraction of the redeemed amount on a 1e18 denominator (e.g. Frax BrandedCustodian redeemFee()).
+    unit: z.literal("wad-fraction"),
+  })
+  .strict();
+
 const escrowBalanceSharedParamsShape = {
   slice: reserveSliceDescriptorSchema.extend({ blacklistable: z.boolean().optional() }),
   ...RequiredSourceUrlsFields,
@@ -1212,6 +1221,7 @@ const escrowBalanceSharedParamsShape = {
   settlementDelaySec: z.number().int().nonnegative().optional(),
   compareToCoinSupply: z.boolean().optional(),
   redemptionOutputAssetKey: z.string().trim().min(1).optional(),
+  redemptionFee: escrowBalanceRedemptionFeeSchema.optional(),
   ...OptionalEvmRpcFields,
 };
 
@@ -2350,6 +2360,7 @@ const ADAPTER_DECLARATIONS = {
   }),
   "moc-doc": declareAdapter(mocDocParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     sourceOriginClass: "onchain-observation",
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
   }),
   "moc-v3-buckets": declareAdapter(mocV3BucketsParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
     configValidation: CONFIG_COLLATERAL_V2,
@@ -2565,8 +2576,9 @@ const ADAPTER_DECLARATIONS = {
   "escrow-balance": declareAdapter(escrowBalanceParamsSchema, ONCHAIN_SINGLE_ASSET_V1, {
     // The single read or bounded all-or-nothing sum measures the escrow or
     // issuance state the redemption is actually paid against, so the result is
-    // direct capacity rather than a backing proxy.
-    redemptionTelemetry: DIRECT_CAPACITY_TELEMETRY,
+    // direct capacity rather than a backing proxy; optional redemptionFee reads
+    // emit current-bps telemetry for coins whose fee is contract-settable.
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
   }),
   ethena: declareAdapter(noParamsSchema, HTTP_DASHBOARD_COLLATERAL_V1, {
     // The adapter reads the EthenaMinting contract's own USDT/USDC balances,
@@ -2592,6 +2604,7 @@ const ADAPTER_DECLARATIONS = {
   "parallelizer-balances": declareAdapter(parallelizerBalancesParamsSchema, ONCHAIN_DYNAMIC_MIX_DIRECT_CAPACITY_V1, {
     // V2 binds each deployment's dependent waves to one chain-local block.
     configValidation: CONFIG_COLLATERAL_V2,
+    redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
   }),
   "europ-independent-assurance": declareAdapter(
