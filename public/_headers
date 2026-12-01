@@ -91,6 +91,12 @@
   Content-Type: application/json; charset=utf-8
   Access-Control-Allow-Origin: *
 
+/.well-known/mcp-registry-auth
+  X-Robots-Tag: noindex, nofollow
+  ! Cache-Control
+  Cache-Control: public, max-age=300
+  Content-Type: text/plain; charset=utf-8
+
 /datasets/*.json
   X-Robots-Tag: noindex, follow
   ! Cache-Control
