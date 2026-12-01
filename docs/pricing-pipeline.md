@@ -33,7 +33,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.5`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.6`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -93,6 +93,8 @@ Pricing v7.3 adds an exact DefiLlama Plasma contract fallback for the yzUSD pare
 Pricing v7.4 switches Initia iUSD to the tracked Circle USDC price after the vault migrated to USDC.inj over Injective IBC. Its catalog parent, peg reference and live price provider align on `usdc-circle`, keeping Circle USDC and Agora AUSD in separate DefiLlama contract-fill lineages. Effective at `2026-11-29 08:30:24 UTC` (`1795941024`), the first `sync-stablecoins` publication carrying the cutover.
 
 Pricing v7.5 adopts DefiLlama's issuer-reconciled DOLA circulating perimeter and adds an exact Ethereum contract quote to Makina dUSD supplemental supply valuation when the ordinary quote is unavailable. The quote retains its upstream clock and must pass symbol, confidence, freshness, fill-default and publication checks. A failed replay-cache read withholds the exact-contract fallback. The provisional v7.5 activation is `2026-11-30 12:00 UTC` (`1796040000`). The [supply contract](supply-snapshot.md#chain-dropout-guard) owns the DOLA release criteria and the historical comparison fence.
+
+Pricing v7.6 narrows `wm-m0`'s `marketPriceWins` guard in `worker/src/lib/authoritative-price-sources/inherited-tracked.ts` so an own incumbent wM quote suppresses inheritance of a fresh trusted `m-m0` parent only when it is not `fallback` confidence and its original observation age is at most `DEPEG_PRIMARY_PRICE_MAX_AGE_SEC` (1,800 seconds). A stale 7-day-budget `coingecko-low-volume` row can no longer block a fresh trusted M parent, while fresh non-fallback own wM markets stay visible. Other `marketPriceWins` assets keep their existing source-budget rules. The provisional v7.6 activation is `2026-12-02 00:00 UTC` (`1796169600`).
 
 ### Release obligations
 

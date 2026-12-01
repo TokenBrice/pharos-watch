@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.6",
+    "title": "Tighten Wrapped M own-market precedence to fresh non-fallback quotes",
+    "date": "2026-12-02",
+    "effectiveAt": 1796169600,
+    "summary": "Prevents stale or fallback-confidence own wM quotes from suppressing inheritance of a fresh trusted M parent price.",
+    "impact": [
+      "Wrapped M (`wm-m0`) keeps `marketPriceWins: true` in `inherited-tracked.ts`, but its own incumbent market quote now suppresses inheritance of tracked `m-m0` only while its confidence is not `fallback` and its original observation age is within `DEPEG_PRIMARY_PRICE_MAX_AGE_SEC` (1,800 seconds). Previously, a thin `coingecko-low-volume` fallback row inside its seven-day source budget outranked a fresh trusted `m-m0` parent and left wM with a stale peg clock.",
+      "Fresh non-fallback own wM market quotes remain visible, and other `marketPriceWins` assets (`oned-gennius`, `pyusdx-moonpay`, `weusd-picwe`) retain their existing source-budget rules."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.5",
     "title": "DOLA circulating perimeter and Makina dUSD supply valuation",
     "date": "2026-11-30",

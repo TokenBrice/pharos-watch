@@ -1,3 +1,4 @@
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -36,6 +37,13 @@ interface InheritedTrackedPriceConfig {
   allowFreshReplaySafeSingleSourceParent?: boolean;
   requireReportedSingleSourceConfidence?: boolean;
   marketPriceWins?: boolean;
+  /**
+   * With `marketPriceWins`, the own market quote suppresses inheritance only
+   * while it is not fallback confidence and its original observation age is at
+   * most this many seconds. Without it, the incumbent's own source budget
+   * decides (e.g. 7 days for `coingecko-low-volume`).
+   */
+  marketPriceWinsMaxAgeSec?: number;
 }
 
 const INHERITED_TRACKED_PRICE_CONFIGS = {
@@ -47,12 +55,15 @@ const INHERITED_TRACKED_PRICE_CONFIGS = {
   "usdcx-movement": { parentId: USDC_CIRCLE_ID },
   // wM (`wm-m0`) is a pure 1:1 wrapper of M (`m-m0`). Inherit M's quote only
   // while M carries a trusted, fresh, replay-safe observation per
-  // `resolveTrustedInheritedParent`, while preserving any fresh own wM market.
+  // `resolveTrustedInheritedParent`, while preserving any fresh non-fallback
+  // own wM market within the primary peg budget so a stale 7-day-budget
+  // `coingecko-low-volume` quote cannot block a fresh M parent.
   [WM_M0_ID]: {
     parentId: M_M0_ID,
     allowFreshReplaySafeSingleSourceParent: true,
     requireReportedSingleSourceConfidence: true,
     marketPriceWins: true,
+    marketPriceWinsMaxAgeSec: DEPEG_PRIMARY_PRICE_MAX_AGE_SEC,
   },
   // USDK and USDN also carry a reviewed M0 redemption par in `protocol-par.ts`.
   // The tracked M parent quote wins while it is trusted; par only fills the gap
@@ -102,7 +113,11 @@ const INHERITED_TRACKED_PARENT_BY_ID: Readonly<Record<string, string>> = Object.
  * age — never the sync stamp — decides whether the incumbent is usable, and
  * protocol/cached provenance is not a market quote at any age.
  */
-function hasCurrentMarketPriceWin(asset: PeggedAsset, nowSec: number): boolean {
+function hasCurrentMarketPriceWin(
+  asset: PeggedAsset,
+  nowSec: number,
+  maxAgeSec?: number,
+): boolean {
   if (!hasPublishableCurrentPrice(asset)) return false;
   const source = asset.priceSource;
   if (!source) return false;
@@ -114,6 +129,12 @@ function hasCurrentMarketPriceWin(asset: PeggedAsset, nowSec: number): boolean {
   }
   const observedAt = asset.priceObservedAt ?? asset.priceUpdatedAt ?? null;
   if (observedAt == null) return false;
+  if (
+    maxAgeSec !== undefined
+    && (asset.priceConfidence === "fallback" || nowSec - observedAt > maxAgeSec)
+  ) {
+    return false;
+  }
   return validateCompositePricingSourceFreshness({
     source,
     observedAt,
@@ -156,7 +177,7 @@ export const inheritedTrackedPriceProvider: PriceSourceProvider = {
     const config = getInheritedTrackedPriceConfig(asset.id);
     if (!config) return null;
     const nowSec = Math.floor(Date.now() / 1000);
-    if (config.marketPriceWins && hasCurrentMarketPriceWin(asset, nowSec)) return null;
+    if (config.marketPriceWins && hasCurrentMarketPriceWin(asset, nowSec, config.marketPriceWinsMaxAgeSec)) return null;
 
     const parent = resolveTrustedOverrideParent(
       context,

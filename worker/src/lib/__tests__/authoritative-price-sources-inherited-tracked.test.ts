@@ -8,6 +8,7 @@ import {
   unpricedChild,
 } from "./authoritative-price-sources.test-support";
 import { inheritedTrackedPriceProvider } from "../authoritative-price-sources/inherited-tracked";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 
 const fetchMarketBackfillPriceSeriesMock = vi.fn();
@@ -119,22 +120,37 @@ describe("inheritedTrackedPriceProvider", () => {
     )).resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
   });
 
-  it("requires reported single-source confidence for wM from M and preserves fresh own wM markets", async () => {
+  it("requires reported single-source confidence for wM from M and preserves only fresh non-fallback own wM markets", async () => {
     const parent = freshParent("m-m0", 0.98, "coingecko", { nowSec });
     const context = { assetsById: new Map([[parent.id, parent]]) };
     await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
       unpricedChild("wm-m0"), context,
     )).resolves.toBeNull();
     context.assetsById.set(parent.id, { ...parent, priceConfidence: "single-source" });
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      unpricedChild("wm-m0"), context,
-    )).resolves.toMatchObject({
+    const expectedInherited = {
       price: 0.98, source: "coingecko", confidence: "single-source",
       metadata: { inheritedFrom: "m-m0", parentReplaySafe: true },
-    });
+    };
     await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      freshParent("wm-m0", 0.96, "coingecko", { nowSec, priceConfidence: "single-source" }), context,
-    )).resolves.toBeNull();
+      unpricedChild("wm-m0"), context,
+    )).resolves.toMatchObject(expectedInherited);
+    for (const preserved of [
+      freshParent("wm-m0", 0.96, "coingecko", { nowSec, priceConfidence: "single-source" }),
+      freshParent("wm-m0", 0.96, "raydium-dex", {
+        nowSec, observedAt: nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, priceConfidence: "single-source",
+      }),
+    ]) {
+      await expect(inheritedTrackedPriceProvider.fetchLivePrice!(preserved, context)).resolves.toBeNull();
+    }
+    for (const displaced of [
+      { ...freshParent("wm-m0", 0.9993, "coingecko-low-volume", { nowSec, observedAt: nowSec - 6 * 3600 }), priceConfidence: "fallback" as const },
+      { ...freshParent("wm-m0", 0.9993, "coingecko-low-volume", { nowSec }), priceConfidence: "fallback" as const },
+      freshParent("wm-m0", 0.96, "raydium-dex", {
+        nowSec, observedAt: nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC - 1, priceConfidence: "single-source",
+      }),
+    ]) {
+      await expect(inheritedTrackedPriceProvider.fetchLivePrice!(displaced, context)).resolves.toMatchObject(expectedInherited);
+    }
   });
 
   it("does not publish a derived price with a missing or cached redemption parent", async () => {
