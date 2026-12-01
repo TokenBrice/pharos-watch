@@ -3,7 +3,7 @@ import { API_PATHS, DYNAMIC_API_PATHS } from "./paths";
 
 export type EndpointMethod = "GET" | "HEAD" | "POST";
 export type EndpointProbeGroup = "public" | "admin" | "manual";
-export type EndpointPublicApiAccess = "protected" | "exempt" | "site-only";
+export type EndpointPublicApiAccess = "protected" | "optional" | "exempt" | "site-only";
 export type EndpointSiteDataAccess = "allowed" | "denied";
 export type EndpointDependency =
   | "apiKeyHashPepper"
@@ -177,12 +177,12 @@ const PUBLIC_POST_EXEMPT_POLICY = {
   siteDataAccess: "denied",
 } as const satisfies EndpointDefinitionPolicy<readonly ["POST"], false, false, true>;
 
-const PUBLIC_POST_PROTECTED_POLICY = {
+const PUBLIC_POST_OPTIONAL_POLICY = {
   methods: ["POST"],
   adminRequired: false,
   mutatingAdmin: false,
   cacheBypass: true,
-  publicApiAccess: "protected",
+  publicApiAccess: "optional",
   siteDataAccess: "denied",
 } as const satisfies EndpointDefinitionPolicy<readonly ["POST"], false, false, true>;
 
@@ -230,8 +230,8 @@ function publicPostExempt<const T extends EndpointDefinitionFactoryInput>(defini
   return defineEndpoint(definition, PUBLIC_POST_EXEMPT_POLICY);
 }
 
-function publicPostProtected<const T extends EndpointDefinitionFactoryInput>(definition: T) {
-  return defineEndpoint(definition, PUBLIC_POST_PROTECTED_POLICY);
+function publicPostOptional<const T extends EndpointDefinitionFactoryInput>(definition: T) {
+  return defineEndpoint(definition, PUBLIC_POST_OPTIONAL_POLICY);
 }
 
 function adminGet<const T extends EndpointDefinitionFactoryInput>(definition: T) {
@@ -678,7 +678,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     probeGroup: "public",
     probePath: API_PATHS.riskCheck({ ids: ["usdc-circle", "usdt-tether"] }),
   }),
-  publicPostProtected({
+  publicPostOptional({
     key: "mcp",
     path: API_PATHS.mcp(),
   }),

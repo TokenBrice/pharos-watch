@@ -240,15 +240,16 @@ export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
               {PUBLIC_API_HOST}{API_PATHS.mcp()}
             </code>{" "}
-            exposing seven read-only Pharos tools authenticated with{" "}
+            exposing eight read-only Pharos tools. Connect without a key to call{" "}
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_safety_grades</code>;
+            pass an{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">
               {PUBLIC_API_KEY_HEADER}
-            </code>
-            . Five core tools work with any active API key (including supporter and free partner keys);{" "}
+            </code>{" "}
+            header (supporter or free partner key) to unlock six core tools, or a Commercial / Institutional key for{" "}
             <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_risk_check</code>{" "}
             and{" "}
-            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>{" "}
-            require a Commercial or Institutional key.
+            <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">get_compliance</code>.
           </p>
           <div className="flex flex-wrap gap-2">
             {MCP_CLIENTS.map((client) => {

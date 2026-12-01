@@ -1,0 +1,26 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "watch.pharos/pharos",
+  "title": "Pharos Stablecoin Intelligence",
+  "description": "Independent stablecoin Safety Scores, DEWS depeg alerts, reserves, and MiCA/GENIUS compliance.",
+  "version": "1.0.0",
+  "websiteUrl": "https://pharos.watch/api/",
+  "repository": {
+    "url": "https://github.com/TokenBrice/pharos-watch",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://api.pharos.watch/api/mcp",
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional Pharos API key. Omit for keyless get_safety_grades; pass a Supporter, Free partner, Commercial, or Institutional key from https://pharos.watch/api/ to unlock all tools.",
+          "isRequired": false,
+          "isSecret": true
+        }
+      ]
+    }
+  ]
+}

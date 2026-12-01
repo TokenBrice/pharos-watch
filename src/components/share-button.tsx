@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useRef, useEffect } from "react";
-import { Check, Download, ImageIcon, Link, Loader2, Share2 } from "lucide-react";
+import { Check, Code2, Download, ImageIcon, Link, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -13,8 +13,11 @@ import {
 import { copyText } from "@/lib/clipboard";
 import { triggerBlobDownload } from "@/lib/exports/download";
 import { RequestFailure, RequestSequence, isRequestCancellation, requestBlob, requestResponse } from "@/lib/request";
+import { API_PATHS } from "@shared/lib/api-endpoints";
+import { PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { dossierOgFallbackPath } from "@shared/lib/social-preview-asset";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import { SocialScorecardCreatedSchema, type SocialScorecardCreated } from "@shared/types/social-scorecard";
 import { trackEvent } from "@/lib/analytics";
 import { getSiteSessionGate, SITE_SESSION_CHECK_ENABLED } from "@/lib/site-session-gate";
@@ -91,12 +94,19 @@ function buildShareableLinkUrl(): string {
   return shareUrl.toString();
 }
 
+function buildLiveBadgeMarkdown(stablecoinId: string): string {
+  const badgeUrl = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(stablecoinId)}`;
+  const pageUrl = `${SITE_ORIGIN}${buildStablecoinUrl(stablecoinId)}`;
+  return `[![Pharos Safety Score](${badgeUrl})](${pageUrl})`;
+}
+
 export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = false, datedScorecard = true, depegBriefingUrl }: ShareButtonProps) {
   const [status, setStatus] = useState<Status>("idle");
   const [datedShare, setDatedShare] = useState<SocialScorecardCreated | null>(null);
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const surface = stablecoinId === "safety-scores" ? "safety-scores" : stablecoinId ? "stablecoin" : "route";
+  const canCopyBadge = Boolean(stablecoinId && stablecoinId !== "safety-scores" && datedScorecard);
   const [canCopyImage] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -137,6 +147,25 @@ export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = 
       resetStatus();
     }
   }, [resetStatus, surface]);
+
+  const copyBadge = useCallback(async () => {
+    if (!stablecoinId || !canCopyBadge) return;
+    const markdown = buildLiveBadgeMarkdown(stablecoinId);
+    try {
+      const result = await requestSequence.current.run(() => copyText(markdown));
+      setManualCopyUrl(result.ok ? null : markdown);
+      setErrorMessage(result.ok ? null : "Clipboard access is blocked. Copy the badge Markdown manually.");
+      setStatus(result.ok ? "copied" : "error");
+      trackEvent("social_share", { action: "copy_badge", outcome: result.ok ? "success" : "error", surface });
+      resetStatus();
+    } catch (error) {
+      if (isRequestCancellation(error)) return;
+      setStatus("error");
+      setErrorMessage("Could not copy the badge Markdown.");
+      trackEvent("social_share", { action: "copy_badge", outcome: "error", surface });
+      resetStatus();
+    }
+  }, [canCopyBadge, resetStatus, stablecoinId, surface]);
 
   const shareDatedScorecard = useCallback(async () => {
     if (!stablecoinId) return;
@@ -255,6 +284,12 @@ export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = 
           <DropdownMenuItem onSelect={shareDatedScorecard}>
             <Share2 />
             Share dated scorecard
+          </DropdownMenuItem>
+        )}
+        {canCopyBadge && (
+          <DropdownMenuItem onSelect={copyBadge}>
+            <Code2 />
+            Copy live badge (Markdown)
           </DropdownMenuItem>
         )}
         {depegBriefingUrl && (
