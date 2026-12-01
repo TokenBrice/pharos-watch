@@ -167,7 +167,9 @@ function TeamPlansCard({ coverage }: { coverage?: ApiCoverageFacts }) {
         >
           <Figure>{API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE}/min</Figure>,{" "}
           <Figure>{formatRequestQuota(API_KEY_COMMERCIAL_MONTHLY_REQUEST_QUOTA)} requests/month</Figure>. Every endpoint,
-          plus the Compliance API, Risk-Gate and the paid MCP tools (core MCP tools work on every active key).
+          plus the Compliance API, Risk-Gate and the paid MCP tools (six core MCP tools work on every active key;{" "}
+          <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-2xs text-foreground">get_safety_grades</code>{" "}
+          also works without a key).
         </TierRow>
         <TierRow
           name="Institutional"

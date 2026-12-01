@@ -575,6 +575,8 @@
         "public/_headers",
         "public/_redirects",
         "public/_routes.json",
+        "public/.well-known/**",
+        "server.json",
         "docs/api-endpoint-authoring.md",
         "docs/api-reference.md",
         "docs/incident-response/safe-browsing-flag.md",

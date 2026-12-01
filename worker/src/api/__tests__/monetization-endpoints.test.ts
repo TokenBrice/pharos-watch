@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getEndpointRequiredKeyPlans } from "@shared/lib/api-endpoints";
+import { getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { renderSafetyBadgeSvg } from "@shared/lib/safety-badge-svg";
 import {
@@ -1271,11 +1271,27 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     vi.unstubAllGlobals();
   });
 
-  it("enforces MCP auth/per-tool plan gating, 405 on GET, protocol version, no-batch, 413 cap, and JSON-RPC lifecycle", async () => {
+  it("enforces MCP optional-auth/per-tool gating, 405 on GET, protocol version, no-batch, 413 cap, and JSON-RPC lifecycle", async () => {
+    expect(getPublicApiAccess("/api/mcp")).toBe("optional");
     expect(getEndpointRequiredKeyPlans("/api/mcp")).toBeNull();
     expect(resolveRoute(new URL("https://api.pharos.watch/api/mcp"), "GET")?.methodValidation?.allowedMethods).toEqual(["POST"]);
-    const unauthReq = new Request("https://api.pharos.watch/api/mcp", { method: "POST" });
-    expect((await evaluateAccessGate(unauthReq, new URL(unauthReq.url), { API_KEY_HASH_PEPPER: "p" } as never)).response?.status).toBe(401);
+
+    // Keyless POST /api/mcp is throttled via SAFETY_GRADES_RATE_LIMIT (fails closed on missing/denied binding);
+    // supplying an invalid non-empty X-API-Key still returns 401 rather than silently falling back to anonymous.
+    const unauthReq = new Request("https://api.pharos.watch/api/mcp", { method: "POST", headers: { "CF-Connecting-IP": "192.0.2.10" } });
+    expect((await evaluateAccessGate(unauthReq, new URL(unauthReq.url), { API_KEY_HASH_PEPPER: "p" } as never)).response?.status).toBe(503);
+    const anonLimit = vi.fn().mockResolvedValueOnce({ success: true }).mockResolvedValueOnce({ success: false });
+    const anonEnv = { API_KEY_HASH_PEPPER: "p", SAFETY_GRADES_RATE_LIMIT: { limit: anonLimit } } as never;
+    const anonAllowed = await evaluateAccessGate(unauthReq, new URL(unauthReq.url), anonEnv);
+    expect(anonAllowed.response).toBeNull();
+    expect(anonAllowed.apiKey).toBeNull();
+    expect(anonLimit).toHaveBeenCalledWith({ key: "192.0.2.10" });
+    expect((await evaluateAccessGate(unauthReq, new URL(unauthReq.url), anonEnv)).response?.status).toBe(429);
+    const badKeyReq = new Request("https://api.pharos.watch/api/mcp", {
+      method: "POST",
+      headers: { "CF-Connecting-IP": "192.0.2.10", "X-API-Key": "ph_live_invalid" },
+    });
+    expect((await evaluateAccessGate(badKeyReq, new URL(badKeyReq.url), anonEnv)).response?.status).toBe(401);
 
     const nowSec = 1_795_300_000;
     vi.useFakeTimers({ toFake: ["Date"] });
@@ -1285,8 +1301,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     const institutional = makeMcpKey({ plan: "institutional" });
     const freePartner = makeMcpKey({ plan: "free_partner", rateLimitPerMinute: 60 });
     const donor = makeMcpKey({ tier: "donor", plan: null, rateLimitPerMinute: 10 });
-    const openTools = ["resolve_stablecoin", "get_safety_report_card", "get_depeg_events", "get_stress_signals", "get_stablecoin_reserves"];
-    const allTools = ["resolve_stablecoin", "get_risk_check", "get_compliance", "get_safety_report_card", "get_depeg_events", "get_stress_signals", "get_stablecoin_reserves"];
+    const anonTools = ["get_safety_grades"];
+    const openTools = ["get_safety_grades", "resolve_stablecoin", "get_safety_report_card", "get_depeg_events", "get_stress_signals", "get_stablecoin_reserves"];
+    const allTools = ["get_safety_grades", "resolve_stablecoin", "get_risk_check", "get_compliance", "get_safety_report_card", "get_depeg_events", "get_stress_signals", "get_stablecoin_reserves"];
     const cacheStore = new Map<string, Response>();
     const match = vi.fn(async (req: Request) => cacheStore.get(req.url)?.clone());
     const put = vi.fn(async (req: Request, res: Response) => { cacheStore.set(req.url, res.clone()); });
@@ -1304,24 +1321,43 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
         body: typeof body === "string" ? body : JSON.stringify(body),
       }), execCtx, apiKey, trustedAdmin);
 
-    const initLatest = await postMcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28" } });
+    const initLatest = await postMcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28" } }, null);
     expect(initLatest.status).toBe(200);
     expect(initLatest.headers.get("Cache-Control")).toBe("no-store");
     await expect(initLatest.json()).resolves.toMatchObject({ jsonrpc: "2.0", id: 1, result: { protocolVersion: "2026-07-28", serverInfo: { name: "pharos", version: PUBLIC_API_CONTRACT_VERSION } } });
 
     // Headerless request exercises the documented default MCP-Protocol-Version: 2025-03-26 fallback.
-    const notif = await postMcp({ jsonrpc: "2.0", method: "notifications/initialized" });
+    const notif = await postMcp({ jsonrpc: "2.0", method: "notifications/initialized" }, null);
     expect(notif.status).toBe(202); expect(await notif.text()).toBe("");
     expect((await postMcp({ jsonrpc: "2.0", id: 2, method: "tools/list" }, commercial, { "MCP-Protocol-Version": "1999-01-01" })).status).toBe(400);
     const batch = await postMcp([{ jsonrpc: "2.0", id: 1, method: "ping" }]);
     expect(batch.status).toBe(400); await expect(batch.json()).resolves.toMatchObject({ error: { code: -32600 } });
     expect((await postMcp("x".repeat(17 * 1024))).status).toBe(413);
 
-    for (const [key, expected, admin] of [[commercial, allTools, false], [institutional, allTools, false], [freePartner, openTools, false], [donor, openTools, false], [null, openTools, false], [null, allTools, true]] as const) {
+    for (const [key, expected, admin] of [[commercial, allTools, false], [institutional, allTools, false], [freePartner, openTools, false], [donor, openTools, false], [null, anonTools, false], [null, allTools, true]] as const) {
       const list = (await (await postMcp({ jsonrpc: "2.0", id: 3, method: "tools/list" }, key, {}, admin)).json()) as { result: { tools: Array<{ name: string; annotations: { readOnlyHint: boolean } }> } };
       expect(list.result.tools.map((t) => t.name)).toEqual(expected);
       expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
     }
+
+    // Anonymous caller can invoke get_safety_grades (all or filtered by stablecoin) via the shared /api/safety-grades edge cache.
+    const gradesAllRes = await postMcp({ jsonrpc: "2.0", id: 31, method: "tools/call", params: { name: "get_safety_grades", arguments: {} } }, null);
+    expect(isMcpPlanDeniedResponse(gradesAllRes)).toBe(false);
+    const gradesAll = (await gradesAllRes.json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null }> } } };
+    expect(gradesAll.result.isError).toBe(false);
+    expect(gradesAll.result._meta.safetyScoreStatus).toBe("current");
+    expect(gradesAll.result.structuredContent.grades.map((g) => g.id)).toEqual(["dai-makerdao", "usdc-circle", "usdt-tether"]);
+    expect(put).toHaveBeenCalledTimes(1);
+
+    const gradesFiltered = (await (await postMcp({ jsonrpc: "2.0", id: 32, method: "tools/call", params: { name: "get_safety_grades", arguments: { stablecoin: "usdc-circle" } } }, null)).json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null; score: number | null }> } } };
+    expect(gradesFiltered.result.isError).toBe(false);
+    expect(gradesFiltered.result._meta.safetyScoreStatus).toBe("current");
+    expect(gradesFiltered.result.structuredContent.grades).toEqual([expect.objectContaining({ id: "usdc-circle", grade: "A-", score: 88 })]);
+    expect(put).toHaveBeenCalledTimes(1);
+
+    const gradesMissing = (await (await postMcp({ jsonrpc: "2.0", id: 33, method: "tools/call", params: { name: "get_safety_grades", arguments: { stablecoin: "unknown-coin" } } }, null)).json()) as { result: { isError: boolean; _meta: { httpStatus: number } } };
+    expect(gradesMissing.result.isError).toBe(true);
+    expect(gradesMissing.result._meta.httpStatus).toBe(404);
 
     // Commercial warms edge cache for both paid tools; institutional and trustedAdmin also succeed.
     const rcRes = await postMcp({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } } }, commercial, { "MCP-Protocol-Version": "2025-11-25" });
@@ -1334,15 +1370,27 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(comp.result.isError).toBe(false);
     expect(comp.result.structuredContent.coin.id).toBe("usdc-circle");
     expect(((await (await postMcp({ jsonrpc: "2.0", id: 50, method: "tools/call", params: { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } } }, null, {}, true)).json()) as { result: { isError: boolean } }).result.isError).toBe(false);
-    expect(put).toHaveBeenCalledTimes(2);
-    expect(cacheStore.size).toBe(2);
+    expect(put).toHaveBeenCalledTimes(3);
+    expect(cacheStore.size).toBe(3);
+
+    // Anonymous callers are rejected on keyed core tools BEFORE edge-cache reads with 401 api_key_required.
+    match.mockClear();
+    const anonCoreDeniedRes = await postMcp({ jsonrpc: "2.0", id: 60, method: "tools/call", params: { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } } }, null);
+    expect(isMcpPlanDeniedResponse(anonCoreDeniedRes)).toBe(false);
+    const anonCoreDenied = (await anonCoreDeniedRes.json()) as { result: { isError: boolean; _meta: { httpStatus: number }; structuredContent: { reason: string; accessUrl: string } } };
+    expect(anonCoreDenied.result.isError).toBe(true);
+    expect(anonCoreDenied.result._meta.httpStatus).toBe(401);
+    expect(anonCoreDenied.result.structuredContent).toMatchObject({ reason: "api_key_required", accessUrl: "https://pharos.watch/api/" });
+    expect(match).not.toHaveBeenCalled();
 
     // Non-entitled keys succeed on open tools, but are rejected on paid tools BEFORE edge-cache reads and marked non-billable.
     for (const key of [freePartner, donor, null] as const) {
-      const openRes = await postMcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } } }, key);
-      expect(isMcpPlanDeniedResponse(openRes)).toBe(false);
-      const open = (await openRes.json()) as { result: { isError: boolean } };
-      expect(open.result.isError).toBe(false);
+      if (key) {
+        const openRes = await postMcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } } }, key);
+        expect(isMcpPlanDeniedResponse(openRes)).toBe(false);
+        const open = (await openRes.json()) as { result: { isError: boolean } };
+        expect(open.result.isError).toBe(false);
+      }
       match.mockClear();
       for (const [name, args, restPath] of [
         ["get_risk_check", { ids: ["usdc-circle"] }, "/api/risk-check"],
@@ -1380,6 +1428,40 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     });
     expect(routedDenied?.status).toBe(200);
     expect(routedDenied && isMcpPlanDeniedResponse(routedDenied)).toBe(true);
+
+    // Checked-in MCP registry manifest and .well-known server card stay aligned with POST /api/mcp.
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const rootDir = resolve(process.cwd());
+    const registryManifest = JSON.parse(readFileSync(resolve(rootDir, "server.json"), "utf8")) as {
+      name: string;
+      description: string;
+      remotes: Array<{ type: string; url: string; headers: Array<{ name: string; isRequired: boolean; isSecret: boolean }> }>;
+    };
+    const serverCard = JSON.parse(readFileSync(resolve(rootDir, "public/.well-known/mcp/server-card.json"), "utf8")) as {
+      name: string;
+      remotes: Array<{ type: string; url: string; headers: Record<string, { secret: boolean }> }>;
+    };
+    const aiCatalog = JSON.parse(readFileSync(resolve(rootDir, "public/.well-known/ai-catalog.json"), "utf8")) as {
+      entries: Array<{ url: string; type: string }>;
+    };
+    expect(registryManifest.name).toBe("watch.pharos/pharos");
+    expect(registryManifest.description.length).toBeLessThanOrEqual(100);
+    expect(registryManifest.remotes[0]).toMatchObject({
+      type: "streamable-http",
+      url: "https://api.pharos.watch/api/mcp",
+      headers: [expect.objectContaining({ name: "X-API-Key", isRequired: false, isSecret: true })],
+    });
+    expect(serverCard.name).toBe(registryManifest.name);
+    expect(serverCard.remotes[0]).toMatchObject({
+      type: "streamable-http",
+      url: "https://api.pharos.watch/api/mcp",
+      headers: { "X-API-Key": expect.objectContaining({ secret: true }) },
+    });
+    expect(aiCatalog.entries).toContainEqual(expect.objectContaining({
+      url: "https://pharos.watch/.well-known/mcp/server-card.json",
+      type: "application/mcp-server-card+json",
+    }));
   });
 
   it("renders GET /api/badge/:id.svg across styles, themes, NR, held, stale, pipeline-gap, and 404 states without <style> blocks", async () => {

@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { API_PATHS, getEndpointRequiredKeyPlans } from "@shared/lib/api-endpoints";
+import { API_PATHS, getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
-import { API_ORIGIN } from "@shared/lib/runtime-origins";
+import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../handlers/http/edge-cache";
 import { checkApiKeyEndpointEntitlement, isApiKeyEntitledToPlans, markMcpPlanDeniedResponse } from "../handlers/http/gates";
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
@@ -21,7 +21,7 @@ const DEFAULT_ASSUMED_HEADER_VERSION = "2025-03-26";
 const SUPPORTED_VERSION_SET = new Set<string>(SUPPORTED_MCP_PROTOCOL_VERSIONS);
 
 const MCP_INSTRUCTIONS =
-  "Pharos stablecoin risk, compliance, and contract-resolution server. All tools are read-only and preserve response freshness metadata (_meta and _transport headers). Prefer get_risk_check for multi-signal pre-trade or mandate checks and resolve_stablecoin to map on-chain addresses to canonical Pharos IDs.";
+  "Pharos stablecoin risk, compliance, and contract-resolution server. All tools are read-only and preserve response freshness metadata (_meta and _transport headers). Without an X-API-Key, get_safety_grades serves current Safety Score grades for all tracked stablecoins. Pass an X-API-Key header (supporter, free partner, commercial, or institutional from https://pharos.watch/api/) to unlock resolve_stablecoin, get_safety_report_card, get_depeg_events, get_stress_signals, and get_stablecoin_reserves; Commercial and Institutional keys also unlock get_risk_check and get_compliance.";
 
 const NO_STORE_JSON_HEADERS = {
   "Cache-Control": "no-store",
@@ -41,6 +41,22 @@ interface McpToolManifestEntry {
 }
 
 const MCP_TOOLS: readonly McpToolManifestEntry[] = [
+  {
+    name: "get_safety_grades",
+    description:
+      "Fetch current Safety Score grades, scores, and rating status for all tracked stablecoins or one canonical Pharos stablecoin ID. Available without an X-API-Key.",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      properties: {
+        stablecoin: {
+          type: "string",
+          description: "Optional canonical Pharos stablecoin ID (for example usdc-circle) to return a single coin's grade entry.",
+        },
+      },
+    },
+    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+  },
   {
     name: "resolve_stablecoin",
     description:
@@ -167,6 +183,10 @@ const MCP_TOOLS: readonly McpToolManifestEntry[] = [
   },
 ];
 
+const SafetyGradesToolArgsSchema = z.object({
+  stablecoin: z.string().trim().min(1).optional(),
+}).strict();
+
 const ResolveToolArgsSchema = z.object({
   chain: z.string().trim().min(1).optional(),
   address: z.string().trim().min(1).optional(),
@@ -238,6 +258,33 @@ function canUseEdgeCache(): boolean {
   return typeof caches !== "undefined" && typeof caches?.default?.match === "function";
 }
 
+function apiKeyRequiredToolResponse(): Response {
+  return jsonResponse(
+    {
+      error: `This tool requires a valid X-API-Key header. Use get_safety_grades without a key, or get a supporter or partner key at ${SITE_ORIGIN}/api/.`,
+      reason: "api_key_required",
+      accessUrl: `${SITE_ORIGIN}/api/`,
+    },
+    { status: 401, noStore: true },
+  );
+}
+
+function checkMcpRestPathAccess(
+  apiKey: AuthenticatedApiKey | null | undefined,
+  restPath: string,
+  trustedAdmin: boolean,
+): { response: Response; planDenied: boolean } | null {
+  if (trustedAdmin) return null;
+  const entitlementFailure = checkApiKeyEndpointEntitlement(apiKey, restPath);
+  if (entitlementFailure) {
+    return { response: entitlementFailure, planDenied: true };
+  }
+  if (getPublicApiAccess(restPath) !== "exempt" && !apiKey) {
+    return { response: apiKeyRequiredToolResponse(), planDenied: false };
+  }
+  return null;
+}
+
 async function runCachedRestTool(
   restPathWithQuery: string,
   execCtx: ExecutionContext | undefined,
@@ -246,11 +293,9 @@ async function runCachedRestTool(
 ): Promise<{ response: Response; planDenied: boolean }> {
   const syntheticUrl = new URL(restPathWithQuery, API_ORIGIN);
   // Single-authority defense-in-depth: re-check the resolved REST pathname before any edge-cache read.
-  if (!auth.trustedAdmin) {
-    const entitlementFailure = checkApiKeyEndpointEntitlement(auth.apiKey, syntheticUrl.pathname);
-    if (entitlementFailure) {
-      return { response: entitlementFailure, planDenied: true };
-    }
+  const accessFailure = checkMcpRestPathAccess(auth.apiKey, syntheticUrl.pathname, auth.trustedAdmin);
+  if (accessFailure) {
+    return accessFailure;
   }
   const syntheticRequest = new Request(syntheticUrl.toString(), { method: "GET" });
   const useCache = canUseEdgeCache();
@@ -326,14 +371,20 @@ function invalidToolArgsResponse(id: string | number | null, detail: string): Re
   });
 }
 
-const MCP_TOOL_ENTITLEMENT_PATH: Record<string, string> = {
+const MCP_TOOL_REST_PATH: Record<string, string> = {
+  get_safety_grades: API_PATHS.safetyGrades(),
+  resolve_stablecoin: API_PATHS.resolve(),
   get_risk_check: API_PATHS.riskCheck(),
   get_compliance: API_PATHS.compliance(),
+  get_safety_report_card: API_PATHS.reportCardsV9Detail("usdc-circle").split("?")[0]!,
+  get_depeg_events: API_PATHS.depegEvents(),
+  get_stress_signals: API_PATHS.stressSignals(),
+  get_stablecoin_reserves: API_PATHS.stablecoinReserves("usdc-circle"),
 };
 
-function resolveMcpToolEntitlementPath(toolName: string): string | null {
-  return Object.prototype.hasOwnProperty.call(MCP_TOOL_ENTITLEMENT_PATH, toolName)
-    ? MCP_TOOL_ENTITLEMENT_PATH[toolName]!
+function resolveMcpToolRestPath(toolName: string): string | null {
+  return Object.prototype.hasOwnProperty.call(MCP_TOOL_REST_PATH, toolName)
+    ? MCP_TOOL_REST_PATH[toolName]!
     : null;
 }
 
@@ -343,8 +394,48 @@ function isMcpToolEntitled(
   trustedAdmin = false,
 ): boolean {
   if (trustedAdmin) return true;
-  const entitlementPath = resolveMcpToolEntitlementPath(toolName);
-  return !entitlementPath || isApiKeyEntitledToPlans(apiKey, getEndpointRequiredKeyPlans(entitlementPath));
+  const restPath = resolveMcpToolRestPath(toolName);
+  if (!restPath) return false;
+  const requiredPlans = getEndpointRequiredKeyPlans(restPath);
+  if (requiredPlans && requiredPlans.length > 0) {
+    return isApiKeyEntitledToPlans(apiKey, requiredPlans);
+  }
+  return getPublicApiAccess(restPath) === "exempt" || apiKey != null;
+}
+
+async function filterSafetyGradesResponse(restResponse: Response, stablecoinId: string): Promise<Response> {
+  if (!restResponse.ok) return restResponse;
+  const rawText = await restResponse.text();
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawText);
+  } catch {
+    return new Response(rawText, { status: restResponse.status, headers: restResponse.headers });
+  }
+  const headers = new Headers(restResponse.headers);
+  headers.delete("content-length");
+  headers.delete("etag");
+  headers.set("Cache-Control", "no-store");
+  if (
+    !parsed
+    || typeof parsed !== "object"
+    || Array.isArray(parsed)
+    || !Array.isArray((parsed as { grades?: unknown }).grades)
+  ) {
+    return new Response(rawText, { status: restResponse.status, headers });
+  }
+  const record = parsed as Record<string, unknown> & { grades: Array<Record<string, unknown>> };
+  const match = record.grades.find((entry) => entry && typeof entry === "object" && entry.id === stablecoinId);
+  if (!match) {
+    return new Response(
+      JSON.stringify({
+        error: `Stablecoin not found in current Safety Score publication: ${stablecoinId}`,
+        stablecoin: stablecoinId,
+      }),
+      { status: 404, headers },
+    );
+  }
+  return new Response(JSON.stringify({ ...record, grades: [match] }), { status: 200, headers });
 }
 
 async function executeToolCall(
@@ -357,11 +448,12 @@ async function executeToolCall(
   rawArgs: unknown,
 ): Promise<Response> {
   const argsInput = rawArgs ?? {};
-  const entitlementPath = resolveMcpToolEntitlementPath(toolName);
-  if (entitlementPath && !trustedAdmin) {
-    const entitlementFailure = checkApiKeyEndpointEntitlement(apiKey, entitlementPath);
-    if (entitlementFailure) {
-      return markMcpPlanDeniedResponse(await formatToolResponse(id, entitlementFailure));
+  const restPath = resolveMcpToolRestPath(toolName);
+  if (restPath) {
+    const accessFailure = checkMcpRestPathAccess(apiKey, restPath, trustedAdmin);
+    if (accessFailure) {
+      const formatted = await formatToolResponse(id, accessFailure.response);
+      return accessFailure.planDenied ? markMcpPlanDeniedResponse(formatted) : formatted;
     }
   }
 
@@ -372,6 +464,19 @@ async function executeToolCall(
   };
 
   switch (toolName) {
+    case "get_safety_grades": {
+      const parsed = SafetyGradesToolArgsSchema.safeParse(argsInput);
+      if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
+      const result = await runCachedRestTool(API_PATHS.safetyGrades(), execCtx, auth, async () => {
+        const { handleSafetyGrades } = await import("./safety-grades");
+        return handleSafetyGrades(db);
+      });
+      if (!parsed.data.stablecoin || result.planDenied) {
+        return formatRestToolResult(result);
+      }
+      return formatToolResponse(id, await filterSafetyGradesResponse(result.response, parsed.data.stablecoin));
+    }
+
     case "resolve_stablecoin": {
       const parsed = ResolveToolArgsSchema.safeParse(argsInput);
       if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");

@@ -48,7 +48,7 @@ export default function ApiTermsPage() {
       title="API terms"
       variant="longform"
       containerClassName="max-w-2xl"
-      leadParagraphs={["Last updated: November 26, 2026"]}
+      leadParagraphs={["Last updated: December 1, 2026"]}
     >
       <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
         <section className="space-y-2">
@@ -56,7 +56,10 @@ export default function ApiTermsPage() {
           <p>
             These terms apply to Pharos API keys (supporter, free partner, commercial and institutional) used on{" "}
             <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">{PUBLIC_API_HOST}</code>. The free Safety grades
-            lane, embeddable SVG safety badges, and the{" "}
+            lane (including keyless{" "}
+            <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">get_safety_grades</code> on{" "}
+            <code className="text-xs bg-muted px-1 py-0.5 rounded-sm">/api/mcp</code>), embeddable SVG safety badges,
+            and the{" "}
             <Link href="/api/reference/#public-datasets" className="pharos-prose-link">
               published datasets
             </Link>{" "}
@@ -99,13 +102,13 @@ export default function ApiTermsPage() {
             <li>
               Supporter key: {DONOR_API_KEY_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}
               {formatRequestQuota(DONOR_API_KEY_MONTHLY_REQUEST_QUOTA)} requests per month (core read endpoints,
-              contract resolver, and the five core stateless MCP tools).
+              contract resolver, and the six core stateless MCP tools).
             </li>
             <li>
               Free partner key for non-commercial open-source public goods and academic research (attribution required):{" "}
               {API_KEY_FREE_PARTNER_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}
               {formatRequestQuota(API_KEY_FREE_PARTNER_MONTHLY_REQUEST_QUOTA)} requests per month (core read endpoints,
-              contract resolver, and the five core stateless MCP tools).
+              contract resolver, and the six core stateless MCP tools).
             </li>
             <li>
               Commercial key: {API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE} requests per minute,{" "}

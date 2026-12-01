@@ -388,7 +388,8 @@ export async function evaluateAccessGate(
     return gateResult("public-api", notFoundResponse());
   }
 
-  if (getPublicApiAccess(url.pathname) === "site-only") {
+  const publicApiAccess = getPublicApiAccess(url.pathname);
+  if (publicApiAccess === "site-only") {
     return gateResult("public-api", notFoundResponse());
   }
 
@@ -410,18 +411,25 @@ export async function evaluateAccessGate(
     if (limited) return gateResult("public-api", limited);
   }
 
-  if (getPublicApiAccess(url.pathname) === "exempt") {
+  if (publicApiAccess === "exempt") {
     return gateResult("public-api");
   }
 
-  const parsedKey = parseApiKeyToken(request.headers.get("X-API-Key"));
+  const rawApiKey = request.headers.get("X-API-Key");
+  if (publicApiAccess === "optional" && (!rawApiKey || !rawApiKey.trim())) {
+    const limited = await limitAnonymousPublicationRead(request, env);
+    if (limited) return gateResult("public-api", limited);
+    return gateResult("public-api");
+  }
+
+  const parsedKey = parseApiKeyToken(rawApiKey);
   const lookupSubject = clientAddressLimiterSubject(request.headers.get("CF-Connecting-IP")) ?? "unknown";
   if (parsedKey && !getCachedApiKeyByPrefix(parsedKey.prefix) && isApiKeyLookupBlocked(lookupSubject)) {
     return gateResult("public-api", errorResponse(429, "Too many requests", { retryAfterSec: 60, noStore: true }));
   }
   const apiKeyAuth = await authenticateApiKey(
     env.DB,
-    request.headers.get("X-API-Key"),
+    rawApiKey,
     env.API_KEY_HASH_PEPPER,
     env.API_KEY_HASH_PEPPER_PREVIOUS,
   );

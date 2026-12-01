@@ -72,6 +72,14 @@ describe("endpoint definition factory parity", () => {
     });
   });
 
+  it("keeps MCP optional-auth POST and outside site-data caching", () => {
+    expect(ENDPOINT_DEFINITIONS.find((endpoint) => endpoint.key === "mcp")).toMatchObject({
+      path: "/api/mcp", methods: ["POST"],
+      adminRequired: false, mutatingAdmin: false, cacheBypass: true,
+      publicApiAccess: "optional", siteDataAccess: "denied",
+    });
+  });
+
   it("restricts broadcast mutations to uncached admin POST requests", () => {
     expect(ENDPOINT_DEFINITIONS.find((endpoint) => endpoint.key === "admin-telegram-broadcast")).toMatchObject({
       path: "/api/admin-telegram-broadcast", methods: ["POST"],

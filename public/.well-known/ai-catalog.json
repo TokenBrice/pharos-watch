@@ -1,0 +1,14 @@
+{
+  "entries": [
+    {
+      "url": "https://pharos.watch/.well-known/mcp/server-card.json",
+      "type": "application/mcp-server-card+json",
+      "title": "Pharos Stablecoin Intelligence MCP Server"
+    },
+    {
+      "url": "https://pharos.watch/openapi.json",
+      "type": "application/openapi+json",
+      "title": "Pharos REST API (OpenAPI 3.1)"
+    }
+  ]
+}
