@@ -19,13 +19,13 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7); September 30 report PDF read; report and composition refreshed together",
+    "reviewedAt": "2026-12-01",
+    "reviewer": "Safety Score partial-evidence curation 2026-12-01; October 30 KPMG report PDF read; report and composition refreshed together",
     "confidence": "verified",
     "sources": [
       {
-        "label": "KPMG PAXG Redemption Assets Report - September 30, 2026",
-        "url": "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf"
+        "label": "KPMG PAXG Redemption Assets Report - October 30, 2026",
+        "url": "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf"
       },
       {
         "label": "Paxos PAX Gold product page",
@@ -40,9 +40,9 @@
         "url": "https://support.paxos.com/articles/7204091747-paxg-allocation-and-physical-gold-bar-details-representing-my-paxg-tokens"
       }
     ],
-    "rationale": "KPMG's unmodified examination as of September 30, 2026 at 5:00 PM Eastern Time, dated October 23, reconciles 435,306 PAXG redeemable tokens (432,506 Ethereum, 2,560 Solana, 5 Robinhood and 235 Base) to 435,306 fine troy ounces of London Good Delivery gold. Exhibits A-C report no nonredeemable tokens, timing adjustments, or surplus/deficit. Exhibit B identifies allocated gold as the sole redemption asset type and names Brink's Global Services Ltd. and ICBC Standard Bank as LBMA-approved vault providers without provider-level ounce shares.",
-    "compositionBasis": "KPMG examination of PAXG redemption assets and redeemable tokens as of September 30, 2026",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "KPMG's unmodified examination as of October 30, 2026 at 5:00 PM Eastern Time, dated November 25, reconciles 446,552 PAXG natively minted tokens (440,940 redeemable Ethereum, 3,211 Solana, 10 Robinhood, 440 Base, plus 1,951 temporarily access-restricted frozen Ethereum tokens that remain outstanding and fully backed by reserves at all times) to 446,552 fine troy ounces of London Good Delivery gold, with zero timing differences and zero surplus/deficit after the 1,951-token temporary access-restricted deduction on Exhibit C. Exhibit B identifies allocated gold as the sole redemption asset type and names Brink's Global Services Ltd. and ICBC Standard Bank as LBMA-approved vault providers without provider-level ounce shares.",
+    "compositionBasis": "KPMG examination of PAXG redemption assets and redeemable tokens as of October 30, 2026",
+    "compositionAsOf": "2026-10-30",
     "scope": "full-composition",
     "knownUnknownExposure": "The complete reserve asset type is independently examined as allocated London Good Delivery gold. The report names Brink's Global Services Ltd. and ICBC Standard Bank as the LBMA-approved vault providers but does not disclose the ounces held with each provider.",
     "knownUnknownExposurePct": 0,

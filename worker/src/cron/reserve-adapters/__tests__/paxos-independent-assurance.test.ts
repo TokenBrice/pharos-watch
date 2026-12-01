@@ -18,7 +18,8 @@ const MAIN_URL = `${SITE}/script_main.DWSgnPFN.mjs`;
 const PAXG_ID = "9XsTDCj88fcSkvOKlIugorJnpRlJ-sQBU3zcghHZAGU";
 const PAXG_CHUNK = "Cm5Lb3KG";
 const PAGE_URL = `${SITE}/${PAXG_ID}.${PAXG_CHUNK}.mjs`;
-const REPORT_URL = getIndependentAssuranceManifest("PAXG").reportUrl;
+const REPORT_URL = "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf";
+const CURRENT_REPORT_URL = getIndependentAssuranceManifest("PAXG").reportUrl;
 const BINDING: PaxosProductBinding = {
   siteOrigin: SITE, routePath: "/paxg-transparency", pageModuleId: PAXG_ID,
   reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PAXG,
@@ -80,22 +81,23 @@ describe("Paxos discovered main module and report-selection list", () => {
     // The September 30 capture predates only the September 30 report itself.
     expect(readPaxosReportSelection(SEPTEMBER_PAGE)).toEqual(selection.filter((url) => url !== REPORT_URL));
     expect(selection).toContain(REPORT_URL);
-    expect(selection.map((url) => url.replace(/^.*\/(\w+)\.pdf$/, "$1")).sort()).toEqual([...BINDING.reviewedReportAssetIds].sort());
+    const archivedWithoutNewer = BINDING.reviewedReportAssetIds.filter((id) => `https://framerusercontent.com/assets/${id}.pdf` !== CURRENT_REPORT_URL);
+    expect(selection.map((url) => url.replace(/^.*\/(\w+)\.pdf$/, "$1")).sort()).toEqual([...archivedWithoutNewer].sort());
   });
 
   it("reads the migrated literal month selection and detects a newly listed month", async () => {
-    const page = fixture("reports-2026-11-04.mjs.txt");
+    const page = fixture("paxg-reports-2026-12-01.mjs.txt");
     network(MAIN, page);
-    await expect(discover()).resolves.toEqual(admitted(page));
+    await expect(verifyPaxosDiscovery(INDEX, BINDING, CURRENT_REPORT_URL, AbortSignal.timeout(5000))).resolves.toEqual(admitted(page));
     for (const key of ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]) {
-      const monthly = `const years=[{${key}:\`${REPORT_URL}\`,year:\`2026\`}];`;
-      expect(readPaxosReportSelection(monthly)).toEqual([REPORT_URL]);
+      const monthly = `const years=[{${key}:\`${CURRENT_REPORT_URL}\`,year:\`2026\`}];`;
+      expect(readPaxosReportSelection(monthly)).toEqual([CURRENT_REPORT_URL]);
     }
-    const newerPage = `${page}const next={oct:\`https://framerusercontent.com/assets/UnreviewedOctober.pdf\`};`;
+    const newerPage = `${page}const next={nov:\`https://framerusercontent.com/assets/UnreviewedNovember.pdf\`};`;
     network(MAIN, newerPage);
-    await expect(discover()).resolves.toEqual(admitted(newerPage, "https://framerusercontent.com/assets/UnreviewedOctober.pdf"));
-    network(MAIN, page.replace(REPORT_URL, "https://framerusercontent.com/assets/ReplacedSeptember.pdf"));
-    await expectFailure(discover(), "report-binding-missing");
+    await expect(verifyPaxosDiscovery(INDEX, BINDING, CURRENT_REPORT_URL, AbortSignal.timeout(5000))).resolves.toEqual(admitted(newerPage, "https://framerusercontent.com/assets/UnreviewedNovember.pdf"));
+    network(MAIN, page.replace(CURRENT_REPORT_URL, "https://framerusercontent.com/assets/ReplacedOctober.pdf"));
+    await expectFailure(verifyPaxosDiscovery(INDEX, BINDING, CURRENT_REPORT_URL, AbortSignal.timeout(5000)), "report-binding-missing");
   });
 
   it("rejects a re-served historical capture that predates the reviewed report", async () => {
@@ -274,11 +276,12 @@ describe("Paxos discovered main module and report-selection list", () => {
 
   it("reconciles every native gold liability and rejects an omitted Solana row", () => {
     const manifest = getIndependentAssuranceManifest("PAXG");
-    expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({ computedAssetTotal: "435306", liabilityTotal: "435306", collateralizationRatio: 1 });
-    expect(manifest.liabilities).toContainEqual({ code: "solana", label: "PAXG redeemable Solana tokens", amount: "2560" });
-    expect(manifest.liabilities).toContainEqual({ code: "robinhood", label: "PAXG redeemable Robinhood tokens", amount: "5" });
-    expect(manifest.liabilities).toContainEqual({ code: "base", label: "PAXG redeemable Base tokens", amount: "235" });
+    expect(reconcileIndependentAssuranceManifest(manifest)).toMatchObject({ computedAssetTotal: "446552", liabilityTotal: "446552", collateralizationRatio: 1 });
+    expect(manifest.liabilities).toContainEqual({ code: "solana", label: "PAXG redeemable Solana tokens", amount: "3211" });
+    expect(manifest.liabilities).toContainEqual({ code: "robinhood", label: "PAXG redeemable Robinhood tokens", amount: "10" });
+    expect(manifest.liabilities).toContainEqual({ code: "base", label: "PAXG redeemable Base tokens", amount: "440" });
+    expect(manifest.liabilities).toContainEqual({ code: "access-restricted", label: "PAXG temporarily access-restricted tokens backed by reserves", amount: "1951" });
     expect(() => reconcileIndependentAssuranceManifest({ ...manifest, liabilities: manifest.liabilities.filter((row) => row.code !== "solana") }))
-      .toThrow("liability total 432746 does not match manifest 435306");
+      .toThrow("liability total 443341 does not match manifest 446552");
   });
 });

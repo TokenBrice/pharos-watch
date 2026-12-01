@@ -22,23 +22,23 @@
     "attestorJurisdiction": "United States",
     "attestorLicense": "PCAOB-registered",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-23",
+      "periodEnd": "2026-10-30",
+      "publishedAt": "2026-11-25",
       "publishedAtBasis": "signed-date-standin",
       "reviewReference": {
-        "date": "2026-10-23",
-        "reviewedAt": "2026-10-27",
+        "date": "2026-11-25",
+        "reviewedAt": "2026-12-01",
         "dateKind": "unspecified"
       },
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7); September 30 report PDF read; report and composition refreshed together; examination date is not a verified publication date",
+      "reviewer": "Safety Score partial-evidence curation 2026-12-01; October 30 KPMG report PDF read; report and composition refreshed together; examination date is not a verified publication date",
       "confidence": "verified",
       "sources": [
         {
-          "label": "KPMG PYUSD Redemption Assets Report - September 2026 (examination dated October 23, 2026)",
-          "url": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf"
+          "label": "KPMG PYUSD Redemption Assets Report - October 2026 (examination dated November 25, 2026)",
+          "url": "https://framerusercontent.com/assets/VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf"
         }
       ]
     }

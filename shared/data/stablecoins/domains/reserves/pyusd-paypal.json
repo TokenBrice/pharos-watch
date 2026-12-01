@@ -4,7 +4,7 @@
     {
       "sourceKey": "paxos-independent-assurance:pyusd:cash",
       "name": "Cash held for authorized token holders",
-      "pct": 3.65,
+      "pct": 12.32,
       "risk": "very-low",
       "assetClass": "bank-deposit",
       "issuerOrObligor": "Commercial banks; individual institutions not disclosed",
@@ -14,18 +14,18 @@
     {
       "sourceKey": "paxos-independent-assurance:pyusd:reverse-repo",
       "name": "Overnight reverse repurchase agreements collateralized by U.S. Treasury obligations",
-      "pct": 78.24,
+      "pct": 70.1,
       "risk": "very-low",
       "assetClass": "repo",
       "issuerOrObligor": "Selected commercial banks and broker-dealers; Treasury obligations as collateral",
       "riskFactors": ["counterparty", "liquidity", "custody"],
       "liquidityHorizon": "one-day",
-      "maturityDaysMax": 1
+      "maturityDaysMax": 3
     },
     {
       "sourceKey": "paxos-independent-assurance:pyusd:treasury-bills",
       "name": "U.S. Treasury bills",
-      "pct": 18.11,
+      "pct": 17.58,
       "risk": "very-low",
       "assetClass": "treasury-bill",
       "issuerOrObligor": "United States Treasury",
@@ -35,22 +35,22 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-10-27",
-    "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7); September 30 report PDF read; report and composition refreshed together",
+    "reviewedAt": "2026-12-01",
+    "reviewer": "Safety Score partial-evidence curation 2026-12-01; October 30 KPMG report PDF read; report and composition refreshed together",
     "confidence": "verified",
     "sources": [
       {
-        "label": "KPMG September 2026 PYUSD examination dated October 23, 2026",
-        "url": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf"
+        "label": "KPMG October 2026 PYUSD examination dated November 25, 2026",
+        "url": "https://framerusercontent.com/assets/VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf"
       },
       {
         "label": "PayPal Cryptocurrency Terms - PYUSD reserves",
         "url": "https://www.paypal.com/us/legalhub/paypal/cryptocurrencies-tnc?locale.x=en_US%5C"
       }
     ],
-    "rationale": "Exhibit B records $100,413,388 cash, $2,155,290,000 Treasury-collateralized reverse repos and $499,005,972 Treasury bills, totaling $2,754,709,360 at September 30, 2026, 5:00 PM Eastern Time. Independently reproduced amount / total * 100 yields 3.645153621578%, 78.240195909452% and 18.114650468970%; ordinary two-decimal rounding gives 3.65%, 78.24% and 18.11% (100.00%). No government money-market funds were held. All repos mature October 1, one day after the observation; the latest Treasury bill maturity is November 5, 36 days after period end. The repo category keeps a one-day maximum maturity, and Treasury bills keep the conservative 93-day ceiling from the report's statement that Paxos only holds Treasury bills three months or less from maturity; that is a category restriction, not the observed portfolio maximum or WAM. Exhibit A adds a Stable chain column (249,982 tokens). Individual counterparties remain anonymized; existing risk categories and liquidity horizons are unchanged.",
-    "compositionBasis": "KPMG examination of PYUSD Redemption Assets Report, Exhibit B as of September 30, 2026 at 5:00 PM Eastern Time; disclosed USD amounts independently divided by disclosed total redemption assets",
-    "compositionAsOf": "2026-09-30",
+    "rationale": "Exhibit B records $350,047,874 cash, $1,991,765,000 Treasury-collateralized reverse repos and $499,538,334 Treasury bills, totaling $2,841,351,208 at October 30, 2026, 5:00 PM Eastern Time. Independently reproduced amount / total * 100 yields 12.3197678878%, 70.0992190262% and 17.5810130859%; ordinary two-decimal rounding gives 12.32%, 70.10% and 17.58% (100.00%). No government money-market funds were held. All three repos were purchased Friday October 30 and mature Monday November 2 (next business day, 3 calendar days), so maturityDaysMax is set conservatively to 3 calendar days for this dated composition; the latest Treasury bill maturity is November 10 (CUSIP 912797VW4, 11 days after period end), while Treasury bills keep the conservative 93-day category ceiling from the report's statement that Paxos only holds Treasury bills three months or less from maturity. Exhibit A/C report 2,834,081,181 natively minted tokens (2,833,799,055 redeemable plus 282,126 temporarily access-restricted frozen tokens fully backed by reserves) and a $7,270,027 surplus. Individual counterparties remain anonymized; existing risk categories and liquidity horizons are unchanged.",
+    "compositionBasis": "KPMG examination of PYUSD Redemption Assets Report, Exhibit B as of October 30, 2026 at 5:00 PM Eastern Time; disclosed USD amounts independently divided by disclosed total redemption assets",
+    "compositionAsOf": "2026-10-30",
     "scope": "full-composition",
     "knownUnknownExposure": "The report identifies the complete asset-type composition. Individual commercial-bank and broker-dealer counterparties are anonymized, but no reserve asset class is unclassified.",
     "knownUnknownExposurePct": 0

@@ -7,17 +7,17 @@ import * as assurance from "@shared/lib/independent-assurance";
 import { runAdapter, installAdapterNetwork } from "./reserve-adapter.test-support";
 
 const SITE = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
-const MAIN_URL = `${SITE}/script_main.JHWnvNrQ.mjs`;
+const MAIN_URL = `${SITE}/script_main.Cc-iKyX0.mjs`;
 const CASES = [
-  { product: "PAXG", id: "paxg-paxos", module: "XxY0esLV2L37QMcfpTbY3mX7rJ1xD_tTnPI8cztHho0.DCYmf5Zw.mjs", capture: "2026-10-27", now: "2026-10-27T00:00:00Z", assets: 435306, liabilities: 435306, asOf: "2026-09-30T17:00:00-04:00", classes: ["commodity-allocated"] },
-  { product: "PYUSD", id: "pyusd-paypal", module: "hvQ2ClCUy80JuCQ8DW0rPlTdwALgwC46CwKznbqVAT0.CPA3W5Z-.mjs", capture: "2026-10-27", now: "2026-10-27T00:00:00Z", assets: 2754709360, liabilities: 2747625868, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "repo", "treasury-bill"] },
-  { product: "USDG", id: "usdg-paxos", module: "DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY.adp0H3P0.mjs", capture: "2026-10-24", now: "2026-10-24T00:00:00Z", assets: 3168423407, liabilities: 3164996248, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
-  { product: "USDP", id: "usdp-paxos", module: "pa_gfhekxTj99VUC6AmRAHCHBeVfp34Y82lKPKjcwRM.BBCIx3bI.mjs", capture: "2026-10-27", now: "2026-10-27T00:00:00Z", assets: 26113649, liabilities: 26084307, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
+  { product: "PAXG", id: "paxg-paxos", module: "kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk.B9KE-a2r.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 446552, liabilities: 446552, asOf: "2026-10-30T17:00:00-04:00", classes: ["commodity-allocated"] },
+  { product: "PYUSD", id: "pyusd-paypal", module: "siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ.IUYjyTJQ.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 2841351208, liabilities: 2834081181, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo", "treasury-bill"] },
+  { product: "USDG", id: "usdg-paxos", module: "DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY.hK2rEng6.mjs", capture: "2026-10-24", now: "2026-10-24T00:00:00Z", assets: 3168423407, liabilities: 3164996248, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
+  { product: "USDP", id: "usdp-paxos", module: "OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI.iMBgicdm.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 22536743, liabilities: 22498494, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
 ] as const;
-const MIGRATED_MAIN = readFileSync(new NodeURL("./fixtures/paxos/main-2026-11-04.mjs.txt", import.meta.url), "utf8")
+const MIGRATED_MAIN = readFileSync(new NodeURL("./fixtures/paxos/main-2026-12-01.mjs.txt", import.meta.url), "utf8")
   .replace(/^<!--[^]*?-->\s*/, "");
-function fixture(product: string, captured = "2026-10-27"): string {
-  if (product === "PAXG") return readFileSync(new NodeURL("./fixtures/paxos/reports-2026-11-04.mjs.txt", import.meta.url), "utf8")
+function fixture(product: string, captured = "2026-12-01"): string {
+  if (product !== "USDG") return readFileSync(new NodeURL(`./fixtures/paxos/${product.toLowerCase()}-reports-${captured}.mjs.txt`, import.meta.url), "utf8")
     .replace(/^<!--[^]*?-->\s*/, "");
   const capture: { gzipBase64: string; rawSha256: string; rawByteLength: number } = JSON.parse(
     readFileSync(new NodeURL(`./fixtures/paxos/${product.toLowerCase()}-${captured}.module.json`, import.meta.url), "utf8"),
@@ -91,7 +91,7 @@ describe("Paxos product assurance", () => {
       },
     });
     await expect(runAdapter("paxos-independent-assurance", row.id, {
-      network, nowSec: Math.floor(Date.parse("2026-10-27T00:00:00Z") / 1000), validate: false,
+      network, nowSec: Math.floor(Date.parse("2026-12-01T00:00:00Z") / 1000), validate: false,
     })).rejects.toThrow(gate === "length" ? "PDF byte length" : "PDF SHA-256");
   });
 });

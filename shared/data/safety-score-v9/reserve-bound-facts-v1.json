@@ -488,6 +488,32 @@
         "conclusion": "not-applicable",
         "governingInstrument": "PYUSD Redemption Assets Report September 30, 2026, Management Assertion p.3 and Exhibit B cash p.7; expressly applied Public Law 119-27 section 4(a)(1)(A)(ii)",
         "allInScope": true
+      },
+      {
+        "factKey": "pyusd-paypal:cash-demand-deposits:maturity-applicability:2026-10-30",
+        "kind": "maturity-applicability",
+        "scope": {
+          "kind": "exposure",
+          "exposureKey": "reserve:78d2dcff04be18da849b2698"
+        },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Trust Company, National Association / KPMG LLP",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf",
+          "https://www.govinfo.gov/content/pkg/PLAW-119publ27/pdf/PLAW-119publ27.pdf"
+        ],
+        "assertion": "KPMG-examined October 2026 PYUSD Redemption Assets Report, signed November 25, Management Assertion p.3 applies GENIUS Act section 4(a)(1)(A) to all Exhibit B redemption assets. Exhibit B p.7 identifies USD 350,047,874 cash held in bank accounts for token holders at October 30, 2026 17:00 Eastern (21:00 UTC), including USD 349,795,569 uninsured demand deposits. Public Law 119-27 section 4(a)(1)(A)(ii) limits the deposit category to demand deposits or other deposits withdrawable upon request at any time. The report-wide applied criterion, rather than extrapolation from the uninsured subset, supports the whole cash claim as an on-demand bank deposit without a fixed repayment maturity. This makes no bank-solvency, stressed-settlement or allocation claim. contentDigest is the SHA-256 of the retrieved October report PDF.",
+        "contentDigest": "4d335b9ba0e2415d780ce8821618e1297c3bbac423054db74e33171c3642424c",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-01",
+          "reviewer": "Safety Score partial-evidence curation 2026-12-01",
+          "confidence": "high"
+        },
+        "claimId": "paxos-independent-assurance:pyusd:cash at October 30, 2026 21:00 UTC",
+        "conclusion": "not-applicable",
+        "governingInstrument": "PYUSD Redemption Assets Report October 30, 2026, Management Assertion p.3 and Exhibit B cash p.7; expressly applied Public Law 119-27 section 4(a)(1)(A)(ii)",
+        "allInScope": true
       }
     ],
     "jtrsy-anemoy": [
@@ -1720,6 +1746,32 @@
         "claimId": "PAXG complete allocated physical-gold reserve / reserve:bb342ba2193c0fceb94f272f / 435,306 fine troy ounces at September 30, 2026 21:00 UTC",
         "conclusion": "not-applicable",
         "governingInstrument": "PAX Gold Terms and Conditions, last modified December 12, 2025, sections 1.1, 4.2-4.3, 5.1-5.3; KPMG-examined September 30, 2026 PAXG Redemption Assets Report Exhibit B p.6",
+        "allInScope": true
+      },
+      {
+        "factKey": "paxg-paxos:allocated-gold:maturity-not-applicable:2026-10-30",
+        "kind": "maturity-applicability",
+        "scope": {
+          "kind": "exposure",
+          "exposureKey": "reserve:bb342ba2193c0fceb94f272f"
+        },
+        "asOfSec": 1793394000,
+        "publisher": "Paxos Trust Company, N.A.; KPMG LLP examined PAXG Redemption Assets Report",
+        "sourceUrls": [
+          "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf",
+          "https://www.paxos.com/terms-and-conditions/pax-gold-terms-conditions"
+        ],
+        "assertion": "KPMG-examined PAXG Redemption Assets Report as of October 30, 2026 17:00 Eastern (21:00 UTC), signed November 25, Exhibit B p.6, identifies the entire 446,552 fine-troy-ounce reserve as allocated London Good Delivery physical gold; Exhibits A and C reconcile 446,552 natively minted tokens (444,601 redeemable plus 1,951 temporarily access-restricted frozen tokens) to those ounces. PAX Gold Terms and Conditions sections 1.1, 4.2-4.3 and 5.1-5.3 define allocated bars and fractional beneficial ownership. The exact immediate reserve is physical inventory without a debt repayment maturity, so maturity is structurally not applicable to the whole exposure. This establishes no realization horizon, provider shares, fee cap or delivery settlement. contentDigest is the SHA-256 of the retrieved October report PDF.",
+        "contentDigest": "fa03d2a471dacd39cf42c64df0031260f6a9c8e383b686e5f5826b30a1d18087",
+        "provenance": {
+          "kind": "reviewed-research",
+          "reviewedAt": "2026-12-01",
+          "reviewer": "Safety Score partial-evidence curation 2026-12-01",
+          "confidence": "high"
+        },
+        "claimId": "PAXG complete allocated physical-gold reserve / reserve:bb342ba2193c0fceb94f272f / 446,552 fine troy ounces at October 30, 2026 21:00 UTC",
+        "conclusion": "not-applicable",
+        "governingInstrument": "PAX Gold Terms and Conditions, sections 1.1, 4.2-4.3, 5.1-5.3; KPMG-examined October 30, 2026 PAXG Redemption Assets Report Exhibit B p.6",
         "allInScope": true
       }
     ],

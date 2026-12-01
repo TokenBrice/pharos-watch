@@ -3,13 +3,13 @@
   "product": "PYUSD",
   "profile": "pyusd-v1",
   "officialIndexUrl": "https://www.paxos.com/transparency/pyusd",
-  "reportUrl": "https://framerusercontent.com/assets/UZ8Eke3FvB5npXyceLEmiLRV6k.pdf",
-  "reportSha256": "dbcfc9da93f15c2b172e7ee570c9b79ab7062d262ae5a6b33191da55badf6245",
-  "reportByteLength": 533155,
-  "reportDate": "2026-09-30",
-  "reportAsOf": "2026-09-30T17:00:00-04:00",
+  "reportUrl": "https://framerusercontent.com/assets/VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf",
+  "reportSha256": "4d335b9ba0e2415d780ce8821618e1297c3bbac423054db74e33171c3642424c",
+  "reportByteLength": 537188,
+  "reportDate": "2026-10-30",
+  "reportAsOf": "2026-10-30T17:00:00-04:00",
   "reportTimeZone": "Eastern Daylight Time (UTC-4)",
-  "reportIssuedAt": "2026-10-23T23:59:00-04:00",
+  "reportIssuedAt": "2026-11-25T23:59:00-05:00",
   "attestor": "KPMG LLP",
   "engagement": "Independent accountants examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,49 +18,49 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "100413388"
+      "amount": "350047874"
     },
     {
       "code": "reverse-repo",
       "label": "Repurchase agreements, at fair value",
-      "amount": "2155290000"
+      "amount": "1991765000"
     },
     {
       "code": "treasury-bills",
       "label": "Obligations of U.S. Treasury, at fair value",
-      "amount": "499005972"
+      "amount": "499538334"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "PYUSD redeemable ethereum tokens",
-      "amount": "1682073708"
+      "amount": "1801468014"
     },
     {
       "code": "solana",
       "label": "PYUSD redeemable solana tokens",
-      "amount": "747772503"
+      "amount": "686492187"
     },
     {
       "code": "arbitrum",
       "label": "PYUSD redeemable arbitrum tokens",
-      "amount": "293356849"
+      "amount": "311307405"
     },
     {
       "code": "stellar",
       "label": "PYUSD redeemable stellar tokens",
-      "amount": "11773364"
+      "amount": "21715330"
     },
     {
       "code": "polygon",
       "label": "PYUSD redeemable polygon tokens",
-      "amount": "10384234"
+      "amount": "10425865"
     },
     {
       "code": "ink",
       "label": "PYUSD redeemable ink tokens",
-      "amount": "111"
+      "amount": "114"
     },
     {
       "code": "x-layer",
@@ -70,16 +70,21 @@
     {
       "code": "stable",
       "label": "PYUSD redeemable stable tokens",
-      "amount": "249982"
+      "amount": "375023"
+    },
+    {
+      "code": "access-restricted",
+      "label": "PYUSD temporarily access-restricted tokens backed by reserves",
+      "amount": "282126"
     }
   ],
-  "reportedAssetTotal": "2754709360",
-  "computedAssetTotal": "2754709360",
-  "reportedLiabilityTotal": "2747625868",
+  "reportedAssetTotal": "2841351208",
+  "computedAssetTotal": "2841351208",
+  "reportedLiabilityTotal": "2834081181",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.08.0",
-    "normalizedTextSha256": "72fa945120ca3de4c54a64dec4ecc7070d3a968ec7d05b3a49ae8f494c615c18",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "3639a53f85cc0febfb2c887b10952978f0151610a8cc199dd754c389a537bf11",
     "pageCount": 11
   },
   "assuranceTier": "independent-assurance"
