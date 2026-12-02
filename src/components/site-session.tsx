@@ -105,7 +105,7 @@ function SessionCheck() {
     <>
       <div ref={container} className="fixed bottom-4 right-4 z-toast" />
       {paused && (
-        <div role="status" aria-live="polite" className="fixed inset-x-4 bottom-4 z-toast mx-auto max-w-xl">
+        <div role="status" aria-live="polite" data-nosnippet className="fixed inset-x-4 bottom-4 z-toast mx-auto max-w-xl">
           <CoinNotices notices={[{
             type: "warning",
             title: "",

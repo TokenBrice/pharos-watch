@@ -61,7 +61,7 @@ export function HomeMarketStateLine({ nowMs }: { nowMs?: number }): React.JSX.El
     <div
       role="group"
       aria-label="Market state right now"
-      className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground"
+      className="flex min-h-12 flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground sm:min-h-0"
     >
       <Link href="/stability-index/" className={ITEM_CLASS}>
         <span>PSI</span>
