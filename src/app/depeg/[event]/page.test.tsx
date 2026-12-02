@@ -103,6 +103,16 @@ function provenanceLine(): HTMLElement {
 }
 
 describe("DepegEventPage provenance audit verdict", () => {
+  it("uses the recorded closure throughout the curated apxUSD page", async () => {
+    const html = renderToStaticMarkup(await DepegEventPage({ params: Promise.resolve({ event: "apxusd-2026-06-02" }) }));
+    const title = html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1];
+    expect(title).toMatch(/^apxUSD Depeg.* · Recovered$/);
+    for (const key of ["headline", "name"]) expect(html).toContain(`"${key}":"${title}"`);
+    expect(html).toContain(`${title} ↗</a>`);
+    expect(html).toContain("Historical note · June 2, 2026 · STRC drawdown");
+    expect(html).not.toContain("unresolved");
+  });
+
   it("prepends the shared Disputed pill and drops the raw audit token", async () => {
     await renderPage("disputed-event");
 

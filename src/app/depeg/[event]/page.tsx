@@ -65,7 +65,7 @@ const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 interface CuratedMatch {
   label: string;
   href?: string;
-  severity?: ChartAnnotation["severity"];
+  ts: number;
 }
 
 function findCuratedAnnotation(event: DepegEventEntry): CuratedMatch | null {
@@ -88,7 +88,7 @@ function findCuratedAnnotation(event: DepegEventEntry): CuratedMatch | null {
     return Math.abs(a.ts - eventMs) - Math.abs(b.ts - eventMs);
   });
   const top = ranked[0];
-  return { label: top.label, href: top.href, severity: top.severity };
+  return { label: top.label, href: top.href, ts: top.ts };
 }
 
 export async function generateMetadata(
@@ -355,9 +355,13 @@ export default async function DepegEventPage(
   const isCollision = COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug);
   const { qualified } = getDepegEventOnset(event);
   const baseHeroTitle = buildDepegEventTitle(event, isCollision);
-  const heroTitle = curated?.label
-    ? `${curated.label}${isCollision ? ` · ${formatEventUtcTime(event.startedAt)}` : ""}`
-    : baseHeroTitle;
+  const { closure, label: closureLabel } = getDepegEventClosurePresentation(event);
+  const closedCurated = curated && closure !== "open";
+  const heroTitle = closedCurated
+    ? `${baseHeroTitle} · ${closureLabel}`
+    : curated
+      ? `${curated.label}${isCollision ? ` · ${formatEventUtcTime(event.startedAt)}` : ""}`
+      : baseHeroTitle;
   const heroDescription = buildDepegEventDescription(event, isCollision, coin?.name ?? null);
   const eventSynopsis = buildDepegEventSynopsis(event);
   const methodologyVersion = getMethodologyVersionAt("depeg-dews", event.startedAt);
@@ -440,6 +444,11 @@ export default async function DepegEventPage(
         <p className="pharos-label">
           {editorial && incidentKicker ? incidentKicker : "Depeg event"}
         </p>
+        {closedCurated ? (
+          <p className="text-sm text-muted-foreground">
+            Historical note · {formatEventTimestamp(curated.ts / 1000, false)} · {curated.label.replace(/,\s*unresolved$/i, "")}
+          </p>
+        ) : null}
         {editorial ? (
           <p
             className={`${digestDisplay.className} text-[clamp(1.15rem,2.1vw,1.5rem)] font-normal leading-snug text-foreground/92 [text-wrap:balance]`}
@@ -532,7 +541,7 @@ export default async function DepegEventPage(
             rel="noopener noreferrer"
             className="pharos-focus-ring text-brand-accent-text underline-offset-2 hover:underline"
           >
-            {curated.label} ↗
+            {closedCurated ? heroTitle : curated.label} ↗
           </a>
         </section>
       ) : null}
