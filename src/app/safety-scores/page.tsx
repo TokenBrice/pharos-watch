@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { preload } from "react-dom";
 import { Bell, GitCompareArrows, Map as MapIcon, Network } from "lucide-react";
-import { AlertsHeaderLink } from "@/components/alerts-header-link";
 import { Button } from "@/components/ui/button";
 import { CalloutBanner } from "@/components/callout-banner";
 import { FaqSection } from "@/components/faq-section";
 import { FeaturePageShell } from "@/components/feature-page-shell";
+import { IntentLink } from "@/components/intent-link";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { ShareButton } from "@/components/share-button";
@@ -98,21 +98,25 @@ export default function SafetyScoresPage() {
             </Link>
           </Button>
           <Button asChild variant="outline" size="sm" className="min-h-11 rounded-full px-4 lg:min-h-9 lg:rounded-md">
-            <Link href="/dependency-map/" aria-label="Dependency Map: inspect collateral and wrapper links">
+            <IntentLink href="/dependency-map/" aria-label="Dependency Map: inspect collateral and wrapper links">
               <Network aria-hidden="true" />
               <span>Dependencies</span>
-            </Link>
+            </IntentLink>
           </Button>
           <Button asChild variant="outline" size="sm" className="min-h-11 rounded-full px-4 lg:min-h-9 lg:rounded-md">
-            <Link href="/compare/" aria-label="Compare stablecoins side by side">
+            <IntentLink href="/compare/" aria-label="Compare stablecoins side by side">
               <GitCompareArrows aria-hidden="true" />
               <span>Compare</span>
-            </Link>
+            </IntentLink>
           </Button>
-          <AlertsHeaderLink
-            href="/pharoswatchbot/#getting-started"
-            description="Get notified when a safety grade changes"
-          />
+          {/* AlertsHeaderLink's markup, minus its viewport prefetch: secondary
+              routes here prefetch on intent only. */}
+          <Button asChild variant="outline" size="sm" className="min-h-11 rounded-full px-4 lg:min-h-9 lg:rounded-md">
+            <IntentLink href="/pharoswatchbot/#getting-started" aria-label="Alerts: Get notified when a safety grade changes">
+              <Bell aria-hidden="true" />
+              <span>Alerts</span>
+            </IntentLink>
+          </Button>
           <ShareButton stablecoinId="safety-scores" />
         </>
       }
@@ -134,12 +138,12 @@ export default function SafetyScoresPage() {
         className="border-state-info bg-state-info-subtle text-state-info-bright"
       >
         Get notified when a safety grade changes.{" "}
-        <Link
+        <IntentLink
           href="/pharoswatchbot/#getting-started"
           className="text-foreground underline underline-offset-4 transition-colors hover:text-foreground/80"
         >
           Set up alerts&nbsp;&rarr;
-        </Link>
+        </IntentLink>
       </CalloutBanner>
       <FaqSection items={FAQ_ITEMS} includeJsonLd />
     </FeaturePageShell>

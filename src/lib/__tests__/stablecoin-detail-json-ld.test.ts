@@ -101,6 +101,9 @@ describe("buildStablecoinDatasetJsonLd", () => {
     expect(coin.links).toEqual(links);
     expect(jsonLd.citation).toEqual(["https://tether.to/en/transparency"]);
     expect(jsonLd.license).toBe("https://creativecommons.org/licenses/by/4.0/");
+    // The full Organization ships once from the root layout; Datasets carry its summary.
+    expect(jsonLd.creator).toEqual({ "@type": "Organization", "@id": "https://pharos.watch#organization", name: expect.any(String), url: "https://pharos.watch" });
+    expect(jsonLd.publisher).toEqual(jsonLd.creator);
     expect(jsonLd.distribution).toMatchObject([{ contentUrl: `${jsonLd.url}index.md` }]);
     expect(about["@id"]).toBe(`${jsonLd.url}#stablecoin`);
   });

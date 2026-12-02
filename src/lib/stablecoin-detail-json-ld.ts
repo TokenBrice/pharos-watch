@@ -7,7 +7,7 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
-import { buildPharosOrganizationNode } from "@/lib/json-ld";
+import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
 import { getLatestDatedMilestoneDate } from "@/lib/page-metadata";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
@@ -151,7 +151,7 @@ export function buildStablecoinDatasetJsonLd(
   // STABLECOIN, so they belong on the nested `about` Thing. Putting them on the
   // Dataset would claim those sites host copies of the Pharos dataset.
   const stablecoinIdentityUrls = buildStablecoinSameAs(coin);
-  const organization = buildPharosOrganizationNode();
+  const organization = buildPharosOrganizationSummaryNode();
   const contractIdentifiers = (coin.contracts ?? []).slice(0, CONTRACT_IDENTIFIER_JSON_LD_LIMIT).map((contract) => ({
     "@type": "PropertyValue",
     propertyID: `contract:${contract.chain}`,

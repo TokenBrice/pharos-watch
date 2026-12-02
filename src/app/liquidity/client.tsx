@@ -387,7 +387,7 @@ function UnobservedFold({ rows, defaultOpen }: { rows: LiquidityViewModel["unobs
               <li key={row.meta.id} className="break-inside-avoid py-0.5">
                 <Link
                   href={buildStablecoinUrl(row.meta.id)}
-                  className="pharos-focus-ring rounded-sm hover:underline"
+                  className="pharos-focus-ring inline-flex min-h-6 min-w-6 items-center rounded-sm hover:underline"
                   title={row.meta.name}
                 >
                   {row.meta.symbol}
@@ -420,7 +420,7 @@ function UnavailableFold({ rows, defaultOpen }: { rows: LiquidityViewModel["unav
         <ul className="space-y-1 text-sm">
           {rows.map(({ meta, liq }) => (
             <li key={meta.id} data-unavailable-reason={liq.unavailableReason ?? liq.liquidityScoreUnavailableReason ?? undefined}>
-              <Link href={buildStablecoinUrl(meta.id)} className="pharos-focus-ring rounded-sm hover:underline">
+              <Link href={buildStablecoinUrl(meta.id)} className="pharos-focus-ring inline-flex min-h-6 min-w-6 items-center gap-x-1 rounded-sm hover:underline">
                 {meta.symbol} <span className="text-muted-foreground">({meta.name})</span>
               </Link>
               <span className="ml-1.5 text-xs text-muted-foreground">

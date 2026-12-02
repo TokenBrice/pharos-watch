@@ -44,15 +44,21 @@ export default function DigestArchivePage() {
               name: "Daily Digest Archive",
               description: "Every Pharos stablecoin recap, newest first.",
               itemListName: "Pharos Digest Archive",
-              entries: DIGEST_ENTRIES.map((entry) => ({
-                item: {
-                  "@type": "WebPage",
-                  "@id": `${SITE_URL}/digest/${entry.date}/`,
-                  name: entry.title,
-                  url: `${SITE_URL}/digest/${entry.date}/`,
-                  description: DIGEST_CORRECTIONS.get(entry.date)?.excerpt ?? entry.text,
-                },
-              })),
+              // Each edition page carries its own body; repeating every body
+              // here only bloated the archive. A correction keeps its excerpt so
+              // the list never restates a retracted claim without the retraction.
+              entries: DIGEST_ENTRIES.map((entry) => {
+                const correction = DIGEST_CORRECTIONS.get(entry.date)?.excerpt;
+                return {
+                  item: {
+                    "@type": "WebPage",
+                    "@id": `${SITE_URL}/digest/${entry.date}/`,
+                    name: entry.title,
+                    url: `${SITE_URL}/digest/${entry.date}/`,
+                    ...(correction ? { description: correction } : {}),
+                  },
+                };
+              }),
             }),
           )}
       />

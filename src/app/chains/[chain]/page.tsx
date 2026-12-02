@@ -342,9 +342,6 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
         ...buildChainEditorialIntro({ chainName: meta.name, meta, deployments }),
       ]}
       leadDisclosureLabel={`About the ${meta.name} registry cohort`}
-      preface={
-        <JsonLdScript json={safeJsonLd(buildChainProfileJsonLd({ chainId: chain, meta, deployments }))} />
-      }
     >
       <ChainProfileClient chainId={chain} />
       {CHAIN_CONTRACT_TABLE_CHAIN_IDS.has(chain) ? (
@@ -354,6 +351,9 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
       <ChainRouteCta chainName={meta.name} deployments={deployments} />
       <ChainRelatedHubs chainId={chain} taxonomyLinks={taxonomyLinks} />
       <ChainResearchSurfaces chainName={meta.name} />
+      {/* Last in <main>: the Ethereum graph is ~120 KB, so crawlers reach the
+          H1 and visible content before it. */}
+      <JsonLdScript json={safeJsonLd(buildChainProfileJsonLd({ chainId: chain, meta, deployments }))} />
     </FeaturePageShell>
   );
 }

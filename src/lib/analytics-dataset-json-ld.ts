@@ -2,7 +2,7 @@ import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { API_REFERENCE_URL } from "@shared/lib/public-api-contract";
 import type { PublicDatasetTopic } from "@shared/lib/api-endpoints/datasets";
 import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
-import { buildPharosOrganizationNode } from "@/lib/json-ld";
+import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 
 type PublicDatasetExport = {
@@ -229,7 +229,7 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
     throw new Error(`Unknown public dataset topic for JSON-LD: ${topic}`);
   }
 
-  const organization = buildPharosOrganizationNode();
+  const organization = buildPharosOrganizationSummaryNode();
   const rowFields = Object.keys(descriptor.export.rows[0] ?? {});
   const temporalCoverage = datasetTemporalCoverage(descriptor);
   const additionalProperty = [
@@ -265,7 +265,7 @@ export function buildPublicDatasetMirrorJsonLd(topic: PublicDatasetTopic) {
 }
 
 export function buildCoverageDatasetJsonLd() {
-  const organization = buildPharosOrganizationNode();
+  const organization = buildPharosOrganizationSummaryNode();
 
   return {
     "@context": "https://schema.org",

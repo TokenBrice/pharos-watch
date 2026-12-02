@@ -89,8 +89,14 @@ export const PHAROS_ORG_NODE = {
   })),
 } as const;
 
-export function buildPharosOrganizationNode() {
-  return PHAROS_ORG_NODE;
+/**
+ * Compact Organization for Dataset `creator` / `publisher`: keeps the `@type`
+ * and `name` Dataset rich results require plus the `@id` that joins it to the
+ * full node the root layout emits once per page, instead of re-inlining that
+ * node (~5 KB) into every Dataset.
+ */
+export function buildPharosOrganizationSummaryNode() {
+  return { "@type": "Organization", "@id": PHAROS_ORG_NODE["@id"], name: SITE_NAME, url: SITE_URL } as const;
 }
 
 type JsonLdNode = Record<string, unknown>;
@@ -260,8 +266,8 @@ export interface ArticleJsonLdOptions {
 /**
  * Build an Article-family node with the Pharos author/publisher graph wired by
  * reference. Article nodes never inline the Organization literal — the
- * canonical node ships once from the root layout (Dataset nodes are the
- * documented exception, see docs/architecture.md).
+ * canonical node ships once from the root layout (Dataset nodes carry only
+ * `buildPharosOrganizationSummaryNode()`).
  */
 export function buildArticleJsonLd({
   type = "Article",
