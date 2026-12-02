@@ -2,7 +2,7 @@
 title: "Fixture Dollar (FIX) Stablecoin Analytics"
 canonical: "https://pharos.watch/stablecoin/fixture-dollar/"
 description: "Fixture Dollar (FIX) is a centralized stablecoin backed by real-world assets, pegged to US Dollar."
-license: "https://github.com/TokenBrice/pharos-watch/blob/main/LICENSE"
+license: "https://creativecommons.org/licenses/by/4.0/"
 urn: "urn:pharos:coin:fixture-dollar"
 dateModified: "2026-09-01"
 ---

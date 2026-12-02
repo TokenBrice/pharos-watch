@@ -29,7 +29,7 @@ import {
 } from "@shared/lib/ai-summary-claims";
 import { stripTermMarkup } from "../../src/lib/term-markup";
 import { PUBLIC_DATASET_CURRENT_DATE } from "../../src/lib/datasets/public-dataset-current";
-import { PHAROS_DATA_LICENSE_URL } from "../../src/lib/analytics-dataset-json-ld";
+import { PHAROS_EDITORIAL_LICENSE_URL } from "../../src/lib/stablecoin-detail-json-ld";
 import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
 import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
@@ -147,8 +147,11 @@ function renderRegulatoryStanding(coin: StablecoinMeta): string | null {
     const facts = regime.facts.map((fact) => `${fact.label}: ${fact.title ?? fact.value}`);
     return `- **${regime.regimeLabel}:** ${[regime.status.label, regime.caption, ...facts].filter(Boolean).join(" · ")}`;
   });
-  return ["## Regulatory standing", rows.join("\n"), standing.sources.map(renderMarkdownLink).join("\n")]
-    .filter(Boolean).join("\n\n");
+  return [
+    "## Regulatory standing",
+    rows.join("\n"),
+    ...(standing.sources.length ? ["### Sources", standing.sources.map(renderMarkdownLink).join("\n")] : []),
+  ].filter(Boolean).join("\n\n");
 }
 
 function renderControl(coin: StablecoinMeta): string | null {
@@ -203,7 +206,7 @@ export function renderStablecoinDetail(
         : `${coin.name} (${coin.symbol}) Stablecoin Analytics`,
       canonical,
       description: buildStablecoinDetailDescription(coin),
-      license: PHAROS_DATA_LICENSE_URL,
+      license: PHAROS_EDITORIAL_LICENSE_URL,
       urn,
       ...(summary?.updatedAt ? { dateModified: summary.updatedAt } : {}),
     }),

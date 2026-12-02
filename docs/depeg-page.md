@@ -30,9 +30,10 @@ softening rules for discovery surfaces do not apply here.
 - **Per-event pages:** `src/app/depeg/[event]/page.tsx`.
   `buildDepegEventTitle` renders `{SYMBOL} Depeg, {Month D, YYYY}: {deviation} Below|Above Peg`
   with no clause dash. Open curated events can use their annotation as the H1.
-  For a closed curated event, the H1, Article headline, breadcrumb label and primary source
-  link use the recorded title and closure outcome. The annotation appears as a dated historical
-  note with any superseded unresolved status removed. An unavailable deviation is omitted, never printed
+  For a closed curated event, the H1, Article headline and breadcrumb label use the recorded
+  title and closure outcome. The primary-source link labels the coverage by event date and source host.
+  The annotation appears as a dated historical note with any superseded unresolved status removed.
+  An unavailable deviation is omitted, never printed
   as a placeholder. A ledger audit whose verdict is `disputed` or `false_positive`
   (the reviewed-dispute set) appends the existing `Disputed` label in
   parentheses to the title, description and synopsis, keeping the measured figure, and

@@ -157,8 +157,17 @@ describe("stablecoin markdown", () => {
     } }, MARKDOWN_FIXTURE_RELEASE);
     expect(md).toContain('dateModified: "2026-09-01"');
     expect(md).toMatch(/Safety Score A \(83\/100\) as of 2026-10-22[^\n]+\n\nIts report card scores 83\/100/);
-    expect(md).toContain("## Regulatory standing");
+    expect(markdownSection(md, "## Regulatory standing")).toContain("\n\n### Sources\n\n- [");
     expect(md).toContain("## Control");
+  });
+
+  it("states the wrapper dependency with distinct release grades", () => {
+    const release = { ...MARKDOWN_FIXTURE_RELEASE, assessments: {
+      "susde-ethena": { grade: "C-", score: 53, bucket: "neutral" },
+      "usde-ethena": { grade: "C", score: 58, bucket: "neutral" },
+    } } as const;
+    expect(renderStablecoinDetail("susde-ethena", undefined, release))
+      .toMatch(/Safety Score C- \(53\/100\)[\s\S]*ties sUSDe's rating limit to USDe/);
   });
 
   it.each(["usdt-tether", "usdc-circle"] as const)("puts Quick answers and reviewed Sources before Contracts for %s", (id) => {
@@ -167,8 +176,9 @@ describe("stablecoin markdown", () => {
       vi.setSystemTime(new Date(`${REDEMPTION_BACKSTOP_CONFIGS[id].reviewedAt}T12:00:00Z`));
       const tracked = TRACKED_META_BY_ID.get(id)!;
       const md = renderStablecoinDetail(id, {});
-      expect(md.indexOf("## Quick answers")).toBeLessThan(md.indexOf("## Sources"));
-      expect(md.indexOf("## Sources")).toBeLessThan(md.indexOf("## Contracts"));
+      const sourcesStart = md.indexOf("\n## Sources\n");
+      expect(md.indexOf("## Quick answers")).toBeLessThan(sourcesStart);
+      expect(sourcesStart).toBeLessThan(md.indexOf("## Contracts"));
 
       expectContractParity(tracked);
 

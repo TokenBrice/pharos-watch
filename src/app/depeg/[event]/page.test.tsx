@@ -108,7 +108,7 @@ describe("DepegEventPage provenance audit verdict", () => {
     const title = html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1];
     expect(title).toMatch(/^apxUSD Depeg.* · Recovered$/);
     for (const key of ["headline", "name"]) expect(html).toContain(`"${key}":"${title}"`);
-    expect(html).toContain(`${title} ↗</a>`);
+    expect(html).toContain("Coverage of the June 2, 2026 event · coindesk.com ↗</a>");
     expect(html).toContain("Historical note · June 2, 2026 · STRC drawdown");
     expect(html).not.toContain("unresolved");
   });

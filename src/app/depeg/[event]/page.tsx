@@ -541,7 +541,9 @@ export default async function DepegEventPage(
             rel="noopener noreferrer"
             className="pharos-focus-ring text-brand-accent-text underline-offset-2 hover:underline"
           >
-            {closedCurated ? heroTitle : curated.label} ↗
+            {closedCurated
+              ? `Coverage of the ${formatEventTimestamp(curated.ts / 1000, false)} event · ${new URL(curated.href).hostname.replace(/^www\./, "")}`
+              : curated.label} ↗
           </a>
         </section>
       ) : null}

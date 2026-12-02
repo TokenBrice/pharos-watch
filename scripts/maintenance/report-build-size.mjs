@@ -166,6 +166,7 @@ const HEAVY_DETAIL_ROUTES = [
   "stablecoin/gho-aave",
   "stablecoin/pyusd-paypal",
 ];
+const GATED_DETAIL_ROUTES = [...REPRESENTATIVE_DETAIL_ROUTES, ...HEAVY_DETAIL_ROUTES];
 const HEAVY_ROUTE_HTML_BUDGETS = {
   upcoming: "upcomingHtmlBytes",
   "docs/yield-intelligence": "yieldIntelligenceDocsHtmlBytes",
@@ -194,7 +195,7 @@ const API_REFERENCE_ROUTE = "api/reference";
 export function gatedHtmlRoutes() {
   return [
     "index.html",
-    ...[...REPRESENTATIVE_DETAIL_ROUTES, ...HEAVY_DETAIL_ROUTES].map((route) => `${route}/index.html`),
+    ...GATED_DETAIL_ROUTES.map((route) => `${route}/index.html`),
     ...[...Object.keys(ROUTE_EAGER_JS_BUDGETS), ...Object.keys(HEAVY_ROUTE_HTML_BUDGETS)].map(
       (route) => `${route}/index.html`,
     ),
@@ -463,13 +464,16 @@ export function runReportBuildSize({
   }
 
   const heavyDetailRoutes = new Set(HEAVY_DETAIL_ROUTES);
-  const representativeDetails = [...REPRESENTATIVE_DETAIL_ROUTES, ...HEAVY_DETAIL_ROUTES].flatMap((route) => {
-    const htmlPath = path.join(outDir, route, "index.html");
+  const missingDetailPageTxt = [];
+  const representativeDetails = GATED_DETAIL_ROUTES.flatMap((route) => {
+    const routeDir = path.join(outDir, route);
+    const htmlPath = path.join(routeDir, "index.html");
     const pageTxtFiles = collectFiles(
       root,
-      path.join(outDir, route),
-      (file) => file.includes("__PAGE__") && file.endsWith(".txt"),
+      routeDir,
+      (file) => path.dirname(file) === routeDir && /(?:^|\.)__PAGE__\.txt$/.test(path.basename(file)),
     );
+    if (pageTxtFiles.length === 0) missingDetailPageTxt.push(route);
     return [
       ...(existsSync(htmlPath)
         ? [{ kind: "html", route, rel: path.relative(root, htmlPath), size: statSync(htmlPath).size }]
@@ -508,7 +512,7 @@ export function runReportBuildSize({
       return [{ route, scriptCount, size: eagerGzipBytes, rel: `${route || "/"} (${scriptCount} scripts, gzip)` }];
     });
   }
-  const representativeDetailEagerJs = eagerJsForRoutes([...REPRESENTATIVE_DETAIL_ROUTES, ...HEAVY_DETAIL_ROUTES]);
+  const representativeDetailEagerJs = eagerJsForRoutes(GATED_DETAIL_ROUTES);
   const homeEagerJs = eagerJsForRoutes([""]);
   const routeEagerJs = eagerJsForRoutes(Object.keys(ROUTE_EAGER_JS_BUDGETS));
   const homeHtmlPath = path.join(outDir, "index.html");
@@ -565,12 +569,15 @@ export function runReportBuildSize({
     const budgetedRoutes = [
       ...Object.keys(ROUTE_EAGER_JS_BUDGETS),
       ...Object.keys(HEAVY_ROUTE_HTML_BUDGETS),
-      ...HEAVY_DETAIL_ROUTES,
+      ...GATED_DETAIL_ROUTES,
     ];
     for (const route of budgetedRoutes) {
       if (!existsSync(path.join(outDir, route, "index.html"))) {
         failures.push(`/${route}/ expected budgeted HTML is missing: out/${route}/index.html`);
       }
+    }
+    for (const route of missingDetailPageTxt) {
+      failures.push(`/${route}/ expected __PAGE__.txt payload is missing: out/${route}/`);
     }
     console.log("\nDeploy gate (blocking)");
     checkCountBudget("total out files", allOutFiles.length, budgets.totalOutFiles, failures);

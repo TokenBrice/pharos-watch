@@ -146,9 +146,17 @@ describe("check-seo-static", () => {
       "/: mobile snippet-eligible <main> is missing the financial text",
     ]);
     const route = "/stablecoin/usdt-tether/";
-    await writePage(root, route);
-    await writeFile(path.join(path.dirname(pagePath(root, route)), "index.md"), "USDT carries a N/A overall grade.");
-    expect(collectFixtureSeoResult(root).errors).toContain(`${route}: profile Markdown renders an unresolved claim ("N/A overall grade")`);
+    const reserve = "USDT (Tether) is a dollar stablecoin backed by short-term U.S. Treasuries.";
+    const profile = () => buildSeoPageRecord(pagePath(root, route), root);
+    await writePage(root, route, { extraMain: `<details><summary>Reserves</summary><details open>${reserve}</details></details>Loading…` });
+    expect(profile().snippetTextErrors).toHaveLength(2);
+    await writePage(root, route, { extraMain: `<details><summary>${reserve}</summary></details><span id="stablecoin-static-profile-title" data-nosnippet>Loading research dossier…</span>` });
+    expect(profile().snippetTextErrors).toEqual([]);
+    const md = path.join(path.dirname(pagePath(root, route)), "index.md");
+    for (const claim of ["Reserve profile.", "N/A", "{{grade}}"]) {
+      await writeFile(md, `## Overview\n\n${claim}\n\n## Jurisdiction\n\n| Country | N/A | N/A |`);
+      expect(profile().profileRenderErrors).toHaveLength(claim === "Reserve profile." ? 0 : 1);
+    }
   });
 
   it.each([

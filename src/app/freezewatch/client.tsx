@@ -244,7 +244,7 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
               </button>
             </div>
             <p className="pharos-meta max-w-3xl">
-              Enter a full address. Coverage is limited to the contracts Pharos scans.
+              Enter a full address. Coverage is limited to the contracts Pharos scans. Results include all scanned assets.
             </p>
             {filtersClearedForAddressCheck ? (
               <p className="text-xs text-muted-foreground" role="status">

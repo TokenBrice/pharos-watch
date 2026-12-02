@@ -603,7 +603,7 @@ export function HeroIdentityHeader({
           <p
             className={cn(
               "mt-2 text-pretty text-sm leading-relaxed text-muted-foreground",
-              hasSummary && "hidden sm:block",
+              hasSummary && coin.id !== "usdt-tether" && coin.id !== "usdc-circle" && "hidden sm:block",
             )}
           >
             {coin.oneLiner}

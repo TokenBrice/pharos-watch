@@ -14,6 +14,8 @@ import { buildPegLandingUrl } from "@/lib/peg-landing";
 
 type BreadcrumbItem = { name: string; url: string };
 
+export const PHAROS_EDITORIAL_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
+
 const CONTRACT_IDENTIFIER_JSON_LD_LIMIT = 8;
 const STABLECOIN_IDENTIFIER_FIELD_KEYS = [
   "llamaId",
@@ -242,7 +244,7 @@ export function buildStablecoinDatasetJsonLd(
     ...(coin.proofOfReserves?.url ? { citation: [coin.proofOfReserves.url] } : {}),
     publisher: organization,
     isAccessibleForFree: true,
-    license: "https://creativecommons.org/licenses/by/4.0/",
+    license: PHAROS_EDITORIAL_LICENSE_URL,
     keywords: [
       coin.symbol,
       coin.name,

@@ -22,8 +22,9 @@ const BUDGET_ROUTES = ["depeg", "safety-scores", "stablecoins", "status", "scree
 // Every gated route except the populated detail fixture ships as an empty document.
 const REQUIRED_ROUTES = [...new Set([...PROSE_ROUTES, ...gatedHtmlRoutes().map((file) => file.replace(/\/?index\.html$/, ""))])]
   .filter((route) => route && `out/${route}` !== DETAIL_ROUTE);
+const REQUIRED_DETAIL_ROUTES = REQUIRED_ROUTES.filter((route) => route.startsWith("stablecoin/"));
 const HTML_FILES = 2 + REQUIRED_ROUTES.length;
-const OUT_FILES = 8 + REQUIRED_ROUTES.length;
+const OUT_FILES = 8 + REQUIRED_ROUTES.length + REQUIRED_DETAIL_ROUTES.length;
 // Every prose route exercises the same branch; these keep the special /status/
 // row and one ordinary static-docs row without rebuilding the tree per route.
 const PROSE_ROUTE_SAMPLES = [
@@ -49,11 +50,7 @@ const CEMETERY_FLIGHT_BYTES = 400;
 
 const tempDirs: string[] = [];
 
-/**
- * Minimal static export: shell/detail HTML plus required prose documents (only
- * the shell loads classic Zod), a CSS bundle, a media asset, RSC helpers, and one
- * stablecoin detail route with its `__PAGE__` payload.
- */
+/** Minimal static export with budgeted HTML and detail payloads. */
 function syntheticBuild({
   css = SEARCH_WIDTH_UTILITY.padEnd(CSS_BYTES, "\n"),
   extraFiles = {},
@@ -73,6 +70,7 @@ function syntheticBuild({
     [`${DETAIL_ROUTE}/index.html`]: DETAIL_HTML,
     [`${DETAIL_ROUTE}/usdc-circle.__PAGE__.txt`]: "detail-payload".padEnd(DETAIL_TXT_BYTES, "0"),
     ...Object.fromEntries(REQUIRED_ROUTES.map((route) => [`out/${route}/index.html`, ""])),
+    ...Object.fromEntries(REQUIRED_DETAIL_ROUTES.map((route) => [`out/${route}/__PAGE__.txt`, ""])),
     ...extraFiles,
   };
 
@@ -159,7 +157,7 @@ describe("report-build-size", () => {
     expect(result.stdout).toContain(`CSS chunks: ${CSS_BYTES} B across 1 files`);
     expect(result.stdout).toContain(`static media: ${MEDIA_BYTES} B across 1 files`);
     expect(result.stdout).toContain(`HTML: ${HTML_BYTES} B across ${HTML_FILES} files`);
-    expect(result.stdout).toContain(`TXT/RSC helpers: ${TXT_BYTES} B across 2 files`);
+    expect(result.stdout).toContain(`TXT/RSC helpers: ${TXT_BYTES} B across ${2 + REQUIRED_DETAIL_ROUTES.length} files`);
     expect(result.stdout).toContain("Font manifest sample\n  /layout: static/media/inter.woff2");
   });
 
@@ -319,12 +317,16 @@ describe("report-build-size", () => {
     expect(result.stderr).not.toContain("usdc-circle html exceeds");
   });
 
-  it.each([BUDGET_ROUTES[0], "compliance", "stablecoin/gho-aave"])("fails closed when budgeted /%s/ HTML is missing", (route) => {
-    const build = syntheticBuild();
-    rmSync(join(build, "out", route, "index.html"));
+  it.each([
+    [BUDGET_ROUTES[0], "index.html"], ["compliance", "index.html"], ["stablecoin/gho-aave", "index.html"],
+    ["stablecoin/usdc-circle", "usdc-circle.__PAGE__.txt"], ["stablecoin/gho-aave", "__PAGE__.txt"],
+  ])("requires /%s/%s", (route, file) => {
+    const build = syntheticBuild({ extraFiles: { [`out/${route}/yield/__PAGE__.txt`]: "" } });
+    rmSync(join(build, "out", route, file));
     const result = runReport(build);
     expect(result.status).toBe(1);
-    expect(result.stderr).toContain(`/${route}/ expected budgeted HTML is missing`);
+    const payload = file === "index.html" ? "budgeted HTML" : "__PAGE__.txt payload";
+    expect(result.stderr).toContain(`/${route}/ expected ${payload} is missing`);
   });
 
   it("blocks a --check run with no build and stays advisory without it", () => {

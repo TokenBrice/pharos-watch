@@ -68,8 +68,8 @@ function DetailLoadingShell({
       <StablecoinDetailLoadingShell
         coin={coin}
         logoSrc={logoSrc}
-        description="Loading research dossier…"
-        statusLabel="Loading…"
+        description={<span data-nosnippet>Loading research dossier…</span>}
+        statusLabel={<span data-nosnippet>Loading…</span>}
         titleAs="h1"
         heading={heading}
       />
