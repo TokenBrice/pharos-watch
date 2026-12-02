@@ -34,6 +34,21 @@ const fixtures = createLatestSchemaFixtureTracker();
 
 const NOW = 1_775_900_000;
 
+function seedCurrentDexGeneration(sqlite: ReturnType<typeof fixtures.open>["sqlite"]) {
+  sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+    (generation_id, started_at, state, expected_row_count, current_row_count, metadata_json, created_at, published_at)
+    VALUES ('current', ?, 'published', 2, 2, '{"activeStablecoinCount":1}', ?, ?)`).run(NOW, NOW, NOW);
+}
+
+function seedCurrentDexRows(sqlite: ReturnType<typeof fixtures.open>["sqlite"]) {
+  const insert = sqlite.prepare(`INSERT INTO dex_liquidity
+    (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state)
+    VALUES (?, 'TEST', ?, ?, ?)`);
+  insert.run("asset", NOW, "current", "published");
+  insert.run("__global__", NOW, "current", "published");
+  return insert;
+}
+
 function useCanaryClock() {
   vi.useFakeTimers();
   vi.setSystemTime(new Date(NOW * 1000));
@@ -1272,14 +1287,8 @@ describe("worker data invariant canaries", () => {
   it.each([null, "staged", "failed", "published"])(
     "ignores generationless legacy DEX rows with publication state %s", async (publicationState) => {
       const { db, sqlite } = fixtures.open();
-      sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
-        (generation_id, started_at, state, expected_row_count, current_row_count, metadata_json, created_at, published_at)
-        VALUES ('current', ?, 'published', 2, 2, '{"activeStablecoinCount":1}', ?, ?)`).run(NOW, NOW, NOW);
-      const insert = sqlite.prepare(`INSERT INTO dex_liquidity
-        (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state)
-        VALUES (?, 'TEST', ?, ?, ?)`);
-      insert.run("asset", NOW, "current", "published");
-      insert.run("__global__", NOW, "current", "published");
+      seedCurrentDexGeneration(sqlite);
+      const insert = seedCurrentDexRows(sqlite);
       for (const id of ["buck-buck-assets", "euroe-membrane", "usnd-nerite", "usr-resolv"]) {
         insert.run(id, NOW - 60, null, publicationState);
       }
@@ -1304,17 +1313,11 @@ describe("worker data invariant canaries", () => {
   it.each([null, "staged", "failed"])(
     "still errors on generation-backed DEX rows with publication state %s", async (publicationState) => {
       const { db, sqlite } = fixtures.open();
-      sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
-        (generation_id, started_at, state, expected_row_count, current_row_count, metadata_json, created_at, published_at)
-        VALUES ('current', ?, 'published', 2, 2, '{"activeStablecoinCount":1}', ?, ?)`).run(NOW, NOW, NOW);
+      seedCurrentDexGeneration(sqlite);
       sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
         (generation_id, started_at, state, expected_row_count, created_at)
         VALUES ('candidate', ?, 'staged', 1, ?)`).run(NOW, NOW);
-      const insert = sqlite.prepare(`INSERT INTO dex_liquidity
-        (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state)
-        VALUES (?, 'TEST', ?, ?, ?)`);
-      insert.run("asset", NOW, "current", "published");
-      insert.run("__global__", NOW, "current", "published");
+      const insert = seedCurrentDexRows(sqlite);
       insert.run("legacy", NOW - 60, null, null);
       insert.run("unpublished", NOW, "candidate", publicationState);
 

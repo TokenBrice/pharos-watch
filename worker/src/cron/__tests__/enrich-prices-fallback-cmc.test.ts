@@ -39,6 +39,11 @@ function testDollar(overrides: Partial<PeggedAsset> = {}) {
   return makePeggedAsset({ id: "test-dollar", symbol: "TUSD", price: 0, ...overrides });
 }
 
+const ethereumTestDollar = () => testDollar({
+  name: "Test Dollar", cmcSlug: "test-dollar",
+  contracts: [{ chain: "ethereum", address: "0x1111111111111111111111111111111111111111", decimals: 18 }],
+});
+
 function emptyCmcLastFetchCache() {
   return {
     match: "SELECT value, updated_at FROM cache WHERE key = ?",
@@ -540,15 +545,7 @@ describe("enrichMissingPrices", () => {
   });
 
   it("retrieves valid targeted quotes while an unrecognized slug remains unpriced", async () => {
-    const assets: PeggedAsset[] = [testDollar({
-      name: "Test Dollar",
-      cmcSlug: "test-dollar",
-      contracts: [{
-        chain: "ethereum",
-        address: "0x1111111111111111111111111111111111111111",
-        decimals: 18,
-      }],
-    })];
+    const assets: PeggedAsset[] = [ethereumTestDollar()];
     assets.push(makePeggedAsset({ id: "unknown-dollar", symbol: "UNKNOWN", price: 0, cmcSlug: "unknown-dollar" }));
     const fetchSpy = mockFetch([
       { match: "/v1/cryptocurrency/category", body: cmcCategory([], 301) },
@@ -747,15 +744,7 @@ describe("enrichMissingPrices", () => {
     vi.setSystemTime(new Date("2026-06-25T12:00:00Z"));
     const initialTime = Date.now();
     const observedAt = initialTime / 1000 - 60;
-    const makeAsset = () => testDollar({
-      name: "Test Dollar",
-      cmcSlug: "test-dollar",
-      contracts: [{
-        chain: "ethereum",
-        address: "0x1111111111111111111111111111111111111111",
-        decimals: 18,
-      }],
-    });
+    const makeAsset = () => ethereumTestDollar();
     const initialDb = makeEnrichPricesDb([
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
       { match: "circuit", rows: [], allowUnused: true },
@@ -844,15 +833,7 @@ describe("enrichMissingPrices", () => {
     vi.setSystemTime(new Date("2026-09-23T02:09:31Z"));
     const missedRollSec = Math.floor(Date.parse("2026-09-23T01:07:59Z") / 1000);
     const db = cmcDb(true);
-    const assets: PeggedAsset[] = [testDollar({
-      name: "Test Dollar",
-      cmcSlug: "test-dollar",
-      contracts: [{
-        chain: "ethereum",
-        address: "0x1111111111111111111111111111111111111111",
-        decimals: 18,
-      }],
-    })];
+    const assets: PeggedAsset[] = [ethereumTestDollar()];
     mockFetch([
       { match: "/v1/cryptocurrency/category", body: cmcCategory([]) },
       {
@@ -890,15 +871,7 @@ describe("enrichMissingPrices", () => {
 
   it("bridges a rotation-skipped fetch hour from the verified cache", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
-    const makeAsset = () => testDollar({
-      name: "Test Dollar",
-      cmcSlug: "test-dollar",
-      contracts: [{
-        chain: "ethereum",
-        address: "0x1111111111111111111111111111111111111111",
-        decimals: 18,
-      }],
-    });
+    const makeAsset = () => ethereumTestDollar();
     const rolledSec = Math.floor(Date.parse("2026-09-23T01:07:59Z") / 1000);
     // The 01:09 fetch admitted the 01:07:59 roll; this slug is outside the
     // 25-slug rotation window at 02:09 and returns at 03:09, so 03:09:31 must
@@ -979,15 +952,7 @@ describe("enrichMissingPrices", () => {
       ],
     }]);
     const fetchSpy = mockFetch();
-    const assets: PeggedAsset[] = [testDollar({
-      name: "Test Dollar",
-      cmcSlug: "test-dollar",
-      contracts: [{
-        chain: "ethereum",
-        address: "0x1111111111111111111111111111111111111111",
-        decimals: 18,
-      }],
-    })];
+    const assets: PeggedAsset[] = [ethereumTestDollar()];
 
     const result = await runCmc(assets, db);
 
@@ -1107,15 +1072,7 @@ describe("enrichMissingPrices", () => {
     ["inactive quote", "TUSD", "0x1111111111111111111111111111111111111111", undefined, 0, 143_000],
     ["zero-volume quote", "TUSD", "0x1111111111111111111111111111111111111111", undefined, 1, 0],
   ])("rejects a targeted CMC %s", async (_name, symbol, tokenAddress, lastUpdated, isActive, volume24h) => {
-    const assets: PeggedAsset[] = [testDollar({
-      name: "Test Dollar",
-      cmcSlug: "test-dollar",
-      contracts: [{
-        chain: "ethereum",
-        address: "0x1111111111111111111111111111111111111111",
-        decimals: 18,
-      }],
-    })];
+    const assets: PeggedAsset[] = [ethereumTestDollar()];
     mockFetch([
       { match: "/v1/cryptocurrency/category", body: cmcCategory([]) },
       {
@@ -1619,7 +1576,18 @@ describe("enrichMissingPrices", () => {
     },
   );
 
-  it("records a Jupiter breaker failure when an OK response has a malformed V3 payload", async () => {
+  it.each([
+    ["records a Jupiter breaker failure when an OK response has a malformed V3 payload", {
+      quote: { price: 1.0002, blockId: 418_913_700 },
+      diagnostics: { source: "jupiter", success: false, errorClass: "invalid-shape" },
+      circuit: { consecutiveFailures: 1 },
+    }],
+    ["does not open the Jupiter breaker for sparse no-quote V3 rows", {
+      quote: { decimals: 6, createdAt: "2026-02-18T15:12:44Z" },
+      diagnostics: { source: "jupiter", success: true, responseRowCount: 1, rejectionReasonCounts: { "missing-quote": 1 } },
+      circuit: { state: "closed", consecutiveFailures: 0 },
+    }],
+  ])("%s", async (_title, { quote, diagnostics, circuit }) => {
     const db = makeEnrichPricesDb([
       {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
@@ -1628,65 +1596,15 @@ describe("enrichMissingPrices", () => {
         first: null,
       },
     ]);
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
-
-    mockFetch([
-      {
-        match: "api.jup.ag/price/v3",
-        body: jupBody({ price: 1.0002, blockId: 418_913_700 }),
-      },
-    ]);
+    const assets = [makeMissingUsdg()];
+    mockFetch([{ match: "api.jup.ag/price/v3", body: jupBody(quote) }]);
 
     const result = await runJupiterPass(assets, undefined, db);
 
     expect(result.resolved).toBe(0);
-    expect(result.diagnostics?.[0]).toMatchObject({
-      source: "jupiter",
-      success: false,
-      errorClass: "invalid-shape",
-    });
+    expect(result.diagnostics?.[0]).toMatchObject(diagnostics);
     const write = circuitWrite(db, CIRCUIT_SOURCE.JUPITER_PRICES);
-    expect(JSON.parse(String(write?.binds[1]))).toMatchObject({
-      consecutiveFailures: 1,
-    });
-  });
-
-  it("does not open the Jupiter breaker for sparse no-quote V3 rows", async () => {
-    const db = makeEnrichPricesDb([
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.JUPITER_PRICES}`],
-        rows: [],
-        first: null,
-      },
-    ]);
-    const assets: PeggedAsset[] = [
-      makeMissingUsdg(),
-    ];
-
-    mockFetch([
-      {
-        match: "api.jup.ag/price/v3",
-        body: jupBody({ decimals: 6, createdAt: "2026-02-18T15:12:44Z" }),
-      },
-    ]);
-
-    const result = await runJupiterPass(assets, undefined, db);
-
-    expect(result.resolved).toBe(0);
-    expect(result.diagnostics?.[0]).toMatchObject({
-      source: "jupiter",
-      success: true,
-      responseRowCount: 1,
-      rejectionReasonCounts: { "missing-quote": 1 },
-    });
-    const write = circuitWrite(db, CIRCUIT_SOURCE.JUPITER_PRICES);
-    expect(JSON.parse(String(write?.binds[1]))).toMatchObject({
-      state: "closed",
-      consecutiveFailures: 0,
-    });
+    expect(JSON.parse(String(write?.binds[1]))).toMatchObject(circuit);
   });
 
   it("quarantines a malformed Jupiter mint while healthy and sparse siblings stay usable", async () => {

@@ -99,6 +99,18 @@ function makeEnv() {
   });
 }
 
+function validApiKeyRequest(method = "GET") {
+  return new Request("https://api.pharos.watch/api/stablecoins", {
+    method, headers: { "X-API-Key": "pharos_test_valid" },
+  });
+}
+
+function evaluateWithApiKeyDb(request: Request) {
+  return evaluateAccessGate(request, new URL(request.url), {
+    ...makeEnv(), DB: {} as D1Database, API_KEY_HASH_PEPPER: "pepper",
+  } as never);
+}
+
 const gate = (request: Request) => evaluateAccessGate(request, new URL(request.url), makeEnv());
 
 describe("evaluateAccessGate", () => {
@@ -621,9 +633,7 @@ describe("evaluateAccessGate", () => {
     apiKeyMocks.checkApiKeyRateLimit.mockResolvedValueOnce(null);
     apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
     const db = {} as D1Database;
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest();
 
     const execCtx = { waitUntil: vi.fn(), passThroughOnException: () => {} } as unknown as ExecutionContext;
     const result = await evaluateAccessGate(request, new URL(request.url), {
@@ -673,15 +683,9 @@ describe("evaluateAccessGate", () => {
     apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
     apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(null);
     apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest();
 
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: {} as D1Database,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never);
+    const result = await evaluateWithApiKeyDb(request);
 
     expect(result.response).toBeNull();
     expect(apiKeyMocks.recordApiKeyRateLimitDependencyFailure).toHaveBeenCalled();
@@ -705,15 +709,9 @@ describe("evaluateAccessGate", () => {
     apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
     apiKeyMocks.checkIsolateLocalApiKeyRateLimit.mockReturnValueOnce(null);
     apiKeyMocks.recordApiKeyUsage.mockResolvedValueOnce(undefined);
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest();
 
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: {} as D1Database,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never);
+    const result = await evaluateWithApiKeyDb(request);
 
     expect(result.response).toBeNull();
     expect(apiKeyMocks.checkApiKeyRateLimit).not.toHaveBeenCalled();
@@ -734,15 +732,9 @@ describe("evaluateAccessGate", () => {
       key: { ...validKey, id: 9, tier, rateLimitPerMinute: tier === "donor" ? 10 : 30 },
     });
     apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest();
 
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: {} as D1Database,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never);
+    const result = await evaluateWithApiKeyDb(request);
 
     expect(result.response?.status).toBe(503);
     expect(result.response?.headers.get("Retry-After")).toBe("60");
@@ -758,16 +750,9 @@ describe("evaluateAccessGate", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
     apiKeyMocks.isApiKeyRateLimitDependencyCircuitOpen.mockReturnValueOnce(true);
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      method: "POST",
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest("POST");
 
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: {} as D1Database,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never);
+    const result = await evaluateWithApiKeyDb(request);
 
     expect(result.response?.status).toBe(503);
     expect(apiKeyMocks.checkApiKeyRateLimit).not.toHaveBeenCalled();
@@ -786,16 +771,9 @@ describe("evaluateAccessGate", () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "valid", key: validKey });
     apiKeyMocks.checkApiKeyRateLimit.mockRejectedValueOnce(new Error("d1 unavailable"));
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      method: "POST",
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest("POST");
 
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: {} as D1Database,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never);
+    const result = await evaluateWithApiKeyDb(request);
 
     expect(result.response?.status).toBe(503);
     expect(apiKeyMocks.checkIsolateLocalApiKeyRateLimit).not.toHaveBeenCalled();
@@ -831,9 +809,7 @@ describe("evaluateAccessGate", () => {
 
   it("accepts fresh cached API-key auth only for eligible public GETs", async () => {
     apiKeyMocks.authenticateApiKeyFromFreshCache.mockResolvedValueOnce({ kind: "valid", key: validKey });
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { "X-API-Key": "pharos_test_valid" },
-    });
+    const request = validApiKeyRequest();
 
     const accepted = await evaluateCachedPublicApiReadFastGate(
       request,

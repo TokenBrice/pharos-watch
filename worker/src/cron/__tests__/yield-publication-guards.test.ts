@@ -50,200 +50,193 @@ describe("buildYieldRankingsPayloadFromEvaluatedSources", () => {
     vi.useRealTimers();
   });
 
-  type FreshnessBoundaryCase = {
-    label: string;
-    boundary: string;
-    sourceObservedAt: (nowSec: number) => number;
-    overrides: Parameters<typeof buildPayloadWithObservedAt>[1];
-    expectedStale: boolean;
-    expectedRole: string;
-  };
-
-  const freshnessBoundaryCases: FreshnessBoundaryCase[] = [
-    {
-      label: "does not add data-stale before the cadence-derived threshold",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec - STALE_THRESHOLD_MS / 1000 + 60,
-      overrides: {},
-      expectedStale: false,
-      expectedRole: "canonical-holder",
-    },
-    {
-      label: "adds data-stale once the cadence-derived threshold is exceeded",
-      boundary: "after threshold",
-      sourceObservedAt: (nowSec) => nowSec - STALE_THRESHOLD_MS / 1000 - 60,
-      overrides: {},
-      expectedStale: true,
-      expectedRole: "degraded-canonical",
-    },
-    {
-      label: "does not add data-stale for healthy price-derived daily snapshots",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec - PRICE_DERIVED_STALE_THRESHOLD_MS / 1000 + 60,
-      overrides: { dataSource: "price-derived", sourceKey: "price-derived" },
-      expectedStale: false,
-      expectedRole: "fallback-proxy",
-    },
-    {
-      label: "still adds data-stale when price-derived snapshots miss the extended threshold",
-      boundary: "after threshold",
-      sourceObservedAt: (nowSec) => nowSec - PRICE_DERIVED_STALE_THRESHOLD_MS / 1000 - 60,
-      overrides: { dataSource: "price-derived", sourceKey: "price-derived" },
-      expectedStale: true,
-      expectedRole: "fallback-proxy",
-    },
-    {
-      label: "does not add data-stale for healthy supplemental protocol-api rows",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec - MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 + 60,
-      overrides: {
+  const freshnessBoundaryCases: [label: string, boundary: string, sourceObservedAt: (nowSec: number) => number, overrides: Parameters<typeof buildPayloadWithObservedAt>[1], expectedStale: boolean, expectedRole: string][] = [
+    [
+      "does not add data-stale before the cadence-derived threshold",
+      "before threshold",
+      (nowSec) => nowSec - STALE_THRESHOLD_MS / 1000 + 60,
+      {},
+      false,
+      "canonical-holder",
+    ],
+    [
+      "adds data-stale once the cadence-derived threshold is exceeded",
+      "after threshold",
+      (nowSec) => nowSec - STALE_THRESHOLD_MS / 1000 - 60,
+      {},
+      true,
+      "degraded-canonical",
+    ],
+    [
+      "does not add data-stale for healthy price-derived daily snapshots",
+      "before threshold",
+      (nowSec) => nowSec - PRICE_DERIVED_STALE_THRESHOLD_MS / 1000 + 60,
+      { dataSource: "price-derived", sourceKey: "price-derived" },
+      false,
+      "fallback-proxy",
+    ],
+    [
+      "still adds data-stale when price-derived snapshots miss the extended threshold",
+      "after threshold",
+      (nowSec) => nowSec - PRICE_DERIVED_STALE_THRESHOLD_MS / 1000 - 60,
+      { dataSource: "price-derived", sourceKey: "price-derived" },
+      true,
+      "fallback-proxy",
+    ],
+    [
+      "does not add data-stale for healthy supplemental protocol-api rows",
+      "before threshold",
+      (nowSec) => nowSec - MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 + 60,
+      {
         dataSource: "protocol-api",
         sourceKey: "protocol-api:morpho-vault:ethereum:0xvault",
       },
-      expectedStale: false,
-      expectedRole: "canonical-holder",
-    },
-    {
-      label: "adds data-stale once supplemental protocol-api rows miss their cadence window",
-      boundary: "after threshold",
-      sourceObservedAt: (nowSec) => nowSec - MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 - 60,
-      overrides: {
+      false,
+      "canonical-holder",
+    ],
+    [
+      "adds data-stale once supplemental protocol-api rows miss their cadence window",
+      "after threshold",
+      (nowSec) => nowSec - MORPHO_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 - 60,
+      {
         dataSource: "protocol-api",
         sourceKey: "protocol-api:morpho-vault:ethereum:0xvault",
       },
-      expectedStale: true,
-      expectedRole: "degraded-canonical",
-    },
-    {
-      label: "does not add data-stale for healthy Pendle daily-lane rows",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec - PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 + 60,
-      overrides: {
+      true,
+      "degraded-canonical",
+    ],
+    [
+      "does not add data-stale for healthy Pendle daily-lane rows",
+      "before threshold",
+      (nowSec) => nowSec - PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 + 60,
+      {
         dataSource: "protocol-api",
         sourceKey: "protocol-api:pendle:ethereum:0xpool",
       },
-      expectedStale: false,
-      expectedRole: "canonical-holder",
-    },
-    {
-      label: "adds data-stale once Pendle daily-lane rows miss their weekly-adjusted window",
-      boundary: "after threshold",
-      sourceObservedAt: (nowSec) => nowSec - PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 - 60,
-      overrides: {
+      false,
+      "canonical-holder",
+    ],
+    [
+      "adds data-stale once Pendle daily-lane rows miss their weekly-adjusted window",
+      "after threshold",
+      (nowSec) => nowSec - PENDLE_SUPPLEMENTAL_STALE_THRESHOLD_MS / 1000 - 60,
+      {
         dataSource: "protocol-api",
         sourceKey: "protocol-api:pendle:ethereum:0xpool",
       },
-      expectedStale: true,
-      expectedRole: "degraded-canonical",
-    },
-    {
-      label: "keeps the previous USYC report eligible during the next report's grace period",
-      boundary: "during grace",
-      sourceObservedAt: () => Date.parse("2026-03-25T10:45:00Z") / 1000,
-      overrides: {
+      true,
+      "degraded-canonical",
+    ],
+    [
+      "keeps the previous USYC report eligible during the next report's grace period",
+      "during grace",
+      () => Date.parse("2026-03-25T10:45:00Z") / 1000,
+      {
         dataSource: "protocol-api",
         sourceKey: "protocol-api:hashnote-usyc",
       },
-      expectedStale: false,
-      expectedRole: "canonical-holder",
-    },
-    {
-      label: "marks an old USYC report stale after the next report's grace period",
-      boundary: "after grace",
-      sourceObservedAt: () => Date.parse("2026-03-24T10:45:00Z") / 1000,
-      overrides: {
+      false,
+      "canonical-holder",
+    ],
+    [
+      "marks an old USYC report stale after the next report's grace period",
+      "after grace",
+      () => Date.parse("2026-03-24T10:45:00Z") / 1000,
+      {
         dataSource: "protocol-api",
         sourceKey: "protocol-api:hashnote-usyc",
       },
-      expectedStale: true,
-      expectedRole: "degraded-canonical",
-    },
-    {
-      label: "does not add data-stale for a fresh comparison anchor",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec,
-      overrides: {
+      true,
+      "degraded-canonical",
+    ],
+    [
+      "does not add data-stale for a fresh comparison anchor",
+      "before threshold",
+      (nowSec) => nowSec,
+      {
         dataSource: "onchain",
         sourceKey: "onchain:test-coin",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt:
           Math.floor(FIXED_NOW.getTime() / 1000) - COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000 + 60,
       },
-      expectedStale: false,
-      expectedRole: "canonical-holder",
-    },
-    {
-      label: "adds data-stale when a fresh on-chain row uses an old comparison anchor",
-      boundary: "after threshold",
-      sourceObservedAt: (nowSec) => nowSec,
-      overrides: {
+      false,
+      "canonical-holder",
+    ],
+    [
+      "adds data-stale when a fresh on-chain row uses an old comparison anchor",
+      "after threshold",
+      (nowSec) => nowSec,
+      {
         dataSource: "onchain",
         sourceKey: "onchain:test-coin",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt:
           Math.floor(FIXED_NOW.getTime() / 1000) - COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000 - 60,
       },
-      expectedStale: true,
-      expectedRole: "degraded-canonical",
-    },
-    {
-      label: "keeps intentional price-derived anchors fresh through the 45-day source window",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec,
-      overrides: {
+      true,
+      "degraded-canonical",
+    ],
+    [
+      "keeps intentional price-derived anchors fresh through the 45-day source window",
+      "before threshold",
+      (nowSec) => nowSec,
+      {
         dataSource: "price-derived",
         sourceKey: "price-derived",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt: Math.floor(FIXED_NOW.getTime() / 1000) - 30 * 24 * 60 * 60,
       },
-      expectedStale: false,
-      expectedRole: "fallback-proxy",
-    },
-    {
-      label: "marks price-derived anchors stale after their 45-day source window",
-      boundary: "after threshold",
-      sourceObservedAt: (nowSec) => nowSec,
-      overrides: {
+      false,
+      "fallback-proxy",
+    ],
+    [
+      "marks price-derived anchors stale after their 45-day source window",
+      "after threshold",
+      (nowSec) => nowSec,
+      {
         dataSource: "price-derived",
         sourceKey: "price-derived",
         sourceObservedAt: Math.floor(FIXED_NOW.getTime() / 1000),
         comparisonAnchorObservedAt:
           Math.floor(FIXED_NOW.getTime() / 1000) - LONG_HORIZON_COMPARISON_ANCHOR_STALE_THRESHOLD_MS / 1000 - 60,
       },
-      expectedStale: true,
-      expectedRole: "fallback-proxy",
-    },
-    {
-      label: "does not add data-stale for healthy supplemental onchain rows",
-      boundary: "before threshold",
-      sourceObservedAt: (nowSec) => nowSec - SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000 + 60,
-      overrides: {
+      true,
+      "fallback-proxy",
+    ],
+    [
+      "does not add data-stale for healthy supplemental onchain rows",
+      "before threshold",
+      (nowSec) => nowSec - SUPPLEMENTAL_SOURCE_STALE_THRESHOLD_MS / 1000 + 60,
+      {
         dataSource: "onchain",
         sourceKey: "aave-v3-onchain:ethereum:0xasset",
       },
-      expectedStale: false,
-      expectedRole: "canonical-holder",
-    },
+      false,
+      "canonical-holder",
+    ],
   ];
 
-  it.each(freshnessBoundaryCases)("$label — $boundary", (testCase) => {
+  it.each(freshnessBoundaryCases.map(([label, boundary, sourceObservedAt, overrides, expectedStale, expectedRole]) => ({
+    label, boundary, sourceObservedAt, overrides, expectedStale, expectedRole,
+  })))("$label — $boundary", ({ sourceObservedAt, overrides, expectedStale, expectedRole }) => {
     const nowSec = Math.floor(FIXED_NOW.getTime() / 1000);
-    const payload = buildPayloadWithObservedAt(testCase.sourceObservedAt(nowSec), testCase.overrides);
+    const payload = buildPayloadWithObservedAt(sourceObservedAt(nowSec), overrides);
     const ranking = payload.rankings[0];
-    const expectedSourceFreshness = testCase.expectedStale ? "stale" : "fresh";
+    const expectedSourceFreshness = expectedStale ? "stale" : "fresh";
 
     expect(ranking).toMatchObject({
-      warningSignals: testCase.expectedStale
+      warningSignals: expectedStale
         ? expect.arrayContaining(["data-stale"])
         : expect.not.arrayContaining(["data-stale"]),
-      sourceRole: testCase.expectedRole,
-      pharosYieldScore: testCase.expectedStale ? null : 28,
-      pysNullReason: testCase.expectedStale ? "source-stale" : null,
+      sourceRole: expectedRole,
+      pharosYieldScore: expectedStale ? null : 28,
+      pysNullReason: expectedStale ? "source-stale" : null,
       provenance: expect.objectContaining({
         sourceFreshness: expectedSourceFreshness,
-        scoreQualification: testCase.expectedStale ? "NR" : "rated",
-        scoreQualified: !testCase.expectedStale,
-        ...(testCase.expectedStale ? { evidenceCompleteness: 0.8571 } : {}),
+        scoreQualification: expectedStale ? "NR" : "rated",
+        scoreQualified: !expectedStale,
+        ...(expectedStale ? { evidenceCompleteness: 0.8571 } : {}),
       }),
     });
   });

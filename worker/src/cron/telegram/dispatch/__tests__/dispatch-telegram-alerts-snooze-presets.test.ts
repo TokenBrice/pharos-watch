@@ -399,6 +399,22 @@ describe("dispatchTelegramAlerts", () => {
 
 // These transport scenarios need accepted DEWS, not pointerless diagnostic rows.
 // Keep acceptance local to this suite so unavailable-source fixtures stay explicit.
+function seedLaunchSubscriber() {
+  const now = Math.floor(Date.now() / 1000);
+  const harness = createBackoffDispatchHarness();
+  seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
+  harness.seed({
+    dews: [{ stablecoinId: "usdc-circle" }],
+    subscribers: [{ chatId: "99999", direct: { launch: true }, global: { launch: true }, consecutiveBlockCount: 1, consecutiveBlockFirstAt: now - 60 }],
+    subscriptions: [{ chatId: "99999", stablecoinId: "usdc-circle", alerts: { dews: true, launch: true } }],
+  });
+  expect(harness.sqlite.prepare("SELECT alert_launch, global_alert_launch FROM telegram_subscribers WHERE chat_id = '99999'").get())
+    .toEqual({ alert_launch: 1, global_alert_launch: 1 });
+  expect(harness.sqlite.prepare("SELECT alert_launch FROM telegram_subscriptions WHERE chat_id = '99999'").get())
+    .toEqual({ alert_launch: 1 });
+  return { now, harness };
+}
+
 function createBackoffDispatchHarness() {
   const harness = createBaseDispatchHarness();
   const seed = harness.seed;
@@ -453,18 +469,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("deactivates a fresh-send chat_not_found subscriber only on the second strike", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const harness = createBackoffDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
-    harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
-      subscribers: [{ chatId: "99999", direct: { launch: true }, global: { launch: true }, consecutiveBlockCount: 1, consecutiveBlockFirstAt: now - 60 }],
-      subscriptions: [{ chatId: "99999", stablecoinId: "usdc-circle", alerts: { dews: true, launch: true } }],
-    });
-    expect(harness.sqlite.prepare("SELECT alert_launch, global_alert_launch FROM telegram_subscribers WHERE chat_id = '99999'").get())
-      .toEqual({ alert_launch: 1, global_alert_launch: 1 });
-    expect(harness.sqlite.prepare("SELECT alert_launch FROM telegram_subscriptions WHERE chat_id = '99999'").get())
-      .toEqual({ alert_launch: 1 });
+    const { now, harness } = seedLaunchSubscriber();
     scriptTelegramDeliveries({
       ok: false,
       blocked: true,
@@ -677,18 +682,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("clears retired launch alert flags when deactivating a blocked subscriber", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const harness = createBackoffDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
-    harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
-      subscribers: [{ chatId: "99999", direct: { launch: true }, global: { launch: true }, consecutiveBlockCount: 1, consecutiveBlockFirstAt: now - 60 }],
-      subscriptions: [{ chatId: "99999", stablecoinId: "usdc-circle", alerts: { dews: true, launch: true } }],
-    });
-    expect(harness.sqlite.prepare("SELECT alert_launch, global_alert_launch FROM telegram_subscribers WHERE chat_id = '99999'").get())
-      .toEqual({ alert_launch: 1, global_alert_launch: 1 });
-    expect(harness.sqlite.prepare("SELECT alert_launch FROM telegram_subscriptions WHERE chat_id = '99999'").get())
-      .toEqual({ alert_launch: 1 });
+    const { harness } = seedLaunchSubscriber();
     scriptTelegramDeliveries({
       ok: false,
       blocked: true,

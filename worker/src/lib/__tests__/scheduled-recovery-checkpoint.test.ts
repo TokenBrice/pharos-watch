@@ -20,6 +20,9 @@ import {
 import { ScheduledCheckpointOwnershipLostError } from "../scheduled-checkpoint-primitives";
 import { LIVE_RESERVE_QUEUE_HASH } from "../../cron/sync-live-reserves-shared";
 
+const claimFixtureRecovery = (db: D1Database, owner: string, nowSec: number) =>
+  claimNextLiveReserveCheckpointRecovery(db, { owner, leaseSec: 900, nowSec });
+
 const CHILD_JOBS = [
   "sync-live-reserves",
   "sync-redemption-backstops",
@@ -199,9 +202,7 @@ describe("scheduled recovery checkpoint", () => {
       },
     });
     vi.useFakeTimers();
-    const pending = claimNextLiveReserveCheckpointRecovery(faultDb, {
-      owner: "recovery-owner", leaseSec: 900, nowSec: 1_711,
-    });
+    const pending = claimFixtureRecovery(faultDb, "recovery-owner", 1_711);
     await vi.advanceTimersByTimeAsync(200);
     expect(await pending).toMatchObject({ disposition: "claimed", checkpoint: {
       scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1_700, job: "sync-live-reserves",
@@ -211,9 +212,7 @@ describe("scheduled recovery checkpoint", () => {
     expect(injected).toBe(true);
     const claimed = await loadLiveReserveCheckpoint(db, checkpoint);
     expect(claimed).toMatchObject({ invocationId: "recovery-owner", recoveryOwner: "recovery-owner" });
-    expect(await claimNextLiveReserveCheckpointRecovery(db, {
-      owner: "foreign-owner", leaseSec: 900, nowSec: 1_712,
-    })).toEqual({ disposition: "none" });
+    expect(await claimFixtureRecovery(db, "foreign-owner", 1_712)).toEqual({ disposition: "none" });
     expect(await loadLiveReserveCheckpoint(db, checkpoint)).toEqual(claimed);
   });
 
@@ -245,9 +244,7 @@ describe("scheduled recovery checkpoint", () => {
       return changes;
     } });
     vi.useFakeTimers();
-    const pending = claimNextLiveReserveCheckpointRecovery(faultDb, {
-      owner: "recovery-owner", leaseSec: 900, nowSec: 1_711,
-    });
+    const pending = claimFixtureRecovery(faultDb, "recovery-owner", 1_711);
     await vi.advanceTimersByTimeAsync(200);
     expect(await pending).toEqual({ disposition: "none" });
     expect(injected).toBe(true);
@@ -265,9 +262,7 @@ describe("scheduled recovery checkpoint", () => {
     });
     await setLiveReserveCheckpointChildDisposition(db, checkpoint, "sync-kinesis-supply", "completed", 1_703);
     await prepareLiveReserveCheckpointRecoveryForSlot(db, { slotStartedAt: 1_700, nowSec: 1_710 });
-    const claim = await claimNextLiveReserveCheckpointRecovery(db, {
-      owner: "recovery-owner", leaseSec: 900, nowSec: 1_711,
-    });
+    const claim = await claimFixtureRecovery(db, "recovery-owner", 1_711);
     if (claim.disposition !== "claimed") throw new Error("expected recovery claim");
     return claim.checkpoint;
   }

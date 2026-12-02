@@ -127,38 +127,28 @@ describe("fx-rate-state cadence-aware freshness", () => {
     expect(state?.metadataIdentity).toBe("generation-mismatch");
     expect(state?.sourceLastSuccessAtBySource).toEqual({});
   });
-  it("keeps business-daily references fresh before the next publish window", () => {
-    vi.setSystemTime(new Date("2026-03-11T08:00:00Z"));
+  it.each([
+    ["keeps business-daily references fresh before the next publish window", {
+      clock: "2026-03-11T08:00:00Z",
+      hoursSinceObservation: 16,
+      observationDate: "2026-03-10",
+    }],
+    ["keeps Friday business-daily references fresh through the weekend", {
+      clock: "2026-03-15T12:00:00Z",
+      hoursSinceObservation: 44,
+      observationDate: "2026-03-13",
+    }],
+  ])("%s", (_title, { clock, hoursSinceObservation, observationDate }) => {
+    vi.setSystemTime(new Date(clock));
     const nowSec = Math.floor(Date.now() / 1000);
     const state = buildState(
       {
         usableSyncAt: nowSec - 60,
         mode: "live",
-        sourceUpdatedAtByPeg: { peggedEUR: nowSec - (16 * 3600) },
+        sourceUpdatedAtByPeg: { peggedEUR: nowSec - (hoursSinceObservation * 3600) },
         sourceModeByPeg: { peggedEUR: "live" },
         sourceCadenceByPeg: { peggedEUR: "business-daily" },
-        sourceDateByPeg: { peggedEUR: "2026-03-10" },
-        consecutiveFallbackRuns: 0,
-      },
-      { peggedEUR: 1.08 },
-    );
-
-    expect(state).not.toBeNull();
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, nowSec)).toBe("fresh");
-    expect(buildFxCacheStatus(state, 1800, nowSec).cacheStatus.sourceStatus).toBe("fresh");
-  });
-
-  it("keeps Friday business-daily references fresh through the weekend", () => {
-    vi.setSystemTime(new Date("2026-03-15T12:00:00Z"));
-    const nowSec = Math.floor(Date.now() / 1000);
-    const state = buildState(
-      {
-        usableSyncAt: nowSec - 60,
-        mode: "live",
-        sourceUpdatedAtByPeg: { peggedEUR: nowSec - (44 * 3600) },
-        sourceModeByPeg: { peggedEUR: "live" },
-        sourceCadenceByPeg: { peggedEUR: "business-daily" },
-        sourceDateByPeg: { peggedEUR: "2026-03-13" },
+        sourceDateByPeg: { peggedEUR: observationDate },
         consecutiveFallbackRuns: 0,
       },
       { peggedEUR: 1.08 },
@@ -402,24 +392,25 @@ describe("fx-rate-state generation identity", () => {
     });
   });
 
-  it("rejects a legacy pre-digest metadata row whose timestamp does not match the rates row", () => {
+  it.each([
+    ["rejects a legacy pre-digest metadata row whose timestamp does not match the rates row", {
+      metadataAge: 1_860,
+      identity: "generation-mismatch",
+      reference: "stale",
+    }],
+    ["admits a legacy pre-digest pair only when both rows share one publication clock", {
+      metadataAge: 60,
+      identity: "legacy-timestamp",
+      reference: "fresh",
+    }],
+  ])("%s", (_title, { metadataAge, identity, reference }) => {
     const state = hydrateFxRateState(
       { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: NOW_SEC - 60 },
-      { value: JSON.stringify(liveMeta(NOW_SEC - 1_860)), updatedAt: NOW_SEC - 1_860 },
+      { value: JSON.stringify(liveMeta(NOW_SEC - metadataAge)), updatedAt: NOW_SEC - metadataAge },
     );
 
-    expect(state?.metadataIdentity).toBe("generation-mismatch");
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("stale");
-  });
-
-  it("admits a legacy pre-digest pair only when both rows share one publication clock", () => {
-    const state = hydrateFxRateState(
-      { value: JSON.stringify({ peggedEUR: 1.08 }), updatedAt: NOW_SEC - 60 },
-      { value: JSON.stringify(liveMeta(NOW_SEC - 60)), updatedAt: NOW_SEC - 60 },
-    );
-
-    expect(state?.metadataIdentity).toBe("legacy-timestamp");
-    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe("fresh");
+    expect(state?.metadataIdentity).toBe(identity);
+    expect(getFxReferenceTypeFromState(state, "peggedEUR", 6 * 3600, NOW_SEC)).toBe(reference);
   });
 
   it("treats a corrupt digest as malformed metadata", () => {

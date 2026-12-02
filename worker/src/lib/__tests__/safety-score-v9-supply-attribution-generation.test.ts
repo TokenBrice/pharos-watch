@@ -64,6 +64,9 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { appendSupplyAttributionJournalV1 } from "../safety-score-v9/supply-attribution-journal-store";
 import * as attributionJournalStore from "../safety-score-v9/supply-attribution-journal-store";
 
+const roundTripGeneration = (generation: Parameters<typeof serializeSafetyScoreV9SupplyAttributionGeneration>[0]) =>
+  parseSafetyScoreV9SupplyAttributionGeneration(serializeSafetyScoreV9SupplyAttributionGeneration(generation));
+
 const SOURCE_CLOCK_SEC = v9TestClockSec();
 installSupplyObservationClock(SOURCE_CLOCK_SEC);
 const SOURCE_AGGREGATE_USD = 2_480_000_000;
@@ -552,9 +555,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
 
   it("round-trips every asset at the shared cohort bound and rejects bound plus one", () => {
     const generation = rejectedCohort(SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS);
-    const parsed = parseSafetyScoreV9SupplyAttributionGeneration(
-      serializeSafetyScoreV9SupplyAttributionGeneration(generation),
-    );
+    const parsed = roundTripGeneration(generation);
     expect(parsed.observedAssetIds).toHaveLength(SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS);
     expect(parsed.rejectedAssetIds).toEqual(parsed.expectedAssetIds);
     expect(() => parseSafetyScoreV9SupplyAttributionGeneration(
@@ -566,9 +567,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
     const { generationId: _id, ...payload } = fixtures.acceptedGeneration;
     const content = { ...payload, sourceGeneration: "s".repeat(200 * 1_024) };
     const generation = { ...content, generationId: computeSafetyScoreV9SupplyAttributionGenerationId(content) };
-    expect(parseSafetyScoreV9SupplyAttributionGeneration(
-      serializeSafetyScoreV9SupplyAttributionGeneration(generation),
-    ).sourceGeneration).toBe(content.sourceGeneration);
+    expect(roundTripGeneration(generation).sourceGeneration).toBe(content.sourceGeneration);
     const oversized = { ...content, sourceGeneration: "s".repeat(SUPPLY_ATTRIBUTION_GENERATION_MAX_BYTES) };
     expect(() => parseSafetyScoreV9SupplyAttributionGeneration({
       ...oversized, generationId: computeSafetyScoreV9SupplyAttributionGenerationId(oversized),
@@ -881,9 +880,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       expect(generation.outcomesById["srusd-reservoir"]).toMatchObject({
         status: "rejected", rejectionCode: "deployment-state-unavailable", captureFailureReason: "asset-timeout", diagnostics,
       });
-      expect(parseSafetyScoreV9SupplyAttributionGeneration(
-        serializeSafetyScoreV9SupplyAttributionGeneration(generation),
-      )).toEqual(generation);
+      expect(roundTripGeneration(generation)).toEqual(generation);
     } finally { vi.restoreAllMocks(); vi.useRealTimers(); }
   });
 
@@ -1547,9 +1544,7 @@ describe("isolated Safety Score V9 supply attribution generation", () => {
       deploymentSupplyCensus: { byId: { "xaut-tether": packet }, binding },
     });
     expect(
-      parseSafetyScoreV9SupplyAttributionGeneration(
-        serializeSafetyScoreV9SupplyAttributionGeneration(generation),
-      ).deploymentSupplyCensusById,
+      roundTripGeneration(generation).deploymentSupplyCensusById,
     ).toEqual({ "xaut-tether": packet });
 
     const application = applySafetyScoreV9SupplyAttributionGeneration(

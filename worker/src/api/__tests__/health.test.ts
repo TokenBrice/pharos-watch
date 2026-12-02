@@ -17,6 +17,8 @@ import { fxRatesCacheRows } from "../../lib/__tests__/fx-rate-state.test-support
 import { evaluateStablecoinActivePriceCoverage } from "../../lib/stablecoin-publication-coverage";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { assessD1Capacity } from "@shared/lib/d1-capacity";
+
+const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 type HealthDbOptions = {
   extraCacheRows?: Record<string, unknown>[];
   dexAge?: number;
@@ -87,21 +89,21 @@ function makeHealthyHealthDb(now: number, options: HealthDbOptions = {}) {
         ...extraCacheRows,
       ],
     },
-    { match: "dex_liquidity", rows: [], first: { age: dexAge } },
-    { match: "yield_data", rows: [], first: { age: 60 } },
-    { match: "stress_signals", rows: [], first: { age: 60 } },
+    queryFirst("dex_liquidity", { age: dexAge }),
+    queryFirst("yield_data", { age: 60 }),
+    queryFirst("stress_signals", { age: 60 }),
     blacklistEntry,
-    { match: "mint_burn_hourly", rows: [], first: { total: 1234 } },
-    { match: "SELECT MAX(timestamp) as latest FROM mint_burn_events", rows: [], first: { latest: now - 30 } },
-    { match: "SELECT MAX(hour_ts) as latest FROM mint_burn_hourly", rows: [], first: { latest: now - 3600 } },
+    queryFirst("mint_burn_hourly", { total: 1234 }),
+    queryFirst("SELECT MAX(timestamp) as latest FROM mint_burn_events", { latest: now - 30 }),
+    queryFirst("SELECT MAX(hour_ts) as latest FROM mint_burn_hourly", { latest: now - 3600 }),
     { match: "SELECT symbol, MAX(timestamp) as latest", rows: symbolRows },
     {
       match: "GROUP BY job",
       rows: producerCronRows,
       ...(producerCronError ? { throwError: producerCronError } : {}),
     },
-    { match: "SELECT status", rows: [], first: { status: "ok" } },
-    { match: "status = 'ok'", rows: [], first: { started_at: statusStartedAt } },
+    queryFirst("SELECT status", { status: "ok" }),
+    queryFirst("status = 'ok'", { started_at: statusStartedAt }),
     ...extras,
     ...(extras.some((entry) => entry.matchBinds?.includes("ops:d1-capacity:v1")) ? [] : [{
       match: "SELECT value, updated_at FROM cache WHERE key = ?",
@@ -131,21 +133,17 @@ function telegramHealthDb(deliveries: Pick<MockTableConfig, "first" | "throwErro
   const now = Math.floor(Date.now() / 1000);
   return healthD1([
     { match: "cache", rows: [] },
-    { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
-    { match: "mint_burn_hourly", rows: [], first: { total: 0 } },
-    { match: "SELECT status", rows: [], first: { status: "ok" } },
-    { match: "status = 'ok'", rows: [], first: { started_at: now - 300 } },
-    { match: "telegram_subscribers", rows: [], first: { n: 42 } },
+    queryFirst("blacklist_events", { total: 0, missing: 0 }),
+    queryFirst("mint_burn_hourly", { total: 0 }),
+    queryFirst("SELECT status", { status: "ok" }),
+    queryFirst("status = 'ok'", { started_at: now - 300 }),
+    queryFirst("telegram_subscribers", { n: 42 }),
     { match: "telegram_deliveries", rows: [], ...deliveries },
-    {
-      match: "dispatch-telegram-alerts",
-      rows: [],
-      first: {
-        started_at: now - 120,
-        status: "ok",
-        metadata,
-      },
-    },
+    queryFirst("dispatch-telegram-alerts", {
+      started_at: now - 120,
+      status: "ok",
+      metadata,
+    }),
   ]);
 }
 
@@ -690,7 +688,7 @@ describe("handleHealth", () => {
     const row = makePublicHealthSnapshotRow(now, publicHealth);
     const db = buildStatusD1Scenario({ sections: [], overrides: [
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY], rows: [], first: row },
-      { match: "AS last_any", rows: [], first: { observed_at: now, last_any: now - 1, reserve: now - 1201, telegram: now - 1201, digest: now - 1201, heavy: now - 30 } },
+      queryFirst("AS last_any", { observed_at: now, last_any: now - 1, reserve: now - 1201, telegram: now - 1201, digest: now - 1201, heavy: now - 30 }),
     ] });
     const body = await healthBody(db);
     expect(body.status).toBe("stale");
@@ -708,11 +706,11 @@ describe("handleHealth", () => {
     const row = makePublicHealthSnapshotRow(now, publicHealth);
     const db = buildStatusD1Scenario({ sections: [], overrides: [
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY], rows: [], first: row },
-      { match: "AS last_any", rows: [], first: {
+      queryFirst("AS last_any", {
         observed_at: now,
         last_any: now - 1, reserve: now - 30, telegram: now - 30, digest: now - 30,
         heavy: age == null ? null : now - age,
-      } },
+      }),
     ] });
     const body = await healthBody(db);
     expect(body.status).toBe(status);
@@ -793,15 +791,11 @@ describe("handleHealth", () => {
         ],
       },
       { match: "cache", rows: [] },
-      { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
-      { match: "mint_burn_hourly", rows: [], first: { total: 1234 } },
-      { match: "SELECT status", rows: [], first: { status: "ok" } },
-      { match: "status = 'ok'", rows: [], first: { started_at: now - 300 } },
-      {
-        match: "item_count, metadata",
-        rows: [],
-        first: { item_count: 4321, metadata: JSON.stringify({ rowCount: 4321 }) },
-      },
+      queryFirst("blacklist_events", { total: 0, missing: 0 }),
+      queryFirst("mint_burn_hourly", { total: 1234 }),
+      queryFirst("SELECT status", { status: "ok" }),
+      queryFirst("status = 'ok'", { started_at: now - 300 }),
+      queryFirst("item_count, metadata", { item_count: 4321, metadata: JSON.stringify({ rowCount: 4321 }) }),
     ]);
     const res = await handleHealth(db);
     const body = await readJsonResponse(res, 200);
@@ -945,10 +939,10 @@ describe("handleHealth", () => {
     const now = Math.floor(Date.now() / 1000);
     const db = healthD1([
       { match: "cache", rows: [] },
-      { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
-      { match: "mint_burn_hourly", rows: [], first: { total: 0 } },
-      { match: "SELECT status", rows: [], first: { status: "ok" } },
-      { match: "status = 'ok'", rows: [], first: { started_at: now - 300 } },
+      queryFirst("blacklist_events", { total: 0, missing: 0 }),
+      queryFirst("mint_burn_hourly", { total: 0 }),
+      queryFirst("SELECT status", { status: "ok" }),
+      queryFirst("status = 'ok'", { started_at: now - 300 }),
     ]);
     const res = await handleHealth(db);
     expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=60, max-age=10");
@@ -1029,8 +1023,8 @@ describe("handleHealth", () => {
     const envelope = JSON.parse(publicationEnvelopeIdentityJson("a".repeat(64)));
     envelope.publicationGenerationId = identity.publicationGenerationId;
     const db = makeHealthyHealthDb(now, { extras: [
-      { match: "stamped_identity", rows: [], first: { updated_at: now - yieldAge, stamped_identity: JSON.stringify(identity), safety_published_at: now - safetyAge } },
-      { match: "publication_identity", rows: [], first: { publication_identity: JSON.stringify(envelope) } },
+      queryFirst("stamped_identity", { updated_at: now - yieldAge, stamped_identity: JSON.stringify(identity), safety_published_at: now - safetyAge }),
+      queryFirst("publication_identity", { publication_identity: JSON.stringify(envelope) }),
       yieldHealthEntry(now, true, identity.publicationGenerationId),
     ] });
     const body = await healthBody(db);
@@ -1050,8 +1044,8 @@ describe("handleHealth", () => {
     if (kind === "malformed") entry.first = { updated_at: now, value: "{}" };
     if (kind === "missing") entry.first = null;
     const db = makeHealthyHealthDb(now, { extras: [
-      { match: "stamped_identity", rows: [], first: { updated_at: now - 60, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 60 } },
-      { match: "publication_identity", rows: [], first: { publication_identity: publicationEnvelopeIdentityJson("a".repeat(64)) } },
+      queryFirst("stamped_identity", { updated_at: now - 60, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 60 }),
+      queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("a".repeat(64)) }),
       entry,
     ] });
     const body = await healthBody(db);
@@ -1064,16 +1058,8 @@ describe("handleHealth", () => {
     const db = makeHealthyHealthDb(now, {
       extras: [
         yieldHealthEntry(now),
-        {
-          match: "stamped_identity",
-          rows: [],
-          first: { updated_at: now - 1800, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 },
-        },
-        {
-          match: "publication_identity",
-          rows: [],
-          first: { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64), "9".repeat(64)) },
-        },
+        queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 }),
+        queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64), "9".repeat(64)) }),
       ],
     });
 
@@ -1089,16 +1075,8 @@ describe("handleHealth", () => {
     const db = makeHealthyHealthDb(now, {
       extras: [
         yieldHealthEntry(now),
-        {
-          match: "stamped_identity",
-          rows: [],
-          first: { updated_at: now - 1800, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 },
-        },
-        {
-          match: "publication_identity",
-          rows: [],
-          first: { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64)) },
-        },
+        queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 }),
+        queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64)) }),
       ],
     });
 
@@ -1111,14 +1089,11 @@ describe("handleHealth", () => {
   it.each([25 * 3600, null, -60])("fails closed for unavailable stamped safety age %s despite a recent yield cache", async (safetyAge) => {
     const now = Math.floor(Date.now() / 1000);
     const db = makeHealthyHealthDb(now, {
-      extras: [yieldHealthEntry(now), {
-        match: "stamped_identity", rows: [],
-        first: {
-          updated_at: now - 2 * 3600,
-          stamped_identity: stampedYieldIdentityJson("a".repeat(64)),
-          safety_published_at: safetyAge == null ? null : now - safetyAge,
-        },
-      }],
+      extras: [yieldHealthEntry(now), queryFirst("stamped_identity", {
+        updated_at: now - 2 * 3600,
+        stamped_identity: stampedYieldIdentityJson("a".repeat(64)),
+        safety_published_at: safetyAge == null ? null : now - safetyAge,
+      })],
     });
     const body = await (await handleHealth(db)).json() as { status: string; warnings: string[] };
     expect(body.status).toBe("degraded");
@@ -1129,11 +1104,7 @@ describe("handleHealth", () => {
     const now = Math.floor(Date.now() / 1000);
     const db = makeHealthyHealthDb(now, {
       extras: [
-        {
-          match: "stamped_identity",
-          rows: [],
-          first: { updated_at: now - 1800, stamped_identity: null },
-        },
+        queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: null }),
       ],
     });
 
@@ -1149,16 +1120,8 @@ describe("handleHealth", () => {
     const db = makeHealthyHealthDb(now, {
       extras: [
         yieldHealthEntry(now),
-        {
-          match: "stamped_identity",
-          rows: [],
-          first: { updated_at: now - (24 * 3600 + 120), stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 },
-        },
-        {
-          match: "publication_identity",
-          rows: [],
-          first: { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64), "9".repeat(64)) },
-        },
+        queryFirst("stamped_identity", { updated_at: now - (24 * 3600 + 120), stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 }),
+        queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64), "9".repeat(64)) }),
       ],
     });
 

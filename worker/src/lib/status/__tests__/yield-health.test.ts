@@ -77,6 +77,14 @@ function makeDb(rows: Record<string, unknown>[]) {
   return mockD1([{ match: "yield-rankings", rows }]);
 }
 
+const makeEmptyHealthyYieldRow = () => yieldCacheRow("yield-rankings", NOW - 300, {
+      rankings: [],
+      provenance: {
+        safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
+        benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
+      },
+    });
+
 describe("loadYieldHealthSummary", () => {
   it.each([null, 0])("keeps unavailable Safety coverage distinct from measured zero: %s", async (coverageRatio) => {
     const summary = await loadYieldHealthSummary(makeDb([
@@ -633,13 +641,7 @@ describe("loadYieldHealthSummary", () => {
 
   it("uses fresh per-family supplemental caches without aggregate fallback", async () => {
     const db = makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          rankings: [],
-          provenance: {
-            safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-            benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
-          },
-        }),
+        makeEmptyHealthyYieldRow(),
         yieldCacheRow("yield:supplemental-sources:v1", NOW - 20 * 3600, { sourceCount: 20 }),
         ...["morpho", "pendle", "yearnKong", "beefy", "compoundV3", "aaveV3", "roycoDawn"].map((family) => (yieldCacheRow(`yield:supplemental-sources:v1:${family}`, NOW - 1800, supplementalPayload(NOW - 1800, 2)))),
         {
@@ -665,13 +667,7 @@ describe("loadYieldHealthSummary", () => {
   it("surfaces partial supplemental family health", async () => {
     const summary = await loadYieldHealthSummary(
       makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          rankings: [],
-          provenance: {
-            safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-            benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
-          },
-        }),
+        makeEmptyHealthyYieldRow(),
         yieldCacheRow("yield:supplemental-sources:v1:morpho", NOW - 1800, supplementalPayload(NOW - 1800, 4)),
         yieldCacheRow("yield:supplemental-sources:v1:beefy", NOW - 20 * 3600, supplementalPayload(NOW - 20 * 3600, 1)),
         {
@@ -697,13 +693,7 @@ describe("loadYieldHealthSummary", () => {
     // 48h; the other families keep the 1.5x producer-cadence bound.
     const summary = await loadYieldHealthSummary(
       makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          rankings: [],
-          provenance: {
-            safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-            benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
-          },
-        }),
+        makeEmptyHealthyYieldRow(),
         ...supplementalFamilyRows(NOW - 1800).filter((row) => row.key !== "yield:supplemental-sources:v1:pendle"),
         yieldCacheRow("yield:supplemental-sources:v1:pendle", NOW - 20 * 3600, supplementalPayload(NOW - 20 * 3600, 3)),
         yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
@@ -727,13 +717,7 @@ describe("loadYieldHealthSummary", () => {
     const morphoRow = familyRows.find((row) => row.key.endsWith(":morpho"))!;
     const summary = await loadYieldHealthSummary(
       makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          rankings: [],
-          provenance: {
-            safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-            benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
-          },
-        }),
+        makeEmptyHealthyYieldRow(),
         ...familyRows,
         {
           key: "yield:supplemental-source-run:v1",
@@ -1231,13 +1215,7 @@ describe("yield benchmark and supplemental run-outcome evidence boundaries", () 
 
     const summary = await loadYieldHealthSummary(
       makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          rankings: [],
-          provenance: {
-            safetySnapshot: { coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
-            benchmark: { fetchedAt: NOW - 3600, ageSeconds: 3600, source: "tbill-cache", isFallback: false },
-          },
-        }),
+        makeEmptyHealthyYieldRow(),
         ...siblingFamilyRows,
         replacementMorphoRow,
         {

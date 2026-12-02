@@ -20,6 +20,10 @@ import {
 import { normalizeStablecoinChartPoints, sampleHistoricalDatePoints } from "../../lib/stablecoin-charts-payload";
 import { handleStablecoinCharts } from "../../api/cache-handlers";
 
+const chartCacheQuery = (first: MockTableConfig["first"]): MockTableConfig => ({
+  match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoin-charts"], rows: [], first,
+});
+
 const DEFAULT_CHART_D1_TABLES: MockTableConfig[] = [
   { match: "SELECT key, value, updated_at FROM cache WHERE key IN", rows: [] },
   { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
@@ -192,11 +196,7 @@ describe("syncStablecoinCharts", () => {
     expect(cached?.find((point) => point.date === invalid.date)?.totalCirculatingUSD.peggedJPY).toBeNull();
     expect(cached?.find((point) => point.date === zero.date)?.totalCirculatingUSD.peggedJPY).toBe(0);
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ invalidBucketCount: 1 });
-    const endpointDb = mockD1([{
-      match: "SELECT value, updated_at FROM cache WHERE key = ?",
-      matchBinds: ["stablecoin-charts"],
-      rows: [], first: { value: String(insert?.binds[1]), updated_at: nowSec },
-    }]);
+    const endpointDb = mockD1([chartCacheQuery({ value: String(insert?.binds[1]), updated_at: nowSec })]);
     const response = await handleStablecoinCharts(endpointDb);
     expect(response.status).toBe(200);
   });
@@ -387,12 +387,7 @@ describe("syncStablecoinCharts", () => {
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["stablecoin-charts"],
-        rows: [],
-        first: { value: JSON.stringify(previousPayload), updated_at: nowSec - 3_600 },
-      },
+      chartCacheQuery({ value: JSON.stringify(previousPayload), updated_at: nowSec - 3_600 }),
       {
         match: "FROM supply_history",
         rows: [],
@@ -427,12 +422,7 @@ describe("syncStablecoinCharts", () => {
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["stablecoin-charts"],
-        rows: [],
-        first: null,
-      },
+      chartCacheQuery(null),
       {
         match: "INSERT INTO cache",
         rows: [],
@@ -470,15 +460,10 @@ describe("syncStablecoinCharts", () => {
 
     const db = mockD1([
       fxPairRead(nowSec, { peggedUSD: 1 }),
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["stablecoin-charts"],
-        rows: [],
-        first: {
-          value: "[]",
-          updated_at: nowSec + 5,
-        },
-      },
+      chartCacheQuery({
+        value: "[]",
+        updated_at: nowSec + 5,
+      }),
       {
         match: "INSERT INTO cache",
         rows: [],
@@ -605,12 +590,7 @@ describe("syncStablecoinCharts", () => {
     // First post-cutover run: previous cache exists with no perimeter record (legacy v1 baseline).
     const cutoverDb = mockD1([
       fxPairRead(cutoverNowSec, { peggedUSD: 1, peggedEUR: 1, peggedGBP: 1 }),
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["stablecoin-charts"],
-        rows: [],
-        first: { value: JSON.stringify(previousPoints), updated_at: cutoverNowSec - 3_600 },
-      },
+      chartCacheQuery({ value: JSON.stringify(previousPoints), updated_at: cutoverNowSec - 3_600 }),
     ]);
     const cutoverResult = await syncStablecoinCharts(cutoverDb);
     expect(cutoverResult.status).toBeUndefined();
@@ -645,12 +625,7 @@ describe("syncStablecoinCharts", () => {
     // Second run with the same v2 perimeter recorded: ordinary bucket drift now trips.
     const nextRunDb = mockD1([
       fxPairRead(cutoverNowSec, { peggedUSD: 1, peggedEUR: 1, peggedGBP: 1 }),
-      {
-        match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: ["stablecoin-charts"],
-        rows: [],
-        first: { value: JSON.stringify(previousPoints), updated_at: cutoverNowSec - 3_600 },
-      },
+      chartCacheQuery({ value: JSON.stringify(previousPoints), updated_at: cutoverNowSec - 3_600 }),
       {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
         matchBinds: [STABLECOIN_CHARTS_PERIMETER_CACHE_KEY],
@@ -805,7 +780,7 @@ describe("syncStablecoinCharts", () => {
     mockFetch([{ match: "stablecoincharts/all", body: makeSeries(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC - 86_400, v2Buckets) }]);
     const reverseDb = mockD1([
       fxPairRead(cutoverNowSec, { peggedUSD: 1, peggedEUR: 1 }),
-      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoin-charts"], rows: [], first: { value: JSON.stringify(prevAtCutover), updated_at: cutoverNowSec - 3_600 } },
+      chartCacheQuery({ value: JSON.stringify(prevAtCutover), updated_at: cutoverNowSec - 3_600 }),
       { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: [STABLECOIN_CHARTS_PERIMETER_CACHE_KEY], rows: [], first: { value: JSON.stringify({ universe: CORE_STABLECOIN_AGGREGATE_UNIVERSE, cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE }), updated_at: cutoverNowSec - 3_600 } },
     ]);
     const reverseResult = await syncStablecoinCharts(reverseDb);
@@ -820,7 +795,7 @@ describe("syncStablecoinCharts", () => {
     mockFetch([{ match: "stablecoincharts/all", body: makeSeries(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC, { peggedUSD: 80_000_000, peggedEUR: 230_000 }) }]);
     const usdDriftDb = mockD1([
       fxPairRead(cutoverNowSec, { peggedUSD: 1, peggedEUR: 1 }),
-      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoin-charts"], rows: [], first: { value: JSON.stringify(prevPreCutover), updated_at: cutoverNowSec - 3_600 } },
+      chartCacheQuery({ value: JSON.stringify(prevPreCutover), updated_at: cutoverNowSec - 3_600 }),
     ]);
     const usdDriftResult = await syncStablecoinCharts(usdDriftDb);
     expect(usdDriftResult.status).toBe("degraded");
@@ -840,7 +815,7 @@ describe("syncStablecoinCharts", () => {
     mockFetch([{ match: "stablecoincharts/all", body: makeSeries(postCutoverSec, v2Buckets) }]);
     const missingPostDb = mockD1([
       fxPairRead(postCutoverSec + 3_600, { peggedUSD: 1, peggedEUR: 1 }),
-      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoin-charts"], rows: [], first: { value: JSON.stringify(prevPostCutover), updated_at: postCutoverSec } },
+      chartCacheQuery({ value: JSON.stringify(prevPostCutover), updated_at: postCutoverSec }),
     ]);
     const missingPostResult = await syncStablecoinCharts(missingPostDb);
     expect(missingPostResult.status).toBe("degraded");
@@ -855,7 +830,7 @@ describe("syncStablecoinCharts", () => {
     mockFetch([{ match: "stablecoincharts/all", body: makeSeries(CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC, v2Buckets) }]);
     const unconfirmedDb = mockD1([
       fxPairRead(cutoverNowSec, { peggedUSD: 1, peggedEUR: 1 }),
-      { match: "SELECT value, updated_at FROM cache WHERE key = ?", matchBinds: ["stablecoin-charts"], rows: [], first: { value: JSON.stringify(prevPreCutover), updated_at: cutoverNowSec - 3_600 } },
+      chartCacheQuery({ value: JSON.stringify(prevPreCutover), updated_at: cutoverNowSec - 3_600 }),
       { match: "WHERE EXISTS", rows: [], runMeta: { changes: 0 } },
     ]);
     const unconfirmedResult = await syncStablecoinCharts(unconfirmedDb);

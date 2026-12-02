@@ -598,9 +598,18 @@ describe("authoritative-price-sources", () => {
     ]);
   });
 
-  it("exhausts cheaper provider tiers before starting slower providers", () => {
+  it.each([
+    ["exhausts cheaper provider tiers before starting slower providers", {
+      secondPriority: 10,
+      expectedOrder: ["first-0", "first-1", "first-2", "second-0"],
+    }],
+    ["round-robins provider families within the same priority tier", {
+      secondPriority: 1,
+      expectedOrder: ["first-0", "second-0", "first-1", "first-2"],
+    }],
+  ])("%s", (_title, { secondPriority, expectedOrder }) => {
     const firstProvider = makePriorityProvider(1);
-    const secondProvider = makePriorityProvider(10);
+    const secondProvider = makePriorityProvider(secondPriority);
     const candidates: AuthoritativeLivePriceCandidate[] = [
       ...[0, 1, 2].map((originalIndex) => ({
         asset: unpricedChild(`first-${originalIndex}`),
@@ -618,52 +627,32 @@ describe("authoritative-price-sources", () => {
       },
     ];
 
-    expect(prioritizeAuthoritativeLivePriceCandidates(candidates).map((entry) => entry.asset.id)).toEqual([
-      "first-0",
-      "first-1",
-      "first-2",
-      "second-0",
-    ]);
+    expect(prioritizeAuthoritativeLivePriceCandidates(candidates).map((entry) => entry.asset.id)).toEqual(expectedOrder);
   });
 
-  it("round-robins provider families within the same priority tier", () => {
-    const firstProvider = makePriorityProvider(1);
-    const secondProvider = makePriorityProvider(1);
-    const candidates: AuthoritativeLivePriceCandidate[] = [
-      ...[0, 1, 2].map((originalIndex) => ({
-        asset: unpricedChild(`first-${originalIndex}`),
-        provider: firstProvider,
-        originalIndex,
-        previousMissingGenerations: 0,
-        alertEligibleMissing: false,
-      })),
-      {
-        asset: unpricedChild("second-0"),
-        provider: secondProvider,
-        originalIndex: 3,
-        previousMissingGenerations: 0,
-        alertEligibleMissing: false,
-      },
-    ];
-
-    expect(prioritizeAuthoritativeLivePriceCandidates(candidates).map((entry) => entry.asset.id)).toEqual([
-      "first-0",
-      "second-0",
-      "first-1",
-      "first-2",
-    ]);
-  });
-
-  it("prioritizes circuit-backed probes ahead of ordinary candidates", () => {
+  it.each([
+    ["prioritizes circuit-backed probes ahead of ordinary candidates", {
+      ordinaryId: "ordinary-missing",
+      missingGenerations: 0,
+      alertEligible: false,
+      expectedOrder: ["circuit-missing", "ordinary-missing", "circuit-priced"],
+    }],
+    ["runs alert-eligible missing candidates before non-alert circuit-backed probes", {
+      ordinaryId: "ordinary-alert-missing",
+      missingGenerations: 1,
+      alertEligible: true,
+      expectedOrder: ["ordinary-alert-missing", "circuit-missing", "circuit-priced"],
+    }],
+  ])("%s", (_title, { ordinaryId, missingGenerations, alertEligible, expectedOrder }) => {
     const ordinaryProvider = makePriorityProvider(0);
     const circuitProvider = makePriorityProvider(10, "fixture-circuit");
     const candidates: AuthoritativeLivePriceCandidate[] = [
       {
-        asset: unpricedChild("ordinary-missing"),
+        asset: unpricedChild(ordinaryId),
         provider: ordinaryProvider,
         originalIndex: 0,
-        previousMissingGenerations: 0,
-        alertEligibleMissing: false,
+        previousMissingGenerations: missingGenerations,
+        alertEligibleMissing: alertEligible,
       },
       {
         asset: unpricedChild("circuit-missing"),
@@ -681,45 +670,7 @@ describe("authoritative-price-sources", () => {
       },
     ];
 
-    expect(prioritizeAuthoritativeLivePriceCandidates(candidates).map((entry) => entry.asset.id)).toEqual([
-      "circuit-missing",
-      "ordinary-missing",
-      "circuit-priced",
-    ]);
-  });
-
-  it("runs alert-eligible missing candidates before non-alert circuit-backed probes", () => {
-    const ordinaryProvider = makePriorityProvider(0);
-    const circuitProvider = makePriorityProvider(10, "fixture-circuit");
-    const candidates: AuthoritativeLivePriceCandidate[] = [
-      {
-        asset: unpricedChild("ordinary-alert-missing"),
-        provider: ordinaryProvider,
-        originalIndex: 0,
-        previousMissingGenerations: 1,
-        alertEligibleMissing: true,
-      },
-      {
-        asset: unpricedChild("circuit-missing"),
-        provider: circuitProvider,
-        originalIndex: 1,
-        previousMissingGenerations: 0,
-        alertEligibleMissing: false,
-      },
-      {
-        asset: freshParent("circuit-priced", 1, "coingecko", { observedAt: 1_800_000_000 }),
-        provider: circuitProvider,
-        originalIndex: 2,
-        previousMissingGenerations: 0,
-        alertEligibleMissing: false,
-      },
-    ];
-
-    expect(prioritizeAuthoritativeLivePriceCandidates(candidates).map((entry) => entry.asset.id)).toEqual([
-      "ordinary-alert-missing",
-      "circuit-missing",
-      "circuit-priced",
-    ]);
+    expect(prioritizeAuthoritativeLivePriceCandidates(candidates).map((entry) => entry.asset.id)).toEqual(expectedOrder);
   });
 
   it("stops live RPC protocol-redeem overrides when the wall-clock budget expires", async () => {

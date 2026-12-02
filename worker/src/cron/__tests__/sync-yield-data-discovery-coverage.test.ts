@@ -36,6 +36,32 @@ import { SUPPLEMENTAL_SOURCE_FAMILY_KEYS } from "../yield-sync/family-registry";
 import { morphoCandidate, supplementalCandidate } from "./yield-candidate.test-support";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
+const retainedUsdBenchmark = (nowSec: number) => cacheRow({
+        rate: 4.0,
+        source: "fred-dgs3mo",
+        fetchedAt: nowSec - 3600,
+        recordDate: "2025-06-15",
+        isFallback: false,
+        fallbackMode: null,
+  }, nowSec - 3600);
+
+const mockSdaiYieldPool = () => mockFetch([
+  {
+    match: "yields.llama.fi",
+    body: {
+      data: [
+        makeDlYieldPool({
+          pool: "pool-sdai-1",
+          tvlUsd: 1_000_000_000,
+          apy: 5.2,
+          apyBase: 5.2,
+          apyMean30d: 5.1,
+        }),
+      ],
+    },
+  },
+]);
+
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 afterEach(() => sqliteFixtures.closeAll());
 
@@ -205,14 +231,7 @@ describe("syncYieldData", () => {
       // Benchmark freshness is scoring evidence: without the registry row the
       // resolve falls back to the hardcoded USD constant (ageSeconds null) and
       // every candidate is a stale-benchmark NR row.
-      risk_free_rate: cacheRow({
-            rate: 4.0,
-            source: "fred-dgs3mo",
-            fetchedAt: nowSec - 3600,
-            recordDate: "2025-06-15",
-            isFallback: false,
-            fallbackMode: null,
-      }, nowSec - 3600),
+      risk_free_rate: retainedUsdBenchmark(nowSec),
       "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{
         symbol: "sDAI",
         chain: "ethereum",
@@ -632,14 +651,7 @@ describe("syncYieldData", () => {
       ], nowSec),
       // GOLD pegs select USD as a documented proxy, so the row is only
       // scoreable while the USD benchmark entry itself is healthy.
-      risk_free_rate: cacheRow({
-            rate: 4.0,
-            source: "fred-dgs3mo",
-            fetchedAt: nowSec - 3600,
-            recordDate: "2025-06-15",
-            isFallback: false,
-            fallbackMode: null,
-      }, nowSec - 3600),
+      risk_free_rate: retainedUsdBenchmark(nowSec),
       stablecoins: cacheRow([{ id: "xaut-tether", circulating: { peggedGOLD: 1_000_000_000 } }], nowSec),
     });
     vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
@@ -953,31 +965,9 @@ describe("syncYieldData", () => {
       "yield-rankings": cacheRow({
         rankings: [{ id: "100" }, ...Array.from({ length: 10 }, () => ({ id: "usdc-circle" }))],
       }, nowSec),
-      risk_free_rate: cacheRow({
-            rate: 4.0,
-            source: "fred-dgs3mo",
-            fetchedAt: nowSec - 3600,
-            recordDate: "2025-06-15",
-            isFallback: false,
-            fallbackMode: null,
-      }, nowSec - 3600),
+      risk_free_rate: retainedUsdBenchmark(nowSec),
     });
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({
-              pool: "pool-sdai-1",
-              tvlUsd: 1_000_000_000,
-              apy: 5.2,
-              apyBase: 5.2,
-              apyMean30d: 5.1,
-            }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
@@ -1005,31 +995,9 @@ describe("syncYieldData", () => {
       "yield-rankings": cacheRow({
         rankings: Array.from({ length: 10 }, (_, index) => ({ id: `legacy-opportunity-${index}` })),
       }, nowSec),
-      risk_free_rate: cacheRow({
-            rate: 4.0,
-            source: "fred-dgs3mo",
-            fetchedAt: nowSec - 3600,
-            recordDate: "2025-06-15",
-            isFallback: false,
-            fallbackMode: null,
-      }, nowSec - 3600),
+      risk_free_rate: retainedUsdBenchmark(nowSec),
     });
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({
-              pool: "pool-sdai-1",
-              tvlUsd: 1_000_000_000,
-              apy: 5.2,
-              apyBase: 5.2,
-              apyMean30d: 5.1,
-            }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
@@ -1051,31 +1019,9 @@ describe("syncYieldData", () => {
 
     installYieldCacheReader(vi.mocked(getCache), {
       "yield-rankings": cacheRow("{not-json", nowSec),
-      risk_free_rate: cacheRow({
-            rate: 4.0,
-            source: "fred-dgs3mo",
-            fetchedAt: nowSec - 3600,
-            recordDate: "2025-06-15",
-            isFallback: false,
-            fallbackMode: null,
-      }, nowSec - 3600),
+      risk_free_rate: retainedUsdBenchmark(nowSec),
     });
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({
-              pool: "pool-sdai-1",
-              tvlUsd: 1_000_000_000,
-              apy: 5.2,
-              apyBase: 5.2,
-              apyMean30d: 5.1,
-            }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
@@ -1116,22 +1062,7 @@ describe("syncYieldData", () => {
     }
 
     try {
-      mockFetch([
-        {
-          match: "yields.llama.fi",
-          body: {
-            data: [
-              makeDlYieldPool({
-                pool: "pool-sdai-1",
-                tvlUsd: 1_000_000_000,
-                apy: 5.2,
-                apyBase: 5.2,
-                apyMean30d: 5.1,
-              }),
-            ],
-          },
-        },
-      ]);
+      mockSdaiYieldPool();
 
       const result = await syncYieldData(db);
       const metadata = JSON.parse(result.metadata ?? "{}") as { quality: { reasons: string[] } };
@@ -1179,22 +1110,7 @@ describe("syncYieldData", () => {
     const { db, sqlite } = sqliteFixtures.open();
     mockHealthyRiskFreeRateCache();
 
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({
-              pool: "pool-sdai-1",
-              tvlUsd: 1_000_000_000,
-              apy: 5.2,
-              apyBase: 5.2,
-              apyMean30d: 5.1,
-            }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
     await syncYieldData(db);
     const previousCache = sqlite.prepare("SELECT * FROM cache WHERE key = 'yield-rankings'").get();
     const previousSentinel = sqlite.prepare("SELECT * FROM cache WHERE key = 'freshness:yield-data'").get();

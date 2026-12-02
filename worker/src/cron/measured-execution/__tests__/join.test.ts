@@ -81,7 +81,20 @@ import {
 } from "./join.test-support";
 import { seedGeneration } from "./persistence.test-support";
 
-
+function joinPublishedPool(
+  stablecoinId: string,
+  pool: PoolEntry,
+  quoteGenerationId: string,
+  targetGenerationId: string,
+  byTargetId: NonNullable<Parameters<typeof joinDexMeasuredExecutionEvidence>[0]["evidence"]>["byTargetId"],
+  nowSec = 1_060,
+) {
+  return joinDexMeasuredExecutionEvidence({
+    poolsByStablecoin: new Map([[stablecoinId, [pool]]]),
+    evidence: { quoteGenerationId, targetGenerationId, publishedAt: 1_060, byTargetId },
+    nowSec,
+  });
+}
 
 describe("measured execution join activation", () => {
   it("keeps identity-mismatch issue codes in exit coverage after releasing join proofs", () => {
@@ -91,15 +104,10 @@ describe("measured execution join activation", () => {
       tokenIn: { ...measuredTarget.tokenIn, decimals: measuredTarget.tokenIn.decimals + 1 },
     };
     const pool = makeJoinPool(currentTarget);
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-      evidence: {
-        quoteGenerationId: profile.quoteGenerationId, targetGenerationId: profile.targetGenerationId,
-        publishedAt: 1_060,
-        byTargetId: new Map([[measuredTarget.targetId, makeJoinQuote(measuredTarget, profile)]]),
-      },
-      nowSec: 1_060,
-    });
+    const diagnostics = joinPublishedPool(
+      measuredTarget.stablecoinId, pool, profile.quoteGenerationId, profile.targetGenerationId,
+      new Map([[measuredTarget.targetId, makeJoinQuote(measuredTarget, profile)]]),
+    );
     expect(diagnostics).toMatchObject({ measuredCount: 0, gatedCount: 1 });
     expect(pool.extra?.executionCapabilityGate?.reason).toBe("invalid-observation");
     releaseDexMeasuredExecutionProofFields([pool]);
@@ -117,16 +125,13 @@ describe("measured execution join activation", () => {
     const { targets, profiles } = makeCurve3PoolPacket();
     const pool = makeJoinPool(targets[0]!, { project: "curve",
       extra: { measuredExecutionTargets: targets } });
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[targets[0]!.stablecoinId, [pool]]]),
-      evidence: { quoteGenerationId: profiles[0]!.quoteGenerationId,
-        targetGenerationId: profiles[0]!.targetGenerationId, publishedAt: 1_060,
-        byTargetId: new Map(targets.map((target, index) => [
-          target.targetId, makeJoinQuote(target, { ...profiles[index]!,
-            tokenIn: { ...profiles[index]!.tokenIn, symbol: "changed-snapshot-label" } }),
-        ])) },
-      nowSec: 1_060,
-    });
+    const diagnostics = joinPublishedPool(
+      targets[0]!.stablecoinId, pool, profiles[0]!.quoteGenerationId, profiles[0]!.targetGenerationId,
+      new Map(targets.map((target, index) => [
+      target.targetId, makeJoinQuote(target, { ...profiles[index]!,
+        tokenIn: { ...profiles[index]!.tokenIn, symbol: "changed-snapshot-label" } }),
+    ])),
+    );
     expect(diagnostics).toMatchObject({ measuredCount: 0, gatedCount: 2 });
     releaseDexMeasuredExecutionProofFields([pool]);
     const result = buildP4DexExitRouteObservations({
@@ -143,13 +148,11 @@ describe("measured execution join activation", () => {
     "publishes only allowlisted $name provenance through the join", ({ proofs, provenance }) => {
       const { measuredTarget, profile } = makeV3LkgRoute([[1_000, 1_000], [100_000, 99_000]]);
       const pool = makeJoinPool(measuredTarget);
-      const diagnostics = joinDexMeasuredExecutionEvidence({
-        poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-        evidence: { quoteGenerationId: profile.quoteGenerationId, targetGenerationId: profile.targetGenerationId,
-          publishedAt: 1_060, byTargetId: new Map([[measuredTarget.targetId,
-            makeJoinQuote(measuredTarget, { ...profile, ...proofs })]]) },
-        nowSec: 1_060,
-      });
+      const diagnostics = joinPublishedPool(
+        measuredTarget.stablecoinId, pool, profile.quoteGenerationId, profile.targetGenerationId,
+        new Map([[measuredTarget.targetId,
+        makeJoinQuote(measuredTarget, { ...profile, ...proofs })]]),
+      );
       expect(diagnostics).toMatchObject({ measuredCount: 1, gatedCount: 0 });
       for (const [key, value] of Object.entries(provenance)) {
         expect(JSON.stringify(pool.extra?.measuredExecution?.[key as keyof typeof provenance])).toBe(JSON.stringify(value));
@@ -208,16 +211,10 @@ describe("measured execution join activation", () => {
       source: "dl",
       extra: { measuredExecutionTarget: measuredTarget },
     };
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-      evidence: {
-        quoteGenerationId: "v4-quote-generation",
-        targetGenerationId: "v4-target-generation",
-        publishedAt: 1_060,
-        byTargetId: new Map([[measuredTarget.targetId, makeJoinQuote(measuredTarget, profile)]]),
-      },
-      nowSec: 1_060,
-    });
+    const diagnostics = joinPublishedPool(
+      measuredTarget.stablecoinId, pool, "v4-quote-generation", "v4-target-generation",
+      new Map([[measuredTarget.targetId, makeJoinQuote(measuredTarget, profile)]]),
+    );
 
     expect(pool.extra?.measuredExecutionDiagnostic?.detail).toBeUndefined();
     expect(pool.extra?.measuredExecution).toMatchObject({
@@ -242,28 +239,22 @@ describe("measured execution join activation", () => {
         source: "dl",
         extra: { measuredExecutionTarget: measuredTarget },
       };
-      const diagnostics = joinDexMeasuredExecutionEvidence({
-        poolsByStablecoin: new Map([[policy.stablecoinId, [pool]]]),
-        evidence: {
+      const diagnostics = joinPublishedPool(
+        policy.stablecoinId, pool, "curve-composite-quote-generation", "curve-composite-target-generation",
+        new Map([[
+        measuredTarget.targetId,
+        {
+          quotedTarget: measuredTarget,
+          status: "measured",
+          failureReason: null,
+          profile,
           quoteGenerationId: "curve-composite-quote-generation",
           targetGenerationId: "curve-composite-target-generation",
-          publishedAt: 1_060,
-          byTargetId: new Map([[
-            measuredTarget.targetId,
-            {
-              quotedTarget: measuredTarget,
-              status: "measured",
-              failureReason: null,
-              profile,
-              quoteGenerationId: "curve-composite-quote-generation",
-              targetGenerationId: "curve-composite-target-generation",
-              resolution: "latest",
-              latestFailureReason: null,
-            },
-          ]]),
+          resolution: "latest",
+          latestFailureReason: null,
         },
-        nowSec: 1_060,
-      });
+      ]]),
+      );
 
       expect(pool.extra?.measuredExecution).toMatchObject({
         targetId: measuredTarget.targetId,
@@ -290,16 +281,10 @@ describe("measured execution join activation", () => {
       }),
     ]));
 
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([["usdt-tether", [pool]]]),
-      evidence: {
-        quoteGenerationId: "curve-quote-generation",
-        targetGenerationId: "curve-target-generation",
-        publishedAt: 1_060,
-        byTargetId,
-      },
-      nowSec: 1_060 + 10_799,
-    });
+    const diagnostics = joinPublishedPool(
+      "usdt-tether", pool, "curve-quote-generation", "curve-target-generation",
+      byTargetId, 1_060 + 10_799,
+    );
 
     expect(pool.extra?.measuredExecutions).toHaveLength(2);
     expect(pool.extra?.measuredExecutionProfiles).toBeUndefined();
@@ -318,16 +303,10 @@ describe("measured execution join activation", () => {
     expect(releasedPool.extra?.measuredExecutions).toHaveLength(2);
     expect(releasedPool.extra?.measuredExecutionPhysicalPoolId).toBe(targets[0]!.poolId);
 
-    const expired = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([["usdt-tether", [pool]]]),
-      evidence: {
-        quoteGenerationId: "curve-quote-generation",
-        targetGenerationId: "curve-target-generation",
-        publishedAt: 1_060,
-        byTargetId,
-      },
-      nowSec: 1_060 + 10_801,
-    });
+    const expired = joinPublishedPool(
+      "usdt-tether", pool, "curve-quote-generation", "curve-target-generation",
+      byTargetId, 1_060 + 10_801,
+    );
     expect(pool.extra?.measuredExecutions).toBeUndefined();
     expect(pool.extra?.measuredExecutionProfiles).toBeUndefined();
     expect(pool.extra?.ammExecutionModel).toBeDefined();
@@ -430,21 +409,15 @@ describe("measured execution join activation", () => {
     });
     const pool = makeJoinPool(measuredTarget);
 
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-      evidence: {
-        quoteGenerationId: "quote-generation",
-        targetGenerationId: "target-generation",
-        publishedAt: 1_060,
-        byTargetId: new Map([
-          [
-            measuredTarget.targetId,
-            makeJoinQuote(measuredTarget, profile),
-          ],
-        ]),
-      },
-      nowSec: 1_060,
-    });
+    const diagnostics = joinPublishedPool(
+      measuredTarget.stablecoinId, pool, "quote-generation", "target-generation",
+      new Map([
+      [
+        measuredTarget.targetId,
+        makeJoinQuote(measuredTarget, profile),
+      ],
+    ]),
+    );
 
     expect(pool.extra?.measuredExecution).toBeUndefined();
     expect(pool.extra?.executionCapabilityGate).toEqual({
@@ -482,21 +455,15 @@ describe("measured execution join activation", () => {
     });
     const pool = makeJoinPool(measuredTarget, { poolType: "aerodrome-slipstream-1bp", source: "direct_api" });
 
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-      evidence: {
-        quoteGenerationId: "quote-generation",
-        targetGenerationId: "target-generation",
-        publishedAt: 1_060,
-        byTargetId: new Map([
-          [
-            measuredTarget.targetId,
-            makeJoinQuote(measuredTarget, profile),
-          ],
-        ]),
-      },
-      nowSec: 1_060,
-    });
+    const diagnostics = joinPublishedPool(
+      measuredTarget.stablecoinId, pool, "quote-generation", "target-generation",
+      new Map([
+      [
+        measuredTarget.targetId,
+        makeJoinQuote(measuredTarget, profile),
+      ],
+    ]),
+    );
 
     expect(pool.extra?.measuredExecution).toBeDefined();
     expect(pool.extra?.executionCapabilityGate).toBeUndefined();
@@ -929,28 +896,22 @@ describe("measured execution join AMM invariants", () => {
       },
     };
 
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-      evidence: {
+    const diagnostics = joinPublishedPool(
+      measuredTarget.stablecoinId, pool, "failed-generation", "target-generation",
+      new Map([[
+      measuredTarget.targetId,
+      {
+        quotedTarget: measuredTarget,
+        status: "failed",
+        failureReason: "rpc-failure",
+        profile: null,
         quoteGenerationId: "failed-generation",
         targetGenerationId: "target-generation",
-        publishedAt: 1_060,
-        byTargetId: new Map([[
-          measuredTarget.targetId,
-          {
-            quotedTarget: measuredTarget,
-            status: "failed",
-            failureReason: "rpc-failure",
-            profile: null,
-            quoteGenerationId: "failed-generation",
-            targetGenerationId: "target-generation",
-            resolution: "latest",
-            latestFailureReason: "rpc-failure",
-          },
-        ]]),
+        resolution: "latest",
+        latestFailureReason: "rpc-failure",
       },
-      nowSec: 1_060,
-    });
+    ]]),
+    );
 
     expect(pool.extra?.measuredExecution).toBeUndefined();
     expect(pool.extra?.ammExecutionModel).toBeDefined();
@@ -997,16 +958,10 @@ describe("measured execution join AMM invariants", () => {
       }),
     });
 
-    joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([[measuredTarget.stablecoinId, [pool]]]),
-      evidence: {
-        quoteGenerationId: "curve-ng-quote-generation",
-        targetGenerationId: "curve-ng-target-generation",
-        publishedAt: 1_060,
-        byTargetId: new Map([[measuredTarget.targetId, quote(2, 2)]]),
-      },
-      nowSec: 1_060,
-    });
+    joinPublishedPool(
+      measuredTarget.stablecoinId, pool, "curve-ng-quote-generation", "curve-ng-target-generation",
+      new Map([[measuredTarget.targetId, quote(2, 2)]]),
+    );
     expect(pool.extra?.measuredExecution?.observationHistory).toMatchObject({
       completeProducerCycleCount: 2,
       successfulObservationCount: 2,
@@ -1092,19 +1047,13 @@ describe("measured execution join AMM invariants", () => {
   it("keeps reserve evidence available when one StableSwap direction is missing", () => {
     const { targets, profiles } = makeCurve3PoolPacket();
     const pool = makeCurve3PoolReserve(targets);
-    const diagnostics = joinDexMeasuredExecutionEvidence({
-      poolsByStablecoin: new Map([["usdt-tether", [pool]]]),
-      evidence: {
-        quoteGenerationId: "curve-quote-generation",
-        targetGenerationId: "curve-target-generation",
-        publishedAt: 1_060,
-        byTargetId: new Map([[
-          targets[0]!.targetId,
-          makeJoinQuote(targets[0]!, profiles[0]!),
-        ]]),
-      },
-      nowSec: 1_060,
-    });
+    const diagnostics = joinPublishedPool(
+      "usdt-tether", pool, "curve-quote-generation", "curve-target-generation",
+      new Map([[
+      targets[0]!.targetId,
+      makeJoinQuote(targets[0]!, profiles[0]!),
+    ]]),
+    );
 
     expect(pool.extra?.measuredExecutions).toBeUndefined();
     expect(pool.extra?.measuredExecutionProfiles).toBeUndefined();

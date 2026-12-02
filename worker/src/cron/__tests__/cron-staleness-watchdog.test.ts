@@ -214,6 +214,30 @@ function mockCacheStatus(ages: Record<string, number | null>) {
   });
 }
 
+function seedOtherFreshnessProducers(sqlite: ReturnType<typeof fixtures.open>["sqlite"], nowSec: number) {
+  const runs = sqlite.prepare(
+    "INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 1, 'ok', 1, ?)",
+  );
+  for (const definition of CRON_JOB_DEFINITIONS) {
+    if (definition.freshnessSurface === "none"
+      || definition.job === "sync-stablecoins"
+      || definition.job === "sync-stablecoin-charts") continue;
+    runs.run(definition.job, nowSec - 600, JSON.stringify({ published: true }));
+  }
+  return runs;
+}
+
+function seedStablecoinFreshness(runs: ReturnType<typeof seedOtherFreshnessProducers>, nowSec: number, observedCount: number) {
+  for (const startedAt of [nowSec - 900, nowSec - 1_800]) {
+    runs.run("sync-stablecoins", startedAt, JSON.stringify({
+      priceSourceHealth: {
+        active: { supplyCoverage: { complete: true, observedCount, unavailableCount: 0 } },
+      },
+    }));
+  }
+  runs.run("sync-stablecoin-charts", nowSec - 600, JSON.stringify({ reason: "published" }));
+}
+
 const runWatchdog = (db: D1Database, opts: Parameters<typeof runCronStalenessWatchdog>[2] = options) => runCronStalenessWatchdog(db, undefined, opts);
 
 describe("cron staleness watchdog", () => {
@@ -727,26 +751,11 @@ describe("cron staleness watchdog", () => {
         supplyChainGuard: null,
       }));
     }
-    const runs = sqlite.prepare(
-      "INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 1, 'ok', 1, ?)",
-    );
-    for (const definition of CRON_JOB_DEFINITIONS) {
-      if (definition.freshnessSurface === "none"
-        || definition.job === "sync-stablecoins"
-        || definition.job === "sync-stablecoin-charts") continue;
-      runs.run(definition.job, nowSec - 600, JSON.stringify({ published: true }));
-    }
+    const runs = seedOtherFreshnessProducers(sqlite, nowSec);
     // The control-plane liveness lane needs a completed dispatch run; the
     // freshnessSurface:none filter above omits it from the generic seed.
     runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
-    for (const startedAt of [nowSec - 900, nowSec - 1_800]) {
-      runs.run("sync-stablecoins", startedAt, JSON.stringify({
-        priceSourceHealth: {
-          active: { supplyCoverage: { complete: true, observedCount: ids.length, unavailableCount: 0 } },
-        },
-      }));
-    }
-    runs.run("sync-stablecoin-charts", nowSec - 600, JSON.stringify({ reason: "published" }));
+    seedStablecoinFreshness(runs, nowSec, ids.length);
 
     await runWatchdog(db);
     expect(sendToChatMock).not.toHaveBeenCalled();
@@ -809,24 +818,9 @@ describe("cron staleness watchdog", () => {
       }),
       writtenRows: ids.length,
     }), nowSec - 60);
-    const runs = sqlite.prepare(
-      "INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 1, 'ok', 1, ?)",
-    );
-    for (const definition of CRON_JOB_DEFINITIONS) {
-      if (definition.freshnessSurface === "none"
-        || definition.job === "sync-stablecoins"
-        || definition.job === "sync-stablecoin-charts") continue;
-      runs.run(definition.job, nowSec - 600, JSON.stringify({ published: true }));
-    }
+    const runs = seedOtherFreshnessProducers(sqlite, nowSec);
     runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
-    for (const startedAt of [nowSec - 900, nowSec - 1_800]) {
-      runs.run("sync-stablecoins", startedAt, JSON.stringify({
-        priceSourceHealth: {
-          active: { supplyCoverage: { complete: true, observedCount: ids.length, unavailableCount: 0 } },
-        },
-      }));
-    }
-    runs.run("sync-stablecoin-charts", nowSec - 600, JSON.stringify({ reason: "published" }));
+    seedStablecoinFreshness(runs, nowSec, ids.length);
 
     await runWatchdog(db);
     expect(sendToChatMock).not.toHaveBeenCalled();
@@ -869,15 +863,7 @@ describe("cron staleness watchdog", () => {
       }),
       nowSec - 60,
     );
-    const runs = sqlite.prepare(
-      "INSERT INTO cron_runs (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 1, 'ok', 1, ?)",
-    );
-    for (const definition of CRON_JOB_DEFINITIONS) {
-      if (definition.freshnessSurface === "none"
-        || definition.job === "sync-stablecoins"
-        || definition.job === "sync-stablecoin-charts") continue;
-      runs.run(definition.job, nowSec - 600, JSON.stringify({ published: true }));
-    }
+    const runs = seedOtherFreshnessProducers(sqlite, nowSec);
     runs.run("dispatch-telegram-alerts", nowSec - 60, JSON.stringify({ published: true }));
     runs.run("sync-stablecoin-charts", nowSec - 600, JSON.stringify({
       reason: "chart-history-truncated",
@@ -898,14 +884,14 @@ describe("cron staleness watchdog", () => {
     startClock();
     const db = fakeDb();
     mockCacheStatus({ stablecoins: 2_000 });
-    await runCronStalenessWatchdog(db, undefined, { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } });
-    await runCronStalenessWatchdog(db, undefined, { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } });
+    await runWatchdog(db);
+    await runWatchdog(db);
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
 
     vi.setSystemTime(new Date("2026-08-22T01:00:00Z"));
     mockCacheStatus({ stablecoins: 0 });
-    await runCronStalenessWatchdog(db, undefined, { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } });
-    await runCronStalenessWatchdog(db, undefined, { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } });
+    await runWatchdog(db);
+    await runWatchdog(db);
     expect(sendToChatMock).toHaveBeenCalledTimes(2);
     expect(sendToChatMock.mock.calls[1]?.[1]).toContain("Recovered producers");
     vi.useRealTimers();
@@ -932,11 +918,11 @@ describe("cron staleness watchdog", () => {
     startClock();
     const db = fakeDb();
     mockCacheStatus({ stablecoins: 2_000 });
-    await runCronStalenessWatchdog(db, undefined, { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } });
+    await runWatchdog(db);
 
     vi.setSystemTime(new Date((Date.now() + CRON_STALENESS_ALERT_COOLDOWN_SEC * 1_000 - 1_000)));
     mockCacheStatus({ stablecoins: 0 });
-    const recovery = await runCronStalenessWatchdog(db, undefined, { operatorTelegramCreds: { botToken: "bot", chatId: "ops" } });
+    const recovery = await runWatchdog(db);
     expect(sendToChatMock).toHaveBeenCalledTimes(1);
     expect(JSON.parse(recovery.metadata ?? "{}").alertTransitions).toMatchObject({
       recovered: ["sync-stablecoins"],

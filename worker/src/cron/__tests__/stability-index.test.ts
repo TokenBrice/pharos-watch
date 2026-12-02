@@ -232,6 +232,11 @@ function readInsertedInputSnapshot(db: TestDb): PsiSnapshot {
   return JSON.parse(row.input_snapshot) as PsiSnapshot;
 }
 
+async function runWithSnapshot(db: TestDb) {
+  const result = await computeAndStoreStabilityIndex(db);
+  return { result, snapshot: readInsertedInputSnapshot(db) };
+}
+
 function persistedSampleCount(db: TestDb): number {
   const row = db.sqlite.prepare("SELECT COUNT(*) AS count FROM stability_index_samples").get() as { count: number };
   return Number(row.count);
@@ -700,8 +705,7 @@ describe("computeAndStoreStabilityIndex", () => {
     ]));
 
     const db = makeDb({ dewsUnavailable: false });
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
 
     expect(result.status).toBe("ok");
     expect(snapshot.totalMcapUsd).toBe(150_000_000);
@@ -973,8 +977,7 @@ describe("computeAndStoreStabilityIndex", () => {
     });
     db.sqlite.prepare("UPDATE price_cache SET source = 'coingecko' WHERE asset_id = 'usdf-falcon'").run();
 
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
 
     expect(result.status).toBe("ok");
     expect(snapshot.replayPriceFallbackCount).toBe(1);
@@ -1012,8 +1015,7 @@ describe("computeAndStoreStabilityIndex", () => {
       priceObservedAt: null,
     })]));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     expect(result.status).toBe("ok");
     expect(metadataOf(result).quality.reasons).toEqual(["open-depeg-no-price", "universe-coverage"]);
     expect(snapshot.openDepegsWithoutPrice).toBe(1);
@@ -1035,8 +1037,7 @@ describe("computeAndStoreStabilityIndex", () => {
     });
     db.sqlite.prepare("UPDATE price_cache SET source = ?, observed_at_mode = ? WHERE asset_id = ?")
       .run(source, observedAtMode, id);
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     if (observed) {
       expect(snapshot.contributors).toEqual([expect.objectContaining({ id, bps: -200 })]);
       expect(snapshot.replayPriceFallbackCount).toBe(1);
@@ -1051,8 +1052,7 @@ describe("computeAndStoreStabilityIndex", () => {
   it("persists the PSI universe coverage and names a shortfall", async () => {
     vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset()]));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     const expected = snapshot.universeCoverage.expected;
     expect(expected).toBeGreaterThan(1);
     expect(snapshot.universeCoverage).toMatchObject({
@@ -1081,8 +1081,7 @@ describe("computeAndStoreStabilityIndex", () => {
     }
     vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk(peggedAssets));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     expect(snapshot.universeCoverage.missingFromCacheIds).toHaveLength(4);
     expect(snapshot.universeCoverage).toMatchObject({
       expected: coreIds.length,
@@ -1101,8 +1100,7 @@ describe("computeAndStoreStabilityIndex", () => {
       ...(noSupply.has(id) ? { circulating: {} } : {}),
     }))));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     expect(snapshot.universeCoverage).toMatchObject({
       present: coreIds.length,
       admittedSupply: coreIds.length - 4,
@@ -1123,8 +1121,7 @@ describe("computeAndStoreStabilityIndex", () => {
       }),
     ]));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     const metadata = metadataOf(result);
 
     // The carried weight still sizes the index, but coverage names it instead
@@ -1147,8 +1144,7 @@ describe("computeAndStoreStabilityIndex", () => {
       }),
     ]));
     const db = makeDb();
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     const metadata = metadataOf(result);
 
     // A chain-dropout repair published on the main path keeps today's treatment:
@@ -1169,8 +1165,7 @@ describe("computeAndStoreStabilityIndex", () => {
       priceCacheRows: [{ asset_id: "usdf-falcon", price: 0.5413, updated_at: nowSec - (6 * 60 * 60) - 1 }],
     });
 
-    const result = await computeAndStoreStabilityIndex(db);
-    const snapshot = readInsertedInputSnapshot(db);
+    const { result, snapshot } = await runWithSnapshot(db);
     const metadata = metadataOf(result);
 
     expect(result.status).toBe("ok");

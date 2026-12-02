@@ -79,6 +79,9 @@ import {
   validateDigestModelOutput,
 } from "../daily-digest/response";
 
+const runWeeklyRecap = (db: Parameters<typeof generateWeeklyRecap>[0]) =>
+  generateWeeklyRecap(db, "anthropic-key", null, { botToken: "bot", chatId: "chat" });
+
 
 const safetyContext = {
   status: "available" as const,
@@ -282,12 +285,7 @@ describe("generateWeeklyRecap", () => {
     const db = mockD1(makeTables());
     mockWeeklyClaude();
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.itemCount).toBe(1);
     expect(result.status).toBeUndefined();
@@ -387,12 +385,7 @@ describe("generateWeeklyRecap", () => {
     const db = mockD1(makeTables({ dailyRows: rows }));
     mockWeeklyClaude();
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}").reason).toBe("safety-canonical-snapshot");
@@ -422,12 +415,7 @@ describe("generateWeeklyRecap", () => {
     }));
     vi.mocked(fetchWithRetry).mockImplementation(async () => weeklyClaudeResponse({ extended: violatedExtended }));
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(fetchWithRetry).toHaveBeenCalledTimes(2);
     expectNoTelegramEdition();
@@ -723,12 +711,7 @@ describe("generateWeeklyRecap", () => {
       { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: { state } },
     ]);
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(String(result.metadata)).channels.telegram).toEqual({
@@ -744,12 +727,7 @@ describe("generateWeeklyRecap", () => {
       text: "PSI softened by 4 points while USDT stayed near peg and blacklist activity kept tapping the glass, but this hook deliberately runs long enough to trip the hard tweet length validator so the weekly recap remains stored only for operator inspection and must not be published publicly from archive reads.",
     }));
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
     expect(result.metadata).toContain("telegram: skipped: quality-gate");
@@ -774,12 +752,7 @@ describe("generateWeeklyRecap", () => {
     const db = mockD1(makeTables());
     mockWeeklyClaude();
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
     expect(result.metadata).toContain("unbound-safety-copy:hard");
@@ -887,12 +860,7 @@ describe("generateWeeklyRecap", () => {
       retryAfterSec: null,
     });
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.status).toBe("degraded");
     expect(result.metadata).toContain("telegram: failed:");
@@ -933,12 +901,7 @@ describe("generateWeeklyRecap", () => {
       { match: "SELECT state FROM telegram_digest_outbox", rows: [], first: { state } },
     ]);
 
-    const result = await generateWeeklyRecap(
-      db,
-      "anthropic-key",
-      null,
-      { botToken: "bot", chatId: "chat" },
-    );
+    const result = await runWeeklyRecap(db);
 
     expect(result.itemCount).toBe(0);
     expect(result.status).toBe(state === "sent" ? "skipped_neutral" : "degraded");
@@ -1183,10 +1146,7 @@ describe("generateWeeklyRecap", () => {
         text: "PMUSD spent the week 5284 bps below peg on $65M while PSI stayed in BEDROCK.",
         extended: [
           "PMUSD opened the trailing edition window 5284 bps below its peg on $65M of supply and never recovered, so the weekly recap should treat it as the fresh critical event inside the declared window rather than a standing condition inherited from a prior recap. Tuesday's daily edition is missing, but the declared window still opened on Monday at 08:10 UTC, and the readable Wednesday to Monday editions all show the same open event. That read gap must not demote a genuinely new critical.",
-          "PSI opened the trailing edition window at 90 and closed at 86, never leaving BEDROCK but losing four points across five daily notes. USDT stayed near 1.00 in every fixture row, which makes the week's story less about a broken peg and more about calm data refusing to become a headline. The recap should notice the drift without inventing a crisis.",
-          "The active depeg observations rose from 0 to 4 as the week progressed, but the recap input separates those observations from unique signals. That distinction matters because one persistent condition should not masquerade as five independent events just because it survived five daily snapshots. It is burden, not necessarily breadth.",
-          "Blacklist activity accumulated 10 fixture events while grade transitions appeared on alternating days, giving the model enough secondary texture without overwhelming the market-cap arc. The Bank Run Gauge climbed from 10 to 14, a mild range that supports watchfulness rather than panic. Weekly structure should tie those pieces together instead of stapling them into a list.",
-          "The weekly note should therefore synthesize the slow drift: PSI softened, enforcement kept tapping the glass, and supply rose by $4M from the first daily edition to the last. That is a complete recap, but it is still restrained enough for a market that mostly held together. A reader should leave with a coherent week, not seven smaller mornings, and should understand which signals were excluded because they were too small or too stale for a serious lead in public without drama today. Next week will decide whether the 10 observations consolidate into a durable trend or fade; if the gauge crosses 20, the recap flips from restrained to sharper.",
+          VALID_WEEKLY_EXTENDED,
         ].join("\n\n"),
         meta: {
           leadSignalId,

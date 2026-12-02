@@ -10,6 +10,8 @@ import { DexLiquidityMapSchema } from "@shared/types/dex-liquidity";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { makeClockedCurveNavApiRows } from "./p4-route-response.test-support";
 
+const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
+
 function makeDexDeploymentOutcomeFallbackTable() {
   return { match: "FROM dex_deployment_outcomes", rows: [] };
 }
@@ -33,12 +35,12 @@ describe("handleDexLiquidity", () => {
 
   it.each([null, 0, 12_000])("round-trips measured weights through the shared API schema (%s)", async (weight) => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow({
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
+      queryRows("dex_liquidity", [makeDexLiquidityRow({
         balance_measured_tvl_usd: weight, organic_measured_tvl_usd: weight,
         weighted_balance_ratio: 0.75, organic_fraction: 0.5,
-      })] },
+      })]),
     ]);
     const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
     expect(body["usdt-tether"]).toMatchObject({
@@ -152,8 +154,8 @@ describe("handleDexLiquidity", () => {
         coverage_class: "primary", coverage_confidence: 0.9, methodology_version: null,
         volume_availability_json: recordedVolume(now - days * 86_400, 0),
       })) },
-      { match: "dex_prices", rows: [] },
-      { match: "dex_liquidity", rows: [unprojected] },
+      queryRows("dex_prices"),
+      queryRows("dex_liquidity", [unprojected]),
     ]);
     const body = await (await handleDexLiquidity(db)).json() as Record<string, { tvlChange24h: number | null; tvlChange7d: number | null }>;
     expect(body["usdt-tether"]).toMatchObject({ tvlChange24h: null, tvlChange7d: null });
@@ -163,9 +165,9 @@ describe("handleDexLiquidity", () => {
       stablecoin_id: "usdc-circle", pool_count: 3, total_tvl_usd: 100_000, protocol_tvl_json: protocolJson,
     });
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [observed] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity", [observed]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
     expect(body[observed.stablecoin_id]).toMatchObject({
@@ -208,9 +210,9 @@ describe("handleDexLiquidity", () => {
     const now = Math.floor(Date.now() / 1000);
     const db = mockDexD1([
       { match: "cron_runs", rows: [], first: null, ...(failed ? { throwError: new Error("cron-status read failed") } : {}) },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow({ updated_at: now })] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
+      queryRows("dex_liquidity", [makeDexLiquidityRow({ updated_at: now })]),
     ]);
     const res = await handleDexLiquidity(db);
     const body = DexLiquidityMapSchema.parse(await readJsonResponse(res, 200));
@@ -231,9 +233,9 @@ describe("handleDexLiquidity", () => {
     { coverage_class: "primary", coverage_confidence: 2 },
   ])("quarantines invalid coverage %j without losing healthy assets", async (coverage) => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
-      { match: "dex_liquidity", rows: [row, makeDexLiquidityRow({ stablecoin_id: "usdc-circle", ...coverage })] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
+      queryRows("dex_liquidity", [row, makeDexLiquidityRow({ stablecoin_id: "usdc-circle", ...coverage })]),
     ]);
     const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
     expect(body["usdt-tether"].liquidityScore).toBe(row.liquidity_score);
@@ -270,14 +272,14 @@ describe("handleDexLiquidity", () => {
     vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     try {
       const db = mockDexD1([
-        { match: "dex_liquidity_history", rows: [] },
-        { match: "dex_prices", rows: [{
+        queryRows("dex_liquidity_history"),
+        queryRows("dex_prices", [{
           stablecoin_id: row.stablecoin_id, dex_price_usd: 0.81, deviation_from_primary_bps: -1900,
           source_pool_count: 2, source_total_tvl: 1_000_000,
           price_sources_json: JSON.stringify(priceSources),
           updated_at: now + priceOffset,
-        }] },
-        { match: "dex_liquidity", rows: [makeDexLiquidityRow({ updated_at: now + liquidityOffset })] },
+        }]),
+        queryRows("dex_liquidity", [makeDexLiquidityRow({ updated_at: now + liquidityOffset })]),
       ]);
       const res = await handleDexLiquidity(db);
       expect(db.getHistory().find((entry) => entry.sql.includes("FROM dex_prices"))?.sql).toContain("price_sources_json");
@@ -338,12 +340,12 @@ describe("handleDexLiquidity", () => {
     affectsGlobalSurface,
   ) => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
       { match: "cron_runs", rows: [], first: { status, metadata: JSON.stringify({ failedSources, sourceCoverage: {
         qualityDriftSeverity: "high", qualityDriftFlags: flags,
       } }) } },
-      { match: "dex_liquidity", rows: [row, makeDexLiquidityRow({ stablecoin_id: "crvusd-curve" })] },
+      queryRows("dex_liquidity", [row, makeDexLiquidityRow({ stablecoin_id: "crvusd-curve" })]),
     ]);
     const res = await handleDexLiquidity(db);
     const body = await res.json() as Record<string, { warning: string | null }>;
@@ -358,20 +360,20 @@ describe("handleDexLiquidity", () => {
 
   it("keeps a chain-only TVL warning off the global feed", async () => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
       { match: "cron_runs", rows: [], first: { status: "ok", metadata: JSON.stringify({ sourceCoverage: {
         qualityDriftSeverity: "high", qualityDriftFlags: ["chain-tvl-drop:ink"],
       } }) } },
-      { match: "dex_liquidity", rows: [row] },
+      queryRows("dex_liquidity", [row]),
     ]);
     expect((await handleDexLiquidity(db)).headers.get("Warning")).toBeNull();
   });
 
   it("keeps a coin-scoped cliff flag off the global surface and on its own coin row", async () => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
       { match: "cron_runs", rows: [], first: { status: "ok", metadata: JSON.stringify({
         failedSources: [],
         sourceCoverage: {
@@ -382,7 +384,7 @@ describe("handleDexLiquidity", () => {
           nearMajorCoverageGuard: false,
         },
       }) } },
-      { match: "dex_liquidity", rows: [row, makeDexLiquidityRow({ stablecoin_id: "usdg-paxos" }), makeDexLiquidityRow({ stablecoin_id: "__global__" })] },
+      queryRows("dex_liquidity", [row, makeDexLiquidityRow({ stablecoin_id: "usdg-paxos" }), makeDexLiquidityRow({ stablecoin_id: "__global__" })]),
     ]);
     const res = await handleDexLiquidity(db);
     const body = await res.json() as Record<string, { warning: string | null }>;
@@ -394,9 +396,9 @@ describe("handleDexLiquidity", () => {
 
   it("returns 200 with liquidity map", async () => {
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [row] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity", [row]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const res = await handleDexLiquidity(db);
     const body = (await readJsonResponse(res, 200)) as Record<string, unknown>;
@@ -456,9 +458,9 @@ describe("handleDexLiquidity", () => {
     },
   ])("handles 7d volume truth for $label", async ({ overrides, expected24h, expected7d, expectedPool7d }) => {
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow(overrides)] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity", [makeDexLiquidityRow(overrides)]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const body = (await (await handleDexLiquidity(db)).json()) as Record<string, Record<string, unknown>>;
     if (expected24h !== undefined) expect(body["usdt-tether"]?.totalVolume24hUsd).toBe(expected24h);
@@ -468,12 +470,10 @@ describe("handleDexLiquidity", () => {
 
   it("exposes exact deployment outcome truth", async () => {
     const db = mockDexD1([
-      { match: "FROM dex_liquidity WHERE", rows: [row] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
-      {
-        match: "dex_deployment_outcomes",
-        rows: [{
+      queryRows("FROM dex_liquidity WHERE", [row]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
+      queryRows("dex_deployment_outcomes", [{
           stablecoin_id: "usdt-tether",
           chain: "ethereum",
           contract_address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
@@ -485,8 +485,7 @@ describe("handleDexLiquidity", () => {
           waiver_owner: null,
           waiver_reason: null,
           waiver_expires_at: null,
-        }],
-      },
+        }]),
     ]);
 
     const res = await handleDexLiquidity(db);
@@ -501,12 +500,9 @@ describe("handleDexLiquidity", () => {
   it("logs malformed persisted JSON fields and falls back safely", async () => {
     const warn = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     const db = mockDexD1([
-      {
-        match: "dex_liquidity",
-        rows: [makeDexLiquidityRow({ protocol_tvl_json: "{bad-json" })],
-      },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity", [makeDexLiquidityRow({ protocol_tvl_json: "{bad-json" })]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
 
     const res = await handleDexLiquidity(db);
@@ -520,9 +516,9 @@ describe("handleDexLiquidity", () => {
 
   it("returns 200 with empty map when no data", async () => {
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity"),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const res = await handleDexLiquidity(db);
     const body = await readJsonResponse(res, 200);
@@ -537,8 +533,8 @@ describe("handleDexLiquidity", () => {
     { table: "dex_deployment_outcomes", error: "database is locked", rejects: true, expectedNullFields: [] },
   ])("handles $table error ($error)", async ({ table, error, rejects, expectedNullFields }) => {
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [row] },
-      { match: "dex_liquidity_history", rows: [] },
+      queryRows("dex_liquidity", [row]),
+      queryRows("dex_liquidity_history"),
       { match: "dex_prices", rows: [], ...(table === "dex_prices" ? { throwError: new Error(error) } : {}) },
       ...(table === "dex_deployment_outcomes"
         ? [{ match: "dex_deployment_outcomes", rows: [], throwError: new Error(error) }]
@@ -557,10 +553,8 @@ describe("handleDexLiquidity", () => {
   it("falls back to row timestamps when cron freshness lookups fail", async () => {
     const staleRow = makeDexLiquidityRow({ updated_at: 1_700_000_000 });
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      {
-        match: "dex_prices",
-        rows: [{
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices", [{
           stablecoin_id: "usdt-tether",
           dex_price_usd: 0.999,
           deviation_from_primary_bps: -10,
@@ -568,11 +562,10 @@ describe("handleDexLiquidity", () => {
           source_total_tvl: 1_250_000,
           price_sources_json: JSON.stringify([{ source: "curve", aggregateObservedAt: 1_699_999_950 }]),
           updated_at: 1_700_000_010,
-        }],
-      },
+        }]),
       { match: "MAX(started_at)", rows: [], throwError: new Error("cron max unavailable") },
       { match: "ORDER BY started_at DESC", rows: [], throwError: new Error("cron latest unavailable") },
-      { match: "dex_liquidity", rows: [staleRow] },
+      queryRows("dex_liquidity", [staleRow]),
     ]);
 
     const before = Math.floor(Date.now() / 1000);
@@ -594,9 +587,9 @@ describe("handleDexLiquidity", () => {
       coverage_class: "unobserved",
     });
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [globalRow] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity", [globalRow]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const res = await handleDexLiquidity(db);
     const body = (await res.json()) as Record<string, Record<string, unknown>>;
@@ -605,18 +598,15 @@ describe("handleDexLiquidity", () => {
 
   it("uses the shared conservative default for null coverage", async () => {
     const db = mockDexD1([
-      {
-        match: "dex_liquidity",
-        rows: [makeDexLiquidityRow({
+      queryRows("dex_liquidity", [makeDexLiquidityRow({
           coverage_class: null,
           coverage_confidence: null,
           effective_tvl_usd: null,
           balance_measured_tvl_usd: null,
           organic_measured_tvl_usd: null,
-        })],
-      },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+        })]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const body = await readJsonResponse<Record<string, Record<string, unknown>>>(
       await handleDexLiquidity(db),
@@ -641,14 +631,14 @@ describe("handleDexLiquidity", () => {
     [900_000, "mixed", 0.8, "partial_measured", true],
   ] as const)("classifies %s measured TVL with %s coverage at %s confidence", async (measuredTvl, coverage, confidence, evidenceClass, measured) => {
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow({
+      queryRows("dex_liquidity", [makeDexLiquidityRow({
         total_tvl_usd: 2_000_000,
         balance_measured_tvl_usd: measuredTvl,
         coverage_class: coverage,
         coverage_confidence: confidence,
-      })] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      })]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const body = await readJsonResponse<Record<string, Record<string, unknown>>>(await handleDexLiquidity(db), 200);
     expect(body["usdt-tether"]).toMatchObject({
@@ -660,9 +650,9 @@ describe("handleDexLiquidity", () => {
 
   it.each([-33 * 3600, 3600])("keeps generic freshness warnings on coin rows at timestamp offset %s", async (offset) => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow({ updated_at: Math.floor(Date.now() / 1000) + offset })] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
+      queryRows("dex_liquidity", [makeDexLiquidityRow({ updated_at: Math.floor(Date.now() / 1000) + offset })]),
     ]);
     const res = await handleDexLiquidity(db);
     const body = await res.json() as Record<string, { warning: string | null }>;
@@ -672,9 +662,9 @@ describe("handleDexLiquidity", () => {
 
   it("passes the stored methodology_version through unchanged", async () => {
     const db = mockDexD1([
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow({ methodology_version: "5.91" })] },
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity", [makeDexLiquidityRow({ methodology_version: "5.91" })]),
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
     ]);
     const res = await handleDexLiquidity(db);
     const body = (await res.json()) as Record<string, { methodologyVersion: string }>;
@@ -713,10 +703,10 @@ describe("handleDexLiquidity", () => {
     },
   ])("adds a Warning header when the latest liquidity cron run is $label", async ({ status, metadata, expected }) => {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
       { match: "cron_runs", rows: [], first: { status, metadata: JSON.stringify(metadata) } },
-      { match: "dex_liquidity", rows: [row] },
+      queryRows("dex_liquidity", [row]),
     ]);
     const warning = (await handleDexLiquidity(db)).headers.get("Warning") ?? "";
     for (const fragment of expected) {
@@ -752,14 +742,14 @@ describe("handleDexLiquidity", () => {
     };
     const scoreUpdatedAt = retiredSourceRow.updated_at;
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
       {
         match: "cron_runs",
         rows: [],
         first: { status: "ok", metadata: null },
       },
-      { match: "dex_liquidity", rows: [retiredSourceRow] },
+      queryRows("dex_liquidity", [retiredSourceRow]),
     ]);
 
     const before = Math.floor(Date.now() / 1000);
@@ -788,9 +778,9 @@ describe("handleDexLiquidity DEC-19 volume availability (release A readers)", ()
 
   async function publish(overrides: Parameters<typeof makeDexLiquidityRow>[0]) {
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [] },
-      { match: "dex_liquidity", rows: [makeDexLiquidityRow({ updated_at: AS_OF, ...overrides })] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices"),
+      queryRows("dex_liquidity", [makeDexLiquidityRow({ updated_at: AS_OF, ...overrides })]),
     ]);
     const body = (await readJsonResponse(await handleDexLiquidity(db), 200)) as Record<string, unknown>;
     // Every emitted shape must satisfy the widened public contract.
@@ -928,9 +918,9 @@ describe("handleDexLiquidity DEC-19 volume availability (release A readers)", ()
       embedTopPoolQuote: true,
     });
     const db = mockDexD1([
-      { match: "dex_liquidity_history", rows: [] },
-      { match: "dex_prices", rows: [priceRow] },
-      { match: "dex_liquidity", rows: [liquidityRow] },
+      queryRows("dex_liquidity_history"),
+      queryRows("dex_prices", [priceRow]),
+      queryRows("dex_liquidity", [liquidityRow]),
     ]);
     try {
       vi.spyOn(Date, "now").mockReturnValue((ratioAt + DEX_FRESHNESS_SEC - 45) * 1000);
@@ -950,9 +940,9 @@ describe("handleDexLiquidity DEC-19 volume availability (release A readers)", ()
 
       // Missing aggregate dex_prices row + 1 s left on topPools[].price still caps Cache-Control to s-maxage=1, max-age=1.
       const topPoolOnlyDb = mockDexD1([
-        { match: "dex_liquidity_history", rows: [] },
-        { match: "dex_prices", rows: [] },
-        { match: "dex_liquidity", rows: [liquidityRow] },
+        queryRows("dex_liquidity_history"),
+        queryRows("dex_prices"),
+        queryRows("dex_liquidity", [liquidityRow]),
       ]);
       vi.spyOn(Date, "now").mockReturnValue((ratioAt + DEX_FRESHNESS_SEC - 1) * 1000);
       const oneSecRes = await handleDexLiquidity(topPoolOnlyDb);

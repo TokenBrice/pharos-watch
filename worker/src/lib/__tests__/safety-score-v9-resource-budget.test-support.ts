@@ -18,8 +18,9 @@ export type PhaseManifest = "post-p2";
 export { RESOURCE_HARNESS_REVISION };
 export const PHASE_MANIFESTS = { "post-p2": RESOURCE_PHASES };
 export const RESOURCE_MEASUREMENT_DEADLINE_MS = 300_000;
+const DEADLINE_ERROR = "overall-resource-measurement-deadline-exceeded";
 class ResourceWallTimeout extends Error {
-  constructor() { super("overall-resource-measurement-deadline-exceeded"); }
+  constructor() { super(DEADLINE_ERROR); }
 }
 export function readHeavyProbeBuildSettings(root: string) {
   const path = resolve(root, "worker/wrangler.heavy.toml");
@@ -57,42 +58,58 @@ export function readHeavyProbeBuildSettings(root: string) {
 
 type Site = { file: string; fn: string; phase: string; kind: "variable" | "call" | "return" | "assignment"; name: string; before?: boolean; contains?: string; argument?: string };
 // Structural hooks are deliberately fail-closed: a renamed/duplicated statement is a protocol revision.
+function phaseSite(file: string, fn: string, phase: string, kind: Site["kind"], name: string, options: Pick<Site, "before" | "contains" | "argument"> = {}): Site {
+  return { file, fn, phase, kind, name, ...options };
+}
+
+function phasesIn(file: string, fn: string) {
+  return (phase: string, kind: Site["kind"], name: string, options?: Pick<Site, "before" | "contains" | "argument">) =>
+    phaseSite(file, fn, phase, kind, name, options);
+}
+
+const cronSites = phasesIn("worker/src/cron/compute-safety-score-v9.ts", "computeSafetyScoreV9");
+const acceptedBaselineSites = phasesIn("worker/src/lib/safety-score-v9/accepted-projection-readers.ts", "loadSafetyScoreV9AcceptedBaselineState");
+const publicationSites = phasesIn("worker/src/lib/safety-score-v9/publication-runner.ts", "runSafetyScoreV9Publication");
+const candidateSites = phasesIn("worker/src/lib/safety-score-v9/candidate.ts", "buildSafetyScoreV9CandidatePipeline");
+const codecSites = phasesIn("worker/src/lib/safety-score-v9/publication-codec.ts", "admitAndSerializeSafetyScoreV9Publication");
+const archiveSites = phasesIn("worker/src/lib/safety-score-v9/capture-archive.ts", "archiveSafetyScoreCapture");
+
 const SITES: Site[] = [
-  { file: "worker/src/cron/compute-safety-score-v9.ts", fn: "computeSafetyScoreV9", phase: "native-envelope-loaded", kind: "variable", name: "caches" },
-  { file: "worker/src/lib/report-cards-fixed-input-cache-codec.ts", fn: "parseFixedInputCacheEntry", phase: "native-inflate-decoded", kind: "variable", name: "payloadText" },
-  { file: "worker/src/cron/compute-safety-score-v9.ts", fn: "computeSafetyScoreV9", phase: "native-input-decoded", kind: "variable", name: "fixedInput" },
-  { file: "worker/src/cron/compute-safety-score-v9.ts", fn: "computeSafetyScoreV9", phase: "enrichment-loaded", kind: "variable", name: "evidenceJournalById" },
-  { file: "worker/src/lib/safety-score-v9/accepted-projection-readers.ts", fn: "loadSafetyScoreV9AcceptedBaselineState", phase: "accepted-baseline-row-loaded", kind: "variable", name: "row" },
-  { file: "worker/src/lib/safety-score-v9/accepted-projection-readers.ts", fn: "loadSafetyScoreV9AcceptedBaselineState", phase: "accepted-baseline-parsed", kind: "variable", name: "state" },
-  { file: "worker/src/lib/safety-score-v9/publication-runner.ts", fn: "runSafetyScoreV9Publication", phase: "accepted-baseline-ready", kind: "variable", name: "acceptedPublication" },
-  { file: "worker/src/lib/safety-score-v9/candidate.ts", fn: "buildSafetyScoreV9CandidatePipeline", phase: "extension-built", kind: "variable", name: "extension" },
-  { file: "worker/src/lib/safety-score-v9/candidate.ts", fn: "buildSafetyScoreV9CandidatePipeline", phase: "facts-compiled", kind: "variable", name: "compiledFacts" },
-  { file: "worker/src/lib/safety-score-v9/candidate.ts", fn: "buildSafetyScoreV9CandidatePipeline", phase: "evaluation-complete", kind: "variable", name: "projected" },
-  { file: "worker/src/lib/safety-score-v9/candidate.ts", fn: "publishEvaluatedCandidate", phase: "candidate-finalized", kind: "variable", name: "candidate" },
-  { file: "worker/src/lib/safety-score-v9/publication-runner.ts", fn: "runSafetyScoreV9Publication", phase: "gate-assessed", kind: "assignment", name: "assessment", contains: "assessV9Publication(" },
-  { file: "worker/src/lib/safety-score-v9/publication-runner.ts", fn: "runSafetyScoreV9Publication", phase: "replay-serialized", kind: "assignment", name: "replayCaptureValue" },
-  { file: "worker/src/lib/safety-score-v9/publication-store.ts", fn: "persistSafetyScoreV9Publication", phase: "score-index-serialized", kind: "assignment", name: "scoreIndexValue" },
-  { file: "worker/src/lib/safety-score-v9/publication-store.ts", fn: "persistSafetyScoreV9Publication", phase: "publication-committed", kind: "call", name: "executeAtomicBatch" },
-  { file: "worker/src/lib/safety-score-v9/publication-runner.ts", fn: "runSafetyScoreV9Publication", phase: "alert-envelope-projected", kind: "call", name: "persistAlertSafetyV9SourceEnvelope" },
-  { file: "worker/src/lib/safety-score-v9/publication-runner.ts", fn: "runSafetyScoreV9Publication", phase: "journal-complete", kind: "variable", name: "journal", contains: 'outcome: "accepted"' },
-  { file: "worker/src/lib/safety-score-v9/capture-archive.ts", fn: "archiveSafetyScoreCapture", phase: "archive-string-built", kind: "variable", name: "value" },
-  { file: "worker/src/lib/safety-score-v9/capture-archive.ts", fn: "archiveSafetyScoreCapture", phase: "archive-upload-pending", kind: "variable", name: "upload" },
+  cronSites("native-envelope-loaded", "variable", "caches"),
+  phaseSite("worker/src/lib/report-cards-fixed-input-cache-codec.ts", "parseFixedInputCacheEntry", "native-inflate-decoded", "variable", "payloadText"),
+  cronSites("native-input-decoded", "variable", "fixedInput"),
+  cronSites("enrichment-loaded", "variable", "evidenceJournalById"),
+  acceptedBaselineSites("accepted-baseline-row-loaded", "variable", "row"),
+  acceptedBaselineSites("accepted-baseline-parsed", "variable", "state"),
+  publicationSites("accepted-baseline-ready", "variable", "acceptedPublication"),
+  candidateSites("extension-built", "variable", "extension"),
+  candidateSites("facts-compiled", "variable", "compiledFacts"),
+  candidateSites("evaluation-complete", "variable", "projected"),
+  phaseSite("worker/src/lib/safety-score-v9/candidate.ts", "publishEvaluatedCandidate", "candidate-finalized", "variable", "candidate"),
+  publicationSites("gate-assessed", "assignment", "assessment", { contains: "assessV9Publication(" }),
+  publicationSites("replay-serialized", "assignment", "replayCaptureValue"),
+  phaseSite("worker/src/lib/safety-score-v9/publication-store.ts", "persistSafetyScoreV9Publication", "score-index-serialized", "assignment", "scoreIndexValue"),
+  phaseSite("worker/src/lib/safety-score-v9/publication-store.ts", "persistSafetyScoreV9Publication", "publication-committed", "call", "executeAtomicBatch"),
+  publicationSites("alert-envelope-projected", "call", "persistAlertSafetyV9SourceEnvelope"),
+  publicationSites("journal-complete", "variable", "journal", { contains: 'outcome: "accepted"' }),
+  archiveSites("archive-string-built", "variable", "value"),
+  archiveSites("archive-upload-pending", "variable", "upload"),
 ];
 
 const COMPUTE_SITES: Site[] = [
   ...SITES,
-    { file: "worker/src/lib/safety-score-v9/publication-codec.ts", fn: "admitAndSerializeSafetyScoreV9Publication", phase: "store-admitted", kind: "variable", name: "publication" },
-    { file: "worker/src/lib/safety-score-v9/publication-codec.ts", fn: "admitAndSerializeSafetyScoreV9Publication", phase: "publication-gzip-complete", kind: "variable", name: "compressed" },
+  codecSites("store-admitted", "variable", "publication"),
+  codecSites("publication-gzip-complete", "variable", "compressed"),
 ];
 
 const QUEUE_SITES: Site[] = [
-  { file: "worker/src/lib/safety-score-v9/fact-set.ts", fn: "compileAssetOutcome", phase: "asset-compiled", kind: "variable", name: "parsed" },
-  { file: "shared/lib/safety-score-v9/evaluate-asset.ts", fn: "evaluateV9Asset", phase: "evaluate", kind: "variable", name: "gapIndex", argument: "asset.assetId" },
-  { file: "worker/src/lib/safety-score-v9/chunked-eval-pipeline.ts", fn: "prepareV9Commit", phase: "queue-candidate", kind: "variable", name: "assembled" },
-  { file: "worker/src/lib/safety-score-v9/chunked-eval-plan.ts", fn: "assembleV9ChunkedCandidate", phase: "queue-commit-summaries", kind: "assignment", name: "input.chunkSummaries.length", before: true },
-  { file: "worker/src/lib/safety-score-v9/chunked-eval-plan.ts", fn: "assembleV9ChunkedCandidate", phase: "queue-commit-shards", kind: "variable", name: "cards" },
-  { file: "worker/src/lib/safety-score-v9/publication-materialization.ts", fn: "retryPendingSafetyScoreV9PublicMaterialization", phase: "queue-materialize-decoded", kind: "variable", name: "publication" },
-  { file: "worker/src/lib/report-cards-v9-materialization.ts", fn: "materializeV9AcceptedPublication", phase: "queue-materialize-staged", kind: "assignment", name: "staged" },
+  phaseSite("worker/src/lib/safety-score-v9/fact-set.ts", "compileAssetOutcome", "asset-compiled", "variable", "parsed"),
+  phaseSite("shared/lib/safety-score-v9/evaluate-asset.ts", "evaluateV9Asset", "evaluate", "variable", "gapIndex", { argument: "asset.assetId" }),
+  phaseSite("worker/src/lib/safety-score-v9/chunked-eval-pipeline.ts", "prepareV9Commit", "queue-candidate", "variable", "assembled"),
+  phaseSite("worker/src/lib/safety-score-v9/chunked-eval-plan.ts", "assembleV9ChunkedCandidate", "queue-commit-summaries", "assignment", "input.chunkSummaries.length", { before: true }),
+  phaseSite("worker/src/lib/safety-score-v9/chunked-eval-plan.ts", "assembleV9ChunkedCandidate", "queue-commit-shards", "variable", "cards"),
+  phaseSite("worker/src/lib/safety-score-v9/publication-materialization.ts", "retryPendingSafetyScoreV9PublicMaterialization", "queue-materialize-decoded", "variable", "publication"),
+  phaseSite("worker/src/lib/report-cards-v9-materialization.ts", "materializeV9AcceptedPublication", "queue-materialize-staged", "assignment", "staged"),
   { file: "worker/src/lib/safety-score-v9/chunked-eval-store.ts", fn: "encodeV9EvalChunkParts", phase: "queue-staging-encoded", kind: "return", name: "parts", before: true,
     argument: '{ jsonBytes: json.byteLength, fixedInput: value !== null && typeof value === "object" && "fixedInput" in value, rowBytes: Math.max(...parts.map(part => part.payloadBytes)) }' },
   ...COMPUTE_SITES.filter((site) => ["publication-gzip-complete", "publication-committed"].includes(site.phase)),
@@ -225,7 +242,7 @@ type ModeResult = ChildResult & {
 };
 type RunResult = { run: number; violations: ResourceViolation[]; live?: ModeResult; "hard-cap"?: ModeResult };
 export type ResourceReport = Record<string, unknown> & { complete?: boolean; identity?: ResourceIdentity; runs: RunResult[]; violations: ResourceViolation[] };
-export function validateResourceSamples(samples: ResourceSample[], phases: readonly string[], policy?: { phaseLimitsBytes: Record<string, number>; globalPostGcHeapBytes: number }, cycles: readonly number[] = [1, 2]): ResourceViolation[] {
+export function validateResourceSamples(samples: ResourceSample[], phases: readonly string[], policy?: Pick<ResourcePolicy, "phaseLimitsBytes" | "globalPostGcHeapBytes">, cycles: readonly number[] = [1, 2]): ResourceViolation[] {
   const violations: ResourceViolation[] = [];
   for (const phase of phases) {
     const matching = samples.filter((sample) => sample.type === "phase" && sample.phase === phase);
@@ -239,46 +256,60 @@ export function validateResourceSamples(samples: ResourceSample[], phases: reado
   }
   return violations;
 }
+const OFFLINE_PRELOAD = new URL("../../../scripts/lib/v9-resource-offline.mjs", import.meta.url).href;
+const CHILD_OUTPUT_LIMIT = 16 * 1024 * 1024;
+
+function childReport(
+  directory: string,
+  name: string,
+  result: Omit<ChildResult, "reasons">,
+  stdout: string,
+  stderr: string,
+  timedOut: boolean,
+  overflow = false,
+): ChildResult {
+  const { status, signal } = result;
+  writeFileSync(resolve(directory, `${name}.stderr`), stderr);
+  writeFileSync(resolve(directory, `${name}.stdout`), stdout);
+  const reasons: ResourceViolation[] = [];
+  if (timedOut) reasons.push({ reason: "wall-timeout" });
+  else if (signal || /heap out of memory|Reached heap limit|Allocation failed/i.test(stderr)) reasons.push({ reason: "child-oom-or-signal", signal });
+  else if (status !== 0 || overflow) reasons.push({ reason: "child-failed", status });
+  return { ...result, reasons };
+}
+
+function timedOutBeforeSpawn(): ChildResult {
+  return { status: null, signal: null, error: DEADLINE_ERROR, reasons: [{ reason: "wall-timeout" }] };
+}
+
 export function runResourceChild(root: string, entry: string, protocol: Record<string, string>, flags: string[], directory: string, name: string, deadline = Date.now() + RESOURCE_MEASUREMENT_DEADLINE_MS) {
   const remaining = deadline - Date.now();
-  if (remaining <= 0) return { status: null, signal: null, error: "overall-resource-measurement-deadline-exceeded", reasons: [{ reason: "wall-timeout" }] };
-  const offlinePreload = new URL("../../../scripts/lib/v9-resource-offline.mjs", import.meta.url).href;
-  const result = spawnSync(process.execPath, ["--import", offlinePreload, ...flags, entry], { cwd: root, env: resourceChildEnvironment(protocol), encoding: "utf8", timeout: Math.min(300_000, remaining), killSignal: "SIGKILL", maxBuffer: 16 * 1024 * 1024 });
-  writeFileSync(resolve(directory, `${name}.stderr`), result.stderr ?? "");
-  writeFileSync(resolve(directory, `${name}.stdout`), result.stdout ?? "");
-  const reasons: ResourceViolation[] = [];
-  if (result.error && "code" in result.error && result.error.code === "ETIMEDOUT") reasons.push({ reason: "wall-timeout" });
-  else if (result.signal || /heap out of memory|Reached heap limit|Allocation failed/i.test(result.stderr ?? "")) reasons.push({ reason: "child-oom-or-signal", signal: result.signal });
-  else if (result.status !== 0) reasons.push({ reason: "child-failed", status: result.status });
-  return { status: result.status, signal: result.signal, error: result.error?.message ?? null, reasons };
+  if (remaining <= 0) return timedOutBeforeSpawn();
+  const result = spawnSync(process.execPath, ["--import", OFFLINE_PRELOAD, ...flags, entry], { cwd: root, env: resourceChildEnvironment(protocol), encoding: "utf8", timeout: Math.min(300_000, remaining), killSignal: "SIGKILL", maxBuffer: CHILD_OUTPUT_LIMIT });
+  return childReport(directory, name, {
+    status: result.status, signal: result.signal, error: result.error?.message ?? null,
+  }, result.stdout ?? "", result.stderr ?? "", !!result.error && "code" in result.error && result.error.code === "ETIMEDOUT");
 }
 
 /** Async twin of runResourceChild so the live and natural children can overlap. */
 export function runResourceChildAsync(root: string, entry: string, protocol: Record<string, string>, flags: string[], directory: string, name: string, deadline = Date.now() + RESOURCE_MEASUREMENT_DEADLINE_MS): Promise<ChildResult> {
   const remaining = deadline - Date.now();
-  if (remaining <= 0) return Promise.resolve({ status: null, signal: null, error: "overall-resource-measurement-deadline-exceeded", reasons: [{ reason: "wall-timeout" }] });
-  const offlinePreload = new URL("../../../scripts/lib/v9-resource-offline.mjs", import.meta.url).href;
+  if (remaining <= 0) return Promise.resolve(timedOutBeforeSpawn());
   return new Promise((resolveChild) => {
-    const childProcess = spawn(process.execPath, ["--import", offlinePreload, ...flags, entry], { cwd: root, env: resourceChildEnvironment(protocol), stdio: ["ignore", "pipe", "pipe"] });
+    const childProcess = spawn(process.execPath, ["--import", OFFLINE_PRELOAD, ...flags, entry], { cwd: root, env: resourceChildEnvironment(protocol), stdio: ["ignore", "pipe", "pipe"] });
     let stdout = "";
     let stderr = "";
     let overflow = false;
     let timedOut = false;
     let settled = false;
     const timer = setTimeout(() => { timedOut = true; childProcess.kill("SIGKILL"); }, Math.min(300_000, remaining));
-    childProcess.stdout.on("data", (chunk: Buffer) => { if (stdout.length < 16 * 1024 * 1024) stdout += chunk.toString(); else overflow = true; });
-    childProcess.stderr.on("data", (chunk: Buffer) => { if (stderr.length < 16 * 1024 * 1024) stderr += chunk.toString(); else overflow = true; });
+    childProcess.stdout.on("data", (chunk: Buffer) => { if (stdout.length < CHILD_OUTPUT_LIMIT) stdout += chunk.toString(); else overflow = true; });
+    childProcess.stderr.on("data", (chunk: Buffer) => { if (stderr.length < CHILD_OUTPUT_LIMIT) stderr += chunk.toString(); else overflow = true; });
     const finish = (status: number | null, signal: NodeJS.Signals | null, error: string | null) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
-      writeFileSync(resolve(directory, `${name}.stderr`), stderr);
-      writeFileSync(resolve(directory, `${name}.stdout`), stdout);
-      const reasons: ResourceViolation[] = [];
-      if (timedOut) reasons.push({ reason: "wall-timeout" });
-      else if (signal || /heap out of memory|Reached heap limit|Allocation failed/i.test(stderr)) reasons.push({ reason: "child-oom-or-signal", signal });
-      else if (status !== 0 || overflow) reasons.push({ reason: "child-failed", status });
-      resolveChild({ status, signal, error, reasons });
+      resolveChild(childReport(directory, name, { status, signal, error }, stdout, stderr, timedOut, overflow));
     };
     childProcess.on("error", (error) => finish(null, null, error.message));
     childProcess.on("close", (status, signal) => finish(status, signal, null));
@@ -367,7 +398,12 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
     report.bundle = { esbuildVersion: live.esbuildVersion, wranglerVersion: live.wranglerVersion, settings: live.settings, sha256: live.sha256 };
     const fixturePath = resolve(directory, "fixture.sqlite");
     const fixtureManifest = resolve(directory, "fixture.json");
-    const preparation = await child(setup.outfile, { PHAROS_RESOURCE_DATABASE: fixturePath, PHAROS_RESOURCE_MANIFEST: fixtureManifest, PHAROS_RESOURCE_ACTION: "setup", PHAROS_RESOURCE_CYCLES: String(publicationCycles) }, ["--max-old-space-size=512"], "setup");
+    const cyclesEnv = String(publicationCycles);
+    const runFixture = (database: string, action: "setup" | "inspect", name: string) => child(setup.outfile, {
+      PHAROS_RESOURCE_DATABASE: database, PHAROS_RESOURCE_MANIFEST: fixtureManifest,
+      PHAROS_RESOURCE_ACTION: action, PHAROS_RESOURCE_CYCLES: cyclesEnv,
+    }, ["--max-old-space-size=512"], name);
+    const preparation = await runFixture(fixturePath, "setup", "setup");
     if (preparation.reasons.length) throw new Error(`fixture-preparation-failed:${JSON.stringify(preparation)}`);
     report.fixture = JSON.parse(readFileSync(fixtureManifest, "utf8"));
     const hash = (value: string | Buffer) => createHash("sha256").update(value).digest("hex");
@@ -402,22 +438,30 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
     for (let run = 1; run <= runs; run += 1) {
       const entry: RunResult = { run, violations: [] };
       report.runs.push(entry);
-      const liveDatabase = resolve(directory, `live-${run}.sqlite`);
-      const naturalDatabase = resolve(directory, `hard-cap-${run}.sqlite`);
-      const liveOutput = resolve(directory, `live-${run}.ndjson`);
-      const naturalOutput = resolve(directory, `hard-cap-${run}.ndjson`);
-      for (const [database, output] of [[liveDatabase, liveOutput], [naturalDatabase, naturalOutput]] as const) {
+      const modes = [
+        { mode: "live", heap: ["--max-old-space-size=256", "--expose-gc"], env: { PHAROS_RESOURCE_INSTRUMENTATION: "1" } },
+        { mode: "hard-cap", heap: ["--max-old-space-size=128"], env: {} },
+      ] as const;
+      const fixtures = modes.map(({ mode, heap, env }) => {
+        const name = `${mode}-${run}`;
+        const database = resolve(directory, `${name}.sqlite`);
+        const output = resolve(directory, `${name}.ndjson`);
         copyFileSync(fixturePath, database);
         writeFileSync(output, "");
-      }
+        return { mode, name, database, output, heap, env };
+      });
       // One measured bundle, two heap envelopes; the natural child's probe hook is inert.
-      const outcomes = await Promise.allSettled([
-        child(live.outfile, { PHAROS_RESOURCE_DATABASE: liveDatabase, PHAROS_RESOURCE_OUTPUT: liveOutput, PHAROS_RESOURCE_PROFILE: profile, PHAROS_RESOURCE_CYCLES: String(publicationCycles), PHAROS_RESOURCE_INSTRUMENTATION: "1" }, ["--max-old-space-size=256", "--expose-gc"], `live-${run}`),
-        child(live.outfile, { PHAROS_RESOURCE_DATABASE: naturalDatabase, PHAROS_RESOURCE_OUTPUT: naturalOutput, PHAROS_RESOURCE_PROFILE: profile, PHAROS_RESOURCE_CYCLES: String(publicationCycles) }, ["--max-old-space-size=128"], `hard-cap-${run}`),
-      ]);
+      const outcomes = await Promise.allSettled(fixtures.map(async ({ mode, name, database, output, heap, env }) => ({
+        mode, name, database, output,
+        result: await child(live.outfile, {
+          PHAROS_RESOURCE_DATABASE: database, PHAROS_RESOURCE_OUTPUT: output,
+          PHAROS_RESOURCE_PROFILE: profile, PHAROS_RESOURCE_CYCLES: cyclesEnv, ...env,
+        }, [...heap], name),
+      })));
       for (const outcome of outcomes) if (outcome.status === "rejected") throw outcome.reason;
-      const [liveResult, naturalResult] = outcomes.map((outcome) => (outcome as PromiseFulfilledResult<ChildResult>).value);
-      for (const [mode, result, output] of [["live", liveResult, liveOutput], ["hard-cap", naturalResult, naturalOutput]] as const) {
+      for (const outcome of outcomes) {
+        if (outcome.status !== "fulfilled") continue;
+        const { mode, name, database, output, result } = outcome.value;
         let samples: ResourceSample[] = [];
         try { samples = readFileSync(output, "utf8").trim().split("\n").filter(Boolean).map((line) => SampleSchema.parse(JSON.parse(line))); }
         catch (error) { result.reasons.push({ reason: "protocol-fault", detail: String(error) }); }
@@ -431,10 +475,10 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
         entry.violations.push(...result.reasons.map((reason) => ({ ...reason, mode })));
         flush();
         if (result.status === 0) {
-          const check = await child(setup.outfile, { PHAROS_RESOURCE_DATABASE: mode === "live" ? liveDatabase : naturalDatabase, PHAROS_RESOURCE_MANIFEST: fixtureManifest, PHAROS_RESOURCE_ACTION: "inspect", PHAROS_RESOURCE_CYCLES: String(publicationCycles) }, ["--max-old-space-size=512"], `${mode}-${run}-correctness`);
+          const check = await runFixture(database, "inspect", `${name}-correctness`);
           if (!check.reasons.length) {
             try {
-              const lines = readFileSync(resolve(directory, `${mode}-${run}-correctness.stdout`), "utf8").trim().split("\n");
+              const lines = readFileSync(resolve(directory, `${name}-correctness.stdout`), "utf8").trim().split("\n");
               const correctness = JSON.parse(lines[lines.length - 1]);
               (entry[mode] as ModeResult & { correctness?: unknown }).correctness = correctness;
             } catch (error) { entry.violations.push({ reason: "correctness-protocol-fault", mode, detail: String(error) }); }

@@ -28,6 +28,14 @@ import {
 import { createRuntimeGapVerdict } from "../safety-score-v9/fact-set-context";
 import { createReportCardEvidenceJournalV1 } from "@shared/lib/report-card-evidence-journal";
 import { captureReservePipelineGaps } from "../safety-score-v9/capture";
+
+function inputIdentity(input: Pick<NativeSafetyScoreV9Input, "methodologyVersion" | "baseInputGenerationId" | "sourceGeneration">) {
+  return buildSafetyScoreV9InputIdentity({
+    methodologyVersion: input.methodologyVersion, baseInputGenerationId: input.baseInputGenerationId,
+    publicationGenerationId: input.sourceGeneration,
+  });
+}
+
 const CLOCK_SEC = 1_783_891_200;
 const DEX_UPDATED_AT = 1_783_891_100;
 const SOURCE_GENERATION = `report-cards:${SAFETY_SCORE_METHODOLOGY_VERSION}:${CLOCK_SEC}`;
@@ -168,11 +176,7 @@ describe("native Safety Score V9 input", () => {
   });
   it("rejects independently mismatched writer identities", async () => {
     const input = nativeInput();
-    const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: input.methodologyVersion,
-      baseInputGenerationId: input.baseInputGenerationId,
-      publicationGenerationId: input.sourceGeneration,
-    });
+    const identity = inputIdentity(input);
     for (const change of [
       { methodologyVersion: "9.0" },
       { baseInputGenerationId: `report-cards-input:v1:${"f".repeat(64)}` },
@@ -185,11 +189,7 @@ describe("native Safety Score V9 input", () => {
 
   it("rejects reader envelope generation and identity disagreement", async () => {
     const input = nativeInput();
-    const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: input.methodologyVersion,
-      baseInputGenerationId: input.baseInputGenerationId,
-      publicationGenerationId: input.sourceGeneration,
-    });
+    const identity = inputIdentity(input);
     const envelope = JSON.parse((await buildNativeV9InputCacheEntry(input, identity)).value);
     await expect(parseNativeV9InputCacheArtifact(JSON.stringify({
       ...envelope, sourceGeneration: "another-publication",
@@ -209,11 +209,7 @@ describe("native Safety Score V9 input", () => {
         },
       },
     });
-    const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: input.methodologyVersion,
-      baseInputGenerationId: input.baseInputGenerationId,
-      publicationGenerationId: input.sourceGeneration,
-    });
+    const identity = inputIdentity(input);
     const enriched = {
       ...input,
       pegProvenanceById: {
@@ -231,11 +227,7 @@ describe("native Safety Score V9 input", () => {
 
   it("round-trips through the v2 envelope with a verified payload checksum", async () => {
     const input = nativeInput();
-    const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: input.methodologyVersion,
-      baseInputGenerationId: input.baseInputGenerationId,
-      publicationGenerationId: input.sourceGeneration,
-    });
+    const identity = inputIdentity(input);
 
     const entry = await buildNativeV9InputCacheEntry(input, identity);
     expect(entry.key).toBe(NATIVE_V9_INPUT_CACHE_KEY);
@@ -298,11 +290,7 @@ describe("native Safety Score V9 input", () => {
 
     it("preserves absent lender fields through normalization and the native cache round trip", async () => {
       const input = nativeInput();
-      const identity = buildSafetyScoreV9InputIdentity({
-        methodologyVersion: input.methodologyVersion,
-        baseInputGenerationId: input.baseInputGenerationId,
-        publicationGenerationId: input.sourceGeneration,
-      });
+      const identity = inputIdentity(input);
       const entry = await buildNativeV9InputCacheEntry(input, identity);
       const parsed = await parseSafetyScoreV9InputCacheValue(entry.value);
       expect(input).not.toHaveProperty("lenderCollateralBacking");

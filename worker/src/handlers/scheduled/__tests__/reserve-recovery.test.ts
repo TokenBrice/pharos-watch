@@ -59,6 +59,11 @@ vi.mock("../../../lib/reserve-producer-priority", async (importOriginal) => ({
 import { runFiveMinuteReserveRecoverySlot } from "../reserve-recovery";
 import { createDwellirNativeCapability } from "../../../lib/dwellir-native";
 
+const mockRecoveryClaim = () => mocks.claim.mockResolvedValue({
+  disposition: "claimed",
+  checkpoint: makeLiveReserveCheckpoint({ state: "recovering", invocationId: "recovery-poll", recoveryOwner: "recovery-poll" }),
+});
+
 const EMPTY_INSPECTION = {
   observedAt: 1_000,
   staleBefore: 880,
@@ -191,9 +196,7 @@ describe("reserve recovery mode", () => {
       else if (phase === "config") mocks.configRecovery.mockResolvedValue({ attempted: [], healed: [], failed: [], producerPriority: priority });
       else if (phase === "claim") mocks.claim.mockResolvedValue({ disposition: "priority", producerPriority: priority });
       else {
-        mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: makeLiveReserveCheckpoint({
-          state: "recovering", invocationId: "recovery-poll", recoveryOwner: "recovery-poll",
-        }) });
+        mockRecoveryClaim();
         mocks.priority.mockResolvedValueOnce(null);
         if (phase === "post-claim") mocks.priority.mockResolvedValueOnce(priority);
         else {
@@ -239,9 +242,7 @@ describe("reserve recovery mode", () => {
   });
 
   it.each([null, "current-slot-unfinished"])("does not renew waiting after live proof disappears: %s", async (condition) => {
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: makeLiveReserveCheckpoint({
-      state: "recovering", invocationId: "recovery-poll", recoveryOwner: "recovery-poll",
-    }) });
+    mockRecoveryClaim();
     mocks.priority.mockResolvedValueOnce(null).mockResolvedValueOnce(null)
       .mockResolvedValueOnce(condition ? {
         reason: "producer-slot-priority", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000,
@@ -402,9 +403,7 @@ describe("reserve recovery mode", () => {
 
   it.each(["current-slot-unfinished", "next-slot-lookahead", "producer-slot-live"])("keeps config repair outside a claimed cohort's budget when %s defers it", async (condition) => {
     mocks.configRecovery.mockResolvedValue({ attempted: ["coin"], healed: [], failed: ["coin"] });
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: makeLiveReserveCheckpoint({
-      state: "recovering", invocationId: "recovery-poll", recoveryOwner: "recovery-poll",
-    }) });
+    mockRecoveryClaim();
     mocks.priority.mockResolvedValueOnce(null).mockResolvedValueOnce({
       reason: "producer-slot-priority", scheduleKey: "fourHourlyReserveSync", slotStartedAt: 1000,
       observedAt: 1000, lookaheadSec: 1440, condition,
@@ -450,9 +449,7 @@ describe("reserve recovery mode", () => {
     [1, 0, true, "error"],
     [0, 1, true, "degraded"],
   ])("keeps unproven waiting or failed child work visible (%s/%s/%s)", async (errors, degraded, observedPriority, status) => {
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: makeLiveReserveCheckpoint({
-      state: "recovering", invocationId: "recovery-poll", recoveryOwner: "recovery-poll",
-    }) });
+    mockRecoveryClaim();
     mocks.runReserveSlot.mockResolvedValue({
       jobsErrored: errors, jobsDegraded: degraded, jobsSkipped: 1,
       jobs: [{ job: "sync-live-reserves", status: "skipped_neutral", reason: "producer-slot-priority" }],
@@ -556,9 +553,7 @@ describe("reserve recovery mode", () => {
   });
 
   it("reports bounded cohort continuation as normal work, not recovery degradation", async () => {
-    mocks.claim.mockResolvedValue({ disposition: "claimed", checkpoint: makeLiveReserveCheckpoint({
-      state: "recovering", invocationId: "recovery-poll", recoveryOwner: "recovery-poll",
-    }) });
+    mockRecoveryClaim();
     mocks.runReserveSlot.mockResolvedValue({
       jobsErrored: 0, jobsDegraded: 0, jobsSkipped: 0, jobsNeutralSkipped: 2,
       jobs: ["sync-redemption-backstops", "cron-sentinel"].map((job) => ({

@@ -31,6 +31,28 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { getPublishableNonOnchainCoverageIds } from "../yield-sync/health-policy";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
 
+const mockSdaiRate = () => mockFetch([
+  {
+    match: "rpc.example/eth",
+    respond: makeEthereumRpcHandler({
+      selector: "0x07a2d13a",
+      value: "0x" + BigInt("1050000000000000000").toString(16).padStart(64, "0"),
+    }),
+  },
+]);
+
+const makeSdaiHistoryDb = (nowSec: number) => makeYieldHistoryDb([
+  makeYieldHistoryRow({
+    stablecoin_id: "100",
+    source_key: "onchain:100",
+    recorded_at: nowSec - 8 * 86400,
+    is_best: 1,
+    apy: 5,
+    data_source: "onchain",
+    exchange_rate: 1.0,
+  }),
+], { createDb: yieldMockD1 });
+
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 afterEach(() => sqliteFixtures.closeAll());
 
@@ -343,17 +365,7 @@ describe("syncYieldData", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const onChainConfigs = addSdaiOnChainRate();
 
-    const db = makeYieldHistoryDb([
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "onchain:100",
-        recorded_at: nowSec - 8 * 86400,
-        is_best: 1,
-        apy: 5,
-        data_source: "onchain",
-        exchange_rate: 1.0,
-      }),
-    ], { createDb: yieldMockD1 });
+    const db = makeSdaiHistoryDb(nowSec);
 
     installYieldCacheReader(vi.mocked(getCache), {
       risk_free_rate: healthyRiskFreeRateCacheRow(4, Math.floor(Date.now() / 1000)),
@@ -363,15 +375,7 @@ describe("syncYieldData", () => {
     const testChainRpcs = makeEthereumRpcMap();
     vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
 
-    mockFetch([
-      {
-        match: "rpc.example/eth",
-        respond: makeEthereumRpcHandler({
-          selector: "0x07a2d13a",
-          value: "0x" + BigInt("1050000000000000000").toString(16).padStart(64, "0"),
-        }),
-      },
-    ]);
+    mockSdaiRate();
     await syncYieldData(db, undefined, testChainRpcs);
 
     const onChainRow = findPublishedYieldRow(db, "100", (row) => row.data_source === "onchain");
@@ -475,17 +479,7 @@ describe("syncYieldData", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const onChainConfigs = addSdaiOnChainRate();
 
-    const db = makeYieldHistoryDb([
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "onchain:100",
-        recorded_at: nowSec - 8 * 86400,
-        is_best: 1,
-        apy: 5,
-        data_source: "onchain",
-        exchange_rate: 1.0,
-      }),
-    ], { createDb: yieldMockD1 });
+    const db = makeSdaiHistoryDb(nowSec);
 
     installYieldCacheReader(vi.mocked(getCache), {
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
@@ -533,17 +527,7 @@ describe("syncYieldData", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const onChainConfigs = addSdaiOnChainRate();
 
-    const db = makeYieldHistoryDb([
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "onchain:100",
-        recorded_at: nowSec - 8 * 86400,
-        is_best: 1,
-        apy: 5,
-        data_source: "onchain",
-        exchange_rate: 1.0,
-      }),
-    ], { createDb: yieldMockD1 });
+    const db = makeSdaiHistoryDb(nowSec);
 
     installYieldCacheReader(vi.mocked(getCache), {
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
@@ -599,17 +583,7 @@ describe("syncYieldData", () => {
     const nowSec = Math.floor(Date.now() / 1000);
     const onChainConfigs = addSdaiOnChainRate();
 
-    const db = makeYieldHistoryDb([
-      makeYieldHistoryRow({
-        stablecoin_id: "100",
-        source_key: "onchain:100",
-        recorded_at: nowSec - 8 * 86400,
-        is_best: 1,
-        apy: 5,
-        data_source: "onchain",
-        exchange_rate: 1.0,
-      }),
-    ], { createDb: yieldMockD1 });
+    const db = makeSdaiHistoryDb(nowSec);
 
     installYieldCacheReader(vi.mocked(getCache), {
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
@@ -672,15 +646,7 @@ describe("syncYieldData", () => {
     vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
     const testChainRpcs = makeEthereumRpcMap();
     vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
-    mockFetch([
-      {
-        match: "rpc.example/eth",
-        respond: makeEthereumRpcHandler({
-          selector: "0x07a2d13a",
-          value: "0x" + BigInt("1050000000000000000").toString(16).padStart(64, "0"),
-        }),
-      },
-    ]);
+    mockSdaiRate();
     const result = await syncYieldData(db, undefined, testChainRpcs);
 
     const onChainRow = findPublishedYieldRow(db, "100", (row) => row.source_key === "onchain:100");
@@ -798,15 +764,7 @@ describe("syncYieldData", () => {
     vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
     const testChainRpcs = makeEthereumRpcMap();
     vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
-    mockFetch([
-      {
-        match: "rpc.example/eth",
-        respond: makeEthereumRpcHandler({
-          selector: "0x07a2d13a",
-          value: "0x" + BigInt("1050000000000000000").toString(16).padStart(64, "0"),
-        }),
-      },
-    ]);
+    mockSdaiRate();
     await syncYieldData(db, undefined, testChainRpcs);
 
     const onChainRow = findPublishedYieldRow(db, "100", (row) => row.source_key === "onchain:100");

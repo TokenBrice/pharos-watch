@@ -94,6 +94,11 @@ const runBenchmarks = () => fetchTbillRate(db, undefined, BANXICO_TEST_ENV);
 function runMetadata(result: { metadata?: string }) {
   return JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
 }
+async function runBenchmarksWithMetadata() {
+  const result = await runBenchmarks();
+  return { result, metadata: runMetadata(result) };
+}
+
 const GBP_RETAINED_FALLBACK_STREAK_CACHE_KEY = "fetch-tbill-rate:gbp-retained-fallback-streak";
 
 // Freeze Date so fixture age cannot silently reroute the SONIA fallback.
@@ -209,8 +214,7 @@ describe("fetchTbillRate", () => {
     const calls: string[] = [];
     mockTbillByUrl({}, calls);
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     expect(metadata.fallbackMode).toContain("usd:circuit-open");
@@ -234,8 +238,7 @@ describe("fetchTbillRate", () => {
   it("returns ok from benchmark feeds", async () => {
     mockTbillByUrl();
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     const requests = vi.mocked(fetchWithRetry).mock.calls;
     const requestOptions = (part: string) => {
       const request = requests.find(([url]) => String(url).includes(part));
@@ -318,8 +321,7 @@ describe("fetchTbillRate", () => {
         `23-Jun-2026,4.35,,4.36\n24-Jun-2026,${target},,4.36\n`, { status: 200 },
       ),
     });
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     expect(result.status).toBe("ok");
     expect(metadata).toMatchObject({ audSource: source, audRate: rate, fallbackMode: null });
     const expected = {
@@ -392,8 +394,7 @@ describe("fetchTbillRate", () => {
           : "observation_date,IUDZOS2_20260623\n2026-03-25,100\n2026-06-23,101\n");
       },
     });
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     expect(result.status).toBe("ok");
     expect(metadata).toMatchObject({ gbpSource: "alfred-sonia-compounded-index", gbpRecordDate: recordDate,
       gbpResponseResolvedProvider: "alfred-sonia-compounded-index", fallbackMode: null });
@@ -426,8 +427,7 @@ describe("fetchTbillRate", () => {
         ? new Response("observation_date,IUDZOS2_20990401\n2099-01-01,100\n2099-04-01,101\n") : null,
       "bankofengland.co.uk": new Response(BOE_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET),
     });
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     expect(result.status).toBe("ok");
     expect(metadata).toMatchObject({ gbpSource: "boe-sonia-compounded-index", gbpRecordDate: "2026-04-01" });
     expect(metadata.gbpRate).toBeCloseTo(4.05556, 5);
@@ -448,8 +448,7 @@ describe("fetchTbillRate", () => {
       risk_free_rates: previousRiskFreeRatesCacheWithGbp(),
     });
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     expect(metadata.fallbackMode).toBe("gbp:gbp-sonia-compounded-index-failed-retained");
@@ -559,8 +558,7 @@ describe("fetchTbillRate", () => {
       },
     });
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("ok");
     expect(metadata).toMatchObject({
@@ -597,8 +595,7 @@ describe("fetchTbillRate", () => {
     const firstGeneration = cacheWritePayload("risk_free_rates").generationId;
     mockTbillByUrl();
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { metadata } = await runBenchmarksWithMetadata();
 
     expect(metadata).toMatchObject({
       gbpFreshPublicationStreak: 2,
@@ -779,8 +776,7 @@ describe("fetchTbillRate", () => {
       "home.treasury.gov": new Response(TREASURY_XML_SNIPPET),
     });
     if (kind === "drift") installBaselineUsdCache();
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     expect(result.status).toBe("ok");
     expect(metadata).toMatchObject({ usdSource: "treasury-yield-xml", usdRate: 3.72, fallbackMode: null });
     expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:USD", true);
@@ -798,8 +794,7 @@ describe("fetchTbillRate", () => {
       "markets.newyorkfed.org": null,
     });
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("ok");
     expect(metadata.fallbackMode).toBeNull();
@@ -848,8 +843,7 @@ describe("fetchTbillRate", () => {
       CHF: null,
     }, 1774393200);
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     expect(metadata.eurSource).toBe("ecb-estr-3m");
@@ -887,8 +881,7 @@ describe("fetchTbillRate", () => {
       }),
     }, observedAt);
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     const retained = {
       rate: retainedRate,
       recordDate: "2026-06-23",
@@ -993,8 +986,7 @@ describe("fetchTbillRate", () => {
     mockTbillByUrl({
       "api.bcb.gov.br": url => url.includes("sgs.1178/") ? Response.json([{ data, valor: "13.65" }]) : null,
     });
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { metadata } = await runBenchmarksWithMetadata();
     expect((metadata.brlResponseAttempts as unknown[])[1]).toMatchObject({ parsed: true, failure });
     expect(writtenBenchmarks().BRL).toMatchObject({
       source: "bcb-selic-1178", recordDate: "2026-06-23", fetchedAt: observedAt,
@@ -1034,8 +1026,7 @@ describe("fetchTbillRate", () => {
     mockTbillByUrl({
       "api.bcb.gov.br": new Response(bcbFixtures.html, { headers: { "Content-Type": `${mime}; charset=utf-8` } }),
     });
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
     expect(metadata.brlResponseAttempts).toHaveLength(2);
     for (const attempt of metadata.brlResponseAttempts as unknown[]) {
       expect(attempt).toMatchObject({ failure: "html-body", contentType: mime.slice(0, 100) });
@@ -1073,8 +1064,7 @@ describe("fetchTbillRate", () => {
       }),
     }, 1774479600);
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     expect(metadata.chfSource).toBe("six-sar3mc");
@@ -1100,8 +1090,7 @@ describe("fetchTbillRate", () => {
       MXN: null,
     }, 1774479600);
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     expect(metadata.usdEffrSource).toBe("fred-dff");
@@ -1124,8 +1113,7 @@ describe("fetchTbillRate", () => {
     }
     mockUnavailableTbillByUrl();
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     const reasons = "usd:all-sources-failed,usd_effr:usd-effr-sources-failed,eur:ecb-failed,chf:six-saron-failed,gbp:gbp-sonia-compounded-index-failed,jpy:jpy-call-rate-failed,mxn:banxico-cetes-failed,brl:bcb-selic-failed,aud:aud-cash-rate-failed,cad:boc-corra-failed,rub:cbr-key-rate-failed,try:cbrt-tlref-failed";
@@ -1184,8 +1172,7 @@ describe("fetchTbillRate", () => {
       }, consecutive ? 1773104400 : 1773100800),
     });
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { result, metadata } = await runBenchmarksWithMetadata();
 
     expect(result.status).toBe("degraded");
     expect(metadata.fallbackMode).toBe(
@@ -1595,8 +1582,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       "id=DFF": new Response("DATE,DFF\n2026-03-01,9.99\n", { status: 200 }),
     });
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { metadata } = await runBenchmarksWithMetadata();
 
     expect(metadata.usdEffrRate).toBe(4.31);
     expect(String(metadata.fallbackMode)).toContain("usd_effr:usd-effr-sources-failed-retained");
@@ -1629,8 +1615,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
       source: "ecb-estr-3m",
     });
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { metadata } = await runBenchmarksWithMetadata();
 
     expect(metadata.registryCacheState).toBe("invalid");
     expect(metadata.registryCacheWrite).toBe("skipped-unreadable-cache");
@@ -1646,8 +1631,7 @@ describe("fetchTbillRate — benchmark observation guard and registry integrity"
     vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
     mockUnavailableTbillByUrl();
 
-    const result = await runBenchmarks();
-    const metadata = runMetadata(result);
+    const { metadata } = await runBenchmarksWithMetadata();
 
     expect(metadata.registryCacheState).toBe("invalid");
     expect(metadata.registryCacheWrite).toBe("skipped-unreadable-cache");

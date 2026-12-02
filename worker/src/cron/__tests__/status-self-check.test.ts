@@ -72,6 +72,10 @@ const updateDiscrepancyObservationMock = vi.fn(async () => ({
   consecutiveProbeFailures: 0 as number | null,
   persistenceSucceeded: true,
 }));
+
+const mockProbeFailures = (consecutiveProbeFailures: number) => updateDiscrepancyObservationMock.mockResolvedValueOnce({
+  consecutiveDivergent: 0, consecutiveProbeFailures, persistenceSucceeded: true,
+});
 const HELD = { since: 1, confirmedAt: null, sections: [], expired: true };
 function buildRawStatus(rawOverallStatus = "healthy", freshnessDiagnostics: Array<Record<string, unknown>> = []) {
   return { rawOverallStatus, dbHealthy: true, evidenceReadFailures: [] as string[], sectionErrors: {}, confidence: 1, causes: { overall: [] }, freshnessDiagnostics };
@@ -602,11 +606,7 @@ describe("runStatusSelfCheck", () => {
       effectiveStatus: "degraded",
       persistenceSucceeded: true,
     });
-    updateDiscrepancyObservationMock.mockResolvedValueOnce({
-      consecutiveDivergent: 0,
-      consecutiveProbeFailures: 1,
-      persistenceSucceeded: true,
-    });
+    mockProbeFailures(1);
 
     const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
@@ -777,11 +777,7 @@ describe("runStatusSelfCheck", () => {
       probeAgeSeconds: 0,
       consecutiveDivergent: streak,
     }));
-    updateDiscrepancyObservationMock.mockResolvedValueOnce({
-      consecutiveDivergent: 0,
-      consecutiveProbeFailures: 0,
-      persistenceSucceeded: true,
-    });
+    mockProbeFailures(0);
 
     const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "secret" });
     const metadata = JSON.parse(result.metadata ?? "{}") as {
@@ -803,11 +799,7 @@ describe("runStatusSelfCheck", () => {
       .mockResolvedValueOnce(new Response("{}", { status: 503 }))
       .mockResolvedValueOnce(new Response("{}", { status: 200 }));
     mockNoDivergence();
-    updateDiscrepancyObservationMock.mockResolvedValueOnce({
-      consecutiveDivergent: 0,
-      consecutiveProbeFailures: 3,
-      persistenceSucceeded: true,
-    });
+    mockProbeFailures(3);
 
     const result = await runStatusSelfCheck({} as D1Database, { selfUrl: "https://staging.api.pharos.watch" });
     const metadata = JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
@@ -992,11 +984,7 @@ describe("runStatusSelfCheck", () => {
       buildProbeResponse(input, "healthy", init, { body: {}, status: 503 }),
     );
     mockNoDivergence();
-    updateDiscrepancyObservationMock.mockResolvedValueOnce({
-      consecutiveDivergent: 0,
-      consecutiveProbeFailures: 3,
-      persistenceSucceeded: true,
-    });
+    mockProbeFailures(3);
 
     const result = await runStatusSelfCheck({} as D1Database, {
       selfUrl: "https://api.pharos.watch",

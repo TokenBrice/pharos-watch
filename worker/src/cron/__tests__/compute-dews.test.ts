@@ -85,6 +85,12 @@ import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { resolveCronTimeoutBudget } from "../../lib/cron-timeouts";
 import { DEWS_YIELD_RANKINGS_RETENTION_BUDGET_SEC } from "../../lib/dews/source-state/budgets";
 import { DEWS_STABLECOINS_FRESHNESS_BUDGET_SEC } from "../../lib/dews/input-assembly";
+
+const usdtSupplyHistory = () => ({
+  id: "usdt-tether", symbol: "USDT", pegType: "peggedUSD", price: 1, priceConfidence: "high",
+  circulating: { peggedUSD: 100_000_000 },
+  circulatingPrevDay: { peggedUSD: 99_000_000 }, circulatingPrevWeek: { peggedUSD: 98_000_000 },
+});
 const sqliteFixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
   sqliteFixtures.closeAll();
@@ -284,16 +290,7 @@ describe("computeAndStoreDEWS", () => {
       return {
         value: JSON.stringify({
           peggedAssets: [
-            {
-              id: "usdt-tether",
-              symbol: "USDT",
-              pegType: "peggedUSD",
-              price: 1,
-              priceConfidence: "high",
-              circulating: { peggedUSD: 100_000_000 },
-              circulatingPrevDay: { peggedUSD: 99_000_000 },
-              circulatingPrevWeek: { peggedUSD: 98_000_000 },
-            },
+            usdtSupplyHistory(),
             {
               id: "bfusd-binance",
               symbol: "BFUSD",
@@ -912,16 +909,7 @@ describe("computeAndStoreDEWS", () => {
       return {
         value: JSON.stringify({
           peggedAssets: [
-            {
-              id: "usdt-tether",
-              symbol: "USDT",
-              pegType: "peggedUSD",
-              price: 1,
-              priceConfidence: "high",
-              circulating: { peggedUSD: 100_000_000 },
-              circulatingPrevDay: { peggedUSD: 99_000_000 },
-              circulatingPrevWeek: { peggedUSD: 98_000_000 },
-            },
+            usdtSupplyHistory(),
           ],
         }),
         updatedAt: Math.floor(Date.now() / 1000),
@@ -1335,16 +1323,7 @@ describe("computeAndStoreDEWS", () => {
       return {
         value: JSON.stringify({
           peggedAssets: [
-            {
-              id: "usdt-tether",
-              symbol: "USDT",
-              pegType: "peggedUSD",
-              price: 1,
-              priceConfidence: "high",
-              circulating: { peggedUSD: 100_000_000 },
-              circulatingPrevDay: { peggedUSD: 99_000_000 },
-              circulatingPrevWeek: { peggedUSD: 98_000_000 },
-            },
+            usdtSupplyHistory(),
             {
               id: "pyusd-paypal",
               symbol: "PYUSD",
@@ -1388,16 +1367,7 @@ describe("computeAndStoreDEWS", () => {
       return {
         value: JSON.stringify({
           peggedAssets: [
-            {
-              id: "usdt-tether",
-              symbol: "USDT",
-              pegType: "peggedUSD",
-              price: 1,
-              priceConfidence: "high",
-              circulating: { peggedUSD: 100_000_000 },
-              circulatingPrevDay: { peggedUSD: 99_000_000 },
-              circulatingPrevWeek: { peggedUSD: 98_000_000 },
-            },
+            usdtSupplyHistory(),
             {
               id: "pyusd-paypal",
               symbol: "PYUSD",

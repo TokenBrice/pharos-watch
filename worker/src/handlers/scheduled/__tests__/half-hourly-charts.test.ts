@@ -73,6 +73,14 @@ function runtime(dbOverride?: D1Database): ScheduledRuntimeContext {
   });
 }
 
+function expectPreparedGeneration(scheduledRuntime: ScheduledRuntimeContext, generationId: string, startedAt: number) {
+  expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledWith(
+    scheduledRuntime.db, expect.any(AbortSignal), generationId,
+    scheduledRuntime.chainRpcs, scheduledRuntime.env.CF_VERSION_METADATA, scheduledRuntime.deadline,
+    scheduledRuntime.dwellirNative, startedAt,
+  );
+}
+
 function dexGenerationRows(updatedAt: number) {
   return ACTIVE_STABLECOINS.map((coin) => ({
     stablecoin_id: coin.id,
@@ -175,12 +183,7 @@ describe("half-hourly charts scheduling", () => {
       }),
     );
     expect(mocks.runCronSentinel).toHaveBeenCalledOnce();
-    expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledWith(
-      scheduledRuntime.db, expect.any(AbortSignal), "dex-liquidity-recovered",
-      scheduledRuntime.chainRpcs, scheduledRuntime.env.CF_VERSION_METADATA, scheduledRuntime.deadline,
-      scheduledRuntime.dwellirNative,
-      900,
-    );
+    expectPreparedGeneration(scheduledRuntime, "dex-liquidity-recovered", 900);
   });
 
   it("skips V9 input after a DEX failure while keeping charts independent", async () => {
@@ -354,16 +357,7 @@ describe("half-hourly charts scheduling", () => {
 
     await runHalfHourlyChartsSlot(scheduledRuntime);
 
-    expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledWith(
-      scheduledRuntime.db,
-      expect.any(AbortSignal),
-      "dex-liquidity-123",
-      scheduledRuntime.chainRpcs,
-      scheduledRuntime.env.CF_VERSION_METADATA,
-      scheduledRuntime.deadline,
-      scheduledRuntime.dwellirNative,
-      900,
-    );
+    expectPreparedGeneration(scheduledRuntime, "dex-liquidity-123", 900);
     expect(mocks.syncStablecoinCharts).toHaveBeenCalled();
     expect(mocks.runCronSentinel).toHaveBeenCalledWith(scheduledRuntime.db, {
       mode: "turnover", repairRunnerEnabled: true, mintBurnDisabledIds: [], mintBurnDisabledSymbols: [],
@@ -459,16 +453,7 @@ describe("half-hourly charts scheduling", () => {
 
     await runHalfHourlyChartsSlot(scheduledRuntime);
 
-    expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledWith(
-      scheduledRuntime.db,
-      expect.any(AbortSignal),
-      "dex-liquidity-current",
-      scheduledRuntime.chainRpcs,
-      scheduledRuntime.env.CF_VERSION_METADATA,
-      scheduledRuntime.deadline,
-      scheduledRuntime.dwellirNative,
-      2_700,
-    );
+    expectPreparedGeneration(scheduledRuntime, "dex-liquidity-current", 2_700);
     expect(jobMetadata(results, "prepare-safety-score-v9-input")).toEqual({
       dexGenerationId: "dex-liquidity-current", hourlyCaptureRecovery: state,
     });
@@ -602,12 +587,7 @@ describe("half-hourly charts scheduling", () => {
     await runHalfHourlyChartsSlot(scheduledRuntime);
     expect(order).toEqual(["reuse", "turnover", "prepare", "charts"]);
     expect(mocks.runCronSentinel).toHaveBeenCalledOnce();
-    expect(mocks.prepareSafetyScoreV9Input).toHaveBeenCalledWith(
-      scheduledRuntime.db, expect.any(AbortSignal), "dex-liquidity-late",
-      scheduledRuntime.chainRpcs, scheduledRuntime.env.CF_VERSION_METADATA, scheduledRuntime.deadline,
-      scheduledRuntime.dwellirNative,
-      2_700,
-    );
+    expectPreparedGeneration(scheduledRuntime, "dex-liquidity-late", 2_700);
   });
 
   it.each([

@@ -1,3 +1,4 @@
+import type { MockTableConfig } from "@shared/test-utils/mock-d1";
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, STATUS_ONCHAIN_FRESH_WINDOW_SEC, getActiveAssetServiceBreadthThreshold } from "@shared/lib/status-thresholds";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -23,6 +24,12 @@ import {
   buildCoverageRow,
   buildPriceCoverage,
 } from "./status.test-support";
+
+const USDT_CACHE_PAYLOAD = JSON.stringify({
+  peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
+});
+
+const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => fixtures.closeAll());
 
@@ -35,7 +42,7 @@ function fixtureMockD1(overrides: NonNullable<Parameters<typeof buildStatusD1Sce
       derived: [
         { match: "pharos:status-derived:mint-burn-24h", rows: [] },
         { match: "pharos:status-derived:mint-burn-first-hour-seek", rows: [] },
-        { match: "/* blacklist-gap-metrics-cache-read */", rows: [], first: null },
+        queryFirst("/* blacklist-gap-metrics-cache-read */", null),
         { match: "/* blacklist-gap-metrics-cache-write */", rows: [] },
       ],
     },
@@ -106,17 +113,17 @@ describe("handleStatus", () => {
             },
             ...(kind === "read-failed" ? { throwError: new Error("publication health unavailable") } : {}),
           },
-          { match: "SELECT (? - MAX(updated_at)) as age", rows: [], first: { age: 60 } },
+          queryFirst("SELECT (? - MAX(updated_at)) as age", { age: 60 }),
           // The bulk cache read above includes the DEX generation subquery;
           // these nulls describe only separate publication-ledger reads.
-          { match: "FROM dex_liquidity_publication_generations", rows: [], first: null },
-          { match: "FROM yield_publication_generations", rows: [], first: null },
+          queryFirst("FROM dex_liquidity_publication_generations", null),
+          queryFirst("FROM yield_publication_generations", null),
           // The aggregate contains SELECT 1 in its mirror filter; do not let
           // the DB sentinel stand in for an actual, complete gap observation.
-          { match: "blacklist-gap-aggregate", rows: [], first: {
+          queryFirst("blacklist-gap-aggregate", {
             total: 0, missing: 0, missing_recent: 0, oldest_gap_age_sec: null,
             never_attempted: 0, repeated_failures: 0, unrecoverable: 0,
-          } },
+          }),
         ],
       });
       const assessment = await assessPublicHealth(db, now);
@@ -158,16 +165,14 @@ describe("handleStatus", () => {
 
   it("marks on-chain monitor unavailable instead of forcing stale data quality", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const db = fixtureMockD1([
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
+      queryFirst("blacklist_events", { total: 0, missing: 0 }),
       // Latest on-chain update is too old -> monitor unavailable.
-      { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },
+      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
     ]);
 
     const res = await adminStatus(db);
@@ -247,11 +252,11 @@ describe("handleStatus", () => {
           ...fxRatesCacheRows(now - 60),
         ],
       },
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
       { match: "cron_runs", rows: cronRows },
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
+      queryFirst("blacklist_events", { total: 0, missing: 0 }),
       {
         match: "MAX(updated_at) as latest",
         matchBinds: [onchainActiveWindowStart],
@@ -308,9 +313,7 @@ describe("handleStatus", () => {
 
   it("keeps availability degraded and emits FX fallback causes when usable FX sync is fresh but source data is old", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const jobs = Object.keys(fixtureCRON_INTERVALS);
     const cronRows = [
       ...jobs.map((job) => makeCronRow(job, "ok", 30)),
@@ -342,11 +345,11 @@ describe("handleStatus", () => {
           },
         ],
       },
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
       { match: "cron_runs", rows: cronRows },
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },
+      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
     ]);
 
     const res = await adminStatus(db);
@@ -374,9 +377,7 @@ describe("handleStatus", () => {
     ["degraded", null, "stale", "mint_burn_public_stale", "critical"],
   ] as const)("grades mint/burn run %s with success age %s as %s", async (runStatus, successAgeSec, expectedStatus, causeCode, severity) => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const cronRows = Object.keys(fixtureCRON_INTERVALS).map((job) =>
       makeCronRow(job, job === "sync-mint-burn" ? runStatus : "ok", 60),
     );
@@ -390,7 +391,7 @@ describe("handleStatus", () => {
     { match: "as started_at FROM cron_runs WHERE job = ?", matchBinds: ["sync-mint-burn"], rows: [], first: { started_at: successAgeSec == null ? null : now - successAgeSec } },
     { match: "cron_runs", rows: cronRows },
     stablecoinsCacheRow(stablecoinsCache, now),
-    { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },], true);
+    queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),], true);
 
     const res = await adminStatus(db);
     const body = (await res.json()) as {
@@ -409,9 +410,7 @@ describe("handleStatus", () => {
       ["circuit:live-reserves:ethena", "circuit:live-reserves:feusd-felix", "circuit:live-reserves:mtbill-midas"], "healthy", false],
   ] as const)("%s", async (_name, circuitKeys, expectedStatus, hasOpenCircuitCause) => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const cronRows = Object.keys(fixtureCRON_INTERVALS).map((job) => makeCronRow(job, "ok", 60));
     const openCircuitValue = (openedAt: number) =>
       JSON.stringify({
@@ -431,7 +430,7 @@ describe("handleStatus", () => {
       ],
     },
     stablecoinsCacheRow(stablecoinsCache, now),
-    { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },], true);
+    queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),], true);
 
     const res = await adminStatus(db);
     const body = (await res.json()) as {
@@ -445,15 +444,13 @@ describe("handleStatus", () => {
 
   it("keeps data quality healthy when blacklist gaps are low-ratio and not recent", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const db = fixtureMockD1([
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "blacklist_events", rows: [], first: { total: 20000, missing: 40, missing_recent: 0 } },
-      { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },
+      queryFirst("blacklist_events", { total: 20000, missing: 40, missing_recent: 0 }),
+      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
     ]);
 
     const res = await adminStatus(db);
@@ -469,15 +466,13 @@ describe("handleStatus", () => {
 
   it("keeps data quality healthy for an isolated recent blacklist amount gap", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const db = fixtureMockD1([
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "blacklist_events", rows: [], first: { total: 16000, missing: 1, missing_recent: 1 } },
-      { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },
+      queryFirst("blacklist_events", { total: 16000, missing: 1, missing_recent: 1 }),
+      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
     ]);
 
     const res = await adminStatus(db);
@@ -495,14 +490,12 @@ describe("handleStatus", () => {
 
   it("keeps queued proof catch-up info-only without changing published gap measurements", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const db = fixtureMockD1([
-      { match: "dex_liquidity", rows: [], first: { age: 60 } },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("dex_liquidity", { age: 60 }),
+      queryFirst("yield_data", { age: 60 }),
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "blacklist-gap-aggregate", rows: [], first: { total: 100, missing: 5, missing_recent: 0, classification_missing: 0, classification_watch: 5 } },
+      queryFirst("blacklist-gap-aggregate", { total: 100, missing: 5, missing_recent: 0, classification_missing: 0, classification_watch: 5 }),
     ]);
     const request = fixtureMakeApiRequest("/api/status", { adminKey: "secret-key" });
     const response = await handleStatus({ db, trustedAdmin: true, request });
@@ -584,9 +577,7 @@ describe("handleStatus", () => {
 
   it("surfaces cache freshness query failures as availability causes", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const stablecoinsCache = JSON.stringify({
-      peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1.0, circulating: { peggedUSD: 100_000_000 } }],
-    });
+    const stablecoinsCache = USDT_CACHE_PAYLOAD;
     const db = fixtureMockD1([
       {
         match: "cache WHERE key IN",
@@ -598,12 +589,12 @@ describe("handleStatus", () => {
         ],
       },
       { match: "dex_liquidity", rows: [], throwError: new Error("dex freshness failed") },
-      { match: "yield_data", rows: [], first: { age: 60 } },
+      queryFirst("yield_data", { age: 60 }),
       { match: "GROUP BY job", rows: [{ job: "sync-dex-liquidity", started_at: now - 300 }] },
       { match: "UNION ALL", rows: [], throwError: new Error("cron history unavailable") },
       stablecoinsCacheRow(stablecoinsCache, now),
-      { match: "blacklist_events", rows: [], first: { total: 0, missing: 0 } },
-      { match: "MAX(updated_at) as latest", rows: [], first: { latest: now - 5 * 86400, tracked: 12 } },
+      queryFirst("blacklist_events", { total: 0, missing: 0 }),
+      queryFirst("MAX(updated_at) as latest", { latest: now - 5 * 86400, tracked: 12 }),
     ]);
 
     const res = await adminStatus(db);
@@ -866,14 +857,10 @@ describe("handleStatus", () => {
         // activate the monitor. Without the explicit match the default mock
         // returns null/0 and monitoring becomes "unavailable" instead of
         // "active", which short-circuits the low-sample cause path.
-        {
-          match: "SELECT MAX(updated_at) as latest",
-          rows: [],
-          first: { latest: now - 60, tracked: params.trackedCoins },
-        },
+        queryFirst("SELECT MAX(updated_at) as latest", { latest: now - 60, tracked: params.trackedCoins }),
         // Stale supply count — drives the `staleSupply > 0` condition that is
         // one of the two triggers for the low-sample cause.
-        { match: "HAVING latest_update", rows: [], first: { cnt: params.staleSupply } },
+        queryFirst("HAVING latest_update", { cnt: params.staleSupply }),
         // Divergence query — keep empty so the divergence branch is quiet.
         { match: "SUM(supply) as total_supply", rows: [] },
       ]);
@@ -911,13 +898,11 @@ describe("handleStatus", () => {
   describe("summary.transitionsLast24h", () => {
     function buildTransitionCountDb(transitionsLast24h: number | null) {
       const now = Math.floor(Date.now() / 1000);
-      const stablecoinsCache = JSON.stringify({
-        peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
-      });
+      const stablecoinsCache = USDT_CACHE_PAYLOAD;
       return fixtureMockD1([
         stablecoinsCacheRow(stablecoinsCache, now),
         // The new transitions-count query introduced by Workstream 5.
-        { match: "FROM status_transitions WHERE scope", rows: [], first: transitionsLast24h === null ? null : { cnt: transitionsLast24h } },
+        queryFirst("FROM status_transitions WHERE scope", transitionsLast24h === null ? null : { cnt: transitionsLast24h }),
       ]);
     }
 
@@ -953,12 +938,10 @@ describe("handleStatus", () => {
   // cron's own reconcile and dropping transitions.
   describe("handleStatus — read-only w.r.t. status_state", () => {
     function buildBaseStatusTables(now: number, stateRow: Record<string, unknown> | null) {
-      const stablecoinsCache = JSON.stringify({
-        peggedAssets: [{ id: "usdt-tether", symbol: "USDT", price: 1, circulating: { peggedUSD: 100_000_000 } }],
-      });
+      const stablecoinsCache = USDT_CACHE_PAYLOAD;
       return [
         stablecoinsCacheRow(stablecoinsCache, now),
-        { match: "FROM status_state", rows: [], first: stateRow },
+        queryFirst("FROM status_state", stateRow),
       ];
     }
 
