@@ -42,7 +42,7 @@
   },
   "oracleRisk": {
     "tier": "opaque-or-unknown",
-    "summary": "V3 alUSD uses USDC-denominated MYT collateral and liquidation at 95% LTV. The issuer explicitly identifies oracle-priced strategy losses as a possible liquidation trigger, so like-kind debt and collateral do not establish an oracleless mechanism. The current strategy-level valuation and fallback inventory across Ethereum, Optimism and Arbitrum remains unresolved; the distinct Base alUSDb is outside this review.",
+    "summary": "V3 alUSD uses USDC-denominated MYT collateral and liquidation at 95% LTV. The issuer explicitly identifies oracle-priced strategy losses as a possible liquidation trigger, so like-kind debt and collateral do not establish an oracleless mechanism. The current strategy-level valuation and fallback inventory across Ethereum, Optimism and Arbitrum remains unresolved; the distinct Base alUSDb is tracked separately as alusdb-alchemix.",
     "role": "collateral-pricing",
     "branchModel": "single-path",
     "branchApplicability": {

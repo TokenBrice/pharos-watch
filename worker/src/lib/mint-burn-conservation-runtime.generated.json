@@ -12,6 +12,15 @@
     },
     {
       "chainId": "base",
+      "stablecoinId": "alusdb-alchemix",
+      "address": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+      "decimals": 18,
+      "disposition": "admitted",
+      "eventSet": "transfer",
+      "invariant": "transfer-supply"
+    },
+    {
+      "chainId": "base",
       "stablecoinId": "ousd-open-standard",
       "address": "0xb2000000000000000000002feb517dfec7415344",
       "decimals": 6,

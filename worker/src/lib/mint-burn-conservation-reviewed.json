@@ -136,6 +136,131 @@
     },
     {
       "chainId": "base",
+      "stablecoinId": "alusdb-alchemix",
+      "address": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+      "decimals": 18,
+      "disposition": "admitted",
+      "unsupportedReason": null,
+      "eventSet": "transfer",
+      "invariant": "transfer-supply",
+      "identity": {
+        "explorerSourceUrl": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2",
+        "sourceVerified": true,
+        "contractName": "TransparentUpgradeableProxy -> CrossChainCanonicalAlchemicTokenV3 (AlchemicTokenV2Base, OpenZeppelin ERC20Upgradeable)",
+        "proxy": {
+          "isProxy": true,
+          "kind": "eip1967",
+          "implementation": "0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2",
+          "implementationSourceVerified": true,
+          "note": "At the pin the EIP-1967 implementation slot holds the Sourcify exact-match implementation and the admin slot holds ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4, whose owner() is the 3-of-7 admin Safe 0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401. The proxy bytecode itself has no Sourcify match; it holds no supply logic of its own."
+        },
+        "externalMatches": [
+          {
+            "source": "issuer",
+            "value": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+            "matches": true,
+            "detail": "https://docs.alchemix.fi/dev/contracts/base lists this address as alUSDb (synth) for the Mix USDC market on Base."
+          },
+          {
+            "source": "defillama",
+            "llamaId": 491,
+            "value": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+            "matches": true,
+            "detail": "DefiLlama 491 identifies Alchemix alUSDb with this Base address."
+          },
+          {
+            "source": "coingecko",
+            "geckoId": "alchemix-alusdb",
+            "value": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+            "matches": true,
+            "decimalPlace": 18
+          }
+        ],
+        "onChain": {
+          "block": 65076908,
+          "blockHash": "0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206",
+          "timestamp": 1796205757,
+          "decimals": 18,
+          "symbol": "alUSDb",
+          "name": "Alchemic USD Base",
+          "totalSupplyRaw": "1870555756103449448151532",
+          "hasCode": true
+        }
+      },
+      "supplyPaths": [
+        {
+          "function": "mint(address,uint256)",
+          "internal": "_mint",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "AlchemicTokenV2Base onlyWhitelisted and not paused; optional xERC20 minter limits only gate the amount. Inherited _mint increments _totalSupply and emits exactly one Transfer(address(0),recipient,amount); zero recipient reverts. Whitelisted minters at the pin are the V3 Alchemist and the admin Safe."
+        },
+        {
+          "function": "burn(uint256) / burnFrom(address,uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "CrossChainCanonicalAlchemicTokenV3 burns the caller's or an allowance-authorized account's tokens; _burn decrements _totalSupply and emits exactly one Transfer(account,address(0),amount)."
+        },
+        {
+          "function": "burnSelf(uint256) / burn(address,uint256)",
+          "internal": "_burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "Inherited AlchemicTokenV2Base burn paths use the same _burn and emit the single canonical Transfer to the zero address."
+        },
+        {
+          "function": "flashLoan(address,address,uint256,bytes)",
+          "internal": "_mint then _burn",
+          "emitsZeroTransfer": true,
+          "sameAmount": true,
+          "note": "ERC-3156 flash mint emits a mint Transfer and a burn Transfer of amount plus fee in the same transaction. maxFlashLoan(token) is 0 at the pin, so the path is currently disabled; the admin can raise it."
+        }
+      ],
+      "unpairedPaths": [],
+      "totalSupplyView": {
+        "isStoredSum": true,
+        "note": "Inherited OpenZeppelin ERC20Upgradeable totalSupply() returns stored _totalSupply; only _mint and _burn write it in the verified implementation and its inherited sources."
+      },
+      "zeroRecipientTransferReverts": true,
+      "zeroRecipientTransferBurns": false,
+      "identityIssue": null,
+      "notes": "Start block 50,552,482 (2026-08-28) is bounded by archive code empty at block 50,552,481 and present at 50,552,482, where deployer transaction 0x12b72266d039f56a9e84161b28f1df19bdae8159efd57cadd1a9ff09df2276ae mints 10 alUSDb to the admin Safe. Ordinary issuance is Alchemist borrowing; Transmuter claims and repayments burn through the same Transfer law. alUSDb has no bridge deployment, and no xERC20 bridge limits are relied on. This config covers Base issuance events only. Two disjoint 24-hour hash-pinned windows ending at the pin pass with zero residual; both contain mints only (9 and 3 logs), so burn pairing rests on the verified source.",
+      "windows": [
+        {
+          "fromBlock": 64644911,
+          "fromBlockHash": "0x29c96d3847d7a08c996dcda0b0f6ec70e4e1fdeab72955f392e2bcec06cf4fbc",
+          "fromTimestamp": 1796119357,
+          "toBlock": 65076908,
+          "toBlockHash": "0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206",
+          "toTimestamp": 1796205757,
+          "mintRaw": "36041058392319343900000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "36041058392319343900000",
+          "residualRaw": "0",
+          "logCount": 9,
+          "journalSha256": "1300ea42e0d79b7c18f2ab355ea16c315ea7cd9c655184fc3ce2dc46ddb9e477"
+        },
+        {
+          "fromBlock": 64212911,
+          "fromBlockHash": "0x220d0a5290ea6a1642c4ec4d67f0975f677ef6fd52b670df1231d7a43e57261e",
+          "fromTimestamp": 1796032957,
+          "toBlock": 64644911,
+          "toBlockHash": "0x29c96d3847d7a08c996dcda0b0f6ec70e4e1fdeab72955f392e2bcec06cf4fbc",
+          "toTimestamp": 1796119357,
+          "mintRaw": "590000000000000000000",
+          "burnRaw": "0",
+          "supplyDeltaRaw": "590000000000000000000",
+          "residualRaw": "0",
+          "logCount": 3,
+          "journalSha256": "1300ea42e0d79b7c18f2ab355ea16c315ea7cd9c655184fc3ce2dc46ddb9e477"
+        }
+      ],
+      "reviewedAt": "2026-12-02",
+      "reviewer": "Pharos alUSDb mint/burn source and pinned conservation review"
+    },
+    {
+      "chainId": "base",
       "stablecoinId": "ousd-open-standard",
       "address": "0xb2000000000000000000002feb517dfec7415344",
       "decimals": 6,

@@ -27,7 +27,7 @@ function makeSqliteD1(): SqliteD1 {
 
 function insertEvent(
   db: SqliteD1,
-  input: { id: string; stablecoinId: string; timestamp: number; amount?: number },
+  input: { id: string; stablecoinId: string; timestamp: number; amount?: number; chainId?: string },
 ): void {
   db.sqlite
     .prepare(
@@ -35,11 +35,12 @@ function insertEvent(
        (id, stablecoin_id, symbol, chain_id, direction, amount, amount_usd,
         counterparty, tx_hash, block_number, timestamp, explorer_tx_url,
         price_used, price_timestamp, price_source, burn_type, burn_review_reason, flow_type)
-       VALUES (?, ?, 'USDT', 'ethereum', 'mint', ?, NULL, NULL, ?, 1, ?, ?, NULL, NULL, NULL, NULL, NULL, 'standard')`,
+       VALUES (?, ?, 'USDT', ?, 'mint', ?, NULL, NULL, ?, 1, ?, ?, NULL, NULL, NULL, NULL, NULL, 'standard')`,
     )
     .run(
       input.id,
       input.stablecoinId,
+      input.chainId ?? "ethereum",
       input.amount ?? 100,
       `0x${input.id.padStart(64, "0")}`,
       input.timestamp,
@@ -545,6 +546,31 @@ describe("historical mint/burn price repair", () => {
       price_repair_status: "irreducible",
     });
     expect(String(row?.price_repair_reason)).toContain("no-valid-event-day-price");
+  });
+
+  it("never requests a contract chart for a DefiLlama contract-quote-excluded asset", async () => {
+    const db = makeSqliteD1();
+    const timestamp = 1_800_000_000;
+    insertEvent(db, { id: "event-alusdb", stablecoinId: "alusdb-alchemix", chainId: "base", timestamp });
+    insertEvent(db, { id: "event-usdt", stablecoinId: "usdt-tether", timestamp });
+    const loadCoinGecko = vi.fn<HistoricalMintPriceSourceLoader["loadCoinGecko"]>(
+      async () => ({ source: "cg", status: "empty", points: [] }),
+    );
+    const loadDefiLlama = vi.fn<HistoricalMintPriceSourceLoader["loadDefiLlama"]>(
+      async ({ source }) => ({ source, status: "empty", points: [] }),
+    );
+
+    await repairHistoricalMintBurnPrices(db, {
+      dryRun: true,
+      sourceLoader: { loadCoinGecko, loadDefiLlama },
+      nowSec: timestamp + DAY,
+    });
+
+    expect(loadCoinGecko.mock.calls.map(([input]) => input.meta.id).sort()).toEqual(["alusdb-alchemix", "usdt-tether"]);
+    const coinIds = loadDefiLlama.mock.calls.map(([input]) => input.coinId);
+    expect(coinIds).toContain("coingecko:alchemix-alusdb");
+    expect(coinIds.filter((id) => id.startsWith("base:"))).toEqual([]);
+    expect(coinIds.some((id) => id.startsWith("ethereum:0x"))).toBe(true);
   });
 
   it("keeps dry-run read-only while reporting the bounded repair plan", async () => {
