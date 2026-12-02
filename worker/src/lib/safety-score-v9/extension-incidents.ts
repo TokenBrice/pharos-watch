@@ -236,7 +236,9 @@ function negativeReviewCoversControl(
         ? scope.controlKey === control.controlKey
         : authoredControlScopeMatches(scope, control, assetId);
     case "deployment":
-      return scope.deploymentKey === control.deploymentKey && scope.controlKinds.includes(control.controlKind);
+      return control.scope === "deployment" &&
+        scope.deploymentKey === control.deploymentKey &&
+        scope.controlKinds.includes(control.controlKind);
     // These witnesses close only through the separate three-witness lane join,
     // never as standalone control reviews (OP-IR ruling 5a).
     case "provider":
