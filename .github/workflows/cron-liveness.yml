@@ -104,7 +104,7 @@ jobs:
             "Run: https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" \
             'Runbook: https://github.com/TokenBrice/pharos-watch/blob/main/docs/runbooks/cron-delivery-stall.md' \
             'Do not automatically PUT/reset schedules, leases, or checkpoints.' > "$body"
-          issue_number=$(gh issue list --state open --search 'in:title "Scheduled delivery incident"' --json number,title --jq '[.[] | select(.title == "Scheduled delivery incident")][0].number // empty')
+          issue_number=$(gh issue list --state open --search 'in:title "Scheduled delivery incident" author:app/github-actions' --json number,title,author --jq '[.[] | select(.title == "Scheduled delivery incident" and .author.login == "app/github-actions")][0].number // empty')
           if [ -n "$issue_number" ]; then
             gh issue edit "$issue_number" --body-file "$body"
           else
@@ -118,7 +118,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          issue_number=$(gh issue list --state open --search 'in:title "Scheduled delivery incident"' --json number,title --jq '[.[] | select(.title == "Scheduled delivery incident")][0].number // empty')
+          issue_number=$(gh issue list --state open --search 'in:title "Scheduled delivery incident" author:app/github-actions' --json number,title,author --jq '[.[] | select(.title == "Scheduled delivery incident" and .author.login == "app/github-actions")][0].number // empty')
           if [ -n "$issue_number" ]; then
             gh issue close "$issue_number" --reason completed \
               --comment "Recovered: the external scheduled-delivery monitor passed again (https://github.com/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID)."

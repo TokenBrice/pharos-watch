@@ -46,7 +46,7 @@ jobs:
           dir="$RUNNER_TEMP/post-deploy-first-execution"
           mkdir -p "$dir"
           gh api --paginate --slurp "repos/$GH_REPO/issues?state=open&per_page=100" \
-            | jq '[.[][] | select(.pull_request == null and .title == "Post-deploy first-execution failure") | {number, body}][0]' \
+            | jq '[.[][] | select(.pull_request == null and .title == "Post-deploy first-execution failure" and .user.login == "github-actions[bot]") | {number, body}][0]' \
             > "$dir/issue.tmp"
           mv "$dir/issue.tmp" "$dir/issue.json"
 
@@ -54,7 +54,7 @@ jobs:
         id: cloudflare
         continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |

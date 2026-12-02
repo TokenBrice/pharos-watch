@@ -13,8 +13,8 @@ import { withTempRepo } from "./helpers/test-state";
 const FIXTURE_ROOT = new URL("./fixtures/sql-safety/", import.meta.url);
 
 describe("DEFAULT_SQL_SAFETY_ROOTS", () => {
-  it("covers worker runtime, worker scripts, and root scripts", () => {
-    expect(DEFAULT_SQL_SAFETY_ROOTS).toEqual(["worker/src", "worker/scripts", "scripts"]);
+  it("covers worker runtime, worker scripts, root scripts, Pages Functions, and shared libraries", () => {
+    expect(DEFAULT_SQL_SAFETY_ROOTS).toEqual(["worker/src", "worker/scripts", "scripts", "functions", "shared/lib"]);
   });
 });
 

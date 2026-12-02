@@ -335,6 +335,7 @@ function buildActiveFamilyAggregateQuery(
         })
       : []),
   ];
+  // SAFETY: table names, flag SQL, aliases and family columns are internal constants; callers add only literal projections.
   return `SELECT chat_id,
         ${columns.join(",\n        ")}
    FROM ${table}${options.activeRowsOnly ? `\n  WHERE ${activeFlagsSql}` : ""}

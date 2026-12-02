@@ -13,6 +13,7 @@ permissions:
 
 jobs:
   candidates:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -116,7 +117,7 @@ jobs:
             echo "Pre-launch and funding research remain manual because they require external-source verification and explicit review."
           } > "$body"
 
-          issue_number=$(gh issue list --state open --search 'in:title "Agent maintenance candidates"' --json number,title --jq '.[] | select(.title == "Agent maintenance candidates") | .number' | head -1)
+          issue_number=$(gh issue list --state open --search 'in:title "Agent maintenance candidates" author:app/github-actions' --json number,title,author,body --jq '.[] | select(.title == "Agent maintenance candidates" and .author.login == "app/github-actions" and (.body | contains("<!-- agent-maintenance-candidates -->"))) | .number' | head -1)
           if [ -n "$issue_number" ]; then
             gh issue edit "$issue_number" --body-file "$body"
           else

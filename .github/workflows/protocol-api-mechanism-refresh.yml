@@ -19,7 +19,7 @@ permissions:
 jobs:
   refresh:
     if: ${{ github.ref == 'refs/heads/main' }}
-    runs-on: ${{ vars.CI_VALIDATE_RUNNER != '' && vars.CI_VALIDATE_RUNNER || 'ubuntu-latest' }}
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
       contents: write # Delete only this target's branch after a confirmed merge.

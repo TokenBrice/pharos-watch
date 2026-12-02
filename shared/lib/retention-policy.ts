@@ -141,6 +141,7 @@ export function retentionDeleteStatement(
   const boundCutoff = policy.clockFormat === "utc-date" ? new Date(cutoff * 1000).toISOString().slice(0, 10) : cutoff;
   const where = `(${window.predicate} AND ${policy.timestampColumn} < ?)`;
   return {
+    // SAFETY: table, columns, predicate and order are literal registry entries from this file; cutoff and limit are bound.
     sql: `DELETE FROM ${policy.table} WHERE rowid IN (SELECT rowid FROM ${policy.table} WHERE ${where} ORDER BY ${policy.orderBy ?? `${policy.timestampColumn} ASC`} LIMIT ?)`,
     bindsForLimit: (limit) => [boundCutoff, limit],
     batchLimit: policy.batchLimit,

@@ -102,7 +102,7 @@ jobs:
           NODE
           )"
           issue_number() {
-            gh issue list --state open --search 'in:title "Worker capacity headroom"' --json number,title --jq '[.[] | select(.title == "Worker capacity headroom")][0].number // empty'
+            gh issue list --state open --search 'in:title "Worker capacity headroom" author:app/github-actions' --json number,title,author --jq '[.[] | select(.title == "Worker capacity headroom" and .author.login == "app/github-actions")][0].number // empty'
           }
           case "$decision" in
             warn)
@@ -255,7 +255,7 @@ jobs:
         id: incidents
         continue-on-error: true
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN: ${{ secrets.CLOUDFLARE_WORKERS_ANALYTICS_API_TOKEN }}
         run: >-

@@ -363,7 +363,7 @@ jobs:
 
   web-vitals:
     name: Weekly GA4 Web Vitals
-    if: ${{ vars.GA4_PROPERTY_ID != '' }}
+    if: ${{ github.ref == 'refs/heads/main' && vars.GA4_PROPERTY_ID != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

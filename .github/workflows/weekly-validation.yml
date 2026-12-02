@@ -115,6 +115,7 @@ jobs:
       - run: npm run typecheck:worker
 
   compare-account-state:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -137,6 +138,7 @@ jobs:
         run: npm run check:cloudflare-account-state
 
   dependency-coverage:
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

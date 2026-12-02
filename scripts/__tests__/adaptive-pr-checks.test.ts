@@ -538,6 +538,7 @@ describe("adaptive PR checks", () => {
     expect(staticNames(["scripts/maintenance/worker-incident-bundle.mjs"], g)).toEqual(expect.arrayContaining([s, c]));
     expect(staticNames([".ci/static-guard-baselines.json"])).toEqual(expect.arrayContaining(["lint", s, c]));
     expect(staticNames(["src/lib/depeg-event-snapshot.ts"], g)).toEqual(expect.arrayContaining([s, c]));
+    expect(staticNames(["functions/lib/site-data-rate-limit.ts"], g)).toContain(s);
     expect(staticNames(["worker/src/cron/sync-stablecoins.ts", "scripts/maintenance/build-safety-score-map.ts"], g).filter((n) => n === s || n === c)).toHaveLength(2);
   });
 

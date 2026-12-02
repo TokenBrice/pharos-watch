@@ -15,6 +15,7 @@ concurrency:
 jobs:
   api-contracts:
     name: API contracts and OG images
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -36,6 +37,7 @@ jobs:
 
   pages-assets:
     name: Live Pages assets
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -58,6 +60,7 @@ jobs:
 
   transport:
     name: API HTTPS redirects and live cache policy
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -79,6 +82,7 @@ jobs:
 
   page-performance:
     name: Live page performance and polling
+    if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:

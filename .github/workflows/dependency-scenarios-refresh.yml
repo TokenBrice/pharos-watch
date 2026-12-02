@@ -17,6 +17,8 @@ concurrency:
 jobs:
   scenarios:
     if: ${{ github.ref == 'refs/heads/main' }}
+    # The protected environment confines the D1 write credential to main.
+    environment: production
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -35,7 +37,7 @@ jobs:
           install-playwright-firefox: "false"
       - name: Plan from accepted publication and export the exact compiler capture
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_WRITE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: >-
           node --import tsx worker/scripts/compute-dependency-scenarios.ts
@@ -97,7 +99,7 @@ jobs:
           retention-days: 14
       - name: Publish immutable payload then commit marker with readback verification
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_WRITE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: >-
           node --import tsx worker/scripts/compute-dependency-scenarios.ts
