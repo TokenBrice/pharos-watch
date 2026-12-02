@@ -139,3 +139,13 @@ it("preserves unavailable cohort KPIs as dashes when no supply is observed", () 
   expect(summary.textContent).toContain("Concentration unavailable");
   expect(summary.textContent).not.toContain("$0");
 });
+
+it("keeps cohort rows and both share denominators inside the eligible listing class", () => {
+  mocks.stablecoins.mockReturnValue(query({ peggedAssets: [
+    { id: "usdc-circle", name: "USD Coin", symbol: "USDC", circulating: { peggedUSD: 600 } },
+    { id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL", circulating: { peggedUSD: 400 } },
+  ] }));
+  render(<StablecoinFilteredTable activeFilters={[]} eligibleIds={new Set(["usdc-circle"])} />);
+  const summary = screen.getByRole("region", { name: "Cohort summary" }).textContent;
+  expect([summary?.includes("$600"), summary?.includes("1 active coin"), summary?.includes("100.0%")]).toEqual([true, true, true]);
+});

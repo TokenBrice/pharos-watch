@@ -24,6 +24,15 @@ describe("buildStablecoinDatasetJsonLd", () => {
     expect(withDate.dateModified).toBe("2026-05-13T00:00:00.000Z");
   });
 
+  it("describes an active tokenized fund as a fund profile, never a stablecoin", () => {
+    const jsonLd = buildStablecoinDatasetJsonLd(makeStablecoinMeta({ id: "buidl-blackrock", name: "BlackRock USD Fund", symbol: "BUIDL" }));
+    expect(jsonLd.name).toBe("BlackRock USD Fund Tokenized Fund Profile");
+    expect(jsonLd.about.description).toBe(jsonLd.description);
+    expect(jsonLd.description).toContain("tokenized fund");
+    expect(jsonLd.description).toContain("not a stablecoin and carries no Safety Score");
+    expect(jsonLd.keywords).not.toContain("stablecoin");
+  });
+
   it("emits each ISIN as a PropertyValue on the coin entity only", () => {
     const coin = makeStablecoinMeta({ identifiers: { isin: ["FR0014015LD3"] } });
     const jsonLd = buildStablecoinDatasetJsonLd(coin);

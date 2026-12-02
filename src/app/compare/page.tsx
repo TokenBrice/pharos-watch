@@ -5,9 +5,9 @@ import { CompareContentLoadingState } from "@/app/compare/loading-state";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
 import { buildComparePrefillUrl } from "@/lib/compare-links";
 import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
-import { ACTIVE_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
+import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 
-const compareDescription = `Compare ${ACTIVE_STABLECOIN_COUNT} stablecoins side by side across peg stability, liquidity depth, Safety Scores, supply history, mint/burn flows, and structural risk using Pharos live data.`;
+const compareDescription = `Compare ${HEADLINE_STABLECOIN_COUNT} stablecoins side by side across peg stability, liquidity depth, Safety Scores, supply history, mint/burn flows, and structural risk using Pharos live data.`;
 
 const compareHubFaqItems = [
   {

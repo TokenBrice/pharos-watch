@@ -95,6 +95,15 @@ describe("PegPage", () => {
     expect(html).toContain("Swipe sideways for more columns");
   });
 
+  it("keeps tokenized funds out of the MXN cohort and links them from a labelled footnote", async () => {
+    const mxn = PEG_TAXONOMY_PAGE_BY_SLUG.get("mxn")!;
+    expect(mxn.coins.length).toBeGreaterThan(0);
+    expect(mxn.coins.map((coin) => coin.id)).not.toContain("cetes-etherfuse");
+    expect(mxn.trackedFunds.map((coin) => coin.id)).toEqual(["cetes-etherfuse"]);
+    const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "mxn" }) }));
+    expect(html.match(/Tracked tokenized funds on the Mexican Peso peg, excluded from this stablecoin cohort[^]*?<\/p>/)?.[0]).toContain('href="/stablecoin/cetes-etherfuse"');
+  });
+
   it("limits the USD chip directory to members past the at-a-glance table", async () => {
     const cap = atAGlanceCap();
     const usd = PEG_TAXONOMY_PAGE_BY_SLUG.get("usd")!;

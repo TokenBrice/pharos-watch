@@ -25,13 +25,13 @@ import {
   DEPEG_DEWS_METHODOLOGY_CHANGELOG_PATH,
   DEPEG_DEWS_METHODOLOGY_VERSION_LABEL,
 } from "@shared/lib/methodology-versions/constants";
-import { ACTIVE_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
+import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import { DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
 
 const RECORDED_DEPEG_EVENT_COUNT = DEPEG_EVENT_ENTRIES
   .filter((event) => !isDisputedAuditVerdict(event.provenance?.auditVerdict)).length;
 
-const depegDescription = `Track stablecoin depegs across ${ACTIVE_STABLECOIN_COUNT} coins: live peg deviations, early warnings, active incidents, recovery forecasts and ${RECORDED_DEPEG_EVENT_COUNT} recorded depeg events.`;
+const depegDescription = `Track stablecoin depegs across ${HEADLINE_STABLECOIN_COUNT} coins: live peg deviations, early warnings, active incidents, recovery forecasts and ${RECORDED_DEPEG_EVENT_COUNT} recorded depeg events.`;
 
 const FAQ_ITEMS = [
   {

@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { Fragment } from "react";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ContentTable, type ContentTableColumn, type ContentTableRow } from "@/components/table/content-table";
 import type { FormerPegCoinEntry, PegAtAGlanceRow, UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
 
@@ -72,6 +74,31 @@ export function PegAtAGlanceSection({
         rows={tableRows}
       />
     </section>
+  );
+}
+
+/** Labelled footnote for tokenized funds on this peg: linked dossiers, outside the stablecoin cohort. */
+export function TrackedPegFundsNote({
+  shortLabel,
+  funds,
+}: {
+  shortLabel: string;
+  funds: readonly { id: string; symbol: string; name: string }[];
+}) {
+  if (funds.length === 0) return null;
+  return (
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      Tracked tokenized funds on the {shortLabel} peg, excluded from this stablecoin cohort and its counts:{" "}
+      {funds.map((fund, index) => (
+        <Fragment key={fund.id}>
+          {index > 0 ? ", " : null}
+          <Link href={buildStablecoinUrl(fund.id)} title={fund.name} className={LINK_CLASS}>
+            {fund.symbol}
+          </Link>
+        </Fragment>
+      ))}
+      .
+    </p>
   );
 }
 

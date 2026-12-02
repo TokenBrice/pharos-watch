@@ -4,6 +4,8 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getPublicListingStatusReason } from "@shared/lib/metadata-copy";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { buildPharosOrganizationNode } from "@/lib/json-ld";
 import { getLatestDatedMilestoneDate } from "@/lib/page-metadata";
@@ -156,6 +158,8 @@ export function buildStablecoinDatasetJsonLd(
     value: contract.address,
   }));
 
+  // Active tokenized fund shares are tracked beside stablecoins, never as one.
+  const tokenizedFund = isActiveStablecoinMeta(coin) && isTokenizedFundId(coin.id);
   const statusCopy =
     coin.status === "frozen"
       ? {
@@ -181,6 +185,20 @@ export function buildStablecoinDatasetJsonLd(
               { "@type": "PropertyValue", name: "staticProfile" },
             ],
             measurementTechnique: "Checked-in catalog metadata and reviewed listing-policy decisions.",
+          }
+      : tokenizedFund
+        ? {
+            name: `${coin.name} Tokenized Fund Profile`,
+            description: `Build-time profile for ${coin.name} (${coin.symbol}), a ${governanceLabel} ${backingLabel} tokenized fund with ${profilePegLabel}. Pharos tracks it for reserve and dependency transparency; it is not a stablecoin and carries no Safety Score. The markdown download contains catalog metadata and available editorial context, not live prices or NAV.`,
+            keywords: ["tokenized fund profile", "catalog metadata"],
+            variableMeasured: [
+              { "@type": "PropertyValue", name: "denomination", value: pegLabel },
+              { "@type": "PropertyValue", name: "backing", value: backingLabel },
+              { "@type": "PropertyValue", name: "governance", value: governanceLabel },
+              { "@type": "PropertyValue", name: "listingStatus", value: coin.status ?? "active" },
+            ],
+            measurementTechnique:
+              "Checked-in tokenized fund catalog metadata and available editorial summaries exported at build time. dateModified, when present, is the editorial summary update date, not a live metric observation time.",
           }
       : {
           name: `${coin.name} Stablecoin Profile`,
@@ -228,7 +246,7 @@ export function buildStablecoinDatasetJsonLd(
     keywords: [
       coin.symbol,
       coin.name,
-      "stablecoin",
+      tokenizedFund ? "tokenized fund" : "stablecoin",
       ...(coin.variantKind ? [coin.variantKind, "stablecoin variant"] : []),
       governanceLabel,
       backingLabel,

@@ -4,6 +4,7 @@ import {
   type StablecoinClientMeta,
 } from "@shared/lib/stablecoins/client-registry";
 import { isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isTokenizedFundListingClass } from "@shared/lib/stablecoins/listing-class";
 import { pegCurrencyToFilterTag } from "@shared/lib/filter-tags";
 import { formatProseList } from "@shared/lib/format";
 import type { PegCurrency } from "@shared/types/core";
@@ -32,6 +33,8 @@ export interface PegTaxonomyPage {
   filterTag: ReturnType<typeof pegCurrencyToFilterTag>;
   /** Active coins; on a pre-launch-only hub, the pre-launch coins it lists. */
   coins: StablecoinClientMeta[];
+  /** Active tokenized funds on this peg: listed beside the hub, never cohort members, counts or table rows. */
+  trackedFunds: StablecoinClientMeta[];
   /** Pre-launch coins sharing this peg, in canonical order (the static "Upcoming" list). */
   upcomingCoins: StablecoinClientMeta[];
   /** Every tracked coin on this peg is pre-launch: no live table, no risk ranking yet. */
@@ -161,7 +164,9 @@ function buildPegIntro({
 /** Hubs for pegs with at least one active coin (market, chain and search surfaces read these). */
 export const PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = ACTIVE_PEGS.map((peg) => {
   const slug = PEG_SLUGS[peg];
-  const coins = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
+  // Listing policy 2.0: the cohort is stablecoins only, so funds never set its count, title or table.
+  const pegMembers = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
+  const coins = pegMembers.filter((coin) => !isTokenizedFundListingClass(coin.listingClass));
   const shortLabel = PEG_LABELS_SHORT[peg];
   const topCoins = getTopPegCoins(coins);
   const riskSummary = buildPegRiskSummary({ coins, shortLabel });
@@ -178,6 +183,7 @@ export const PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = ACTIVE_PEGS.map((p
     riskSummary,
     filterTag: pegCurrencyToFilterTag(peg),
     coins,
+    trackedFunds: pegMembers.filter((coin) => isTokenizedFundListingClass(coin.listingClass)),
     upcomingCoins: getUpcomingPegCoins(peg),
     preLaunchOnly: false,
   };
@@ -206,6 +212,7 @@ export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAU
     riskSummary: `Each profile records the issuer's launch phase, current target date and dated milestones from its sources. When one of these coins launches and Pharos starts tracking it live, this hub gains the live ${shortLabel} market table.`,
     filterTag: pegCurrencyToFilterTag(peg),
     coins,
+    trackedFunds: [],
     upcomingCoins: coins,
     preLaunchOnly: true,
   };

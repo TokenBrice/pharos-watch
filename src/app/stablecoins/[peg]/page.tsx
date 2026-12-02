@@ -1,4 +1,9 @@
-import { FormerPegCoinsSection, PegAtAGlanceSection, UpcomingPegCoinsSection } from "@/components/taxonomy/peg-hub-sections";
+import {
+  FormerPegCoinsSection,
+  PegAtAGlanceSection,
+  TrackedPegFundsNote,
+  UpcomingPegCoinsSection,
+} from "@/components/taxonomy/peg-hub-sections";
 import { StablecoinTaxonomyShell } from "@/components/taxonomy/stablecoin-taxonomy-shell";
 import { TaxonomyHeaderActions } from "@/components/taxonomy/taxonomy-header-actions";
 import { buildFormerPegCoinEntries, buildPegAtAGlanceRows, buildUpcomingPegCoinEntries } from "@/lib/peg-hub-content";
@@ -66,6 +71,7 @@ const route = createStaticSlugRoute({
           ) : (
             <>
               <PegAtAGlanceSection shortLabel={page.shortLabel} {...atAGlance} />
+              <TrackedPegFundsNote shortLabel={page.shortLabel} funds={page.trackedFunds} />
               {upcoming}
               {former}
             </>

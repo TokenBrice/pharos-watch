@@ -24,6 +24,11 @@ const COHORT_RISK_SORT = { key: "grade", direction: "desc" } as const;
 
 interface StablecoinFilteredTableProps {
   activeFilters: readonly FilterTag[];
+  /**
+   * Listing-class universe for rows and both share denominators. Peg hubs pass
+   * the stablecoin-only set so tokenized funds never join a currency cohort.
+   */
+  eligibleIds?: ReadonlySet<string>;
   renderNotice?: (context: { pegRateSources: Record<string, PegRateSource> }) => React.ReactNode;
 }
 
@@ -33,7 +38,11 @@ function formatSharePct(pct: number): string {
   return `${pct.toFixed(1)}%`;
 }
 
-export function StablecoinFilteredTable({ activeFilters, renderNotice }: StablecoinFilteredTableProps) {
+export function StablecoinFilteredTable({
+  activeFilters,
+  eligibleIds = CLIENT_ACTIVE_IDS,
+  renderNotice,
+}: StablecoinFilteredTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const { data, isLoading, dataUpdatedAt, error, refetch, meta } = useStablecoins();
   const logos = logosById;
@@ -63,14 +72,14 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
     const assets = data?.peggedAssets;
     if (!assets) return null;
 
-    const cohortIds = buildTrackedIdSet(activeFilters, tableInputs.reportCards);
+    const cohortIds = buildTrackedIdSet(activeFilters, tableInputs.reportCards, eligibleIds);
     const cohortRows = filterStablecoins(assets, cohortIds, "");
 
     let globalCapUsd = 0;
     let globalObserved = 0;
     let globalTotal = 0;
     for (const asset of assets) {
-      if (!CLIENT_ACTIVE_IDS.has(asset.id)) continue;
+      if (!eligibleIds.has(asset.id)) continue;
       globalTotal += 1;
       const cap = getCirculatingRawOrNull(asset);
       if (cap != null) {
@@ -137,7 +146,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
       top3Symbols,
       top3Count: topSlice.length,
     };
-  }, [activeFilters, data?.peggedAssets, tableInputs.reportCards]);
+  }, [activeFilters, data?.peggedAssets, eligibleIds, tableInputs.reportCards]);
 
   const showSkeleton = isLoading && !cohortSummary;
   const gradesLoading = reportCardsQuery.isLoading && !reportCardsData;
@@ -279,6 +288,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
         data={data?.peggedAssets}
         isLoading={isLoading}
         activeFilters={activeFilters}
+        eligibleIds={eligibleIds}
         searchQuery={searchQuery}
         onClearSearch={() => setSearchQuery("")}
         unavailable={Boolean(error && !data?.peggedAssets)}

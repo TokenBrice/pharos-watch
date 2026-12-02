@@ -9,7 +9,7 @@ import { buildPublicDatasetMirrorJsonLd } from "@/lib/analytics-dataset-json-ld"
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { ACTIVE_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
+import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import {
   BACKING_TAXONOMY_PAGES,
   GOVERNANCE_TAXONOMY_PAGES,
@@ -17,7 +17,7 @@ import {
 } from "@/lib/stablecoin-taxonomy";
 import { PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 
-const TOTAL = ACTIVE_STABLECOIN_COUNT;
+const TOTAL = HEADLINE_STABLECOIN_COUNT;
 
 interface TaxonomyLinkPage {
   href: string;

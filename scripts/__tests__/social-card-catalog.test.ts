@@ -70,6 +70,11 @@ describe("social card catalog", () => {
     expect(dossierFor("usd-dinari").chips).toContain("Launched Feb 2024");
   });
 
+  it("keeps tokenized funds off peg hub cards", () => {
+    const mxn = JSON.stringify(byPath.get("/stablecoins/mxn/"));
+    expect([mxn.includes("MXNT"), mxn.includes("CETES")]).toEqual([true, false]);
+  });
+
   it("draws only real, closed, undisputed USD lows on the depeg hub ruler", () => {
     const events = new Map(readDepegEventSnapshot({ missing: "throw" }).map((event) => [event.slug, event]));
     const ruler = (byPath.get("/depeg/") as Extract<SocialCardSpec, { template: "hub" }>).subject;

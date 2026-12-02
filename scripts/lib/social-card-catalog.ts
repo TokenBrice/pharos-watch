@@ -50,6 +50,7 @@ import type {
   SocialCardSpec,
 } from "../../shared/lib/social-card/spec";
 import { ACTIVE_STABLECOINS, PRE_LAUNCH_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "../../shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "../../shared/lib/stablecoins/listing-governance";
 import { buildStablecoinUrl } from "../../shared/lib/urls";
 import { getVariantDisplay } from "../../shared/lib/variant-display";
 import { hasStaticYieldWorkbench } from "../../shared/lib/yield-auto-lending";
@@ -775,7 +776,8 @@ function compareCard(leftId: string, rightId: string): SocialCardSpec {
 
 function pegHubCard(peg: PegCurrency): SocialCardSpec {
   const label = PEG_LABELS_SHORT[peg];
-  const members = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
+  // The hub's cohort is stablecoins only (listing policy 2.0); tokenized funds stay off its card.
+  const members = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg && !isTokenizedFundId(coin.id));
   const upcoming = PRE_LAUNCH_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
   return hub(`/stablecoins/${PEG_HUB_SLUGS[peg]}/`, {
     label: "Stablecoins by peg",
