@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi, onTestFinished } from "vitest";
 
 vi.mock("../../lib/db", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../lib/db")>();
@@ -42,6 +42,18 @@ import {
   type DexDeploymentCensusRow,
 } from "../dex-liquidity/deployment-census-coverage";
 import type { FullScoreResult } from "../dex-liquidity/types";
+
+function openDexFixture() {
+  const fixtures = createLatestSchemaFixtureTracker();
+  onTestFinished(() => fixtures.closeAll());
+  return fixtures.open();
+}
+
+function globalTotals(totalTvl: number, totalVol24h: number | null, totalVol7d: number | null,
+  volumeAvailability: Parameters<typeof persistScores>[3]["volumeAvailability"], poolCount: number, chainCount: number,
+): Parameters<typeof persistScores>[3] {
+  return { totalTvl, totalVol24h, totalVol7d, volumeAvailability, poolCount, chainCount, protocolTvl: {}, chainTvl: {} };
+}
 
 const INACTIVE_TRACKED_STABLECOIN = TRACKED_STABLECOINS.find((coin) => !ACTIVE_IDS.has(coin.id));
 
@@ -490,16 +502,7 @@ describe("dex-liquidity persistence", () => {
       makeDb({ deploymentOutcomeRows }),
       new Map(),
       new Map(),
-      {
-        totalTvl: 0,
-        totalVol24h: 0,
-        totalVol7d: 0,
-        volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-        poolCount: 0,
-        chainCount: 0,
-        protocolTvl: {},
-        chainTvl: {},
-      },
+      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -574,11 +577,7 @@ describe("dex-liquidity persistence", () => {
             scoreEligibleCapabilityPoolCount: 0,
           },
         } as Partial<FullScoreResult>)]]) : new Map(),
-        {
-          totalTvl: 0, totalVol24h: 0, totalVol7d: 0,
-          volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-          poolCount: 0, chainCount: 0, protocolTvl: {}, chainTvl: {},
-        },
+        globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
         quoteSourceAtSec,
         new Map(),
       );
@@ -668,11 +667,7 @@ describe("dex-liquidity persistence", () => {
       }),
       new Map(),
       new Map(),
-      {
-        totalTvl: 0, totalVol24h: 0, totalVol7d: 0,
-        volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-        poolCount: 0, chainCount: 0, protocolTvl: {}, chainTvl: {},
-      },
+      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -734,11 +729,7 @@ describe("dex-liquidity persistence", () => {
       }),
       new Map(),
       new Map(),
-      {
-        totalTvl: 0, totalVol24h: 0, totalVol7d: 0,
-        volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-        poolCount: 0, chainCount: 0, protocolTvl: {}, chainTvl: {},
-      },
+      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -803,16 +794,7 @@ describe("dex-liquidity persistence", () => {
           } as Partial<FullScoreResult>),
         ],
       ]),
-      {
-        totalTvl: 0,
-        totalVol24h: 0,
-        totalVol7d: 0,
-        volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-        poolCount: 0,
-        chainCount: 0,
-        protocolTvl: {},
-        chainTvl: {},
-      },
+      globalTotals(0, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0),
       nowSec,
       new Map(),
     );
@@ -858,16 +840,7 @@ describe("dex-liquidity persistence", () => {
         ["usdt-tether", makeFullScoreResult({ score: 78 })],
         [INACTIVE_TRACKED_STABLECOIN.id, makeFullScoreResult({ score: 42 })],
       ]),
-      {
-        totalTvl: 579,
-        totalVol24h: 0,
-        totalVol7d: 0,
-        volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-        poolCount: 2,
-        chainCount: 1,
-        protocolTvl: {},
-        chainTvl: {},
-      },
+      globalTotals(579, 0, 0, makeCompleteVolumeAvailability(0, 0), 2, 1),
       1_700_000_000,
       new Map([[INACTIVE_TRACKED_STABLECOIN.id, 0.7]]),
     );
@@ -917,16 +890,7 @@ describe("dex-liquidity persistence", () => {
       makeDb({ orphanIds: ["retired-asset"] }),
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult()]]),
-      {
-        totalTvl: 1,
-        totalVol24h: 1,
-        totalVol7d: 1,
-        volumeAvailability: makeCompleteVolumeAvailability(1, 1),
-        poolCount: 1,
-        chainCount: 1,
-        protocolTvl: {},
-        chainTvl: {},
-      },
+      globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
       1_700_000_000,
       new Map(),
     );
@@ -972,16 +936,7 @@ describe("dex-liquidity persistence", () => {
       db,
       new Map([["usdt-tether", metrics]]),
       scoreMap,
-      {
-        totalTvl: 1,
-        totalVol24h: 1,
-        totalVol7d: 1,
-        volumeAvailability: makeCompleteVolumeAvailability(1, 1),
-        poolCount: 1,
-        chainCount: 1,
-        protocolTvl: {},
-        chainTvl: {},
-      },
+      globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
       nowSec,
       new Map(),
     );
@@ -1007,16 +962,7 @@ describe("dex-liquidity persistence", () => {
       db,
       new Map([["usdt-tether", metrics]]),
       new Map([["usdt-tether", makeFullScoreResult()]]),
-      {
-        totalTvl: 1,
-        totalVol24h: 1,
-        totalVol7d: 1,
-        volumeAvailability: makeCompleteVolumeAvailability(1, 1),
-        poolCount: 1,
-        chainCount: 1,
-        protocolTvl: {},
-        chainTvl: {},
-      },
+      globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1),
       1_700_000_000,
       new Map(),
       signal,
@@ -1097,239 +1043,207 @@ describe("dex-liquidity persistence", () => {
   });
 
   it("preserves published counters and timestamps when retry staging fails", async () => {
-    const fixtures = createLatestSchemaFixtureTracker();
-    try {
-      const { sqlite, db } = fixtures.open();
-      const actual = await vi.importActual<typeof import("../../lib/db")>("../../lib/db");
-      vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-      const now = 1_700_000_000;
-      const generationId = buildDexLiquidityPublicationGenerationId(now);
-      sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+    const { sqlite, db } = openDexFixture();
+    const actual = await vi.importActual<typeof import("../../lib/db")>("../../lib/db");
+    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
+    const now = 1_700_000_000;
+    const generationId = buildDexLiquidityPublicationGenerationId(now);
+    sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
         (generation_id, started_at, state, expected_row_count, written_row_count,
          current_row_count, created_at, published_at) VALUES (?, ?, 'published', 7, 7, 7, ?, ?)`)
-        .run(generationId, now, now - 100, now - 50);
-      sqlite.exec(`CREATE TRIGGER fail_retry_staging BEFORE INSERT ON dex_liquidity_run_rows
+      .run(generationId, now, now - 100, now - 50);
+    sqlite.exec(`CREATE TRIGGER fail_retry_staging BEFORE INSERT ON dex_liquidity_run_rows
         BEGIN SELECT RAISE(ABORT, 'injected staging failure'); END`);
-      await expect(persistScores(db, new Map(), new Map(), {
-        totalTvl: 1, totalVol24h: 1, totalVol7d: 1, volumeAvailability: makeCompleteVolumeAvailability(1, 1),
-        poolCount: 1, chainCount: 1, protocolTvl: {}, chainTvl: {},
-      }, now, new Map())).rejects.toThrow("injected staging failure");
-      expect(sqlite.prepare(`SELECT state, written_row_count, current_row_count,
+    await expect(persistScores(db, new Map(), new Map(), globalTotals(1, 1, 1, makeCompleteVolumeAvailability(1, 1), 1, 1), now, new Map())).rejects.toThrow("injected staging failure");
+    expect(sqlite.prepare(`SELECT state, written_row_count, current_row_count,
         created_at, published_at, failed_at, failure_reason
         FROM dex_liquidity_publication_generations WHERE generation_id = ?`).get(generationId)).toEqual({
-        state: "published", written_row_count: 7, current_row_count: 7,
-        created_at: now - 100, published_at: now - 50, failed_at: null, failure_reason: null,
-      });
-    } finally {
-      fixtures.closeAll();
-    }
+      state: "published", written_row_count: 7, current_row_count: 7,
+      created_at: now - 100, published_at: now - 50, failed_at: null, failure_reason: null,
+    });
   });
 
   it("persists the TVL-bounded challenger projection beyond the display top-10 slice", async () => {
-    const fixtures = createLatestSchemaFixtureTracker();
-    try {
-      const { sqlite, db } = fixtures.open();
-      const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-      vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-      vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
-      const now = 1_800_000_000;
-      const livePools = Array.from({ length: 10 }, (_, index) => makePool({
-        poolId: `base:live-${index}`,
-        project: `live-dex-${index}`,
-        chain: "base",
-        tvlUsd: 300_000,
-        volumeUsd1d: 600_000 - index * 10_000,
-        price: 0.9995,
-        priceObservedAt: now - 60,
-        source: "dl",
-        volumeReading: { volume24hUsd: 600_000 - index * 10_000, volume7dUsd: null, observedAtSec: now - 60 },
-      }));
-      const dormant = makePool({
-        poolId: "base:aero-dormant",
-        project: "aerodrome-slipstream",
-        chain: "base",
-        poolType: "aerodrome-slipstream",
-        tvlUsd: 50_000_000,
-        volumeUsd1d: null,
-        volumeUsd7d: null,
-        price: 0.9,
-        priceObservedAt: now - 60,
-        source: "direct_api",
-        volumeReading: { volume24hUsd: null, volume7dUsd: null, observedAtSec: now - 60 },
-      });
-      const graph = initSourcePoolGraph("usdt-tether", "USDT");
-      graph.pools = [...livePools, dormant];
-      const result = await computeStablecoinScores(db, new Map([["usdt-tether", graph]]), new Map(), undefined, now);
-      await persistScores(
-        db,
-        result.scoredMetrics,
-        result.scores,
-        result.globalAgg,
-        now,
-        result.tvlStabilityMap,
-        undefined,
-        undefined,
-        result.retainedPoolsByStablecoin,
-      );
+    const { sqlite, db } = openDexFixture();
+    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
+    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
+    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    const now = 1_800_000_000;
+    const livePools = Array.from({ length: 10 }, (_, index) => makePool({
+      poolId: `base:live-${index}`,
+      project: `live-dex-${index}`,
+      chain: "base",
+      tvlUsd: 300_000,
+      volumeUsd1d: 600_000 - index * 10_000,
+      price: 0.9995,
+      priceObservedAt: now - 60,
+      source: "dl",
+      volumeReading: { volume24hUsd: 600_000 - index * 10_000, volume7dUsd: null, observedAtSec: now - 60 },
+    }));
+    const dormant = makePool({
+      poolId: "base:aero-dormant",
+      project: "aerodrome-slipstream",
+      chain: "base",
+      poolType: "aerodrome-slipstream",
+      tvlUsd: 50_000_000,
+      volumeUsd1d: null,
+      volumeUsd7d: null,
+      price: 0.9,
+      priceObservedAt: now - 60,
+      source: "direct_api",
+      volumeReading: { volume24hUsd: null, volume7dUsd: null, observedAtSec: now - 60 },
+    });
+    const graph = initSourcePoolGraph("usdt-tether", "USDT");
+    graph.pools = [...livePools, dormant];
+    const result = await computeStablecoinScores(db, new Map([["usdt-tether", graph]]), new Map(), undefined, now);
+    await persistScores(
+      db,
+      result.scoredMetrics,
+      result.scores,
+      result.globalAgg,
+      now,
+      result.tvlStabilityMap,
+      undefined,
+      undefined,
+      result.retainedPoolsByStablecoin,
+    );
 
-      const row = sqlite.prepare(`SELECT top_pools_json, challenger_pools_json
+    const row = sqlite.prepare(`SELECT top_pools_json, challenger_pools_json
         FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'`).get() as {
-        top_pools_json: string;
-        challenger_pools_json: string;
-      };
-      // The display projection is volume-ranked and capped at ten rows.
-      expect(JSON.parse(row.top_pools_json).map((pool: { poolId: string }) => pool.poolId)).not.toContain(dormant.poolId);
-      expect(JSON.parse(row.challenger_pools_json)).toEqual(expect.arrayContaining([
-        expect.objectContaining({
-          poolId: dormant.poolId,
-          protocol: "aerodrome-slipstream",
-          priceUsd: 0.9,
-          tvlUsd: 50_000_000,
-        }),
-      ]));
-    } finally {
-      fixtures.closeAll();
-    }
+      top_pools_json: string;
+      challenger_pools_json: string;
+    };
+    // The display projection is volume-ranked and capped at ten rows.
+    expect(JSON.parse(row.top_pools_json).map((pool: { poolId: string }) => pool.poolId)).not.toContain(dormant.poolId);
+    expect(JSON.parse(row.challenger_pools_json)).toEqual(expect.arrayContaining([
+      expect.objectContaining({
+        poolId: dormant.poolId,
+        protocol: "aerodrome-slipstream",
+        priceUsd: 0.9,
+        tvlUsd: 50_000_000,
+      }),
+    ]));
   });
 
   it("persists the uncapped global headline and volume denominators from the same retained population", async () => {
-    const fixtures = createLatestSchemaFixtureTracker();
-    try {
-      const { sqlite, db } = fixtures.open();
-      const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-      vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-      vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
-      const now = 1_800_000_000;
-      const usdc = initSourcePoolGraph("usdc-circle", "USDC");
-      const usdt = initSourcePoolGraph("usdt-tether", "USDT");
-      usdc.pools = ["ethereum", "base"].map((chain) => makePool({
-        poolId: `${chain}:trusted`, project: "curve", chain, tvlUsd: 80_000_000,
-        volumeReading: { volume24hUsd: 1_000_000, volume7dUsd: 7_000_000, observedAtSec: now - 60 },
-      }));
-      usdt.pools = [{ ...usdc.pools[0]! }];
-      const metrics = new Map([["usdc-circle", usdc], ["usdt-tether", usdt]]);
-      const result = await computeStablecoinScores(db, metrics, new Map([["curve", 100_000_000]]), undefined, now);
-      await persistScores(db, result.scoredMetrics, result.scores, result.globalAgg, now, result.tvlStabilityMap);
+    const { sqlite, db } = openDexFixture();
+    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
+    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
+    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    const now = 1_800_000_000;
+    const usdc = initSourcePoolGraph("usdc-circle", "USDC");
+    const usdt = initSourcePoolGraph("usdt-tether", "USDT");
+    usdc.pools = ["ethereum", "base"].map((chain) => makePool({
+      poolId: `${chain}:trusted`, project: "curve", chain, tvlUsd: 80_000_000,
+      volumeReading: { volume24hUsd: 1_000_000, volume7dUsd: 7_000_000, observedAtSec: now - 60 },
+    }));
+    usdt.pools = [{ ...usdc.pools[0]! }];
+    const metrics = new Map([["usdc-circle", usdc], ["usdt-tether", usdt]]);
+    const result = await computeStablecoinScores(db, metrics, new Map([["curve", 100_000_000]]), undefined, now);
+    await persistScores(db, result.scoredMetrics, result.scores, result.globalAgg, now, result.tvlStabilityMap);
 
-      const row = sqlite.prepare(`SELECT total_tvl_usd, total_volume_24h_usd, protocol_tvl_json,
+    const row = sqlite.prepare(`SELECT total_tvl_usd, total_volume_24h_usd, protocol_tvl_json,
         chain_tvl_json, volume_availability_json, methodology_version, publication_state
         FROM dex_liquidity WHERE stablecoin_id = '__global__'`).get() as {
-          total_tvl_usd: number; total_volume_24h_usd: number; protocol_tvl_json: string;
-          chain_tvl_json: string; volume_availability_json: string; methodology_version: string; publication_state: string;
-        };
-      expect(row).toMatchObject({
-        total_tvl_usd: 160_000_000, total_volume_24h_usd: 2_000_000,
-        methodology_version: LIQUIDITY_METHODOLOGY_VERSION, publication_state: "published",
+        total_tvl_usd: number; total_volume_24h_usd: number; protocol_tvl_json: string;
+        chain_tvl_json: string; volume_availability_json: string; methodology_version: string; publication_state: string;
+      };
+    expect(row).toMatchObject({
+      total_tvl_usd: 160_000_000, total_volume_24h_usd: 2_000_000,
+      methodology_version: LIQUIDITY_METHODOLOGY_VERSION, publication_state: "published",
+    });
+    expect(JSON.parse(row.protocol_tvl_json)).toEqual({ curve: 160_000_000 });
+    expect(JSON.parse(row.chain_tvl_json)).toEqual({ ethereum: 80_000_000, base: 80_000_000 });
+    for (const window of ["24h", "7d"]) {
+      expect(JSON.parse(row.volume_availability_json)[window]).toMatchObject({
+        retainedTvlUsd: 160_000_000, admittedTvlUsd: 160_000_000, volumeCoverage: 1,
       });
-      expect(JSON.parse(row.protocol_tvl_json)).toEqual({ curve: 160_000_000 });
-      expect(JSON.parse(row.chain_tvl_json)).toEqual({ ethereum: 80_000_000, base: 80_000_000 });
-      for (const window of ["24h", "7d"]) {
-        expect(JSON.parse(row.volume_availability_json)[window]).toMatchObject({
-          retainedTvlUsd: 160_000_000, admittedTvlUsd: 160_000_000, volumeCoverage: 1,
-        });
-      }
-    } finally {
-      fixtures.closeAll();
     }
   });
 
   it("persists only admitted raw pools after a physical fallback quarantine across coins", async () => {
-    const fixtures = createLatestSchemaFixtureTracker();
-    try {
-      const { sqlite, db } = fixtures.open();
-      const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-      vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-      vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
-      const now = 1_800_000_000;
-      const usdc = initSourcePoolGraph("usdc-circle", "USDC");
-      const usdt = initSourcePoolGraph("usdt-tether", "USDT");
-      const trusted = makePool({
-        poolId: "ethereum:trusted", project: "orca", chain: "ethereum", source: "direct_api", tvlUsd: 150_000,
-        extra: { qualityAdjustedTvl: 120_000, effectiveTvl: 90_000 },
-        volumeReading: { volume24hUsd: 20_000, volume7dUsd: 140_000, observedAtSec: now - 60 },
-      });
-      const fallback = makePool({
-        poolId: "ethereum:fallback", project: "orca", chain: "ethereum", source: "gecko_terminal", tvlUsd: 80_000,
-        extra: { qualityAdjustedTvl: 40_000, effectiveTvl: 30_000 },
-        volumeReading: { volume24hUsd: 15_000, volume7dUsd: 105_000, observedAtSec: now - 60 },
-      });
-      usdc.pools = [trusted, fallback];
-      usdt.pools = [{ ...fallback }];
-      const metrics = new Map([["usdc-circle", usdc], ["usdt-tether", usdt]]);
-      const result = await computeStablecoinScores(db, metrics, new Map([["orca", 180_000]]), undefined, now);
-      await persistScores(db, result.scoredMetrics, result.scores, result.globalAgg, now, result.tvlStabilityMap);
-      for (const id of ["usdc-circle", "__global__"]) {
-        const row = sqlite.prepare(`SELECT total_tvl_usd, total_volume_24h_usd, protocol_tvl_json,
+    const { sqlite, db } = openDexFixture();
+    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
+    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
+    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    const now = 1_800_000_000;
+    const usdc = initSourcePoolGraph("usdc-circle", "USDC");
+    const usdt = initSourcePoolGraph("usdt-tether", "USDT");
+    const trusted = makePool({
+      poolId: "ethereum:trusted", project: "orca", chain: "ethereum", source: "direct_api", tvlUsd: 150_000,
+      extra: { qualityAdjustedTvl: 120_000, effectiveTvl: 90_000 },
+      volumeReading: { volume24hUsd: 20_000, volume7dUsd: 140_000, observedAtSec: now - 60 },
+    });
+    const fallback = makePool({
+      poolId: "ethereum:fallback", project: "orca", chain: "ethereum", source: "gecko_terminal", tvlUsd: 80_000,
+      extra: { qualityAdjustedTvl: 40_000, effectiveTvl: 30_000 },
+      volumeReading: { volume24hUsd: 15_000, volume7dUsd: 105_000, observedAtSec: now - 60 },
+    });
+    usdc.pools = [trusted, fallback];
+    usdt.pools = [{ ...fallback }];
+    const metrics = new Map([["usdc-circle", usdc], ["usdt-tether", usdt]]);
+    const result = await computeStablecoinScores(db, metrics, new Map([["orca", 180_000]]), undefined, now);
+    await persistScores(db, result.scoredMetrics, result.scores, result.globalAgg, now, result.tvlStabilityMap);
+    for (const id of ["usdc-circle", "__global__"]) {
+      const row = sqlite.prepare(`SELECT total_tvl_usd, total_volume_24h_usd, protocol_tvl_json,
           chain_tvl_json, volume_availability_json FROM dex_liquidity WHERE stablecoin_id = ?`).get(id) as {
-          total_tvl_usd: number; total_volume_24h_usd: number; protocol_tvl_json: string;
-          chain_tvl_json: string; volume_availability_json: string;
-        };
-        expect(row.total_tvl_usd).toBe(150_000);
-        expect(row.total_volume_24h_usd).toBe(20_000);
-        expect(JSON.parse(row.protocol_tvl_json)).toEqual({ orca: 150_000 });
-        expect(JSON.parse(row.chain_tvl_json)).toEqual({ ethereum: 150_000 });
-        expect(JSON.parse(row.volume_availability_json)["24h"]).toMatchObject({
-          retainedTvlUsd: 150_000, admittedTvlUsd: 150_000, partialGrossUsd: 20_000,
-        });
-      }
-      const row = sqlite.prepare(`SELECT total_tvl_usd, effective_tvl_usd, top_pools_json
-        FROM dex_liquidity WHERE stablecoin_id = 'usdc-circle'`).get() as {
-        total_tvl_usd: number; effective_tvl_usd: number; top_pools_json: string;
+        total_tvl_usd: number; total_volume_24h_usd: number; protocol_tvl_json: string;
+        chain_tvl_json: string; volume_availability_json: string;
       };
-      expect(row.effective_tvl_usd).toBe(90_000);
-      expect(JSON.parse(row.top_pools_json)).toEqual([expect.objectContaining({ poolId: "ethereum:trusted", tvlUsd: 150_000 })]);
-      expect(sqlite.prepare("SELECT total_tvl_usd FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'").get())
-        .toEqual({ total_tvl_usd: 0 });
-      expect(fallback.tvlUsd).toBe(80_000);
-      expect(fallback.extra?.effectiveTvl).toBe(30_000);
-    } finally {
-      fixtures.closeAll();
+      expect(row.total_tvl_usd).toBe(150_000);
+      expect(row.total_volume_24h_usd).toBe(20_000);
+      expect(JSON.parse(row.protocol_tvl_json)).toEqual({ orca: 150_000 });
+      expect(JSON.parse(row.chain_tvl_json)).toEqual({ ethereum: 150_000 });
+      expect(JSON.parse(row.volume_availability_json)["24h"]).toMatchObject({
+        retainedTvlUsd: 150_000, admittedTvlUsd: 150_000, partialGrossUsd: 20_000,
+      });
     }
+    const row = sqlite.prepare(`SELECT total_tvl_usd, effective_tvl_usd, top_pools_json
+        FROM dex_liquidity WHERE stablecoin_id = 'usdc-circle'`).get() as {
+      total_tvl_usd: number; effective_tvl_usd: number; top_pools_json: string;
+    };
+    expect(row.effective_tvl_usd).toBe(90_000);
+    expect(JSON.parse(row.top_pools_json)).toEqual([expect.objectContaining({ poolId: "ethereum:trusted", tvlUsd: 150_000 })]);
+    expect(sqlite.prepare("SELECT total_tvl_usd FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'").get())
+      .toEqual({ total_tvl_usd: 0 });
+    expect(fallback.tvlUsd).toBe(80_000);
+    expect(fallback.extra?.effectiveTvl).toBe(30_000);
   });
 
   it("publishes the fixed-clock pre-snapshot depth sample for observed and placeholder assets", async () => {
-    const fixtures = createLatestSchemaFixtureTracker();
-    try {
-      const { sqlite, db } = fixtures.open();
-      const actual = await vi.importActual<typeof DbModule>("../../lib/db");
-      vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
-      vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
-      const now = 1_800_000_000;
-      const midnight = Math.floor(now / 86_400) * 86_400;
-      vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-      const insert = sqlite.prepare(`INSERT INTO dex_liquidity_history
+    const { sqlite, db } = openDexFixture();
+    const actual = await vi.importActual<typeof DbModule>("../../lib/db");
+    vi.mocked(batchExecute).mockImplementation(actual.batchExecute);
+    vi.mocked(executeAtomicBatch).mockImplementation(actual.executeAtomicBatch);
+    const now = 1_800_000_000;
+    const midnight = Math.floor(now / 86_400) * 86_400;
+    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+    const insert = sqlite.prepare(`INSERT INTO dex_liquidity_history
         (stablecoin_id, total_tvl_usd, total_volume_24h_usd, snapshot_date,
          coverage_class, coverage_confidence, methodology_version)
         VALUES (?, ?, 100000, ?, 'primary', 1, ?)`);
-      for (let day = 1; day <= 7; day++) {
-        insert.run("usdt-tether", 1_000_000, midnight - day * 86_400, LIQUIDITY_METHODOLOGY_VERSION);
-        insert.run("usdc-circle", day * 1_000_000, midnight - day * 86_400, LIQUIDITY_METHODOLOGY_VERSION);
-      }
-      const { tvlStabilityMap } = await loadConfidentHistoryStability(db);
-      expect(tvlStabilityMap.get("usdt-tether")).toBe(1);
-      expect(tvlStabilityMap.get("usdc-circle")).toBe(0.5);
-      const metrics = initMetrics("usdt-tether", "USDT");
-      metrics.totalTvlUsd = 100_000_000;
-      const scores = new Map([["usdt-tether", makeFullScoreResult({ tvl: 100_000_000 })]]);
-      await persistScores(db, new Map([["usdt-tether", metrics]]), scores, {
-        totalTvl: 100_000_000, totalVol24h: 0, totalVol7d: 0,
-        volumeAvailability: makeCompleteVolumeAvailability(0, 0),
-        poolCount: 0, chainCount: 0, protocolTvl: {}, chainTvl: {},
-      }, now, tvlStabilityMap);
-      expect(await writeHistoricalSnapshots(db, scores, undefined, now)).toMatchObject({ writeFailed: false });
-      expect((await loadConfidentHistoryStability(db)).tvlStabilityMap.get("usdt-tether")).toBe(0);
-      expect(sqlite.prepare(
-        "SELECT stablecoin_id, depth_stability FROM dex_liquidity ORDER BY stablecoin_id",
-      ).all()).toEqual(
-        [...ACTIVE_STABLECOINS.map((coin) => ({
-          stablecoin_id: coin.id,
-          depth_stability: coin.id === "usdt-tether" ? 1 : coin.id === "usdc-circle" ? 0.5 : null,
-        })), { stablecoin_id: "__global__", depth_stability: null }]
-          .sort((a, b) => a.stablecoin_id.localeCompare(b.stablecoin_id)),
-      );
-    } finally {
-      fixtures.closeAll();
+    for (let day = 1; day <= 7; day++) {
+      insert.run("usdt-tether", 1_000_000, midnight - day * 86_400, LIQUIDITY_METHODOLOGY_VERSION);
+      insert.run("usdc-circle", day * 1_000_000, midnight - day * 86_400, LIQUIDITY_METHODOLOGY_VERSION);
     }
+    const { tvlStabilityMap } = await loadConfidentHistoryStability(db);
+    expect(tvlStabilityMap.get("usdt-tether")).toBe(1);
+    expect(tvlStabilityMap.get("usdc-circle")).toBe(0.5);
+    const metrics = initMetrics("usdt-tether", "USDT");
+    metrics.totalTvlUsd = 100_000_000;
+    const scores = new Map([["usdt-tether", makeFullScoreResult({ tvl: 100_000_000 })]]);
+    await persistScores(db, new Map([["usdt-tether", metrics]]), scores, globalTotals(100_000_000, 0, 0, makeCompleteVolumeAvailability(0, 0), 0, 0), now, tvlStabilityMap);
+    expect(await writeHistoricalSnapshots(db, scores, undefined, now)).toMatchObject({ writeFailed: false });
+    expect((await loadConfidentHistoryStability(db)).tvlStabilityMap.get("usdt-tether")).toBe(0);
+    expect(sqlite.prepare(
+      "SELECT stablecoin_id, depth_stability FROM dex_liquidity ORDER BY stablecoin_id",
+    ).all()).toEqual(
+      [...ACTIVE_STABLECOINS.map((coin) => ({
+        stablecoin_id: coin.id,
+        depth_stability: coin.id === "usdt-tether" ? 1 : coin.id === "usdc-circle" ? 0.5 : null,
+      })), { stablecoin_id: "__global__", depth_stability: null }]
+        .sort((a, b) => a.stablecoin_id.localeCompare(b.stablecoin_id)),
+    );
   });
 
 
@@ -1358,38 +1272,33 @@ describe("dex-liquidity persistence", () => {
 
 describe("dex liquidity generation prune", () => {
   it("prunes expired unreferenced generations while protecting current references and the cutoff", async () => {
-    const fixtures = createLatestSchemaFixtureTracker();
-    try {
-      const { sqlite, db } = fixtures.open();
-      const now = 1_700_000_000;
-      const cutoff = now - 3 * 60 * 60;
-      const insert = sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
+    const { sqlite, db } = openDexFixture();
+    const now = 1_700_000_000;
+    const cutoff = now - 3 * 60 * 60;
+    const insert = sqlite.prepare(`INSERT INTO dex_liquidity_publication_generations
         (generation_id, started_at, state, expected_row_count, created_at) VALUES (?, ?, ?, 1, ?)`);
-      for (const [id, timestamp, state] of [
-        ["expired-staged", cutoff - 5, "staged"], ["expired-failed", cutoff - 4, "failed"],
-        ["expired-published", cutoff - 3, "published"], ["global-reference", cutoff - 2, "published"],
-        ["asset-reference", cutoff - 1, "published"], ["cutoff", cutoff, "staged"],
-        ["recent", cutoff + 1, "published"],
-      ] as const) {
-        insert.run(id, timestamp, state, timestamp);
-        sqlite.prepare(`INSERT INTO dex_liquidity_run_rows
+    for (const [id, timestamp, state] of [
+      ["expired-staged", cutoff - 5, "staged"], ["expired-failed", cutoff - 4, "failed"],
+      ["expired-published", cutoff - 3, "published"], ["global-reference", cutoff - 2, "published"],
+      ["asset-reference", cutoff - 1, "published"], ["cutoff", cutoff, "staged"],
+      ["recent", cutoff + 1, "published"],
+    ] as const) {
+      insert.run(id, timestamp, state, timestamp);
+      sqlite.prepare(`INSERT INTO dex_liquidity_run_rows
           (generation_id, stablecoin_id, symbol, updated_at) VALUES (?, 'usdt-tether', 'USDT', ?)`).run(id, timestamp);
-      }
-      sqlite.prepare(`INSERT INTO dex_liquidity
+    }
+    sqlite.prepare(`INSERT INTO dex_liquidity
         (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state)
         VALUES ('__global__', 'GLOBAL', ?, 'global-reference', 'published'),
                ('usdt-tether', 'USDT', ?, 'asset-reference', 'published')`).run(now, now);
-      const retention = await pruneOldDexLiquidityGenerations(db, now);
-      expect(sqlite.prepare("SELECT generation_id FROM dex_liquidity_publication_generations ORDER BY generation_id").all())
-        .toEqual(["asset-reference", "cutoff", "global-reference", "recent"].map((generation_id) => ({ generation_id })));
-      expect(sqlite.prepare("SELECT generation_id FROM dex_liquidity_run_rows ORDER BY generation_id").all())
-        .toEqual(["cutoff", "global-reference", "recent"].map((generation_id) => ({ generation_id })));
-      expect(retention).toMatchObject({
-        cutoff, deletedRunRows: 4, deletedGenerationRows: 3, deletedRows: 7,
-        oldestRemainingAt: cutoff - 2, error: null,
-      });
-    } finally {
-      fixtures.closeAll();
-    }
+    const retention = await pruneOldDexLiquidityGenerations(db, now);
+    expect(sqlite.prepare("SELECT generation_id FROM dex_liquidity_publication_generations ORDER BY generation_id").all())
+      .toEqual(["asset-reference", "cutoff", "global-reference", "recent"].map((generation_id) => ({ generation_id })));
+    expect(sqlite.prepare("SELECT generation_id FROM dex_liquidity_run_rows ORDER BY generation_id").all())
+      .toEqual(["cutoff", "global-reference", "recent"].map((generation_id) => ({ generation_id })));
+    expect(retention).toMatchObject({
+      cutoff, deletedRunRows: 4, deletedGenerationRows: 3, deletedRows: 7,
+      oldestRemainingAt: cutoff - 2, error: null,
+    });
   });
 });

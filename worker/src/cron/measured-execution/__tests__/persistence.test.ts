@@ -76,15 +76,19 @@ function fixtureProfile(
 }
 
 
+function quoteIdentity(targetGenerationId: string, quoteGenerationId: string, quotedAt: number) {
+  return { targetGenerationId, quoteGenerationId, quotedAt };
+}
+
 function lkgProfile(target: DexMeasuredExecutionTarget) {
-  return fixtureProfile(target, {
-    targetGenerationId: "target-generation-lkg",
-    quoteGenerationId: "quote-generation-lkg",
-    quotedAt: 1_900,
-  });
+  return fixtureProfile(target, quoteIdentity("target-generation-lkg", "quote-generation-lkg", 1_900));
 }
 
 
+
+function failedQuote(failureReason: string) {
+  return { status: "failed" as const, failureReason, profile: null };
+}
 
 const loadEvidenceAt2010 = (db: D1Database) => loadLatestPublishedDexMeasuredQuoteEvidence(db, 2_010);
 
@@ -160,7 +164,7 @@ describe("measured execution durable publication", () => {
     await publishDexMeasuredTargetInventory({ db, targets: [target], capturedAt: at });
     const inventory = (await loadLatestPublishedDexMeasuredTargets(db))!;
     const [quotedTarget] = inventory.targets;
-    const identity = { targetGenerationId: inventory.generationId, quoteGenerationId: "closed-quote", quotedAt: at + 60 };
+    const identity = quoteIdentity(inventory.generationId, "closed-quote", at + 60 );
     await publishDexMeasuredQuoteGeneration({ db, targetGeneration: inventory, generationId: identity.quoteGenerationId,
       quotedAt: identity.quotedAt, outcomes: [{ target: quotedTarget!, status: "measured", profile: fixtureProfile(quotedTarget!, identity) }] });
     const evidence = await loadLatestPublishedDexMeasuredQuoteEvidence(db, at + 90);
@@ -257,9 +261,7 @@ describe("measured execution durable publication", () => {
     expect((await loadPositiveEmptyPoolQuarantines(db, "active", [target.targetId])).get(target.targetId)?.emptyPoolObservation.observedAtSec).toBe(1_060);
     expect(sqlite.prepare("SELECT quoted_at FROM dex_measured_execution_quotes WHERE generation_id = ?").get("empty-reused")).toEqual({ quoted_at: null });
     await publishDexMeasuredQuoteGeneration({ db, targetGeneration, generationId: "refilled", quotedAt: 2_000,
-      outcomes: [{ target, status: "measured", profile: fixtureProfile(target, {
-        targetGenerationId: inventory.generationId, quoteGenerationId: "refilled", quotedAt: 2_000,
-      }) }] });
+      outcomes: [{ target, status: "measured", profile: fixtureProfile(target, quoteIdentity(inventory.generationId, "refilled", 2_000)) }] });
     expect(await loadPositiveEmptyPoolQuarantines(db, "active", [target.targetId])).toEqual(new Map());
     expect(readPositiveEmptyPoolProof({ ...proof, reprobeEligibleAtSec: proof.reprobeEligibleAtSec + 1 })).toBeNull();
     expect(readPositiveEmptyPoolProof({ ...proof, emptyPoolObservation: { ...proof.emptyPoolObservation, liquidity: "malformed" } })).toBeNull();
@@ -329,7 +331,7 @@ describe("measured execution durable publication", () => {
         .toEqual(allDeferred ? [] : [{ target_id: targets[0]!.targetId }]);
       const evidence = await loadEvidenceAt2010(db);
       expect(evidence?.quoteGenerationId).toBe(generationId);
-      expect(evidence?.byTargetId.get(targets[1]!.targetId)).toMatchObject({ status: "failed", failureReason: "budget-deferred", profile: null });
+      expect(evidence?.byTargetId.get(targets[1]!.targetId)).toMatchObject(failedQuote("budget-deferred"));
       expect([...evidence!.byTargetId.keys()].sort()).toEqual(targets.map((target) => target.targetId).sort());
     }
     sqlite.prepare("UPDATE surface_publication_generations SET dependency_snapshot_json = json_set(dependency_snapshot_json, '$.targetIdsSha256', ?) WHERE generation_id = 'all-deferred'")
@@ -384,7 +386,7 @@ describe("measured execution durable publication", () => {
   });
 
   it("rejects duplicate, missing and foreign quote outcomes without replacing prior evidence", async () => {
-    const { db } = evidenceDb({ target: fixtureTarget("ethereum"), latest: { status: "failed", failureReason: "pool-revert", profile: null } });
+    const { db } = evidenceDb({ target: fixtureTarget("ethereum"), latest: failedQuote("pool-revert") });
     const targets = [fixtureTarget("ethereum"), fixtureTarget("base")];
     const failed = (target: DexMeasuredExecutionTarget) => ({ target, status: "failed" as const, failureReason: "pool-revert" });
     for (const outcomes of [[failed(targets[0]!), failed(targets[0]!)], [failed(targets[0]!)], [failed(targets[0]!), failed(fixtureTarget("polygon"))]]) {
@@ -396,7 +398,7 @@ describe("measured execution durable publication", () => {
 
   it("rejects incoherent terminal states without replacing prior evidence", async () => {
     const target = fixtureTarget("ethereum");
-    const { db } = evidenceDb({ target, latest: { status: "failed", failureReason: "pool-revert", profile: null } });
+    const { db } = evidenceDb({ target, latest: failedQuote("pool-revert") });
     const profile = fixtureProfile(target);
     for (const outcome of [
       { target, status: "measured" as const },
@@ -412,7 +414,7 @@ describe("measured execution durable publication", () => {
 
   it("rejects profile target and generation identity disagreement", async () => {
     const target = fixtureTarget("ethereum");
-    const { db } = evidenceDb({ target, latest: { status: "failed", failureReason: "pool-revert", profile: null } });
+    const { db } = evidenceDb({ target, latest: failedQuote("pool-revert") });
     for (const profile of [
       fixtureProfile(fixtureTarget("base")),
       fixtureProfile(target, { targetGenerationId: "foreign-targets" }),
@@ -532,9 +534,7 @@ describe("measured execution last-known-good selection", () => {
 
   it.each([false, true])("refuses retained number-only JSON without renewing it (deferred=%s)", async (deferProfiles) => {
     const target = fixtureTarget("ethereum");
-    const profile = fixtureProfile(target, {
-      targetGenerationId: "target-generation-latest", quoteGenerationId: "quote-generation-latest", quotedAt: 2_000,
-    });
+    const profile = fixtureProfile(target, quoteIdentity("target-generation-latest", "quote-generation-latest", 2_000));
     const { db, sqlite } = evidenceDb({ target, latest: { status: "measured", failureReason: null, profile } });
     const { blockHash: _blockHash, ...legacy } = profile;
     const retainedJson = JSON.stringify(legacy);
@@ -557,9 +557,7 @@ describe("measured execution last-known-good selection", () => {
       const publishedAt = name === "cutoff" ? 9_200 : name === "old" ? 9_199 : 19_000;
       seedGeneration(sqlite, { generationId: name, targetGenerationId: `targets-${name}`, publishedAt,
         state: name === "failed" || name === "candidate" ? name : "superseded",
-        rows: [{ target: historicalTarget, profile: fixtureProfile(historicalTarget, {
-          targetGenerationId: `targets-${name}`, quoteGenerationId: name, quotedAt: publishedAt,
-        }) }] });
+        rows: [{ target: historicalTarget, profile: fixtureProfile(historicalTarget, quoteIdentity(`targets-${name}`, name, publishedAt)) }] });
     }
     sqlite.exec("DELETE FROM dex_measured_execution_quotes WHERE generation_id = 'missing-row'");
     sqlite.exec("UPDATE surface_publication_generations SET published_rows = 2 WHERE generation_id = 'wrong-count'");
@@ -577,11 +575,7 @@ describe("measured execution last-known-good selection", () => {
     const historicalProfile = lkgProfile(measuredTarget);
     const { db } = evidenceDb({
       target: measuredTarget,
-      latest: {
-        status: "failed",
-        failureReason,
-        profile: null,
-      },
+      latest: failedQuote(failureReason),
       historical: [{ target: measuredTarget, profile: historicalProfile }],
     });
 
@@ -624,7 +618,7 @@ describe("measured execution last-known-good selection", () => {
     const historicalProfile = lkgProfile(measuredTarget);
     const { db } = evidenceDb({
       target: measuredTarget,
-      latest: { status: "failed", failureReason, profile: null },
+      latest: failedQuote(failureReason),
       historical: [{ target: measuredTarget, profile: historicalProfile }],
     });
 
@@ -638,11 +632,7 @@ describe("measured execution last-known-good selection", () => {
     const measuredTarget = fixtureTarget("ethereum");
     const { db: currentDb } = evidenceDb({
       target: measuredTarget,
-      latest: {
-        status: "failed",
-        failureReason: "request-budget-exhausted",
-        profile: null,
-      },
+      latest: failedQuote("request-budget-exhausted"),
       historical: [],
     });
     const prepareCurrent = currentDb.prepare.bind(currentDb);
@@ -678,23 +668,11 @@ describe("measured execution last-known-good selection", () => {
   it("preserves mature conservative history across a latest quoter-rpc-unavailable operational failure", async () => {
     const failureReason = "quoter-rpc-unavailable";
     const measuredTarget = fixtureTarget("ethereum");
-    const newerProfile = fixtureProfile(measuredTarget, {
-      targetGenerationId: "target-generation-g2",
-      quoteGenerationId: "quote-generation-g2",
-      quotedAt: 1_900,
-    });
-    const olderProfile = fixtureProfile(measuredTarget, {
-      targetGenerationId: "target-generation-g1",
-      quoteGenerationId: "quote-generation-g1",
-      quotedAt: 1_800,
-    });
+    const newerProfile = fixtureProfile(measuredTarget, quoteIdentity("target-generation-g2", "quote-generation-g2", 1_900));
+    const olderProfile = fixtureProfile(measuredTarget, quoteIdentity("target-generation-g1", "quote-generation-g1", 1_800));
     const { db } = evidenceDb({
       target: measuredTarget,
-      latest: {
-        status: "failed",
-        failureReason,
-        profile: null,
-      },
+      latest: failedQuote(failureReason),
       historical: [
         { target: measuredTarget, profile: newerProfile },
         { target: measuredTarget, profile: olderProfile },
@@ -722,11 +700,7 @@ describe("measured execution last-known-good selection", () => {
     const historicalProfile = lkgProfile(measuredTarget);
     const { db } = evidenceDb({
       target: measuredTarget,
-      latest: {
-        status: "failed",
-        failureReason,
-        profile: null,
-      },
+      latest: failedQuote(failureReason),
       historical: [{ target: measuredTarget, profile: historicalProfile }],
     });
 
@@ -745,18 +719,10 @@ describe("measured execution last-known-good selection", () => {
 
   it("does not search past a historical deterministic failure for LKG evidence", async () => {
     const measuredTarget = fixtureTarget("ethereum");
-    const olderProfile = fixtureProfile(measuredTarget, {
-      targetGenerationId: "target-generation-g1",
-      quoteGenerationId: "quote-generation-g1",
-      quotedAt: 1_800,
-    });
+    const olderProfile = fixtureProfile(measuredTarget, quoteIdentity("target-generation-g1", "quote-generation-g1", 1_800));
     const { db } = evidenceDb({
       target: measuredTarget,
-      latest: {
-        status: "failed",
-        failureReason: "request-budget-exhausted",
-        profile: null,
-      },
+      latest: failedQuote("request-budget-exhausted"),
       historical: [
         {
           target: measuredTarget,
@@ -784,11 +750,7 @@ describe("measured execution last-known-good selection", () => {
 
   it("keeps a latest measured-zero profile instead of substituting older evidence", async () => {
     const measuredTarget = fixtureTarget("ethereum");
-    const latestProfile = fixtureProfile(measuredTarget, {
-      targetGenerationId: "target-generation-latest",
-      quoteGenerationId: "quote-generation-latest",
-      quotedAt: 2_000,
-    });
+    const latestProfile = fixtureProfile(measuredTarget, quoteIdentity("target-generation-latest", "quote-generation-latest", 2_000));
     const historicalProfile = lkgProfile(measuredTarget);
     const { db } = evidenceDb({
       target: measuredTarget,
@@ -822,11 +784,7 @@ describe("measured execution last-known-good selection", () => {
     const historicalProfile = lkgProfile(historicalTarget);
     const { db } = evidenceDb({
       target: latestTarget,
-      latest: {
-        status: "failed",
-        failureReason: "pool-revert",
-        profile: null,
-      },
+      latest: failedQuote("pool-revert"),
       historical: [{ target: historicalTarget, profile: historicalProfile }],
     });
 
@@ -850,21 +808,13 @@ describe("measured execution last-known-good selection", () => {
       const target = fixtureTarget(`history-${index}`);
       return {
         target,
-        profile: fixtureProfile(target, {
-          targetGenerationId: `target-generation-${index}`,
-          quoteGenerationId: `quote-generation-${index}`,
-          quotedAt: 1_900,
-        }),
+        profile: fixtureProfile(target, quoteIdentity(`target-generation-${index}`, `quote-generation-${index}`, 1_900)),
         publishedAt: 1_900,
       };
     });
     const { db } = evidenceDb({
       target: latestTarget,
-      latest: {
-        status: "failed",
-        failureReason: "pool-revert",
-        profile: null,
-      },
+      latest: failedQuote("pool-revert"),
       historical,
     });
 
@@ -894,10 +844,7 @@ describe("measured execution clock-bounded cohort reads", () => {
         generationId, targetGenerationId: `${generationId}-targets`,
         publishedAt: generationId === "current" ? 20_000 : 19_000,
         state: generationId === "current" ? "published" : "superseded",
-        rows: [{ target, profile: fixtureProfile(target, {
-          targetGenerationId: `${generationId}-targets`, quoteGenerationId: generationId,
-          quotedAt: generationId === "current" ? 9_200 : 9_199,
-        }) }],
+        rows: [{ target, profile: fixtureProfile(target, quoteIdentity(`${generationId}-targets`, generationId, generationId === "current" ? 9_200 : 9_199)) }],
       });
     }
     for (const deferProfiles of [false, true]) {

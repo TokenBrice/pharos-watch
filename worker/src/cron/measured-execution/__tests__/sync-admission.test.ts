@@ -62,6 +62,10 @@ import {
 } from "@shared/lib/measured-execution-deployment-policies";
 import { CURVE_3POOL_TOKEN_ADDRESSES } from "./measured-execution.test-support";
 
+function quotePriceMismatch(target: Parameters<typeof isDiagnosticDexMeasuredQuoteFailure>[0]["target"]) {
+  return { target, status: "failed" as const, failureReason: "profile-validation:quote-price-mismatch" as const };
+}
+
 function target(
   stablecoinId: string,
   retainedTvlUsd: number,
@@ -794,16 +798,8 @@ describe("measured execution overflow admission", () => {
     });
     const trackedMismatch = target("coin-b", 100_000, "tracked-output");
     const summary = summarizeMeasuredExecutionQuoteFailures([
-      {
-        target: poolImpliedDrift,
-        status: "failed",
-        failureReason: "profile-validation:quote-price-mismatch",
-      },
-      {
-        target: trackedMismatch,
-        status: "failed",
-        failureReason: "profile-validation:quote-price-mismatch",
-      },
+      quotePriceMismatch(poolImpliedDrift),
+      quotePriceMismatch(trackedMismatch),
       {
         target: target("coin-c", 100_000, "transport-failure"),
         status: "failed",
@@ -811,16 +807,8 @@ describe("measured execution overflow admission", () => {
       },
     ]);
 
-    expect(isDiagnosticDexMeasuredQuoteFailure({
-      target: poolImpliedDrift,
-      status: "failed",
-      failureReason: "profile-validation:quote-price-mismatch",
-    })).toBe(true);
-    expect(isDiagnosticDexMeasuredQuoteFailure({
-      target: trackedMismatch,
-      status: "failed",
-      failureReason: "profile-validation:quote-price-mismatch",
-    })).toBe(false);
+    expect(isDiagnosticDexMeasuredQuoteFailure(quotePriceMismatch(poolImpliedDrift))).toBe(true);
+    expect(isDiagnosticDexMeasuredQuoteFailure(quotePriceMismatch(trackedMismatch))).toBe(false);
     expect(summary).toMatchObject({
       attemptedFailureCount: 3,
       scoreEligibleAttemptedFailureCount: 3,
@@ -848,11 +836,7 @@ describe("measured execution overflow admission", () => {
       },
     });
     const summary = summarizeMeasuredExecutionQuoteFailures([
-      {
-        target: poolImpliedDrift,
-        status: "failed",
-        failureReason: "profile-validation:quote-price-mismatch",
-      },
+      quotePriceMismatch(poolImpliedDrift),
     ]);
 
     expect(summary.scoreEligibleAttemptedFailureCount).toBe(1);

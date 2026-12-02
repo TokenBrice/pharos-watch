@@ -63,6 +63,13 @@ import { compareCodeUnits } from "@shared/lib/compare";
 import { SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC } from "../../cron/compute-safety-score-v9";
 import { createV9CaptureDexSnapshot, buildNativeSafetyScoreV9Capture } from "./safety-score-v9-capture.test-support";
 
+function currentHealth(previous: { publicationGenerationId: string; publishedAtSec: number }): V9PublicationHealth {
+  return {
+    schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
+    acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
+  };
+}
+
 // The shared setup evaluates both capture lanes. Preserve the coverage budget
 // for two full-registry compile/evaluate passes without repeating the native pass;
 // v10.05's Sky liability book made each pass ~40% costlier, which exceeded 60s
@@ -490,10 +497,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       expect(live.provenanceById?.get(YIELD)?.lenderBookLatestAttemptFailure).toEqual(failedAttempt);
       expect(live.provenanceById?.get(YIELD)).not.toHaveProperty("details");
       const previous = pipeline.candidate;
-      const health: V9PublicationHealth = {
-        schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
-        acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
-      };
+      const health: V9PublicationHealth = currentHealth(previous);
       vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
         kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous), health,
       });
@@ -605,10 +609,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       ["missing", "accepted-source-unavailable"],
     ])("freezes %s accepted-source failure without fabricating score zero", async (scenario, reason) => {
       const previous: SafetyScoreV9CurrentResponse = structuredClone(pipeline.candidate);
-      const health: V9PublicationHealth = {
-        schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
-        acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
-      };
+      const health: V9PublicationHealth = currentHealth(previous);
       const sourceRead = vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState");
       let clock = input.clockSec + 1;
       if (scenario === "held") Object.assign(health, { status: "held", heldSinceSec: previous.publishedAtSec, reasons: [{ code: "dex-stale" }] });
@@ -647,10 +648,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       const previous = pipeline.candidate;
       vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
         kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous),
-        health: {
-          schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
-          acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
-        },
+        health: currentHealth(previous),
       });
       const captured = await captureLenderCollateralBacking(mockD1(), new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]), input.registryFingerprint, input.clockSec + SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC);
       expect(captured.status).toBe("ok");
@@ -663,10 +661,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       const projection = buildSafetyScoreV9LenderCollateralProjection(previous);
       vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
         kind: "accepted", projection,
-        health: {
-          schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
-          acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
-        },
+        health: currentHealth(previous),
       });
       const provenance = new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]);
       const before = await captureLenderCollateralBacking(mockD1(), provenance, input.registryFingerprint, input.clockSec + 1);
@@ -694,10 +689,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
       const projection = buildSafetyScoreV9LenderCollateralProjection(previous);
       vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
         kind: "accepted", projection,
-        health: {
-          schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
-          acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
-        },
+        health: currentHealth(previous),
       });
       const captured = await captureLenderCollateralBacking(
         mockD1(), new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]), input.registryFingerprint, input.clockSec + 1,
@@ -721,10 +713,7 @@ describe("native v4 input through the V9 candidate pipeline", { timeout: V9_EVAL
         }
         vi.spyOn(acceptedProjectionReaders, "loadSafetyScoreV9LenderCollateralState").mockResolvedValue({
           kind: "accepted", projection: buildSafetyScoreV9LenderCollateralProjection(previous),
-          health: {
-            schemaVersion: 2, status: "current", acceptedPublicationGenerationId: previous.publicationGenerationId,
-            acceptedAtSec: previous.publishedAtSec, attemptedAtSec: previous.publishedAtSec, heldSinceSec: null, reasons: [],
-          },
+          health: currentHealth(previous),
         });
         const captured = await captureLenderCollateralBacking(mockD1(), new Map([[YIELD, frozen.liveReserveProvenanceMap[YIELD]!]]), input.registryFingerprint, input.clockSec + 1);
         expect(captured.status).toBe("ok");

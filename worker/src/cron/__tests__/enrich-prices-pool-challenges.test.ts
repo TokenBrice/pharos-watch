@@ -22,6 +22,10 @@ import { makePeggedAsset } from "../sync-stablecoins/__tests__/_fixtures";
 import { selectDexPriceChallengerRowsFromPools } from "../dex-liquidity/challenger-publish";
 import type { PoolEntry } from "../dex-liquidity/types";
 
+function ethereumPool(price: number, tvlUsd: number, protocol: string, observedAt?: number) {
+  return { price, tvlUsd, protocol, chain: "ethereum", ...(observedAt === undefined ? {} : { observedAt }) };
+}
+
 
 describe("pool challenge — soft-only high confidence downgrade", () => {
   afterEach(() => {
@@ -274,9 +278,9 @@ describe("applyPoolChallenge", () => {
       result: makePriceConsensusResult(),
       pools: [
         { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
-        { price: 0.82, tvlUsd: 300_000, protocol: "uniswap", chain: "ethereum" },
-        { price: 0.999, tvlUsd: 400_000, protocol: "balancer", chain: "ethereum" },
-        { price: 1.001, tvlUsd: 200_000, protocol: "uniswap-v3", chain: "ethereum" },
+        ethereumPool(0.82, 300_000, "uniswap"),
+        ethereumPool(0.999, 400_000, "balancer"),
+        ethereumPool(1.001, 200_000, "uniswap-v3"),
       ],
     });
 
@@ -357,7 +361,7 @@ describe("applyPoolChallenge", () => {
       result: makePriceConsensusResult(),
       pools: [
         { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
-        { price: 1.0005, tvlUsd: 300_000, protocol: "uniswap", chain: "ethereum" },
+        ethereumPool(1.0005, 300_000, "uniswap"),
       ],
     });
 
@@ -376,8 +380,8 @@ describe("applyPoolChallenge", () => {
       assetId: "xusd-test",
       result: makePriceConsensusResult(),
       pools: [
-        { price: 0.8, tvlUsd: 12_000_000, protocol: "balancer", chain: "ethereum" },
-        { price: 0.82, tvlUsd: 12_000_000, protocol: "balancer", chain: "ethereum" },
+        ethereumPool(0.8, 12_000_000, "balancer"),
+        ethereumPool(0.82, 12_000_000, "balancer"),
       ],
     });
 
@@ -413,20 +417,8 @@ describe("applyPoolChallenge", () => {
           },
       },
       pools: [
-          {
-            price: 0.9577061374623745,
-            tvlUsd: 50_206_292,
-            protocol: "curve",
-            chain: "ethereum",
-            observedAt: 1_780_641_624,
-          },
-          {
-            price: 1.0002443828,
-            tvlUsd: 1_936_131,
-            protocol: "uniswap-v4",
-            chain: "ethereum",
-            observedAt: 1_780_641_624,
-          },
+          ethereumPool(0.9577061374623745, 50_206_292, "curve", 1_780_641_624),
+          ethereumPool(1.0002443828, 1_936_131, "uniswap-v4", 1_780_641_624),
       ],
     });
 
@@ -472,20 +464,8 @@ describe("applyPoolChallenge", () => {
           },
       },
       pools: [
-          {
-            price: 0.9096446090435735,
-            tvlUsd: 17_862_827,
-            protocol: "curve",
-            chain: "ethereum",
-            observedAt: 1_780_760_659,
-          },
-          {
-            price: 1.0001161257,
-            tvlUsd: 1_328_507,
-            protocol: "uniswap-v4",
-            chain: "ethereum",
-            observedAt: 1_780_760_659,
-          },
+          ethereumPool(0.9096446090435735, 17_862_827, "curve", 1_780_760_659),
+          ethereumPool(1.0001161257, 1_328_507, "uniswap-v4", 1_780_760_659),
       ],
       stats: { high: 0, low: 1 },
     });
@@ -520,8 +500,8 @@ describe("applyPoolChallenge", () => {
         },
       }),
       pools: [
-          { price: 0.9344, tvlUsd: 13_500_000, protocol: "curve", chain: "ethereum", observedAt: 1_780_700_000 },
-          { price: 0.9551, tvlUsd: 7_500_000, protocol: "uniswap-v4", chain: "ethereum", observedAt: 1_780_700_020 },
+          ethereumPool(0.9344, 13_500_000, "curve", 1_780_700_000),
+          ethereumPool(0.9551, 7_500_000, "uniswap-v4", 1_780_700_020),
       ],
     });
 
@@ -553,9 +533,9 @@ describe("applyPoolChallenge", () => {
         },
       }),
       pools: [
-          { price: 0.985, tvlUsd: 6_000_000, protocol: "curve", chain: "ethereum", observedAt: 1_780_700_000 },
-          { price: 0.986, tvlUsd: 6_000_000, protocol: "uniswap-v4", chain: "ethereum", observedAt: 1_780_700_020 },
-          { price: 0.93, tvlUsd: 6_000_000, protocol: "balancer", chain: "ethereum", observedAt: 1_780_700_040 },
+          ethereumPool(0.985, 6_000_000, "curve", 1_780_700_000),
+          ethereumPool(0.986, 6_000_000, "uniswap-v4", 1_780_700_020),
+          ethereumPool(0.93, 6_000_000, "balancer", 1_780_700_040),
       ],
     });
 
@@ -575,8 +555,8 @@ describe("applyPoolChallenge", () => {
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
-          { price: 0.8, tvlUsd: 7_000_000, protocol: "curve", chain: "ethereum" },
-          { price: 0.955, tvlUsd: 7_000_000, protocol: "uniswap-v4", chain: "ethereum" },
+          ethereumPool(0.8, 7_000_000, "curve"),
+          ethereumPool(0.955, 7_000_000, "uniswap-v4"),
       ],
     });
 
@@ -599,7 +579,7 @@ describe("applyPoolChallenge", () => {
       }),
       pools: [
           { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
-          { price: 0.82, tvlUsd: 300_000, protocol: "uniswap", chain: "ethereum" },
+          ethereumPool(0.82, 300_000, "uniswap"),
       ],
     });
 
@@ -617,7 +597,7 @@ describe("applyPoolChallenge", () => {
       pools: [
           { price: 0.79, tvlUsd: 200_000, protocol: "curve", chain: "ethereum" },
           { price: 0.81, tvlUsd: 600_000, protocol: "curve", chain: "ethereum" },
-          { price: 0.84, tvlUsd: 300_000, protocol: "uniswap", chain: "ethereum" },
+          ethereumPool(0.84, 300_000, "uniswap"),
       ],
     });
 
@@ -642,9 +622,9 @@ describe("applyPoolChallenge", () => {
         agreeSources: ["coingecko"],
       }),
       pools: [
-          { price: 1 / 4_229, tvlUsd: 800_000, protocol: "curve", chain: "ethereum" },
-          { price: 1 / 4_180, tvlUsd: 600_000, protocol: "balancer", chain: "ethereum" },
-          { price: 4_229, tvlUsd: 399_000, protocol: "uniswap-v3", chain: "ethereum" },
+          ethereumPool(1 / 4_229, 800_000, "curve"),
+          ethereumPool(1 / 4_180, 600_000, "balancer"),
+          ethereumPool(4_229, 399_000, "uniswap-v3"),
       ],
       stats: { high: 0, singleSource: 1, cgOnly: 1 },
     });
@@ -700,7 +680,7 @@ describe("applyPoolChallenge", () => {
       pools: [
           { price: 1.0007, tvlUsd: 1_460_000, protocol: "pancakeswap", chain: "bsc" },
           { price: 0.9942, tvlUsd: 46_000, protocol: "uniswap-v2", chain: "bsc" },
-          { price: 0.3017, tvlUsd: 790_000, protocol: "uniswap-v4", chain: "ethereum" },
+          ethereumPool(0.3017, 790_000, "uniswap-v4"),
       ],
       stats: { high: 0, singleSource: 1 },
     });
@@ -722,11 +702,11 @@ describe("applyPoolChallenge", () => {
       assetId: "usr-test",
       result: makePriceConsensusResult({ price: 0.125 }),
       pools: [
-          { price: 0.9993, tvlUsd: 1_451_774, protocol: "bunni", chain: "ethereum" },
-          { price: 0.1273, tvlUsd: 373_555, protocol: "uniswap", chain: "ethereum" },
-          { price: 0.1293, tvlUsd: 296_968, protocol: "uniswap", chain: "ethereum" },
-          { price: 0.4233, tvlUsd: 142_247, protocol: "uniswap", chain: "ethereum" },
-          { price: 0.1294, tvlUsd: 72_578, protocol: "curve", chain: "ethereum" },
+          ethereumPool(0.9993, 1_451_774, "bunni"),
+          ethereumPool(0.1273, 373_555, "uniswap"),
+          ethereumPool(0.1293, 296_968, "uniswap"),
+          ethereumPool(0.4233, 142_247, "uniswap"),
+          ethereumPool(0.1294, 72_578, "curve"),
       ],
     });
 
@@ -762,7 +742,7 @@ describe("applyPoolChallenge", () => {
     const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
       assetId: "ousg-ondo-finance",
       result: makePriceConsensusResult({ price: 110.15, dlPrice: 110.15, cgPrice: 110.15 }),
-      pools: [{ price: 100.0, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" }],
+      pools: [ethereumPool(100.0, 500_000, "curve")],
     });
     const navTokenAssetIds = new Set(["ousg-ondo-finance"]);
 
@@ -785,7 +765,7 @@ describe("applyPoolChallenge", () => {
       assetId: "boundary-test",
       pegType,
       result: makePriceConsensusResult({ price }),
-      pools: [{ price: poolPrice, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" }],
+      pools: [ethereumPool(poolPrice, 500_000, "curve")],
     });
     expect(applyPoolChallenge(results, pools, pegTypes, stats)).toBe(expected);
     expect(results.get("boundary-test")).toMatchObject({
@@ -801,8 +781,8 @@ describe("applyPoolChallenge", () => {
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
-          { price: 0.9512, tvlUsd: 600_000, protocol: "curve", chain: "ethereum" },
-          { price: 0.95, tvlUsd: 400_000, protocol: "uniswap", chain: "ethereum" },
+          ethereumPool(0.9512, 600_000, "curve"),
+          ethereumPool(0.95, 400_000, "uniswap"),
       ],
     });
 
@@ -856,7 +836,7 @@ describe("applyPoolChallenge", () => {
       }),
       pools: [
         { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
-        { price: 0.82, tvlUsd: 500_000, protocol: "balancer", chain: "ethereum" },
+        ethereumPool(0.82, 500_000, "balancer"),
       ],
     });
 

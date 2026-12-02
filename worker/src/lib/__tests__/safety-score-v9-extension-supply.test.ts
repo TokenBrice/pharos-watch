@@ -34,6 +34,10 @@ import { makeV9FixedInput, makeXautObservation, v9TestClockSec } from "../../tes
 import { CURATED_NATIVE_SINGLE_ROUTE_SUPPLY_ATTRIBUTION } from "../safety-score-v9/curated-single-route-supply";
 import { ISSUE_1683_COMPACT_GRADES_ROWS } from "../../../../scripts/lib/doc-sync/report-cards-evidence-log";
 
+function supplyRoute(routeId: string, chainId: string, contractAddress: string, currentSupplyUsd: number) {
+  return { routeId, chainId, contractAddress, currentSupplyUsd };
+}
+
 function fixedInputStub(chainCirculating: Record<string, { current: number }>): ReportCardsFixedInput {
   return { chainCirculatingById: { alpha: chainCirculating } } as unknown as ReportCardsFixedInput;
 }
@@ -153,12 +157,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       safetyScoreV9SupplyAttributionById: {
         "wm-m0": {
           model: "reviewed-deployment-unit-partition-v1",
-          deployments: [{
-            routeId: "ethereum:0x437cc33344a0b27a429f795ff6b469c72698b291",
-            chainId: "ethereum",
-            contractAddress: "0x437cc33344a0b27a429f795ff6b469c72698b291",
-            currentSupplyUsd: 100,
-          }],
+          deployments: [supplyRoute("ethereum:0x437cc33344a0b27a429f795ff6b469c72698b291", "ethereum", "0x437cc33344a0b27a429f795ff6b469c72698b291", 100)],
         },
       },
       supplyAttributionJournalById: {
@@ -234,12 +233,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       safetyScoreV9SupplyAttributionById: {
         "wm-m0": {
           model: "reviewed-deployment-unit-partition-v1",
-          deployments: profile.routes!.map((route) => ({
-            routeId: route.id,
-            chainId: route.destinationChain,
-            contractAddress: route.contractAddress,
-            currentSupplyUsd: supplyUsdByChain[route.destinationChain]!,
-          })),
+          deployments: profile.routes!.map((route) => (supplyRoute(route.id, route.destinationChain, route.contractAddress, supplyUsdByChain[route.destinationChain]!))),
         },
       },
     } as unknown as ReportCardsFixedInput;
@@ -274,12 +268,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       safetyScoreV9SupplyAttributionById: {
         alpha: {
           model: "reviewed-deployment-unit-partition-v1",
-          deployments: routes.map((route, index) => ({
-            routeId: route.id,
-            chainId: "ethereum",
-            contractAddress: route.contractAddress,
-            currentSupplyUsd: index === 0 ? 60 : 40,
-          })),
+          deployments: routes.map((route, index) => (supplyRoute(route.id, "ethereum", route.contractAddress, index === 0 ? 60 : 40))),
         },
       },
     } as unknown as ReportCardsFixedInput;
@@ -306,12 +295,7 @@ describe("buildSafetyScoreV9SupplyReview", () => {
       safetyScoreV9SupplyAttributionById: {
         alpha: {
           model: "reviewed-deployment-unit-partition-v1",
-          deployments: [{
-            routeId: ETH_ROUTE.id,
-            chainId: "ethereum",
-            contractAddress: "native",
-            currentSupplyUsd: 100,
-          }],
+          deployments: [supplyRoute(ETH_ROUTE.id, "ethereum", "native", 100)],
         },
       },
     } as unknown as ReportCardsFixedInput;
@@ -327,8 +311,8 @@ describe("buildSafetyScoreV9SupplyReview", () => {
         { ...ETH_ROUTE, id: "base:0x02", destinationChain: "base", contractAddress: "0x02" },
       ];
       const deployments = [
-        { routeId: "ethereum:native", chainId: "ethereum", contractAddress: "native", currentSupplyUsd: 60 },
-        { routeId: "base:0x02", chainId: "base", contractAddress: "0x02", currentSupplyUsd: 40 },
+        supplyRoute("ethereum:native", "ethereum", "native", 60),
+        supplyRoute("base:0x02", "base", "0x02", 40),
       ];
       const fixed = {
         chainCirculatingById: { alpha: {} },
@@ -363,9 +347,8 @@ describe("buildSafetyScoreV9SupplyReview", () => {
         alpha: {
           model: "reviewed-deployment-unit-partition-v1",
           deployments: [
-            { routeId: "ethereum:native", chainId: "ethereum", contractAddress: "native", currentSupplyUsd: 60 },
-            { routeId: "base:0x0000000000000000000000000000000000000002", chainId: "base",
-              contractAddress: "0x0000000000000000000000000000000000000002", currentSupplyUsd: 40 },
+            supplyRoute("ethereum:native", "ethereum", "native", 60),
+            supplyRoute("base:0x0000000000000000000000000000000000000002", "base", "0x0000000000000000000000000000000000000002", 40),
           ],
         },
       },

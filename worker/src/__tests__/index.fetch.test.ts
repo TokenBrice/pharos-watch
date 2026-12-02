@@ -23,6 +23,14 @@ import type * as StatusModule from "../api/status";
 import { handleStablecoins } from "../api/cache-handlers";
 import type * as CacheHandlersModule from "../api/cache-handlers";
 
+function validApiKeyRow() {
+  return makeAuthenticatedApiKeyRow({
+    pepper: VALID_KEY_PEPPER, key_prefix: VALID_KEY_PREFIX, secret: VALID_KEY_SECRET,
+    name: "Test", owner_email: null, tier: "standard", traffic_class: "external", rate_limit_per_minute: 120,
+    is_active: 1, expires_at: null, created_at: 1, updated_at: 1, last_used_at: null, last_used_route: null,
+  });
+}
+
 const { endpointRequiredPlansMock } = vi.hoisted(() => ({
   endpointRequiredPlansMock: vi.fn(),
 }));
@@ -61,22 +69,7 @@ function cacheableJson(body: unknown): Response {
 async function validKeyDbTables(
   extra: MockTableConfig[] = [],
 ): Promise<MockTableConfig[]> {
-  const row = await makeAuthenticatedApiKeyRow({
-    pepper: VALID_KEY_PEPPER,
-    key_prefix: VALID_KEY_PREFIX,
-    secret: VALID_KEY_SECRET,
-    name: "Test",
-    owner_email: null,
-    tier: "standard",
-    traffic_class: "external",
-    rate_limit_per_minute: 120,
-    is_active: 1,
-    expires_at: null,
-    created_at: 1,
-    updated_at: 1,
-    last_used_at: null,
-    last_used_route: null,
-  });
+  const row = await validApiKeyRow();
   return [
     makeApiKeyPrefixLookup({ prefix: VALID_KEY_PREFIX, row }),
     { match: "INSERT INTO api_key_rate_limit", rows: [], first: { count: 1 } },
@@ -816,22 +809,7 @@ describe("worker.fetch", () => {
       tables.push(
         makeApiKeyPrefixLookup({
           prefix: VALID_KEY_PREFIX,
-          row: await makeAuthenticatedApiKeyRow({
-            pepper: VALID_KEY_PEPPER,
-            key_prefix: VALID_KEY_PREFIX,
-            secret: VALID_KEY_SECRET,
-            name: "Test",
-            owner_email: null,
-            tier: "standard",
-            traffic_class: "external",
-            rate_limit_per_minute: 120,
-            is_active: 1,
-            expires_at: null,
-            created_at: 1,
-            updated_at: 1,
-            last_used_at: null,
-            last_used_route: null,
-          }),
+          row: await validApiKeyRow(),
         }),
         testCase.failure,
         { match: "UPDATE api_keys SET last_used_at", rows: [], runMeta: { changes: 1 } },

@@ -16,6 +16,10 @@ import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { coverageRowForIncident } from "../depeg-resolver-review/coverage-rows";
 import { makeDdrSealedPublicPrediction, type DdrSealedPredictionOverrides } from "./depeg-public-projection.test-support";
 
+function unfinishedEvent(id: number, stablecoin_id: string, started_at: number) {
+  return { id, stablecoin_id, started_at, ended_at: null, recovery_price: null };
+}
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -348,13 +352,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("stops durable v2 actual-event chunk loading when the cron signal aborts", async () => {
     const controller = new AbortController();
-    const eventRows = Array.from({ length: 91 }, (_, index) => ({
-      id: index + 1,
-      stablecoin_id: `ddrr-test-${index + 1}`,
-      started_at: STARTED_AT,
-      ended_at: null,
-      recovery_price: null,
-    }));
+    const eventRows = Array.from({ length: 91 }, (_, index) => (unfinishedEvent(index + 1, `ddrr-test-${index + 1}`, STARTED_AT)));
     const incidents = eventRows.map((row) =>
       makeReviewIncident({
         incidentKey: `ddr2:chunked-actual-${String(row.id).padStart(3, "0")}`,
@@ -382,13 +380,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("stops durable v2 tape-evidence chunk loading when the cron signal aborts", async () => {
     const controller = new AbortController();
-    const eventRows = Array.from({ length: 91 }, (_, index) => ({
-      id: index + 1,
-      stablecoin_id: `ddrr-test-${index + 1}`,
-      started_at: STARTED_AT,
-      ended_at: null,
-      recovery_price: null,
-    }));
+    const eventRows = Array.from({ length: 91 }, (_, index) => (unfinishedEvent(index + 1, `ddrr-test-${index + 1}`, STARTED_AT)));
     const incidents = eventRows.map((row) =>
       makeReviewIncident({
         incidentKey: `ddr2:chunked-tape-${String(row.id).padStart(3, "0")}`,
@@ -513,13 +505,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     });
     const db = reviewDb([
       eventRow({ ended_at: ELIGIBLE_AT + 3_600, recovery_price: 1 }),
-      {
-        id: 43,
-        stablecoin_id: "lusd-liquity",
-        started_at: STARTED_AT + 3_600,
-        ended_at: null,
-        recovery_price: null,
-      },
+      unfinishedEvent(43, "lusd-liquity", STARTED_AT + 3_600),
     ], [
       {
       match: "FROM depeg_resolver_incident_event_links",
@@ -1110,13 +1096,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
     });
     const db = reviewDb([
-      {
-        id: 91,
-        stablecoin_id: "usr-resolv",
-        started_at: USR_FROZEN_EVENT_STARTED_AT,
-        ended_at: null,
-        recovery_price: null,
-      },
+      unfinishedEvent(91, "usr-resolv", USR_FROZEN_EVENT_STARTED_AT),
     ]);
     const stores = storesWithIncident(incident);
 
@@ -1154,13 +1134,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       rolloutActiveAtEnablement: true,
     });
     const db = reviewDb([
-      {
-        id: 88045,
-        stablecoin_id: "usr-resolv",
-        started_at: rolloutStartedAt,
-        ended_at: null,
-        recovery_price: null,
-      },
+      unfinishedEvent(88045, "usr-resolv", rolloutStartedAt),
     ]);
     const stores = storesWithIncident(incident);
 
@@ -1338,7 +1312,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eligibleAt,
       policyUniverseIncluded: true,
     };
-    const db = reviewDb([{ id: 93, stablecoin_id: "usr-resolv", started_at: startedAt, ended_at: null, recovery_price: null }]);
+    const db = reviewDb([unfinishedEvent(93, "usr-resolv", startedAt)]);
     const stores = storesWithIncident(incident);
 
     const snapshot = await buildDepegResolverReviewSnapshot(db, eligibleAt + 3600, undefined, {

@@ -57,6 +57,10 @@ import {
   type CurveNgMulticallInput,
 } from "./fixtures/curve-stableswap-ng-fixtures";
 
+function usdsCounterparty(priceUsd: number, observedAtSec: number, source: string) {
+  return { stablecoinId: "usds-sky", priceUsd, observedAtSec, observedAtMode: "upstream" as const, source };
+}
+
 function makeCurveNgDeps(
   input: CurveNgMulticallInput & {
     header?: { timestamp: number; hash: `0x${string}` };
@@ -488,13 +492,7 @@ describe("refreshCurveStableswapNgNavPrices and scoring-stage corroboration", ()
       expect(navPool).toMatchObject({
         priceObservedAt: clock,
         priceSource: "direct_api",
-        priceCounterparty: {
-          stablecoinId: "usds-sky",
-          priceUsd: 0.9998,
-          observedAtSec: markTs,
-          observedAtMode: "upstream",
-          source: "kraken",
-        },
+        priceCounterparty: usdsCounterparty(0.9998, markTs, "kraken"),
         curveNavSpotQuote: {
           policyId: CURVE_NAV_SPOT_QUOTE_POLICY_ID,
           poolId: navPool.poolId,
@@ -555,13 +553,7 @@ describe("refreshCurveStableswapNgNavPrices and scoring-stage corroboration", ()
       price: 1.07,
       priceObservedAt: NOW - 120,
       volumeReading: { volume24hUsd: 25_000, volume7dUsd: 100_000, observedAtSec: NOW - 60 },
-      priceCounterparty: {
-        stablecoinId: "usds-sky",
-        priceUsd: 1,
-        observedAtSec: NOW - 60,
-        observedAtMode: "upstream",
-        source: "binance",
-      },
+      priceCounterparty: usdsCounterparty(1, NOW - 60, "binance"),
       extra: {
         measuredExecutionTarget: target,
         measuredExecutionPhysicalPoolId: CORR_ID,
@@ -761,23 +753,11 @@ describe("refreshCurveStableswapNgNavPrices and scoring-stage corroboration", ()
       protocol: "uniswap-v3",
       poolKey: "ethereum:defillama:provider-specific-pool-id",
       observedAt: NOW - 60,
-      counterpartyPrice: {
-        stablecoinId: "usds-sky",
-        priceUsd: 1,
-        observedAtSec: NOW - 60,
-        observedAtMode: "upstream",
-        source: "kraken",
-      },
+      counterpartyPrice: usdsCounterparty(1, NOW - 60, "kraken"),
     };
     const disjointCorr: DexPriceObs = {
       ...collidingCorr,
-      counterpartyPrice: {
-        stablecoinId: "usds-sky",
-        priceUsd: 1,
-        observedAtSec: NOW - 60,
-        observedAtMode: "upstream",
-        source: "binance",
-      },
+      counterpartyPrice: usdsCounterparty(1, NOW - 60, "binance"),
     };
     const emptyCorr: DexPriceObs = {
       ...collidingCorr,
@@ -832,7 +812,7 @@ describe("refreshCurveStableswapNgNavPrices and scoring-stage corroboration", ()
         volumeReading: { volume24hUsd: vol24h, volume7dUsd: vol24h * 4, observedAtSec: NOW - 60 },
         price: s.price ?? 1.07,
         priceCounterparty: s.markSource
-          ? { stablecoinId: "usds-sky", priceUsd: 1, observedAtSec: NOW - 60, observedAtMode: "upstream", source: s.markSource }
+          ? usdsCounterparty(1, NOW - 60, s.markSource)
           : undefined,
         extra,
       }));

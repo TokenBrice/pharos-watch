@@ -18,6 +18,10 @@ import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { asset as reserveAsset, exposure } from "./safety-score-v9-backing.test-support";
 import { createV9FactGapV3 } from "../safety-score-v9/reasons";
 
+function dependencyPlan(activeAssetIds: string[], assets: Parameters<typeof buildV9DependencyEvaluationPlan>[0]["assets"]) {
+  return buildV9DependencyEvaluationPlan({ activeAssetIds, assets });
+}
+
 const domain = (kind: "reserve-custodian" | "mint-control", key: string) => ({ kind, key }) as const;
 
 function asset(
@@ -83,43 +87,31 @@ function roleEdge(
 describe("buildV9DependencyEvaluationPlan", () => {
 
   it("orders upstreams before serial and basket consumers", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["diamond", "left", "right", "root"],
-      assets: [
+    const plan = dependencyPlan(["diamond", "left", "right", "root"], [
         asset("diamond", [edge("left", "wrapper"), edge("right", "collateral")]),
         asset("right", [edge("root", "collateral")]),
         asset("root"),
         asset("left", [edge("root", "mechanism")]),
-      ],
-    });
+      ]);
     expect(plan.topologicalOrder.indexOf("root")).toBeLessThan(plan.topologicalOrder.indexOf("left"));
     expect(plan.topologicalOrder.indexOf("root")).toBeLessThan(plan.topologicalOrder.indexOf("right"));
     expect(plan.topologicalOrder.indexOf("left")).toBeLessThan(plan.topologicalOrder.indexOf("diamond"));
   });
 
   it("does not count a serial derivative as a second independent root liability", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["derivative", "root"],
-      assets: [asset("root"), asset("derivative", [edge("root", "wrapper")])],
-    });
+    const plan = dependencyPlan(["derivative", "root"], [asset("root"), asset("derivative", [edge("root", "wrapper")])]);
 
     expect(distinctV9RootLiabilityIds(["root", "derivative"], plan.serialPaths)).toEqual(["root"]);
   });
 
   it("keeps genuinely independent liabilities distinct for the common-control census", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["alpha", "beta"],
-      assets: [asset("alpha"), asset("beta")],
-    });
+    const plan = dependencyPlan(["alpha", "beta"], [asset("alpha"), asset("beta")]);
 
     expect(distinctV9RootLiabilityIds(["alpha", "beta"], plan.serialPaths)).toEqual(["alpha", "beta"]);
   });
 
   it("suppresses a duplicate basket role when the same upstream is serial", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "parent"],
-      assets: [asset("parent"), asset("child", [edge("parent", "collateral", 0.8), edge("parent", "wrapper")])],
-    });
+    const plan = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [edge("parent", "collateral", 0.8), edge("parent", "wrapper")])]);
     expect(plan.serialPaths).toHaveLength(1);
     expect(plan.basketPaths).toHaveLength(0);
     expect(plan.suppressedRoles).toEqual([
@@ -134,22 +126,17 @@ describe("buildV9DependencyEvaluationPlan", () => {
     expect(plan.basketPaths.map((path) => ({ key: path.edgeKey, exposure: path.exposureKey, evidence: path.evidenceRefIds })))
       .toEqual(["slice:a", "slice:z"].map((key) => ({ key, exposure: key, evidence: [`evidence:${key}`] })));
     expect(plan.suppressedRoles).toEqual([]);
-    expect(buildV9DependencyEvaluationPlan({ activeAssetIds: ["parent", "child"],
-      assets: [asset("child", [...edges].reverse()), asset("parent")] })).toEqual(plan);
-    expect(() => buildV9DependencyEvaluationPlan({ activeAssetIds: ["child", "parent"],
-      assets: [asset("parent"), asset("child", [edges[0]!, edges[0]!])] })).toThrow(/duplicate/i);
+    expect(dependencyPlan(["parent", "child"], [asset("child", [...edges].reverse()), asset("parent")])).toEqual(plan);
+    expect(() => dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [edges[0]!, edges[0]!])])).toThrow(/duplicate/i);
   });
 
   it("marks SCC members and serial descendants while leaving basket consumers bounded", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["a", "b", "basket", "serial"],
-      assets: [
+    const plan = dependencyPlan(["a", "b", "basket", "serial"], [
         asset("a", [edge("b", "wrapper")]),
         asset("b", [edge("a", "mechanism")]),
         asset("serial", [edge("a", "wrapper")]),
         asset("basket", [edge("a", "collateral")]),
-      ],
-    });
+      ]);
     expect(plan.cyclicComponents).toEqual([["a", "b"]]);
     expect(plan.serialBlockedDescendants).toEqual(["serial"]);
     const resolved = resolveV9DependencyInputs(plan, [
@@ -162,14 +149,11 @@ describe("buildV9DependencyEvaluationPlan", () => {
   });
 
   it("uses final score for serial claims and backing score for collateral baskets", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["basket", "parent", "serial"],
-      assets: [
+    const plan = dependencyPlan(["basket", "parent", "serial"], [
         asset("parent"),
         asset("serial", [edge("parent", "wrapper")]),
         asset("basket", [edge("parent", "collateral", 1)]),
-      ],
-    });
+      ]);
     const resolved = resolveV9DependencyInputs(plan, [
       { assetId: "parent", score: null, backingScore: 82 },
     ]);
@@ -183,14 +167,11 @@ describe("buildV9DependencyEvaluationPlan", () => {
   });
 
   it("propagates only the immediate parent result through a nested wrapper", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "parent", "root"],
-      assets: [
+    const plan = dependencyPlan(["child", "parent", "root"], [
         asset("root"),
         asset("parent", [edge("root", "wrapper")]),
         asset("child", [edge("parent", "wrapper")]),
-      ],
-    });
+      ]);
     const resolved = resolveV9DependencyInputs(plan, [
       { assetId: "root", score: 90, backingScore: 94 },
       { assetId: "parent", score: 84, backingScore: 88 },
@@ -204,16 +185,13 @@ describe("buildV9DependencyEvaluationPlan", () => {
 
   it("groups repeated cross-pillar failure domains once", () => {
     const shared = domain("reserve-custodian", "bank-a");
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["asset"],
-      assets: [
+    const plan = dependencyPlan(["asset"], [
         asset("asset", [], {
           reserveExposures: [{ exposureKey: "cash", failureDomains: [shared] }],
           exitRoutes: [{ routeKey: "redeem", failureDomains: [shared] }],
           controls: [{ controlKey: "custody", failureDomains: [shared] }],
         }),
-      ],
-    });
+      ]);
     expect(plan.commonModeGroups).toEqual([
       {
         failureDomain: shared,
@@ -254,9 +232,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
   });
 
   it("joins unresolved chain case variants while collapsing same-path canonical collisions", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["left", "right"],
-      assets: [
+    const plan = dependencyPlan(["left", "right"], [
         asset("left", [], {
           exitRoutes: [
             {
@@ -271,8 +247,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
         asset("right", [], {
           supply: { failureDomains: [{ kind: "chain", key: "FUTURE NETWORK" }] },
         }),
-      ],
-    });
+      ]);
 
     expect(plan.commonModeGroups).toEqual([
       {
@@ -288,19 +263,14 @@ describe("buildV9DependencyEvaluationPlan", () => {
   it("is invariant to asset and edge ordering", () => {
     const assets = [asset("root"), asset("child", [edge("root", "wrapper"), edge("root", "collateral")])];
     const forward = buildV9DependencyEvaluationPlan({ activeAssetIds: ["root", "child"], assets });
-    const reverse = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "root"],
-      assets: [...assets]
+    const reverse = dependencyPlan(["child", "root"], [...assets]
         .reverse()
-        .map((item) => ({ ...item, dependencies: { edges: [...item.dependencies.edges].reverse() } })),
-    });
+        .map((item) => ({ ...item, dependencies: { edges: [...item.dependencies.edges].reverse() } })));
     expect(reverse).toEqual(forward);
   });
 
   it("resolves exit, control/operator, and oracle/NAV roles from only their relevant upstream dimensions", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "parent"],
-      assets: [
+    const plan = dependencyPlan(["child", "parent"], [
         asset("parent"),
         asset("child", [
           roleEdge("basket:parent", "parent", "basket-exposure", 0.3),
@@ -308,8 +278,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
           roleEdge("control:parent", "parent", "control-operator", 0.4),
           roleEdge("oracle:parent", "parent", "oracle-nav", 0.6),
         ]),
-      ],
-    });
+      ]);
 
     expect(plan.serialPaths).toHaveLength(0);
     expect(plan.basketPaths).toHaveLength(1);
@@ -354,9 +323,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
 
   it("records unavailable exit access and preserves exact diagnostic attribution", () => {
     const rail = { kind: "reserve-custodian" as const, key: "bank-a" };
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "parent"],
-      assets: [
+    const plan = dependencyPlan(["child", "parent"], [
         asset("parent"),
         asset("child", [
           {
@@ -364,8 +331,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
             evidenceRefIds: ["evidence:rail"],
           },
         ]),
-      ],
-    });
+      ]);
     const resolved = resolveV9DependencyInputs(plan, [
       { assetId: "parent", score: 90, backingScore: 90, exitScore: 84 },
     ]).find((input) => input.assetId === "child")!;
@@ -395,10 +361,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
 
   it.each(["C", "U"] as const)("retains numeric %s role provenance for diagnostics", (cause) => {
     for (const score of [25, 80]) {
-      const plan = buildV9DependencyEvaluationPlan({
-        activeAssetIds: ["child", "parent"],
-        assets: [asset("parent"), asset("child", [roleEdge("operator", "parent", "control-operator", 1)])],
-      });
+      const plan = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", [roleEdge("operator", "parent", "control-operator", 1)])]);
       const resolved = resolveV9DependencyInputs(plan, [{
         assetId: "parent", score: 80, backingScore: 90, controlScore: score,
         dimensionCauses: { control: cause }, causeGapIds: ["topology:missing"], limitedEvidenceCauses: [cause],
@@ -417,9 +380,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
   it("lets serial inheritance dominate other roles once while retaining their distinct failure domains", () => {
     const shared = domain("reserve-custodian", "bank-a");
     const oracle = { kind: "oracle-feed" as const, key: "feed-a" };
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "parent"],
-      assets: [
+    const plan = dependencyPlan(["child", "parent"], [
         asset("parent"),
         asset(
           "child",
@@ -430,8 +391,7 @@ describe("buildV9DependencyEvaluationPlan", () => {
           ],
           { exitRoutes: [{ routeKey: "local-redeem", failureDomains: [shared] }] },
         ),
-      ],
-    });
+      ]);
 
     expect(plan.serialPaths).toEqual([
       expect.objectContaining({
@@ -466,14 +426,8 @@ describe("buildV9DependencyEvaluationPlan", () => {
       roleEdge("z-larger", "parent", "exit-dependency", 0.7, [first]),
       roleEdge("a-smaller", "parent", "exit-dependency", 0.3, [second]),
     ];
-    const forward = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["child", "parent"],
-      assets: [asset("parent"), asset("child", edges)],
-    });
-    const reversed = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["parent", "child"],
-      assets: [asset("child", [...edges].reverse()), asset("parent")],
-    });
+    const forward = dependencyPlan(["child", "parent"], [asset("parent"), asset("child", edges)]);
+    const reversed = dependencyPlan(["parent", "child"], [asset("child", [...edges].reverse()), asset("parent")]);
 
     expect(reversed).toEqual(forward);
     expect(forward.exitPaths).toEqual([
@@ -497,13 +451,10 @@ describe("buildV9DependencyEvaluationPlan", () => {
 
 
   it("contains non-serial role cycles to the affected dimensions instead of blocking the whole claim", () => {
-    const plan = buildV9DependencyEvaluationPlan({
-      activeAssetIds: ["a", "b"],
-      assets: [
+    const plan = dependencyPlan(["a", "b"], [
         asset("a", [roleEdge("a-exit-b", "b", "exit-dependency", 1)]),
         asset("b", [roleEdge("b-control-a", "a", "control-operator", 1)]),
-      ],
-    });
+      ]);
     const resolved = resolveV9DependencyInputs(plan, [
       {
         assetId: "a",
@@ -538,12 +489,10 @@ describe("buildV9DependencyEvaluationPlan", () => {
       /exact active asset set/,
     );
     expect(() =>
-      buildV9DependencyEvaluationPlan({ activeAssetIds: ["a"], assets: [asset("a", [edge("missing", "wrapper")])] }),
+      dependencyPlan(["a"], [asset("a", [edge("missing", "wrapper")])]),
     ).toThrow(/Invalid.*dependency/);
     expect(() =>
-      buildV9DependencyEvaluationPlan({
-        activeAssetIds: ["a", "b"],
-        assets: [
+      dependencyPlan(["a", "b"], [
           asset("a"),
           asset("b", [
             {
@@ -551,32 +500,22 @@ describe("buildV9DependencyEvaluationPlan", () => {
               economicRole: "unknown-role",
             } as never,
           ]),
-        ],
-      }),
+        ]),
     ).toThrow(/supported economic role/);
     expect(() =>
-      buildV9DependencyEvaluationPlan({
-        activeAssetIds: ["a", "b"],
-        assets: [asset("a"), asset("b", [roleEdge("partial-serial", "a", "serial-claim", 0.5)])],
-      }),
+      dependencyPlan(["a", "b"], [asset("a"), asset("b", [roleEdge("partial-serial", "a", "serial-claim", 0.5)])]),
     ).toThrow(/must cover the whole claim/);
     expect(() =>
-      buildV9DependencyEvaluationPlan({
-        activeAssetIds: ["a", "b"],
-        assets: [
+      dependencyPlan(["a", "b"], [
           asset("a"),
           asset("b", [{ ...roleEdge("exit-without-domain", "a", "exit-dependency", 1), failureDomains: [] }]),
-        ],
-      }),
+        ]),
     ).toThrow(/requires a failure domain/);
     expect(() =>
-      buildV9DependencyEvaluationPlan({
-        activeAssetIds: ["a", "b"],
-        assets: [
+      dependencyPlan(["a", "b"], [
           asset("a"),
           asset("b", [{ ...roleEdge("control-without-evidence", "a", "control-operator", 1), evidenceRefIds: [] }]),
-        ],
-      }),
+        ]),
     ).toThrow(/requires evidence attribution/);
   });
 });

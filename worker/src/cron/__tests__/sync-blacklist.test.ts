@@ -75,7 +75,7 @@ vi.mock("../../lib/blacklist-gaps", async (importOriginal) => {
 });
 vi.mock("../../lib/alchemy-logs", async (importOriginal) => ({
   ...(await importOriginal<typeof AlchemyLogsModule>()),
-  fetchAlchemyLogs: vi.fn(async () => ({ logs: [], complete: true, scannedToBlock: 20000000, calls: 1, maxDepth: 0 })),
+  fetchAlchemyLogs: vi.fn(async () => (completeLogPage([], 20000000))),
   getAlchemyBlockNumber: vi.fn(async () => 20000450),
   resolveBlockTimestamps: vi.fn(async () => new Map()),
 }));
@@ -97,9 +97,7 @@ vi.mock("../../lib/evm-logs", () => ({
   decodeUint256AtSlotOrNull: vi.fn(() => 1000000),
   getEvmBlockNumber: vi.fn(async () => 20010000),
   fetchEvmLogsForTopic: vi.fn(async () => []),
-  fetchEvmLogsForTopicWithCompleteness: vi.fn(async () => ({
-    logs: [], complete: true, scannedToBlock: 99999999, calls: 1, maxDepth: 0,
-  })),
+  fetchEvmLogsForTopicWithCompleteness: vi.fn(async () => (completeLogPage([], 99999999))),
   readDataWord: vi.fn((hex: string, slotIndex: number) => {
     const cleaned = hex.startsWith("0x") ? hex.slice(2) : hex;
     const start = slotIndex * 64;
@@ -155,6 +153,10 @@ import { invalidateBlacklistDerivedCaches } from "../../lib/blacklist-cache-inva
 import { materializeBlacklistGapMetrics } from "../../lib/blacklist-gaps";
 import { handleBlacklistSummary, materializeBlacklistSummarySnapshot } from "../../lib/blacklist-summary-service";
 import { BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY } from "../../lib/blacklist-cache-keys";
+
+function completeLogPage<T>(logs: T[], scannedToBlock: number) {
+  return { logs, complete: true, scannedToBlock, calls: 1, maxDepth: 0 };
+}
 
 const BLACKLISTED_TOPIC = "0xffa4e6181777692565cf28528fc88fd1516ea86b56da075235fa575af6a4b855";
 const UNBLACKLISTED_TOPIC = "0x117e3210bb9aa7d9baff172026820255c6f6c30ba8999d1c2fd88e2848137c4e";
@@ -233,9 +235,7 @@ function findStateFinalization(db: ReturnType<typeof makeDb>, configKey: string)
   return db.getHistory().find((e) => e.sql.includes("blacklist-state-finalize") && e.binds[16] === configKey);
 }
 
-const completeEtherscanLogs = (logs: EtherscanLogEntry[] = []): EvmLogFetchResult => ({
-  logs, complete: true, scannedToBlock: 99999999, calls: 1, maxDepth: 0,
-});
+const completeEtherscanLogs = (logs: EtherscanLogEntry[] = []): EvmLogFetchResult => (completeLogPage(logs, 99999999));
 const failedEtherscanLogs = (): EvmLogFetchResult => ({
   logs: [], complete: false, scannedToBlock: -1, calls: 1, maxDepth: 0, failureReason: "test-failure",
 });
@@ -275,7 +275,7 @@ describe("syncBlacklist", () => {
     vi.mocked(batchExecute).mockImplementation(async (_db, stmts) => stmts.length);
     vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValue(completeEtherscanLogs());
     vi.mocked(getEvmBlockNumber).mockResolvedValue(20010000);
-    vi.mocked(fetchAlchemyLogs).mockResolvedValue({ logs: [], complete: true, scannedToBlock: 20000000, calls: 1, maxDepth: 0 });
+    vi.mocked(fetchAlchemyLogs).mockResolvedValue(completeLogPage([], 20000000));
     vi.mocked(getAlchemyBlockNumber).mockResolvedValue(20000450);
     vi.mocked(resolveBlockTimestamps).mockResolvedValue(new Map());
     vi.mocked(getChainRpc).mockImplementation((_chainRpcs: Map<string, unknown>, chainId: string) =>
@@ -545,7 +545,7 @@ describe("syncBlacklist", () => {
       cursor_value: c.chain.chainId === "base" ? 19_950_000 - lag : 0,
       attempt_generation: 1, last_succeeded_at: priorSuccess,
     })));
-    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce({ logs: [], complete: true, scannedToBlock: 20_000_000 - lag, calls: 1, maxDepth: 0 });
+    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([], 20_000_000 - lag));
     installFetch(emptyTronResponse);
     const { result, meta } = await runSync({ db });
 
@@ -651,7 +651,7 @@ describe("syncBlacklist", () => {
     ]);
     vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async () => {
       vi.setSystemTime(new Date("2025-06-15T12:10:05Z"));
-      return { logs: [], complete: true, scannedToBlock: 20000000, calls: 1, maxDepth: 0 };
+      return completeLogPage([], 20000000);
     });
     installFetch(async () => jsonResp({ result: "0x0000000000000000000000000000000000000000000000000000000000989680" }));
     const { result, meta } = await runSync({ db });
@@ -670,7 +670,7 @@ describe("syncBlacklist", () => {
     const db = makeDb();
     vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async () => {
       vi.setSystemTime(new Date("2025-06-15T12:09:30Z"));
-      return { logs: [], complete: true, scannedToBlock: 20000000, calls: 1, maxDepth: 0 };
+      return completeLogPage([], 20000000);
     });
     installFetch(emptyTronResponse);
     const { result, meta } = await runSync({ db });
@@ -807,7 +807,7 @@ describe("syncBlacklist", () => {
       vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(
         async (_id, _c, _t, _k, _from, toBlock, _d, _l, budget) => {
           budget.count = budget.limit;
-          return { logs: [], complete: true, scannedToBlock: toBlock, calls: 1, maxDepth: 0 };
+          return completeLogPage([], toBlock);
         },
       );
       const { meta } = await runSync();
@@ -891,7 +891,7 @@ describe("syncBlacklist", () => {
   });
 
   it("falls back to RPC log scans for paid-only Etherscan chains", async () => {
-    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce({ logs: [makeAlchemyLog()], complete: true, scannedToBlock: 20000000, calls: 1, maxDepth: 0 });
+    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([makeAlchemyLog()], 20000000));
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[20000000, 1718650752]]));
     installFetch(emptyTronResponse);
     const { result, meta } = await runSync();
@@ -902,7 +902,7 @@ describe("syncBlacklist", () => {
   });
 
   it("tries chain RPC after a dRPC miss for non-mainnet balance enrichment", async () => {
-    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce({ logs: [makeAlchemyLog()], complete: true, scannedToBlock: 20000000, calls: 1, maxDepth: 0 });
+    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([makeAlchemyLog()], 20000000));
     vi.mocked(resolveBlockTimestamps).mockResolvedValueOnce(new Map([[20000000, 1718650752]]));
     const fetchMock = installFetch(async (url: string | Request) => {
       const urlStr = typeof url === "string" ? url : url.url;
@@ -948,7 +948,7 @@ describe("syncBlacklist", () => {
     if (peerPartial === true) vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 19_960_000, calls: 9, maxDepth: 3 });
     if (peerPartial === "exhausted") vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async (...args) => {
       if (args[5]) args[5].count = args[5].limit;
-      return { logs: [], complete: true, scannedToBlock: 20_000_000, calls: 1, maxDepth: 0 };
+      return completeLogPage([], 20_000_000);
     });
     installFetch(emptyTronResponse);
 
@@ -1036,7 +1036,7 @@ describe("syncBlacklist", () => {
     vi.mocked(getAlchemyBlockNumber).mockResolvedValue(19_960_450);
     vi.mocked(fetchAlchemyLogs).mockImplementationOnce(async (_rpc, _addr, _topics, _from, _to, budget) => {
       budget.count = budget.limit;
-      return { logs: [], complete: true, scannedToBlock: 19_960_000, calls: 1, maxDepth: 0 };
+      return completeLogPage([], 19_960_000);
     });
     installFetch(emptyTronResponse);
 
@@ -1059,7 +1059,7 @@ describe("syncBlacklist", () => {
     const baseConfig = CONTRACT_CONFIGS.find((c) => c.chain.chainId === "base")!;
     const previousStartBlock = baseConfig.startBlock;
     baseConfig.startBlock = 1_000_000;
-    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce({ logs: [], complete: true, scannedToBlock: 1_049_999, calls: 1, maxDepth: 0 });
+    vi.mocked(fetchAlchemyLogs).mockResolvedValueOnce(completeLogPage([], 1_049_999));
     installFetch(emptyTronResponse);
 
     try {

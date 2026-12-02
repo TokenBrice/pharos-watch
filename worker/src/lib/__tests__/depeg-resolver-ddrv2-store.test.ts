@@ -41,6 +41,10 @@ import {
   type SqliteD1,
 } from "./depeg-resolver-ddrv2-store.test-support";
 
+function incidentClock(nowSec: number) {
+  return { nowSec, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 };
+}
+
 function row<T>(db: SqliteD1, sql: string, ...binds: unknown[]): T {
   return db.sqlite.prepare(sql).get(...(binds as never[])) as T;
 }
@@ -95,7 +99,7 @@ describe("DDRv2 storage contract cases", () => {
       eventId: 90801, stablecoinId: "brz-transfero", pegCurrency, direction: "below",
       startedAt, peakDeviationBps: -484, source: "live", publicTrackedAtFirstSeen: true,
       sourceFingerprint: "5239ceeafac876f9f6ad4bcdd14446295a21df6ece4aab0e1b334c8c81750bae",
-    }], { nowSec: lockedAt, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    }], incidentClock(lockedAt));
     if (pegCurrency === "BRL") {
       expect(incident.incidentKey).toBe("ddr2:3d5eaaedeac881a75c738939d446710f");
     }
@@ -137,7 +141,7 @@ describe("DDRv2 storage contract cases", () => {
     const [incident] = await ensureCanonicalIncidents(db, [{
       eventId: 1, stablecoinId: "brz-transfero", pegCurrency: incidentCurrency, direction: "below",
       startedAt: 100000, peakDeviationBps: -300, source: "live", publicTrackedAtFirstSeen: true,
-    }], { nowSec: 200000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    }], incidentClock(200000));
     await expect(sealPublicFixture(db, incident.incidentKey, "prediction", {
       payload: { stablecoinId: "brz-transfero", symbol: "BRZ", name: "BRZ", pegCurrency: assessmentCurrency },
     })).rejects.toThrow(/linked public_prediction assessment/);
@@ -154,7 +158,7 @@ describe("DDRv2 storage contract cases", () => {
       startedAt: 100000, endedAt: 100600, peakDeviationBps: -300, source: "live",
       publicTrackedAtFirstSeen: true,
     };
-    const options = { nowSec: 100700, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 };
+    const options = incidentClock(100700);
     const [first] = await ensureCanonicalIncidents(db, [firstInput], options);
     insertLiveEvent(db, { eventId: 2, stablecoinId: "brz-transfero", pegCurrency: "REAL", startedAt: 100900 });
     const [successor] = await ensureCanonicalIncidents(db, [{
@@ -234,19 +238,19 @@ describe("DDRv2 storage contract cases", () => {
     expect(JSON.parse(loaded?.policyMembership?.registrySnapshotJson ?? "null")).toEqual({ id: "lusd-liquity", symbol: "LUSD" });
     expect(rows<{ run_id: string }>(db, "SELECT run_id FROM depeg_resolver_lock_opportunity_audit WHERE incident_key = ? ORDER BY run_at", incident.incidentKey).map(({ run_id }) => run_id)).toEqual(["ddr:test:deferral", "ddr:test:deferral:next"]);
 
-    const [again] = await ensureCanonicalIncidents(db, [{ eventId: 1, stablecoinId: "lusd-liquity", pegCurrency: "USD", direction: "below", startedAt: 100000, peakDeviationBps: -300, source: "live" }], { nowSec: 200100, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    const [again] = await ensureCanonicalIncidents(db, [{ eventId: 1, stablecoinId: "lusd-liquity", pegCurrency: "USD", direction: "below", startedAt: 100000, peakDeviationBps: -300, source: "live" }], incidentClock(200100));
     expect(again).toMatchObject({ incidentKey: incident.incidentKey, sourceFingerprint: incident.sourceFingerprint });
     expect(await loadCanonicalIncidents(db, { limit: 1 })).toHaveLength(1);
   }));
 
   it.each(["exact-key collision", "missing provenance", "invalid fingerprint"] as const)("rejects %s before unsafe adoption", async (caseName) => withSqliteD1(async (db) => {
     if (caseName === "invalid fingerprint") {
-      await expect(ensureCanonicalIncidents(db, [{ ...eventInput(1, 100000, -300), sourceFingerprint: "not-a-hash" }], { nowSec: 200000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 })).rejects.toThrow(/64-character lowercase hex hash/);
+      await expect(ensureCanonicalIncidents(db, [{ ...eventInput(1, 100000, -300), sourceFingerprint: "not-a-hash" }], incidentClock(200000))).rejects.toThrow(/64-character lowercase hex hash/);
       return;
     }
     const incident = await ensureIncident(db, 1, 100500);
     if (caseName === "exact-key collision") insertLiveEvent(db, { eventId: 2, startedAt: 100000, peakDeviationBps: -300 });
-    await expect(ensureCanonicalIncidents(db, [eventInput(2, caseName === "exact-key collision" ? 100000 : 100900, caseName === "exact-key collision" ? -300 : -350)], { nowSec: 101000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 })).rejects.toThrow(caseName === "exact-key collision" ? `Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}` : "lacks matching canonical live provenance");
+    await expect(ensureCanonicalIncidents(db, [eventInput(2, caseName === "exact-key collision" ? 100000 : 100900, caseName === "exact-key collision" ? -300 : -350)], incidentClock(101000))).rejects.toThrow(caseName === "exact-key collision" ? `Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}` : "lacks matching canonical live provenance");
   }));
 
   it.each(["pre-lock", "recovered"] as const)("adopts a nearby %s live event only with ordered provenance", async (kind) => withSqliteD1(async (db) => {
@@ -347,14 +351,14 @@ describe("DDRv2 storage contract cases", () => {
     const outsideStart = firstEndedAt + DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC + 1;
     const outsideEnd = outsideStart + 900;
     insertLiveEvent(db, { eventId: 90512, startedAt: outsideStart, endedAt: outsideEnd, peakDeviationBps: -325 });
-    const [fresh] = await ensureCanonicalIncidents(db, [eventInput(90512, outsideStart, -325, outsideEnd)], { nowSec: outsideEnd + 60, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    const [fresh] = await ensureCanonicalIncidents(db, [eventInput(90512, outsideStart, -325, outsideEnd)], incidentClock(outsideEnd + 60));
     expect(fresh?.incidentKey).not.toBe(first.incidentKey);
     const freshCloseAt = outsideEnd + DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC + DDR_PRE_LOCK_CLOSE_SETTLE_MARGIN_SEC_V1;
     expect(await closeRecoveredPreLockIncidents(db, freshCloseAt)).toBe(1);
     const withinStart = outsideEnd + 3600;
     const withinEnd = withinStart + 900;
     insertLiveEvent(db, { eventId: 90513, startedAt: withinStart, endedAt: withinEnd, peakDeviationBps: -350 });
-    const [resurrected] = await ensureCanonicalIncidents(db, [eventInput(90513, withinStart, -350, withinEnd)], { nowSec: withinEnd + 60, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    const [resurrected] = await ensureCanonicalIncidents(db, [eventInput(90513, withinStart, -350, withinEnd)], incidentClock(withinEnd + 60));
     expect(resurrected).toMatchObject({ incidentKey: fresh?.incidentKey, currentEventId: 90513, incidentState: "active", closedPreLockAt: null });
     db.sqlite.prepare("UPDATE depeg_events SET close_reason = 'superseded-direction' WHERE id = 90513").run();
     expect(await closeRecoveredPreLockIncidents(db, withinEnd + DDR_INCIDENT_REOPEN_MERGE_WINDOW_SEC + DDR_PRE_LOCK_CLOSE_SETTLE_MARGIN_SEC_V1)).toBe(0);
@@ -370,17 +374,17 @@ describe("DDRv2 storage contract cases", () => {
   it("uses the current event for adoption recency and keeps same-regime sealed tails bounded", async () => withSqliteD1(async (db) => {
     const incident = await ensureIncident(db, 1, 100500);
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, peakDeviationBps: -350 });
-    const [adopted] = await ensureCanonicalIncidents(db, [eventInput(2, 100900)], { nowSec: 186400, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    const [adopted] = await ensureCanonicalIncidents(db, [eventInput(2, 100900)], incidentClock(186400));
     expect(adopted).toMatchObject({ incidentKey: incident.incidentKey, currentEventId: 2 });
 
     const sealedDb = makeSqliteD1();
     try {
       insertLiveEvent(sealedDb, { eventId: 1, startedAt: 100000, peakDeviationBps: -113 });
-      const [sealedIncident] = await ensureCanonicalIncidents(sealedDb, [{ ...eventInput(1, 100000, -113), publicTrackedAtFirstSeen: true, registrySnapshot: { id: "lusd-liquity", symbol: "LUSD" } }], { nowSec: 100100, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+      const [sealedIncident] = await ensureCanonicalIncidents(sealedDb, [{ ...eventInput(1, 100000, -113), publicTrackedAtFirstSeen: true, registrySnapshot: { id: "lusd-liquity", symbol: "LUSD" } }], incidentClock(100100));
       await sealExistingIncident(sealedDb, sealedIncident! as Awaited<ReturnType<typeof ensureIncident>>, { lockTimePeakDeviationBps: -300 });
       sealedDb.sqlite.prepare("UPDATE depeg_events SET ended_at = 190000, recovery_price = 1 WHERE id = 1").run();
       insertLiveEvent(sealedDb, { eventId: 2, startedAt: 191000, peakDeviationBps: -1000 });
-      const [tail] = await ensureCanonicalIncidents(sealedDb, [eventInput(2, 191000, -1000)], { nowSec: 191100, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+      const [tail] = await ensureCanonicalIncidents(sealedDb, [eventInput(2, 191000, -1000)], incidentClock(191100));
       expect(tail).toMatchObject({ incidentKey: sealedIncident?.incidentKey, relation: "repair_replacement" });
       expect(row<{ count: number }>(sealedDb, "SELECT COUNT(*) AS count FROM depeg_resolver_incidents WHERE stablecoin_id = 'lusd-liquity'")).toEqual({ count: 1 });
     } finally {
@@ -391,7 +395,7 @@ describe("DDRv2 storage contract cases", () => {
   it("writes both automated repair authorizations for a sealed live tail", async () => withSqliteD1(async (db) => {
     const { incident } = await sealPredictionFixture(db);
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, peakDeviationBps: -350 });
-    const [tail] = await ensureCanonicalIncidents(db, [eventInput(2, 100900)], { nowSec: 201000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    const [tail] = await ensureCanonicalIncidents(db, [eventInput(2, 100900)], incidentClock(201000));
     expect(tail).toMatchObject({ incidentKey: incident.incidentKey, currentEventId: 2, relation: "repair_replacement" });
     expect(rows<{ operation: string; target_table: string }>(db, "SELECT operation, target_table FROM depeg_resolver_event_repair_authorization_uses WHERE event_id = 2 ORDER BY authorization_id")).toEqual([
       { operation: "incident_link", target_table: "depeg_resolver_incident_event_links" },
@@ -432,7 +436,7 @@ describe("DDRv2 storage contract cases", () => {
     insertLiveEvent(db, { eventId: 2, startedAt: 100900, peakDeviationBps: -350 });
     let raced = false;
     const raceDb = { ...db, batch: async (statements: D1PreparedStatement[]) => { if (!raced) { raced = true; await sealExistingIncident(db, incident); } return db.batch(statements); } } as SqliteD1;
-    const [tail] = await ensureCanonicalIncidents(raceDb, [eventInput(2, 100900)], { nowSec: 201000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+    const [tail] = await ensureCanonicalIncidents(raceDb, [eventInput(2, 100900)], incidentClock(201000));
     expect(tail?.incidentKey).toBe(incident.incidentKey);
     expect(row<{ count: number }>(db, "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorization_uses WHERE event_id = 2")).toEqual({ count: 2 });
 
@@ -441,7 +445,7 @@ describe("DDRv2 storage contract cases", () => {
       const { incident: reopenIncident } = await sealPredictionFixture(reopenDb);
       reopenDb.sqlite.prepare("UPDATE depeg_events SET ended_at = 1000000, recovery_price = 1.0001 WHERE id = 1").run();
       insertLiveEvent(reopenDb, { eventId: 2, startedAt: 1007200, peakDeviationBps: -425 });
-      const [reopened] = await ensureCanonicalIncidents(reopenDb, [eventInput(2, 1007200, -425)], { nowSec: 1008000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 });
+      const [reopened] = await ensureCanonicalIncidents(reopenDb, [eventInput(2, 1007200, -425)], incidentClock(1008000));
       expect(reopened).toMatchObject({ incidentKey: reopenIncident.incidentKey, currentEventId: 2, relation: "repair_replacement" });
     } finally {
       reopenDb.close();
@@ -454,7 +458,7 @@ describe("DDRv2 storage contract cases", () => {
     db.sqlite.prepare(`INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, repair_authorization_id, linked_at, note) VALUES ('ddr2:${"a".repeat(32)}', 2, 'observed', NULL, 1007201, 'duplicate incident link')`).run();
     db.sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency, direction, first_event_id, current_event_id, first_started_at, current_started_at, first_observed_peak_bucket_bps, incident_state, superseded_by_incident_key, source_fingerprint, created_at, updated_at) VALUES ('ddr2:${"a".repeat(32)}', 'lusd-liquity', 'USD', 'below', 2, 2, 1007200, 1007200, 425, 'superseded', ?, '${"a".repeat(64)}', 1007201, 1007201)`).run(incident.incidentKey);
     expect(await loadCanonicalIncidents(db, { eventIds: [2], includeSuperseded: true, policyDelaySec: 86400 })).toSatisfy((items) => items[0]?.incidentKey === incident.incidentKey && items[0]?.startedAt === 100000);
-    await expect(ensureCanonicalIncidents(db, [{ ...eventInput(4, 100900), source: "backfill" }], { nowSec: 201000, predictionPolicyVersion: "sticky-24h-v1", ddrV2EffectiveAt: 90000 })).rejects.toThrow(/explicit repair required/);
+    await expect(ensureCanonicalIncidents(db, [{ ...eventInput(4, 100900), source: "backfill" }], incidentClock(201000))).rejects.toThrow(/explicit repair required/);
   }));
 
   it("quarantines repair-required events without aborting clean work and propagates D1 reads", async () => {

@@ -31,6 +31,10 @@ import {
   toStructural,
 } from "../utils";
 
+function liquidityRow(stablecoin_id: string, liquidity_score: number, concentration_hhi: number, total_tvl_usd: number, total_volume_24h_usd: number, updated_at: number) {
+  return { stablecoin_id, liquidity_score, concentration_hhi, total_tvl_usd, total_volume_24h_usd, updated_at, methodology_version: LIQUIDITY_METHODOLOGY_VERSION };
+}
+
 afterEach(() => {
   vi.restoreAllMocks();
 });
@@ -933,15 +937,7 @@ describe("resolveDdrIncidents", () => {
       liqByCoin: new Map([
         [
           active.stablecoinId,
-          {
-            stablecoin_id: active.stablecoinId,
-            liquidity_score: 15,
-            concentration_hhi: 0.8,
-            total_tvl_usd: 40,
-            total_volume_24h_usd: 20,
-            updated_at: NOW_SEC - 60,
-            methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
-          },
+          liquidityRow(active.stablecoinId, 15, 0.8, 40, 20, NOW_SEC - 60),
         ],
       ]),
       liqTvlChange7dByCoin: new Map([[active.stablecoinId, -60]]),
@@ -989,15 +985,7 @@ describe("resolveDdrIncidents", () => {
       liqByCoin: new Map([
         [
           active.stablecoinId,
-          {
-            stablecoin_id: active.stablecoinId,
-            liquidity_score: 60,
-            concentration_hhi: 0.2,
-            total_tvl_usd: 40,
-            total_volume_24h_usd: 20,
-            updated_at: NOW_SEC - 60,
-            methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
-          },
+          liquidityRow(active.stablecoinId, 60, 0.2, 40, 20, NOW_SEC - 60),
         ],
       ]),
       liqTvlChange30dByCoin: new Map([[active.stablecoinId, -60]]),
@@ -1033,15 +1021,7 @@ describe("resolveDdrIncidents", () => {
       liqByCoin: new Map([
         [
           active.stablecoinId,
-          {
-            stablecoin_id: active.stablecoinId,
-            liquidity_score: 60,
-            concentration_hhi: 0.2,
-            total_tvl_usd: 1_500_000,
-            total_volume_24h_usd: 89,
-            updated_at: NOW_SEC - 60,
-            methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
-          },
+          liquidityRow(active.stablecoinId, 60, 0.2, 1_500_000, 89, NOW_SEC - 60),
         ],
       ]),
     });
@@ -1076,15 +1056,7 @@ describe("resolveDdrIncidents", () => {
       liqByCoin: new Map([
         [
           "usdc-circle",
-          {
-            stablecoin_id: "usdc-circle",
-            liquidity_score: 80,
-            concentration_hhi: 0.2,
-            total_tvl_usd: 100,
-            total_volume_24h_usd: 50,
-            updated_at: NOW_SEC - 60,
-            methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
-          },
+          liquidityRow("usdc-circle", 80, 0.2, 100, 50, NOW_SEC - 60),
         ],
       ]),
     });
@@ -1115,15 +1087,7 @@ describe("resolveDdrIncidents", () => {
       liqByCoin: new Map([
         [
           "usdc-circle",
-          {
-            stablecoin_id: "usdc-circle",
-            liquidity_score: 80,
-            concentration_hhi: 0.2,
-            total_tvl_usd: 100,
-            total_volume_24h_usd: 50,
-            updated_at: NOW_SEC - 60,
-            methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
-          },
+          liquidityRow("usdc-circle", 80, 0.2, 100, 50, NOW_SEC - 60),
         ],
       ]),
     });
@@ -1151,15 +1115,7 @@ describe("resolveDdrIncidents", () => {
         signals_json: "{bad json",
         computed_at: now - 3 * 3600,
       }),
-      liqByCoin: map({
-        stablecoin_id: id,
-        liquidity_score: 10,
-        concentration_hhi: 0.9,
-        total_tvl_usd: 10,
-        total_volume_24h_usd: 5,
-        updated_at: now - 5 * 3600,
-        methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
-      }),
+      liqByCoin: map(liquidityRow(id, 10, 0.9, 10, 5, now - 5 * 3600)),
       redemptionByCoin: map({
         stablecoin_id: id,
         immediate_capacity_ratio: 0.5,

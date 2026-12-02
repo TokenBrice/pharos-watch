@@ -32,6 +32,13 @@ import {
   transferFact,
 } from "./safety-score-v9-fact-set.test-support";
 
+function transferAttestation() {
+  return { kind: "single-deployment-attribution" as const, version: 1 as const, reviewedAt: "1970-01-01", expiresAt: "1970-01-02",
+    reviewer: "Fixture reviewer", deploymentKey: safetyScoreV9TransferDeploymentKey("ethereum", "0xalpha"), exhaustiveLiability: true as const,
+    sources: [{ label: "Reviewed liability inventory", url: "https://example.com/liability-inventory" }],
+  };
+}
+
 describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evidence", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it("keeps oracle-free archetypes not-applicable while CDP remains required", () => {
     const mintAuthority = commodityOracleMeta().mintAuthority;
@@ -480,16 +487,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       aggregateCirculating: { peggedUSD: 1_000_000 },
     });
     const transfer = transferFact("permissionless");
-    transfer.transferScopeAttestation = {
-      kind: "single-deployment-attribution",
-      version: 1,
-      reviewedAt: "1970-01-01",
-      expiresAt: "1970-01-02",
-      reviewer: "Fixture reviewer",
-      deploymentKey: safetyScoreV9TransferDeploymentKey("ethereum", "0xalpha"),
-      exhaustiveLiability: true,
-      sources: [{ label: "Reviewed liability inventory", url: "https://example.com/liability-inventory" }],
-    };
+    transfer.transferScopeAttestation = transferAttestation();
     const extension = buildTransferBaseline(fixed, true, transfer, {
       contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }],
     });
@@ -514,16 +512,7 @@ describe("Safety Score v9 exact base fact-set adapter — peg and mechanism evid
       aggregateCirculating: { peggedUSD: 1_000_000 },
     });
     const transfer = transferFact("permissionless");
-    transfer.transferScopeAttestation = {
-      kind: "single-deployment-attribution",
-      version: 1,
-      reviewedAt: "1970-01-01",
-      expiresAt: "1970-01-02",
-      reviewer: "Fixture reviewer",
-      deploymentKey: safetyScoreV9TransferDeploymentKey("ethereum", "0xalpha"),
-      exhaustiveLiability: true,
-      sources: [{ label: "Reviewed liability inventory", url: "https://example.com/liability-inventory" }],
-    };
+    transfer.transferScopeAttestation = transferAttestation();
     const extension = buildTransferBaseline(fixed, true, transfer, {
       contracts: [{ chain: "ethereum", address: "0xalpha", decimals: 18 }],
     });

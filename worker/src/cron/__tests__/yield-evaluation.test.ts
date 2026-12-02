@@ -1709,13 +1709,13 @@ function makeRiskSource(overrides: Partial<EvaluatedYieldSource> = {}): Evaluate
   } as EvaluatedYieldSource;
 }
 
+function bestSourceRisk(source: EvaluatedYieldSource) {
+  return buildYieldSourceRisk({ source, provenance: { sourceAgeSeconds: 300 }, isBest: true });
+}
+
 describe("yield source-risk registry", () => {
   it("publishes the reviewed venue tier on built source-risk evidence", () => {
-    const sourceRisk = buildYieldSourceRisk({
-      source: makeRiskSource(),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const sourceRisk = bestSourceRisk(makeRiskSource());
 
     expect(sourceRisk).toMatchObject({
       sourceRiskPenalty: 1,
@@ -1728,15 +1728,11 @@ describe("yield source-risk registry", () => {
   });
 
   it("treats fixed-yield Pendle rows as lending-market opportunities with reviewed venue risk", () => {
-    const sourceRisk = buildYieldSourceRisk({
-      source: makeRiskSource({
-        sourceKey: "protocol-api:pendle:ethereum:0xpool",
-        dataSource: "protocol-api",
-        yieldType: "fixed-yield",
-      }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const sourceRisk = bestSourceRisk(makeRiskSource({
+      sourceKey: "protocol-api:pendle:ethereum:0xpool",
+      dataSource: "protocol-api",
+      yieldType: "fixed-yield",
+    }));
 
     expect(sourceRisk).toMatchObject({
       deploymentPlace: "lending-market",
@@ -1747,105 +1743,61 @@ describe("yield source-risk registry", () => {
   });
 
   it("normalizes sourceRiskScore from the resolved sourceRiskPenalty", () => {
-    const neutralSource = buildYieldSourceRisk({
-      source: makeRiskSource({ sourceRiskPenalty: 1 }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const neutralSource = bestSourceRisk(makeRiskSource({ sourceRiskPenalty: 1 }));
     expect(neutralSource.sourceRiskScore).toBe(0);
 
-    const elevatedSource = buildYieldSourceRisk({
-      source: makeRiskSource({ sourceRiskPenalty: 1.75 }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const elevatedSource = bestSourceRisk(makeRiskSource({ sourceRiskPenalty: 1.75 }));
     expect(elevatedSource.sourceRiskScore).toBe(50);
 
-    const maxedSource = buildYieldSourceRisk({
-      source: makeRiskSource({ sourceRiskPenalty: 2.5 }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const maxedSource = bestSourceRisk(makeRiskSource({ sourceRiskPenalty: 2.5 }));
     expect(maxedSource.sourceRiskScore).toBe(100);
   });
 
   it("emits rewardShare 0 for a base-only payload and never a stored value (A9)", () => {
-    const baseOnly = buildYieldSourceRisk({
-      source: makeRiskSource({ apyBase: 5, apyReward: null, currentApy: 5 }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const baseOnly = bestSourceRisk(makeRiskSource({ apyBase: 5, apyReward: null, currentApy: 5 }));
     expect(baseOnly.rewardShare).toBe(0);
 
     // The same row on a previous publication stored a reward-heavy share. The
     // payload proves reward = 0, so the stored value must not be republished —
     // it would price a reward driver the row does not pay.
-    const withStoredShare = buildYieldSourceRisk({
-      source: makeRiskSource({
-        apyBase: 5,
-        apyReward: null,
-        currentApy: 5,
-        sourceRisk: { rewardShare: 0.83 } as EvaluatedYieldSource["sourceRisk"],
-      }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const withStoredShare = bestSourceRisk(makeRiskSource({
+      apyBase: 5,
+      apyReward: null,
+      currentApy: 5,
+      sourceRisk: { rewardShare: 0.83 } as EvaluatedYieldSource["sourceRisk"],
+    }));
     expect(withStoredShare.rewardShare).toBe(0);
 
     // A genuine split still resolves to the derived share.
-    const rewardHeavy = buildYieldSourceRisk({
-      source: makeRiskSource({ apyBase: 1, apyReward: 4, currentApy: 5 }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const rewardHeavy = bestSourceRisk(makeRiskSource({ apyBase: 1, apyReward: 4, currentApy: 5 }));
     expect(rewardHeavy.rewardShare).toBeCloseTo(0.8, 5);
 
     // No split and no base-only proof stays unknown rather than defaulting to 0.
-    const unknownSplit = buildYieldSourceRisk({
-      source: makeRiskSource({ apyBase: 3, apyReward: null, currentApy: 5 }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const unknownSplit = bestSourceRisk(makeRiskSource({ apyBase: 3, apyReward: null, currentApy: 5 }));
     expect(unknownSplit.rewardShare).toBeNull();
   });
 
   it("omits investabilityFlags when no producer reported them (R1)", () => {
-    const plainDefillama = buildYieldSourceRisk({
-      source: makeRiskSource({ sourceKey: "defillama:pool-1", dataSource: "defillama", yieldType: "lending-vault" }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const plainDefillama = bestSourceRisk(makeRiskSource({ sourceKey: "defillama:pool-1", dataSource: "defillama", yieldType: "lending-vault" }));
     expect(plainDefillama.investabilityFlags).toBeUndefined();
 
-    const onchainWithoutFlags = buildYieldSourceRisk({
-      source: makeRiskSource({
-        sourceRisk: { venueProtocol: "aave-v3", venueChain: "ethereum" },
-      }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const onchainWithoutFlags = bestSourceRisk(makeRiskSource({
+      sourceRisk: { venueProtocol: "aave-v3", venueChain: "ethereum" },
+    }));
     expect(onchainWithoutFlags.investabilityFlags).toBeUndefined();
 
     const reportedFlags = ["listing-verified", "senior-protected-by-junior-coverage"];
-    const withFlags = buildYieldSourceRisk({
-      source: makeRiskSource({
-        sourceKey: "protocol-api:royco-dawn:ethereum:0xmarket",
-        dataSource: "protocol-api",
-        yieldType: "structured-tranche",
-        sourceRisk: { venueProtocol: "royco-dawn", investabilityFlags: reportedFlags },
-      }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const withFlags = bestSourceRisk(makeRiskSource({
+      sourceKey: "protocol-api:royco-dawn:ethereum:0xmarket",
+      dataSource: "protocol-api",
+      yieldType: "structured-tranche",
+      sourceRisk: { venueProtocol: "royco-dawn", investabilityFlags: reportedFlags },
+    }));
     expect(withFlags.investabilityFlags).toEqual(reportedFlags);
   });
 
   it("resolves the wrapper venue of tracked variant children (A8)", () => {
-    const resolved = buildYieldSourceRisk({
-      source: makeRiskSource({ id: "susds-sky", sourceKey: "onchain:susds-sky", dataSource: "onchain" }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const resolved = bestSourceRisk(makeRiskSource({ id: "susds-sky", sourceKey: "onchain:susds-sky", dataSource: "onchain" }));
     expect(resolved.venueProtocol).toBe("spark-savings");
     expect(resolved.venueRiskTier).toBe("low");
 
@@ -1855,27 +1807,19 @@ describe("yield source-risk registry", () => {
       ["sfrxusd-frax", "frax", "unknown"],
       ["wsrusd-reservoir", "reservoir-protocol", "medium"],
     ] as const) {
-      const sourceRisk = buildYieldSourceRisk({
-        source: makeRiskSource({ id, sourceKey: `onchain:${id}`, dataSource: "onchain" }),
-        provenance: { sourceAgeSeconds: 300 },
-        isBest: true,
-      });
+      const sourceRisk = bestSourceRisk(makeRiskSource({ id, sourceKey: `onchain:${id}`, dataSource: "onchain" }));
       expect(sourceRisk.venueProtocol, id).toBe(venue);
       expect(sourceRisk.venueRiskTier, id).toBe(tier);
     }
   });
 
   it("resolves a parent override before the child-id map for projected wrapper rows (A8)", () => {
-    const projected = buildYieldSourceRisk({
-      source: makeRiskSource({
-        id: "usds-sky",
-        sourceKey: "linked-variant:susds-sky:onchain:susds-sky",
-        dataSource: "onchain",
-        venueProtocol: "spark-savings",
-      }),
-      provenance: { sourceAgeSeconds: 300 },
-      isBest: true,
-    });
+    const projected = bestSourceRisk(makeRiskSource({
+      id: "usds-sky",
+      sourceKey: "linked-variant:susds-sky:onchain:susds-sky",
+      dataSource: "onchain",
+      venueProtocol: "spark-savings",
+    }));
     expect(projected.venueProtocol).toBe("spark-savings");
     expect(projected.venueRiskTier).toBe("low");
   });

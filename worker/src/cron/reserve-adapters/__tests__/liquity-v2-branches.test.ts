@@ -20,6 +20,10 @@ import {
   type AdapterRpcValue,
 } from "./reserve-adapter.test-support";
 
+function branchDebt(branch: Parameters<typeof buildLiquityV2RedemptionMetadata>[0]["balances"][number]["branch"], shutDown: boolean | null, redemptionFeeBps: number | null) {
+  return { entry: { branch, balanceRaw: 2_000_000_000_000_000_000n }, debtRaw: 1_250_000_000_000_000_000_000n, shutDown, redemptionFeeBps };
+}
+
 const NOW = 1_788_991_200;
 const WAD = 10n ** 18n;
 const BLOCK = { number: 23_456_789, timestamp: NOW };
@@ -156,12 +160,7 @@ describe("buildLiquityV2RedemptionMetadata", () => {
       balances: [{ branch, balanceRaw: 2_000_000_000_000_000_000n }],
       redemptionFeeBps: 52,
       debts: [
-        {
-          entry: { branch, balanceRaw: 2_000_000_000_000_000_000n },
-          debtRaw: 1_250_000_000_000_000_000_000n,
-          shutDown: false,
-          redemptionFeeBps: 52,
-        },
+        branchDebt(branch, false, 52),
       ],
     });
 
@@ -191,12 +190,7 @@ describe("buildLiquityV2RedemptionMetadata", () => {
       balances: [{ branch, balanceRaw: 2_000_000_000_000_000_000n }],
       redemptionFeeBps: null,
       debts: [
-        {
-          entry: { branch, balanceRaw: 2_000_000_000_000_000_000n },
-          debtRaw: 1_250_000_000_000_000_000_000n,
-          shutDown: true,
-          redemptionFeeBps: null,
-        },
+        branchDebt(branch, true, null),
       ],
     });
 
@@ -219,12 +213,7 @@ describe("buildLiquityV2RedemptionMetadata", () => {
         ],
         redemptionFeeBps: 50,
         debts: [
-          {
-            entry: { branch, balanceRaw: 2_000_000_000_000_000_000n },
-            debtRaw: 1_250_000_000_000_000_000_000n,
-            shutDown: false,
-            redemptionFeeBps: null,
-          },
+          branchDebt(branch, false, null),
           {
             entry: { branch: rEthBranch, balanceRaw: 1_000_000_000_000_000_000n },
             debtRaw: 750_000_000_000_000_000_000n,
@@ -263,12 +252,7 @@ describe("buildLiquityV2RedemptionMetadata", () => {
         balances: [{ branch, balanceRaw: 2_000_000_000_000_000_000n }],
         redemptionFeeBps: 50,
         debts: [
-          {
-            entry: { branch, balanceRaw: 2_000_000_000_000_000_000n },
-            debtRaw: 1_250_000_000_000_000_000_000n,
-            shutDown: false,
-            redemptionFeeBps: null,
-          },
+          branchDebt(branch, false, null),
         ],
       },
       18,
@@ -290,12 +274,7 @@ describe("buildLiquityV2RedemptionMetadata", () => {
       balances: [{ branch, balanceRaw: 2_000_000_000_000_000_000n }],
       redemptionFeeBps: null,
       debts: [
-        {
-          entry: { branch, balanceRaw: 2_000_000_000_000_000_000n },
-          debtRaw: 1_250_000_000_000_000_000_000n,
-          shutDown: null,
-          redemptionFeeBps: null,
-        },
+        branchDebt(branch, null, null),
       ],
     };
     const metadata = buildLiquityV2RedemptionMetadata(snapshot);

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, onTestFinished } from "vitest";
 import type { RedemptionBackstopEntry, RedemptionBackstopMap } from "@shared/types/redemption";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
@@ -25,6 +25,12 @@ import {
   runRowsQuery,
 } from "./redemption-backstops-store.test-support";
 import { assessReserveFetchFreshness } from "../live-reserves/store-snapshot-state";
+
+function openSqliteFixture() {
+  const fixture = createLatestSchemaSqlite();
+  onTestFinished(() => fixture.sqlite.close());
+  return fixture;
+}
 
 const LEGACY_V3997_REDEMPTION_BACKSTOP_ROW = makeRealisticRedemptionRow({
   stablecoin_id: "usdc-circle",
@@ -79,49 +85,45 @@ function findWriteMetadata(
 
 describe("loadRedemptionBackstopSnapshot", () => {
   it("round-trips immutable bindings and rejects legacy admission without inferred inputs", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      const db = createSqliteD1(sqlite);
-      const record = makeRedemptionWriteRecord();
-      const reserveInput = { generationId: "reserve:1700000000:test", contentSha256: "a".repeat(64), stablecoinId: record.stablecoinId, attemptId: null, configFingerprint: "b".repeat(64),
-        freshness: assessReserveFetchFreshness({ fetchedAt: record.updatedAt - 60, attemptId: null, metadata: { freshnessMode: "not-applicable" } }, record.updatedAt, 172800) };
-      record.reserveInput = reserveInput;
-      await upsertRedemptionBackstopSnapshots(db, [record], { runId: "redemption:binding", nowSec: record.updatedAt, metadata: {
-        reserveViewSchemaVersion: 2, reserveGenerationId: reserveInput.generationId, reserveContentSha256: reserveInput.contentSha256, runClockSec: record.updatedAt,
-        consumedReserveInputs: { [record.stablecoinId]: reserveInput },
-        stablecoinsInput: { updatedAt: record.updatedAt - 120, assessedAt: record.updatedAt, maxAgeSec: 600 },
-      } });
-      const loaded = await loadRedemptionBackstopSnapshot(db);
-      expect(loaded.map[record.stablecoinId].reserveInput).toEqual(reserveInput);
-      expect(loaded.latestUpdatedAt).toBe(record.updatedAt);
-      expect(loaded.runMetadata?.stablecoinsInput).toEqual({ updatedAt: record.updatedAt - 120, assessedAt: record.updatedAt, maxAgeSec: 600 });
-      sqlite.exec("UPDATE redemption_backstop_runs SET metadata_json = '{}'");
-      expect((await loadRedemptionBackstopSnapshot(db)).reserveInputAssessment?.state).toBe("unavailable");
-    } finally { sqlite.close(); }
+    const sqlite = openSqliteFixture().sqlite;
+    const db = createSqliteD1(sqlite);
+    const record = makeRedemptionWriteRecord();
+    const reserveInput = { generationId: "reserve:1700000000:test", contentSha256: "a".repeat(64), stablecoinId: record.stablecoinId, attemptId: null, configFingerprint: "b".repeat(64),
+      freshness: assessReserveFetchFreshness({ fetchedAt: record.updatedAt - 60, attemptId: null, metadata: { freshnessMode: "not-applicable" } }, record.updatedAt, 172800) };
+    record.reserveInput = reserveInput;
+    await upsertRedemptionBackstopSnapshots(db, [record], { runId: "redemption:binding", nowSec: record.updatedAt, metadata: {
+      reserveViewSchemaVersion: 2, reserveGenerationId: reserveInput.generationId, reserveContentSha256: reserveInput.contentSha256, runClockSec: record.updatedAt,
+      consumedReserveInputs: { [record.stablecoinId]: reserveInput },
+      stablecoinsInput: { updatedAt: record.updatedAt - 120, assessedAt: record.updatedAt, maxAgeSec: 600 },
+    } });
+    const loaded = await loadRedemptionBackstopSnapshot(db);
+    expect(loaded.map[record.stablecoinId].reserveInput).toEqual(reserveInput);
+    expect(loaded.latestUpdatedAt).toBe(record.updatedAt);
+    expect(loaded.runMetadata?.stablecoinsInput).toEqual({ updatedAt: record.updatedAt - 120, assessedAt: record.updatedAt, maxAgeSec: 600 });
+    sqlite.exec("UPDATE redemption_backstop_runs SET metadata_json = '{}'");
+    expect((await loadRedemptionBackstopSnapshot(db)).reserveInputAssessment?.state).toBe("unavailable");
   });
 
   it("round-trips downstream failure disclosure through stored details and bulk/coin readers", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const disclosure = { stablecoinId: "usdc-circle", resolutionState: "failed" as const };
-      const record = makeRedemptionWriteRecord({ outputDependencyResolution: disclosure });
-      await upsertRedemptionBackstopSnapshots(db, [record], { runId: "redemption:disclosure" });
-      for (const table of ["redemption_backstop_run_rows", "redemption_backstop_history"]) {
-        const row = sqlite.prepare(`SELECT details_json FROM ${table} WHERE stablecoin_id = ?`)
-          .get(record.stablecoinId) as { details_json: string };
-        const details = JSON.parse(row.details_json);
-        expect(details.outputDependencyResolution).toEqual(disclosure);
-        expect(details).not.toHaveProperty("accessScore");
-        expect(details).not.toHaveProperty("updatedAt");
-      }
-      const bulk = await loadRedemptionBackstopSnapshot(db);
-      const coin = await buildRedemptionBackstopsSnapshot(db, record.stablecoinId);
-      for (const entry of [bulk.map[record.stablecoinId], coin.coins[record.stablecoinId]]) {
-        expect(entry.outputDependencyResolution).toEqual(disclosure);
-        expect(entry.resolutionState).toBe("resolved");
-        expect(entry.score).toBe(65);
-      }
-    } finally { sqlite.close(); }
+    const { sqlite, db } = openSqliteFixture();
+    const disclosure = { stablecoinId: "usdc-circle", resolutionState: "failed" as const };
+    const record = makeRedemptionWriteRecord({ outputDependencyResolution: disclosure });
+    await upsertRedemptionBackstopSnapshots(db, [record], { runId: "redemption:disclosure" });
+    for (const table of ["redemption_backstop_run_rows", "redemption_backstop_history"]) {
+      const row = sqlite.prepare(`SELECT details_json FROM ${table} WHERE stablecoin_id = ?`)
+        .get(record.stablecoinId) as { details_json: string };
+      const details = JSON.parse(row.details_json);
+      expect(details.outputDependencyResolution).toEqual(disclosure);
+      expect(details).not.toHaveProperty("accessScore");
+      expect(details).not.toHaveProperty("updatedAt");
+    }
+    const bulk = await loadRedemptionBackstopSnapshot(db);
+    const coin = await buildRedemptionBackstopsSnapshot(db, record.stablecoinId);
+    for (const entry of [bulk.map[record.stablecoinId], coin.coins[record.stablecoinId]]) {
+      expect(entry.outputDependencyResolution).toEqual(disclosure);
+      expect(entry.resolutionState).toBe("resolved");
+      expect(entry.score).toBe(65);
+    }
   });
 
   it.each([
@@ -203,52 +205,50 @@ describe("loadRedemptionBackstopSnapshot", () => {
   });
 
   it("uses keyset paging on cold admission, caches admitted runs for targeted reads, and evicts on decode failure", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const nowSec = 1_800_000_000;
-      const records = Array.from({ length: 51 }, (_, i) => makeRedemptionWriteRecord({
-        stablecoinId: `coin-${String(i).padStart(2, "0")}`, updatedAt: nowSec + i,
-      }));
-      await upsertRedemptionBackstopSnapshots(db, records, { runId: "admitted-51", nowSec });
-      const queries: Array<{ sql: string; binds: unknown[] }> = [];
-      const prepare = db.prepare.bind(db);
-      db.prepare = ((sql: string) => {
-        const stmt = prepare(sql);
-        const bind = stmt.bind.bind(stmt);
-        stmt.bind = (...binds: unknown[]) => {
-          queries.push({ sql, binds });
-          return bind(...binds);
-        };
-        return stmt;
-      }) as typeof db.prepare;
+    const { sqlite, db } = openSqliteFixture();
+    const nowSec = 1_800_000_000;
+    const records = Array.from({ length: 51 }, (_, i) => makeRedemptionWriteRecord({
+      stablecoinId: `coin-${String(i).padStart(2, "0")}`, updatedAt: nowSec + i,
+    }));
+    await upsertRedemptionBackstopSnapshots(db, records, { runId: "admitted-51", nowSec });
+    const queries: Array<{ sql: string; binds: unknown[] }> = [];
+    const prepare = db.prepare.bind(db);
+    db.prepare = ((sql: string) => {
+      const stmt = prepare(sql);
+      const bind = stmt.bind.bind(stmt);
+      stmt.bind = (...binds: unknown[]) => {
+        queries.push({ sql, binds });
+        return bind(...binds);
+      };
+      return stmt;
+    }) as typeof db.prepare;
 
-      const cold = await selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00"]));
-      expect(cold.run.run_id).toBe("admitted-51");
-      expect(Object.keys(cold.map)).toEqual(["coin-00"]);
-      const coldRowQueries = queries.filter((q) => q.sql.includes("FROM redemption_backstop_run_rows"));
-      expect(coldRowQueries.some((q) => q.sql.includes("OFFSET"))).toBe(false);
-      expect(coldRowQueries.map((q) => q.binds)).toEqual([["admitted-51", "", 50], ["admitted-51", "coin-49", 50]]);
+    const cold = await selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00"]));
+    expect(cold.run.run_id).toBe("admitted-51");
+    expect(Object.keys(cold.map)).toEqual(["coin-00"]);
+    const coldRowQueries = queries.filter((q) => q.sql.includes("FROM redemption_backstop_run_rows"));
+    expect(coldRowQueries.some((q) => q.sql.includes("OFFSET"))).toBe(false);
+    expect(coldRowQueries.map((q) => q.binds)).toEqual([["admitted-51", "", 50], ["admitted-51", "coin-49", 50]]);
 
-      queries.length = 0;
-      const warm = await selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00", "coin-50"]));
-      expect(Object.keys(warm.map).sort()).toEqual(["coin-00", "coin-50"]);
-      const warmRowQueries = queries.filter((q) => q.sql.includes("FROM redemption_backstop_run_rows"));
-      expect(warmRowQueries).toHaveLength(1);
-      expect(warmRowQueries[0].sql).toContain("stablecoin_id IN (?,?)");
-      expect(warmRowQueries[0].binds).toEqual(["admitted-51", "coin-00", "coin-50"]);
+    queries.length = 0;
+    const warm = await selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00", "coin-50"]));
+    expect(Object.keys(warm.map).sort()).toEqual(["coin-00", "coin-50"]);
+    const warmRowQueries = queries.filter((q) => q.sql.includes("FROM redemption_backstop_run_rows"));
+    expect(warmRowQueries).toHaveLength(1);
+    expect(warmRowQueries[0].sql).toContain("stablecoin_id IN (?,?)");
+    expect(warmRowQueries[0].binds).toEqual(["admitted-51", "coin-00", "coin-50"]);
 
-      // Corrupting a selected row evicts the cached run instead of serving corrupt data.
-      sqlite.prepare("UPDATE redemption_backstop_run_rows SET details_json = 'not-json' WHERE snapshot_run_id = 'admitted-51' AND stablecoin_id = 'coin-00'").run();
-      await expect(selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00"]))).rejects.toBeInstanceOf(
-        RedemptionBackstopSnapshotUnavailableError,
-      );
-      // Rejected runs are never cached: a subsequent retry still re-checks instead of using IN ().
-      queries.length = 0;
-      await expect(selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00"]))).rejects.toBeInstanceOf(
-        RedemptionBackstopSnapshotUnavailableError,
-      );
-      expect(queries.some((q) => q.sql.includes("stablecoin_id > ?"))).toBe(true);
-    } finally { sqlite.close(); }
+    // Corrupting a selected row evicts the cached run instead of serving corrupt data.
+    sqlite.prepare("UPDATE redemption_backstop_run_rows SET details_json = 'not-json' WHERE snapshot_run_id = 'admitted-51' AND stablecoin_id = 'coin-00'").run();
+    await expect(selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00"]))).rejects.toBeInstanceOf(
+      RedemptionBackstopSnapshotUnavailableError,
+    );
+    // Rejected runs are never cached: a subsequent retry still re-checks instead of using IN ().
+    queries.length = 0;
+    await expect(selectAdmittedRedemptionBackstopRun(db, new Set(["coin-00"]))).rejects.toBeInstanceOf(
+      RedemptionBackstopSnapshotUnavailableError,
+    );
+    expect(queries.some((q) => q.sql.includes("stablecoin_id > ?"))).toBe(true);
   });
 
   it("prefers the latest completed run when loading a snapshot", async () => {
@@ -557,72 +557,64 @@ describe("loadRedemptionBackstopSnapshot", () => {
   });
 
   it("rejects invalid supply metadata before creating a manifest", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      await expect(upsertRedemptionBackstopSnapshots(createSqliteD1(sqlite), [makeRedemptionWriteRecord()], {
-        metadata: { stablecoinsInput: { updatedAt: 0, assessedAt: 1_800_000_000, maxAgeSec: 600 } },
-      })).rejects.toThrow();
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_runs").get()).toEqual({ count: 0 });
-    } finally { sqlite.close(); }
+    const sqlite = openSqliteFixture().sqlite;
+    await expect(upsertRedemptionBackstopSnapshots(createSqliteD1(sqlite), [makeRedemptionWriteRecord()], {
+      metadata: { stablecoinsInput: { updatedAt: 0, assessedAt: 1_800_000_000, maxAgeSec: 600 } },
+    })).rejects.toThrow();
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_runs").get()).toEqual({ count: 0 });
   });
 
   it("separates caller schema admission from a failed manifest after storage starts", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const record = makeRedemptionWriteRecord({ sourceUrls: ["not-a-url"] });
-      expect(() => validateRedemptionBackstopSnapshot(record)).toThrow();
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_runs").get()).toEqual({ count: 0 });
-      record.sourceUrls = ["https://example.com/redemption"];
-      validateRedemptionBackstopSnapshot(record);
-      await upsertRedemptionBackstopSnapshots(db, [record], { runId: "prior-valid" });
-      // Simulate corruption after caller admission: storage retains its own guard.
-      record.sourceUrls = ["not-a-url"];
-      await expect(upsertRedemptionBackstopSnapshots(db, [record], { runId: "corrupt" })).rejects.toThrow();
-      expect(sqlite.prepare("SELECT status, written_count FROM redemption_backstop_runs WHERE run_id = 'corrupt'").get())
-        .toEqual({ status: "failed", written_count: 0 });
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_run_rows WHERE snapshot_run_id = 'corrupt'").get())
-        .toEqual({ count: 0 });
-      expect((await loadRedemptionBackstopSnapshot(db)).runId).toBe("prior-valid");
-    } finally { sqlite.close(); }
+    const { sqlite, db } = openSqliteFixture();
+    const record = makeRedemptionWriteRecord({ sourceUrls: ["not-a-url"] });
+    expect(() => validateRedemptionBackstopSnapshot(record)).toThrow();
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_runs").get()).toEqual({ count: 0 });
+    record.sourceUrls = ["https://example.com/redemption"];
+    validateRedemptionBackstopSnapshot(record);
+    await upsertRedemptionBackstopSnapshots(db, [record], { runId: "prior-valid" });
+    // Simulate corruption after caller admission: storage retains its own guard.
+    record.sourceUrls = ["not-a-url"];
+    await expect(upsertRedemptionBackstopSnapshots(db, [record], { runId: "corrupt" })).rejects.toThrow();
+    expect(sqlite.prepare("SELECT status, written_count FROM redemption_backstop_runs WHERE run_id = 'corrupt'").get())
+      .toEqual({ status: "failed", written_count: 0 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM redemption_backstop_run_rows WHERE snapshot_run_id = 'corrupt'").get())
+      .toEqual({ count: 0 });
+    expect((await loadRedemptionBackstopSnapshot(db)).runId).toBe("prior-valid");
   });
 
   it("writes immutable run/history rows under a completed run manifest without a legacy current mirror", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      const result = await upsertRedemptionBackstopSnapshots(
-        createSqliteD1(sqlite),
-        [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle" })],
-        { runId: "run-test", expectedCount: 1, metadata: { configured: 1 } },
-      );
-      expect(result).toMatchObject({
-        runId: "run-test", attemptedCount: 1, runRowsWrittenCount: 1,
-        historyWrittenCount: 1, warnings: [],
-      });
-      expect(result).not.toHaveProperty("currentMirroredCount");
-      const manifest = sqlite
-        .prepare("SELECT status, written_count, metadata_json FROM redemption_backstop_runs WHERE run_id = ?")
-        .get("run-test") as { status: string; written_count: number; metadata_json: string };
-      expect(manifest.status).toBe("completed");
-      expect(manifest.written_count).toBe(1);
-      expect(sqlite.prepare(
-        "SELECT snapshot_run_id, stablecoin_id FROM redemption_backstop_run_rows WHERE snapshot_run_id = ?",
-      ).get("run-test")).toEqual({ snapshot_run_id: "run-test", stablecoin_id: "eurc-circle" });
-      expect(sqlite.prepare(
-        "SELECT snapshot_run_id, stablecoin_id FROM redemption_backstop_history WHERE snapshot_run_id = ?",
-      ).get("run-test")).toEqual({ snapshot_run_id: "run-test", stablecoin_id: "eurc-circle" });
-      const legacyCurrentCount = sqlite.prepare(
-        "SELECT COUNT(*) AS count FROM redemption_backstop",
-      ).get() as { count: number };
-      expect(legacyCurrentCount.count).toBe(0);
-      const finalMetadata = JSON.parse(manifest.metadata_json) as Record<string, unknown>;
-      expect(finalMetadata).toMatchObject({
-        configured: 1, snapshotRunId: "run-test", attemptedCount: 1,
-        runRowsWrittenCount: 1, historyWrittenCount: 1, writeStatus: "completed",
-      });
-      expect(finalMetadata).not.toHaveProperty("currentMirroredCount");
-    } finally {
-      sqlite.close();
-    }
+    const sqlite = openSqliteFixture().sqlite;
+    const result = await upsertRedemptionBackstopSnapshots(
+      createSqliteD1(sqlite),
+      [makeRedemptionWriteRecord({ stablecoinId: "eurc-circle" })],
+      { runId: "run-test", expectedCount: 1, metadata: { configured: 1 } },
+    );
+    expect(result).toMatchObject({
+      runId: "run-test", attemptedCount: 1, runRowsWrittenCount: 1,
+      historyWrittenCount: 1, warnings: [],
+    });
+    expect(result).not.toHaveProperty("currentMirroredCount");
+    const manifest = sqlite
+      .prepare("SELECT status, written_count, metadata_json FROM redemption_backstop_runs WHERE run_id = ?")
+      .get("run-test") as { status: string; written_count: number; metadata_json: string };
+    expect(manifest.status).toBe("completed");
+    expect(manifest.written_count).toBe(1);
+    expect(sqlite.prepare(
+      "SELECT snapshot_run_id, stablecoin_id FROM redemption_backstop_run_rows WHERE snapshot_run_id = ?",
+    ).get("run-test")).toEqual({ snapshot_run_id: "run-test", stablecoin_id: "eurc-circle" });
+    expect(sqlite.prepare(
+      "SELECT snapshot_run_id, stablecoin_id FROM redemption_backstop_history WHERE snapshot_run_id = ?",
+    ).get("run-test")).toEqual({ snapshot_run_id: "run-test", stablecoin_id: "eurc-circle" });
+    const legacyCurrentCount = sqlite.prepare(
+      "SELECT COUNT(*) AS count FROM redemption_backstop",
+    ).get() as { count: number };
+    expect(legacyCurrentCount.count).toBe(0);
+    const finalMetadata = JSON.parse(manifest.metadata_json) as Record<string, unknown>;
+    expect(finalMetadata).toMatchObject({
+      configured: 1, snapshotRunId: "run-test", attemptedCount: 1,
+      runRowsWrittenCount: 1, historyWrittenCount: 1, writeStatus: "completed",
+    });
+    expect(finalMetadata).not.toHaveProperty("currentMirroredCount");
   });
 
   it("marks a started run as failed when row writes fail", async () => {
@@ -742,21 +734,19 @@ describe("loadRedemptionBackstopSnapshot", () => {
   });
 
   it.each(["failed", "completed"])("keeps history when the manifest is already %s at publication", async (status) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], { runId: "prior" });
-      const historySql = "SELECT * FROM redemption_backstop_history";
-      const priorHistory = sqlite.prepare(historySql).all();
-      const writer = createSqliteD1(sqlite, { onRun(sql) {
-        if (sql.startsWith("INSERT OR REPLACE INTO redemption_backstop_history")) {
-          sqlite.prepare("UPDATE redemption_backstop_runs SET status = ? WHERE run_id = 'superseded'").run(status);
-        }
-      } });
-      await expect(upsertRedemptionBackstopSnapshots(writer, [makeRedemptionWriteRecord({ score: 99 })], { runId: "superseded" }))
-        .rejects.toThrow("Failed to mark redemption backstop run superseded completed");
-      expect(sqlite.prepare(historySql).all()).toEqual(priorHistory);
-      expect(sqlite.prepare("SELECT status FROM redemption_backstop_runs WHERE run_id = 'superseded'").get()).toEqual({ status });
-    } finally { sqlite.close(); }
+    const { sqlite, db } = openSqliteFixture();
+    await upsertRedemptionBackstopSnapshots(db, [makeRedemptionWriteRecord()], { runId: "prior" });
+    const historySql = "SELECT * FROM redemption_backstop_history";
+    const priorHistory = sqlite.prepare(historySql).all();
+    const writer = createSqliteD1(sqlite, { onRun(sql) {
+      if (sql.startsWith("INSERT OR REPLACE INTO redemption_backstop_history")) {
+        sqlite.prepare("UPDATE redemption_backstop_runs SET status = ? WHERE run_id = 'superseded'").run(status);
+      }
+    } });
+    await expect(upsertRedemptionBackstopSnapshots(writer, [makeRedemptionWriteRecord({ score: 99 })], { runId: "superseded" }))
+      .rejects.toThrow("Failed to mark redemption backstop run superseded completed");
+    expect(sqlite.prepare(historySql).all()).toEqual(priorHistory);
+    expect(sqlite.prepare("SELECT status FROM redemption_backstop_runs WHERE run_id = 'superseded'").get()).toEqual({ status });
   });
 
   it("marks a started run as failed when immutable run rows are incomplete", async () => {
@@ -789,71 +779,67 @@ describe("loadRedemptionBackstopSnapshot", () => {
   });
 
   it("prunes old run rows and manifests while preserving the current and latest completed runs", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      const insertRun = sqlite.prepare(
-        `INSERT INTO redemption_backstop_runs (
+    const sqlite = openSqliteFixture().sqlite;
+    const insertRun = sqlite.prepare(
+      `INSERT INTO redemption_backstop_runs (
           run_id, started_at, completed_at, status, expected_count, written_count,
           methodology_version, min_updated_at, max_updated_at, metadata_json
         ) VALUES (?, ?, ?, ?, 1, 1, '4.04', ?, ?, NULL)`,
-      );
-      const insertRunRow = sqlite.prepare(
-        `INSERT INTO redemption_backstop_run_rows (
+    );
+    const insertRunRow = sqlite.prepare(
+      `INSERT INTO redemption_backstop_run_rows (
           snapshot_run_id, stablecoin_id, route_family, access_model, settlement_model,
           execution_model, output_asset_type, provider, source_mode, methodology_version, updated_at
         ) VALUES (?, ?, 'issuer-direct', 'permissioned', 't-plus-n', 'discretionary',
                   'fiat', 'issuer', 'curated', '4.04', ?)`,
-      );
-      const nowSec = 10_000;
-      const retentionSec = 1_000;
-      const cutoff = nowSec - retentionSec;
-      const runs = [
-        { runId: "old-completed", startedAt: cutoff - 400, completedAt: cutoff - 390, status: "completed" },
-        { runId: "old-failed", startedAt: cutoff - 380, completedAt: cutoff - 370, status: "failed" },
-        { runId: "old-running", startedAt: cutoff - 360, completedAt: null, status: "running" },
-        { runId: "current-completed", startedAt: cutoff - 700, completedAt: cutoff - 690, status: "completed" },
-        { runId: "latest-completed", startedAt: cutoff - 40, completedAt: cutoff - 30, status: "completed" },
-      ];
-      for (const run of runs) {
-        insertRun.run(run.runId, run.startedAt, run.completedAt, run.status, run.completedAt, run.completedAt);
-        insertRunRow.run(run.runId, `${run.runId}-coin`, run.completedAt ?? run.startedAt);
-      }
-      const historyRetentionSec = 2_000;
-      const historyCutoff = nowSec - historyRetentionSec;
-      const insertHistory = sqlite.prepare(
-        `INSERT INTO redemption_backstop_history
+    );
+    const nowSec = 10_000;
+    const retentionSec = 1_000;
+    const cutoff = nowSec - retentionSec;
+    const runs = [
+      { runId: "old-completed", startedAt: cutoff - 400, completedAt: cutoff - 390, status: "completed" },
+      { runId: "old-failed", startedAt: cutoff - 380, completedAt: cutoff - 370, status: "failed" },
+      { runId: "old-running", startedAt: cutoff - 360, completedAt: null, status: "running" },
+      { runId: "current-completed", startedAt: cutoff - 700, completedAt: cutoff - 690, status: "completed" },
+      { runId: "latest-completed", startedAt: cutoff - 40, completedAt: cutoff - 30, status: "completed" },
+    ];
+    for (const run of runs) {
+      insertRun.run(run.runId, run.startedAt, run.completedAt, run.status, run.completedAt, run.completedAt);
+      insertRunRow.run(run.runId, `${run.runId}-coin`, run.completedAt ?? run.startedAt);
+    }
+    const historyRetentionSec = 2_000;
+    const historyCutoff = nowSec - historyRetentionSec;
+    const insertHistory = sqlite.prepare(
+      `INSERT INTO redemption_backstop_history
           (stablecoin_id, snapshot_date, updated_at, methodology_version)
          VALUES (?, ?, ?, '4.04')`,
-      );
-      insertHistory.run("usdt-tether", historyCutoff - 100, historyCutoff - 100);
-      insertHistory.run("usdc-circle", historyCutoff - 50, historyCutoff - 50);
-      insertHistory.run("usdt-tether", historyCutoff + 500, historyCutoff + 500);
+    );
+    insertHistory.run("usdt-tether", historyCutoff - 100, historyCutoff - 100);
+    insertHistory.run("usdc-circle", historyCutoff - 50, historyCutoff - 50);
+    insertHistory.run("usdt-tether", historyCutoff + 500, historyCutoff + 500);
 
-      const result = await pruneRedemptionBackstopRunRetention(createSqliteD1(sqlite), {
-        nowSec, retentionSec, historyRetentionSec,
-        preserveRunId: "current-completed", batchSize: 2,
-      });
-      expect(result).toEqual({
-        cutoff, runRowsDeletedCount: 3, runsDeletedCount: 3, historyCutoff,
-        historyRowsDeletedCount: 2, truncated: false, warnings: [],
-      });
-      const remainingHistory = sqlite.prepare(
-        "SELECT stablecoin_id, snapshot_date FROM redemption_backstop_history",
-      ).all() as Array<{ stablecoin_id: string; snapshot_date: number }>;
-      expect(remainingHistory).toEqual([
-        { stablecoin_id: "usdt-tether", snapshot_date: historyCutoff + 500 },
-      ]);
-      const remainingRunRecords = sqlite.prepare(
-        "SELECT run_id FROM redemption_backstop_runs ORDER BY run_id ASC").all() as Array<{ run_id: string }>;
-      const remainingRuns = remainingRunRecords.map((row) => row.run_id);
-      expect(remainingRuns).toEqual(["current-completed", "latest-completed"]);
-      const remainingRunRowRecords = sqlite.prepare(
-        "SELECT snapshot_run_id FROM redemption_backstop_run_rows ORDER BY snapshot_run_id ASC").all() as Array<{ snapshot_run_id: string }>;
-      const remainingRunRows = remainingRunRowRecords.map((row) => row.snapshot_run_id);
-      expect(remainingRunRows).toEqual(["current-completed", "latest-completed"]);
-    } finally {
-      sqlite.close();
-    }
+    const result = await pruneRedemptionBackstopRunRetention(createSqliteD1(sqlite), {
+      nowSec, retentionSec, historyRetentionSec,
+      preserveRunId: "current-completed", batchSize: 2,
+    });
+    expect(result).toEqual({
+      cutoff, runRowsDeletedCount: 3, runsDeletedCount: 3, historyCutoff,
+      historyRowsDeletedCount: 2, truncated: false, warnings: [],
+    });
+    const remainingHistory = sqlite.prepare(
+      "SELECT stablecoin_id, snapshot_date FROM redemption_backstop_history",
+    ).all() as Array<{ stablecoin_id: string; snapshot_date: number }>;
+    expect(remainingHistory).toEqual([
+      { stablecoin_id: "usdt-tether", snapshot_date: historyCutoff + 500 },
+    ]);
+    const remainingRunRecords = sqlite.prepare(
+      "SELECT run_id FROM redemption_backstop_runs ORDER BY run_id ASC").all() as Array<{ run_id: string }>;
+    const remainingRuns = remainingRunRecords.map((row) => row.run_id);
+    expect(remainingRuns).toEqual(["current-completed", "latest-completed"]);
+    const remainingRunRowRecords = sqlite.prepare(
+      "SELECT snapshot_run_id FROM redemption_backstop_run_rows ORDER BY snapshot_run_id ASC").all() as Array<{ snapshot_run_id: string }>;
+    const remainingRunRows = remainingRunRowRecords.map((row) => row.snapshot_run_id);
+    expect(remainingRunRows).toEqual(["current-completed", "latest-completed"]);
   });
 
   it("records retention failures as completed-run warnings without failing the snapshot", async () => {
@@ -946,34 +932,30 @@ describe("loadRedemptionBackstopSnapshot", () => {
   });
 
   it("caps a large retention backlog and reports truncation", async () => {
-    const sqlite = createLatestSchemaSqlite().sqlite;
-    try {
-      const insertRun = sqlite.prepare(
-        `INSERT INTO redemption_backstop_runs (
+    const sqlite = openSqliteFixture().sqlite;
+    const insertRun = sqlite.prepare(
+      `INSERT INTO redemption_backstop_runs (
           run_id, started_at, completed_at, status, expected_count, written_count,
           methodology_version, min_updated_at, max_updated_at, metadata_json
         ) VALUES (?, ?, ?, ?, 0, 0, '4.04', NULL, NULL, NULL)`,
-      );
-      for (let index = 0; index < 7; index += 1) {
-        insertRun.run(`old-${index}`, 8_000 + index, 8_000 + index, "failed");
-      }
-      insertRun.run("latest-completed", 8_100, 8_100, "completed");
-
-      const result = await pruneRedemptionBackstopRunRetention(createSqliteD1(sqlite), {
-        nowSec: 10_000, retentionSec: 1_000, preserveRunId: "current-run",
-        batchSize: 2, maxBatches: 3,
-      });
-      expect(result).toMatchObject({
-        runsDeletedCount: 6, runRowsDeletedCount: 0, historyRowsDeletedCount: 0,
-        truncated: true, warnings: [expect.stringContaining("truncated")],
-      });
-      const remainingRunRecords = sqlite.prepare(
-        "SELECT run_id FROM redemption_backstop_runs ORDER BY run_id ASC").all() as Array<{ run_id: string }>;
-      const remainingRuns = remainingRunRecords.map((row) => row.run_id);
-      expect(remainingRuns).toEqual(["latest-completed", "old-6"]);
-    } finally {
-      sqlite.close();
+    );
+    for (let index = 0; index < 7; index += 1) {
+      insertRun.run(`old-${index}`, 8_000 + index, 8_000 + index, "failed");
     }
+    insertRun.run("latest-completed", 8_100, 8_100, "completed");
+
+    const result = await pruneRedemptionBackstopRunRetention(createSqliteD1(sqlite), {
+      nowSec: 10_000, retentionSec: 1_000, preserveRunId: "current-run",
+      batchSize: 2, maxBatches: 3,
+    });
+    expect(result).toMatchObject({
+      runsDeletedCount: 6, runRowsDeletedCount: 0, historyRowsDeletedCount: 0,
+      truncated: true, warnings: [expect.stringContaining("truncated")],
+    });
+    const remainingRunRecords = sqlite.prepare(
+      "SELECT run_id FROM redemption_backstop_runs ORDER BY run_id ASC").all() as Array<{ run_id: string }>;
+    const remainingRuns = remainingRunRecords.map((row) => row.run_id);
+    expect(remainingRuns).toEqual(["latest-completed", "old-6"]);
   });
 });
 

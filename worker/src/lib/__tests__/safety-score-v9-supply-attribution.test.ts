@@ -79,6 +79,18 @@ import { makeXautObservation } from "../../test-helpers/v9-fixed-input";
 import { createSupplyAttributionPerformance, emitSupplyAttributionDiagnostic } from "../safety-score-v9/supply-attribution-diagnostics";
 import { compactCronMetadataForPersistence } from "../cron-metadata-persistence";
 
+function attributionInput(
+  activeAssetIds: string[],
+  chainCirculatingById: Record<string, Record<string, { current: number }>>,
+  aggregateCirculatingById: ReportCardsFixedInput["aggregateCirculatingById"],
+) {
+  return {
+    activeAssetIds, clockSec: OBSERVED_AT_SEC, sourceGeneration: "report-cards:v8:fixture",
+    baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}` as const, registryFingerprint: "a".repeat(64),
+    chainCirculatingById, aggregateCirculatingById,
+  };
+}
+
 const XAUT_AGGREGATE_SUPPLY_USD = 2_480_000_000;
 const OBSERVED_AT_SEC = 1_774_000_000;
 installSupplyObservationClock(OBSERVED_AT_SEC);
@@ -86,20 +98,12 @@ installSupplyObservationClock(OBSERVED_AT_SEC);
 function xautFixedInput(
   chainCirculating: Record<string, { current: number }> = {},
 ): ReportCardsFixedInput {
-  return {
-    activeAssetIds: ["xaut-tether"],
-    clockSec: OBSERVED_AT_SEC,
-    sourceGeneration: "report-cards:v8:fixture",
-    baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`,
-    registryFingerprint: "a".repeat(64),
-    chainCirculatingById: { "xaut-tether": chainCirculating },
-    aggregateCirculatingById: {
+  return attributionInput(["xaut-tether"], { "xaut-tether": chainCirculating }, {
       "xaut-tether": {
         circulating: { peggedGOLD: XAUT_AGGREGATE_SUPPLY_USD },
         observedAtSec: OBSERVED_AT_SEC,
       },
-    },
-  } as unknown as ReportCardsFixedInput;
+    }) as unknown as ReportCardsFixedInput;
 }
 
 
@@ -452,20 +456,12 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
         },
       };
     });
-    const fixedInput = {
-      activeAssetIds: ["wm-m0"],
-      clockSec: OBSERVED_AT_SEC,
-      sourceGeneration: "report-cards:v8:fixture",
-      baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`,
-      registryFingerprint: "a".repeat(64),
-      chainCirculatingById: { "wm-m0": {} },
-      aggregateCirculatingById: {
+    const fixedInput = attributionInput(["wm-m0"], { "wm-m0": {} }, {
         "wm-m0": {
           circulating: { peggedUSD: 87_020_618.58982982 },
           observedAtSec: OBSERVED_AT_SEC,
         },
-      },
-    } as unknown as ReportCardsFixedInput;
+      }) as unknown as ReportCardsFixedInput;
 
     const capture = await captureSafetyScoreV9SupplyAttribution(
       fixedInput,
@@ -508,17 +504,10 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
         rejectedSourceObservedAtSec: null,
         failedRouteId: null,
       });
-    const fixedInput = {
-      activeAssetIds: ["wm-m0", "xaut-tether"],
-      clockSec: OBSERVED_AT_SEC,
-      sourceGeneration: "report-cards:v8:fixture",
-      baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`,
-      registryFingerprint: "a".repeat(64),
-      chainCirculatingById: {
+    const fixedInput = attributionInput(["wm-m0", "xaut-tether"], {
         "wm-m0": {},
         "xaut-tether": {},
-      },
-      aggregateCirculatingById: {
+      }, {
         "wm-m0": {
           circulating: { peggedUSD: 87_020_618.58982982 },
           observedAtSec: OBSERVED_AT_SEC,
@@ -527,8 +516,7 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
           circulating: { peggedGOLD: XAUT_AGGREGATE_SUPPLY_USD },
           observedAtSec: OBSERVED_AT_SEC,
         },
-      },
-    } as unknown as ReportCardsFixedInput;
+      }) as unknown as ReportCardsFixedInput;
     const completedAtSec = OBSERVED_AT_SEC + 300;
 
     const capture = await captureSafetyScoreV9SupplyAttribution(
@@ -638,20 +626,12 @@ describe("Safety Score V9 lock/mint supply attribution", () => {
         failedRouteId:
           "base:0x437cc33344a0b27a429f795ff6b469c72698b291",
       });
-      const fixedInput = {
-        activeAssetIds: ["wm-m0"],
-        clockSec: OBSERVED_AT_SEC,
-        sourceGeneration: "report-cards:v8:fixture",
-        baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`,
-        registryFingerprint: "a".repeat(64),
-        chainCirculatingById: { "wm-m0": {} },
-        aggregateCirculatingById: {
+      const fixedInput = attributionInput(["wm-m0"], { "wm-m0": {} }, {
           "wm-m0": {
             circulating: { peggedUSD: 87_020_618.58982982 },
             observedAtSec: OBSERVED_AT_SEC,
           },
-        },
-      } as unknown as ReportCardsFixedInput;
+        }) as unknown as ReportCardsFixedInput;
 
       const capture = await captureSafetyScoreV9SupplyAttribution(
         fixedInput,
@@ -694,20 +674,12 @@ describe("Safety Score V9 Centrifuge burn/mint supply attribution", () => {
   function fixedInput(
     chainCirculating: Record<string, { current: number }> = {},
   ): ReportCardsFixedInput {
-    return {
-      activeAssetIds: [assetId],
-      clockSec: OBSERVED_AT_SEC,
-      sourceGeneration: "report-cards:v8:fixture",
-      baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`,
-      registryFingerprint: "a".repeat(64),
-      chainCirculatingById: { [assetId]: chainCirculating },
-      aggregateCirculatingById: {
+    return attributionInput([assetId], { [assetId]: chainCirculating }, {
         [assetId]: {
           circulating: { peggedUSD: aggregateSupplyUsd },
           observedAtSec: OBSERVED_AT_SEC,
         },
-      },
-    } as unknown as ReportCardsFixedInput;
+      }) as unknown as ReportCardsFixedInput;
   }
 
   it("admits one complete onchain packet and journals its provenance", async () => {

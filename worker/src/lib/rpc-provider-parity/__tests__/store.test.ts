@@ -30,6 +30,13 @@ import {
   stepFailures,
 } from "./rpc-parity-test-support";
 
+function legacyBaseWire(v: number, runs: Array<[number, string]>) {
+  return { v, chains: ["base"], comparators: [["public", "mainnet.base.org", "registry"]],
+    hosts: ["api-base-mainnet-archive.n.dwellir.com"], layouts: [[[0], [0]]],
+    runs, latest: { base: [NOW_SEC, 100, 100, 100] },
+  };
+}
+
 const fixtures = createLatestSchemaFixtureTracker();
 const WEEK_SEC = RPC_PARITY_RETENTION_SEC;
 
@@ -358,14 +365,7 @@ describe("rpc parity store wire form", () => {
     });
   });
   it("reads v2 telemetry without fabricating discriminating freshness or skip reasons", () => {
-    const legacy = JSON.stringify({
-      v: 2, chains: ["base"],
-      comparators: [["public", "mainnet.base.org", "registry"]],
-      hosts: ["api-base-mainnet-archive.n.dwellir.com"],
-      layouts: [[[0], [0]]],
-      runs: [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], [0, 0, 0, 0, 0]])}`]],
-      latest: { base: [NOW_SEC, 100, 100, 100] },
-    });
+    const legacy = JSON.stringify(legacyBaseWire(2, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], [0, 0, 0, 0, 0]])}`]]));
     const decoded = decodeRpcParityStoreRow(legacy);
     expect(decoded?.runs[0].samples[0].latestFreshness).toEqual({
       verdict: "fresh", reason: "matched-numeric-block", headBefore: 100, headAfter: 100, matchedBlock: 100,
@@ -380,26 +380,14 @@ describe("rpc parity store wire form", () => {
     { code: 0, fields: [0, 5, 0, 0, null, null, null, 0, true, 0, 0, 2], method: "multicall3-block-number" },
     { code: 1, fields: [0, 0, 0, 0, 0, null, null, 1, false, null, null, 0], method: "state-bracket" },
   ])("preserves pre-ArbSys v3 method code $code", ({ fields, method }) => {
-    const legacy = JSON.stringify({
-      v: 3, chains: ["base"],
-      comparators: [["public", "mainnet.base.org", "registry"]],
-      hosts: ["api-base-mainnet-archive.n.dwellir.com"], layouts: [[[0], [0]]],
-      runs: [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`]],
-      latest: { base: [NOW_SEC, 100, 100, 100] },
-    });
+    const legacy = JSON.stringify(legacyBaseWire(3, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`]]));
     expect(decodeRpcParityStoreRow(legacy)?.runs[0].samples[0].latestFreshness?.method).toBe(method);
   });
 
   it("reads v4 sentinel evidence without inventing a token check", () => {
-    const legacy = JSON.stringify({
-      v: 4, chains: ["base"],
-      comparators: [["public", "mainnet.base.org", "registry"]],
-      hosts: ["api-base-mainnet-archive.n.dwellir.com"], layouts: [[[0], [0]]],
-      runs: [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([
+    const legacy = JSON.stringify(legacyBaseWire(4, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([
         0, [100, 100], [0, 5, 0, 0, null, null, null, 0, true, 0, 0, 3],
-      ])}`]],
-      latest: { base: [NOW_SEC, 100, 100, 100] },
-    });
+      ])}`]]));
     const sample = decodeRpcParityStoreRow(legacy)?.runs[0].samples[0];
     expect(sample?.latestFreshness).toMatchObject({ verdict: "fresh", method: "multicall3-block-number", servedBlock: 100 });
     expect(sample?.sentinelFreshness).toBeUndefined();
@@ -413,13 +401,7 @@ describe("rpc parity store wire form", () => {
     const fields = version === 2
       ? [0, 0, 0, 3, 0, "0", values]
       : [0, 0, 0, 3, 0, "0", values, 1, false, null, null, 0];
-    const wire = {
-      v: version, chains: ["base"],
-      comparators: [["public", "mainnet.base.org", "registry"]],
-      hosts: ["api-base-mainnet-archive.n.dwellir.com"], layouts: [[[0], [0]]],
-      runs: [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`]],
-      latest: { base: [NOW_SEC, 100, 100, 100] },
-    };
+    const wire = legacyBaseWire(version, [[NOW_SEC, `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`]]);
     expect(decodeRpcParityStoreRow(JSON.stringify(wire))).toBeNull();
     values.pop();
     wire.runs[0][1] = `0|63|2s|0|||0|0|0|${JSON.stringify([0, [100, 100], fields])}`;
