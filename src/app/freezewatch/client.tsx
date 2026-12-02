@@ -221,7 +221,10 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
           </dl>
         }
         footer={
-          <form onSubmit={handleAddressSubmit} className="space-y-2">
+          <form aria-labelledby="freezewatch-address-check-heading" onSubmit={handleAddressSubmit} className="space-y-2">
+            <h2 id="freezewatch-address-check-heading" className="pharos-section-title">
+              Check recorded USDT or USDC freeze, release, or wipe events
+            </h2>
             <label htmlFor="freezewatch-address-check" className="pharos-label">Check an address</label>
             <div className="flex flex-wrap gap-2">
               <Input
@@ -241,8 +244,7 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
               </button>
             </div>
             <p className="pharos-meta max-w-3xl">
-              Pharos freeze checker: look up a full address in the recorded freeze, release and wipe events.
-              Coverage is limited to the contracts Pharos scans.
+              Enter a full address. Coverage is limited to the contracts Pharos scans.
             </p>
             {filtersClearedForAddressCheck ? (
               <p className="text-xs text-muted-foreground" role="status">

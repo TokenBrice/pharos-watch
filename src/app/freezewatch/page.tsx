@@ -39,7 +39,7 @@ const FREEZEWATCH_FAQ_ITEMS = [
 ] as const satisfies readonly FaqItem[];
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "USDT & USDC Freeze Tracker: Live Blacklist Events",
+  title: "USDT & USDC Freeze Tracker & Address Checker",
   description: FREEZEWATCH_DESCRIPTION,
   canonical: "/freezewatch/",
 });
