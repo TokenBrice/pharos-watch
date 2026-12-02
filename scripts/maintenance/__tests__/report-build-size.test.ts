@@ -19,7 +19,9 @@ const PROSE_ROUTES = PUBLIC_ROUTE_PATHS
   .filter((href) => /^\/(?:privacy|about|methodology|stablecoins|status)\/$|^\/api\/(?:reference\/)?$|^\/docs\//.test(href))
   .map((href) => href.slice(1, -1));
 const BUDGET_ROUTES = ["depeg", "safety-scores", "stablecoins", "status", "screener", "portfolio"];
-const REQUIRED_ROUTES = [...new Set([...PROSE_ROUTES, ...BUDGET_ROUTES])];
+// Every gated route except the populated detail fixture ships as an empty document.
+const REQUIRED_ROUTES = [...new Set([...PROSE_ROUTES, ...gatedHtmlRoutes().map((file) => file.replace(/\/?index\.html$/, ""))])]
+  .filter((route) => route && `out/${route}` !== DETAIL_ROUTE);
 const HTML_FILES = 2 + REQUIRED_ROUTES.length;
 const OUT_FILES = 8 + REQUIRED_ROUTES.length;
 // Every prose route exercises the same branch; these keep the special /status/
@@ -141,7 +143,7 @@ describe("report-build-size", () => {
       "cemetery/index.html",
       "api/reference/index.html",
       DETAIL_ROUTE.replace(/^out\//, "") + "/index.html",
-      ...BUDGET_ROUTES.map((route) => `${route}/index.html`),
+      ...[...BUDGET_ROUTES, "upcoming", "docs/yield-intelligence", "compliance", "stablecoin/gho-aave"].map((route) => `${route}/index.html`),
     ]));
     expect(PUBLIC_ROUTE_PATHS).toContain("/api/reference/");
   });
@@ -308,7 +310,16 @@ describe("report-build-size", () => {
     expect(result.stepSummary).toContain(`| ${route} eager JS gzip |`);
   });
 
-  it.each([BUDGET_ROUTES[0]])("fails closed when budgeted /%s/ HTML is missing", (route) => {
+  it("gates heavy profiles and heavy routes on their own HTML ceilings", () => {
+    const build = syntheticBuild({ extraFiles: { "out/compliance/index.html": SHELL_HTML, "out/stablecoin/gho-aave/index.html": DETAIL_HTML } });
+    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_COMPLIANCE_HTML_BYTES: "10", PHAROS_SIZE_BUDGET_HEAVY_DETAIL_HTML_BYTES: "10" } });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain("compliance html exceeds its byte ceiling");
+    expect(result.stderr).toContain("stablecoin/gho-aave html exceeds its byte ceiling");
+    expect(result.stderr).not.toContain("usdc-circle html exceeds");
+  });
+
+  it.each([BUDGET_ROUTES[0], "compliance", "stablecoin/gho-aave"])("fails closed when budgeted /%s/ HTML is missing", (route) => {
     const build = syntheticBuild();
     rmSync(join(build, "out", route, "index.html"));
     const result = runReport(build);
