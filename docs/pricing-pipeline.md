@@ -191,6 +191,8 @@ Broker sell quotes include spread. With a flat underlying FX rate and USDm at $1
 
 The DL coins API (`coins.llama.fi/prices/current/coingecko:{id}`) is excluded from primary consensus because it re-exports CoinGecko and cannot establish independent agreement. Exact contract-address queries remain eligible only for fallback enrichment.
 
+`DL_CONTRACT_QUOTE_EXCLUSIONS` in `worker/src/lib/defillama-contract-quote-exclusions.ts` removes reviewed assets from that contract-quote fallback in both the missing-price fill and the `:09/:24/:39/:54` refresh: their addresses are never queried and any returned quote is rejected. The same exclusion skips the exact-contract chart fallback of the historical mint/burn price repair (`repair:defillama-contract-chart-event-day`); its CoinGecko and DefiLlama `coingecko:` chart sources still run. Alchemix alUSDb (`alusdb-alchemix`) is excluded since the 2026-12-02 review because DefiLlama coins returns alUSD's price for `base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f`, a residue of a CoinGecko mis-merge. The entry is removed once DefiLlama coins returns the alUSDb price for the Base address. alUSDb's CoinGecko, DefiLlama-list and DEX lanes are unaffected.
+
 ### Consensus Rules
 
 Before clustering, duplicate source keys collapse to their median, maximum configured weight and conservative observation time. Keys sharing a `depegSourceFamily` then reduce to its strongest representative: correlated provider deployments or CoinGecko list/ticker lanes cannot add votes or median weight.
