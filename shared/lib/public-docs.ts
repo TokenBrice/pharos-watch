@@ -94,7 +94,7 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
   "report-cards.md": {
     slug: "report-cards",
     title: "Safety Scores Methodology",
-    seoTitle: "Stablecoin Safety Scores Methodology",
+    seoTitle: "Safety Scores Methodology: Report Card Reference",
     summary:
       "Stablecoin Safety Score and report-card methodology for Backing, Exit, Economic Control, peg behavior, dependency exposure, evidence constraints, and portfolios.",
     group: "methodology",

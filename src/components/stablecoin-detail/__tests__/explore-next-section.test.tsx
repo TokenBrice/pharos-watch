@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AnchorHTMLAttributes } from "react";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
-import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
-import { getRelatedStablecoins } from "@/lib/related-stablecoins";
+import { CLIENT_ACTIVE_STABLECOINS, CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import { isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { getPreLaunchSiblings, getRelatedStablecoins } from "@/lib/related-stablecoins";
 
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean | null }) => (
@@ -235,6 +236,19 @@ describe("Explore Next peer ranking", () => {
     const strong = Array.from({ length: 7 }, (_, index) => peer(`strong-${index}`, "CHF", "cdp"));
     const weak = Array.from({ length: 5 }, (_, index) => peer(`weak-${index}`, "USD", "fiat-cash"));
     expect(ids(getRelatedStablecoins(current, { candidates: [...weak, ...strong] })).every((id) => id.startsWith("strong-"))).toBe(true);
+    // Neighbors come from the exact tier; a pre-launch (non-candidate) profile takes leaders, not the tail.
+    const near = [peer("near", "CHF", "cdp", { backing: "rwa-backed" }), peer(current.id, "CHF", "cdp")];
+    expect(ids(getRelatedStablecoins(current, { candidates: [...near, ...strong], limit: 3 })).join()).not.toMatch("near");
+    expect(ids(getRelatedStablecoins(current, { candidates: strong, limit: 3 })).join()).toMatch(/^strong-[01],.*,strong-[01]$/);
+  });
+
+  it("never pairs two OTHER pegs", () => {
+    const other = { ...current, flags: { ...current.flags, pegCurrency: "OTHER" as const } };
+    const candidates = [peer("ils", "OTHER", "cdp", { governance: "centralized" }), peer("usd", "USD", "cdp")];
+    expect(ids(getRelatedStablecoins(other, { candidates }))).toEqual(["usd", "ils"]);
+    for (const launch of CLIENT_TRACKED_STABLECOINS.filter((entry) => entry.flags.pegCurrency === "OTHER")) {
+      expect(getPreLaunchSiblings(launch).map((entry) => entry.flags.pegCurrency)).not.toContain("OTHER");
+    }
   });
 
   it("excludes unrelated wrappers and reserves family slots for wrappers and their parents", () => {
@@ -247,21 +261,22 @@ describe("Explore Next peer ranking", () => {
     const forParent = ids(getRelatedStablecoins({ ...current, id: "parent" }, { candidates }));
     const forWrapper = ids(getRelatedStablecoins({ ...current, id: "w2", variantOf: "parent" }, { candidates }));
     expect(forParent.filter((id) => /^w\d$/.test(id))).toHaveLength(1);
-    expect(forWrapper.slice(0, 2).sort()).toEqual(["w1", "w3"]);
-    expect(forWrapper).toContain("parent");
+    expect(forWrapper[0]).toBe("parent");
+    expect(forWrapper).toEqual(expect.arrayContaining(["w1", "w3"]));
     for (const list of [forParent, forWrapper]) expect(list).not.toContain("stranger");
   });
 
   it("spreads registry peer links: no unrelated wrapper, no hoarding leader, no unlinked USD/EUR coin", () => {
     const inlinks = new Map<string, number>();
-    for (const source of CLIENT_ACTIVE_STABLECOINS) {
-      const related = getRelatedStablecoins(source as StablecoinMeta);
+    for (const source of [...CLIENT_ACTIVE_STABLECOINS, ...CLIENT_TRACKED_STABLECOINS.filter(isPreLaunchStablecoinMeta)]) {
+      const related = getRelatedStablecoins(source as StablecoinMeta, { limit: isPreLaunchStablecoinMeta(source) ? 3 : 6 });
       expect(related.filter((entry) => entry.variantOf && entry.variantOf !== source.variantOf
         && entry.variantOf !== source.id).map((entry) => entry.id)).toEqual([]);
       if (source.variantOf && CLIENT_ACTIVE_STABLECOINS.some((entry) => entry.id === source.variantOf)) {
-        expect(related.some((entry) => entry.id === source.variantOf || entry.variantOf === source.variantOf)).toBe(true);
+        expect(related[0].id).toBe(source.variantOf);
       }
-      for (const entry of related) inlinks.set(entry.id, (inlinks.get(entry.id) ?? 0) + 1);
+      // Pre-launch benchmarks count; a wrapper's structural parent link does not.
+      for (const entry of related) if (entry.id !== source.variantOf) inlinks.set(entry.id, (inlinks.get(entry.id) ?? 0) + 1);
     }
     expect(Math.max(...inlinks.values())).toBeLessThanOrEqual(25);
     expect(CLIENT_ACTIVE_STABLECOINS.filter((entry) => ["USD", "EUR"].includes(entry.flags.pegCurrency)

@@ -11,6 +11,8 @@ what shipped, what's next, and why.
 
 Post headers credit Pharos and link to `/about/#editorial-ai-policy`. Display headings use Newsreader (`digestDisplay.className`); article bodies use the Georgia editorial register; page chrome stays sans and obeys the One Beam Rule in [DESIGN.md](../../DESIGN.md).
 
+Post bodies (through `rehypeCoinMentions`) and weekly digests (through `parseCoinMentionText` and `CoinMentionText`), both in `src/lib/coin-mentions.ts`, link the first prose mention of each unambiguous active coin to its profile. Headings, code, table headers and existing links never link, and a coin already linked anywhere in the post, by relative or absolute `https://pharos.watch/stablecoin/<id>/` URL, is not linked again. A ticker links only when exactly one tracked or cemetery record uses it and it is not a generic word or acronym (`GENERIC_TOKENS`: for example `CDP`, `MONEY` or `BOLD`). Registered compound symbols match whole, longest first, and a `.`, `-` or `_` joined to a letter or digit never ends a ticker, so `USDC.m`, `USDC.e`, `L-BOLD` or `KPK_USDC_Prime` neither link nor spend the first mention of `USDC`. Trailing punctuation (`USDC,` or a sentence-final `USDC.`) still links.
+
 The hub's native cover images declare 1200×630 intrinsic dimensions, lazy loading and async decoding. This reserves their layout without generating eager image hints when another route discovers or prefetches the hub; article/social cover URLs stay unchanged.
 
 ## Publish a post

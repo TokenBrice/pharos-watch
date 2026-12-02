@@ -34,14 +34,23 @@ const LEADER_POOL_DIVISOR = 4;
 /** Balanced slots per group (leaders, adjacent-rank neighbors, rotated peers). */
 const SLOTS_PER_GROUP = 2;
 
+/**
+ * Peg identity for peer matching. `OTHER` is a catch-all bucket (GEL, ILS,
+ * SEK, RON...), not a currency, and the registry records no verified
+ * underlying code, so an `OTHER` peg only ever matches itself.
+ */
+function pegKey(coin: Pick<StablecoinMeta, "id" | "flags">): string {
+  return coin.flags.pegCurrency === "OTHER" ? `OTHER:${coin.id}` : coin.flags.pegCurrency;
+}
+
 function scoreRelatedStablecoin(
-  candidate: Pick<StablecoinMeta, "flags">,
-  current: Pick<StablecoinMeta, "flags">,
+  candidate: Pick<StablecoinMeta, "id" | "flags">,
+  current: Pick<StablecoinMeta, "id" | "flags">,
 ): number {
   let score = 0;
   if (candidate.flags.governance === current.flags.governance) score += 3;
   if (candidate.flags.backing === current.flags.backing) score += 2;
-  if (candidate.flags.pegCurrency === current.flags.pegCurrency) score += 1;
+  if (pegKey(candidate) === pegKey(current)) score += 1;
   return score;
 }
 
@@ -78,16 +87,44 @@ function adjacentByRank<T extends { rank: number }>(ordered: readonly T[], curre
 }
 
 /**
+ * Adjacent-rank neighbors drawn from the strongest relevance tier first; a
+ * weaker tier contributes only the slots the stronger ones cannot fill.
+ */
+function adjacentByTier<T extends RankedRelatedCoin>(
+  entries: readonly T[],
+  tierOf: ReadonlyMap<string, number>,
+  currentRank: number,
+  count: number,
+): T[] {
+  const byTier = new Map<number, T[]>();
+  for (const entry of entries) {
+    const tier = tierOf.get(entry.coin.id) ?? Number.MAX_SAFE_INTEGER;
+    byTier.set(tier, [...(byTier.get(tier) ?? []), entry]);
+  }
+  const picked: T[] = [];
+  for (const tier of [...byTier.keys()].sort((left, right) => left - right)) {
+    if (picked.length >= count) break;
+    const ordered = byTier.get(tier)!.sort((left, right) => left.rank - right.rank);
+    picked.push(...adjacentByRank(ordered, currentRank, count - picked.length));
+  }
+  return picked;
+}
+
+/**
  * Peer recommendations for a profile. The preference order interleaves three
  * groups so any `limit` takes a balanced, stable prefix of the same list:
  * - adjacent-rank neighbors in the coin's peg + mechanism cohort (coins alone in
- *   theirs share one per-peg cohort), so every cohort member is linked;
+ *   theirs share one per-peg cohort), taken from the strongest relevance tier
+ *   first, so every cohort member is linked without promoting a weaker tier;
  * - two leaders rotated from the top of the relevance tier;
  * - rotated tier peers, where a parent reserves the first slot for one of its
  *   wrappers.
- * A wrapper instead takes its parent's tier and spends its neighbor and leader
- * slots on its family (parent and sibling wrappers). Unrelated wrappers never
- * appear; sparse cohorts fall back to the full relevance ranking.
+ * A coin outside `candidates` (a pre-launch profile choosing active
+ * benchmarks) has no rank among them, so it skips the neighbor group rather
+ * than linking the registry tail. A wrapper instead takes its parent's tier,
+ * links its active parent first, and spends its neighbor and leader slots on
+ * sibling wrappers. Unrelated wrappers never appear; `OTHER` pegs never match
+ * each other; sparse cohorts fall back to the full relevance ranking.
  */
 export function getRelatedStablecoins(
   current: RelatedCurrent,
@@ -113,10 +150,10 @@ export function getRelatedStablecoins(
       return {
         coin: candidate,
         score: scoreRelatedStablecoin(candidate, basis),
-        sameCurrency: candidate.flags.pegCurrency === basis.flags.pegCurrency,
+        sameCurrency: pegKey(candidate) === pegKey(basis),
         sameArchetype: basisArchetype !== null && archetype === basisArchetype,
         rank: rankOf(candidate.id),
-        cohortKey: `${candidate.flags.pegCurrency}|${archetype}`,
+        cohortKey: `${pegKey(candidate)}|${archetype}`,
       };
     });
   const family = eligible.filter((entry) => isVariantFamily(current, entry.coin)).sort((left, right) => left.rank - right.rank);
@@ -144,20 +181,28 @@ export function getRelatedStablecoins(
   }
   const tier = tiers[0] ?? [];
   const rotatedTier = rotate(current.id, tier);
+  const tierOf = new Map(tiers.flatMap((entries, index) => entries.map((entry) => [entry.coin.id, index] as const)));
   let groups: RankedRelatedCoin[][];
   if (current.variantOf && family.length > 0) {
-    groups = [adjacentByRank(family, rankOf(current.id), SLOTS_PER_GROUP), rotate(current.id, family), rotatedTier];
+    // The parent link is structural: it leads the family slots, and siblings rotate behind it.
+    const parentEntry = family.find((entry) => entry.coin.id === current.variantOf);
+    const siblings = family.filter((entry) => entry !== parentEntry);
+    groups = [
+      [...(parentEntry ? [parentEntry] : []), ...adjacentByRank(siblings, rankOf(current.id), SLOTS_PER_GROUP)],
+      rotate(current.id, siblings),
+      rotatedTier,
+    ];
   } else {
-    const ownKey = `${current.flags.pegCurrency}|${archetypeOf(current)}`;
+    const ownKey = `${pegKey(current)}|${archetypeOf(current)}`;
     const cohortSize = new Map<string, number>([[ownKey, 1]]);
     for (const entry of unwrapped) cohortSize.set(entry.cohortKey, (cohortSize.get(entry.cohortKey) ?? 0) + 1);
     const cohort = cohortSize.get(ownKey)! > 1
       ? unwrapped.filter((entry) => entry.cohortKey === ownKey)
       : unwrapped.filter((entry) =>
-        entry.coin.flags.pegCurrency === current.flags.pegCurrency && cohortSize.get(entry.cohortKey) === 1);
+        pegKey(entry.coin) === pegKey(current) && cohortSize.get(entry.cohortKey) === 1);
     const leaderPool = tier.slice(0, Math.max(SLOTS_PER_GROUP, Math.ceil(tier.length / LEADER_POOL_DIVISOR)));
     groups = [
-      adjacentByRank(cohort.sort((left, right) => left.rank - right.rank), rankOf(current.id), SLOTS_PER_GROUP),
+      ...(callerOrder.has(current.id) ? [adjacentByTier(cohort, tierOf, rankOf(current.id), SLOTS_PER_GROUP)] : []),
       rotate(current.id, leaderPool),
       [...rotate(current.id, family).slice(0, 1), ...rotatedTier],
     ];
@@ -191,7 +236,7 @@ function issuerSlug(id: string): string {
 
 /**
  * Pre-launch siblings for a profile: same-issuer launches first, then same-peg
- * launches. A pre-launch profile links the next same-peg launch by canonical
+ * launches (an `OTHER` peg has no same-peg sibling). A pre-launch profile links the next same-peg launch by canonical
  * rank (wrapping), so every launch with a same-peg sibling is linked by one;
  * the rest rotate per source profile.
  */
@@ -202,7 +247,7 @@ export function getPreLaunchSiblings(
   const issuer = issuerSlug(current.id);
   const sameIssuer = PRE_LAUNCH_STABLECOINS.filter((coin) => coin.id !== current.id && issuerSlug(coin.id) === issuer);
   const samePeg = PRE_LAUNCH_STABLECOINS.filter((coin) =>
-    coin.id !== current.id && coin.flags.pegCurrency === current.flags.pegCurrency && issuerSlug(coin.id) !== issuer);
+    coin.id !== current.id && pegKey(coin) === pegKey(current) && issuerSlug(coin.id) !== issuer);
   const ownIndex = PRE_LAUNCH_STABLECOINS.findIndex((coin) => coin.id === current.id);
   const successor = ownIndex === -1
     ? undefined

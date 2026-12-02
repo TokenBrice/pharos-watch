@@ -15,6 +15,7 @@ vi.mock("next/font/local", () => ({
 import BlogHubPage from "./page";
 import BlogPostPage from "./[slug]/page";
 import { BLOG_POSTS } from "@/data/blog";
+import { splitCoinMentions } from "@/lib/coin-mentions";
 
 afterEach(cleanup);
 
@@ -102,4 +103,9 @@ describe("Blog post editorial layout", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(container.querySelector('nav[aria-label="Post navigation"] a[href^="/blog/"]')).not.toBeNull();
   });
+});
+
+describe("Coin mention links", () => {
+  it.each(["CDP-backed BOLD, MONEY", "USDC.m L-BOLD KPK_USDC_Prime EURC.e USDC.e [USDC], USDC", "See [USDC]."])("links whole tickers: %s", (text) =>
+    expect(splitCoinMentions(text.replace(/[[\]]/g, ""), new Set()).map((part) => (part.type === "coin" ? `[${part.text}]` : part.text)).join("")).toBe(text));
 });

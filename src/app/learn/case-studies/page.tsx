@@ -162,6 +162,7 @@ export default function CaseStudiesHub() {
         { name: "Home", url: "/" },
         { name: "Case Studies", url: "/learn/case-studies/" },
       ]}
+      eyebrow="When the peg broke"
       title="Stablecoin Depeg Case Studies"
       subtitle="Practitioner retrospectives of the depegs and failures that reshaped the stablecoin market: what happened, why the design produced it, and what each one left behind. Built on Pharos data."
       titleClassName="max-w-[24ch]"

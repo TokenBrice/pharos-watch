@@ -10,7 +10,11 @@ import { parseTermMarkup, type TermMarkupSegment } from "@/lib/term-markup";
  * (the same rule as `hasCollidingSymbol` in `page-metadata.ts`) or by a
  * cemetery record never links, so "USDN" in a Neutrino retrospective cannot
  * resolve to a different live coin. Generic tokens (peg codes, short tickers,
- * all-lowercase symbols) are skipped because they read as ordinary words.
+ * dictionary words and generic acronyms, all-lowercase symbols) are skipped
+ * because they read as ordinary words. Every tracked and cemetery symbol is
+ * matched whole, longest first, before eligibility is decided, and `.`/`-`/`_`
+ * joined to a letter or digit never end a token, so `USDC.m`, `USDC.e`,
+ * `L-BOLD` or `KPK_USDC_Prime` never link (or spend) a partial `USDC`/`BOLD`.
  */
 
 export interface CoinMention {
@@ -23,10 +27,20 @@ export interface CoinMention {
 type CoinTextPart = { type: "text"; text: string } | { type: "coin"; coin: CoinMention; text: string };
 export type CoinMentionPart = TermMarkupSegment | CoinTextPart;
 
-const GENERIC_TOKENS = new Set(["API", "BTC", "CEX", "DEX", "ETF", "ETH", "PSI", "TVL", "DEWS", "MICA", "GENIUS"]);
+const GENERIC_TOKENS = new Set([
+  "API", "BTC", "CEX", "DEX", "ETF", "ETH", "PSI", "TVL", "DEWS", "MICA", "GENIUS",
+  "AID", "BOLD", "BREAD", "CDP", "DOC", "HBD", "MAI", "MONEY", "SBC", "STT", "TBILL", "USG",
+]);
+/** A token never starts or ends inside a word, a `$`/`+`/`₮` suffix, or a `.`/`-` joined to a letter or digit. */
+const TOKEN_START = "(?<![A-Za-z0-9$+_\u20AE]|[A-Za-z0-9][.-])";
+const TOKEN_END = "(?![A-Za-z0-9$+_\u20AE]|[.-][A-Za-z0-9])";
 
 function normalizeSymbol(symbol: string): string {
   return symbol.trim().toLowerCase();
+}
+
+function symbolsOf(coins: readonly { symbol: string }[]): string[] {
+  return coins.map((coin) => coin.symbol.trim());
 }
 
 let mentionIndex: { bySymbol: ReadonlyMap<string, CoinMention>; pattern: RegExp | null } | null = null;
@@ -47,14 +61,17 @@ function getMentionIndex() {
     if ((symbolCounts.get(normalizeSymbol(symbol)) ?? 0) !== 1) continue;
     bySymbol.set(symbol, { id: coin.id, symbol, name: coin.name, href: buildStablecoinUrl(coin.id) });
   }
-  const alternatives = [...bySymbol.keys()]
+  // Every registered symbol competes, longest first, so a compound (`USDC.m`)
+  // is consumed whole and then skipped rather than linking its `USDC` prefix.
+  const alternatives = [...new Set([...symbolsOf(CLIENT_TRACKED_STABLECOINS), ...symbolsOf(DEAD_STABLECOINS)])]
+    .filter((symbol) => symbol.length > 0)
     .sort((left, right) => right.length - left.length || left.localeCompare(right))
-    .map((symbol) => symbol.replace(/[.+]/g, "\\$&"));
+    .map((symbol) => symbol.replace(/[.*+?^${}()|[\]\\-]/g, "\\$&"));
   mentionIndex = {
     bySymbol,
-    pattern: alternatives.length > 0
-      // eslint-disable-next-line security/detect-non-literal-regexp -- registry symbols, allowlisted to [A-Za-z0-9+.] and escaped.
-      ? new RegExp(`(?<![A-Za-z0-9$])(?:${alternatives.join("|")})(?![A-Za-z0-9+])`, "g")
+    pattern: bySymbol.size > 0
+      // eslint-disable-next-line security/detect-non-literal-regexp -- registry symbols, fully escaped.
+      ? new RegExp(`${TOKEN_START}(?:${alternatives.join("|")})${TOKEN_END}`, "g")
       : null,
   };
   return mentionIndex;
@@ -95,7 +112,7 @@ interface HastNode {
 }
 
 const SKIPPED_TAGS = new Set(["a", "code", "pre", "h1", "h2", "h3", "h4", "h5", "h6", "th", "script", "style"]);
-const PROFILE_HREF = /^\/stablecoin\/([^/]+)\/?$/;
+const PROFILE_HREF = /^(?:https:\/\/pharos\.watch)?\/stablecoin\/([^/?#]+)\/?(?:[?#]|$)/;
 
 /**
  * Rehype plugin: links the first prose mention of each unambiguous active coin

@@ -76,7 +76,8 @@ function RelatedChips({ label, coins }: { label: string; coins: readonly Stablec
 
 /**
  * Up to three rotating same-peg (same-issuer first) pre-launch siblings, then
- * up to three active benchmarks; wrappers never stand in as benchmarks.
+ * up to three active benchmarks (rotated tier leaders and peers, never the
+ * rank-adjacent registry tail); wrappers never stand in as benchmarks.
  */
 export function RelatedCard({ coin }: { coin: StablecoinMeta }) {
   const siblings = getPreLaunchSiblings(coin, 3);

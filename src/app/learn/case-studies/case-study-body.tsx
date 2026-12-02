@@ -391,7 +391,7 @@ function HowPharosSawIt({
   widgets: readonly CaseStudyDataWidget[];
 }) {
   const hasLiveChart = widgets.length > 0;
-  // The archival snapshot carries its own record links; a live tape links the permanent event page here.
+  // The archival snapshot carries its own record links; a live tape links the event page here, or the tracker without one.
   const depegEvent = hasLiveChart && study.depegEventSlug ? resolveDepegEventHref(study.depegEventSlug) : null;
   return (
     <section id="peg-on-the-tape" className="scroll-mt-32 space-y-6">
@@ -416,10 +416,10 @@ function HowPharosSawIt({
               />
             );
           })}
-          {depegEvent?.permanent ? (
+          {depegEvent ? (
             <div>
               <Link href={depegEvent.href} className="pharos-focus-ring pharos-control-pill min-h-11 gap-1.5 sm:min-h-9">
-                <span>Depeg event record</span>
+                <span>{depegEvent.permanent ? "Depeg event record" : "Depeg tracker"}</span>
                 <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
               </Link>
             </div>
