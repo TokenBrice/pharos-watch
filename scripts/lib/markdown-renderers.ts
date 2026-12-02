@@ -19,6 +19,7 @@ import {
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { getPublicListingStatusReason, LISTING_POLICY_PATH } from "@shared/lib/metadata-copy";
 import {
   AI_SUMMARY_UNAVAILABLE_NOTICE,
   hasAvailableAiSummaryClaims,
@@ -261,7 +262,7 @@ export function renderStablecoinDetail(
     parts.push("## Live Data\n\nThis is a pre-launch stablecoin profile. Live API data is not available until launch.");
   } else if (coin.status === "quarantined" || coin.status === "delisted") {
     parts.push(
-      `## Listing Status\n\n${coin.listingStatusReview?.reason ?? "This record is outside Pharos's active universe."} Current live monitoring is disabled; the canonical profile remains available for historical reference.`,
+      `## Listing Status\n\n${coin.listingStatusReview ? getPublicListingStatusReason(coin.listingStatusReview.reason) : "This record is outside Pharos's active universe."} Current live monitoring is disabled; the canonical profile remains available for historical reference. See the [listing policy](https://pharos.watch${LISTING_POLICY_PATH}).`,
     );
   } else {
     parts.push(renderPublicSnapshotsSection(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE));

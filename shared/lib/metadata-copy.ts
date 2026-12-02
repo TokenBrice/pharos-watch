@@ -59,3 +59,23 @@ export function getListingStatusCategory(coin: Pick<StablecoinMeta, "status" | "
   if (/wind-down|buyback|redemption ended|shut down|terminat/i.test(reason)) return "issuer wind-down";
   return "removed from the active listing";
 }
+
+/** Public path of the listing policy that inactive-record copy cites instead of internal shorthand. */
+export const LISTING_POLICY_PATH = "/docs/listing-policy/";
+
+/**
+ * Listing-review reason as public copy: internal tracker references (`#2250`)
+ * and the "listing policy 2.0" shorthand are reviewer bookkeeping, so the
+ * reason names the public listing policy instead.
+ */
+export function getPublicListingStatusReason(reason: string): string {
+  return normalizeWhitespace(
+    reason
+      .replace(/ \(listing policy (?:2\.0|v2)\)/gi, "")
+      .replace(/\blisting policy (?:2\.0|v2)\b/gi, "the Pharos listing policy")
+      .replace(/\bthe the\b/gi, "the")
+      .replace(/ and #\d+\b/g, "")
+      .replace(/ \(#\d+\)/g, "")
+      .replace(/#\d+\b/g, ""),
+  ).replace(/ ([.;,:])/g, "$1");
+}

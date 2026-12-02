@@ -1158,7 +1158,25 @@ function collectStablecoinProfileRenderErrors(route, html) {
     errors.push(`${route}: profile HTML links to a /compare/?coins= facet URL (use buildComparePrefillUrl)`);
   }
   validateStablecoinProfileHistoryPreview(route, html, errors);
+  validateInactiveProfile(route, html, errors);
   return errors;
+}
+
+// Delisted and quarantined profiles have no dossier hero: the static profile's
+// visible <h1> is their page title, and review bookkeeping stays off the page.
+const INACTIVE_PROFILE_MARKER = /\bdata-listing-state="(?:delisted|quarantined)"/;
+
+function validateInactiveProfile(route, html, errors) {
+  if (!INACTIVE_PROFILE_MARKER.test(html)) return;
+  const visibleH1Count = countVisibleMainTags(html, "h1");
+  if (visibleH1Count !== 1) {
+    errors.push(`${route}: inactive profile needs exactly one visible <h1> inside <main>, got ${visibleH1Count}`);
+  }
+  const mainText = extractVisibleText(html);
+  const repeated = mainText.match(/(?<![\w$-])([\w$.-]{2,}) \(\1\)/);
+  if (repeated) errors.push(`${route}: inactive profile repeats a name as its own symbol ("${repeated[0]}")`);
+  const trackerRef = mainText.match(/#\d{3,}\b/);
+  if (trackerRef) errors.push(`${route}: inactive profile shows an internal tracker reference (${trackerRef[0]})`);
 }
 
 /**

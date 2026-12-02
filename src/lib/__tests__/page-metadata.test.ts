@@ -188,24 +188,27 @@ describe("pre-launch metadata", () => {
 });
 
 describe("inactive profile metadata", () => {
-  it("uses plain listing-status copy without pipeline reasons", () => {
-    const quarantined = testCoin({
-      status: "quarantined",
-      oneLiner: "TSTX is Acme's dollar stablecoin.",
-      listingStatusReview: { changedAt: "2026-09-30", reason: "permitted runtime sources do not provide a positive circulating supply" },
-    });
-    expect(titleOf(quarantined)).toBe("TSTX (Test Dollar): Profile & Listing Status");
-    expect(descriptionOf(quarantined)).toBe(
-      "TSTX is Acme's dollar stablecoin. Not currently scored by Pharos: price or supply data under review. See history and documents.",
+  it("titles by identity and peg and leads with the clause-trimmed one-liner", () => {
+    const jpysc = TRACKED_META_BY_ID.get("jpysc-sbi-startale")!;
+    expect(titleOf(jpysc)).toBe("JPYSC (SBI): Japanese Yen Token Profile & Status");
+    expect(descriptionOf(jpysc)).toBe(
+      "JPYSC is Shinsei Trust & Banking's Ethereum-issued, closed-loop yen stablecoin for verified SBI VC Trade users. Reference record; not Safety-graded.",
     );
 
-    const delisted = testCoin({
-      status: "delisted",
-      name: "TSTX",
-      listingStatusReview: { changedAt: "2026-09-30", reason: "Out of scope: a deal-specific ownership note." },
+    const quarantined = testCoin({
+      status: "quarantined",
+      oneLiner: "TSTX is Acme's tokenized dollar money-market share token, a fund share rather than a fixed-par stablecoin with daily NAV redemption.",
+      listingStatusReview: { changedAt: "2026-09-30", reason: "permitted runtime sources do not provide a positive circulating supply" },
     });
-    expect(titleOf(delisted)).toBe("TSTX: Profile & Listing Status");
-    expect(descriptionOf(delisted)).toContain("Not currently scored by Pharos: outside the listing scope.");
+    expect(titleOf(quarantined)).toBe("TSTX (Test Dollar): USD Token Profile & Status");
+    expect(descriptionOf(quarantined)).toBe("TSTX is a centralized token backed by real-world assets. Reference record; not Safety-graded.");
+
+    const delisted = testCoin({ status: "delisted", name: "TSTX", listingStatusReview: { changedAt: "2026-09-30", reason: "Out of scope." } });
+    expect(titleOf(delisted)).toBe("TSTX: US Dollar Token Profile & Status");
+    for (const coin of TRACKED_STABLECOINS.filter((candidate) => candidate.status === "delisted" || candidate.status === "quarantined")) {
+      expect(titleOf(coin), coin.id).not.toMatch(/Listing Status|\b(\S+) \(\1\)/);
+      expect(descriptionOf(coin), coin.id).toMatch(/^[^]{1,126} Reference record; not Safety-graded\.$/);
+    }
   });
 });
 

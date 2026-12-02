@@ -37,6 +37,7 @@ import {
 } from "@shared/lib/ai-summary-claims";
 import { buildAiDisclosureLine, formatAiSummaryDate } from "@/components/ai-summary/ai-disclosure";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
+import { getPublicListingStatusReason, hasRedundantName } from "@shared/lib/metadata-copy";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "@/lib/stablecoin-detail-blacklistability-client";
 import { isBlacklistTrackedStablecoinId } from "@shared/lib/blacklist-contract-specs";
 import { isReserveDriftAlertEligible } from "@/lib/stablecoin-detail-client-coin";
@@ -236,7 +237,7 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   }
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
-    return `${coin.name} is not in Pharos's active universe. ${coin.listingStatusReview?.reason ?? "Its listing is retained only as a static catalog record."}`;
+    return `${coin.name} is not in Pharos's active universe. ${coin.listingStatusReview ? getPublicListingStatusReason(coin.listingStatusReview.reason) : "Its listing is retained only as a static catalog record."}`;
   }
 
   const coinFact = buildCoinSpecificRiskSentence(coin);
@@ -324,7 +325,12 @@ function describeRedemptionFee(config: RedemptionBackstopConfig): string | null 
   const min = cost.kind === "fee-bps" ? cost.feeBps : cost.feeBpsMin;
   const max = cost.feeBpsMax ?? (cost.kind === "fee-bps" ? cost.feeBps : undefined);
   const suffix = config.outputAssetType === "physical-commodity-delivery" ? ", before delivery and third-party costs" : "";
-  if (max === 0) return `The reviewed terms charge no percentage redemption fee${suffix}.`;
+  if (max === 0) {
+    const notes = getIssuerRouteNoteText(config);
+    return notes && ISSUER_ONLY_FEE_NOTE.test(notes)
+      ? "The reviewed terms charge no issuer redemption fee; bank, payment and network costs are separate."
+      : `The reviewed terms charge no percentage redemption fee${suffix}.`;
+  }
   if (max !== undefined && (min === undefined || min === max)) {
     return min === undefined
       ? `The reviewed redemption fee is at most ${formatBpsAsPercent(max)}${suffix}.`
@@ -336,6 +342,46 @@ function describeRedemptionFee(config: RedemptionBackstopConfig): string | null 
   // A minimum alone is a floor, never evidence of the payable maximum.
   if (min !== undefined) return `The reviewed redemption fee is at least ${formatBpsAsPercent(min)}${suffix}.`;
   return "The fee is variable or not fully published.";
+}
+
+interface RedemptionDisplayQualification {
+  /** Who can redeem, for what; replaces the generic eligibility and output clause. */
+  route: string;
+  settlement: string;
+  fee: string;
+  /** Primary records the qualification rests on, rendered as answer links. */
+  sources: readonly { label: string; url: string }[];
+}
+
+/**
+ * Sourced display wording for reviewed routes whose public terms are narrower
+ * than the coarse settlement and fee labels their scoring config carries.
+ * Presentation only, behind the same current-review gate: the config files are
+ * hashed into the Safety Score evaluation build manifest and stay untouched.
+ */
+const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDisplayQualification>> = {
+  "usdgo-osl": {
+    route: "onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par; holders who are not clients have no contractual redemption right until onboarded",
+    settlement: "Anchorage processes redemptions at its discretion under its terms, with no public payout-timing bound.",
+    fee: "Anchorage charges a 0% covered-stablecoin service fee for USDGO; that is its service fee only, and client, bank and network fees are separate.",
+    sources: [
+      { label: "Anchorage covered stablecoin terms", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms" },
+      { label: "fee schedule", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule" },
+      { label: "reserve examination", url: "https://www.anchorage.com/platform/usdgo-reserve-attestations" },
+      { label: "ESMA MiCA EMT register", url: "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv" },
+      { label: "GENIUS Act issuer disclosure", url: "https://www.anchorage.com/insights/anchorage-digital-bank-first-federally-chartered-stablecoin-issuer-following-genius-act" },
+    ],
+  },
+};
+
+/** Review notes denying a payout-time bound behind an issuer route's coarse same-day or immediate label. */
+const UNBOUNDED_PAYOUT_TIMING_NOTE = /payout timing|completion SLA|settlement SLA|exact-route SLA|timing[^.]{0,60}\bnot (?:bounded|adopted|established)/i;
+/** Fee notes scoping a zero issuer fee to the issuer's own charge. */
+const ISSUER_ONLY_FEE_NOTE = /issuer(?:-side| service)? fee only|remain separate|may impose their own|may still apply|not a zero all-in/i;
+
+function getIssuerRouteNoteText(config: RedemptionBackstopConfig): string | null {
+  if (config.routeFamily !== "offchain-issuer") return null;
+  return [config.costModel.feeDescription, ...(config.notes ?? [])].filter(Boolean).join(" ");
 }
 
 const REDEMPTION_SETTLEMENT_SENTENCES: Record<RedemptionSettlementModel, string> = {
@@ -402,13 +448,24 @@ function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
   const reviewed = formatIsoDayLabel(config.reviewedAt);
   const output = describeRedemptionOutput(coin, config);
   const subject = REDEMPTION_ELIGIBILITY_SUBJECTS[getRedemptionEligibility(config)];
+  const qualification = REDEMPTION_DISPLAY_QUALIFICATIONS[coin.id];
+  const settlement = resolveReviewedRedemptionSettlement(config);
+  const notes = getIssuerRouteNoteText(config);
   return [
-    subject
-      ? `Under the route Pharos reviewed on ${reviewed}, ${subject} can redeem ${coin.symbol} ${output}.`
-      : `Under the route Pharos reviewed on ${reviewed}, ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
+    qualification
+      ? `Under the route Pharos reviewed on ${reviewed}, ${qualification.route}.`
+      : subject
+        ? `Under the route Pharos reviewed on ${reviewed}, ${subject} can redeem ${coin.symbol} ${output}.`
+        : `Under the route Pharos reviewed on ${reviewed}, ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
     config.routeStatus === "suspended" ? "Pharos records this route as suspended." : null,
-    REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)],
-    describeRedemptionFee(config),
+    qualification?.settlement
+      ?? ((settlement === "same-day" || settlement === "immediate") && notes && UNBOUNDED_PAYOUT_TIMING_NOTE.test(notes)
+        ? "The reviewed sources publish no payout-timing bound."
+        : REDEMPTION_SETTLEMENT_SENTENCES[settlement]),
+    qualification?.fee ?? describeRedemptionFee(config),
+    qualification
+      ? `Sources: ${formatProseList(qualification.sources.map((source) => `[${source.label}](${source.url})`))}.`
+      : null,
     "Whether a given holder qualifies is set by the route's own terms, not by this summary.",
   ]
     .filter(Boolean)
@@ -558,6 +615,17 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     ...(redemptionAnswer ? [{ question: `How do you redeem ${coin.symbol}?`, answer: redemptionAnswer }] : []),
     ...(historicalContext ? [historicalContext.faq] : []),
   ];
+}
+
+/** HTML for an FAQ answer: its `[label](https://…)` source links become anchors (JSON-LD strips them to labels). */
+export function renderStablecoinFaqAnswer(answer: string): ReactNode {
+  const parts = answer.split(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/);
+  if (parts.length === 1) return answer;
+  return parts.map((part, index) => index % 3 === 1 ? (
+    <a key={index} href={parts[index + 1]} target="_blank" rel="noopener noreferrer" className={INLINE_LINK_CLASS}>
+      {part}
+    </a>
+  ) : index % 3 === 2 ? null : part);
 }
 
 /**
@@ -789,15 +857,16 @@ export function StablecoinDetailSeoContent({
 
   return (
     <div className={afterDossier ? "mb-2 space-y-4" : "mb-6 space-y-4"}>
-      {includeHeading ? (
+      {includeHeading && (coin.status === "delisted" || coin.status === "quarantined") ? (
+        // Inactive records have no dossier hero, so this is their visible page title.
+        <h1 className="pharos-page-title break-words text-xl leading-tight tracking-normal sm:text-2xl">
+          {hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`}
+        </h1>
+      ) : includeHeading ? (
         <h1 className="sr-only">
           {coin.status === "frozen"
             ? `${coin.name} (${coin.symbol}) frozen stablecoin archive`
-            : coin.status === "delisted"
-              ? `${coin.name} (${coin.symbol}) delisted stablecoin record`
-              : coin.status === "quarantined"
-                ? `${coin.name} (${coin.symbol}) quarantined stablecoin record`
-                : activeTokenizedFund
+            : activeTokenizedFund
                   ? `${coin.name} (${coin.symbol}) tokenized fund profile`
                   : `${coin.name} (${coin.symbol}) stablecoin analytics`}
         </h1>

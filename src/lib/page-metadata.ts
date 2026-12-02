@@ -24,7 +24,6 @@ import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import {
-  getListingStatusCategory,
   hasRedundantName,
   hasVolatileAmount,
   normalizeWhitespace,
@@ -320,10 +319,18 @@ function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
   }
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
+    // Factual identity plus peg; the listing state itself is page copy, not title intent.
+    const qualifier = getTitleBrand(coin);
+    const peg = coin.flags.pegCurrency === "VAR" || coin.flags.pegCurrency === "OTHER"
+      ? null
+      : PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? null;
+    const pegCode = peg && /^[A-Z]{3}$/.test(coin.flags.pegCurrency) ? coin.flags.pegCurrency : null;
     return buildStablecoinTitle([
-      hasRedundantName(coin) ? null : `${coin.symbol} (${coin.name}): Profile & Listing Status`,
-      coin.brand ? `${coin.symbol} (${coin.brand}): Profile & Listing Status` : null,
-      `${coin.symbol}: Profile & Listing Status`,
+      qualifier && peg ? `${coin.symbol} (${qualifier}): ${peg} Token Profile & Status` : null,
+      qualifier && pegCode ? `${coin.symbol} (${qualifier}): ${pegCode} Token Profile & Status` : null,
+      peg ? `${coin.symbol}: ${peg} Token Profile & Status` : null,
+      qualifier ? `${coin.symbol} (${qualifier}): Token Profile & Status` : null,
+      `${coin.symbol}: Token Profile & Status`,
     ]);
   }
 
@@ -366,6 +373,29 @@ function buildStructureSentence(coin: StablecoinMeta): string {
   return `${subject} is ${determiner} ${lifecycle}${structure}.`;
 }
 
+/** Inactive-record description lead budget; the reference-record suffix fills the rest. */
+const INACTIVE_LEAD_MAX_LENGTH = 125;
+const INACTIVE_LEAD_MIN_LENGTH = 50;
+
+/**
+ * The curated one-liner cut back to whole clauses within the lead budget. A
+ * comma cut is refused when the dropped clause continues a list or carries a
+ * contrast ("rather than", "not"), so the kept lead never changes meaning.
+ */
+function trimOneLinerToClause(text: string): string | null {
+  if (text.length <= INACTIVE_LEAD_MAX_LENGTH) return text;
+  const cuts = [...text.matchAll(/;\s|\s[—–]\s|,\s/g)].filter((match) => match.index < INACTIVE_LEAD_MAX_LENGTH).reverse();
+  for (const cut of cuts) {
+    const head = text.slice(0, cut.index).replace(/[\s,;:.]+$/, "");
+    if (head.length < INACTIVE_LEAD_MIN_LENGTH) break;
+    if ((head.match(/\(/g) ?? []).length !== (head.match(/\)/g) ?? []).length) continue;
+    const droppedClause = text.slice(cut.index + 1).split(/;|\s[—–]\s/)[0];
+    if (cut[0].startsWith(",") && /\b(?:and|or|nor|not|but|rather than)\b/i.test(droppedClause)) continue;
+    return `${head}.`;
+  }
+  return null;
+}
+
 /** Short identity for inactive records; it avoids calling an out-of-scope instrument a stablecoin. */
 function buildInactiveIdentitySentence(coin: StablecoinMeta): string {
   const backingPhrase = coin.flags.backing === "algorithmic"
@@ -405,10 +435,10 @@ function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
   }
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
-    const notScored = `Not currently scored by Pharos: ${getListingStatusCategory(coin)}.`;
+    const oneLiner = getMetadataOneLiner(coin);
     return composeDescription([
-      [`${body} ${notScored}`, `${buildInactiveIdentitySentence(coin)} ${notScored}`, notScored],
-      "See history and documents.",
+      [oneLiner ? trimOneLinerToClause(oneLiner) : null, buildInactiveIdentitySentence(coin)],
+      "Reference record; not Safety-graded.",
     ], PROFILE_DESCRIPTION_MAX_LENGTH);
   }
 

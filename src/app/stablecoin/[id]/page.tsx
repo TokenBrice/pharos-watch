@@ -26,7 +26,11 @@ import {
   buildStablecoinDatasetJsonLd,
 } from "@/lib/stablecoin-detail-json-ld";
 import { buildStablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
-import { buildStablecoinFaqItems, StablecoinDetailSeoContent } from "@/components/stablecoin-detail/static-seo-content";
+import {
+  buildStablecoinFaqItems,
+  renderStablecoinFaqAnswer,
+  StablecoinDetailSeoContent,
+} from "@/components/stablecoin-detail/static-seo-content";
 import { FaqSection } from "@/components/faq-section";
 import { buildStablecoinDetailClientCoin } from "@/lib/stablecoin-detail-client-coin";
 import { buildMechanismBackingView } from "@/lib/mechanism-backing";
@@ -172,9 +176,12 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
     const faqItems = buildStablecoinFaqItems(coin);
-    const activePeers = coin.status === "quarantined"
-      ? getRelatedStablecoins(coin, { candidates: CLIENT_ACTIVE_STABLECOINS })
-      : [];
+    // A delisted record offers only same-peg active peers, so the off-ramp never swaps currency.
+    const activePeers = getRelatedStablecoins(coin, {
+      candidates: coin.status === "quarantined"
+        ? CLIENT_ACTIVE_STABLECOINS
+        : CLIENT_ACTIVE_STABLECOINS.filter((candidate) => candidate.flags.pegCurrency === coin.flags.pegCurrency),
+    });
     return (
       <>
         <div className="space-y-6">
@@ -184,7 +191,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
             activePeers={activePeers}
             logos={logosById}
           />
-          <FaqSection items={faqItems} title={`${coin.symbol} quick answers`} includeJsonLd />
+          <FaqSection items={faqItems} title={`${coin.symbol} quick answers`} includeJsonLd renderAnswer={renderStablecoinFaqAnswer} />
           <StablecoinResearchContext
             symbol={coin.symbol}
             staticComparisonLinks={staticComparisonPages.map((page) => ({
@@ -307,7 +314,13 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
           below repeats the answer-first questions, so neither repeats here. */}
       <div className="mt-6">
         <StablecoinDetailSeoContent coin={coin} summary={null} includeHeading={false} afterDossier />
-        <FaqSection items={buildStablecoinFaqItems(coin)} title={`${coin.symbol} quick answers`} includeJsonLd collapsed />
+        <FaqSection
+          items={buildStablecoinFaqItems(coin)}
+          title={`${coin.symbol} quick answers`}
+          includeJsonLd
+          collapsed
+          renderAnswer={renderStablecoinFaqAnswer}
+        />
       </div>
       <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
       <JsonLdScript

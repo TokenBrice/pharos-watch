@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { RailSafetySummary } from "../rail-safety-summary";
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { renderToString } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
@@ -17,7 +17,7 @@ vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs }));
 
-const { StablecoinDetailSeoContent, buildStablecoinFaqItems } = await import("../static-seo-content");
+const { StablecoinDetailSeoContent, buildStablecoinFaqItems, renderStablecoinFaqAnswer } = await import("../static-seo-content");
 const { FaqSection } = await import("@/components/faq-section");
 
 const coin: StablecoinMeta = {
@@ -247,10 +247,26 @@ describe("StablecoinDetailSeoContent", () => {
       vi.setSystemTime(new Date(now));
       mockRedemptionConfigs[target.id] = route;
       const items = buildStablecoinFaqItems(target);
-      return { items, answer: items.find((i) => i.question === "How do you redeem TSTD?")?.answer };
+      return { items, answer: items.find((i) => i.question.startsWith("How do you redeem"))?.answer };
     }
 
-    afterEach(() => { delete mockRedemptionConfigs[coin.id]; vi.useRealTimers(); });
+    afterEach(() => { delete mockRedemptionConfigs[coin.id]; delete mockRedemptionConfigs["usdgo-osl"]; vi.useRealTimers(); });
+
+    it("qualifies untimed issuer payouts, issuer-only zero fees, and USDGO's sourced terms", () => {
+      const issuerRoute = { ...reviewedRoute, routeFamily: "offchain-issuer", settlementModel: "same-day", outputAssetType: "stable-single", physicalCommodityDelivery: undefined,
+        costModel: { kind: "fee-bps", feeBps: 0, feeDescription: "Issuer fee only; client costs remain separate." }, notes: ["Completed-payout timing is not bounded."], reviewedAt: "2026-10-20" };
+      const generic = getRedeemAnswer(issuerRoute).answer;
+      expect(generic).toContain("The reviewed sources publish no payout-timing bound. The reviewed terms charge no issuer redemption fee; bank, payment and network costs are separate.");
+
+      const { items, answer } = getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get("usdgo-osl")!);
+      expect(answer).toContain("onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par");
+      expect(answer).toContain("at its discretion under its terms, with no public payout-timing bound. Anchorage charges a 0% covered-stablecoin service fee for USDGO; that is its service fee only, and client, bank and network fees are separate.");
+      expect(answer).not.toMatch(/same-day|no percentage redemption fee/);
+      const { jsonLd } = renderFaqJsonLd(items);
+      expect(jsonLd.mainEntity.at(-1).acceptedAnswer.text).toContain("Sources: Anchorage covered stablecoin terms, fee schedule, reserve examination, ESMA MiCA EMT register, and GENIUS Act issuer disclosure.");
+      render(<p>{renderStablecoinFaqAnswer(answer!)}</p>);
+      expect(screen.getByRole("link", { name: "fee schedule" }).getAttribute("href")).toBe("https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule");
+    });
 
     it("answers from a current reviewed route without implying that the reader qualifies", () => {
       const { items, answer } = getRedeemAnswer(reviewedRoute);
@@ -382,6 +398,20 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(screen.getByRole("link", { name: /USDC/i }).getAttribute("href")).toBe("/stablecoin/usdc-circle/");
     expect(screen.getByRole("link", { name: /USDT/i }).getAttribute("href")).toBe("/stablecoin/usdt-tether/");
     expect(screen.getByRole("link", { name: /Browse active peers/i }).getAttribute("href")).toBe("/stablecoins/usd/");
+    expect(container.querySelector("h1:not(.sr-only)")?.textContent).toBe("Test Dollar (TSTD)");
+    cleanup();
+
+    const jpysc = TRACKED_META_BY_ID.get("jpysc-sbi-startale")!;
+    const delisted = render(<StablecoinDetailSeoContent coin={jpysc} activePeers={[{ id: "jpyc-jpyc", symbol: "JPYC", name: "JPY Coin" }]} />);
+    const headings = delisted.container.querySelectorAll("h1");
+    expect([headings.length, headings[0]?.className.includes("sr-only"), headings[0]?.textContent]).toEqual([1, false, "JPYSC"]);
+    expect(delisted.container.textContent).not.toMatch(/#\d+|listing policy 2\.0|JPYSC \(JPYSC\)/i);
+    expect(delisted.container.textContent).toContain("out of scope under the Pharos listing policy.");
+    expect(screen.getByRole("link", { name: "Listing policy" }).getAttribute("href")).toBe("/docs/listing-policy/");
+    expect(screen.getByText(/^Effective 2026-11-24/).hasAttribute("data-nosnippet")).toBe(true);
+    expect(screen.getByRole("link", { name: /JPYC/ }).getAttribute("href")).toBe("/stablecoin/jpyc-jpyc/");
+    expect(screen.getByRole("link", { name: /Browse active peers/i }).getAttribute("href")).toBe("/stablecoins/jpy/");
+    expect(buildStablecoinFaqItems(jpysc)[1].answer).not.toMatch(/#\d+|listing policy 2\.0/i);
   });
 
   it("describes tokenized funds without Safety Score promises and routes eligible Telegram alerts only", () => {
