@@ -5,8 +5,8 @@ Procedure for issuing and retiring operator-issued partner API keys (internal ti
 ## Issue
 
 1. Confirm the request through the private channel (Telegram primary, X secondary; handles in `shared/lib/public-api-contract.ts`). The test for a free key is the service, not the entity: it must be free to its users. Agree the term and price in writing before issuing.
-2. Create the key through the API Management workspace (or `POST /api/api-keys`) with the ops-form presets: **Free partner** (`plan = "free_partner"`, 60/min, plan-default monthly quota of 500,000), **Commercial** (`plan = "commercial"`, 120/min, plan-default monthly quota of 1,000,000), or **Institutional** (`plan = "institutional"`, 600/min, plan-default monthly quota of 5,000,000); higher limits on explicit request. Leave `monthlyRequestQuota` empty to keep the plan default unless a custom override was agreed. Set `expiresAt` to the paid term end (plus any agreed grace) — not the form's 90-day default, which ends paid terms early; creation rejects an `expiresAt` at or before now. Set `ownerEmail` so the holder is contactable.
-3. Deliver the plaintext token exactly once, through a single-view expiring secret link (Bitwarden Send or 1Password). Never paste a raw key into chat or email: deleting the message does not un-leak it, and the create response shows the token only once (`tokenUnavailableOnReplay`).
+2. In the API Management workspace at `https://ops.pharos.watch/admin-api/`, fill the **Create read key** form using the presets: **Free partner** (`plan = "free_partner"`, 60/min, plan-default monthly quota of 500,000), **Commercial** (`plan = "commercial"`, 120/min, plan-default monthly quota of 1,000,000), or **Institutional** (`plan = "institutional"`, 600/min, plan-default monthly quota of 5,000,000); higher limits on explicit request. Leave `monthlyRequestQuota` empty to keep the plan default unless a custom override was agreed. Set `expiresAt` to the paid term end (plus any agreed grace) — not the form's 90-day default, which ends paid terms early; creation rejects an `expiresAt` at or before now. Set `ownerEmail` so the holder is contactable.
+3. Select **Create & email pickup**. The holder gets a code valid for up to seven days (capped at the key's expiry when shorter) and picks up the key at `https://pharos.watch/api/key-pickup/`. The key first becomes active at pickup, while the default 90-day expiry counts from delivery creation. Check **Email deliveries** for status. If a send outcome is unknown, inspect the list before starting another intent. Revoke any pending or stale delivery sent to the wrong address. If email is unavailable or declined, choose **Create Key** (or use `POST /api/api-keys`) and share the one-time token through a single-view, expiring Bitwarden Send. Keep raw keys out of chat and email.
 4. Record the payment reference (transaction hash, term, price) privately, never in the public ledger, issues or commit messages. At the funding reconciliation, approve the payment as kind `revenue`: revenue rows never count as donations, never appear on the donor wall or community totals, and never grant supporter-key eligibility.
 
 ## Plan Backfill And Entitlement Fail-Closed Rule
@@ -21,8 +21,9 @@ Put the term's T-14 date in the owner's calendar when the key is issued; there i
 
 ## Re-issue on leak
 
-- No-downtime path: create a *second* key, deliver it by secret link, and deactivate the old one (`POST /api/api-keys/:id/deactivate`) once the holder confirms cutover. Both keys work during the handover window; the audit trail shows two `created` rows and one `deactivated`.
-- `POST /api/api-keys/:id/rotate` rotates the existing key in place and cuts over instantly with no overlap — the old token stops working the moment rotation commits — so use it only for planned rotations where the holder can swap immediately. Plaintext is returned once.
+- For in-place rotation, open the active key in `/admin-api`, confirm its saved plan and owner email, and choose **Rotate via email**. The current key keeps working until pickup. It stops authenticating within about five seconds after redemption. Inspect **Email deliveries** before repeating any send with an unknown outcome.
+- For a handover with overlap, create a second key with **Create & email pickup**. Deactivate the existing key (`POST /api/api-keys/:id/deactivate`) when the holder confirms cutover. Both keys work after pickup until deactivation.
+- For immediate cutover or when email is unavailable, use **Rotate** (`POST /api/api-keys/:id/rotate`). The old token stops working on D1-backed reads at commit and within about five seconds on cache hits. Share the one-time replacement through a single-view, expiring Bitwarden Send.
 - A leaked key reported through the private channel is re-issued the same day; feedback issues and public channels never carry tokens.
 
 ## Revoke
@@ -31,9 +32,8 @@ Deactivation is immediate on the D1-backed path; protected cacheable edge-cache 
 
 ## Onboarding message
 
-Send after issuance, with the secret link separate from this text:
+Pickup emails include the setup guidance below. When using the manual fallback, send this guidance after issuance and share the single-view secret link separately. The holder should store the copied key in their server-side secret manager.
 
-- the secret link (single view; copy the key server-side and store it in the holder's secret manager)
 - expiry date and the renewal path
 - their rate and monthly volume, and how limits behave: fixed 60-second windows aligned to the clock, `429` with `Retry-After`, monthly volume counted per UTC calendar month (enforced from 2027-01-01, reset on the 1st)
 - a five-call smoke test, all with `X-API-Key`:

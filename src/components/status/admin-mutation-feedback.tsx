@@ -28,11 +28,13 @@ export function AdminMutationFeedback({
   onRetrySame,
   onStartNew,
   newIntentLabel,
+  unknownGuidance,
 }: {
   execution: AdminMutationIntentExecution | undefined;
   onRetrySame: () => void;
   onStartNew: () => void;
   newIntentLabel?: string;
+  unknownGuidance?: string;
 }) {
   if (!execution || (execution.status !== "failed" && execution.status !== "unknown")) return null;
   const unknown = execution.status === "unknown";
@@ -48,10 +50,7 @@ export function AdminMutationFeedback({
     >
       <p className="font-medium">{unknown ? "Outcome unknown" : "Action failed"}</p>
       {unknown ? (
-        <p>
-          The mutation may have completed. Retry the same intent to reconcile its idempotency key before creating a new
-          intent.
-        </p>
+        <p>{unknownGuidance ?? "The mutation may have completed. Retry the same intent to reconcile its idempotency key before creating a new intent."}</p>
       ) : null}
       <div className="flex flex-wrap gap-x-3 gap-y-1 font-mono text-2xs">
         <span>HTTP {execution.httpStatus ?? "no response"}</span>

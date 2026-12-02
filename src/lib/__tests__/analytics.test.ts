@@ -61,7 +61,7 @@ describe("public analytics scope", () => {
     },
   );
 
-  it.each([null, "", "/admin", "/admin/", "/admin/crons/", "/admin-api", "/admin-api/keys/", "/pharoswatchbot/app", "/pharoswatchbot/app/settings/"])(
+  it.each([null, "", "/admin", "/admin/", "/admin/crons/", "/admin-api", "/admin-api/keys/", "/pharoswatchbot/app", "/pharoswatchbot/app/settings/", "/api/key-pickup", "/api/key-pickup/"])(
     "excludes unavailable or nonpublic path %s",
     (path) => {
       expect(isAnalyticsAllowed(path, "pharos.watch")).toBe(false);
@@ -74,6 +74,7 @@ describe("public analytics scope", () => {
     ["pharos.watch", "/", true],
     ["pharos.watch", "/admin/crons/", false],
     ["pharos.watch", "/pharoswatchbot/app/", false],
+    ["pharos.watch", "/api/key-pickup/", false],
     ["ops.pharos.watch", "/", false],
     ["stablecoin-dashboard.pages.dev", "/", false],
   ] as const)("gates custom events at invocation on %s%s", (hostname, pathname, allowed) => {

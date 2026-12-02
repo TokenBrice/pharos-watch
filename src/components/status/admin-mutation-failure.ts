@@ -45,6 +45,23 @@ function isActiveIdempotencyConflict(result: AdminMutationResult<unknown>, idemp
   return isReservationOrOwnershipLoss && identifiesSameExecution;
 }
 
+function isConfirmedServerFailure(result: AdminMutationResult<unknown>): boolean {
+  const certainty = result.executionCertainty?.trim().toLowerCase();
+  if (certainty === "unknown") return false;
+  if (certainty === "confirmed") return true;
+  // Replayed terminal 502 responses from admin_idempotency_keys omit custom
+  // headers, so preserve confirmed classification for revoked-grant send failures.
+  return (
+    result.status === 502 &&
+    result.idempotentReplay === true &&
+    Boolean(
+      result.data &&
+        typeof result.data === "object" &&
+        (result.data as { reason?: unknown }).reason === "email_send_failed",
+    )
+  );
+}
+
 /**
  * Classify a thrown admin-mutation failure as `"unknown"` (write may have
  * landed) or `"failed"` (write provably did not land).
@@ -57,7 +74,7 @@ export function classifyAdminMutationFailure(error: unknown, idempotencyKey: str
     return isExecutionUnknownBody(error.result.data) ||
       isActiveIdempotencyConflict(error.result, idempotencyKey) ||
       error.result.executionCertainty?.trim().toLowerCase() === "unknown" ||
-      error.result.status >= 500
+      (error.result.status >= 500 && !isConfirmedServerFailure(error.result))
       ? "unknown"
       : "failed";
   }

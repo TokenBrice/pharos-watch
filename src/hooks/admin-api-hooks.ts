@@ -36,6 +36,7 @@ export function useApiKeyAuditLog(target: ApiKeyAuditLogTarget): UseQueryResult<
   return useRegisteredAdminQuery(ADMIN_API_QUERY_DESCRIPTORS.apiKeyAuditLog(target));
 }
 
+export const useApiKeyEmailDeliveries = bindRegisteredAdminQuery(ADMIN_API_QUERY_DESCRIPTORS.apiKeyEmailDeliveries, undefined);
 export const useApiKeys = bindRegisteredAdminQuery(ADMIN_API_QUERY_DESCRIPTORS.apiKeys);
 export const useCredentialLifecycleSummary = bindRegisteredAdminQuery(ADMIN_API_QUERY_DESCRIPTORS.credentialLifecycleSummary);
 export const useRequestSourceStats = bindRegisteredAdminQuery(

@@ -6,9 +6,9 @@ import type {
 import type {
   StatusCronDetailResponse,
 } from "@shared/types/status/cron";
-import type { ApiKeyAuditLogResponse, ApiKeyListResponse, CredentialLifecycleSummaryResponse } from "@pharos/contracts/api-keys";
+import type { ApiKeyAuditLogResponse, ApiKeyEmailDeliveryListResponse, ApiKeyListResponse, CredentialLifecycleSummaryResponse } from "@pharos/contracts/api-keys";
 import type { ApiRequestAttributionResponse } from "@pharos/contracts/request-source";
-import { ApiKeyAuditLogResponseSchema, ApiKeyListResponseSchema, CredentialLifecycleSummaryResponseSchema } from "@pharos/contracts/api-keys";
+import { ApiKeyAuditLogResponseSchema, ApiKeyEmailDeliveryListResponseSchema, ApiKeyListResponseSchema, CredentialLifecycleSummaryResponseSchema } from "@pharos/contracts/api-keys";
 import { ApiRequestAttributionResponseSchema, REQUEST_SOURCE_MEASUREMENT_VERSION } from "@pharos/contracts/request-source";
 import { StatusCronDetailResponseSchema, StatusHistoryResponseSchema, StatusResponseSchema } from "@shared/types/status";
 import { AdminActionAuditLogResponseSchema, type AdminActionAuditLogResponse } from "@shared/types/admin-action-audit";
@@ -90,6 +90,10 @@ export const ADMIN_API_QUERY_DESCRIPTORS = {
   apiKeys: defineAdminApiQuery<ApiKeyListResponse>(
     { queryKey: ["api-keys"] as const, path: API_PATHS.apiKeys() },
     ApiKeyListResponseSchema,
+  ),
+  apiKeyEmailDeliveries: defineAdminApiQuery<ApiKeyEmailDeliveryListResponse>(
+    { queryKey: ["api-key-email-deliveries"] as const, path: API_PATHS.apiKeyEmailDeliveries() },
+    ApiKeyEmailDeliveryListResponseSchema,
   ),
   apiKeyAuditLog: defineParameterizedAdminApiQuery<[ApiKeyAuditLogTarget], ApiKeyAuditLogResponse>(
     ApiKeyAuditLogResponseSchema,

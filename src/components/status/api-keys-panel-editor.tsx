@@ -10,6 +10,7 @@ import {
   API_KEY_MAX_RATE_LIMIT_PER_MINUTE,
   API_KEY_MIN_RATE_LIMIT_PER_MINUTE,
 } from "@shared/lib/ops-limits";
+import { API_KEY_EMAIL_DELIVERY_OPEN } from "@shared/lib/public-api-contract";
 import { API_KEY_MAX_MONTHLY_REQUEST_QUOTA, API_KEY_PLAN_VALUES, API_KEY_TIER_VALUES } from "@pharos/contracts/api-keys";
 import type { ApiKeyAuditEntry, ApiKeyPlan, ApiKeySummary, ApiKeyTier } from "@pharos/contracts/api-keys";
 import { RefreshCw, X } from "lucide-react";
@@ -216,22 +217,30 @@ function ApiKeyEditableFields<TState extends CreateKeyState | EditableKeyState>(
 }
 
 export function CreateApiKeyForm({
-  busy,
+  busyAction,
   state,
   onChange,
   onCreate,
+  onCreateEmail,
 }: {
-  busy: boolean;
+  busyAction: "create" | "create-email" | null;
   state: CreateKeyState;
   onChange: (patch: CreateKeyPatch) => void;
   onCreate: () => void;
+  onCreateEmail: () => void;
 }) {
+  const busy = busyAction !== null;
+  const emailUnavailable = !API_KEY_EMAIL_DELIVERY_OPEN
+    ? "Email delivery is paused."
+    : state.tier !== "standard" || !state.plan || !state.ownerEmail.trim()
+      ? "Choose the standard tier, select a plan and enter an owner email to send a pickup code."
+      : undefined;
   return (
     <div className="space-y-3 rounded-lg border border-border/60 p-4">
       <div>
         <h3 className="text-sm font-medium">Create read key</h3>
         <p className="text-xs text-muted-foreground">
-          Tokens are shown once. Store them outside Pharos after creation or rotation.
+          Create Key reveals the token immediately. Email pickup issues the key when the recipient enters their code.
         </p>
       </div>
       <ApiKeyEditableFields
@@ -252,9 +261,25 @@ export function CreateApiKeyForm({
             ? "Custom expiry is converted from your local datetime to UTC epoch seconds before save."
             : "Non-expiring exception. Use only when lifecycle management is intentionally handled outside the default 90-day policy."}
       </div>
-      <div className="flex justify-end">
-        <Button className="min-h-11" onClick={onCreate} disabled={busy} aria-busy={busy}>
-          {busy ? "Creating..." : "Create Key"}
+      {emailUnavailable ? <p className="text-xs text-muted-foreground">{emailUnavailable}</p> : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button
+          className="min-h-11"
+          variant={emailUnavailable ? "default" : "outline"}
+          onClick={onCreate}
+          disabled={busy}
+          aria-busy={busyAction === "create"}
+        >
+          {busyAction === "create" ? "Creating..." : "Create Key"}
+        </Button>
+        <Button
+          className="min-h-11"
+          onClick={onCreateEmail}
+          disabled={busy || Boolean(emailUnavailable)}
+          aria-busy={busyAction === "create-email"}
+          title={emailUnavailable}
+        >
+          {busyAction === "create-email" ? "Sending..." : "Create & email pickup"}
         </Button>
       </div>
     </div>
@@ -386,6 +411,7 @@ export function ApiKeyDetailEditor({
   onSave,
   onDeactivate,
   onRotate,
+  onRotateEmail,
   onClose,
   onRetryAudit,
 }: {
@@ -401,11 +427,17 @@ export function ApiKeyDetailEditor({
   onSave: () => void;
   onDeactivate: () => void;
   onRotate: () => void;
+  onRotateEmail: () => void;
   onClose: () => void;
   onRetryAudit: () => void;
 }) {
   const keyStatus = getApiKeyStatus(apiKey, nowSeconds);
   const expiringSoon = isApiKeyExpiringSoon(apiKey, nowSeconds);
+  const emailUnavailable = !API_KEY_EMAIL_DELIVERY_OPEN
+    ? "Email delivery is paused."
+    : apiKey.tier !== "standard" || keyStatus !== "active" || apiKey.plan == null || !apiKey.ownerEmail?.trim()
+      ? "Email rotation requires an active standard key with a saved plan and owner email."
+      : undefined;
 
   return (
     <div className="space-y-4">
@@ -509,6 +541,16 @@ export function ApiKeyDetailEditor({
               onClick={onRotate}
             >
               Rotate
+            </Button>
+            <Button
+              size="sm"
+              className="min-h-11"
+              variant="outline"
+              disabled={isBusy || Boolean(emailUnavailable)}
+              title={emailUnavailable}
+              onClick={onRotateEmail}
+            >
+              Rotate via email
             </Button>
           </div>
         </div>

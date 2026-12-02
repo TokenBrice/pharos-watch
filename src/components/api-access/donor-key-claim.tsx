@@ -19,11 +19,10 @@ import { formatIsoDate } from "@shared/lib/format";
 import type { DonorKeyClaimResponse } from "@pharos/contracts/api-keys";
 import { Button } from "@/components/ui/button";
 import { IssuedTokenPanel } from "@/components/api-access/issued-token-panel";
-import { copyText as writeClipboardText } from "@/lib/clipboard";
 import { DonorKeyClaimError, claimDonorKey, hexUtf8 } from "@/lib/donor-key-claim-client";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
-import { useUnsavedTokenGuard } from "@/hooks/use-unsaved-token-guard";
-import { beginPendingApiKeyIssuance, clearPendingApiKey } from "@/components/api-access/pending-api-key-recovery";
+import { useIssuedTokenControls } from "@/hooks/use-issued-token-controls";
+import { beginPendingApiKeyIssuance } from "@/components/api-access/pending-api-key-recovery";
 
 type ClaimStatus = "idle" | "connecting" | "signing" | "submitting" | "issued" | "error";
 
@@ -151,67 +150,6 @@ function describeClaimFailure(error: unknown): ClaimFailure {
     default:
       return { status: error.status, text: error.message };
   }
-}
-
-/** Copy, focus, and unsaved-token handling for the one-time reveal. */
-function useIssuedTokenControls(token: string | null, issuing: boolean) {
-  const [copied, setCopied] = useState<"token" | "curl" | null>(null);
-  const [copyError, setCopyError] = useState<string | null>(null);
-  const [tokenSecured, setTokenSecured] = useState(false);
-  const tokenCodeRef = useRef<HTMLElement | null>(null);
-  const copyTokenButtonRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!token) return;
-    copyTokenButtonRef.current?.focus();
-  }, [token]);
-
-  const retainIssuedToken = useUnsavedTokenGuard(token, tokenSecured, issuing);
-
-  const copyText = useCallback((kind: "token" | "curl", value: string) => {
-    void writeClipboardText(value).then((result) => {
-      if (!result.ok) {
-        setCopied(null);
-        setCopyError("Copy failed. Select the text and copy it manually before leaving this page.");
-        return;
-      }
-      setCopied(kind);
-      setCopyError(null);
-      if (kind === "token") {
-        clearPendingApiKey(value);
-        setTokenSecured(true);
-      }
-      window.setTimeout(() => setCopied(null), 1800);
-    });
-  }, []);
-
-  const selectTokenText = useCallback(() => {
-    const tokenNode = tokenCodeRef.current;
-    const selection = window.getSelection?.();
-    if (!tokenNode || !selection) return;
-    const range = document.createRange();
-    range.selectNodeContents(tokenNode);
-    selection.removeAllRanges();
-    selection.addRange(range);
-    tokenNode.focus();
-  }, []);
-
-  const markTokenSaved = useCallback(() => {
-    setTokenSecured(true);
-    setCopyError(null);
-  }, []);
-
-  return {
-    copied,
-    copyError,
-    copyText,
-    copyTokenButtonRef,
-    markTokenSaved,
-    selectTokenText,
-    tokenCodeRef,
-    tokenSecured,
-    retainIssuedToken,
-  };
 }
 
 function readProviderMissing(): boolean {
