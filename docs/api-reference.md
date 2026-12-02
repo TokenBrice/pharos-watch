@@ -1124,7 +1124,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 ```json
 {
   "currentVersion": "8.63",
-  "methodologyVersion": "10.59"
+  "methodologyVersion": "10.60"
 }
 ```
 
