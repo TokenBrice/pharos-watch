@@ -36,9 +36,12 @@ function row(causeOfDeath: CauseOfDeath, deathDate: string, overrides: Partial<C
   return { id, name: `Coin ${id}`, symbol: id.toUpperCase(), causeOfDeath, deathDate, pegCurrency: "USD", peakMcap: 20_000_000, ...overrides };
 }
 
+const peakFixture = (date: string, peakMcap: number | undefined, id?: string) =>
+  row("abandoned", date, { peakMcap, ...(id === undefined ? {} : { id }) });
+const desktopPlot = (entries: readonly CemeteryPlotMapInput[]) => buildCemeteryPlotMap(entries, { preset: "desktop" });
 const byId = (map: CemeteryPlotMap) => new Map(map.graves.map((g) => [g.id, g]));
 
-const desktop = buildCemeteryPlotMap(CEMETERY_ENTRIES, { preset: "desktop" });
+const desktop = desktopPlot(CEMETERY_ENTRIES);
 const portrait = buildCemeteryPlotMap(CEMETERY_ENTRIES, { preset: "portrait" });
 
 describe("scene seed parity", () => {
@@ -82,7 +85,7 @@ describe("buildCemeteryPlotMap: encodings", () => {
     expect(Math.min(...heights)).toBe(PLOT_HEIGHT.floor);
     expect(Math.max(...heights)).toBe(PLOT_HEIGHT.ceiling);
 
-    const map = buildCemeteryPlotMap(peaks.map((peakMcap, k) => row("abandoned", `2024-${String(k + 1).padStart(2, "0")}`, { id: `h${k}`, peakMcap })), { preset: "desktop" });
+    const map = desktopPlot(peaks.map((peakMcap, k) => row("abandoned", `2024-${String(k + 1).padStart(2, "0")}`, { id: `h${k}`, peakMcap })));
     const built = peaks.map((_, k) => byId(map).get(`h${k}`)!.heightFactor);
     for (let k = 1; k < built.length; k++) expect(built[k]).toBeGreaterThanOrEqual(built[k - 1]);
   });
@@ -107,16 +110,16 @@ describe("buildCemeteryPlotMap: encodings", () => {
 
   it("gives unrecorded peaks the neutral height of the $10M–$100M class, never the floor or the 0-step class", () => {
     const entries = [
-      row("abandoned", "2024-01", { peakMcap: 12_000_000 }),
-      row("abandoned", "2024-02", { peakMcap: 40_000_000 }),
-      row("abandoned", "2024-03", { peakMcap: 90_000_000 }),
-      row("abandoned", "2024-04", { peakMcap: 1_000 }),
-      row("abandoned", "2024-05", { id: "u-missing", peakMcap: undefined }),
-      row("abandoned", "2024-06", { id: "u-zero", peakMcap: 0 }),
-      row("abandoned", "2024-07", { id: "u-nan", peakMcap: Number.NaN }),
-      row("abandoned", "2024-08", { id: "u-negative", peakMcap: -5 }),
+      peakFixture("2024-01", 12_000_000),
+      peakFixture("2024-02", 40_000_000),
+      peakFixture("2024-03", 90_000_000),
+      peakFixture("2024-04", 1_000),
+      peakFixture("2024-05", undefined, "u-missing"),
+      peakFixture("2024-06", 0, "u-zero"),
+      peakFixture("2024-07", Number.NaN, "u-nan"),
+      peakFixture("2024-08", -5, "u-negative"),
     ];
-    const map = buildCemeteryPlotMap(entries, { preset: "desktop" });
+    const map = desktopPlot(entries);
     const unrecorded = map.graves.filter((g) => g.id.startsWith("u-"));
     expect(unrecorded).toHaveLength(4);
     const median = Math.round(plotHeightFactorOf(40_000_000) * 100) / 100;
@@ -132,19 +135,20 @@ describe("buildCemeteryPlotMap: encodings", () => {
     expect(map.graves.find((g) => g.peak === 1_000)?.heightFactor).toBe(PLOT_HEIGHT.floor);
 
     // Without any $10M–$100M peak the neutral height still sits above the floor.
-    const lone = buildCemeteryPlotMap([row("regulatory", "2024-01", { peakMcap: undefined }), row("regulatory", "2024-02", { peakMcap: 1_000 })], { preset: "desktop" });
+    const lone = desktopPlot([row("regulatory", "2024-01", { peakMcap: undefined }), row("regulatory", "2024-02", { peakMcap: 1_000 })]);
     expect(lone.neutralHeight).toBeGreaterThan(PLOT_HEIGHT.floor);
     expect(lone.graves.find((g) => g.unrecorded)?.steps).toBeNull();
   });
 });
 
 describe("buildCemeteryPlotMap: weathering depends only on asOf", () => {
+  const weatheringRow = (date: string, id: string) => row("abandoned", date, { id });
   const entries = [
-    row("abandoned", "2025-12-01", { id: "w0" }),
-    row("abandoned", "2025-06", { id: "w1" }),
-    row("abandoned", "2024-06-15", { id: "w2" }),
-    row("abandoned", "2022-06-15", { id: "w3" }),
-    row("abandoned", "2020-06-15", { id: "w4" }),
+    weatheringRow("2025-12-01", "w0"),
+    weatheringRow("2025-06", "w1"),
+    weatheringRow("2024-06-15", "w2"),
+    weatheringRow("2022-06-15", "w3"),
+    weatheringRow("2020-06-15", "w4"),
   ];
 
   it("quantises age before asOf into w0–w4 and marks fresh soil within 90 days", () => {
@@ -227,7 +231,7 @@ describe("colossus chips", () => {
       expect(chip.text).toBe(`${e.name} · peak ${formatCemeteryPeak(e.peakMcap!)} · ${formatDeathDate(e.deathDate.slice(0, 7))}`);
     }
 
-    const map = buildCemeteryPlotMap([row("algorithmic-failure", "2025-03-14", { id: "giant", name: "Giant USD", peakMcap: 2.34e10 }), row("abandoned", "2024-01")], { preset: "desktop" });
+    const map = desktopPlot([row("algorithmic-failure", "2025-03-14", { id: "giant", name: "Giant USD", peakMcap: 2.34e10 }), row("abandoned", "2024-01")]);
     expect(map.colossi).toHaveLength(1);
     expect(map.colossi[0]).toMatchObject({ id: "giant", peak: "$23.4B", month: "Mar 2025", text: "Giant USD · peak $23.4B · Mar 2025" });
     expect(map.colossi[0].top).toEqual(map.graves.find((g) => g.id === "giant")?.screen.top);
@@ -398,14 +402,14 @@ describe("validatePlotMapCapacity", () => {
       row("algorithmic-failure", "2022-05"),
       row("regulatory", "2023-02"),
     ];
-    const report = validatePlotMapCapacity(buildCemeteryPlotMap(flood, { preset: "desktop" }));
+    const report = validatePlotMapCapacity(desktopPlot(flood));
     expect(report.ok).toBe(false);
     expect(report.issues.map((i) => i.kind)).toContain("empty-run");
   });
 
   it("fails when large lots no longer fit the first rows of their block", () => {
     const giants = Array.from({ length: 5 }, (_, k) => row("algorithmic-failure", `2022-0${k + 1}`, { peakMcap: 2e10 }));
-    const map = buildCemeteryPlotMap([...giants, row("abandoned", "2021-01")], { preset: "desktop" });
+    const map = desktopPlot([...giants, row("abandoned", "2021-01")]);
     const report = validatePlotMapCapacity(map);
     expect(report.ok).toBe(false);
     expect(report.issues.map((i) => i.kind)).toContain("lot-rows");
@@ -415,7 +419,7 @@ describe("validatePlotMapCapacity", () => {
 
   it("flags a year with too many ≥ $1B deaths for the exhaustive lot search, and still builds quickly", () => {
     const giants = Array.from({ length: 8 }, (_, k) => row(CAUSE_ORDER[k % 4], `2026-09-1${k}`, { peakMcap: 3e9 }));
-    const map = buildCemeteryPlotMap([...CEMETERY_ENTRIES, ...giants], { preset: "desktop" });
+    const map = desktopPlot([...CEMETERY_ENTRIES, ...giants]);
     expect(map.blocks.find((b) => b.year === 2026)?.greedyLots).toBe(true);
     const report = validatePlotMapCapacity(map);
     expect(report.issues.map((i) => i.kind)).toContain("lot-search");
@@ -521,14 +525,15 @@ function stone(overrides: Partial<PlotGraveShapeInput> = {}): PlotGraveShapeInpu
   };
 }
 
+const stoneGeometry = (overrides?: Partial<PlotGraveShapeInput>) => graveGeometry(dimetric, stone(overrides));
 const classes = (marks: PlotMark[]) => marks.map((m) => ("cls" in m ? m.cls : m.kind));
 
 describe("graveGeometry", () => {
   it("draws one plinth box per step, and a solid neutral hatched plinth for an unrecorded peak with stone-only lean", () => {
     const plinthFaces = (marks: PlotMark[]) => classes(marks).filter((c) => c.startsWith("pl-")).length;
-    for (const steps of [0, 1, 2, 3, 4] as const) expect(plinthFaces(graveGeometry(dimetric, stone({ steps })).body)).toBe(3 * steps);
+    for (const steps of [0, 1, 2, 3, 4] as const) expect(plinthFaces(stoneGeometry({ steps }).body)).toBe(3 * steps);
 
-    const unrecorded = graveGeometry(dimetric, stone({ steps: null, lean: 1.5 }));
+    const unrecorded = stoneGeometry({ steps: null, lean: 1.5 });
     expect(classes(unrecorded.plinth)).toEqual([
       "pl-nr-s e",
       "pl-nr-e e",
@@ -542,19 +547,19 @@ describe("graveGeometry", () => {
     expect(unrecorded.lean).not.toBeNull();
     expect(unrecorded.contact.length).toBeGreaterThan(0);
     expect(classes(unrecorded.body)).not.toContain("contact");
-    const floorStone = graveGeometry(dimetric, stone({ steps: 0 }));
+    const floorStone = stoneGeometry({ steps: 0 });
     expect(classes(floorStone.body)).not.toContain("hatch");
     // It stands on its neutral hatched plinth, never on the bare ground of the 0-step class.
     expect(unrecorded.topZ).toBeCloseTo(floorStone.topZ + PLOT_STEP_HEIGHT, 9);
   });
 
   it("encodes cause, not recovery: only counterparty arches split, regulatory stones stay sealed and whole", () => {
-    expect(classes(graveGeometry(dimetric, stone({ shape: "split-arch" })).body)).toContain("crack");
-    const tablet = classes(graveGeometry(dimetric, stone({ shape: "sealed-tablet", weather: 4 })).body);
+    expect(classes(stoneGeometry({ shape: "split-arch" }).body)).toContain("crack");
+    const tablet = classes(stoneGeometry({ shape: "sealed-tablet", weather: 4 }).body);
     expect(tablet).toContain("seal e");
     expect(tablet).not.toContain("crack");
     const lot3 = { lot: 3 as const, steps: 4 as const, cell: { i0: 0, i1: 3.3, j0: 0, j1: 2.76 }, anchor: { i: 1.5, j: 1.38 } };
-    const mausoleum = graveGeometry(dimetric, stone({ ...lot3, shape: plotShapeOf("sealed-tablet", 3), weather: 3 }));
+    const mausoleum = stoneGeometry({ ...lot3, shape: plotShapeOf("sealed-tablet", 3), weather: 3 });
     const mClasses = classes(mausoleum.body);
     expect(mClasses).not.toContain("crack");
     expect(mClasses).toContain("door e");
@@ -564,7 +569,7 @@ describe("graveGeometry", () => {
     expect(mClasses.indexOf("medallion")).toBeLessThan(firstCol);
     expect(mClasses.indexOf("moss")).toBeLessThan(firstCol);
     // D5: colossal column omits any fallen drum (only one fracture cap on the snapped shaft).
-    const ustGeo = graveGeometry(dimetric, stone({ ...lot3, shape: plotShapeOf("broken-column", 3) }));
+    const ustGeo = stoneGeometry({ ...lot3, shape: plotShapeOf("broken-column", 3) });
     expect(classes(ustGeo.body).filter((c) => c === "brk e")).toHaveLength(1);
     // A1: portrait colossi cap relief while keeping UST strictly taller than BUSD.
     const ustPortrait = graveGeometry(PLOT_PROJECTIONS.portrait, stone({ ...lot3, shape: plotShapeOf("broken-column", 3) }));
@@ -572,11 +577,11 @@ describe("graveGeometry", () => {
     expect(ustPortrait.topZ).toBeGreaterThan(busdPortrait.topZ);
     expect(ustPortrait.topZ).toBeLessThan(3);
     expect(busdPortrait.topZ).toBeLessThan(2);
-    expect(classes(graveGeometry(dimetric, stone({ shape: "broken-column" })).body)).toContain("brk e");
+    expect(classes(stoneGeometry({ shape: "broken-column" }).body)).toContain("brk e");
   });
 
   it("lays bronze archive plaque and non-USD footstone side by side along j without overlap", () => {
-    const dual = graveGeometry(dimetric, stone({ archived: true, footstone: "€" }));
+    const dual = stoneGeometry({ archived: true, footstone: "€" });
     const gClasses = classes(dual.ground);
     expect(gClasses).toContain("bronze e");
     expect(gClasses).toContain("glyph");
@@ -587,7 +592,7 @@ describe("graveGeometry", () => {
   });
 
   it("adds lichen from w2 and moss from w3 only", () => {
-    const marks = (weather: 0 | 1 | 2 | 3 | 4) => classes(graveGeometry(dimetric, stone({ weather })).body);
+    const marks = (weather: 0 | 1 | 2 | 3 | 4) => classes(stoneGeometry({ weather }).body);
     for (const w of [0, 1] as const) expect(marks(w).filter((c) => c === "lichen" || c === "moss")).toEqual([]);
     expect(marks(2)).toContain("lichen");
     expect(marks(2)).not.toContain("moss");
@@ -666,7 +671,7 @@ describe("toPlotMapInput", () => {
     expect(input.peakMcap).toBeUndefined();
     expect(input.archivedDataAvailable).toBe(false);
 
-    const grave = buildCemeteryPlotMap(toPlotMapInput(rows), { preset: "desktop" }).graves.find((g) => g.id === "coin-a");
+    const grave = desktopPlot(toPlotMapInput(rows)).graves.find((g) => g.id === "coin-a");
     expect(grave).toMatchObject({ peak: null, peakClass: null, unrecorded: true, archived: false });
   });
 

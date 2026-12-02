@@ -72,44 +72,45 @@ interface ReportCardEdgeInput {
   provenance?: SafetyScoreV9CurrentCard["dependencies"]["serial"][number]["provenance"];
 }
 
-function reportCardFixture(input: {
-  cards: ReportCardInput[];
-  dependencyGraph: { edges: ReportCardEdgeInput[] };
-  methodologyVersion?: string;
-  version?: "report9";
-}) {
-  const scoreById = new Map(input.cards.map((card) => [card.id, card.score ?? card.overallScore ?? null]));
-  const cards = input.cards
+const scoredCard = (id: string, score: number | null): ReportCardInput => ({ id, score });
+
+function reportCardFixture(
+  inputCards: ReportCardInput[],
+  edges: ReportCardEdgeInput[] = [],
+  options: { methodologyVersion?: string; version?: "report9" } = {},
+) {
+  function parentEvidence(edge: ReportCardEdgeInput, localCauseGaps: string[]) {
+    const score = scoreById.get(edge.from) ?? null;
+    return {
+      upstreamAssetId: edge.from,
+      score,
+      ratingStatus: score == null ? "not-rated" as const : "rated" as const,
+      partialEvidence: null,
+      causeGapRefs: score == null ? [localCauseGaps.indexOf(`parent:${edge.from}:unknown`)] : [],
+      limitedEvidenceCauses: score == null ? ["U" as const] : [],
+      ...(edge.provenance ? { provenance: edge.provenance } : {}),
+    };
+  }
+  const scoreById = new Map(inputCards.map((card) => [card.id, card.score ?? card.overallScore ?? null]));
+  const cards = inputCards
     .map((inputCard): SafetyScoreV9CurrentCard => {
       const score = scoreById.get(inputCard.id) ?? null;
-      const localCauseGaps = [...new Set(input.dependencyGraph.edges
+      const localCauseGaps = [...new Set(edges
         .filter((edge) => edge.to === inputCard.id && scoreById.get(edge.from) == null)
         .map((edge) => `parent:${edge.from}:unknown`))].sort();
-      const serial = input.dependencyGraph.edges
+      const serial = edges
         .filter((edge) => edge.to === inputCard.id && (edge.kind === "serial" || edge.type === "mechanism"))
         .map((edge) => ({
-          upstreamAssetId: edge.from,
-          score: scoreById.get(edge.from) ?? null,
-          ratingStatus: scoreById.get(edge.from) == null ? "not-rated" as const : "rated" as const,
-          partialEvidence: null,
-          causeGapRefs: scoreById.get(edge.from) == null ? [localCauseGaps.indexOf(`parent:${edge.from}:unknown`)] : [],
-          limitedEvidenceCauses: scoreById.get(edge.from) == null ? ["U" as const] : [],
+          ...parentEvidence(edge, localCauseGaps),
           blocked: edge.materiality === "serial-blocked",
-          ...(edge.provenance ? { provenance: edge.provenance } : {}),
         }))
         .sort((left, right) => left.upstreamAssetId.localeCompare(right.upstreamAssetId));
-      const basket = input.dependencyGraph.edges
+      const basket = edges
         .filter((edge) => edge.to === inputCard.id && edge.kind !== "serial" && edge.type !== "mechanism")
         .map((edge) => ({
-          upstreamAssetId: edge.from,
+          ...parentEvidence(edge, localCauseGaps),
           weight: edge.weight ?? 0,
-          score: scoreById.get(edge.from) ?? null,
-          ratingStatus: scoreById.get(edge.from) == null ? "not-rated" as const : "rated" as const,
-          partialEvidence: null,
-          causeGapRefs: scoreById.get(edge.from) == null ? [localCauseGaps.indexOf(`parent:${edge.from}:unknown`)] : [],
-          limitedEvidenceCauses: scoreById.get(edge.from) == null ? ["U" as const] : [],
           boundedUnknown: edge.materiality === "basket-bounded-unknown",
-          ...(edge.provenance ? { provenance: edge.provenance } : {}),
         }))
         .sort((left, right) => left.upstreamAssetId.localeCompare(right.upstreamAssetId));
       const unrated = score === null;
@@ -143,12 +144,23 @@ function reportCardFixture(input: {
     ...REPORT_CARD_PRESET,
     safetyScoreIdentity: {
       ...REPORT_CARD_PRESET.safetyScoreIdentity,
-      methodologyVersion: input.methodologyVersion ?? SAFETY_SCORE_METHODOLOGY_VERSION,
+      methodologyVersion: options.methodologyVersion ?? SAFETY_SCORE_METHODOLOGY_VERSION,
     },
   };
-  const makeResponse = input.version === "report9" ? makeReportCardsV9Response : makeReportCardsV9ArchivedResponse;
+  const makeResponse = options.version === "report9" ? makeReportCardsV9Response : makeReportCardsV9ArchivedResponse;
   return makeResponse(preset, () => makeReportCardsV9Card(), { cards });
 }
+
+const upstreamMechanism = () => ({
+  name: "Mechanism claim", pct: 100, risk: "low", coinId: "upstream", depType: "mechanism",
+} as const);
+const usdcCollateral = () => ({ name: "USDC", pct: 100, risk: "low", coinId: "usdc-circle", depType: "collateral" } as const);
+const parentEdge = (from: string, weight: number, type: ReportCardEdgeInput["type"]): ReportCardEdgeInput =>
+  ({ from, to: "dependent", weight, type });
+const basketEdge = (weight: number): ReportCardEdgeInput => ({ from: "upstream", to: "dependent", kind: "basket", weight });
+const upstreamReport = (edges: ReportCardEdgeInput[], options?: Parameters<typeof reportCardFixture>[2]) =>
+  reportCardFixture([scoredCard("upstream", 80), scoredCard("dependent", 70)], edges, options);
+const usdcReport = () => reportCardFixture([scoredCard("usdc-circle", 80)]);
 
 const activeCoins: StablecoinMeta[] = [
   coin({ id: "usdc-circle", symbol: "USDC", name: "USD Coin" }),
@@ -156,7 +168,7 @@ const activeCoins: StablecoinMeta[] = [
   coin({
     id: "wrap-usdc",
     symbol: "wUSDC",
-    reserves: [{ name: "USDC", pct: 100, risk: "low", coinId: "usdc-circle", depType: "collateral" }],
+    reserves: [usdcCollateral()],
   }),
   coin({
     id: "manual-usdt",
@@ -188,9 +200,9 @@ const activeCoins: StablecoinMeta[] = [
 describe("generate-dependency-coverage-audit", () => {
   it("reconciles published dependency origins independently of live backing and retains unknown set-level facts", () => {
     const runtimeCoins = ["parent", "variant", "manual", "live", "mixed", "legacy"].map((id) => coin({ id }));
-    const reportCards = reportCardFixture({
-      cards: runtimeCoins.map(({ id }) => ({ id, score: 80, backingFromLiveReserves: true })),
-      dependencyGraph: { edges: [
+    const reportCards = reportCardFixture(
+      runtimeCoins.map(({ id }) => ({ id, score: 80, backingFromLiveReserves: true })),
+      [
         { from: "parent", to: "variant", kind: "serial", weight: null,
           provenance: { source: "variant", evidenceAsOf: null, intermediary: null } },
         { from: "parent", to: "manual", kind: "serial", weight: null,
@@ -202,8 +214,8 @@ describe("generate-dependency-coverage-audit", () => {
         { from: "parent", to: "mixed", kind: "basket", weight: 0.2,
           provenance: { source: "live-reserve", evidenceAsOf: null, intermediary: null } },
         { from: "parent", to: "legacy", kind: "basket", weight: 0.3 },
-      ] },
-    });
+      ],
+    );
     const audit = buildDependencyCoverageAudit({ activeCoins: runtimeCoins, reportCards });
     expect(audit.dependencyProvenance.map((row) => ({
       coinId: row.coinId, source: row.source, dependencyFromLive: row.dependencyFromLive,
@@ -284,7 +296,7 @@ describe("generate-dependency-coverage-audit", () => {
   });
 
   it("propagates older held publication provenance separately from newer capture and checkout", () => {
-    const reportCards = reportCardFixture({ cards: [{ id: "usdc-circle", score: 80 }], dependencyGraph: { edges: [] } });
+    const reportCards = usdcReport();
     reportCards.publicationHealth = {
       ...reportCards.publicationHealth, status: "held",
       attemptedAtSec: reportCards.updatedAt + 60, heldSinceSec: reportCards.updatedAt + 60,
@@ -312,11 +324,11 @@ describe("generate-dependency-coverage-audit", () => {
   });
 
   it("keeps absent legacy provenance unknown and rejects malformed provided provenance", () => {
-    const reportCards = reportCardFixture({ cards: [{ id: "usdc-circle", score: 80 }], dependencyGraph: { edges: [] } });
+    const reportCards = usdcReport();
     const audit = buildDependencyCoverageAudit({ activeCoins, reportCards });
     const nextAudit = buildDependencyCoverageAudit({
       activeCoins,
-      reportCards: reportCardFixture({ cards: [{ id: "usdc-circle", score: 80 }], dependencyGraph: { edges: [] }, version: "report9" }),
+      reportCards: reportCardFixture([scoredCard("usdc-circle", 80)], [], { version: "report9" }),
     });
     expect(nextAudit.summary).toEqual(audit.summary);
     expect(nextAudit.provenance).toEqual(audit.provenance);
@@ -329,7 +341,7 @@ describe("generate-dependency-coverage-audit", () => {
     const malformed = JSON.parse(JSON.stringify(audit));
     malformed.provenance.publication.source.sourceGenerations = { reserves: 42 };
     expect(() => reconcileDependencyGraph(malformed, null)).toThrow();
-    const invalidClock = reportCardFixture({ cards: [{ id: "usdc-circle", score: 80 }], dependencyGraph: { edges: [] } });
+    const invalidClock = usdcReport();
     invalidClock.updatedAt = invalidClock.asOfSec - 1;
     expect(() => buildDependencyCoverageAudit({ activeCoins, reportCards: invalidClock })).toThrow();
     expect(buildDependencyCoverageAudit({ activeCoins }).provenance).toEqual({
@@ -340,14 +352,10 @@ describe("generate-dependency-coverage-audit", () => {
     const activeCoins = [
       coin({ id: "upstream" }),
       coin({ id: "dependent", reserves: [
-        { name: "Mechanism claim", pct: 100, risk: "low", coinId: "upstream", depType: "mechanism" },
+        upstreamMechanism(),
       ] }),
     ];
-    const reportCards = reportCardFixture({
-      methodologyVersion: `${SAFETY_SCORE_METHODOLOGY_VERSION}.1`,
-      cards: [{ id: "upstream", score: 80 }, { id: "dependent", score: 70 }],
-      dependencyGraph: { edges: [{ from: "upstream", to: "dependent", kind: "basket", weight: 1 }] },
-    });
+    const reportCards = upstreamReport([basketEdge(1)], { methodologyVersion: `${SAFETY_SCORE_METHODOLOGY_VERSION}.1` });
     const audit = buildDependencyCoverageAudit({
       activeCoins, reportCards,
       targetDispositions: [targetDisposition("upstream", "active", { reviewer: "" })],
@@ -361,10 +369,7 @@ describe("generate-dependency-coverage-audit", () => {
     expect(evaluateDependencyCoverageStructure(audit)).toContain(
       "published kind mismatch invariant failed with 1 finding",
     );
-    const matched = buildDependencyCoverageAudit({ activeCoins, reportCards: reportCardFixture({
-      cards: [{ id: "upstream", score: 80 }, { id: "dependent", score: 70 }],
-      dependencyGraph: { edges: [{ from: "upstream", to: "dependent", kind: "basket", weight: 1 }] },
-    }) });
+    const matched = buildDependencyCoverageAudit({ activeCoins, reportCards: upstreamReport([basketEdge(1)]) });
     expect(matched.summary.publicationComparisonStatus).toBe("matched");
     expect(evaluateDependencyCoverageStructure(matched, { publishedOnly: true })).toEqual([
       "published kind mismatch invariant failed with 1 finding",
@@ -399,10 +404,7 @@ describe("generate-dependency-coverage-audit", () => {
       { name: "Legacy untyped", pct: 20, risk: "low", coinId: "upstream" },
       { name: "Reviewed mechanism", pct: 80, risk: "low", coinId: "upstream", depType: "mechanism" },
     ] });
-    const reportCards = reportCardFixture({
-      cards: [{ id: "upstream", score: 80 }, { id: "dependent", score: 70 }],
-      dependencyGraph: { edges: [{ from: "upstream", to: "dependent", kind: "basket", weight: 0.8 }] },
-    });
+    const reportCards = upstreamReport([basketEdge(0.8)]);
     const audit = buildDependencyCoverageAudit({ activeCoins: [upstream, dependent], reportCards });
     expect(audit.summary.coinIdWithoutDepTypeCount).toBe(1);
     expect(audit.summary.publishedKindMismatchCount).toBe(1);
@@ -425,10 +427,7 @@ describe("generate-dependency-coverage-audit", () => {
     })];
     const audit = buildDependencyCoverageAudit({
       activeCoins,
-      reportCards: reportCardFixture({
-        cards: [{ id: "upstream", score: 80 }, { id: "dependent", score: 70 }],
-        dependencyGraph: { edges: [{ from: "upstream", to: "dependent", kind, weight: kind === "serial" ? null : 1 }] },
-      }),
+      reportCards: upstreamReport([{ from: "upstream", to: "dependent", kind, weight: kind === "serial" ? null : 1 }]),
     });
     expect(audit.summary.publishedKindMismatchCount).toBe(kind === "serial" ? 0 : 1);
   });
@@ -447,7 +446,7 @@ describe("generate-dependency-coverage-audit", () => {
       }],
     }];
     const audit = buildDependencyCoverageAudit({
-      activeCoins, reportCards: reportCardFixture({ cards, dependencyGraph: { edges: [] } }),
+      activeCoins, reportCards: reportCardFixture(cards),
     });
     expect(audit.summary.coinIdWithoutDepTypeCount).toBe(0);
     expect(audit.summary.publishedCoinIdWithoutDepTypeCount).toBe(1);
@@ -455,9 +454,7 @@ describe("generate-dependency-coverage-audit", () => {
       "published runtime coinId without depType invariant failed with 1 finding",
     ]);
     const skewedAudit = buildDependencyCoverageAudit({
-      activeCoins, reportCards: reportCardFixture({
-        cards, dependencyGraph: { edges: [] }, methodologyVersion: "0.0",
-      }),
+      activeCoins, reportCards: reportCardFixture(cards, [], { methodologyVersion: "0.0" }),
     });
     expect(skewedAudit.summary.publicationComparisonStatus).toBe("checkout-production-skew");
     expect(skewedAudit.summary.publishedCoinIdWithoutDepTypeCount).toBe(1);
@@ -480,13 +477,10 @@ describe("generate-dependency-coverage-audit", () => {
 
   it("preserves blocked and bounded lanes and unwraps site-data payloads", () => {
     const coins = [coin({ id: "upstream" }), coin({ id: "dependent" })];
-    const reportCards = reportCardFixture({
-      cards: [{ id: "upstream", score: null }, { id: "dependent", score: 70 }],
-      dependencyGraph: { edges: [
+    const reportCards = reportCardFixture([scoredCard("upstream", null), scoredCard("dependent", 70)], [
         { from: "upstream", to: "dependent", kind: "serial", materiality: "serial-blocked", weight: null },
         { from: "upstream", to: "dependent", kind: "basket", materiality: "basket-bounded-unknown", weight: 0.3 },
-      ] },
-    });
+      ]);
     const input = { activeCoins: coins, generatedAt: "2026-09-01T00:00:00.000Z" };
     const audit = buildDependencyCoverageAudit({ ...input, reportCards });
     expect(audit.dependencyEdges).toEqual(expect.arrayContaining([
@@ -507,10 +501,7 @@ describe("generate-dependency-coverage-audit", () => {
     expect(() => buildDependencyCoverageAudit({
       activeCoins: [],
       reportCards: {
-        ...reportCardFixture({
-          cards: [{ id: "dependent", score: 70 }],
-          dependencyGraph: { edges: [] },
-        }),
+        ...reportCardFixture([scoredCard("dependent", 70)]),
         model: "v8",
       },
     })).toThrow("model");
@@ -583,23 +574,18 @@ describe("generate-dependency-coverage-audit", () => {
       coin({ id: "prelaunch", symbol: "PRE", status: "pre-launch" }),
       coin({ id: "frozen", symbol: "FRZ", status: "frozen" }),
     ];
-    const reportCards = reportCardFixture({
-      cards: [
-        { id: "scoreable", score: 82 },
-        { id: "active-nr", score: null },
-        { id: "dependent", score: 70 },
-        { id: "legacy", score: 60 },
-      ],
-      dependencyGraph: {
-        edges: [
-          { from: "scoreable", to: "dependent", weight: 0.5, type: "collateral" },
-          { from: "active-nr", to: "dependent", weight: 0.2, type: "mechanism" },
-          { from: "prelaunch", to: "dependent", weight: 0.1, type: "collateral" },
-          { from: "frozen", to: "dependent", weight: 0.1, type: "collateral" },
-          { from: "missing", to: "dependent", weight: 0.1, type: "collateral" },
-        ],
-      },
-    });
+    const reportCards = reportCardFixture([
+        scoredCard("scoreable", 82),
+        scoredCard("active-nr", null),
+        scoredCard("dependent", 70),
+        scoredCard("legacy", 60),
+      ], [
+          parentEdge("scoreable", 0.5, "collateral"),
+          parentEdge("active-nr", 0.2, "mechanism"),
+          parentEdge("prelaunch", 0.1, "collateral"),
+          parentEdge("frozen", 0.1, "collateral"),
+          parentEdge("missing", 0.1, "collateral"),
+        ]);
     const targetDispositions = [
       targetDisposition("active-nr", "active" as const),
       targetDisposition("prelaunch", "pre-launch" as const),
@@ -766,16 +752,11 @@ describe("generate-dependency-coverage-audit", () => {
       trackedCoins: [mapped, upstream, orphan],
       targetDispositions: [targetDisposition("upstream", "pre-launch"), targetDisposition("orphan", "pre-launch")],
       adapterMappingReviews: [],
-      reportCards: reportCardFixture({
-        cards: [
-          { id: "upstream", score: 80 },
+      reportCards: reportCardFixture([
+          scoredCard("upstream", 80),
           { id: "mapped", score: 70, backingFromLiveReserves: true },
-        ],
-        dependencyGraph: {
-          edges: [{ from: "upstream", to: "mapped", weight: 1, type: "collateral",
-            provenance: { source: "live-reserve", evidenceAsOf: null, intermediary: null } }],
-        },
-      }),
+        ], [{ from: "upstream", to: "mapped", weight: 1, type: "collateral",
+            provenance: { source: "live-reserve", evidenceAsOf: null, intermediary: null } }]),
     });
 
     expect(audit.targetDispositionValidationIssues).toEqual(expect.arrayContaining([
@@ -820,10 +801,7 @@ describe("generate-dependency-coverage-audit", () => {
       reserves: [{ name: "Upstream", pct: 100, risk: "low", coinId: "upstream", depType: "collateral" }],
       liveReservesConfig: liveConfig("accountable"),
     });
-    const reportCards = reportCardFixture({
-      cards: [{ id: "mapped", score: 70, backingFromLiveReserves: true }],
-      dependencyGraph: { edges: [] },
-    });
+    const reportCards = reportCardFixture([{ id: "mapped", score: 70, backingFromLiveReserves: true }]);
     const review = {
       adapter: "accountable" as const,
       reviewer: "reviewer",
@@ -914,12 +892,9 @@ describe("generate-dependency-coverage-audit", () => {
     const audit = buildDependencyCoverageAudit({
       activeCoins: [dependent], trackedCoins: [upstream, dependent],
       targetDispositions: [targetDisposition("upstream", "quarantined")],
-      reportCards: reportCardFixture({
-        cards: [{ id: "dependent", score: 70, dependencyCoverage: [{
+      reportCards: reportCardFixture([{ id: "dependent", score: 70, dependencyCoverage: [{
           upstreamLabel: "Upstream", share: 0.12, sourceAsOf: null, ...coverage,
-        }] }],
-        dependencyGraph: { edges: [] },
-      }),
+        }] }]),
     });
     expect(audit.targetDispositionValidationIssues.map((issue) => issue.reason)).toEqual(referenced ? [] : ["no-current-edge"]);
     expect(audit.dependencyEdges).toEqual([]);
@@ -935,10 +910,7 @@ describe("generate-dependency-coverage-audit", () => {
     const audit = buildDependencyCoverageAudit({
       activeCoins: [upstream, dependent],
       targetDispositions: [targetDisposition("upstream", "active")],
-      reportCards: reportCardFixture({
-        cards: [{ id: "upstream", score: null }, { id: "dependent", score: 70 }],
-        dependencyGraph: { edges: [] },
-      }),
+      reportCards: reportCardFixture([scoredCard("upstream", null), scoredCard("dependent", 70)]),
     });
 
     expect(audit.targetDispositionValidationIssues).toContainEqual(expect.objectContaining({
@@ -988,7 +960,7 @@ describe("generate-dependency-coverage-audit", () => {
   it("rejects empty report-card input while preserving static mode", () => {
     expect(() => buildDependencyCoverageAudit({
       activeCoins: [],
-      reportCards: reportCardFixture({ cards: [], dependencyGraph: { edges: [] } }),
+      reportCards: reportCardFixture([]),
     })).toThrow("Report-card input is malformed at cards: expected at least one card.");
     expect(() => buildDependencyCoverageAudit({ activeCoins: [] })).not.toThrow();
   });

@@ -83,60 +83,46 @@ function refetch() {
   return Promise.resolve({});
 }
 
+function queryResult<T>(
+  data: T,
+  dataUpdatedAt = 1_700_000_000,
+  { isLoading = false, omitLoading, error = null, meta = null }: {
+    isLoading?: boolean; omitLoading?: boolean; error?: Error | null; meta?: { updatedAt: number } | null;
+  } = {},
+) {
+  return { data, ...(omitLoading ? {} : { isLoading }), error, dataUpdatedAt, meta, refetch };
+}
+
+const offlineQuery = () => queryResult(undefined, 0, { error: new Error("offline") });
+
+const setUrlFilters = (queryString?: string) => mocks.useUrlFilters.mockReturnValue({
+  searchParams: new URLSearchParams(queryString), replaceParams: vi.fn(),
+});
+
+const mockStablecoinList = (updatedAt?: number) =>
+  mocks.useStablecoins.mockReturnValue(queryResult({ peggedAssets: [makeStablecoin()] }, updatedAt));
+
 function setDefaultMocks() {
   mocks.useHydrated.mockReturnValue(true);
   mocks.useCoinStates.mockReturnValue({ byId: new Map(), liveReady: false });
-  mocks.useUrlFilters.mockReturnValue({
-    searchParams: new URLSearchParams(),
-    replaceParams: vi.fn(),
-  });
+  setUrlFilters();
   mocks.useSort.mockReturnValue({
     sortKey: "safetyScore",
     sortDirection: "desc",
     toggleSort: vi.fn(),
     getAriaSortValue: vi.fn(() => "none"),
   });
-  mocks.useStablecoins.mockReturnValue({
-    data: undefined,
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: 0,
-    meta: null,
-    refetch,
-  });
-  mocks.usePegSummary.mockReturnValue({
-    data: {
-      coins: [{ id: "usdc-circle", currentDeviationBps: 0, worstDeviationBps: 0 }],
-    },
-    error: null,
-    dataUpdatedAt: 1_700_000_000,
-    meta: null,
-    refetch,
-  });
-  mocks.useReportCardsV9.mockReturnValue({
-    data: makeReportCardsV9Response({ cards: [] }),
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: 1_700_000_000,
-    meta: null,
-    refetch,
-  });
-  mocks.useStressSignals.mockReturnValue({
-    data: { signals: { "usdc-circle": { score: 12 } } },
-    isLoading: false,
-    error: null,
-    dataUpdatedAt: 1_700_000_000,
-    meta: null,
-    refetch,
-  });
-  mocks.useDexLiquidityTable.mockReturnValue({
-    data: { "usdc-circle": { liquidityScore: 80 } },
-    error: null,
-    dataUpdatedAt: 1_700_000_000,
-    meta: null,
-    refetch,
-  });
+  mocks.useStablecoins.mockReturnValue(queryResult(undefined, 0));
+  mocks.usePegSummary.mockReturnValue(queryResult({
+    coins: [{ id: "usdc-circle", currentDeviationBps: 0, worstDeviationBps: 0 }],
+  }, 1_700_000_000, { omitLoading: true }));
+  mocks.useReportCardsV9.mockReturnValue(queryResult(makeReportCardsV9Response({ cards: [] })));
+  mocks.useStressSignals.mockReturnValue(queryResult({ signals: { "usdc-circle": { score: 12 } } }));
+  mocks.useDexLiquidityTable.mockReturnValue(queryResult({ "usdc-circle": { liquidityScore: 80 } }, 1_700_000_000, { omitLoading: true }));
 }
+
+const exportProps = () => mocks.TableExportMenu.mock.calls.at(-1)?.[0];
+const tableProps = () => mocks.ScreenerTable.mock.calls.at(-1)?.[0];
 
 function getFreshnessProps() {
   expect(mocks.QueryFreshnessNotices).toHaveBeenCalledTimes(1);
@@ -166,19 +152,12 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("filters rows by client-side ticker/name search and passes batch selection handlers to ScreenerTable", () => {
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin({ id: "usdc-circle" }), makeStablecoin({ id: "usdt-tether", name: "Tether", symbol: "USDT" })] },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
+    mocks.useStablecoins.mockReturnValue(queryResult({ peggedAssets: [makeStablecoin({ id: "usdc-circle" }), makeStablecoin({ id: "usdt-tether", name: "Tether", symbol: "USDT" })] }));
     const view = render(<ScreenerClient />);
     fireEvent.change(view.getByLabelText(/Search stablecoins by name or ticker/i), {
       target: { value: "usdc-circle" },
     });
-    const table = mocks.ScreenerTable.mock.calls.at(-1)?.[0] as {
+    const table = tableProps() as {
       rows: ScreenerRow[];
       selectedIds: string[];
       onToggleSelect: (id: string) => void;
@@ -191,57 +170,45 @@ describe("ScreenerClient freshness notices", () => {
   it("keeps counts and export controls at a fixed footprint across loading and ready states", () => {
     const view = render(<ScreenerClient />);
     expect(view.getByRole("region", { name: "Data table" }).contains(view.getByTestId("freshness-notices"))).toBe(true);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ triggerClassName: "min-w-24" });
+    expect(exportProps()).toMatchObject({ triggerClassName: "min-w-24" });
     const unavailableCount = view.getByText("Screener counts unavailable.");
     expect(unavailableCount.classList.contains("min-h-12")).toBe(true);
     expect(unavailableCount.classList.contains("lg:min-h-8")).toBe(true);
     expect(unavailableCount.parentElement?.parentElement?.classList.contains("grid")).toBe(true);
 
-    mocks.useStablecoins.mockReturnValue({
-      data: undefined, isLoading: true, error: null, dataUpdatedAt: 0, meta: null, refetch,
-    });
+    mocks.useStablecoins.mockReturnValue(queryResult(undefined, 0, { isLoading: true }));
     view.rerender(<ScreenerClient />);
     expect(view.getByText("Loading screener inputs…").classList.contains("min-h-12")).toBe(true);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({
+    expect(exportProps()).toMatchObject({
       triggerLabel: "Loading", triggerClassName: "min-w-24", disabled: true,
     });
 
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null,
-      dataUpdatedAt: 1_700_000_000, meta: null, refetch,
-    });
+    mockStablecoinList();
     view.rerender(<ScreenerClient />);
     const readyCount = view.getByText(/screenable coins/).closest("p");
     expect(readyCount?.classList.contains("min-h-12")).toBe(true);
     expect(readyCount?.classList.contains("lg:min-h-8")).toBe(true);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({
+    expect(exportProps()).toMatchObject({
       triggerLabel: "Export", triggerClassName: "min-w-24", disabled: false,
     });
   });
 
   it("carries coin states and the DEWS band into rows and filters on the state", () => {
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1_700_000_000, meta: null, refetch });
+    mockStablecoinList();
     mocks.useStressSignals.mockReturnValue({ ...mocks.useStressSignals(), data: { signals: { "usdc-circle": { score: 44, band: "ALERT" } } } });
     const depeg = { kind: "depeg", deviationBps: -900, ddrTier: null, ddrMethodologyVersion: null } as const;
     mocks.useCoinStates.mockReturnValue({ byId: new Map([["usdc-circle", [depeg]]]), liveReady: true });
-    mocks.useUrlFilters.mockReturnValue({ searchParams: new URLSearchParams("states=depeg"), replaceParams: vi.fn() });
+    setUrlFilters("states=depeg");
     render(<ScreenerClient />);
-    const table = mocks.ScreenerTable.mock.calls.at(-1)?.[0] as { rows: ScreenerRow[] };
+    const table = tableProps() as { rows: ScreenerRow[] };
     expect(table.rows).toMatchObject([{ id: "usdc-circle", states: [depeg], dewsBand: "ALERT", dewsScore: 44 }]);
   });
 
   it("exports every filtered sorted row, independently of the table's displayed page", () => {
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin()] },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
+    mockStablecoinList();
     render(<ScreenerClient />);
-    const table = mocks.ScreenerTable.mock.calls.at(-1)?.[0] as { rows: ScreenerRow[] };
-    const exported = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as { data: ScreenerRow[] };
+    const table = tableProps() as { rows: ScreenerRow[] };
+    const exported = exportProps() as { data: ScreenerRow[] };
     expect(exported.data.length).toBeGreaterThan(50);
     expect(exported.data).toBe(table.rows);
     expect(exported.data.map((row) => row.id)).toEqual(table.rows.map((row) => row.id));
@@ -249,16 +216,9 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("exports the reviewed blacklistable label, inherited upstream exposure included", () => {
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin()] },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
+    mockStablecoinList();
     render(<ScreenerClient />);
-    const exported = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as {
+    const exported = exportProps() as {
       data: ScreenerRow[];
       columns: CsvColumn<ScreenerRow>[];
     };
@@ -280,8 +240,8 @@ describe("ScreenerClient freshness notices", () => {
     const view = render(<ScreenerClient />);
     expect(view.queryByText(/screenable coins/)).toBeNull();
     expect(view.getByText(isLoading ? "Loading screener inputs…" : "Screener counts unavailable.")).toBeTruthy();
-    expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0].dataState).toBe(isLoading ? "loading" : "unavailable");
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ data: [], disabled: true });
+    expect(tableProps().dataState).toBe(isLoading ? "loading" : "unavailable");
+    expect(exportProps()).toMatchObject({ data: [], disabled: true });
   });
 
   it("keeps retained rows and their current deviation after refresh failure", () => {
@@ -293,12 +253,12 @@ describe("ScreenerClient freshness notices", () => {
       dataUpdatedAt: 1_700_000_000, meta: null, refetch,
     });
     render(<ScreenerClient />);
-    const table = mocks.ScreenerTable.mock.calls.at(-1)?.[0];
+    const table = tableProps();
     expect(table.dataState).toBe("ready");
     const row = table.rows.find((row: ScreenerRow) => row.id === "usdc-circle");
     expect(row.liquidityScore).toBe(80);
     expect(row.pegDeviationSeries.at(-1)).toBe(-2000);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].disabled).toBe(false);
+    expect(exportProps().disabled).toBe(false);
   });
 
   it.each([
@@ -307,11 +267,8 @@ describe("ScreenerClient freshness notices", () => {
     ["peg", "pegScoreMin=100"],
     ["liquidity", "liquidityScoreMin=100"],
   ] as const)("requires an available %s publication before establishing zero matches", (source, query) => {
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null,
-      dataUpdatedAt: 1_700_000_000, meta: null, refetch,
-    });
-    mocks.useUrlFilters.mockReturnValue({ searchParams: new URLSearchParams(query), replaceParams: vi.fn() });
+    mockStablecoinList();
+    setUrlFilters(query);
     const hook = {
       report: mocks.useReportCardsV9, dews: mocks.useStressSignals,
       peg: mocks.usePegSummary, liquidity: mocks.useDexLiquidityTable,
@@ -320,55 +277,55 @@ describe("ScreenerClient freshness notices", () => {
       report: makeReportCardsV9Response({ cards: [] }), dews: { signals: {} },
       peg: { coins: [] }, liquidity: {},
     }[source];
-    hook.mockReturnValue({ data: undefined, isLoading: true, error: null, dataUpdatedAt: 0, meta: null, refetch });
+    hook.mockReturnValue(queryResult(undefined, 0, { isLoading: true }));
     const view = render(<ScreenerClient />);
     expect(view.getByText("Loading screener inputs…")).toBeTruthy();
-    expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0]).toMatchObject({ dataState: "loading", rows: [] });
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ disabled: true, data: [] });
+    expect(tableProps()).toMatchObject({ dataState: "loading", rows: [] });
+    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
 
-    hook.mockReturnValue({ data: undefined, isLoading: false, error: new Error("offline"), dataUpdatedAt: 0, meta: null, refetch });
+    hook.mockReturnValue(offlineQuery());
     view.rerender(<ScreenerClient />);
     expect(view.getByText("Screener counts unavailable.")).toBeTruthy();
     expect(view.queryByText(/screenable coins/)).toBeNull();
-    expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0]).toMatchObject({ dataState: "unavailable", rows: [] });
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ disabled: true, data: [] });
+    expect(tableProps()).toMatchObject({ dataState: "unavailable", rows: [] });
+    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
 
-    hook.mockReturnValue({ data: empty, isLoading: false, error: null, dataUpdatedAt: 1_700_000_000, meta: null, refetch });
+    hook.mockReturnValue(queryResult(empty));
     view.rerender(<ScreenerClient />);
-    expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0]).toMatchObject({ dataState: "ready", rows: [] });
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ disabled: false, data: [] });
+    expect(tableProps()).toMatchObject({ dataState: "ready", rows: [] });
+    expect(exportProps()).toMatchObject({ disabled: false, data: [] });
     expect(view.queryByText("Screener counts unavailable.")).toBeNull();
 
-    hook.mockReturnValue({ data: empty, isLoading: false, error: new Error("refresh failed"), dataUpdatedAt: 1_700_000_000, meta: null, refetch });
+    hook.mockReturnValue(queryResult(empty, 1_700_000_000, { error: new Error("refresh failed") }));
     view.rerender(<ScreenerClient />);
-    expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0].dataState).toBe("ready");
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].disabled).toBe(false);
+    expect(tableProps().dataState).toBe("ready");
+    expect(exportProps().disabled).toBe(false);
   });
 
   it("does not turn a missing report feed into mint NR, but admits NR from an available empty publication", () => {
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
-    mocks.useUrlFilters.mockReturnValue({ searchParams: new URLSearchParams("mintAuthorityScores=nr"), replaceParams: vi.fn() });
-    mocks.useReportCardsV9.mockReturnValue({ data: undefined, isLoading: false, error: new Error("offline"), dataUpdatedAt: 0, meta: null, refetch });
+    mockStablecoinList(1);
+    setUrlFilters("mintAuthorityScores=nr");
+    mocks.useReportCardsV9.mockReturnValue(offlineQuery());
     const view = render(<ScreenerClient />);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ disabled: true, data: [] });
-    mocks.useReportCardsV9.mockReturnValue({ data: makeReportCardsV9Response({ cards: [] }), isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
+    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
+    mocks.useReportCardsV9.mockReturnValue(queryResult(makeReportCardsV9Response({ cards: [] }), 1));
     view.rerender(<ScreenerClient />);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].disabled).toBe(false);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].data.length).toBeGreaterThan(0);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].data.every((row: ScreenerRow) => row.mintAuthorityScoreBand === "nr")).toBe(true);
+    expect(exportProps().disabled).toBe(false);
+    expect(exportProps().data.length).toBeGreaterThan(0);
+    expect(exportProps().data.every((row: ScreenerRow) => row.mintAuthorityScoreBand === "nr")).toBe(true);
   });
 
   it.each(["lifecycle=active", "coins=usdc-circle&safetyScoreMin=100&dewsMin=100&pegScoreMin=100&liquidityScoreMin=100"])(
     "ignores unavailable feeds irrelevant to the admitted predicates: %s", (query) => {
-      mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
-      mocks.useUrlFilters.mockReturnValue({ searchParams: new URLSearchParams(query), replaceParams: vi.fn() });
+      mockStablecoinList(1);
+      setUrlFilters(query);
       for (const hook of [mocks.useReportCardsV9, mocks.useStressSignals, mocks.usePegSummary, mocks.useDexLiquidityTable]) {
-        hook.mockReturnValue({ data: undefined, isLoading: false, error: new Error("offline"), dataUpdatedAt: 0, meta: null, refetch });
+        hook.mockReturnValue(offlineQuery());
       }
       render(<ScreenerClient />);
-      expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0].dataState).toBe("ready");
-      expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].disabled).toBe(false);
-      if (query.startsWith("coins=")) expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0].data.map((row: ScreenerRow) => row.id)).toEqual(["usdc-circle"]);
+      expect(tableProps().dataState).toBe("ready");
+      expect(exportProps().disabled).toBe(false);
+      if (query.startsWith("coins=")) expect(exportProps().data.map((row: ScreenerRow) => row.id)).toEqual(["usdc-circle"]);
     },
   );
 
@@ -380,10 +337,7 @@ describe("ScreenerClient freshness notices", () => {
       { hook: mocks.useStressSignals, data: { signals: {} }, updatedAt: 1_700_000_300 },
       { hook: mocks.useDexLiquidityTable, data: {}, updatedAt: 1_700_000_400 },
     ];
-    for (const feed of feeds) feed.hook.mockReturnValue({
-      data: feed.data, isLoading: false, error: null, dataUpdatedAt: 1_900_000_000_000,
-      meta: { updatedAt: feed.updatedAt }, refetch,
-    });
+    for (const feed of feeds) feed.hook.mockReturnValue(queryResult(feed.data, 1_900_000_000_000, { meta: { updatedAt: feed.updatedAt } }));
     const view = render(<ScreenerClient />);
     const expected = {
       stablecoins: "2023-11-14T22:15:00.000Z",
@@ -392,31 +346,26 @@ describe("ScreenerClient freshness notices", () => {
       "stress-signals": "2023-11-14T22:18:20.000Z",
       "dex-liquidity": "2023-11-14T22:20:00.000Z",
     };
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({
+    expect(exportProps()).toMatchObject({
       asOfISO: "2023-11-14T22:13:20.000Z", sourceGenerations: expected,
     });
-    for (const feed of feeds) feed.hook.mockReturnValue({
-      data: feed.data, isLoading: false, error: null, dataUpdatedAt: 1_950_000_000_000,
-      meta: { updatedAt: feed.updatedAt }, refetch,
-    });
+    for (const feed of feeds) feed.hook.mockReturnValue(queryResult(feed.data, 1_950_000_000_000, { meta: { updatedAt: feed.updatedAt } }));
     view.rerender(<ScreenerClient />);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({
+    expect(exportProps()).toMatchObject({
       asOfISO: "2023-11-14T22:13:20.000Z", sourceGenerations: expected,
     });
-    mocks.useReportCardsV9.mockReturnValue({
-      data: feeds[2].data, isLoading: false, error: null, dataUpdatedAt: 1_950_000_000_000, meta: null, refetch,
-    });
+    mocks.useReportCardsV9.mockReturnValue(queryResult(feeds[2].data, 1_950_000_000_000));
     view.rerender(<ScreenerClient />);
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({
+    expect(exportProps()).toMatchObject({
       asOfISO: "unknown", sourceGenerations: { ...expected, "report-cards": null }, disabled: false,
     });
   });
 
   it("exports an unknown mint band, not NR, when the report-card publication is unavailable", () => {
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
-    mocks.useReportCardsV9.mockReturnValue({ data: undefined, isLoading: false, error: new Error("offline"), dataUpdatedAt: 0, meta: null, refetch });
+    mockStablecoinList(1);
+    mocks.useReportCardsV9.mockReturnValue(offlineQuery());
     render(<ScreenerClient />);
-    const props = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as {
+    const props = exportProps() as {
       data: ScreenerRow[];
       columns: CsvColumn<ScreenerRow>[];
       disabled: boolean;
@@ -431,42 +380,35 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("stamps the export with the admitted publication's prefixed methodology label", () => {
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
+    mockStablecoinList(1);
     render(<ScreenerClient />);
-    const props = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as { methodologyLabel: string };
+    const props = exportProps() as { methodologyLabel: string };
 
     expect(props.methodologyLabel).toContain("safety-score v9.0");
     expect(props.methodologyLabel).not.toContain("safety-score 9.0");
   });
 
   it("does not claim a methodology for safety columns this run did not read", () => {
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
-    mocks.useReportCardsV9.mockReturnValue({ data: undefined, isLoading: false, error: new Error("offline"), dataUpdatedAt: 0, meta: null, refetch });
+    mockStablecoinList(1);
+    mocks.useReportCardsV9.mockReturnValue(offlineQuery());
     render(<ScreenerClient />);
-    const props = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as { methodologyLabel: string };
+    const props = exportProps() as { methodologyLabel: string };
 
     expect(props.methodologyLabel).toContain("safety-score columns unavailable this run");
     expect(props.methodologyLabel).not.toMatch(/safety-score v9\b/);
   });
 
   it("keeps an inadmissible report publication unavailable rather than treating it as issuer NR", () => {
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
-    mocks.useUrlFilters.mockReturnValue({ searchParams: new URLSearchParams("mintAuthorityScores=nr"), replaceParams: vi.fn() });
-    mocks.useReportCardsV9.mockReturnValue({ data: { cards: [] }, isLoading: false, error: null, dataUpdatedAt: 1, meta: null, refetch });
+    mockStablecoinList(1);
+    setUrlFilters("mintAuthorityScores=nr");
+    mocks.useReportCardsV9.mockReturnValue(queryResult({ cards: [] }, 1));
     render(<ScreenerClient />);
-    expect(mocks.ScreenerTable.mock.calls.at(-1)?.[0]).toMatchObject({ dataState: "unavailable", rows: [] });
-    expect(mocks.TableExportMenu.mock.calls.at(-1)?.[0]).toMatchObject({ disabled: true, data: [] });
+    expect(tableProps()).toMatchObject({ dataState: "unavailable", rows: [] });
+    expect(exportProps()).toMatchObject({ disabled: true, data: [] });
   });
   it("keeps the global data gate tied to the primary stablecoin rows", () => {
     const stablecoinsError = new Error("stablecoin list unavailable");
-    mocks.useStablecoins.mockReturnValue({
-      data: undefined,
-      isLoading: false,
-      error: stablecoinsError,
-      dataUpdatedAt: 0,
-      meta: null,
-      refetch,
-    });
+    mocks.useStablecoins.mockReturnValue(queryResult(undefined, 0, { error: stablecoinsError }));
 
     render(<ScreenerClient />);
 
@@ -508,22 +450,8 @@ describe("ScreenerClient freshness notices", () => {
       ],
     });
 
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin()] },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
-    mocks.useReportCardsV9.mockReturnValue({
-      data: response,
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
+    mockStablecoinList();
+    mocks.useReportCardsV9.mockReturnValue(queryResult(response));
 
     render(<ScreenerClient />);
 
@@ -540,7 +468,7 @@ describe("ScreenerClient freshness notices", () => {
       safetyWeakestScore: 86,
       safetyBindingCapReason: bindingCap.reason,
     }));
-    const exported = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as {
+    const exported = exportProps() as {
       data: ScreenerRow[];
       columns: CsvColumn<ScreenerRow>[];
     };
@@ -553,10 +481,10 @@ describe("ScreenerClient freshness notices", () => {
       makeReportCardsV9PipelineGapCard("control", "A", { id: "usdc-circle" }),
       makeReportCardsV9PartialCard("exit", "B", { id: "usdt-tether", score: 75 }),
     ] });
-    mocks.useReportCardsV9.mockReturnValue({ data: response, isLoading: false, error: null, dataUpdatedAt: 1_700_000_000, meta: null, refetch });
-    mocks.useStablecoins.mockReturnValue({ data: { peggedAssets: [makeStablecoin()] }, isLoading: false, error: null, dataUpdatedAt: 1_700_000_000, meta: null, refetch });
+    mocks.useReportCardsV9.mockReturnValue(queryResult(response));
+    mockStablecoinList();
     render(<ScreenerClient />);
-    const props = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as { data: ScreenerRow[]; columns: CsvColumn<ScreenerRow>[] };
+    const props = exportProps() as { data: ScreenerRow[]; columns: CsvColumn<ScreenerRow>[] };
     const gap = props.data.find(row => row.id === "usdc-circle")!;
     const partial = props.data.find(row => row.id === "usdt-tether")!;
     expect(gap).toMatchObject({ safetyGrade: null, safetyScore: null, ratingStatus: "pipeline-gap", safetyEvidence: "pipeline-gap" });
@@ -573,29 +501,19 @@ describe("ScreenerClient freshness notices", () => {
 
   it("keeps missing, empty and invalid supply unavailable through rows, filters and exports while keeping explicit zero", () => {
     const sourceUpdatedAt = Date.parse("2026-05-16T06:00:00.000Z");
-    mocks.useStablecoins.mockReturnValue({
-      data: {
+    mocks.useStablecoins.mockReturnValue(queryResult({
         peggedAssets: [
           makeStablecoin({ id: "usdc-circle", circulating: { peggedUSD: 0 } }),
           makeStablecoin({ id: "usdt-tether", circulating: {} }),
           makeStablecoin({ id: "dai-makerdao", circulating: { peggedUSD: Number.NaN } }),
           makeStablecoin({ id: "usds-sky", circulating: { peggedUSD: 500 } }),
         ],
-      },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: sourceUpdatedAt,
-      meta: null,
-      refetch,
-    });
-    mocks.useUrlFilters.mockReturnValue({
-      searchParams: new URLSearchParams("supplyMax=1000"),
-      replaceParams: vi.fn(),
-    });
+      }, sourceUpdatedAt));
+    setUrlFilters("supplyMax=1000");
 
     render(<ScreenerClient />);
 
-    const props = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as {
+    const props = exportProps() as {
       data: ScreenerRow[];
       columns: CsvColumn<ScreenerRow>[];
       asOfISO: string;
@@ -610,18 +528,11 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("exports unknown supply as an empty cell when no supply filter is active", () => {
-    mocks.useStablecoins.mockReturnValue({
-      data: { peggedAssets: [makeStablecoin({ id: "usdt-tether", circulating: {} })] },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
+    mocks.useStablecoins.mockReturnValue(queryResult({ peggedAssets: [makeStablecoin({ id: "usdt-tether", circulating: {} })] }));
 
     render(<ScreenerClient />);
 
-    const props = mocks.TableExportMenu.mock.calls.at(-1)?.[0] as { data: ScreenerRow[]; columns: CsvColumn<ScreenerRow>[] };
+    const props = exportProps() as { data: ScreenerRow[]; columns: CsvColumn<ScreenerRow>[] };
     const row = props.data.find((candidate) => candidate.id === "usdt-tether");
     const supplyColumn = props.columns.find((column) => column.header === "supply_usd");
 
@@ -630,32 +541,18 @@ describe("ScreenerClient freshness notices", () => {
   });
 
   it("excludes tokenized funds by default, hints when hidden funds match search, and suppresses fund grades when included", () => {
-    mocks.useStablecoins.mockReturnValue({
-      data: {
+    mocks.useStablecoins.mockReturnValue(queryResult({
         peggedAssets: [
           makeStablecoin({ id: "usdc-circle" }),
           makeStablecoin({ id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL" }),
         ],
-      },
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
-    mocks.useReportCardsV9.mockReturnValue({
-      data: makeReportCardsV9Response({
+      }));
+    mocks.useReportCardsV9.mockReturnValue(queryResult(makeReportCardsV9Response({
         cards: [
           makeV9Card({ id: "usdc-circle", grade: "A+", score: 87 }),
           makeV9Card({ id: "buidl-blackrock", grade: "NR", score: null, ratingStatus: "not-rated" }),
         ],
-      }),
-      isLoading: false,
-      error: null,
-      dataUpdatedAt: 1_700_000_000,
-      meta: null,
-      refetch,
-    });
+      })));
 
     const replaceParams = vi.fn();
     mocks.useUrlFilters.mockReturnValue({
@@ -664,7 +561,7 @@ describe("ScreenerClient freshness notices", () => {
     });
 
     const view = render(<ScreenerClient />);
-    const defaultRows = (mocks.ScreenerTable.mock.calls.at(-1)?.[0] as { rows: ScreenerRow[] }).rows;
+    const defaultRows = (tableProps() as { rows: ScreenerRow[] }).rows;
     expect(defaultRows.some((row) => row.id === "usdc-circle")).toBe(true);
     expect(defaultRows.some((row) => row.id === "buidl-blackrock")).toBe(false);
 
@@ -672,7 +569,7 @@ describe("ScreenerClient freshness notices", () => {
     fireEvent.change(view.getByLabelText(/Search stablecoins by name or ticker/i), {
       target: { value: "buidl" },
     });
-    const emptyCall = mocks.ScreenerTable.mock.calls.at(-1)?.[0] as {
+    const emptyCall = tableProps() as {
       rows: ScreenerRow[];
       hiddenFundMatchCount?: number;
       onIncludeFunds?: () => void;
@@ -683,12 +580,9 @@ describe("ScreenerClient freshness notices", () => {
     emptyCall.onIncludeFunds?.();
     expect(replaceParams).toHaveBeenCalled();
 
-    mocks.useUrlFilters.mockReturnValue({
-      searchParams: new URLSearchParams("includeFunds=true"),
-      replaceParams: vi.fn(),
-    });
+    setUrlFilters("includeFunds=true");
     view.rerender(<ScreenerClient />);
-    const withFundsRows = (mocks.ScreenerTable.mock.calls.at(-1)?.[0] as { rows: ScreenerRow[] }).rows;
+    const withFundsRows = (tableProps() as { rows: ScreenerRow[] }).rows;
     const buidl = withFundsRows.find((row) => row.id === "buidl-blackrock");
     expect(buidl).toBeDefined();
     expect(buidl?.isTokenizedFund).toBe(true);

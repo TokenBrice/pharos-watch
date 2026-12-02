@@ -27,6 +27,7 @@ import {
 import { makeCoin } from "./stablecoin-catalog.test-support";
 import { describe, expect, it } from "vitest";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
+import type { SafetyScoreV9CurrentCard, SafetyScoreV9CurrentResponse } from "@shared/types/safety-score-v9-public";
 import {
   generateV9MissingDataRegistry,
   classifyV9ScoreProjectionWorkType,
@@ -42,6 +43,32 @@ import {
   descriptorForReason,
   workTypeForDescriptor,
 } from "../lib/safety-score-v9-missing-data-work-types";
+
+type TestFacts = ReturnType<typeof compileNativeV3FactSet>;
+const singleRated = (): SafetyScoreV9CurrentResponse["completeness"] => ({
+  expectedCount: 1, ratedCount: 1, notRatedCount: 0, notRatedIds: [], pipelineGapCount: 0, pipelineGapIds: [],
+});
+function candidateFixture(
+  facts: TestFacts,
+  policy: ReturnType<typeof loadV9MethodologyPolicy>,
+  cards: SafetyScoreV9CurrentCard[],
+  overrides: {
+    schemaVersion?: 7 | 8;
+    completeness?: SafetyScoreV9CurrentResponse["completeness"];
+    openEvidence?: SafetyScoreV9CurrentResponse["openEvidence"];
+  } = {},
+) {
+  return {
+    model: "v9-critical-path", schemaVersion: 7, lifecycle: "active", candidateId: "safety-score-v9:fixture",
+    policyVersion: policy.policy.releaseVersion, publicationGenerationId: "report-cards:v9:fixture",
+    baseInputGenerationId: facts.baseInputGenerationId, factSetDigest: facts.v9FactSetDigest,
+    resultDigest: "b".repeat(64), policy: { id: policy.policy.policyId, semanticDigest: policy.semanticDigest },
+    evaluationBuildDigest: "c".repeat(64), sourceGenerations: { fixture: "fixture:g1" },
+    asOfSec: facts.asOfSec, publishedAtSec: facts.asOfSec, completeness: singleRated(), foreignCauseGaps: [], cards,
+    ...overrides,
+  };
+}
+const catalogEntry = (id: string) => ({ id, file: `shared/data/stablecoins/coins/${id}.json`, coin: makeCoin(id) });
 
 const SHARED_EXIT_MESSAGE = "Comparable exit route evidence is missing for the reviewed settlement window of this fixture.";
 
@@ -141,34 +168,8 @@ function generateExitProjectionFixture(
     replay: {
       pipeline: {
         compiledFacts,
-        candidate: {
-          model: "v9-critical-path",
+        candidate: candidateFixture(compiledFacts, policy, [card], {
           schemaVersion: options.schemaVersion ?? 7,
-          lifecycle: "active",
-          candidateId: "safety-score-v9:fixture",
-          policyVersion: policy.policy.releaseVersion,
-          publicationGenerationId: "report-cards:v9:fixture",
-          baseInputGenerationId: compiledFacts.baseInputGenerationId,
-          factSetDigest: compiledFacts.v9FactSetDigest,
-          resultDigest: "b".repeat(64),
-          policy: {
-            id: policy.policy.policyId,
-            semanticDigest: policy.semanticDigest,
-          },
-          evaluationBuildDigest: "c".repeat(64),
-          sourceGenerations: { fixture: "fixture:g1" },
-          asOfSec: compiledFacts.asOfSec,
-          publishedAtSec: compiledFacts.asOfSec,
-          completeness: {
-            expectedCount: 1,
-            ratedCount: 1,
-            notRatedCount: 0,
-            notRatedIds: [],
-            pipelineGapCount: 0,
-            pipelineGapIds: [],
-          },
-          foreignCauseGaps: [],
-          cards: [card],
           ...(options.schemaVersion === 8 ? {
             openEvidence: {
               semantics: "open-question-v1",
@@ -180,7 +181,7 @@ function generateExitProjectionFixture(
               byCard: [],
             },
           } : {}),
-        },
+        }),
         evaluatedSet: {
           assets: [{
             assetId,
@@ -193,11 +194,7 @@ function generateExitProjectionFixture(
       },
     },
     policy: policyAsset,
-    catalogEntries: [{
-      id: assetId,
-      file: `shared/data/stablecoins/coins/${assetId}.json`,
-      coin: makeCoin(assetId),
-    }],
+    catalogEntries: [catalogEntry(assetId)],
   });
 }
 
@@ -281,28 +278,7 @@ function generateCertifiedProjectionFixture() {
     replay: {
       pipeline: {
         compiledFacts,
-        candidate: {
-          model: "v9-critical-path",
-          schemaVersion: 7,
-          lifecycle: "active",
-          candidateId: "safety-score-v9:fixture",
-          policyVersion: policy.policy.releaseVersion,
-          publicationGenerationId: "report-cards:v9:fixture",
-          baseInputGenerationId: compiledFacts.baseInputGenerationId,
-          factSetDigest: compiledFacts.v9FactSetDigest,
-          resultDigest: "b".repeat(64),
-          policy: { id: policy.policy.policyId, semanticDigest: policy.semanticDigest },
-          evaluationBuildDigest: "c".repeat(64),
-          sourceGenerations: { fixture: "fixture:g1" },
-          asOfSec: compiledFacts.asOfSec,
-          publishedAtSec: compiledFacts.asOfSec,
-          completeness: {
-            expectedCount: 1, ratedCount: 1, notRatedCount: 0, notRatedIds: [],
-            pipelineGapCount: 0, pipelineGapIds: [],
-          },
-          foreignCauseGaps: [],
-          cards: [card],
-        },
+        candidate: candidateFixture(compiledFacts, policy, [card]),
         evaluatedSet: {
           assets: [{
             assetId,
@@ -328,11 +304,7 @@ function generateCertifiedProjectionFixture() {
       },
     },
     policy: policyAsset,
-    catalogEntries: [{
-      id: assetId,
-      file: `shared/data/stablecoins/coins/${assetId}.json`,
-      coin: makeCoin(assetId),
-    }],
+    catalogEntries: [catalogEntry(assetId)],
   });
   return { registry, gapId, reviewedAtSec: Date.parse(reviewedAt) / 1_000 };
 }
@@ -388,28 +360,7 @@ function generateOptionalExitOutputFixture(route: { included: boolean; scoringDi
     replay: {
       pipeline: {
         compiledFacts,
-        candidate: {
-          model: "v9-critical-path",
-          schemaVersion: 7,
-          lifecycle: "active",
-          candidateId: "safety-score-v9:fixture",
-          policyVersion: policy.policy.releaseVersion,
-          publicationGenerationId: "report-cards:v9:fixture",
-          baseInputGenerationId: compiledFacts.baseInputGenerationId,
-          factSetDigest: compiledFacts.v9FactSetDigest,
-          resultDigest: "b".repeat(64),
-          policy: { id: policy.policy.policyId, semanticDigest: policy.semanticDigest },
-          evaluationBuildDigest: "c".repeat(64),
-          sourceGenerations: { fixture: "fixture:g1" },
-          asOfSec: compiledFacts.asOfSec,
-          publishedAtSec: compiledFacts.asOfSec,
-          completeness: {
-            expectedCount: 1, ratedCount: 1, notRatedCount: 0, notRatedIds: [],
-            pipelineGapCount: 0, pipelineGapIds: [],
-          },
-          foreignCauseGaps: [],
-          cards: [makeReportCardsV9Card({ id: assetId })],
-        },
+        candidate: candidateFixture(compiledFacts, policy, [makeReportCardsV9Card({ id: assetId })]),
         evaluatedSet: {
           assets: [{
             assetId,
@@ -420,11 +371,7 @@ function generateOptionalExitOutputFixture(route: { included: boolean; scoringDi
       },
     },
     policy: policyAsset,
-    catalogEntries: [{
-      id: assetId,
-      file: `shared/data/stablecoins/coins/${assetId}.json`,
-      coin: makeCoin(assetId),
-    }],
+    catalogEntries: [catalogEntry(assetId)],
   });
   return { registry, gapId };
 }
@@ -474,14 +421,7 @@ describe("Safety Score v9 missing-data work routing", () => {
       notRatedIds: gapOnly ? [] : ["economic-nr"], pipelineGapCount: 1, pipelineGapIds: ["technical-gap"],
     };
     const registry = generateV9MissingDataRegistry({
-      replay: { pipeline: { compiledFacts, candidate: {
-        model: "v9-critical-path", schemaVersion: 7, lifecycle: "active", candidateId: "safety-score-v9:fixture",
-        policyVersion: policy.policy.releaseVersion, publicationGenerationId: "report-cards:v9:fixture",
-        baseInputGenerationId: compiledFacts.baseInputGenerationId, factSetDigest: compiledFacts.v9FactSetDigest,
-        resultDigest: "b".repeat(64), policy: { id: policy.policy.policyId, semanticDigest: policy.semanticDigest },
-        evaluationBuildDigest: "c".repeat(64), sourceGenerations: { fixture: "fixture:g1" },
-        asOfSec: compiledFacts.asOfSec, publishedAtSec: compiledFacts.asOfSec, completeness, foreignCauseGaps: [], cards,
-      },
+      replay: { pipeline: { compiledFacts, candidate: candidateFixture(compiledFacts, policy, cards, { completeness }),
         evaluatedSet: {
           assets: ids.map(id => ({
             assetId: id,
@@ -491,7 +431,7 @@ describe("Safety Score v9 missing-data work routing", () => {
         },
       } },
       policy: policyAsset,
-      catalogEntries: ids.map(id => ({ id, file: `shared/data/stablecoins/coins/${id}.json`, coin: makeCoin(id) })),
+      catalogEntries: ids.map(catalogEntry),
     });
     expect(registry.summary).toMatchObject({
       stablecoinCount: completeness.expectedCount, rateableStablecoinCount: completeness.ratedCount,
@@ -712,21 +652,12 @@ describe("Safety Score v9 missing-data work routing", () => {
       replay: {
         pipeline: {
           compiledFacts,
-          candidate: {
-            model: "v9-critical-path", schemaVersion: 7, lifecycle: "active", candidateId: "safety-score-v9:fixture",
-            policyVersion: policy.policy.releaseVersion, publicationGenerationId: "report-cards:v9:fixture",
-            baseInputGenerationId: compiledFacts.baseInputGenerationId, factSetDigest: compiledFacts.v9FactSetDigest,
-            resultDigest: "b".repeat(64), policy: { id: policy.policy.policyId, semanticDigest: policy.semanticDigest },
-            evaluationBuildDigest: "c".repeat(64), sourceGenerations: { fixture: "fixture:g1" },
-            asOfSec, publishedAtSec: asOfSec,
-            completeness: { expectedCount: 1, ratedCount: 1, notRatedCount: 0, notRatedIds: [], pipelineGapCount: 0, pipelineGapIds: [] },
-            foreignCauseGaps: [], cards: [makeReportCardsV9Card({ id: assetId })],
-          },
+          candidate: candidateFixture(compiledFacts, policy, [makeReportCardsV9Card({ id: assetId })]),
           evaluatedSet: { assets: [{ assetId, scoreInput: { pillars: { backing: { reasons: [] }, exit: { reasons: [] }, control: { reasons: [] } } }, exit: { routes: [] } }] },
         },
       },
       policy: policyAsset,
-      catalogEntries: [{ id: assetId, file: `shared/data/stablecoins/coins/${assetId}.json`, coin: makeCoin(assetId) }],
+      catalogEntries: [catalogEntry(assetId)],
     });
 
     expect(generateV9MissingDataRegistry(makeReplay(clockPolicy)).snapshot.policyDigest).toBe(clockPolicy.semanticDigest);

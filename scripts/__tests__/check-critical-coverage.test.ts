@@ -32,6 +32,26 @@ import {
 import { buildCriticalLcov, runCoverageFixture } from "./check-critical-coverage.test-support";
 
 
+const emptyCompleteness = () => ({
+  candidateFiles: [], criticalFiles: [], ownership: new Map(), waivers: {}, ownershipWaivers: {},
+});
+const captureExitCodes = (exits: number[]) => captureProcessExit((code) => {
+  if (code !== undefined) exits.push(code);
+});
+
+function runCompletenessFixture(overrides: Partial<Parameters<typeof runCriticalCoverageCompletenessGuard>[0]>) {
+  const logs: string[] = [];
+  const errors: string[] = [];
+  const exits: number[] = [];
+  const passed = runCriticalCoverageCompletenessGuard({
+    ...emptyCompleteness(),
+    consoleImpl: mockConsole({ error: (message) => errors.push(message), log: (message) => logs.push(message) }),
+    exit: captureExitCodes(exits),
+    ...overrides,
+  });
+  return { passed, logs, errors, exits };
+}
+
 describe("critical coverage changed-file detection", () => {
   it.each([null, [], 42, { files: null }, { files: [] }].map((baseline) => ({ baseline })))("rejects a malformed baseline $baseline even with below-floor LCOV", ({ baseline }) => {
     const { exits, errors, logs } = runCoverageFixture({
@@ -156,23 +176,9 @@ describe("critical coverage changed-file detection", () => {
 
 
   it("fails completeness when an enrolled source has no importing owner", () => {
-    const errors: string[] = [];
-    const exits: number[] = [];
-
-    expect(runCriticalCoverageCompletenessGuard({
-      candidateFiles: ["worker/src/lib/new-critical-source.ts"],
-      criticalFiles: ["worker/src/lib/new-critical-source.ts"],
-      ownership: new Map(),
-      ownershipWaivers: {},
-      waivers: {},
-      consoleImpl: mockConsole({
-        error: (message: string) => errors.push(message),
-      }),
-      exit: captureProcessExit((code) => {
-        if (code !== undefined) exits.push(code);
-      }),
-    })).toBe(false);
-
+    const enrolled = "worker/src/lib/new-critical-source.ts";
+    const { passed, errors, exits } = runCompletenessFixture({ candidateFiles: [enrolled], criticalFiles: [enrolled] });
+    expect(passed).toBe(false);
     expect(exits).toEqual([1]);
     expect(errors).toContain("[coverage] Enrolled critical sources missing importing owner tests:");
   });
@@ -234,25 +240,10 @@ describe("critical coverage changed-file detection", () => {
       upcoming: [{ file: "worker/src/lib/upcoming-price-helper.ts", reviewAfter: "2026-06-30" }],
     });
 
-    const run = (reviewToday: string) => {
-      const logs: string[] = [];
-      const errors: string[] = [];
-      const exits: number[] = [];
-      const passed = runCriticalCoverageCompletenessGuard({
-        candidateFiles,
-        criticalFiles: [owner],
-        waivers,
-        ownership: new Map([[owner, [ownerTest]]]),
-        ownershipWaivers: {},
-        reviewToday: new Date(reviewToday),
-        consoleImpl: mockConsole({
-          error: (message: string) => errors.push(message),
-          log: (message: string) => logs.push(message),
-        }),
-        exit: captureProcessExit((code) => { if (code !== undefined) exits.push(code); }),
-      });
-      return { passed, logs, errors, exits };
-    };
+    const run = (reviewToday: string) => runCompletenessFixture({
+      candidateFiles, criticalFiles: [owner], waivers,
+      ownership: new Map([[owner, [ownerTest]]]), reviewToday: new Date(reviewToday),
+    });
     const current = run("2026-06-20T00:00:00.000Z");
     expect(current.passed).toBe(true);
     expect(current.exits).toEqual([]);
@@ -269,28 +260,10 @@ describe("critical coverage changed-file detection", () => {
 
   it("runs ownership waivers through metadata validation and the ordinary review grace period", () => {
     const file = "worker/src/lib/new-price-helper.ts";
-    const run = (ownershipWaiver: unknown, reviewToday: string) => {
-      const logs: string[] = [];
-      const errors: string[] = [];
-      const exits: number[] = [];
-      const passed = runCriticalCoverageCompletenessGuard({
-        candidateFiles: [file],
-        criticalFiles: [],
-        waivers: {},
-        ownership: new Map(),
-        ownershipWaivers: { [file]: ownershipWaiver } as never,
-        reviewToday: new Date(reviewToday),
-        consoleImpl: mockConsole({
-          error: (message: string) => errors.push(message),
-          log: (message: string) => logs.push(message),
-        }),
-        exit: captureProcessExit((code) => {
-          if (code !== undefined) exits.push(code);
-        }),
-      });
-      return { passed, logs, errors, exits };
-    };
-
+    const run = (ownershipWaiver: unknown, reviewToday: string) => runCompletenessFixture({
+      candidateFiles: [file], ownershipWaivers: { [file]: ownershipWaiver } as never,
+      reviewToday: new Date(reviewToday),
+    });
     const legacy = run("permanent exemption", "2026-06-20T00:00:00.000Z");
     expect(legacy.passed).toBe(false);
     expect(legacy.exits).toEqual([1]);
@@ -320,25 +293,10 @@ describe("critical coverage changed-file detection", () => {
 
 
   it("fails the checker when a high-stakes candidate lacks enrollment or waiver", () => {
-    const errors: string[] = [];
-    const exits: number[] = [];
-
-    expect(
-      runCriticalCoverageCompletenessGuard({
-        candidateFiles: ["worker/src/cron/sync-stablecoins/new-price-path.ts"],
-        criticalFiles: [],
-        waivers: {},
-        ownership: new Map(),
-        ownershipWaivers: {},
-        consoleImpl: mockConsole({
-          error: (message: string) => errors.push(message),
-        }),
-        exit: captureProcessExit((code) => {
-          if (code !== undefined) exits.push(code);
-        }),
-      }),
-    ).toBe(false);
-
+    const { passed, errors, exits } = runCompletenessFixture({
+      candidateFiles: ["worker/src/cron/sync-stablecoins/new-price-path.ts"],
+    });
+    expect(passed).toBe(false);
     expect(exits).toEqual([1]);
     expect(errors).toContain("[coverage] Critical coverage candidate completeness failed.");
     expect(errors).toContain("[coverage] High-stakes candidates missing critical coverage enrollment or waiver:");
@@ -500,6 +458,13 @@ const rebaselineSource = "worker/src/lib/auth.ts";
 const rebaselineBaseSha = "a".repeat(40);
 const rebaselineRecordPath = ".ci/critical-coverage-rebaseline/T2-INTEGRATE.json";
 
+const baselineAt = (pct: number) => JSON.stringify({ files: { [rebaselineSource]: pct } });
+const lcovAt = (pct: number) => buildCriticalLcov({ lineCoverage: { [rebaselineSource]: { lf: 100, lh: pct } } });
+function expectCoverageFailure(mode: "measured" | "completeness", options: Parameters<typeof runCriticalCoverageCompletenessCheck>[0]) {
+  if (mode === "completeness") expect(runCriticalCoverageCompletenessCheck(options)).toBe(false);
+  else runCriticalCoverageCheck(options);
+}
+
 function reviewedRebaseline(): CriticalCoverageRebaselineRecord {
   return {
     version: 1, waveId: "T2-INTEGRATE", baseSha: rebaselineBaseSha, candidateSha: "b".repeat(40),
@@ -576,11 +541,11 @@ describe("reviewed critical coverage rebaseline", () => {
       }
       const { errors, exits, logs } = runCoverageFixture({
         env: { CRITICAL_COVERAGE_COMPARE_REF: "base", CRITICAL_COVERAGE_CHANGED_FILES: rebaselineSource },
-        lcov: buildCriticalLcov({ lineCoverage: { [rebaselineSource]: { lf: 100, lh: 80 } } }),
+        lcov: lcovAt(80),
         baseline: { files: { [rebaselineSource]: 80 } },
         execFile: mockExecFileSync((_cmd, args) => {
           if (args[0] === "show" && args[1] === "base:.ci/critical-coverage-baseline.json") {
-            return JSON.stringify({ files: { [rebaselineSource]: 90 } });
+            return baselineAt(90);
           }
           if (args[0] === "rev-parse") return rebaselineBaseSha;
           if (args[0] === "ls-tree") return evidence === "missing" || evidence === "uncommitted" ? "" : `${rebaselineRecordPath}\0`;
@@ -624,20 +589,20 @@ describe("critical coverage completeness baseline enforcement", () => {
       env: testEnv({ PR_BASE_SHA: rebaselineBaseSha }),
       fsImpl: mockFsImpl({
         existsSync: (path) => path === ".ci/critical-coverage-baseline.json",
-        readFileSync: () => JSON.stringify({ files: { [rebaselineSource]: 80 } }),
+        readFileSync: () => baselineAt(80),
       }),
       execFile: mockExecFileSync((_cmd, args) => {
         if (args[0] === "show" && args[1] === `${rebaselineBaseSha}:.ci/critical-coverage-baseline.json`) {
-          return JSON.stringify({ files: { [rebaselineSource]: 90 } });
+          return baselineAt(90);
         }
         if (args[0] === "rev-parse") return rebaselineBaseSha;
         if (args[0] === "ls-tree") return present ? `${rebaselineRecordPath}\0` : "";
         if (args[0] === "show" && args[1] === `HEAD:${rebaselineRecordPath}`) return JSON.stringify(record);
         throw new Error(`Unexpected git command: ${args.join(" ")}`);
       }),
-      completenessOptions: { candidateFiles: [], criticalFiles: [], ownership: new Map(), waivers: {}, ownershipWaivers: {} },
+      completenessOptions: emptyCompleteness(),
       consoleImpl: mockConsole({ error: (message: string) => errors.push(message), log: () => {} }),
-      exit: captureProcessExit((code) => { if (code !== undefined) exits.push(code); }),
+      exit: captureExitCodes(exits),
     });
     expect(passed).toBe(present);
     expect(exits).toEqual(present ? [] : [1]);
@@ -660,19 +625,18 @@ describe("critical coverage completeness baseline enforcement", () => {
           fsImpl: mockFsImpl({
             existsSync: () => true,
             readFileSync: (path: string) => path === "coverage/lcov.info"
-              ? buildCriticalLcov({ lineCoverage: { [rebaselineSource]: { lf: 100, lh: 80 } } })
-              : JSON.stringify({ files: { [rebaselineSource]: 80 } }),
+              ? lcovAt(80)
+              : baselineAt(80),
           }),
           execFile: mockExecFileSync(() => { throw new Error("unknown revision"); }),
-          completenessOptions: { candidateFiles: [], criticalFiles: [], ownership: new Map(), waivers: {}, ownershipWaivers: {} },
+          completenessOptions: emptyCompleteness(),
           consoleImpl: mockConsole({
             log: (message: string) => logs.push(message),
             error: (message: string) => errors.push(message),
           }),
-          exit: captureProcessExit((code) => { if (code !== undefined) exits.push(code); }),
+          exit: captureExitCodes(exits),
         };
-        if (mode === "completeness") expect(runCriticalCoverageCompletenessCheck(options)).toBe(false);
-        else runCriticalCoverageCheck(options);
+        expectCoverageFailure(mode, options);
         expect(exits).toEqual([1]);
         expect(errors).toContainEqual(expect.stringContaining(ref === "missing-ref"
           ? "unknown revision" : "requires a nonzero comparison base"));
@@ -691,16 +655,15 @@ describe("critical coverage completeness baseline enforcement", () => {
         env: testEnv({ CRITICAL_COVERAGE_CHANGED_FILES: rebaselineSource }),
         fsImpl: mockFsImpl({ existsSync: () => true, readFileSync: () => JSON.stringify({ files: {} }) }),
         execFile: mockExecFileSync(() => ""),
-        completenessOptions: { candidateFiles: [], criticalFiles: [], ownership: new Map(), waivers: {}, ownershipWaivers: {} },
+        completenessOptions: emptyCompleteness(),
         testTierViolations: [{
           kind: "nightly-case-in-pr-tier",
           message: "ALWAYS_RUN_TEST_FILES lists a nightly-tagged case in worker/src/api/__tests__/peg-summary.test.ts",
         }],
         consoleImpl: mockConsole({ log: () => {}, error: (message: string) => errors.push(message) }),
-        exit: captureProcessExit((code) => { if (code !== undefined) exits.push(code); }),
+        exit: captureExitCodes(exits),
       };
-      if (mode === "completeness") expect(runCriticalCoverageCompletenessCheck(options)).toBe(false);
-      else runCriticalCoverageCheck(options);
+      expectCoverageFailure(mode, options);
       expect(exits).toEqual([1]);
       expect(errors).toContain("[test-tier] Nightly test tier violations:");
       expect(errors).toContainEqual(expect.stringContaining("nightly-case-in-pr-tier"));

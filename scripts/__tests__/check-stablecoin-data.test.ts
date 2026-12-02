@@ -377,22 +377,23 @@ describe("listing class precedence and unresolved mechanism review", () => {
     sources: [{ label: "Issuer disclosure", url: "https://example.com/token" }],
   };
 
+  const decide = (listingClass: string) => ({ ...decisions, listingClassById: { [coin.id]: listingClass } });
+  const unresolved = (overrides: Partial<StablecoinMeta> = {}): StablecoinMeta =>
+    ({ ...coin, mechanismArchetypeReview: review, ...overrides });
+  const invalidHold = 'listing-decisions.json class for "fixture-usd" is review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund';
+
   it("holds review-hold while a sourced dated review is unresolved, even with navToken set", () => {
-    expect(getListingGovernanceIssues([{ ...coin, mechanismArchetypeReview: review }], decisions)).toEqual([]);
+    expect(getListingGovernanceIssues([unresolved()], decisions)).toEqual([]);
     expect(getListingGovernanceIssues([
       { ...coin, flags: { ...coin.flags, navToken: true }, mechanismArchetypeReview: review },
     ], decisions)).toEqual([]);
   });
 
   it.each(["core-stablecoin", "tokenized-fund"])("rejects %s during unresolved review and preserves variant precedence", (listingClass) => {
-    expect(getListingGovernanceIssues([{ ...coin, mechanismArchetypeReview: review }], {
-      ...decisions, listingClassById: { [coin.id]: listingClass },
-    })).toContain(
+    expect(getListingGovernanceIssues([unresolved()], decide(listingClass))).toContain(
       `listing-decisions.json class for "fixture-usd" is ${listingClass}; expected review-hold (unresolved mechanism review)`,
     );
-    expect(getListingGovernanceIssues([{ ...coin, variantOf: "usdc-circle", mechanismArchetypeReview: review }], {
-      ...decisions, listingClassById: { [coin.id]: listingClass },
-    })).toContain(
+    expect(getListingGovernanceIssues([unresolved({ variantOf: "usdc-circle" })], decide(listingClass))).toContain(
       `listing-decisions.json class for "fixture-usd" is ${listingClass}; expected stablecoin-variant (variantOf "usdc-circle")`,
     );
   });
@@ -401,14 +402,12 @@ describe("listing class precedence and unresolved mechanism review", () => {
     for (const listingClass of ["core-stablecoin", "tokenized-fund"] as const) {
       expect(getListingGovernanceIssues([
         { ...coin, mechanismArchetype: "tbill", flags: { ...coin.flags, navToken: true } },
-      ], { ...decisions, listingClassById: { [coin.id]: listingClass } })).toEqual([]);
+      ], decide(listingClass))).toEqual([]);
       expect(getListingGovernanceIssues([
         { ...coin, mechanismArchetype: "rwa-credit-fund", flags: { ...coin.flags, navToken: false } },
-      ], { ...decisions, listingClassById: { [coin.id]: listingClass } })).toEqual([]);
+      ], decide(listingClass))).toEqual([]);
     }
-    expect(getListingGovernanceIssues([coin], {
-      ...decisions, listingClassById: { [coin.id]: "stablecoin-variant" },
-    })).toEqual([
+    expect(getListingGovernanceIssues([coin], decide("stablecoin-variant"))).toEqual([
       'listing-decisions.json class for "fixture-usd" is stablecoin-variant (variantOf is absent); expected core-stablecoin or tokenized-fund',
     ]);
   });
@@ -416,12 +415,10 @@ describe("listing class precedence and unresolved mechanism review", () => {
   it("requires authored core-stablecoin or tokenized-fund once the review is resolved without an archetype", () => {
     const resolvedCoin = { ...coin, mechanismArchetypeReview: { ...review, disposition: "resolved" as const } };
     expect(getListingGovernanceIssues([resolvedCoin], decisions)).toEqual([
-      'listing-decisions.json class for "fixture-usd" is review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund',
+      invalidHold,
     ]);
     for (const listingClass of ["core-stablecoin", "tokenized-fund"] as const) {
-      expect(getListingGovernanceIssues([resolvedCoin], {
-        ...decisions, listingClassById: { "fixture-usd": listingClass },
-      })).toEqual([]);
+      expect(getListingGovernanceIssues([resolvedCoin], decide(listingClass))).toEqual([]);
     }
   });
 
@@ -431,30 +428,26 @@ describe("listing class precedence and unresolved mechanism review", () => {
     { ...review, sources: [{ label: "Invalid source", url: "not-a-url" }] },
   ])("does not hold review-hold on invalid review provenance", (invalidReview) => {
     expect(getListingGovernanceIssues([{ ...coin, mechanismArchetypeReview: invalidReview }], decisions)).toEqual([
-      'listing-decisions.json class for "fixture-usd" is review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund',
+      invalidHold,
     ]);
   });
 
   it("keeps delisting precedence and does not admit active excluded rows through the hold", () => {
-    expect(getListingGovernanceIssues([{
-      ...coin, status: "delisted", mechanismArchetypeReview: review,
-    }], { ...decisions, listingClassById: { "fixture-usd": "excluded" } })).toEqual([]);
-    expect(getListingGovernanceIssues([{
-      ...coin, status: "delisted", mechanismArchetypeReview: review,
-    }], decisions)).toEqual([
+    expect(getListingGovernanceIssues([unresolved({ status: "delisted" })], decide("excluded"))).toEqual([]);
+    expect(getListingGovernanceIssues([unresolved({ status: "delisted" })], decisions)).toEqual([
       'listing-decisions.json class for "fixture-usd" is review-hold; delisted assets must be excluded',
     ]);
     expect(getListingGovernanceIssues([{
       ...coin, status: "delisted", variantOf: "usdc-circle",
-    }], { ...decisions, listingClassById: { "fixture-usd": "excluded" } })).toEqual([]);
+    }], decide("excluded"))).toEqual([]);
     expect(getListingGovernanceIssues([{
       ...coin, status: "delisted", variantOf: "usdc-circle",
-    }], { ...decisions, listingClassById: { "fixture-usd": "stablecoin-variant" } })).toEqual([
+    }], decide("stablecoin-variant"))).toEqual([
       'listing-decisions.json class for "fixture-usd" is stablecoin-variant; delisted assets must be excluded',
     ]);
     expect(getListingGovernanceIssues([{
       ...coin, mechanismArchetypeReview: review,
-    }], { ...decisions, listingClassById: { "fixture-usd": "excluded" } })).toContain(
+    }], decide("excluded"))).toContain(
       'listing-decisions.json marks non-delisted "fixture-usd" as excluded',
     );
   });
@@ -464,28 +457,24 @@ describe("listing class precedence and unresolved mechanism review", () => {
       ...decisions, policyVersion: "1.0", listingClassById: { [coin.id]: "core-stablecoin" },
     })).toEqual([expect.stringContaining("listing-decisions.json[policyVersion]")]);
     for (const retired of ["cash-equivalent", "stable-value-investment"]) {
-      expect(getListingGovernanceIssues([coin], {
-        ...decisions, listingClassById: { [coin.id]: retired },
-      })).toEqual([expect.stringContaining("listing-decisions.json[listingClassById.fixture-usd]")]);
+      expect(getListingGovernanceIssues([coin], decide(retired))).toEqual([expect.stringContaining("listing-decisions.json[listingClassById.fixture-usd]")]);
     }
-    expect(getListingGovernanceIssues([{ ...coin, variantOf: "usdc-circle", mechanismArchetypeReview: review }], {
-      ...decisions, listingClassById: { [coin.id]: "stablecoin-variant" },
-    })).toEqual([]);
-    expect(getListingGovernanceIssues([{ ...coin, variantOf: "usdc-circle", mechanismArchetypeReview: review }], decisions)).toEqual([
+    expect(getListingGovernanceIssues([unresolved({ variantOf: "usdc-circle" })], decide("stablecoin-variant"))).toEqual([]);
+    expect(getListingGovernanceIssues([unresolved({ variantOf: "usdc-circle" })], decisions)).toEqual([
       'listing-decisions.json class for "fixture-usd" is review-hold; expected stablecoin-variant (variantOf "usdc-circle")',
     ]);
     expect(getListingGovernanceIssues([{ ...coin, mechanismArchetype: "tbill", mechanismArchetypeReview: review }], decisions)).toEqual([
-      'listing-decisions.json class for "fixture-usd" is review-hold (no valid unresolved mechanism review with null mechanismArchetype); expected core-stablecoin or tokenized-fund',
+      invalidHold,
     ]);
     expect(getListingGovernanceIssues([{
       ...coin, priceBasis: "contractual-par", exitMechanism: "discretionary",
-    }], { ...decisions, listingClassById: { [coin.id]: "core-stablecoin" } })).toEqual([
+    }], decide("core-stablecoin"))).toEqual([
       'priceBasis is reserved for sourced delisting records; remove it from "fixture-usd"',
       'exitMechanism is reserved for sourced delisting records; remove it from "fixture-usd"',
     ]);
     expect(getListingGovernanceIssues([{
       ...coin, status: "delisted", priceBasis: "contractual-par", exitMechanism: "discretionary",
-    }], { ...decisions, listingClassById: { [coin.id]: "excluded" } })).toEqual([]);
+    }], decide("excluded"))).toEqual([]);
     expect(getListingGovernanceIssues([coin], {
       ...decisions, listingClassById: { "unknown-id": "core-stablecoin", "xai-silo-finance": "core-stablecoin" },
     })).toEqual([

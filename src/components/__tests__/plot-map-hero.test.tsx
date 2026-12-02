@@ -78,6 +78,18 @@ const atlas = toPlotLogoAtlas(atlasManifest);
 const map = buildCemeteryPlotMap(toPlotMapInput(rows), { asOf, preset: "desktop" });
 const portraitMap = buildCemeteryPlotMap(toPlotMapInput(rows), { asOf, preset: "portrait" });
 const layout = desktopPlotLayout(map);
+const UST = "ust-terrausd-2022-05";
+const chip = (container: HTMLElement, id: string) => container.querySelector(`[data-plot-chip='${id}']`);
+const pressActive = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
+const pressDocument = (key: string) => fireEvent.keyDown(document, { key });
+const clickGrave = (id: string) => fireEvent.click(document.getElementById(`grave-${id}`)!);
+function CemeteryScene() {
+  return (
+    <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
+      <CemeteryHero rows={rows} stats={stats} asOf={asOf} atlas={atlas} portraitAspectRatio="269.6 / 1057.5" />
+    </CemeterySelectionProvider>
+  );
+}
 const rowById = new Map(rows.map((r) => [r.id, r]));
 const time = (id: string) => {
   const [y, m, d] = (rowById.get(id)?.deathDate ?? "").split("-").map(Number);
@@ -144,7 +156,7 @@ function renderHero(heroRows = rows, heroAsOf = asOf, heroLayout = layout) {
 // so they render a small plan that still carries the two named graves. Laying
 // out every registered grave per case was most of this file's cost.
 const pinCohortRows = [...rows.slice(0, 12), ...rows.filter((row) =>
-  row.id === "ust-terrausd-2022-05" || row.id === "mim-abracadabra")]
+  row.id === UST || row.id === "mim-abracadabra")]
   .filter((row, index, all) => all.findIndex((candidate) => candidate.id === row.id) === index);
 const pinCohortLayout = desktopPlotLayout(buildCemeteryPlotMap(toPlotMapInput(pinCohortRows), { asOf, preset: "desktop" }));
 const renderPinCohort = () => renderHero(pinCohortRows, asOf, pinCohortLayout);
@@ -186,9 +198,9 @@ describe("PlotMapHero keyboard model", () => {
     const nearest = [...next.ids].sort((a, b) => Math.abs(time(a) - time(startId)) - Math.abs(time(b) - time(startId)))[0];
     expect(Math.abs(time((document.activeElement as HTMLElement).dataset.graveId!) - time(startId))).toBe(Math.abs(time(nearest) - time(startId)));
 
-    fireEvent.keyDown(document.activeElement!, { key: "Home" });
+    pressActive("Home");
     expect(document.activeElement).toBe(grave(next.ids[0]));
-    fireEvent.keyDown(document.activeElement!, { key: "End" });
+    pressActive("End");
     expect(document.activeElement).toBe(grave(next.ids[next.ids.length - 1]));
   });
 });
@@ -196,15 +208,15 @@ describe("PlotMapHero keyboard model", () => {
 describe("PlotMapHero pinning", () => {
   it("pins on Enter (pressed state, hash, one announcement, full record card) and unpins on Esc", () => {
     const { grave } = renderPinCohort();
-    const ust = grave("ust-terrausd-2022-05");
+    const ust = grave(UST);
     act(() => ust.focus());
     fireEvent.keyDown(ust, { key: "Enter" });
 
     expect(ust.getAttribute("aria-pressed")).toBe("true");
-    expect(selection.setRecordHash).toHaveBeenCalledWith("ust-terrausd-2022-05");
+    expect(selection.setRecordHash).toHaveBeenCalledWith(UST);
     expect(screen.getByRole("status").textContent).toBe("Pinned TerraUSD");
     const card = screen.getByRole("article", { name: /TerraUSD/ });
-    expect(within(card).getByText(rowById.get("ust-terrausd-2022-05")!.obituary)).toBeTruthy();
+    expect(within(card).getByText(rowById.get(UST)!.obituary)).toBeTruthy();
 
     fireEvent.keyDown(ust, { key: "Escape" });
     expect(ust.getAttribute("aria-pressed")).toBe("false");
@@ -214,9 +226,9 @@ describe("PlotMapHero pinning", () => {
 
   it("hands 'Read in the register' to the register's reveal", () => {
     const { grave } = renderPinCohort();
-    fireEvent.click(grave("ust-terrausd-2022-05"));
+    fireEvent.click(grave(UST));
     fireEvent.click(screen.getByRole("link", { name: /Read in the register/ }));
-    expect(selection.revealRecord).toHaveBeenCalledWith("ust-terrausd-2022-05", "hero");
+    expect(selection.revealRecord).toHaveBeenCalledWith(UST, "hero");
   });
 
   it("owns the selection's pin handler only while the desktop plan is the live layer", () => {
@@ -249,9 +261,9 @@ describe("PlotMapHero pinning", () => {
     const sheet = screen.getByRole("dialog");
     expect(sheet.getAttribute("data-open")).toBe("true");
     expect(selection.setRecordHash).toHaveBeenCalledTimes(1);
-    expect(grave("ust-terrausd-2022-05")).toBeNull();
+    expect(grave(UST)).toBeNull();
 
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    pressActive("Escape");
     expect(sheet.getAttribute("data-open")).toBe("false");
     expect(selection.setRecordHash).toHaveBeenLastCalledWith(null);
     expect(document.activeElement).toBe(walk);
@@ -260,7 +272,7 @@ describe("PlotMapHero pinning", () => {
 });
 
 describe("PlotMapHero responsive selection continuity", () => {
-  const a = "ust-terrausd-2022-05";
+  const a = UST;
   const b = "mim-abracadabra";
   const setPhone = (value: boolean) => {
     phone = value;
@@ -281,7 +293,7 @@ describe("PlotMapHero responsive selection continuity", () => {
 
   it("restores the live pin across layouts without replaying focus or scroll and never resurrects a dismissed pin", () => {
     renderResponsive();
-    fireEvent.click(document.getElementById(`grave-${a}`)!);
+    clickGrave(a);
     expect(window.location.hash).toBe(`#${a}`);
     const focus = document.activeElement;
     vi.mocked(window.scrollBy).mockClear();
@@ -300,7 +312,7 @@ describe("PlotMapHero responsive selection continuity", () => {
     expect(window.scrollBy).not.toHaveBeenCalled();
 
     setPhone(true);
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressDocument("Escape");
     expect(window.location.hash).toBe("");
     setPhone(false);
     expect(pressed("grave", a)).toBe("false");
@@ -453,9 +465,7 @@ describe("desktopPlotLayout and SSR contracts", () => {
     selection.real = true;
 
     const heroHtml = renderToStaticMarkup(
-      <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
-        <CemeteryHero rows={rows} stats={stats} asOf={asOf} atlas={atlas} portraitAspectRatio="269.6 / 1057.5" />
-      </CemeterySelectionProvider>,
+      <CemeteryScene />,
     );
     expect(heroHtml).toContain('aria-label="Stablecoin Cemetery plot map"');
     expect(heroHtml).not.toContain("<title");
@@ -547,9 +557,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
   it("avoids hover strobing (no plan-wide dim on plain pointer hover), activates spotlight on keyboard focus and pin, and composes E9 lenses with zoom & Escape", () => {
     selection.real = true;
     const { container } = render(
-      <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
-        <CemeteryHero rows={rows} stats={stats} asOf={asOf} atlas={atlas} portraitAspectRatio="269.6 / 1057.5" />
-      </CemeterySelectionProvider>,
+      <CemeteryScene />,
     );
     const svg = container.querySelector<SVGSVGElement>("[data-plot-svg]")!;
     const focusLayer = svg.querySelector("[data-plot-layer='focus']")!;
@@ -581,9 +589,9 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     // Pinning UST activates spotlight, hides UST's own colossus chip/leader (C-15), redraws UST with a podium-clearing ring, and opens the full record card.
     fireEvent.click(document.getElementById("grave-ust-terrausd-2022-05")!);
     expect(svg.getAttribute("data-dim")).toBe("spotlight");
-    expect(container.querySelector("[data-plot-chip='ust-terrausd-2022-05']")?.getAttribute("data-pinned")).toBe("true");
+    expect(chip(container, UST)?.getAttribute("data-pinned")).toBe("true");
     expect(container.querySelector("[data-plot-leader='ust-terrausd-2022-05']")?.getAttribute("data-pinned")).toBe("true");
-    expect(container.querySelector("[data-plot-chip='busd-binance-usd-2023-02']")?.hasAttribute("data-pinned")).toBe(false);
+    expect(chip(container, "busd-binance-usd-2023-02")?.hasAttribute("data-pinned")).toBe(false);
     const pinRing = focusLayer.querySelector("[data-plot-ring='pin']")!;
     expect(Number(pinRing.getAttribute("rx"))).toBeGreaterThanOrEqual(50);
     expect(focusLayer.querySelector("[data-focus-copy='ust-terrausd-2022-05']")).toBeTruthy();
@@ -600,7 +608,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(container.querySelector("[data-plot-status]")?.textContent).toMatch(/Highlighting Pharos archive page:/);
 
     // F17: pointer-hovering a non-archived ghosted grave while the archived lens is active must not pop it to focus.
-    const unarchived = map.graves.find((g) => !g.archived && g.id !== "ust-terrausd-2022-05")!;
+    const unarchived = map.graves.find((g) => !g.archived && g.id !== UST)!;
     fireEvent.pointerOver(document.getElementById(`grave-${unarchived.id}`)!);
     expect(focusLayer.querySelector(`[data-focus-copy='${unarchived.id}']`)).toBeNull();
     fireEvent.pointerOut(document.getElementById(`grave-${unarchived.id}`)!);
@@ -616,15 +624,15 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(focusLayer.querySelector(`[data-focus-copy='${regGrave.id}']`)).toBeNull();
     fireEvent.pointerOut(document.getElementById(`grave-${regGrave.id}`)!);
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressDocument("Escape");
     expect(screen.queryByRole("article")).toBeNull();
     expect(archivedBtn.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressDocument("Escape");
     expect(archivedBtn.getAttribute("aria-pressed")).toBe("false");
     expect(container.querySelector("[data-plot-root]")?.getAttribute("data-zooming")).toBe("true");
 
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressDocument("Escape");
     expect(container.querySelector("[data-plot-root]")?.getAttribute("data-zooming")).toBeNull();
   });
 
@@ -633,9 +641,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     portrait.real = true;
     selection.real = true;
     const { container } = render(
-      <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
-        <CemeteryHero rows={rows} stats={stats} asOf={asOf} atlas={atlas} portraitAspectRatio="269.6 / 1057.5" />
-      </CemeterySelectionProvider>,
+      <CemeteryScene />,
     );
     expect(container.querySelector("[data-plot-svg]")).toBeNull();
     const portraitSvg = container.querySelector<SVGSVGElement>("[data-plot-portrait-svg]")!;
@@ -651,7 +657,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(document.querySelector("[data-plot-sheet]")?.getAttribute("data-open")).toBe("true");
     const ustRing = container.querySelector("[data-plot-portrait-ring='ust-terrausd-2022-05']")!;
     expect(ustRing).toBeTruthy();
-    const ustPortrait = portraitMap.graves.find((g) => g.id === "ust-terrausd-2022-05")!;
+    const ustPortrait = portraitMap.graves.find((g) => g.id === UST)!;
     const ustPad = lotPadCell(ustPortrait.cell);
     const padPts = [
       project(PLOT_PROJECTIONS.portrait, ustPad.i0, ustPad.j0, 0),
@@ -669,18 +675,18 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(ry1).toBeGreaterThanOrEqual(Math.max(...padPts.map((pt) => pt[1])));
     expect(document.querySelector("[data-plot-sheet-fade]")).toBeTruthy();
 
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    pressActive("Escape");
     expect(document.querySelector("[data-plot-sheet]")?.getAttribute("data-open")).toBe("false");
     expect(algoHead.getAttribute("aria-pressed")).toBe("true");
 
-    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    pressActive("Escape");
     expect(algoHead.getAttribute("aria-pressed")).toBe("false");
     expect(portraitSvg.getAttribute("data-dim")).toBeNull();
 
     const unrecBtn = container.querySelector<HTMLButtonElement>("[data-plot-lens='unrecorded']")!;
     fireEvent.click(unrecBtn);
     expect(portraitSvg.getAttribute("data-dim")).toBe("lens");
-    fireEvent.keyDown(document, { key: "Escape" });
+    pressDocument("Escape");
     expect(portraitSvg.getAttribute("data-dim")).toBeNull();
   });
 });
