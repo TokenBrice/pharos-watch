@@ -393,7 +393,7 @@ function renderDoc(doc: (typeof PUBLIC_DOC_BY_SLUG extends ReadonlyMap<string, i
               Methodology manual &rarr;
             </Link>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-nosnippet className="flex flex-wrap items-center gap-2">
             {doc.relatedRoute ? (
               <Link
                 href={doc.relatedRoute.href}

@@ -572,7 +572,7 @@ function DetailSummaryRail({
               <AccessPosturePanel variant="rail" rows={sharedModules.accessRows} review={transferReview} />
             ) : (
               <RailCard title="Access posture" ariaLabel="Access posture">
-                <p className="px-4 pb-4 text-xs text-muted-foreground">Loading published access posture…</p>
+                <p className="px-4 pb-4 text-xs text-muted-foreground"><span data-nosnippet>Loading published access posture…</span></p>
               </RailCard>
             )}
           </div>

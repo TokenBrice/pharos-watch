@@ -967,14 +967,24 @@ export function buildSeoPageRecord(
         }
       : null,
     profileRenderErrors: STABLECOIN_PROFILE_ROUTE_PATTERN.test(route)
-      ? collectStablecoinProfileRenderErrors(route, html)
+      ? collectStablecoinProfileRenderErrors(route, html, filePath)
       : [],
+    snippetTextErrors: indexable ? collectSnippetTextErrors(route, html) : [],
   };
 }
 
 const STABLECOIN_PROFILE_ROUTE_PATTERN = /^\/stablecoin\/[^/]+\/$/;
 // An unresolved AI-summary claim rendered as "N/A" ("USDT carries a N/A overall grade").
 const UNRESOLVED_GRADE_CLAIM_PATTERN = /\bN\/A (?:overall grade|report card)\b/;
+const UNRESOLVED_MARKDOWN_CLAIM_PATTERN = /\b(?:N\/A (?:overall grade|report card|grade)\b|N\/A\s*\/\s*100\b|(?:grade|score) (?:of )?N\/A\b)/i;
+const SNIPPET_LOADING_PATTERN = /\b(?:(?:PSI|Deviation|Active depegs)\s*(?:…|&hellip;|\.{3})|Loading cohort|Updated\s*—)/i;
+// Unprefixed hidden classes are hidden at mobile widths. The existing text
+// extractor also drops invisible content such as React's streamed scripts.
+const MOBILE_FINANCIAL_SNIPPET_TEXT = new Map([
+  ["/", /\bindependent safety grades, peg stress, freeze risk, and liquidity across [\d,]+ active stablecoins\b/i],
+  ["/stablecoin/usdt-tether/", /\breserve(?:s| evidence)\b.{0,220}\bTreasur(?:y|ies)\b/i],
+  ["/stablecoin/usdc-circle/", /\breserve(?:s| evidence)\b.{0,220}\bTreasur(?:y|ies)\b/i],
+]);
 const LOADING_DOSSIER_TEXT = "Loading research dossier";
 // The server-rendered static profile (StablecoinDetailSeoContent), outside the dossier's Suspense boundary.
 const STATIC_PROFILE_MARKER = 'id="stablecoin-static-profile-title"';
@@ -1147,10 +1157,31 @@ function validateStablecoinProfileHistoryPreview(route, html, errors) {
   }
 }
 
-function collectStablecoinProfileRenderErrors(route, html) {
+function collectSnippetTextErrors(route, html) {
+  const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0] ?? "";
+  const eligibleText = extractVisibleText(main.replace(
+    /<(?:div|span|section)(?=[\s>])[^>]*>/gi,
+    (tag) => parseAttributes(tag).has("data-nosnippet") ? tag.replace(/>$/, " hidden>") : tag,
+  ));
+  const errors = [];
+  const loading = eligibleText.match(SNIPPET_LOADING_PATTERN)?.[0];
+  if (loading) errors.push(`${route}: snippet-eligible <main> contains loading text ("${loading}")`);
+  const financialText = MOBILE_FINANCIAL_SNIPPET_TEXT.get(route);
+  if (financialText && !financialText.test(eligibleText)) {
+    errors.push(`${route}: mobile snippet-eligible <main> is missing the financial text`);
+  }
+  return errors;
+}
+
+function collectStablecoinProfileRenderErrors(route, html, filePath) {
   const errors = [];
   const unresolved = html.match(UNRESOLVED_GRADE_CLAIM_PATTERN);
   if (unresolved) errors.push(`${route}: profile HTML renders an unresolved claim ("${unresolved[0]}")`);
+  const markdownPath = path.join(path.dirname(filePath), "index.md");
+  if (fs.existsSync(markdownPath)) {
+    const unresolvedMarkdown = fs.readFileSync(markdownPath, "utf8").match(UNRESOLVED_MARKDOWN_CLAIM_PATTERN);
+    if (unresolvedMarkdown) errors.push(`${route}: profile Markdown renders an unresolved claim ("${unresolvedMarkdown[0]}")`);
+  }
   if (html.includes(LOADING_DOSSIER_TEXT) && !html.includes(STATIC_PROFILE_MARKER)) {
     errors.push(`${route}: profile HTML is a "${LOADING_DOSSIER_TEXT}" shell without the static profile`);
   }
@@ -1202,7 +1233,7 @@ function validateStablecoinProfileRender(pageRecords, errors) {
     }
     if (!record.filePath || !fs.existsSync(record.filePath)) continue;
     const html = fs.readFileSync(record.filePath, "utf8");
-    errors.push(...collectStablecoinProfileRenderErrors(record.route, html));
+    errors.push(...collectStablecoinProfileRenderErrors(record.route, html, record.filePath));
   }
 }
 
@@ -1915,6 +1946,7 @@ export function collectSeoStaticCheckResult({
     if (!record.description) errors.push(`${record.route}: missing meta description`);
     const indexable = !record.retired && isIndexable(record.robotsTags);
     if (indexable && enforceSnippetQuality) {
+      errors.push(...(record.snippetTextErrors ?? []));
       if (record.title && record.title.length < INDEXABLE_SNIPPET_LENGTHS.title.min) {
         errors.push(
           `${record.route}: <title> is too short for search snippets (${record.title.length} chars, minimum ${INDEXABLE_SNIPPET_LENGTHS.title.min})`,

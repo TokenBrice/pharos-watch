@@ -435,7 +435,17 @@ export function getLatestDatedMilestoneDate(coin: Pick<StablecoinMeta, "mileston
   );
 }
 
-function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
+export function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
+  if (coin.status === "frozen") {
+    // The obituary's death date can predate Pharos's tracking window.
+    const identity = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
+    const died = coin.obituary ? ` that died in ${formatDeathDate(coin.obituary.deathDate)}` : "";
+    return composeDescription([
+      `Historical data and obituary for ${identity}, a now-defunct stablecoin${died}.`,
+      coin.obituary?.epitaph,
+    ], PROFILE_DESCRIPTION_MAX_LENGTH);
+  }
+
   const body = getMetadataOneLiner(coin) ?? buildStructureSentence(coin);
 
   if (coin.status === "pre-launch") {
@@ -468,38 +478,6 @@ function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
 }
 
 export function buildStablecoinDetailMetadata(coin: StablecoinMeta): Metadata {
-  if (coin.status === "frozen") {
-    // `frozenAt` can predate Pharos (an issuer's historical freeze date), so the
-    // description claims no tracking window; it dates the death from the obituary.
-    const identity = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
-    const died = coin.obituary ? ` that died in ${formatDeathDate(coin.obituary.deathDate)}` : "";
-    const description = composeDescription([
-      `Historical data and obituary for ${identity}, a now-defunct stablecoin${died}.`,
-      coin.obituary?.epitaph,
-    ], PROFILE_DESCRIPTION_MAX_LENGTH);
-    return buildPageMetadata({
-      title: buildStablecoinStatusTitle(coin),
-      description,
-      canonical: buildStablecoinUrl(coin.id),
-    });
-  }
-
-  if (coin.status === "pre-launch") {
-    return buildPageMetadata({
-      title: buildStablecoinStatusTitle(coin),
-      description: buildStablecoinDetailDescription(coin),
-      canonical: buildStablecoinUrl(coin.id),
-    });
-  }
-
-  if (coin.status === "quarantined" || coin.status === "delisted") {
-    return buildPageMetadata({
-      title: buildStablecoinStatusTitle(coin),
-      description: buildStablecoinDetailDescription(coin),
-      canonical: buildStablecoinUrl(coin.id),
-    });
-  }
-
   return buildPageMetadata({
     title: buildStablecoinStatusTitle(coin),
     description: buildStablecoinDetailDescription(coin),

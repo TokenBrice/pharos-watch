@@ -15,7 +15,7 @@ interface TaxonomyHeaderActionsProps {
  *  compare the cohort leaders, then set up alerts before depending on it. */
 export function TaxonomyHeaderActions({ shortLabel, topCoinIds, bucketNoun }: TaxonomyHeaderActionsProps) {
   return (
-    <>
+    <div data-nosnippet className="contents">
       {topCoinIds.length >= 2 ? (
         <Button
           asChild
@@ -33,6 +33,6 @@ export function TaxonomyHeaderActions({ shortLabel, topCoinIds, bucketNoun }: Ta
         href="/pharoswatchbot/#bot"
         description={`peg stress and safety-grade changes before you depend on one ${bucketNoun}`}
       />
-    </>
+    </div>
   );
 }

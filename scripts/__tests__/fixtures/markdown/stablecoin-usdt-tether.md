@@ -1,7 +1,9 @@
 ---
 title: "Fixture Dollar (FIX) Stablecoin Analytics"
 canonical: "https://pharos.watch/stablecoin/fixture-dollar/"
-description: "Build-time stablecoin profile for Fixture Dollar (FIX). Live price, supply, peg, liquidity, and flow data are served by the Pharos API."
+description: "Fixture Dollar (FIX) is a centralized stablecoin backed by real-world assets, pegged to US Dollar."
+license: "https://github.com/TokenBrice/pharos-watch/blob/main/LICENSE"
+urn: "urn:pharos:coin:fixture-dollar"
 dateModified: "2026-09-01"
 ---
 
@@ -19,7 +21,9 @@ dateModified: "2026-09-01"
 
 ## Overview
 
-FIX held Safety Score A (83/100) as of 2026-10-22 in Pharos's scores-latest release dataset. The current Safety Score and live assessment are available on the interactive page.
+FIX held Safety Score A (83/100) as of 2026-10-22 in Pharos's scores-latest release dataset.
+
+Holds an A grade.
 
 ## Collateral
 
@@ -62,3 +66,5 @@ Public release snapshots (2026-10-22); each file records its own source dates an
 - [Depeg history](https://pharos.watch/datasets/depeg-history/2026-10-22.json)
 
 These bounded datasets can omit this asset and do not replace authenticated live analytics. See [API access](https://pharos.watch/api/) and [API reference](https://pharos.watch/api/reference/).
+
+**Cite as:** Pharos Watch, [Fixture Dollar (FIX)](https://pharos.watch/stablecoin/fixture-dollar/), `urn:pharos:coin:fixture-dollar`.

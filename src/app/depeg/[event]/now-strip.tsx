@@ -69,6 +69,7 @@ export function DepegEventNowStrip({
 
   return (
     <section
+      data-nosnippet
       aria-label={`${symbol} live state`}
       className="pharos-card-shell flex min-h-12 flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-2.5 text-sm"
     >

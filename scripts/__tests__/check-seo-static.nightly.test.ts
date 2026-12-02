@@ -10,6 +10,7 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import {
   buildCompliancePanelExpectation,
   buildSafetyScoresPreviewExpectation,
+  buildSeoPageRecord,
   collectSeoStaticCheckResult,
   findPublishedArchiveContinuityErrors,
 } from "../ci/check-seo-static.mjs";
@@ -134,6 +135,22 @@ async function writeBaselinePages(
 }
 
 describe("check-seo-static", () => {
+  it("guards mobile snippets and Markdown claims", async () => {
+    const root = await makeOutDir();
+    const financial = "Independent safety grades, peg stress, freeze risk, and liquidity across 348 active stablecoins.";
+    await writePage(root, "/", { mainText: "<div data-nosnippet><span>PSI …</span> Updated —</div>", extraMain: financial });
+    expect(buildSeoPageRecord(pagePath(root, "/"), root).snippetTextErrors).toEqual([]);
+    await writePage(root, "/", { mainText: "<p data-nosnippet>Loading cohort</p>", extraMain: `<section data-nosnippet>${financial}</section>` });
+    expect(buildSeoPageRecord(pagePath(root, "/"), root).snippetTextErrors).toEqual([
+      '/: snippet-eligible <main> contains loading text ("Loading cohort")',
+      "/: mobile snippet-eligible <main> is missing the financial text",
+    ]);
+    const route = "/stablecoin/usdt-tether/";
+    await writePage(root, route);
+    await writeFile(path.join(path.dirname(pagePath(root, route)), "index.md"), "USDT carries a N/A overall grade.");
+    expect(collectFixtureSeoResult(root).errors).toContain(`${route}: profile Markdown renders an unresolved claim ("N/A overall grade")`);
+  });
+
   it.each([
     ["/stablecoins/dola-inverse-finance", "/stablecoin/dola-inverse-finance/"],
     ["/stablecoins/backing/algorithmic", "/stablecoins/backing/"],

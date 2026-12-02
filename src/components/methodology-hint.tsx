@@ -232,6 +232,7 @@ export function MethodologyCardActions({
 
   return (
     <div
+      data-nosnippet
       className={cn(
         "flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-border/50 pt-3 text-xs text-muted-foreground",
         className,

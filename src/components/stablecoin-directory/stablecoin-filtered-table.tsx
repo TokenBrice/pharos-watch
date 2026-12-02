@@ -188,7 +188,7 @@ export function StablecoinFilteredTable({
             </dd>
             <dd className="pharos-meta">
               {showSkeleton
-                ? "Loading cohort supply"
+                ? <span data-nosnippet>Loading cohort supply</span>
                 : cohortSummary
                   ? cohortSummary.cohortComplete
                     ? `${cohortSummary.cohortCount} active ${cohortSummary.cohortCount === 1 ? "coin" : "coins"}`
@@ -212,7 +212,7 @@ export function StablecoinFilteredTable({
             </dd>
             <dd className="pharos-meta">
               {showSkeleton
-                ? "Comparing active total"
+                ? <span data-nosnippet>Comparing active total</span>
                 : cohortSummary?.globalSharePct != null
                   ? cohortSummary.cohortComplete && cohortSummary.globalComplete
                     ? "of active market cap"
@@ -239,7 +239,7 @@ export function StablecoinFilteredTable({
             </dd>
             <dd className="pharos-meta">
               {showSkeleton || gradesLoading
-                ? "Loading safety scores"
+                ? <span data-nosnippet>Loading safety scores</span>
                 : cohortSummary && reportCardsData
                   ? `${cohortSummary.ratedCount} of ${cohortSummary.cohortCount} rated`
                   : "Grades unavailable"}
@@ -259,7 +259,7 @@ export function StablecoinFilteredTable({
             </dd>
             <dd className="pharos-meta truncate" title={cohortSummary?.top3Symbols || undefined}>
               {showSkeleton
-                ? "Checking largest coins"
+                ? <span data-nosnippet>Checking largest coins</span>
                 : cohortSummary?.top3Pct != null
                   ? cohortSummary.top3Symbols
                   : "Concentration unavailable"}

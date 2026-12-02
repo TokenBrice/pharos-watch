@@ -368,7 +368,7 @@ export function TapeForCoinTeaser({ coinId, supplyUsd = null }: TapeForCoinTease
       </div>
       {isLoading ? (
         // The skeleton pattern every module uses while it loads, not a sentence.
-        <div role="status" aria-label="Loading recent events" className="space-y-3">
+        <div data-nosnippet role="status" aria-label="Loading recent events" className="space-y-3">
           {[0, 1, 2].map((row) => (
             <div key={row} className="space-y-1.5">
               <Skeleton className="h-3 w-16" />

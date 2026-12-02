@@ -15,7 +15,7 @@ export function PageLoadingSplitHero({
   visualVariant?: ChartSkeletonVariant;
 }) {
   return (
-    <div className="pharos-card-shell grid grid-cols-1 overflow-hidden lg:grid-cols-3">
+    <div data-nosnippet className="pharos-card-shell grid grid-cols-1 overflow-hidden lg:grid-cols-3">
       <div className="space-y-5 border-b border-border/50 p-5 sm:p-6 lg:border-b-0 lg:border-r lg:p-7">
         <div className="space-y-2.5">
           <Skeleton className="h-3.5 w-28 rounded-sm" />
@@ -63,7 +63,7 @@ export function PageLoadingRowList({
   rowClassName?: string;
 }) {
   return (
-    <div className={containerClassName}>
+    <div data-nosnippet className={containerClassName}>
       <div className={headerClassName}>
         <Skeleton className={cn("h-4 rounded-sm", titleWidth)} />
         {actionWidth ? <Skeleton className={cn("h-7 rounded-full", actionWidth)} /> : null}

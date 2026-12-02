@@ -5,6 +5,8 @@ import aiSummaries from "../../data/ai-summaries.json";
 import digestsData from "../../data/digests.json";
 import { CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS } from "../../src/lib/changelog-history";
 import type { ChangelogEntry } from "@shared/types/editorial-content";
+import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
+import { formatPharosUrn } from "@shared/lib/citation/urn";
 import {
   BACKING_LABELS,
   GOVERNANCE_LABELS,
@@ -27,8 +29,12 @@ import {
 } from "@shared/lib/ai-summary-claims";
 import { stripTermMarkup } from "../../src/lib/term-markup";
 import { PUBLIC_DATASET_CURRENT_DATE } from "../../src/lib/datasets/public-dataset-current";
+import { PHAROS_DATA_LICENSE_URL } from "../../src/lib/analytics-dataset-json-ld";
+import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
-import { formatSnapshotSafetyScoreLabel, type SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
+import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
+import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
+import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {
@@ -134,6 +140,30 @@ function renderSourcesSection(coin: StablecoinMeta): string | null {
   ].join("\n\n");
 }
 
+function renderRegulatoryStanding(coin: StablecoinMeta): string | null {
+  const standing = buildRegulatoryStandingView(coin);
+  if (!standing) return null;
+  const rows = standing.regimes.map((regime) => {
+    const facts = regime.facts.map((fact) => `${fact.label}: ${fact.title ?? fact.value}`);
+    return `- **${regime.regimeLabel}:** ${[regime.status.label, regime.caption, ...facts].filter(Boolean).join(" · ")}`;
+  });
+  return ["## Regulatory standing", rows.join("\n"), standing.sources.map(renderMarkdownLink).join("\n")]
+    .filter(Boolean).join("\n\n");
+}
+
+function renderControl(coin: StablecoinMeta): string | null {
+  const rows: string[] = [];
+  if (coin.mintAuthority) {
+    const { headline, review, summary } = coin.mintAuthority;
+    rows.push(`- **Mint authority (reviewed ${review.reviewedAt}):** ${headline ?? summary}`);
+  }
+  if (coin.blacklistabilityReview) {
+    const freeze = describeFreezeControl(buildFreezeControlDescriptor(coin, getResolvedBlacklistStatus(coin.id)));
+    rows.push(`- **Freeze control:** ${freeze.sentence}.`);
+  }
+  return rows.length > 0 ? `## Control\n\n${rows.join("\n")}` : null;
+}
+
 /**
  * Public snapshot handoff for active and frozen profiles. The filename date is
  * the generated release label, not an observation clock; each file carries its
@@ -164,19 +194,17 @@ export function renderStablecoinDetail(
   const active = isActiveStablecoinMeta(coin);
   const activeTokenizedFund = active && isTokenizedFundId(id);
   const summary = summariesById[id];
+  const canonical = `https://pharos.watch${buildStablecoinUrl(id)}`;
+  const urn = formatPharosUrn("coin", id);
   const parts: string[] = [
     frontMatterBlock({
       title: activeTokenizedFund
         ? `${coin.name} (${coin.symbol}) Tokenized Fund Profile`
         : `${coin.name} (${coin.symbol}) Stablecoin Analytics`,
-      canonical: `https://pharos.watch${buildStablecoinUrl(id)}`,
-      description: activeTokenizedFund
-        ? `Build-time tokenized fund profile for ${coin.name} (${coin.symbol}). Tokenized fund — not a stablecoin; not Safety-graded. Live price, supply, reserve, and liquidity data are served by the Pharos API.`
-        : `Build-time stablecoin profile for ${coin.name} (${coin.symbol}).${
-            active
-              ? " Live price, supply, peg, liquidity, and flow data are served by the Pharos API."
-              : ""
-          }`,
+      canonical,
+      description: buildStablecoinDetailDescription(coin),
+      license: PHAROS_DATA_LICENSE_URL,
+      urn,
       ...(summary?.updatedAt ? { dateModified: summary.updatedAt } : {}),
     }),
     `# ${coin.name} (${coin.symbol})`,
@@ -189,12 +217,16 @@ export function renderStablecoinDetail(
     ].join("\n\n"),
   ];
 
-  // Lead with the dated release grade (the same source as the profile FAQ).
-  // Markdown never hydrates, so do not publish summary claims without live inputs.
-  const scoreLabel = active && !activeTokenizedFund ? formatSnapshotSafetyScoreLabel(id, release) : null;
+  // Markdown shares the FAQ's release pin. It has no admitted supply input.
+  const eligible = active && !activeTokenizedFund;
+  const assessment = eligible
+    ? release ? release.assessments[id] ?? null : getSnapshotSafetyAssessment(id)
+    : null;
+  const values = { "report-card.grade": assessment?.grade, "report-card.score": assessment?.score };
+  const scoreLabel = assessment ? formatSnapshotSafetyScoreLabel(id, release) : null;
   const gradeSentence = scoreLabel ? `${coin.symbol} held ${scoreLabel} in Pharos's scores-latest release dataset.` : null;
-  const resolvedSummary = summary?.text && hasAvailableAiSummaryClaims(summary.text, summary.claimTokens)
-    ? stripTermMarkup(resolveAiSummaryClaims(summary.text, summary.claimTokens).text)
+  const resolvedSummary = summary?.text && hasAvailableAiSummaryClaims(summary.text, summary.claimTokens, values)
+    ? stripTermMarkup(resolveAiSummaryClaims(summary.text, summary.claimTokens, values).text)
     : null;
   if (activeTokenizedFund) {
     const overview = [
@@ -206,7 +238,7 @@ export function renderStablecoinDetail(
     const overview = [
       gradeSentence,
       resolvedSummary ?? (active ? AI_SUMMARY_UNAVAILABLE_NOTICE : null),
-    ].filter(Boolean).join(" ");
+    ].filter(Boolean).join("\n\n");
     parts.push(`## Overview\n\n${overview}`);
   }
 
@@ -227,6 +259,11 @@ export function renderStablecoinDetail(
       ].join("\n"),
     );
   }
+
+  const standing = renderRegulatoryStanding(coin);
+  if (standing) parts.push(standing);
+  const control = renderControl(coin);
+  if (control) parts.push(control);
 
   if (coin.status !== "pre-launch") {
     parts.push(
@@ -268,6 +305,8 @@ export function renderStablecoinDetail(
     parts.push(renderPublicSnapshotsSection(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE));
   }
 
+  const citationLabel = escapeMarkdownLinkLabel(`${coin.name} (${coin.symbol})`);
+  parts.push(`**Cite as:** Pharos Watch, [${citationLabel}](${canonical}), \`${urn}\`.`);
   return `${parts.join("\n\n")}\n`;
 }
 

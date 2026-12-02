@@ -59,6 +59,7 @@ export function HomeMarketStateLine({ nowMs }: { nowMs?: number }): React.JSX.El
 
   return (
     <div
+      data-nosnippet
       role="group"
       aria-label="Market state right now"
       className="flex min-h-12 flex-wrap content-start items-baseline gap-x-3 gap-y-1 text-sm text-muted-foreground sm:min-h-0"

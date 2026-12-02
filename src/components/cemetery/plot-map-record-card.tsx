@@ -93,7 +93,8 @@ export function PlotMapRecordCard({ row, editorialTitle, flowers, onLeaveFlower,
       </dl>
       {preview ? (
         <p className={styles.cardHint}>
-          Click to pin the full obituary.{flowerLine ? <span className={styles.cardCount}> {flowerLine}</span> : null}
+          <span data-nosnippet>Click to pin the full obituary.</span>
+          {flowerLine ? <span className={styles.cardCount}> {flowerLine}</span> : null}
         </p>
       ) : (
         <>

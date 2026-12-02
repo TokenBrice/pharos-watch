@@ -98,6 +98,7 @@ export interface MintAuthorityDetailIncidentViewModel {
 export interface MintAuthorityDetailScoreViewModel {
   /** Missing publication is unavailable, not a settled NR component. */
   publicationAvailable: boolean;
+  publicationPending?: boolean;
   score: number | null;
   scoreLabel: string;
   compactLabel: string;
@@ -373,6 +374,7 @@ function buildMintAuthorityScoreViewModel(
   const missingLabel = publicationPending ? "Loading" : "Unavailable";
   return {
     publicationAvailable,
+    publicationPending,
     score: display.score,
     scoreLabel: publicationAvailable ? display.scoreLabel : missingLabel,
     compactLabel: publicationAvailable

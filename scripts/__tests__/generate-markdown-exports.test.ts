@@ -39,6 +39,9 @@ const claimedSummary: StablecoinAiSummary = {
   title: "Summary", text: "Holds a {{grade}} grade.", updatedAt: "2026-09-01",
   claimTokens: [{ token: "grade", placeholder: "{{grade}}", source: "report-card.grade", factsAsOf: "2026-09-01" }],
 };
+const supplyClaim = {
+  token: "supplyUsd", placeholder: "{{supplyUsd}}", source: "stablecoin.circulating-usd", factsAsOf: "2026-09-01",
+} as const;
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -124,29 +127,38 @@ describe("stablecoin markdown", () => {
     expect(md).not.toContain("## Public snapshots");
   });
 
-  it("withholds registered live claims instead of asserting unavailable grades", () => {
-    const md = renderStablecoinDetail("xsgd-straitsx", { "xsgd-straitsx": claimedSummary });
+  it.each(["unrated", "mixed", "supply-only"])("withholds %s claims with an unavailable input", (kind) => {
+    const id = "usdt-tether";
+    const summary = kind === "unrated" ? claimedSummary : {
+      ...claimedSummary, text: kind === "mixed" ? "Holds a {{grade}} grade and {{supplyUsd}} in circulation." : "{{supplyUsd}} in circulation.",
+      claimTokens: [...(kind === "mixed" ? claimedSummary.claimTokens! : []), supplyClaim],
+    };
+    const release = kind === "unrated" ? { ...MARKDOWN_FIXTURE_RELEASE, assessments: {} } : MARKDOWN_FIXTURE_RELEASE;
+    const md = renderStablecoinDetail(id, { [id]: summary }, release);
     expect(md).toContain("The current Safety Score and live assessment are available on the interactive page.");
-    expect(md).not.toContain("Holds a N/A grade.");
-    expect(md).not.toContain("{{grade}}");
+    expect(md).not.toMatch(/Holds|in circulation|\{\{/);
   });
 
-  it("uses tokenized-fund framing and suppresses live Safety Score notices for active funds and frozen archives", () => {
-    for (const id of ["buidl-blackrock", "eutbl-spiko"] as const) {
-      const md = renderStablecoinDetail(id, { [id]: claimedSummary }, MARKDOWN_FIXTURE_RELEASE);
-      expect(md).toContain("Tokenized Fund Profile");
-      expect(md).toContain("Build-time tokenized fund profile");
-      expect(md).toContain("Tokenized fund — not a stablecoin; not Safety-graded");
-      expect(md).not.toContain("Stablecoin Analytics");
-      expect(md).not.toContain("Build-time stablecoin profile");
-      expect(md).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
-      expect(md).not.toContain("{{grade}}");
-    }
+  it.each([
+    ["buidl-blackrock", "Tokenized fund — not a stablecoin; not Safety-graded"],
+    ["fpi-frax", "frozen Pharos archive"],
+    ["wusd-worldwide", "## Listing Status"],
+  ])("ignores a pinned grade for %s", (id, identity) => {
+    const release = { ...MARKDOWN_FIXTURE_RELEASE, assessments: { [id]: MARKDOWN_FIXTURE_RELEASE.assessments["usdt-tether"] } };
+    const md = renderStablecoinDetail(id, { [id]: claimedSummary }, release);
+    expect(md).toContain(identity);
+    expect(md).not.toMatch(/Holds|Safety Score A|available on the interactive page|\{\{grade\}\}/);
+  });
 
-    const frozenMd = renderStablecoinDetail("fpi-frax", { "fpi-frax": claimedSummary }, MARKDOWN_FIXTURE_RELEASE);
-    expect(frozenMd).toContain("Stablecoin Analytics");
-    expect(frozenMd).toContain("frozen Pharos archive");
-    expect(frozenMd).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
+  it("uses the release score while retaining the editorial date", () => {
+    const md = renderStablecoinDetail("usdt-tether", { "usdt-tether": {
+      ...claimedSummary, text: "Its report card scores {{score}}/100.",
+      claimTokens: [{ token: "score", placeholder: "{{score}}", source: "report-card.score", factsAsOf: "2026-09-01" }],
+    } }, MARKDOWN_FIXTURE_RELEASE);
+    expect(md).toContain('dateModified: "2026-09-01"');
+    expect(md).toMatch(/Safety Score A \(83\/100\) as of 2026-10-22[^\n]+\n\nIts report card scores 83\/100/);
+    expect(md).toContain("## Regulatory standing");
+    expect(md).toContain("## Control");
   });
 
   it.each(["usdt-tether", "usdc-circle"] as const)("puts Quick answers and reviewed Sources before Contracts for %s", (id) => {

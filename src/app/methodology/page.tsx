@@ -138,7 +138,9 @@ export default function MethodologyPage() {
               <p className="pharos-label">Reader guide</p>
               <p className="text-sm text-foreground">{READER_GUIDE_COPY}</p>
             </div>
-            <MethodologyModeToggle />
+            <div data-nosnippet>
+              <MethodologyModeToggle />
+            </div>
           </div>
         </div>
       </div>
@@ -178,7 +180,9 @@ export default function MethodologyPage() {
             <p className="pharos-label">Reader guide</p>
             <p className="text-sm text-foreground">{READER_GUIDE_COPY}</p>
           </div>
-          <MethodologyModeToggle className="w-full justify-between" />
+          <div data-nosnippet>
+            <MethodologyModeToggle className="w-full justify-between" />
+          </div>
           <p className="text-xs leading-relaxed text-muted-foreground">
             Page rhythm: <span className="text-foreground">summary</span>, quick facts, worked example, technical
             notes.
@@ -280,7 +284,7 @@ export default function MethodologyPage() {
         rightSlot={
           // A hairline separates the mode controls from the scrolling pills so a
           // clipped last pill fades out instead of butting into "Show inputs".
-          <div className="flex items-center gap-2 border-l border-border/60 pl-2 sm:gap-3 sm:pl-3">
+          <div data-nosnippet className="flex items-center gap-2 border-l border-border/60 pl-2 sm:gap-3 sm:pl-3">
             <ShowYourWorkToggle className="pharos-control-pill pharos-focus-ring hidden min-h-9 md:inline-flex" />
             <MethodologyModeToggle compact />
           </div>
