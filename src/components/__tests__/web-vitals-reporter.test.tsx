@@ -46,7 +46,37 @@ describe("WebVitalsReporter", () => {
     expect(window.gtag).not.toHaveBeenCalled();
   });
 
+  it("attributes late document and soft vitals to their measured routes and BFCache vitals to the restore", () => {
+    const origin = window.location.origin;
+    window.history.replaceState(null, "", "/?private=landing#hash");
+    pathnameMock.mockReturnValue("/");
+    const gtag = vi.fn();
+    window.gtag = gtag;
+    const view = render(<WebVitalsReporter />);
+    const report = reportCallbacks[0];
+    window.history.replaceState(null, "", "/safety-scores/?private=soft#hash");
+    pathnameMock.mockReturnValue("/safety-scores/");
+    view.rerender(<WebVitalsReporter />);
+    report({ name: "CLS", value: 0.05, id: "cls" });
+    report({ name: "INP", value: 123, id: "inp", navigationType: "navigate", rating: "good" });
+    window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+    window.history.replaceState(null, "", "/yield/");
+    report({ name: "LCP", value: 1234, id: "soft", navigationType: "soft-navigation",
+      navigationURL: `${origin}/safety-scores/?private=measured#hash` });
+    report({ name: "CLS", value: 0.01, id: "restore", navigationType: "back-forward-cache",
+      navigationURL: `${origin}/` });
+    report({ name: "INP", value: 45, id: "private", navigationType: "soft-navigation",
+      navigationURL: `${origin}/admin/crons/` });
+
+    expect(reportCallbacks[1]).toBe(report);
+    expect(gtag.mock.calls.map(([, , event]) => [event.id, event.page_location, event.rating])).toEqual([
+      ["cls", `${origin}/`, "unknown"], ["inp", `${origin}/`, "good"],
+      ["soft", `${origin}/safety-scores/`, "unknown"], ["restore", `${origin}/safety-scores/`, "unknown"],
+    ]);
+  });
+
   it("does not send Web Vitals from the embedded Telegram Mini App", () => {
+    window.history.replaceState(null, "", "/pharoswatchbot/app/");
     pathnameMock.mockReturnValue("/pharoswatchbot/app/");
     const gtag = vi.fn();
     window.gtag = gtag;

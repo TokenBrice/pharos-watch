@@ -2,12 +2,16 @@
 
 import { spawn } from "node:child_process";
 import { appendFileSync, existsSync } from "node:fs";
-import { mkdir, readFile } from "node:fs/promises";
+import { mkdir, readFile, rm } from "node:fs/promises";
 import path from "node:path";
 import process from "node:process";
 import type { Server } from "node:http";
+import { chromium } from "playwright";
+import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { toSiteDataPath } from "@shared/lib/site-data-lane";
+import { SAFETY_MAP_TEASER_MOBILE_WIDTH } from "@shared/lib/safety-map-artifacts";
 import { createStaticExportServer } from "./serve-static-export";
-import { isDirectRun, resolveStaticExportPort } from "../lib/smoke-runtime.mjs";
+import { isDirectRun, launchChromiumBrowser, resolveStaticExportPort } from "../lib/smoke-runtime.mjs";
 
 const OUT_DIR = path.resolve("out");
 const DEFAULT_HOST = "127.0.0.1";
@@ -17,6 +21,11 @@ const DEFAULT_FORM_FACTOR = "mobile";
 // Keep Lighthouse out of the default install because this is an advisory local
 // probe; the pinned npx package makes the runtime-download tradeoff explicit.
 const LIGHTHOUSE_PACKAGE = process.env.LIGHTHOUSE_PACKAGE?.trim() || "lighthouse@13.3.0";
+const MAP_IMAGE = "/safety-scores/map.webp";
+const MOBILE_MAP_IMAGE = `${MAP_IMAGE}?w=${SAFETY_MAP_TEASER_MOBILE_WIDTH}`;
+const MAP_FALLBACK = "/safety-scores/map.png";
+const MAP_IMAGES = [MAP_IMAGE, MOBILE_MAP_IMAGE, MAP_FALLBACK];
+const REPLAY_FIXTURES = new URL("./lighthouse-replay/safety-scores/", import.meta.url);
 const ENV_FILE = path.resolve(".env.local");
 const LIGHTHOUSE_CHILD_ENV_ALLOWLIST = [
   "CHROME_PATH",
@@ -50,8 +59,39 @@ interface LighthouseOptions {
   url: string;
 }
 
+interface LighthouseNode {
+  type?: string;
+  selector?: string;
+  snippet?: string;
+}
+
+interface LighthouseAuditItem extends LighthouseNode {
+  node?: LighthouseNode;
+  url?: string;
+  statusCode?: number;
+  finished?: boolean;
+  mimeType?: string;
+  resourceSize?: number;
+  observedLargestContentfulPaintTs?: number;
+}
+
+interface LighthouseAudit {
+  displayValue?: string;
+  numericValue?: number;
+  details?: { items?: LighthouseAuditItem[] };
+}
+
+interface LcpTraceEvent {
+  name: string;
+  ts: number;
+  args?: {
+    frame?: string;
+    data?: { nodeId?: number; nodeName?: string; type?: string; DOMNodeId?: number; imageUrl?: string };
+  };
+}
+
 interface LighthouseReport {
-  audits: Record<string, { displayValue?: string }>;
+  audits: Record<string, LighthouseAudit>;
   categories: { performance: { score?: number | null } };
 }
 
@@ -189,8 +229,59 @@ function runCommand(command: string, args: string[]): Promise<number> {
   });
 }
 
-function auditDisplayValue(audit: { displayValue?: string } | undefined): string {
-  return audit?.displayValue ?? "n/a";
+export async function loadSafetyScoresReplay() {
+  const fixtures = new Map([
+    [MOBILE_MAP_IMAGE, "map-400.webp"],
+    [MAP_IMAGE, "map.webp"],
+    [MAP_FALLBACK, "map.png"],
+    [API_PATHS.reportCardsV9Table(), "v9-table.json"],
+    [API_PATHS.stablecoins(), "stablecoins.json"],
+    [API_PATHS.homepageSnapshot(), "homepage-snapshot.json"],
+  ]);
+  const replay = new Map<string, { file: Buffer; filePath: string }>();
+  await Promise.all([...fixtures].map(async ([url, filePath]) => {
+    const fixture = { file: await readFile(new URL(filePath, REPLAY_FIXTURES)), filePath };
+    replay.set(url, fixture);
+    if (url.startsWith("/api/")) replay.set(toSiteDataPath(url), fixture);
+  }));
+  return replay;
+}
+
+export function assertHeroRequest(report: LighthouseReport, targetUrl: string, formFactor: string) {
+  const expected = new URL(formFactor === "mobile" ? MOBILE_MAP_IMAGE : MAP_IMAGE, targetUrl).href;
+  const allowed = MAP_IMAGES.map((image) => new URL(image, targetUrl).href);
+  const requests = report.audits["network-requests"]?.details?.items ?? [];
+  for (const request of requests) {
+    if (!request.url || !allowed.includes(request.url)) continue;
+    if (request.statusCode !== 200 || !request.finished || !request.resourceSize || !request.mimeType?.startsWith("image/")) {
+      throw new Error(`Safety Scores hero media failed in Lighthouse: ${request.url} (HTTP ${request.statusCode ?? "unknown"})`);
+    }
+  }
+  if (!requests.some((request) => request.url === expected)) {
+    throw new Error(`Safety Scores hero media was not requested by Lighthouse: ${expected}`);
+  }
+  return expected;
+}
+
+async function verifyHeroDecode(targetUrl: string, formFactor: string, expected: string) {
+  const browser = process.env.CHROME_PATH
+    ? await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true })
+    : await launchChromiumBrowser(chromium);
+  try {
+    const viewport = formFactor === "mobile" ? { width: 412, height: 915 } : { width: 1350, height: 940 };
+    const page = await browser.newPage({ viewport, isMobile: formFactor === "mobile" });
+    await page.goto(targetUrl, { waitUntil: "load", timeout: 30_000 });
+    const image = page.locator('a[href="/safety-scores/map/"] img').first();
+    const decoded = await image.evaluate(async (img: HTMLImageElement) => {
+      await img.decode();
+      return { src: img.currentSrc, width: img.naturalWidth };
+    }, undefined, { timeout: 5_000 });
+    if (decoded.src !== expected || decoded.width <= 0) {
+      throw new Error(`Safety Scores hero decoded ${decoded.src || "no source"} instead of ${expected}`);
+    }
+  } finally {
+    await browser.close();
+  }
 }
 
 function buildScreenEmulationArgs(formFactor: string): string[] {
@@ -211,11 +302,13 @@ export function buildLighthouseArgs({
   reportBase,
   targetUrl,
   throttlingMethod,
+  saveTrace = false,
 }: {
   formFactor: string;
   reportBase: string;
   targetUrl: string;
   throttlingMethod: string;
+  saveTrace?: boolean;
 }): string[] {
   const deviceArgs =
     formFactor === "desktop"
@@ -230,11 +323,33 @@ export function buildLighthouseArgs({
     "--output=json",
     "--output=html",
     `--output-path=${reportBase}`,
+    ...(saveTrace ? ["--save-assets"] : []),
     ...deviceArgs,
     `--throttling-method=${throttlingMethod}`,
     "--chrome-flags=--headless=new --no-sandbox",
     "--quiet",
   ];
+}
+
+export function lcpElement(report: LighthouseReport, trace: readonly LcpTraceEvent[] = []): string {
+  const audits = report.audits;
+  const lcpItems = audits["lcp-breakdown-insight"]?.details?.items
+    ?? audits["largest-contentful-paint-element"]?.details?.items ?? [];
+  const item = lcpItems.find((entry) => entry.type === "node" || entry.node);
+  const node = item?.node ?? item;
+  if (node?.selector || node?.snippet) return node.selector || node.snippet!;
+
+  // A handoff can remove the winning node before Lighthouse resolves its selector.
+  const timestamp = audits.metrics?.details?.items?.[0]?.observedLargestContentfulPaintTs;
+  const winner = trace.find((event) => event.name === "largestContentfulPaint::Candidate" && event.ts === timestamp);
+  const data = winner?.args?.data;
+  if (!data) return "unknown";
+  const image = data.nodeId === undefined ? undefined : trace.findLast((event) =>
+    event.name === "LargestImagePaint::Candidate" && event.ts <= winner.ts
+    && event.args?.frame === winner.args?.frame && event.args?.data?.DOMNodeId === data.nodeId);
+  const source = image?.args?.data?.imageUrl;
+  const label = data.nodeName || data.type || "element";
+  return source ? `${label} (${source})` : `${label} (trace node ${data.nodeId ?? "unknown"})`;
 }
 
 export function printScoreSummary(
@@ -243,37 +358,51 @@ export function printScoreSummary(
   threshold: number,
   throttlingMethod: string,
   formFactor: string,
+  hero?: string,
+  winningLcp = lcpElement(report),
 ): void {
-  const score = Math.round((report.categories.performance.score ?? 0) * 100);
+  const rawScore = report.categories.performance.score;
+  const score = Number.isFinite(rawScore) && rawScore != null ? Math.round(rawScore * 100) : null;
   const audits = report.audits;
+  const measure = (label: string, id: string, budget?: number) => {
+    const audit = audits[id];
+    const value = audit?.numericValue;
+    const verdict = budget === undefined ? "—" : value === undefined || !Number.isFinite(value) ? "unknown"
+      : value <= budget ? `pass (≤ ${budget})` : `fail (≤ ${budget})`;
+    return [label, audit?.displayValue ?? (value === undefined ? "unknown" : String(value)), verdict];
+  };
   const summary = [
-    ["Score", `${score}`],
-    ["FCP", auditDisplayValue(audits["first-contentful-paint"])],
-    ["LCP", auditDisplayValue(audits["largest-contentful-paint"])],
-    ["Speed Index", auditDisplayValue(audits["speed-index"])],
-    ["TBT", auditDisplayValue(audits["total-blocking-time"])],
-    ["CLS", auditDisplayValue(audits["cumulative-layout-shift"])],
+    ["Score", score === null ? "unknown" : String(score), score === null ? "unknown" : score >= threshold ? "pass" : "fail"],
+    measure("FCP", "first-contentful-paint"),
+    measure("LCP", "largest-contentful-paint", 2500),
+    ["LCP element", winningLcp, "—"],
+    measure("Speed Index", "speed-index"),
+    measure("TBT", "total-blocking-time", formFactor === "desktop" ? 150 : 200),
+    measure("CLS", "cumulative-layout-shift", 0.10),
   ];
+  if (hero) summary.push(["Safety Scores hero", hero, "—"]);
 
   console.log("\n[lighthouse-static] Performance summary");
   console.log(`[lighthouse-static] Form factor: ${formFactor}`);
   console.log(`[lighthouse-static] Throttling: ${throttlingMethod}`);
-  for (const [label, value] of summary) {
-    console.log(`[lighthouse-static] ${label}: ${value}`);
+  for (const [label, value, verdict] of summary) {
+    console.log(`[lighthouse-static] ${label}: ${value} | ${verdict}`);
   }
   console.log(`[lighthouse-static] Report: ${reportPath}`);
   if (process.env.GITHUB_STEP_SUMMARY) {
+    const cell = (value: string) => value.replace(/[|<>\r\n]/g, (char) => `&#${char.charCodeAt(0)};`);
     appendFileSync(process.env.GITHUB_STEP_SUMMARY, [
       `\n### Lighthouse: ${reportPath}`,
       `Form factor: ${formFactor}; throttling: ${throttlingMethod}; score threshold: ${threshold}.`,
       "",
-      "| Metric | Measured |",
-      "| --- | --- |",
-      ...summary.map(([label, value]) => `| ${label} | ${value} |`),
+      "| Metric | Measured | Verdict |",
+      "| --- | --- | --- |",
+      ...summary.map((row) => `| ${row.map(cell).join(" | ")} |`),
       "",
     ].join("\n"));
   }
 
+  if (score === null) throw new Error("Lighthouse performance score is unavailable");
   if (score < threshold) {
     throw new Error(`Lighthouse performance score ${score} is below threshold ${threshold}`);
   }
@@ -296,29 +425,33 @@ async function main() {
   const route = normalizeRoute(options.route);
   let server: Server | null = null;
   let targetUrl = options.url;
-
-  if (!targetUrl) {
-    const host = process.env.STATIC_EXPORT_HOST?.trim() || DEFAULT_HOST;
-    const port = await resolveStaticExportPort(host, {
-      allocationErrorMessage: "Could not allocate local Lighthouse port",
-    });
-    const app = createStaticExportServer({ host, port, rootDir: OUT_DIR });
-    server = app.server;
-    await app.listen();
-    targetUrl = new URL(route, buildBaseUrl(host, port)).toString();
-    await waitForReady(targetUrl);
-    console.log(`[lighthouse-static] Serving static export at ${buildBaseUrl(host, port)}`);
-  }
-
-  const reportBase = path.join(outputDir, `${timestampSlug()}-${options.formFactor}-${routeSlug(route)}`);
-  const lighthouseArgs = buildLighthouseArgs({
-    formFactor: options.formFactor,
-    reportBase,
-    targetUrl,
-    throttlingMethod: options.throttlingMethod,
-  });
+  const safetyScoresAudit = (targetUrl ? new URL(targetUrl).pathname : route).replace(/\/$/, "") === "/safety-scores";
 
   try {
+    if (!targetUrl) {
+      const host = process.env.STATIC_EXPORT_HOST?.trim() || DEFAULT_HOST;
+      const port = await resolveStaticExportPort(host, {
+        allocationErrorMessage: "Could not allocate local Lighthouse port",
+      });
+      const app = createStaticExportServer({
+        host, port, rootDir: OUT_DIR,
+        lighthouseReplay: safetyScoresAudit ? await loadSafetyScoresReplay() : undefined,
+      });
+      server = await app.listen();
+      targetUrl = new URL(route, buildBaseUrl(host, port)).toString();
+      await waitForReady(targetUrl);
+      console.log(`[lighthouse-static] Serving static export at ${buildBaseUrl(host, port)}`);
+    }
+
+    const reportBase = path.join(outputDir, `${timestampSlug()}-${options.formFactor}-${routeSlug(route)}`);
+    const lighthouseArgs = buildLighthouseArgs({
+      formFactor: options.formFactor,
+      reportBase,
+      targetUrl,
+      throttlingMethod: options.throttlingMethod,
+      saveTrace: safetyScoresAudit,
+    });
+
     console.log(`[lighthouse-static] Auditing ${targetUrl} (${options.formFactor}, threshold ${options.threshold})`);
     const code = await runCommand("npx", lighthouseArgs);
     if (code !== 0) {
@@ -327,11 +460,37 @@ async function main() {
 
     const jsonPath = `${reportBase}.report.json`;
     const report = JSON.parse(await readFile(jsonPath, "utf8")) as LighthouseReport;
-    printScoreSummary(report, jsonPath, options.threshold, options.throttlingMethod, options.formFactor);
+    let winningLcp = lcpElement(report);
+    if (safetyScoresAudit) {
+      const tracePath = `${reportBase}-0.trace.json`;
+      try {
+        if (winningLcp === "unknown") {
+          const { traceEvents } = JSON.parse(await readFile(tracePath, "utf8")) as { traceEvents: LcpTraceEvent[] };
+          winningLcp = lcpElement(report, traceEvents);
+        }
+      } finally {
+        await Promise.all([rm(tracePath, { force: true }), rm(`${reportBase}-0.devtoolslog.json`, { force: true })]);
+      }
+    }
+    let hero: string | undefined;
+    let heroError: unknown;
+    if (safetyScoresAudit) {
+      try {
+        const expected = assertHeroRequest(report, targetUrl, options.formFactor);
+        await verifyHeroDecode(targetUrl, options.formFactor, expected);
+        hero = `decoded ${new URL(expected).pathname}${new URL(expected).search}`;
+      } catch (error) {
+        heroError = error;
+        hero = error instanceof Error ? error.message : String(error);
+      }
+    }
+    printScoreSummary(report, jsonPath, options.threshold, options.throttlingMethod, options.formFactor, hero, winningLcp);
+    if (heroError) throw heroError;
   } finally {
-    if (server) {
+    const runningServer = server;
+    if (runningServer) {
       await new Promise<void>((resolve, reject) => {
-        server.close((error) => {
+        runningServer.close((error) => {
           if (error) reject(error);
           else resolve();
         });

@@ -32,6 +32,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".xml": "application/xml; charset=utf-8",
 };
@@ -279,12 +280,14 @@ export function createStaticExportServer({
   host = process.env.STATIC_EXPORT_HOST ?? "127.0.0.1",
   port = Number.parseInt(process.env.STATIC_EXPORT_PORT ?? "4173", 10),
   rootDir = path.resolve(process.cwd(), process.env.STATIC_EXPORT_ROOT ?? "out"),
+  lighthouseReplay,
 }: {
   apiBaseUrl?: string;
   siteApiBaseUrl?: string;
   host?: string;
   port?: number;
   rootDir?: string;
+  lighthouseReplay?: ReadonlyMap<string, { file: Buffer; filePath: string }>;
 } = {}) {
   const normalizedRoot = path.resolve(rootDir);
   const server = createServer(async (req, res) => {
@@ -300,6 +303,17 @@ export function createStaticExportServer({
     const isNestedApiPath = requestUrl.pathname.startsWith("/api/") && requestUrl.pathname !== "/api/";
     const isSiteDataPath = requestUrl.pathname.startsWith("/_site-data/");
     const canServeStaticMethod = method === "GET" || method === "HEAD";
+
+    if (lighthouseReplay && (isNestedApiPath || isSiteDataPath || /^\/safety-scores\/map\.(webp|png)$/.test(requestUrl.pathname))) {
+      const fixture = canServeStaticMethod && lighthouseReplay.get(requestUrl.pathname + requestUrl.search);
+      if (fixture) {
+        await sendStaticExportFile(req, res, method, fixture, requestUrl.pathname);
+      } else {
+        res.writeHead(canServeStaticMethod ? 404 : 405);
+        res.end();
+      }
+      return;
+    }
 
     if (isNestedApiPath && canServeStaticMethod) {
       try {

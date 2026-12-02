@@ -2,11 +2,20 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type { AddressInfo } from "node:net";
+import sharp from "sharp";
+import { HomepageSnapshotSchema } from "@shared/types/homepage";
+import { ReportCardsV9TableResponseSchema } from "@shared/types/report-cards-v9-projections";
+import { StablecoinListResponseSchema } from "@shared/types/supply";
 
 import {
+  assertHeroRequest,
   createLighthouseChildEnv,
+  loadSafetyScoresReplay,
+  lcpElement,
   printScoreSummary,
 } from "../maintenance/lighthouse-static-export";
+import { createStaticExportServer } from "../maintenance/serve-static-export";
 
 describe("createLighthouseChildEnv", () => {
   it("passes only runtime essentials to npx and omits loaded secrets", () => {
@@ -39,10 +48,77 @@ describe("Lighthouse step summary", () => {
     vi.stubEnv("GITHUB_STEP_SUMMARY", summary);
     expect(() => printScoreSummary({
       categories: { performance: { score: 0.6 } },
-      audits: { "largest-contentful-paint": { displayValue: "4.2 s" } },
+      audits: {
+        "largest-contentful-paint": { displayValue: "4.2 s", numericValue: 4200 },
+        "lcp-breakdown-insight": { details: { items: [{ type: "node", selector: "picture > img" }] } },
+        "total-blocking-time": { displayValue: "150 ms", numericValue: 150 },
+      },
     }, "/stablecoin/usdc-circle/", 70, "devtools", "mobile")).toThrow("score 60 is below threshold 70");
     expect(readFileSync(summary, "utf8")).toContain("| Score | 60 |");
-    expect(readFileSync(summary, "utf8")).toContain("| LCP | 4.2 s |");
+    expect(readFileSync(summary, "utf8")).toContain("| LCP | 4.2 s | fail (≤ 2500) |");
+    expect(readFileSync(summary, "utf8")).toContain("picture &#62; img");
+    expect(readFileSync(summary, "utf8")).toContain("| TBT | 150 ms | pass (≤ 200) |");
+    expect(readFileSync(summary, "utf8")).toContain("| CLS | unknown | unknown |");
     expect(readFileSync(summary, "utf8")).toContain("score threshold: 70");
+  });
+});
+
+describe("Safety Scores Lighthouse replay", () => {
+  it("serves only admitted API shapes and the three realistic map images", async () => {
+    const app = createStaticExportServer({ port: 0, lighthouseReplay: await loadSafetyScoresReplay(),
+      apiBaseUrl: "http://127.0.0.1:1", siteApiBaseUrl: "http://127.0.0.1:1" });
+    const server = await app.listen();
+    const base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    try {
+      for (const [path, format, width, height, minimumBytes] of [
+        ["/safety-scores/map.webp?w=400", "webp", 400, 225, 10_000],
+        ["/safety-scores/map.webp", "webp", 800, 450, 35_000],
+        ["/safety-scores/map.png", "png", 3200, 1800, 1_000_000],
+      ] as const) {
+        const response = await fetch(base + path);
+        expect(response.status).toBe(200);
+        expect(response.headers.get("content-type")).toBe(`image/${format}`);
+        const buffer = Buffer.from(await response.arrayBuffer());
+        expect(buffer.length).toBeGreaterThan(minimumBytes);
+        expect((await sharp(buffer).raw().toBuffer({ resolveWithObject: true })).info).toMatchObject({ width, height });
+      }
+      for (const [path, schema] of [
+        ["/api/report-cards/v9-table", ReportCardsV9TableResponseSchema],
+        ["/_site-data/stablecoins", StablecoinListResponseSchema],
+        ["/_site-data/homepage-snapshot", HomepageSnapshotSchema],
+      ] as const) {
+        const response = await fetch(base + path);
+        expect(response.status).toBe(200);
+        expect(schema.safeParse(await response.json()).success).toBe(true);
+      }
+      for (const path of ["/safety-scores/map.webp?w=800", "/api/report-cards/v9-table?raw=1", "/_site-data/health"]) {
+        expect((await fetch(base + path)).status).toBe(404);
+      }
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
+  it("uses the measured trace candidate when the original LCP node was removed", () => {
+    const report = { categories: { performance: { score: 1 } },
+      audits: { metrics: { details: { items: [{ observedLargestContentfulPaintTs: 200 }] } } } };
+    expect(lcpElement(report, [
+      { name: "LargestImagePaint::Candidate", ts: 199, args: { frame: "main", data: { DOMNodeId: 12, imageUrl: "/safety-scores/map.webp?w=400" } } },
+      { name: "largestContentfulPaint::Candidate", ts: 200, args: { frame: "main", data: { nodeId: 12, nodeName: "IMG" } } },
+      { name: "largestContentfulPaint::Candidate", ts: 210, args: { frame: "other", data: { nodeId: 19, nodeName: "P" } } },
+    ])).toBe("IMG (/safety-scores/map.webp?w=400)");
+  });
+
+  it("requires a complete image response for the form factor and fails on a fallback after a 404", () => {
+    const page = "http://localhost:4173/safety-scores/";
+    const url = "http://localhost:4173/safety-scores/map.webp?w=400";
+    const request = { url, statusCode: 200, finished: true, resourceSize: 12_896, mimeType: "image/webp" };
+    const report = { categories: { performance: { score: 1 } },
+      audits: { "network-requests": { details: { items: [request] } } } };
+    expect(assertHeroRequest(report, page, "mobile")).toBe(url);
+    expect(() => assertHeroRequest(report, page, "desktop")).toThrow("was not requested");
+    request.statusCode = 404;
+    report.audits["network-requests"].details.items.push({ ...request, url: url.replace("map.webp?w=400", "map.png"), statusCode: 200 });
+    expect(() => assertHeroRequest(report, page, "mobile")).toThrow("HTTP 404");
   });
 });
