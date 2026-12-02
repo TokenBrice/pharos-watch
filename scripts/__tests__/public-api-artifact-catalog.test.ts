@@ -8,6 +8,7 @@ import {
 
 const FORBIDDEN_ARTIFACT_PATHS = [
   "/api/donor-key-claims",
+  "/api/key-pickup/redeem",
   "/api/feedback",
   "/api/api-keys",
   "/api/stablecoin-detail-snapshot-inputs",

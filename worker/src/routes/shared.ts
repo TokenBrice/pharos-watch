@@ -88,6 +88,8 @@ export interface RouteDependencyFieldMap {
   coingeckoApiKey: CoingeckoRouteFields;
   dwellirBudgetEnv: DwellirBudgetRouteFields;
   donorKeyClaimRateLimit: DonorKeyClaimRouteFields;
+  keyPickupRateLimit: { keyPickupRateLimit: RateLimit | undefined };
+  emailSender: { emailSender: SendEmail | undefined };
   feedbackEnv: FeedbackRouteFields;
   workerStatusConfig: WorkerStatusConfigRouteFields;
   workerVersion: WorkerVersionRouteFields;

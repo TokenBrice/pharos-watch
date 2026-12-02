@@ -31,6 +31,8 @@ Canonical binding ownership now lives in `shared/lib/env-contract.ts`; the worke
 | `TELEGRAM_MINI_APP_SESSION_SOURCE_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare per-source pre-authentication rate limiter for Telegram Mini App session requests. |
 | `TELEGRAM_MINI_APP_MUTATION_SOURCE_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare per-source pre-authentication rate limiter for Telegram Mini App mutation requests. |
 | `DONOR_KEY_CLAIM_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare per-client-network rate limiter for anonymous supporter (donor) API key claims, checked before the request body is read. |
+| `KEY_PICKUP_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare per-client-network rate limiter for API key email pickup, checked before the request body is read. |
+| `SEND_EMAIL` | `SendEmail` | required | - | - | Cloudflare Email Service sender for operator-initiated API key pickup emails. |
 | `SAFETY_GRADES_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare per-source rate limiter for public safety grades, dependency graph, dependency scenarios, and site-data public status history, checked before reads. |
 | `OG_IMAGE_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare per-client-network rate limiter for anonymous GET /api/og/* renders on the public API host (120 per 60 seconds); a missing or failing binding serves OG images normally and logs once per isolate. |
 | `API_KEY_LOOKUP_RATE_LIMIT` | `RateLimit` | required | - | - | Cloudflare client-network limiter charged after invalid well-formed API credentials (300 per 60 seconds); local rejection memos block uncached prefixes before D1 until the minute ends. Valid credentials are uncharged; missing or failing binding warns and proceeds. |

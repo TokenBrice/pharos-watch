@@ -168,3 +168,109 @@ export interface ApiKeyCreateResponse extends ApiKeyMutationResponse {
 export interface ApiKeyRotateResponse extends ApiKeyMutationResponse {
   token: string;
 }
+
+export const ApiKeyEmailDeliveryPurposeSchema = z.enum(["issue", "rotate"]);
+export type ApiKeyEmailDeliveryPurpose = z.infer<typeof ApiKeyEmailDeliveryPurposeSchema>;
+
+export const ApiKeyEmailDeliveryStatusSchema = z.enum(["pending", "redeemed", "expired", "revoked", "stale"]);
+export type ApiKeyEmailDeliveryStatus = z.infer<typeof ApiKeyEmailDeliveryStatusSchema>;
+
+export const ApiKeyEmailDeliveryRevokeReasonSchema = z.enum(["operator", "send_failed", "superseded", "stale"]);
+export type ApiKeyEmailDeliveryRevokeReason = z.infer<typeof ApiKeyEmailDeliveryRevokeReasonSchema>;
+
+const DeliveryIdSchema = z.string().regex(/^[0-9a-f]{32}$/);
+const ApiKeyIdSchema = z.number().int().positive();
+
+export const ApiKeyEmailDeliverySummarySchema = z.object({
+  id: DeliveryIdSchema,
+  purpose: ApiKeyEmailDeliveryPurposeSchema,
+  status: ApiKeyEmailDeliveryStatusSchema,
+  email: z.string(),
+  keyName: z.string(),
+  plan: ApiKeyPlanSchema,
+  apiKeyId: ApiKeyIdSchema.nullable(),
+  expectedKeyPrefix: z.string().nullable(),
+  createdBy: z.string(),
+  providerMessageId: z.string().nullable(),
+  expiresAt: z.number(),
+  redeemedAt: z.number().nullable(),
+  redeemedKeyPrefix: z.string().nullable(),
+  revokedAt: z.number().nullable(),
+  revokeReason: ApiKeyEmailDeliveryRevokeReasonSchema.nullable(),
+  createdAt: z.number(),
+});
+export type ApiKeyEmailDeliverySummary = z.infer<typeof ApiKeyEmailDeliverySummarySchema>;
+
+export const ApiKeyEmailDeliveryListResponseSchema = z.object({
+  generatedAt: z.number(),
+  deliveries: z.array(ApiKeyEmailDeliverySummarySchema),
+});
+export type ApiKeyEmailDeliveryListResponse = z.infer<typeof ApiKeyEmailDeliveryListResponseSchema>;
+
+export const ApiKeyEmailIssueSpecSchema = z.strictObject({
+  name: z.string(),
+  plan: ApiKeyPlanSchema,
+  rateLimitPerMinute: z.number().int().positive(),
+  monthlyRequestQuota: z.number().int().positive().max(API_KEY_MAX_MONTHLY_REQUEST_QUOTA).nullable(),
+  expiresAt: z.number().int().positive().nullable(),
+});
+export type ApiKeyEmailIssueSpec = z.infer<typeof ApiKeyEmailIssueSpecSchema>;
+
+export const ApiKeyEmailDeliveryCreateRequestSchema = z.discriminatedUnion("purpose", [
+  ApiKeyEmailIssueSpecSchema.partial({
+    monthlyRequestQuota: true, expiresAt: true,
+  }).extend({
+    purpose: z.literal("issue"),
+    ownerEmail: z.string(),
+    tier: z.literal("standard").optional(),
+    rateLimitPerMinute: ApiKeyEmailIssueSpecSchema.shape.rateLimitPerMinute.nullish(),
+  }),
+  z.strictObject({
+    purpose: z.literal("rotate"),
+    apiKeyId: ApiKeyIdSchema,
+    expectedOwnerEmail: z.string().optional(),
+    expectedKeyPrefix: z.string().min(1).optional(),
+  }),
+]);
+export type ApiKeyEmailDeliveryCreateRequest = z.infer<typeof ApiKeyEmailDeliveryCreateRequestSchema>;
+
+export const ApiKeyEmailDeliveryCreateResponseSchema = z.object({ delivery: ApiKeyEmailDeliverySummarySchema });
+export type ApiKeyEmailDeliveryCreateResponse = z.infer<typeof ApiKeyEmailDeliveryCreateResponseSchema>;
+
+export const ApiKeyEmailDeliveryRevokeRequestSchema = z.strictObject({ deliveryId: DeliveryIdSchema });
+export type ApiKeyEmailDeliveryRevokeRequest = z.infer<typeof ApiKeyEmailDeliveryRevokeRequestSchema>;
+
+export const ApiKeyPickupRedeemRequestSchema = z.strictObject({ code: z.string() });
+export type ApiKeyPickupRedeemRequest = z.infer<typeof ApiKeyPickupRedeemRequestSchema>;
+
+export const API_KEY_PICKUP_FAILURE_REASONS = [
+  "delivery_paused",
+  "rate_limiter_missing",
+  "rate_limit_unavailable",
+  "rate_limited",
+  "body_invalid",
+  "pickup_invalid",
+  "pickup_unavailable",
+  "pickup_outcome_unknown",
+] as const;
+export type ApiKeyPickupFailureReason = (typeof API_KEY_PICKUP_FAILURE_REASONS)[number];
+
+export const ApiKeyPickupSummarySchema = ApiKeySummarySchema.pick({
+  keyPrefix: true,
+  maskedToken: true,
+  name: true,
+  rateLimitPerMinute: true,
+  expiresAt: true,
+}).extend({
+  monthlyRequestQuota: z.number().int().positive().nullable(),
+  tier: z.literal("standard"),
+  plan: ApiKeyPlanSchema,
+});
+export type ApiKeyPickupSummary = z.infer<typeof ApiKeyPickupSummarySchema>;
+
+export const ApiKeyPickupRedeemResponseSchema = z.strictObject({
+  status: z.enum(["issued", "rotated"]),
+  key: ApiKeyPickupSummarySchema,
+  token: z.string().min(1),
+});
+export type ApiKeyPickupRedeemResponse = z.infer<typeof ApiKeyPickupRedeemResponseSchema>;

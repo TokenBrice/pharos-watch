@@ -13,6 +13,8 @@ export type EndpointDependency =
   | "coingeckoApiKey"
   | "dwellirBudgetEnv"
   | "donorKeyClaimRateLimit"
+  | "keyPickupRateLimit"
+  | "emailSender"
   | "workerStatusConfig"
   | "workerVersion"
   | "telegram";
@@ -767,6 +769,11 @@ const BASE_ENDPOINT_DEFINITIONS = [
     routeDependencies: ["apiKeyHashPepper", "donorKeyClaimRateLimit"],
   }),
   publicPostExempt({
+    key: "key-pickup-redeem",
+    path: API_PATHS.keyPickupRedeem(),
+    routeDependencies: ["apiKeyHashPepper", "keyPickupRateLimit"],
+  }),
+  publicPostExempt({
     key: "telegram-webhook",
     path: API_PATHS.telegramWebhook(),
     routeDependencies: ["telegram"],
@@ -816,6 +823,21 @@ const BASE_ENDPOINT_DEFINITIONS = [
     cacheBypass: true,
     routeDependencies: ["apiKeyHashPepper"],
   },
+  {
+    key: "api-key-email-deliveries",
+    path: API_PATHS.apiKeyEmailDeliveries(),
+    methods: ["GET", "POST"],
+    adminRequired: true,
+    mutatingAdmin: false,
+    cacheBypass: true,
+    opsProxyTimeoutMs: 20_000,
+    routeDependencies: ["apiKeyHashPepper", "emailSender"],
+  },
+  adminMutation({
+    key: "api-key-email-delivery-revoke",
+    path: API_PATHS.apiKeyEmailDeliveryRevoke(),
+    routeDependencies: [],
+  }),
   adminGet({
     key: "credential-lifecycle-summary",
     path: API_PATHS.credentialLifecycleSummary(),

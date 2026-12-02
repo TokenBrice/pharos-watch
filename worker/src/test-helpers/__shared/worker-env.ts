@@ -16,6 +16,8 @@ export function createWorkerEnv(overrides: Partial<Env> = {}): Env {
     TELEGRAM_MINI_APP_SESSION_SOURCE_RATE_LIMIT: createRateLimit(),
     TELEGRAM_MINI_APP_MUTATION_SOURCE_RATE_LIMIT: createRateLimit(),
     DONOR_KEY_CLAIM_RATE_LIMIT: createRateLimit(),
+    KEY_PICKUP_RATE_LIMIT: createRateLimit(),
+    SEND_EMAIL: { send: async () => ({ messageId: "test-message" }) },
     SAFETY_GRADES_RATE_LIMIT: createRateLimit(),
     OG_IMAGE_RATE_LIMIT: createRateLimit(),
     FEEDBACK_PREAUTH_RATE_LIMIT: createRateLimit(),

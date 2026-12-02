@@ -78,44 +78,37 @@ export async function createApiKey(
     return effectivePepper;
   }
 
+  const spec = resolveCreateApiKeySpec(body, nowSec);
+  if (spec instanceof Response) return spec;
+
+  return createTrustedApiKey(db, effectivePepper, spec, nowSec, {
+    actor: "admin",
+    action: "created",
+    detail: { name: spec.name, tier: spec.tier, plan: spec.plan, ...(operator ? { operator } : {}) },
+  });
+}
+
+export function resolveCreateApiKeySpec(
+  body: Record<string, unknown>,
+  nowSec: number,
+): TrustedApiKeyCreateInput | Response {
   const parsed = normalizeCreateInput(body);
-  if (parsed instanceof Response) {
-    return parsed;
-  }
+  if (parsed instanceof Response) return parsed;
 
   const expiresAt = parsed.expiresAt === undefined ? nowSec + API_KEY_DEFAULT_EXPIRY_SEC : parsed.expiresAt;
   if (expiresAt != null && expiresAt <= nowSec) {
     return errorResponse(400, "expiresAt must be in the future when creating an API key");
   }
   const tier = parsed.tier ?? "standard";
-  const plan: ApiKeyPlan | null = tier === "standard"
-    ? (parsed.plan === undefined ? "free_partner" : parsed.plan)
-    : null;
-  const created = await createTrustedApiKey(
-    db,
-    effectivePepper,
-    {
-      name: parsed.name,
-      ownerEmail: parsed.ownerEmail ?? null,
-      tier,
-      plan,
-      rateLimitPerMinute: parsed.rateLimitPerMinute ?? API_KEY_DEFAULT_RATE_LIMIT_PER_MINUTE,
-      monthlyRequestQuota: parsed.monthlyRequestQuota ?? null,
-      expiresAt: expiresAt ?? null,
-    },
-    nowSec,
-    {
-      actor: "admin",
-      action: "created",
-      detail: {
-        name: parsed.name,
-        tier,
-        plan,
-        ...(operator ? { operator } : {}),
-      },
-    },
-  );
-  return created;
+  return {
+    name: parsed.name,
+    ownerEmail: parsed.ownerEmail ?? null,
+    tier,
+    plan: tier === "standard" ? (parsed.plan === undefined ? "free_partner" : parsed.plan) : null,
+    rateLimitPerMinute: parsed.rateLimitPerMinute ?? API_KEY_DEFAULT_RATE_LIMIT_PER_MINUTE,
+    monthlyRequestQuota: parsed.monthlyRequestQuota ?? null,
+    expiresAt,
+  };
 }
 
 export interface TrustedApiKeyCreateInput {
@@ -139,7 +132,7 @@ export interface TrustedApiKeyAuditInput {
  * The credential row is the commit point: a failed audit insert must not turn a
  * committed create/rotate into an unknown outcome and strand the one-time token.
  */
-async function recordApiKeyAuditOrLog(
+export async function recordApiKeyAuditOrLog(
   db: ApiKeyDb,
   apiKeyId: number,
   action: Parameters<typeof recordApiKeyAudit>[2],

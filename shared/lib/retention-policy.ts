@@ -3,6 +3,7 @@ import { CRON_EVENT_CACHE_PREFIX, BUDGET_SURFACE_CACHE_PREFIX, D1_CAPACITY_CACHE
 import { REQUEST_ATTRIBUTION_RETENTION_DAYS } from "./request-attribution";
 import { SAFETY_SCORE_CAPTURE_ARCHIVE_RETENTION_SEC } from "./safety-score-capture-archive";
 import { MINT_BURN_RECONCILIATION_POLICY } from "./mint-burn-reconciliation-policy";
+import { API_KEY_EMAIL_DELIVERY_RETENTION_DAYS } from "./ops-limits";
 
 const DAY = 86_400;
 export const WORKER_CANARY_RUN_RETENTION_SEC = 14 * DAY;
@@ -99,6 +100,9 @@ export function cronHistoryRetentionPolicies(
     apiRequestConsumerStats: policy("api_request_consumer_stats", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, { batchLimit: limits.smallBatchLimit }),
     siteDataRequestStats: policy("site_data_request_stats", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, { batchLimit: limits.smallBatchLimit }),
     apiKeyRequestStats: policy("api_key_request_stats", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, { batchLimit: limits.smallBatchLimit }),
+    apiKeyEmailGrants: policy("api_key_email_grants", "expires_at", API_KEY_EMAIL_DELIVERY_RETENTION_DAYS * DAY, {
+      batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
+    }),
     apiKeyMonthlyUsage: policy("api_key_monthly_usage", "month_start", 400 * DAY, { batchLimit: limits.smallBatchLimit }),
     safetyScoreJournal: policy("safety_score_publication_journal", "published_at", evidence.safetyScoreJournalSec),
     safetyScoreAttempts: policy("safety_score_publication_attempts", "attempted_at", evidence.safetyScoreJournalSec),

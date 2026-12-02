@@ -78,7 +78,7 @@ export function evaluateWorkerWranglerConfig(
   if (role === "public") {
     const rateLimits = toml.split(/^\s*\[\[ratelimits\]\].*$/m).slice(1).map((block) => parseAssignments(block));
     const namespaces = rateLimits.map((entries) => unquote(entries.find(({ key }) => key === "namespace_id")?.value));
-    for (const [name, limit] of [["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600]] as const) {
+    for (const [name, limit] of [["SITE_SESSION_RATE_LIMIT", 90], ["SITE_SOURCE_RATE_LIMIT", 600], ["KEY_PICKUP_RATE_LIMIT", 10]] as const) {
       const matches = rateLimits.filter((entries) => unquote(entries.find(({ key }) => key === "name")?.value) === name);
       const entries = matches[0] ?? [];
       const namespace = unquote(entries.find(({ key }) => key === "namespace_id")?.value);
@@ -150,6 +150,9 @@ export function evaluateWorkerWranglerConfig(
     expectValue("r2_buckets", "bucket_name", '"pharos-measurements"');
     if (assignments.some(({ section, key }) => section.startsWith("ratelimits") || key === "CORS_ORIGIN")) {
       issues.push("Heavy must not declare HTTP rate-limit or CORS bindings.");
+    }
+    if (assignments.some(({ section }) => section === "send_email" || section.endsWith(".send_email"))) {
+      issues.push("Heavy must not declare send_email bindings.");
     }
   }
   if (role === "public" && assignments.some(({ section, key, value }) =>

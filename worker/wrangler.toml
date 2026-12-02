@@ -158,6 +158,18 @@ namespace_id = "2026090701"
   limit = 10
   period = 60
 
+[[send_email]]
+name = "SEND_EMAIL"
+allowed_sender_addresses = ["keys@mail.pharos.watch"]
+
+[[ratelimits]]
+name = "KEY_PICKUP_RATE_LIMIT"
+namespace_id = "2026120101"
+
+  [ratelimits.simple]
+  limit = 10
+  period = 60
+
 [[ratelimits]]
 name = "SAFETY_GRADES_RATE_LIMIT"
 namespace_id = "2026091201"

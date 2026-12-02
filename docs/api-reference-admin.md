@@ -21,6 +21,8 @@ Many router-dispatched mutating admin endpoints also support optional `Idempoten
 - `POST /api/remediate-blacklist-amount-gaps`
 - `POST /api/admin-telegram-broadcast`
 - `POST /api/api-keys`
+- `POST /api/api-keys/email-deliveries`
+- `POST /api/api-keys/email-deliveries/revoke`
 - `POST /api/api-keys/:id/update`
 - `POST /api/api-keys/:id/deactivate`
 - `POST /api/api-keys/:id/rotate`
@@ -367,6 +369,42 @@ Donor eligibility uses Safety Score grades at claim time, not donation time. Lat
 Supporter keys never rotate by self-service: re-signing an active or orphaned claim returns `409`; a deactivated claim returns `403`. A donor who lost a key uses the private channel (Telegram DM to `@TokenBrice`, secondary X DM to `@PharosWatch`; constants in `shared/lib/public-api-contract.ts`); the operator verifies the wallet and rotates it here. The same channel handles removal requests. The key name `donor <full lowercase address>` is searchable in the admin list.
 
 Correcting the ledger is a two-step operator action. When removing or correcting a donation row in `shared/data/funding/donations.json` leaves a wallet with less than $10 in qualifying stablecoin donations, the runtime does not revoke anything on its own, because eligibility is only read at claim time. Find the `donor` key whose name carries that address and deactivate it with `POST /api/api-keys/:id/deactivate`. Leave the `api_key_donor_claims` row in place: it keeps that address from claiming again, and a re-claim attempt against a deactivated key returns `403` rather than issuing a second key.
+
+### `GET /api/api-keys/email-deliveries`
+
+Returns `200` with `{ generatedAt, deliveries }` for the latest 100 pickup grants, newest first. `generatedAt` and all delivery timestamps are epoch seconds. Each delivery has the following fields, defined in `ApiKeyEmailDeliverySummarySchema` in `shared/contracts/api-keys.ts`.
+
+- `id` (32 lowercase hexadecimal characters), `purpose` (`issue` or `rotate`), `email`, `keyName`, `plan` (`free_partner`, `commercial`, or `institutional`), and `createdBy`.
+- `status` (`pending`, `redeemed`, `expired`, `revoked`, or `stale`). Rotation grants are stale when the live key no longer matches their eligibility checks. Grants explicitly revoked as stale also show `stale`.
+- `createdAt`, `expiresAt`, and nullable `apiKeyId`, `expectedKeyPrefix`, `providerMessageId`, `redeemedAt`, `redeemedKeyPrefix`, `revokedAt`, and `revokeReason` (`operator`, `send_failed`, `superseded`, or `stale`).
+
+This Access-gated response is `no-store` and contains neither pickup codes nor plaintext keys.
+
+### `POST /api/api-keys/email-deliveries`
+
+Create a seven-day pickup grant and submit the email to Cloudflare Email Service. Sends originate from `keys@mail.pharos.watch`. Send exactly one of these strict JSON shapes:
+
+- Issue: `{ purpose: "issue", name, plan, ownerEmail, tier?, rateLimitPerMinute?, monthlyRequestQuota?, expiresAt? }`. `name` and `ownerEmail` are strings, `plan` is one of the three explicit plans, and optional `tier` must be `"standard"`. The Worker trims the recipient, preserves local-part case for outbound delivery, and lowercases the domain and stored matching address. An omitted or null rate limit selects the normal create default (60/min). An omitted or null monthly override keeps the plan quota. Omit `expiresAt` for the standard 90-day lifecycle (counted from delivery creation), send a future epoch-second integer for custom expiry, or send `null` for the non-expiring exception. The pickup deadline is capped at the key's expiry when shorter than seven days. The key is created at pickup.
+- Rotate: `{ purpose: "rotate", apiKeyId, expectedOwnerEmail?, expectedKeyPrefix? }` with a positive integer ID. The saved key must be active and unexpired, in the standard tier with a plan and valid recipient email, and have no donor claim. Optional `expectedOwnerEmail` and `expectedKeyPrefix` bind the send to the address and key state the operator confirmed (returning `409 key_changed` if another admin edited or rotated the key first). The existing key works until pickup, with about five seconds for other isolates to evict cached authentication afterward.
+
+On acceptance, returns `201` with `{ delivery }` using the list row shape above. After provider acceptance, prior unconsumed, unexpired grants for the same recipient and key name (issue) or key ID (rotate) are superseded; a failed send revokes only the new grant and leaves earlier pending grants intact. Provider acceptance can be inspected through the nullable `providerMessageId`. The response is `no-store`.
+
+| HTTP | Reason | Behavior |
+| --- | --- | --- |
+| 400 / 413 | No route-specific reason for invalid JSON, schema, size, or key configuration | Fix the request. |
+| 400 | `owner_email_invalid`, `plan_required`, `tier_invalid` | Fix recipient, plan, or tier. |
+| 403 | `delivery_paused` | Delivery is paused. |
+| 404 | `key_not_found` | Rotation target is missing. |
+| 409 | `key_changed`, `key_inactive`, `plan_required`, `donor_claimed_key` | Rotation target changed since load or is ineligible. |
+| 422 | `email_suppressed`, `email_delivery_rejected` | Provider rejected the send and the grant was revoked. `email_delivery_rejected` can include `providerCode`. |
+| 502 | `email_send_failed` | Send failed and the new grant was provably revoked (`X-Execution-Certainty: confirmed`). |
+| 503 | `email_delivery_unavailable` | Missing binding/pepper or pre-send grant write failure before execution, or an unconfirmed outcome without an idempotency key. |
+
+Use `Idempotency-Key` to replay the same terminal result without sending another email. A paused route, missing binding/pepper, or pre-send grant insert failure releases the reservation for retry. A failed send whose grant revocation cannot be confirmed returns `X-Execution-Certainty: unknown`. With an idempotency key the wrapper returns `503` with `error: "execution_unknown"`, including on subsequent replays. Inspect **Email deliveries** before starting a new intent. Apply the standard [admin authentication and idempotency rules](#admin-auth-and-idempotency), including the required mutation header.
+
+### `POST /api/api-keys/email-deliveries/revoke`
+
+Send `{ deliveryId }` with a 32-character lowercase hexadecimal ID. Returns `200` with `{ "ok": true }` if an unredeemed, unrevoked delivery was revoked for reason `operator`. Live API keys are unaffected. Returns `409` with `reason: "delivery_not_revocable"` when the ID is absent, redeemed, or already revoked. Invalid JSON or schema returns 400, and bodies over the admin cap return 413. Uses the standard Access gate, mutation header, `Idempotency-Key` replay, and `no-store` response policy.
 
 ### `GET /api/backfill-dews`
 

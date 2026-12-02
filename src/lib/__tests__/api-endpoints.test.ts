@@ -155,6 +155,8 @@ describe("api endpoint registry", () => {
     expect(isAdminLikePath("/api/api-keys/0/update")).toBe(true);
     expect(isAdminLikePath("/api/api-keys/not-a-number/rotate")).toBe(true);
     expect(isAdminLikePath("/api/api-keys/bad!/rotate")).toBe(true);
+    expect(isAdminLikePath(API_PATHS.apiKeyEmailDeliveries())).toBe(true);
+    expect(isAdminLikePath(API_PATHS.apiKeyEmailDeliveryRevoke())).toBe(true);
     expect(isAdminLikePath("/api/donor-key-claims")).toBe(false);
     expect(isAdminLikePath("/api/stablecoins")).toBe(false);
     expect(isAdminLikePath("/api/api-keys-administer")).toBe(false);

@@ -207,6 +207,18 @@ const ENV_BINDING_DEFINITIONS = [
     runtimes: { worker: { status: "required" } },
   },
   {
+    key: "KEY_PICKUP_RATE_LIMIT",
+    valueType: "RateLimit",
+    description: "Cloudflare per-client-network rate limiter for API key email pickup, checked before the request body is read.",
+    runtimes: { worker: { status: "required" } },
+  },
+  {
+    key: "SEND_EMAIL",
+    valueType: "SendEmail",
+    description: "Cloudflare Email Service sender for operator-initiated API key pickup emails.",
+    runtimes: { worker: { status: "required", optionalAtIngress: true } },
+  },
+  {
     key: "SAFETY_GRADES_RATE_LIMIT",
     valueType: "RateLimit",
     description: "Cloudflare per-source rate limiter for public safety grades, dependency graph, dependency scenarios, and site-data public status history, checked before reads.",

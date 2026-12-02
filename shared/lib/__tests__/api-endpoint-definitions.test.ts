@@ -56,6 +56,20 @@ describe("endpoint definition factory parity", () => {
     )).toEqual([]);
   });
 
+  it("registers email pickup and its operator routes", () => {
+    expect(ENDPOINT_DEFINITIONS.find(({ key }) => key === "key-pickup-redeem")).toMatchObject({
+      methods: ["POST"], publicApiAccess: "exempt", siteDataAccess: "denied", cacheBypass: true,
+      routeDependencies: ["apiKeyHashPepper", "keyPickupRateLimit"],
+    });
+    expect(ENDPOINT_DEFINITIONS.find(({ key }) => key === "api-key-email-deliveries")).toMatchObject({
+      methods: ["GET", "POST"], adminRequired: true, mutatingAdmin: false, cacheBypass: true,
+      opsProxyTimeoutMs: 20_000, routeDependencies: ["apiKeyHashPepper", "emailSender"],
+    });
+    expect(ENDPOINT_DEFINITIONS.find(({ key }) => key === "api-key-email-delivery-revoke")).toMatchObject({
+      methods: ["POST"], adminRequired: true, mutatingAdmin: true, cacheBypass: true,
+    });
+  });
+
   it("keeps donor claims wallet-authenticated and outside site-data caching", () => {
     expect(ENDPOINT_DEFINITIONS.find((endpoint) => endpoint.key === "donor-key-claim")).toMatchObject({
       path: "/api/donor-key-claims", methods: ["POST"],
