@@ -573,6 +573,15 @@ describe("handleHttpRequestImpl", () => {
     expect(mocks.addCorsHeaders).toHaveBeenCalledWith(routedResponse, "https://pharos.watch");
   });
 
+  it("strips an unverified ops-api audit actor header before the access gate and routing", async () => {
+    await handleHttpRequestImpl(new Request("https://ops-api.pharos.watch/api/api-keys", {
+      headers: { "Cf-Access-Authenticated-User-Email": "forged@example.com" },
+    }), makeEnv(), makeCtx());
+    const gatedRequest = mocks.evaluateAccessGate.mock.calls[0][0] as Request;
+    expect(gatedRequest.headers.has("Cf-Access-Authenticated-User-Email")).toBe(false);
+    expect(mocks.buildRouteContext).toHaveBeenCalledWith(expect.objectContaining({ request: gatedRequest }));
+  });
+
   it("serves warm /api/badge/ edge-cache hits before evaluateAccessGate so image proxies bypass the limiter", async () => {
     const cachedBadge = new Response("<svg/>", {
       status: 200,

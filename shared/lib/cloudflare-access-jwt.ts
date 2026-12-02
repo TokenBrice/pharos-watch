@@ -20,6 +20,13 @@ export interface VerifiedAccessUserIdentity {
   subject: string;
 }
 
+/** Identity claims of a verified token; a service token carries only `commonName` (its client ID). */
+export interface VerifiedAccessJwtClaims {
+  email: string | null;
+  sub: string | null;
+  commonName: string | null;
+}
+
 interface JwksKey {
   kid: string;
   kty: string;
@@ -47,6 +54,7 @@ interface JwtPayload {
   nbf?: number;
   sub?: string;
   email?: string;
+  common_name?: string;
   type?: string;
 }
 
@@ -217,7 +225,7 @@ export async function verifyAccessJwt(options: JwtVerifyOptions): Promise<boolea
   }
 }
 
-function normalizeVerifiedEmail(value: unknown): string | null {
+export function normalizeVerifiedEmail(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const email = value.trim().toLowerCase();
   if (email.length === 0 || email.length > 254 || /[\s\u0000-\u001f\u007f]/u.test(email)) return null;
@@ -230,6 +238,16 @@ function normalizeVerifiedSubject(value: unknown): string | null {
   const subject = value.trim();
   if (subject.length === 0 || subject.length > 512 || /[\u0000-\u001f\u007f]/u.test(subject)) return null;
   return subject;
+}
+
+export async function verifyAccessJwtClaims(options: JwtVerifyOptions): Promise<VerifiedAccessJwtClaims | null> {
+  if (!(await verifyAccessJwt(options))) return null;
+  const payload = decodeJsonPart<JwtPayload>(options.token.split(".")[1]);
+  return {
+    email: normalizeVerifiedEmail(payload?.email),
+    sub: normalizeVerifiedSubject(payload?.sub),
+    commonName: normalizeVerifiedSubject(payload?.common_name),
+  };
 }
 
 export async function verifyAccessJwtUserIdentity(

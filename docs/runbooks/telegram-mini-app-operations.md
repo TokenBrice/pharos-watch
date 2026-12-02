@@ -59,7 +59,7 @@ WHERE day >= date('now', '-7 days');
 
 ### Remediation
 
-1. **Rotation gap.** Set `TELEGRAM_BOT_TOKEN_PREVIOUS` to the prior token and redeploy; sessions signed by either token validate during the overlap.
+1. **Rotation gap.** Set `TELEGRAM_BOT_TOKEN_PREVIOUS` to the prior token and redeploy; sessions signed by either token validate during the overlap. Never do this after a leak: follow [Compromised bot token](./telegram-webhook.md#secret-rotation).
 2. **Stale clients.** No operator action. On `stale-auth` the Mini App stops resending the expired `initData` and shows one "Reopen to edit" state; the MainButton relaunches through a `?startapp=` deep link to the current panel.
 3. **Invalid signatures.** Inspect recent launch-link changes and Telegram client reports before changing backend auth rules.
 

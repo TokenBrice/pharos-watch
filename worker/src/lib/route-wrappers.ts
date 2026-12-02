@@ -28,6 +28,17 @@ interface RunAdminRouteOptions {
 export function runAdminRoute(options: RunAdminRouteOptions, handler: () => Promise<Response>): Promise<Response> {
   return withErrorHandler(options.endpoint, async () => {
     const method = options.request?.method?.toUpperCase() ?? "GET";
+    // Access proves only that the operator's session is valid, not who started
+    // the request: a cross-site link or page can drive it. Browsers set
+    // Sec-Fetch-Site and page script cannot forge it; `none` is a typed URL or
+    // bookmark, and in-process and server-to-server callers never send it.
+    const secFetchSite = options.request?.headers.get("Sec-Fetch-Site")?.trim().toLowerCase();
+    if (secFetchSite && secFetchSite !== "same-origin" && secFetchSite !== "none") {
+      return jsonResponse(
+        { error: "Cross-site admin request refused; use the ops UI or paste the URL." },
+        { status: 403, noStore: true },
+      );
+    }
     if (MUTATING_METHODS.has(method) && options.request?.headers.get(X_PHAROS_ADMIN_HEADER) !== "1") {
       return jsonResponse(
         { error: "Missing required X-Pharos-Admin header; refusing mutation." },

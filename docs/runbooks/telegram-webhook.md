@@ -94,7 +94,7 @@ Setup, ticker selection, bulk confirmation and `/forget` confirmation use statel
 
 ## Secret Rotation
 
-Rotate one secret at a time. The webhook secret supports an overlap window; the previous bot token is accepted for Mini App `initData` only, and outbound Bot API sends always use the current token.
+Rotate one secret at a time. The webhook secret supports an overlap window; the previous bot token is still accepted as a signing key for Mini App `initData` and undo tokens, and outbound Bot API sends always use the current token.
 
 **Webhook secret.**
 
@@ -111,6 +111,12 @@ Rotate one secret at a time. The webhook secret supports an overlap window; the 
 3. Deploy. Mini App `initData` signed with the old token stays valid within the normal 24-hour read and 5-minute mutation windows.
 4. Verify that the five-minute Telegram slot sends, registration reconciliation succeeds (`/api/status` → `.telegramBot`, `budgetOnlySurfaces`), and `POST /api/telegram-mini-app/session` accepts fresh launches.
 5. Revoke the old token in BotFather only after verification. Remove `TELEGRAM_BOT_TOKEN_PREVIOUS` after at least 24 hours in a follow-up deploy.
+
+**Compromised bot token.** Never keep a leaked token as `TELEGRAM_BOT_TOKEN_PREVIOUS`: anyone holding it could sign Mini App sessions and undo tokens for the overlap.
+
+1. Revoke the leaked token in BotFather at once; this issues the replacement.
+2. In one change, set `TELEGRAM_BOT_TOKEN` to the replacement and delete `TELEGRAM_BOT_TOKEN_PREVIOUS` (`cd worker && npx wrangler secret delete TELEGRAM_BOT_TOKEN_PREVIOUS`), then deploy. If the webhook secret may have leaked too, rotate it without the `_PREVIOUS` overlap.
+3. Verify as in step 4 above. Sessions and undo buttons signed by the leaked token stop working; users relaunch the Mini App.
 
 **Rollback.** If sends, registration or Mini App auth fail after token rotation, restore the previous `TELEGRAM_BOT_TOKEN` and redeploy; sessions signed by the failed new token become invalid, so relaunch the Mini App.
 
