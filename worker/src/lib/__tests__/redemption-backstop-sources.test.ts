@@ -320,13 +320,11 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(DISPS.find((r) => r.id === id)).toMatchObject({ disposition: "defer", reasonCode: "capacity-unpublished" });
   });
 
-  it.each([["usdv-solomon-v2", "defer", "issuer-terms-missing"], ["iusd-initia", "needs-research", "documentation-insufficient"]])(
-    "withholds %s's opaque composite path even with positive supply",
-    async (id, disposition, reasonCode) => {
-      expect(await resolveEnt(d1(), makeAsset({ id, circulating: { peggedUSD: 1e8 } }), null, utc(2026, 9, 12))).toBeNull();
-      expect(DISPS.find((r) => r.id === id)).toMatchObject({ disposition, reasonCode });
-    },
-  );
+  it("withholds Solomon's opaque path even with positive supply", async () => {
+    const id = "usdv-solomon-v2";
+    expect(await resolveEnt(d1(), makeAsset({ id, circulating: { peggedUSD: 1e8 } }), null, now)).toBeNull();
+    expect(DISPS.find((r) => r.id === id)).toMatchObject({ disposition: "defer", reasonCode: "issuer-terms-missing" });
+  });
 
   it("publishes mantraUSD's documented institutional USDC branch without executable capacity or fees", async () => {
     const id = "mantrausd-mantra", e = await resolveEnt(d1(), makeAsset({ id, circulating: { peggedUSD: 1e8 } }), null, utc(2026, 9, 12));
@@ -380,8 +378,8 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(await build("strusd-tori", c)).toMatchObject({ routeFamily: "queue-redeem", accessModel: "permissionless-onchain", holderEligibility: "issuer-discretionary", settlementModel: "days", immediateCapacityUsd: null, capacityScore: null, score: null, feeBps: 0, feeConfidence: "fixed" });
   });
 
-  it("publishes the reviewed legacy Spark USDC route with unquantified capacity when no execution receipt exists", async () => {
-    const e = await resolveEnt(d1(), makeAsset({ id: "susdc-spark-v1", circulating: { peggedUSD: 1e8 } }), null, now, { exitExecutionReviews: [] });
+  it.each(["susdc-spark-v1", "iusd-initia"])("publishes %s with unquantified capacity", async (id) => {
+    const e = await resolveEnt(d1(), makeAsset({ id, circulating: { peggedUSD: 1e8 } }), null, now, { exitExecutionReviews: [] });
     expect(e).toMatchObject({ ...MISS_CAP, routeFamily: "stablecoin-redeem", outputAssetType: "stable-single", capacityProfile: EMPTY_PROF });
     expect(e?.capacityProfile?.exitRouteObservations ?? []).toEqual([]);
   });

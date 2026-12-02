@@ -1,14 +1,15 @@
 [
   {
     "version": "4.58",
-    "title": "Live on-chain redemption-fee telemetry for DOC, Parallel USDp, USDso, and USSD",
+    "title": "Live on-chain redemption fees and Initia iUSD burn coverage",
     "date": "2026-12-02",
     "effectiveAt": 1796169600,
-    "summary": "Adds live on-chain fee telemetry to moc-doc, parallelizer-balances, and escrow-balance so formula-priced collateral redemptions with governance-set uncapped fees publish current observed basis-point costs instead of missing fee bounds.",
+    "summary": "Adds live on-chain fee telemetry to moc-doc, parallelizer-balances, and escrow-balance so formula-priced collateral redemptions with governance-set uncapped fees publish current observed basis-point costs instead of missing fee bounds. Adds a reviewed Initia iUSD burn route with executable capacity unquantified.",
     "impact": [
       "Money On Chain DOC (`doc-money-on-chain`): `moc-doc` reads `MoCConnector.mocInrate()`, checks the reviewed `MoCInrate` implementation and tx types (`REDEEM_DOC_FEES_RBTC = 4`, `REDEEM_DOC_FEES_MOC = 10`), and emits the larger commission rate as `redemption.feeBps` (15 bps at Rootstock block 9460224). The DOC route description is corrected to reflect `redeemFreeDoc`'s zero vendor markup and absence of interest.",
       "Parallel USDp (`usdp-parallel`): `parallelizer-balances` prices a 1,000-USDp `quoteRedemptionCurve()` payout at each unpaused deployment's redemption oracle values and emits the maximum haircut across open vaults as `redemption.feeBps` (50 bps across Ethereum, Base, HyperEVM, and Avalanche at 2026-12-01 pinned blocks, reflecting `yRedemptionCurve[last] = 0.995` despite docs wording). USDp's cost model switches from `undisclosed-reviewed` to `formula` so live telemetry supplies its route cost.",
       "USD Somnia (`usdso-somnia`) and US Sonic Dollar (`ussd-sonic-labs`): `escrow-balance` adds an optional `redemptionFee` parameter (`wad-fraction` WAD denominator) reading `BrandedCustodian.redeemFee()` (0 bps at Somnia block 480098756 and Sonic). Failed or out-of-range reads withhold the fee with an informational warning rather than coercing to zero.",
+      "Initia iUSD (`iusd-initia`): permissionless atomic 1:1 burn pays USDC.inj on Initia at zero vault fee, with IBC egress as a separate hop. The reviewed route names `usdc-circle` as the voucher's parent and retains a capacity-only `bounded-terms-gap` pending an executable observer.",
       "Weights, score ladders, and freshness budgets are unchanged. Once live reserve sync and `sync-redemption-backstops` publish these fees, DOC and USDp (whose routes are already `open`) become score-eligible in Safety Score Exit while USDso and USSD clear their cost gaps with route status still `unknown`. Provisional activation is 2026-12-02 00:00 UTC (1796169600)."
     ],
     "commits": [],
