@@ -55,8 +55,8 @@ export function ListingStateBanner({
               Listing policy
             </IntentLink>
           </p>
-          {/* Review dates are record metadata, not snippet copy. */}
-          <p className="text-xs text-muted-foreground" data-nosnippet="">
+          {/* Review dates are record metadata, not snippet copy; Google honors data-nosnippet only on div, span and section. */}
+          <div className="text-xs text-muted-foreground" data-nosnippet="">
             Effective {coin.listingStatusReview.changedAt}
             {quarantined && coin.listingStatusReview.reviewBy
               ? `; review due ${coin.listingStatusReview.reviewBy}`
@@ -74,7 +74,7 @@ export function ListingStateBanner({
                 </a>
               </>
             ) : null}
-          </p>
+          </div>
           {showOfframp ? (
             <div className="mt-3 border-t border-border/50 pt-2.5">
               <p className="pharos-label">Active peers</p>

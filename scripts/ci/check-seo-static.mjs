@@ -1164,10 +1164,19 @@ function collectStablecoinProfileRenderErrors(route, html) {
 
 // Delisted and quarantined profiles have no dossier hero: the static profile's
 // visible <h1> is their page title, and review bookkeeping stays off the page.
-const INACTIVE_PROFILE_MARKER = /\bdata-listing-state="(?:delisted|quarantined)"/;
+// The checked-in registry status decides which profiles are inactive; the
+// banner marker must agree with it, so dropping the banner cannot skip a check.
+const INACTIVE_PROFILE_MARKER = /\bdata-listing-state="(delisted|quarantined)"/;
+const INACTIVE_LISTING_STATES = new Set(["delisted", "quarantined"]);
 
 function validateInactiveProfile(route, html, errors) {
-  if (!INACTIVE_PROFILE_MARKER.test(html)) return;
+  const status = readCheckedInCoin(route.split("/")[2])?.status;
+  const expected = INACTIVE_LISTING_STATES.has(status) ? status : null;
+  const marked = html.match(INACTIVE_PROFILE_MARKER)?.[1] ?? null;
+  if (!expected && !marked) return;
+  if (expected !== marked) {
+    errors.push(`${route}: inactive profile listing-state banner reads ${marked ?? "nothing"}, registry status is ${status ?? "unknown"}`);
+  }
   const visibleH1Count = countVisibleMainTags(html, "h1");
   if (visibleH1Count !== 1) {
     errors.push(`${route}: inactive profile needs exactly one visible <h1> inside <main>, got ${visibleH1Count}`);

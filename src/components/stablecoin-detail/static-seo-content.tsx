@@ -325,12 +325,7 @@ function describeRedemptionFee(config: RedemptionBackstopConfig): string | null 
   const min = cost.kind === "fee-bps" ? cost.feeBps : cost.feeBpsMin;
   const max = cost.feeBpsMax ?? (cost.kind === "fee-bps" ? cost.feeBps : undefined);
   const suffix = config.outputAssetType === "physical-commodity-delivery" ? ", before delivery and third-party costs" : "";
-  if (max === 0) {
-    const notes = getIssuerRouteNoteText(config);
-    return notes && ISSUER_ONLY_FEE_NOTE.test(notes)
-      ? "The reviewed terms charge no issuer redemption fee; bank, payment and network costs are separate."
-      : `The reviewed terms charge no percentage redemption fee${suffix}.`;
-  }
+  if (max === 0) return `The reviewed terms charge no percentage redemption fee${suffix}.`;
   if (max !== undefined && (min === undefined || min === max)) {
     return min === undefined
       ? `The reviewed redemption fee is at most ${formatBpsAsPercent(max)}${suffix}.`
@@ -345,44 +340,55 @@ function describeRedemptionFee(config: RedemptionBackstopConfig): string | null 
 }
 
 interface RedemptionDisplayQualification {
+  /** Omit the umbrella route-review date when it does not date the claims below. */
+  undated?: true;
   /** Who can redeem, for what; replaces the generic eligibility and output clause. */
-  route: string;
-  settlement: string;
-  fee: string;
+  route?: string;
+  settlement?: string;
+  fee?: string;
   /** Primary records the qualification rests on, rendered as answer links. */
-  sources: readonly { label: string; url: string }[];
+  sources?: readonly { label: string; url: string }[];
 }
 
 /**
  * Sourced display wording for reviewed routes whose public terms are narrower
- * than the coarse settlement and fee labels their scoring config carries.
- * Presentation only, behind the same current-review gate: the config files are
- * hashed into the Safety Score evaluation build manifest and stay untouched.
+ * than the coarse settlement and fee labels their scoring config carries. Each
+ * entry restates that config's own reviewed notes and fee description; free
+ * text is never pattern-matched into a claim. Presentation only, behind the
+ * same current-review gate: the config files are hashed into the Safety Score
+ * evaluation build manifest and stay untouched.
  */
 const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDisplayQualification>> = {
   "usdgo-osl": {
+    undated: true,
     route: "onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par; holders who are not clients have no contractual redemption right until onboarded",
-    settlement: "Anchorage processes redemptions at its discretion under its terms, with no public payout-timing bound.",
-    fee: "Anchorage charges a 0% covered-stablecoin service fee for USDGO; that is its service fee only, and client, bank and network fees are separate.",
+    settlement: "Completed-payout timing is not bounded by the reviewed sources; Pharos records no public payout-timing bound for this route.",
+    fee: "Anchorage's Covered Stablecoin Service Fee Schedule (updated Aug 25, 2026; reviewed by Pharos on Oct 7, 2026) charges no covered-stablecoin service fee for USDGO; that is the issuer service fee only, and client, bank and network costs are separate.",
     sources: [
       { label: "Anchorage covered stablecoin terms", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms" },
       { label: "fee schedule", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule" },
       { label: "reserve examination", url: "https://www.anchorage.com/platform/usdgo-reserve-attestations" },
-      { label: "ESMA MiCA EMT register", url: "https://www.esma.europa.eu/sites/default/files/2024-12/EMTWP.csv" },
-      { label: "GENIUS Act issuer disclosure", url: "https://www.anchorage.com/insights/anchorage-digital-bank-first-federally-chartered-stablecoin-issuer-following-genius-act" },
     ],
   },
+  "thbill-theo": {
+    settlement: "Theo's documentation states T+1 and its product page T+0; Pharos adopts neither as a bound.",
+  },
+  "rlusd-ripple": {
+    settlement: "Pharos has not established a payout-time bound for this route.",
+    fee: "Ripple Mint discloses no mint or redeem fee; that is the issuer fee only, not an all-in cost guarantee, and Customer Agreement conditions and bank or payment costs still apply.",
+  },
+  "chfau-allunity": {
+    settlement: "AllUnity's Redemption Policy aims to complete a redemption within five business days after documentation is fully received and verified; that is a target, not a guaranteed bank-credit deadline.",
+    fee: "AllUnity's Redemption Policy charges no issuer administrative, processing or redemption fee; holders pay third-party blockchain gas.",
+  },
+  "usdpt-western-union": {
+    settlement: "The reviewed Anchorage disclosures publish no redemption completion timeframe; the terms commit only to commercially reasonable efforts to process requests promptly.",
+    fee: "Anchorage's Covered Stablecoin Service Fee Schedule charges no service fee for USDPT; that is the issuer fee only, and network, Western Union cash-out and other third-party charges are separate.",
+  },
+  "eurau-allunity": {
+    fee: "AllUnity advertises no-cost minting and redemption for institutions; that is its currently advertised issuer fee only, the governing terms defer redemption fees to a separate fee schedule, and holders pay third-party blockchain gas.",
+  },
 };
-
-/** Review notes denying a payout-time bound behind an issuer route's coarse same-day or immediate label. */
-const UNBOUNDED_PAYOUT_TIMING_NOTE = /payout timing|completion SLA|settlement SLA|exact-route SLA|timing[^.]{0,60}\bnot (?:bounded|adopted|established)/i;
-/** Fee notes scoping a zero issuer fee to the issuer's own charge. */
-const ISSUER_ONLY_FEE_NOTE = /issuer(?:-side| service)? fee only|remain separate|may impose their own|may still apply|not a zero all-in/i;
-
-function getIssuerRouteNoteText(config: RedemptionBackstopConfig): string | null {
-  if (config.routeFamily !== "offchain-issuer") return null;
-  return [config.costModel.feeDescription, ...(config.notes ?? [])].filter(Boolean).join(" ");
-}
 
 const REDEMPTION_SETTLEMENT_SENTENCES: Record<RedemptionSettlementModel, string> = {
   atomic: "Redemption settles atomically on-chain.",
@@ -445,25 +451,22 @@ function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
   if (!isActiveStablecoinMeta(coin)) return null;
   const config = getCurrentRedemptionConfig(coin.id);
   if (!config?.reviewedAt) return null;
-  const reviewed = formatIsoDayLabel(config.reviewedAt);
   const output = describeRedemptionOutput(coin, config);
   const subject = REDEMPTION_ELIGIBILITY_SUBJECTS[getRedemptionEligibility(config)];
   const qualification = REDEMPTION_DISPLAY_QUALIFICATIONS[coin.id];
-  const settlement = resolveReviewedRedemptionSettlement(config);
-  const notes = getIssuerRouteNoteText(config);
+  const lead = qualification?.undated
+    ? "Under the route Pharos reviewed,"
+    : `Under the route Pharos reviewed on ${formatIsoDayLabel(config.reviewedAt)},`;
   return [
-    qualification
-      ? `Under the route Pharos reviewed on ${reviewed}, ${qualification.route}.`
+    qualification?.route
+      ? `${lead} ${qualification.route}.`
       : subject
-        ? `Under the route Pharos reviewed on ${reviewed}, ${subject} can redeem ${coin.symbol} ${output}.`
-        : `Under the route Pharos reviewed on ${reviewed}, ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
+        ? `${lead} ${subject} can redeem ${coin.symbol} ${output}.`
+        : `${lead} ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
     config.routeStatus === "suspended" ? "Pharos records this route as suspended." : null,
-    qualification?.settlement
-      ?? ((settlement === "same-day" || settlement === "immediate") && notes && UNBOUNDED_PAYOUT_TIMING_NOTE.test(notes)
-        ? "The reviewed sources publish no payout-timing bound."
-        : REDEMPTION_SETTLEMENT_SENTENCES[settlement]),
+    qualification?.settlement ?? REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)],
     qualification?.fee ?? describeRedemptionFee(config),
-    qualification
+    qualification?.sources
       ? `Sources: ${formatProseList(qualification.sources.map((source) => `[${source.label}](${source.url})`))}.`
       : null,
     "Whether a given holder qualifies is set by the route's own terms, not by this summary.",
@@ -573,7 +576,7 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     coin.oneLiner
       ? normalizeWhitespace(stripTermMarkup(coin.oneLiner))
       : isActiveStablecoinMeta(coin) && isTokenizedFundId(coin.id)
-        ? `${coin.name} (${coin.symbol}) is a ${backingLabel} tokenized fund with ${pegLabel} and a ${governanceLabel} governance model.`
+        ? `${coin.name} (${coin.symbol}) is a ${backingLabel} tokenized fund ${coin.flags.navToken ? "with" : "denominated in"} ${pegLabel} and a ${governanceLabel} governance model.`
         : coin.flags.navToken
           ? `${coin.name} (${coin.symbol}) is a ${backingLabel} yield-bearing token with ${pegLabel} and a ${governanceLabel} governance model.`
           : `${coin.name} (${coin.symbol}) is a ${backingLabel} stablecoin tracking ${pegLabel}, with a ${governanceLabel} governance model.`,

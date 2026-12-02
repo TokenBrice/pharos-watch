@@ -75,24 +75,26 @@ export function StablecoinFilteredTable({
     const cohortIds = buildTrackedIdSet(activeFilters, tableInputs.reportCards, eligibleIds);
     const cohortRows = filterStablecoins(assets, cohortIds, "");
 
+    // Completeness is judged against the eligible registry IDs, not the rows the
+    // response happened to carry: an omitted row leaves a subtotal incomplete.
     let globalCapUsd = 0;
-    let globalObserved = 0;
-    let globalTotal = 0;
+    const globalObservedIds = new Set<string>();
     for (const asset of assets) {
       if (!eligibleIds.has(asset.id)) continue;
-      globalTotal += 1;
       const cap = getCirculatingRawOrNull(asset);
-      if (cap != null) {
-        globalObserved += 1;
+      if (cap != null && !globalObservedIds.has(asset.id)) {
+        globalObservedIds.add(asset.id);
         globalCapUsd += cap;
       }
     }
 
     const observedMcaps: Array<{ symbol: string; cap: number }> = [];
+    const cohortObservedIds = new Set<string>();
     let cohortCapUsd = 0;
     for (const coin of cohortRows) {
       const cap = getCirculatingRawOrNull(coin);
-      if (cap != null) {
+      if (cap != null && !cohortObservedIds.has(coin.id)) {
+        cohortObservedIds.add(coin.id);
         cohortCapUsd += cap;
         observedMcaps.push({ symbol: coin.symbol, cap });
       }
@@ -100,11 +102,13 @@ export function StablecoinFilteredTable({
     observedMcaps.sort((left, right) => right.cap - left.cap);
 
     const cohortObservedCount = observedMcaps.length;
-    const cohortComplete = cohortObservedCount > 0 && cohortObservedCount === cohortRows.length;
-    const globalComplete = globalObserved > 0 && globalObserved === globalTotal;
+    const isComplete = (expected: ReadonlySet<string>, observed: ReadonlySet<string>) =>
+      observed.size > 0 && [...expected].every((id) => observed.has(id));
+    const cohortComplete = isComplete(cohortIds, cohortObservedIds);
+    const globalComplete = isComplete(eligibleIds, globalObservedIds);
 
     const globalSharePct =
-      cohortObservedCount > 0 && globalObserved > 0 && globalCapUsd > 0
+      cohortObservedCount > 0 && globalObservedIds.size > 0 && globalCapUsd > 0
         ? (cohortCapUsd / globalCapUsd) * 100
         : null;
 
@@ -134,7 +138,7 @@ export function StablecoinFilteredTable({
     }
 
     return {
-      cohortCount: cohortRows.length,
+      cohortCount: cohortIds.size,
       cohortCapUsd: cohortObservedCount > 0 ? cohortCapUsd : null,
       cohortObservedCount,
       cohortComplete,

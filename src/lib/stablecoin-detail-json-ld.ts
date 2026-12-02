@@ -189,7 +189,7 @@ export function buildStablecoinDatasetJsonLd(
       : tokenizedFund
         ? {
             name: `${coin.name} Tokenized Fund Profile`,
-            description: `Build-time profile for ${coin.name} (${coin.symbol}), a ${governanceLabel} ${backingLabel} tokenized fund with ${profilePegLabel}. Pharos tracks it for reserve and dependency transparency; it is not a stablecoin and carries no Safety Score. The markdown download contains catalog metadata and available editorial context, not live prices or NAV.`,
+            description: `Build-time profile for ${coin.name} (${coin.symbol}), a ${governanceLabel} ${backingLabel} tokenized fund ${coin.flags.navToken ? `with ${profilePegLabel}` : `denominated in ${pegLabel}`}. Pharos tracks it for reserve and dependency transparency; it is not a stablecoin and carries no Safety Score. The markdown download contains catalog metadata and available editorial context, not live prices or NAV.`,
             keywords: ["tokenized fund profile", "catalog metadata"],
             variableMeasured: [
               { "@type": "PropertyValue", name: "denomination", value: pegLabel },

@@ -286,6 +286,21 @@ describe("check-seo-static", () => {
     expect(await collect("/stablecoin/aa-falconx-mev-capital/", preview())).toEqual(expect.arrayContaining([expect.stringContaining("NAV profile renders a depeg history preview"), expect.stringContaining("NAV profile renders a #depeg-history panel")]));
   });
 
+  it("derives inactive profile checks from the registry when the listing-state banner is missing", async () => {
+    const root = await makeOutDir();
+    const route = "/stablecoin/usdy-ondo-finance/";
+    await writeBaselinePages(root, [route]);
+    await writePage(root, route, { h1: "", mainText: `<h1 hidden>USDY</h1>USDY (USDY) left under #2250. ${"detail ".repeat(70)}` });
+    await writeFile(pagePath(root, route), (await readFile(pagePath(root, route), "utf8")).replace("<h1></h1>", ""));
+    await writeSitemap(root, ["/", "/stability-index/", route]);
+    expect(collectFixtureSeoResult(root).errors.filter((e: string) => e.startsWith(`${route}: inactive profile`))).toEqual([
+      `${route}: inactive profile listing-state banner reads nothing, registry status is delisted`,
+      `${route}: inactive profile needs exactly one visible <h1> inside <main>, got 0`,
+      `${route}: inactive profile repeats a name as its own symbol ("USDY (USDY)")`,
+      `${route}: inactive profile shows an internal tracker reference (#2250)`,
+    ]);
+  });
+
   it("requires one visible <h1> inside <main> on former loading-boundary route families", async () => {
     const root = await makeOutDir();
     await writeBaselinePages(root, ["/depeg/", "/compare/", "/flows/"]);

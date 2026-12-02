@@ -35,7 +35,7 @@ export const PEG_HUB_SLUGS: Partial<Record<PegCurrency, string>> = Object.fromEn
   PEG_HUB_PEGS.map((peg) => [peg, ALL_PEG_SLUGS[peg]]),
 );
 
-/** Number of tracked stablecoins per peg currency. */
+/** Active stablecoins per peg currency, tokenized funds excluded: the count of the peg hub each chip links to. */
 export function pegCoinCount(peg: PegCurrency): number {
   return ACTIVE_PEG_COUNTS[peg] ?? 0;
 }

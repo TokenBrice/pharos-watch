@@ -250,20 +250,24 @@ describe("StablecoinDetailSeoContent", () => {
       return { items, answer: items.find((i) => i.question.startsWith("How do you redeem"))?.answer };
     }
 
-    afterEach(() => { delete mockRedemptionConfigs[coin.id]; delete mockRedemptionConfigs["usdgo-osl"]; vi.useRealTimers(); });
+    afterEach(() => { for (const id of Object.keys(mockRedemptionConfigs)) delete mockRedemptionConfigs[id]; vi.useRealTimers(); });
 
-    it("qualifies untimed issuer payouts, issuer-only zero fees, and USDGO's sourced terms", () => {
+    it("never pattern-matches route notes and states each coin's reviewed qualification", () => {
       const issuerRoute = { ...reviewedRoute, routeFamily: "offchain-issuer", settlementModel: "same-day", outputAssetType: "stable-single", physicalCommodityDelivery: undefined,
         costModel: { kind: "fee-bps", feeBps: 0, feeDescription: "Issuer fee only; client costs remain separate." }, notes: ["Completed-payout timing is not bounded."], reviewedAt: "2026-10-20" };
-      const generic = getRedeemAnswer(issuerRoute).answer;
-      expect(generic).toContain("The reviewed sources publish no payout-timing bound. The reviewed terms charge no issuer redemption fee; bank, payment and network costs are separate.");
+      expect(getRedeemAnswer(issuerRoute).answer).toContain("Settlement is same-day. The reviewed terms charge no percentage redemption fee.");
+      const qualified = (id: string) => getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get(id)!).answer!;
+      expect(qualified("thbill-theo")).toContain("Theo's documentation states T+1 and its product page T+0; Pharos adopts neither as a bound.");
+      expect(qualified("chfau-allunity")).toContain("within five business days after documentation is fully received and verified");
+      expect(qualified("usdpt-western-union")).toContain("publish no redemption completion timeframe");
+      for (const id of ["thbill-theo", "chfau-allunity", "usdpt-western-union", "rlusd-ripple"]) expect(qualified(id)).not.toMatch(/same-day|multiple days/);
 
       const { items, answer } = getRedeemAnswer(issuerRoute, undefined, TRACKED_META_BY_ID.get("usdgo-osl")!);
-      expect(answer).toContain("onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par");
-      expect(answer).toContain("at its discretion under its terms, with no public payout-timing bound. Anchorage charges a 0% covered-stablecoin service fee for USDGO; that is its service fee only, and client, bank and network fees are separate.");
-      expect(answer).not.toMatch(/same-day|no percentage redemption fee/);
+      expect(answer).toMatch(/^Under the route Pharos reviewed, onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par/);
+      expect(answer).toContain("Completed-payout timing is not bounded by the reviewed sources");
+      expect(answer).not.toMatch(/discretion|Oct 20|same-day|no percentage redemption fee|ESMA|GENIUS/);
       const { jsonLd } = renderFaqJsonLd(items);
-      expect(jsonLd.mainEntity.at(-1).acceptedAnswer.text).toContain("Sources: Anchorage covered stablecoin terms, fee schedule, reserve examination, ESMA MiCA EMT register, and GENIUS Act issuer disclosure.");
+      expect(jsonLd.mainEntity.at(-1).acceptedAnswer.text).toContain("Sources: Anchorage covered stablecoin terms, fee schedule, and reserve examination.");
       render(<p>{renderStablecoinFaqAnswer(answer!)}</p>);
       expect(screen.getByRole("link", { name: "fee schedule" }).getAttribute("href")).toBe("https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule");
     });
@@ -408,7 +412,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(delisted.container.textContent).not.toMatch(/#\d+|listing policy 2\.0|JPYSC \(JPYSC\)/i);
     expect(delisted.container.textContent).toContain("out of scope under the Pharos listing policy.");
     expect(screen.getByRole("link", { name: "Listing policy" }).getAttribute("href")).toBe("/docs/listing-policy/");
-    expect(screen.getByText(/^Effective 2026-11-24/).hasAttribute("data-nosnippet")).toBe(true);
+    expect(screen.getByText(/^Effective 2026-11-24/).matches("div[data-nosnippet]")).toBe(true);
     expect(screen.getByRole("link", { name: /JPYC/ }).getAttribute("href")).toBe("/stablecoin/jpyc-jpyc/");
     expect(screen.getByRole("link", { name: /Browse active peers/i }).getAttribute("href")).toBe("/stablecoins/jpy/");
     expect(buildStablecoinFaqItems(jpysc)[1].answer).not.toMatch(/#\d+|listing policy 2\.0/i);

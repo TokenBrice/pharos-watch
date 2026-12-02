@@ -201,13 +201,19 @@ describe("inactive profile metadata", () => {
       listingStatusReview: { changedAt: "2026-09-30", reason: "permitted runtime sources do not provide a positive circulating supply" },
     });
     expect(titleOf(quarantined)).toBe("TSTX (Test Dollar): USD Token Profile & Status");
-    expect(descriptionOf(quarantined)).toBe("TSTX is a centralized token backed by real-world assets. Reference record; not Safety-graded.");
+    expect(descriptionOf(quarantined)).toBe("TSTX is Acme's tokenized dollar money-market share token. Reference record; not Safety-graded.");
+    // A contrast or series continuation is never cut; an earlier clause is tried before the identity sentence.
+    const contrast = testCoin({ status: "delisted", oneLiner: "TSTX is Acme's tokenized dollar money-market share token, redeemable daily at NAV through Acme, not a fixed-par stablecoin, KYC only." });
+    expect(descriptionOf(contrast)).toBe("TSTX is Acme's tokenized dollar money-market share token. Reference record; not Safety-graded.");
+    expect(descriptionOf(TRACKED_META_BY_ID.get("bfusd-binance")!)).toBe("BFUSD is a Binance account product redeemable inside Binance against USD stablecoins. Reference record; not Safety-graded.");
+    expect(descriptionOf(TRACKED_META_BY_ID.get("hlscope-hamilton-lane")!)).toMatch(/^HLSCOPE is Hamilton Lane's SCOPE .* for qualified purchasers\. Reference/);
+    expect(titleOf(TRACKED_META_BY_ID.get("gldon-ondo")!)).toBe("GLDon: Token Profile & Status");
 
     const delisted = testCoin({ status: "delisted", name: "TSTX", listingStatusReview: { changedAt: "2026-09-30", reason: "Out of scope." } });
     expect(titleOf(delisted)).toBe("TSTX: US Dollar Token Profile & Status");
     for (const coin of TRACKED_STABLECOINS.filter((candidate) => candidate.status === "delisted" || candidate.status === "quarantined")) {
       expect(titleOf(coin), coin.id).not.toMatch(/Listing Status|\b(\S+) \(\1\)/);
-      expect(descriptionOf(coin), coin.id).toMatch(/^[^]{1,126} Reference record; not Safety-graded\.$/);
+      expect(descriptionOf(coin), coin.id).toMatch(/^[^]{1,118} Reference record; not Safety-graded\.$/);
     }
   });
 });

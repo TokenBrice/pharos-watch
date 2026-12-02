@@ -33,6 +33,12 @@ describe("buildStablecoinDatasetJsonLd", () => {
     expect(jsonLd.keywords).not.toContain("stablecoin");
   });
 
+  it("denominates a non-NAV fund record in its currency", async () => {
+    const { TRACKED_META_BY_ID } = await vi.importActual<typeof import("@shared/lib/stablecoins/registry")>("@shared/lib/stablecoins/registry");
+    expect(buildStablecoinDatasetJsonLd(TRACKED_META_BY_ID.get("buidl-blackrock")!).description)
+      .toContain("(BUIDL), a Centralized (CeFi) Real-World Asset Backed tokenized fund denominated in US Dollar. Pharos");
+  });
+
   it("emits each ISIN as a PropertyValue on the coin entity only", () => {
     const coin = makeStablecoinMeta({ identifiers: { isin: ["FR0014015LD3"] } });
     const jsonLd = buildStablecoinDatasetJsonLd(coin);

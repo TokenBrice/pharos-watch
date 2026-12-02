@@ -10,7 +10,7 @@ function coin(id: string, pegCurrency: string, status?: string) {
 
 describe("pre-launch hub pegs", () => {
   it("admits a peg with no active coin once it has enough pre-launch coins, never OTHER", () => {
-    const active = [coin("usd-a", "USD"), coin("krw-a", "KRW")];
+    const active = [coin("usd-a", "USD"), coin("krw-a", "KRW"), coin("usd-fund", "USD")];
     const preLaunch = [
       coin("hkd-a", "HKD", "pre-launch"),
       coin("hkd-b", "HKD", "pre-launch"),
@@ -25,7 +25,7 @@ describe("pre-launch hub pegs", () => {
       active,
       coreAggregateActive: active,
       activeVariants: [],
-      activeTokenizedFunds: [],
+      activeTokenizedFunds: [active[2]!],
       preLaunch,
       dead: [],
     });
@@ -34,5 +34,7 @@ describe("pre-launch hub pegs", () => {
     // KRW already has an active hub; INR has one coin; OTHER is not a currency.
     expect(projection.preLaunchHubPegCurrencies).toEqual(["HKD"]);
     expect(projection.activePegCurrencies).toEqual(["USD", "KRW"]);
+    // Peg chips count the hub's stablecoin cohort, never the funds listed beside it.
+    expect(projection.activePegCurrencyCounts).toEqual({ USD: 1, KRW: 1 });
   });
 });

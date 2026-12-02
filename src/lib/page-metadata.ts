@@ -321,7 +321,8 @@ function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
   if (coin.status === "quarantined" || coin.status === "delisted") {
     // Factual identity plus peg; the listing state itself is page copy, not title intent.
     const qualifier = getTitleBrand(coin);
-    const peg = coin.flags.pegCurrency === "VAR" || coin.flags.pegCurrency === "OTHER"
+    // A NAV record (fund share, ETF or commodity tracker) holds no par peg to name.
+    const peg = coin.flags.navToken || coin.flags.pegCurrency === "VAR" || coin.flags.pegCurrency === "OTHER"
       ? null
       : PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? null;
     const pegCode = peg && /^[A-Z]{3}$/.test(coin.flags.pegCurrency) ? coin.flags.pegCurrency : null;
@@ -373,14 +374,22 @@ function buildStructureSentence(coin: StablecoinMeta): string {
   return `${subject} is ${determiner} ${lifecycle}${structure}.`;
 }
 
-/** Inactive-record description lead budget; the reference-record suffix fills the rest. */
-const INACTIVE_LEAD_MAX_LENGTH = 125;
+/** Inactive-record description budget; the lead fills what the reference-record suffix leaves. */
+const INACTIVE_DESCRIPTION_MAX_LENGTH = 155;
+const INACTIVE_DESCRIPTION_SUFFIX = "Reference record; not Safety-graded.";
+const INACTIVE_LEAD_MAX_LENGTH = INACTIVE_DESCRIPTION_MAX_LENGTH - INACTIVE_DESCRIPTION_SUFFIX.length - 1;
 const INACTIVE_LEAD_MIN_LENGTH = 50;
+/** A dropped clause opening like this continues a series or qualifies the kept head. */
+const CONTINUATION_CLAUSE_OPENER = /^(?:and|or|nor|but|yet|not|rather than|instead|except|unless|though|although|only|plus)\b/i;
+/** A dropped clause opening like this modifies the whole head, so a series inside it stays intact when dropped. */
+const MODIFIER_CLAUSE_OPENER = /^(?:a|an|the|backed|collateralized|secured|issued|minted|priced|redeemable|used|with|which|that|whose|where|via|kept|held|tied|built|now|formerly)\b/i;
 
 /**
- * The curated one-liner cut back to whole clauses within the lead budget. A
- * comma cut is refused when the dropped clause continues a list or carries a
- * contrast ("rather than", "not"), so the kept lead never changes meaning.
+ * The curated one-liner cut back to whole clauses within the lead budget,
+ * trying earlier cuts before giving up. A comma cut is refused when the
+ * dropped clause opens with a continuation or contrast ("and", "not", "rather
+ * than"), or when it ends a series the kept head started ("A, B and C"), so
+ * the kept lead never changes meaning.
  */
 function trimOneLinerToClause(text: string): string | null {
   if (text.length <= INACTIVE_LEAD_MAX_LENGTH) return text;
@@ -389,8 +398,11 @@ function trimOneLinerToClause(text: string): string | null {
     const head = text.slice(0, cut.index).replace(/[\s,;:.]+$/, "");
     if (head.length < INACTIVE_LEAD_MIN_LENGTH) break;
     if ((head.match(/\(/g) ?? []).length !== (head.match(/\)/g) ?? []).length) continue;
-    const droppedClause = text.slice(cut.index + 1).split(/;|\s[—–]\s/)[0];
-    if (cut[0].startsWith(",") && /\b(?:and|or|nor|not|but|rather than)\b/i.test(droppedClause)) continue;
+    if (cut[0].startsWith(",")) {
+      const droppedClause = text.slice(cut.index + cut[0].length).split(/;|\s[—–]\s/)[0]!;
+      if (CONTINUATION_CLAUSE_OPENER.test(droppedClause)) continue;
+      if (!MODIFIER_CLAUSE_OPENER.test(droppedClause) && /\s(?:and|or|nor)\s/i.test(droppedClause)) continue;
+    }
     return `${head}.`;
   }
   return null;
@@ -438,8 +450,8 @@ function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
     const oneLiner = getMetadataOneLiner(coin);
     return composeDescription([
       [oneLiner ? trimOneLinerToClause(oneLiner) : null, buildInactiveIdentitySentence(coin)],
-      "Reference record; not Safety-graded.",
-    ], PROFILE_DESCRIPTION_MAX_LENGTH);
+      INACTIVE_DESCRIPTION_SUFFIX,
+    ], INACTIVE_DESCRIPTION_MAX_LENGTH);
   }
 
   // Canonical snippets can outlive both the deploy and a scoring generation.
