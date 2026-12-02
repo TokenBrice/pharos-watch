@@ -10,6 +10,7 @@ import { chromium } from "playwright";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { toSiteDataPath } from "@shared/lib/site-data-lane";
 import { SAFETY_MAP_TEASER_MOBILE_WIDTH } from "@shared/lib/safety-map-artifacts";
+import type { ReportCardsV9TableResponse } from "@shared/types/report-cards-v9-projections";
 import { createStaticExportServer } from "./serve-static-export";
 import { isDirectRun, launchChromiumBrowser, resolveStaticExportPort } from "../lib/smoke-runtime.mjs";
 
@@ -25,6 +26,11 @@ const MAP_IMAGE = "/safety-scores/map.webp";
 const MOBILE_MAP_IMAGE = `${MAP_IMAGE}?w=${SAFETY_MAP_TEASER_MOBILE_WIDTH}`;
 const MAP_FALLBACK = "/safety-scores/map.png";
 const MAP_IMAGES = [MAP_IMAGE, MOBILE_MAP_IMAGE, MAP_FALLBACK];
+const V9_TABLE_PATH = API_PATHS.reportCardsV9Table();
+const REPLAY_REQUIRED_DATA_PATHS = [
+  [V9_TABLE_PATH, toSiteDataPath(V9_TABLE_PATH)],
+  [toSiteDataPath(API_PATHS.stablecoins())],
+];
 const REPLAY_FIXTURES = new URL("./lighthouse-replay/safety-scores/", import.meta.url);
 const ENV_FILE = path.resolve(".env.local");
 const LIGHTHOUSE_CHILD_ENV_ALLOWLIST = [
@@ -233,14 +239,24 @@ export async function loadSafetyScoresReplay() {
   const fixtures = new Map([
     [MOBILE_MAP_IMAGE, "map-400.webp"],
     [MAP_IMAGE, "map.webp"],
-    [MAP_FALLBACK, "map.png"],
-    [API_PATHS.reportCardsV9Table(), "v9-table.json"],
+    [V9_TABLE_PATH, "v9-table.json"],
     [API_PATHS.stablecoins(), "stablecoins.json"],
     [API_PATHS.homepageSnapshot(), "homepage-snapshot.json"],
   ]);
   const replay = new Map<string, { file: Buffer; filePath: string }>();
   await Promise.all([...fixtures].map(async ([url, filePath]) => {
-    const fixture = { file: await readFile(new URL(filePath, REPLAY_FIXTURES)), filePath };
+    let file = await readFile(new URL(filePath, REPLAY_FIXTURES));
+    if (url === V9_TABLE_PATH) {
+      // The synthetic publication must outrank any older preview embedded by the build.
+      const table = JSON.parse(file.toString("utf8")) as ReportCardsV9TableResponse;
+      const now = Math.floor(Date.now() / 1000);
+      table.asOfSec = now - 60;
+      table.updatedAt = now;
+      table.publicationHealth.acceptedAtSec = now;
+      table.publicationHealth.attemptedAtSec = now;
+      file = Buffer.from(JSON.stringify(table));
+    }
+    const fixture = { file, filePath };
     replay.set(url, fixture);
     if (url.startsWith("/api/")) replay.set(toSiteDataPath(url), fixture);
   }));
@@ -263,7 +279,17 @@ export function assertHeroRequest(report: LighthouseReport, targetUrl: string, f
   return expected;
 }
 
-async function verifyHeroDecode(targetUrl: string, formFactor: string, expected: string) {
+export function assertReplayDataRequests(report: LighthouseReport, targetUrl: string) {
+  const requests = report.audits["network-requests"]?.details?.items ?? [];
+  for (const paths of REPLAY_REQUIRED_DATA_PATHS) {
+    const expected = paths.map((pathname) => new URL(pathname, targetUrl).href);
+    if (!requests.some(({ url, statusCode, finished }) => url && expected.includes(url) && statusCode === 200 && finished)) {
+      throw new Error(`Safety Scores replay did not complete an HTTP 200 response for ${expected.join(" or ")}`);
+    }
+  }
+}
+
+async function verifyHeroDecode(targetUrl: string, formFactor: string, expected: string, verifyReplayRows: boolean) {
   const browser = process.env.CHROME_PATH
     ? await chromium.launch({ executablePath: process.env.CHROME_PATH, headless: true })
     : await launchChromiumBrowser(chromium);
@@ -278,6 +304,9 @@ async function verifyHeroDecode(targetUrl: string, formFactor: string, expected:
     }, undefined, { timeout: 5_000 });
     if (decoded.src !== expected || decoded.width <= 0) {
       throw new Error(`Safety Scores hero decoded ${decoded.src || "no source"} instead of ${expected}`);
+    }
+    if (verifyReplayRows) {
+      await page.locator('#data a[href="/stablecoin/usdt-tether/"]:visible').first().waitFor({ timeout: 10_000 });
     }
   } finally {
     await browser.close();
@@ -477,7 +506,8 @@ async function main() {
     if (safetyScoresAudit) {
       try {
         const expected = assertHeroRequest(report, targetUrl, options.formFactor);
-        await verifyHeroDecode(targetUrl, options.formFactor, expected);
+        if (server) assertReplayDataRequests(report, targetUrl);
+        await verifyHeroDecode(targetUrl, options.formFactor, expected, server !== null);
         hero = `decoded ${new URL(expected).pathname}${new URL(expected).search}`;
       } catch (error) {
         heroError = error;

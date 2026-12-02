@@ -33,14 +33,14 @@ describe("GA4 web vitals analysis", () => {
     metricValues: [{ value: String(count) }],
   });
 
-  it("uses weighted rated events and separates unknown observations from the denominator", () => {
-    expect(summarizeRatings([rating("good", 75), rating("poor", 25), rating("unknown", 42),
-      rating("(not set)", 8, "/safety-scores/")])).toEqual([
-      { path: "/", device: "mobile", metric: "CLS", good: 75, needsImprovement: 0, poor: 25, unknown: 42,
-        rated: 100, total: 142, goodShare: 0.75, verdict: "pass" },
-      { path: "/safety-scores/", device: "mobile", metric: "CLS", good: 0, needsImprovement: 0, poor: 0, unknown: 8,
-        rated: 0, total: 8, goodShare: null, verdict: "unknown" },
+  it("withholds verdicts that unknown ratings could flip", () => {
+    expect(summarizeRatings([rating("good", 1), rating("unknown", 99),
+      rating("(not set)", 8, "/safety-scores/")])).toMatchObject([
+      { rated: 1, total: 100, ratedGoodShare: 1, verdict: "unknown" },
+      { rated: 0, total: 8, ratedGoodShare: null, verdict: "unknown" },
     ]);
+    expect(summarizeRatings([rating("good", 3), rating("unknown", 1)])[0].verdict).toBe("pass");
+    expect(summarizeRatings([rating("poor", 2), rating("unknown", 1)])[0].verdict).toBe("fail");
   });
 
   it("reads metadata before running the rating-only fallback and paginates all event counts", async () => {
@@ -49,11 +49,11 @@ describe("GA4 web vitals analysis", () => {
       .mockResolvedValueOnce(Response.json({ rowCount: 2, rows: [rating("good", 3)] }))
       .mockResolvedValueOnce(Response.json({ rowCount: 2, rows: [rating("poor", 1)] }));
     const result = await readGa4Report("123", "token", 7, "auto", fetcher);
-    expect(fetcher.mock.calls[0][0]).toBe("https://analyticsdata.googleapis.com/v1beta/properties/123/metadata");
-    expect(fetcher.mock.calls[1][0]).toBe("https://analyticsdata.googleapis.com/v1beta/properties/123:runReport");
+    const url = "https://analyticsdata.googleapis.com/v1beta/properties/123";
+    expect(fetcher.mock.calls.map(([endpoint]) => endpoint)).toEqual([url + "/metadata", url + ":runReport", url + ":runReport"]);
     expect(JSON.parse(fetcher.mock.calls[1][1].body).dimensions.map(({ name }: { name: string }) => name)).toEqual(ratings);
     expect(JSON.parse(fetcher.mock.calls[2][1].body).offset).toBe(1);
-    expect(result.ratings).toMatchObject({ status: "ok", rowsRead: 2, groups: [{ goodShare: 0.75 }] });
+    expect(result.ratings).toMatchObject({ status: "ok", rowsRead: 2, groups: [{ ratedGoodShare: 0.75 }] });
     expect(result.exact).toMatchObject({ status: "unknown", missingDimensions: expect.arrayContaining(["customEvent:id"]) });
   });
 
@@ -78,11 +78,19 @@ describe("GA4 web vitals analysis", () => {
     expect(JSON.parse(fetcher.mock.calls[1][1].body).dimensionFilter.filter.inListFilter.values).toEqual(["web_vital", "fresh_data_ready"]);
   });
 
-  it("surfaces the Google error body and rejects incomplete pagination", async () => {
-    const fetcher = vi.fn().mockResolvedValueOnce(new Response('{"error":{"message":"property access denied"}}', { status: 403 }));
-    await expect(readGa4Report("123", "token", 7, "auto", fetcher)).rejects.toThrow('403: {"error":{"message":"property access denied"}}');
+  it("retains clean unknown ratings and the exact-mode API error verbatim", async () => {
+    const body = '{"error":{"message":"request denied"}}';
+    const fetcher = vi.fn()
+      .mockResolvedValueOnce(metadata(...new Set([...ratings, ...exact])))
+      .mockResolvedValueOnce(Response.json({ rowCount: 1, rows: [rating("(not set)", 1)] }))
+      .mockResolvedValueOnce(new Response(body, { status: 403 }));
+    expect(await readGa4Report("123", "token", 7, "auto", fetcher)).toMatchObject({
+      ratings: { status: "ok", groups: [{ verdict: "unknown" }] },
+      exact: { status: "unknown", reason: "ga4-read-failed", detail: `GA4 Data API HTTP 403: ${body}` },
+    });
     fetcher.mockResolvedValueOnce(metadata(...ratings)).mockResolvedValueOnce(Response.json({ rowCount: 1, rows: [] }));
-    await expect(readGa4Report("123", "token", 7, "rating", fetcher)).rejects.toThrow("pagination ended");
+    expect((await readGa4Report("123", "token", 7, "rating", fetcher)).ratings)
+      .toMatchObject({ reason: "ga4-read-failed", detail: expect.stringContaining("pagination ended") });
   });
 
   it("reports no-data CrUX records and missing metrics as unknown", async () => {

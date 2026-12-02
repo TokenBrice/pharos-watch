@@ -322,6 +322,7 @@ export async function capture(browser, origin, route, viewport, dwellMs, confirm
     cdp.on("Network.loadingFinished", (e) => { const row = records.get(e.requestId); if (row) row.end = e.timestamp; });
     cdp.on("Network.loadingFailed", (e) => { const row = records.get(e.requestId); if (row) row.error = e.errorText; });
     async function captureVisit(visit) {
+      const servedPagesCommitBefore = await readServedPagesCommit(context.request, origin);
       const response = await page.goto(new URL(route, origin).href, { waitUntil: "domcontentloaded", timeout: 60_000 });
       if (response?.status() !== 200) throw new Error(`${route}: expected direct 200, received ${response?.status()}`);
       const heapSamples = [];
@@ -362,7 +363,11 @@ export async function capture(browser, origin, route, viewport, dwellMs, confirm
         cls: sessionCls(state.shifts), topLayoutShifts: state.topLayoutShifts, heapBytes: heapSamples.at(-1)?.bytes ?? null, heapSamples, resources: requests,
         scopedDiagnostics: scopedFailures.diagnostics, scopedDiagnosticsOmitted: scopedFailures.omitted,
         scopedDiagnosticsError: scopedFailures.error ?? null };
-      return { ...visitRow, servedPagesCommit: await readServedPagesCommit(context.request, origin) };
+      const servedPagesCommitAfter = await readServedPagesCommit(context.request, origin);
+      const releaseTransition = !servedPagesCommitBefore || !servedPagesCommitAfter ? "unknown"
+        : servedPagesCommitBefore === servedPagesCommitAfter ? "stable" : "ambiguous";
+      return { ...visitRow, servedPagesCommit: releaseTransition === "stable" ? servedPagesCommitBefore : null,
+        servedPagesCommitBefore, servedPagesCommitAfter, releaseTransition };
     }
 
     row = await captureVisit("cold");
@@ -412,7 +417,7 @@ runDirectCli(import.meta.url, async () => {
     `Failed same-origin scoped responses retain endpoint, validated registry coin ID, status, whitelisted JSON reason, Retry-After, served generation/clock headers and response time (at most ${MAX_DIAGNOSTIC_ERRORS} per capture, error bodies only, at most ${MAX_DIAGNOSTIC_BODY_BYTES} bytes). Missing evidence is not an empty result; omitted/truncated/read-failed diagnostics are recorded explicitly.`,
     "| Route | Viewport @ DPR | Visit | Served Pages commit | Dwell s | JSON bytes | Requests | V9 wait ms | Banner clear ms | CLS | CLS re-capture | JS heap bytes | Result |",
     "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-    ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.visit} | ${r.servedPagesCommit ?? "unknown"} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)}${r.route === "/" && r.viewport.width < 500 && !r.bannerVisible && r.cls >= HOME_MOBILE_CLS_TARGET ? " (missed target)" : ""} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
+    ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.visit} | ${r.servedPagesCommit ?? r.releaseTransition} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)}${r.route === "/" && r.viewport.width < 500 && !r.bannerVisible && r.cls >= HOME_MOBILE_CLS_TARGET ? " (missed target)" : ""} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   if (!values.advisory && rows.some((r) => r.violations.length)) throw new Error("Production performance budgets exceeded; inspect JSON artifact and producer health.");

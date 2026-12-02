@@ -73,9 +73,11 @@ export function summarizeRatings(rows) {
   }
   return [...groups.values()].map((group) => {
     const rated = group.good + group.needsImprovement + group.poor;
-    const goodShare = rated > 0 ? group.good / rated : null;
-    return { ...group, rated, total: rated + group.unknown, goodShare,
-      verdict: goodShare === null ? "unknown" : goodShare >= GOOD_SHARE ? "pass" : "fail" };
+    const total = rated + group.unknown;
+    const ratedGoodShare = rated > 0 ? group.good / rated : null;
+    const verdict = group.good / total >= GOOD_SHARE ? "pass"
+      : (group.good + group.unknown) / total < GOOD_SHARE ? "fail" : "unknown";
+    return { ...group, rated, total, ratedGoodShare, verdict };
   }).sort((a, b) => `${a.path}/${a.device}/${a.metric}`.localeCompare(`${b.path}/${b.device}/${b.metric}`));
 }
 
@@ -87,11 +89,18 @@ async function ga4Response(response) {
 export async function readGa4Report(property, accessToken, days, mode = "auto", fetcher = fetch) {
   const url = `${GA4_BASE}${property}`;
   const headers = { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" };
-  const metadata = await ga4Response(await fetcher(`${url}/metadata`, {
-    headers, redirect: "error", signal: AbortSignal.timeout(60_000),
-  }));
-  if (!Array.isArray(metadata.dimensions)) throw new Error("Invalid GA4 property metadata");
-  const available = new Set(metadata.dimensions.map(({ apiName }) => apiName));
+  const readFailure = (error) => ({ status: "unknown", reason: "ga4-read-failed", detail: error.message });
+  let available;
+  try {
+    const metadata = await ga4Response(await fetcher(`${url}/metadata`, {
+      headers, redirect: "error", signal: AbortSignal.timeout(60_000),
+    }));
+    if (!Array.isArray(metadata.dimensions)) throw new Error("Invalid GA4 property metadata");
+    available = new Set(metadata.dimensions.map(({ apiName }) => apiName));
+  } catch (error) {
+    const failure = readFailure(error);
+    return { ratings: mode === "exact" ? null : failure, exact: mode === "rating" ? null : failure };
+  }
   const includeReadiness = available.has("customEvent:surface");
   const webVital = ["web_vital"];
   return {
@@ -106,7 +115,12 @@ export async function readGa4Report(property, accessToken, days, mode = "auto", 
   async function run(dimensions, events, summarize) {
     const missingDimensions = dimensions.filter((name) => !available.has(name));
     if (missingDimensions.length > 0) return { status: "unknown", reason: "unregistered-dimensions", missingDimensions };
-    const { rows, quality } = await readGa4Rows(url, headers, days, dimensions, events, fetcher);
+    let rows, quality;
+    try {
+      ({ rows, quality } = await readGa4Rows(url, headers, days, dimensions, events, fetcher));
+    } catch (error) {
+      return readFailure(error);
+    }
     if (quality.cardinalityLoss || quality.thresholded || quality.sampling.length) {
       return { status: "unknown", reason: "incomplete-ga4-report", quality, rowsRead: rows.length };
     }
@@ -224,10 +238,10 @@ runDirectCli(import.meta.url, async () => {
       continue;
     }
     if (result === ga4.ratings) {
-      lines.push("Event counts include repeated emissions. Good share uses rated events as its denominator.",
-        "| Page | Device | Metric | Good | Needs improvement | Poor | Unknown | Rated | Total | Good share | Verdict |",
+      lines.push("Event counts include repeated emissions. The verdict is unknown if missing ratings could change the 75% result.",
+        "| Page | Device | Metric | Good | Needs improvement | Poor | Unknown | Rated | Total | Rated good share | Verdict |",
         "| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-        ...result.groups.map((g) => `| ${cell(g.path)} | ${cell(g.device)} | ${g.metric} | ${g.good} | ${g.needsImprovement} | ${g.poor} | ${g.unknown} | ${g.rated} | ${g.total} | ${g.goodShare === null ? "unknown" : (g.goodShare * 100).toFixed(1) + "%"} | ${g.verdict} |`));
+        ...result.groups.map((g) => `| ${cell(g.path)} | ${cell(g.device)} | ${g.metric} | ${g.good} | ${g.needsImprovement} | ${g.poor} | ${g.unknown} | ${g.rated} | ${g.total} | ${g.ratedGoodShare === null ? "unknown" : (g.ratedGoodShare * 100).toFixed(1) + "%"} | ${g.verdict} |`));
     } else {
       lines.push("Nearest-rank p75 uses the maximum value per metric ID. CLS is unitless. Other values are milliseconds.",
         "| Route family | Metric | Navigation | n | p75 | Budget | Verdict |", "| --- | --- | --- | ---: | ---: | ---: | --- |",
@@ -242,7 +256,9 @@ runDirectCli(import.meta.url, async () => {
   const summary = lines.join("\n") + "\n";
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
-  if (ga4.ratings?.status !== "ok" && ga4.exact?.status !== "ok") {
-    throw new Error("No usable GA4 Web Vitals report in the requested window");
+  const modes = [ga4.ratings, ga4.exact];
+  const failedRead = modes.find((result) => result?.reason === "ga4-read-failed");
+  if (failedRead && !modes.some((result) => result?.status === "ok")) {
+    throw new Error(failedRead.detail);
   }
 });

@@ -387,6 +387,7 @@ jobs:
           GA4_PROPERTY_ID: ${{ vars.GA4_PROPERTY_ID }}
           GA4_ACCESS_TOKEN: ${{ secrets.GA4_ACCESS_TOKEN }}
           GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
+          CRUX_API_KEY: ${{ secrets.CRUX_API_KEY }}
         run: |
           umask 077
           if [[ -n "$GA4_SERVICE_ACCOUNT_JSON" ]]; then

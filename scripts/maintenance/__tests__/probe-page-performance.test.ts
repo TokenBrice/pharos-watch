@@ -201,14 +201,19 @@ describe("production performance probe", () => {
       vi.unstubAllGlobals();
     }
   });
-  it("preserves cache and records separate cold and warm CLS evidence and served commits", async () => {
+  it("preserves cache and detects a Pages release transition during the warm visit", async () => {
     const commit = "a".repeat(40);
-    const get = vi.fn(async () => ({ ok: () => true, json: async () => ({ commit }) }));
+    const nextCommit = "b".repeat(40);
+    let servedCommit = commit;
+    const get = vi.fn(async () => ({ ok: () => true, json: async () => ({ commit: servedCommit }) }));
     const states = [0.04, 0.10].map((value) => ({
       shifts: [{ time: 100, value }], topLayoutShifts: [{ time: 100, value, sources: [] }],
     }));
     const goto = vi.fn(async (url: string) => {
-      if (url !== "about:blank") vi.stubGlobal("window", { __pharosPerf: states.shift() });
+      if (url !== "about:blank") {
+        vi.stubGlobal("window", { __pharosPerf: states.shift() });
+        if (!states.length) servedCommit = nextCommit;
+      }
       return { status: () => 200 };
     });
     const send = vi.fn(async (_command: string) => ({ metrics: [] }));
@@ -222,11 +227,12 @@ describe("production performance probe", () => {
       expect(newContext).toHaveBeenCalledOnce();
       expect(goto.mock.calls.map(([url]) => url)).toEqual(["https://pharos.watch/", "about:blank", "https://pharos.watch/"]);
       expect(send.mock.calls.flat().filter((command) => command === "Network.clearBrowserCache")).toHaveLength(1);
-      expect(get).toHaveBeenCalledTimes(2);
+      expect(get).toHaveBeenCalledTimes(4);
       expect(get).toHaveBeenCalledWith("https://pharos.watch/__pharos_release.json", expect.any(Object));
-      expect(cold).toMatchObject({ visit: "cold", servedPagesCommit: commit, cls: 0.04, violations: [] });
+      expect(cold).toMatchObject({ visit: "cold", servedPagesCommit: commit, releaseTransition: "stable", cls: 0.04, violations: [] });
       expect(cold.warmRepeat).toMatchObject({
-        visit: "warm", servedPagesCommit: commit, topLayoutShifts: [{ time: 100, value: 0.10, sources: [] }],
+        visit: "warm", servedPagesCommit: null, servedPagesCommitBefore: commit, servedPagesCommitAfter: nextCommit,
+        releaseTransition: "ambiguous", topLayoutShifts: [{ time: 100, value: 0.10, sources: [] }],
         violations: ["clsMobile=0.1 >= 0.1"],
       });
     } finally { vi.unstubAllGlobals(); }

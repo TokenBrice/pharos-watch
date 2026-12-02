@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
-import { existsSync } from "node:fs";
-import { join } from "node:path";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readdirSync, renameSync, rmSync } from "node:fs";
+import { basename, dirname, join, relative, resolve } from "node:path";
 import { serviceAccountAccessToken } from "../lib/google-service-account.mjs";
 import { parseStrictCliArgs, runDirectCli, writeFileResolved } from "../lib/cli-args.mjs";
 
@@ -75,6 +75,39 @@ export async function queryAll(post, body) {
   }
 }
 
+export function writeCapture(directory, files) {
+  const destination = resolve(directory);
+  const parent = dirname(destination);
+  mkdirSync(parent, { recursive: true });
+  const staging = mkdtempSync(join(parent, `.${basename(destination)}-`));
+  const next = join(staging, "next");
+  const previous = join(staging, "previous");
+  let published = false;
+  try {
+    for (const [name, text] of files) writeFileResolved(join(next, name), text);
+    const existing = lstatSync(destination, { throwIfNoEntry: false });
+    if (existing) {
+      if (!existing.isDirectory() || readdirSync(destination, { recursive: true, withFileTypes: true }).some((entry) => {
+        const name = relative(destination, join(entry.parentPath, entry.name));
+        return entry.isDirectory() ? name !== "series" : !entry.isFile() || !files.has(name);
+      })) {
+        throw new Error(`GSC output directory contains files outside the capture: ${destination}`);
+      }
+      renameSync(destination, previous);
+    }
+    try {
+      renameSync(next, destination);
+      published = true;
+    } catch (error) {
+      if (existing && !existsSync(destination)) renameSync(previous, destination);
+      throw error;
+    }
+  } finally {
+    // Keep the old capture if replacement and rollback both fail.
+    if (published || !existsSync(previous)) rmSync(staging, { recursive: true, force: true });
+  }
+}
+
 runDirectCli(import.meta.url, async () => {
   const { values } = parseStrictCliArgs(process.argv.slice(2), { options: {
     start: { type: "string" }, end: { type: "string" }, out: { type: "string" },
@@ -95,7 +128,8 @@ runDirectCli(import.meta.url, async () => {
   const token = await serviceAccountAccessToken(process.env.GOOGLE_APPLICATION_CREDENTIALS, SCOPE, "Search Console");
   const url = `https://www.googleapis.com/webmasters/v3/sites/${encodeURIComponent(values.site)}/searchAnalytics/query`;
   const post = (body) => postWithRetry(fetch, url, token, { type: values["search-type"], ...body });
-  const out = (name, text) => writeFileResolved(join(values.out, name), text);
+  const files = new Map();
+  const out = (name, text) => files.set(name, text);
   const window = { startDate: start, endDate: end };
   const filter = (...filters) => ({ dimensionFilterGroups: [{ filters }] });
 
@@ -111,7 +145,7 @@ runDirectCli(import.meta.url, async () => {
   const pageQuery = foldPages(await queryAll(post, { ...window, dimensions: ["page", "query"] }), origin);
   out("page-query.csv", toCsv(["Page", "Query"], pageQuery));
   const series = async (name, extra = {}, dimensions = ["date"]) =>
-    out(`series/${name}.csv`, toCsv(dimensions.map((d) => d[0].toUpperCase() + d.slice(1)), await queryAll(post, { ...window, dimensions, ...extra })));
+    out(join("series", `${name}.csv`), toCsv(dimensions.map((d) => d[0].toUpperCase() + d.slice(1)), await queryAll(post, { ...window, dimensions, ...extra })));
   const mobile = { dimension: "device", operator: "equals", expression: "MOBILE" };
   await series("date");
   await series("date-device", {}, ["date", "device"]);
@@ -120,6 +154,7 @@ runDirectCli(import.meta.url, async () => {
   await series("date-mobile-non-us", filter(mobile, { dimension: "country", operator: "notEquals", expression: "usa" }));
   await series("date-desktop-non-us", filter({ dimension: "device", operator: "equals", expression: "DESKTOP" }, { dimension: "country", operator: "notEquals", expression: "usa" }));
   await series("country-device", {}, ["country", "device"]);
+  writeCapture(values.out, files);
 
   const sum = (rows) => rows.reduce((total, row) => total + row.impressions, 0);
   const pageImpressions = sum(pages);
