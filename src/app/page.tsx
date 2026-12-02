@@ -26,7 +26,7 @@ import { HEADLINE_STABLECOIN_COUNT, HEADLINE_STABLECOIN_LABEL } from "@/lib/univ
 const HERO_FALLBACK_SELECTED_AT_MS = Date.now();
 
 export const metadata: Metadata = buildPageMetadata({
-  title: `Stablecoin Analytics: Track ${HEADLINE_STABLECOIN_COUNT} Active Stablecoins | Pharos`,
+  title: "Pharos Watch: Stablecoin Analytics & Safety Scores",
   titleAbsolute: true,
   description: `Live peg, Safety Score, liquidity and freeze data for ${HEADLINE_STABLECOIN_COUNT} ${HEADLINE_STABLECOIN_LABEL}, with depeg alerts, reserve evidence and a record of ${DEAD_STABLECOIN_COUNT} failed coins.`,
   canonical: "/",
