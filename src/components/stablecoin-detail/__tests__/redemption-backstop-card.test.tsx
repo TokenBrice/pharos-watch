@@ -221,7 +221,7 @@ describe("RedemptionBackstopCard", () => {
     expect(pills.length).toBeGreaterThan(0);
     expect(pills[0]!.textContent).toBe("Route score 65");
     expect(pills[0]!.querySelector(".pharos-numeric")?.textContent).toBe("65");
-    expect(root.textContent).not.toContain("58");
+    expect(root.textContent?.replace(/Methodology v\d+\.\d+/, "")).not.toContain("58");
   });
 
   it("states the route score only in the pill and on its track, and no verdict restating the rail", () => {

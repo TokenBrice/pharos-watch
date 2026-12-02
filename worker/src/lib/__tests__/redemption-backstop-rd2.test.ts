@@ -190,7 +190,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
   });
 
   it("keeps unavailable wave-G capacity absent despite documented holder access and outputs", async () => {
-    for (const id of ["mantrausd-mantra", "usdxl-last", "usdm-moneta"]) {
+    for (const id of ["mantrausd-mantra", "usdxl-last", "usdm-moneta", "iusd-initia"]) {
       const { capacity, row } = await resolve(id);
       expect(capacity).toMatchObject({
         resolutionState: "missing-capacity",
@@ -200,7 +200,7 @@ describe("RD2 legal entitlement remains eventual diagnostic evidence", () => {
     }
   });
 
-  it.each(["usdv-solomon-v2", "iusd-initia", "bnusd-balanced"])(
+  it.each(["usdv-solomon-v2", "bnusd-balanced"])(
     "does not create retained routes for the unconfigured %s composite path",
     (id) => {
       expect(getRedemptionBackstopConfig(id)).toBeNull();

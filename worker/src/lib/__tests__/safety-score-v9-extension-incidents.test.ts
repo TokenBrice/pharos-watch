@@ -80,16 +80,17 @@ describe("Safety Score v9 independent negative incident routing", () => {
   });
 
   it("matches exact control/deployment scopes and kinds", () => {
-    const target = { ...control("bridge-meta:fixture:controller"), deploymentKey: "ethereum:0x1111111111111111111111111111111111111111", scope: "deployment" as const, incidentState: "unknown" as const };
+    const target = { ...control("bridge-meta:fixture:controller"), controlKind: "bridge" as const, deploymentKey: "ethereum:0x1111111111111111111111111111111111111111", scope: "deployment" as const, incidentState: "unknown" as const };
     const bridgeReview = { ...NEGATIVE, scope: { kind: "control" as const, controlKey: target.controlKey } };
     expect(routeFixture([target], [bridgeReview])[0]!.incidentState).toBe("none");
     const deploymentReview = V9NegativeIncidentReviewSchema.parse({
-      ...NEGATIVE, scope: { kind: "deployment", deploymentKey: target.deploymentKey, controlKinds: ["mint"] },
+      ...NEGATIVE, scope: { kind: "deployment", deploymentKey: target.deploymentKey, controlKinds: ["bridge"] },
     });
-    const global = { ...target, deploymentKey: "asset:fixture", scope: "global" as const };
+    const global = { ...target, scope: "global" as const };
     const upgrade = { ...target, controlKind: "upgrade" as const };
-    const routed = routeFixture([target, global, upgrade], [deploymentReview]);
-    expect(routed.map((row) => row.incidentState)).toEqual(["none", "unknown", "unknown"]);
+    const sibling = { ...target, deploymentKey: "sibling" };
+    const routed = routeFixture([target, global, upgrade, sibling], [deploymentReview]);
+    expect(routed.map((row) => row.incidentState)).toEqual(["none", "unknown", "unknown", "unknown"]);
   });
 
   it("isolates deployment incidents from sibling controls", () => {

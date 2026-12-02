@@ -26425,6 +26425,202 @@
         }
       },
       "notes": "Primary-sourced rwa-credit-fund overlay for Midas Fasanara Global Open (mGLO; Compartment mGLO, ISIN LU3357216087; Fasanara SA SICAV-RAIF mGLOBAL Fund SF 36 Class A USD ACC) authored strictly from mGLO-specific disclosures without importing sister-product GDADF or mGLOBAL credit metrics. The November 25, 2026 Midas SAVE attestation (CID QmeNwyuVyhM5HvEFfKZH9j7zCCvGrLwCBf1hYeWsTocMt1) provides a vlayer TLS-Notary proof of JTC Luxembourg month-end fund valuation (Valuation Date 31/10/2026, $193,415,658.76 with zero pending redemptions), establishing valuationCadenceDays = 30 and valuationCadence = adequate. weightedAverageMaturityDays is left null (metricApplicability unavailable) and creditQuality is graded limited because no mGLO-specific loan tape, obligor census, or offering prospectus for SF 36 was recovered to substantiate duration, subordination, or borrower credit quality. Unlike sister token mGLOBAL, midas-por-v2 declares zero on-chain liquidity-reserve wallets for mGLO and 1token reports only $188.95 in general_wallet, so maturityAndLiquidity is limited. seniority, legalEnforceability, custody, and recovery are all limited because Compartment mGLO offering documents were not recovered (Midas web pages returned HTTP 403), underlying receivables/cash custodians and rehypothecation terms are undisclosed, and cross-border securitisation-compartment enforcement is untested."
+    },
+    {
+      "assetId": "tbrl-tenbin",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-12-01T23:13:23Z",
+      "sources": [
+        {
+          "label": "Tenbin Hedging System (hedges updated on mint/redeem; delta may deviate from 1)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system.md"
+        },
+        {
+          "label": "Tenbin External Dependencies (primary FCM Hidden Road Partners; pause under custodial constraints)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system/external-dependencies.md"
+        },
+        {
+          "label": "Tenbin Collateral Management (margin buffers described qualitatively; no numeric BRL FX figure)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md"
+        },
+        {
+          "label": "Tenbin Collateral Manager (redemption impossible without manager collateral)",
+          "url": "https://docs.tenbinlabs.xyz/solution-overview/collateral-manager.md"
+        },
+        {
+          "label": "Tenbin Proof of Reserves (single cross-product off-chain TEE figure; prime-broker accuracy not established)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md"
+        },
+        {
+          "label": "Tenbin Conditional Market Adjustment Fee (basis and financing costs passed through)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/peg-mechanism/conditional-market-adjustment-fee.md"
+        },
+        {
+          "label": "Tenbin FCMs and Custodians (Ripple Prime custody; generic FCM liquidation mechanics)",
+          "url": "https://docs.tenbinlabs.xyz/custody-and-partners/future-commission-merchants-and-custodians.md"
+        },
+        {
+          "label": "Tenbin Later: Reserve Funds (empty placeholder; no formally allocated reserve fund)",
+          "url": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
+        },
+        {
+          "label": "Tenbin public assets API, retrieved 2026-12-01T23:13:23Z (per-token backing categories)",
+          "url": "https://public-api.tenbin.xyz/v1/assets"
+        }
+      ],
+      "notes": "Primary-source review reopened 2026-12-01. Tenbin's public assets API (retrieved 2026-12-01T23:13:23Z, sha256 e13e59da1d587c8b33012f7c5b1879a7c575c11f098aaac0bc1b58805d5ca12e) reports tBRL supply USD 466,132.24 against backing USD 478,268.02 (102.60%): Morpho V2 USDC vault 74.25%, idle USDC 0.22%, Hidden Road Partners off-chain account 25.53%. Ethereum finalized block 26538405 (0x389774d5dc18bac770ae6db04ba8296bc5e175759f64ebd98379f7c1714cb5e3, 2026-12-01T22:59:35Z) reads tBRL totalSupply 2,607,338.988 and vault 0xe275a69b93a5745e1560ee82d033205d323bfad9 totalAssets 355,130.68 USDC, reconciling the on-chain vault category to the API within USD 3. Gross backing surplus is not hedge coverage, margin headroom or committed first-loss capital. The off-chain account mixes USD cash, USDC and unrealized CME BRL futures P&L and is corroborated only by Chainlink's cross-product aggregate feed. No per-token futures notional, margin utilization, liquidation distance, funded reserve fund or stressed unwind capacity is published, so all three metrics and six components remain unavailable; none is zero or an adverse measurement.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Tenbin describes hedges updated on mint and redeem and states hedge delta can deviate from 1, but publishes no futures notional, per-token position or reconciled coverage ratio.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system.md"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Margin buffers are described qualitatively; the only quantified target in third-party review is calibrated for CME gold, not BRL futures, and no per-token margin headroom is published.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The reserve-fund page is an unpopulated placeholder and no reserve is formally allocated; backing surplus is not assumed to be committed first-loss capital.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Hidden Road Partners/Ripple Prime are named, but FCM client-money segregation, per-token account safeguards and successor custody are unpublished; issuer-level BVI segregation does not establish venue custody quality.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system/external-dependencies.md"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The Chainlink TEE proof publishes one cross-product off-chain balance and expressly does not establish prime-broker balance accuracy; no position-level hedge reconciliation exists.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "Basis and financing costs are passed to users through a discretionary adjustment fee; no stress output or funded stress buffer is published.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/peg-mechanism/conditional-market-adjustment-fee.md"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "FCM liquidation mechanics are described generically; no per-venue margin utilization or liquidation-threshold evidence is published.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/custody-and-partners/future-commission-merchants-and-custodians.md"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "Per-block redemption limits are rate caps, not funded capacity; redemption fails without collateral-manager inventory and may pause under custodial constraints.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/collateral-manager.md"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "No committed first-loss pool or enforceable loss waterfall; costs are surfaced to users rather than absorbed.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
+        }
+      }
+    },
+    {
+      "assetId": "tmxn-tenbin",
+      "archetype": "synthetic-delta-neutral",
+      "reviewedAt": "2026-12-01T23:13:23Z",
+      "sources": [
+        {
+          "label": "Tenbin Hedging System (hedges updated on mint/redeem; delta may deviate from 1)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system.md"
+        },
+        {
+          "label": "Tenbin External Dependencies (primary FCM Hidden Road Partners; pause under custodial constraints)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system/external-dependencies.md"
+        },
+        {
+          "label": "Tenbin Collateral Management (margin buffers described qualitatively; no numeric MXN FX figure)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md"
+        },
+        {
+          "label": "Tenbin Collateral Manager (redemption impossible without manager collateral)",
+          "url": "https://docs.tenbinlabs.xyz/solution-overview/collateral-manager.md"
+        },
+        {
+          "label": "Tenbin Proof of Reserves (single cross-product off-chain TEE figure; prime-broker accuracy not established)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md"
+        },
+        {
+          "label": "Tenbin Conditional Market Adjustment Fee (basis and financing costs passed through)",
+          "url": "https://docs.tenbinlabs.xyz/hedging-and-risk/peg-mechanism/conditional-market-adjustment-fee.md"
+        },
+        {
+          "label": "Tenbin FCMs and Custodians (Ripple Prime custody; generic FCM liquidation mechanics)",
+          "url": "https://docs.tenbinlabs.xyz/custody-and-partners/future-commission-merchants-and-custodians.md"
+        },
+        {
+          "label": "Tenbin Later: Reserve Funds (empty placeholder; no formally allocated reserve fund)",
+          "url": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
+        },
+        {
+          "label": "Tenbin public assets API, retrieved 2026-12-01T23:13:23Z (per-token backing categories)",
+          "url": "https://public-api.tenbin.xyz/v1/assets"
+        }
+      ],
+      "notes": "Primary-source review reopened 2026-12-01. Tenbin's public assets API (retrieved 2026-12-01T23:13:23Z, sha256 e13e59da1d587c8b33012f7c5b1879a7c575c11f098aaac0bc1b58805d5ca12e) reports tMXN supply USD 509,577.70 against backing USD 518,899.09 (101.83%): Morpho V2 USDC vault 86.95%, idle USDC 0.09%, Hidden Road Partners off-chain account 12.96%. Ethereum finalized block 26538405 (0x389774d5dc18bac770ae6db04ba8296bc5e175759f64ebd98379f7c1714cb5e3, 2026-12-01T22:59:35Z) reads tMXN totalSupply 10,017,647.621 and vault 0x43e3f5e27422c3a938269368eb7c3a3b545bb6ca totalAssets 451,163.22 USDC, reconciling the on-chain vault category to the API within USD 3. Gross backing surplus is not hedge coverage, margin headroom or committed first-loss capital. The off-chain account mixes USD cash, USDC and unrealized CME MXN futures P&L and is corroborated only by Chainlink's cross-product aggregate feed. No per-token futures notional, margin utilization, liquidation distance, funded reserve fund or stressed unwind capacity is published, so all three metrics and six components remain unavailable; none is zero or an adverse measurement.",
+      "metrics": {
+        "hedgeCoverageRatio": null,
+        "marginBufferPct": null,
+        "lossAbsorptionShare": null
+      },
+      "metricApplicability": {
+        "hedgeCoverageRatio": {
+          "state": "unavailable",
+          "rationale": "Tenbin describes hedges updated on mint and redeem and states hedge delta can deviate from 1, but publishes no futures notional, per-token position or reconciled coverage ratio.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system.md"
+        },
+        "marginBufferPct": {
+          "state": "unavailable",
+          "rationale": "Margin buffers are described qualitatively; the only quantified target in third-party review is calibrated for CME gold, not MXN futures, and no per-token margin headroom is published.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/collateral-management.md"
+        },
+        "lossAbsorptionShare": {
+          "state": "unavailable",
+          "rationale": "The reserve-fund page is an unpopulated placeholder and no reserve is formally allocated; backing surplus is not assumed to be committed first-loss capital.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
+        }
+      },
+      "components": {
+        "venueAndCustody": {
+          "applicability": "unavailable",
+          "rationale": "Hidden Road Partners/Ripple Prime are named, but FCM client-money segregation, per-token account safeguards and successor custody are unpublished; issuer-level BVI segregation does not establish venue custody quality.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/hedging-system/external-dependencies.md"
+        },
+        "hedgeReconciliation": {
+          "applicability": "unavailable",
+          "rationale": "The Chainlink TEE proof publishes one cross-product off-chain balance and expressly does not establish prime-broker balance accuracy; no position-level hedge reconciliation exists.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/proof-of-reserves.md"
+        },
+        "fundingBasisStress": {
+          "applicability": "unavailable",
+          "rationale": "Basis and financing costs are passed to users through a discretionary adjustment fee; no stress output or funded stress buffer is published.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/hedging-and-risk/peg-mechanism/conditional-market-adjustment-fee.md"
+        },
+        "marginAndLiquidation": {
+          "applicability": "unavailable",
+          "rationale": "FCM liquidation mechanics are described generically; no per-venue margin utilization or liquidation-threshold evidence is published.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/custody-and-partners/future-commission-merchants-and-custodians.md"
+        },
+        "unwindCapacity": {
+          "applicability": "unavailable",
+          "rationale": "Per-block redemption limits are rate caps, not funded capacity; redemption fails without collateral-manager inventory and may pause under custodial constraints.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/collateral-manager.md"
+        },
+        "lossAbsorption": {
+          "applicability": "unavailable",
+          "rationale": "No committed first-loss pool or enforceable loss waterfall; costs are surfaced to users rather than absorbed.",
+          "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
+        }
+      }
     }
   ]
 }

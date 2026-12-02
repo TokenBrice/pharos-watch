@@ -22,7 +22,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
-      "sha256": "c4e983823aa3efb21b699df7ff3fd9070c115aaa9258428354a03057f8738244"
+      "sha256": "ab5c52f7c50a6e09716ef5349ae465678d8a62c63a57b84b88140a3a718e2821"
     },
     {
       "path": "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
@@ -50,15 +50,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/mechanism-review-overlays-v1.json",
-      "sha256": "7b863f1c8553742f5269326a2914db8de6341038d0c5831ca3bd4b6fdd113ec0"
+      "sha256": "c4363c9da1eddbe6d320eabf4e7e56ddd7eb32afd5e3b29c6488f4c247e5cb22"
     },
     {
       "path": "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "sha256": "92913dc993713f8aa6005944a650a9d23d609a52ad02f4d0cf33895a8b36e024"
+      "sha256": "d066d44153fd8f951386369917680f370790c289d3457f2d93a8732df6dcedf2"
     },
     {
       "path": "shared/data/safety-score-v9/reserve-bound-facts-v1.json",
-      "sha256": "7a02650bbfa632cda96f7f47e81abb0cd178ade30460be585ebde310134f2a3e"
+      "sha256": "8e8e5e1d6a33e4989c1bd0396a527dfe6fdb9a36861f504376acbafe7b8f13f7"
     },
     {
       "path": "shared/data/safety-score-v9/shock-coverage-measurements-v1.json",
@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "2f46e076595b2ca3dc9567df7c7eea62be7339d9387f212e3e19f2dd6c3ac9db"
+      "sha256": "94dc5292d328c3e947b6dfcaa3839c5cdc911f1ea50915177e398ba3f200eb88"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "25c33133869ea4eef81c2d3a7e4bd02473bf5d31257bce033c1db5c7ecc22bd3"
+      "sha256": "552eaa8d59cd0bba2ed3243fe0cf7a6bdde752f0329e67ea19fe94029e146697"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "c3436cb5b2324b0e8f58d0bd1f56870072793d27b044e28f998d02f4545a158a"
+      "sha256": "576bae9b07a25c24c100269294b9fee4a2bdd645a0e349071c0e407b554a6257"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -282,7 +282,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/pricing-source-policy.ts",
-      "sha256": "57c770106f45c6e572d4b0323481f3fafe0c71c57dc79965a3b9b56e316afea1"
+      "sha256": "a52d74dcfc3675bc9b9debf0e834a7f9c315327479c2efac034adad3b0daffab"
     },
     {
       "path": "shared/lib/pricing-source-registry-aggregators.ts",
@@ -290,11 +290,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/pricing-source-registry-dex-search.ts",
-      "sha256": "45a43b1462e6c0d2778c5547e8f094dca80fa234f79034dfdca3816e12d42f58"
+      "sha256": "1c7561a3bb4b77ebb1b893e50b8f5ef7f00b989246548701d5d37c0c0e26714d"
     },
     {
       "path": "shared/lib/pricing-source-registry-market-feeds.ts",
-      "sha256": "b99cb1461fc5ae238f7f2e1920d0d744ee81d96bf9785110186ca088d8e500ae"
+      "sha256": "791d70ff32cc85de89b5fdb0ee1e6ac3ee27e2e510bdb96060131e63dd91817f"
     },
     {
       "path": "shared/lib/pricing-source-registry-presets.ts",
@@ -314,7 +314,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/collateral-redeem.ts",
-      "sha256": "91c76aa2c3e641d4f36bb92811283bcddb99820e330c1b261e85294b38f7d43c"
+      "sha256": "922e632dd7a08c5e360f31e06daf19248f620d3ee2a445a7f023c95f96f98509"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/factory.ts",
@@ -390,7 +390,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/configs.ts",
-      "sha256": "496fdae69f20ebbc51d815fd8173fd0c4f8d860c772263a2ed78e1b54a3c2841"
+      "sha256": "956c23406ddbd687ae41ebd33444064f26d09f67315a2fa352441045c7ccf081"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/stablecoin-redeem/discovery-wave.ts",
@@ -878,7 +878,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-declarations.ts",
-      "sha256": "03657683194d4892f6da2a4ec77761a9edc80ebef531740bb2a198fecd68a968"
+      "sha256": "d25906d09969530b725cc60ab1aafbd872b59e57dd06f63263d7e5c57db2ce3c"
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
@@ -914,7 +914,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/pricing-source-health.ts",
-      "sha256": "bfa9f974fd4ada23998d18001aa5a0eba8e1735dac12823e7bbebb9f371c1bb4"
+      "sha256": "b4e327da16d2e6bcf3c1877b84033ff57b7bd69c4ee7b57357673bd6192845d8"
     },
     {
       "path": "shared/types/redemption.ts",
@@ -1238,7 +1238,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-incidents.ts",
-      "sha256": "c3b0cf658fbc7cddfccfa5187d013edbf6af5ca1ca66e4fb3a5a9d5046c11820"
+      "sha256": "0b18ee6941eb9fe10dae7f046e5381a58a3c0eac0ab1ccc5e4630dd59075dbc0"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-mechanism.ts",
@@ -1318,7 +1318,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-peg-supply.ts",
-      "sha256": "8e1947a58c0fdecb12384ee2eff0694080d9945acb57750f80e273ecfbed5b36"
+      "sha256": "63e181a11e610c7e40dc50b45393e136221ae136081d4b4996297e696032b51c"
     },
     {
       "path": "worker/src/lib/safety-score-v9/fact-set-schema.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-01-block-26538024-shock-coverage.json.gz"
     }
   ],
-  "digest": "28a8bb0725fd204c30b464de1754988178c61472d37a080e0a8818f559e7a5d0"
+  "digest": "a53b24dce5b27e7d2b38d4d7cd8c92766cb5271ce6a9e3cf1db00b74bd5e2b9d"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

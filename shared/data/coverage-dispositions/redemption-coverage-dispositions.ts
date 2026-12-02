@@ -90,22 +90,6 @@ export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedempt
     allowedRouteFamilyIfProven: "offchain-issuer",
   }),
   {
-    id: "iusd-initia",
-    disposition: "needs-research",
-    reasonCode: "documentation-insufficient",
-    blocker: "Initia’s public FAQ describes the legacy AUSD withdrawal path. Callable execution, holder eligibility and completed settlement for the funded USDC.inj path remain unverified.",
-    rationale: "The November 28 vault read establishes matching USDC.inj collateral and iUSD supply. The Move ABI exposes burn functions, while current end-to-end withdrawal execution, capacity, fees and settlement terms remain unresolved.",
-    evidenceNeeded: "Exact tracked-iUSD entrypoint and any required bridge or swap identities, current access and guards, same-notional executable USDC.inj or USDC capacity, all-in fees and maximum request-to-payout completion time.",
-    evidenceUrls: [
-      "https://contents.initia.xyz/app/iusd-faq.json",
-      "https://rpc.initia.xyz/block?height=24024871",
-      "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault",
-    ],
-    reviewer: "Pharos #2392 wrapper identity review",
-    reviewedDate: "2026-11-28",
-    allowedRouteFamilyIfProven: null,
-  },
-  {
     id: "usdv-solomon-v2",
     disposition: "defer",
     reasonCode: "issuer-terms-missing",

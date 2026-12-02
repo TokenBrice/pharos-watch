@@ -135,7 +135,7 @@
         "smart-contract",
         "liquidity"
       ],
-      "liquidityHorizon": "unknown"
+      "liquidityHorizon": "over-seven-days"
     },
     {
       "sourceKey": "onre-holdings-csv:usdg-loopscale-lending",
@@ -265,9 +265,13 @@
       {
         "label": "Apex ONyc August 31, 2026 AUP report (supplemental report reference; not evidence for the October 27 composition)",
         "url": "https://drive.google.com/file/d/14bVukKFAF98ZONT8uPdOPxPomOXaQHmA/view?usp=sharing"
+      },
+      {
+        "label": "Kamino KLend ReserveConfig pin at Solana slot 476344841 (reserve 4ooPQeYTjhVy7ss3nENfV34ezh7Z97oDish4wwP5q5yM, debt_term_seconds = 2,592,000)",
+        "url": "https://solscan.io/account/4ooPQeYTjhVy7ss3nENfV34ezh7Z97oDish4wwP5q5yM"
       }
     ],
-    "rationale": "Retrieved 2026-10-29: the October 27 Schedule of Assets publishes fifteen asset rows totaling $298,305,266.97 and separately labelled AUM of $287,977,821.61. The fifteen amounts sum exactly in cents to the declared gross asset total; all reviewed slices were refreshed together against that denominator, combining the two Treasury rows ($161,379,341.65 and $6,151,628.12). The $10,327,445.36 gross-assets/AUM difference is retained, not normalized away, and AUM is not circulating token liabilities. No whole-token collateralization ratio, independent assurance or funded redemption capacity is inferred. Three USDG lending rows are now itemized separately (Kamino lending $3,785,578.54, Kamino fixed-rate lending $9,994,415.00, Loopscale lending $1,526,716.15) alongside USDG spot of $67,705,537.87. USDv contributes $1,003,680.21; its replacement-mint identity retains the September 30 finalized-slot-451897337 proof, not a new on-chain read. The dated schedule supplies categories but no Treasury maturity roster or binding maximum tenor. The August 31 Apex AUP was recovered in the public rendered viewer on October 20 and compares management-provided NAV/support, expressly without an assurance conclusion or direct third-party corroboration; it does not examine the October 27 holdings. Custody, posted reinsurance collateral and insurance obligations remain separately scoped; underlying USDG/USDv reserve gaps are not closed by this local category refresh.",
+    "rationale": "Retrieved 2026-10-29: the October 27 Schedule of Assets publishes fifteen asset rows totaling $298,305,266.97 and separately labelled AUM of $287,977,821.61. The fifteen amounts sum exactly in cents to the declared gross asset total; all reviewed slices were refreshed together against that denominator, combining the two Treasury rows ($161,379,341.65 and $6,151,628.12). The $10,327,445.36 gross-assets/AUM difference is retained, not normalized away, and AUM is not circulating token liabilities. No whole-token collateralization ratio, independent assurance or funded redemption capacity is inferred. Three USDG lending rows are now itemized separately (Kamino lending $3,785,578.54, Kamino fixed-rate lending $9,994,415.00, Loopscale lending $1,526,716.15) alongside USDG spot of $67,705,537.87. USDv contributes $1,003,680.21; its replacement-mint identity retains the September 30 finalized-slot-451897337 proof, not a new on-chain read. The dated schedule supplies categories but no Treasury maturity roster or binding maximum tenor. The August 31 Apex AUP was recovered in the public rendered viewer on October 20 and compares management-provided NAV/support, expressly without an assurance conclusion or direct third-party corroboration; it does not examine the October 27 holdings. Custody, posted reinsurance collateral and insurance obligations remain separately scoped; underlying USDG/USDv reserve gaps are not closed by this local category refresh. Supplemental 2026-12-01 pinned read at Solana slot 476344841 (hash FDHJn7eGWKTpzfKvWwtkFe2fN9jcoKrdcZzpuaDqwzaN): OnRe's disclosed fixed-rate lending identifier CwJsg1QXQKXr3HEv9xCMTBUgmx4z94CJZAiuUfogU5om is the collateral mint of Kamino KLend reserve 4ooPQeYTjhVy7ss3nENfV34ezh7Z97oDish4wwP5q5yM (USDG, lending market 47tfyEG9SsdEnUm9cw5kY9BXngQGqu3LBoop9j5uTAv8), whose ReserveConfig debt_term_seconds is 2,592,000; Kamino documents fixed-rate lender capital as locked until the term's maturity wave, so the USDG fixed-rate row is classified over-seven-days.",
     "compositionBasis": "OnRe Schedule of Assets dated 2026-10-27; all fifteen published asset amounts divided by the exactly reconciled $298,305,266.97 gross asset total; Treasury rows combined; USDG lending venues itemized; original September 30 replacement-USDv identity proof retained",
     "compositionAsOf": "2026-10-27",
     "scope": "full-composition",

@@ -436,3 +436,37 @@ export function isSingleSourceDepegAuthoritative(
 
   return false;
 }
+
+/**
+ * Safety Score peg observation freshness budget (v10.60).
+ * Issuer NAV oracles (`chainlink-nav`, `superstate-liquidity`, `jpmorgan-nav`)
+ * publish on a daily/business-day cadence, so a peg observation backed by one
+ * — alone or in consensus with legs whose own registry budgets stay within
+ * `defaultMaxAgeSec` — uses the NAV oracle's registry `maxTrustedAgeSec` (R5).
+ * Unregistered, fallback, or slow-aggregator composites stay at `defaultMaxAgeSec`.
+ */
+export function resolveIssuerNavPegMaxAgeSec(
+  source: string | null | undefined,
+  defaultMaxAgeSec: number | null,
+): number | null {
+  if (!source || defaultMaxAgeSec == null || !Number.isFinite(defaultMaxAgeSec) || defaultMaxAgeSec <= 0) {
+    return defaultMaxAgeSec;
+  }
+  const parts = normalizePricingSourceKeys(source);
+  if (parts.length === 0) return defaultMaxAgeSec;
+  let navBudgetSec = Number.POSITIVE_INFINITY;
+  let hasNavOracle = false;
+  for (const part of parts) {
+    const entry = getPricingSourceRegistryEntry(part);
+    if (!entry) return defaultMaxAgeSec;
+    const maxAge = entry.maxTrustedAgeSec;
+    if (typeof maxAge !== "number" || !Number.isFinite(maxAge) || maxAge <= 0) return defaultMaxAgeSec;
+    if (entry.isIssuerNavOracle) {
+      hasNavOracle = true;
+      navBudgetSec = Math.min(navBudgetSec, maxAge);
+    } else if (maxAge > defaultMaxAgeSec) {
+      return defaultMaxAgeSec;
+    }
+  }
+  return hasNavOracle ? Math.max(defaultMaxAgeSec, navBudgetSec) : defaultMaxAgeSec;
+}

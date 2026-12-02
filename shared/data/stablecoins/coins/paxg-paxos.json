@@ -25,17 +25,17 @@
     "cadence": "monthly",
     "attestorJurisdiction": "United States",
     "latestReport": {
-      "periodEnd": "2026-09-30",
-      "publishedAt": "2026-10-23",
+      "periodEnd": "2026-10-30",
+      "publishedAt": "2026-11-25",
       "assuranceMethod": "examination",
       "scope": "assets-and-liabilities",
       "liabilityReconciliation": "full",
-      "reviewer": "D03 evidence renewal 2026-10-27 (d03-l7); September 30 report PDF read; report and composition refreshed together",
+      "reviewer": "Safety Score partial-evidence curation 2026-12-01; October 30 KPMG report PDF read; report and composition refreshed together",
       "confidence": "verified",
       "sources": [
         {
-          "label": "KPMG PAXG Redemption Assets Report - September 30, 2026",
-          "url": "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf"
+          "label": "KPMG PAXG Redemption Assets Report - October 30, 2026",
+          "url": "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf"
         },
         {
           "label": "Paxos PAXG transparency reports",

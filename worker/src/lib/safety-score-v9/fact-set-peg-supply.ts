@@ -1,6 +1,6 @@
 import { normalizeFailureDomains } from "@shared/lib/safety-score-v9/primitives";
 import { resolveChainId } from "@shared/types/chain-identity";
-import { isObservedPrice } from "@shared/lib/pricing-source-policy";
+import { isObservedPrice, resolveIssuerNavPegMaxAgeSec } from "@shared/lib/pricing-source-policy";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import { getPegReferenceEvidence, hasCurrentPegAdmission } from "./reference-evidence";
 import { isV9RepresentationGroupRoute } from "@shared/lib/safety-score-v9/facts";
@@ -345,6 +345,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
   const currentDeviationBps = referenceEvidence === undefined ? peg.currentDeviationBps : referenceEvidence.admittedDeviationBps ?? null;
   const referenceAdmitted = referenceEvidence === undefined ||
     hasCurrentPegAdmission(peg.pegCurrency, admission, peg.priceObservedAt, peg.pegReference?.source, context.fixedInput.clockSec);
+  const pegMaxAgeSec = resolveIssuerNavPegMaxAgeSec(peg.priceSource, source.maxAgeSec);
   const evidenceId = !quoteClockKnown ? null : addEvidence(
     context,
     createV9EvidenceReference(
@@ -355,7 +356,7 @@ export function buildPeg(context: AssetBuildContext): V9AssetFactsV2["peg"] {
         disposition: "observed",
         observedAtSec,
         contentSha256: domainDigest("safety-score-v9.peg-fact.v1", admission ? { peg, admission } : peg),
-        maxAgeSec: source.maxAgeSec,
+        maxAgeSec: pegMaxAgeSec,
       },
       context.fixedInput.clockSec,
     ),

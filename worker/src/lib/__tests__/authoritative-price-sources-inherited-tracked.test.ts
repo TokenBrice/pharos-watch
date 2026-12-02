@@ -8,6 +8,7 @@ import {
   unpricedChild,
 } from "./authoritative-price-sources.test-support";
 import { inheritedTrackedPriceProvider } from "../authoritative-price-sources/inherited-tracked";
+import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 
 const fetchMarketBackfillPriceSeriesMock = vi.fn();
@@ -72,6 +73,8 @@ describe("reviewed issuer conversion price references", () => {
 
 describe("inheritedTrackedPriceProvider", () => {
   const nowSec = 1_800_000_000;
+  const fetchLive = inheritedTrackedPriceProvider.fetchLivePrice!;
+  const fetchHist = inheritedTrackedPriceProvider.fetchHistoricalPrices!;
 
   beforeEach(() => {
     resetAuthoritativePriceSourceMocks();
@@ -79,20 +82,12 @@ describe("inheritedTrackedPriceProvider", () => {
     vi.useFakeTimers();
     vi.setSystemTime(nowSec * 1_000);
   });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  afterEach(() => { vi.useRealTimers(); });
 
   it("applies the WEUSD missing-price redemption floor without rounding the parent's market price to par", async () => {
     const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) },
-    )).resolves.toMatchObject({
-      price: 0.9702,
-      source: "protocol-redeem",
-      confidence: "high",
-      observedAt: nowSec - 60,
+    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toMatchObject({
+      price: 0.9702, source: "protocol-redeem", confidence: "high", observedAt: nowSec - 60,
       metadata: { inheritedFrom: "usdc-circle", parentReplaySafe: true },
     });
   });
@@ -100,51 +95,40 @@ describe("inheritedTrackedPriceProvider", () => {
   it("keeps an own market discount at the freshness boundary but uses the floor once its observation is stale", async () => {
     const maxAge = getPricingSourceRegistryEntry("coingecko")!.maxTrustedAgeSec!;
     const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    const context = { assetsById: new Map([[parent.id, parent]]) };
-    const child = freshParent("weusd-picwe", 0.8, "coingecko", {
-      nowSec, observedAt: nowSec - maxAge, priceSyncedAt: nowSec,
-    });
-
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(child, context)).resolves.toBeNull();
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!({
-      ...child, priceObservedAt: nowSec - maxAge - 1,
-    }, context)).resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
+    const ctx = { assetsById: new Map([[parent.id, parent]]) };
+    const child = freshParent("weusd-picwe", 0.8, "coingecko", { nowSec, observedAt: nowSec - maxAge, priceSyncedAt: nowSec });
+    await expect(fetchLive(child, ctx)).resolves.toBeNull();
+    await expect(fetchLive({ ...child, priceObservedAt: nowSec - maxAge - 1 }, ctx)).resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
   });
 
   it("does not treat protocol-derived incumbent provenance as a competing market quote", async () => {
     const parent = freshParent("usdc-circle", 0.98, "coingecko+pyth", { nowSec });
-    const child = freshParent("weusd-picwe", 1, "protocol-redeem", { nowSec });
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      child, { assetsById: new Map([[parent.id, parent]]) },
-    )).resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
+    await expect(fetchLive(freshParent("weusd-picwe", 1, "protocol-redeem", { nowSec }), { assetsById: new Map([[parent.id, parent]]) }))
+      .resolves.toMatchObject({ price: 0.9702, source: "protocol-redeem" });
   });
 
-  it("requires reported single-source confidence for wM from M and preserves fresh own wM markets", async () => {
+  it("requires reported single-source confidence for wM from M and preserves only fresh non-fallback own wM markets", async () => {
     const parent = freshParent("m-m0", 0.98, "coingecko", { nowSec });
-    const context = { assetsById: new Map([[parent.id, parent]]) };
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      unpricedChild("wm-m0"), context,
-    )).resolves.toBeNull();
-    context.assetsById.set(parent.id, { ...parent, priceConfidence: "single-source" });
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      unpricedChild("wm-m0"), context,
-    )).resolves.toMatchObject({
-      price: 0.98, source: "coingecko", confidence: "single-source",
-      metadata: { inheritedFrom: "m-m0", parentReplaySafe: true },
-    });
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      freshParent("wm-m0", 0.96, "coingecko", { nowSec, priceConfidence: "single-source" }), context,
-    )).resolves.toBeNull();
+    const ctx = { assetsById: new Map([[parent.id, parent]]) };
+    await expect(fetchLive(unpricedChild("wm-m0"), ctx)).resolves.toBeNull();
+    ctx.assetsById.set(parent.id, { ...parent, priceConfidence: "single-source" });
+    const expected = { price: 0.98, source: "coingecko", confidence: "single-source", metadata: { inheritedFrom: "m-m0", parentReplaySafe: true } };
+    await expect(fetchLive(unpricedChild("wm-m0"), ctx)).resolves.toMatchObject(expected);
+    for (const kept of [
+      freshParent("wm-m0", 0.96, "coingecko", { nowSec, priceConfidence: "single-source" }),
+      freshParent("wm-m0", 0.96, "raydium-dex", { nowSec, observedAt: nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC, priceConfidence: "single-source" }),
+    ]) await expect(fetchLive(kept, ctx)).resolves.toBeNull();
+    for (const displaced of [
+      { ...freshParent("wm-m0", 0.9993, "coingecko-low-volume", { nowSec, observedAt: nowSec - 6 * 3600 }), priceConfidence: "fallback" as const },
+      { ...freshParent("wm-m0", 0.9993, "coingecko-low-volume", { nowSec }), priceConfidence: "fallback" as const },
+      freshParent("wm-m0", 0.96, "raydium-dex", { nowSec, observedAt: nowSec - DEPEG_PRIMARY_PRICE_MAX_AGE_SEC - 1, priceConfidence: "single-source" }),
+    ]) await expect(fetchLive(displaced, ctx)).resolves.toMatchObject(expected);
   });
 
   it("does not publish a derived price with a missing or cached redemption parent", async () => {
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      unpricedChild("weusd-picwe"), { assetsById: new Map() },
-    )).resolves.toBeNull();
+    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map() })).resolves.toBeNull();
     const parent = freshParent("usdc-circle", 0.98, "cached", { nowSec });
-    await expect(inheritedTrackedPriceProvider.fetchLivePrice!(
-      unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) },
-    )).resolves.toBeNull();
+    await expect(fetchLive(unpricedChild("weusd-picwe"), { assetsById: new Map([[parent.id, parent]]) })).resolves.toBeNull();
   });
 
   it.each(["wm-m0", "usdk-kast"])("does not upgrade untrusted M fallback, cached, or stale quotes into %s", async (id) => {
@@ -153,12 +137,9 @@ describe("inheritedTrackedPriceProvider", () => {
       freshParent("m-m0", 0.999229, "cached", { nowSec }),
       freshParent("m-m0", 0.999229, "coingecko", { nowSec, observedAt: nowSec - 10_000, priceConfidence: "single-source" }),
     ]) {
-      const result = await inheritedTrackedPriceProvider.fetchLivePrice!(
-        unpricedChild(id), { assetsById: new Map([[parent.id, parent]]) },
+      expect(await fetchLive(unpricedChild(id), { assetsById: new Map([[parent.id, parent]]) })).toEqual(
+        id === "usdk-kast" ? { price: 1, source: "protocol-par", confidence: null, observedAt: null, observedAtMode: "nominal_reference" } : null,
       );
-      expect(result).toEqual(id === "usdk-kast"
-        ? { price: 1, source: "protocol-par", confidence: null, observedAt: null, observedAtMode: "nominal_reference" }
-        : null);
     }
   });
 
@@ -166,14 +147,8 @@ describe("inheritedTrackedPriceProvider", () => {
     const meta = makeHistoricalMeta("usdai-usd-ai", "USD AI", "USDAI");
     const points = [{ timestamp: nowSec - 3_600, price: 0.97 }, { timestamp: nowSec, price: 0.99 }];
     fetchMarketBackfillPriceSeriesMock.mockResolvedValue(makeHistoricalPriceSeries(points));
-    await expect(inheritedTrackedPriceProvider.fetchHistoricalPrices!(
-      meta, { candidateTimestamps: [] },
-    )).resolves.toEqual(points);
-    fetchMarketBackfillPriceSeriesMock.mockResolvedValue({
-      ...makeHistoricalPriceSeries([]), prices: null,
-    });
-    await expect(inheritedTrackedPriceProvider.fetchHistoricalPrices!(
-      meta, { candidateTimestamps: [] },
-    )).resolves.toBeNull();
+    await expect(fetchHist(meta, { candidateTimestamps: [] })).resolves.toEqual(points);
+    fetchMarketBackfillPriceSeriesMock.mockResolvedValue({ ...makeHistoricalPriceSeries([]), prices: null });
+    await expect(fetchHist(meta, { candidateTimestamps: [] })).resolves.toBeNull();
   });
 });

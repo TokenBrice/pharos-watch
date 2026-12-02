@@ -1,36 +1,81 @@
 {
   "id": "autousd-auto-finance",
   "oracleRisk": {
-    "tier": "opaque-or-unknown",
+    "tier": "standard-external",
     "role": "coin-price-feed",
-    "summary": "autoUSD ERC4626 share value uses cached Autopool asset accounting. The protocol supports safe offchain-source prices, onchain spot pricing and midpoint reporting, with RootPriceOracle token/pool mappings configurable by ORACLE_MANAGER and debt reporting role-gated. The active autoUSD destination inventory, deployed feed mappings/providers, updater membership and report freshness were not established. Generic Chainlink, RedStone or Tellor support is not proof of live provider independence. The terminal oracle classification remains unresolved research, not issuer non-disclosure.",
-    "reviewedAt": "2026-10-22",
-    "reviewer": "Pharos v10.30 oracle/control primary-source research",
-    "confidence": "limited",
+    "branchModel": "single-path",
+    "summary": "At Ethereum block 26538341 (hash 0xc76cafb444b4ab86dd327fe1bbb336075cdd0cfaf8fc5846c72abb1ff6942054, 2026-12-01T22:46:47Z) the autoUSD proxy 0xa7569a44f348d3d70d8ad5889e50f78e33d80d35 delegates to AutopoolETH 0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695 under SystemRegistry 0x2218f90a98b0c070676f249ef44834686daa4285, RootPriceOracle 0x61f8be7fd721e80c0249829eae6f0daf21bc2cac and AccessController 0x37767cbff88cb623e9404e959560984f7d742df6. totalAssets was 8,023,624.561584 USDC: 5,089.855 idle plus 8,018,535.47 cached destination debt. Of 18 registered destinations only two were funded: Fluid fUSDC destination 0x9b45d9add679a2eadfc1bf2d92f6a376af36acc9 (5,031,702.56 USDC, 62.75%) and Sky USDS destination 0xdc9e73b83b1a65145af8778a2212de4e6771b639 (2,986,832.91 USDC, 37.25%), both last reported at 2026-12-01T06:16:47Z. Share value is idle plus the midpoint of safe and spot destination prices cached by role-gated updateDebtReporting. Deposits use the higher price and withdrawals the lower. A report older than one day is repriced at ceiling or floor for those paths. Safe prices come from ChainlinkOracle 0x701f115a4d58a44d9e4e437d136dd9fa7b1b6c3f: USDC/USD 0x8fffffd4afb6115b954bd326cbe7b4ba576818f6 and USDS/USD 0xff30586cd0f29ed462364c7e81375fc0c71219b1 with 86,400-second timeouts, and ETH/USD 0x5f4ec3df9cbd43714fe2740f5e3616155c5b8419 with a 7,200-second timeout; stale, minAnswer or maxAnswer reads revert. fUSDC is valued by ERC4626VaultShareEthOracle 0x0d1e06578f4ae09e81d33bf5587a0616f4821fa8. Spot comes from StandardNonLPSpotEthOracle 0x84ec46ad95c5fc56a729c831a86b6b4df70c15c1 (USDS remapped to DAI in Curve 3pool 0xbebc44782c7db0a1a60cb6fe97d0b483032ff1c7) and ERC4626NonLPSpotEthOracle 0xc840bd95cff6a76c2ecae1f49501e481b8a86cf3. A 200 bps safe/spot threshold applies to USDC and USDS, and rebalances revert when spot is unsafe. There is one external provider per token and no failover. ORACLE_MANAGER, which can re-map tokens and feeds with no timelock, is held by Safes 0x8b4334d4812c530574bd4f2763fcd22de94a969b (6-of-11), 0x90b6c61b102ea260131ab48377e143d6eb3a9d4b (5-of-11) and 0xa9900b2d550c406d1cf58da27228feeef21d447b (6-of-14), and by EOA 0x123cc4afa59160c6328c0152cf333343f510e5a3. The debt-reporting role adds EOAs 0x241b8f1fa50f1ce8fb78e7824757280feeb2aea3 and 0x1a65e4844a3af0f1733ee9e1a474dc7db3c396a3.",
+    "branchApplicability": {
+      "disposition": "top-level-only",
+      "reviewedAt": "2026-12-01",
+      "reviewer": "Partial-evidence resolution lane 1 (autoUSD RootPriceOracle pinned review 2026-12-01)",
+      "rationale": "autoUSD is an ERC-4626 Autopool share. Its only price-sensitive authority is the top-level share conversion: idle USDC plus destination debt valued through the RootPriceOracle safe/spot midpoint, with max/min variants for deposit/withdraw. Holders open no borrower positions. Neither the Autopool nor its two funded destinations (Fluid fUSDC and Sky USDS at block 26538341) is a liquidation engine for autoUSD debt, so no collateral-parameter, liquidation, backstop or shutdown branches apply.",
+      "sources": [
+        {
+          "label": "Verified AutopoolETH implementation (AutopoolDebt midpoint, totalAssetsTimeChecked, MAX_DEBT_REPORT_AGE_SECONDS)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+        },
+        {
+          "label": "Verified RootPriceOracle (getRangePricesLP, safeSpotPriceThresholds, ORACLE_MANAGER mappings)",
+          "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x61f8be7fd721e80c0249829eae6f0daf21bc2cac"
+        },
+        {
+          "label": "Auto Finance Autopool valuation and debt reporting",
+          "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopools"
+        },
+        {
+          "label": "Ethereum Dwellir fixed-block RPC: pinned reads at block 26538341 (2026-12-01T22:46:47Z)",
+          "url": "https://api-ethereum-mainnet.n.dwellir.com"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-01",
+    "reviewer": "Partial-evidence resolution lane 1 (autoUSD RootPriceOracle pinned review 2026-12-01)",
+    "confidence": "verified",
     "sources": [
-      {
-        "label": "Exact autoUSD proxy and implementation mapping",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xa7569a44f348d3d70d8ad5889e50f78e33d80d35"
-      },
       {
         "label": "Verified AutopoolETH implementation",
         "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xfb2ebdedc38a7d19080e44ab1d621bc9afad0695"
+      },
+      {
+        "label": "Verified RootPriceOracle",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x61f8be7fd721e80c0249829eae6f0daf21bc2cac"
+      },
+      {
+        "label": "Verified Tokemak ChainlinkOracle (BaseAggregatorV3OracleInformation pricingTimeout, ETH_IN_USD conversion)",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x701f115a4d58a44d9e4e437d136dd9fa7b1b6c3f"
+      },
+      {
+        "label": "Verified ERC4626VaultShareEthOracle (fUSDC safe price)",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x0d1e06578f4ae09e81d33bf5587a0616f4821fa8"
+      },
+      {
+        "label": "Verified ERC4626NonLPSpotEthOracle (fUSDC spot)",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0xc840bd95cff6a76c2ecae1f49501e481b8a86cf3"
+      },
+      {
+        "label": "Verified StandardNonLPSpotEthOracle (USDS spot via Curve 3pool DAI remap)",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x84ec46ad95c5fc56a729c831a86b6b4df70c15c1"
+      },
+      {
+        "label": "Verified Auto Finance AccessController (ORACLE_MANAGER and debt-reporting role enumeration)",
+        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x37767cbff88cb623e9404e959560984f7d742df6"
       },
       {
         "label": "Auto Finance pricing architecture",
         "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/pricing"
       },
       {
-        "label": "Auto Finance reporting and valuation",
+        "label": "Auto Finance Autopool valuation and debt reporting",
         "url": "https://docs.auto.finance/developer-docs/contracts-overview/autopool-eth-contracts-overview/autopool-contracts-and-systems/autopools"
-      },
-      {
-        "label": "Verified RootPriceOracle mapping and permission controls",
-        "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x61f8be7fd721e80c0249829eae6f0daf21bc2cac"
       },
       {
         "label": "Auto Finance contract registry",
         "url": "https://docs.auto.finance/developer-docs/contracts-overview/contract-addresses"
+      },
+      {
+        "label": "Ethereum Dwellir fixed-block RPC: pinned reads at block 26538341 (2026-12-01T22:46:47Z)",
+        "url": "https://api-ethereum-mainnet.n.dwellir.com"
       }
     ]
   },

@@ -2041,6 +2041,41 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
       "Live m0-wrapper-underlying telemetry verifies M.balanceOf(USDhl) >= USDhl.totalSupply() (100.08% at review). Final fiat liquidity inherits parent m-m0 constraints, and Felix has placed USDhl in sunset maintenance mode.",
     ],
   }),
+  "iusd-initia": (() => {
+    const docs = [
+      sourceRef("Zellic iUSD Vault audit (March 2026)", "https://github.com/initia-labs/audits/blob/main/zellic_initia_iusd_vault_mar_04_2026.pdf", ["route", "access", "fees", "settlement"]),
+      sourceRef("Deployed Initia vault Move ABI", "https://rest.initia.xyz/initia/move/v1/accounts/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6/modules/vault", ["route", "fees"]),
+      sourceRef("Initia Skip Move adaptor", "https://github.com/initia-labs/skipapi-move-integration", ["route"]),
+      sourceRef("Initia block 24024871 (vault backing pin)", "https://rpc.initia.xyz/block?height=24024871", ["route"]),
+      sourceRef("Initia vault transaction index (burn E3AD48309EBA2C5AAD0982DD937B7D621757E73E5254A82E7E780F9455F400D4)", "https://indexer.initia.xyz/indexer/tx/v1/txs/by_account/0x2981d7952151389d3820c4d4e2602e6ce4e8df7c2675ef88626efa110fa20aa6", ["route", "access", "settlement"]),
+    ];
+    return defineStablecoinRedeemConfig({
+      reviewedAt: "2026-12-02",
+      accessModel: "permissionless-onchain",
+      settlementModel: "atomic",
+      executionModel: "deterministic-onchain",
+      outputAssetType: "stable-single",
+      outputAssets: ["usdc-circle"],
+      routeExitCorrelation: "wrapper-to-parent-dependency",
+      capacityModel: { kind: "unquantified" },
+      costModel: fixedFee(0, "iUSD vault::burn takes no protocol fee parameter (gas only); IBC egress of USDC.inj to Injective/Circle is a separate hop."),
+      v9RouteReviewTerms: {
+        settlementModel: "atomic",
+        settlementDelaySec: 0,
+        scoringDisposition: "bounded-terms-gap",
+        missingScoringFields: ["capacity"],
+        rationale:
+          "Zellic's March 2026 audit confirms any iUSD holder can call burn to receive the requested registered base token. Successful burns from non-multisig sender init1969h868lqudyplqfstjgh9rg5unejcwdlz46ag at heights 23928868, 23927131, 23925840, and 23749251 establish permissionless atomic 1:1 settlement into registered USDC.inj. The live initia-wrapper-vault adapter confirms matching USDC.inj backing. The COMPATIBLE-upgradeable deployed Move module adds migration entrypoints absent from the audited source, and the source repository returns 404. USDC.inj is an IBC voucher with a 2.060464 USDC escrow discrepancy at the November 28 pin. The October 23 unbacked-mint incident remains open. Executable capacity remains unquantified pending an executable observer.",
+        reviewedAt: "2026-12-02",
+        docs,
+      },
+      docs,
+      notes: [
+        "Zellic's medium finding covers 1:1 burns across multiple registered base tokens. At the 2026-11-28 pin, legacy AUSD0 had max_balance = 0 and a zero vault balance.",
+        "The active root-claim incident initia-iusd-2026-10-23-script-cache-unbacked-mint remains open. This route review does not change that incident.",
+      ],
+    });
+  })(),
   "siusd-infinifi": defineStablecoinRedeemConfig({
     reviewedAt: "2026-11-27",
     accessModel: "permissionless-onchain",

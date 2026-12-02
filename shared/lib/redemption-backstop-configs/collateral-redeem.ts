@@ -261,7 +261,10 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         reviewedAt: "2026-10-15",
         docs: [sourceRefFull("USD Somnia holder redemption", "https://somnia.network/usdso-stablecoin")],
       },
-      costModel: documentedVariableFee("BrandedCustodian redeemFee() is owner-configurable and was zero at Somnia block 439069606 (2026-10-15T10:43:10Z); the reviewed variable-fee formula requires a current read rather than a permanent zero bound. Gas and downstream frxUSD issuer costs are separate.", "formula"),
+      costModel: documentedVariableFee(
+        "BrandedCustodian redeemFee() is owner-configurable (<100%) with no contract fee cap; it read 0 at Somnia block 480098756 (2026-12-01T23:06:16Z). Live escrow-balance telemetry reads redeemFee() each run rather than assuming a permanent zero bound. Gas and downstream frxUSD issuer costs are separate.",
+        "formula",
+      ),
       reviewedAt: "2026-10-15",
       docs: [
         sourceRefFull("USD Somnia holder redemption", "https://somnia.network/usdso-stablecoin"),
@@ -455,7 +458,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       outputAssets: ["frxusd-frax"],
       reviewedAt: REVIEWED_EXIT_CREDIT_AT,
       costModel: documentedVariableFee(
-        "The verified Sonic BrandedCustodian exposes an owner-settable redeemFee() that returned 0 at Sonic block 77432523 (reviewed 2026-08-12); the reviewed variable-fee formula requires a current read rather than a permanent zero bound. Gas and downstream frxUSD issuer costs are separate.",
+        "The verified Sonic BrandedCustodian exposes an owner-settable redeemFee() (<100%) with no contract fee cap; live escrow-balance telemetry reads redeemFee() each run (0 at Sonic block 77432523 and re-verified 2026-12-01) rather than assuming a permanent zero bound. Gas and downstream frxUSD issuer costs are separate.",
         "formula",
       ),
       docs: [
@@ -517,7 +520,8 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         "asset:ygamiusdc",
       ],
       costModel: documentedVariableFee(
-        "Proportional basket redemption has no fixed fee: fair value at collateral ratio >=100%, with a dynamic penalty on top of the lower ratio below 100%. Adaptive mint/burn fees are separate operations. The illustrative 10 x 0.985 x 0.98 example is not a current same-notional quote or a maximum cost bound.", "undisclosed-reviewed",
+        "Parallelizer proportional basket redemption returns collateral valued at amount x yRedemptionCurve[last] at collateral ratio >= 100% (0.995 across all four deployments at 2026-12-01 pinned blocks, a 50 bps haircut despite the docs' 'fair value' wording) and amount x CR x piecewise penalty below 100%. Curves are DAO-set; live reserve telemetry prices a 1,000-USDp quoteRedemptionCurve() at each vault's redemption oracle values and publishes the maximum across unpaused deployments.",
+        "formula",
       ),
       docs: [
         sourceRefRouteCapacityFees(
@@ -535,6 +539,10 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
         sourceRefRouteCapacityFees(
           "Parallel proportional redemption fee and penalty (observed October 9, 2026)",
           "https://docs.parallel.best/products/parallel-v3/fees",
+        ),
+        sourceRefRouteCapacityFees(
+          "Parallelizer Redeemer facet (_quoteRedemptionCurve)",
+          "https://github.com/parallel-protocol/parallel-parallelizer/blob/main/contracts/parallelizer/facets/Redeemer.sol",
         ),
       ],
       notes: [
@@ -642,7 +650,7 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
       capacityModel: { kind: "reserve-sync-metadata", fallbackRatio: 0.95, confidence: "documented-bound" },
       reviewedAt: REVIEWED_EXIT_CREDIT_AT,
       costModel: documentedVariableFee(
-        "MoCExchange.calculateCommissionsWithPrices evaluates account, amount, redemption transaction types and vendorAccount; RBTC redemption subtracts btcCommission, btcMarkup and applicable interests, while MoC payment depends on balance and allowance. The published around-0.1% statement is not an exact account/vendor/notional fee bound.",
+        "Any holder can call MoC.redeemFreeDoc(uint256), which routes through MoCExchange.redeemFreeDoc with vendorAccount = address(0): vendor markup is zero and no interest applies, so the RBTC deduction is MoCInrate.commissionRatesByTxType(REDEEM_DOC_FEES_RBTC = 4) of the oracle-valued BTC amount (the MoC-token path, tx type 10, applies only with MoC balance and allowance). Rates are governance-set with no contract cap; live reserve telemetry reads both rates each run and publishes the larger.",
         "formula",
       ),
       docs: [
@@ -660,6 +668,16 @@ const COLLATERAL_REDEEM_REGISTRY_ENTRIES = [
           "Redeeming DOCs",
           "https://docs.moneyonchain.com/main-rbtc-contract/integration-with-moc-platform/getting-docs/redeeming-docs",
           ["route", "fees"],
+        ),
+        sourceRef(
+          "Verified MoCInrate implementation (commissionRatesByTxType, calculateVendorMarkup)",
+          "https://rootstock.blockscout.com/address/0xce231cc7b1cb83d2b46330940cf7d219a13e1a85?tab=contract",
+          ["fees"],
+        ),
+        sourceRef(
+          "Verified MoCExchange implementation (redeemFreeDoc)",
+          "https://rootstock.blockscout.com/address/0x9bfbbdb1bf118e15249bb70460a1f4886511b53c?tab=contract",
+          ["fees", "route"],
         ),
       ],
       notes: [

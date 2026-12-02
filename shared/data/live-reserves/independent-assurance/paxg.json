@@ -3,13 +3,13 @@
   "product": "PAXG",
   "profile": "paxg-v1",
   "officialIndexUrl": "https://www.paxos.com/transparency/paxg",
-  "reportUrl": "https://framerusercontent.com/assets/uwWybrLRlgkC4vexP3yLyrQVeV0.pdf",
-  "reportSha256": "2611a159b29fc28dd4f438528c5aa38330002e4848e20cbdd8b02ec2864f87a1",
-  "reportByteLength": 490005,
-  "reportDate": "2026-09-30",
-  "reportAsOf": "2026-09-30T17:00:00-04:00",
+  "reportUrl": "https://framerusercontent.com/assets/MYK9AZ20FCoqgvSxOMgztIRvaM.pdf",
+  "reportSha256": "fa03d2a471dacd39cf42c64df0031260f6a9c8e383b686e5f5826b30a1d18087",
+  "reportByteLength": 496853,
+  "reportDate": "2026-10-30",
+  "reportAsOf": "2026-10-30T17:00:00-04:00",
   "reportTimeZone": "Eastern Daylight Time (UTC-4)",
-  "reportIssuedAt": "2026-10-23T23:59:00-04:00",
+  "reportIssuedAt": "2026-11-25T23:59:00-05:00",
   "attestor": "KPMG LLP",
   "engagement": "Independent accountants' examination under AICPA attestation standards",
   "conclusion": "unmodified",
@@ -18,38 +18,43 @@
     {
       "code": "allocated-gold",
       "label": "London Good Delivery gold in fine troy ounces",
-      "amount": "435306"
+      "amount": "446552"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "PAXG redeemable Ethereum tokens",
-      "amount": "432506"
+      "amount": "440940"
     },
     {
       "code": "solana",
       "label": "PAXG redeemable Solana tokens",
-      "amount": "2560"
+      "amount": "3211"
     },
     {
       "code": "robinhood",
       "label": "PAXG redeemable Robinhood tokens",
-      "amount": "5"
+      "amount": "10"
     },
     {
       "code": "base",
       "label": "PAXG redeemable Base tokens",
-      "amount": "235"
+      "amount": "440"
+    },
+    {
+      "code": "access-restricted",
+      "label": "PAXG temporarily access-restricted tokens backed by reserves",
+      "amount": "1951"
     }
   ],
-  "reportedAssetTotal": "435306",
-  "computedAssetTotal": "435306",
-  "reportedLiabilityTotal": "435306",
+  "reportedAssetTotal": "446552",
+  "computedAssetTotal": "446552",
+  "reportedLiabilityTotal": "446552",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.08.0",
-    "normalizedTextSha256": "36192848d31bbe8a4dee58e5eed2efadca188ff42ee380407b2b470592343bee",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "0c935700f5db39f9c4bcb1ba0aef9f620e4b794383cfb1d174dba3448a01108f",
     "pageCount": 8
   },
   "assuranceTier": "independent-assurance"

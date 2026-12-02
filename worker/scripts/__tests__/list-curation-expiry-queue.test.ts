@@ -281,7 +281,7 @@ describe("buildCurationExpiryReport evidence families", () => {
       expect(report.upcoming.some((row) => row.family === "assurance-report")).toBe(false);
     } else {
       expect(report.upcoming).toContainEqual(expect.objectContaining({
-        family: "assurance-report", assetId, lastAdmittedSec: Date.parse("2027-01-08") / 1_000,
+        family: "assurance-report", assetId, lastAdmittedSec: Date.parse("2027-02-07") / 1_000,
       }));
     }
   });

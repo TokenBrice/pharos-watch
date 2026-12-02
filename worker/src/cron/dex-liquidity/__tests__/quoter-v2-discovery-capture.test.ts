@@ -38,14 +38,21 @@ function input(profile = "uniswap-v3-quoter-v2", chain = "ethereum"): Parameters
   return { adapterProfileId: profile, chain, candidates: [{ poolAddress: POOL }], chainAddressToId: new Map([[`${chain}:${TOKEN0}`, "usdc-circle"], [`${chain}:${TOKEN1}`, "usdt-tether"]]),
     trackedStablecoinPrices: new Map([["usdc-circle", 1], ["usdt-tether", 1]]) };
 }
+const addr = (n: number) => `0x${n.toString(16).padStart(40, "0")}`;
 function row(project: string, chain: string, poolType: string, poolId = `${chain}:${POOL}`): PoolEntry {
   return { poolId, project, chain, poolType, symbol: "USDC / USDT", tvlUsd: 500_000, source: "cg_onchain", volumeUsd1d: 500, extra: {} } as PoolEntry;
 }
-async function enrich(pools: PoolEntry[], deadline?: SlotDeadline) {
+async function enrich(
+  pools: PoolEntry[],
+  opts?: SlotDeadline | Partial<Parameters<typeof enrichQuoterV2ExecutionTargets>[0]>,
+) {
   const options = input("uniswap-v3-quoter-v2", pools[0]!.chain);
-  return enrichQuoterV2ExecutionTargets({ metrics: new Map([["usdc-circle", { pools: pools } as SourcePoolGraph]]),
-    chainAddressToId: options.chainAddressToId, stablecoinPriceById: options.trackedStablecoinPrices, capturedAt: 1_791_184_659,
-    pancakeMeasuredTargets: new Map(), slipstreamMeasuredTargets: new Map(), deadline });
+  const extra = opts && "platformDeadlineMs" in opts ? { deadline: opts } : (opts ?? {});
+  return enrichQuoterV2ExecutionTargets({
+    metrics: new Map([["usdc-circle", { pools } as SourcePoolGraph]]),
+    chainAddressToId: options.chainAddressToId, stablecoinPriceById: options.trackedStablecoinPrices,
+    capturedAt: 1_791_184_659, pancakeMeasuredTargets: new Map(), slipstreamMeasuredTargets: new Map(), ...extra,
+  });
 }
 
 beforeEach(() => {
@@ -177,6 +184,38 @@ describe("retained discovered rows enter actual target production", () => {
     expect(await enrich([pool])).toEqual({ exactPoolCount: 0, exactCapableAssets: [], telemetry: [] });
     expect(pool.extra?.measuredExecutionTarget).toBeUndefined();
     expect(rpc.fetchEvmBlockNumber).not.toHaveBeenCalled();
+  });
+  it("excludes non-CL V2/stableswap rows and untracked-counterparty PancakeSwap rows before the capture cap", async () => {
+    const u = addr(5);
+    answers("pancakeswap-v3-quoter-v2", "bsc", 100);
+    answers("uniswap-v3-quoter-v2", "ethereum", 100, u);
+    const v3Tracked = row("pancakeswap", "bsc", "cg-cl-1bp");
+    const v2Amm = row("pancakeswap", "bsc", "cg-amm", `bsc:${addr(2)}`);
+    const v3Untracked = row("pancakeswap", "bsc", "cg-cl-1bp", `bsc:${u}`);
+    const chainAddressToId = new Map([
+      ...input("pancakeswap-v3-quoter-v2", "bsc").chainAddressToId,
+      [`ethereum:${TOKEN0}`, "usdc-circle"], [`ethereum:${TOKEN1}`, "usdt-tether"],
+    ]);
+    const result = await enrich(
+      [v3Tracked, v2Amm, row("pancakeswap", "bsc", "cg-stable-amm", `bsc:${addr(3)}`), row("aerodrome", "base", "cg-amm", `base:${addr(4)}`), v3Untracked, row("uniswap-v3", "ethereum", "cg-concentrated", `ethereum:${u}`)],
+      { chainAddressToId, capturedAt: 1_791_187_200, untrackedCounterpartyPoolKeys: new Set([`bsc:${u}`, `ethereum:${u}`]) },
+    );
+    expect(result.telemetry).toEqual([
+      { adapterProfileId: "pancakeswap-v3-quoter-v2", chain: "bsc", candidates: 1, attempted: 1, enriched: 1, dropReasons: {} },
+      { adapterProfileId: "uniswap-v3-quoter-v2", chain: "ethereum", candidates: 1, attempted: 1, enriched: 1, dropReasons: {} },
+    ]);
+    expect(v3Tracked.extra?.measuredExecutionTarget?.feePips).toBe(100);
+    expect(v2Amm.extra?.measuredExecutionTarget).toBeUndefined();
+    expect(v3Untracked.extra?.measuredExecutionTarget).toBeUndefined();
+  });
+  it("skips score-ineligible shadow deployments when includeShadowDeployments is false", async () => {
+    answers("pancakeswap-v3-quoter-v2", "bsc", 100);
+    const active = row("pancakeswap", "bsc", "cg-cl-1bp");
+    const shadow = row("pancakeswap", "monad", "cg-concentrated");
+    const result = await enrich([active, shadow], { includeShadowDeployments: false });
+    expect(result.telemetry).toEqual([{ adapterProfileId: "pancakeswap-v3-quoter-v2", chain: "bsc", candidates: 1, attempted: 1, enriched: 1, dropReasons: {} }]);
+    expect(active.extra?.measuredExecutionTarget).toBeDefined();
+    expect(shadow.extra?.measuredExecutionTarget).toBeUndefined();
   });
 });
 

@@ -4,7 +4,7 @@ import {
 } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
-import type { LiveReservesConfig } from "@shared/types/live-reserves";
+import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import type { RedemptionRouteStatus } from "@shared/types/redemption";
 import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { decodeAbiWordAt, decodeUint256Word } from "./abi-decode";
@@ -17,11 +17,13 @@ import {
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveDegradedWarning,
+  reserveInfoWarning,
 } from "./helpers";
 import type { AdapterContext, AdapterResult } from "./types";
 
 const ADAPTER = "escrow-balance";
 const MAX_MULTI_READS = 16;
+const WAD = 10n ** 18n;
 
 type EscrowBalanceParams = LiveReserveAdapterParamsByKey[typeof ADAPTER];
 type EscrowBalanceMultiParams = Extract<EscrowBalanceParams, { reads: unknown }>;
@@ -137,6 +139,30 @@ async function fetchMultiReadCapacity(
   };
 }
 
+async function readRedemptionFeeBps(
+  params: EscrowBalanceParams,
+  onchain: ReturnType<typeof makeOnchainCallers>,
+  coinId: string,
+): Promise<{ feeBps?: number; warnings: LiveReserveWarning[] }> {
+  if (!params.redemptionFee) return { warnings: [] };
+  const raw = await onchain.uint256(params.redemptionFee.contract, params.redemptionFee.selector);
+  if (raw == null || raw >= WAD) {
+    // A failed or out-of-range fee read withholds the fee; never coerce to zero (R1/R2).
+    return {
+      warnings: [
+        reserveInfoWarning(
+          "escrow-redemption-fee-unavailable",
+          `Redemption fee read failed or was out of range for ${coinId}`,
+        ),
+      ],
+    };
+  }
+  return {
+    feeBps: Number((raw * 100_000_000n + WAD - 1n) / WAD) / 10_000,
+    warnings: [],
+  };
+}
+
 function compareEscrowSupply(balanceUsd: number, supplyUsd: number | undefined) {
   const coverageRatio = supplyUsd != null && supplyUsd > 0 ? balanceUsd / supplyUsd : undefined;
   return {
@@ -201,12 +227,14 @@ export async function fetchEscrowBalanceReserves(
 
   if ("reads" in params) {
     const multiRead = await fetchMultiReadCapacity(coin, params, onchain);
+    const fee = await readRedemptionFeeBps(params, onchain, coin.id);
     const contractAddresses = [...new Set(params.reads.map((read) => read.contract))];
     const comparison = compareEscrowSupply(multiRead.capacityUsd, supplyUsd);
+    const warnings = [...comparison.warnings, ...fee.warnings];
 
     return {
       slices: [readSlice(params)],
-      ...(comparison.warnings.length > 0 ? { warnings: comparison.warnings } : {}),
+      ...(warnings.length > 0 ? { warnings } : {}),
       metadata: {
         ...notApplicableFreshnessMetadata({ proofKind: "escrow-balance-view" }),
         chain: input.chain,
@@ -227,6 +255,7 @@ export async function fetchEscrowBalanceReserves(
             ? { routeStatusSource: "onchain" as const, routeObserved: true as const }
             : { routeStatusSource: "static-config" as const }),
           routeStatusReason: multiRead.routeStatusReason,
+          ...(fee.feeBps != null ? { feeBps: fee.feeBps } : {}),
           ...(params.holderEligibility ? { holderEligibility: params.holderEligibility } : {}),
           ...(params.settlementDelaySec != null
             ? { settlementDelaySec: params.settlementDelaySec }
@@ -257,12 +286,14 @@ export async function fetchEscrowBalanceReserves(
     routeStatus = pausedRaw === 0n ? "open" : "paused";
   }
 
+  const fee = await readRedemptionFeeBps(params, onchain, coin.id);
   const escrowBalanceUsd = decimalNumberFromBigInt(escrowBalanceRaw, params.decimals);
   const comparison = compareEscrowSupply(escrowBalanceUsd, supplyUsd);
+  const warnings = [...comparison.warnings, ...fee.warnings];
 
   return {
     slices: [readSlice(params)],
-    ...(comparison.warnings.length > 0 ? { warnings: comparison.warnings } : {}),
+    ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...notApplicableFreshnessMetadata({ proofKind: "escrow-balance-view" }),
       chain: input.chain,
@@ -281,6 +312,7 @@ export async function fetchEscrowBalanceReserves(
         ...(params.pausedSelector
           ? { routeStatusSource: "onchain" as const, routeObserved: true as const }
           : { routeStatusSource: "static-config" as const }),
+        ...(fee.feeBps != null ? { feeBps: fee.feeBps } : {}),
         ...(params.holderEligibility ? { holderEligibility: params.holderEligibility } : {}),
         ...(params.settlementDelaySec != null
           ? { settlementDelaySec: params.settlementDelaySec }

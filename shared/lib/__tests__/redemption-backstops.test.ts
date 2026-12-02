@@ -18,18 +18,24 @@ describe("getRedemptionBackstopConfig", () => {
     });
   });
 
-  it.each([
-    ["usdv-solomon-v2", "defer", "issuer-terms-missing", "2026-10-11", "https://raw.githubusercontent.com/SolomonLabs/chancery/main/spec/04_Settlement_Pathways_and_Permissions.md"],
-    ["iusd-initia", "needs-research", "documentation-insufficient", "2026-11-28", "https://contents.initia.xyz/app/iusd-faq.json"],
-  ])("keeps %s's opaque composite path unconfigured with its sourced unresolved disposition", (id, disposition, reasonCode, reviewedDate, evidenceUrl) => {
+  it("keeps Solomon's composite path unconfigured with its sourced disposition", () => {
+    const id = "usdv-solomon-v2";
     expect(getRedemptionBackstopConfig(id)).toBeNull();
     const review = REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS.filter((row) => row.id === id);
     expect(review).toHaveLength(1);
-    expect(review[0]).toMatchObject({ disposition, reasonCode, reviewedDate });
-    expect(review[0]!.evidenceUrls).toContain(evidenceUrl);
+    expect(review[0]).toMatchObject({ disposition: "defer", reasonCode: "issuer-terms-missing", reviewedDate: "2026-10-11" });
+    expect(review[0]!.evidenceUrls).toContain("https://raw.githubusercontent.com/SolomonLabs/chancery/main/spec/04_Settlement_Pathways_and_Permissions.md");
     expect(review[0]!.evidenceNeeded).toMatch(/capacity|liquidity/);
     expect(review[0]!.evidenceNeeded).toMatch(/fees|deductions/);
     expect(review[0]!.evidenceNeeded).toMatch(/settlement|completion/);
+  });
+
+  it("tracks Initia's USDC.inj output with capacity unquantified", () => {
+    expect(getRedemptionBackstopConfig("iusd-initia")).toMatchObject({
+      outputAssets: ["usdc-circle"],
+      v9RouteReviewTerms: { scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity"] },
+    });
+    expect(REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS.some(({ id }) => id === "iusd-initia")).toBe(false);
   });
 
   it.each([

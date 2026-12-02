@@ -67,13 +67,12 @@ const PAXOS_FRAMER_SITE_ORIGIN = "https://framerusercontent.com/sites/3LisDBBNdK
 // Only reviewed products are registered; absent products fail closed.
 const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBinding; profile: IndependentAssuranceProfile }>> = {
   PAXG: {
-    // Reviewed 2026-10-27: official route and September 30 KPMG report selection
-    // (Exhibit A adds a 235-token Base column beside Ethereum, Solana and Robinhood).
-    // Reviewed 2026-11-04: script_main.JHWnvNrQ -> XxY0esLV2L37QMcfpTbY3mX7rJ1xD_tTnPI8cztHho0.DCYmf5Zw.mjs; same report asset.
+    // Reviewed 2026-12-01: official route and October 30 KPMG report selection
+    // (script_main.Cc-iKyX0 -> kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk.B9KE-a2r.mjs; MYK9AZ20FCoqgvSxOMgztIRvaM.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/paxg",
-      pageModuleId: "XxY0esLV2L37QMcfpTbY3mX7rJ1xD_tTnPI8cztHho0",
+      pageModuleId: "kkw0nC4Cv0YbJtQV-I9u1llZMJlBulKC3X_C2pl39Tk",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PAXG,
     },
     profile: {
@@ -96,13 +95,12 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     },
   },
   PYUSD: {
-    // Reviewed September 2026 year-specific open variants on 2026-10-27
-    // (Exhibit A adds a Stable chain column).
-    // Reviewed 2026-11-04: script_main.JHWnvNrQ -> hvQ2ClCUy80JuCQ8DW0rPlTdwALgwC46CwKznbqVAT0.CPA3W5Z-.mjs; same report asset.
+    // Reviewed 2026-12-01: official route and October 30 KPMG report selection
+    // (script_main.Cc-iKyX0 -> siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ.IUYjyTJQ.mjs; VfwLRk3Dn3DTGvutNQ1mgD2e3ms.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/pyusd",
-      pageModuleId: "hvQ2ClCUy80JuCQ8DW0rPlTdwALgwC46CwKznbqVAT0",
+      pageModuleId: "siYoAdYLZgy6gCza5ddTLVkJvAu8CvhKv0kxEM749bQ",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PYUSD,
     },
     profile: {
@@ -140,12 +138,12 @@ const PAXOS_PRODUCTS: Partial<Record<PaxosProduct, { binding: PaxosProductBindin
     },
   },
   USDP: {
-    // Reviewed September 2026 year-specific open variants on 2026-10-27.
-    // Reviewed 2026-11-04: script_main.JHWnvNrQ -> pa_gfhekxTj99VUC6AmRAHCHBeVfp34Y82lKPKjcwRM.BBCIx3bI.mjs; same report asset.
+    // Reviewed 2026-12-01: official route and October 30 KPMG report selection
+    // (script_main.Cc-iKyX0 -> OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI.iMBgicdm.mjs; BgOxpoo1ulZlz8wW58pA6NRKQg.pdf).
     binding: {
       siteOrigin: PAXOS_FRAMER_SITE_ORIGIN,
       routePath: "/transparency/usdp",
-      pageModuleId: "pa_gfhekxTj99VUC6AmRAHCHBeVfp34Y82lKPKjcwRM",
+      pageModuleId: "OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI",
       reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.USDP,
     },
     profile: {
