@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { analyzeGscPerformanceInputs, expectedCtr, isSyntheticQuery, renderGscPerformanceReport, runCli } from "../analyze-gsc-performance.mjs";
+import { analyzeGscPerformanceInputs, expectedCtr, isSyntheticQuery, renderGscPerformanceReport, runCli, syntheticClass } from "../analyze-gsc-performance.mjs";
 import { defaultWindow, foldPages, postWithRetry, queryAll, toCsv } from "../fetch-gsc-search-analytics.mjs";
 
 const directories: string[] = [];
@@ -192,12 +192,54 @@ describe("GSC performance expectations and sitelinks", () => {
     };
     for (const [query, rule] of Object.entries(rules)) expect(isSyntheticQuery(query), query).toBe(rule);
     expect(isSyntheticQuery("a b c", 3)).toBe("long-query");
-    const csv = 'Page,Query,Clicks,Impressions,Position\n/compare/,"""usdt reserves""",0,300,2\n/compare/,usdt depeg,1,100,3\n';
+    expect(["long-query", "prompt-style", "url-or-path", "search-operator", null].map(syntheticClass))
+      .toEqual(["ai-grounding", "ai-grounding", "bot-operator", "bot-operator", null]);
+    const csv = 'Page,Query,Clicks,Impressions,Position\n/compare/,"""usdt reserves""",0,300,2\n/compare/,usdt depeg,1,100,3\n'
+      + "/compare/,what risks should enterprises consider before using usdgo?,0,50,4\n";
     const report = await analyzeGscPerformanceInputs([capture({ "page-query.csv": csv })], { minImpressions: 10 });
-    expect(report.querySplit.synthetic).toMatchObject({ impressions: 300 });
-    expect(report.syntheticFamilies).toEqual([{ family: "compare-hub", impressions: 400, syntheticImpressions: 300 }]);
-    expect(report.topSyntheticQueries[0]).toMatchObject({ query: '"usdt reserves"', syntheticRule: "quoted-string" });
+    expect([report.querySplit.synthetic, report.querySplit.aiGrounding, report.querySplit.botOperator].map((split) => split.impressions)).toEqual([350, 50, 300]);
+    expect(report.syntheticFamilies).toEqual([{ family: "compare-hub", impressions: 450, syntheticImpressions: 350, aiGroundingImpressions: 50, botOperatorImpressions: 300 }]);
+    expect(report.topSyntheticQueries[0]).toMatchObject({ query: '"usdt reserves"', syntheticRule: "quoted-string", syntheticClass: "bot-operator" });
+    expect(renderGscPerformanceReport(report)).toContain("- synthetic:ai-grounding | impressions=50");
     expect(report.queryOpportunities.map((query) => query.query)).toEqual(["usdt depeg"]);
+  });
+
+  it("keeps branded sitelink rows (position <= 1.2, not /) in observed totals but out of CTR scoring", async () => {
+    const report = await analyzeGscPerformanceInputs([capture({ "pages.csv": "Page,Clicks,Impressions,Position\n/stability-index/,0,345,2.8\n",
+      "page-query.csv": "Page,Query,Clicks,Impressions,Position\n/stability-index/,pharos watch,0,206,1\n/stability-index/,stability index,0,10,9\n"
+        + "/,pharos watch,50,300,1\n/yield/,pharos yield,0,40,1.1\n" })]);
+    const byPath = Object.fromEntries(report.pages.map((page) => [page.path, page]));
+    const residualPosition = (2.8 * 345 - 206) / 139;
+    expect(byPath["/stability-index/"]).toMatchObject({ impressions: 345, averagePosition: 2.8, brandSitelinkImpressions: 206,
+      clickGap: Math.round(139 * expectedCtr(residualPosition)!) });
+    expect(byPath["/stability-index/"].expectedCtr).toBeCloseTo(expectedCtr(residualPosition)!, 6);
+    expect(byPath["/"]).toMatchObject({ brandSitelinkImpressions: 0, expectedCtr: 0.132 });
+    expect(byPath["/yield/"]).toMatchObject({ impressions: 40, brandSitelinkImpressions: 40, expectedCtr: null, clickGap: null });
+    expect(report.site).toMatchObject({ impressions: 685, brandSitelinkImpressions: 246 });
+    const rendered = renderGscPerformanceReport(report);
+    expect(rendered).toContain("brandSitelinkImpressionsUnscored=206 | positionBucket=1-3");
+    expect(rendered).toMatch(/\/stability-index\/ .*labels=sitelink-brand,quick-win/);
+  });
+
+  it("flags non-US mobile deep-SERP spikes from fetcher series, skips pages-raw.csv and degrades on older exports", async () => {
+    const days = Array.from({ length: 10 }, (_, day) => `2026-11-${16 + day},3,300,0.01,7`);
+    const report = await analyzeGscPerformanceInputs([capture({ "pages.csv": pageCsv,
+      "pages-raw.csv": `${pageCsv}https://pharos.watch/stablecoin/usdt-tether?x=1,1,9,4\n`,
+      "series/date-mobile-non-us.csv": ["Date,Clicks,Impressions,CTR,Position", ...days, "2026-11-26,0,853,0,38.08", "2026-11-27,0,400,0,20"].join("\n"),
+      "series/date.csv": "Date,Clicks,Impressions,CTR,Position\n2026-11-26,10,1810,0.005,22.52\n",
+      "series/country-device.csv": "Country,Device,Clicks,Impressions,CTR,Position\nbra,MOBILE,0,230,0,38.4\nusa,MOBILE,0,40,0,30\n"
+        + "vnm,DESKTOP,0,50,0,40\nind,MOBILE,1,177,0.005,10\n" })]);
+    expectMetrics(report, 100, 1000);
+    const { spikes, deepSerpCountries } = report.nonUsMobile;
+    expect(spikes!.map((spike) => spike.date)).toEqual(["2026-11-26"]);
+    expect(spikes![0]).toMatchObject({ baselineImpressions: 300, sitePosition: 22.52 });
+    expect(spikes![0].sitePositionExcludingSegment).toBeCloseTo((22.52 * 1810 - 38.08 * 853) / 957, 6);
+    expect(deepSerpCountries).toEqual([{ country: "bra", clicks: 0, impressions: 230, position: 38.4 }]);
+    expect(report.notes.join("\n")).toMatch(/Flagged 1 non-US mobile deep-SERP spike day\(s\): 2026-11-26[\s\S]*Skipped .*pages-raw\.csv/);
+    expect(renderGscPerformanceReport(report)).toContain("2026-11-26 | impressions=853 vs median 300 (2.84x) | avgPosition=38.1");
+    const legacy = await analyzeGscPerformanceInputs([capture({ "pages.csv": pageCsv })]);
+    expect(legacy.nonUsMobile).toEqual({ spikes: null, deepSerpCountries: null });
+    expect(renderGscPerformanceReport(legacy)).toContain("- unavailable: no usable series/date-mobile-non-us.csv");
   });
 
   it("accepts --brand-pattern on the CLI", async () => {

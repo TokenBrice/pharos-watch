@@ -81,7 +81,7 @@ runDirectCli(import.meta.url, async () => {
     "search-type": { type: "string", default: "web" }, site: { type: "string", default: "sc-domain:pharos.watch" },
   } });
   if (values.help) {
-    console.log("Usage: npm run fetch:gsc-search-analytics -- --out <dir> [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--search-type web] [--site sc-domain:pharos.watch]\nRead-only Search Console API export (default: the 90 complete days ending 3 days ago). Requires GOOGLE_APPLICATION_CREDENTIALS (service-account JSON file added as a user on the property; loaded from .env.local if present).\nWrites <dir>/pages.csv and <dir>/page-query.csv (read by `npm run analyze:gsc-performance -- <dir>` as one capture) and date series under <dir>/series/ (ignored by the analyzer).");
+    console.log("Usage: npm run fetch:gsc-search-analytics -- --out <dir> [--start YYYY-MM-DD] [--end YYYY-MM-DD] [--search-type web] [--site sc-domain:pharos.watch]\nRead-only Search Console API export (default: the 90 complete days ending 3 days ago). Requires GOOGLE_APPLICATION_CREDENTIALS (service-account JSON file added as a user on the property; loaded from .env.local if present).\nWrites <dir>/pages.csv and <dir>/page-query.csv (read by `npm run analyze:gsc-performance -- <dir>` as one capture), an unmerged <dir>/pages-raw.csv (skipped by the analyzer), and date/device/country series under <dir>/series/ (the analyzer reads only date.csv, date-mobile-non-us.csv and country-device.csv, to flag non-US mobile deep-SERP spikes).");
     return;
   }
   if (!values.out) throw new Error("--out <dir> is required");
@@ -101,16 +101,25 @@ runDirectCli(import.meta.url, async () => {
 
   // The analyzer wants one row per page: fold the variants a domain property reports.
   const origin = values.site.startsWith("sc-domain:") ? `https://${values.site.slice("sc-domain:".length)}` : new URL(values.site).origin;
-  const pages = foldPages(await queryAll(post, { ...window, dimensions: ["page"] }), origin);
+  const pageRows = await queryAll(post, { ...window, dimensions: ["page"] });
+  const pages = foldPages(pageRows, origin);
   out("pages.csv", toCsv(["Page"], pages));
+  // Unmerged diagnostic copy as the API reported it: other hosts, fragment (sitelink) and query-string variants stay separate rows.
+  out("pages-raw.csv", toCsv(["Page"], pageRows));
   // One whole-range query: a day-by-day pull returned the same 3,613 rows on 2026-11-14,
   // because Google withholds rare queries either way.
   const pageQuery = foldPages(await queryAll(post, { ...window, dimensions: ["page", "query"] }), origin);
   out("page-query.csv", toCsv(["Page", "Query"], pageQuery));
-  const series = async (name, extra = {}) => out(`series/${name}.csv`, toCsv(["Date"], await queryAll(post, { ...window, dimensions: ["date"], ...extra })));
+  const series = async (name, extra = {}, dimensions = ["date"]) =>
+    out(`series/${name}.csv`, toCsv(dimensions.map((d) => d[0].toUpperCase() + d.slice(1)), await queryAll(post, { ...window, dimensions, ...extra })));
+  const mobile = { dimension: "device", operator: "equals", expression: "MOBILE" };
   await series("date");
-  await series("date-mobile", filter({ dimension: "device", operator: "equals", expression: "MOBILE" }));
+  await series("date-device", {}, ["date", "device"]);
+  await series("date-mobile", filter(mobile));
+  await series("date-mobile-us", filter(mobile, { dimension: "country", operator: "equals", expression: "usa" }));
+  await series("date-mobile-non-us", filter(mobile, { dimension: "country", operator: "notEquals", expression: "usa" }));
   await series("date-desktop-non-us", filter({ dimension: "device", operator: "equals", expression: "DESKTOP" }, { dimension: "country", operator: "notEquals", expression: "usa" }));
+  await series("country-device", {}, ["country", "device"]);
 
   const sum = (rows) => rows.reduce((total, row) => total + row.impressions, 0);
   const pageImpressions = sum(pages);
