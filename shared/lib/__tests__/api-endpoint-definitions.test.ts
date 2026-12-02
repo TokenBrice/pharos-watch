@@ -59,7 +59,7 @@ describe("endpoint definition factory parity", () => {
   it("registers email pickup and its operator routes", () => {
     expect(ENDPOINT_DEFINITIONS.find(({ key }) => key === "key-pickup-redeem")).toMatchObject({
       methods: ["POST"], publicApiAccess: "exempt", siteDataAccess: "denied", cacheBypass: true,
-      routeDependencies: ["apiKeyHashPepper", "keyPickupRateLimit"],
+      routeDependencies: ["apiKeyHashPepper", "keyPickupRateLimit", "emailSender"],
     });
     expect(ENDPOINT_DEFINITIONS.find(({ key }) => key === "api-key-email-deliveries")).toMatchObject({
       methods: ["GET", "POST"], adminRequired: true, mutatingAdmin: false, cacheBypass: true,

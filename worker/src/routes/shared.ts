@@ -89,7 +89,7 @@ export interface RouteDependencyFieldMap {
   dwellirBudgetEnv: DwellirBudgetRouteFields;
   donorKeyClaimRateLimit: DonorKeyClaimRouteFields;
   keyPickupRateLimit: { keyPickupRateLimit: RateLimit | undefined };
-  emailSender: { emailSender: SendEmail | undefined };
+  emailSender: { emailSender: SendEmail | undefined; emailDeliveryDisabled: boolean };
   feedbackEnv: FeedbackRouteFields;
   workerStatusConfig: WorkerStatusConfigRouteFields;
   workerVersion: WorkerVersionRouteFields;

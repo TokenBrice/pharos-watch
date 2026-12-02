@@ -1,4 +1,5 @@
 import type { EndpointDependency } from "@shared/lib/api-endpoints";
+import { isEnvFlagEnabled } from "@shared/lib/request-attribution";
 import { buildChainRpcs } from "../lib/chain-registry";
 import { normalizeCgApiKey } from "../lib/coingecko";
 import type { Env } from "../lib/env";
@@ -41,6 +42,7 @@ export const ROUTE_DEPENDENCY_HYDRATORS = {
   },
   emailSender(routeCtx, env) {
     routeCtx.emailSender = env.SEND_EMAIL;
+    routeCtx.emailDeliveryDisabled = isEnvFlagEnabled(env, "API_KEY_EMAIL_DELIVERY_DISABLED");
   },
   feedbackEnv(routeCtx, env) {
     routeCtx.feedbackEnv = {

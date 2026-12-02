@@ -598,7 +598,7 @@ export function resolveDonorKeyCreditIds(
 export interface DonorKeyCredit {
   /** Counted donations not yet credited; each buys access exactly once. */
   readonly newlyCounted: readonly Donation[];
-  /** Expiry once they are credited, or `null` under the original no-expiry terms. */
+  /** Expiry once they are credited, or `null` under the original no-expiry terms (first claim only). */
   readonly expiresAt: number | null;
 }
 
@@ -607,14 +607,16 @@ export interface DonorKeyCredit {
  * `DONOR_API_KEY_DAYS_PER_MIN_USD` days per `DONOR_API_KEY_MIN_USD`, pro rata,
  * running from `startSec`: the claim on a first claim, and the later of the
  * signature and the current expiry on a re-signed claim, so a live key grows
- * and a lapsed one restarts at the signature. Counted donations made before
- * `DONOR_API_KEY_TERMS_START_SEC` that reach the minimum keep the original
- * no-expiry terms.
+ * and a lapsed one restarts at the signature. On a first claim, counted
+ * donations made before `DONOR_API_KEY_TERMS_START_SEC` that reach the minimum
+ * keep the original no-expiry terms; an extension always returns an expiry, so
+ * re-signing can never lift one an operator set.
  */
 export function creditDonorKey(
   rows: DonorKeyEligibilitySummary["rows"],
   creditedIds: ReadonlySet<string>,
   startSec: number,
+  extending = false,
 ): DonorKeyCredit {
   const counted = rows.filter((row) => row.status === "counted").map((row) => row.donation);
   const newlyCounted = counted.filter((donation) =>
@@ -622,7 +624,7 @@ export function creditDonorKey(
   const grandfatheredUsd = counted
     .filter((donation) => donation.block_timestamp < DONOR_API_KEY_TERMS_START_SEC)
     .reduce((sum, donation) => sum + donation.usd_at_receipt, 0);
-  if (grandfatheredUsd >= DONOR_API_KEY_MIN_USD - 1e-9) return { newlyCounted, expiresAt: null };
+  if (!extending && grandfatheredUsd >= DONOR_API_KEY_MIN_USD - 1e-9) return { newlyCounted, expiresAt: null };
   const newUsd = newlyCounted.reduce((sum, donation) => sum + donation.usd_at_receipt, 0);
   return { newlyCounted, expiresAt: Math.floor(startSec + newUsd * DONOR_KEY_SEC_PER_USD) };
 }

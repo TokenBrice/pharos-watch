@@ -1,6 +1,7 @@
 import {
   ApiKeyEmailIssueSpecSchema,
   type ApiKeyEmailDeliveryCreateRequest,
+  type ApiKeyEmailDeliveryCreateResponse,
   type ApiKeyEmailDeliveryListResponse,
   type ApiKeyEmailDeliveryRevokeReason,
   type ApiKeyEmailDeliverySummary,
@@ -8,7 +9,8 @@ import {
   type ApiKeyPickupRedeemResponse,
   type ApiKeyPickupSummary,
 } from "@pharos/contracts/api-keys";
-import { API_KEY_EMAIL_DELIVERY_TTL_SEC } from "@shared/lib/ops-limits";
+import { API_KEY_EMAIL_DELIVERY_TTL_SEC, API_KEY_EMAIL_ROTATION_DELIVERY_TTL_SEC } from "@shared/lib/ops-limits";
+import { logAdminAction } from "./admin-action-audit";
 import { recordApiKeyAuditOrLog, resolveCreateApiKeySpec } from "./api-key-admin";
 import {
   buildApiKeyMaterial, buildPublicApiKeyReturningClause,
@@ -16,7 +18,7 @@ import {
   resolveApiKeyMonthlyRequestQuota, resolveApiKeyPlan, selectPublicApiKeyById, type ApiKeyPublicRow,
 } from "./api-key-core";
 import { jsonResponse } from "./api-response";
-import { buildApiKeyPickupEmail, sendTransactionalEmail } from "./email-sender";
+import { buildApiKeyPickupEmail, buildApiKeyPickupNoticeEmail, sendTransactionalEmail } from "./email-sender";
 import { bytesToHex, sha256Hex } from "./hash";
 import { logWorkerEvent } from "./structured-log";
 
@@ -53,9 +55,10 @@ export async function listApiKeyEmailDeliveries(db: D1Database, nowSec = getNowS
       END AS status
     FROM api_key_email_grants g
     LEFT JOIN api_keys k ON k.id = g.api_key_id
-    ORDER BY g.created_at DESC, g.id DESC
-    LIMIT 100`,
-  ).bind(nowSec, nowSec).all<ApiKeyEmailDeliverySummary>();
+    WHERE g.id IN (SELECT id FROM api_key_email_grants ORDER BY created_at DESC, id DESC LIMIT 100)
+      OR (g.redeemed_at IS NULL AND g.revoked_at IS NULL AND g.expires_at > ?)
+    ORDER BY g.created_at DESC, g.id DESC`,
+  ).bind(nowSec, nowSec, nowSec).all<ApiKeyEmailDeliverySummary>();
   return { generatedAt: nowSec, deliveries: results };
 }
 
@@ -172,7 +175,9 @@ async function createDelivery(
   const { purpose, deliveryEmail, emailNorm, spec } = target;
   const id = bytesToHex(crypto.getRandomValues(new Uint8Array(16)));
   const code = Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => CODE_ALPHABET[byte & 31]).join("");
-  const defaultExpiresAt = nowSec + API_KEY_EMAIL_DELIVERY_TTL_SEC;
+  // A rotate code replaces the live key when redeemed, so it gets the shorter window.
+  const defaultExpiresAt = nowSec
+    + (purpose === "rotate" ? API_KEY_EMAIL_ROTATION_DELIVERY_TTL_SEC : API_KEY_EMAIL_DELIVERY_TTL_SEC);
   const expiresAt = spec.expiresAt != null ? Math.min(defaultExpiresAt, spec.expiresAt) : defaultExpiresAt;
   const payload = buildApiKeyPickupEmail({
     ...spec, purpose, to: deliveryEmail, code, pickupExpiresAt: expiresAt,
@@ -221,6 +226,7 @@ async function createDelivery(
   }
 
   const providerMessageId = sent.messageId;
+  let superseded = true;
   try {
     await db.batch([
       db.prepare("UPDATE api_key_email_grants SET provider_message_id = ? WHERE id = ?")
@@ -231,6 +237,7 @@ async function createDelivery(
     ]);
   } catch (error) {
     // The delivery was accepted; provider metadata and prior-grant supersession are best-effort.
+    superseded = false;
     logWorkerEvent({
       scope: "api",
       level: "warn",
@@ -244,17 +251,52 @@ async function createDelivery(
     createdBy: operator, providerMessageId, createdAt: nowSec, expiresAt,
     redeemedAt: null, redeemedKeyPrefix: null, revokedAt: null, revokeReason: null,
   };
-  return jsonResponse({ delivery }, { status: 201, noStore: true });
+  await logDeliveryAudit(db, "api-key-email-delivery-create", operator, 201, {
+    deliveryId: id, purpose, apiKeyId, keyName: spec.name, plan: spec.plan, emailNorm,
+  });
+  const body: ApiKeyEmailDeliveryCreateResponse = { delivery, ...(superseded ? {} : { warning: "supersession_failed" }) };
+  return jsonResponse(body, { status: 201, noStore: true });
 }
 
-async function revokeGrant(db: D1Database, id: string, reason: ApiKeyEmailDeliveryRevokeReason, nowSec: number): Promise<boolean> {
-  const result = await db.prepare(`UPDATE api_key_email_grants SET revoked_at = ?, revoke_reason = ?
-    WHERE id = ? AND redeemed_at IS NULL AND revoked_at IS NULL`).bind(nowSec, reason, id).run();
-  return result.meta.changes === 1;
+interface DeliveryAuditRow {
+  deliveryId: string;
+  purpose: ApiKeyEmailDeliverySummary["purpose"];
+  apiKeyId: number | null;
+  keyName: string;
+  plan: ApiKeyEmailDeliverySummary["plan"];
+  emailNorm: string;
 }
 
-export function revokeApiKeyEmailDelivery(db: D1Database, deliveryId: string, nowSec = getNowSec()): Promise<boolean> {
-  return revokeGrant(db, deliveryId, "operator", nowSec);
+function logDeliveryAudit(
+  db: D1Database,
+  action: string,
+  actor: string,
+  httpStatus: number,
+  { emailNorm, ...details }: DeliveryAuditRow,
+): Promise<boolean> {
+  // Grant rows holding the address are pruned 30 days after expiry; the
+  // permanent audit row keeps only the recipient domain.
+  const recipientDomain = emailNorm.slice(emailNorm.lastIndexOf("@") + 1);
+  return logAdminAction(db, {
+    action, target: details.deliveryId, result: "ok", httpStatus, actor, details: { ...details, recipientDomain },
+  });
+}
+
+function revokeGrant(
+  db: D1Database, id: string, reason: ApiKeyEmailDeliveryRevokeReason, nowSec: number,
+): Promise<DeliveryAuditRow | null> {
+  return db.prepare(`UPDATE api_key_email_grants SET revoked_at = ?, revoke_reason = ?
+    WHERE id = ? AND redeemed_at IS NULL AND revoked_at IS NULL
+    RETURNING id AS deliveryId, purpose, api_key_id AS apiKeyId, key_name AS keyName, plan, email_norm AS emailNorm`)
+    .bind(nowSec, reason, id).first<DeliveryAuditRow>();
+}
+
+export async function revokeApiKeyEmailDelivery(
+  db: D1Database, deliveryId: string, operator: string, nowSec = getNowSec(),
+): Promise<boolean> {
+  const revoked = await revokeGrant(db, deliveryId, "operator", nowSec);
+  if (revoked) await logDeliveryAudit(db, "api-key-email-delivery-revoke", operator, 200, revoked);
+  return revoked != null;
 }
 
 interface PickupGrant {
@@ -399,7 +441,11 @@ export async function redeemApiKeyEmailDelivery(
   pepper: string,
   code: string,
   nowSec: number,
-  options: { recoveryDelaysMs?: readonly number[] } = {},
+  options: {
+    recoveryDelaysMs?: readonly number[];
+    emailSender?: SendEmail;
+    waitUntil?: (promise: Promise<unknown>) => void;
+  } = {},
 ): Promise<RedeemApiKeyEmailDeliveryResult> {
   const normalized = code.replace(/[\s-]/g, "").toUpperCase().replace(/[IL]/g, "1").replace(/O/g, "0");
   if (!CODE_PATTERN.test(normalized)) return "pickup_invalid";
@@ -496,5 +542,25 @@ export async function redeemApiKeyEmailDelivery(
     }),
     expiresAt: row.expires_at,
   };
+  const { emailSender, waitUntil } = options;
+  if (emailSender) {
+    // Only the request whose batch claimed the grant gets here, so the notice
+    // goes out at most once per grant and never alters the redemption result.
+    const notice = sendTransactionalEmail(emailSender, buildApiKeyPickupNoticeEmail({
+      to: grant.email_norm, name: row.name, maskedToken: key.maskedToken, redeemedAt: nowSec,
+    })).then((sent) => {
+      if (sent.ok) return;
+      logWorkerEvent({
+        scope: "api",
+        level: "warn",
+        event: "api_key_pickup_notice_failed",
+        route: "key-pickup-redeem",
+        message: sent.reason,
+        metadata: { deliveryId: grant.id },
+      });
+    });
+    if (waitUntil) waitUntil(notice);
+    else await notice;
+  }
   return { status: issue ? "issued" : "rotated", key, token: material.token };
 }

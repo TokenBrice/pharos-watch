@@ -234,7 +234,11 @@ export const ApiKeyEmailDeliveryCreateRequestSchema = z.discriminatedUnion("purp
 ]);
 export type ApiKeyEmailDeliveryCreateRequest = z.infer<typeof ApiKeyEmailDeliveryCreateRequestSchema>;
 
-export const ApiKeyEmailDeliveryCreateResponseSchema = z.object({ delivery: ApiKeyEmailDeliverySummarySchema });
+export const ApiKeyEmailDeliveryCreateResponseSchema = z.object({
+  delivery: ApiKeyEmailDeliverySummarySchema,
+  // Older grants for the same target could not be superseded and may still be redeemable.
+  warning: z.literal("supersession_failed").optional(),
+});
 export type ApiKeyEmailDeliveryCreateResponse = z.infer<typeof ApiKeyEmailDeliveryCreateResponseSchema>;
 
 export const ApiKeyEmailDeliveryRevokeRequestSchema = z.strictObject({ deliveryId: DeliveryIdSchema });

@@ -771,7 +771,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicPostExempt({
     key: "key-pickup-redeem",
     path: API_PATHS.keyPickupRedeem(),
-    routeDependencies: ["apiKeyHashPepper", "keyPickupRateLimit"],
+    routeDependencies: ["apiKeyHashPepper", "keyPickupRateLimit", "emailSender"],
   }),
   publicPostExempt({
     key: "telegram-webhook",

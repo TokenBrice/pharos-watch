@@ -309,6 +309,32 @@ describe("POST /api/donor-key-claims", () => {
     ).toBe(1);
   });
 
+  it("never lifts an operator-set expiry or extends a key moved off the donor tier", async () => {
+    const DAY = 86_400;
+    const resign = (nonce: string) => claim(claimMessage(donorAccount, { nonce }));
+    const stored = () => (sqlite.prepare("SELECT expires_at FROM api_keys").get() as { expires_at: number | null }).expires_at;
+    // A no-expiry-terms wallet whose key an operator gave an expiry.
+    expect((await issuedKey(await claim(claimMessage(donorAccount)))).key.expiresAt).toBeNull();
+    sqlite.exec(`UPDATE api_keys SET expires_at = ${NOW_SEC + DAY}`);
+    await expect((await resign("termsresign00001")).json()).resolves.toMatchObject({ reason: "claim_exists" });
+    // A later-listed $6 waits for its grade, then extends pro rata from the current expiry.
+    sqlite.exec("DELETE FROM api_key_donor_credits WHERE tx_hash = '0xaa02'");
+    gradeCards([]);
+    await expect((await resign("termsresign00002")).json()).resolves.toMatchObject({ reason: "grade_unavailable" });
+    gradeCards([makeWorkerV9Card({ id: "usdc-circle", grade: "B" })]);
+    const extended = DonorKeyClaimResponseSchema.parse(await (await resign("termsresign00003")).json());
+    expect([extended.key.expiresAt, stored()]).toEqual([NOW_SEC + 19 * DAY, NOW_SEC + 19 * DAY]);
+    // Moved to a paid plan: terminal before grading, and the compare-and-set fences a racing move.
+    sqlite.exec("DELETE FROM api_key_donor_credits; UPDATE api_keys SET tier = 'standard', plan = 'commercial'");
+    vi.mocked(loadActiveSafetyScoreIndex).mockClear();
+    await expect((await resign("termsresign00004")).json()).resolves.toMatchObject({ reason: "claim_exists" });
+    expect(loadActiveSafetyScoreIndex).not.toHaveBeenCalled();
+    sqlite.exec("UPDATE api_keys SET tier = 'donor', plan = NULL");
+    db = createSqliteD1(sqlite, { onRun(sql) { if (sql.startsWith("UPDATE api_keys SET expires_at")) sqlite.exec("UPDATE api_keys SET tier = 'standard'"); } });
+    expect((await resign("termsresign00005")).status).toBe(409);
+    expect(stored()).toBe(NOW_SEC + 19 * DAY);
+  });
+
   it("enforces the issued donor key's ten-request minute quota through the access gate", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW_SEC * 1000);

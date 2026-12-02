@@ -36,6 +36,8 @@ export async function sendTransactionalEmail(binding: SendEmail, { to, subject, 
 }
 
 const PLAN_NAMES = { free_partner: "Free partner", commercial: "Commercial", institutional: "Institutional" };
+// Operator-entered key names must not break or spoof lines of the plain-text body.
+const singleLine = (value: string) => value.replace(/[\p{Cc}\p{Zl}\p{Zp}]+/gu, " ");
 const QUICKSTART_PATHS = [
   "/api/health", "/api/stablecoins", "/api/stablecoin/usdc-circle",
   "/api/depeg-events?active=true&limit=5", "/api/snapshots/index",
@@ -53,7 +55,7 @@ export function buildApiKeyPickupEmail(input: {
   expiresAt: number | null;
 }): TransactionalEmail {
   const iso = (seconds: number) => new Date(seconds * 1000).toISOString();
-  const keyName = input.name.replace(/[\r\n]+/g, " ");
+  const keyName = singleLine(input.name);
   const code = input.code.replace(/(.{4})(?=.)/g, "$1-");
   const keyExpiry = input.expiresAt == null ? "no expiry"
     : new Date(input.expiresAt * 1000).toJSON() ?? `Unix time ${input.expiresAt} UTC`;
@@ -85,6 +87,27 @@ export function buildApiKeyPickupEmail(input: {
       `Terms: ${SITE_ORIGIN}/api/terms/`,
       `Service status: ${SITE_ORIGIN}/status/`,
       `Questions or renewals: @${API_ACCESS_TELEGRAM_HANDLE} on Telegram or @${API_ACCESS_X_HANDLE} on X.`,
+    ].join("\n"),
+  };
+}
+
+export function buildApiKeyPickupNoticeEmail(input: {
+  to: string;
+  name: string;
+  maskedToken: string;
+  redeemedAt: number;
+}): TransactionalEmail {
+  return {
+    to: input.to,
+    subject: "Your Pharos API key was picked up",
+    text: [
+      "A Pharos API key pickup code sent to this address was redeemed.",
+      "",
+      `Key: ${singleLine(input.name)}`,
+      `Masked key: ${input.maskedToken}`,
+      `Picked up: ${new Date(input.redeemedAt * 1000).toISOString()} (UTC)`,
+      "",
+      `If this was not you, contact @${API_ACCESS_TELEGRAM_HANDLE} on Telegram or @${API_ACCESS_X_HANDLE} on X right away.`,
     ].join("\n"),
   };
 }
