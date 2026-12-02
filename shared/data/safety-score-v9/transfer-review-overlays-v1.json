@@ -13682,6 +13682,42 @@
           ]
         }
       ]
+    },
+    {
+      "assetId": "alusdb-alchemix",
+      "reviewedAt": "2026-12-02",
+      "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
+      "deployments": [
+        {
+          "chainId": "base",
+          "contractOrTokenId": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+          "scope": "canonical",
+          "posture": "restrictable",
+          "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), pinned EIP-1967 reads bind this TransparentUpgradeableProxy to implementation 0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2 and ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4; symbol() is alUSDb. The implementation is a Sourcify exact match for CrossChainCanonicalAlchemicTokenV3, and the ProxyAdmin runtime is byte-identical to the Sourcify-matched OpenZeppelin v5 ProxyAdmin 0xb4db03a0da8c8d81c52d292fa77f6d923a41227d. Both token owner() and ProxyAdmin owner() return the 3-of-7 Safe 0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401, which has no modules, guard or timelock. CrossChainCanonicalAlchemicTokenV3, CrossChainCanonicalBase, AlchemicTokenV2Base and ERC20Upgradeable use ordinary holder transfers and empty transfer hooks. pauseMinter restricts minting, xERC20 limits apply only to whitelisted bridge mint and burn calls, and burnFrom requires holder allowance; none gates ordinary transfers, so no holder-level hook exists today. The ProxyAdmin upgradeAndCall function permits the Safe to replace the holder-facing implementation with no delay. That path can introduce holder-transfer restrictions, so this deployment is restrictable despite currently ordinary transfers. This review does not certify controller independence, complete execution scope or upstream collateral access.",
+          "sources": [
+            {
+              "label": "Exact-match Base alUSDb implementation and complete inheritance, read 2026-12-02",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+            },
+            {
+              "label": "Sourcify-matched Base ProxyAdmin with byte-identical runtime, read 2026-12-02",
+              "url": "https://sourcify.dev/server/v2/contract/8453/0xb4db03a0da8c8d81c52d292fa77f6d923a41227d?fields=abi,metadata"
+            },
+            {
+              "label": "Pinned Base implementation, admin, owner and runtime reads at block 65076908",
+              "url": "https://mainnet.base.org"
+            },
+            {
+              "label": "Base observation block 65076908",
+              "url": "https://basescan.org/block/65076908"
+            },
+            {
+              "label": "Official Alchemix V3 Base contracts",
+              "url": "https://docs.alchemix.fi/dev/contracts/base"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

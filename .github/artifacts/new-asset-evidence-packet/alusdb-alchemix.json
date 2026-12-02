@@ -3,8 +3,8 @@
   "receiptMode": "prospective-offline",
   "kind": "safety-score-v9-new-asset-admission-receipt",
   "assetId": "alusdb-alchemix",
-  "prospectiveInputId": "prospective-admission:v1:469c5107c36837be7be7c5dc9ebb54d474f7ad31f7b8fe6874a59a9c5ac0a302",
-  "admissionClockSec": 1796207400,
+  "prospectiveInputId": "prospective-admission:v1:42d8e294f0f38d2b4dbad9082008d89d9859ba1f72337e860027ff7edcf5000f",
+  "admissionClockSec": 1796234548,
   "evaluatedCohortIds": [
     "alusdb-alchemix",
     "kpkusdcyield-kpk",
@@ -19,21 +19,22 @@
   ],
   "supplyObservation": {
     "circulating": {
-      "peggedUSD": 1853190.8755206002
+      "peggedUSD": 1852372.4396411146
     },
     "observedAtSec": null,
     "url": "https://stablecoins.llama.fi/stablecoins?includePrices=true",
     "field": "peggedAssets[id=491].circulating",
-    "retrievedAtSec": 1796207399
+    "retrievedAtSec": 1796234546
   },
-  "registryFingerprint": "5d880df19959029ce155011136464c3497855ed07908fa7d138734d93e8aa84d",
-  "evaluationBuildDigest": "7311a53bf622a8e5e6817936a9635bf8961267ae872529ed7fd042175a862198",
+  "registryFingerprint": "d7c1b319734f723cdef57a55c5f676bf84cf913d4f8d8dd7543b5e85ef9be982",
+  "evaluationBuildDigest": "0e68a9c5c5bcfaa78d546c470688ba37e1386f33584c06ce066b2e9707e81df3",
   "card": {
     "id": "alusdb-alchemix",
-    "openBucketQuestionsCarried": 5,
-    "inheritedOpenBucketQuestionsCarried": 0,
-    "openBucketObligationsCarried": 6,
-    "documentationObligationsCarried": 2
+    "openBucketQuestionsCarried": 4,
+    "inheritedOpenBucketQuestionsCarried": 1,
+    "openBucketObligationsCarried": 5,
+    "documentationObligationsCarried": 3,
+    "issuerNondisclosureReviewedAtSec": 1791066758
   },
   "questions": [
     {
@@ -68,19 +69,6 @@
       ]
     },
     {
-      "questionKey": "alusdb-alchemix|component|mechanism-risk-review",
-      "bucket": "open",
-      "inherited": false,
-      "obligations": 1,
-      "codes": [
-        {
-          "code": "bounded-mechanism-review",
-          "obligations": 1,
-          "documentation": false
-        }
-      ]
-    },
-    {
       "questionKey": "alusdb-alchemix|component|peg",
       "bucket": "open",
       "inherited": false,
@@ -94,14 +82,79 @@
       ]
     },
     {
-      "questionKey": "alusdb-alchemix|component|reserve-composition",
+      "questionKey": "kpkusdcyield-kpk|component|reserve-composition",
       "bucket": "open",
-      "inherited": false,
+      "inherited": true,
       "obligations": 1,
       "codes": [
         {
           "code": "missing-reserve-composition",
           "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "alusdb-alchemix|reserve-exposure|reserve:0672447d8ec4601753388407",
+      "bucket": "issuer",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "alusdb-alchemix|reserve-exposure|reserve:7be5b075e47fff53bf9b0ccc",
+      "bucket": "issuer",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "alusdb-alchemix|reserve-exposure|reserve:90e26dd3724a8d0e40c85a99",
+      "bucket": "issuer",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "alusdb-alchemix|reserve-exposure|reserve:f5c4459363ad355d6233ac4b",
+      "bucket": "issuer",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 1,
+          "documentation": false
+        }
+      ]
+    },
+    {
+      "questionKey": "usdc-circle|reserve-exposure|reserve:b842f343c9aa3c612f5caafc",
+      "bucket": "issuer",
+      "inherited": true,
+      "obligations": 4,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
+          "obligations": 4,
           "documentation": false
         }
       ]
@@ -127,6 +180,19 @@
       "codes": [
         {
           "code": "missing-pillar-evidence",
+          "obligations": 1,
+          "documentation": true
+        }
+      ]
+    },
+    {
+      "questionKey": "alusdb-alchemix|reserve-exposure|reserve-residual:sub-0.01pct",
+      "bucket": "documentation",
+      "inherited": false,
+      "obligations": 1,
+      "codes": [
+        {
+          "code": "material-reserve-slice-unstructured",
           "obligations": 1,
           "documentation": true
         }

@@ -26621,6 +26621,90 @@
           "sourceUrl": "https://docs.tenbinlabs.xyz/solution-overview/later-reserve-funds.md"
         }
       }
+    },
+    {
+      "assetId": "alusdb-alchemix",
+      "archetype": "cdp",
+      "reviewedAt": "2026-12-02T10:02:37Z",
+      "sources": [
+        {
+          "label": "Base AlchemistV3 implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e behind Alchemist proxy 0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a, Sourcify exact-match verified source (liquidate, _doLiquidation, calculateLiquidation, _forceRepay, _payWithFeeVault, redeem, _isProtocolInBadDebt, pauseDeposits, pauseLoans and admin setters)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=sources"
+        },
+        {
+          "label": "Base Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba, Sourcify exact-match verified non-proxy source (createRedemption, claimRedemption with badDebtRatio scaling, block-based vesting, exitFee, setTransmutationTime, setAlchemist)",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba?fields=sources"
+        },
+        {
+          "label": "Base block 65076908 (2026-12-02T10:02:37Z; hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206)",
+          "url": "https://basescan.org/block/65076908"
+        },
+        {
+          "label": "Same-block Base RPC at 65076908: Alchemist getTotalUnderlyingValue() 2338485.757883 USDC, getTotalLockedUnderlyingValue() 2078378.947107 USDC, getTotalDeposited() 2317761.288359471163103199 mixUSDC shares, totalDebt() 1870541.052397777711538849, totalSyntheticsIssued() 1870545.756103449448151532, cumulativeEarmarked() 324671.554469979624053391, minimumCollateralization() and liquidationTargetCollateralization() 1.111111111111111111, collateralizationLowerBound() and globalMinimumCollateralization() 1.05263157895, liquidatorFee() 150 bps, repaymentFee() 0, protocolFee() 10 bps, depositCap() 10000000 shares, depositsPaused() and loansPaused() false, EIP-1967 implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e, admin() and ProxyAdmin 0xb4db03a0da8c8d81c52d292fa77f6d923a41227d owner() the 3-of-7 Safe 0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401; fee vault 0xb0bb4d5e1713a8bdff73cd67b43730c74aa1f3ab token() USDC, totalDeposits() 0 and USDC balance 0; Transmuter timeToTransmute() 12096000 blocks, exitFee() 100 bps, transmutationFee() 0, depositCap() int256 max, totalLocked() 523083.746778363774982229, totalActiveLocked() 519236.384951882001942748, mixUSDC balance 22.840238494601863572 shares (Alchemist convertYieldTokensToUnderlying() 23.044466 USDC), admin() the same Safe; alUSDb totalSupply() 1870555.756103449448151532; mixUSDC convertToAssets(1e18) 1.008941 USDC, idle USDC 0, adaptersLength() 5, liquidityAdapter() 0xaeea02683f652dd1fb4846be71fb8cf26f3393d4, owner() the same Safe, and timelock() 0 for addAdapter, increaseAbsoluteCap, increaseRelativeCap, setIsAllocator and setAdapterRegistry",
+          "url": "https://mainnet.base.org"
+        },
+        {
+          "label": "Base archive eth_getLogs scans ending at block 65076908: Alchemist from block 51125655 returned 109 Redemption, 11 SelfLiquidated and no Liquidated, FeeShortfall or RepaymentFee events; Transmuter from block 51000000 returned 293 PositionCreated, 148 PositionClaimed, one TransmutationTimeUpdated and three DepositCapUpdated events (int256 max at 51125655, 0 at 53552275, int256 max at 53554020)",
+          "url": "https://base-mainnet.g.alchemy.com/v2/"
+        },
+        {
+          "label": "Transmuter TransmutationTimeUpdated(12096000) at Base block 53552820 (2026-11-05T16:09:47Z); timeToTransmute() read 1209600 at block 53552819",
+          "url": "https://basescan.org/tx/0xa601101c10a56721c69467f1c7e436d0e365eb593b8d34baad2486aee82e3c88"
+        },
+        {
+          "label": "Base block headers: 51000000 at 2026-09-07T13:55:47Z and 53000000 at 2026-10-23T21:02:27Z (2,000,000 blocks in 4,000,000 seconds); 55076908 at 2026-11-09T06:29:17Z and 65076908 at 2026-12-02T10:02:37Z (10,000,000 blocks in 2,000,000 seconds)",
+          "url": "https://basescan.org/block/55076908"
+        },
+        {
+          "label": "Alchemix V3 Base deployed contracts (single USDC market with no alETH Alchemist or Transmuter; alUSDb is a separate token from alUSD; MYT vault, Alchemist, Transmuter, fee vault and v3 admin Safe addresses)",
+          "url": "https://docs.alchemix.fi/dev/contracts/base"
+        },
+        {
+          "label": "Alchemix V3 liquidations documentation (95% LTV trigger, earmarked-debt repayment first, seized collateral sent to the Transmuter, 1.50% liquidator fee, fee vault for fees a position cannot cover)",
+          "url": "https://docs.alchemix.fi/user/concepts/liquidations"
+        },
+        {
+          "label": "Alchemix V3 Transmuter documentation (1:1 MYT payout after a governance-set per-chain term, early exit with fee, capacity bounded by Alchemist issuance, pro-rata bad-debt haircut)",
+          "url": "https://docs.alchemix.fi/user/concepts/transmuter"
+        }
+      ],
+      "notes": "Pharos review of the single Alchemix V3 USDC market on Base at block 65076908 (2026-12-02T10:02:37Z), using same-block RPC reads, exact-match verified AlchemistV3 and Transmuter source, and archive event scans ending at the pin. alUSDb supply was 1,870,555.756103 against Alchemist totalDebt of 1,870,541.052398 and totalSyntheticsIssued of 1,870,545.756103. Supply exceeds issuance by exactly the 10 alUSDb the deployer minted to the admin Safe at token deployment. CDP collateralization is 1.2501654293: the Alchemist's 2,317,761.288359 mixUSDC shares, valued through the vault's convertToAssets at 2,338,485.757883 USDC, divided by totalDebt. Adding the Transmuter's 22.840238 shares and measuring against full supply gives 1.2501679. Collateralization parameters are limited. Minimum collateralization and the liquidation target are both 1.111111111111111111 (90% maximum LTV), and the account liquidation bound and the global minimum are both 1.05263157895 (95% LTV). The 3-of-7 admin Safe can change these with no timelock, subject to a code floor of 1.0 on the minimum, and it owns the Alchemist's ProxyAdmin. Collateral is priced at the mixUSDC share price, which aggregates five strategy adapters' reported USDC values. The vault held no idle USDC, and the curator functions read at the pin had zero timelocks. Strategy-level valuation is outside this review. Liquidation mechanics are limited. liquidate() and batchLiquidate() are permissionless and need no liquidator capital. An account at or below the 1.05263157895 bound first repays earmarked debt from its own collateral and, if still unhealthy, loses enough mixUSDC to restore 1.1111. Seized shares go to the Transmuter, and the liquidator receives 150 bps of the account's surplus collateral in mixUSDC. When debt meets or exceeds collateral, or while the Alchemist's global ratio is below 1.05263157895, the account is closed in full and the 150 bps fee on its debt is requested from the fee vault. That vault held zero USDC, so this path currently pays liquidators nothing. The earmarked-debt step charges the 10 bps protocolFee() read on Base rather than the 0.25% the generic liquidation documentation quotes, and repaymentFee() was 0. The Alchemist scan returned 11 self-liquidations and no Liquidated or FeeShortfall events, so it establishes no production record of a forced liquidation. The backstop is weak. The verified Alchemist and Transmuter code has no stability pool, insurance fund or recapitalization module. The fee vault, the only funded resource on the liquidation path, pays liquidator fees rather than debt principal and reported totalDeposits() of 0. Losses beyond seized collateral therefore fall pro-rata on Transmuter claimants. Branch isolation is inapplicable because Base runs one Alchemist with one collateral token. Shutdown and bad-debt handling are limited. There is no global settlement function. The Safe or a guardian can pause deposits and new loans only, so repayment, withdrawal, liquidation and Transmuter claims have no pause switch. deposit(), mint() and mintFrom() revert while totalSyntheticsIssued exceeds the locked collateral value (totalDebt at 1.1111, capped at holdings) plus the Transmuter's mixUSDC, and claimRedemption scales vested payouts down by the same ratio. At the pin that ratio was 0.899992 (1,870,545.756103 issued against 2,078,378.947107 USDC locked plus 23.044466 USDC in the Transmuter), so no haircut applied. A full liquidation that exhausts collateral clears the residual debt while the matching alUSDb stays in circulation, which moves that loss to claimants. The Safe can upgrade the Alchemist and repoint the Transmuter without a timelock. Structural redemption is limited. createRedemption() locks alUSDb that vests linearly over timeToTransmute, read as 12,096,000 blocks. Governance raised it from 1,209,600 at block 53552820, just before Base moved from 2-second to 200 ms blocks. Header timestamps give 200 ms per block across the 10,000,000 blocks before the pin, so the term is 28 days, as the earlier value was at 2-second blocks. Vested alUSDb is burned for mixUSDC worth its face value, subject to the bad-debt haircut. Early exit returns the unvested part less a 100 bps exit fee, and the transmutation fee is zero. The deposit cap is int256 max, so the binding limit is that total locked alUSDb cannot exceed totalSyntheticsIssued. At the pin 523,083.746778 alUSDb (27.96% of supply) was locked and 324,671.554470 of borrower debt was earmarked. The Transmuter scan returned 293 positions created and 148 claimed. Payout is in mixUSDC shares, and converting them to USDC depends on strategy liquidity: the vault held no idle USDC, and ordinary withdrawals beyond idle draw on one designated liquidity adapter. The Safe can change the term, fees and cap without a timelock, and it set the cap to zero between blocks 53552275 and 53554020 around the block-time change.",
+      "metrics": {
+        "collateralizationRatio": 1.2501654293,
+        "liquidationCapacityRatio": null
+      },
+      "metricApplicability": {
+        "collateralizationRatio": {
+          "state": "measured"
+        },
+        "liquidationCapacityRatio": {
+          "state": "not-applicable",
+          "rationale": "Alchemix V3 commits no capital to liquidation debt offset. liquidate() needs no liquidator funds: it moves the account's own mixUSDC to the Transmuter and reduces the account's debt, and the verified Alchemist has no stability pool, insurance fund or auction module. The fee vault pays liquidator fees only and held zero USDC at block 65076908. Transmuter deposits are a redemption queue graded under structuralRedemption, so a liquidation-capacity ratio would have to be built from unrelated balances.",
+          "sourceUrl": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=sources"
+        }
+      },
+      "components": {
+        "collateralizationParameters": {
+          "quality": "limited"
+        },
+        "liquidationMechanics": {
+          "quality": "limited"
+        },
+        "backstop": {
+          "quality": "weak"
+        },
+        "branchIsolation": {
+          "applicability": "not-applicable",
+          "rationale": "Base runs a single Alchemix V3 USDC market: one Alchemist whose myt() returned mixUSDC as its only collateral at block 65076908, with no alETH Alchemist or second collateral market on Base. There are no independent collateral branches whose isolation could be graded. Losses inside the five mixUSDC strategies are shared by every position and are assessed under collateralization parameters and backing.",
+          "sourceUrl": "https://docs.alchemix.fi/dev/contracts/base"
+        },
+        "shutdownAndBadDebt": {
+          "quality": "limited"
+        },
+        "structuralRedemption": {
+          "quality": "limited"
+        }
+      }
     }
   ]
 }

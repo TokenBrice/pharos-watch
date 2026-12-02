@@ -12,6 +12,7 @@
 // Alchemy-only lane cannot index Tempo. Switch to Tempo only when its canonical
 // issuance config is ingested; an override now would exclude all tracked OUSD.
 const NON_ETHEREUM_CANONICAL_CHAIN_BY_STABLECOIN = new Map<string, string>([
+  ["alusdb-alchemix", "base"],
   ["bd-basedollar", "base"],
   ["copm-minteo", "polygon"],
   ["meusd-mezo", "mezo"],
