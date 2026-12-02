@@ -2,7 +2,7 @@ import { BACKING_LABELS, GOVERNANCE_LABELS, LAUNCH_PHASE_LABELS, PEG_LABELS_SHOR
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { getPublicListingStatusReason } from "@shared/lib/metadata-copy";
+import { formatCoinDisplayLabel, getPublicListingStatusReason } from "@shared/lib/metadata-copy";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
@@ -178,7 +178,7 @@ export function buildStablecoinDatasetJsonLd(
       : coin.status === "quarantined" || coin.status === "delisted"
         ? {
             name: `${coin.name} Inactive Listing Record`,
-            description: `Static catalog record for ${coin.name} (${coin.symbol}). This asset is outside Pharos's active monitoring universe. ${coin.listingStatusReview ? getPublicListingStatusReason(coin.listingStatusReview.reason) : "The lifecycle record is retained for historical reference."}`,
+            description: `Static catalog record for ${formatCoinDisplayLabel(coin)}. This asset is outside Pharos's active monitoring universe. ${coin.listingStatusReview ? getPublicListingStatusReason(coin.listingStatusReview.reason) : "The lifecycle record is retained for historical reference."}`,
             keywords: ["stablecoin catalog", "inactive listing", "historical reference"],
             variableMeasured: [
               { "@type": "PropertyValue", name: "listingStatus", value: coin.status },

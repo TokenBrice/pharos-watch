@@ -358,6 +358,7 @@ describe("StablecoinDetailSeoContent", () => {
 describe("same-ticker disambiguation and variant relationships", () => {
   it("lists other tracked records sharing the ticker and renders nothing for a unique ticker", async () => {
     const { SameTickerStablecoins, getSameTickerStablecoins, firstOneLinerClause } = await import("../same-ticker-stablecoins");
+    const { formatCoinDisplayLabel } = await import("@shared/lib/metadata-copy");
     const { TRACKED_STABLECOINS } = await import("@shared/lib/stablecoins/registry");
     const [first, ...rest] = TRACKED_STABLECOINS.filter((c) => c.symbol.toLowerCase() === "usdf");
     expect(rest.length).toBeGreaterThan(0);
@@ -366,7 +367,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
 
     const { unmount } = render(<SameTickerStablecoins coin={first!} />);
     expect(screen.getByRole("heading", { name: `Other coins using the ${first!.symbol} ticker` })).toBeTruthy();
-    for (const other of rest) expect(screen.getByRole("link", { name: `${other.name} (${other.symbol})` }).getAttribute("href")).toBe(`/stablecoin/${other.id}/`);
+    for (const other of rest) expect(screen.getByRole("link", { name: formatCoinDisplayLabel(other) }).getAttribute("href")).toBe(`/stablecoin/${other.id}/`);
     expect(firstOneLinerClause("Alpha is a dollar token, backed by bills; redeemable daily.")).toBe("Alpha is a dollar token");
     unmount();
 
@@ -375,10 +376,11 @@ describe("same-ticker disambiguation and variant relationships", () => {
 
   it("names parent and sibling entities and renders active-peer off-ramp links on quarantined profiles", async () => {
     const { getDisplayedVariantSiblings } = await import("../same-ticker-stablecoins");
+    const { formatCoinDisplayLabel } = await import("@shared/lib/metadata-copy");
     const usnSavings = TRACKED_META_BY_ID.get("susn-noon")!;
     const usnParent = TRACKED_META_BY_ID.get(usnSavings.variantOf!)!;
     const usn = render(<StablecoinDetailSeoContent coin={usnSavings} />);
-    expect(screen.getByRole("link", { name: `View ${usnParent.name} (${usnParent.symbol}) parent asset` }).textContent).toBe(`${usnParent.name} (${usnParent.symbol})`);
+    expect(screen.getByRole("link", { name: `View ${formatCoinDisplayLabel(usnParent)} parent asset` }).textContent).toBe(formatCoinDisplayLabel(usnParent));
     expect(usn.container.querySelectorAll(`a[href="/stablecoin/${usnParent.id}/"]`)).toHaveLength(1);
     usn.unmount();
 
@@ -387,7 +389,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     const siblings = getDisplayedVariantSiblings(usdsVariant);
     expect(siblings.length).toBeGreaterThan(0);
     const usds = render(<StablecoinDetailSeoContent coin={usdsVariant} />);
-    expect(screen.getByRole("link", { name: `View ${usdsParent.name} (${usdsParent.symbol}) parent asset` }).textContent).toBe(`${usdsParent.name} (${usdsParent.symbol})`);
+    expect(screen.getByRole("link", { name: `View ${formatCoinDisplayLabel(usdsParent)} parent asset` }).textContent).toBe(formatCoinDisplayLabel(usdsParent));
     for (const sibling of siblings) {
       const link = screen.getByRole("link", { name: `View related ${sibling.name} (${sibling.symbol}) variant` });
       expect([link.textContent, link.getAttribute("href")]).toEqual([`${sibling.name} (${sibling.symbol})`, `/stablecoin/${sibling.id}/`]);

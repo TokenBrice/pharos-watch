@@ -37,7 +37,7 @@ import {
 } from "@shared/lib/ai-summary-claims";
 import { buildAiDisclosureLine, formatAiSummaryDate } from "@/components/ai-summary/ai-disclosure";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
-import { getPublicListingStatusReason, hasRedundantName } from "@shared/lib/metadata-copy";
+import { formatCoinDisplayLabel, getPublicListingStatusReason } from "@shared/lib/metadata-copy";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "@/lib/stablecoin-detail-blacklistability-client";
 import { isBlacklistTrackedStablecoinId } from "@shared/lib/blacklist-contract-specs";
 import { isReserveDriftAlertEligible } from "@/lib/stablecoin-detail-client-coin";
@@ -169,13 +169,13 @@ function VariantRelationshipSummary({ coin }: { coin: StablecoinMeta }) {
     <div className="pharos-inset px-3 py-3">
       <p className="pharos-label">Variant relationship</p>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        {coin.name} ({coin.symbol}) is modeled as a {variantLabel} of{" "}
+        {formatCoinDisplayLabel(coin)} is modeled as a {variantLabel} of{" "}
         <Link
           href={buildStablecoinUrl(parent.id)}
           className={INLINE_LINK_CLASS}
-          aria-label={`View ${parent.name} (${parent.symbol}) parent asset`}
+          aria-label={`View ${formatCoinDisplayLabel(parent)} parent asset`}
         >
-          {parent.name} ({parent.symbol})
+          {formatCoinDisplayLabel(parent)}
         </Link>
         . Pharos treats parent stress, redemption, mint authority, and dependency context as relevant to this variant
         before interpreting its own live metrics.
@@ -243,7 +243,7 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   const coinFact = buildCoinSpecificRiskSentence(coin);
 
   if (isTokenizedFundId(coin.id)) {
-    return `Pharos tracks ${coin.name} (${coin.symbol}) as a tokenized fund for reserve and dependency transparency and does not assign fund shares a stablecoin Safety Score letter grade. ${coinFact} See the Tokenized fund panel on this page for holdings, NAV pricing, redemption terms, and investor eligibility.`;
+    return `Pharos tracks ${formatCoinDisplayLabel(coin)} as a tokenized fund for reserve and dependency transparency and does not assign fund shares a stablecoin Safety Score letter grade. ${coinFact} See the Tokenized fund panel on this page for holdings, NAV pricing, redemption terms, and investor eligibility.`;
   }
 
   const asOf = formatIsoDayLabel(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE);
@@ -576,10 +576,10 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     coin.oneLiner
       ? normalizeWhitespace(stripTermMarkup(coin.oneLiner))
       : isActiveStablecoinMeta(coin) && isTokenizedFundId(coin.id)
-        ? `${coin.name} (${coin.symbol}) is a ${backingLabel} tokenized fund ${coin.flags.navToken ? "with" : "denominated in"} ${pegLabel} and a ${governanceLabel} governance model.`
+        ? `${formatCoinDisplayLabel(coin)} is a ${backingLabel} tokenized fund ${coin.flags.navToken ? "with" : "denominated in"} ${pegLabel} and a ${governanceLabel} governance model.`
         : coin.flags.navToken
-          ? `${coin.name} (${coin.symbol}) is a ${backingLabel} yield-bearing token with ${pegLabel} and a ${governanceLabel} governance model.`
-          : `${coin.name} (${coin.symbol}) is a ${backingLabel} stablecoin tracking ${pegLabel}, with a ${governanceLabel} governance model.`,
+          ? `${formatCoinDisplayLabel(coin)} is a ${backingLabel} yield-bearing token with ${pegLabel} and a ${governanceLabel} governance model.`
+          : `${formatCoinDisplayLabel(coin)} is a ${backingLabel} stablecoin tracking ${pegLabel}, with a ${governanceLabel} governance model.`,
     coin.pegMechanism
       ? coin.flags.navToken
         ? `Pharos records its ${pegLabel} accounting mechanism as: ${summarizeText(coin.pegMechanism, 240)}`
@@ -605,10 +605,7 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     .filter(Boolean)
     .join(" ");
 
-  const identityQuestion =
-    coin.name.trim().toLowerCase() === coin.symbol.trim().toLowerCase()
-      ? `What is ${coin.symbol}?`
-      : `What is ${coin.name} (${coin.symbol})?`;
+  const identityQuestion = `What is ${formatCoinDisplayLabel(coin)}?`;
 
   return [
     { question: identityQuestion, answer: /[.!?]$/.test(identityAnswer) ? identityAnswer : `${identityAnswer}.` },
@@ -863,7 +860,7 @@ export function StablecoinDetailSeoContent({
       {includeHeading && (coin.status === "delisted" || coin.status === "quarantined") ? (
         // Inactive records have no dossier hero, so this is their visible page title.
         <h1 className="pharos-page-title break-words text-xl leading-tight tracking-normal sm:text-2xl">
-          {hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`}
+          {formatCoinDisplayLabel(coin)}
         </h1>
       ) : includeHeading ? (
         <h1 className="sr-only">

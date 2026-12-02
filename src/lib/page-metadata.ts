@@ -376,7 +376,12 @@ function buildStructureSentence(coin: StablecoinMeta): string {
 
 /** Inactive-record description budget; the lead fills what the reference-record suffix leaves. */
 const INACTIVE_DESCRIPTION_MAX_LENGTH = 155;
+const INACTIVE_DESCRIPTION_MIN_LENGTH = 110;
 const INACTIVE_DESCRIPTION_SUFFIX = "Reference record; not Safety-graded.";
+const INACTIVE_DESCRIPTION_SUFFIX_EXTENDED =
+  "Reference record with issuer, contract, and listing-status context; not Safety-graded.";
+const INACTIVE_DESCRIPTION_SUFFIX_MEDIUM =
+  "Reference record with issuer and listing status; not Safety-graded.";
 const INACTIVE_LEAD_MAX_LENGTH = INACTIVE_DESCRIPTION_MAX_LENGTH - INACTIVE_DESCRIPTION_SUFFIX.length - 1;
 const INACTIVE_LEAD_MIN_LENGTH = 50;
 /** A dropped clause opening like this continues a series or qualifies the kept head. */
@@ -448,9 +453,12 @@ function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
     const oneLiner = getMetadataOneLiner(coin);
+    const lead = [oneLiner ? trimOneLinerToClause(oneLiner) : null, buildInactiveIdentitySentence(coin)];
+    const compact = composeDescription([lead, INACTIVE_DESCRIPTION_SUFFIX], INACTIVE_DESCRIPTION_MAX_LENGTH);
+    if (compact.length >= INACTIVE_DESCRIPTION_MIN_LENGTH) return compact;
     return composeDescription([
-      [oneLiner ? trimOneLinerToClause(oneLiner) : null, buildInactiveIdentitySentence(coin)],
-      INACTIVE_DESCRIPTION_SUFFIX,
+      lead,
+      [INACTIVE_DESCRIPTION_SUFFIX_EXTENDED, INACTIVE_DESCRIPTION_SUFFIX_MEDIUM, INACTIVE_DESCRIPTION_SUFFIX],
     ], INACTIVE_DESCRIPTION_MAX_LENGTH);
   }
 
