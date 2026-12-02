@@ -1,13 +1,16 @@
 [
   {
     "version": "7.6",
-    "title": "Tighten Wrapped M own-market precedence to fresh non-fallback quotes",
+    "title": "Tighten Wrapped M own-market precedence and add guarded HOLLAR Hydration Stableswap recovery",
     "date": "2026-12-02",
     "effectiveAt": 1796169600,
-    "summary": "Prevents stale or fallback-confidence own wM quotes from suppressing inheritance of a fresh trusted M parent price.",
+    "summary": "Prevents stale or fallback-confidence own wM quotes from suppressing inheritance of a fresh trusted M parent price, and gives Hydrated Dollar (HOLLAR) a guarded missing-only route through its two canonical Hydration Stableswap pools.",
     "impact": [
       "Wrapped M (`wm-m0`) keeps `marketPriceWins: true` in `inherited-tracked.ts`, but its own incumbent market quote now suppresses inheritance of tracked `m-m0` only while its confidence is not `fallback` and its original observation age is within `DEPEG_PRIMARY_PRICE_MAX_AGE_SEC` (1,800 seconds). Previously, a thin `coingecko-low-volume` fallback row inside its seven-day source budget outranked a fresh trusted `m-m0` parent and left wM with a stale peg clock.",
-      "Fresh non-fallback own wM market quotes remain visible, and other `marketPriceWins` assets (`oned-gennius`, `pyusdx-moonpay`, `weusd-picwe`) retain their existing source-budget rules."
+      "Fresh non-fallback own wM market quotes remain visible, and other `marketPriceWins` assets (`oned-gennius`, `pyusdx-moonpay`, `weusd-picwe`) retain their existing source-budget rules.",
+      "`hollar-hydrated` gains the missing-only `hydration-stableswap` route in `hollar-hydration-stableswap.ts`. It reads Hydration's Substrate JSON-RPC from one host per attempt (`rpc.hydradx.cloud`, then `hydration-rpc.n.dwellir.com`), verifies the mainnet genesis hash on each host, and pins every state read to the finalized head. The finalized `Timestamp.Now` clock must be positive, at most 5 seconds ahead and younger than 5 minutes.",
+      "Pools 110 (HOLLAR/aUSDC, parent `usdc-circle`) and 111 (HOLLAR/aUSDT, parent `usdt-tether`) must keep their reviewed asset pairs, registry symbols and 18/6 decimals, no `PoolPegs` override, and tradability that allows selling HOLLAR and buying the aToken. Each pool needs at least 10,000 tokens per side and $50,000 TVL. Its 1,000- and 100,000-HOLLAR sells, computed with Hydration's exact Stableswap math and fee, must agree per unit within 5%. The 1,000-HOLLAR proceeds are multiplied by a fresh trusted parent price, never nominal par.",
+      "When both pools qualify, their prices must agree within 500 bps and publish as a TVL-weighted average; one qualifying pool publishes alone. Provenance uses the oldest of the block clock and the admitted parent clocks, which must stay younger than 5 minutes. `hydration-stableswap` is fallback-confidence, non-replay-safe and non-depeg-authoritative. It never replaces a publishable incumbent, runs under its asset-scoped `hollar-hydration` circuit, and makes at most two serial body-consumed batches per host inside an existing authoritative lane, without raising the trigger-wide connection peak."
     ],
     "commits": [],
     "reconstructed": false

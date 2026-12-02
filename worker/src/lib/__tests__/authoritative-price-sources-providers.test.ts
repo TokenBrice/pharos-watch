@@ -34,6 +34,8 @@ import {
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import { a7a5UniswapV2Provider, fetchA7a5UniswapV2Price, quoteUniswapV2ExactIn } from "../authoritative-price-sources/a7a5-uniswap-v2";
 import { aidUsdcRedeemerProvider, fetchAidUsdcRedeemerPrice } from "../authoritative-price-sources/aid-usdc-redeemer";
+import { fetchHollarHydrationPrice as hollar, hollarHydrationStableswapProvider as hollarProvider } from "../authoritative-price-sources/hollar-hydration-stableswap";
+import HX from "./fixtures/hollar-hydration-stableswap.json";
 import { classifyPrimaryDepegTrust } from "@shared/lib/depeg-primary-trust";
 import { hasDepegAuthoritativeSource, isReplaySafePriceSource } from "@shared/lib/pricing-source-policy";
 import { isPublicImpactCircuitKey } from "@shared/lib/public-health";
@@ -124,9 +126,7 @@ describe("MOVEUSD reviewed Orca mark", () => {
     try {
       await price(); bank.observedBlock.timestamp = Math.floor(Date.now() / 1000) + age;
       expect(await price()).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    } finally { vi.useRealTimers(); }
   });
   it("rejects a vault identity change between the two Orca reads", async () => {
     await price();
@@ -215,78 +215,54 @@ describe("aidUsdcRedeemerProvider", () => {
 });
 
 describe("capCusdProvider", () => {
+  const T = 1_710_000_000;
   const quote = (raw: bigint) => `0x${encodeUint256(raw)}` as const;
-
   const context = { assetsById: new Map<string, PeggedAsset>() };
-
+  const live = (a = asset("cusd-cap")) => capCusdProvider.fetchLivePrice!(a, context);
+  const history = (prices: { timestamp: number; price: number }[], extra = {}) => {
+    historicalParent.mockResolvedValue(historicalPrices(prices)); closestBlock.mockResolvedValue(22_874_100);
+    return capCusdProvider.fetchHistoricalPrices!(historicalMeta("cusd-cap", "Cap", "CUSD"), { candidateTimestamps: [T], ...extra });
+  };
   beforeEach(() => {
-    resetMocks();
-    context.assetsById.clear();
+    resetMocks(); historicalParent.mockReset(); context.assetsById.clear();
     context.assetsById.set("usdc-circle", freshParent("usdc-circle", 1, "coingecko+pyth"));
-    historicalParent.mockReset();
   });
 
   it.each([
-    { supply: 90_000, output: 980_000_000n },
-    { supply: 100_000, output: 980_000_000n },
-    { supply: 100_100, output: 980_980_000n },
-    { supply: 2_500_000, output: 24_500_000_000n },
-    { supply: 99_999_900, output: 979_999_020_000n },
-    { supply: 100_000_000, output: 980_000_000_000n },
-    { supply: 200_000_000, output: 980_000_000_000n },
-    { supply: undefined, output: 980_000_000_000n },
+    { supply: 90_000, output: 980_000_000n }, { supply: 100_000, output: 980_000_000n },
+    { supply: 100_100, output: 980_980_000n }, { supply: 2_500_000, output: 24_500_000_000n },
+    { supply: 99_999_900, output: 979_999_020_000n }, { supply: 100_000_000, output: 980_000_000_000n },
+    { supply: 200_000_000, output: 980_000_000_000n }, { supply: undefined, output: 980_000_000_000n },
   ])("decodes a supply-sized redemption quote at supply $supply", async ({ supply, output }) => {
     evmCall.mockResolvedValue(quote(output));
-
-    await expect(capCusdProvider.fetchLivePrice!(
-      asset("cusd-cap", supply === undefined ? {} : { circulating: { peggedUSD: supply } }),
-      context,
-    )).resolves.toMatchObject({ price: 0.98, source: "protocol-redeem", confidence: "high" });
+    await expect(live(asset("cusd-cap", supply === undefined ? {} : { circulating: { peggedUSD: supply } })))
+      .resolves.toMatchObject({ price: 0.98, source: "protocol-redeem", confidence: "high" });
   });
 
   it("sizes historical redemption from the nearest historical supply, not the current maximum", async () => {
     const nearestSupply = vi.spyOn(extraction, "findNearestSupply");
-    const timestamp = 1_710_000_000;
-    closestBlock.mockResolvedValue(22_874_100);
+    const supplySnapshots = [{ ts: T - 1_000, supply: 5_000_000 }, { ts: T + 100, supply: 200_000 }];
     evmCall.mockResolvedValue(quote(1_960_000_000n));
-    historicalParent.mockResolvedValue(historicalPrices([{ timestamp, price: 1 }]));
-
-    await expect(capCusdProvider.fetchHistoricalPrices!(
-      historicalMeta("cusd-cap", "Cap cUSD", "CUSD"),
-      {
-        candidateTimestamps: [timestamp],
-        supplySnapshots: [
-          { ts: timestamp - 1_000, supply: 5_000_000 },
-          { ts: timestamp + 100, supply: 200_000 },
-        ],
-      },
-    )).resolves.toEqual([{ timestamp, price: 0.98 }]);
-    expect(nearestSupply).toHaveBeenCalledWith([
-      { ts: timestamp - 1_000, supply: 5_000_000 },
-      { ts: timestamp + 100, supply: 200_000 },
-    ], timestamp);
+    await expect(history([{ timestamp: T, price: 1 }], { supplySnapshots })).resolves.toEqual([{ timestamp: T, price: 0.98 }]);
+    expect(nearestSupply).toHaveBeenCalledWith(supplySnapshots, T);
     nearestSupply.mockRestore();
   });
 
-  it.each([null, "0x", `0x${"0".repeat(64)}`, `0x${"z".repeat(64)}`])(
-    "does not publish an unavailable, zero or malformed redemption quote (%s)",
-    async (result) => {
-      evmCall.mockResolvedValue(result);
-      await expect(capCusdProvider.fetchLivePrice!(asset("cusd-cap"), context)).resolves.toBeNull();
-    },
-  );
+  it.each([null, "0x", `0x${"0".repeat(64)}`, `0x${"z".repeat(64)}`])("does not publish an unavailable, zero or malformed redemption quote (%s)", async (result) => {
+    evmCall.mockResolvedValue(result);
+    await expect(live()).resolves.toBeNull();
+  });
 
   it("propagates an RPC failure rather than substituting a par price", async () => {
     const error = new Error("redemption RPC unavailable");
     evmCall.mockRejectedValue(error);
-    await expect(capCusdProvider.fetchLivePrice!(asset("cusd-cap"), context)).rejects.toBe(error);
+    await expect(live()).rejects.toBe(error);
   });
 
   it.each([0.90, 1.02])("converts the USDC settlement ratio at the actual parent USD rate %s", async (parentPrice) => {
     context.assetsById.set("usdc-circle", freshParent("usdc-circle", parentPrice, "coingecko+pyth"));
     evmCall.mockResolvedValue(quote(1_000_000_000_000n));
-    const result = await capCusdProvider.fetchLivePrice!(asset("cusd-cap"), context);
-    expect(result).toMatchObject({ price: parentPrice, source: "protocol-redeem", metadata: { inheritedFrom: "usdc-circle" } });
+    await expect(live()).resolves.toMatchObject({ price: parentPrice, source: "protocol-redeem", metadata: { inheritedFrom: "usdc-circle" } });
   });
 
   it.each(["missing", "stale", "untrusted"])("fails closed for a %s USDC parent", async (kind) => {
@@ -294,7 +270,7 @@ describe("capCusdProvider", () => {
     context.assetsById.clear();
     if (kind !== "missing") context.assetsById.set("usdc-circle", freshParent("usdc-circle", 0.9,
       kind === "untrusted" ? "cached" : "coingecko+pyth", { nowSec, observedAt: nowSec - (kind === "stale" ? 86400 : 60) }));
-    await expect(capCusdProvider.fetchLivePrice!(asset("cusd-cap"), context)).resolves.toBeNull();
+    await expect(live()).resolves.toBeNull();
     expect(evmCall).not.toHaveBeenCalled();
   });
 
@@ -308,182 +284,113 @@ describe("capCusdProvider", () => {
     });
     evmCall.mockImplementation(async () => { events.push("child"); return quote(1_000_000_000_000n); });
     try {
-      const overrides = await fetchLiveOverrides([asset("cusd-cap"), asset("usdc-circle")]);
-      expect(overrides.get("cusd-cap")?.price).toBe(0.9);
+      expect((await fetchLiveOverrides([asset("cusd-cap"), asset("usdc-circle")])).get("cusd-cap")?.price).toBe(0.9);
       expect(events).toEqual(["parent", "child"]);
-    } finally {
-      matches.mockRestore();
-      fetch.mockRestore();
-    }
+    } finally { matches.mockRestore(); fetch.mockRestore(); }
   });
 
   it.each([0.90, 1.02])("uses timestamp-aligned historical USDC/USD %s rather than par", async (parentPrice) => {
-    const timestamp = 1_710_000_000;
-    historicalParent.mockResolvedValue(historicalPrices([{ timestamp, price: parentPrice }]));
-    closestBlock.mockResolvedValue(22_874_100);
     evmCall.mockResolvedValue(quote(1_000_000_000_000n));
-    await expect(capCusdProvider.fetchHistoricalPrices!(historicalMeta("cusd-cap", "Cap", "CUSD"), {
-      candidateTimestamps: [timestamp],
-    })).resolves.toEqual([{ timestamp, price: parentPrice }]);
+    await expect(history([{ timestamp: T, price: parentPrice }])).resolves.toEqual([{ timestamp: T, price: parentPrice }]);
   });
 
-  it.each([[[]], [[{ timestamp: 1_710_000_000 - 3601, price: 0.9 }]], [[{ timestamp: 1_710_000_000 + 1, price: 0.9 }]]])("fails closed without aligned historical parent observations: %j", async (prices) => {
-    historicalParent.mockResolvedValue(historicalPrices(prices));
-    closestBlock.mockResolvedValue(22_874_100);
-    await expect(capCusdProvider.fetchHistoricalPrices!(historicalMeta("cusd-cap", "Cap", "CUSD"), {
-      candidateTimestamps: [1_710_000_000],
-    })).resolves.toBeNull();
+  it.each([[[]], [[{ timestamp: T - 3601, price: 0.9 }]], [[{ timestamp: T + 1, price: 0.9 }]]])("fails closed without aligned historical parent observations: %j", async (prices) => {
+    await expect(history(prices)).resolves.toBeNull();
     expect(evmCall).not.toHaveBeenCalled();
   });
 });
 
 describe("iusdInfinifiProvider", () => {
   const context = { assetsById: new Map<string, PeggedAsset>() };
-
+  const live = (a = asset("iusd-infinifi")) => iusdInfinifiProvider.fetchLivePrice!(a, context);
   beforeEach(() => {
-    resetMocks();
-    context.assetsById.clear();
+    resetMocks(); historicalParent.mockReset(); context.assetsById.clear();
     context.assetsById.set("usdc-circle", freshParent("usdc-circle", 1, "coingecko+pyth"));
-    historicalParent.mockReset();
   });
 
   it("converts six-decimal USDC settlement for an eighteen-decimal receipt into the live USD quote", async () => {
     evmCall.mockResolvedValue(`0x${encodeUint256(973_456n)}`);
-
-    await expect(iusdInfinifiProvider.fetchLivePrice!(
-      asset("iusd-infinifi", { circulating: { peggedUSD: 180_000_000 } }),
-      context,
-    )).resolves.toMatchObject({ price: 0.973456, source: "protocol-redeem", confidence: "high" });
+    await expect(live(asset("iusd-infinifi", { circulating: { peggedUSD: 180_000_000 } })))
+      .resolves.toMatchObject({ price: 0.973456, source: "protocol-redeem", confidence: "high" });
   });
 
   it("publishes different historical receipt conversion rates at their requested blocks", async () => {
-    const firstTimestamp = 1_710_000_000;
-    const secondTimestamp = firstTimestamp + 3_600;
-    closestBlock.mockImplementation(async (_chain, timestamp) =>
-      timestamp === firstTimestamp ? 22_874_100 : 22_874_400,
-    );
-    evmCall.mockImplementation(async (_chain, _target, _calldata, block) =>
-      `0x${encodeUint256(block === 22_874_100 ? 973_456n : 987_654n)}`,
-    );
-    historicalParent.mockResolvedValue(historicalPrices([
-      { timestamp: firstTimestamp, price: 0.9 }, { timestamp: secondTimestamp, price: 1.02 },
-    ]));
-
-    await expect(iusdInfinifiProvider.fetchHistoricalPrices!(
-      historicalMeta("iusd-infinifi", "infiniFi USD", "iUSD"),
-      { candidateTimestamps: [secondTimestamp, firstTimestamp] },
-    )).resolves.toEqual([
-      { timestamp: firstTimestamp, price: 0.973456 * 0.9 },
-      { timestamp: secondTimestamp, price: 0.987654 * 1.02 },
-    ]);
+    const [first, second] = [1_710_000_000, 1_710_003_600];
+    closestBlock.mockImplementation(async (_chain, timestamp) => timestamp === first ? 22_874_100 : 22_874_400);
+    evmCall.mockImplementation(async (_chain, _target, _calldata, block) => `0x${encodeUint256(block === 22_874_100 ? 973_456n : 987_654n)}`);
+    historicalParent.mockResolvedValue(historicalPrices([{ timestamp: first, price: 0.9 }, { timestamp: second, price: 1.02 }]));
+    await expect(iusdInfinifiProvider.fetchHistoricalPrices!(historicalMeta("iusd-infinifi", "infiniFi USD", "iUSD"), { candidateTimestamps: [second, first] }))
+      .resolves.toEqual([{ timestamp: first, price: 0.973456 * 0.9 }, { timestamp: second, price: 0.987654 * 1.02 }]);
   });
 
-  it.each([null, "0x1234", `0x${encodeUint256(0n)}`, `0x${"g".repeat(64)}`])(
-    "returns no price for an unavailable, malformed or zero conversion (%s)",
-    async (result) => {
-      evmCall.mockResolvedValue(result);
-      await expect(iusdInfinifiProvider.fetchLivePrice!(
-        asset("iusd-infinifi"), context,
-      )).resolves.toBeNull();
-    },
-  );
+  it.each([null, "0x1234", `0x${encodeUint256(0n)}`, `0x${"g".repeat(64)}`])("returns no price for an unavailable, malformed or zero conversion (%s)", async (result) => {
+    evmCall.mockResolvedValue(result);
+    await expect(live()).resolves.toBeNull();
+  });
 
   it("does not fabricate a quote when the redeem controller cannot be read", async () => {
     const error = new Error("redeem controller unavailable");
     evmCall.mockRejectedValue(error);
-    await expect(iusdInfinifiProvider.fetchLivePrice!(
-      asset("iusd-infinifi"), context,
-    )).rejects.toBe(error);
+    await expect(live()).rejects.toBe(error);
   });
 });
 
 describe("createProtocolRedeemProvider", () => {
   const meta = historicalMeta("test-redeem", "Test redemption", "TEST");
   const timestamps = [1_710_000_000, 1_710_003_600, 1_710_007_200, 1_710_010_800, 1_710_014_400];
-  const providerWithQuote = (
-    fetchHistoricalQuote: Parameters<typeof createProtocolRedeemProvider>[0]["fetchHistoricalQuote"],
-    fetchLiveQuote: Parameters<typeof createProtocolRedeemProvider>[0]["fetchLiveQuote"] = async () => null,
-  ) => createProtocolRedeemProvider({ stablecoinId: meta.id, parentId: "usdc-circle", fetchLiveQuote, fetchHistoricalQuote });
-
+  type Config = Parameters<typeof createProtocolRedeemProvider>[0];
+  const providerWithQuote = (fetchHistoricalQuote: Config["fetchHistoricalQuote"], fetchLiveQuote: Config["fetchLiveQuote"] = async () => null) =>
+    createProtocolRedeemProvider({ stablecoinId: meta.id, parentId: "usdc-circle", fetchLiveQuote, fetchHistoricalQuote });
+  const history = (provider: ReturnType<typeof providerWithQuote>, candidateTimestamps = timestamps, signal?: AbortSignal) =>
+    provider.fetchHistoricalPrices!(meta, { candidateTimestamps, signal });
   beforeEach(() => {
     resetMocks();
     closestBlock.mockImplementation(async (_chain, timestamp) => timestamp);
-    historicalParent.mockReset().mockResolvedValue(historicalPrices(
-      timestamps.map((timestamp) => ({ timestamp, price: 1 })),
-    ));
+    historicalParent.mockReset().mockResolvedValue(historicalPrices(timestamps.map((timestamp) => ({ timestamp, price: 1 }))));
   });
 
   it("leaves an absent live quote unavailable and propagates a failed quote read", async () => {
-    const unavailable = providerWithQuote(async () => null);
-    await expect(unavailable.fetchLivePrice!(asset(meta.id), { assetsById: new Map() })).resolves.toBeNull();
-
+    await expect(providerWithQuote(async () => null).fetchLivePrice!(asset(meta.id), { assetsById: new Map() })).resolves.toBeNull();
     const error = new Error("protocol quote unavailable");
     const failed = providerWithQuote(async () => { throw error; }, async () => { throw error; });
     const parent = freshParent("usdc-circle", 1, "coingecko+pyth");
     await expect(failed.fetchLivePrice!(asset(meta.id), { assetsById: new Map([[parent.id, parent]]) })).rejects.toBe(error);
-    await expect(failed.fetchHistoricalPrices!(meta, { candidateTimestamps: [timestamps[0]] })).rejects.toBe(error);
+    await expect(history(failed, [timestamps[0]])).rejects.toBe(error);
   });
 
-  it.each([
-    { available: 3, accepted: false },
-    { available: 4, accepted: true },
-    { available: 5, accepted: true },
-  ])("publishes a partial history only at the 80% coverage boundary ($available/5)", async ({ available, accepted }) => {
-    const provider = providerWithQuote(async (_context, _block, timestamp) =>
-      timestamp <= timestamps[available - 1] ? 0.97 : null);
-
-    const result = await provider.fetchHistoricalPrices!(meta, { candidateTimestamps: timestamps });
-    expect(result).toEqual(accepted
-      ? timestamps.slice(0, available).map((timestamp) => ({ timestamp, price: 0.97 }))
-      : null);
-  });
+  it.each([{ available: 3, accepted: false }, { available: 4, accepted: true }, { available: 5, accepted: true }])(
+    "publishes a partial history only at the 80% coverage boundary ($available/5)", async ({ available, accepted }) => {
+      const provider = providerWithQuote(async (_context, _block, timestamp) => timestamp <= timestamps[available - 1] ? 0.97 : null);
+      expect(await history(provider)).toEqual(accepted ? timestamps.slice(0, available).map((timestamp) => ({ timestamp, price: 0.97 })) : null);
+    });
 
   it("counts unresolved blocks against historical coverage instead of publishing a selective sample", async () => {
-    closestBlock.mockImplementation(async (_chain, timestamp) =>
-      timestamp >= timestamps[3] ? null : timestamp,
-    );
-    const provider = providerWithQuote(async () => 0.97);
-
-    await expect(provider.fetchHistoricalPrices!(meta, { candidateTimestamps: timestamps })).resolves.toBeNull();
+    closestBlock.mockImplementation(async (_chain, timestamp) => timestamp >= timestamps[3] ? null : timestamp);
+    await expect(history(providerWithQuote(async () => 0.97))).resolves.toBeNull();
   });
 
   it("normalizes timestamps and reuses one block quote so duplicate points cannot change the rate", async () => {
     closestBlock.mockResolvedValue(22_874_100);
     let reads = 0;
-    const provider = providerWithQuote(async () => ++reads === 1 ? 0.97 : 1.03);
-
-    await expect(provider.fetchHistoricalPrices!(meta, {
-      candidateTimestamps: [timestamps[1], 0, Number.NaN, timestamps[0], timestamps[1], -1],
-    })).resolves.toEqual([
-      { timestamp: timestamps[0], price: 0.97 },
-      { timestamp: timestamps[1], price: 0.97 },
-    ]);
+    await expect(history(providerWithQuote(async () => ++reads === 1 ? 0.97 : 1.03), [timestamps[1], 0, Number.NaN, timestamps[0], timestamps[1], -1]))
+      .resolves.toEqual([{ timestamp: timestamps[0], price: 0.97 }, { timestamp: timestamps[1], price: 0.97 }]);
   });
 
   it("returns unavailable history for an empty request and honors cancellation without synthesizing prices", async () => {
     const provider = providerWithQuote(async () => 1);
-    await expect(provider.fetchHistoricalPrices!(meta, { candidateTimestamps: [] })).resolves.toBeNull();
-
+    await expect(history(provider, [])).resolves.toBeNull();
     const controller = new AbortController();
     const error = new Error("historical replay cancelled");
     controller.abort(error);
-    await expect(provider.fetchHistoricalPrices!(meta, {
-      candidateTimestamps: timestamps, signal: controller.signal,
-    })).rejects.toBe(error);
+    await expect(history(provider, timestamps, controller.signal)).rejects.toBe(error);
   });
 
   it("reuses a block's token-denominated quote but applies each timestamp's actual parent USD rate", async () => {
     closestBlock.mockResolvedValue(22_874_100);
-    historicalParent.mockResolvedValue(historicalPrices([
-      { timestamp: timestamps[0], price: 0.9 }, { timestamp: timestamps[1], price: 1.02 },
-    ]));
+    const points = [{ timestamp: timestamps[0], price: 0.9 }, { timestamp: timestamps[1], price: 1.02 }];
+    historicalParent.mockResolvedValue(historicalPrices(points));
     const quote = vi.fn(async () => 1);
-    const provider = providerWithQuote(quote);
-    await expect(provider.fetchHistoricalPrices!(meta, {
-      candidateTimestamps: [timestamps[0], timestamps[1]],
-    })).resolves.toEqual([
-      { timestamp: timestamps[0], price: 0.9 }, { timestamp: timestamps[1], price: 1.02 },
-    ]);
+    await expect(history(providerWithQuote(quote), [timestamps[0], timestamps[1]])).resolves.toEqual(points);
     expect(quote).toHaveBeenCalledTimes(1);
   });
 });
@@ -491,101 +398,65 @@ describe("createProtocolRedeemProvider", () => {
 describe("idleCdoTrancheProvider", () => {
   const ID = "aa-falconx-mev-capital";
   const NOW = 1_800_000_000;
-
-  function contextWithParent(parent: PeggedAsset = freshParent("usdc-circle", 0.98, "coingecko+pyth")): LivePriceContext {
-    return {
-      assetsById: new Map([[parent.id, parent]]),
-      vaultRateWrites: new Map(),
-    };
-  }
-
-  beforeEach(() => {
-    resetMocks();
-    vi.useFakeTimers();
-    vi.setSystemTime(NOW * 1_000);
+  const ctxWith = (parent = freshParent("usdc-circle", 0.98, "coingecko+pyth"), cacheAge?: number): LivePriceContext => ({
+    assetsById: new Map([[parent.id, parent]]), vaultRateWrites: new Map(),
+    ...(cacheAge === undefined ? {} : { vaultRateCache: new Map([[ID, { rate: 1.2, observedAt: NOW - cacheAge }]]) }),
   });
-
-  afterEach(() => {
-    vi.useRealTimers();
-  });
+  const live = (context: LivePriceContext, a = unpricedChild(ID)) => idleCdoTrancheProvider.fetchLivePrice!(a, context);
+  const rate = (raw: bigint) => evmCall.mockResolvedValue(`0x${encodeUint256(raw)}`);
+  const rpcDown = () => { const error = new Error("RPC unavailable"); evmCall.mockRejectedValue(error); return error; };
+  beforeEach(() => { resetMocks(); vi.useFakeTimers(); vi.setSystemTime(NOW * 1_000); });
+  afterEach(() => { vi.useRealTimers(); });
 
   it("decodes the six-decimal tranche virtual price, values it with the trusted parent and records the fresh rate", async () => {
-    evmCall.mockResolvedValue(`0x${encodeUint256(1_234_567n)}`);
-    const context = contextWithParent();
-
-    const result = await idleCdoTrancheProvider.fetchLivePrice!(unpricedChild(ID), context);
-    expect(result).toMatchObject({
-      price: 1.234567 * 0.98,
-      source: "protocol-redeem",
-      confidence: "high",
-      observedAt: NOW - 60,
-      observedAtMode: "upstream",
+    rate(1_234_567n);
+    const context = ctxWith();
+    expect(await live(context)).toMatchObject({
+      price: 1.234567 * 0.98, source: "protocol-redeem", confidence: "high", observedAt: NOW - 60, observedAtMode: "upstream",
       metadata: { inheritedFrom: "usdc-circle", parentReplaySafe: true },
     });
     expect(context.vaultRateWrites?.get(ID)).toEqual({ rate: 1.234567, observedAt: NOW });
   });
 
   it("cannot promote a valid tranche rate when the USDC parent is untrusted", async () => {
-    evmCall.mockResolvedValue(`0x${encodeUint256(1_234_567n)}`);
-    const context = contextWithParent(freshParent("usdc-circle", 0.98, "cached"));
-
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(unpricedChild(ID), context)).resolves.toBeNull();
+    rate(1_234_567n);
+    const context = ctxWith(freshParent("usdc-circle", 0.98, "cached"));
+    await expect(live(context)).resolves.toBeNull();
     expect(context.lastUntrustedParent).toMatchObject({ parentId: "usdc-circle" });
     expect(context.vaultRateWrites?.get(ID)).toBeUndefined();
   });
 
   it.each(["0x12", "reject"])("rescues a missing price after a failed (%s) read with degraded cached-rate provenance", async (read) => {
-    if (read === "reject") evmCall.mockRejectedValue(new Error("RPC unavailable")); else evmCall.mockResolvedValue(read);
-    const context = contextWithParent();
-    context.vaultRateCache = new Map([[ID, { rate: 1.2, observedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC }]]);
-
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(unpricedChild(ID), context)).resolves.toMatchObject({
-      price: 1.2 * 0.98,
-      source: "protocol-redeem-cached-rate",
-      confidence: "low",
-      observedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC,
-      observedAtMode: "local_fetch",
-      metadata: {
-        inheritedFrom: "usdc-circle",
-        cachedVaultRate: { rate: 1.2, rateObservedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC },
-      },
+    if (read === "reject") rpcDown(); else evmCall.mockResolvedValue(read);
+    const context = ctxWith(undefined, CACHED_VAULT_RATE_MAX_AGE_SEC);
+    await expect(live(context)).resolves.toMatchObject({
+      price: 1.2 * 0.98, source: "protocol-redeem-cached-rate", confidence: "low", observedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC, observedAtMode: "local_fetch",
+      metadata: { inheritedFrom: "usdc-circle", cachedVaultRate: { rate: 1.2, rateObservedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC } },
     });
     expect(context.vaultRateWrites?.get(ID)).toBeUndefined();
   });
 
   it("rejects a cached rate one second beyond its freshness budget and preserves the RPC error", async () => {
-    const error = new Error("RPC unavailable");
-    evmCall.mockRejectedValue(error);
-    const context = contextWithParent();
-    context.vaultRateCache = new Map([[ID, { rate: 1.2, observedAt: NOW - CACHED_VAULT_RATE_MAX_AGE_SEC - 1 }]]);
-
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(unpricedChild(ID), context)).rejects.toBe(error);
+    const error = rpcDown();
+    await expect(live(ctxWith(undefined, CACHED_VAULT_RATE_MAX_AGE_SEC + 1))).rejects.toBe(error);
   });
 
   it("does not replace an existing usable market price with a cached tranche rate", async () => {
-    const error = new Error("RPC unavailable");
-    evmCall.mockRejectedValue(error);
-    const context = contextWithParent();
-    context.vaultRateCache = new Map([[ID, { rate: 1.2, observedAt: NOW - 300 }]]);
-
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(
-      freshParent(ID, 1.05, "coingecko"), context,
-    )).rejects.toBe(error);
+    const error = rpcDown();
+    await expect(live(ctxWith(undefined, 300), freshParent(ID, 1.05, "coingecko"))).rejects.toBe(error);
   });
 
   it.each([0n, 499_999n, 10_000_001n])("rejects a zero or untrusted virtual price (%s) without publishing a fresh rate", async (raw) => {
-    evmCall.mockResolvedValue(`0x${encodeUint256(raw)}`);
-    const context = contextWithParent();
-    context.vaultRateCache = new Map([[ID, { rate: 1.2, observedAt: NOW - 300 }]]);
-
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(unpricedChild(ID), context)).resolves.toBeNull();
+    rate(raw);
+    const context = ctxWith(undefined, 300);
+    await expect(live(context)).resolves.toBeNull();
     expect(context.vaultRateWrites?.get(ID)).toEqual({ rate: 0, observedAt: NOW });
   });
 
   it("returns unavailable for an unknown tranche or missing parent", async () => {
     const context = { assetsById: new Map() };
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(asset("unknown-tranche"), context)).resolves.toBeNull();
-    await expect(idleCdoTrancheProvider.fetchLivePrice!(unpricedChild(ID), context)).resolves.toBeNull();
+    await expect(live(context, asset("unknown-tranche"))).resolves.toBeNull();
+    await expect(live(context)).resolves.toBeNull();
   });
 });
 
@@ -663,6 +534,9 @@ describe("A7A5 exact Uniswap v2 recovery", () => {
     setA7a5Rpc();
   });
   afterEach(() => vi.useRealTimers());
+  const rejects = async (reason: string, ctx: LivePriceContext = a7a5Ctx()) => {
+    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe(`uniswap-v2-exact:${reason}`);
+  };
 
   it("publishes guarded fallback quote with oldest clock, RUB policy and non-authoritative depeg trust", async () => {
     expect(a7a5UniswapV2Provider.matches(ID)).toBe(true);
@@ -700,37 +574,60 @@ describe("A7A5 exact Uniswap v2 recovery", () => {
     ["tvl-floor", { 4: abi("uint112,uint112,uint32", [R0, 24_000_000_000n, NOW - 60]), 15: abi("uint256", [24_000_000_000n]) }],
     ["state-malformed", { 4: abi("uint256", [1n]) }],
   ] as const)("fails closed: %s", async (reason, overrides) => {
-    setA7a5Rpc(overrides);
-    const ctx: LivePriceContext = a7a5Ctx();
-    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull();
-    expect(ctx.lastRejectionReason).toBe(`uniswap-v2-exact:${reason}`);
+    setA7a5Rpc(overrides); await rejects(reason);
   });
 
   it("rejects changed runtime, missing state, reorgs, stale clocks, aborts and skips incumbents", async () => {
     const codes = getA7a5RuntimeCodes(), ctx: LivePriceContext = a7a5Ctx();
     evmBatch.mockResolvedValueOnce(["0x1234", ...codes.slice(1)]);
-    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe("uniswap-v2-exact:runtime-code");
+    await rejects("runtime-code", ctx);
     evmBatch.mockResolvedValueOnce(codes).mockResolvedValueOnce(null);
-    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe("uniswap-v2-exact:state-unavailable");
+    await rejects("state-unavailable", ctx);
     setA7a5Rpc();
     evmBlockHeader.mockResolvedValueOnce({ number: BLOCK, hash: "0xa", timestamp: NOW - 5 }).mockResolvedValueOnce({ number: BLOCK, hash: "0xb", timestamp: NOW - 5 });
-    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe("uniswap-v2-exact:canonical-check");
+    await rejects("canonical-check", ctx);
     evmBlockHeader.mockResolvedValueOnce({ number: BLOCK, hash: "0xa", timestamp: NOW - 300 });
-    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe("uniswap-v2-exact:block-age");
+    await rejects("block-age", ctx);
     evmBlockHeader.mockResolvedValueOnce({ number: BLOCK, hash: "0xa", timestamp: NOW - 5 }).mockImplementationOnce(async () => {
       vi.setSystemTime((NOW + 280) * 1000); return { number: BLOCK, hash: "0xa", timestamp: NOW - 5 };
     });
-    expect(await fetchA7a5UniswapV2Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe("uniswap-v2-exact:dependency-age");
+    await rejects("dependency-age", ctx);
     vi.setSystemTime(NOW * 1000);
-    for (const bad of [{ assetsById: new Map() }, a7a5Ctx({ priceSource: "cached" })] as LivePriceContext[]) {
-      expect(await fetchA7a5UniswapV2Price(bad)).toBeNull(); expect(bad.lastRejectionReason).toBe("uniswap-v2-exact:parent-unavailable");
-    }
-    const staleParent: LivePriceContext = a7a5Ctx({ priceObservedAt: NOW - 300 });
-    expect(await fetchA7a5UniswapV2Price(staleParent)).toBeNull(); expect(staleParent.lastRejectionReason).toBe("uniswap-v2-exact:parent-age");
+    for (const bad of [{ assetsById: new Map() }, a7a5Ctx({ priceSource: "cached" })] as LivePriceContext[]) await rejects("parent-unavailable", bad);
+    await rejects("parent-age", a7a5Ctx({ priceObservedAt: NOW - 300 }));
     const ac = new AbortController(); ac.abort();
     await expect(fetchA7a5UniswapV2Price(a7a5Ctx(), ac.signal)).rejects.toThrow();
     evmBatch.mockClear();
     expect(await a7a5UniswapV2Provider.fetchLivePrice!(freshParent(ID, 0.012, "coingecko", { nowSec: NOW, priceConfidence: "single-source" }), a7a5Ctx())).toBeNull();
     expect(evmBatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("HOLLAR Hydration Stableswap", () => {
+  const rpc = vi.fn(), ids = ["usdc-circle", "usdt-tether"];
+  const ctx = (p = ids, usdc = 1): LivePriceContext => ({ assetsById: new Map(p.map((id) => [id, freshParent(id, id === ids[0] ? usdc : 1, "coingecko+pyth")])) });
+  const mock = (rows: unknown[] = [...HX.head, ...HX.state]) => rpc.mockImplementation(async (_u, init: RequestInit) => {
+    const n = JSON.parse(String(init.body)).length; return new Response(JSON.stringify(rows.slice(n < 3 ? 0 : 2, n < 3 ? 2 : 99).map((result, id) => ({ id, result }))));
+  });
+  beforeEach(() => { vi.useFakeTimers({ toFake: ["Date"] }); vi.setSystemTime(HX.now * 1000); vi.stubGlobal("fetch", rpc); mock(); });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); rpc.mockReset(); });
+  it("prices canonical pools at chain dry-run quotes and fails closed", async () => {
+    expect((await fetchLiveOverrides([unpricedChild("hollar-hydrated"), ...ctx().assetsById.values()])).get("hollar-hydrated")).toMatchObject({
+      price: expect.closeTo(0.99816819, 8), source: "hydration-stableswap", confidence: "fallback", observedAt: HX.now - 60, observedAtMode: "upstream" });
+    for (const [p, pool] of [[ids.slice(1), 111], [ids.slice(0, 1), 110]] as const) expect((await hollar(ctx([...p])))?.price).toBe(+HX.dryRun1k[pool] / 1e9);
+    rpc.mockResolvedValueOnce(new Response("", { status: 503 }));
+    expect(await hollar(ctx())).not.toBeNull();
+    expect(rpc.mock.calls.slice(-3).map(([url]) => url)).toEqual(["https://rpc.hydradx.cloud", ...Array(2).fill("https://hydration-rpc.n.dwellir.com")]);
+    for (const [i, from, to, reason] of HX.cases as [number, string | null, string, string][]) {
+      const rows = [...HX.head, ...HX.state]; rows[i] = from ? rows[i]!.replace(from, to) : to; mock(rows);
+      const c = ctx(ids.slice(1)); expect(await hollar(c)).toBeNull(); expect(c.lastRejectionReason).toBe(`hydration-stableswap:${reason}`);
+    }
+    mock(); rpc.mockClear();
+    for (const [c, reason] of [[ctx(ids, 1.06), "pool-divergence"], [ctx([]), "parent-unavailable"]] as const) {
+      expect(await hollar(c)).toBeNull(); expect(c.lastRejectionReason).toBe(`hydration-stableswap:${reason}`);
+    }
+    expect(await hollarProvider.fetchLivePrice!(freshParent("hollar-hydrated", 1, "coingecko"), ctx())).toBeNull();
+    expect(rpc).toHaveBeenCalledTimes(2);
+    expect([isPublicImpactCircuitKey("hollar-hydration"), isReplaySafePriceSource("hydration-stableswap"), hasDepegAuthoritativeSource(["hydration-stableswap"])]).toEqual([false, false, false]);
   });
 });

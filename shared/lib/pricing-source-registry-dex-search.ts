@@ -161,6 +161,18 @@ export const PRICING_SOURCE_REGISTRY_DEX_SEARCH = [
     defaultObservedAtMode: "upstream",
   }),
   definePricingSource(PRICING_SOURCE_PRESETS.softDex, {
+    key: "hydration-stableswap",
+    label: "Hydration Stableswap exact-pool quote",
+    shortLabel: "Hydration exact",
+    depegSourceFamily: "dex:hydration-stableswap",
+    maxTrustedAgeSec: 5 * 60,
+    defaultWeight: 1,
+    isReplaySafe: false,
+    freshnessKind: "upstream",
+    supportsUpstreamObservedAt: true,
+    defaultObservedAtMode: "upstream",
+  }),
+  definePricingSource(PRICING_SOURCE_PRESETS.softDex, {
     key: "raydium-dex",
     label: "Raydium",
     shortLabel: "Raydium",
