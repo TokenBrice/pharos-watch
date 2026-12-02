@@ -169,6 +169,8 @@ A cell without admitted evidence reads `Not recorded`; a row with no evidenced s
 
 Pair JSON-LD is WebPage/ItemList with coin Thing nodes and visible PropertyValue rows. Sitemap includes hub/pairs; pair lastModified is newest coin LAST_EDITED or substantive editorial updatedAt, never build/recheck time.
 
+Inbound: every peg hub lists the briefs whose two coins both sit in its cohort under "Head-to-head comparisons" ([taxonomy pages](./stablecoin-taxonomy-pages.md#titles-and-authored-copy)), profile Explore next links the coin's briefs, and the site footer links `/compare/`.
+
 Each pair page ends with a "Related comparisons" section: "More {A} comparisons" and "More {B} comparisons" link lists built from `getStaticComparisonPagesForCoin()` (editorial briefs first), excluding the current pair, anchored with each pair's `{A} vs {B}` short title. A coin with no other pair contributes no list; the section is omitted when neither does.
 
 `STATIC_COMPARE_PAIRS` (`src/lib/compare-links.ts`) admits only active, non-frozen coins with full static profiles on both sides; additions are demand-led (Search Console, or combined sibling-profile impressions where no pair query data exists). A pair without an editorial brief ships with the generated intro, summary and FAQ.

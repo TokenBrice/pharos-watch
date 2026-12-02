@@ -6,6 +6,8 @@ import { EditorialColophon } from "@/components/digest/editorial-colophon";
 import { PreferredSourcePrompt } from "@/components/preferred-source-prompt";
 import { EditorialMasthead } from "@/components/digest/editorial-masthead";
 import { TermText } from "@/components/term-text";
+import { CoinMentionText } from "@/components/coin-mention-text";
+import { parseCoinMentionText } from "@/lib/coin-mentions";
 import { splitDigestParagraphs, EDITORIAL_BODY_STYLE, formatDigestDateLabel, parseDigestParagraph } from "@/lib/digest";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { toMethodologyVersionLabel } from "@shared/lib/methodology-versions/base";
@@ -86,6 +88,16 @@ function renderDigestDetail(digest: DigestContentEntry) {
   const idx = siblings.findIndex((d) => d.date === digest.date);
   const newer = idx > 0 ? siblings[idx - 1] : null;
   const older = idx < siblings.length - 1 ? siblings[idx + 1] : null;
+  // Weekly recaps (the indexable editions) link each unambiguous active coin's
+  // first mention, in reading order: summary first, then the extended paragraphs.
+  const seenCoins = new Set<string>();
+  const proseText = (text: string) =>
+    isWeekly ? <CoinMentionText parts={parseCoinMentionText(text, seenCoins)} /> : <TermText text={text} />;
+  const summaryText = proseText(digest.text);
+  const extendedText = extendedParagraphs.map((para) => {
+    const { headerText, bodyText } = parseDigestParagraph(para);
+    return { headerText, body: proseText(bodyText) };
+  });
 
   return (
     <div className="mx-auto max-w-4xl space-y-6">
@@ -128,20 +140,17 @@ function renderDigestDetail(digest: DigestContentEntry) {
         <div className="pharos-card-shell rounded-[1.5rem] px-5 py-5">
           <p className="pharos-label">Executive Summary</p>
           <p className="mt-3 text-[1.1rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
-            <TermText text={digest.text} />
+            {summaryText}
           </p>
         </div>
 
         <div className="mx-auto max-w-[68ch] space-y-4">
-          {extendedParagraphs.map((para, i) => {
-            const { headerText, bodyText } = parseDigestParagraph(para);
-            return (
-              <p key={i} className="text-[1.05rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
-                {headerText && <span className="font-semibold tracking-wide">{headerText}. </span>}
-                <TermText text={bodyText} />
-              </p>
-            );
-          })}
+          {extendedText.map(({ headerText, body }, i) => (
+            <p key={i} className="text-[1.05rem] leading-8 text-foreground/92" style={EDITORIAL_BODY_STYLE}>
+              {headerText && <span className="font-semibold tracking-wide">{headerText}. </span>}
+              {body}
+            </p>
+          ))}
         </div>
       </article>
 

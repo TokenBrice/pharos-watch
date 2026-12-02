@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
-import { PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
+import { PEG_TAXONOMY_PAGES, PRE_LAUNCH_PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import * as backingRoute from "../backing/[backing]/page";
 import * as governanceRoute from "../governance/[governance]/page";
@@ -57,6 +57,9 @@ describe("stablecoin taxonomy hub pages", () => {
     );
     expect(html).toContain('data-prefetch="disabled"');
     expect(html).not.toContain('data-prefetch="auto"');
+    // Pre-launch-only peg hubs (HKD, AED, PLN) list after the active pegs, badged upcoming.
+    for (const page of PRE_LAUNCH_PEG_TAXONOMY_PAGES) expect(html).toContain(`>${page.title}</span>`);
+    expect(html.split(">upcoming</span>")).toHaveLength(PRE_LAUNCH_PEG_TAXONOMY_PAGES.length + 1);
   });
 
   it("reconciles every exhaustive axis count with the universe it states, in HTML and JSON-LD", () => {

@@ -16,6 +16,7 @@ import type {
   FailureScenarioDefenderVerdict,
   FailureScenarioFalsifierStatus,
 } from "@shared/types/failure-scenarios";
+import { IntentLink } from "@/components/intent-link";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { EvidenceModule } from "@/components/stablecoin-detail/evidence-module";
 import { FactGrid } from "@/components/stablecoin-detail/fact-grid";
@@ -237,6 +238,10 @@ function Exposure({ scenario }: { scenario: FailureScenario }) {
   );
 }
 
+/** Matches the evidence footer's own links: 16 px line, >= 32 px hit area. */
+const SCENARIO_HUB_LINK_CLASS =
+  "pharos-focus-ring -my-2 inline-flex min-h-8 items-center rounded-sm hover:text-foreground hover:underline hover:underline-offset-4";
+
 /**
  * The footer stamp: when the evidence was pinned (date, then chain and block),
  * then when this exact content was approved. The figures are as of the pin,
@@ -354,7 +359,11 @@ export function FailureScenarioModule({ selection }: { selection: FailureScenari
           foldId={`${FAILURE_SCENARIO_MODULE_ID}-sources`}
           sourcesFootnote={approval ? <>Approved by {approval.reviewedBy}.</> : undefined}
           trailing={<StateStamp selection={selection} />}
-        />
+        >
+          <IntentLink href="/learn/scenarios/" className={SCENARIO_HUB_LINK_CLASS}>
+            All published failure scenarios &rarr;
+          </IntentLink>
+        </EvidenceFooter>
       }
       verdict={scenario.thesis}
       folds={

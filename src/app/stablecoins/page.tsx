@@ -16,7 +16,7 @@ import {
   GOVERNANCE_TAXONOMY_PAGES,
   INFRASTRUCTURE_TAXONOMY_PAGES,
 } from "@/lib/stablecoin-taxonomy";
-import { PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
+import { PEG_TAXONOMY_PAGES, PRE_LAUNCH_PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 
 const TOTAL = HEADLINE_STABLECOIN_COUNT;
 
@@ -44,10 +44,12 @@ interface TaxonomyAxis {
   children: readonly TaxonomyLinkPage[];
   /** Members can sit in several cohorts, so the counts do not add up to the universe. */
   overlapping?: true;
+  /** Pre-launch-only hubs: listed after the axis, badged, and outside its active universe. */
+  upcoming?: readonly TaxonomyLinkPage[];
 }
 
 const TAXONOMY_AXES: readonly TaxonomyAxis[] = [
-  { label: "By peg currency", children: PEG_TAXONOMY_PAGES },
+  { label: "By peg currency", children: PEG_TAXONOMY_PAGES, upcoming: PRE_LAUNCH_PEG_TAXONOMY_PAGES },
   { href: "/stablecoins/backing/", label: "By backing type", children: BACKING_TAXONOMY_PAGES },
   { href: "/stablecoins/governance/", label: "By governance model", children: GOVERNANCE_TAXONOMY_PAGES },
   { href: "/stablecoins/infrastructure/", label: "By shared infrastructure", children: INFRASTRUCTURE_TAXONOMY_PAGES, overlapping: true },
@@ -58,7 +60,7 @@ const AXES = TAXONOMY_AXES.map((axis) => ({
   universe: describeAxisUniverse(axis.children, axis.overlapping === true),
 }));
 
-const taxonomyItems = AXES.flatMap((axis) => axis.children);
+const taxonomyItems = AXES.flatMap((axis) => [...axis.children, ...(axis.upcoming ?? [])]);
 
 const PROFILE_GROUPS = Array.from(
   CLIENT_TRACKED_STABLECOINS.reduce((groups, coin) => {
@@ -145,6 +147,20 @@ export default function StablecoinsHubPage() {
                     <span className="font-medium text-foreground">{page.title}</span>
                     <span className="shrink-0 text-xs text-muted-foreground">
                       <span className="pharos-numeric">{page.coins.length}</span> active
+                    </span>
+                  </IntentLink>
+                </li>
+              ))}
+              {axis.upcoming?.map((page) => (
+                <li key={page.href}>
+                  <IntentLink
+                    href={page.href}
+                    className="pharos-focus-ring flex items-baseline justify-between gap-4 border-t border-dashed border-border/50 py-3 text-sm transition-colors hover:bg-muted/30"
+                  >
+                    <span className="font-medium text-foreground">{page.title}</span>
+                    <span className="inline-flex shrink-0 items-baseline gap-1.5 text-xs text-muted-foreground">
+                      <span className="pharos-numeric">{page.coins.length}</span>
+                      <span className="rounded-full border border-border/60 px-1.5 text-2xs uppercase tracking-wide">upcoming</span>
                     </span>
                   </IntentLink>
                 </li>

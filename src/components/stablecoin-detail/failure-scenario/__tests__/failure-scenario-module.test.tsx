@@ -25,7 +25,9 @@ describe("FailureScenarioModule claim-scoped evidence", () => {
     expect(selection!.isDraft).toBe(false);
     const { container } = render(<FailureScenarioModule selection={selection!} />);
 
-    expect(footerLine(container).textContent).toMatch(
+    expect(within(footerLine(container) as HTMLElement).getByRole("link", { name: /^All published failure scenarios/ })
+      .getAttribute("href")).toMatch(/^\/learn\/scenarios\/?$/);
+    expect(footerLine(container).querySelector(".ml-auto")!.textContent).toMatch(
       /^Evidence pinned \d{4}-\d{2}-\d{2} · Ethereum block [\d,]+ · Content approved \d{4}-\d{2}-\d{2}$/,
     );
     expect(footerLine(container).textContent).not.toMatch(/verified|on[- ]?chain/i);

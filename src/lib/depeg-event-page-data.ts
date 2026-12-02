@@ -89,6 +89,14 @@ export const eventBySlug: ReadonlyMap<string, DepegEventEntry> = new Map(
 );
 
 /**
+ * Link destination for a curated depeg slug: its permanent event page when one
+ * was generated, otherwise the tracker. Only a permanent page takes the link.
+ */
+export function resolveDepegEventHref(slug: string): { href: string; permanent: boolean } {
+  return eventBySlug.has(slug) ? { href: `/depeg/${slug}/`, permanent: true } : { href: "/depeg/", permanent: false };
+}
+
+/**
  * Incident numbers for confirmed event pages.
  *
  * Assigned in chronological order — the oldest confirmed event is Incident #1,

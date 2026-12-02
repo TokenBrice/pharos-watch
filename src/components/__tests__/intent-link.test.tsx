@@ -77,8 +77,9 @@ describe("Footer route discovery", () => {
 
     expect(explore.length).toBeGreaterThanOrEqual(10);
     expect(about.length).toBeGreaterThanOrEqual(3);
-    expect(within(exploreNav).getByRole("link", { name: "Docs" }).getAttribute("href")).toBe("/docs/");
-    expect(within(exploreNav).getByRole("link", { name: "Daily Digest" }).getAttribute("href")).toBe("/digest/");
+    const hrefs = (links: HTMLElement[]) => links.map((link) => link.getAttribute("href"));
+    expect(hrefs(explore)).toEqual(expect.arrayContaining(["/docs/", "/digest/", "/compare/", "/upcoming/", "/compliance/", "/learn/scenarios/"]));
+    expect(hrefs(about)).toContain("/status/");
     expect(within(aboutNav).getByRole("link", { name: "About" }).getAttribute("href")).toBe("/about/");
     expect(within(aboutNav).queryByRole("link", { name: "Independent" })).toBeNull();
     expect(within(aboutNav).getByRole("link", { name: /PharosVille\s*\(opens in new tab\)/i }).getAttribute("href")).toBe(

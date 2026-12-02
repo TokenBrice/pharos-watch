@@ -83,6 +83,12 @@ describe("Blog post editorial layout", () => {
     expect(container.querySelector('a[href="/feed/blog.xml"]')).not.toBeNull();
     expect(container.querySelector('a[href="/pharoswatchbot/#channel"]')).not.toBeNull();
     expect(container.querySelector('a[href="/safety-scores/"]')).not.toBeNull();
+    expect(container.querySelector('aside[aria-label="See also"] a[href^="/learn/scenarios"]')).not.toBeNull();
+    // Each unambiguous coin links once, at its first prose mention; headings and code never link.
+    const coinHrefs = [...(article?.querySelectorAll('a[href^="/stablecoin/"]') ?? [])].map((link) => link.getAttribute("href"));
+    expect(coinHrefs.length).toBeGreaterThan(0);
+    expect(new Set(coinHrefs).size).toBe(coinHrefs.length);
+    expect(article?.querySelector('h2 a[href^="/stablecoin/"], code a')).toBeNull();
     expect(container.querySelector('nav[aria-label="Post navigation"]')).not.toBeNull();
     expect(container.querySelector('button[aria-label="Share"]')).not.toBeNull();
   });

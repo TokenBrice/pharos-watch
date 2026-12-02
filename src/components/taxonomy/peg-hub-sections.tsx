@@ -167,6 +167,64 @@ export function UpcomingPegCoinsSection({
   );
 }
 
+const COMPARISON_PREVIEW_COUNT = 12;
+const COMPARISON_CHIP_CLASS =
+  "pharos-focus-ring inline-flex min-h-9 items-center rounded-full border border-border/60 bg-background px-3 py-1 text-xs font-medium transition-colors hover:bg-accent";
+
+function ComparisonChips({ pages }: { pages: readonly { href: string; shortTitle: string }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {pages.map((page) => (
+        <li key={page.href}>
+          <Link href={page.href} prefetch={false} className={COMPARISON_CHIP_CLASS}>
+            {page.shortTitle}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Static head-to-head briefs whose two coins both belong to this peg cohort. */
+export function PegComparisonsSection({
+  shortLabel,
+  pages,
+}: {
+  shortLabel: string;
+  pages: readonly { href: string; shortTitle: string }[];
+}) {
+  if (pages.length === 0) return null;
+  return (
+    <section aria-labelledby="peg-comparisons" className="space-y-3">
+      <SectionHeading
+        id="peg-comparisons"
+        title="Head-to-head comparisons"
+        description={
+          <>
+            Static briefs comparing two tracked {shortLabel} stablecoins on reserves, control and exit. Browse every
+            pair on{" "}
+            <Link href="/compare/" className={LINK_CLASS}>
+              Compare
+            </Link>
+            .
+          </>
+        }
+      />
+      <ComparisonChips pages={pages.slice(0, COMPARISON_PREVIEW_COUNT)} />
+      {pages.length > COMPARISON_PREVIEW_COUNT ? (
+        <details className="rounded-lg border border-border/60 bg-muted/20">
+          <summary className="pharos-focus-ring cursor-pointer px-4 py-3 text-sm font-medium">
+            Show the remaining {pages.length - COMPARISON_PREVIEW_COUNT} {shortLabel} comparisons
+          </summary>
+          <div className="px-4 pb-4">
+            <ComparisonChips pages={pages.slice(COMPARISON_PREVIEW_COUNT)} />
+          </div>
+        </details>
+      ) : null}
+    </section>
+  );
+}
+
 const FORMER_PREVIEW_COUNT = 24;
 
 function FormerCoinChips({ entries }: { entries: readonly FormerPegCoinEntry[] }) {

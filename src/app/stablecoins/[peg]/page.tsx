@@ -1,11 +1,13 @@
 import {
   FormerPegCoinsSection,
   PegAtAGlanceSection,
+  PegComparisonsSection,
   TrackedPegFundsNote,
   UpcomingPegCoinsSection,
 } from "@/components/taxonomy/peg-hub-sections";
 import { StablecoinTaxonomyShell } from "@/components/taxonomy/stablecoin-taxonomy-shell";
 import { TaxonomyHeaderActions } from "@/components/taxonomy/taxonomy-header-actions";
+import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { buildFormerPegCoinEntries, buildPegAtAGlanceRows, buildUpcomingPegCoinEntries } from "@/lib/peg-hub-content";
 import { PEG_HUB_PAGES, PEG_TAXONOMY_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
 import {
@@ -31,6 +33,10 @@ const route = createStaticSlugRoute({
     // The chip directory lists only members no other section links: the at-a-glance table covers the first rows, and
     // a pre-launch-only hub's upcoming cards cover every member.
     const directoryCoins = page.preLaunchOnly ? [] : page.coins.slice(atAGlance.rows.length);
+    const cohortIds = new Set(page.coins.map((coin) => coin.id));
+    const comparisons = STATIC_COMPARISON_PAGES
+      .filter((comparison) => cohortIds.has(comparison.left.id) && cohortIds.has(comparison.right.id))
+      .map(({ href, shortTitle }) => ({ href, shortTitle }));
 
     return (
       <StablecoinTaxonomyShell
@@ -72,6 +78,7 @@ const route = createStaticSlugRoute({
             <>
               <PegAtAGlanceSection shortLabel={page.shortLabel} {...atAGlance} />
               <TrackedPegFundsNote shortLabel={page.shortLabel} funds={page.trackedFunds} />
+              <PegComparisonsSection shortLabel={page.shortLabel} pages={comparisons} />
               {upcoming}
               {former}
             </>

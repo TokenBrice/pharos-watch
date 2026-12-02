@@ -34,8 +34,8 @@ vi.mock("@/lib/digest-registry", async (importOriginal) => {
   const entry = (date: string, generatedAt: number, digestType: "daily" | "weekly", title = `Edition ${date}`) => ({
     date,
     title,
-    text: "Summary",
-    extended: "Extended",
+    text: "USDT and USDN moved.",
+    extended: "USDT held.",
     generatedAt,
     digestType,
     editionNumber: 1,
@@ -90,6 +90,10 @@ describe("digest detail navigation", () => {
     expect(newestWeekly).toContain('href="/digest/2026-10-05-weekly/"');
     expect(newestWeekly).not.toContain('href="/digest/2026-10-12/"');
     expect(newestWeekly).not.toContain("pharos-kicker");
+
+    // Weekly recaps link an unambiguous coin's first mention only; a shared ticker (USDN) and daily editions never link.
+    expect(newestWeekly.match(/href="\/stablecoin\/[^"]+"/g)).toEqual(['href="/stablecoin/usdt-tether/"']);
+    expect(await renderDigest("2026-10-12")).not.toContain('href="/stablecoin/');
 
     const oldestWeekly = await renderDigest("2026-10-05-weekly");
     expect(oldestWeekly).toContain('href="/digest/2026-10-12-weekly/"');

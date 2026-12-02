@@ -86,6 +86,9 @@ describe("PegPage", () => {
     for (const coin of eur.upcomingCoins) {
       expect(upcoming?.querySelector(`a[href^="/stablecoin/${coin.id}"]`), coin.id).not.toBeNull();
     }
+    const pairs = document.getElementById("peg-comparisons")?.closest("section");
+    expect([...(pairs?.querySelectorAll("li a") ?? [])].map((link) => link.textContent).sort())
+      .toEqual(["EURC vs EUR0", "EURC vs EURCV", "EURC vs EURE", "EURC vs EURS"]);
     const former = document.getElementById("peg-former")?.closest("section");
     expect(former?.querySelectorAll("li").length).toBeGreaterThan(0);
     expect(html.indexOf("peg client EUR")).toBeLessThan(html.indexOf("peg-at-a-glance"));
