@@ -139,6 +139,7 @@
     "worker/src/lib/authoritative-price-sources/deuro-eurc-bridge.ts": 100,
     "worker/src/lib/authoritative-price-sources/erc4626-nav.ts": 100,
     "worker/src/lib/authoritative-price-sources/helpers.ts": 97.6,
+    "worker/src/lib/authoritative-price-sources/hollar-hydration-stableswap.ts": 98,
     "worker/src/lib/authoritative-price-sources/idle-cdo-tranche.ts": 100,
     "worker/src/lib/authoritative-price-sources/index.ts": 98.8,
     "worker/src/lib/authoritative-price-sources/infinifi-iusd.ts": 100,

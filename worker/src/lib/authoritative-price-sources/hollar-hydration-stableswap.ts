@@ -90,7 +90,7 @@ function calculateY(others: bigint[], d: bigint, amplification: bigint): bigint 
 }
 
 /** Ramp per `calculate_amplification`, using the parachain `System` block number. */
-export function calculateAmplification(initial: bigint, final: bigint, initialBlock: bigint, finalBlock: bigint, block: bigint): bigint {
+function calculateAmplification(initial: bigint, final: bigint, initialBlock: bigint, finalBlock: bigint, block: bigint): bigint {
   if (block < initialBlock || finalBlock <= initialBlock) return initial;
   if (block >= finalBlock) return final;
   const step = (final > initial ? final - initial : initial - final) * (block - initialBlock) / (finalBlock - initialBlock);
@@ -98,7 +98,7 @@ export function calculateAmplification(initial: bigint, final: bigint, initialBl
 }
 
 /** Exact `calculate_out_given_in_with_fee` for an 18-decimal input and 6-decimal output. */
-export function quoteHydrationStableswapSell(reserveIn: bigint, reserveOut6: bigint, amountIn: bigint, amplification: bigint, feePermill: bigint): bigint {
+function quoteHydrationStableswapSell(reserveIn: bigint, reserveOut6: bigint, amountIn: bigint, amplification: bigint, feePermill: bigint): bigint {
   const reserveOut = reserveOut6 * 10n ** 12n;
   const y = calculateY([reserveIn + amountIn], calculateD([reserveIn, reserveOut], amplification), amplification);
   if (y > reserveOut) throw new RangeError("Y exceeds reserve");
