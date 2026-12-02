@@ -169,19 +169,19 @@ export interface ApiKeyRotateResponse extends ApiKeyMutationResponse {
   token: string;
 }
 
-export const ApiKeyEmailDeliveryPurposeSchema = z.enum(["issue", "rotate"]);
+const ApiKeyEmailDeliveryPurposeSchema = z.enum(["issue", "rotate"]);
 export type ApiKeyEmailDeliveryPurpose = z.infer<typeof ApiKeyEmailDeliveryPurposeSchema>;
 
-export const ApiKeyEmailDeliveryStatusSchema = z.enum(["pending", "redeemed", "expired", "revoked", "stale"]);
+const ApiKeyEmailDeliveryStatusSchema = z.enum(["pending", "redeemed", "expired", "revoked", "stale"]);
 export type ApiKeyEmailDeliveryStatus = z.infer<typeof ApiKeyEmailDeliveryStatusSchema>;
 
-export const ApiKeyEmailDeliveryRevokeReasonSchema = z.enum(["operator", "send_failed", "superseded", "stale"]);
+const ApiKeyEmailDeliveryRevokeReasonSchema = z.enum(["operator", "send_failed", "superseded", "stale"]);
 export type ApiKeyEmailDeliveryRevokeReason = z.infer<typeof ApiKeyEmailDeliveryRevokeReasonSchema>;
 
 const DeliveryIdSchema = z.string().regex(/^[0-9a-f]{32}$/);
 const ApiKeyIdSchema = z.number().int().positive();
 
-export const ApiKeyEmailDeliverySummarySchema = z.object({
+const ApiKeyEmailDeliverySummarySchema = z.object({
   id: DeliveryIdSchema,
   purpose: ApiKeyEmailDeliveryPurposeSchema,
   status: ApiKeyEmailDeliveryStatusSchema,
@@ -238,7 +238,6 @@ export const ApiKeyEmailDeliveryCreateResponseSchema = z.object({ delivery: ApiK
 export type ApiKeyEmailDeliveryCreateResponse = z.infer<typeof ApiKeyEmailDeliveryCreateResponseSchema>;
 
 export const ApiKeyEmailDeliveryRevokeRequestSchema = z.strictObject({ deliveryId: DeliveryIdSchema });
-export type ApiKeyEmailDeliveryRevokeRequest = z.infer<typeof ApiKeyEmailDeliveryRevokeRequestSchema>;
 
 export const ApiKeyPickupRedeemRequestSchema = z.strictObject({ code: z.string() });
 export type ApiKeyPickupRedeemRequest = z.infer<typeof ApiKeyPickupRedeemRequestSchema>;
@@ -255,7 +254,7 @@ export const API_KEY_PICKUP_FAILURE_REASONS = [
 ] as const;
 export type ApiKeyPickupFailureReason = (typeof API_KEY_PICKUP_FAILURE_REASONS)[number];
 
-export const ApiKeyPickupSummarySchema = ApiKeySummarySchema.pick({
+const ApiKeyPickupSummarySchema = ApiKeySummarySchema.pick({
   keyPrefix: true,
   maskedToken: true,
   name: true,
