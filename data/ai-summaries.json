@@ -977,6 +977,14 @@
       }
     ]
   },
+  "alusdb-alchemix": {
+    "title": "Self-repaying dollar on Base",
+    "text": "alUSDb is the Base market of Alchemix V3: a self-repaying {{term:cdp}}CDP{{/term}} dollar minted as debt against USDC deposited in one Alchemix yield vault. It is a separate token from alUSD, with its own contract and collateral, and it is not bridged to other chains. The vault spreads its USDC across a handful of third-party yield vaults chosen by the DAO, so alUSDb's backing is a set of layered lending positions, not idle USDC, and about three quarters of it sits in multi-market vaults that this review does not look through. Borrowers can repay at face value. Holders' route to par is the Transmuter, which settles staked alUSDb into vault shares at face value only after a fixed term, with a 1% fee for leaving early, so par depends on a slow, conditional conversion and not an instant {{term:redemption}}redemption{{/term}}. Most of the supply trades in a single Aerodrome pool against USDC. Control is concentrated: one 3-of-7 Safe administers the token, the Alchemist and the vault, can upgrade the token and the Alchemist without a timelock, and is itself an authorized minter with no limit. The token has no holder-level freeze or blacklist function today. alUSDb launched in August 2026 and is small, under $2M in supply.",
+    "updatedAt": "2026-12-02",
+    "authoredBy": "ai",
+    "model": "claude-fable-5-2",
+    "factsAsOf": "2026-12-02"
+  },
   "susd-synthetix": {
     "title": "Retired below par",
     "text": "Synthetix's sUSD was DeFi's original synthetic dollar, minted against staked SNX from 2018. Its peg rested on one reflex: when sUSD slipped below $1, stakers bought it at a discount to repay their debt at par. SIP-420 in April 2025 dismantled that reflex by cutting the collateral ratio from 750% to 200% and pooling debt, so minting got cheaper while no individual staker had a reason to defend the dollar. sUSD fell to about $0.68 within weeks and never recovered. Treasury and SLP-vault activity worked as peg defense rather than backing, and it never brought sUSD back to par. In June 2026 governance chose conversion over repair and passed SIP-423: the contract was frozen, a holder snapshot was taken, and sUSD became permanently non-transferable. Snapshot holders are entitled to 4 SNX per sUSD, locked for one year and then vested over a second, so compensation carries up to two years of SNX price exposure. Unclaimed receipts expire worthless after six months. sUSD left in LP pools or vaults cannot be recovered directly; those holders must claim through a separate Treasury process using their deposit or LP receipt tokens, assessed case by case. Pharos froze its tracking on June 26, 2026.",

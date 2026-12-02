@@ -1,0 +1,74 @@
+{
+  "id": "alusdb-alchemix",
+  "blacklistabilityReview": {
+    "reviewedStatus": "possible",
+    "sources": [
+      {
+        "label": "alUSDb token source, CrossChainCanonicalAlchemicTokenV3 (pinned)",
+        "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/AlTokenV3.sol"
+      },
+      {
+        "label": "Alchemix token base source, AlchemicTokenV2Base (pinned)",
+        "url": "https://github.com/alchemix-finance/v2-foundry/blob/8915ef7b1714c16f9e260a4ef41c5f254d5b7f58/src/AlchemicTokenV2Base.sol"
+      },
+      {
+        "label": "Base alUSDb implementation exact-match verification",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+      },
+      {
+        "label": "Official Alchemix V3 Base contracts",
+        "url": "https://docs.alchemix.fi/dev/contracts/base"
+      },
+      {
+        "label": "Base public RPC, pinned reads at block 65076908",
+        "url": "https://mainnet.base.org"
+      }
+    ],
+    "evidence": "Reviewed 2026-12-02. alUSDb is 100% on Base. At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), proxy 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f stored EIP-1967 implementation 0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2 (exact-match verified CrossChainCanonicalAlchemicTokenV3) and ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4, whose owner() is the 3-of-7 Alchemix Safe 0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401. The current implementation applies its whitelist and paused mappings only to minters (mint() checks whitelisted[msg.sender] and paused[msg.sender]); transfers, approvals, burn and burnFrom expose no holder-level blacklist, freeze, seizure or transfer pause, and burnFrom spends the caller's allowance. The owner-only ProxyAdmin can replace the holder-facing implementation with no timelock and introduce per-holder transfer or balance restrictions, which is a direct Possible control surface; no active blacklist, freeze, seizure or privileged holder burn exists today.",
+    "reviewer": "Alchemix contributor submission (t0rbik, issue #2495); issuer-affiliated",
+    "reviewedAt": "2026-12-02"
+  },
+  "oracleRisk": {
+    "tier": "opaque-or-unknown",
+    "summary": "Base alUSDb uses USDC-denominated MYT collateral with liquidation, as V3 alUSD does. The Alchemist reads no external price feed for the debt asset: it values MYT shares through the vault's convertToAssets, which sums each strategy adapter's reported USDC value. Losses or mispricing inside the five underlying vaults therefore flow into collateral value and can trigger liquidation, so like-kind debt and collateral do not establish an oracleless mechanism. The strategy-level valuation and fallback inventory of those underlying vaults is not reviewed here.",
+    "role": "collateral-pricing",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "unresolved",
+      "reviewedAt": "2026-12-02",
+      "reviewer": "Alchemix contributor submission (t0rbik, issue #2495); issuer-affiliated",
+      "rationale": "Collateral-valuation exposure is established from the pinned AlchemistV3 source and the Base vault's adapter roster at block 65076908, but the pricing, oracle use and fallback behavior inside each of the five underlying USDC vaults were not inventoried, and allocations are mutable by the DAO allocator. This mirrors the unresolved disposition Pharos holds for V3 alUSD and claims no top-level-only exemption.",
+      "sources": [
+        {
+          "label": "AlchemistV3 source: collateral valued through IVaultV2(myt).convertToAssets (pinned)",
+          "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/AlchemistV3.sol"
+        },
+        {
+          "label": "Official Alchemix V3 Base contracts",
+          "url": "https://docs.alchemix.fi/dev/contracts/base"
+        },
+        {
+          "label": "Base AlchemistV3 implementation exact-match verification",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-02",
+    "reviewer": "Alchemix contributor submission (t0rbik, issue #2495); issuer-affiliated",
+    "confidence": "unknown",
+    "sources": [
+      {
+        "label": "AlchemistV3 source: collateral valued through IVaultV2(myt).convertToAssets (pinned)",
+        "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/AlchemistV3.sol"
+      },
+      {
+        "label": "Official Alchemix V3 Base contracts",
+        "url": "https://docs.alchemix.fi/dev/contracts/base"
+      },
+      {
+        "label": "Base AlchemistV3 implementation exact-match verification",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+      }
+    ]
+  }
+}
