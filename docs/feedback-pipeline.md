@@ -40,7 +40,7 @@ Embed a dated-at-submission snapshot in the issue. Cached rates may include fall
 
 ### GitHub Triage
 
-Bug/feature issues receive their type labels; data corrections also receive the verification label. `format.ts` owns canonical title/body assembly and caps. When a stablecoin ID resolves, the registry name replaces any client-supplied display name so the title cannot name a different asset than the verified ID; ID-less submissions keep their supplied label. Normalize newlines, trim CRLF/NUL, defang mentions and escape long backtick runs before fencing user text; user input must not create unsolicited mentions or break issue structure. Preserve asset/page/value/expected-source/contact context where supplied, with public-contact disclosure.
+Bug/feature issues receive their type labels; data corrections also receive the verification label. `format.ts` owns canonical title/body assembly and caps. When a stablecoin ID resolves, the registry name replaces any client-supplied display name so the title cannot name a different asset than the verified ID; ID-less submissions keep their supplied label. Normalize newlines, trim CRLF/NUL, defang mentions and escape long backtick runs before fencing user text; inline fields (asset label, page, current value, contact) render as inline code spans fenced past any backtick run they contain, so links, HTML, comments, issue references and autolinks in them stay literal. User input must not create unsolicited mentions, live links or cross-references, or break issue structure. Preserve asset/page/value/expected-source/contact context where supplied, with public-contact disclosure.
 
 ## Environment Variables
 

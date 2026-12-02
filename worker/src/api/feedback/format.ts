@@ -17,10 +17,22 @@ function sanitizeBlockText(input: string): string {
     .replace(/@/g, "@ ");
 }
 
-function buildTextFence(value: string): string {
+function buildTextFence(value: string, minLength = 3): string {
   const runs = value.match(/`+/g) ?? [];
   const maxRun = runs.reduce((max, run) => Math.max(max, run.length), 0);
-  return "`".repeat(Math.max(3, maxRun + 1));
+  return "`".repeat(Math.max(minLength, maxRun + 1));
+}
+
+/**
+ * Inline fields land in a public issue, so each renders as a code span: links,
+ * HTML, comments, issue references and autolinks inside one stay literal text.
+ */
+function formatInlineCode(input: string, maxLength = 200): string {
+  const text = sanitizeInlineText(input).slice(0, maxLength).trim();
+  if (!text) return "";
+  const fence = buildTextFence(text, 1);
+  const pad = text.startsWith("`") || text.endsWith("`") ? " " : "";
+  return `${fence}${pad}${text}${pad}${fence}`;
 }
 
 function formatTextBlock(label: string, value: string): string[] {
@@ -37,17 +49,16 @@ function formatFeedbackBody(feedback: FeedbackBody, verificationBlock?: string):
   );
 
   if (feedback.stablecoinName || feedback.stablecoinId) {
-    const name = sanitizeInlineText(feedback.stablecoinName ?? "").slice(0, 100);
+    const name = formatInlineCode(feedback.stablecoinName ?? "", 100);
     const id = feedback.stablecoinId ? ` (${sanitizeInlineText(feedback.stablecoinId).slice(0, 100)})` : "";
     lines.push(`**Stablecoin:** ${name}${id}`);
   }
 
-  const safePageUrl = sanitizeInlineText(feedback.pageUrl);
-  lines.push(`**Page:** ${safePageUrl}`);
+  lines.push(`**Page:** ${formatInlineCode(feedback.pageUrl)}`);
 
-  if (feedback.pegValue) lines.push(`**Current value:** ${sanitizeInlineText(feedback.pegValue).slice(0, 100)}`);
+  if (feedback.pegValue) lines.push(`**Current value:** ${formatInlineCode(feedback.pegValue, 100)}`);
   if (feedback.contactHandle) {
-    lines.push(`**Submitter contact:** ${sanitizeInlineText(feedback.contactHandle)}`);
+    lines.push(`**Submitter contact:** ${formatInlineCode(feedback.contactHandle)}`);
   }
 
   lines.push("", ...formatTextBlock("Description", feedback.description));
