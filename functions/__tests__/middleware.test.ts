@@ -58,6 +58,26 @@ describe("alias host redirect", () => {
   });
 });
 
+describe("operator host gating", () => {
+  it.each([
+    ["/admin/pipeline/", null], ["/admin-api/", null], ["/api/admin/status", null], ["/status/", null], ["/__pharos_release.json", null],
+    ["/stablecoins/?sort=mcap", "https://pharos.watch/stablecoins/?sort=mcap"], ["/", "https://pharos.watch/"], ["/administrator/", "https://pharos.watch/administrator/"],
+  ])("serves operator paths and sends %s elsewhere only on the ops host", async (path, location) => {
+    for (const method of ["GET", "HEAD"]) {
+      for (const origin of ["https://ops.pharos.watch", "https://pharos.watch"]) {
+        const url = new URL(path, origin);
+        const res = await onRequest(ctx(new Request(url, { method }), { [url.pathname]: "<html><script>1</script></html>" }));
+        const redirected = origin.includes("ops.") && location;
+        expect([res.status, res.headers.get("Location")]).toEqual(redirected ? [302, location] : [200, null]);
+        if (redirected) continue;
+        const csp = res.headers.get("Content-Security-Policy") ?? "";
+        expect(scriptSrc(csp)).toContain("https://challenges.cloudflare.com");
+        expect(csp.includes("google")).toBe(!origin.includes("ops."));
+      }
+    }
+  });
+});
+
 describe("prefersMarkdown", () => {
   it.each([
     ["text/markdown", true],

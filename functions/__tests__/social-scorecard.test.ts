@@ -20,6 +20,7 @@ import { makeScorecardImageFixture, makeScorecardMetadataFixture } from "@shared
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { onRequest as onCreateRequest } from "../_site-data/scorecard";
+import { resetSocialScorecardRateLimitStateForTests } from "../lib/social-scorecard";
 import { onRequest } from "../share/scorecard/[[path]]";
 
 let ipCounter = 0;
@@ -65,7 +66,7 @@ function setup() {
     match: `${API_ORIGIN}${API_PATHS.ogScorecard("usdc-circle")}`,
     respond: () => scorecardPng(metadata, image),
   }], { requireMatch: true, strictUrl: true });
-  const env = { SOCIAL_PREVIEWS: bucket, DB: db, SELECTOR_SNAPSHOT_IP_HASH_SECRET: ipSecret };
+  const env = { SOCIAL_PREVIEWS: bucket, DB: db, SELECTOR_SNAPSHOT_IP_HASH_SECRET: ipSecret, SITE_SESSION_ENFORCEMENT: "observe" };
   const post = (
     body: unknown = { stablecoinId: "usdc-circle" },
     headers: Record<string, string> = {},
@@ -89,7 +90,7 @@ function setup() {
   return { bucket, store, writes, sqlite, db, quotaRows, seedQuota, metadata, image, fetchMock, env, post, create, get, setQuotaRunHandler: (handler: typeof quotaRunHandler) => { quotaRunHandler = handler; } };
 }
 
-beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now * 1000); });
+beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(now * 1000); resetSocialScorecardRateLimitStateForTests(); });
 afterEach(() => { databases.closeAll(); vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 
 describe("retained dated scorecard Pages routes", () => {
@@ -288,9 +289,35 @@ describe("retained dated scorecard Pages routes", () => {
     expect(fetchMock).toHaveBeenCalledOnce();
   });
 
-  it.each([undefined, "observe", "true"])("keeps the default-off creation contract for mode %s", async (mode) => {
-    const { create } = setup();
-    expect((await create({ SITE_SESSION_ENFORCEMENT: mode }, { Cookie: `${SITE_SESSION_COOKIE_NAME}=invalid` })).status).toBe(201);
+  it.each([undefined, "", "true", "OBSERVE", " observe"])("fails closed unless the mode is exactly observe (%j)", async (mode) => {
+    const { create, fetchMock } = setup();
+    const response = await create({ SITE_SESSION_ENFORCEMENT: mode, SITE_SESSION_SIGNING_KEY: sessionKey }, { Cookie: `${SITE_SESSION_COOKIE_NAME}=invalid` });
+    expect(response.status).toBe(401);
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
+  it("bounds bursts and charges the daily quota per client network before capture", async () => {
+    const { post, quotaRows, fetchMock, metadata } = setup();
+    for (let i = 0; i < 10; i++) {
+      metadata.asOfSec = now - 120 - i;
+      expect((await post(undefined, { "CF-Connecting-IP": `2001:db8:1:2::${i + 1}` })).status).toBe(201);
+    }
+    const limited = await post(undefined, { "CF-Connecting-IP": "2001:db8:1:2::ff" });
+    expect([limited.status, limited.headers.get("Retry-After")]).toEqual([429, "60"]);
+    expect(fetchMock).toHaveBeenCalledTimes(10);
+    const hash = await hashClientIp("social-scorecard:2001:db8:1:2::/64", ipSecret);
+    expect(quotaRows().find((row) => row.quota_key === hash)?.count).toBe(10);
+    expect((await post(undefined, { "CF-Connecting-IP": "2001:db8:1:3::1" })).status).toBe(201);
+  });
+
+  it("forwards the caller's edge IP to the OG lane only beside the lane secret", async () => {
+    const { create, metadata, image } = setup();
+    const binding = { fetch: vi.fn(async (_request: Request) => scorecardPng(metadata, image)) };
+    const headers = { "CF-Connecting-IP": "2001:db8::7", "X-Pharos-Client-IP": "198.51.100.1" };
+    expect((await create({ SITE_API: binding, SITE_API_SHARED_SECRET: "lane-secret" }, headers)).status).toBe(201);
+    expect((await create({ SITE_API: binding }, headers)).status).toBe(201);
+    expect(binding.fetch.mock.calls.map(([request]) => [request.headers.get("X-Pharos-Site-Proxy-Secret"), request.headers.get("X-Pharos-Client-IP")]))
+      .toEqual([["lane-secret", "2001:db8::7"], [null, null]]);
   });
 
   it("serves anonymous retained GET/HEAD without live or session configuration under enforcement", async () => {
@@ -355,7 +382,8 @@ describe("retained dated scorecard Pages routes", () => {
     const { post, fetchMock, quotaRows, metadata } = setup();
     const ip = "192.0.2.254";
     const hash = await hashClientIp(`social-scorecard:${ip}`, ipSecret);
-    const edition = (offset: number) => { metadata.asOfSec = now - 120 - offset; };
+    // The burst limiter is covered separately; this isolates the durable quota.
+    const edition = (offset: number) => { metadata.asOfSec = now - 120 - offset; resetSocialScorecardRateLimitStateForTests(); };
     for (let i = 0; i < 20; i++) {
       edition(i);
       expect((await post(undefined, { "CF-Connecting-IP": ip })).status).toBe(201);
@@ -377,13 +405,16 @@ describe("retained dated scorecard Pages routes", () => {
   });
 
   it("atomically bounds concurrent global attempts without creating refused client rows", async () => {
-    const { post, seedQuota, quotaRows, fetchMock } = setup();
+    const { create, seedQuota, quotaRows, metadata, image } = setup();
     seedQuota(SOCIAL_SCORECARD_DAILY_QUOTA.globalKey, 1_999);
-    const responses = await Promise.all([post(), post()]);
+    // Distinct editions keep content dedupe out of the race whatever the interleaving.
+    let edition = 0;
+    const SITE_API = { fetch: vi.fn(async () => scorecardPng({ ...metadata, asOfSec: metadata.asOfSec - ++edition }, image)) };
+    const responses = await Promise.all([create({ SITE_API }), create({ SITE_API })]);
     expect(responses.map((response) => response.status).sort()).toEqual([201, 429]);
     expect(quotaRows().filter((row) => row.quota_key !== "global").map((row) => row.count)).toEqual([1]);
     expect(quotaRows().find((row) => row.quota_key === "global")?.count).toBe(2_000);
-    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(SITE_API.fetch).toHaveBeenCalledTimes(2);
   });
 
   it("refunds the first reservation when an IP refuses, using the original UTC day across midnight", async () => {

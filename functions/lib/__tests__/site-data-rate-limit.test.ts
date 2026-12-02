@@ -47,10 +47,13 @@ describe("site-data per-source read ceiling", () => {
     expect(await isSiteDataRateLimited(request("203.0.113.77"), env)).toBe(false);
   });
 
-  it("keeps separate budgets for separate client IPs", async () => {
+  it("keeps separate budgets per client network, sharing one across an IPv6 /64", async () => {
     await fillBudget("203.0.113.77");
 
     expect(await isSiteDataRateLimited(request("203.0.113.78"), env)).toBe(false);
+    await fillBudget("2001:db8:1:2::1");
+    expect(await isSiteDataRateLimited(request("2001:db8:1:2::ffff"), env)).toBe(true);
+    expect(await isSiteDataRateLimited(request("2001:db8:1:3::1"), env)).toBe(false);
   });
 
   it("does not throttle callers it cannot identify or hash", async () => {

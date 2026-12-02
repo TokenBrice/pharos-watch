@@ -8,11 +8,12 @@ import { API_KEY_DEPENDENCY_RETRY_AFTER_SEC } from "@shared/lib/ops-limits";
 import { API_PARTNER_ACCESS_URL } from "@shared/lib/public-api-contract";
 import { API_HOSTNAME, OPS_API_HOSTNAME, SITE_API_HOSTNAME } from "@shared/lib/runtime-origins";
 import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
-import { resolveApiRequestRouteMetric } from "@shared/lib/request-attribution";
+import { isEnvFlagEnabled, resolveApiRequestRouteMetric } from "@shared/lib/request-attribution";
 import { hasSiteSessionSigningKey, SITE_SESSION_HEADER, SITE_SESSION_HINT_HEADER, verifySiteSessionToken } from "@shared/lib/site-session-token";
 import {
   SITE_DATA_ALLOWED_METHOD,
   SITE_DATA_CLIENT_IP_HEADER,
+  SITE_DATA_PROXY_SECRET_HEADER,
   isSiteDataAllowedApiPath,
   isSiteDataAllowedMethod,
 } from "@shared/lib/site-data-lane";
@@ -45,6 +46,7 @@ import {
   hasValidAdminCredential,
   hasValidSiteProxyCredential,
   isWorkerPreviewRequest,
+  timingSafeCompare,
 } from "../../lib/auth";
 import { validateWorkerEnvContract } from "../../lib/env";
 import type { Env } from "../../lib/env";
@@ -61,7 +63,8 @@ const siteSessionLogWindow = {
 };
 
 async function evaluateSiteSessionGate(request: Request, url: URL, env: Env): Promise<Response | null> {
-  const mode = env.SITE_SESSION_ENFORCEMENT === "enforce" ? "enforce" : "observe";
+  // Fail closed: an unset or mistyped mode must never reopen the lane.
+  const mode = env.SITE_SESSION_ENFORCEMENT === "observe" ? "observe" : "enforce";
   const nowSec = Math.floor(Date.now() / 1000);
   const network = clientAddressLimiterSubject(
     request.headers.get(SITE_DATA_CLIENT_IP_HEADER)?.trim() || request.headers.get("CF-Connecting-IP"),
@@ -210,7 +213,7 @@ export function warnWorkerEnvIssuesOnce(env: Env): void {
 
 export function handleMaintenanceMode(request: Request, env: Env): Response | null {
   if (request.method === "OPTIONS") return null;
-  if (env.MAINTENANCE_MODE !== "true") return null;
+  if (!isEnvFlagEnabled(env, "MAINTENANCE_MODE")) return null;
 
   return new Response(
     JSON.stringify({ error: "maintenance", message: "Pharos is undergoing a brief maintenance. Please retry in a few minutes." }),
@@ -242,6 +245,15 @@ async function limitAnonymousPublicationRead(
   }
 }
 
+async function presentsSiteProxySecret(request: Request, env: Env): Promise<boolean> {
+  const presented = request.headers.get(SITE_DATA_PROXY_SECRET_HEADER)?.trim();
+  if (!presented) return false;
+  for (const secret of [env.SITE_API_SHARED_SECRET?.trim(), env.SITE_API_SHARED_SECRET_PREVIOUS?.trim()]) {
+    if (secret && await timingSafeCompare(presented, secret)) return true;
+  }
+  return false;
+}
+
 let ogImageRateLimitOutageLogged = false;
 
 /**
@@ -251,7 +263,12 @@ let ogImageRateLimitOutageLogged = false;
  */
 async function limitAnonymousOgImageRead(request: Request, env: Env): Promise<Response | null> {
   // Same client-network keying as limitAnonymousPublicationRead's public lane.
-  const key = clientAddressLimiterSubject(request.headers.get("CF-Connecting-IP")) ?? "unknown";
+  // The Pages scorecard capture forwards its caller's edge IP beside the proxy
+  // secret; a forwarded IP never chooses the bucket unless that secret verifies.
+  const forwarded = request.headers.get(SITE_DATA_CLIENT_IP_HEADER)?.trim();
+  const address = forwarded && await presentsSiteProxySecret(request, env)
+    ? forwarded : request.headers.get("CF-Connecting-IP");
+  const key = clientAddressLimiterSubject(address) ?? "unknown";
   try {
     if (!env.OG_IMAGE_RATE_LIMIT) throw new Error("OG image rate-limit binding missing");
     const result = await env.OG_IMAGE_RATE_LIMIT.limit({ key });

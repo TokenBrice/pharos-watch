@@ -22,6 +22,8 @@ export function createWorkerEnv(overrides: Partial<Env> = {}): Env {
     OG_IMAGE_RATE_LIMIT: createRateLimit(),
     FEEDBACK_PREAUTH_RATE_LIMIT: createRateLimit(),
     SITE_API_SHARED_SECRET: "test-site-secret",
+    // The site-session gate fails closed; suites that are not about sessions observe.
+    SITE_SESSION_ENFORCEMENT: "observe",
     CF_VERSION_METADATA: {
       id: "test-worker-version",
       tag: "test",
