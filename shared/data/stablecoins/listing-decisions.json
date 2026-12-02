@@ -540,6 +540,7 @@
     "steakusdc-steakhouse-base": "stablecoin-variant",
     "gpyusdse-galaxy": "stablecoin-variant",
     "eusd-own": "core-stablecoin",
+    "alusdb-alchemix": "core-stablecoin",
     "usdcx-canton": "core-stablecoin",
     "wylds-hastra": "review-hold",
     "musd-mercadopago": "core-stablecoin",

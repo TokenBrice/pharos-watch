@@ -1,0 +1,340 @@
+{
+  "id": "alusdb-alchemix",
+  "mintAuthority": {
+    "mintPath": "user-collateralized-governed",
+    "authorityPosture": "unbounded-adverse",
+    "confidence": "manual-review",
+    "headline": "Borrowers mint against USDC vault collateral, but a three-of-seven Safe can also mint directly, authorize minters or upgrade the token with no timelock.",
+    "upgradeability": {
+      "model": "transparent-proxy",
+      "deploymentRefs": [
+        "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+      ],
+      "proxyAddresses": [
+        "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+        "0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a"
+      ],
+      "implementationAddresses": [
+        "0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2",
+        "0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e"
+      ],
+      "adminAddresses": [
+        "0x40876c6a3b02403ec0249468e58c1abdda6bafe4",
+        "0xb4db03a0da8c8d81c52d292fa77f6d923a41227d"
+      ],
+      "canChangeMintLogic": true,
+      "controlRef": "Alchemix V3 Base alUSDb token ProxyAdmin owner Safe",
+      "observedAt": "2026-12-02",
+      "observedBlock": 65076908,
+      "sources": [
+        {
+          "label": "Official Alchemix V3 Base contracts",
+          "url": "https://docs.alchemix.fi/dev/contracts/base"
+        },
+        {
+          "label": "Base alUSDb implementation exact-match verification",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+        },
+        {
+          "label": "Base AlchemistV3 implementation exact-match verification",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+        },
+        {
+          "label": "Base public RPC, pinned reads at block 65076908",
+          "url": "https://mainnet.base.org"
+        }
+      ]
+    },
+    "summary": "alUSDb is native only on Base. Ordinary issuance is borrower debt minted by the V3 Alchemist against USDC-denominated MYT collateral. The token and the Alchemist are transparent proxies whose ProxyAdmins are owned by one 3-of-7 Safe with no modules, guard or timelock. The same Safe holds the token's ADMIN_ROLE and SENTINEL_ROLE and is itself a whitelisted minter with no per-minter limit, so it can mint directly, whitelist further minters or replace mint logic. Role membership beyond the named addresses was not enumerated from logs.",
+    "controls": [
+      {
+        "label": "Alchemix V3 Base alUSDb Alchemist",
+        "role": "direct-minter",
+        "authorityType": "contract",
+        "directMintAbility": "cap-limited",
+        "chain": "base",
+        "address": "0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a",
+        "deploymentRefs": [
+          "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+        ],
+        "canRaiseCap": false,
+        "observedAt": "2026-12-02",
+        "observedBlock": 65076908,
+        "capDescription": "The token whitelist entry for the Alchemist is true and it has no per-minter limit. The Alchemist mints borrower-requested debt only against USDC-denominated MYT collateral at a minimum collateralization of 1.111, under an admin-raiseable depositCap; it is an upgradeable proxy.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), the Alchemist's debtToken() returned alUSDb 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f, myt() returned 0xb8befe5a6941ca4022a52042075ff269c3c67467 and transmuter() returned 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba. Token whitelisted(this Alchemist) is true and paused(this Alchemist) false; mintingMaxLimitOf(this Alchemist) is 0, which the token treats as no per-minter limit. depositCap is 10000000000000000000000000 raw MYT-share units, minimumCollateralization is 1111111111111111111 at 1e18 scale, totalDebt is 1870541052397777711538849 and totalSyntheticsIssued 1870545756103449448151532 raw 18-decimal alUSDb units against token totalSupply 1870555756103449448151532. The implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e is an exact-match verified AlchemistV3 whose borrower mint path enforces collateralized debt and whose admin can raise depositCap; this is not an immutable economic supply cap. The proxy upgrade controller is recorded separately.",
+        "sources": [
+          {
+            "label": "Official Alchemix V3 Base contracts",
+            "url": "https://docs.alchemix.fi/dev/contracts/base"
+          },
+          {
+            "label": "Base AlchemistV3 implementation exact-match verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+          },
+          {
+            "label": "Alchemix token base source, AlchemicTokenV2Base (pinned)",
+            "url": "https://github.com/alchemix-finance/v2-foundry/blob/8915ef7b1714c16f9e260a4ef41c5f254d5b7f58/src/AlchemicTokenV2Base.sol"
+          },
+          {
+            "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          }
+        ]
+      },
+      {
+        "label": "Alchemix V3 Base admin Safe (whitelisted alUSDb minter)",
+        "role": "direct-minter",
+        "authorityType": "safe",
+        "directMintAbility": "direct",
+        "chain": "base",
+        "address": "0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401",
+        "deploymentRefs": [
+          "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+        ],
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf0daaa720286868c8c7b235f450429c197cd579b",
+            "0x22d77fc3b7e87bfd6d8ca57071cbfc71e8da5213",
+            "0xf2a980f072b14cf1b9b464f37fd5a95390f1064d",
+            "0xffaa3cda4f169d33291dd9ddbea8578d1398430e",
+            "0xf872703f1c8f93fa186869bac83bac5a0c87c3c8",
+            "0x5788f90196954a272347aee78c3b3f86f548d0a9",
+            "0xb9f256128aef64459ce9558826f6466bc010b687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
+          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
+          "version": "1.3.0",
+          "observedBlock": 65076908,
+          "observedAt": "2026-12-02",
+          "source": "onchain"
+        },
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-02",
+        "observedBlock": 65076908,
+        "capDescription": "The Safe is itself a whitelisted minter with no per-minter limit, so three of seven signers can mint alUSDb directly without collateral and without a timelock.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), token whitelisted(0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401) is true, paused is false and mintingMaxLimitOf is 0 (no limit). The pinned deployment script whitelisted the Safe, minted it 10 alUSDb and did not remove the whitelist entry; the Safe held 50.19 alUSDb at the pinned block. getThreshold() returned 3 with the seven listed owners, getModulesPaginated returned no modules, the guard slot was zero and VERSION() returned 1.3.0. No on-chain mint by the Safe beyond the 10 alUSDb deployment mint is implied by totalSupply minus totalSyntheticsIssued, which equals exactly 10 alUSDb.",
+        "sources": [
+          {
+            "label": "alUSDb deployment script (pinned)",
+            "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/script/DeployV3BaseAlUSDb.s.sol"
+          },
+          {
+            "label": "Alchemix token base source, AlchemicTokenV2Base (pinned)",
+            "url": "https://github.com/alchemix-finance/v2-foundry/blob/8915ef7b1714c16f9e260a4ef41c5f254d5b7f58/src/AlchemicTokenV2Base.sol"
+          },
+          {
+            "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Alchemix V3 Base admin Safe on BaseScan",
+            "url": "https://basescan.org/address/0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401"
+          }
+        ]
+      },
+      {
+        "label": "Alchemix V3 Base alUSDb ADMIN_ROLE Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "can-authorize",
+        "chain": "base",
+        "address": "0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401",
+        "deploymentRefs": [
+          "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+        ],
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf0daaa720286868c8c7b235f450429c197cd579b",
+            "0x22d77fc3b7e87bfd6d8ca57071cbfc71e8da5213",
+            "0xf2a980f072b14cf1b9b464f37fd5a95390f1064d",
+            "0xffaa3cda4f169d33291dd9ddbea8578d1398430e",
+            "0xf872703f1c8f93fa186869bac83bac5a0c87c3c8",
+            "0x5788f90196954a272347aee78c3b3f86f548d0a9",
+            "0xb9f256128aef64459ce9558826f6466bc010b687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
+          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
+          "version": "1.3.0",
+          "observedBlock": 65076908,
+          "observedAt": "2026-12-02",
+          "source": "onchain"
+        },
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-02",
+        "observedBlock": 65076908,
+        "capDescription": "ADMIN_ROLE can whitelist any address as a minter through setWhitelist and set or clear per-minter limits through setLimits, with no timelock. SENTINEL_ROLE, held by the same Safe, can only pause minters.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), hasRole(keccak256('ADMIN'), Safe) and hasRole(keccak256('SENTINEL'), Safe) are true and owner() returns the Safe. The deployer 0xf456a36b04b0951cd19d6d8aa0c0b3b0a07f9ff2 holds neither role and is not whitelisted; the Alchemist and Transmuter hold neither role. Role membership was checked for these named addresses only, not enumerated from RoleGranted logs, so other ADMIN_ROLE members are not excluded by this review.",
+        "sources": [
+          {
+            "label": "alUSDb token source, CrossChainCanonicalAlchemicTokenV3 (pinned)",
+            "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/AlTokenV3.sol"
+          },
+          {
+            "label": "Alchemix token base source, AlchemicTokenV2Base (pinned)",
+            "url": "https://github.com/alchemix-finance/v2-foundry/blob/8915ef7b1714c16f9e260a4ef41c5f254d5b7f58/src/AlchemicTokenV2Base.sol"
+          },
+          {
+            "label": "Base alUSDb implementation exact-match verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+          },
+          {
+            "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          }
+        ]
+      },
+      {
+        "label": "Alchemix V3 Base alUSDb token ProxyAdmin owner Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "chain": "base",
+        "address": "0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401",
+        "deploymentRefs": [
+          "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+        ],
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf0daaa720286868c8c7b235f450429c197cd579b",
+            "0x22d77fc3b7e87bfd6d8ca57071cbfc71e8da5213",
+            "0xf2a980f072b14cf1b9b464f37fd5a95390f1064d",
+            "0xffaa3cda4f169d33291dd9ddbea8578d1398430e",
+            "0xf872703f1c8f93fa186869bac83bac5a0c87c3c8",
+            "0x5788f90196954a272347aee78c3b3f86f548d0a9",
+            "0xb9f256128aef64459ce9558826f6466bc010b687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
+          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
+          "version": "1.3.0",
+          "observedBlock": 65076908,
+          "observedAt": "2026-12-02",
+          "source": "onchain"
+        },
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-02",
+        "observedBlock": 65076908,
+        "capDescription": "The Safe owns the token's ProxyAdmin and can replace the token implementation, including its mint logic, with no timelock.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), EIP-1967 slots of alUSDb 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f resolve implementation 0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2 and ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4; ProxyAdmin.owner() returns the 3-of-7 Safe.",
+        "sources": [
+          {
+            "label": "Base alUSDb implementation exact-match verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+          },
+          {
+            "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          }
+        ]
+      },
+      {
+        "label": "Alchemix V3 Base Alchemist ProxyAdmin owner Safe",
+        "role": "proxy-admin",
+        "authorityType": "safe",
+        "directMintAbility": "upgrade-only",
+        "chain": "base",
+        "address": "0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401",
+        "deploymentRefs": [
+          "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+        ],
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf0daaa720286868c8c7b235f450429c197cd579b",
+            "0x22d77fc3b7e87bfd6d8ca57071cbfc71e8da5213",
+            "0xf2a980f072b14cf1b9b464f37fd5a95390f1064d",
+            "0xffaa3cda4f169d33291dd9ddbea8578d1398430e",
+            "0xf872703f1c8f93fa186869bac83bac5a0c87c3c8",
+            "0x5788f90196954a272347aee78c3b3f86f548d0a9",
+            "0xb9f256128aef64459ce9558826f6466bc010b687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
+          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
+          "version": "1.3.0",
+          "observedBlock": 65076908,
+          "observedAt": "2026-12-02",
+          "source": "onchain"
+        },
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-02",
+        "observedBlock": 65076908,
+        "capDescription": "The Safe owns the Alchemist ProxyAdmin and is the Alchemist admin; it can replace mint-critical logic and raise depositCap. The collateral and deposit caps of the current implementation do not limit replacement logic.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), EIP-1967 slots of the Alchemist 0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a resolve implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e and ProxyAdmin 0xb4db03a0da8c8d81c52d292fa77f6d923a41227d; ProxyAdmin.owner() and the Alchemist's admin() both return the 3-of-7 Safe. The Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba and the MYT vault 0xb8befe5a6941ca4022a52042075ff269c3c67467 have zero EIP-1967 implementation and admin slots; the Transmuter's admin() and the vault's owner() return the same Safe.",
+        "sources": [
+          {
+            "label": "Base AlchemistV3 implementation exact-match verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+          },
+          {
+            "label": "Official Alchemix V3 Base contracts",
+            "url": "https://docs.alchemix.fi/dev/contracts/base"
+          },
+          {
+            "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          }
+        ]
+      }
+    ],
+    "economicCapSemantics": "unbounded",
+    "reconciliation": "not-applicable",
+    "supervision": "none",
+    "review": {
+      "evidence": "Single-chain census at Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206): token and Alchemist EIP-1967 implementations and ProxyAdmins, ProxyAdmin owners, token owner(), ADMIN_ROLE and SENTINEL_ROLE membership and whitelist, pause and per-minter limit state for the Safe, Alchemist, Transmuter and deployer, Alchemist admin, debt token, MYT, Transmuter, depositCap and collateralization, and Safe owners, threshold, modules, guard and version. The Alchemist and the Safe are the only whitelisted minters among the addresses checked; whitelist and role membership were read for named addresses and not enumerated from event logs, so other authorized addresses are not excluded. Token and Alchemist implementations are exact-match verified on Sourcify. Submitted by an Alchemix contributor; the reads are reproducible from the pinned block but have not been independently reproduced by Pharos.",
+      "reviewer": "Alchemix contributor submission (t0rbik, issue #2495); issuer-affiliated",
+      "reviewedAt": "2026-12-02",
+      "sources": [
+        {
+          "label": "Official Alchemix V3 Base contracts",
+          "url": "https://docs.alchemix.fi/dev/contracts/base"
+        },
+        {
+          "label": "alUSDb token source, CrossChainCanonicalAlchemicTokenV3 (pinned)",
+          "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/AlTokenV3.sol"
+        },
+        {
+          "label": "Alchemix token base source, AlchemicTokenV2Base (pinned)",
+          "url": "https://github.com/alchemix-finance/v2-foundry/blob/8915ef7b1714c16f9e260a4ef41c5f254d5b7f58/src/AlchemicTokenV2Base.sol"
+        },
+        {
+          "label": "alUSDb deployment script (pinned)",
+          "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/script/DeployV3BaseAlUSDb.s.sol"
+        },
+        {
+          "label": "Base alUSDb implementation exact-match verification",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+        },
+        {
+          "label": "Base AlchemistV3 implementation exact-match verification",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+        },
+        {
+          "label": "Base public RPC, pinned reads at block 65076908",
+          "url": "https://mainnet.base.org"
+        }
+      ]
+    }
+  }
+}

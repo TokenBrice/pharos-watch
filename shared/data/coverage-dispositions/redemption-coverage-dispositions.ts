@@ -59,6 +59,24 @@ function reviewedOn(
  */
 export const REVIEWED_REDEMPTION_COVERAGE_DISPOSITIONS: readonly ReviewedRedemptionCoverageDisposition[] = [
   {
+    id: "alusdb-alchemix",
+    disposition: "defer",
+    reasonCode: "capacity-unpublished",
+    blocker:
+      "The V3 Transmuter pays out MYT vault shares after a fixed term, a receipt route Pharos does not model yet; no exact-route capacity reader exists.",
+    rationale:
+      "At Base block 65076908 the Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba is the Alchemist's transmuter(), reports timeToTransmute 12096000 (blocks) and exitFee 100 (1% at the 10000 basis-point scale), and held 523,083.75 alUSDb staked. Holders stake alUSDb and receive USDC-denominated MYT shares at face value once vested, subject to bad-debt haircuts and strategy liquidity. This is the same V3 route the alusd-alchemix queue-redeem entry notes as not modelled; borrower repayment at face value is not a holder route. Issuer-affiliated submission (issue #2495).",
+    evidenceNeeded:
+      "A reviewed model for the V3 MYT-receipt route: vesting term and its unit, early-exit fee scale, current claimable capacity and MYT-to-USDC exit liquidity.",
+    evidenceUrls: [
+      "https://docs.alchemix.fi/dev/contracts/base",
+      "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol",
+    ],
+    reviewer: "Alchemix contributor submission (t0rbik, issue #2495)",
+    reviewedDate: "2026-12-02",
+    allowedRouteFamilyIfProven: "queue-redeem",
+  },
+  {
     id: "usdplus-streamflow",
     disposition: "needs-research",
     reasonCode: "issuer-terms-missing",
