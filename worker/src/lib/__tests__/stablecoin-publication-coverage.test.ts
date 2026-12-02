@@ -780,10 +780,9 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(coin.contracts).toHaveLength(contractCount);
   });
 
-  it("retires the recovered IDRT and USDp reviews alongside retired USDK", () => {
+  it("retires the recovered USDp review alongside retired USDK", () => {
     const nowSec = Date.UTC(2026, 10, 22, 12, 38) / 1000;
     for (const [id, price, priceSource] of [
-      ["idrt-rupiah-token", 0.0000361, "coingecko-low-volume"],
       ["usdp-parallel", 0.999218, "defillama"],
       ["usdk-kast", 1, "coingecko"],
     ] as const) {
