@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { _resetJwksCache, verifyAccessJwt } from "../cloudflare-access-jwt";
+import { _resetJwksCache, verifyAccessJwt, verifyAccessJwtClaims } from "../cloudflare-access-jwt";
 
 const TEAM_DOMAIN = "pharos-test";
 const AUDIENCE = "admin-audience";
@@ -80,5 +80,16 @@ describe("verifyAccessJwt", () => {
     const token = await signToken(validClaims(overrides));
 
     await expect(verifyAccessJwt({ token, aud: AUDIENCE, teamDomain: TEAM_DOMAIN })).resolves.toBe(false);
+  });
+
+  it("returns normalized identity claims for user and service tokens, and null when unverified", async () => {
+    const claims = async (overrides: Record<string, unknown>) =>
+      verifyAccessJwtClaims({ token: await signToken(validClaims(overrides)), aud: AUDIENCE, teamDomain: TEAM_DOMAIN });
+
+    await expect(claims({ email: " Operator@Example.com " }))
+      .resolves.toEqual({ email: "operator@example.com", sub: "operator-1", commonName: null });
+    await expect(claims({ email: undefined, sub: "", common_name: "client.access" }))
+      .resolves.toEqual({ email: null, sub: null, commonName: "client.access" });
+    await expect(claims({ aud: "other-audience" })).resolves.toBeNull();
   });
 });

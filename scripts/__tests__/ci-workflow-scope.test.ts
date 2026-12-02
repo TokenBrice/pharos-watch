@@ -255,6 +255,25 @@ describe("CI workflow scope", () => {
     expect(steps.find((step) => step.uses?.startsWith("actions/upload-artifact@"))?.with?.path).toContain("${{ env.MAP_OUT_DIR }}/latest.webp");
   });
 
+  it("gates every dispatchable secret-reading job on main", () => {
+    // deploy-cloudflare's plan job refuses non-main refs before any credentialed job.
+    for (const name of readdirSync(resolve(process.cwd(), ".github/workflows")).filter((file) => file.endsWith(".yml") && file !== "deploy-cloudflare.yml")) {
+      const workflow = readWorkflow(name);
+      if (!Object.hasOwn(workflow.on ?? {}, "workflow_dispatch")) continue;
+      for (const [id, job] of Object.entries(workflow.jobs as Record<string, WorkflowJob>)) {
+        if (/\bsecrets\.[A-Z]/.test(JSON.stringify(job))) expect(job.if, `${name}:${id}`).toContain("github.ref == 'refs/heads/main'");
+      }
+    }
+  });
+
+  it("adopts a title-matched tracking issue only when the bot opened it", () => {
+    for (const name of ["post-deploy-first-execution", "cron-liveness", "agent-maintenance-candidates", "curation-expiry-sweep", "hypercore-usdc-cross-check", "worker-memory-monitor"]) {
+      const lookups = readRepoFile(`.github/workflows/${name}.yml`).split("\n").filter((line) => line.includes(".title == "));
+      expect(lookups.length, name).toBeGreaterThan(0);
+      for (const line of lookups) expect(line, name).toMatch(/\.user\.login == "github-actions\[bot\]"|\.author\.login == "app\/github-actions"/);
+    }
+  });
+
   it("replays scenarios under the resolved compatible evaluator checkout without credentials", () => {
     const steps = readWorkflow("dependency-scenarios-refresh.yml").jobs.scenarios.steps as WorkflowStep[];
     const index = (predicate: (step: WorkflowStep) => boolean) => {
@@ -913,6 +932,7 @@ it("admits hosted protocol mechanism refresh only for explicit Falcon dispatches
     description: "Protocol API asset to capture", required: true, type: "choice", options: ["usdf-falcon"],
   } } } });
   expect(workflow.jobs.refresh.if).toBe("${{ github.ref == 'refs/heads/main' }}");
+  expect(workflow.jobs.refresh["runs-on"]).toBe("ubuntu-latest");
   expect(workflow.jobs.refresh.strategy.matrix).toEqual({ asset: ["${{ inputs.asset }}"] });
   expect(workflow.jobs.refresh.steps[0].uses).toMatch(/^actions\/checkout@[0-9a-f]{40}$/);
   expect(workflow.jobs.refresh.steps[0].with["persist-credentials"]).toBe(false);
@@ -1064,8 +1084,22 @@ describe("Cloudflare deployment credential scope", () => {
     expect(holders).toEqual(consumers);
     for (const { env, step } of effective) {
       if (!consumers.includes(step.name ?? "")) continue;
-      expect([env.CLOUDFLARE_API_TOKEN, env.CLOUDFLARE_ACCOUNT_ID]).toEqual(["${{ secrets.CLOUDFLARE_API_TOKEN }}", "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"]);
+      const token = jobName === "monitor" ? "CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN" : "CLOUDFLARE_API_TOKEN";
+      expect([env.CLOUDFLARE_API_TOKEN, env.CLOUDFLARE_ACCOUNT_ID]).toEqual([`\${{ secrets.${token} }}`, "${{ secrets.CLOUDFLARE_ACCOUNT_ID }}"]);
     }
+  });
+
+  it("reads the deploy token directly only in production-environment jobs", () => {
+    const fallback = /^\$\{\{ secrets\.CLOUDFLARE_(?:MONITOR|D1_WRITE)_API_TOKEN \|\| secrets\.CLOUDFLARE_API_TOKEN \}\}$/;
+    for (const name of readdirSync(resolve(process.cwd(), ".github/workflows")).filter((file) => file.endsWith(".yml"))) {
+      for (const [id, job] of Object.entries(readWorkflow(name).jobs as Record<string, { environment?: unknown; steps?: Step[] }>)) {
+        const production = [job.environment, (job.environment as { name?: string } | undefined)?.name].includes("production");
+        for (const token of (job.steps ?? []).map((step) => step.env?.CLOUDFLARE_API_TOKEN)) {
+          if (!production && token?.includes("secrets.CLOUDFLARE_API_TOKEN")) expect(token, `${name}:${id}`).toMatch(fallback);
+        }
+      }
+    }
+    expect(readWorkflow("dependency-scenarios-refresh.yml").jobs.scenarios.environment).toBe("production");
   });
 
   it("gates post-deploy first-execution monitor on main and confines its tokens", () => {

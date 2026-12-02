@@ -1,6 +1,12 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { OPS_API_HOSTNAME, SITE_API_HOSTNAME } from "@shared/lib/runtime-origins";
-import { verifyAccessJwt } from "@shared/lib/cloudflare-access-jwt";
+import {
+  normalizeVerifiedEmail,
+  verifyAccessJwt,
+  verifyAccessJwtClaims,
+  type VerifiedAccessJwtClaims,
+} from "@shared/lib/cloudflare-access-jwt";
+import { MUTATING_METHODS } from "@shared/lib/admin-gate";
 import { errorResponse } from "./api-response";
 
 /** Env fields relevant to admin auth — avoids importing the full Env type. */
@@ -8,6 +14,13 @@ export interface AdminAuthEnv {
   CF_ACCESS_OPS_API_AUD?: string;
   CF_ACCESS_TEAM_DOMAIN?: string;
 }
+
+export interface OpsApiAccessEnv extends AdminAuthEnv {
+  CF_ACCESS_OPS_UI_PROXY_CLIENT_ID?: string;
+  CF_ACCESS_OPS_READ_ONLY_CLIENT_IDS?: string;
+}
+
+const ACCESS_ACTOR_HEADER = "Cf-Access-Authenticated-User-Email";
 
 export interface SiteProxyAuthEnv {
   SITE_API_SHARED_SECRET?: string;
@@ -45,6 +58,20 @@ function isSiteApiRequest(request: Request | undefined): boolean {
   }
 }
 
+function getOpsApiAccessJwtOptions(request: Request | undefined, env?: AdminAuthEnv) {
+  if (!isAccessProtectedAdminHost(request)) return null;
+
+  const accessJwt = request?.headers.get("Cf-Access-Jwt-Assertion")?.trim();
+  if (!accessJwt || !env?.CF_ACCESS_OPS_API_AUD || !env.CF_ACCESS_TEAM_DOMAIN) return null;
+
+  return {
+    token: accessJwt,
+    aud: env.CF_ACCESS_OPS_API_AUD,
+    teamDomain: env.CF_ACCESS_TEAM_DOMAIN,
+    expectedType: "app" as const,
+  };
+}
+
 /**
  * Validates ops-api admin requests via CF Access JWT verification.
  *
@@ -60,16 +87,56 @@ async function hasOpsApiAccessSignal(
   request: Request | undefined,
   env?: AdminAuthEnv,
 ): Promise<boolean> {
-  if (!isAccessProtectedAdminHost(request)) return false;
+  const options = getOpsApiAccessJwtOptions(request, env);
+  return options ? verifyAccessJwt(options) : false;
+}
 
-  const accessJwt = request?.headers.get("Cf-Access-Jwt-Assertion")?.trim();
-  if (!accessJwt || !env?.CF_ACCESS_OPS_API_AUD || !env.CF_ACCESS_TEAM_DOMAIN) return false;
+/**
+ * Human tokens name their own email. Service tokens carry only their client
+ * ID, so a forwarded email is believed only from the configured Pages proxy
+ * token, which sets it after verifying the operator's UI JWT; without that
+ * setting the forwarded email stays visibly unverified.
+ */
+function deriveOpsApiActor(
+  claims: VerifiedAccessJwtClaims,
+  forwardedEmail: string | null,
+  uiProxyClientId: string | undefined,
+): string | null {
+  if (claims.email) return claims.email;
+  if (!claims.commonName) return null;
+  const service = `service:${claims.commonName}`;
+  const email = normalizeVerifiedEmail(forwardedEmail);
+  const proxyClientId = uiProxyClientId?.trim();
+  if (proxyClientId) return claims.commonName === proxyClientId && email ? email : service;
+  return email ? `${email} via ${service}` : service;
+}
 
-  return verifyAccessJwt({
-    token: accessJwt,
-    aud: env.CF_ACCESS_OPS_API_AUD,
-    teamDomain: env.CF_ACCESS_TEAM_DOMAIN,
-  });
+/**
+ * Pins the audit actor header of an ops-api request to its verified Access
+ * identity (removing it when no valid JWT is present), so every audit writer
+ * reads a trusted value, and refuses mutations from read-only service tokens
+ * before routing. Other hosts pass through unchanged.
+ */
+export async function applyOpsApiAccessActor(request: Request, env: OpsApiAccessEnv): Promise<Request | Response> {
+  if (!isOpsApiRequest(request)) return request;
+  const options = getOpsApiAccessJwtOptions(request, env);
+  const claims = options ? await verifyAccessJwtClaims(options) : null;
+  const readOnlyClientIds = (env.CF_ACCESS_OPS_READ_ONLY_CLIENT_IDS ?? "").split(",").map((id) => id.trim());
+  if (
+    claims?.commonName
+    && MUTATING_METHODS.has(request.method.toUpperCase())
+    && readOnlyClientIds.includes(claims.commonName)
+  ) {
+    return errorResponse(403, "Read-only Access service token; refusing mutation.", { noStore: true });
+  }
+
+  const actor = claims
+    ? deriveOpsApiActor(claims, request.headers.get(ACCESS_ACTOR_HEADER), env.CF_ACCESS_OPS_UI_PROXY_CLIENT_ID)
+    : null;
+  const headers = new Headers(request.headers);
+  if (actor) headers.set(ACCESS_ACTOR_HEADER, actor);
+  else headers.delete(ACCESS_ACTOR_HEADER);
+  return new Request(request, { headers });
 }
 
 export async function hasValidAdminCredential(

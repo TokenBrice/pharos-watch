@@ -70,7 +70,9 @@ export default function PrivacyPage() {
           <p>
             When an operator sends a partner or commercial API key pickup email, Pharos stores the recipient’s email,
             key configuration, delivery metadata, and a SHA-256 hash of the pickup code in a private delivery record.
-            The record never contains the plaintext pickup code or the API key.
+            The record never contains the plaintext pickup code or the API key. When a code is redeemed, Pharos sends
+            a confirmation email to the same address, and the operator audit log keeps the delivery ID, key name and
+            the recipient’s email domain, never the full address.
           </p>
           <p>
             The homepage saves a compact copy of public market, stability-index and incident evidence in
@@ -278,7 +280,10 @@ export default function PrivacyPage() {
             site data is cleared. Unread Picker KV snapshots expire after 90 days; the first successful read extends
             retention to five years because they are content-addressed analytical records rather than user-account records.
           </p>
-          <p>Pickup codes expire after seven days. The delivery records are pruned 30 days after the code expires.</p>
+          <p>
+            Pickup codes expire after seven days for a new key and 72 hours for a replacement key. The delivery
+            records are pruned 30 days after the code expires; operator audit entries are kept.
+          </p>
         </section>
 
         <section className="space-y-2">

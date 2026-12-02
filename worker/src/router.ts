@@ -1,5 +1,6 @@
 import {
   getEndpointAllowedMethods,
+  isAdminPath,
   validateAllowedEndpointMethods,
   type EndpointDefinition,
   type EndpointMethodValidationError,
@@ -111,6 +112,12 @@ export function route(
     return Promise.resolve(
       methodNotAllowedResponse(resolvedRoute.methodValidation.message, resolvedRoute.methodValidation.allowedMethods),
     );
+  }
+
+  // Backstop for the handler-level admin checks: `trustedAdmin` is the dispatch
+  // gate's verified Access verdict or an in-process trusted call.
+  if (routeCtx.trustedAdmin !== true && isAdminPath(path)) {
+    return Promise.resolve(errorResponse(401, "Unauthorized", { noStore: true }));
   }
 
   return handleRouteWithErrorBoundary(routeCtx, resolvedRoute.routeMatch, path);

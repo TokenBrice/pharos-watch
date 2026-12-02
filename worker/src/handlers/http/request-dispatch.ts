@@ -9,6 +9,7 @@ import {
   isApiKeyRequestAttributionDisabled,
   isRequestSourceAttributionDisabled,
 } from "./request-source";
+import { applyOpsApiAccessActor } from "../../lib/auth";
 import { addCorsHeaders, handleCorsPreflight, resolveCorsOrigin } from "./cors";
 import { buildRouteContext } from "./context";
 import { EDGE_CACHE_NAMESPACE, createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "./edge-cache";
@@ -82,7 +83,9 @@ export async function handleHttpRequestImpl(
   if (telegramIngressGate.response) {
     return addCorsHeaders(telegramIngressGate.response, origin);
   }
-  const routedRequest = telegramIngressGate.request;
+  const opsAccess = await applyOpsApiAccessActor(telegramIngressGate.request, env);
+  if (opsAccess instanceof Response) return addCorsHeaders(opsAccess, origin);
+  const routedRequest = opsAccess;
   const edgeCache = createEdgeCacheContext(routedRequest, url);
   let cached: Response | null = null;
   let edgeCacheProbed = false;

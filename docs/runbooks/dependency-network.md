@@ -84,7 +84,7 @@ For an authorized production refresh, dispatch the workflow on `main`:
 gh workflow run dependency-scenarios-refresh.yml --ref main
 ```
 
-The workflow uses existing `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for D1 access. Plan captures the accepted publication directly from D1; it needs no `PHAROS_API_KEY`. These are existing secret-inventory entries, not credentials to add for this lane. To reproduce its stages from the repository root, use an ignored output directory:
+The workflow job runs in the protected `production` environment and uses `CLOUDFLARE_D1_WRITE_API_TOKEN` (account D1: Edit only; it falls back to `CLOUDFLARE_API_TOKEN` until provisioned) and `CLOUDFLARE_ACCOUNT_ID` for D1 access. Plan captures the accepted publication directly from D1; it needs no `PHAROS_API_KEY`. To reproduce its stages from the repository root, use an ignored output directory:
 
 For local read-only D1 exports, a valid Wrangler OAuth session can be used with `CLOUDFLARE_API_TOKEN` unset if the token in `.env.local` lacks D1 scope. Never print credentials or substitute an invented token.
 

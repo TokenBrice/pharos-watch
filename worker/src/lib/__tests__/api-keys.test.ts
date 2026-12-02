@@ -429,8 +429,12 @@ describe("api key helpers", () => {
 
     await recordApiKeyUsage(db, key, "/api/stablecoins", 1_000);
     await recordApiKeyUsage(db, key, "/api/stablecoins", 1_001);
+    // Stored routes are the bounded registry identities, never caller-chosen paths.
+    await recordApiKeyUsage(db, { ...key, id: 13 }, "/api/stablecoin/usdc-circle", 1_000);
+    await recordApiKeyUsage(db, { ...key, id: 14 }, "/api/<b>forged</b>/text", 1_000);
 
-    expect(db.getHistory().filter((entry) => entry.sql.includes("UPDATE api_keys SET last_used_at"))).toHaveLength(1);
+    expect(db.getHistory().filter((entry) => entry.sql.includes("UPDATE api_keys SET last_used_at")).map((entry) => entry.binds[1]))
+      .toEqual(["/api/stablecoins", "/api/stablecoin/:id", "/api/*"]);
   });
 
   it("does not throttle later last-used writes after a failed metadata update", async () => {

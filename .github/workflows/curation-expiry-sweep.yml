@@ -21,7 +21,7 @@ permissions:
 jobs:
   sweep:
     # Main-only before checkout or credential use: a feature-branch dispatch
-    # would otherwise run branch code with the deploy-scoped Cloudflare token.
+    # would otherwise run branch code with the repository Cloudflare token.
     if: ${{ github.ref == 'refs/heads/main' }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -38,7 +38,7 @@ jobs:
       - name: Export and normalize the production compiler input
         id: capture
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         shell: bash
         run: |
@@ -359,7 +359,7 @@ jobs:
           assert path.stat().st_size <= limit
           PY
 
-          issue_number=$(gh issue list --state open --search 'in:title "Safety Score curation expiry sweep"' --json number,title --jq '.[] | select(.title == "Safety Score curation expiry sweep") | .number' | head -1)
+          issue_number=$(gh issue list --state open --search 'in:title "Safety Score curation expiry sweep" author:app/github-actions' --json number,title,author,body --jq '.[] | select(.title == "Safety Score curation expiry sweep" and .author.login == "app/github-actions" and (.body | contains("<!-- curation-expiry-sweep -->"))) | .number' | head -1)
           if [ -n "$issue_number" ]; then
             gh issue edit "$issue_number" --body-file "$body"
           else

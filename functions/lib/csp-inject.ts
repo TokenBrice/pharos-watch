@@ -14,7 +14,7 @@ import { isHtmlResponse } from "./proxy-utils";
 
 export interface InjectHtmlCspOptions {
   method: string;
-  cspOptions?: { telegramMiniApp?: boolean };
+  cspOptions?: { telegramMiniApp?: boolean; operatorHost?: boolean };
   /** Apply handler-specific header mutations (e.g. Vary) before the body is rewritten. */
   mutateHeaders?: (headers: Headers) => void;
 }

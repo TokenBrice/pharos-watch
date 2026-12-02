@@ -363,6 +363,7 @@ describe("deployment-resolver", () => {
     for (const [input, expected] of [
       ["eth", "ethereum"], ["1", "ethereum"], ["eip155:8453", "base"], ["OP Mainnet", "optimism"],
       ["Kaia", "klaytn"], ["sol", "solana"], ["trx", "tron"], ["not-a-real-chain", null], ["01", null],
+      ["constructor", null], ["__proto__", null],
     ] as const) expect(resolveDeploymentChainId(input)).toBe(expected);
   });
 

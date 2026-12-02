@@ -1,5 +1,6 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { API_KEY_MIN_RATE_LIMIT_PER_MINUTE, API_KEY_MONTHLY_QUOTA_EFFECTIVE_SEC } from "@shared/lib/ops-limits";
+import { resolveApiRequestRouteMetric } from "@shared/lib/request-attribution";
 import {
   API_KEY_RATE_LIMIT_PRUNE_WINDOW_MULTIPLIER,
   API_KEY_MONTHLY_USAGE_READ_FAILURE_TTL_SEC,
@@ -206,13 +207,15 @@ export function checkIsolateLocalApiKeyRateLimit(
 export async function recordApiKeyUsage(
   db: ApiKeyDb,
   key: AuthenticatedApiKey,
-  routePath: string,
+  pathname: string,
   nowSec = getNowSec(),
 ): Promise<void> {
   if (!shouldRecordApiKeyUsage(key.id, nowSec)) {
     return;
   }
 
+  // Store the bounded registry route used by request metrics, never caller text.
+  const routePath = resolveApiRequestRouteMetric(pathname)?.routePath ?? "/api/*";
   await db.prepare(
     "UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?",
   )

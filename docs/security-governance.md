@@ -91,6 +91,8 @@ Keep `style-src 'unsafe-inline'` unless the Tailwind/Next style emission path is
 
 Route-specific exception: `/pharoswatchbot/app/` is the Telegram Mini App surface. `shared/lib/site-csp.ts` permits `'self' https://telegram.org https://challenges.cloudflare.com` plus the per-request nonce in runtime HTML, drops Google Analytics script/image/connect origins, and sets `frame-ancestors https://telegram.org https://*.telegram.org`. Its static fallback has no nonce. Do not broaden that exception to other pages.
 
+Operator host: HTML the middleware serves on the ops UI origin (`OPS_UI_ORIGIN`, default `ops.pharos.watch`) drops the Google Tag Manager/Analytics script, image and connect origins, because analytics never loads there (`src/lib/analytics.ts`). Turnstile stays allowed since the ops host issues site sessions. The public-site policy and the static `public/_headers` fallback are unchanged.
+
 All variants (runtime nonce, static fallback, Mini App and ops asset responses) allow only `https://challenges.cloudflare.com` for Turnstile scripts and frames; the shared builder owns both directives.
 
 ## Browser session gate

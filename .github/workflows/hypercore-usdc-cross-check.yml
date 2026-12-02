@@ -53,7 +53,7 @@ jobs:
           case "$status" in healthy|divergence) ;; *) exit 1 ;; esac
           title='HyperCore USDC cross-check divergence'
           body="$RUNNER_TEMP/hypercore-usdc.md"
-          issue_number=$(gh issue list --state open --limit 100 --search 'in:title "HyperCore USDC cross-check divergence"' --json number,title --jq '[.[] | select(.title == "HyperCore USDC cross-check divergence")][0].number // empty')
+          issue_number=$(gh issue list --state open --limit 100 --search 'in:title "HyperCore USDC cross-check divergence" author:app/github-actions' --json number,title,author --jq '[.[] | select(.title == "HyperCore USDC cross-check divergence" and .author.login == "app/github-actions")][0].number // empty')
           if [[ "$status" == 'divergence' ]]; then
             if [[ -n "$issue_number" ]]; then
               gh issue edit "$issue_number" --add-label 'ops:followup' --body-file "$body"

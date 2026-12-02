@@ -7,9 +7,11 @@ import {
 } from "@shared/lib/markdown-route-policy";
 import { cloneResponse } from "@shared/lib/http-response";
 import { injectHtmlCsp } from "./lib/csp-inject";
+import { resolveOpsUiOrigin } from "./lib/ops-origin";
 
 interface MiddlewareEnv {
   ASSETS?: { fetch: typeof fetch };
+  OPS_UI_ORIGIN?: string;
 }
 
 interface MiddlewareContext {
@@ -19,6 +21,15 @@ interface MiddlewareContext {
 }
 
 const PASSTHROUGH_PREFIXES = ["/_site-data/", "/_next/"] as const;
+// What the ops host still serves (each path and its descendants): operator
+// workspaces, the admin proxy, the status page and the release marker the
+// admin history reads. Passthrough prefixes and public/_routes.json exclusions
+// (fonts, icons, logos) never reach this check.
+const OPERATOR_HOST_PATHS = ["/admin", "/admin-api", "/api/admin", "/status", "/__pharos_release.json", "/cdn-cgi"] as const;
+
+function isOperatorHostPath(pathname: string): boolean {
+  return OPERATOR_HOST_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));
+}
 
 function parseQ(params: string[]): number {
   const qParam = params.find((param) => /^q\s*=/i.test(param));
@@ -103,10 +114,10 @@ function withNegotiationHeaders(response: Response, method: string): Response {
   });
 }
 
-function withHtmlCsp(response: Response, request: Request, pathname: string): Promise<Response> {
+function withHtmlCsp(response: Response, request: Request, pathname: string, operatorHost: boolean): Promise<Response> {
   return injectHtmlCsp(response, {
     method: request.method,
-    cspOptions: { telegramMiniApp: isTelegramMiniAppPath(pathname) },
+    cspOptions: { telegramMiniApp: isTelegramMiniAppPath(pathname), operatorHost },
     mutateHeaders: (headers) => addVaryToken(headers, "Accept-Encoding"),
   });
 }
@@ -116,6 +127,13 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
 
   if (matchesPassthrough(url.pathname) || !isNegotiableMethod(ctx.request.method)) {
     return ctx.next();
+  }
+
+  // The ops host shares its origin with the admin proxy, so public pages move
+  // to the canonical site. A 302 keeps a path-list mistake out of caches.
+  const operatorHost = url.origin === resolveOpsUiOrigin(ctx.env);
+  if (operatorHost && !isOperatorHostPath(url.pathname)) {
+    return Response.redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`, 302);
   }
 
   // Exact alias host only; the release pipeline still reads its marker here.
@@ -158,5 +176,5 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
   const negotiated = isNegotiableMarkdownRoute(url.pathname)
     ? withNegotiationHeaders(fallback, ctx.request.method)
     : fallback;
-  return withHtmlCsp(negotiated, ctx.request, url.pathname);
+  return withHtmlCsp(negotiated, ctx.request, url.pathname, operatorHost);
 };

@@ -6,6 +6,8 @@ import {
 } from "@shared/lib/api-endpoints";
 import { isMutatingAdminGetAllowed } from "@shared/lib/api-endpoints/validation";
 import { route } from "../../router";
+import { getRouteMatch } from "../../routes/registry";
+import { runAdminRoute } from "../../lib/route-wrappers";
 import { routeContextFactory } from "../../test-helpers/__shared/routes";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
@@ -95,18 +97,31 @@ describe("admin auth contract: every admin route fails closed without an admin s
     async ({ path, method }) => {
       const url = new URL(`https://api.pharos.watch${path}`);
       // No X-Pharos-Admin header, no Cf-Access-Jwt-Assertion header, no trustedAdmin.
-      const request = new Request(url.toString(), { method });
-      const response = await route(makeRouteCtx({ url, request }));
+      const makeCtx = () => makeRouteCtx({ url, request: new Request(url.toString(), { method }) });
+      const response = await route(makeCtx());
       expect(response, `expected the router to match ${method} ${path}`).not.toBeNull();
+      // The router backstop answers first; the handler wrapper must still fail closed on its own.
+      const direct = await getRouteMatch(url.pathname)!.handle(makeCtx());
       const expectedStatus = method === "POST" ? 403 : 401;
       const expectedError = method === "POST"
         ? "Missing required X-Pharos-Admin header; refusing mutation."
         : "Unauthorized";
-      expect(response!.status, `unexpected auth-failure status for ${method} ${path}`).toBe(expectedStatus);
-      expect(response!.headers.get("Content-Type")).toBe("application/json");
-      expect(response!.headers.get("Cache-Control")).toBe("no-store");
-      await expect(response!.json()).resolves.toEqual({ error: expectedError });
+      for (const [res, status, error] of [[response!, 401, "Unauthorized"], [direct, expectedStatus, expectedError]] as const) {
+        expect(res.status, `unexpected auth-failure status for ${method} ${path}`).toBe(status);
+        expect(res.headers.get("Content-Type")).toBe("application/json");
+        expect(res.headers.get("Cache-Control")).toBe("no-store");
+        await expect(res.json()).resolves.toEqual({ error });
+      }
     },
     15_000,
+  );
+
+  it.each([["cross-site", 403], ["same-site", 403], ["none", 200], ["same-origin", 200]] as const)(
+    "answers a trusted admin request with Sec-Fetch-Site %s by %i",
+    async (site, status) => {
+      const request = new Request("https://ops-api.pharos.watch/api/status", { headers: { "Sec-Fetch-Site": site } });
+      const response = await runAdminRoute({ endpoint: "status", request, trustedAdmin: true }, async () => new Response("ok"));
+      expect([response.status, response.headers.get("Cache-Control")]).toEqual([status, "no-store"]);
+    },
   );
 });

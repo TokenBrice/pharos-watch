@@ -52,6 +52,16 @@ function apiKeyPostWriteReadbackFailure(action: "create" | "update" | "deactivat
   );
 }
 
+type ApiKeyBatchDb = ApiKeyDb & { batch(statements: MinimalD1Statement[]): Promise<MinimalD1RunResult[]> };
+
+// Rotate grants are re-checked only at redemption, so without this a
+// reactivated key or a restored owner email would revive an emailed code.
+function revokePendingRotateGrants(db: ApiKeyDb, id: number, nowSec: number): MinimalD1Statement {
+  return db.prepare(`UPDATE api_key_email_grants SET revoked_at = ?, revoke_reason = 'stale'
+    WHERE api_key_id = ? AND purpose = 'rotate' AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at > ?`)
+    .bind(nowSec, id, nowSec);
+}
+
 export async function listApiKeys(db: ApiKeyDb, nowSec = getNowSec()): Promise<ApiKeyListResponse> {
   const rows = await db
     .prepare(
@@ -231,7 +241,7 @@ async function createTrustedApiKey(
 }
 
 export async function updateApiKey(
-  db: ApiKeyDb,
+  db: ApiKeyBatchDb,
   id: number,
   body: Record<string, unknown>,
   nowSec = getNowSec(),
@@ -293,11 +303,15 @@ export async function updateApiKey(
   // Only the requested columns move, and the prefix predicate fences a
   // concurrent rotation: a read-modify-write here would silently revive a
   // credential another request had just deactivated.
-  const result = await db
+  const keyUpdate = db
     .prepare(`UPDATE api_keys SET ${assignments.join(", ")} WHERE id = ? AND key_prefix = ?`)
-    .bind(...bindings, id, existing.key_prefix)
-    .run();
-  if ((result.meta?.changes ?? 0) === 0) {
+    .bind(...bindings, id, existing.key_prefix);
+  const ownerEmailChanged = Object.prototype.hasOwnProperty.call(parsed, "ownerEmail")
+    && (parsed.ownerEmail ?? null) !== (existing.owner_email?.trim().toLowerCase() || null);
+  const [result] = parsed.isActive === false || ownerEmailChanged
+    ? await db.batch([keyUpdate, revokePendingRotateGrants(db, id, nowSec)])
+    : [await keyUpdate.run()];
+  if ((result?.meta?.changes ?? 0) === 0) {
     return errorResponse(409, "API key changed concurrently; re-read it before updating");
   }
 
@@ -324,7 +338,7 @@ export async function updateApiKey(
 }
 
 export async function deactivateApiKey(
-  db: ApiKeyDb,
+  db: ApiKeyBatchDb,
   id: number,
   nowSec = getNowSec(),
   operator?: string,
@@ -334,7 +348,10 @@ export async function deactivateApiKey(
     return errorResponse(404, "API key not found");
   }
 
-  await db.prepare("UPDATE api_keys SET is_active = 0, updated_at = ? WHERE id = ?").bind(nowSec, id).run();
+  await db.batch([
+    db.prepare("UPDATE api_keys SET is_active = 0, updated_at = ? WHERE id = ?").bind(nowSec, id),
+    revokePendingRotateGrants(db, id, nowSec),
+  ]);
 
   clearApiKeyCache(existing.key_prefix);
   clearApiKeyUsage(id);

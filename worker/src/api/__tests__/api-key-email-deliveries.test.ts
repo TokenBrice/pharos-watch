@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { ApiKeyEmailDeliveryCreateResponseSchema, ApiKeyPickupRedeemResponseSchema } from "@pharos/contracts/api-keys";
 import { API_PATHS } from "@shared/lib/api-endpoints";
-import { API_KEY_DEFAULT_EXPIRY_SEC, API_KEY_EMAIL_DELIVERY_TTL_SEC } from "@shared/lib/ops-limits";
+import {
+  API_KEY_DEFAULT_EXPIRY_SEC, API_KEY_EMAIL_DELIVERY_TTL_SEC, API_KEY_EMAIL_ROTATION_DELIVERY_TTL_SEC,
+} from "@shared/lib/ops-limits";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { createApiKey } from "../../lib/api-key-admin";
+import { createApiKey, deactivateApiKey, updateApiKey } from "../../lib/api-key-admin";
 import { redeemApiKeyEmailDelivery } from "../../lib/api-key-email-deliveries";
 import { makeJsonRequest } from "../../test-helpers/__shared/auth";
 import { handleApiKeyEmailDeliveriesRoute, handleApiKeyEmailDeliveryRevokeRoute } from "../api-key-email-deliveries";
@@ -27,7 +29,9 @@ function setup() {
   const now = 1_796_169_600;
   vi.spyOn(Date, "now").mockReturnValue(now * 1000);
   const send = vi.fn(async (_message: EmailMessage | EmailMessageBuilder) => ({ messageId: "test-message" }));
-  const context = { db, trustedAdmin: true, emailSender: { send }, apiKeyHashPepper: pepper };
+  const waits: Promise<unknown>[] = [];
+  const execCtx = { waitUntil: (promise: Promise<unknown>) => void waits.push(promise) } as unknown as ExecutionContext;
+  const context = { db, trustedAdmin: true, emailSender: { send }, emailDeliveryDisabled: false, apiKeyHashPepper: pepper, execCtx };
   const admin = (body: Record<string, unknown> = issue, intent = "delivery", overrides: Partial<typeof context> = {}) =>
     handleApiKeyEmailDeliveriesRoute({
       ...context,
@@ -42,8 +46,8 @@ function setup() {
     const message = send.mock.lastCall?.[0];
     return (message && "text" in message ? message.text?.match(/^Pickup code: (.+)$/m)?.[1] : undefined) ?? "";
   };
-  const redeem = (input = code(), at = now) => handleApiKeyPickupRedeem({
-    ...context, keyPickupRateLimit: { limit: async () => ({ success: true }) },
+  const redeem = (input = code(), at = now, overrides: Partial<typeof context> = {}) => handleApiKeyPickupRedeem({
+    ...context, ...overrides, keyPickupRateLimit: { limit: async () => ({ success: true }) },
     request: makeJsonRequest(API_PATHS.keyPickupRedeem(), { code: input }),
   }, at);
   const key = async () => {
@@ -51,11 +55,11 @@ function setup() {
     if (result instanceof Response) throw new Error("Fixture key creation failed");
     return result.key;
   };
-  return { db, sqlite, context, admin, rotate, send, redeem, key, code, now };
+  return { db, sqlite, context, admin, rotate, send, redeem, key, code, now, waits };
 }
 
 it("issues once through a fenced D1 batch with a plain-text email and caps pickup expiry at key expiry", async () => {
-  const { db, sqlite, admin, send, code, redeem, now } = setup();
+  const { db, sqlite, admin, send, code, redeem, now, waits } = setup();
   const request = { ...issue, monthlyRequestQuota: 987_654 };
   const delivery = await admin(request);
   expect(delivery.status).toBe(201);
@@ -64,6 +68,10 @@ it("issues once through a fenced D1 batch with a plain-text email and caps picku
   expect(body).not.toContain(code());
   expect(await (await admin(request)).text()).toBe(body);
   expect(send).toHaveBeenCalledTimes(1);
+  const audits = sqlite.prepare("SELECT action, details_json FROM admin_action_audit").all();
+  expect(audits).toEqual([{ action: "api-key-email-delivery-create", details_json: JSON.stringify({
+    deliveryId: JSON.parse(body).delivery.id, purpose: "issue", apiKeyId: null, keyName: "Partner", plan: "commercial", recipientDomain: "example.com",
+  }) }]);
   const message = send.mock.lastCall?.[0];
   expect(message).toMatchObject({
     to: "Admin@example.com", from: { name: "Pharos API", email: "keys@mail.pharos.watch" },
@@ -83,11 +91,20 @@ it("issues once through a fenced D1 batch with a plain-text email and caps picku
     await bothReady;
     return batch(statements);
   });
-  const results = await Promise.all([redeem(code().toLowerCase().replaceAll("-", " ")), redeem()]);
+  const pickupCode = code();
+  const results = await Promise.all([redeem(pickupCode.toLowerCase().replaceAll("-", " ")), redeem()]);
   const winner = results.find((response) => response.status === 201);
-  await expect(winner?.json()).resolves.toMatchObject({
+  const issued = ApiKeyPickupRedeemResponseSchema.parse(await winner?.json());
+  expect(issued).toMatchObject({
     status: "issued", token: expect.stringMatching(/^ph_live_/), key: { monthlyRequestQuota: 987_654 },
   });
+  await Promise.all(waits);
+  expect(send).toHaveBeenCalledTimes(2);
+  expect(send.mock.lastCall?.[0]).toMatchObject({
+    to: "admin@example.com", subject: "Your Pharos API key was picked up",
+    text: expect.stringContaining(`Key: Partner\nMasked key: ${issued.key.maskedToken}\nPicked up: ${new Date(now * 1000).toISOString()}`),
+  });
+  for (const secret of [issued.token, pickupCode]) expect(JSON.stringify(send.mock.lastCall)).not.toContain(secret);
   expect(winner?.headers.get("Cache-Control")).toBe("no-store");
   await expect(results.find((response) => response.status === 400)?.json()).resolves.toEqual(invalid);
   expect(readKeys()).toEqual([{ expires_at: now + API_KEY_DEFAULT_EXPIRY_SEC }]);
@@ -153,9 +170,10 @@ it("rotates at pickup, recovers committed batches across transient readback/audi
 });
 
 it("supersedes only after send succeeds, releases pre-send reservations, and returns uniform pickup errors", async () => {
-  const { context, admin, send, code, redeem, now } = setup();
+  const { sqlite, context, admin, send, code, redeem, now } = setup();
   // Missing emailSender releases the idempotency reservation so a retry with the same key succeeds.
   expect((await admin(issue, "retry-pre", { emailSender: undefined })).status).toBe(503);
+  expect((await admin(issue, "retry-pre", { emailDeliveryDisabled: true })).status).toBe(403);
   expect((await admin(issue, "retry-pre")).status).toBe(201);
   const firstCode = code();
 
@@ -174,7 +192,16 @@ it("supersedes only after send succeeds, releases pre-send reservations, and ret
     ...context, request: makeJsonRequest(API_PATHS.apiKeyEmailDeliveryRevoke(), { deliveryId: delivery.id }, { adminKey: "yes" }),
   });
   expect(revoked.status).toBe(200);
+  expect(sqlite.prepare("SELECT target FROM admin_action_audit WHERE action = 'api-key-email-delivery-revoke'").all())
+    .toEqual([{ target: delivery.id }]);
   await expect((await redeem()).json()).resolves.toEqual(invalid);
+
+  // The runtime pause also closes pickup; a failed post-send supersession still returns 201 with a warning.
+  expect((await admin(issue, "older")).status).toBe(201);
+  await expect((await redeem(code(), now, { emailDeliveryDisabled: true })).json()).resolves.toMatchObject({ reason: "delivery_paused" });
+  sqlite.exec(`CREATE TRIGGER fail_supersede BEFORE UPDATE ON api_key_email_grants
+    WHEN NEW.revoke_reason = 'superseded' BEGIN SELECT RAISE(ABORT, 'supersede failed'); END`);
+  await expect((await admin(issue, "warned")).json()).resolves.toMatchObject({ delivery: {}, warning: "supersession_failed" });
 });
 
 it.each([
@@ -221,12 +248,41 @@ it("flags a stale rotation and rejects changed preconditions, null plans, and do
   await expect((await rotate(id)).json()).resolves.toMatchObject({ reason: "donor_claimed_key" });
 });
 
-it("rejects control characters in recipient addresses before storing or sending a grant", async () => {
+it("rejects control characters in recipient addresses and flattens them in key names", async () => {
   const { admin, send, sqlite } = setup();
   const result = await admin({ ...issue, ownerEmail: "admin@example.com\r\n" });
   expect(result.status).toBe(400);
   expect(send).not.toHaveBeenCalled();
   expect(sqlite.prepare("SELECT id FROM api_key_email_grants").all()).toEqual([]);
+  expect((await admin({ ...issue, name: "A\u2028B\u0085C\u0007\r\nD" }, "name")).status).toBe(201);
+  expect(send.mock.lastCall?.[0]).toMatchObject({ text: expect.stringContaining("Key: A B C D\n") });
+});
+
+it("revokes pending rotation grants on deactivation or owner change, uses the rotation TTL, and lists every redeemable grant", async () => {
+  const { db, sqlite, context, key, rotate, redeem, now } = setup();
+  const { id } = await key();
+  const { delivery } = ApiKeyEmailDeliveryCreateResponseSchema.parse(await (await rotate(id)).json());
+  expect(delivery.expiresAt).toBe(now + API_KEY_EMAIL_ROTATION_DELIVERY_TTL_SEC);
+  // 100 newer settled grants would have pushed the pending one out of a plain LIMIT 100.
+  sqlite.prepare(`WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100)
+    INSERT INTO api_key_email_grants (id, purpose, email_norm, key_name, plan, spec_json, code_hash, created_by,
+      expires_at, created_at, revoked_at, revoke_reason)
+    SELECT printf('%032x', i), 'issue', 'x@example.com', 'Old', 'commercial', '{}', 'h' || i, 'op', ?, ?, ?, 'operator' FROM n`)
+    .run(now + 60, now + 1, now);
+  const { deliveries } = (await (await handleApiKeyEmailDeliveriesRoute({
+    ...context, request: new Request(`https://ops-api.pharos.watch${API_PATHS.apiKeyEmailDeliveries()}`),
+  })).json()) as { deliveries: { id: string }[] };
+  expect(deliveries.map((row) => row.id).indexOf(delivery.id)).toBe(100);
+
+  await deactivateApiKey(db, id, now);
+  await updateApiKey(db, id, { isActive: true }, now);
+  await expect((await redeem()).json()).resolves.toEqual(invalid);
+  expect((await rotate(id)).status).toBe(201);
+  await updateApiKey(db, id, { ownerEmail: "new@example.com" }, now);
+  await updateApiKey(db, id, { ownerEmail: "admin@example.com" }, now);
+  await expect((await redeem()).json()).resolves.toEqual(invalid);
+  expect(sqlite.prepare("SELECT revoke_reason FROM api_key_email_grants WHERE purpose = 'rotate'").all())
+    .toEqual([{ revoke_reason: "stale" }, { revoke_reason: "stale" }]);
 });
 
 it("rate limits before reading the body", async () => {

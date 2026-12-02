@@ -521,7 +521,7 @@ describe("handleFeedback", () => {
     const [, init] = fetchSpy.mock.calls[0]!;
     const issuePayload = JSON.parse(String(init?.body)) as { title: string; body: string };
     expect(issuePayload.title).toContain("[Data Correction] USD Coin: ");
-    expect(issuePayload.body).toContain("**Stablecoin:** USD Coin (usdc-circle)");
+    expect(issuePayload.body).toContain("**Stablecoin:** `USD Coin` (usdc-circle)");
     expect(issuePayload.body).not.toContain("Tether USD");
   });
 
@@ -673,19 +673,12 @@ describe("handleFeedback", () => {
 
   it("neutralizes markdown mentions and code fences in GitHub issue bodies", async () => {
     const db = mockD1([{ match: "feedback_rate_limit", rows: [], runMeta: { changes: 1 } }]);
-
     queueFetch(new Response(JSON.stringify({ id: 8, number: 49 }), { status: 201 }));
-
-    const res = await handleFeedback(
-      db,
-      makeRequest(
-        makeFeedbackBody({
-          title: "@ops broken",
-          description: "Ping @ops and **please** fix this regression.\n```markdown\n@team",
-        }),
-      ),
-      makeEnv(),
-    );
+    const res = await handleFeedback(db, makeRequest(makeFeedbackBody({
+      title: "@ops broken",
+      description: "Ping @ops and **please** fix this regression.\n```markdown\n@team",
+      pageUrl: "/x [a](//e.x) o/r#1 ``<b> <!--",
+    })), makeEnv());
 
     expect(res.status).toBe(200);
     const [, init] = fetchSpy.mock.calls[0]!;
@@ -695,6 +688,7 @@ describe("handleFeedback", () => {
     expect(issuePayload.body).toContain("@ team");
     expect(issuePayload.body).toContain("```text");
     expect(issuePayload.body).not.toContain("```markdown");
+    expect(issuePayload.body).toContain("**Page:** ```/x [a](//e.x) o/r#1 ``<b> <!--```");
   });
 
 });

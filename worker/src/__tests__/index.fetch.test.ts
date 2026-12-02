@@ -32,7 +32,10 @@ vi.mock("@shared/lib/api-endpoints", async (importOriginal) => {
   endpointRequiredPlansMock.mockImplementation(actual.getEndpointRequiredKeyPlans);
   return { ...actual, getEndpointRequiredKeyPlans: endpointRequiredPlansMock };
 });
-vi.mock("@shared/lib/cloudflare-access-jwt", () => ({ verifyAccessJwt: vi.fn(async () => false) }));
+vi.mock("@shared/lib/cloudflare-access-jwt", () => ({
+  verifyAccessJwt: vi.fn(async () => false),
+  verifyAccessJwtClaims: vi.fn(async () => null),
+}));
 vi.mock("../api/status", async (importOriginal) => {
   const original = await importOriginal<typeof StatusModule>();
   return { ...original, handleStatus: vi.fn(original.handleStatus) };

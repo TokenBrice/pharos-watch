@@ -81,6 +81,7 @@ interface DonorClaimRow {
   claimed_at: number;
   key_id: number | null;
   is_active: number | null;
+  tier: string | null;
   expires_at: number | null;
   rate_limit_per_minute: number | null;
 }
@@ -109,7 +110,7 @@ function claimError(status: number, message: string, reason: DonorKeyClaimFailur
 async function selectDonorClaim(db: D1Database, address: string): Promise<DonorClaimRow | null> {
   return db
     .prepare(
-      `SELECT c.key_prefix, c.claimed_at, k.id AS key_id, k.is_active, k.expires_at, k.rate_limit_per_minute
+      `SELECT c.key_prefix, c.claimed_at, k.id AS key_id, k.is_active, k.tier, k.expires_at, k.rate_limit_per_minute
        FROM api_key_donor_claims c
        LEFT JOIN api_keys k ON k.key_prefix = c.key_prefix
        WHERE c.address = ?`,
@@ -187,7 +188,7 @@ function creditInserts(
  * A re-signed claim on an expiring key: credit counted donations not yet
  * credited, from the later of now and the current expiry, so a live key grows
  * and a lapsed one restarts at this signature. The token is never re-sent; the
- * compare-and-set loses cleanly to a concurrent extension or rotation.
+ * compare-and-set loses cleanly to a concurrent extension, rotation or tier change.
  */
 async function extendDonorClaim(
   db: D1Database,
@@ -208,8 +209,8 @@ async function extendDonorClaim(
   } catch {
     return claimError(503, UNAVAILABLE_MESSAGE, "issue_failed");
   }
-  const credit = creditDonorKey(summary.rows, creditedIds, Math.max(nowSec, existing.expires_at));
-  if (credit.newlyCounted.length === 0 && credit.expiresAt != null) {
+  const credit = creditDonorKey(summary.rows, creditedIds, Math.max(nowSec, existing.expires_at), true);
+  if (credit.newlyCounted.length === 0) {
     const pendingGrade = summary.rows.some((row) => row.status === "grade-unavailable"
       && !creditedIds.has(donorKeyCreditId(row.donation.chain, row.donation.tx_hash, row.donation.transfer_discriminator)));
     if (pendingGrade) {
@@ -225,7 +226,7 @@ async function extendDonorClaim(
     // available to the claim that actually extends the key.
     updated = await db.batch([
       db
-        .prepare("UPDATE api_keys SET expires_at = ?, updated_at = ? WHERE key_prefix = ? AND is_active = 1 AND expires_at = ?")
+        .prepare("UPDATE api_keys SET expires_at = ?, updated_at = ? WHERE key_prefix = ? AND is_active = 1 AND tier = 'donor' AND expires_at = ?")
         .bind(credit.expiresAt, nowSec, existing.key_prefix, existing.expires_at),
       ...creditInserts(db, address, credit.newlyCounted, nowSec, { keyPrefix: existing.key_prefix, expiresAt: credit.expiresAt }),
     ]);
@@ -327,8 +328,8 @@ export async function handleDonorKeyClaim(
 
   const address = parsedMessage.address.toLowerCase();
   const existing = await selectDonorClaim(db, address);
-  // Revoked, orphaned and no-expiry keys are terminal; only an active expiring key can be extended.
-  const renewable = existing?.is_active === 1 && existing.expires_at != null
+  // Revoked, orphaned, no-expiry and non-donor-tier keys are terminal; only an active expiring donor key can be extended.
+  const renewable = existing?.is_active === 1 && existing.tier === "donor" && existing.expires_at != null
     ? { ...existing, expires_at: existing.expires_at }
     : null;
   if (existing && !renewable) {

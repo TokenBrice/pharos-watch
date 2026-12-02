@@ -15,6 +15,7 @@ Current repo-side state:
 - `/admin/`, `/admin/pipeline/`, `/admin/reliability/`, `/admin/crons/`, `/admin/actions/`, `/admin/comms/`, and `/admin/history/` serve route-based operator workspaces on `ops.pharos.watch`; `/admin-api/` serves private API management there. Public hosts are blocked by Pages host-gate functions and return non-indexed `404` responses.
 - `/admin/*` and `/admin-api/*` static fallback headers are `no-store`; the host-gate functions also nonce-authorize inline scripts and return `no-store` HTML so stale pre-hydration operator shells cannot persist in shared caches.
 - `/status/` is public and read-only on both the public and ops hosts
+- `functions/_middleware.ts` keeps the public site off the ops origin that hosts the admin proxy: on `ops.pharos.watch` (`OPS_UI_ORIGIN`) it serves only `/admin`, `/admin-api`, `/api/admin/*`, `/status`, `/__pharos_release.json` and `/cdn-cgi` (each with descendants), plus the `/_next/*` and `/_site-data/*` passthroughs and the static assets `public/_routes.json` excludes from Functions. Any other `GET`/`HEAD` gets a `302` to the same path and query on `https://pharos.watch`; a temporary redirect keeps a path-list mistake out of caches. Other methods and the public host are unaffected. Ops-host HTML also omits Google analytics origins from its CSP ([CSP posture](./security-governance.md#csp-posture)).
 - same-origin Pages Functions proxy `/api/admin/*` from `ops.pharos.watch` to `ops-api.pharos.watch` with Access service-token headers
 
 Still true:
@@ -58,6 +59,8 @@ Current origin/access binding ownership derived from `shared/lib/env-contract.ts
 | `SITE_API_SHARED_SECRET` | optional | - | required | Shared secret for Pages `/_site-data/*` -> Worker `site-api` authentication via `X-Pharos-Site-Proxy-Secret`. |
 | `CF_ACCESS_TEAM_DOMAIN` | optional | required | - | Cloudflare Access team domain used to verify Access JWTs on worker admin requests and the Pages ops proxy. |
 | `CF_ACCESS_OPS_API_AUD` | optional | - | - | Cloudflare Access audience for worker-side `ops-api.pharos.watch` JWT verification. |
+| `CF_ACCESS_OPS_UI_PROXY_CLIENT_ID` | optional | - | - | Access service-token client ID of the Pages ops proxy (the Pages `OPS_API_SERVICE_TOKEN_ID` value). When set, only that token's forwarded operator email becomes the admin audit actor and any other service token is recorded as `service:<client ID>`; when unset, a forwarded email is recorded as `<email> via service:<client ID>`. |
+| `CF_ACCESS_OPS_READ_ONLY_CLIENT_IDS` | optional | - | - | Comma-separated Access service-token client IDs (monitoring or probe tokens that never mutate) refused with `403` on mutating `ops-api.pharos.watch` methods before routing; unset applies no restriction. |
 | `OPS_UI_ORIGIN` | reserved | optional | optional | Ops UI origin override; reserved on the worker and active on Pages host-gating / same-origin checks. |
 | `OPS_API_ORIGIN` | reserved | optional | - | Ops API origin override; reserved on the worker and active on the Pages admin proxy upstream hop. |
 | `CF_ACCESS_OPS_UI_AUD` | reserved | required | - | Cloudflare Access audience used by the Pages ops proxy to verify the inbound UI JWT. |
@@ -113,7 +116,7 @@ The current proxy now fails closed on its own trust boundary:
 - The proxy verifies the inbound UI Access token before the upstream fetch. Missing or invalid Access token evidence (`Cf-Access-Jwt-Assertion`, `cf-access-token`, or `CF_Authorization`) returns `401`.
 - Every browser request is checked against `Sec-Fetch-Site` after JWT verification: `same-origin` and `none` (user-initiated navigation) pass, while `cross-site`, `same-site`, and any other value return `403` before the upstream fetch. Requests without the header (server-side automation, `npm run test:smoke-ops`) are unaffected; they cannot obtain the operator's Access session.
 - Mutating requests (`POST`, `PUT`, `PATCH`, `DELETE`) additionally require an `Origin` matching `OPS_UI_ORIGIN`; missing, foreign, malformed or non-HTTP(S) origins return `403`. Only `POST` reaches this check: method validation rejects `PUT`, `PATCH` and `DELETE` with `405` and the endpoint's actual `Allow` methods (typically `POST`).
-- The proxy forwards only `Accept`, `Content-Type`, `Idempotency-Key`, and `X-Pharos-Admin` from the browser request. After signature-verifying the UI Access JWT and normalizing its email claim, it injects that verified value as `Cf-Access-Authenticated-User-Email` for durable audit attribution; a browser-supplied actor header is ignored. It also adds `CF-Access-Client-Id` and `CF-Access-Client-Secret` from Pages env itself, so browser callers never supply server-to-server credentials.
+- The proxy forwards only `Accept`, `Content-Type`, `Idempotency-Key`, and `X-Pharos-Admin` from the browser request. After signature-verifying the UI Access JWT and normalizing its email claim, it injects that verified value as `Cf-Access-Authenticated-User-Email` for durable audit attribution; a browser-supplied actor header is ignored. It also adds `CF-Access-Client-Id` and `CF-Access-Client-Secret` from Pages env itself, so browser callers never supply server-to-server credentials. The Worker believes that forwarded email only when the verified service-token `common_name` equals its `CF_ACCESS_OPS_UI_PROXY_CLIENT_ID`, which must be set to the same value as Pages `OPS_API_SERVICE_TOKEN_ID`; other service tokens are recorded as `service:<client ID>`, and tokens listed in `CF_ACCESS_OPS_READ_ONLY_CLIENT_IDS` (monitoring or probe tokens that never mutate) cannot mutate. Full rules: [Admin Auth And Idempotency](./api-reference-admin.md#admin-auth-and-idempotency).
 - The proxy reflects only `Allow`, `Cache-Control`, `Content-Type`, `Idempotency-Key`, `Retry-After`, `Warning`, `X-Data-Age`, `X-Execution-Certainty`, and `X-Idempotent-Replay` back to the browser. This preserves replay/certainty semantics without opening arbitrary upstream headers. A final policy decorator forces `private, no-store`, both CDN-specific no-store headers, `noindex`, and response security headers on every early or upstream return. Upstream `public` cache directives cannot survive the operator boundary.
 - Request bodies are capped incrementally at 128 KiB, including when `Content-Length` is absent or understated; oversized requests return `413`. Upstream responses are buffered under the shared 24 MiB proxy cap before returning to the browser; oversized or unreadable upstream responses return `502`.
 - Failure policy is explicit:
@@ -414,7 +417,7 @@ curl -I https://ops.pharos.watch/admin/
 
 Expected before Access is attached:
 
-- the current Pages content
+- `/` returns `302` to `https://pharos.watch/`; `/admin/` returns the operator shell
 
 Expected after Access is attached:
 

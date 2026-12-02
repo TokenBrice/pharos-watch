@@ -61,6 +61,9 @@ const EMPTY_KEYS: readonly ApiKeySummary[] = [];
 const CREATE_LANE = "api-key:create";
 const CREATE_EMAIL_LANE = "api-key:create-email";
 const EMAIL_OUTCOME_GUIDANCE = "The action may have completed. Inspect the Email deliveries list before starting a new intent. You can retry the same intent to check its outcome.";
+const supersessionNote = (warning: ApiKeyEmailDeliveryCreateResponse["warning"]) => warning === "supersession_failed"
+  ? " Earlier pickup codes for this key could not be revoked and may still work; revoke them under Email deliveries."
+  : "";
 
 const DELIVERY_STATUS_CLASS: Record<ApiKeyEmailDeliveryStatus, string> = {
   pending: SEVERITY_TONE_CLASS.sky.pill,
@@ -229,8 +232,8 @@ export function ApiKeysPanel() {
     });
     if (email && execution) {
       if (execution.status === "succeeded") {
-        const { delivery } = execution.data as ApiKeyEmailDeliveryCreateResponse;
-        setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: `Pickup sent to ${delivery.email} for ${delivery.keyName}.` });
+        const { delivery, warning } = execution.data as ApiKeyEmailDeliveryCreateResponse;
+        setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: `Pickup sent to ${delivery.email} for ${delivery.keyName}.${supersessionNote(warning)}` });
         setCreateState(DEFAULT_CREATE_KEY_STATE);
         setIsCreateOpen(false);
       }
@@ -329,8 +332,8 @@ export function ApiKeysPanel() {
     });
     if (action === "rotate-email" && execution) {
       if (execution.status === "succeeded") {
-        const { delivery } = execution.data as ApiKeyEmailDeliveryCreateResponse;
-        setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: `Rotation pickup sent to ${delivery.email} for ${delivery.keyName}.` });
+        const { delivery, warning } = execution.data as ApiKeyEmailDeliveryCreateResponse;
+        setReceipt({ receipt: buildAdminMutationReceiptMetadata(execution), message: `Rotation pickup sent to ${delivery.email} for ${delivery.keyName}.${supersessionNote(warning)}` });
         closeLifecycleDialog();
       }
       await refreshDeliveries();
@@ -405,6 +408,14 @@ export function ApiKeysPanel() {
   const pendingLane = pendingLifecycle ? lifecycleLane(pendingLifecycle.action, pendingLifecycle.apiKey.id) : null;
   const pendingExecution = pendingLane ? executions[pendingLane] : undefined;
   const pendingBusy = pendingExecution?.requestInFlight === true;
+  // Uses the deliveries list only when the operator already loaded it.
+  const deactivateOwner = pendingLifecycle?.action === "deactivate"
+    ? pendingLifecycle.apiKey.ownerEmail?.trim().toLowerCase()
+    : undefined;
+  const pendingIssuePickups = deactivateOwner
+    ? (deliveriesQuery.data?.deliveries ?? []).filter((delivery) =>
+      delivery.purpose === "issue" && delivery.status === "pending" && delivery.email === deactivateOwner).length
+    : 0;
 
   return (
     <Card className="min-w-0 max-w-full">
@@ -582,7 +593,7 @@ export function ApiKeysPanel() {
           <summary className="pharos-focus-ring cursor-pointer rounded-md py-3 text-sm font-medium">Email deliveries</summary>
           <div className="space-y-2 pb-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="text-xs text-muted-foreground">Latest 100 pickup deliveries</p>
+              <p className="text-xs text-muted-foreground">All redeemable pickups plus the latest 100 deliveries</p>
               <Button
                 type="button"
                 size="sm"
@@ -708,6 +719,13 @@ export function ApiKeysPanel() {
                   </div>
                 </dl>
                 )}
+                {pendingIssuePickups > 0 ? (
+                  <p className="text-sm text-state-warn-strong">
+                    {pendingIssuePickups} pending issuance pickup{pendingIssuePickups === 1 ? "" : "s"} for{" "}
+                    {pendingLifecycle.apiKey.ownerEmail} can still mint a new key after deactivation. Revoke pending
+                    pickups under Email deliveries.
+                  </p>
+                ) : null}
                 <AdminMutationFeedback
                   execution={pendingExecution}
                   onRetrySame={() => void runLifecycle("retry")}

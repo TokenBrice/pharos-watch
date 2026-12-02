@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { verifyAccessJwtClaims } from "@shared/lib/cloudflare-access-jwt";
 import {
+  applyOpsApiAccessActor,
   hasValidAdminCredential,
   hasValidSiteProxyCredential,
   isWorkerPreviewRequest,
@@ -8,9 +10,17 @@ import {
   withAdmin,
 } from "../auth";
 
-vi.mock("@shared/lib/cloudflare-access-jwt", () => ({
+const accessClaims = vi.hoisted((): Record<string, unknown> => ({
+  "human-jwt": { email: "alice@pharos.watch", sub: "user-1", commonName: null },
+  "proxy-jwt": { email: null, sub: null, commonName: "proxy.access" },
+  "monitor-jwt": { email: null, sub: null, commonName: "monitor.access" },
+}));
+
+vi.mock("@shared/lib/cloudflare-access-jwt", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@shared/lib/cloudflare-access-jwt")>(),
   verifyAccessJwt: vi.fn(async ({ token, aud, teamDomain }) =>
     token === "valid-jwt" && aud === "test-aud" && teamDomain === "pharos-watch"),
+  verifyAccessJwtClaims: vi.fn(async ({ token }) => accessClaims[token] ?? null),
 }));
 
 const TEST_ENV = {
@@ -192,6 +202,45 @@ describe("auth helpers", () => {
     expect(await timingSafeCompare("shared-secret", "different-secret")).toBe(false);
     expect(await timingSafeCompare("", "shared-secret")).toBe(false);
     expect(errorSpy).toHaveBeenCalled();
+  });
+
+  describe("applyOpsApiAccessActor", () => {
+    const apply = (token: string | null, env: Record<string, string> = {}, method = "GET") =>
+      applyOpsApiAccessActor(new Request("https://ops-api.pharos.watch/api/api-keys", {
+        method,
+        body: method === "POST" ? "{}" : undefined,
+        headers: {
+          "Cf-Access-Authenticated-User-Email": " Mallory@Example.com ",
+          ...(token ? { "Cf-Access-Jwt-Assertion": token } : {}),
+        },
+      }), { ...TEST_ENV, ...env });
+    const proxyEnv = { CF_ACCESS_OPS_UI_PROXY_CLIENT_ID: "proxy.access" };
+
+    it.each([
+      ["a human token's own email", "human-jwt", proxyEnv, "alice@pharos.watch"],
+      ["the configured proxy token's forwarded email", "proxy-jwt", proxyEnv, "mallory@example.com"],
+      ["another service token by client ID", "monitor-jwt", proxyEnv, "service:monitor.access"],
+      ["an unconfigured forwarded email as unverified", "monitor-jwt", {}, "mallory@example.com via service:monitor.access"],
+      ["no actor without a JWT", null, {}, null],
+      ["no actor for an invalid JWT", "invalid-jwt", {}, null],
+    ])("records %s", async (_label, token, env, actor) => {
+      const result = await apply(token, env);
+      expect(result).toBeInstanceOf(Request);
+      expect((result as Request).headers.get("Cf-Access-Authenticated-User-Email")).toBe(actor);
+    });
+
+    it("refuses mutations from read-only service tokens and verifies only app tokens", async () => {
+      const env = { CF_ACCESS_OPS_READ_ONLY_CLIENT_IDS: "smoke.access, monitor.access" };
+      const refused = await apply("monitor-jwt", env, "POST") as Response;
+      expect(refused.status).toBe(403);
+      expect(refused.headers.get("Cache-Control")).toBe("no-store");
+      expect(await apply("monitor-jwt", env)).toBeInstanceOf(Request);
+      expect(await (await apply("proxy-jwt", env, "POST") as Request).text()).toBe("{}");
+      expect(vi.mocked(verifyAccessJwtClaims)).toHaveBeenLastCalledWith(expect.objectContaining({ expectedType: "app" }));
+
+      const publicRequest = new Request("https://api.pharos.watch/api/stablecoins");
+      expect(await applyOpsApiAccessActor(publicRequest, TEST_ENV)).toBe(publicRequest);
+    });
   });
 
   it("returns false for different-length strings without leaking length", async () => {

@@ -228,15 +228,15 @@ describe("evaluateAccessGate", () => {
       expect(env.SITE_SOURCE_RATE_LIMIT.limit).toHaveBeenCalledOnce();
     });
 
-    it.each([undefined, "observe", "ENFORCE", " enforce ", "unknown", "enforce"])("defaults mode %j and handles missing current key", async (mode) => {
+    it.each([undefined, "observe", "OBSERVE", " observe ", "unknown", "enforce"])("fails closed for mode %j unless exactly observe, including a missing current key", async (mode) => {
       const env = { ...sessionEnv(mode), SITE_SESSION_SIGNING_KEY: undefined, SITE_SESSION_SIGNING_KEY_PREVIOUS: "old-key" };
       const request = requestFor(await mint({ key: "old-key" }));
       const response = (await evaluateAccessGate(request, new URL(request.url), env)).response;
-      expect(response?.status ?? 200).toBe(mode === "enforce" ? 503 : 200);
+      expect(response?.status ?? 200).toBe(mode === "observe" ? 200 : 503);
       if (response) expect(response.headers.get("Retry-After")).toBe("60");
       expect(env.SITE_SESSION_RATE_LIMIT.limit).not.toHaveBeenCalled();
       expect(JSON.parse(String(vi.mocked(console.warn).mock.lastCall?.[0]))).toMatchObject({
-        metadata: { mode: mode === "enforce" ? "enforce" : "observe", outcome: "key-missing", tokenKind: null },
+        metadata: { mode: mode === "observe" ? "observe" : "enforce", outcome: "key-missing", tokenKind: null },
       });
     });
 
@@ -506,6 +506,7 @@ describe("evaluateAccessGate", () => {
       token: "valid-access-jwt",
       aud: "ops-aud",
       teamDomain: "pharos-watch",
+      expectedType: "app",
     });
   });
 
@@ -525,6 +526,9 @@ describe("evaluateAccessGate", () => {
     expect(blocked?.headers.get("Retry-After")).toBe("300");
     await expect(blocked?.json()).resolves.toMatchObject({ error: "maintenance" });
     expect(preflight).toBeNull();
+    for (const [value, on] of [["1", true], [" ON ", true], ["yes", true], ["false", false], ["", false]] as const) {
+      expect(handleMaintenanceMode(new Request("https://api.pharos.watch/api/stablecoins"), createWorkerEnv({ MAINTENANCE_MODE: value }))?.status ?? null).toBe(on ? 503 : null);
+    }
   });
 
   it("denies site-api admin paths after a valid site-proxy credential", async () => {
@@ -913,6 +917,20 @@ describe("evaluateAccessGate", () => {
       await evaluateAccessGate(request, new URL(request.url), env);
     }
     expect(limit).not.toHaveBeenCalled();
+  });
+
+  it("keys the OG limiter on a forwarded client network only behind a valid proxy secret", async () => {
+    const env = { ...makeEnv(), SITE_API_SHARED_SECRET_PREVIOUS: "old-site-secret" };
+    const limit = vi.fn().mockResolvedValue({ success: true });
+    env.OG_IMAGE_RATE_LIMIT = { limit };
+    for (const secret of ["site-secret", "old-site-secret", "wrong", undefined]) {
+      const request = new Request("https://api.pharos.watch/api/og/scorecard/usdc-circle", { headers: {
+        "CF-Connecting-IP": "192.0.2.7", "X-Pharos-Client-IP": "2001:db8:1:2::abcd",
+        ...(secret ? { "X-Pharos-Site-Proxy-Secret": secret } : {}),
+      } });
+      expect((await evaluateAccessGate(request, new URL(request.url), env)).response).toBeNull();
+    }
+    expect(limit.mock.calls.map(([input]) => input.key)).toEqual(["2001:db8:1:2::/64", "2001:db8:1:2::/64", "192.0.2.7", "192.0.2.7"]);
   });
 
   describe("plan entitlement gating", () => {

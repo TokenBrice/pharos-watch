@@ -312,7 +312,7 @@ const ENV_BINDING_DEFINITIONS = [
   {
     key: "SITE_SESSION_ENFORCEMENT",
     valueType: "string",
-    description: "Optional Worker and Pages rollout switch: only literal `enforce` rejects invalid site sessions (and Worker browser budget failures); unset or any other value uses `observe`. Keep both runtimes aligned.",
+    description: "Optional Worker and Pages site-session switch that fails closed: only literal `observe` admits invalid site sessions (and Worker browser budget failures) with logging; unset or any other value enforces. Keep both runtimes aligned.",
     example: { section: "workerOptional", value: "" },
     runtimes: { worker: { status: "optional" }, pagesSiteData: { status: "optional" } },
   },
@@ -356,6 +356,26 @@ const ENV_BINDING_DEFINITIONS = [
     key: "CF_ACCESS_OPS_API_AUD",
     valueType: "string",
     description: "Cloudflare Access audience for worker-side `ops-api.pharos.watch` JWT verification.",
+    docs: { includeInOperatorOriginAccess: true },
+    example: { section: "workerOptional", value: "" },
+    runtimes: {
+      worker: { status: "optional" },
+    },
+  },
+  {
+    key: "CF_ACCESS_OPS_UI_PROXY_CLIENT_ID",
+    valueType: "string",
+    description: "Access service-token client ID of the Pages ops proxy (the Pages `OPS_API_SERVICE_TOKEN_ID` value). When set, only that token's forwarded operator email becomes the admin audit actor and any other service token is recorded as `service:<client ID>`; when unset, a forwarded email is recorded as `<email> via service:<client ID>`.",
+    docs: { includeInOperatorOriginAccess: true },
+    example: { section: "workerOptional", value: "" },
+    runtimes: {
+      worker: { status: "optional" },
+    },
+  },
+  {
+    key: "CF_ACCESS_OPS_READ_ONLY_CLIENT_IDS",
+    valueType: "string",
+    description: "Comma-separated Access service-token client IDs (monitoring or probe tokens that never mutate) refused with `403` on mutating `ops-api.pharos.watch` methods before routing; unset applies no restriction.",
     docs: { includeInOperatorOriginAccess: true },
     example: { section: "workerOptional", value: "" },
     runtimes: {
@@ -494,7 +514,7 @@ const ENV_BINDING_DEFINITIONS = [
   {
     key: "GITHUB_PAT",
     valueType: "string",
-    description: "GitHub personal access token used by the feedback -> issue bridge (required to keep `POST /api/feedback` available) and by the pre-digest Safety Score map producer kick, which dispatches `safety-map-refresh.yml`; it needs classic `repo` scope or fine-grained Issues and Actions write access on the repository.",
+    description: "GitHub personal access token used by the feedback -> issue bridge (required to keep `POST /api/feedback` available) and by the pre-digest Safety Score map producer kick, which dispatches `safety-map-refresh.yml`; use a fine-grained token limited to this repository with only Issues and Actions read and write (Metadata read-only is mandatory); a classic `repo` token is not allowed.",
     example: { section: "workerRequired", value: "" },
     runtimes: {
       worker: { status: "required", optionalAtIngress: true },
@@ -557,7 +577,7 @@ const ENV_BINDING_DEFINITIONS = [
   {
     key: "TELEGRAM_BOT_TOKEN_PREVIOUS",
     valueType: "string",
-    description: "Optional previous Telegram bot token marker used for rotation consistency checks.",
+    description: "Previous Telegram bot token during a planned rotation overlap; it is still accepted as a signing key for Mini App `initData` and undo tokens, so a leaked token must never be kept here.",
     example: { section: "workerOptional", value: "" },
     runtimes: {
       worker: { status: "optional" },
@@ -745,6 +765,15 @@ const ENV_BINDING_DEFINITIONS = [
     key: "API_KEY_REQUEST_ATTRIBUTION_DISABLED",
     valueType: "string",
     description: "Worker-only operational telemetry kill switch for per-key public API attribution writes.",
+    example: { section: "workerOptional", value: "" },
+    runtimes: {
+      worker: { status: "optional" },
+    },
+  },
+  {
+    key: "API_KEY_EMAIL_DELIVERY_DISABLED",
+    valueType: "string",
+    description: "Runtime pause for API key email delivery: `1`, `true`, `yes` or `on` makes new pickup sends and `POST /api/key-pickup/redeem` return `403 delivery_paused`, alongside the compile-time `API_KEY_EMAIL_DELIVERY_OPEN` switch.",
     example: { section: "workerOptional", value: "" },
     runtimes: {
       worker: { status: "optional" },

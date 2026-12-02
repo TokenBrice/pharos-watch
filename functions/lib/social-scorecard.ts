@@ -1,6 +1,6 @@
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
-import { hashClientIp } from "@shared/lib/client-ip-hash";
+import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
 import { SOCIAL_SCORECARD_DAILY_QUOTA } from "@shared/lib/pages-storage";
 import { SOCIAL_SCORECARD_OBJECT_PREFIX, type SocialPreviewBucket } from "@shared/lib/social-preview-storage";
 import {
@@ -9,6 +9,7 @@ import {
   SITE_SESSION_HINT_HEADER,
   verifySiteSessionToken,
 } from "@shared/lib/site-session-token";
+import { SITE_DATA_CLIENT_IP_HEADER, SITE_DATA_PROXY_SECRET_HEADER } from "@shared/lib/site-data-lane";
 import type { D1Database } from "@shared/types/cloudflare-runtime";
 import {
   SOCIAL_SCORECARD_METADATA_HEADER,
@@ -29,13 +30,26 @@ import { SocialScorecardCreateSchema, type SealedSocialScorecard, type SocialSco
 import { readBoundedRequestBody } from "./bounded-request-body";
 import { jsonError } from "./proxy-utils";
 import { rejectIfNotSiteDataUiOrigin } from "./site-data-origin";
+import { isSlidingWindowRateLimited } from "./sliding-window-rate-limit";
 import { fetchUpstreamProxy, type ProxyServiceBinding } from "./upstream-proxy";
+
+// Every POST renders through the Worker OG lane, even a re-share, so bound
+// captures per client network before any upstream work.
+const CREATE_RATE_LIMIT_WINDOW_MS = 60_000;
+const CREATE_RATE_LIMIT_MAX_PER_WINDOW = 10;
+const CREATE_RATE_LIMIT_MAX_TRACKED_NETWORKS = 5_000;
+const createTimestampsByNetworkHash = new Map<string, number[]>();
+
+export function resetSocialScorecardRateLimitStateForTests(): void {
+  createTimestampsByNetworkHash.clear();
+}
 
 export interface SocialScorecardEnv {
   SOCIAL_PREVIEWS?: SocialPreviewBucket;
   DB?: D1Database;
   SELECTOR_SNAPSHOT_IP_HASH_SECRET?: string;
   SITE_API?: ProxyServiceBinding;
+  SITE_API_SHARED_SECRET?: string;
   SITE_ORIGIN?: string;
   OPS_UI_ORIGIN?: string;
   SITE_SESSION_ENFORCEMENT?: string;
@@ -44,12 +58,20 @@ export interface SocialScorecardEnv {
 }
 
 /** Null when the coin has no published grade, so nothing to date: a definite answer, not an outage to retry. */
-async function captureSocialScorecard(request: Request, stablecoinId: string, serviceBinding?: ProxyServiceBinding): Promise<SealedSocialScorecard | null> {
+async function captureSocialScorecard(request: Request, stablecoinId: string, env: SocialScorecardEnv, ip: string): Promise<SealedSocialScorecard | null> {
   // OG is public-exempt, not a site-data endpoint. Always address the canonical
   // public lane even over a binding; no request header or input chooses a URL.
+  // With the lane secret, the Worker keys its OG limiter on the edge-verified
+  // caller instead of one bucket shared by every capture.
+  const secret = env.SITE_API_SHARED_SECRET?.trim();
+  const headers = new Headers({ Accept: "image/png" });
+  if (secret) {
+    headers.set(SITE_DATA_PROXY_SECRET_HEADER, secret);
+    headers.set(SITE_DATA_CLIENT_IP_HEADER, ip);
+  }
   const upstream = await fetchUpstreamProxy(request, {
     upstreamUrl: new URL(API_PATHS.ogScorecard(stablecoinId), API_ORIGIN).toString(),
-    method: "GET", headers: new Headers({ Accept: "image/png" }), serviceBinding,
+    method: "GET", headers, serviceBinding: env.SITE_API,
     timeoutMs: 15_000, timeoutReason: new DOMException("Scorecard capture timed out", "TimeoutError"),
     logPrefix: "social-scorecard", timeoutMessage: "Scorecard capture timed out", fetchFailedMessage: "Scorecard capture unavailable",
   });
@@ -164,7 +186,8 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
   const denied = rejectIfNotSiteDataUiOrigin(request, env, () => jsonError(404, "Not found"));
   if (denied) return denied;
   if (request.method !== "POST") return jsonError(405, "Method not allowed", { Allow: "POST" });
-  if (env.SITE_SESSION_ENFORCEMENT === "enforce") {
+  // Fail closed: only the explicit observe mode skips the session check.
+  if (env.SITE_SESSION_ENFORCEMENT !== "observe") {
     if (!hasSiteSessionSigningKey(env.SITE_SESSION_SIGNING_KEY)) return jsonError(503, "Site session is not configured");
     const session = await verifySiteSessionToken({
       token: readSiteSessionCookie(request.headers.get("Cookie")),
@@ -178,6 +201,12 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
   const secret = env.SELECTOR_SNAPSHOT_IP_HASH_SECRET?.trim();
   const ip = request.headers.get("CF-Connecting-IP");
   if (!secret || !ip) return jsonError(503, "Scorecard write limiter is not configured");
+  // IPv6 callers share one /64 subject for both the burst limiter and the daily quota.
+  const networkHash = await hashClientIp(`social-scorecard:${clientAddressLimiterSubject(ip) ?? ip.trim()}`, secret);
+  if (isSlidingWindowRateLimited(
+    createTimestampsByNetworkHash, networkHash, Date.now(),
+    CREATE_RATE_LIMIT_WINDOW_MS, CREATE_RATE_LIMIT_MAX_PER_WINDOW, CREATE_RATE_LIMIT_MAX_TRACKED_NETWORKS,
+  )) return jsonError(429, "Too many scorecard requests; retry later", { "Retry-After": "60" });
   if (request.headers.get("Content-Type")?.split(";")[0].trim() !== "application/json") return jsonError(415, "Expected application/json");
   const body = await readBoundedRequestBody(request, 256, request.signal);
   if (body.status !== "ok") return jsonError(body.status === "too-large" ? 413 : 400, "Invalid scorecard request body");
@@ -190,7 +219,7 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
   }
   let snapshot: SealedSocialScorecard | null;
   try {
-    snapshot = await captureSocialScorecard(request, stablecoinId, env.SITE_API);
+    snapshot = await captureSocialScorecard(request, stablecoinId, env, ip);
   } catch {
     return jsonError(503, "Published scorecard temporarily unavailable", { "Retry-After": "60" });
   }
@@ -206,7 +235,7 @@ export async function createSocialScorecard(request: Request, env: SocialScoreca
     } else {
       // Content addressing dedupes first: re-sharing a sealed edition reserves
       // nothing. A successful dual reservation remains charged on storage failure.
-      const quotaDenied = await reserveCreationAttempt(env.DB, await hashClientIp(`social-scorecard:${ip}`, secret));
+      const quotaDenied = await reserveCreationAttempt(env.DB, networkHash);
       if (quotaDenied) return quotaDenied;
       await env.SOCIAL_PREVIEWS.put(key, JSON.stringify(snapshot.record), {
         onlyIf: { etagDoesNotMatch: "*" },

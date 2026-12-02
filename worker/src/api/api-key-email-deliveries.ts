@@ -16,11 +16,13 @@ import { adminJsonResponse, makeAdminRoute, makeIdempotentAdminRoute, type Admin
 import type { RouteContextFor } from "../routes/shared";
 
 type DeliveryRouteContext = AdminRouteContext &
-  Pick<RouteContextFor<["apiKeyHashPepper", "emailSender"]>, "apiKeyHashPepper" | "emailSender">;
+  Pick<RouteContextFor<["apiKeyHashPepper", "emailSender"]>, "apiKeyHashPepper" | "emailSender" | "emailDeliveryDisabled">;
+
+const operatorEmail = (request: Request) => request.headers.get("Cf-Access-Authenticated-User-Email")?.trim() || "internal";
 
 export const handleApiKeyEmailDeliveriesRoute = makeAdminRoute<DeliveryRouteContext>(
   "api-key-email-deliveries",
-  async ({ db, request, emailSender, apiKeyHashPepper }) => {
+  async ({ db, request, emailSender, emailDeliveryDisabled, apiKeyHashPepper }) => {
     if (request.method === "GET") return adminJsonResponse(await listApiKeyEmailDeliveries(db));
 
     let preExecutionResponse: Response | null = null;
@@ -29,7 +31,7 @@ export const handleApiKeyEmailDeliveriesRoute = makeAdminRoute<DeliveryRouteCont
       return response;
     };
     return runIdempotentAction(db, "api-key-email-delivery-create", request, async () => {
-      if (!API_KEY_EMAIL_DELIVERY_OPEN) {
+      if (!API_KEY_EMAIL_DELIVERY_OPEN || emailDeliveryDisabled) {
         return markPreExecution(adminJsonResponse(
           { error: "Email delivery is paused.", reason: "delivery_paused" }, { status: 403 },
         ));
@@ -42,8 +44,7 @@ export const handleApiKeyEmailDeliveriesRoute = makeAdminRoute<DeliveryRouteCont
 
       const input = await parseRequestJsonWithSchema(request, ApiKeyEmailDeliveryCreateRequestSchema);
       if (input instanceof Response) return input;
-      const operator = request.headers.get("Cf-Access-Authenticated-User-Email")?.trim() || "internal";
-      const context = { db, emailSender, operator, markPreExecution };
+      const context = { db, emailSender, operator: operatorEmail(request), markPreExecution };
       return input.purpose === "issue"
         ? createIssueEmailDelivery(context, input)
         : createRotateEmailDelivery(context, input);
@@ -60,7 +61,7 @@ export const handleApiKeyEmailDeliveryRevokeRoute = makeIdempotentAdminRoute(
   async ({ db, request }) => {
     const input = await parseRequestJsonWithSchema(request, ApiKeyEmailDeliveryRevokeRequestSchema);
     if (input instanceof Response) return input;
-    if (!await revokeApiKeyEmailDelivery(db, input.deliveryId)) {
+    if (!await revokeApiKeyEmailDelivery(db, input.deliveryId, operatorEmail(request))) {
       return adminJsonResponse({ error: "Delivery is unavailable for revocation.", reason: "delivery_not_revocable" }, { status: 409 });
     }
     return adminJsonResponse({ ok: true });

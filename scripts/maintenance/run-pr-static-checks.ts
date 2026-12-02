@@ -398,7 +398,7 @@ export function buildPrStaticCheckPlan(
     || file === "scripts/lib/static-guard-baseline.d.mts"
     || file === ".ci/static-guard-baselines.json"
     || hasStaticGuardBaselineEntry(file, cwd)
-    || (/^(?:scripts|worker\/scripts)\//.test(file)
+    || (/^(?:scripts|worker\/scripts|functions)\//.test(file)
       && ROOT_TYPECHECK_SOURCE_EXTENSIONS.test(file)
       && !STRUCTURAL_TEST_PATH_PATTERNS.some((pattern) => pattern.test(file))),
   );

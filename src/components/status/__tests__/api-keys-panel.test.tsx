@@ -252,7 +252,7 @@ describe("ApiKeysPanel email deliveries", () => {
     };
     const refresh = setEmailDeliveries([delivery, staleDelivery]);
     const fetchMock = vi.mocked(fetch)
-      .mockResolvedValueOnce(jsonResp({ delivery }, 201))
+      .mockResolvedValueOnce(jsonResp({ delivery, warning: "supersession_failed" }, 201))
       .mockResolvedValueOnce(jsonResp({ ok: true }));
     renderPanel([]);
     clickBtn(/create read key/i);
@@ -263,7 +263,7 @@ describe("ApiKeysPanel email deliveries", () => {
     clickBtn("Commercial");
     fireEvent.change(screen.getByLabelText(/Owner email/i), { target: { value: delivery.email } });
     clickBtn("Create & email pickup");
-    await screen.findByText(/Pickup sent to partner@example\.com/);
+    await screen.findByText(/Pickup sent to partner@example\.com.*may still work; revoke them/);
     expect(fetchMock.mock.calls[0]?.[0]).toBe("/api/admin/api-keys/email-deliveries");
     expect(JSON.parse(String(fetchMock.mock.calls[0]?.[1]?.body))).toEqual({
       purpose: "issue", name: delivery.keyName, ownerEmail: delivery.email, tier: "standard",
@@ -281,7 +281,7 @@ describe("ApiKeysPanel email deliveries", () => {
   });
 
   it("binds rotation preconditions, classifies confirmed 502s as failed, and keeps the same intent on uncertain rotation", async () => {
-    const refresh = setEmailDeliveries();
+    const refresh = setEmailDeliveries([delivery]);
     const fetchMock = vi.mocked(fetch)
       .mockResolvedValueOnce(jsonResp(
         { error: "Email could not be sent. The pickup code was revoked.", reason: "email_send_failed" },
@@ -315,5 +315,7 @@ describe("ApiKeysPanel email deliveries", () => {
     expect(requestIdempotencyKey(2)).toBe(requestIdempotencyKey(1));
     expect(refresh).toHaveBeenCalledTimes(3);
     expect(screen.queryByRole("dialog")).toBeNull();
+    clickBtn(/^Deactivate Ops Key.*from editor$/);
+    expect(screen.getByText(/1 pending issuance pickup for partner@example\.com can still mint a new key/)).toBeTruthy();
   });
 });

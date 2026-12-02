@@ -34,13 +34,13 @@ function pickupError(status: number, error: string, reason: ApiKeyPickupFailureR
 }
 
 export async function handleApiKeyPickupRedeem(
-  { db, request, apiKeyHashPepper, keyPickupRateLimit }: Pick<
-    RouteContextFor<["apiKeyHashPepper", "keyPickupRateLimit"]>,
-    "db" | "request" | "apiKeyHashPepper" | "keyPickupRateLimit"
+  { db, request, execCtx, apiKeyHashPepper, keyPickupRateLimit, emailSender, emailDeliveryDisabled }: Pick<
+    RouteContextFor<["apiKeyHashPepper", "keyPickupRateLimit", "emailSender"]>,
+    "db" | "request" | "execCtx" | "apiKeyHashPepper" | "keyPickupRateLimit" | "emailSender" | "emailDeliveryDisabled"
   >,
   nowSec?: number,
 ): Promise<Response> {
-  if (!API_KEY_EMAIL_DELIVERY_OPEN) return pickupError(403, "Email delivery is paused.", "delivery_paused");
+  if (!API_KEY_EMAIL_DELIVERY_OPEN || emailDeliveryDisabled) return pickupError(403, "Email delivery is paused.", "delivery_paused");
   if (!keyPickupRateLimit) return pickupError(503, UNAVAILABLE, "rate_limiter_missing");
 
   try {
@@ -58,7 +58,9 @@ export async function handleApiKeyPickupRedeem(
   const pepper = requireApiKeyPepper(apiKeyHashPepper);
   if (pepper instanceof Response) return pickupError(503, UNAVAILABLE, "pickup_unavailable");
   const effectiveNowSec = nowSec ?? getNowSec();
-  const result = await redeemApiKeyEmailDelivery(db, pepper, body.code, effectiveNowSec).catch((error) => {
+  const result = await redeemApiKeyEmailDelivery(db, pepper, body.code, effectiveNowSec, {
+    emailSender, waitUntil: (promise) => execCtx.waitUntil(promise),
+  }).catch((error) => {
     logWorkerEvent({
       scope: "api",
       level: "error",
