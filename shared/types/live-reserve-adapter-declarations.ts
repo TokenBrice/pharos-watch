@@ -1909,6 +1909,61 @@ const parallelizerBalancesParamsSchema = z
   .strict();
 
 
+// Reviewed strategy metadata is keyed by chain plus adapter address. targetGetter
+// names the immutable on that strategy type that returns the position it holds;
+// the adapter verifies it against targetAddress on every run.
+const alchemixMytStrategySchema = z
+  .object({
+    address: EvmAddressSchema,
+    targetGetter: z.enum(["vault()", "aToken()", "siUSD()", "autoVault()"]),
+    targetAddress: EvmAddressSchema,
+    name: z.string().min(1),
+    ...TrackedExposureFields,
+  })
+  .strict();
+
+const alchemixMytDeploymentSchema = z
+  .object({
+    chain: z.string().min(1),
+    alchemistAddress: EvmAddressSchema,
+    vaultAddress: EvmAddressSchema,
+    transmuterAddress: EvmAddressSchema,
+    assetAddress: EvmAddressSchema,
+    assetDecimals: z.number().int().nonnegative().max(36),
+    rpcUrl: AbsoluteUrlSchema,
+    fallbackRpcUrl: AbsoluteUrlSchema.optional(),
+    idle: z.object({ name: z.string().min(1), ...TrackedExposureFields }).strict(),
+    // Matches MAX_ADAPTERS_PER_VAULT in alchemix-myt.ts, above which the adapter fails closed.
+    strategies: z.array(alchemixMytStrategySchema).max(16),
+  })
+  .strict()
+  .superRefine((deployment, ctx) => {
+    const addresses = deployment.strategies.map((strategy) => strategy.address.toLowerCase());
+    if (new Set(addresses).size !== addresses.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["strategies"], message: "strategy addresses must be unique within a deployment" });
+    }
+    // A coinId without a depType is dropped downstream, so the pair is all or nothing.
+    for (const [path, entry] of [["idle", deployment.idle], ...deployment.strategies.map((strategy, index) => [`strategies.${index}`, strategy] as const)] as const) {
+      if ((entry.coinId == null) !== (entry.depType == null)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: path.split("."), message: "coinId and depType must be set together" });
+      }
+    }
+  });
+
+const alchemixMytParamsSchema = z
+  .object({
+    deployments: z.array(alchemixMytDeploymentSchema).min(1).max(8),
+    ...RequiredSourceUrlsFields,
+  })
+  .strict()
+  .superRefine((params, ctx) => {
+    const chains = params.deployments.map((deployment) => deployment.chain.toLowerCase());
+    if (new Set(chains).size !== chains.length) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["deployments"], message: "deployment chains must be unique" });
+    }
+  });
+
+
 const astherusEarnWrapperParamsSchema = z
   .object({
     earnAddress: EvmAddressSchema,
@@ -2606,6 +2661,15 @@ const ADAPTER_DECLARATIONS = {
     configValidation: CONFIG_COLLATERAL_V2,
     redemptionTelemetry: DIRECT_CAPACITY_CURRENT_FEE_TELEMETRY,
     validation: LATEST_STATE_WITH_UNKNOWN_CAP_VALIDATION,
+  }),
+  "alchemix-myt": declareAdapter(alchemixMytParamsSchema, ONCHAIN_DYNAMIC_MIX_NO_TELEMETRY_V1, {
+    // The MYT vaults back V3 issuance only, not all alUSD, and the framework has
+    // no partial-liability scope: the composition is display-only, never scored.
+    evidenceClass: "weak-live-probe",
+    provenance: {
+      status: "active",
+      rationale: "Reads each Alchemix V3 MYT (Morpho VaultV2) on-chain adapter roster and realAssets() at one hash-pinned block per chain; totalAssets() must equal the rate-capped real assets. Whole-vault weights; unreviewed adapters publish unlinked high risk. Share balances and summed totalSyntheticsIssued() are metadata only. No collateralization ratio and no redemption telemetry.",
+    },
   }),
   "europ-independent-assurance": declareAdapter(
     europAssuranceParamsSchema,

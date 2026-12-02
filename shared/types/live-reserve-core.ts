@@ -43,6 +43,7 @@ const ADAPTER_KEYS = [
   "ethena-whitelabel",
   "evm-branch-balances",
   "parallelizer-balances",
+  "alchemix-myt",
   "europ-independent-assurance",
   "xdai-bridge",
   "xpr-account-balances",

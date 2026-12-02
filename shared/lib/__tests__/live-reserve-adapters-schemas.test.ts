@@ -162,6 +162,27 @@ describe("LiveReservesConfigSchema URL validation", () => {
     ).toThrow(/Invalid option/);
   });
 
+  it("rejects alchemix-myt params with duplicate chains, duplicate strategies or a coinId without depType", () => {
+    const strategy = {
+      address: "0x00000000000000000000000000000000000000a1", targetGetter: "vault()" as const,
+      targetAddress: "0x00000000000000000000000000000000000000a2", name: "Strategy", risk: "low" as const,
+    };
+    const deployment = {
+      chain: "ethereum",
+      alchemistAddress: "0x00000000000000000000000000000000000000b1", vaultAddress: "0x00000000000000000000000000000000000000b2",
+      transmuterAddress: "0x00000000000000000000000000000000000000b3", assetAddress: "0x00000000000000000000000000000000000000b4",
+      assetDecimals: 6, rpcUrl: "https://rpc.example", idle: { name: "Idle", risk: "very-low" as const },
+      strategies: [strategy],
+    };
+    const parse = (deployments: unknown[]) =>
+      parseLiveReserveAdapterParams("alchemix-myt", { deployments, sourceUrls: ["https://docs.example"] });
+    expect(() => parse([deployment])).not.toThrow();
+    expect(() => parse([deployment, { ...deployment, chain: "Ethereum" }])).toThrow(/chains must be unique/);
+    expect(() => parse([{ ...deployment, strategies: [strategy, { ...strategy, address: strategy.address.toUpperCase().replace("0X", "0x") }] }]))
+      .toThrow(/strategy addresses must be unique/);
+    expect(() => parse([{ ...deployment, idle: { ...deployment.idle, coinId: "usdc-circle" } }])).toThrow(/set together/);
+  });
+
   it("accepts m0-wrapper-underlying additionalDeployments and rejects malformed entries", () => {
     const baseParams = {
       mode: "m-extension" as const,
