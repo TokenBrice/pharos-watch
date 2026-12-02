@@ -40,6 +40,8 @@ export interface PricingSourceRegistryEntry {
   isSearchDerived: boolean;
   /** Historical provenance mapping only; retired sources are not active provider lanes. */
   isRetired?: boolean;
+  /** Daily/business-day issuer NAV oracle whose peg observation budget follows `maxTrustedAgeSec`. */
+  isIssuerNavOracle?: boolean;
   isProtocolOverride?: boolean;
   bypassesSoftValidationGuardrails?: boolean;
   /**

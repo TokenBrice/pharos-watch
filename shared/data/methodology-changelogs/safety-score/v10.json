@@ -1,5 +1,18 @@
 [
   {
+    "version": "10.60",
+    "title": "Issuer NAV-oracle peg freshness budget and deployment incident-scope guard",
+    "date": "2026-12-02",
+    "effectiveAt": 1796169600,
+    "summary": "Peg observations backed by registered daily or business-day issuer NAV oracles (`chainlink-nav`, `superstate-liquidity`, `jpmorgan-nav`) now use their pricing-registry `maxTrustedAgeSec` budget in Safety Score fact compilation instead of the 30-minute `sync-stablecoins` cadence window, and `kind: \"deployment\"` negative incident reviews are restricted to `scope: \"deployment\"` controls.",
+    "impact": [
+      "Issuer NAV-oracle peg freshness (R3/R5): `resolveIssuerNavPegMaxAgeSec()` reads the single pricing-source registry (`isIssuerNavOracle` + `maxTrustedAgeSec`: 4 days for `chainlink-nav` and `superstate-liquidity`, 5 days for `jpmorgan-nav`). Standalone NAV observations and consensus composites whose non-NAV legs each stay within the 1,800 s default peg budget (such as `wtgxx-wisdomtree`'s `chainlink-nav+coingecko`) carry that registry budget on their peg evidence reference, clearing `wtgxx-wisdomtree`'s daily Peg-A staleness without marking a constant-$1 fund `navToken`. Unregistered, cached, fallback, or slow-aggregator composites (`coingecko-low-volume`, `defillama-contract`) remain at 1,800 s.",
+      "Deployment incident-review scope guard: `negativeReviewCoversControl()` now requires `control.scope === \"deployment\"` for `kind: \"deployment\"` negative reviews so a deployment-scoped review cannot close a `scope: \"global\"` third-party bridge lane in contradiction of v10.43 policy."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "10.59",
     "title": "Separate wrapper conversions from independent exits",
     "date": "2026-11-28",

@@ -29,7 +29,7 @@ V10.01 introduces cause-aware scoring after the V10 major release. Internal `saf
 
 ## V10 Model
 
-Safety uses the asset's quote clock when supplied. Captures that omit it retain the peg summary's observation clock. An explicit null clock or a withheld reference verdict leaves the current deviation unavailable. Admitted intervals control off-peg duration, and a reviewed active discount can impose its cap before the historic peg input qualifies. The deeper eligible child or parent discount can bind a wrapper. The quiet window starts after the last affected instant when captured. An operational recovery establishes a grade-history comparison baseline.
+Safety uses the asset's quote clock when supplied. Captures that omit it retain the peg summary's observation clock. An explicit null clock or a withheld reference verdict leaves the current deviation unavailable. Ordinary peg observations use the 1,800-second `sync-stablecoins × 2` freshness budget; since v10.60, peg observations backed by a registered issuer NAV oracle (`chainlink-nav`, `superstate-liquidity`, `jpmorgan-nav`, standalone or in consensus with legs whose own registry budgets stay within 1,800 s) use that NAV oracle's pricing-registry `maxTrustedAgeSec` (4 days for Chainlink/Superstate NAV, 5 days for JPMorgan NAV; R3/R5), while slow-aggregator, fallback, or unregistered composites stay at 1,800 s. Admitted intervals control off-peg duration, and a reviewed active discount can impose its cap before the historic peg input qualifies. The deeper eligible child or parent discount can bind a wrapper. The quiet window starts after the last affected instant when captured. An operational recovery establishes a grade-history comparison baseline.
 
 V10 evaluates three pillars:
 

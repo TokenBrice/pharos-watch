@@ -196,6 +196,7 @@ export const PRICING_SOURCE_REGISTRY_MARKET_FEEDS = [
     freshnessKind: "upstream",
     supportsUpstreamObservedAt: true,
     requiresObservedAt: true,
+    isIssuerNavOracle: true,
   }),
   definePricingSource(PRICING_SOURCE_PRESETS.hardProtocol, {
     key: "superstate-liquidity",
@@ -207,6 +208,7 @@ export const PRICING_SOURCE_REGISTRY_MARKET_FEEDS = [
     freshnessKind: "upstream",
     supportsUpstreamObservedAt: true,
     requiresObservedAt: true,
+    isIssuerNavOracle: true,
   }),
   definePricingSource(PRICING_SOURCE_PRESETS.hardProtocol, {
     key: "jpmorgan-nav",
@@ -218,5 +220,6 @@ export const PRICING_SOURCE_REGISTRY_MARKET_FEEDS = [
     freshnessKind: "upstream",
     supportsUpstreamObservedAt: true,
     requiresObservedAt: true,
+    isIssuerNavOracle: true,
   }),
 ] as const satisfies readonly PricingSourceRegistryEntry[];

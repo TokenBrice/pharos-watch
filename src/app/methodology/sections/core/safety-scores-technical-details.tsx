@@ -58,6 +58,7 @@ export function SafetyScoresTechnicalDetails() {
           facts={[
             { label: "Pillar weights", value: `${formula.pillarWeights.backing * 100}/${formula.pillarWeights.exit * 100}/${formula.pillarWeights.control * 100} across all three priced pillars; no missing-pillar renormalization` },
             { label: "Peg adjustment", value: `(pegScore / 100)^${formula.pegExponent}` },
+            { label: "Peg observation freshness", value: "1,800 s (sync-stablecoins × 2); registered daily/business-day issuer NAV oracles (Chainlink NAV, Superstate NAV, JPMorgan NAV) use their pricing-registry maxTrustedAgeSec (4–5 days) when standalone or paired with ≤1,800 s legs" },
             { label: "Peg premium weight", value: `${formula.pegPremiumWeight}× on premium off-peg time, severity and active penalty; spread below-only` },
             { label: "Active-depeg caps (open below-peg peak)", value: activeDepegCaps },
             { label: "Track-record ceilings", value: trackRecordCeilings },
