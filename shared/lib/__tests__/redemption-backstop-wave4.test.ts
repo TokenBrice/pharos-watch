@@ -69,9 +69,25 @@ describe("wave-3 redemption handoff uptake", () => {
     }).success).toBe(false);
   });
 
-  it("does not copy V3 mutable transmutation fees into the legacy DAI route", () => {
+  it("models alUSD's V3 Transmuter term queue as a bounded-term MYT receipt route without static capacity", () => {
     const config = getRedemptionBackstopConfig("alusd-alchemix")!;
-    expect(config.outputAssets).toEqual(["dai-makerdao"]);
+    // The payout is the MYT vault share; it must not resolve to DAI (legacy V2) or alias to USDC.
+    expect(config.outputAssets).toBeUndefined();
+    expect(config.unresolvedOutputAssetKeys).toEqual(["asset:alchemix-myt-usdc"]);
+    expect(config.unresolvedOutputDisposition).toBe("reviewed-external");
+    expect(config.outputAssetType).toBe("nav");
+    expect(config.settlementModel).toBe("queued");
+    // Longest per-chain term (Arbitrum); Ethereum is 10,440,000s and Optimism 7,776,000s.
+    expect(config.v9RouteReviewTerms?.settlementModel).toBe("queued");
+    expect(config.v9RouteReviewTerms?.settlementDelaySec).toBe(13_149_000);
+    expect(config.v9RouteReviewTerms!.settlementDelaySec!).toBeGreaterThanOrEqual(10_440_000);
+    // Unused queue space is room to enter a multi-month term, never immediate capacity.
+    expect(config.capacityModel).toEqual({ kind: "unquantified" });
+    expect(resolveCapacitySemantics(config.capacityModel)).toBe("eventual-only");
+    expect(config.v9RouteReviewTerms?.scoringDisposition).toBe("bounded-terms-gap");
+    expect(config.v9RouteReviewTerms?.missingScoringFields).toEqual(["capacity", "cost"]);
+    // transmutationFee and exitFee are admin-mutable, so on-chain readings are not copied in as a fixed bps.
+    expect(config.costModel).toMatchObject({ kind: "dynamic-or-unclear", feeModelKind: "documented-variable" });
     expect(resolveV9RedemptionRouteCostBpsAtNotional(config, 1_000_000)).toBeNull();
   });
 
