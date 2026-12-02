@@ -25,6 +25,7 @@ import {
 import { PEG_SLUGS } from "@/lib/peg-landing";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getLogoSrc } from "@/lib/logos";
+import { getPreLaunchSiblings } from "@/lib/related-stablecoins";
 
 interface StaticComparisonEntry {
   href: string;
@@ -55,11 +56,20 @@ interface ExploreNextSectionProps {
   staticComparisonPages: StaticComparisonEntry[];
   /** The coin's newest permanent depeg event pages, newest first. */
   depegEvents?: Array<{ href: string; label: string }>;
+  /** Same-issuer, then same-peg pre-launch records; defaults to the registry lookup. */
+  preLaunchSiblings?: StablecoinClientListMeta[];
   logos: Record<string, string>;
 }
 
 
-export function ExploreNextSection({ coin, related, staticComparisonPages, depegEvents = [], logos }: ExploreNextSectionProps) {
+export function ExploreNextSection({
+  coin,
+  related,
+  staticComparisonPages,
+  depegEvents = [],
+  preLaunchSiblings = getPreLaunchSiblings(coin, 2),
+  logos,
+}: ExploreNextSectionProps) {
   const firstInfrastructure = coin.infrastructures?.[0];
   const infrastructureLabel = firstInfrastructure ? getInfrastructureLabel(firstInfrastructure) : null;
   const pegSlug = PEG_SLUGS[coin.flags.pegCurrency];
@@ -118,7 +128,7 @@ export function ExploreNextSection({ coin, related, staticComparisonPages, depeg
 
   // The hero's case-study callout already links this coin's case study, so
   // Explore does not repeat it.
-  const hasPeers = related.length > 0 || staticComparisonPages.length > 0;
+  const hasPeers = related.length > 0 || staticComparisonPages.length > 0 || preLaunchSiblings.length > 0;
   const hiddenComparisonCount = Math.max(0, staticComparisonPages.length - COMPARISON_MOBILE_CARD_CAP);
 
   // The panel sits on the card column's edges like every module above it; a
@@ -174,6 +184,25 @@ export function ExploreNextSection({ coin, related, staticComparisonPages, depeg
                   <span className="font-mono tabular-nums font-medium">{peer.symbol}</span>
                 </IntentLink>
               ))}
+            </div>
+          ) : null}
+
+          {preLaunchSiblings.length > 0 ? (
+            <div className="space-y-2">
+              <p className="text-xs text-muted-foreground">Upcoming launches</p>
+              <div className={CHIP_ROW_CLASS}>
+                {preLaunchSiblings.map((sibling) => (
+                  <IntentLink
+                    key={sibling.id}
+                    href={buildStablecoinUrl(sibling.id)}
+                    className={`pharos-focus-ring ${CHIP_IN_ROW_CLASS} inline-flex items-center gap-1.5 rounded-full border border-dashed border-border/70 bg-background/50 px-2.5 py-1 text-xs text-foreground transition-colors hover:border-foreground/30 hover:bg-accent`}
+                    title={`${sibling.name} (upcoming)`}
+                  >
+                    <StablecoinLogo src={getLogoSrc(logos, sibling.id)} name={sibling.name} size={16} />
+                    <span className="font-mono tabular-nums font-medium">{sibling.symbol}</span>
+                  </IntentLink>
+                ))}
+              </div>
             </div>
           ) : null}
 
