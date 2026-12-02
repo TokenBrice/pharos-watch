@@ -36,6 +36,12 @@ export const ROUTE_DEPENDENCY_HYDRATORS = {
   donorKeyClaimRateLimit(routeCtx, env) {
     routeCtx.donorKeyClaimRateLimit = env.DONOR_KEY_CLAIM_RATE_LIMIT;
   },
+  keyPickupRateLimit(routeCtx, env) {
+    routeCtx.keyPickupRateLimit = env.KEY_PICKUP_RATE_LIMIT;
+  },
+  emailSender(routeCtx, env) {
+    routeCtx.emailSender = env.SEND_EMAIL;
+  },
   feedbackEnv(routeCtx, env) {
     routeCtx.feedbackEnv = {
       GITHUB_PAT: env.GITHUB_PAT,

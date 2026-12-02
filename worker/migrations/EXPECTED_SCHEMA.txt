@@ -4,6 +4,8 @@ index	idx_admin_action_audit_created_at
 index	idx_admin_idempotency_created_at
 index	idx_api_key_audit_log_key
 index	idx_api_key_audit_log_recent
+index	idx_api_key_email_grants_created
+index	idx_api_key_email_grants_expires
 index	idx_api_key_rate_limit_bucket
 index	idx_api_key_request_rate_limit_v2_bucket
 index	idx_api_key_request_stats_bucket
@@ -381,6 +383,7 @@ table	api_key_audit_log
 table	api_key_donor_claims
 table	api_key_donor_credits
 table	api_key_donor_transfer_credits
+table	api_key_email_grants
 table	api_key_monthly_usage
 table	api_key_rate_limit
 table	api_key_request_rate_limit_v2

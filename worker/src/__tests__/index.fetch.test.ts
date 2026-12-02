@@ -1078,6 +1078,16 @@ describe("worker.fetch", () => {
     expect(cacheMatch).not.toHaveBeenCalled();
   });
 
+  it("hydrates the public pickup limiter without requiring an API key", async () => {
+    const { ctx, waits } = makeExecutionContext();
+    const response = await worker.fetch(new Request("https://api.pharos.watch/api/key-pickup/redeem", {
+      method: "POST", body: JSON.stringify({ code: "malformed" }),
+    }), makeEnv(), ctx);
+    await Promise.all(waits);
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ reason: "pickup_invalid" });
+  });
+
   it("does not require a key on supporter key claims", async () => {
     const env = makeEnv();
     const { ctx, waits } = makeExecutionContext();

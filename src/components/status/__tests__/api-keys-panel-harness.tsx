@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, vi, type Mock } from "vitest";
 import { cleanup, render } from "@testing-library/react";
-import type { ApiKeyListResponse, ApiKeySummary } from "@pharos/contracts/api-keys";
+import type { ApiKeyEmailDeliverySummary, ApiKeyListResponse, ApiKeySummary } from "@pharos/contracts/api-keys";
 
-const { useApiKeysMock, useApiKeyAuditLogMock } = vi.hoisted(() => ({
+const { useApiKeysMock, useApiKeyAuditLogMock, useApiKeyEmailDeliveriesMock } = vi.hoisted(() => ({
   useApiKeysMock: vi.fn(),
   useApiKeyAuditLogMock: vi.fn(),
+  useApiKeyEmailDeliveriesMock: vi.fn(),
 }));
 
-vi.mock("@/hooks/admin-api-hooks", () => ({ useApiKeys: useApiKeysMock, useApiKeyAuditLog: useApiKeyAuditLogMock }));
+vi.mock("@/hooks/admin-api-hooks", () => ({ useApiKeys: useApiKeysMock, useApiKeyAuditLog: useApiKeyAuditLogMock, useApiKeyEmailDeliveries: useApiKeyEmailDeliveriesMock }));
 
 export const { ApiKeysPanel } = await import("../api-keys-panel");
 export const GENERATED_AT = 1_700_000_000;
@@ -74,6 +75,15 @@ export function setAuditLog(
   return refetch;
 }
 
+export function setEmailDeliveries(deliveries: ApiKeyEmailDeliverySummary[] = []) {
+  const refetch = vi.fn().mockResolvedValue(undefined);
+  useApiKeyEmailDeliveriesMock.mockReturnValue({
+    data: { generatedAt: GENERATED_AT, deliveries },
+    refetch,
+  });
+  return refetch;
+}
+
 export function renderPanel(keys: ApiKeySummary[], refetch = vi.fn().mockResolvedValue(undefined)) {
   const data: ApiKeyListResponse = { generatedAt: GENERATED_AT, keys };
   useApiKeysMock.mockReturnValue({ data, error: null, isLoading: false, refetch });
@@ -89,6 +99,7 @@ export function requestIdempotencyKey(callIndex: number): string | null {
 
 beforeEach(() => {
   vi.stubGlobal("fetch", vi.fn());
+  setEmailDeliveries();
   useApiKeyAuditLogMock.mockReturnValue({
     data: { entries: [] },
     error: null,

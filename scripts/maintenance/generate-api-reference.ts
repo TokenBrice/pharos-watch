@@ -37,6 +37,7 @@ interface OpenApiRoute {
 }
 
 const SUPPLEMENTAL_NOTES = {
+  "key-pickup-redeem": "Redeems a one-time pickup code from an operator-initiated email and returns the issued or rotated API key once.",
   "donor-key-claim": "Issues or extends one supporter API key, valid for days of access bought by donations, to a donor wallet that signs a Sign-In-With-Ethereum claim message.",
   feedback: "Accepts the bounded feedback form payload used by the website.",
   "telegram-mini-app-session": "Creates or refreshes a Telegram Mini App session after Telegram init-data validation.",

@@ -1,4 +1,5 @@
 import { isTelegramMiniAppPath } from "@shared/lib/site-csp";
+import { API_KEY_PICKUP_PATH } from "@shared/lib/public-api-contract";
 import { SITE_HOSTNAME } from "@shared/lib/runtime-origins";
 import { isOpsPath } from "@/lib/admin-workspaces";
 
@@ -108,7 +109,8 @@ export function isAnalyticsAllowed(
   // Loopback (local smoke runs, headless probes) is admitted only on explicit opt-in; layout still requires NEXT_PUBLIC_GA_ID.
   const allowedHost = hostname === SITE_HOSTNAME
     || (["localhost", "127.0.0.1", "[::1]"].includes(hostname) && hasLoopbackOptIn());
-  return allowedHost && Boolean(pathname) && !isOpsPath(pathname) && !isTelegramMiniAppPath(pathname ?? "");
+  const isKeyPickup = pathname === API_KEY_PICKUP_PATH.slice(0, -1) || pathname?.startsWith(API_KEY_PICKUP_PATH);
+  return allowedHost && Boolean(pathname) && !isOpsPath(pathname) && !isTelegramMiniAppPath(pathname ?? "") && !isKeyPickup;
 }
 
 export function trackEvent<K extends keyof EventMap>(name: K, params: EventMap[K]): void {

@@ -62,6 +62,7 @@ If non-zero, the inline-script vector is the likely cause — see "Common trigge
 For the deceptive-content category specifically, build a mental model of what a classifier sees: rendered HTML + extracted text + form fields. Pages that mimic credential collection (even legitimately) are the highest-risk surface:
 
 - **/api/** — supporter-key wallet signature ceremony and one-time API-token reveal; the email/use-case request form is retired
+- **/api/key-pickup/** — one text field for an operator-issued code, scoped away from the `/api/` landing page. No email or password field, URL token, or anonymous issuance.
 - **/funding/** — wallet addresses + "support" + chain logos
 - **/pharoswatchbot/** — Telegram bot integration page
 - Any page with `password`, `seed phrase`, `private key`, `wallet connect`, `claim`, `airdrop` keywords
@@ -80,7 +81,7 @@ For the deceptive-content category specifically, build a mental model of what a 
 
 **Signature:** A form with email + password inputs (or seed-phrase-like patterns) on a non-login page; a "verify your account" CTA without backend context; a "claim your tokens" button.
 
-**Fix:** Explain the affected ceremony positively and accurately. `npm run check:sensitive-page-copy` (selected by the PR static-check plan; a dedicated nightly leaf, not a `check:structural` member) enforces `FORBIDDEN_COPY` over `SENSITIVE_COPY_ROOTS` in `scripts/ci/check-sensitive-page-copy.ts`; consult those registries before authoring disclaimers. Do not widen the phrase list to make copy pass. Do not reintroduce the retired email-verification form or imply that supporter-key issuance collects contact details.
+**Fix:** Explain the affected ceremony positively and accurately. `npm run check:sensitive-page-copy` (selected by the PR static-check plan; a dedicated nightly leaf, not a `check:structural` member) enforces `FORBIDDEN_COPY` over `SENSITIVE_COPY_ROOTS` in `scripts/ci/check-sensitive-page-copy.ts`; consult those registries before authoring disclaimers. Do not widen the phrase list to make copy pass. Do not reintroduce the retired email-verification form or imply that supporter-key issuance collects contact details. Preserve the scope and code-only form of the [operator-initiated pickup allowance](../security-governance.md#operator-initiated-api-key-pickup).
 
 #### C. Brand / system-warning impersonation
 

@@ -139,7 +139,7 @@ export type ApiKeyAuthenticationResult =
   | { kind: "valid"; key: AuthenticatedApiKey };
 
 type ApiKeyAuditAction = "created" | "updated" | "deactivated" | "rotated";
-export type ApiKeyAuditActor = "admin" | "self-serve" | "donor-claim";
+export type ApiKeyAuditActor = "admin" | "self-serve" | "donor-claim" | "email-pickup";
 
 const API_KEY_PUBLIC_PROJECTION = `
        id,
@@ -458,6 +458,28 @@ function normalizeMonthlyRequestQuota(
     );
   }
   return parsed;
+}
+
+export function parseValidatedEmail(value: unknown): { delivery: string; normalized: string } | null {
+  // Only printable ASCII is admitted before trimming, so controls cannot disappear at the boundary.
+  if (typeof value !== "string" || /[^ -~]/.test(value)) return null;
+  const trimmed = value.trim();
+  if (trimmed.length > API_KEY_OWNER_EMAIL_MAX_LENGTH) return null;
+  const [local, rawDomain, extra] = trimmed.split("@");
+  if (extra !== undefined || !rawDomain || local.length > 64) return null;
+  const dotAtom = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~-]+$/;
+  if (!local.split(".").every((atom) => dotAtom.test(atom))) return null;
+  const domain = rawDomain.toLowerCase();
+  const labels = domain.split(".");
+  const domainLabel = /^[a-z0-9-]+$/;
+  const validDomain = labels.length > 1 && /^[a-z]/.test(labels[labels.length - 1])
+    && labels.every((label) => label.length <= 63 && domainLabel.test(label)
+      && !label.startsWith("-") && !label.endsWith("-"));
+  return validDomain ? { delivery: `${local}@${domain}`, normalized: `${local.toLowerCase()}@${domain}` } : null;
+}
+
+export function normalizeValidatedEmail(value: unknown): string | null {
+  return parseValidatedEmail(value)?.normalized ?? null;
 }
 
 function normalizeOwnerEmail(value: unknown): string | null {

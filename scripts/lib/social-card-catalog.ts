@@ -500,6 +500,11 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     dek: "Keys, rate and volume limits, change notice, payment and suspension.",
     description: "Terms for Pharos API keys: scope, attribution, rate and volume limits, change notice, payment and suspension.",
   },
+  "/api/key-pickup/": {
+    label: "API key pickup", accent: "ink", title: "Pick up a Pharos API key",
+    dek: "Enter a one-time code from a Pharos email to reveal an issued API key.",
+    description: "Redeem a one-time pickup code from an operator-initiated Pharos email to retrieve an API key.",
+  },
   "/blog/": {
     label: "Pharos blog", accent: "ink", title: "The Pharos blog",
     dek: "Research, design notes and the decisions behind Pharos.",

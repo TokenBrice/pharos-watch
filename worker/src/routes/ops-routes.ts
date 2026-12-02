@@ -17,6 +17,12 @@ export const OPS_STATIC_ROUTES = [
   defineLazyStaticRoute("api-keys", () =>
     import("../api/api-keys").then(({ handleApiKeysRoute }) => handleApiKeysRoute),
   ),
+  defineLazyStaticRoute("api-key-email-deliveries", () =>
+    import("../api/api-key-email-deliveries").then(({ handleApiKeyEmailDeliveriesRoute }) => handleApiKeyEmailDeliveriesRoute),
+  ),
+  defineLazyStaticRoute("api-key-email-delivery-revoke", () =>
+    import("../api/api-key-email-deliveries").then(({ handleApiKeyEmailDeliveryRevokeRoute }) => handleApiKeyEmailDeliveryRevokeRoute),
+  ),
   defineLazyStaticRoute("credential-lifecycle-summary", () =>
     import("../api/api-keys").then(
       ({ handleCredentialLifecycleSummaryRoute }) => handleCredentialLifecycleSummaryRoute,

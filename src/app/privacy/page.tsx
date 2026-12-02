@@ -30,7 +30,7 @@ export default function PrivacyPage() {
       title="Privacy Policy"
       variant="longform"
       containerClassName="max-w-2xl"
-      leadParagraphs={["Last updated: November 27, 2026"]}
+      leadParagraphs={["Last updated: December 2, 2026"]}
     >
       <div className="space-y-6 text-sm text-muted-foreground leading-relaxed">
         <div className="pharos-card-shell px-5 py-4">
@@ -51,7 +51,7 @@ export default function PrivacyPage() {
             When Google Analytics 4 (GA4) is enabled, public pages on pharos.watch
             collect anonymized usage analytics such as page views, session duration, approximate
             geographic region, device or browser type, and a small set of product-interaction events. Page URLs and referrers sent to Google Analytics include only the origin and path, such as https://pharos.watch/portfolio/. Query parameters and URL fragments, including shared portfolio holdings, are not sent. The embedded
-            PharosWatchBot Mini App, operator pages, and preview deployments are excluded from GA4 and Web Vitals collection. If you choose to share a Telegram
+            PharosWatchBot Mini App, API key pickup page, operator pages, and preview deployments are excluded from GA4 and Web Vitals collection. If you choose to share a Telegram
             or X handle in the feedback form, that handle is included in the GitHub issue created for the submission.
             Telegram alert subscriptions store chat ID, optional username, followed coins, alert settings, quiet hours,
             snooze state,
@@ -66,6 +66,11 @@ export default function PrivacyPage() {
             browser-local storage and are not sent to the API. The Stablecoin Picker stores local browser state for
             callout dismissal and tab-scoped result recovery, and share links can store a content-addressed snapshot of
             the generated selector output in Cloudflare KV.
+          </p>
+          <p>
+            When an operator sends a partner or commercial API key pickup email, Pharos stores the recipient’s email,
+            key configuration, delivery metadata, and a SHA-256 hash of the pickup code in a private delivery record.
+            The record never contains the plaintext pickup code or the API key.
           </p>
           <p>
             The homepage saves a compact copy of public market, stability-index and incident evidence in
@@ -273,14 +278,17 @@ export default function PrivacyPage() {
             site data is cleared. Unread Picker KV snapshots expire after 90 days; the first successful read extends
             retention to five years because they are content-addressed analytical records rather than user-account records.
           </p>
+          <p>Pickup codes expire after seven days. The delivery records are pruned 30 days after the code expires.</p>
         </section>
 
         <section className="space-y-2">
           <h2 className="pharos-section-title">Third-Party Services</h2>
           <p>
-            Pharos is hosted on Cloudflare Pages with API endpoints served by Cloudflare Workers. Analytics data is
+            Pharos is hosted on Cloudflare Pages with API endpoints served by Cloudflare Workers. Cloudflare also
+            processes outbound partner and commercial key pickup emails through Cloudflare Email Service using
+            mail.pharos.watch. This uses the existing Cloudflare provider without adding a subprocessor. Analytics data is
             processed by Google (GA4) only when analytics is enabled on the public website, excluding
-            operator pages, preview deployments, and the embedded PharosWatchBot Mini App. Feedback submissions
+            the API key pickup page, operator pages, preview deployments, and the embedded PharosWatchBot Mini App. Feedback submissions
             are also forwarded to GitHub Issues for product triage; optional Telegram/X handles are echoed publicly in
             those GitHub issues. API key issuance records stay
             in private operator storage and structured Worker logs; requester details and key material are not published

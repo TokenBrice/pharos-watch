@@ -77,6 +77,13 @@ namespace_id = "2026111503"
 limit = 600
 period = 60
 
+[[ratelimits]]
+name = "KEY_PICKUP_RATE_LIMIT"
+namespace_id = "2026120101"
+[ratelimits.simple]
+limit = 10
+period = 60
+
 [[rules]]
 type = "Data"
 globs = ["**/*.ttf"]
@@ -94,7 +101,7 @@ fallthrough = true
 `;
 
 describe("check-worker-wrangler-config", () => {
-  it.each(["SITE_SESSION_RATE_LIMIT", "SITE_SOURCE_RATE_LIMIT"])("guards %s budgets and namespace isolation", (name) => {
+  it.each(["SITE_SESSION_RATE_LIMIT", "SITE_SOURCE_RATE_LIMIT", "KEY_PICKUP_RATE_LIMIT"])("guards %s budgets and namespace isolation", (name) => {
     const block = [...VALID_CONFIG.matchAll(/\[\[ratelimits\]\]\nname = "([^"]+)"[\s\S]*?(?=\n\[\[|$)/g)].find((match) => match[1] === name)![0];
     for (const mutation of ["", block + "\n" + block, block.replace(/limit = \d+/, "limit = 1"),
       block.replace("period = 60", "period = 10"), block.replace(/namespace_id = "\d+"/, 'namespace_id = ""'),

@@ -8,6 +8,9 @@
   ! Cache-Control
   Cache-Control: private, no-store
 
+/api/key-pickup/*
+  X-Robots-Tag: noindex, nofollow
+
 /portfolio/*
   X-Robots-Tag: noindex, follow
 

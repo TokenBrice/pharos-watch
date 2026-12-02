@@ -6,7 +6,7 @@ The Pharos API is a REST API served by a Cloudflare Worker backed by a D1 databa
 
 Unless noted otherwise, responses are `Content-Type: application/json`. Exceptions: CORS preflights are bodyless without `Content-Type`; `GET /api/og/*` returns a bodyless `301` for retired image families, a bodyless `302` for dossier fallbacks and `image/png` for dated scorecards and depeg briefings, and can return `text/plain` on errors; `GET /api/badge/:id.svg` returns `image/svg+xml; charset=utf-8` with `Cross-Origin-Resource-Policy: cross-origin`, `Access-Control-Allow-Origin: *`, no `Vary: Origin`, and strict `Content-Security-Policy: default-src 'none'; frame-ancestors 'none'` (pure presentation attributes, no `<style>`); and `POST /api/telegram-webhook` returns a plain-text `ok` body. CORS headers are added to every response, but outside the `/api/badge/` embed carveout `Access-Control-Allow-Origin` is restricted by the Worker `CORS_ORIGIN` allowlist (production repo config: `https://pharos.watch,https://ops.pharos.watch`). When the request `Origin` matches an allowlisted entry, the Worker echoes that origin and sets `Vary: Origin`; when a request includes a foreign `Origin`, the worker omits `Access-Control-Allow-Origin`, and `OPTIONS` preflights from foreign origins receive `403` (except `/api/badge/`, which answers `204`). Requests without an `Origin` header keep the existing first-allowlisted-origin fallback. Non-exempt `/api/*` requests on `api.pharos.watch` require a valid `X-API-Key`; missing or invalid keys return `401 Unauthorized`. Per-key rate-limit overages return `429`, and cold auth/limiter dependency failures can still return `503`.
 
-> **Agent navigation** — Grep the heading you need: Surface Split · Public API Auth · Stablecoin IDs · Response Headers · Response Body Freshness (`_meta`) · Cache-Control Profiles · Polling Guidance · Rate Limits · First Call · Conditional Requests · Versioning And Deprecation · Error Response Conventions · Method Gating Policy · Safety Score Availability · Reserve Availability · Public Endpoints (generated from OpenAPI and the endpoint registry) · Reference, Valuation And Coverage Fields · Pages Function endpoints. For one route, grep its path (for example, `/api/stablecoins`). Operator routes live in the internal [admin reference](./api-reference-admin.md).
+> **Agent navigation** — Grep the heading you need: Surface Split · Public API Auth (includes API Key Pickup) · Stablecoin IDs · Response Headers · Response Body Freshness (`_meta`) · Cache-Control Profiles · Polling Guidance · Rate Limits · First Call · Conditional Requests · Versioning And Deprecation · Error Response Conventions · Method Gating Policy · Safety Score Availability · Reserve Availability · Public Endpoints (generated from OpenAPI and the endpoint registry) · Reference, Valuation And Coverage Fields · Pages Function endpoints. For one route, grep its path (for example, `/api/stablecoins`). Operator routes live in the internal [admin reference](./api-reference-admin.md).
 
 ## Surface Split
 
@@ -67,6 +67,7 @@ Public, non-admin routes on `https://api.pharos.watch` that do not require `X-AP
 - `POST /api/feedback`
 - `POST /api/mcp` (optional `X-API-Key`: requests without `X-API-Key` are throttled per client network via `SAFETY_GRADES_RATE_LIMIT` and can run `initialize`, `ping`, `tools/list`, and `get_safety_grades`; supplying a non-empty invalid key still returns `401`)
 - `POST /api/donor-key-claims` (the supporter-key claim: a Sign-In-With-Ethereum signature from an eligible donor wallet, rate-limited per IP before the body is read)
+- [`POST /api/key-pickup/redeem`](#api-key-pickup) (requires a one-time pickup code from an operator-initiated email)
 - `POST /api/telegram-webhook`
 - `POST /api/telegram-mini-app/session`
 - `POST /api/telegram-mini-app/mutate`
@@ -109,6 +110,23 @@ Self-serve authentication also consults durable revocation tombstones in the D1 
 For protected cacheable `GET` routes, the worker keeps a bounded isolate-local verified-key cache and a bounded isolate-local limiter. A recently verified standard key can use that local path for hot edge-cache hits, and can continue to read cached routes during a brief D1 auth/limiter outage. Donor, self-serve, unknown, stale-cache, or not-yet-verified keys still fail closed.
 
 ---
+
+### API Key Pickup
+
+`POST /api/key-pickup/redeem` accepts a JSON object with exactly one field, `{ "code": string }`, up to 1,024 bytes. The pickup code comes from an operator-initiated email and expires after seven days. The Worker strips spaces and hyphens, ignores case, and accepts `I`/`L` for `1` and `O` for `0` in the 16-character Crockford Base32 code. The browser flow is at `https://pharos.watch/api/key-pickup/`. This endpoint is exempt from `X-API-Key`, denied on the website-internal site-data lane, and excluded from OpenAPI and Postman.
+
+Successful redemption returns `201` for issuance or `200` for rotation with `{ status: "issued" | "rotated", key, token }`. `key` contains `keyPrefix`, `maskedToken`, `name`, `tier: "standard"`, `plan`, `rateLimitPerMinute`, `monthlyRequestQuota` (effective plan/override quota or `null` for unlimited), and `expiresAt` (epoch seconds or `null`). `token` is the plaintext key, returned once. Every response uses `Cache-Control: no-store`.
+
+The native `KEY_PICKUP_RATE_LIMIT` binding admits 10 attempts per 60 seconds per client network (IPv4 address or canonical IPv6 /64, with a shared bucket when the address is unavailable). The pause switch and the limiter are checked before reading the body.
+
+| HTTP | Body reason | Behavior |
+| --- | --- | --- |
+| 400 | `pickup_invalid` | Malformed codes and codes that are unknown, expired, revoked, redeemed, or stale all return `{ "error": "Invalid or expired pickup code.", "reason": "pickup_invalid" }`. |
+| 400 / 413 | `body_invalid` | Invalid JSON or schema returns 400. A body over 1,024 bytes returns 413. |
+| 403 | `delivery_paused` | `API_KEY_EMAIL_DELIVERY_OPEN` is disabled. |
+| 429 | `rate_limited` | Retry after 60 seconds (`Retry-After: 60`). |
+| 503 | `rate_limiter_missing`, `rate_limit_unavailable`, `pickup_unavailable` | The limiter or a required pickup dependency is unavailable. Retry later. |
+| 503 | `pickup_outcome_unknown` | Redemption failed and recovery could not prove whether the key write committed. Retry once; if the code then reports `pickup_invalid`, contact Pharos for a replacement key. |
 
 ## Stablecoin IDs
 
@@ -255,7 +273,7 @@ Profile strings below come from `API_CACHE_PROFILES` (`shared/lib/api-cache-prof
 | reserve-fallback | `public, s-maxage=300, max-age=60` | stablecoin-reserves curated/template/unavailable modes and live mode with non-`ok` or uncertain sync |
 | no-store           | `no-store`                                                     | admin GET routes via the router override or admin route wrapper (`status`, `status-history`, `request-source-stats`, API key inventory/audit routes, `admin-action-log`, `debug-sync-state`, `rpc-provider-trial`, `backfill-dews`, `backfill-dews?repair=...&dry-run=true`) |
 
-`POST /api/feedback`, `POST /api/donor-key-claims`, `POST /api/mcp`, `POST /api/telegram-webhook`, `POST /api/telegram-mini-app/session`, `POST /api/telegram-mini-app/mutate`, and admin POST endpoints bypass edge caching because they are non-GET request paths. The donor key claim, MCP, and Telegram Mini App endpoints explicitly return `no-store` responses so plaintext API keys, tool envelopes, and per-chat alert state are never cacheable.
+`POST /api/feedback`, `POST /api/donor-key-claims`, `POST /api/key-pickup/redeem`, `POST /api/mcp`, `POST /api/telegram-webhook`, `POST /api/telegram-mini-app/session`, `POST /api/telegram-mini-app/mutate`, and admin POST endpoints bypass edge caching because they are non-GET request paths. The donor key claim, key pickup, MCP, and Telegram Mini App endpoints explicitly return `no-store` responses so plaintext API keys, tool envelopes, and per-chat alert state are never cacheable.
 
 `/api/og/v2/scorecard/:id` has an at-most-60-second ceiling bounded by observation/publication runway and re-admits the accepted identity and health after rendering. The dated depeg briefing also bounds its PNG lifetime by the remaining observation budget and checks expiry after rendering. These origin bounds do not prove an account-wide browser-cache floor respects them; production acceptance must inspect uncached and cached scorecard headers. Retired `/api/og/*` image families answer `301` with `public, max-age=31536000, immutable`. These Worker policies are distinct from canonical immutable `/og/v2/` assets and retained Pages scorecard reads: retained PNGs are immutable, while retained HTML revalidates using a body-derived ETag ([OG Images](./og-images.md#dated-scorecards)).
 
@@ -391,8 +409,8 @@ HTTP method allowance is defined centrally in `shared/lib/api-endpoints/` and en
 
 - `GET` is accepted for read endpoints (plus admin debug/status endpoints, `GET /api/backfill-dews`, and dry-run repair previews for `GET /api/backfill-dews?repair=...&dry-run=true`).
 - `HEAD` is not accepted as an implicit `GET`; known routes return `405` with the route's `Allow` methods.
-- `POST` is accepted for mutating admin endpoints, `POST /api/feedback`, `POST /api/donor-key-claims`, `POST /api/telegram-webhook`, `POST /api/telegram-mini-app/session`, and `POST /api/telegram-mini-app/mutate`.
-- `GET, POST` is accepted on `/api/api-keys` so operators can list keys and create a new key through the same route.
+- `POST` is accepted for mutating admin endpoints, `POST /api/feedback`, `POST /api/donor-key-claims`, `POST /api/key-pickup/redeem`, `POST /api/telegram-webhook`, `POST /api/telegram-mini-app/session`, and `POST /api/telegram-mini-app/mutate`.
+- `GET, POST` is accepted on `/api/api-keys` for listing and creating keys and on `/api/api-keys/email-deliveries` for listing and sending pickup deliveries.
 - `GET` is accepted on `/api/api-keys/lifecycle-summary` for counts-only Triage credential monitoring.
 - `POST` is accepted on `/api/api-keys/:id/update`, `/api/api-keys/:id/deactivate`, and `/api/api-keys/:id/rotate`.
 - `/api/backfill-dews` allows `GET` for the historical backtest and for `repair=...&dry-run=true` previews; mutating repair runs are `POST`-only.
@@ -1245,6 +1263,16 @@ EU MiCA and US GENIUS Act assessment for one canonical stablecoin ID, preserving
 - **Parameters:** `stablecoinId` (path, required, string)
 - **Success response schema:** [`ComplianceCoinResponse`](https://pharos.watch/openapi.json#/components/schemas/ComplianceCoinResponse)
 - **Policy:** authentication `X-API-Key` required; shared endpoint caching allowed (`cacheBypass: false`).
+
+### `POST /api/key-pickup/redeem`
+
+Redeems a one-time pickup code from an operator-initiated email and returns the issued or rotated API key once.
+
+- **Registry key:** `key-pickup-redeem`
+- **Path:** `/api/key-pickup/redeem`
+- **Parameters:** See the website client contract; this route is intentionally excluded from the public OpenAPI integration surface.
+- **Success response schema:** Not published in `openapi.json`.
+- **Policy:** authentication exempt; bypass shared endpoint caching (`cacheBypass: true`).
 
 ### `POST /api/donor-key-claims`
 

@@ -16,6 +16,7 @@ interface WorkerBindingValues {
   string: string;
   D1Database: D1Database;
   RateLimit: RateLimit;
+  SendEmail: SendEmail;
   WorkerVersionMetadata: WorkerVersionMetadata;
   R2Bucket: R2Bucket;
   Fetcher: Fetcher;
@@ -36,6 +37,8 @@ export type ScheduledEnv = Pick<Env, "DB" | "CF_VERSION_METADATA"> &
     | "TELEGRAM_MINI_APP_SESSION_SOURCE_RATE_LIMIT"
     | "TELEGRAM_MINI_APP_MUTATION_SOURCE_RATE_LIMIT"
     | "DONOR_KEY_CLAIM_RATE_LIMIT"
+    | "KEY_PICKUP_RATE_LIMIT"
+    | "SEND_EMAIL"
     | "SAFETY_GRADES_RATE_LIMIT"
     | "OG_IMAGE_RATE_LIMIT"
     | "FEEDBACK_PREAUTH_RATE_LIMIT"

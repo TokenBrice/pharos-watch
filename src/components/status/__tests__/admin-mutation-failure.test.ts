@@ -37,8 +37,17 @@ describe("classifyAdminMutationFailure", () => {
     );
   });
 
-  it("treats any 5xx as unknown", () => {
+  it("treats any unconfirmed 5xx as unknown and confirmed revoked-grant 502s as failed", () => {
     expect(classifyAdminMutationFailure(mutationError({ status: 503 }), KEY)).toBe("unknown");
+    expect(classifyAdminMutationFailure(mutationError({ status: 502 }), KEY)).toBe("unknown");
+    expect(classifyAdminMutationFailure(
+      mutationError({ status: 502, executionCertainty: "confirmed", data: { reason: "email_send_failed" } }),
+      KEY,
+    )).toBe("failed");
+    expect(classifyAdminMutationFailure(
+      mutationError({ status: 502, idempotentReplay: true, data: { reason: "email_send_failed" } }),
+      KEY,
+    )).toBe("failed");
   });
 
   it("honours an explicit unknown execution-certainty header regardless of case or padding", () => {

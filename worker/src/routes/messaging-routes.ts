@@ -15,6 +15,9 @@ export const MESSAGING_STATIC_ROUTES = [
           handleDonorKeyClaim(db, request, { rateLimiter: donorKeyClaimRateLimit, pepper: apiKeyHashPepper }),
     ),
   ),
+  defineLazyStaticRoute("key-pickup-redeem", () =>
+    import("../api/api-key-pickup").then(({ handleApiKeyPickupRedeem }) => handleApiKeyPickupRedeem),
+  ),
   defineLazyStaticRoute("telegram-mini-app-session", () =>
     import("../telegram/mini-app/telegram-mini-app").then(
       ({ handleTelegramMiniAppSession }) =>

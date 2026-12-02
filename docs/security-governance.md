@@ -12,6 +12,12 @@ Durable rules and roadmap for keeping pharos.watch trusted by browsers and free 
 
 **Apply:** No page currently consumes email-verification fragments. Supporter-key reveal and `PendingApiKeyRecovery` keep unsaved tokens in memory only, never localStorage/sessionStorage. `stripQueryVerificationTokenFromUrl` in `src/lib/api-key-verification-url.ts` removes legacy query tokens before analytics, never admits them as credentials. Do not emit `#verify=...` or `?verify=...`; any separately approved fragment consumer must use a raw token on its scoped route, avoiding a URL-parameter signature.
 
+### Operator-initiated API key pickup
+
+`/api/key-pickup/` is the scoped allowance for redeeming a code from an operator-initiated partner key email. Keep the form in that route, isolated from the `/api/` landing page. It takes a single text field and has no email or password field. The code is submitted in the JSON body. The URL carries no code or token in any segment, query, or fragment. The pickup client does not inspect URL payloads or rewrite history.
+
+Cloudflare Access gates grant creation. A valid single-use code is required for redemption, so the public pickup endpoint does not introduce anonymous issuance. Keep the page excluded from analytics and the sitemap, disallowed in robots.txt, and marked `noindex, nofollow` in HTML and response headers. Unsaved API keys remain in browser memory only.
+
 ### Inline-script discipline in root layouts
 
 **Rule:** The root `src/app/layout.tsx` (and any nested layout that ships to multiple routes) MUST NOT contain inline executable `<script>` JSX, including `next/script` blocks with `strategy="beforeInteractive"`. Sole exception: non-executable JSON-LD data scripts (`type="application/ld+json"`) whose content is deterministic structured metadata — the only shape the ESLint guard permits. Analytics and theme bootstrapping stay outside layout files: GA runs from the `GoogleAnalytics` client component (gtag stub installed in an effect, external `gtag/js` scheduled immediately in the effect at idle with a two-second deadline/post-paint fallback, without a window `load` gate) and theme bootstrapping comes from `next-themes` inside `src/components/providers.tsx`.

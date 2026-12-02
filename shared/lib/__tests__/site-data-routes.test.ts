@@ -37,6 +37,7 @@ describe("site-data route mapping", () => {
     expect(isSiteDataAllowedMethod(undefined)).toBe(true);
     expect(isSiteDataAllowedMethod("post")).toBe(false);
     expect(isSiteDataAllowedApiPath("/api/stablecoins?limit=10")).toBe(true);
+    expect(isSiteDataAllowedApiPath("/api/key-pickup/redeem")).toBe(false);
     expect(isSiteDataAllowedApiPath("/api/donor-key-claims")).toBe(false);
     expect(isSiteDataAllowedApiPath("/api/report-cards/v9-preview")).toBe(false);
     expect(isSiteDataAllowedApiPath("/api/report-cards/v9-preview-412d818c031b7bc5")).toBe(false);

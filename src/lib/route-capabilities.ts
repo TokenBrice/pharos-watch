@@ -24,6 +24,7 @@ const ROUTE_PRESENTATION: Readonly<Record<string, RoutePresentationDescriptor>> 
   "/yield": { dataAnchor: true, mobileBottomNav: true },
   "/api": { feedback: false },
   "/api/reference": { feedback: false },
+  "/api/key-pickup": { feedback: false },
   "/pharoswatchbot/app": { descendants: true, chromeless: true },
   "/digest": { descendants: true, routeFooter: true },
   "/privacy": { descendants: true, editorial: true },
