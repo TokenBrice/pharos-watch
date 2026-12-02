@@ -3,7 +3,7 @@
   "mintAuthority": {
     "mintPath": "user-collateralized-governed",
     "authorityPosture": "unbounded-adverse",
-    "confidence": "manual-review",
+    "confidence": "verified",
     "headline": "Borrowers mint against USDC vault collateral, but a three-of-seven Safe can also mint directly, authorize minters or upgrade the token with no timelock.",
     "upgradeability": {
       "model": "transparent-proxy",
@@ -45,7 +45,7 @@
         }
       ]
     },
-    "summary": "alUSDb is native only on Base. Ordinary issuance is borrower debt minted by the V3 Alchemist against USDC-denominated MYT collateral. The token and the Alchemist are transparent proxies whose ProxyAdmins are owned by one 3-of-7 Safe with no modules, guard or timelock. The same Safe holds the token's ADMIN_ROLE and SENTINEL_ROLE and is itself a whitelisted minter with no per-minter limit, so it can mint directly, whitelist further minters or replace mint logic. Role membership beyond the named addresses was not enumerated from logs.",
+    "summary": "alUSDb is native only on Base. Ordinary issuance is borrower debt minted by the V3 Alchemist against USDC-denominated MYT collateral. The token and the Alchemist are transparent proxies whose ProxyAdmins are owned by one 3-of-7 Safe with no modules, guard or timelock. The same Safe holds the token's ADMIN_ROLE and SENTINEL_ROLE and is itself a whitelisted minter with no per-minter limit, so it can mint directly, whitelist further minters or replace mint logic. A census from token deployment to the pin finds the Alchemist and the Safe as the only whitelisted minters and the Safe as the only role holder; every mint except the deployer's 10 alUSDb seed went through the Alchemist, so the Safe has never minted.",
     "controls": [
       {
         "label": "Alchemix V3 Base alUSDb Alchemist",
@@ -60,7 +60,7 @@
         "canRaiseCap": false,
         "observedAt": "2026-12-02",
         "observedBlock": 65076908,
-        "capDescription": "The token whitelist entry for the Alchemist is true and it has no per-minter limit. The Alchemist mints borrower-requested debt only against USDC-denominated MYT collateral at a minimum collateralization of 1.111, under an admin-raiseable depositCap; it is an upgradeable proxy.",
+        "capDescription": "The token whitelist entry for the Alchemist is true and it has no per-minter limit. The Alchemist mints borrower-requested debt only against USDC-denominated MYT collateral at a minimum collateralization of 1.111, under an admin-raiseable depositCap; the admin can lower that minimum only to a code floor of 1.0. It is an upgradeable proxy.",
         "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), the Alchemist's debtToken() returned alUSDb 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f, myt() returned 0xb8befe5a6941ca4022a52042075ff269c3c67467 and transmuter() returned 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba. Token whitelisted(this Alchemist) is true and paused(this Alchemist) false; mintingMaxLimitOf(this Alchemist) is 0, which the token treats as no per-minter limit. depositCap is 10000000000000000000000000 raw MYT-share units, minimumCollateralization is 1111111111111111111 at 1e18 scale, totalDebt is 1870541052397777711538849 and totalSyntheticsIssued 1870545756103449448151532 raw 18-decimal alUSDb units against token totalSupply 1870555756103449448151532. The implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e is an exact-match verified AlchemistV3 whose borrower mint path enforces collateralized debt and whose admin can raise depositCap; this is not an immutable economic supply cap. The proxy upgrade controller is recorded separately.",
         "sources": [
           {
@@ -118,7 +118,7 @@
         "observedAt": "2026-12-02",
         "observedBlock": 65076908,
         "capDescription": "The Safe is itself a whitelisted minter with no per-minter limit, so three of seven signers can mint alUSDb directly without collateral and without a timelock.",
-        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), token whitelisted(0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401) is true, paused is false and mintingMaxLimitOf is 0 (no limit). The pinned deployment script whitelisted the Safe, minted it 10 alUSDb and did not remove the whitelist entry; the Safe held 50.19 alUSDb at the pinned block. getThreshold() returned 3 with the seven listed owners, getModulesPaginated returned no modules, the guard slot was zero and VERSION() returned 1.3.0. No on-chain mint by the Safe beyond the 10 alUSDb deployment mint is implied by totalSupply minus totalSyntheticsIssued, which equals exactly 10 alUSDb.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), token whitelisted(0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401) is true, paused is false and mintingMaxLimitOf is 0. mint() applies the xERC20 rate limit only when a minter's maxLimit is non-zero, so the Safe's direct mint is unbounded. The whitelist entry is deliberate: the pinned deployment script whitelists the Safe and its post-deployment check requires whitelisted(Safe). In the deployment batch at block 50552482 (2026-08-28), the then-whitelisted deployer 0xf456a36b04b0951cd19d6d8aa0c0b3b0a07f9ff2 minted the Safe 10 alUSDb and removed its own whitelist entry. A census of every zero-address Transfer from token deployment to the pin found 510 mint transfers in 509 transactions: 508 transactions reconcile to Alchemist Mint events totalling 4,411,767.541513217317292019 alUSDb and the remaining one is the deployer's 10 alUSDb seed, so the Safe has never exercised its direct mint. The Safe held 50.19 alUSDb at the pinned block. getThreshold() returned 3 with the seven listed owners, getModulesPaginated returned no modules, the guard slot was zero and VERSION() returned 1.3.0.",
         "sources": [
           {
             "label": "alUSDb deployment script (pinned)",
@@ -130,6 +130,10 @@
           },
           {
             "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Base public RPC, event and transaction census from token deployment block 50552482 to block 65076908",
             "url": "https://mainnet.base.org"
           },
           {
@@ -174,8 +178,8 @@
         "modulesOrGuardsStatus": "none-detected",
         "observedAt": "2026-12-02",
         "observedBlock": 65076908,
-        "capDescription": "ADMIN_ROLE can whitelist any address as a minter through setWhitelist and set or clear per-minter limits through setLimits, with no timelock. SENTINEL_ROLE, held by the same Safe, can only pause minters.",
-        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), hasRole(keccak256('ADMIN'), Safe) and hasRole(keccak256('SENTINEL'), Safe) are true and owner() returns the Safe. The deployer 0xf456a36b04b0951cd19d6d8aa0c0b3b0a07f9ff2 holds neither role and is not whitelisted; the Alchemist and Transmuter hold neither role. Role membership was checked for these named addresses only, not enumerated from RoleGranted logs, so other ADMIN_ROLE members are not excluded by this review.",
+        "capDescription": "ADMIN_ROLE can whitelist any address as a minter through setWhitelist and set or clear per-minter limits through setLimits, with no timelock. SENTINEL_ROLE, held by the same Safe, can only pause minters. The token's latent xERC20 bridge limits add no mint path of their own: any future bridge still needs this Safe's setWhitelist.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), hasRole(keccak256('ADMIN'), Safe) and hasRole(keccak256('SENTINEL'), Safe) are true and owner() returns the Safe. The complete RoleGranted, RoleRevoked and RoleAdminChanged record from token deployment (block 50552482) to the pin shows ADMIN_ROLE granted only to the deployer 0xf456a36b04b0951cd19d6d8aa0c0b3b0a07f9ff2 and this Safe; the Safe re-granted it to the deployer at block 51112712 for the V3 deployment and the deployer renounced it at block 51125664 (2026-09-10). SENTINEL_ROLE went only to the deployer, which renounced it in the deployment batch, and this Safe. Both roles are now held by the Safe alone. setWhitelist emits no event, so all 83 deployer transactions and all 139 Safe executions were decoded: whitelist writes touch only the deployer (added, then removed), this Safe and the Alchemist, leaving the Alchemist and the Safe as the only whitelisted minters; the Transmuter is not whitelisted. No BridgeLimitsSet, Paused, SetMaxFlashLoan or SetFlashMintFee event has been emitted, and maxFlashLoanAmount is 0.",
         "sources": [
           {
             "label": "alUSDb token source, CrossChainCanonicalAlchemicTokenV3 (pinned)",
@@ -191,6 +195,83 @@
           },
           {
             "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Base public RPC, event and transaction census from token deployment block 50552482 to block 65076908",
+            "url": "https://mainnet.base.org"
+          }
+        ]
+      },
+      {
+        "label": "Alchemix V3 Base Alchemist protocol-admin Safe",
+        "role": "minter-admin",
+        "authorityType": "safe",
+        "directMintAbility": "parameter-only",
+        "chain": "base",
+        "address": "0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401",
+        "deploymentRefs": [
+          "base:0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+        ],
+        "threshold": 3,
+        "signerCount": 7,
+        "safe": {
+          "owners": [
+            "0xf0daaa720286868c8c7b235f450429c197cd579b",
+            "0x22d77fc3b7e87bfd6d8ca57071cbfc71e8da5213",
+            "0xf2a980f072b14cf1b9b464f37fd5a95390f1064d",
+            "0xffaa3cda4f169d33291dd9ddbea8578d1398430e",
+            "0xf872703f1c8f93fa186869bac83bac5a0c87c3c8",
+            "0x5788f90196954a272347aee78c3b3f86f548d0a9",
+            "0xb9f256128aef64459ce9558826f6466bc010b687"
+          ],
+          "threshold": 3,
+          "enabledModules": [],
+          "guard": "0x0000000000000000000000000000000000000000",
+          "fallbackHandler": "0x2f55e8b20d0b9fefa187aa7d00b6cbe563605bf5",
+          "masterCopy": "0xfb1bffc9d739b8d520daf37df666da4c687191ea",
+          "version": "1.3.0",
+          "observedBlock": 65076908,
+          "observedAt": "2026-12-02",
+          "source": "onchain"
+        },
+        "canRaiseCap": true,
+        "modulesOrGuardsStatus": "none-detected",
+        "observedAt": "2026-12-02",
+        "observedBlock": 65076908,
+        "capDescription": "This 3-of-7 Safe is the Alchemist and Transmuter admin and the MYT vault owner. With no timelock it can raise the 10,000,000-share deposit cap, lower minimumCollateralization from 1.111 to a code floor of 1.0 and repoint the Transmuter. Eight guardians can only pause deposits and loans; the proxy-upgrade capability is recorded separately.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), the Alchemist's admin() and the Transmuter's admin() return this Safe and both pendingAdmin() reads are zero. Alchemist minimumCollateralization is 1111111111111111111 at 1e18 scale and depositCap 10000000000000000000000000 raw MYT-share units; setMinimumCollateralization rejects values below 1e18. guardians() is true for eight addresses, all set at block 51766516 (2026-09-25) and none revoked: 0xf0daaa720286868c8c7b235f450429c197cd579b, 0x5788f90196954a272347aee78c3b3f86f548d0a9, 0x954b066e4bdd3a2d8f15dd6cf8110a002d0853e6, 0xf1c5fbf9612b572bc4e2f8c046088aa68f6b4304, 0xffaa3cda4f169d33291dd9ddbea8578d1398430e, 0xf872703f1c8f93fa186869bac83bac5a0c87c3c8, 0xd5d6433b4d3e7507623a1a549acedf55e07cad14 and this Safe; the guardian modifier gates only pauseDeposits and pauseLoans. The MYT VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467 returns owner() this Safe, curator() AlchemistCurator 0x073598132f37756a7e665fb52f1757463120bd3c and isSentinel(this Safe) true; isAllocator is true for AlchemistAllocator 0x347371c17d14ee7943943995e2a0a9df4fd83d50 and false for this Safe. After construction, its SetOwner, SetCurator, SetIsSentinel and SetIsAllocator logs each fired once, naming only these addresses. All 13 timelock reads are 0, and adapterRegistry and the four gates are zero. Curator and Allocator PermissionedProxy slot 0 hold this Safe with zero pending admin and operators(this Safe) true; the Allocator also enables contracts 0x94bd143cbedee6c513a3a553e2a5f512bf121773 and 0x43674f44cae4ac976e24455d8ea318e2a144f47e, and the deployer's operator flag is false on both. The Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba is a non-proxy contract whose alchemist() is this Alchemist; it is not a token minter, and its admin can repoint it through setAlchemist. timeToTransmute is 12,096,000 blocks, 28 days at Base's 200 ms block time; exitFee is 100 bps on the unvested part and transmutationFee is 0. This inventory grants no key-custody or complete execution-scope certificate.",
+        "sources": [
+          {
+            "label": "Official Alchemix V3 Base contracts",
+            "url": "https://docs.alchemix.fi/dev/contracts/base"
+          },
+          {
+            "label": "Base AlchemistV3 implementation exact-match verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+          },
+          {
+            "label": "Base Transmuter exact-match verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba?fields=abi,metadata"
+          },
+          {
+            "label": "Base MYT VaultV2 verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0xb8befe5a6941ca4022a52042075ff269c3c67467?fields=abi,metadata"
+          },
+          {
+            "label": "Base AlchemistCurator verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x073598132f37756a7e665fb52f1757463120bd3c?fields=abi,metadata"
+          },
+          {
+            "label": "Base AlchemistAllocator verification",
+            "url": "https://sourcify.dev/server/v2/contract/8453/0x347371c17d14ee7943943995e2a0a9df4fd83d50?fields=abi,metadata"
+          },
+          {
+            "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Base public RPC, event and transaction census from token deployment block 50552482 to block 65076908",
             "url": "https://mainnet.base.org"
           }
         ]
@@ -232,7 +313,7 @@
         "observedAt": "2026-12-02",
         "observedBlock": 65076908,
         "capDescription": "The Safe owns the token's ProxyAdmin and can replace the token implementation, including its mint logic, with no timelock.",
-        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), EIP-1967 slots of alUSDb 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f resolve implementation 0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2 and ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4; ProxyAdmin.owner() returns the 3-of-7 Safe.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), EIP-1967 slots of alUSDb 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f resolve implementation 0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2 and ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4; ProxyAdmin.owner() returns the 3-of-7 Safe. The token proxy has emitted one Upgraded event, to this implementation at deployment, and the ProxyAdmin's only OwnershipTransferred event moved ownership from zero to the Safe.",
         "sources": [
           {
             "label": "Base alUSDb implementation exact-match verification",
@@ -240,6 +321,10 @@
           },
           {
             "label": "Base public RPC, pinned reads at block 65076908",
+            "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Base public RPC, event and transaction census from token deployment block 50552482 to block 65076908",
             "url": "https://mainnet.base.org"
           }
         ]
@@ -281,7 +366,7 @@
         "observedAt": "2026-12-02",
         "observedBlock": 65076908,
         "capDescription": "The Safe owns the Alchemist ProxyAdmin and is the Alchemist admin; it can replace mint-critical logic and raise depositCap. The collateral and deposit caps of the current implementation do not limit replacement logic.",
-        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), EIP-1967 slots of the Alchemist 0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a resolve implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e and ProxyAdmin 0xb4db03a0da8c8d81c52d292fa77f6d923a41227d; ProxyAdmin.owner() and the Alchemist's admin() both return the 3-of-7 Safe. The Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba and the MYT vault 0xb8befe5a6941ca4022a52042075ff269c3c67467 have zero EIP-1967 implementation and admin slots; the Transmuter's admin() and the vault's owner() return the same Safe.",
+        "evidence": "At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), EIP-1967 slots of the Alchemist 0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a resolve implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e and ProxyAdmin 0xb4db03a0da8c8d81c52d292fa77f6d923a41227d; ProxyAdmin.owner() and the Alchemist's admin() both return the 3-of-7 Safe. The Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba and the MYT vault 0xb8befe5a6941ca4022a52042075ff269c3c67467 have zero EIP-1967 implementation and admin slots; the Transmuter's admin() and the vault's owner() return the same Safe. The Alchemist proxy has emitted one Upgraded event, at deployment, and its ProxyAdmin's only OwnershipTransferred event moved ownership from zero to the Safe.",
         "sources": [
           {
             "label": "Base AlchemistV3 implementation exact-match verification",
@@ -294,6 +379,10 @@
           {
             "label": "Base public RPC, pinned reads at block 65076908",
             "url": "https://mainnet.base.org"
+          },
+          {
+            "label": "Base public RPC, event and transaction census from token deployment block 50552482 to block 65076908",
+            "url": "https://mainnet.base.org"
           }
         ]
       }
@@ -302,9 +391,10 @@
     "reconciliation": "not-applicable",
     "supervision": "none",
     "review": {
-      "evidence": "Single-chain census at Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206): token and Alchemist EIP-1967 implementations and ProxyAdmins, ProxyAdmin owners, token owner(), ADMIN_ROLE and SENTINEL_ROLE membership and whitelist, pause and per-minter limit state for the Safe, Alchemist, Transmuter and deployer, Alchemist admin, debt token, MYT, Transmuter, depositCap and collateralization, and Safe owners, threshold, modules, guard and version. The Alchemist and the Safe are the only whitelisted minters among the addresses checked; whitelist and role membership were read for named addresses and not enumerated from event logs, so other authorized addresses are not excluded. Token and Alchemist implementations are exact-match verified on Sourcify. Submitted by an Alchemix contributor; the reads are reproducible from the pinned block but have not been independently reproduced by Pharos.",
-      "reviewer": "Alchemix contributor submission (t0rbik, issue #2495); issuer-affiliated",
+      "evidence": "Pharos reproduced the submission at Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206) and extended it to a census from token deployment at block 50552482 (2026-08-28) to the pin. Pinned reads cover token and Alchemist EIP-1967 implementations, ProxyAdmins and their owners, token owner(), roles, whitelist, pause and per-minter limits, the Alchemist admin, guardians and parameters, the Transmuter admin, term and fees, the MYT owner, curator, sentinel, allocator, timelocks and gates, Curator and Allocator admins and operators, and Safe owners, threshold, modules, guard and version. setWhitelist emits no event, so all 83 deployer transactions and all 139 Safe executions were decoded: whitelist writes touch only the deployer (added, then removed), the Safe and the Alchemist. Role events leave ADMIN_ROLE and SENTINEL_ROLE with the Safe alone. No BridgeLimitsSet, Paused, SetMaxFlashLoan or SetFlashMintFee event exists; each proxy has one Upgraded event and each ProxyAdmin changed ownership once, from zero to the Safe. All 510 mint transfers reconcile: 508 transactions to Alchemist Mint events and one to the deployer's 10 alUSDb seed, so the Safe's unbounded direct mint has never been used. Token and Alchemist implementations are exact-match verified on Sourcify. The Safe's standing whitelist entry keeps the posture unbounded-adverse.",
+      "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
       "reviewedAt": "2026-12-02",
+      "disposition": "scoreable",
       "sources": [
         {
           "label": "Official Alchemix V3 Base contracts",
@@ -332,6 +422,10 @@
         },
         {
           "label": "Base public RPC, pinned reads at block 65076908",
+          "url": "https://mainnet.base.org"
+        },
+        {
+          "label": "Base public RPC, event and transaction census from token deployment block 50552482 to block 65076908",
           "url": "https://mainnet.base.org"
         }
       ]
