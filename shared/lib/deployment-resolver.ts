@@ -1,17 +1,18 @@
 import { CHAIN_META, resolveChainId } from "../types/chain-identity";
 
-const COMMON_CHAIN_ALIASES: Readonly<Record<string, string>> = {
-  eth: "ethereum",
-  arb: "arbitrum",
-  op: "optimism",
-  matic: "polygon",
-  avax: "avalanche",
-  bnb: "bsc",
-  xdai: "gnosis",
-  ftm: "fantom",
-  sol: "solana",
-  trx: "tron",
-};
+// A Map, so inherited keys such as "constructor" never read as an alias.
+const COMMON_CHAIN_ALIASES: ReadonlyMap<string, string> = new Map([
+  ["eth", "ethereum"],
+  ["arb", "arbitrum"],
+  ["op", "optimism"],
+  ["matic", "polygon"],
+  ["avax", "avalanche"],
+  ["bnb", "bsc"],
+  ["xdai", "gnosis"],
+  ["ftm", "fantom"],
+  ["sol", "solana"],
+  ["trx", "tron"],
+]);
 
 const MOVE_CHAINS = new Set(["sui", "iota", "aptos", "movement", "initia"]);
 const PEGGY_HYBRID_CHAINS = new Set(["injective", "mantra"]);
@@ -98,7 +99,7 @@ export function resolveDeploymentChainId(raw: string): string | null {
   }
 
   const lower = trimmed.toLowerCase();
-  const commonAlias = COMMON_CHAIN_ALIASES[lower];
+  const commonAlias = COMMON_CHAIN_ALIASES.get(lower);
   if (commonAlias) return commonAlias;
 
   return resolveChainId(trimmed);
