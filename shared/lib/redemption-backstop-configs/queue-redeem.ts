@@ -396,56 +396,85 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     });
   })(),
   "alusdb-alchemix": (() => {
-    const docs = [
-      sourceRef(
-        "Verified Transmuter source on Sourcify (exact match; timeToTransmute 12096000 blocks, exitFee 100, transmutationFee 0 at Base block 65076908)",
-        "https://sourcify.dev/server/v2/contract/8453/0x5B1c7180C630d3B2b6782Df70f43aE5Ea80425ba",
-        ["route", "access", "fees", "settlement"],
-      ),
-      sourceRef("Alchemix Base contract addresses", "https://docs.alchemix.fi/dev/contracts/base", ["route"]),
-      sourceRef("Alchemix Transmuter docs", "https://docs.alchemix.fi/user/concepts/transmuter", [
-        "route",
-        "capacity",
-        "fees",
-        "settlement",
-      ]),
-      sourceRef("Alchemix alAssets docs: alUSDb on Base (four-week Transmuter term)", "https://docs.alchemix.fi/user/concepts/alAssets", [
-        "route",
-        "settlement",
-      ]),
-    ];
+    const baseSourcifyUrl =
+      "https://sourcify.dev/server/v2/contract/8453/0x5B1c7180C630d3B2b6782Df70f43aE5Ea80425ba?fields=all";
+    const baseStatePinUrl = "https://basescan.org/block/65076908";
     return defineQueueRedeemConfig({
       reviewedAt: "2026-12-02",
       accessModel: "permissionless-onchain",
       settlementModel: "queued",
       executionModel: "deterministic-onchain",
       outputAssetType: "nav",
-      unresolvedOutputAssetKeys: ["asset:mixusdc"],
+      unresolvedOutputAssetKeys: ["asset:base:mixusdc"],
       unresolvedOutputDisposition: "reviewed-external",
       capacityModel: { kind: "unquantified" },
-      costModel: fixedFee(
-        0,
-        "At maturity claimRedemption pays the vested amount in MYT shares with transmutationFee 0 (gas only). An early claim deducts the 100 bps exitFee from the unvested alUSDb returned to the holder; the vested part carries no exit fee.",
+      costModel: documentedVariableFee(
+        "0% vested transmutationFee at review (admin-mutable up to 100%, read at claim); early exitFee 1% on unvested alUSDb; bad-debt haircut applies",
+        "documented-variable",
       ),
       v9RouteReviewTerms: {
         settlementModel: "queued",
-        // timeToTransmute is 12,096,000 Base blocks (maturationBlock = block.number +
-        // timeToTransmute). Base has produced 200 ms blocks since about block
-        // 53,556,125 (2026-11-05), so the term is 2,419,200 s (28 days). Re-review on
-        // setTransmutationTime or a Base block-time change.
+        // Transmuter.createRedemption fixes each position's maturity at block.number +
+        // timeToTransmute (no pause switch on createRedemption/claimRedemption). Pinned at
+        // Base block 65076908 (0x3619…9206, 2026-12-02T10:02:37Z): timeToTransmute is
+        // 12,096,000 Base blocks. Base has produced 200 ms blocks since about block
+        // 53,556,125 (2026-11-05), so the nominal new-position term is 2,419,200 s (28
+        // days). Block times are nominal; the 3-of-7 Safe admin can change timeToTransmute
+        // for new positions via setTransmutationTime. Re-review on setTransmutationTime or
+        // a Base block-time change.
         settlementDelaySec: 2_419_200,
         scoringDisposition: "bounded-terms-gap",
-        missingScoringFields: ["capacity"],
+        missingScoringFields: ["capacity", "cost"],
         rationale:
-          "createRedemption is permissionless and fixes each position's maturationBlock at deposit. At Base block 65076908 the Transmuter held 523,083.75 alUSDb against 1,870,545.76 alUSDb issued; depositCap is the int256 maximum, so the binding entry limit is total locked alUSDb not exceeding totalSyntheticsIssued. No exact-route reader measures claimable MYT or the separate MYT-to-USDC exit, so executable capacity stays unquantified.",
+          "createRedemption is permissionless with no pause switch and fixes each position's maturationBlock at deposit, so the nominal new-position vesting term is bounded (consistent with alusd-alchemix v4.59; MYT delivery shortfalls sit in the capacity and cost gaps below). Capacity is not: at Base block 65076908 the Transmuter held 523,083.75 alUSDb locked against 1,870,545.76 alUSDb issued with depositCap at int256.max, so the binding entry limit moves with locked stakes and issuance, and no exact-route reader measures claimable MYT or the separate MYT-to-USDC exit. Cost is not: transmutationFee (0 bps at review) and exitFee (100 bps) are admin-mutable up to 10,000 bps and read live at claim, and bad debt scales vested payouts down pro rata, so the values read at the pin are not an all-in bound.",
         reviewedAt: "2026-12-02",
-        docs,
+        docs: [
+          sourceRef(
+            "Verified Base V3 Transmuter bytecode on Sourcify (exact match, 0x5B1c…25ba)",
+            baseSourcifyUrl,
+            ["route", "access", "settlement"],
+          ),
+          sourceRef(
+            "Base block 65076908 (2026-12-02T10:02:37Z, hash 0x3619…9206): pinned Base state reads (timeToTransmute 12,096,000 blocks)",
+            baseStatePinUrl,
+            ["route", "settlement"],
+          ),
+          sourceRef("Alchemix Transmuter docs", "https://docs.alchemix.fi/user/concepts/transmuter", [
+            "route",
+            "settlement",
+          ]),
+          sourceRef("Alchemix alAssets docs: alUSDb on Base (four-week Transmuter term)", "https://docs.alchemix.fi/user/concepts/alAssets", [
+            "route",
+            "settlement",
+          ]),
+        ],
       },
-      docs,
+      docs: [
+        sourceRef(
+          "Verified Base V3 Transmuter bytecode on Sourcify (exact match, 0x5B1c…25ba)",
+          baseSourcifyUrl,
+          ["route", "access", "fees", "settlement"],
+        ),
+        sourceRef(
+          "Base block 65076908 (2026-12-02T10:02:37Z, hash 0x3619…9206): pinned Base state reads (timeToTransmute 12,096,000, transmutationFee 0, exitFee 100)",
+          baseStatePinUrl,
+          ["route", "fees", "settlement"],
+        ),
+        sourceRef("Alchemix Base contract addresses", "https://docs.alchemix.fi/dev/contracts/base", ["route"]),
+        sourceRef("Alchemix Transmuter docs", "https://docs.alchemix.fi/user/concepts/transmuter", [
+          "route",
+          "settlement",
+        ]),
+        sourceRef("Alchemix alAssets docs: alUSDb on Base (four-week Transmuter term)", "https://docs.alchemix.fi/user/concepts/alAssets", [
+          "route",
+          "settlement",
+        ]),
+      ],
       notes: [
-        "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496).",
-        "Payout is in mixUSDC MYT shares from Morpho VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467, not USDC. The MYT-to-USDC vault exit is a separate hop that this route does not model.",
-        "Bad debt in the Alchemist scales the transmuted amount down pro rata at claim. When the Transmuter and Alchemist cannot supply enough MYT, the unpaid part is returned as alUSDb instead of MYT.",
+        "On-chain state pinned 2026-12-02 at Base block 65076908 (0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206 / 10:02:37Z), independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496).",
+        "Verified Base Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba (exact Sourcify match, solc 0.8.28, runtime Keccak 0xbe4a…42b08 — distinct compiler build from Eth/OP/Arb 0xa18f…889f with identical verified Transmuter.sol source; 3-of-7 Safe admin 0x24E9cbB9DdDa1247ae4b4eEEE3C569A2190ac401, no pause switch on createRedemption/claimRedemption). Nominal new-position term is 28 days (12,096,000 Base blocks at 200 ms).",
+        "Payout is in Base mixUSDC MYT shares from Morpho VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467 (recorded as chain-qualified untracked receipt asset:base:mixusdc), not USDC. The MYT-to-USDC vault exit is a separate hop that this route does not model.",
+        "transmutationFee (0 bps at review) and exitFee (100 bps on unvested alUSDb) are both admin-mutable up to 10,000 bps and read live at claim. Bad debt in the Alchemist scales the transmuted amount down pro rata at claim; if a non-reverting Alchemist redemption supplies fewer MYT shares than the post-haircut claim, the unpaid remainder is returned as alUSDb (a reverting downstream call reverts the entire claim).",
       ],
     });
   })(),

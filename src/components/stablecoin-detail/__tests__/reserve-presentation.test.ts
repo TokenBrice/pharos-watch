@@ -185,7 +185,7 @@ describe("buildReserveCompositionNote", () => {
     );
     expect(buildReserveCompositionNote(makeReserves({ mode: "live", metadata: {
       details: { compositionScope: "whole-v3-myt-vaults" },
-    } }))).toMatch(/gross assets of the configured Alchemix V3 MYT vaults.*not whole-alUSD backing/);
+    } }))).toMatch(/gross assets of the configured Alchemix V3 MYT vaults.*not backing attributed to the token alone/);
   });
 
   it("combines reference NAV with existing composition notes", () => {
