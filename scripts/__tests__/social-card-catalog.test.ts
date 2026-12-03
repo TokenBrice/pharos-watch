@@ -3,7 +3,9 @@ import { describe, expect, it } from "vitest";
 import {
   DEPEG_HUB_LOWS,
   buildSocialCardCatalog,
+  caseStudyCard,
   socialCardViolations,
+  stripOngoingMarker,
   volatileTitleReason,
 } from "../lib/social-card-catalog";
 import { discoverSocialPreviewPages } from "../lib/social-preview-build";
@@ -14,6 +16,7 @@ import { formatDeathDate } from "../../shared/lib/format";
 import type { SocialCardSpec } from "../../shared/lib/social-card/spec";
 import { ACTIVE_STABLECOINS, FROZEN_STABLECOINS, PRE_LAUNCH_STABLECOINS, TRACKED_META_BY_ID } from "../../shared/lib/stablecoins/registry";
 import { buildStablecoinUrl } from "../../shared/lib/urls";
+import { CASE_STUDIES } from "../../src/lib/case-studies";
 import { readDepegEventSnapshot } from "../../src/lib/depeg-event-snapshot";
 import { DIGEST_ENTRIES } from "../../src/lib/digest-registry";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
@@ -73,6 +76,12 @@ describe("social card catalog", () => {
   it("keeps tokenized funds off peg hub cards", () => {
     const mxn = JSON.stringify(byPath.get("/stablecoins/mxn/"));
     expect([mxn.includes("MXNT"), mxn.includes("CETES")]).toEqual([true, false]);
+  });
+
+  it("uses one ongoing pill and removes repeated markers from the case-study dateline", () => {
+    expect(caseStudyCard({ ...CASE_STUDIES["apxusd-dat-collateral"]!, eventDateLabel: "June (ongoing) \t2026\t (OnGoInG) ((ONGOING)ongoing) " }))
+      .toMatchObject({ dateline: "June 2026", pill: { text: "Ongoing", tone: "neutral" }, facts: [] });
+    expect(stripOngoingMarker("İzmir 2026 (ongoing)")).toEqual({ dateline: "İzmir 2026", ongoing: true });
   });
 
   it("draws only real, closed, undisputed USD lows on the depeg hub ruler", () => {
