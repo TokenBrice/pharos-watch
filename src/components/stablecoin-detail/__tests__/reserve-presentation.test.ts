@@ -183,6 +183,9 @@ describe("buildReserveCompositionNote", () => {
     expect(note).toBe(
       "Composition shares are of gross assets ($4,308,294.32); $2,462,439.02 of protocol financing debt is excluded and shown separately.",
     );
+    expect(buildReserveCompositionNote(makeReserves({ mode: "live", metadata: {
+      details: { compositionScope: "whole-v3-myt-vaults" },
+    } }))).toMatch(/gross assets of the configured Alchemix V3 MYT vaults.*not whole-alUSD backing/);
   });
 
   it("combines reference NAV with existing composition notes", () => {

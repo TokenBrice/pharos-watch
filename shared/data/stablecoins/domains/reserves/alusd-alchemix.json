@@ -2,6 +2,7 @@
   "id": "alusd-alchemix",
   "reserves": [
     {
+      "sourceKey": "alchemix-myt:ethereum:0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef",
       "name": "InfiniFi siUSD position (Ethereum MYT)",
       "pct": 37.297539,
       "risk": "high",
@@ -19,6 +20,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:ethereum:0xdfdc17f784e16d7634ac270911d98755c68ae220",
       "name": "Yearn yvUSD vault position (Ethereum MYT)",
       "pct": 36.845661,
       "risk": "high",
@@ -34,6 +36,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:ethereum:0x320e38ca23fb11cc1f673b204e301210d3758653",
       "name": "Fluid Lite USD vault position (Ethereum MYT)",
       "pct": 18.160703,
       "risk": "high",
@@ -51,6 +54,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482",
       "name": "Aave V3 USDC supply (Optimism MYT)",
       "pct": 7.287543,
       "risk": "medium",
@@ -66,6 +70,7 @@
       "liquidityHorizon": "immediate"
     },
     {
+      "sourceKey": "alchemix-myt:arbitrum:0xaeea02683f652dd1fb4846be71fb8cf26f3393d4",
       "name": "Fluid fUSDC lending position (Arbitrum MYT)",
       "pct": 0.246706,
       "risk": "medium",
@@ -81,6 +86,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:arbitrum:0x4bd4faad509c4bc5ba6d68a15c8b1b54a10288b4",
       "name": "Euler eUSDC-1 vault position (Arbitrum MYT)",
       "pct": 0.117031,
       "risk": "medium",
@@ -96,6 +102,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:arbitrum:0xffb328c128f344badf75e9cd8c3e8420a6448482",
       "name": "Aave V3 USDC supply (Arbitrum MYT)",
       "pct": 0.044812,
       "risk": "medium",
@@ -111,6 +118,7 @@
       "liquidityHorizon": "immediate"
     },
     {
+      "sourceKey": "alchemix-myt:ethereum:0xbe60e0bc077e5221a05d95ba8ef2bf233c799773",
       "name": "Auto Finance autoUSD position (Ethereum MYT)",
       "pct": 6e-06,
       "risk": "high",

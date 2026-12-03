@@ -12,6 +12,7 @@ import { describe, expect, it, vi } from "vitest";
 import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { LIVE_RESERVE_ADAPTER_KEYS, type LiveReserveAdapterKey, type LiveReserveWarning } from "@shared/types/live-reserves";
 import {
+  ALCHEMIX_MYT_CAPTURE, alchemixMytNetwork,
   buildG6FaultRows, CORPUS_BACKLOG as CAPTURE_BACKLOG, CORPUS_CASES as CAPTURE_CASES, CORPUS_NOT_REPLAYABLE,
   createG6CleanBaselineLoader, runG6FaultTargets, type G6FaultVector,
 } from "./adapter-corpus.test-support";
@@ -33,7 +34,8 @@ import "../united-por";
 import "../superstate-liquidity";
 import "../zephyr-scanner";
 import "../m0-solana-wrapper";
-import { runAdapter, type AdapterNetworkRequest } from "./reserve-adapter.test-support";
+import "../alchemix-myt";
+import { installAdapterNetwork, runAdapter, type AdapterNetworkRequest } from "./reserve-adapter.test-support";
 
 interface NumericAdapterCorpusCase extends NumericCorpusFixture {
   expected?: {
@@ -315,6 +317,42 @@ const NUMERIC_CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = {
       absentMetadata: [],
     },
   },
+  "alchemix-myt": {
+    ...CAPTURE_CASES["alchemix-myt"]!,
+    expected: {
+      slices: [
+        { sourceKey: "alchemix-myt:ethereum:0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef", name: "InfiniFi siUSD position (Ethereum MYT)", pct: expect.closeTo(37.86434309089224, 6), risk: "high", coinId: "siusd-infinifi", depType: "collateral" },
+        { sourceKey: "alchemix-myt:ethereum:0xdfdc17f784e16d7634ac270911d98755c68ae220", name: "Yearn yvUSD vault position (Ethereum MYT)", pct: expect.closeTo(36.223957133022054, 6), risk: "high" },
+        { sourceKey: "alchemix-myt:ethereum:0x320e38ca23fb11cc1f673b204e301210d3758653", name: "Fluid Lite USD vault position (Ethereum MYT)", pct: expect.closeTo(18.44896567106636, 6), risk: "high", coinId: "fliteusd-fluid", depType: "collateral" },
+        { sourceKey: "alchemix-myt:optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482", name: "Aave V3 USDC supply (Optimism MYT)", pct: expect.closeTo(7.04942176529413, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+        { sourceKey: "alchemix-myt:arbitrum:0xffb328c128f344badf75e9cd8c3e8420a6448482", name: "Aave V3 USDC supply (Arbitrum MYT)", pct: expect.closeTo(0.3834081366430283, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+        { sourceKey: "alchemix-myt:arbitrum:0x4bd4faad509c4bc5ba6d68a15c8b1b54a10288b4", name: "Euler eUSDC-1 vault position (Arbitrum MYT)", pct: expect.closeTo(0.01754384098890619, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+        { sourceKey: "alchemix-myt:arbitrum:0xaeea02683f652dd1fb4846be71fb8cf26f3393d4", name: "Fluid fUSDC lending position (Arbitrum MYT)", pct: expect.closeTo(0.007672796470625376, 6), risk: "medium", coinId: "usdc-circle", depType: "collateral" },
+        { sourceKey: "alchemix-myt:arbitrum:idle", name: "Idle USDC (Arbitrum MYT)", pct: expect.closeTo(0.00468167559424947, 6), risk: "low", coinId: "usdc-circle", depType: "collateral" },
+        { sourceKey: "alchemix-myt:ethereum:0xbe60e0bc077e5221a05d95ba8ef2bf233c799773", name: "Auto Finance autoUSD position (Ethereum MYT)", pct: expect.closeTo(0.000005890028421945488, 8), risk: "high", coinId: "autousd-auto-finance", depType: "collateral" },
+      ],
+      metadata: {
+        freshnessMode: "not-applicable",
+        details: { proofKind: "onchain-alchemix-myt", compositionScope: "whole-v3-myt-vaults", valuationBasis: "usdc-par-assumed" },
+        observedBlocks: [
+          { chain: "ethereum", number: 26544636, timestamp: 1796240999, blockHash: ALCHEMIX_MYT_CAPTURE.chains.ethereum.block.hash },
+          { chain: "optimism", number: 160321100, timestamp: 1796240977, blockHash: ALCHEMIX_MYT_CAPTURE.chains.optimism.block.hash },
+          { chain: "arbitrum", number: 529547854, timestamp: 1796241005, blockHash: ALCHEMIX_MYT_CAPTURE.chains.arbitrum.block.hash },
+        ],
+        totalReserveUsd: expect.closeTo(8_707_903.651008, 4),
+        unknownExposurePct: 0,
+        totalSyntheticsIssuedRaw: "5343786560587555091129362",
+        alchemixMytDeployments: [
+          expect.objectContaining({ chain: "ethereum", adapterCount: 4, undistributedAssetsRaw: "0" }),
+          expect.objectContaining({ chain: "optimism", adapterCount: 1, undistributedAssetsRaw: "0" }),
+          expect.objectContaining({ chain: "arbitrum", adapterCount: 3, undistributedAssetsRaw: "0" }),
+        ],
+      },
+      warnings: [],
+      warningsUndefined: true,
+      absentMetadata: ["supplyUsd", "collateralizationRatio"],
+    },
+  },
 };
 const CORPUS_CASES: Record<string, NumericAdapterCorpusCase> = { ...CAPTURE_CASES, ...NUMERIC_CORPUS_CASES };
 // The shared capture inventory is read-only; these replay owners now live here.
@@ -484,6 +522,111 @@ describe("adapter corpus replay", () => {
         (w) => (w.effect === "degraded" || w.effect === "fatal") && !clean.degradedCodes.has(w.code),
       );
       expect(degraded, `${key} (${fault} @ ${exec.targetUrl}) published cleanly without degraded warning`).toBe(true);
+    }
+  });
+});
+
+describe("alchemix-myt invariants", () => {
+  const nowSec = Math.floor(Date.parse(ALCHEMIX_MYT_CAPTURE.capturedAt) / 1000);
+  const ethVault = "0x9b44efca3e2a707b63dc00ce79d646e5e5d24ba5";
+  const opVault = "0xaf510a560744880410f0f65e3341a020fbc2ca41";
+  const arbVault = "0xeba62b842081cef5a8184318dc5c4e4aaca9f651";
+  const unreviewed = "0x000000000000000000000000000000000000d00d";
+
+  it("pins every eth_call to its chain blockHash and short-circuits serially on failure", async () => {
+    const clean = await runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(), nowSec });
+    const calls = clean.network.fetchSpy.getHistory().flatMap(({ url, body }) => {
+      if (body == null) return [];
+      const p = JSON.parse(body) as { method?: string; params?: unknown[] };
+      return p.method === "eth_call" ? [{ url, selector: p.params?.[1] }] : [];
+    });
+    expect(calls.length).toBe(9);
+    for (const { url, selector } of calls) {
+      const chain = url.includes("optimism") ? "optimism" : url.includes("arbitrum") ? "arbitrum" : "ethereum";
+      expect(selector).toEqual({ blockHash: ALCHEMIX_MYT_CAPTURE.chains[chain].block.hash, requireCanonical: true });
+    }
+
+    const failedNet = installAdapterNetwork(alchemixMytNetwork({
+      [`ethereum:${ethVault}:asset()`]: "0x000000000000000000000000000000000000dead",
+    }));
+    try {
+      await expect(runAdapter("alchemix-myt", "alusd-alchemix", { network: failedNet, nowSec, validate: false }))
+        .rejects.toThrow(/asset\(\) does not match/);
+      expect(failedNet.rpcCalls.some((c) => c.chain !== "ethereum")).toBe(false);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("handles unreviewed strategies, rate-cap buffers, empty deployments, and roster bounds", async () => {
+    const slot1 = "0x4ef501ac0000000000000000000000000000000000000000000000000000000000000001";
+    const opUnreviewed = alchemixMytNetwork({
+      [`optimism:${opVault}:adaptersLength()`]: 2n,
+      [`optimism:${opVault}:${slot1}`]: unreviewed,
+      [`optimism:${unreviewed}:realAssets()`]: 100_000_000_000n,
+      [`optimism:${unreviewed}:MYT()`]: null,
+      [`optimism:${opVault}:totalAssets()`]: 0x8eecb844ebn + 100_000_000_000n,
+      [`optimism:${opVault}:_totalAssets()`]: 0x8eecb844ebn + 100_000_000_000n,
+    });
+    const unrevRun = await runAdapter("alchemix-myt", "alusd-alchemix", { network: opUnreviewed, nowSec });
+    expect(unrevRun.result.slices.find((s) => s.sourceKey === `alchemix-myt:optimism:${unreviewed}`)).toMatchObject({ risk: "high" });
+    expect(unrevRun.result.warnings?.some((w) => w.code === "unknown-vault-asset" && w.effect === "degraded")).toBe(true);
+    expect(unrevRun.result.metadata?.unknownExposurePct).toBeGreaterThan(1);
+    const emptyMytRun = await runAdapter("alchemix-myt", "alusd-alchemix", {
+      network: alchemixMytNetwork({ ...opUnreviewed.rpc, [`optimism:${unreviewed}:MYT()`]: "0x" }),
+      nowSec,
+    });
+    expect(emptyMytRun.result.warnings?.some((w) => w.code === "unknown-vault-asset")).toBe(true);
+    await expect(runAdapter("alchemix-myt", "alusd-alchemix", {
+      network: alchemixMytNetwork({ ...opUnreviewed.rpc, [`optimism:${unreviewed}:MYT()`]: ethVault }),
+      nowSec, validate: false,
+    })).rejects.toThrow(/MYT\(\) does not point at the reviewed vault/);
+
+    const capTotal = 0x8ee7ec1b72n + (0x8ee7ec1b72n * BigInt(1796240977 - 0x6b0f0893) * 0xbd014d7en) / (10n ** 18n);
+    const capRun = await runAdapter("alchemix-myt", "alusd-alchemix", {
+      network: alchemixMytNetwork({
+        "optimism:0xffb328c128f344badf75e9cd8c3e8420a6448482:realAssets()": capTotal + capTotal / 20n,
+        [`optimism:${opVault}:totalAssets()`]: capTotal,
+      }),
+      nowSec,
+    });
+    expect(capRun.result.warnings?.some((w) => w.code === "rate-cap-undistributed-buffer" && w.effect === "degraded")).toBe(true);
+    const zeroCapRun = await runAdapter("alchemix-myt", "alusd-alchemix", {
+      network: alchemixMytNetwork({ [`optimism:${opVault}:totalAssets()`]: 0n, [`optimism:${opVault}:_totalAssets()`]: 0n }),
+      nowSec,
+    });
+    expect(zeroCapRun.result.warnings?.find((w) => w.code === "rate-cap-undistributed-buffer")?.message)
+      .toContain("raw undistributed real assets above zero rate-capped totalAssets()");
+    await expect(runAdapter("alchemix-myt", "alusd-alchemix", {
+      network: alchemixMytNetwork({ [`optimism:${opVault}:totalAssets()`]: 0x8eecb844ebn + 1n }),
+      nowSec, validate: false,
+    })).rejects.toThrow(/does not reconcile/);
+
+    const arbEmptyBase = {
+      [`arbitrum:${arbVault}:adaptersLength()`]: 0n,
+      [`arbitrum:${arbVault}:totalAssets()`]: 0n,
+      [`arbitrum:0xaf88d065e77c8cc2239327c5edb3a432268e5831:0x70a08231000000000000000000000000${arbVault.slice(2)}`]: 0n,
+    };
+    const drainedArb = await runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(arbEmptyBase), nowSec });
+    expect(drainedArb.result.warnings?.some((w) => w.code === "alchemix-myt-empty-deployment" && w.effect === "degraded")).toBe(true);
+    const retiredArb = await runAdapter("alchemix-myt", "alusd-alchemix", {
+      network: alchemixMytNetwork({
+        ...arbEmptyBase,
+        [`arbitrum:${arbVault}:totalSupply()`]: 0n,
+        "arbitrum:0x930750a3510e703535e943e826aba3c364ffc1de:totalSyntheticsIssued()": 0n,
+      }),
+      nowSec,
+    });
+    expect(retiredArb.result.slices.some((s) => s.sourceKey?.startsWith("alchemix-myt:arbitrum:"))).toBe(false);
+    expect(retiredArb.result.warnings?.some((w) => w.code === "alchemix-myt-empty-deployment" && w.effect === "info")).toBe(true);
+
+    for (const [override, msg] of [
+      [{ [`optimism:${opVault}:adaptersLength()`]: 17n }, /above the 16 bound/],
+      [{ [`optimism:${opVault}:adaptersLength()`]: 2n, [`optimism:${opVault}:${slot1}`]: "0xffb328c128f344badf75e9cd8c3e8420a6448482" }, /zero or duplicate/],
+      [{ [`optimism:${opVault}:adaptersLength()`]: 2n, [`optimism:${opVault}:${slot1}`]: "0x0000000000000000000000000000000000000000" }, /zero or duplicate/],
+    ] as const) {
+      await expect(runAdapter("alchemix-myt", "alusd-alchemix", { network: alchemixMytNetwork(override), nowSec, validate: false }))
+        .rejects.toThrow(msg);
     }
   });
 });

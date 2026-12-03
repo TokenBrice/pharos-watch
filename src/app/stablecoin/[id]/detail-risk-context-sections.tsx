@@ -32,7 +32,7 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { StablecoinDetailViewModel } from "@/hooks/use-stablecoin-detail-view-model";
 import { useUtcDayNowMs } from "@/hooks/use-utc-day-clock";
-import { describeReserveScoreAdmission } from "@/lib/reserve-score-admission";
+import { describeReserveScoreAdmission, resolveReviewedReserveScoreAttribution } from "@/lib/reserve-score-admission";
 import type { MechanismBackingView } from "@/lib/mechanism-backing";
 import type { TransferReviewView } from "@/lib/transfer-review";
 import { cn } from "@/lib/utils";
@@ -483,6 +483,14 @@ export function DetailRiskContextSections({
     reportCard,
     reportCardsResponse?.asOfSec,
   );
+  // Attribution uses published card facts (`backingFromLiveReserves`,
+  // `ratingStatus`, `breakdowns`) and static review blockers so absent or
+  // live-backed cards never claim curated slices drove the Safety Score.
+  const reviewedDrivesScore = resolveReviewedReserveScoreAttribution({
+    isTokenizedFund,
+    summary: viewModel.coin.reserveAdmissionSummary,
+    card: reportCard,
+  });
   // Pair side by side only when a reviewed composition fills the Reserves
   // half (a live-feed-only module would leave a mostly empty box beside the
   // score) and is short enough to sit level with the score.
@@ -552,6 +560,7 @@ export function DetailRiskContextSections({
                 qualitySummary={qualitySummary}
                 lookThrough={viewModel.coin.reserveLookThrough ?? null}
                 scoreAdmissionNote={reserveScoreNote}
+                reviewedDrivesScore={reviewedDrivesScore}
               />
             </div>
           ) : null}

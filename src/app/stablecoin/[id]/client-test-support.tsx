@@ -99,13 +99,15 @@ export const createDetailLazySectionsMock = async () => {
       onRetry,
       isFetching,
       isLoading,
+      reviewedDrivesScore,
     }: {
       reserves?: { mode?: string } | null;
       onRetry?: () => Promise<unknown> | void;
       isFetching?: boolean;
       isLoading?: boolean;
+      reviewedDrivesScore?: boolean | null;
     }) => (
-      <section id="reserves" data-testid="reserves-section">
+      <section id="reserves" data-testid="reserves-section" data-reviewed-drives-score={String(reviewedDrivesScore)}>
         <span>{isLoading ? "loading-reserves" : reserves?.mode ?? "no-reserves"}</span>
         <button
           type="button"

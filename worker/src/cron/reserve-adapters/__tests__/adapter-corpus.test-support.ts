@@ -30,6 +30,7 @@ import { AXIS_TRANSPARENCY_API_URL } from "../axis-issuer-classes";
 import { MEGAUSD_CUSTODY_DISCOVERY_URL } from "../megausd-custody-onchain";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import COINBASE_ONED_CAPTURE from "./fixtures/coinbase-oned-por.json";
+import ALCHEMIX_MYT_CAPTURE from "./fixtures/alchemix-myt-2026-12-02.json";
 
 export interface AdapterCorpusDrift {
   /** What the upstream changed, in the words of the failure it must produce. */
@@ -699,6 +700,32 @@ CORPUS_CASES["theo-thusd-redemption"] = replayCase(
   { block: THEO_BLOCK, rpc: { ...THEO_RPC, [`${THEO_USDT}:decimals()`]: 18n } },
   { nowSec: THEO_BLOCK.timestamp + 60 },
 );
+
+// Captured 2026-12-02 at one block per chain (Ethereum 26544636, Optimism
+// 160321100, Arbitrum 529547854): every Alchemist, VaultV2 and strategy read
+// the adapter makes, plus each chain's own block header.
+export { ALCHEMIX_MYT_CAPTURE };
+export function alchemixMytNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
+  const rpc: Record<string, AdapterRpcValue> = {};
+  for (const [chain, capture] of Object.entries(ALCHEMIX_MYT_CAPTURE.chains)) {
+    rpc[`${chain}:eth_getBlockByNumber`] = capture.block;
+    for (const [call, answer] of Object.entries(capture.calls)) rpc[`${chain}:${call}`] = answer;
+  }
+  return { rpc: { ...rpc, ...overrides } };
+}
+const ALCHEMIX_MYT_SIUSD_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef";
+CORPUS_CASES["alchemix-myt"] = {
+  coinId: "alusd-alchemix",
+  nowSec: Math.floor(Date.parse(ALCHEMIX_MYT_CAPTURE.capturedAt) / 1000),
+  network: alchemixMytNetwork(),
+  drift: {
+    label: "a reviewed strategy adapter reports a target other than its reviewed siUSD position",
+    network: alchemixMytNetwork({
+      [`ethereum:${ALCHEMIX_MYT_SIUSD_STRATEGY}:siUSD()`]: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+    }),
+    outcome: "error",
+  },
+};
 
 // Captured 2026-10-02 from the issuer token-backing API; apart from the capture
 // stamp, copied unchanged from agents/2026-10-01-curation-pass/nr/scratch/usdv-solomon-v2/live-probe-validated.json.
