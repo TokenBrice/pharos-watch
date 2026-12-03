@@ -234,7 +234,13 @@ function redactRunbookText(text: string): string {
  * table cell as literal text, so published pages never receive them.
  */
 export function stripMarkdownComments(markdown: string): string {
-  return markdown.replace(/<!--[\s\S]*?-->/g, "");
+  // Removing a comment can join fragments into another opener.
+  let previous: string;
+  do {
+    previous = markdown;
+    markdown = markdown.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+  } while (markdown !== previous);
+  return markdown;
 }
 
 function redactPublicDocSource(markdown: string): string {

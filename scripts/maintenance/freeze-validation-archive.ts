@@ -3,6 +3,7 @@
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
@@ -1264,12 +1265,20 @@ export const REGIONAL_ELIGIBILITY_SOURCES: readonly RegionalEligibilitySourceSpe
   },
 ];
 
-function extractKrakenEeaRestrictedSymbols(html: string): string[] | null {
-  const plain = html
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/\s+/g, " ");
+export function extractKrakenEeaRestrictedSymbols(html: string): string[] | null {
+  const { JSDOM } = createRequire(import.meta.url)("jsdom") as {
+    JSDOM: { fragment(html: string): DocumentFragment };
+  };
+  const fragment = JSDOM.fragment(html);
+  fragment.querySelectorAll("script, style").forEach((node) => node.remove());
+  const SHOW_TEXT = 0x4;
+  const walker = fragment.ownerDocument.createTreeWalker(fragment, SHOW_TEXT);
+  const text: string[] = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    text.push(node.textContent ?? "");
+  }
+  // Keep markup-separated text apart so removing nodes cannot join fragments of a match.
+  const plain = text.join(" ").replace(/\s+/g, " ");
   const start = plain.indexOf("delisted in the EEA");
   if (start < 0) return null;
   const end = plain.indexOf("cannot be traded", start);
