@@ -71,12 +71,14 @@ const nativeBrz = (price: number): Partial<StablecoinData> => ({
   consensusSources: ["pyth"],
   agreeSources: ["pyth"],
 });
+const brzRow = { stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL" } as const;
+const nativeBrzRow = { ...brzRow, peg_reference: 1, reason: "large-cap+native-origin" } as const;
 const PLAN_CASES: Spec[] = [
   { label: "rejects an invalid stored peg reference", row: { id: 1, peg_reference: 0 }, kind: "mutate", outcome: "rejected", reason: "invalid-peg-reference:0" },
-  { label: "waits when the refreshed fiat median is thin despite a stored reference", row: { id: 2, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.3 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 1 }, kind: "wait", reason: "peg-reference-unavailable" },
-  { label: "waits instead of deleting when a thin fiat reference has no valid stored reference", row: { id: 3, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 0 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.3 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 1 }, kind: "wait", reason: "peg-reference-unavailable" },
-  { label: "clears BRZ pending rows when the direct BRL quote is back inside threshold", row: { id: 4, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 2 }, nativePrice: 0.995, kind: "mutate", outcome: "recovered", reason: "native-peg-recovered" },
-  { label: "retains BRZ pending rows in the gap between recovery and promotion", row: { id: 5, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 2 }, nativePrice: 1.01, kind: "ready", peg: 0.18765951 },
+  { label: "waits when the refreshed fiat median is thin despite a stored reference", row: { ...brzRow, id: 2, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.3 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 1 }, kind: "wait", reason: "peg-reference-unavailable" },
+  { label: "waits instead of deleting when a thin fiat reference has no valid stored reference", row: { ...brzRow, id: 3, peg_reference: 0 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.3 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 1 }, kind: "wait", reason: "peg-reference-unavailable" },
+  { label: "clears BRZ pending rows when the direct BRL quote is back inside threshold", row: { ...brzRow, id: 4, direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 2 }, nativePrice: 0.995, kind: "mutate", outcome: "recovered", reason: "native-peg-recovered" },
+  { label: "retains BRZ pending rows in the gap between recovery and promotion", row: { ...brzRow, id: 5, direction: "above", first_seen_bps: 180, first_price: 0.190587, peg_reference: 0.18765951 }, asset: brz, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 2 }, nativePrice: 1.01, kind: "ready", peg: 0.18765951 },
   { label: "clears a pending row when the authoritative primary recovered", row: { id: 6 }, asset: usdPyth, kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered" },
   { label: "orders a legacy USD recovery by the authoritative quote update", row: { last_seen_at: NOW_SEC - 120 },
     asset: { ...usdPyth, priceObservedAtMode: undefined, priceObservedAt: undefined }, kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered" },
@@ -87,16 +89,16 @@ const PLAN_CASES: Spec[] = [
   { label: "supersedes pending discovery when a newer live event has already ended",
     row: { last_live_event_end_at: NOW_SEC - 60 }, kind: "mutate", outcome: "superseded", reason: "live-event-ended-after-pending-discovery" },
   { label: "does not promote before threshold observations span the full window", row: { id: 8, first_seen_at: NOW_SEC - DEPEG_PENDING_MIN_AGE_SEC + 60 }, kind: "wait", reason: "too-young" },
-  { label: "waits on native-origin state when benchmark and native evidence are unavailable", row: { id: 9, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", first_seen_bps: -242, first_price: 0.18, peg_reference: 1, reason: "large-cap+native-origin" }, asset: { ...brz, price: 0.18, priceSource: "pyth", priceConfidence: "single-source", priceObservedAt: NOW_SEC - 30, priceUpdatedAt: NOW_SEC - 30, priceSyncedAt: NOW_SEC - 30, consensusSources: ["pyth"], agreeSources: ["pyth"] }, meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 2 }, kind: "wait", reason: "peg-reference-unavailable" },
-  { label: "credits a fresh independent primary source when a native-origin move persists", row: { id: 11, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", first_seen_bps: -940, first_price: 0.17, last_seen_bps: -940, last_price: 0.17, peak_seen_bps: -940, peak_price: 0.17, peg_reference: 1, reason: "large-cap+native-origin" }, asset: nativeBrz(0.0319021167), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativeOnsetVenue: "bitso", kind: "ready", peg: 1, primarySources: ["primary:oracle:pyth"] },
-  { label: "records a fresh independent primary source when a native-origin move recovers", row: { id: 12, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", first_seen_bps: -242, first_price: 0.9758, peg_reference: 1, reason: "large-cap+native-origin" }, asset: nativeBrz(0.18765951), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativeOnsetVenue: "bitso", kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered", opposingSources: "primary:oracle:pyth+primary:authoritative" },
+  { label: "waits on native-origin state when benchmark and native evidence are unavailable", row: { ...nativeBrzRow, id: 9, first_seen_bps: -242, first_price: 0.18 }, asset: nativeBrz(0.18), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "median" }, rateCounts: { peggedREAL: 2 }, kind: "wait", reason: "peg-reference-unavailable" },
+  { label: "credits a fresh independent primary source when a native-origin move persists", row: { ...nativeBrzRow, id: 11, first_seen_bps: -940, first_price: 0.17, last_seen_bps: -940, last_price: 0.17, peak_seen_bps: -940, peak_price: 0.17 }, asset: nativeBrz(0.0319021167), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativeOnsetVenue: "bitso", kind: "ready", peg: 1, primarySources: ["primary:oracle:pyth"] },
+  { label: "records a fresh independent primary source when a native-origin move recovers", row: { ...nativeBrzRow, id: 12, first_seen_bps: -242, first_price: 0.9758 }, asset: nativeBrz(0.18765951), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativeOnsetVenue: "bitso", kind: "mutate", outcome: "recovered", reason: "authoritative-primary-recovered", opposingSources: "primary:oracle:pyth+primary:authoritative" },
   { label: "withholds a pending event whose peg differs from its asset and registry", row: { id: 13, stablecoin_id: brlMeta.id, peg_type: "peggedUSD" }, asset: brz, meta: brlMeta, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "withholds a mismatched asset even with an agreeing pending peg and native quote", row: { stablecoin_id: brlMeta.id, peg_type: "peggedREAL" }, asset: { ...brz, pegType: "peggedUSD" }, meta: brlMeta, nativePrice: 1, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "returns a ready plan for an aged pending row", row: { id: 10 }, kind: "ready", peg: 1 },
   { label: "does not mark a closure hold when the candidate lacks a current quote", row: { id: 14 }, meta: goldMeta, now: 1_794_758_400, kind: "wait", reason: "peg-reference-unavailable" },
   { label: "holds from a current sub-band sample during the closure", row: { id: 15, peg_type: "peggedGOLD", last_seen_bps: -200 }, asset: { price: 3_880, pegType: "peggedGOLD" }, meta: goldMeta, rates: { peggedGOLD: 3_880 }, rateSources: { peggedGOLD: "fallback" }, now: 1_794_758_400, kind: "wait", reason: "reference-market-closed" },
   { label: "holds a 24.996% primary reading below the raw closure cutoff", row: { id: 16, peg_type: "peggedEUR" }, asset: { price: 0.75004, pegType: "peggedEUR" }, meta: eurMeta, rates: { peggedEUR: 1 }, rateSources: { peggedEUR: "fx" }, nativePrice: 0.755, now: 1_794_758_400, kind: "wait", reason: "reference-market-closed" },
-  { label: "assesses a traded native-origin FX candidate through the closed session", row: { id: 17, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", first_seen_bps: -242, first_price: 0.98, peg_reference: 1, reason: "large-cap+native-origin" }, asset: nativeBrz(0.18765951), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativePrice: 0.98, now: 1_794_758_400, kind: "ready", peg: 1, threshold: 150 },
+  { label: "assesses a traded native-origin FX candidate through the closed session", row: { ...nativeBrzRow, id: 17, first_seen_bps: -242, first_price: 0.98 }, asset: nativeBrz(0.18765951), meta: brlMeta, rates: { peggedREAL: 0.18765951 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 }, nativePrice: 0.98, now: 1_794_758_400, kind: "ready", peg: 1, threshold: 150 },
   { label: "does not treat a 24.5% native discount as recovery from a 25.5% weekend primary discount",
     row: { id: 18, peg_type: "peggedEUR", last_seen_bps: -2550 }, asset: { price: 0.8195, pegType: "peggedEUR" },
     meta: eurMeta, rates: { peggedEUR: 1.1 }, rateSources: { peggedEUR: "fx" }, nativePrice: 0.755,
@@ -416,7 +418,7 @@ describe("buildConfirmationPlan", () => {
   ])("keeps a pending episode when a recovered quote has mismatched identity $stablecoinId/$pegCurrency", ({ stablecoinId, pegCurrency }) => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 1, reason: "large-cap+native-origin" },
+      row: nativeBrzRow,
       asset: brz, meta: brlMeta, rates: { peggedREAL: 0.193 }, rateSources: { peggedREAL: "fx" },
       kind: "ready",
     });
@@ -433,7 +435,7 @@ describe("buildConfirmationPlan", () => {
   it.each(["BRL", "brl", " bRl "])("admits recovered native quotes through canonical currency mapping %j", async (pegCurrency) => {
     const { sqlite, db } = fixture();
     const input = makeInput(db, {
-      row: { stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 1, reason: "large-cap+native-origin" },
+      row: nativeBrzRow,
       asset: brz, meta: brlMeta, nativePrice: 1, nativeOnsetVenue: "bitso", kind: "mutate",
     });
     input.nativePegQuote = { ...input.nativePegQuote!, pegCurrency };
@@ -449,8 +451,8 @@ describe("buildConfirmationPlan", () => {
   it.each(["native", "primary"] as const)("withholds an older %s recovery after a newer retained dislocation", (basis) => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", peg_reference: 1,
-        first_seen_at: NOW_SEC - 1_600, last_seen_at: NOW_SEC - 50, reason: "large-cap+native-origin" },
+      row: { ...nativeBrzRow,
+        first_seen_at: NOW_SEC - 1_600, last_seen_at: NOW_SEC - 50 },
       asset: nativeBrz(basis === "native" ? 0.18 : 0.193), meta: brlMeta,
       rates: { peggedREAL: 0.193 }, rateSources: { peggedREAL: "fx" }, rateCounts: { peggedREAL: 1 },
       nativePrice: basis === "native" ? 1 : undefined, nativeOnsetVenue: "bitso", kind: "ready",
@@ -489,7 +491,7 @@ describe("buildConfirmationPlan", () => {
   it("admits an extreme native-origin sample corroborated by an independent source family", () => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { id: 15, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", direction: "below", first_seen_bps: -6_000, first_price: 0.4, last_seen_bps: -6_000, last_price: 0.4, peak_seen_bps: -6_000, peak_price: 0.4, peg_reference: 1, reason: "large-cap+native-origin" },
+      row: { ...nativeBrzRow, id: 15, direction: "below", first_seen_bps: -6_000, first_price: 0.4, last_seen_bps: -6_000, last_price: 0.4, peak_seen_bps: -6_000, peak_price: 0.4 },
       asset: nativeBrz(0.075),
       nativeOnsetVenue: "bitso",
       meta: brlMeta,
@@ -509,7 +511,7 @@ describe("buildConfirmationPlan", () => {
   it("does not record a recovery from an implausible native-origin sample", () => {
     const { db } = fixture();
     const input = makeInput(db, {
-      row: { id: 16, stablecoin_id: "brz-transfero", symbol: "BRZ", peg_type: "peggedREAL", direction: "below", first_seen_bps: -940, first_price: 0.17, last_seen_bps: -940, last_price: 0.17, peak_seen_bps: -940, peak_price: 0.17, peg_reference: 1, reason: "large-cap+native-origin" },
+      row: { ...nativeBrzRow, id: 16, direction: "below", first_seen_bps: -940, first_price: 0.17, last_seen_bps: -940, last_price: 0.17, peak_seen_bps: -940, peak_price: 0.17 },
       asset: nativeBrz(0.18765951),
       meta: brlMeta,
       rates: { peggedREAL: 0.18765951 },

@@ -29,6 +29,14 @@ const COMMODITY_IDS = CORE_AGGREGATE_ACTIVE_STABLECOINS.filter((c) => COMMODITY_
 const FIAT_NON_USD_IDS = CORE_AGGREGATE_ACTIVE_STABLECOINS.filter((c) => c.flags.pegCurrency !== "USD" && !COMMODITY_PEGS.has(c.flags.pegCurrency)).map((c) => c.id);
 const USD_IDS = CORE_AGGREGATE_ACTIVE_STABLECOINS.filter((c) => c.flags.pegCurrency === "USD").map((c) => c.id);
 
+function seedDailyHistory() {
+  const { db, sqlite } = fixtures.open();
+  const now = Math.floor(Date.now() / 1000);
+  const date = Math.floor(now / 86400) * 86400;
+  sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100)").run(date);
+  return { db, sqlite, now, date };
+}
+
 async function computeHistory(db: D1Database, days = 5000) {
   const nowSec = Math.floor(Date.now() / 1000);
   const cutoff = nowSec - days * 86400;
@@ -247,10 +255,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("publishes only once per exact source marker and rebuilds a same-second replacement", async () => {
-    const { db, sqlite } = fixtures.open();
-    const now = Math.floor(Date.now() / 1000);
-    const date = Math.floor(now / 86400) * 86400;
-    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100)").run(date);
+    const { db, sqlite, now, date } = seedDailyHistory();
     const source = (generationId: string) => JSON.stringify({ snapshotDate: date, generationId });
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(source("first"), now);
     await publishNonUsdShareHistory(db, now);
@@ -265,10 +270,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("does not publish when a concurrent replacement wins after the history read", async () => {
-    const { db, sqlite } = fixtures.open();
-    const now = Math.floor(Date.now() / 1000);
-    const date = Math.floor(now / 86400) * 86400;
-    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100)").run(date);
+    const { db, sqlite, now, date } = seedDailyHistory();
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
       JSON.stringify({ snapshotDate: date, generationId: "first" }), now,
     );
@@ -291,10 +293,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("atomically invalidates a published basis during historical backfill without renewing its clock", async () => {
-    const { db, sqlite } = fixtures.open();
-    const now = Math.floor(Date.now() / 1000);
-    const date = Math.floor(now / 86400) * 86400;
-    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100)").run(date);
+    const { db, sqlite, now, date } = seedDailyHistory();
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
       JSON.stringify({ snapshotDate: date, generationId: "daily-generation" }), now,
     );
@@ -308,10 +307,7 @@ describe("non-USD share producer aggregation", () => {
   });
 
   it("reports cohort-mismatch for a valid matching-marker row from a prior cohort and rebuilds on publish", async () => {
-    const { db, sqlite } = fixtures.open();
-    const now = Math.floor(Date.now() / 1000);
-    const date = Math.floor(now / 86400) * 86400;
-    sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd) VALUES ('usdt-tether', ?, 100)").run(date);
+    const { db, sqlite, now, date } = seedDailyHistory();
     sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('snapshot-supply:last-write', ?, ?)").run(
       JSON.stringify({ snapshotDate: date, generationId: "cohort-rollout" }), now,
     );

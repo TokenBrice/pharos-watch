@@ -442,6 +442,14 @@ describe("registry read-consumption clock", () => {
   });
 });
 
+function publishStusdsPrice(h: ReturnType<typeof seedPublishedDexGeneration>, pools: SourcePoolGraph["pools"]) {
+  return computeDexPrices({
+    db: h.db, nowSec: READ_CLOCK, generationId: h.generationId,
+    primaryPrices: new Map([["stusds-sky", 1.09]]),
+    retainedPoolsByStablecoin: new Map([["stusds-sky", pools]]),
+  });
+}
+
 describe("DEX price publication precision and clocked Curve NAV isolation", () => {
   it("keeps low-unit medians and deviations consistent", async () => {
     const nowSec = 1_800_000_000;
@@ -614,13 +622,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
       price: 1.07,
       quoteOverrides: { poolRatioObservedAt: ratioAt, quoteMarkObservedAt: READ_CLOCK - 60, captureEvaluatedAtSec: ratioAt },
     });
-    const diag = await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [pool]]]),
-    });
+    const diag = await publishStusdsPrice(h, [pool]);
     expect(readPublicPriceRows(h.sqlite).some((r) => r.stablecoin_id === "stusds-sky")).toBe(admitted);
     if (!admitted) {
       expect(diag.curveNavRejectedByStablecoin?.[0]?.rejections[0]?.reason).toBe("capture-stale");
@@ -633,25 +635,13 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
     const addr = "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae";
     const clocked = makeClockedCurveNavPool(READ_CLOCK, { poolId: addr, tvlUsd: 2_500_000, price: 1.07, generationId: h.generationId });
     const dupNonClocked = makePool({ poolId: addr, project: "curve", chain: "ethereum", tvlUsd: 9e6, price: 0.99, priceObservedAt: READ_CLOCK - 10, source: "dl" });
-    await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [clocked, dupNonClocked]]]),
-    });
+    await publishStusdsPrice(h, [clocked, dupNonClocked]);
     const [row] = readPublicPriceRows(h.sqlite);
     expect(row).toMatchObject({ dex_price_usd: 1.07, source_total_tvl: 2_500_000 });
     expect(JSON.parse(row!.price_sources_json!)).toMatchObject({ quotePolicy: CURVE_NAV_SPOT_QUOTE_POLICY_ID });
 
     const priceConflict = makeClockedCurveNavPool(READ_CLOCK, { poolId: addr, tvlUsd: 2_500_000, price: 1.02, generationId: h.generationId });
-    await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [clocked, priceConflict]]]),
-    });
+    await publishStusdsPrice(h, [clocked, priceConflict]);
     expect(readPublicPriceRows(h.sqlite)).toEqual([]);
 
     const markConflict = makeClockedCurveNavPool(READ_CLOCK, {
@@ -667,13 +657,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
         source: "binance",
       },
     });
-    const diag = await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [clocked, markConflict]]]),
-    });
+    const diag = await publishStusdsPrice(h, [clocked, markConflict]);
     expect(readPublicPriceRows(h.sqlite)).toEqual([]);
     expect(diag.curveNavRejectedByStablecoin?.[0]?.rejections[0]?.reason).toBe("conflict");
   });
@@ -723,36 +707,18 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
       generationId: h.generationId,
       quoteOverrides: { admissionMode: "corroborated", corroboratorPoolIds: [corrPool.poolId] },
     });
-    const missingDiag = await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [corrCurve]]]),
-    });
+    const missingDiag = await publishStusdsPrice(h, [corrCurve]);
     expect(readPublicPriceRows(h.sqlite)).toEqual([]);
     expect(missingDiag.curveNavRejectedByStablecoin?.[0]?.rejections[0]?.reason).toBe("corroborator-missing");
 
     // Corroborator dropped by plausibility filter invalidates the corroborated Curve quote.
     const implausibleCorr = makeVerifiedMeasuredNonCurvePool(READ_CLOCK, { price: 999_999, tvlUsd: 300_000 });
-    const postPlausibilityDiag = await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [corrCurve, implausibleCorr]]]),
-    });
+    const postPlausibilityDiag = await publishStusdsPrice(h, [corrCurve, implausibleCorr]);
     expect(readPublicPriceRows(h.sqlite)).toEqual([]);
     expect(postPlausibilityDiag.curveNavRejectedByStablecoin?.[0]?.rejections[0]?.reason).toBe("corroborator-missing");
 
     // Valid corroborated publish retains corroboratorPoolIds in quoteCaptures.
-    await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [corrCurve, corrPool]]]),
-    });
+    await publishStusdsPrice(h, [corrCurve, corrPool]);
     const [published] = readPublicPriceRows(h.sqlite);
     expect(JSON.parse(published!.price_sources_json!)).toMatchObject({
       quoteCaptures: [expect.objectContaining({ corroboratorPoolIds: [corrPool.poolId] })],
@@ -760,13 +726,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
 
     // Implausible Curve quote dropped leaves only verified non-Curve venue without quotePolicy/quoteCaptures.
     const implausibleCurve = makeClockedCurveNavPool(READ_CLOCK, { tvlUsd: 2_500_000, price: 999_999, generationId: h.generationId });
-    await computeDexPrices({
-      db: h.db,
-      nowSec: READ_CLOCK,
-      generationId: h.generationId,
-      primaryPrices: new Map([["stusds-sky", 1.09]]),
-      retainedPoolsByStablecoin: new Map([["stusds-sky", [implausibleCurve, corrPool]]]),
-    });
+    await publishStusdsPrice(h, [implausibleCurve, corrPool]);
     const [row] = readPublicPriceRows(h.sqlite);
     expect(row).toMatchObject({ stablecoin_id: "stusds-sky", dex_price_usd: 1.07, source_pool_count: 1, source_total_tvl: 300_000 });
     const payload = JSON.parse(row!.price_sources_json!);

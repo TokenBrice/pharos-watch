@@ -134,47 +134,17 @@ describe("report-card DEX deployment supply join", () => {
     });
   });
 
-  it("keeps stale deployment outcomes unknown at a fixed scoring clock", () => {
+  it.each([
+    ["keeps stale deployment outcomes unknown at a fixed scoring clock", 1_000],
+    ["keeps future-dated deployment outcomes unknown at a fixed scoring clock", 10_001],
+  ])("%s", (_name, observedAt) => {
     const coverage = computeDexDeploymentSupplyCoverage(
       {
         circulating: { peggedUSD: 10_000_000 },
         chainCirculating: { Ethereum: supplyPoint(10_000_000) },
         contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
       },
-      [
-        {
-          chain: "ethereum",
-          contractAddress: "0x111",
-          outcome: "observed_pools",
-          observedAt: 1_000,
-        },
-      ],
-      new Map([["ethereum", 1_000_000]]),
-      { asOfSec: 10_000, maxOutcomeAgeSec: 1_000 },
-    );
-
-    expect(coverage).toMatchObject({
-      observedSupplyUsd: 0,
-      unknownSupplyUsd: 10_000_000,
-      unknownChains: ["ethereum"],
-    });
-  });
-
-  it("keeps future-dated deployment outcomes unknown at a fixed scoring clock", () => {
-    const coverage = computeDexDeploymentSupplyCoverage(
-      {
-        circulating: { peggedUSD: 10_000_000 },
-        chainCirculating: { Ethereum: supplyPoint(10_000_000) },
-        contracts: [{ chain: "ethereum", address: "0x111", decimals: 18 }],
-      },
-      [
-        {
-          chain: "ethereum",
-          contractAddress: "0x111",
-          outcome: "observed_pools",
-          observedAt: 10_001,
-        },
-      ],
+      [{ chain: "ethereum", contractAddress: "0x111", outcome: "observed_pools", observedAt }],
       new Map([["ethereum", 1_000_000]]),
       { asOfSec: 10_000, maxOutcomeAgeSec: 1_000 },
     );

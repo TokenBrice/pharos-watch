@@ -15,6 +15,24 @@ afterEach(() => {
 const nowSec = Math.floor(Date.now() / 1000);
 const todayStr = new Date(nowSec * 1000).toISOString().slice(0, 10);
 
+const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
+
+function emptyEventMatches() {
+  return [
+    { match: "depeg_events", rows: [] },
+    { match: "digest-snapshot:blacklist-summary", rows: [{ total_events: 0, valued_events: 0, known_amount_usd: null }] },
+    { match: "blacklist_events", rows: [] },
+  ];
+}
+
+function seedOctoberDigest() {
+  const day = Date.parse("2026-10-01T00:00:00Z") / 1000;
+  const { sqlite, db } = fixtures.open();
+  sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, input_data) VALUES (?, '', ?)")
+    .run(day + 3600, JSON.stringify({ totalMcapUsd: 100e9 }));
+  return { sqlite, db, day };
+}
+
 describe("handleDigestSnapshot", () => {
   it("returns 400 when date param is missing", async () => {
     const db = mockD1();
@@ -37,16 +55,13 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("returns 200 with snapshot data when digest exists", async () => {
-    const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
     const digestRow = {
       generated_at: dayStart + 3600, // 1 hour after midnight
       input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: 5 }),
     };
     const db = mockD1([
       { match: "daily_digest", rows: [digestRow] },
-      { match: "depeg_events", rows: [] },
-      { match: "digest-snapshot:blacklist-summary", rows: [{ total_events: 0, valued_events: 0, known_amount_usd: null }] },
-      { match: "blacklist_events", rows: [] },
+      ...emptyEventMatches(),
     ]);
     const res = await handleDigestSnapshot(db, new URL(`https://x/api/digest-snapshot?date=${todayStr}`));
     const body = (await readJsonResponse(res, 200)) as {
@@ -62,7 +77,6 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("extracts last daily inputData from weekly recap input_data", async () => {
-    const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
     const weeklyInputData = {
       weekStartDate: "2026-03-10",
       weekEndDate: "2026-03-16",
@@ -78,9 +92,7 @@ describe("handleDigestSnapshot", () => {
     };
     const db = mockD1([
       { match: "daily_digest", rows: [digestRow] },
-      { match: "depeg_events", rows: [] },
-      { match: "digest-snapshot:blacklist-summary", rows: [{ total_events: 0, valued_events: 0, known_amount_usd: null }] },
-      { match: "blacklist_events", rows: [] },
+      ...emptyEventMatches(),
     ]);
     const res = await handleDigestSnapshot(db, new URL(`https://x/api/digest-snapshot?date=${todayStr}`));
     const body = (await readJsonResponse(res, 200)) as {
@@ -95,12 +107,7 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("passes a stored null seven-day change through unchanged for daily and weekly reads", async () => {
-    const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
-    const rows = [
-      { match: "depeg_events", rows: [] },
-      { match: "digest-snapshot:blacklist-summary", rows: [{ total_events: 0, valued_events: 0, known_amount_usd: null }] },
-      { match: "blacklist_events", rows: [] },
-    ];
+    const rows = emptyEventMatches();
     const dailyDb = mockD1([
       { match: "daily_digest", rows: [{ generated_at: dayStart + 3600, input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: null }) }] },
       ...rows,
@@ -128,7 +135,6 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("uses the requested digest type when daily and weekly rows share a date", async () => {
-    const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
     const dailyRow = {
       generated_at: dayStart + 3600,
       input_data: JSON.stringify({ totalMcapUsd: 100e9, mcap7dDelta: 1 }),
@@ -145,9 +151,7 @@ describe("handleDigestSnapshot", () => {
     const db = mockD1([
       { match: "json_extract(digest_meta, '$.type') END = 'weekly'", rows: [], first: weeklyRow },
       { match: "digest_meta IS NULL OR CASE WHEN json_valid", rows: [], first: dailyRow },
-      { match: "depeg_events", rows: [] },
-      { match: "digest-snapshot:blacklist-summary", rows: [{ total_events: 0, valued_events: 0, known_amount_usd: null }] },
-      { match: "blacklist_events", rows: [] },
+      ...emptyEventMatches(),
     ]);
 
     const dailyRes = await handleDigestSnapshot(db, new URL(`https://x/api/digest-snapshot?date=${todayStr}`));
@@ -160,7 +164,6 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("returns null inputData when the stored blob fails the shape guard", async () => {
-    const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
     const db = mockD1([
       {
         match: "daily_digest",
@@ -170,9 +173,7 @@ describe("handleDigestSnapshot", () => {
           input_data: JSON.stringify({ legacyShape: true, mcap7dDelta: 5 }),
         }],
       },
-      { match: "depeg_events", rows: [] },
-      { match: "digest-snapshot:blacklist-summary", rows: [{ total_events: 0, valued_events: 0, known_amount_usd: null }] },
-      { match: "blacklist_events", rows: [] },
+      ...emptyEventMatches(),
     ]);
     const res = await handleDigestSnapshot(db, new URL(`https://x/api/digest-snapshot?date=${todayStr}`));
     const body = (await readJsonResponse(res, 200)) as { inputData: unknown };
@@ -259,7 +260,6 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("orders snapshot depeg events by absolute deviation", async () => {
-    const dayStart = Math.floor(new Date(`${todayStr}T00:00:00Z`).getTime() / 1000);
     const { sqlite, db } = fixtures.open();
     sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, input_data) VALUES (?, '', ?)")
       .run(dayStart + 3600, JSON.stringify({ totalMcapUsd: 100e9 }));
@@ -278,10 +278,7 @@ describe("handleDigestSnapshot", () => {
   });
 
   it("counts the full daily blacklist cohort beyond the 50-row sample with partial valuation", async () => {
-    const day = Date.parse("2026-10-01T00:00:00Z") / 1000;
-    const { sqlite, db } = fixtures.open();
-    sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, input_data) VALUES (?, '', ?)")
-      .run(day + 3600, JSON.stringify({ totalMcapUsd: 100e9 }));
+    const { sqlite, db, day } = seedOctoberDigest();
     const insert = sqlite.prepare(`INSERT INTO blacklist_events
       (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
        timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url, suppression_reason)
@@ -301,10 +298,7 @@ describe("handleDigestSnapshot", () => {
   it("counts one canonical blacklist log identity once in the full-day summary and sample", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.parse("2026-10-02T06:00:00Z"));
-    const day = Date.parse("2026-10-01T00:00:00Z") / 1000;
-    const { sqlite, db } = fixtures.open();
-    sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_text, input_data) VALUES (?, '', ?)")
-      .run(day + 3600, JSON.stringify({ totalMcapUsd: 100e9 }));
+    const { sqlite, db, day } = seedOctoberDigest();
     const insert = sqlite.prepare(`INSERT INTO blacklist_events
       (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
        timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url, suppression_reason)

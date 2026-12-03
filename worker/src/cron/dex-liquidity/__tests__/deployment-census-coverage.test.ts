@@ -149,160 +149,60 @@ describe("DEX placeholder deployment-census coverage", () => {
     });
   });
 
-  it.each([
-    {
-      name: "missing exact deployment outcome",
-      deployments: [deployment(), deployment("base", "0x2")],
-      rows: [outcome()],
-      state: "discovery-deferral",
-      reason: "deploymentCensusMissingOutcome",
-    },
-    {
-      name: "stale reviewed outcome",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          observed_at: NOW_SEC - DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC - 1,
-        }),
-      ],
-      state: "discovery-deferral",
-      reason: "deploymentCensusStaleOutcome",
-    },
-    {
-      name: "successful outcome superseded by a later failed crawl",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          discovery_last_crawl_at: NOW_SEC - 30,
-        }),
-      ],
-      state: "discovery-deferral",
-      reason: "deploymentCensusSupersededOutcome",
-    },
-    {
-      name: "successful outcome without discovery-attempt provenance",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          discovery_last_crawl_at: null,
-        }),
-      ],
-      state: "validation-failure",
-      reason: "deploymentCensusInvalidOutcome",
-    },
-    {
-      name: "successful outcome with future discovery-attempt provenance",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          discovery_last_crawl_at: NOW_SEC + 1,
-        }),
-      ],
-      state: "validation-failure",
-      reason: "deploymentCensusInvalidOutcome",
-    },
-    {
-      name: "provider outage",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          outcome: "provider_inaccessible",
-          observed_pool_count: 0,
-          provider_set_json: JSON.stringify(["coingecko"]),
-        }),
-      ],
-      state: "provider-outage",
-      reason: "deploymentCensusProviderOutage",
-    },
-    {
-      name: "retryable inaccessible crawl miss is a deferral",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          outcome: "provider_inaccessible",
-          observed_pool_count: 0,
-          provider_set_json: JSON.stringify(["geckoterminal", "dexscreener"]),
-          reason: "No provider completed a query for this deployment in the bounded crawl",
-        }),
-      ],
-      state: "discovery-deferral",
-      reason: "deploymentCensusMissingOutcome",
-    },
-    {
-      name: "pre-coverage empty provider set contradicted by the live registry",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          outcome: "provider_inaccessible",
-          observed_pool_count: 0,
-          provider_set_json: "[]",
-          reason: "No registered token-pool provider supports this chain",
-        }),
-      ],
-      state: "discovery-deferral",
-      reason: "deploymentCensusSupersededOutcome",
-    },
-    {
-      name: "observed pool lost before scoring",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          outcome: "observed_pools",
-          observed_pool_count: 1,
-        }),
-      ],
-      state: "pools-lost-before-scoring",
-      reason: "deploymentCensusObservedPoolsWithoutScoredPool",
-    },
-    {
-      name: "malformed successful outcome",
-      deployments: [deployment()],
-      rows: [outcome({ provider_set_json: "{bad" })],
-      state: "validation-failure",
-      reason: "deploymentCensusInvalidOutcome",
-    },
-    {
-      name: "unregistered provider identity",
-      deployments: [deployment()],
-      rows: [outcome({ provider_set_json: JSON.stringify(["bogus"]) })],
-      state: "validation-failure",
-      reason: "deploymentCensusInvalidOutcome",
-    },
-    {
-      name: "unknown outcome value",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          outcome: "corrupt" as DexDeploymentCensusRow["outcome"],
-        }),
-      ],
-      state: "validation-failure",
-      reason: "deploymentCensusInvalidOutcome",
-    },
-    {
-      name: "observed outcome without a provider",
-      deployments: [deployment()],
-      rows: [
-        outcome({
-          outcome: "observed_pools",
-          observed_pool_count: 1,
-          provider_set_json: "[]",
-        }),
-      ],
-      state: "validation-failure",
-      reason: "deploymentCensusInvalidOutcome",
-    },
-  ])("fails closed for $name", ({ deployments, rows, state, reason }) => {
-    const classification = classifyDexPlaceholderCoverage({
-      deployments,
-      outcomeRows: rows,
-      nowSec: NOW_SEC,
-    });
+  function invalidOutcome(name: string, row: Partial<DexDeploymentCensusRow>) {
+    return [name, row, "validation-failure", "deploymentCensusInvalidOutcome"] as const;
+  }
 
-    expect(classification.state).toBe(state);
-    expect(classification.coverage.status).toBe("unknown");
-    expect(classification.coverage.unsupportedReasons[reason]).toBeGreaterThan(0);
-  });
+  it.each(([
+    ["missing exact deployment outcome", {},
+      "discovery-deferral", "deploymentCensusMissingOutcome", [deployment(), deployment("base", "0x2")]],
+    ["stale reviewed outcome", { observed_at: NOW_SEC - DEX_DEPLOYMENT_CENSUS_MAX_AGE_SEC - 1 },
+      "discovery-deferral", "deploymentCensusStaleOutcome"],
+    ["successful outcome superseded by a later failed crawl", { discovery_last_crawl_at: NOW_SEC - 30 },
+      "discovery-deferral", "deploymentCensusSupersededOutcome"],
+    invalidOutcome("successful outcome without discovery-attempt provenance", { discovery_last_crawl_at: null }),
+    invalidOutcome("successful outcome with future discovery-attempt provenance", { discovery_last_crawl_at: NOW_SEC + 1 }),
+    ["provider outage", {
+      outcome: "provider_inaccessible",
+      observed_pool_count: 0,
+      provider_set_json: JSON.stringify(["coingecko"]),
+    }, "provider-outage", "deploymentCensusProviderOutage"],
+    ["retryable inaccessible crawl miss is a deferral", {
+      outcome: "provider_inaccessible",
+      observed_pool_count: 0,
+      provider_set_json: JSON.stringify(["geckoterminal", "dexscreener"]),
+      reason: "No provider completed a query for this deployment in the bounded crawl",
+    }, "discovery-deferral", "deploymentCensusMissingOutcome"],
+    ["pre-coverage empty provider set contradicted by the live registry", {
+      outcome: "provider_inaccessible",
+      observed_pool_count: 0,
+      provider_set_json: "[]",
+      reason: "No registered token-pool provider supports this chain",
+    }, "discovery-deferral", "deploymentCensusSupersededOutcome"],
+    ["observed pool lost before scoring", {
+      outcome: "observed_pools",
+      observed_pool_count: 1,
+    }, "pools-lost-before-scoring", "deploymentCensusObservedPoolsWithoutScoredPool"],
+    invalidOutcome("malformed successful outcome", { provider_set_json: "{bad" }),
+    invalidOutcome("unregistered provider identity", { provider_set_json: JSON.stringify(["bogus"]) }),
+    invalidOutcome("unknown outcome value", { outcome: "corrupt" as DexDeploymentCensusRow["outcome"] }),
+    invalidOutcome("observed outcome without a provider", {
+      outcome: "observed_pools",
+      observed_pool_count: 1,
+      provider_set_json: "[]",
+    }),
+  ] as const).map(([name, row, state, reason, deployments]) => ({ name, row, state, reason, deployments })))(
+    "fails closed for $name", ({ row, state, reason, deployments }) => {
+      const classification = classifyDexPlaceholderCoverage({
+        deployments: deployments ?? [deployment()],
+        outcomeRows: [outcome(row)],
+        nowSec: NOW_SEC,
+      });
+      expect(classification.state).toBe(state);
+      expect(classification.coverage.status).toBe("unknown");
+      expect(classification.coverage.unsupportedReasons[reason]).toBeGreaterThan(0);
+    },
+  );
 
   it("reports an unsupported-chain remainder without poisoning the reviewed scope", () => {
     const classification = classifyDexPlaceholderCoverage({

@@ -65,6 +65,11 @@ function makePriceDb(price: number | null, updatedAt = Math.floor(Date.now() / 1
 }
 
 
+const pendingAmount = {
+  amount_native: null, amount_usd_at_event: null,
+  amount_source: "unavailable", amount_status: "recoverable_pending",
+} as const;
+
 describe("syncCurrentBalanceCacheForRows", () => {
   afterEach(() => {
     vi.clearAllMocks();
@@ -81,10 +86,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
           id: "1",
           event_type: "unblacklist",
           address: "0x111",
-          amount_native: null,
-          amount_usd_at_event: null,
-          amount_source: "unavailable",
-          amount_status: "recoverable_pending",
+          ...pendingAmount,
           tx_hash: "0xtx",
           block_number: 1,
           timestamp: 10,
@@ -159,10 +161,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
         makeCacheRow({
           id: "3",
           address: "0x333",
-          amount_native: null,
-          amount_usd_at_event: null,
-          amount_source: "unavailable",
-          amount_status: "recoverable_pending",
+          ...pendingAmount,
           tx_hash: "0xblacklist",
           block_number: 3,
           timestamp: 12,
@@ -202,10 +201,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
     const blacklistRow = makeCacheRow({
       id: "3c-blacklist",
       address: "0x333c",
-      amount_native: null,
-      amount_usd_at_event: null,
-      amount_source: "unavailable",
-      amount_status: "recoverable_pending",
+      ...pendingAmount,
       tx_hash: "0xblacklist-transient",
       block_number: 3,
       timestamp: 12,
@@ -254,10 +250,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
     const rows = Array.from({ length: MAX_SCAN_PHASE_BALANCE_CAPTURES + 6 }, (_, index) => makeCacheRow({
       id: `cap-${index}`,
       address: `0x${(index + 1).toString(16).padStart(40, "0")}`,
-      amount_native: null,
-      amount_usd_at_event: null,
-      amount_source: "unavailable",
-      amount_status: "recoverable_pending",
+      ...pendingAmount,
       tx_hash: `0xtx-cap-${index}`,
       block_number: index + 1,
       timestamp: 20 + index,
@@ -423,10 +416,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
           stablecoin: "A7A5",
           chain_id: "ethereum",
           address: "0x555",
-          amount_native: null,
-          amount_usd_at_event: null,
-          amount_source: "unavailable",
-          amount_status: "recoverable_pending",
+          ...pendingAmount,
           tx_hash: "0xa7a5",
           block_number: 5,
           timestamp: 14,
@@ -471,10 +461,7 @@ describe("syncCurrentBalanceCacheForRows", () => {
           stablecoin: "A7A5",
           chain_id: "ethereum",
           address: "0x666",
-          amount_native: null,
-          amount_usd_at_event: null,
-          amount_source: "unavailable",
-          amount_status: "recoverable_pending",
+          ...pendingAmount,
           tx_hash: "0xa7a5-stale",
           block_number: 6,
           timestamp: 15,

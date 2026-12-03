@@ -40,6 +40,14 @@ function emptyBasePayload(clockSec: number) {
   };
 }
 
+function publishFixture(db: SqliteD1, edition: 1 | 2, payload?: ReturnType<typeof emptyBasePayload>) {
+  const publishedAt = edition === 1 ? 200000 : 200900;
+  return writePublicationManifest(db, {
+    snapshotToken: `ddrpub:test:${edition}`, snapshotGeneration: 2,
+    publishedAt, validatorVersion: "vitest", basePayload: payload ?? emptyBasePayload(publishedAt),
+  });
+}
+
 describe("DDR publication payload storage", () => {
   it.each(["prediction", "no_call"] as const)("refuses malformed %s outcomes at sealed JSON admission", async (kind) => withSqliteD1(async (db) => {
     insertOpenEvent(db);
@@ -104,20 +112,8 @@ describe("DDR publication payload storage", () => {
   }));
 
   it("references the prior payload when only the publication clock advanced", async () => withSqliteD1(async (db) => {
-    const first = await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:1",
-      snapshotGeneration: 2,
-      publishedAt: 200000,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200000),
-    });
-    const second = await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:2",
-      snapshotGeneration: 2,
-      publishedAt: 200900,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200900),
-    });
+    const first = await publishFixture(db, 1);
+    const second = await publishFixture(db, 2);
 
     expect(count(db, "depeg_resolver_publication_snapshots_v2")).toBe(1);
     expect(count(db, "depeg_resolver_publication_snapshot_refs")).toBe(1);
@@ -151,22 +147,10 @@ describe("DDR publication payload storage", () => {
   }));
 
   it("stores a new payload when the published content changed", async () => withSqliteD1(async (db) => {
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:1",
-      snapshotGeneration: 2,
-      publishedAt: 200000,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200000),
-    });
+    await publishFixture(db, 1);
     const changed = emptyBasePayload(200900);
     changed._meta.lineage.incidentCount = 2;
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:2",
-      snapshotGeneration: 2,
-      publishedAt: 200900,
-      validatorVersion: "vitest",
-      basePayload: changed,
-    });
+    await publishFixture(db, 2, changed);
 
     expect(count(db, "depeg_resolver_publication_snapshots_v2")).toBe(2);
     expect(count(db, "depeg_resolver_publication_snapshot_refs")).toBe(0);
@@ -174,13 +158,7 @@ describe("DDR publication payload storage", () => {
   }));
 
   it("stores a fresh payload instead of citing an invalidated payload snapshot", async () => withSqliteD1(async (db) => {
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:1",
-      snapshotGeneration: 2,
-      publishedAt: 200000,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200000),
-    });
+    await publishFixture(db, 1);
     db.sqlite
       .prepare(
         `INSERT INTO depeg_resolver_publication_snapshot_errata
@@ -189,13 +167,7 @@ describe("DDR publication payload storage", () => {
       )
       .run("ddrpub:test:1", "operator_invalidation", "test", 200001, "vitest");
 
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:2",
-      snapshotGeneration: 2,
-      publishedAt: 200900,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200900),
-    });
+    await publishFixture(db, 2);
 
     expect(count(db, "depeg_resolver_publication_snapshots_v2")).toBe(2);
     expect(count(db, "depeg_resolver_publication_snapshot_refs")).toBe(0);
@@ -203,20 +175,8 @@ describe("DDR publication payload storage", () => {
   }));
 
   it("does not serve an existing reference to an invalidated payload snapshot", async () => withSqliteD1(async (db) => {
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:1",
-      snapshotGeneration: 2,
-      publishedAt: 200000,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200000),
-    });
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:2",
-      snapshotGeneration: 2,
-      publishedAt: 200900,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200900),
-    });
+    await publishFixture(db, 1);
+    await publishFixture(db, 2);
     expect(count(db, "depeg_resolver_publication_snapshot_refs")).toBe(1);
     db.sqlite
       .prepare(
@@ -230,13 +190,7 @@ describe("DDR publication payload storage", () => {
   }));
 
   it("rejects a reference whose payload does not reconstruct the published hash", async () => withSqliteD1(async (db) => {
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:1",
-      snapshotGeneration: 2,
-      publishedAt: 200000,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200000),
-    });
+    await publishFixture(db, 1);
     db.sqlite
       .prepare(
         `INSERT INTO depeg_resolver_publication_snapshot_refs
@@ -281,20 +235,8 @@ describe("DDR publication payload storage", () => {
   }));
 
   it("rejects a reference-unaware allocator that would reuse a claimed publication sequence", async () => withSqliteD1(async (db) => {
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:1",
-      snapshotGeneration: 2,
-      publishedAt: 200000,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200000),
-    });
-    await writePublicationManifest(db, {
-      snapshotToken: "ddrpub:test:2",
-      snapshotGeneration: 2,
-      publishedAt: 200900,
-      validatorVersion: "vitest",
-      basePayload: emptyBasePayload(200900),
-    });
+    await publishFixture(db, 1);
+    await publishFixture(db, 2);
     expect(count(db, "depeg_resolver_publication_snapshot_refs")).toBe(1);
 
     // The pre-reference Worker allocated the next sequence from the legacy and

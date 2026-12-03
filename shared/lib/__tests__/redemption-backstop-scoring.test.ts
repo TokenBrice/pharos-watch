@@ -180,6 +180,11 @@ describe("applyCapacityConstraintScoreEffects", () => {
 });
 
 describe("computeRedemptionBackstopScore", () => {
+  const fullComponentScores = {
+    accessScore: 100, settlementScore: 100, executionCertaintyScore: 100,
+    outputAssetQualityScore: 100, costScore: 100,
+  };
+
   it("returns null when capacity is null", () => {
     const result = computeRedemptionBackstopScore({
       routeFamily: "stablecoin-redeem",
@@ -201,12 +206,7 @@ describe("computeRedemptionBackstopScore", () => {
       // Exercise untyped/old runtime callers as well as the required typed input.
       const args = {
         routeFamily: "stablecoin-redeem" as const,
-        accessScore: 100,
-        settlementScore: 100,
-        executionCertaintyScore: 100,
-        capacityScore: 100,
-        outputAssetQualityScore: 100,
-        costScore: 100,
+        ...fullComponentScores, capacityScore: 100,
       };
       const result = executableCapacityUsd === undefined
         ? computeRedemptionBackstopScore(args as Parameters<typeof computeRedemptionBackstopScore>[0])
@@ -230,45 +230,21 @@ describe("computeRedemptionBackstopScore", () => {
     }, REDEMPTION_BACKSTOP_COMPONENT_WEIGHTS)).toBe(expected);
   });
 
-  it("floors a measured zero-capacity route at zero", () => {
+  it.each([
+    ["floors a measured zero-capacity route at zero", 0, 0, "zero-executable-capacity"],
+    ["floors capacity below both shared materiality bands at zero", 10, 9_999, "immaterial-executable-capacity"],
+  ])("%s", (_name, capacityScore, executableCapacityUsd, cap) => {
     const result = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem",
-      accessScore: 100,
-      settlementScore: 100,
-      executionCertaintyScore: 100,
-      capacityScore: 0,
-      outputAssetQualityScore: 100,
-      costScore: 100,
-      executableCapacityUsd: 0,
-      modeledExitSizeUsd: 1_000_000,
+      routeFamily: "stablecoin-redeem", ...fullComponentScores, capacityScore,
+      executableCapacityUsd, modeledExitSizeUsd: 1_000_000,
     });
-    expect(result).toEqual({ score: 0, capsApplied: ["zero-executable-capacity"] });
-  });
-
-  it("floors capacity below both shared materiality bands at zero", () => {
-    const result = computeRedemptionBackstopScore({
-      routeFamily: "stablecoin-redeem",
-      accessScore: 100,
-      settlementScore: 100,
-      executionCertaintyScore: 100,
-      capacityScore: 10,
-      outputAssetQualityScore: 100,
-      costScore: 100,
-      executableCapacityUsd: 9_999,
-      modeledExitSizeUsd: 1_000_000,
-    });
-    expect(result).toEqual({ score: 0, capsApplied: ["immaterial-executable-capacity"] });
+    expect(result).toEqual({ score: 0, capsApplied: [cap] });
   });
 
   it("admits capacity reaching the shared relative materiality band", () => {
     const result = computeRedemptionBackstopScore({
       routeFamily: "stablecoin-redeem",
-      accessScore: 100,
-      settlementScore: 100,
-      executionCertaintyScore: 100,
-      capacityScore: 20,
-      outputAssetQualityScore: 100,
-      costScore: 100,
+      ...fullComponentScores, capacityScore: 20,
       executableCapacityUsd: 10_000,
       modeledExitSizeUsd: 1_000_000,
     });
@@ -279,23 +255,13 @@ describe("computeRedemptionBackstopScore", () => {
   it("uses the absolute materiality band when supply cannot define a modeled request", () => {
     const below = computeRedemptionBackstopScore({
       routeFamily: "stablecoin-redeem",
-      accessScore: 100,
-      settlementScore: 100,
-      executionCertaintyScore: 100,
-      capacityScore: 10,
-      outputAssetQualityScore: 100,
-      costScore: 100,
+      ...fullComponentScores, capacityScore: 10,
       executableCapacityUsd: 99_999,
       modeledExitSizeUsd: null,
     });
     const atFloor = computeRedemptionBackstopScore({
       routeFamily: "stablecoin-redeem",
-      accessScore: 100,
-      settlementScore: 100,
-      executionCertaintyScore: 100,
-      capacityScore: 20,
-      outputAssetQualityScore: 100,
-      costScore: 100,
+      ...fullComponentScores, capacityScore: 20,
       executableCapacityUsd: 100_000,
       modeledExitSizeUsd: null,
     });
@@ -323,12 +289,7 @@ describe("computeRedemptionBackstopScore", () => {
     for (const routeFamily of families) {
       const result = computeRedemptionBackstopScore({
         routeFamily,
-        accessScore: 100,
-        settlementScore: 100,
-        executionCertaintyScore: 100,
-        capacityScore: 100,
-        outputAssetQualityScore: 100,
-        costScore: 100,
+        ...fullComponentScores, capacityScore: 100,
         executableCapacityUsd: 1_000_000,
       });
       expect(result.capsApplied).toEqual([]);

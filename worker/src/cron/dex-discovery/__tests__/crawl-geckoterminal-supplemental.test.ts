@@ -41,6 +41,17 @@ function malformedGtPage(): GtPool[] {
   }))] as GtPool[];
 }
 
+function crawlSupplemental(
+  coinTargets: Parameters<typeof crawlGeckoTerminalPoolsStage>[0]["coinTargets"],
+  context: Parameters<typeof crawlGeckoTerminalPoolsStage>[0]["context"],
+  fetchPools: typeof fetchGtTokenPools,
+) {
+  return crawlGeckoTerminalPoolsStage({
+    coinTargets, cgPriceObservationTargets: new Set(), context,
+    dependencies: { crawlTokenPools, fetchGtTokenPools: fetchPools, sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}) },
+  });
+}
+
 describe("supplemental GeckoTerminal deployment discovery", () => {
   it.each([
     ...[null, undefined, "bad", "NaN", "Infinity", "-1"].map((tvl) => [tvl, "1", false, false, 0, true] as const),
@@ -56,19 +67,11 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
     const row = coinGeckoPool({ network: "eth", basePrice: price, dex: tvl === "blocked" ? "near-intents" : undefined });
     Object.assign(row.attributes, { reserve_in_usd: tvl === "blocked" ? "75000" : tvl });
     if (known) stageContext.knownPoolIds.add(knownPoolIdKey("usdc-circle", "ethereum:0xpool"));
-    const result = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
-      cgPriceObservationTargets: new Set(),
-      context: stageContext,
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: vi.fn<typeof fetchGtTokenPools>(async () => ({
-          rows: tvl === "empty" ? [] : [row],
-          complete: true, cappedAtMaxPages: false, failedAfterRows: null,
-        })),
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const deployment = { chain: "ethereum", address: "0xabc", decimals: 6 };
+    const fetchPools = vi.fn<typeof fetchGtTokenPools>(async () => ({
+      rows: tvl === "empty" ? [] : [row], complete: true, cappedAtMaxPages: false, failedAfterRows: null,
+    }));
+    const result = await crawlSupplemental([deployment], stageContext, fetchPools);
     expect(stageContext.hasUsablePoolPrice).toBe(usable);
     expect(stageContext.pools).toHaveLength(poolCount);
     expect(result.providerChecks).toEqual([expect.objectContaining({
@@ -86,21 +89,12 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
   it.each([false, true])("degrades a completed page whose rows cannot be parsed, so it cannot certify an empty census (mixed=%s)", async (mixed) => {
     const deployment: ContractDeployment = { chain: "ethereum", address: "0xabc", decimals: 6 };
     const stageContext = context("usdc-circle");
-    const stage = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [deployment],
-      cgPriceObservationTargets: new Set(),
-      context: stageContext,
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: vi.fn<typeof fetchGtTokenPools>(async () => ({
-          rows: [...malformedGtPage(), ...(mixed ? [coinGeckoPool()] : [])],
-          complete: true,
-          cappedAtMaxPages: false,
-          failedAfterRows: null,
-        })),
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const stage = await crawlSupplemental([deployment], stageContext, vi.fn<typeof fetchGtTokenPools>(async () => ({
+        rows: [...malformedGtPage(), ...(mixed ? [coinGeckoPool()] : [])],
+        complete: true,
+        cappedAtMaxPages: false,
+        failedAfterRows: null,
+      })));
 
     // A success + complete check would both suppress the DexScreener fallback
     // and give GT exhaustive authority over the census.
@@ -135,16 +129,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
         cappedAtMaxPages: false,
         failedAfterRows: complete ? null : 0,
       }));
-      const stage = await crawlGeckoTerminalPoolsStage({
-        coinTargets: [deployment],
-        cgPriceObservationTargets: new Set(),
-        context: context("arcusdc-galaxy"),
-        dependencies: {
-          crawlTokenPools,
-          fetchGtTokenPools: fetchPools,
-          sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-        },
-      });
+      const stage = await crawlSupplemental([deployment], context("arcusdc-galaxy"), fetchPools);
       expect(fetchPools.mock.calls.map(([address, network]) => [address, network])).toEqual([
         [deployment.address, "arc"],
       ]);
@@ -177,16 +162,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
     const mantraIbc = target("usdy-ondo-finance", "mantra");
     const fetchPools = vi.fn<typeof fetchGtTokenPools>(async () => ({ rows: [], complete: true, cappedAtMaxPages: false, failedAfterRows: null }));
 
-    const result = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [...targets, mantraIbc],
-      cgPriceObservationTargets: new Set(),
-      context: context(),
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: fetchPools,
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const result = await crawlSupplemental([...targets, mantraIbc], context(), fetchPools);
 
     expect(fetchPools).toHaveBeenCalledTimes(3);
     expect(fetchPools.mock.calls.map(([address, network]) => [address, network])).toEqual([
@@ -211,18 +187,8 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
   it("keeps a provider failure inaccessible instead of certifying a known-empty surface", async () => {
     const deployment = target("usdh-hermetica", "stacks");
     const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-    const stage = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [deployment],
-      cgPriceObservationTargets: new Set(),
-      context: context("usdh-hermetica"),
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: vi.fn<typeof fetchGtTokenPools>(async () => {
-          throw new Error("provider unavailable");
-        }),
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const fetchPools = vi.fn<typeof fetchGtTokenPools>(async () => { throw new Error("provider unavailable"); });
+    const stage = await crawlSupplemental([deployment], context("usdh-hermetica"), fetchPools);
 
     expect(stage.providerChecks).toEqual([
       {
@@ -256,16 +222,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
     const bnusd = target("bnusd-balanced", "injective");
     const fetchPools = vi.fn<typeof fetchGtTokenPools>(async () => ({ rows: [], complete: true, cappedAtMaxPages: false, failedAfterRows: null }));
 
-    const result = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [hchf, bnusd],
-      cgPriceObservationTargets: new Set(),
-      context: context(),
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: fetchPools,
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const result = await crawlSupplemental([hchf, bnusd], context(), fetchPools);
 
     expect(fetchPools.mock.calls.map(([address, network]) => [address, network])).toEqual([
       ["0x00000000000000000000000000000000005c9f6b", "hedera-hashgraph"],
@@ -323,16 +280,10 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
       },
     };
 
-    const stage = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [deployment],
-      cgPriceObservationTargets: new Set(),
-      context: stageContext,
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: vi.fn<typeof fetchGtTokenPools>(async () => ({ rows: [providerPool], complete: true, cappedAtMaxPages: false, failedAfterRows: null })),
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const fetchPools = vi.fn<typeof fetchGtTokenPools>(async () => ({
+      rows: [providerPool], complete: true, cappedAtMaxPages: false, failedAfterRows: null,
+    }));
+    const stage = await crawlSupplemental([deployment], stageContext, fetchPools);
 
     expect(pools).toHaveLength(1);
     expect(pools[0]).toMatchObject({
@@ -398,16 +349,7 @@ describe("supplemental GeckoTerminal deployment discovery", () => {
     };
     const fetchPools = vi.fn<typeof fetchGtTokenPools>(async () => ({ rows: [providerPool], complete: true, cappedAtMaxPages: false, failedAfterRows: null }));
 
-    const stage = await crawlGeckoTerminalPoolsStage({
-      coinTargets: [deployment],
-      cgPriceObservationTargets: new Set(),
-      context: stageContext,
-      dependencies: {
-        crawlTokenPools,
-        fetchGtTokenPools: fetchPools,
-        sleepWithSignal: vi.fn<typeof sleepWithSignal>(async () => {}),
-      },
-    });
+    const stage = await crawlSupplemental([deployment], stageContext, fetchPools);
 
     expect(fetchPools).toHaveBeenCalledWith(
       "erc20:0xa00C59fF5a080D2b954d0c75e46E22a0c371235a",
