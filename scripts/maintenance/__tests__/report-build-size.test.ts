@@ -18,7 +18,8 @@ const DETAIL_HTML = '<!doctype html><html><body><script src="/_next/static/chunk
 const PROSE_ROUTES = PUBLIC_ROUTE_PATHS
   .filter((href) => /^\/(?:privacy|about|methodology|stablecoins|status)\/$|^\/api\/(?:reference\/)?$|^\/docs\//.test(href))
   .map((href) => href.slice(1, -1));
-const BUDGET_ROUTES = ["depeg", "safety-scores", "stablecoins", "status", "screener", "portfolio"];
+const INACTIVE_DETAIL_ROUTE = "stablecoin/jpysc-sbi-startale";
+const BUDGET_ROUTES = ["depeg", "safety-scores", "stablecoins", "status", "screener", "portfolio", INACTIVE_DETAIL_ROUTE];
 // Every gated route except the populated detail fixture ships as an empty document.
 const REQUIRED_ROUTES = [...new Set([...PROSE_ROUTES, ...gatedHtmlRoutes().map((file) => file.replace(/\/?index\.html$/, ""))])]
   .filter((route) => route && `out/${route}` !== DETAIL_ROUTE);
@@ -308,6 +309,26 @@ describe("report-build-size", () => {
     expect(result.stepSummary).toContain(`| ${route} eager JS gzip |`);
   });
 
+  it("gates inactive-profile script preloads in either attribute order and counts duplicates once", () => {
+    const pageSrc = PAGE_CHUNK.slice(3);
+    const zodSrc = ZOD_CHUNK.slice(3);
+    const build = syntheticBuild({ extraFiles: {
+      [`out/${INACTIVE_DETAIL_ROUTE}/index.html`]:
+        DETAIL_HTML
+        + `<link rel="preload" as="script" href="${zodSrc}">`
+        + '<link href="/_next/static/chunks/extra.js" as="script" rel="preload">'
+        + `<link as="script" href="${pageSrc}" rel="preload">`
+        + '<link rel="prefetch" as="script" href="/_next/static/chunks/ignored.js">'
+        + '<link rel="preload" as="style" href="/_next/static/chunks/ignored.js">',
+      "out/_next/static/chunks/extra.js": "extra",
+      "out/_next/static/chunks/ignored.js": "ignored",
+    } });
+    const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_JPYSC_SBI_STARTALE_EAGER_JS_GZIP_BYTES: "1" } });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain(`${INACTIVE_DETAIL_ROUTE} eager JS gzip exceeds its byte ceiling`);
+    expect(result.stderr).toContain(`${INACTIVE_DETAIL_ROUTE} (3 scripts, gzip)`);
+  });
+
   it("gates heavy profiles and heavy routes on their own HTML ceilings", () => {
     const build = syntheticBuild({ extraFiles: { "out/compliance/index.html": SHELL_HTML, "out/stablecoin/gho-aave/index.html": DETAIL_HTML } });
     const result = runReport(build, { budgets: { PHAROS_SIZE_BUDGET_COMPLIANCE_HTML_BYTES: "10", PHAROS_SIZE_BUDGET_HEAVY_DETAIL_HTML_BYTES: "10" } });
@@ -319,6 +340,7 @@ describe("report-build-size", () => {
 
   it.each([
     [BUDGET_ROUTES[0], "index.html"], ["compliance", "index.html"], ["stablecoin/gho-aave", "index.html"],
+    [INACTIVE_DETAIL_ROUTE, "index.html"],
     ["stablecoin/usdc-circle", "usdc-circle.__PAGE__.txt"], ["stablecoin/gho-aave", "__PAGE__.txt"],
   ])("requires /%s/%s", (route, file) => {
     const build = syntheticBuild({ extraFiles: { [`out/${route}/yield/__PAGE__.txt`]: "" } });

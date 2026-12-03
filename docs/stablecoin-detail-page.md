@@ -54,6 +54,28 @@ Static HTML and Markdown overviews with supported live claim placeholders are wi
 
 Server-rendered profile supply facts are intentionally omitted (documented no-go): `usde-ethena` sits with ~19.6 KiB headroom under the 895,000 B `representativeDetailHtmlBytes` build-size ceiling (`scripts/maintenance/report-build-size.mjs`), while supply hydrates client-side and dated supply snapshots remain published on `/stablecoins/` and the `top-stablecoins` dataset.
 
+### Inactive-profile JavaScript split spike
+
+The 2026-12-03 spike wrapped the detail client in an SSR-enabled `next/dynamic` client entrypoint. Both Next.js 16.4.5 webpack builds used the same retained release inputs (`1fffa1ccae12`) and gate-scoped critical CSS. The requested `jpysc-startale` and `ust-terra` profile URLs were absent. The export contains delisted `jpysc-sbi-startale`, frozen `mim-abracadabra` and pre-launch `eur-qivalis`.
+
+| Profile | HTML bytes before → spike | Eager JS files before → spike | Raw JS bytes before → spike | Gzip JS bytes before → spike |
+| --- | ---: | ---: | ---: | ---: |
+| USDT | 846,255 → 844,058 | 62 → 66 | 3,292,221 → 3,296,919 | 916,764 → 920,368 |
+| JPYSC | 246,694 → 243,354 | 60 → 44 | 3,245,768 → 1,729,295 | 901,559 → 530,761 |
+| MIM | 523,207 → 521,341 | 62 → 66 | 3,292,221 → 3,296,919 | 916,764 → 920,368 |
+| EURqi | 274,252 → 267,271 | 60 → 44 | 3,245,768 → 1,729,295 | 901,559 → 530,761 |
+
+The four profiles preserved identical normalized main text, headings, tables, FAQ disclosure text and JSON-LD, with identical visible main text in Chromium with JavaScript disabled. Each had one H1 and zero SSR tables. FAQ answer counts stayed at 5, 4, 4 and 3, respectively. Only USDT emitted `#pharos-detail-data-bootstrap`, with identical content in both builds.
+
+Local browser medians come from three cold runs per build and profile. Lighthouse 13.3.0 mobile simulation measured TBT, LCP and CLS. Playwright measured INP while opening and closing the mobile menu and expanding an FAQ disclosure in Chromium at 390 × 844 with 4× CPU slowdown. The local API stub returned HTTP 204 for both variants. Playwright recorded zero hydration or console errors on either profile.
+
+| Profile | TBT (ms) before → spike | INP (ms) before → spike | LCP (ms) before → spike | CLS before → spike |
+| --- | ---: | ---: | ---: | ---: |
+| USDT | 1,059.540 → 991.650 | 160 → 176 | 2,593.417 → 2,669.447 | 0.355 → 0.375 |
+| JPYSC | 472.500 → 319.500 | 96 → 112 | 1,851.132 → 1,845.502 | 0 → 0 |
+
+The split was abandoned. JPYSC saved 46.7% raw and 41.1% gzip, short of the majority-reduction gate. USDT missed the no-regression gate with a 16 ms increase in median lab INP. SSR preloads kept the dossier chunks eager on USDT and MIM. Counting only script tags would have reported 530,761 B gzip for spike USDT, missing 389,607 B of preloaded chunks. Total export JavaScript grew from 15,764,218 B to 15,947,116 B and exceeded the 15,800,000 B ceiling. The preload-aware measurement and a dedicated delisted-profile budget remain in the [Pages size gate](./testing.md#performance-guardrails).
+
 ### Metadata
 
 `buildStablecoinDetailMetadata()` (`src/lib/page-metadata.ts`) owns every profile `<title>` and meta description. Titles keep a 51-character core so the full title with the root ` | Pharos` suffix fits about 60 characters; frozen archives keep their earlier 61-character core. Descriptions are composed from whole sentences with `composeDescription()` at 180 characters or fewer and never end in "…".

@@ -83,9 +83,11 @@ const DEFAULT_BUDGETS = {
   // 236,832 B. Ratchet down as the A7 payload work lands.
   heavyDetailHtmlBytes: 924_000,
   heavyDetailPageTxtBytes: 242_000,
-  // Sum gzip sizes of all script chunks referenced by a detail page's HTML.
-  // Keep narrow headroom so shared first-load chunk growth stays reviewable.
-  representativeDetailEagerJsGzipBytes: 905_000,
+  // Counting SSR preloads adds 15,205 B to the 2026-12-03 detail measurement
+  // (916,764 B total). Preserve the previous narrow headroom, rounded to 1 KB.
+  representativeDetailEagerJsGzipBytes: 921_000,
+  // Delisted first load measured 901,559 B gzip on the same export (~2% headroom).
+  jpyscSbiStartaleEagerJsGzipBytes: 920_000,
   // Initial homepage ceilings are deliberately conservative; ratchet after the
   // first production-profile measurement rather than assuming lab transfer bytes.
   homeHtmlBytes: 400_000,
@@ -140,6 +142,7 @@ const BUDGET_ENV = {
   heavyDetailHtmlBytes: "PHAROS_SIZE_BUDGET_HEAVY_DETAIL_HTML_BYTES",
   heavyDetailPageTxtBytes: "PHAROS_SIZE_BUDGET_HEAVY_DETAIL_PAGE_TXT_BYTES",
   representativeDetailEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_DETAIL_EAGER_JS_GZIP_BYTES",
+  jpyscSbiStartaleEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_JPYSC_SBI_STARTALE_EAGER_JS_GZIP_BYTES",
   homeHtmlBytes: "PHAROS_SIZE_BUDGET_HOME_HTML_BYTES",
   homeEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_HOME_EAGER_JS_GZIP_BYTES",
   depegEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_DEPEG_EAGER_JS_GZIP_BYTES",
@@ -192,6 +195,7 @@ const ROUTE_EAGER_JS_BUDGETS = {
   status: "statusEagerJsGzipBytes",
   screener: "screenerEagerJsGzipBytes",
   portfolio: "portfolioEagerJsGzipBytes",
+  "stablecoin/jpysc-sbi-startale": "jpyscSbiStartaleEagerJsGzipBytes",
 };
 const API_REFERENCE_ROUTE = "api/reference";
 
@@ -495,9 +499,8 @@ export function runReportBuildSize({
 
   printTop("Representative stablecoin detail payloads", representativeDetails, 20);
 
-  // Eager first-load JS per representative detail route: every script chunk the
-  // page HTML references, gzip-summed. Catches per-route payload regressions the
-  // whole-build totals can't see (one oversized shared chunk costs ×403 pages).
+  // Eager first-load JS includes script preloads emitted by Next's dynamic
+  // imports during SSR. Count each chunk once per route.
   const gzipSizeCache = new Map();
   function gzipSizeOf(filePath) {
     if (!gzipSizeCache.has(filePath)) {
@@ -511,7 +514,12 @@ export function runReportBuildSize({
       const htmlPath = path.join(outDir, route, "index.html");
       if (!existsSync(htmlPath)) return [];
       const html = readFileSync(htmlPath, "utf8");
-      const scriptSrcs = new Set([...html.matchAll(/<script[^>]+src="(\/_next\/[^"]+\.js)"/g)].map((match) => match[1]));
+      const scriptSrcs = new Set([...html.matchAll(/<script\b[^>]*\ssrc="(\/_next\/[^"]+\.js)"/g)].map((match) => match[1]));
+      for (const [tag] of html.matchAll(/<link\s[^>]*>/g)) {
+        if (!/\srel="preload"/.test(tag) || !/\sas="script"/.test(tag)) continue;
+        const href = /\shref="(\/_next\/[^"]+\.js)"/.exec(tag)?.[1];
+        if (href) scriptSrcs.add(href);
+      }
       let eagerGzipBytes = 0;
       let scriptCount = 0;
       for (const src of scriptSrcs) {
@@ -544,10 +552,10 @@ export function runReportBuildSize({
       .map((src) => `/${route}/ must not reference homepage/chart script: ${src}`);
   });
   printTop("Homepage payloads", homePayloads, 10);
-  printTop("Route eager JS (gzip sum of referenced scripts)", routeEagerJs, 10);
+  printTop("Route eager JS (gzip sum of scripts and script preloads)", routeEagerJs, 10);
   for (const leak of proseScriptLeaks) console.log(`FAIL route invariant: ${leak}`);
 
-  printTop("Representative detail eager JS (gzip sum of referenced scripts)", representativeDetailEagerJs, 10);
+  printTop("Representative detail eager JS (gzip sum of scripts and script preloads)", representativeDetailEagerJs, 10);
 
   const cemeteryHtmlPath = path.join(outDir, CEMETERY_ROUTE, "index.html");
   const cemeteryFlightPath = path.join(outDir, CEMETERY_ROUTE, "index.txt");
