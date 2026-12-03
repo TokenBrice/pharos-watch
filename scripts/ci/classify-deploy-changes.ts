@@ -81,6 +81,7 @@ const V9_RESOURCE_CLOSURE_ROOTS = [
   "worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts",
   "worker/src/lib/__tests__/safety-score-v9-resource-fixture.test-support.ts",
   "worker/src/lib/__tests__/safety-score-v9-resource-probe.test-support.ts",
+  "worker/src/lib/__tests__/safety-score-v9-resource-queue-probe.test-support.ts",
 ] as const;
 // Selection, transport, policy and calibration inputs that are not import edges
 // of the harness. Changing any of them changes what or how the lane measures.

@@ -1,8 +1,20 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { checkWorkerWranglerConfig, evaluateWorkerWranglerConfig } from "../ci/check-worker-wrangler-config";
+import { randomBytes } from "node:crypto";
+import { checkHeavyReachability, checkSourceMapSizes, checkWorkerPackage, WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES } from "../ci/check-worker-package";
+import {
+  collectRuntimeEnvReads,
+  collectSourceEnvKeys,
+  findEnvExamplePolicyErrors,
+  findUndeclaredRuntimeEnvKeys,
+  findWranglerBindingContractErrors,
+  getWorkerEnvBindings,
+  parseWranglerWorkerConfigBindings,
+} from "../ci/check-env-contract";
+import { withTempRepo } from "./helpers/test-state";
 
 const VALID_CONFIG = `
 name = "stablecoin-api"
@@ -363,5 +375,406 @@ fallthrough = true
     expect(report.issues).toContain(
       'Production address-price providers must be exactly ADDRESS_PRICE_PROVIDERS_ENABLED="coingecko-onchain-address"; found dexpaprika-address.',
     );
+  });
+});
+
+describe("check-worker-package", () => {
+  let root: string;
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "worker-package-"));
+    vi.spyOn(process, "cwd").mockReturnValue(root);
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    rmSync(root, { recursive: true, force: true });
+  });
+  function emit(args: string[], source = 'export const text = "\\u20ac";') {
+    const directory = args.at(-1)!;
+    mkdirSync(join(directory, "chunks"), { recursive: true });
+    writeFileSync(join(directory, "chunks", "worker.js"), source);
+    writeFileSync(join(directory, "worker.js.map"), JSON.stringify({
+      version: 3, sources: ["../../src/index.heavy.ts", "../../src/handlers/scheduled.ts"], sourcesContent: ["\u20ac"],
+    }));
+    return { status: 0 };
+  }
+  it("packages both configs into distinct directories", () => {
+    const run = vi.fn((_command: string, args: string[]) => emit(args));
+    expect(checkWorkerPackage({ run })).toEqual({ status: 0 });
+    expect(run).toHaveBeenCalledTimes(2);
+    const publicArgs = run.mock.calls[0]?.[1];
+    const heavyArgs = run.mock.calls[1]?.[1];
+    expect(publicArgs).toEqual(expect.arrayContaining(["--config", "wrangler.toml", "--dry-run"]));
+    expect(heavyArgs).toEqual(expect.arrayContaining(["--config", "wrangler.heavy.toml", "--dry-run"]));
+    expect(publicArgs?.at(-1)).not.toBe(heavyArgs?.at(-1));
+  });
+
+  it.each([0, 1])("fails when bundle %s fails", (failedIndex) => {
+    let invocation = 0;
+    const run = vi.fn((_command: string, args: string[]) =>
+      invocation++ === failedIndex ? { status: 7 } : emit(args));
+    expect(checkWorkerPackage({ run })).toEqual({ status: 7 });
+    expect(run).toHaveBeenCalledTimes(failedIndex + 1);
+  });
+
+  it("fails closed on spawn errors or signal termination", () => {
+    expect(checkWorkerPackage({ run: () => ({ error: new Error("spawn failed"), status: null }) })).toEqual({ status: 1 });
+    expect(checkWorkerPackage({ run: () => ({ status: null }) })).toEqual({ status: 1 });
+  });
+
+  it("fails closed when the Pages artifact would publish source maps", () => {
+    const run = vi.fn();
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    mkdirSync(join(root, "out", "_next", "static", "chunks"), { recursive: true });
+    writeFileSync(join(root, "out", "_next", "static", "chunks", "page.js.map"), "{}");
+    expect(checkWorkerPackage({ run })).toEqual({ status: 1 });
+    expect(run).not.toHaveBeenCalled();
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("never emit source maps into Pages assets"));
+  });
+
+  it.each(["wrangler.toml", "wrangler.heavy.toml"])("rejects an oversized nested source map in %s", (config) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi.fn((_command: string, args: string[]) => {
+      const result = emit(args);
+      if (args.includes(config)) {
+        writeFileSync(join(args.at(-1)!, "chunks", "oversized.js.map"),
+          randomBytes(WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES + 1));
+      }
+      return result;
+    });
+    expect(checkWorkerPackage({ run })).toEqual({ status: 1 });
+    expect(run).toHaveBeenCalledTimes(config === "wrangler.toml" ? 1 : 2);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(
+      `exceeds the ${WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES}-byte gzip budget`,
+    ));
+  });
+
+  it("reports every map's gzip bytes, not its uncompressed size", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    mkdirSync(join(root, "chunks"));
+    writeFileSync(join(root, "worker.js.map"), "{}");
+    writeFileSync(join(root, "chunks", "large.js.map"), " ".repeat(WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES + 1));
+    expect(checkSourceMapSizes(root)).toBe(true);
+    expect(log).toHaveBeenCalledTimes(2);
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("worker.js.map: 22 gzip bytes (budget 13500000)"));
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("large.js.map:"));
+  });
+
+  it.each([
+    [0, "\u0100"],
+    [0, "\u2019"],
+    [1, "\u20ac"],
+    [1, "\u2013"],
+    [1, "\u2014"],
+    [1, "\ud83d\ude00"],
+  ])("rejects non-Latin-1 script source in bundle %s (%s)", (failedIndex, character) => {
+    let invocation = 0;
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi.fn((_command: string, args: string[]) =>
+      emit(args, invocation++ === failedIndex ? `export const text = "${character}";` : undefined));
+    expect(checkWorkerPackage({ run })).toEqual({ status: 1 });
+    expect(run).toHaveBeenCalledTimes(Number(failedIndex) + 1);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("Use equivalent \\uXXXX escapes"));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("docs/worker-infrastructure.md#module-initialization"));
+  });
+
+  it.each([
+    "../../src/api/og.tsx",
+    "./.././src/api/og.tsx",
+    `${"./../".repeat(10_000)}src/api/og.tsx`,
+    "../../worker/src/telegram/webhook/telegram-webhook.ts",
+    "../../worker/src/telegram/mini-app/telegram-mini-app.ts",
+    "../../worker/src/telegram/admin/admin-telegram-broadcast.ts",
+    "../../worker/src/telegram/webhook/telegram-pulse.ts",
+    "../../src/telegram/webhook/telegram-webhook.ts",
+    "../../worker/src/telegram/commands/start.ts",
+    "/repo/worker/src/telegram/mini-app/telegram-mini-app.ts",
+    "../../worker/src/telegram/callbacks/confirm.ts",
+    "/repo/worker/src/telegram/webhook/telegram-ingress-abuse.ts",
+    "..\\..\\worker\\src\\telegram\\webhook\\telegram-webhook.ts",
+    "/repo/worker/src/api/og.tsx",
+    "../../worker/src/handlers/http/request-dispatch.ts",
+    "../../worker/src/routes/public-routes.ts",
+    "../../src/handlers/http/request-dispatch.ts",
+    "../../src/routes/public-routes.ts",
+    "../../src/handlers/scheduled/public-runners.ts",
+    "../../worker/src/router.ts",
+    "../../assets/fonts/Inter.ttf",
+    "../../node_modules/@resvg/resvg-wasm/index.js",
+    "../../node_modules/yoga-wasm-web/dist/yoga.wasm",
+    "..\\..\\worker\\src\\api\\health.ts",
+  ])("rejects heavy source reachability for %s", (source) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi.fn((_command: string, args: string[]) => {
+      const result = emit(args);
+      if (args.includes("wrangler.heavy.toml")) {
+        writeFileSync(join(args.at(-1)!, "worker.js.map"), JSON.stringify({ sources: [source] }));
+      }
+      return result;
+    });
+    expect(checkWorkerPackage({ run })).toEqual({ status: 1 });
+  });
+
+  it.each([
+    "../../shared/lib/api-endpoints/definitions.ts",
+    "./.././shared/lib/api-endpoints/definitions.ts",
+    "../../shared/lib/api-freshness.ts",
+    "../../shared/lib/api-query-history.ts",
+    "../../shared/lib/api-cache-profiles.ts",
+    "../../worker/src/lib/api-response.ts",
+    "../../src/lib/api-schema.ts",
+    "../../src/lib/api-cache-read.ts",
+    "../../src/lib/api-methodology.ts",
+    "../../node_modules/zod/v4/core/api.js",
+    "../../node_modules/example/src/api/helpers.js",
+    "../../worker/src/telegram/delivery/telegram.ts",
+    "../../worker/src/telegram/outbox/digest-outbox.ts",
+    "../../worker/src/cron/telegram/delivery/telegram-digest-transport.ts",
+  ])("permits shared primitives and Telegram transport/outbox in the heavy graph (%s)", (source) => {
+    writeFileSync(join(root, "worker.js.map"), JSON.stringify({ sources: [source] }));
+    expect(checkHeavyReachability(root)).toBe(true);
+  });
+
+  it.each(["font.ttf", "font.otf", "font.woff", "font.woff2", "render.wasm"])(
+    "rejects heavy binary rendering asset %s", (asset) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      mkdirSync(join(root, "chunks"), { recursive: true });
+      writeFileSync(join(root, "worker.js.map"), JSON.stringify({ sources: ["src/index.heavy.ts"] }));
+      writeFileSync(join(root, "chunks", asset), "");
+      expect(checkHeavyReachability(root)).toBe(false);
+    },
+  );
+
+  it.each([null, "not JSON", "{}", '{"sources":[]}', '{"sources":[42]}'])(
+    "fails closed when source-map evidence is missing or invalid (%s)", (map) => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      if (map !== null) writeFileSync(join(root, "worker.js.map"), map);
+      expect(checkHeavyReachability(root)).toBe(false);
+    },
+  );
+
+  it("permits HTTP sources and rendering assets only in the public package", () => {
+    const run = vi.fn((_command: string, args: string[]) => {
+      const result = emit(args);
+      if (args.includes("wrangler.toml")) {
+        writeFileSync(join(args.at(-1)!, "worker.js.map"), JSON.stringify({ sources: ["../../src/api/og.tsx"] }));
+        writeFileSync(join(args.at(-1)!, "font.ttf"), "");
+        writeFileSync(join(args.at(-1)!, "render.wasm"), "");
+      }
+      return result;
+    });
+    expect(checkWorkerPackage({ run })).toEqual({ status: 0 });
+  });
+
+});
+
+function withTempEnvSource<T>(source: string, run: (filePath: string) => T, filename = "env.ts"): T {
+  const dir = mkdtempSync(join(tmpdir(), "pharos-env-contract-"));
+  try {
+    const filePath = join(dir, filename);
+    writeFileSync(filePath, source);
+    return run(filePath);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+describe("check-env-contract manifest bindings", () => {
+  it("projects platform types and ingress requiredness independently of operator requirements", () => {
+    const bindings = getWorkerEnvBindings();
+    expect(bindings.get("DB")).toEqual({ optional: false, type: "D1Database" });
+    expect(bindings.get("CORS_ORIGIN")).toEqual({ optional: false, type: "string" });
+    expect(bindings.get("SAFETY_CAPTURE_ARCHIVE")).toEqual({ optional: true, type: "R2Bucket" });
+    for (const key of ["GITHUB_PAT", "FEEDBACK_IP_SALT", "BANXICO_TOKEN"]) {
+      expect(bindings.get(key)).toEqual({ optional: true, type: "string" });
+    }
+    expect(bindings.has("SITE_API_ORIGIN")).toBe(false);
+  });
+
+  it("accepts matching config and rejects missing keys and platform type drift", () => {
+    expect(findWranglerBindingContractErrors(`
+      [vars]
+      CORS_ORIGIN = "https://pharos.watch"
+      [[d1_databases]]
+      binding = "DB"
+    `)).toEqual([]);
+    expect(findWranglerBindingContractErrors(`
+      [vars]
+      DB = "not-a-database"
+      UNKNOWN_WORKER_BINDING = "unknown"
+    `)).toEqual([
+      expect.stringContaining("UNKNOWN_WORKER_BINDING ([vars])"),
+      expect.stringContaining("DB ([vars]) is string, manifest declares D1Database"),
+    ]);
+  });
+
+  it("retains duplicate and unsupported deployed binding failures", () => {
+    expect(findWranglerBindingContractErrors(`
+      [vars]
+      CORS_ORIGIN = "https://pharos.watch"
+      [[d1_databases]]
+      binding = "CORS_ORIGIN"
+      [[services]]
+      binding = "invalid-binding"
+    `)).toEqual([
+      "worker/wrangler.toml declares duplicate Worker binding keys: CORS_ORIGIN",
+      expect.stringContaining("unsupported Worker binding keys: invalid-binding"),
+      expect.stringContaining("CORS_ORIGIN ([[d1_databases]]) is D1Database"),
+    ]);
+  });
+});
+
+describe("check-env-contract source references", () => {
+  it("finds direct process, Worker and GitHub references without duplicates or invalid candidates", () => {
+    withTempEnvSource(`
+      process.env.PROCESS_KEY; env.WORKER_KEY; context.env.CONTEXT_KEY;
+      secrets.SECRET_KEY; vars.VARIABLE_KEY; process.env.PROCESS_KEY;
+      process.env.lower_key; env.PLAIN; secrets.lower_key;
+      requireEnv("BAD-KEY"); requireEnv("lower_key"); requireEnv("_INVALID");
+    `, (filePath) => {
+      expect([...collectSourceEnvKeys([filePath])].sort()).toEqual([
+        "CONTEXT_KEY", "PROCESS_KEY", "SECRET_KEY", "VARIABLE_KEY", "WORKER_KEY",
+      ]);
+    });
+  });
+
+});
+
+describe("check-env-contract runtime env reads", () => {
+  it("collects binding reads per runtime and only NEXT_PUBLIC_* from the static frontend", () => {
+    withTempRepo("pharos-env-reads", {
+      "worker/src/runtime.ts": "export const x = env.WORKER_KEY; export const y = process.env.NODE_ENV;",
+      "worker/src/__tests__/runtime.test.ts": "export const z = env.TEST_ONLY_KEY;",
+      "functions/proxy.ts": "export const x = context.env.PAGES_KEY;",
+      "src/lib/flags.ts": "export const a = process.env.NEXT_PUBLIC_FEATURE; export const b = process.env.PHAROS_API_KEY;",
+    }, (cwd) => {
+      const reads = collectRuntimeEnvReads(cwd);
+      expect([...reads.worker]).toEqual(["WORKER_KEY"]);
+      expect([...reads.pages]).toEqual(["PAGES_KEY"]);
+      expect([...reads.frontend]).toEqual(["NEXT_PUBLIC_FEATURE"]);
+    });
+  });
+
+  it("reads computed access, destructuring and runtime.env, and ignores comments and strings", () => {
+    withTempRepo("pharos-env-reads-ast", {
+      "worker/src/computed.ts": 'export const a = env["COMPUTED_KEY"];',
+      "worker/src/destructured.ts": "const { DESTRUCTURED_KEY, ALIASED_KEY: local } = env; export { local };",
+      "worker/src/nested.ts": "export const a = runtime.env.RUNTIME_KEY;",
+      "worker/src/noise.ts": [
+        "// env.COMMENT_KEY is optional and env.ANOTHER_KEY is not read",
+        'export const note = "env.STRING_KEY";',
+        "const template = `env.TEMPLATE_KEY`;",
+        "export { note, template };",
+      ].join("\n"),
+      "worker/src/lib/dash-test-support.ts": "export const s = env.SUPPORT_ONLY_KEY;",
+      "src/app/stablecoin/[id]/client-test-support.tsx": "export const f = process.env.NEXT_PUBLIC_HELPER_FLAG;",
+    }, (cwd) => {
+      const reads = collectRuntimeEnvReads(cwd);
+      // `ALIASED_KEY: local` reads ALIASED_KEY from the binding, not the local name.
+      expect([...reads.worker].sort()).toEqual(["ALIASED_KEY", "COMPUTED_KEY", "DESTRUCTURED_KEY", "RUNTIME_KEY"]);
+      expect([...reads.frontend]).toEqual([]);
+    });
+  });
+
+  it("rejects an undeclared read or a key declared for another runtime", () => {
+    expect(findUndeclaredRuntimeEnvKeys({
+      worker: new Set(["CORS_ORIGIN"]),
+      pages: new Set(["DB"]),
+      frontend: new Set(["NEXT_PUBLIC_API_BASE"]),
+    })).toEqual([]);
+
+    expect(findUndeclaredRuntimeEnvKeys({
+      worker: new Set(["UNDECLARED_WORKER_KEY", "SITE_API_ORIGIN"]),
+      pages: new Set(),
+      frontend: new Set(),
+    })).toEqual([
+      expect.stringContaining("Worker runtime reads undeclared env key SITE_API_ORIGIN"),
+      expect.stringContaining("Worker runtime reads undeclared env key UNDECLARED_WORKER_KEY"),
+    ]);
+
+    expect(findUndeclaredRuntimeEnvKeys({
+      worker: new Set(),
+      pages: new Set(),
+      frontend: new Set(["NEXT_PUBLIC_UNDECLARED"]),
+    })).toEqual([expect.stringContaining("Frontend build reads undeclared env key NEXT_PUBLIC_UNDECLARED")]);
+  });
+});
+
+describe("check-env-contract .env.example content policy", () => {
+  it("rejects retired example keys and a non-canonical site API origin", () => {
+    const requiredEntries = [
+      "NEXT_PUBLIC_API_BASE=",
+      "SELECTOR_SNAPSHOT_IP_HASH_SECRET=",
+      "SITE_API_SHARED_SECRET=",
+    ];
+    const validEntries = [
+      ...requiredEntries,
+      "SITE_API_ORIGIN=https://site-api.pharos.watch",
+      "CORS_ORIGIN=https://pharos.watch",
+    ];
+    expect(findEnvExamplePolicyErrors(validEntries.join("\n"))).toEqual([]);
+    for (const entry of requiredEntries) {
+      expect(findEnvExamplePolicyErrors(validEntries.filter((line) => line !== entry).join("\n"))).toEqual([
+        `.env.example must document ${entry.slice(0, -1)}`,
+      ]);
+    }
+
+    expect(findEnvExamplePolicyErrors([
+      ...requiredEntries,
+      "DB=local-d1",
+      "VAULTS_FYI_TOKEN=secret",
+      "TELEGRAM_ADOPTION_IP_HASH_SECRET=secret",
+      "SITE_API_ORIGIN=http://localhost:8787",
+    ].join("\n"))).toEqual([
+      ".env.example must not document DB",
+      ".env.example must not document TELEGRAM_ADOPTION_IP_HASH_SECRET",
+      ".env.example must not document retired VAULTS_FYI_* keys (found VAULTS_FYI_TOKEN)",
+      '.env.example must document SITE_API_ORIGIN=https://site-api.pharos.watch (found "http://localhost:8787")',
+    ]);
+    expect(findEnvExamplePolicyErrors("# empty example\n")).toEqual([
+      ".env.example must document NEXT_PUBLIC_API_BASE",
+      ".env.example must document SELECTOR_SNAPSHOT_IP_HASH_SECRET",
+      ".env.example must document SITE_API_SHARED_SECRET",
+      ".env.example must document SITE_API_ORIGIN=https://site-api.pharos.watch (found no entry)",
+    ]);
+  });
+});
+
+describe("check-env-contract Wrangler binding parser", () => {
+  it("extracts source-owned Worker bindings and vars from wrangler.toml", () => {
+    const result = parseWranglerWorkerConfigBindings(`
+      name = "stablecoin-api"
+
+      [vars]
+      CORS_ORIGIN = "https://pharos.watch"
+      SELF_URL = 'https://api.pharos.watch'
+      lower_key = "ignored"
+
+      [[d1_databases]]
+      binding = "DB"
+      database_name = "stablecoin-db"
+
+
+      [[r2_buckets]]
+      binding = "SAFETY_CAPTURE_ARCHIVE"
+      bucket_name = "pharos-measurements"
+      [[services]]
+      binding = "HEAVY_EXECUTOR"
+      service = "stablecoin-heavy"
+      [[send_email]]
+      name = "SEND_EMAIL"
+      [triggers]
+      crons = ["*/15 * * * *"]
+    `);
+
+    expect([...result.bindings]).toEqual([
+      ["CORS_ORIGIN", { source: "[vars]", type: "string" }],
+      ["SELF_URL", { source: "[vars]", type: "string" }],
+      ["DB", { source: "[[d1_databases]]", type: "D1Database" }],
+      ["SAFETY_CAPTURE_ARCHIVE", { source: "[[r2_buckets]]", type: "R2Bucket" }],
+      ["HEAVY_EXECUTOR", { source: "[[services]]", type: "Fetcher" }],
+      ["SEND_EMAIL", { source: "[[send_email]]", type: "SendEmail" }],
+    ]);
+    expect([...result.duplicates]).toEqual([]);
+    expect(result.unsupported).toEqual([]);
   });
 });

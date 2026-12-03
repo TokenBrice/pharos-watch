@@ -162,10 +162,10 @@ describe("V9 resource lane selection", () => {
   // Bundling both real probes takes ~25 s on a CI runner, so this whole-closure
   // proof is nightly-tier; the PR tier keeps the per-path rows in
   // scripts/__tests__/classify-deploy-changes.test.ts and the contagion bundle check above.
-  it("selects every input the measured setup and live bundles contain", { tags: ["nightly"], timeout: 120_000 }, async () => {
+  it("selects every input the measured setup, live and queue bundles contain", { tags: ["nightly"], timeout: 120_000 }, async () => {
     const root = resolve(import.meta.dirname, "../../..");
     const directory = temporary();
-    const modes = ["setup", "live"] as const;
+    const modes = ["setup", "live", "queue"] as const;
     const built = await Promise.all(modes.map((mode) => buildResourceProbe(root, directory, mode)));
     for (const [index, mode] of modes.entries()) {
       const bundled = built[index].inputs
@@ -183,6 +183,7 @@ describe("V9 resource lane selection", () => {
       "scripts/maintenance/run-v9-resource-lane.ts",
       "worker/src/lib/__tests__/safety-score-v9-resource-fixture.test-support.ts",
       "worker/src/lib/__tests__/safety-score-v9-resource-probe.test-support.ts",
+      "worker/src/lib/__tests__/safety-score-v9-resource-queue-probe.test-support.ts",
       "worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts",
     ]) expect(hasV9ResourceImpact([file]), file).toBe(true);
   });

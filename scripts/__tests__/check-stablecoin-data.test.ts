@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { TRACKED_META_BY_ID, TRACKED_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import listingDecisionsAsset from "@shared/data/stablecoins/listing-decisions.json";
 import {
   computeLiveReserveConfigFingerprint,
@@ -26,6 +26,15 @@ import {
   getOverdueListingStatusReviewIssue,
   getPegRuntimeSupportIssue,
 } from "../ci/check-stablecoin-data";
+import { findBlacklistabilityReviewIssues } from "../lib/blacklistability-review";
+import { analyzeOracleRiskCoverage } from "../lib/oracle-risk-coverage";
+import { runOracleRiskCoverageCheck } from "../ci/check-oracle-risk-coverage";
+import { ESLint } from "eslint";
+import { buildMapSummary, projectSafetyMapCoin, radiusForMcap, summarizeMapCoins } from "../maintenance/build-safety-score-map";
+import { DigestSafetyMapSummarySchema, parseDigestSafetyMapSummary } from "@shared/types/digest-safety-map-contract";
+import { analyzeMechanismArchetypeCoverage } from "../lib/mechanism-archetype-coverage";
+import * as comparePages from "../../src/lib/compare-pages";
+import { getTrackedAlgorithmicBackingIssue } from "../lib/stablecoin-data-gate-issues";
 
 describe("OTHER promotion gate", () => {
   it.each([
@@ -677,5 +686,670 @@ describe("removed-stablecoin redirect guard", () => {
     },
   ])("$name", ({ source, options: guardOptions, expected }) => {
     expect(getRemovedStablecoinRedirectIssues(source, guardOptions)).toEqual(expected);
+  });
+});
+
+const baseFlags = {
+  backing: "crypto-backed",
+  pegCurrency: "USD",
+  governance: "decentralized",
+  yieldBearing: false,
+  rwa: false,
+  navToken: false,
+} as const;
+
+function makeReview(reviewedStatus: NonNullable<StablecoinMeta["blacklistabilityReview"]>["reviewedStatus"]) {
+  return {
+    reviewedStatus,
+    sourceFreeRationale: "Fixture local metadata rationale.",
+    evidence: "Fixture evidence for blacklistability review coverage.",
+    reviewer: "Fixture",
+    reviewedAt: "2026-05-12",
+  };
+}
+
+function makeMeta(id: string, overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
+  return {
+    id,
+    name: id,
+    symbol: id.toUpperCase(),
+    flags: baseFlags,
+    ...overrides,
+  };
+}
+
+const parentRelationships: Partial<StablecoinMeta>[] = [
+  { variantOf: "parent" },
+  {
+    mintAuthority: {
+      mintPath: "wrapped-or-variant-inherited",
+      authorityPosture: "none-resolved",
+      inheritedFrom: "parent",
+      confidence: "verified",
+      summary: "Fixture inherits its parent.",
+      review: {
+        sources: [{ label: "Parent docs", url: "https://example.com/parent" }],
+        evidence: "Fixture inherited mint authority.",
+        reviewer: "Fixture",
+        reviewedAt: "2026-05-12",
+      },
+    },
+  },
+];
+
+const unblacklistableParent = () => makeMeta("parent", { blacklistabilityReview: makeReview(false) });
+
+describe("blacklistability review data checks", () => {
+  it("requires review coverage", () => {
+    const direct = makeMeta("direct", {
+      flags: {
+        ...baseFlags,
+        governance: "centralized",
+      },
+      blacklistabilityReview: makeReview(true),
+    });
+    const inherited = makeMeta("inherited", {
+      reserves: [{ name: "Direct reserve", pct: 100, risk: "low", coinId: "direct" }],
+      blacklistabilityReview: makeReview("inherited"),
+    });
+    const missing = makeMeta("missing");
+    const issues = findBlacklistabilityReviewIssues([direct, inherited, missing]);
+
+    expect(issues).toEqual([
+      {
+        id: "missing",
+        message: "stablecoin requires blacklistabilityReview",
+      },
+    ]);
+  });
+
+  it.each([undefined, []])("requires evidence when sources are %j and rationale is absent", (sources) => {
+    const coin = makeMeta("unsupported", {
+      blacklistabilityReview: { ...makeReview(false), sources, sourceFreeRationale: undefined },
+    });
+    expect(findBlacklistabilityReviewIssues([coin])).toEqual([{
+      id: "unsupported",
+      message: "blacklistabilityReview requires sources or sourceFreeRationale",
+    }]);
+  });
+
+  it("accepts sourced evidence without a source-free rationale", () => {
+    const coin = makeMeta("sourced", {
+      blacklistabilityReview: {
+        ...makeReview(false),
+        sources: [{ label: "Token docs", url: "https://example.com/token" }],
+        sourceFreeRationale: undefined,
+      },
+    });
+    expect(findBlacklistabilityReviewIssues([coin])).toEqual([]);
+  });
+
+  describe.each(parentRelationships)("declared parent relationship %j", (relationship) => {
+    it.each([true, "possible", "inherited"] as const)(
+      "rejects a No child when its parent resolves to %s",
+      (parentStatus) => {
+        const parent = makeMeta("parent", { blacklistabilityReview: makeReview(parentStatus) });
+        const child = makeMeta("child", { ...relationship, blacklistabilityReview: makeReview(false) });
+        expect(findBlacklistabilityReviewIssues([child, parent])).toEqual([{
+          id: "child",
+          message: `blacklistabilityReview.reviewedStatus cannot be false while declared parent "parent" resolves to ${String(parentStatus)}`,
+        }]);
+      },
+    );
+
+    it.each([undefined, []])("rejects stale parent-only inheritance with reserves %j", (reserves) => {
+      const parent = unblacklistableParent();
+      const child = makeMeta("child", {
+        ...relationship,
+        reserves,
+        blacklistabilityReview: makeReview("inherited"),
+      });
+      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([{
+        id: "child",
+        message: "blacklistabilityReview.reviewedStatus inherited has only declared parent(s) resolving to false (parent) and no exposed or custodial reserve candidate",
+      }]);
+    });
+
+    it("catches the sDOLA pattern even when the false parent is the entire reserve", () => {
+      const parent = unblacklistableParent();
+      const child = makeMeta("child", {
+        ...relationship,
+        reserves: [{ name: "Parent claim", pct: 100, risk: "low", coinId: "parent" }],
+        blacklistabilityReview: makeReview("inherited"),
+      });
+      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([
+        expect.objectContaining({ id: "child", message: expect.stringContaining("only declared parent(s)") }),
+      ]);
+    });
+
+    it.each([false, true, "possible", "inherited"] as const)(
+      "accepts a child with reviewed status %s when the parent is exposed unless the child is No",
+      (childStatus) => {
+        const parent = makeMeta("parent", { blacklistabilityReview: makeReview(true) });
+        const child = makeMeta("child", { ...relationship, blacklistabilityReview: makeReview(childStatus) });
+        expect(findBlacklistabilityReviewIssues([parent, child])).toHaveLength(childStatus === false ? 1 : 0);
+      },
+    );
+
+    it.each(["pre-launch", "frozen", "quarantined", "delisted"] as const)(
+      "does not apply active consistency checks to %s children",
+      (status) => {
+        for (const reviewedStatus of [false, "inherited"] as const) {
+          const parent = makeMeta("parent", {
+            blacklistabilityReview: makeReview(reviewedStatus === false),
+          });
+          const child = makeMeta("child", {
+            ...relationship,
+            status,
+            blacklistabilityReview: makeReview(reviewedStatus),
+          });
+          expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
+        }
+      },
+    );
+  });
+
+  it.each([true, "possible", "inherited"] as const)(
+    "keeps an exposed %s reserve candidate without recomputing the 50%% test",
+    (reserveStatus) => {
+      const parent = unblacklistableParent();
+      const reserve = makeMeta("reserve", { blacklistabilityReview: makeReview(reserveStatus) });
+      const child = makeMeta("child", {
+        variantOf: parent.id,
+        blacklistabilityReview: makeReview("inherited"),
+        reserves: [
+          { name: "Parent", pct: 99, risk: "low", coinId: parent.id },
+          { name: "Other reserve", pct: 1, risk: "low", coinId: reserve.id },
+        ],
+      });
+      expect(findBlacklistabilityReviewIssues([parent, reserve, child])).toEqual([]);
+    },
+  );
+
+  it.each([
+    { blacklistable: true },
+    { blacklistabilityExposure: "yes" },
+    { blacklistabilityExposure: "upstream" },
+    { blacklistabilityExposure: "possible" },
+    { assetClass: "cash" },
+    { assetClass: "bank-deposit" },
+    { assetClass: "treasury-bill" },
+    { assetClass: "government-security" },
+    { assetClass: "repo" },
+    { assetClass: "money-market-fund" },
+    { assetClass: "private-credit" },
+    { assetClass: "public-credit" },
+    { assetClass: "tokenized-security" },
+    { assetClass: "fund-share" },
+    { assetClass: "commodity-allocated" },
+  ] satisfies Partial<NonNullable<StablecoinMeta["reserves"]>[number]>[])(
+    "preserves a structured reserve candidate %j",
+    (reserveFields) => {
+      const parent = unblacklistableParent();
+      const child = makeMeta("child", {
+        variantOf: parent.id,
+        blacklistabilityReview: makeReview("inherited"),
+        reserves: [{ name: "Custodial or exposed reserve", pct: 100, risk: "low", ...reserveFields }],
+      });
+      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
+    },
+  );
+
+  it.each([
+    { blacklistabilityExposure: "no" },
+    { blacklistabilityExposure: "unknown" },
+    { assetClass: "cryptoasset" },
+    { assetClass: "protocol-position" },
+    { coinId: "child" },
+    { pct: 0, blacklistabilityExposure: "yes", sourceKey: "fixture:empty" },
+  ] satisfies Partial<NonNullable<StablecoinMeta["reserves"]>[number]>[])(
+    "does not rescue stale inheritance with a non-exposed reserve %j",
+    (reserveFields) => {
+      const parent = unblacklistableParent();
+      const child = makeMeta("child", {
+        variantOf: parent.id,
+        blacklistabilityReview: makeReview("inherited"),
+        reserves: [{ name: "Non-exposed reserve", pct: 100, risk: "low", ...reserveFields }],
+      });
+      expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([
+        expect.objectContaining({ id: "child", message: expect.stringContaining("no exposed or custodial reserve candidate") }),
+      ]);
+    },
+  );
+
+  it("checks both parent declarations and deduplicates an identical parent", () => {
+    const parent = unblacklistableParent();
+    const other = makeMeta("other", { blacklistabilityReview: makeReview("possible") });
+    const child = makeMeta("child", {
+      ...parentRelationships[1],
+      variantOf: other.id,
+      blacklistabilityReview: makeReview(false),
+    });
+    expect(findBlacklistabilityReviewIssues([parent, other, child])).toEqual([
+      expect.objectContaining({ id: "child", message: expect.stringContaining('"other"') }),
+    ]);
+    expect(findBlacklistabilityReviewIssues([
+      parent,
+      other,
+      { ...child, blacklistabilityReview: makeReview("inherited") },
+    ])).toEqual([]);
+    expect(findBlacklistabilityReviewIssues([
+      { ...parent, blacklistabilityReview: makeReview(true) },
+      { ...child, variantOf: parent.id },
+    ])).toHaveLength(1);
+  });
+
+  it("accepts a No child of a No parent and does not invent a false status for missing reviews", () => {
+    const parent = unblacklistableParent();
+    const child = makeMeta("child", { variantOf: parent.id, blacklistabilityReview: makeReview(false) });
+    expect(findBlacklistabilityReviewIssues([parent, child])).toEqual([]);
+    expect(findBlacklistabilityReviewIssues([
+      makeMeta("parent"),
+      { ...child, blacklistabilityReview: makeReview("inherited") },
+    ])).toEqual([{ id: "parent", message: "stablecoin requires blacklistabilityReview" }]);
+  });
+
+  it("leaves reserve-based inheritance without a declared parent to evidence review", () => {
+    const coin = makeMeta("reserve-based", { blacklistabilityReview: makeReview("inherited") });
+    expect(findBlacklistabilityReviewIssues([coin])).toEqual([]);
+  });
+});
+
+function makeCoin(overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
+  return {
+    id: "test-cdp",
+    name: "Test CDP",
+    symbol: "TCDP",
+    flags: {
+      backing: "crypto-backed",
+      pegCurrency: "USD",
+      governance: "decentralized",
+      yieldBearing: false,
+      rwa: false,
+      navToken: false,
+    },
+    collateral: "ETH",
+    pegMechanism: "CDP",
+    mechanismArchetype: "cdp",
+    detailProvider: "defillama",
+    ...overrides,
+  } as StablecoinMeta;
+}
+
+type OracleRisk = NonNullable<StablecoinMeta["oracleRisk"]>;
+type OracleBranch = NonNullable<OracleRisk["branches"]>[number];
+
+function completeBranch(overrides: Partial<OracleBranch> = {}): OracleBranch {
+  return {
+    id: "eth", label: "ETH", tier: "standard-external", summary: "ETH branch feed path.",
+    feeds: [{ provider: "Chainlink", path: "ETH / USD", chain: "ethereum" }],
+    fallbackBehavior: "The branch shuts down and preserves its last good price.",
+    observedAt: "2026-07-13",
+    collateralParameters: [{ asset: "ETH", minimumCollateralRatioPct: 110 }],
+    liquidationMechanism: "Immediate permissionless liquidation against a Stability Pool.",
+    liquidationDelaySec: 0,
+    backstop: "The Stability Pool offsets debt before same-branch redistribution.",
+    shutdownOrBadDebtBehavior: "Branch shutdown prevents new debt while residual bad debt remains with holders.",
+    sources: [{ label: "Docs", url: "https://example.com/docs" }],
+    ...overrides,
+  };
+}
+
+function reviewedMultiBranch(overrides: Partial<OracleRisk> = {}): OracleRisk {
+  return {
+    tier: "standard-external",
+    summary: "Multiple collateral markets are reviewed separately.",
+    branchApplicability: {
+      disposition: "branches-required", reviewedAt: "2026-07-13", reviewer: "test",
+      rationale: "Each collateral market has independent oracle and liquidation behavior.",
+      sources: [{ label: "Docs", url: "https://example.com/docs" }],
+    },
+    branchModel: "multi-branch", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified",
+    branches: [completeBranch()],
+    ...overrides,
+  };
+}
+
+function runCoverageCli(coins: readonly StablecoinMeta[], argv: readonly string[] = []) {
+  let stdout = "";
+  let stderr = "";
+  const status = runOracleRiskCoverageCheck(coins, argv, {
+    stdout: { write: (value) => (stdout += value) },
+    stderr: { write: (value) => (stderr += value) },
+  });
+  return { status, stdout, stderr };
+}
+
+it("enforces missing profiles without an advisory exit-success mode", () => {
+  const enforced = runCoverageCli([makeCoin()]);
+  expect(enforced.status).toBe(1);
+  expect(enforced.stderr).toBe("");
+  expect(enforced.stdout).toContain("oracleRisk coverage:");
+  expect(enforced.stdout).toContain("test-cdp (TCDP): missing-profile");
+});
+
+it.each(["--advisory", "--advisory=true", "--advisory=false"])(
+  "rejects retired option %s independently of the coverage census",
+  (option) => {
+    for (const coins of [[], [makeCoin()], [makeCoin({ oracleRisk: reviewedMultiBranch() })]]) {
+      const rejected = runCoverageCli(coins, [option]);
+      expect(rejected.status).toBe(1);
+      expect(rejected.stderr).toBe(`Unknown argument: ${option}\n`);
+      expect(rejected.stdout).toBe("");
+    }
+  },
+);
+
+it.each([
+  { tier: "standard-external", summary: "Missing review provenance." },
+  reviewedMultiBranch({ branches: undefined }),
+  reviewedMultiBranch({ branches: [completeBranch({ liquidationDelaySec: undefined })] }),
+] satisfies OracleRisk[])("blocks structurally incomplete profiles %j", (oracleRisk) => {
+  const result = runCoverageCli([makeCoin({ oracleRisk })]);
+  expect(result.status).toBe(1);
+  expect(result.stderr).toBe("");
+});
+
+describe("analyzeOracleRiskCoverage", () => {
+  it("does not demand borrower branches from a reviewed allocation-only explicit inventory", () => {
+    const profile = reviewedMultiBranch({
+      branchModel: "single-path",
+      branches: undefined,
+      branchApplicability: { ...reviewedMultiBranch().branchApplicability!, disposition: "top-level-only" },
+      paths: [{
+        id: "allocation", chain: "ethereum", address: "0x1111111111111111111111111111111111111111",
+        pricingAuthority: "none",
+        applicability: {
+          disposition: "not-applicable", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified",
+          rationale: "The exact direct-allocation contract has no price-sensitive authority.",
+          sources: [{ label: "Deployed source", url: "https://example.com/allocation" }],
+        },
+      }],
+    });
+    const result = analyzeOracleRiskCoverage([makeCoin({ oracleRisk: profile })], { asOf: new Date("2026-08-01T00:00:00Z") });
+    expect(result.findings).toEqual([]);
+    expect(result.branchNotApplicable).toBe(1);
+    expect(result.branchesRequired).toBe(0);
+  });
+
+  it("does not inherit an allocation exception for an unreviewed new facilitator", () => {
+    const profile = reviewedMultiBranch({
+      paths: [{
+        id: "market", chain: "ethereum", address: "0x1111111111111111111111111111111111111111",
+        pricingAuthority: "external-price", branchId: "eth",
+        applicability: {
+          disposition: "branches-required", reviewedAt: "2026-07-13", reviewer: "test", confidence: "verified",
+          rationale: "The exact lending market consumes collateral prices.",
+          sources: [{ label: "Market source", url: "https://example.com/market" }],
+        },
+      }, {
+        id: "new-facilitator", chain: "ethereum", address: "0x2222222222222222222222222222222222222222",
+        pricingAuthority: "unknown",
+      }],
+    });
+    const result = analyzeOracleRiskCoverage([makeCoin({ oracleRisk: profile })], { asOf: new Date("2026-08-01T00:00:00Z") });
+    expect(result.branchApplicabilityUnresolved).toBe(1);
+    expect(result.reviewedBranchApplicability).toBe(0);
+    expect(result.findings).toEqual([expect.objectContaining({ kind: "branch-applicability-unresolved" })]);
+  });
+
+  it("requires review provenance for complete profiles", () => {
+    const result = analyzeOracleRiskCoverage([
+      makeCoin({
+        oracleRisk: {
+          tier: "standard-external",
+          summary: "Standard external feeds are documented.",
+        },
+      }),
+    ]);
+
+    expect(result.withOracleRisk).toBe(1);
+    expect(result.completeProfiles).toBe(0);
+    expect(result.findings).toContainEqual(expect.objectContaining({
+      kind: "missing-review-metadata",
+      detail: "oracleRisk missing reviewedAt, reviewer, confidence",
+    }));
+  });
+
+  it("blocks missing branches and incomplete branch evidence for declared multi-branch systems", () => {
+    const missingBranches = analyzeOracleRiskCoverage([
+      makeCoin({ oracleRisk: reviewedMultiBranch({ branches: undefined }) }),
+    ]);
+    expect(missingBranches.findings).toEqual([expect.objectContaining({ kind: "missing-branches" })]);
+
+    const incomplete = analyzeOracleRiskCoverage([
+      makeCoin({
+        oracleRisk: reviewedMultiBranch({
+          branches: [{ id: "eth", label: "ETH", tier: "standard-external", summary: "ETH branch feed path." }],
+        }),
+      }),
+    ]);
+    expect(incomplete.completeBranches).toBe(0);
+    expect(incomplete.findings).toEqual([
+      expect.objectContaining({ kind: "missing-branch-evidence", detail: expect.stringContaining("eth branch") }),
+    ]);
+  });
+
+  it("blocks a missing liquidation delay without schema-backed uncallability", () => {
+    const coin = makeCoin({
+      oracleRisk: reviewedMultiBranch({ branches: [completeBranch({ liquidationDelaySec: undefined })] }),
+    });
+    const result = analyzeOracleRiskCoverage([coin], { asOf: new Date("2026-08-01T00:00:00Z") });
+
+    expect(result.completeProfiles).toBe(0);
+    expect(result.completeBranches).toBe(0);
+    expect(result.findings).toEqual([
+      expect.objectContaining({
+        kind: "missing-branch-evidence",
+        detail: "eth branch missing liquidationDelaySec",
+      }),
+    ]);
+    expect(runCoverageCli([coin]).status).toBe(1);
+  });
+
+  it("counts schema-backed uncallable branches as complete without inventing a liquidation delay", () => {
+    const coin = makeCoin({
+      oracleRisk: reviewedMultiBranch({
+        branches: [completeBranch({ liquidationState: "uncallable", liquidationDelaySec: undefined })],
+      }),
+    });
+    const result = analyzeOracleRiskCoverage([coin], { asOf: new Date("2026-08-01T00:00:00Z") });
+
+    expect(result.completeProfiles).toBe(1);
+    expect(result.completeBranches).toBe(1);
+    expect(result.findings).toEqual([]);
+    const cli = runCoverageCli([coin]);
+    expect(cli.status).toBe(0);
+    expect(cli.stdout).toContain("1/1 branches complete");
+  });
+});
+
+const supplyCases: Array<Record<string, number> | undefined> = [undefined, {}, { peggedUSD: 0 }];
+
+describe("supply publication contracts", () => {
+  it.each(supplyCases)("retains an unknown mega-cap without claiming full-cohort supply (%j)", (circulating) => {
+    const graded = Array.from({ length: 20 }, (_, index) => projectSafetyMapCoin(
+      { id: `coin-${index}`, grade: "A", score: 90 },
+      index === 19 && circulating === undefined ? undefined : { symbol: `C${index}`, circulating: index === 19 ? circulating : { peggedUSD: 100 } },
+    ));
+    const tiers = summarizeMapCoins(graded);
+    const summary = buildMapSummary({ date: "2026-10-10", asOfSec: 1791590400, methodologyVersion: "9.0",
+      gradedCount: 20, notRatedCount: 0, totalMcap: 1900, graded, tiers, floorMcapByTier: { a: 1, other: 1 } });
+    const observed = circulating !== undefined && "peggedUSD" in circulating;
+    expect(graded[19].mcap).toBe(observed ? 0 : null);
+    expect(radiusForMcap("F", graded[19].mcap, 1, 5)).toBe(5);
+    expect(summary.totalMcapUsd).toBe(1900);
+    expect(summary.supplyCoverage).toMatchObject({ complete: observed, observedCount: observed ? 20 : 19,
+      unavailableCount: observed ? 0 : 1, shareBasis: "known-mapped-supply" });
+    expect(summary.supplyCoverage.unavailableById).toEqual(observed ? {} : { "coin-19": circulating === undefined ? "missing-list-row" : "absent" });
+    expect(parseDigestSafetyMapSummary(summary, "canonical")?.supplyCoverage).toEqual(summary.supplyCoverage);
+    expect(DigestSafetyMapSummarySchema.parse(summary).supplyCoverage).toEqual(summary.supplyCoverage);
+  });
+
+  it("bans deleted helpers in imports, aliases, calls and namespace reads across every source root", async () => {
+    const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
+    const deletedHelperForms = [
+      'import { getCirculatingRaw as read } from "@shared/lib/supply"; read({});',
+      'import * as supply from "@shared/lib/supply"; supply.sumPegBuckets({});',
+      'import * as supply from "@shared/lib/supply"; supply["getPrevDayRaw"]({});',
+      'const getPrevWeekRaw = () => 0; getPrevWeekRaw();',
+    ];
+    for (const root of ["src/lib", "shared/lib", "worker/src/cron", "scripts/lib", "functions"]) {
+      // The rule is enabled once globally; one violating probe per root proves
+      // each config block reaches the rule, and src/lib carries every form.
+      for (const source of root === "src/lib" ? deletedHelperForms : deletedHelperForms.slice(0, 1)) {
+        const [result] = await eslint.lintText(source, { filePath: `${root}/__supply-probe.ts` });
+        expect(result.messages.some((message) => message.ruleId === "pharos/no-zero-coercing-supply-helpers")).toBe(true);
+      }
+      const [allowed] = await eslint.lintText('import { getCirculatingRawOrNull } from "@shared/lib/supply"; getCirculatingRawOrNull({});', { filePath: `${root}/__supply-probe.ts` });
+      expect(allowed.messages.some((message) => message.ruleId === "pharos/no-zero-coercing-supply-helpers")).toBe(false);
+    }
+  });
+});
+
+function coin(id: string, overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
+  return {
+    id,
+    name: id,
+    symbol: id,
+    flags: {
+      backing: "crypto-backed",
+      pegCurrency: "USD",
+      governance: "decentralized",
+      yieldBearing: false,
+      rwa: false,
+      navToken: false,
+    },
+    ...overrides,
+  };
+}
+
+describe("mechanism archetype coverage", () => {
+  it("blocks silent gaps and unreviewed overrides", () => {
+    const result = analyzeMechanismArchetypeCoverage([
+      coin("gap"),
+      coin("override", {
+        mechanismArchetype: "tbill",
+        archetypeOverride: true,
+      }),
+    ]);
+
+    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
+      { id: "gap", kind: "missing-unresolved-review" },
+      { id: "override", kind: "invalid-override-review" },
+    ]);
+  });
+
+  it("excludes inactive parents from both totals and inheritance", () => {
+    const result = analyzeMechanismArchetypeCoverage([
+      coin("parent", { status: "pre-launch", mechanismArchetype: "cdp" }),
+      coin("child", { variantOf: "parent", variantKind: "strategy-vault" }),
+    ]);
+    expect(result).toMatchObject({ active: 1, direct: 0, inherited: 0, reviewedUnresolved: 0, resolved: 0 });
+    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
+      { id: "child", kind: "missing-unresolved-review" },
+    ]);
+  });
+
+  it("does not count a variant's unresolved review when its parent cannot resolve", () => {
+    const result = analyzeMechanismArchetypeCoverage([
+      coin("parent"),
+      coin("child", {
+        variantOf: "parent",
+        variantKind: "strategy-vault",
+        mechanismArchetypeReview: {
+          disposition: "unresolved", reviewedAt: "2026-07-13", reviewer: "test",
+          rationale: "No classified parent.", sources: [{ label: "Docs", url: "https://example.com" }],
+        },
+      }),
+    ]);
+    expect(result).toMatchObject({ active: 2, reviewedUnresolved: 0, resolved: 0 });
+    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
+      { id: "child", kind: "missing-classification" },
+      { id: "parent", kind: "missing-unresolved-review" },
+    ]);
+  });
+
+  it("requires a classification with resolved review metadata and accepts a reviewed override", () => {
+    const review = {
+      disposition: "resolved" as const, reviewedAt: "2026-07-13", reviewer: "test",
+      rationale: "Reviewed mechanism.", sources: [{ label: "Docs", url: "https://example.com" }],
+    };
+    const result = analyzeMechanismArchetypeCoverage([
+      coin("gap", { mechanismArchetypeReview: review }),
+      coin("override", { mechanismArchetype: "tbill", archetypeOverride: true, mechanismArchetypeReview: review }),
+    ]);
+    expect(result).toMatchObject({ active: 2, direct: 1, inherited: 0, reviewedUnresolved: 0, resolved: 1 });
+    expect(result.findings.map(({ id, kind }) => ({ id, kind }))).toEqual([
+      { id: "gap", kind: "missing-classification" },
+    ]);
+  });
+});
+
+const pairs = comparePages.STATIC_COMPARE_PAIRS as unknown as [string, string][];
+const originalPairs = [...pairs];
+
+describe("frozen comparison invariants", () => {
+  afterEach(() => {
+    pairs.splice(0, pairs.length, ...originalPairs);
+    vi.restoreAllMocks();
+  });
+
+  it("accepts the production static pairs", () => {
+    expect(() => comparePages.assertStaticComparePairs()).not.toThrow();
+  });
+
+  it.each(["left", "right"])("rejects a frozen %s member through the production assertion", (side) => {
+    const frozenId = [...FROZEN_IDS][0];
+    expect(frozenId).toBeDefined();
+    pairs.splice(0, pairs.length, side === "left"
+      ? [frozenId!, "usdt-tether"]
+      : ["usdt-tether", frozenId!]);
+    expect(() => comparePages.assertStaticComparePairs()).toThrow("includes frozen stablecoin");
+  });
+
+  it.each([
+    { pairs: [["usdt-tether", "usdt-tether"]], error: "cannot compare a coin with itself" },
+    { pairs: [["usdt-tether", "usdc-circle"], ["usdt-tether", "usdc-circle"]], error: "Duplicate static comparison slug" },
+    { pairs: [["usdt-tether", "usdc-circle"], ["usdc-circle", "usdt-tether"]], error: "Duplicate static comparison pair" },
+  ])("retains the shared pair validation: $error", (fixture) => {
+    pairs.splice(0, pairs.length, ...fixture.pairs as [string, string][]);
+    expect(() => comparePages.assertStaticComparePairs()).toThrow(fixture.error);
+  });
+
+  it("calls the comparison assertion explicitly from the lifecycle checker", async () => {
+    const assertion = vi.spyOn(comparePages, "assertStaticComparePairs");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    // Exercise module evaluation after installing the spy; a static import would run the checker too early.
+    await import("../ci/check-frozen-invariants");
+    expect(assertion).toHaveBeenCalledOnce();
+  });
+});
+
+describe("stablecoin data gate issues", () => {
+  it("blocks tracked stablecoin rows with legacy algorithmic backing", () => {
+    expect(getTrackedAlgorithmicBackingIssue({
+      flags: {
+        backing: "algorithmic",
+        governance: "decentralized",
+        navToken: false,
+        pegCurrency: "USD",
+        rwa: false,
+        yieldBearing: false,
+      },
+    })).toContain("flags.backing=algorithmic");
+  });
+
+  it("allows tracked rows classified by current backing families", () => {
+    expect(getTrackedAlgorithmicBackingIssue({
+      flags: {
+        backing: "crypto-backed",
+        governance: "decentralized",
+        navToken: false,
+        pegCurrency: "USD",
+        rwa: false,
+        yieldBearing: false,
+      },
+    })).toBeNull();
   });
 });

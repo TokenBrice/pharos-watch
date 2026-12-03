@@ -1,18 +1,28 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import fixture from "./fixtures/kava-pricefeed-usdx.json";
-
-const fetchJsonWithRetryMock = vi.fn();
+import { fetchKavaUsdxPrice, kavaUsdxPricefeedProvider } from "../authoritative-price-sources/kava-pricefeed";
+import { fetchAuthoritativeLivePriceOverrides } from "../authoritative-price-sources";
+import { validatePrimaryPriceCandidate } from "../price-publish-policy";
+import { buildPriceValidationContext } from "../price-validation";
+import solayerFixture from "./fixtures/susd-solayer-mint-slot-450811104.json";
+import {
+  computeToken2022InterestBearingExchangeRate,
+  fetchSusdSolayerNavPrice,
+  parseSusdSolayerMintState,
+  susdSolayerNavProvider,
+} from "../authoritative-price-sources/susd-solayer";
+import type { LivePriceContext } from "../authoritative-price-sources/helpers";
+import accountFixture from "./fixtures/usdv-jupiter-accounts.json";
+import quoteFixture from "./fixtures/usdv-jupiter-quotes.json";
+import { fetchUsdvJupiterPrice, validateUsdvPoolState } from "../authoritative-price-sources/usdv-jupiter";
 
 vi.mock("../fetch-retry", () => ({
   DEFAULT_FETCH_RETRY_MAX_RESPONSE_BYTES: 16 * 1024 * 1024,
   fetchJsonWithRetry: (...args: unknown[]) => fetchJsonWithRetryMock(...args),
 }));
 
-import { fetchKavaUsdxPrice, kavaUsdxPricefeedProvider } from "../authoritative-price-sources/kava-pricefeed";
-import { fetchAuthoritativeLivePriceOverrides } from "../authoritative-price-sources";
-import { validatePrimaryPriceCandidate } from "../price-publish-policy";
-import { buildPriceValidationContext } from "../price-validation";
+const fetchJsonWithRetryMock = vi.fn();
 
 const NOW = new Date("2026-07-16T06:22:00.000Z");
 
@@ -365,5 +375,310 @@ describe("Kava USDX pricefeed", () => {
       "https://rpc.kava.io/header",
       "https://rpc.data.kava.io/header",
     ]);
+  });
+});
+
+describe("Solayer sUSD Token-2022 NAV", () => {
+  // Fixture capture instant: block time of Solana slot 450811104.
+  const NOW = new Date("2026-09-26T22:38:14.000Z");
+  const BLOCK_TIME_SEC = 1790462294;
+  // Canonical SPL segment product at the captured block (365.24-day year).
+  const EXPECTED_EXCHANGE_RATE = 1.1554302715936464;
+
+  function ok(body: unknown): { response: Response; body: unknown } {
+    return { response: new Response(null, { status: 200 }), body };
+  }
+
+  function installFixtureResponses(overrides: { account?: unknown; blockTime?: unknown } = {}): void {
+    fetchJsonWithRetryMock.mockImplementation(async (url: string, init?: RequestInit) => {
+      const body = JSON.parse(String(init?.body));
+      if (body.method === "getAccountInfo") {
+        return ok({ result: overrides.account ?? structuredClone(solayerFixture.account.result) });
+      }
+      if (body.method === "getBlockTime") {
+        return ok({ result: (overrides.blockTime as number | undefined) ?? solayerFixture.blockTime.result });
+      }
+      throw new Error(`unexpected Solana RPC call: ${body.method} at ${url}`);
+    });
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    fetchJsonWithRetryMock.mockReset();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("replicates the SPL interest-bearing exchange rate from the captured mint state", () => {
+    const state = parseSusdSolayerMintState(solayerFixture.account.result);
+    expect(state).toEqual({
+      slot: solayerFixture.account.result.context.slot,
+      interest: {
+        currentRateBps: 3091,
+        initializationTimestampSec: 1727476198,
+        lastUpdateTimestampSec: 1789420162,
+        preUpdateAverageRateBps: 684,
+      },
+    });
+    expect(computeToken2022InterestBearingExchangeRate(state!.interest, BLOCK_TIME_SEC)).toBeCloseTo(
+      EXPECTED_EXCHANGE_RATE,
+      10,
+    );
+  });
+
+  it.each([
+    { preRate: 500, rate: 500, preSeconds: 0, postSeconds: 31_556_736, expected: 1.0512710963760241 },
+    { preRate: 400, rate: 401, preSeconds: 15_778_368, postSeconds: 15_778_368, expected: 1.040862816032133 },
+    { preRate: 500, rate: 500, preSeconds: 0, postSeconds: 0, expected: 1 },
+    // A stored pre-update average already incorporates prior rate changes.
+    { preRate: 450, rate: 600, preSeconds: 31_556_736, postSeconds: 15_778_368, expected: Math.exp(0.075) },
+  ])("matches canonical SPL UI conversion vector $preRate/$rate at $postSeconds seconds", (vector) => {
+    const initializationTimestampSec = 1_700_000_000;
+    const lastUpdateTimestampSec = initializationTimestampSec + vector.preSeconds;
+    expect(computeToken2022InterestBearingExchangeRate({
+      initializationTimestampSec, lastUpdateTimestampSec,
+      preUpdateAverageRateBps: vector.preRate, currentRateBps: vector.rate,
+    }, lastUpdateTimestampSec + vector.postSeconds)).toBeCloseTo(vector.expected, 14);
+  });
+
+  it("rejects accrual inputs that the on-chain formula cannot evaluate", () => {
+    const interest = {
+      currentRateBps: 3091,
+      initializationTimestampSec: 1727476198,
+      lastUpdateTimestampSec: 1789420162,
+      preUpdateAverageRateBps: 684,
+    };
+    expect(computeToken2022InterestBearingExchangeRate(interest, interest.lastUpdateTimestampSec - 1)).toBeNull();
+    expect(
+      computeToken2022InterestBearingExchangeRate(
+        { ...interest, lastUpdateTimestampSec: interest.initializationTimestampSec - 1 },
+        BLOCK_TIME_SEC,
+      ),
+    ).toBeNull();
+    expect(computeToken2022InterestBearingExchangeRate({ ...interest, currentRateBps: 3091.5 }, BLOCK_TIME_SEC)).toBeNull();
+    expect(computeToken2022InterestBearingExchangeRate({ ...interest, preUpdateAverageRateBps: -1 }, BLOCK_TIME_SEC)).toBeNull();
+  });
+  it("fails closed for a non-Token-2022 owner, wrong decimals, or a missing interest config", () => {
+    const base = solayerFixture.account.result;
+    expect(parseSusdSolayerMintState({ ...base, value: { ...base.value, owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA" } })).toBeNull();
+    const decimalsPatch = structuredClone(base);
+    decimalsPatch.value.data.parsed.info.decimals = 9;
+    expect(parseSusdSolayerMintState(decimalsPatch)).toBeNull();
+    const noInterest = structuredClone(base);
+    noInterest.value.data.parsed.info.extensions = noInterest.value.data.parsed.info.extensions.filter(
+      (entry: { extension: string }) => entry.extension !== "interestBearingConfig",
+    );
+    expect(parseSusdSolayerMintState(noInterest)).toBeNull();
+  });
+
+  it("returns a high-confidence protocol-redeem override pinned to the observed block time", async () => {
+    installFixtureResponses();
+    const context: LivePriceContext = { assetsById: new Map() };
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toEqual({
+      price: EXPECTED_EXCHANGE_RATE,
+      source: "protocol-redeem",
+      confidence: "high",
+      observedAt: BLOCK_TIME_SEC,
+      observedAtMode: "upstream",
+    });
+
+    const calls = fetchJsonWithRetryMock.mock.calls.map(([url, init]) => ({
+      url: String(url),
+      method: JSON.parse(String((init as RequestInit).body)).method,
+    }));
+    expect(calls[0]).toMatchObject({ url: "https://api.mainnet-beta.solana.com", method: "getAccountInfo" });
+    expect(calls[1]).toMatchObject({ url: "https://api.mainnet-beta.solana.com", method: "getBlockTime" });
+    for (const [, , retries, options] of fetchJsonWithRetryMock.mock.calls) {
+      expect(retries).toBe(0);
+      expect(options).toMatchObject({ timeoutMs: 2_500 });
+    }
+  });
+
+  it("fails closed when the observed block or the rate update is not fresh", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+
+    const staleContext = (): LivePriceContext => ({ assetsById: new Map() });
+    let context = staleContext();
+    installFixtureResponses();
+    vi.setSystemTime(new Date("2026-09-26T22:50:00.000Z"));
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("susd-nav:stale-block");
+
+    context = staleContext();
+    vi.setSystemTime(NOW);
+    installFixtureResponses({ blockTime: solayerFixture.blockTime.result + 3_600 });
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("susd-nav:future-block");
+
+    context = staleContext();
+    const futureRateUpdate = structuredClone(solayerFixture.account.result);
+    const futureRateInterest = futureRateUpdate.value.data.parsed.info.extensions.find(
+      (entry: { extension: string }) => entry.extension === "interestBearingConfig",
+    )!;
+    futureRateInterest.state.lastUpdateTimestamp = BLOCK_TIME_SEC + 3_600;
+    installFixtureResponses({ account: futureRateUpdate });
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("susd-nav:rate-timestamp");
+  });
+
+  it("fails closed when the accrued exchange rate leaves the NAV band", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    const runaway = structuredClone(solayerFixture.account.result);
+    const interest = runaway.value.data.parsed.info.extensions.find(
+      (entry: { extension: string }) => entry.extension === "interestBearingConfig",
+    )!;
+    // 32768 bps sustained since initialization compounds far past the 10x NAV cap.
+    interest.state.currentRate = 32_768;
+    interest.state.preUpdateAverageRate = 32_768;
+    interest.state.lastUpdateTimestamp = 1727476198;
+    installFixtureResponses({ account: runaway });
+
+    const context: LivePriceContext = { assetsById: new Map() };
+    await expect(fetchSusdSolayerNavPrice(context)).resolves.toBeNull();
+    expect(context.lastRejectionReason).toBe("susd-nav:rate-band");
+  });
+
+  it("is wired into the authoritative provider registry for susd-solayer", async () => {
+    installFixtureResponses();
+
+    const overrides = await fetchAuthoritativeLivePriceOverrides([
+      {
+        id: "susd-solayer",
+        name: "Solayer USD",
+        symbol: "sUSD",
+        price: null,
+      } as PeggedAsset,
+    ]);
+
+    expect(overrides.get("susd-solayer")).toMatchObject({
+      price: EXPECTED_EXCHANGE_RATE,
+      source: "protocol-redeem",
+      confidence: "high",
+      observedAt: BLOCK_TIME_SEC,
+    });
+    expect(susdSolayerNavProvider.matches("susd-solayer")).toBe(true);
+    expect(susdSolayerNavProvider.matches("susd-synthetix")).toBe(false);
+  });
+
+  it("admits the accrued NAV through normal fixed-peg publication policy", () => {
+    expect(
+      validatePrimaryPriceCandidate({
+        price: EXPECTED_EXCHANGE_RATE,
+        source: "protocol-redeem",
+        confidence: "high",
+        agreeSources: ["protocol-redeem"],
+        validationContext: buildPriceValidationContext({
+          stablecoinId: "susd-solayer",
+          pegType: "peggedUSD",
+        }),
+      }),
+    ).toMatchObject({ accepted: true });
+  });
+});
+
+describe("reviewed USDv direct Jupiter route", () => {
+  const NOW = 1790102400;
+  const context = () => ({ lastRejectionReason: null as string | null, assetsById: new Map([["usdc-circle", { id: "usdc-circle", price: 1, priceSource: "coingecko", priceConfidence: "single-source", priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) });
+  function state() { return structuredClone(accountFixture.result); }
+  function mutate(index: number, offset: number, value: number) {
+    const result = state(); const data = Buffer.from(result.value[index].data[0], "base64"); data[offset] = value;
+    result.value[index].data[0] = data.toString("base64"); return result;
+  }
+  function laggingState() { const s = state(); s.context.slot -= 45; return s; }
+  function setup(options: { pool?: unknown; timestamp?: number | null; quoteChange?: (q: (typeof quoteFixture)[number]) => void; stateBody?: (read: number) => unknown } = {}) {
+    let reads = 0;
+    fetchJsonWithRetryMock.mockImplementation(async (url: string, init: RequestInit) => {
+      let body: unknown;
+      if (url.includes("jup.ag")) {
+        const depth = new URL(url).searchParams.get("amount") === "1000000000000";
+        const q = structuredClone(quoteFixture[depth ? 1 : 0]); q.contextSlot = state().context.slot - 30;
+        q.routePlan[0].swapInfo.updateContextSlot = String(state().context.slot - 60); options.quoteChange?.(q); body = q;
+      } else {
+        const request = JSON.parse(init.body as string);
+        if (request.method === "getMultipleAccounts") {
+          reads += 1;
+          body = options.stateBody ? options.stateBody(reads) : { result: options.pool ?? state() };
+        } else {
+          body = { result: options.timestamp === undefined ? NOW - 30 : options.timestamp };
+        }
+      }
+      return { response: { ok: true }, body };
+    });
+    return () => reads;
+  }
+  beforeEach(() => { vi.useFakeTimers(); vi.setSystemTime(NOW * 1000); setup(); });
+  afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+
+  it("validates independently captured pool and active bin state", () => {
+    expect(validateUsdvPoolState(state() as never)).toMatchObject({ activeOutput: 76318595787n });
+  });
+  it("admits a fresh exact sell quote with oldest dependency provenance", async () => {
+    expect(await fetchUsdvJupiterPrice(context())).toEqual({ price: .998882, source: "jupiter-exact", confidence: "fallback", observedAt: NOW - 30, observedAtMode: "upstream" });
+  });
+  it("recovers a lagging confirmed-state read once a rotated retry catches up", async () => {
+    const reads = setup({ stateBody: (read) => (read > 2 ? { result: state() } : { result: laggingState() }) });
+    const promise = fetchUsdvJupiterPrice(context());
+    await vi.runAllTimersAsync();
+    expect(reads()).toBe(3);
+    expect(await promise).toEqual({ price: .998882, source: "jupiter-exact", confidence: "fallback", observedAt: NOW - 30, observedAtMode: "upstream" });
+  });
+  it("treats an RPC min-context-slot error as retryable endpoint lag", async () => {
+    const reads = setup({ stateBody: (read) => (read <= 2 ? { error: { code: -32016 } } : { result: state() }) });
+    const promise = fetchUsdvJupiterPrice(context());
+    await vi.runAllTimersAsync();
+    expect(reads()).toBe(3);
+    expect(await promise).toEqual({ price: .998882, source: "jupiter-exact", confidence: "fallback", observedAt: NOW - 30, observedAtMode: "upstream" });
+  });
+  it("does not retry an unrelated RPC error as minimum-context-slot lag", async () => {
+    const ctx = context();
+    const reads = setup({ stateBody: () => ({ error: { code: -32010 } }) });
+    expect(await fetchUsdvJupiterPrice(ctx)).toBeNull();
+    expect(reads()).toBe(2);
+    expect(ctx.lastRejectionReason).toBe("jupiter-exact:pool-state");
+  });
+  it("still rejects pool-state when every bounded attempt returns minimum-context-slot lag", async () => {
+    const ctx = context();
+    const reads = setup({ stateBody: () => ({ error: { code: -32016 } }) });
+    const promise = fetchUsdvJupiterPrice(ctx);
+    await vi.runAllTimersAsync();
+    expect(await promise).toBeNull();
+    expect(reads()).toBe(6);
+    expect(ctx.lastRejectionReason).toBe("jupiter-exact:pool-state");
+  });
+  it("still rejects pool-state when every bounded catch-up attempt stays behind the quotes", async () => {
+    const ctx = context();
+    const reads = setup({ stateBody: () => ({ result: laggingState() }) });
+    const promise = fetchUsdvJupiterPrice(ctx);
+    await vi.runAllTimersAsync();
+    expect(await promise).toBeNull();
+    expect(reads()).toBe(6);
+    expect(ctx.lastRejectionReason).toBe("jupiter-exact:pool-state");
+  });
+  it("does not retry the state read once the candidate deadline aborts", async () => {
+    const controller = new AbortController();
+    const reads = setup({ stateBody: () => ({ result: laggingState() }) });
+    const promise = fetchUsdvJupiterPrice(context(), controller.signal);
+    await vi.advanceTimersByTimeAsync(0);
+    controller.abort();
+    expect(await promise.then(() => "resolved", () => "rejected")).toBe("rejected");
+    expect(reads()).toBe(2);
+  });
+  it.each([[0,82,1],[0,75,0],[0,816,1],[0,880,1],[0,88,0],[1,24,0],[1,16,0],[2,108,2],[3,108,2],[4,44,6],[5,45,0]])("rejects disabled, unreviewed, wrong-identity or frozen state %s %s", async (i,offset,value) => {
+    setup({ pool: mutate(i,offset,value) }); expect(await fetchUsdvJupiterPrice(context())).toBeNull();
+  });
+  it.each([NOW-300, NOW+1, null])("rejects stale, future or missing slot timestamp %s", async (timestamp) => {
+    setup({timestamp}); expect(await fetchUsdvJupiterPrice(context())).toBeNull();
+  });
+  it("rejects an API quote from another pool", async () => {
+    setup({quoteChange: (q) => { q.routePlan[0].swapInfo.ammKey = "other"; }}); expect(await fetchUsdvJupiterPrice(context())).toBeNull();
+  });
+  it("rejects malformed quotes and inadequate active-bin output inventory", async () => {
+    setup({ quoteChange: (q) => { q.outAmount = "NaN"; }}); expect(await fetchUsdvJupiterPrice(context())).toBeNull();
+    const s = state(), b = Buffer.from(s.value[1].data[0], "base64"); b.writeBigUInt64LE(0n,56+39*144+8); s.value[1].data[0]=b.toString("base64");
+    setup({pool:s}); expect(await fetchUsdvJupiterPrice(context())).toBeNull();
   });
 });

@@ -98,12 +98,13 @@ function exactFixedInput() {
   });
 }
 
-// The CLIs are exercised in-process elsewhere; these two spawns keep the real
+// The CLIs are exercised in-process elsewhere; these spawns keep the real
 // entrypoint guard, argv wiring and usage exit code under PR-time proof.
 describe("operator CLI entrypoints", () => {
   it.each([
     ["worker/scripts/replay-safety-score-v9.ts", ["--input", "missing.json", "--output", "out.json"], "--published-at is required"],
     ["worker/scripts/capture-report-cards-fixed-input.ts", ["--not-a-flag"], "Unknown option"],
+    ["worker/scripts/build-safety-score-v9-admission-receipt.ts", ["--verify", "receipt.json", "--asset", "usdc-circle"], "--verify and --asset cannot be used together"],
   ] as const)("exits 2 with a usage error from the real %s entrypoint", (script, args, message) => {
     const result = spawnSync(process.execPath, ["--import", "tsx", script, ...args], {
       cwd: resolve(import.meta.dirname, "../../.."), encoding: "utf8", timeout: 30_000,
@@ -1049,31 +1050,13 @@ describe("Safety Score V9 admission receipt builder and verifier", () => {
       expect(exitBuild).toBe(0);
       expect(existsSync(receiptPath)).toBe(true);
 
-      const verifySpawn = spawnSync(
-        process.execPath,
-        [
-          "--import", "tsx",
-          resolve(import.meta.dirname, "../build-safety-score-v9-admission-receipt.ts"),
-          "--verify", receiptPath,
-          "--now", String(nowSec),
-          "--json",
-        ],
-        { encoding: "utf8", timeout: 60_000 },
-      );
-      expect(verifySpawn.status, verifySpawn.stderr).toBe(0);
-      expect(JSON.parse(verifySpawn.stdout)).toMatchObject({ ok: true, assetId: "usdc-circle" });
-
-      const usageSpawn = spawnSync(
-        process.execPath,
-        [
-          "--import", "tsx",
-          resolve(import.meta.dirname, "../build-safety-score-v9-admission-receipt.ts"),
-          "--verify", receiptPath,
-          "--asset", "usdc-circle",
-        ],
-        { encoding: "utf8", timeout: 30_000 },
-      );
-      expect(usageSpawn.status).toBe(2);
+      using stdout = vi.spyOn(process.stdout, "write").mockReturnValue(true);
+      expect(await runSafetyScoreV9AdmissionReceiptCli([
+        "--verify", receiptPath, "--now", String(nowSec), "--json",
+      ])).toBe(0);
+      expect(JSON.parse(stdout.mock.calls.map(([chunk]) => String(chunk)).join(""))).toMatchObject({
+        ok: true, assetId: "usdc-circle",
+      });
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createServer } from "node:net";
@@ -12,12 +12,13 @@ import {
   runShellCommand,
   runSpawnCommand,
 } from "../lib/command-runner.mts";
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
+import { assertPinnedRuntime } from "../lib/runtime-guard.mts";
 
 describe("command runner", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it.each([true, false])("preserves parent cancellation with initiallyAborted=%s", async (initiallyAborted) => {
     const controller = new AbortController();
     const runCommandImpl = vi.fn(() => { controller.abort(); return 0; });
@@ -209,4 +210,28 @@ describe("command runner", () => {
     const command = { ...createSpawnCommand(process.execPath, ["-e", "process.stdout.write('ok')"]), captureOutput: true };
     await expect(runSpawnCommand(command)).resolves.toEqual({ status: 0, aborted: false, output: "ok" });
   });
+});
+
+const roots: string[] = [];
+
+function fixtureRoot(pin = "24.16.0"): string {
+  const root = mkdtempSync(join(tmpdir(), "pharos-runtime-"));
+  roots.push(root);
+  writeFileSync(join(root, ".nvmrc"), `${pin}\n`);
+  return root;
+}
+
+describe("pinned readiness runtime", () => {
+  afterEach(() => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true })));
+
+  it.each(["26.10.0", "24.16.1", "25.0.0"])("rejects Node %s before readiness", (node) => {
+    expect(() => assertPinnedRuntime({ node, npm: "11.13.0" }, fixtureRoot()))
+      .toThrow(/Node 24\.16\.0 exactly.*mise settings add idiomatic_version_file_enable_tools node && mise install/);
+  });
+
+  it.each(["12.2.0", "10.9.0", "unknown"])("rejects npm %s with provisioning guidance", (npm) => {
+    expect(() => assertPinnedRuntime({ node: "24.16.0", npm }, fixtureRoot()))
+      .toThrow(/npm 11\.x.*mise.*mise install/);
+  });
+
 });

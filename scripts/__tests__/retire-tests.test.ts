@@ -284,6 +284,48 @@ describe("retire-tests", () => {
     expect(planTestRetirement({ root, paths: [OLD] }).errors).toContain(`${OLD}: test file not found`);
   });
 
+  it("removes a retired entry when its replacement is already in the same array", () => {
+    const root = fixture();
+    const plan = planTestRetirement({ root, paths: [OLD], replacement: OWNER });
+    applyRetirementPlan(plan);
+    expect(plan.edits.map(({ action }) => action)).toEqual(["remove", "remove", "remove"]);
+    for (const { file, content } of plan.writes) {
+      expect(read(root, file)).toBe(content);
+      expect(content.split(OWNER)).toHaveLength(2);
+    }
+  });
+
+  it("deduplicates when multiple retired entries in one array repoint to one new replacement", () => {
+    const root = fixture();
+    const plan = planTestRetirement({ root, paths: [...PAIR], replacement: NEXT });
+    expect(plan.errors).toEqual([]);
+    applyRetirementPlan(plan);
+    for (const { file, content } of plan.writes) {
+      expect(read(root, file)).toBe(content);
+      expect(content.split(NEXT)).toHaveLength(2);
+    }
+  });
+
+  it("removes multiple trailing entries cleanly when replacement already precedes them without trailing comma", () => {
+    const root = fixture();
+    writeText(
+      root,
+      "docs/doc-ownership.json",
+      JSON.stringify(
+        { mappings: [{ id: "weather", testOwnership: [{ tests: [NEXT, ...PAIR] }] }] },
+        null,
+        2,
+      ),
+    );
+    const plan = planTestRetirement({ root, paths: [...PAIR], replacement: NEXT });
+    expect(plan.errors).toEqual([]);
+    applyRetirementPlan(plan);
+    const parsed = JSON.parse(read(root, "docs/doc-ownership.json")) as {
+      mappings: Array<{ testOwnership: Array<{ tests: string[] }> }>;
+    };
+    expect(parsed.mappings[0]!.testOwnership[0]!.tests).toEqual([NEXT]);
+  });
+
   it("fails closed when an enrolled registry is missing", () => {
     const root = fixture();
     const plan = planTestRetirement({ root, paths: [HELPER] });

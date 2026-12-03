@@ -22,7 +22,8 @@ const WORKER_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.worker.sharedExcl
 const WORKER_RELEASE_SHARED_EXCLUDED_PREFIXES = DEPLOY_IMPACT_REGISTRY.workerRelease.sharedExcludedPrefixes ?? [];
 
 function isTestPath(file: string): boolean {
-  return /(^|\/)__tests__\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
+  return file.startsWith("shared/test-utils/") || file.startsWith("worker/src/test-helpers/")
+    || /(^|\/)__tests__\//.test(file) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(file);
 }
 
 // Critical-CSS pipeline inputs: any stylesheet or build-time CSS config change

@@ -1,4 +1,3 @@
-
 import { describe, expect, it } from "vitest";
 import { PSI_HEX_COLORS, PSI_UNKNOWN_BAND_HEX } from "../classification";
 import {
@@ -9,6 +8,23 @@ import {
   type PsiBeaconCurrentLike,
   type PsiBeaconState,
 } from "../psi-beacon";
+import {
+  estimatePsiBeaconLabelBox,
+  layoutPsiBeacon,
+  psiBeaconRadius,
+  psiBeaconViewBox,
+  type PsiBeaconLabelBox,
+} from "../psi-beacon-geometry";
+import { SCENE_DIMETRIC } from "../scene/projection";
+import {
+  buildPsiChartData,
+  getDisplayedPsi,
+  getPsiBandStreak,
+  getPsiCompletedDayPoint,
+  upsertPsiHistoryPoint,
+} from "../psi-view-model";
+import { computePsiDepegContribution } from "@shared/lib/psi-contribution";
+import { getConditionBand, PSI_COMPONENT_LIMITS, PSI_CONDITION_BANDS } from "../psi-policy";
 
 /** Live `GET /api/stability-index` current, 2026-10-12. */
 const LIVE: PsiBeaconCurrentLike = {
@@ -268,4 +284,273 @@ describe("buildPsiBeaconModel states", () => {
     expect(model).toMatchObject({ state: "loading", beam: null, paint: { mode: "dark" } });
   });
 
+});
+
+const GEOMETRY_LIVE: PsiBeaconCurrentLike = {
+  score: 91.9,
+  band: "BEDROCK",
+  avg24h: 92.1,
+  computedAt: 1,
+  components: { severity: 0.02, breadth: 6.65, stressBreadth: 1.33, trend: -0.14 },
+};
+
+function layout(current: PsiBeaconCurrentLike | null, isFresh = true) {
+  return layoutPsiBeacon(buildPsiBeaconModel(derivePsiBeaconState({ current, isFresh })), SCENE_DIMETRIC);
+}
+
+describe("layoutPsiBeacon", () => {
+  it("maps ruler values linearly to world radius with no floor", () => {
+    const r0 = psiBeaconRadius(0);
+    const r100 = psiBeaconRadius(100);
+    expect(psiBeaconRadius(50)).toBeCloseTo((r0 + r100) / 2, 10);
+    expect(psiBeaconRadius(-5)).toBe(r0);
+    expect(psiBeaconRadius(120)).toBe(r100);
+  });
+
+  it("keeps every ring, label and the full ruler inside the fixed viewBox", () => {
+    const box = psiBeaconViewBox(SCENE_DIMETRIC);
+    const result = layout(GEOMETRY_LIVE);
+    const points = [
+      ...result.rings.map((ring) => [ring.label.x, ring.label.y]),
+      ...result.zones.map((zone) => [zone.label.x, zone.label.y]),
+      [result.axis.x2, result.axis.y2],
+      [result.avgTick!.label.x, result.avgTick!.label.y],
+    ];
+    for (const [x, y] of points) {
+      expect(x).toBeGreaterThanOrEqual(box.x);
+      expect(x).toBeLessThanOrEqual(box.x + box.width);
+      expect(y).toBeGreaterThanOrEqual(box.y);
+      expect(y).toBeLessThanOrEqual(box.y + box.height);
+    }
+  });
+
+  it("draws nothing data-bound when unavailable, but keeps the rings", () => {
+    const result = layout({ ...GEOMETRY_LIVE, band: "UNKNOWN" });
+    expect(result.beam).toBeNull();
+    expect(result.fog).toEqual([]);
+    expect(result.avgTick).toBeNull();
+    expect(result.rings).toHaveLength(6);
+  });
+
+  it("labels a real zero score", () => {
+    const result = layout({ ...GEOMETRY_LIVE, score: 0, band: "MELTDOWN" });
+    expect(result.zeroLabel?.text).toBe("0");
+  });
+
+  it("keeps the lower-bound mark compact on the severity bank", () => {
+    const result = layout({ ...GEOMETRY_LIVE, inputDegradation: { openDepegNoPrice: true, openDepegsWithoutPrice: 3 } });
+    expect(result.fog[0].lowerBound?.text).toBe("≥");
+  });
+
+  it.each([
+    [89.0, 89.0, { severity: 0.02, breadth: 9.5, stressBreadth: 1.48, trend: 0 }],
+    [91.9, 92.1, GEOMETRY_LIVE.components!],
+    [91.9, 96.5, GEOMETRY_LIVE.components!],
+    [91.9, 99.5, GEOMETRY_LIVE.components!],
+  ])(
+    "flips avgTick past 75 and avoids bounding collision or right-edge clipping at score=%s avg=%s with unpriced lower bound",
+    (score, avg24h, components) => {
+      const box = psiBeaconViewBox(SCENE_DIMETRIC);
+      const result = layout({
+        ...GEOMETRY_LIVE,
+        score,
+        band: score >= 90 ? "BEDROCK" : "STEADY",
+        avg24h,
+        components,
+        inputDegradation: { openDepegNoPrice: true, openDepegsWithoutPrice: 3 },
+      });
+      const avgLabel = result.avgTick!.label;
+      const lowerBound = result.fog[0]!.lowerBound!;
+      expect(avgLabel.anchor).toBe("end");
+
+      const overlaps = (a: PsiBeaconLabelBox, b: PsiBeaconLabelBox) =>
+        a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+
+      const avgBox = estimatePsiBeaconLabelBox(avgLabel);
+      const lowerBox = estimatePsiBeaconLabelBox(lowerBound);
+      expect(overlaps(avgBox, lowerBox)).toBe(false);
+      for (const ring of result.rings) {
+        expect(overlaps(avgBox, estimatePsiBeaconLabelBox(ring.label))).toBe(false);
+      }
+      for (const candidate of [avgBox, lowerBox, ...result.rings.map((ring) => estimatePsiBeaconLabelBox(ring.label))]) {
+        expect(candidate.x0).toBeGreaterThanOrEqual(box.x);
+        expect(candidate.x1).toBeLessThanOrEqual(box.x + box.width);
+      }
+    },
+  );
+});
+
+describe("psi-view-model", () => {
+  const computedAt = 1_772_401_200; // 2026-03-05T12:00:00Z
+  // Same UTC-midnight truncation the module applies internally.
+  const todayMidnight = computedAt - (computedAt % 86_400);
+  const yesterday = todayMidnight - 86_400;
+  const twoDaysAgo = yesterday - 86_400;
+
+  describe("getDisplayedPsi", () => {
+    it("prefers avg24h and avg24hBand when present", () => {
+      expect(getDisplayedPsi({
+        score: 71.2,
+        band: "TREMOR",
+        avg24h: 77.5,
+        avg24hBand: "STEADY",
+        computedAt,
+      })).toEqual({ score: 77.5, band: "STEADY" });
+    });
+
+    it("falls back to current score and band", () => {
+      expect(getDisplayedPsi({
+        score: 71.2,
+        band: "TREMOR",
+        computedAt,
+      })).toEqual({ score: 71.2, band: "TREMOR" });
+    });
+  });
+
+  // The completed-history filter is module-internal; assert it through the two
+  // exported consumers that depend on today's point being excluded.
+  describe("completed-day filtering", () => {
+    it("excludes synthetic or duplicated today points", () => {
+      const history = [
+        { date: todayMidnight, score: 80, band: "STEADY" },
+        { date: yesterday, score: 76, band: "STEADY" },
+        { date: twoDaysAgo, score: 74, band: "TREMOR" },
+      ];
+
+      expect(getPsiCompletedDayPoint(history, computedAt, 1)).toEqual({
+        date: yesterday,
+        score: 76,
+        band: "STEADY",
+      });
+      expect(getPsiCompletedDayPoint(history, computedAt, 2)).toEqual({
+        date: twoDaysAgo,
+        score: 74,
+        band: "TREMOR",
+      });
+      expect(getPsiCompletedDayPoint(history, computedAt, 3)).toBeNull();
+    });
+  });
+
+  describe("getPsiBandStreak", () => {
+    it("starts at today and counts consecutive completed days in the same band", () => {
+      const history = [
+        { date: todayMidnight, score: 78, band: "STEADY" },
+        { date: yesterday, score: 77, band: "STEADY" },
+        { date: twoDaysAgo, score: 76, band: "STEADY" },
+      ];
+
+      expect(getPsiBandStreak(history, computedAt, "STEADY")).toBe(3);
+    });
+
+    it("stops when the first completed day changes band", () => {
+      const history = [
+        { date: todayMidnight, score: 78, band: "STEADY" },
+        { date: yesterday, score: 74, band: "TREMOR" },
+        { date: twoDaysAgo, score: 73, band: "TREMOR" },
+      ];
+
+      expect(getPsiBandStreak(history, computedAt, "STEADY")).toBe(1);
+    });
+  });
+
+  describe("upsertPsiHistoryPoint", () => {
+    it("replaces an existing entry for the same day instead of duplicating it", () => {
+      const history = [
+        { date: todayMidnight, score: 79, band: "STEADY" },
+        { date: yesterday, score: 76, band: "STEADY" },
+      ];
+
+      expect(upsertPsiHistoryPoint(history, {
+        date: todayMidnight,
+        score: 80,
+        band: "STEADY",
+      })).toEqual([
+        { date: todayMidnight, score: 80, band: "STEADY" },
+        { date: yesterday, score: 76, band: "STEADY" },
+      ]);
+    });
+  });
+
+  describe("buildPsiChartData", () => {
+    it("returns historical points in chronological order with the current point appended", () => {
+      const chart = buildPsiChartData(
+        [
+          { date: yesterday, score: 76, band: "STEADY" },
+          { date: twoDaysAgo, score: 74, band: "TREMOR" },
+        ],
+        { computedAt, score: 78 },
+      );
+
+      expect(chart).toEqual([
+        { ts: twoDaysAgo * 1000, score: 74 },
+        { ts: yesterday * 1000, score: 76 },
+        { ts: computedAt * 1000, score: 78 },
+      ]);
+    });
+
+    it("returns an empty array when current or history is missing", () => {
+      expect(buildPsiChartData(null, { computedAt, score: 78 })).toEqual([]);
+      expect(buildPsiChartData([{ date: yesterday, score: 76, band: "STEADY" }], null)).toEqual([]);
+    });
+  describe("calendar-day resolution", () => {
+    const point = (date: number, band: string) => ({ date, score: 50, band });
+
+    it("stops a band streak at a missing calendar day instead of skipping over it", () => {
+      const history = [
+        point(yesterday, "crisis"),
+        point(twoDaysAgo, "crisis"),
+        point(todayMidnight - 4 * 86_400, "crisis"),
+      ];
+      expect(getPsiBandStreak(history, computedAt, "crisis")).toBe(3);
+    });
+
+    it("resolves yesterday by exact UTC date, not by row index", () => {
+      const gapHistory = [point(twoDaysAgo, "crisis")];
+      expect(getPsiCompletedDayPoint(gapHistory, computedAt, 1)).toBeNull();
+      expect(getPsiCompletedDayPoint(gapHistory, computedAt, 2)?.date).toBe(twoDaysAgo);
+    });
+  });
+  });
+});
+
+describe("computePsiDepegContribution", () => {
+  const billion = { bps: -100, mcapUsd: 1_000_000_000, totalMcapUsd: 2_000_000_000 };
+
+  it("uses explicit severity and breadth weights for a half-market billion-dollar depeg", () => {
+    // log2(2) and sqrt(1) are both 1; half share gives severity 30 and breadth 3.
+    expect(computePsiDepegContribution({ ...billion, factor: 0.5 })).toEqual({ severity: 15, breadth: 1.5, total: 16.5 });
+  });
+
+  it("retains breadth when total market cap is zero", () => {
+    expect(computePsiDepegContribution({ ...billion, totalMcapUsd: 0 })).toEqual({ severity: 0, breadth: 3, total: 3 });
+  });
+
+  it("contributes nothing for zero market cap", () => {
+    expect(computePsiDepegContribution({ ...billion, mcapUsd: 0 })).toEqual({ severity: 0, breadth: 0, total: 0 });
+  });
+
+  it("treats opposite signs symmetrically with an omitted factor", () => {
+    expect(computePsiDepegContribution(billion)).toEqual({ severity: 30, breadth: 3, total: 33 });
+    expect(computePsiDepegContribution({ ...billion, bps: 100 })).toEqual({ severity: 30, breadth: 3, total: 33 });
+  });
+
+  it("suppresses both components with an explicit zero factor", () => {
+    expect(computePsiDepegContribution({ ...billion, factor: 0 })).toEqual({ severity: 0, breadth: 0, total: 0 });
+  });
+});
+
+describe("PSI policy", () => {
+  it.each([
+    [100, "BEDROCK"], [95, "BEDROCK"], [90, "BEDROCK"], [89.9, "STEADY"], [89, "STEADY"],
+    [75, "STEADY"], [74.9, "TREMOR"], [60, "TREMOR"], [59.9, "FRACTURE"],
+    [40, "FRACTURE"], [39.9, "CRISIS"], [20, "CRISIS"], [19.9, "MELTDOWN"],
+    [10, "MELTDOWN"], [0, "MELTDOWN"], [-0.1, "MELTDOWN"], [NaN, "MELTDOWN"],
+  ] as const)("maps score %s to %s at inclusive boundaries", (score, band) => {
+    expect(getConditionBand(score)).toBe(band);
+  });
+
+  it("publishes the calibrated component limits and descending band boundaries", () => {
+    expect(PSI_COMPONENT_LIMITS).toEqual({ severity: 68, breadth: 17, stressBreadth: 5, trend: 5 });
+    expect(PSI_CONDITION_BANDS.map(({ min }) => min)).toEqual([90, 75, 60, 40, 20, 0]);
+  });
 });

@@ -138,8 +138,6 @@ export const WORKER_SHARED_ISOLATED_OVERRIDES: Readonly<Record<string, string>> 
     "Asserts the complete request URL set immediately after a rejection; a stray in-flight retry from an earlier shared file can append a URL.",
   "worker/src/cron/reserve-adapters/__tests__/request.test.ts":
     "Asserts exact fetch call counts; a preceding shared file's pending retry can consume its scripted mock.",
-  "worker/src/cron/reserve-adapters/__tests__/usdd-data-platform.test.ts":
-    "Asserts a real 5 s abort wait completes within 9 s; CPU contention under default shared-process parallelism made that timing assertion flaky.",
   "worker/src/lib/__tests__/safety-score-v9-extension-reserves.test.ts":
     "Its executed cases leave module-singleton state that suppresses the route-compilation spy in safety-score-v9-fact-set-exit-coverage.test.ts > \"resolves one policy per fixed input without leaking another capture's clock\"; an import-only run of this file leaves that suite green.",
   "worker/src/lib/__tests__/safety-score-v9-fact-set-exit-coverage.test.ts":
@@ -306,14 +304,20 @@ export function resolveCriticalImport(
   return null;
 }
 
-function collectImportSpecifiers(source: string): string[] {
+function tokenizeSource(source: string): string[] {
   // Lex strings/comments atomically so their text cannot manufacture imports.
   // This remains dependency-free for pre-install PR preflight (including TSX).
-  const tokens = [...source.matchAll(
+  return [...source.matchAll(
     /\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`|[A-Za-z_$][\w$]*|[^\s]/g,
   )].map(([token]) => token).filter((token) => !token.startsWith("//") && !token.startsWith("/*"));
+}
+
+function isQuoted(token: string | undefined): token is string {
+  return token !== undefined && /^["']/.test(token);
+}
+
+function collectImportSpecifiers(source: string, tokens = tokenizeSource(source)): string[] {
   const specifiers = new Set<string>();
-  const quoted = (token: string | undefined): token is string => token !== undefined && /^["']/.test(token);
   for (let index = 0; index < tokens.length; index++) {
     if (tokens[index] !== "import" || tokens[index - 1] === ".") continue;
     if (tokens[index + 1] === "type" && tokens[index + 2] !== "from") continue;
@@ -324,12 +328,12 @@ function collectImportSpecifiers(source: string): string[] {
     }
     let specifier: string | undefined;
     if (tokens[index + 1] === "(") {
-      if (quoted(tokens[index + 2]) && [")", ","].includes(tokens[index + 3])) specifier = tokens[index + 2];
-    } else if (quoted(tokens[index + 1])) {
+      if (isQuoted(tokens[index + 2]) && [")", ","].includes(tokens[index + 3])) specifier = tokens[index + 2];
+    } else if (isQuoted(tokens[index + 1])) {
       specifier = tokens[index + 1];
     } else {
       for (let cursor = index + 1; cursor < tokens.length && tokens[cursor] !== ";"; cursor++) {
-        if (tokens[cursor] === "from" && quoted(tokens[cursor + 1])) {
+        if (tokens[cursor] === "from" && isQuoted(tokens[cursor + 1])) {
           specifier = tokens[cursor + 1];
           break;
         }
@@ -338,6 +342,112 @@ function collectImportSpecifiers(source: string): string[] {
     if (specifier) specifiers.add(specifier.slice(1, -1));
   }
   return [...specifiers];
+}
+
+const ACTUAL_LOADING_VI_METHODS = new Set(["importActual", "importMock", "unmock", "doUnmock"]);
+
+function collectActualLoadedSources(
+  tokens: readonly string[],
+  resolveImport: (specifier: string) => string | null,
+): Set<string> | null {
+  const loaded = new Set<string>();
+  for (let index = 0; index < tokens.length; index++) {
+    if (tokens[index] !== "vi" || tokens[index - 1] === "." || tokens[index + 1] !== ".") continue;
+    const method = tokens[index + 2];
+    if (!ACTUAL_LOADING_VI_METHODS.has(method)) continue;
+
+    let cursor = index + 3;
+    if ((method === "importActual" || method === "importMock") && tokens[cursor] === "<") {
+      let angles = 1;
+      while (angles > 0 && ++cursor < tokens.length) {
+        if (tokens[cursor] === "<") angles++;
+        if (tokens[cursor] === ">" && tokens[cursor - 1] !== "=") angles--;
+      }
+      cursor++;
+    }
+    if (tokens[cursor++] !== "(") continue;
+    const dynamic = tokens[cursor] === "import" && tokens[cursor + 1] === "(";
+    if (dynamic) cursor += 2;
+    const literal = tokens[cursor++];
+    if (!isQuoted(literal)) return null;
+    if (dynamic && tokens[cursor++] !== ")") return null;
+    const resolved = resolveImport(literal.slice(1, -1));
+    if (resolved) loaded.add(resolved);
+  }
+  return loaded;
+}
+
+function collectMockOnlySources(
+  tokens: readonly string[],
+  resolveImport: (specifier: string) => string | null,
+): Set<string> {
+  const replaced = new Set<string>();
+  const mayLoadActual = new Set<string>();
+  let depth = 0;
+  let controlCondition = false;
+  let controlEnd: number | undefined;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    const previous = tokens[index - 1];
+    if (depth === 0 && token === "(" && ["if", "for", "while", "with"].includes(previous)) {
+      controlCondition = true;
+    }
+    if ("([{".includes(token)) depth++;
+    else if (")]}".includes(token)) depth--;
+    // Bail out fail-closed if a regex literal or unparsed delimiter skews depth negative.
+    if (depth < 0) return new Set();
+    if (depth === 0 && controlCondition) {
+      controlEnd = index;
+      controlCondition = false;
+    }
+    if (token !== "vi" || previous === "." || tokens[index + 1] !== ".") continue;
+    const method = tokens[index + 2];
+    if (method !== "mock" && method !== "doMock" && !ACTUAL_LOADING_VI_METHODS.has(method)) continue;
+
+    let cursor = index + 3;
+    if ((method === "importActual" || method === "importMock") && tokens[cursor] === "<") {
+      let angles = 1;
+      while (angles > 0 && ++cursor < tokens.length) {
+        if (tokens[cursor] === "<") angles++;
+        if (tokens[cursor] === ">" && tokens[cursor - 1] !== "=") angles--;
+      }
+      cursor++;
+    }
+    if (tokens[cursor++] !== "(") continue;
+    const dynamic = tokens[cursor] === "import" && tokens[cursor + 1] === "(";
+    if (dynamic) cursor += 2;
+    const literal = tokens[cursor++];
+    if (!isQuoted(literal)) {
+      if (ACTUAL_LOADING_VI_METHODS.has(method)) return new Set();
+      continue;
+    }
+    if (dynamic && tokens[cursor++] !== ")") continue;
+    const separator = tokens[cursor++];
+    if (separator !== "," && separator !== ")") continue;
+    const resolved = resolveImport(literal.slice(1, -1));
+    if (!resolved) continue;
+
+    if (ACTUAL_LOADING_VI_METHODS.has(method) || separator === ")" || tokens[cursor] === "{") {
+      // An automock, unmock, importActual/importMock or options object can load the real module.
+      mayLoadActual.add(resolved);
+      continue;
+    }
+    if (tokens[cursor] === "async") cursor++;
+    const isFunction = tokens[cursor] === "function";
+    if (isFunction) {
+      cursor++;
+      if (tokens[cursor] !== "(") cursor++;
+    }
+    const zeroParameters = tokens[cursor] === "(" && tokens[cursor + 1] === ")"
+      && (isFunction || tokens[cursor + 2] === ":" || (tokens[cursor + 2] === "=" && tokens[cursor + 3] === ">"));
+    // An unbraced control body or inline expression may also have depth zero.
+    const topLevel = depth === 0 && controlEnd !== index - 1
+      && !["else", "do", "?", ":", "=", ">", ","].includes(previous);
+    if (method === "mock" && topLevel && zeroParameters) replaced.add(resolved);
+    else if (method === "mock" || !zeroParameters) mayLoadActual.add(resolved);
+  }
+  for (const resolved of mayLoadActual) replaced.delete(resolved);
+  return replaced;
 }
 
 /** Support modules the test imports (one level) that keep module-scope state no
@@ -391,7 +501,7 @@ export function findUnresetMutableSupportImports(
   return [...unreset];
 }
 
-/** Derive source → importing test files from each test's static or dynamic imports. */
+/** Derive source → importing test files from runtime imports of the actual module. */
 export function deriveCriticalOwnership({
   cwd = process.cwd(),
   testFiles = collectCriticalOwnershipTestFiles(cwd),
@@ -406,9 +516,39 @@ export function deriveCriticalOwnership({
   for (const inputTestFile of testFiles) {
     const testFile = normalizeOwnershipPath(isAbsolute(inputTestFile) ? relative(cwd, inputTestFile) : inputTestFile);
     const source = fsImpl.readFileSync(resolve(cwd, testFile), "utf8");
-    for (const specifier of collectImportSpecifiers(source)) {
-      const resolved = resolveCriticalImport(specifier, testFile, cwd, fsImpl);
-      if (!resolved || (sourceFilter && !sourceFilter.has(resolved))) continue;
+    const tokens = tokenizeSource(source);
+    const resolveImport = (specifier: string) => resolveCriticalImport(specifier, testFile, cwd, fsImpl);
+    const specifiers = collectImportSpecifiers(source, tokens);
+    const mockOnlySources = collectMockOnlySources(tokens, resolveImport);
+    if (mockOnlySources.size > 0) {
+      // One-level support-module scan: if an imported test helper calls
+      // vi.importActual / vi.importMock / vi.unmock on a mocked critical source,
+      // the suite still exercises the real module.
+      for (const specifier of specifiers) {
+        if (!specifier.startsWith("./") && !specifier.startsWith("../")) continue;
+        const supportFile = resolveImport(specifier);
+        if (!supportFile || !SUPPORT_MODULE_PATH.test(supportFile)) continue;
+        let supportSource: string;
+        try {
+          supportSource = fsImpl.readFileSync(resolve(cwd, supportFile), "utf8");
+        } catch {
+          mockOnlySources.clear();
+          break;
+        }
+        const supportActual = collectActualLoadedSources(
+          tokenizeSource(supportSource),
+          (nested) => resolveCriticalImport(nested, supportFile, cwd, fsImpl),
+        );
+        if (supportActual === null) {
+          mockOnlySources.clear();
+          break;
+        }
+        for (const resolved of supportActual) mockOnlySources.delete(resolved);
+      }
+    }
+    for (const specifier of specifiers) {
+      const resolved = resolveImport(specifier);
+      if (!resolved || mockOnlySources.has(resolved) || (sourceFilter && !sourceFilter.has(resolved))) continue;
       const owners = ownership.get(resolved) ?? new Set<string>();
       owners.add(testFile);
       ownership.set(resolved, owners);

@@ -1,5 +1,5 @@
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildStabilityInputForDay,
   buildSupplySnapshotMap,
@@ -14,8 +14,23 @@ import {
   getPsiHistoricalUniverseForDay,
   type PsiUniverseCache,
 } from "../psi-history-universe";
-import { buildPsiDayInput, buildPsiStabilityInput, psiDepegRow, psiSupplyPair, DAY } from "./psi.test-support";
+import {
+  buildPsiDayInput,
+  buildPsiStabilityInput,
+  psiDepegRow,
+  psiSupplyPair,
+  DAY,
+  replayPsiDay,
+} from "./psi.test-support";
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../psi-reference";
+import {
+  buildHistoricalDewsMap,
+  computeHistoricalDewsStressBreadth,
+  historicalPsiInputSnapshot,
+  replayHistoricalPsiForDay,
+} from "../psi-replay";
+import * as stabilityIndex from "../stability-index";
+import { computeStabilityIndex } from "../stability-index";
 
 it("only passes repricing from the published generation, decision session and provider", () => {
   const reopen = Date.UTC(2026, 7, 9, 21) / 1000;
@@ -491,5 +506,302 @@ describe("buildStabilityInputForDay", () => {
       ["wtgxx-wisdomtree", Date.UTC(2026, 9, 30) / 1000], ["tbill-openeden", Date.UTC(2026, 9, 30) / 1000],
       ["jltxx-jpmorgan", Date.UTC(2026, 9, 3) / 1000], ["cetes-etherfuse", Date.UTC(2026, 10, 10) / 1000],
     ] as const) expect(live.get(id)?.windows[0]?.until).toBe(until);
+  });
+});
+
+describe("psi-replay", () => {
+  it("distinguishes missing DEWS archive from an observed all-CALM day", () => {
+    const day = 1_746_384_000;
+    const supplyRows = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 100e9, priorMcap: 100e9 });
+    const missing = replayPsiDay(day, "3.0", supplyRows);
+    expect(missing.result).toBeNull();
+    expect(missing.unavailableReason).toBe("dews-archive-unavailable");
+    expect(missing.input.dewsStressBreadth).toBeUndefined();
+    expect(missing.input.dewsArchiveRowCount).toBe(0);
+    expect(missing.input.dewsArchiveSnapshotDate).toBeNull();
+
+    const calm = replayPsiDay(day, "3.0", supplyRows, [], buildHistoricalDewsMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, band: "CALM" },
+    ]));
+    expect(calm.unavailableReason).toBeNull();
+    expect(calm.result?.components.stressBreadth).toBe(0);
+    expect(calm.input.dewsStressBreadth).toBe(0);
+    expect(calm.input.dewsArchiveRowCount).toBe(1);
+    expect(calm.input.dewsArchiveSnapshotDate).toBe(day);
+  });
+
+  it("holds replay when prior-week trend evidence is absent even for pre-v3 days", () => {
+    const day = 1_746_384_000;
+    const replay = replayPsiDay(day, "2.1", [
+      { stablecoin_id: "usdt-tether", snapshot_date: day, circulating_usd: 100e9 },
+    ]);
+    expect(replay.result).toBeNull();
+    expect(replay.unavailableReason).toBe("trend-inputs-unavailable");
+    expect(replay.input.mcap7dChangePct).toBeNull();
+  });
+
+  it("withholds the day and its partial samples if scoring refuses a slice", () => {
+    const day = 1_746_384_000;
+    const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 100e9, priorMcap: 100e9 });
+    const score = stabilityIndex.computeStabilityIndex;
+    const scorer = vi.spyOn(stabilityIndex, "computeStabilityIndex").mockImplementationOnce(score).mockReturnValueOnce(null);
+    try {
+      const replay = replayHistoricalPsiForDay({
+        day, now: day + DAY, methodologyVersion: "2.1", supplyByCoin: buildSupplySnapshotMap(supply),
+        depegEvents: [], sampleSlots: [day + 1, day + 2],
+      });
+      expect(scorer).toHaveBeenCalledTimes(2);
+      expect(replay).toMatchObject({ result: null, unavailableReason: "insufficient-market-cap" });
+      expect(replay.sampleScores).toBeUndefined();
+    } finally {
+      scorer.mockRestore();
+    }
+  });
+
+  it("computes historical DEWS stress breadth from daily stress history", () => {
+    const day = 1_746_384_000;
+    const supplyByCoin = buildSupplySnapshotMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, circulating_usd: 100_000_000_000 },
+      { stablecoin_id: "usdc-circle", snapshot_date: day, circulating_usd: 64_000_000_000 },
+    ]);
+    const dewsByDay = buildHistoricalDewsMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, band: "WARNING" },
+      { stablecoin_id: "usdc-circle", snapshot_date: day, band: "CALM" },
+    ]);
+
+    const stressBreadth = computeHistoricalDewsStressBreadth(day, supplyByCoin, dewsByDay);
+    expect(stressBreadth).toBeCloseTo(15, 4);
+  });
+
+  it("replays v2.x without stress breadth but v3.x with stress breadth", () => {
+    const day = 1_746_384_000;
+    const supplyRows = [
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 100_000_000_000, priorMcap: 100_000_000_000, currentPrice: 0.99 }),
+      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 64_000_000_000, priorMcap: 64_000_000_000 }),
+    ];
+    const depegEvents = [psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -100 })];
+    const dewsByDay = buildHistoricalDewsMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, band: "WARNING" },
+      { stablecoin_id: "usdc-circle", snapshot_date: day, band: "ALERT" },
+    ]);
+
+    const v21 = replayPsiDay(day, "2.1", supplyRows, depegEvents, dewsByDay);
+    const v30 = replayPsiDay(day, "3.0", supplyRows, depegEvents, dewsByDay);
+
+    expect(v21.input.dewsStressBreadth).toBeUndefined();
+    expect(v30.input.dewsStressBreadth).toBe(12);
+    expect(v21.result?.score).toBeGreaterThan(v30.result?.score ?? -Infinity);
+    expect((v21.result?.score ?? 0) - (v30.result?.score ?? 0)).toBe(5);
+  });
+
+  it("keeps crisis-like replay sensitivity when adding bounded stress breadth", () => {
+    const day = 1_746_384_000;
+    const replay = replayPsiDay(day, "3.0", [
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 145_000_000_000, priorMcap: 145_000_000_000, currentPrice: 0.97 }),
+      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 60_000_000_000, priorMcap: 60_000_000_000 }),
+    ], [psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -300 })], buildHistoricalDewsMap([
+        { stablecoin_id: "usdt-tether", snapshot_date: day, band: "WARNING" },
+        { stablecoin_id: "usdc-circle", snapshot_date: day, band: "ALERT" },
+      ]));
+
+    expect(replay.result?.band).toBe("MELTDOWN");
+    expect(replay.result?.score).toBeLessThan(20);
+  });
+
+  it("keeps SVB-like historical price shocks as sharp replay drawdowns", () => {
+    const day = 1_678_579_200; // 2023-03-11
+    const replay = replayPsiDay(day, "3.2", [
+      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 43_000_000_000, priorMcap: 43_500_000_000, currentPrice: 0.88, priorPrice: 1 }),
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 73_000_000_000, priorMcap: 72_000_000_000, currentPrice: 1.001, priorPrice: 1 }),
+    ], [psiDepegRow({ stablecoinId: "usdc-circle", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -1200 })], buildHistoricalDewsMap([
+        { stablecoin_id: "usdc-circle", snapshot_date: day, band: "WARNING" },
+      ]));
+
+    expect(replay.input.depegs).toEqual([
+      { bps: -1200, mcapUsd: 43_000_000_000, depegAgeDays: 1 },
+    ]);
+    expect(replay.result?.band).toBe("MELTDOWN");
+    expect(replay.result?.score).toBeLessThan(20);
+  });
+
+  it.each([undefined, [0, 3600, 23 * 3600]])("weights an hour of admitted overlap using slots %j", (offsets) => {
+    const day = Date.UTC(2026, 10, 15) / 1000;
+    const reopen = day + 23 * 3600;
+    const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 1e9, priorMcap: 1e9 });
+    const event = {
+      ...psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: 23 * 3600, endedOffsetSec: null, peakDeviationBps: -200 }),
+      start_price: 0.98, admittedCoverage: [{ fromSec: reopen, toSec: day + DAY }],
+    };
+    const replay = replayHistoricalPsiForDay({
+      day, now: day + DAY, methodologyVersion: "2.1", depegEvents: [event],
+      supplyByCoin: buildSupplySnapshotMap(supply), sampleSlots: offsets?.map((offset) => day + offset),
+    });
+    expect(replay.result?.components.breadth).toBe(offsets ? 1 : 0.13);
+  });
+
+  it.each([0.995, undefined])("ignores a 20:00 quote at the sole 02:00 slot with onset price %s", (startPrice) => {
+    const day = Date.UTC(2026, 10, 16) / 1000;
+    const event = { ...psiDepegRow({
+      stablecoinId: "usdt-tether", day, startedOffsetSec: 3600, endedOffsetSec: null, peakDeviationBps: -120,
+    }), start_price: startPrice };
+    const run = (price: number) => {
+      const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 1e9, priorMcap: 1e9 });
+      return replayHistoricalPsiForDay({
+        day, now: day + DAY, methodologyVersion: "2.1", depegEvents: [event], sampleSlots: [day + 7200],
+        supplyByCoin: buildSupplySnapshotMap(supply.map((row) => ({ ...row, price, price_observed_at: row.snapshot_date + 20 * 3600 }))),
+      });
+    };
+    const early = run(0.985);
+    expect(early.result).toEqual(run(0.999).result);
+    expect(early.input.priceBasis).toBe("sample-as-of");
+    if (startPrice == null) {
+      expect(early.result).toBeNull();
+      expect(early.unavailableReason).toBe("open-depeg-inputs-unavailable");
+    } else {
+      expect(early.input.depegs[0]?.bps).toBe(-50);
+      expect(early.result?.components.severity).toBe(30);
+    }
+  });
+
+  it("replays legacy UST depeg rows against the canonical shadow asset", () => {
+    const day = 1_652_140_800; // 2022-05-10
+    const replay = replayPsiDay(day, "1.0", [
+      ...psiSupplyPair({ stablecoinId: "ust-terra", day, currentMcap: 15_682_326_993, priorMcap: 18_700_360_530, currentPrice: 0.01 }),
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 82_000_000_000, priorMcap: 81_500_000_000, currentPrice: 1, priorPrice: 1 }),
+    ], [psiDepegRow({ stablecoinId: "ust-terra-classic", day, startedOffsetSec: -28_700, endedOffsetSec: null, peakDeviationBps: -9900 })]);
+
+    expect(replay.input.depegs).toEqual([
+      { bps: -9900, mcapUsd: 15_682_326_993, depegAgeDays: expect.any(Number) },
+    ]);
+    expect(replay.result?.band).toBe("MELTDOWN");
+    expect(replay.result?.score).toBeLessThan(20);
+  });
+
+  it("stamps pre-cutover replays as core-stablecoins-v1 and post-cutover replays as core-stablecoins-v2", () => {
+    const cutover = CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC;
+    const pre = replayPsiDay(cutover - DAY, "2.1", psiSupplyPair({
+      stablecoinId: "usdt-tether", day: cutover - DAY, currentMcap: 100e9, priorMcap: 100e9,
+    }));
+    const post = replayPsiDay(cutover, "2.1", psiSupplyPair({
+      stablecoinId: "usdt-tether", day: cutover, currentMcap: 100e9, priorMcap: 100e9,
+    }));
+    expect(historicalPsiInputSnapshot(pre, "3.70").aggregateUniverse).toBe("core-stablecoins-v1");
+    expect(historicalPsiInputSnapshot(post, "3.71").aggregateUniverse).toBe("core-stablecoins-v2");
+  });
+});
+
+type Scenario = {
+  label: string;
+  input: Parameters<typeof computeStabilityIndex>[0];
+  expectedBand: string;
+  maxScoreExclusive?: number;
+};
+
+const SCENARIOS: Scenario[] = [
+  {
+    label: "Tether Scare",
+    input: {
+      depegs: [{ bps: -450, mcapUsd: 2.8e9 }],
+      totalMcapUsd: 3.0e9,
+      mcap7dChangePct: -3.5,
+      dewsStressBreadth: 3,
+    },
+    expectedBand: "CRISIS",
+    maxScoreExclusive: 25,
+  },
+  {
+    label: "Quadriga Flight To Quality",
+    input: {
+      depegs: [
+        { bps: 625, mcapUsd: 250e6 },
+        { bps: -4000, mcapUsd: 80e6 },
+      ],
+      totalMcapUsd: 1.5e9,
+      mcap7dChangePct: -4,
+      dewsStressBreadth: 2.5,
+    },
+    expectedBand: "FRACTURE",
+    maxScoreExclusive: 60,
+  },
+  {
+    label: "IRON Finance",
+    input: {
+      depegs: [{ bps: -7500, mcapUsd: 800e6 }],
+      totalMcapUsd: 12e9,
+      mcap7dChangePct: -3.5,
+      dewsStressBreadth: 2,
+    },
+    expectedBand: "CRISIS",
+    maxScoreExclusive: 25,
+  },
+  {
+    label: "Fed Crash",
+    input: {
+      depegs: [
+        { bps: -450, mcapUsd: 4e9 },
+        { bps: 350, mcapUsd: 2.2e9 },
+      ],
+      totalMcapUsd: 180e9,
+      mcap7dChangePct: -4.2,
+      dewsStressBreadth: 5,
+    },
+    expectedBand: "TREMOR",
+    maxScoreExclusive: 65,
+  },
+  {
+    label: "UST Collapse",
+    input: {
+      depegs: [{ bps: -9900, mcapUsd: 18e9 }],
+      totalMcapUsd: 190e9,
+      mcap7dChangePct: -5,
+      dewsStressBreadth: 4.5,
+    },
+    expectedBand: "MELTDOWN",
+    maxScoreExclusive: 20,
+  },
+  {
+    label: "SVB Weekend",
+    input: {
+      depegs: [{ bps: -1200, mcapUsd: 43e9 }],
+      totalMcapUsd: 135e9,
+      mcap7dChangePct: -1.8,
+      dewsStressBreadth: 2.2,
+    },
+    expectedBand: "MELTDOWN",
+    maxScoreExclusive: 20,
+  },
+];
+
+describe("psi benchmark scenarios", () => {
+  it.each(SCENARIOS)("$label remains a sharp PSI deterioration", ({ input, expectedBand, maxScoreExclusive }) => {
+    const result = computeStabilityIndex(input);
+
+    expect(result).not.toBeNull();
+    expect(result?.band).toBe(expectedBand);
+    if (maxScoreExclusive != null) {
+      expect(result?.score ?? Infinity).toBeLessThan(maxScoreExclusive);
+    }
+  });
+
+  it("keeps broad multi-asset stress worse than an isolated wobble", () => {
+    const isolated = computeStabilityIndex({
+      depegs: [{ bps: -80, mcapUsd: 3e9 }],
+      totalMcapUsd: 180e9,
+      mcap7dChangePct: -0.5,
+    });
+    const broad = computeStabilityIndex({
+      depegs: [
+        { bps: -80, mcapUsd: 3e9 },
+        { bps: -120, mcapUsd: 2e9 },
+        { bps: -150, mcapUsd: 1.5e9 },
+      ],
+      totalMcapUsd: 180e9,
+      mcap7dChangePct: -0.5,
+      dewsStressBreadth: 4,
+    });
+
+    expect(isolated).not.toBeNull();
+    expect(broad).not.toBeNull();
+    expect((broad?.score ?? 100)).toBeLessThan(isolated?.score ?? 0);
   });
 });

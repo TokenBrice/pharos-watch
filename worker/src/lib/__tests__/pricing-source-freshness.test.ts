@@ -1,8 +1,30 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   validateCompositePricingSourceFreshness,
   validatePricingSourceFreshness,
 } from "../pricing-source-freshness";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import {
+  applyNonOkProviderDiagnostic,
+  buildBlockedProviderDiagnostic,
+  buildPricingProviderDiagnostic,
+  recoverProviderOnNoCandidates,
+} from "../pricing-provider-lifecycle";
+import {
+  appendPricingAssetAttempts,
+  createPricingAssetAttempt,
+  MAX_ASSET_ATTEMPTS_PER_DIAGNOSTIC,
+  type PricingProviderAttemptDiagnostic,
+  readResponseSnippet,
+} from "../pricing-provider-diagnostics";
+import { makeNoopD1 } from "../../test-helpers/noop-d1";
+import {
+  BINANCE_ENVIRONMENT_BLOCK_TTL_SEC,
+  readProviderAvailability,
+  recordProviderEnvironmentAvailable,
+  recordProviderEnvironmentBlocked,
+} from "../pricing-provider-runtime-state";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
 describe("pricing source freshness", () => {
   it("accepts the trusted-age boundary but rejects the next second", () => {
@@ -166,5 +188,169 @@ describe("pricing source freshness", () => {
       source: " + ",
       observedAt: 1_800_000_000,
     });
+  });
+});
+
+describe("pricing provider lifecycle helpers", () => {
+  it("bounds and sanitizes asset-attributable pricing attempts", () => {
+    const attempts = Array.from({ length: MAX_ASSET_ATTEMPTS_PER_DIAGNOSTIC + 5 }, (_, index) => (
+      createPricingAssetAttempt({
+        assetId: `asset-${index}\nsecret`,
+        adapter: "coinmarketcap\tadapter",
+        target: `slug:asset-${index}`,
+        state: "attempted",
+        result: "unresolved",
+        candidateAt: 1_800_000_000.9,
+      })
+    ));
+    const bounded: typeof attempts = [];
+
+    appendPricingAssetAttempts(bounded, attempts);
+
+    expect(bounded).toHaveLength(MAX_ASSET_ATTEMPTS_PER_DIAGNOSTIC);
+    expect(bounded[0]).toMatchObject({
+      assetId: "asset-0secret",
+      adapter: "coinmarketcapadapter",
+      candidateAt: 1_800_000_000,
+      replaySafe: false,
+    });
+  });
+
+  it("builds blocked diagnostics with a normalized rejection count", () => {
+    expect(buildBlockedProviderDiagnostic({
+      source: "coinmarketcap",
+      stage: "fallback",
+      endpoint: "pro-api.coinmarketcap.com/v1/cryptocurrency/category",
+      candidateCount: 3,
+    }, "CoinMarketCap circuit open")).toMatchObject({
+      source: "coinmarketcap",
+      stage: "fallback",
+      ok: false,
+      success: false,
+      candidateCount: 3,
+      errorClass: "blocked",
+      errorMessage: "CoinMarketCap circuit open",
+      rejectionReasonCounts: { blocked: 1 },
+    });
+  });
+
+  it("captures non-OK snippets and rejection counts", async () => {
+    const diagnostic = buildPricingProviderDiagnostic({
+      source: "dexscreener-search",
+      stage: "fallback",
+      endpoint: "api.dexscreener.com/latest/dex/search",
+      candidateCount: 1,
+    }, {
+      status: 403,
+      ok: false,
+    });
+
+    await expect(applyNonOkProviderDiagnostic(
+      diagnostic,
+      new Response("blocked by provider", { status: 403 }),
+    )).resolves.toMatchObject({
+      status: 403,
+      ok: false,
+      success: false,
+      snippet: "blocked by provider",
+      rejectionReasonCounts: { "non-ok": 1 },
+    });
+  });
+
+  it("does not publish a no-candidate success when the circuit row was unreadable", async () => {
+    const db = mockD1([{
+      match: "cache",
+      rows: [{ key: "circuit:dexscreener-prices", value: "not-json", updated_at: 100 }],
+    }]);
+    const diagnostics: PricingProviderAttemptDiagnostic[] = [];
+
+    await recoverProviderOnNoCandidates({
+      db,
+      circuitSource: "dexscreener-prices",
+      diagnostic: {
+        source: "dexscreener-exact",
+        stage: "no-candidates",
+        endpoint: "api.dexscreener.com/tokens/v1",
+      },
+      diagnostics,
+    });
+
+    // A corrupt read is not a provider verdict; the repaired open row must wait
+    // for the measured half-open probe instead of closing on an invented success.
+    expect(diagnostics).toEqual([]);
+    const writes = db.getHistory().filter((entry) => entry.sql.includes("INSERT INTO cache"));
+    expect(writes).toHaveLength(1);
+    expect(writes[0]?.binds[0]).toBe("circuit:dexscreener-prices");
+    expect(JSON.parse(String(writes[0]?.binds[1]))).toMatchObject({
+      state: "open",
+      lastSuccessAt: null,
+    });
+  });
+});
+
+const fixtures = createLatestSchemaFixtureTracker();
+
+function makeDb(row: Record<string, unknown> | null = null) {
+  const run = vi.fn(async () => ({ meta: { changes: 1 } }));
+  const first = vi.fn(async () => row);
+  const bind = vi.fn(() => ({ run, first }));
+  const prepare = vi.fn(() => ({ bind }));
+  return { db: makeNoopD1({ prepare }), prepare, bind, first, run };
+}
+
+describe("pricing provider runtime state", () => {
+  afterEach(() => fixtures.closeAll());
+
+  it("allows fetches when no runtime block exists", async () => {
+    const { db } = makeDb();
+
+    await expect(readProviderAvailability(db, "binance", 1_000)).resolves.toEqual({
+      shouldFetch: true,
+      probeOnly: false,
+      blockedStatus: null,
+      nextProbeAt: null,
+    });
+  });
+
+  it("persists blocking, TTL probing and recovery independently per provider", async () => {
+    const { db } = fixtures.open();
+    const available = { shouldFetch: true, probeOnly: false, blockedStatus: null, nextProbeAt: null };
+    await recordProviderEnvironmentAvailable(db, "binance", 900);
+    expect(await readProviderAvailability(db, "binance", 900)).toEqual(available);
+    await recordProviderEnvironmentBlocked(db, "binance", 403, 1_000);
+    await recordProviderEnvironmentBlocked(db, "coinbase", 451, 1_001);
+    const probeAt = 1_000 + BINANCE_ENVIRONMENT_BLOCK_TTL_SEC;
+    expect(await readProviderAvailability(db, "binance", probeAt - 1)).toEqual({
+      shouldFetch: false, probeOnly: false, blockedStatus: 403, nextProbeAt: probeAt,
+    });
+    expect(await readProviderAvailability(db, "binance", probeAt)).toEqual({
+      shouldFetch: true, probeOnly: true, blockedStatus: 403, nextProbeAt: probeAt,
+    });
+    await recordProviderEnvironmentAvailable(db, "binance", probeAt);
+    expect(await readProviderAvailability(db, "binance", probeAt)).toEqual(available);
+    expect(await readProviderAvailability(db, "coinbase", probeAt)).toEqual({
+      shouldFetch: false, probeOnly: false, blockedStatus: 451, nextProbeAt: probeAt + 1,
+    });
+  });
+});
+
+describe("pricing diagnostic snippets", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it("stops at the byte envelope and cancels without waiting for EOF", async () => {
+    const cancel = vi.fn();
+    const response = new Response(new ReadableStream<Uint8Array>({
+      start(controller) { controller.enqueue(new TextEncoder().encode("x".repeat(4097))); }, cancel,
+    }));
+    expect(await readResponseSnippet(response)).toBe("x".repeat(240));
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+  it("uses the five-second body deadline on a stalled diagnostic stream", async () => {
+    vi.useFakeTimers();
+    const cancel = vi.fn();
+    const pending = readResponseSnippet(new Response(new ReadableStream<Uint8Array>({ cancel })));
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(pending).resolves.toBeUndefined();
+    expect(cancel).toHaveBeenCalledOnce();
   });
 });

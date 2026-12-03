@@ -101,6 +101,26 @@ describe("Pages artifact selection", () => {
     expect(classifyChangedFiles([path])).toMatchObject({ pagesArtifactRequired: false, v9ResourceRequired: false });
   });
 
+  it.each(["shared/test-utils/alt-peg-fixtures.ts", "worker/src/test-helpers/pending-depeg-fixtures.ts"])(
+    "skips deploys and artifact lanes for non-closure test helper %s",
+    (path) => {
+      expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(true);
+      expect(classifyChangedFiles([path])).toMatchObject({
+        pagesDeployRequired: false, workerDeployRequired: false,
+        pagesArtifactRequired: false, v9ResourceRequired: false,
+      });
+    },
+  );
+
+  it("keeps V9 queue-probe test helpers enrolled in the V9 resource lane", () => {
+    const path = "worker/src/test-helpers/v9-queue-harness.ts";
+    expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(true);
+    expect(classifyChangedFiles([path])).toMatchObject({
+      pagesDeployRequired: false, workerDeployRequired: false,
+      pagesArtifactRequired: false, v9ResourceRequired: true,
+    });
+  });
+
   it("keeps a deleted Worker module out of the export lane while v9 still runs", () => {
     const path = "worker/src/api/retired-route.ts";
     expect(existsSync(resolve(import.meta.dirname, "../..", path)), path).toBe(false);

@@ -458,7 +458,7 @@ Etherlink Curve and X Layer V3 attach only exact retained physical IDs/catalog t
 
 Productive generations are distinct from direction/point counts; pruned history absence proves no claim about all time. Positive-only samples omit reverted probes and cannot establish complete equivalence. This disposition adds zero targets/requests/subcalls/connections and creates no additive subset budget.
 
-Enforcement survives in `shared/lib/__tests__/p4-exit-route-capability-policy.test.ts` (PKT-5 conditional ruling) and `worker/src/cron/measured-execution/__tests__/sync-admission.test.ts` (current-policy lane fencing). Exact non-admission boundaries remain test-backed rather than a second handwritten eligible-chain registry.
+Enforcement survives in `shared/lib/__tests__/p4-exit-route-capacity.test.ts` (PKT-5 conditional ruling) and `worker/src/cron/measured-execution/__tests__/sync-admission.test.ts` (current-policy lane fencing). Exact non-admission boundaries remain test-backed rather than a second handwritten eligible-chain registry.
 
 
 #### Monad Uniswap V3 shadow enrollment

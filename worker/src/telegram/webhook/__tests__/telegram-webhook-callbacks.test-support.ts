@@ -74,10 +74,6 @@ export function lastAckBody(): { text?: string } {
   return telegramApiCallBody(fetchSpy, "answerCallbackQuery");
 }
 
-export function lastEditedMessageBody(): { text: string; reply_markup?: unknown } {
-  return telegramApiCallBody(fetchSpy, "editMessageText");
-}
-
 export function makeCallbackQuery(
   data: string,
   options: Omit<Partial<TelegramCallbackQuery>, "message"> & {

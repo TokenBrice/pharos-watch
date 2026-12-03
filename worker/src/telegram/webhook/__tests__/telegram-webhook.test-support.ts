@@ -149,23 +149,6 @@ function expectMiniAppButton(body: { reply_markup?: unknown }, text: string, sta
   ).toBe(true);
 }
 
-function makeSetupPendingRow(
-  actionPayload: Record<string, unknown>,
-  options: { expiresAt?: number; initiatorUserId?: string | null } = {},
-): Record<string, unknown> {
-  return {
-    action_type: "setup-step",
-    action_payload: JSON.stringify({ ...actionPayload, flowId: "0123456789abcdef" }),
-    alert_types: JSON.stringify([]),
-    resolved_ids: JSON.stringify([]),
-    ambiguous_ticker: "",
-    candidates: JSON.stringify([]),
-    remaining_tickers: JSON.stringify([]),
-    expires_at: options.expiresAt ?? Math.floor(Date.now() / 1000) + 60,
-    initiator_user_id: options.initiatorUserId ?? null,
-  };
-}
-
 function makeStablecoinsCacheValue(overrides: Record<string, number>): string {
   return JSON.stringify({
     peggedAssets: WORKER_ACTIVE_STABLECOINS.map((asset) => ({
@@ -250,7 +233,6 @@ export {
   latestSendMessageBody,
   inlineButtons,
   expectMiniAppButton,
-  makeSetupPendingRow,
   makeStablecoinsCacheValue,
   mockTelegramMembership,
   resetTelegramWebhookTest,

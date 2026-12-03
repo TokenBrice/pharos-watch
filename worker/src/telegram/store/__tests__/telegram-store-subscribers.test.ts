@@ -150,3 +150,40 @@ describe("subscriber SQL persisted-row parity", () => {
     expect({ ...sqlite.prepare("SELECT * FROM telegram_subscribers").get() }).toEqual(expected);
   });
 });
+
+describe("upsertSubscriberRow", () => {
+  it("updates only quiet-hours columns on a mute-only call", async () => {
+    const { db, sqlite } = fixtures.open();
+    sqlite.exec(`INSERT INTO telegram_subscribers
+      (chat_id, created_at, last_active_at, alert_dews, global_alert_dews, global_alert_reserve)
+      VALUES ('42', 1, 1, 1, 1, 1)`);
+    await upsertSubscriberRow(db, {
+      chatId: "42",
+      username: "alice",
+      nowSec: 1700000000,
+      quietHours: { enabled: true, startHourUtc: 22, endHourUtc: 7 },
+    });
+    expect(sqlite.prepare(`SELECT quiet_hours_enabled, quiet_hours_start_utc, quiet_hours_end_utc,
+      alert_dews, global_alert_dews, global_alert_reserve FROM telegram_subscribers WHERE chat_id = '42'`).get()).toEqual({
+      quiet_hours_enabled: 1, quiet_hours_start_utc: 22, quiet_hours_end_utc: 7,
+      alert_dews: 1, global_alert_dews: 1, global_alert_reserve: 1,
+    });
+  });
+
+  it("bumps requested alert flags without clearing existing flags", async () => {
+    const { db, sqlite } = fixtures.open();
+    sqlite.exec(`INSERT INTO telegram_subscribers
+      (chat_id, created_at, last_active_at, alert_dews, alert_depeg, alert_safety)
+      VALUES ('42', 1, 1, 1, 0, 1)`);
+    await upsertSubscriberRow(db, {
+      chatId: "42",
+      username: null,
+      nowSec: 1700000000,
+      perCoinAlertBumps: { dews: 0, depeg: 1 },
+    });
+    expect(sqlite.prepare(`SELECT alert_dews, alert_depeg, alert_safety
+      FROM telegram_subscribers WHERE chat_id = '42'`).get()).toEqual({
+      alert_dews: 1, alert_depeg: 1, alert_safety: 1,
+    });
+  });
+});

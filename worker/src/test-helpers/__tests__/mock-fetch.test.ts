@@ -1,10 +1,15 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { assertAllFetchRoutesUsed, mockFetch, mockFetchStrict } from "@shared/test-utils/mock-fetch";
+import { assertAllD1MatchesUsed, mockD1, type MockD1Database } from "@shared/test-utils/mock-d1";
+import { makeNoopD1 } from "../noop-d1";
+import { DatabaseSync } from "node:sqlite";
+import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 
 describe("mockFetch helper", () => {
   afterEach(() => {
     vi.useRealTimers();
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
   });
 
   it("keeps ordinary routes reusable while tracking request history", async () => {
@@ -303,5 +308,178 @@ describe("mockFetch helper", () => {
     expect(() => fetchSpy.assertAllOutcomesUsed()).toThrow(
       "mockFetch: unused scripted outcome(s): api.example.test/unused-outcomes (1 remaining)",
     );
+  });
+});
+
+describe("mockD1 helper", () => {
+  it("supports bind-aware matching and tracks statement history", async () => {
+    const db = mockD1([
+      { match: "FROM sample", rows: [{ value: "fallback" }] },
+      { match: "FROM sample", matchBinds: [1], rows: [{ value: "one" }] },
+      { match: "FROM sample", matchBinds: [2], rows: [{ value: "two" }] },
+    ]);
+
+    const one = await db
+      .prepare("SELECT value FROM sample WHERE id = ?")
+      .bind(1)
+      .all<{ value: string }>();
+    const two = await db
+      .prepare("SELECT value FROM sample WHERE id = ?")
+      .bind(2)
+      .all<{ value: string }>();
+    const fallback = await db
+      .prepare("SELECT value FROM sample WHERE id = ?")
+      .bind(3)
+      .all<{ value: string }>();
+
+    expect(one.results[0]?.value).toBe("one");
+    expect(two.results[0]?.value).toBe("two");
+    expect(fallback.results[0]?.value).toBe("fallback");
+    expect(db.getHistory()).toEqual([
+      { sql: "SELECT value FROM sample WHERE id = ?", binds: [1] },
+      { sql: "SELECT value FROM sample WHERE id = ?", binds: [2] },
+      { sql: "SELECT value FROM sample WHERE id = ?", binds: [3] },
+    ]);
+  });
+
+  it("propagates batch failures after attempting all statements", async () => {
+    const db = mockD1([
+      { match: "FROM bad_table", rows: [], throwError: new Error("boom") },
+      { match: "FROM good_table", rows: [{ ok: true }] },
+    ]);
+
+    await expect(
+      db.batch([
+        db.prepare("SELECT * FROM bad_table WHERE id = ?").bind(1),
+        db.prepare("SELECT * FROM good_table WHERE id = ?").bind(2),
+      ]),
+    ).rejects.toThrow("boom");
+
+    expect(db.getHistory()).toEqual([
+      { sql: "SELECT * FROM bad_table WHERE id = ?", binds: [1] },
+      { sql: "SELECT * FROM good_table WHERE id = ?", binds: [2] },
+    ]);
+  });
+
+  it.each([
+    ["all", (db: MockD1Database) => db.prepare("SELECT * FROM missing_all").all()],
+    ["first", (db: MockD1Database) => db.prepare("SELECT * FROM missing_first").first()],
+    ["run", (db: MockD1Database) => db.prepare("UPDATE missing_run SET value = 1").run()],
+    ["raw", (db: MockD1Database) => db.prepare("SELECT * FROM missing_raw").raw()],
+  ])("fails closed by default for unmatched %s() SQL", async (_method, execute) => {
+    const db = mockD1();
+
+    await expect(execute(db)).rejects.toThrow(/mockD1: no match for SQL: .*missing_/);
+  });
+
+  it("provides an explicit no-op double that fails if a test touches D1", async () => {
+    const db = makeNoopD1();
+
+    expect(() => db.prepare("SELECT * FROM optional_table")).toThrow(
+      "makeNoopD1: unexpected D1 access through prepare()",
+    );
+  });
+
+  it.each([
+    ["SELECT value FROM sample", [], null],
+    ["SELECT value FROM cache WHERE key = ?", ["key"], null],
+    ["SELECT value FROM cache WHERE key = ?", ["key"], { value: "override" }],
+  ])("honors explicit first overrides before row inference: %s / %j / %j", async (sql, binds, first) => {
+    const db = mockD1([{ match: sql, rows: [{ key: "key", value: "inferred" }], first }]);
+
+    expect(await db.prepare(sql).bind(...binds).first()).toEqual(first);
+    expect((await db.prepare(sql).bind(...binds).all()).results).toEqual([{ key: "key", value: "inferred" }]);
+  });
+
+  it.each([{ strict: true }, { strictSql: true }])("counts selected fixtures rather than SQL overlaps: %j", async (options) => {
+    const db = mockD1([
+      { match: "SELECT value FROM sample", rows: [{ value: "selected" }] },
+      { match: "SELECT   value FROM sample", rows: [{ value: "shadowed" }] },
+      { match: "SELECT value FROM optional", rows: [], allowUnused: true },
+    ], options);
+
+    expect((await db.prepare(" SELECT value FROM sample ").all()).results).toEqual([{ value: "selected" }]);
+    expect(() => assertAllD1MatchesUsed(db)).toThrow("unused table match(es): SELECT   value FROM sample");
+    await expect(db.prepare("SELECT value FROM sample LIMIT 1").all()).rejects.toThrow("no match");
+  });
+
+  it("exempts only allowUnused fixtures from selected-hit accounting", async () => {
+    const db = mockD1([
+      { match: "FROM sample", rows: [], allowUnused: true },
+      { match: "FROM sample", matchBinds: [1], rows: [{ value: "specific" }] },
+    ]);
+
+    expect(() => db.assertAllMatchesUsed()).toThrow("unused table match(es): FROM sample");
+    expect(await db.prepare("SELECT value FROM sample").bind(1).first()).toEqual({ value: "specific" });
+    expect(() => db.assertAllMatchesUsed()).not.toThrow();
+  });
+});
+
+const connections: DatabaseSync[] = [];
+
+function fixture() {
+  const sqlite = new DatabaseSync(":memory:");
+  connections.push(sqlite);
+  sqlite.exec("CREATE TABLE items (id INTEGER PRIMARY KEY, value TEXT)");
+  return createSqliteD1(sqlite);
+}
+
+describe("SQLite D1 contracts", () => {
+  afterEach(() => connections.splice(0).forEach((sqlite) => sqlite.close()));
+
+  it("returns rows, scalar columns, null for no row, and rejects missing columns", async () => {
+    const db = fixture();
+    await db.prepare("INSERT INTO items VALUES (?, ?)").bind(1, "one").run();
+    expect(await db.prepare("SELECT * FROM items").first()).toEqual({ id: 1, value: "one" });
+    expect(await db.prepare("SELECT * FROM items").first("value")).toBe("one");
+    expect(await db.prepare("SELECT * FROM items WHERE id = 2").first("value")).toBeNull();
+    await expect(db.prepare("SELECT * FROM items").first("missing")).rejects.toThrow(/column/i);
+  });
+
+  it("preserves mixed batch read and returning rows with write metadata", async () => {
+    const db = fixture();
+    const results = await db.batch([
+      db.prepare("INSERT INTO items VALUES (1, 'one')"),
+      db.prepare("INSERT INTO items VALUES (2, 'two') RETURNING id, value"),
+      db.prepare("SELECT * FROM items ORDER BY id"),
+    ]);
+    expect(results[0]).toMatchObject({ results: [], meta: { changes: 1, rows_written: 1 } });
+    expect(results[1]).toMatchObject({ results: [{ id: 2, value: "two" }], meta: { changes: 1 } });
+    expect(results[2]).toMatchObject({ results: [{ id: 1, value: "one" }, { id: 2, value: "two" }] });
+  });
+
+  it("orders standalone operations after an already submitted batch", async () => {
+    const db = fixture();
+    const batch = db.batch([db.prepare("INSERT INTO items VALUES (?, ?)").bind(1, "initial")]);
+    const update = db.prepare("UPDATE items SET value = 'updated' WHERE id = 1").run();
+    const first = db.prepare("SELECT value FROM items WHERE id = 1").first("value");
+    const rows = db.prepare("SELECT value FROM items WHERE id = 1").all();
+    const exec = db.exec("UPDATE items SET value = 'executed' WHERE id = 1");
+    await Promise.all([batch, update, exec]);
+    expect(await first).toBe("updated");
+    expect((await rows).results).toEqual([{ value: "updated" }]);
+    expect(await db.prepare("SELECT value FROM items WHERE id = 1").first("value")).toBe("executed");
+  });
+
+  it.each(["run", "exec"] as const)("isolates standalone %s and reads from a failed batch, then recovers", async (operation) => {
+    const db = fixture();
+    const failed = db.batch([
+      db.prepare("INSERT INTO items VALUES (1, 'uncommitted')"),
+      db.prepare("INSERT INTO items VALUES (1, 'duplicate')"),
+    ]);
+    const rejected = expect(failed).rejects.toThrow();
+    // The old batch yields after its first write, leaving its transaction open.
+    await Promise.resolve();
+    const rows = db.prepare("SELECT * FROM items").all();
+    const first = db.prepare("SELECT * FROM items").first();
+    const independent = operation === "run"
+      ? db.prepare("INSERT INTO items VALUES (2, 'independent')").run()
+      : db.exec("INSERT INTO items VALUES (2, 'independent')");
+    await rejected;
+    expect((await rows).results).toEqual([]);
+    expect(await first).toBeNull();
+    await independent;
+    await db.batch([db.prepare("INSERT INTO items VALUES (3, 'recovered')")]);
+    expect((await db.prepare("SELECT id FROM items ORDER BY id").all()).results).toEqual([{ id: 2 }, { id: 3 }]);
   });
 });

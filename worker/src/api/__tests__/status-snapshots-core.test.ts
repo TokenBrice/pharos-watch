@@ -12,6 +12,7 @@ import {
   STATUS_PUBLIC_HEALTH_SNAPSHOT_CACHE_KEY,
   writeStatusPublicHealthSnapshot,
 } from "../../lib/status/public-health-snapshot";
+import { handleStatus } from "../status";
 import { handleStatusCronDetailRoute } from "../status-cron-detail";
 import { registerUnauthorizedEndpointContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -21,7 +22,6 @@ import { isGrandfatheredMintBurnConfig } from "../../lib/mint-burn-publication";
 import * as activeSafetyScoreSource from "../../lib/safety-score-active-source";
 import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards-v9";
 import {
-  handleStatus,
   STATUS_RAW_SNAPSHOT_CACHE_KEY,
   STATUS_RAW_SNAPSHOT_MAX_AGE_SEC,
   makeCacheRow,

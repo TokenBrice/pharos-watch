@@ -244,6 +244,7 @@ const PAGES_ARTIFACT_PATTERNS = [
 /** The export compiles no test module and runs no support file. */
 /** Test-only paths: they compile into no artifact and run in neither lane's measurement. */
 export const LANE_TEST_FILE_PATTERNS = [
+  /^(?:shared\/test-utils|worker\/src\/test-helpers)\//,
   /(^|\/)__tests__\//,
   /\.(?:test|spec)\.[cm]?[jt]sx?$/,
   /(^|\/)[^/]*test-support\.[cm]?[jt]sx?$/,

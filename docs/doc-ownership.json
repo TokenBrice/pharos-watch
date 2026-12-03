@@ -21,7 +21,7 @@
         { "path": "docs/worker-infrastructure.md", "anchor": "cron-scheduling" }
       ],
       "checks": [
-        "npx vitest run shared/lib/__tests__/daily-social.test.ts shared/lib/__tests__/daily-social-schedule.test.ts scripts/__tests__/daily-social-capture.test.ts scripts/__tests__/publish-daily-social.test.ts scripts/maintenance/__tests__/build-daily-social.test.ts functions/__tests__/social-posts.test.ts"
+        "npx vitest run shared/lib/__tests__/daily-social.test.ts scripts/__tests__/daily-social-capture.test.ts scripts/__tests__/publish-daily-social.test.ts scripts/maintenance/__tests__/build-daily-social.test.ts functions/__tests__/social-posts.test.ts"
       ],
       "rules": [
         "Use the Europe/Belgrade calendar for edition identity and the 14:00 target, including DST.",
@@ -655,7 +655,7 @@
         { "sources": ["worker/src/api/dependency-scenarios.ts", "worker/src/api/__tests__/dependency-scenarios*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apidependency-scenariosv1" }] },
         { "sources": ["worker/src/api/redemption-backstops.ts", "worker/src/api/__tests__/redemption-backstops*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiredemption-backstops" }] },
         { "sources": ["worker/src/api/safety-score-history.ts", "worker/src/api/__tests__/safety-score-history.test.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisafety-score-history" }] },
-        { "sources": ["worker/src/api/safety-score-history-v2.ts", "worker/src/api/__tests__/safety-score-history-v2*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisafety-score-history-v2" }] },
+        { "sources": ["worker/src/api/safety-score-history-v2.ts", "worker/src/api/__tests__/safety-score-history.test.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apisafety-score-history-v2" }] },
         { "sources": ["worker/src/api/yield-rankings*.ts", "worker/src/api/__tests__/yield-rankings*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiyield-rankings" }] },
         { "sources": ["worker/src/api/yield-adapter-manifest.ts", "worker/src/api/__tests__/yield-adapter-manifest*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiyield-adapter-manifest" }] },
         { "sources": ["worker/src/api/yield-history.ts", "worker/src/api/__tests__/yield-history*.ts"], "required": [{ "path": "docs/api-reference.md", "anchor": "get-apiyield-history" }] },

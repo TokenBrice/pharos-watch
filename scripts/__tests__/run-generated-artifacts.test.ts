@@ -1,6 +1,16 @@
-import { spawnSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
-import { join, matchesGlob, relative, resolve } from "node:path";
+import { spawnSync, execFileSync } from "node:child_process";
+import {
+  existsSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+  statSync,
+  mkdirSync,
+  mkdtempSync,
+  utimesSync,
+} from "node:fs";
+import { join, matchesGlob, relative, resolve, dirname } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import {
   buildGeneratedArtifactExecutionUnits,
@@ -13,6 +23,21 @@ import { withTempRepo } from "./helpers/test-state";
 import * as v9 from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
 import * as shock from "../maintenance/generate-safety-score-v9-shock-coverage-registry";
 import * as automationRegistry from "../lib/automation-registry.mjs";
+import { createRequire } from "node:module";
+import { cachedGlobMatcher } from "../lib/glob-matcher.mts";
+import { collectModuleSpecifiers, resolveModuleSpecifier } from "../lib/pr-import-graph.mts";
+import { V9_SCORE_INPUT_DATA_PATHS } from "../lib/safety-score-v9-evaluation-inputs.mts";
+import { buildGeneratedArtifactPhases as phases, GENERATED_ARTIFACT_REGISTRY, selectCheckableArtifactIds } from "../lib/automation-registry.mjs";
+import { tmpdir } from "node:os";
+import { refreshArtifactsIfChanged } from "../test/ensure-fresh-stablecoin-artifacts";
+import { assertBootstrapTrackedOutputsUnchanged } from "../lib/bootstrap-tracked-outputs.mts";
+import { collectStagedFiles } from "../lib/changed-files.mts";
+import {
+  V9_EVALUATION_BUILD_SOURCE_PATHS,
+  buildV9EvaluationBuildManifest,
+  renderV9EvaluationBuildManifest,
+} from "../maintenance/generate-safety-score-v9-evaluation-build-manifest";
+import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 
 describe("PR dataset integrity runner", () => {
   it.each([[[]], [["--bootstrap"]]])("rejects generation %s before children", async (args) => {
@@ -207,6 +232,408 @@ describe("evaluation manifest scheduling", () => {
       if (state === "current") expect(() => generate(["--check"])).not.toThrow();
       else expect(() => generate(["--check"])).toThrow("exit 1");
       expect(bytes()).toEqual(before);
+    });
+  });
+});
+
+interface Artifact {
+  id: string;
+  script: string;
+  phase: number;
+  dependsOn?: string[];
+  importExceptions?: { outputPath: string; reason: string }[];
+  [field: string]: unknown;
+  outputPaths: string[];
+}
+
+const registry = GENERATED_ARTIFACT_REGISTRY as Artifact[];
+const selectedIds = (options: Record<string, unknown>) =>
+  (phases(options) as { artifacts: { id: string }[] }[]).flatMap(({ artifacts }) => artifacts.map((a) => a.id));
+
+const catalog = "stablecoin-catalog", detail = "stablecoin-detail-snapshots", manifest = "safety-score-v9-evaluation-build";
+const projection = "stablecoin-client-projections";
+
+describe("PR dataset integrity commands", () => {
+  it.each([[false, false], [false, true], [true, false], [true, true]])(
+    "commands for check=%s integrityOnly=%s", (check, integrityOnly) => {
+      const plan = (integrityOnly = false) => phases({ check, integrityOnly, only: ["public-datasets", "runbook-index"] })
+        .flatMap(({ artifacts }) => artifacts);
+      expect(plan(integrityOnly).map(({ command }) => command)).toEqual(plan().map(({ id, command }) =>
+        command + (check && integrityOnly && id === "public-datasets" ? " --integrity-only" : "")));
+    },
+  );
+});
+
+describe("generated artifact lifecycle", () => {
+  it("uses offline snapshots for bootstrap and live generation only after refresh", () => {
+    const snapshot = (options: Record<string, unknown>) => phases(options)
+      .flatMap((p) => p.artifacts).find((a) => a.id === detail)!;
+    expect(snapshot({ bootstrap: true }).command).toContain("PHAROS_DETAIL_SNAPSHOT_BOOTSTRAP=1");
+    expect(snapshot({ buildLifecycles: ["compile-input"] })).toBeUndefined();
+    expect(snapshot({ buildLifecycles: ["post-refresh"] }).command).toBe(
+      "node --import tsx scripts/build-data/build-stablecoin-detail-snapshots.ts",
+    );
+    expect(snapshot({ check: true }).command).toContain("PHAROS_DETAIL_SNAPSHOT_CHECK=1");
+    expect(selectedIds({ only: [detail] })).toEqual([catalog, detail]);
+    expect(registry.filter((a) => a.bootstrap).flatMap((a) => a.outputPaths)
+      .filter((path) => /[*?\[\]{}]/.test(path))).toEqual([]);
+  });
+
+  it("leaves authored root instructions outside generated artifact ownership", () => {
+    for (const path of ["AGENTS.md", "CLAUDE.md"]) expect(registry.flatMap((a) => a.outputPaths)).not.toContain(path);
+  });
+
+  it("leaves frozen legacy OG cards outside generated artifact selection", () => {
+    expect(selectChangedGeneratedArtifactIds(["public/og-editorial-about.png", "public/og-learn-fiat-cash.png"])).toEqual([]);
+  });
+
+  it("records the atomic writer as a source of every artifact that publishes through it", () => {
+    for (const id of [catalog, "stablecoin-client-registry", "public-datasets"]) {
+      expect(registry.find((a) => a.id === id)?.sourcePaths).toContain("scripts/lib/atomic-artifact-write.mts");
+    }
+  });
+
+  it("materializes ignored compile and serve inputs during bootstrap and their Pages phases", () => {
+    const pages = ["case-study-client-index", "changelog-registry"];
+    const postRefresh = ["llms-txt", "social-preview-images"];
+    expect(selectedIds({ bootstrap: true })).toEqual(expect.arrayContaining([...pages, ...postRefresh]));
+    expect(selectedIds({ buildLifecycles: ["compile-input"] })).toEqual(expect.arrayContaining(pages));
+    expect(selectedIds({ buildLifecycles: ["post-refresh"] })).toEqual(expect.arrayContaining(postRefresh));
+    const previews = registry.find((a) => a.id === "social-preview-images")!;
+    expect(previews.outputPaths).toContain("src/generated/social-preview-images.json");
+    expect(previews.requiredBrowsers).toEqual([]);
+    // Bootstrap writes only the map; the post-refresh Pages build renders the PNGs.
+    const command = (options: Record<string, unknown>) => phases(options).flatMap((p) => p.artifacts).find((a) => a.id === previews.id)?.command;
+    expect(command({ bootstrap: true })).toMatch(/build-og-evergreen\.ts --map-only$/);
+    expect(command({ bootstrap: true, includeHistory: true })).toMatch(/build-og-evergreen\.ts --map-only$/);
+    expect(command({ buildLifecycles: ["post-refresh"] })).toMatch(/build-og-evergreen\.ts$/);
+    expect(selectedIds({ bootstrap: true, includeHistory: true }).sort())
+      .toEqual([...selectedIds({ bootstrap: true }), "docs-metadata", "sitemap-dates"].sort());
+    expect(() => phases({ includeHistory: true })).toThrow(/--include-history requires --bootstrap/);
+    expect(() => phases({ bootstrap: true, check: true, includeHistory: true })).toThrow(/--include-history requires --bootstrap/);
+  });
+});
+
+describe("check-mode artifact selection", () => {
+  it("excludes bootstrap projections only from automatic drift plans, not explicit checks", () => {
+    const projections = [
+      catalog, "postman", "openapi", "world-map", "report-card-registry-fingerprint",
+      "legacy-stablecoin-redirects", "stablecoin-client-registry", "stablecoin-worker-full-catalog",
+      projection, "depeg-event-search-data",
+      "case-study-client-index", "llms-txt", "changelog-registry", "social-preview-images",
+    ];
+    expect(registry.filter((a) => a.ciDriftCheck === false).map((a) => a.id).sort())
+      .toEqual([...projections, manifest].sort());
+    expect(selectCheckableArtifactIds([...projections, "runbook-index", manifest]))
+      .toEqual(["runbook-index"]);
+    for (const id of projections) {
+      expect(registry.find((a) => a.id === id)).toMatchObject({ bootstrap: true, checkable: true });
+      expect(selectedIds({ check: true, only: [id] })).toContain(id);
+      expect(selectedIds({ bootstrap: true })).toContain(id);
+    }
+  });
+
+  it("does not pull an unverifiable artifact in as a check-mode dependency", () => {
+    const unverifiable = new Set(registry.filter((a) => a.checkable === false).map((a) => a.id));
+    expect(selectedIds({ check: true }).filter((id) => unverifiable.has(id))).toEqual([]);
+  });
+});
+
+// shortcut: guard require/computed/fs inputs when added.
+function producerEdges(artifacts = registry, read = (file: string) => readFileSync(file, "utf8")) {
+  const owner = (file: string) => artifacts.find((a) => a.outputPaths.some((p) =>
+    file === p || file.startsWith(`${p}/`) || cachedGlobMatcher(p)(file)));
+  const virtual = (file: string) => !!owner(relative(process.cwd(), file));
+  const fs = {
+    readFileSync,
+    existsSync: (file: string) => virtual(file) || existsSync(file),
+    statSync: (file: string) => virtual(file) ? { isFile: () => true } : statSync(file),
+  };
+  const errors: string[] = [];
+  for (const a of artifacts) {
+    const deps = new Set(a.dependsOn), seen = new Set<string>(), unused = new Set(a.importExceptions);
+    for (const id of deps) artifacts.find((p) => p.id === id)?.dependsOn?.forEach((id) => deps.add(id));
+    const walk = (file: string, chain: string[]) => {
+      const p = owner(file);
+      if (p) {
+        const ex = a.importExceptions?.find((e) => e.outputPath === file);
+        if (ex) {
+          expect(ex.reason.trim()).not.toBe("");
+          unused.delete(ex);
+        } else if (!deps.has(p.id) || !(p.phase < a.phase)) {
+          errors.push(`${a.id} phase ${a.phase}: ${chain.join(" -> ")} -> ${p.id} phase ${p.phase}`);
+        }
+        return;
+      }
+      if (seen.has(file) || !/\.[cm]?[jt]sx?$/.test(file)) return;
+      seen.add(file);
+      const parsed = collectModuleSpecifiers(read(file));
+      if (parsed.unterminated || parsed.patterns.length) throw new Error(`Unsupported import: ${chain.join(" -> ")}`);
+      for (const spec of parsed.specifiers) {
+        // Avoid Vitest's package mocks.
+        try {
+          if (createRequire(resolve(file)).resolve(spec).includes("/node_modules/")) continue;
+        } catch { /* Local alias. */ }
+        const target = resolveModuleSpecifier(spec, file, { fs });
+        if (target.kind === "unresolved") throw new Error([a.id, ...chain, target.reason].join(" -> "));
+        if (target.kind === "file") walk(target.file, [...chain, target.file]);
+      }
+    };
+    walk(a.script, [a.script]);
+    if (a.id === manifest) {
+      V9_SCORE_INPUT_DATA_PATHS.filter(owner).forEach((file) => walk(file, [a.script, file]));
+    }
+    expect([...unused], a.id).toEqual([]);
+  }
+  return errors;
+}
+
+describe("cold-output producer deps", () => {
+  it("orders producers; consumes exceptions", () => {
+    expect(producerEdges()).toEqual([]);
+    expect(registry.find((a) => a.id === "sitemap-dates")).toMatchObject({ phase: 0, dependsOn: [] });
+  });
+
+  // Frozen closures: c21e7bb1b^, 323475db5^.
+  it.each([[0, [], 2], [1, [catalog], 1], [1, [projection], 1]] as const)(
+    "checks frozen sitemap phase %s", (phase, dependsOn, failures) => {
+      const script = "scripts/maintenance/generate-sitemap-dates.ts";
+      const errors = producerEdges([
+        { id: "sitemap-dates", script, phase, dependsOn: [...dependsOn], outputPaths: [] },
+        { script: "leaf.json", id: catalog, phase: 0, outputPaths: ["shared/data/stablecoins/coins.generated.json"] },
+        { script: "leaf.json", id: projection, phase: 1, dependsOn: [catalog], outputPaths: ["src/generated/stablecoin-static-data.ts"] },
+      ], () => 'import "@shared/data/stablecoins/coins.generated.json"; import "@/generated/stablecoin-static-data";');
+      expect(errors).toHaveLength(failures);
+      expect(errors.join()).toMatch(/sitemap-dates phase .*generate-sitemap-dates.* -> .* phase [01]/);
+    },
+  );
+});
+
+describe("stablecoin artifact bootstrap", () => {
+  it("skips unchanged trees and rebuilds for source edits/deletions and missing/corrupt outputs", async () => {
+    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
+    try {
+      const inputs = join(root, "inputs");
+      const outputs = join(root, "outputs");
+      mkdirSync(inputs);
+      mkdirSync(outputs);
+      const source = join(inputs, "coin.json");
+      const detail = join(outputs, "coin.generated.json");
+      writeFileSync(source, "original");
+      writeFileSync(detail, "stale");
+      // Rewriting existing details does not update the containing directory's mtime.
+      utimesSync(outputs, new Date(0), new Date(0));
+      const build = vi.fn(() => {
+        writeFileSync(detail, existsSync(source) ? readFileSync(source) : "removed");
+      });
+      const refresh = () => refreshArtifactsIfChanged({
+        inputPaths: [inputs], artifactPaths: [outputs], cachePath: join(root, "cache/fresh.stamp"), build,
+      });
+
+      await refresh();
+      await refresh();
+      expect(build).toHaveBeenCalledTimes(1);
+
+      writeFileSync(source, "edited");
+      await refresh();
+      expect(readFileSync(detail, "utf8")).toBe("edited");
+      rmSync(source);
+      await refresh();
+      expect(readFileSync(detail, "utf8")).toBe("removed");
+      rmSync(detail);
+      await refresh();
+      expect(existsSync(detail)).toBe(true);
+
+      const previous = statSync(detail);
+      writeFileSync(detail, "corrupt");
+      utimesSync(detail, previous.atime, previous.mtime);
+      await refresh();
+      await refresh();
+      expect(readFileSync(detail, "utf8")).toBe("removed");
+      expect(build).toHaveBeenCalledTimes(5);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("does not cache a failed build", async () => {
+    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
+    try {
+      const cachePath = join(root, "fresh.stamp");
+      await expect(refreshArtifactsIfChanged({
+        inputPaths: [], artifactPaths: [join(root, "missing.json")], cachePath,
+        build: () => { throw new Error("invalid source"); },
+      })).rejects.toThrow("invalid source");
+      expect(existsSync(cachePath)).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("admits one bootstrap at a time and lets the waiter observe the winner's output", async () => {
+    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
+    try {
+      const inputs = join(root, "inputs");
+      const output = join(root, "out.json");
+      mkdirSync(inputs);
+      writeFileSync(join(inputs, "coin.json"), "source");
+      let active = 0;
+      let maxActive = 0;
+      const build = vi.fn(async () => {
+        active += 1;
+        maxActive = Math.max(maxActive, active);
+        await new Promise((resolveBuild) => setTimeout(resolveBuild, 120));
+        writeFileSync(output, "built");
+        active -= 1;
+      });
+      const refresh = () => refreshArtifactsIfChanged({
+        inputPaths: [inputs], artifactPaths: [output], cachePath: join(root, "cache/fresh.stamp"), build,
+      });
+      await Promise.all([refresh(), refresh()]);
+      expect(build).toHaveBeenCalledTimes(1);
+      expect(maxActive).toBe(1);
+      expect(existsSync(join(root, "cache/fresh.stamp.lock"))).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("releases the lock after a failed build and rejects inputs that change during the build", async () => {
+    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
+    try {
+      const inputs = join(root, "inputs");
+      const source = join(inputs, "coin.json");
+      const cachePath = join(root, "cache/fresh.stamp");
+      mkdirSync(inputs);
+      writeFileSync(source, "source");
+      await expect(refreshArtifactsIfChanged({
+        inputPaths: [inputs], artifactPaths: [], cachePath, build: () => { throw new Error("invalid source"); },
+      })).rejects.toThrow("invalid source");
+      expect(existsSync(`${cachePath}.lock`)).toBe(false);
+      await expect(refreshArtifactsIfChanged({
+        inputPaths: [inputs], artifactPaths: [], cachePath,
+        build: () => { writeFileSync(source, "edited while building, longer"); },
+      })).rejects.toThrow(/inputs changed during/);
+      expect(existsSync(cachePath)).toBe(false);
+      expect(existsSync(`${cachePath}.lock`)).toBe(false);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+
+  it("times out on a held lock without stealing it", async () => {
+    vi.useFakeTimers();
+    const root = mkdtempSync(join(tmpdir(), "pharos-artifact-freshness-"));
+    try {
+      const cachePath = join(root, "cache/fresh.stamp");
+      mkdirSync(`${cachePath}.lock`, { recursive: true });
+      const build = vi.fn();
+      const pending = refreshArtifactsIfChanged({ inputPaths: [], artifactPaths: [], cachePath, build });
+      const assertion = expect(pending).rejects.toThrow(/Timed out/);
+      await vi.advanceTimersByTimeAsync(61_000);
+      await assertion;
+      expect(build).not.toHaveBeenCalled();
+      expect(existsSync(`${cachePath}.lock`)).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+it("rejects bootstrap/cache repairs of a stale committed manifest, including staged repairs", () => {
+  const cwd = mkdtempSync(join(tmpdir(), "bootstrap-tracked-"));
+  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" });
+  const write = (path: string, text: string) => {
+    mkdirSync(dirname(join(cwd, path)), { recursive: true });
+    writeFileSync(join(cwd, path), text);
+  };
+  const output = "shared/data/safety-score-v9/evaluation-build-manifest-v1.ts";
+  const generate = () => renderV9EvaluationBuildManifest(buildV9EvaluationBuildManifest(cwd));
+  try {
+    git("init");
+    git("config", "user.email", "fixture@example.invalid");
+    git("config", "user.name", "Fixture");
+    git("config", "core.hooksPath", "/dev/null");
+    write(".gitignore", "src/generated/\n");
+    // JSON data members hash their canonical parse, so fixtures must be valid JSON.
+    for (const source of V9_EVALUATION_BUILD_SOURCE_PATHS) write(source, source.endsWith(".json") ? `${JSON.stringify({ source })}\n` : `${source}\n`);
+    write(output, generate());
+    git("add", ".");
+    git("commit", "-qm", "Fresh outputs");
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).not.toThrow();
+
+    write("shared/lib/math.ts", "changed scoring math\n");
+    git("add", "shared/lib/math.ts");
+    git("commit", "-qm", "Source-only change");
+    const repaired = generate();
+    write(output, repaired); // The bootstrap repairs this before --check runs.
+    write("src/generated/stablecoin-detail-snapshots/fixture.json", "ignored output\n");
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
+    git("checkout", "--", output);
+    write(output, repaired); // A restore-only consumer receives those same cache bytes.
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
+    git("add", output);
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
+    git("commit", "-qm", "Commit regenerated output");
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).not.toThrow();
+
+    const capture = "shared/data/safety-score-v9/mechanism-measurements/nested/fixture.summary.json";
+    write(capture, "{}\n");
+    git("add", capture);
+    expect(selectChangedGeneratedArtifactIds(collectStagedFiles({ cwd }))).toContain("safety-score-v9-evaluation-build");
+    git("commit", "-qm", "Capture selection fixture");
+    for (const source of [capture, "shared/lib/math.ts"]) {
+      git("rm", source);
+      expect(collectStagedFiles({ cwd })).toContain(source);
+      expect(selectChangedGeneratedArtifactIds(collectStagedFiles({ cwd }))).toContain("safety-score-v9-evaluation-build");
+      git("commit", "-qm", "Deleted input selection");
+    }
+    rmSync(join(cwd, output));
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
+    git("add", "-u", output);
+    git("commit", "-qm", "Delete generated manifest");
+    write(output, repaired); // Bootstrap recreates the now-untracked output.
+    expect(git("diff", "HEAD", "--name-only")).toBe("");
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).toThrow(output);
+    git("add", output);
+    git("commit", "-qm", "Restore manifest enrollment");
+    expect(() => assertBootstrapTrackedOutputsUnchanged(cwd)).not.toThrow();
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+});
+
+function withRoot(run: (root: string) => void) {
+  const root = mkdtempSync(join(tmpdir(), "pharos-atomic-write-"));
+  try { run(root); } finally { rmSync(root, { recursive: true, force: true }); }
+}
+
+describe("atomic artifact write", () => {
+  it("replaces the destination with complete bytes and leaves no temporary", () => {
+    withRoot((root) => {
+      const destination = join(root, "coin.generated.json");
+      writeFileSync(destination, "old");
+      atomicWriteFileSync(destination, '{"complete":true}\n');
+      expect(readFileSync(destination, "utf8")).toBe('{"complete":true}\n');
+      expect(readdirSync(root)).toEqual(["coin.generated.json"]);
+    });
+  });
+
+  it("preserves the destination, cleans only its temporary and keeps the original error when rename fails", () => {
+    withRoot((root) => {
+      // A directory occupies the destination path, so rename fails after the write succeeds.
+      const destination = join(root, "occupied");
+      mkdirSync(destination);
+      writeFileSync(join(root, "unrelated.tmp"), "keep");
+      expect(() => atomicWriteFileSync(destination, "new")).toThrow();
+      expect(readdirSync(root).sort()).toEqual(["occupied", "unrelated.tmp"]);
+    });
+  });
+
+  it("keeps the original error when the temporary cannot be written", () => {
+    withRoot((root) => {
+      expect(() => atomicWriteFileSync(join(root, "missing-dir", "x.json"), "new")).toThrow(/ENOENT/);
     });
   });
 });

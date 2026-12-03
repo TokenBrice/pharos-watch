@@ -1,16 +1,24 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "@shared/lib/curve-pool-configs";
-import { fetchCurveOnchainPrices } from "../curve-onchain";
+import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../curve-onchain";
 import { configuredPrimaryUpstreamKeys } from "../../cron/dex-liquidity/price-lineage";
 import curveExpandedPostA19 from "@shared/lib/__tests__/fixtures/curve-expanded-post-a19.json";
+import {
+  fetchEvmBlockNumber,
+  fetchEvmBlockTimestamp,
+  fetchEvmCallHexAtBlock,
+  fetchEvmRpcBatch,
+  fetchEvmUint256AtBlock,
+} from "../evm-rpc";
 
 vi.mock("../evm-rpc", () => ({
   fetchEvmBlockNumber: vi.fn(),
   fetchEvmBlockTimestamp: vi.fn(),
   fetchEvmCallHexAtBlock: vi.fn(),
   fetchEvmRpcBatch: vi.fn(),
+  fetchEvmUint256AtBlock: vi.fn(),
 }));
-import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fetchEvmRpcBatch } from "../evm-rpc";
+
 const mockEvmCall = vi.mocked(fetchEvmCallHexAtBlock);
 const mockRpcBatch = vi.mocked(fetchEvmRpcBatch);
 const mockBlockNumber = vi.mocked(fetchEvmBlockNumber);
@@ -33,18 +41,18 @@ const makeCurveConfig = (overrides: Partial<CurvePoolConfig> = {}): CurvePoolCon
   chain: "ethereum", terminalQuoteAsset: "USDC", ...overrides,
 });
 
-beforeEach(() => {
-  vi.useFakeTimers({ toFake: ["Date"] });
-  vi.setSystemTime(NOW);
-  mockBlockNumber.mockResolvedValue(FRESH_BLOCK_NUMBER);
-  mockBlockTimestamp.mockResolvedValue(FRESH_BLOCK_TIMESTAMP);
-});
-afterEach(() => {
-  vi.clearAllMocks();
-  vi.useRealTimers();
-});
-
 describe("fetchCurveOnchainPrices", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(NOW);
+    mockBlockNumber.mockResolvedValue(FRESH_BLOCK_NUMBER);
+    mockBlockTimestamp.mockResolvedValue(FRESH_BLOCK_TIMESTAMP);
+  });
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.useRealTimers();
+  });
+
   it("preserves all post-A19 RPC calldata, pinned blocks and route clocks", async () => {
     const baselineRoutes: CurvePoolConfig[] = (curveExpandedPostA19.routes as Omit<CurvePoolConfig, "terminalQuoteAsset">[])
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
@@ -394,5 +402,49 @@ describe("fetchCurveOnchainPrices", () => {
     expect(outcome.kind).toBe("upstream-error");
     expect(outcome.value.prices.size).toBe(0);
     expect(mockEvmCall).not.toHaveBeenCalled();
+  });
+});
+
+describe("fetchCurveOracleEma", () => {
+  beforeEach(() => {
+    vi.mocked(fetchEvmBlockNumber).mockReset();
+    vi.mocked(fetchEvmBlockTimestamp).mockReset();
+    vi.mocked(fetchEvmUint256AtBlock).mockReset();
+  });
+
+  it("returns price + block metadata when all calls succeed", async () => {
+    vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
+    vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(1_700_000_000);
+    vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(BigInt(1) * BigInt(1e18));
+    const result = await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map());
+    expect(result).toEqual({ price: 1, blockNumber: 200, blockTimestamp: 1_700_000_000 });
+  });
+
+  it("rejects the exact EMA bounds and missing RPC values", async () => {
+    vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
+    for (const [raw, timestamp] of [
+      [10n * 10n ** 18n, 1_700_000_000],
+      [0n, 1_700_000_000],
+      [null, 1_700_000_000],
+      [10n ** 18n, null],
+    ] as const) {
+      vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(raw);
+      vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(timestamp);
+      expect(await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map())).toBeNull();
+    }
+  });
+
+  it("accepts an EMA price just below the upper bound", async () => {
+    vi.mocked(fetchEvmBlockNumber).mockResolvedValue(200);
+    vi.mocked(fetchEvmBlockTimestamp).mockResolvedValue(1_700_000_000);
+    vi.mocked(fetchEvmUint256AtBlock).mockResolvedValue(9_999_000_000_000_000_000n);
+    const result = await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map());
+    expect(result).toEqual({ price: 9.999, blockNumber: 200, blockTimestamp: 1_700_000_000 });
+  });
+
+  it("returns null when block number unavailable", async () => {
+    vi.mocked(fetchEvmBlockNumber).mockResolvedValue(null);
+    const result = await fetchCurveOracleEma("ethereum", "0xaa", "0xbb", new Map());
+    expect(result).toBeNull();
   });
 });

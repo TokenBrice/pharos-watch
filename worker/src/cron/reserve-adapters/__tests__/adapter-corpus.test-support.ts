@@ -215,6 +215,293 @@ const MEGAUSD_ONCHAIN_NETWORK: AdapterNetworkSpec = {
   },
 };
 
+const WHITELABEL_ENDPOINT = "https://whitelabel.ethena.fi/api/transparency";
+const USDTB_ENDPOINT = "https://usdtb.money/api/transparency/backing-and-supply/current";
+const WHITELABEL_CAPTURE = {
+  data: [{
+    stablecoin: "suiUSDe",
+    totalSupply: 100,
+    totalBacking: 100,
+    collateralizationRatio: 1,
+    lastUpdated: 1_757_000_000_000,
+    custodians: [
+      { network: "sui", address: "0x1620", asset: "USDC", amount: 20 },
+      { network: "ethereum", address: "0x79f876", asset: "USDe", amount: 80 },
+    ],
+  }],
+};
+const USDTB_CAPTURE = {
+  assetsInMotion: 10,
+  backingAssets: { BUIDL: [{ amount: 90 }] },
+  lastUpdatedAt: "1757000000000",
+  supply: 100,
+};
+
+// Trimmed happy-path fixtures from the six adapter tests (not new live captures).
+// Each drift removes a denominator field while leaving plausible holdings intact.
+const ETHENA_ENDPOINT = "https://app.ethena.fi/api/positions/current/collateral";
+const ETHENA_STATUS_ENDPOINT = "https://app.ethena.fi/api/collateralization/status";
+const SKY_ENDPOINT = "https://info-sky.blockanalitica.com/groups/?days_ago=1&order=-debt";
+const FALCON_ENDPOINT = "https://api.falcon.finance/api/v1/transparency";
+const JUPUSD_ENDPOINT = "https://api.jupusd.money/api/data";
+const ETHENA_FIXTURE = {
+  totalBackingAssetsInUsd: 100,
+  collateral: [
+    { asset: "Liquid Cash", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 35 },
+    { asset: "BTC", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 20 },
+    { asset: "ETH", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 45 },
+  ],
+};
+// The second issuer surface the adapter reconciles the positions total against.
+const ETHENA_STATUS_FIXTURE = {
+  timestamp: "2025-09-04T15:33:20.000000Z",
+  totalBackingAssetsInUsd: 100,
+};
+const SKY_FIXTURE = {
+  count: 2,
+  results: [
+    { group: "stablecoins", group_name: "Stablecoins", debt: "400", collateral: "400", datetime: "1757000000000" },
+    { group: "spark", group_name: "Spark", debt: "300", collateral: "300", datetime: "1757000000000" },
+  ],
+};
+const FALCON_FIXTURE = {
+  snapshot_date: 1_757_000_000,
+  tvl: "95",
+  usdf: {
+    supply: "100",
+    insurance_fund: "5",
+    breakdown: { assets: [{ label: "USDC", ceffu: "30" }, { label: "BTC", multisig: "65" }] },
+  },
+};
+const JUPUSD_FIXTURE = {
+  totalSupply: "100000000",
+  holdings: [
+    { name: "USDC", amount: "60000000", decimals: 6, type: "program" },
+    { name: "USDtb", amount: "40000000", decimals: 6, type: "anchorage" },
+  ],
+};
+const JUPUSD_AUXILIARY = {
+  "https://api.jupusd.money/api/snapshots": { snapshots: [{ timestamp: 1_757_000_000 }] },
+  "https://api.jupusd.money/api/oracle": { ripcord: false },
+};
+const abiWord = (value: bigint) => value.toString(16).padStart(64, "0");
+const ETHENA_RPC = {
+  "0x0fd761e0": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
+  "0xa7c1abe0": `0x${abiWord(200_000_000n * 10n ** 18n)}${abiWord(10_000_000n * 10n ** 18n)}`,
+  "0xfe136c4e": `0x${abiWord(0n)}${abiWord(1n)}${abiWord(200_000_000n * 10n ** 18n)}${abiWord(10_000_000n * 10n ** 18n)}`,
+  "balanceOf(address)": 1_000_000_000n,
+};
+const SKY_RPC = {
+  "0x7bd2bea7": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "0xcccef9e2": "0x37305b1cd40574e4c5ce33f8e8306be057fd7341",
+  "balanceOf(address)": 123_456_000000n,
+};
+
+const SINGLE_ASSET_ENDPOINT = "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json";
+// Full issuer capture: ETH/Base/ARC inventory deliberately does not establish
+// the catalog's Ethereum/Base/Solana perimeter or a reserve-accounting clock.
+const SINGLE_ASSET_FIXTURE = QCAD_BALANCES_CAPTURE;
+
+const BTCFI_MARKET_ENDPOINT = "https://www.btcfi.one/api/getBtcfiMarket?isTestnet=false";
+const BTCFI_HANDLERS_ENDPOINT = "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false";
+
+// Trimmed happy path from usdd-data-platform.test.ts (USDD data-platform capture
+// values). The coin's real config is the chain=tron feed, so the replay also
+// answers the same-run TronGrid PSM probe from the adapter test's pinned words.
+const USDD_LATEST_ENDPOINT = "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron";
+const USDD_TRON_GRID_ENDPOINT = "https://api.trongrid.io/wallet/triggerconstantcontract";
+const USDD_NOW_SEC = 1_774_281_600 + 3_600;
+const USDD_HISTORY_ENDPOINT = "https://app-api.usdd.io/data-platform/collateral-history?chain=tron"
+  + `&startTime=${USDD_NOW_SEC * 1000 - 86_400_000}&endTime=${USDD_NOW_SEC * 1000}`;
+const USDD_TOTALS = { totalCollateralValue: 1_031_304_586.32, totalSupplyValue: 700_123_456.78 };
+const USDD_ADDITIONAL_FEEDS = {
+  "https://app-api.usdd.io/data-platform/latest-collateral?chain=eth":
+    { code: 0, data: { items: [], totalCollateralValue: 0, totalSupplyValue: 0 } },
+  "https://app-api.usdd.io/data-platform/latest-collateral?chain=bsc":
+    { code: 0, data: { items: [], totalCollateralValue: 0, totalSupplyValue: 0 } },
+};
+const USDD_LATEST_ITEMS = [
+  { vaultType: "TRX-A", lockedValue: 201_173_223.24 },
+  { vaultType: "TRX-B", lockedValue: 100_178_816.93 },
+  { vaultType: "TRX-C", lockedValue: 108_374_409.0 },
+  { vaultType: "USDT-A", lockedValue: 672_966.59 },
+  { vaultType: "STRX-A", lockedValue: 18_896_312.13 },
+  { vaultType: "PSM-USDT-A", lockedValue: 82_309_862.43 },
+  { vaultType: "SA001-A", lockedValue: 519_698_996.0 },
+];
+const USDD_PSM_GEM_JOIN_WORD = "000000000000000000000000b50eb419ebeba06c80df5e9aaec494cef4297879";
+const USDD_PSM_USDD_WORD = "000000000000000000000000e91a7411e56ce79e83570570f49b9fc35b7727c5";
+const USDD_PSM_WORDS: Record<string, string> = {
+  "gemJoin()": USDD_PSM_GEM_JOIN_WORD,
+  "usdd()": USDD_PSM_USDD_WORD,
+  "buyEnabled()": abiWord(1n),
+  "tout()": abiWord(0n),
+  "balanceOf(address)": abiWord(33_195_883_987_282n),
+};
+const respondToUsddTronGrid = async (request: Request) => {
+  const body = await request.clone().json() as { function_selector?: string };
+  const word = USDD_PSM_WORDS[body.function_selector ?? ""];
+  return word == null
+    ? { result: { result: false } }
+    : { result: { result: true }, constant_result: [word] };
+};
+
+const MAKINA_ALLOCATIONS_DRIFTED = structuredClone(MAKINA_ALLOCATIONS_FIXTURE);
+delete MAKINA_ALLOCATIONS_DRIFTED.data.positions[0].updated_at;
+
+// Trimmed happy-path fixture from reservoir.test.ts plus the same-run PSM
+// reads (underlying()/underlyingBalance()/paused() at the reviewed PSM).
+const RESERVOIR_ENDPOINT = "https://fireworks-git-master-fortunafi.vercel.app/api/reserves/raw";
+const RESERVOIR_CAPTURE = {
+  assets: [
+    { label: "Dolomite - USD1", totalBalanceValue: "30" },
+    { label: "Morpho - Sentora PYUSD Main V2", totalBalanceValue: "30" },
+    { label: "USDC", totalBalanceValue: "40" },
+  ],
+  liabilities: [],
+  totalAssets: "100",
+  totalLiabilities: "95",
+  equity: "5",
+};
+const RESERVOIR_RPC: Record<string, AdapterRpcValue> = {
+  "0x4809010926aec940b550d34a46a52739f996d75d:0x6f307dc3": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+  "0x4809010926aec940b550d34a46a52739f996d75d:0x59356c5c": 4_000000n,
+  "0x4809010926aec940b550d34a46a52739f996d75d:0x5c975abb": false,
+};
+
+// Trimmed happy path from resupply-pairs.test.ts replayed against the coin's
+// real 11-pair catalog config; every pair's collateral vault is answered
+// synthetically with asset() round-tripping to the reviewed underlying.
+const RESUPPLY_HANDLER = "0x5eeb063d0abefbbc78f576e28d762a16b637a025";
+const RESUPPLY_CRVUSD = "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e";
+const RESUPPLY_FRXUSD = "0xcacd6fd266af91b8aed52accc382b4e165586e29";
+const resupplyCorpusRpc = (mismatchedVault = false): Record<string, AdapterRpcValue> => {
+  const rpc: Record<string, AdapterRpcValue> = {
+    [`${RESUPPLY_HANDLER}:0x901654fc`]: true,
+    [`${RESUPPLY_HANDLER}:0x0e3d9f3c`]: 985_000_000_000_000_000n,
+    [`${RESUPPLY_HANDLER}:0xc6af1dda`]: 970_000_000_000_000_000n,
+    [`${RESUPPLY_HANDLER}:0x43bad45b`]: 0n,
+    [`${RESUPPLY_CRVUSD}:0x313ce567`]: 18n,
+    [`${RESUPPLY_FRXUSD}:0x313ce567`]: 18n,
+  };
+  const { config } = resolveAdapterCoin("resupply-pairs", "reusd-resupply");
+  const pairs = parseLiveReserveAdapterParams("resupply-pairs", config.params).pairs ?? [];
+  pairs.forEach((pair, index) => {
+    const underlying = pair.key.startsWith("PAIR_CURVELEND") ? RESUPPLY_CRVUSD : RESUPPLY_FRXUSD;
+    const collateral = `0x${(index + 1).toString(16).padStart(40, "0")}`;
+    const borrow = BigInt(index + 1) * 10n ** 23n;
+    const shares = 10n ** 24n;
+    rpc[`${pair.address}:0x6f307dc3`] = underlying;
+    rpc[`${pair.address}:0xd8dfeb45`] = collateral;
+    rpc[`${pair.address}:0xcdd72d52`] =
+      `0x${abiWord(0n)}${abiWord(borrow)}${abiWord(borrow)}${abiWord(shares)}`;
+    rpc[`${collateral}:0x07a2d13a`] = borrow;
+    rpc[`${collateral}:0x38d52e0f`] = mismatchedVault && index === 0 ? RESUPPLY_FRXUSD : underlying;
+  });
+  return rpc;
+};
+
+// Trimmed happy path from river-protocol-info.test.ts: the protocol-info JSON
+// payload plus same-run Satoshi app and branch reads for every pinned chain.
+const RIVER_ENDPOINT = "https://api.riverai.inc/protocol-info";
+const RIVER_CAPTURE = {
+  tvl: 250_000_000,
+  circulatingSupply: 159_000_000,
+  tvlData: [{ timestamp: 1_776_290_400, value: 250_000_000 }],
+  circulatingData: [{ timestamp: 1_776_290_400, value: 159_000_000 }],
+};
+const RIVER_APP_BY_CHAIN: Record<string, string> = {
+  ethereum: "0xb8374e4dff99202292da2fe34425e1de665b67e6",
+  arbitrum: "0x07bbc5a83b83a5c440d1caedbf1081426d0aa4ec",
+  base: "0x9a3c724ee9603a7550499be73dc743b371811dd3",
+  bsc: "0x07bbc5a83b83a5c440d1caedbf1081426d0aa4ec",
+};
+const riverCorpusRpc = (): Record<string, AdapterRpcValue> => {
+  const { coin } = resolveAdapterCoin("river-protocol-info", "satusd-river");
+  const rpc: Record<string, AdapterRpcValue> = {};
+  Object.entries(RIVER_APP_BY_CHAIN).forEach(([chain, app], index) => {
+    const satUsd = coin.contracts?.find((contract) => contract.chain === chain)?.address.toLowerCase() ?? "";
+    const manager = `0x${(index + 1).toString(16).padStart(40, "0")}`;
+    const debt = (chain === "ethereum" ? 100_000n : 50_000n) * 10n ** 18n;
+    rpc[`${app}:0xf8d89898`] = satUsd;
+    rpc[`${app}:0x716c53c2`] = `0x${abiWord(10n ** 18n)}${abiWord(debt)}`;
+    rpc[`${app}:0xb620115d`] = 3n * 10n ** 18n;
+    rpc[`${app}:0x679df0d9`] = 1n;
+    rpc[`${app}:0x3b707478`] = ({ data }) => (Number(BigInt(`0x${data.slice(10)}`)) === 0 ? manager : null);
+    rpc[`${manager}:0xf8d89898`] = satUsd;
+    rpc[`${manager}:0xc52861f2`] = 10n ** 18n / 200n;
+    rpc[`${manager}:0x794e5724`] = 11n * 10n ** 17n;
+    rpc[`${manager}:0x9484fb8e`] = false;
+  });
+  return rpc;
+};
+
+// Reviewed Ethereum block 26088429 (2026-09-30), using the same raw six-decimal
+// observations as theo-thusd-redemption.test.ts. The allowance-limited float is
+// min(360760.446791, 200400) USDC + min(20000, 400300) USDT = 220400 USD;
+// the positive 200000 thUSD per-block cap is throughput context, not a float cap.
+const THEO_MINTER = "0x2d99ac801dc0edadd53f5688fef2317932e8696e";
+const THEO_THUSD = "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3";
+const THEO_CASH_WALLET = "0xec417ccb6dd26868cca993a92f37217b1d4b3c2f";
+const THEO_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
+const THEO_USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+const THEO_BLOCK = { number: 26_088_429, timestamp: 1_790_748_096 };
+function contractReads(address: string, methods: Record<string, AdapterRpcValue>) {
+  return Object.fromEntries(Object.entries(methods).map(([method, value]) => [`${address}:${method}`, value]));
+}
+
+const THEO_RPC = {
+  ...contractReads(THEO_MINTER, {
+    "thusd()": THEO_THUSD,
+    "redeemDestination()": THEO_CASH_WALLET,
+    "paused()": false,
+    "maxRedeemPerBlock()": 200_000_000000n,
+    "redeemedPerBlock(uint256)": 0n,
+    "redeemFeeBps()": 5n,
+    "MAX_FEE_BPS()": 10n,
+    "supportedAssets(address)": true,
+  }),
+  ...contractReads(THEO_THUSD, {
+    "decimals()": 6n,
+    "totalSupply()": 132_370_676_056526n,
+  }),
+  ...contractReads(THEO_USDC, {
+    "decimals()": 6n,
+    "balanceOf(address)": 360_760_446791n,
+    "allowance(address,address)": 200_400_000000n,
+  }),
+  ...contractReads(THEO_USDT, {
+    "decimals()": 6n,
+    "balanceOf(address)": 20_000_000000n,
+    "allowance(address,address)": 400_300_000000n,
+  }),
+};
+
+// Captured 2026-12-02 at one block per chain (Ethereum 26544636, Optimism
+// 160321100, Arbitrum 529547854): every Alchemist, VaultV2 and strategy read
+// the adapter makes, plus each chain's own block header.
+export { ALCHEMIX_MYT_CAPTURE };
+export function alchemixMytNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
+  const rpc: Record<string, AdapterRpcValue> = {};
+  for (const [chain, capture] of Object.entries(ALCHEMIX_MYT_CAPTURE.chains)) {
+    rpc[`${chain}:eth_getBlockByNumber`] = capture.block;
+    for (const [call, answer] of Object.entries(capture.calls)) rpc[`${chain}:${call}`] = answer;
+  }
+  return { rpc: { ...rpc, ...overrides } };
+}
+const ALCHEMIX_MYT_SIUSD_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef";
+
+// Captured 2026-10-02 from the issuer token-backing API; apart from the capture
+// stamp, copied unchanged from agents/2026-10-01-curation-pass/nr/scratch/usdv-solomon-v2/live-probe-validated.json.
+// Use an explicit HTTP envelope because the issuer's own `status` field would
+// otherwise be interpreted as the harness response status.
+const SOLOMON_CHANCERY_ENDPOINT = "https://data.solomonlabs.io/api/solomon-protocol/token-backing";
+
+const FRNT_LEDGERLENS_CAPTURE = JSON.parse(
+  readFileSync(new URL("./fixtures/frnt-ledgerlens.txt", import.meta.url), "utf8")
+    .replace(/<!--[^]*?-->\s*/g, ""),
+);
+
 export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
   "spark-usdc-v1-inventory": replayCase(
     "susdc-spark-v1",
@@ -292,486 +579,193 @@ export const CORPUS_CASES: Record<string, AdapterCorpusCase> = {
       ...megausdConfig, params: { ...megausdConfig.params, rosterReviewedAt: "2026-10-29T18:25:11Z" },
     } } },
   ),
-};
-
-const WHITELABEL_ENDPOINT = "https://whitelabel.ethena.fi/api/transparency";
-const USDTB_ENDPOINT = "https://usdtb.money/api/transparency/backing-and-supply/current";
-const WHITELABEL_CAPTURE = {
-  data: [{
-    stablecoin: "suiUSDe",
-    totalSupply: 100,
-    totalBacking: 100,
-    collateralizationRatio: 1,
-    lastUpdated: 1_757_000_000_000,
-    custodians: [
-      { network: "sui", address: "0x1620", asset: "USDC", amount: 20 },
-      { network: "ethereum", address: "0x79f876", asset: "USDe", amount: 80 },
-    ],
-  }],
-};
-const USDTB_CAPTURE = {
-  assetsInMotion: 10,
-  backingAssets: { BUIDL: [{ amount: 90 }] },
-  lastUpdatedAt: "1757000000000",
-  supply: 100,
-};
-
-CORPUS_CASES["ethena-whitelabel"] = jsonReplay(
-  "suiusde-sui",
-  WHITELABEL_ENDPOINT,
-  WHITELABEL_CAPTURE,
-  "the stablecoin row renames totalSupply",
-  {
-    data: [{ ...WHITELABEL_CAPTURE.data[0], totalSupply: undefined, supply: 100 }],
-  },
-  { nowSec: 1_757_003_600 },
-);
-
-CORPUS_CASES["usdtb-transparency"] = jsonReplay(
-  "usdtb-ethena",
-  USDTB_ENDPOINT,
-  USDTB_CAPTURE,
-  "the BUIDL backing key is renamed upstream",
-  { ...USDTB_CAPTURE, backingAssets: { BUIDLX: [{ amount: 90 }] } },
-  { nowSec: 1_757_003_600, outcome: "degraded" },
-);
-
-// Trimmed happy-path fixtures from the six adapter tests (not new live captures).
-// Each drift removes a denominator field while leaving plausible holdings intact.
-const ETHENA_ENDPOINT = "https://app.ethena.fi/api/positions/current/collateral";
-const ETHENA_STATUS_ENDPOINT = "https://app.ethena.fi/api/collateralization/status";
-const SKY_ENDPOINT = "https://info-sky.blockanalitica.com/groups/?days_ago=1&order=-debt";
-const FALCON_ENDPOINT = "https://api.falcon.finance/api/v1/transparency";
-const JUPUSD_ENDPOINT = "https://api.jupusd.money/api/data";
-const ETHENA_FIXTURE = {
-  totalBackingAssetsInUsd: 100,
-  collateral: [
-    { asset: "Liquid Cash", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 35 },
-    { asset: "BTC", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 20 },
-    { asset: "ETH", exchange: "Binance", timestamp: 1_757_000_000, usdAmount: 45 },
-  ],
-};
-// The second issuer surface the adapter reconciles the positions total against.
-const ETHENA_STATUS_FIXTURE = {
-  timestamp: "2025-09-04T15:33:20.000000Z",
-  totalBackingAssetsInUsd: 100,
-};
-const SKY_FIXTURE = {
-  count: 2,
-  results: [
-    { group: "stablecoins", group_name: "Stablecoins", debt: "400", collateral: "400", datetime: "1757000000000" },
-    { group: "spark", group_name: "Spark", debt: "300", collateral: "300", datetime: "1757000000000" },
-  ],
-};
-const FALCON_FIXTURE = {
-  snapshot_date: 1_757_000_000,
-  tvl: "95",
-  usdf: {
-    supply: "100",
-    insurance_fund: "5",
-    breakdown: { assets: [{ label: "USDC", ceffu: "30" }, { label: "BTC", multisig: "65" }] },
-  },
-};
-const JUPUSD_FIXTURE = {
-  totalSupply: "100000000",
-  holdings: [
-    { name: "USDC", amount: "60000000", decimals: 6, type: "program" },
-    { name: "USDtb", amount: "40000000", decimals: 6, type: "anchorage" },
-  ],
-};
-const JUPUSD_AUXILIARY = {
-  "https://api.jupusd.money/api/snapshots": { snapshots: [{ timestamp: 1_757_000_000 }] },
-  "https://api.jupusd.money/api/oracle": { ripcord: false },
-};
-const abiWord = (value: bigint) => value.toString(16).padStart(64, "0");
-const ETHENA_RPC = {
-  "0x0fd761e0": "0x4c9edd5852cd905f086c759e8383e09bff1e68b3",
-  "0xa7c1abe0": `0x${abiWord(200_000_000n * 10n ** 18n)}${abiWord(10_000_000n * 10n ** 18n)}`,
-  "0xfe136c4e": `0x${abiWord(0n)}${abiWord(1n)}${abiWord(200_000_000n * 10n ** 18n)}${abiWord(10_000_000n * 10n ** 18n)}`,
-  "balanceOf(address)": 1_000_000_000n,
-};
-const SKY_RPC = {
-  "0x7bd2bea7": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-  "0xcccef9e2": "0x37305b1cd40574e4c5ce33f8e8306be057fd7341",
-  "balanceOf(address)": 123_456_000000n,
-};
-
-CORPUS_CASES.ethena = jsonReplay(
-  "usde-ethena",
-  ETHENA_ENDPOINT,
-  ETHENA_FIXTURE,
-  "totalBackingAssetsInUsd is dropped",
-  { ...ETHENA_FIXTURE, totalBackingAssetsInUsd: undefined },
-  { nowSec: 1_757_003_600, shared: { rpc: ETHENA_RPC, json: { [ETHENA_STATUS_ENDPOINT]: ETHENA_STATUS_FIXTURE } } },
-);
-CORPUS_CASES["sky-makercore"] = jsonReplay(
-  "usds-sky",
-  SKY_ENDPOINT,
-  SKY_FIXTURE,
-  "stablecoins.collateral is dropped",
-  {
-    ...SKY_FIXTURE,
-    results: [{ ...SKY_FIXTURE.results[0], collateral: undefined }, SKY_FIXTURE.results[1]],
-  },
-  { nowSec: 1_757_003_600, shared: { rpc: SKY_RPC } },
-);
-CORPUS_CASES.falcon = jsonReplay(
-  "usdf-falcon",
-  FALCON_ENDPOINT,
-  FALCON_FIXTURE,
-  "usdf.supply is dropped",
-  { ...FALCON_FIXTURE, usdf: { ...FALCON_FIXTURE.usdf, supply: undefined } },
-  { nowSec: 1_757_003_600 },
-);
-CORPUS_CASES.jupusd = jsonReplay(
-  "jupusd-jupiter",
-  JUPUSD_ENDPOINT,
-  JUPUSD_FIXTURE,
-  "totalSupply is dropped",
-  { ...JUPUSD_FIXTURE, totalSupply: undefined },
-  { nowSec: 1_757_003_600, shared: { json: { ...JUPUSD_AUXILIARY } } },
-);
-
-const SINGLE_ASSET_ENDPOINT = "https://api.sdc.stablecorp.ca/reports/balances?type=unformatted_json";
-// Full issuer capture: ETH/Base/ARC inventory deliberately does not establish
-// the catalog's Ethereum/Base/Solana perimeter or a reserve-accounting clock.
-const SINGLE_ASSET_FIXTURE = QCAD_BALANCES_CAPTURE;
-CORPUS_CASES["single-asset"] = jsonReplay(
-  "qcad-stablecorp",
-  SINGLE_ASSET_ENDPOINT,
-  SINGLE_ASSET_FIXTURE,
-  "a native liability component identity is absent",
-  {
-    ...SINGLE_ASSET_FIXTURE,
-    chains: SINGLE_ASSET_FIXTURE.chains.map(({ chain: _chain, ...row }) => row),
-  },
-  { nowSec: Date.parse("2026-10-07T21:01:00Z") / 1000 },
-);
-
-const BTCFI_MARKET_ENDPOINT = "https://www.btcfi.one/api/getBtcfiMarket?isTestnet=false";
-const BTCFI_HANDLERS_ENDPOINT = "https://www.btcfi.one/api/getAvailableBtcfiHandlers?isTestnet=false";
-CORPUS_CASES.btcfi = jsonReplay(
-  "btcusd-btcfi",
-  BTCFI_MARKET_ENDPOINT,
-  BTCFI_MARKET_ROWS,
-  "a collateral row deposit_value is dropped",
-  BTCFI_MARKET_ROWS.map((row, index) => index === 0 ? { ...row, deposit_value: undefined } : row),
-  { shared: { json: { [BTCFI_HANDLERS_ENDPOINT]: BTCFI_HANDLER_ROWS } } },
-);
-
-// Trimmed happy path from usdd-data-platform.test.ts (USDD data-platform capture
-// values). The coin's real config is the chain=tron feed, so the replay also
-// answers the same-run TronGrid PSM probe from the adapter test's pinned words.
-const USDD_LATEST_ENDPOINT = "https://app-api.usdd.io/data-platform/latest-collateral?chain=tron";
-const USDD_TRON_GRID_ENDPOINT = "https://api.trongrid.io/wallet/triggerconstantcontract";
-const USDD_NOW_SEC = 1_774_281_600 + 3_600;
-const USDD_HISTORY_ENDPOINT = "https://app-api.usdd.io/data-platform/collateral-history?chain=tron"
-  + `&startTime=${USDD_NOW_SEC * 1000 - 86_400_000}&endTime=${USDD_NOW_SEC * 1000}`;
-const USDD_TOTALS = { totalCollateralValue: 1_031_304_586.32, totalSupplyValue: 700_123_456.78 };
-const USDD_ADDITIONAL_FEEDS = {
-  "https://app-api.usdd.io/data-platform/latest-collateral?chain=eth":
-    { code: 0, data: { items: [], totalCollateralValue: 0, totalSupplyValue: 0 } },
-  "https://app-api.usdd.io/data-platform/latest-collateral?chain=bsc":
-    { code: 0, data: { items: [], totalCollateralValue: 0, totalSupplyValue: 0 } },
-};
-const USDD_LATEST_ITEMS = [
-  { vaultType: "TRX-A", lockedValue: 201_173_223.24 },
-  { vaultType: "TRX-B", lockedValue: 100_178_816.93 },
-  { vaultType: "TRX-C", lockedValue: 108_374_409.0 },
-  { vaultType: "USDT-A", lockedValue: 672_966.59 },
-  { vaultType: "STRX-A", lockedValue: 18_896_312.13 },
-  { vaultType: "PSM-USDT-A", lockedValue: 82_309_862.43 },
-  { vaultType: "SA001-A", lockedValue: 519_698_996.0 },
-];
-const USDD_PSM_GEM_JOIN_WORD = "000000000000000000000000b50eb419ebeba06c80df5e9aaec494cef4297879";
-const USDD_PSM_USDD_WORD = "000000000000000000000000e91a7411e56ce79e83570570f49b9fc35b7727c5";
-const USDD_PSM_WORDS: Record<string, string> = {
-  "gemJoin()": USDD_PSM_GEM_JOIN_WORD,
-  "usdd()": USDD_PSM_USDD_WORD,
-  "buyEnabled()": abiWord(1n),
-  "tout()": abiWord(0n),
-  "balanceOf(address)": abiWord(33_195_883_987_282n),
-};
-const respondToUsddTronGrid = async (request: Request) => {
-  const body = await request.clone().json() as { function_selector?: string };
-  const word = USDD_PSM_WORDS[body.function_selector ?? ""];
-  return word == null
-    ? { result: { result: false } }
-    : { result: { result: true }, constant_result: [word] };
-};
-
-CORPUS_CASES["usdd-data-platform"] = replayCase(
-  "usdd-tron-dao-reserve",
-  {
-    json: {
-      [USDD_LATEST_ENDPOINT]: { code: 0, data: { items: USDD_LATEST_ITEMS, ...USDD_TOTALS } },
-      ...USDD_ADDITIONAL_FEEDS,
-      // The open bucket's statisticTime is its UTC+8 day start.
-      [USDD_HISTORY_ENDPOINT]: { code: 0, data: { items: [{
-        collateralValue: USDD_TOTALS.totalCollateralValue,
-        totalSupplyValue: USDD_TOTALS.totalSupplyValue,
-        statisticTime: (1_774_281_600 - 8 * 3_600) * 1000,
-      }] } },
-      [USDD_TRON_GRID_ENDPOINT]: respondToUsddTronGrid,
+  "ethena-whitelabel": jsonReplay(
+    "suiusde-sui",
+    WHITELABEL_ENDPOINT,
+    WHITELABEL_CAPTURE,
+    "the stablecoin row renames totalSupply",
+    {
+      data: [{ ...WHITELABEL_CAPTURE.data[0], totalSupply: undefined, supply: 100 }],
     },
-  },
-  "a TRX-C vault row's lockedValue arrives as a formatted string",
-  {
-    json: {
-      [USDD_LATEST_ENDPOINT]: {
-        code: 0,
-        data: {
-          items: USDD_LATEST_ITEMS.map((row, index) =>
-            index === 2 ? { vaultType: row.vaultType, lockedValue: "108,374,409.00" } : row),
-        },
-      },
-      ...USDD_ADDITIONAL_FEEDS,
-      [USDD_TRON_GRID_ENDPOINT]: respondToUsddTronGrid,
-    },
-  },
-  { nowSec: USDD_NOW_SEC },
-);
-
-const MAKINA_ALLOCATIONS_DRIFTED = structuredClone(MAKINA_ALLOCATIONS_FIXTURE);
-delete MAKINA_ALLOCATIONS_DRIFTED.data.positions[0].updated_at;
-
-CORPUS_CASES["makina-strategy"] = replayCase(
-  "dusd-dialectic",
-  makinaNetworkSpec(),
-  "a position's updated_at timestamp is dropped",
-  makinaNetworkSpec({ allocations: MAKINA_ALLOCATIONS_DRIFTED }),
-  // Just after the oldest captured position update, which bounds the result's
-  // freshness below both envelope generated_at instants.
-  { nowSec: 1_785_265_103 + 600, outcome: "degraded" },
-);
-
-// Trimmed happy-path fixture from reservoir.test.ts plus the same-run PSM
-// reads (underlying()/underlyingBalance()/paused() at the reviewed PSM).
-const RESERVOIR_ENDPOINT = "https://fireworks-git-master-fortunafi.vercel.app/api/reserves/raw";
-const RESERVOIR_CAPTURE = {
-  assets: [
-    { label: "Dolomite - USD1", totalBalanceValue: "30" },
-    { label: "Morpho - Sentora PYUSD Main V2", totalBalanceValue: "30" },
-    { label: "USDC", totalBalanceValue: "40" },
-  ],
-  liabilities: [],
-  totalAssets: "100",
-  totalLiabilities: "95",
-  equity: "5",
-};
-const RESERVOIR_RPC: Record<string, AdapterRpcValue> = {
-  "0x4809010926aec940b550d34a46a52739f996d75d:0x6f307dc3": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-  "0x4809010926aec940b550d34a46a52739f996d75d:0x59356c5c": 4_000000n,
-  "0x4809010926aec940b550d34a46a52739f996d75d:0x5c975abb": false,
-};
-CORPUS_CASES.reservoir = jsonReplay(
-  "rusd-reservoir",
-  RESERVOIR_ENDPOINT,
-  RESERVOIR_CAPTURE,
-  "the balance-sheet assets array is dropped",
-  { ...RESERVOIR_CAPTURE, assets: undefined },
-  { shared: { rpc: RESERVOIR_RPC } },
-);
-
-// Trimmed happy path from resupply-pairs.test.ts replayed against the coin's
-// real 11-pair catalog config; every pair's collateral vault is answered
-// synthetically with asset() round-tripping to the reviewed underlying.
-const RESUPPLY_HANDLER = "0x5eeb063d0abefbbc78f576e28d762a16b637a025";
-const RESUPPLY_CRVUSD = "0xf939e0a03fb07f59a73314e73794be0e57ac1b4e";
-const RESUPPLY_FRXUSD = "0xcacd6fd266af91b8aed52accc382b4e165586e29";
-const resupplyCorpusRpc = (mismatchedVault = false): Record<string, AdapterRpcValue> => {
-  const rpc: Record<string, AdapterRpcValue> = {
-    [`${RESUPPLY_HANDLER}:0x901654fc`]: true,
-    [`${RESUPPLY_HANDLER}:0x0e3d9f3c`]: 985_000_000_000_000_000n,
-    [`${RESUPPLY_HANDLER}:0xc6af1dda`]: 970_000_000_000_000_000n,
-    [`${RESUPPLY_HANDLER}:0x43bad45b`]: 0n,
-    [`${RESUPPLY_CRVUSD}:0x313ce567`]: 18n,
-    [`${RESUPPLY_FRXUSD}:0x313ce567`]: 18n,
-  };
-  const { config } = resolveAdapterCoin("resupply-pairs", "reusd-resupply");
-  const pairs = parseLiveReserveAdapterParams("resupply-pairs", config.params).pairs ?? [];
-  pairs.forEach((pair, index) => {
-    const underlying = pair.key.startsWith("PAIR_CURVELEND") ? RESUPPLY_CRVUSD : RESUPPLY_FRXUSD;
-    const collateral = `0x${(index + 1).toString(16).padStart(40, "0")}`;
-    const borrow = BigInt(index + 1) * 10n ** 23n;
-    const shares = 10n ** 24n;
-    rpc[`${pair.address}:0x6f307dc3`] = underlying;
-    rpc[`${pair.address}:0xd8dfeb45`] = collateral;
-    rpc[`${pair.address}:0xcdd72d52`] =
-      `0x${abiWord(0n)}${abiWord(borrow)}${abiWord(borrow)}${abiWord(shares)}`;
-    rpc[`${collateral}:0x07a2d13a`] = borrow;
-    rpc[`${collateral}:0x38d52e0f`] = mismatchedVault && index === 0 ? RESUPPLY_FRXUSD : underlying;
-  });
-  return rpc;
-};
-CORPUS_CASES["resupply-pairs"] = replayCase(
-  "reusd-resupply",
-  { rpc: resupplyCorpusRpc() },
-  "a Curve-Lend collateral vault reports the wrong asset()",
-  { rpc: resupplyCorpusRpc(true) },
-);
-
-// Trimmed happy path from river-protocol-info.test.ts: the protocol-info JSON
-// payload plus same-run Satoshi app and branch reads for every pinned chain.
-const RIVER_ENDPOINT = "https://api.riverai.inc/protocol-info";
-const RIVER_CAPTURE = {
-  tvl: 250_000_000,
-  circulatingSupply: 159_000_000,
-  tvlData: [{ timestamp: 1_776_290_400, value: 250_000_000 }],
-  circulatingData: [{ timestamp: 1_776_290_400, value: 159_000_000 }],
-};
-const RIVER_APP_BY_CHAIN: Record<string, string> = {
-  ethereum: "0xb8374e4dff99202292da2fe34425e1de665b67e6",
-  arbitrum: "0x07bbc5a83b83a5c440d1caedbf1081426d0aa4ec",
-  base: "0x9a3c724ee9603a7550499be73dc743b371811dd3",
-  bsc: "0x07bbc5a83b83a5c440d1caedbf1081426d0aa4ec",
-};
-const riverCorpusRpc = (): Record<string, AdapterRpcValue> => {
-  const { coin } = resolveAdapterCoin("river-protocol-info", "satusd-river");
-  const rpc: Record<string, AdapterRpcValue> = {};
-  Object.entries(RIVER_APP_BY_CHAIN).forEach(([chain, app], index) => {
-    const satUsd = coin.contracts?.find((contract) => contract.chain === chain)?.address.toLowerCase() ?? "";
-    const manager = `0x${(index + 1).toString(16).padStart(40, "0")}`;
-    const debt = (chain === "ethereum" ? 100_000n : 50_000n) * 10n ** 18n;
-    rpc[`${app}:0xf8d89898`] = satUsd;
-    rpc[`${app}:0x716c53c2`] = `0x${abiWord(10n ** 18n)}${abiWord(debt)}`;
-    rpc[`${app}:0xb620115d`] = 3n * 10n ** 18n;
-    rpc[`${app}:0x679df0d9`] = 1n;
-    rpc[`${app}:0x3b707478`] = ({ data }) => (Number(BigInt(`0x${data.slice(10)}`)) === 0 ? manager : null);
-    rpc[`${manager}:0xf8d89898`] = satUsd;
-    rpc[`${manager}:0xc52861f2`] = 10n ** 18n / 200n;
-    rpc[`${manager}:0x794e5724`] = 11n * 10n ** 17n;
-    rpc[`${manager}:0x9484fb8e`] = false;
-  });
-  return rpc;
-};
-CORPUS_CASES["river-protocol-info"] = replayCase(
-  "satusd-river",
-  { json: { [RIVER_ENDPOINT]: RIVER_CAPTURE }, rpc: riverCorpusRpc() },
-  "the payload tvl field is dropped",
-  { json: { [RIVER_ENDPOINT]: { ...RIVER_CAPTURE, tvl: undefined } }, rpc: riverCorpusRpc() },
-  { nowSec: 1_776_290_400 + 3_600 },
-);
-
-// Reviewed Ethereum block 26088429 (2026-09-30), using the same raw six-decimal
-// observations as theo-thusd-redemption.test.ts. The allowance-limited float is
-// min(360760.446791, 200400) USDC + min(20000, 400300) USDT = 220400 USD;
-// the positive 200000 thUSD per-block cap is throughput context, not a float cap.
-const THEO_MINTER = "0x2d99ac801dc0edadd53f5688fef2317932e8696e";
-const THEO_THUSD = "0xa3fe5c7596024e6811e14f029937d5bd8ae485b3";
-const THEO_CASH_WALLET = "0xec417ccb6dd26868cca993a92f37217b1d4b3c2f";
-const THEO_USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
-const THEO_USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
-const THEO_BLOCK = { number: 26_088_429, timestamp: 1_790_748_096 };
-function contractReads(address: string, methods: Record<string, AdapterRpcValue>) {
-  return Object.fromEntries(Object.entries(methods).map(([method, value]) => [`${address}:${method}`, value]));
-}
-
-const THEO_RPC = {
-  ...contractReads(THEO_MINTER, {
-    "thusd()": THEO_THUSD,
-    "redeemDestination()": THEO_CASH_WALLET,
-    "paused()": false,
-    "maxRedeemPerBlock()": 200_000_000000n,
-    "redeemedPerBlock(uint256)": 0n,
-    "redeemFeeBps()": 5n,
-    "MAX_FEE_BPS()": 10n,
-    "supportedAssets(address)": true,
-  }),
-  ...contractReads(THEO_THUSD, {
-    "decimals()": 6n,
-    "totalSupply()": 132_370_676_056526n,
-  }),
-  ...contractReads(THEO_USDC, {
-    "decimals()": 6n,
-    "balanceOf(address)": 360_760_446791n,
-    "allowance(address,address)": 200_400_000000n,
-  }),
-  ...contractReads(THEO_USDT, {
-    "decimals()": 6n,
-    "balanceOf(address)": 20_000_000000n,
-    "allowance(address,address)": 400_300_000000n,
-  }),
-};
-CORPUS_CASES["theo-thusd-redemption"] = replayCase(
-  "thusd-theo",
-  { block: THEO_BLOCK, rpc: THEO_RPC },
-  "USDT decimals drift from the reviewed six-decimal units",
-  { block: THEO_BLOCK, rpc: { ...THEO_RPC, [`${THEO_USDT}:decimals()`]: 18n } },
-  { nowSec: THEO_BLOCK.timestamp + 60 },
-);
-
-// Captured 2026-12-02 at one block per chain (Ethereum 26544636, Optimism
-// 160321100, Arbitrum 529547854): every Alchemist, VaultV2 and strategy read
-// the adapter makes, plus each chain's own block header.
-export { ALCHEMIX_MYT_CAPTURE };
-export function alchemixMytNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
-  const rpc: Record<string, AdapterRpcValue> = {};
-  for (const [chain, capture] of Object.entries(ALCHEMIX_MYT_CAPTURE.chains)) {
-    rpc[`${chain}:eth_getBlockByNumber`] = capture.block;
-    for (const [call, answer] of Object.entries(capture.calls)) rpc[`${chain}:${call}`] = answer;
-  }
-  return { rpc: { ...rpc, ...overrides } };
-}
-const ALCHEMIX_MYT_SIUSD_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef";
-CORPUS_CASES["alchemix-myt"] = {
-  coinId: "alusd-alchemix",
-  nowSec: Math.floor(Date.parse(ALCHEMIX_MYT_CAPTURE.capturedAt) / 1000),
-  network: alchemixMytNetwork(),
-  drift: {
-    label: "a reviewed strategy adapter reports a target other than its reviewed siUSD position",
-    network: alchemixMytNetwork({
-      [`ethereum:${ALCHEMIX_MYT_SIUSD_STRATEGY}:siUSD()`]: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
-    }),
-    outcome: "error",
-  },
-};
-
-// Captured 2026-10-02 from the issuer token-backing API; apart from the capture
-// stamp, copied unchanged from agents/2026-10-01-curation-pass/nr/scratch/usdv-solomon-v2/live-probe-validated.json.
-// Use an explicit HTTP envelope because the issuer's own `status` field would
-// otherwise be interpreted as the harness response status.
-const SOLOMON_CHANCERY_ENDPOINT = "https://data.solomonlabs.io/api/solomon-protocol/token-backing";
-CORPUS_CASES["solomon-chancery"] = jsonReplay(
-  "usdv-solomon-v2",
-  SOLOMON_CHANCERY_ENDPOINT,
-  { status: 200, json: SOLOMON_CHANCERY_CAPTURE },
-  "the issuer reserve total is dropped while plausible holdings remain",
-  {
-    status: 200,
-    json: {
-      ...SOLOMON_CHANCERY_CAPTURE,
-      data: { ...SOLOMON_CHANCERY_CAPTURE.data, totalUsd: undefined },
-    },
-  },
-  { nowSec: Math.floor(Date.parse(SOLOMON_CHANCERY_CAPTURE.sourceAt) / 1000) + 120 },
-);
-
-const FRNT_LEDGERLENS_CAPTURE = JSON.parse(
-  readFileSync(new URL("./fixtures/frnt-ledgerlens.txt", import.meta.url), "utf8")
-    .replace(/<!--[^]*?-->\s*/g, ""),
-);
-CORPUS_CASES["frnt-ledgerlens"] = jsonReplay(
-  "frnt-wyoming",
-  FRNT_LEDGERLENS_URL,
-  FRNT_LEDGERLENS_CAPTURE,
-  "FBO cash summary loses its measured amount",
-  JSON.parse(
-    JSON.stringify(FRNT_LEDGERLENS_CAPTURE).replace('"s":51230.78', '"s":null'),
+    { nowSec: 1_757_003_600 },
   ),
-  { nowSec: Date.parse("2026-10-03T06:35:30Z") / 1000 },
-);
-
-CORPUS_CASES["coinbase-oned-por"] = jsonReplay(
-  "oned-gennius",
-  COINBASE_ONED_CAPTURE.capture.sourceUrl,
-  COINBASE_ONED_CAPTURE.capture.payload,
-  "persisted query hash is no longer recognized",
-  {
-    errors: [{ message: "PersistedQueryNotFound", extensions: { code: "PERSISTED_QUERY_NOT_FOUND" } }],
+  "usdtb-transparency": jsonReplay(
+    "usdtb-ethena",
+    USDTB_ENDPOINT,
+    USDTB_CAPTURE,
+    "the BUIDL backing key is renamed upstream",
+    { ...USDTB_CAPTURE, backingAssets: { BUIDLX: [{ amount: 90 }] } },
+    { nowSec: 1_757_003_600, outcome: "degraded" },
+  ),
+  ethena: jsonReplay(
+    "usde-ethena",
+    ETHENA_ENDPOINT,
+    ETHENA_FIXTURE,
+    "totalBackingAssetsInUsd is dropped",
+    { ...ETHENA_FIXTURE, totalBackingAssetsInUsd: undefined },
+    { nowSec: 1_757_003_600, shared: { rpc: ETHENA_RPC, json: { [ETHENA_STATUS_ENDPOINT]: ETHENA_STATUS_FIXTURE } } },
+  ),
+  "sky-makercore": jsonReplay(
+    "usds-sky",
+    SKY_ENDPOINT,
+    SKY_FIXTURE,
+    "stablecoins.collateral is dropped",
+    {
+      ...SKY_FIXTURE,
+      results: [{ ...SKY_FIXTURE.results[0], collateral: undefined }, SKY_FIXTURE.results[1]],
+    },
+    { nowSec: 1_757_003_600, shared: { rpc: SKY_RPC } },
+  ),
+  falcon: jsonReplay(
+    "usdf-falcon",
+    FALCON_ENDPOINT,
+    FALCON_FIXTURE,
+    "usdf.supply is dropped",
+    { ...FALCON_FIXTURE, usdf: { ...FALCON_FIXTURE.usdf, supply: undefined } },
+    { nowSec: 1_757_003_600 },
+  ),
+  jupusd: jsonReplay(
+    "jupusd-jupiter",
+    JUPUSD_ENDPOINT,
+    JUPUSD_FIXTURE,
+    "totalSupply is dropped",
+    { ...JUPUSD_FIXTURE, totalSupply: undefined },
+    { nowSec: 1_757_003_600, shared: { json: { ...JUPUSD_AUXILIARY } } },
+  ),
+  "single-asset": jsonReplay(
+    "qcad-stablecorp",
+    SINGLE_ASSET_ENDPOINT,
+    SINGLE_ASSET_FIXTURE,
+    "a native liability component identity is absent",
+    {
+      ...SINGLE_ASSET_FIXTURE,
+      chains: SINGLE_ASSET_FIXTURE.chains.map(({ chain: _chain, ...row }) => row),
+    },
+    { nowSec: Date.parse("2026-10-07T21:01:00Z") / 1000 },
+  ),
+  btcfi: jsonReplay(
+    "btcusd-btcfi",
+    BTCFI_MARKET_ENDPOINT,
+    BTCFI_MARKET_ROWS,
+    "a collateral row deposit_value is dropped",
+    BTCFI_MARKET_ROWS.map((row, index) => index === 0 ? { ...row, deposit_value: undefined } : row),
+    { shared: { json: { [BTCFI_HANDLERS_ENDPOINT]: BTCFI_HANDLER_ROWS } } },
+  ),
+  "usdd-data-platform": replayCase(
+    "usdd-tron-dao-reserve",
+    {
+      json: {
+        [USDD_LATEST_ENDPOINT]: { code: 0, data: { items: USDD_LATEST_ITEMS, ...USDD_TOTALS } },
+        ...USDD_ADDITIONAL_FEEDS,
+        // The open bucket's statisticTime is its UTC+8 day start.
+        [USDD_HISTORY_ENDPOINT]: { code: 0, data: { items: [{
+          collateralValue: USDD_TOTALS.totalCollateralValue,
+          totalSupplyValue: USDD_TOTALS.totalSupplyValue,
+          statisticTime: (1_774_281_600 - 8 * 3_600) * 1000,
+        }] } },
+        [USDD_TRON_GRID_ENDPOINT]: respondToUsddTronGrid,
+      },
+    },
+    "a TRX-C vault row's lockedValue arrives as a formatted string",
+    {
+      json: {
+        [USDD_LATEST_ENDPOINT]: {
+          code: 0,
+          data: {
+            items: USDD_LATEST_ITEMS.map((row, index) =>
+              index === 2 ? { vaultType: row.vaultType, lockedValue: "108,374,409.00" } : row),
+          },
+        },
+        ...USDD_ADDITIONAL_FEEDS,
+        [USDD_TRON_GRID_ENDPOINT]: respondToUsddTronGrid,
+      },
+    },
+    { nowSec: USDD_NOW_SEC },
+  ),
+  "makina-strategy": replayCase(
+    "dusd-dialectic",
+    makinaNetworkSpec(),
+    "a position's updated_at timestamp is dropped",
+    makinaNetworkSpec({ allocations: MAKINA_ALLOCATIONS_DRIFTED }),
+    // Just after the oldest captured position update, which bounds the result's
+    // freshness below both envelope generated_at instants.
+    { nowSec: 1_785_265_103 + 600, outcome: "degraded" },
+  ),
+  reservoir: jsonReplay(
+    "rusd-reservoir",
+    RESERVOIR_ENDPOINT,
+    RESERVOIR_CAPTURE,
+    "the balance-sheet assets array is dropped",
+    { ...RESERVOIR_CAPTURE, assets: undefined },
+    { shared: { rpc: RESERVOIR_RPC } },
+  ),
+  "resupply-pairs": replayCase(
+    "reusd-resupply",
+    { rpc: resupplyCorpusRpc() },
+    "a Curve-Lend collateral vault reports the wrong asset()",
+    { rpc: resupplyCorpusRpc(true) },
+  ),
+  "river-protocol-info": replayCase(
+    "satusd-river",
+    { json: { [RIVER_ENDPOINT]: RIVER_CAPTURE }, rpc: riverCorpusRpc() },
+    "the payload tvl field is dropped",
+    { json: { [RIVER_ENDPOINT]: { ...RIVER_CAPTURE, tvl: undefined } }, rpc: riverCorpusRpc() },
+    { nowSec: 1_776_290_400 + 3_600 },
+  ),
+  "theo-thusd-redemption": replayCase(
+    "thusd-theo",
+    { block: THEO_BLOCK, rpc: THEO_RPC },
+    "USDT decimals drift from the reviewed six-decimal units",
+    { block: THEO_BLOCK, rpc: { ...THEO_RPC, [`${THEO_USDT}:decimals()`]: 18n } },
+    { nowSec: THEO_BLOCK.timestamp + 60 },
+  ),
+  "alchemix-myt": {
+    coinId: "alusd-alchemix",
+    nowSec: Math.floor(Date.parse(ALCHEMIX_MYT_CAPTURE.capturedAt) / 1000),
+    network: alchemixMytNetwork(),
+    drift: {
+      label: "a reviewed strategy adapter reports a target other than its reviewed siUSD position",
+      network: alchemixMytNetwork({
+        [`ethereum:${ALCHEMIX_MYT_SIUSD_STRATEGY}:siUSD()`]: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+      }),
+      outcome: "error",
+    },
   },
-  { nowSec: Date.parse("2026-10-03T07:21:00Z") / 1000 },
-);
+  "solomon-chancery": jsonReplay(
+    "usdv-solomon-v2",
+    SOLOMON_CHANCERY_ENDPOINT,
+    { status: 200, json: SOLOMON_CHANCERY_CAPTURE },
+    "the issuer reserve total is dropped while plausible holdings remain",
+    {
+      status: 200,
+      json: {
+        ...SOLOMON_CHANCERY_CAPTURE,
+        data: { ...SOLOMON_CHANCERY_CAPTURE.data, totalUsd: undefined },
+      },
+    },
+    { nowSec: Math.floor(Date.parse(SOLOMON_CHANCERY_CAPTURE.sourceAt) / 1000) + 120 },
+  ),
+  "frnt-ledgerlens": jsonReplay(
+    "frnt-wyoming",
+    FRNT_LEDGERLENS_URL,
+    FRNT_LEDGERLENS_CAPTURE,
+    "FBO cash summary loses its measured amount",
+    JSON.parse(
+      JSON.stringify(FRNT_LEDGERLENS_CAPTURE).replace('"s":51230.78', '"s":null'),
+    ),
+    { nowSec: Date.parse("2026-10-03T06:35:30Z") / 1000 },
+  ),
+  "coinbase-oned-por": jsonReplay(
+    "oned-gennius",
+    COINBASE_ONED_CAPTURE.capture.sourceUrl,
+    COINBASE_ONED_CAPTURE.capture.payload,
+    "persisted query hash is no longer recognized",
+    {
+      errors: [{ message: "PersistedQueryNotFound", extensions: { code: "PERSISTED_QUERY_NOT_FOUND" } }],
+    },
+    { nowSec: Date.parse("2026-10-03T07:21:00Z") / 1000 },
+  ),
+};
 
 export type G6FaultVector = "data-less-200" | "numeric-leaf-na" | "second-response-503";
 export interface G6CleanBaseline { result: AdapterRun["result"]; degradedCodes: Set<string>; distinctHttpUrls: string[]; }

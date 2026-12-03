@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_NEW_TEST_FILES,
   TEST_CORPUS_BUDGET_PATH,
@@ -15,13 +15,14 @@ import {
   runTestCorpusBudgetCheck,
   type TestCorpusMetrics,
 } from "../ci/check-test-corpus-budget";
+import { checkTestTier, collectTestTierViolations } from "../ci/check-test-tier";
+import { collectNightlyTestFiles } from "../lib/nightly-test-tier.mts";
+import { withTempRepo } from "./helpers/test-state";
+import { assertionDurations, mergeTestTimings } from "../maintenance/build-test-timings.ts";
+import FileTimingsReporter from "../test/vitest-file-timings-reporter.mts";
 
 const roots: string[] = [];
 const testFile = (name: string) => `shared/lib/__tests__/${name}.test.ts`;
-
-afterEach(() => {
-  for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
-});
 
 function createRepo(): { root: string; git: (...args: string[]) => void; write: (path: string, content: string) => void; commit: (message: string) => void } {
   const root = mkdtempSync(join(tmpdir(), "pharos-test-corpus-"));
@@ -164,6 +165,10 @@ describe("test corpus budget", () => {
 });
 
 describe("test corpus budget CLI", () => {
+  afterEach(() => {
+    for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true });
+  });
+
   it("seeds with per-metric slack, ignores untracked copies and never raises a ceiling", () => {
     const { root, write, commit } = createRepo();
     write(testFile("a"), "x".repeat(40));
@@ -354,3 +359,164 @@ function seedBudget(root: string, metrics: TestCorpusMetrics): void {
   mkdirSync(dirname(path), { recursive: true });
   writeFileSync(path, `${JSON.stringify({ version: 2, note: "fixture budget", metrics }, null, 2)}\n`);
 }
+
+const OWNER = "scripts/__tests__/owner.test.ts";
+const SWEEP = "scripts/__tests__/corpus-sweep.nightly.test.ts";
+const HEADER = "// Nightly tier: PR coverage retained by";
+
+describe("nightly test tier guard", () => {
+  it("discovers only *.nightly.test files under the executable roots", () => {
+    withTempRepo("pharos-test-tier", {
+      [OWNER]: "it(\"owner\", () => {});\n",
+      [SWEEP]: `${HEADER} ${OWNER}\nit(\"sweep\", () => {});\n`,
+      "src/__tests__/unit.spec.ts": "it(\"unit\", () => {});\n",
+    }, (cwd) => expect(collectNightlyTestFiles(cwd)).toEqual([SWEEP]));
+  });
+
+  it("accepts a nightly file whose header names an existing PR-tier owner", () => {
+    const violations = withTempRepo("pharos-test-tier", {
+      [OWNER]: "it(\"owner\", () => {});\n",
+      [SWEEP]: `${HEADER} ${OWNER}\nit(\"sweep\", () => {});\n`,
+    }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [SWEEP], safetyNet: [{ name: "ALWAYS_RUN_TEST_FILES", tests: [OWNER] }] }));
+    expect(violations).toEqual([]);
+  });
+
+  it.each([
+    ["no header", "it(\"sweep\", () => {});\n", "missing-pr-pointer"],
+    ["self-referential header", `${HEADER} ${SWEEP}\nit(\"sweep\", () => {});\n`, "nightly-pr-pointer"],
+    ["unknown PR-tier owner", `${HEADER} scripts/__tests__/absent.test.ts\nit(\"sweep\", () => {});\n`, "missing-pr-pointer-target"],
+  ])("rejects a nightly file with %s", (_label, source, kind) => {
+    const violations = withTempRepo("pharos-test-tier", {
+      [OWNER]: "it(\"owner\", () => {});\n",
+      [SWEEP]: source,
+    }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [SWEEP], safetyNet: [] }));
+    expect(violations.map((violation) => violation.kind)).toEqual([kind]);
+  });
+
+  it.each([
+    ["a nightly file", [SWEEP], "it(\"sweep\", () => {});\n", "nightly-file-in-pr-tier"],
+    ["a nightly-tagged case", [OWNER], `it("slow", { tags: ["nightly"] }, () => {});\n`, "nightly-case-in-pr-tier"],
+    ["a nightly-tagged suite", [OWNER], `describe("slow", { tags: "nightly" }, () => {});\n`, "nightly-case-in-pr-tier"],
+    ["a missing test", ["scripts/__tests__/absent.test.ts"], undefined, "missing-pr-tier-test"],
+  ])("rejects %s in a PR-tier safety-net list", (_label, tests, source, kind) => {
+    const files = source === undefined ? {} : { [tests[0]]: source };
+    const violations = withTempRepo("pharos-test-tier", files, (cwd) => collectTestTierViolations({
+      cwd,
+      nightlyFiles: [],
+      safetyNet: [{ name: "ALWAYS_RUN_TEST_FILES", tests }],
+    }));
+    expect(violations.map((violation) => violation.kind)).toEqual([kind]);
+  });
+
+  it("ignores a commented-out tag so prose cannot fail the guard", () => {
+    const violations = withTempRepo("pharos-test-tier", {
+      [OWNER]: "// tags: \"nightly\" once this sweeps the registry\nit(\"owner\", () => {});\n",
+    }, (cwd) => collectTestTierViolations({ cwd, nightlyFiles: [], safetyNet: [{ name: "ALWAYS_RUN_TEST_FILES", tests: [OWNER] }] }));
+    expect(violations).toEqual([]);
+  });
+
+  it("reports the PR-tier safety net and every nightly file on success and failure", () => {
+    const wrote = { stdout: "", stderr: "" };
+    const stdout = { write: (chunk: string) => { wrote.stdout += chunk; return true; } };
+    const stderr = { write: (chunk: string) => { wrote.stderr += chunk; return true; } };
+    expect(checkTestTier({ nightlyFiles: [], stdout, stderr })).toBe(0);
+    expect(wrote.stdout).toContain("0 nightly-tier file(s)");
+    expect(wrote.stdout).toContain("no nightly file or case outside the tier");
+    expect(wrote.stderr).toBe("");
+  });
+});
+
+const temporary: string[] = [];
+
+function reports(files: Record<string, unknown>): string {
+  const directory = mkdtempSync(join(tmpdir(), "pharos-test-timings-"));
+  temporary.push(directory);
+  for (const [name, contents] of Object.entries(files)) {
+    const path = join(directory, name);
+    mkdirSync(join(path, ".."), { recursive: true });
+    writeFileSync(path, typeof contents === "string" ? contents : JSON.stringify(contents));
+  }
+  return directory;
+}
+
+function vitestReport(entries: readonly (readonly [string, readonly number[]])[]): unknown {
+  return {
+    success: true,
+    testResults: entries.map(([name, durations]) => ({
+      name,
+      status: "passed",
+      assertionResults: durations.map((duration) => ({ duration, status: "passed", fullName: "case" })),
+    })),
+  };
+}
+
+describe("nightly test timing extraction", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true });
+  });
+
+  it("sums assertion durations per file and rounds to 100 ms", () => {
+    const directory = reports({
+      "shard-1.json": vitestReport([["/repo/src/a.test.ts", [1_234, 566]], ["/repo/worker/b.test.ts", []]]),
+      "shard-2.json": vitestReport([["/repo/scripts/c.test.ts", [95]]]),
+      "nested/shard-3.json": vitestReport([["/repo/src/d.test.ts", [1_049]]]),
+    });
+    const { timings, skipped } = mergeTestTimings([join(directory, "shard-1.json"), join(directory, "shard-2.json"), join(directory, "nested/shard-3.json")], { cwd: "/repo" });
+    expect(timings.version).toBe(1);
+    expect(Number.isFinite(Date.parse(timings.generatedAt))).toBe(true);
+    expect(timings.files).toEqual({
+      "scripts/c.test.ts": 100,
+      "src/a.test.ts": 1_800,
+      "src/d.test.ts": 1_000,
+      "worker/b.test.ts": 0,
+    });
+    expect(skipped).toEqual([]);
+  });
+
+  it("keeps the slowest duplicate and skips JSON that is not a Vitest report", () => {
+    const directory = reports({
+      "one.json": vitestReport([["src/a.test.ts", [500]]]),
+      "two.json": vitestReport([["src/a.test.ts", [900]], ["src/a.test.ts", [100]]]),
+      "other.json": { totals: { files: 2 } },
+      "broken.json": "{not json",
+    });
+    const { timings, skipped } = mergeTestTimings(["one.json", "two.json", "other.json", "broken.json"].map((name) => join(directory, name)));
+    expect(timings.files).toEqual({ "src/a.test.ts": 900 });
+    expect(skipped.sort()).toEqual([join(directory, "broken.json"), join(directory, "other.json")]);
+  });
+
+  it("merges wall-clock reports from the file-timings reporter into wallFiles", () => {
+    const directory = reports({});
+    vi.stubEnv("PHAROS_VITEST_FILE_TIMINGS", join(directory, "nested", "vitest-file-timings-1.json"));
+    const reporter = new FileTimingsReporter();
+    const fakeModule = (moduleId: string, durations: Record<string, number>) => ({
+      moduleId,
+      diagnostic: () => ({ prepareDuration: 0, environmentSetupDuration: 0, setupDuration: 0, collectDuration: 0, duration: 0, ...durations }),
+    }) as unknown as Parameters<FileTimingsReporter["onTestModuleEnd"]>[0];
+    // Worker prepare/environment, setup files, import and run all count.
+    reporter.onTestModuleEnd(fakeModule(join(process.cwd(), "src/a.test.ts"), { prepareDuration: 40, environmentSetupDuration: 10, setupDuration: 50, collectDuration: 2_400, duration: 330 }));
+    reporter.onTestModuleEnd(fakeModule(join(process.cwd(), "src/b.test.ts"), { collectDuration: 60 }));
+    reporter.onTestRunEnd();
+    writeFileSync(join(directory, "vitest-file-timings-2.json"), JSON.stringify({
+      kind: "pharos-vitest-file-timings",
+      files: { "src/a.test.ts": 900, "src/c.test.ts": 1_250, "src/bad.test.ts": -1, "src/nan.test.ts": "slow" },
+    }));
+    writeFileSync(join(directory, "shard-1.json"), JSON.stringify(vitestReport([["src/a.test.ts", [300]]])));
+    const { timings, skipped } = mergeTestTimings(
+      ["nested/vitest-file-timings-1.json", "vitest-file-timings-2.json", "shard-1.json"].map((name) => join(directory, name)),
+    );
+    expect(timings.files).toEqual({ "src/a.test.ts": 300 });
+    expect(timings.wallFiles).toEqual({ "src/a.test.ts": 2_800, "src/b.test.ts": 100, "src/c.test.ts": 1_300 });
+    expect(skipped).toEqual([]);
+    // Assertion-only inputs keep the historical shape.
+    expect(mergeTestTimings([join(directory, "shard-1.json")]).timings).not.toHaveProperty("wallFiles");
+  });
+
+  it("ignores missing, non-numeric and negative assertion durations", () => {
+    expect(assertionDurations({ assertionResults: [
+      { duration: 10 }, { duration: "20" }, { duration: -5 }, { duration: Number.NaN }, {}, { duration: 0 },
+    ] })).toBe(30);
+    expect(assertionDurations({})).toBe(0);
+  });
+});

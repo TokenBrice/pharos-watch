@@ -43,6 +43,40 @@ describe("critical ownership derivation", () => {
     expect(ownership.get("src/target.ts")).toEqual(["src/first.test.ts"]);
   });
 
+  const fullReplacement = 'vi.mock("./target", () => ({}));';
+  it.each([
+    ["a hoisted full replacement", 'vi.mock(import("./target"), () => ({}));', false],
+    ["a nested replacement", 'test("nested", () => { vi.mock("./target", () => ({})); });', true],
+    ["an unbraced conditional replacement", `if (enabled) ${fullReplacement}`, true],
+    ["a non-hoisted replacement", 'vi.doMock("./target", () => ({}));', true],
+    ["a partial factory", 'vi.mock("./target", async (original) => ({ ...await original() }));', true],
+    ["a typed actual import", `${fullReplacement}\nvi.importActual<typeof import("./target")>("./target.ts");`, true],
+    ["a spy mock", `${fullReplacement}\nvi.mock("./target.ts", { spy: true });`, true],
+    ["an automock", `${fullReplacement}\nvi.mock("./target.ts");`, true],
+    ["an unmocked replacement", `${fullReplacement}\nvi.unmock("./target.ts");`, true],
+    ["a dynamic actual import", `${fullReplacement}\nvi.importActual(targetPath);`, true],
+  ] as const)("accounts for %s per resolved source", (_, code, ownsTarget) => {
+    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-mock-"));
+    temporaryDirectories.push(cwd);
+    mkdirSync(join(cwd, "src"));
+    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;");
+    writeFileSync(join(cwd, "src/owner.test.ts"), `${code}\nimport { target } from "./target";`);
+    expect(deriveCriticalOwnership({ cwd }).has("src/target.ts")).toBe(ownsTarget);
+  });
+
+  it("keeps ownership when an imported support module loads the real module via vi.importActual", () => {
+    const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-support-actual-"));
+    temporaryDirectories.push(cwd);
+    mkdirSync(join(cwd, "src/test-helpers"), { recursive: true });
+    writeFileSync(join(cwd, "src/target.ts"), "export const target = 1;");
+    writeFileSync(join(cwd, "src/test-helpers/loader.ts"), 'export const load = () => vi.importActual("../target");');
+    writeFileSync(
+      join(cwd, "src/owner.test.ts"),
+      'import { load } from "./test-helpers/loader";\nvi.mock("./target", () => ({}));\nimport { target } from "./target";\nvoid load;\nvoid target;',
+    );
+    expect(deriveCriticalOwnership({ cwd }).get("src/target.ts")).toEqual(["src/owner.test.ts"]);
+  });
+
   it("maps quoted dynamic imports without treating expressions as paths", () => {
     const cwd = mkdtempSync(join(tmpdir(), "pharos-critical-ownership-dynamic-"));
     temporaryDirectories.push(cwd);

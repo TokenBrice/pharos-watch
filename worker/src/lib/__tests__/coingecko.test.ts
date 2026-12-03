@@ -4,15 +4,16 @@ import { COINGECKO_MICRO_VOLUME_OUTLIER_REASON } from "@shared/lib/pricing-sourc
 import { cgSimplePricePath } from "../coingecko";
 import { evaluateCoingeckoMicroVolumeOutlier, fetchCoingeckoSimplePrices } from "../coingecko-simple-price";
 import { buildPriceValidationContext } from "../price-validation";
+import { fetchCoinGeckoMarketHistory } from "../coingecko-market-history";
 
 const NOW_SEC = 1_792_391_400;
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.useRealTimers();
-});
-
 describe("cgSimplePricePath", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it("forces full precision without dropping existing parameters", () => {
     const path = cgSimplePricePath("ids=euro-coin&vs_currencies=eur&precision=2");
     const url = new URL(path, "https://api.coingecko.com");
@@ -25,6 +26,11 @@ describe("cgSimplePricePath", () => {
 });
 
 describe("fetchCoingeckoSimplePrices", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
   it("requests 24h volume, preserves R1 null volume, and quarantines malformed sibling rows", async () => {
     // R8: a provider-shape anomaly in one quote must not reject its 249
     // healthy siblings from the same /simple/price batch.
@@ -74,5 +80,51 @@ describe("fetchCoingeckoSimplePrices", () => {
     });
     expect(res.status).toBe(expected);
     if (res.status === "rejected") expect(res.reason).toBe(COINGECKO_MICRO_VOLUME_OUTLIER_REASON);
+  });
+});
+
+describe("fetchCoinGeckoMarketHistory", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("returns validated market history and circulating supply", async () => {
+    mockFetch([
+      {
+        match: "/market_chart?",
+        body: {
+          prices: [[1_700_000_000_000, 1.001]],
+          market_caps: [[1_700_000_000_000, 85_000_000_000]],
+        },
+      },
+      {
+        match: "/coins/tether?",
+        body: { market_data: { circulating_supply: 84_900_000_000 } },
+      },
+    ]);
+
+    await expect(fetchCoinGeckoMarketHistory("tether", { retries: 0 })).resolves.toEqual({
+      prices: [[1_700_000_000_000, 1.001]],
+      marketCaps: [[1_700_000_000_000, 85_000_000_000]],
+      circulatingSupply: 84_900_000_000,
+    });
+  });
+
+  it("returns null instead of exposing malformed market-cap arrays", async () => {
+    mockFetch([
+      {
+        match: "/market_chart?",
+        body: {
+          prices: [[1_700_000_000_000, 1.001]],
+          market_caps: { timestamp: 1_700_000_000_000, value: 85_000_000_000 },
+        },
+      },
+      {
+        match: "/coins/tether?",
+        body: { market_data: { circulating_supply: 84_900_000_000 } },
+      },
+    ]);
+
+    await expect(fetchCoinGeckoMarketHistory("tether", { retries: 0 })).resolves.toBeNull();
   });
 });
