@@ -166,6 +166,27 @@ function getReserveDifferentiator(coin: StablecoinMeta): string | null {
   return `Reserve base: ${cleanedReserveName}.`;
 }
 
+/**
+ * Attestor tiers recording that no independently verified public reserve
+ * report exists (`none`) or could be retrieved (`undisclosed`). Copy must not
+ * turn such a record into positive reserve evidence (ADR-29).
+ */
+export function lacksVerifiedReserveReport(proof: StablecoinMeta["proofOfReserves"]): boolean {
+  return proof?.attestorTier === "none" || proof?.attestorTier === "undisclosed";
+}
+
+/**
+ * The provider as a short third-party attestor name, or null when the record
+ * is issuer-reported or unverified, or when the provider field carries review
+ * prose whose qualification a name-only snippet would drop.
+ */
+function getNamedReserveAttestor(proof: StablecoinMeta["proofOfReserves"]): string | null {
+  const provider = proof?.provider?.trim();
+  if (!provider || provider.length > 60 || /[.;,](?:\s|$)/.test(provider)) return null;
+  if (proof!.type === "self-reported" || proof!.type === "real-time") return null;
+  return proof!.attestorTier === "self" || lacksVerifiedReserveReport(proof) ? null : provider;
+}
+
 function getMetadataDifferentiator(coin: StablecoinMeta, body: string): string | null {
   const blacklistStatus = getResolvedBlacklistStatus(coin.id);
   const variantParent = coin.variantOf ? TRACKED_META_BY_ID.get(coin.variantOf) : null;
@@ -184,8 +205,9 @@ function getMetadataDifferentiator(coin: StablecoinMeta, body: string): string |
   }
 
   // A body that already names its attestations would read the noun twice.
-  if (coin.proofOfReserves?.provider && !/attestation/i.test(body)) {
-    return `${coin.proofOfReserves.provider} reserve attestations.`;
+  const attestor = getNamedReserveAttestor(coin.proofOfReserves);
+  if (attestor && !/attestation/i.test(body)) {
+    return `${attestor} reserve attestations.`;
   }
 
   if (blacklistStatus === true) {
@@ -217,7 +239,10 @@ const PROFILE_DESCRIPTION_MAX_LENGTH = 180;
 const ACTIVE_DESCRIPTION_MAX_LENGTH = 158;
 /** Grade-free risk cue; a dated grade would outlive its scoring generation in the snippet cache. */
 export const ACTIVE_DESCRIPTION_HOOK = "Safety Score, reserves & freeze risk.";
-const ACTIVE_BODY_CLAUSE_MAX_LENGTH = 115;
+/** Tighter hook for a curated body that the full hook would cut below a substantive clause (SEO M1). */
+const ACTIVE_DESCRIPTION_SHORT_HOOK = "Safety Score & reserves.";
+/** A cut body shorter than this has lost the backing or risk fact; the short hook keeps more of it. */
+const ACTIVE_BODY_SUBSTANTIVE_LENGTH = 60;
 const ACTIVE_BODY_CLAUSE_MIN_LENGTH = 30;
 const ACTIVE_DESCRIPTION_MIN_LENGTH = 110;
 /** Evergreen filler for a short curated body, so the snippet clears the `check-seo-static` floor. */
@@ -243,6 +268,8 @@ function getTitleBrand(coin: StablecoinMeta): string | null {
  * becomes `USDe (Ethena)` and `COPM (COPM by Minteo)` becomes `COPM (Minteo)`.
  * A name that opens with the ticker ("XO Cash") describes the token rather
  * than naming an issuer, so it yields null, as does a name that is the ticker.
+ * A repeat inside the name ("Legacy Frax Dollar") stays: cutting it would
+ * leave a fragment the issuer never used.
  */
 export function stripSymbolFromQualifier(name: string, symbol: string): string | null {
   const text = name.trim();
@@ -257,6 +284,8 @@ export function stripSymbolFromQualifier(name: string, symbol: string): string |
     const after = text[index + ticker.length];
     // "defi.money" and "M0" are not the tickers MONEY and M.
     if (index < cursor || (before && /[\w$.+-]/.test(before)) || (after && /[\w$+-]/.test(after))) continue;
+    // A repeat with words on both sides is part of the name itself.
+    if (index > 0 && /\w/.test(text.slice(index + ticker.length))) return text;
     if (firstIndex === -1) firstIndex = index;
     pieces.push(text.slice(cursor, index));
     cursor = index + ticker.length;
@@ -270,6 +299,17 @@ export function stripSymbolFromQualifier(name: string, symbol: string): string |
 /** Active title qualifier: the curated `brand`, else the name without its ticker repeats. */
 function getActiveTitleQualifier(coin: StablecoinMeta): string | null {
   return coin.brand ?? stripSymbolFromQualifier(coin.name, coin.symbol);
+}
+
+/**
+ * Disambiguators for a shared ticker, preferred first. A name that only
+ * strips to nothing ("USDU Finance") is kept whole, since its remainder is
+ * the one word that tells the records apart.
+ */
+function getCollidingTitleQualifiers(coin: StablecoinMeta): string[] {
+  const named = hasRedundantName(coin) ? null : coin.name;
+  return [...new Set([stripSymbolFromQualifier(coin.name, coin.symbol) ?? named, coin.brand ?? null])]
+    .filter((qualifier): qualifier is string => Boolean(qualifier));
 }
 
 let symbolRecordCounts: Map<string, number> | null = null;
@@ -302,6 +342,7 @@ function buildActiveControlTitle(coin: StablecoinMeta): string {
     `${symbol} (${qualifier}) Stablecoin Safety Score & Risk Profile`,
     `${symbol} (${qualifier}) Stablecoin Risk Profile`,
     `${symbol} (${qualifier}) Risk Profile`,
+    hasCollidingSymbol(coin) && `${symbol} (${qualifier})`,
     `${symbol} Stablecoin Risk Profile: Peg, Liquidity & Safety`,
     `${symbol} Risk Profile: Peg, Liquidity & Safety`,
     `${symbol} Stablecoin Risk: Peg & Liquidity`,
@@ -309,10 +350,15 @@ function buildActiveControlTitle(coin: StablecoinMeta): string {
   ]);
 }
 
+/** Qualified treatment titles, longest intent first; the concise forms keep the qualifier before it is dropped. */
 function activeTreatmentTitleOptions(symbol: string, qualifier: string, navToken: boolean): string[] {
-  return navToken
-    ? [`${symbol} (${qualifier}): Safety Score, Backing & Risk`, `${symbol} (${qualifier}): Safety Score & Backing`]
-    : [`${symbol} Stablecoin (${qualifier}): Safety Score & Risk`, `${symbol} (${qualifier}): Safety Score, Reserves & Risk`];
+  return [
+    ...(navToken
+      ? [`${symbol} (${qualifier}): Safety Score, Backing & Risk`, `${symbol} (${qualifier}): Safety Score & Backing`]
+      : [`${symbol} Stablecoin (${qualifier}): Safety Score & Risk`, `${symbol} (${qualifier}): Safety Score, Reserves & Risk`]),
+    `${symbol} (${qualifier}): Safety Score & Risk`,
+    `${symbol} (${qualifier}) Safety Score`,
+  ];
 }
 
 /** Treatment arm (SEO plan W2.1): intent words and the issuer brand, never the grade value (D1). */
@@ -322,15 +368,10 @@ function buildActiveTreatmentTitle(coin: StablecoinMeta): string {
 
   if (hasCollidingSymbol(coin)) {
     // A shared ticker always keeps its `{SYM} ({name})` disambiguator.
-    const qualifiers = [...new Set([stripSymbolFromQualifier(coin.name, coin.symbol), coin.brand ?? null])]
-      .filter((qualifier): qualifier is string => Boolean(qualifier));
+    const qualifiers = getCollidingTitleQualifiers(coin);
     if (qualifiers.length > 0) {
       return buildStablecoinTitle([
-        ...qualifiers.flatMap((qualifier) => [
-          ...activeTreatmentTitleOptions(symbol, qualifier, navToken),
-          `${symbol} (${qualifier}): Safety Score & Risk`,
-          `${symbol} (${qualifier}) Safety Score`,
-        ]),
+        ...qualifiers.flatMap((qualifier) => activeTreatmentTitleOptions(symbol, qualifier, navToken)),
         `${symbol} (${qualifiers[qualifiers.length - 1]})`,
       ]);
     }
@@ -377,8 +418,11 @@ function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
     const brand = getTitleBrand(coin);
     const launched = isLaunchedAwaitingData(coin);
     const intent = launched ? "Status & Tracking" : coin.launchPhase === "beta" ? "Beta Access & Status" : "Launch Date & Status";
+    // A shared ticker keeps a shorter disambiguator before dropping it.
+    const shortQualifier = hasCollidingSymbol(coin) ? getCollidingTitleQualifiers(coin).find((q) => q !== brand) : null;
     return buildStablecoinTitle([
       brand ? `${coin.symbol} Stablecoin (${brand}): ${intent}` : null,
+      shortQualifier ? `${coin.symbol} (${shortQualifier}): ${intent}` : null,
       `${coin.symbol} Stablecoin: ${intent}`,
       launched ? `${coin.symbol} Status & Tracking` : `${coin.symbol} Launch Status`,
     ]);
@@ -455,36 +499,96 @@ const INACTIVE_LEAD_MIN_LENGTH = 50;
 const CONTINUATION_CLAUSE_OPENER = /^(?:and|or|nor|but|yet|not|rather than|instead|except|unless|though|although|only|plus)\b/i;
 /** A dropped clause opening like this modifies the whole head, so a series inside it stays intact when dropped. */
 const MODIFIER_CLAUSE_OPENER = /^(?:a|an|the|backed|collateralized|secured|issued|minted|priced|redeemable|used|with|which|that|whose|where|via|kept|held|tied|built|now|formerly)\b/i;
-/** Active bodies also drop a trailing adverbial or participial phrase ("mostly backed by …", "accruing …"). */
-const ACTIVE_MODIFIER_CLAUSE_OPENER = /^(?:a|an|the|backed|collateralized|secured|issued|minted|priced|redeemable|used|with|which|that|whose|where|via|kept|held|tied|built|now|formerly|\w+(?:ly|ed|ing))\b/i;
+/**
+ * Active bodies also drop a trailing adverbial or participial phrase ("mostly
+ * backed by …", "allocating across …"). A bare participle is not enough:
+ * "tokenized Treasuries", "hedged positions" or "lending vaults" usually name
+ * the next item of a series, so the participle must lead into a preposition,
+ * article or possessive within two words.
+ */
+const MODIFIER_OBJECT_LEAD = /^(?:across|against|at|by|for|from|in|into|on|over|through|to|under|via|with|a|an|the|its|their|\S+['’]s)$/i;
+function opensActiveModifier(clause: string): boolean {
+  const [first = "", second = "", third = ""] = clause.split(/\s+/, 3);
+  if (/ly$/i.test(first)) return /(?:ed|ing)$/i.test(second);
+  if (!/(?:ed|ing)$/i.test(first) || second.endsWith(",")) return false;
+  return MODIFIER_OBJECT_LEAD.test(second) || MODIFIER_OBJECT_LEAD.test(third);
+}
+/**
+ * A trailing "with …" phrase the active lead may drop to keep the backing
+ * clause before it, unless the phrase limits access, cost or redemption.
+ */
+const DROPPABLE_WITH_PHRASE = /^with\s(?![^.]*\b(?:only|limit|limited|delay|fee|minimum|KYC|eligible|verified|whitelist|gated|subject|approved|queue|lock|cooldown|penalty|discount|suspend|halt|wind|no|not|without)\b)[^,;—–]*$/i;
+/** An article opener can still start the next noun of an Oxford-comma series ("A, the B, and C"). */
+const ARTICLE_CLAUSE_OPENER = /^(?:a|an|the)\b/i;
 
 /**
- * The curated one-liner cut back to whole clauses within the lead budget,
- * trying earlier cuts before giving up. A comma cut is refused when the
- * dropped clause opens with a continuation or contrast ("and", "not", "rather
- * than"), or when it ends a series the kept head started ("A, B and C"), so
- * the kept lead never changes meaning.
+ * Every whole-clause cut of the curated one-liner within the lead budget,
+ * longest first. A comma cut is refused when the dropped clause opens with a
+ * continuation or contrast ("and", "not", "rather than"), or when it ends a
+ * series the kept head started ("A, B and C"), so the kept lead never changes
+ * meaning.
  */
-function trimOneLinerToClause(
+function clauseCutsOf(
   text: string,
-  maxLength = INACTIVE_LEAD_MAX_LENGTH,
-  minLength = INACTIVE_LEAD_MIN_LENGTH,
-  modifierOpener = MODIFIER_CLAUSE_OPENER,
-): string | null {
-  if (text.length <= maxLength) return text;
-  const cuts = [...text.matchAll(/;\s|\s[—–]\s|,\s/g)].filter((match) => match.index < maxLength).reverse();
+  maxLength: number,
+  minLength: number,
+  extraModifierOpener?: (clause: string) => boolean,
+  withPhraseMinLength?: number,
+): string[] {
+  if (text.length <= maxLength) return [text];
+  const heads: string[] = [];
+  const opens = (clause: string) => MODIFIER_CLAUSE_OPENER.test(clause) || Boolean(extraModifierOpener?.(clause));
+  const cutPattern = withPhraseMinLength ? /;\s|\s[—–]\s|,\s|\s(?=with\s)/g : /;\s|\s[—–]\s|,\s/g;
+  const cuts = [...text.matchAll(cutPattern)].filter((match) => match.index < maxLength).reverse();
   for (const cut of cuts) {
     const head = text.slice(0, cut.index).replace(/[\s,;:.]+$/, "");
     if (head.length < minLength) break;
     if ((head.match(/\(/g) ?? []).length !== (head.match(/\)/g) ?? []).length) continue;
-    if (cut[0].startsWith(",")) {
+    if (cut[0] === " ") {
+      const dropped = text.slice(cut.index + 1).replace(/\.$/, "");
+      // "gold held with Brink's" or "pegged 1:1 with USD" needs its phrase.
+      if (head.length < withPhraseMinLength! || /(?:ed|held|kept|1:1|par)$/i.test(head) || !DROPPABLE_WITH_PHRASE.test(dropped)) continue;
+    } else if (cut[0].startsWith(",")) {
       const droppedClause = text.slice(cut.index + cut[0].length).split(/;|\s[—–]\s/)[0]!;
       if (CONTINUATION_CLAUSE_OPENER.test(droppedClause)) continue;
-      if (!modifierOpener.test(droppedClause) && /\s(?:and|or|nor)\s/i.test(droppedClause)) continue;
+      // "B, and C" left in the dropped clause means the cut splits a series.
+      if (/^[^,]*,\s(?:and|or)\s/i.test(droppedClause)) continue;
+      // "issued by X, serviced by Y, and redeemable …" coordinates predicates: the cut would split them.
+      const coordinated = droppedClause.split(/,\s/).slice(1).some((segment) => opens(segment.replace(/^(?:and|or)\s+/i, "")));
+      const modifier = opens(droppedClause) && !coordinated
+        && !(ARTICLE_CLAUSE_OPENER.test(droppedClause) && /,\s(?:and|or)\s/i.test(droppedClause));
+      if (!modifier && /\s(?:and|or|nor)\s/i.test(droppedClause)) continue;
     }
-    return `${head}.`;
+    heads.push(`${head}.`);
   }
-  return null;
+  return heads;
+}
+
+function trimOneLinerToClause(text: string): string | null {
+  return clauseCutsOf(text, INACTIVE_LEAD_MAX_LENGTH, INACTIVE_LEAD_MIN_LENGTH)[0] ?? null;
+}
+
+/**
+ * The active snippet lead: the longest curated body that fits beside the full
+ * hook, unless the full hook would cut it to a stub; then the longest body
+ * that fits the tighter hook, so a backing or wind-down fact is not chopped
+ * just to name freeze risk.
+ */
+function buildActiveLead(coin: StablecoinMeta, body: string): string {
+  const firstSentence = body.match(FIRST_SENTENCE)?.[1];
+  const room = (hook: string) => ACTIVE_DESCRIPTION_MAX_LENGTH - hook.length - 1;
+  const bodies = [...new Set([
+    body,
+    ...(firstSentence ? clauseCutsOf(firstSentence, room(ACTIVE_DESCRIPTION_SHORT_HOOK), ACTIVE_BODY_CLAUSE_MIN_LENGTH, opensActiveModifier, ACTIVE_BODY_SUBSTANTIVE_LENGTH) : []),
+    ...clauseCutsOf(body, room(ACTIVE_DESCRIPTION_SHORT_HOOK), ACTIVE_BODY_CLAUSE_MIN_LENGTH, opensActiveModifier, ACTIVE_BODY_SUBSTANTIVE_LENGTH),
+  ])].sort((left, right) => right.length - left.length);
+  const fit = (hook: string) => bodies.find((text) => text.length <= room(hook));
+  const full = fit(ACTIVE_DESCRIPTION_HOOK);
+  const short = fit(ACTIVE_DESCRIPTION_SHORT_HOOK);
+  if (full && (full.length >= ACTIVE_BODY_SUBSTANTIVE_LENGTH || full === short)) return `${full} ${ACTIVE_DESCRIPTION_HOOK}`;
+  if (short) return `${short} ${ACTIVE_DESCRIPTION_SHORT_HOOK}`;
+  // The structure sentence stands in when no curated cut leaves room for a hook.
+  return `${buildStructureSentence(coin)} ${ACTIVE_DESCRIPTION_HOOK}`;
 }
 
 /** Short identity for inactive records; it avoids calling an out-of-scope instrument a stablecoin. */
@@ -554,19 +658,7 @@ export function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
   // Canonical snippets can outlive both the deploy and a scoring generation,
   // so the risk cue names what the page grades, never the grade itself.
   // Numeric assessments belong to explicitly dated share artifacts.
-  const firstSentence = body.match(FIRST_SENTENCE)?.[1];
-  const clause = trimOneLinerToClause(
-    body,
-    ACTIVE_BODY_CLAUSE_MAX_LENGTH,
-    ACTIVE_BODY_CLAUSE_MIN_LENGTH,
-    ACTIVE_MODIFIER_CLAUSE_OPENER,
-  );
-  // The structure sentence stands in when no curated cut leaves room for the hook.
-  const bodies = [body, firstSentence, clause, buildStructureSentence(coin)];
-  const parts: DescriptionPart[] = [
-    [...bodies.map((text) => text && `${text} ${ACTIVE_DESCRIPTION_HOOK}`), body],
-    differentiator,
-  ];
+  const parts: DescriptionPart[] = [[buildActiveLead(coin, body), body], differentiator];
   const description = composeDescription(parts, ACTIVE_DESCRIPTION_MAX_LENGTH);
   return description.length >= ACTIVE_DESCRIPTION_MIN_LENGTH
     ? description

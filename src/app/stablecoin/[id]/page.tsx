@@ -166,6 +166,8 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   if (coin.status === "pre-launch") {
     return (
       <>
+        {/* The pre-launch dossier has no first-fold slot; a shared ticker is disambiguated before it. */}
+        <StablecoinFirstFoldAnswer coin={coin} />
         <PreLaunchDetail coin={coin} logoSrc={getLogoSrc(logosById, coin.id)} summary={summary} />
         <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
         <JsonLdScript json={safeJsonLd(buildPreLaunchStablecoinJsonLd(coin, { logoPath: getLogoSrc(logosById, coin.id) }))} />

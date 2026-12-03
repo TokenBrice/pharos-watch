@@ -103,7 +103,7 @@ describe("StablecoinDetailClient", () => {
   beforeEach(() => { useVmMock.mockReset(); mockReady(); scrollspyMock.mockClear(); });
 
   it("keeps the retained History preview through loading and list-error, then hands it to the ready dossier", () => {
-    const el = () => detailEl(USDS, { depegHistoryPreview: PREVIEW });
+    const el = () => detailEl(USDS, { depegHistoryPreview: PREVIEW, firstFoldContent: <p data-testid="first-fold" /> });
     mockLoading();
     const { container: c, rerender } = render(el());
     const check = (outside = false) => {
@@ -114,6 +114,7 @@ describe("StablecoinDetailClient", () => {
     useVmMock.mockReturnValue({ status: "list-error", listError: new Error("offline"), handleRetryAll: vi.fn() });
     rerender(el());
     check();
+    hasTid("first-fold");
     mockReady();
     rerender(el());
     check(true);

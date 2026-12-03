@@ -85,17 +85,10 @@ describe("active profile titles", () => {
     expect(titleOf(nav)).toBe("TSTX (Acme): Safety Score, Backing & Risk");
   });
 
-  it("treatment keeps the name disambiguator for tickers shared by tracked records", () => {
-    const counts = new Map<string, number>();
-    for (const coin of TRACKED_STABLECOINS) {
-      const key = coin.symbol.toLowerCase();
-      counts.set(key, (counts.get(key) ?? 0) + 1);
-    }
-    const shared = TRACKED_STABLECOINS.find((coin) => (counts.get(coin.symbol.toLowerCase()) ?? 0) >= 2);
-    expect(shared).toBeDefined();
-    const title = titleOf(testCoin({ id: TREATMENT_ID, symbol: shared!.symbol, name: "Test Dollar", brand: "Acme" }));
-    expect(title).toContain(`${shared!.symbol} `);
-    expect(title).toContain("(Test Dollar)");
+  it("keeps the qualifier on shared tickers, mid-name repeats and strategy vaults", () => {
+    expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU Stablecoin (Test Dollar)");
+    const t = (id: string) => titleOf(TRACKED_META_BY_ID.get(id)!).split(":")[0];
+    expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU Stablecoin (USDU Finance)", "FRAX (Legacy Frax Dollar)", "gtUSDCp (Gauntlet USDC Prime)", "USDp (Polaris)"]);
   });
 
   it("control keeps the previous chain under the shorter budget, with brand for redundant names", () => {
@@ -105,7 +98,7 @@ describe("active profile titles", () => {
     expect(titleOf(testCoin({ id: CONTROL_ID, name: "TSTX" }))).toBe("TSTX Stablecoin Safety Score & Risk Profile");
   });
 
-  it.each([["Ethena USDe", "USDe", "Ethena"], ["COPM by Minteo", "COPM", "Minteo"], ["XO Cash", "XO", null], ["defi.money", "MONEY", "defi.money"]])(
+  it.each([["Ethena USDe", "USDe", "Ethena"], ["COPM by Minteo", "COPM", "Minteo"], ["XO Cash", "XO", null], ["defi.money", "MONEY", "defi.money"], ["Legacy Frax Dollar", "FRAX", "Legacy Frax Dollar"]])(
     "strips ticker repeats from %s", (name, symbol, expected) => expect(stripSymbolFromQualifier(name, symbol)).toBe(expected));
 
   it("titles savings wrappers for the parent's yield", () =>
@@ -120,6 +113,14 @@ describe("active profile titles", () => {
 });
 
 describe("active profile descriptions", () => {
+
+  it("never cuts a series, keeps facts beside a tighter hook, and names only verified attestors", () => {
+    const d = (id: string) => descriptionOf(TRACKED_META_BY_ID.get(id)!);
+    expect(d("usx-solstice")).toContain("Treasuries, and delta-neutral hedged positions.");
+    expect(d("frax-frax") + d("lisusd-lista")).toMatch(/exposure\. Safety Score & reserves\..*Lending\. Safety Score & reserves\./);
+    expect(d("usdt-tether")).toContain("short-term U.S. Treasuries.");
+    expect(d("srusd-reservoir") + d("dusd-dialectic") + d("cadc-cad-coin") + d("euri-banking-circle")).not.toMatch(/RWA\.|entry\.|Trust\.|Ernst/);
+  });
 
   it("withholds volatile market-amount claims from profile descriptions", () => {
     const volatile = descriptionOf(testCoin({ oneLiner: "TSTX is live with ~HK$527k circulating." }));
@@ -265,15 +266,18 @@ describe("tracked profile metadata invariants", () => {
     }
   });
 
-  it("gives active graded profiles ticker-free qualifiers and 110-158c descriptions, >=95% with the risk hook", () => {
+  it("gives active graded profiles ticker-free qualifiers and 110-158c descriptions, >=95% with a risk hook", () => {
     const coins = [...ACTIVE_IDS].filter((id) => !isTokenizedFundId(id)).map((id) => TRACKED_META_BY_ID.get(id)!);
-    const missing = coins.filter((coin) => !descriptionOf(coin).includes(ACTIVE_DESCRIPTION_HOOK)).map((coin) => coin.id);
+    const missing = coins.filter((coin) => ![ACTIVE_DESCRIPTION_HOOK, "Safety Score & reserves."].some((hook) => descriptionOf(coin).includes(hook))).map((coin) => coin.id);
     expect(missing.length, missing.join()).toBeLessThanOrEqual(coins.length * 0.05);
     for (const coin of coins) {
       const description = descriptionOf(coin);
       expect(description.length >= 110 && description.length <= 158 && !/attestations.*attestations/.test(description), coin.id).toBe(true);
+      // A cut lead never leaves "B, and C" of its series behind.
+      const lead = description.split(" Safety Score")[0]!.slice(0, -1);
+      if (coin.oneLiner?.startsWith(lead)) expect(coin.oneLiner.slice(lead.length), coin.id).not.toMatch(/^, [^,;]*, (and|or) /);
       const inner = /^\S+ \(([^)]*)\)/.exec(titleOf(coin))?.[1];
-      if (inner && inner !== coin.brand) expect(stripSymbolFromQualifier(inner, coin.symbol), coin.id).toBe(inner);
+      if (inner && inner !== coin.brand && inner !== coin.name) expect(stripSymbolFromQualifier(inner, coin.symbol), coin.id).toBe(inner);
     }
   });
 });

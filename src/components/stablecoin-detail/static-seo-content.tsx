@@ -5,6 +5,7 @@ import { ArrowRight, Bell, ChevronDown, Code2, Rss } from "lucide-react";
 import {
   BACKING_LABELS,
   GOVERNANCE_LABELS,
+  STABLECOIN_STATUS_LABELS,
   getProfilePegLabel,
   getProofOfReservesStyle,
 } from "@shared/lib/classification";
@@ -45,7 +46,7 @@ import { buildStaticCompareHref } from "@/lib/compare-links";
 import { buildContractDeploymentParts } from "@/lib/contract-deployment-summary";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import type { FaqItem } from "@/lib/faq";
-import { normalizeWhitespace } from "@/lib/page-metadata";
+import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
@@ -202,8 +203,12 @@ function VariantRelationshipSummary({ coin }: { coin: StablecoinMeta }) {
   );
 }
 
+/** A reviewed absence or unretrievable report, never a named provider as positive evidence (ADR-29). */
+const NO_VERIFIED_RESERVE_REPORT = "no independently verified public reserve report";
+
 function describeReserveEvidence(coin: StablecoinMeta): string {
   const proof = coin.proofOfReserves;
+  if (lacksVerifiedReserveReport(proof)) return NO_VERIFIED_RESERVE_REPORT;
   if (proof) {
     const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
     return proof.provider ? `${label} from ${proof.provider}` : label;
@@ -268,13 +273,20 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   return `As of ${asOf}, Pharos grades ${coin.symbol} ${gradeClause} on its Safety Score. ${coinFact} ${tierSentence} ${liveRead}`;
 }
 
-/** Report type plus a short provider name; long provider notes stay in the profile facts below. */
+/**
+ * Report type plus the provider only when its whole field is a short name:
+ * a cut provider note can drop the qualification ("issuer states …, but no
+ * dated report is publicly retrievable"), which stays in the profile facts.
+ */
 function compactReserveEvidence(coin: StablecoinMeta): string {
   const proof = coin.proofOfReserves;
-  if (!proof) return describeReserveEvidence(coin);
+  if (!proof || lacksVerifiedReserveReport(proof)) return describeReserveEvidence(coin);
   const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
-  const provider = proof.provider?.replace(/\s*\([^)]*\)/g, "").split(/[.;,](?:\s|$)/)[0]?.trim();
-  return provider && provider.length <= 60 ? `${label} from ${provider}` : label;
+  const provider = proof.provider?.trim();
+  // A trailing abbreviation ("S.r.l.") still reads as a name; a mid-field stop or clause does not.
+  const named = provider && provider.length <= 60 && !/[();]|[.,]\s/.test(provider) ? ` from ${provider.replace(/\.$/, "")}` : "";
+  const selfAttested = proof.attestorTier === "self" && proof.type !== "self-reported" ? " (self-attested)" : "";
+  return `${label}${selfAttested}${named}`;
 }
 
 /**
@@ -284,12 +296,60 @@ function compactReserveEvidence(coin: StablecoinMeta): string {
  * never quotes a grade from an older scoring generation. Null where the
  * dossier carries no Safety Score (funds, archives, inactive records).
  */
-export function buildFirstFoldSafetySummary(coin: StablecoinMeta): string | null {
+export function buildFirstFoldSafetySummary(coin: StablecoinMeta, release?: SnapshotReleasePin): string | null {
   if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
   const coinFact = buildCoinSpecificRiskSentence(coin);
   const reserveEvidence = describeReserveEvidence(coin);
   const reserveSentence = coinFact.includes(reserveEvidence) ? "" : ` Reserve evidence: ${compactReserveEvidence(coin)}.`;
-  return `${coinFact}${reserveSentence} The Safety Score on this page weighs this evidence with peg and liquidity data.`;
+  const rated = release ? Boolean(release.assessments[coin.id]) : getSnapshotSafetyAssessment(coin.id) !== null;
+  // An unrated coin never claims an active Safety Score weighing this evidence.
+  const scoreSentence = rated
+    ? "The Safety Score on this page weighs this evidence with peg and liquidity data."
+    : `As of ${formatIsoDayLabel(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE)}, Pharos had not published a Safety Score grade for ${coin.symbol}.`;
+  return `${coinFact}${reserveSentence} ${scoreSentence}`;
+}
+
+/** Leading "{SYM} is {Issuer}'s …" in the curated one-liner, for a label that only repeats the ticker. */
+function getOneLinerIssuer(coin: StablecoinMeta): string | null {
+  const text = coin.oneLiner ? normalizeWhitespace(stripTermMarkup(coin.oneLiner)) : "";
+  const [lead, verb, ...words] = text.split(" ");
+  if (lead !== coin.symbol || (verb !== "is" && verb !== "was")) return null;
+  const name: string[] = [];
+  for (const word of words.slice(0, 4)) {
+    if (!/^[A-Z]/.test(word)) return null;
+    const possessive = /^(.+?)['’]s?$/.exec(word)?.[1];
+    if (possessive) return [...name, possessive].join(" ");
+    name.push(word);
+  }
+  return null;
+}
+
+function getWebsiteHost(coin: StablecoinMeta): string | null {
+  const website = coin.links?.find((link) => link.label === "Website")?.url;
+  try {
+    return website ? new URL(website).hostname.replace(/^www\./, "") : null;
+  } catch {
+    return null;
+  }
+}
+
+const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set(["stablecoin", "token", "coin", "dollar", "usd", "the", "legacy"]);
+
+/**
+ * Same-ticker peer label that tells the records apart: the display label,
+ * unless the name only repeats the ticker ("USDX", "USDH Stablecoin") or two
+ * records share it; then the ticker plus the curated brand, the one-liner's
+ * issuer, or the website host.
+ */
+export function formatSameTickerPeerLabel(other: StablecoinMeta, group: readonly StablecoinMeta[]): string {
+  const label = formatCoinDisplayLabel(other);
+  const ticker = other.symbol.trim().toLowerCase();
+  const distinctive = other.name.toLowerCase().split(/\s+/)
+    .some((word) => word && word !== ticker && !GENERIC_NAME_WORDS.has(word));
+  const shared = group.some((peer) => peer.id !== other.id && formatCoinDisplayLabel(peer) === label);
+  if (distinctive && !shared) return label;
+  const differentiator = other.brand ?? getOneLinerIssuer(other) ?? getWebsiteHost(other);
+  return differentiator ? `${other.symbol} (${differentiator})` : label;
 }
 
 /**
@@ -301,6 +361,7 @@ export function StablecoinFirstFoldAnswer({ coin }: { coin: StablecoinMeta }) {
   const summary = buildFirstFoldSafetySummary(coin);
   const sameTicker = getSameTickerStablecoins(coin);
   if (!summary && sameTicker.length === 0) return null;
+  const group = [coin, ...sameTicker];
   return (
     <>
       {sameTicker.length > 0 ? (
@@ -310,8 +371,10 @@ export function StablecoinFirstFoldAnswer({ coin }: { coin: StablecoinMeta }) {
             <Fragment key={other.id}>
               {index > 0 ? ", " : null}
               <Link href={buildStablecoinUrl(other.id)} className={INLINE_LINK_CLASS}>
-                {formatCoinDisplayLabel(other)}
+                {formatSameTickerPeerLabel(other, group)}
               </Link>
+              {/* An inactive record is never a silent substitute for a live profile. */}
+              {isActiveStablecoinMeta(other) ? null : ` (${STABLECOIN_STATUS_LABELS[other.status ?? "active"].toLowerCase()})`}
             </Fragment>
           ))}
         </p>
@@ -590,7 +653,7 @@ function buildBackingAnswer(coin: StablecoinMeta): string {
   // Some provider fields carry review prose rather than a name; only short names read as an attestor.
   const attestor = proof?.provider && proof.provider.length <= 80 && !/\.\s/.test(proof.provider) ? proof.provider : null;
   const periodEnd = proof?.latestReport?.periodEnd;
-  const evidence = proofLabel
+  const evidence = proofLabel && !lacksVerifiedReserveReport(proof)
     ? `Reserve evidence: ${proofLabel}${attestor ? ` by ${attestor}` : ""}${
         periodEnd ? `, latest period ending ${formatIsoDayLabel(periodEnd)}` : ""
       }.`
@@ -920,9 +983,13 @@ export function StablecoinDetailSeoContent({
     <div className={afterDossier ? "mb-2 space-y-4" : "mb-6 space-y-4"}>
       {includeHeading && (coin.status === "delisted" || coin.status === "quarantined") ? (
         // Inactive records have no dossier hero, so this is their visible page title.
-        <h1 className="pharos-page-title break-words text-xl leading-tight tracking-normal sm:text-2xl">
-          {formatCoinDisplayLabel(coin)}
-        </h1>
+        <>
+          <h1 className="pharos-page-title break-words text-xl leading-tight tracking-normal sm:text-2xl">
+            {formatCoinDisplayLabel(coin)}
+          </h1>
+          {/* No dossier carries the first fold here, so the shared-ticker bar sits under the title. */}
+          <StablecoinFirstFoldAnswer coin={coin} />
+        </>
       ) : includeHeading ? (
         <h1 className="sr-only">
           {coin.status === "frozen"

@@ -288,6 +288,8 @@ function StablecoinDetailClientContent({
           <Link href="/"><ArrowLeft className="mr-2 h-4 w-4" />Back to Dashboard</Link>
         </Button>
         <QueryErrorNotice error={viewModel.listError} hasData={false} onRetry={viewModel.handleRetryAll} />
+        {/* Registry-backed SSR answer and shared-ticker bar; a failed API read never erases them. */}
+        {firstFoldContent}
         {/* The list read failed, but the recorded depeg ledger is static: keep
             its dated facts at the History module's lower-page position, with
             Depeg selected because the Grade tab cannot resolve here. */}

@@ -17,7 +17,7 @@ vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs }));
 
-const { StablecoinDetailSeoContent, StablecoinFirstFoldAnswer, buildStablecoinFaqItems, renderStablecoinFaqAnswer } = await import("../static-seo-content");
+const { StablecoinDetailSeoContent, StablecoinFirstFoldAnswer, buildFirstFoldSafetySummary, buildStablecoinFaqItems, renderStablecoinFaqAnswer } = await import("../static-seo-content");
 const { FaqSection } = await import("@/components/faq-section");
 
 const coin: StablecoinMeta = {
@@ -375,6 +375,12 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(firstOneLinerClause("Alpha is a dollar token, backed by bills; redeemable daily.")).toBe("Alpha is a dollar token");
     expect(renderToString(<StablecoinFirstFoldAnswer coin={first!} />)).toContain("Not to be confused with:");
     unmount();
+    // Any status: peers named distinctly, inactive ones flagged; unverified reserves never named; unrated never graded.
+    const get = (id: string) => TRACKED_META_BY_ID.get(id)!;
+    const bar = (id: string) => renderToString(<StablecoinFirstFoldAnswer coin={get(id)} />).replace(/<[^>]+>/g, "");
+    expect(bar("gusd-gemini") + bar("susd-solayer") + bar("usdx-axis")).toMatch(/Gate USD \(GUSD\) \(delisted\).*sUSD \(Synthetix\) \(frozen\).*USDX \(Kava\)/);
+    expect(renderToString(<StablecoinDetailSeoContent coin={get("gusd-gate")} />)).toMatch(/confused with:.*gusd-gemini/);
+    for (const id of ["euri-banking-circle", "a7a5-old-vector"]) expect(buildFirstFoldSafetySummary(get(id))).toMatch(/: no independently verified public reserve report\. As of Oct 19, 2026, Pharos had not published/);
 
     expect(render(<SameTickerStablecoins coin={{ ...coin, symbol: "ZZUNIQUEZZ" }} />).container.innerHTML).toBe("");
   });
