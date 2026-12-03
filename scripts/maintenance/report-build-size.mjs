@@ -53,7 +53,12 @@ const DEFAULT_BUDGETS = {
   // (#2406): PR-2 adds 10 active listings (+10 lazy coins.client.detail chunks,
   // 15,474,598 B across 847 chunks on 31dab80b0, +74.6 KB over 15.4M) with
   // no per-route eager JS gzip ceiling changes. Sized with headroom for PR-3/4.
-  totalJsBytes: 15_800_000,
+  // Re-baselined 2026-12-03 from 15,800,000 B after Checkpoints 3–6 added new
+  // static route families (/compliance/{mica,genius-act}/, /learn/scenarios/[coinId]/,
+  // /freezewatch/[coin]/, /stablecoins/freeze-free/) and CiteThisPage: the
+  // export measured 15,817,700 B across 874 chunks (+17.3 KiB) with zero
+  // per-route eager JS regressions. Rounded up with ~1.1% headroom.
+  totalJsBytes: 16_000_000,
   // Keep generated client-registry growth reviewable.
   largestJsBytes: 1_560_000,
   totalCssBytes: 650_000,
