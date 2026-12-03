@@ -4,6 +4,7 @@ import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { isChainProfileIndexable, MIN_INDEXABLE_CHAIN_STABLECOINS } from "@/lib/chain-indexing";
 import { buildChainProfileJsonLd } from "@/lib/chain-json-ld";
+import { CHAIN_CONTRACT_TABLE_PILOTS } from "@/lib/presentation-pilots.mjs";
 import { getTrackedDeploymentsForChain, rankChainDeployments } from "../static-chain-content";
 import ChainProfilePage, { generateMetadata } from "./page";
 
@@ -13,11 +14,7 @@ vi.mock("./client", () => ({
   ),
 }));
 
-const PILOT_CHAINS = [
-  { chain: "solana", chainName: "Solana" },
-  { chain: "base", chainName: "Base" },
-  { chain: "tron", chainName: "Tron" },
-] as const;
+const PILOT_CHAINS = CHAIN_CONTRACT_TABLE_PILOTS;
 
 /** Base coins first, then NAV tokens and variants: the table's documented order. */
 function orderedChainContracts(chain: string) {
@@ -178,11 +175,16 @@ describe("ChainProfilePage", () => {
     expectContractModuleHref(html, deployment!.href);
   });
 
-  it("keeps the nonpilot Ethereum profile unchanged", async () => {
-    const html = await renderChainPage("ethereum");
+  it("tags the C6 original cohort", () => {
+    expect(PILOT_CHAINS.filter((p) => p.cohort === "c6-original").map((p) => p.chain)).toEqual(["solana", "base", "tron"]);
+    for (const p of PILOT_CHAINS) expect(CHAIN_META[p.chain]?.name).toBe(p.chainName);
+  });
+
+  it("keeps a nonpilot profile unchanged", async () => {
+    const html = await renderChainPage("avalanche");
     expect(html).not.toContain("chain-contract-addresses");
     expect(html).not.toContain("Recorded contract addresses on");
-    expect(html).toContain("Tracked stablecoins on Ethereum");
+    expect(html).toContain("Tracked stablecoins on Avalanche");
   });
 
   it("adds no table to a nonpilot chain with no recorded deployment", async () => {
