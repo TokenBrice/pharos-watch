@@ -93,7 +93,7 @@ function buildDossierArticleJsonLd({ id, coin, scenario, reviewedAt }: Published
 }
 
 const SECTION_CLASS = "space-y-4";
-const PROSE_CLASS = "max-w-[68ch] text-sm leading-relaxed text-foreground/90 text-pretty";
+const PROSE_CLASS = "text-sm leading-relaxed text-foreground/90 text-pretty";
 const META_CLASS = "text-xs leading-relaxed text-muted-foreground";
 const LINK_CLASS = "pharos-focus-ring rounded-sm font-medium text-foreground underline underline-offset-4 hover:text-brand-accent-text";
 

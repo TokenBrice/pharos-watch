@@ -115,7 +115,7 @@ export default function FailureScenariosHub() {
           <SectionHeading id="failure-scenarios-list-heading">
             Hypothetical failure paths
           </SectionHeading>
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
+          <p className="text-sm leading-relaxed text-muted-foreground">
             Every entry opens its full dossier and links to the coin&apos;s How it breaks section. A maintainer approves each scenario&apos;s
             exact text, bound by a content hash, and each card shows that approval date. Policy calls for a monthly
             re-check of the recorded facts; a scenario is withdrawn if a condition that breaks its path is met. None is
