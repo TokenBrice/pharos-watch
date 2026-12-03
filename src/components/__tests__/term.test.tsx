@@ -5,7 +5,7 @@ import { fireEvent, render, screen } from "@testing-library/react";
 import { Term } from "@/components/term";
 import { GLOSSARY } from "@/lib/glossary";
 import { METHODOLOGY_CONTEXT } from "@/lib/methodology-context";
-
+import { MethodologyHint } from "../methodology-hint";
 
 describe("Term", () => {
 
@@ -43,4 +43,25 @@ describe("Term", () => {
     expect(screen.getAllByText(item.summary).length).toBeGreaterThan(0);
   });
 
+});
+
+describe("MethodologyHint desktop popover", () => {
+
+  it("opens on click and exposes focusable methodology links", async () => {
+    render(<MethodologyHint topic="pegScore" />);
+
+    // Two triggers render (mobile Sheet + desktop Popover branch; visibility
+    // is CSS-only, so jsdom sees both). The desktop one is the second.
+    const triggers = screen.getAllByRole("button", { name: /explain/i });
+    const desktopTrigger = triggers[triggers.length - 1];
+
+    // Regression: this was a hover Tooltip whose links unmounted on trigger
+    // blur, so they could never receive keyboard focus and click did nothing
+    // on desktop.
+    fireEvent.click(desktopTrigger);
+
+    const methodologyLink = await screen.findByRole("link", { name: "View methodology" });
+    methodologyLink.focus();
+    expect(document.activeElement).toBe(methodologyLink);
+  });
 });

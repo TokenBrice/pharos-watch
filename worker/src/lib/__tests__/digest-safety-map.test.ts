@@ -5,6 +5,12 @@ import {
   MAX_SAFETY_MAP_CARRY_FORWARD_DAYS,
   resolveDigestSafetyMap,
 } from "../digest-safety-map";
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { DIGEST_LLM_PROFILE_CACHE_KEYS, readDigestLlmProfiles, resolveDigestLlmProfile } from "../digest-llm-profile";
+import {
+  DIGEST_STYLE_GATE_MODE_CACHE_KEYS,
+  resolveDigestStyleGateMode,
+} from "../digest-style-gate";
 
 const NOW_SEC = 1_777_000_000;
 const DATE = "2026-04-25";
@@ -41,12 +47,12 @@ function mapSummary(overrides: Record<string, unknown> = {}): DigestSafetyMapSum
   };
 }
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
 describe("digest Safety Score map resolution", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("returns the dated image only after a current manifest and successful HEAD", async () => {
     const fetchSpy = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const url = String(input);
@@ -235,5 +241,75 @@ describe("digest Safety Score map resolution", () => {
     vi.stubGlobal("fetch", fetchSpy);
 
     await expect(resolveDigestSafetyMap(DATE, NOW_SEC, controller.signal)).rejects.toThrow("caller cancelled");
+  });
+});
+
+function cacheDb(values: Record<string, string>): D1Database {
+  return mockD1(Object.values(DIGEST_LLM_PROFILE_CACHE_KEYS).map((key) => ({
+    match: "FROM cache WHERE key",
+    matchBinds: [key],
+    rows: values[key] === undefined ? [] : [{ value: values[key], updated_at: 1 }],
+    first: values[key] === undefined ? null : { value: values[key], updated_at: 1 },
+    allowUnused: true,
+  })));
+}
+
+describe("digest LLM profile", () => {
+  it("reads each kind independently and defaults to standard", async () => {
+    const db = cacheDb({ [DIGEST_LLM_PROFILE_CACHE_KEYS.weekly]: "heavy" });
+    await expect(resolveDigestLlmProfile(db, "daily")).resolves.toBe("standard");
+    await expect(resolveDigestLlmProfile(db, "weekly")).resolves.toBe("heavy");
+    await expect(readDigestLlmProfiles(db)).resolves.toEqual({ daily: "standard", weekly: "heavy" });
+  });
+
+  it("treats an invalid stored value as standard", async () => {
+    const db = cacheDb({ [DIGEST_LLM_PROFILE_CACHE_KEYS.daily]: "turbo" });
+    await expect(resolveDigestLlmProfile(db, "daily")).resolves.toBe("standard");
+  });
+
+  it("falls back to standard when the scheduled read fails, but propagates cancellation", async () => {
+    const failing = { prepare: () => { throw new Error("D1 unavailable"); } } as unknown as D1Database;
+    await expect(resolveDigestLlmProfile(failing, "daily")).resolves.toBe("standard");
+    const controller = new AbortController();
+    controller.abort();
+    await expect(resolveDigestLlmProfile(failing, "daily", controller.signal)).rejects.toThrow();
+    await expect(readDigestLlmProfiles(failing)).rejects.toThrow("D1 unavailable");
+  });
+});
+
+function modeTable(kind: "daily" | "weekly", value: string | null) {
+  return {
+    match: "SELECT value, updated_at FROM cache WHERE key = ?",
+    matchBinds: [DIGEST_STYLE_GATE_MODE_CACHE_KEYS[kind]],
+    rows: [],
+    first: value == null ? null : { value, updated_at: 1_777_590_000 },
+  };
+}
+
+describe("digest style gate mode resolution", () => {
+  it("fails an invalid daily value to shadow without changing valid weekly enforce", async () => {
+    const db = mockD1([
+      modeTable("daily", "blocking"),
+      modeTable("weekly", "enforce"),
+    ]);
+
+    await expect(resolveDigestStyleGateMode(db, "daily")).resolves.toBe("shadow");
+    await expect(resolveDigestStyleGateMode(db, "weekly")).resolves.toBe("enforce");
+  });
+
+  it("fails a missing weekly value to shadow without changing valid daily enforce", async () => {
+    const db = mockD1([
+      modeTable("daily", "enforce"),
+      modeTable("weekly", null),
+    ]);
+
+    await expect(resolveDigestStyleGateMode(db, "daily")).resolves.toBe("enforce");
+    await expect(resolveDigestStyleGateMode(db, "weekly")).resolves.toBe("shadow");
+  });
+
+  it.each(["daily", "weekly"] as const)("propagates a %s D1 read failure rather than defaulting to shadow", async (kind) => {
+    const error = new Error("D1 read failed");
+    const db = mockD1([{ ...modeTable(kind, null), throwError: error }]);
+    await expect(resolveDigestStyleGateMode(db, kind)).rejects.toThrow(error);
   });
 });

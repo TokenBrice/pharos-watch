@@ -36,6 +36,11 @@ describe("PR dataset integrity selection", () => {
 });
 
 describe("adaptive PR checks", () => {
+  it("checks metadata for a gzip-only reserve fixture diff", () => {
+    expect(staticNames(["worker/src/cron/reserve-adapters/__tests__/fixtures/circle-usdc.html.gz"]))
+      .toContain("check:html-fixture-metadata");
+  });
+
   it("selects the homepage health-copy guard only for authored homepage surfaces", () => {
     for (const file of [
       "src/app/page.tsx",

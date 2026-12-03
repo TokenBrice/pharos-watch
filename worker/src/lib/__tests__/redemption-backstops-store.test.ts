@@ -32,6 +32,27 @@ function openSqliteFixture() {
   return fixture;
 }
 
+function makePagedRecords(firstUpdatedAt: number) {
+  return Array.from({ length: 51 }, (_, i) => makeRedemptionWriteRecord({
+    stablecoinId: `coin-${String(i).padStart(2, "0")}`, updatedAt: firstUpdatedAt + i,
+  }));
+}
+
+function prepareRetentionManifest(sqlite: ReturnType<typeof openSqliteFixture>["sqlite"], rowCount: number) {
+  const insert = sqlite.prepare(`INSERT INTO redemption_backstop_runs (
+    run_id, started_at, completed_at, status, expected_count, written_count,
+    methodology_version, min_updated_at, max_updated_at, metadata_json
+  ) VALUES (?, ?, ?, ?, ?, ?, '4.04', ?, ?, NULL)`);
+  return (runId: string, startedAt: number, completedAt: number | null, status: string, rowUpdatedAt = completedAt) =>
+    insert.run(runId, startedAt, completedAt, status, rowCount, rowCount, rowUpdatedAt, rowUpdatedAt);
+}
+
+const immutableRowCount = () => ({
+  match: "COUNT(*) AS row_count",
+  rows: [],
+  first: { row_count: 1, min_updated_at: 1_700_000_000, max_updated_at: 1_700_000_000 },
+});
+
 const LEGACY_V3997_REDEMPTION_BACKSTOP_ROW = makeRealisticRedemptionRow({
   stablecoin_id: "usdc-circle",
   methodology_version: "3.997",
@@ -186,9 +207,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
     vi.useFakeTimers();
     try {
       const older = 1_800_000_000;
-      const records = Array.from({ length: 51 }, (_, i) => makeRedemptionWriteRecord({
-        stablecoinId: `coin-${String(i).padStart(2, "0")}`, updatedAt: older + i,
-      }));
+      const records = makePagedRecords(older);
       vi.setSystemTime((older + 51) * 1000);
       await upsertRedemptionBackstopSnapshots(db, records, { runId: "prior", nowSec: older + 51 });
       vi.setSystemTime((older + 111) * 1000);
@@ -207,9 +226,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
   it("uses keyset paging on cold admission, caches admitted runs for targeted reads, and evicts on decode failure", async () => {
     const { sqlite, db } = openSqliteFixture();
     const nowSec = 1_800_000_000;
-    const records = Array.from({ length: 51 }, (_, i) => makeRedemptionWriteRecord({
-      stablecoinId: `coin-${String(i).padStart(2, "0")}`, updatedAt: nowSec + i,
-    }));
+    const records = makePagedRecords(nowSec);
     await upsertRedemptionBackstopSnapshots(db, records, { runId: "admitted-51", nowSec });
     const queries: Array<{ sql: string; binds: unknown[] }> = [];
     const prepare = db.prepare.bind(db);
@@ -619,11 +636,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("marks a started run as failed when row writes fail", async () => {
     const db = mockRedemptionD1([
-      {
-        match: "COUNT(*) AS row_count",
-        rows: [],
-        first: { row_count: 1, min_updated_at: 1_700_000_000, max_updated_at: 1_700_000_000 },
-      },
+      immutableRowCount(),
       {
         match: "redemption_backstop_history",
         rows: [],
@@ -751,11 +764,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("marks a started run as failed when immutable run rows are incomplete", async () => {
     const db = mockRedemptionD1([
-      {
-        match: "COUNT(*) AS row_count",
-        rows: [],
-        first: { row_count: 1, min_updated_at: 1_700_000_000, max_updated_at: 1_700_000_000 },
-      },
+      immutableRowCount(),
     ]);
     const records = [
       makeRedemptionWriteRecord({ stablecoinId: "eurc-circle" }),
@@ -780,12 +789,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("prunes old run rows and manifests while preserving the current and latest completed runs", async () => {
     const sqlite = openSqliteFixture().sqlite;
-    const insertRun = sqlite.prepare(
-      `INSERT INTO redemption_backstop_runs (
-          run_id, started_at, completed_at, status, expected_count, written_count,
-          methodology_version, min_updated_at, max_updated_at, metadata_json
-        ) VALUES (?, ?, ?, ?, 1, 1, '4.04', ?, ?, NULL)`,
-    );
+    const insertRun = prepareRetentionManifest(sqlite, 1);
     const insertRunRow = sqlite.prepare(
       `INSERT INTO redemption_backstop_run_rows (
           snapshot_run_id, stablecoin_id, route_family, access_model, settlement_model,
@@ -804,7 +808,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
       { runId: "latest-completed", startedAt: cutoff - 40, completedAt: cutoff - 30, status: "completed" },
     ];
     for (const run of runs) {
-      insertRun.run(run.runId, run.startedAt, run.completedAt, run.status, run.completedAt, run.completedAt);
+      insertRun(run.runId, run.startedAt, run.completedAt, run.status);
       insertRunRow.run(run.runId, `${run.runId}-coin`, run.completedAt ?? run.startedAt);
     }
     const historyRetentionSec = 2_000;
@@ -844,11 +848,7 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("records retention failures as completed-run warnings without failing the snapshot", async () => {
     const db = mockRedemptionD1([
-      {
-        match: "COUNT(*) AS row_count",
-        rows: [],
-        first: { row_count: 1, min_updated_at: 1_700_000_000, max_updated_at: 1_700_000_000 },
-      },
+      immutableRowCount(),
       {
         match: "DELETE FROM redemption_backstop_runs",
         rows: [],
@@ -933,16 +933,11 @@ describe("loadRedemptionBackstopSnapshot", () => {
 
   it("caps a large retention backlog and reports truncation", async () => {
     const sqlite = openSqliteFixture().sqlite;
-    const insertRun = sqlite.prepare(
-      `INSERT INTO redemption_backstop_runs (
-          run_id, started_at, completed_at, status, expected_count, written_count,
-          methodology_version, min_updated_at, max_updated_at, metadata_json
-        ) VALUES (?, ?, ?, ?, 0, 0, '4.04', NULL, NULL, NULL)`,
-    );
+    const insertRun = prepareRetentionManifest(sqlite, 0);
     for (let index = 0; index < 7; index += 1) {
-      insertRun.run(`old-${index}`, 8_000 + index, 8_000 + index, "failed");
+      insertRun(`old-${index}`, 8_000 + index, 8_000 + index, "failed", null);
     }
-    insertRun.run("latest-completed", 8_100, 8_100, "completed");
+    insertRun("latest-completed", 8_100, 8_100, "completed", null);
 
     const result = await pruneRedemptionBackstopRunRetention(createSqliteD1(sqlite), {
       nowSec: 10_000, retentionSec: 1_000, preserveRunId: "current-run",

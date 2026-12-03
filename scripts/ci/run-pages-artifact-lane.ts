@@ -273,6 +273,7 @@ export async function runPagesArtifactLane({ repoRoot = REPO_ROOT, acquireReleas
     });
     command("postbuild", "npm", ["run", "postbuild"], { PHAROS_CRITICAL_CSS_SCOPE: criticalCssScope });
     command("pages-release-artifact-gates", "npm", ["run", "check:pages-release"]);
+    command("offline-static-export-ui", "npm", ["run", "smoke:static-export-ui", "--", "--out-dir", "out", "--data-status", result.dataStatus]);
     // Lighthouse is an explicit opt-in so the PR lane stays off the critical
     // path; nightly sets PHAROS_LIGHTHOUSE_ENFORCE (0 = advisory, 1 = blocking).
     const lighthouseEnforcement = process.env.PHAROS_LIGHTHOUSE_ENFORCE;

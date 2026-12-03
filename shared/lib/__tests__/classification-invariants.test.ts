@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { TRACKED_STABLECOINS, ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { computeCentralizedCustodyFraction } from "./classification-invariants.test-support";
 import { INFRASTRUCTURE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { LAUNCH_PHASE_VALUES, LAUNCH_MILESTONE_TYPE_VALUES } from "@shared/types/stablecoin-lifecycle";
@@ -10,6 +10,36 @@ import { getInfrastructureLabel } from "@shared/lib/infrastructure";
 import { LAUNCH_PHASE_LABELS, MILESTONE_TYPE_LABELS, PRE_LAUNCH_PHASE_CLASSES, PRE_LAUNCH_MILESTONE_BADGE_CLASSES } from "@shared/lib/classification/pre-launch";
 import { RESERVE_RISK_PRESENTATION } from "@shared/lib/classification/reserve-risk";
 import { SEVERITY_LABEL, SEVERITY_LABEL_INCLUSIVE, SEVERITY_TEXT_CLASS, SEVERITY_DOT_CLASS, TAPE_SEVERITY_PRESENTATION } from "@shared/lib/classification/tape";
+import {
+  getPysColor,
+  getPysBarColor,
+  STATUS_TONE,
+  MINT_AUTHORITY_FILTER_VALUES,
+  MINT_AUTHORITY_STATUS_CONFIG,
+  MINT_AUTHORITY_SCORE_FILTER_VALUES,
+  MINT_AUTHORITY_SCORE_FILTER_CONFIG,
+  MINT_AUTHORITY_SCORE_DESCRIPTORS,
+} from "@shared/lib/classification";
+import { getPegDeviationLevel } from "../classification/peg-severity";
+import {
+  PEG_METADATA,
+} from "@shared/lib/classification/pegs";
+import type { PegCurrency } from "../../types/core";
+import { HealthBandSchema } from "../../types/chains";
+import {
+  CHAIN_HEALTH_BADGE_CLASSES,
+  CHAIN_HEALTH_BAND_ORDER,
+  CHAIN_HEALTH_FILL_CLASSES,
+  CHAIN_HEALTH_HEX,
+  CHAIN_HEALTH_LABELS,
+  CHAIN_HEALTH_PENNANTS,
+  CHAIN_HEALTH_TEXT_CLASSES,
+} from "../classification/chain-health";
+import {
+  DEPEG_CLOSURE_LABELS,
+  getDepegClosureSnapshotLabel,
+} from "../classification/depeg";
+import type { DepegClosureClassification } from "../depeg-closure";
 
 const MAJORITY_THRESHOLD = 0.50;
 
@@ -81,6 +111,116 @@ describe("classification display completeness", () => {
       expect(tier.shortLabel).toBeTruthy();
       expect(tier.longLabel.toLowerCase()).toBe(`${tier.shortLabel} risk`.toLowerCase());
       expect(tier.fillColor).toBe(`${tier.accentColor}3d`);
+    }
+  });
+});
+
+describe("classification descriptor semantics", () => {
+  it.each([
+    [20, "red"], [21, "amber"], [40, "amber"], [41, "emerald"],
+  ] as const)("projects PYS %s text and gauge from the same band", (score, color) => {
+    expect(getPysColor(score)).toBe(`text-${color}-700 dark:text-${color}-400`);
+    expect(getPysBarColor(score)).toBe(`bg-${color}-500`);
+  });
+
+  it.each([null, undefined])("keeps unavailable PYS %s neutral", (score) => {
+    expect(getPysColor(score)).toBe("text-muted-foreground");
+    expect(getPysBarColor(score)).toBe("bg-muted-foreground/40");
+  });
+
+  it("keeps operational labels distinct and no probe separate from health", () => {
+    expect([STATUS_TONE.healthy.label, STATUS_TONE.degraded.label, STATUS_TONE.stale.label])
+      .toEqual(["Healthy", "Degraded", "Stale"]);
+    expect(STATUS_TONE.unknown.label).toBe("No probe.");
+  });
+
+  it("covers every mint filter and projects its score descriptor", () => {
+    expect(Object.keys(MINT_AUTHORITY_STATUS_CONFIG)).toEqual([...MINT_AUTHORITY_FILTER_VALUES]);
+    expect(Object.keys(MINT_AUTHORITY_SCORE_DESCRIPTORS)).toEqual([...MINT_AUTHORITY_SCORE_FILTER_VALUES]);
+    for (const key of MINT_AUTHORITY_SCORE_FILTER_VALUES) {
+      const { label, detail } = MINT_AUTHORITY_SCORE_DESCRIPTORS[key];
+      expect(MINT_AUTHORITY_SCORE_FILTER_CONFIG[key]).toEqual({ label, detail });
+    }
+  });
+
+  it("buckets peg deviation on the engine's 50/200/500 bps cut-offs", () => {
+    expect([0, 49.9, 50, 199, 200, 499, 500, 5000].map(getPegDeviationLevel)).toEqual([
+      "healthy",
+      "healthy",
+      "mild",
+      "mild",
+      "moderate",
+      "moderate",
+      "severe",
+      "severe",
+    ]);
+  });
+});
+
+describe("classification-pegs", () => {
+  it("every active coin's pegCurrency maps to a known PEG_METADATA key", () => {
+    const knownPegs = new Set(Object.keys(PEG_METADATA) as PegCurrency[]);
+    const offending: string[] = [];
+
+    for (const [id, coin] of ACTIVE_META_BY_ID) {
+      const peg = coin.flags.pegCurrency;
+      if (!knownPegs.has(peg as PegCurrency)) {
+        offending.push(`${id}: unknown pegCurrency "${peg}"`);
+      }
+    }
+
+    expect(
+      offending,
+      `Coins with unknown pegCurrency:\n${offending.join("\n")}`,
+    ).toHaveLength(0);
+  });
+
+  it("describes the shared VAR category as a variable reference", () => {
+    expect(PEG_METADATA.VAR).toMatchObject({
+      label: "a variable reference", shortLabel: "Variable", filterLabel: "Variable",
+      badge: { label: "Variable Peg" }, chart: { label: "Variable" },
+    });
+  });
+});
+
+describe("chain health band descriptors", () => {
+  it("covers every HealthBandSchema value exactly once, in order", () => {
+    expect([...CHAIN_HEALTH_BAND_ORDER].sort()).toEqual([...HealthBandSchema.options].sort());
+    for (const map of [CHAIN_HEALTH_LABELS, CHAIN_HEALTH_HEX, CHAIN_HEALTH_PENNANTS, CHAIN_HEALTH_BADGE_CLASSES, CHAIN_HEALTH_TEXT_CLASSES, CHAIN_HEALTH_FILL_CLASSES]) {
+      expect(Object.keys(map).sort()).toEqual([...HealthBandSchema.options].sort());
+    }
+  });
+
+});
+
+const CLOSURE_CLASSES: readonly DepegClosureClassification[] = [
+  "open",
+  "recovered",
+  "legacy_recovered",
+  "coverage_lost",
+  "superseded",
+  "orphan",
+  "unknown_closed",
+];
+
+describe("depeg closure presentation labels", () => {
+  it("owns a base label for every closure classification", () => {
+    expect(Object.keys(DEPEG_CLOSURE_LABELS).sort()).toEqual([...CLOSURE_CLASSES].sort());
+    for (const closure of CLOSURE_CLASSES) {
+      expect(DEPEG_CLOSURE_LABELS[closure].trim().length).toBeGreaterThan(0);
+    }
+  });
+
+  it("time-qualifies only the two clock-dependent snapshot labels", () => {
+    const overrides = {
+      open: "Open at capture",
+      legacy_recovered: "Legacy recovery",
+    } as const;
+    for (const closure of CLOSURE_CLASSES) {
+      const expected = closure in overrides
+        ? overrides[closure as keyof typeof overrides]
+        : DEPEG_CLOSURE_LABELS[closure];
+      expect(getDepegClosureSnapshotLabel(closure)).toBe(expected);
     }
   });
 });

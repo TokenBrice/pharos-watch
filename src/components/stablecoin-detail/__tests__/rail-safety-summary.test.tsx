@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { RailSafetySummary } from "../rail-safety-summary";
 import { TokenizedFundPanel } from "../tokenized-fund-panel";
 import type { HeroSignalRailItem } from "../hero-card-metrics";
@@ -11,6 +11,11 @@ import { REDEMPTION_ACCESS_LABELS, REDEMPTION_HOLDER_ELIGIBILITY_LABELS, REDEMPT
 import { getPricingSourceLabel } from "@shared/lib/pricing-sources";
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import type { StablecoinClientMeta } from "@shared/lib/stablecoins/client-registry";
+import type { V9ConsumerCard } from "@/lib/safety-score-v9-consumers";
+import { HeroVariantChip, SafetyGradeHero } from "../hero-card-identity";
+import type { StablecoinObituary } from "@shared/types/stablecoin-meta-schemas";
+import { FrozenDataNote } from "../frozen-data-note";
 
 // Vitest hoists the factory above static imports, so the helper loads dynamically.
 vi.mock("next/link", async () => {
@@ -227,5 +232,126 @@ describe("RailSafetySummary", () => {
     expect(estimatedPanel.container.textContent).toContain("Estimated from category template");
     expect(estimatedPanel.container.textContent).toContain(`$10.5200 via ${getPricingSourceLabel("chainlink-nav")}`);
     expect(estimatedPanel.container.textContent).toContain("NAV-accreting price");
+  });
+});
+
+describe("SafetyGradeHero read states", () => {
+  it("shows a neutral placeholder, not a dash, while the first report-card read is in flight", () => {
+    const { container } = render(<SafetyGradeHero reportCard={null} read="pending" mobile />);
+
+    expect(container.querySelector('[role="status"]')?.getAttribute("aria-label")).toBe("Loading Safety Score");
+    expect(container.textContent).not.toContain("—");
+  });
+
+  it("says the grade is unavailable after a failed read, never the unscored dash", () => {
+    const { container } = render(<SafetyGradeHero reportCard={null} read="failed" mobile />);
+
+    expect(container.textContent).toBe("Grade unavailable");
+    expect(container.querySelector('[data-safety-state="unavailable"]')).not.toBeNull();
+  });
+
+  it("keeps the unscored dash once the read has settled without a card", () => {
+    const { container } = render(<SafetyGradeHero reportCard={null} mobile />);
+
+    expect(container.textContent).toBe("—");
+    expect(container.querySelector('[role="status"]')).toBeNull();
+  });
+  it("uses the identical grade track for pending, saved, failed, unscored, scored and pipeline-gap states", () => {
+    const { container, rerender } = render(<SafetyGradeHero reportCard={null} read="pending" mobile />);
+    const track = container.querySelector("[data-safety-grade-track]")!;
+    const trackClass = track.className;
+    rerender(<SafetyGradeHero reportCard={null} read="pending" mobile savedGrade={{
+      grade: "B+", score: 80, dewsScore: null, dewsBand: null, liquidityScore: null, asOfMs: Date.UTC(2026, 9, 24),
+    }} />);
+    expect(track.textContent).toContain("as of 2026-10-24");
+    expect(track.className).toBe(trackClass);
+    for (const read of ["failed", "settled"] as const) {
+      rerender(<SafetyGradeHero reportCard={null} read={read} mobile />);
+      expect(container.querySelector("[data-safety-grade-track]")).toBe(track);
+      expect(track.className).toBe(trackClass);
+    }
+    for (const grade of ["B+", null] as const) {
+      const card = { grade, score: grade ? 100 : null } as V9ConsumerCard;
+      rerender(<SafetyGradeHero reportCard={card} mobile />);
+      expect(container.querySelector("[data-safety-grade-track]")).toBe(track);
+      expect(track.className).toBe(trackClass);
+      expect(track.textContent).toContain(grade ?? "Pipeline gap");
+    }
+  });
+});
+
+describe("SafetyGradeHero score", () => {
+  it("keeps the score beside its grade, inside the grade's tap target", () => {
+    const { container } = render(<SafetyGradeHero reportCard={{ grade: "A", score: 84 } as V9ConsumerCard} mobile />);
+    // The trigger's 44px minimum width never opens a gap before "· 84/100".
+    expect(container.querySelector("[data-safety-grade-track] button")!.textContent).toBe("A· 84/100");
+  });
+});
+
+describe("HeroVariantChip", () => {
+  it("names the wrapped parent and lets the chip wrap instead of clipping it", () => {
+    const parent = { id: "usds-sky", name: "Sky Dollar", symbol: "USDS" } as StablecoinClientMeta;
+    const { container } = render(
+      <HeroVariantChip
+        variantParent={parent}
+        variantChipClass="border-frost-blue/30 bg-frost-blue/10 text-brand-accent-text"
+        mobile
+      />,
+    );
+    const link = container.querySelector("a")!;
+    expect(link.getAttribute("href")).toBe("/stablecoin/usds-sky/");
+    expect(link.getAttribute("aria-label")).toBe("Wraps Sky Dollar (USDS), variant of Sky Dollar");
+    expect(link.textContent).toContain("Wraps Sky Dollar (USDS)");
+    expect(link.className).toContain("min-w-0");
+    expect(link.querySelector("span.min-w-0")?.textContent).toBe("Wraps Sky Dollar (USDS)");
+  });
+});
+
+const { FrozenStateBanner } = await import("../frozen-state-banner");
+
+const obituary: StablecoinObituary = {
+  causeOfDeath: "abandoned",
+  deathDate: "2026-04",
+  epitaph: "Sunset by issuer.",
+  obituary: "Resolv USR was wound down in April 2026 following protocol-level losses.",
+  peakMcap: 99_000_000,
+  sourceUrl: "https://example.com/resolv-shutdown",
+  sourceLabel: "Resolv announcement",
+};
+
+describe("FrozenStateBanner", () => {
+  it("renders the epitaph, cause, and both destinations from one obituary", () => {
+    render(<FrozenStateBanner symbol="USR" frozenAt="2026-04-27" obituary={obituary} />);
+
+    expect(screen.getByRole("heading", { name: /Sunset by issuer\./ })).toBeTruthy();
+    expect(screen.getByText(/Abandoned/i)).toBeTruthy();
+    expect(screen.getByRole("link", { name: /cemetery/i }).getAttribute("href")).toBe("/cemetery/");
+    expect(screen.getByRole("link", { name: /Resolv announcement/i }).getAttribute("href")).toBe(obituary.sourceUrl);
+  });
+
+  it("uses non-inverted expand/collapse labels for the obituary toggle", () => {
+    render(<FrozenStateBanner symbol="USR" frozenAt="2026-04-27" obituary={obituary} />);
+
+    const hideButton = screen.getByRole("button", { name: "Hide full obituary" });
+    expect(hideButton.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(obituary.obituary)).toBeTruthy();
+
+    fireEvent.click(hideButton);
+    const readButton = screen.getByRole("button", { name: "Read full obituary" });
+    expect(readButton.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByText(obituary.obituary)).toBeNull();
+
+    fireEvent.click(readButton);
+    expect(screen.getByRole("button", { name: "Hide full obituary" }).getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByText(obituary.obituary)).toBeTruthy();
+  });
+});
+
+describe("FrozenDataNote", () => {
+  it("states the freeze date and that collection has stopped", () => {
+    render(<FrozenDataNote frozenAt="2026-04-27" />);
+
+    expect(screen.getByText(/2026-04-27/)).toBeTruthy();
+    expect(screen.getByText(/no longer collects new metrics/i)).toBeTruthy();
   });
 });

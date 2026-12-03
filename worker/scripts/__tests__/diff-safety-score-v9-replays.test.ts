@@ -172,12 +172,6 @@ describe("runSafetyScoreV9DiffCli", () => {
     });
   }
 
-  it("exits 0 under --assert-empty when the artifacts match", async () => {
-    const card = { id: "usdc-circle", grade: "A", score: 90 };
-    const [baseline, candidate] = writeArtifacts([card], [card]);
-    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-empty"])).toBe(0);
-  });
-
   it("matches the wire projection used by each runbook comparison", async () => {
     const root = new URL("../../../", import.meta.url);
     const runbook = readFileSync(new URL("docs/process/safety-score-equivalence-harness.md", root), "utf8");
@@ -208,28 +202,15 @@ describe("runSafetyScoreV9DiffCli", () => {
     }
   });
 
-  it("exits 1 under --assert-empty when a score moves", async () => {
-    const [baseline, candidate] = writeArtifacts(
-      [{ id: "usdc-circle", grade: "A", score: 90 }],
-      [{ id: "usdc-circle", grade: "A", score: 89 }],
-    );
-    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-empty"])).toBe(1);
-  });
-
-  it("exits 0 under --assert-grade-stable when only the score moves", async () => {
-    const [baseline, candidate] = writeArtifacts(
-      [{ id: "usdc-circle", grade: "A", score: 90 }],
-      [{ id: "usdc-circle", grade: "A", score: 89 }],
-    );
-    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-grade-stable"])).toBe(0);
-  });
-
-  it("exits 1 under --assert-grade-stable when a grade flips", async () => {
-    const [baseline, candidate] = writeArtifacts(
-      [{ id: "usdc-circle", grade: "A", score: 90 }],
-      [{ id: "usdc-circle", grade: "B+", score: 72 }],
-    );
-    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, "--assert-grade-stable"])).toBe(1);
+  it.each([
+    ["--assert-empty", "A", 90, 0],
+    ["--assert-empty", "A", 89, 1],
+    ["--assert-grade-stable", "A", 89, 0],
+    ["--assert-grade-stable", "B+", 72, 1],
+  ])("under %s, candidate grade %s and score %i exit %i", async (flag, grade, score, exitCode) => {
+    const baselineCard = { id: "usdc-circle", grade: "A", score: 90 };
+    const [baseline, candidate] = writeArtifacts([baselineCard], [{ ...baselineCard, grade, score }]);
+    expect(await runCli(["--baseline", baseline!, "--candidate", candidate!, flag])).toBe(exitCode);
   });
 
   it("rejects the two assertions together and a missing artifact path", async () => {

@@ -7,6 +7,14 @@ import { validateMethodologyVersion } from "../lib/editorial-content";
 import { checkEditorialContent } from "../ci/check-editorial-content";
 import { mechanismExplainerIssues } from "../../src/lib/mechanism-explainers/editorial-check";
 import { withTempRepo } from "./helpers/test-state";
+import {
+  checkHomepageHealthCopy,
+  collectHomepageCopyFiles,
+  findHomepageHealthCopy,
+  isHomepageCopyPath,
+} from "../ci/check-homepage-health-copy";
+import { join } from "node:path";
+import { checkSensitivePageCopy, collectSensitiveCopyFindings } from "../ci/check-sensitive-page-copy";
 
 const load = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
 describe("methodology declaration validation", () => {
@@ -200,5 +208,130 @@ describe("mechanism explainer guard", () => {
     ["a NAV archetype with no DEWS bullet", world((draft) => { draft["synthetic-delta-neutral"].whatToWatch = ["Watch redemption terms."]; }), [`${PREFIX}synthetic-delta-neutral DEWS bullet no longer names the NAV exception`]],
   ])("flags %s", (_name, overrides, expected) => {
     expect(mechanismExplainerIssues(overrides)).toEqual(expected);
+  });
+});
+
+const CALM_HOMEPAGE = {
+  "src/app/page.tsx": "export default function Page() { return <main>Updating</main>; }",
+  "src/components/homepage/home-alt-hero.tsx": "export const Hero = () => <p>Market pulse</p>;",
+  // Excluded from the guard: the wrapper owns the neutral crash fallback.
+  "src/components/homepage/home-section-error-boundary.tsx": "export const notice = 'temporarily unavailable';",
+  "src/components/home-alt-mini-cards/peg-health-card.tsx": "export const Card = () => <p>Peg data</p>;",
+};
+
+describe("homepage health copy guard", () => {
+  it("rejects missing required sources", () => {
+    withTempRepo("pharos-homepage-copy", {}, (cwd) => expect(() => checkHomepageHealthCopy({ cwd })).toThrow());
+  });
+
+  it("accepts calm authored homepage source", () => {
+    withTempRepo("pharos-homepage-copy", CALM_HOMEPAGE, (cwd) => {
+      const stdout: string[] = [];
+      expect(checkHomepageHealthCopy({
+        cwd,
+        stdout: { write: (text) => stdout.push(text) },
+        stderr: { write: () => { throw new Error("Unexpected failure output"); } },
+      })).toBe(0);
+      expect(stdout.join("")).toContain("3 files scanned");
+      expect(findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd)).toEqual([]);
+    });
+  });
+
+  it("reports warning phrases and JSX state text with the offending file", () => {
+    withTempRepo("pharos-homepage-copy", {
+      ...CALM_HOMEPAGE,
+      "src/app/page.tsx": "export const notice = 'Data quality warning';",
+      "src/components/homepage/home-alt-hero.tsx": "export const Hero = () => <p>Data is stale</p>;",
+    }, (cwd) => {
+      expect(findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd)).toEqual([
+        { file: "src/app/page.tsx", match: "Data quality warning" },
+        { file: "src/components/homepage/home-alt-hero.tsx", match: ">Data is stale<" },
+      ]);
+      expect(checkHomepageHealthCopy({
+        cwd,
+        stdout: { write: () => { throw new Error("Unexpected passing output"); } },
+        stderr: { write: () => {} },
+      })).toBe(1);
+    });
+  });
+
+  it("selects the authored homepage surfaces, not every component", () => {
+    for (const file of [
+      "src/app/page.tsx",
+      "src/components/homepage/home-alt-hero.tsx",
+      "src/components/homepage/homepage-title.tsx",
+      "src/components/homepage/homepage-client-view-model.ts",
+      "src/components/home-alt-mini-cards/peg-health-card.tsx",
+      "src/components/home-alt-callouts/selector-emblem.tsx",
+      "scripts/ci/check-homepage-health-copy.ts",
+      "scripts/lib/homepage-copy-policy.mjs",
+    ]) expect(isHomepageCopyPath(file), file).toBe(true);
+    for (const file of [
+      "src/components/stablecoin-directory/stablecoin-table.tsx",
+      "src/components/homepage/home-section-error-boundary.tsx",
+      "src/components/home-alt-mini-cards/fixture.json",
+      "src/components/home-alt-callouts/__tests__/emblem.tsx",
+      "src/components/homepage/home-hero.test.tsx",
+      "src/components/home-alt-hero.tsx",
+      "src/components/homepage/nested/home-alt-hero.tsx",
+      "src/app/depeg/page.tsx",
+    ]) expect(isHomepageCopyPath(file), file).toBe(false);
+  });
+
+  it("scans warning copy in callouts and TypeScript view models", () => {
+    const added = ["src/components/home-alt-callouts/selector-emblem.tsx", "src/components/homepage/homepage-client-view-model.ts"];
+    withTempRepo("pharos-homepage-copy", {
+      ...CALM_HOMEPAGE,
+      ...Object.fromEntries(added.map((file) => [file, "export const warning = 'Data quality warning';"])),
+    }, (cwd) => {
+      expect(collectHomepageCopyFiles(cwd)).toHaveLength(5);
+      expect(findHomepageHealthCopy(collectHomepageCopyFiles(cwd), cwd).map(({ file }) => file)).toEqual(added);
+    });
+  });
+});
+
+describe("sensitive page copy", () => {
+  it("reports the same collected files in the passing scan count", () => {
+    withTempRepo("pharos-sensitive-copy", {
+      "pages/first.tsx": "export const copy = 'Funding information';",
+      "pages/nested/second.css": ".safe { color: white; }",
+      "pages/__tests__/ignored.tsx": "export const copy = 'connect wallet';",
+      "pages/ignored.json": "{\"copy\":\"connect wallet\"}",
+      "outside/page.tsx": "export const copy = 'connect wallet';",
+    }, (cwd) => {
+      const stdout: string[] = [];
+      const stderr: string[] = [];
+      expect(checkSensitivePageCopy({
+        roots: ["pages", "missing"], cwd,
+        stdout: { write: (text) => stdout.push(text) },
+        stderr: { write: (text) => stderr.push(text) },
+      })).toBe(0);
+      expect(stdout.join("")).toContain("2 files scanned");
+      expect(stderr).toEqual([]);
+    });
+  });
+
+  it("preserves comment exclusion, multiline detection, line numbers, and duplicate suppression", () => {
+    withTempRepo("pharos-sensitive-copy", {
+      "pages/page.tsx": [
+        "// connect wallet is forbidden in authored copy",
+        "const first = 'connect wallet';",
+        "const second = `claim",
+        "your tokens`;",
+      ].join("\n"),
+    }, (cwd) => {
+      expect(collectSensitiveCopyFindings([join(cwd, "pages/page.tsx")], cwd)).toMatchObject([
+        { file: "pages/page.tsx", line: 2, id: "connect-wallet", term: "connect wallet" },
+        { file: "pages/page.tsx", line: 3, id: "claim-or-airdrop", term: "claim your tokens" },
+      ]);
+      const stderr: string[] = [];
+      expect(checkSensitivePageCopy({
+        roots: ["pages"], cwd,
+        stdout: { write: () => { throw new Error("Unexpected passing output"); } },
+        stderr: { write: (text) => stderr.push(text) },
+      })).toBe(1);
+      expect(stderr.join("")).toContain("pages/page.tsx:2 [connect-wallet]");
+      expect(stderr.join("")).toContain("pages/page.tsx:3 [claim-or-airdrop]");
+    });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import durationGoldenFixtureJson from "./fixtures/duration-golden.json";
+import { readGzipJsonFixture } from "../../__tests__/gzip-fixture.test-support";
 import { computeDuration } from "../duration";
 import { quarantinedCoins, type DdrIncident } from "../incident-groups";
 import { depthBucket, type DdrStratumKey } from "../strata";
@@ -45,7 +45,9 @@ interface DurationGoldenFixture {
   incidents: IncidentTuple[];
 }
 
-const fixture = durationGoldenFixtureJson as unknown as DurationGoldenFixture;
+const fixture = readGzipJsonFixture<DurationGoldenFixture>(
+  new URL("./fixtures/duration-golden.json.gz", import.meta.url),
+);
 
 function decodeIncidents(): DdrIncident[] {
   return fixture.incidents.map(([

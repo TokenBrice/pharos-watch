@@ -1,8 +1,8 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, it, expect, vi } from "vitest";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
-import firmMarketsCapture from "./fixtures/dola-fixed-markets-2026-09-29.json";
-import firmLedgerCapture from "./fixtures/dola-firm-ledger-2026-10-17.json";
 import {
   resolveBaseSymbol,
   bucketForAsset,
@@ -12,6 +12,14 @@ import {
   type FirmMarket,
 } from "../dola-inverse";
 import { expectValidAdapterOutput, installAdapterNetwork, runAdapter, runAdapterWithFakeTimers } from "./reserve-adapter.test-support";
+
+type FirmMarketsCapture = Parameters<typeof adaptFirmMarkets>[0];
+type FirmLedgerCapture = Omit<FirmMarketsCapture, "markets"> & {
+  _evidence: { grossClaimsDola: number; frontierBadDebtDola: number };
+  markets: (FirmMarket & { dolaLiquidity: number })[];
+};
+const firmMarketsCapture = readGzipJsonFixture<FirmMarketsCapture>(new URL("./fixtures/dola-fixed-markets-2026-09-29.json.gz", import.meta.url));
+const firmLedgerCapture = readGzipJsonFixture<FirmLedgerCapture>(new URL("./fixtures/dola-firm-ledger-2026-10-17.json.gz", import.meta.url));
 
 function makeMarket(symbol: string, totalDebt = 1_000_000): FirmMarket {
   return { name: `${symbol} Market`, underlying: { symbol }, totalDebt, dolaLiquidity: 0, borrowPaused: false };

@@ -4,7 +4,9 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { TELEGRAM_PROCESSING_STALE_SEC } from "../../common/constants";
 import {
   claimTelegramProcessedUpdate,
+  countTelegramProcessedUpdateBacklog,
   markTelegramProcessedUpdateProcessed,
+  pruneTelegramProcessedUpdates,
   releaseTelegramProcessedUpdate,
 } from "../processed-updates";
 
@@ -87,5 +89,64 @@ describe("telegram processed-update claim", () => {
     await expect(claimTelegramProcessedUpdate(db, claimInput())).resolves.toEqual({ status: "claimed" });
     expect(sqlite.prepare("SELECT status, received_at, update_type FROM telegram_processed_updates").get())
       .toEqual({ status: "processing", received_at: NOW, update_type: "message" });
+  });
+});
+
+describe("pruneTelegramProcessedUpdates", () => {
+  it("deletes at most 5000 expired processed update rows per call", async () => {
+    const { sqlite, db } = open();
+    // One set-based insert keeps the 5,001-row backlog fixture cheap.
+    sqlite.exec(`
+        WITH RECURSIVE seq(update_id) AS (
+          SELECT 1
+          UNION ALL
+          SELECT update_id + 1 FROM seq WHERE update_id < 5001
+        )
+        INSERT INTO telegram_processed_updates (
+          update_id, received_at, processed_at, update_type, chat_id, status, error_class
+        )
+        SELECT update_id, 1699999000 - update_id, NULL, 'message', '42', 'processed', NULL FROM seq;
+        INSERT INTO telegram_processed_updates (
+          update_id, received_at, processed_at, update_type, chat_id, status, error_class
+        )
+        VALUES (9000, 1699999940, NULL, 'message', '42', 'processed', NULL);
+      `);
+
+    const countRows = (where = "", ...args: unknown[]): number => {
+      const row = sqlite
+        .prepare(`SELECT COUNT(*) AS count FROM telegram_processed_updates ${where}`)
+        .get(...(args as never[])) as { count: number };
+      return Number(row.count);
+    };
+    await expect(countTelegramProcessedUpdateBacklog(db, {
+      nowSec: 1_700_000_000,
+      retentionSec: 60,
+    })).resolves.toEqual({ count: 5_001, exact: false, probeLimit: 5_001 });
+
+    const firstPruned = await pruneTelegramProcessedUpdates(db, {
+      nowSec: 1_700_000_000,
+      retentionSec: 60,
+    });
+
+    expect(firstPruned).toBe(5_000);
+    expect(countRows("WHERE received_at < ?", 1_699_999_940)).toBe(1);
+    expect(countRows("WHERE received_at >= ?", 1_699_999_940)).toBe(1);
+    await expect(countTelegramProcessedUpdateBacklog(db, {
+      nowSec: 1_700_000_000,
+      retentionSec: 60,
+    })).resolves.toEqual({ count: 1, exact: true, probeLimit: 5_001 });
+
+    const secondPruned = await pruneTelegramProcessedUpdates(db, {
+      nowSec: 1_700_000_000,
+      retentionSec: 60,
+    });
+
+    expect(secondPruned).toBe(1);
+    expect(countRows("WHERE received_at < ?", 1_699_999_940)).toBe(0);
+    expect(countRows()).toBe(1);
+    await expect(countTelegramProcessedUpdateBacklog(db, {
+      nowSec: 1_700_000_000,
+      retentionSec: 60,
+    })).resolves.toEqual({ count: 0, exact: true, probeLimit: 5_001 });
   });
 });

@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeFunctionData, keccak256, parseAbi } from "viem/utils";
-import captured from "./fixtures/home-curve-2026-10-21.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   CURVE_HOME_3CRV_METAPOOL_POLICY as policy,
   shouldRetainCurveCompositePoolIdentity,
@@ -31,6 +31,20 @@ vi.mock("../../../lib/evm-rpc", async (importOriginal) => ({
   fetchEvmCallHexAtBlock: vi.fn(),
   fetchEvmCodeStatusAtBlock: vi.fn(),
 }));
+
+type CapturedCurveCall = { label: string; target: string; callData: string; returnData: string };
+type HomeCurveCapture = {
+  rpcSource: { block: { number: string; hash: string; timestamp: string } };
+  curveSource: {
+    generatedTimeMs: number;
+    poolData: Omit<CurvePool, "totalSupply" | "gaugeCrvApy"> & { totalSupply: string; gaugeCrvApy: [number, number] };
+  };
+  codeByAddress: Record<string, string>;
+  calls: CapturedCurveCall[];
+  quotes: (Pick<CapturedCurveCall, "callData" | "returnData"> & { observedAt: string; inputUsd: number; amountInRaw: string })[];
+  inputReferences: { id: string; price: number }[];
+};
+const captured = readGzipJsonFixture<HomeCurveCapture>(new URL("./fixtures/home-curve-2026-10-21.json.gz", import.meta.url));
 
 const blockNumber = Number(captured.rpcSource.block.number);
 const blockHash = captured.rpcSource.block.hash as `0x${string}`;

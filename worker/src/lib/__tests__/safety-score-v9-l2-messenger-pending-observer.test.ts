@@ -9,6 +9,7 @@ import { ReviewedEconomicSupplyPlanSchema, type EconomicSupplyObservation, type 
 import type { BridgeRouteRiskProfile } from "@shared/types/stablecoin-meta-control-schemas";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { deriveReviewedEconomicDeploymentPartition } from "../safety-score-v9/supply-attribution-contract";
+import { holdingObservation, pendingAmount, pendingDeployment, pendingRejection, pendingSupplyPlan, pendingWriteOptions, prefixProgress } from "./safety-score-v9-pending-observer-contract.test-support";
 import { getCache, setCache } from "../db-cache";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
 
@@ -102,8 +103,9 @@ function arbDeposit(amount: bigint, nonce = 0n, height = 1) {
   for (const row of [deliveredLog, inboxLog, initiated]) { row.logIndex = toHex(Number(BigInt(row.logIndex)) + Number(nonce) * 3); row.transactionHash = hash(3000 + height + Number(nonce) * 100000); }
   store("ethereum", [deliveredLog, inboxLog, initiated]);
 }
-async function observe(checkpoint?: Parameters<typeof observeL2MessengerPending>[0]["checkpoint"]) {
-  return observeL2MessengerPending({ clockSec: 101500, source, headers: [header(source.chainId, pinHeight), header(source.l2ChainId, pinHeight)], chainRpcs: new Map(), checkpoint });
+type ObserveArgs = Parameters<typeof observeL2MessengerPending>[0];
+function observe(checkpoint?: ObserveArgs["checkpoint"], overrides?: Pick<ObserveArgs, "db" | "signal" | "onDiagnostic">) {
+  return observeL2MessengerPending({ clockSec: 101500, source, headers: [header(source.chainId, pinHeight), header(source.l2ChainId, pinHeight)], chainRpcs: new Map(), checkpoint, ...overrides });
 }
 beforeEach(() => {
   vi.mocked(getCache).mockResolvedValue(null); vi.mocked(setCache).mockClear();
@@ -198,25 +200,25 @@ describe("canonical messenger pending liabilities", () => {
   it("excludes a deposit already relayed at the exact L2 pin", async () => {
     opTransfer(true, 19n); delivered = true;
     const result = await observe();
-    expect(result).toMatchObject({ status: "accepted", amount: "0" });
+    expect(result).toMatchObject(pendingAmount("0"));
   });
   it("counts pending deposits independently from burned withdrawals", async () => {
     opTransfer(true, 19n); opTransfer(false, 37n);
     const result = await observe();
-    expect(result).toMatchObject({ status: "accepted", amount: "56" });
+    expect(result).toMatchObject(pendingAmount("56"));
   });
   it("rejects omitted nonce history even when no token transfer is returned", async () => {
     opTransfer(true, 19n); missing = true;
-    expect(await observe()).toMatchObject({ status: "rejected", reason: "nonce-missing" });
+    expect(await observe()).toMatchObject(pendingRejection("nonce-missing"));
   });
   it("rejects an unfinalized holding pin", async () => {
     finalityHeight = 1;
-    expect(await observe()).toMatchObject({ status: "rejected", reason: "pin-not-finalized" });
+    expect(await observe()).toMatchObject(pendingRejection("pin-not-finalized"));
   });
   it("resumes bounded bootstrap without resetting older unfinalized liabilities", async () => {
     pinHeight = 12; opTransfer(false, 37n);
     const first = await observe();
-    expect(first).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(first).toMatchObject(pendingRejection("history-incomplete"));
     if (!("checkpoint" in first) || !first.checkpoint) throw new Error("Missing progress checkpoint");
     const second = await observe(first.checkpoint);
     expect(second.status === "accepted" && second.amount).toBe("37");
@@ -226,11 +228,11 @@ describe("canonical messenger pending liabilities", () => {
     const first = await observe();
     if (first.status !== "accepted") throw new Error("fixture");
     first.checkpoint.cursors[0].anchorHash = hash(999);
-    expect(await observe(first.checkpoint)).toMatchObject({ status: "rejected", reason: "checkpoint-reorg" });
+    expect(await observe(first.checkpoint)).toMatchObject(pendingRejection("checkpoint-reorg"));
   });
   it("rejects a nonempty initial escrow instead of assuming the challenge window is exhaustive", async () => {
     initialBalance = 1n;
-    expect(await observe()).toMatchObject({ status: "rejected", reason: "initial-liabilities-not-empty" });
+    expect(await observe()).toMatchObject(pendingRejection("initial-liabilities-not-empty"));
   });
   it("does not substitute the token bridge address for its separate Sky escrow", () => {
     expect(L2MessengerPendingReadSchema.safeParse(source).success).toBe(true);
@@ -247,12 +249,12 @@ describe("canonical messenger pending liabilities", () => {
   });
   it("rejects missing Arbitrum send positions using the send-tree census", async () => {
     setupArbitrum(); arbWithdrawal(41n); missing = true;
-    expect(await observe()).toMatchObject({ status: "rejected", reason: "nonce-missing" });
+    expect(await observe()).toMatchObject(pendingRejection("nonce-missing"));
   });
   it("proves an Arbitrum retryable deposit from Inbox bytes and only excludes its successful exact gateway redemption", async () => {
     setupArbitrum(); arbDeposit(23n);
     const pending = await observe();
-    expect(pending).toMatchObject({ status: "accepted", amount: "23" });
+    expect(pending).toMatchObject(pendingAmount("23"));
     if (pending.status !== "accepted" || source.protocol !== "arbitrum") throw new Error("fixture");
     const id = pending.checkpoint.messages[0]!.id, retryTxHash = hash(5000);
     receipts[id] = { transactionHash: id, blockNumber: "0x1", blockHash: header("arbitrum", 1).hash, status: "0x1", logs: [] };
@@ -263,14 +265,14 @@ describe("canonical messenger pending liabilities", () => {
     finalization.transactionHash = retryTxHash;
     receipts[retryTxHash] = { transactionHash: retryTxHash, blockNumber: "0x2", blockHash: header("arbitrum", 2).hash, status: "0x1", logs: [finalization] };
     const settled = await observe(pending.checkpoint);
-    expect(settled).toMatchObject({ status: "accepted", amount: "0" });
+    expect(settled).toMatchObject(pendingAmount("0"));
   });
   it("does not mistake StandardBridge ETH messages for the reviewed ERC20 liability", async () => {
     if (source.protocol !== "op-stack") throw new Error("fixture");
     source.bridgeFlavor = "standard"; source.escrowAddress = source.l1Bridge;
     const data = encodeFunctionData({ abi: parseAbi(["function finalizeBridgeETH(address from,address to,uint256 amount,bytes extraData)"]), functionName: "finalizeBridgeETH", args: [user, recipient, 17n, "0x"] });
     store("ethereum", [eventLog("ethereum", source.l1Messenger, "SentMessage", { target: source.l2Bridge }, "address,bytes,uint256,uint256", [source.l1Bridge, data, version, 200000n], 0)]);
-    expect(await observe()).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observe()).toMatchObject(pendingAmount("0"));
   });
 });
 
@@ -280,15 +282,15 @@ describe("bounded dense bridge histories", () => {
     delivered = true;
     const controller = new AbortController(), onDiagnostic = vi.fn();
     vi.mocked(setCache).mockImplementationOnce(async () => { controller.abort(new Error("child timeout")); });
-    await expect(observeL2MessengerPending({ clockSec: 101500, source, headers: [header(source.chainId, pinHeight), header(source.l2ChainId, pinHeight)], chainRpcs: new Map(), db: {} as D1Database, signal: controller.signal, onDiagnostic })).rejects.toThrow("child timeout");
-    expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining({ observer: "l2-messenger", laneId: "deposit", beforeCursor: "1:-1", persisted: true, authenticatedCursorAdvanced: true, incompleteBootstrap: true, hardEvidenceFailure: false }));
+    await expect(observe(undefined, pendingWriteOptions(controller, onDiagnostic))).rejects.toThrow("child timeout");
+    expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining(prefixProgress({ observer: "l2-messenger", laneId: "deposit", beforeCursor: "1:-1", hardEvidenceFailure: false })));
     expect(onDiagnostic.mock.calls.every(([value]) => !value.hardEvidenceFailure)).toBe(true);
   });
   it("does not count timestamp-only rewrites as source cursor progress", async () => {
     const first = await observe();
     if (first.status !== "accepted") throw new Error("fixture");
     const onDiagnostic = vi.fn();
-    await observeL2MessengerPending({ clockSec: 101500, source, headers: [header(source.chainId, pinHeight), header(source.l2ChainId, pinHeight)], chainRpcs: new Map(), db: {} as D1Database, checkpoint: first.checkpoint, onDiagnostic });
+    await observe(first.checkpoint, { db: {} as D1Database, onDiagnostic });
     expect(setCache).toHaveBeenCalled();
     expect(onDiagnostic.mock.calls.every(([value]) => !value.authenticatedCursorAdvanced)).toBe(true);
   });
@@ -344,7 +346,7 @@ describe("bounded dense bridge histories", () => {
       expect(checkpoint.messages[0]!.redeemResume?.logIndex).toBe((attempt + 1) * 8 - 1);
       if (attempt === 0) {
         const changed = structuredClone(checkpoint); changed.messages[0]!.redeemResume!.blockHash = hash(999);
-        expect(await observe(changed)).toMatchObject({ status: "rejected", reason: "checkpoint-reorg" });
+        expect(await observe(changed)).toMatchObject(pendingRejection("checkpoint-reorg"));
       }
     }
     expect(settled).toBe(true);
@@ -361,17 +363,17 @@ describe("bounded dense bridge histories", () => {
     finalization.transactionHash = retryTxHash;
     receipts[retryTxHash] = { transactionHash: retryTxHash, blockNumber: "0x3", blockHash: header("arbitrum", 3).hash, status: "0x1", logs: [finalization] };
     const waiting = await observe(first.checkpoint);
-    expect(waiting).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(waiting).toMatchObject(pendingRejection("history-incomplete"));
     if (waiting.status !== "rejected" || !waiting.checkpoint) throw new Error("Expected deferred execution");
     expect(waiting.checkpoint.messages[0]).toMatchObject({ redeemNextBlock: 1, redeemResume: null });
     pinHeight = 3;
-    expect(await observe(waiting.checkpoint)).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observe(waiting.checkpoint)).toMatchObject(pendingAmount("0"));
   });
   it("gives both dense source directions a resumable opportunity", async () => {
     for (let nonce = 0; nonce < 64; nonce++) { opTransfer(true, 1n, 1, BigInt(nonce)); opTransfer(false, 1n, 1, BigInt(nonce)); }
     delivered = true; finalized = true; withdrawalRelayed = true;
     const first = await observe();
-    expect(first).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(first).toMatchObject(pendingRejection("history-incomplete"));
     if (first.status !== "rejected" || !first.checkpoint) throw new Error("Expected two resumable streams");
     for (const cursor of first.checkpoint.cursors) expect(cursor.resume?.nextNonce).toBe("32");
     expect(first.checkpoint.messages).toHaveLength(0);
@@ -381,14 +383,14 @@ describe("bounded dense bridge histories", () => {
     let checkpoint: Parameters<typeof observe>[0];
     for (let attempt = 0; attempt < 8; attempt++) {
       const result = await observe(checkpoint);
-      expect(result).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+      expect(result).toMatchObject(pendingRejection("history-incomplete"));
       if (result.status !== "rejected" || !result.checkpoint) throw new Error("Expected resumable unresolved prefix");
       checkpoint = result.checkpoint;
       expect(checkpoint.messages).toHaveLength((attempt + 1) * 32);
     }
-    expect(await observe(checkpoint)).toMatchObject({ status: "rejected", reason: "checkpoint-capacity" });
+    expect(await observe(checkpoint)).toMatchObject(pendingRejection("checkpoint-capacity"));
     delivered = true;
-    expect(await observe(checkpoint)).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observe(checkpoint)).toMatchObject(pendingAmount("0"));
   });
   it("authenticates skipped same-block nonces before resuming and rejects changed settlement pins", async () => {
     for (let nonce = 0; nonce < 33; nonce++) opTransfer(true, 1n, 1, BigInt(nonce));
@@ -396,13 +398,13 @@ describe("bounded dense bridge histories", () => {
     const first = await observe();
     if (first.status !== "rejected" || !first.checkpoint) throw new Error("Expected partial block");
     first.checkpoint.cursors[0].resume!.nextNonce = "31";
-    expect(await observe(first.checkpoint)).toMatchObject({ status: "rejected", reason: "nonce-missing" });
+    expect(await observe(first.checkpoint)).toMatchObject(pendingRejection("nonce-missing"));
     first.checkpoint.cursors[0].resume!.nextNonce = "32";
     pinHeight = 3;
     const original = vi.mocked(fetchEvmBlockHeader).getMockImplementation()!;
     vi.mocked(fetchEvmBlockHeader).mockImplementation(async (chain, n, options) => chain === "optimism" && n === 2
       ? { ...header(chain, n), hash: hash(999) } : original(chain, n, options));
-    expect(await observe(first.checkpoint)).toMatchObject({ status: "rejected", reason: "checkpoint-reorg" });
+    expect(await observe(first.checkpoint)).toMatchObject(pendingRejection("checkpoint-reorg"));
   });
   it("makes bounded Arbitrum retryable progress without treating incomplete redemption history as settled", async () => {
     setupArbitrum();
@@ -463,15 +465,15 @@ describe("messenger implementation admission", () => {
   it("requires both the implementation runtime census and its exact proxy slot binding", async () => {
     const slot = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
     storage[`${source.l1Bridge}:${slot}`] = hash(17);
-    expect(await observe()).toMatchObject({ status: "rejected", reason: "implementation-unreviewed" });
+    expect(await observe()).toMatchObject(pendingRejection("implementation-unreviewed"));
     source.contracts.push({ chainId: source.chainId, address: address(17), runtimeCodeSha256: sha256Hex(code) });
     source.identityReads.push({ chainId: source.chainId, address: source.l1Bridge, method: "eth_getStorageAt", data: slot, expected: hash(17) });
-    expect(await observe()).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observe()).toMatchObject(pendingAmount("0"));
   });
   it("rejects unsupported beacon indirection rather than trusting the proxy runtime", async () => {
     const slot = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
     storage[`${source.l1Bridge}:${slot}`] = hash(17);
-    expect(await observe()).toMatchObject({ status: "rejected", reason: "proxy-beacon-unsupported" });
+    expect(await observe()).toMatchObject(pendingRejection("proxy-beacon-unsupported"));
   });
 });
 
@@ -483,16 +485,14 @@ describe("messenger proof admission into economic supply", () => {
     const clock = header(source.chainId, pinHeight).timestamp;
     const deployments: ReviewedEconomicSupplyPlan["deployments"] = [source.chainId, source.l2ChainId].map((chainId, i) => {
       const token = i === 0 ? source.l1Token : source.l2Token;
-      return { deploymentKey: `${chainId}:${token}`, chainId, address: token, holdingKind: "contract", amountBasis: "fixed-token-units",
-        decimals: 0, routeId: `${chainId}:${token}`, read: { kind: "evm-total-supply", safeBlockLag: 2 }, claimUnit: "claim", conversionSourceId: null };
+      return pendingDeployment(chainId, token, 0, "claim", `${chainId}:${token}`);
     });
-    const plan: ReviewedEconomicSupplyPlan = { assetId: "alpha", reviewer: "reviewer", reviewedAtSec: clock - 60, expiresAtSec: clock + 86400,
-      evidenceUrls: ["https://issuer.example/accounting"], economicScope: "Complete exact bridge token census", sourceId: "reference",
-      accountingFamily: "lock-mint", commonClaimUnit: "claim", exhaustive: true, inFlightTreatment: "observed-reconciled", deployments,
-      excludedRegistryDeploymentKeys: [], exclusions: [], conversionSources: [], referencePriceSource: null, liabilityInFlightSource: null,
+    const plan = pendingSupplyPlan({
+      assetId: "alpha", reviewedAtSec: clock - 60, expiresAtSec: clock + 86400,
+      evidenceUrls: ["https://issuer.example/accounting"], economicScope: "Complete exact bridge token census", deployments,
       escrows: [{ id: "bridge-escrow", canonicalDeploymentKey: deployments[0]!.deploymentKey, account: source.escrowAddress,
         receiptDeploymentKeys: [deployments[1]!.deploymentKey], receiptClaimSources: [], independentReceiptLiability: false, inFlightSource: source }],
-    };
+    }, { accountingFamily: "lock-mint", commonClaimUnit: "claim", liabilityInFlightSource: null });
     expect(ReviewedEconomicSupplyPlanSchema.safeParse(plan).success).toBe(true);
     const routes = deployments.map(row => ({ id: row.deploymentKey, destinationChain: row.chainId, contractAddress: row.address!,
       protocol: "canonical-bridge", issuanceModel: "bridge-representation", routeClass: "canonical", riskTier: "canonical-rollup-bridge",
@@ -501,8 +501,7 @@ describe("messenger proof admission into economic supply", () => {
       bridgeRouteRisk: { tier: "canonical-rollup-bridge", summary: "Exact reviewed token pair", routes } } as Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">;
     const observed = (id: string, i: number, amount: string): EconomicSupplyObservation => {
       const pin = header(i === 0 ? source.chainId : source.l2ChainId, pinHeight);
-      return { id, deploymentKey: deployments[i]!.deploymentKey, amount, observedAtSec: pin.timestamp, anchor: String(pin.number),
-        anchorHash: pin.hash, responseSha256: sha256Hex("test-state") };
+      return holdingObservation(pin, deployments[i]!.deploymentKey, amount, sha256Hex("test-state"), id);
     };
     const inFlight = observed("in-flight:bridge-escrow", 0, pending.amount);
     inFlight.l2MessengerPendingProof = pending.proof; inFlight.responseSha256 = pending.responseSha256;

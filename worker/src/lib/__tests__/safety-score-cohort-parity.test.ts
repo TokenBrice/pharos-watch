@@ -1,9 +1,6 @@
 import { createHash } from "node:crypto";
-import { readFileSync, writeSync } from "node:fs";
-import { DatabaseSync } from "node:sqlite";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { projectV9Table, projectV9Detail } from "@shared/lib/report-cards-v9-projections";
 import { projectV9CompactPartialEvidence } from "@shared/types/safety-score-v9-causes";
@@ -28,7 +25,7 @@ import * as scoreIndex from "../safety-score-index";
 import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../report-cards-v9-cache";
 import { admitAndSerializeSafetyScoreV9Publication, parseSafetyScoreV9Publication, requireCurrentSafetyScoreV9Publication } from "../safety-score-v9/publication-codec";
 import {
-  loadSafetyScoreV9PublicationStoredRow, shardSafetyScoreV9CohortStoredValue,
+  shardSafetyScoreV9CohortStoredValue,
   reassembleSafetyScoreV9CohortStoredValue, SAFETY_SCORE_V9_PUBLICATION_CHUNK_MAX_BYTES,
 } from "../safety-score-v9/publication-chunks";
 import { SAFETY_SCORE_V9_CACHE_KEYS } from "../safety-score-v9/publication-health";
@@ -49,20 +46,6 @@ function publicByteDigests(snapshot: ReportCardsV9CurrentResponse) {
   };
 }
 
-async function readStoredPublication(kind: "fixture" | "capture" | "database"): Promise<string> {
-  if (kind === "fixture") return (await admitAndSerializeSafetyScoreV9Publication(makeWorkerSafetyScoreV9Publication())).stored;
-  if (kind === "capture") {
-    const archive = JSON.parse(readFileSync(process.env.PHAROS_SAFETY_COHORT_CAPTURE!, "utf8"));
-    return archive.cards.value;
-  }
-  const sqlite = new DatabaseSync(process.env.PHAROS_SAFETY_COHORT_DATABASE!, { readOnly: true });
-  try {
-    const row = await loadSafetyScoreV9PublicationStoredRow(createSqliteD1(sqlite));
-    if (row === null) throw new Error("Cohort parity database has no accepted publication");
-    return row.value;
-  } finally { sqlite.close(); }
-}
-
 function currentHealth(publication: SafetyScoreV9CurrentResponse | SafetyScoreV9PreviousResponse): V9PublicationHealth {
   return {
     schemaVersion: 2, status: "current", acceptedPublicationGenerationId: publication.publicationGenerationId,
@@ -71,7 +54,8 @@ function currentHealth(publication: SafetyScoreV9CurrentResponse | SafetyScoreV9
   };
 }
 
-async function assertReaderParity(stored: string, label: string) {
+it("preserves migrated reader outputs and canonical/public bytes on the admitted fixture", async () => {
+  const { stored } = await admitAndSerializeSafetyScoreV9Publication(makeWorkerSafetyScoreV9Publication());
   const publication = requireCurrentSafetyScoreV9Publication(await parseSafetyScoreV9Publication(stored));
   const canonicalBefore = sha256(publication);
   const health = currentHealth(publication);
@@ -173,21 +157,4 @@ async function assertReaderParity(stored: string, label: string) {
   expect(sha256(publication)).toBe(canonicalBefore);
   expect(publicByteDigests(projectSafetyScoreV9PublicationToPublicSnapshot(publication, health))).toEqual(bytesBefore);
   expect(projection.publicationResultDigest).toBe(publication.resultDigest);
-  writeSync(1, `${JSON.stringify({ cohortParity: label, cards: publication.cards.length,
-    cohortBytes: Buffer.byteLength(cohortValue), canonicalBytes: JSON.parse(stored).uncompressedBytes,
-    cohortEnvelopeBytes: Buffer.byteLength(shardedCohort.envelope), cohortChunks: shardedCohort.chunks.length, largestChunkBytes,
-    resultDigest: publication.resultDigest, factSetDigest: publication.factSetDigest,
-    payloadSha256: JSON.parse(stored).payloadSha256, publicDetailRepresentations: bytesBefore.details.length })}\n`);
-}
-
-describe("accepted cohort reader parity", () => {
-  it("preserves migrated reader outputs and canonical/public bytes on the admitted fixture", async () => {
-    await assertReaderParity(await readStoredPublication("fixture"), "admitted-fixture");
-  });
-  it.skipIf(!process.env.PHAROS_SAFETY_COHORT_CAPTURE)("preserves every reader and representation on an accepted R2 capture", async () => {
-    await assertReaderParity(await readStoredPublication("capture"), "accepted-r2-capture");
-  }, 120_000);
-  it.skipIf(!process.env.PHAROS_SAFETY_COHORT_DATABASE)("preserves every reader and representation on the full resource fixture", async () => {
-    await assertReaderParity(await readStoredPublication("database"), "full-resource-fixture");
-  }, 120_000);
 });

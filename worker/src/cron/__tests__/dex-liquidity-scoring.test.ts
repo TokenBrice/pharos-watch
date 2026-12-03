@@ -1,40 +1,46 @@
-import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
-
 import * as database from "../../lib/db";
-import { makeUsdPricePools, seedPublishedDexGeneration } from "../dex-liquidity/__tests__/scoring-test-support";
+import {
+  makeUsdPricePools,
+  seedPublishedDexGeneration,
+  DEX_PRICE_SCENARIOS,
+  insertPublicPrice,
+  readPublicPriceRows,
+  readPublicPrices,
+  type PriceScenario,
+  type PublicPriceRow,
+  type SeedGenerationOptions,
+} from "../dex-liquidity/__tests__/scoring-test-support";
 import { buildDexPriceObservationsFromRetainedPools } from "../dex-liquidity/scoring-helpers";
 import type { FluidSwapStatus } from "@shared/types/dex-liquidity";
-import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
-import { CURVE_R3_METAPOOL_POLICIES, CURVE_USD1_METAPOOL_POLICY } from "@shared/lib/curve-composite-policies";
-import { buildCurveCompositeMeasuredExecutionTarget } from "../measured-execution/curve-composite";
-import type { ExitRouteObservation, ExitRouteObservationCoverage } from "@shared/types/exit-route";
-import { buildPoolFingerprint, initSourcePoolGraph } from "../dex-liquidity/pool-helpers";
-import { makePool } from "../dex-liquidity/__tests__/scoring-test-builders";
+import { initSourcePoolGraph } from "../dex-liquidity/pool-helpers";
+import {
+  makePool,
+  makeObservationMap,
+  makePricePoolMap,
+  initMetrics,
+} from "../dex-liquidity/__tests__/scoring-test-builders";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC, summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
 import {
   computeDexPrices,
   computeSeriesStability,
   computeStablecoinScores,
-  publishStablecoinScoreTargets,
   DEX_LIQUIDITY_SCORING_BATCH_SIZE,
   loadConfidentHistoryStability,
-  selectDexRouteObservations,
+  DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN,
+  pruneExpiredDexPriceStages,
 } from "../dex-liquidity/scoring";
-import type { PoolEntry, SourcePoolGraph } from "../dex-liquidity/types";
+import type { PoolEntry, SourcePoolGraph, DexPriceObs } from "../dex-liquidity/types";
+import type { DatabaseSync } from "node:sqlite";
+import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { isTrustedDexPriceRow } from "../../lib/depeg-trust-policy";
+import { persistScores, writeHistoricalSnapshots } from "../dex-liquidity/persistence";
+import { makeCompleteVolumeAvailability, makeFullScoreResult } from "./dex-liquidity-persistence.test-support";
 
 const SCORING_CLOCK_SEC = 1_800_000_000;
-
-interface RouteScoreView {
-  exitRouteObservations?: ExitRouteObservation[];
-  exitRouteObservationCoverage?: ExitRouteObservationCoverage;
-}
-
-function routePoolId(route: ExitRouteObservation) {
-  return route.scope.kind === "chain-contract" ? route.scope.contractOrPoolId : undefined;
-}
 
 function withReadings<T extends PoolEntry>(pools: T[], ageSec = 60): T[] {
   for (const pool of pools) {
@@ -48,7 +54,6 @@ function withReadings<T extends PoolEntry>(pools: T[], ageSec = 60): T[] {
 }
 
 const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
 
 function makeQueryDb(overrides: MockTableConfig[] = []): D1Database {
   const { db } = fixtures.open();
@@ -57,35 +62,6 @@ function makeQueryDb(overrides: MockTableConfig[] = []): D1Database {
   return {
     ...db,
     prepare: (sql) => (overrides.some(({ match }) => sql.includes(match)) ? reads : db).prepare(sql),
-  };
-}
-
-function ammToken(
-  address: string,
-  symbol: string,
-  decimals: number,
-  balance: number,
-  trackedAssetId?: string,
-  weight?: number,
-) {
-  return {
-    address, symbol, decimals, balance, referencePriceUsd: 1,
-    referencePriceSource: "tracked-market" as const,
-    ...(trackedAssetId ? { trackedAssetId } : {}),
-    ...(weight !== undefined ? { weight } : {}),
-  };
-}
-
-function curveExecutionModel(
-  tracked = { symbol: "USDC", decimals: 6, id: "usdc-circle" },
-  output = { symbol: "USDT", decimals: 6, id: "usdt-tether" },
-) {
-  return {
-    source: "curve" as const, invariant: "stableswap" as const, trackedTokenIndex: 0, feeRate: 0.0004, amplification: 200,
-    tokens: [
-      ammToken("0x0000000000000000000000000000000000000011", tracked.symbol, tracked.decimals, 50_000, tracked.id),
-      ammToken("0x0000000000000000000000000000000000000012", output.symbol, output.decimals, 50_000, output.id),
-    ],
   };
 }
 
@@ -111,7 +87,6 @@ function scoreOne(
     db?: D1Database;
     caps?: Map<string, number>;
     nowSec?: number;
-    targets?: Map<string, DexMeasuredExecutionTarget>;
   } = {},
 ) {
   return computeStablecoinScores(
@@ -120,38 +95,14 @@ function scoreOne(
     opts.caps ?? new Map(),
     undefined,
     opts.nowSec,
-    opts.targets ? new Map() : undefined,
-    undefined,
-    opts.targets,
   );
-}
-
-function makeMeasuredTarget(overrides: Partial<DexMeasuredExecutionTarget> = {}): DexMeasuredExecutionTarget {
-  const addrIn = "0x2222222222222222222222222222222222222222";
-  const addrOut = "0x3333333333333333333333333333333333333333";
-  return {
-    schemaVersion: "dex-measured-target-v1",
-    targetId: "normalized-aerodrome-slipstream-target",
-    stablecoinId: "usdc-circle",
-    adapterProfileId: "aerodrome-slipstream-quoter-v2",
-    protocol: "aerodrome-slipstream",
-    chain: "base",
-    poolId: "base:0x1111111111111111111111111111111111111111",
-    poolTokenAddresses: [addrIn, addrOut],
-    tokenIn: { address: addrIn, symbol: "USDC", decimals: 6, referencePriceUsd: 1, trackedAssetId: "usdc-circle" },
-    tokenOut: { address: addrOut, symbol: "USDbC", decimals: 6, referencePriceUsd: 1 },
-    tickSpacing: 1,
-    retainedTvlUsd: 250_000,
-    retainedPoolPriceUsd: 1,
-    capturedAt: 1_700_000_000,
-    ...overrides,
-  };
 }
 
 describe("dex-liquidity scoring", () => {
   afterEach(() => {
     vi.restoreAllMocks();
     vi.clearAllMocks();
+    fixtures.closeAll();
   });
 
   it("preserves gross Fluid inventory and volumes while scoring only usable swaps", async () => {
@@ -486,262 +437,6 @@ describe("dex-liquidity scoring", () => {
     });
   });
 
-  it("keeps paused Balancer pools only in the P4 capability denominator", async () => {
-    const result = await scoreOne("usdc-circle", "USDC", [
-      poolEntry({
-        poolId: "ethereum:0xpaused-balancer", project: "balancer-v3", chain: "ethereum", tvlUsd: 10_000_000,
-        symbol: "USDC / USDT", volumeUsd1d: 100_000, volumeUsd7d: 700_000, poolType: "balancer-stable", source: "gecko_terminal",
-        extra: { executionCapabilityGate: { family: "balancer-amm", reason: "paused-or-swap-disabled" } },
-      }),
-      poolEntry({
-        poolId: "ethereum:0xrate-bearing-balancer", project: "balancer-v3", chain: "ethereum", tvlUsd: 150_000,
-        symbol: "USDC / waUSDT", volumeUsd1d: 10_000, volumeUsd7d: 70_000, poolType: "balancer-stable", source: "gecko_terminal",
-        extra: { executionCapabilityGate: { family: "balancer-amm", reason: "rate-bearing-inputs" } },
-      }),
-    ], { caps: new Map([["balancer", 150_000]]) });
-
-    const coverage = (result.scores.get("usdc-circle") as RouteScoreView | undefined)?.exitRouteObservationCoverage;
-    expect(coverage).toMatchObject({
-      retainedPoolCount: 2, scoreEligibleCapabilityPoolCount: 2, unsupportedPoolCount: 2,
-      unsupportedReasons: {
-        "executionCapabilityGate:balancer-amm:paused-or-swap-disabled": 1,
-        "executionCapabilityGate:balancer-amm:rate-bearing-inputs": 1,
-      },
-    });
-    const scored = result.scoredMetrics.get("usdc-circle")!;
-    expect(scored).toMatchObject({ totalTvlUsd: 150_000, poolCount: 1 });
-    expect(scored.topPools).toHaveLength(1);
-    expect(scored.topPools[0]).toMatchObject({ poolId: "ethereum:0xrate-bearing-balancer", tvlUsd: 150_000 });
-    expect(result.retainedPoolsByStablecoin.get("usdc-circle")).toHaveLength(1);
-    expect(result.globalAgg).toMatchObject({ totalTvl: 150_000, poolCount: 1, protocolTvl: { balancer: 150_000 } });
-    expect(result.diagnostics.protocolTvlQuarantine).toMatchObject({ poolCount: 0, tvlUsd: 0 });
-  });
-
-  it("does not let shallow measured routes evict the highest-capacity exact fallback", () => {
-    const route = (args: {
-      id: string; protocol: string; chain: string; capacity: number;
-      evidenceKind: ExitRouteObservation["evidenceKind"]; adapterProfileId?: string;
-    }): ExitRouteObservation => ({
-      routeId: args.id, routeFamily: "dex-amm",
-      scope: { kind: "chain-contract", chain: args.chain, contractOrPoolId: args.id, protocol: args.protocol },
-      requestedNotionalUsd: 1_000_000, settlementHorizonSec: 300, maxCostBps: 200,
-      executableUsd: args.capacity, completionRatio: Math.min(1, args.capacity / 1_000_000),
-      output: { kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle"] },
-      evidenceKind: args.evidenceKind, ...(args.adapterProfileId ? { adapterProfileId: args.adapterProfileId } : {}),
-      confidence: "high", scoreEligible: true, observedAt: 1_800_000_000, freshnessSeconds: 0,
-      commonModeKeys: [`pool:${args.chain}:${args.id}`, `chain:${args.chain.toLowerCase()}`, `protocol:${args.protocol}`],
-      capacityCurve: [{ requestedNotionalUsd: 25_000_000, maxCostBps: 200, executableUsd: args.capacity, completionRatio: args.capacity / 25_000_000 }],
-    });
-    const selected = selectDexRouteObservations([
-      ...Array.from({ length: 10 }, (_, i) => route({
-        id: `thinswap-${i}`, protocol: "thinswap", chain: "Polygon", capacity: 1_000,
-        evidenceKind: "measured-executable-depth", adapterProfileId: "thinswap-v2-router-v1",
-      })),
-      route({ id: "curve-deep", protocol: "curve", chain: "Ethereum", capacity: 24_600_000, evidenceKind: "reserve-based-amm-simulation" }),
-      route({ id: "pancake-independent", protocol: "pancakeswap", chain: "BSC", capacity: 7_750_000, evidenceKind: "measured-executable-depth", adapterProfileId: "pancake-v3-quoter-v2" }),
-    ]);
-
-    expect(selected.observations[0]?.routeId).toBe("curve-deep");
-    expect(selected.observations.map((o) => o.routeId)).toContain("pancake-independent");
-    expect(selected.bestIncludedCapacityUsd).toBe(24_600_000);
-    expect(selected.bestOmittedCapacityUsd).toBe(1_000);
-    expect(selected.observations.filter((o) => o.adapterProfileId === "thinswap-v2-router-v1")).toHaveLength(7);
-  });
-
-  it("selects exact route evidence below the display top ten without changing the visible pool list", async () => {
-    const originalPools = Array.from({ length: 12 }, (_, i) => poolEntry({
-      poolId: `ethereum:pool-${i}`, tvlUsd: 100_000 - i, volumeUsd1d: 20_000 - i, volumeUsd7d: 70_000,
-      extra: {
-        balanceRatio: 0.99,
-        balanceDetails: [{ symbol: "USDC", balancePct: 50, isTracked: true }],
-        measurement: { tvlMeasured: true, balanceMeasured: true },
-        ...(i === 10 ? { ammExecutionModel: curveExecutionModel() } : {}),
-        measuredExecutionTarget: undefined,
-        measuredExecutionProfile: {} as NonNullable<PoolEntry["extra"]>["measuredExecutionProfile"],
-        measuredExecutionPhysicalPoolId: `pool-${i}`,
-        measuredExecutionDiagnostic: { adapterProfileId: "test-adapter", targetId: `target-${i}` },
-      },
-    }));
-
-    const result = await scoreOne("usdc-circle", "USDC", originalPools);
-    const retainedPools = result.retainedPoolsByStablecoin.get("usdc-circle") ?? [];
-    const routeResult = result.scores.get("usdc-circle") as RouteScoreView | undefined;
-
-    expect(retainedPools).toHaveLength(12);
-    expect(result.scoredMetrics.get("usdc-circle")!.topPools.map((p) => p.poolId)).toEqual(
-      Array.from({ length: 10 }, (_, i) => `ethereum:pool-${i}`),
-    );
-    expect(routeResult?.exitRouteObservations).toContainEqual(expect.objectContaining({
-      scope: expect.objectContaining({ contractOrPoolId: "ethereum:pool-10" }),
-      evidenceKind: "reserve-based-amm-simulation", scoreEligible: true,
-    }));
-    expect(routeResult?.exitRouteObservationCoverage).toMatchObject({
-      retainedPoolCount: 12, scoreEligiblePoolCount: 1, scoreEligibleCapabilityPoolCount: 1,
-    });
-    retainedPools.forEach((pool, i) => {
-      expect(pool).toBe(originalPools[i]);
-      expect(pool.extra).toMatchObject({
-        balanceRatio: 0.99, balanceDetails: [{ symbol: "USDC", balancePct: 50, isTracked: true }],
-        measurement: { tvlMeasured: true, balanceMeasured: true },
-      });
-      for (const prop of ["measuredExecutionTarget", "measuredExecutionProfile", "measuredExecutionPhysicalPoolId", "measuredExecutionDiagnostic"]) {
-        expect(pool.extra).not.toHaveProperty(prop);
-      }
-    });
-  });
-
-  it("keeps exact AMM evidence scoreable when its measured target rotates out", async () => {
-    const nowSec = 1_700_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
-    const result = await scoreOne("usdc-circle", "USDC", [poolEntry({
-      poolId: "ethereum:0x0000000000000000000000000000000000000010", project: "pancakeswap",
-      tvlUsd: 2_000_000, volumeUsd1d: 100_000, volumeUsd7d: 700_000, poolType: "pancakeswap-v3-1bp",
-      extra: {
-        ammExecutionModel: {
-          source: "uniswap-v2", invariant: "constant-product", trackedTokenIndex: 0, feeRate: 0.003,
-          capture: { blockNumber: 18_500_000, blockHash: `0x${"ab".repeat(32)}`, blockTimestamp: nowSec - 30, sourceGenerationId: "rotated-target-exact-amm" },
-          tokens: [
-            ammToken("0x0000000000000000000000000000000000000011", "USDC", 6, 1_000_000, "usdc-circle"),
-            ammToken("0x0000000000000000000000000000000000000012", "USDT", 6, 1_000_000, "usdt-tether"),
-          ],
-        },
-        executionCapabilityGate: { family: "measured-execution", reason: "target-unresolved" },
-      },
-    })]);
-    const routeResult = result.scores.get("usdc-circle") as RouteScoreView | undefined;
-    expect(routeResult?.exitRouteObservations).toContainEqual(expect.objectContaining({
-      evidenceKind: "reserve-based-amm-simulation", scoreEligible: true,
-    }));
-    expect(routeResult?.exitRouteObservationCoverage).toMatchObject({
-      scoreEligiblePoolCount: 1, scoreEligibleCapabilityPoolCount: 1, unsupportedReasons: {},
-    });
-  });
-
-  it("moves a plain-NG admission diagnostic into cron diagnostics and off every scored pool", async () => {
-    const nowSec = 1_700_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(nowSec * 1000);
-    const diagnostic = {
-      stablecoinId: "usdc-circle", chain: "ethereum",
-      poolId: "ethereum:0x0000000000000000000000000000000000000020",
-      poolAddress: "0x0000000000000000000000000000000000000020",
-      sourcePriceSpreadRatio: 1.03,
-    };
-    const result = await scoreOne("usdc-circle", "USDC", [poolEntry({
-      poolId: diagnostic.poolId, tvlUsd: 2_000_000, volumeUsd1d: 100_000, volumeUsd7d: 700_000,
-      extra: {
-        ammExecutionModel: {
-          ...curveExecutionModel(),
-          capture: { blockNumber: 18_500_000, blockHash: `0x${"cd".repeat(32)}`, blockTimestamp: nowSec - 30, sourceGenerationId: "plain-ng-admission" },
-        },
-        measurement: { balanceMeasured: true },
-        curveStableswapPlainAdmissionDiagnostic: diagnostic,
-      },
-    })]);
-
-    expect(result.diagnostics.curveStableswapPlainAdmissions).toEqual([diagnostic]);
-    expect(result.diagnostics.curveStableswapPlainAdmissionsOmitted).toBe(0);
-    const retained = result.retainedPoolsByStablecoin.get("usdc-circle") ?? [];
-    expect(retained.length).toBeGreaterThan(0);
-    expect(retained.some((p) => p.extra?.curveStableswapPlainAdmissionDiagnostic !== undefined)).toBe(false);
-    expect(JSON.stringify([...result.scoredMetrics.values()])).not.toContain("curveStableswapPlainAdmissionDiagnostic");
-  });
-
-  it("leaves retained Solana and Tron pools ungated as shaped evidence after the native-lane removal", async () => {
-    const result = await scoreOne("usdt-tether", "USDT", [
-      poolEntry({ poolId: "TFGDbUyP8xez44C76fin3bn3Ss6jugoUwJ", project: "sunswap-v2", chain: "Tron", tvlUsd: 92_000_000, symbol: "USDT-WTRX", volumeUsd1d: 700_000, volumeUsd7d: 4_900_000, poolType: "sunswap-v2" }),
-      poolEntry({ poolId: "solana:Czfq3xZZDmsdGdUyrNLtRhGc47cXcZtLG4crryfu44zE", project: "orca", chain: "Solana", tvlUsd: 5_000_000, symbol: "USDT-USDC", volumeUsd1d: 400_000, volumeUsd7d: 2_800_000, poolType: "orca-whirlpool", source: "direct_api" }),
-    ], { nowSec: 1_752_560_000 });
-    const retained = result.retainedPoolsByStablecoin.get("usdt-tether") ?? [];
-    const routeResult = result.scores.get("usdt-tether") as RouteScoreView | undefined;
-
-    expect(retained).toHaveLength(2);
-    for (const p of retained) expect(p.extra?.executionCapabilityGate).toBeUndefined();
-    expect(routeResult?.exitRouteObservationCoverage?.unsupportedReasons).toMatchObject({
-      "nonExecutableEvidence:defillama-pool-shaped": 1, "nonExecutableEvidence:direct-api-amm-shaped": 1,
-    });
-  });
-
-  it("fails coverage closed when reviewed route capabilities overflow the bounded payload", async () => {
-    const result = await scoreOne("usdc-circle", "USDC", Array.from({ length: 11 }, (_, i) => poolEntry({
-      poolId: `ethereum:exact-pool-${i}`, tvlUsd: 100_000 - i, volumeUsd1d: 20_000 - i, volumeUsd7d: 140_000 - i,
-      extra: { ammExecutionModel: curveExecutionModel() },
-    })));
-    const routeResult = result.scores.get("usdc-circle") as RouteScoreView | undefined;
-
-    expect(result.scoredMetrics.get("usdc-circle")!.topPools.map((p) => p.poolId)).toEqual(
-      Array.from({ length: 10 }, (_, i) => `ethereum:exact-pool-${i}`),
-    );
-    expect(routeResult?.exitRouteObservations?.map(routePoolId)).toEqual([
-      "ethereum:exact-pool-0", "ethereum:exact-pool-1", "ethereum:exact-pool-10",
-      "ethereum:exact-pool-2", "ethereum:exact-pool-3", "ethereum:exact-pool-4", "ethereum:exact-pool-5",
-    ]);
-    expect(routeResult?.exitRouteObservationCoverage).toMatchObject({
-      retainedPoolCount: 11, observationCount: 7, scoreEligibleObservationCount: 7,
-      scoreEligiblePoolCount: 7, scoreEligibleCapabilityPoolCount: 11,
-      unsupportedPoolCount: 4, unsupportedReasons: { routeObservationPayloadOverflow: 4 },
-    });
-  });
-
-  it("packs DAI-shaped multi-output routes so every selected physical pool is emitted", async () => {
-    const result = await scoreOne("dai-makerdao", "DAI", [
-      ...Array.from({ length: 3 }, (_, i) => poolEntry({
-        poolId: `ethereum:dai-balancer-three-token-${i}`, project: "balancer", tvlUsd: 300_000 - i,
-        symbol: "DAI-USDC-USDT", volumeUsd1d: 30_000 - i, volumeUsd7d: 210_000 - i, poolType: "balancer-weighted", source: "direct_api",
-        extra: {
-          ammExecutionModel: {
-            source: "balancer", invariant: "weighted-constant-mean", trackedTokenIndex: 0, feeRate: 0.001,
-            tokens: [
-              ammToken("0x0000000000000000000000000000000000000011", "DAI", 18, 100_000, "dai-makerdao", 0.34),
-              ammToken("0x0000000000000000000000000000000000000012", "USDC", 6, 100_000, "usdc-circle", 0.33),
-              ammToken("0x0000000000000000000000000000000000000013", "USDT", 6, 100_000, "usdt-tether", 0.33),
-            ],
-          },
-        },
-      })),
-      ...Array.from({ length: 7 }, (_, i) => poolEntry({
-        poolId: `ethereum:dai-curve-pool-${i}`, tvlUsd: 100_000 - i, symbol: "DAI-USDC",
-        volumeUsd1d: 20_000 - i, volumeUsd7d: 140_000 - i,
-        extra: { ammExecutionModel: curveExecutionModel({ symbol: "DAI", decimals: 18, id: "dai-makerdao" }, { symbol: "USDC", decimals: 6, id: "usdc-circle" }) },
-      })),
-    ]);
-    const routeResult = result.scores.get("dai-makerdao") as RouteScoreView | undefined;
-
-    expect(routeResult?.exitRouteObservations).toHaveLength(13);
-    expect(routeResult?.exitRouteObservations?.map(routePoolId)).toEqual([
-      ...Array.from({ length: 3 }, (_, i) => [`ethereum:dai-balancer-three-token-${i}`, `ethereum:dai-balancer-three-token-${i}`]).flat(),
-      ...Array.from({ length: 7 }, (_, i) => `ethereum:dai-curve-pool-${i}`),
-    ]);
-    expect(routeResult?.exitRouteObservations?.slice(0, 2).map((o) => o.output.trackedAssetIds)).toEqual([["usdc-circle"], ["usdt-tether"]]);
-    expect(routeResult?.exitRouteObservationCoverage).toMatchObject({
-      retainedPoolCount: 10, observationCount: 13, scoreEligibleObservationCount: 13,
-      scoreEligiblePoolCount: 10, scoreEligibleCapabilityPoolCount: 10, unsupportedPoolCount: 0,
-    });
-  });
-
-  it("keeps pool coverage complete when clipping only extra outputs from represented pools", async () => {
-    const result = await scoreOne("usdc-circle", "USDC", Array.from({ length: 2 }, (_, pi) => poolEntry({
-      poolId: `ethereum:balancer-eight-token-${pi}`, project: "balancer", tvlUsd: 400_000 - pi,
-      symbol: "USDC-MULTI", volumeUsd1d: 30_000 - pi, volumeUsd7d: 210_000 - pi, poolType: "balancer-weighted", source: "direct_api",
-      extra: {
-        ammExecutionModel: {
-          source: "balancer", invariant: "weighted-constant-mean", trackedTokenIndex: 0, feeRate: 0.001,
-          tokens: Array.from({ length: 8 }, (_, ti) => ammToken(
-            `0x${(pi * 16 + ti + 1).toString(16).padStart(40, "0")}`,
-            ti === 0 ? "USDC" : `TOKEN-${pi}-${ti}`, 18, 50_000, ti === 0 ? "usdc-circle" : undefined, 0.125,
-          )),
-        },
-      },
-    })));
-    const routeResult = result.scores.get("usdc-circle") as RouteScoreView | undefined;
-
-    expect(routeResult?.exitRouteObservations).toHaveLength(7);
-    expect(routeResult?.exitRouteObservationCoverage).toMatchObject({
-      retainedPoolCount: 2, observationCount: 7, scoreEligibleObservationCount: 7,
-      scoreEligiblePoolCount: 2, scoreEligibleCapabilityPoolCount: 2, unsupportedPoolCount: 0,
-    });
-    expect(routeResult?.exitRouteObservationCoverage?.unsupportedReasons).not.toHaveProperty("routeObservationPayloadOverflow");
-  });
-
   it("surfaces a missing mandatory liquidity-history table", async () => {
     const db = makeQueryDb([
       { match: "depth_stability", rows: [], throwError: new Error("no such table: dex_liquidity") },
@@ -799,119 +494,6 @@ describe("dex-liquidity scoring", () => {
     expect(result.diagnostics.fallbackCounters).toMatchObject({
       retainedExclusionBlockedDex: 1, retainedExclusionLargePoolLowVolume: 1,
     });
-  });
-
-  it("publishes normalized Aerodrome Slipstream rows into the shadow target inventory", async () => {
-    const target = makeMeasuredTarget();
-    const slipstreamTargets = new Map([[`usdc-circle|${target.poolId}`, target]]);
-    const result = await scoreOne("usdc-circle", "USDC", [poolEntry({
-      poolId: target.poolId, project: "aerodrome", chain: "Base", tvlUsd: 250_000,
-      symbol: "USDC / USDbC", volumeUsd1d: 25_000, volumeUsd7d: 175_000, poolType: "aerodrome-slipstream-1bp", source: "direct_api",
-    })], { nowSec: 1_700_000_100, targets: slipstreamTargets });
-
-    expect(result.diagnostics.measuredExecution.inventoryTargetCount).toBe(1);
-    expect(slipstreamTargets).toHaveLength(0);
-  });
-
-  it.each([
-    ["LUSD four-token", CURVE_R3_METAPOOL_POLICIES.find((p) => p.stablecoinId === "lusd-liquity")!],
-    ["MUSD three-token", CURVE_R3_METAPOOL_POLICIES.find((p) => p.stablecoinId === "meusd-mezo")!],
-    ["USD1 three-token", CURVE_USD1_METAPOOL_POLICY],
-    ["depegged msUSD", CURVE_R3_METAPOOL_POLICIES.find((p) => p.stablecoinId === "msusd-metronome")!],
-  ] as const)("publishes the ordered %s underlying target only to shadow", async (_label, policy) => {
-    const { sqlite, db } = fixtures.open();
-    const referencePrice = policy.stablecoinId === "msusd-metronome" ? 0.883 : 1;
-    const target = buildCurveCompositeMeasuredExecutionTarget({
-      curveData: {
-        poolAddress: policy.poolAddress, registryId: policy.expectedRegistryId, isMetaPool: true,
-        basePoolAddress: policy.metapool.basePoolAddress,
-        poolCoins: policy.poolTokens.map((t, i) => ({ ...t, usdPrice: i === 0 ? referencePrice : 1.02, isBasePoolLpToken: i === 1 })),
-        underlyingCoins: policy.executionTokens.map((t, i) => ({ ...t, usdPrice: i === 0 ? referencePrice : 1 })),
-      },
-      chain: policy.chain, stablecoinId: policy.stablecoinId,
-      chainAddressToId: new Map(policy.executionTokens.filter((t) => t.trackedAssetId).map((t) => [`${policy.chain}:${t.address}`, t.trackedAssetId!])),
-      stablecoinPriceById: new Map([[policy.stablecoinId, referencePrice], ["usdc-circle", 0.999]]),
-      retainedTvlUsd: 2_000_000, capturedAt: SCORING_CLOCK_SEC,
-    });
-    expect(target).not.toBeNull();
-    const result = await scoreOne(policy.stablecoinId, policy.executionTokens[0]!.symbol, withReadings([poolEntry({
-      poolId: target!.poolId, chain: policy.chain, symbol: policy.poolTokens.map((t) => t.symbol).join("-"),
-      tvlUsd: 2_000_000, volumeUsd1d: 1_000, extra: { measuredExecutionTarget: target! },
-    })]), { db, nowSec: SCORING_CLOCK_SEC });
-
-    expect(result.measuredTargetInventory.active).toHaveLength(0);
-    expect(result.measuredTargetInventory.shadow).toHaveLength(1);
-    expect(result.measuredTargetInventory.shadow[0]!.poolTokenAddresses).toEqual(policy.executionTokens.map((t) => t.address));
-    expect(result.measuredTargetInventory.shadow[0]!.tokenIn.referencePriceUsd).toBe(referencePrice);
-    expect(result.measuredTargetInventory.shadow[0]!.tokenOut.referencePriceUsd).toBe(0.999);
-    await publishStablecoinScoreTargets(db, result.measuredTargetInventory, result.diagnostics, SCORING_CLOCK_SEC);
-    expect(result.diagnostics.measuredExecution.shadowTargetPublication).toMatchObject({ status: "published", rowCount: 1 });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()?.count).toBe(1);
-  });
-
-  it("publishes target-only BSC Uniswap V3 rows without admitting them to active scoring", async () => {
-    const { sqlite, db } = fixtures.open();
-    const usdt = "0x55d398326f99059ff775485246999027b3197955";
-    const usd1 = "0x8d0d000ee44948fc98c9b98a4fa4921476f08b0d";
-    const target = makeMeasuredTarget({
-      targetId: "bsc-uniswap-v3-shadow-target", stablecoinId: "usdt-tether",
-      adapterProfileId: "uniswap-v3-quoter-v2", protocol: "uniswap-v3", chain: "bsc",
-      poolId: "bsc:0xf150d29d92e7460a1531cbc9d1abeab33d6998e4",
-      poolTokenAddresses: [usdt, usd1],
-      tokenIn: { address: usdt, symbol: "USDT", decimals: 18, referencePriceUsd: 1, trackedAssetId: "usdt-tether" },
-      tokenOut: { address: usd1, symbol: "USD1", decimals: 18, referencePriceUsd: 1, trackedAssetId: "usd1-world-liberty-financial" },
-      tickSpacing: undefined, feePips: 100, retainedTvlUsd: 2_000_000,
-    });
-    const shadowTargets = new Map([[`usdt-tether|${target.poolId}`, target]]);
-
-    const result = await computeStablecoinScores(db, new Map(), new Map(), undefined, 1_700_000_100, new Map(), undefined, shadowTargets);
-    expect(result.diagnostics.measuredExecution.shadowTargetPublication).toEqual({
-      status: "skipped", reason: "liquidity-candidate-not-published",
-    });
-    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_measured_execution_targets").get()?.count).toBe(0);
-    expect(result.measuredTargetInventory.shadow).toHaveLength(1);
-    await publishStablecoinScoreTargets(db, result.measuredTargetInventory, result.diagnostics, 1_700_000_100);
-    expect(result.measuredTargetInventory.shadow).toHaveLength(0);
-    expect(result.diagnostics.measuredExecution).toMatchObject({
-      inventoryTargetCount: 0, shadowInventoryTargetCount: 1,
-      targetPublication: { status: "skipped", reason: "no-score-eligible-targets" },
-      shadowTargetPublication: { status: "published", rowCount: 1 },
-    });
-    expect(shadowTargets).toHaveLength(0);
-  });
-
-  it("joins a DeFiLlama Slipstream fingerprint to the unique exact target inside the TVL window", async () => {
-    const capturedAt = Date.parse("2026-07-27T16:40:00Z") / 1000;
-    const cadc = "0x043eb4b75d0805c43d7c834902e335621983cf03";
-    const usdc = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
-    const mkTarget = (poolId: string, retainedTvlUsd: number, tickSpacing: number) => makeMeasuredTarget({
-      targetId: `target:${poolId}`, stablecoinId: "cadc-cad-coin", poolId, poolTokenAddresses: [cadc, usdc],
-      tokenIn: { address: cadc, symbol: "CADC", decimals: 18, referencePriceUsd: 0.711, trackedAssetId: "cadc-cad-coin" },
-      tokenOut: { address: usdc, symbol: "USDC", decimals: 6, referencePriceUsd: 1, trackedAssetId: "usdc-circle" },
-      tickSpacing, retainedTvlUsd, retainedPoolPriceUsd: 0.711, capturedAt,
-    });
-    const primary = mkTarget("base:0x09da4832d34bebbb55783340d5bede7a70f5c48e", 156_900, 10);
-    const dustSibling = mkTarget("base:0xd12f263309f05d70d88d264ad0210d7c4d1cb54a", 1.13, 1);
-    const slipstreamTargets = new Map([[`cadc-cad-coin|${primary.poolId}`, primary], [`cadc-cad-coin|${dustSibling.poolId}`, dustSibling]]);
-
-    const result = await scoreOne("cadc-cad-coin", "CADC", [poolEntry({
-      poolId: "base:defillama:cadc-usdc", candidateFingerprint: buildPoolFingerprint("base", "aerodrome", [cadc, usdc])!,
-      project: "aerodrome", chain: "Base", tvlUsd: 157_000, symbol: "CADC-USDC", volumeUsd1d: 31_000, volumeUsd7d: 217_000,
-      poolType: "aerodrome-slipstream-5bp",
-    })], { nowSec: capturedAt + 100, targets: slipstreamTargets });
-
-    expect(result.diagnostics.measuredExecution.inventoryTargetCount).toBe(1);
-    expect(slipstreamTargets).toHaveLength(0);
-  });
-
-  it("does not misattribute an unsupported Pancake pool family to the V3 adapter", async () => {
-    const result = await scoreOne("cadc-cad-coin", "CADC", [poolEntry({
-      poolId: "base:0x31a98819f70438b162c6f9a6d342e9e84f84c825c0348dac23b9fbcb9d282139",
-      project: "pancakeswap", chain: "Base", tvlUsd: 10_327, symbol: "CADC / USDC",
-      volumeUsd1d: 8, volumeUsd7d: 56, poolType: "cg-amm", source: "cg_onchain",
-    })]);
-    expect(result.retainedPoolsByStablecoin.get("cadc-cad-coin")?.[0]?.extra?.executionCapabilityGate).toBeUndefined();
-    expect(result.diagnostics.measuredExecution.inventoryTargetCount).toBe(0);
   });
 
   it("quarantines oversized Carbon DeFi chain-suffixed fallback observations without rewriting them", async () => {
@@ -974,5 +556,530 @@ describe("computeSeriesStability", () => {
     const result = computeSeriesStability([1, 1000, 1, 1000, 1, 1000, 1]);
     expect(result).toBeTypeOf("number");
     expect(result!).toBeLessThanOrEqual(0.01);
+  });
+});
+
+const NOW_SEC = 1_700_000_000;
+const GENERATION_ID = `dex-liquidity-${NOW_SEC}`;
+const EXPECTED_GENERATION_ROWS = ACTIVE_STABLECOINS.length + 1;
+const openSqlite: DatabaseSync[] = [];
+
+// The publisher fails closed without a trusted primary (P8): staging fixtures
+// that expect rows must supply one explicitly for every staged coin.
+const USD_POOL_PRIMARY_PRICES = new Map(
+  [...makeUsdPricePools(30).keys()].map((id) => [id, 1] as const),
+);
+
+function openPublishedDexGeneration(options: SeedGenerationOptions = {}): {
+  sqlite: import("node:sqlite").DatabaseSync;
+  db: D1Database;
+  generationId: string;
+} {
+  const fixture = seedPublishedDexGeneration(options);
+  openSqlite.push(fixture.sqlite);
+  return fixture;
+}
+
+function failAfterSuccessfulBatches(db: D1Database, successfulBatchLimit: number): D1Database {
+  let successfulBatches = 0;
+  return makeNoopD1({
+    prepare: (sql: string) => db.prepare(sql),
+    batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
+      if (successfulBatches >= successfulBatchLimit) {
+        throw new Error("injected D1 batch failure");
+      }
+      const result = await db.batch<T>(statements);
+      successfulBatches++;
+      return result;
+    },
+  });
+}
+
+function atPublication(
+  db: D1Database,
+  timing: "before" | "after",
+  inject: () => void,
+) {
+  const statementsBySql = new WeakMap<D1PreparedStatement, string>();
+  const injections: string[] = [];
+  const track = (statement: D1PreparedStatement, sql: string): D1PreparedStatement => {
+    statementsBySql.set(statement, sql);
+    const bind = statement.bind.bind(statement);
+    statement.bind = (...args: unknown[]) => track(bind(...args), sql);
+    return statement;
+  };
+  return {
+    injections,
+    db: makeNoopD1({
+      prepare: (sql: string) => track(db.prepare(sql), sql),
+      batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
+        const publication = statements.some((statement) => {
+          const sql = statementsBySql.get(statement) ?? "";
+          return sql.includes("pharos:dex-scoring:price-publication-fence");
+        });
+        const fire = () => {
+          if (!publication || injections.length > 0) return;
+          injections.push(`price:${timing}`);
+          inject();
+        };
+        if (timing === "before") fire();
+        const result = await db.batch<T>(statements);
+        if (timing === "after") fire();
+        return result;
+      },
+    }),
+  };
+}
+
+function supersedeBeforePublication(
+  db: D1Database,
+  sqlite: DatabaseSync,
+) {
+  return atPublication(db, "before", () => {
+        const nextGenerationId = `${GENERATION_ID}-superseding`;
+        sqlite.exec("BEGIN IMMEDIATE");
+        try {
+          sqlite
+            .prepare(
+              `INSERT INTO dex_liquidity_publication_generations
+                (generation_id, started_at, state, expected_row_count, written_row_count,
+                 current_row_count, created_at, published_at)
+               VALUES (?, ?, 'published', ?, ?, ?, ?, ?)`,
+            )
+            .run(
+              nextGenerationId,
+              NOW_SEC + 1,
+              EXPECTED_GENERATION_ROWS,
+              EXPECTED_GENERATION_ROWS,
+              EXPECTED_GENERATION_ROWS,
+              NOW_SEC + 1,
+              NOW_SEC + 1,
+            );
+          sqlite
+            .prepare("UPDATE dex_liquidity_run_rows SET generation_id = ? WHERE generation_id = ?")
+            .run(nextGenerationId, GENERATION_ID);
+          sqlite
+            .prepare("UPDATE dex_liquidity SET publication_generation_id = ?")
+            .run(nextGenerationId);
+          sqlite.exec("COMMIT");
+        } catch (error) {
+          sqlite.exec("ROLLBACK");
+          throw error;
+        }
+  });
+}
+
+function computePriceGeneration(
+  db: D1Database,
+  retainedPools: Map<string, PoolEntry[]>,
+  nowSec: number,
+  generationId = `dex-liquidity-${nowSec}`,
+  primaryPrices: ReadonlyMap<string, number> = new Map(),
+  exactPriceEvidence?: Map<string, DexPriceObs[]>,
+) {
+  return computeDexPrices({
+    db,
+    retainedPoolsByStablecoin: retainedPools,
+    nowSec,
+    primaryPrices,
+    exactPriceEvidenceByStablecoin: exactPriceEvidence,
+    generationId,
+  });
+}
+
+function publishLiquidity(db: D1Database, stability: ReadonlyMap<string, number>) {
+  const metrics = initMetrics("usdt-tether", "USDT");
+  metrics.totalTvlUsd = 1_000_000;
+  return persistScores(db, new Map([["usdt-tether", metrics]]),
+    new Map([["usdt-tether", makeFullScoreResult({ score: 78 })]]), {
+      totalTvl: 1_000_000, totalVol24h: 0, totalVol7d: 0,
+      volumeAvailability: makeCompleteVolumeAvailability(0, 0),
+      poolCount: 0, chainCount: 0, protocolTvl: {}, chainTvl: {},
+    }, NOW_SEC + 1, stability);
+}
+
+function expectPriceStageEmpty(sqlite: import("node:sqlite").DatabaseSync, generationId: string): void {
+  expect(
+    sqlite
+      .prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?")
+      .get(generationId),
+  ).toEqual({ count: 0 });
+}
+
+async function runPriceScenario(scenario: PriceScenario): Promise<{
+  sqlite: import("node:sqlite").DatabaseSync;
+  db: D1Database;
+  generationId: string;
+  steps: Array<{ rows: PublicPriceRow[]; diagnostics: unknown }>;
+}> {
+  const fixture = openPublishedDexGeneration({ nowSec: scenario.nowSec });
+  for (const row of scenario.existingPrices ?? []) {
+    insertPublicPrice(fixture.sqlite, row.stablecoinId, row.symbol, row.price, row.updatedAt ?? scenario.nowSec - 1);
+  }
+  if (scenario.cacheValue !== undefined) {
+    fixture.sqlite
+      .prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
+      .run(scenario.cacheValue, scenario.nowSec - 1);
+  }
+
+  const belowPriceFloor = scenario.label === "does not publish retained priced pools below the DEX price observation floor";
+  const steps: Array<{ rows: PublicPriceRow[]; diagnostics: unknown }> = [];
+  for (const step of scenario.steps) {
+    const stepNowSec = step.nowSec ?? scenario.nowSec;
+    const retainedPools = step.retainedPools ?? [];
+    const diagnostics = await computePriceGeneration(
+      fixture.db,
+      makePricePoolMap(belowPriceFloor ? retainedPools.map((pool) => ({ ...pool, tvlUsd: 49_999 })) : retainedPools),
+      stepNowSec,
+      fixture.generationId,
+      new Map(step.primaryPrices ?? (belowPriceFloor ? [["usdt-tether", 1]] : [])),
+      step.exactPriceEvidence === undefined ? undefined : makeObservationMap(step.exactPriceEvidence),
+    );
+    steps.push({ rows: readPublicPriceRows(fixture.sqlite), diagnostics });
+  }
+  return { ...fixture, steps };
+}
+
+function expectCompleteGeneration(
+  sqlite: import("node:sqlite").DatabaseSync,
+  generationId: string,
+  expected: PriceScenario["expectedGeneration"],
+): void {
+  if (!expected) return;
+  expect(
+    sqlite
+      .prepare("SELECT state, expected_row_count, current_row_count FROM dex_liquidity_publication_generations WHERE generation_id = ?")
+      .get(generationId),
+  ).toEqual(expected);
+}
+
+describe("DEX scoring publication atomicity", () => {
+  afterEach(() => {
+    while (openSqlite.length > 0) openSqlite.pop()?.close();
+  });
+
+  it("publishes a ticker-only price without claiming pool TVL", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    await computePriceGeneration(db, new Map(), NOW_SEC, GENERATION_ID,
+      new Map([["usdc-circle", 1]]), new Map([["usdc-circle", [{
+        price: 1.001, tvl: 0, observedVolumeUsd: 100_000, chain: "orderbook",
+        protocol: "cg-ticker-example", sourceFamily: "cg_tickers", poolKey: "orderbook:example:usdc-circle",
+      }]]]));
+    const row = sqlite.prepare("SELECT dex_price_usd, source_total_tvl, price_sources_json FROM dex_prices WHERE stablecoin_id = 'usdc-circle'").get() as
+      { dex_price_usd: number; source_total_tvl: number; price_sources_json: string };
+    expect(row.dex_price_usd).toBe(1.001);
+    expect(row.source_total_tvl).toBe(0);
+    expect(isTrustedDexPriceRow({ updated_at: NOW_SEC, source_total_tvl: row.source_total_tvl }, NOW_SEC, "ui")).toBe(false);
+    expect(isTrustedDexPriceRow({ updated_at: NOW_SEC, source_total_tvl: row.source_total_tvl }, NOW_SEC, "depeg")).toBe(false);
+    expect(JSON.parse(row.price_sources_json)).toEqual({
+      aggregateObservedAt: null, aggregateContributors: [], sources: [
+        { protocol: "cg-ticker-example", chain: "orderbook", price: 1.001, tvl: 0, sourceFamily: "cg_tickers" },
+      ],
+    });
+  });
+
+  it("uses observed ticker flow rather than synthetic TVL in a mixed price median", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    await computePriceGeneration(db, makePricePoolMap([{
+      stablecoinId: "usdc-circle", poolId: "ethereum:pool", project: "curve", chain: "ethereum",
+      tvlUsd: 100_000, price: 0.999, source: "direct_api",
+    }]), NOW_SEC, GENERATION_ID, new Map([["usdc-circle", 1]]),
+    new Map([["usdc-circle", [{
+      price: 1.001, tvl: 0, observedVolumeUsd: 200_000, chain: "orderbook",
+      protocol: "cg-ticker-example", sourceFamily: "cg_tickers",
+    }]]]));
+    expect(sqlite.prepare("SELECT dex_price_usd, source_total_tvl FROM dex_prices WHERE stablecoin_id = 'usdc-circle'").get())
+      .toEqual({ dex_price_usd: 1.001, source_total_tvl: 100_000 });
+  });
+
+  it("keeps the previous dex_prices generation when a later staging batch fails", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const before = readPublicPrices(sqlite);
+
+    await expect(
+      computePriceGeneration(failAfterSuccessfulBatches(db, 1), makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES),
+    ).rejects.toThrow("injected D1 batch failure");
+
+    expect(readPublicPrices(sqlite)).toEqual(before);
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
+    ).toEqual({ count: 25 });
+  });
+
+  it("keeps the previous dex_prices generation when the final atomic batch fails", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const before = readPublicPrices(sqlite);
+    const fault = atPublication(db, "before", () => {
+      throw new Error("injected publication failure");
+    });
+
+    await expect(
+      computePriceGeneration(fault.db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES),
+    ).rejects.toThrow("injected publication failure");
+    expect(fault.injections).toEqual(["price:before"]);
+
+    expect(readPublicPrices(sqlite)).toEqual(before);
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
+    ).toEqual({ count: 30 });
+  });
+
+  it("replays an ambiguous post-commit publication without emptying dex_prices", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+
+    const fault = atPublication(db, "after", () => {
+      throw new Error("D1_ERROR: internal error; reference injected-post-commit");
+    });
+    await computePriceGeneration(fault.db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES);
+    expect(fault.injections).toEqual(["price:after"]);
+
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_prices WHERE updated_at = ?").get(NOW_SEC),
+    ).toEqual({ count: 30 });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_prices").get()).toEqual({ count: 30 });
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
+    ).toEqual({ count: 0 });
+  });
+
+  it("rejects publication when a newer generation becomes current before the atomic write", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const before = readPublicPrices(sqlite);
+    const fault = supersedeBeforePublication(db, sqlite);
+
+    await expect(
+      computePriceGeneration(fault.db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES),
+    ).rejects.toThrow("price publication fence/replacement changed 0 rows");
+    expect(fault.injections).toEqual(["price:before"]);
+
+    expect(readPublicPrices(sqlite)).toEqual(before);
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
+    ).toEqual({ count: 30 });
+  });
+
+  it("republishes prices against a complete generation from a pre-roster-change deploy", async () => {
+    // Regression: 2026-08-18 23:16Z — a coin quarantine deployed between the
+    // even-hour publication and the odd-hour reuse slot shrank the active
+    // roster by one, and the completeness guard compared the (internally
+    // consistent) published generation against the new bundle's roster count
+    // and threw "is not the complete current publication". The guard must
+    // compare the generation against its own recorded expectation instead.
+    const { sqlite, db } = openPublishedDexGeneration();
+    const retiredCoinId = "roster-drift-retired-coin";
+    sqlite.exec("BEGIN IMMEDIATE");
+    try {
+      sqlite
+        .prepare(
+          `INSERT INTO dex_liquidity_run_rows
+            (generation_id, stablecoin_id, symbol, depth_stability, updated_at)
+           VALUES (?, ?, 'RETD', 0.25, ?)`,
+        )
+        .run(GENERATION_ID, retiredCoinId, NOW_SEC);
+      sqlite
+        .prepare(
+          `INSERT INTO dex_liquidity
+            (stablecoin_id, symbol, depth_stability, updated_at, publication_generation_id, publication_state)
+           VALUES (?, 'RETD', 0.25, ?, ?, 'published')`,
+        )
+        .run(retiredCoinId, NOW_SEC, GENERATION_ID);
+      sqlite
+        .prepare(
+          `UPDATE dex_liquidity_publication_generations
+           SET expected_row_count = ?, written_row_count = ?, current_row_count = ?
+           WHERE generation_id = ?`,
+        )
+        .run(
+          EXPECTED_GENERATION_ROWS + 1,
+          EXPECTED_GENERATION_ROWS + 1,
+          EXPECTED_GENERATION_ROWS + 1,
+          GENERATION_ID,
+        );
+      sqlite.exec("COMMIT");
+    } catch (error) {
+      sqlite.exec("ROLLBACK");
+      throw error;
+    }
+
+    await computePriceGeneration(db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES);
+
+    expect(
+      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_prices WHERE updated_at = ?").get(NOW_SEC),
+    ).toEqual({ count: 30 });
+  });
+
+  it("publishes liquidity and available depth together, clearing missing history", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const stability = new Map([["usdt-tether", 0.9], ["usdc-circle", 0]]);
+    await publishLiquidity(db, stability);
+    expect(sqlite.prepare(
+      `SELECT stablecoin_id, depth_stability FROM dex_liquidity ORDER BY stablecoin_id`,
+    ).all()).toEqual(
+      [...ACTIVE_STABLECOINS.map((coin) => ({
+        stablecoin_id: coin.id, depth_stability: stability.get(coin.id) ?? null,
+      })), { stablecoin_id: "__global__", depth_stability: null }]
+        .sort((a, b) => a.stablecoin_id.localeCompare(b.stablecoin_id)),
+    );
+    expect(sqlite.prepare(
+      `SELECT total_tvl_usd, liquidity_score, depth_stability, publication_generation_id
+       FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'`,
+    ).get()).toEqual({
+      total_tvl_usd: 1_000_000, liquidity_score: 78, depth_stability: 0.9,
+      publication_generation_id: `dex-liquidity-${NOW_SEC + 1}`,
+    });
+    expect(sqlite.prepare(
+      `SELECT COUNT(*) AS count FROM dex_liquidity_run_rows
+       WHERE generation_id = ? AND depth_stability IS NOT NULL`,
+    ).get(`dex-liquidity-${NOW_SEC + 1}`)).toEqual({ count: 2 });
+  });
+
+  it("never backfills an intentionally missing primary from the stablecoins cache", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
+      .run(JSON.stringify({ peggedAssets: [{ id: "usdt-tether", price: 1 }] }), NOW_SEC);
+    const cacheReads: string[] = [];
+    const guarded = makeNoopD1({
+      prepare: (sql: string) => {
+        if (/\bFROM cache\b/i.test(sql)) cacheReads.push(sql);
+        return db.prepare(sql);
+      },
+      batch: <T = unknown>(statements: D1PreparedStatement[]) => db.batch<T>(statements),
+    });
+    const primaryPrices = new Map([["usdc-circle", 1]]);
+    const diagnostics = await computePriceGeneration(guarded, makePricePoolMap([{
+      stablecoinId: "usdt-tether", poolId: "ethereum:trusted", project: "curve",
+      chain: "ethereum", tvlUsd: 100_000, price: 1, source: "dl",
+    }]), NOW_SEC, GENERATION_ID, primaryPrices);
+    expect(cacheReads).toEqual([]);
+    expect(readPublicPrices(sqlite)).toEqual([]);
+    expect(diagnostics.withheldByStablecoin).toEqual([{
+      stablecoinId: "usdt-tether", reason: "primary-missing", observationCount: 1, totalTvlUsd: 100_000,
+    }]);
+    expect([...primaryPrices]).toEqual([["usdc-circle", 1]]);
+  });
+
+  for (const scenario of DEX_PRICE_SCENARIOS) {
+    it(scenario.label, async () => {
+      const result = await runPriceScenario(scenario);
+      for (const [index, step] of scenario.steps.entries()) {
+        const actual = result.steps[index];
+        expect(actual?.rows).toEqual(step.expectedRows);
+        expectPriceStageEmpty(result.sqlite, result.generationId);
+        if (step.expectedDiagnostics !== undefined) {
+          const expected = step.expectedDiagnostics as {
+            retention?: { durationMs?: unknown };
+          };
+          expect(actual?.diagnostics).toEqual(
+            expected.retention
+              ? {
+                  ...expected,
+                  retention: {
+                    ...expected.retention,
+                    durationMs: expect.any(Number),
+                  },
+                }
+              : expected,
+          );
+        }
+      }
+      expectCompleteGeneration(result.sqlite, result.generationId, scenario.expectedGeneration);
+    });
+  }
+
+  it("prunes only a bounded set of expired failed stages and protects live generations", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const explicitlyProtected = `${GENERATION_ID}-in-flight`;
+    const insertStage = sqlite.prepare(
+      `INSERT INTO dex_price_run_rows
+        (generation_id, stablecoin_id, symbol, dex_price_usd, source_pool_count,
+         source_total_tvl, updated_at)
+       VALUES (?, ?, 'TST', 1, 1, 100000, ?)`,
+    );
+    for (let index = 0; index < 10; index++) {
+      insertStage.run(`failed-${index}`, `failed-coin-${index}`, NOW_SEC - 10 * 24 * 60 * 60 + index);
+    }
+    insertStage.run("recent-failed", "recent-coin", NOW_SEC - 60);
+    insertStage.run("at-cutoff", "boundary-coin", NOW_SEC - 3 * 60 * 60);
+    insertStage.run(GENERATION_ID, "live-coin", NOW_SEC - 30 * 24 * 60 * 60);
+    insertStage.run(explicitlyProtected, "in-flight-coin", NOW_SEC - 30 * 24 * 60 * 60);
+    sqlite.prepare(
+      `INSERT INTO dex_liquidity_publication_generations (
+         generation_id, started_at, state, expected_row_count, written_row_count, created_at
+       ) VALUES ('active-staged', ?, 'staged', 1, 1, ?)`,
+    ).run(NOW_SEC - 30 * 24 * 60 * 60, NOW_SEC - 30 * 24 * 60 * 60);
+    insertStage.run("active-staged", "active-coin", NOW_SEC - 30 * 24 * 60 * 60);
+
+    const retention = await pruneExpiredDexPriceStages(db, explicitlyProtected, NOW_SEC);
+
+    expect(retention.deletedRows).toBe(DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN);
+    expect(retention.cutoff).toBe(NOW_SEC - 3 * 60 * 60);
+    expect(retention.error).toBeNull();
+    expect(
+      sqlite
+        .prepare("SELECT generation_id FROM dex_price_run_rows ORDER BY generation_id")
+        .all()
+        .map((row) => row.generation_id),
+    ).toEqual([
+      GENERATION_ID,
+      "active-staged",
+      "at-cutoff",
+      explicitlyProtected,
+      "failed-8",
+      "failed-9",
+      "recent-failed",
+    ].sort());
+  });
+
+  it("reports price-stage cleanup errors without throwing", async () => {
+    const db = makeNoopD1({
+      prepare: () => ({
+        bind: () => ({
+          run: async () => {
+            throw new Error("price-stage retention unavailable");
+          },
+        }),
+      }),
+    });
+
+    const retention = await pruneExpiredDexPriceStages(db, GENERATION_ID, NOW_SEC);
+
+    expect(retention.deletedRows).toBe(0);
+    expect(retention.error).toBe("price-stage retention unavailable");
+  });
+
+  it("keeps prior liquidity and depth together when a later staging batch fails", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const before = sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all();
+    await expect(publishLiquidity(failAfterSuccessfulBatches(db, 1), new Map([["usdt-tether", 0.9]])))
+      .rejects.toThrow("injected D1 batch failure");
+    expect(sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(before);
+  });
+
+  it("keeps prior liquidity and depth together when generation acceptance fails", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const before = sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all();
+    sqlite.exec(`CREATE TRIGGER fail_generation_acceptance BEFORE UPDATE ON dex_liquidity_publication_generations
+      WHEN NEW.generation_id = 'dex-liquidity-${NOW_SEC + 1}' AND NEW.state = 'published'
+      BEGIN SELECT RAISE(ABORT, 'injected generation acceptance failure'); END`);
+    await expect(publishLiquidity(db, new Map([["usdt-tether", 0.9]])))
+      .rejects.toThrow("injected generation acceptance failure");
+    expect(sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(before);
+  });
+
+  it("retains complete new liquidity and depth when later prices and history fail", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    const { generationId } = await publishLiquidity(db, new Map([["usdt-tether", 0.9]]));
+    assert(typeof generationId === "string", "liquidity publication must return its accepted generation");
+    const accepted = sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all();
+    await expect(computePriceGeneration(failAfterSuccessfulBatches(db, 0), makeUsdPricePools(30),
+      NOW_SEC + 1, generationId, USD_POOL_PRIMARY_PRICES)).rejects.toThrow("injected D1 batch failure");
+    sqlite.exec(`CREATE TRIGGER fail_history BEFORE INSERT ON dex_liquidity_history
+      BEGIN SELECT RAISE(ABORT, 'injected history failure'); END`);
+    expect(await writeHistoricalSnapshots(db, new Map(), undefined, NOW_SEC + 1))
+      .toMatchObject({ writeFailed: true });
+    expect(sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(accepted);
+    expect(sqlite.prepare(
+      "SELECT COUNT(*) AS count FROM dex_liquidity WHERE publication_generation_id = ?",
+    ).get(generationId)).toEqual({ count: EXPECTED_GENERATION_ROWS });
   });
 });

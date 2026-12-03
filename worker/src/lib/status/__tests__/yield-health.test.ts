@@ -77,6 +77,27 @@ function makeDb(rows: Record<string, unknown>[]) {
   return mockD1([{ match: "yield-rankings", rows }]);
 }
 
+function summarizeRankings(
+  payload: unknown,
+  {
+    rankingAge = 300, familyAge = 3600, auditAge = 86400,
+    rows = [], run = cron(),
+  }: {
+    rankingAge?: number;
+    familyAge?: number;
+    auditAge?: number;
+    rows?: Record<string, unknown>[];
+    run?: CronStatusDetail | null;
+  } = {},
+) {
+  return loadYieldHealthSummary(makeDb([
+    yieldCacheRow("yield-rankings", NOW - rankingAge, payload),
+    ...rows,
+    ...supplementalFamilyRows(NOW - familyAge),
+    yieldCacheRow("yield-coverage-audit", NOW - auditAge, emptyYieldAudit()),
+  ]), NOW, run ? { "sync-yield-data": run } : {});
+}
+
 const makeEmptyHealthyYieldRow = () => yieldCacheRow("yield-rankings", NOW - 300, {
       rankings: [],
       provenance: {
@@ -167,11 +188,7 @@ describe("loadYieldHealthSummary", () => {
   );
 
   it("admits valid empty ranking, family and audit evidence as healthy", async () => {
-    const summary = await loadYieldHealthSummary(makeDb([
-      yieldCacheRow("yield-rankings", NOW, { rankings: [] }),
-      ...supplementalFamilyRows(NOW),
-      yieldCacheRow("yield-coverage-audit", NOW, emptyYieldAudit()),
-    ]), NOW, {});
+    const summary = await summarizeRankings({ rankings: [] }, { rankingAge: 0, familyAge: 0, auditAge: 0, run: null });
     expect(summary).toMatchObject({
       rankingStatus: "healthy", rankingCount: 0, rankingUnavailableReason: null,
       supplemental: { status: "healthy", freshFamilyCount: 7, missingFamilyCount: 0 },
@@ -195,39 +212,26 @@ describe("loadYieldHealthSummary", () => {
     }
   });
   it("summarizes rankings, safety coverage, supplemental sources, benchmark registry, and audit cache state", async () => {
-    const summary = await loadYieldHealthSummary(
-      makeDb([
-        yieldCacheRow("yield-rankings", NOW - 600, {
-          updatedAt: NOW - 600,
-          rankings: [{ id: "usdc-circle" }, { id: "usdt-tether" }],
-          provenance: {
-            safetySnapshot: {
-              coverageRatio: 0.84,
-              coveredCount: 84,
-              trackedCount: 100,
-              reason: null,
-            },
-            benchmark: {
-              fetchedAt: NOW - 3600,
-              ageSeconds: 3600,
-              recordDate: new Date(NOW * 1000).toISOString().slice(0, 10),
-              source: "tbill-cache",
-              isFallback: false,
-              fallbackMode: null,
-            },
-          },
-        }),
-        {
-          key: "yield:supplemental-sources:v1",
-          updated_at: NOW - 3600,
-          value: "{}",
+    const summary = await summarizeRankings({
+      updatedAt: NOW - 600,
+      rankings: [{ id: "usdc-circle" }, { id: "usdt-tether" }],
+      provenance: {
+        safetySnapshot: {
+          coverageRatio: 0.84,
+          coveredCount: 84,
+          trackedCount: 100,
+          reason: null,
         },
-        ...supplementalFamilyRows(NOW - 3600),
-        yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-      ]),
-      NOW,
-      { "sync-yield-data": cron() },
-    );
+        benchmark: {
+          fetchedAt: NOW - 3600,
+          ageSeconds: 3600,
+          recordDate: new Date(NOW * 1000).toISOString().slice(0, 10),
+          source: "tbill-cache",
+          isFallback: false,
+          fallbackMode: null,
+        },
+      },
+    }, { rankingAge: 600, rows: [{ key: "yield:supplemental-sources:v1", updated_at: NOW - 3600, value: "{}" }] });
 
     expect(summary).toMatchObject({
       status: "degraded",
@@ -364,32 +368,24 @@ describe("loadYieldHealthSummary", () => {
     });
     const usd = benchmark("USD", NOW - 3600, "fred-dgs3mo");
     const gbp = benchmark("GBP", NOW - 49 * 3600, "fred-sonia-compounded-index");
-    const summary = await loadYieldHealthSummary(
-      makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          updatedAt: NOW - 300,
-          rankings: [
-            { id: "usdc-circle", benchmarkKey: "USD", sourceRisk },
-            { id: "tgbp-tokenised", benchmarkKey: "GBP", sourceRisk },
-          ],
-          benchmarks: { USD: usd, GBP: gbp },
-          provenance: {
-            safetySnapshot: {
-              coverageRatio: 1,
-              coveredCount: 2,
-              trackedCount: 2,
-              reason: null,
-            },
-            benchmark: usd,
-            benchmarks: { USD: usd, GBP: gbp },
-          },
-        }),
-        ...supplementalFamilyRows(NOW - 3600),
-        yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-      ]),
-      NOW,
-      { "sync-yield-data": cron() },
-    );
+    const summary = await summarizeRankings({
+      updatedAt: NOW - 300,
+      rankings: [
+        { id: "usdc-circle", benchmarkKey: "USD", sourceRisk },
+        { id: "tgbp-tokenised", benchmarkKey: "GBP", sourceRisk },
+      ],
+      benchmarks: { USD: usd, GBP: gbp },
+      provenance: {
+        safetySnapshot: {
+          coverageRatio: 1,
+          coveredCount: 2,
+          trackedCount: 2,
+          reason: null,
+        },
+        benchmark: usd,
+        benchmarks: { USD: usd, GBP: gbp },
+      },
+    });
 
     expect(summary.status).toBe("degraded");
     expect(summary.benchmarkRegistry).toMatchObject({
@@ -795,20 +791,12 @@ describe("loadYieldHealthSummary", () => {
       isFallback: false,
       fallbackMode: null,
     };
-    const summary = await loadYieldHealthSummary(
-      makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          updatedAt: NOW - 300,
-          rankings: liveShapeRankings(rows),
-          benchmarks: { USD: usd, EUR: { ...usd, key: "EUR", currency: "EUR", source: "ecb-estr" } },
-          provenance: healthyYieldProvenance(NOW, 157),
-        }),
-        ...supplementalFamilyRows(NOW - 3600),
-        yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-      ]),
-      NOW,
-      { "sync-yield-data": cron() },
-    );
+    const summary = await summarizeRankings({
+      updatedAt: NOW - 300,
+      rankings: liveShapeRankings(rows),
+      benchmarks: { USD: usd, EUR: { ...usd, key: "EUR", currency: "EUR", source: "ecb-estr" } },
+      provenance: healthyYieldProvenance(NOW, 157),
+    });
 
     expect(summary.benchmarkRegistry.benchmarks.USD).toMatchObject({
       status: "healthy",
@@ -820,25 +808,17 @@ describe("loadYieldHealthSummary", () => {
   });
 
   it("returns a null coverage ratio when no row can carry the field", async () => {
-    const summary = await loadYieldHealthSummary(
-      makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          updatedAt: NOW - 300,
-          rankings: [{
-            id: "usdy-ondo",
-            dataSource: "price-derived",
-            apyBase: 4,
-            apyReward: null,
-            sourceRisk: { sourceRiskPenalty: 1, sourceAgeSeconds: 60, observationCount30d: 4, deploymentPlace: "price-derived" },
-          }],
-          provenance: healthyYieldProvenance(NOW, 1),
-        }),
-        ...supplementalFamilyRows(NOW - 3600),
-        yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-      ]),
-      NOW,
-      { "sync-yield-data": cron() },
-    );
+    const summary = await summarizeRankings({
+      updatedAt: NOW - 300,
+      rankings: [{
+        id: "usdy-ondo",
+        dataSource: "price-derived",
+        apyBase: 4,
+        apyReward: null,
+        sourceRisk: { sourceRiskPenalty: 1, sourceAgeSeconds: 60, observationCount30d: 4, deploymentPlace: "price-derived" },
+      }],
+      provenance: healthyYieldProvenance(NOW, 1),
+    });
 
     expect(summary.sourceRiskCoverage.fields.rewardShare.coverageRatio).toBeNull();
     expect(summary.sourceRiskCoverage.fields.sourceDepthRatio.eligibleCount).toBe(0);
@@ -846,22 +826,14 @@ describe("loadYieldHealthSummary", () => {
   });
 
   it("requires two evidence families for penalty coverage and a populated field for sourceRisk", async () => {
-    const summary = await loadYieldHealthSummary(
-      makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          updatedAt: NOW - 300,
-          rankings: [
-            { id: "one-family", dataSource: "defillama", sourceRisk: { sourceRiskPenalty: 1.2, sourceAgeSeconds: 90 } },
-            { id: "empty-risk", dataSource: "protocol-api", sourceRisk: {}, altSources: [makeAltYieldSource()] },
-          ],
-          provenance: healthyYieldProvenance(NOW, 2),
-        }),
-        ...supplementalFamilyRows(NOW - 3600),
-        yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-      ]),
-      NOW,
-      { "sync-yield-data": cron() },
-    );
+    const summary = await summarizeRankings({
+      updatedAt: NOW - 300,
+      rankings: [
+        { id: "one-family", dataSource: "defillama", sourceRisk: { sourceRiskPenalty: 1.2, sourceAgeSeconds: 90 } },
+        { id: "empty-risk", dataSource: "protocol-api", sourceRisk: {}, altSources: [makeAltYieldSource()] },
+      ],
+      provenance: healthyYieldProvenance(NOW, 2),
+    });
 
     expect(summary.sourceRiskCoverage.fields.sourceRiskPenalty.populatedCount).toBe(0);
     expect(summary.sourceRiskCoverage.fields.sourceAgeSeconds).toMatchObject({
@@ -881,26 +853,18 @@ describe("loadYieldHealthSummary", () => {
       isFallback: false,
       fallbackMode: null,
     });
-    const summary = await loadYieldHealthSummary(
-      makeDb([
-        yieldCacheRow("yield-rankings", NOW - 300, {
-          updatedAt: NOW - 300,
-          rankings: [
-            { id: "usdc-circle", benchmarkKey: "USD" },
-            { id: "mystery-coin", benchmarkKey: "XYZ" },
-          ],
-          benchmarks: {
-            USD: meta("USD", new Date((NOW - 86400) * 1000).toISOString().slice(0, 10)),
-            CAD: meta("CAD", new Date((NOW - 42 * 86400) * 1000).toISOString().slice(0, 10)),
-          },
-          provenance: healthyYieldProvenance(NOW, 2),
-        }),
-        ...supplementalFamilyRows(NOW - 3600),
-        yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-      ]),
-      NOW,
-      { "sync-yield-data": cron() },
-    );
+    const summary = await summarizeRankings({
+      updatedAt: NOW - 300,
+      rankings: [
+        { id: "usdc-circle", benchmarkKey: "USD" },
+        { id: "mystery-coin", benchmarkKey: "XYZ" },
+      ],
+      benchmarks: {
+        USD: meta("USD", new Date((NOW - 86400) * 1000).toISOString().slice(0, 10)),
+        CAD: meta("CAD", new Date((NOW - 42 * 86400) * 1000).toISOString().slice(0, 10)),
+      },
+      provenance: healthyYieldProvenance(NOW, 2),
+    });
 
     expect(summary.benchmarkRegistry.benchmarks.USD?.status).toBe("healthy");
     expect(summary.benchmarkRegistry.benchmarks.XYZ).toBeUndefined();
@@ -922,19 +886,11 @@ describe("loadYieldHealthSummary", () => {
       [interval * 6 + 60, "stale"],
     ];
     for (const [ageSec, expected] of cases) {
-      const summary = await loadYieldHealthSummary(
-        makeDb([
-          yieldCacheRow("yield-rankings", NOW - ageSec, {
-            updatedAt: NOW - ageSec,
-            rankings: [{ id: "usdc-circle" }],
-            provenance: healthyYieldProvenance(NOW, 1),
-          }),
-          ...supplementalFamilyRows(NOW - 3600),
-          yieldCacheRow("yield-coverage-audit", NOW - 86400, emptyYieldAudit()),
-        ]),
-        NOW,
-        { "sync-yield-data": cron() },
-      );
+      const summary = await summarizeRankings({
+        updatedAt: NOW - ageSec,
+        rankings: [{ id: "usdc-circle" }],
+        provenance: healthyYieldProvenance(NOW, 1),
+      }, { rankingAge: ageSec });
       expect(`${ageSec}:${summary.rankingStatus}`).toBe(`${ageSec}:${expected}`);
     }
   });

@@ -146,7 +146,7 @@ describe("critical invariants", () => {
   // audit: s092-src/C2 — the mergeDepegSeconds doc contract clamps intervals to
   // [windowStart, now]; the upper bound was unenforced. The one-line source clamp
   // ships alongside this reproduction; generic merge cases stay in
-  // shared/lib/__tests__/peg-utils.test.ts.
+  // shared/lib/__tests__/peg-score.test.ts.
   it("clamps resolved depeg intervals at the observation window's upper bound", () => {
     const events = [makeDepegEvent({ startedAt: 100, endedAt: 600, peakDeviationBps: -120 })];
 

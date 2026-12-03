@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fixture from "../dependency-watershed/__fixtures__/dependency-graph-2026-10-12.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { buildWatershedModel, publicationSupplyOf, type WatershedInput, type WatershedNodeInput } from "../dependency-watershed/model";
 import { createWidthScale } from "../dependency-watershed/geometry";
 import { formatHubDirect, hubDirectKnown } from "../dependency-watershed/known";
@@ -7,8 +7,9 @@ import { findDependencyCycle } from "../dependency-watershed/ranks";
 import { buildDirectHubExposures, exposureFootprint } from "@shared/lib/dependency-exposure";
 import type { ReportCardsV9DependencyEdge } from "@shared/types/report-cards-v9";
 
-const liveEdges = fixture.edges as ReportCardsV9DependencyEdge[];
-const liveNodes: WatershedNodeInput[] = fixture.nodes;
+const { edges: liveEdges, nodes: liveNodes } = readGzipJsonFixture<Pick<WatershedInput, "edges" | "nodes">>(
+  new URL("../dependency-watershed/__fixtures__/dependency-graph-2026-10-12.json.gz", import.meta.url),
+);
 
 function node(id: string, usd: number | null, sharedBookId: string | null = null): WatershedNodeInput {
   return { id, circulatingUsdAtEvaluation: usd, supplyAsOfSec: 1_791_782_221, sharedBookId };

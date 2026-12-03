@@ -1,12 +1,114 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
+import { dirname, posix, resolve } from "node:path";
 import { CRITICAL_OWNERSHIP } from "./critical-coverage.mjs";
 import { assertExecutableTestFiles, collectOwningTests, normalizeOwnershipPath, type CriticalOwnership } from "./critical-ownership.mts";
 import { ALWAYS_RUN_TEST_FILES } from "./critical-test-files.mts";
 import { hasOnlyInternalDocsImpact } from "./deploy-impact.mts";
 import { DECLARED_TEST_OWNERSHIP, matchesOwnershipGlob } from "./doc-ownership-registry.mts";
 import { isNightlyTestFile } from "./nightly-test-tier.mts";
+import { buildPrImportGraph, selectImportGraphTests, type PrImportGraph } from "./pr-import-graph.mts";
 import { PR_DOC_COMMANDS } from "./pr-lanes.mts";
+import { collectSourceFilesUnderRoots } from "./source-files.mts";
 export { ALWAYS_RUN_TEST_FILES };
+
+const GZIP_FIXTURE_SEARCH_ROOTS = ["functions", "scripts", "shared", "src", "worker"] as const;
+const GZIP_LITERAL_PATTERN = /["'`]([^"'`\n]+\.gz)["'`]/g;
+const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/;
+const GZIP_FIXTURE_SCAN_EXCLUDED_TESTS = new Set([
+  "scripts/__tests__/adaptive-pr-checks.test.ts",
+  "scripts/__tests__/check-html-fixture-age.test.ts",
+  "scripts/__tests__/pr-import-graph.test.ts",
+  "scripts/__tests__/run-gitleaks.test.ts",
+]);
+
+let cachedGzipFixtureIndex: { cwd: string; byFixture: Map<string, string[]> } | null = null;
+
+function buildGzipFixtureConsumerIndex(cwd = process.cwd()): Map<string, string[]> {
+  if (cachedGzipFixtureIndex?.cwd === cwd) return cachedGzipFixtureIndex.byFixture;
+  const files = collectSourceFilesUnderRoots(GZIP_FIXTURE_SEARCH_ROOTS, cwd, {
+    extensions: [".ts", ".tsx", ".mts", ".mjs"],
+    excludedDirs: ["node_modules", ".next", "out", "coverage"],
+  }).map(normalizeOwnershipPath);
+  const byFixture = new Map<string, Set<string>>();
+  const supportRefs: Array<{ fixture: string; supportFile: string }> = [];
+
+  for (const file of files) {
+    if (GZIP_FIXTURE_SCAN_EXCLUDED_TESTS.has(file)) continue;
+    const isTest = TEST_FILE_PATTERN.test(file);
+    const isSupport = !isTest && (
+      /(?:^|\/)(?:__tests__|test-helpers|test-utils|fixtures)\//.test(file)
+      || /\.test-support\.[cm]?[jt]sx?$/.test(file)
+    );
+    if (!isTest && !isSupport) continue;
+    let source: string;
+    try {
+      source = readFileSync(resolve(cwd, file), "utf8");
+    } catch {
+      continue;
+    }
+    if (!source.includes(".gz")) continue;
+    const dir = dirname(file).replaceAll("\\", "/");
+    for (const match of source.matchAll(GZIP_LITERAL_PATTERN)) {
+      const raw = (match[1] ?? "").replaceAll("\\", "/");
+      if (!raw || raw.includes("${")) continue;
+      let resolvedPaths: string[] = [];
+      if (raw.startsWith("./") || raw.startsWith("../")) {
+        resolvedPaths = [normalizeOwnershipPath(posix.normalize(posix.join(dir, raw)))];
+      } else if (raw.startsWith("@shared/")) {
+        resolvedPaths = [normalizeOwnershipPath(posix.normalize(raw.replace(/^@shared\//, "shared/")))];
+      } else if (raw.startsWith("@/")) {
+        resolvedPaths = [normalizeOwnershipPath(posix.normalize(raw.replace(/^@\//, "src/")))];
+      } else if (GZIP_FIXTURE_SEARCH_ROOTS.some((root) => raw.startsWith(`${root}/`))) {
+        resolvedPaths = [normalizeOwnershipPath(posix.normalize(raw))];
+      } else {
+        // Handle join(import.meta.dirname, "fixtures", "foo.json.gz") or bare filename,
+        // keeping both candidate paths when the fixture has already been deleted on disk.
+        const candidate = normalizeOwnershipPath(posix.normalize(posix.join(dir, "fixtures", raw)));
+        const direct = normalizeOwnershipPath(posix.normalize(posix.join(dir, raw)));
+        if (existsSync(resolve(cwd, candidate))) resolvedPaths = [candidate];
+        else if (existsSync(resolve(cwd, direct))) resolvedPaths = [direct];
+        else resolvedPaths = candidate === direct ? [candidate] : [candidate, direct];
+      }
+      for (const resolved of resolvedPaths) {
+        if (isTest) {
+          const owners = byFixture.get(resolved) ?? new Set<string>();
+          owners.add(file);
+          byFixture.set(resolved, owners);
+        } else {
+          supportRefs.push({ fixture: resolved, supportFile: file });
+        }
+      }
+    }
+  }
+
+  if (supportRefs.length > 0) {
+    const graph: PrImportGraph = buildPrImportGraph({ cwd });
+    for (const { fixture, supportFile } of supportRefs) {
+      const consumers = selectImportGraphTests(graph, [supportFile]);
+      if (consumers.length === 0) continue;
+      const owners = byFixture.get(fixture) ?? new Set<string>();
+      for (const consumer of consumers) owners.add(consumer);
+      byFixture.set(fixture, owners);
+    }
+  }
+
+  const normalized = new Map<string, string[]>(
+    [...byFixture.entries()].map(([fixture, tests]) => [fixture, [...tests].sort()]),
+  );
+  cachedGzipFixtureIndex = { cwd, byFixture: normalized };
+  return normalized;
+}
+
+export function collectGzipFixtureConsumers(changedSourceFiles: readonly string[], cwd = process.cwd()): string[] {
+  const changedGz = changedSourceFiles.map(normalizeOwnershipPath).filter((file) => file.endsWith(".gz"));
+  if (changedGz.length === 0) return [];
+  const index = buildGzipFixtureConsumerIndex(cwd);
+  const matched = new Set<string>();
+  for (const fixture of changedGz) {
+    for (const test of index.get(fixture) ?? []) matched.add(test);
+  }
+  return [...matched].sort();
+}
 
 /**
  * Test files the docs owner already reruns through `PR_DOC_COMMANDS`. A
@@ -52,6 +154,9 @@ export function selectPrTestFiles(
   }
   const selected = new Set([...criticalFiles, ...changedTestFiles.filter((file) => exists(file))]);
   for (const test of collectOwningTests(changedSourceFiles, ownership)) {
+    if (exists(test)) selected.add(test);
+  }
+  for (const test of collectGzipFixtureConsumers(changedSourceFiles)) {
     if (exists(test)) selected.add(test);
   }
   for (const declaration of DECLARED_TEST_OWNERSHIP) {

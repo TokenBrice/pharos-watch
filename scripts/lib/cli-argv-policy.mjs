@@ -94,6 +94,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/maintenance/run-release-rehearsal.ts"),
     strict("scripts/maintenance/run-safety-score-v9-policy-sensitivity.ts"),
     strict("scripts/maintenance/run-v9-resource-lane.ts"),
+    strict("scripts/maintenance/smoke-static-export-ui.ts"),
     strict("scripts/maintenance/sync-agent-skills.mjs"),
     strict("scripts/maintenance/sync-depeg-events.ts"),
     strict("scripts/maintenance/sync-digests.ts"),

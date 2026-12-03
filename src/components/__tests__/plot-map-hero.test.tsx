@@ -82,7 +82,11 @@ const UST = "ust-terrausd-2022-05";
 const chip = (container: HTMLElement, id: string) => container.querySelector(`[data-plot-chip='${id}']`);
 const pressActive = (key: string) => fireEvent.keyDown(document.activeElement!, { key });
 const pressDocument = (key: string) => fireEvent.keyDown(document, { key });
-const clickGrave = (id: string) => fireEvent.click(document.getElementById(`grave-${id}`)!);
+const grave = (id: string) => document.getElementById(`grave-${id}`) as HTMLElement;
+const clickGrave = (id: string) => fireEvent.click(grave(id));
+const recordCard = (row: (typeof rows)[number], variant: "sheet" | "inspector") => (
+  <PlotMapRecordCard row={row} flowers={0} onLeaveFlower={() => {}} onReadRegister={() => {}} onClose={() => {}} variant={variant} />
+);
 function CemeteryScene() {
   return (
     <CemeterySelectionProvider knownIds={rows.map((r) => r.id)}>
@@ -98,6 +102,10 @@ const time = (id: string) => {
 
 let phone = false;
 const mediaListeners = new Set<() => void>();
+function setPhone(value: boolean) {
+  phone = value;
+  act(() => mediaListeners.forEach((listener) => listener()));
+}
 let pinHandler: CemeterySelectionHandler | null = null;
 const unregister = vi.fn();
 
@@ -138,7 +146,7 @@ afterEach(() => {
 });
 
 function renderHero(heroRows = rows, heroAsOf = asOf, heroLayout = layout) {
-  const view = render(
+  render(
     <PlotMapHero rows={heroRows} asOf={heroAsOf} atlas={atlas} layout={heroLayout} portraitAspectRatio="292 / 1100">
       <header data-plot-head>
         <h1 id="cemetery-title">Stablecoin Cemetery</h1>
@@ -146,9 +154,7 @@ function renderHero(heroRows = rows, heroAsOf = asOf, heroLayout = layout) {
       </header>
     </PlotMapHero>,
   );
-  const hero = screen.getByRole("region", { name: "Stablecoin Cemetery" });
-  const grave = (id: string) => document.getElementById(`grave-${id}`) as HTMLElement;
-  return { ...view, hero, grave };
+  return screen.getByRole("region", { name: "Stablecoin Cemetery" });
 }
 
 // The keyboard census needs the production plan; the pinning, phone and
@@ -163,7 +169,7 @@ const renderPinCohort = () => renderHero(pinCohortRows, asOf, pinCohortLayout);
 
 describe("PlotMapHero keyboard model", () => {
   it("gives the plan one tab stop on the newest grave and keeps the hero within eight stops", () => {
-    const { hero } = renderHero();
+    const hero = renderHero();
     const graves = within(hero).getAllByRole("button").filter((el) => el.hasAttribute("data-grave-id"));
     expect(graves.filter((g) => g.tabIndex === 0).map((g) => g.id)).toEqual([`grave-${map.newestId}`]);
     // skip link, the roving grave, the five signposts (the route head's own links are counted separately)
@@ -172,7 +178,7 @@ describe("PlotMapHero keyboard model", () => {
   });
 
   it("walks a section chronologically with ←/→, crosses sections at the nearest date with ↑/↓, and jumps with Home/End", () => {
-    const { grave } = renderHero();
+    renderHero();
     // The newest grave can belong to the final cause lane after a catalog update.
     // Choose a lane with both an in-lane neighbor and a later nonempty lane.
     const sectionIndex = map.keyboard.sections.findIndex((s, index) =>
@@ -198,16 +204,16 @@ describe("PlotMapHero keyboard model", () => {
     const nearest = [...next.ids].sort((a, b) => Math.abs(time(a) - time(startId)) - Math.abs(time(b) - time(startId)))[0];
     expect(Math.abs(time((document.activeElement as HTMLElement).dataset.graveId!) - time(startId))).toBe(Math.abs(time(nearest) - time(startId)));
 
-    pressActive("Home");
-    expect(document.activeElement).toBe(grave(next.ids[0]));
-    pressActive("End");
-    expect(document.activeElement).toBe(grave(next.ids[next.ids.length - 1]));
+    for (const [key, id] of [["Home", next.ids[0]], ["End", next.ids.at(-1)!]]) {
+      pressActive(key);
+      expect(document.activeElement).toBe(grave(id));
+    }
   });
 });
 
 describe("PlotMapHero pinning", () => {
   it("pins on Enter (pressed state, hash, one announcement, full record card) and unpins on Esc", () => {
-    const { grave } = renderPinCohort();
+    renderPinCohort();
     const ust = grave(UST);
     act(() => ust.focus());
     fireEvent.keyDown(ust, { key: "Enter" });
@@ -225,21 +231,20 @@ describe("PlotMapHero pinning", () => {
   });
 
   it("hands 'Read in the register' to the register's reveal", () => {
-    const { grave } = renderPinCohort();
-    fireEvent.click(grave(UST));
+    renderPinCohort();
+    clickGrave(UST);
     fireEvent.click(screen.getByRole("link", { name: /Read in the register/ }));
     expect(selection.revealRecord).toHaveBeenCalledWith(UST, "hero");
   });
 
   it("owns the selection's pin handler only while the desktop plan is the live layer", () => {
-    const { grave } = renderHero();
+    renderHero();
     expect(selection.registerPinGrave).toHaveBeenCalledTimes(1);
     act(() => pinHandler!("mim-abracadabra", "register"));
     expect(grave("mim-abracadabra").getAttribute("aria-pressed")).toBe("true");
     expect(window.scrollBy).toHaveBeenCalled();
 
-    phone = true;
-    act(() => mediaListeners.forEach((listener) => listener()));
+    setPhone(true);
     expect(unregister).toHaveBeenCalled();
   });
 
@@ -252,7 +257,7 @@ describe("PlotMapHero pinning", () => {
   it("leaves the phone layer's graves and sheet to the portrait: Enter and taps open the sheet, Esc in it closes it", () => {
     phone = true;
     portrait.real = true;
-    const { grave } = renderPinCohort();
+    renderPinCohort();
     const walk = document.getElementById("walk-ust-terrausd-2022-05") as HTMLElement;
     act(() => walk.focus());
     // Enter must reach the anchor's native activation (the click below), not be taken by the hidden desktop plan
@@ -274,10 +279,6 @@ describe("PlotMapHero pinning", () => {
 describe("PlotMapHero responsive selection continuity", () => {
   const a = UST;
   const b = "mim-abracadabra";
-  const setPhone = (value: boolean) => {
-    phone = value;
-    act(() => mediaListeners.forEach((listener) => listener()));
-  };
   const pressed = (prefix: string, id: string) => document.getElementById(`${prefix}-${id}`)?.getAttribute("aria-pressed");
   function renderResponsive() {
     selection.real = true;
@@ -357,7 +358,7 @@ describe("PlotMapHero section zoom", () => {
     const zoomMap = buildCemeteryPlotMap(toPlotMapInput(zoomRows), { asOf: zoomAsOf, preset: "desktop" });
     // A short desktop viewport forces a partial section instead of fitting all 18 graves.
     window.innerHeight = 450;
-    const { hero } = renderHero(zoomRows, zoomAsOf, desktopPlotLayout(zoomMap));
+    const hero = renderHero(zoomRows, zoomAsOf, desktopPlotLayout(zoomMap));
     fireEvent.click(within(hero).getByRole("button", { name: /Algorithmic Failure: 18 graves/ }));
 
     expect(hero.getAttribute("data-zooming")).toBe("true");
@@ -387,7 +388,7 @@ describe("PlotMapHero beam motion", () => {
 
   it("under reduced motion aims at once and adds no transition", () => {
     motion.reduced = true;
-    const { hero, grave } = renderHero();
+    const hero = renderHero();
     fireEvent.pointerOver(grave("mim-abracadabra"));
     expect(hero.querySelector("[data-plot-beam]")?.getAttribute("data-beam")).toBe("aim");
     expect(hero.querySelector<SVGGElement>("[data-plot-beam] > g")?.style.getPropertyValue("transition")).toBe("");
@@ -398,23 +399,14 @@ describe("PlotMapRecordCard", () => {
   const rowByPeg = new Map(rows.map((row) => [row.pegCurrency, row]));
 
   it.each([...rowByPeg.keys()])("prints the shared peg label for %s instead of the raw peg enum", (pegCurrency) => {
-    render(
-      <PlotMapRecordCard
-        row={rowByPeg.get(pegCurrency)!}
-        flowers={0}
-        onLeaveFlower={() => {}}
-        onReadRegister={() => {}}
-        onClose={() => {}}
-        variant="sheet"
-      />,
-    );
+    render(recordCard(rowByPeg.get(pegCurrency)!, "sheet"));
     expect(screen.getByText("Peg").nextElementSibling?.textContent).toBe(PEG_LABELS_SHORT[pegCurrency]);
     expect(screen.queryByText(pegCurrency)).toBeNull();
   });
 
   it("docks without whole-card or sideways scroll bars: only the named obituary region gives way", () => {
     const row = rows.find((r) => r.tracked)!;
-    render(<PlotMapRecordCard row={row} flowers={0} onLeaveFlower={() => {}} onReadRegister={() => {}} onClose={() => {}} variant="inspector" />);
+    render(recordCard(row, "inspector"));
     expect(screen.getByRole("region", { name: `Obituary of ${row.name}` }).tabIndex).toBe(0);
     for (const label of ["Peg", "Record"]) expect(screen.getByText(label).nextElementSibling?.className).toMatch(/cardGridWords/);
 
@@ -464,9 +456,7 @@ describe("desktopPlotLayout and SSR contracts", () => {
     portrait.real = true;
     selection.real = true;
 
-    const heroHtml = renderToStaticMarkup(
-      <CemeteryScene />,
-    );
+    const heroHtml = renderToStaticMarkup(<CemeteryScene />);
     expect(heroHtml).toContain('aria-label="Stablecoin Cemetery plot map"');
     expect(heroHtml).not.toContain("<title");
     expect(heroHtml).toContain("data-plot-strata-divider");
@@ -500,9 +490,7 @@ describe("desktopPlotLayout and SSR contracts", () => {
     expect(legendHtml).toContain("$1B–$10B");
 
     const unrecordedRow = rows.find((r) => r.peak === null)!;
-    const cardHtml = renderToStaticMarkup(
-      <PlotMapRecordCard row={unrecordedRow} flowers={0} onLeaveFlower={() => {}} onReadRegister={() => {}} onClose={() => {}} variant="inspector" />,
-    );
+    const cardHtml = renderToStaticMarkup(recordCard(unrecordedRow, "inspector"));
     expect(cardHtml).not.toContain("↗");
     expect(cardHtml).not.toMatch(/title="/);
   });
@@ -535,15 +523,15 @@ describe("desktopPlotLayout and SSR contracts", () => {
     const stolen: string[] = [];
     for (let i = 0; i < byDraw.length; i++) {
       const g = byDraw[i];
+      const laterGraves = byDraw.slice(i + 1);
       const { x, y, r } = g.screen.medal;
       const samples: [number, number][] = [[x, y]];
       for (let k = 0; k < 8; k++) samples.push([x + r * 0.65 * Math.cos((k * Math.PI) / 4), y + r * 0.65 * Math.sin((k * Math.PI) / 4)]);
       for (const [sx, sy] of samples) {
-        const bodyOccluded = byDraw
-          .slice(i + 1)
-          .some((later) => geos.get(later.id)!.body.some((m) => m.kind === "polygon" && pointInPoly(sx, sy, m.points)));
+        const bodyOccluded = laterGraves.some((later) =>
+          geos.get(later.id)!.body.some((m) => m.kind === "polygon" && pointInPoly(sx, sy, m.points)));
         if (bodyOccluded) continue;
-        if (byDraw.slice(i + 1).some((later) => hitPolys.get(later.id)!.some((poly) => pointInPoly(sx, sy, poly)))) {
+        if (laterGraves.some((later) => hitPolys.get(later.id)!.some((poly) => pointInPoly(sx, sy, poly)))) {
           stolen.push(g.id);
           break;
         }
@@ -556,9 +544,7 @@ describe("desktopPlotLayout and SSR contracts", () => {
 describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", () => {
   it("avoids hover strobing (no plan-wide dim on plain pointer hover), activates spotlight on keyboard focus and pin, and composes E9 lenses with zoom & Escape", () => {
     selection.real = true;
-    const { container } = render(
-      <CemeteryScene />,
-    );
+    const { container } = render(<CemeteryScene />);
     const svg = container.querySelector<SVGSVGElement>("[data-plot-svg]")!;
     const focusLayer = svg.querySelector("[data-plot-layer='focus']")!;
     expect(svg.querySelector("[data-plot-layer='hits']")).toBeTruthy();
@@ -587,7 +573,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     expect(svg.getAttribute("data-dim")).toBeNull();
 
     // Pinning UST activates spotlight, hides UST's own colossus chip/leader (C-15), redraws UST with a podium-clearing ring, and opens the full record card.
-    fireEvent.click(document.getElementById("grave-ust-terrausd-2022-05")!);
+    clickGrave(UST);
     expect(svg.getAttribute("data-dim")).toBe("spotlight");
     expect(chip(container, UST)?.getAttribute("data-pinned")).toBe("true");
     expect(container.querySelector("[data-plot-leader='ust-terrausd-2022-05']")?.getAttribute("data-pinned")).toBe("true");
@@ -640,9 +626,7 @@ describe("PlotMapHero spotlight, hover tag, legend lenses and portrait walk", ()
     phone = true;
     portrait.real = true;
     selection.real = true;
-    const { container } = render(
-      <CemeteryScene />,
-    );
+    const { container } = render(<CemeteryScene />);
     expect(container.querySelector("[data-plot-svg]")).toBeNull();
     const portraitSvg = container.querySelector<SVGSVGElement>("[data-plot-portrait-svg]")!;
     expect(portraitSvg).toBeTruthy();

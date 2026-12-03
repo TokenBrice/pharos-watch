@@ -520,21 +520,22 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("resolves structured-pending-production admission without promoting unverifiable outcomes", () => {
+    const pendingLedger = () => ledger([decision({ decision: "defer", deferState: "structured-pending-production" })]);
     const verified = reportFor(
       registry({ items: [] }),
-      ledger([decision({ decision: "defer", deferState: "structured-pending-production" })]),
+      pendingLedger(),
     );
     expect(onlyRow(verified).admission).toBe("verified");
 
     const failed = reportFor(
       registry(),
-      ledger([decision({ decision: "defer", deferState: "structured-pending-production" })]),
+      pendingLedger(),
     );
     expect(onlyRow(failed)).toMatchObject({ verdict: "still-open", admission: "failed" });
 
     const unverifiable = reportFor(
       registry({ items: [], snapshot: null }),
-      ledger([decision({ decision: "defer", deferState: "structured-pending-production" })]),
+      pendingLedger(),
     );
     expect(onlyRow(unverifiable).admission).toBe("unverifiable");
 
@@ -596,7 +597,7 @@ describe("ledger sentinel verdicts", () => {
   });
 
   it("is deterministic across repeated builds", () => {
-    const first = reportFor(
+    const build = () => reportFor(
       registry({
         items: [
           item(),
@@ -612,22 +613,8 @@ describe("ledger sentinel verdicts", () => {
         decision({ claimGroupId: "RESERVE_SLICE:alpha", sentinels: [{ doneWhenGapIdAbsent: "alpha:gap:reserve" }] }),
       ]),
     );
-    const second = reportFor(
-      registry({
-        items: [
-          item(),
-          item({ taskId: "V9G-second", claimGroupId: "RESERVE_SLICE:alpha", workType: "RESERVE_SLICE" }),
-        ],
-        assets: [
-          { assetId: "beta", items: [] },
-          { assetId: "alpha", items: [item()] },
-        ],
-      }),
-      ledger([
-        decision(),
-        decision({ claimGroupId: "RESERVE_SLICE:alpha", sentinels: [{ doneWhenGapIdAbsent: "alpha:gap:reserve" }] }),
-      ]),
-    );
+    const first = build();
+    const second = build();
     expect(stringifySentinelResolutionReport(first)).toBe(stringifySentinelResolutionReport(second));
     expect(first.groups.map((row) => row.claimGroupId)).toEqual([
       "EXIT_RUNTIME_ROUTE:alpha",

@@ -1,9 +1,9 @@
 import{execFileSync,spawnSync} from "node:child_process"
 import{chmodSync,mkdirSync,readFileSync as r,readlinkSync,renameSync,rmSync,symlinkSync,utimesSync,writeFileSync as put} from "node:fs"
 import{join as j,resolve} from "node:path"
-import{afterEach,expect as e,it,vi} from "vitest"
+import{afterAll,afterEach,beforeAll,expect as e,it,vi} from "vitest"
 import{buildLandingPlan as plan,parseAgentLandArgs as parse,runAgentLand as run} from "../maintenance/agent-land"
-import{withTempRepo} from "./helpers/test-state"
+import{createTempRepoTracker,withTempRepo} from "./helpers/test-state"
 
 vi.mock("node:child_process",async load=>{
 const cp=await load<typeof import("node:child_process")>()
@@ -21,23 +21,43 @@ const cache="tsconfig.typecheck.tsbuildinfo",focused="focused checks",node=proce
 const empty:ReturnType<typeof plan>["review"]["artifacts"]={
 ids:[],checkIds:[],outputs:[],generate:[],check:[],pending:[],validatorOutputs:["v"],
 }
-function repo(run:(f:ReturnType<typeof setup>)=>void,ids:string[]=[]){
-withTempRepo("land",{"t/a":base,"t/v":"same","t/del":"old","t/module/index.ts":"old","t/.gitignore":"node_modules\ni\nv\n.cache/\n*.tsbuildinfo\n",msg:"x\n",
-"t/scripts/ci/select-generated-artifacts.mts":`export const selectChangedGeneratedArtifactIds=p=>p.join()==='a'?${JSON.stringify(ids)}:[];`,
-"t/scripts/lib/automation-registry.mjs":`export const selectGeneratedArtifacts=({only})=>{if(!only.length)throw Error('all');return (only.includes('leaf')?['dep',...only]:only).map(id=>({id,bootstrap:id!=='live',checkable:id!=='dep',outputPaths:[id+'.out']}))};`,
-"t/scripts/maintenance/run-generated-artifacts.ts":"export const buildGeneratedArtifactExecutionPhases=o=>[o];",
-},r=>run(setup(r)))
-}
-function setup(root:string){
-const t=j(root,"t"),l=j(root,"l"),msg=j(root,"msg")
-put(j(t,"bin"),Buffer.of(0,255))
 const git=(cwd:string,...args:string[])=>execFileSync("git",["-c","core.hooksPath=/dev/null","-c","diff.autoRefreshIndex=false",...args],
 {cwd,encoding:"utf8",env:{...process.env,GIT_OPTIONAL_LOCKS:"0"}})
-git(t,"init","-q")
-for(const [k,v] of [["user.name","F"],["user.email","f@x"],["commit.gpgSign","false"]]) git(t,"config",k,v)
+const identity=["-c","user.name=F","-c","user.email=f@x","-c","commit.gpgSign=false"]
+const planIds=[[],[late],["leaf",late],["live"]]
+const fixtureBranch=(ids:string[])=>`fixture-${planIds.findIndex(row=>row.join()===ids.join())}`
+const stores=createTempRepoTracker("land-objects")
+let objectStore:string
+beforeAll(()=>{
+objectStore=j(stores.makeRoot(),"objects.git")
+withTempRepo("land-seed",{a:base,del:"old","module/index.ts":"old",".gitignore":"node_modules\ni\nv\n.cache/\n*.tsbuildinfo\n",
+"scripts/lib/automation-registry.mjs":`export const selectGeneratedArtifacts=({only})=>{if(!only.length)throw Error('all');return (only.includes('leaf')?['dep',...only]:only).map(id=>({id,bootstrap:id!=='live',checkable:id!=='dep',outputPaths:[id+'.out']}))};`,
+"scripts/maintenance/run-generated-artifacts.ts":"export const buildGeneratedArtifactExecutionPhases=o=>[o];",
+},root=>{
+const selector=j(root,"scripts/ci/select-generated-artifacts.mts")
+mkdirSync(j(root,"scripts/ci"))
+put(j(root,"bin"),Buffer.of(0,255))
+git(root,"init","-qb","seed")
+for(const [index,ids] of planIds.entries()){
+put(selector,`export const selectChangedGeneratedArtifactIds=p=>p.join()==='a'?${JSON.stringify(ids)}:[];`)
+git(root,"add",".")
+git(root,...identity,"commit","-qm","f",...(index===0?[]:["--amend"]))
+git(root,"branch",fixtureBranch(ids))
+}
+git(root,"clone","-q","--bare",root,objectStore)
+})
+})
+afterAll(stores.cleanup)
+function repo(run:(f:ReturnType<typeof setup>)=>void,ids:string[]=[]){
+withTempRepo("land",{msg:"x\n"},root=>run(setup(root,ids)))
+}
+function setup(root:string,ids:string[]){
+const t=j(root,"t"),l=j(root,"l"),msg=j(root,"msg")
+git(root,"clone","-q","--shared","--single-branch","--branch",fixtureBranch(ids),...identity,objectStore,t)
 const commit=(c=t)=>{git(c,"add",".");git(c,"commit","-qm","f");}
-commit()
 git(t,"worktree","add","--detach",l,"HEAD")
+for(const cwd of [t,l]) git(cwd,"update-index","--refresh")
+put(j(t,"v"),"same")
 symlinkSync(resolve("node_modules"),j(t,"node_modules"))
 const av=["--lane",l,"--target",t,"--review",j(root,"review"),"--message-file",msg]
 const w=(name:string,text:string|Buffer,cwd=l)=>put(j(cwd,name),text)
@@ -127,7 +147,7 @@ f.save();e(f.apply).toThrow(/cherry-pick/)
 e(f.git(f.t,"show",":2:a")).toBe("t\n")
 e(f.git(f.t,"show",":3:a")).toBe(lane)
 }))
-it.each<string[]>([[],[late],["leaf",late],["live"]])("plan %j",(...ids)=>repo(f=>{
+it.each<string[]>(planIds)("plan %j",(...ids)=>repo(f=>{
 const build=()=>plan(parse(f.av))
 if(ids.includes("live")) e(build).toThrow(/Not offline bootstrap-safe: live/)
 else{

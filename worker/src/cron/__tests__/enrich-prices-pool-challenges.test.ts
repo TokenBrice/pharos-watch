@@ -139,6 +139,19 @@ describe("pool challenge — soft-only high confidence downgrade", () => {
   });
 });
 
+function challengeApxusd({
+  result, pools, stats,
+}: Omit<Parameters<typeof makePoolChallengeInputs>[0], "assetId" | "pegType">) {
+  const { results, pools: poolMap, pegTypes, stats: validationStats } = makePoolChallengeInputs({
+    assetId: "apxusd-apyx",
+    result: makePriceConsensusResult({ selectedSource: "coingecko", priceEstimator: "cluster_median", ...result }),
+    pools,
+    stats,
+  });
+  const downgrades = applyPoolChallenge(results, poolMap, pegTypes, validationStats);
+  return { downgrades, result: results.get("apxusd-apyx")! };
+}
+
 describe("applyPoolChallenge", () => {
   it("counts two pool protocols only when their known USD conversions are disjoint", () => {
     const firstPool = "base:0x0000000000000000000000000000000000000001";
@@ -277,7 +290,7 @@ describe("applyPoolChallenge", () => {
       assetId: "dusd-test",
       result: makePriceConsensusResult(),
       pools: [
-        { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
+        ethereumPool(0.8, 500_000, "curve"),
         ethereumPool(0.82, 300_000, "uniswap"),
         ethereumPool(0.999, 400_000, "balancer"),
         ethereumPool(1.001, 200_000, "uniswap-v3"),
@@ -355,75 +368,57 @@ describe("applyPoolChallenge", () => {
     expect(result.agreeSources).toEqual(["coingecko"]);
   });
 
-  it("still downgrades when one diverging protocol is not strictly outvoted", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+  it.each([
+    {
+      title: "still downgrades when one diverging protocol is not strictly outvoted",
       assetId: "dusd-test",
-      result: makePriceConsensusResult(),
-      pools: [
-        { price: 0.8, tvlUsd: 500_000, protocol: "curve", chain: "ethereum" },
-        ethereumPool(1.0005, 300_000, "uniswap"),
-      ],
-    });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
-
-    // A 1-vs-1 split is not a corroborating majority: the tie keeps today's
-    // downgrade and a single diverging protocol still cannot replace.
-    expect(downgrades).toBe(1);
-    expect(results.get("dusd-test")!.confidence).toBe("low");
-    expect(results.get("dusd-test")!.price).toBe(1.0);
-    expect(results.get("dusd-test")!.source).not.toBe("pool-tvl-weighted");
-  });
-
-  it("does NOT replace price when multiple pools from SAME protocol diverge", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+      // A 1-vs-1 split keeps the downgrade but cannot replace the price.
+      pools: [ethereumPool(0.8, 500_000, "curve"), ethereumPool(1.0005, 300_000, "uniswap")],
+    },
+    {
+      title: "does NOT replace price when multiple pools from SAME protocol diverge",
       assetId: "xusd-test",
-      result: makePriceConsensusResult(),
-      pools: [
-        ethereumPool(0.8, 12_000_000, "balancer"),
-        ethereumPool(0.82, 12_000_000, "balancer"),
-      ],
+      // Massive TVL from a single protocol cannot replace the price.
+      pools: [ethereumPool(0.8, 12_000_000, "balancer"), ethereumPool(0.82, 12_000_000, "balancer")],
+    },
+  ])("$title", ({ assetId, pools: observations }) => {
+    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
+      assetId, result: makePriceConsensusResult(), pools: observations,
     });
 
     const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
+    const result = results.get(assetId)!;
 
     expect(downgrades).toBe(1);
-    expect(results.get("xusd-test")!.confidence).toBe("low");
-    // Same protocol (balancer) → price preserved despite massive TVL
-    expect(results.get("xusd-test")!.price).toBe(1.0);
-    expect(results.get("xusd-test")!.source).not.toBe("pool-tvl-weighted");
+    expect(result.confidence).toBe("low");
+    expect(result.price).toBe(1.0);
+    expect(result.source).not.toBe("pool-tvl-weighted");
   });
 
   it("replaces recovered soft consensus when a high-TVL DEX protocol agrees with a hard depeg candidate", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
-      assetId: "apxusd-apyx",
+    const { downgrades, result } = challengeApxusd({
       result: {
-          price: 0.995975,
-          source: "coingecko+defillama-list+uniswap-v4-dex",
-          selectedSource: "coingecko",
-          priceEstimator: "cluster_median",
-          confidence: "high",
-          dlPrice: 0.9959,
-          cgPrice: 0.9958,
-          candidateSources: ["coingecko", "defillama-list", "curve-onchain", "curve-dex", "uniswap-v4-dex"],
-          agreeSources: ["coingecko", "defillama-list", "uniswap-v4-dex"],
-          disagreeSources: ["curve-onchain", "curve-dex"],
-          allPrices: {
-            coingecko: 0.9958,
-            "defillama-list": 0.9959,
-            "curve-onchain": 0.9577061374623745,
-            "curve-dex": 0.9577061374623745,
-            "uniswap-v4-dex": 1.0002443828,
-          },
+        price: 0.995975,
+        source: "coingecko+defillama-list+uniswap-v4-dex",
+        confidence: "high",
+        dlPrice: 0.9959,
+        cgPrice: 0.9958,
+        candidateSources: ["coingecko", "defillama-list", "curve-onchain", "curve-dex", "uniswap-v4-dex"],
+        agreeSources: ["coingecko", "defillama-list", "uniswap-v4-dex"],
+        disagreeSources: ["curve-onchain", "curve-dex"],
+        allPrices: {
+          coingecko: 0.9958,
+          "defillama-list": 0.9959,
+          "curve-onchain": 0.9577061374623745,
+          "curve-dex": 0.9577061374623745,
+          "uniswap-v4-dex": 1.0002443828,
+        },
       },
       pools: [
           ethereumPool(0.9577061374623745, 50_206_292, "curve", 1_780_641_624),
           ethereumPool(1.0002443828, 1_936_131, "uniswap-v4", 1_780_641_624),
       ],
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
-    const result = results.get("apxusd-apyx")!;
 
     expect(downgrades).toBe(1);
     expect(result.confidence).toBe("low");
@@ -434,34 +429,31 @@ describe("applyPoolChallenge", () => {
   });
 
   it("replaces depeg-sized soft consensus when a high-TVL DEX protocol agrees with a hard depeg candidate", () => {
-    const { results, pools, pegTypes, stats } = makePoolChallengeInputs({
-      assetId: "apxusd-apyx",
+    const { downgrades, result } = challengeApxusd({
       result: {
-          price: 0.9207390119709549,
-          source: "alchemy-address+coingecko+curve-dex",
-          selectedSource: "coingecko",
-          priceEstimator: "cluster_median",
-          confidence: "low",
-          dlPrice: 0.9029027110580571,
-          cgPrice: 0.920669,
-          candidateSources: [
-            "coingecko",
-            "defillama-list",
-            "curve-onchain",
-            "alchemy-address",
-            "curve-dex",
-            "uniswap-v4-dex",
-          ],
-          agreeSources: ["coingecko", "alchemy-address", "curve-dex"],
-          disagreeSources: ["defillama-list", "curve-onchain", "uniswap-v4-dex"],
-          allPrices: {
-            coingecko: 0.920669,
-            "defillama-list": 0.9029027110580571,
-            "curve-onchain": 0.9096446090435735,
-            "alchemy-address": 0.9207390119709549,
-            "curve-dex": 0.9207390119709549,
-            "uniswap-v4-dex": 1.0001161257,
-          },
+        price: 0.9207390119709549,
+        source: "alchemy-address+coingecko+curve-dex",
+        confidence: "low",
+        dlPrice: 0.9029027110580571,
+        cgPrice: 0.920669,
+        candidateSources: [
+          "coingecko",
+          "defillama-list",
+          "curve-onchain",
+          "alchemy-address",
+          "curve-dex",
+          "uniswap-v4-dex",
+        ],
+        agreeSources: ["coingecko", "alchemy-address", "curve-dex"],
+        disagreeSources: ["defillama-list", "curve-onchain", "uniswap-v4-dex"],
+        allPrices: {
+          coingecko: 0.920669,
+          "defillama-list": 0.9029027110580571,
+          "curve-onchain": 0.9096446090435735,
+          "alchemy-address": 0.9207390119709549,
+          "curve-dex": 0.9207390119709549,
+          "uniswap-v4-dex": 1.0001161257,
+        },
       },
       pools: [
           ethereumPool(0.9096446090435735, 17_862_827, "curve", 1_780_760_659),
@@ -469,9 +461,6 @@ describe("applyPoolChallenge", () => {
       ],
       stats: { high: 0, low: 1 },
     });
-
-    const downgrades = applyPoolChallenge(results, pools, pegTypes, stats);
-    const result = results.get("apxusd-apyx")!;
 
     expect(downgrades).toBe(1);
     expect(result.confidence).toBe("low");

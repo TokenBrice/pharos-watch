@@ -1,9 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { getEndpointDefinitionByKey } from "@shared/lib/api-endpoints/definitions";
-import { StablecoinDataSchema, StablecoinDataOutputSchema } from "@shared/types/supply";
+import { StablecoinDataSchema, StablecoinDataOutputSchema, NonUsdShareResponseSchema } from "@shared/types/supply";
 import { LISTING_CLASS_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { ReserveBoundedFactKindSchema, ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
 import {
@@ -15,11 +14,20 @@ import {
   PUBLIC_API_ARTIFACT_ENDPOINTS,
   type PublicApiArtifactEndpoint,
 } from "../lib/public-api-artifact-catalog";
-import { PUBLIC_API_RESPONSE_SCHEMAS } from "../lib/public-api-response-schemas";
+import {
+  PUBLIC_API_RESPONSE_SCHEMAS,
+  SnapshotCoinResponseSchema,
+  SnapshotsIndexResponseSchema,
+  StablecoinSummaryResponseSchema,
+} from "../lib/public-api-response-schemas";
 import {
   buildOpenApiDocument,
   buildOpenApiResponseSchemas,
 } from "../maintenance/generate-openapi-spec";
+import { PSI_CONDITION_BAND_VALUES } from "@shared/types/stability-constants";
+import { TelegramPulseOutputSchema, TelegramPulseSchema } from "@shared/types/status/telegram";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 type JsonSchemaObject = Record<string, unknown> & { $ref?: string };
 
@@ -383,4 +391,293 @@ describe("OpenAPI runtime response contracts", () => {
 
     expect(validatedExamples).toBeGreaterThanOrEqual(Object.keys(PUBLIC_API_RESPONSE_SCHEMAS).length);
   });
+});
+
+const StablecoinDetailResponseSchema = PUBLIC_API_RESPONSE_SCHEMAS.StablecoinDetailResponse;
+
+function documentSchemas(): Record<string, unknown> {
+  return buildOpenApiDocument().components.schemas as Record<string, unknown>;
+}
+
+type SharedSchemaObject = Record<string, unknown> & { $ref?: string };
+
+function resolveSharedRef(schema: SharedSchemaObject): SharedSchemaObject {
+  const ref = schema.$ref;
+  if (typeof ref !== "string") {
+    return schema;
+  }
+  let resolved: unknown = buildOpenApiDocument();
+  for (const segment of ref.replace("#/", "").split("/")) {
+    resolved = (resolved as Record<string, unknown>)[segment];
+  }
+  return resolved as SharedSchemaObject;
+}
+
+describe("public API response schemas", () => {
+  it("preserves pipeline-gap nulls separately from NR and partial rated grades in the free contract", () => {
+    const schema = PUBLIC_API_RESPONSE_SCHEMAS.SafetyGradesResponse;
+    const envelope = { schemaVersion: 1, model: "v9", methodologyVersion: "10.01", asOfSec: 1790972280, updatedAt: 1790972280, publicationStatus: "current" };
+    const gap = { id: "technical", ratingStatus: "pipeline-gap", score: null, grade: null, partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing", "control"], causes: ["A"] } };
+    const partial = { id: "partial", ratingStatus: "rated", score: 77, grade: "B+", partialEvidence: { reasonCode: "partial-evidence-pipeline-gap", excludedPillars: ["backing"], causes: ["B"] } };
+    expect(schema.parse({ ...envelope, grades: [gap, partial] }).grades).toEqual([gap, partial]);
+    for (const substitution of [{ ...gap, grade: "NR" }, { ...gap, score: 0 }, { ...partial, grade: null }]) {
+      expect(schema.safeParse({ ...envelope, grades: [substitution] }).success).toBe(false);
+    }
+  });
+  it("accepts the public null-price response and preserves its provenance", () => {
+    const payload = {
+      price: null,
+      priceSource: null,
+      priceConfidence: null,
+      priceUpdatedAt: 1_700_000_000,
+      priceObservedAt: null,
+      tokens: [{ date: 1_700_000_000, totalCirculatingUSD: { peggedUSD: 100 } }],
+      providerExtra: "retained",
+    };
+    expect(StablecoinDetailResponseSchema.parse(payload)).toEqual(payload);
+    expect(StablecoinDetailResponseSchema.safeParse({ ...payload, priceConfidence: "bogus" }).success).toBe(false);
+  });
+  it.each([
+    ["isolates invalid price in StablecoinDetailResponseSchema", StablecoinDetailResponseSchema, () => {
+      const payload = {
+        price: 1.0001,
+        tokens: [{
+          date: 1779105600,
+          totalCirculatingUSD: { peggedUSD: 100 },
+          totalCirculating: { peggedUSD: 100 },
+        }],
+      };
+      return [payload, { ...payload, price: "invalid" }];
+    }, ["price"]],
+    ["isolates invalid priceUsd in StablecoinSummaryResponseSchema", StablecoinSummaryResponseSchema, () => {
+      const payload = {
+        id: "usdt-tether",
+        name: "Tether",
+        symbol: "USDT",
+        pegType: "peggedUSD",
+        pegMechanism: "fiat-backed",
+        listingClass: "core-stablecoin",
+        priceUsd: 1.0001,
+        priceSource: "coingecko+defillama-list",
+        priceConfidence: "high",
+        priceObservedAt: 1_700_000_000,
+        priceSyncedAt: 1_700_000_060,
+        priceUpdatedAt: 1_700_000_060,
+        supplySource: "defillama",
+        supplyObservedAt: 1_700_000_000,
+        supplyRestored: true,
+        supplyByPegUsd: { peggedUSD: 100 },
+        supplyUsd: {
+          current: 100,
+          currentUnavailableReason: null,
+          prevDay: 90,
+          prevWeek: 80,
+          prevMonth: 70,
+          change1d: 10,
+          change7d: 20,
+          change30d: 30,
+        },
+        chainCount: 2,
+        updatedAt: 1_779_105_600,
+      };
+      return [payload, { ...payload, priceUsd: "invalid" }];
+    }, ["priceUsd"]],
+    ["isolates invalid date in NonUsdShareResponseSchema", NonUsdShareResponseSchema, () => {
+      const payload = [{
+        date: 1_779_105_600,
+        commodityShare: 0,
+        fiatNonUsdShare: 0.0456,
+        commodity: 0,
+        fiatNonUsd: 456,
+        total: 10_000,
+      }];
+      return [payload, [{ ...payload[0], date: "invalid" }]];
+    }, [0, "date"]],
+    ["isolates invalid byteSize in SnapshotsIndexResponseSchema", SnapshotsIndexResponseSchema, () => {
+      const payload = {
+        snapshots: [{
+          snapshotDate: "2026-05-16",
+          methodologyVersions: { pegScore: "7.25", psi: "3.3" },
+          safetyScoreIdentity: null,
+          contentHash: "abc123",
+          byteSize: 12345,
+          createdAt: 1_779_105_600,
+        }],
+        pagination: { limit: 500, hasMore: false, nextCursor: null },
+      };
+      return [payload, { ...payload, snapshots: [{ ...payload.snapshots[0], byteSize: "invalid" }] }];
+    }, ["snapshots", 0, "byteSize"]],
+    ["isolates invalid stablecoinId in SnapshotCoinResponseSchema", SnapshotCoinResponseSchema, () => {
+      const payload = {
+        snapshotDate: "2026-05-16",
+        stablecoinId: "usdc-circle",
+        generatedAt: 1_779_105_600,
+        methodologyVersions: { pegScore: "7.25" },
+        safetyScoreIdentity: null,
+        stablecoin: { id: "usdc-circle", symbol: "USDC" },
+        scores: {
+          reportCard: { score: 92.4, grade: "A-" },
+          psi: { score: 87.4, band: "STEADY" },
+          dews: { stablecoinId: "usdc-circle", score: 18 },
+          liquidity: { stablecoinId: "usdc-circle", liquidityScore: 9.2 },
+        },
+      };
+      return [payload, { ...payload, stablecoinId: 123 }];
+    }, ["stablecoinId"]],
+  ] as const)("%s", (_name, schema, samples, path) => {
+    const [payload, invalidPayload] = samples();
+    expect(schema.safeParse(payload).success).toBe(true);
+    const invalid = schema.safeParse(invalidPayload);
+    expect(invalid.success).toBe(false);
+    if (!invalid.success) {
+      expect(invalid.error.issues.map(({ code, path }) => ({ code, path }))).toEqual([
+        { code: "invalid_type", path },
+      ]);
+    }
+  });
+  it("accepts unavailable current summary supply only with its reason field present", () => {
+    const base = {
+      id: "usdt-tether", name: "Tether", symbol: "USDT", pegType: "peggedUSD", pegMechanism: "fiat-backed", listingClass: null,
+      priceUsd: 1, priceSource: null, priceConfidence: null,
+      priceObservedAt: null, priceSyncedAt: null, priceUpdatedAt: null,
+      supplySource: null, supplyObservedAt: null,
+      supplyRestored: false, supplyByPegUsd: {}, chainCount: 0, updatedAt: 1_779_105_600,
+    };
+    const unavailable = {
+      current: null, currentUnavailableReason: "supply-buckets-missing",
+      prevDay: 90, prevWeek: null, prevMonth: null, change1d: null, change7d: null, change30d: null,
+    };
+    expect(StablecoinSummaryResponseSchema.safeParse({ ...base, supplyUsd: unavailable }).success).toBe(true);
+    expect(StablecoinSummaryResponseSchema.safeParse({ ...base, listingClass: "bogus", supplyUsd: unavailable }).success).toBe(false);
+    const { currentUnavailableReason: _omitted, ...withoutReason } = unavailable;
+    expect(StablecoinSummaryResponseSchema.safeParse({ ...base, supplyUsd: withoutReason }).success).toBe(false);
+  });
+  it("publishes the closed PSI band vocabulary and the route's malformed-row count", () => {
+    const psi = documentSchemas().StabilityIndexResponse as {
+      required: readonly string[];
+      properties: {
+        current: { anyOf: Array<{ properties: Record<string, Record<string, unknown>> }> };
+        malformedRows: Record<string, unknown>;
+      };
+    };
+    const current = psi.properties.current.anyOf[0].properties;
+
+    expect(resolveSharedRef(current.band as SharedSchemaObject).enum).toEqual([...PSI_CONDITION_BAND_VALUES]);
+    expect(resolveSharedRef(current.avg24hBand as SharedSchemaObject).enum).toEqual([...PSI_CONDITION_BAND_VALUES]);
+    expect(psi.properties.malformedRows).toMatchObject({ type: "number" });
+    // The no-history response omits the count, so the contract must not require it.
+    expect(psi.required).not.toContain("malformedRows");
+  });
+  it("publishes the Telegram pulse fields the runtime transform produces", () => {
+    const pulse = (documentSchemas().TelegramPulseResponse as {
+      required: readonly string[];
+      properties: Record<string, unknown>;
+    });
+    const served = TelegramPulseSchema.parse({
+      activeWatchers: 42,
+      coinSubscriptions: 7,
+      topCoins: ["USDT"],
+      watcherHistory: [{ date: "2026-09-21", timestamp: 1_790_000_000, activeWatchers: 42 }],
+      pendingDeliveries: null,
+      updatedAt: 1_790_000_000,
+      updatedEverySeconds: 900,
+    });
+
+    // The artifact documents the post-transform shape, so a runtime field add cannot be
+    // served while absent from the published contract.
+    expect(TelegramPulseOutputSchema.parse(served)).toEqual(served);
+    for (const field of ["currentSnapshotAt", "lifecycleHistoryUpdatedAt", "quality", "privacy"]) {
+      expect(pulse.properties[field], field).toBeDefined();
+      expect(pulse.required, field).toContain(field);
+    }
+    expect(pulse.properties).toHaveProperty("watcherHistory");
+    expect(pulse.properties).toHaveProperty("privacy");
+  });
+});
+
+const FORBIDDEN_ARTIFACT_PATHS = [
+  "/api/donor-key-claims",
+  "/api/key-pickup/redeem",
+  "/api/feedback",
+  "/api/api-keys",
+  "/api/stablecoin-detail-snapshot-inputs",
+];
+
+describe("public API artifact catalog", () => {
+  it("advertises the current report cards schema versions", () => {
+    const reportCards = PUBLIC_API_ARTIFACT_ENDPOINTS.find(({ path }) => path === "/api/report-cards/v9");
+    expect(reportCards?.description).toContain("API schema-9 Safety Score report cards from the accepted internal schema-8 publication.");
+  });
+
+  it("excludes key-issuance, write-only and admin routes from public artifacts", () => {
+    const catalogPaths = PUBLIC_API_ARTIFACT_ENDPOINTS.map((endpoint) => endpoint.path);
+    const openApi = JSON.parse(readFileSync(join(process.cwd(), "public/openapi.json"), "utf8")) as {
+      paths?: Record<string, unknown>;
+    };
+    const postman = JSON.parse(
+      readFileSync(join(process.cwd(), "public/postman/pharos-api.postman_collection.json"), "utf8"),
+    ) as unknown;
+    const postmanText = JSON.stringify(postman);
+
+    for (const path of FORBIDDEN_ARTIFACT_PATHS) {
+      expect(catalogPaths, path).not.toContain(path);
+      expect(Object.keys(openApi.paths ?? {}), path).not.toContain(path);
+      expect(postmanText, path).not.toContain(path);
+    }
+  });
+
+  it("keeps generated OpenAPI and Postman artifacts free of POST operations", () => {
+    const openApi = JSON.parse(readFileSync(join(process.cwd(), "public/openapi.json"), "utf8")) as {
+      paths?: Record<string, Record<string, unknown>>;
+    };
+    const postman = JSON.parse(
+      readFileSync(join(process.cwd(), "public/postman/pharos-api.postman_collection.json"), "utf8"),
+    ) as {
+      item?: Array<{ item?: Array<{ request?: { method?: string } }> }>;
+    };
+
+    for (const operations of Object.values(openApi.paths ?? {})) {
+      expect(Object.keys(operations)).toEqual(["get"]);
+    }
+
+    const postmanMethods =
+      postman.item?.flatMap((folder) => folder.item?.map((item) => item.request?.method) ?? []) ?? [];
+    expect(new Set(postmanMethods)).toEqual(new Set(["GET"]));
+  });
+
+  it("resolves every Postman variable from the collection plus environment, including snapshotDate", () => {
+    const read = (file: string) => JSON.parse(
+      readFileSync(join(process.cwd(), "public/postman", file), "utf8"),
+    ) as Record<string, unknown>;
+    const collection = read("pharos-api.postman_collection.json") as {
+      variable: { key: string; value: string }[];
+    };
+    const environment = read("pharos-api.postman_environment.json") as {
+      values: { key: string; value: string; enabled: boolean }[];
+    };
+
+    const fromCollection = collection.variable.find((entry) => entry.key === "snapshotDate");
+    const fromEnvironment = environment.values.find((entry) => entry.key === "snapshotDate");
+    expect(fromCollection?.value).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(fromEnvironment?.value).toBe(fromCollection?.value);
+    expect(environment.values.every((entry) => entry.enabled)).toBe(true);
+
+    const declared = new Set([
+      ...collection.variable.map((entry) => entry.key),
+      ...environment.values.map((entry) => entry.key),
+    ]);
+    expect(declared.has("apiKey")).toBe(true);
+    const referenced = new Set(
+      [...JSON.stringify(collection.variable.length ? { ...collection, variable: undefined } : collection)
+        .matchAll(/\{\{([A-Za-z0-9_]+)\}\}/g)].map((match) => match[1]),
+    );
+    expect(referenced.has("snapshotDate")).toBe(true);
+    for (const name of referenced) expect(declared.has(name), name).toBe(true);
+
+    const text = JSON.stringify(collection);
+    expect(text).toContain("/api/snapshots/{{snapshotDate}}.json");
+    expect(text).toContain("/api/snapshot/{{snapshotDate}}/stablecoin/{{stablecoinId}}");
+    expect(text).toContain("/api/snapshots/index (API key required)");
+  });
+
 });

@@ -4,6 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { readGzipBufferFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { fetchProtocolApiObservation as fetchObs, readProtocolApiArtifact as readArt, runProtocolApiMeasurementCli as runCliFn } from "../maintenance/measure-protocol-api-mechanism-metrics";
 import { buildProtocolApiMeasurement as build, ETHENA_PROTOCOL_API_URLS as ETHENA_URLS, FALCON_TRANSPARENCY_URL as FALCON_URL, isSameProtocolApiSourceSnapshot as sameSnap, protocolApiEvidenceFilename as artFile, ProtocolApiMechanismMeasurementSchema as ArtSchema, replayProtocolApiMeasurement as replay, serializeProtocolApiMeasurement as ser, validateProtocolApiArtifactSet as valSet, type ProtocolApiMechanismMeasurement, type RawProtocolApiObservationInput } from "../lib/mechanism-measurement/protocol-api";
 import { buildMechanismCaptureSummary as buildSum, summaryPathForCapture as sumPath } from "../lib/mechanism-measurement/capture-summary";
@@ -12,6 +13,7 @@ const CLI_SCRIPT = resolve("scripts/maintenance/measure-protocol-api-mechanism-m
 const TSX_LOADER = import.meta.resolve("tsx");
 const CAP_AT = new Date("2026-07-22T20:05:00.000Z");
 const LEGACY = "shared/data/safety-score-v9/mechanism-measurements/usde-ethena/2026-07-22T20-00-16.250Z-protocol-api.json";
+const FROZEN_LEGACY = new URL("./fixtures/usde-ethena-frozen-legacy-protocol-api-v1.json.gz", import.meta.url);
 const js = JSON.stringify;
 
 const runProtocolCli = (args: readonly string[], cwd: string) => {
@@ -279,7 +281,7 @@ describe("protocol API CLI policy", () => {
   }));
 
   it("accepts the frozen legacy V1 bytes only at their designated path", () => withTmp("pharos-legacy-protocol-api-bytes-", async (dir) => {
-    const frozen = readFileSync(join(__dirname, "fixtures", "usde-ethena-frozen-legacy-protocol-api-v1.json"));
+    const frozen = readGzipBufferFixture(FROZEN_LEGACY);
     expect(createHash("sha256").update(frozen).digest("hex")).toBe("cdcbc2f806fcf6def97a2870d262a821ece9636efcd5a9d80c29518ae1a2589f");
     mkdirSync(dirname(join(dir, LEGACY)), { recursive: true }); writeFileSync(join(dir, LEGACY), frozen);
     const acc = await runCli(["--replay", LEGACY], dir);
@@ -307,7 +309,7 @@ describe("protocol API CLI policy", () => {
     try {
       const root = "shared/data/safety-score-v9/mechanism-measurements";
       mkdirSync(dirname(join(dir, LEGACY)), { recursive: true });
-      writeFileSync(join(dir, LEGACY), readFileSync(join(__dirname, "fixtures/usde-ethena-frozen-legacy-protocol-api-v1.json")));
+      writeFileSync(join(dir, LEGACY), readGzipBufferFixture(FROZEN_LEGACY));
       const a = buildU(); writeFileSync(join(dir, root, "usde-ethena", artFile(a)), ser(a));
       const un = buildF(), unP = join(dir, root, "usdf-falcon", artFile(un));
       mkdirSync(dirname(unP), { recursive: true }); writeFileSync(sumPath(unP), js(buildSum(Buffer.from(ser(un)), unP, dir)));

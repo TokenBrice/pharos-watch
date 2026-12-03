@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { relative } from "node:path";
 
 import { isValidIsoDateOnly } from "../../shared/types/date-primitives.ts";
@@ -99,10 +100,102 @@ export const CRITICAL_COVERAGE_WAIVERS = {
     ownerTest: "shared/lib/__tests__/psi-eligible.test.ts",
   },
 };
+
+/** @type {Readonly<Record<string, { reason: string, reviewAfter: string }>>} */
+export const CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS = Object.freeze({
+  "shared/lib/psi-beacon-geometry.ts": {
+    reason: "Hero SVG geometry and projection coordinates used by the PSI beacon component.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/psi-beacon.ts": {
+    reason: "Presentation mapping for the PSI lighthouse. Score formulas, band thresholds and caps are defined elsewhere.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/psi-events.ts": {
+    reason: "Static links and metadata for historical chart annotations.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/psi-historical-assets.ts": {
+    reason: "Static two-entry registry of historical PSI assets.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/liquidity-score-weights.ts": {
+    reason: "Static methodology weight constants consumed by Worker liquidity scoring.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/safety-score-capture-archive.ts": {
+    reason: "Single numeric archive retention-window constant.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/safety-score-v9-capacity-limits.ts": {
+    reason: "Two static numeric capacity limits.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/safety-score-v9-publication-limits.ts": {
+    reason: "Static numeric publication byte limits with read/write equality pinned in the publication tests.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/safety-score-v9-research.ts": {
+    reason: "Offline research and verification seam without a production runtime consumer.",
+    reviewAfter: "2027-03-03",
+  },
+  "worker/src/lib/safety-score-v9/publication-cache-keys.ts": {
+    reason: "One-line re-export of the canonical publication cache keys.",
+    reviewAfter: "2027-03-03",
+  },
+  "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts": {
+    reason: "Loads the static generated JSON in one call to the shared catalog adapter.",
+    reviewAfter: "2027-03-03",
+  },
+  "worker/src/cron/depeg-resolver/mint-burn-coverage.ts": {
+    reason: "Set derived directly from configured mint/burn coin IDs.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/status-dataset-freshness.ts": {
+    reason: "Static dataset-to-cron owner map plus Math.min cadence lookup consumed by /status UI and Worker derived-data freshness checks.",
+    reviewAfter: "2027-03-03",
+  },
+});
+assertCriticalCoverageNonCriticalExclusionsValid();
+
 export const CRITICAL_OWNERSHIP = deriveCriticalOwnership();
 export const CRITICAL_FILES = collectCriticalCoverageCandidates()
   .filter((file) => (CRITICAL_OWNERSHIP.get(file)?.length ?? 0) > 0 && !Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file));
 assertCriticalCoverageLineFloorsEnrolled(CRITICAL_FILES);
+
+/** @param {Readonly<Record<string, { reason?: unknown, reviewAfter?: unknown }>>} [exclusions] */
+export function assertCriticalCoverageNonCriticalExclusionsValid(exclusions = CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS) {
+  for (const [file, exclusion] of Object.entries(exclusions)) {
+    if (normalizePath(file) !== file || file.startsWith("/") || file.split("/").includes("..") || file.split("/").includes(".")) {
+      throw new Error(`${file}: non-critical exclusion path must be repo-relative and normalized`);
+    }
+    if (
+      Object.hasOwn(CRITICAL_COVERAGE_LINE_FLOORS, file) ||
+      HIGH_STAKES_COVERAGE_CANDIDATE_FILES.has(file) ||
+      Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file) ||
+      Object.hasOwn(CRITICAL_OWNERSHIP_WAIVERS, file)
+    ) {
+      throw new Error(`${file}: non-critical exclusion conflicts with a named floor, explicit candidate, or coverage waiver`);
+    }
+    if (
+      !HIGH_STAKES_COVERAGE_SCAN_ROOTS.some((root) => file.startsWith(`${root}/`)) ||
+      !file.endsWith(".ts") ||
+      shouldSkipCriticalCoverageScanFile(file) ||
+      !matchesBroadHighStakesRule(file)
+    ) {
+      throw new Error(`${file}: non-critical exclusion does not match any broad candidate rule`);
+    }
+    if (!existsSync(new URL(`../../${file}`, import.meta.url))) {
+      throw new Error(`${file}: non-critical exclusion source does not exist`);
+    }
+    if (typeof exclusion?.reason !== "string" || exclusion.reason.trim() === "") {
+      throw new Error(`${file}: missing non-critical exclusion reason`);
+    }
+    if (!isValidIsoDateOnly(exclusion.reviewAfter)) {
+      throw new Error(`${file}: missing or invalid non-critical exclusion reviewAfter`);
+    }
+  }
+}
 
 /** @param {readonly string[]} criticalFiles @param {Record<string, number>} [lineFloors] */
 export function assertCriticalCoverageLineFloorsEnrolled(criticalFiles, lineFloors = CRITICAL_COVERAGE_LINE_FLOORS) {
@@ -303,7 +396,7 @@ export function validateCriticalOwnershipWaiverMetadata(
 
 /**
  * @param {Record<string, { reviewAfter?: unknown }>} waivers
- * @param {{ today?: Date, lookaheadDays?: number, candidateFiles?: string[] }} [options]
+ * @param {{ today?: Date, lookaheadDays?: number, candidateFiles?: string[], alwaysInclude?: Readonly<Record<string, { reviewAfter?: unknown }>> }} [options]
  */
 export function collectCriticalCoverageWaiverReviewQueue(
   waivers,
@@ -311,6 +404,7 @@ export function collectCriticalCoverageWaiverReviewQueue(
     today = new Date(),
     lookaheadDays = 14,
     candidateFiles,
+    alwaysInclude = {},
   } = {},
 ) {
   const candidateSet = candidateFiles ? new Set(candidateFiles) : null;
@@ -321,9 +415,13 @@ export function collectCriticalCoverageWaiverReviewQueue(
   const due = [];
   const upcoming = [];
 
-  for (const [file, waiver] of Object.entries(waivers)) {
-    if (candidateSet && !candidateSet.has(file)) continue;
-    const reviewAfter = waiver?.reviewAfter;
+  const rows = [
+    ...Object.entries(waivers).map(([file, review]) => ({ file, review, requireCandidate: true })),
+    ...Object.entries(alwaysInclude).map(([file, review]) => ({ file, review, requireCandidate: false })),
+  ];
+  for (const { file, review, requireCandidate } of rows) {
+    if (requireCandidate && candidateSet && !candidateSet.has(file)) continue;
+    const reviewAfter = review?.reviewAfter;
     if (!isValidIsoDateOnly(reviewAfter)) continue;
     const row = { file, reviewAfter };
     if (reviewAfter <= todayString) {
@@ -365,12 +463,18 @@ function shouldSkipCriticalCoverageScanFile(relPath) {
   );
 }
 
-function isHighStakesCoverageCandidate(file) {
+function matchesBroadHighStakesRule(file) {
   return (
-    Object.hasOwn(CRITICAL_COVERAGE_LINE_FLOORS, file) ||
-    HIGH_STAKES_COVERAGE_CANDIDATE_FILES.has(file) ||
     HIGH_STAKES_COVERAGE_CANDIDATE_PREFIXES.some((prefix) => file.startsWith(prefix)) ||
     HIGH_STAKES_COVERAGE_CANDIDATE_PATTERNS.some((pattern) => pattern.test(file))
+  );
+}
+
+function isHighStakesCoverageCandidate(file) {
+  return !Object.hasOwn(CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS, file) && (
+    Object.hasOwn(CRITICAL_COVERAGE_LINE_FLOORS, file) ||
+    HIGH_STAKES_COVERAGE_CANDIDATE_FILES.has(file) ||
+    matchesBroadHighStakesRule(file)
   );
 }
 

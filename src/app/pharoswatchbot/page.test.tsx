@@ -9,6 +9,7 @@ import {
   TELEGRAM_COVERAGE_SENTENCE,
   TELEGRAM_FAQ,
   TELEGRAM_PAGE_DESCRIPTION,
+  DAILY_CHANGES_TIME,
 } from "./telegram-content";
 import { TRACKED_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
 import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
@@ -31,6 +32,8 @@ import {
 import { TELEGRAM_COMMAND_NAMES } from "@shared/lib/telegram-bot-registration";
 import { TELEGRAM_PUBLIC_ALERT_SAMPLES } from "@shared/lib/telegram-alert-samples";
 import { parseTelegramLandingToken, telegramLandingEntryForPlacement } from "@shared/lib/telegram-landing-links";
+import { renderToStaticMarkup } from "react-dom/server";
+import { AlertControls } from "./landing-sections";
 
 describe("PharosWatchBotPage", () => {
   it("keeps the public alert and command contracts complete", () => {
@@ -145,5 +148,20 @@ describe("PharosWatchBotPage", () => {
     expect(RECOMMENDED_SETUP_COMMAND).toBe("/subscribe dews,depeg usd-top25");
     expect(startPayload?.length).toBeLessThanOrEqual(TELEGRAM_START_PAYLOAD_MAX_LENGTH);
     expect(TELEGRAM_MINI_APP_PAYLOAD_PATTERN.test(startPayload ?? "")).toBe(true);
+  });
+});
+
+const QUALIFIED_TIME = `${DAILY_CHANGES_TIME} UTC unless you set a time zone`;
+
+describe("daily Changes timing copy", () => {
+  it("names the UTC default on the landing alert controls", () => {
+    const html = renderToStaticMarkup(<AlertControls />);
+    expect(html).toContain(QUALIFIED_TIME);
+  });
+
+  it("keeps the same qualifier on the FAQ answer and structured data", () => {
+    const copy = JSON.stringify([TELEGRAM_FAQ, buildTelegramPageJsonLd("https://pharos.watch")]);
+    expect(copy).toContain(QUALIFIED_TIME);
+    expect(copy).not.toMatch(/local time|your time/i);
   });
 });

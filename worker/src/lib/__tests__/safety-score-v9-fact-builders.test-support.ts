@@ -1,8 +1,15 @@
+import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
+import type { RedemptionV9RouteReviewTerms } from "@shared/lib/redemption-backstop-configs/shared";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
+import type { V9MechanismQualityLevel } from "@shared/types/safety-score-v9-backing";
+import type { V9EconomicControlReviewV2 } from "@shared/types/safety-score-v9-facts";
+import type { ExitRouteCapacityPoint } from "@shared/types/exit-route";
 import { createAssetBuildContext } from "../safety-score-v9/fact-set-context";
 import { materializeSafetyScoreV9FactSetExtension, type SafetyScoreV9FactSetExtensionV2 } from "../safety-score-v9/fact-set";
-import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
-import { makeV9Extension, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
+import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
+import { normalizeSafetyScoreV9CompilerInput, type SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
+import { makeV9Extension, makeV9FixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
+import { localControl } from "./safety-score-v9-fact-set.test-support";
 
 /** Admit the ordinary fixed-input fixtures, then exercise builders without the compiler facade. */
 export function factBuilderContext(
@@ -16,4 +23,79 @@ export function factBuilderContext(
   const admitted = materializeSafetyScoreV9FactSetExtension(normalized, extension);
   return createAssetBuildContext(normalized, admitted, admitted.assets[0]!,
     domainDigest("safety-score-v9.fact-builder-test-research.v1", admitted));
+}
+
+export function reviewSource(label: string, url: string) {
+  return { label, url };
+}
+
+export function reviewPin(reviewedAt: string, sources: { label: string; url: string }[], reviewer = "Fixture reviewer") {
+  return { reviewedAt, reviewer, sources };
+}
+
+export function supported(quality: V9MechanismQualityLevel) {
+  return { disposition: "supported" as const, quality };
+}
+
+export function freshCapture(updatedAt: number) {
+  return { updatedAt, ageSeconds: 0, stale: false };
+}
+
+export function exactCapacityPoint(requestedNotionalUsd: number, executionCostBps?: number): ExitRouteCapacityPoint {
+  return {
+    requestedNotionalUsd, maxCostBps: 200, executableUsd: requestedNotionalUsd, completionRatio: 1,
+    ...(executionCostBps === undefined ? {} : { executionCostBps }),
+  };
+}
+
+export function exitOutputValue(unitValueUsd: number, sourceId: string, observedAt: number) {
+  return { outputUnitValueUsd: unitValueUsd, outputUnitValueSourceId: sourceId, outputUnitValueObservedAt: observedAt };
+}
+
+export function outputPrice(priceUsd: number, sourceId: string, observedAtSec: number) {
+  return { priceUsd, sourceId, observedAtSec, confidence: "high" as const };
+}
+
+export function capturedRouteReviews(fixed: SafetyScoreV9CompilerInput, assetId: string) {
+  return {
+    routeReviews: buildSafetyScoreV9RouteReviews(fixed, assetId),
+    retainedRoutes: buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId),
+  };
+}
+
+export function boundedRouteTerms(
+  missingScoringFields: RedemptionV9RouteReviewTerms["missingScoringFields"],
+  reviewedAt: string,
+  rationale: string,
+  docs?: RedemptionV9RouteReviewTerms["docs"],
+): RedemptionV9RouteReviewTerms {
+  return { scoringDisposition: "bounded-terms-gap", missingScoringFields, reviewedAt, rationale, ...(docs === undefined ? {} : { docs }) };
+}
+
+export function emptyDexCoverage() {
+  return {
+    status: "populated" as const, capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
+    retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0, unsupportedPoolCount: 0,
+    evidenceCounts: {}, unsupportedReasons: {},
+  };
+}
+
+export function reviewedUnboundedMint(assetId: string) {
+  return { state: "reviewed-controls" as const, controls: [localControl({
+    controlKey: "mint:known", deploymentKey: `asset:${assetId}`, controlKind: "mint",
+    capabilities: ["mint"], capSemantics: { kind: "unbounded", bound: null },
+    claimImpairment: "unbounded", economicLossScope: "global-claim", delaySec: null,
+    keyCustody: "hsm", modulesOrGuards: "none-detected",
+    failureDomains: [{ kind: "mint-control", key: "ethereum:0x4444444444444444444444444444444444444444" }],
+  })] };
+}
+
+export function immutableMintReview(
+  reconciliation: V9EconomicControlReviewV2["mint"]["reconciliation"],
+  supervision: V9EconomicControlReviewV2["mint"]["supervision"],
+) {
+  return {
+    controlKey: "mint:known", status: v9Status("known", "v9.control.mint-review"),
+    reconciliation, supervision, upgrade: { state: "immutable" as const, controlKey: null },
+  };
 }

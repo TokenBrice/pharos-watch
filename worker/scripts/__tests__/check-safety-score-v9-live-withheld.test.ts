@@ -94,6 +94,14 @@ function healthyReplay(alreadyFallback: string[] = [], withGraphs = false, nativ
   };
 }
 
+function withheldInput(fixed: ReturnType<typeof healthyReplay>["fixedInput"], assetId: string) {
+  const draft = structuredClone(fixed);
+  delete draft.liveReserveMap[assetId];
+  delete draft.liveReserveProvenanceMap[assetId];
+  draft.liveToFallbackCoins.push(assetId);
+  return normalizeSafetyScoreV9CompilerInput({ ...draft, baseInputGenerationId: undefined });
+}
+
 describe("buildLiveWithheldCounterfactualReport", () => {
   it("preserves the live-withheld report after diagnostic activation with registry drift", () => {
     const { replay, metaById } = healthyReplay([], true, true, "0".repeat(64));
@@ -151,11 +159,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
       const { replay, metaById, fixedInput, pipeline } = healthyReplay([], graphs, native);
       const source = createSafetyScoreV9LiveWithheldCompilation(fixedInput, pipeline.extension);
       for (const assetId of fixedInput.activeAssetIds) {
-        const draft = structuredClone(fixedInput);
-        delete draft.liveReserveMap[assetId];
-        delete draft.liveReserveProvenanceMap[assetId];
-        draft.liveToFallbackCoins.push(assetId);
-        const input = normalizeSafetyScoreV9CompilerInput({ ...draft, baseInputGenerationId: undefined });
+        const input = withheldInput(fixedInput, assetId);
         const full = buildCounterfactualPipeline(replay, input, assetId, metaById);
         const reused = buildCounterfactualPipeline(replay, input, assetId, metaById, source);
         expect(JSON.stringify(reused)).toBe(JSON.stringify(full));
@@ -166,11 +170,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
   it("preserves evaluation quarantine/recompilation rather than reusing a failed sibling", () => {
     const { replay, metaById, fixedInput, pipeline } = healthyReplay([], true, true);
     const source = createSafetyScoreV9LiveWithheldCompilation(fixedInput, pipeline.extension);
-    const draft = structuredClone(fixedInput);
-    delete draft.liveReserveMap.alpha;
-    delete draft.liveReserveProvenanceMap.alpha;
-    draft.liveToFallbackCoins.push("alpha");
-    const input = normalizeSafetyScoreV9CompilerInput({ ...draft, baseInputGenerationId: undefined });
+    const input = withheldInput(fixedInput, "alpha");
     const evaluate = evaluator.evaluateValidatedV9FactSet;
     const mock = vi.spyOn(evaluator, "evaluateValidatedV9FactSet");
     try {
@@ -213,11 +213,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
     const pipeline = candidate.buildSafetyScoreV9Candidate({ fixedInput, extension, publishedAtSec: fixedInput.clockSec });
     const replay = JSON.parse(JSON.stringify({ pipeline }));
     const source = createSafetyScoreV9LiveWithheldCompilation(fixedInput, extension);
-    const draft = structuredClone(fixedInput);
-    delete draft.liveReserveMap.beta;
-    delete draft.liveReserveProvenanceMap.beta;
-    draft.liveToFallbackCoins.push("beta");
-    const input = normalizeSafetyScoreV9CompilerInput({ ...draft, baseInputGenerationId: undefined });
+    const input = withheldInput(fixedInput, "beta");
     const full = buildCounterfactualPipeline(replay, input, "beta", metaById);
     const reused = buildCounterfactualPipeline(replay, input, "beta", metaById, source);
     expect(reused.compiledFacts.assets.find(asset => asset.assetId === "alpha")!.dependencies.edges)
@@ -249,11 +245,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
 
   it("builds only the target while preserving full-rebuild pipeline and report output", () => {
     const { replay, metaById, fixedInput } = healthyReplay([], true, true);
-    const draft = structuredClone(fixedInput);
-    delete draft.liveReserveMap.alpha;
-    delete draft.liveReserveProvenanceMap.alpha;
-    draft.liveToFallbackCoins.push("alpha");
-    const counterfactual = normalizeSafetyScoreV9CompilerInput({ ...draft, baseInputGenerationId: undefined });
+    const counterfactual = withheldInput(fixedInput, "alpha");
     const original = extensionBuilder.buildSafetyScoreV9BaselineExtensionFromNormalizedInput;
     const rebuild = vi.spyOn(extensionBuilder, "buildSafetyScoreV9BaselineExtensionFromNormalizedInput");
     try {
@@ -345,11 +337,7 @@ describe("buildLiveWithheldCounterfactualReport", () => {
   });
   it.each([false, true])("preserves capture-time overlays with and without graphs (graphs=%s)", (withGraphs) => {
     const { replay, metaById, pipeline: capturedPipeline, fixedInput } = healthyReplay([], withGraphs, true);
-    const draft = structuredClone(fixedInput);
-    delete draft.liveReserveMap.alpha;
-    delete draft.liveReserveProvenanceMap.alpha;
-    draft.liveToFallbackCoins.push("alpha");
-    const counterfactual = normalizeSafetyScoreV9CompilerInput({ ...draft, baseInputGenerationId: undefined });
+    const counterfactual = withheldInput(fixedInput, "alpha");
     // Today's metadata is deliberately different from the captured beta review.
     // An indiscriminate full rebuild must not replace the offline overlay.
     metaById.set("beta", fixtureMeta("beta", { launchDate: "2025-01-01" }));

@@ -1,6 +1,6 @@
-# `locked-verdict-replay.json` — lock-time evidence provenance
+# `locked-verdict-replay.json.gz` — lock-time evidence provenance
 
-`locked-verdict-replay.json` pins the 72 reviewed public DDR predictions used by
+`locked-verdict-replay.json.gz` pins the 72 reviewed public DDR predictions used by
 `../locked-verdict-replay.test.ts`. Every row's `lockTime` and `recordedDuration`
 block is read back from production D1 (`stablecoin-db`); nothing in them is
 hand-authored.

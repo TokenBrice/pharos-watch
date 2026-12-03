@@ -19,6 +19,8 @@ import { runScheduledSlotWithFence, sweepStaleScheduledSlotExecutions } from "..
 import { resolveScheduledSlotPolicy } from "../scheduled-slot-policy";
 import { STALE_SLOT_ERROR } from "../scheduled-slot-reconciliation";
 import { createDeferredPromise } from "./deferred.test-support";
+import { markScheduledChildStarted } from "../scheduled-child-terminal";
+import { ScheduledFetchBudget } from "../scheduled-fetch-budget";
 
 const fixtures = createLatestSchemaFixtureTracker();
 // 2027-01-14T11:00:00Z: a quarter-hour and a :00 boundary.
@@ -432,5 +434,228 @@ describe("one-shot scheduled slot catch-up", () => {
     });
     await expect(arm(db, queue, nowSec)).resolves.toEqual([]);
     expect(sent).toEqual([]);
+  });
+});
+
+const policyFixtures = createLatestSchemaFixtureTracker();
+const longKeys = ["fiveMinuteReserveRecovery", "sixHourlyBlacklist", "halfHourlyMintBurnCritical", "twoHourlyDexDiscovery",
+  "halfHourlyMintBurnExtended", "fourHourlyReserveSync", "hourlyYieldSync", "fourHourlyYieldSupplemental", "daily0300Utc",
+  "daily0800Utc", "daily0805Utc", "daily0810Utc", "monthlyYieldAudit"];
+const routes = ["global", "keyed", "takeover"] as const;
+const boundaries = [299, 300, 359, 360, 960];
+
+describe("scheduled slot policy authority", () => {
+  afterEach(() => { policyFixtures.closeAll(); vi.useRealTimers(); vi.restoreAllMocks(); });
+  it.each(Object.keys(SCHEDULED_SLOT_PLANS))("preserves registry policy for %s", (key) => {
+    expect(resolveScheduledSlotPolicy(key)).toEqual({ heartbeatSec: 60, slotSilenceSec: longKeys.includes(key) ? 360 : 300,
+      childSilenceSec: 300, hardDeadSec: 960 });
+    expect(Object.isFrozen(resolveScheduledSlotPolicy(key))).toBe(true);
+  });
+  for (const route of routes) {
+    for (const key of ["dewsPsiOffset", "fourHourlyReserveSync"]) {
+      it.each(boundaries)(`${route} applies ${key} policy at %s seconds`, async (silence) => {
+        vi.useFakeTimers(); vi.setSystemTime(2_000_000);
+        const now = 2000; const slotStartedAt = 1000;
+        const { sqlite, db } = policyFixtures.open();
+        const hardDead = silence === 960;
+        sqlite.prepare(`INSERT INTO cron_slot_executions (slot_key,slot_started_at,state,execution_owner,
+          execution_generation,invocation_id,started_at,updated_at,child_marker_version)
+          VALUES (?,?,'running','dead',1,'dead-invocation',?,?,1)`)
+          .run(key, slotStartedAt, hardDead ? now - 960 : now - 500, hardDead ? now : now - silence);
+        const stale = hardDead || silence >= resolveScheduledSlotPolicy(key).slotSilenceSec;
+        if (route === "global" || route === "keyed") {
+          const result = await sweepStaleScheduledSlotExecutions(db, { nowSec: now,
+            ...(route === "keyed" ? { slotKey: key } : {}) });
+          expect(result.slotsReconciled).toBe(stale ? 1 : 0);
+        } else {
+          const work = vi.fn(async () => {});
+          const result = await runScheduledSlotWithFence(db, key, work,
+            { slotStartedAt, owner: "new", invocationId: "new" });
+          expect(result.status).toBe(stale ? "ok" : "skipped_running");
+          expect(work).toHaveBeenCalledTimes(stale ? 1 : 0);
+        }
+      });
+    }
+  }
+  for (const route of routes) {
+    for (const [key, job] of [["dewsPsiOffset", "project-tape"], ["fourHourlyReserveSync", "sync-live-reserves"]]) {
+      it.each([299, 300])(`${route} honors ${key} suppressed-child silence at %s seconds`, async (silence) => {
+        vi.useFakeTimers(); vi.setSystemTime(2_000_000);
+        const { sqlite, db } = policyFixtures.open();
+        sqlite.prepare(`INSERT INTO cron_slot_executions (slot_key,slot_started_at,state,execution_owner,
+          execution_generation,invocation_id,started_at,updated_at,child_marker_version)
+          VALUES (?,1000,'running','dead',1,'dead-invocation',1500,1640,1)`).run(key);
+        await markScheduledChildStarted(db, {
+          scheduleKey: key, slotStartedAt: 1000, job, producerPath: key, producerKind: "scheduled-job",
+          invocationId: "dead-invocation", attemptNo: 1,
+          executionFence: { scheduleKey: key, slotStartedAt: 1000, owner: "dead", generation: 1,
+            invocationId: "dead-invocation", workerRole: "public" },
+        }, 1501, "child-owner");
+        sqlite.prepare(`INSERT INTO cron_leases (job,lease_owner,lease_until,heartbeat_at,updated_at)
+          VALUES (?,'child-owner',2200,?,?)`).run(job, 2000 - silence, 2000 - silence);
+        if (route === "takeover") {
+          const result = await runScheduledSlotWithFence(db, key, async () => {},
+            { slotStartedAt: 1000, owner: "new", invocationId: "new" });
+          expect(result.status).toBe(silence === 299 ? "skipped_running" : "ok");
+        } else {
+          const result = await sweepStaleScheduledSlotExecutions(db, { nowSec: 2000,
+            ...(route === "keyed" ? { slotKey: key } : {}) });
+          expect(result.slotsReconciled).toBe(silence === 299 ? 0 : 1);
+        }
+      });
+    }
+  }
+  it("filters the long-slot policy before LIMIT instead of starving an eligible short slot", async () => {
+    const { sqlite, db } = policyFixtures.open();
+    sqlite.prepare(`INSERT INTO cron_slot_executions (slot_key,slot_started_at,state,execution_owner,
+      execution_generation,invocation_id,started_at,updated_at) VALUES (? ,1000,'running','owner',1,'invocation',1500,?)`)
+      .run("fourHourlyReserveSync", 1641);
+    sqlite.prepare(`INSERT INTO cron_slot_executions (slot_key,slot_started_at,state,execution_owner,
+      execution_generation,invocation_id,started_at,updated_at) VALUES ('dewsPsiOffset',1000,'running','owner',1,'invocation',1500,1700)`).run();
+    const summary = await sweepStaleScheduledSlotExecutions(db, { nowSec: 2000, limit: 1 });
+    expect(summary.slotsReconciled).toBe(1);
+    expect(summary.abandonedSlots[0]?.slotKey).toBe("dewsPsiOffset");
+  });
+  it("repeats policy and original heartbeat in CAS when a selected candidate renews", async () => {
+    const { sqlite, db } = policyFixtures.open();
+    sqlite.exec(`INSERT INTO cron_slot_executions (slot_key,slot_started_at,state,execution_owner,
+      execution_generation,invocation_id,started_at,updated_at) VALUES ('dewsPsiOffset',1000,'running','owner',1,'invocation',1500,1700)`);
+    const prepare = db.prepare.bind(db);
+    vi.spyOn(db, "prepare").mockImplementation((sql) => {
+      if (sql.includes("SET state = 'reconciling'")) sqlite.exec("UPDATE cron_slot_executions SET updated_at=2000");
+      return prepare(sql);
+    });
+    expect((await sweepStaleScheduledSlotExecutions(db, { nowSec: 2000 })).slotsReconciled).toBe(0);
+  });
+});
+
+describe("ScheduledFetchBudget", () => {
+  it("keeps weighted child allocations below the five-connection slot ceiling", async () => {
+    const budget = new ScheduledFetchBudget(5);
+    let releaseFirst!: () => void;
+    const firstGate = new Promise<void>((resolve) => { releaseFirst = resolve; });
+    let releaseSecond!: () => void;
+    const secondGate = new Promise<void>((resolve) => { releaseSecond = resolve; });
+    let thirdStarted = false;
+
+    const first = budget.run(3, undefined, async () => firstGate);
+    const second = budget.run(2, undefined, async () => secondGate);
+    const third = budget.run(1, undefined, async () => { thirdStarted = true; });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    expect(budget.snapshot()).toMatchObject({ allocated: 5, peakAllocated: 5, waiting: 1 });
+    expect(thirdStarted).toBe(false);
+    releaseFirst();
+    releaseSecond();
+    await Promise.all([first, second, third]);
+    expect(budget.snapshot()).toMatchObject({ allocated: 0, peakAllocated: 5, waiting: 0 });
+  });
+
+  it("removes an aborted waiter without consuming capacity", async () => {
+    const budget = new ScheduledFetchBudget(5);
+    const release = await budget.acquire(5);
+    const controller = new AbortController();
+    const waiting = budget.acquire(1, controller.signal);
+    controller.abort(new Error("slot stopped"));
+
+    await expect(waiting).rejects.toThrow("slot stopped");
+    expect(budget.snapshot()).toMatchObject({ allocated: 5, waiting: 0 });
+    release();
+    expect(budget.snapshot().allocated).toBe(0);
+  });
+
+  it("keeps measured nested live-fetch concurrency below six", async () => {
+    const budget = new ScheduledFetchBudget(5);
+    let activeFetches = 0;
+    let peakFetches = 0;
+    let markPeakReached!: () => void;
+    const peakReached = new Promise<void>((resolve) => { markPeakReached = resolve; });
+    let releaseFetches!: () => void;
+    const fetchGate = new Promise<void>((resolve) => { releaseFetches = resolve; });
+    const measuredFetch = async () => {
+      activeFetches++;
+      peakFetches = Math.max(peakFetches, activeFetches);
+      if (activeFetches === 5) markPeakReached();
+      try {
+        await fetchGate;
+      } finally {
+        activeFetches--;
+      }
+    };
+    const runNestedFetches = (count: number) => Promise.all(
+      Array.from({ length: count }, () => measuredFetch()),
+    );
+
+    const first = budget.run(3, undefined, () => runNestedFetches(3));
+    const second = budget.run(2, undefined, () => runNestedFetches(2));
+    const queued = budget.run(1, undefined, () => runNestedFetches(1));
+    await peakReached;
+
+    expect(activeFetches).toBe(5);
+    expect(peakFetches).toBe(5);
+    expect(budget.snapshot()).toMatchObject({ allocated: 5, waiting: 1 });
+    releaseFetches();
+    await Promise.all([first, second, queued]);
+    expect(peakFetches).toBe(5);
+    expect(activeFetches).toBe(0);
+  });
+
+  it("releases a failed callback and completes its queued successor", async () => {
+    const budget = new ScheduledFetchBudget(1);
+    const failure = new Error("transport failed");
+    let reject!: (error: Error) => void;
+    const gate = new Promise<never>((_resolve, rejectGate) => { reject = rejectGate; });
+    const running = budget.run(1, undefined, () => gate);
+    const rejected = expect(running).rejects.toBe(failure);
+    const queued = budget.run(1, undefined, async () => "completed");
+    expect(budget.snapshot()).toMatchObject({ allocated: 1, waiting: 1 });
+    reject(failure);
+    await rejected;
+    await expect(queued).resolves.toBe("completed");
+    expect(budget.snapshot()).toMatchObject({ allocated: 0, waiting: 0 });
+  });
+
+  it("ignores a second release without admitting excess work", async () => {
+    const budget = new ScheduledFetchBudget(1);
+    const release = await budget.acquire(1);
+    const next = budget.acquire(1);
+    release();
+    const releaseNext = await next;
+    release();
+    const last = budget.acquire(1);
+    expect(budget.snapshot()).toMatchObject({ allocated: 1, waiting: 1 });
+    releaseNext();
+    (await last)();
+    expect(budget.snapshot().allocated).toBe(0);
+  });
+
+  it("preserves FIFO until aborting a heavy head drains a lighter waiter", async () => {
+    const budget = new ScheduledFetchBudget(3);
+    const release = await budget.acquire(2);
+    const controller = new AbortController();
+    const failure = new Error("head cancelled");
+    const head = budget.acquire(2, controller.signal);
+    const rejected = expect(head).rejects.toBe(failure);
+    const light = budget.acquire(1);
+    expect(budget.snapshot()).toMatchObject({ allocated: 2, waiting: 2 });
+    controller.abort(failure);
+    await rejected;
+    const releaseLight = await light;
+    expect(budget.snapshot()).toMatchObject({ allocated: 3, waiting: 0 });
+    releaseLight();
+    release();
+  });
+
+  it("keeps capacity unchanged for zero and invalid allocations", async () => {
+    const budget = new ScheduledFetchBudget(3);
+    const release = await budget.acquire(3);
+    const before = budget.snapshot();
+    (await budget.acquire(0))();
+    for (const weight of [-1, 0.5, 4, NaN]) {
+      await expect(budget.acquire(weight)).rejects.toThrow();
+      expect(budget.snapshot()).toEqual(before);
+    }
+    release();
   });
 });

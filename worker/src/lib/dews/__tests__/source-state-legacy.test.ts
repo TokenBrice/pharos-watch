@@ -7,6 +7,17 @@ import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 
 afterEach(() => vi.restoreAllMocks());
 
+function stressRow(stablecoinId: string, payload: unknown, band: string, computedAt: number) {
+  return { stablecoin_id: stablecoinId, signals_json: JSON.stringify(payload), band, computed_at: computedAt };
+}
+
+function publishedPointer(publishedAt: number) {
+  return {
+    value: JSON.stringify({ updatedAt: publishedAt, source: "compute-dews", publishStatus: "published" }),
+    updated_at: publishedAt,
+  };
+}
+
 /**
  * Minimal D1 mock that returns a single row from the previous-stress-signals
  * SELECT and empty results elsewhere. Used to verify that legacy flat-shape
@@ -14,12 +25,7 @@ afterEach(() => vi.restoreAllMocks());
  * the new `{ signals, amplifiers }` shape.
  */
 function mockDbWithPrevRows(
-  prevRows: Array<{
-    stablecoin_id: string;
-    signals_json: string;
-    band: string;
-    computed_at: number;
-  }>,
+  prevRows: ReturnType<typeof stressRow>[],
   rankingsCache?: { value: string; updated_at: number },
   blacklistRows: Array<{
     stablecoin: string;
@@ -28,24 +34,10 @@ function mockDbWithPrevRows(
     contract_address: string | null;
     timestamp: number;
   }> = [],
-  latestRows: Array<{
-    stablecoin_id: string;
-    signals_json: string;
-    band: string;
-    computed_at: number;
-  }> = [],
+  latestRows: ReturnType<typeof stressRow>[] = [],
   publishedGeneration: number | null = 1_700_000_000,
 ): D1Database {
-  const pointerRow = publishedGeneration == null
-    ? null
-    : {
-        value: JSON.stringify({
-          updatedAt: publishedGeneration,
-          source: "compute-dews",
-          publishStatus: "published",
-        }),
-        updated_at: publishedGeneration,
-      };
+  const pointerRow = publishedGeneration == null ? null : publishedPointer(publishedGeneration);
   const filterByCutoff = <T extends { computed_at: number }>(rows: T[], binds: unknown[]): T[] => {
     const cutoff = typeof binds[0] === "number" ? binds[0] : null;
     return cutoff == null ? rows : rows.filter((row) => row.computed_at <= cutoff);
@@ -89,26 +81,17 @@ function mockDbWithPrevRows(
 describe("loadDewsSourceState legacy signals_json hydration", () => {
   const nowSec = 1_700_000_000;
 
+  const loadSources = (db: D1Database) =>
+    loadDewsSourceState({ db, nowSec, registerSourceFailure: () => {}, registerMalformedPersistedInput: () => {} });
+
   it("hydrates a legacy flat-shape signals_json row (no amplifiers wrapper)", async () => {
     const legacyPayload = {
       supply: { value: 5, available: true },
       pool: { value: 12, available: true },
     };
-    const db = mockDbWithPrevRows([
-      {
-        stablecoin_id: "usdt-tether",
-        signals_json: JSON.stringify(legacyPayload),
-        band: "CALM",
-        computed_at: nowSec - 600,
-      },
-    ]);
+    const db = mockDbWithPrevRows([stressRow("usdt-tether", legacyPayload, "CALM", nowSec - 600)]);
 
-    const sourceState = await loadDewsSourceState({
-      db,
-      nowSec,
-      registerSourceFailure: () => {},
-      registerMalformedPersistedInput: () => {},
-    });
+    const sourceState = await loadSources(db);
 
     // Legacy rows surface as the flat signals map (no `.signals` wrapper key).
     const prev = sourceState.previousSignals.prevSignals.get("usdt-tether");
@@ -125,21 +108,9 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       },
       amplifiers: { psi: 1, contagion: 1 },
     };
-    const db = mockDbWithPrevRows([
-      {
-        stablecoin_id: "usdt-tether",
-        signals_json: JSON.stringify(newPayload),
-        band: "CALM",
-        computed_at: nowSec - 600,
-      },
-    ]);
+    const db = mockDbWithPrevRows([stressRow("usdt-tether", newPayload, "CALM", nowSec - 600)]);
 
-    const sourceState = await loadDewsSourceState({
-      db,
-      nowSec,
-      registerSourceFailure: () => {},
-      registerMalformedPersistedInput: () => {},
-    });
+    const sourceState = await loadSources(db);
 
     // New rows surface as the unwrapped signals map for back-compat with the
     // existing smoothing read path.
@@ -153,37 +124,24 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
 
   it.each([true, false])("reads a separately clocked reference component beyond the smoothing budget (%s)", async (clocked) => {
     const observedAtSec = nowSec - 4 * 3600;
-    const sourceState = await loadDewsSourceState({
-      db: mockDbWithPrevRows([{ stablecoin_id: "xaut-tether", band: "WATCH", computed_at: nowSec - 3 * 3600,
-        signals_json: JSON.stringify({ signals: { diverg: { value: 65, available: true, currentDivergenceValue: null,
-          referenceCarried: true, ...(clocked ? { referenceDivergence: { value: 42, observedAtSec } } : {}) } } }) }]),
-      nowSec, registerSourceFailure: () => {}, registerMalformedPersistedInput: () => {},
-    });
+    const db = mockDbWithPrevRows([stressRow("xaut-tether", {
+      signals: { diverg: { value: 65, available: true, currentDivergenceValue: null,
+        referenceCarried: true, ...(clocked ? { referenceDivergence: { value: 42, observedAtSec } } : {}) } },
+    }, "WATCH", nowSec - 3 * 3600)]);
+    const sourceState = await loadSources(db);
     expect(sourceState.previousSignals.prevSignals.has("xaut-tether")).toBe(false);
     expect(sourceState.previousSignals.referenceDivergenceById?.get("xaut-tether"))
       .toEqual(clocked ? { value: 42, observedAtSec } : undefined);
   });
 
   it("drops malformed legacy smoothing values instead of hydrating non-finite signals", async () => {
-    const db = mockDbWithPrevRows([
-      {
-        stablecoin_id: "usdt-tether",
-        signals_json: JSON.stringify({
-          supply: { value: 5, available: true },
-          pool: { value: null, available: true },
-          diverg: { value: "100", available: true },
-        }),
-        band: "DANGER",
-        computed_at: nowSec - 600,
-      },
-    ]);
+    const db = mockDbWithPrevRows([stressRow("usdt-tether", {
+      supply: { value: 5, available: true },
+      pool: { value: null, available: true },
+      diverg: { value: "100", available: true },
+    }, "DANGER", nowSec - 600)]);
 
-    const sourceState = await loadDewsSourceState({
-      db,
-      nowSec,
-      registerSourceFailure: () => {},
-      registerMalformedPersistedInput: () => {},
-    });
+    const sourceState = await loadSources(db);
 
     const signals = sourceState.previousSignals.prevSignals.get("usdt-tether")?.signals;
     expect(signals).toEqual({ supply: { value: 5, available: true } });
@@ -216,37 +174,17 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
     const legacyPayload = { signals: { supply: { value: 3, available: true } } };
     const db = mockDbWithPrevRows(
       [
-        {
-          stablecoin_id: "usdt-tether",
-          signals_json: JSON.stringify(legacyPayload),
-          band: "CALM",
-          computed_at: nowSec - 900,
-        },
-        {
-          stablecoin_id: "usdc-circle",
-          signals_json: JSON.stringify(legacyPayload),
-          band: "CALM",
-          computed_at: nowSec - 700,
-        },
+        stressRow("usdt-tether", legacyPayload, "CALM", nowSec - 900),
+        stressRow("usdc-circle", legacyPayload, "CALM", nowSec - 700),
       ],
       undefined,
       [],
       [
-        {
-          stablecoin_id: "usdt-tether",
-          signals_json: JSON.stringify(latestPayload),
-          band: "WARNING",
-          computed_at: nowSec - 300,
-        },
+        stressRow("usdt-tether", latestPayload, "WARNING", nowSec - 300),
       ],
     );
 
-    const sourceState = await loadDewsSourceState({
-      db,
-      nowSec,
-      registerSourceFailure: () => {},
-      registerMalformedPersistedInput: () => {},
-    });
+    const sourceState = await loadSources(db);
 
     expect(sourceState.previousSignals.prevSignals.get("usdt-tether")?.signals.supply).toEqual({ value: 8, available: true });
     expect(sourceState.previousSignals.prevSignals.get("usdc-circle")?.signals.supply).toEqual({ value: 3, available: true });
@@ -258,32 +196,17 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
     const legacyPayload = { signals: { supply: { value: 3, available: true } } };
     const db = mockDbWithPrevRows(
       [
-        {
-          stablecoin_id: "usdt-tether",
-          signals_json: JSON.stringify(legacyPayload),
-          band: "CALM",
-          computed_at: publishedAt,
-        },
+        stressRow("usdt-tether", legacyPayload, "CALM", publishedAt),
       ],
       undefined,
       [],
       [
-        {
-          stablecoin_id: "usdt-tether",
-          signals_json: JSON.stringify(latestPayload),
-          band: "WARNING",
-          computed_at: publishedAt + 300,
-        },
+        stressRow("usdt-tether", latestPayload, "WARNING", publishedAt + 300),
       ],
       publishedAt,
     );
 
-    const sourceState = await loadDewsSourceState({
-      db,
-      nowSec,
-      registerSourceFailure: () => {},
-      registerMalformedPersistedInput: () => {},
-    });
+    const sourceState = await loadSources(db);
 
     expect(sourceState.previousSignals.prevSignals.get("usdt-tether")?.signals.supply).toEqual({ value: 3, available: true });
   });
@@ -371,12 +294,7 @@ describe("loadDewsSourceState legacy signals_json hydration", () => {
       },
     ]);
 
-    const sourceState = await loadDewsSourceState({
-      db,
-      nowSec,
-      registerSourceFailure: () => {},
-      registerMalformedPersistedInput: () => {},
-    });
+    const sourceState = await loadSources(db);
 
     expect(sourceState.blacklist.blacklistCounts.get("xusd-straitsx")).toEqual({ count24h: 1, count7d: 1 });
     expect(sourceState.blacklist.blacklistCounts.has("XUSD")).toBe(false);

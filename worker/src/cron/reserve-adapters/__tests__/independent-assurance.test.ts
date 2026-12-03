@@ -905,7 +905,7 @@ const agoraProfile = AGORA_INDEPENDENT_ASSURANCE_PROFILE;
 const prepareAgora = async (html: string) =>
   (await agoraProfile.prepareIndexHtml!(html, new AbortController().signal)) as string;
 const agoraSignedReport = agoraManifest.reportUrl.replace("files.buildwithfern.com", "fdr-prod-docs-files-public.s3.us-east-1.amazonaws.com") + "?X-Amz-Signature=abcd";
-const agoraFixture = "agora-transparency-2026-09-30-august.html";
+const agoraFixture = "agora-transparency-2026-09-30-august.html.gz";
 const agoraFern = `/_fern-files${new URL(agoraManifest.reportUrl).pathname}`;
 const agoraAnchor = (href: string) => `<a href="${href}">2026 Sep - Agora Dollar Reserve Report</a>`;
 // The live index rotated to the September examination and dropped the August
@@ -944,7 +944,7 @@ describe("Agora reviewed September examination", () => {
   });
 
   it("fails closed on the frozen July index because the September reviewed link is missing", async () => {
-    await expect(prepareAgora(indexFixture("agora-transparency-2026-09-30.html")))
+    await expect(prepareAgora(indexFixture("agora-transparency-2026-09-30.html.gz")))
       .rejects.toThrow("reviewed report link missing or ambiguous");
   });
 

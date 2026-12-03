@@ -47,7 +47,7 @@ function harness() {
   const stderr = { write: vi.fn<(chunk: string) => unknown>() };
   const runCommandImpl = vi.fn(async (command: { cmd: string }) => commandResult(command.cmd));
   const runSecrets = vi.fn(async () => ({ ok: true, exitCode: 0, summary: "Trusted security clean." }));
-  const selectPlanTestFiles = vi.fn(() => ["scripts/__tests__/runtime-guard.test.ts"]);
+  const selectPlanTestFiles = vi.fn(() => ["scripts/__tests__/command-runner.test.ts"]);
   const options: RunPrChecksOptions = {
     repoRoot,
     now: () => 0, stdout, stderr, runCommandImpl,
@@ -356,7 +356,7 @@ describe("readiness execution", () => {
     expect(output).toContain(headSha);
     expect(output).toContain("npm run check:test-corpus-budget");
     expect(output).toContain("npm run test:pr");
-    expect(output).toContain("runtime-guard.test.ts");
+    expect(output).toContain("command-runner.test.ts");
     expect(output).toContain("CI partitions");
     expect(h.receipt.outcome).toBe("incomplete");
     expect(h.receipt.leaves.filter((leaf) => leaf.status !== "not-selected").every((leaf) => leaf.status === "skipped")).toBe(true);

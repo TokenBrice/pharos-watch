@@ -1,11 +1,24 @@
 // @vitest-environment jsdom
 
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor, cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { useWatchlist, WATCHLIST_STORAGE_KEY } from "@/hooks/use-watchlist";
 import { usePinnedStablecoins } from "@/hooks/use-pinned-stablecoins";
 import { MAX_PINNED_STABLECOINS, PINNED_STABLECOINS_STORAGE_KEY } from "@/lib/pinned-stablecoins";
 import { CLIENT_ACTIVE_IDS } from "@shared/lib/stablecoins/client-registry";
+import { useCommandPaletteHistory } from "@/hooks/use-command-palette-history";
+import { usePortfolio } from "../use-portfolio";
+import { createElement } from "react";
+import { hydrateRoot } from "react-dom/client";
+import { renderToString } from "react-dom/server";
+import { ALL_COLUMNS } from "@/lib/column-visibility";
+import {
+  DEFAULT_VISIBLE_COLUMNS,
+  MOBILE_DEFAULT_COLUMNS,
+  normalizeVisibleColumns,
+  usePreference,
+} from "@/hooks/use-preferences";
+import { useShowWorkMode } from "@/hooks/use-show-work-mode";
 
 const LEGACY_PINNED_STORAGE_KEY = "pharos-pinned-stablecoins";
 const LEGACY_YIELD_STORAGE_KEY = "pharos:yield-watchlist:v1";
@@ -197,5 +210,370 @@ describe("usePinnedStablecoins", () => {
 
     act(() => workspace.result.current.add(hiddenId));
     expect(pins.result.current.isPinned(hiddenId)).toBe(true);
+  });
+});
+
+const STORAGE_KEY = "pharos-command-palette-history";
+const NOW = 1_750_000_000_000;
+const HISTORY_RETENTION_MS = 7 * 24 * 60 * 60 * 1000;
+
+function makeStoredItem(id: string, timestamp: number) {
+  return { id, type: "stablecoin", label: id.toUpperCase(), href: `/stablecoin/${id}/`, timestamp };
+}
+
+describe("useCommandPaletteHistory", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("keeps the same snapshot reference across rerenders when storage is unchanged", () => {
+    const { result, rerender } = renderHook(() => useCommandPaletteHistory());
+    const initialHistory = result.current.history;
+
+    rerender();
+
+    expect(result.current.history).toBe(initialHistory);
+  });
+
+  it("writes and clears recent history through the localStorage-backed store", () => {
+    const { result } = renderHook(() => useCommandPaletteHistory());
+
+    act(() => {
+      result.current.addToHistory(
+        "usdt-tether",
+        "stablecoin",
+        "Tether",
+        "USDT",
+        "/stablecoin/usdt-tether/",
+      );
+    });
+
+    expect(result.current.history).toHaveLength(1);
+    expect(result.current.history[0]).toMatchObject({
+      id: "usdt-tether",
+      type: "stablecoin",
+      label: "Tether",
+      sublabel: "USDT",
+      href: "/stablecoin/usdt-tether/",
+    });
+
+    act(() => {
+      result.current.clearHistory();
+    });
+
+    expect(result.current.history).toEqual([]);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBeNull();
+  });
+
+  it("ignores malformed items inside a valid history array", () => {
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify([
+        null,
+        { id: "missing-fields" },
+        {
+          id: "usdc-usd-coin",
+          type: "stablecoin",
+          label: "USD Coin",
+          sublabel: "USDC",
+          href: "/stablecoin/usdc-usd-coin/",
+          timestamp: Date.now(),
+        },
+      ]),
+    );
+
+    const { result } = renderHook(() => useCommandPaletteHistory());
+
+    expect(result.current.history).toHaveLength(1);
+    expect(result.current.history[0]).toMatchObject({
+      id: "usdc-usd-coin",
+      type: "stablecoin",
+      label: "USD Coin",
+      sublabel: "USDC",
+      href: "/stablecoin/usdc-usd-coin/",
+    });
+  });
+
+  it("drops stored history at or before the seven-day cutoff but keeps fresher records", () => {
+    vi.useFakeTimers({ now: NOW });
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([
+      makeStoredItem("stale", NOW - HISTORY_RETENTION_MS - 1_000),
+      makeStoredItem("at-cutoff", NOW - HISTORY_RETENTION_MS),
+      makeStoredItem("fresh", NOW - HISTORY_RETENTION_MS + 1_000),
+    ]));
+
+    const { result } = renderHook(() => useCommandPaletteHistory());
+
+    expect(result.current.history.map((item) => item.id)).toEqual(["fresh"]);
+  });
+
+  it("orders history newest-first and evicts entries beyond five", () => {
+    vi.useFakeTimers({ now: NOW });
+    const { result } = renderHook(() => useCommandPaletteHistory());
+
+    for (const id of ["one", "two", "three", "four", "five", "six"]) {
+      act(() => {
+        vi.advanceTimersByTime(60_000);
+        result.current.addToHistory(id, "stablecoin", id.toUpperCase(), undefined, `/stablecoin/${id}/`);
+      });
+    }
+
+    expect(result.current.history).toHaveLength(5);
+    expect(result.current.history.map((item) => item.id)).toEqual(["six", "five", "four", "three", "two"]);
+    for (let i = 1; i < result.current.history.length; i++) {
+      expect(result.current.history[i].timestamp).toBeLessThan(result.current.history[i - 1].timestamp);
+    }
+  });
+
+  it.each(["rerender", "remount", "write"])("expires admitted history on %s with a stable snapshot", (boundary) => {
+    vi.useFakeTimers({ now: NOW });
+    window.localStorage.setItem(STORAGE_KEY, JSON.stringify([
+      makeStoredItem("fresh", NOW),
+      makeStoredItem("expiring", NOW - HISTORY_RETENTION_MS + 1_000),
+    ]));
+    let hook = renderHook(() => useCommandPaletteHistory());
+    expect(hook.result.current.history.map((item) => item.id)).toEqual(["fresh", "expiring"]);
+
+    act(() => vi.advanceTimersByTime(1_000));
+    if (boundary === "remount") {
+      hook.unmount();
+      hook = renderHook(() => useCommandPaletteHistory());
+    } else if (boundary === "write") {
+      act(() => hook.result.current.addToHistory("fresh", "stablecoin", "FRESH", undefined, "/stablecoin/fresh/"));
+    } else {
+      hook.rerender();
+    }
+
+    expect(hook.result.current.history.map((item) => item.id)).toEqual(["fresh"]);
+    const retained = hook.result.current.history;
+    hook.rerender();
+    expect(hook.result.current.history).toBe(retained);
+  });
+
+});
+
+describe("Portfolio storage", () => {
+  const STORAGE_KEY = "pharos:portfolio";
+
+  describe("usePortfolio", () => {
+    beforeEach(() => {
+      window.localStorage.clear();
+      window.history.replaceState(null, "", "/portfolio/");
+    });
+
+    it("normalizes stored holdings and writes the migrated state back", () => {
+      window.localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify([
+          { coinId: "usdc-circle", amount: 0 },
+          { coinId: "usdt-tether", amount: -1 },
+          { coinId: "1", amount: 2 },
+          { coinId: "not-a-coin", amount: 5 },
+        ]),
+      );
+
+      const { result } = renderHook(() => usePortfolio());
+
+      expect(result.current.holdings).toEqual([
+        { coinId: "usdc-circle", amount: 0 },
+      ]);
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(result.current.holdings);
+    });
+
+    it("ignores invalid programmatic amounts", () => {
+      const { result } = renderHook(() => usePortfolio());
+
+      act(() => {
+        result.current.addCoin("usdc-circle", 10);
+        result.current.setAmount("usdc-circle", Infinity);
+      });
+
+      expect(result.current.holdings).toEqual([{ coinId: "usdc-circle", amount: 10 }]);
+      expect(result.current.totalUsd).toBe(10);
+    });
+
+    it("persists clearAll for local storage portfolios", async () => {
+      const { result } = renderHook(() => usePortfolio());
+
+      act(() => {
+        result.current.addCoin("usdc-circle", 10);
+        result.current.clearAll();
+      });
+
+      await waitFor(() => {
+        expect(window.localStorage.getItem(STORAGE_KEY)).toBe("[]");
+      });
+    });
+
+    it("does not persist URL-sourced holdings to storage", () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([{ coinId: "usdt-tether", amount: 50 }]));
+      window.history.replaceState(null, "", "/portfolio/?p=usdc-circle:0");
+
+      const { result } = renderHook(() => usePortfolio());
+
+      expect(result.current.isFromUrl).toBe(true);
+      expect(result.current.holdings).toEqual([{ coinId: "usdc-circle", amount: 0 }]);
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([
+        { coinId: "usdt-tether", amount: 50 },
+      ]);
+    });
+
+    it("seeds URL-sourced holdings from a router-supplied param without reading the location bar", () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([{ coinId: "usdt-tether", amount: 50 }]));
+      // location bar is bare ("/portfolio/"); the param arrives from the caller.
+      const { result } = renderHook(() => usePortfolio("usdc-circle:0"));
+
+      expect(result.current.isFromUrl).toBe(true);
+      expect(result.current.holdings).toEqual([{ coinId: "usdc-circle", amount: 0 }]);
+    });
+
+    it("ignores ?p= and ?coins= URL params when ignoreUrl is true and waits for urlReady", () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([{ coinId: "usde-ethena", amount: 500 }]));
+      window.history.replaceState(null, "", "/pharoswatchbot/?coins=usdc-circle&p=usdt-tether:100");
+
+      const { result, rerender } = renderHook(
+        ({ ready }: { ready: boolean }) => usePortfolio(null, ready, { ignoreUrl: true }),
+        { initialProps: { ready: false } },
+      );
+
+      expect(result.current.initialized).toBe(false);
+      expect(result.current.holdings).toEqual([]);
+
+      rerender({ ready: true });
+      expect(result.current.initialized).toBe(true);
+      expect(result.current.isFromUrl).toBe(false);
+      expect(result.current.holdings).toEqual([{ coinId: "usde-ethena", amount: 500 }]);
+    });
+
+    it("strips ?coins= from shareUrl() after removing or clearing handoff holdings", () => {
+      window.history.replaceState(null, "", "/portfolio/?coins=usdc-circle,usdt-tether");
+      const { result } = renderHook(() => usePortfolio());
+
+      expect(result.current.holdings).toEqual([
+        { coinId: "usdc-circle", amount: 0 },
+        { coinId: "usdt-tether", amount: 0 },
+      ]);
+
+      act(() => {
+        result.current.removeCoin("usdc-circle");
+      });
+      const afterRemove = new URL(result.current.shareUrl());
+      expect(afterRemove.searchParams.has("coins")).toBe(false);
+      expect(afterRemove.searchParams.get("p")).toBe("usdt-tether:0");
+
+      act(() => {
+        result.current.clearAll();
+      });
+      const afterClear = new URL(result.current.shareUrl());
+      expect(afterClear.searchParams.has("coins")).toBe(false);
+      expect(afterClear.searchParams.has("p")).toBe(false);
+    });
+  });
+});
+
+function renderToStringWithoutWindow(element: React.ReactElement): string {
+  const originalWindow = globalThis.window;
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: undefined,
+  });
+  try {
+    return renderToString(element);
+  } finally {
+    Object.defineProperty(globalThis, "window", {
+      configurable: true,
+      value: originalWindow,
+    });
+  }
+}
+
+describe("normalizeVisibleColumns", () => {
+  it("uses the table's Blacklist and Mint Score labels in the column picker", () => {
+    expect(ALL_COLUMNS.filter((column) => ["blacklistable", "mintAuthority", "mcap"].includes(column.id)))
+      .toEqual([
+        { id: "mcap", label: "Market cap" },
+        { id: "blacklistable", label: "Blacklist", hiddenMobile: true },
+        { id: "mintAuthority", label: "Mint Score", hiddenMobile: true },
+      ]);
+  });
+
+  it("keeps locked columns, drops invalid values, and de-duplicates by canonical order", () => {
+    expect(
+      normalizeVisibleColumns(["flags", "bogus", "mcap", "rank", "flags"], DEFAULT_VISIBLE_COLUMNS),
+    ).toEqual(["rank", "name", "mcap", "flags"]);
+  });
+});
+
+describe("usePreference", () => {
+  function PreferenceProbe({ storageKey }: { storageKey: string }) {
+    const [columns] = usePreference(storageKey, MOBILE_DEFAULT_COLUMNS, {
+      decode: (raw) => normalizeVisibleColumns(raw, MOBILE_DEFAULT_COLUMNS),
+    });
+    return createElement("div", null, columns.join(","));
+  }
+
+  it("hydrates from default markup before applying persisted localStorage state", async () => {
+    const storageKey = "pharos-table-columns-hydration";
+    localStorage.setItem(storageKey, JSON.stringify(["mcap", "bogus", "flags"]));
+
+    const element = createElement(PreferenceProbe, { storageKey });
+    const serverHtml = renderToStringWithoutWindow(element);
+    expect(serverHtml).toContain(MOBILE_DEFAULT_COLUMNS.join(","));
+
+    const container = document.createElement("div");
+    container.innerHTML = serverHtml;
+    const recoverableErrors: unknown[] = [];
+    const root = hydrateRoot(container, element, {
+      onRecoverableError: (error) => recoverableErrors.push(error),
+    });
+
+    await waitFor(() => {
+      expect(container.textContent).toBe("rank,name,mcap,flags");
+    });
+    expect(recoverableErrors).toEqual([]);
+
+    root.unmount();
+  });
+});
+
+describe("useShowWorkMode", () => {
+  const STORAGE_KEY = "pharos.show-work";
+
+  function setUrl(path: string) {
+    window.history.replaceState(null, "", path);
+  }
+
+  let originalUrl: string;
+  let originalState: unknown;
+
+  beforeEach(() => {
+    originalUrl = window.location.href;
+    originalState = window.history.state;
+    window.localStorage.clear();
+    setUrl("/methodology/");
+  });
+
+  afterEach(() => {
+    cleanup();
+    window.localStorage.clear();
+    window.history.replaceState(originalState, "", originalUrl);
+  });
+
+  it("lets localStorage override a URL initializer", () => {
+    window.localStorage.setItem(STORAGE_KEY, "false");
+    setUrl("/methodology/?show-work=1");
+
+    const { result } = renderHook(() => useShowWorkMode());
+
+    expect(result.current.enabled).toBe(false);
+
+    act(() => result.current.enable());
+
+    expect(result.current.enabled).toBe(true);
+    expect(window.localStorage.getItem(STORAGE_KEY)).toBe("true");
   });
 });

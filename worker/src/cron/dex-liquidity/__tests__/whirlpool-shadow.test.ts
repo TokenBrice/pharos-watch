@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { DatabaseSync } from "node:sqlite";
 import type * as SolanaModule from "../../../lib/chain-observation";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { getDexExecutionCapabilityRegistration, isDexExecutionProfileAdmittedForScoring } from "@shared/lib/p4-exit-route-capability-policy";
 import fixture from "./fixtures/whirlpool-slot-449058549.json";
 import raydiumFixture from "./fixtures/raydium-slot-449058549.json";
@@ -23,7 +24,10 @@ const fixtures = createLatestSchemaFixtureTracker();
 const batch = vi.mocked(fetchSolanaAccountBatch);
 const poolId = `solana:${fixture.poolAddress}`;
 const mint = () => { const data = new Uint8Array(82); data[44] = 6; data[45] = 1; return { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", data }; };
-const accounts = new Map<string, SolanaAccount>(Object.entries(fixture.accounts).map(([key, account]) => [key, { owner: account.owner, data: Uint8Array.from(Buffer.from(account.data[0], "base64")) }]));
+const accounts = new Map<string, SolanaAccount>(Object.entries(fixture.accounts).map(([key, account]) => {
+  const [base64] = restoreSolanaAccountDataTuple([account.data[0], account.data[1]]);
+  return [key, { owner: account.owner, data: Uint8Array.from(Buffer.from(base64, "base64")) }];
+}));
 const fixturePool = decodeWhirlpool(accounts.get(fixture.poolAddress)!.data, fixture.slot);
 
 beforeEach(() => { batch.mockReset(); });
@@ -202,7 +206,10 @@ describe("Orca native shadow producer", () => {
     const { db, sqlite } = fixtures.open(); seed(sqlite);
     sqlite.prepare("UPDATE dex_liquidity SET stablecoin_id = 'jupusd-jupiter', top_pools_json = ? WHERE stablecoin_id = 'usx-solstice'")
       .run(JSON.stringify([{ poolId: `solana:${raydiumFixture.poolAddress}`, project: "raydium", poolType: "raydium-clmm", chain: "Solana", tvlUsd: 16000000 }]));
-    const rayAccounts = new Map(Object.entries(raydiumFixture.accounts).map(([address, account]) => [address, { owner: account.owner, data: Uint8Array.from(Buffer.from(account.data[0], "base64")) }]));
+    const rayAccounts = new Map(Object.entries(raydiumFixture.accounts).map(([address, account]) => {
+      const [base64] = restoreSolanaAccountDataTuple([account.data[0], account.data[1]]);
+      return [address, { owner: account.owner, data: Uint8Array.from(Buffer.from(base64, "base64")) }];
+    }));
     batch.mockImplementation(async (addresses) => ({ slot: raydiumFixture.slot, accounts: new Map(addresses.map((address) => [address, rayAccounts.get(address) ?? null])) }));
     const captures: SolanaDexBankCapture[] = [];
     const result = await collectRaydiumShadowQuotes({ db, onBankCapture: (capture) => { captures.push(capture); } });
@@ -226,7 +233,7 @@ describe("Orca native shadow producer", () => {
     const capture = pinned.snapshots.find((snapshot) => snapshot.symbol === "USX / USDC")!;
     const { db, sqlite } = fixtures.open(); seed(sqlite);
     sqlite.prepare("UPDATE dex_liquidity SET stablecoin_id = 'usdc-circle' WHERE stablecoin_id = 'usx-solstice'").run();
-    const raw = z.record(z.string(), z.object({ owner: z.string(), data: z.array(z.string()) })).parse(capture.accounts);
+    const raw = z.record(z.string(), z.object({ owner: z.string(), data: z.tuple([z.string(), z.string()]).transform(restoreSolanaAccountDataTuple) })).parse(capture.accounts);
     batch.mockImplementation(async (addresses) => ({
       slot: capture.slot,
       accounts: new Map(addresses.map((address) => {

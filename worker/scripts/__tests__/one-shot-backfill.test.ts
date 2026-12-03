@@ -19,6 +19,23 @@ function envelope(results: unknown[] = [], changes = 0): string {
   return JSON.stringify([{ success: true, results, meta: { changes, duration: 0 } }]);
 }
 
+function unusedClient() {
+  return { queryRaw: vi.fn(), executeStatementsRaw: vi.fn() };
+}
+
+function expectNoD1Calls(client: ReturnType<typeof unusedClient>) {
+  expect(client.queryRaw).not.toHaveBeenCalled();
+  expect(client.executeStatementsRaw).not.toHaveBeenCalled();
+}
+
+function commandReceipt(changes: number, duration = 0) {
+  return { success: true, results: [{ __pharos_changes: changes }], meta: { duration } };
+}
+
+function commandEnvelope(changes: number, duration = 0) {
+  return JSON.stringify([{ success: true, results: [], meta: { duration } }, commandReceipt(changes)]);
+}
+
 describe("one-shot backfill operator lane", () => {
   it("removes every migrated job from HTTP routing and the admin action catalog", () => {
     expect(ONE_SHOT_BACKFILL_JOBS).toHaveLength(13);
@@ -32,7 +49,7 @@ describe("one-shot backfill operator lane", () => {
   });
 
   it("prints help and rejects unsafe/unknown invocations before any D1 access", async () => {
-    const client = { queryRaw: vi.fn(), executeStatementsRaw: vi.fn() };
+    const client = unusedClient();
     const write = vi.fn();
     await runOneShotBackfillCli(["--help"], { client, write });
     expect(write.mock.calls[0]![0]).toContain("default remote");
@@ -41,15 +58,14 @@ describe("one-shot backfill operator lane", () => {
       ["bootstrap-jltxx-reserves", "--execute"], ["backfill-depegs", "--execute", "--bogus"]]) {
       await expect(runOneShotBackfillCli(args, { client, write })).rejects.toThrow();
     }
-    expect(client.queryRaw).not.toHaveBeenCalled();
-    expect(client.executeStatementsRaw).not.toHaveBeenCalled();
+    expectNoD1Calls(client);
   });
 
   it("registers the supply preview without execute and passes a read-only intent", async () => {
     const handler = vi.spyOn(supplyBackfill, "handleBackfillSupplyHistoryTrusted").mockImplementationOnce(async ({ url }) =>
       Response.json({ dryRun: url.searchParams.get("dry-run") === "true" }));
     const write = vi.fn();
-    const client = { queryRaw: vi.fn(), executeStatementsRaw: vi.fn() };
+    const client = unusedClient();
     await runOneShotBackfillCli(["backfill-supply-history", "--query", "dry-run=true"], { client, write, env: {} });
     expect(handler).toHaveBeenCalledOnce();
     expect(write).toHaveBeenCalledWith('{"dryRun":true}\n');
@@ -89,7 +105,7 @@ describe("one-shot backfill operator lane", () => {
   });
 
   it("requires explicit availability consent for each atomic job before any D1 access", async () => {
-    const client = { queryRaw: vi.fn(), executeStatementsRaw: vi.fn() };
+    const client = unusedClient();
     for (const job of ATOMIC_IMPORT_BACKFILL_JOBS) {
       await expect(runOneShotBackfillCli([job, "--execute"], { client })).rejects.toThrow("--allow-atomic-import");
     }
@@ -99,13 +115,12 @@ describe("one-shot backfill operator lane", () => {
     ]) {
       await expect(runOneShotBackfillCli(argv, { client })).rejects.toThrow("only supported");
     }
-    expect(client.queryRaw).not.toHaveBeenCalled();
-    expect(client.executeStatementsRaw).not.toHaveBeenCalled();
+    expectNoD1Calls(client);
   });
 
   it.each(["backfill-supply-history", "backfill-depegs", "backfill-cg-prices", "backfill-yield-history"])(
     "preserves the exact existing out-of-range no-op response bytes for %s", async (job) => {
-      const client = { queryRaw: vi.fn(), executeStatementsRaw: vi.fn() };
+      const client = unusedClient();
       const write = vi.fn();
       await runOneShotBackfillCli([job, "--execute", ...(job === "backfill-depegs" ? ["--allow-atomic-import"] : []),
         "--query", "batch=999999"], { client, write, env: {} });
@@ -124,14 +139,13 @@ describe("one-shot backfill operator lane", () => {
 
   it("refuses the unsupported Tron ingestion job without provider credentials or D1 access", async () => {
     const write = vi.fn();
-    const client = { queryRaw: vi.fn(), executeStatementsRaw: vi.fn() };
+    const client = unusedClient();
     await expect(runOneShotBackfillCli([
       "backfill-mint-burn", "--execute", "--allow-atomic-import",
       "--query", `configKey=tron-${TRON_USDT}`,
     ], { client, write, env: {} })).rejects.toThrow("failed with status 400");
     expect(write).toHaveBeenCalledWith('{"error":"mint-burn-operator-chain-unsupported: tron"}\n');
-    expect(client.queryRaw).not.toHaveBeenCalled();
-    expect(client.executeStatementsRaw).not.toHaveBeenCalled();
+    expectNoD1Calls(client);
   });
 
   it("surfaces uncertain import receipts even if an algorithm catches the transport error", async () => {
@@ -161,10 +175,7 @@ describe("remote D1 backfill statements", () => {
     const sql = "UPDATE `has``?;RETURNING` SET `value``?` = ?1 WHERE `key``?` = ?2";
     const rendered = "UPDATE `has``?;RETURNING` SET `value``?` = 'bound' WHERE `key``?` = 7";
     expect(bindBackfillSql(sql, ["bound", 7])).toBe(rendered);
-    const client = { queryRaw: vi.fn(() => JSON.stringify([
-      { success: true, results: [], meta: { duration: 0 } },
-      { success: true, results: [{ __pharos_changes: 1 }], meta: { duration: 0 } },
-    ])) };
+    const client = { queryRaw: vi.fn(() => commandEnvelope(1)) };
     const result = await createBackfillDatabase(client).prepare(sql).bind("bound", 7).run();
     expect(result.meta.changes).toBe(1);
     expect(client.queryRaw).toHaveBeenCalledWith(`${rendered}\n; SELECT changes() AS __pharos_changes;`);
@@ -225,9 +236,8 @@ describe("remote D1 backfill statements", () => {
     };
     const client = {
       queryRaw: vi.fn<(sql: string) => string>()
-        .mockReturnValueOnce(JSON.stringify([remote, { success: true, results: [{ __pharos_changes: 7 }], meta: { duration: 0.02 } }]))
-        .mockReturnValueOnce(JSON.stringify([{ success: true, results: [], meta: { duration: 1 } },
-          { success: true, results: [{ __pharos_changes: 0 }], meta: { duration: 0 } }])),
+        .mockReturnValueOnce(JSON.stringify([remote, commandReceipt(7, 0.02)]))
+        .mockReturnValueOnce(commandEnvelope(0, 1)),
       executeStatementsRaw: vi.fn(),
     };
     const db = createBackfillDatabase(client);
@@ -242,10 +252,7 @@ describe("remote D1 backfill statements", () => {
   });
 
   it("ignores quoted/commented keywords but rejects mixed reads, actual RETURNING and multiple writes before effects", async () => {
-    const client = { queryRaw: vi.fn((_sql: string) => JSON.stringify([
-      { success: true, results: [], meta: { duration: 0 } },
-      { success: true, results: [{ __pharos_changes: 1 }], meta: { duration: 0 } },
-    ])), executeStatementsRaw: vi.fn() };
+    const client = { queryRaw: vi.fn((_sql: string) => commandEnvelope(1)), executeStatementsRaw: vi.fn() };
     const db = createBackfillDatabase(client);
     await db.prepare("/* SELECT RETURNING */ INSERT INTO cache (key,value,updated_at) VALUES ('x','RETURNING',1); -- RETURNING").run();
     expect(client.queryRaw).toHaveBeenCalledTimes(1);
@@ -254,8 +261,7 @@ describe("remote D1 backfill statements", () => {
       "DELETE FROM cache; INSERT INTO cache (key,value,updated_at) VALUES ('x','x',1)"]) {
       await expect(db.batch([db.prepare(sql)])).rejects.toThrow("nonreturning-writes");
     }
-    expect(client.queryRaw).not.toHaveBeenCalled();
-    expect(client.executeStatementsRaw).not.toHaveBeenCalled();
+    expectNoD1Calls(client);
   });
 
   it("supports TAPE-style read-only batches through ordered command envelopes without importing", async () => {
@@ -310,8 +316,7 @@ describe("remote D1 backfill statements", () => {
 
   it("stops command batches on failure without pretending previous writes rolled back", async () => {
     const client = { queryRaw: vi.fn<(sql: string) => string>()
-      .mockReturnValueOnce(JSON.stringify([{ success: true, results: [], meta: { duration: 0 } },
-        { success: true, results: [{ __pharos_changes: 1 }], meta: { duration: 0 } }]))
+      .mockReturnValueOnce(commandEnvelope(1))
       .mockImplementationOnce(() => { throw new Error("second write failed"); }) };
     const db = createBackfillDatabase(client);
     await expect(db.batch([db.prepare("DELETE FROM cache WHERE key='first'"),
@@ -335,7 +340,7 @@ describe("remote D1 backfill statements", () => {
     client.queryRaw.mockReturnValueOnce(JSON.stringify({ result: [receipt, receipt] }));
     await expect(db.prepare("SELECT 1").all()).rejects.toThrow("backfill-d1-envelope-invalid");
     client.queryRaw.mockReturnValueOnce(JSON.stringify({ result: [
-      receipt, { success: true, results: [{ __pharos_changes: -1 }], meta: { duration: 1 } },
+      receipt, commandReceipt(-1, 1),
     ] }));
     await expect(db.prepare("DELETE FROM cache").run()).rejects.toThrow("backfill-d1-receipt-invalid");
     client.queryRaw.mockReturnValueOnce(JSON.stringify({ result: [receipt, { success: false, results: [] }] }));

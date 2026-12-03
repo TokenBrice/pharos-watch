@@ -5,6 +5,20 @@ import { createDwellirNativeCapability } from "../dwellir-native";
 import type { RateLimitedFetch } from "../evm-logs";
 import { TronJsonRpcReader } from "../tron-jsonrpc";
 import * as providerBudget from "../rpc-provider-budget";
+import { blacklistAddressSpellings, normalizeTronAddress, tronBase58ToHex, tronHexAddressToBase58 } from "../tron-address";
+import usdtTetherCoin from "@shared/data/stablecoins/coins/usdt-tether.json";
+import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
+import type { IssuerNativeLiabilityScope } from "@shared/types/live-reserve-adapter-declarations";
+import { buildChainRpcs } from "../chain-registry";
+import {
+  fetchEvmCallHexAtBlock, fetchEvmCodeStatusAtBlock, fetchEvmMulticall3Aggregate3AtBlock,
+  fetchEvmRpcBatch, fetchEvmRpcBatchDetailed, fetchEvmStorageAtBlock, fetchJsonRpcHexAtUrl,
+} from "../evm-rpc";
+import { transferMaterialityObserverResolvesRpc } from "../safety-score-v9/transfer-materiality-observer";
+import { pinnedBlockPlan } from "../../cron/reserve-adapters/evm-observation-plan";
+import { fetchTronErc20TotalSupply } from "../../cron/reserve-adapters/onchain";
+import { aggregateScopedLiabilitySupply, evaluateLiabilityCoverage } from "../../cron/reserve-adapters/multichain-supply";
+import { runPinnedBlockCapture } from "../../cron/dex-liquidity/evm-capture-helpers";
 
 const ADDRESS = "0xa614f803b6fd780986a42c78ec9c7f77e6ded13c";
 const TOPIC = "0x42e160154868087d6bfdc0ca23d96a1c1cfa32f1b72ba9ba27b69b98a0d819dc";
@@ -72,9 +86,9 @@ function harness(options: {
   return { reader, budget, controller, fetcher, ranges };
 }
 
-afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
-
 describe("Tron JSON-RPC contiguous log coverage", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
   it("reuses the validated head and charges only the supplied config budget", async () => {
     const { reader, budget } = harness();
     await reader.getSolidHead();
@@ -221,6 +235,8 @@ describe("Tron JSON-RPC contiguous log coverage", () => {
 });
 
 describe("Tron JSON-RPC transport and head evidence", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
   it.each(["too many requests", "limit exceeded", "rate limit exceeded", "range rejected: request rate limit exceeded", "unavailable", ""])(
     "falls back without splitting a -32005 provider error: %s", async (message) => {
       const { reader, budget, ranges } = harness({ gridAllowed: true, respond: (url, request) =>
@@ -473,6 +489,8 @@ describe("Tron JSON-RPC transport and head evidence", () => {
 });
 
 describe("Tron transaction-local event identities", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
   it.each([true, false])("streams full block context over128KiB with native=%s", async (native) => {
     const context = Array.from({ length: 400 }, (_, index) => log(2, index));
     const { reader } = harness({ native, gridAllowed: !native, head: 3, logs: () => context });
@@ -526,5 +544,154 @@ describe("Tron transaction-local event identities", () => {
     const { reader, ranges } = harness({ head: 3 });
     await expect(reader.getTransactionLogIndices(4)).rejects.toThrow("tron-rpc-above-solid-head");
     expect(ranges).toEqual([]);
+  });
+});
+
+describe("tron-address", () => {
+  it.each(["0x2004662f694f30fd269e4cccba222654b5f0538b", "412004662f694f30fd269e4cccba222654b5f0538b", "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa"])(
+    "joins equivalent historical spellings without case-folding Base58: %s", async (address) => {
+      expect(await blacklistAddressSpellings("tron", address)).toEqual([
+        "0x2004662f694f30fd269e4cccba222654b5f0538b", "412004662f694f30fd269e4cccba222654b5f0538b", "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa",
+      ]);
+    },
+  );
+
+  it("encodes Tron hex addresses to base58", async () => {
+    await expect(tronHexAddressToBase58("0x2004662f694f30fd269e4cccba222654b5f0538b")).resolves.toBe(
+      "TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa",
+    );
+  });
+
+  it("decodes Tron base58 addresses to normalized hex", async () => {
+    await expect(tronBase58ToHex("TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa")).resolves.toBe(
+      "0x2004662f694f30fd269e4cccba222654b5f0538b",
+    );
+  });
+
+  it("rejects invalid Base58 alphabets and altered checksums", async () => {
+    await expect(tronBase58ToHex("TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2A0")).resolves.toBeNull();
+    await expect(tronBase58ToHex("TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Ab")).resolves.toBeNull();
+  });
+
+  it("rejects valid-checksum payloads with the wrong network or length", async () => {
+    // Independently Base58Check-encoded: 0x42 + 20 bytes, and 0x41 + 19 bytes.
+    await expect(tronBase58ToHex("TcE6sxwFr3uQ5o66Rxp3qySiDQGmGF16bz")).resolves.toBeNull();
+    await expect(tronBase58ToHex("6wMH4bMcNinf8777tZ47RfL1p6ttPeGYP")).resolves.toBeNull();
+  });
+
+  it("normalizes whitespace and hex case without changing the address", async () => {
+    await expect(normalizeTronAddress("  0X2004662F694F30FD269E4CCCBA222654B5F0538B  "))
+      .resolves.toBe("0x2004662f694f30fd269e4cccba222654b5f0538b");
+    await expect(normalizeTronAddress(" TCtVtrdy8sSXGMx1QYUjMrAvau1pduC2Aa "))
+      .resolves.toBe("0x2004662f694f30fd269e4cccba222654b5f0538b");
+  });
+
+  it("rejects invalid hex lengths", async () => {
+    for (const address of ["0x" + "a".repeat(39), "41" + "a".repeat(41)]) {
+      await expect(tronHexAddressToBase58(address)).resolves.toBeNull();
+      await expect(normalizeTronAddress(address)).resolves.toBeNull();
+    }
+  });
+
+  it("rejects correctly sized non-hex addresses before normalization or encoding", async () => {
+    for (const prefix of ["0x", "41"]) {
+      const address = prefix + "g".repeat(40);
+      await expect(normalizeTronAddress(address)).resolves.toBeNull();
+      await expect(tronHexAddressToBase58(address)).resolves.toBeNull();
+    }
+  });
+});
+
+const USDT_COIN = usdtTetherCoin as unknown as ReserveAdapterCoin;
+const USDT_TRON_CONTRACT = USDT_COIN.contracts!.find((row) => row.chain === "tron")!;
+
+const PINNED_ADDRESS = "0x0000000000000000000000000000000000000001";
+const HASH = `0x${"a".repeat(64)}` as const;
+const WORD = `0x${"0".repeat(63)}1`;
+const signal = new AbortController().signal;
+function network() {
+  const fetcher = vi.fn(async (_url: unknown, init?: RequestInit) => {
+    const payload: unknown = JSON.parse(String(init?.body));
+    if (Array.isArray(payload)) return Response.json(payload.map((row: { id: number }) => ({ id: row.id, result: WORD })));
+    if (payload && typeof payload === "object" && "id" in payload) return Response.json({ id: payload.id, result: WORD });
+    throw new Error("Unexpected JSON-RPC request fixture");
+  });
+  vi.stubGlobal("fetch", fetcher);
+  return fetcher;
+}
+
+describe("TRON historical-state admission", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+  it.each([100, "latest"] as const)("rejects block/hash TRON state reads at %s before accepting a provider result", async block => {
+    const fetcher = network();
+    const options = { chainRpcs: buildChainRpcs(), stateBlockHash: HASH, multicallFallbackBlockHash: HASH };
+    expect(await fetchEvmCallHexAtBlock("tron", PINNED_ADDRESS, "0x18160ddd", block, options)).toBeNull();
+    expect(await fetchEvmCodeStatusAtBlock("tron", PINNED_ADDRESS, block, options)).toEqual({ status: "unavailable" });
+    expect(await fetchEvmStorageAtBlock("tron", PINNED_ADDRESS, HASH, block, options)).toBeNull();
+    expect(await fetchEvmMulticall3Aggregate3AtBlock("tron", [{ label: "supply", target: PINNED_ADDRESS, callData: "0x18160ddd" }], block, options)).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("rejects numbered calls without a hash and whole mixed pinned batches", async () => {
+    const fetcher = network();
+    const chainRpcs = buildChainRpcs();
+    expect(await fetchEvmCallHexAtBlock("tron", PINNED_ADDRESS, "0x18160ddd", 100, { chainRpcs })).toBeNull();
+    const calls = [
+      { method: "eth_getBlockByNumber", params: ["0x64", false] },
+      { method: "eth_call", params: [{ to: PINNED_ADDRESS, data: "0x18160ddd" }, { blockNumber: "0x64" }] },
+    ];
+    expect(await fetchEvmRpcBatch("tron", calls, { chainRpcs })).toBeNull();
+    expect(await fetchEvmRpcBatchDetailed("tron", calls, { chainRpcs })).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("does not trust custom TRON endpoint hosts or configured archive labels", async () => {
+    const fetcher = network();
+    const configured = buildChainRpcs();
+    const tron = configured.get("tron")!;
+    const chainRpcs = new Map(configured).set("custom-tron", { ...tron, chainId: "custom-tron", endpoints: [{ ...tron.endpoints[0]!, url: "https://custom.example/rpc" }] });
+    expect(transferMaterialityObserverResolvesRpc("tron", configured)).toBe(false);
+    expect(transferMaterialityObserverResolvesRpc("custom-tron", chainRpcs)).toBe(false);
+    expect(await fetchEvmCallHexAtBlock("custom-tron", PINNED_ADDRESS, "0x18160ddd", 100, { chainRpcs })).toBeNull();
+    await expect(pinnedBlockPlan({ chain: "tron", signal, ctx: { observedBlock: { chain: "tron", number: 100, timestamp: 1000 } } })).rejects.toThrow("historical-state-unsupported");
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("rejects URL-only TRON EIP-1898 reads but preserves latest and non-TRON pins", async () => {
+    const fetcher = network();
+    for (const url of ["https://api.trongrid.io/jsonrpc", "https://tron-mainnet.g.alchemy.com/v2/test", "https://lb.drpc.org/ogrpc?network=tron"]) {
+      expect(await fetchJsonRpcHexAtUrl(url, "eth_call", [{ to: PINNED_ADDRESS }, { blockHash: HASH, requireCanonical: true }])).toBeNull();
+    }
+    expect(fetcher).not.toHaveBeenCalled();
+    expect(await fetchEvmCallHexAtBlock("tron", PINNED_ADDRESS, "0x18160ddd", "latest", { extraRpcUrls: ["https://api.trongrid.io/jsonrpc"] })).toBe(WORD);
+    expect(await fetchEvmCallHexAtBlock("ethereum", PINNED_ADDRESS, "0x18160ddd", 100, { extraRpcUrls: ["https://ethereum.example"], stateBlockHash: HASH })).toBe(WORD);
+    const sent = JSON.parse(String(fetcher.mock.calls[1]?.[1]?.body)) as { params: unknown[] };
+    expect(sent.params[1]).toEqual({ blockHash: HASH, requireCanonical: true });
+    expect(await fetchEvmRpcBatch("tron", [{ method: "eth_getBlockByNumber", params: ["0x64", false] }], { extraRpcUrls: ["https://api.trongrid.io/jsonrpc"] })).toEqual([WORD]);
+  });
+  it("never publishes a TRON DEX capture as pinned even with matching headers", async () => {
+    let accepted = false;
+    let failed = false;
+    await runPinnedBlockCapture({
+      chain: "tron", rpcOptions: {},
+      nowSec: 1_700_000_000, maxAgeSec: 10_800,
+      verifyDeployment: async () => ({ ok: true }),
+      buildCalls: async () => ({ ok: true, value: 1 }),
+      onResults: () => { accepted = true; }, onFailure: () => { failed = true; },
+    });
+    expect({ accepted, failed }).toEqual({ accepted: false, failed: true });
+  });
+  it("withholds constant-contract supply when a TRON observedBlock is required", async () => {
+    const fetcher = network();
+    expect(await fetchTronErc20TotalSupply(USDT_TRON_CONTRACT.address, signal, { observedBlock: { chain: "tron", number: 100, timestamp: 1000 } })).toBeNull();
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+  it("measures latest TRON supply at completion, so an old reserve clock cannot hide skew", async () => {
+    const start = 1791184000;
+    vi.spyOn(Date, "now").mockReturnValue((start + 301) * 1000);
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ result: { result: true }, constant_result: ["01"] })));
+    const coin = { ...USDT_COIN, contracts: USDT_COIN.contracts!.filter(row => row.chain === "tron") };
+    const scope: IssuerNativeLiabilityScope = { basis: "issuer-native-supply", reviewedAt: "2026-10-05", evidenceRef: "test census", included: [{ chain: "tron", reader: "tron-trc20" }], excluded: [], maxReserveSupplySkewSec: 300 };
+    const supply = await aggregateScopedLiabilitySupply({ coin, scope, adapterKey: "test", signal, nowSec: start, readEvmToken: async () => ({ raw: null, decimals: null }) });
+    expect(supply.contributions[0]?.observedAt).toBe(start + 301);
+    expect(evaluateLiabilityCoverage({ supply, reserveObservedAt: start })).toMatchObject({ supplyReadComplete: true, supplyCoverageComplete: true, ratioUnavailableReason: "reserve-supply-time-skew" });
   });
 });

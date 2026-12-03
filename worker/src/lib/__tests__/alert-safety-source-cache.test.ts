@@ -19,9 +19,14 @@ import {
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { ReportCardsV9CurrentResponse } from "@shared/types/report-cards-v9";
+import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import {
+  ALERT_RESERVE_SOURCE_GENERATION,
+  assessAlertReserveSourceCache,
+  buildAlertReserveSourceEnvelope,
+} from "../alert-reserve-source-cache";
 
 const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => fixtures.closeAll());
 
 function persistedDb(response: ReportCardsV9CurrentResponse | null) {
   const { sqlite, db } = fixtures.open();
@@ -36,6 +41,8 @@ function persistedDb(response: ReportCardsV9CurrentResponse | null) {
 }
 
 describe("canonical V9 alert safety source", () => {
+  afterEach(() => fixtures.closeAll());
+
   it("projects the accepted publication with native V9 explanations", () => {
     const response = makeWorkerReportCardsV9Response({
       updatedAt: 1_700_000_000,
@@ -162,6 +169,8 @@ describe("canonical V9 alert safety source", () => {
 });
 
 describe("persisted V9 alert source envelope", () => {
+  afterEach(() => fixtures.closeAll());
+
   it("round-trips a persisted source envelope through the strict parser", () => {
     const response = makeWorkerReportCardsV9Response({
       updatedAt: 1_700_000_000,
@@ -424,5 +433,115 @@ describe("persisted V9 alert source envelope", () => {
     expect(
       await loadActiveAlertSafetySourceAssessment(persistedDb(response), 1_700_000_000 + 100_000_000),
     ).toMatchObject({ state: "stale", failureReason: "v9-snapshot-stale" });
+  });
+});
+
+const nowSec = 2_000_000_000;
+const producerIntervalSec = CRON_INTERVALS["sync-live-reserves"];
+
+function cached(value: unknown, updatedAt = nowSec) {
+  return { value: JSON.stringify(value), updatedAt };
+}
+
+function assess(value: unknown) {
+  return assessAlertReserveSourceCache(cached(value), {
+    expectedGeneration: ALERT_RESERVE_SOURCE_GENERATION,
+    nowSec,
+    producerIntervalSec,
+  });
+}
+
+describe("alert reserve source cache", () => {
+  it("rejects missing, malformed, future, and wrong-generation envelopes", () => {
+    expect(assessAlertReserveSourceCache(null, { nowSec, producerIntervalSec }).state).toBe("missing");
+    expect(assess({ driftIds: [] }).state).toBe("corrupt");
+    expect(assess({
+      generation: ALERT_RESERVE_SOURCE_GENERATION,
+      publishedAt: nowSec + 1,
+      continuous: true,
+      driftIds: [],
+      observedSince: {}, unavailableIds: [],
+    }).state).toBe("corrupt");
+    expect(assess({
+      generation: "reserve-alert-source-v0",
+      publishedAt: nowSec,
+      continuous: true,
+      driftIds: [],
+      observedSince: {}, unavailableIds: [],
+    })).toMatchObject({ state: "wrong-generation", generation: "reserve-alert-source-v0" });
+  });
+
+  it("derives staleness from two four-hour producer intervals", () => {
+    const atBoundary = {
+      generation: ALERT_RESERVE_SOURCE_GENERATION,
+      publishedAt: nowSec - producerIntervalSec * 2,
+      continuous: true,
+      driftIds: [],
+      observedSince: {}, unavailableIds: [],
+    };
+
+    expect(assess(atBoundary).state).toBe("ok");
+    expect(assess({ ...atBoundary, publishedAt: atBoundary.publishedAt - 1 }).state).toBe("stale");
+  });
+
+  it("marks the first publish after missing or stale state as recovering", () => {
+    const first = buildAlertReserveSourceEnvelope(["usdc-circle"], null, {
+      nowSec,
+      producerIntervalSec,
+      observedIds: ["usdc-circle"], unavailableIds: [],
+    });
+    expect(first).toMatchObject({ continuous: false, driftIds: ["usdc-circle"] });
+    expect(assess(first).state).toBe("recovering");
+
+    const stalePrevious = cached({
+      ...first,
+      publishedAt: nowSec - producerIntervalSec * 2 - 1,
+    });
+    const recovered = buildAlertReserveSourceEnvelope(["usdc-circle"], stalePrevious, {
+      nowSec,
+      producerIntervalSec,
+      observedIds: ["usdc-circle"], unavailableIds: [],
+    });
+    expect(recovered.continuous).toBe(false);
+    expect(assess(recovered).state).toBe("recovering");
+  });
+
+  it("becomes alertable only after the next continuous expected-generation publish", () => {
+    const first = buildAlertReserveSourceEnvelope(["usdc-circle"], null, {
+      nowSec: nowSec - producerIntervalSec,
+      producerIntervalSec,
+      observedIds: ["usdc-circle"], unavailableIds: [],
+    });
+    const next = buildAlertReserveSourceEnvelope(["usdc-circle"], cached(first), {
+      nowSec,
+      producerIntervalSec,
+      observedIds: ["usdc-circle"], unavailableIds: [],
+    });
+
+    expect(next.continuous).toBe(true);
+    expect(assess(next)).toMatchObject({
+      state: "ok",
+      generation: ALERT_RESERVE_SOURCE_GENERATION,
+      ageSeconds: 0,
+    });
+  });
+
+  it("resets only a returning asset's observation epoch while preserving observed peers", () => {
+    const first = buildAlertReserveSourceEnvelope(["coin"], null, {
+      nowSec: nowSec - 2 * producerIntervalSec, producerIntervalSec,
+      observedIds: ["coin", "peer"], unavailableIds: [],
+    });
+    const gap = buildAlertReserveSourceEnvelope([], cached(first), {
+      nowSec: nowSec - producerIntervalSec, producerIntervalSec,
+      observedIds: ["peer"], unavailableIds: ["coin"],
+    });
+    const recovery = buildAlertReserveSourceEnvelope(["coin", "peer"], cached(gap), {
+      nowSec, producerIntervalSec, observedIds: ["coin", "peer"], unavailableIds: [],
+    });
+    expect(gap.unavailableIds).toEqual(["coin"]);
+    expect(gap.observedSince.coin).toBeUndefined();
+    expect(recovery.observedSince.coin).toBe(nowSec);
+    expect(recovery.observedSince.peer).toBe(first.observedSince.peer);
+    expect(assess(recovery).state).toBe("ok");
   });
 });

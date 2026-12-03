@@ -1,6 +1,7 @@
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { encodeAbiParameters, toFunctionSelector } from "viem/utils";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -80,7 +81,7 @@ const SAMPLE_PAYLOAD = {
 };
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const CURRENT_DASHBOARD_HTML = readFileSync(join(FIXTURES_DIR, "mento-reserve-composition.html"), "utf8");
+const CURRENT_DASHBOARD_HTML = readGzipTextFixture(new URL("./fixtures/mento-reserve-composition.html.gz", import.meta.url));
 // `refresh:html-fixtures` prepends this header; it is the fixture's own notion
 // of "now", so dashboard-timestamp expectations and replay clocks ride it
 // instead of a pinned second.

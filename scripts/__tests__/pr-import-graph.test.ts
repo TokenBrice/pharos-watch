@@ -1,5 +1,5 @@
-import { matchesGlob } from "node:path";
-import { describe, expect, it } from "vitest";
+import { matchesGlob, join, resolve, relative } from "node:path";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import {
   buildPrImportGraph,
   collectExecutableTestCandidates,
@@ -17,6 +17,24 @@ import { VITEST_SETUP_FILES } from "../lib/vitest-setup-files.mts";
 import { isNightlyTestFile } from "../lib/nightly-test-tier.mts";
 import { compareCommitSelections, incomparableCommit, summarizeParityFailures } from "../ci/check-test-plan-parity";
 import { withTempRepo } from "./helpers/test-state";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync, mkdirSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
+import {
+  PR_TEST_FILE_OVERHEAD_MS,
+  PR_TEST_PLAN_MAX_SHARDS,
+  createPrTestPlan,
+  partitionTestFiles,
+  partitionTestFilesByDuration,
+  readPrTestPlan,
+  readTestTimings,
+  shardCountForFileCount,
+  takeTestShard,
+} from "../lib/pr-test-plan.mts";
+import { collectGzipFixtureConsumers, selectPrTestFiles } from "../lib/pr-test-selection.mts";
+import { resolveLocalPackageImport } from "../lib/package-imports.mts";
+import { collectStagedFiles, parseChangedFileArgs } from "../lib/changed-files.mts";
+import { collectSourceFiles, collectSourceFilesUnderRoots } from "../lib/source-files.mts";
+import { assertFullGitHistory } from "../lib/git-history.mts";
 
 const CWD = "/repo";
 
@@ -427,5 +445,497 @@ describe("static import-graph PR test selection", () => {
     expect(selection.files).toEqual([]);
     expect(selection.fallback).toContain("unresolved local specifier");
     expect(selection.fallback).toContain("@/components/missing");
+  });
+});
+
+const temporary: string[] = [];
+function savePlan(value: unknown): string {
+  const directory = mkdtempSync(join(tmpdir(), "pharos-plan-test-"));
+  temporary.push(directory);
+  const path = join(directory, "plan.json");
+  writeFileSync(path, JSON.stringify(value));
+  return path;
+}
+function saveTimings(value: unknown): string {
+  const directory = mkdtempSync(join(tmpdir(), "pharos-timings-test-"));
+  temporary.push(directory);
+  const path = join(directory, "timings.json");
+  writeFileSync(path, typeof value === "string" ? value : JSON.stringify(value));
+  return path;
+}
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+describe("PR test plans", () => {
+  afterEach(() => { for (const directory of temporary.splice(0)) rmSync(directory, { recursive: true, force: true }); });
+
+  it("partitions every selected file exactly once, independent of input order", () => {
+    const files = Array.from({ length: 1203 }, (_, index) => `src/file-${index}.test.ts`);
+    for (const count of [4, 8]) {
+      const shards = partitionTestFiles([...files, files[0]], count);
+      expect(shards).toHaveLength(count);
+      expect(shards.flat()).toHaveLength(files.length);
+      expect(new Set(shards.flat()).size).toBe(files.length);
+      expect(shards.flat().sort()).toEqual([...files].sort());
+      expect(shards).toEqual(partitionTestFiles([...files].reverse(), count));
+      const sizes = shards.map((shard) => shard.length);
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it("distributes sorted unique paths round-robin and preserves the input", () => {
+    const files = ["src/d.test.ts", "src/b.test.ts", "src/a.test.ts", "src/c.test.ts", "src/a.test.ts"];
+    expect(partitionTestFiles(files, 3)).toEqual([
+      ["src/a.test.ts", "src/d.test.ts"], ["src/b.test.ts"], ["src/c.test.ts"],
+    ]);
+    expect(files).toEqual(["src/d.test.ts", "src/b.test.ts", "src/a.test.ts", "src/c.test.ts", "src/a.test.ts"]);
+    expect(partitionTestFiles([], 4)).toEqual([[], [], [], []]);
+    expect(partitionTestFiles(["src/a.test.ts"], 4)).toEqual([["src/a.test.ts"], [], [], []]);
+  });
+
+  it("scales one shard per 60 files from one up to the ten-shard cap", () => {
+    const files = Array.from({ length: 1300 }, (_, index) => `src/file-${index}.test.ts`);
+    expect(shardCountForFileCount(0)).toBe(1);
+    for (const [count, expected] of [
+      [1, 1], [60, 1], [61, 2], [120, 2], [121, 3], [300, 5], [390, 7], [600, PR_TEST_PLAN_MAX_SHARDS], [1300, PR_TEST_PLAN_MAX_SHARDS],
+    ] as const) {
+      expect(shardCountForFileCount(count)).toBe(expected);
+      expect(createPrTestPlan("base", files.slice(0, count)).shardCount).toBe(expected);
+    }
+    const plan = createPrTestPlan("base", files.slice(0, 401));
+    expect(plan.shardCount).toBe(7);
+    expect(plan.partitionMode).toBe("round-robin");
+    expect(readPrTestPlan(savePlan(plan))).toEqual(plan);
+  });
+
+  it("partitions by measured duration with per-file overhead and offloads the longest file", () => {
+    const files = ["src/a.test.ts", "src/b.test.ts", "src/c.test.ts", "src/d.test.ts", "src/e.test.ts"];
+    const durations = new Map([
+      ["src/a.test.ts", 10_000],
+      ["src/b.test.ts", 1_000],
+      ["src/c.test.ts", 1_000],
+      ["src/d.test.ts", 1_000],
+      ["src/e.test.ts", 1_000],
+    ]);
+    const shards = partitionTestFilesByDuration(files, 2, durations);
+    expect(shards).toEqual([
+      ["src/a.test.ts"],
+      ["src/b.test.ts", "src/c.test.ts", "src/d.test.ts", "src/e.test.ts"],
+    ]);
+    expect(partitionTestFilesByDuration([...files].reverse(), 2, durations)).toEqual(shards);
+    expect(shards.flat().sort()).toEqual(files);
+    const load = (shard: readonly string[]) => shard.reduce((sum, file) => sum + (durations.get(file) ?? 0) + PR_TEST_FILE_OVERHEAD_MS, 0);
+    expect(Math.max(...shards.map(load)) - Math.min(...shards.map(load))).toBe(1_500);
+    // Unknown files inherit the median measurement instead of weight zero.
+    const medianWeighted = partitionTestFilesByDuration(["src/a.test.ts", "src/unknown.test.ts"], 2, durations);
+    expect(medianWeighted).toEqual([["src/a.test.ts"], ["src/unknown.test.ts"]]);
+    expect(partitionTestFilesByDuration([], 3, durations)).toEqual([[], [], []]);
+  });
+
+  it("records the duration partition and timing generation in the plan", () => {
+    const files = Array.from({ length: 130 }, (_, index) => `src/file-${index}.test.ts`);
+    const timings = { generatedAt: "2026-11-01T00:00:00.000Z", files: Object.fromEntries(files.map((file) => [file, 2_000])) };
+    const plan = createPrTestPlan("base", files, { timings });
+    expect(plan.shardCount).toBe(3);
+    expect(plan.partitionMode).toBe("duration");
+    expect(plan.timingsGeneratedAt).toBe(timings.generatedAt);
+    expect(readPrTestPlan(savePlan(plan))).toEqual(plan);
+    const sizes = plan.shards.map((shard) => shard.length);
+    expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+  });
+
+  it("prefers measured wall cost over assertion time and adds no overhead to it", () => {
+    const files = Array.from({ length: 61 }, (_, index) => `src/file-${String(index).padStart(2, "0")}.test.ts`);
+    // Assertion time says file-00 is the outlier; wall time (import included) says file-60.
+    const timings = {
+      generatedAt: "2026-11-01T00:00:00.000Z",
+      files: Object.fromEntries(files.map((file, index) => [file, index === 0 ? 200_000 : 100])),
+      wallFiles: Object.fromEntries(files.map((file, index) => [file, index === 60 ? 200_000 : 1_000])),
+    };
+    const plan = createPrTestPlan("base", files, { timings });
+    expect(plan).toMatchObject({ shardCount: 2, partitionMode: "duration" });
+    expect(plan.shards).toContainEqual(["src/file-60.test.ts"]);
+    expect(partitionTestFilesByDuration(files, 2, new Map(Object.entries(timings.wallFiles)), 0))
+      .toEqual(plan.shards);
+    // An empty wall table falls back to assertion durations.
+    expect(createPrTestPlan("base", files, { timings: { ...timings, wallFiles: {} } }).shards)
+      .toContainEqual(["src/file-00.test.ts"]);
+  });
+
+  it("fails closed on missing, malformed, duplicate, count-mismatched and unsafe plans", () => {
+    const plan = createPrTestPlan("base", ["src/a.test.ts", "src/b.test.ts"]);
+    expect(plan).toMatchObject({ fileCount: 2, shardCount: 1, partitionMode: "round-robin" });
+    expect(() => readPrTestPlan("/not-a-real-pr-plan.json")).toThrow();
+    for (const mutation of [
+      { ...plan, version: 2 },
+      { ...plan, base: "" },
+      { ...plan, fileCount: 3 },
+      { ...plan, shardCount: 2, shards: [["src/a.test.ts"], ["src/b.test.ts"]] },
+      { ...plan, shardCount: 1, shards: [["src/a.test.ts"], ["src/a.test.ts"]] },
+      { ...plan, shardCount: 1, shards: [["../src/a.test.ts", "src/b.test.ts"]] },
+      { ...plan, shardCount: 1, shards: [["--flag.test.ts", "src/b.test.ts"]] },
+      { ...plan, shardCount: 1, shards: [["src/source.ts", "src/b.test.ts"]] },
+      { ...plan, partitionMode: "duration" },
+    ]) expect(() => readPrTestPlan(savePlan(mutation))).toThrow();
+  });
+
+  it("accepts timing evidence only when it is recent, versioned and non-empty", () => {
+    const now = Date.parse("2026-11-02T12:00:00.000Z");
+    const timings = { version: 1, generatedAt: "2026-11-01T12:00:00.000Z", files: { "src/a.test.ts": 1_500 } };
+    expect(readTestTimings(saveTimings(timings), { now })).toEqual({ ok: true, timings: { generatedAt: timings.generatedAt, files: timings.files } });
+    const wallFiles = { "src/a.test.ts": 4_000 };
+    expect(readTestTimings(saveTimings({ ...timings, wallFiles }), { now }))
+      .toEqual({ ok: true, timings: { generatedAt: timings.generatedAt, files: timings.files, wallFiles } });
+    expect(readTestTimings(saveTimings({ ...timings, generatedAt: new Date(now - 7 * DAY_MS).toISOString() }), { now }).ok).toBe(true);
+    expect(readTestTimings(saveTimings({ ...timings, generatedAt: new Date(now - 7 * DAY_MS - 1).toISOString() }), { now }))
+      .toMatchObject({ ok: false, reason: expect.stringContaining("older than 7 days") });
+    expect(readTestTimings(saveTimings({ ...timings, generatedAt: new Date(now + DAY_MS).toISOString() }), { now }))
+      .toMatchObject({ ok: false, reason: expect.stringContaining("future") });
+    for (const invalid of [
+      "{not json",
+      { ...timings, version: 2 },
+      { ...timings, files: {} },
+      { ...timings, files: { "src/a.test.ts": -1 } },
+      { ...timings, wallFiles: { "src/a.test.ts": -1 } },
+      { ...timings, generatedAt: "yesterday" },
+    ]) expect(readTestTimings(saveTimings(invalid), { now }).ok).toBe(false);
+    expect(readTestTimings("/not-a-real-timings.json", { now }).ok).toBe(false);
+  });
+
+  it("validates shard coordinates and removes both supported spellings", () => {
+    expect(takeTestShard(["--shard=2/8", "--coverage"])).toEqual({ args: ["--coverage"], shard: { shard: 2, shardCount: 8 } });
+    expect(takeTestShard(["--shard", "1/4"])).toEqual({ args: [], shard: { shard: 1, shardCount: 4 } });
+    for (const arg of ["0/8", "9/8", "1/0", "bad", "1.5/4"]) expect(() => takeTestShard([`--shard=${arg}`])).toThrow();
+    expect(() => takeTestShard(["--shard=1/4", "--shard=2/4"])).toThrow("Duplicate");
+    for (const count of [0, -1, 1.5, NaN, Infinity]) expect(() => partitionTestFiles([], count)).toThrow();
+    for (const count of [0, -1, 1.5, NaN, Infinity]) expect(() => partitionTestFilesByDuration([], count, new Map())).toThrow();
+  });
+});
+
+const docRatchet = "scripts/__tests__/doc-ownership-registry.test.ts";
+const router = "scripts/__tests__/pharos-change-contract.test.ts";
+const manifest = "scripts/__tests__/generate-safety-score-v9-evaluation-build-manifest.test.ts";
+const isolate = "scripts/__tests__/isolate-local-state-registry.test.ts";
+
+describe("declared non-import-graph PR test ownership", () => {
+  it.each([
+    ["docs/report-cards.md", [docRatchet, router]],
+    ["docs/worker-infrastructure.md", [docRatchet, router]],
+    ["docs/status-dashboard.md", [docRatchet, router]],
+    ["docs/doc-ownership.json", [docRatchet, router]],
+    ["AGENTS.md", [router]],
+    ["CLAUDE.md", [router]],
+    ["src/AGENTS.md", [router]],
+    ["worker/AGENTS.md", [router]],
+    ["scripts/AGENTS.md", [router]],
+    ["shared/lib/safety-score-v9/mint-posture.ts", [manifest]],
+    ["shared/types/reserve-input.ts", [manifest]],
+    ["shared/lib/supply.ts", [manifest, isolate]],
+    ["scripts/lib/safety-score-v9-evaluation-inputs.mts", [manifest]],
+    ["worker/src/lib/dex-liquidity/quote-v2.ts", [isolate]],
+    ["shared/lib/isolate-local-state-registry.ts", [isolate]],
+    ["functions/new-runtime.tsx", [isolate]],
+    ["worker/src/lib/safety-score-v9/capture.ts", ["worker/src/lib/__tests__/safety-score-v9-capture.test.ts"]],
+    ["shared/types/safety-score-v9-capture-control.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
+    ["shared/types/safety-score-capture-archive.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
+    ["scripts/lib/mechanism-measurement/shock-schema.ts", [manifest]],
+    ["shared/data/safety-score-v9/mechanism-measurements/usdt.summary.json", [manifest]],
+  ] as const)("selects declared invariant owners for %s without import-graph edges", (source, expected) => {
+    const selected = selectPrTestFiles([], [], [source], new Map());
+    expect(selected).toEqual(expect.arrayContaining([...expected]));
+    const plan = createPrTestPlan("frozen-base", selected);
+    expect(plan.shards.flat().sort()).toEqual(selected);
+    expect(new Set(plan.shards.flat()).size).toBe(selected.length);
+  });
+
+  it.each([
+    ["scripts/__tests__/fixtures/safety-score-map-census-2026-10-08.json.gz", [
+      "scripts/__tests__/build-safety-score-map-composition.test.ts",
+    ]],
+    ["shared/lib/depeg-resolver/__tests__/fixtures/duration-golden.json.gz", [
+      "shared/lib/depeg-resolver/__tests__/duration-golden.test.ts",
+    ]],
+    ["shared/lib/__tests__/fixtures/curve-expanded-post-a19.json.gz", [
+      "shared/lib/__tests__/dex-execution-contracts.test.ts",
+      "worker/src/lib/__tests__/curve-onchain.test.ts",
+    ]],
+    ["shared/lib/__tests__/fixtures/harbor-chains-2026-10-12.json.gz", [
+      "shared/lib/__tests__/harbor-scene-geometry.test.ts",
+      "shared/lib/__tests__/harbor-scene.test.ts",
+      "src/components/__tests__/harbor-hero.test.tsx",
+    ]],
+    ...["sui-clmm-checkpoints", "sui-clmm-inspections", "sui-clmm-shadow-inspections", "sui-grpc-responses"]
+      .map((name) => [
+        `worker/src/cron/dex-liquidity/__tests__/fixtures/${name}.json.gz`,
+        ["worker/src/cron/dex-liquidity/__tests__/sui-clmm.test.ts"],
+      ] as const),
+  ] as const)("selects the executable consumers of a fixture-only change to %s", (fixture, tests) => {
+    expect(selectPrTestFiles([], [], [fixture], new Map())).toEqual(expect.arrayContaining([...tests]));
+  });
+
+  it("selects consumers of a deleted bare-filename gzip fixture and resolves every tracked gzip fixture", () => {
+    const temp = mkdtempSync(join(tmpdir(), "gzip-fixture-delete-"));
+    try {
+      mkdirSync(join(temp, "scripts/__tests__"), { recursive: true });
+      writeFileSync(join(temp, "scripts/__tests__/cdp.test.ts"), 'const f = "deleted-fixture.json.gz";\n');
+      expect(collectGzipFixtureConsumers(["scripts/__tests__/fixtures/deleted-fixture.json.gz"], temp))
+        .toEqual(["scripts/__tests__/cdp.test.ts"]);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+    const allGzip = collectSourceFilesUnderRoots(["functions", "scripts", "shared", "src", "worker"], process.cwd(), {
+      extensions: [".gz"],
+      excludedDirs: ["node_modules", ".next", "out", "coverage"],
+    });
+    expect(allGzip.length).toBeGreaterThan(0);
+    const unowned = allGzip.filter((fixture) => selectPrTestFiles([], [], [fixture], new Map()).length === 0);
+    expect(unowned).toEqual([]);
+  });
+
+  it("retains changed, mandatory, and import-derived owners alongside declarations without duplicates", () => {
+    const changed = "scripts/__tests__/adaptive-pr-checks.test.ts";
+    const mandatory = "scripts/__tests__/run-pr-tests.test.ts";
+    const imported = "scripts/__tests__/critical-ownership.test.ts";
+    const selected = selectPrTestFiles([changed, docRatchet], [mandatory], ["docs/report-cards.md"],
+      new Map([["docs/report-cards.md", [imported]]]));
+    expect(selected).toEqual([changed, mandatory, imported, docRatchet, router].sort());
+  });
+
+  it("selects the router once for mixed doc and guide inputs", () => {
+    const selected = selectPrTestFiles([], [], ["docs/status-dashboard.md", "AGENTS.md", "worker/AGENTS.md"], new Map());
+    expect(selected.filter((file) => file === router)).toHaveLength(1);
+    expect(selected).toEqual(expect.arrayContaining([docRatchet, router]));
+  });
+
+  it("fails closed when the router test is missing", () => {
+    expect(() => selectPrTestFiles([], [], ["AGENTS.md"], new Map(), (file) => file !== resolve(router)))
+      .toThrow(router);
+  });
+
+  it("fails closed rather than silently skipping a missing declared invariant", () => {
+    expect(() => selectPrTestFiles([], [], ["docs/report-cards.md"], new Map(), (file) => file !== resolve(docRatchet)))
+      .toThrow(docRatchet);
+  });
+});
+
+describe("nightly-tier exclusion", () => {
+  const mandatory = "scripts/__tests__/run-pr-tests.test.ts";
+  const nightly = "scripts/__tests__/corpus-sweep.nightly.test.ts";
+
+  it("drops a changed nightly-tier file and its import/declaration selection from the PR plan", () => {
+    const selected = selectPrTestFiles([nightly], [mandatory], [nightly], new Map([[nightly, [nightly]]]), () => true);
+    expect(selected).toEqual([mandatory]);
+  });
+
+  it("fails closed when an always-run contract names a nightly-tier file", () => {
+    expect(() => selectPrTestFiles([], [nightly], [], new Map(), () => true))
+      .toThrow(/always-run PR contract/);
+  });
+});
+
+describe("documentation-owner dedup", () => {
+  const mandatory = "scripts/__tests__/run-pr-tests.test.ts";
+
+  it("drops the docs-driven invariant suites when the docs owner already runs them", () => {
+    expect(selectPrTestFiles([], [mandatory], ["docs/testing.md"], new Map(), () => true, { docsChanged: true }))
+      .toEqual([mandatory]);
+  });
+
+  it("keeps doc-owned tests the docs commands do not run", () => {
+    // The static-guards docs owner runs only the two invariant suites, so a
+    // doc's other declared validators must stay in the test plan.
+    const doc = "docs/process/lane-freshness-matrix.md";
+    const declared = (JSON.parse(readFileSync("docs/doc-ownership.json", "utf8")) as {
+      mappings: Array<{ testOwnership?: Array<{ sources: string[]; tests: string[] }> }>;
+    }).mappings.flatMap((mapping) => mapping.testOwnership ?? [])
+      .filter((owner) => owner.sources.includes(doc))
+      .flatMap((owner) => owner.tests);
+    expect(declared.length).toBeGreaterThan(0);
+    const selected = selectPrTestFiles([], [mandatory], [doc], new Map(), () => true, { docsChanged: true });
+    expect(selected).toEqual(expect.arrayContaining([mandatory, ...declared]));
+  });
+
+  it("keeps a doc-declared suite that a non-doc source also selects", () => {
+    const selected = selectPrTestFiles([], [mandatory], ["docs/testing.md", "package.json"], new Map(), () => true, { docsChanged: true });
+    expect(selected).toContain(docRatchet);
+    // Every router-declaration source is documentation, so the router suite
+    // stays with the static-guards docs owner.
+    expect(selected).not.toContain(router);
+  });
+
+  it("keeps a doc-declared suite that is also a changed test file", () => {
+    const selected = selectPrTestFiles([router], [mandatory], ["docs/testing.md"], new Map(), () => true, { docsChanged: true });
+    expect(selected).toEqual([router, mandatory].sort());
+  });
+
+  it("leaves the docs declarations in place when docs did not change", () => {
+    const selected = selectPrTestFiles([], [mandatory], ["docs/testing.md"], new Map(), () => true);
+    expect(selected).toEqual(expect.arrayContaining([docRatchet, router, mandatory]));
+  });
+});
+
+const roots: string[] = [];
+const removePackageFixtures = () => roots.splice(0).forEach((root) => rmSync(root, { recursive: true, force: true }));
+
+function fixture(imports: Record<string, unknown>) {
+  const root = mkdtempSync(join(tmpdir(), "pharos-package-imports-"));
+  roots.push(root);
+  writeFileSync(join(root, "package.json"), JSON.stringify({ imports }));
+  mkdirSync(join(root, "shared"));
+  writeFileSync(join(root, "shared/catalog.ts"), "export default [];\n");
+  return root;
+}
+
+describe("local package-private graph resolution", () => {
+  afterEach(removePackageFixtures);
+
+  it("rejects path escapes, package targets, patterns, and unsupported conditional mappings", () => {
+    for (const target of ["./../outside.ts", "./node_modules/package/index.js", "/outside.ts", "fflate", "./shared/*.ts", { default: "./shared/catalog.ts" }]) {
+      const root = fixture({ "#unsafe": target });
+      expect(() => resolveLocalPackageImport("#unsafe", root)).toThrow(/Package import #unsafe/);
+    }
+  });
+});
+
+function workspaceFixture(exports: unknown = { "./public": "./src/public.ts" }) {
+  const root = fixture({ "#catalog": "./shared/catalog.ts" });
+  writeFileSync(join(root, "package.json"), JSON.stringify({
+    imports: { "#catalog": "./shared/catalog.ts" },
+    workspaces: ["shared/local", "worker"],
+  }));
+  mkdirSync(join(root, "shared/local/src"), { recursive: true });
+  writeFileSync(join(root, "shared/local/package.json"), JSON.stringify({ name: "@fixture/local", exports }));
+  writeFileSync(join(root, "shared/local/src/public.ts"), 'throw new Error("must not execute package code");\n');
+  mkdirSync(join(root, "worker"));
+  writeFileSync(join(root, "worker/package.json"), JSON.stringify({ name: "stablecoin-api" }));
+  return root;
+}
+
+describe("declared local workspace graph resolution", () => {
+  afterEach(removePackageFixtures);
+
+  it("resolves exact exports without installation or executing code and preserves private imports", () => {
+    const root = workspaceFixture();
+    expect(resolveLocalPackageImport("@fixture/local/public", root)).toBe(join(root, "shared/local/src/public.ts"));
+    expect(resolveLocalPackageImport("#catalog", root)).toBe(join(root, "shared/catalog.ts"));
+    expect(resolveLocalPackageImport("#unknown", root)).toBeNull();
+    expect(resolveLocalPackageImport("zod", root)).toBeNull();
+    expect(resolveLocalPackageImport("@fixture/other/public", root)).toBeNull();
+    expect(resolveLocalPackageImport("stablecoin-api", root)).toBeNull();
+    expect(resolveLocalPackageImport("stablecoin-api/private", root)).toBeNull();
+  });
+
+  it("rejects root/private imports rather than hiding known packages as external leaves", () => {
+    const root = workspaceFixture();
+    for (const specifier of ["@fixture/local", "@fixture/local/private", "@fixture/local/public/nested", "@fixture/local/public.ts"]) {
+      expect(() => resolveLocalPackageImport(specifier, root)).toThrow(/Unresolved workspace export/);
+    }
+  });
+
+  it("accepts an explicitly declared package-root export", () => {
+    const root = workspaceFixture("./src/public.ts");
+    expect(resolveLocalPackageImport("@fixture/local", root)).toBe(join(root, "shared/local/src/public.ts"));
+  });
+
+  it.each([
+    { "./*": "./src/public.ts" },
+    { "./public": "./src/*.ts" },
+    { "./public": "../outside.ts" },
+    { "./public": "./../catalog.ts" },
+    { "./public": "./node_modules/zod/index.js" },
+    { "./public": "./src\\public.ts" },
+    { "./public": "./src/%2e%2e/outside.ts" },
+    { "./public": "zod" },
+    { "./public": { default: "./src/public.ts" } },
+    { "./public": ["./src/public.ts"] },
+    { "./public": null },
+    { default: "./src/public.ts" },
+  ])("rejects wildcard, escaping, and unsupported export maps: %j", (exports) => {
+    const root = workspaceFixture(exports);
+    expect(() => resolveLocalPackageImport("@fixture/local/public", root)).toThrow(/Workspace/);
+  });
+
+  it("rejects a symlink target outside its workspace", () => {
+    const root = workspaceFixture({ "./public": "./src/escape.ts" });
+    symlinkSync(join(root, "shared/catalog.ts"), join(root, "shared/local/src/escape.ts"));
+    expect(() => resolveLocalPackageImport("@fixture/local/public", root)).toThrow(/escapes/);
+  });
+
+  it("fails closed when an exact source target does not exist", () => {
+    const root = workspaceFixture({ "./public": "./src/missing.ts" });
+    expect(() => resolveLocalPackageImport("@fixture/local/public", root)).toThrow(/source file does not exist/);
+  });
+
+  it("caches manifests per root and injected reader without consulting the real filesystem", () => {
+    const root = join(tmpdir(), "virtual-package-fixture");
+    const files: Record<string, string> = {
+      [join(root, "package.json")]: JSON.stringify({ workspaces: ["shared/local"] }),
+      [join(root, "shared/local/package.json")]: JSON.stringify({ name: "local", exports: { "./public": "./public.ts" } }),
+      [join(root, "shared/local/public.ts")]: "export const value = true;",
+    };
+    const reads: string[] = [];
+    const fsImpl = {
+      existsSync: (path: string) => Object.hasOwn(files, path),
+      readFileSync: (path: string) => {
+        reads.push(path);
+        return files[path];
+      },
+    };
+    expect(resolveLocalPackageImport("local/public", root, fsImpl)).toBe(join(root, "shared/local/public.ts"));
+    expect(resolveLocalPackageImport("local/public", root, fsImpl)).toBe(join(root, "shared/local/public.ts"));
+    expect(reads).toEqual([join(root, "package.json"), join(root, "shared/local/package.json")]);
+    const otherFs = { ...fsImpl, readFileSync: () => "{}" };
+    expect(resolveLocalPackageImport("local/public", root, otherFs)).toBeNull();
+    expect(resolveLocalPackageImport("local/public", join(root, "other"), fsImpl)).toBeNull();
+  });
+});
+
+describe("staged file collection", () => {
+  it("reads the index with a NUL-delimited diff", () => {
+    const execFile = vi.fn(() => "b.ts\0a.ts\0a.ts\0");
+    expect(collectStagedFiles({ execFile: execFile as never, cwd: "/repo" })).toEqual(["a.ts", "b.ts"]);
+    expect(execFile).toHaveBeenCalledWith(
+      "git",
+      ["diff", "--cached", "--name-only", "--no-renames", "--diff-filter=ACMRD", "-z"],
+      { cwd: "/repo", encoding: "utf8" },
+    );
+  });
+
+  it("normalizes separators and leading ./", () => {
+    const execFile = vi.fn(() => "./src\\app\\page.tsx\0");
+    expect(collectStagedFiles({ execFile: execFile as never })).toEqual(["src/app/page.tsx"]);
+  });
+
+  it("parses the --staged flag without consuming a value", () => {
+    expect(parseChangedFileArgs(["--staged"]).staged).toBe(true);
+    expect(parseChangedFileArgs(["--staged"]).rest).toEqual([]);
+    expect(parseChangedFileArgs([]).staged).toBe(false);
+  });
+});
+
+describe("collectSourceFiles", () => {
+
+  it("keeps shared TypeScript sources free of raw NUL bytes", () => {
+    const files = collectSourceFiles(join(process.cwd(), "shared"), {
+      extensions: new Set([".ts", ".tsx"]),
+      excludedDirs: new Set(),
+    });
+    const withNul = files
+      .filter((file) => readFileSync(file).includes(0))
+      .map((file) => relative(process.cwd(), file))
+      .sort();
+
+    expect(withNul).toEqual([]);
+  });
+});
+
+function execReturning(value: string) {
+  return vi.fn(() => value) as never;
+}
+
+describe("git history guard", () => {
+  it("names the artifact and the fix when the checkout is shallow", () => {
+    expect(() => assertFullGitHistory("sitemap-dates", { execFile: execReturning("true\n") })).toThrow(
+      /\[sitemap-dates\].*shallow.*fetch-depth: 0/s,
+    );
   });
 });

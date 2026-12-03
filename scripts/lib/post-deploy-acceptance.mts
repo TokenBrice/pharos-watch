@@ -6,7 +6,7 @@ export type PostDeployAcceptanceOutcome = (typeof POST_DEPLOY_ACCEPTANCE_OUTCOME
  * The Worker route sweep replays the status self-check's public probe registry
  * (`getProbePaths("public")`, including its representative dynamic parameters)
  * through the public API origin. It is duplicated here because the acceptance
- * entrypoint runs dependency-free; `post-deploy-acceptance.test.ts` asserts it
+ * entrypoint runs dependency-free; `run-post-deploy-acceptance.test.ts` asserts it
  * stays byte-identical to the registry.
  */
 export const POST_DEPLOY_ROUTE_SWEEP_PATHS = Object.freeze([

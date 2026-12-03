@@ -1,6 +1,16 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { AdapterNetworkSpec } from "../reserve-adapter.test-support";
 import { EIP1967_IMPLEMENTATION_SLOT } from "../../onchain-identity";
-import forest from "./forest-road-observer-pinned.json";
+
+type ObserverCall = { label: string; target: string; callData: string; returnData: string };
+export interface ForestRoadObserverCapture {
+  block: { number: number; timestamp: number; hash: string };
+  identities: { address: string; codeHash: string; implementationAddress: string; implementationCodeHash: string }[];
+  calls: ObserverCall[];
+  accountingCalls: ObserverCall[];
+}
+export const FOREST_ROAD_PINNED_CAPTURE = readGzipJsonFixture<ForestRoadObserverCapture>(new URL("./forest-road-observer-pinned.json.gz", import.meta.url));
 
 // Raw keyless Dwellir eth_call captures, Ethereum block 26143056 at
 // 2026-10-07T20:59:35Z. Spark captured 21:13:46–21:15:17Z.
@@ -100,6 +110,7 @@ export const SPARK_INVENTORY_NETWORK: AdapterNetworkSpec = {
   },
 };
 export const FOREST_MANAGER = "0x8317736611b542ddb4a820fe344b621a904bdd48";
+const forest = FOREST_ROAD_PINNED_CAPTURE;
 const forestManagerIdentity = forest.identities.find(({ address }) => address === FOREST_MANAGER)!;
 export const FOREST_ACCOUNTING_NETWORK = {
   block: forest.block,

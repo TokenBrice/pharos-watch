@@ -22,8 +22,11 @@ import { findV9ReserveBoundFactorStatusIssues } from "@shared/lib/safety-score-v
 // authority cannot move their review dates past the tests' clocks.
 vi.mock("@shared/data/safety-score-v9/reserve-bound-facts-v1.json", async (importOriginal) => {
   const actual = (await importOriginal<{ default: { assets: Record<string, unknown[]> } }>()).default;
-  // vi.mock factories are hoisted above module imports, so the fixture cannot be a static import here.
-  const frozen = (await import("./fixtures/reserve-bound-facts-selection.json")).default;
+  // vi.mock factories run before static imports initialize.
+  const { readGzipJsonFixture } = await import("@shared/lib/__tests__/gzip-fixture.test-support");
+  const frozen = readGzipJsonFixture<Record<string, ReserveBoundedFact[]>>(
+    new URL("./fixtures/reserve-bound-facts-selection.json.gz", import.meta.url),
+  );
   return { default: { ...actual, assets: { ...actual.assets, ...frozen } } };
 });
 

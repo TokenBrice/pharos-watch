@@ -1,8 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import samples from "./fixtures/hive-market-samples.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { HiveMarketDiagnosticSchema } from "@shared/types/hive-market-price";
 import { HIVE_MARKET_DIVERGENCE_VETO_REASON } from "@shared/lib/pricing-source-policy";
 import { evaluateHiveCgDivergenceVeto, fetchHiveNativeHbdPrice, HIVE_MARKET_POLICY, type HiveUsdParent } from "../hive-market-price";
+
+const samples = readGzipJsonFixture<{
+  samples: (ReturnType<typeof sample> & { retrievedAt: string })[];
+  priorBook: ReturnType<typeof sample>["book"];
+}>(new URL("./fixtures/hive-market-samples.json.gz", import.meta.url));
 
 const NOW = 1_792_391_400;
 const date = (time: number) => new Date(time * 1000).toISOString().slice(0, 19);

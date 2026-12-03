@@ -53,6 +53,27 @@ import { DEPEG_BLIND_EVENT_REVIEWS } from "../canary-checks-depeg";
 /** Data-quality evaluation over the default input with `overrides` applied. */
 const evaluateDataQuality = (overrides: Parameters<typeof makeDataQualityEvaluationInput>[0]) => evaluateDataQualityStatus(makeDataQualityEvaluationInput(overrides));
 
+function evaluatePublicHealth(...input: Parameters<typeof makePublicHealth>) {
+  return evaluateAvailabilityStatus(makeAvailabilityCauseInput(makePublicHealth(...input)));
+}
+
+function evaluateStaleMintBurn(mintBurnQueryError: string | null) {
+  return evaluatePublicHealth("healthy", {
+    mintBurnImpactStatus: "stale",
+    mintBurnQueryError,
+    mintBurnLastRunStatus: "error",
+    mintBurn: {
+      ...makePublicHealth().mintBurn,
+      sync: {
+        lastSuccessfulSyncAt: null,
+        freshnessStatus: "stale",
+        warning: "Mint/burn sync freshness is stale versus the 30-minute cron cadence.",
+        criticalLaneHealthy: false,
+      },
+    },
+  });
+}
+
 describe("status evaluation policy", () => {
   it("keeps queued proof catch-up info-only while expired or failed gaps retain severity", () => {
     const watch = evaluateDataQuality({ blacklistRecentMissing: 500 });
@@ -82,9 +103,9 @@ describe("status evaluation policy", () => {
   it.each([2, 3])("uses the public circuit quorum for admin causes at %i open groups", (openCircuitCount) => {
     const circuitImpactStatus = getCircuitImpactStatus(openCircuitCount);
     expect(circuitImpactStatus).toBe(openCircuitCount === 2 ? "healthy" : "degraded");
-    const result = evaluateAvailabilityStatus(makeAvailabilityCauseInput(makePublicHealth(circuitImpactStatus, {
+    const result = evaluatePublicHealth(circuitImpactStatus, {
       openCircuitCount, circuitImpactStatus,
-    })));
+    });
     const cause = result.causes.find((entry) => entry.code === "open_circuit_groups");
     if (openCircuitCount === 2) expect(cause).toBeUndefined();
     else expect(cause).toMatchObject({ threshold: PUBLIC_CIRCUIT_IMPACT_QUORUM, value: 3 });
@@ -102,10 +123,10 @@ describe("status evaluation policy", () => {
       ...makePublicHealth().safetyScorePublication!,
       acceptedAtSec: now - ageSec, attemptedAtSec: now,
     };
-    const result = evaluateAvailabilityStatus(makeAvailabilityCauseInput(makePublicHealth("healthy", {
+    const result = evaluatePublicHealth("healthy", {
       safetyScorePublication: publication,
       safetyScoreImpactStatus: getPublicSafetyScoreStatus(publication, now),
-    })));
+    });
     expect(result.status).toBe(expected);
     const cause = result.causes.find((entry) => entry.code === "safety_score_publication_stale");
     if (expected === "healthy") expect(cause).toBeUndefined();
@@ -197,15 +218,15 @@ describe("status evaluation policy", () => {
     { circuitQueryError: "circuits-read-failed", circuitImpactStatus: "degraded" as const },
     { mintBurnQueryError: "mint-burn-read-failed", mintBurnImpactStatus: "degraded" as const },
   ])("never grades unavailable service diagnostics healthy (%j)", (overrides) => {
-    const result = evaluateAvailabilityStatus(makeAvailabilityCauseInput(makePublicHealth("healthy", overrides)));
+    const result = evaluatePublicHealth("healthy", overrides);
     expect(result.status).toBe("degraded");
     expect(result.causes).toContainEqual(expect.objectContaining({ severity: "warning" }));
   });
   it.each(["missing-timestamp", "invalid-timestamp"] as const)("names unavailable cache freshness without invented ratios (%s)", (timestampReason) => {
-    const result = evaluateAvailabilityStatus(makeAvailabilityCauseInput(makePublicHealth("stale", {
+    const result = evaluatePublicHealth("stale", {
       caches: { stablecoins: { ageSeconds: null, maxAge: 600, healthy: false, timestampReason } },
       worstCacheRatio: null,
-    })));
+    });
     const cause = result.causes.find((entry) => entry.code === "cache_freshness_unavailable");
     expect(cause).toBeDefined();
     expect(cause).not.toHaveProperty("value");
@@ -214,9 +235,9 @@ describe("status evaluation policy", () => {
   });
 
   it("preserves an actually measured 99x cache breach", () => {
-    const result = evaluateAvailabilityStatus(makeAvailabilityCauseInput(makePublicHealth("stale", {
+    const result = evaluatePublicHealth("stale", {
       caches: { stablecoins: { ageSeconds: 99 * 600, maxAge: 600, healthy: false } }, worstCacheRatio: 99,
-    })));
+    });
     expect(result.causes.find((entry) => entry.code === "cache_ratio_stale")).toMatchObject({ value: 99 });
   });
   it("does not recover to healthy when stale reserve evidence becomes unreadable", () => {
@@ -366,17 +387,15 @@ describe("status cause text", () => {
   });
 
   it("warns when the DEX liquidity dataset exceeds its endpoint publication budget", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        caches: {
-          "dex-liquidity": {
-            ageSeconds: 14_401,
-            maxAge: 43_200,
-            healthy: true,
-          },
+    const causes = evaluatePublicHealth("healthy", {
+      caches: {
+        "dex-liquidity": {
+          ageSeconds: 14_401,
+          maxAge: 43_200,
+          healthy: true,
         },
-      }),
-    )).causes;
+      },
+    }).causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({
@@ -393,35 +412,31 @@ describe("status cause text", () => {
 
   it("keeps dataset ages inside the endpoint budget off the stale cause the per-row window used to flag", () => {
     for (const ageSeconds of [4_501, 5_000, 14_400]) {
-      const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-        makePublicHealth("healthy", {
-          caches: {
-            "dex-liquidity": {
-              ageSeconds,
-              maxAge: 43_200,
-              healthy: true,
-            },
+      const causes = evaluatePublicHealth("healthy", {
+        caches: {
+          "dex-liquidity": {
+            ageSeconds,
+            maxAge: 43_200,
+            healthy: true,
           },
-        }),
-      )).causes;
+        },
+      }).causes;
 
       expect(causes.some((cause) => cause.code === "dex_pricing_bridge_stale")).toBe(false);
     }
   });
 
   it("emits a warning cache cause when an override-tightened cache breaches its degraded band below the global threshold", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        // yield-data override bands are 3x/6x, so 3.1x degrades it even though
-        // the global 8x band is untouched. A non-overridden cache at the same
-        // 3.1x ratio stays healthy, proving per-key override resolution.
-        caches: {
-          "yield-data": { ageSeconds: 11_160, maxAge: 3_600, healthy: false },
-          stablecoins: { ageSeconds: 11_160, maxAge: 3_600, healthy: true },
-        },
-        worstCacheRatio: 3.1,
-      }),
-    )).causes;
+    const causes = evaluatePublicHealth("healthy", {
+      // yield-data override bands are 3x/6x, so 3.1x degrades it even though
+      // the global 8x band is untouched. A non-overridden cache at the same
+      // 3.1x ratio stays healthy, proving per-key override resolution.
+      caches: {
+        "yield-data": { ageSeconds: 11_160, maxAge: 3_600, healthy: false },
+        stablecoins: { ageSeconds: 11_160, maxAge: 3_600, healthy: true },
+      },
+      worstCacheRatio: 3.1,
+    }).causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({
@@ -435,15 +450,13 @@ describe("status cause text", () => {
   });
 
   it("reports the highest-ratio cache when multiple caches breach the same tier", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        caches: {
-          alpha: { ageSeconds: 32_400, maxAge: 3_600, healthy: false },
-          beta: { ageSeconds: 43_200, maxAge: 3_600, healthy: false },
-        },
-        worstCacheRatio: 12,
-      }),
-    )).causes;
+    const causes = evaluatePublicHealth("healthy", {
+      caches: {
+        alpha: { ageSeconds: 32_400, maxAge: 3_600, healthy: false },
+        beta: { ageSeconds: 43_200, maxAge: 3_600, healthy: false },
+      },
+      worstCacheRatio: 12,
+    }).causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({
@@ -455,14 +468,12 @@ describe("status cause text", () => {
   });
 
   it("escalates an override-tightened cache to a critical stale cause past its stale band", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        caches: {
-          "yield-data": { ageSeconds: 22_000, maxAge: 3_600, healthy: false },
-        },
-        worstCacheRatio: 6.1,
-      }),
-    )).causes;
+    const causes = evaluatePublicHealth("healthy", {
+      caches: {
+        "yield-data": { ageSeconds: 22_000, maxAge: 3_600, healthy: false },
+      },
+      worstCacheRatio: 6.1,
+    }).causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({
@@ -475,14 +486,12 @@ describe("status cause text", () => {
   });
 
   it("does not emit a cache-ratio cause when a non-overridden cache is within the global band", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        caches: {
-          stablecoins: { ageSeconds: 18_000, maxAge: 3_600, healthy: true },
-        },
-        worstCacheRatio: 5,
-      }),
-    )).causes;
+    const causes = evaluatePublicHealth("healthy", {
+      caches: {
+        stablecoins: { ageSeconds: 18_000, maxAge: 3_600, healthy: true },
+      },
+      worstCacheRatio: 5,
+    }).causes;
 
     expect(
       causes.some((cause) => cause.code === "cache_ratio_degraded" || cause.code === "cache_ratio_stale"),
@@ -490,15 +499,13 @@ describe("status cause text", () => {
   });
 
   it("fires the DEWS-downstream cause on the DEX ratio alone, inside the DEX stale band", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        caches: {
-          "dex-liquidity": { ageSeconds: 2 * 43_200 + 1, maxAge: 43_200, healthy: true },
-          dews: { ageSeconds: 21_601, maxAge: 1_800, healthy: false },
-        },
-        worstCacheRatio: 12.1,
-      }),
-    )).causes;
+    const causes = evaluatePublicHealth("healthy", {
+      caches: {
+        "dex-liquidity": { ageSeconds: 2 * 43_200 + 1, maxAge: 43_200, healthy: true },
+        dews: { ageSeconds: 21_601, maxAge: 1_800, healthy: false },
+      },
+      worstCacheRatio: 12.1,
+    }).causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({
@@ -517,36 +524,19 @@ describe("status cause text", () => {
   });
 
   it("stays silent while DEX liquidity is inside twice its budget, even with both caches unhealthy", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        caches: {
-          "dex-liquidity": { ageSeconds: 2 * 43_200, maxAge: 43_200, healthy: false },
-          dews: { ageSeconds: 21_600, maxAge: 1_800, healthy: false },
-        },
-        worstCacheRatio: 12,
-      }),
-    )).causes;
+    const causes = evaluatePublicHealth("healthy", {
+      caches: {
+        "dex-liquidity": { ageSeconds: 2 * 43_200, maxAge: 43_200, healthy: false },
+        dews: { ageSeconds: 21_600, maxAge: 1_800, healthy: false },
+      },
+      worstCacheRatio: 12,
+    }).causes;
 
     expect(causes.some((cause) => cause.code === "dews_downstream_of_dex_liquidity")).toBe(false);
   });
 
   it("gives mint/burn query failure precedence over stale public classification", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        mintBurnImpactStatus: "stale",
-        mintBurnQueryError: "Mint/burn health data unavailable.",
-        mintBurnLastRunStatus: "error",
-        mintBurn: {
-          ...makePublicHealth().mintBurn,
-          sync: {
-            lastSuccessfulSyncAt: null,
-            freshnessStatus: "stale",
-            warning: "Mint/burn sync freshness is stale versus the 30-minute cron cadence.",
-            criticalLaneHealthy: false,
-          },
-        },
-      }),
-    )).causes;
+    const causes = evaluateStaleMintBurn("Mint/burn health data unavailable.").causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({
@@ -561,22 +551,7 @@ describe("status cause text", () => {
   });
 
   it("emits stale mint/burn cause when the timestamp query succeeds with no recent sync", () => {
-    const causes = evaluateAvailabilityStatus(makeAvailabilityCauseInput(
-      makePublicHealth("healthy", {
-        mintBurnImpactStatus: "stale",
-        mintBurnQueryError: null,
-        mintBurnLastRunStatus: "error",
-        mintBurn: {
-          ...makePublicHealth().mintBurn,
-          sync: {
-            lastSuccessfulSyncAt: null,
-            freshnessStatus: "stale",
-            warning: "Mint/burn sync freshness is stale versus the 30-minute cron cadence.",
-            criticalLaneHealthy: false,
-          },
-        },
-      }),
-    )).causes;
+    const causes = evaluateStaleMintBurn(null).causes;
 
     expect(causes).toContainEqual(
       expect.objectContaining({

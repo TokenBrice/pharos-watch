@@ -215,14 +215,22 @@ function isMissingPlaywrightBrowserError(error) {
   return message.includes("Executable doesn't exist") || message.includes("Please run the following command");
 }
 
-export async function launchChromiumBrowser(chromium, { env = process.env, log = console.log } = {}) {
+/**
+ * @param {import("playwright").BrowserType} chromium
+ * @param {{ env?: NodeJS.ProcessEnv, log?: (message: string) => void, timeout?: number, args?: string[] }} [options]
+ */
+export async function launchChromiumBrowser(chromium, { env = process.env, log = console.log, timeout, args } = {}) {
   const launchOptions = getBrowserLaunchOptions(env);
+  const extra = {
+    ...(timeout === undefined ? {} : { timeout }),
+    ...(args?.length ? { args } : {}),
+  };
   try {
-    return await chromium.launch(launchOptions);
+    return await chromium.launch({ ...launchOptions, ...extra });
   } catch (error) {
     if (launchOptions.channel || launchOptions.executablePath || !isMissingPlaywrightBrowserError(error)) throw error;
     log("[smoke-ui] WARN Playwright-managed Chromium missing; retrying with system Chrome");
-    return chromium.launch({ channel: "chrome", headless: true });
+    return chromium.launch({ channel: "chrome", headless: true, ...extra });
   }
 }
 

@@ -1,9 +1,14 @@
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { scanForUnusedCode } from "../ci/check-unused-code";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
+import { findThreats } from "../ci/check-safe-browsing";
+import {
+  collectScriptEntrypointErrors,
+} from "../ci/check-script-entrypoints.ts";
+import { createTempRepoTracker } from "./helpers/test-state";
 
 const CHECKER = resolve(process.cwd(), "scripts/ci/check-unused-code.ts");
 const TSX_LOADER = resolve(process.cwd(), "node_modules/tsx/dist/loader.mjs");
@@ -182,3 +187,176 @@ describe("check-unused-code production reachability", () => {
 
 });
 
+const checker = resolve(process.cwd(), "scripts/ci/check-phishing-signatures.ts");
+
+function runPhishingChecker(html: string) {
+  const cwd = mkdtempSync(resolve(tmpdir(), "pharos-phishing-signatures-"));
+  mkdirSync(resolve(cwd, "out"));
+  writeFileSync(resolve(cwd, "out/index.html"), html);
+  try {
+    return execFileSync(process.execPath, [checker], {
+      cwd,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
+}
+
+describe("check-phishing-signatures", () => {
+  it("scans executable inline scripts even when they carry data-src attributes", () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><script data-src="inline-metadata">try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
+      ),
+    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  });
+
+  it("scans inline scripts when src-like text appears inside another attribute value", () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><script data-note=" src = not-an-attribute">try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
+      ),
+    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  });
+
+  // Nightly tier: these two pass-path guards (no false positive on an external
+  // src or comment-only markup) run nightly only; the real `out/` scan in
+  // scripts/maintenance/run-pages-release-checks.ts never contains such markup.
+  // The detection and comment-parsing cases below stay on PR.
+  it("continues to skip external script tags that use a real src attribute", { tags: ["nightly"] }, () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><script src="/bundle.js">try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
+      ),
+    ).not.toThrow();
+  });
+
+  it("ignores commented fake external scripts before scanning real inline scripts", () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><!-- <script src="/ignored.js"> --><script>try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
+      ),
+    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  });
+
+  it("does not scan script-looking markup that only appears inside HTML comments", { tags: ["nightly"] }, () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><!-- <script>window.__PHAROS_TOKEN__ = "comment-only";</script> --><script src="/bundle.js"></script></body></html>`,
+      ),
+    ).not.toThrow();
+  });
+
+  it("scans executable inline scripts after legacy comment markers inside prior scripts", () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><script>console.log("<!-- benign legacy marker");</script><script>try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script></body></html>`,
+      ),
+    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  });
+
+  it("detects inline phishing signatures when script end tags contain browser-accepted spacing", () => {
+    expect(() =>
+      runPhishingChecker(
+        `<html><body><script>try { const params = new URLSearchParams(window.location.hash.slice(1)); window.__PHAROS_TOKEN__ = params.get("token"); history.replaceState(null, "", location.pathname); } catch (error) {}</script ></body></html>`,
+      ),
+    ).toThrow(/Inline-script phishing-kit signatures detected/);
+  });
+});
+
+describe("Safe Browsing provider boundary", () => {
+  it("times out a stalled provider request", async () => {
+    const stalledFetch = vi.fn((_input: string | URL | Request, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(init.signal?.reason), { once: true });
+      })) as unknown as typeof fetch;
+
+    await expect(findThreats("fixture-key", stalledFetch, 5)).rejects.toThrow();
+  });
+
+  it("rejects malformed success payloads instead of reporting them clean", async () => {
+    const malformedFetch = vi.fn(async () => Response.json({ matches: "bad" })) as unknown as typeof fetch;
+
+    await expect(findThreats("fixture-key", malformedFetch)).rejects.toThrow();
+  });
+
+  it("accepts the provider's documented empty-object clean response", async () => {
+    const cleanFetch = vi.fn(async () => Response.json({})) as unknown as typeof fetch;
+
+    await expect(findThreats("fixture-key", cleanFetch)).resolves.toEqual([]);
+  });
+
+  it.each([
+    { error: { code: 403, message: "Permission denied" } },
+    { status: "unavailable" },
+    { matches: [], error: { code: 500, message: "Provider failure" } },
+  ])("rejects HTTP-200 error or unknown envelopes: %j", async (payload) => {
+    const fetchImpl = vi.fn(async () => Response.json(payload)) as unknown as typeof fetch;
+
+    await expect(findThreats("fixture-key", fetchImpl)).rejects.toThrow();
+  });
+
+  it("returns validated threat matches instead of reporting a clean verdict", async () => {
+    const match = {
+      threat: { url: "https://pharos.watch/" },
+      threatType: "SOCIAL_ENGINEERING",
+      platformType: "ANY_PLATFORM",
+      cacheDuration: "300s",
+    };
+    const fetchImpl = vi.fn(async () => Response.json({ matches: [match] })) as unknown as typeof fetch;
+
+    await expect(findThreats("fixture-key", fetchImpl)).resolves.toEqual([match]);
+  });
+
+  it("rejects HTTP failures instead of reporting them clean", async () => {
+    const fetchImpl = vi.fn(async () => new Response("unavailable", { status: 503 })) as unknown as typeof fetch;
+
+    await expect(findThreats("fixture-key", fetchImpl)).rejects.toThrow("Safe Browsing API error 503");
+  });
+});
+
+const { makeRoot, cleanup } = createTempRepoTracker("pharos-script-entrypoints");
+
+function fixtureRoot(): string {
+  const root = makeRoot();
+  for (const directory of [
+    "scripts/ci",
+    "scripts/maintenance",
+    "scripts/build-data",
+    "docs",
+    ".github/scripts",
+    ".github/workflows",
+    ".github/actions",
+  ]) {
+    mkdirSync(join(root, directory), { recursive: true });
+  }
+  writeFileSync(join(root, "package.json"), "{}\n");
+  return root;
+}
+
+describe("script entrypoint validation", () => {
+  afterEach(cleanup);
+
+  it("checks unreferenced .mts scripts and command targets inside .mts consumers", () => {
+    const root = fixtureRoot();
+    writeFileSync(join(root, "scripts/maintenance/orphan.mts"), "export {};");
+    writeFileSync(join(root, "scripts/ci/runner.mts"), 'const command = "node ' + 'scripts/maintenance/missing.mts";');
+    writeFileSync(join(root, "package.json"), JSON.stringify({ scripts: { run: "node " + "scripts/ci/runner.mts" } }));
+    expect(collectScriptEntrypointErrors({ root }).errors).toEqual([
+      "scripts/ci/runner.mts:1: stale script entrypoint `scripts/maintenance/missing.mts`",
+      "scripts/maintenance/orphan.mts: unreferenced script — wire it into package.json/CI or delete it",
+    ]);
+  });
+
+  it("accepts .mts reference consumers, extensionless references and retained operator policy", () => {
+    const root = fixtureRoot();
+    mkdirSync(join(root, "scripts/lib"), { recursive: true });
+    writeFileSync(join(root, "scripts/maintenance/operator.mts"), "export {};");
+    writeFileSync(join(root, "scripts/ci/runner.mts"), 'const retained = "scripts/maintenance/operator";');
+    writeFileSync(join(root, "scripts/lib/policy.mts"), 'const retained = ["scripts/ci/runner.mts"];');
+    expect(collectScriptEntrypointErrors({ root }).errors).toEqual([]);
+  });
+
+});

@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import registryJson from "../../data/safety-score-v9/lender-collateral-classes-v1.json";
 import policyJson from "../../data/safety-score-v9/methodology-policy-candidate-v1.json";
-import { LenderCollateralClassesRegistrySchema } from "../../types/safety-score-v9-lender-book";
+import { LenderCollateralClassesRegistrySchema, type LenderCollateralClassReview } from "../../types/safety-score-v9-lender-book";
 import { getLenderCollateralClassesRegistry } from "../safety-score-v9/lender-collateral-classes";
 import { reviewedRegistryEnvelopeDigest } from "../safety-score-v9/reviewed-registry";
-import legacyPolicy from "./fixtures/lender-collateral-classes-policy-v10.28.json";
+import { readGzipJsonFixture } from "./gzip-fixture.test-support";
 
+const legacyPolicy = readGzipJsonFixture<{
+  semantic: { backing: { lenderCollateralBook: { collateralClasses: Omit<LenderCollateralClassReview, "reviewer">[] } } };
+}>(new URL("./fixtures/lender-collateral-classes-policy-v10.28.json.gz", import.meta.url));
 const legacyRows = legacyPolicy.semantic.backing.lenderCollateralBook.collateralClasses;
 
 describe("reviewed lender collateral class registry", () => {

@@ -1,11 +1,9 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-
 import { describe, expect, it, type TestContext } from "vitest";
-
 import {
   buildClientRegistryOutput,
   buildComplianceRegistryOutput,
@@ -32,8 +30,22 @@ import {
   STABLECOIN_CLIENT_DETAIL_FIELDS,
   STABLECOIN_CLIENT_LIST_FIELDS,
 } from "@shared/types/stablecoin-client-meta";
-import type { StablecoinClientDetailMeta, StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
-import type { MintAuthorityCoverageSummary } from "@shared/types/stablecoin-client-meta";
+import type {
+  StablecoinClientDetailMeta,
+  StablecoinClientListMeta,
+  MintAuthorityCoverageSummary,
+} from "@shared/types/stablecoin-client-meta";
+import {
+  buildStablecoinClientProjections,
+  PRE_LAUNCH_HUB_MIN_COINS,
+} from "../build-data/generate-stablecoin-client-projections";
+import { createHash } from "node:crypto";
+import { gunzipSync } from "node:zlib";
+import {
+  buildWorkerStablecoinCatalog,
+  renderWorkerStablecoinCatalog,
+} from "../build-data/generate-worker-stablecoin-catalog";
+import type { PackedRecord } from "../build-data/generate-worker-stablecoin-catalog";
 
 function canonicalOrder(onTestFinished: TestContext["onTestFinished"], prefix: string, ids: readonly string[]) {
   const fixtureDir = mkdtempSync(join(tmpdir(), prefix));
@@ -513,4 +525,108 @@ describe("client registry field contract", () => {
     expect(projected.genius).toEqual(complianceProfile);
     expect(complianceProfile).toEqual({ ...expectedSummary, ...detailEvidence });
   });
+});
+
+function coin(id: string, pegCurrency: string, status?: string) {
+  return { id, name: id, symbol: id.toUpperCase(), ...(status ? { status } : {}), flags: { pegCurrency } };
+}
+
+describe("pre-launch hub pegs", () => {
+  it("admits a peg with no active coin once it has enough pre-launch coins, never OTHER", () => {
+    const active = [coin("usd-a", "USD"), coin("krw-a", "KRW"), coin("usd-fund", "USD")];
+    const preLaunch = [
+      coin("hkd-a", "HKD", "pre-launch"),
+      coin("hkd-b", "HKD", "pre-launch"),
+      coin("krw-b", "KRW", "pre-launch"),
+      coin("krw-c", "KRW", "pre-launch"),
+      coin("inr-a", "INR", "pre-launch"),
+      coin("other-a", "OTHER", "pre-launch"),
+      coin("other-b", "OTHER", "pre-launch"),
+    ];
+    const projection = buildStablecoinClientProjections({
+      tracked: [...active, ...preLaunch],
+      active,
+      coreAggregateActive: active,
+      activeVariants: [],
+      activeTokenizedFunds: [active[2]!],
+      preLaunch,
+      dead: [],
+    });
+
+    expect(PRE_LAUNCH_HUB_MIN_COINS).toBe(2);
+    // KRW already has an active hub; INR has one coin; OTHER is not a currency.
+    expect(projection.preLaunchHubPegCurrencies).toEqual(["HKD"]);
+    expect(projection.activePegCurrencies).toEqual(["USD", "KRW"]);
+    // Peg chips count the hub's stablecoin cohort, never the funds listed beside it.
+    expect(projection.activePegCurrencyCounts).toEqual({ USD: 1, KRW: 1 });
+  });
+});
+
+const hash = (text: string) => createHash("sha256").update(text).digest("hex");
+const decode = (row: PackedRecord) => gunzipSync(Buffer.from(row[2], "base64"), {
+  maxOutputLength: row[1],
+}).toString("utf8");
+const restore = (row: PackedRecord) => {
+  const record = JSON.parse(decode(row));
+  for (const [field, packed] of Object.entries(row[3] ?? {})) {
+    record[field] = JSON.parse(gunzipSync(Buffer.from(packed[1], "base64"), {
+      maxOutputLength: packed[0],
+    }).toString("utf8"));
+  }
+  return record;
+};
+
+describe("lossless Worker full catalog generator", () => {
+  it("preserves complete records, explicit nulls, source order, and deterministic bytes", () => {
+    const records = [
+      { id: "z", status: "frozen", evidence: { note: "€ 🪙", empty: null, list: [false, 0, ""] } },
+      { id: "a", liveReservesConfig: { suspended: true }, extra: { anyFutureField: "retained" } },
+    ];
+    const artifact = buildWorkerStablecoinCatalog(records);
+    expect(artifact.coins.map((row) => row[0])).toEqual(["z", "a"]);
+    expect(artifact.coins.map((row) => JSON.parse(decode(row)))).toEqual(records);
+    expect(artifact.maxUncompressedBytes).toBe(Math.max(...artifact.coins.map((row) => row[1])));
+    expect(renderWorkerStablecoinCatalog(records)).toBe(renderWorkerStablecoinCatalog(records));
+    for (const row of artifact.coins) {
+      expect(Buffer.from(decode(row), "utf8").length).toBe(row[1]);
+      expect(Buffer.from(row[2], "base64").subarray(4, 8)).toEqual(Buffer.alloc(4));
+    }
+  });
+
+  it("separates complete reviews while retaining metadata and all source links losslessly", () => {
+    const review = {
+      reviewedStatus: "possible", sources: [{ label: "Pinned source", url: "https://example.com/block/123" }],
+      evidence: "Long evidence \u20ac ".repeat(100), reviewedAt: "2026-10-01", reviewer: "reviewer",
+    };
+    const record = {
+      id: "fixture", blacklistabilityReview: review, mintAuthority: { evidence: review.evidence, paths: [review] },
+      bridgeRouteRisk: { routes: [review] }, oracleRisk: { paths: [review] }, genius: { issuerEntity: "Fixture", sources: review.sources },
+    };
+    const artifact = buildWorkerStablecoinCatalog([record]);
+    expect(artifact.version).toBe(2);
+    expect(JSON.parse(decode(artifact.coins[0]))).toEqual({
+      ...record, blacklistabilityReview: null, mintAuthority: null, bridgeRouteRisk: null, oracleRisk: null, genius: null,
+    });
+    expect(restore(artifact.coins[0])).toEqual(record);
+    expect(record.blacklistabilityReview.evidence).toBe(review.evidence);
+    expect(artifact.maxUncompressedBytes).toBeGreaterThanOrEqual(Buffer.byteLength(review.evidence));
+    expect(renderWorkerStablecoinCatalog([record])).toBe(renderWorkerStablecoinCatalog([record]));
+  });
+
+  it("rejects an empty source catalog before building or rendering an artifact", () => {
+    expect(() => buildWorkerStablecoinCatalog([])).toThrow("Cannot generate an empty Worker stablecoin catalog");
+    expect(() => renderWorkerStablecoinCatalog([])).toThrow("Cannot generate an empty Worker stablecoin catalog");
+  });
+
+  it("matches every canonical source record and serialized hash without lifecycle normalization", () => {
+    const records = JSON.parse(readFileSync(new URL("../../shared/data/stablecoins/coins.generated.json", import.meta.url), "utf8"));
+    const artifact = buildWorkerStablecoinCatalog(records);
+    expect(artifact.coins).toHaveLength(records.length);
+    artifact.coins.forEach((row, index) => {
+      expect(row[0]).toBe(records[index].id);
+      expect(hash(JSON.stringify(restore(row)))).toBe(hash(JSON.stringify(records[index])));
+      expect(restore(row)).toEqual(records[index]);
+    });
+  });
+
 });

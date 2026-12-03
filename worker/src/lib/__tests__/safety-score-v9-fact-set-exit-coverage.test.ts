@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from "vitest";
 import { fixedFee, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstop-configs/shared";
 import * as redemptionBackstops from "@shared/lib/redemption-backstops";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
-import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import { isDexExitPayoutConversion } from "@shared/lib/exit-route-output";
 import { buildV9DependencyEvaluationPlan } from "@shared/lib/safety-score-v9/dependencies";
 import { classifyV9DocumentationGap } from "@shared/lib/safety-score-v9/documentation";
@@ -26,13 +25,13 @@ import {
   materializeSafetyScoreV9FactSetExtension,
 } from "../safety-score-v9/fact-set";
 import { normalizeSafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
-import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
+import { buildSafetyScoreV9RetainedRedemptionRoutes as retainedRedemptions, buildSafetyScoreV9RouteReviews as routeReviews } from "../safety-score-v9/extension-routes";
 import {
   V9_EVALUATION_TEST_TIMEOUT_MS,
   makeV9BoundedUnknownFeeRedemptionFixedInput as boundedUnknownFeeRedemptionFixedInput,
   makeV9FixedInput as exactFixedInput,
   makeV9Extension as extension,
-  makeV9QueuedRedemptionFixedInput as queuedRedemptionFixedInput,
+  makeV9QueuedRedemptionFixedInput as queuedRedemption,
   v9RouteReview as routeReview,
   v9ExitRouteObservation,
   v9Status,
@@ -42,7 +41,7 @@ import { captureRedemptionReserveQuarantine } from "../safety-score-v9/redemptio
 import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { buildSafetyScoreV9AcceptedPublicationBaseline } from "../safety-score-v9/publication-assessment";
-import { factBuilderContext } from "./safety-score-v9-fact-builders.test-support";
+import { boundedRouteTerms, emptyDexCoverage, exactCapacityPoint, factBuilderContext, freshCapture, outputPrice } from "./safety-score-v9-fact-builders.test-support";
 
 const P = V9_CANDIDATE_POLICY_V1;
 type FixedDraft = ReturnType<typeof exactFixedInput>;
@@ -56,9 +55,7 @@ const VERIFIED_NO_POOLS = {
   providerInaccessibleSupplyRatio: 0, unknownSupplyUsd: 0, unknownSupplyRatio: 0, unknownChains: [] as string[],
 };
 const emptyDexCov = (extra?: Partial<NonNullable<NonNullable<FixedDraft["dexLiqMap"][string]>["exitRouteObservationCoverage"]>>) => ({
-  status: "populated" as const, capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-  retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0,
-  scoreEligiblePoolCount: 0, unsupportedPoolCount: 0, evidenceCounts: {}, unsupportedReasons: {}, ...extra,
+  ...emptyDexCoverage(), scoreEligiblePoolCount: 0, ...extra,
 });
 function attachRedemption(
   draft: FixedDraft, assetId: string, row: NonNullable<FixedDraft["redemptionBackstopMap"][string]>, generationId: string, updatedAt = draft.clockSec,
@@ -66,7 +63,7 @@ function attachRedemption(
   draft.redemptionBackstopMap = { ...draft.redemptionBackstopMap, [assetId]: row };
   draft.redemptionGenerationId = generationId;
   draft.redemptionStale = false;
-  draft.inputFreshness.redemptionBackstops = { updatedAt, ageSeconds: 0, stale: false };
+  draft.inputFreshness.redemptionBackstops = freshCapture(updatedAt);
 }
 function reviewedFor(
   fixed: FixedDraft,
@@ -79,8 +76,8 @@ function reviewedFor(
     registryFingerprint: fixed.registryFingerprint,
   }));
   if (opts?.emptyRoutes) rev.assets[0]!.routeReviews = [];
-  else if (opts?.routeReviews) rev.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
-  if (opts?.retained) rev.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
+  else if (opts?.routeReviews) rev.assets[0]!.routeReviews = routeReviews(fixed, assetId);
+  if (opts?.retained) rev.assets[0]!.retainedRoutes = retainedRedemptions(fixed, assetId);
   return rev;
 }
 function compileReviewedRoutes(fixed: FixedDraft, reviewed = reviewedFor(fixed, { routeReviews: true })) {
@@ -127,7 +124,7 @@ describe("route compiler policy reuse", () => {
 
 describe("route evidence independent of sizing and status labels", () => {
   it("uses maximum stress with stale supply while preserving original evidence clocks", () => {
-    const draft = structuredClone(queuedRedemptionFixedInput());
+    const draft = structuredClone(queuedRedemption());
     const supplyObservedAt = draft.aggregateCirculatingById.alpha!.observedAtSec!;
     draft.clockSec += 100_000;
     draft.inputFreshness.dexLiquidity.ageSeconds =
@@ -137,9 +134,7 @@ describe("route evidence independent of sizing and status labels", () => {
     const row = draft.redemptionBackstopMap.alpha!;
     row.updatedAt = draft.clockSec;
     row.sourceTimestamp = draft.clockSec;
-    draft.inputFreshness.redemptionBackstops = {
-      updatedAt: draft.clockSec, ageSeconds: 0, stale: false,
-    };
+    draft.inputFreshness.redemptionBackstops = freshCapture(draft.clockSec);
     const observation = row.capacityProfile!.exitRouteObservations![0]!;
     observation.observedAt = draft.clockSec;
     observation.freshnessSeconds = 0;
@@ -173,7 +168,7 @@ describe("route evidence independent of sizing and status labels", () => {
     { routeStatus: "suspended", evidenceKind: "onchain-contract-state", admitted: false },
     { routeStatus: "open", evidenceKind: "documented-terms", admitted: false },
   ] as const)("uses execution, not status labels: $routeStatus / $evidenceKind", ({ routeStatus, evidenceKind, admitted }) => {
-    const draft = structuredClone(queuedRedemptionFixedInput(300, true));
+    const draft = structuredClone(queuedRedemption(300, true));
     const row = draft.redemptionBackstopMap.alpha!;
     Object.assign(row, { routeStatus, routeStatusSource: "static-config", sourceMode: "dynamic",
       capacityKind: "live-direct", settlementModel: "atomic", settlementDelaySec: 0,
@@ -202,12 +197,7 @@ describe("configured redemption channel census", () => {
     costModel: { kind: "dynamic-or-unclear", confidence: "undisclosed-reviewed" },
     reviewedAt: "2026-10-03",
     docs: [{ label: "Issuer redemption terms", url: "https://example.com/redemption", supports: ["route"] }],
-    v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity", "cost", "settlement"],
-      rationale: "A real primary channel exists but funded capacity, all-in cost and completed payout are unquantified.",
-      reviewedAt: "2026-10-03",
-      docs: [{ label: "Issuer redemption terms", url: "https://example.com/redemption", supports: ["route"] }],
-    },
+    v9RouteReviewTerms: boundedRouteTerms(["capacity", "cost", "settlement"], "2026-10-03", "A real primary channel exists but funded capacity, all-in cost and completed payout are unquantified.", [{ label: "Issuer redemption terms", url: "https://example.com/redemption", supports: ["route"] }]),
   };
 
   function emptyDexContext(withMeasuredZeroDex = false, rowState?: "missing-capacity" | "impaired") {
@@ -332,11 +322,7 @@ describe("configured redemption channel census", () => {
     const docs: NonNullable<RedemptionBackstopConfig["docs"]> = [{ label: "Verified contract and terms", url: "https://example.com/terms", supports: ["route", "access", "settlement", "fees"] }];
     const { route, evaluated } = compileUnavailableChannel({
       ...baseSourced, costModel: fixedFee(4900, "Fixed 4,900 bps discount"), docs,
-      v9RouteReviewTerms: {
-        scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity"], reviewedAt: "2026-10-03",
-        rationale: "Payout, access, atomic settlement, and fixed rate are verified; raw capacity is unquantified.",
-        docs,
-      },
+      v9RouteReviewTerms: boundedRouteTerms(["capacity"], "2026-10-03", "Payout, access, atomic settlement, and fixed rate are verified; raw capacity is unquantified.", docs),
     });
     expect(route).toMatchObject({
       holderAccess: "permissionless", executionModel: "deterministic", executionCertainty: "unknown",
@@ -401,11 +387,7 @@ describe("configured redemption channel census", () => {
         route: { holderAccess: "unknown", settlementSlaSec: null },
         states: { access: "missing", holderEligibility: "missing", settlement: "missing", cost: "bounded-unknown" } },
       { cfg: { holderEligibility: "unknown" }, route: { holderAccess: "unknown" }, states: { access: "missing", holderEligibility: "missing" } },
-      { cfg: { v9RouteReviewTerms: {
-        scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity", "cost", "settlement"],
-        rationale: "Legacy fixed fee and atomic settlement are not established for the current rail.",
-        reviewedAt: "2026-10-03", docs: [{ label: "Review", url: "https://example.com/review", supports: ["route"] }],
-      } }, route: { settlementSlaSec: null }, states: { settlement: "missing", cost: "bounded-unknown", access: "known" } },
+      { cfg: { v9RouteReviewTerms: boundedRouteTerms(["capacity", "cost", "settlement"], "2026-10-03", "Legacy fixed fee and atomic settlement are not established for the current rail.", [{ label: "Review", url: "https://example.com/review", supports: ["route"] }]) }, route: { settlementSlaSec: null }, states: { settlement: "missing", cost: "bounded-unknown", access: "known" } },
       { cfg: { routeFamily: "offchain-issuer", accessModel: "issuer-api", holderEligibility: "verified-customer",
         executionModel: "rules-based-nav", settlementModel: "same-day" },
         route: { settlementSlaSec: null }, states: { settlement: "missing" } },
@@ -466,11 +448,7 @@ describe("explicit route factor gaps and source chronology", () => {
   ])("admits the same date-only review in coverage and factor gates at $clock", ({ clock, admitted }) => {
     const clockSec = Date.parse(clock) / 1000;
     const fixed = usdcRedemptionFixed(clockSec, makeSupplyFullRedemption({ feeBps: 7, updatedAt: clockSec }), "redemption:review-admission");
-    withRedemptionBackstopConfig("usdc-circle", { v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap", missingScoringFields: ["cost"], reviewedAt: "2026-07-13",
-      rationale: "The exact route cost bound has not been established.",
-      docs: [{ label: "Route terms", url: "https://example.com/route", supports: ["route"] }],
-    } }, () => {
+    withRedemptionBackstopConfig("usdc-circle", { v9RouteReviewTerms: boundedRouteTerms(["cost"], "2026-07-13", "The exact route cost bound has not been established.", [{ label: "Route terms", url: "https://example.com/route", supports: ["route"] }]) }, () => {
       const route = redemptionOf(compileUsdc(fixed).assets[0]!.exitRoutes);
       expect(route.coverageClass).toBe("exact-lower-bound");
       expect(route.factorStatuses.cost!.observationState).toBe(admitted ? "missing" : "known");
@@ -485,16 +463,12 @@ describe("explicit route factor gaps and source chronology", () => {
     const assetId = "usdc-circle", clockSec = Date.UTC(2026, 6, 13) / 1000;
     const row = makeSupplyFullRedemption({ stablecoinId: assetId, feeBps: 7 });
     if (nonCanonical) {
-      const obs = buildSafetyScoreV9RetainedRedemptionRoutes({ ...exactFixedInput({ assetId, clockSec }), redemptionBackstopMap: { [assetId]: row } }, assetId)[0]!.observation;
+      const obs = retainedRedemptions({ ...exactFixedInput({ assetId, clockSec }), redemptionBackstopMap: { [assetId]: row } }, assetId)[0]!.observation;
       row.capacityProfile = { ...row.capacityProfile!, exitRouteObservations: [{ ...obs, routeId: `redemption:${assetId}:fpi-controller:ethereum` }] };
     }
     const fixed = usdcRedemptionFixed(clockSec, row, "redemption:explicit-missing-factors");
     const capturedCapacity = structuredClone(fixed.redemptionBackstopMap[assetId]!.capacityProfile);
-    withRedemptionBackstopConfig(assetId, { v9RouteReviewTerms: {
-      scoringDisposition: "bounded-terms-gap", missingScoringFields: [factor], reviewedAt: "2026-07-01",
-      rationale: "The exact completion, cost or capacity bound has not been established.",
-      docs: [{ label: "Route terms", url: "https://example.com/route", supports: ["route"] }],
-    } }, () => {
+    withRedemptionBackstopConfig(assetId, { v9RouteReviewTerms: boundedRouteTerms([factor], "2026-07-01", "The exact completion, cost or capacity bound has not been established.", [{ label: "Route terms", url: "https://example.com/route", supports: ["route"] }]) }, () => {
       const compiled = compileUsdc(fixed), asset = compiled.assets[0]!, route = redemptionOf(asset.exitRoutes);
       if (factor === "capacity") {
         expect(route).toMatchObject({ coverageClass: "diagnostic", status: { observationState: "missing" }, request: null, capacityCurve: [], scoreEligible: false });
@@ -553,10 +527,7 @@ describe("explicit route factor gaps and source chronology", () => {
         status: { ...base.status, observationState: "known" as const, evidenceRefIds: [evidence.evidenceId] },
         factorStatuses: scenario === "stricter" ? { cost: { ...base.status, observationState: "unsupported" as const, gapIds: ["existing:rejected"] } } : {},
       };
-      withRedemptionBackstopConfig("usdc-circle", { v9RouteReviewTerms: {
-        scoringDisposition: "bounded-terms-gap", missingScoringFields: ["cost", "settlement", "capacity"], reviewedAt: "2026-07-01",
-        rationale: "Exact bounds remain unknown.", docs: [{ label: "Terms", url: "https://example.com/terms", supports: ["route"] }],
-      } }, () => {
+      withRedemptionBackstopConfig("usdc-circle", { v9RouteReviewTerms: boundedRouteTerms(["cost", "settlement", "capacity"], "2026-07-01", "Exact bounds remain unknown.", [{ label: "Terms", url: "https://example.com/terms", supports: ["route"] }]) }, () => {
         const compiled = compileRouteFactorStatuses(context, route);
         expect(compiled.factorStatuses.cost!.observationState)
           .toBe(scenario === "stricter" ? "unsupported" : scenario === "newer" || scenario === "noncanonical-newer" ? "known" : "missing");
@@ -568,7 +539,7 @@ describe("explicit route factor gaps and source chronology", () => {
 
 describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   function reviewedWithCost(costBps: number) {
-    const fixed = queuedRedemptionFixedInput(), reviewed = reviewedFor(fixed, { routeReviews: true });
+    const fixed = queuedRedemption(), reviewed = reviewedFor(fixed, { routeReviews: true });
     const rr = redemptionOf(reviewed.assets[0]!.routeReviews);
     rr.executionCosts = rr.executionCosts.map((point) => ({ ...point, executionCostBps: costBps }));
     return { fixed, reviewed };
@@ -599,13 +570,13 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   it.each([199, 200])("preserves executable capacity for a reviewed %s bps cost within the request budget", (costBps) => {
     const { fixed, reviewed } = reviewedWithCost(costBps);
     expect(redemptionOf(compileReviewedRoutes(fixed, reviewed)).capacityCurve).toEqual([
-      { requestedNotionalUsd: 100_000, maxCostBps: 200, executableUsd: 100_000, completionRatio: 1, executionCostBps: costBps },
-      { requestedNotionalUsd: 1_000_000, maxCostBps: 200, executableUsd: 1_000_000, completionRatio: 1, executionCostBps: costBps },
+      exactCapacityPoint(100_000, costBps),
+      exactCapacityPoint(1_000_000, costBps),
     ]);
   });
 
   it("retains the production curve when no reviewed cost overrides its realized costs", () => {
-    const draft = structuredClone(queuedRedemptionFixedInput());
+    const draft = structuredClone(queuedRedemption());
     const observation = capturedRedemption(draft);
     observation.capacityCurve = observation.capacityCurve!.map((point) => ({ ...point, executionCostBps: 7 }));
     const fixed = rebuildFixed(draft);
@@ -613,7 +584,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   });
 
   it.each([false, true])("retains unknown Exit beside unavailable redemption (empty DEX: %s)", (emptyDex) => {
-    const fixed = structuredClone(queuedRedemptionFixedInput());
+    const fixed = structuredClone(queuedRedemption());
     Object.assign(fixed.redemptionBackstopMap.alpha!, {
       provider: "reserve-sync-metadata", resolutionState: "missing-capacity", capacityBasis: "live-direct-telemetry",
       capacityProfile: undefined, routeStatus: "open",
@@ -641,7 +612,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   });
 
   it.each(["absent", "paused", "degraded", "resolved"] as const)("does not invent a missing-capacity diagnostic for %s redemption", (state) => {
-    const fixed = structuredClone(queuedRedemptionFixedInput());
+    const fixed = structuredClone(queuedRedemption());
     Object.assign(fixed.redemptionBackstopMap.alpha!, {
       provider: "reserve-sync-metadata", resolutionState: state === "resolved" ? "resolved" : "missing-capacity",
       capacityBasis: "live-direct-telemetry", routeStatus: state === "paused" || state === "degraded" ? state : "open", capacityProfile: undefined,
@@ -662,10 +633,10 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
     const draft = structuredClone(exactFixedInput());
     const observation = capturedDex(draft);
     observation.output = { kind: "tracked-stablecoin", trackedAssetIds: ["strusd-tori"] };
-    draft.navPriceById = { "strusd-tori": { priceUsd: 1.04, sourceId: "defillama-contract", observedAtSec: observation.observedAt, confidence: "high" } };
+    draft.navPriceById = { "strusd-tori": outputPrice(1.04, "defillama-contract", observation.observedAt) };
     const project = (relationships: typeof registry) => {
       const fixed = rebuildFixed(draft), extension = reviewedFor(fixed);
-      extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, "alpha", relationships);
+      extension.assets[0]!.routeReviews = routeReviews(fixed, "alpha", relationships);
       return buildSafetyScoreV9Candidate({ fixedInput: fixed, extension, publishedAtSec: fixed.clockSec }).candidate.cards[0]!;
     };
     const card = project(registry);
@@ -702,12 +673,12 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
       { requestedNotionalUsd: 2.5, maxCostBps: 10.25, executableUsd: 2.5, completionRatio: 1, executionCostBps: 10 },
       { requestedNotionalUsd: 10.5, maxCostBps: 9.5, executableUsd: 10.5, completionRatio: 1, executionCostBps: 9 },
     ];
-    const dex = buildSafetyScoreV9RouteReviews(fixed, "alpha").find((r) => r.lane === "dex" && r.routeId === observation.routeId)!;
+    const dex = routeReviews(fixed, "alpha").find((r) => r.lane === "dex" && r.routeId === observation.routeId)!;
     expect(dex.executionCosts.map((point) => [point.maxCostBps, point.requestedNotionalUsd])).toEqual([[9.5, 10.5], [10.25, 2.5]]);
   });
 
   it("preserves live queued terms through the production review and fact boundary", () => {
-    const fixed = queuedRedemptionFixedInput();
+    const fixed = queuedRedemption();
     const redemption = redemptionOf(compileReviewedRoutes(fixed));
     expect(redemption).toMatchObject({
       capacityScoringHorizon: "queued", settlementModel: "queued", settlementSlaSec: 30 * 86_400,
@@ -723,7 +694,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   });
 
   it("carries an unproven settlement bound from the queued observation into the route fact", () => {
-    const fixed = queuedRedemptionFixedInput();
+    const fixed = queuedRedemption();
     capturedRedemption(fixed).settlementBoundUnproven = true;
     fixed.dexLiqMap.alpha = {
       ...fixed.dexLiqMap.alpha!, exitRouteObservations: [],
@@ -745,8 +716,8 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   });
 
   it("withdraws producer eligibility when the v9 review has an unbounded settlement queue", () => {
-    const fixed = queuedRedemptionFixedInput(300, true), reviewed = reviewedFor(fixed);
-    reviewed.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, "alpha").map((review) => ({
+    const fixed = queuedRedemption(300, true), reviewed = reviewedFor(fixed);
+    reviewed.assets[0]!.routeReviews = routeReviews(fixed, "alpha").map((review) => ({
       ...review, settlementModel: "queued", settlementSlaSec: null, settlementHorizonSec: 30 * 86_400,
     }));
     expect(redemptionOf(compileReviewedRoutes(fixed, reviewed))).toMatchObject({
@@ -755,7 +726,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   });
 
   it("never shortens a captured route below the conservative reviewed settlement horizon", () => {
-    const fixed = queuedRedemptionFixedInput(86_400);
+    const fixed = queuedRedemption(86_400);
     expect(redemptionOf(compileReviewedRoutes(fixed)).request?.settlementHorizonSec).toBe(30 * 86_400);
   });
 
@@ -832,7 +803,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
   });
 
   it("attributes chain-contract redemption routes to a redemption rail, not a DEX protocol", () => {
-    const fixed = queuedRedemptionFixedInput(), obs = capturedRedemption(fixed);
+    const fixed = queuedRedemption(), obs = capturedRedemption(fixed);
     obs.routeFamily = "protocol-redemption";
     obs.scope = { kind: "chain-contract", chain: "ethereum", contractOrPoolId: "0x2397321b301b80a1c0911d6f9ed4b6033d43cf51", protocol: "frax" };
     const reviewed = extension();
@@ -850,7 +821,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
     ["the same canonical endpoint", "Ethereum", "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA", true],
   ] as const)("does not conflate a redemption model across %s", (_label, chain, contractOrPoolId, shared) => {
     const compileEndpoint = (endpointChain: string, endpoint: string) => {
-      const fixed = queuedRedemptionFixedInput(), obs = capturedRedemption(fixed);
+      const fixed = queuedRedemption(), obs = capturedRedemption(fixed);
       obs.routeFamily = "protocol-redemption";
       obs.scope = { kind: "chain-contract", chain: endpointChain, contractOrPoolId: endpoint, protocol: "erc4626-instant" };
       const reviewed = extension();
@@ -980,7 +951,7 @@ describe("Safety Score v9 exact base fact-set adapter — exit and DEX coverage"
     "executionCapabilityGate:measured-execution:target-unresolved", "fluid-pool-identity-unverified",
   ])("does not upgrade the legacy %s coverage counter into pipeline proof", (unsupportedReason) => {
     for (const withRedemptionRoute of [false, true]) {
-      const original = withRedemptionRoute ? queuedRedemptionFixedInput() : exactFixedInput();
+      const original = withRedemptionRoute ? queuedRedemption() : exactFixedInput();
       const census = unsupportedReason.startsWith("deploymentCensus");
       const fixed = rebuildFixed({
         ...original,
@@ -1029,7 +1000,7 @@ describe("cause-bound Exit compiler admission", () => {
   });
 
   it.each([true, false])("retains queue/proxy confidence with an explicit tier: %s", (explicitTier) => {
-    const draft = structuredClone(queuedRedemptionFixedInput(300, false)), row = draft.redemptionBackstopMap.alpha!;
+    const draft = structuredClone(queuedRedemption(300, false)), row = draft.redemptionBackstopMap.alpha!;
     row.capacityKind = "live-queue";
     const obs = row.capacityProfile!.exitRouteObservations![0]!;
     if (explicitTier) obs.capacityEvidenceTier = "live-queue-proxy";
@@ -1044,7 +1015,7 @@ describe("cause-bound Exit compiler admission", () => {
   });
 
   it("retains a stale captured observation as diagnostic A rather than executable current capacity", () => {
-    const draft = structuredClone(queuedRedemptionFixedInput(300, true));
+    const draft = structuredClone(queuedRedemption(300, true));
     capturedRedemption(draft).observedAt = draft.clockSec - 501;
     const fixed = rebuildFixed(draft), asset = compileFS(fixed, reviewedFor(fixed, { routeReviews: true })).assets[0]!;
     const route = redemptionOf(asset.exitRoutes);
@@ -1055,8 +1026,8 @@ describe("cause-bound Exit compiler admission", () => {
   });
 
   it("rejects the entire 65-route reader inventory with scoped A proof and retains the last diagnostic", () => {
-    const queue = queuedRedemptionFixedInput(300, true), obs = capturedRedemption(queue);
-    const redemptionReview = redemptionOf(buildSafetyScoreV9RouteReviews(queue, "alpha"));
+    const queue = queuedRedemption(300, true), obs = capturedRedemption(queue);
+    const redemptionReview = redemptionOf(routeReviews(queue, "alpha"));
     const fixed = exactFixedInput(), reviewed = reviewedFor(fixed);
     const limit = P.policy.semantic.exit.maximumScoreEligiblePortfolioCandidates;
     const retained = Array.from({ length: limit + 1 }, (_, i) => ({
@@ -1078,14 +1049,14 @@ describe("cause-bound Exit compiler admission", () => {
 
 describe("rejected-source route factor exclusion", () => {
   it.each([false, true])("keeps rejected runtime factors non-known with a reviewed route: %s", (withReview) => {
-    const queue = queuedRedemptionFixedInput(300, true);
+    const queue = queuedRedemption(300, true);
     const obs = structuredClone(capturedRedemption(queue));
     obs.routeId = "redemption:alpha:rejected"; obs.capacityEvidenceTier = "live-direct";
     const fixed = exactFixedInput(), reviewed = reviewedFor(fixed);
     reviewed.assets[0]!.retainedRoutes = [{ lane: "redemption", observation: obs, disposition: "rejected",
       rejection: { code: "captured-reader-rejected", reason: "The captured producer rejected this route.", rejectedAtSec: fixed.clockSec } }];
     if (withReview) {
-      reviewed.assets[0]!.routeReviews.push({ ...redemptionOf(buildSafetyScoreV9RouteReviews(queue, "alpha")), routeId: obs.routeId });
+      reviewed.assets[0]!.routeReviews.push({ ...redemptionOf(routeReviews(queue, "alpha")), routeId: obs.routeId });
     }
     const compiled = compileIsolated(fixed, reviewed);
     expect(compiled.quarantines).toEqual([]);
@@ -1228,7 +1199,7 @@ describe("direct exit fact builder", () => {
         immediateUsd: null, scoringUsd: 10_000_000, scoringHorizon: "eventual", capacityProfileConfidence: "documented-bound", modeledExitSizeUsd: 1_000_000,
         exitRouteObservations: [{
           routeId: rid, routeFamily: "eventual-redemption", scope: { kind: "issuer", issuerId: "alpha" },
-          requestedNotionalUsd: 1_000_000, maxCostBps: 200, executableUsd: 1_000_000, completionRatio: 1, settlementHorizonSec: 14 * 86_400,
+          ...exactCapacityPoint(1_000_000), settlementHorizonSec: 14 * 86_400,
           output: { kind: "physical-commodity-delivery", assetKeys: ["commodity:xau"], sameNotionalEligible: false },
           evidenceKind: "documented-terms", confidence: "low", scoreEligible: false, observedAt: t, freshnessSeconds: 0, commonModeKeys: ["issuer:alpha"],
         }],
@@ -1236,7 +1207,7 @@ describe("direct exit fact builder", () => {
     };
     fixed.redemptionGenerationId = "redemption:phys-na";
     fixed.redemptionStale = false;
-    fixed.inputFreshness.redemptionBackstops = { updatedAt: t, ageSeconds: 0, stale: false };
+    fixed.inputFreshness.redemptionBackstops = freshCapture(t);
     const baseRev = reviewedFor(fixed, { withClock: true });
     baseRev.assets[0]!.routeReviews = [{
       lane: "redemption", routeId: rid, holderAccess: "institutional-eligible", executionModel: "discretionary",
@@ -1308,7 +1279,7 @@ describe("direct exit fact builder", () => {
       routeFamily: "offchain-issuer", accessModel: "issuer-api", settlementModel: "days", executionModel: "rules-based-nav",
       outputAssetType: "physical-commodity-delivery", capacityModel: { kind: "unquantified" }, costModel: fixedFee(0), reviewedAt: "2026-10-03",
       physicalCommodityDelivery: { commodity: "XAU", deliverableOuncesPerToken: 1, minimumDeliveryTokens: 1, deliveryTermsUnbounded: true, feeModel: { bps: 0, flatUsd: 0, deliveryUsd: 0 }, sameNotionalEligible: false },
-      v9RouteReviewTerms: { scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity", "settlement", "cost"], reviewedAt: "2026-10-03", rationale: "Bounded terms gap matching xgz-goldzip." },
+      v9RouteReviewTerms: boundedRouteTerms(["capacity", "settlement", "cost"], "2026-10-03", "Bounded terms gap matching xgz-goldzip."),
       docs: [{ label: "Physical gold terms", url: "https://issuer.example/gold-terms", supports: ["route", "access"] }],
     };
     const getConfig = vi.spyOn(redemptionBackstops, "getRedemptionBackstopConfig").mockReturnValue(cfg);
@@ -1326,7 +1297,7 @@ describe("direct exit fact builder", () => {
             provider: "reserve-sync-metadata", capacityBasis: "live-direct-telemetry", routeStatus: "open",
           };
           d.redemptionStale = false;
-          d.inputFreshness.redemptionBackstops = { updatedAt: t, ageSeconds: 0, stale: false };
+          d.inputFreshness.redemptionBackstops = freshCapture(t);
         } else {
           delete d.redemptionBackstopMap.alpha;
           if (mode === "reserve-quarantine") d.pipelineGapByAssetId = { alpha: [captureRedemptionReserveQuarantine({ assetId: "alpha", redemptionGenerationId: d.redemptionGenerationId, routeFamily: cfg.routeFamily, reason: "stale", clockSec: t })] };

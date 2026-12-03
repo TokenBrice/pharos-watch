@@ -9,10 +9,11 @@ import type { Server } from "node:http";
 import { chromium } from "playwright";
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { toSiteDataPath } from "@shared/lib/site-data-lane";
-import { SAFETY_MAP_TEASER_MOBILE_WIDTH } from "@shared/lib/safety-map-artifacts";
-import type { ReportCardsV9TableResponse } from "@shared/types/report-cards-v9-projections";
+import { loadSafetyScoresReplay, MAP_IMAGE, MOBILE_MAP_IMAGE, V9_TABLE_PATH } from "../lib/safety-scores-replay";
 import { createStaticExportServer } from "./serve-static-export";
 import { isDirectRun, launchChromiumBrowser, resolveStaticExportPort } from "../lib/smoke-runtime.mjs";
+
+export { loadSafetyScoresReplay };
 
 const OUT_DIR = path.resolve("out");
 const DEFAULT_HOST = "127.0.0.1";
@@ -22,16 +23,12 @@ const DEFAULT_FORM_FACTOR = "mobile";
 // Keep Lighthouse out of the default install because this is an advisory local
 // probe; the pinned npx package makes the runtime-download tradeoff explicit.
 const LIGHTHOUSE_PACKAGE = process.env.LIGHTHOUSE_PACKAGE?.trim() || "lighthouse@13.3.0";
-const MAP_IMAGE = "/safety-scores/map.webp";
-const MOBILE_MAP_IMAGE = `${MAP_IMAGE}?w=${SAFETY_MAP_TEASER_MOBILE_WIDTH}`;
 const MAP_FALLBACK = "/safety-scores/map.png";
 const MAP_IMAGES = [MAP_IMAGE, MOBILE_MAP_IMAGE, MAP_FALLBACK];
-const V9_TABLE_PATH = API_PATHS.reportCardsV9Table();
 const REPLAY_REQUIRED_DATA_PATHS = [
   [V9_TABLE_PATH, toSiteDataPath(V9_TABLE_PATH)],
   [toSiteDataPath(API_PATHS.stablecoins())],
 ];
-const REPLAY_FIXTURES = new URL("./lighthouse-replay/safety-scores/", import.meta.url);
 const ENV_FILE = path.resolve(".env.local");
 const LIGHTHOUSE_CHILD_ENV_ALLOWLIST = [
   "CHROME_PATH",
@@ -233,34 +230,6 @@ function runCommand(command: string, args: string[]): Promise<number> {
     });
     child.on("close", (code) => resolve(code ?? 1));
   });
-}
-
-export async function loadSafetyScoresReplay() {
-  const fixtures = new Map([
-    [MOBILE_MAP_IMAGE, "map-400.webp"],
-    [MAP_IMAGE, "map.webp"],
-    [V9_TABLE_PATH, "v9-table.json"],
-    [API_PATHS.stablecoins(), "stablecoins.json"],
-    [API_PATHS.homepageSnapshot(), "homepage-snapshot.json"],
-  ]);
-  const replay = new Map<string, { file: Buffer; filePath: string }>();
-  await Promise.all([...fixtures].map(async ([url, filePath]) => {
-    let file = await readFile(new URL(filePath, REPLAY_FIXTURES));
-    if (url === V9_TABLE_PATH) {
-      // The synthetic publication must outrank any older preview embedded by the build.
-      const table = JSON.parse(file.toString("utf8")) as ReportCardsV9TableResponse;
-      const now = Math.floor(Date.now() / 1000);
-      table.asOfSec = now - 60;
-      table.updatedAt = now;
-      table.publicationHealth.acceptedAtSec = now;
-      table.publicationHealth.attemptedAtSec = now;
-      file = Buffer.from(JSON.stringify(table));
-    }
-    const fixture = { file, filePath };
-    replay.set(url, fixture);
-    if (url.startsWith("/api/")) replay.set(toSiteDataPath(url), fixture);
-  }));
-  return replay;
 }
 
 export function assertHeroRequest(report: LighthouseReport, targetUrl: string, formFactor: string) {

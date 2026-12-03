@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { toFunctionSelector } from "viem/utils";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
@@ -11,7 +10,6 @@ import { adaptReservoirReserves, type ReservoirReservesResponse } from "../reser
 import { RESERVOIR_ENDPOINT, reservoirSnapshot, runReservoir, type ReservoirNetworkOptions } from "./reservoir.test-support";
 
 afterEach(() => vi.unstubAllGlobals());
-const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const PREVIEW_REDEEM_SELECTOR = toFunctionSelector("previewRedeem(uint256)");
 
 
@@ -35,7 +33,7 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("adaptReservoirReserves", () => {
   it("replays the issuer PRIME vault as a PYUSD claim without losing its credit risk", () => {
-    const payload = JSON.parse(readFileSync(join(FIXTURES_DIR, "reservoir-2026-09-30.json"), "utf8")) as ReservoirReservesResponse;
+    const payload = readGzipJsonFixture<ReservoirReservesResponse>(new URL("./fixtures/reservoir-2026-09-30.json.gz", import.meta.url));
     const result = adaptReservoirReserves(payload);
     const prime = result.slices.find((slice) => slice.sourceKey === "reservoir:prime");
     const value = payload.assets.find((row) => row.address?.toLowerCase() === "0xc21b08c16458202593d4d9b26b9984ee67b38bbd")!;

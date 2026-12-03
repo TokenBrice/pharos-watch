@@ -826,75 +826,22 @@ describe("fetchTbillRate", () => {
   });
 
 
-  it("retains the last EUR benchmark when the ECB feed fails", async () => {
-    mockTbillByUrl({
-      "data-api.ecb.europa.eu": null,
-    });
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({ ...priorUsd, label: "USD 3M T-Bill" }),
-      EUR: makeBenchmarkCacheEntry({
-        key: "EUR",
-        label: "EUR 3M compounded €STR",
-        rate: 1.94,
-        recordDate: "2026-03-24",
-        fetchedAt: 1774393200,
-        source: "ecb-estr-3m",
-      }),
-      CHF: null,
-    }, 1774393200);
-
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
-    expect(metadata.eurSource).toBe("ecb-estr-3m");
-    expect(metadata.eurRate).toBe(1.94);
-    expect(metadata.fallbackMode).toBe("eur:ecb-failed-retained");
-    expect(metadata.failedBenchmarkResponseAttempts).toEqual([{
-      key: "EUR", failureMode: "ecb-failed-retained",
-      attempts: [expect.objectContaining({ provider: "ecb-estr-3m", failure: "transport-failed", status: null })],
-    }]);
-  });
-
-  it.each([
-    ["application/json", JSON.stringify(bcbFixtures.errorEnvelope)],
-    ["text/html", bcbFixtures.html],
-  ])("retains original BRL market provenance for a BCB HTTP-200 %s error body", async (contentType, body) => {
-    mockTbillByUrl({
-      "api.bcb.gov.br": new Response(body, { status: 200, headers: { "Content-Type": contentType } }),
-    });
-    const observedAt = 1782216000;
-    const retainedRate = 13.649989315282562;
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({
-        key: "USD",
-        rate: 3.72,
-        recordDate: "2026-06-23",
-        fetchedAt: observedAt,
-        source: "fred-dgs3mo",
-      }),
-      BRL: makeBenchmarkCacheEntry({
-        key: "BRL",
-        rate: retainedRate,
-        recordDate: "2026-06-23",
-        fetchedAt: observedAt,
-        source: "bcb-selic",
-      }),
-    }, observedAt);
-
-    const { result, metadata } = await runBenchmarksWithMetadata();
+  function expectBrlRetention(
+    metadata: Record<string, unknown>, contentType: string, body: string,
+    rate: number, recordDate: string, observedAt: number,
+  ) {
     const retained = {
-      rate: retainedRate,
-      recordDate: "2026-06-23",
+      rate: rate,
+      recordDate: recordDate,
       fetchedAt: observedAt,
       source: "bcb-selic",
       isFallback: true,
       fallbackMode: "bcb-selic-failed-retained",
-      lastMarketRate: retainedRate,
-      lastMarketRecordDate: "2026-06-23",
+      lastMarketRate: rate,
+      lastMarketRecordDate: recordDate,
       lastMarketFetchedAt: observedAt,
       lastMarketSource: "bcb-selic",
     };
-    expect(result.status).toBe("degraded");
     expect(metadata.reason).toBe("brl:bcb-selic-failed-retained");
     expect(metadata.brlResponseAttempts).toEqual(["bcb-selic", "bcb-selic-1178"].map(provider => ({
       provider,
@@ -911,6 +858,88 @@ describe("fetchTbillRate", () => {
       expect.objectContaining({ key: "BRL", retained: true, fetchedAt: observedAt }),
     ]);
     expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:BRL", false);
+  }
+
+  it.each([
+    {
+      scenario: "ECB transport failure",
+      key: "EUR", rate: 1.94, source: "ecb-estr-3m", recordDate: "2026-03-24",
+      label: "EUR 3M compounded €STR", fetchedAt: 1774393200, registryAt: 1774393200,
+      failedFeeds: ["data-api.ecb.europa.eu"], failure: "ecb-failed-retained", metric: "eur",
+      otherBenchmarks: { CHF: null },
+    },
+    {
+      scenario: "SIX transport failure",
+      key: "CHF", rate: -0.0539, source: "six-sar3mc", recordDate: "2026-03-25",
+      label: "CHF 3M compounded SARON",
+      failedFeeds: ["oauth/token", "report-download"], failure: "six-saron-failed-retained", metric: "chf",
+      otherBenchmarks: { EUR: null },
+    },
+    {
+      scenario: "both EFFR feeds fail",
+      key: "USD_EFFR", rate: 4.31, source: "fred-dff", recordDate: "2026-03-01", fetchedAt: 1773014400,
+      failedFeeds: ["markets.newyorkfed.org", "id=DFF"], failure: "usd-effr-sources-failed-retained", metric: "usdEffr",
+      otherBenchmarks: { ...EMPTY_NON_USD_BENCHMARKS, MXN: null },
+    },
+    {
+      scenario: "Banxico transport failure",
+      key: "MXN", rate: 10.45, source: "banxico-cetes-28d", recordDate: "2026-03-26",
+      failedFeeds: ["banxico.org.mx"], failure: "banxico-cetes-failed-retained", metric: "mxn",
+      otherBenchmarks: EMPTY_NON_USD_BENCHMARKS,
+    },
+    ...([
+      ["application/json", JSON.stringify(bcbFixtures.errorEnvelope)],
+      ["text/html", bcbFixtures.html],
+    ] as const).map(([contentType, body]) => ({
+      scenario: `HTTP 200 ${contentType}`,
+      key: "BRL" as const, rate: 13.649989315282562, source: "bcb-selic", recordDate: "2026-06-23",
+      fetchedAt: 1782216000, registryAt: 1782216000, contentType, body,
+    })),
+  ] as const)("retains $key for $scenario", async (row) => {
+    if (row.key === "BRL") {
+      const { contentType, body, rate, recordDate, fetchedAt, source, registryAt } = row;
+      mockTbillByUrl({
+        "api.bcb.gov.br": new Response(body, { status: 200, headers: { "Content-Type": contentType } }),
+      });
+      installRegistry({
+        USD: makeBenchmarkCacheEntry({ key: "USD", rate: 3.72, recordDate, fetchedAt, source: "fred-dgs3mo" }),
+        BRL: makeBenchmarkCacheEntry({ key: "BRL", rate, recordDate, fetchedAt, source }),
+      }, registryAt);
+      const { result, metadata } = await runBenchmarksWithMetadata();
+      expect(result.status).toBe("degraded");
+      expectBrlRetention(metadata, contentType, body, rate, recordDate, fetchedAt);
+      return;
+    }
+    const { key, rate, source, recordDate, failedFeeds, failure, metric, otherBenchmarks } = row;
+    const usd = key === "EUR" || key === "CHF" ? { ...priorUsd, label: "USD 3M T-Bill" } : priorUsd;
+    installRegistry({
+      USD: makeBenchmarkCacheEntry(usd),
+      ...otherBenchmarks,
+      [key]: makeBenchmarkCacheEntry({
+        key, rate, source, recordDate,
+        label: "label" in row ? row.label : undefined,
+        fetchedAt: "fetchedAt" in row ? row.fetchedAt : undefined,
+      }),
+    }, ("registryAt" in row ? row.registryAt : undefined) ?? 1774479600);
+    const mockFetch = key === "MXN" ? mockNewCurrencyByUrl : mockTbillByUrl;
+    mockFetch(Object.fromEntries(failedFeeds.map((feed) => [feed, null])));
+
+    const { result, metadata } = await runBenchmarksWithMetadata();
+    expect(result.status).toBe("degraded");
+    expect(metadata[`${metric}Source`]).toBe(source);
+    expect(metadata[`${metric}Rate`]).toBe(rate);
+    const fallbackMode = `${key.toLowerCase()}:${failure}`;
+    if (key === "MXN") expect(String(metadata.fallbackMode)).toContain(fallbackMode);
+    else expect(metadata.fallbackMode).toBe(fallbackMode);
+    if (key === "EUR") {
+      expect(metadata.failedBenchmarkResponseAttempts).toEqual([{
+        key, failureMode: failure,
+        attempts: [expect.objectContaining({ provider: source, failure: "transport-failed", status: null })],
+      }]);
+    }
+    if (key === "USD_EFFR") {
+      expect(writtenBenchmarks().USD_EFFR).toMatchObject({ key, rate, source, isFallback: true, fallbackMode: failure });
+    }
   });
 
   it.each(["transport", "stale", "future", "html", "error", "zero", "bad-date"])(
@@ -1045,64 +1074,6 @@ describe("fetchTbillRate", () => {
     expect(calls.filter(url => url.includes("api.bcb.gov.br"))).toHaveLength(1);
     expect(vi.mocked(recordOutcome).mock.calls.some(([, key]) => key === "TREASURY_RATES:BRL")).toBe(false);
     expect(sqlite.prepare("SELECT key FROM cache").all()).toEqual([]);
-  });
-
-  it("retains the last CHF benchmark when the SIX SARON fetch fails", async () => {
-    mockTbillByUrl({
-      "oauth/token": null,
-      "report-download": null,
-    });
-    installRegistry({
-      USD: makeBenchmarkCacheEntry({ ...priorUsd, label: "USD 3M T-Bill" }),
-      EUR: null,
-      CHF: makeBenchmarkCacheEntry({
-        key: "CHF",
-        label: "CHF 3M compounded SARON",
-        rate: -0.0539,
-        recordDate: "2026-03-25",
-        source: "six-sar3mc",
-      }),
-    }, 1774479600);
-
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
-    expect(metadata.chfSource).toBe("six-sar3mc");
-    expect(metadata.chfRate).toBe(-0.0539);
-    expect(metadata.fallbackMode).toBe("chf:six-saron-failed-retained");
-  });
-
-  it("retains the last USD EFFR benchmark when both EFFR feeds fail", async () => {
-    mockTbillByUrl({
-      "markets.newyorkfed.org": null,
-      "id=DFF": null,
-    });
-    installRegistry({
-      USD: makeBenchmarkCacheEntry(priorUsd),
-      USD_EFFR: makeBenchmarkCacheEntry({
-        key: "USD_EFFR",
-        rate: 4.31,
-        recordDate: "2026-03-01",
-        fetchedAt: 1773014400,
-        source: "fred-dff",
-      }),
-      ...EMPTY_NON_USD_BENCHMARKS,
-      MXN: null,
-    }, 1774479600);
-
-    const { result, metadata } = await runBenchmarksWithMetadata();
-
-    expect(result.status).toBe("degraded");
-    expect(metadata.usdEffrSource).toBe("fred-dff");
-    expect(metadata.usdEffrRate).toBe(4.31);
-    expect(metadata.fallbackMode).toBe("usd_effr:usd-effr-sources-failed-retained");
-    expect(writtenBenchmarks().USD_EFFR).toMatchObject({
-      key: "USD_EFFR",
-      rate: 4.31,
-      source: "fred-dff",
-      isFallback: true,
-      fallbackMode: "usd-effr-sources-failed-retained",
-    });
   });
 
   it.each([false, true])("records all failed sources through compaction (retained=%s)", async retained => {
@@ -1317,27 +1288,6 @@ describe("fetchTbillRate — new currency fetchers", () => {
     expect(String(metadata.fallbackMode)).toContain("mxn:banxico-token-missing");
   });
 
-  it("retains the last MXN benchmark when the Banxico fetch fails", async () => {
-    installRegistry({
-      USD: makeBenchmarkCacheEntry(priorUsd),
-      ...EMPTY_NON_USD_BENCHMARKS,
-      MXN: makeBenchmarkCacheEntry({
-        key: "MXN",
-        rate: 10.45,
-        recordDate: "2026-03-26",
-        source: "banxico-cetes-28d",
-      }),
-    }, 1774479600);
-    mockNewCurrencyByUrl({ "banxico.org.mx": null });
-
-    const result = await fetchTbillRate(db, undefined, { BANXICO_TOKEN: "test-token" });
-    const metadata = runMetadata(result);
-
-    expect(result.status).toBe("degraded");
-    expect(metadata.mxnSource).toBe("banxico-cetes-28d");
-    expect(metadata.mxnRate).toBe(10.45);
-    expect(String(metadata.fallbackMode)).toContain("mxn:banxico-cetes-failed-retained");
-  });
 });
 
 describe("getBenchmarkKeyForPegCurrency", () => {

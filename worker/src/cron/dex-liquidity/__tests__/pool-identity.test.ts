@@ -12,7 +12,9 @@ import {
   registerKnownPoolIdentity,
 } from "../pool-identity";
 import { QUOTER_V2_REVIEWED_SHADOW_POOLS } from "@shared/lib/measured-execution-deployment-policies";
-import type { LlamaPool } from "../types";
+import type { LlamaPool, SymbolLookups } from "../types";
+import { buildChainAddressKey, resolveStablecoinToken } from "../token-resolution";
+import { resolveLlamaPoolStablecoinMatches } from "../pool-match-resolution";
 
 describe("reviewed shadow QuoterV2 source aliases", () => {
   it.each(QUOTER_V2_REVIEWED_SHADOW_POOLS)("binds only the reviewed $chain provider UUID and exact token set", (policy) => {
@@ -404,5 +406,172 @@ describe("Aero basic pool identity", () => {
     registerKnownPoolIdentity(known, direct("aero-stable", "0x11cc6f32930c20e3cfb01fc35bd37ed20d3ed82f"));
     registerKnownPoolIdentity(known, direct("aero-volatile", "0x00000000000000000000000000000000000000b2"));
     expect(getIdentityDedupReason(defillama, known, incomingCounts())).toBeNull();
+  });
+});
+
+describe("DEX token identity resolution", () => {
+  it("preserves case-distinct Solana mint identities", () => {
+    const chainAddressToId = new Map([
+      ["solana:MintCase", "coin-upper"],
+      ["solana:mintCase", "coin-lower"],
+    ]);
+    const lookups = { chainAddressToId, symbolToChainScopedIds: new Map() };
+
+    expect(buildChainAddressKey("Solana", "MintCase")).toBe("solana:MintCase");
+    expect(buildChainAddressKey("solana", "mintCase")).toBe("solana:mintCase");
+    expect(resolveStablecoinToken("Solana", { address: "MintCase", symbol: "" }, lookups).stablecoinId).toBe(
+      "coin-upper",
+    );
+    expect(resolveStablecoinToken("Solana", { address: "mintCase", symbol: "" }, lookups).stablecoinId).toBe(
+      "coin-lower",
+    );
+  });
+
+  it("collapses EVM checksum variants", () => {
+    const chainAddressToId = new Map([["ethereum:0xabcd000000000000000000000000000000000001", "coin"]]);
+    const lookups = { chainAddressToId, symbolToChainScopedIds: new Map() };
+
+    expect(buildChainAddressKey("Ethereum", "0xAbCd000000000000000000000000000000000001")).toBe(
+      "ethereum:0xabcd000000000000000000000000000000000001",
+    );
+    expect(
+      resolveStablecoinToken("Ethereum", { address: "0xAbCd000000000000000000000000000000000001", symbol: "" }, lookups)
+        .stablecoinId,
+    ).toBe("coin");
+  });
+
+  const fallbackLookups = {
+    chainAddressToId: new Map([["ethereum:0xabcd000000000000000000000000000000000001", "address-owner"]]),
+    symbolToChainScopedIds: new Map([["USD", new Map([
+      ["ethereum", ["symbol-owner"]],
+      ["base", ["other-chain-owner"]],
+    ])]]),
+  };
+
+  it("prefers a known address over a conflicting symbol", () => {
+    expect(resolveStablecoinToken("ethereum", {
+      address: "0xabcd000000000000000000000000000000000001", symbol: "USD",
+    }, fallbackLookups)).toEqual({ status: "matched", stablecoinId: "address-owner", matchType: "chain-address" });
+  });
+
+  it("does not fall back from an unknown supplied address by default", () => {
+    expect(resolveStablecoinToken("ethereum", { address: "0xunknown", symbol: "USD" }, fallbackLookups))
+      .toEqual({ status: "unresolved" });
+  });
+
+
+  it("rejects ambiguous same-chain symbols without borrowing another chain's unique match", () => {
+    expect(resolveStablecoinToken("ethereum", { address: "", symbol: "USD" }, {
+      ...fallbackLookups,
+      symbolToChainScopedIds: new Map([["USD", new Map([
+        ["ethereum", ["first", "second"]], ["base", ["other-chain-owner"]],
+      ])]]),
+    })).toEqual({ status: "ambiguous" });
+  });
+});
+
+function makePool(overrides: Partial<LlamaPool>): LlamaPool {
+  return {
+    pool: "0xpool",
+    chain: "Ethereum",
+    project: "curve",
+    symbol: "USDC-USDT",
+    tvlUsd: 1_000_000,
+    volumeUsd1d: 100_000,
+    volumeUsd7d: 700_000,
+    stablecoin: true,
+    underlyingTokens: null,
+    apyBase: null,
+    apyReward: null,
+    apy: 0,
+    sigma: 0,
+    exposure: "multi",
+    count: 365,
+    ...overrides,
+  };
+}
+
+function makeLookups(): Pick<SymbolLookups, "chainAddressToId" | "symbolToChainScopedIds"> {
+  return {
+    chainAddressToId: new Map([
+      ["ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", "usd-coin"],
+      ["ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7", "tether"],
+      ["base:0xbaseusdc", "usd-coin"],
+    ]),
+    symbolToChainScopedIds: new Map([
+      ["USDC", new Map([["ethereum", ["usd-coin"]], ["base", ["usd-coin"]]])],
+      ["USDT", new Map([["ethereum", ["tether"]]])],
+      ["USD", new Map([["ethereum", ["usd-coin", "tether"]]])],
+    ]),
+  };
+}
+
+describe("resolveLlamaPoolStablecoinMatches", () => {
+  it("matches stablecoins by chain-scoped underlying token address", () => {
+    const result = resolveLlamaPoolStablecoinMatches(
+      makePool({
+        underlyingTokens: [
+          "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+          "0xdAC17F958D2ee523a2206206994597C13D831ec7",
+        ],
+      }),
+      makeLookups(),
+    );
+
+    expect(result.hasUnderlyingTokenAddresses).toBe(true);
+    expect([...result.matchedIds].sort()).toEqual(["tether", "usd-coin"]);
+    expect(result.poolSymbols).toEqual(["USDC", "USDT"]);
+  });
+
+  it("does not fall back to symbols when upstream supplied usable addresses", () => {
+    const result = resolveLlamaPoolStablecoinMatches(
+      makePool({
+        symbol: "USDC",
+        underlyingTokens: ["0x0000000000000000000000000000000000000000"],
+      }),
+      makeLookups(),
+    );
+
+    expect(result.hasUnderlyingTokenAddresses).toBe(true);
+    expect([...result.matchedIds]).toEqual([]);
+  });
+
+  it("falls back to a unique chain-scoped symbol when no usable addresses are present", () => {
+    const result = resolveLlamaPoolStablecoinMatches(
+      makePool({
+        symbol: "USDC",
+        underlyingTokens: null,
+      }),
+      makeLookups(),
+    );
+
+    expect(result.hasUnderlyingTokenAddresses).toBe(false);
+    expect([...result.matchedIds]).toEqual(["usd-coin"]);
+  });
+
+  it("treats blank underlying token values as absent and allows symbol fallback", () => {
+    const result = resolveLlamaPoolStablecoinMatches(
+      makePool({
+        symbol: "USDT",
+        underlyingTokens: ["", "   "],
+      }),
+      makeLookups(),
+    );
+
+    expect(result.hasUnderlyingTokenAddresses).toBe(false);
+    expect([...result.matchedIds]).toEqual(["tether"]);
+  });
+
+  it("skips ambiguous chain-scoped symbols", () => {
+    const result = resolveLlamaPoolStablecoinMatches(
+      makePool({
+        symbol: "USD",
+        underlyingTokens: null,
+      }),
+      makeLookups(),
+    );
+
+    expect(result.hasUnderlyingTokenAddresses).toBe(false);
+    expect([...result.matchedIds]).toEqual([]);
   });
 });

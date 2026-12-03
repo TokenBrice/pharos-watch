@@ -595,47 +595,88 @@ describe("authoritative-price-sources", () => {
     expect(rateWrite?.binds[1]).toBeCloseTo(1.01, 8);
   });
 
-  it("prices senpathUSD from its observed vault NAV and a fresh single-source pathUSD parent without upgrading trust", async () => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce("0x00000000000000000000000000000000000000000000000000000000001e82f6");
+  const aidVaultWord = 1_059_200_000_000_000_000n;
+  it.each([
+    {
+      title: "prices senpathUSD from its observed vault NAV and a fresh single-source pathUSD parent without upgrading trust",
+      child: "senpathusd-sentora", parent: "pathusd-bridge", parentPrice: 1.0056651906974041,
+      parentSource: "coingecko", parentConfidence: "single-source",
+      word: "0x00000000000000000000000000000000000000000000000000000000001e82f6",
+      rpc: ["tempo", "0x9a044ae05e5e6290dcf56afd69548565e957a626", /^0x07a2d13a/],
+      checksObservedAt: true,
+      expected: { price: expect.closeTo(1.999606 * 1.0056651906974041, 8), source: "coingecko", confidence: "single-source",
+        metadata: { parentSource: "coingecko", parentConfidence: "single-source", parentReplaySafe: true, navMethod: "convertToAssets" } },
+    },
+    {
+      title: "prices syzUSD from its Plasma vault NAV and a fresh single-source yzUSD parent without upgrading trust",
+      child: "syzusd-yuzu", parent: "yzusd-yuzu", parentPrice: 0.9985,
+      parentSource: "coingecko", parentConfidence: "single-source", word: 1_090_290_000_000_000_000n,
+      checksObservedAt: true,
+      expected: { price: expect.closeTo(1.09029 * 0.9985, 8), source: "coingecko", confidence: "single-source",
+        metadata: { parentConfidence: "single-source", parentReplaySafe: true } },
+    },
+    {
+      title: "prices sYUSD before GT hardening from a fresh replay-safe single-source YUSD parent",
+      child: "syusd-aegis", parent: "yusd-aegis", parentPrice: 0.99896,
+      parentSource: "coingecko", parentConfidence: "single-source", word: 1_044_572_348_140_406_493n,
+      rpc: ["ethereum", "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64", /^0x07a2d13a/],
+      expected: { price: expect.closeTo(1.043486, 6), source: "coingecko", confidence: "single-source",
+        metadata: { parentSource: "coingecko", parentConfidence: "single-source", parentReplaySafe: true } },
+    },
+    {
+      title: "prices Aave sGHO from the registry vault previewRedeem() x tracked GHO price",
+      child: "sgho-aave", parent: "gho-aave", parentPrice: 0.9997, supply: 4_000_000,
+      parentSource: "coingecko+pyth", word: 1_000_000_000_000_000_000n,
+      rpc: ["ethereum", "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d", /^0x4cdad506/],
+      expected: { price: 0.9997, source: "protocol-redeem", confidence: "high", metadata: { navMethod: "previewRedeem" } },
+    },
+    {
+      title: "prices GAIB sAID from its registry ERC-4626 vault x tracked AID price",
+      child: "said-gaib", parent: "aid-gaib", parentPrice: 1, parentSource: "coingecko+defillama-list", word: aidVaultWord,
+      rpc: ["ethereum", "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8", /^0x07a2d13a/],
+      expected: { price: 1.0592, source: "protocol-redeem", confidence: "high" },
+    },
+    {
+      title: "allows sAID to use a fresh high-confidence non-replay-safe AID parent in the same run",
+      child: "said-gaib", parent: "aid-gaib", parentPrice: 0.9998, word: aidVaultWord,
+      parentSource: "alchemy-address+coingecko+moralis-address", parentMode: "local_fetch", parentSyncAgeSec: 30,
+      oneCall: true,
+      expected: { price: 1.05898816, source: "protocol-redeem", confidence: "high", metadata: { parentReplaySafe: false } },
+    },
+    {
+      title: "allows sAID to use a fresh replay-safe single-source AID parent",
+      child: "said-gaib", parent: "aid-gaib", parentPrice: 0.998441, word: aidVaultWord,
+      parentSource: "coingecko", parentConfidence: "single-source", parentSyncAgeSec: 30,
+      oneCall: true,
+      expected: { price: 1.0575487072, source: "coingecko", confidence: "single-source", metadata: { parentReplaySafe: true } },
+    },
+  ] as const)("$title", async (row) => {
+    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(typeof row.word === "bigint" ? `0x${encodeUint256(row.word)}` : row.word);
     const nowSec = Math.floor(Date.now() / 1000);
     const observedAt = nowSec - 60;
     const overrides = await fetchLiveOverrides([
-      unpricedChild("senpathusd-sentora"),
-      freshParent("pathusd-bridge", 1.0056651906974041, "coingecko", {
-        nowSec, priceConfidence: "single-source", priceObservedAt: observedAt,
-        priceUpdatedAt: observedAt,
+      row.supply === undefined ? unpricedChild(row.child) : asset(row.child, { circulating: { peggedUSD: row.supply } }),
+      freshParent(row.parent, row.parentPrice, row.parentSource, {
+        nowSec,
+        ...(row.parentConfidence !== undefined ? { priceConfidence: row.parentConfidence } : {}),
+        ...(row.checksObservedAt ? { priceObservedAt: observedAt, priceUpdatedAt: observedAt } : {}),
+        ...(row.parentMode !== undefined ? { priceObservedAtMode: row.parentMode } : {}),
+        ...(row.parentSyncAgeSec !== undefined ? { priceSyncedAt: nowSec - row.parentSyncAgeSec } : {}),
       }),
     ]);
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "tempo", "0x9a044ae05e5e6290dcf56afd69548565e957a626",
-      expect.stringMatching(/^0x07a2d13a/), "latest", expect.any(Object),
-    );
-    expect(overrides.get("senpathusd-sentora")).toMatchObject({
-      price: expect.closeTo(1.999606 * 1.0056651906974041, 8),
-      source: "coingecko", confidence: "single-source", observedAt,
-      metadata: {
-        inheritedFrom: "pathusd-bridge", parentSource: "coingecko", parentConfidence: "single-source", parentReplaySafe: true,
-        navMethod: "convertToAssets",
-      },
-    });
-  });
 
-  it("prices syzUSD from its Plasma vault NAV and a fresh single-source yzUSD parent without upgrading trust", async () => {
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${1_090_290_000_000_000_000n.toString(16).padStart(64, "0")}`);
-    const nowSec = Math.floor(Date.now() / 1000);
-    const observedAt = nowSec - 60;
-    const overrides = await fetchLiveOverrides([
-      unpricedChild("syzusd-yuzu"),
-      freshParent("yzusd-yuzu", 0.9985, "coingecko", {
-        nowSec, priceConfidence: "single-source", priceObservedAt: observedAt,
-        priceUpdatedAt: observedAt,
-      }),
-    ]);
-    expect(overrides.get("syzusd-yuzu")).toMatchObject({
-      price: expect.closeTo(1.09029 * 0.9985, 8),
-      source: "coingecko", confidence: "single-source", observedAt,
-      metadata: { inheritedFrom: "yzusd-yuzu", parentConfidence: "single-source", parentReplaySafe: true },
+    if (row.rpc) {
+      const [chain, address, calldata] = row.rpc;
+      expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
+        chain, address, expect.stringMatching(calldata), "latest", expect.any(Object),
+      );
+    }
+    expect(overrides.get(row.child)).toMatchObject({
+      ...row.expected,
+      ...(row.checksObservedAt ? { observedAt } : {}),
+      metadata: { inheritedFrom: row.parent, ...row.expected.metadata },
     });
+    if (row.oneCall) expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
   });
 
   it.each([
@@ -654,141 +695,6 @@ describe("authoritative-price-sources", () => {
     ]);
     expect(overrides.has("senpathusd-sentora")).toBe(false);
     expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
-  });
-
-  it("prices sYUSD before GT hardening from a fresh replay-safe single-source YUSD parent", async () => {
-    const assetsPerShareRaw = 1_044_572_348_140_406_493n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${assetsPerShareRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    const overrides = await fetchLiveOverrides([
-      unpricedChild("syusd-aegis"),
-      freshParent("yusd-aegis", 0.99896, "coingecko", {
-        nowSec,
-        priceConfidence: "single-source",
-      }),
-    ]);
-
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "ethereum",
-      "0xfe0ccc9942e98c963fe6b4e5194eb6e3baa4cb64",
-      expect.stringMatching(/^0x07a2d13a/),
-      "latest",
-      expect.any(Object),
-    );
-    expect(overrides.get("syusd-aegis")).toMatchObject({
-      price: expect.closeTo(1.043486, 6),
-      source: "coingecko",
-      confidence: "single-source",
-      metadata: {
-        inheritedFrom: "yusd-aegis",
-        parentSource: "coingecko",
-        parentConfidence: "single-source",
-        parentReplaySafe: true,
-      },
-    });
-  });
-
-  it("prices Aave sGHO from the registry vault previewRedeem() x tracked GHO price", async () => {
-    const oneGhoRaw = 1_000_000_000_000_000_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${oneGhoRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    const overrides = await fetchLiveOverrides([
-      asset("sgho-aave", { circulating: { peggedUSD: 4_000_000 } }),
-      freshParent("gho-aave", 0.9997, "coingecko+pyth", { nowSec }),
-    ]);
-
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "ethereum",
-      "0xe1753f2e00940cc31213dd92013cf019dfe4ca1d",
-      expect.stringMatching(/^0x4cdad506/),
-      "latest",
-      expect.any(Object),
-    );
-    expect(overrides.get("sgho-aave")).toMatchObject({
-      price: 0.9997,
-      source: "protocol-redeem",
-      confidence: "high",
-      metadata: { inheritedFrom: "gho-aave", navMethod: "previewRedeem" },
-    });
-  });
-
-  it("prices GAIB sAID from its registry ERC-4626 vault x tracked AID price", async () => {
-    const assetsPerShareRaw = 1_059_200_000_000_000_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${assetsPerShareRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    const overrides = await fetchLiveOverrides([
-      unpricedChild("said-gaib"),
-      freshParent("aid-gaib", 1, "coingecko+defillama-list", { nowSec }),
-    ]);
-
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledWith(
-      "ethereum",
-      "0xb3b3c527ba57cd61648e2ec2f5e006a0b390a9f8",
-      expect.stringMatching(/^0x07a2d13a/),
-      "latest",
-      expect.any(Object),
-    );
-    expect(overrides.get("said-gaib")).toMatchObject({
-      price: 1.0592,
-      source: "protocol-redeem",
-      confidence: "high",
-      metadata: { inheritedFrom: "aid-gaib" },
-    });
-  });
-
-  it("allows sAID to use a fresh high-confidence non-replay-safe AID parent in the same run", async () => {
-    const assetsPerShareRaw = 1_059_200_000_000_000_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${assetsPerShareRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    const overrides = await fetchLiveOverrides([
-      unpricedChild("said-gaib"),
-      freshParent("aid-gaib", 0.9998, "alchemy-address+coingecko+moralis-address", {
-        nowSec,
-        priceObservedAtMode: "local_fetch",
-        priceSyncedAt: nowSec - 30,
-      }),
-    ]);
-
-    expect(overrides.get("said-gaib")).toMatchObject({
-      price: 1.05898816,
-      source: "protocol-redeem",
-      confidence: "high",
-      metadata: {
-        inheritedFrom: "aid-gaib",
-        parentReplaySafe: false,
-      },
-    });
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
-  });
-
-  it("allows sAID to use a fresh replay-safe single-source AID parent", async () => {
-    const assetsPerShareRaw = 1_059_200_000_000_000_000n.toString(16).padStart(64, "0");
-    fetchEvmCallHexAtBlockMock.mockResolvedValueOnce(`0x${assetsPerShareRaw}`);
-    const nowSec = Math.floor(Date.now() / 1000);
-
-    const overrides = await fetchLiveOverrides([
-      unpricedChild("said-gaib"),
-      freshParent("aid-gaib", 0.998441, "coingecko", {
-        nowSec,
-        priceConfidence: "single-source",
-        priceSyncedAt: nowSec - 30,
-      }),
-    ]);
-
-    expect(overrides.get("said-gaib")).toMatchObject({
-      price: 1.0575487072,
-      source: "coingecko",
-      confidence: "single-source",
-      metadata: {
-        inheritedFrom: "aid-gaib",
-        parentReplaySafe: true,
-      },
-    });
-    expect(fetchEvmCallHexAtBlockMock).toHaveBeenCalledTimes(1);
   });
 
   it("still rejects cached, stale, or low-confidence non-replay-safe AID parents for sAID", async () => {

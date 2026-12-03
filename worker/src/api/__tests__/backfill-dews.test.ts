@@ -81,29 +81,10 @@ vi.mock("../../lib/stablecoins-cache", () => ({
 
 vi.mock("../../lib/dews/source-state", async () => {
   // Vitest hoists this factory before static imports; load its fixture inside the factory.
-  const { emptyDewsDependencyDiagnostics } = await import("../../lib/dews/__tests__/source-state.test-support");
+  const { emptyDewsDependencyDiagnostics, makeDewsSourceState } = await import("../../lib/dews/__tests__/source-state.test-support");
   const dependencyDiagnostics = emptyDewsDependencyDiagnostics();
   return {
-    loadDewsSourceState: vi.fn(async () => ({
-      dexLiquidity: {
-        dexLiqRows: { results: [] }, dexLiqMap: new Map(), dexLiqAgeSecById: new Map(), dexLiqStaleIds: new Set(),
-        freshCount: 0, staleCount: 0, totalRows: 0, freshnessAgeSec: null,
-        dependencyDiagnostics: dependencyDiagnostics.dexLiquidity,
-      },
-      dexPrices: { dexPriceMap: new Map(), dexPriceAgeSecById: new Map(), dexPriceStaleIds: new Set(), trustedCount: 0, staleCount: 0 },
-      liquidityHistory: { liqHist7dMap: new Map(), liqHistRowsRead: 0 },
-      blacklist: { blacklistCounts: new Map(), blacklistSourceOk: true, rowsRead: 0 },
-      previousSignals: { prevSignals: new Map(), prevSignalStaleIds: new Set(), generationUnavailable: false, rowsRead: 0 },
-      mintBurn: {
-        mintBurnMap: new Map(), mintBurnAgeSecById: new Map(), mintBurnStaleIds: new Set(),
-        freshCount: 0, staleCount: 0, freshnessAgeSec: null, rowsRead: 0,
-      },
-      yieldWarnings: { yieldWarnings: new Map(), rowsRead: 0 },
-      yieldRankings: {
-        yieldSourceRisk: new Map(), yieldRankChangeAttribution: new Map(), yieldRankingsAgeSec: null, yieldRankingsRetained: false,
-        dependencyDiagnostics: dependencyDiagnostics.yieldRankings,
-      },
-      psi: { latestPsiScore: null, dependencyDiagnostics: dependencyDiagnostics.psi },
+    loadDewsSourceState: vi.fn(async () => makeDewsSourceState({
       sourceCoverage: { dexPrices: 1, dexLiquidity: 1 },
       dependencyDiagnostics,
     })),

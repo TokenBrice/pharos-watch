@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { DEX_GLOBAL_KEY, type DexLiquidityData, type DexLiquidityMap } from "@shared/types/dex-liquidity";
 import { buildLiquidityViewModel, formatLiquidityWarningMessage } from "./model";
+import { summarizeDexVolumeWindow } from "@shared/lib/dex-volume-availability";
+import { describeDexVolume } from "@/lib/dex-volume-display";
+import { getLiquidityCoverageBadge } from "@/lib/liquidity-coverage";
 
 function makeLiquidity(overrides: Partial<DexLiquidityData> = {}): DexLiquidityData {
   return {
@@ -353,5 +356,43 @@ describe("liquidity page model", () => {
       routeNamedTopKeys: new Set(["curve", "fluid"]),
     });
     expect(otherProtocols.leaderboardRows.map((row) => row.meta.id)).toEqual([nrOther.id]);
+  });
+});
+
+describe("describeDexVolume", () => {
+  it("floors the coverage share so just under the rating floor never reads as 50%", () => {
+    const asOfSec = 1_800_000_000;
+    const { availability } = summarizeDexVolumeWindow(
+      [
+        { volumeUsd: 1_000, observedAtSec: asOfSec - 60, tvlUsd: 4_996 },
+        { volumeUsd: null, observedAtSec: null, tvlUsd: 5_004 },
+      ],
+      "24h",
+      { asOfSec, maxObservationAgeSec: 72 * 3600 },
+    );
+    expect(describeDexVolume(null, availability).title).toContain("over pools holding 49% of retained TVL");
+  });
+
+  it("does not print an uninformative zero partial bound", () => {
+    const asOfSec = 1_800_000_000;
+    const { availability } = summarizeDexVolumeWindow(
+      [
+        { volumeUsd: 0, observedAtSec: asOfSec - 60, tvlUsd: 5_000 },
+        { volumeUsd: null, observedAtSec: null, tvlUsd: 5_000 },
+      ],
+      "24h",
+      { asOfSec, maxObservationAgeSec: 72 * 3600 },
+    );
+    const display = describeDexVolume(null, availability);
+    expect(display.detail).toBe("Partial coverage");
+    expect(display.lowerBound).toBeNull();
+    expect(display.title).toContain("admitted observations sum to $0.00");
+  });
+});
+
+describe("liquidity coverage", () => {
+  it("distinguishes invalid evidence from genuinely unobserved coverage", () => {
+    expect(getLiquidityCoverageBadge(null, "invalid-coverage-evidence").label).toBe("Unavailable");
+    expect(getLiquidityCoverageBadge("unobserved").label).toBe("NR");
   });
 });

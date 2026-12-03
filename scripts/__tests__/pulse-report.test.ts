@@ -1,4 +1,4 @@
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -19,11 +19,17 @@ const coins = [
 const cov = (c: string) => ({ currentCoverage: c, previousCoverage: c, comparableCoverage: c });
 const nil = { comparableCurrentUsd: null, comparablePreviousUsd: null, comparableCoverage: "none", deltaUsd: null, deltaPct: null };
 const BAD = '<img src="https://x.test/x" onerror="alert(1)">';
-const pulse = (tldr = "B", watch = "W", body = "B", sources = [{ label: "S", url: "https://x.test" }]) => ({
+const pulse = ({
+  tldr = "B", watch = "W", body = "B", why = "R", launch = "I", methodology = "M",
+  sources = [{ label: "S", url: "https://x.test" }],
+} = {}) => ({
   title: "P", subtitle: "S", window: "W", footer: "F", period: { start: "2026-10-01", end: "2026-10-02" },
   kpis: [{ label: "L", value: "$1", delta: "0", tone: "flat" }], tldr: [tldr], watch: [watch], chartAnnotations: [],
-  sections: [{ id: "movers", title: "M", rows: [{ asset: "U", delta: "0", pct: "0%", why: "R", tone: "flat" }] }, ...["launches", "stress", "market"].map(id => ({ id, title: id, items: ["I"] }))],
-  annex: { title: "E", methodology: "M", blocks: [{ tag: "T", heading: "H", body, sources }] },
+  sections: [
+    { id: "movers", title: "M", rows: [{ asset: "U", delta: "0", pct: "0%", why, tone: "flat" }] },
+    ...["launches", "stress", "market"].map(id => ({ id, title: id, items: [id === "launches" ? launch : "I"] })),
+  ],
+  annex: { title: "E", methodology, blocks: [{ tag: "T", heading: "H", body, sources }] },
 });
 
 async function withDir(fn: (dir: string) => Promise<void> | void) {
@@ -33,11 +39,11 @@ async function withDir(fn: (dir: string) => Promise<void> | void) {
 
 function cliFail(dir: string, content: object, msg: string) {
   writeFileSync(join(dir, "content.json"), JSON.stringify(content));
-  let err: { status?: number; stderr?: Buffer } | undefined;
-  try { execFileSync(process.execPath, [`${SCRIPTS}/build-pulse-pdf.mjs`, "--dir", dir, "--partner", "P"], { stdio: "pipe" }); }
-  catch (e) { err = e as { status?: number; stderr?: Buffer }; }
-  expect(err?.status).toBeGreaterThan(0);
-  expect(String(err?.stderr)).toContain(msg);
+  const result = spawnSync(process.execPath, [`${SCRIPTS}/build-pulse-pdf.mjs`, "--dir", dir, "--partner", "P"], {
+    encoding: "utf8",
+  });
+  expect(result.status).toBeGreaterThan(0);
+  expect(result.stderr).toContain(msg);
   expect(existsSync(join(dir, "out/report.html"))).toBe(false);
 }
 
@@ -103,27 +109,35 @@ describe("Pulse rich text & preflight", () => {
     ]) expect(() => allowlistedRichText(s, "c")).toThrow("content.json: c");
     expect(allowlistedRichText('&lt;script&gt;alert(1)&lt;/script&gt;', "c")).toBe('&lt;script&gt;alert(1)&lt;/script&gt;');
 
-    ["tldr[0]", "watch[0]", "sections.movers.rows[0].why", "sections.launches.items[0]", "annex.blocks[0].body", "annex.methodology"].forEach((pos, i) => {
-      const c = pulse();
-      if (i < 2) c[i ? "watch" : "tldr"][0] = BAD;
-      else if (i === 2) (c.sections[0] as { rows: { why: string }[] }).rows[0]!.why = BAD;
-      else if (i === 3) (c.sections[1] as { items: string[] }).items[0] = BAD;
-      else if (i === 4) c.annex.blocks[0]!.body = BAD;
-      else c.annex.methodology = BAD;
-      expect(() => validateEditorialContent(c)).toThrow(`content.json: ${pos} contains unsupported rich-text markup`);
-    });
+    const fields = {
+      tldr: "tldr[0]",
+      watch: "watch[0]",
+      why: "sections.movers.rows[0].why",
+      launch: "sections.launches.items[0]",
+      body: "annex.blocks[0].body",
+      methodology: "annex.methodology",
+    };
+    for (const [field, path] of Object.entries(fields)) {
+      expect(() => validateEditorialContent(pulse({ [field]: BAD })))
+        .toThrow(`content.json: ${path} contains unsupported rich-text markup`);
+    }
   });
 
   it("audits style, provenance, and CLI rejection", () => withDir(async dir => {
-    expect(await auditPulseContent(pulse("USD fell $15B beside ETH −25%; Ethereum −\u2060$5B."))).toMatchObject({ hard: [], advisory: [], provenanceChecked: false });
-    cliFail(dir, pulse("B", "W", BAD), "unsupported rich-text markup");
+    expect(await auditPulseContent(pulse({ tldr: "USD fell $15B beside ETH −25%; Ethereum −\u2060$5B." }))).toMatchObject({ hard: [], advisory: [], provenanceChecked: false });
+    cliFail(dir, pulse({ body: BAD }), "unsupported rich-text markup");
 
     for (const d of ["research", "data"]) mkdirSync(join(dir, d), { recursive: true });
     writeFileSync(join(dir, "research/a.md"), "https://v.test/r");
     writeFileSync(join(dir, "data/large-mints.json"), '[{"explorerTxUrl":"https://etherscan.io/tx/0x1"}]');
-    const dirty = pulse("Supply fell — peg held.", "Supply fell − peg held; testament to demand.", "Supply fell −\u2060$5B on ETH; USDC added +$1M.", [
-      { label: "A", url: "https://v.test/r" }, { label: "B", url: "https://etherscan.io/tx/0x1" }, { label: "C", url: "https://m.test/x" },
-    ]);
+    const dirty = pulse({
+      tldr: "Supply fell — peg held.",
+      watch: "Supply fell − peg held; testament to demand.",
+      body: "Supply fell −\u2060$5B on ETH; USDC added +$1M.",
+      sources: [
+        { label: "A", url: "https://v.test/r" }, { label: "B", url: "https://etherscan.io/tx/0x1" }, { label: "C", url: "https://m.test/x" },
+      ],
+    });
     const a = await auditPulseContent(dirty, { workDir: dir });
     const ids = (xs: { ruleId: string }[]) => xs.map(f => f.ruleId);
     expect(ids(a.hard)).toEqual(["no-clause-dash", "no-minus-as-dash", "no-stale-phrase"]);

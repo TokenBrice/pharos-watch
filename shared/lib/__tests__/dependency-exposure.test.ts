@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
-import snapshot from "../../test-utils/fixtures/dependency-graph-2026-09-29.json";
 import { buildDirectHubExposures, edgeShare, exposureFootprint, lookThroughShares, mappedDependentSupply, v9DependencyEdgeScoreKnown, type ExposureOptions, type SupplyOf } from "../dependency-exposure";
 import type { ReportCardsV9DependencyEdge } from "../../types/report-cards-v9";
+import { readGzipJsonFixture } from "./gzip-fixture.test-support";
+
+const snapshot = readGzipJsonFixture<{
+  asOfSec: number;
+  edges: ReportCardsV9DependencyEdge[];
+  supplyUsdById: Record<string, number | null>;
+}>(new URL("../../test-utils/fixtures/dependency-graph-2026-09-29.json.gz", import.meta.url));
 
 const opts: ExposureOptions = {
   sharedBooks: { bookIdOf: () => null, measuredHoldingUsd: () => null },
@@ -13,7 +19,7 @@ const supply: SupplyOf = id => id === "missing" ? null : { usd: 100, asOf: null,
 
 describe("direct dependency exposure", () => {
   it("ranks the captured full graph by USD rather than clone-family counts", () => {
-    const edges = snapshot.edges as ReportCardsV9DependencyEdge[];
+    const edges = snapshot.edges;
     const mcaps = new Map<string, number | null>(Object.entries(snapshot.supplyUsdById));
     const supplyOf: SupplyOf = id => { const usd = mcaps.get(id); return usd == null ? null : { usd, asOf: snapshot.asOfSec, basis: "market-cap-proxy" }; };
     const hubs = buildDirectHubExposures(edges, supplyOf, opts);
@@ -134,9 +140,9 @@ describe("look-through dependency exposure", () => {
     expect(result.indirect).toMatchObject({ complete: true, hasKnownUsd: true, knownUsd: 0, overlapUpperBoundUsd: 0 });
   });
 
-  const capturedEdges = snapshot.edges as ReportCardsV9DependencyEdge[];
+  const capturedEdges = snapshot.edges;
   const capturedSupply: SupplyOf = id => {
-    const usd = (snapshot.supplyUsdById as Record<string, number>)[id];
+    const usd = snapshot.supplyUsdById[id];
     return usd == null ? null : { usd, asOf: snapshot.asOfSec, basis: "market-cap-proxy" };
   };
 

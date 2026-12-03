@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getConfiguredRedemptionBackstopIds, getRedemptionBackstopConfig, type RedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
+import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { RedemptionBackstopEntrySchema, type RedemptionBackstopEntry, type RedemptionCapacityProfile } from "@shared/types/redemption";
 import { EXIT_ROUTE_OUTPUT_VALUATION_TIMESTAMP_TOLERANCE_SEC, ExitRouteObservationSchema } from "@shared/types/exit-route";
 import { LiveReserveRedemptionOutputValuationSchema } from "@shared/types/live-reserves";
@@ -143,6 +144,12 @@ describe("fresh exact single-output valuation", () => {
       }
     },
   );
+});
+
+describe("live redemption backstop cohort", () => {
+  it("excludes frozen assets from the live redemption backstop cohort", () => {
+    expect(getConfiguredRedemptionBackstopIds().filter((id) => FROZEN_SNAPSHOTS_BY_ID.has(id))).toEqual([]);
+  });
 });
 
 describe("issuer payout identity", () => {

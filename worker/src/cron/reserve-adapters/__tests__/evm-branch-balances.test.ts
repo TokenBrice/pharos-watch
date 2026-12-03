@@ -1,3 +1,5 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, it, expect } from "vitest";
 import { toFunctionSelector } from "viem/utils";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -10,10 +12,15 @@ import { runAdapter, expectWarnings, installAdapterNetwork, type AdapterNetwork,
 import { hasFatalWarnings } from "../validate";
 import { adaptBranchBalanceReserves, readBranchBalanceParams } from "../branch-balances";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import xusdWire from "./fixtures/xusd-balances-oct7-2026.json";
-import xusdDecimals from "./fixtures/xusd-decimals-oct7-2026.json";
 import usualWire from "./fixtures/usual-circular-oct7-2026.json";
 import usualContext from "./fixtures/usual-production-oct7-2026.json";
+
+interface XusdRpcCapture {
+  block: { result: { number: string; timestamp: string; hash: string } };
+  reads: { method: string; params: [{ to: string; data: string }, string]; response: { result: string } | { error: object } }[];
+}
+const xusdWire = readGzipJsonFixture<XusdRpcCapture>(new URL("./fixtures/xusd-balances-oct7-2026.json.gz", import.meta.url));
+const xusdDecimals = readGzipJsonFixture<XusdRpcCapture>(new URL("./fixtures/xusd-decimals-oct7-2026.json.gz", import.meta.url));
 
 const coin = { id: "test-coin" } as unknown as StablecoinMeta;
 const ADDR_A = "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
@@ -677,8 +684,8 @@ describe("branch reserve census and unavailable residual", () => {
     const rpc: Record<string, AdapterRpcValue> = {};
     for (const read of [...xusdWire.reads, ...xusdDecimals.reads]) {
       if (read.method !== "eth_call") continue;
-      const call = read.params[0] as { to: string; data: string };
-      if ("result" in read.response) rpc[`${call.to}:${call.data}`] = read.response.result as string;
+      const call = read.params[0];
+      if ("result" in read.response) rpc[`${call.to}:${call.data}`] = read.response.result;
     }
     const header = xusdWire.block.result;
     const { result, network } = await runAdapter("evm-branch-balances", "xusd-babelfish", {

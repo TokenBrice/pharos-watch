@@ -1,11 +1,16 @@
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gunzipSync, gzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import {
   HTML_FIXTURE_MAX_AGE_DAYS,
   evaluateHtmlFixtureAges,
+  readNonHtmlFixtureCaptures,
   runHtmlFixtureAgeCheck,
 } from "../ci/check-html-fixture-age.ts";
-import { type HtmlFixtureCapture } from "../maintenance/refresh-reserve-html-fixtures.ts";
+import { HTML_FIXTURE_REFRESH_TARGETS, readHtmlFixtureCaptures, writeFixture, type HtmlFixtureCapture } from "../maintenance/refresh-reserve-html-fixtures.ts";
 
 const NOW = new Date("2026-04-01T12:00:00Z");
 
@@ -124,5 +129,51 @@ describe("check-html-fixture-age", () => {
       "live.html: manually trimmed but still listed for refresh, which would overwrite the trim",
     ]);
     expect(evaluate([makeCapture("live.html")])).toEqual([]);
+  });
+});
+
+describe("on-disk reserve fixture captures", () => {
+  let dir: string;
+  const stamp = "<!-- captured-at: 2026-01-01T12:00:00Z -->";
+  const readCaptures = () => [...readHtmlFixtureCaptures(dir), ...readNonHtmlFixtureCaptures(dir)];
+  const report = (now = NOW) => evaluateHtmlFixtureAges({ captures: readCaptures(), now, targets: [] });
+
+  beforeEach(() => { dir = mkdtempSync(join(tmpdir(), "pharos-reserve-fixture-")); });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("reads compressed metadata and keeps hand-trimmed captures on the live clock", () => {
+    writeFileSync(join(dir, "trimmed.html.gz"), gzipSync(`${stamp}\n<!-- source-trimmed: static markup -->`));
+    writeFileSync(join(dir, "capture.json.gz"), gzipSync(JSON.stringify({ _capture: stamp })));
+    writeFileSync(join(dir, "capture.txt.gz"), gzipSync(stamp));
+    writeFileSync(join(dir, "ignored.txt.gz.gz"), "ignored");
+    expect(readCaptures()[0]).toMatchObject({ trimmedReason: "static markup", refreshed: false });
+    expect(report().findings.map(({ verdict, ageDays }) => [verdict, ageDays])).toEqual(Array(3).fill(["fresh", 90]));
+    expect(report(new Date("2026-04-02T12:00:00Z")).findings.map(({ verdict, ageDays }) => [verdict, ageDays]))
+      .toEqual(Array(3).fill(["stale", 91]));
+  });
+
+  it.each(["html", "json", "txt"])("rejects duplicate plain and compressed %s captures", (extension) => {
+    const fixture = `duplicate.${extension}`;
+    writeFileSync(join(dir, fixture), stamp);
+    writeFileSync(join(dir, `${fixture}.gz`), gzipSync(stamp));
+    expect(report().violations).toEqual([`${fixture}: duplicate logical fixture name`]);
+  });
+
+  it("fails if the gzip trailer is corrupt even when the capture has a stamp", () => {
+    writeFileSync(join(dir, "broken.html.gz"), gzipSync(stamp).subarray(0, -1));
+    expect(() => report()).toThrow("broken.html.gz");
+  });
+
+  it("writes a normalized, stamped gzip capture at its refresh target", () => {
+    const target = HTML_FIXTURE_REFRESH_TARGETS[0];
+    const path = join(dir, target.fixture);
+    writeFixture({ ...target, path }, "\t<html>  \n</html>");
+    const [capture] = readCaptures();
+    expect(capture).toMatchObject({ fixture: target.fixture, refreshed: true });
+    expect(gunzipSync(readFileSync(path)).toString("utf8")).toBe(
+      `<!-- captured-at: ${capture.capturedAt} -->\n<!-- source: ${target.url} -->\n  <html>\n</html>`,
+    );
+    expect(evaluateHtmlFixtureAges({ captures: [capture], now: NOW, targets: [target], metadataOnly: true }).failed)
+      .toBe(false);
   });
 });

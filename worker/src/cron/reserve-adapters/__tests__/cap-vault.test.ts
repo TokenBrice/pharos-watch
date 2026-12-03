@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAddress, encodeUint256 } from "../../../lib/evm-selectors";
 
 import { adaptCapVaultState } from "../cap-vault";
@@ -16,6 +16,7 @@ const WTGXX = "0x434558cb1ebe9950e8a66f1ef8a15a473dce7d8c";
 const WTGXX_ORACLE = "0xd13cb763c43b5c058e7ec40176962c5030f4eb49";
 const CAP_NOW = 1_776_154_391;
 
+afterEach(() => vi.unstubAllGlobals());
 
 function encodeAddressArray(addresses: string[]): `0x${string}` {
   return `0x${encodeUint256(32)}${encodeUint256(addresses.length)}${

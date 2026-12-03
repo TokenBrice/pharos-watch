@@ -1250,7 +1250,7 @@ const eslintConfig = defineConfig([
     // Generated registry artifacts publish through the atomic writer so a
     // crashed/parallel build cannot expose a half-written projection. The
     // lifecycle registry records the helper in the artifact's sourcePaths
-    // (generated-artifact-lifecycle.test.ts); this owns the call site.
+    // (run-generated-artifacts.test.ts); this owns the call site.
     files: ["scripts/build-data/build-client-registry.mjs"],
     rules: {
       "no-restricted-syntax": [

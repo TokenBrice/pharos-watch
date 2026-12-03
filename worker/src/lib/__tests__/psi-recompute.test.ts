@@ -1,5 +1,5 @@
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   buildStabilityInputForDay,
   buildSupplySnapshotMap,
@@ -14,8 +14,25 @@ import {
   getPsiHistoricalUniverseForDay,
   type PsiUniverseCache,
 } from "../psi-history-universe";
-import { buildPsiDayInput, buildPsiStabilityInput, psiDepegRow, psiSupplyPair, DAY } from "./psi.test-support";
+import {
+  buildPsiDayInput,
+  buildPsiStabilityInput,
+  psiDepegRow,
+  psiSupplyPair,
+  DAY,
+  replayPsiDay,
+} from "./psi.test-support";
 import { getPublishedReferenceEvidence, readAdmittedNativeEventObservation } from "../psi-reference";
+import {
+  buildHistoricalDewsMap,
+  computeHistoricalDewsStressBreadth,
+  historicalPsiInputSnapshot,
+  replayHistoricalPsiForDay,
+} from "../psi-replay";
+import * as stabilityIndex from "../stability-index";
+import { computeStabilityIndex, getDepreciationFactor } from "../stability-index";
+import type { StabilityInput } from "../stability-index";
+import { getConditionBand, PSI_COMPONENT_LIMITS } from "@shared/lib/psi-policy";
 
 it("only passes repricing from the published generation, decision session and provider", () => {
   const reopen = Date.UTC(2026, 7, 9, 21) / 1000;
@@ -492,4 +509,705 @@ describe("buildStabilityInputForDay", () => {
       ["jltxx-jpmorgan", Date.UTC(2026, 9, 3) / 1000], ["cetes-etherfuse", Date.UTC(2026, 10, 10) / 1000],
     ] as const) expect(live.get(id)?.windows[0]?.until).toBe(until);
   });
+});
+
+describe("psi-replay", () => {
+  it("distinguishes missing DEWS archive from an observed all-CALM day", () => {
+    const day = 1_746_384_000;
+    const supplyRows = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 100e9, priorMcap: 100e9 });
+    const missing = replayPsiDay(day, "3.0", supplyRows);
+    expect(missing.result).toBeNull();
+    expect(missing.unavailableReason).toBe("dews-archive-unavailable");
+    expect(missing.input.dewsStressBreadth).toBeUndefined();
+    expect(missing.input.dewsArchiveRowCount).toBe(0);
+    expect(missing.input.dewsArchiveSnapshotDate).toBeNull();
+
+    const calm = replayPsiDay(day, "3.0", supplyRows, [], buildHistoricalDewsMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, band: "CALM" },
+    ]));
+    expect(calm.unavailableReason).toBeNull();
+    expect(calm.result?.components.stressBreadth).toBe(0);
+    expect(calm.input.dewsStressBreadth).toBe(0);
+    expect(calm.input.dewsArchiveRowCount).toBe(1);
+    expect(calm.input.dewsArchiveSnapshotDate).toBe(day);
+  });
+
+  it("holds replay when prior-week trend evidence is absent even for pre-v3 days", () => {
+    const day = 1_746_384_000;
+    const replay = replayPsiDay(day, "2.1", [
+      { stablecoin_id: "usdt-tether", snapshot_date: day, circulating_usd: 100e9 },
+    ]);
+    expect(replay.result).toBeNull();
+    expect(replay.unavailableReason).toBe("trend-inputs-unavailable");
+    expect(replay.input.mcap7dChangePct).toBeNull();
+  });
+
+  it("withholds the day and its partial samples if scoring refuses a slice", () => {
+    const day = 1_746_384_000;
+    const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 100e9, priorMcap: 100e9 });
+    const score = stabilityIndex.computeStabilityIndex;
+    const scorer = vi.spyOn(stabilityIndex, "computeStabilityIndex").mockImplementationOnce(score).mockReturnValueOnce(null);
+    try {
+      const replay = replayHistoricalPsiForDay({
+        day, now: day + DAY, methodologyVersion: "2.1", supplyByCoin: buildSupplySnapshotMap(supply),
+        depegEvents: [], sampleSlots: [day + 1, day + 2],
+      });
+      expect(scorer).toHaveBeenCalledTimes(2);
+      expect(replay).toMatchObject({ result: null, unavailableReason: "insufficient-market-cap" });
+      expect(replay.sampleScores).toBeUndefined();
+    } finally {
+      scorer.mockRestore();
+    }
+  });
+
+  it("computes historical DEWS stress breadth from daily stress history", () => {
+    const day = 1_746_384_000;
+    const supplyByCoin = buildSupplySnapshotMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, circulating_usd: 100_000_000_000 },
+      { stablecoin_id: "usdc-circle", snapshot_date: day, circulating_usd: 64_000_000_000 },
+    ]);
+    const dewsByDay = buildHistoricalDewsMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, band: "WARNING" },
+      { stablecoin_id: "usdc-circle", snapshot_date: day, band: "CALM" },
+    ]);
+
+    const stressBreadth = computeHistoricalDewsStressBreadth(day, supplyByCoin, dewsByDay);
+    expect(stressBreadth).toBeCloseTo(15, 4);
+  });
+
+  it("replays v2.x without stress breadth but v3.x with stress breadth", () => {
+    const day = 1_746_384_000;
+    const supplyRows = [
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 100_000_000_000, priorMcap: 100_000_000_000, currentPrice: 0.99 }),
+      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 64_000_000_000, priorMcap: 64_000_000_000 }),
+    ];
+    const depegEvents = [psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -100 })];
+    const dewsByDay = buildHistoricalDewsMap([
+      { stablecoin_id: "usdt-tether", snapshot_date: day, band: "WARNING" },
+      { stablecoin_id: "usdc-circle", snapshot_date: day, band: "ALERT" },
+    ]);
+
+    const v21 = replayPsiDay(day, "2.1", supplyRows, depegEvents, dewsByDay);
+    const v30 = replayPsiDay(day, "3.0", supplyRows, depegEvents, dewsByDay);
+
+    expect(v21.input.dewsStressBreadth).toBeUndefined();
+    expect(v30.input.dewsStressBreadth).toBe(12);
+    expect(v21.result?.score).toBeGreaterThan(v30.result?.score ?? -Infinity);
+    expect((v21.result?.score ?? 0) - (v30.result?.score ?? 0)).toBe(5);
+  });
+
+  it("keeps crisis-like replay sensitivity when adding bounded stress breadth", () => {
+    const day = 1_746_384_000;
+    const replay = replayPsiDay(day, "3.0", [
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 145_000_000_000, priorMcap: 145_000_000_000, currentPrice: 0.97 }),
+      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 60_000_000_000, priorMcap: 60_000_000_000 }),
+    ], [psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -300 })], buildHistoricalDewsMap([
+        { stablecoin_id: "usdt-tether", snapshot_date: day, band: "WARNING" },
+        { stablecoin_id: "usdc-circle", snapshot_date: day, band: "ALERT" },
+      ]));
+
+    expect(replay.result?.band).toBe("MELTDOWN");
+    expect(replay.result?.score).toBeLessThan(20);
+  });
+
+  it("keeps SVB-like historical price shocks as sharp replay drawdowns", () => {
+    const day = 1_678_579_200; // 2023-03-11
+    const replay = replayPsiDay(day, "3.2", [
+      ...psiSupplyPair({ stablecoinId: "usdc-circle", day, currentMcap: 43_000_000_000, priorMcap: 43_500_000_000, currentPrice: 0.88, priorPrice: 1 }),
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 73_000_000_000, priorMcap: 72_000_000_000, currentPrice: 1.001, priorPrice: 1 }),
+    ], [psiDepegRow({ stablecoinId: "usdc-circle", day, startedOffsetSec: -DAY, endedOffsetSec: null, peakDeviationBps: -1200 })], buildHistoricalDewsMap([
+        { stablecoin_id: "usdc-circle", snapshot_date: day, band: "WARNING" },
+      ]));
+
+    expect(replay.input.depegs).toEqual([
+      { bps: -1200, mcapUsd: 43_000_000_000, depegAgeDays: 1 },
+    ]);
+    expect(replay.result?.band).toBe("MELTDOWN");
+    expect(replay.result?.score).toBeLessThan(20);
+  });
+
+  it.each([undefined, [0, 3600, 23 * 3600]])("weights an hour of admitted overlap using slots %j", (offsets) => {
+    const day = Date.UTC(2026, 10, 15) / 1000;
+    const reopen = day + 23 * 3600;
+    const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 1e9, priorMcap: 1e9 });
+    const event = {
+      ...psiDepegRow({ stablecoinId: "usdt-tether", day, startedOffsetSec: 23 * 3600, endedOffsetSec: null, peakDeviationBps: -200 }),
+      start_price: 0.98, admittedCoverage: [{ fromSec: reopen, toSec: day + DAY }],
+    };
+    const replay = replayHistoricalPsiForDay({
+      day, now: day + DAY, methodologyVersion: "2.1", depegEvents: [event],
+      supplyByCoin: buildSupplySnapshotMap(supply), sampleSlots: offsets?.map((offset) => day + offset),
+    });
+    expect(replay.result?.components.breadth).toBe(offsets ? 1 : 0.13);
+  });
+
+  it.each([0.995, undefined])("ignores a 20:00 quote at the sole 02:00 slot with onset price %s", (startPrice) => {
+    const day = Date.UTC(2026, 10, 16) / 1000;
+    const event = { ...psiDepegRow({
+      stablecoinId: "usdt-tether", day, startedOffsetSec: 3600, endedOffsetSec: null, peakDeviationBps: -120,
+    }), start_price: startPrice };
+    const run = (price: number) => {
+      const supply = psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 1e9, priorMcap: 1e9 });
+      return replayHistoricalPsiForDay({
+        day, now: day + DAY, methodologyVersion: "2.1", depegEvents: [event], sampleSlots: [day + 7200],
+        supplyByCoin: buildSupplySnapshotMap(supply.map((row) => ({ ...row, price, price_observed_at: row.snapshot_date + 20 * 3600 }))),
+      });
+    };
+    const early = run(0.985);
+    expect(early.result).toEqual(run(0.999).result);
+    expect(early.input.priceBasis).toBe("sample-as-of");
+    if (startPrice == null) {
+      expect(early.result).toBeNull();
+      expect(early.unavailableReason).toBe("open-depeg-inputs-unavailable");
+    } else {
+      expect(early.input.depegs[0]?.bps).toBe(-50);
+      expect(early.result?.components.severity).toBe(30);
+    }
+  });
+
+  it("replays legacy UST depeg rows against the canonical shadow asset", () => {
+    const day = 1_652_140_800; // 2022-05-10
+    const replay = replayPsiDay(day, "1.0", [
+      ...psiSupplyPair({ stablecoinId: "ust-terra", day, currentMcap: 15_682_326_993, priorMcap: 18_700_360_530, currentPrice: 0.01 }),
+      ...psiSupplyPair({ stablecoinId: "usdt-tether", day, currentMcap: 82_000_000_000, priorMcap: 81_500_000_000, currentPrice: 1, priorPrice: 1 }),
+    ], [psiDepegRow({ stablecoinId: "ust-terra-classic", day, startedOffsetSec: -28_700, endedOffsetSec: null, peakDeviationBps: -9900 })]);
+
+    expect(replay.input.depegs).toEqual([
+      { bps: -9900, mcapUsd: 15_682_326_993, depegAgeDays: expect.any(Number) },
+    ]);
+    expect(replay.result?.band).toBe("MELTDOWN");
+    expect(replay.result?.score).toBeLessThan(20);
+  });
+
+  it("stamps pre-cutover replays as core-stablecoins-v1 and post-cutover replays as core-stablecoins-v2", () => {
+    const cutover = CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC;
+    const pre = replayPsiDay(cutover - DAY, "2.1", psiSupplyPair({
+      stablecoinId: "usdt-tether", day: cutover - DAY, currentMcap: 100e9, priorMcap: 100e9,
+    }));
+    const post = replayPsiDay(cutover, "2.1", psiSupplyPair({
+      stablecoinId: "usdt-tether", day: cutover, currentMcap: 100e9, priorMcap: 100e9,
+    }));
+    expect(historicalPsiInputSnapshot(pre, "3.70").aggregateUniverse).toBe("core-stablecoins-v1");
+    expect(historicalPsiInputSnapshot(post, "3.71").aggregateUniverse).toBe("core-stablecoins-v2");
+  });
+});
+
+type Scenario = {
+  label: string;
+  input: Parameters<typeof computeStabilityIndex>[0];
+  expectedBand: string;
+  maxScoreExclusive?: number;
+};
+
+const SCENARIOS: Scenario[] = [
+  {
+    label: "Tether Scare",
+    input: {
+      depegs: [{ bps: -450, mcapUsd: 2.8e9 }],
+      totalMcapUsd: 3.0e9,
+      mcap7dChangePct: -3.5,
+      dewsStressBreadth: 3,
+    },
+    expectedBand: "CRISIS",
+    maxScoreExclusive: 25,
+  },
+  {
+    label: "Quadriga Flight To Quality",
+    input: {
+      depegs: [
+        { bps: 625, mcapUsd: 250e6 },
+        { bps: -4000, mcapUsd: 80e6 },
+      ],
+      totalMcapUsd: 1.5e9,
+      mcap7dChangePct: -4,
+      dewsStressBreadth: 2.5,
+    },
+    expectedBand: "FRACTURE",
+    maxScoreExclusive: 60,
+  },
+  {
+    label: "IRON Finance",
+    input: {
+      depegs: [{ bps: -7500, mcapUsd: 800e6 }],
+      totalMcapUsd: 12e9,
+      mcap7dChangePct: -3.5,
+      dewsStressBreadth: 2,
+    },
+    expectedBand: "CRISIS",
+    maxScoreExclusive: 25,
+  },
+  {
+    label: "Fed Crash",
+    input: {
+      depegs: [
+        { bps: -450, mcapUsd: 4e9 },
+        { bps: 350, mcapUsd: 2.2e9 },
+      ],
+      totalMcapUsd: 180e9,
+      mcap7dChangePct: -4.2,
+      dewsStressBreadth: 5,
+    },
+    expectedBand: "TREMOR",
+    maxScoreExclusive: 65,
+  },
+  {
+    label: "UST Collapse",
+    input: {
+      depegs: [{ bps: -9900, mcapUsd: 18e9 }],
+      totalMcapUsd: 190e9,
+      mcap7dChangePct: -5,
+      dewsStressBreadth: 4.5,
+    },
+    expectedBand: "MELTDOWN",
+    maxScoreExclusive: 20,
+  },
+  {
+    label: "SVB Weekend",
+    input: {
+      depegs: [{ bps: -1200, mcapUsd: 43e9 }],
+      totalMcapUsd: 135e9,
+      mcap7dChangePct: -1.8,
+      dewsStressBreadth: 2.2,
+    },
+    expectedBand: "MELTDOWN",
+    maxScoreExclusive: 20,
+  },
+];
+
+describe("psi benchmark scenarios", () => {
+  it.each(SCENARIOS)("$label remains a sharp PSI deterioration", ({ input, expectedBand, maxScoreExclusive }) => {
+    const result = computeStabilityIndex(input);
+
+    expect(result).not.toBeNull();
+    expect(result?.band).toBe(expectedBand);
+    if (maxScoreExclusive != null) {
+      expect(result?.score ?? Infinity).toBeLessThan(maxScoreExclusive);
+    }
+  });
+
+  it("keeps broad multi-asset stress worse than an isolated wobble", () => {
+    const isolated = computeStabilityIndex({
+      depegs: [{ bps: -80, mcapUsd: 3e9 }],
+      totalMcapUsd: 180e9,
+      mcap7dChangePct: -0.5,
+    });
+    const broad = computeStabilityIndex({
+      depegs: [
+        { bps: -80, mcapUsd: 3e9 },
+        { bps: -120, mcapUsd: 2e9 },
+        { bps: -150, mcapUsd: 1.5e9 },
+      ],
+      totalMcapUsd: 180e9,
+      mcap7dChangePct: -0.5,
+      dewsStressBreadth: 4,
+    });
+
+    expect(isolated).not.toBeNull();
+    expect(broad).not.toBeNull();
+    expect((broad?.score ?? 100)).toBeLessThan(isolated?.score ?? 0);
+  });
+});
+
+/** Build a StabilityInput with sensible defaults, overridable per-test. */
+function baseInput(overrides: Partial<StabilityInput> = {}): StabilityInput {
+  return {
+    depegs: [],
+    totalMcapUsd: 200e9,
+    mcap7dChangePct: 0,
+    ...overrides,
+  };
+}
+
+function computeIndex(input: StabilityInput) {
+  const result = computeStabilityIndex(input);
+  expect(result).not.toBeNull();
+  return result!;
+}
+
+describe("getDepreciationFactor", () => {
+  it("returns 1.0 during the grace period (0–30 days)", () => {
+    expect(getDepreciationFactor(0)).toBe(1.0);
+    expect(getDepreciationFactor(15)).toBe(1.0);
+    expect(getDepreciationFactor(30)).toBe(1.0);
+  });
+
+  it("starts decaying after 30 days", () => {
+    const factor = getDepreciationFactor(31);
+    expect(factor).toBeLessThan(1.0);
+    // 1.0 - (31 - 30) / 120 = 1.0 - 1/120 ≈ 0.9917
+    expect(factor).toBeCloseTo(1.0 - 1 / 120, 4);
+  });
+
+  it("floors at 0.25 for very old depegs (>150 days)", () => {
+    expect(getDepreciationFactor(150)).toBe(0.25);
+    expect(getDepreciationFactor(365)).toBe(0.25);
+    expect(getDepreciationFactor(1000)).toBe(0.25);
+  });
+
+});
+
+describe("computeStabilityIndex", () => {
+  it("uses canonical component ceilings and the shared band lookup when saturated", () => {
+    const result = computeIndex(baseInput({
+      depegs: [{ bps: 10_000, mcapUsd: 200e9 }],
+      dewsStressBreadth: 100,
+      mcap7dChangePct: 100,
+    }));
+    expect(result.components).toEqual(PSI_COMPONENT_LIMITS);
+    expect(result.band).toBe(getConditionBand(result.score));
+  });
+
+  it("returns 100 BEDROCK when no depegs and neutral trend", () => {
+    const result = computeIndex(baseInput());
+    expect(result.score).toBe(100);
+    expect(result.band).toBe("BEDROCK");
+    expect(result.components.severity).toBe(0);
+    expect(result.components.breadth).toBe(0);
+    expect(result.components.stressBreadth).toBe(0);
+    expect(result.components.trend).toBe(0);
+  });
+
+  it("gets a trend boost from positive 7d mcap change", () => {
+    const result = computeIndex(baseInput({ mcap7dChangePct: 3 }));
+    // 100 - 0 - 0 - 0 + 3 = 103, clamped to 100
+    expect(result.score).toBe(100);
+    expect(result.components.trend).toBe(3);
+  });
+
+  it("gets a trend penalty from negative 7d mcap change", () => {
+    const result = computeIndex(baseInput({ mcap7dChangePct: -4 }));
+    // 100 - 0 - 0 - 0 + (-4) = 96
+    expect(result.score).toBe(96);
+    expect(result.components.trend).toBe(-4);
+    expect(result.band).toBe("BEDROCK");
+  });
+
+  it("clamps trend at +5", () => {
+    const result = computeIndex(baseInput({ mcap7dChangePct: 20 }));
+    expect(result.components.trend).toBe(5);
+  });
+
+  it("clamps trend at -5", () => {
+    const result = computeIndex(baseInput({ mcap7dChangePct: -15 }));
+    expect(result.components.trend).toBe(-5);
+  });
+
+  it("treats NaN mcap7dChangePct as 0", () => {
+    const result = computeIndex(baseInput({ mcap7dChangePct: NaN }));
+    expect(result.components.trend).toBe(0);
+  });
+
+  describe("severity", () => {
+    it("computes severity for a single depeg", () => {
+      // A $10B coin in a $200B market depegging 100bps
+      // share = 10e9 / 200e9 = 0.05
+      // amplifier = log2(1 + 10e9 / 1e9) = log2(11) ≈ 3.459
+      // factor = 1.0 (age = 0)
+      // severity = (100 / 100) * 0.05 * 3.459 * 60 * 1.0 ≈ 10.38
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 10e9 }],
+        }),
+      );
+      expect(result.components.severity).toBeCloseTo(10.38, 0);
+      expect(result.score).toBeCloseTo(100 - 10.38 - result.components.breadth, 0);
+    });
+
+    it("treats negative bps (premium) same as positive (uses abs)", () => {
+      const depeg = computeIndex(
+        baseInput({ depegs: [{ bps: -200, mcapUsd: 5e9 }] }),
+      );
+      const premium = computeIndex(
+        baseInput({ depegs: [{ bps: 200, mcapUsd: 5e9 }] }),
+      );
+      expect(depeg.components.severity).toBe(premium.components.severity);
+    });
+
+    it("caps severity at 68", () => {
+      // Massive depeg: USDT-sized coin depegging 500bps
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 500, mcapUsd: 145e9 }],
+          totalMcapUsd: 200e9,
+        }),
+      );
+      expect(result.components.severity).toBe(68);
+    });
+
+    it("severity scales with mcap share", () => {
+      const large = computeIndex(
+        baseInput({ depegs: [{ bps: 100, mcapUsd: 50e9 }] }),
+      );
+      const small = computeIndex(
+        baseInput({ depegs: [{ bps: 100, mcapUsd: 1e9 }] }),
+      );
+      expect(large.components.severity).toBeGreaterThan(
+        small.components.severity,
+      );
+    });
+
+    it("severity scales with log2 amplifier", () => {
+      const mega = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 100e9 }],
+          totalMcapUsd: 1000e9,
+        }),
+      );
+      const mid = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 1e9 }],
+          totalMcapUsd: 10e9,
+        }),
+      );
+      // Same 10% share, but mega has log2(101) ≈ 6.66 vs log2(2) = 1.0
+      expect(mega.components.severity).toBeGreaterThan(
+        mid.components.severity,
+      );
+    });
+
+    it("severity is reduced by depreciation factor for old depegs", () => {
+      const fresh = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 10e9, depegAgeDays: 0 }],
+        }),
+      );
+      const old = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 10e9, depegAgeDays: 90 }],
+        }),
+      );
+      // At 90 days, factor = 0.5, so old severity should be ~half fresh severity
+      expect(old.components.severity).toBeCloseTo(
+        fresh.components.severity * 0.5,
+        1,
+      );
+    });
+
+    it("returns null when totalMcapUsd is zero", () => {
+      const result = computeStabilityIndex(
+        baseInput({
+          depegs: [{ bps: 200, mcapUsd: 5e9 }],
+          totalMcapUsd: 0,
+        }),
+      );
+      expect(result).toBeNull();
+    });
+
+    it("accumulates severity across multiple depegs", () => {
+      const single = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 10e9 }],
+        }),
+      );
+      const double = computeIndex(
+        baseInput({
+          depegs: [
+            { bps: 100, mcapUsd: 10e9 },
+            { bps: 100, mcapUsd: 10e9 },
+          ],
+        }),
+      );
+      // Two identical depegs should double severity (if not capped)
+      expect(double.components.severity).toBeCloseTo(
+        single.components.severity * 2,
+        1,
+      );
+    });
+  });
+
+  describe("breadth", () => {
+    it("computes breadth from sqrt(mcap/$1B)", () => {
+      // $4B coin: sqrt(4e9 / 1e9) * 3 = sqrt(4) * 3 = 2 * 3 = 6
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 50, mcapUsd: 4e9 }],
+        }),
+      );
+      expect(result.components.breadth).toBeCloseTo(6, 1);
+    });
+
+    it("caps breadth at 17", () => {
+      // Multiple massive coins: each contributes sqrt(100) * 3 = 30
+      const result = computeIndex(
+        baseInput({
+          depegs: [
+            { bps: 50, mcapUsd: 100e9 },
+            { bps: 50, mcapUsd: 100e9 },
+          ],
+        }),
+      );
+      expect(result.components.breadth).toBe(17);
+    });
+
+    it("micro-cap coins contribute minimal breadth", () => {
+      // $50M coin: sqrt(0.05) * 3 ≈ 0.67
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 50e6 }],
+        }),
+      );
+      expect(result.components.breadth).toBeCloseTo(0.67, 1);
+    });
+
+    it("breadth is reduced by depreciation for old depegs", () => {
+      const fresh = computeIndex(
+        baseInput({
+          depegs: [{ bps: 50, mcapUsd: 4e9, depegAgeDays: 0 }],
+        }),
+      );
+      const old = computeIndex(
+        baseInput({
+          depegs: [{ bps: 50, mcapUsd: 4e9, depegAgeDays: 90 }],
+        }),
+      );
+      // At 90 days, factor = 0.5
+      expect(old.components.breadth).toBeCloseTo(
+        fresh.components.breadth * 0.5,
+        1,
+      );
+    });
+
+  });
+
+  describe("stressBreadth", () => {
+    it("passes through values <= 5", () => {
+      const result = computeIndex(
+        baseInput({ dewsStressBreadth: 3.5 }),
+      );
+      expect(result.components.stressBreadth).toBe(3.5);
+      // 100 - 0 - 0 - 3.5 + 0 = 96.5
+      expect(result.score).toBe(96.5);
+    });
+
+    it("caps at 5", () => {
+      const result = computeIndex(
+        baseInput({ dewsStressBreadth: 10 }),
+      );
+      expect(result.components.stressBreadth).toBe(5);
+    });
+  });
+
+  describe("band assignment", () => {
+    it("drops score significantly for USDT 10bps wobble", () => {
+      // USDT ($145B) at 10bps in $200B market:
+      // severity ≈ 31.28 (share=0.725, amplifier≈7.18, K=60), breadth=17 (cap)
+      // score ≈ 100 - 31.28 - 17 + 0.26 = 52 → FRACTURE
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 10, mcapUsd: 145e9 }],
+          totalMcapUsd: 200e9,
+          mcap7dChangePct: 0.26,
+        }),
+      );
+      expect(result.band).toBe("FRACTURE");
+      expect(result.score).toBe(52);
+    });
+
+    it("drops to MELTDOWN for USDT 30bps wobble", () => {
+      // USDT at 30bps: severity hits cap (68), breadth=17 (cap)
+      // score ≈ 100 - 68 - 17 + 0.26 = 15.3 → MELTDOWN
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 30, mcapUsd: 145e9 }],
+          totalMcapUsd: 200e9,
+          mcap7dChangePct: 0.26,
+        }),
+      );
+      expect(result.band).toBe("MELTDOWN");
+      expect(result.score).toBe(15.3);
+    });
+
+    it("assigns MELTDOWN for USDT 50bps + USDC 20bps + market drop", () => {
+      // Calibration example: USDT 50bps + USDC 20bps - 3% mcap → ~12.0 MELTDOWN
+      const result = computeIndex(
+        baseInput({
+          depegs: [
+            { bps: 50, mcapUsd: 145e9 },
+            { bps: 20, mcapUsd: 60e9 },
+          ],
+          totalMcapUsd: 200e9,
+          mcap7dChangePct: -3,
+        }),
+      );
+      expect(result.band).toBe("MELTDOWN");
+      expect(result.score).toBeLessThan(20);
+    });
+  });
+
+  // Calibration examples from docs
+
+  describe("calibration examples (from docs)", () => {
+    it("12 micro-coin depegs barely move the score", () => {
+      // 12 × $50M coins at 100bps in $200B market:
+      // severity ≈ 0.01 (tiny share, small amplifier), breadth ≈ 8.05
+      // score ≈ 100 - 0.01 - 8.05 + 0.26 = 92.2 → BEDROCK
+      const depegs = Array.from({ length: 12 }, () => ({
+        bps: 100,
+        mcapUsd: 50e6,
+      }));
+      const result = computeIndex(
+        baseInput({
+          depegs,
+          totalMcapUsd: 200e9,
+          mcap7dChangePct: 0.26,
+        }),
+      );
+      expect(result.band).toBe("BEDROCK");
+      expect(result.score).toBe(92.2);
+    });
+  });
+
+  describe("edge cases", () => {
+    it("handles depeg with zero bps", () => {
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 0, mcapUsd: 10e9 }],
+        }),
+      );
+      expect(result.components.severity).toBe(0);
+      // Breadth still counts (coin is in the depegs list)
+      expect(result.components.breadth).toBeGreaterThan(0);
+    });
+
+    it("handles depeg with zero mcapUsd", () => {
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 200, mcapUsd: 0 }],
+        }),
+      );
+      // share = 0, amplifier = log2(1) = 0, sqrt(0) = 0
+      expect(result.components.severity).toBe(0);
+      expect(result.components.breadth).toBe(0);
+    });
+
+    it("defaults depegAgeDays to 0 (full impact) when not provided", () => {
+      const withAge = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 10e9, depegAgeDays: 0 }],
+        }),
+      );
+      const withoutAge = computeIndex(
+        baseInput({
+          depegs: [{ bps: 100, mcapUsd: 10e9 }],
+        }),
+      );
+      expect(withAge.components.severity).toBe(withoutAge.components.severity);
+      expect(withAge.components.breadth).toBe(withoutAge.components.breadth);
+    });
+
+    it("result components are rounded to 2 decimal places", () => {
+      const result = computeIndex(
+        baseInput({
+          depegs: [{ bps: 77, mcapUsd: 3.3e9 }],
+          mcap7dChangePct: 1.111,
+        }),
+      );
+      for (const key of ["severity", "breadth", "stressBreadth", "trend"] as const) {
+        const decimals =
+          result.components[key].toString().split(".")[1]?.length ?? 0;
+        expect(decimals).toBeLessThanOrEqual(2);
+      }
+    });
+  });
+
 });

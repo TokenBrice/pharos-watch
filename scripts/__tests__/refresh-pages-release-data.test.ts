@@ -7,16 +7,17 @@ import { SnapshotIntegrityError } from "../lib/sync-from-api";
 import * as commandRunner from "../lib/command-runner.mts";
 import { localBin } from "../lib/local-bin.mts";
 import { PUBLIC_DATASETS_REQUIRE_CURRENT_SAFETY } from "../lib/public-dataset-projections";
+import { runPagesReleaseChecks } from "../maintenance/run-pages-release-checks.ts";
+import type { NpmScriptCommand } from "../lib/command-runner.mts";
+import { spawnSync } from "node:child_process";
+import { parseArgs } from "node:util";
+import { parse as parseYaml } from "yaml";
+import { checkWorkerPackage } from "../ci/check-worker-package.ts";
+import { runReleaseRehearsal } from "../maintenance/run-release-rehearsal.ts";
+import { diffSitemaps, planPing, sendBatches } from "../ci/indexnow-ping.mjs";
+import { openAutomatedRefreshPr } from "../ci/open-automated-refresh-pr";
 
 const tempDirs: string[] = [];
-
-beforeEach(() => { vi.spyOn(process.stdout, "write").mockImplementation(() => true); });
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-  vi.unstubAllEnvs();
-  for (const path of tempDirs.splice(0)) rmSync(path, { recursive: true, force: true });
-});
 
 function fixture() {
   const repoRoot = mkdtempSync(join(tmpdir(), "pages-release-refresh-test-"));
@@ -53,6 +54,14 @@ function concurrencyBarrier(parties: number) {
 }
 
 describe("Pages release data refresh", () => {
+  beforeEach(() => { vi.spyOn(process.stdout, "write").mockImplementation(() => true); });
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    for (const path of tempDirs.splice(0)) rmSync(path, { recursive: true, force: true });
+  });
+
   it("requires current Safety before a prior-date release can replace the latest bundle", async () => {
     vi.spyOn(Date, "now").mockReturnValue(Date.parse("2026-10-19T12:00:00Z"));
     const spawn = vi.spyOn(commandRunner, "runSpawnCommand").mockResolvedValue({
@@ -278,5 +287,253 @@ describe("Pages release data refresh", () => {
     expect(result.digests).toMatchObject({ ok: true, refreshedCount: 3, durationMs: expect.any(Number) });
     expect(result.depegEvents).toMatchObject({ ok: true, durationMs: expect.any(Number) });
     expect(result.publicDatasets).toMatchObject({ ok: true, rolledBack: false, durationMs: expect.any(Number) });
+  });
+});
+
+describe("Pages artifact gate results", () => {
+  it("runs all four gates in parallel and reports each independent outcome when one fails", async () => {
+    const report = vi.fn();
+    const runCommandImpl = vi.fn(async (command: NpmScriptCommand) => command.scriptName === "check:build-size" ? 1 : 0);
+    expect(await runPagesReleaseChecks({ runCommandImpl, report, readSnapshots: () => [] })).toBe(1);
+    expect(runCommandImpl.mock.calls.map(([command]) => command.scriptName)).toEqual([
+      "check:feature-flag-inlining", "check:build-size", "check:phishing-signatures", "seo:check",
+    ]);
+    expect(report.mock.calls[0][0]).toContain("| build-size / CSS integrity | npm run check:build-size | failed | exit 1 |");
+    expect(report.mock.calls[0][0]).toContain("| SEO / published archive continuity | npm run seo:check | passed | exit 0 |");
+  });
+
+  it("starts all four artifact gates concurrently and names a failing SEO gate", async () => {
+    const report = vi.fn();
+    const started: string[] = [];
+    const pending: Array<() => void> = [];
+    const promise = runPagesReleaseChecks({ report, readSnapshots: () => [], runCommandImpl: async (command) => {
+      started.push(command.scriptName);
+      if (command.scriptName === "seo:check") return 1;
+      await new Promise<void>((resolve) => pending.push(resolve));
+      return 0;
+    } });
+    expect(started).toEqual(["check:feature-flag-inlining", "check:build-size", "check:phishing-signatures", "seo:check"]);
+    for (const resolve of pending) resolve();
+    expect(await promise).toBe(1);
+    expect(report.mock.calls[0][0]).toContain("| SEO / published archive continuity | npm run seo:check | failed | exit 1 |");
+    expect(report.mock.calls[0][0]).toContain("| build-size / CSS integrity | npm run check:build-size | passed | exit 0 |");
+  });
+
+  it("passes only when all artifact gates pass", async () => {
+    const report = vi.fn();
+    const runCommandImpl = vi.fn(async (_command: NpmScriptCommand) => 0);
+    expect(await runPagesReleaseChecks({ runCommandImpl, report, readSnapshots: () => [] })).toBe(0);
+    expect(runCommandImpl).toHaveBeenCalledTimes(4);
+    expect(report.mock.calls[0][0]).not.toContain("| failed |");
+    expect(report.mock.calls[0][0]).not.toContain("| skipped |");
+    expect(report.mock.calls[0][0]).toContain("| Snapshot producer age | local generated detail snapshots | advisory |");
+    expect(report.mock.calls[0][0]).toContain("above UI stale budget 120 min:");
+  });
+
+  it("keeps unavailable snapshot-age evidence advisory rather than claiming freshness or changing the gate outcome", async () => {
+    const report = vi.fn();
+    const readSnapshots = vi.fn(() => { throw new Error("Missing stablecoin detail snapshot"); });
+    expect(await runPagesReleaseChecks({
+      report, readSnapshots, runCommandImpl: async () => 0,
+    })).toBe(0);
+    expect(report.mock.calls[0][0]).toContain("unavailable (snapshot-age-read-failed): Missing stablecoin detail snapshot");
+    expect(report.mock.calls[0][0]).not.toContain("max=0");
+  });
+});
+
+describe("offline release rehearsal", () => {
+  it("uses committed offline inputs rather than enabling trusted retained-data replay", async () => {
+    const runPages = vi.fn(async () => ({ dataStatus: "degraded-data" as const }));
+    await runReleaseRehearsal({}, { runPages, runCommand: () => 0, report: () => {} });
+    expect(runPages).toHaveBeenCalledWith({ acquireReleaseData: false, preserveTypecheck: true });
+  });
+
+  it.each(["check:migrations", "check:worker-package"])("fails closed when %s fails", async (failure) => {
+    const calls: string[] = [];
+    await expect(runReleaseRehearsal({}, {
+      runCommand: (command) => {
+        calls.push(command.scriptName);
+        return command.scriptName === failure ? 1 : 0;
+      },
+      runPages: async () => { calls.push("pages"); return { dataStatus: "degraded-data" }; },
+      report: () => {},
+    })).rejects.toThrow(`${failure} failed`);
+    expect(calls.at(-1)).toBe(failure);
+  });
+
+  it("does not claim migration or bundle proof after the Pages artifact gate fails", async () => {
+    const calls: string[] = [];
+    await expect(runReleaseRehearsal({}, {
+      runCommand: (command) => { calls.push(command.scriptName); return 0; },
+      runPages: async () => { throw new Error("artifact failure"); }, report: () => {},
+    })).rejects.toThrow("artifact failure");
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("Worker release packaging", () => {
+  it("strictly dry-runs both production roles with the same strict/config contract as deploy", () => {
+    const root = mkdtempSync(join(tmpdir(), "pharos-strict-package-"));
+    const cwd = vi.spyOn(process, "cwd").mockReturnValue(root);
+    try {
+      mkdirSync(join(root, "worker"));
+      const workflow = parseYaml(readFileSync(".github/workflows/deploy-cloudflare.yml", "utf8"));
+      const deploySteps = workflow.jobs["deploy-worker"].steps as Array<{ id?: string; run?: string }>;
+      // Each production role deploys immediately before its activation proof.
+      // Execute those shell stages with npx intercepted, retaining actual argv
+      // rather than comparing shell spelling or option order.
+      const productionArgs = ["verify-heavy-deployment", "verify-worker-deployment"].map((id) => {
+        const verificationIndex = deploySteps.findIndex((step) => step.id === id);
+        expect(verificationIndex).toBeGreaterThan(0);
+        const run = deploySteps[verificationIndex - 1].run;
+        expect(run).toBeDefined();
+        const env: NodeJS.ProcessEnv = { NODE_ENV: "test", PATH: process.env.PATH, GITHUB_SHA: "a".repeat(40) };
+        const result = spawnSync("bash", ["-e", "-c", `npx() { printf '%s\\0' "$@"; }\n${run}`], {
+          cwd: root, env, encoding: "utf8",
+        });
+        expect(result.status, result.stderr).toBe(0);
+        return result.stdout.split("\0").filter(Boolean);
+      });
+      const calls: string[][] = [];
+      expect(checkWorkerPackage({ run: (command, args, options) => {
+        expect(command).toBe("npx");
+        expect(options.cwd).toBe(join(root, "worker"));
+        calls.push(args);
+        const outdir = args[args.indexOf("--outdir") + 1]!;
+        mkdirSync(outdir, { recursive: true });
+        writeFileSync(join(outdir, "index.js"), "export default {};\n");
+        // Packaging now requires emitted reachability evidence for the heavy
+        // role, just as real Wrangler dry-runs emit a nonempty source map.
+        writeFileSync(join(outdir, "index.js.map"), JSON.stringify({
+          version: 3, sources: ["../../src/index.heavy.ts", "../../src/handlers/scheduled.ts"],
+        }));
+        return { status: 0 };
+      } }).status).toBe(0);
+      expect(calls).toHaveLength(2);
+      const contracts = [calls, productionArgs].map((commands) => commands.map((args) => {
+        expect(args.slice(0, 3)).toEqual(["--no-install", "wrangler", "deploy"]);
+        const { values } = parseArgs({
+          args: args.slice(3), strict: true,
+          options: {
+            strict: { type: "boolean" }, config: { type: "string" },
+            "dry-run": { type: "boolean" }, outdir: { type: "string" }, message: { type: "string" },
+          },
+        });
+        return { strict: values.strict, config: values.config };
+      }).sort((a, b) => String(a.config).localeCompare(String(b.config))));
+      expect(contracts[0]).toEqual(contracts[1]);
+      expect(contracts[0]).toEqual([
+        { strict: true, config: "wrangler.heavy.toml" },
+        { strict: true, config: "wrangler.toml" },
+      ]);
+      for (const args of calls) expect(args).toContain("--dry-run");
+    } finally {
+      cwd.mockRestore();
+      rmSync(root, { recursive: true, force: true });
+    }
+  });
+});
+
+const O = "https://pharos.watch/";
+const sm = (rows: Record<string, string>) =>
+  `<urlset>${Object.entries(rows).map(([u, d]) => `<url><loc>${u.startsWith("http") ? u : O + u}</loc><lastmod>${d}</lastmod></url>`).join("")}</urlset>`;
+
+describe("indexnow-ping", () => {
+  const prev = sm({ a: "1", b: "1", c: "1" });
+  it("returns new, removed and lastmod-changed canonical URLs only", () => {
+    expect(diffSitemaps(prev, sm({ a: "1", b: "2", d: "1", "https://evil.test/x": "1" })).sort()).toEqual(["b", "c", "d"].map((u) => O + u));
+  });
+  it("skips incomplete or unchanged sitemaps", () => {
+    const cut = sm({ a: "1", b: "2" }).slice(0, -12);
+    for (const current of ["", sm({ "https://evil.test/x": "1" }), cut]) expect(planPing(prev, current).skip).toMatch(/current sitemap is incomplete/);
+    for (const previous of ["", cut]) expect(planPing(previous, prev).skip).toMatch(/no complete previous/);
+    expect(planPing(prev, prev).skip).toMatch(/no sitemap changes/);
+    expect(planPing(prev, sm({ a: "1", b: "2", c: "1" })).batches).toEqual([[`${O}b`]]);
+  });
+  it("splits large diffs into bounded batches instead of dropping them", () => {
+    const plan = planPing(prev, sm({ a: "2", b: "2", c: "2", d: "1", e: "1" }), 2);
+    expect(plan.batches?.map((batch: string[]) => batch.length)).toEqual([2, 2, 1]);
+    expect(plan.batches?.flat()).toEqual(plan.urls);
+  });
+  it("retries 429/5xx and resends the remainder next run", async () => {
+    const statuses = [200, 429, 200, 503, 503, 503, 503];
+    const fetchImpl = vi.fn(async () => new Response("", { status: statuses.shift() }));
+    const result = await sendBatches([["a"], ["b"], [`${O}c`]], "k", { fetchImpl, wait: async () => {}, log: () => {} });
+    expect([result.sent, result.remaining, fetchImpl.mock.calls.length]).toEqual([2, [`${O}c`], 7]);
+    expect(result.error).toMatch(/batch 3\/3 after 2 URLs were accepted: HTTP 503/);
+    expect(planPing(prev, prev, 500, [...result.remaining, "https://evil.test/x"]).batches).toEqual([[`${O}c`]]);
+  });
+});
+
+const options = {
+  autoMerge: false,
+  body: "Automated refresh body.",
+  branch: "automated/example-refresh",
+  paths: ["generated/example/"],
+  title: "chore: refresh example",
+};
+
+describe("open automated refresh PR", () => {
+  it("rejects a missing automation token instead of falling back to GITHUB_TOKEN", () => {
+    const exec = vi.fn(() => "");
+
+    expect(() =>
+      openAutomatedRefreshPr(options, {
+        env: { GITHUB_TOKEN: "default-actions-token", NODE_ENV: "test" },
+        exec,
+      }),
+    ).toThrow(/AUTOMATION_GITHUB_TOKEN is required/);
+    expect(exec).not.toHaveBeenCalled();
+  });
+
+  it("force-pushes with lease and updates an existing open PR", () => {
+    const exec = vi.fn((file: string, args: readonly string[]) => {
+      if (file === "gh" && args[0] === "pr" && args[1] === "view") return "OPEN\n";
+      return "";
+    });
+    const log = vi.fn();
+
+    expect(openAutomatedRefreshPr({ ...options, autoMerge: true }, { automationToken: "pat", exec, log })).toBe("updated");
+    expect(exec).toHaveBeenCalledWith(
+      "git",
+      ["push", "--force-with-lease", "-u", "origin", options.branch],
+      expect.objectContaining({ env: expect.objectContaining({ GH_TOKEN: "pat" }) }),
+    );
+    expect(exec).not.toHaveBeenCalledWith("git", expect.arrayContaining(["--force"]), expect.anything());
+    expect(exec).not.toHaveBeenCalledWith("gh", expect.arrayContaining(["create"]), expect.anything());
+    expect(exec).not.toHaveBeenCalledWith("gh", expect.arrayContaining(["merge"]), expect.anything());
+    expect(log).toHaveBeenCalledWith(expect.stringContaining("updated by force-push"));
+  });
+
+  it("uses the explicit automation credential without leaking conflicting GitHub tokens", () => {
+    const exec = vi.fn((_file: string, _args: readonly string[], _options?: { env?: NodeJS.ProcessEnv }) => "");
+    const env = { GH_TOKEN: "gh-default", GITHUB_TOKEN: "actions-default", AUTOMATION_GITHUB_TOKEN: "env-pat", NODE_ENV: "test" as const };
+    expect(openAutomatedRefreshPr(options, { env, automationToken: "explicit-pat", exec })).toBe("created");
+    const authenticated = exec.mock.calls.filter(([file, args]) => file === "gh" || args[0] === "push");
+    expect(authenticated.map(([file, args]) => [file, ...args.slice(0, 2)])).toEqual([
+      ["gh", "auth", "setup-git"], ["git", "push", "--force-with-lease"],
+      ["gh", "pr", "view"], ["gh", "pr", "create"],
+    ]);
+    for (const [, , commandOptions] of authenticated) {
+      expect(commandOptions?.env?.GH_TOKEN).toBe("explicit-pat");
+      expect(commandOptions?.env).not.toHaveProperty("GITHUB_TOKEN");
+    }
+    expect(env.GITHUB_TOKEN).toBe("actions-default");
+    expect(exec).not.toHaveBeenCalledWith("gh", expect.arrayContaining(["merge"]), expect.anything());
+  });
+
+  it.each(["commit", "push"])("stops publishing after a failed %s", (mutation) => {
+    const failure = new Error(`${mutation} rejected`);
+    const commands: string[] = [];
+    const exec = vi.fn((file: string, args: readonly string[]) => {
+      commands.push(`${file} ${args[0]}`);
+      if (file === "git" && args[0] === mutation) throw failure;
+      return "";
+    });
+    expect(() => openAutomatedRefreshPr({ ...options, autoMerge: true }, { automationToken: "pat", exec }))
+      .toThrow(failure);
+    expect(commands.at(-1)).toBe(`git ${mutation}`);
+    expect(commands).not.toContain("gh pr");
+    if (mutation === "commit") expect(commands).not.toContain("git push");
   });
 });

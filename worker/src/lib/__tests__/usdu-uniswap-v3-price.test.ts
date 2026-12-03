@@ -1,49 +1,68 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
+import { encodeAbiParameters, parseAbiParameters, keccak256 } from "viem/utils";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import type { LivePriceContext } from "../authoritative-price-sources/helpers";
 import { isPublicImpactCircuitKey } from "@shared/lib/public-health";
-const blockNumber = vi.fn(), blockHeader = vi.fn(), rpcBatch = vi.fn();
-vi.mock("../evm-rpc", () => ({ fetchEvmRpcBatch: (...args: unknown[]) => rpcBatch(...args),
-  fetchEvmBlockNumber: (...args: unknown[]) => blockNumber(...args), fetchEvmBlockHeader: (...args: unknown[]) => blockHeader(...args) }));
 import { fetchUsduUniswapV3Price, usduUniswapV3Provider } from "../authoritative-price-sources/usdu-uniswap-v3";
-import reviewedRuntime from "./fixtures/usdu-uniswap-v3-runtime.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritative-price-sources/usdaf-uniswap-v4";
+import { fetchPinnedEthereumRuntime } from "../authoritative-price-sources/pinned-ethereum-runtime";
 
-const NOW = 1_790_981_071;
-const USDU = "0xe4ca6596d2c28014c6f89964f57838e0be9f369b", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
-const POOL = "0x30bc4854086128ebb69ee6e67e2a51a87a0b41b0", FACTORY = "0x1f98431c8ad98523631ae4a59f267346ea31f984";
-const IMPLEMENTATION = "0x7df0b1f63e0a467b6aa95b4ed6d299dab9f73750";
-const SQRT = 79202244840415053109981579744n;
-const SMALL_SQRT = 79205237831673328560433859375n;
-const DEPTH_SQRT = 79259423742864703010706301454n;
-const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
-function context(): LivePriceContext {
-  return { assetsById: new Map([["usdt-tether", { id: "usdt-tether", price: 0.999782, priceSource: "coingecko", priceConfidence: "single-source",
-    priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) };
-}
-function fixture(overrides: Record<number, `0x${string}`> = {}) {
-  const rows = [
-    encode("address", [USDT]), encode("address", [USDU]), encode("address", [FACTORY]), encode("uint256", [100n]),
-    encode("address", [POOL]), encode("address", [FACTORY]),
-    encode("uint160,int24,uint16,uint16,uint16,uint8,bool", [SQRT, -7, 0, 1, 1, 68, true]), encode("uint256", [26468583721711n]),
-    encode("uint256", [6n]), encode("uint256", [6n]),
-    encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]),
-    encode("address", ["0x91462fc34e6b1fda7675e3729eeb1e762f5ac80d"]),
-    encode("uint256", [313574426051n]), encode("uint256", [448864134050n]),
-    encode("uint256,uint160,uint32,uint256", [1000516701n, SMALL_SQRT, 0, 103297n]),
-    encode("uint256,uint160,uint32,uint256", [99956810760n, DEPTH_SQRT, 1, 141976n]),
-    encode("address", [IMPLEMENTATION]),
-  ];
-  for (const [index, value] of Object.entries(overrides)) rows[Number(index)] = value;
-  rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? reviewedRuntime.map((r) => r.code) : rows);
-}
-beforeEach(() => {
-  vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
-  blockNumber.mockResolvedValue(26107704); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); fixture();
-});
-afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
+  new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),
+);
+const usdafReviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
+  new URL("./fixtures/usdaf-uniswap-v4-runtime.json.gz", import.meta.url),
+);
+
+const { blockNumber, blockHeader, rpcBatch } = vi.hoisted(() => ({
+  blockNumber: vi.fn(),
+  blockHeader: vi.fn(),
+  rpcBatch: vi.fn(),
+}));
+
+vi.mock("../evm-rpc", () => ({
+  fetchEvmBlockNumber: blockNumber,
+  fetchEvmBlockHeader: blockHeader,
+  fetchEvmRpcBatch: rpcBatch,
+}));
 
 describe("Universal USD exact Uniswap v3 recovery", () => {
+  const NOW = 1_790_981_071;
+  const USDU = "0xe4ca6596d2c28014c6f89964f57838e0be9f369b", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
+  const POOL = "0x30bc4854086128ebb69ee6e67e2a51a87a0b41b0", FACTORY = "0x1f98431c8ad98523631ae4a59f267346ea31f984";
+  const IMPLEMENTATION = "0x7df0b1f63e0a467b6aa95b4ed6d299dab9f73750";
+  const SQRT = 79202244840415053109981579744n;
+  const SMALL_SQRT = 79205237831673328560433859375n;
+  const DEPTH_SQRT = 79259423742864703010706301454n;
+  const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
+  function context(): LivePriceContext {
+    return { assetsById: new Map([["usdt-tether", { id: "usdt-tether", price: 0.999782, priceSource: "coingecko", priceConfidence: "single-source",
+      priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) };
+  }
+  function fixture(overrides: Record<number, `0x${string}`> = {}) {
+    const rows = [
+      encode("address", [USDT]), encode("address", [USDU]), encode("address", [FACTORY]), encode("uint256", [100n]),
+      encode("address", [POOL]), encode("address", [FACTORY]),
+      encode("uint160,int24,uint16,uint16,uint16,uint8,bool", [SQRT, -7, 0, 1, 1, 68, true]), encode("uint256", [26468583721711n]),
+      encode("uint256", [6n]), encode("uint256", [6n]),
+      encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]), encode("bool", [false]),
+      encode("address", ["0x91462fc34e6b1fda7675e3729eeb1e762f5ac80d"]),
+      encode("uint256", [313574426051n]), encode("uint256", [448864134050n]),
+      encode("uint256,uint160,uint32,uint256", [1000516701n, SMALL_SQRT, 0, 103297n]),
+      encode("uint256,uint160,uint32,uint256", [99956810760n, DEPTH_SQRT, 1, 141976n]),
+      encode("address", [IMPLEMENTATION]),
+    ];
+    for (const [index, value] of Object.entries(overrides)) rows[Number(index)] = value;
+    rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? reviewedRuntime.map((r) => r.code) : rows);
+  }
+  beforeEach(() => {
+    vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
+    blockNumber.mockResolvedValue(26107704); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); fixture();
+  });
+  afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+
   it("normalizes the bounded executable sell quote with fresh tracked USDT and conservative provenance", async () => {
     const result = await fetchUsduUniswapV3Price(context());
     expect(result).toMatchObject({ source: "uniswap-v3-exact", confidence: "fallback", observedAt: NOW - 20, observedAtMode: "upstream" });
@@ -115,5 +134,122 @@ describe("Universal USD exact Uniswap v3 recovery", () => {
   it("never replaces a publishable incumbent", async () => {
     const asset = { id: "usdu-universal", price: 1.001, priceSource: "coingecko", priceObservedAt: NOW, priceObservedAtMode: "upstream" } as PeggedAsset;
     expect(await usduUniswapV3Provider.fetchLivePrice?.(asset, context())).toBeNull(); expect(rpcBatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("USDaf exact Uniswap v4 recovery", () => {
+  const NOW = 1_790_117_350;
+  const encode = (types: string, values: readonly unknown[]) => encodeAbiParameters(parseAbiParameters(types), values);
+  function context(): LivePriceContext {
+    return { assetsById: new Map([["usdt-tether", { id: "usdt-tether", price: 0.999914, priceSource: "coingecko", priceConfidence: "single-source",
+      priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) };
+  }
+  function fixture(options: { reserve0?: bigint; depth?: bigint; snapshotBlock?: bigint; paused?: bigint; decimals?: bigint } = {}) {
+    const rows = [
+      encode("uint256,uint256,uint256,uint256,uint256,uint256,uint160,int24,uint128,uint256,address,uint16,bool,uint8", [
+        options.reserve0 ?? 59690168536518584288795n, 28940292033n, 0n, 0n, 0n, 0n, 78796397255653201970872n, -276434,
+        2973670129869840919n, options.snapshotBlock ?? 1n, "0x0000000000000000000000000000000000000000", 0, false, 0,
+      ]),
+      encode("uint256,uint256", [988511n, 43041n]), encode("uint256,uint256", [options.depth ?? 988181911n, 43073n]),
+      encode("uint256", [options.decimals ?? 18n]), encode("uint256", [6n]), encode("uint256", [options.paused ?? 0n]), encode("uint256", [0n]),
+    ];
+    rpcBatch.mockImplementation(async (_chain, calls) => calls[0].method === "eth_getCode" ? usdafReviewedRuntime.map((r) => r.code) : rows);
+  }
+  beforeEach(() => {
+    vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
+    blockNumber.mockResolvedValue(1); blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 5 }); fixture();
+  });
+  afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+
+  it("recovers the registered USDaf deployment with trusted USDT normalization and conservative provenance", async () => {
+    expect(usdafUniswapV4Provider.matches("usdaf-asymmetry")).toBe(true);
+    expect(usdafUniswapV4Provider.matches("usdt-tether")).toBe(false);
+    expect(TRACKED_META_BY_ID.get("usdaf-asymmetry")?.contracts).toContainEqual(expect.objectContaining({
+      chain: "ethereum", address: "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8", decimals: 18,
+    }));
+    expect(await fetchUsdafUniswapV4Price(context())).toMatchObject({ price: 0.988425988054, source: "uniswap-v4-exact",
+      confidence: "fallback", observedAt: NOW - 20, observedAtMode: "upstream" });
+    expect(isPublicImpactCircuitKey(usdafUniswapV4Provider.liveCircuitSource!)).toBe(false);
+  });
+  it.each([
+    { options: { reserve0: 10_000n * 10n ** 18n }, reason: "tvl-floor" },
+    { options: { depth: 900_000_000n }, reason: "quote-depth" },
+    { options: { snapshotBlock: 2n }, reason: "pool-state" },
+    { options: { paused: 1n }, reason: "execution-disabled" },
+    { options: { decimals: 6n }, reason: "decimals" },
+  ])("rejects $reason without relaxing the guard", async ({ options, reason }) => {
+    fixture(options); const ctx = context();
+    expect(await fetchUsdafUniswapV4Price(ctx)).toBeNull();
+    expect(ctx.lastRejectionReason).toBe(`uniswap-v4-exact:${reason}`);
+  });
+  it("rejects changed runtime and malformed state instead of admitting a quote", async () => {
+    rpcBatch.mockResolvedValue(["0x1234", ...usdafReviewedRuntime.slice(1).map((r) => r.code)]);
+    const ctx = context(); expect(await fetchUsdafUniswapV4Price(ctx)).toBeNull();
+    expect(ctx.lastRejectionReason).toBe("uniswap-v4-exact:runtime-code");
+    rpcBatch.mockResolvedValueOnce(usdafReviewedRuntime.map((r) => r.code)).mockResolvedValueOnce(["0x"]);
+    expect(await fetchUsdafUniswapV4Price(ctx)).toBeNull(); expect(ctx.lastRejectionReason).toBe("uniswap-v4-exact:state-unavailable");
+  });
+  it("rejects ABI-incomplete state even when every result is a valid word", async () => {
+    rpcBatch.mockResolvedValueOnce(usdafReviewedRuntime.map((r) => r.code))
+      .mockResolvedValueOnce(Array(7).fill(encode("uint256", [1n])));
+    const ctx = context();
+    expect(await fetchUsdafUniswapV4Price(ctx)).toBeNull();
+    expect(ctx.lastRejectionReason).toBe("uniswap-v4-exact:state-malformed");
+  });
+  it("rejects a stale parent, stale block and a reorganized block", async () => {
+    const ctx = context(); ctx.assetsById.get("usdt-tether")!.priceObservedAt = NOW - 300;
+    expect(await fetchUsdafUniswapV4Price(ctx)).toBeNull(); expect(rpcBatch).not.toHaveBeenCalled();
+    blockHeader.mockResolvedValue({ hash: "0xabc", timestamp: NOW - 300 });
+    expect(await fetchUsdafUniswapV4Price(context())).toBeNull();
+    blockHeader.mockResolvedValueOnce({ hash: "0xa", timestamp: NOW - 5 }).mockResolvedValueOnce({ hash: "0xb", timestamp: NOW - 5 });
+    expect(await fetchUsdafUniswapV4Price(context())).toBeNull();
+  });
+  it("never replaces a publishable incumbent", async () => {
+    const asset = { id: "usdaf-asymmetry", price: 0.99, priceSource: "coingecko", priceObservedAt: NOW, priceObservedAtMode: "upstream" } as PeggedAsset;
+    expect(await usdafUniswapV4Provider.fetchLivePrice?.(asset, context())).toBeNull(); expect(rpcBatch).not.toHaveBeenCalled();
+  });
+});
+
+describe("pinned Ethereum runtime contract", () => {
+  const NOW = 1_790_981_071;
+  const CODE = "0x6000";
+  const REVIEWED_RUNTIME = [["0x0000000000000000000000000000000000000001", keccak256(CODE)]] as const;
+  const context: LivePriceContext = { assetsById: new Map() };
+  const reject = vi.fn((_reason: string): null => null);
+
+  beforeEach(() => {
+    vi.useFakeTimers(); vi.setSystemTime(NOW * 1000);
+    blockNumber.mockResolvedValue(42);
+    blockHeader.mockResolvedValue({ number: 42, hash: "0xabc", timestamp: NOW - 299 });
+    rpcBatch.mockResolvedValue([CODE]);
+  });
+  afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
+
+  it("admits reviewed runtime at the last fresh second and pins its block identity", async () => {
+    const pinned = await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject);
+    expect(pinned).toMatchObject({ block: 42, tag: "0x2a", head: { hash: "0xabc", timestamp: NOW - 299 } });
+    expect(reject).not.toHaveBeenCalled();
+  });
+  it.each([NOW - 300, NOW + 1])("rejects an invalid block timestamp %s before reading runtime", async (timestamp) => {
+    blockHeader.mockResolvedValue({ number: 42, hash: "0xabc", timestamp });
+    expect(await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject)).toBeNull();
+    expect(reject).toHaveBeenCalledWith("block-age");
+    expect(rpcBatch).not.toHaveBeenCalled();
+  });
+  it("rejects a missing block number without attempting pinned reads", async () => {
+    blockNumber.mockResolvedValue(null);
+    expect(await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject)).toBeNull();
+    expect(reject).toHaveBeenCalledWith("block-unavailable");
+    expect(blockHeader).not.toHaveBeenCalled();
+  });
+  it.each([null, [], ["0x6001"], ["0x1"], ["0xzz"], [1]])("rejects unavailable, changed or malformed runtime %j", async (codes) => {
+    rpcBatch.mockResolvedValue(codes);
+    expect(await fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject)).toBeNull();
+    expect(reject).toHaveBeenCalledWith("runtime-code");
+  });
+  it("propagates cancellation rather than accepting reviewed runtime", async () => {
+    const controller = new AbortController(); controller.abort();
+    await expect(fetchPinnedEthereumRuntime(context, REVIEWED_RUNTIME, reject, controller.signal)).rejects.toThrow();
+    expect(reject).not.toHaveBeenCalled();
   });
 });

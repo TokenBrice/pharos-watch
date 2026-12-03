@@ -20,6 +20,7 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { isBuiltin } from "node:module";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
+import { gunzipSync } from "node:zlib";
 
 export const GITLEAKS_VERSION = "8.30.0";
 const GITLEAKS_PINS = {
@@ -500,6 +501,99 @@ function combinedDiffResolutionLines(
   return addedHunkLines(combined, true);
 }
 
+const GZIP_PATHS = [":(glob)**/*.gz"];
+const MAX_GZIP_SCAN_BYTES = 64 * 1024 * 1024;
+
+function scanDecodedGzipChanges(
+  binaryPath: string,
+  mode: "range" | "tree" | "worktree",
+  { baseRef, headRef, fullHistory, policyRoot }: GitleaksOptions,
+  runBinary: GitleaksRunner,
+): number {
+  const cwd = realpathSync(process.cwd());
+  const git = (...args: string[]) => execFileSync("git", args, {
+    cwd, stdio: "pipe", maxBuffer: MAX_GZIP_SCAN_BYTES,
+  });
+  const blobs = new Map<string, { path: string; oid?: string }>();
+  if (mode === "worktree") {
+    const paths = [
+      ...git("diff", "--name-only", "-z", "--no-renames", "--diff-filter=AMT", "HEAD", "--", ...GZIP_PATHS).toString().split("\0"),
+      ...git("ls-files", "--others", "--exclude-standard", "-z", "--", ...GZIP_PATHS).toString().split("\0"),
+    ];
+    for (const path of paths) if (path) blobs.set(path, { path });
+  } else {
+    const log = (...refs: string[]) => git(
+      "log", "--format=", "--raw", "-z", "--root", "--no-renames", "--no-abbrev", "--full-history",
+      ...refs, "--", ...GZIP_PATHS,
+    ).toString();
+    const range = `${baseRef}..${headRef}`;
+    const changes = fullHistory
+      ? log("--diff-merges=combined", "--all", "HEAD")
+      : mode === "tree"
+        ? log("--merges", "--diff-merges=combined", "--end-of-options", range)
+          + log("--merges", "--diff-merges=combined", "HEAD^!")
+        : log("--no-merges", "--end-of-options", range);
+    const records = changes.split("\0");
+    for (let index = 0; index < records.length - 1; index += 2) {
+      // Raw Git records end in the result object ID and status, including merges.
+      const oid = records[index].split(" ").at(-2);
+      const path = records[index + 1];
+      if (!oid || !/^[0-9a-f]+$/.test(oid) || !path) throw new Error("Invalid gzip Git change record");
+      if (!ZERO_SHA.test(oid)) blobs.set(`${oid}:${path}`, { path, oid });
+    }
+  }
+  if (blobs.size === 0) return 0;
+
+  // Group blobs with distinct logical paths into one scan root per batch so
+  // `.gitleaks.toml` path allowlists match exact repo-relative paths while
+  // avoiding one Gitleaks subprocess per archive.
+  const batches: Array<Map<string, { path: string; oid?: string }>> = [];
+  for (const blob of blobs.values()) {
+    let batch = batches.find((candidate) => !candidate.has(blob.path));
+    if (!batch) {
+      batch = new Map();
+      batches.push(batch);
+    }
+    batch.set(blob.path, blob);
+  }
+
+  const config = resolve(policyRoot ?? cwd, ".gitleaks.toml");
+  for (const batch of batches) {
+    const scanRoot = mkdtempSync(join(tmpdir(), "pharos-gitleaks-gzip-"));
+    try {
+      for (const { path, oid } of batch.values()) {
+        const logicalPath = path.slice(0, -3);
+        const decodedPath = resolve(scanRoot, logicalPath);
+        if (!logicalPath || logicalPath.endsWith("/") || relative(scanRoot, decodedPath) !== logicalPath) {
+          throw new Error("Invalid gzip fixture path");
+        }
+        const sourcePath = resolve(cwd, path);
+        let bytes: Buffer;
+        try {
+          if (!oid && (realpathSync(sourcePath) !== sourcePath || !statSync(sourcePath).isFile())) {
+            throw new Error("Non-regular gzip fixture");
+          }
+          bytes = gunzipSync(oid ? git("cat-file", "blob", oid) : readFileSync(sourcePath), {
+            maxOutputLength: MAX_GZIP_SCAN_BYTES,
+          });
+        } catch {
+          throw new Error(`Could not decode gzip fixture: ${path}`);
+        }
+        mkdirSync(dirname(decodedPath), { recursive: true });
+        writeFileSync(decodedPath, bytes);
+      }
+      const result = runBinary(binaryPath, [
+        "detect", "--no-git", "--no-banner", "--redact", "--verbose", "--exit-code", "1",
+        `--config=${config}`, "--gitleaks-ignore-path=/dev/null", `--source=${scanRoot}`,
+      ], { stdio: "inherit" });
+      if (result.error || result.status !== 0) return result.status || 1;
+    } finally {
+      rmSync(scanRoot, { recursive: true, force: true });
+    }
+  }
+  return 0;
+}
+
 export async function ensurePinnedGitleaks({
   cacheRoot = resolve(process.cwd(), ".cache/gitleaks"),
   fetchImpl = fetch,
@@ -869,6 +963,7 @@ export async function runGitleaks({
   ensureBinary = ensurePinnedGitleaks,
   platformKey = `${platform()}-${arch()}`,
   runBinary = spawnSync,
+  scanDecodedGzip = scanDecodedGzipChanges,
 }: {
   argv?: string[];
   env?: NodeJS.ProcessEnv;
@@ -877,6 +972,7 @@ export async function runGitleaks({
   buildWorktreeInput?: () => Buffer;
   platformKey?: string;
   runBinary?: GitleaksRunner;
+  scanDecodedGzip?: typeof scanDecodedGzipChanges;
 } = {}): Promise<{ status: number }> {
   const options = parseOptions(argv, env);
   if (options.help) {
@@ -951,7 +1047,10 @@ export async function runGitleaks({
       ...(mode === "tree" ? { input: buildMergeResolutionInput({ baseRef: options.baseRef, headRef: options.headRef }) } : {}),
       stdio: stdinMode ? ["pipe", "inherit", "inherit"] : "inherit",
     });
-    status ||= result.status ?? 1;
+    status ||= result.error ? 1 : result.status ?? 1;
+    if (!(options.fullHistory && mode === "tree" && modes.includes("range"))) {
+      status ||= scanDecodedGzip(binaryPath, mode, options, runBinary);
+    }
   }
   return { status };
 }

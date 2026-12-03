@@ -12,6 +12,8 @@ import {
   validatePublishedAssetPrice,
 } from "../price-publish-policy";
 import type { PriceValidationContext } from "../price-validation";
+import { hasPublishableCurrentPrice } from "../price-publication-state";
+import { midDivergenceBps, pricesAgreeWithinBps } from "../price-divergence";
 
 const USD_CONTEXT: PriceValidationContext = {
   pegClass: "usd",
@@ -233,5 +235,70 @@ describe("open confirmed depeg continuity", () => {
       accepted, reason,
       ...(lowCap ? { confidenceCap: "low", publicationReason: "open-confirmed-depeg-continuity" } : {}),
     });
+  });
+});
+
+describe("price-publication-state", () => {
+  it("requires a positive finite price, publishable source, and timestamp provenance", () => {
+    expect(hasPublishableCurrentPrice({
+      price: 1,
+      priceSource: "coingecko",
+      priceObservedAt: 1_800_000_000,
+    })).toBe(true);
+
+    expect(hasPublishableCurrentPrice({
+      price: 0,
+      priceSource: "coingecko",
+      priceObservedAt: 1_800_000_000,
+    })).toBe(false);
+
+    expect(hasPublishableCurrentPrice({
+      price: Number.NaN,
+      priceSource: "coingecko",
+      priceObservedAt: 1_800_000_000,
+    })).toBe(false);
+
+    expect(hasPublishableCurrentPrice({
+      price: 1,
+      priceSource: "missing",
+      priceObservedAt: 1_800_000_000,
+    })).toBe(false);
+
+    expect(hasPublishableCurrentPrice({
+      price: 1,
+      priceSource: "coingecko",
+    })).toBe(false);
+  });
+
+  it("accepts backup publication timestamps when the observed timestamp is absent", () => {
+    expect(hasPublishableCurrentPrice({
+      price: 1,
+      priceSource: "coingecko-onchain-address",
+      priceUpdatedAt: 1_800_000_000,
+    })).toBe(true);
+
+    expect(hasPublishableCurrentPrice({
+      price: 1,
+      priceSource: "dexpaprika-address",
+      priceSyncedAt: 1_800_000_001,
+    })).toBe(true);
+  });
+});
+
+describe("price-divergence", () => {
+  it("computes symmetric mid-price divergence in basis points", () => {
+    expect(midDivergenceBps(1, 1.01)).toBeCloseTo(99.50248756, 8);
+    expect(midDivergenceBps(1.01, 1)).toBeCloseTo(99.50248756, 8);
+  });
+
+  it("checks agreement against a bps threshold", () => {
+    expect(pricesAgreeWithinBps(1, 1.004, 50)).toBe(true);
+    expect(pricesAgreeWithinBps(1, 1.008, 50)).toBe(false);
+  });
+
+  it("fails closed when the midpoint is invalid", () => {
+    expect(midDivergenceBps(1, -1)).toBe(Number.POSITIVE_INFINITY);
+    expect(pricesAgreeWithinBps(1, -1, 10_000)).toBe(false);
+    expect(pricesAgreeWithinBps(Number.POSITIVE_INFINITY, 1, 10_000)).toBe(false);
   });
 });

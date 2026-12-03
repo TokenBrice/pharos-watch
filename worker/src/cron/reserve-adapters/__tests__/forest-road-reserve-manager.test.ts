@@ -1,3 +1,5 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
@@ -7,8 +9,11 @@ import type { OnchainMulticall3Call } from "../onchain";
 import type * as EvmRpc from "../../../lib/evm-rpc";
 import type * as Onchain from "../onchain";
 import { validateAdapterOutput } from "../validate";
-import forest from "./fixtures/forest-road-observer-pinned.json";
-import beforeUpgrade from "./fixtures/forest-road-observer-live-2026-10-19.json";
+import { FOREST_ROAD_PINNED_CAPTURE as forest, type ForestRoadObserverCapture } from "./fixtures/identity-bound-reserve-readers";
+
+const beforeUpgrade = readGzipJsonFixture<Omit<ForestRoadObserverCapture, "accountingCalls">>(
+  new URL("./fixtures/forest-road-observer-live-2026-10-19.json.gz", import.meta.url),
+);
 
 const transport = vi.hoisted(() => ({ storage: vi.fn(), multicall: vi.fn() }));
 vi.mock("../../../lib/evm-rpc", async (importOriginal) => ({

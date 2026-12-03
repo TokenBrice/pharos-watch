@@ -64,9 +64,9 @@ request order, decoded values and exhaustion checks remain independent replay
 assertions. Keep the frozen family replay code and original fixtures even when
 unused authoring conveniences are removed.
 
-The frozen `scripts/__tests__/fixtures/usde-ethena-frozen-legacy-protocol-api-v1.json`
-is accepted only at its designated capture path and pinned SHA-256 by the protocol-API
-replay tests. Identical bytes under another capture name do not qualify.
+The protocol API replay tests decode `scripts/__tests__/fixtures/usde-ethena-frozen-legacy-protocol-api-v1.json.gz`
+and write the original bytes to the designated legacy capture path. Replay
+acceptance requires both that path and the pinned SHA-256.
 
 ## Recovered capture-time registries
 

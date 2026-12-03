@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { readGzipBufferFixture, readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { encodeWord, fetchBlockByNumber, readJournalAddress, readJournalUint, ReplayEthCaller } from "../lib/mechanism-measurement/core";
 import { measureConfiguredTarget } from "../lib/mechanism-measurement/measure";
 import { measureLiquityV1 } from "../lib/mechanism-measurement/families/liquity-v1";
@@ -25,12 +26,12 @@ interface RecordedFixture {
 }
 
 function loadFixture(name: string): RecordedFixture {
-  return JSON.parse(readFileSync(join(__dirname, "fixtures", name), "utf8")) as RecordedFixture;
+  return readGzipJsonFixture<RecordedFixture>(new URL(`./fixtures/${name}`, import.meta.url));
 }
 
 // Recorded live returndata from block 25533257 (finalized at capture time);
 // replaying it must reproduce the committed measurement exactly, no network.
-const FIXTURE = loadFixture("lusd-liquity-mechanism-measurement-block-25533257.json") as RecordedFixture & {
+const FIXTURE = loadFixture("lusd-liquity-mechanism-measurement-block-25533257.json.gz") as RecordedFixture & {
   derived: { priceWei: string; lastGoodPrice: { deltaPct: number } };
 };
 
@@ -151,7 +152,7 @@ describe("measureLiquityV1", () => {
 });
 
 describe("measureLiquityV2", () => {
-  const V2_FIXTURE = loadFixture("bold-liquity-mechanism-measurement-block-25533671.json");
+  const V2_FIXTURE = loadFixture("bold-liquity-mechanism-measurement-block-25533671.json.gz");
   const V2_CANDIDATE = CDP_MEASUREMENT_TARGETS.find((target) => target.assetId === "bold-liquity")!;
   if (V2_CANDIDATE.family !== "liquity-v2") throw new Error("bold-liquity must be a liquity-v2 target");
   const V2_TARGET = V2_CANDIDATE;
@@ -208,28 +209,38 @@ describe("measureLiquityV2", () => {
  */
 const FAMILY_JOURNALS = [
   {
+    assetId: "lusd-liquity",
+    fixture: "lusd-liquity-mechanism-measurement-block-25533257.json.gz",
+    capture: "lusd-liquity/2026-07-14-block-25533257.summary.json",
+  },
+  {
+    assetId: "bold-liquity",
+    fixture: "bold-liquity-mechanism-measurement-block-25533671.json.gz",
+    capture: "bold-liquity/2026-07-14-block-25533671.summary.json",
+  },
+  {
     assetId: "audm-mento",
-    fixture: "audm-mento-mechanism-measurement-block-72202914.json",
+    fixture: "audm-mento-mechanism-measurement-block-72202914.json.gz",
     capture: "audm-mento/2026-07-15-block-72202914.summary.json",
   },
   {
     assetId: "gho-aave",
-    fixture: "gho-aave-mechanism-measurement-block-25536894.json",
+    fixture: "gho-aave-mechanism-measurement-block-25536894.json.gz",
     capture: "gho-aave/2026-07-15-block-25536894.summary.json",
   },
   {
     assetId: "usdq-quill",
-    fixture: "usdq-quill-mechanism-measurement-block-34367075.json",
+    fixture: "usdq-quill-mechanism-measurement-block-34367075.json.gz",
     capture: "usdq-quill/2026-07-15-block-34367075.summary.json",
   },
   {
     assetId: "fxusd-f-x-protocol",
-    fixture: "fxusd-f-x-protocol-mechanism-measurement-block-25536894.json",
+    fixture: "fxusd-f-x-protocol-mechanism-measurement-block-25536894.json.gz",
     capture: "fxusd-f-x-protocol/2026-07-15-block-25536894.summary.json",
   },
   {
     assetId: "fxsave-f-x-protocol",
-    fixture: "fxsave-f-x-protocol-mechanism-measurement-block-25536894.json",
+    fixture: "fxsave-f-x-protocol-mechanism-measurement-block-25536894.json.gz",
     capture: "fxsave-f-x-protocol/2026-07-15-block-25536894.summary.json",
   },
 ] as const;
@@ -239,7 +250,7 @@ type FamilyAssetId = (typeof FAMILY_JOURNALS)[number]["assetId"];
 function loadJournal(assetId: FamilyAssetId): MechanismMeasurementEvidenceV1 {
   const entry = FAMILY_JOURNALS.find((candidate) => candidate.assetId === assetId)!;
   return MechanismMeasurementEvidenceV1Schema.parse(
-    JSON.parse(readFileSync(join(__dirname, "fixtures", entry.fixture), "utf8")),
+    readGzipJsonFixture<unknown>(join(__dirname, "fixtures", entry.fixture)),
   );
 }
 
@@ -275,7 +286,7 @@ describe("recorded family measurement replay", () => {
       ),
     ) as { sha256: string; bytes: number };
     const entry = FAMILY_JOURNALS.find((candidate) => candidate.assetId === assetId)!;
-    const bytes = readFileSync(join(__dirname, "fixtures", entry.fixture));
+    const bytes = readGzipBufferFixture(join(__dirname, "fixtures", entry.fixture));
     // Provenance: the fixture is the capture the committed summary pins.
     expect(createHash("sha256").update(bytes).digest("hex")).toBe(summary.sha256);
     expect(bytes.byteLength).toBe(summary.bytes);

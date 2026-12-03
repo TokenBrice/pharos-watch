@@ -1,11 +1,29 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { buildReviewedReserveClassifications, dependencyReserveSlices } from "../../../lib/safety-score-v9/extension-reserves";
 import { fetchDefiLlamaPrices } from "../defillama";
 import { classifyFailure } from "../../sync-live-reserves-shared";
-import capture from "./fixtures/hylo-solana-account-census.json";
 import { runAdapter, runAdapterWithFakeTimers, installAdapterNetwork, evaluateAdapterSnapshotAdmission, type AdapterNetworkSpec } from "./reserve-adapter.test-support";
+
+interface HyloCensusCapture {
+  request: { params: [string[], { encoding: string }] };
+  response: { result: { context: { slot: number }; value: ({ owner: string; data: [string, "base64"] } | null)[] } };
+  block: { response: { result: { blockTime: number } } };
+  quotes: { url: string; result: { coins: Record<string, { price: number }> } };
+  verification: {
+    lsts: { amount: number }[];
+    active: { amount: number }[];
+    inactive: { pair: string }[];
+    usdcAmount: number;
+    hyusdSupply: number;
+    poolLiabilities: number;
+    rows: { pct: number }[];
+  };
+}
+const capture = readGzipJsonFixture<HyloCensusCapture>(new URL("./fixtures/hylo-solana-account-census.json.gz", import.meta.url));
 
 const coin = ACTIVE_META_BY_ID.get("hyusd-hylo")!;
 const config = coin.liveReservesConfig!;
@@ -14,7 +32,7 @@ const TOKEN = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
 const SOLANA_RPC_URL = "https://api.mainnet-beta.solana.com";
 const NOW_SEC = capture.block.response.result.blockTime;
 const recorded: Record<string, { owner: string; data: string }> = Object.fromEntries(
-  (capture.request.params[0] as string[]).flatMap((address, index) => {
+  capture.request.params[0].flatMap((address, index) => {
     const value = capture.response.result.value[index];
     return value ? [[address, { owner: value.owner, data: value.data[0] }]] : [];
   }),

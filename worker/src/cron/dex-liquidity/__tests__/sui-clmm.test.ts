@@ -1,12 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import fixtures from "./fixtures/sui-clmm-checkpoints.json";
-import inspections from "./fixtures/sui-clmm-inspections.json";
-import shadowInspections from "./fixtures/sui-clmm-shadow-inspections.json";
-import receipts from "./fixtures/sui-grpc-responses.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC, type DexRequestBudget } from "@shared/types/measured-execution";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { isDexExecutionProfileAdmittedForScoring, getDexExecutionCapabilityRegistration } from "@shared/lib/p4-exit-route-capability-policy";
-import { SuiClmmShadowHistorySchema } from "@shared/types/sui-clmm";
+import { SuiClmmShadowHistorySchema, type SuiClmmShadowSample } from "@shared/types/sui-clmm";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { compactCronMetadataForPersistence } from "../../../lib/cron-metadata-persistence";
 import { decodeSuiClmmSnapshot, suiObject, type SuiClmmCapture, type SuiRpc } from "../sui/state-reader";
@@ -22,8 +19,44 @@ import * as independentQuote from "../sui/independent-quote";
 import { createSuiClmmGrpc, decodeSuiGrpcWebUnary } from "../sui/grpc";
 import type { DexExecutionTargetFactoryInput } from "../execution-target-registry";
 
+type CapturedObject = {
+  data: { version: string; content: { type: string }; owner: { Shared: { initial_shared_version: number } } | { ObjectOwner: string } };
+};
+interface CapturedCheckpoint extends SuiClmmCapture {
+  checkpoint: { sequenceNumber: string; timestampMs: string };
+  transactions: { digest: string; checkpoint?: string; source?: string; checkpointDigest?: string }[];
+  objects: CapturedObject[];
+  finalObjects: CapturedObject[];
+}
+type CapturedRequest = { aToB: boolean; amountIn: string };
+type CapturedInspection = {
+  effects: { sharedObjects: { version: number }[] };
+  results: { returnValues: [number[], string][] }[];
+};
+type CheckpointFixture = {
+  poolId: string;
+  capture: CapturedCheckpoint;
+  requests: CapturedRequest[];
+  expected: { remote: { amountOut: string; feeAmount: string; sqrtPriceAfter: string; exceeded: boolean } }[];
+};
+
+const fixtures = readGzipJsonFixture<{ fixtures: CheckpointFixture[] }>(new URL("./fixtures/sui-clmm-checkpoints.json.gz", import.meta.url));
+const inspections = readGzipJsonFixture<{ poolId: string; request: CapturedRequest; response: CapturedInspection }[]>(
+  new URL("./fixtures/sui-clmm-inspections.json.gz", import.meta.url),
+);
+const shadowInspections = readGzipJsonFixture<{
+  poolId: string;
+  requests: CapturedRequest[];
+  responses: CapturedInspection[];
+  expected: { amountOut: string | null }[];
+}>(new URL("./fixtures/sui-clmm-shadow-inspections.json.gz", import.meta.url));
+const receipts = readGzipJsonFixture<{
+  sample: SuiClmmShadowSample & { inputPriceReference: NonNullable<SuiClmmShadowSample["inputPriceReference"]> };
+  responses: { path: string; status: number; contentType: string; bodyBase64: string }[];
+}>(new URL("./fixtures/sui-grpc-responses.json.gz", import.meta.url));
+
 const pinned = fixtures.fixtures.map((fixture) => {
-  const capture = fixture.capture as SuiClmmCapture;
+  const capture = fixture.capture;
   const nowSec = Math.floor(Number(fixture.capture.checkpoint.timestampMs) / 1000);
   return { fixture, capture, nowSec, snapshot: decodeSuiClmmSnapshot(capture, nowSec, { poolId: fixture.poolId }) };
 });
@@ -61,7 +94,7 @@ describe("Sui CLMM actual pinned state and independent exact-in outputs", () => 
     expect(quote.steps).toBe(1);
     expect(quote.protocolFeeAmount).toBe(quote.feeAmount * BigInt(source.snapshot.pool.protocolFeeRate) / 1_000_000n);
     const receipt = inspections.find((row) => row.poolId === source.fixture.poolId)!;
-    const bytes = receipt.response.results[0].returnValues[0][0] as number[];
+    const bytes = receipt.response.results[0].returnValues[0][0];
     let protocolFee = 0n;
     for (let i = 57; i >= 50; i--) protocolFee = protocolFee << 8n | BigInt(bytes[i]);
     expect(quote.protocolFeeAmount).toBe(protocolFee);
@@ -92,11 +125,10 @@ describe("checkpoint and complete native-identity admission", () => {
     const { fixture, nowSec } = pinned[0];
     const later = structuredClone(fixture.capture);
     later.transactions[0].checkpoint = String(BigInt(later.checkpoint.sequenceNumber) + 1n);
-    expect(() => decodeSuiClmmSnapshot(later as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-object-newer-than-checkpoint");
+    expect(() => decodeSuiClmmSnapshot(later, nowSec, { poolId: fixture.poolId })).toThrow("sui-object-newer-than-checkpoint");
     const absent = structuredClone(fixture.capture);
-    const unfinalized: { checkpoint?: string } = absent.transactions[0];
-    delete unfinalized.checkpoint;
-    expect(() => decodeSuiClmmSnapshot(absent as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-transaction-not-finalized");
+    delete absent.transactions[0].checkpoint;
+    expect(() => decodeSuiClmmSnapshot(absent, nowSec, { poolId: fixture.poolId })).toThrow("sui-transaction-not-finalized");
     expect(fixture.capture.transactions.some((transaction) => "source" in transaction && transaction.source === "sui-graphql-archive")).toBe(true);
   });
 
@@ -104,26 +136,26 @@ describe("checkpoint and complete native-identity admission", () => {
     const { fixture, nowSec } = pinned[0];
     const changed = structuredClone(fixture.capture);
     changed.finalObjects[0].data.version = String(BigInt(changed.finalObjects[0].data.version) + 1n);
-    expect(() => decodeSuiClmmSnapshot(changed as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-object-changed-during-capture");
+    expect(() => decodeSuiClmmSnapshot(changed, nowSec, { poolId: fixture.poolId })).toThrow("sui-object-changed-during-capture");
     const missing = structuredClone(fixture.capture);
     missing.objects.pop(); missing.finalObjects.pop();
-    expect(() => decodeSuiClmmSnapshot(missing as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-incomplete-tick-census");
+    expect(() => decodeSuiClmmSnapshot(missing, nowSec, { poolId: fixture.poolId })).toThrow("sui-incomplete-tick-census");
   });
 
   it("rejects package, currency and dynamic-field ownership mismatches", () => {
     const { fixture, nowSec, capture } = pinned[0];
     const foreign = structuredClone(fixture.capture);
     foreign.objects[0].data.content.type = foreign.objects[0].data.content.type.replace("::pool::Pool", "::not_pool::Pool");
-    expect(() => decodeSuiClmmSnapshot(foreign as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-pool-identity-mismatch");
+    expect(() => decodeSuiClmmSnapshot(foreign, nowSec, { poolId: fixture.poolId })).toThrow("sui-pool-identity-mismatch");
     const foreignPackage = structuredClone(fixture.capture);
     foreignPackage.objects[0].data.content.type = foreignPackage.objects[0].data.content.type.replace(/^0x[a-f0-9]{64}/, `0x${"f".repeat(64)}`);
-    expect(() => decodeSuiClmmSnapshot(foreignPackage as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-pool-identity-mismatch");
+    expect(() => decodeSuiClmmSnapshot(foreignPackage, nowSec, { poolId: fixture.poolId })).toThrow("sui-pool-identity-mismatch");
     expect(() => decodeSuiClmmSnapshot(capture, nowSec, { poolId: fixture.poolId, coinA: "0x2::sui::SUI" })).toThrow("sui-coin-identity-mismatch");
     const wrongOwner = structuredClone(fixture.capture);
     const tick = wrongOwner.objects.find((object) => "ObjectOwner" in object.data.owner);
     if (!tick || !("ObjectOwner" in tick.data.owner)) throw new Error("fixture-tick-owner-missing");
     tick.data.owner.ObjectOwner = fixture.poolId;
-    expect(() => decodeSuiClmmSnapshot(wrongOwner as SuiClmmCapture, nowSec, { poolId: fixture.poolId })).toThrow("sui-tick-owner-mismatch");
+    expect(() => decodeSuiClmmSnapshot(wrongOwner, nowSec, { poolId: fixture.poolId })).toThrow("sui-tick-owner-mismatch");
   });
 
   it("rejects an independent quote that read a different pool object version", () => {

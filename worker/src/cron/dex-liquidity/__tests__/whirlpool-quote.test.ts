@@ -1,6 +1,7 @@
 import { tickSqrtPrice } from "../amm-math";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { z } from "zod";
+import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import fixture from "./fixtures/whirlpool-slot-449058549.json";
 import pinned from "./fixtures/solana-clmm-wave4-pinned.json";
 import {
@@ -9,9 +10,13 @@ import {
   type WhirlpoolSnapshot,
 } from "../solana/whirlpool-quote";
 
+const accounts = Object.fromEntries(Object.entries(fixture.accounts).map(([address, account]) => [address, {
+  ...account, data: restoreSolanaAccountDataTuple([account.data[0], account.data[1]]),
+}]));
+
 function replay(): WhirlpoolSnapshot {
-  const entries = Object.entries(fixture.accounts);
-  const poolBytes = Uint8Array.from(Buffer.from(fixture.accounts[fixture.poolAddress as keyof typeof fixture.accounts].data[0], "base64"));
+  const entries = Object.entries(accounts);
+  const poolBytes = Uint8Array.from(Buffer.from(accounts[fixture.poolAddress].data[0], "base64"));
   const pool = decodeWhirlpool(poolBytes, fixture.slot);
   return {
     slot: fixture.slot, poolAddress: fixture.poolAddress, pool,
@@ -21,12 +26,12 @@ function replay(): WhirlpoolSnapshot {
 }
 
 function replayPinned(capture: typeof pinned.snapshots[number]): WhirlpoolSnapshot {
-  const accounts = z.record(z.string(), z.object({ data: z.array(z.string()) })).parse(capture.accounts);
-  const bytes = (address: string) => Uint8Array.from(Buffer.from(accounts[address].data[0], "base64"));
+  const raw = z.record(z.string(), z.object({ data: z.tuple([z.string(), z.string()]).transform(restoreSolanaAccountDataTuple) })).parse(capture.accounts);
+  const bytes = (address: string) => Uint8Array.from(Buffer.from(raw[address].data[0], "base64"));
   const pool = decodeWhirlpool(bytes(capture.poolAddress), capture.slot);
   return {
     slot: capture.slot, poolAddress: capture.poolAddress, pool,
-    tickArrays: Object.keys(accounts).filter((address) => address !== capture.poolAddress).map((address) =>
+    tickArrays: Object.keys(raw).filter((address) => address !== capture.poolAddress).map((address) =>
       decodeWhirlpoolTickArray(bytes(address), address, capture.poolAddress, pool.tickSpacing, capture.slot)),
   };
 }
@@ -42,7 +47,7 @@ describe("native Whirlpool exact-in quotes", () => {
   it("quotes the same captured liquidity after fixed-layout tick-array encoding", () => {
     const snapshot = replay();
     snapshot.tickArrays = snapshot.tickArrays.map((array) => {
-      const dynamic = Buffer.from(fixture.accounts[array.address as keyof typeof fixture.accounts].data[0], "base64");
+      const dynamic = Buffer.from(accounts[array.address].data[0], "base64");
       const fixed = Buffer.alloc(9988);
       fixed.set([69, 97, 189, 190, 110, 7, 66, 187]);
       dynamic.copy(fixed, 8, 8, 12);
@@ -106,7 +111,7 @@ describe("native Whirlpool exact-in quotes", () => {
   });
 
   it("rejects adaptive-fee pools instead of applying the static fee formula", () => {
-    const bytes = Uint8Array.from(Buffer.from(fixture.accounts[fixture.poolAddress as keyof typeof fixture.accounts].data[0], "base64"));
+    const bytes = Uint8Array.from(Buffer.from(accounts[fixture.poolAddress].data[0], "base64"));
     bytes[43] = 2;
     expect(() => decodeWhirlpool(bytes, fixture.slot)).toThrow();
   });
@@ -114,7 +119,7 @@ describe("native Whirlpool exact-in quotes", () => {
   it("rejects a bank older than discovery or the independently read mint bank", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot - 1 }, value: body.params[0].map((address: string) => fixture.accounts[address as keyof typeof fixture.accounts] ?? null) } }));
+      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot - 1 }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
     }));
     await expect(fetchWhirlpoolSnapshot(fixture.poolAddress, replay().pool, new AbortController().signal)).rejects.toThrow("context");
     await expect(fetchWhirlpoolSnapshot(fixture.poolAddress, { ...replay().pool, slot: fixture.slot - 2 }, new AbortController().signal, undefined, fixture.slot)).rejects.toThrow("context");
@@ -123,7 +128,7 @@ describe("native Whirlpool exact-in quotes", () => {
   it("rejects discovery mint drift at the snapshot boundary", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {
       const body = JSON.parse(String(init.body));
-      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) => fixture.accounts[address as keyof typeof fixture.accounts] ?? null) } }));
+      return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) => accounts[address] ?? null) } }));
     }));
     const discovery = replay().pool;
     await expect(fetchWhirlpoolSnapshot(fixture.poolAddress, { ...discovery, tokenMintA: discovery.tokenMintB, tokenMintB: discovery.tokenMintA }, new AbortController().signal)).rejects.toThrow("identity changed");
@@ -138,7 +143,7 @@ describe("native Whirlpool exact-in quotes", () => {
       expect(body.method).toBe("getMultipleAccounts");
       expect(body.params[0].length).toBeLessThanOrEqual(8);
       return new Response(JSON.stringify({ result: { context: { slot: fixture.slot }, value: body.params[0].map((address: string) =>
-        fixture.accounts[address as keyof typeof fixture.accounts] ?? ([discovery.tokenMintA, discovery.tokenMintB].includes(address) ? mintAccount : null)) } }));
+        accounts[address] ?? ([discovery.tokenMintA, discovery.tokenMintB].includes(address) ? mintAccount : null)) } }));
     });
     vi.stubGlobal("fetch", fetch);
     const snapshot = await fetchWhirlpoolSnapshot(fixture.poolAddress, discovery, new AbortController().signal);

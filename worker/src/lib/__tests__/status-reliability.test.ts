@@ -25,7 +25,7 @@ import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import { createLatestSchemaFixtureTracker, createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { reconcileStatusState as reconcileStatusStateFromStore } from "../status-state-store";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
-
+import { buildDiscrepancy as buildDiscrepancyView } from "../status-discrepancy-view";
 
 interface StatusStateRow {
   scope: string;
@@ -917,5 +917,43 @@ describe("reconcileStatusState concurrency (regression)", () => {
       .toEqual({ current_status: "degraded", consecutive_degraded: 2 });
     expect(sqlite.prepare("SELECT previous_status, next_status, created_at FROM status_transitions").all())
       .toEqual([{ previous_status: "healthy", next_status: "degraded", created_at: 2000 }]);
+  });
+});
+
+describe("buildDiscrepancy — discrepancyReason", () => {
+  it.each([1061, 87400, NaN, Infinity])("rejects invalid probe timestamp %s", (timestamp) => {
+    expect(buildDiscrepancyView("healthy", {
+      timestamp, status: "degraded", sampleCount: 1, passCount: 0, failCount: 1, p95LatencyMs: 100,
+    }, 1000, 0)).toMatchObject({
+      hasDivergence: false, probeAgeSeconds: null, discrepancyReason: "probe-invalid-timestamp",
+    });
+  });
+
+  it("admits the inclusive clock-skew boundary", () => {
+    expect(buildDiscrepancyView("healthy", {
+      timestamp: 1060, status: "degraded", sampleCount: 1, passCount: 0, failCount: 1, p95LatencyMs: 100,
+    }, 1000, 0)).toMatchObject({
+      hasDivergence: true, probeAgeSeconds: 0, discrepancyReason: "probe-disagrees",
+    });
+  });
+  it("returns in-sync when severities match and probe is fresh", () => {
+    const d = buildDiscrepancyView(
+      "healthy",
+      { timestamp: 1000, status: "healthy", sampleCount: 50, passCount: 50, failCount: 0, p95LatencyMs: 100 },
+      1010,
+      0,
+    );
+    expect(d.discrepancyReason).toBe("in-sync");
+  });
+
+  it("returns probe-stale when probe age exceeds STATUS_SYSTEM_FRESHNESS_SEC (1800s)", () => {
+    // probe.timestamp = 1000, now = 1000 + 1801 → age = 1801 > 1800
+    const d = buildDiscrepancyView(
+      "healthy",
+      { timestamp: 1000, status: "healthy", sampleCount: 50, passCount: 50, failCount: 0, p95LatencyMs: 100 },
+      1000 + 1801,
+      0,
+    );
+    expect(d.discrepancyReason).toBe("probe-stale");
   });
 });

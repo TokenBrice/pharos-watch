@@ -32,9 +32,12 @@ vi.mock("node:child_process", async (importOriginal) => ({
   execFileSync: execFileSyncMock,
 }));
 
-function createTempDbPath(): string {
+function createSeededDb(): string {
   const dir = mkdtempSync(join(tmpdir(), "yield-history-cleanup-test-"));
-  return join(dir, "test.sqlite");
+  const path = join(dir, "test.sqlite");
+  tempPaths.push(path);
+  seedDb(path);
+  return path;
 }
 
 function seedDb(path: string): void {
@@ -90,6 +93,21 @@ function readAllRows(path: string, table: "yield_history" | "yield_history_daily
   }
 }
 
+function readHistory(path: string) {
+  return { hourly: readAllRows(path), daily: readAllRows(path, "yield_history_daily") };
+}
+
+function cleanupArtifact(path: string) {
+  return createYieldHistoryCleanupArtifact(loadCleanupRowsFromSqlite(path), "ops");
+}
+
+function armWriterPause(sqlite: DatabaseSync, now: number): void {
+  sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(
+    "yield-history-cleanup:writer-pause", JSON.stringify({ reason: "cleanup", pausedAt: now, operator: "ops" }), now,
+  );
+}
+
+const executeArgs = ["--execute", "--confirm", "yield-history-cleanup"];
 const tempPaths: string[] = [];
 
 afterEach(() => {
@@ -110,21 +128,16 @@ describe("yield-history-cleanup", () => {
     const now = 1_800_000_000;
     vi.useFakeTimers();
     vi.setSystemTime(now * 1000);
-    const path = createTempDbPath();
-    tempPaths.push(path);
-    seedDb(path);
-    const before = readAllRows(path);
-    const beforeDaily = readAllRows(path, "yield_history_daily");
-    const artifact = createYieldHistoryCleanupArtifact(loadCleanupRowsFromSqlite(path), "ops");
+    const path = createSeededDb();
+    const before = readHistory(path);
+    const artifact = cleanupArtifact(path);
     const restorePath = path.replace("test.sqlite", "restore.json");
     writeFileSync(restorePath, JSON.stringify(artifact));
     const sqlite = new DatabaseSync(path);
     try {
       // cache and cron_leases already exist with the migrated schemas; the
       // test only needs the columns the script's guarded queries touch.
-      if (pause) sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(
-        "yield-history-cleanup:writer-pause", JSON.stringify({ reason: "cleanup", pausedAt: now, operator: "ops" }), now,
-      );
+      if (pause) armWriterPause(sqlite, now);
       sqlite
         .prepare("INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at) VALUES ('sync-yield-data', 'test', ?, ?, ?)")
         .run(now + leaseDelta, now, now);
@@ -133,26 +146,23 @@ describe("yield-history-cleanup", () => {
         executeStatements: (statements: string[]) => { for (const sql of statements) sqlite.exec(sql); },
         queryRaw: () => '[{"success":true,"results":[]}]',
       } as RemoteD1Client);
-      const args = ["--execute", "--confirm", "yield-history-cleanup"];
       const dependencies = { printJson: vi.fn() };
       if (!pause || leaseDelta >= 0) {
         const reason = pause ? /lease is active/ : /pause guard is not armed/;
-        await expect(runYieldHistoryCleanupCli(args, dependencies)).rejects.toThrow(reason);
-        expect(readAllRows(path)).toEqual(before);
-        await expect(runYieldHistoryCleanupCli([...args, "--restore", restorePath], dependencies)).rejects.toThrow(reason);
-        expect(readAllRows(path)).toEqual(before);
-        expect(readAllRows(path, "yield_history_daily")).toEqual(beforeDaily);
+        await expect(runYieldHistoryCleanupCli(executeArgs, dependencies)).rejects.toThrow(reason);
+        expect(readAllRows(path)).toEqual(before.hourly);
+        await expect(runYieldHistoryCleanupCli([...executeArgs, "--restore", restorePath], dependencies)).rejects.toThrow(reason);
+        expect(readHistory(path)).toEqual(before);
       } else {
         await runYieldHistoryCleanupCli(["--export", restorePath], dependencies);
         const exported = parseYieldHistoryCleanupArtifact(JSON.parse(readFileSync(restorePath, "utf8")));
         expect(exported.hourlyRows).toEqual(artifact.hourlyRows);
         expect(exported.dailyRows).toEqual(artifact.dailyRows);
-        await runYieldHistoryCleanupCli(args, dependencies);
-        expect(readAllRows(path)).toEqual(before.filter((row) =>
+        await runYieldHistoryCleanupCli(executeArgs, dependencies);
+        expect(readAllRows(path)).toEqual(before.hourly.filter((row) =>
           row.stablecoin_id === "susde-ethena" || row.source_key === "unrelated-pool"));
-        await runYieldHistoryCleanupCli([...args, "--restore", restorePath], dependencies);
-        expect(readAllRows(path)).toEqual(before);
-        expect(readAllRows(path, "yield_history_daily")).toEqual(beforeDaily);
+        await runYieldHistoryCleanupCli([...executeArgs, "--restore", restorePath], dependencies);
+        expect(readHistory(path)).toEqual(before);
         expect(dependencies.printJson).toHaveBeenLastCalledWith(expect.objectContaining({
           restored: { hourly: 3, daily: 2 },
         }));
@@ -163,20 +173,15 @@ describe("yield-history-cleanup", () => {
   });
 
   it("aborts cleanup and restore without mutation when the lease query returns a failed D1 envelope", async () => {
-    const path = createTempDbPath();
-    tempPaths.push(path);
-    seedDb(path);
-    const before = readAllRows(path);
-    const beforeDaily = readAllRows(path, "yield_history_daily");
+    const path = createSeededDb();
+    const before = readHistory(path);
     const restorePath = path.replace("test.sqlite", "restore.json");
-    writeFileSync(restorePath, JSON.stringify(createYieldHistoryCleanupArtifact(loadCleanupRowsFromSqlite(path), "ops")));
+    writeFileSync(restorePath, JSON.stringify(cleanupArtifact(path)));
     const sqlite = new DatabaseSync(path);
     const executeStatements = vi.fn();
     try {
       const now = Math.floor(Date.now() / 1000);
-      sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run(
-        "yield-history-cleanup:writer-pause", JSON.stringify({ reason: "cleanup", pausedAt: now, operator: "ops" }), now,
-      );
+      armWriterPause(sqlite, now);
       execFileSyncMock.mockImplementation((_file, args) => {
         const sql = args[args.indexOf("--command") + 1]!;
         return JSON.stringify([sql.includes("FROM cron_leases")
@@ -184,13 +189,11 @@ describe("yield-history-cleanup", () => {
           : { success: true, results: sqlite.prepare(sql).all() }]);
       });
       vi.mocked(createWorkerD1Client).mockReturnValue({ ...createD1Client("stablecoin-db"), executeStatements });
-      const args = ["--execute", "--confirm", "yield-history-cleanup"];
-      for (const operation of [args, [...args, "--restore", restorePath]]) {
+      for (const operation of [executeArgs, [...executeArgs, "--restore", restorePath]]) {
         await expect(runYieldHistoryCleanupCli(operation, { printJson: vi.fn() })).rejects.toThrow("lease read unavailable");
       }
       expect(executeStatements).not.toHaveBeenCalled();
-      expect(readAllRows(path)).toEqual(before);
-      expect(readAllRows(path, "yield_history_daily")).toEqual(beforeDaily);
+      expect(readHistory(path)).toEqual(before);
     } finally {
       sqlite.close();
     }
@@ -356,9 +359,7 @@ describe("yield-history-cleanup", () => {
   });
 
   it("round-trips complete hourly and daily-only rows including observation clocks through delete and restore", () => {
-    const path = createTempDbPath();
-    tempPaths.push(path);
-    seedDb(path);
+    const path = createSeededDb();
 
     const entireTable = readAllRows(path);
     const survivors = entireTable.filter((row) => row.stablecoin_id === "susde-ethena" || row.source_key === "unrelated-pool");
@@ -393,12 +394,9 @@ describe("yield-history-cleanup", () => {
     "hourly-field", "daily-field", "hourly-observation-clock", "daily-observation-clock",
     "daily-count", "daily-tier", "legacy-version", "legacy-two-tier-version",
   ])("rejects a malformed %s restore artifact before changing either tier", async (fault) => {
-    const path = createTempDbPath();
-    tempPaths.push(path);
-    seedDb(path);
-    const before = readAllRows(path);
-    const beforeDaily = readAllRows(path, "yield_history_daily");
-    const artifact = createYieldHistoryCleanupArtifact(loadCleanupRowsFromSqlite(path), "ops");
+    const path = createSeededDb();
+    const before = readHistory(path);
+    const artifact = cleanupArtifact(path);
     const truncated = structuredClone(artifact) as unknown as Record<string, unknown> & {
       hourlyRows: Array<Record<string, unknown>>;
       dailyRows: Array<Record<string, unknown>>;
@@ -425,10 +423,9 @@ describe("yield-history-cleanup", () => {
       "--execute",
     ], { printJson: vi.fn() })).rejects.toThrow();
     await expect(runYieldHistoryCleanupCli([
-      "--restore", restorePath, "--execute", "--confirm", "yield-history-cleanup",
+      "--restore", restorePath, ...executeArgs,
     ], { printJson: vi.fn() })).rejects.toThrow();
-    expect(readAllRows(path)).toEqual(before);
-    expect(readAllRows(path, "yield_history_daily")).toEqual(beforeDaily);
+    expect(readHistory(path)).toEqual(before);
     expect(createWorkerD1Client).not.toHaveBeenCalled();
   });
 
@@ -439,10 +436,8 @@ describe("yield-history-cleanup", () => {
       targets: [{ stablecoinId: "unexpected", sourceKeys: [] }],
     })).toThrow(/targets do not match/);
 
-    const path = createTempDbPath();
-    tempPaths.push(path);
-    seedDb(path);
-    const withRows = createYieldHistoryCleanupArtifact(loadCleanupRowsFromSqlite(path), "ops");
+    const path = createSeededDb();
+    const withRows = cleanupArtifact(path);
     expect(() => parseYieldHistoryCleanupArtifact({
       ...withRows,
       hourlyRows: [{ ...withRows.hourlyRows[0]!, apy: Number.POSITIVE_INFINITY }, ...withRows.hourlyRows.slice(1)],

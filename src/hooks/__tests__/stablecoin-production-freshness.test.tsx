@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
+import { URL as NodeURL } from "node:url";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -15,19 +14,29 @@ import { DATA_HEALTH_PRESETS } from "@/lib/data-health-config";
 import { DISABLED_DETAIL_QUERY_CONTROLS } from "./use-stablecoin-detail-view-model.test-support";
 import { apiFetchWithMeta } from "@/lib/api";
 import { projectStablecoinLiveSummary } from "@shared/lib/stablecoin-live-summary";
-import { StablecoinDetailResponseSchema } from "@shared/types/supply";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import { StablecoinDetailResponseSchema, type StablecoinDetailResponse } from "@shared/types/supply";
 
-interface CapturedResponse {
-  body: unknown;
+interface CapturedResponse<Body = unknown> {
+  body: Body;
   headers: Record<string, string>;
   revalidatedHeaders?: Record<string, string>;
   capturedAtMs: number;
 }
+// The Node URL alias keeps Vitest's jsdom asset transform from rewriting the file URL.
 // Exact authenticated production responses captured on 2026-10-10, including
 // independent producer timestamps, edge Age/Date, and unmodified response bodies.
-const captured = JSON.parse(gunzipSync(readFileSync(
-  `${process.cwd()}/src/hooks/__tests__/fixtures/stablecoin-freshness-production.json.gz`,
-)).toString()) as Record<"stablecoins" | "detail" | "browser-detail" | "supply-history" | "peg-summary", CapturedResponse>;
+const { "browser-detail": { currentSupplyObservedAt, ...browserDetail }, ...responses } = readGzipJsonFixture<
+  Record<"stablecoins" | "supply-history" | "peg-summary", CapturedResponse> & {
+    detail: CapturedResponse<StablecoinDetailResponse & { currentSupplyObservedAt: number }>;
+    "browser-detail": Omit<CapturedResponse, "body"> & { currentSupplyObservedAt: number };
+  }
+>(new NodeURL("./fixtures/stablecoin-freshness-production.json.gz", import.meta.url));
+const captured = {
+  ...responses,
+  // Replacing the existing clock key preserves the serialized body order.
+  "browser-detail": { ...browserDetail, body: { ...responses.detail.body, currentSupplyObservedAt } },
+};
 
 function response(name: keyof typeof captured): Response {
   return Response.json(captured[name].body, { headers: captured[name].headers });

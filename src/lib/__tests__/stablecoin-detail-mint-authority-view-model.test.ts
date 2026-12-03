@@ -4,17 +4,34 @@ import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
 import type {
   MintAuthorityClientControlSummary,
   MintAuthorityClientSummary,
+  MintAuthorityCoverageSummary,
 } from "@shared/types/stablecoin-client-meta";
 import {
   buildMintAuthorityDetailViewModel,
   type MintAuthorityDetailControlViewModel,
 } from "../stablecoin-detail-mint-authority-view-model";
 import { buildStablecoinDetailClientCoin, type StablecoinDetailCoinMeta } from "../stablecoin-detail-client-coin";
-import { makePublishedIssuanceSummary, makePublishedProcessDiagnostic } from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
+import {
+  makePublishedIssuanceSummary,
+  makePublishedProcessDiagnostic,
+} from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
 import type { V1005ProcessDiagnostic } from "@shared/types/safety-score-v9-facts";
 import { SafetyScoreV9IssuanceSummarySchema } from "@shared/types/safety-score-v9-public-breakdowns";
-
 import { MAX_MINT_AUTHORITY_DETAIL_CONTROLS } from "../stablecoin-detail-mint-authority-client";
+import type { MintAuthorityProcessDiagnosticViewModel } from "../stablecoin-detail-mint-authority-view-model";
+import {
+  groupMintIssuanceDiagnostics,
+  humanizeDiagnosticField,
+} from "../mint-issuance-diagnostics";
+import {
+  buildMintAuthorityVerdict,
+  describeMintGateControls,
+  formatMintTimelockDelay,
+  type MintAuthorityVerdictControl,
+  type MintAuthorityVerdictInput,
+} from "../mint-authority-verdict";
+import { resolveMintAuthorityStatus, resolveMintAuthorityScoreDisplay } from "../mint-authority-display";
+
 function makeMintAuthorityCoin(
   summary: MintAuthorityClientSummary,
   overrides: Partial<StablecoinDetailCoinMeta> = {},
@@ -481,5 +498,224 @@ describe("published operational-governance detail", () => {
     expect(view.processMetrics.some((metric) => /\b(24|6|10)\b/.test(metric.value))).toBe(false);
     // The governance measurements themselves stay, unproved rather than zero.
     expect(view.processMetrics).toContainEqual({ label: "Actual governed-path delay", value: "Unproved" });
+  });
+});
+
+const GOVERNOR_REF = `ethereum:0x${"a".repeat(40)}`;
+const MINTER_REF = `ethereum:0x${"b".repeat(40)}`;
+
+function diagnostic(
+  row: Pick<V1005ProcessDiagnostic, "code" | "gate" | "field"> & Partial<V1005ProcessDiagnostic>,
+  statusLabel: MintAuthorityProcessDiagnosticViewModel["statusLabel"],
+  overrides: Parameters<typeof makePublishedProcessDiagnostic>[1] = {},
+): MintAuthorityProcessDiagnosticViewModel {
+  const published = makePublishedProcessDiagnostic({
+    controlRef: GOVERNOR_REF, pathId: null, classId: null, memberRef: null, evidenceRefIds: [], ...row,
+  }, overrides);
+  return {
+    ...published,
+    key: JSON.stringify([published.gate, published.code, published.classId, published.field]),
+    statusLabel,
+  };
+}
+
+/** GHO-shaped input: one reason split across per-route field paths. */
+const PER_ROUTE_CENSUS = [1, 2, 3, 4, 5].map((route) => diagnostic({
+  code: "voting-census-unreconciled", gate: "D32", field: `routes.aave-l1-unopposed-${route}.controllerPowers`,
+}, "Missing evidence"));
+
+describe("groupMintIssuanceDiagnostics", () => {
+  it("collapses groups that share a status and reason into one counted row", () => {
+    const view = groupMintIssuanceDiagnostics(PER_ROUTE_CENSUS);
+
+    expect(view.groups).toHaveLength(1);
+    expect(view.groups[0]).toMatchObject({ count: 5, controlCount: 1, processLevel: false });
+    // The per-route paths differ only by evaluator id, so they merge into one field row.
+    expect(view.groups[0]!.fields).toEqual([{ label: expect.any(String), count: 5 }]);
+  });
+
+  it("conserves the published finding total and orders failures before missing proof", () => {
+    const failed = diagnostic({ code: "governor-not-governance", gate: "shared", field: "authorityGraph.governorNodeId",
+      controlRef: null }, "Failed gate");
+    const reach = diagnostic({ code: "economic-reach-unclosed", gate: "shared", field: "executionScope" },
+      "Missing evidence", { count: 10 });
+    const input = [...PER_ROUTE_CENSUS, reach, failed];
+    const view = groupMintIssuanceDiagnostics(input);
+
+    expect(view.total).toBe(input.reduce((sum, row) => sum + row.count, 0));
+    expect(view.groups.map((group) => group.status)).toEqual(["Failed gate", "Missing evidence", "Missing evidence"]);
+    expect(view.groups[0]!.processLevel).toBe(true);
+    expect(view.statusCounts).toEqual([
+      { status: "Failed gate", count: 1 },
+      { status: "Missing evidence", count: 15 },
+    ]);
+  });
+
+  it("keeps one reason split by status apart", () => {
+    const missing = diagnostic({ code: "runtime-unmatched", gate: "shared", field: "runtimeHash" }, "Missing evidence");
+    const note = { ...missing, key: "note", statusLabel: "Analytical note" as const };
+    expect(groupMintIssuanceDiagnostics([missing, note]).groups).toHaveLength(2);
+  });
+
+  it("counts duplicate published groups once", () => {
+    const row = PER_ROUTE_CENSUS[0]!;
+    expect(groupMintIssuanceDiagnostics([row, row]).total).toBe(row.count);
+  });
+
+  it("names the rendered controls a finding touches and counts the rest", () => {
+    const shared = diagnostic({ code: "authority-state-mismatch", gate: "shared", field: "authorityBinding" },
+      "Missing evidence", { count: 3, controlRefs: [GOVERNOR_REF, MINTER_REF, `ethereum:0x${"c".repeat(40)}`] });
+    const view = groupMintIssuanceDiagnostics([shared], [
+      { label: "Governor", processDiagnostics: [shared] },
+      { label: "Unrelated", processDiagnostics: [] },
+    ]);
+
+    expect(view.groups[0]).toMatchObject({ controlCount: 3, controlLabels: ["Governor"] });
+  });
+
+  it("keeps evidence and class facts as counts, never as ids", () => {
+    const certificate = diagnostic({ code: "process-certificate-unavailable", gate: "H0", field: "issuanceProcess.coverage",
+      classId: "keeper-class", evidenceRefIds: ["e1", "e10", "e100", "e2"] }, "Missing evidence");
+    const [group] = groupMintIssuanceDiagnostics([certificate]).groups;
+
+    expect(group).toMatchObject({ classCount: 1, evidenceRefCount: 4 });
+    expect(JSON.stringify(group)).not.toMatch(/\be\d+\b|keeper-class|\bH0\b/);
+  });
+});
+
+describe("diagnostic reader labels", () => {
+  it.each([
+    "routes.aave-l1-unopposed-3.controllerPowers",
+    "authorityGraph.nodes.gho-control-0cb7c2a2.proofRef",
+    "censuses.gho-token-local-facilitators.members",
+    "authorityGraph.edges.g121",
+    "routes.public-minority-delegated-0x51bf5e119031578474f0bdcf4309054c3fed1733.minorityProtection",
+    "controllers.convex-pooled-votes.otherHoldersPowerRaw",
+  ])("drops evaluator ids from %s", (field) => {
+    const label = humanizeDiagnosticField(field);
+    expect(label).not.toBeNull();
+    expect(label).not.toMatch(/[.\-]|0x|\d/);
+  });
+
+});
+
+function control(overrides: Partial<MintAuthorityVerdictControl>): MintAuthorityVerdictControl {
+  return { authorityType: "contract", directMintAbility: "direct", ...overrides };
+}
+
+const BASE: MintAuthorityVerdictInput = {
+  symbol: "XUSD",
+  bandLabel: "Managed",
+  mintPath: "issuer-direct-mint",
+  authorityPosture: "unbounded-reconciled",
+  controls: [],
+  controlsTruncated: false,
+  parentSymbol: null,
+};
+
+describe("formatMintTimelockDelay", () => {
+  it.each<{ seconds: number | null; expected: string | null }>([
+    { seconds: 86400, expected: "1d" },
+    { seconds: 172800, expected: "2d" },
+    { seconds: 3600 * 49, expected: "49h" },
+    { seconds: 1800, expected: "30m" },
+    { seconds: 0, expected: null },
+    { seconds: null, expected: null },
+  ])("formats $seconds seconds as $expected", ({ seconds, expected }) => {
+    expect(formatMintTimelockDelay(seconds)).toBe(expected);
+  });
+});
+
+describe("describeMintGateControls", () => {
+  it("names the two strongest mint-gate groups and skips upgrade or parameter-only powers", () => {
+    expect(describeMintGateControls([
+      control({ authorityType: "contract", directMintAbility: "cap-limited" }),
+      control({ authorityType: "issuer-backend", directMintAbility: "cap-limited" }),
+      control({ authorityType: "safe", directMintAbility: "can-authorize", threshold: 5, signerCount: 10 }),
+      control({ authorityType: "timelock", directMintAbility: "can-authorize", timelockDelaySec: 86400 }),
+      control({ authorityType: "eoa", directMintAbility: "upgrade-only" }),
+    ], false)).toBe("a 5/10 Safe and a 1d timelock");
+  });
+
+  it("counts groups, keeps a shared threshold, and picks the right article", () => {
+    expect(describeMintGateControls([
+      control({ authorityType: "multisig", threshold: 3, signerCount: 6 }),
+      control({ authorityType: "multisig", threshold: 2, signerCount: 3 }),
+    ], false)).toBe("two multisigs");
+    expect(describeMintGateControls([
+      control({ authorityType: "multisig", threshold: 3, signerCount: 6 }),
+      control({ authorityType: "multisig", threshold: 3, signerCount: 6 }),
+    ], false)).toBe("two 3/6 multisigs");
+    expect(describeMintGateControls([
+      control({ authorityType: "multisig", threshold: 8, signerCount: 12 }),
+      control({ authorityType: "eoa", directMintAbility: "can-authorize" }),
+    ], false)).toBe("an 8/12 multisig and an EOA");
+  });
+
+  it("does not name a count the bounded census cannot prove", () => {
+    expect(describeMintGateControls([control({}), control({})], true)).toBe("multiple contracts");
+  });
+
+  it("returns null when no control gates minting", () => {
+    expect(describeMintGateControls([control({ directMintAbility: "parameter-only" })], false)).toBeNull();
+  });
+});
+
+describe("buildMintAuthorityVerdict", () => {
+  it("retains reviewed path and posture without an unrated verdict when publication is unavailable", () => {
+    expect(buildMintAuthorityVerdict({
+      ...BASE, bandLabel: null, scoreUnavailable: true,
+    })).toBe("The issuer mints XUSD directly; supply is unbounded but reconciled or supervised.");
+  });
+
+
+  it("states inheritance for wrappers and omits the control clause where it does not describe minting", () => {
+    expect(buildMintAuthorityVerdict({
+      ...BASE,
+      symbol: "sXUSD",
+      bandLabel: "Hardened",
+      mintPath: "wrapped-or-variant-inherited",
+      authorityPosture: "none-resolved-mint",
+      controls: [control({})],
+      parentSymbol: "XUSD",
+    })).toBe("Hardened — sXUSD wraps XUSD and inherits its mint risk; no local privileged mint path was found.");
+    expect(buildMintAuthorityVerdict({
+      ...BASE,
+      bandLabel: null,
+      mintPath: "immutable-user-collateralized",
+      authorityPosture: "none-resolved",
+      controls: [control({})],
+    })).toBe("Not rated — users mint XUSD against collateral in immutable contracts; no privileged mint authority was found.");
+  });
+
+});
+
+function summary(overrides: Partial<MintAuthorityCoverageSummary> = {}): MintAuthorityCoverageSummary {
+  return {
+    mintPath: "permissioned-minter",
+    authorityPosture: "bounded-admin",
+    confidence: "verified",
+    ...overrides,
+  };
+}
+
+describe("resolveMintAuthorityStatus", () => {
+  it.each(["manual-review", "unknown"] as const)("keeps unresolved native issuance Unknown at %s confidence", (confidence) => {
+    const unresolved = summary({ mintPath: "unknown", authorityPosture: "unknown", confidence, controls: [] });
+    expect(resolveMintAuthorityStatus(unresolved)).toMatchObject({ label: "Unknown", available: false });
+    expect(resolveMintAuthorityStatus(unresolved).detail).not.toContain("Minting is user or protocol based");
+  });
+
+});
+
+describe("operationally governed mint display", () => {
+  it("shows the published55/59 Governed rung without describing immediate operation as delayed", () => {
+    for (const score of [55, 59]) {
+      const display = resolveMintAuthorityScoreDisplay({ score, posture: "unbounded-operationally-governed" });
+      expect(display).toMatchObject({ score, bandKey: "governed", bandLabel: "Governed" });
+      expect(display.detail).toContain("formula interest and activity-bound compensation can execute immediately");
+      expect(display.detail).toContain("Economically unbounded.");
+    }
+    expect(resolveMintAuthorityScoreDisplay({ score: null, posture: "unbounded-operationally-governed" }).scoreLabel).toBe("NR");
   });
 });

@@ -19,6 +19,17 @@ import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { evaluateV9ReserveExposures } from "@shared/lib/safety-score-v9/backing";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
+import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
+import { computeDexDeploymentSupplyCoverage } from "../report-cards-snapshot-inputs";
+import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
+import { V9AssetFactsV3Schema } from "@shared/types/safety-score-v9-facts";
+import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { buildRedemptionExitRouteObservation } from "../redemption-exit-route-observations";
+import { buildRoutes } from "../safety-score-v9/fact-set-exit";
+import { buildSupply } from "../safety-score-v9/fact-set-peg-supply";
+import { reserveBackedRedemptionRouteMaxAgeSec } from "../safety-score-v9/redemption-route-freshness";
+import { factBuilderContext } from "./safety-score-v9-fact-builders.test-support";
 
 const clock = Date.parse("2026-10-05T12:00:00Z") / 1000;
 const businessDayTerms: RedemptionBusinessDayTerms = {
@@ -276,5 +287,229 @@ describe("published exit terms reach consumer factor statuses", () => {
     const maximum = resolveReviewedRedemptionSettlementDelay(config.v9RouteReviewTerms, afterReview);
     expect(maximum).toBeDefined();
     expect(maximum!).toBeGreaterThan(5 * 86400);
+  });
+});
+
+const ethereum = { chain: "ethereum", address: "0x1111111111111111111111111111111111111111", decimals: 18 };
+const base = { chain: "base", address: "0x2222222222222222222222222222222222222222", decimals: 18 };
+const point = (current: number) => ({ current, circulatingPrevDay: current, circulatingPrevWeek: current, circulatingPrevMonth: current });
+
+describe("exhaustive DEX exit census admission", () => {
+  it.each(["partial", "omitted-deployment", "unavailable-aggregate", "legacy-subtotal", "overlapping-raw", "complete", "verified-zero-deployment", "stale-empty"] as const)(
+    "requires aggregate-reconciled deployment coverage before global empty exit: %s", (scenario) => {
+      const complete = scenario === "complete" || scenario === "verified-zero-deployment";
+      const chainCirculating = { ethereum: point(scenario === "partial" || scenario === "legacy-subtotal" ? 60 : scenario === "overlapping-raw" ? 120 : 100),
+        ...(scenario === "verified-zero-deployment" ? { base: point(0) } : {}) };
+      const draft = makeV9FixedInput({ aggregateCirculating: { peggedUSD: 100 }, chainSupplyByChain: chainCirculating,
+        dexOverrides: { exitRouteObservations: [], exitRouteObservationCoverage: {
+          status: "populated", capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
+          retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0,
+          scoreEligiblePoolCount: 0, unsupportedPoolCount: 0, evidenceCounts: {}, unsupportedReasons: {},
+        } } });
+      if (scenario === "unavailable-aggregate") draft.aggregateCirculatingById.alpha!.circulating = {};
+      if (scenario === "stale-empty") {
+        const updatedAt = draft.clockSec - 5_000;
+        draft.dexLiqMap.alpha!.updatedAt = updatedAt;
+        draft.dexGenerationId = `dex-liquidity-${updatedAt}`;
+        draft.inputFreshness.dexLiquidity = {
+          ...draft.inputFreshness.dexLiquidity, updatedAt, ageSeconds: draft.clockSec - updatedAt,
+        };
+      }
+      const coverage = computeDexDeploymentSupplyCoverage({
+        circulating: draft.aggregateCirculatingById.alpha!.circulating, chainCirculating,
+        contracts: scenario === "complete" || scenario === "stale-empty" || scenario === "unavailable-aggregate" ? [ethereum] : [ethereum, base],
+      }, [{ chain: ethereum.chain, contractAddress: ethereum.address, outcome: "verified_no_pools", observedAt: draft.clockSec }],
+      new Map(), { asOfSec: draft.clockSec, maxOutcomeAgeSec: 1800 });
+      if (coverage) draft.dexDeploymentSupplyCoverageById.alpha = coverage;
+      else delete draft.dexDeploymentSupplyCoverageById.alpha;
+      if (scenario === "partial") expect(coverage).toMatchObject({ totalSupplyUsd: 100, unknownSupplyUsd: 40,
+        verifiedNoPoolsSupplyRatio: 0.6, unknownChains: ["base"] });
+      if (scenario === "omitted-deployment") expect(coverage?.unknownChains).toEqual(["base"]);
+      if (scenario === "unavailable-aggregate" || scenario === "overlapping-raw") expect(coverage).toBeNull();
+      if (scenario === "legacy-subtotal") draft.dexDeploymentSupplyCoverageById.alpha = {
+        totalSupplyUsd: 60, verifiedNoPoolsSupplyUsd: 60, verifiedNoPoolsSupplyRatio: 1,
+        observedSupplyUsd: 0, observedSupplyRatio: 0, providerInaccessibleSupplyUsd: 0,
+        providerInaccessibleSupplyRatio: 0, unknownSupplyUsd: 0, unknownSupplyRatio: 0, unknownChains: [],
+      };
+      const fixed = rebuildFixed(draft);
+      const extension = makeV9Extension({ clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
+      extension.assets[0]!.routeReviews = [];
+      const result = buildSafetyScoreV9Candidate({ fixedInput: fixed, extension, publishedAtSec: fixed.clockSec });
+      expect(result.quarantines).toEqual([]);
+      const asset = result.compiledFacts.assets[0]!;
+      const card = result.candidate.cards[0]!;
+      expect(asset.exitStatus.observationState).toBe(complete ? "known" : scenario === "stale-empty" ? "stale" : "bounded-unknown");
+      if (complete) {
+        expect(card.pillars.exit.score).toBe(0);
+        expect(card.reasonCodes).toContain("no-viable-exit-path");
+      } else {
+        expect(card.reasonCodes).not.toContain("no-viable-exit-path");
+        expect(card.scoreTrace.adverseAttribution.items.some((item) => item.path.startsWith("pillar:exit"))).toBe(false);
+        if (scenario === "partial") {
+          expect(asset.exitCoverage).toMatchObject({ verifiedNoPoolsSupplyShare: 0.6 });
+          expect(card.pillars.exit.score).toBe(20);
+        } else {
+          expect(asset.exitCoverage).toBeUndefined();
+        }
+      }
+    },
+  );
+
+  it.each(["unknown", "provider-inaccessible", "stale"] as const)(
+    "retains the measured zero on 99.5% of supply with a dust %s deployment", (scenario) => {
+      const chainCirculating = { ethereum: point(99_500_000), base: point(500_000) };
+      const draft = makeV9FixedInput({ aggregateCirculating: { peggedUSD: 100_000_000 },
+        chainSupplyByChain: chainCirculating, dexOverrides: {
+          exitRouteObservations: [], exitRouteObservationCoverage: {
+            status: "unknown", capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
+            retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0,
+            scoreEligiblePoolCount: 0, unsupportedPoolCount: 0, evidenceCounts: {},
+            unsupportedReasons: { deploymentCensusUnsupportedMethod: 1 },
+          },
+        } });
+      const outcomes = [{ chain: ethereum.chain, contractAddress: ethereum.address,
+        outcome: "verified_no_pools" as const, observedAt: draft.clockSec }];
+      const coverage = computeDexDeploymentSupplyCoverage({
+        circulating: draft.aggregateCirculatingById.alpha!.circulating, chainCirculating, contracts: [ethereum, base],
+      }, outcomes, new Map(), { asOfSec: draft.clockSec, maxOutcomeAgeSec: 1800 })!;
+      if (scenario === "provider-inaccessible") {
+        coverage.providerInaccessibleSupplyUsd = coverage.unknownSupplyUsd;
+        coverage.providerInaccessibleSupplyRatio = coverage.unknownSupplyRatio;
+        coverage.unknownSupplyUsd = 0;
+        coverage.unknownSupplyRatio = 0;
+      }
+      draft.dexDeploymentSupplyCoverageById.alpha = coverage;
+      if (scenario === "stale") {
+        draft.dexLiqMap.alpha!.updatedAt = draft.clockSec - 5_000;
+        draft.dexGenerationId = `dex-liquidity-${draft.clockSec - 5_000}`;
+        draft.inputFreshness.dexLiquidity = { ...draft.inputFreshness.dexLiquidity,
+          updatedAt: draft.clockSec - 5_000, ageSeconds: 5_000 };
+      }
+      const fixed = rebuildFixed(draft);
+      const extension = makeV9Extension({ clockSec: fixed.clockSec, registryFingerprint: fixed.registryFingerprint });
+      extension.assets[0]!.routeReviews = [];
+      const result = buildSafetyScoreV9Candidate({ fixedInput: fixed, extension, publishedAtSec: fixed.clockSec });
+      expect(result.quarantines).toEqual([]);
+      const asset = result.compiledFacts.assets[0]!;
+      const card = result.candidate.cards[0]!;
+      if (scenario === "stale") {
+        expect(asset.exitCoverage).toBeUndefined();
+        expect(card.pillars.exit.score).toBe(50);
+      } else {
+        expect(asset.exitCoverage).toMatchObject({ verifiedNoPoolsSupplyShare: 0.995 });
+        expect(card.pillars.exit.score).toBe(0.25);
+        expect(V9AssetFactsV3Schema.safeParse(asset).success).toBe(true);
+        for (const invalidShare of [-0.001, 1.001, NaN]) {
+          expect(V9AssetFactsV3Schema.safeParse({ ...asset,
+            exitCoverage: { ...asset.exitCoverage, verifiedNoPoolsSupplyShare: invalidShare },
+          }).success).toBe(false);
+        }
+        expect(V9AssetFactsV3Schema.safeParse({ ...asset, exitCoverage: {
+          ...asset.exitCoverage, evidenceRefIds: ["nonexistent-census"],
+        } }).success).toBe(false);
+      }
+    },
+  );
+});
+
+const reserveBackedAssetId = "usdf-falcon";
+const sourceTimestamp = 1791538382;
+const fetchedAt = 1791663137;
+const runClockSec = 1791663719;
+const producerBudgetSec = 8 * 3600;
+
+function routeFreshnessFixture(clockSec = 1791672421) {
+  const row = makeSupplyFullRedemption({
+    stablecoinId: reserveBackedAssetId, routeFamily: "queue-redeem", sourceMode: "dynamic",
+    settlementModel: "queued", accessModel: "whitelisted-onchain", outputAssetType: "stable-basket",
+    capacityKind: "live-queue", freshnessKind: "verified-source-timestamp", sourceTimestamp,
+    capacityConfidence: "live-proxy", feeBps: 0, updatedAt: runClockSec,
+    capacityProfile: { scoringUsd: 10_000_000, scoringHorizon: "queued", capacityProfileConfidence: "live-proxy", modeledExitSizeUsd: 1_000_000 },
+    reserveInput: {
+      generationId: "reserve:fixture", contentSha256: "a".repeat(64), stablecoinId: reserveBackedAssetId,
+      attemptId: "falcon:fixture", configFingerprint: computeLiveReserveConfigFingerprint(WORKER_TRACKED_META_BY_ID.get(reserveBackedAssetId)!.liveReservesConfig!),
+      freshness: {
+        stale: false, staleReasons: [], assessedAt: runClockSec, fetchedAt, attemptId: "falcon:fixture",
+        fetchAgeSec: runClockSec - fetchedAt, fetchBudgetSec: 172800, freshnessMode: "verified",
+        sourceFreshnessInvalid: false, sourceTimestamp, sourceAgeSec: runClockSec - sourceTimestamp,
+        sourceAgeBudgetSec: 259200, sourceAgeBudgetCap: "adapter",
+      },
+    },
+  });
+  const observation = buildRedemptionExitRouteObservation({
+    stablecoinId: reserveBackedAssetId, config: getRedemptionBackstopConfig(reserveBackedAssetId)!, capacityProfile: row.capacityProfile,
+    scoringCapacityUsd: 10_000_000, supplyUsd: 100_000_000, routeStatus: "open", resolutionState: "resolved",
+    sourceMode: "dynamic", capacityConfidence: "live-proxy", capacityKind: "live-queue",
+    freshnessKind: "verified-source-timestamp", evidenceObservedAt: sourceTimestamp,
+    resolvedFeeBps: 0, settlementDelaySec: 7 * 86400, now: runClockSec,
+  })!;
+  row.capacityProfile!.exitRouteObservations = [observation];
+  const draft = makeV9FixedInput({ assetId: reserveBackedAssetId, clockSec });
+  draft.redemptionBackstopMap = { [reserveBackedAssetId]: row };
+  draft.redemptionStale = false;
+  draft.redemptionGenerationId = "redemption:clock-fixture";
+  draft.inputFreshness.redemptionBackstops = { updatedAt: runClockSec, ageSeconds: clockSec - runClockSec, stale: false };
+  const fixed = rebuildFixed(draft);
+  const extension = makeV9Extension({ assetId: reserveBackedAssetId, clockSec, registryFingerprint: fixed.registryFingerprint });
+  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, reserveBackedAssetId);
+  extension.routeFreshness.redemptionMaxAgeSec = producerBudgetSec;
+  return { row, observation, fixed, extension };
+}
+
+describe("reserve-backed redemption route clock admission", () => {
+  it("keeps a current consumed disclosure without mistaking its date for the redemption cron clock", () => {
+    const { fixed, extension, observation } = routeFreshnessFixture();
+    const context = factBuilderContext(fixed, extension);
+    const route = buildRoutes(context, buildSupply(context)).exitRoutes.find((candidate) => candidate.lane === "redemption")!;
+    expect(route.status.observationState).toBe("known");
+    expect(route.status.gapIds).toEqual([]);
+    expect(context.evidence.get(route.status.evidenceRefIds[0]!)?.observedAtSec).toBe(sourceTimestamp);
+    expect(observation.observedAt).toBe(sourceTimestamp);
+    // This fix does not turn the seven-day queue into an atomic exit.
+    expect(observation.scoreEligible).toBe(false);
+    expect(observation.settlementHorizonSec).toBe(7 * 86400);
+  });
+
+  it("expires at the original redemption-run budget, including its exact boundary", () => {
+    const { observation, row } = routeFreshnessFixture();
+    const budget = reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec);
+    expect(sourceTimestamp + budget).toBe(runClockSec + producerBudgetSec);
+    for (const offset of [0, 1]) {
+      const { fixed, extension } = routeFreshnessFixture(runClockSec + producerBudgetSec + offset);
+      const context = factBuilderContext(fixed, extension);
+      const route = buildRoutes(context, buildSupply(context)).exitRoutes.find((candidate) => candidate.lane === "redemption")!;
+      expect(route.status.observationState).toBe(offset === 0 ? "known" : "stale");
+    }
+  });
+
+  it("carries an admitted disclosure through the run budget but never past it (10.26)", () => {
+    const { observation, row } = routeFreshnessFixture();
+    // The source budget lapses one second after the run admitted it; the
+    // disclosure is carried until the run's own budget, not one second.
+    row.updatedAt = sourceTimestamp + 259200 - 1;
+    row.reserveInput!.freshness.assessedAt = row.updatedAt;
+    row.reserveInput!.freshness.fetchedAt = row.updatedAt;
+    expect(sourceTimestamp + reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec))
+      .toBe(row.updatedAt + producerBudgetSec);
+    // A run assessed after either budget lapsed cannot admit or renew it.
+    row.updatedAt = sourceTimestamp + 259200 + 1;
+    row.reserveInput!.freshness.assessedAt = row.updatedAt;
+    row.reserveInput!.freshness.fetchedAt = row.updatedAt;
+    expect(reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec)).toBe(0);
+    row.updatedAt = sourceTimestamp + 172800 + 1;
+    row.reserveInput!.freshness.assessedAt = row.updatedAt;
+    row.reserveInput!.freshness.fetchedAt = sourceTimestamp;
+    expect(reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec)).toBe(0);
+  });
+
+  it("rejects mismatched source bindings and does not widen retained or unverified evidence", () => {
+    const { observation, row } = routeFreshnessFixture();
+    row.reserveInput!.freshness.sourceTimestamp = sourceTimestamp + 1;
+    expect(reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec)).toBe(0);
+    row.reserveInput!.freshness.sourceTimestamp = sourceTimestamp;
+    row.reserveInput!.freshness.freshnessMode = "unverified";
+    expect(reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec)).toBe(0);
+    delete row.reserveInput;
+    expect(reserveBackedRedemptionRouteMaxAgeSec(observation, row, producerBudgetSec)).toBe(producerBudgetSec);
   });
 });

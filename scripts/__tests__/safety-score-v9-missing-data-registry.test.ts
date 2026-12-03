@@ -45,18 +45,15 @@ import {
 } from "../lib/safety-score-v9-missing-data-work-types";
 
 type TestFacts = ReturnType<typeof compileNativeV3FactSet>;
-const singleRated = (): SafetyScoreV9CurrentResponse["completeness"] => ({
-  expectedCount: 1, ratedCount: 1, notRatedCount: 0, notRatedIds: [], pipelineGapCount: 0, pipelineGapIds: [],
-});
 function candidateFixture(
   facts: TestFacts,
-  policy: ReturnType<typeof loadV9MethodologyPolicy>,
   cards: SafetyScoreV9CurrentCard[],
   overrides: {
     schemaVersion?: 7 | 8;
     completeness?: SafetyScoreV9CurrentResponse["completeness"];
     openEvidence?: SafetyScoreV9CurrentResponse["openEvidence"];
   } = {},
+  policy = loadV9MethodologyPolicy(policyAsset, facts.asOfSec),
 ) {
   return {
     model: "v9-critical-path", schemaVersion: 7, lifecycle: "active", candidateId: "safety-score-v9:fixture",
@@ -64,11 +61,38 @@ function candidateFixture(
     baseInputGenerationId: facts.baseInputGenerationId, factSetDigest: facts.v9FactSetDigest,
     resultDigest: "b".repeat(64), policy: { id: policy.policy.policyId, semanticDigest: policy.semanticDigest },
     evaluationBuildDigest: "c".repeat(64), sourceGenerations: { fixture: "fixture:g1" },
-    asOfSec: facts.asOfSec, publishedAtSec: facts.asOfSec, completeness: singleRated(), foreignCauseGaps: [], cards,
+    asOfSec: facts.asOfSec, publishedAtSec: facts.asOfSec, foreignCauseGaps: [], cards,
+    completeness: {
+      expectedCount: 1, ratedCount: 1, notRatedCount: 0, notRatedIds: [], pipelineGapCount: 0, pipelineGapIds: [],
+    },
     ...overrides,
   };
 }
 const catalogEntry = (id: string) => ({ id, file: `shared/data/stablecoins/coins/${id}.json`, coin: makeCoin(id) });
+
+function evaluatedAsset(
+  assetId: string,
+  exitReasons: Array<{ code: string; path: string; cause: "U"; causeGapIds: string[]; sourceGapId?: string; message: string }> = [],
+  routes: Array<{ routeKey: string; included: boolean; scoringDisposition: string }> = [],
+) {
+  return {
+    assetId,
+    scoreInput: { pillars: { backing: { reasons: [] }, exit: { reasons: exitReasons }, control: { reasons: [] } } },
+    exit: { routes },
+  };
+}
+
+function registryInput(
+  compiledFacts: TestFacts,
+  candidate: ReturnType<typeof candidateFixture>,
+  assets = candidate.cards.map(({ id }) => evaluatedAsset(id)),
+) {
+  return {
+    replay: { pipeline: { compiledFacts, candidate, evaluatedSet: { assets } } },
+    policy: policyAsset,
+    catalogEntries: candidate.cards.map(({ id }) => catalogEntry(id)),
+  };
+}
 
 const SHARED_EXIT_MESSAGE = "Comparable exit route evidence is missing for the reviewed settlement window of this fixture.";
 
@@ -134,7 +158,6 @@ function generateExitProjectionFixture(
     activeAssetIds: [assetId],
     assets: [asset],
   });
-  const policy = loadV9MethodologyPolicy(policyAsset, compiledFacts.asOfSec);
   const pillars = makeReportCardsV9Pillars({ backing: 80, exit: 80, control: 80 });
   pillars.exit.reasons = reasonCodes.map((code) => ({
     code,
@@ -164,38 +187,21 @@ function generateExitProjectionFixture(
     }];
   });
 
-  return generateV9MissingDataRegistry({
-    replay: {
-      pipeline: {
-        compiledFacts,
-        candidate: candidateFixture(compiledFacts, policy, [card], {
-          schemaVersion: options.schemaVersion ?? 7,
-          ...(options.schemaVersion === 8 ? {
-            openEvidence: {
-              semantics: "open-question-v1",
-              totals: { questions: 0, open: 0, issuer: 0, documentation: 0, obligations: 0 },
-              owners: [],
-              reasons: [],
-              documentation: { questions: 0, datums: 0, facts: 0, reasons: [] },
-              issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
-              byCard: [],
-            },
-          } : {}),
-        }),
-        evaluatedSet: {
-          assets: [{
-            assetId,
-            scoreInput: {
-              pillars: { backing: { reasons: [] }, exit: { reasons: evaluatedReasons }, control: { reasons: [] } },
-            },
-            exit: { routes: [] },
-          }],
-        },
-      },
+  const candidate = candidateFixture(compiledFacts, [card], options.schemaVersion === 8 ? {
+    schemaVersion: 8,
+    openEvidence: {
+      semantics: "open-question-v1",
+      totals: { questions: 0, open: 0, issuer: 0, documentation: 0, obligations: 0 },
+      owners: [],
+      reasons: [],
+      documentation: { questions: 0, datums: 0, facts: 0, reasons: [] },
+      issuer: { questions: 0, assets: 0, oldestReviewedAtSec: null, newestReviewedAtSec: null },
+      byCard: [],
     },
-    policy: policyAsset,
-    catalogEntries: [catalogEntry(assetId)],
-  });
+  } : {});
+  return generateV9MissingDataRegistry(
+    registryInput(compiledFacts, candidate, [evaluatedAsset(assetId, evaluatedReasons)]),
+  );
 }
 
 /**
@@ -262,7 +268,6 @@ function generateCertifiedProjectionFixture() {
     gapIds: [gap.gapId],
   });
   const compiledFacts = compileV9FactSetV3(core);
-  const policy = loadV9MethodologyPolicy(policyAsset, compiledFacts.asOfSec);
   const pillars = makeReportCardsV9Pillars({ backing: 80, exit: 80, control: 80 });
   pillars.exit.reasons = [{
     code: "unproven-settlement-bound",
@@ -274,38 +279,17 @@ function generateCertifiedProjectionFixture() {
     pillars,
     reasonCodes: ["unproven-settlement-bound"],
   });
-  const registry = generateV9MissingDataRegistry({
-    replay: {
-      pipeline: {
-        compiledFacts,
-        candidate: candidateFixture(compiledFacts, policy, [card]),
-        evaluatedSet: {
-          assets: [{
-            assetId,
-            scoreInput: {
-              pillars: {
-                backing: { reasons: [] },
-                exit: {
-                  reasons: [{
-                    code: "unproven-settlement-bound",
-                    path: `exit:fixture-route:cause:${encodeURIComponent(gapId)}`,
-                    message: "Settlement bound evaluated fixture",
-                    cause: "U",
-                    causeGapIds: [gapId],
-                    sourceGapId: gapId,
-                  }],
-                },
-                control: { reasons: [] },
-              },
-            },
-            exit: { routes: [] },
-          }],
-        },
-      },
-    },
-    policy: policyAsset,
-    catalogEntries: [catalogEntry(assetId)],
-  });
+  const evaluated = evaluatedAsset(assetId, [{
+    code: "unproven-settlement-bound",
+    path: `exit:fixture-route:cause:${encodeURIComponent(gapId)}`,
+    message: "Settlement bound evaluated fixture",
+    cause: "U",
+    causeGapIds: [gapId],
+    sourceGapId: gapId,
+  }]);
+  const registry = generateV9MissingDataRegistry(
+    registryInput(compiledFacts, candidateFixture(compiledFacts, [card]), [evaluated]),
+  );
   return { registry, gapId, reviewedAtSec: Date.parse(reviewedAt) / 1_000 };
 }
 
@@ -355,24 +339,9 @@ function generateOptionalExitOutputFixture(route: { included: boolean; scoringDi
   const compiledFacts = compileNativeV3FactSet({
     ...coreFixture(), activeAssetIds: [assetId], assets: [asset],
   });
-  const policy = loadV9MethodologyPolicy(policyAsset, compiledFacts.asOfSec);
-  const registry = generateV9MissingDataRegistry({
-    replay: {
-      pipeline: {
-        compiledFacts,
-        candidate: candidateFixture(compiledFacts, policy, [makeReportCardsV9Card({ id: assetId })]),
-        evaluatedSet: {
-          assets: [{
-            assetId,
-            scoreInput: { pillars: { backing: { reasons: [] }, exit: { reasons: [] }, control: { reasons: [] } } },
-            exit: { routes: [{ routeKey: routeFact.routeKey, ...route }] },
-          }],
-        },
-      },
-    },
-    policy: policyAsset,
-    catalogEntries: [catalogEntry(assetId)],
-  });
+  const candidate = candidateFixture(compiledFacts, [makeReportCardsV9Card({ id: assetId })]);
+  const evaluated = evaluatedAsset(assetId, [], [{ routeKey: routeFact.routeKey, ...route }]);
+  const registry = generateV9MissingDataRegistry(registryInput(compiledFacts, candidate, [evaluated]));
   return { registry, gapId };
 }
 
@@ -415,24 +384,13 @@ describe("Safety Score v9 missing-data work routing", () => {
     const compiledFacts = compileNativeV3FactSet({
       ...coreFixture(), activeAssetIds: ids, assets: ids.map(id => minimalAsset(id)),
     });
-    const policy = loadV9MethodologyPolicy(policyAsset, compiledFacts.asOfSec);
     const completeness = {
       expectedCount: gapOnly ? 1 : 3, ratedCount: gapOnly ? 0 : 1, notRatedCount: gapOnly ? 0 : 1,
       notRatedIds: gapOnly ? [] : ["economic-nr"], pipelineGapCount: 1, pipelineGapIds: ["technical-gap"],
     };
-    const registry = generateV9MissingDataRegistry({
-      replay: { pipeline: { compiledFacts, candidate: candidateFixture(compiledFacts, policy, cards, { completeness }),
-        evaluatedSet: {
-          assets: ids.map(id => ({
-            assetId: id,
-            scoreInput: { pillars: { backing: { reasons: [] }, exit: { reasons: [] }, control: { reasons: [] } } },
-            exit: { routes: [] },
-          })),
-        },
-      } },
-      policy: policyAsset,
-      catalogEntries: ids.map(catalogEntry),
-    });
+    const registry = generateV9MissingDataRegistry(
+      registryInput(compiledFacts, candidateFixture(compiledFacts, cards, { completeness })),
+    );
     expect(registry.summary).toMatchObject({
       stablecoinCount: completeness.expectedCount, rateableStablecoinCount: completeness.ratedCount,
       notRatedStablecoinCount: completeness.notRatedCount, pipelineGapStablecoinCount: completeness.pipelineGapCount,
@@ -648,17 +606,9 @@ describe("Safety Score v9 missing-data work routing", () => {
     const compiledFacts = compileNativeV3FactSet({
       ...coreFixture(), asOfSec, compiledAtSec: asOfSec + 1, activeAssetIds: [assetId], assets: [asset],
     });
-    const makeReplay = (policy: ReturnType<typeof loadV9MethodologyPolicy>) => ({
-      replay: {
-        pipeline: {
-          compiledFacts,
-          candidate: candidateFixture(compiledFacts, policy, [makeReportCardsV9Card({ id: assetId })]),
-          evaluatedSet: { assets: [{ assetId, scoreInput: { pillars: { backing: { reasons: [] }, exit: { reasons: [] }, control: { reasons: [] } } }, exit: { routes: [] } }] },
-        },
-      },
-      policy: policyAsset,
-      catalogEntries: [catalogEntry(assetId)],
-    });
+    const card = makeReportCardsV9Card({ id: assetId });
+    const makeReplay = (policy: ReturnType<typeof loadV9MethodologyPolicy>) =>
+      registryInput(compiledFacts, candidateFixture(compiledFacts, [card], {}, policy));
 
     expect(generateV9MissingDataRegistry(makeReplay(clockPolicy)).snapshot.policyDigest).toBe(clockPolicy.semanticDigest);
     expect(() => generateV9MissingDataRegistry(makeReplay(defaultPolicy))).toThrow(
@@ -714,36 +664,16 @@ describe("Safety Score v9 documentation band", () => {
     });
     expect(questionKeyForEntry(documented)).toBe("root|control|control:issuer:demo");
 
-    // One documentation obligation plus an issuer (C) obligation: the question
-    // is issuer-owned, never documentation.
-    const mixedIssuer = documentationQuestionKeysByRoot(
-      [documented, controlQuestionEntry({
-        gapId: "root:gap:mint", cause: "C", factorKey: "reconciliation", documentation: null,
-      })],
-      (entry) => entry.documentation,
-    );
-    expect(mixedIssuer.get("root")).toBeUndefined();
-
-    // Same with an open (U) obligation.
-    const mixedOpen = documentationQuestionKeysByRoot(
-      [documented, controlQuestionEntry({
-        gapId: "root:gap:mint", cause: "U", factorKey: "supervision", documentation: null,
-      })],
-      (entry) => entry.documentation,
-    );
-    expect(mixedOpen.get("root")).toBeUndefined();
-
-    // Every obligation documentation-classed: exactly one question, however
-    // many datums (and however many factor keys) answer it.
-    const documentedOnly = documentationQuestionKeysByRoot(
-      [
+    const withSecondObligation = (cause: QuestionEntry["cause"], factorKey: string, documentation: V9EvidenceGapDocumentation | null) =>
+      documentationQuestionKeysByRoot([
         documented,
-        controlQuestionEntry({
-          gapId: "root:gap:mint", cause: "U", factorKey: "reconciliation", documentation: DOCUMENTATION,
-        }),
-      ],
-      (entry) => entry.documentation,
-    );
+        controlQuestionEntry({ gapId: "root:gap:mint", cause, factorKey, documentation }),
+      ], (entry) => entry.documentation);
+
+    expect(withSecondObligation("C", "reconciliation", null).get("root")).toBeUndefined();
+    expect(withSecondObligation("U", "supervision", null).get("root")).toBeUndefined();
+    // Two documented obligations with different factor keys still form one question.
+    const documentedOnly = withSecondObligation("U", "reconciliation", DOCUMENTATION);
     expect([...(documentedOnly.get("root") ?? [])]).toEqual(["root|control|control:issuer:demo"]);
   });
 

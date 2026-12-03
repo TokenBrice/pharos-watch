@@ -5,7 +5,6 @@ import { render, screen } from "@testing-library/react";
 
 import { DEWSBadge } from "@/components/dews/dews-badge";
 
-
 describe("DEWSBadge", () => {
   it("returns null for CALM band", () => {
     const { container } = render(<DEWSBadge score={10} band="CALM" />);
@@ -16,7 +15,6 @@ describe("DEWSBadge", () => {
     render(<DEWSBadge score={65} band="WARNING" />);
     expect(screen.getByText("Warning")).toBeTruthy();
   });
-
 
   it("sets tooltip with score info", () => {
     render(<DEWSBadge score={65} band="WARNING" />);
@@ -54,5 +52,4 @@ describe("DEWSBadge", () => {
     // Only velocity is available; supply should not be the top signal
     expect(el.getAttribute("title")).toContain("velocity");
   });
-
 });

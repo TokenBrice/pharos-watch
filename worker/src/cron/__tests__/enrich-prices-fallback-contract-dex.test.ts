@@ -28,32 +28,6 @@ const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
 describe("enrichMissingPrices", () => {
   afterEach(cleanupEnrichMissingPricesTest);
-  it("returns zero counts when no assets are missing prices", async () => {
-    const assets: PeggedAsset[] = [
-      makePeggedAsset({ price: 1.0 }),
-      makePeggedAsset({ id: "usdc-circle", name: "USD Coin", symbol: "USDC", price: 0.999 }),
-    ];
-    const progress: string[] = [];
-
-    const stats = await enrichMissingPrices(
-      assets,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      (snapshot) => {
-        progress.push(snapshot.phase);
-      },
-    );
-
-    expect(stats.totalMissing).toBe(0);
-    expect(stats.pass1).toBe(0);
-    expect(stats.passDex).toBe(0);
-    expect(stats.finalMissing).toBe(0);
-    expect(progress).toEqual(["start", "complete"]);
-  });
-
   it("continues when the FX-rate cache cannot be read", async () => {
     mockFetch([]);
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);

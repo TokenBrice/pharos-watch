@@ -1,5 +1,12 @@
-import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { ESLint, RuleTester } from "eslint";
+import { describe, expect, it, afterAll, afterEach } from "vitest";
+import tsParser from "@typescript-eslint/parser";
+import { mkdtempSync, rmSync, symlinkSync, mkdirSync, writeFileSync, globSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve, matchesGlob } from "node:path";
+import eslintConfig from "../../eslint.config.mjs";
+import { execFileSync, spawnSync } from "node:child_process";
+import { readTypedLintPatterns } from "../ci/run-changed-eslint.ts";
 
 const eslint = new ESLint({ cache: false, cwd: process.cwd(), overrideConfigFile: "eslint.config.mjs" });
 // DependencyAudit-1 regression: fs-filename is intentionally off globally;
@@ -224,5 +231,223 @@ describe("ESLint config ratchets", () => {
   it.each(styleProbes)("$rule rejects $name", async ({ rule, source, count, filePath }) => {
     const [result] = await eslint.lintText(source, { filePath });
     expect(result.messages.filter((message) => message.ruleId === rule)).toHaveLength(count);
+  });
+});
+
+RuleTester.describe = describe;
+RuleTester.it = it;
+const plugin = eslintConfig.find((config) => config.plugins?.pharos)?.plugins?.pharos;
+const rule = plugin?.rules?.["contracts-imports"];
+if (!rule) throw new Error("ESLint configuration must register pharos/contracts-imports");
+const tester = new RuleTester({ languageOptions: { parser: tsParser } });
+const consumer = resolve("src/consumer.ts");
+const contract = resolve("shared/contracts/value.ts");
+const fixtureRoot = mkdtempSync(join(tmpdir(), "pharos-eslint-contracts-"));
+const contractsLink = join(fixtureRoot, "wire-contracts");
+symlinkSync(resolve("shared/contracts"), contractsLink, "dir");
+afterAll(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+
+tester.run("pharos/contracts-imports", rule, {
+  valid: [
+    ...["api-meta", "api-keys", "request-source"].flatMap((subpath) => [
+      { code: `import { Value } from "@pharos/contracts/${subpath}";`, filename: consumer },
+      { code: `import type { Value } from "@pharos/contracts/${subpath}";`, filename: consumer },
+      { code: `export { Value } from "@pharos/contracts/${subpath}";`, filename: resolve("scripts/consumer.ts") },
+      { code: `const value = import("@pharos/contracts/${subpath}");`, filename: resolve("worker/src/consumer.ts") },
+      { code: `const value = require("@pharos/contracts/${subpath}");`, filename: resolve("functions/consumer.ts") },
+      { code: `import Value = require("@pharos/contracts/${subpath}");`, filename: consumer },
+      { code: `type Value = import("@pharos/contracts/${subpath}").Value;`, filename: consumer },
+    ]),
+    { code: 'import { z } from "zod";', filename: contract },
+    { code: 'import { Value } from "./api-keys";', filename: contract },
+    { code: 'export { Value } from "./api-meta";', filename: contract },
+    { code: 'const value = import(`./api-meta`);', filename: contract },
+    { code: 'const value = require("./api-meta");', filename: contract },
+    { code: 'import { Value } from "../api-meta";', filename: resolve("shared/contracts/internal/value.ts") },
+    { code: 'import { Value } from "../contracts-other/value";', filename: consumer },
+    { code: 'import { describe } from "vitest"; import { Value } from "@pharos/contracts/api-meta";', filename: resolve("shared/contracts/__tests__/public-api.test.ts") },
+  ],
+  invalid: [
+    ...[
+      "@pharos/contracts",
+      "@pharos/contracts/private",
+      "@pharos/contracts/api-meta/private",
+      "@pharos/contracts/api-meta.ts",
+      "@pharos/contracts/package.json",
+      "@shared/contracts",
+      "@shared/contracts/api-meta",
+      "@shared/types/../contracts/api-meta",
+      "../shared/contracts/api-meta",
+      "shared/contracts/api-meta",
+      resolve("shared/contracts/api-meta.ts"),
+      new URL("../../shared/contracts/api-meta.ts", import.meta.url).href,
+    ].flatMap((specifier) => [
+      `import type { Value } from ${JSON.stringify(specifier)};`,
+      `export { Value } from ${JSON.stringify(specifier)};`,
+      `export * from ${JSON.stringify(specifier)};`,
+      `const value = import(${JSON.stringify(specifier)});`,
+      `const value = require(${JSON.stringify(specifier)});`,
+      `import Value = require(${JSON.stringify(specifier)});`,
+      `type Value = import(${JSON.stringify(specifier)}).Value;`,
+    ]).map((code) => ({ code, filename: consumer, errors: [{ messageId: "public" }] })),
+    ...["src/consumer.ts", "worker/src/consumer.ts", "functions/consumer.ts"].flatMap((filename) =>
+      ["api-meta.ts", "api-meta", "private/missing.ts"].flatMap((subpath) => {
+        const specifier = `${filename.startsWith("worker/") ? "../../" : "../"}node_modules/@pharos/contracts/${subpath}`;
+        return [
+          `import { Value } from ${JSON.stringify(specifier)};`,
+          `export * from ${JSON.stringify(specifier)};`,
+          `const value = import(${JSON.stringify(specifier)});`,
+          `const value = require(${JSON.stringify(specifier)});`,
+          `import Value = require(${JSON.stringify(specifier)});`,
+        ].map((code) => ({ code, filename: resolve(filename), errors: [{ messageId: "public" }] }));
+      })),
+    ...["api-meta.ts", "api-meta", "private/missing.ts"].map((subpath) => ({
+      code: `import { Value } from ${JSON.stringify(join(contractsLink, subpath))};`,
+      filename: consumer,
+      errors: [{ messageId: "public" }],
+    })),
+    { code: 'const value = import(`@shared/contracts/api-meta`);', filename: consumer, errors: [{ messageId: "public" }] },
+    {
+      code: 'import { Value } from "../../node_modules/@pharos/contracts/api-meta.ts";',
+      filename: contract,
+      errors: [{ messageId: "dependency" }],
+    },
+    { code: 'const value = require(`@pharos/contracts/private`);', filename: consumer, errors: [{ messageId: "public" }] },
+    ...[
+      "../lib/value", "../types/value", "../data/value", "../../src/value", "../../worker/src/value",
+      "@shared/lib/value", "@pharos/contracts/api-meta", "zod/v4", "node:fs", "react",
+    ].flatMap((specifier) => [
+      `import { Value } from ${JSON.stringify(specifier)};`,
+      `export * from ${JSON.stringify(specifier)};`,
+      `const value = import(${JSON.stringify(specifier)});`,
+      `const value = require(${JSON.stringify(specifier)});`,
+    ]).map((code) => ({ code, filename: contract, errors: [{ messageId: "dependency" }] })),
+    ...[
+      "const value = import(path);",
+      "const value = import(`./${name}`);",
+      "const value = require(path);",
+      "const value = require(`./${name}`);",
+    ].map((code) => ({ code, filename: contract, errors: [{ messageId: "dynamic" }] })),
+  ],
+});
+
+const sharedTypesRule = plugin?.rules?.["shared-types-imports"];
+if (!sharedTypesRule) throw new Error("ESLint configuration must register pharos/shared-types-imports");
+const sharedTypesFilename = resolve("shared/types/value.ts");
+
+tester.run("pharos/shared-types-imports", sharedTypesRule, {
+  valid: [
+    { code: 'import { StablecoinListResponseSchema } from "@shared/types/core";', filename: resolve("src/allowed.ts") },
+    { code: 'import type { Value } from "@shared/lib/value";', filename: resolve("shared/types/__tests__/value.ts") },
+    { code: 'import type { Value } from "../lib/value";', filename: resolve("shared/types/value.test.ts") },
+    { code: 'import type { Value } from "./value";', filename: sharedTypesFilename },
+    { code: 'import type { Value } from "../../lib-other/value";', filename: sharedTypesFilename },
+    { code: 'import { z } from "zod";', filename: resolve("shared/contracts/api-meta.ts") },
+    { code: 'import { Value } from "./api-keys";', filename: resolve("shared/contracts/request-source.ts") },
+  ],
+  invalid: [
+    ...[
+      'import { StablecoinListResponseSchema, type StablecoinData } from "@shared/types";',
+      'import type { StablecoinData } from "@shared/types";',
+      'export * from "@shared/types";',
+    ].map((code) => ({ code, filename: resolve("src/rejected.ts"), errors: [{ messageId: "broad" }] })),
+    ...[
+      'import type { PricingSourceKey } from "../lib/pricing-source-registry";',
+      'import type { Value } from "@shared/lib/value";',
+      'import { Value } from "@shared/lib";',
+      'export { Value } from "@shared/lib/value";',
+      'export type { Value } from "../lib/value";',
+      'export * from "../lib/value";',
+    ].map((code) => ({ code, filename: sharedTypesFilename, errors: [{ messageId: "dependency" }] })),
+    ...[
+      'import type { Value } from "../lib/value";',
+      'export { Value } from "@shared/lib/value";',
+      'export * from "../lib/value";',
+    ].map((code) => ({ code, filename: resolve("shared/contracts/api-meta.ts"), errors: [{ messageId: "dependency" }] })),
+  ],
+});
+
+const root = resolve(".");
+const temporary: string[] = [];
+
+function fixture() {
+  const cwd = mkdtempSync(join(tmpdir(), "pharos-lint-selection-"));
+  temporary.push(cwd);
+  const git = (...args: string[]) => execFileSync("git", args, { cwd, encoding: "utf8" });
+  git("init", "-q");
+  git("config", "user.email", "fixture@example.invalid");
+  git("config", "user.name", "Fixture");
+  writeFileSync(join(cwd, ".gitignore"), "node_modules\n.cache\n");
+  const config = (files: string) => `export default [{ files: ["${files}"], rules: { "no-debugger": "error" } }];\n`;
+  writeFileSync(join(cwd, "eslint.config.mjs"), config("**/*.js"));
+  writeFileSync(join(cwd, "unchanged invalid.js"), "debugger;\n");
+  writeFileSync(join(cwd, "good.js"), "export const good = true;\n");
+  writeFileSync(join(cwd, "eslint.typed.config.mjs"), config("**/*.ts"));
+  mkdirSync(join(cwd, "shared/lib"), { recursive: true });
+  writeFileSync(join(cwd, "shared/lib/bad.ts"), "debugger;\n");
+  writeFileSync(join(cwd, "bad.ts"), "debugger;\n");
+  git("add", ".");
+  git("commit", "-qm", "baseline");
+  const base = git("rev-parse", "HEAD").trim();
+  symlinkSync(join(root, "node_modules"), join(cwd, "node_modules"), "dir");
+  const run = (args: string[] = [], extraEnv: Record<string, string> = {}) => spawnSync(process.execPath, [
+    "--import", join(root, "node_modules/tsx/dist/loader.mjs"),
+    join(root, "scripts/ci/run-changed-eslint.ts"), ...args,
+  ], { cwd, encoding: "utf8", env: { ...process.env, PR_BASE_SHA: "", PR_HEAD_SHA: "", GITHUB_BASE_SHA: "", GITHUB_HEAD_SHA: "", ...extraEnv } });
+  return { cwd, git, base, run };
+}
+
+describe("lint:changed CLI selection", () => {
+  afterEach(() => { for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true }); });
+
+  it("lints explicit unchanged paths with whitespace despite an empty PR range", () => {
+    const { run, base } = fixture();
+    const result = run(["--file", "good.js", "--file", "unchanged invalid.js"], { PR_BASE_SHA: base, PR_HEAD_SHA: base });
+    expect(result.status).toBe(1);
+    expect(result.stdout).toContain("no-debugger");
+  });
+
+  it("applies the typed config only inside the lint:typed globs", () => {
+    const { run, cwd } = fixture();
+    for (const spelling of ["shared/lib/bad.ts", "./shared/lib/bad.ts", join(cwd, "shared/lib/bad.ts")]) {
+      const result = run(["--typed", "--file", spelling, "--file", "bad.ts"]);
+      expect([result.status, result.stdout], spelling).toEqual([1, expect.stringMatching(/1 file\(s\)[^]*no-debugger/)]);
+    }
+  });
+
+  it("includes untracked and staged invalid files in bare local selection", () => {
+    const { cwd, git, run } = fixture();
+    writeFileSync(join(cwd, "new invalid.js"), "debugger;\n");
+    expect(run().status).toBe(1);
+    git("add", "new invalid.js");
+    expect(run().status).toBe(1);
+    expect(run(["--staged"]).status).toBe(1);
+  });
+});
+
+const REPO_ROOT = resolve(import.meta.dirname, "../..");
+const patterns = readTypedLintPatterns();
+const intendedRoots = ["worker/src", "functions", "src/lib", "src/hooks"];
+
+describe("typed lint file scope", () => {
+  it.each(intendedRoots)("covers TypeScript and TSX throughout %s", (root) => {
+    // Probe both extensions even where the current tree has no TSX source.
+    for (const extension of ["ts", "tsx"]) {
+      for (const relativePath of [`scope-probe.${extension}`, `nested/scope-probe.${extension}`]) {
+        const path = `${root}/${relativePath}`;
+        expect(patterns.some((pattern) => matchesGlob(path, pattern)), `Missing typed-lint scope: ${path}`).toBe(true);
+      }
+    }
+
+    for (const path of globSync(`${root}/**/*.{ts,tsx}`, { cwd: REPO_ROOT })) {
+      expect(patterns.some((pattern) => matchesGlob(path, pattern)), `Uncovered typed-lint file: ${path}`).toBe(true);
+    }
+  });
+
+  it("fails closed without lint:typed globs", () => {
+    expect(() => readTypedLintPatterns(resolve(REPO_ROOT, "worker/package.json"))).toThrow(/No typed-lint globs/);
+    const quotedConfigOnly = join(mkdtempSync(join(tmpdir(), "pharos-typed-scope-")), "package.json");
+    writeFileSync(quotedConfigOnly, JSON.stringify({ scripts: { "lint:typed": "eslint --config \"eslint.typed.config.mjs\"" } }));
+    expect(() => readTypedLintPatterns(quotedConfigOnly)).toThrow(/No typed-lint globs/);
   });
 });

@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
+import { gzipSync } from "node:zlib";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   buildGitleaksMergeResolutionInput,
@@ -53,6 +54,7 @@ function writeRepoFile(root: string, path: string, contents: string): void {
 const SCANNER = "scripts/ci/run-gitleaks.ts";
 const LEAF = "scripts/lib/scanner-leaf.mjs";
 const fixtureBinary = async () => "/fake/gitleaks";
+const scanDecodedGzip = () => 0;
 const gitRange = (base: string, head: string): NodeJS.ProcessEnv => ({ GITLEAKS_BASE_REF: base, GITLEAKS_HEAD_REF: head, NODE_ENV: "test" });
 const candidateArgs = (trusted: string) => ["--range", "--candidate-policy", `--trusted-root=${trusted}`];
 const stubBinary = (scanStatus: number | ((args: string[]) => number)) => vi.fn((_binary: string, args: string[], _options: Record<string, unknown>) => ({
@@ -109,7 +111,7 @@ describe("run-gitleaks", () => {
       expect(await runGitleaks({
         argv: [mode === "worktree" ? "--worktree" : "--range"],
         env: gitRange(mode === "full" ? "000000" : "base-sha", "head-sha"),
-        platformKey: "linux-x64", ensureBinary: fixtureBinary, runBinary, buildWorktreeInput,
+        platformKey: "linux-x64", ensureBinary: fixtureBinary, runBinary, buildWorktreeInput, scanDecodedGzip,
       })).toEqual({ status: 0 });
       const scan = runBinary.mock.calls.at(-1)!;
       if (mode === "range") expect(scan[1]).toContain("--log-opts=--no-merges base-sha..head-sha");
@@ -134,7 +136,7 @@ describe("run-gitleaks", () => {
         argv: ["--range", "--tree", "--policy-root=/trusted"],
         env: gitRange("frozen-base", "frozen-head"),
         ensureBinary: fixtureBinary, platformKey: "linux-x64",
-        runBinary, buildMergeResolutionInput,
+        runBinary, buildMergeResolutionInput, scanDecodedGzip,
       })).resolves.toEqual({ status });
       expect(runBinary.mock.calls.map(([, args]) => args[0])).toEqual(["dir", "dir", "dir", "dir", "git", "stdin"]);
       const scans = runBinary.mock.calls.slice(4);
@@ -177,6 +179,65 @@ describe("run-gitleaks", () => {
     expect(buildWorktreeInput).not.toHaveBeenCalled();
     expect(buildMergeResolutionInput).toHaveBeenCalledWith({ baseRef: "origin/main", headRef: "HEAD" });
   });
+
+  it.each(["range", "other extension", "historical merge", "checkout merge", "worktree", "worktree symlink", "corrupt"])(
+    "fails closed on changed gzip content from %s",
+    async (scope) => {
+      const repo = mkdtempSync(join(tmpdir(), "gitleaks-gzip-history-"));
+      const git = (...args: string[]) => execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+      const fixture = scope === "other extension" ? "fixtures/secret.csv.gz" : "fixtures/secret.json.gz";
+      const decodedName = fixture.slice(0, -3);
+      const secret = ["AKIA", "Q7M2V3N4P6R2S3T5"].join("");
+      const payload = JSON.stringify({ aws_access_key_id: secret });
+      try {
+        git("init", "-q");
+        git("config", "user.email", "scanner@example.invalid");
+        git("config", "user.name", "Scanner Test");
+        git("commit", "-qm", "base", "--allow-empty");
+        const base = git("rev-parse", "HEAD");
+        const merge = scope.endsWith("merge");
+        mkdirSync(join(repo, "fixtures"));
+        if (scope === "worktree symlink") {
+          writeFileSync(join(repo, "target.gz"), gzipSync(payload));
+          symlinkSync(join(repo, "target.gz"), join(repo, fixture));
+        } else {
+          writeFileSync(join(repo, fixture), scope === "corrupt" ? "invalid gzip" : gzipSync(payload));
+          git("add", "--", fixture);
+        }
+        if (merge) {
+          const otherParent = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "other parent");
+          git("update-ref", "HEAD", git("commit-tree", git("write-tree"), "-p", base, "-p", otherParent, "-m", "resolution"));
+        } else if (!scope.startsWith("worktree")) {
+          git("commit", "-qm", "gzip added");
+        }
+        if (scope === "range" || scope === "other extension" || scope === "historical merge") {
+          git("rm", "--", fixture);
+          git("commit", "-qm", "gzip removed before head");
+        }
+        vi.spyOn(process, "cwd").mockReturnValue(repo);
+        const runBinary = stubBinary((args) => {
+          if (args[0] !== "detect") return 0;
+          expect(args).toContain("--no-git");
+          expect(args).toContain("--config=/trusted/.gitleaks.toml");
+          const source = args.find((arg) => arg.startsWith("--source="))!.slice("--source=".length);
+          const decoded = JSON.parse(readFileSync(join(source, decodedName), "utf8"));
+          return decoded.aws_access_key_id === secret ? 1 : 0;
+        });
+        const scan = runGitleaks({
+          argv: [merge ? "--tree" : scope.startsWith("worktree") ? "--worktree" : "--range", "--policy-root=/trusted"],
+          env: gitRange(base, scope === "checkout merge" ? base : git("rev-parse", "HEAD")),
+          ensureBinary: fixtureBinary, runBinary, platformKey: "linux-x64",
+          buildMergeResolutionInput: () => Buffer.alloc(0), buildWorktreeInput: () => Buffer.alloc(0),
+        });
+        const decodeFailure = scope === "corrupt" || scope === "worktree symlink";
+        if (decodeFailure) await expect(scan).rejects.toThrow(`Could not decode gzip fixture: ${fixture}`);
+        else await expect(scan).resolves.toEqual({ status: 1 });
+        expect(runBinary.mock.calls.filter(([, args]) => args[0] === "detect")).toHaveLength(decodeFailure ? 0 : 1);
+      } finally {
+        rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
 
   it("extracts combined-diff lines present in neither parent and nothing for a non-merge HEAD", () => {
     const combined = [
@@ -468,7 +529,7 @@ describe("run-gitleaks", () => {
     await expect(runGitleaks({
       argv: [`--${mode === "full" ? "range" : mode}`, `--policy-root=${policyRoot}`],
       env: gitRange(mode === "full" ? "000000" : "base", "head"),
-      ensureBinary, runBinary, buildMergeResolutionInput, buildWorktreeInput, platformKey: "linux-x64",
+      ensureBinary, runBinary, buildMergeResolutionInput, buildWorktreeInput, scanDecodedGzip, platformKey: "linux-x64",
     })).resolves.toEqual({ status: 0 });
     expect(ensureBinary).toHaveBeenCalledWith({ cacheRoot: resolve(policyRoot, ".cache/gitleaks"), platformKey: "linux-x64" });
     for (const call of runBinary.mock.calls) expect(call[1]).toContain(`--config=${resolve(policyRoot, ".gitleaks.toml")}`);

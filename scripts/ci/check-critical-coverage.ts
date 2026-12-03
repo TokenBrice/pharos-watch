@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { execFileSync } from "node:child_process";
 import {
   CRITICAL_COVERAGE_LINE_FLOORS,
+  CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS,
   CRITICAL_COVERAGE_WAIVERS,
   CRITICAL_FILES,
   collectCriticalCoverageWaiverReviewQueue,
@@ -59,6 +60,7 @@ interface CompletenessOptions {
   candidateFiles?: string[];
   criticalFiles?: string[];
   waivers?: CoverageWaivers;
+  nonCriticalExclusions?: Readonly<Record<string, { reason: string; reviewAfter: string }>>;
   ownership?: CriticalOwnership;
   ownershipWaivers?: Readonly<Record<string, CriticalOwnershipWaiver>>;
   reviewToday?: Date;
@@ -160,6 +162,7 @@ export function runCriticalCoverageCompletenessGuard({
   candidateFiles = collectCriticalCoverageCandidates(),
   criticalFiles = CRITICAL_FILES,
   waivers = CRITICAL_COVERAGE_WAIVERS,
+  nonCriticalExclusions = CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS,
   ownership = deriveCriticalOwnership({ sourceFiles: criticalFiles }),
   ownershipWaivers = CRITICAL_OWNERSHIP_WAIVERS,
   reviewToday = new Date(),
@@ -192,6 +195,7 @@ export function runCriticalCoverageCompletenessGuard({
     {
       candidateFiles,
       today: reviewToday,
+      alwaysInclude: nonCriticalExclusions,
     },
   );
   const reviewGroups: Array<[string, Array<{ file: string; reviewAfter: string }>]> = [

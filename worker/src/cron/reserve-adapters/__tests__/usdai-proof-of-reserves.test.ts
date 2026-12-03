@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { URL } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
@@ -18,8 +18,8 @@ import {
   parseUsdAiProofOfReserves,
 } from "../usdai-proof-of-reserves";
 
-const OCTOBER_RAW_PAYLOAD = readFileSync(new URL("./fixtures/usdai-oct7-2026.json", import.meta.url), "utf8");
-const CORROBORATED_RAW_PAYLOAD = readFileSync(new URL("./fixtures/usdai-oct24-2026.json", import.meta.url), "utf8");
+const OCTOBER_RAW_PAYLOAD = readGzipTextFixture(new URL("./fixtures/usdai-oct7-2026.json.gz", import.meta.url));
+const CORROBORATED_RAW_PAYLOAD = readGzipTextFixture(new URL("./fixtures/usdai-oct24-2026.json.gz", import.meta.url));
 const LOAN_ROUTER_BALANCES = "0x66518b81";
 const VAULT_BALANCES = "0x7bb98a68";
 const DEPOSIT_TIMELOCK_BALANCE = "0x37d0a739";

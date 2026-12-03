@@ -1,9 +1,7 @@
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-
 import { afterEach, describe, expect, it, vi } from "vitest";
-
 import {
   PAGES_SHELL_URL,
   type PostDeployAcceptanceDependencies,
@@ -11,6 +9,22 @@ import {
   runPostDeployAcceptanceCli,
   WORKER_API_URL,
 } from "../ci/run-post-deploy-acceptance.ts";
+import { getProbePaths } from "@shared/lib/api-endpoints";
+import {
+  POST_DEPLOY_ACCEPTANCE_OUTCOMES,
+  POST_DEPLOY_ROUTE_SWEEP_CONCURRENCY,
+  POST_DEPLOY_ROUTE_SWEEP_DEADLINE_MS,
+  POST_DEPLOY_ROUTE_SWEEP_PATHS,
+  POST_DEPLOY_ROUTE_SWEEP_TIMEOUT_MS,
+  selectPostDeployProbes,
+  summarizePostDeployAcceptance,
+  summarizePostDeployRouteSweep,
+} from "../lib/post-deploy-acceptance.mts";
+import { mockFetch } from "@shared/test-utils/mock-fetch";
+import {
+  accessHeaders,
+  fetchJsonProbe,
+} from "../lib/worker-http-probes.mts";
 
 interface ProbeResponse {
   latencyMs: number;
@@ -26,11 +40,10 @@ const HEALTH_URL = `${WORKER_API_URL}/api/health`;
 const RELEASE_COMMIT = "abc123";
 const WORKER_VERSION = "worker-version-2";
 const tempDirs: string[] = [];
-
-afterEach(() => {
+const resetAcceptanceFixtures = () => {
   vi.restoreAllMocks();
   for (const path of tempDirs.splice(0)) rmSync(path, { recursive: true, force: true });
-});
+};
 
 function pagesRelease({ ok = true, payload = { commit: RELEASE_COMMIT } as unknown, status = 200 } = {}): ProbeResponse {
   return { latencyMs: 12, ok, payload, status, url: RELEASE_URL };
@@ -68,6 +81,8 @@ function summaryDir(): string {
 }
 
 describe("runPostDeployAcceptance", () => {
+  afterEach(resetAcceptanceFixtures);
+
   it("passes when both deployed surfaces answer their read-only probes", async () => {
     const run = await runPostDeployAcceptance({
       ...dependencies(),
@@ -402,6 +417,8 @@ describe("runPostDeployAcceptance", () => {
 });
 
 describe("run-post-deploy-acceptance CLI", () => {
+  afterEach(resetAcceptanceFixtures);
+
   it.each<[string, string | undefined, string | undefined, number]>([
     ["verified API identity matches", WORKER_VERSION, WORKER_VERSION, 0],
     ["observed API identity is missing", WORKER_VERSION, undefined, 1],
@@ -453,4 +470,195 @@ describe("run-post-deploy-acceptance CLI", () => {
     expect(summary).toContain("502");
     expect(summary).toContain("| Probe | Surface | Outcome | Evidence |");
   });
+});
+
+describe("post-deploy acceptance outcomes", () => {
+  it.each([
+    ["passed", "pending", "pending"],
+    ["failed", "pending", "failed"],
+    ["pending", "failed", "failed"],
+  ] as const)("summarizes %s plus %s as %s", (first, second, outcome) => {
+    expect(summarizePostDeployAcceptance([
+      { id: "pages-shell", outcome: first },
+      { id: "worker-health", outcome: second },
+    ]).outcome).toBe(outcome);
+  });
+
+  it("rejects invalid outcomes with the responsible probe identity", () => {
+    expect(() => summarizePostDeployAcceptance([
+      { id: "pages-shell", outcome: "failed" },
+      // Exercise malformed runtime input despite the typed producer contract.
+      { id: "worker-health", outcome: "invalid" as "passed" },
+    ])).toThrow(/worker-health.*invalid outcome/);
+  });
+
+  it("makes a failed smoke probe dominate other outcomes", () => {
+    expect(
+      summarizePostDeployAcceptance([
+        { id: "pages-shell", outcome: "failed" },
+        { id: "worker-health", outcome: "passed" },
+      ]),
+    ).toMatchObject({ outcome: "failed" });
+  });
+
+  it("passes only when every selected probe passed", () => {
+    expect(
+      summarizePostDeployAcceptance([
+        { id: "pages-shell", outcome: "passed" },
+        { id: "worker-health", outcome: "passed" },
+      ]),
+    ).toMatchObject({ outcome: "passed" });
+    expect(POST_DEPLOY_ACCEPTANCE_OUTCOMES).toEqual(["passed", "failed", "pending"]);
+  });
+});
+
+describe("post-deploy route sweep", () => {
+  it("sweeps exactly the public status-probe registry with its representative parameters", () => {
+    expect([...POST_DEPLOY_ROUTE_SWEEP_PATHS]).toEqual(getProbePaths("public"));
+    expect(POST_DEPLOY_ROUTE_SWEEP_CONCURRENCY).toBeLessThanOrEqual(4);
+    expect(POST_DEPLOY_ROUTE_SWEEP_DEADLINE_MS + POST_DEPLOY_ROUTE_SWEEP_TIMEOUT_MS).toBeLessThan(120_000);
+  });
+
+  it("selects the sweep only for a deployed Worker", () => {
+    expect(selectPostDeployProbes({ pagesDeployed: true }).map((probe) => probe.id)).toEqual(["pages-shell"]);
+    expect(selectPostDeployProbes({ workerDeployed: true }).map((probe) => probe.id)).toEqual([
+      "worker-health",
+      "worker-route-sweep",
+    ]);
+  });
+
+  it.each([
+    [200, true], [204, true], [299, true],
+    [199, false], [300, false], [400, false], [404, false], [405, false], [410, false],
+  ] as const)("requires 2xx for Telegram (HTTP %s)", (status, passed) => {
+    const result = summarizePostDeployRouteSweep(
+      POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: path === "/api/telegram-pulse" ? status : 200 })),
+    );
+    expect(result.outcome).toBe(passed ? "passed" : "failed");
+    expect(result.failures).toEqual(passed ? [] : [{ path: "/api/telegram-pulse", status, reason: "unexpected-status" }]);
+    expect(result.detail).toContain(`${passed ? POST_DEPLOY_ROUTE_SWEEP_PATHS.length : 1}/${POST_DEPLOY_ROUTE_SWEEP_PATHS.length}`);
+  });
+
+  it("fails when every required route returns 404", () => {
+    const result = summarizePostDeployRouteSweep(POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: 404 })));
+    expect(result.outcome).toBe("failed");
+    expect(result.failures).toEqual(POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: 404, reason: "unexpected-status" })));
+  });
+
+  it("records a 429 as unknown, neither a pass nor a release failure", () => {
+    const probes = POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({
+      path,
+      status: path === "/api/telegram-pulse" ? 429 : 200,
+    }));
+    const result = summarizePostDeployRouteSweep(probes);
+    expect(result.outcome).toBe("pending");
+    expect(result.failures).toEqual([{ path: "/api/telegram-pulse", status: 429, reason: "rate-limited" }]);
+    expect(result.detail).toContain("rate-limited");
+    expect(result.detail).not.toContain("routes failed");
+  });
+
+  it("fails a 5xx, an auth rejection, a transport failure and a route that never ran", () => {
+    const probes: { path: string; status: number; error?: string }[] =
+      POST_DEPLOY_ROUTE_SWEEP_PATHS.map((path) => ({ path, status: 200 }));
+    probes[0] = { path: probes[0]!.path, status: 503 };
+    probes[1] = { path: probes[1]!.path, status: 401 };
+    probes[2] = { path: probes[2]!.path, status: 0, error: "offline" };
+    probes.splice(3, 1);
+    const result = summarizePostDeployRouteSweep(probes);
+    expect(result.outcome).toBe("failed");
+    expect(result.failures.map((failure) => failure.reason)).toEqual([
+      "http-5xx",
+      "auth-rejected",
+      "transport-error",
+      "sweep-not-run",
+    ]);
+    expect(result.detail).toContain("503");
+  });
+});
+
+const args = {
+  apiUrl: "https://api.example.test",
+  adminApiUrl: "https://ops.example.test",
+  cfAccessClientId: "client-id",
+  cfAccessClientSecret: "client-secret",
+};
+
+describe("worker HTTP probes", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("adds Access headers only when both service-token credentials are present", () => {
+    expect(accessHeaders(args)).toEqual({
+      "CF-Access-Client-Id": "client-id",
+      "CF-Access-Client-Secret": "client-secret",
+    });
+    expect(accessHeaders({ ...args, cfAccessClientSecret: "" })).toEqual({});
+  });
+
+  it("adds the public API key only when configured", () => {
+    expect(accessHeaders({ apiUrl: "https://api.example.test" })).toEqual({});
+    expect(accessHeaders({ apiUrl: "https://api.example.test", apiKey: "key-1" })).toEqual({
+      "X-API-Key": "key-1",
+    });
+    expect(accessHeaders({ apiUrl: "https://api.example.test", noCache: true })).toEqual({
+      "Cache-Control": "no-cache",
+    });
+  });
+
+  it("reads the producer clock header when the route publishes one", async () => {
+    mockFetch([{
+      match: "https://api.example.test/api/stablecoins",
+      body: { peggedAssets: [] },
+      headers: { "X-Data-Updated-At": "1799999000" },
+    }], { requireMatch: true });
+    await expect(fetchJsonProbe(args, "/api/stablecoins")).resolves.toMatchObject({
+      status: 200,
+      ok: true,
+      updatedAt: 1_799_999_000,
+    });
+  });
+
+
+  it("returns bounded text payloads and network errors without throwing", async () => {
+    const text = "not-json:".repeat(150);
+    mockFetch([{
+      match: "https://api.example.test/api/health",
+      body: text,
+      status: 502,
+    }], { requireMatch: true });
+    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
+      status: 502,
+      ok: false,
+      payload: text.slice(0, 1000),
+    });
+
+    mockFetch([{
+      match: "https://api.example.test/api/health",
+      outcomes: [new Error("offline")],
+    }], { requireMatch: true });
+    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
+      status: 0,
+      ok: false,
+      error: "offline",
+    });
+  });
+
+  it("normalizes unsuccessful JSON and empty responses", async () => {
+    mockFetch([{
+      match: "https://api.example.test/api/health",
+      respond: () => Response.json({ error: "unavailable" }, { status: 503, headers: { "Retry-After": "5" } }),
+    }], { requireMatch: true });
+    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
+      status: 503, ok: false, payload: { error: "unavailable" }, retryAfterSec: 5,
+    });
+    mockFetch([{
+      match: "https://api.example.test/api/health",
+      respond: () => new Response(null, { status: 204 }),
+    }], { requireMatch: true });
+    await expect(fetchJsonProbe(args, "/api/health")).resolves.toMatchObject({
+      status: 204, ok: true, payload: null, retryAfterSec: null,
+    });
+  });
+
 });

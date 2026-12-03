@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { isReasonablePrice } from "../../lib/price-validation";
 import { hasMissingPrice } from "../sync-stablecoins/enrich-prices-shared";
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices-shared";
-
+import { mockD1 } from "@shared/test-utils/mock-d1";
+import { loadFxRatesForPriceBounds } from "../sync-stablecoins/enrich-prices-progress";
 
 describe("isReasonablePrice", () => {
   // --- USD peg ---
@@ -112,5 +113,39 @@ describe("hasMissingPrice", () => {
     [1, false], [0.0001, false],
   ])("classifies price %s as missing: %s", (price, expected) => {
     expect(hasMissingPrice({ price } as PeggedAsset)).toBe(expected);
+  });
+});
+
+describe("loadFxRatesForPriceBounds", () => {
+  it("rejects a cached FX rate map with string values", async () => {
+    const db = mockD1([
+      {
+        match: "SELECT value, updated_at FROM cache WHERE key = ?",
+        matchBinds: ["fx-rates"],
+        rows: [],
+        first: {
+          value: JSON.stringify({ peggedEUR: "1.08" }),
+          updated_at: Math.floor(Date.now() / 1000),
+        },
+      },
+    ], { assertMatchesUsed: true });
+
+    await expect(loadFxRatesForPriceBounds(db)).resolves.toBeUndefined();
+  });
+
+  it("returns a cached FX rate map when every value is positive and finite", async () => {
+    const db = mockD1([
+      {
+        match: "SELECT value, updated_at FROM cache WHERE key = ?",
+        matchBinds: ["fx-rates"],
+        rows: [],
+        first: {
+          value: JSON.stringify({ peggedEUR: 1.08 }),
+          updated_at: Math.floor(Date.now() / 1000),
+        },
+      },
+    ], { assertMatchesUsed: true });
+
+    await expect(loadFxRatesForPriceBounds(db)).resolves.toEqual({ peggedEUR: 1.08 });
   });
 });

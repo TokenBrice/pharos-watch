@@ -1,24 +1,24 @@
 import { describe, expect, it } from "vitest";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
-import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
+import { resolveReviewedRouteSuspension as resolveSuspension } from "@shared/lib/redemption-route-suspension";
 import { evaluateV9Exit, projectV9ExitEvaluationRoute } from "@shared/lib/safety-score-v9/exit";
 import { projectSafetyScoreV9Card } from "@shared/lib/safety-score-v9/public";
 import { computeV9UnknownPricedWeightShare } from "@shared/types/safety-score-v9-public-breakdowns";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
-import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import type { RedemptionRouteSuspension } from "@shared/types/redemption";
 import type { V9AssetFactsV3 } from "@shared/types/safety-score-v9-facts";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import { evaluateV9FactSet, type V9EvaluatedAsset } from "@shared/lib/safety-score-v9/evaluate-set";
-import { makeV9Extension, makeV9FixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
+import { makeV9Extension, makeV9FixedInput } from "../../test-helpers/v9-fixed-input";
 import { compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension, materializeSafetyScoreV9FactSetExtension } from "../safety-score-v9/fact-set";
-import { buildSafetyScoreV9RetainedRedemptionRoutes, buildSafetyScoreV9RouteReviews } from "../safety-score-v9/extension-routes";
+import { buildSafetyScoreV9RetainedRedemptionRoutes as retainedRedemptions, buildSafetyScoreV9RouteReviews as routeReviews } from "../safety-score-v9/extension-routes";
 import type { SafetyScoreV9CompilerInput } from "../safety-score-v9/native-input";
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-support";
-import { localControl, rebuildFixed } from "./safety-score-v9-fact-set.test-support";
+import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { withRedemptionBackstopConfig } from "./safety-score-v9-extension-routes.test-support";
+import { capturedRouteReviews, emptyDexCoverage, immutableMintReview, reviewedUnboundedMint } from "./safety-score-v9-fact-builders.test-support";
 
 const ID = "usdc-circle";
 const CLOCK = Date.UTC(2026, 9, 2, 12) / 1_000;
@@ -29,10 +29,13 @@ const suspension: RedemptionRouteSuspension = {
   sources: [{ url: "https://example.com/notice", quote: "Legacy exchanges suspended June 30." }],
 };
 
+function withSuspendedRoute<T>(run: () => T) {
+  return withRedemptionBackstopConfig(ID, { routeStatus: "suspended", routeSuspension: suspension }, run);
+}
+
 function compileSet(fixed: ReportCardsFixedInput) {
   const extension = makeV9Extension({ assetId: ID, clockSec: CLOCK, registryFingerprint: fixed.registryFingerprint });
-  extension.assets[0]!.routeReviews = buildSafetyScoreV9RouteReviews(fixed, ID);
-  extension.assets[0]!.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, ID);
+  Object.assign(extension.assets[0]!, capturedRouteReviews(fixed, ID));
   const result = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
     fixed, materializeSafetyScoreV9FactSetExtension(fixed, extension),
   );
@@ -62,7 +65,7 @@ describe("reviewed exact-channel suspension", () => {
     base.redemptionStale = false;
     base.inputFreshness.redemptionBackstops = { updatedAt: row.updatedAt, ageSeconds: CLOCK - row.updatedAt, stale: false };
     const withRow = rebuildFixed({ ...base, redemptionBackstopMap: { [ID]: row } });
-    const observation = buildSafetyScoreV9RetainedRedemptionRoutes(withRow, ID)[0]!.observation;
+    const observation = retainedRedemptions(withRow, ID)[0]!.observation;
     row.capacityProfile = { ...row.capacityProfile!, exitRouteObservations: [observation, {
       ...observation, routeId: "redemption:successor-channel", scope: { kind: "issuer", issuerId: "successor" },
       commonModeKeys: ["issuer:successor"],
@@ -70,8 +73,8 @@ describe("reviewed exact-channel suspension", () => {
     const fixed = rebuildFixed({ ...base, redemptionBackstopMap: { [ID]: row } });
     const before = compile(fixed);
     const frozen = structuredClone(fixed);
-    withRedemptionBackstopConfig(ID, { routeStatus: "suspended", routeSuspension: suspension }, () => {
-      const review = buildSafetyScoreV9RouteReviews(fixed, ID).find((item) => item.routeId === suspension.routeId)!;
+    withSuspendedRoute(() => {
+      const review = routeReviews(fixed, ID).find((item) => item.routeId === suspension.routeId)!;
       expect(review).toMatchObject({ coverageClass: "diagnostic", routeSuspension: suspension });
       const after = compile(fixed);
       const withdrawn = after.exitRoutes.find((item) => item.routeId === suspension.routeId)!;
@@ -99,11 +102,9 @@ describe("reviewed exact-channel suspension", () => {
 
   it("retains public diagnostic evidence without a capture row and never infers measured total failure from suspension alone", () => {
     const fixed = makeV9FixedInput({ assetId: ID, clockSec: CLOCK, includeDexObservations: false,
-      dexOverrides: { exitRouteObservationCoverage: { status: "populated", capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION,
-        retainedPoolCount: 0, observationCount: 0, scoreEligibleObservationCount: 0,
-        unsupportedPoolCount: 0, evidenceCounts: {}, unsupportedReasons: {} } },
+      dexOverrides: { exitRouteObservationCoverage: emptyDexCoverage() },
     });
-    withRedemptionBackstopConfig(ID, { routeStatus: "suspended", routeSuspension: suspension }, () => {
+    withSuspendedRoute(() => {
       const asset = compile(fixed);
       const result = evaluate(asset);
       expect(result.primaryRouteKey).toBeNull();
@@ -144,10 +145,7 @@ describe("reviewed exact-channel suspension", () => {
     const makeSet = (includeDexObservations: boolean, executableUsd?: number) => {
       let fixed = makeV9FixedInput({ assetId, clockSec, omitLiveReserve: true, includeDexObservations,
         ...(!includeDexObservations ? {
-          dexOverrides: { exitRouteObservationCoverage: { status: "populated",
-            capabilityMatrixVersion: DEX_ROUTE_CAPABILITY_MATRIX_VERSION, retainedPoolCount: 0,
-            observationCount: 0, scoreEligibleObservationCount: 0, unsupportedPoolCount: 0,
-            evidenceCounts: {}, unsupportedReasons: {} } },
+          dexOverrides: { exitRouteObservationCoverage: emptyDexCoverage() },
         } : {}),
       });
       if (executableUsd !== undefined) {
@@ -168,21 +166,12 @@ describe("reviewed exact-channel suspension", () => {
       review.mechanismRiskReview = null;
       if (adverseMint) {
         // USDKG's independent unbounded mint retains its adverse attribution.
-        review.controlReview = { state: "reviewed-controls", controls: [localControl({
-          controlKey: "mint:known", deploymentKey: `asset:${assetId}`, controlKind: "mint",
-          capabilities: ["mint"], capSemantics: { kind: "unbounded", bound: null },
-          claimImpairment: "unbounded", economicLossScope: "global-claim",
-          delaySec: null, keyCustody: "hsm", modulesOrGuards: "none-detected",
-          failureDomains: [{ kind: "mint-control", key: "ethereum:0x4444444444444444444444444444444444444444" }],
-        })] };
+        review.controlReview = reviewedUnboundedMint(assetId);
         review.economicControlReview!.mint = {
-          ...review.economicControlReview!.mint, controlKey: "mint:known",
-          status: v9Status("known", "v9.control.mint-review"),
-          reconciliation: "none", supervision: "none", upgrade: { state: "immutable", controlKey: null },
+          ...review.economicControlReview!.mint, ...immutableMintReview("none", "none"),
         };
       }
-      review.routeReviews = buildSafetyScoreV9RouteReviews(fixed, assetId);
-      review.retainedRoutes = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, assetId);
+      Object.assign(review, capturedRouteReviews(fixed, assetId));
       const result = compileSafetyScoreV9FactSetWithIsolationFromValidatedExtension(
         fixed, materializeSafetyScoreV9FactSetExtension(fixed, extension),
       );
@@ -255,7 +244,7 @@ describe("reviewed exact-channel suspension", () => {
   it("retains measured capacity at maximum stress without promoting stale supply sizing", () => {
     const fixed = makeV9FixedInput({ assetId: ID, clockSec: CLOCK,
       supplyObservedAtSec: CLOCK - 8 * 86400 });
-    withRedemptionBackstopConfig(ID, { routeStatus: "suspended", routeSuspension: suspension }, () => {
+    withSuspendedRoute(() => {
       const compiled = compileSet(fixed);
       const asset = compiled.assets[0]!;
       expect(asset.supply.status.observationState).toBe("stale");
@@ -280,7 +269,7 @@ describe("reviewed exact-channel suspension", () => {
       })),
     }));
     const fixed = rebuildFixed({ ...base, dexLiqMap: { [ID]: { ...dex, exitRouteObservations: observations } } });
-    withRedemptionBackstopConfig(ID, { routeStatus: "suspended", routeSuspension: suspension }, () => {
+    withSuspendedRoute(() => {
       const compiled = compileSet(fixed);
       const published = evaluateV9FactSet(compiled, V9_CANDIDATE_POLICY_V1).assets[0]!;
       expect(published.trace.adverseAttribution).toContainEqual(expect.objectContaining({
@@ -296,18 +285,18 @@ describe("reviewed exact-channel suspension", () => {
 
   it("does not admit future reviews or apply the notice to another route", () => {
     const config = { ...getRedemptionBackstopConfig(ID)!, routeStatus: "suspended" as const, routeSuspension: suspension };
-    expect(resolveReviewedRouteSuspension(config, suspension.routeId, Date.UTC(2026, 5, 30) / 1_000)).toBeUndefined();
+    expect(resolveSuspension(config, suspension.routeId, Date.UTC(2026, 5, 30) / 1_000)).toBeUndefined();
     const reviewClock = Date.UTC(2026, 6, 2) / 1_000;
-    expect(resolveReviewedRouteSuspension(config, suspension.routeId, reviewClock - 86_400)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(config, suspension.routeId, reviewClock - 1)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(config, suspension.routeId, reviewClock)).toBe(suspension);
-    expect(resolveReviewedRouteSuspension(config, suspension.routeId, reviewClock + 1)).toBe(suspension);
-    expect(resolveReviewedRouteSuspension(config, suspension.routeId, Number.NaN)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(config, "redemption:successor-channel", CLOCK)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(null, suspension.routeId, CLOCK)).toBeUndefined();
-    expect(resolveReviewedRouteSuspension(undefined, suspension.routeId, CLOCK)).toBeUndefined();
+    expect(resolveSuspension(config, suspension.routeId, reviewClock - 86_400)).toBeUndefined();
+    expect(resolveSuspension(config, suspension.routeId, reviewClock - 1)).toBeUndefined();
+    expect(resolveSuspension(config, suspension.routeId, reviewClock)).toBe(suspension);
+    expect(resolveSuspension(config, suspension.routeId, reviewClock + 1)).toBe(suspension);
+    expect(resolveSuspension(config, suspension.routeId, Number.NaN)).toBeUndefined();
+    expect(resolveSuspension(config, "redemption:successor-channel", CLOCK)).toBeUndefined();
+    expect(resolveSuspension(null, suspension.routeId, CLOCK)).toBeUndefined();
+    expect(resolveSuspension(undefined, suspension.routeId, CLOCK)).toBeUndefined();
     for (const routeStatus of ["open", "unknown"] as const) {
-      expect(resolveReviewedRouteSuspension({ ...config, routeStatus, routeSuspension: undefined }, suspension.routeId, CLOCK)).toBeUndefined();
+      expect(resolveSuspension({ ...config, routeStatus, routeSuspension: undefined }, suspension.routeId, CLOCK)).toBeUndefined();
     }
   });
 
@@ -343,10 +332,10 @@ describe("reviewed exact-channel suspension", () => {
     withRedemptionBackstopConfig(id, { physicalToUsd, routeStatus: "suspended",
       routeSuspension: { ...suspension, routeId: `redemption:${id}:offchain-issuer` },
     }, () => {
-      const before = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, id).find((route) => route.observation.physicalToUsd)!;
+      const before = retainedRedemptions(fixed, id).find((route) => route.observation.physicalToUsd)!;
       expect(before.observation.physicalToUsd!.rejectionReason).toBeNull();
       row.routeStatus = "suspended";
-      const after = buildSafetyScoreV9RetainedRedemptionRoutes(fixed, id).find((route) => route.observation.physicalToUsd)!;
+      const after = retainedRedemptions(fixed, id).find((route) => route.observation.physicalToUsd)!;
       expect(after).toEqual(before);
     });
   });

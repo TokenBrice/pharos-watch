@@ -6,6 +6,13 @@ import {
 } from "@/lib/stablecoin-safety-score-v9-presentation";
 import { buildSafetyScoreV9AccessRows } from "@/lib/stablecoin-safety-score-v9-presentation-access";
 import { buildSafetyScoreV9Attribution } from "@/lib/stablecoin-safety-score-v9-presentation-attribution";
+import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
+import { buildScoreWaterfall } from "../safety-score-v9-waterfall";
+import { resolveMintAuthorityScoreDisplay } from "@/lib/mint-authority-display";
+import { resolveControlComponentRoles } from "@/lib/pillar-evidence-strips";
+import { evaluateV9AccessLookthrough } from "@shared/lib/safety-score-v9/access-lookthrough";
+import { makeAccessGraph } from "@shared/lib/__tests__/safety-score-v9-access-lookthrough.test-support";
+import { buildFailureDomainsView } from "../failure-domains";
 
 // These suites author breakdowns whose published scores must match the
 // card pillars, so they declare the pillars instead of tracking the shared
@@ -588,4 +595,536 @@ describe("stablecoin V9 safety presentation", () => {
     expect(JSON.stringify(rows)).not.toContain("chains");
   });
 
+});
+
+type Stages = ReturnType<typeof makeV9Card>["scoreTrace"]["stages"];
+
+function cardWithStages(stages: Partial<Stages>, bindingCap: unknown = null) {
+  const base = makeV9Card();
+  return {
+    ...base,
+    ...(bindingCap === null ? {} : { bindingCap }),
+    scoreTrace: { ...base.scoreTrace, stages: { ...base.scoreTrace.stages, ...stages } },
+  } as ReturnType<typeof makeV9Card>;
+}
+
+describe("buildScoreWaterfall", () => {
+  it("stays silent when no stage moved the score", () => {
+    const card = cardWithStages({
+      aggregatedQualityScore: 84,
+      pegMultiplier: 1,
+      baseAssetScore: 84,
+      deploymentAdjustmentPoints: 0,
+      deploymentAdjustedScore: 84,
+      preCapScore: 84,
+      publishedScore: 84,
+    });
+    expect(buildScoreWaterfall(card)).toEqual([]);
+  });
+
+  it("shows the peg haircut that the pillar bars cannot explain", () => {
+    // alUSD's real shape: structural quality 49, peg multiplier 0.609, final 29.
+    const card = cardWithStages({
+      aggregatedQualityScore: 48.996,
+      pegMultiplier: 0.609,
+      baseAssetScore: 29.838,
+      deploymentAdjustmentPoints: 0,
+      deploymentAdjustedScore: 29.838,
+      preCapScore: 29.838,
+      publishedScore: 29.838,
+    });
+    const steps = buildScoreWaterfall(card);
+    expect(steps.map((step) => step.key)).toEqual(["quality", "peg"]);
+    expect(steps[1]?.operator).toBe("x0.609");
+    // The peg row lands on the published number, so it becomes the anchor row
+    // rather than printing the same value twice.
+    expect(steps[1]?.kind).toBe("published");
+  });
+
+  it("chains peg, common-mode exposure, and a binding cap in order", () => {
+    const card = cardWithStages(
+      {
+        aggregatedQualityScore: 80,
+        pegMultiplier: 0.95,
+        baseAssetScore: 76,
+        deploymentAdjustmentPoints: 2.5,
+        deploymentAdjustedScore: 73.5,
+        preCapScore: 73.5,
+        publishedScore: 60,
+      },
+      {
+        kind: "parent",
+        limit: 60,
+        source: "parent",
+        reason: "The required parent limits the published score.",
+        binding: true,
+      },
+    );
+    const steps = buildScoreWaterfall(card);
+    expect(steps.map((step) => step.key)).toEqual(["quality", "peg", "deployment", "cap"]);
+    expect(steps.map((step) => step.value)).toEqual([80, 76, 73.5, 60]);
+    expect(steps.at(-1)?.operator).toBe("max 60");
+    // CapSection renders the reason directly beneath; the row must not repeat it.
+    expect(steps.at(-1)?.detail).toBeNull();
+  });
+
+  it("itemises a published score adjustment instead of leaving a silent gap", () => {
+    const base = cardWithStages({
+      aggregatedQualityScore: 80,
+      pegMultiplier: 1,
+      baseAssetScore: 80,
+      deploymentAdjustmentPoints: 2,
+      deploymentAdjustedScore: 78,
+      preCapScore: 83,
+      publishedScore: 83,
+    });
+    const card = {
+      ...base,
+      scoreTrace: {
+        ...base.scoreTrace,
+        scoreAdjustments: [
+          {
+            source: "asset-premium",
+            kind: "market-anchor-longevity",
+            label: "Market anchor longevity",
+            configuredPoints: 5,
+            appliedPoints: 5,
+            scoreBefore: 78,
+            scoreAfter: 83,
+            publishedScoreBefore: 78,
+            publishedScoreAfter: 83,
+          },
+        ],
+      },
+    } as SafetyScoreV9CurrentCard;
+    const steps = buildScoreWaterfall(card);
+    expect(steps.map((step) => step.key)).toEqual([
+      "quality",
+      "deployment",
+      "adjustment-market-anchor-longevity",
+    ]);
+    expect(steps.at(-1)?.operator).toBe("+5.0");
+    expect(steps.at(-1)?.value).toBe(83);
+    expect(steps.at(-1)?.kind).toBe("published");
+  });
+
+  it("explains a premium truncated by the publication maximum", () => {
+    // USDT's real shape: quality 82.5364, +12.0 premium to 94.5364, published
+    // at the 87 A+ floor. The premium row keeps its pre-publication value.
+    const base = cardWithStages({
+      aggregatedQualityScore: 82.5364,
+      pegMultiplier: 1,
+      baseAssetScore: 82.5364,
+      deploymentAdjustmentPoints: 0,
+      deploymentAdjustedScore: 82.5364,
+      preCapScore: 94.5364,
+      publishedScore: 87,
+    });
+    const card = {
+      ...base,
+      scoreTrace: {
+        ...base.scoreTrace,
+        scoreAdjustments: [
+          {
+            source: "asset-premium",
+            kind: "market-anchor-longevity",
+            label: "#1 & Longevity Premium",
+            configuredPoints: 12,
+            appliedPoints: 12,
+            scoreBefore: 82.5364,
+            scoreAfter: 94.5364,
+            publishedScoreBefore: 83,
+            publishedScoreAfter: 87,
+          },
+        ],
+      },
+    } as SafetyScoreV9CurrentCard;
+
+    const steps = buildScoreWaterfall(card);
+    expect(steps.map((step) => step.key)).toEqual([
+      "quality",
+      "adjustment-market-anchor-longevity",
+      "publication-maximum",
+    ]);
+    expect(steps[1]).toMatchObject({ operator: "+12.0", value: 94.5364 });
+    expect(steps[2]).toMatchObject({
+      label: "Publication maximum",
+      operator: "max 87",
+      value: 87,
+    });
+  });
+
+  it("does not invent a publication maximum for ordinary rounding", () => {
+    const card = cardWithStages({
+      aggregatedQualityScore: 86.7,
+      pegMultiplier: 0.95,
+      baseAssetScore: 82.365,
+      deploymentAdjustmentPoints: 0,
+      deploymentAdjustedScore: 82.365,
+      preCapScore: 82.365,
+      publishedScore: 82,
+    });
+
+    expect(buildScoreWaterfall(card).map((step) => step.key)).toEqual(["quality", "peg", "published"]);
+  });
+
+  it("does not invent a publication maximum when a suppressed peg row explains the gap", () => {
+    // Quality 87.55 with a 0.996 peg multiplier: the peg row is suppressed by
+    // PEG_EPSILON, but the pre-cap score 87.1998 publishes as 87. Plain rounding
+    // of the full chain explains the gap; no publication ceiling is involved.
+    const base = cardWithStages({
+      aggregatedQualityScore: 87.55,
+      pegMultiplier: 0.996,
+      baseAssetScore: 87.1998,
+      deploymentAdjustmentPoints: 0,
+      deploymentAdjustedScore: 87.1998,
+      preCapScore: 87.1998,
+      publishedScore: 87,
+    });
+    // Subcomponent-only partial evidence keeps the otherwise single-pillar
+    // chain visible, which is where the false cap row appeared.
+    const card = {
+      ...base,
+      partialEvidence: {
+        reasonCode: "partial-evidence-pipeline-gap",
+        excludedPillars: [],
+        excludedComponentKeys: ["redemption:reviewed:cost"],
+        causeGapRefs: [2],
+        causes: ["B"],
+      },
+    } as SafetyScoreV9CurrentCard;
+
+    expect(buildScoreWaterfall(card).map((step) => step.key)).toEqual(["quality", "published"]);
+  });
+
+  it("keeps the three-pillar caption when only a subcomponent carries partial evidence", () => {
+    const base = makeV9Card();
+    const card = {
+      ...base,
+      partialEvidence: {
+        reasonCode: "partial-evidence-pipeline-gap",
+        excludedPillars: [],
+        excludedComponentKeys: ["redemption:reviewed:cost"],
+        causeGapRefs: [2],
+        causes: ["B"],
+      },
+      scoreTrace: {
+        ...base.scoreTrace,
+        stages: {
+          ...base.scoreTrace.stages,
+          aggregatedQualityScore: 69,
+          pegMultiplier: 1,
+          baseAssetScore: 69,
+          deploymentAdjustmentPoints: 0,
+          deploymentAdjustedScore: 69,
+          preCapScore: 69,
+          publishedScore: 69,
+        },
+      },
+    } as SafetyScoreV9CurrentCard;
+    const quality = buildScoreWaterfall(card).find((step) => step.key === "quality");
+    expect(quality?.detail).toContain("Backing, Exit, and Control");
+    expect(quality?.detail).not.toContain("renormalized");
+  });
+
+  it("returns nothing when the asset is not rated", () => {
+    expect(buildScoreWaterfall(cardWithStages({ aggregatedQualityScore: null, publishedScore: null }))).toEqual([]);
+  });
+});
+
+type ControlComponent = NonNullable<SafetyScoreV9CurrentCard["breakdowns"]>["control"]["components"][number];
+
+function component(
+  key: string,
+  kind: ControlComponent["kind"],
+  score: number | null,
+  binding: boolean,
+): ControlComponent {
+  return {
+    key, label: `${key} label`, kind, score, binding, posture: "external-lock-mint",
+    cause: null, causeGapRefs: [], scoringDisposition: "included", effectiveScoringWeight: score === null ? 0 : 1,
+  } as ControlComponent;
+}
+
+function cardWithControl(
+  components: ControlComponent[],
+  scores: { evaluated: number | null; published: number | null } = { evaluated: 45, published: 45 },
+): SafetyScoreV9CurrentCard {
+  const card = makeV9Card({ pillars: makeV9Pillars({ backing: 76, exit: 85, control: scores.published }) });
+  const control = card.breakdowns!.control;
+  control.components = components;
+  control.evaluatedScore = scores.evaluated;
+  control.publishedScore = scores.published;
+  return card;
+}
+
+const USDE_BRIDGES = Array.from({ length: 31 }, (_, index) =>
+  component(`bridge:chain-${String(index).padStart(2, "0")}`, "bridge", 45, false));
+
+function rolesByKey(card: SafetyScoreV9CurrentCard) {
+  return Object.fromEntries(resolveControlComponentRoles(card)!.components.map((row) => [row.key, row.role]));
+}
+
+describe("resolveControlComponentRoles", () => {
+  it("limits only on eligible components at the minimum; non-binding peers at the same score stay diagnostic", () => {
+    const card = cardWithControl([
+      ...USDE_BRIDGES,
+      component("mint", "mint", 68, true),
+      component("oracle", "oracle", 45, true),
+    ]);
+    const roles = resolveControlComponentRoles(card)!;
+    expect(roles.minimum).toBe(45);
+    const byKey = rolesByKey(card);
+    expect(byKey.oracle).toBe("limiting");
+    expect(byKey.mint).toBe("eligible");
+    expect(USDE_BRIDGES.every((bridge) => byKey[bridge.key] === "diagnostic")).toBe(true);
+    expect(roles.components.filter((row) => row.role === "limiting")).toHaveLength(1);
+  });
+
+  it("marks every eligible component tied at the minimum as limiting", () => {
+    const byKey = rolesByKey(cardWithControl([
+      component("mint", "mint", 70, true),
+      component("oracle", "oracle", 70, true),
+      component("bridge:a", "bridge", 90, true),
+    ], { evaluated: 70, published: 70 }));
+    expect(byKey).toMatchObject({ mint: "limiting", oracle: "limiting", "bridge:a": "eligible" });
+  });
+
+  it("has no limiting component when the eligible set is empty", () => {
+    const roles = resolveControlComponentRoles(cardWithControl([
+      component("bridge:a", "bridge", 30, false),
+    ], { evaluated: 50, published: 50 }))!;
+    expect(roles.minimum).toBeNull();
+    expect(roles.components.some((row) => row.role === "limiting")).toBe(false);
+    expect(roles.adjusted).toBe(false);
+  });
+
+  it("excludes null-scored components, which never set the minimum", () => {
+    const card = cardWithControl([
+      component("mint", "mint", 60, true),
+      component("inventory", "inventory", null, false),
+    ], { evaluated: 60, published: 60 });
+    expect(rolesByKey(card)).toMatchObject({ mint: "limiting", inventory: "excluded" });
+    expect(resolveControlComponentRoles(card)!.minimum).toBe(60);
+  });
+
+  it("flags adjustment only when the published score moves off the minimum at display precision", () => {
+    const components = [component("mint", "mint", 65, true)];
+    expect(resolveControlComponentRoles(cardWithControl(components, { evaluated: 65, published: 64.03 }))!.adjusted).toBe(true);
+    expect(resolveControlComponentRoles(cardWithControl(components, { evaluated: 65, published: 64.98 }))!.adjusted).toBe(false);
+    expect(resolveControlComponentRoles(cardWithControl(components, { evaluated: 65, published: 65 }))!.adjusted).toBe(false);
+  });
+
+  it("tones mint rows by the Mint Authority band, never by the score's grade range", () => {
+    const hardened = { ...component("mint", "mint", 55, true), posture: "bounded-admin" };
+    const exposed = { ...component("mint:binding", "mint", 90, true), posture: "unbounded-adverse" };
+    const roles = resolveControlComponentRoles(cardWithControl([hardened, exposed], { evaluated: 55, published: 55 }))!;
+    const byKey = Object.fromEntries(roles.components.map((row) => [row.key, row]));
+    // A "Hardened 55" reads as the module pill does (its band), not as a D-range warning.
+    expect(resolveMintAuthorityScoreDisplay(hardened).bandKey).toBe("hardened");
+    expect(byKey.mint!.tone).toBe("neutral");
+    expect(byKey["mint:binding"]!.tone).toBe("critical");
+  });
+});
+
+describe("reserve-access diagnostic presentation", () => {
+  it("keeps the unknown remainder visible alongside an upstream result and never formats null as zero", () => {
+    const graph = makeAccessGraph(); graph.edges[0]!.weight = null;
+    const card = makeV9Card();
+    card.accessPosture.freezeExposure = "upstream";
+    card.accessPosture.freezeLookthrough = evaluateV9AccessLookthrough(graph);
+    const rows = buildSafetyScoreV9AccessRows(card);
+    expect(rows.find((r) => r.key === "reserve-access-unknown")!.value).toBe("Unknown / unquantified");
+    expect(rows.find((r) => r.key === "reserve-access:origin:freeze")!.value).toContain("unquantified");
+    expect(rows.find((r) => r.key === "reserve-access-coverage")!.label).toBe("Reserve-access coverage");
+    for (const row of rows) {
+      expect(row.label).not.toContain("(diagnostic)");
+      expect(row.value).not.toContain("not additive");
+    }
+    expect(rows.find((r) => r.key === "freezeExposure")!.value).toBe("Upstream");
+  });
+  it("shows a measured zero remainder separately from absent historical look-through", () => {
+    const card = makeV9Card();
+    expect(buildSafetyScoreV9AccessRows(card).some((r) => r.key === "reserve-access-unknown")).toBe(false);
+    card.accessPosture.freezeLookthrough = evaluateV9AccessLookthrough(makeAccessGraph());
+    expect(buildSafetyScoreV9AccessRows(card).find((r) => r.key === "reserve-access-unknown")!.value).toBe("0.0%");
+  });
+});
+
+function cardWithDeploymentRisk(
+  trace: Partial<{
+    totalAdjustmentPoints: number | null;
+    adjustments: unknown[];
+    unresolvedExposures: unknown[];
+  }>,
+) {
+  const base = makeV9Card();
+  return {
+    ...base,
+    scoreTrace: {
+      ...base.scoreTrace,
+      deploymentRisk: {
+        method: "holder-slice-exposure-weighted-v2" as const,
+        totalAdjustmentPoints: 0,
+        adjustments: [],
+        unresolvedExposures: [],
+        ...trace,
+      },
+    },
+  } as ReturnType<typeof makeV9Card>;
+}
+
+function adjustment(overrides: Record<string, unknown> = {}) {
+  return {
+    signalKey: "signal:a",
+    sourceSignalKeys: ["signal:a"],
+    exposureKey: "deployment-slice:arbitrum:0xabc",
+    riskEventKey: "deployment-event:common-mode",
+    failureDomainKey: "bridge-route:protocol:layerzero-v2",
+    nominalExposureShare: 0.34,
+    exposureShare: 0.34,
+    exposedScore: 64,
+    scoreBefore: 30,
+    scoreAfter: 30,
+    adjustmentPoints: 0,
+    modeledLossPoints: 0,
+    reason: "This asset's own reviewed share is 33.7% at bridge-route:protocol:layerzero-v2.",
+    ...overrides,
+  };
+}
+
+describe("buildFailureDomainsView", () => {
+  it("publishes nominal exposure rather than the capped scoring contribution", () => {
+    const view = buildFailureDomainsView(cardWithDeploymentRisk({
+      adjustments: [adjustment({ nominalExposureShare: 0.9097, exposureShare: 0.5 })],
+    }));
+    expect(view!.rows[0]!.share).toEqual({ status: "quantified", exposureShare: 0.9097, modeledExposureShare: 0.5 });
+    expect(view!.rows[0]!.members[0]).toMatchObject({ exposureShare: 0.9097, modeledExposureShare: 0.5 });
+  });
+
+  it("keeps a zero-point domain — no penalty is not no exposure", () => {
+    const view = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [adjustment()] }));
+    expect(view?.rows).toHaveLength(1);
+    expect(view?.rows[0]?.adjustmentPoints).toBe(0);
+    expect(view?.rows[0]?.share).toMatchObject({ status: "quantified" });
+    expect(view?.rows[0]?.share.status === "quantified" && view.rows[0].share.exposureShare).toBeCloseTo(0.34, 6);
+    expect(view?.rows[0]?.members[0]).toMatchObject({ resolved: true, adjustmentPoints: 0 });
+  });
+
+  it("carries unresolved exposures last and marks them unquantified", () => {
+    const view = buildFailureDomainsView(
+      cardWithDeploymentRisk({
+        adjustments: [adjustment()],
+        unresolvedExposures: [
+          {
+            signalKey: "signal:u",
+            exposureKey: "deployment-slice:base:0x94",
+            riskEventKey: "deployment-event:common-mode",
+            failureDomainKeys: ["bridge-route:contract:base:0xec35"],
+            economicLossScope: "deployment",
+            exposedScore: 64,
+            exposureShare: null,
+            reason: "2 reviewed paths share this bridge contract.",
+          },
+        ],
+      }),
+    );
+    const last = view?.rows.at(-1);
+    expect(last?.share).toEqual({ status: "unquantified", unquantifiedMemberCount: 1 });
+    expect(last?.members).toEqual([
+      expect.objectContaining({ resolved: false, exposureShare: null, modeledExposureShare: null, adjustmentPoints: null }),
+    ]);
+    expect(last?.members[0]?.reason).toMatch(/bridge contract/);
+  });
+
+  // USDe shape from the live card: two LayerZero deployment slices plus the
+  // protocol-wide common-mode slice, which the engine could not quantify.
+  const plasmaSlice = adjustment({
+    exposureKey: "deployment-slice:plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+    failureDomainKey:
+      "bridge-route:contract:ethereum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34+bridge-route:contract:plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34+bridge-route:protocol:layerzero-v2",
+    nominalExposureShare: 0.108,
+    exposureShare: 0.108,
+    reason: "Bridge control topology is external-lock-mint.",
+  });
+  const solanaSlice = adjustment({
+    exposureKey: "deployment-slice:solana:DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT",
+    failureDomainKey:
+      "bridge-route:contract:ethereum:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34+bridge-route:contract:solana:4x3oQtX4MhjTKGBeXDZbtTSLZ9cUWo5waN2UChAuthtS+bridge-route:protocol:layerzero-v2",
+    nominalExposureShare: 0.103,
+    exposureShare: 0.103,
+    reason: "Bridge control topology is external-lock-mint.",
+  });
+  const protocolWide = {
+    signalKey: "signal:lz",
+    exposureKey: "common-mode-slice:usde-ethena:bridge-route:protocol:layerzero-v2",
+    riskEventKey: "deployment-event:common-mode:bridge-route:protocol:layerzero-v2",
+    failureDomainKeys: ["bridge-route:protocol:layerzero-v2"],
+    economicLossScope: "deployment",
+    exposedScore: 64,
+    exposureShare: null,
+    reason: "214 reviewed paths across 32 assets share bridge-route:protocol:layerzero-v2; unknown/unattributed bridge exposure.",
+  };
+
+  it("groups entries that resolve to one label without dropping any member's share or reason", () => {
+    const view = buildFailureDomainsView(cardWithDeploymentRisk({
+      adjustments: [plasmaSlice, solanaSlice],
+      unresolvedExposures: [protocolWide],
+    }));
+    expect(view?.rows).toHaveLength(1);
+    const row = view!.rows[0]!;
+    expect(row.label).toBe("LayerZero V2");
+    // Published order: resolved adjustments, then unresolved exposures.
+    expect(row.members.map((member) => [member.label, member.exposureShare, member.resolved])).toEqual([
+      ["Plasma", 0.108, true],
+      ["Solana", 0.103, true],
+      ["Domain-wide", null, false],
+    ]);
+    expect(new Set(row.members.map((member) => member.key)).size).toBe(3);
+    for (const member of row.members) expect(member.reason).toBeTruthy();
+    expect(row.members[2]?.reason).toMatch(/214 reviewed paths/);
+
+    // The known members bound the share from below; the unquantified one is counted, not zeroed.
+    expect(row.share).toMatchObject({ status: "partial", unquantifiedMemberCount: 1 });
+    expect(row.share.status === "partial" && row.share.knownShareLowerBound).toBeCloseTo(0.211, 6);
+    expect(row.span).toEqual({
+      chainIds: [],
+      routeKeys: [
+        "plasma:0x5d3a1ff2b6bab83b63cd9ad0787074081a52ef34",
+        "solana:DEkqHyPN7GMRJ5cArtQFAWefqbZb33Hyf6s5iCwjEonT",
+      ],
+      protocolKeys: ["layerzero-v2"],
+    });
+  });
+
+  it("adds distinct deployment slices but never double counts overlapping supply", () => {
+    const disjoint = buildFailureDomainsView(cardWithDeploymentRisk({ adjustments: [plasmaSlice, solanaSlice] }));
+    expect(disjoint?.rows[0]?.share).toMatchObject({ status: "quantified" });
+    expect(disjoint?.rows[0]?.share.status === "quantified" && disjoint.rows[0].share.exposureShare).toBeCloseTo(0.211, 6);
+
+    // A protocol common-mode slice already covers the deployment routed through it.
+    const overlapping = buildFailureDomainsView(cardWithDeploymentRisk({
+      adjustments: [
+        adjustment({ exposureKey: "common-mode-slice:a:bridge-route:protocol:layerzero-v2", nominalExposureShare: 0.15, exposureShare: 0.12 }),
+        adjustment({ ...plasmaSlice, nominalExposureShare: 0.15, exposureShare: 0.12 }),
+      ],
+    }));
+    const row = overlapping!.rows[0]!;
+    expect(row.members.map((member) => member.exposureShare)).toEqual([0.15, 0.15]);
+    expect(row.share.status).toBe("quantified");
+    if (row.share.status !== "quantified") return;
+    expect(row.share.exposureShare).toBeCloseTo(0.15, 6);
+    expect(row.share.modeledExposureShare).toBeCloseTo(0.12, 6);
+
+    // The same overlap with an unquantified sibling: the lower bound follows the same rule.
+    const partial = buildFailureDomainsView(cardWithDeploymentRisk({
+      adjustments: [
+        adjustment({ exposureKey: "common-mode-slice:a:bridge-route:protocol:layerzero-v2", nominalExposureShare: 0.15, exposureShare: 0.12 }),
+        adjustment({ ...plasmaSlice, nominalExposureShare: 0.15, exposureShare: 0.12 }),
+      ],
+      unresolvedExposures: [protocolWide],
+    }));
+    expect(partial?.rows[0]?.share).toMatchObject({ status: "partial", unquantifiedMemberCount: 1 });
+    expect(partial?.rows[0]?.share.status === "partial" && partial.rows[0].share.knownShareLowerBound).toBeCloseTo(0.15, 6);
+  });
 });

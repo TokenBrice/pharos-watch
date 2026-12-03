@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
 import { makeExecutionContext as makeCtx, readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { StablecoinDetailResponse } from "@shared/types/supply";
 import { type MockTableConfig, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -118,20 +118,45 @@ function makeDLDetailBody(overrides: Partial<{ tokens: unknown[]; price: number 
   });
 }
 
+function seedUsdtDetail(updatedAt: number, value = makeDLDetailBody()) {
+  const fixture = fixtures.open();
+  fixture.sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+    .run("detail:usdt-tether", value, updatedAt);
+  return fixture;
+}
+
+function pendingDetailFetch() {
+  let resolveFetch!: (response: Response) => void;
+  let entered!: () => void;
+  const fetchEntered = new Promise<void>((resolve) => { entered = resolve; });
+  respondToFetch(() => new Promise<Response>((resolve) => {
+    resolveFetch = resolve;
+    entered();
+  }));
+  return { fetchEntered, resolveFetch: (response: Response) => resolveFetch(response) };
+}
+
+function detailBodyAt(date: number, supply: number) {
+  return makeDLDetailBody({ tokens: [{
+    date, totalCirculatingUSD: { peggedUSD: supply }, totalCirculating: { peggedUSD: supply },
+  }] });
+}
+
 describe("scheduled detail refresh freshness", () => {
-  const capture = JSON.parse(gunzipSync(readFileSync(
-    `${process.cwd()}/src/hooks/__tests__/fixtures/stablecoin-freshness-production.json.gz`,
-  )).toString())["browser-detail"] as {
-    body: unknown;
-    headers: Record<string, string>;
-    capturedAtMs: number;
-    revalidatedHeaders: Record<string, string>;
-  };
+  const { detail, "browser-detail": capture } = readGzipJsonFixture<{
+    detail: { body: StablecoinDetailResponse & { currentSupplyObservedAt: number } };
+    "browser-detail": {
+      currentSupplyObservedAt: number;
+      headers: Record<string, string>;
+      capturedAtMs: number;
+      revalidatedHeaders: Record<string, string>;
+    };
+  }>(new URL("../../../../src/hooks/__tests__/fixtures/stablecoin-freshness-production.json.gz", import.meta.url));
 
   it("reclassifies the exact production browser response without changing its body or producer clock", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(capture.capturedAtMs);
     try {
-      const body = JSON.stringify(capture.body);
+      const body = JSON.stringify({ ...detail.body, currentSupplyObservedAt: capture.currentSupplyObservedAt });
       const served = createStaleCacheHitResponse(body, Number(capture.headers["x-data-age"]), Number(capture.headers["x-data-updated-at"]));
       expect(Object.fromEntries(served.headers)).toEqual(capture.revalidatedHeaders);
       expect(await served.text()).toBe(body);
@@ -290,9 +315,7 @@ describe("handleStablecoinDetail", () => {
     const now = Math.floor(Date.now() / 1000);
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     try {
-      const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache(key, value, updated_at) VALUES (?, ?, ?)")
-        .run("detail:usdt-tether", makeDLDetailBody(), now + skew);
+      const { db, sqlite } = seedUsdtDetail(now + skew);
       queueFetch(new Response("unavailable", { status: 503 }));
       const response = await handleStablecoinDetail(db, "usdt-tether", makeCtx().ctx);
       if (skew === 60) {
@@ -369,10 +392,8 @@ describe("handleStablecoinDetail", () => {
 
   it("retains admitted cache rather than publishing malformed upstream history", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const { db, sqlite } = fixtures.open();
     const value = makeDLDetailBody();
-    sqlite.prepare("INSERT INTO cache(key, value, updated_at) VALUES (?, ?, ?)")
-      .run("detail:usdt-tether", value, now - 18_000);
+    const { db, sqlite } = seedUsdtDetail(now - 18_000, value);
     queueFetch(new Response(JSON.stringify({ tokens: [{ date: now }] })));
     const { ctx } = makeCtx();
     const response = await handleStablecoinDetail(db, "usdt-tether", ctx);
@@ -466,17 +487,11 @@ describe("handleStablecoinDetail", () => {
   });
 
   it("serves stale cache immediately and refreshes in the background", async () => {
-    const staleCachedValue = makeDLDetailBody({ tokens: [
-      { date: 1690000000, totalCirculatingUSD: { peggedUSD: 80_000_000 }, totalCirculating: { peggedUSD: 80_000_000 } },
-    ] });
-    const freshUpstreamBody = makeDLDetailBody({ tokens: [
-      { date: Math.floor(Date.now() / 1000), totalCirculatingUSD: { peggedUSD: 120_000_000 }, totalCirculating: { peggedUSD: 120_000_000 } },
-    ] });
+    const staleCachedValue = detailBodyAt(1690000000, 80_000_000);
+    const freshUpstreamBody = detailBodyAt(Math.floor(Date.now() / 1000), 120_000_000);
     const now = Math.floor(Date.now() / 1000);
 
-    const { db, sqlite } = fixtures.open();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("detail:usdt-tether", staleCachedValue, now - 600);
+    const { db } = seedUsdtDetail(now - 600, staleCachedValue);
 
     queueFetch(new Response(freshUpstreamBody, { status: 200 }));
 
@@ -501,12 +516,8 @@ describe("handleStablecoinDetail", () => {
     const now = Math.floor(Date.now() / 1000);
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
     try {
-      const { db, sqlite } = fixtures.open();
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-        .run("detail:usdt-tether", makeDLDetailBody(), now - age);
-      const freshBody = makeDLDetailBody({ tokens: [
-        { date: now, totalCirculatingUSD: { peggedUSD: 120_000_000 }, totalCirculating: { peggedUSD: 120_000_000 } },
-      ] });
+      const { db } = seedUsdtDetail(now - age);
+      const freshBody = detailBodyAt(now, 120_000_000);
       queueFetch(new Response(freshBody, { status: 200 }));
       const { ctx, waits } = makeCtx();
       const response = await handleStablecoinDetail(db, "usdt-tether", ctx);
@@ -613,13 +624,7 @@ describe("handleStablecoinDetail", () => {
       { match: "FROM cache WHERE key = ?", matchBinds: [DETAIL_CIRCUIT_KEY], rows: [], first: null },
       queryFirst("cache", { value: cachedValue, updated_at: now - 900 }),
     ]);
-    let resolveFetch!: (response: Response) => void;
-    let entered!: () => void;
-    const fetchEntered = new Promise<void>((resolve) => { entered = resolve; });
-    respondToFetch(() => new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-      entered();
-    }));
+    const { fetchEntered, resolveFetch } = pendingDetailFetch();
 
     const { ctx: ctxA, waits: waitsA } = makeCtx();
     const { ctx: ctxB, waits: waitsB } = makeCtx();
@@ -638,17 +643,9 @@ describe("handleStablecoinDetail", () => {
   it("coalesces a stale refresh across isolates with a D1 lease and releases it on success", async () => {
     const cachedValue = makeDLDetailBody();
     const now = Math.floor(Date.now() / 1000);
-    const { db, sqlite } = fixtures.open();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-      .run("detail:usdt-tether", cachedValue, now - 600);
+    const { db, sqlite } = seedUsdtDetail(now - 600, cachedValue);
 
-    let resolveFetch!: (response: Response) => void;
-    let entered!: () => void;
-    const fetchEntered = new Promise<void>((resolve) => { entered = resolve; });
-    respondToFetch(() => new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-      entered();
-    }));
+    const { fetchEntered, resolveFetch } = pendingDetailFetch();
 
     const { ctx: ctxA, waits: waitsA } = makeCtx();
     const first = await handleStablecoinDetail(db, "usdt-tether", ctxA);
@@ -679,10 +676,8 @@ describe("handleStablecoinDetail", () => {
       const now = Math.floor(Date.now() / 1000);
       const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
       try {
-        const { db, sqlite } = fixtures.open();
         const cachedValue = makeDLDetailBody();
-        sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-          .run("detail:usdt-tether", cachedValue, now - age);
+        const { db, sqlite } = seedUsdtDetail(now - age, cachedValue);
         if (supplyFallback) {
           sqlite.prepare("INSERT INTO supply_history (stablecoin_id, snapshot_date, circulating_usd, price) VALUES (?, ?, ?, ?)")
             .run("usdt-tether", now - 86_400, 80_000_000, 1);
@@ -711,12 +706,8 @@ describe("handleStablecoinDetail", () => {
   );
 
   it("lets synchronous callers read a refresh also awaited by stale background refresh", async () => {
-    const staleCachedValue = makeDLDetailBody({ tokens: [
-      { date: 1690000000, totalCirculatingUSD: { peggedUSD: 80_000_000 }, totalCirculating: { peggedUSD: 80_000_000 } },
-    ] });
-    const freshUpstreamBody = makeDLDetailBody({ tokens: [
-      { date: Math.floor(Date.now() / 1000), totalCirculatingUSD: { peggedUSD: 120_000_000 }, totalCirculating: { peggedUSD: 120_000_000 } },
-    ] });
+    const staleCachedValue = detailBodyAt(1690000000, 80_000_000);
+    const freshUpstreamBody = detailBodyAt(Math.floor(Date.now() / 1000), 120_000_000);
     const now = Math.floor(Date.now() / 1000);
     const staleDb = mockD1([
       // First boot: no circuit row, so the breaker admits the upstream attempt.
@@ -724,13 +715,7 @@ describe("handleStablecoinDetail", () => {
       queryFirst("cache", { value: staleCachedValue, updated_at: now - 900 }),
     ]);
     const coldDb = mockD1([{ match: "cache", rows: [] }]);
-    let resolveFetch!: (response: Response) => void;
-    let entered!: () => void;
-    const fetchEntered = new Promise<void>((resolve) => { entered = resolve; });
-    respondToFetch(() => new Promise<Response>((resolve) => {
-      resolveFetch = resolve;
-      entered();
-    }));
+    const { fetchEntered, resolveFetch } = pendingDetailFetch();
 
     const { ctx: backgroundCtx, waits: backgroundWaits } = makeCtx();
     const staleRes = await handleStablecoinDetail(staleDb, "usdt-tether", backgroundCtx);

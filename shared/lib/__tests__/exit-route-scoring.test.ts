@@ -18,6 +18,10 @@ import {
 import { evaluateV9Exit, selectV9ExitStressRequest } from "@shared/lib/safety-score-v9/exit";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { makeExitRoute } from "./safety-score-v9-exit.test-support";
+import { resolvedExitRouteOutputAssetKeys } from "../exit-route-output";
+import { buildExitRouteCapacityPoint } from "../exit-route-capacity-point";
+import { DexExitRouteObservationsSchema, MAX_DEX_EXIT_ROUTE_OBSERVATIONS } from "../../types/exit-route";
+import { FixedDexLiquidityRowSchema } from "../report-cards-fixed-input-identity";
 
 const envelope = V9_CANDIDATE_POLICY_V1;
 
@@ -159,5 +163,158 @@ describe("shared component composition", () => {
     const exit = evaluateV9Exit({ circulatingUsd: 20_000_000, routes: [route] }, envelope);
     expect(exit.routes[0]?.components).toEqual(components);
     expect(exit.score).toBe(79.25);
+  });
+});
+
+describe("resolvedExitRouteOutputAssetKeys", () => {
+  it("treats a tracked token address as provenance for its canonical stablecoin id", () => {
+    expect(
+      resolvedExitRouteOutputAssetKeys({
+        kind: "tracked-stablecoin",
+        trackedAssetIds: ["usdf-falcon"],
+        assetKeys: ["ethereum:0xfa2b947eec368f42195f24f36d2af29f7c24cec2"],
+      }),
+    ).toEqual(["usdf-falcon"]);
+    expect(
+      resolvedExitRouteOutputAssetKeys({
+        kind: "tracked-stablecoin",
+        trackedAssetIds: ["usdc-circle"],
+        assetKeys: ["solana:EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v"],
+      }),
+    ).toEqual(["usdc-circle"]);
+  });
+  it("includes fiat currency alongside explicit basket keys", () => {
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "fiat", currency: "USD", assetKeys: ["fiat:EUR"] }))
+      .toEqual(["fiat:EUR", "fiat:USD"]);
+  });
+
+  it("uses explicit keys when collateral or tracked outputs have no tracked identity", () => {
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "collateral", assetKeys: ["ethereum:weth"] })).toEqual(["ethereum:weth"]);
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "tracked-stablecoin", trackedAssetIds: [], assetKeys: ["solana:mint"] }))
+      .toEqual(["solana:mint"]);
+  });
+
+  it("rejects empty and unresolved output identities", () => {
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "collateral", assetKeys: [] })).toBeNull();
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "fiat" })).toBeNull();
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "unknown", assetKeys: ["fiat:USD"] })).toBeNull();
+  });
+
+  it("sorts and deduplicates without mutating the caller's identities", () => {
+    const assetKeys = ["z", "a", "z", "m"];
+    expect(resolvedExitRouteOutputAssetKeys({ kind: "collateral", assetKeys })).toEqual(["a", "m", "z"]);
+    expect(assetKeys).toEqual(["z", "a", "z", "m"]);
+  });
+});
+
+describe("buildExitRouteCapacityPoint", () => {
+  it("caps capacity at the request and computes a ratio", () => {
+    expect(buildExitRouteCapacityPoint(
+      { requestedNotionalUsd: 100, maxCostBps: 100, capacityUsd: 150 },
+      { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null },
+    )).toEqual({
+      requestedNotionalUsd: 100,
+      maxCostBps: 100,
+      executableUsd: 100,
+      completionRatio: 1,
+    });
+  });
+
+  it("makes clamping and rounding explicit", () => {
+    expect(buildExitRouteCapacityPoint(
+      { requestedNotionalUsd: 3, maxCostBps: 100, capacityUsd: -0.004 },
+      { clampNegativeCapacity: true, usdDecimals: 2, ratioDecimals: 6 },
+    )).toMatchObject({ executableUsd: 0, completionRatio: 0 });
+
+    expect(() => buildExitRouteCapacityPoint(
+      { requestedNotionalUsd: 3, maxCostBps: 100, capacityUsd: -0.004 },
+      { clampNegativeCapacity: false, usdDecimals: null, ratioDecimals: null },
+    )).toThrow("capacityUsd must be nonnegative when clamping is disabled");
+
+    expect(buildExitRouteCapacityPoint(
+      { requestedNotionalUsd: 3, maxCostBps: 100, capacityUsd: 1.2349 },
+      { clampNegativeCapacity: true, usdDecimals: 2, ratioDecimals: 6 },
+    )).toMatchObject({ executableUsd: 1.23, completionRatio: 0.41 });
+  });
+
+  it("supports an explicit producer admission gate and execution cost", () => {
+    expect(buildExitRouteCapacityPoint(
+      {
+        requestedNotionalUsd: 100,
+        maxCostBps: 75,
+        capacityUsd: 80,
+        admitted: false,
+        executionCostBps: 90,
+      },
+      { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null },
+    )).toEqual({
+      requestedNotionalUsd: 100,
+      maxCostBps: 75,
+      executableUsd: 0,
+      completionRatio: 0,
+    });
+
+    expect(buildExitRouteCapacityPoint(
+      {
+        requestedNotionalUsd: 100,
+        maxCostBps: 75,
+        capacityUsd: 80,
+        executionCostBps: 60,
+      },
+      { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null },
+    )).toMatchObject({ executableUsd: 80, completionRatio: 0.8, executionCostBps: 60 });
+  });
+
+  it("rejects malformed numeric inputs", () => {
+    const options = { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null } as const;
+    expect(() => buildExitRouteCapacityPoint(
+      { requestedNotionalUsd: 0, maxCostBps: 100, capacityUsd: 1 },
+      options,
+    )).toThrow("requestedNotionalUsd");
+    expect(() => buildExitRouteCapacityPoint(
+      { requestedNotionalUsd: 1, maxCostBps: 100, capacityUsd: Number.NaN },
+      options,
+    )).toThrow("capacityUsd");
+  });
+});
+
+function placeholderObservations(count: number) {
+  return Array.from({ length: count }, (_, index) => ({ routeId: `ethereum:0x0:${index}` }));
+}
+
+function hasArrayLevelIssue(result: { success: boolean; error?: { issues: Array<{ path: PropertyKey[] }> } }) {
+  return !result.success && result.error!.issues.some((issue) => issue.path.length === 0);
+}
+
+describe("DEX exit-route observation bound", () => {
+  it("carries MAX_DEX_EXIT_ROUTE_OBSERVATIONS in the schema itself", () => {
+    expect(MAX_DEX_EXIT_ROUTE_OBSERVATIONS).toBe(24);
+    expect(DexExitRouteObservationsSchema.safeParse(placeholderObservations(24)).success).toBe(false);
+    expect(DexExitRouteObservationsSchema.safeParse([]).success).toBe(true);
+  });
+
+  it("rejects a 25-observation payload on the array bound, not only per element", () => {
+    // Element payloads are intentionally incomplete so per-element issues
+    // fire in both cases; only the 25-row parse carries an array-level issue.
+    expect(hasArrayLevelIssue(DexExitRouteObservationsSchema.safeParse(placeholderObservations(24)))).toBe(false);
+    expect(hasArrayLevelIssue(DexExitRouteObservationsSchema.safeParse(placeholderObservations(25)))).toBe(true);
+  });
+
+  it("fails the fixed-input identity parse of a 25-observation row like the public route", () => {
+    const row = (observations: unknown[]) => ({
+      liquidityScore: null,
+      updatedAt: 0,
+      exitRouteObservations: observations,
+    });
+    const at24 = FixedDexLiquidityRowSchema.safeParse(row(placeholderObservations(24)));
+    const at25 = FixedDexLiquidityRowSchema.safeParse(row(placeholderObservations(25)));
+    expect(at24.success).toBe(false);
+    expect(
+      at24.error!.issues.some((issue) => issue.path.length === 1 && issue.path[0] === "exitRouteObservations"),
+    ).toBe(false);
+    expect(at25.success).toBe(false);
+    expect(
+      at25.error!.issues.some((issue) => issue.path.length === 1 && issue.path[0] === "exitRouteObservations"),
+    ).toBe(true);
   });
 });

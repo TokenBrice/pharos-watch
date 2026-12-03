@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it, vi } from "vitest";
 import {
   computeBlacklistSignal,
   computeDivergSignal,
@@ -12,6 +12,22 @@ import {
 } from "../signal-families";
 import { YIELD_WARNING_SIGNAL_KEYS } from "@shared/types/yield";
 import { makeDewsInput } from "../../__tests__/dews.test-support";
+import type { CronProgressReporter, CronResult } from "../../cron-logger";
+import type {
+  StablecoinsDependencyDiagnostics,
+  DewsComputedRow,
+  DewsSourceState,
+  MalformedPersistedInput,
+  PersistedJsonDecodeReason,
+} from "../contracts";
+import { buildStablecoinsCacheFailureResult, reportDewsProgress } from "../progress";
+import { DEWS_THREAT_BANDS, EVIDENCE_STRESS_THRESHOLD, type DewsSignalKey } from "@shared/lib/dews-config";
+import { getThreatBand, piecewiseLinear } from "../compatibility";
+import * as dewsContracts from "../contracts";
+import { classifyEvidenceKinds } from "../evidence-policy";
+import { malformedInputDegradesRun } from "../malformed-input";
+import { decodeLegacyStressSignals } from "../source-state/legacy-bridge";
+import type { SignalResult } from "../types";
 
 describe("DEWS signal family curves", () => {
   it("pins supply availability and blended contraction interpolation", () => {
@@ -512,5 +528,404 @@ describe("DEWS signal family curves", () => {
     }));
     expect(driverOnly.value).toBe(20);
     expect(driverOnly.warnings).toEqual(["structured-rank-source-risk"]);
+  });
+});
+
+describe("reportDewsProgress", () => {
+  it("does nothing when no progress reporter is configured", async () => {
+    await expect(reportDewsProgress(undefined, "scoring", { validationFailures: 0 })).resolves.toBeUndefined();
+  });
+
+  it("forwards the stage, DEWS-prefixed message, and metadata exactly once", async () => {
+    const reporter = vi.fn<CronProgressReporter>(async () => {});
+    const metadata = { rowsComputed: 12, rowsWritten: 10, sourceFailures: 2, validationFailures: 1 };
+
+    await reportDewsProgress(reporter, "persistence", metadata);
+
+    expect(reporter).toHaveBeenCalledTimes(1);
+    expect(reporter).toHaveBeenCalledWith({ stage: "persistence", message: "DEWS persistence", metadata });
+  });
+
+  it("propagates a reporter failure instead of hiding it", async () => {
+    const failure = new Error("progress write failed");
+    const reporter = async () => {
+      throw failure;
+    };
+
+    await expect(reportDewsProgress(reporter, "scoring", { validationFailures: 0 })).rejects.toBe(failure);
+  });
+});
+
+describe("buildStablecoinsCacheFailureResult", () => {
+  const stablecoins: StablecoinsDependencyDiagnostics = {
+    generationId: "stablecoins-cache:1791991846",
+    updatedAt: 1_791_991_846,
+    ageSeconds: 1539,
+    freshnessBudgetSec: 1380,
+    reason: "stale-generation",
+  };
+
+  function parseMetadata(result: CronResult): Record<string, unknown> {
+    return JSON.parse(result.metadata ?? "{}") as Record<string, unknown>;
+  }
+
+  it("withholds publication and names the unavailable stablecoins cohort", () => {
+    const result = buildStablecoinsCacheFailureResult("cohort-age-1539s-exceeds-1380s", stablecoins);
+
+    expect(result.itemCount).toBe(0);
+    expect(result.status).toBe("degraded");
+    expect(result.productivity).toEqual({
+      productive: false,
+      reason: "dews-generation-withheld-degraded",
+      publications: [],
+    });
+    expect(parseMetadata(result)).toEqual({
+      rowsRead: 0,
+      rowsWritten: 0,
+      rowsDropped: 0,
+      reason: "dews-cohort-dependency-unavailable",
+      dependencies: { stablecoins },
+      degradedSources: ["stablecoins-cache"],
+      publicationPointerWritten: false,
+      freshnessSentinelPublished: false,
+      sourceCoverage: { stablecoins: 0 },
+      sourceFailures: [{ source: "stablecoins-cache", reason: "cohort-age-1539s-exceeds-1380s" }],
+      fallbackMode: "stablecoins-cache-unavailable",
+      validationFailures: 1,
+    });
+  });
+
+  it("records the caller's dependency read instead of inventing a fresh cohort", () => {
+    const readFailed: StablecoinsDependencyDiagnostics = {
+      generationId: null,
+      updatedAt: null,
+      ageSeconds: null,
+      freshnessBudgetSec: 1380,
+      reason: "read-failed",
+    };
+
+    const metadata = parseMetadata(buildStablecoinsCacheFailureResult("read-failed", readFailed));
+
+    expect(metadata.dependencies).toEqual({ stablecoins: readFailed });
+    expect(metadata.sourceFailures).toEqual([{ source: "stablecoins-cache", reason: "read-failed" }]);
+  });
+});
+
+describe("piecewiseLinear", () => {
+  const anchors: [number, number][] = [
+    [0, 0],
+    [1, 15],
+    [3, 40],
+    [5, 65],
+    [10, 85],
+    [20, 100],
+  ];
+
+  it("returns 0 at lower bound", () => {
+    expect(piecewiseLinear(0, anchors)).toBe(0);
+  });
+
+  it("returns exact anchor value", () => {
+    expect(piecewiseLinear(3, anchors)).toBe(40);
+  });
+
+  it("interpolates between anchors", () => {
+    // Between [1, 15] and [3, 40]: at 2, expect 15 + (40-15) * (2-1)/(3-1) = 27.5
+    expect(piecewiseLinear(2, anchors)).toBeCloseTo(27.5, 1);
+  });
+
+  it("clamps at maximum anchor", () => {
+    expect(piecewiseLinear(30, anchors)).toBe(100);
+  });
+
+  it("returns last anchor value for Infinity input", () => {
+    expect(piecewiseLinear(Infinity, anchors)).toBe(100);
+  });
+
+  it("returns first anchor value for -Infinity input", () => {
+    expect(piecewiseLinear(-Infinity, anchors)).toBe(0);
+  });
+
+  it("returns 0 for an empty anchor set instead of throwing", () => {
+    expect(piecewiseLinear(50, [])).toBe(0);
+    expect(piecewiseLinear(-1, [])).toBe(0);
+  });
+
+  it("clamps at both anchors exactly and interpolates uneven segments", () => {
+    const uneven: [number, number][] = [
+      [10, 5],
+      [20, 50],
+      [40, 100],
+    ];
+    expect(piecewiseLinear(0, uneven)).toBe(5);
+    expect(piecewiseLinear(10, uneven)).toBe(5);
+    expect(piecewiseLinear(15, uneven)).toBeCloseTo(27.5, 5);
+    expect(piecewiseLinear(30, uneven)).toBeCloseTo(75, 5);
+    expect(piecewiseLinear(40, uneven)).toBe(100);
+    expect(piecewiseLinear(41, uneven)).toBe(100);
+  });
+
+  it("holds a single anchor constant across the whole domain", () => {
+    const single: [number, number][] = [[10, 7]];
+    expect(piecewiseLinear(-5, single)).toBe(7);
+    expect(piecewiseLinear(10, single)).toBe(7);
+    expect(piecewiseLinear(100, single)).toBe(7);
+  });
+
+  it("maps NaN to 0 rather than to the first anchor value", () => {
+    const uneven: [number, number][] = [
+      [10, 5],
+      [20, 50],
+    ];
+    expect(piecewiseLinear(Number.NaN, uneven)).toBe(0);
+  });
+});
+
+describe("getThreatBand", () => {
+  // Threshold-independent pins only: the band edges are derived from
+  // DEWS_THREAT_BANDS below, so retuning a band does not restate it here.
+  it.each([
+    [0, "CALM"],
+    [100, "DANGER"],
+  ] as const)("score %d => %s", (score, band) => {
+    expect(getThreatBand(score)).toBe(band);
+  });
+
+  it("treats every configured band upper as an inclusive boundary", () => {
+    for (let index = 0; index < DEWS_THREAT_BANDS.length; index++) {
+      const band = DEWS_THREAT_BANDS[index];
+      expect(getThreatBand(band.upper)).toBe(band.band);
+    }
+    for (let index = 0; index < DEWS_THREAT_BANDS.length - 1; index++) {
+      expect(getThreatBand(DEWS_THREAT_BANDS[index].upper + 1)).toBe(DEWS_THREAT_BANDS[index + 1].band);
+    }
+  });
+
+  it("falls through to DANGER above the final configured upper", () => {
+    const last = DEWS_THREAT_BANDS[DEWS_THREAT_BANDS.length - 1];
+    expect(getThreatBand(last.upper + 1)).toBe("DANGER");
+    expect(getThreatBand(1000)).toBe("DANGER");
+  });
+
+  it("keeps negative scores in CALM and admits fractional scores", () => {
+    expect(getThreatBand(-1)).toBe("CALM");
+    expect(getThreatBand(15.5)).toBe("WATCH");
+  });
+});
+
+// Type assertions are checked by `npm run typecheck:worker`; Vitest transpiles
+// them away. The namespace import is the executable owner of this type-only
+// contract module, and its emptiness below is the runtime half of the same
+// boundary: wire contracts may not grow runtime state or side effects.
+expectTypeOf<PersistedJsonDecodeReason>().toEqualTypeOf<"missing" | "json-parse-failed" | "invalid-shape"
+  | "aggregate-clock-unavailable" | "aggregate-clock-invalid" | "aggregate-clock-future">();
+expectTypeOf<MalformedPersistedInput["degradesRun"]>().toEqualTypeOf<boolean>();
+expectTypeOf<MalformedPersistedInput["reason"]>().toEqualTypeOf<PersistedJsonDecodeReason>();
+expectTypeOf<StablecoinsDependencyDiagnostics["reason"]>().toEqualTypeOf<string | null>();
+expectTypeOf<DewsComputedRow["stablecoinId"]>().toEqualTypeOf<string>();
+expectTypeOf<DewsSourceState["dependencyDiagnostics"]>().toHaveProperty("psi");
+
+describe("DEWS wire contracts", () => {
+  it("stays a type-only module with no runtime exports", () => {
+    expect(Object.keys(dewsContracts)).toEqual([]);
+  });
+});
+
+function observed(value: number): SignalResult {
+  return { value, available: true };
+}
+
+function unavailable(value = 0): SignalResult {
+  return { value, available: false };
+}
+
+function withSignals(overrides: Partial<Record<DewsSignalKey, SignalResult>>): Record<DewsSignalKey, SignalResult> {
+  return {
+    supply: unavailable(),
+    pool: unavailable(),
+    liq: unavailable(),
+    price: unavailable(),
+    diverg: unavailable(),
+    black: unavailable(),
+    flow: unavailable(),
+    yield: unavailable(),
+    ...overrides,
+  };
+}
+
+describe("classifyEvidenceKinds", () => {
+  it("ignores unavailable readings even when their values clear the threshold", () => {
+    const signals = withSignals({
+      diverg: unavailable(100),
+      pool: unavailable(100),
+      liq: unavailable(100),
+      flow: unavailable(100),
+      black: unavailable(100),
+      yield: unavailable(100),
+    });
+    expect(classifyEvidenceKinds(signals, 1)).toEqual([]);
+  });
+
+  it("requires an available divergence value at or above the evidence threshold", () => {
+    expect(classifyEvidenceKinds(withSignals({ diverg: observed(EVIDENCE_STRESS_THRESHOLD - 0.01) }), 1)).toEqual([]);
+    expect(classifyEvidenceKinds(withSignals({ diverg: observed(EVIDENCE_STRESS_THRESHOLD) }), 1)).toEqual([
+      "market-price",
+    ]);
+  });
+
+  it("groups pool or liquidity stress under one dex-liquidity kind", () => {
+    expect(classifyEvidenceKinds(withSignals({ pool: observed(EVIDENCE_STRESS_THRESHOLD) }), 1)).toEqual([
+      "dex-liquidity",
+    ]);
+    expect(classifyEvidenceKinds(withSignals({ liq: observed(EVIDENCE_STRESS_THRESHOLD) }), 1)).toEqual([
+      "dex-liquidity",
+    ]);
+    expect(
+      classifyEvidenceKinds(
+        withSignals({ pool: observed(100), liq: observed(100) }),
+        1,
+      ),
+    ).toEqual(["dex-liquidity"]);
+  });
+
+  it("maps flow, issuer-control, and yield without borrowing supply or price evidence", () => {
+    const signals = withSignals({
+      supply: observed(100),
+      price: observed(100),
+      flow: observed(EVIDENCE_STRESS_THRESHOLD),
+      black: observed(EVIDENCE_STRESS_THRESHOLD),
+      yield: observed(EVIDENCE_STRESS_THRESHOLD),
+    });
+    expect(classifyEvidenceKinds(signals, 1)).toEqual(["flow", "issuer-control", "yield"]);
+  });
+
+  it("adds systemic evidence only for a PSI amplifier strictly above one", () => {
+    expect(classifyEvidenceKinds(withSignals({}), 0.5)).toEqual([]);
+    expect(classifyEvidenceKinds(withSignals({}), 1)).toEqual([]);
+    expect(classifyEvidenceKinds(withSignals({}), 1.001)).toEqual(["systemic"]);
+  });
+
+  it("returns all kinds in canonical order", () => {
+    const signals = withSignals({
+      diverg: observed(EVIDENCE_STRESS_THRESHOLD),
+      pool: observed(EVIDENCE_STRESS_THRESHOLD),
+      flow: observed(EVIDENCE_STRESS_THRESHOLD),
+      black: observed(EVIDENCE_STRESS_THRESHOLD),
+      yield: observed(EVIDENCE_STRESS_THRESHOLD),
+    });
+    expect(classifyEvidenceKinds(signals, 1.2)).toEqual([
+      "market-price",
+      "dex-liquidity",
+      "flow",
+      "issuer-control",
+      "yield",
+      "systemic",
+    ]);
+  });
+});
+
+describe("malformedInputDegradesRun", () => {
+  it("degrades the run only for aggregate-scope malformed input", () => {
+    expect(malformedInputDegradesRun(true, "aggregate")).toBe(true);
+  });
+
+  it("treats a missing stablecoin id as aggregate scope", () => {
+    expect(malformedInputDegradesRun(true, "")).toBe(true);
+  });
+
+  it("quarantines an asset-scoped malformed input without degrading the run", () => {
+    expect(malformedInputDegradesRun(true, "usdc-circle")).toBe(false);
+  });
+
+  it("never degrades when the caller did not classify the input as run-degrading", () => {
+    expect(malformedInputDegradesRun(false, "aggregate")).toBe(false);
+    expect(malformedInputDegradesRun(false, "usdc-circle")).toBe(false);
+  });
+});
+
+const COMPUTED_AT = 1_700_000_000;
+
+describe("decodeLegacyStressSignals", () => {
+  it.each([false, true])("retains readable composite coverage in flat/enveloped rows (wrapped=%s)", (wrapped) => {
+    const signals = {
+      supply: { value: 65, available: true, componentCoverage: 0.6, delta1d: -5, delta7d: null },
+      liq: { value: 0, available: false, componentCoverage: 0, scoreDelta7d: null, tvlDelta7d: null },
+      pool: { value: 25, available: true, componentCoverage: 1 },
+    };
+    expect(decodeLegacyStressSignals(JSON.stringify(wrapped ? { signals } : signals), COMPUTED_AT))
+      .toEqual({ ok: true, payload: signals });
+  });
+
+  it.each([null, "1", -0.5, 2])("keeps invalid or unknown coverage %s unknown rather than full or calm", (coverage) => {
+    expect(decodeLegacyStressSignals(JSON.stringify({
+      supply: { value: 10, available: true, componentCoverage: coverage },
+    }), COMPUTED_AT)).toEqual({
+      ok: true, payload: { supply: { value: 10, available: true, componentCoverage: null } },
+    });
+  });
+
+  it("passes a pre-envelope flat signals map through unchanged", () => {
+    const legacy = {
+      supply: { value: 5, available: true },
+      pool: { value: 12, delta1d: -0.04 },
+    };
+
+    expect(decodeLegacyStressSignals(JSON.stringify(legacy), COMPUTED_AT)).toEqual({
+      ok: true,
+      payload: legacy,
+    });
+  });
+
+  it("unwraps the envelope signals and never treats envelope metadata as a signal", () => {
+    const wrapped = {
+      signals: { supply: { value: 8, available: false } },
+      amplifiers: { psi: 1.2, contagion: 1.1 },
+      baseScore: 30,
+      finalScore: 42,
+      evidenceKinds: ["market-price"],
+    };
+
+    expect(decodeLegacyStressSignals(JSON.stringify(wrapped), COMPUTED_AT)).toEqual({
+      ok: true,
+      payload: { supply: { value: 8, available: false } },
+    });
+  });
+
+  it("reports a missing blob distinctly from a failed parse", () => {
+    expect(decodeLegacyStressSignals(null, COMPUTED_AT)).toEqual({ ok: false, reason: "missing" });
+    expect(decodeLegacyStressSignals("", COMPUTED_AT)).toEqual({ ok: false, reason: "json-parse-failed" });
+    expect(decodeLegacyStressSignals("{not-json", COMPUTED_AT)).toEqual({ ok: false, reason: "json-parse-failed" });
+  });
+
+  it.each(["[]", "\"signals\"", "3", "null"])("rejects the non-record root %s as an invalid shape", (payload) => {
+    expect(decodeLegacyStressSignals(payload, COMPUTED_AT)).toEqual({ ok: false, reason: "invalid-shape" });
+  });
+
+  it("drops malformed signal entries while keeping readable siblings", () => {
+    const payload = {
+      supply: { value: 5, available: true },
+      pool: "unavailable",
+      liq: { value: "9" },
+      flow: { value: 3, burnSurge: 1.4, warnings: ["partial-coverage"] },
+    };
+
+    expect(decodeLegacyStressSignals(JSON.stringify(payload), COMPUTED_AT)).toEqual({
+      ok: true,
+      payload: {
+        supply: { value: 5, available: true },
+        flow: { value: 3, burnSurge: 1.4, warnings: ["partial-coverage"] },
+      },
+    });
+  });
+
+  it("drops a non-finite value read from JSON instead of hydrating it", () => {
+    expect(decodeLegacyStressSignals('{"supply":{"value":1e400},"pool":{"value":4}}', COMPUTED_AT)).toEqual({
+      ok: true,
+      payload: { pool: { value: 4 } },
+    });
+  });
+
+  it("falls back to the flat interpretation when the envelope signals member is not an object", () => {
+    expect(decodeLegacyStressSignals(JSON.stringify({ signals: 3 }), COMPUTED_AT)).toEqual({ ok: true, payload: {} });
   });
 });

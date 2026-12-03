@@ -794,6 +794,25 @@ const CENSUS_CHAIN_RPCS = new Map([["ethereum", {
   chainId: "ethereum", chainName: "Ethereum", type: "evm" as const, endpoints: [], explorerUrl: "",
 }]]);
 
+function seedCensusSource() {
+  const fixture = openAttributionFixture();
+  const source = censusSourceFixture();
+  return { ...fixture, source, nowSec: seedSource(fixture.sqlite, source) };
+}
+
+function runCensusFixture(db: D1Database, nowSec: number, evm: Partial<DeploymentSupplyCensusEvmDependencies>) {
+  return syncSafetyScoreV9SupplyAttribution(db, CENSUS_CHAIN_RPCS, undefined, {
+    slotStartedAtSec: nowSec,
+    deadlineMs: (nowSec + 180) * 1_000,
+    minimumRemainingMs: 60_000,
+  }, undefined, {
+    metaById: new Map([["shadow-fixture", censusMeta("shadow-fixture", [
+      { chain: "ethereum", address: CENSUS_TOKEN },
+    ])]]),
+    dependencies: { evm },
+  });
+}
+
 describe("V9 supply attribution shadow census lane", () => {
   beforeEach(() => {
     mocks.capture.mockReset();
@@ -919,9 +938,7 @@ describe("V9 supply attribution shadow census lane", () => {
   });
 
   it("persists one shadow generation after capture settles and journals every outcome", async () => {
-    const { sqlite, db } = openAttributionFixture();
-    const source = censusSourceFixture();
-    const nowSec = seedSource(sqlite, source);
+    const { sqlite, db, source, nowSec } = seedCensusSource();
     const { dependencies, multicall } = censusEvmDependencies();
     mocks.capture.mockImplementation(async () => {
       // Serial phases: the census lane must not open a connection while the
@@ -929,18 +946,7 @@ describe("V9 supply attribution shadow census lane", () => {
       expect(multicall).not.toHaveBeenCalled();
       return emptyCapture(nowSec);
     });
-    const metaById = new Map([["shadow-fixture",
-      censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]);
-    const window = {
-      slotStartedAtSec: nowSec,
-      deadlineMs: (nowSec + 180) * 1_000,
-      minimumRemainingMs: 60_000,
-    };
-
-    const result = await syncSafetyScoreV9SupplyAttribution(
-      db, CENSUS_CHAIN_RPCS, undefined, window, undefined,
-      { metaById, dependencies: { evm: dependencies } },
-    );
+    const result = await runCensusFixture(db, nowSec, dependencies);
     expect(result.status).toBe("ok");
     const outcome = JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus;
     expect(outcome).toMatchObject({
@@ -984,23 +990,10 @@ describe("V9 supply attribution shadow census lane", () => {
   });
 
   it("journals a census rejection with its machine reason instead of a zero packet", async () => {
-    const { sqlite, db } = openAttributionFixture();
-    const source = censusSourceFixture();
-    const nowSec = seedSource(sqlite, source);
+    const { db, nowSec } = seedCensusSource();
     const { dependencies } = censusEvmDependencies({ pin: false });
     mocks.capture.mockResolvedValue(emptyCapture(nowSec));
-    const metaById = new Map([["shadow-fixture",
-      censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]);
-    const window = {
-      slotStartedAtSec: nowSec,
-      deadlineMs: (nowSec + 180) * 1_000,
-      minimumRemainingMs: 60_000,
-    };
-
-    const result = await syncSafetyScoreV9SupplyAttribution(
-      db, CENSUS_CHAIN_RPCS, undefined, window, undefined,
-      { metaById, dependencies: { evm: dependencies } },
-    );
+    const result = await runCensusFixture(db, nowSec, dependencies);
     // A shadow failure never degrades the attribution run.
     expect(result.status).toBe("ok");
     expect(JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus).toMatchObject({
@@ -1021,9 +1014,7 @@ describe("V9 supply attribution shadow census lane", () => {
   });
 
   it("does not re-observe a generation that already covers the fixed input", async () => {
-    const { sqlite, db } = openAttributionFixture();
-    const source = censusSourceFixture();
-    const nowSec = seedSource(sqlite, source);
+    const { db, source, nowSec } = seedCensusSource();
     const generation = createSafetyScoreV9DeploymentSupplyCensusGeneration({
       schemaVersion: 1,
       kind: "safety-score-v9-deployment-supply-census-generation",
@@ -1035,19 +1026,7 @@ describe("V9 supply attribution shadow census lane", () => {
     await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, generation);
     const { dependencies, multicall } = censusEvmDependencies();
     mocks.capture.mockResolvedValue(emptyCapture(nowSec));
-    const window = {
-      slotStartedAtSec: nowSec,
-      deadlineMs: (nowSec + 180) * 1_000,
-      minimumRemainingMs: 60_000,
-    };
-
-    const result = await syncSafetyScoreV9SupplyAttribution(
-      db, CENSUS_CHAIN_RPCS, undefined, window, undefined, {
-        metaById: new Map([["shadow-fixture",
-          censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]),
-        dependencies: { evm: dependencies },
-      },
-    );
+    const result = await runCensusFixture(db, nowSec, dependencies);
     expect(JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus).toMatchObject({
       status: "skipped",
       reason: "deployment-supply-census-generation-fresh",
@@ -1058,9 +1037,7 @@ describe("V9 supply attribution shadow census lane", () => {
   });
 
   it("keeps the attribution publication inside the slot when the census pins exhaust the window", async () => {
-    const { sqlite, db } = openAttributionFixture();
-    const source = censusSourceFixture();
-    const nowSec = seedSource(sqlite, source);
+    const { sqlite, db, nowSec } = seedCensusSource();
     mocks.capture.mockResolvedValue(emptyCapture(nowSec));
 
     const window = {
@@ -1169,9 +1146,7 @@ describe("V9 supply attribution shadow census lane", () => {
   });
 
   it("publishes a generation when the persisted capture-control row is unreadable", async () => {
-    const { sqlite, db } = openAttributionFixture();
-    const source = censusSourceFixture();
-    const nowSec = seedSource(sqlite, source);
+    const { sqlite, db, source, nowSec } = seedCensusSource();
     // A control row written by a deploy whose sidecar schema grew one field,
     // read here by a Worker that predates it: `attribution` is a strict
     // object, so the row is present but unreadable. An absent row is already

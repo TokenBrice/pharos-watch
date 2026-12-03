@@ -2,7 +2,7 @@ import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { DEX_ROUTE_CAPABILITY_MATRIX_VERSION } from "@shared/lib/p4-exit-route-capability-policy";
 import { describe, expect, it } from "vitest";
-import donorCapture from "./fixtures/safety-score-v9-a-plus-donor-capture.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
 import {
   createReportCardsFixedInput,
@@ -22,9 +22,7 @@ const DAI_DEX_ROUTE_ID =
   "dex:dai-makerdao:dl:ethereum%3Afp%3Aethereum%3Acurve%3A0x6b175474e89094c44da98b954eedeac495271d0f%3A0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48%3A0xdac17f958d2ee523a2206206994597c13d831ec7:ethereum%3A0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const DAI_REDEMPTION_ROUTE_ID = "redemption:dai-makerdao:psm-swap";
 
-// The frozen donor capture lives in JSON so the epoch-shift reclocking tooling
-// can rewrite it in place; the shapes below re-attach the production types the
-// TS literals used to carry, and the suite schema-validates the load.
+// The frozen donor capture stores the input and extension fragments exercised here.
 type DonorFixedInputFragment = Pick<
   ReportCardsFixedInputDraft,
   | "capturedAt"
@@ -52,8 +50,10 @@ type DonorExtensionFragment = Omit<SafetyScoreV9FactSetExtensionV2, "assets"> & 
   assets: Array<{ assetId: string } & Partial<ExtensionAsset>>;
 };
 
-const donorFixed = donorCapture.fixedInput as unknown as DonorFixedInputFragment;
-const donorReplay = { extension: donorCapture.extension as unknown as DonorExtensionFragment };
+const { fixedInput: donorFixed, extension: donorExtension } = readGzipJsonFixture<{
+  fixedInput: DonorFixedInputFragment;
+  extension: DonorExtensionFragment;
+}>(new URL("./fixtures/safety-score-v9-a-plus-donor-capture.json.gz", import.meta.url));
 
 /**
  * Every donor whose review blocks this suite reads is a reviewed fiat-cash
@@ -73,7 +73,7 @@ type DonorAsset = Omit<ExtensionAsset, "mechanismRiskReview" | "controlReview" |
 };
 
 function donorAsset(assetId: string): DonorAsset {
-  const asset = donorReplay.extension.assets.find((candidate) => candidate.assetId === assetId);
+  const asset = donorExtension.assets.find((candidate) => candidate.assetId === assetId);
   if (!asset) throw new Error(`Missing donor asset ${assetId}`);
   return asset as unknown as DonorAsset;
 }
@@ -257,7 +257,7 @@ function buildFixture() {
   ].map((review) => ({ ...clone(review), routeId: ownerRekey(review.routeId) }));
 
   const extension = SafetyScoreV9FactSetExtensionV2Schema.parse({
-    ...clone(donorReplay.extension),
+    ...clone(donorExtension),
     schemaVersion: 3,
     registryFingerprint: fixedInput.registryFingerprint,
     assets: [
@@ -391,7 +391,7 @@ describe("Safety Score v9 real-donor A+ fixture", { timeout: 30_000 }, () => {
     expect(extension.assets.map((asset) => asset.assetId)).toEqual([COMPOSITE_ID, SUPPORT_ID]);
     // The assembled fixture follows the current full catalog identity; the
     // frozen revision below remains the point-in-time Day1 donor receipt.
-    expect(donorFixed.registryRevision).toBe(`sha256:${donorReplay.extension.registryFingerprint}`);
+    expect(donorFixed.registryRevision).toBe(`sha256:${donorExtension.registryFingerprint}`);
     expect(fixedInput.registryFingerprint).toBe(currentGlobalRegistryFingerprint);
     expect(extension.registryFingerprint).toBe(currentGlobalRegistryFingerprint);
     expect(result.compiledFacts.sourceFingerprints.registry.payloadSha256).toBe(currentGlobalRegistryFingerprint);

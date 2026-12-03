@@ -22,6 +22,7 @@
 import { closeSync, openSync, readFileSync, readSync, readdirSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { gunzipSync, gzipSync } from "node:zlib";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 /** An upstream source this script fetches, and the fixture it overwrites. */
@@ -47,27 +48,27 @@ const FIXTURE_SOURCES: readonly HtmlFixtureSource[] = [
   {
     name: "Circle transparency (USDC/EURC)",
     url: "https://www.circle.com/transparency",
-    fixture: "circle-usdc.html",
+    fixture: "circle-usdc.html.gz",
   },
   {
     name: "Mento reserve dashboard",
     url: "https://reserve.mento.org/",
-    fixture: "mento-reserve-composition.html",
+    fixture: "mento-reserve-composition.html.gz",
   },
   {
     name: "Reserve (RE) metrics dashboard series payload",
     url: "https://app.re.xyz/metrics",
-    fixture: "re-metrics-series.html",
+    fixture: "re-metrics-series.html.gz",
   },
   {
     name: "SG Forge EUR CoinVertible",
     url: "https://www.sgforge.com/product/coinvertible/",
-    fixture: "sgforge-coinvertible-eur.html",
+    fixture: "sgforge-coinvertible-eur.html.gz",
   },
   {
     name: "Supercoin ZARSC assurance reports",
     url: "https://www.supercoin.co.za/assurance-reports",
-    fixture: "zarsc-supercoin.html",
+    fixture: "zarsc-supercoin.html.gz",
   },
 ];
 
@@ -95,40 +96,56 @@ export interface HtmlFixtureCapture {
 const CAPTURED_AT_RE = /<!--\s*captured-at:\s*([^>]*?)\s*-->/;
 const ARCHIVED_RE = /<!--\s*archived:\s*(\S[^>]*?)\s*-->/;
 const SOURCE_TRIMMED_RE = /<!--\s*source-trimmed:\s*(\S[^>]*?)\s*-->/;
-// The provenance block is written at byte 0 and the largest fixture is ~600 KB,
-// so metadata reads take a bounded prefix instead of the whole corpus. A header
-// pushed past this prefix reads as absent and fails the age gate loudly.
-const HEADER_PREFIX_BYTES = 4096;
+// A header pushed past this decoded prefix reads as absent.
+const HEADER_PREFIX_LENGTH = 4096;
+const MAX_GZIP_FIXTURE_BYTES = 64 * 1024 * 1024;
 
 const USER_AGENT = "Mozilla/5.0 (compatible; pharos-fixture-refresh/1.0)";
 
-function readHeaderPrefix(path: string): string {
+export function logicalFixtureName(fixture: string): string {
+  return fixture.endsWith(".gz") ? fixture.slice(0, -3) : fixture;
+}
+
+export function readFixtureHeader(path: string, unit: "bytes" | "chars"): string {
+  if (path.endsWith(".gz")) {
+    // Decode the entire stream so a corrupt trailer fails even with a valid header.
+    let bytes: Buffer;
+    try {
+      bytes = gunzipSync(readFileSync(path), { maxOutputLength: MAX_GZIP_FIXTURE_BYTES });
+    } catch (cause) {
+      throw new Error(`Could not read gzip fixture: ${path}`, { cause });
+    }
+    return unit === "bytes"
+      ? bytes.toString("utf8", 0, HEADER_PREFIX_LENGTH)
+      : bytes.toString("utf8").slice(0, HEADER_PREFIX_LENGTH);
+  }
+  if (unit === "chars") return readFileSync(path, "utf8").slice(0, HEADER_PREFIX_LENGTH);
   const handle = openSync(path, "r");
   try {
-    const buffer = Buffer.allocUnsafe(HEADER_PREFIX_BYTES);
-    const bytesRead = readSync(handle, buffer, 0, HEADER_PREFIX_BYTES, 0);
+    const buffer = Buffer.allocUnsafe(HEADER_PREFIX_LENGTH);
+    const bytesRead = readSync(handle, buffer, 0, HEADER_PREFIX_LENGTH, 0);
     return buffer.toString("utf8", 0, bytesRead);
   } finally {
     closeSync(handle);
   }
 }
 
-/** Reads capture metadata for every `.html` fixture in `dir`, sorted by name. */
+/** Reads capture metadata for plain and gzip HTML fixtures, sorted by name. */
 export function readHtmlFixtureCaptures(dir: string = HTML_FIXTURES_DIR): HtmlFixtureCapture[] {
-  const refreshedNames = new Set(HTML_FIXTURE_REFRESH_TARGETS.map((target) => target.fixture));
+  const refreshedNames = new Set(HTML_FIXTURE_REFRESH_TARGETS.map((target) => logicalFixtureName(target.fixture)));
   return readdirSync(dir)
-    .filter((name) => name.endsWith(".html"))
+    .filter((name) => logicalFixtureName(name).endsWith(".html"))
     .sort()
     .map((fixture) => {
       const path = join(dir, fixture);
-      const header = readHeaderPrefix(path);
+      const header = readFixtureHeader(path, "bytes");
       return {
         fixture,
         path,
         capturedAt: header.match(CAPTURED_AT_RE)?.[1] ?? null,
         archivedReason: header.match(ARCHIVED_RE)?.[1] ?? null,
         trimmedReason: header.match(SOURCE_TRIMMED_RE)?.[1] ?? null,
-        refreshed: refreshedNames.has(fixture),
+        refreshed: refreshedNames.has(logicalFixtureName(fixture)),
       };
     });
 }
@@ -159,14 +176,15 @@ export function writeFixture(target: HtmlFixtureRefreshTarget, body: string): vo
   const capturedAt = new Date().toISOString().replace(/\.\d{3}Z$/, "Z");
   const header = `<!-- captured-at: ${capturedAt} -->\n<!-- source: ${target.url} -->\n`;
   const normalizedBody = body.replace(/^[ \t]+/gm, (indent) => indent.replace(/\t/g, "  ")).replace(/[ \t]+$/gm, "");
-  writeFileSync(target.path, header + normalizedBody, "utf8");
+  const capture = header + normalizedBody;
+  writeFileSync(target.path, target.path.endsWith(".gz") ? gzipSync(capture, { level: 9 }) : capture);
 }
 
 async function main(): Promise<void> {
   // Read-only access to existing fixture paths so the script fails fast if the
   // fixtures directory has been relocated.
   for (const target of HTML_FIXTURE_REFRESH_TARGETS) {
-    readFileSync(target.path, "utf8");
+    readFixtureHeader(target.path, "bytes");
   }
 
   let ok = 0;

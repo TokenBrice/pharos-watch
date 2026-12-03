@@ -1,3 +1,4 @@
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { runOperatorCli } from "./operator-cli.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -17,9 +18,7 @@ const SCRIPT_NAME = "worker/scripts/reconcile-blacklist-current-balances-from-ky
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => fixtures.closeAll());
 
-function okPayload(data: unknown[]): Response {
-  return new Response(JSON.stringify({ data }), { status: 200 });
-}
+const applyOptions = { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 } as const;
 
 const currentRows = [
   {
@@ -35,6 +34,14 @@ const currentRows = [
     frozen_balance: "50",
   },
 ];
+
+function readBalance(sqlite: DatabaseSync, id: SQLInputValue) {
+  return sqlite.prepare("SELECT * FROM blacklist_current_balances WHERE id = ?").get(id);
+}
+
+function mockFeed(data: unknown[]) {
+  return vi.fn().mockResolvedValue(new Response(JSON.stringify({ data }), { status: 200 }));
+}
 
 describe("current-balance kyc.rip reconciliation", () => {
   it("defaults to dry-run and parses apply mode", () => {
@@ -86,11 +93,11 @@ describe("current-balance kyc.rip reconciliation", () => {
   });
 
   it("does not query or execute D1 in dry-run mode", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload(currentRows));
+    const fetchImpl = mockFeed(currentRows);
     const d1 = createRemoteD1Mock([{ count: 3 }]);
 
     const summary = await runCurrentBalanceReconciliation(
-      { apply: false, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
+      { ...applyOptions, apply: false },
       { fetchImpl, d1 },
     );
 
@@ -111,18 +118,18 @@ describe("current-balance kyc.rip reconciliation", () => {
     expect(before.stats.trackedFrozenTotal).toBe(300);
     const { d1, imports } = sqliteRemoteD1(sqlite);
     const summary = await runCurrentBalanceReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
-      { fetchImpl: vi.fn().mockResolvedValue(okPayload([{ ...currentRows[0], frozen_balance: "250" }, currentRows[1]])),
+      applyOptions,
+      { fetchImpl: mockFeed([{ ...currentRows[0], frozen_balance: "250" }, currentRows[1]]),
         d1, now: () => 1_700_000_000_000 },
     );
     expect(summary.existingTargetRows).toBe(6);
     expect(summary.rowsToUpsert).toBe(2);
     expect(imports).toHaveLength(2);
-    expect(sqlite.prepare("SELECT * FROM blacklist_current_balances WHERE id = ?").get(balanceId(seeded[0]!)))
+    expect(readBalance(sqlite, balanceId(seeded[0]!)))
       .toMatchObject({ amount_usd: 250, config_key: seeded[0]!.configKey, contract_address: seeded[0]!.contractAddress,
         last_successful_observed_at: 1_700_000_000, consecutive_failures: 0, attempt_count: 4 });
     for (const row of retained) {
-      expect(sqlite.prepare("SELECT * FROM blacklist_current_balances WHERE id = ?").get(row.id)).toEqual(row);
+      expect(readBalance(sqlite, row.id)).toEqual(row);
     }
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM blacklist_current_balances WHERE config_key IS NULL AND contract_address IS NULL")
       .get()).toEqual({ count: 0 });
@@ -136,16 +143,16 @@ describe("current-balance kyc.rip reconciliation", () => {
   it.each([" ", "\t\n", "not-a-number"])("retains last-good balances for malformed %j while admitting explicit zero", async (frozen_balance) => {
     const { sqlite } = fixtures.open();
     const seeded = seedLedger(sqlite);
-    const retained = sqlite.prepare("SELECT * FROM blacklist_current_balances WHERE id = ?").get(balanceId(seeded[0]!));
+    const retained = readBalance(sqlite, balanceId(seeded[0]!));
     const { d1 } = sqliteRemoteD1(sqlite);
     const summary = await runCurrentBalanceReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
-      { fetchImpl: vi.fn().mockResolvedValue(okPayload([
+      applyOptions,
+      { fetchImpl: mockFeed([
         { ...currentRows[0], frozen_balance }, { ...currentRows[1], frozen_balance: "0" },
-      ])), d1, now: () => 1_700_000_000_000 },
+      ]), d1, now: () => 1_700_000_000_000 },
     );
     expect(summary).toMatchObject({ acceptedRows: 1, malformedRows: 1, rowsToUpsert: 1 });
-    expect(sqlite.prepare("SELECT * FROM blacklist_current_balances WHERE id = ?").get(balanceId(seeded[0]!))).toEqual(retained);
+    expect(readBalance(sqlite, balanceId(seeded[0]!))).toEqual(retained);
     expect(sqlite.prepare("SELECT amount_native, amount_usd, status, last_successful_observed_at FROM blacklist_current_balances WHERE address = ?")
       .get(currentRows[1]!.address)).toEqual({
         amount_native: 0, amount_usd: 0, status: "resolved", last_successful_observed_at: 1_700_000_000,
@@ -168,8 +175,8 @@ describe("current-balance kyc.rip reconciliation", () => {
     ];
     const { d1, imports } = sqliteRemoteD1(sqlite, { failChunk: 2 });
     await expect(runCurrentBalanceReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
-      { fetchImpl: vi.fn().mockResolvedValue(okPayload(rows)), d1 },
+      applyOptions,
+      { fetchImpl: mockFeed(rows), d1 },
     )).rejects.toThrow("simulated import failure");
     expect(imports[0]).toHaveLength(200);
     expect(imports[1]).toHaveLength(6);
@@ -188,8 +195,8 @@ describe("current-balance kyc.rip reconciliation", () => {
     }));
     const { d1, imports } = sqliteRemoteD1(sqlite);
     const summary = await runCurrentBalanceReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
-      { fetchImpl: vi.fn().mockResolvedValue(okPayload(rows)), d1 },
+      applyOptions,
+      { fetchImpl: mockFeed(rows), d1 },
     );
     expect(summary.rowsToUpsert).toBe(205);
     expect(imports.map((chunk) => chunk.length)).toEqual([200, 6, 1]);
@@ -206,23 +213,23 @@ describe("current-balance kyc.rip reconciliation", () => {
     const cachesBefore = derivedCacheRows(sqlite);
     const { d1 } = sqliteRemoteD1(sqlite, { failPublish: true, batchSize: 1 });
     await expect(runCurrentBalanceReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
-      { fetchImpl: vi.fn().mockResolvedValue(okPayload(currentRows)), d1 },
+      applyOptions,
+      { fetchImpl: mockFeed(currentRows), d1 },
     )).rejects.toThrow("simulated import failure");
     expect(ledgerRows(sqlite)).toEqual(before);
     expect(derivedCacheRows(sqlite)).toEqual(cachesBefore);
   });
 
   it("blocks admission when normalized rows are below the minimum", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload([
+    const fetchImpl = mockFeed([
       currentRows[0],
       { ...currentRows[0], chain: "TRON", address: "invalid-tron-address" },
-    ]));
+    ]);
     const d1 = createRemoteD1Mock([{ count: 3 }]);
 
     await expect(
       runCurrentBalanceReconciliation(
-        { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 2 },
+        { ...applyOptions, minRows: 2 },
         { fetchImpl, d1 },
       ),
     ).rejects.toThrow(/below minimum/);
@@ -232,12 +239,12 @@ describe("current-balance kyc.rip reconciliation", () => {
   });
 
   it("blocks admission when normalized ids are duplicated", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload([currentRows[0], currentRows[0]]));
+    const fetchImpl = mockFeed([currentRows[0], currentRows[0]]);
     const d1 = createRemoteD1Mock([{ count: 3 }]);
 
     await expect(
       runCurrentBalanceReconciliation(
-        { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
+        applyOptions,
         { fetchImpl, d1 },
       ),
     ).rejects.toThrow(/duplicates id/);

@@ -1,11 +1,10 @@
 /**
  * Adapter payload fixtures shared between an adapter's own test file and the
  * cross-adapter canonical direct-asset risk suite
- * (`canonical-direct-asset-risk.test.ts`), so both exercise the same recorded
+ * (`registry.test.ts`), so both exercise the same recorded
  * input instead of drifting copies.
  *
- * Adapter imports are type-only: importers keep full control of their own
- * `vi.mock("../helpers")` wiring, and this module never evaluates an adapter.
+ * Adapter imports are type-only, so each suite controls its own helper mocks.
  */
 import type { adaptBtcfi } from "../btcfi";
 import type { adaptCollateralPositions } from "../collateral-positions-api";

@@ -163,6 +163,7 @@ interface LiteralHit {
   listSize: number;
   /** Start offset of the enclosing array literal; identifies the list across hits. */
   listStart: number;
+  isListElement: boolean;
 }
 
 export interface AppliedRetirement {
@@ -213,7 +214,7 @@ function describeOwner(
   ancestors: readonly ts.Node[],
   node: ts.Node,
   sourceFile: ts.SourceFile,
-): { owner: string; listSize: number; listStart: number } {
+): Pick<LiteralHit, "owner" | "listSize" | "listStart" | "isListElement"> {
   let list: ts.ArrayLiteralExpression | undefined;
   let name: string | undefined;
   for (let index = ancestors.length - 1; index >= 0 && (list === undefined || name === undefined); index -= 1) {
@@ -227,9 +228,9 @@ function describeOwner(
   const listSize = list?.elements.length ?? 0;
   const listStart = list?.getStart(sourceFile) ?? -1;
   const position = list?.elements.findIndex((element) => element === node) ?? -1;
-  if (name !== undefined && position >= 0) return { owner: `${name}[${position}]`, listSize, listStart };
-  if (name !== undefined) return { owner: name, listSize, listStart };
-  return { owner: position >= 0 ? `[${position}]` : "<list>", listSize, listStart };
+  const isListElement = position >= 0;
+  const owner = isListElement ? `${name ?? ""}[${position}]` : name ?? "<list>";
+  return { owner, listSize, listStart, isListElement };
 }
 
 function previousNonSpaceIndex(text: string, before: number): number {
@@ -275,15 +276,38 @@ function countRetirementsByList(hits: readonly LiteralHit[]): Map<number, number
   return counts;
 }
 
+function nextNonSpaceIndex(text: string, index: number): number {
+  for (let cursor = index; cursor < text.length; cursor += 1) {
+    if (!/\s/.test(text[cursor] ?? "")) return cursor;
+  }
+  return -1;
+}
+
 function applyEdits(text: string, edits: readonly TextEdit[]): { content: string; error?: string } {
   const sorted = [...edits].sort((left, right) => left.start - right.start || left.end - right.end);
-  for (let index = 1; index < sorted.length; index += 1) {
-    if (sorted[index - 1]!.end > sorted[index]!.start) {
+  const merged: Array<TextEdit & { combined?: boolean }> = [];
+  for (const edit of sorted) {
+    const previous = merged[merged.length - 1];
+    if (previous && previous.end > edit.start) {
+      if (previous.text === "" && edit.text === "") {
+        previous.end = Math.max(previous.end, edit.end);
+        previous.combined = true;
+        continue;
+      }
       return { content: text, error: "overlapping retirement edits" };
+    }
+    merged.push({ ...edit });
+  }
+  for (const edit of merged) {
+    if (!edit.combined || edit.text !== "") continue;
+    const next = nextNonSpaceIndex(text, edit.end);
+    const previous = previousNonSpaceIndex(text, edit.start);
+    if (next >= 0 && text[next] === "]" && previous >= 0 && text[previous] === ",") {
+      edit.start = previous;
     }
   }
   let content = text;
-  for (const edit of [...sorted].reverse()) {
+  for (const edit of [...merged].reverse()) {
     content = `${content.slice(0, edit.start)}${edit.text}${content.slice(edit.end)}`;
   }
   return { content };
@@ -515,6 +539,8 @@ export function planTestRetirement({
     const sourceFile = parseRegistry(registry.format, registry.file, text);
     const fileEdits: TextEdit[] = [];
     const hitsByPath = new Map(retired.map((path) => [path, collectLiteralHits(sourceFile, path)] as const));
+    const replacementLists = new Set(replacement === undefined ? [] : collectLiteralHits(sourceFile, replacement)
+      .filter((hit) => hit.isListElement).map((hit) => hit.listStart));
     const retirementsByList = countRetirementsByList([...hitsByPath.values()].flat());
     const orphanedLists = new Set<number>();
 
@@ -546,10 +572,12 @@ export function planTestRetirement({
           continue;
         }
 
-        const action = replacement === undefined ? "remove" : "repoint";
-        const edit: TextEdit | null = replacement === undefined
-          ? buildRemovalEdit(text, hit.start, hit.end)
-          : { start: hit.start + 1, end: hit.end - 1, text: replacement };
+        const repoint = replacement !== undefined && !(hit.isListElement && replacementLists.has(hit.listStart));
+        if (repoint && hit.isListElement) replacementLists.add(hit.listStart);
+        const action = repoint ? "repoint" : "remove";
+        const edit: TextEdit | null = repoint
+          ? { start: hit.start + 1, end: hit.end - 1, text: replacement }
+          : buildRemovalEdit(text, hit.start, hit.end);
         if (edit === null) {
           errors.push(`${registry.file}:${line}: cannot mechanically remove ${path} from ${hit.owner}; edit it by hand`);
           continue;

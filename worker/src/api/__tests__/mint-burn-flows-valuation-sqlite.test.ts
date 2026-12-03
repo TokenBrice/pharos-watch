@@ -31,16 +31,23 @@ import { MINT_BURN_RECEIPT_CLASSIFICATION_VERSION } from "../../lib/mint-burn-pu
 const prB = createRequire(import.meta.url)("./fixtures/pr-b-mint-burn-readers.cjs") as
   Pick<typeof FlowSchemas, "MintBurnFlowsResponseSchema" | "MintBurnPerCoinResponseSchema">
   & Pick<typeof CoinHelpers, "resolveCoinNetFlow" | "resolveNetDirection" | "aggregateCoinFlows24h">;
+function seedFinalizedScan(db: D1Database, config: (typeof MINT_BURN_CONFIGS)[number], blocks: number) {
+  const end = Math.floor(NOW / HOUR) * HOUR;
+  return db.batch(mintBurnScanCoverageStatements(db, {
+    configKey: mintBurnConfigKey(config), configFingerprint: mintBurnScanFingerprint(config), chainId: config.chain.chainId,
+    fromBlock: config.startBlock, toBlock: config.startBlock + blocks,
+    fromTimestamp: end - 90 * 86400, toTimestamp: end, finalizedBlock: config.startBlock + blocks, acceptedAt: NOW,
+  }));
+}
+
+function seedSupply(sqlite: ReturnType<typeof fixtures.open>["sqlite"], peggedUSD: number, id = "usdt-tether") {
+  sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
+    .run(JSON.stringify({ peggedAssets: [{ id, symbol: "USDT", circulating: { peggedUSD } }] }), NOW);
+}
+
 async function provenFixture() {
   const fixture = fixtures.open();
-  const end = Math.floor(NOW / HOUR) * HOUR;
-  for (const config of MINT_BURN_CONFIGS) {
-    await fixture.db.batch(mintBurnScanCoverageStatements(fixture.db, {
-      configKey: mintBurnConfigKey(config), configFingerprint: mintBurnScanFingerprint(config), chainId: config.chain.chainId,
-      fromBlock: config.startBlock, toBlock: config.startBlock + 1_000_000,
-      fromTimestamp: end - 90 * 86400, toTimestamp: end, finalizedBlock: config.startBlock + 1_000_000, acceptedAt: NOW,
-    }));
-  }
+  for (const config of MINT_BURN_CONFIGS) await seedFinalizedScan(fixture.db, config, 1_000_000);
   return fixture;
 }
 const HOUR = 3600;
@@ -361,8 +368,7 @@ to_timestamp, finality_tag, finalized_block, accepted_at) VALUES (?, ?, ?, 1, 2,
       event("burn", end - 1, 2),
       event("mint", end, 1000),
     ]);
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
-      .run(JSON.stringify({ peggedAssets: [{ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 1000000 } }] }), NOW);
+    seedSupply(sqlite, 1_000_000);
     const aggregateResponse = await flowResponse(db, "?hours=24");
     expect(aggregateResponse.status).toBe(200);
     const aggregate = MintBurnFlowsResponseSchema.parse(await aggregateResponse.json());
@@ -506,8 +512,7 @@ VALUES ('usdp-paxos', 'ethereum', ${baselineHour}, 1, 0, 0, 0, 5000000, 0, 50000
     expect(detail).toMatchObject({ netFlowUsd: net, scanCoverage: incomplete });
     expect(detail.scope?.chainIds).not.toContain(chain);
     expect(detail.hourlyScope?.chainIds).toEqual(expect.arrayContaining(["ethereum", "tron"]));
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
-      .run(JSON.stringify({ peggedAssets: [{ id, symbol: "USDT", circulating: { peggedUSD: 100 } }] }), NOW);
+    seedSupply(sqlite, 100, id);
     const aggregate = MintBurnFlowsResponseSchema.parse(await (await flowResponse(db)).json());
     expect(aggregate.hourlyScope?.chainIds).toEqual(expect.arrayContaining(["ethereum", "tron"]));
     const end = Math.floor(NOW / HOUR) * HOUR;
@@ -615,11 +620,7 @@ VALUES ('usdt-tether', 'ethereum', ${retainedHour}, 1, 0, 500, 0, 500),
     }
     expect(await read()).toMatchObject(unknown);
     for (const [index, config] of configs.entries()) {
-      await db.batch(mintBurnScanCoverageStatements(db, {
-        configKey: mintBurnConfigKey(config), configFingerprint: mintBurnScanFingerprint(config), chainId: config.chain.chainId,
-        fromBlock: config.startBlock, toBlock: config.startBlock + 100,
-        fromTimestamp: end - 90 * 86400, toTimestamp: end, finalizedBlock: config.startBlock + 100, acceptedAt: NOW,
-      }));
+      await seedFinalizedScan(db, config, 100);
       if (index === 0) expect(await read()).toMatchObject(unknown);
     }
     const quiet = await read();
@@ -678,8 +679,7 @@ VALUES ('usdt-tether', 'ethereum', ${retainedHour}, 1, 0, 500, 0, 500),
   });
   it.each(["mint", "burn"] as const)("keeps PR-B Pages safe during Worker-first activation with unscanned partial %s observations", async (direction) => {
     const { db, sqlite } = fixtures.open();
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES ('stablecoins', ?, ?)")
-      .run(JSON.stringify({ peggedAssets: [{ id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 1000000 } }] }), NOW);
+    seedSupply(sqlite, 1_000_000);
     await produce(db, [
       event(direction, NOW - 2 * HOUR, 100),
       event(direction, NOW - HOUR, null),
