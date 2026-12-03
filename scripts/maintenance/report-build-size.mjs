@@ -82,8 +82,11 @@ const DEFAULT_BUDGETS = {
   // their own ceilings. Set 2026-12-03 from the gate-scoped PR export at about
   // +2% (rounded up to 1,000 B): HTML max crvUSD 905,213 B, page TXT max BUCK
   // 236,832 B. Ratchet down as the A7 payload work lands.
+  // Page TXT re-measured 2026-12-03 after the CP-5 SEO export: BUCK
+  // __PAGE__.txt 241,058 B left 0.4% under 242,000 B, so it moves to 248,000 B
+  // (~2.8% headroom) so routine FAQ and data refreshes do not false-fail CI.
   heavyDetailHtmlBytes: 924_000,
-  heavyDetailPageTxtBytes: 242_000,
+  heavyDetailPageTxtBytes: 248_000,
   // Counting SSR preloads adds 15,205 B to the 2026-12-03 detail measurement
   // (916,764 B total). Preserve the previous narrow headroom, rounded to 1 KB.
   representativeDetailEagerJsGzipBytes: 921_000,
