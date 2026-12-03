@@ -27,7 +27,7 @@ describe("buildStablecoinDatasetJsonLd", () => {
   it("describes an active tokenized fund as a fund profile, never a stablecoin", () => {
     const jsonLd = buildStablecoinDatasetJsonLd(makeStablecoinMeta({ id: "buidl-blackrock", name: "BlackRock USD Fund", symbol: "BUIDL" }));
     expect(jsonLd.name).toBe("BlackRock USD Fund Tokenized Fund Profile");
-    expect(jsonLd.about.description).toBe(jsonLd.description);
+    expect(jsonLd.about).not.toHaveProperty("additionalType");
     expect(jsonLd.description).toContain("tokenized fund");
     expect(jsonLd.description).toContain("not a stablecoin and carries no Safety Score");
     expect(jsonLd.keywords).not.toContain("stablecoin");
@@ -40,12 +40,18 @@ describe("buildStablecoinDatasetJsonLd", () => {
   });
 
   it("emits each ISIN as a PropertyValue on the coin entity only", () => {
-    const coin = makeStablecoinMeta({ identifiers: { isin: ["FR0014015LD3"] } });
+    const contracts = Array.from({ length: 10 }, (_, i) => ({ chain: `c${i}`, address: `0x${i}` }));
+    const coin = makeStablecoinMeta({ identifiers: { isin: ["FR0014015LD3"], wikidata: "Q1" }, contracts, genius: { issuerEntity: "Pax N.A." } } as never);
     const jsonLd = buildStablecoinDatasetJsonLd(coin);
+    const about = jsonLd.about as Record<string, unknown>;
     const isinIdentifier = { "@type": "PropertyValue", propertyID: "ISIN", value: "FR0014015LD3" };
 
     expect(jsonLd.about.identifier).toContainEqual(isinIdentifier);
     expect(jsonLd.identifier).not.toContainEqual(isinIdentifier);
+    expect(JSON.stringify(about).match(/contract:/g)).toHaveLength(8);
+    expect(JSON.stringify(jsonLd.identifier)).not.toContain("contract:");
+    expect(about).toMatchObject({ sameAs: ["https://www.wikidata.org/wiki/Q1"], additionalType: "https://www.wikidata.org/wiki/Q55582088", disambiguatingDescription: "TEST issued by Pax N.A." });
+    expect(jsonLd.mentions).toMatchObject([{ "@type": "Organization", name: "Pax N.A." }]);
     expect(JSON.stringify(buildStablecoinDatasetJsonLd(makeStablecoinMeta()))).not.toContain('"ISIN"');
   });
 
@@ -57,17 +63,19 @@ describe("buildStablecoinDatasetJsonLd", () => {
       const logoUrl = "https://pharos.watch/logos/coin.svg";
 
       expect(jsonLd.image).toBe(logoUrl);
-      expect(jsonLd.mainEntityOfPage).toMatchObject({
+      expect(jsonLd.isPartOf).toMatchObject({
         "@type": "WebPage",
         url: jsonLd.url,
+        mainEntity: { "@id": `${jsonLd.url}#stablecoin` },
         primaryImageOfPage: { "@type": "ImageObject", contentUrl: logoUrl },
       });
+      expect("additionalType" in jsonLd.about).toBe(!status);
     },
   );
 
-  it("keeps mainEntityOfPage a plain URL when the coin has no logo", () => {
+  it("keeps the WebPage imageless when the coin has no logo", () => {
     const jsonLd = buildStablecoinDatasetJsonLd(makeStablecoinMeta());
-    expect(jsonLd.mainEntityOfPage).toBe(jsonLd.url);
+    expect(jsonLd.isPartOf).not.toHaveProperty("primaryImageOfPage");
     expect(jsonLd).not.toHaveProperty("image");
   });
 

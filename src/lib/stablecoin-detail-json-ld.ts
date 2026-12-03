@@ -8,7 +8,7 @@ import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
-import { getLatestDatedMilestoneDate } from "@/lib/page-metadata";
+import { buildStablecoinDetailDescription, getLatestDatedMilestoneDate } from "@/lib/page-metadata";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 
@@ -16,6 +16,8 @@ type BreadcrumbItem = { name: string; url: string };
 
 export const PHAROS_EDITORIAL_LICENSE_URL = "https://creativecommons.org/licenses/by/4.0/";
 
+/** Wikidata "stablecoin" class; never asserted for tokenized funds or out-of-scope records. */
+const WIKIDATA_STABLECOIN_CLASS_URL = "https://www.wikidata.org/wiki/Q55582088";
 const CONTRACT_IDENTIFIER_JSON_LD_LIMIT = 8;
 const STABLECOIN_IDENTIFIER_FIELD_KEYS = [
   "llamaId",
@@ -32,15 +34,21 @@ function compactStrings(values: readonly (string | null | undefined)[]): string[
 }
 
 function buildStablecoinSameAs(coin: StablecoinMeta): string[] {
-  // Only provider asset-identity pages. Catalog `links[]` mix issuer homepages,
-  // documentation, social accounts and other tokens; nothing reviewed says
-  // they identify this asset, so they stay visible references rather than
-  // structured identity claims.
+  // Only asset-identity pages: provider listings and a reviewed Wikidata item.
+  // Catalog `links[]` mix issuer homepages, documentation, social accounts and
+  // other tokens; nothing reviewed says they identify this asset, so they stay
+  // visible references rather than structured identity claims.
   return compactStrings([
     coin.geckoId ? `https://www.coingecko.com/en/coins/${coin.geckoId}` : null,
     coin.llamaId ? `https://defillama.com/stablecoin/${coin.llamaId}` : null,
     coin.cmcSlug ? `https://coinmarketcap.com/currencies/${coin.cmcSlug}/` : null,
+    coin.identifiers?.wikidata ? `https://www.wikidata.org/wiki/${coin.identifiers.wikidata}` : null,
   ]);
+}
+
+/** The Wikidata stablecoin class applies to stablecoins only: never to tokenized funds or out-of-scope records. */
+function isStablecoinClassEligible(coin: StablecoinMeta): boolean {
+  return !isTokenizedFundId(coin.id) && coin.status !== "quarantined" && coin.status !== "delisted";
 }
 
 function buildStablecoinIdentifierProperties(coin: StablecoinMeta): Array<Record<string, unknown>> {
@@ -61,32 +69,46 @@ function buildStablecoinIdentifierProperties(coin: StablecoinMeta): Array<Record
 function buildStablecoinThingJsonLd({
   coin,
   detailUrl,
-  description,
   sameAs,
   image,
 }: {
   coin: StablecoinMeta;
   detailUrl: string;
-  description: string;
   sameAs: readonly string[];
   image?: string;
 }): Record<string, unknown> {
+  const issuer = coin.genius?.issuerEntity;
   return {
     "@type": "Thing",
     "@id": `${detailUrl}#stablecoin`,
+    ...(isStablecoinClassEligible(coin) ? { additionalType: WIKIDATA_STABLECOIN_CLASS_URL } : {}),
     name: coin.name,
     alternateName: coin.symbol,
-    description,
+    // The coin's own snippet copy; the Dataset node keeps its dataset description.
+    description: buildStablecoinDetailDescription(coin),
+    // Reviewed issuer of record: separates same-ticker assets (USDP, USDG, ...).
+    ...(issuer ? { disambiguatingDescription: `${coin.symbol} issued by ${issuer.replace(/\.$/, "")}.` } : {}),
     url: detailUrl,
     ...(image ? { image } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
     identifier: [
       buildPharosUrnJsonLdIdentifier("coin", coin.id),
       ...buildStablecoinIdentifierProperties(coin),
-      // The ISIN names the token itself, so it stays on the coin entity, not the Dataset.
+      // The ISIN and contract addresses name the token itself, so they stay on the coin entity, not the Dataset.
       ...(coin.identifiers?.isin ?? []).map((value) => ({ "@type": "PropertyValue", propertyID: "ISIN", value })),
+      ...(coin.contracts ?? []).slice(0, CONTRACT_IDENTIFIER_JSON_LD_LIMIT).map((contract) => ({
+        "@type": "PropertyValue",
+        propertyID: `contract:${contract.chain}`,
+        value: contract.address,
+      })),
     ],
   };
+}
+
+/** Reviewed GENIUS issuer of record as an Organization the profile mentions; absent when unreviewed. */
+function buildIssuerOrganizationNode(coin: StablecoinMeta): Record<string, unknown> | null {
+  const issuer = coin.genius?.issuerEntity;
+  return issuer ? { "@type": "Organization", name: issuer, description: `Issuer of record for ${coin.symbol}.` } : null;
 }
 
 function absoluteSiteUrl(pathOrUrl: string | undefined): string | undefined {
@@ -123,15 +145,16 @@ export function buildStablecoinBreadcrumbItems(coin: StablecoinMeta): Breadcrumb
 }
 
 /**
- * The coin logo, at its original (largest) source, as the page's preferred
- * image: a candidate for the mobile result thumbnail. The og:image stays the
- * text share card.
+ * The profile WebPage: its main entity is the stablecoin, and the coin logo,
+ * at its original (largest) source, is the page's preferred image (a mobile
+ * result thumbnail candidate). The og:image stays the text share card.
  */
 function buildProfileWebPageNode(detailUrl: string, image: string | undefined): Record<string, unknown> {
   return {
     "@type": "WebPage",
     "@id": `${detailUrl}#webpage`,
     url: detailUrl,
+    mainEntity: { "@id": `${detailUrl}#stablecoin` },
     ...(image ? { primaryImageOfPage: { "@type": "ImageObject", contentUrl: image, url: image } } : {}),
   };
 }
@@ -154,11 +177,7 @@ export function buildStablecoinDatasetJsonLd(
   // Dataset would claim those sites host copies of the Pharos dataset.
   const stablecoinIdentityUrls = buildStablecoinSameAs(coin);
   const organization = buildPharosOrganizationSummaryNode();
-  const contractIdentifiers = (coin.contracts ?? []).slice(0, CONTRACT_IDENTIFIER_JSON_LD_LIMIT).map((contract) => ({
-    "@type": "PropertyValue",
-    propertyID: `contract:${contract.chain}`,
-    value: contract.address,
-  }));
+  const issuerOrganization = buildIssuerOrganizationNode(coin);
 
   // Active tokenized fund shares are tracked beside stablecoins, never as one.
   const tokenizedFund = isActiveStablecoinMeta(coin) && isTokenizedFundId(coin.id);
@@ -220,7 +239,6 @@ export function buildStablecoinDatasetJsonLd(
   const stablecoinThing = buildStablecoinThingJsonLd({
     coin,
     detailUrl,
-    description: statusCopy.description,
     sameAs: stablecoinIdentityUrls,
     image,
   });
@@ -233,12 +251,14 @@ export function buildStablecoinDatasetJsonLd(
     description: statusCopy.description,
     url: detailUrl,
     inLanguage: "en",
-    mainEntityOfPage: image ? buildProfileWebPageNode(detailUrl, image) : detailUrl,
+    // The profile page's main entity is the stablecoin; this Dataset is part of it.
+    isPartOf: buildProfileWebPageNode(detailUrl, image),
     // Google defines Dataset.sameAs as a reference page that unambiguously
     // identifies the dataset. For a per-coin dataset that is its canonical
     // Pharos page — not the third-party pages that describe the coin itself.
     sameAs: [detailUrl],
     about: stablecoinThing,
+    ...(issuerOrganization ? { mentions: [issuerOrganization] } : {}),
     ...(image ? { image } : {}),
     creator: organization,
     ...(coin.proofOfReserves?.url ? { citation: [coin.proofOfReserves.url] } : {}),
@@ -258,7 +278,6 @@ export function buildStablecoinDatasetJsonLd(
     identifier: [
       buildPharosUrnJsonLdIdentifier("coin", coin.id),
       ...buildStablecoinIdentifierProperties(coin),
-      ...contractIdentifiers,
     ],
     variableMeasured: statusCopy.variableMeasured,
     distribution: [
@@ -304,9 +323,10 @@ export function buildPreLaunchStablecoinJsonLd(coin: StablecoinMeta, options: { 
       "@context": "https://schema.org",
       "@type": "Thing",
       "@id": `${detailUrl}#stablecoin`,
+      ...(isStablecoinClassEligible(coin) ? { additionalType: WIKIDATA_STABLECOIN_CLASS_URL } : {}),
       name: coin.name,
       alternateName: coin.symbol,
-      description,
+      description: buildStablecoinDetailDescription(coin),
       ...(image ? { image } : {}),
       ...(sameAs.length > 0 ? { sameAs } : {}),
     },

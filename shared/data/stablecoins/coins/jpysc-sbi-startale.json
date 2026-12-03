@@ -2,6 +2,9 @@
   "id": "jpysc-sbi-startale",
   "llamaId": "427",
   "geckoId": "jpysc",
+  "identifiers": {
+    "wikidata": "Q141532036"
+  },
   "name": "JPYSC",
   "symbol": "JPYSC",
   "brand": "SBI",

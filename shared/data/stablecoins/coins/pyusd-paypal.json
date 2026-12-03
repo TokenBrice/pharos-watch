@@ -13,6 +13,9 @@
   "llamaId": "120",
   "detailProvider": "defillama",
   "geckoId": "paypal-usd",
+  "identifiers": {
+    "wikidata": "Q134078312"
+  },
   "proofOfReserves": {
     "type": "independent-audit",
     "url": "https://www.paxos.com/transparency/pyusd",

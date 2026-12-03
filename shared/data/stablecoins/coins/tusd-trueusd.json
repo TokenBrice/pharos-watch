@@ -13,6 +13,9 @@
   "llamaId": "7",
   "detailProvider": "defillama",
   "geckoId": "true-usd",
+  "identifiers": {
+    "wikidata": "Q113954408"
+  },
   "proofOfReserves": {
     "type": "real-time",
     "url": "https://tusd.io/transparency",
