@@ -8,7 +8,7 @@ import { API_PAGE_ANCHORS, PUBLIC_API_HOST, PUBLIC_API_KEY_HEADER } from "@share
 import type { ApiPreviewExamples } from "./api-landing-data";
 
 type PreviewTabId = "risk-gate" | "compliance" | "mcp";
-type McpClientId = "cursor" | "vscode" | "claude-code" | "claude-desktop";
+type McpClientId = "keyless" | "cursor" | "vscode" | "claude-code" | "claude-desktop";
 
 const PREVIEW_TABS: readonly { id: PreviewTabId; label: string }[] = [
   { id: "risk-gate", label: "Risk-Gate" },
@@ -16,7 +16,21 @@ const PREVIEW_TABS: readonly { id: PreviewTabId; label: string }[] = [
   { id: "mcp", label: "MCP" },
 ] as const;
 
+const KEYLESS_MCP_CALL = JSON.stringify({
+  jsonrpc: "2.0",
+  id: 1,
+  method: "tools/call",
+  params: { name: "get_safety_grades", arguments: { stablecoin: "usdc-circle" } },
+});
+
 const MCP_CLIENTS: readonly { id: McpClientId; label: string; fileHint: string; snippet: string }[] = [
+  {
+    // Anonymous lane: no key header, only get_safety_grades, rate-limited per client network.
+    id: "keyless",
+    label: "No key",
+    fileHint: "curl, anonymous get_safety_grades",
+    snippet: `curl -X POST "${PUBLIC_API_HOST}${API_PATHS.mcp()}" \\\n  -H "Content-Type: application/json" \\\n  -d '${KEYLESS_MCP_CALL}'`,
+  },
   {
     id: "cursor",
     label: "Cursor",
@@ -156,7 +170,7 @@ const EXAMPLE_GRID_CLASS_NAME = "grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,2
 export function ApiPreviewTabs({ examples }: { examples: ApiPreviewExamples }) {
   const exampleNote = `Exact response shape. The Safety grade and compliance fields come from the ${examples.asOfDate} release; market fields are illustrative.`;
   const [activeTab, setActiveTab] = useState<PreviewTabId>("risk-gate");
-  const [activeMcpClient, setActiveMcpClient] = useState<McpClientId>("cursor");
+  const [activeMcpClient, setActiveMcpClient] = useState<McpClientId>("keyless");
   const mcpConfig = MCP_CLIENTS.find((client) => client.id === activeMcpClient) ?? MCP_CLIENTS[0];
 
   return (

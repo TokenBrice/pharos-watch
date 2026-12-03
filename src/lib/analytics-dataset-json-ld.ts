@@ -152,7 +152,8 @@ const COVERAGE_VARIABLES = [
   },
 ] as const;
 
-export const PHAROS_DATA_LICENSE_URL = "https://github.com/TokenBrice/pharos-watch/blob/main/LICENSE";
+/** MIT data license as its canonical SPDX URI; editorial prose uses CC BY 4.0 (`PHAROS_EDITORIAL_LICENSE_URL`). */
+export const PHAROS_DATA_LICENSE_URL = "https://spdx.org/licenses/MIT.html";
 export const PUBLIC_DATASET_AS_OF_UNAVAILABLE = "Snapshot time unavailable";
 export const PUBLIC_DATASET_METHODOLOGY_UNAVAILABLE = "Methodology version unavailable";
 export const PHAROS_PUBLIC_DATA_CATALOG_NAME = "Pharos Public API Data Catalog";

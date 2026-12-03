@@ -1007,7 +1007,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(manifest.description.length).toBeLessThanOrEqual(100);
     expect(manifest.remotes[0]).toMatchObject({ type: "streamable-http", url: "https://api.pharos.watch/api/mcp", headers: [expect.objectContaining({ name: "X-API-Key", isRequired: false, isSecret: true })] });
     expect(card.name).toBe(manifest.name);
-    expect(card.remotes[0]).toMatchObject({ type: "streamable-http", url: "https://api.pharos.watch/api/mcp", headers: { "X-API-Key": expect.objectContaining({ secret: true }) } });
+    // Server Card v1 shape: object repository, KeyValueInput header array.
+    expect(card.repository).toEqual(manifest.repository);
+    expect(card.remotes[0]).toMatchObject({ type: "streamable-http", url: "https://api.pharos.watch/api/mcp", headers: [expect.objectContaining({ name: "X-API-Key", isSecret: true })] });
     expect(readJson("public/.well-known/ai-catalog.json").entries).toContainEqual(expect.objectContaining({ url: "https://pharos.watch/.well-known/mcp/server-card.json", type: "application/mcp-server-card+json" }));
   });
 

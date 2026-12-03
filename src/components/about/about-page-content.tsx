@@ -16,6 +16,7 @@ import { API_REFERENCE_URL } from "@shared/lib/public-api-contract";
 import { BLACKLIST_TRACKED_STABLECOIN_ID_LIST } from "@shared/lib/blacklist-contract-specs";
 import { cn } from "@/lib/utils";
 import { safeJsonLd } from "@/lib/json-ld";
+import { PHAROS_PUBLIC_DATA_CATALOG_ID, PHAROS_PUBLIC_DATA_CATALOG_NAME } from "@/lib/analytics-dataset-json-ld";
 import {
   COMPANION_FEATURES,
   COMPUTED_FEATURES,
@@ -80,8 +81,8 @@ const ABOUT_PAGE_JSON_LD = {
     },
     {
       "@type": "DataCatalog",
-      "@id": `${SITE_ORIGIN}/api/#data-catalog`,
-      name: "Pharos public data artifacts",
+      "@id": PHAROS_PUBLIC_DATA_CATALOG_ID,
+      name: PHAROS_PUBLIC_DATA_CATALOG_NAME,
       url: API_REFERENCE_URL,
     },
     {

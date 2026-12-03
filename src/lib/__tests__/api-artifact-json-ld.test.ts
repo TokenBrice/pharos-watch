@@ -14,9 +14,6 @@ describe("buildApiArtifactCatalogJsonLd", () => {
           "@id": "https://pharos.watch/api/#data-catalog",
           url: "https://pharos.watch/api/reference/",
           dataset: expect.arrayContaining([
-            { "@id": "https://pharos.watch/api/#openapi-spec" },
-            { "@id": "https://pharos.watch/api/#postman-collection" },
-            { "@id": "https://pharos.watch/api/#postman-environment" },
             { "@id": "https://pharos.watch/coverage/#dataset" },
             { "@id": "https://pharos.watch/cemetery/#dataset" },
             { "@id": "https://pharos.watch/datasets/top-stablecoins/#dataset" },
@@ -27,7 +24,7 @@ describe("buildApiArtifactCatalogJsonLd", () => {
         }),
         expect.objectContaining({
           "@type": "WebAPI",
-          endpointUrl: "https://api.pharos.watch",
+          availableChannel: { "@type": "ServiceChannel", serviceUrl: "https://api.pharos.watch" },
           documentation: "https://pharos.watch/api/reference/",
         }),
         expect.objectContaining({
@@ -61,6 +58,9 @@ describe("buildApiArtifactCatalogJsonLd", () => {
     );
     const cemetery = jsonLd.find((node) => node["@id"] === "https://pharos.watch/cemetery/#dataset");
     expect(cemetery).not.toHaveProperty("isPartOf");
+    const sets = jsonLd.filter((n) => n["@type"] === "Dataset") as unknown as Record<string, string>[];
+    expect((jsonLd[0] as { dataset: unknown[] }).dataset).toEqual(sets.map((n) => ({ "@id": n["@id"] })));
+    for (const n of sets) expect(n.license).toBe("https://spdx.org/licenses/MIT.html");
 
     expect(jsonLd).toEqual(
       expect.arrayContaining([

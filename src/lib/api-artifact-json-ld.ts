@@ -33,12 +33,10 @@ export function buildApiArtifactCatalogJsonLd() {
       provider: organization,
       publisher: organization,
       isAccessibleForFree: true,
+      // Dataset nodes only; the OpenAPI and Postman artifacts join via their own isPartOf.
       dataset: [
-        { "@id": `${SITE_URL}/api/#openapi-spec` },
-        { "@id": `${SITE_URL}/api/#postman-collection` },
-        { "@id": `${SITE_URL}/api/#postman-environment` },
-        { "@id": `${SITE_URL}/coverage/#dataset` },
         { "@id": `${SITE_URL}/cemetery/#dataset` },
+        { "@id": `${SITE_URL}/coverage/#dataset` },
         ...PUBLIC_DATASET_JSON_LD_DESCRIPTORS.map((descriptor) => ({
           "@id": `${SITE_URL}/datasets/${descriptor.slug}/#dataset`,
         })),
@@ -53,7 +51,9 @@ export function buildApiArtifactCatalogJsonLd() {
         "Read-only public integration API for stablecoin market, peg, liquidity, risk, blacklist, yield, chain, and flow data.",
       url: API_REFERENCE_URL,
       documentation: API_REFERENCE_URL,
-      endpointUrl: PUBLIC_API_HOST,
+      // Schema.org has no WebAPI endpointUrl; the host is the service channel's serviceUrl.
+      availableChannel: { "@type": "ServiceChannel", serviceUrl: PUBLIC_API_HOST },
+      termsOfService: `${SITE_URL}/api/terms/`,
       provider: organization,
       isPartOf: { "@id": catalogId },
     },
