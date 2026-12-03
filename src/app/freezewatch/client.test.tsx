@@ -1,9 +1,12 @@
 // @vitest-environment jsdom
 
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import FreezeWatchClient from "./client";
+import FreezeWatchCoinPage, { generateStaticParams } from "./[coin]/page";
+import FreezeFreeStablecoinsPage from "../stablecoins/freeze-free/page";
 import { installMatchMediaMock } from "@/test-utils/frontend";
 import type { ApiMeta } from "@/lib/api";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
@@ -22,6 +25,8 @@ const mocks = vi.hoisted(() => ({
 }));
 
 let currentSearch = "";
+
+vi.mock("@/lib/page-metadata", () => ({ buildPageMetadata: vi.fn() }));
 
 vi.mock("next/link", async () => {
   const { createNextLinkMock } = await import("@/test-utils/frontend");
@@ -147,6 +152,19 @@ afterEach(() => {
 });
 
 describe("FreezeWatchClient", () => {
+  it("keeps the route coin through an address lookup", () => {
+    currentSearch = "?stablecoin=USDT&chain=tron";
+    const address = `0x${"1".repeat(40)}`;
+    const { rerender } = render(<FreezeWatchClient initialCoin="PAXG" />);
+    expect(mocks.useBlacklistEventsPage).toHaveBeenCalledWith(expect.objectContaining({ stablecoin: "PAXG", chainId: undefined }));
+    fireEvent.change(screen.getByLabelText("Check an address"), { target: { value: address } });
+    fireEvent.click(screen.getByText("Show in ledger"));
+    rerender(<FreezeWatchClient initialCoin="PAXG" />);
+    expect(mocks.useBlacklistEventsPage).toHaveBeenLastCalledWith(expect.objectContaining({
+      stablecoin: "PAXG", query: address,
+    }));
+  });
+
   it.each(["", "?stablecoin=USDT&chain=tron"])("applies the real USDC/Ethereum lattice cell from %s", (search) => {
     currentSearch = search;
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
@@ -403,5 +421,30 @@ describe("FreezeWatchClient", () => {
     expect(screen.getByText(/filter the event ledger above/i)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "USDC Ethereum coverage supported" }));
     expect(scrollSpy).toHaveBeenCalledWith({ behavior: "smooth", block: "start" });
+  });
+});
+
+describe("static FreezeWatch routes", () => {
+  it("renders the curated coin coverage pages", async () => {
+    expect(generateStaticParams()).toEqual([{ coin: "usdt" }, { coin: "usdc" }, { coin: "paxg" }]);
+    for (const params of generateStaticParams()) {
+      const page = document.createElement("div");
+      page.innerHTML = renderToStaticMarkup(await FreezeWatchCoinPage({ params: Promise.resolve(params) }));
+      const words = page.querySelector("[aria-labelledby=freeze-control-heading]")?.textContent?.toLowerCase().match(/[a-z]+/g);
+      expect(new Set(words).size).toBeGreaterThanOrEqual(200);
+      expect(page.textContent).toContain("no recorded freeze, release, or wipe event on currently scanned contracts");
+      expect(page.querySelectorAll("tbody tr")).toHaveLength(params.coin === "paxg" ? 1 : 6);
+    }
+  });
+
+  it("renders exactly the active reviewed-negative cohort", () => {
+    const page = document.createElement("div");
+    page.innerHTML = renderToStaticMarkup(<FreezeFreeStablecoinsPage />);
+    const ids = Array.from(page.querySelectorAll("tbody th a")).map((link) => link.getAttribute("href")?.split("/")[2]);
+    expect(ids.sort()).toEqual([
+      "bold-liquity", "buck-bucket-protocol", "fusd-freedom-dollar", "hchf-hedera-swiss-franc", "hyusd-hylo",
+      "invusd-inverse-finance", "iusd-indigo-protocol", "lusd-liquity", "nusd-nexus", "nxusd-nereus",
+      "swanusd-swan", "usdaf-asymmetry", "usdn-smardex", "usdu-unitas",
+    ]);
   });
 });

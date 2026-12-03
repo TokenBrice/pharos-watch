@@ -10,7 +10,7 @@ import {
   BLACKLIST_TRACKER_METHODOLOGY_VERSION_LABEL,
 } from "@shared/lib/methodology-versions/constants";
 import FreezeWatchClient from "./client";
-import { FreezeWatchRegistryBlock } from "./registry-block";
+import { FreezeWatchRegistryBlock, FreezeWatchRelatedLinks } from "./registry-block";
 
 const FREEZEWATCH_DESCRIPTION =
   "Live log of issuer freezes, unfreezes and token wipes across tracked stablecoins, including USDT, USDC and PAXG, with frozen value, addresses and transactions.";
@@ -69,6 +69,7 @@ export default function FreezeWatchPage() {
         "Live issuer freezes, releases, and wipes, with frozen value and direct vs. upstream exposure per asset.",
       ]}
     >
+      <FreezeWatchRelatedLinks />
       <FreezeWatchClient>
         <FreezeWatchRegistryBlock />
       </FreezeWatchClient>

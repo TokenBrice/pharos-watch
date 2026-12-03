@@ -103,6 +103,10 @@ export default function StablecoinsHubPage() {
           >
             mechanism explainer
           </IntentLink>
+          {" or browse "}
+          <IntentLink href="/stablecoins/freeze-free/" className="pharos-prose-link">
+            stablecoins with a negative freeze-control review
+          </IntentLink>
           {"."}
         </>,
       ]}

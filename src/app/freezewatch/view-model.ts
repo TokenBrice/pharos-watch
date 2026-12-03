@@ -89,7 +89,7 @@ export type AddressCheck =
 
 /**
  * Result of the hero address check. Returns null (no sentence) unless the read
- * settled successfully for exactly this address with the ledger unfiltered;
+ * settled successfully for exactly this address with no filters beyond route scope;
  * loading, failed or inconsistent reads never produce a result.
  */
 export function resolveAddressCheck(input: {
@@ -107,7 +107,7 @@ export function resolveAddressCheck(input: {
   return { kind: "found", count: input.total, stablecoin: latest.stablecoin, timestamp: latest.timestamp };
 }
 
-export function useFreezeWatchPageController() {
+export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) {
   const {
     data: summary,
     isLoading: summaryLoading,
@@ -115,7 +115,7 @@ export function useFreezeWatchPageController() {
     dataUpdatedAt: summaryUpdatedAt,
     refetch: refetchSummary,
     meta: summaryMeta,
-  } = useBlacklistSummary();
+  } = useBlacklistSummary({ enabled: !initialCoin });
   const {
     data: stablecoinData,
     isLoading: supportStablecoinsLoading,
@@ -123,14 +123,18 @@ export function useFreezeWatchPageController() {
     dataUpdatedAt: stablecoinsUpdatedAt,
     refetch: refetchStablecoins,
     meta: stablecoinsMeta,
-  } = useStablecoins();
+  } = useStablecoins({ enabled: !initialCoin });
   const {
     data: reportCardsData,
     refetch: refetchReportCards,
     meta: reportCardsMeta,
-  } = useReportCardsV9Table();
+  } = useReportCardsV9Table({ enabled: !initialCoin });
   const { searchParams, replaceParams } = useUrlFilters();
-  const parsedFilters = useMemo(() => parseFreezeWatchPageFilters(searchParams.toString()), [searchParams]);
+  const parsedFilters = useMemo<FreezeWatchPageFilters>(() => {
+    const filters = parseFreezeWatchPageFilters(searchParams.toString());
+    if (!initialCoin) return filters;
+    return { ...filters, stablecoinFilter: initialCoin, chainFilter: "all", eventTypeFilter: "all", statusBucket: null };
+  }, [initialCoin, searchParams]);
   const reportCardMap = useMemo(
     () => {
       if (!reportCardsData) return undefined;
@@ -198,17 +202,18 @@ export function useFreezeWatchPageController() {
   });
   // Optional drilldown Safety Grades (`reportCards`) stay out of page-top error
   // and freshness notices so an optional drilldown column cannot trigger a red alarm.
-  const error = summaryError ?? pageError ?? supportStablecoinsError;
-  const freshnessQueries: StaleQuery[] = [
+  const error = initialCoin ? pageError : summaryError ?? pageError ?? supportStablecoinsError;
+  const ledgerFreshness: StaleQuery = {
+    preset: "blacklist", label: "Blacklist ledger", dataUpdatedAt: pageUpdatedAt,
+    error: pageError, hasData: pageData != null, isLoading: pageQueryLoading, meta: pageMeta,
+  };
+  const freshnessQueries: StaleQuery[] = initialCoin ? [ledgerFreshness] : [
     {
       preset: "blacklist", label: "Blacklist summary", dataUpdatedAt: summaryUpdatedAt,
       error: summaryError, hasData: summary != null, isLoading: summaryLoading, meta: summaryMeta,
       catchUp: summaryMeta ? blacklistSummaryCatchUp(summary?.refresh) : null,
     },
-    {
-      preset: "blacklist", label: "Blacklist ledger", dataUpdatedAt: pageUpdatedAt,
-      error: pageError, hasData: pageData != null, isLoading: pageQueryLoading, meta: pageMeta,
-    },
+    ledgerFreshness,
     {
       preset: "stablecoins", label: "Supply", dataUpdatedAt: stablecoinsUpdatedAt,
       error: supportStablecoinsError, hasData: stablecoinData != null,
@@ -223,8 +228,11 @@ export function useFreezeWatchPageController() {
         ...updates,
       };
       replaceParams((params) => {
-        if (next.stablecoinFilter !== "all") params.set("stablecoin", next.stablecoinFilter);
-        else params.delete("stablecoin");
+        if (!initialCoin && next.stablecoinFilter !== "all") params.set("stablecoin", next.stablecoinFilter);
+        else {
+          params.delete("stablecoin");
+          params.delete("coin");
+        }
 
         params.delete("chainId");
         if (next.chainFilter !== "all") params.set("chain", next.chainFilter);
@@ -249,7 +257,7 @@ export function useFreezeWatchPageController() {
         else params.delete("status");
       });
     },
-    [parsedFilters, replaceParams],
+    [initialCoin, parsedFilters, replaceParams],
   );
 
   const updateFiltersRef = useRef(updateFilters);
@@ -265,7 +273,7 @@ export function useFreezeWatchPageController() {
   }, [statusBucket]);
 
   const hasConflictingAddressFilters =
-    stablecoinFilter !== "all" ||
+    stablecoinFilter !== (initialCoin ?? "all") ||
     chainFilter !== "all" ||
     eventTypeFilter !== "all" ||
     sortKey !== "date" ||

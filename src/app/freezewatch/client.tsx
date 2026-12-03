@@ -65,7 +65,13 @@ function HeroStat({ label, value, loading }: { label: string; value: string; loa
   );
 }
 
-export default function FreezeWatchClient({ children }: { children?: ReactNode }) {
+export default function FreezeWatchClient({
+  children,
+  initialCoin,
+}: {
+  children?: ReactNode;
+  initialCoin?: BlacklistStablecoin;
+}) {
   const {
     summary,
     summaryLoading,
@@ -120,7 +126,7 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
     searchQuery,
     events,
     pageSize,
-  } = useFreezeWatchPageController();
+  } = useFreezeWatchPageController(initialCoin);
 
   const focusedCoinId =
     stablecoinFilter !== "all"
@@ -141,11 +147,11 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
   const classifiedCount = freezableSummary.registryCount;
 
   const ledgerRef = useRef<HTMLElement>(null);
-  const ledgerUnfiltered = !hasConflictingAddressFilters;
+  const hasFullAddressScope = !hasConflictingAddressFilters;
   const hasCompleteAddressQuery = isCompleteAddress(searchInput);
-  // Only a settled read for exactly the typed address on the unfiltered ledger may produce a verdict sentence.
+  // A result requires a settled read for exactly the typed address across the route's contract scope.
   const addressCheck =
-    ledgerUnfiltered && searchInput.trim() === searchQuery.trim()
+    hasFullAddressScope && searchInput.trim() === searchQuery.trim()
       ? resolveAddressCheck({ query: searchQuery, settled: pageSettled, events, total })
       : null;
 
@@ -163,6 +169,69 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
     [handleLatticeSelection],
   );
 
+  const addressForm = (
+    <form aria-labelledby="freezewatch-address-check-heading" onSubmit={handleAddressSubmit} className="space-y-2">
+      <h2 id="freezewatch-address-check-heading" className="pharos-section-title">
+        Check recorded {initialCoin ?? "USDT or USDC"} freeze, release, or wipe events
+      </h2>
+      <label htmlFor="freezewatch-address-check" className="pharos-label">Check an address</label>
+      <div className="flex flex-wrap gap-2">
+        <Input
+          id="freezewatch-address-check"
+          value={searchInput}
+          onChange={(event) => handleHeroAddressChange(event.target.value)}
+          placeholder="0x… or T… address"
+          autoComplete="off"
+          spellCheck={false}
+          className="h-11 w-full sm:h-9 sm:w-96"
+        />
+        <button
+          type="submit"
+          className="pharos-focus-ring h-11 rounded-md border border-border/60 px-4 text-sm transition-colors hover:bg-muted/50 sm:h-9"
+        >
+          Show in ledger
+        </button>
+      </div>
+      <p className="pharos-meta max-w-3xl">
+        Enter a full address. {initialCoin
+          ? `This lookup covers scanned ${initialCoin} contracts.`
+          : "Results include all scanned assets. Coverage is limited to the contracts Pharos scans."}
+      </p>
+      {filtersClearedForAddressCheck ? (
+        <p className="text-xs text-muted-foreground" role="status">
+          Cleared active ledger filters to check this address across {initialCoin ? `scanned ${initialCoin} contracts` : "all scanned contracts"}.
+        </p>
+      ) : null}
+      {!hasFullAddressScope && hasCompleteAddressQuery ? (
+        <p className="text-xs text-muted-foreground" role="status">
+          Active ledger filters narrow this lookup.{" "}
+          <button
+            type="button"
+            onClick={handleHeroAddressSubmit}
+            className="pharos-focus-ring rounded-sm font-medium text-brand-accent-text underline underline-offset-4"
+          >
+            Clear filters to check {initialCoin ? `scanned ${initialCoin} contracts` : "all scanned contracts"}
+          </button>
+        </p>
+      ) : null}
+      <p className="pharos-meta max-w-3xl" aria-live="polite">
+        {addressCheck?.kind === "found"
+          ? `Pharos records ${addressCheck.count} freeze, release or wipe ${addressCheck.count === 1 ? "event" : "events"} for this address. Latest: ${addressCheck.stablecoin}, ${formatEventDate(addressCheck.timestamp)}.`
+          : null}
+        {addressCheck?.kind === "none" ? (
+          <>
+            {initialCoin
+              ? `Pharos has no recorded freeze, release, or wipe event for this address on currently scanned ${initialCoin} contracts.`
+              : "No freeze, release or wipe event is recorded for this address on the contracts Pharos scans."}{" "}
+            <Link href="/docs/blacklist-tracker/" className="underline">
+              Coverage limits
+            </Link>
+          </>
+        ) : null}
+      </p>
+    </form>
+  );
+
   return (
     <div className="space-y-6">
       {focusedCoinId ? (
@@ -176,179 +245,132 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
         error={error}
         hasData={freshnessQueries.some((query) => query.hasData)}
         onRetry={() => {
-          void refetchSummary();
           void refetchPage();
-          refetchSupport();
+          if (!initialCoin) {
+            void refetchSummary();
+            refetchSupport();
+          }
         }}
         queries={freshnessQueries}
       />
 
-      <FeatureHeroSplit
-        layout="stacked"
-        ariaLabel="Freeze exposure overview"
-        beamLabel="Freeze-exposed share of tracked supply"
-        beamValueClassName="pharos-hero-kpi"
-        beamValue={
-          heroLoading && !heroUnavailable ? (
-            <span className="skeleton-shimmer inline-block h-10 w-32 rounded-md align-middle" aria-hidden="true" />
-          ) : (
-            <RailHeroFigureTransition rail="freezewatch">
-              <span>
-                {heroUnavailable || freezableShare === null || freezableSummary.coverage === "unavailable"
-                  ? "—"
-                  : formatShare(freezableShare)}
-              </span>
-            </RailHeroFigureTransition>
-          )
-        }
-        universe={
-          heroUnavailable || heroLoading ? null : (
-            <UniverseChip universe="active" value={`${classifiedCount} coins classified`} />
-          )
-        }
-        sub={
-          <dl className="flex flex-wrap items-end gap-x-8 gap-y-3 lg:justify-end">
-            <HeroStat
-              label="Freeze-exposed value"
-              value={heroUnavailable || !supplyAvailable || freezableMarketCap === null ? "—" : formatCurrency(freezableMarketCap, 0)}
-              loading={heroLoading && !heroUnavailable}
+      {initialCoin ? addressForm : (
+        <>
+          <FeatureHeroSplit
+            layout="stacked"
+            ariaLabel="Freeze exposure overview"
+            beamLabel="Freeze-exposed share of tracked supply"
+            beamValueClassName="pharos-hero-kpi"
+            beamValue={
+              heroLoading && !heroUnavailable ? (
+                <span className="skeleton-shimmer inline-block h-10 w-32 rounded-md align-middle" aria-hidden="true" />
+              ) : (
+                <RailHeroFigureTransition rail="freezewatch">
+                  <span>
+                    {heroUnavailable || freezableShare === null || freezableSummary.coverage === "unavailable"
+                      ? "—"
+                      : formatShare(freezableShare)}
+                  </span>
+                </RailHeroFigureTransition>
+              )
+            }
+            universe={
+              heroUnavailable || heroLoading ? null : (
+                <UniverseChip universe="active" value={`${classifiedCount} coins classified`} />
+              )
+            }
+            sub={
+              <dl className="flex flex-wrap items-end gap-x-8 gap-y-3 lg:justify-end">
+                <HeroStat
+                  label="Freeze-exposed value"
+                  value={heroUnavailable || !supplyAvailable || freezableMarketCap === null ? "—" : formatCurrency(freezableMarketCap, 0)}
+                  loading={heroLoading && !heroUnavailable}
+                />
+                <HeroStat
+                  label="Freeze-exposed coins"
+                  value={heroUnavailable ? "—" : `${freezableCount} / ${classifiedCount}`}
+                  loading={heroLoading && !heroUnavailable}
+                />
+              </dl>
+            }
+            footer={addressForm}
+          >
+            <FreezableSupplyMeter
+              buckets={blacklistStatusBuckets}
+              isLoading={heroLoading}
+              isUnavailable={heroUnavailable}
+              onRetry={refetchSupport}
+              selectedBucket={statusBucket}
+              onBucketSelect={handleStatusBucketChange}
             />
-            <HeroStat
-              label="Freeze-exposed coins"
-              value={heroUnavailable ? "—" : `${freezableCount} / ${classifiedCount}`}
-              loading={heroLoading && !heroUnavailable}
-            />
-          </dl>
-        }
-        footer={
-          <form aria-labelledby="freezewatch-address-check-heading" onSubmit={handleAddressSubmit} className="space-y-2">
-            <h2 id="freezewatch-address-check-heading" className="pharos-section-title">
-              Check recorded USDT or USDC freeze, release, or wipe events
-            </h2>
-            <label htmlFor="freezewatch-address-check" className="pharos-label">Check an address</label>
-            <div className="flex flex-wrap gap-2">
-              <Input
-                id="freezewatch-address-check"
-                value={searchInput}
-                onChange={(event) => handleHeroAddressChange(event.target.value)}
-                placeholder="0x… or T… address"
-                autoComplete="off"
-                spellCheck={false}
-                className="h-11 w-full sm:h-9 sm:w-96"
-              />
-              <button
-                type="submit"
-                className="pharos-focus-ring h-11 rounded-md border border-border/60 px-4 text-sm transition-colors hover:bg-muted/50 sm:h-9"
-              >
-                Show in ledger
-              </button>
-            </div>
-            <p className="pharos-meta max-w-3xl">
-              Enter a full address. Coverage is limited to the contracts Pharos scans. Results include all scanned assets.
-            </p>
-            {filtersClearedForAddressCheck ? (
-              <p className="text-xs text-muted-foreground" role="status">
-                Cleared active ledger filters to check this address across all scanned contracts.
-              </p>
-            ) : null}
-            {!ledgerUnfiltered && hasCompleteAddressQuery ? (
-              <p className="text-xs text-muted-foreground" role="status">
-                Active ledger filters narrow this lookup.{" "}
-                <button
-                  type="button"
-                  onClick={handleHeroAddressSubmit}
-                  className="pharos-focus-ring rounded-sm font-medium text-brand-accent-text underline underline-offset-4"
-                >
-                  Clear filters to check all scanned contracts
-                </button>
-              </p>
-            ) : null}
-            <p className="pharos-meta max-w-3xl" aria-live="polite">
-              {addressCheck?.kind === "found"
-                ? `Pharos records ${addressCheck.count} freeze, release or wipe ${addressCheck.count === 1 ? "event" : "events"} for this address. Latest: ${addressCheck.stablecoin}, ${formatEventDate(addressCheck.timestamp)}.`
-                : null}
-              {addressCheck?.kind === "none" ? (
-                <>
-                  No freeze, release or wipe event is recorded for this address on the contracts Pharos scans.{" "}
-                  <Link href="/docs/blacklist-tracker/" className="underline">
-                    Coverage limits
-                  </Link>
-                </>
-              ) : null}
-            </p>
-          </form>
-        }
-      >
-        <FreezableSupplyMeter
-          buckets={blacklistStatusBuckets}
-          isLoading={heroLoading}
-          isUnavailable={heroUnavailable}
-          onRetry={refetchSupport}
-          selectedBucket={statusBucket}
-          onBucketSelect={handleStatusBucketChange}
-        />
-      </FeatureHeroSplit>
+          </FeatureHeroSplit>
 
-      <BlacklistStats
-        summary={summary}
-        isLoading={summaryLoading}
-        error={summaryError}
-        onRetry={() => void refetchSummary()}
-      />
-
-      {statusBucket ? (
-        <div ref={drilldownRef}>
-          <BlacklistStatusDrilldown
-            status={statusBucket}
-            stablecoins={stablecoins}
-            sourceGenerations={sourceGenerations}
-            fxFallbackRates={stablecoinFxFallbackRates}
-            reportCards={reportCardMap}
-            reportCardsMethodologyVersion={reportCardsMethodologyVersion}
-            error={stablecoinsError}
-            isLoading={supportDataLoading}
-            onRetry={refetchSupport}
-            onClear={handleStatusBucketClear}
+          <BlacklistStats
+            summary={summary}
+            isLoading={summaryLoading}
+            error={summaryError}
+            onRetry={() => void refetchSummary()}
           />
-        </div>
-      ) : null}
 
-      <BlacklistChart
-        chart={summary?.chart}
-        isLoading={summaryLoading}
-        error={summaryError}
-        onRetry={() => void refetchSummary()}
-      />
+          {statusBucket ? (
+            <div ref={drilldownRef}>
+              <BlacklistStatusDrilldown
+                status={statusBucket}
+                stablecoins={stablecoins}
+                sourceGenerations={sourceGenerations}
+                fxFallbackRates={stablecoinFxFallbackRates}
+                reportCards={reportCardMap}
+                reportCardsMethodologyVersion={reportCardsMethodologyVersion}
+                error={stablecoinsError}
+                isLoading={supportDataLoading}
+                onRetry={refetchSupport}
+                onClear={handleStatusBucketClear}
+              />
+            </div>
+          ) : null}
+
+          <BlacklistChart
+            chart={summary?.chart}
+            isLoading={summaryLoading}
+            error={summaryError}
+            onRetry={() => void refetchSummary()}
+          />
+        </>
+      )}
 
       <FreezeWatchSection
         eyebrow="Event ledger"
-        title="Affected addresses and transactions"
-        description="Filter by asset, chain, event type, or address to isolate the rows that matter."
+        title={initialCoin ? `${initialCoin} recorded events` : "Affected addresses and transactions"}
+        description={initialCoin
+          ? undefined
+          : "Filter by asset, chain, event type, or address to isolate the rows that matter."}
       >
-        <div className="pharos-table-toolbar rounded-xl border border-border/60">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <BlacklistFilters
-              chains={summary?.chains ?? []}
-              stablecoinFilter={stablecoinFilter}
-              chainFilter={chainFilter}
-              eventTypeFilter={eventTypeFilter}
-              perCoinTotalEvents={summary?.stats.perCoinTotalEvents}
-              hasActiveFilters={hasActiveLedgerFilters}
-              onStablecoinChange={handleStablecoinChange}
-              onChainChange={handleChainChange}
-              onEventTypeChange={handleEventTypeChange}
-              onResetFilters={handleResetFilters}
-            />
-            <FilterSearchInput
-              value={searchInput}
-              onValueChange={handleSearchChange}
-              placeholder="Search address..."
-              className="relative w-full sm:w-56"
-              inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
-              ariaLabel="Search events by address"
-            />
+        {!initialCoin && (
+          <div className="pharos-table-toolbar rounded-xl border border-border/60">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <BlacklistFilters
+                chains={summary?.chains ?? []}
+                stablecoinFilter={stablecoinFilter}
+                chainFilter={chainFilter}
+                eventTypeFilter={eventTypeFilter}
+                perCoinTotalEvents={summary?.stats.perCoinTotalEvents}
+                hasActiveFilters={hasActiveLedgerFilters}
+                onStablecoinChange={handleStablecoinChange}
+                onChainChange={handleChainChange}
+                onEventTypeChange={handleEventTypeChange}
+                onResetFilters={handleResetFilters}
+              />
+              <FilterSearchInput
+                value={searchInput}
+                onValueChange={handleSearchChange}
+                placeholder="Search address..."
+                className="relative w-full sm:w-56"
+                inputClassName="pl-8 h-11 sm:h-8 text-sm sm:text-xs"
+                ariaLabel="Search events by address"
+              />
+            </div>
           </div>
-        </div>
+        )}
 
         <section id="data" ref={ledgerRef} aria-label="Data table" tabIndex={-1} className="scroll-mt-24">
           <BlacklistTable
@@ -388,41 +410,45 @@ export default function FreezeWatchClient({ children }: { children?: ReactNode }
         </div>
       </FreezeWatchSection>
 
-      <FreezeWatchSection
-        eyebrow="Coverage"
-        title="Watched contracts by chain"
-        description="Coverage cells show where Pharos watches issuer intervention events. Empty cells mean no tracker coverage, not no freeze risk."
-      >
-        <SovereigntyLattice
-          coverage={summary?.coverage}
-          stats={summary?.stats}
-          chains={summary?.chains ?? []}
-          isLoading={summaryLoading}
-          error={summaryError}
-          onRetry={() => void refetchSummary()}
-          onCellSelect={handleLatticeCellSelect}
-        />
-      </FreezeWatchSection>
+      {!initialCoin && (
+        <>
+          <FreezeWatchSection
+            eyebrow="Coverage"
+            title="Watched contracts by chain"
+            description="Coverage cells show where Pharos watches issuer intervention events. Empty cells mean no tracker coverage, not no freeze risk."
+          >
+            <SovereigntyLattice
+              coverage={summary?.coverage}
+              stats={summary?.stats}
+              chains={summary?.chains ?? []}
+              isLoading={summaryLoading}
+              error={summaryError}
+              onRetry={() => void refetchSummary()}
+              onCellSelect={handleLatticeCellSelect}
+            />
+          </FreezeWatchSection>
 
-      <InterventionSeismograph
-        stats={summary?.stats}
-        chart={summary?.chart}
-        totalEvents={summary?.totalEvents}
-        isLoading={summaryLoading}
-        error={summaryError}
-        onRetry={() => void refetchSummary()}
-      />
+          <InterventionSeismograph
+            stats={summary?.stats}
+            chart={summary?.chart}
+            totalEvents={summary?.totalEvents}
+            isLoading={summaryLoading}
+            error={summaryError}
+            onRetry={() => void refetchSummary()}
+          />
 
-      <FreezeWatchSection
-        eyebrow="Monitors"
-        title="Special-case issuer controls"
-        description="Known edge cases that need separate status context."
-      >
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
-          <UsdsStatusCard />
-          <EurcBlacklistCard />
-        </div>
-      </FreezeWatchSection>
+          <FreezeWatchSection
+            eyebrow="Monitors"
+            title="Special-case issuer controls"
+            description="Known edge cases that need separate status context."
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-5">
+              <UsdsStatusCard />
+              <EurcBlacklistCard />
+            </div>
+          </FreezeWatchSection>
+        </>
+      )}
 
       {children}
     </div>
