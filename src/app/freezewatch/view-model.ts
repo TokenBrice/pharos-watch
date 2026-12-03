@@ -6,6 +6,7 @@ import { useBlacklistEventsPage, useBlacklistSummary } from "@/hooks/use-blackli
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { trackEvent, trackSearch } from "@/lib/analytics";
+import type { ApiMeta } from "@/lib/api";
 import { blacklistSummaryCatchUp } from "@/lib/blacklist-api";
 import { buildBlacklistStatusBuckets, type BlacklistStatusBucket } from "@shared/lib/blacklist-status-buckets";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
@@ -21,6 +22,7 @@ import type {
 } from "@shared/types/supply";
 import { BLACKLIST_STABLECOINS } from "@shared/types/blacklist";
 import { type BlacklistStatusBucketKey } from "@shared/lib/blacklist-status-buckets";
+import { canonicalTronAddress } from "@shared/lib/tron-address";
 
 const PAGE_SIZE = 50;
 
@@ -76,32 +78,35 @@ export function parseFreezeWatchPageFilters(search: string): FreezeWatchPageFilt
   };
 }
 
-// Complete address formats present in the ledger: EVM (0x + 40 hex) and Tron (T + 33 base58 characters).
-const COMPLETE_ADDRESS = /^(?:0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33})$/;
-
 export function isCompleteAddress(value: string): boolean {
-  return COMPLETE_ADDRESS.test(value.trim());
+  const address = value.trim();
+  return /^0x[0-9a-f]{40}$/i.test(address)
+    || (address.startsWith("T") && canonicalTronAddress(address) !== null);
 }
 
 export type AddressCheck =
   | { kind: "found"; count: number; stablecoin: string; timestamp: number }
-  | { kind: "none" };
+  | { kind: "none" | "unverified" };
 
 /**
- * Result of the hero address check. Returns null (no sentence) unless the read
- * settled successfully for exactly this address with no filters beyond route scope;
- * loading, failed or inconsistent reads never produce a result.
+ * An address verdict requires a settled read for exactly this address across the
+ * route's scan scope. A missing producer clock leaves that read unverified.
  */
 export function resolveAddressCheck(input: {
   query: string;
   settled: boolean;
-  events: ReadonlyArray<{ address: string; stablecoin: string; timestamp: number }>;
+  meta: ApiMeta | null;
+  events: ReadonlyArray<{ address: string; chainId?: string; stablecoin: string; timestamp: number }>;
   total: number;
 }): AddressCheck | null {
   const query = input.query.trim();
-  if (!input.settled || !isCompleteAddress(query)) return null;
+  if (!input.settled || !isCompleteAddress(query) || input.meta?.status === "stale") return null;
+  if (input.meta?.updatedAt == null) return { kind: "unverified" };
   if (input.events.length === 0) return input.total === 0 ? { kind: "none" } : null;
-  const matches = input.events.filter((e) => e.address.toLowerCase() === query.toLowerCase());
+  const tronHex = query.startsWith("T") ? canonicalTronAddress(query) : null;
+  const matches = input.events.filter(({ address, chainId }) => tronHex
+    ? address === query || (chainId === "tron" && address === tronHex)
+    : !address.startsWith("T") && address.toLowerCase() === query.toLowerCase());
   if (matches.length !== input.events.length || input.total < matches.length) return null;
   const latest = matches.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
   return { kind: "found", count: input.total, stablecoin: latest.stablecoin, timestamp: latest.timestamp };
@@ -488,9 +493,8 @@ export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) 
     searchInput,
     searchQuery,
     pageLoading,
-    // A stale ledger or an inexact total must not back a "no event recorded" sentence.
-    pageSettled: pageData != null && !pageError && !pageQueryLoading
-      && pageMeta != null && pageMeta.status !== "stale" && pageData.totalExact !== false,
+    pageSettled: pageData != null && !pageError && !pageQueryLoading && pageData.totalExact !== false,
+    pageMeta,
     events,
     drilldownRef,
     hasActiveLedgerFilters,

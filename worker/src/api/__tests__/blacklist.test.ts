@@ -6,6 +6,12 @@ import { makeBlacklistRow } from "../../test-helpers/__shared/fixtures";
 import { handleBlacklist } from "../blacklist";
 
 const fixtures = createLatestSchemaFixtureTracker();
+function insertEvent(sqlite: ReturnType<typeof fixtures.open>["sqlite"], row: ReturnType<typeof makeBlacklistRow>) {
+  const columns = Object.keys(row);
+  sqlite.prepare(`INSERT INTO blacklist_events (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`)
+    .run(...Object.values(row));
+}
+
 afterEach(() => {
   vi.useRealTimers();
   fixtures.closeAll();
@@ -199,11 +205,7 @@ describe("handleBlacklist", () => {
         .map((address, index) => makeBlacklistRow({
           id: `literal-${index}`, address, tx_hash: `tx-${index}`, timestamp: 1_700_000_000 + index,
         }));
-      for (const row of rows) {
-        const columns = Object.keys(row);
-        sqlite.prepare(`INSERT INTO blacklist_events (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`)
-          .run(...Object.values(row));
-      }
+      for (const row of rows) insertEvent(sqlite, row);
       const url = new URL("https://x/api/blacklist?includeTotal=true");
       url.searchParams.set("q", ` ${q.toUpperCase()} `);
       const body = await readJsonResponse<{ events: { id: string }[]; total: number; totalExact: boolean }>(
@@ -219,6 +221,16 @@ describe("handleBlacklist", () => {
       expect(missing.total).toBe(0);
     },
   );
+
+  it("matches checksum-valid Tron Base58", async () => {
+    const { sqlite, db } = fixtures.open();
+    const address = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+    insertEvent(sqlite, makeBlacklistRow({ address, chain_id: "tron" }));
+    const url = new URL(`https://x/api/blacklist?includeTotal=true&q=${address}`);
+    expect(await readJsonResponse(await handleBlacklist(db, url), 200)).toMatchObject({ total: 1 });
+    url.searchParams.set("q", address.replace("Hq", "HQ"));
+    expect((await handleBlacklist(db, url)).status).toBe(400);
+  });
 
   it("derives freshness from sync-blacklist cron timestamp", async () => {
     vi.useFakeTimers();
@@ -299,10 +311,7 @@ describe("handleBlacklist", () => {
     for (const [id, stablecoin, timestamp] of [
       ["b", "USDC", 200], ["a", "USDC", 200], ["older", "USDC", 100], ["usdt", "USDT", 300],
     ] as const) {
-      const row = makeBlacklistRow({ id, stablecoin, timestamp, tx_hash: id });
-      const columns = Object.keys(row);
-      sqlite.prepare(`INSERT INTO blacklist_events (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`)
-        .run(...Object.values(row));
+      insertEvent(sqlite, makeBlacklistRow({ id, stablecoin, timestamp, tx_hash: id }));
     }
     const url = new URL("https://x/api/blacklist?limit=1&sortBy=stablecoin&sortDirection=asc");
     const ids: string[] = [];
@@ -320,10 +329,7 @@ describe("handleBlacklist", () => {
   it("continues the default date sort across timestamp and id ties", async () => {
     const { db, sqlite } = fixtures.open();
     for (const [id, timestamp] of [["b", 200], ["a", 200], ["older", 100]] as const) {
-      const row = makeBlacklistRow({ id, timestamp, tx_hash: id });
-      const columns = Object.keys(row);
-      sqlite.prepare(`INSERT INTO blacklist_events (${columns.join(",")}) VALUES (${columns.map(() => "?").join(",")})`)
-        .run(...Object.values(row));
+      insertEvent(sqlite, makeBlacklistRow({ id, timestamp, tx_hash: id }));
     }
     const url = new URL("https://x/api/blacklist?limit=1");
     for (const [page, id] of ["b", "a", "older"].entries()) {

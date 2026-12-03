@@ -88,6 +88,9 @@ export default async function FreezeWatchCoinPage({ params }: PageProps) {
   const { coin, contracts, href, id, slug, symbol } = subhub;
   const content = CONTENT[slug];
   const name = `${symbol} FreezeWatch`;
+  const eventTypes = contracts.some(({ events }) => events.includes("destroy"))
+    ? "freeze, release or wipe"
+    : "freeze or release";
   const reviewedAt = coin.blacklistabilityReview?.reviewedAt;
   const reserveReport = coin.proofOfReserves;
   const reserveDate = reserveReport?.latestReport?.periodEnd;
@@ -104,10 +107,10 @@ export default async function FreezeWatchCoinPage({ params }: PageProps) {
       backLink={{ href: "/freezewatch/", label: "FreezeWatch cross-contract search" }}
       title={`${symbol} Freeze History & Address Checker`}
       leadParagraphs={[
-        `Check recorded ${symbol} freeze, release, or wipe events on the contracts below. FreezeWatch’s main address checker searches across scanned assets.`,
+        `Check recorded ${symbol} ${eventTypes} events on the contracts below. FreezeWatch’s main address checker searches across scanned assets.`,
       ]}
     >
-      <FreezeWatchClient initialCoin={symbol} />
+      <FreezeWatchClient initialCoin={symbol} eventTypes={eventTypes} />
       <section aria-labelledby="freeze-control-heading" className="space-y-3">
         <h2 id="freeze-control-heading" className="pharos-section-title">{content.heading}</h2>
         <p className="text-sm text-muted-foreground">
@@ -116,7 +119,7 @@ export default async function FreezeWatchCoinPage({ params }: PageProps) {
         </p>
         {content.facts.map((paragraph) => <p key={paragraph} className="pharos-meta max-w-3xl">{paragraph}</p>)}
         <p className="pharos-meta max-w-3xl">
-          An empty address lookup means Pharos has no recorded freeze, release, or wipe event on currently scanned contracts for {symbol}.
+          A verified empty address lookup means Pharos has no recorded {eventTypes} events on currently scanned contracts for {symbol}.
           Unsupported chains, non-emitting contracts and future actions fall outside that history. The live ledger uses Turnstile verification.
         </p>
         <p className="pharos-meta">
@@ -141,7 +144,7 @@ export default async function FreezeWatchCoinPage({ params }: PageProps) {
             {contracts.map(({ chainId, chainName, address, events }) => (
               <tr key={`${chainId}:${address}`}>
                 <th scope="row" className="px-4 py-2 font-medium">{chainName}</th>
-                <td className="px-4 py-2"><code>{address}</code></td>
+                <td className="px-4 py-2"><code>{address.startsWith("0x") ? address.toLowerCase() : address}</code></td>
                 <td className="px-4 py-2">{events.map((event) => EVENT_LABELS[event]).join(", ")}</td>
               </tr>
             ))}

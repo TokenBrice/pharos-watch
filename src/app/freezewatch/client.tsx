@@ -68,9 +68,11 @@ function HeroStat({ label, value, loading }: { label: string; value: string; loa
 export default function FreezeWatchClient({
   children,
   initialCoin,
+  eventTypes = "freeze, release or wipe",
 }: {
   children?: ReactNode;
   initialCoin?: BlacklistStablecoin;
+  eventTypes?: string;
 }) {
   const {
     summary,
@@ -123,6 +125,7 @@ export default function FreezeWatchClient({
     rangeEnd,
     pageLoading,
     pageSettled,
+    pageMeta,
     searchQuery,
     events,
     pageSize,
@@ -152,7 +155,7 @@ export default function FreezeWatchClient({
   // A result requires a settled read for exactly the typed address across the route's contract scope.
   const addressCheck =
     hasFullAddressScope && searchInput.trim() === searchQuery.trim()
-      ? resolveAddressCheck({ query: searchQuery, settled: pageSettled, events, total })
+      ? resolveAddressCheck({ query: searchQuery, settled: pageSettled, meta: pageMeta, events, total })
       : null;
 
   const handleAddressSubmit = (event: FormEvent) => {
@@ -172,7 +175,7 @@ export default function FreezeWatchClient({
   const addressForm = (
     <form aria-labelledby="freezewatch-address-check-heading" onSubmit={handleAddressSubmit} className="space-y-2">
       <h2 id="freezewatch-address-check-heading" className="pharos-section-title">
-        Check recorded {initialCoin ?? "USDT or USDC"} freeze, release, or wipe events
+        Check recorded {initialCoin ?? "USDT or USDC"} {eventTypes} events
       </h2>
       <label htmlFor="freezewatch-address-check" className="pharos-label">Check an address</label>
       <div className="flex flex-wrap gap-2">
@@ -216,12 +219,13 @@ export default function FreezeWatchClient({
       ) : null}
       <p className="pharos-meta max-w-3xl" aria-live="polite">
         {addressCheck?.kind === "found"
-          ? `Pharos records ${addressCheck.count} freeze, release or wipe ${addressCheck.count === 1 ? "event" : "events"} for this address. Latest: ${addressCheck.stablecoin}, ${formatEventDate(addressCheck.timestamp)}.`
+          ? `Pharos records ${addressCheck.count} ${eventTypes} ${addressCheck.count === 1 ? "event" : "events"} for this address. Latest: ${addressCheck.stablecoin}, ${formatEventDate(addressCheck.timestamp)}.`
           : null}
+        {addressCheck?.kind === "unverified" ? "Address lookup unverified. The ledger’s update time is unavailable." : null}
         {addressCheck?.kind === "none" ? (
           <>
             {initialCoin
-              ? `Pharos has no recorded freeze, release, or wipe event for this address on currently scanned ${initialCoin} contracts.`
+              ? `Pharos has no recorded ${eventTypes} event for this address on currently scanned ${initialCoin} contracts.`
               : "No freeze, release or wipe event is recorded for this address on the contracts Pharos scans."}{" "}
             <Link href="/docs/blacklist-tracker/" className="underline">
               Coverage limits

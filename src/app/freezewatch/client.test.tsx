@@ -8,7 +8,8 @@ import FreezeWatchClient from "./client";
 import FreezeWatchCoinPage, { generateStaticParams } from "./[coin]/page";
 import FreezeFreeStablecoinsPage from "../stablecoins/freeze-free/page";
 import { installMatchMediaMock } from "@/test-utils/frontend";
-import type { ApiMeta } from "@/lib/api";
+import { apiFetchWithMeta, type ApiMeta } from "@/lib/api";
+import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
 import { makeStablecoin } from "@shared/test-utils/stablecoin";
 import { CLIENT_ACTIVE_STABLECOINS, CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
@@ -340,16 +341,24 @@ describe("FreezeWatchClient", () => {
   });
 
   const ADDR = "0x" + "ab".repeat(20);
-  const meta = (status: "fresh" | "stale") => ({ updatedAt: 1, ageSeconds: 0, status });
+  const fresh = { updatedAt: 1, ageSeconds: 0, status: "fresh" } as const;
+  const empty = { events: [], total: 0, totalExact: true };
+  const found = { events: [{ address: ADDR, stablecoin: "USDT", timestamp: 1700049600 }], total: 1 };
   it.each([
-    ["found", { data: { events: [{ address: ADDR, stablecoin: "USDT", timestamp: 1700049600 }], total: 1 }, meta: meta("fresh") }, /Pharos records 1 freeze, release or wipe event for this address\. Latest: USDT, Nov 15, 2023\./],
-    ["none", { data: { events: [], total: 0 }, meta: meta("fresh") }, /No freeze, release or wipe event is recorded for this address on the contracts Pharos scans\./],
-    ["stale", { data: { events: [], total: 0 }, meta: meta("stale") }, null],
+    ["found", { data: found, meta: fresh }, /Pharos records 1 freeze, release or wipe event for this address\. Latest: USDT, Nov 15, 2023\./],
+    ["none", { data: empty, meta: fresh }, /No freeze, release or wipe event is recorded for this address on the contracts Pharos scans\./],
+    ["stale", { data: empty, meta: { ...fresh, status: "stale" } }, null],
+    ["lookup_failed", {}, /Address lookup unverified/],
     ["loading", { isLoading: true }, null],
     ["failed", { error: new Error("down") }, null],
-  ] as const)("address check, %s", (_, page, sentence) => {
+  ] as const)("address check, %s", async (scenario, page, sentence) => {
     currentSearch = `?q=${ADDR}`;
-    mocks.useBlacklistEventsPage.mockReturnValue(stubQuery(page));
+    const failed = scenario === "lookup_failed";
+    if (failed) vi.stubGlobal("fetch", async () => Response.json(
+      empty,
+      { headers: { "X-Data-Age": "unavailable", "X-Data-Freshness": "unknown", "X-Data-Freshness-Reason": "freshness-lookup-failed" } },
+    ));
+    mocks.useBlacklistEventsPage.mockReturnValue(stubQuery(failed ? await apiFetchWithMeta("/api/blacklist") : page));
     render(<FreezeWatchClient />);
     expect(screen.getByText("Check an address")).toBeTruthy();
     if (sentence) expect(screen.getByText(sentence)).toBeTruthy();
@@ -361,11 +370,8 @@ describe("FreezeWatchClient", () => {
     mocks.useBlacklistSummary.mockReturnValue(stubQuery({ data: makeSummary() }));
     mocks.useBlacklistEventsPage.mockImplementation((params: { stablecoin?: string; query?: string }) =>
       stubQuery({
-        data:
-          params.stablecoin === "all" && params.query === ADDR
-            ? { events: [{ address: ADDR, stablecoin: "USDT", timestamp: 1700049600 }], total: 1 }
-            : { events: [], total: 0 },
-        meta: meta("fresh"),
+        data: params.stablecoin === "all" && params.query === ADDR ? found : empty,
+        meta: fresh,
       }),
     );
 
@@ -432,12 +438,16 @@ describe("static FreezeWatch routes", () => {
       page.innerHTML = renderToStaticMarkup(await FreezeWatchCoinPage({ params: Promise.resolve(params) }));
       const words = page.querySelector("[aria-labelledby=freeze-control-heading]")?.textContent?.toLowerCase().match(/[a-z]+/g);
       expect(new Set(words).size).toBeGreaterThanOrEqual(200);
-      expect(page.textContent).toContain("no recorded freeze, release, or wipe event on currently scanned contracts");
+      const events = params.coin === "usdc" ? "freeze or release" : "freeze, release or wipe";
+      expect(page.querySelector("form h2")?.textContent).toContain(`${events} events`);
+      expect(page.textContent).toContain(`no recorded ${events} events`);
       expect(page.querySelectorAll("tbody tr")).toHaveLength(params.coin === "paxg" ? 1 : 6);
     }
   });
 
   it("renders exactly the active reviewed-negative cohort", () => {
+    const { capturedAtSec, safety: { publicationHealth: health } } = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]._meta.displayProjection;
+    vi.useFakeTimers({ toFake: ["Date"] }).setSystemTime(capturedAtSec * 1000);
     const page = document.createElement("div");
     page.innerHTML = renderToStaticMarkup(<FreezeFreeStablecoinsPage />);
     const ids = Array.from(page.querySelectorAll("tbody th a")).map((link) => link.getAttribute("href")?.split("/")[2]);
@@ -446,5 +456,16 @@ describe("static FreezeWatch routes", () => {
       "invusd-inverse-finance", "iusd-indigo-protocol", "lusd-liquity", "nusd-nexus", "nxusd-nereus",
       "swanusd-swan", "usdaf-asymmetry", "usdn-smardex", "usdu-unitas",
     ]);
+    const generation = health.acceptedPublicationGenerationId;
+    expect(page.textContent).toContain("C (57/100) · provisional");
+    expect(page.querySelector("caption time")).toBeTruthy();
+    try {
+      health.acceptedPublicationGenerationId = "other-generation";
+      page.innerHTML = renderToStaticMarkup(<FreezeFreeStablecoinsPage />);
+      expect(page.textContent).not.toContain("/100");
+      expect(page.querySelector("caption time")).toBeNull();
+    } finally {
+      health.acceptedPublicationGenerationId = generation;
+    }
   });
 });

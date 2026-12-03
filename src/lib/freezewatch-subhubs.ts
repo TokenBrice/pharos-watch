@@ -10,6 +10,7 @@ import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { resolveTrackedContractConfigCore } from "@shared/lib/stablecoins/tracked-contract-selection";
 import type { BlacklistEventType } from "@shared/types/blacklist";
 import { CHAIN_META } from "@shared/types/chain-identity";
+import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 
 const CURATED_SUBHUBS = [
   ["usdt-tether", "usdt"],
@@ -57,4 +58,12 @@ export function getFreezeFreeStablecoins() {
   return TRACKED_STABLECOINS.filter(
     (coin) => isActiveStablecoinMeta(coin) && !isTokenizedFundId(coin.id) && getResolvedBlacklistStatus(coin.id) === false,
   );
+}
+
+export function getFreezeExposureQualification(coin: StablecoinMeta): string | null {
+  const evidence = coin.blacklistabilityReview?.evidence ?? "";
+  // shortcut: confidence lives in the review prose, use a structured field when the sidecar has one.
+  return /UNRESOLVED-RESERVE:|low-confidence and unresolved|full-book exposure remains unknown/i.test(evidence)
+    ? "Unresolved / low-confidence"
+    : null;
 }
