@@ -16,7 +16,7 @@
       "headers": [
         {
           "name": "X-API-Key",
-          "description": "Optional Pharos API key. Omit for keyless get_safety_grades; pass a Supporter, Free partner, Commercial, or Institutional key from https://pharos.watch/api/ to unlock all tools.",
+          "description": "Optional Pharos API key from https://pharos.watch/api/. Omit it for keyless get_safety_grades. Supporter and Free partner keys unlock the six core tools; Commercial and Institutional keys unlock all eight, adding get_risk_check and get_compliance.",
           "isRequired": false,
           "isSecret": true
         }

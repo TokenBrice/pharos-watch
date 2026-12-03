@@ -29,7 +29,7 @@ import {
 } from "../lib/sitemap-detail-dates";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
-import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-links";
+import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-pairs";
 import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
 import {
   ALL_PEG_SLUGS,

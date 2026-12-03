@@ -396,17 +396,17 @@ describe("check-seo-static", () => {
     await writeSitemap(root, Object.keys(pages));
     const result = collectSeoStaticCheckResult({ outDir: root, enforceStructuredDataMatrix: false });
     const hygiene = (messages: string[]) => messages.filter((m) => /repeats "Pharos"|dash \(U\+2012|ends in "…"|exceed 60 chars/.test(m));
-    expect(hygiene(result.errors)).toHaveLength(3);
+    expect(hygiene(result.errors)).toHaveLength(4);
     expect(hygiene(result.errors)).toEqual(expect.arrayContaining([
       expect.stringContaining('/stablecoin/a/: <title> repeats "Pharos" before the suffix'),
       expect.stringContaining("/stablecoin/b/: <title> contains a figure, en or em dash"),
       expect.stringContaining('/stablecoin/c/: meta description ends in "…"'),
+      expect.stringContaining('/compare/a-vs-b/: meta description ends in "…"'),
     ]));
-    expect(hygiene(result.warnings)).toHaveLength(4);
+    expect(hygiene(result.warnings)).toHaveLength(3);
     expect(hygiene(result.warnings)).toEqual(expect.arrayContaining([
       expect.stringContaining('/docs/dews/: <title> repeats "Pharos" before the suffix'),
       expect.stringContaining("/depeg/x/: <title> contains a figure, en or em dash"),
-      expect.stringContaining('/compare/a-vs-b/: meta description ends in "…"'),
       expect.stringMatching(/^1 indexable <title>s exceed 60 chars .*\/stablecoin\/long\/$/),
     ]));
   });

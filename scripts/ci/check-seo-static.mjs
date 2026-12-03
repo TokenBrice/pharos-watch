@@ -82,11 +82,10 @@ const METADATA_RULE_WARN_ONLY_PREFIXES = {
     "/privacy/", "/screener/", "/stability-index/", "/status/",
   ],
   titleDash: ["/depeg/"],
-  descriptionEllipsis: ["/compare/"],
 };
 
 function isWarnOnlyMetadataRoute(rule, route) {
-  return METADATA_RULE_WARN_ONLY_PREFIXES[rule].some((prefix) => route.startsWith(prefix));
+  return (METADATA_RULE_WARN_ONLY_PREFIXES[rule] ?? []).some((prefix) => route.startsWith(prefix));
 }
 
 function checkTitleAndDescriptionHygiene(record, errors, warnings, longTitles) {
@@ -302,7 +301,7 @@ const STRUCTURED_DATA_ROUTE_MATRIX = [
     nodes: [
       { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
       { type: "DataCatalog", requiredPaths: ["name", "url", "dataset.0.@id"] },
-      { type: "WebAPI", requiredPaths: ["name", "documentation", "endpointUrl"] },
+      { type: "WebAPI", requiredPaths: ["name", "documentation", "availableChannel.serviceUrl"] },
       { type: "CreativeWork", requiredPaths: ["name", "url", "encodingFormat"] },
     ],
   },
@@ -1340,8 +1339,12 @@ function collectSnippetTextErrors(route, html) {
     (tag) => parseAttributes(tag).has("data-nosnippet") ? tag.replace(/>$/, " hidden>") : tag,
   );
   const errors = [];
-  const loading = extractVisibleText(eligibleMain).match(SNIPPET_LOADING_PATTERN)?.[0];
+  const visibleEligible = extractVisibleText(eligibleMain);
+  const loading = visibleEligible.match(SNIPPET_LOADING_PATTERN)?.[0];
   if (loading) errors.push(`${route}: snippet-eligible <main> contains loading text ("${loading}")`);
+  if (/^\/compare\/[^/]+\/$/.test(route) && /\bno honest static answer\b/i.test(visibleEligible)) {
+    errors.push(`${route}: compare page contains retired "no honest static answer" boilerplate`);
+  }
   const financialText = MOBILE_FINANCIAL_SNIPPET_TEXT.get(route);
   if (financialText && !financialText.test(extractVisibleText(eligibleMain, { initiallyVisible: true }))) {
     errors.push(`${route}: mobile snippet-eligible <main> is missing the financial text`);
@@ -2248,6 +2251,63 @@ export function collectSeoStaticCheckResult({
 
   if (enforceStructuredDataMatrix) {
     validateStructuredDataRouteMatrix(pageRecords, errors, structuredDataRouteMatrix);
+    for (const record of pageRecords) {
+      if (/^\/learn\/mechanisms\/[^/]+\/$/.test(record.route)) {
+        const termIds = new Set(
+          record.structuredDataNodes
+            .filter((node) => nodeHasSchemaType(node, "DefinedTerm") && typeof node["@id"] === "string")
+            .map((node) => node["@id"]),
+        );
+        for (const article of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Article"))) {
+          if (typeof article["@id"] === "string" && termIds.has(article["@id"])) {
+            errors.push(`${record.route}: mechanism Article shares @id with DefinedTerm (${article["@id"]})`);
+          }
+          if (!hasMeaningfulPathValue(article, "image")) {
+            errors.push(`${record.route}: mechanism Article structured data missing image`);
+          }
+        }
+      }
+      if (record.route === "/api/reference/") {
+        const datasetIds = new Set(
+          record.structuredDataNodes
+            .filter((node) => nodeHasSchemaType(node, "Dataset") && typeof node["@id"] === "string")
+            .map((node) => node["@id"]),
+        );
+        for (const catalog of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "DataCatalog"))) {
+          const entries = Array.isArray(catalog.dataset) ? catalog.dataset : [];
+          for (const entry of entries) {
+            const id = typeof entry?.["@id"] === "string" ? entry["@id"] : null;
+            if (!id || !datasetIds.has(id)) {
+              errors.push(`/api/reference/: DataCatalog.dataset entry does not resolve to a Dataset node (${id ?? "missing @id"})`);
+            }
+          }
+        }
+      }
+      if (record.route === "/datasets/") {
+        for (const dataset of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Dataset"))) {
+          if (typeof dataset.url !== "string" || !dataset.url.startsWith("https://pharos.watch/api/reference/#dataset-")) {
+            errors.push(`/datasets/: Dataset url must point to /api/reference/#dataset-<slug> (got ${String(dataset.url ?? "")})`);
+          }
+        }
+      }
+    }
+    const mcpCardPath = path.join(outDir, ".well-known", "mcp", "server-card.json");
+    if (fs.existsSync(mcpCardPath)) {
+      try {
+        const card = JSON.parse(fs.readFileSync(mcpCardPath, "utf8"));
+        if (!card.repository || typeof card.repository !== "object" || typeof card.repository.url !== "string") {
+          errors.push("/.well-known/mcp/server-card.json: repository must be an object with url");
+        }
+        const remotes = Array.isArray(card.remotes) ? card.remotes : [];
+        for (const remote of remotes) {
+          if (remote.headers !== undefined && (!Array.isArray(remote.headers) || remote.headers.some((h) => typeof h?.name !== "string" || typeof h?.isSecret !== "boolean"))) {
+            errors.push("/.well-known/mcp/server-card.json: remotes[].headers must be an array of { name, isSecret }");
+          }
+        }
+      } catch (error) {
+        errors.push(`/.well-known/mcp/server-card.json: invalid JSON (${error instanceof Error ? error.message : String(error)})`);
+      }
+    }
   }
 
   const routeSet = new Set(pageRecords.map((p) => p.route));

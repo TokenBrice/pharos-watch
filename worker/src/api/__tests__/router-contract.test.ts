@@ -141,16 +141,16 @@ describe("router contract: strict frontend paths are routable", () => {
     else expect(coinDb.getHistory()).toHaveLength(0);
   });
 
-  it("rejects HEAD on dynamic OG routes before entering the renderer", async () => {
-    const malformedOgPath = "https://api.pharos.watch/api/og/stablecoin/%E0%A4%A";
+  it("rejects non-GET/HEAD methods on dynamic OG routes before entering the renderer", async () => {
+    const malformedOgPath = "https://api.pharos.watch/api/og/v2/scorecard/%E0%A4%A";
     const response = await route(makeRouteCtx({
       url: new URL(malformedOgPath),
-      request: new Request(malformedOgPath, { method: "HEAD" }),
+      request: new Request(malformedOgPath, { method: "POST" }),
     }));
 
     expect(response).not.toBeNull();
     expect(response!.status).toBe(405);
-    expect(response!.headers.get("Allow")).toBe("GET");
+    expect(response!.headers.get("Allow")).toBe("GET, HEAD");
     expect(response!.headers.get("Content-Type")).toContain("application/json");
     await expect(response!.json()).resolves.toEqual({ error: "Method not allowed" });
   });
