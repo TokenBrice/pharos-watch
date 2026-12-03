@@ -116,7 +116,7 @@ describe("business-calendar settlement consumers", () => {
     const assetId = "hbd-hive";
     const config = getRedemptionBackstopConfig(assetId)!;
     const row = makeSupplyFullRedemption({ stablecoinId: assetId, routeFamily: config.routeFamily,
-      settlementModel: config.settlementModel });
+      settlementModel: config.settlementModel, outputAssetType: config.outputAssetType });
     const now = Date.parse("2026-10-21T12:00:00Z") / 1000;
     expect(buildSafetyScoreV9RouteReviews(fixed(row, now), assetId)[0])
       .toMatchObject({ settlementSlaSec: 302400 });
