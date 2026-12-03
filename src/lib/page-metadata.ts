@@ -166,7 +166,7 @@ function getReserveDifferentiator(coin: StablecoinMeta): string | null {
   return `Reserve base: ${cleanedReserveName}.`;
 }
 
-function getMetadataDifferentiator(coin: StablecoinMeta): string | null {
+function getMetadataDifferentiator(coin: StablecoinMeta, body: string): string | null {
   const blacklistStatus = getResolvedBlacklistStatus(coin.id);
   const variantParent = coin.variantOf ? TRACKED_META_BY_ID.get(coin.variantOf) : null;
 
@@ -183,7 +183,8 @@ function getMetadataDifferentiator(coin: StablecoinMeta): string | null {
     return "Real-time reserve reporting.";
   }
 
-  if (coin.proofOfReserves?.provider) {
+  // A body that already names its attestations would read the noun twice.
+  if (coin.proofOfReserves?.provider && !/attestation/i.test(body)) {
     return `${coin.proofOfReserves.provider} reserve attestations.`;
   }
 
@@ -212,6 +213,17 @@ const PROFILE_TITLE_MAX_CORE_LENGTH = 51;
 const FROZEN_TITLE_MAX_CORE_LENGTH = 61;
 /** Matches the `check-seo-static` description ceiling. */
 const PROFILE_DESCRIPTION_MAX_LENGTH = 180;
+/** Active graded profiles: the evergreen hook plus a body that fits a full desktop snippet (SEO plan A3). */
+const ACTIVE_DESCRIPTION_MAX_LENGTH = 158;
+/** Grade-free risk cue; a dated grade would outlive its scoring generation in the snippet cache. */
+export const ACTIVE_DESCRIPTION_HOOK = "Safety Score, reserves & freeze risk.";
+const ACTIVE_BODY_CLAUSE_MAX_LENGTH = 115;
+const ACTIVE_BODY_CLAUSE_MIN_LENGTH = 30;
+const ACTIVE_DESCRIPTION_MIN_LENGTH = 110;
+/** Evergreen filler for a short curated body, so the snippet clears the `check-seo-static` floor. */
+const ACTIVE_DESCRIPTION_TAIL = "Price, supply and liquidity data on Pharos.";
+/** A sentence end that is not an initial or a common abbreviation ("U.S.", "Inc."). */
+const FIRST_SENTENCE = /^(.+?(?<!\b(?:[A-Z]|Inc|Ltd|Co|Corp|vs|No|St))[.!?])\s+(?=[A-Z0-9"“(])/;
 
 function buildStablecoinTitle(
   options: readonly (string | null | undefined | false)[],
@@ -224,6 +236,40 @@ function buildStablecoinTitle(
 /** Title qualifier: the curated issuer `brand`, else the name unless it only repeats the symbol. */
 function getTitleBrand(coin: StablecoinMeta): string | null {
   return coin.brand ?? (hasRedundantName(coin) ? null : coin.name);
+}
+
+/**
+ * The name without whole-word repeats of the ticker, so `USDe (Ethena USDe)`
+ * becomes `USDe (Ethena)` and `COPM (COPM by Minteo)` becomes `COPM (Minteo)`.
+ * A name that opens with the ticker ("XO Cash") describes the token rather
+ * than naming an issuer, so it yields null, as does a name that is the ticker.
+ */
+export function stripSymbolFromQualifier(name: string, symbol: string): string | null {
+  const text = name.trim();
+  const ticker = symbol.trim().toLowerCase();
+  if (!ticker) return text;
+  const lower = text.toLowerCase();
+  const pieces: string[] = [];
+  let cursor = 0;
+  let firstIndex = -1;
+  for (let index = lower.indexOf(ticker); index !== -1; index = lower.indexOf(ticker, index + 1)) {
+    const before = text[index - 1];
+    const after = text[index + ticker.length];
+    // "defi.money" and "M0" are not the tickers MONEY and M.
+    if (index < cursor || (before && /[\w$.+-]/.test(before)) || (after && /[\w$+-]/.test(after))) continue;
+    if (firstIndex === -1) firstIndex = index;
+    pieces.push(text.slice(cursor, index));
+    cursor = index + ticker.length;
+  }
+  if (firstIndex === -1) return text;
+  const stripped = normalizeWhitespace([...pieces, text.slice(cursor)].join(" "));
+  if (firstIndex === 0 && !/^by\s/i.test(stripped)) return null;
+  return stripped.replace(/^by\s+|[\s,–—-]+$|^[\s,–—-]+/gi, "").trim() || null;
+}
+
+/** Active title qualifier: the curated `brand`, else the name without its ticker repeats. */
+function getActiveTitleQualifier(coin: StablecoinMeta): string | null {
+  return coin.brand ?? stripSymbolFromQualifier(coin.name, coin.symbol);
 }
 
 let symbolRecordCounts: Map<string, number> | null = null;
@@ -241,7 +287,7 @@ function hasCollidingSymbol(coin: StablecoinMeta): boolean {
 /** Control arm: the pre-2026-10-25 active chain, with `brand` standing in for a redundant name. */
 function buildActiveControlTitle(coin: StablecoinMeta): string {
   const symbol = coin.symbol;
-  const qualifier = hasRedundantName(coin) ? coin.brand : coin.name;
+  const qualifier = stripSymbolFromQualifier(coin.name, coin.symbol) ?? coin.brand;
   if (!qualifier) {
     return buildStablecoinTitle([
       `${symbol} Stablecoin Safety Score & Risk Profile`,
@@ -265,7 +311,7 @@ function buildActiveControlTitle(coin: StablecoinMeta): string {
 
 function activeTreatmentTitleOptions(symbol: string, qualifier: string, navToken: boolean): string[] {
   return navToken
-    ? [`${symbol} (${qualifier}): Safety Score, Backing & Risk`, `${symbol} (${qualifier}): Backing & Risk`]
+    ? [`${symbol} (${qualifier}): Safety Score, Backing & Risk`, `${symbol} (${qualifier}): Safety Score & Backing`]
     : [`${symbol} Stablecoin (${qualifier}): Safety Score & Risk`, `${symbol} (${qualifier}): Safety Score, Reserves & Risk`];
 }
 
@@ -276,7 +322,7 @@ function buildActiveTreatmentTitle(coin: StablecoinMeta): string {
 
   if (hasCollidingSymbol(coin)) {
     // A shared ticker always keeps its `{SYM} ({name})` disambiguator.
-    const qualifiers = [...new Set([hasRedundantName(coin) ? null : coin.name, coin.brand ?? null])]
+    const qualifiers = [...new Set([stripSymbolFromQualifier(coin.name, coin.symbol), coin.brand ?? null])]
       .filter((qualifier): qualifier is string => Boolean(qualifier));
     if (qualifiers.length > 0) {
       return buildStablecoinTitle([
@@ -290,7 +336,7 @@ function buildActiveTreatmentTitle(coin: StablecoinMeta): string {
     }
   }
 
-  const brand = getTitleBrand(coin);
+  const brand = getActiveTitleQualifier(coin);
   return buildStablecoinTitle([
     ...(brand ? activeTreatmentTitleOptions(symbol, brand, navToken) : []),
     navToken ? `${symbol}: Safety Score, Backing & Risk` : `${symbol} Stablecoin: Safety Score & Risk`,
@@ -388,6 +434,8 @@ const INACTIVE_LEAD_MIN_LENGTH = 50;
 const CONTINUATION_CLAUSE_OPENER = /^(?:and|or|nor|but|yet|not|rather than|instead|except|unless|though|although|only|plus)\b/i;
 /** A dropped clause opening like this modifies the whole head, so a series inside it stays intact when dropped. */
 const MODIFIER_CLAUSE_OPENER = /^(?:a|an|the|backed|collateralized|secured|issued|minted|priced|redeemable|used|with|which|that|whose|where|via|kept|held|tied|built|now|formerly)\b/i;
+/** Active bodies also drop a trailing adverbial or participial phrase ("mostly backed by …", "accruing …"). */
+const ACTIVE_MODIFIER_CLAUSE_OPENER = /^(?:a|an|the|backed|collateralized|secured|issued|minted|priced|redeemable|used|with|which|that|whose|where|via|kept|held|tied|built|now|formerly|\w+(?:ly|ed|ing))\b/i;
 
 /**
  * The curated one-liner cut back to whole clauses within the lead budget,
@@ -396,17 +444,22 @@ const MODIFIER_CLAUSE_OPENER = /^(?:a|an|the|backed|collateralized|secured|issue
  * than"), or when it ends a series the kept head started ("A, B and C"), so
  * the kept lead never changes meaning.
  */
-function trimOneLinerToClause(text: string): string | null {
-  if (text.length <= INACTIVE_LEAD_MAX_LENGTH) return text;
-  const cuts = [...text.matchAll(/;\s|\s[—–]\s|,\s/g)].filter((match) => match.index < INACTIVE_LEAD_MAX_LENGTH).reverse();
+function trimOneLinerToClause(
+  text: string,
+  maxLength = INACTIVE_LEAD_MAX_LENGTH,
+  minLength = INACTIVE_LEAD_MIN_LENGTH,
+  modifierOpener = MODIFIER_CLAUSE_OPENER,
+): string | null {
+  if (text.length <= maxLength) return text;
+  const cuts = [...text.matchAll(/;\s|\s[—–]\s|,\s/g)].filter((match) => match.index < maxLength).reverse();
   for (const cut of cuts) {
     const head = text.slice(0, cut.index).replace(/[\s,;:.]+$/, "");
-    if (head.length < INACTIVE_LEAD_MIN_LENGTH) break;
+    if (head.length < minLength) break;
     if ((head.match(/\(/g) ?? []).length !== (head.match(/\)/g) ?? []).length) continue;
     if (cut[0].startsWith(",")) {
       const droppedClause = text.slice(cut.index + cut[0].length).split(/;|\s[—–]\s/)[0]!;
       if (CONTINUATION_CLAUSE_OPENER.test(droppedClause)) continue;
-      if (!MODIFIER_CLAUSE_OPENER.test(droppedClause) && /\s(?:and|or|nor)\s/i.test(droppedClause)) continue;
+      if (!modifierOpener.test(droppedClause) && /\s(?:and|or|nor)\s/i.test(droppedClause)) continue;
     }
     return `${head}.`;
   }
@@ -472,9 +525,31 @@ export function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
     ], INACTIVE_DESCRIPTION_MAX_LENGTH);
   }
 
-  // Canonical snippets can outlive both the deploy and a scoring generation.
+  const differentiator = getMetadataDifferentiator(coin, body);
+  if (isTokenizedFundId(coin.id)) {
+    return composeDescription([body, differentiator], PROFILE_DESCRIPTION_MAX_LENGTH);
+  }
+
+  // Canonical snippets can outlive both the deploy and a scoring generation,
+  // so the risk cue names what the page grades, never the grade itself.
   // Numeric assessments belong to explicitly dated share artifacts.
-  return composeDescription([body, getMetadataDifferentiator(coin)], PROFILE_DESCRIPTION_MAX_LENGTH);
+  const firstSentence = body.match(FIRST_SENTENCE)?.[1];
+  const clause = trimOneLinerToClause(
+    body,
+    ACTIVE_BODY_CLAUSE_MAX_LENGTH,
+    ACTIVE_BODY_CLAUSE_MIN_LENGTH,
+    ACTIVE_MODIFIER_CLAUSE_OPENER,
+  );
+  // The structure sentence stands in when no curated cut leaves room for the hook.
+  const bodies = [body, firstSentence, clause, buildStructureSentence(coin)];
+  const parts: DescriptionPart[] = [
+    [...bodies.map((text) => text && `${text} ${ACTIVE_DESCRIPTION_HOOK}`), body],
+    differentiator,
+  ];
+  const description = composeDescription(parts, ACTIVE_DESCRIPTION_MAX_LENGTH);
+  return description.length >= ACTIVE_DESCRIPTION_MIN_LENGTH
+    ? description
+    : composeDescription([...parts, ACTIVE_DESCRIPTION_TAIL], ACTIVE_DESCRIPTION_MAX_LENGTH);
 }
 
 export function buildStablecoinDetailMetadata(coin: StablecoinMeta): Metadata {

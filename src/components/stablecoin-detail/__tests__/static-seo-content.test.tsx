@@ -17,7 +17,7 @@ vi.mock("@/lib/datasets/public-dataset-current", () => ({ PUBLIC_DATASET_CURRENT
 const mockRedemptionConfigs = vi.hoisted(() => ({}) as Record<string, unknown>);
 vi.mock("@shared/lib/redemption-backstop-configs", () => ({ REDEMPTION_BACKSTOP_CONFIGS: mockRedemptionConfigs }));
 
-const { StablecoinDetailSeoContent, buildStablecoinFaqItems, renderStablecoinFaqAnswer } = await import("../static-seo-content");
+const { StablecoinDetailSeoContent, StablecoinFirstFoldAnswer, buildStablecoinFaqItems, renderStablecoinFaqAnswer } = await import("../static-seo-content");
 const { FaqSection } = await import("@/components/faq-section");
 
 const coin: StablecoinMeta = {
@@ -227,6 +227,10 @@ describe("StablecoinDetailSeoContent", () => {
       expect(screen.getByText(answer).textContent).toContain("As of Oct 19, 2026");
       const jsonLd = JSON.parse(container.querySelector('script[type="application/ld+json"]')!.textContent!);
       expect(jsonLd.mainEntity[1].acceptedAnswer.text).toBe(answer);
+      const firstFold = renderToString(<StablecoinFirstFoldAnswer coin={coin} />);
+      expect(firstFold).toContain("Example Auditor. The Safety Score on this page weighs");
+      expect(firstFold).not.toMatch(/As of|\/100|grades TSTD|nosnippet/);
+      expect(renderToString(<StablecoinFirstFoldAnswer coin={{ ...coin, status: "frozen" }} />)).toBe("");
       const frozenAnswer = buildStablecoinFaqItems({ ...coin, status: "frozen", frozenAt: "2026-05-01" })[1].answer;
       expect(frozenAnswer).toContain("frozen Pharos archive");
       expect(frozenAnswer).not.toContain("Safety Score grade");

@@ -267,6 +267,44 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   return `As of ${asOf}, Pharos grades ${coin.symbol} ${gradeClause} on its Safety Score. ${coinFact} ${tierSentence} ${liveRead}`;
 }
 
+/** Report type plus a short provider name; long provider notes stay in the profile facts below. */
+function compactReserveEvidence(coin: StablecoinMeta): string {
+  const proof = coin.proofOfReserves;
+  if (!proof) return describeReserveEvidence(coin);
+  const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
+  const provider = proof.provider?.replace(/\s*\([^)]*\)/g, "").split(/[.;,](?:\s|$)/)[0]?.trim();
+  return provider && provider.length <= 60 ? `${label} from ${provider}` : label;
+}
+
+/**
+ * The grade-free half of the "Is {SYM} safe?" answer for the dossier's first
+ * fold (SEO plan A3): recorded freeze, redemption and reserve evidence only.
+ * The dated grade sentence stays in the collapsed FAQ, so a cached snippet
+ * never quotes a grade from an older scoring generation. Null where the
+ * dossier carries no Safety Score (funds, archives, inactive records).
+ */
+export function buildFirstFoldSafetySummary(coin: StablecoinMeta): string | null {
+  if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
+  const coinFact = buildCoinSpecificRiskSentence(coin);
+  const reserveEvidence = describeReserveEvidence(coin);
+  const reserveSentence = coinFact.includes(reserveEvidence) ? "" : ` Reserve evidence: ${compactReserveEvidence(coin)}.`;
+  return `${coinFact}${reserveSentence} The Safety Score on this page weighs this evidence with peg and liquidity data.`;
+}
+
+/** Server-rendered first-fold slot; it crosses the client boundary once, as rendered markup. */
+export function StablecoinFirstFoldAnswer({ coin }: { coin: StablecoinMeta }) {
+  const summary = buildFirstFoldSafetySummary(coin);
+  if (!summary) return null;
+  return (
+    <section aria-labelledby="stablecoin-first-fold-safety-title" className="mt-3">
+      <h2 id="stablecoin-first-fold-safety-title" className="text-sm font-semibold text-foreground">
+        Is {coin.symbol} safe?
+      </h2>
+      <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">{summary}</p>
+    </section>
+  );
+}
+
 function formatIsoDayLabel(isoDate: string): string {
   return formatUtcDayLabel(new Date(`${isoDate}T00:00:00Z`));
 }

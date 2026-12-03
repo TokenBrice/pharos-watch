@@ -93,6 +93,8 @@ interface DetailContentProps {
   depegHistoryPreview: ReactNode;
   exploreNextContent: ReactNode;
   feedbackOpen: boolean;
+  /** Server-rendered first-fold copy placed under the identity header. */
+  firstFoldContent?: ReactNode;
   /** The page heading; the visible identity title is the page's only h1. */
   heading?: string;
   heroRef: RefObject<HTMLDivElement | null>;
@@ -272,12 +274,14 @@ function DetailSecondaryOpsChip({
 }
 
 function DetailIdentity({
+  firstFoldContent,
   heading,
   heroModel,
   heroRef,
   onOpenFeedback,
   viewModel,
 }: {
+  firstFoldContent: ReactNode;
   heading?: string;
   heroModel: ReadyDetailViewModel["hero"];
   heroRef: RefObject<HTMLDivElement | null>;
@@ -317,6 +321,7 @@ function DetailIdentity({
           />
         }
       />
+      {firstFoldContent}
       <MobileStickySummary
         coin={viewModel.coin}
         coinData={viewModel.coinData}
@@ -609,6 +614,7 @@ export function DetailContent({
   depegHistoryPreview,
   exploreNextContent,
   feedbackOpen,
+  firstFoldContent = null,
   heading,
   heroRef,
   historyActive,
@@ -723,6 +729,7 @@ export function DetailContent({
   return (
     <div ref={detailRootRef}>
       <DetailIdentity
+        firstFoldContent={firstFoldContent}
         heading={heading}
         heroModel={heroModel}
         heroRef={heroRef}

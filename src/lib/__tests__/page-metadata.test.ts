@@ -1,15 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { makeStablecoinMeta } from "@shared/test-utils/stablecoin";
-import { TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import {
+  ACTIVE_DESCRIPTION_HOOK,
   buildPageMetadata,
   buildStablecoinDetailMetadata,
   composeDescription,
   getLatestDatedMilestoneDate,
   getPageSocialPreview,
   hasVolatileAmount,
+  stripSymbolFromQualifier,
 } from "@/lib/page-metadata";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isStablecoinTitleTreatment } from "@/lib/stablecoin-title-cohort";
 import { formatFuzzyDate } from "@/lib/pre-launch";
 
@@ -101,6 +104,9 @@ describe("active profile titles", () => {
       .toBe("TSTX (Acme) Stablecoin Safety Score & Risk Profile");
     expect(titleOf(testCoin({ id: CONTROL_ID, name: "TSTX" }))).toBe("TSTX Stablecoin Safety Score & Risk Profile");
   });
+
+  it.each([["Ethena USDe", "USDe", "Ethena"], ["COPM by Minteo", "COPM", "Minteo"], ["XO Cash", "XO", null], ["defi.money", "MONEY", "defi.money"]])(
+    "strips ticker repeats from %s", (name, symbol, expected) => expect(stripSymbolFromQualifier(name, symbol)).toBe(expected));
 
   it("retires the September metadata pilot overrides", () => {
     const paxg = TRACKED_META_BY_ID.get("paxg-paxos");
@@ -253,6 +259,18 @@ describe("tracked profile metadata invariants", () => {
       expect(title, coin.id).not.toMatch(/Safety Score [A-F]/);
       expect(description, coin.id).not.toMatch(/Safety Score [A-F][+-]?(?:\s|[.(])/);
       if (coin.status !== "frozen") expect(title.length, coin.id).toBeLessThanOrEqual(51);
+    }
+  });
+
+  it("gives active graded profiles ticker-free qualifiers and 110-158c descriptions, >=95% with the risk hook", () => {
+    const coins = [...ACTIVE_IDS].filter((id) => !isTokenizedFundId(id)).map((id) => TRACKED_META_BY_ID.get(id)!);
+    const missing = coins.filter((coin) => !descriptionOf(coin).includes(ACTIVE_DESCRIPTION_HOOK)).map((coin) => coin.id);
+    expect(missing.length, missing.join()).toBeLessThanOrEqual(coins.length * 0.05);
+    for (const coin of coins) {
+      const description = descriptionOf(coin);
+      expect(description.length >= 110 && description.length <= 158 && !/attestations.*attestations/.test(description), coin.id).toBe(true);
+      const inner = /^\S+ \(([^)]*)\)/.exec(titleOf(coin))?.[1];
+      if (inner && inner !== coin.brand) expect(stripSymbolFromQualifier(inner, coin.symbol), coin.id).toBe(inner);
     }
   });
 });
