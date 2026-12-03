@@ -590,7 +590,8 @@ function assertPreviousReaderSource() {
   // v10.58 adds optional conversion and payout facts. The frozen reader rejects the new public fields.
   // The DEX observation adds an optional reserve-model identity; existing observations parse identically.
   // identifiers.wikidata is additive in stablecoin-meta-primitives.ts; no public schema changed (origin/main restores 8baaf5f8…).
-  if (hash.digest("hex") !== "eb6e3a93d01f9b4eb89741de9f61016f07a5c78070011434055536a149c7a127") throw new Error("Pre-dust reader source/refinement inputs changed");
+  // alchemix-myt adds one ADAPTER_KEYS member in live-reserve-core.ts; no public schema changed (origin/main restores eb6e3a93…).
+  if (hash.digest("hex") !== "767f16f6904cfa9073baf4eea8bf275849c6324790f01ca45628df5e88aad7cb") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {

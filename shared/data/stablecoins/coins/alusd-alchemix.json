@@ -88,5 +88,154 @@
       ]
     }
   ],
+  "liveReservesConfig": {
+    "version": 1,
+    "adapter": "alchemix-myt",
+    "semantics": "collateral-mix",
+    "display": {
+      "url": "https://docs.alchemix.fi/dev/contracts/ethereum",
+      "label": "Alchemix V3 MYT vault strategy assets (on-chain)"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "onchain-evm",
+        "chain": "ethereum",
+        "rpcMode": "public-rpc"
+      }
+    },
+    "params": {
+      "deployments": [
+        {
+          "chain": "ethereum",
+          "alchemistAddress": "0xeb83112d925268bede86654c13d423a987587e3e",
+          "vaultAddress": "0x9b44efca3e2a707b63dc00ce79d646e5e5d24ba5",
+          "transmuterAddress": "0x2584e8b0616b3e750492c9629a3b27679c410cb9",
+          "assetAddress": "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48",
+          "assetDecimals": 6,
+          "rpcUrl": "https://ethereum-rpc.publicnode.com",
+          "fallbackRpcUrl": "https://eth.llamarpc.com",
+          "idle": {
+            "name": "Idle USDC (Ethereum MYT)",
+            "risk": "low",
+            "coinId": "usdc-circle",
+            "depType": "collateral"
+          },
+          "strategies": [
+            {
+              "address": "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef",
+              "targetGetter": "siUSD()",
+              "targetAddress": "0xdbdc1ef57537e34680b898e1febd3d68c7389bcb",
+              "name": "InfiniFi siUSD position (Ethereum MYT)",
+              "risk": "high",
+              "coinId": "siusd-infinifi",
+              "depType": "collateral"
+            },
+            {
+              "address": "0xdfdc17f784e16d7634ac270911d98755c68ae220",
+              "targetGetter": "vault()",
+              "targetAddress": "0x696d02db93291651ed510704c9b286841d506987",
+              "name": "Yearn yvUSD vault position (Ethereum MYT)",
+              "risk": "high"
+            },
+            {
+              "address": "0x320e38ca23fb11cc1f673b204e301210d3758653",
+              "targetGetter": "vault()",
+              "targetAddress": "0x273da948aca9261043fbdb2a857bc255ecc29012",
+              "name": "Fluid Lite USD vault position (Ethereum MYT)",
+              "risk": "high",
+              "coinId": "fliteusd-fluid",
+              "depType": "collateral"
+            },
+            {
+              "address": "0xbe60e0bc077e5221a05d95ba8ef2bf233c799773",
+              "targetGetter": "autoVault()",
+              "targetAddress": "0xa7569a44f348d3d70d8ad5889e50f78e33d80d35",
+              "name": "Auto Finance autoUSD position (Ethereum MYT)",
+              "risk": "high",
+              "coinId": "autousd-auto-finance",
+              "depType": "collateral"
+            }
+          ]
+        },
+        {
+          "chain": "optimism",
+          "alchemistAddress": "0x930750a3510e703535e943e826aba3c364ffc1de",
+          "vaultAddress": "0xaf510a560744880410f0f65e3341a020fbc2ca41",
+          "transmuterAddress": "0x693b7594ae0633d9c5574d0da46a040f92f5b281",
+          "assetAddress": "0x0b2c639c533813f4aa9d7837caf62653d097ff85",
+          "assetDecimals": 6,
+          "rpcUrl": "https://mainnet.optimism.io",
+          "fallbackRpcUrl": "https://optimism-rpc.publicnode.com",
+          "idle": {
+            "name": "Idle USDC (Optimism MYT)",
+            "risk": "low",
+            "coinId": "usdc-circle",
+            "depType": "collateral"
+          },
+          "strategies": [
+            {
+              "address": "0xffb328c128f344badf75e9cd8c3e8420a6448482",
+              "targetGetter": "aToken()",
+              "targetAddress": "0x38d693ce1df5aadf7bc62595a37d667ad57922e5",
+              "name": "Aave V3 USDC supply (Optimism MYT)",
+              "risk": "medium",
+              "coinId": "usdc-circle",
+              "depType": "collateral"
+            }
+          ]
+        },
+        {
+          "chain": "arbitrum",
+          "alchemistAddress": "0x930750a3510e703535e943e826aba3c364ffc1de",
+          "vaultAddress": "0xeba62b842081cef5a8184318dc5c4e4aaca9f651",
+          "transmuterAddress": "0x693b7594ae0633d9c5574d0da46a040f92f5b281",
+          "assetAddress": "0xaf88d065e77c8cc2239327c5edb3a432268e5831",
+          "assetDecimals": 6,
+          "rpcUrl": "https://arb1.arbitrum.io/rpc",
+          "fallbackRpcUrl": "https://arbitrum-one-rpc.publicnode.com",
+          "idle": {
+            "name": "Idle USDC (Arbitrum MYT)",
+            "risk": "low",
+            "coinId": "usdc-circle",
+            "depType": "collateral"
+          },
+          "strategies": [
+            {
+              "address": "0xffb328c128f344badf75e9cd8c3e8420a6448482",
+              "targetGetter": "aToken()",
+              "targetAddress": "0x724dc807b04555b71ed48a6896b6f41593b8c637",
+              "name": "Aave V3 USDC supply (Arbitrum MYT)",
+              "risk": "medium",
+              "coinId": "usdc-circle",
+              "depType": "collateral"
+            },
+            {
+              "address": "0x4bd4faad509c4bc5ba6d68a15c8b1b54a10288b4",
+              "targetGetter": "vault()",
+              "targetAddress": "0x0a1ecc5fe8c9be3c809844fcbe615b46a869b899",
+              "name": "Euler eUSDC-1 vault position (Arbitrum MYT)",
+              "risk": "medium",
+              "coinId": "usdc-circle",
+              "depType": "collateral"
+            },
+            {
+              "address": "0xaeea02683f652dd1fb4846be71fb8cf26f3393d4",
+              "targetGetter": "vault()",
+              "targetAddress": "0x1a996cb54bb95462040408c06122d45d6cdb6096",
+              "name": "Fluid fUSDC lending position (Arbitrum MYT)",
+              "risk": "medium",
+              "coinId": "usdc-circle",
+              "depType": "collateral"
+            }
+          ]
+        }
+      ],
+      "sourceUrls": [
+        "https://docs.alchemix.fi/dev/contracts/ethereum",
+        "https://docs.alchemix.fi/dev/contracts/optimism",
+        "https://docs.alchemix.fi/dev/contracts/arbitrum"
+      ]
+    }
+  },
   "launchDate": "2021-02-27"
 }

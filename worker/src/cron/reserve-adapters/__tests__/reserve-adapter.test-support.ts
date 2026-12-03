@@ -212,6 +212,7 @@ function encodeRpcWord(value: Exclude<AdapterRpcWord, null>): string {
     throw new Error(`installAdapterNetwork: rpc value must be a 0x-prefixed hex string, got "${value}"`);
   }
   const body = value.slice(2);
+  if (body.length === 0) return "0x";
   // Short hex is an address or a small integer: right-align it in one word.
   // 32-byte and longer values are caller-encoded ABI payloads, used verbatim.
   return body.length < 64 ? `0x${body.toLowerCase().padStart(64, "0")}` : value;

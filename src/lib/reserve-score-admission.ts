@@ -58,3 +58,36 @@ export function describeReserveScoreAdmission(
     ? `${lead}: this review did not pass its reserve admission checks.`
     : `${lead}. It admits only a verified full-composition review dated within ${Math.floor(summary.maxAgeSec / DAY_SEC)} days; this one ${joinClauses(clauses)}.`;
 }
+
+function hasScoredReserveComponent(
+  card: Pick<SafetyScoreV9CurrentCard, "breakdowns">,
+): boolean {
+  return card.breakdowns?.backing.components.some(
+    (component) =>
+      component.source !== "mechanism" &&
+      component.key !== V9_UNADMITTED_RESERVE_COMPONENT_KEY &&
+      (component.effectiveScoringWeight ?? 0) > 0,
+  ) ?? false;
+}
+
+/**
+ * Whether the reviewed slices above the live-feed fold drove the published
+ * Safety Score Backing pillar. Returns `true` only when a rated card with a
+ * breakdown affirmatively proves a scored non-live reserve component with
+ * positive scoring weight; `false` for tokenized funds, live-backed cards,
+ * unadmitted cards, or reviews carrying static admission blockers; `null` when
+ * Backing or attribution is unavailable.
+ */
+export function resolveReviewedReserveScoreAttribution(params: {
+  isTokenizedFund: boolean;
+  summary: ReserveAdmissionClientSummary | null | undefined;
+  card: Pick<SafetyScoreV9CurrentCard, "breakdowns" | "backingFromLiveReserves" | "ratingStatus"> | null | undefined;
+}): boolean | null {
+  const { isTokenizedFund, summary, card } = params;
+  if (isTokenizedFund) return false;
+  if (card?.backingFromLiveReserves === true) return false;
+  if (isV9ReserveCompositionUnadmitted(card)) return false;
+  if ((summary?.blockers.length ?? 0) > 0) return false;
+  if (!card || card.ratingStatus !== "rated" || !card.breakdowns) return null;
+  return card.backingFromLiveReserves === false && hasScoredReserveComponent(card) ? true : null;
+}

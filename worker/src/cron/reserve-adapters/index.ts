@@ -93,6 +93,7 @@ export const LIVE_RESERVE_ADAPTER_FETCHERS: Record<LiveReserveAdapterKey, Adapte
   "monolith-lender": lazyAdapter(() => import("./monolith-lender").then((mod) => mod.fetchMonolithLenderReserves)),
   "origin-vault-balances": lazyAdapter(() => import("./origin-vault-balances").then((mod) => mod.fetchOriginVaultBalancesReserves)),
   "parallelizer-balances": lazyAdapter(() => import("./parallelizer-balances").then((mod) => mod.fetchParallelizerBalancesReserves)),
+  "alchemix-myt": lazyAdapter(() => import("./alchemix-myt").then((mod) => mod.fetchAlchemixMytReserves)),
   "quantoz-transparency": lazyAdapter(() => import("./quantoz-transparency").then((mod) => mod.fetchQuantozTransparencyReserves)),
   "re-metrics": lazyAdapter(() => import("./re-metrics").then((mod) => mod.fetchReMetricsReserves)),
   "resupply-pairs": lazyAdapter(() => import("./resupply-pairs").then((mod) => mod.fetchResupplyPairsReserves)),

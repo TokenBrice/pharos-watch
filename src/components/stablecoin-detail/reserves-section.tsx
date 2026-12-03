@@ -72,6 +72,12 @@ export interface ReservesSectionProps {
    * (`describeReserveScoreAdmission`): why the reviewed slices are not its basis.
    */
   scoreAdmissionNote?: string | null;
+  /**
+   * Explicit score-use state for the live-feed comparison copy. `null` omits any
+   * claim while the report card is absent; omitting the prop preserves the legacy
+   * `scoreAdmissionNote == null` fallback for standalone component tests.
+   */
+  reviewedDrivesScore?: boolean | null;
 }
 
 const FEED_STATUS_ANCHOR_ID = "reserve-feed-status";
@@ -471,12 +477,16 @@ function LiveFeedDetail({
   datedLabel: string | null;
   note: string | null;
   relation: "differs" | "matches" | "unreviewed";
-  reviewedDrivesScore: boolean;
+  reviewedDrivesScore: boolean | null;
 }) {
-  const reviewedRole = reviewedDrivesScore ? "which drive the Safety Score basis" : "which the Safety Score does not use";
+  const reviewedSuffix = reviewedDrivesScore == null
+    ? "."
+    : reviewedDrivesScore
+      ? ", which drive the Safety Score basis."
+      : ", which the Safety Score does not use.";
   const relationText = {
-    differs: `This composition can differ from the reviewed slices above, ${reviewedRole}.`,
-    matches: `This composition matches the reviewed slices above, ${reviewedRole}.`,
+    differs: `This composition can differ from the reviewed slices above${reviewedSuffix}`,
+    matches: `This composition matches the reviewed slices above${reviewedSuffix}`,
     unreviewed: "No reviewed reserve composition exists yet, so these figures do not drive the Safety Score basis.",
   }[relation];
   return (
@@ -611,6 +621,7 @@ export function ReservesSection({
   variant = "module",
   stripForm,
   scoreAdmissionNote = null,
+  reviewedDrivesScore,
 }: ReservesSectionProps) {
   // The reviewed basis is the curated `coin.reserves`. The quality summary is
   // derived from it but only exists when slices carry both asset class and
@@ -841,7 +852,7 @@ export function ReservesSection({
                 datedLabel={footnote?.text ?? null}
                 note={buildReserveCompositionNote(reserves)}
                 relation={!hasReviewedBasis ? "unreviewed" : liveMatchesReviewed ? "matches" : "differs"}
-                reviewedDrivesScore={scoreAdmissionNote == null}
+                reviewedDrivesScore={reviewedDrivesScore !== undefined ? reviewedDrivesScore : scoreAdmissionNote == null}
               />
             ) : null}
             {feedStatus ? <FeedStatusDetail status={feedStatus} onRetry={onRetry} isFetching={isFetching} /> : null}

@@ -470,4 +470,17 @@ describe("StablecoinDetailClient (frozen)", () => {
     noTid("ai-summary");
     lacks(c, "the NR overall grade", "held down by exit");
   });
+
+  it("attributes the live-feed fold from published card provenance rather than claiming reviewed slices drove a live-backed, unavailable-backing, or breakdown-less card", () => {
+    const liveRes = { mode: "live" as const, estimated: false, reserves: [{ name: "Live USDC", pct: 100, risk: "low" as const }], liveAt: 1_796_241_000, metadata: {} };
+    const attr = (card: ReturnType<typeof v9>) => { mockCard(card, { reserves: liveRes }); const el = mount(); return q(el, '[data-testid="reserves-section"]')?.getAttribute("data-reviewed-drives-score"); };
+    const noBacking = v9({ id: ID, backingFromLiveReserves: false });
+    noBacking.breakdowns!.backing.components = [];
+    expect([
+      attr(v9({ id: ID, backingFromLiveReserves: true })),
+      attr(v9({ id: ID, breakdowns: null, backingFromLiveReserves: false })),
+      attr(noBacking),
+      attr(v9({ id: ID, backingFromLiveReserves: false })),
+    ]).toEqual(["false", "null", "null", "true"]);
+  });
 });

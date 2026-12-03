@@ -8,7 +8,7 @@ import {
   projectReserveQualityClientSummary,
 } from "../stablecoin-detail-reserve-quality-client";
 import { projectReserveAdmissionClientSummary } from "../stablecoin-detail-reserve-admission-client";
-import { describeReserveScoreAdmission } from "../reserve-score-admission";
+import { describeReserveScoreAdmission, resolveReviewedReserveScoreAttribution } from "../reserve-score-admission";
 
 function coinWith(reserves: unknown, reserveReview?: unknown): StablecoinMeta {
   return { id: "test-coin", reserves, reserveReview } as unknown as StablecoinMeta;
@@ -384,5 +384,17 @@ describe("reserve score admission", () => {
       .toMatch(/within 135 days; this one is dated 2026-09-30, 136 days before scoring\.$/);
     expect(review({ ...filedBase, reviewedAt: "2026-10-15" })).toMatchObject({ maxAgeSec: 38 * day });
     expect(review({ ...filedBase, sources: [{ label: "Other", url: "https://example.com/other" }] })).toMatchObject({ maxAgeSec: 38 * day });
+
+    const rated = (patch: object, components: object[] = [{ key: "reserve:reserve:x", source: "reserve-exposure", effectiveScoringWeight: 1 }]) =>
+      ({ ratingStatus: "rated", breakdowns: { backing: { components } }, ...patch }) as never;
+    const clean = review({});
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: true, summary: clean, card: rated({ backingFromLiveReserves: false }) })).toBe(false);
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: true }) })).toBe(false);
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: false }) })).toBe(true);
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: false }, []) })).toBeNull();
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({ backingFromLiveReserves: false }, [{ key: "reserve:reserve:x", source: "reserve-exposure", effectiveScoringWeight: 0 }]) })).toBeNull();
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: rated({}) })).toBeNull();
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: clean, card: { ratingStatus: "not-rated", breakdowns: null } as never })).toBeNull();
+    expect(resolveReviewedReserveScoreAttribution({ isTokenizedFund: false, summary: review({ scope: "selected-slices" }), card: null })).toBe(false);
   });
 });

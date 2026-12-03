@@ -319,6 +319,9 @@ describe("ReservesSection", () => {
       renderSection({ reserves: STALE_USDC, scoreAdmissionNote: "Why." });
       expect(document.body.textContent).toContain("Not used by the Safety Score. Why.");
       expect(document.body.textContent).toContain("above, which the Safety Score does not use.");
+      cleanup();
+      renderSection({ reserves: STALE_USDC, reviewedDrivesScore: null });
+      expect(document.body.textContent).not.toContain("which drive the Safety Score basis");
     });
 
     it("dates an undated reviewed-config feed only when it replays the reviewed basket", () => {
