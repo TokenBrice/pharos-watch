@@ -18,6 +18,7 @@ import { buildStablecoinUrl, buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
+import { hasYieldWorkbenchCoverage } from "@/lib/yield-workbench-link";
 import { PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 import { buildStaticComparisonSlug, STATIC_COMPARE_PAIRS } from "@/lib/compare-links";
 import { DOSSIER_SECTION_INTENT_TOKENS } from "@/lib/command-palette-verbs";
@@ -608,7 +609,7 @@ export function buildCommandPaletteResultDescriptors({
         hasYieldIntent
         && yieldRowsEmitted < 3
         && stablecoinRowsEmitted < SECTION_RESULT_CAP
-        && CLIENT_TRACKED_META_BY_ID.has(id)
+        && hasYieldWorkbenchCoverage(id)
       ) {
         yieldRowsEmitted += 1;
         const yieldHref = buildYieldWorkbenchUrl(id);

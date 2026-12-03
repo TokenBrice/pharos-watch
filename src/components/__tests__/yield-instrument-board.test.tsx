@@ -158,10 +158,9 @@ describe("YieldInstrumentBoard", () => {
     expect(Number.parseFloat(marker.querySelectorAll("div")[1]!.style.left)).toBe(0);
   });
 
-  it.each(rowRenderers)("opens the shared workbench for dynamically covered USDC on %s", (_name, renderRow) => {
+  it.each(rowRenderers)("links USDC to yield opportunities on %s", (_name, renderRow) => {
     renderRow({ ...baseRow, id: "usdc-circle", symbol: "USDC" });
-    expect(screen.getByRole("link", { name: "View full yield analysis for USDC" }).getAttribute("href"))
-      .toBe("/yield/coin?id=usdc-circle");
+    expect(screen.getByRole("link", { name: "View yield opportunities for USDC" }).getAttribute("href")).toBe("/yield");
   });
   it.each(rowRenderers)("opens the shared workbench for native yield on %s", (_name, renderRow) => {
     renderRow({ ...baseRow, id: "susde-ethena", symbol: "sUSDe" });
@@ -369,9 +368,7 @@ describe("YieldInstrumentBoard", () => {
     expect(screen.getAllByText("Pharos Yield Score 76.0 out of 100").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByLabelText("Safety grade: B+, score 82 out of 100").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByLabelText("Add USDT to compare")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View full yield analysis for USDT" }).getAttribute("href")).toBe(
-      "/yield/coin?id=usdt-tether",
-    );
+    expect(screen.getByRole("link", { name: "View yield opportunities for USDT" }).getAttribute("href")).toBe("/yield");
     expect(desktop.container.textContent).toContain("Aave");
     // No warnings → the board surfaces no warning indicator (clean row, tint only).
     expect(screen.queryByLabelText(/warning signal/)).toBeNull();
@@ -386,9 +383,7 @@ describe("YieldInstrumentBoard", () => {
     expect(screen.getByText("PYS 76.0")).toBeTruthy();
     expect(screen.getByText("B+")).toBeTruthy();
     expect(screen.getByLabelText("Add USDT to compare")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "View full yield analysis for USDT" }).getAttribute("href")).toBe(
-      "/yield/coin?id=usdt-tether",
-    );
+    expect(screen.getByRole("link", { name: "View yield opportunities for USDT" }).getAttribute("href")).toBe("/yield");
     expect(mobile.container.textContent).toContain("Aave");
     expect(mobile.container.textContent).toContain("No warnings");
   });

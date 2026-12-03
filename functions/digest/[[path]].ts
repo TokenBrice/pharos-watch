@@ -1,17 +1,27 @@
-import { DIGEST_DATES, isStaticDigestEdition, resolveDigestHref } from "@/lib/digest-registry";
+export const RETIRED_DIGEST_DATES_PATH = "/digest/retired-dates.json";
 
-export function resolveRetiredDigestLocation(url: URL): string | null {
+export async function resolveRetiredDigestLocation(
+  url: URL,
+  loadDates: () => Promise<unknown>,
+): Promise<string | null> {
   const date = /^\/digest\/(\d{4}-\d{2}-\d{2})\/?$/.exec(url.pathname)?.[1];
-  if (!date || !DIGEST_DATES.has(date) || isStaticDigestEdition(date)) return null;
-
-  const target = new URL(resolveDigestHref(date), url);
-  target.search = url.search;
-  return `${target.pathname}${target.search}${target.hash}`;
+  if (!date) return null;
+  const dates = await loadDates().catch(() => null);
+  return Array.isArray(dates) && dates.includes(date) ? `/digest/${url.search}#date=${date}` : null;
 }
 
-export function onRequest({ request, next }: { request: Request; next: () => Promise<Response> }) {
+export async function onRequest({ request, env, next }: {
+  request: Request;
+  env: { ASSETS: { fetch: typeof fetch } };
+  next: () => Promise<Response>;
+}) {
   if (request.method === "GET" || request.method === "HEAD") {
-    const target = resolveRetiredDigestLocation(new URL(request.url));
+    const target = await resolveRetiredDigestLocation(new URL(request.url), async () => {
+      const asset = await env.ASSETS.fetch(new Request(new URL(RETIRED_DIGEST_DATES_PATH, request.url)));
+      if (asset.ok) return asset.json();
+      await asset.body?.cancel();
+      return null;
+    });
     if (target) return Response.redirect(new URL(target, request.url).toString(), 302);
   }
   return next();

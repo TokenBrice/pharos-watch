@@ -8,6 +8,7 @@ import { useDigestArchive } from "@/hooks/api-hooks";
 import { digestDateSlug, useDigestLead } from "@/hooks/use-digest-lead";
 import { URL_FILTER_HISTORY_CHANGE_EVENT, useUrlFilters } from "@/hooks/use-url-filters";
 import { DailyDigest } from "@/components/digest/daily-digest";
+import { DigestSnapshot } from "@/components/digest/digest-snapshot";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { TermText } from "@/components/term-text";
@@ -327,6 +328,7 @@ export function DigestArchiveClient({ initialLead, staticDates = [], corrections
                 </p>
               );
             })}
+            <DigestSnapshot key={selectedDate} date={selectedDate} />
             <Link href="/digest/" className="pharos-focus-ring text-sm underline underline-offset-4">Back to the digest archive</Link>
           </article>
         ) : archiveQuery.isLoading || archiveQuery.error ? null : (

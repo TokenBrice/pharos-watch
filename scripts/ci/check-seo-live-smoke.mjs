@@ -178,12 +178,12 @@ function matchesCrawlRule(value, path) {
   return offset <= path.length - suffix.length;
 }
 
-export async function checkSitemapCrawl(baseUrl, locs, errors) {
-  const response = await fetchManual(resolveRoute(baseUrl, "/robots.txt"), { headers: { Accept: "text/plain" } });
+async function readRobotsGroups(url, label, errors) {
+  const response = await fetchManual(url, { headers: { Accept: "text/plain" } });
   if (response.status !== 200 || !hasContentType(response, "text/plain")) {
-    errors.push(`robots.txt: expected 200 text/plain, got ${response.status} ${response.headers.get("content-type")}`);
+    errors.push(`${label}: expected 200 text/plain, got ${response.status} ${response.headers.get("content-type")}`);
     await cancelResponseBody(response);
-    return;
+    return null;
   }
 
   const groups = [];
@@ -206,15 +206,41 @@ export async function checkSitemapCrawl(baseUrl, locs, errors) {
     }
   }
   groups.push(group);
-  const agent = groups.some(({ agents }) => agents.includes("googlebot")) ? "googlebot" : "*";
-  const rules = groups.filter(({ agents }) => agents.includes(agent)).flatMap(({ rules }) => rules)
+  return groups;
+}
+
+function crawlRulesFor(groups, agent) {
+  const selected = groups.some(({ agents }) => agents.includes(agent)) ? agent : "*";
+  return groups.filter(({ agents }) => agents.includes(selected)).flatMap(({ rules }) => rules)
     .sort((a, b) => b.value.length - a.value.length || Number(b.allow) - Number(a.allow));
+}
+
+export async function checkSitemapCrawl(baseUrl, locs, errors) {
+  const groups = await readRobotsGroups(resolveRoute(baseUrl, "/robots.txt"), "robots.txt", errors);
+  if (!groups) return;
+  const rules = crawlRulesFor(groups, "googlebot");
   const blocked = [resolveRoute(baseUrl, "/sitemap.xml"), ...locs].filter((loc) => {
     const { pathname, search } = new URL(loc);
     return rules.find(({ value }) => matchesCrawlRule(value, pathname + search))?.allow === false;
   });
   if (blocked.length > 0) {
     errors.push(`robots.txt blocks Googlebot from ${blocked.length} sitemap resources: ${blocked.slice(0, 10).join(", ")}`);
+  }
+}
+
+const API_IMAGE_PATHS = ["/api/og/v2/dossier/usdt-tether", "/api/badge/usdt-tether.svg"];
+
+export async function checkApiImageCrawl(baseUrl, errors) {
+  const url = resolveRoute(baseUrl, "/robots.txt");
+  const groups = await readRobotsGroups(url, url, errors);
+  if (!groups) return;
+  for (const agent of ["googlebot-image", "twitterbot", "linkedinbot"]) {
+    const rules = crawlRulesFor(groups, agent);
+    for (const path of API_IMAGE_PATHS) {
+      if (rules.find(({ value }) => matchesCrawlRule(value, path))?.allow === false) {
+        errors.push(`${url} blocks ${agent} from ${path}`);
+      }
+    }
   }
 }
 
@@ -258,7 +284,8 @@ async function checkResponsePolicies(baseUrl, errors) {
     }
   }
 
-  const og = await fetchManual(resolveRoute(API_ORIGIN, "/api/og/v2/dossier/usdt-tether"), { method: "HEAD" });
+  await checkApiImageCrawl(API_ORIGIN, errors);
+  const og = await fetchManual(resolveRoute(API_ORIGIN, API_IMAGE_PATHS[0]), { method: "HEAD" });
   const fallback = og.headers.get("location") ?? "";
   const validFallback = fallback.startsWith(`${SITE_ORIGIN}/og/v2/`) && /\/image-[a-f0-9]{64}\.png$/.test(fallback);
   if (og.body !== null || !(og.status === 200 && hasContentType(og, "image/png") || og.status === 302 && validFallback)) {

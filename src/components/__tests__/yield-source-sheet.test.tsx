@@ -185,9 +185,9 @@ describe("YieldSourceSheet", () => {
     expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/yield/coin?sources=%EF%BF%BD&id=susde-ethena");
   });
 
-  it("opens the alternate source for dynamically covered USDC", () => {
+  it("links USDC to yield opportunities", () => {
     renderSheet(mkRank("usdc-circle", "selected", "alternate")); clickBtn(/usdc-circle-alt/i);
-    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/yield/coin?sources=alternate&id=usdc-circle");
+    expect(screen.getByRole("link", { name: /View yield opportunities/i }).getAttribute("href")).toBe("/yield");
   });
 
   it("renders Not graded instead of Not rated for tokenized funds with NR qualification", () => {

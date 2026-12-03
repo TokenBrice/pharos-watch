@@ -485,7 +485,8 @@ describe("handleHttpRequestImpl", () => {
     const response = await handleHttpRequestImpl(request, makeEnv(), makeCtx());
     expect(response.status).toBe(200);
     expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
-    expect(await response.text()).toBe(method === "GET" ? "User-agent: *\nDisallow: /\n" : "");
+    expect(await response.text()).toBe(method === "GET"
+      ? "User-agent: *\nAllow: /api/og/\nAllow: /api/badge/\nDisallow: /\n" : "");
   });
 
   it("answers the retired report-cards path with a 410 migration disposition after the gate admits it", async () => {

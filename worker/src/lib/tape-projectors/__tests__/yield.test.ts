@@ -95,6 +95,7 @@ describe("yield.warning_emitted projector", () => {
       payload: { signals: ["reward-heavy"], prevSignals: [], newSignals: ["reward-heavy"], sourceKey: "aave-v3:usdt" },
     }]);
     expectCursor(sqlite, "yield.warning_emitted", SEC + 900);
+    expect(sqlite.prepare("SELECT source_url FROM tape_events").get()).toEqual({ source_url: "/yield/coin/?id=usdt-tether" });
   });
 
   it("classifies severe signals (tvl-outflow, negative-trend) as warning severity", async () => {

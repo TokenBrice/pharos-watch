@@ -263,7 +263,7 @@ Existing-edition recovery reads durable X marker/ledger and Telegram outbox stat
 
 ### Web archive and sitemap policy
 
-`/digest/` is the indexable archive hub and lists weekly recaps above the daily archive. Weekly recaps are the sitemap-listed unit. The latest 30 dailies have standalone HTML and Markdown with `noindex, follow`. Older dailies open at `/digest/#date=YYYY-MM-DD`, where the complete archive API supplies the exact edition and the hub supplies its editorial correction when present. Legacy document URLs for those dailies return `302`. `src/lib/digest-registry.ts` owns the standalone route set and destination policy. Published weekly recap continuity remains a release gate.
+`/digest/` is the indexable archive hub and lists weekly recaps above the daily archive. Weekly recaps are the sitemap-listed unit. The latest 30 dailies have standalone HTML and Markdown with `noindex, follow`. Older dailies open at `/digest/#date=YYYY-MM-DD`, where readers get the exact edition, any editorial correction, and its captured evidence or an unavailable state. Pages and local replay use the served export's `/digest/retired-dates.json` to redirect known older daily document URLs with `302`. `src/lib/digest-registry.ts` owns the standalone route set. Only standalone editions get social cards. Published weekly recap continuity remains a release gate.
 
 The interactive archive may narrow the visible wire table with URL-addressable `view` (`all`, `daily`, or `weekly`), `month`, and `q` (title/body search) parameters. These controls do not alter the server-rendered crawlable link index or the sitemap's digest membership.
 

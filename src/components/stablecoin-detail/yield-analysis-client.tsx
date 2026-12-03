@@ -48,7 +48,7 @@ import {
 } from "@shared/lib/stablecoins/client-registry";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { loadClientStablecoinDetail } from "@shared/lib/stablecoins/client-detail";
-import type { StablecoinClientDetailMeta } from "@shared/types/stablecoin-client-meta";
+import type { StablecoinClientAlert, StablecoinClientDetailMeta } from "@shared/types/stablecoin-client-meta";
 import type { CoinNotice } from "@shared/types/stablecoin-meta-primitives";
 import { formatChartDate, formatPercent, formatScore } from "@shared/lib/format";
 import { BACKING_LABELS, GOVERNANCE_LABELS, PEG_LABELS_SHORT, getProfilePegLabel, YIELD_TYPE_LABELS } from "@shared/lib/classification";
@@ -77,7 +77,7 @@ interface YieldAnalysisClientProps {
   staticCoin: StablecoinStaticMeta;
   logoSrc?: string;
   /** The coin's curated notices; the decision-critical ones lead the workbench. */
-  notices?: readonly CoinNotice[];
+  notices?: readonly (CoinNotice | StablecoinClientAlert)[];
 }
 
 interface WarningSignalEvent {
@@ -443,10 +443,19 @@ function deriveSourceSwitchEvents(history: YieldHistoryPoint[]): SourceSwitchEve
 
 export function YieldCoinWorkbench() {
   const { isReady, getParam } = useUrlFilters();
-  if (!isReady) return <Skeleton className="h-[600px] w-full rounded-xl" />;
-
-  const id = getParam("id");
+  const id = isReady ? getParam("id") : "";
   const coin = TRACKED_META_BY_ID.get(id);
+  useEffect(() => {
+    if (!coin) return;
+    const previousTitle = document.title;
+    const title = `${coin.symbol} Yield Workbench | Pharos`;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = previousTitle;
+    };
+  }, [coin]);
+
+  if (!isReady) return <Skeleton className="h-[600px] w-full rounded-xl" />;
   if (!coin) {
     return (
       <div className="space-y-4">
@@ -471,7 +480,8 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
   const coinDetail = enrichment.detail;
   const pegReference = coinDetail?.pegReferenceId && TRACKED_META_BY_ID.get(coinDetail.pegReferenceId);
   const staticCoin = pegReference ? { ...initialCoin, pegReferenceSymbol: pegReference.symbol } : initialCoin;
-  const coinNotices = notices ?? coinDetail?.notices;
+  const coin = TRACKED_META_BY_ID.get(id);
+  const coinNotices = notices ?? (coinDetail ? coinDetail.notices : coin?.alerts);
 
   useEffect(() => {
     let cancelled = false;
@@ -486,7 +496,6 @@ export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoS
     };
   }, [id]);
 
-  const coin = TRACKED_META_BY_ID.get(id);
   const shouldHaveYieldData = coin ? hasExpectedYieldCoverage(coin) : false;
   const sourcesParam = getParam("sources");
   const requestedSourceKeys = useMemo(

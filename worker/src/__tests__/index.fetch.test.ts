@@ -1011,8 +1011,8 @@ describe("worker.fetch", () => {
     const env = makeEnv({ OG_IMAGE_RATE_LIMIT: { limit } });
     const { ctx } = makeExecutionContext();
     const url = "https://api.pharos.watch/api/og/v2/dossier/usdc-circle";
-    const read = (method: string) => worker.fetch(new Request(`${url}?ignored=1`, {
-      method, headers: { "CF-Connecting-IP": "192.0.2.7" },
+    const read = (method: string, etag?: string) => worker.fetch(new Request(`${url}?ignored=1`, {
+      method, headers: { "CF-Connecting-IP": "192.0.2.7", ...(etag && { "If-None-Match": etag }) },
     }), env, ctx);
     const render = vi.mocked(handleScorecardOg).mockImplementation(async () => new Response("PNG", {
       headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=60" },
@@ -1024,17 +1024,22 @@ describe("worker.fetch", () => {
     const get = await read("GET");
     expect(await get.text()).toBe("PNG");
     expect(cachePut).toHaveBeenCalledOnce();
-    cacheMatch.mockResolvedValueOnce(cachePut.mock.calls[0][1]);
-    const warm = await read("HEAD");
-    expect([warm.status, warm.body, warm.headers.get("ETag")]).toEqual([200, null, get.headers.get("ETag")]);
+    const cached = cachePut.mock.calls[0][1];
+    cacheMatch.mockResolvedValueOnce(cached.clone()).mockResolvedValueOnce(cached);
+    const etag = get.headers.get("ETag")!;
+    expect(etag).toBeTruthy();
+    const warm = await read("HEAD", etag);
+    expect([warm.status, warm.body, warm.headers.get("ETag")]).toEqual([304, null, etag]);
+    const replay = await read("GET");
+    expect([replay.status, replay.headers.get("Content-Type"), await replay.text()]).toEqual([200, "image/png", "PNG"]);
     expect(render).toHaveBeenCalledTimes(2);
-    expect(cacheMatch.mock.calls.map(([key]) => [key.method, key.url])).toEqual(Array(3).fill(["GET", url]));
+    expect(cacheMatch.mock.calls.map(([key]) => [key.method, key.url])).toEqual(Array(4).fill(["GET", url]));
     expect(cachePut).toHaveBeenCalledOnce();
 
     limit.mockResolvedValueOnce({ success: false });
     const throttled = await read("HEAD");
     expect([throttled.status, throttled.body, throttled.headers.get("Retry-After")]).toEqual([429, null, "60"]);
-    expect(cacheMatch).toHaveBeenCalledTimes(3);
+    expect(cacheMatch).toHaveBeenCalledTimes(4);
   });
 
   it("does not require a key on exempt feedback submissions", async () => {

@@ -29,6 +29,15 @@ vi.mock("@/lib/digest", () => ({
   splitDigestParagraphs: (extended: string) => [extended],
 }));
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
+vi.mock("@/generated/social-preview-images.json", async (load) => {
+  const { default: cards } = await load<{ default: typeof import("@/generated/social-preview-images.json") }>();
+  const { DIGEST_CORRECTIONS } = await import("@/lib/digest-registry");
+  return { default: {
+    ...cards,
+    "/digest/2026-02-25/": cards["/digest/"],
+    "/digest/2026-03-01/": { ...cards["/digest/"], description: DIGEST_CORRECTIONS.get("2026-03-01")!.excerpt },
+  } };
+});
 vi.mock("@/lib/digest-registry", async (importOriginal) => {
   const registry = await importOriginal<typeof import("@/lib/digest-registry")>();
   const entry = (date: string, generatedAt: number, digestType: "daily" | "weekly", title = `Edition ${date}`) => ({

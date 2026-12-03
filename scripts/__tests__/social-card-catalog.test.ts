@@ -123,6 +123,7 @@ describe("social card catalog", () => {
   });
 
   it("mastheads digests with their edition number and date", () => {
+    expect(byPath.has("/digest/2026-03-01/")).toBe(false);
     const digest = DIGEST_ENTRIES.find((entry) => entry.editionNumber > 0)!;
     expect(byPath.get(`/digest/${digest.date}/`)).toMatchObject({
       template: "record", masthead: true, title: digest.title, dateline: expect.stringContaining(`No. ${digest.editionNumber} · `),

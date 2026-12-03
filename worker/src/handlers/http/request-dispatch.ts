@@ -33,7 +33,7 @@ function apiHostPublicDocument(request: Request, url: URL): Response | null {
   if (url.hostname !== API_HOSTNAME) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
   if (url.pathname === "/robots.txt") {
-    return new Response(request.method === "HEAD" ? null : "User-agent: *\nDisallow: /\n", {
+    return new Response(request.method === "HEAD" ? null : "User-agent: *\nAllow: /api/og/\nAllow: /api/badge/\nDisallow: /\n", {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
@@ -205,7 +205,7 @@ export async function handleHttpRequestImpl(
   if (cached) {
     recordRequestSource();
     return applyCors(
-      withApiKeyRateLimitHeader(isOgHead ? cached : conditionalGetResponse(routedRequest, cached, safetyScoreResponsePolicy(cached)), apiKey),
+      withApiKeyRateLimitHeader(conditionalGetResponse(routedRequest, cached, safetyScoreResponsePolicy(cached)), apiKey),
     );
   }
 

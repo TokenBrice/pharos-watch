@@ -79,7 +79,7 @@ import { hasUnverifiedDepegPeak } from "../../src/lib/depeg-event-config";
 import { COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES } from "../../src/lib/depeg-event-page-data";
 import { readDepegEventSnapshot } from "../../src/lib/depeg-event-snapshot";
 import { PROTOCOL_LOGOS, prettifyProtocol } from "../../src/lib/dex-display-constants";
-import { DIGEST_CORRECTIONS, DIGEST_ENTRIES } from "../../src/lib/digest-registry";
+import { DIGEST_CORRECTIONS, DIGEST_ENTRIES, isStaticDigestEdition } from "../../src/lib/digest-registry";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import { PEG_HUB_PEGS, PEG_HUB_SLUGS } from "../../src/lib/peg-landing";
 import { PUBLIC_ROUTE_PATHS } from "../../src/lib/public-route-inventory";
@@ -1043,7 +1043,9 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
   for (const archetype of MECHANISM_ARCHETYPE_VALUES) add(mechanismCard(archetype));
   for (const study of CASE_STUDY_LIST) add(caseStudyCard(study));
   for (const event of DEPEG_EVENT_ENTRIES) add(depegCard(event), true);
-  for (const digest of DIGEST_ENTRIES) add(digestCard(digest), true);
+  for (const digest of DIGEST_ENTRIES) {
+    if (isStaticDigestEdition(digest.date)) add(digestCard(digest), true);
+  }
   for (const lane of METHODOLOGY_CHANGELOG_REGISTRY) add(methodologyLaneCard(lane));
   for (const archive of METHODOLOGY_HISTORY_ARCHIVES) add(methodologyArchiveCard(archive));
   // Older months are noindex and off the inventory, but still published pages.

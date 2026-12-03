@@ -51,21 +51,24 @@ export function prefersMarkdown(accept: string | null): boolean {
       const qualityIndex = params.findIndex((param) => /^q\s*=/i.test(param));
       const mediaParams = qualityIndex === -1 ? params : params.slice(0, qualityIndex);
       return { type: type.toLowerCase(), q: parseQ(params), mediaParams };
-    })
-    .filter(({ mediaParams }) => mediaParams.every((param) => /^charset\s*=\s*(?:utf-8|"utf-8")$/i.test(param)));
+    });
 
-  function qualityFor(typesBySpecificity: string[]): number {
-    for (const type of typesBySpecificity) {
-      const matches = entries.filter((entry) => entry.type === type);
+  function preferenceFor(types: string[], markdown = false) {
+    for (const range of [types, ["text/*"], ["*/*"]]) {
+      const matches = entries.filter(({ type, mediaParams }) => range.includes(type) && mediaParams.every((param) =>
+        /^charset\s*=\s*(?:utf-8|"utf-8")$/i.test(param) || (markdown && /^variant\s*=\s*(?:GFM|"GFM")$/i.test(param)),
+      ));
       if (matches.length === 0) continue;
       const specificity = Math.max(...matches.map((entry) => entry.mediaParams.length));
-      return Math.max(...matches.filter((entry) => entry.mediaParams.length === specificity).map((entry) => entry.q));
+      const q = Math.max(...matches.filter((entry) => entry.mediaParams.length === specificity).map((entry) => entry.q));
+      return { q, explicit: range === types };
     }
-    return 0;
+    return { q: 0, explicit: false };
   }
 
-  const markdownQ = Math.max(qualityFor(["text/markdown"]), qualityFor(["text/x-markdown"]));
-  return markdownQ > 0 && markdownQ >= qualityFor(["text/html", "text/*", "*/*"]);
+  const markdown = preferenceFor(["text/markdown", "text/x-markdown"], true);
+  const html = preferenceFor(["text/html"]);
+  return markdown.q > 0 && (markdown.q > html.q || (markdown.explicit && markdown.q === html.q));
 }
 
 function matchesPassthrough(pathname: string): boolean {
@@ -174,7 +177,7 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
       return cloneResponse(mdResponse, {
         method: ctx.request.method,
         mutateHeaders: (headers) => {
-          headers.set("Content-Type", "text/markdown; charset=utf-8");
+          headers.set("Content-Type", "text/markdown; charset=utf-8; variant=GFM");
           addNegotiationCacheHeaders(headers);
         },
       });

@@ -93,6 +93,10 @@ describe("prefersMarkdown", () => {
     ["text/html; charset=utf-8;q=0.2,text/html;q=1,text/markdown;q=0.8", true],
     ["text/html; charset=latin1;q=0.2,text/html;q=1,text/markdown;q=0.8", false],
     ["text/markdown;q=0", false],
+    ["text/markdown;q=0,text/*;q=1", false],
+    ["text/html;q=0,text/*;q=1", true],
+    ["text/markdown; variant=GFM;q=0.8,text/html;q=0.5", true],
+    ["text/markdown; variant=GFM;q=0,text/markdown;q=1", false],
     ["text/html;q=0,text/markdown;q=0", false],
     ["*/*", false],
     ["text/markdown;q=not-a-number", true],
@@ -127,13 +131,13 @@ describe("pages middleware markdown negotiation", () => {
     "/stablecoin/usdt-tether/index.md": "# USDT Markdown",
   };
 
-  it("serves markdown when Accept: text/markdown matches a variant", async () => {
+  it("serves the GFM variant when requested", async () => {
     const req = new Request("https://pharos.watch/stablecoin/usdt-tether/", {
-      headers: { Accept: "text/markdown" },
+      headers: { Accept: "text/markdown; variant=GFM" },
     });
     const res = await onRequest(ctx(req, files));
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toMatch(/text\/markdown/);
+    expect(res.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8; variant=GFM");
     expect(res.headers.get("X-Robots-Tag")).toBeNull();
     expect(res.headers.get("Link")).toBeNull();
     expect(res.headers.get("Vary")).toContain("Accept");
@@ -406,12 +410,13 @@ describe("pages middleware markdown negotiation", () => {
 });
 
 describe("retired digest documents", () => {
+  const dates = { "/digest/retired-dates.json": '["2026-03-01","2026-03-28"]' };
   it.each([
     ["2026-03-28", "GET", "text/html"],
     ["2026-03-01/", "HEAD", "text/markdown"],
     ["2026-03-01/", "GET", "text/markdown"],
   ])("redirects %s on %s with %s", async (path, method, accept) => {
-    const ctxForDigest = ctx(new Request(`https://pharos.watch/digest/${path}?ref=telegram`, { method, headers: { Accept: accept } }), {});
+    const ctxForDigest = ctx(new Request(`https://pharos.watch/digest/${path}?ref=telegram`, { method, headers: { Accept: accept } }), dates);
     const response = await onRequest({ ...ctxForDigest, next: async () => onDigestRequest(ctxForDigest) });
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(`https://pharos.watch/digest/?ref=telegram#date=${path.replace("/", "")}`);
@@ -424,7 +429,7 @@ describe("retired digest documents", () => {
   ])("leaves %s to asset handling", async (path, status) => {
     const request = new Request(`https://pharos.watch/digest/${path}`);
     const next = vi.fn(async () => new Response(null, { status }));
-    expect((await onDigestRequest({ request, next })).status).toBe(status);
+    expect((await onDigestRequest({ ...ctx(request, dates), next })).status).toBe(status);
     expect(next).toHaveBeenCalledOnce();
   });
 });

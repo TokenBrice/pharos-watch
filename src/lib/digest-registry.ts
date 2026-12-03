@@ -25,8 +25,6 @@ export const DIGEST_CORRECTIONS: ReadonlyMap<string, { date: string; text: strin
   }],
 ]);
 
-export const DIGEST_DATES: ReadonlySet<string> = new Set(DIGEST_BY_DATE.keys());
-
 /**
  * Weekly recaps are the indexable digest unit. Daily detail pages serve
  * `noindex, follow` from publication and never enter the sitemap. The latest

@@ -20,7 +20,7 @@ An explicit market-price refusal in the snapshot clears the exported price and o
 
 The runtime now uses three HTTP lanes:
 
-- `https://api.pharos.watch` is the external integration API. Protected public routes require `X-API-Key`. Its `/robots.txt` serves `User-agent: *` and `Disallow: /` as plain text. The bare host redirects to `https://pharos.watch/api/`.
+- `https://api.pharos.watch` is the external integration API. Protected public routes require `X-API-Key`. Its plain-text `/robots.txt` lets all crawlers fetch `/api/og/` and `/api/badge/` resources and disallows the rest of the host. The bare host redirects to `https://pharos.watch/api/`.
 - `https://site-api.pharos.watch` requires `X-Pharos-Site-Proxy-Secret` for allowlisted `GET` reads and internal `GET /api/stablecoin-detail-snapshot-inputs`. The build-input read is denied through browser `/_site-data/*` and the public API host. After those checks the Worker verifies `X-Pharos-Site-Session` using the current or previous signing key. `SITE_SESSION_ENFORCEMENT` enforces unless it is exactly `observe` (unset or any other value enforces): invalid sessions get `401` (`X-Pharos-Session: required`, `Cache-Control: no-store`) and a missing signing key `503`. Valid browser sessions have native per-session (`90/min`) and client-network (`600/min`) budgets; enforce returns `429` with `Retry-After: 60` over budget or `503` on binding failure, while observe logs and continues. Automation tokens skip these budgets.
 - `/_site-data/*` is the same-origin Pages Functions proxy used by browsers on `pharos.watch`, `ops.pharos.watch`, and subdomains of `stablecoin-dashboard.pages.dev`. Document requests to the bare `stablecoin-dashboard.pages.dev` host answer `301` to the same path and query on `pharos.watch`, except `/__pharos_release.json`; `/_site-data/*`, `/_next/*` and Functions-excluded assets such as `/sitemap.xml` are not redirected by the middleware. Its `Origin` / `Referer` gate is a caller-shape signal, not authentication, so admitted reads also carry a per-isolate, per-client-IP ceiling of `600` requests per `60` seconds (`429` with `Retry-After: 60`); see [Worker & API Limits](./worker-and-api-limits.md#worker-runtime).
 
@@ -63,7 +63,7 @@ Public, non-admin routes on `https://api.pharos.watch` that do not require `X-AP
 - `GET /api/dependency-scenarios/v1`
 - `GET /api/health`
 - `GET /api/badge/:id.svg` (embeddable SVG Safety Score badge; warm edge-cache hits bypass the rate limiter, misses use fail-open `OG_IMAGE_RATE_LIMIT` and return a neutral Unavailable SVG on refusal)
-- `/api/og/*` accepts `GET` and `HEAD`. `HEAD` returns the status and representation headers, including any redirect `Location`, with an empty body. It can reuse a cached `GET` response. A cold `HEAD` leaves the cache untouched.
+- `/api/og/*` accepts `GET` and `HEAD`. `HEAD` returns the status and representation headers, including any redirect `Location`, with an empty body. A fresh cached `GET` representation can answer a matching `HEAD If-None-Match` with `304`. A cold `HEAD` leaves the cache untouched.
 - `POST /api/feedback`
 - `POST /api/mcp` (optional `X-API-Key`: requests without `X-API-Key` are throttled per client network via `SAFETY_GRADES_RATE_LIMIT` and can run `initialize`, `ping`, `tools/list`, and `get_safety_grades`; supplying a non-empty invalid key still returns `401`)
 - `POST /api/donor-key-claims` (the supporter-key claim: a Sign-In-With-Ethereum signature from an eligible donor wallet, rate-limited per IP before the body is read)

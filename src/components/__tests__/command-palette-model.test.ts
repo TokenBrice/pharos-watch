@@ -12,6 +12,11 @@ import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
 import depegEventSearchData from "@/generated/depeg-event-search-data.json";
 
 describe("command palette model", () => {
+  it.each([["usdc", "usdc-circle", false], ["susde", "susde-ethena", true]])("gates %s yield results", (symbol, id, covered) => {
+    const rows = buildCommandPaletteResultDescriptors({ query: `${symbol} yield`, history: [], isDark: false });
+    expect(rows.some((row) => row.href === `/yield/coin/?id=${id}`)).toBe(covered);
+  });
+
   it("orders coins in the same match tier by live market cap, not by extra name hits", () => {
     const stablecoinLiveMetadata = new Map([
       ["syrupusdc-maple", { marketCapUsd: 1_060_000_000 }],

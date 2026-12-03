@@ -240,7 +240,7 @@ describe("hero trend direction, excess-yield help, and tracker links", () => {
     expect(usdcLinks).toEqual({
       "stablecoin-profile": "/stablecoin/usdc-circle/", "safety-score": "/stablecoin/usdc-circle/#overview",
       liquidity: "/stablecoin/usdc-circle/#liquidity", "depeg-history": "/stablecoin/usdc-circle/#history",
-      yield: "/yield/coin/?id=usdc-circle", flows: "/flows/", freezewatch: "/freezewatch/?stablecoin=USDC", timeline: "/timeline/?coin=usdc-circle",
+      yield: "/yield/", flows: "/flows/", freezewatch: "/freezewatch/?stablecoin=USDC", timeline: "/timeline/?coin=usdc-circle",
     });
     expect(new Set(Object.values(usdcLinks)).size).toBe(Object.keys(usdcLinks).length);
     expect(buildCoinTrackerLink("susde-ethena", "yield", "sUSDe").href).toBe("/yield/coin/?id=susde-ethena");

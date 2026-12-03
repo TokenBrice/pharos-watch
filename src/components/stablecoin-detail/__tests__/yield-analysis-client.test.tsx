@@ -194,6 +194,7 @@ describe("YieldAnalysisClient", () => {
     expect(useYieldHistoryMock).toHaveBeenCalledWith("usdn-smardex", { days: 90, mode: "best" });
     expect(screen.getByTestId("yield-history-chart").getAttribute("data-external-source-keys")).toBe("alt-source");
     expect(await screen.findByText("Protocol paused")).toBeTruthy();
+    expect(document.title).toBe("USDN Yield Workbench | Pharos");
     open("id=missing");
     expect(screen.getByText("Stablecoin not found.")).toBeTruthy();
     open("id=usdc-circle");
@@ -292,10 +293,14 @@ describe("YieldAnalysisClient", () => {
   });
 
   it.each([false, true])("keeps the fallback or workbench when optional metadata rejects (ranking: %s)", async (ready) => {
-    setRankingsQuery({ data: makeResponse(ready ? [makeRanking()] : []) });
+    const id = ready ? "sbold-k3-capital" : "usdn-smardex";
+    setRankingsQuery({ data: makeResponse(ready ? [makeRanking({ id, symbol: "sBOLD" })] : []) });
     loadClientStablecoinDetailMock.mockRejectedValueOnce(new Error("detail import failed"));
-    renderWorkbench();
+    render(<YieldAnalysisClient id={id} staticCoin={staticCoin(id, id, id, true)} />);
+    const alert = "Exploited: vault paused, do not deposit";
+    if (ready) expect(screen.getByText(alert)).toBeTruthy();
     await act(async () => {});
+    if (ready) expect(screen.getByText(alert)).toBeTruthy();
     expect(ready
       ? screen.getByTestId("yield-history-chart")
       : screen.getByText("Yield tracking is expected for this stablecoin, but the latest ranking snapshot is not available yet.")

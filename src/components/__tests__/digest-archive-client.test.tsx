@@ -18,6 +18,7 @@ const { useDailyDigestMock, useDigestArchiveMock, useUrlFiltersMock, bannerMode 
 vi.mock("@/hooks/api-hooks", () => ({
   useDigestArchive: useDigestArchiveMock,
   useDailyDigest: useDailyDigestMock,
+  useDigestSnapshot: () => ({ isLoading: false }),
 }));
 
 vi.mock("@/hooks/use-url-filters", async (importOriginal) => ({
@@ -142,6 +143,7 @@ describe("DigestArchiveClient build-time lead", () => {
     const view = render(<DigestArchiveClient corrections={{ [date]: correction }} />);
     expect(screen.getByRole("article", { name: corrected.title }).textContent).toContain(corrected.text);
     expect(screen.getByRole("complementary", { name: "Editorial correction" }).textContent).toContain(correction.text);
+    expect(screen.getByText("The data behind this digest")).toBeTruthy();
     open("#date=2026-01-01", "hashchange");
     expect(screen.getByText("This edition is unavailable in the digest archive.")).toBeTruthy();
     open(`#date=${date}`, "popstate");

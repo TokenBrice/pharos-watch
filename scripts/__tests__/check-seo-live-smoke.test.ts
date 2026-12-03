@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
+import { checkApiImageCrawl, checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
 
 const loc = "https://pharos.watch/stablecoin/usdt-tether/";
 const selfCanonicalHtml = `<html><head><link rel="canonical" href="${loc}"></head><body>Stablecoin</body></html>`;
@@ -10,6 +10,13 @@ afterEach(() => {
 });
 
 describe("live sitemap document admission", () => {
+  it.each([["", 6], ["Allow: /api/og/\nAllow: /api/badge/\n", 0]])("checks API image crawl rules %s", async (allow, count) => {
+    vi.stubGlobal("fetch", async () => new Response(`User-agent: *\n${allow}Disallow: /\n`));
+    const errors: string[] = [];
+    await checkApiImageCrawl("https://api.pharos.watch", errors);
+    expect(errors).toHaveLength(count);
+  });
+
   it("checks sitemap URLs against the Googlebot group and the most specific rule", async () => {
     const robots = "User-agent: *\nAllow: /\nUser-agent: Googlebot\nDisallow: /stablecoin/*\nAllow: /stablecoin/usdt-tether/$\n";
     vi.stubGlobal("fetch", vi.fn(async () => new Response(robots)));
