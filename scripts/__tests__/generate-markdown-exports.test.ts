@@ -30,6 +30,7 @@ import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/a
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { isChainProfileIndexable } from "../../src/lib/chain-indexing";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { makeCoverageCoin as coin } from "./helpers/coverage-coin";
@@ -359,6 +360,17 @@ describe("stablecoin markdown", () => {
       expect(body).toMatch(`canonical: "https://pharos.watch${path}"\ndescription: "`);
     }
     expect(renderLlmsTxt()).toContain(MARKDOWN_ROUTE_PREFIXES.join("`, `"));
+  });
+
+  it("keeps tokenized funds apart and marks noindex chain twins", () => {
+    const md = new Map([...iterateExportedFamilyRoutes()].map((r) => [r.path, r.body]));
+    const funds = (path: string, h: string) => [...markdownSection(md.get(path)!, h).matchAll(/stablecoin\/([^/]+)/g)].filter(([, id]) => isTokenizedFundId(id));
+    for (const id of Object.keys(CHAIN_META)) {
+      const path = `/chains/${id}/`;
+      if (md.has(path)) expect([funds(path, "## Tracked stablecoins"), md.get(path)!.includes("robots:")]).toEqual([[], !isChainProfileIndexable(id)]);
+    }
+    expect(funds("/learn/mechanisms/tbill/", "## Representative stablecoins")).toEqual([]);
+    expect(md.get("/compliance/mica/")).toMatch(/and \d+ tokenized funds \(not stablecoins\) are out/);
   });
 
   it("iterates unique routes with matching profiles for a small registry", () => {

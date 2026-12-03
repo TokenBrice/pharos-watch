@@ -145,6 +145,12 @@ describe("pages middleware markdown negotiation", () => {
     expect(await res.text()).toBe("# USDT Markdown");
   });
 
+  it("echoes twin robots front matter", async () => {
+    const md = '---\nrobots: "noindex, follow"\n---\n';
+    const res = await onRequest(ctx(new Request("https://pharos.watch/chains/astar/", { headers: { Accept: "text/markdown" } }), { "/chains/astar/index.md": md }));
+    expect([res.headers.get("X-Robots-Tag"), await res.text()]).toEqual(["noindex, follow", md]);
+  });
+
   it("serves markdown headers for HEAD without a body", async () => {
     const req = new Request("https://pharos.watch/stablecoin/usdt-tether/", {
       method: "HEAD",

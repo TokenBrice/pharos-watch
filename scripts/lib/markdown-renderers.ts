@@ -2,8 +2,9 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import aiSummaries from "../../data/ai-summaries.json";
-import { DIGEST_ENTRIES, isStaticDigestEdition } from "../../src/lib/digest-registry";
-import { CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS } from "../../src/lib/changelog-history";
+import { DIGEST_ENTRIES, isDigestIndexable, isStaticDigestEdition } from "../../src/lib/digest-registry";
+import { CHANGELOG_MONTH_ARCHIVES, isIndexableChangelogMonth, RECENT_CHANGELOGS } from "../../src/lib/changelog-history";
+import { isChainProfileIndexable } from "../../src/lib/chain-indexing";
 import type { ChangelogEntry } from "@shared/types/editorial-content";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import { formatPharosUrn } from "@shared/lib/citation/urn";
@@ -36,6 +37,7 @@ import {
   getRelatedChainTaxonomyLinks,
   getTrackedDeploymentsForChain,
   rankChainDeployments,
+  type ChainTrackedDeployment,
 } from "../../src/app/chains/static-chain-content";
 import { CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "../../src/lib/case-studies";
 import { buildComparePrefillUrl } from "../../src/lib/compare-links";
@@ -98,7 +100,7 @@ import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
-import { isActiveStablecoinMeta, isFrozenStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isActiveStablecoinMeta, isFrozenStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {
   DigestContentEntry,
 } from "@shared/types/digest";
@@ -119,6 +121,16 @@ export interface MarkdownRoute {
 }
 
 const summaries = aiSummaries as StablecoinAiSummariesById;
+
+/**
+ * Front-matter `robots` value for a twin whose HTML route is `noindex, follow`;
+ * `functions/_middleware.ts` echoes it as `X-Robots-Tag` on negotiated Markdown.
+ */
+const NOINDEX_FOLLOW = "noindex, follow";
+
+function robotsFrontMatter(indexable: boolean): string {
+  return indexable ? "" : NOINDEX_FOLLOW;
+}
 
 export function frontMatterBlock(attrs: Record<string, string>): string {
   return (
@@ -390,11 +402,13 @@ export function renderChangelogIndex(entries: readonly ChangelogEntry[] = RECENT
     })
     .join("\n\n");
 
+  const archive = CHANGELOG_MONTH_ARCHIVES.find((candidate) => candidate.path === path);
   return (
     frontMatterBlock({
       title: "Changelog: What's New on Pharos",
       canonical: `https://pharos.watch${path}`,
       description: "Weekly release notes for Pharos.",
+      robots: robotsFrontMatter(!archive || isIndexableChangelogMonth(archive.month)),
     }) +
     `# Changelog\n\n${sections}\n` +
     (path === "/changelog/" ? `\n## Monthly archives\n\n${CHANGELOG_MONTH_ARCHIVES.map((archive) =>
@@ -410,6 +424,7 @@ export function renderDigestDetail(digest: DigestContentEntry): string {
       canonical: `https://pharos.watch/digest/${digest.date}/`,
       datePublished: iso,
       description: digest.text.slice(0, 160),
+      robots: robotsFrontMatter(isDigestIndexable(digest)),
     }) +
     `# ${digest.title}\n\n## Executive Summary\n\n${digest.text}\n\n## Extended\n\n${digest.extended}\n`
   );
@@ -778,6 +793,8 @@ export function renderComplianceMarkdown(): MarkdownRoute[] {
   const summary = buildComplianceSummary();
   const partition = buildComplianceLifecyclePartition();
   const micaInScope = partition.mica.active.filter((row) => row.status !== "out-of-scope");
+  const micaOutOfScope = partition.mica.active.filter((row) => row.status === "out-of-scope");
+  const micaOutOfScopeFunds = micaOutOfScope.filter((row) => isTokenizedFundId(row.id)).length;
   const micaAuthorized = partition.mica.active.filter((row) => row.status === "authorized");
   const geniusRows = [...partition.genius.main, ...partition.genius.watch];
   const watchIds = new Set(partition.genius.watch.map((row) => row.id));
@@ -802,8 +819,8 @@ export function renderComplianceMarkdown(): MarkdownRoute[] {
       path: "/compliance/",
       description: `${summary.micaAuthorized} of ${hubMicaInScope} in-scope active stablecoins (${summary.micaAssessed} assessed) hold MiCA authorization. GENIUS Act: ${signals.approved} approved, ${signals.intent} issuer or filing signals across ${summary.geniusTracked} tracked coins${effective ? "" : ` (effective ${GENIUS_REGIME_STATE.effectiveDate})`}.`,
     }),
-    "# Stablecoin Compliance",
-    "Pharos maps assessed stablecoins to public, sourced regulatory facts under the EU MiCA regime and the U.S. GENIUS Act.",
+    "# Compliance Tracker",
+    "Where each assessed stablecoin stands under EU MiCA and the U.S. GENIUS Act, sourced from public registers, regulator notices, and issuer disclosures.",
     `## ${mdLink("MiCA-authorized stablecoins", "/compliance/mica/")}\n\n${summary.micaAuthorized} of ${hubMicaInScope} in-scope active stablecoins hold MiCA authorization (${summary.micaAssessed} assessed).\n\n${renderTable(["MiCA status", "Assessed rows"], distribution.mica.map((band) => [MICA_STATUS_BADGE_STYLES[band.status].label, String(band.count)]))}`,
     `## ${mdLink("GENIUS Act implementation signals", "/compliance/genius-act/")}\n\n${signals.approved} of ${summary.geniusTracked} reviewed stablecoins hold a reviewed PPSI approval or state qualification; ${signals.intent} more show an issuer or filing signal${effective ? "" : " while the regime is pre-effective"}.\n\n${renderTable(["GENIUS status", "Reviewed rows"], distribution.genius.map((band) => [GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES[band.status].label, String(band.count)]))}`,
     `## Sources\n\n${renderRegimeSources()}`,
@@ -818,7 +835,7 @@ export function renderComplianceMarkdown(): MarkdownRoute[] {
       urn: formatPharosUrn("dataset", "compliance-mica"),
     }),
     "# MiCA-Authorized Stablecoins",
-    `${micaAuthorized.length} of ${micaInScope.length} in-scope active stablecoins hold MiCA authorization; ${partition.mica.active.length - micaInScope.length} assessed active stablecoins are out of scope. Safety Scores come from the ${PUBLIC_DATASET_CURRENT_DATE} release dataset.`,
+    `${micaAuthorized.length} of ${micaInScope.length} in-scope active stablecoins hold MiCA authorization; ${micaOutOfScope.length - micaOutOfScopeFunds} assessed active stablecoins${micaOutOfScopeFunds > 0 ? ` and ${micaOutOfScopeFunds} tokenized funds (not stablecoins)` : ""} are out of scope. Safety Scores come from the ${PUBLIC_DATASET_CURRENT_DATE} release dataset.`,
     `## In-scope active stablecoins (${micaInScope.length})\n\n${renderMicaTable(MICA_STATUS_DISPLAY_ORDER.flatMap((status) => micaInScope.filter((row) => row.status === status)))}`,
     partition.mica.preLaunch.length > 0 &&
       `## Pre-launch (${partition.mica.preLaunch.length})\n\nOutside the active counts.\n\n${partition.mica.preLaunch.map((row) => `- ${coinLink(row)}: ${MICA_STATUS_BADGE_STYLES[row.status].label}`).join("\n")}`,
@@ -883,11 +900,30 @@ export function renderChainsDirectoryMarkdown(): string {
   ]);
 }
 
+function renderChainDeploymentTable(label: string, deployments: readonly ChainTrackedDeployment[]): string {
+  return renderTable(
+    [label, "Peg", "Backing", "Governance", "Contracts"],
+    rankChainDeployments(deployments).map((deployment) => [
+      mdLink(`${deployment.name} (${deployment.symbol})`, deployment.href),
+      deployment.pegLabel,
+      deployment.backingLabel,
+      deployment.governanceLabel,
+      String(deployment.contractCount),
+    ]),
+  );
+}
+
 export function renderChainMarkdown(chainId: string): string {
   const meta = CHAIN_META[chainId];
   if (!meta) throw new Error(`Unknown chain id: ${chainId}`);
   const deployments = getTrackedDeploymentsForChain(chainId);
-  const contractCount = deployments.reduce((sum, deployment) => sum + deployment.contractCount, 0);
+  // Tokenized funds share the registry but are never counted or labelled as stablecoins.
+  const stablecoins = deployments.filter((deployment) => !isTokenizedFundId(deployment.id));
+  const funds = deployments.filter((deployment) => isTokenizedFundId(deployment.id));
+  const contractCount = stablecoins.reduce((sum, deployment) => sum + deployment.contractCount, 0);
+  const fundClause = funds.length > 0
+    ? ` It also lists ${funds.length} tracked tokenized fund${funds.length === 1 ? "" : "s"}, which are not stablecoins.`
+    : "";
   const taxonomyLinks = getRelatedChainTaxonomyLinks(deployments);
   const runtime = meta.type === "evm" && meta.evmChainId != null
     ? `an EVM network (chain ID ${meta.evmChainId})`
@@ -896,25 +932,19 @@ export function renderChainMarkdown(chainId: string): string {
     familyFrontMatter({
       title: `${meta.name} Stablecoins`,
       path: `/chains/${chainId}/`,
-      description: deployments.length > 0
-        ? `${meta.name} stablecoin profile: ${deployments.length} tracked stablecoins with ${contractCount} mapped contracts in the Pharos registry.`
+      description: stablecoins.length > 0
+        ? `${meta.name} stablecoin profile: ${stablecoins.length} tracked stablecoins with ${contractCount} mapped contracts in the Pharos registry.`
         : `${meta.name} stablecoin profile: no active tracked stablecoin contract is mapped in the Pharos registry yet.`,
+      robots: robotsFrontMatter(isChainProfileIndexable(chainId)),
     }),
     `# ${meta.name} Stablecoins`,
-    deployments.length > 0
-      ? `${meta.name} is ${runtime}. The checked-in Pharos registry maps ${contractCount} contracts across ${deployments.length} tracked stablecoins to it.`
-      : `${meta.name} is ${runtime}. The checked-in registry maps zero active tracked stablecoin contracts to this profile; that is a registry gap, not evidence of zero stablecoin activity.`,
+    (stablecoins.length > 0
+      ? `${meta.name} is ${runtime}. The checked-in Pharos registry maps ${contractCount} contracts across ${stablecoins.length} tracked stablecoins to it.`
+      : `${meta.name} is ${runtime}. The checked-in registry maps zero active tracked stablecoin contracts to this profile; that is a registry gap, not evidence of zero stablecoin activity.`) + fundClause,
     meta.explorerUrl && `Explorer: ${mdLink(new URL(meta.explorerUrl).hostname, meta.explorerUrl)}`,
-    deployments.length > 0 && `## Tracked stablecoins (${deployments.length})\n\n${renderTable(
-      ["Stablecoin", "Peg", "Backing", "Governance", "Contracts"],
-      rankChainDeployments(deployments).map((deployment) => [
-        mdLink(`${deployment.name} (${deployment.symbol})`, deployment.href),
-        deployment.pegLabel,
-        deployment.backingLabel,
-        deployment.governanceLabel,
-        String(deployment.contractCount),
-      ]),
-    )}`,
+    stablecoins.length > 0 && `## Tracked stablecoins (${stablecoins.length})\n\n${renderChainDeploymentTable("Stablecoin", stablecoins)}`,
+    funds.length > 0 &&
+      `## Tracked tokenized funds (${funds.length}, not stablecoins)\n\nTokenized funds deployed on ${meta.name} are listed beside its stablecoins; they are not stablecoins and are not counted above.\n\n${renderChainDeploymentTable("Tokenized fund", funds)}`,
     taxonomyLinks.length > 0 &&
       `## Related stablecoin hubs\n\n${taxonomyLinks.map((link) => `- ${mdLink(link.title, link.href)} (${link.count} on ${meta.name})`).join("\n")}`,
     STATIC_CONTEXT_NOTE,
@@ -940,9 +970,9 @@ export function renderCaseStudiesHubMarkdown(): string {
     familyFrontMatter({
       title: `Stablecoin Depeg History: ${CASE_STUDY_LIST.length} Case Studies`,
       path: "/learn/case-studies/",
-      description: `${CASE_STUDY_LIST.length} stablecoin depeg and failure case studies: what broke, why the design allowed it, and how each played out (${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived).`,
+      description: `${CASE_STUDY_LIST.length} stablecoin depeg and failure case studies, from Terra to USDC at SVB: what broke, why the design allowed it, and how each played out (${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived).`,
     }),
-    "# Stablecoin Case Studies",
+    "# Stablecoin Depeg Case Studies",
     `${CASE_STUDY_LIST.length} long-form retrospectives on stablecoin depegs, failures and recoveries: ${counts.died} died, ${counts.wounded} wounded, ${counts.survived} survived.`,
     CASE_STUDY_LIST.map((study) =>
       `- ${mdLink(study.title, `/learn/case-studies/${study.slug}/`)} (${study.eventDateLabel}; ${MECHANISM_ARCHETYPE_LABELS[study.archetype]}; ${study.outcome}): ${cleanProse(study.subtitle)}`,
@@ -984,7 +1014,8 @@ export function renderMechanismsHubMarkdown(): string {
       path: "/learn/mechanisms/",
       description: "Learn how every stablecoin mechanism holds its peg: fiat-backed, tokenized Treasuries, CDP, delta-neutral, algorithmic, tokenized credit funds, and commodity claims.",
     }),
-    "# Stablecoin Mechanism Explainers",
+    "# How a stablecoin holds its peg",
+    "The mechanism a coin uses determines how it survives stress. These explainers map every tracked design: what produces the peg, where it tends to fail, and which Pharos signals fire first when it does.",
     `${MECHANISM_ARCHETYPE_VALUES.length} plain-English explainers for the stablecoin mechanism archetypes Pharos tracks.`,
     MECHANISM_ARCHETYPE_VALUES.map((archetype) =>
       `- ${mdLink(ARCHETYPE_CONTENT[archetype].headline, getMechanismExplainerPath(archetype))}: ${cleanProse(ARCHETYPE_CONTENT[archetype].subtitle)}`,
@@ -994,10 +1025,15 @@ export function renderMechanismsHubMarkdown(): string {
 
 export function renderMechanismMarkdown(archetype: MechanismArchetype): string {
   const content = ARCHETYPE_CONTENT[archetype];
-  const coins = content.representativeCoins.flatMap((entry) => {
+  // Mirrors the HTML examples (quarantined coins drop out); tokenized funds are listed apart, never as stablecoins.
+  const examples = content.representativeCoins.flatMap((entry) => {
     const coin = TRACKED_META_BY_ID.get(entry.coinId);
-    return coin ? [`- ${coinLink(coin)}: ${cleanProse(entry.note)}`] : [];
+    return coin && !isQuarantinedStablecoinMeta(coin)
+      ? [{ fund: isTokenizedFundId(coin.id), line: `- ${coinLink(coin)}: ${cleanProse(entry.note)}` }]
+      : [];
   });
+  const coins = examples.filter((example) => !example.fund).map((example) => example.line);
+  const funds = examples.filter((example) => example.fund).map((example) => example.line);
   return finishMarkdown([
     familyFrontMatter({
       title: MECHANISM_EXPLAINER_TITLES[archetype],
@@ -1010,6 +1046,7 @@ export function renderMechanismMarkdown(archetype: MechanismArchetype): string {
     `## How it works\n\n${content.howItWorks.map((step, index) => `${index + 1}. **${step.title}.** ${cleanProse(step.body)}`).join("\n")}`,
     `## Risk profile\n\n${content.riskProfile.map((risk) => `- **${risk.headline}:** ${cleanProse(risk.body)}`).join("\n")}`,
     coins.length > 0 && `## Representative stablecoins\n\n${coins.join("\n")}`,
+    funds.length > 0 && `## Representative tokenized funds (not stablecoins)\n\n${funds.join("\n")}`,
     content.variations.length > 0 && `## Variations\n\n${content.variations.map((variation) => `### ${variation.title}\n\n${cleanProse(variation.body)}`).join("\n\n")}`,
     `## What to watch\n\n${content.whatToWatch.map((item) => `- ${cleanProse(item)}`).join("\n")}`,
     (content.decommissioned?.length ?? 0) > 0 &&

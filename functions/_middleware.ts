@@ -108,6 +108,18 @@ function addDirectMarkdownAssetSeoHeaders(headers: Headers, canonicalPath: strin
   headers.set("Link", existingLink ? `${existingLink}, ${canonicalLink}` : canonicalLink);
 }
 
+/**
+ * A twin of a `noindex` HTML route (non-indexable chain profiles, daily
+ * digests, older changelog archives) carries `robots:` front matter; echo it
+ * so the negotiated Markdown never becomes the indexable copy of that route.
+ */
+function getMarkdownFrontMatterRobots(markdown: string): string | null {
+  if (!markdown.startsWith("---\n")) return null;
+  const end = markdown.indexOf("\n---\n", 3);
+  if (end < 0) return null;
+  return /^robots: "([^"\n]+)"$/m.exec(markdown.slice(4, end))?.[1] ?? null;
+}
+
 function withNegotiationHeaders(response: Response, method: string): Response {
   return cloneResponse(response, {
     method,
@@ -174,10 +186,15 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     const mdResponse = await ctx.env.ASSETS.fetch(new Request(mdUrl.toString(), { method: "GET" }));
 
     if (mdResponse.ok) {
+      const markdown = await mdResponse.text();
+      const robots = getMarkdownFrontMatterRobots(markdown);
       return cloneResponse(mdResponse, {
         method: ctx.request.method,
+        body: markdown,
         mutateHeaders: (headers) => {
+          headers.delete("Content-Length");
           headers.set("Content-Type", "text/markdown; charset=utf-8; variant=GFM");
+          if (robots) headers.set("X-Robots-Tag", robots);
           addNegotiationCacheHeaders(headers);
         },
       });

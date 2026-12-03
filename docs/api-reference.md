@@ -1431,7 +1431,7 @@ Optional signal diagnostics retain the input evidence. Divergence can include pe
 
 These website-host routes are outside the public Worker API and OpenAPI catalogue. Their caller gate checks an allowlisted UI hostname from `Origin`, falling back to `Referer`, not strict same-origin equality; external integrations should use the Worker endpoints above.
 
-After host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with nonce CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
+After host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with nonce CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. Negotiated Markdown echoes a twin's `robots` front matter as `X-Robots-Tag`, so `noindex` routes such as non-indexable chain profiles stay `noindex, follow`. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
 
 ### `GET /selector-snapshot/:sid`
 
