@@ -6,6 +6,18 @@ import {
   jsonFetch, malformedCatalogFetch, MATRIX_SPECS, NOW, PREFIX, readJson, validFetch,
 } from "./fixtures/freeze-validation-archive-fixtures";
 
+it("extracts EEA restrictions from notice text while skipping raw-text elements and comments", () => {
+  const extract = archive.extractKrakenEeaRestrictedSymbols;
+  const distractor = "delisted in the EEA (FAKE) cannot be traded";
+  expect(extract([
+    `<SCRIPT data-example=">"><script>${distractor}</SCRIPT >`,
+    `<style>${distractor}</style >`,
+    `&lt;scr<!-- <script>${distractor}</script> -->ipt&gt;`,
+    '<p>delisted <b title="> (FAKE)">in the EEA</b> (USDT) (DAI) cannot be traded</p>',
+  ].join("\n"))).toEqual(["DAI", "USDT"]);
+  expect(extract(`<script>${distractor}`)).toBeNull();
+});
+
 it("preserves unassessed cohorts and tracked-source invariants", () => {
   expect(archive.classifyPreCliffCohorts([{ id: "a", mica: { status: "authorized" } }], ["b", "a"])).toEqual([
     { id: "a", mica: "authorized", genius: "unassessed" }, { id: "b", mica: "unassessed", genius: "unassessed" },
