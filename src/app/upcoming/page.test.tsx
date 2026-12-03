@@ -26,6 +26,9 @@ describe("UpcomingPage", () => {
     for (const coin of PRE_LAUNCH_STABLECOINS) {
       expect(hrefs.some((href) => href.startsWith(`/stablecoin/${coin.id}`)), coin.id).toBe(true);
     }
+    const jumps = [...document.querySelectorAll('nav[aria-label^="Jump to"] a')].map((link) => link.getAttribute("href")!);
+    expect(jumps.some((href) => href.startsWith("#upcoming-target-"))).toBe(true);
+    for (const href of jumps) expect(document.getElementById(href.slice(1)), href).not.toBeNull();
   });
 
   it("publishes a phase tally whose parts account for every upcoming coin", () => {

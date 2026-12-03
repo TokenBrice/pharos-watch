@@ -118,9 +118,11 @@ const DEFAULT_BUDGETS = {
   cemeteryHtmlGzipBytes: 319_000,
   cemeteryFlightBytes: 409_000,
   // Large non-detail pages outside every other gate, sized the same way from
-  // the 2026-12-03 export: /upcoming/ 903,033 B, /docs/yield-intelligence/
-  // 974,659 B (inlined critical CSS included).
-  upcomingHtmlBytes: 922_000,
+  // the 2026-12-03 export: /docs/yield-intelligence/ 974,659 B (inlined
+  // critical CSS included). /upcoming/ fell from 905,639 B to 734,866 B once
+  // its client rows stopped carrying milestone bodies and full summaries, and
+  // is held ~6% above that.
+  upcomingHtmlBytes: 780_000,
   yieldIntelligenceDocsHtmlBytes: 995_000,
   // /compliance/ is a lean hub whose workbench mounts client-side: 296,634 B
   // on the 2026-12-03 export (894,379 B before), held under 300 KB.
