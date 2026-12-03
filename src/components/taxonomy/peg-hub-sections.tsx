@@ -2,12 +2,10 @@ import Link from "next/link";
 import { Fragment } from "react";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ContentTable, type ContentTableColumn, type ContentTableRow } from "@/components/table/content-table";
-import type { FormerPegCoinEntry, PegAtAGlanceRow, UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
+import type { buildPegAtAGlanceRows, FormerPegCoinEntry, UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
 
 /**
- * Static, registry-only sections of a `/stablecoins/<peg>/` hub. Server
- * components: every row is in the prerendered HTML and none carries a live
- * figure, so crawlers and no-JS readers get the same facts as hydrated readers.
+ * Prerendered registry facts and dated observations for `/stablecoins/<peg>/` hubs.
  */
 
 const LINK_CLASS = "pharos-focus-ring rounded-sm font-medium text-foreground underline-offset-2 hover:underline";
@@ -26,15 +24,16 @@ export function PegAtAGlanceSection({
   rows,
   total,
   showMica,
-}: {
-  shortLabel: string;
-  rows: readonly PegAtAGlanceRow[];
-  total: number;
-  showMica: boolean;
-}) {
+  comparableCount,
+  supplyAsOfISO,
+  safetyPublishedAtSec,
+}: ReturnType<typeof buildPegAtAGlanceRows> & { shortLabel: string }) {
   if (rows.length === 0) return null;
   const columns: ContentTableColumn[] = [
     { id: "coin", header: "Stablecoin", rowHeader: true },
+    { id: "supply", header: "Dated supply rank" },
+    { id: "safety", header: "Safety Score" },
+    { id: "reserve", header: "Reserve evidence" },
     { id: "backing", header: "Backing" },
     { id: "governance", header: "Governance" },
     { id: "freeze", header: "Freeze capability" },
@@ -50,6 +49,16 @@ export function PegAtAGlanceSection({
           {row.name} ({row.symbol})
         </Link>
       ),
+      supply: row.supplyRank === null ? (
+        <span>
+          —
+          <span className="sr-only">
+            {row.supplyUnavailableReason === "partial-coverage" ? " Partial supply coverage" : " Comparable supply unavailable"}
+          </span>
+        </span>
+      ) : `#${row.supplyRank} of ${comparableCount}`,
+      safety: row.safetyScore,
+      reserve: row.reserveEvidence,
       backing: row.backing,
       governance: row.governance,
       freeze: row.freeze,
@@ -58,17 +67,30 @@ export function PegAtAGlanceSection({
       ...(showMica ? { mica: row.mica ?? "Not reviewed" } : {}),
     },
   }));
-  const bound = rows.length < total ? `the first ${rows.length} of ${total}` : `all ${total}`;
+  const safetyPublishedISO = safetyPublishedAtSec === null ? null : new Date(safetyPublishedAtSec * 1000).toISOString();
 
   return (
     <section aria-labelledby="peg-at-a-glance" className="space-y-3">
       <SectionHeading
         id="peg-at-a-glance"
         title={`${shortLabel} stablecoins at a glance`}
-        description={`Registry facts for ${bound} tracked ${shortLabel} stablecoins, in registry order. These are design facts, not live data; the live table above carries market and risk figures.`}
+        description={`Showing ${rows.length} of ${total} tracked ${shortLabel} stablecoins. Reserve evidence names the reviewed engagement and, where available, its report period end.`}
       />
+      <div id="peg-at-a-glance-editions" className="space-y-1 text-xs text-muted-foreground">
+        <p>
+          Supply edition as of <time dateTime={supplyAsOfISO}>{supplyAsOfISO.slice(0, 10)}</time> UTC.
+          {" "}{comparableCount} comparable observed (of {total} eligible). A dash marks unavailable or partial supply coverage.
+        </p>
+        <p>
+          {safetyPublishedISO
+            ? <>Safety Score edition published <time dateTime={safetyPublishedISO}>{safetyPublishedISO.slice(0, 10)}</time> UTC.</>
+            : "Safety Score edition unavailable for the displayed coins."}
+          {" "}A dash marks an unavailable or unrated score.
+        </p>
+      </div>
       <ContentTable
-        tableProps={{ "aria-labelledby": "peg-at-a-glance" }}
+        variant="lean"
+        tableProps={{ "aria-labelledby": "peg-at-a-glance", "aria-describedby": "peg-at-a-glance-editions" }}
         viewportProps={{ mobileScrollHint: "Swipe sideways for more columns" }}
         columns={columns}
         rows={tableRows}

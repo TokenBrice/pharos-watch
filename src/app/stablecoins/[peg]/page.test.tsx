@@ -2,6 +2,8 @@
 
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
+import { classifySupplyAmountCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
+import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import {
   PEG_HUB_PAGES,
   PEG_TAXONOMY_PAGES,
@@ -56,20 +58,20 @@ describe("PegPage", () => {
     expect(html.split("USD pegs are the deepest settlement layer").length - 1).toBe(1);
   });
 
-  it("puts the ISO code in currency hub titles and leaves commodity and index hubs unchanged", () => {
+  it("uses compact titles with currency codes and singles out one-coin hubs", () => {
     const eur = PEG_TAXONOMY_PAGE_BY_SLUG.get("eur")!;
-    expect(eur.title).toBe(`Euro (EUR) Stablecoins: ${eur.coins.length} Tracked, Ranked by Risk`);
+    expect(eur.title).toBe(`Euro (EUR) Stablecoins: ${eur.coins.length} Tracked`);
     const gold = PEG_TAXONOMY_PAGE_BY_SLUG.get("gold")!;
-    expect(gold.title).toBe(`Gold Stablecoins: ${gold.coins.length} Coins Ranked by Risk`);
+    expect(gold.title).toMatch(/^Gold Stablecoins/);
     for (const page of PEG_HUB_PAGES) {
-      // Room for the root " | Pharos" template inside the 70-character snippet budget.
-      expect(page.title.length, page.slug).toBeLessThanOrEqual(61);
+      if (page.coins.length === 1) expect(page.title.startsWith(`${page.coins[0].symbol}: `)).toBe(true);
+      expect(page.title.length, page.slug).toBeLessThanOrEqual(51);
       expect(page.description.length, page.slug).toBeGreaterThanOrEqual(110);
       expect(page.description.length, page.slug).toBeLessThanOrEqual(180);
     }
   });
 
-  it("renders the registry-only at-a-glance table, upcoming and former lists on a currency hub", async () => {
+  it("renders the dated at-a-glance table, upcoming and former lists on a currency hub", async () => {
     const cap = atAGlanceCap();
     const eur = PEG_TAXONOMY_PAGE_BY_SLUG.get("eur")!;
     const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "eur" }) }));
@@ -78,6 +80,7 @@ describe("PegPage", () => {
     expect(document.querySelector("h1")?.textContent).toBe(eur.title);
     const table = document.querySelector('table[aria-labelledby="peg-at-a-glance"]');
     expect(table?.textContent).toContain("MiCA status");
+    for (const label of ["Dated supply rank", "Safety Score", "Reserve evidence"]) expect(table?.textContent).toContain(label);
     expect(table?.querySelectorAll("tbody tr").length).toBe(Math.min(eur.coins.length, cap));
     expect(table?.textContent).not.toMatch(/\$\d/);
 
@@ -96,15 +99,40 @@ describe("PegPage", () => {
     expect(eur.coins.length).toBeLessThanOrEqual(cap);
     expect(html).not.toContain("Stablecoin directory");
     expect(html).toContain("Swipe sideways for more columns");
+    const faq = [...document.querySelectorAll('script[type="application/ld+json"]')]
+      .map((script) => JSON.parse(script.textContent ?? "{}")).find((item) => item["@type"] === "FAQPage");
+    expect(faq?.mainEntity).toHaveLength(3);
+    const answers = [...document.querySelectorAll("section details p")].map((p) => p.textContent);
+    for (const entry of faq.mainEntity) expect(answers).toContain(entry.acceptedAnswer.text);
+  });
+
+  it.each(["usd", "brl"])("ranks the full %s cohort by comparable supply joined on ID", (slug) => {
+    const page = PEG_TAXONOMY_PAGE_BY_SLUG.get(slug)!;
+    const snapshot = PUBLIC_DATASET_CURRENT_EXPORTS["top-stablecoins"];
+    const amounts = new Map(snapshot.rows.filter((row) => row.circulatingUsd !== null
+      && classifySupplyAmountCoverage(parseSupplyObservationProvenance(row.supplyProvenance).provenance) === "complete")
+      .map((row) => [row.id, row.circulatingUsd!]));
+    const ranked = page.coins.filter((coin) => amounts.has(coin.id))
+      .sort((a, b) => amounts.get(b.id)! - amounts.get(a.id)!);
+    const table = buildPegAtAGlanceRows(page.value, page.coins);
+    expect(table.supplyAsOfISO).toBe(snapshot._meta.asOfISO);
+    expect(table.comparableCount).toBe(ranked.length);
+    expect(table.rows.map((row) => [row.id, row.supplyRank])).toEqual([
+      ...ranked.map((coin, i) => [coin.id, i + 1]),
+      ...page.coins.filter((coin) => !amounts.has(coin.id)).map((coin) => [coin.id, null]),
+    ].slice(0, 24));
   });
 
   it("keeps tokenized funds out of the MXN cohort and links them from a labelled footnote", async () => {
     const mxn = PEG_TAXONOMY_PAGE_BY_SLUG.get("mxn")!;
     expect(mxn.coins.length).toBeGreaterThan(0);
-    expect(mxn.coins.map((coin) => coin.id)).not.toContain("cetes-etherfuse");
-    expect(mxn.trackedFunds.map((coin) => coin.id)).toEqual(["cetes-etherfuse"]);
+    expect(mxn.trackedFunds.length).toBeGreaterThan(0);
     const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "mxn" }) }));
-    expect(html.match(/Tracked tokenized funds on the Mexican Peso peg, excluded from this stablecoin cohort[^]*?<\/p>/)?.[0]).toContain('href="/stablecoin/cetes-etherfuse"');
+    const footnote = html.match(/Tracked tokenized funds on the Mexican Peso peg, excluded from this stablecoin cohort[^]*?<\/p>/)?.[0];
+    for (const fund of mxn.trackedFunds) {
+      expect(mxn.coins.some((coin) => coin.id === fund.id)).toBe(false);
+      expect(footnote).toContain(`href="/stablecoin/${fund.id}`);
+    }
   });
 
   it("limits the USD chip directory to members past the at-a-glance table", async () => {
@@ -119,8 +147,8 @@ describe("PegPage", () => {
     expect(directory?.textContent).toContain(`Browse the other ${usd.coins.length - cap} tracked ${usd.shortLabel} stablecoins`);
     const linked = new Set(Array.from(directory?.querySelectorAll("a") ?? []).map((a) => a.getAttribute("href")));
     expect(linked.size).toBe(usd.coins.length - cap);
-    expect(linked.has(`/stablecoin/${usd.coins[0]!.id}`)).toBe(false);
-    expect(linked.has(`/stablecoin/${usd.coins[cap]!.id}`)).toBe(true);
+    const displayed = new Set(buildPegAtAGlanceRows(usd.value, usd.coins).rows.map((row) => row.id));
+    expect(linked).toEqual(new Set(usd.coins.filter((coin) => !displayed.has(coin.id)).map((coin) => `/stablecoin/${coin.id}`)));
   });
 
   it("names each related hub once, without repeating its count under the title", async () => {

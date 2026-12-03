@@ -61,9 +61,25 @@ export const PEG_INTRO: Partial<Record<PegCurrency, string>> = {
 
   BRL: `The Brazilian Real peg serves the growing Latin American DeFi market. Pharos tracks peg deviation and supply for BRL-pegged stablecoins, providing visibility into this emerging market segment.`,
 
+  COP: `Colombian peso stablecoins share a COP reference but use different reserves. Tracked designs include peso deposits in Colombian banks and a protocol reserve that backs several currencies.`,
+
+  ARS: `An Argentine peso stablecoin targets one peso per token. Its dollar price can move with the peso exchange rate even when the token holds its local-currency peg.`,
+
+  CLP: `Chilean peso stablecoins target one CLP per token. The peg measures how closely the token follows the peso, while the issuer's terms determine who can redeem it for local currency.`,
+
+  PEN: `Peruvian sol stablecoins target one sol per token. Ripio describes wPEN as backed by local-currency liquid instruments. The reviewed disclosure does not provide a token-specific reserve certification.`,
+
   JPY: `Japanese Yen stablecoins provide on-chain JPY exposure for Asian DeFi markets. With Japan's progressive crypto regulation, JPY pegs are an important bridge between traditional finance and decentralized protocols. Pharos tracks their peg stability and market metrics.`,
 
+  KRW: `Korean won stablecoins target the value of one KRW. Reserve assets can be denominated in other currencies. KRWQ's reviewed disclosure reports US dollar stablecoins in its reserves.`,
+
+  IDR: `Indonesian rupiah stablecoins target one IDR per token. Reviewed designs use rupiah deposits, and some also hold government bonds. Direct minting and redemption are subject to identity checks.`,
+
+  MYR: `Malaysian ringgit stablecoins target one MYR per token. MYRC's reviewed reserves include both bank deposits and units in a ringgit liquidity fund.`,
+
   SGD: `The Singapore Dollar stablecoin peg serves Southeast Asian DeFi users. Pharos tracks peg accuracy and supply for SGD-pegged tokens in this emerging market.`,
+
+  HKD: `Hong Kong dollar stablecoins target one HKD per token. The projects tracked here have disclosed plans for Hong Kong dollar reserves. Their profiles distinguish launch announcements and restricted rollouts from active market tracking.`,
 
   TRY: `Turkish Lira stablecoins offer on-chain TRY exposure in a high-inflation environment where stable digital alternatives are particularly valuable. Pharos monitors peg deviation and market data for TRY-pegged tokens.`,
 
@@ -72,6 +88,10 @@ export const PEG_INTRO: Partial<Record<PegCurrency, string>> = {
   ZAR: `The South African Rand stablecoin peg serves the African DeFi ecosystem. Pharos tracks peg deviation and supply for ZAR-pegged stablecoins, bringing transparency to this emerging market.`,
 
   CAD: `Canadian Dollar stablecoins provide on-chain CAD exposure for North American DeFi users. Pharos monitors peg accuracy and market metrics for CAD-pegged tokens.`,
+
+  GHS: `Ghanaian cedi stablecoins target the local cedi exchange rate. Mento's cedi token uses a reserve shared with the protocol's other currencies and trades against its dollar stablecoin through an oracle-priced pool.`,
+
+  KES: `Kenyan shilling stablecoins target one KES per token. Mento's shilling token uses an oracle-priced exchange and a protocol-wide reserve, so its peg depends on both the exchange mechanism and the shared assets.`,
 
   CNH: `Offshore Yuan stablecoins provide on-chain CNH exposure for cross-border settlement and Asian DeFi markets. Because CNH trades separately from onshore CNY, Pharos evaluates CNH-pegged tokens against a dedicated offshore yuan FX reference rather than folding them into the CNY bucket.`,
 

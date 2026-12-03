@@ -43,8 +43,8 @@ export interface PegTaxonomyPage {
 
 /** Commodity and index pegs keep their plain label: "Gold (GOLD)" adds nothing. */
 const UNCODED_TITLE_PEGS: ReadonlySet<PegCurrency> = new Set<PegCurrency>(["GOLD", "SILVER", "VAR"]);
-/** Leaves room for the root " | Pharos" title template within the 70-character snippet budget. */
-const MAX_TITLE_CORE_LENGTH = 61;
+/** The root " | Pharos" title template brings these cores to at most 60 characters. */
+const MAX_TITLE_CORE_LENGTH = 51;
 
 function firstWithinTitleBudget(candidates: readonly string[]): string {
   return candidates.find((candidate) => candidate.length <= MAX_TITLE_CORE_LENGTH) ?? candidates[candidates.length - 1];
@@ -58,33 +58,36 @@ function formatCoinList(coins: readonly Pick<StablecoinClientMeta, "name" | "sym
 function formatCoinSymbolList(coins: readonly Pick<StablecoinClientMeta, "symbol">[]): string {
   if (coins.length === 0) return "tracked assets";
   if (coins.length === 1) return coins[0].symbol;
-  return `${coins[0].symbol} and ${coins[1].symbol}`;
+  return `${coins.slice(0, -1).map((coin) => coin.symbol).join(", ")} & ${coins.at(-1)!.symbol}`;
 }
 
-function getTopPegCoins(coins: readonly StablecoinClientMeta[]): StablecoinClientMeta[] {
-  const primaryCoins = coins.filter((coin) => !coin.variantOf);
-  return (primaryCoins.length > 0 ? primaryCoins : coins).slice(0, 3);
+function getDescriptionCoins(peg: PegCurrency, primaryCoins: readonly StablecoinClientMeta[]): StablecoinClientMeta[] {
+  if (peg !== "BRL") return primaryCoins.slice(0, 4);
+  // Keep the BRL editorial examples only while they remain in the active cohort.
+  const examples = ["BRZ", "BRLA", "BRL1", "WBRL"];
+  return [
+    ...examples.flatMap((symbol) => primaryCoins.filter((coin) => coin.symbol === symbol)),
+    ...primaryCoins.filter((coin) => !examples.includes(coin.symbol)),
+  ].slice(0, 4);
 }
 
-function getTopCountLabel(count: number): string {
+function getTrackedCountLabel(count: number): string {
   return `${count} tracked stablecoin${count === 1 ? "" : "s"}`;
 }
 
-/**
- * Currency hubs carry the ISO code ("Euro (EUR) Stablecoins: 19 Tracked,
- * Ranked by Risk") so the title and h1 answer "{CUR} stablecoins" queries.
- */
-function buildPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, count: number): string {
-  if (UNCODED_TITLE_PEGS.has(peg)) {
-    return count === 1
-      ? `${shortLabel} Stablecoin: 1 Coin Tracked`
-      : `${shortLabel} Stablecoins: ${count} Coins Ranked by Risk`;
+function buildPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, coins: readonly StablecoinClientMeta[]): string {
+  const name = UNCODED_TITLE_PEGS.has(peg) ? shortLabel : `${shortLabel} (${peg})`;
+  if (coins.length === 1) {
+    const { symbol } = coins[0];
+    return firstWithinTitleBudget([
+      `${symbol}: ${name} Stablecoin Risk & Peg`,
+      `${symbol}: ${name} Stablecoin`,
+      `${symbol}: ${peg} Stablecoin Risk & Peg`,
+    ]);
   }
-  const name = `${shortLabel} (${peg})`;
-  if (count === 1) return `${name} Stablecoin: 1 Coin Tracked`;
   return firstWithinTitleBudget([
-    `${name} Stablecoins: ${count} Tracked, Ranked by Risk`,
-    `${name} Stablecoins: ${count} Tracked`,
+    `${name} Stablecoins: ${coins.length} Tracked`,
+    `${name} Stablecoins`,
   ]);
 }
 
@@ -92,8 +95,8 @@ function buildPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, count: numb
 function buildPreLaunchPegTaxonomyTitle(peg: PegCurrency, shortLabel: string, count: number): string {
   const name = `${shortLabel} (${peg})`;
   return firstWithinTitleBudget([
-    `${name} Stablecoins: ${count} Upcoming Launches Tracked`,
     `${name} Stablecoins: ${count} Upcoming Launches`,
+    `${name} Stablecoins: ${count} Upcoming`,
   ]);
 }
 
@@ -156,9 +159,9 @@ function buildPegIntro({
 }): string {
   const baseIntro = PEG_INTRO[peg] ?? `Tracked stablecoins pegged to ${PEG_LABELS[peg]}.`;
   const marketContext = PEG_MARKET_CONTEXT[peg];
-  const topCoinText = topCoins.length > 0 ? ` Top tracked names include ${formatCoinList(topCoins)}.` : "";
+  const coinText = topCoins.length > 0 ? ` The cohort includes ${formatCoinList(topCoins)}.` : "";
 
-  return `${baseIntro} Pharos currently maps ${getTopCountLabel(coins.length)} in this currency bucket.${topCoinText}${marketContext ? ` ${marketContext}` : ""}`;
+  return `${baseIntro} Pharos currently maps ${getTrackedCountLabel(coins.length)} in this cohort.${coinText}${marketContext ? ` ${marketContext}` : ""}`;
 }
 
 /** Hubs for pegs with at least one active coin (market, chain and search surfaces read these). */
@@ -168,16 +171,19 @@ export const PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = ACTIVE_PEGS.map((p
   const pegMembers = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
   const coins = pegMembers.filter((coin) => !isTokenizedFundListingClass(coin.listingClass));
   const shortLabel = PEG_LABELS_SHORT[peg];
-  const topCoins = getTopPegCoins(coins);
+  const primaryCoins = coins.filter((coin) => !coin.variantOf);
+  const topCoins = (primaryCoins.length > 0 ? primaryCoins : coins).slice(0, 3);
+  const descriptionCoins = getDescriptionCoins(peg, primaryCoins);
+  const symbols = formatCoinSymbolList(descriptionCoins.length ? descriptionCoins : coins.slice(0, 1));
   const riskSummary = buildPegRiskSummary({ coins, shortLabel });
 
   return {
     slug: slug!,
     value: peg,
     href: `/stablecoins/${slug}/`,
-    title: buildPegTaxonomyTitle(peg, shortLabel, coins.length),
+    title: buildPegTaxonomyTitle(peg, shortLabel, coins),
     shortLabel,
-    description: `${getTopCountLabel(coins.length)} pegged to ${PEG_LABELS[peg]}. Compare peg stability, liquidity, risk, and leading symbols like ${formatCoinSymbolList(topCoins.slice(0, 2))}.`,
+    description: `${getTrackedCountLabel(coins.length)} referencing ${PEG_LABELS[peg]} (${symbols}). Review peg stability, liquidity, Safety Scores and reserve evidence.`,
     intro: buildPegIntro({ peg, coins, topCoins }),
     topCoins,
     riskSummary,
@@ -197,7 +203,8 @@ export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAU
   const slug = PEG_HUB_SLUGS[peg];
   const coins = getUpcomingPegCoins(peg);
   const shortLabel = PEG_LABELS_SHORT[peg];
-  const topCoins = getTopPegCoins(coins);
+  const primaryCoins = coins.filter((coin) => !coin.variantOf);
+  const topCoins = (primaryCoins.length > 0 ? primaryCoins : coins).slice(0, 4);
   const count = coins.length;
 
   return {
@@ -206,8 +213,8 @@ export const PRE_LAUNCH_PEG_TAXONOMY_PAGES: readonly PegTaxonomyPage[] = PRE_LAU
     href: `/stablecoins/${slug}/`,
     title: buildPreLaunchPegTaxonomyTitle(peg, shortLabel, count),
     shortLabel,
-    description: `${count} upcoming stablecoins pegged to ${PEG_LABELS[peg]}, tracked before launch. Follow launch phases, target dates and issuer milestones for ${formatCoinSymbolList(topCoins.slice(0, 2))}.`,
-    intro: `${PEG_INTRO[peg] ?? `Stablecoins announced against ${PEG_LABELS[peg]}.`} Pharos tracks ${count} announced ${shortLabel} stablecoins, none of them live yet, so there is no price, supply, liquidity or Safety Score to compare. Tracked names include ${formatCoinList(topCoins)}.`,
+    description: `${count} announced stablecoins pegged to ${PEG_LABELS[peg]} (${formatCoinSymbolList(topCoins)}). Follow launch phases, target dates and issuer milestones.`,
+    intro: `${PEG_INTRO[peg] ?? `Stablecoins announced against ${PEG_LABELS[peg]}.`} Pharos records ${count} announced ${shortLabel} stablecoins. The launch profiles include ${formatCoinList(topCoins)}.`,
     topCoins,
     riskSummary: `Each profile records the issuer's launch phase, current target date and dated milestones from its sources. When one of these coins launches and Pharos starts tracking it live, this hub gains the live ${shortLabel} market table.`,
     filterTag: pegCurrencyToFilterTag(peg),
