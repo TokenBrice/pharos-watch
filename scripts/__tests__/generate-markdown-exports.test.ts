@@ -10,6 +10,7 @@ import {
   iterateStablecoinRoutes,
   renderChangelogIndex,
   renderStablecoinDetail,
+  renderWithdrawnFailureScenarioMarkdown,
 } from "../lib/markdown-renderers";
 import { writeMarkdownRoute } from "../maintenance/generate-markdown-exports";
 import { isExportedMarkdownFamilyRoute, MARKDOWN_ROUTE_PREFIXES } from "@shared/lib/markdown-route-policy";
@@ -371,6 +372,13 @@ describe("stablecoin markdown", () => {
     }
     expect(funds("/learn/mechanisms/tbill/", "## Representative stablecoins")).toEqual([]);
     expect(md.get("/compliance/mica/")).toMatch(/and \d+ tokenized funds \(not stablecoins\) are out/);
+  });
+
+  it("exports dossier and noindex withdrawn twins", () => {
+    const { path, body } = [...iterateExportedFamilyRoutes()].find((r) => /^\/learn\/scenarios\/.+\//.test(r.path))!;
+    expect(body).toMatch(/^---\ntitle: "How Could .+ Break\?[^]+## Sources[^]+#how-it-breaks/);
+    expect(body).toContain(`${path.split("/")[3]}/#how-it-breaks`);
+    expect([body.includes("robots:"), renderWithdrawnFailureScenarioMarkdown(coin({ id: "x" })).includes('robots: "noindex, follow"')]).toEqual([false, true]);
   });
 
   it("iterates unique routes with matching profiles for a small registry", () => {

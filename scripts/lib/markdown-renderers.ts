@@ -19,7 +19,13 @@ import {
 } from "@shared/lib/classification";
 import failureScenarios from "../../data/failure-scenarios.json";
 import { getActiveChainIds } from "@shared/lib/chains";
-import { selectFailureScenario } from "@shared/lib/failure-scenarios";
+import {
+  FAILURE_SCENARIO_WITHDRAWN_NOTICE,
+  failureScenarioDossierDescription,
+  failureScenarioDossierPath,
+  failureScenarioDossierTitle,
+  partitionFailureScenarioDossiers,
+} from "@shared/lib/failure-scenarios";
 import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
 import { GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES, GENIUS_ISSUER_PATHWAY_LABELS } from "@shared/lib/genius";
 import { MICA_AUTHORIZATION_TYPE_LABELS, MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
@@ -29,7 +35,7 @@ import {
 } from "@shared/lib/methodology-versions/constants";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import type { FailureScenariosById } from "@shared/types/failure-scenarios";
+import type { FailureScenario, FailureScenariosById, FailureScenarioStage } from "@shared/types/failure-scenarios";
 import { MECHANISM_ARCHETYPE_VALUES, type MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
 import { BLOG_POSTS } from "../../src/data/blog";
 import {
@@ -40,6 +46,7 @@ import {
   type ChainTrackedDeployment,
 } from "../../src/app/chains/static-chain-content";
 import { CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "../../src/lib/case-studies";
+import { formatChainName } from "../../src/components/stablecoin-detail/failure-scenario/scenario-model";
 import { buildComparePrefillUrl } from "../../src/lib/compare-links";
 import {
   buildComparisonAtAGlanceRows,
@@ -100,7 +107,7 @@ import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
-import { isActiveStablecoinMeta, isFrozenStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { isActiveStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {
   DigestContentEntry,
 } from "@shared/types/digest";
@@ -1056,19 +1063,100 @@ export function renderMechanismMarkdown(archetype: MechanismArchetype): string {
 }
 
 /**
- * Mirrors `selectPublishedFailureScenarios` in `src/lib/failure-scenario-index.ts`,
- * which is `server-only` and cannot load under tsx: active or frozen coins with
- * an approved, unexpired scenario.
+ * The publication split `src/lib/failure-scenario-index.ts` also uses (that
+ * module is `server-only` and cannot load under tsx).
  */
-function selectPublishedScenarios(now = new Date()) {
-  const all = failureScenarios as FailureScenariosById;
-  return TRACKED_STABLECOINS.flatMap((coin) => {
-    if (!isActiveStablecoinMeta(coin) && !isFrozenStablecoinMeta(coin)) return [];
-    if (!Object.hasOwn(all, coin.id)) return [];
-    const selection = selectFailureScenario(all, coin.id, { allowDrafts: false, now });
-    if (!selection || selection.scenario.review.status !== "approved") return [];
-    return [{ coin, scenario: selection.scenario, reviewedAt: selection.scenario.review.reviewedAt }];
-  });
+function selectScenarioDossiers(now = new Date()) {
+  return partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, now);
+}
+
+function selectPublishedScenarios(now?: Date) {
+  return selectScenarioDossiers(now).published;
+}
+
+const SCENARIO_EVIDENCE_LABELS = {
+  "verified-onchain": "verified onchain", documented: "documented", inferred: "inferred", unverified: "unverified",
+} as const;
+
+function scenarioStageLine(stage: FailureScenarioStage, number: number): string {
+  const action = stage.actionIsCode ? `\`${stage.action}\`` : cleanProse(stage.action);
+  return [
+    `${number}. **${stage.title}** (${SCENARIO_EVIDENCE_LABELS[stage.evidence]}). ${cleanProse(stage.explanation)}`,
+    `   Actor: ${cleanProse(stage.actor)}. Action: ${action}. Elapsed: ${cleanProse(stage.elapsed)}. Cost: ${cleanProse(stage.cost)}.`,
+    stage.missingDefense ? `   Missing defense: ${cleanProse(stage.missingDefense)}` : null,
+  ].filter(Boolean).join("\n");
+}
+
+function scenarioSequenceMarkdown(scenario: FailureScenario): string {
+  const branchAfter = scenario.branchPoint?.afterStageId;
+  const lines: string[] = [];
+  let number = 0;
+  for (const stage of scenario.stages) {
+    lines.push(scenarioStageLine(stage, ++number));
+    if (stage.id !== branchAfter || !scenario.branchPoint) continue;
+    // Alternatives share the next position; they never run one after another.
+    const forkAt = number;
+    let longest = 0;
+    for (const branch of scenario.branchPoint.branches) {
+      lines.push(`Alternative route: **${branch.label}** (keys: ${cleanProse(branch.keys)}). ${cleanProse(branch.premise)}`);
+      branch.stages.forEach((branchStage, index) => lines.push(scenarioStageLine(branchStage, forkAt + index + 1)));
+      longest = Math.max(longest, branch.stages.length);
+    }
+    number = forkAt + longest;
+  }
+  return lines.join("\n\n");
+}
+
+export function renderFailureScenarioDossierMarkdown(entry: ReturnType<typeof selectPublishedScenarios>[number]): string {
+  const { coin, scenario, reviewedAt } = entry;
+  const pin = scenario.evidencePin;
+  const sources = scenario.sources.map((source, index) =>
+    `${index + 1}. ${mdLink(source.label, source.url)}${source.observedAt ? ` (observed ${source.observedAt.slice(0, 10)})` : ""}${source.block != null ? ` (block ${source.block})` : ""}`);
+  const approved = reviewedAt.slice(0, 10);
+  const pinned = pin.observedAt.slice(0, 10);
+  return finishMarkdown([
+    familyFrontMatter({
+      title: failureScenarioDossierTitle(coin.symbol),
+      path: failureScenarioDossierPath(coin.id),
+      description: failureScenarioDossierDescription(coin.symbol),
+      datePublished: approved,
+      dateModified: approved > pinned ? approved : pinned,
+    }),
+    `# How could ${coin.symbol} break?`,
+    cleanProse(scenario.thesis),
+    `This is a curated, hypothetical stress analysis: not a prediction that ${coin.symbol} will fail, not an observed compromise, and not a Safety Score input. Content approved ${approved}; evidence pinned ${pinned} at ${formatChainName(pin.chainId)} (chain ID ${pin.chainId}) block ${pin.block}.`,
+    `## Premise\n\n${cleanProse(scenario.premise)}`,
+    scenario.keyFigures.length > 0 &&
+      `## Key figures\n\n${scenario.keyFigures.map((figure) => `- **${figure.value}**: ${cleanProse(figure.label)} (${SCENARIO_EVIDENCE_LABELS[figure.evidence]})`).join("\n")}`,
+    `## The failure sequence\n\n${scenario.window ? `${scenario.window.label}: ${scenario.window.duration}. ${cleanProse(scenario.window.note)}\n\n` : ""}${scenarioSequenceMarkdown(scenario)}`,
+    scenario.defenders.length > 0 &&
+      `## Who could stop it?\n\n${scenario.defenders.map((defender) => `- **${defender.name}** (${defender.verdict}): ${cleanProse(defender.why)}`).join("\n")}`,
+    scenario.exposure.length > 0 &&
+      `## Who holds the loss?\n\n${scenario.exposure.map((item) => `- **${item.label}**: ${cleanProse(item.detail)}`).join("\n")}`,
+    `## What would invalidate this scenario?\n\nStatuses are as recorded in this approved version, not live readings.\n\n${scenario.falsifiers.map((falsifier) =>
+      `- ${cleanProse(falsifier.condition)} (${falsifier.effect}; status ${falsifier.status}${falsifier.checkedAtBlock != null ? `, checked at block ${falsifier.checkedAtBlock}` : ""})`).join("\n")}`,
+    `## Sources\n\n${sources.join("\n")}`,
+    `## Related pages\n\n${[
+      mdLink(`This scenario on the ${coin.symbol} profile`, `${buildStablecoinUrl(coin.id)}#how-it-breaks`),
+      coinLink(coin),
+      ...CASE_STUDY_LIST.filter((study) => study.primaryCoinId === coin.id).map((study) => mdLink(`Case study: ${study.title}`, `/learn/case-studies/${study.slug}/`)),
+      mdLink("All published failure scenarios", "/learn/scenarios/"),
+    ].map((link) => `- ${link}`).join("\n")}`,
+  ]);
+}
+
+export function renderWithdrawnFailureScenarioMarkdown(coin: Pick<StablecoinMeta, "id" | "name" | "symbol">): string {
+  return finishMarkdown([
+    familyFrontMatter({
+      title: `${coin.symbol} Failure Scenario Withdrawn or Under Review`,
+      path: failureScenarioDossierPath(coin.id),
+      description: `The ${coin.symbol} failure scenario is withdrawn or awaiting maintainer re-approval.`,
+      robots: NOINDEX_FOLLOW,
+    }),
+    `# ${coin.symbol} failure scenario: withdrawn or under review`,
+    FAILURE_SCENARIO_WITHDRAWN_NOTICE,
+    `- ${coinLink(coin)}\n- ${mdLink("All published failure scenarios", "/learn/scenarios/")}`,
+  ]);
 }
 
 export function renderScenariosHubMarkdown(now?: Date): string {
@@ -1089,7 +1177,7 @@ export function renderScenariosHubMarkdown(now?: Date): string {
     scenarios.length === 0
       ? "None published. Approved failure scenarios appear here once maintainer review passes."
       : scenarios.map(({ coin, scenario, reviewedAt }) =>
-        `- ${mdLink(`${coin.symbol}: ${scenario.title}`, `${buildStablecoinUrl(coin.id)}#how-it-breaks`)} (content approved ${reviewedAt.slice(0, 10)}): ${cleanProse(scenario.thesis)}`,
+        `- ${mdLink(`${coin.symbol}: ${scenario.title}`, failureScenarioDossierPath(coin.id))} (content approved ${reviewedAt.slice(0, 10)}; ${mdLink("on the profile", `${buildStablecoinUrl(coin.id)}#how-it-breaks`)}): ${cleanProse(scenario.thesis)}`,
       ).join("\n"),
   ]);
 }
@@ -1104,6 +1192,13 @@ export function* iterateLearnRoutes(): Generator<MarkdownRoute> {
     yield { path: getMechanismExplainerPath(archetype), body: renderMechanismMarkdown(archetype) };
   }
   yield { path: "/learn/scenarios/", body: renderScenariosHubMarkdown() };
+  const dossiers = selectScenarioDossiers();
+  for (const entry of dossiers.published) {
+    yield { path: failureScenarioDossierPath(entry.coin.id), body: renderFailureScenarioDossierMarkdown(entry) };
+  }
+  for (const coin of dossiers.withdrawn) {
+    yield { path: failureScenarioDossierPath(coin.id), body: renderWithdrawnFailureScenarioMarkdown(coin) };
+  }
 }
 
 // /blog/ --------------------------------------------------------------------

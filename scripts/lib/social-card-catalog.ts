@@ -27,6 +27,7 @@ import {
 } from "../../shared/lib/classification";
 import { getActiveChainIds } from "../../shared/lib/chains";
 import { isDisputedAuditVerdict } from "../../shared/lib/depeg-audit";
+import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "../../shared/lib/failure-scenarios";
 import { formatDeviationBps } from "../../shared/lib/format";
 import {
   getListingStatusCategory,
@@ -55,11 +56,13 @@ import { buildStablecoinUrl } from "../../shared/lib/urls";
 import { CHAIN_META } from "../../shared/types/chain-identity";
 import type { PegCurrency } from "../../shared/types/core";
 import type { StablecoinAiSummariesById } from "../../shared/types/editorial";
+import type { FailureScenario, FailureScenariosById } from "../../shared/types/failure-scenarios";
 import type { DepegEventEntry } from "../../shared/types/peg";
 import type { StablecoinMeta } from "../../shared/types/stablecoin-meta-schemas";
 import { MECHANISM_ARCHETYPE_VALUES } from "../../shared/types/stablecoin-taxonomy";
 import deadStablecoins from "../../shared/data/dead-stablecoins.json";
 import aiSummaries from "../../data/ai-summaries.json";
+import failureScenarios from "../../data/failure-scenarios.json";
 import registeredLogos from "../../data/logos.json";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
@@ -825,6 +828,17 @@ function caseStudyCard(study: (typeof CASE_STUDY_LIST)[number]): SocialCardSpec 
   }, { title: study.title, description: study.metaDescription });
 }
 
+/** A published failure-scenario dossier: hypothetical framing, the approval date, no live figure. */
+function failureScenarioCard(coin: StablecoinMeta, scenario: FailureScenario, reviewedAt: string): SocialCardSpec {
+  return record(failureScenarioDossierPath(coin.id), {
+    label: "Failure scenario", accent: "ink", identity: coinIdentity(coin),
+    dateline: `Approved ${dayLabel(reviewedAt)}`,
+    title: mustFit(`scenario title for ${coin.id}`, B.record.title, `How could ${drawableName(coin.symbol)} break?`),
+    dek: fit(B.record.dek, firstSentence(scenario.thesis), "A hypothetical failure path: each step, who could stop it and what would invalidate it."),
+    pill: { text: "Hypothetical", tone: "neutral" },
+  }, { title: failureScenarioDossierTitle(coin.symbol), description: clip(B.copy.description, scenario.thesis, firstSentence(scenario.thesis)) });
+}
+
 const rulerFloor = (low: number) => Math.max(0, Math.floor(low * 10 - 0.5) / 10);
 const isPlausible = (event: Pick<DepegEventEntry, "peakDeviationBps">) => event.peakDeviationBps !== 0 && Math.abs(event.peakDeviationBps) <= 10_000;
 
@@ -1042,6 +1056,8 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
   for (const page of ALL_STABLECOIN_TAXONOMY_PAGES) add(taxonomyCard(page));
   for (const archetype of MECHANISM_ARCHETYPE_VALUES) add(mechanismCard(archetype));
   for (const study of CASE_STUDY_LIST) add(caseStudyCard(study));
+  const dossiers = partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, new Date());
+  for (const { coin, scenario, reviewedAt } of dossiers.published) add(failureScenarioCard(coin, scenario, reviewedAt));
   for (const event of DEPEG_EVENT_ENTRIES) add(depegCard(event), true);
   for (const digest of DIGEST_ENTRIES) {
     if (isStaticDigestEdition(digest.date)) add(digestCard(digest), true);

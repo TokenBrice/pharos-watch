@@ -1,11 +1,13 @@
 import { z } from "zod";
 import type { FailureScenario, FailureScenariosById } from "../types/failure-scenarios";
+import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
 import { FailureScenarioStructuralSchema, FailureScenarioStageSchema } from "../types/failure-scenarios";
 import { CanonicalTextSchema } from "../types/safety-schema-primitives";
 import { canonicalEvmAddress } from "./evm-address";
 import { sha256HexFromUtf8Chunks } from "./sha256";
 import { stableJsonStringifyChunksV1 } from "./stable-json";
 import { CLIENT_TRACKED_IDS } from "./stablecoins/client-registry";
+import { isActiveStablecoinMeta, isFrozenStablecoinMeta } from "./stablecoins/status";
 
 const AddressSchema = z.string().refine(
   (value) => value.trim() === value && canonicalEvmAddress(value) !== null,
@@ -153,4 +155,60 @@ export function selectFailureScenario(
   }
   if (failureScenarioApprovalIssues(scenario, opts.now).length > 0) return null;
   return { scenario, isDraft: false };
+}
+
+/** Canonical standalone dossier route for a coin's failure scenario. */
+export function failureScenarioDossierPath(coinId: string): string {
+  return `/learn/scenarios/${coinId}/`;
+}
+
+/** The dossier's SERP title: hypothetical-risk framing, distinct from the profile's safety answer. */
+export function failureScenarioDossierTitle(symbol: string): string {
+  return `How Could ${symbol} Break? Failure Scenario Analysis`;
+}
+
+export function failureScenarioDossierDescription(symbol: string): string {
+  return `How ${symbol} could break: an approved hypothetical failure path, step by step, with who could stop it, what would invalidate it and pinned evidence. Not a prediction.`;
+}
+
+/** The retained notice's copy for a dossier URL whose record no longer publishes. */
+export const FAILURE_SCENARIO_WITHDRAWN_NOTICE =
+  "A scenario leaves publication when a condition that breaks its path is met, when its approved text changes and awaits maintainer re-approval, or when the coin's profile no longer carries a How it breaks section. No withdrawn text is shown here, and its absence is not a finding that the coin is safer or riskier.";
+
+type DossierCoin = Pick<StablecoinMeta, "id" | "status">;
+
+export interface FailureScenarioDossierPartition<C extends DossierCoin> {
+  /** Approved, publishable records of coins whose profile renders `#how-it-breaks`. */
+  published: { coin: C; scenario: FailureScenario; reviewedAt: string }[];
+  /**
+   * Every other tracked coin with a record (a met falsifier, an edited or
+   * future approval, a draft, or a lifecycle that hides `#how-it-breaks`):
+   * its dossier URL stays a noindex "withdrawn or under review" notice.
+   */
+  withdrawn: C[];
+}
+
+/**
+ * The one publication split behind the dossier routes, the hub, the sitemap
+ * and Markdown twins, in the caller's (canonical catalog) coin order. Pre-launch,
+ * quarantined and delisted profiles never render `#how-it-breaks`, so their
+ * records are withheld like any other unpublishable record.
+ */
+export function partitionFailureScenarioDossiers<C extends DossierCoin>(
+  all: FailureScenariosById,
+  coins: readonly C[],
+  now: Date,
+): FailureScenarioDossierPartition<C> {
+  const partition: FailureScenarioDossierPartition<C> = { published: [], withdrawn: [] };
+  for (const coin of coins) {
+    if (!Object.hasOwn(all, coin.id)) continue;
+    const listed = isActiveStablecoinMeta(coin) || isFrozenStablecoinMeta(coin);
+    const selection = listed ? selectFailureScenario(all, coin.id, { allowDrafts: false, now }) : null;
+    if (selection?.scenario.review.status === "approved") {
+      partition.published.push({ coin, scenario: selection.scenario, reviewedAt: selection.scenario.review.reviewedAt });
+    } else {
+      partition.withdrawn.push(coin);
+    }
+  }
+  return partition;
 }

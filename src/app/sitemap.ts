@@ -29,6 +29,7 @@ import {
 import { API_ACCESS_PAGE_PATH, PUBLIC_PRIMARY_ROUTES, PUBLIC_REFERENCE_ROUTES, PUBLIC_ROUTE_FAMILY_PATHS } from "@/lib/public-route-inventory";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { PUBLISHED_FAILURE_SCENARIOS } from "@/lib/failure-scenario-index";
+import { failureScenarioDossierPath } from "@shared/lib/failure-scenarios";
 import { getSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 import { getLatestDatedMilestoneDate } from "@/lib/page-metadata";
 
@@ -327,6 +328,18 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
   ];
 
+  // A dossier is as fresh as its approval (content cannot change without one)
+  // or the Git date of its template and published record; never build time.
+  const failureScenarioPages: MetadataRoute.Sitemap = PUBLISHED_FAILURE_SCENARIOS.map(({ id, reviewedAt }) => {
+    const path = failureScenarioDossierPath(id);
+    return {
+      url: `${SITE_URL}${path}`,
+      lastModified: new Date(Math.max(lastEdited(path, null).getTime(), Date.parse(reviewedAt))),
+      changeFrequency: "monthly" as const,
+      priority: 0.6,
+    };
+  });
+
   // /blog/ hub lives in referencePageSpecs above; these are the post detail
   // pages. Per-post lastmod comes from the git-derived sitemap-dates entry
   // (see addBlogDates in generate-sitemap-dates.ts).
@@ -372,6 +385,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ...taxonomyPages,
     ...learnMechanismPages,
     ...learnCaseStudyPages,
+    ...failureScenarioPages,
     ...blogPages,
     ...comparisonPages,
     ...digestPages,

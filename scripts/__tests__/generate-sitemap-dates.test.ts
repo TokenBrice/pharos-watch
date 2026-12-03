@@ -343,7 +343,7 @@ describe("generated sitemap dates are independent of checkout time", () => {
     });
     try {
       const edited = await runGenerator({ gitLog: gitLogFor(files), mtime: "2026-10-27T09:00:00.000Z" });
-      expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/stablecoin/${coin.id}/`]);
+      expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/learn/scenarios/${coin.id}/`, `/stablecoin/${coin.id}/`]);
       expect(edited[`/stablecoin/${coin.id}/`]).toBe(scenarioCommit);
       expect(edited["/learn/scenarios/"]).toBe(LATER_COMMIT);
     } finally {

@@ -1,8 +1,11 @@
+import failureScenarios from "@data/failure-scenarios.json";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
+import { failureScenarioDossierPath, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
 import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
 import { METHODOLOGY_ARCHIVE_PATHS } from "@shared/lib/methodology-versions/archives";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { BLOG_POSTS } from "@/data/blog";
 import { CASE_STUDY_EVENT_WINDOWS } from "@/lib/case-study-client-index";
@@ -24,6 +27,7 @@ export type PublicRouteKind =
   | "taxonomy"
   | "mechanism"
   | "case-study"
+  | "failure-scenario"
   | "blog"
   | "comparison"
   | "digest"
@@ -88,6 +92,12 @@ export const PUBLIC_ROUTE_FAMILY_PATHS = {
   taxonomies: ALL_STABLECOIN_TAXONOMY_PAGES.map((page) => page.href),
   mechanisms: MECHANISM_ARCHETYPE_VALUES.map(getMechanismExplainerPath),
   blogPosts: BLOG_POSTS.map((post) => `/blog/${post.slug}/`),
+  // Published dossiers only; withdrawn records keep a noindex notice off the inventory.
+  failureScenarios: partitionFailureScenarioDossiers(
+    failureScenarios as FailureScenariosById,
+    CLIENT_TRACKED_STABLECOINS,
+    new Date(),
+  ).published.map(({ coin }) => failureScenarioDossierPath(coin.id)),
 };
 
 function entries(kind: PublicRouteKind, hrefs: readonly string[]): PublicRouteInventoryEntry[] {
@@ -113,6 +123,7 @@ const PUBLIC_ROUTE_CANDIDATES: readonly PublicRouteInventoryEntry[] = [
     "/learn/case-studies/",
     ...CASE_STUDY_EVENT_WINDOWS.map((study) => `/learn/case-studies/${study.slug}/`),
   ]),
+  ...entries("failure-scenario", PUBLIC_ROUTE_FAMILY_PATHS.failureScenarios),
   ...entries("blog", PUBLIC_ROUTE_FAMILY_PATHS.blogPosts),
   ...entries("comparison", STATIC_COMPARE_PAIRS.map(([leftId, rightId]) => `/compare/${buildStaticComparisonSlug(leftId, rightId)}/`)),
   ...entries("digest", INDEXABLE_DIGEST_ENTRIES.map((digest) => `/digest/${digest.date}/`)),

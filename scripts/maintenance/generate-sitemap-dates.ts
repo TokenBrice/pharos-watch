@@ -212,6 +212,23 @@ function lastScenarioLifecycleChange(
   return date ? [date] : [];
 }
 
+/**
+ * A dossier moves with its own template or the commit that last changed what
+ * its coin publishes from the scenario file. A coin whose record never
+ * published gets no date; the sitemap lists published dossiers only.
+ */
+function addFailureScenarioDossierDates(
+  dates: Record<string, string>,
+  scenarioDates: Readonly<Record<string, string>>,
+): void {
+  const templateLastModified = getLastModified(join(APP_DIR, "learn/scenarios/[coinId]/page.tsx"));
+  for (const [coinId, date] of Object.entries(scenarioDates)) {
+    // `failureScenarioDossierPath`, spelled out: its module reads the generated
+    // client registry, and this phase-0 generator must not depend on it.
+    dates[`/learn/scenarios/${coinId}/`] = latestIso(templateLastModified, date);
+  }
+}
+
 function addCaseStudyDates(dates: Record<string, string>): void {
   const sharedLastModified = latestIso(...CASE_STUDY_DETAIL_SHARED_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
 
@@ -376,6 +393,8 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
     getLastModified(join(REPO_ROOT, FAILURE_SCENARIOS_PATH)),
     ...lastScenarioLifecycleChange(entries, scenarioDates),
   );
+
+  addFailureScenarioDossierDates(dates, scenarioDates);
 
   syncGeneratedArtifacts({
     artifacts: [

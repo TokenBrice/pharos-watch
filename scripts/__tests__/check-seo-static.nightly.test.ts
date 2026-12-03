@@ -443,6 +443,16 @@ describe("check-seo-static", () => {
     expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining("/api/: API page DataCatalog structured data missing dataset.0.@id")]));
   });
 
+  it("checks dossier reciprocity and withdrawn continuity", async () => {
+    const root = await makeOutDir(), d = "/learn/scenarios/a/";
+    await writePage(root, "/stablecoin/a/");
+    await writePage(root, d);
+    const errors = collectFixtureSeoResult(root).errors.join();
+    expect(["back to /stablecoin/a/#how-it-breaks", "link its dossier", "Article is not about", "too thin"].filter((e) => !errors.includes(e))).toEqual([]);
+    const old = `<loc>${pageUrl(d)}</loc>`;
+    expect([findPublishedArchiveContinuityErrors(old, "", [], new Set([d])), findPublishedArchiveContinuityErrors(old, "")].map((e) => e.length)).toEqual([0, 1]);
+  });
+
   it("checks dataset mirror anchors", async () => {
     const root = await makeOutDir();
     await writeBaselinePages(root, [], { "/": { extraHead: jsonLdScript({ "@type": "Dataset", "@id": "https://pharos.watch/datasets/a/#dataset", url: "/x" }) } });

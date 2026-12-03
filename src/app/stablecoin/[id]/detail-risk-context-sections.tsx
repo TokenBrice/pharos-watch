@@ -26,6 +26,7 @@ import type {
 import { SectionBanner } from "@/components/stablecoin-detail/section-banner";
 import { TokenizedFundPanel } from "@/components/stablecoin-detail/tokenized-fund-panel";
 import { DETAIL_MODULE_TITLE_CLASS, SECTION_SCROLL_MT } from "@/components/stablecoin-detail/section-title-class";
+import { IntentLink } from "@/components/intent-link";
 import { LazySection } from "@/components/lazy-section";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -633,6 +634,19 @@ export function DetailRiskContextSections({
             active={activeBannerId === "how-it-breaks"}
           />
           <FailureScenarioModule selection={failureScenario} />
+          {/* The standalone dossier (`/learn/scenarios/<id>/`, the path
+              `failureScenarioDossierPath` owns) is additive: this section keeps
+              its thesis, stages and figures. Drafts have no published dossier. */}
+          {failureScenario.isDraft ? null : (
+            <p className="text-sm">
+              <IntentLink
+                href={`/learn/scenarios/${viewModel.id}/`}
+                className="pharos-focus-ring inline-flex min-h-8 items-center rounded-sm font-medium text-muted-foreground hover:text-foreground hover:underline hover:underline-offset-4"
+              >
+                Read full failure scenario dossier &rarr;
+              </IntentLink>
+            </p>
+          )}
         </div>
       ) : null}
 

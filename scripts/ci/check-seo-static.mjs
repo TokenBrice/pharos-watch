@@ -48,6 +48,11 @@ const RICHNESS_CHECKS = [
     pattern: /^\/chains\/[^/]+\/$/,
     minVisibleWords: 35,
   },
+  {
+    label: "failure scenario dossier",
+    pattern: /^\/learn\/scenarios\/[^/]+\/$/,
+    minVisibleWords: 300,
+  },
 ];
 const pegHubRoute = (peg) => `/stablecoins/${peg === "VAR" ? "cpi" : peg.toLowerCase()}/`;
 const ACTIVE_PEG_HUB_ROUTES = new Set(ACTIVE_PEG_CURRENCIES.map(pegHubRoute));
@@ -331,6 +336,25 @@ const STRUCTURED_DATA_ROUTE_MATRIX = [
     ],
   },
   {
+    label: "failure scenarios hub",
+    route: "/learn/scenarios/",
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      { type: "ItemList", requiredPaths: ["numberOfItems", "itemListElement.0.url"] },
+    ],
+  },
+  {
+    label: "failure scenario dossier",
+    pattern: /^\/learn\/scenarios\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      {
+        type: "Article",
+        requiredPaths: ["@id", "headline", "image", "datePublished", "dateModified", "mainEntityOfPage", "about.@id", "license"],
+      },
+    ],
+  },
+  {
     label: "PharosWatchBot",
     route: "/pharoswatchbot/",
     nodes: [
@@ -503,7 +527,9 @@ function collectRedirectEntries(outDir) {
   return rules;
 }
 
-const DURABLE_ARCHIVE_ROUTE_PATTERN = /^\/(?:depeg|digest)\/[^/]+\/$/;
+// A withdrawn failure-scenario dossier stays as a noindex notice, so it leaves
+// the sitemap but keeps resolving like a noindexed digest.
+const DURABLE_ARCHIVE_ROUTE_PATTERN = /^\/(?:depeg|digest|learn\/scenarios)\/[^/]+\/$/;
 
 function normalizeSitemapUrl(value) {
   try {
@@ -1099,6 +1125,37 @@ export function buildSeoPageRecord(
       : [],
     snippetTextErrors: indexable ? collectSnippetTextErrors(route, html) : [],
   };
+}
+
+const FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN = /^\/learn\/scenarios\/([^/]+)\/$/;
+
+/**
+ * An indexable dossier and its profile's `#how-it-breaks` section (which keeps
+ * the approved thesis, stages and figures) link each other, the dossier's
+ * Article is about the profile's `#stablecoin` node, and the hub links every
+ * indexable dossier.
+ */
+export function validateFailureScenarioDossiers(pageRecords, errors) {
+  const byRoute = new Map(pageRecords.map((record) => [record.route, record]));
+  const hub = byRoute.get("/learn/scenarios/");
+  for (const record of pageRecords) {
+    const coinId = FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN.exec(record.route)?.[1];
+    if (!coinId || !record.indexable) continue;
+    const profile = `/stablecoin/${coinId}/`;
+    if (byRoute.has(profile) && !byRoute.get(profile).hrefs.includes(record.route)) {
+      errors.push(`${profile}: How it breaks does not link its dossier ${record.route}`);
+    }
+    if (!record.hrefs.some((href) => href === `${profile}#how-it-breaks` || href === `${PHAROS_ORIGIN}${profile}#how-it-breaks`)) {
+      errors.push(`${record.route}: failure scenario dossier does not link back to ${profile}#how-it-breaks`);
+    }
+    const about = `${PHAROS_ORIGIN}${profile}#stablecoin`;
+    if (!record.structuredDataNodes.some((node) => nodeHasSchemaType(node, "Article") && node.about?.["@id"] === about)) {
+      errors.push(`${record.route}: failure scenario Article is not about ${about}`);
+    }
+    if (hub && !hub.hrefs.includes(record.route)) {
+      errors.push(`/learn/scenarios/: hub does not link indexable dossier ${record.route}`);
+    }
+  }
 }
 
 const STABLECOIN_PROFILE_ROUTE_PATTERN = /^\/stablecoin\/[^/]+\/$/;
@@ -2509,6 +2566,7 @@ export function collectSeoStaticCheckResult({
       `${largeHtmlRecords.length} HTML pages exceed ${PREVIEW_HTML_WARN_BYTES} decoded bytes (Apple Messages' 1 MB preview limit), e.g. ${largest.map((record) => `${record.route} (${record.htmlBytes})`).join(", ")}`,
     );
   }
+  validateFailureScenarioDossiers(pageRecords, errors);
   validateStablecoinProfileRender(pageRecords, errors);
   validateDocRelatedRouteHeadings(pageRecords, errors);
   validateContractDeploymentSurfaces(pageRecords, errors, warnings);

@@ -26,7 +26,10 @@ import {
   INSTITUTIONAL_API_KEY_USD_PER_MONTH,
   INSTITUTIONAL_API_KEY_USD_PER_YEAR,
 } from "@shared/lib/public-api-contract";
-import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
+import type { FailureScenariosById } from "@shared/types/failure-scenarios";
+import failureScenarios from "../../data/failure-scenarios.json";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
@@ -221,6 +224,13 @@ const learnLinks = [
     absolute("/learn/scenarios/"),
     "Curated hypothetical failure paths for selected stablecoins: each step, missing safeguards, stop conditions, and falsifiers. Not Safety Score inputs.",
   ],
+  // Published dossiers only; a withdrawn record's noindex notice stays out.
+  ...partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, new Date())
+    .published.map(({ coin, scenario }) => [
+      failureScenarioDossierTitle(coin.symbol),
+      absolute(failureScenarioDossierPath(coin.id)),
+      `Hypothetical, not a prediction or Safety Score input. ${scenario.thesis}`,
+    ] as const),
 ] as const;
 
 function formatGrade(id: string): string | null {
