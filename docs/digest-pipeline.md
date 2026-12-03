@@ -263,7 +263,7 @@ Existing-edition recovery reads durable X marker/ledger and Telegram outbox stat
 
 ### Web archive and sitemap policy
 
-`/digest/` remains the primary indexable archive hub and links to every generated daily or weekly detail page present in `data/digests.json`. Every detail page stays live as a durable archive/citation page. Indexing is split: weekly recaps are the indexable, sitemap-listed unit; every daily edition emits `noindex, follow` from publication and stays out of `src/app/sitemap.ts` and the public route inventory. `isDigestIndexable` in `src/lib/digest-registry.ts` is the single authority. The release SEO gate's archive-continuity check accepts a digest URL that leaves the sitemap while its HTML is still exported.
+`/digest/` is the indexable archive hub and lists weekly recaps above the daily archive. Weekly recaps are the sitemap-listed unit. The latest 30 dailies have standalone HTML and Markdown with `noindex, follow`. Older dailies open at `/digest/#date=YYYY-MM-DD`, where the complete archive API supplies the exact edition and the hub supplies its editorial correction when present. Legacy document URLs for those dailies return `302`. `src/lib/digest-registry.ts` owns the standalone route set and destination policy. Published weekly recap continuity remains a release gate.
 
 The interactive archive may narrow the visible wire table with URL-addressable `view` (`all`, `daily`, or `weekly`), `month`, and `q` (title/body search) parameters. These controls do not alter the server-rendered crawlable link index or the sitemap's digest membership.
 
@@ -447,9 +447,9 @@ Trigger history keeps hit, missed, expired, pending and unavailable separate. Di
 
 ### Detail pages
 
-`src/app/digest/[date]/page.tsx` statically generates `data/digests.json` entries; `src/components/digest/digest-snapshot.tsx` reads the matching snapshot. Daily and `YYYY-MM-DD-weekly` slugs select independent row types, so same-day editions cannot shadow one another.
+`src/app/digest/[date]/page.tsx` statically generates the standalone editions selected from `data/digests.json`; `src/components/digest/digest-snapshot.tsx` reads the matching snapshot. Daily and `YYYY-MM-DD-weekly` slugs select independent row types, so same-day editions cannot shadow one another.
 
-Older and newer links on a daily page point to the adjacent daily edition. On a weekly page they point to the previous and next weekly, taken from `INDEXABLE_DIGEST_ENTRIES`, so the indexable editions link to each other and not to the noindex dailies.
+Older and newer links follow the adjacent edition to its standalone page or archive fragment. On a weekly page they point to the previous and next weekly, taken from `INDEXABLE_DIGEST_ENTRIES`, so the indexable editions link to each other and not to the noindex dailies.
 
 Render every published editorial paragraph and only captured, admitted intelligence/context. The stored map uses immutable `imageUrl`/`manifest.date`, never latest, with a validated deterministic tally; missing/failed posters or unusable snapshot context show unavailable states, not invented figures or silent disappearance.
 
@@ -482,7 +482,7 @@ npx tsx scripts/maintenance/sync-digests.ts --api-url https://ops-api.example.co
 
 The scheduled/manual Pages refresh runs digest sync inside `.github/workflows/pages-release.yml`:
 
-1. Every `pages-release` job traverses `GET /api/digest-archive?history=all` to completion and atomically writes normalized `data/digests.json` before `next build`. Code releases via `deploy-cloudflare.yml` use the same unconditional refresh, so a merge does not regress digest detail pages, the sitemap, and the RSS feed to the committed snapshot's age until the next scheduled rebuild. Deploy the URL-aware, query-keyed Worker API first, then refresh the generated digest snapshot and deploy Pages; never use the bounded interactive response or a shrink override as the static source.
+1. Every `pages-release` job traverses `GET /api/digest-archive?history=all` to completion and atomically writes normalized `data/digests.json` before `next build`. Code releases via `deploy-cloudflare.yml` use the same unconditional refresh, so a merge does not regress the rolling digest export, the sitemap, or the RSS feed to the committed snapshot's age until the next scheduled rebuild. Deploy the URL-aware, query-keyed Worker API first, then refresh the generated digest snapshot and deploy Pages; never use the bounded interactive response or a shrink override as the static source.
 2. Refresh failures use producer-scoped fallbacks: digest sync failure or archive shrink retains committed `data/digests.json`; depeg sync failure retains committed index/yearly shards; public-dataset failure rolls back only `public/datasets`. Total producer failure or failed public-dataset rollback stops the release (`shouldFailReleaseRefresh`); otherwise the build continues with warnings and still enforces the scores-latest mirror's two-day age limit.
 3. The refresh calls `https://stablecoin-dashboard.pages.dev/_site-data`, whose Pages Function authenticates upstream requests to `site-api.pharos.watch`; it does not depend on the custom-domain edge path used by public traffic. With `SITE_SESSION_SIGNING_KEY`, script reads carry a cached 15-minute automation token in the session header and cookie while retaining the allowed `Origin`. Without the key, reads remain unchanged in observe mode; enforcement requires it.
 4. The scheduled `Rebuild Pages` workflow runs once at 08:17 UTC after the 08:05 UTC daily digest slot and provides another refresh opportunity after a release used a scoped fallback.

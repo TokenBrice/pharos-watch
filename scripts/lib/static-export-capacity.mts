@@ -25,7 +25,7 @@ const ROUTE_FAMILY_MATCHERS = [
   },
   {
     family: "digest-detail",
-    match: (path: string) => /^digest\/([^/]+)\//.exec(path),
+    match: (path: string) => /^digest\/(\d{4}-\d{2}-\d{2}(?:-weekly)?)\//.exec(path),
   },
 ] as const;
 

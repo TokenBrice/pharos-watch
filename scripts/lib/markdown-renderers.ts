@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import aiSummaries from "../../data/ai-summaries.json";
-import digestsData from "../../data/digests.json";
+import { DIGEST_ENTRIES, isStaticDigestEdition } from "../../src/lib/digest-registry";
 import { CHANGELOG_MONTH_ARCHIVES, RECENT_CHANGELOGS } from "../../src/lib/changelog-history";
 import type { ChangelogEntry } from "@shared/types/editorial-content";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
@@ -46,7 +46,6 @@ import type {
 import type {
   StablecoinMeta,
 } from "@shared/types/stablecoin-meta-schemas";
-import { DigestStoredSnapshotSchema } from "@shared/types/digest";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 
@@ -58,7 +57,6 @@ export interface MarkdownRoute {
 }
 
 const summaries = aiSummaries as StablecoinAiSummariesById;
-const digests = DigestStoredSnapshotSchema.parse(digestsData);
 
 export function frontMatterBlock(attrs: Record<string, string>): string {
   return (
@@ -356,7 +354,8 @@ export function renderDigestDetail(digest: DigestContentEntry): string {
 }
 
 export function* iterateDigestRoutes(): Generator<MarkdownRoute> {
-  for (const digest of digests) {
+  for (const digest of DIGEST_ENTRIES) {
+    if (!isStaticDigestEdition(digest.date)) continue;
     yield { path: `/digest/${digest.date}/`, body: renderDigestDetail(digest) };
   }
 }

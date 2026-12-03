@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { classifyStaticRouteFile, summarizeStaticRouteFamilies } from "../lib/static-export-capacity.mts";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
+import { DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES } from "../../src/lib/digest-registry";
+import { generateStaticParams } from "../../src/app/digest/[date]/page";
+import { iterateDigestRoutes } from "../lib/markdown-renderers";
 import { CHANGELOG_MONTH_ARCHIVES } from "../../src/lib/changelog-history";
+
+vi.mock("next/font/local", () => ({ default: () => ({ className: "digest-font" }) }));
 
 describe("static history capacity accounting", () => {
   it("counts complete archive identities, not one route per asset or methodology lane", () => {
@@ -13,6 +18,14 @@ describe("static history capacity accounting", () => {
     expect(groups.find((group) => group.family === "methodology-archive")?.routeCount).toBe(METHODOLOGY_HISTORY_ARCHIVES.length);
     expect(groups.find((group) => group.family === "changelog-archive")?.routeCount).toBe(CHANGELOG_MONTH_ARCHIVES.length);
     expect(classifyStaticRouteFile("out/api/reference/index.html")).toEqual({ family: "api-reference", routeKey: "reference" });
+  });
+
+  it("gives weeklies and the latest 30 dailies matching HTML and Markdown routes", () => {
+    const dates = generateStaticParams().map(({ date }) => date);
+    const expected = [...INDEXABLE_DIGEST_ENTRIES, ...DIGEST_ENTRIES.filter((entry) => entry.digestType !== "weekly").slice(0, 30)];
+    expect([...dates].sort()).toEqual(expected.map(({ date }) => date).sort());
+    expect([...iterateDigestRoutes()].map(({ path }) => path)).toEqual(dates.map((date) => `/digest/${date}/`));
+    expect(classifyStaticRouteFile("out/digest/2026-03-01/index.md")).toEqual({ family: "digest-detail", routeKey: "2026-03-01" });
   });
 
   it("uses major-version shards rather than route-per-release growth", () => {

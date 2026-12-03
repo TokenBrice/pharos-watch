@@ -18,7 +18,7 @@ import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { formatIsoTimestamp } from "@shared/lib/format";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import type { DigestContentEntry } from "@shared/types/digest";
-import { DIGEST_BY_DATE, DIGEST_CORRECTIONS, DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES, isDigestIndexable } from "@/lib/digest-registry";
+import { DIGEST_BY_DATE, DIGEST_CORRECTIONS, DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES, isDigestIndexable, isStaticDigestEdition, resolveDigestHref } from "@/lib/digest-registry";
 import { getDigestModelLabel } from "@/lib/digest-model-label";
 
 type DigestWithLlmMetadata = DigestContentEntry & {
@@ -185,7 +185,7 @@ function renderDigestDetail(digest: DigestContentEntry) {
       >
         {older ? (
           <Link
-            href={`/digest/${older.date}/`}
+            href={resolveDigestHref(older.date)}
             aria-label={`Older digest: ${formatDate(older.date)}`}
             className="pharos-focus-ring text-muted-foreground hover:text-foreground transition-colors"
           >
@@ -196,7 +196,7 @@ function renderDigestDetail(digest: DigestContentEntry) {
         )}
         {newer ? (
           <Link
-            href={`/digest/${newer.date}/`}
+            href={resolveDigestHref(newer.date)}
             aria-label={`Newer digest: ${formatDate(newer.date)}`}
             className="pharos-focus-ring text-muted-foreground hover:text-foreground transition-colors"
           >
@@ -227,7 +227,7 @@ function renderDigestDetail(digest: DigestContentEntry) {
 
 const route = createStaticSlugRoute({
   paramKey: "date",
-  pages: DIGEST_ENTRIES,
+  pages: DIGEST_ENTRIES.filter(({ date }) => isStaticDigestEdition(date)),
   pageBySlug: DIGEST_BY_DATE,
   getSlug: (digest) => digest.date,
   metadata: (digest) => {

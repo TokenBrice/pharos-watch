@@ -28,11 +28,10 @@ export const DIGEST_CORRECTIONS: ReadonlyMap<string, { date: string; text: strin
 export const DIGEST_DATES: ReadonlySet<string> = new Set(DIGEST_BY_DATE.keys());
 
 /**
- * Weekly recaps are the indexable digest unit. Daily editions stay live (and in
- * the archive) but serve `noindex, follow` from publication and never enter the
- * sitemap: Search Console left most of them crawled but not indexed, and a
- * rolling index window made every edition flip from index to noindex
- * (2026-10-25 SEO plan, NQ6).
+ * Weekly recaps are the indexable digest unit. Daily detail pages serve
+ * `noindex, follow` from publication and never enter the sitemap. The latest
+ * 30 dailies have standalone files. The rolling window controls only file
+ * existence, and older dailies remain readable at their archive fragments.
  */
 export function isDigestIndexable(entry: DigestContentEntry): boolean {
   return entry.digestType === "weekly";
@@ -42,5 +41,18 @@ export const INDEXABLE_DIGEST_ENTRIES: readonly DigestContentEntry[] = Object.fr
   DIGEST_ENTRIES.filter(isDigestIndexable),
 );
 
-export const LATEST_DAILY_DIGEST =
-  DIGEST_ENTRIES.find((entry) => (entry.digestType ?? "daily") !== "weekly") ?? DIGEST_ENTRIES[0];
+const DAILY_DIGEST_ENTRIES = DIGEST_ENTRIES.filter((entry) => !isDigestIndexable(entry));
+export const LATEST_DAILY_DIGEST = DAILY_DIGEST_ENTRIES[0] ?? DIGEST_ENTRIES[0];
+
+export const STATIC_DIGEST_DATES: ReadonlySet<string> = new Set([
+  ...INDEXABLE_DIGEST_ENTRIES.map((entry) => entry.date),
+  ...DAILY_DIGEST_ENTRIES.slice(0, 30).map((entry) => entry.date),
+]);
+
+export function isStaticDigestEdition(date: string): boolean {
+  return STATIC_DIGEST_DATES.has(date);
+}
+
+export function resolveDigestHref(date: string): string {
+  return isStaticDigestEdition(date) ? `/digest/${date}/` : `/digest/#date=${date}`;
+}

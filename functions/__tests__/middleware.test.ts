@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildContentSecurityPolicy } from "@shared/lib/site-csp";
+import { onRequest as onDigestRequest } from "../digest/[[path]]";
+import { LATEST_DAILY_DIGEST } from "@/lib/digest-registry";
 import { onRequest, prefersMarkdown } from "../_middleware";
 
 function makeAssetsFetch(files: Record<string, string>) {
@@ -364,5 +366,29 @@ describe("pages middleware markdown negotiation", () => {
     expect(scripts).not.toContain("'unsafe-inline'");
     expect(scripts).not.toContain("'unsafe-eval'");
     expect(directives).toEqual(expect.arrayContaining(["object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"]));
+  });
+});
+
+describe("retired digest documents", () => {
+  it.each([
+    ["2026-03-28", "GET", "text/html"],
+    ["2026-03-01/", "HEAD", "text/markdown"],
+    ["2026-03-01/", "GET", "text/markdown"],
+  ])("redirects %s on %s with %s", async (path, method, accept) => {
+    const ctxForDigest = ctx(new Request(`https://pharos.watch/digest/${path}?ref=telegram`, { method, headers: { Accept: accept } }), {});
+    const response = await onRequest({ ...ctxForDigest, next: async () => onDigestRequest(ctxForDigest) });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(`https://pharos.watch/digest/?ref=telegram#date=${path.replace("/", "")}`);
+    expect(await response.text()).toBe("");
+  });
+
+  it.each([
+    ["2026-03-01/index.md", 404], ["2026-03-01/index.txt", 404], ["2026-02-30/", 404],
+    ["2026-03-01/extra/", 404], ["", 200], [`${LATEST_DAILY_DIGEST.date}/`, 200],
+  ])("leaves %s to asset handling", async (path, status) => {
+    const request = new Request(`https://pharos.watch/digest/${path}`);
+    const next = vi.fn(async () => new Response(null, { status }));
+    expect((await onDigestRequest({ request, next })).status).toBe(status);
+    expect(next).toHaveBeenCalledOnce();
   });
 });

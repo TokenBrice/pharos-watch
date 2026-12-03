@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { resolveRetiredDigestLocation } from "../../functions/digest/[[path]]";
 import { siteSessionHeaders } from "../lib/site-session";
 import { SITE_SESSION_EXPIRES_HEADER, SITE_SESSION_BROWSER_TTL_SEC } from "@shared/lib/site-session-token";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -388,6 +389,13 @@ export function createStaticExportServer({
 
     if (!canServeStaticMethod) {
       res.writeHead(405, { Allow: "GET, HEAD" });
+      res.end();
+      return;
+    }
+
+    const retiredDigestLocation = resolveRetiredDigestLocation(requestUrl);
+    if (retiredDigestLocation) {
+      res.writeHead(302, { Location: retiredDigestLocation });
       res.end();
       return;
     }

@@ -29,7 +29,7 @@ import {
   normalizeWhitespace,
   trimTextAtWordBoundary,
 } from "@shared/lib/metadata-copy";
-import { DIGEST_DATES } from "@/lib/digest-registry";
+import { isStaticDigestEdition } from "@/lib/digest-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { buildArticleJsonLd } from "@/lib/json-ld";
 import { formatDeathDate, formatUtcDayLabel } from "@shared/lib/format";
@@ -93,7 +93,7 @@ function hasGeneratedMarkdownAsset(pathname: string): boolean {
 
   const digestMatch = pathname.match(/^\/digest\/([^/]+)\/$/);
   if (digestMatch) {
-    return DIGEST_DATES.has(decodeURIComponent(digestMatch[1]));
+    return isStaticDigestEdition(decodeURIComponent(digestMatch[1]));
   }
 
   const docMatch = pathname.match(/^\/docs\/([^/]+)\/$/);
