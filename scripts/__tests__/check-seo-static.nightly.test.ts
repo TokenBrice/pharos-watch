@@ -12,6 +12,7 @@ import {
   buildSafetyScoresPreviewExpectation,
   buildSeoPageRecord,
   collectSeoStaticCheckResult,
+  findMarkdownTwinParityErrors,
   findPublishedArchiveContinuityErrors,
   summarizeSitemapLastmodChurn,
 } from "../ci/check-seo-static.mjs";
@@ -130,6 +131,7 @@ function collectFixtureSeoResult(
     enforceStaticPreviews: false,
     enforceSnippetQuality: false,
     enforceStructuredDataMatrix: false,
+    enforceMarkdownTwinParity: false,
     ...options,
   });
 }
@@ -706,6 +708,27 @@ async function writeComplianceHubs(pages: Record<string, string>) {
   await writeSitemap(root, ["/", "/stability-index/", ...Object.keys(pages)]);
   return collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
 }
+
+it("keeps Markdown twins 1:1", async () => {
+  const root = await makeOutDir();
+  const pages = { "/compare/": "/compare/", "/blog/a/": "/blog/a/", "/blog/b/": "", "/chains/x/": "", "/about/": "/blog/c/" };
+  for (const [route, twin] of Object.entries(pages)) {
+    await writePage(root, route, { extraHead: twin && `<link rel="alternate" type="text/markdown" href="${twin}index.md"/>` });
+  }
+  for (const route of ["/compare/", "/chains/x/", "/blog/c/", "/digest/"]) {
+    await mkdir(path.join(root, route), { recursive: true });
+    await writeFile(path.join(root, route, "index.md"), route === "/compare/" ? "#" : "");
+  }
+  const records = Object.keys(pages).map((r) => buildSeoPageRecord(pagePath(root, r), root));
+  expect(findMarkdownTwinParityErrors(root, records).sort()).toEqual([
+    "/about/: Markdown alternate /blog/c/index.md is not the route twin /about/index.md",
+    "/blog/a/: advertises Markdown alternate /blog/a/index.md but out/ has no non-empty twin",
+    "/blog/b/: negotiable Markdown route has no generated twin",
+    "/blog/c/index.md: Markdown twin has no exported HTML page",
+    '/chains/x/: generated Markdown twin is not advertised with <link rel="alternate" type="text/markdown">',
+    "/digest/index.md: Markdown twin has no exported HTML page",
+  ]);
+});
 
 describe("compliance regime hubs", () => {
   it("accepts a lean hub and visible regime-scoped hub tables", async () => {

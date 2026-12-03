@@ -15,7 +15,7 @@ import { API_PATHS } from "@shared/lib/api-endpoints/paths";
 import { ACTIVE_IDS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { PUBLIC_DOC_BY_SLUG } from "@shared/lib/public-docs";
-import { getGeneratedMarkdownAssetPath } from "@shared/lib/markdown-route-policy";
+import { getGeneratedMarkdownAssetPath, isExportedMarkdownFamilyRoute } from "@shared/lib/markdown-route-policy";
 import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
 import { METHODOLOGY_ARCHIVE_PATHS } from "@shared/lib/methodology-versions/archives";
 import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
@@ -101,7 +101,7 @@ function hasGeneratedMarkdownAsset(pathname: string): boolean {
     return PUBLIC_DOC_BY_SLUG.has(decodeURIComponent(docMatch[1]));
   }
 
-  return false;
+  return isExportedMarkdownFamilyRoute(pathname);
 }
 
 function getMarkdownAlternateForCanonical(canonical: string): string | null {

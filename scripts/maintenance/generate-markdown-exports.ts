@@ -13,6 +13,7 @@ import {
 import {
   iterateDigestRoutes,
   iterateDocRoutes,
+  iterateExportedFamilyRoutes,
   iterateStablecoinRoutes,
   renderChangelogIndex,
   type MarkdownRoute,
@@ -72,6 +73,7 @@ export async function main(): Promise<void> {
 
   for (const route of iterateDigestRoutes()) write(route);
   for (const route of iterateDocRoutes()) write(route);
+  for (const route of iterateExportedFamilyRoutes()) write(route);
 
   console.log(`generate-markdown-exports: wrote ${count} markdown variants`);
 }

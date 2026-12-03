@@ -23,6 +23,7 @@ import {
 } from "../lib/seo-html-parse.mjs";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { findDuplicateSitemapLocs, parseSitemapLocs, walkOutFiles } from "../lib/seo-sitemap.mjs";
+import { isNegotiableMarkdownRoute } from "../../shared/lib/markdown-route-policy.ts";
 import { RETIRED_PUBLIC_ROUTES as RETIRED_INTERNAL_ROUTE_PREFIXES } from "../lib/retired-public-routes.mjs";
 
 const DEFAULT_OUT_DIR = path.resolve("out");
@@ -358,6 +359,57 @@ function routeFromFile(filePath, outDir) {
   const relDir = path.relative(outDir, path.dirname(filePath)).replace(/\\/g, "/");
   if (!relDir) return "/";
   return `/${relDir}/`;
+}
+
+/** The `<link rel="alternate" type="text/markdown">` destination, as a site path. */
+function getMarkdownAlternatePath(html) {
+  for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+    const attrs = parseAttributes(tag);
+    if (attrs.get("rel")?.toLowerCase() !== "alternate" || attrs.get("type")?.toLowerCase() !== "text/markdown") continue;
+    const href = attrs.get("href") ?? "";
+    try {
+      const url = new URL(href, PHAROS_ORIGIN);
+      return url.origin === PHAROS_ORIGIN ? url.pathname : href;
+    } catch {
+      return href;
+    }
+  }
+  return null;
+}
+
+/**
+ * 1:1 Markdown twin parity over `out/`: every advertised alternate resolves to
+ * a non-empty `<route>index.md`, every generated twin is advertised by an
+ * exported HTML page, and every negotiable HTML route has its twin.
+ */
+export function findMarkdownTwinParityErrors(outDir, pageRecords) {
+  const errors = [];
+  const htmlRoutes = new Set(pageRecords.map((record) => record.route));
+  const twinRoute = (filePath) => routeFromFile(filePath, outDir);
+  const twins = new Map(
+    [...walkOutFiles(outDir, (name) => name === "index.md")].map((filePath) => [twinRoute(filePath), fs.statSync(filePath).size]),
+  );
+  for (const record of pageRecords) {
+    const expected = `${record.route}index.md`;
+    const twinBytes = twins.get(record.route);
+    if (record.markdownAlternate) {
+      if (record.markdownAlternate !== expected) {
+        errors.push(`${record.route}: Markdown alternate ${record.markdownAlternate} is not the route twin ${expected}`);
+      } else if (!twinBytes) {
+        errors.push(`${record.route}: advertises Markdown alternate ${expected} but out/ has no non-empty twin`);
+      } else if (!isNegotiableMarkdownRoute(record.route)) {
+        errors.push(`${record.route}: advertises a Markdown twin outside MARKDOWN_ROUTE_PREFIXES, so Accept negotiation skips it`);
+      }
+    } else if (twinBytes !== undefined) {
+      errors.push(`${record.route}: generated Markdown twin is not advertised with <link rel="alternate" type="text/markdown">`);
+    } else if (isNegotiableMarkdownRoute(record.route)) {
+      errors.push(`${record.route}: negotiable Markdown route has no generated twin`);
+    }
+  }
+  for (const route of twins.keys()) {
+    if (!htmlRoutes.has(route)) errors.push(`${route}index.md: Markdown twin has no exported HTML page`);
+  }
+  return errors;
 }
 
 function extractAttr(html, regex) {
@@ -1007,6 +1059,7 @@ export function buildSeoPageRecord(
     title: decodeHtml(extractAttr(html, /<title>([^<]*)<\/title>/i)),
     description: getMetaContents(html, "name", "description")[0] ?? "",
     canonical: getCanonical(html),
+    markdownAlternate: getMarkdownAlternatePath(html),
     ogTitle: getMetaContents(html, "property", "og:title")[0] ?? "",
     ogDescription: getMetaContents(html, "property", "og:description")[0] ?? "",
     ogType: getMetaContents(html, "property", "og:type")[0] ?? "",
@@ -1988,6 +2041,7 @@ export function collectSeoStaticCheckResult({
   enforceSnippetQuality = true,
   enforceStructuredDataMatrix = true,
   enforceStaticPreviews = true,
+  enforceMarkdownTwinParity = true,
   structuredDataRouteMatrix = STRUCTURED_DATA_ROUTE_MATRIX,
   safetyScoresPreviewExpectation,
   compliancePanelExpectation,
@@ -2035,6 +2089,7 @@ export function collectSeoStaticCheckResult({
       }
     }
   }
+  if (enforceMarkdownTwinParity) errors.push(...findMarkdownTwinParityErrors(outDir, pageRecords));
 
   for (const record of pageRecords) {
     if (/^\/stablecoin\/[^/]+\/yield\/$/.test(record.route)) {

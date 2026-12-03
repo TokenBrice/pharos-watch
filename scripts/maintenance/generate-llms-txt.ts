@@ -26,7 +26,7 @@ import {
   INSTITUTIONAL_API_KEY_USD_PER_MONTH,
   INSTITUTIONAL_API_KEY_USD_PER_YEAR,
 } from "@shared/lib/public-api-contract";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
@@ -36,10 +36,18 @@ import {
   type DigestContentEntry,
 } from "@shared/types/digest";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { MARKDOWN_ROUTE_PREFIXES } from "@shared/lib/markdown-route-policy";
+import { CHAIN_META } from "@shared/types/chain-identity";
+import { BLOG_POSTS } from "../../src/data/blog";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
+import { getIndexableChainIds } from "../../src/lib/chain-indexing";
+import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-links";
+import { PUBLIC_DATASET_CURRENT_DATE } from "../../src/lib/datasets/public-dataset-current";
+import { PEG_HUB_PAGES } from "../../src/lib/peg-taxonomy";
+import { STABLECOIN_TAXONOMY_HUB_ROUTES } from "../../src/lib/stablecoin-taxonomy";
 import { DEFINITIONS_PATH, getListedDefinitions } from "../../src/lib/definitions";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
-import { formatSnapshotSafetyScoreLabel } from "../../src/lib/safety-grade-snapshot";
+import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment } from "../../src/lib/safety-grade-snapshot";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 
@@ -111,6 +119,16 @@ const coreDataLinks = [
     "Non-USD Pegs",
     absolute("/alt-pegs/"),
     "Historical and current market structure for non-USD stablecoin cohorts.",
+  ],
+  [
+    "Screener",
+    absolute("/screener/"),
+    "Filter active stablecoins by Safety Score grade, peg currency, backing, governance and chain.",
+  ],
+  [
+    "Safety Score Map",
+    absolute("/safety-scores/map/"),
+    "Every graded stablecoin placed by Safety Score tier on one map.",
   ],
   ["Chains", absolute("/chains/"), "Per-chain stablecoin distribution and health."],
   ["Flows", absolute("/flows/"), "Mint/burn flow dashboards."],
@@ -205,6 +223,53 @@ const learnLinks = [
   ],
 ] as const;
 
+function formatGrade(id: string): string | null {
+  const assessment = getSnapshotSafetyAssessment(id);
+  if (!assessment) return null;
+  return assessment.score !== null ? `${assessment.grade} ${assessment.score}/100` : assessment.grade;
+}
+
+/** Grades come from one dated Safety Score release; a pair missing either grade stays structural. */
+const comparisonLinks = [
+  ["Compare stablecoins", absolute("/compare/"), "Live side-by-side tool for two to five tracked stablecoins, plus every static comparison brief."],
+  // `src/lib/compare-pages.ts` reaches post-build outputs through page metadata,
+  // so the brief list is rebuilt from its pair registry.
+  ...STATIC_COMPARE_PAIRS.map(([leftId, rightId]) => {
+    const [left, right] = [leftId, rightId].map((id) => {
+      const coin = TRACKED_META_BY_ID.get(id);
+      if (!coin) throw new Error(`Unknown comparison coin: ${id}`);
+      return { symbol: coin.symbol, grade: formatGrade(id) };
+    });
+    return [
+      `${left.symbol} vs ${right.symbol}`,
+      absolute(`/compare/${buildStaticComparisonSlug(leftId, rightId)}/`),
+      left.grade && right.grade
+        ? `${left.symbol} ${left.grade} vs ${right.symbol} ${right.grade} in the ${PUBLIC_DATASET_CURRENT_DATE} Safety Score release.`
+        : `Structural comparison; at least one coin has no grade in the ${PUBLIC_DATASET_CURRENT_DATE} Safety Score release.`,
+    ] as const;
+  }),
+] as const;
+
+const stablecoinHubLinks = [
+  ["Stablecoin directory", absolute("/stablecoins/"), "Every tracked profile, grouped by peg currency, backing, governance and shared infrastructure."],
+  ...PEG_HUB_PAGES.map((page) => [page.title, absolute(page.href), page.description] as const),
+  ...Object.values(STABLECOIN_TAXONOMY_HUB_ROUTES).flatMap((route) => [
+    [route.title, absolute(route.path), route.leadParagraphs[0] ?? ""] as const,
+    ...route.pages.map((page) => [page.title, absolute(page.href), page.description] as const),
+  ]),
+] as const;
+
+const chainLinks = getIndexableChainIds().map((chainId) => [
+  `${CHAIN_META[chainId]?.name ?? chainId} stablecoins`,
+  absolute(`/chains/${chainId}/`),
+  "Tracked stablecoin deployments, supply and Chain Health on this network.",
+] as const);
+
+const blogLinks = [
+  ["Blog", absolute("/blog/"), "Product updates and research notes from Pharos."],
+  ...BLOG_POSTS.map((post) => [post.title, absolute(`/blog/${post.slug}/`), `${post.datePublished}. ${post.description}`] as const),
+] as const;
+
 const formatQuota = (value: number): string => value.toLocaleString("en-US");
 
 const apiAccessDescription = `Keyed REST API and stateless Streamable HTTP MCP server (/api/mcp) with optional X-API-Key authentication. Free without a key: Safety Score grades (/api/safety-grades and keyless MCP get_safety_grades), embeddable SVG safety badges (/api/badge/:id.svg), dependency graph, and published datasets. Supporter keys for donors: ${DONOR_API_KEY_RATE_LIMIT_PER_MINUTE} requests/min, ${formatQuota(DONOR_API_KEY_MONTHLY_REQUEST_QUOTA)}/month (core reads, /api/resolve, and six core MCP tools). Free partner keys (non-commercial open-source public goods and academic research): ${API_KEY_FREE_PARTNER_RATE_LIMIT_PER_MINUTE}/min, ${formatQuota(API_KEY_FREE_PARTNER_MONTHLY_REQUEST_QUOTA)}/month (core reads, /api/resolve, and six core MCP tools). Commercial keys: $${COMMERCIAL_API_KEY_USD_PER_MONTH}/month ($${COMMERCIAL_API_KEY_USD_PER_QUARTER}/quarter, $${COMMERCIAL_API_KEY_USD_PER_YEAR.toLocaleString("en-US")}/year; ${COMMERCIAL_API_KEY_EVAL_DAYS}-day evaluation on request), ${API_KEY_COMMERCIAL_RATE_LIMIT_PER_MINUTE}/min, ${formatQuota(API_KEY_COMMERCIAL_MONTHLY_REQUEST_QUOTA)}/month, adding Compliance API (/api/compliance), Risk-Gate (/api/risk-check), and paid MCP tools (get_risk_check, get_compliance). Institutional keys: from $${INSTITUTIONAL_API_KEY_USD_PER_MONTH.toLocaleString("en-US")}/month ($${INSTITUTIONAL_API_KEY_USD_PER_YEAR.toLocaleString("en-US")}/year), ${API_KEY_INSTITUTIONAL_RATE_LIMIT_PER_MINUTE}/min, ${formatQuota(API_KEY_INSTITUTIONAL_MONTHLY_REQUEST_QUOTA)}/month.`;
@@ -235,6 +300,7 @@ const feedLinks = [
   ["Depeg feed (RSS 2.0)", absolute("/feed/depeg.xml"), "Confirmed depeg events."],
   ["Methodology feed (RSS 2.0)", absolute("/feed/methodology.xml"), `Unified methodology changelog across ${METHODOLOGY_CHANGELOG_REGISTRY.length} datasets.`],
   ["Cemetery feed (RSS 2.0)", absolute("/feed/cemetery.xml"), "Newly archived defunct stablecoins."],
+  ["Blog feed (RSS 2.0)", absolute("/feed/blog.xml"), "Product updates and research notes."],
 ] as const;
 
 const changelogLinks = [
@@ -269,9 +335,25 @@ export function renderLlmsTxt(): string {
     "",
     ...renderLinkList(methodologyLinks),
     "",
+    "## Comparisons",
+    "",
+    ...renderLinkList(comparisonLinks),
+    "",
+    "## Stablecoin Hubs",
+    "",
+    ...renderLinkList(stablecoinHubLinks),
+    "",
+    "## Chains",
+    "",
+    ...renderLinkList(chainLinks),
+    "",
     "## Learn",
     "",
     ...renderLinkList(learnLinks),
+    "",
+    "## Blog",
+    "",
+    ...renderLinkList(blogLinks),
     "",
     "## API",
     "",
@@ -289,7 +371,7 @@ export function renderLlmsTxt(): string {
     "",
     ...renderLinkList(docsLinks),
     "",
-    "Docs support `Accept: text/markdown` content negotiation for agent consumption.",
+    `Pages under ${MARKDOWN_ROUTE_PREFIXES.map((prefix) => `\`${prefix}\``).join(", ")} support \`Accept: text/markdown\` content negotiation for agent consumption, falling back to HTML where a page has no Markdown twin; twins are also served directly at \`<page>index.md\`.`,
     "",
     "## Digest",
     "",

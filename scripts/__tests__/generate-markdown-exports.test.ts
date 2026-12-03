@@ -6,11 +6,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildMethodologyChangelogMarkdown, buildMethodologyIndexMarkdown } from "../lib/methodology-to-markdown";
 import {
+  iterateExportedFamilyRoutes,
   iterateStablecoinRoutes,
   renderChangelogIndex,
   renderStablecoinDetail,
 } from "../lib/markdown-renderers";
 import { writeMarkdownRoute } from "../maintenance/generate-markdown-exports";
+import { isExportedMarkdownFamilyRoute, MARKDOWN_ROUTE_PREFIXES } from "@shared/lib/markdown-route-policy";
 import { renderLlmsTxt } from "../maintenance/generate-llms-txt";
 import { MARKDOWN_FIXTURE_RELEASE } from "../lib/markdown-fixture-release";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
@@ -347,6 +349,16 @@ describe("stablecoin markdown", () => {
     });
     expect(md).toContain("Holders use redemption at par.");
     expect(md).not.toContain("{{");
+  });
+
+  it("emits one canonical licensed twin per family route", () => {
+    const routes = [...iterateExportedFamilyRoutes()];
+    expect(new Set(routes.map((r) => r.path)).size).toBe(routes.length);
+    for (const { path, body } of routes) {
+      expect(isExportedMarkdownFamilyRoute(path)).toBe(true);
+      expect(body).toMatch(`canonical: "https://pharos.watch${path}"\ndescription: "`);
+    }
+    expect(renderLlmsTxt()).toContain(MARKDOWN_ROUTE_PREFIXES.join("`, `"));
   });
 
   it("iterates unique routes with matching profiles for a small registry", () => {
