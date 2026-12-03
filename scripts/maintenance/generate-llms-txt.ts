@@ -27,6 +27,7 @@ import {
   INSTITUTIONAL_API_KEY_USD_PER_YEAR,
 } from "@shared/lib/public-api-contract";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { FREEZEWATCH_SUBHUBS, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import failureScenarios from "../../data/failure-scenarios.json";
@@ -131,11 +132,16 @@ const coreDataLinks = [
   [
     "Safety Score Map",
     absolute("/safety-scores/map/"),
-    "Every graded stablecoin placed by Safety Score tier on one map.",
+    "Every graded stablecoin placed by Safety Score grade band on one poster.",
   ],
   ["Chains", absolute("/chains/"), "Per-chain stablecoin distribution and health."],
   ["Flows", absolute("/flows/"), "Mint/burn flow dashboards."],
   ["FreezeWatch", absolute("/freezewatch/"), "Issuer freeze events and exposure."],
+  ...FREEZEWATCH_SUBHUBS.map((subhub) => [
+    `${subhub.symbol} Freeze Tracker`,
+    absolute(subhub.href),
+    `Scanned ${subhub.symbol} contracts, freeze mechanism, and recorded freeze, release, or wipe event lookup.`,
+  ] as const),
   ["Dependency Map", absolute("/dependency-map/"), "Inter-stablecoin dependency graph."],
   ["Coverage", absolute("/coverage/"), "What Pharos tracks and what it does not."],
   [
@@ -262,6 +268,11 @@ const comparisonLinks = [
 
 const stablecoinHubLinks = [
   ["Stablecoin directory", absolute("/stablecoins/"), "Every tracked profile, grouped by peg currency, backing, governance and shared infrastructure."],
+  [
+    "Freeze-free stablecoins",
+    absolute("/stablecoins/freeze-free/"),
+    `${getFreezeFreeStablecoins().length} active stablecoins with an explicit reviewed-negative freeze-control assessment (distinguished from unreviewed assets).`,
+  ],
   ...PEG_HUB_PAGES.map((page) => [page.title, absolute(page.href), page.description] as const),
   ...Object.values(STABLECOIN_TAXONOMY_HUB_ROUTES).flatMap((route) => [
     [route.title, absolute(route.path), route.leadParagraphs[0] ?? ""] as const,

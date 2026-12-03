@@ -27,6 +27,7 @@ import {
 } from "../../shared/lib/classification";
 import { getActiveChainIds } from "../../shared/lib/chains";
 import { isDisputedAuditVerdict } from "../../shared/lib/depeg-audit";
+import { FREEZEWATCH_SUBHUBS } from "../../src/lib/freezewatch-subhubs";
 import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "../../shared/lib/failure-scenarios";
 import { formatDeviationBps } from "../../shared/lib/format";
 import {
@@ -387,6 +388,12 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
     label: "FreezeWatch", headline: "Who can freeze the money?",
     deck: "Issuer freeze powers, recorded freeze events and inherited exposure.",
     description: "Which stablecoins can freeze or seize balances, the freeze events on record, and the exposure inherited through collateral.",
+    subject: glyph("lock"),
+  },
+  "/stablecoins/freeze-free/": {
+    label: "Freeze-free stablecoins", headline: "Reviewed without freeze controls",
+    deck: "Active stablecoins with an explicit negative freeze-control review.",
+    description: "Active stablecoins reviewed as having no identified direct, upstream, or admin freeze path; distinguished from unreviewed assets.",
     subject: glyph("lock"),
   },
   "/stability-index/": {
@@ -1058,6 +1065,16 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
   for (const study of CASE_STUDY_LIST) add(caseStudyCard(study));
   const dossiers = partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, new Date());
   for (const { coin, scenario, reviewedAt } of dossiers.published) add(failureScenarioCard(coin, scenario, reviewedAt));
+  for (const subhub of FREEZEWATCH_SUBHUBS) {
+    add(record(subhub.href, {
+      label: "FreezeWatch", accent: "frost", identity: coinIdentity(subhub.coin),
+      title: mustFit(`freezewatch subhub title for ${subhub.slug}`, B.record.title, `${drawableName(subhub.symbol)} freeze tracker & lookup`),
+      dek: fit(B.record.dek, `Covered ${subhub.symbol} contracts across ${subhub.contracts.length} scanned deployments, freeze mechanism, and recorded event lookup.`),
+    }, {
+      title: `${subhub.symbol} Freeze Tracker & Address Lookup`,
+      description: `Recorded freeze, release, or wipe events and scanned ${subhub.symbol} contract coverage across ${subhub.contracts.length} deployments.`,
+    }));
+  }
   for (const event of DEPEG_EVENT_ENTRIES) add(depegCard(event), true);
   for (const digest of DIGEST_ENTRIES) {
     if (isStaticDigestEdition(digest.date)) add(digestCard(digest), true);

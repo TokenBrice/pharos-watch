@@ -396,6 +396,20 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
 
   addFailureScenarioDossierDates(dates, scenarioDates);
 
+  const freezeSubhubTemplateDate = getLastModified(join(APP_DIR, "freezewatch/[coin]/page.tsx"));
+  const freezeSubhubDataDate = latestIso(
+    getLastModified(join(REPO_ROOT, "src/lib/freezewatch-subhubs.ts")),
+    getLastModified(join(REPO_ROOT, "shared/lib/blacklist-contract-specs.ts")),
+  );
+  for (const slug of ["usdt", "usdc", "paxg"]) {
+    dates[`/freezewatch/${slug}/`] = latestIso(freezeSubhubTemplateDate, freezeSubhubDataDate);
+  }
+  dates["/stablecoins/freeze-free/"] = latestIso(
+    getLastModified(join(APP_DIR, "stablecoins/freeze-free/page.tsx")),
+    getLastModified(join(REPO_ROOT, "src/lib/freezewatch-subhubs.ts")),
+    getLastModified(join(REPO_ROOT, "shared/lib/blacklist-status.ts")),
+  );
+
   syncGeneratedArtifacts({
     artifacts: [
       { path: OUTPUT, contents: JSON.stringify(dates, null, 2) + "\n" },

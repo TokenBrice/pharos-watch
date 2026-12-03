@@ -107,6 +107,7 @@ import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
 import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
+import { getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { isActiveStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {
   DigestContentEntry,
@@ -720,8 +721,35 @@ function renderPegHubMarkdown(page: (typeof PEG_HUB_PAGES)[number]): string {
   ]);
 }
 
+function renderFreezeFreeStablecoinsMarkdown(): string {
+  const coins = getFreezeFreeStablecoins();
+  const rows = coins.map((coin) => {
+    const score = formatSnapshotSafetyScoreLabel(coin.id) ?? "Not rated";
+    return [
+      coinLink(coin),
+      PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency,
+      GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
+      BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing,
+      score,
+    ];
+  });
+  return finishMarkdown([
+    familyFrontMatter({
+      title: "Freeze-Free Stablecoins",
+      path: "/stablecoins/freeze-free/",
+      description: `${coins.length} active stablecoins reviewed as having no identified direct, upstream, or admin freeze path; distinguished from unreviewed assets and tokenized funds.`,
+    }),
+    "# Freeze-Free Stablecoins",
+    `Pharos currently lists ${coins.length} active stablecoins whose reviewed contract and collateral model identifies no direct, upstream, or admin freeze path. Unreviewed or unknown assets and tokenized funds are excluded; reviewed-negative status is an editorial model reading, not an absolute censorship-resistance guarantee.`,
+    renderTable(["Stablecoin", "Peg", "Governance", "Backing", `Safety Score (${PUBLIC_DATASET_CURRENT_DATE})`], rows),
+    `Related: ${mdLink("FreezeWatch", "/freezewatch/")} · ${mdLink("Stablecoin directory", "/stablecoins/")} · ${mdLink("Safety Scores", "/safety-scores/")}`,
+    STATIC_CONTEXT_NOTE,
+  ]);
+}
+
 export function* iterateStablecoinsDirectoryRoutes(): Generator<MarkdownRoute> {
   yield { path: "/stablecoins/", body: renderStablecoinsDirectoryMarkdown() };
+  yield { path: "/stablecoins/freeze-free/", body: renderFreezeFreeStablecoinsMarkdown() };
   for (const page of PEG_HUB_PAGES) yield { path: page.href, body: renderPegHubMarkdown(page) };
   for (const route of Object.values(STABLECOIN_TAXONOMY_HUB_ROUTES)) {
     yield { path: route.path, body: renderTaxonomyHubMarkdown(route) };

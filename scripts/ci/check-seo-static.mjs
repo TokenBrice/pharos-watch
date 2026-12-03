@@ -53,6 +53,16 @@ const RICHNESS_CHECKS = [
     pattern: /^\/learn\/scenarios\/[^/]+\/$/,
     minVisibleWords: 300,
   },
+  {
+    label: "FreezeWatch coin sub-hub",
+    pattern: /^\/freezewatch\/[^/]+\/$/,
+    minVisibleWords: 200,
+  },
+  {
+    label: "freeze-free stablecoins hub",
+    pattern: /^\/stablecoins\/freeze-free\/$/,
+    minVisibleWords: 200,
+  },
 ];
 const pegHubRoute = (peg) => `/stablecoins/${peg === "VAR" ? "cpi" : peg.toLowerCase()}/`;
 const ACTIVE_PEG_HUB_ROUTES = new Set(ACTIVE_PEG_CURRENCIES.map(pegHubRoute));

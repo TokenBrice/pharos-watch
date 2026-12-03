@@ -35,6 +35,10 @@ const ROUTE_FAMILY_MATCHERS = [
     family: "digest-detail",
     match: (path: string) => /^digest\/(\d{4}-\d{2}-\d{2}(?:-weekly)?)\//.exec(path),
   },
+  {
+    family: "freezewatch-subhub",
+    match: (path: string) => /^freezewatch\/([^/]+)\//.exec(path),
+  },
 ] as const;
 
 type RouteFamily = (typeof ROUTE_FAMILY_MATCHERS)[number]["family"];

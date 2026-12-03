@@ -16,6 +16,9 @@ const SOURCE_ROOTS = {
   domains: { path: "shared/data/stablecoins/domains", recursive: true },
   methodology: { path: "shared/data/methodology-changelogs", recursive: true },
   failureScenarios: { path: "data/failure-scenarios.json", recursive: false },
+  freezewatchSubhubs: { path: "src/lib/freezewatch-subhubs.ts", recursive: false },
+  blacklistSpecs: { path: "shared/lib/blacklist-contract-specs.ts", recursive: false },
+  blacklistStatus: { path: "shared/lib/blacklist-status.ts", recursive: false },
   complianceRegime: { path: "shared/lib/compliance-regime-state.ts", recursive: false },
   redemptionConfigs: { path: "shared/lib/redemption-backstop-configs", recursive: true },
 } as const;
