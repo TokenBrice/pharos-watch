@@ -92,6 +92,7 @@
     "version": 1,
     "adapter": "alchemix-myt",
     "semantics": "collateral-mix",
+    "breakerScope": "alusd-alchemix",
     "display": {
       "url": "https://docs.alchemix.fi/dev/contracts/ethereum",
       "label": "Alchemix V3 MYT vault strategy assets (on-chain)"

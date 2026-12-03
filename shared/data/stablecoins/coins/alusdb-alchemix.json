@@ -53,6 +53,7 @@
     "version": 1,
     "adapter": "alchemix-myt",
     "semantics": "collateral-mix",
+    "breakerScope": "alusdb-alchemix",
     "display": {
       "url": "https://docs.alchemix.fi/dev/contracts/base",
       "label": "Alchemix V3 MYT vault strategy assets (on-chain)"

@@ -8,8 +8,12 @@
         "url": "https://alchemix.fi/terms"
       },
       {
-        "label": "Alchemix docs: alUSD is a synthetic debt token minted when opening a loan; the Transmuter redeems 1 alUSD for USDC after a fixed term",
+        "label": "Alchemix alAssets docs: alUSD is a synthetic debt token minted when opening a loan",
         "url": "https://docs.alchemix.fi/user/concepts/alAssets"
+      },
+      {
+        "label": "Alchemix Transmuter docs: vested alUSD claims settle in USDC-denominated MYT vault shares (not USDC) after a fixed term, reduced pro rata for bad debt",
+        "url": "https://docs.alchemix.fi/user/concepts/transmuter"
       },
       {
         "label": "ESMA MiCA Q&A: crypto-assets with no identifiable issuer",
