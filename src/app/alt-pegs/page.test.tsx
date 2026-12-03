@@ -88,12 +88,20 @@ describe("AltPegsPage static peg directories", () => {
     expect(html.indexOf("alt-pegs-client")).toBeLessThan(html.indexOf("alt-peg-directories-heading"));
   });
 
+  it("server-renders every non-USD hub by region before the client and a FAQ after it", () => {
+    const html = renderToStaticMarkup(<AltPegsPage />);
+    const regions = html.slice(html.indexOf("alt-peg-regions-heading"), html.indexOf("alt-pegs-client"));
+    for (const page of PEG_HUB_PAGES) expect(regions.includes(`href="${page.href}"`)).toBe(page.value !== "USD");
+    expect(html.indexOf("Where can I compare")).toBeGreaterThan(html.indexOf("alt-pegs-client"));
+  });
+
   it("omits the whole section when no peg hub projects", () => {
     pegHubOverride.pages = [];
     try {
       const html = renderToStaticMarkup(<AltPegsPage />);
       expect(html).not.toContain("alt-peg-directories-heading");
       expect(html).not.toContain("Peg directories");
+      expect(html).not.toContain("alt-peg-regions-heading");
     } finally {
       pegHubOverride.pages = null;
     }
