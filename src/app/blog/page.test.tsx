@@ -81,6 +81,7 @@ describe("Blog post editorial layout", () => {
 
     expect(container.querySelector('a[href="/blog/"]')?.textContent).toContain("All posts");
     expect(container.querySelector('a[href="/about/#editorial-ai-policy"]')).not.toBeNull();
+    expect(container.innerHTML).toContain('pharos.watch#person-tokenbrice"}');
     expect(container.querySelector('a[href="/feed/blog.xml"]')).not.toBeNull();
     expect(container.querySelector('a[href="/pharoswatchbot/#channel"]')).not.toBeNull();
     expect(container.querySelector('a[href="/safety-scores/"]')).not.toBeNull();

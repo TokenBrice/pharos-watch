@@ -107,7 +107,9 @@ describe("DepegEventPage provenance audit verdict", () => {
     const html = renderToStaticMarkup(await DepegEventPage({ params: Promise.resolve({ event: "apxusd-2026-06-02" }) }));
     const title = html.match(/<h1[^>]*>([^<]+)<\/h1>/)?.[1];
     expect(title).toMatch(/^apxUSD Depeg.* · Recovered$/);
-    for (const key of ["headline", "name"]) expect(html).toContain(`"${key}":"${title}"`);
+    expect(html).toContain(`"headline":"${title}"`);
+    expect(html).toContain('"name":"apxUSD Depeg, June 2, 2026","item"');
+    expect(html).toContain('apxusd-apyx\\u002f#stablecoin"');
     expect(html).toContain("Coverage of the June 2, 2026 event · coindesk.com ↗</a>");
     expect(html).toContain("Historical note · June 2, 2026 · STRC drawdown");
     expect(html).not.toContain("unresolved");
@@ -155,6 +157,7 @@ describe("depeg event page metadata and briefing", () => {
     const metadata = await generateMetadata({ params: Promise.resolve({ event: "brz-2023-02-07" }) });
     expect(metadata.description).toContain("peak unverified");
     expect(metadata.openGraph?.description).toContain("peak unverified");
+    expect(metadata.openGraph).toMatchObject({ type: "article" });
     expect(metadata.twitter?.description).toContain("peak unverified");
     expect(metadata.robots).toMatchObject({ index: false, follow: true });
   });

@@ -108,6 +108,8 @@ export async function generateMetadata(
     title,
     description,
     canonical: `/depeg/${event.slug}/`,
+    ogType: "article",
+    publishedTime: formatIsoTimestamp(event.startedAt),
     ...(hasUnverifiedDepegPeak(event) ? { socialPreview: { ...getPageSocialPreview("/depeg/"), title, description } } : {}),
     robots: NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug) ? { index: false, follow: true } : undefined,
   });
@@ -399,6 +401,10 @@ export default async function DepegEventPage(
     image: [`${SITE_URL}${getPageSocialPreview(hasUnverifiedDepegPeak(event) ? "/depeg/" : canonicalUrl).url}`],
     mainEntityOfPage: canonicalUrl,
     identifier: [buildPharosUrnJsonLdIdentifier("depeg-event", event.slug)],
+    // The incident's subject is the coin entity its profile declares.
+    ...(coin
+      ? { extra: { about: { "@type": "Thing", "@id": `${SITE_URL}${buildStablecoinUrl(coin.id)}#stablecoin`, name: coin.name, alternateName: coin.symbol } } }
+      : {}),
   });
 
   return (
@@ -407,7 +413,7 @@ export default async function DepegEventPage(
         items={[
           { name: "Home", url: "/" },
           { name: "Depeg Tracker", url: "/depeg/" },
-          { name: heroTitle, url: `/depeg/${event.slug}/` },
+          { name: `${event.symbol} Depeg, ${formatEventTimestamp(event.startedAt, isCollision)}`, url: `/depeg/${event.slug}/` },
         ]}
       />
       <JsonLdScript json={safeJsonLd(newsArticleJsonLd)} />

@@ -9,7 +9,7 @@ import {
 import { SafetyMapPoster } from "./poster";
 
 export const metadata: Metadata = buildPageMetadata({
-  title: "Stablecoin Safety Map: All Graded Coins by Tier",
+  title: "Stablecoin Safety Map: Every Graded Coin by Grade Band",
   description:
     "A downloadable poster of every stablecoin Pharos grades, arranged across five A-to-F bands with bubble area tracking circulating supply and fixed markers for smaller assets.",
   canonical: "/safety-scores/map/",

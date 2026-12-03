@@ -370,8 +370,8 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
   },
   "/safety-scores/map/": {
     label: "Safety Score map", headline: "A map of stablecoin risk",
-    deck: "Graded stablecoins placed by their backing, control and exit pillars.",
-    description: "An interactive map that places graded stablecoins by their Safety Score pillars: backing, economic control and exit.",
+    deck: "Every graded stablecoin in its A-to-F band, sized by circulating supply.",
+    description: "A downloadable poster of every stablecoin Pharos grades, placed in five A-to-F grade bands with bubble area scaled to circulating supply.",
     subject: () => ({ kind: "grade-shield" }),
   },
   "/depeg/": {

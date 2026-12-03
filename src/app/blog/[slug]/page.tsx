@@ -217,6 +217,7 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
             dateModified: dateModified.length === 10 ? `${dateModified}T00:00:00Z` : dateModified,
             image: `${SITE_URL}${socialImage}`,
             mainEntityOfPage: canonical,
+            author: "person",
           }),
         )}
       />
@@ -242,6 +243,10 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-border/50 py-3">
           <p className="pharos-meta">
             By{" "}
+            <Link href="/about/#team" className="pharos-prose-link">
+              TokenBrice
+            </Link>
+            {" for "}
             <Link href="/about/#editorial-ai-policy" className="pharos-prose-link">
               Pharos
             </Link>
