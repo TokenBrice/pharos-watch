@@ -11,6 +11,7 @@ import { formatPharosUrn } from "@shared/lib/citation/urn";
 import {
   BACKING_LABELS,
   BACKING_LABELS_SHORT,
+  CUSTODY_MODEL_LABELS,
   GOVERNANCE_LABELS,
   GOVERNANCE_LABELS_SHORT,
   MECHANISM_ARCHETYPE_LABELS,
@@ -46,7 +47,11 @@ import {
   type ChainTrackedDeployment,
 } from "../../src/app/chains/static-chain-content";
 import { CASE_STUDY_LIST, CASE_STUDY_OUTCOME_COUNTS } from "../../src/lib/case-studies";
-import { formatChainName } from "../../src/components/stablecoin-detail/failure-scenario/scenario-model";
+import {
+  DEFENDER_VERDICT_LABEL,
+  EVIDENCE_LABEL,
+  formatChainName,
+} from "../../src/components/stablecoin-detail/failure-scenario/scenario-model";
 import { buildComparePrefillUrl } from "../../src/lib/compare-links";
 import {
   buildComparisonAtAGlanceRows,
@@ -99,12 +104,19 @@ import {
   resolveAiSummaryClaims,
 } from "@shared/lib/ai-summary-claims";
 import { stripTermMarkup } from "../../src/lib/term-markup";
-import { PUBLIC_DATASET_CURRENT_DATE } from "../../src/lib/datasets/public-dataset-current";
+import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "../../src/lib/pre-launch";
+import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "../../src/lib/datasets/public-dataset-current";
 import { PHAROS_EDITORIAL_LICENSE_URL } from "../../src/lib/stablecoin-detail-json-ld";
 import { buildStablecoinDetailDescription } from "../../src/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "../../src/lib/redemption-review-currency";
 import { buildRegulatoryStandingView } from "../../src/lib/regulatory-standing";
-import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment, type SnapshotReleasePin } from "../../src/lib/safety-grade-snapshot";
+import {
+  formatSnapshotSafetyScoreLabel,
+  getSnapshotSafetyAssessment,
+  SAFETY_SCORES_PREVIEW_MAX_ROWS,
+  type SnapshotReleasePin,
+} from "../../src/lib/safety-grade-snapshot";
+import { buildCurrentSafetyScoresPreview } from "../../src/lib/peg-hub-content";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
 import { getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
@@ -279,6 +291,8 @@ export function renderStablecoinDetail(
   const summary = summariesById[id];
   const canonical = `https://pharos.watch${buildStablecoinUrl(id)}`;
   const urn = formatPharosUrn("coin", id);
+  const retainedLaunchDate = isWithinPostLaunchRetentionWindow(coin, release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE)
+    ? coin.launchDate : undefined;
   const parts: string[] = [
     frontMatterBlock({
       title: activeTokenizedFund
@@ -297,8 +311,15 @@ export function renderStablecoinDetail(
       `**Backing:** ${BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing}`,
       `**Governance:** ${GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance}`,
       `**Status:** ${coin.status ?? "active"}`,
+      // The HTML profile's retained launch fact, on the same pinned edition clock.
+      ...(retainedLaunchDate ? [`**Launched:** ${formatFuzzyDate(retainedLaunchDate)}`] : []),
     ].join("\n\n"),
   ];
+  if (retainedLaunchDate && coin.milestones?.length) {
+    const ordered = [...coin.milestones].sort((left, right) => dateScore(left.date) - dateScore(right.date));
+    parts.push(`## Launch timeline\n\n${ordered.map((milestone) =>
+      `- ${formatFuzzyDate(milestone.date)}: ${milestone.sourceUrl ? mdLink(milestone.title, milestone.sourceUrl) : milestone.title}${milestone.description ? `. ${milestone.description}` : ""}`).join("\n")}`);
+  }
 
   // Markdown shares the FAQ's release pin. It has no admitted supply input.
   const eligible = active && !activeTokenizedFund;
@@ -721,28 +742,66 @@ function renderPegHubMarkdown(page: (typeof PEG_HUB_PAGES)[number]): string {
   ]);
 }
 
-function renderFreezeFreeStablecoinsMarkdown(): string {
-  const coins = getFreezeFreeStablecoins();
-  const rows = coins.map((coin) => {
-    const score = formatSnapshotSafetyScoreLabel(coin.id) ?? "Not rated";
-    return [
-      coinLink(coin),
-      PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency,
-      GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
-      BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing,
-      score,
-    ];
-  });
+/**
+ * A reviewed-negative verdict whose own evidence says the exposure question is
+ * still open (low-confidence, unresolved, or unknown full-book exposure).
+ */
+const OPEN_FREEZE_REVIEW = /\blow-confidence\b|\bunresolved\b|exposure remains unknown/i;
+
+/**
+ * Safety cells for the freeze-free cohort through the peg hubs' current
+ * publication admission: provisional and held grades keep their qualifier, and
+ * a publication that fails admission withholds both the grade and its date.
+ */
+function admitFreezeFreeSafetyScores(coins: readonly StablecoinMeta[], assessedAtSec: number) {
+  const cells = new Map<string, string>();
+  let snapshotDate: string | null = null;
+  for (let index = 0; index < coins.length; index += SAFETY_SCORES_PREVIEW_MAX_ROWS) {
+    const preview = buildCurrentSafetyScoresPreview(
+      PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"],
+      coins.slice(index, index + SAFETY_SCORES_PREVIEW_MAX_ROWS),
+      assessedAtSec,
+    );
+    if (!preview) continue;
+    snapshotDate = preview.snapshotDate;
+    for (const row of preview.rows) {
+      const status = `${row.provisional ? ", provisional" : ""}${row.gradeHoldRawGrade ? ", grade held" : ""}`;
+      cells.set(row.id, `${row.grade} (${row.score}/100${status})`);
+    }
+  }
+  return { cells, snapshotDate };
+}
+
+function renderFreezeFreeStablecoinsMarkdown(nowSec = Math.floor(Date.now() / 1_000)): string {
+  const coins = getFreezeFreeStablecoins().sort((left, right) => left.name.localeCompare(right.name));
+  const safety = admitFreezeFreeSafetyScores(coins, nowSec);
+  const openReviews = coins.filter((coin) => OPEN_FREEZE_REVIEW.test(coin.blacklistabilityReview?.evidence ?? ""));
+  const rows = coins.map((coin) => [
+    coinLink(coin),
+    PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency,
+    GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
+    BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing,
+    openReviews.includes(coin) ? "No exposure established; low-confidence or unresolved" : "No exposure established",
+    safety.cells.get(coin.id) ?? "Unavailable",
+    `${coin.collateral ?? "Reserve composition not recorded"} · Custody: ${coin.custodyModel ? CUSTODY_MODEL_LABELS[coin.custodyModel] : "not recorded"}`,
+  ]);
   return finishMarkdown([
     familyFrontMatter({
       title: "Freeze-Free Stablecoins",
       path: "/stablecoins/freeze-free/",
-      description: `${coins.length} active stablecoins reviewed as having no identified direct, upstream, or admin freeze path; distinguished from unreviewed assets and tokenized funds.`,
+      description: `${coins.length} active stablecoins with no direct holder-freeze control and no reserve-majority (>50%) upstream freeze exposure established in Pharos's review. Not a censorship-resistance guarantee.`,
     }),
     "# Freeze-Free Stablecoins",
-    `Pharos currently lists ${coins.length} active stablecoins whose reviewed contract and collateral model identifies no direct, upstream, or admin freeze path. Unreviewed or unknown assets and tokenized funds are excluded; reviewed-negative status is an editorial model reading, not an absolute censorship-resistance guarantee.`,
-    renderTable(["Stablecoin", "Peg", "Governance", "Backing", `Safety Score (${PUBLIC_DATASET_CURRENT_DATE})`], rows),
-    `Related: ${mdLink("FreezeWatch", "/freezewatch/")} · ${mdLink("Stablecoin directory", "/stablecoins/")} · ${mdLink("Safety Scores", "/safety-scores/")}`,
+    `Pharos lists ${coins.length} active stablecoins whose freeze-control review established no direct holder-freeze control and no reserve-majority (strictly more than 50% of measured backing) upstream freeze exposure. That is not a finding of zero exposure: collateral below the majority threshold can still sit with freezable issuers or custodians, and incomplete reserve visibility can leave the question open. Unknown or unreviewed assets, pre-launch and retired assets, and tokenized funds are excluded.`,
+    "A negative review is not a censorship-resistance guarantee. Governance upgrades, oracle dependencies and faults in the underlying protocol can still interrupt access, transfers or redemption; Pharos evaluates those separately through Safety Scores and each profile.",
+    renderTable(
+      ["Stablecoin", "Peg", "Governance", "Backing", "Freeze review", safety.snapshotDate ? `Safety Score (as of ${safety.snapshotDate})` : "Safety Score", "Reserves and custody"],
+      rows,
+    ),
+    openReviews.length > 0
+      && `Review posture: the reviews for ${openReviews.map((coin) => coin.symbol).join(", ")} keep a No verdict only because no qualifying exposure could be established; their own evidence records the exposure as low-confidence or unresolved, not as zero.`,
+    !safety.snapshotDate && "Safety Scores are withheld: the current Safety publication did not pass admission for this build.",
+    `Related: ${mdLink("FreezeWatch address checker", "/freezewatch/")} · ${mdLink("Stablecoin directory", "/stablecoins/")} · ${mdLink("Safety Scores", "/safety-scores/")}`,
     STATIC_CONTEXT_NOTE,
   ]);
 }
@@ -1158,9 +1217,11 @@ export function renderFailureScenarioDossierMarkdown(entry: ReturnType<typeof se
       `## Key figures\n\n${scenario.keyFigures.map((figure) => `- **${figure.value}**: ${cleanProse(figure.label)} (${SCENARIO_EVIDENCE_LABELS[figure.evidence]})`).join("\n")}`,
     `## The failure sequence\n\n${scenario.window ? `${scenario.window.label}: ${scenario.window.duration}. ${cleanProse(scenario.window.note)}\n\n` : ""}${scenarioSequenceMarkdown(scenario)}`,
     scenario.defenders.length > 0 &&
-      `## Who could stop it?\n\n${scenario.defenders.map((defender) => `- **${defender.name}** (${defender.verdict}): ${cleanProse(defender.why)}`).join("\n")}`,
+      `## Who could stop it?\n\n${scenario.defenders.map((defender) =>
+        `- **${defender.name}** (${DEFENDER_VERDICT_LABEL[defender.verdict]}; evidence: ${EVIDENCE_LABEL[defender.evidence]}): ${cleanProse(defender.why)}`).join("\n")}`,
     scenario.exposure.length > 0 &&
-      `## Who holds the loss?\n\n${scenario.exposure.map((item) => `- **${item.label}**: ${cleanProse(item.detail)}`).join("\n")}`,
+      `## Who holds the loss?\n\n${scenario.exposure.map((item) =>
+        `- **${item.label}** (evidence: ${EVIDENCE_LABEL[item.evidence]}): ${cleanProse(item.detail)}`).join("\n")}`,
     `## What would invalidate this scenario?\n\nStatuses are as recorded in this approved version, not live readings.\n\n${scenario.falsifiers.map((falsifier) =>
       `- ${cleanProse(falsifier.condition)} (${falsifier.effect}; status ${falsifier.status}${falsifier.checkedAtBlock != null ? `, checked at block ${falsifier.checkedAtBlock}` : ""})`).join("\n")}`,
     `## Sources\n\n${sources.join("\n")}`,

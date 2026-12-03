@@ -76,8 +76,9 @@ function buildDossierArticleJsonLd({ id, coin, scenario, reviewedAt }: Published
     image: `${SITE_ORIGIN}${getPageSocialPreview(path).url}`,
     inLanguage: "en",
     keywords: [coin.symbol, coin.name, "failure scenario", "hypothetical stress analysis"],
-    // Approval publishes the exact content; any edit needs re-approval, so the
-    // approval is the content date. The evidence pin never postdates it.
+    // Approval publishes the exact content (first on the profile's How it
+    // breaks section); any edit needs re-approval, so the approval is the
+    // content date, not the day this URL first shipped.
     datePublished: approvedAt,
     dateModified: approvedAt > pinnedAt ? approvedAt : pinnedAt,
     extra: {
@@ -379,8 +380,8 @@ function renderPublished({ entry }: Extract<DossierPage, { kind: "published" }>)
       <CiteThisPage
         title={failureScenarioDossierTitle(coin.symbol)}
         path={path}
-        date={reviewedAt}
-        dateLabel="Published"
+        date={approvedDay > pinDay ? approvedDay : pinDay}
+        dateLabel="Updated"
         urn={formatPharosUrn("page", `failure-scenario-${id}`)}
       />
     </LearnPageShell>

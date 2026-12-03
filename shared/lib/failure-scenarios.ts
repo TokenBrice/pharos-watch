@@ -168,7 +168,7 @@ export function failureScenarioDossierTitle(symbol: string): string {
 }
 
 export function failureScenarioDossierDescription(symbol: string): string {
-  return `How ${symbol} could break: an approved hypothetical failure path, step by step, with who could stop it, what would invalidate it and pinned evidence. Not a prediction.`;
+  return `How ${symbol} could break: an approved hypothetical failure path, its steps, who could stop it, what would invalidate it and pinned evidence. Not a prediction.`;
 }
 
 /** The retained notice's copy for a dossier URL whose record no longer publishes. */

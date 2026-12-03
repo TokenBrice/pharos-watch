@@ -168,7 +168,8 @@ function ContractSummary({ coin }: { coin: StablecoinMeta }) {
 /**
  * The launch timeline a freshly promoted coin keeps from its pre-launch
  * dossier, oldest first, through its post-launch retention window. Rendered
- * only inside that window; sources link where the record carries one.
+ * only inside that window; sources link where the record carries one, and each
+ * milestone keeps its reviewed description so caveats travel with the title.
  */
 function PostLaunchTimeline({ milestones }: { milestones: NonNullable<StablecoinMeta["milestones"]> }) {
   const ordered = [...milestones].sort((left, right) => dateScore(left.date) - dateScore(right.date));
@@ -189,6 +190,9 @@ function PostLaunchTimeline({ milestones }: { milestones: NonNullable<Stablecoin
             ) : (
               milestone.title
             )}
+            {milestone.description ? (
+              <span className="block text-xs text-muted-foreground">{milestone.description}</span>
+            ) : null}
           </li>
         ))}
       </ol>

@@ -65,6 +65,19 @@ export const COMPLIANCE_ROUTE_SOURCES = [
   `${SOURCE_ROOTS.domains.path}/compliance`,
   SOURCE_ROOTS.complianceRegime.path,
 ];
+/** Shared by every FreezeWatch sub-hub; each also reads its own coin's records. */
+export const FREEZEWATCH_SUBHUB_SOURCES = [
+  `${SOURCE_ROOTS.app.path}/freezewatch/[coin]/page.tsx`,
+  SOURCE_ROOTS.freezewatchSubhubs.path,
+  SOURCE_ROOTS.blacklistSpecs.path,
+];
+/** Any risk-review verdict can add or remove a freeze-free member. */
+export const FREEZE_FREE_SOURCES = [
+  `${SOURCE_ROOTS.app.path}/stablecoins/freeze-free/page.tsx`,
+  SOURCE_ROOTS.freezewatchSubhubs.path,
+  SOURCE_ROOTS.blacklistStatus.path,
+  `${SOURCE_ROOTS.domains.path}/risk-review`,
+];
 /** Evidence-row pilot comparisons render reviewed redemption-backstop terms. */
 export const COMPARISON_EVIDENCE_PILOT_SOURCES = [SOURCE_ROOTS.redemptionConfigs.path];
 export const TAXONOMY_SOURCES = [

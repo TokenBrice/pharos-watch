@@ -7,6 +7,8 @@ import {
   CHAIN_PROFILE_SOURCES,
   COMPARISON_EVIDENCE_PILOT_SOURCES,
   COMPLIANCE_ROUTE_SOURCES,
+  FREEZE_FREE_SOURCES,
+  FREEZEWATCH_SUBHUB_SOURCES,
   PEG_HUB_SOURCES,
   TAXONOMY_SOURCES,
   GIT_DATE_SCAN_PATHS,
@@ -325,6 +327,41 @@ function addComparisonDates(
   }
 }
 
+/** A coin's own file plus the reserve and risk-review sidecars its rows display. */
+function displayedCoinSources(entry: ReturnType<typeof loadPerCoinStablecoinEntries>[number]): string[] {
+  return [
+    entry.file,
+    ...(entry.sidecarFiles ?? []).filter((file) => COMPARISON_DISPLAYED_SIDECAR_PREFIXES.some((prefix) => file.startsWith(prefix))),
+  ];
+}
+
+/**
+ * FreezeWatch sub-hubs print contract addresses and custody facts from their
+ * coin's records. Freeze-free membership follows any risk-review verdict, and
+ * its rows follow each reviewed-negative coin's lifecycle, reserves and review.
+ */
+function addFreezeWatchDates(
+  dates: Record<string, string>,
+  entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
+): void {
+  const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+  const subhubShared = latestIso(...FREEZEWATCH_SUBHUB_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  // `FREEZEWATCH_SUBHUBS`, spelled out: that module reads the generated client
+  // registry, and this phase-0 generator must not depend on it.
+  for (const [coinId, slug] of [["usdt-tether", "usdt"], ["usdc-circle", "usdc"], ["paxg-paxos", "paxg"]] as const) {
+    const entry = entryById.get(coinId);
+    dates[`/freezewatch/${slug}/`] = latestIso(
+      subhubShared,
+      ...(entry ? displayedCoinSources(entry) : []).map((file) => getLastModified(join(REPO_ROOT, file))),
+    );
+  }
+  const reviewedNegative = entries.filter((entry) => entry.coin.blacklistabilityReview?.reviewedStatus === false);
+  dates["/stablecoins/freeze-free/"] = latestIso(
+    ...FREEZE_FREE_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))),
+    ...reviewedNegative.flatMap(displayedCoinSources).map((file) => getLastModified(join(REPO_ROOT, file))),
+  );
+}
+
 /** Compliance pages move with their own page source, any compliance sidecar, or the reviewed regime state. */
 function addComplianceDates(dates: Record<string, string>): void {
   const sourcesLastModified = latestIso(...COMPLIANCE_ROUTE_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
@@ -396,19 +433,7 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
 
   addFailureScenarioDossierDates(dates, scenarioDates);
 
-  const freezeSubhubTemplateDate = getLastModified(join(APP_DIR, "freezewatch/[coin]/page.tsx"));
-  const freezeSubhubDataDate = latestIso(
-    getLastModified(join(REPO_ROOT, "src/lib/freezewatch-subhubs.ts")),
-    getLastModified(join(REPO_ROOT, "shared/lib/blacklist-contract-specs.ts")),
-  );
-  for (const slug of ["usdt", "usdc", "paxg"]) {
-    dates[`/freezewatch/${slug}/`] = latestIso(freezeSubhubTemplateDate, freezeSubhubDataDate);
-  }
-  dates["/stablecoins/freeze-free/"] = latestIso(
-    getLastModified(join(APP_DIR, "stablecoins/freeze-free/page.tsx")),
-    getLastModified(join(REPO_ROOT, "src/lib/freezewatch-subhubs.ts")),
-    getLastModified(join(REPO_ROOT, "shared/lib/blacklist-status.ts")),
-  );
+  addFreezeWatchDates(dates, entries);
 
   syncGeneratedArtifacts({
     artifacts: [

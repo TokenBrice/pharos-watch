@@ -391,9 +391,9 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
     subject: glyph("lock"),
   },
   "/stablecoins/freeze-free/": {
-    label: "Freeze-free stablecoins", headline: "Reviewed without freeze controls",
-    deck: "Active stablecoins with an explicit negative freeze-control review.",
-    description: "Active stablecoins reviewed as having no identified direct, upstream, or admin freeze path; distinguished from unreviewed assets.",
+    label: "Freeze-free stablecoins", headline: "No freeze control established",
+    deck: "No direct holder freeze or >50% upstream exposure found; some reviews stay unresolved.",
+    description: "Active stablecoins with no direct holder-freeze control and no reserve-majority (>50%) upstream freeze exposure established in Pharos review. Some reviews remain unresolved; not a guarantee.",
     subject: glyph("lock"),
   },
   "/stability-index/": {
@@ -1066,13 +1066,17 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
   const dossiers = partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, new Date());
   for (const { coin, scenario, reviewedAt } of dossiers.published) add(failureScenarioCard(coin, scenario, reviewedAt));
   for (const subhub of FREEZEWATCH_SUBHUBS) {
+    const deployments = `${subhub.contracts.length} ${subhub.contracts.length === 1 ? "deployment" : "deployments"}`;
+    // Name only the event family the sub-hub scans: USDC logs have no wipe event.
+    const events = subhub.contracts.some((contract) => contract.events.includes("destroy"))
+      ? "freeze, release, or wipe" : "freeze or release";
     add(record(subhub.href, {
       label: "FreezeWatch", accent: "frost", identity: coinIdentity(subhub.coin),
-      title: mustFit(`freezewatch subhub title for ${subhub.slug}`, B.record.title, `${drawableName(subhub.symbol)} freeze tracker & lookup`),
-      dek: fit(B.record.dek, `Covered ${subhub.symbol} contracts across ${subhub.contracts.length} scanned deployments, freeze mechanism, and recorded event lookup.`),
+      title: mustFit(`freezewatch subhub title for ${subhub.slug}`, B.record.title, `${drawableName(subhub.symbol)} freeze history & address checker`),
+      dek: fit(B.record.dek, `Covered ${subhub.symbol} contracts across ${deployments}, freeze mechanism, and recorded event lookup.`),
     }, {
-      title: `${subhub.symbol} Freeze Tracker & Address Lookup`,
-      description: `Recorded freeze, release, or wipe events and scanned ${subhub.symbol} contract coverage across ${subhub.contracts.length} deployments.`,
+      title: `${subhub.symbol} Freeze History & Address Checker`,
+      description: `Recorded ${events} events and scanned ${subhub.symbol} contract coverage across ${deployments}.`,
     }));
   }
   for (const event of DEPEG_EVENT_ENTRIES) add(depegCard(event), true);

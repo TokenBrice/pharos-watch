@@ -329,7 +329,15 @@ describe("generated sitemap dates are independent of checkout time", () => {
 
     const displayed = changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, [sidecar("reserves")]), mtime: "2026-10-27T09:00:00.000Z" }));
     expect(displayed).toContain("/compare/usdt-tether-vs-usdc-circle/");
-    expect(displayed.every((route) => route === "/stablecoin/usdt-tether/" || /^\/compare\/[^/]*usdt-tether[^/]*\/$/.test(route))).toBe(true);
+    expect(displayed.every((route) => ["/stablecoin/usdt-tether/", "/freezewatch/usdt/"].includes(route) || /^\/compare\/[^/]*usdt-tether[^/]*\/$/.test(route))).toBe(true);
+  });
+
+  it("moves FreezeWatch sub-hubs for their own coin records and freeze-free for any risk review", async () => {
+    const moved = async (edited: string[]) => changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, edited), mtime: "2026-10-27T09:00:00.000Z" }));
+    const usdc = await moved(["shared/data/stablecoins/coins/usdc-circle.json"]);
+    expect(usdc).toContain("/freezewatch/usdc/");
+    expect(usdc).not.toContain("/freezewatch/usdt/");
+    expect(await moved(["shared/data/stablecoins/domains/risk-review/buck-bucket-protocol.json"])).toContain("/stablecoins/freeze-free/");
   });
 
   it("moves a dossier for its own scenario change and the hub for that coin's lifecycle edit", async () => {

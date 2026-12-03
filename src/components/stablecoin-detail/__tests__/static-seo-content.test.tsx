@@ -363,9 +363,9 @@ describe("StablecoinDetailSeoContent", () => {
     rerender(<StablecoinDetailSeoContent coin={{ ...coin, identifiers: { isin: ["FR0014015LD3"] } }} />);
     expect(screen.getByText("ISIN").nextElementSibling?.textContent).toBe("FR0014015LD3");
     expect(screen.getByText("Primary contract").nextElementSibling?.textContent).toBe(`Ethereum: ${coin.contracts![0].address}`);
-    rerender(<StablecoinDetailSeoContent coin={{ ...coin, launchDate: "2026-09-01", milestones: [{ date: "2026-08-20", type: "milestone", title: "Went live" }] }} afterDossier />);
+    rerender(<StablecoinDetailSeoContent coin={{ ...coin, launchDate: "2026-09-01", milestones: [{ date: "2026-08-20", type: "milestone", title: "Went live", description: "Not reviewed." }] }} afterDossier />);
     expect([screen.queryByText("Primary contract"), screen.getByText("Launched").nextElementSibling?.textContent]).toEqual([null, "Sep 1, 2026"]);
-    expect(container.querySelector("ol")?.textContent).toBe("Aug 20, 2026 · Went live");
+    expect(container.querySelector("ol")?.textContent).toBe("Aug 20, 2026 · Went liveNot reviewed.");
   });
 
   it.each([["examination", "Examination"], ["audit", "Audit"], ["unknown", "Independent Report"], [null, "Independent Report"]] as const)(

@@ -138,9 +138,11 @@ const coreDataLinks = [
   ["Flows", absolute("/flows/"), "Mint/burn flow dashboards."],
   ["FreezeWatch", absolute("/freezewatch/"), "Issuer freeze events and exposure."],
   ...FREEZEWATCH_SUBHUBS.map((subhub) => [
-    `${subhub.symbol} Freeze Tracker`,
+    `${subhub.symbol} Freeze History & Address Checker`,
     absolute(subhub.href),
-    `Scanned ${subhub.symbol} contracts, freeze mechanism, and recorded freeze, release, or wipe event lookup.`,
+    `Scanned ${subhub.symbol} contracts, freeze mechanism, and recorded ${
+      subhub.contracts.some((contract) => contract.events.includes("destroy")) ? "freeze, release, or wipe" : "freeze or release"
+    } event lookup.`,
   ] as const),
   ["Dependency Map", absolute("/dependency-map/"), "Inter-stablecoin dependency graph."],
   ["Coverage", absolute("/coverage/"), "What Pharos tracks and what it does not."],
@@ -271,7 +273,7 @@ const stablecoinHubLinks = [
   [
     "Freeze-free stablecoins",
     absolute("/stablecoins/freeze-free/"),
-    `${getFreezeFreeStablecoins().length} active stablecoins with an explicit reviewed-negative freeze-control assessment (distinguished from unreviewed assets).`,
+    `${getFreezeFreeStablecoins().length} active stablecoins with no direct holder-freeze control and no reserve-majority (>50%) upstream freeze exposure established in Pharos's review; some reviews remain low-confidence or unresolved, and sub-threshold exposure can exist.`,
   ],
   ...PEG_HUB_PAGES.map((page) => [page.title, absolute(page.href), page.description] as const),
   ...Object.values(STABLECOIN_TAXONOMY_HUB_ROUTES).flatMap((route) => [

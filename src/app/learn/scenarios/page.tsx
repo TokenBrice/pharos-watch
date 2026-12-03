@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-import { failureScenarioDossierPath } from "@shared/lib/failure-scenarios";
+import { failureScenarioDossierPath, failureScenarioDossierTitle } from "@shared/lib/failure-scenarios";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { JsonLdScript } from "@/components/json-ld-script";
@@ -43,17 +43,20 @@ function buildFailureScenarioListJsonLd(
       "Curated hypothetical stress analyses showing how selected stablecoins could break. Not Safety Score inputs.",
     url: `${SITE_ORIGIN}${HUB_PATH}`,
     numberOfItems: scenarios.length,
-    itemListElement: scenarios.map(({ id, scenario }, index) => {
+    itemListElement: scenarios.map(({ id, coin, scenario }, index) => {
       const url = `${SITE_ORIGIN}${failureScenarioDossierPath(id)}`;
+      // The dossier Article's own headline, so both nodes name one entity alike.
+      const headline = failureScenarioDossierTitle(coin.symbol);
       return {
         "@type": "ListItem",
         position: index + 1,
         url,
-        name: scenario.title,
+        name: headline,
         item: {
           "@type": "Article",
           "@id": `${url}#article`,
-          name: scenario.title,
+          name: headline,
+          headline,
           description: scenario.thesis,
           url,
         },

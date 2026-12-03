@@ -131,6 +131,16 @@ describe("stablecoin markdown", () => {
     expect(md).not.toContain("## Public snapshots");
   });
 
+  it("keeps the HTML launch fact and captioned timeline only inside the retention window", () => {
+    const milestones = [{ date: "2026-09-01", type: "audit" as const, title: "Audited", description: "Not reviewed by Pharos." }];
+    const render = (launchDate: string) => {
+      vi.spyOn(TRACKED_META_BY_ID, "get").mockReturnValue({ ...coin({ id: "launch-fixture" }), launchDate, milestones });
+      return renderStablecoinDetail("launch-fixture", {}, MARKDOWN_FIXTURE_RELEASE);
+    };
+    expect(render("2026-10-01")).toContain("**Launched:** Oct 1, 2026\n\n## Launch timeline\n\n- Sep 1, 2026: Audited. Not reviewed by Pharos.");
+    expect(render("2026-01-01")).not.toMatch(/Launched|Launch timeline/);
+  });
+
   it.each(["unrated", "mixed", "supply-only"])("withholds %s claims with an unavailable input", (kind) => {
     const id = "usdt-tether";
     const summary = kind === "unrated" ? claimedSummary : {
@@ -379,6 +389,11 @@ describe("stablecoin markdown", () => {
     expect(body).toMatch(/^---\ntitle: "How Could .+ Break\?[^]+## Sources[^]+#how-it-breaks/);
     expect(body).toContain(`${path.split("/")[3]}/#how-it-breaks`);
     expect([body.includes("robots:"), renderWithdrawnFailureScenarioMarkdown(coin({ id: "x" })).includes('robots: "noindex, follow"')]).toEqual([false, true]);
+    // Defender and exposure rows keep the HTML evidence qualifier.
+    const rows = [...iterateExportedFamilyRoutes()].filter((r) => r.path.startsWith("/learn/scenarios/"))
+      .flatMap((r) => ["## Who could stop it?", "## Who holds the loss?"].flatMap((h) => markdownSection(r.body, h).split("\n").filter((l) => l.startsWith("- "))));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((l) => !/\bevidence: (?:Verified onchain|Documented|Inferred|Unverified)\): /.test(l))).toEqual([]);
   });
 
   it("iterates unique routes with matching profiles for a small registry", () => {
