@@ -1079,6 +1079,8 @@ export function buildSeoPageRecord(
     visibleMainH1Count: VISIBLE_MAIN_H1_ROUTE_PATTERN.test(route) ? countVisibleMainTags(html, "h1") : null,
     hasFatalCsrBailout: hasFatalCsrBailoutMarker(html),
     hrefs: getAnchorHrefs(html),
+    // Public dataset mirrors resolve to these API reference anchors.
+    datasetAnchorIds: route === "/api/reference/" ? [...html.matchAll(/\bid="(dataset-[a-z0-9-]+)"/g)].map((match) => match[1]) : [],
     structuredData,
     structuredDataNodes,
     structuredDataErrors,
@@ -2251,6 +2253,7 @@ export function collectSeoStaticCheckResult({
 
   if (enforceStructuredDataMatrix) {
     validateStructuredDataRouteMatrix(pageRecords, errors, structuredDataRouteMatrix);
+    const apiReferenceAnchorIds = new Set(pageRecords.find((record) => record.route === "/api/reference/")?.datasetAnchorIds ?? []);
     for (const record of pageRecords) {
       if (/^\/learn\/mechanisms\/[^/]+\/$/.test(record.route)) {
         const termIds = new Set(
@@ -2283,11 +2286,16 @@ export function collectSeoStaticCheckResult({
           }
         }
       }
-      if (record.route === "/datasets/") {
-        for (const dataset of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Dataset"))) {
-          if (typeof dataset.url !== "string" || !dataset.url.startsWith("https://pharos.watch/api/reference/#dataset-")) {
-            errors.push(`/datasets/: Dataset url must point to /api/reference/#dataset-<slug> (got ${String(dataset.url ?? "")})`);
-          }
+      // Public dataset mirrors (`/datasets/<slug>/#dataset`) have no /datasets/
+      // page: each must resolve to its rendered /api/reference/ anchor.
+      for (const dataset of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Dataset"))) {
+        const slug = /^https:\/\/pharos\.watch\/datasets\/([a-z0-9-]+)\/#dataset$/.exec(String(dataset["@id"] ?? ""))?.[1];
+        if (!slug) continue;
+        if (dataset.url !== `https://pharos.watch/api/reference/#dataset-${slug}`) {
+          errors.push(`${record.route}: ${slug} mirror Dataset url must be https://pharos.watch/api/reference/#dataset-${slug} (got ${String(dataset.url ?? "")})`);
+        }
+        if (!apiReferenceAnchorIds.has(`dataset-${slug}`)) {
+          errors.push(`${record.route}: ${slug} mirror Dataset anchor id="dataset-${slug}" is missing from /api/reference/`);
         }
       }
     }

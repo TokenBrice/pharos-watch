@@ -442,6 +442,14 @@ describe("check-seo-static", () => {
     const result = collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [{ label: "API page", route: "/api/", nodes: [{ type: "DataCatalog", requiredPaths: ["name", "url", "dataset.0.@id"] }] }] });
     expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining("/api/: API page DataCatalog structured data missing dataset.0.@id")]));
   });
+
+  it("checks dataset mirror anchors", async () => {
+    const root = await makeOutDir();
+    await writeBaselinePages(root, [], { "/": { extraHead: jsonLdScript({ "@type": "Dataset", "@id": "https://pharos.watch/datasets/a/#dataset", url: "/x" }) } });
+    await writePage(root, "/api/reference/", { extraMain: '<p id="dataset-b">' });
+    expect(collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [] }).errors.join("\n"))
+      .toMatch(/a mirror Dataset url must be \S+#dataset-a \(got \/x\)\n.*anchor id="dataset-a" is missing/);
+  });
 });
 
 const USDC = TRACKED_META_BY_ID.get("usdc-circle")!;
