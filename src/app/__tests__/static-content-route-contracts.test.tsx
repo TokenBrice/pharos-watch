@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { BLOG_POSTS } from "@/data/blog";
 import { CASE_STUDY_LIST } from "@/lib/case-studies";
-import { DIGEST_BY_DATE, DIGEST_ENTRIES } from "@/lib/digest-registry";
+import { DIGEST_BY_DATE, DIGEST_ENTRIES, isStaticDigestEdition } from "@/lib/digest-registry";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
@@ -64,7 +64,9 @@ describe("static content route adapters", () => {
   it("emits the exact registered static-param sets", () => {
     expect(blogRoute.generateStaticParams()).toEqual(BLOG_POSTS.map(({ slug }) => ({ slug })));
     expect(docsRoute.generateStaticParams()).toEqual(PUBLIC_DOCS.map(({ slug }) => ({ slug })));
-    expect(digestRoute.generateStaticParams()).toEqual(DIGEST_ENTRIES.map(({ date }) => ({ date })));
+    expect(digestRoute.generateStaticParams()).toEqual(
+      DIGEST_ENTRIES.filter(({ date }) => isStaticDigestEdition(date)).map(({ date }) => ({ date })),
+    );
     expect(caseStudyRoute.generateStaticParams()).toEqual(CASE_STUDY_LIST.map(({ slug }) => ({ slug })));
     expect(mechanismRoute.generateStaticParams()).toEqual(
       MECHANISM_ARCHETYPE_VALUES.map((archetype) => ({ archetype })),
