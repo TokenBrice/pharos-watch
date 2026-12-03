@@ -415,7 +415,8 @@ export async function evaluateAccessGate(
     if (limited) return gateResult("public-api", limited);
   }
 
-  if (request.method === "GET" && url.hostname === API_HOSTNAME && url.pathname.startsWith("/api/og/")) {
+  if ((request.method === "GET" || request.method === "HEAD")
+    && url.hostname === API_HOSTNAME && url.pathname.startsWith("/api/og/")) {
     const limited = await limitAnonymousOgImageRead(request, env);
     if (limited) return gateResult("public-api", limited);
   }

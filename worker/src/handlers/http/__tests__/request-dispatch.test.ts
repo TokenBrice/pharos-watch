@@ -467,7 +467,9 @@ describe("handleHttpRequestImpl", () => {
   it.each([
     ["https://api.pharos.watch/", "POST"],
     ["https://site-api.pharos.watch/", "GET"],
-    ["https://api.pharos.watch/robots.txt", "GET"],
+    ["https://api.pharos.watch/robots.txt", "POST"],
+    ["https://site-api.pharos.watch/robots.txt", "GET"],
+    ["https://pharos.watch/robots.txt", "GET"],
   ])("keeps the 404 for %s %s", async (url, method) => {
     mocks.resolveRoute.mockReturnValue(null);
 
@@ -475,6 +477,15 @@ describe("handleHttpRequestImpl", () => {
 
     expect(response.status).toBe(404);
     expect(mocks.notFoundResponse).toHaveBeenCalledOnce();
+  });
+
+  it.each(["GET", "HEAD"])("serves robots.txt on the public API host via %s", async (method) => {
+    mocks.resolveRoute.mockReturnValue(null);
+    const request = new Request("https://api.pharos.watch/robots.txt", { method });
+    const response = await handleHttpRequestImpl(request, makeEnv(), makeCtx());
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("text/plain; charset=utf-8");
+    expect(await response.text()).toBe(method === "GET" ? "User-agent: *\nDisallow: /\n" : "");
   });
 
   it("answers the retired report-cards path with a 410 migration disposition after the gate admits it", async () => {

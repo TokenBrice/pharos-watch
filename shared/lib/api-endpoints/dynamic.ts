@@ -122,7 +122,7 @@ export const DYNAMIC_ENDPOINT_DESCRIPTORS = [
   {
     key: "og-image",
     pattern: /^\/api\/og\//,
-    methods: ["GET"],
+    methods: ["GET", "HEAD"],
     publicApiAccess: "exempt",
     siteDataAccess: "denied",
     adminRequired: false,

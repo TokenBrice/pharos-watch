@@ -22,6 +22,7 @@ import { handleStatus } from "../api/status";
 import type * as StatusModule from "../api/status";
 import { handleStablecoins } from "../api/cache-handlers";
 import type * as CacheHandlersModule from "../api/cache-handlers";
+import { handleScorecardOg } from "../api/og-scorecard";
 
 function validApiKeyRow() {
   return makeAuthenticatedApiKeyRow({
@@ -52,6 +53,7 @@ vi.mock("../api/cache-handlers", async (importOriginal) => {
   const original = await importOriginal<typeof CacheHandlersModule>();
   return { ...original, handleStablecoins: vi.fn(original.handleStablecoins) };
 });
+vi.mock("../api/og-scorecard", () => ({ handleScorecardOg: vi.fn() }));
 
 const VALID_KEY_PEPPER = "test-pepper";
 const VALID_KEY_PREFIX = "0123456789abcdef";
@@ -102,7 +104,7 @@ function makeEnv(overrides: TestEnvOverrides = {}): TestEnv {
 
 describe("worker.fetch", () => {
   const cacheMatch = vi.fn();
-  const cachePut = vi.fn(async () => undefined);
+  const cachePut = vi.fn<Cache["put"]>(async () => undefined);
 
   afterEach(() => {
     vi.useRealTimers();
@@ -982,21 +984,57 @@ describe("worker.fetch", () => {
     expect(res.status).not.toBe(401);
   });
 
-  it("does not require a key on exempt OG image routes", async () => {
-    // GET /api/og/* is dynamic and exempt; a retired family answers its frozen
-    // 301 (an unknown id gets the home image), never 401.
+  it.each([
+    ["GET", "stablecoin/usdc-usd-coin", 301],
+    ["HEAD", "stablecoin/usdc-usd-coin", 301],
+    ["HEAD", "v2/dossier/not-a-coin", 302],
+    ["HEAD", "unknown", 404],
+  ])("serves keyless %s /api/og/%s with %i", async (method, suffix, status) => {
     const env = makeEnv();
     const { ctx, waits } = makeExecutionContext();
 
     const res = await worker.fetch(
-      new Request("https://api.pharos.watch/api/og/stablecoin/usdc-usd-coin"),
+      new Request(`https://api.pharos.watch/api/og/${suffix}`, { method }),
       env,
       ctx,
     );
     await Promise.all(waits);
 
-    expect(res.status).toBe(301);
-    expect(res.headers.get("Location")).toBe("https://pharos.watch/og/v2/image-5e2cce2c03a2b73b30d7389d55ebdee8d285e9f7819767f5778f42c51cff7e25.png");
+    expect(res.status).toBe(status);
+    expect(res.body).toBeNull();
+    expect(res.headers.get("Location")).toBe(status === 404 ? null :
+      "https://pharos.watch/og/v2/image-5e2cce2c03a2b73b30d7389d55ebdee8d285e9f7819767f5778f42c51cff7e25.png");
+  });
+
+  it("keeps OG GET bytes after a cold HEAD and reuses the GET entry on warm HEAD", async () => {
+    const limit = vi.fn().mockResolvedValue({ success: true });
+    const env = makeEnv({ OG_IMAGE_RATE_LIMIT: { limit } });
+    const { ctx } = makeExecutionContext();
+    const url = "https://api.pharos.watch/api/og/v2/dossier/usdc-circle";
+    const read = (method: string) => worker.fetch(new Request(`${url}?ignored=1`, {
+      method, headers: { "CF-Connecting-IP": "192.0.2.7" },
+    }), env, ctx);
+    const render = vi.mocked(handleScorecardOg).mockImplementation(async () => new Response("PNG", {
+      headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=60" },
+    }));
+    render.mockClear();
+    const cold = await read("HEAD");
+    expect([cold.status, cold.headers.get("Content-Type"), cold.body]).toEqual([200, "image/png", null]);
+    expect(cachePut).not.toHaveBeenCalled();
+    const get = await read("GET");
+    expect(await get.text()).toBe("PNG");
+    expect(cachePut).toHaveBeenCalledOnce();
+    cacheMatch.mockResolvedValueOnce(cachePut.mock.calls[0][1]);
+    const warm = await read("HEAD");
+    expect([warm.status, warm.body, warm.headers.get("ETag")]).toEqual([200, null, get.headers.get("ETag")]);
+    expect(render).toHaveBeenCalledTimes(2);
+    expect(cacheMatch.mock.calls.map(([key]) => [key.method, key.url])).toEqual(Array(3).fill(["GET", url]));
+    expect(cachePut).toHaveBeenCalledOnce();
+
+    limit.mockResolvedValueOnce({ success: false });
+    const throttled = await read("HEAD");
+    expect([throttled.status, throttled.body, throttled.headers.get("Retry-After")]).toEqual([429, null, "60"]);
+    expect(cacheMatch).toHaveBeenCalledTimes(3);
   });
 
   it("does not require a key on exempt feedback submissions", async () => {
