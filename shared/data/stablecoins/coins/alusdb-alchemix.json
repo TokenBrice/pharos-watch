@@ -49,5 +49,86 @@
   "collateralQuality": "exotic",
   "custodyModel": "mixed",
   "governanceQuality": "multisig",
+  "liveReservesConfig": {
+    "version": 1,
+    "adapter": "alchemix-myt",
+    "semantics": "collateral-mix",
+    "breakerScope": "alusdb-alchemix",
+    "display": {
+      "url": "https://docs.alchemix.fi/dev/contracts/base",
+      "label": "Alchemix V3 MYT vault strategy assets (on-chain)"
+    },
+    "inputs": {
+      "primary": {
+        "kind": "onchain-evm",
+        "chain": "base",
+        "rpcMode": "public-rpc"
+      }
+    },
+    "params": {
+      "deployments": [
+        {
+          "chain": "base",
+          "alchemistAddress": "0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a",
+          "vaultAddress": "0xb8befe5a6941ca4022a52042075ff269c3c67467",
+          "transmuterAddress": "0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba",
+          "assetAddress": "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913",
+          "assetDecimals": 6,
+          "rpcUrl": "https://mainnet.base.org",
+          "fallbackRpcUrl": "https://base-rpc.publicnode.com",
+          "idle": {
+            "name": "Idle USDC (Base MYT)",
+            "risk": "low",
+            "coinId": "usdc-circle",
+            "depType": "collateral"
+          },
+          "strategies": [
+            {
+              "address": "0xaeea02683f652dd1fb4846be71fb8cf26f3393d4",
+              "targetGetter": "vault()",
+              "targetAddress": "0xbeeff7ae5e00aae3db302e4b0d8c883810a58100",
+              "name": "USDC-denominated Steakhouse High Yield Morpho lending claim (Base MYT)",
+              "risk": "high"
+            },
+            {
+              "address": "0x6733aa6b2a622e43e8ff61945e8fbe5f1b6b00fd",
+              "targetGetter": "vault()",
+              "targetAddress": "0x1deefabee758aabdc29a542b24ca3b75afd56765",
+              "name": "USDC-denominated Gauntlet Frontier Morpho lending claim (Base MYT)",
+              "risk": "high"
+            },
+            {
+              "address": "0xf62416f76e4b7d6110f5a8712dd6f5b9d89547dc",
+              "targetGetter": "vault()",
+              "targetAddress": "0x392b3ccf36c8adb8094f45573346b457414cd752",
+              "name": "USDC-denominated KPK Yield Morpho lending claim (Base MYT)",
+              "risk": "high",
+              "coinId": "kpkusdcyield-kpk",
+              "depType": "collateral"
+            },
+            {
+              "address": "0x81050315679972c403327a562ddd33be2346a656",
+              "targetGetter": "vault()",
+              "targetAddress": "0xe7d0dbe3493830e2ab62619211a2bff0fc60db42",
+              "name": "USDC-denominated Yearn OG Morpho lending claim (Base MYT)",
+              "risk": "high"
+            },
+            {
+              "address": "0x4e7fb7bad62d105ee2c4856d45f8fbfadeefa896",
+              "targetGetter": "vault()",
+              "targetAddress": "0xf42f5795d9ac7e9d757db633d693cd548cfd9169",
+              "name": "Fluid fUSDC lending position (Base MYT)",
+              "risk": "medium",
+              "coinId": "usdc-circle",
+              "depType": "collateral"
+            }
+          ]
+        }
+      ],
+      "sourceUrls": [
+        "https://docs.alchemix.fi/dev/contracts/base"
+      ]
+    }
+  },
   "launchDate": "2026-09-18"
 }

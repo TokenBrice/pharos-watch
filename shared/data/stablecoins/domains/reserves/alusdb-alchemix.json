@@ -2,6 +2,7 @@
   "id": "alusdb-alchemix",
   "reserves": [
     {
+      "sourceKey": "alchemix-myt:base:0xaeea02683f652dd1fb4846be71fb8cf26f3393d4",
       "name": "USDC-denominated Steakhouse High Yield Morpho lending claim (Base MYT)",
       "pct": 45.367029,
       "risk": "high",
@@ -20,6 +21,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:base:0x6733aa6b2a622e43e8ff61945e8fbe5f1b6b00fd",
       "name": "USDC-denominated Gauntlet Frontier Morpho lending claim (Base MYT)",
       "pct": 24.057251,
       "risk": "high",
@@ -38,6 +40,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:base:0xf62416f76e4b7d6110f5a8712dd6f5b9d89547dc",
       "name": "USDC-denominated KPK Yield Morpho lending claim (Base MYT)",
       "pct": 23.765757,
       "risk": "high",
@@ -56,6 +59,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:base:0x81050315679972c403327a562ddd33be2346a656",
       "name": "USDC-denominated Yearn OG Morpho lending claim (Base MYT)",
       "pct": 6.804209,
       "risk": "high",
@@ -74,6 +78,7 @@
       "liquidityHorizon": "unknown"
     },
     {
+      "sourceKey": "alchemix-myt:base:0x4e7fb7bad62d105ee2c4856d45f8fbfadeefa896",
       "name": "Fluid fUSDC lending position (Base MYT)",
       "pct": 0.005754,
       "risk": "medium",
