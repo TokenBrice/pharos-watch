@@ -30,6 +30,26 @@ const CHILD_JOBS = [
   "sync-kinesis-supply",
 ] as const;
 
+function seedFinishedSlot(
+  sqlite: DatabaseSync, slotStartedAt: number, owner: string, status: string | null, finishedAt: number,
+) {
+  sqlite.prepare(`INSERT INTO cron_slot_executions
+    (slot_key, slot_started_at, state, result_status, execution_owner, execution_generation, started_at, finished_at, updated_at)
+    VALUES ('fourHourlyReserveSync', ?, 'finished', ?, ?, 1, ?, ?, ?)`)
+    .run(slotStartedAt, status, owner, slotStartedAt, finishedAt, finishedAt);
+}
+
+function completeCohort(sqlite: DatabaseSync, slotStartedAt: number, completedAt: number) {
+  sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = ?,
+    next_item_key = NULL, items_done = items_total WHERE slot_started_at = ?`).run(completedAt, slotStartedAt);
+}
+
+function seedPendingAttempt(sqlite: DatabaseSync, attemptId: string) {
+  sqlite.prepare(`INSERT INTO reserve_sync_state
+    (stablecoin_id, adapter_key, breaker_key, last_status, last_attempt_id, pending_attempt_id)
+    VALUES ('coin-a', 'm0', 'live-reserves:m0', 'skipped', ?, ?)`).run(attemptId, attemptId);
+}
+
 function createHarness() {
   const fixture = createLatestSchemaSqlite();
   fixture.sqlite.prepare(`INSERT INTO cron_slot_executions
@@ -358,16 +378,12 @@ describe("scheduled recovery checkpoint", () => {
     await markLiveReserveCheckpointItemStarted(db, old, {
       itemKey: "coin-a", domainAttemptId: "old-attempt", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
     });
-    sqlite.prepare(`INSERT INTO reserve_sync_state
-      (stablecoin_id, adapter_key, breaker_key, last_status, last_attempt_id, pending_attempt_id)
-      VALUES ('coin-a', 'm0', 'live-reserves:m0', 'skipped', 'old-attempt', 'old-attempt')`).run();
+    seedPendingAttempt(sqlite, "old-attempt");
     expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
     await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "new", nowSec: 2000 });
     sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = 2100,
       next_item_key = NULL WHERE slot_started_at = 2000`).run();
-    sqlite.prepare(`INSERT INTO cron_slot_executions
-      (slot_key, slot_started_at, state, result_status, execution_owner, execution_generation, started_at, finished_at, updated_at)
-      VALUES ('fourHourlyReserveSync', 2000, 'finished', 'ok', 'new', 1, 2000, 2100, 2100)`).run();
+    seedFinishedSlot(sqlite, 2000, "new", "ok", 2100);
     expect(await retireSupersededLiveReserveCheckpoints(db, 3000)).toBe(0);
     sqlite.prepare("UPDATE worker_scheduled_checkpoints SET items_done = items_total WHERE slot_started_at = 2000").run();
     sqlite.prepare(`INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at)
@@ -408,8 +424,7 @@ describe("scheduled recovery checkpoint", () => {
         .run(state, slotStartedAt);
     }
     await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "new", nowSec: 2000 });
-    sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = 2100,
-      next_item_key = NULL, items_done = items_total WHERE slot_started_at = 2000`).run();
+    completeCohort(sqlite, 2000, 2100);
     sqlite.prepare(`INSERT INTO cron_slot_executions
       (slot_key, slot_started_at, state, result_status, execution_owner, execution_generation, started_at, updated_at)
       VALUES ('fourHourlyReserveSync', 2000, 'running', NULL, 'new', 1, 2000, 2100)`).run();
@@ -442,12 +457,8 @@ describe("scheduled recovery checkpoint", () => {
     }
     for (const slotStartedAt of [3000, 4000]) {
       await seedCheckpointFrontier(db, { slotStartedAt, invocationId: `new-${slotStartedAt}`, nowSec: slotStartedAt });
-      sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = ?,
-        next_item_key = NULL, items_done = items_total WHERE slot_started_at = ?`).run(slotStartedAt + 100, slotStartedAt);
-      sqlite.prepare(`INSERT INTO cron_slot_executions
-        (slot_key, slot_started_at, state, result_status, execution_owner, execution_generation, started_at, finished_at, updated_at)
-        VALUES ('fourHourlyReserveSync', ?, 'finished', 'degraded', 'producer', 1, ?, ?, ?)`)
-        .run(slotStartedAt, slotStartedAt, slotStartedAt + 100, slotStartedAt + 100);
+      completeCohort(sqlite, slotStartedAt, slotStartedAt + 100);
+      seedFinishedSlot(sqlite, slotStartedAt, "producer", "degraded", slotStartedAt + 100);
     }
     sqlite.prepare(`INSERT INTO worker_scheduled_checkpoints
       (schedule_key, slot_started_at, job, attempt_no, execution_generation, invocation_id, queue_hash,
@@ -475,12 +486,9 @@ describe("scheduled recovery checkpoint", () => {
     await markLiveReserveCheckpointItemStarted(db, old, {
       itemKey: "coin-a", domainAttemptId: "pending", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
     });
-    sqlite.prepare(`INSERT INTO reserve_sync_state
-      (stablecoin_id, adapter_key, breaker_key, last_status, last_attempt_id, pending_attempt_id)
-      VALUES ('coin-a', 'm0', 'live-reserves:m0', 'skipped', 'pending', 'pending')`).run();
+    seedPendingAttempt(sqlite, "pending");
     await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "superseder", nowSec: 2000 });
-    sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = 2100,
-      next_item_key = NULL, items_done = items_total WHERE slot_started_at = 2000`).run();
+    completeCohort(sqlite, 2000, 2100);
     sqlite.prepare(`INSERT INTO cron_slot_executions
       (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, finished_at, updated_at)
       VALUES ('fourHourlyReserveSync', 2000, 'finished', 'producer', 1, 2000, 2100, 2100)`).run();
@@ -503,15 +511,10 @@ describe("scheduled recovery checkpoint", () => {
       await markLiveReserveCheckpointItemStarted(db, old, {
         itemKey: "coin-a", domainAttemptId: "old-attempt", itemsDone: 0, itemsTotal: old.itemsTotal, nowSec: 1000,
       });
-      sqlite.prepare(`INSERT INTO reserve_sync_state
-        (stablecoin_id, adapter_key, breaker_key, last_status, last_attempt_id, pending_attempt_id)
-        VALUES ('coin-a', 'm0', 'live-reserves:m0', 'skipped', 'new-attempt', 'new-attempt')`).run();
+      seedPendingAttempt(sqlite, "new-attempt");
       await seedCheckpointFrontier(db, { slotStartedAt: 2000, invocationId: "superseder", nowSec: 2000 });
-      sqlite.prepare(`UPDATE worker_scheduled_checkpoints SET state = 'completed', completed_at = 2100,
-        next_item_key = NULL, items_done = items_total WHERE slot_started_at = 2000`).run();
-      if (boundary !== "operator-without-slot") sqlite.prepare(`INSERT INTO cron_slot_executions
-        (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, finished_at, updated_at)
-        VALUES ('fourHourlyReserveSync', 2000, 'finished', 'producer', 1, 2000, 2100, 2100)`).run();
+      completeCohort(sqlite, 2000, 2100);
+      if (boundary !== "operator-without-slot") seedFinishedSlot(sqlite, 2000, "producer", null, 2100);
       if (boundary === "wrong-hash") sqlite.prepare("UPDATE worker_scheduled_checkpoints SET queue_hash = 'other-obsolete' WHERE slot_started_at = 2000").run();
       if (boundary === "incomplete") sqlite.prepare("UPDATE worker_scheduled_checkpoints SET items_done = items_total - 1 WHERE slot_started_at = 2000").run();
       if (boundary === "active-heartbeat") sqlite.prepare(`INSERT INTO cron_slot_executions
@@ -868,12 +871,7 @@ describe("scheduled recovery checkpoint", () => {
       "completed",
       1_806,
     );
-    sqlite.prepare(
-      `INSERT INTO cron_slot_executions (
-         slot_key, slot_started_at, state, result_status, execution_owner,
-         execution_generation, started_at, finished_at, updated_at
-       ) VALUES ('fourHourlyReserveSync', 1800, 'finished', 'degraded', 'slot-owner-1', 1, 1800, 1810, 1810)`,
-    ).run();
+    seedFinishedSlot(sqlite, 1800, "slot-owner-1", "degraded", 1810);
     sqlite.prepare(
       "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata, slot_started_at) VALUES (?, ?, 0, 'degraded', ?, ?)",
     ).run(
@@ -1002,12 +1000,7 @@ describe("scheduled recovery checkpoint", () => {
       itemsTotal: 276,
       nowSec: 4_001,
     });
-    sqlite.prepare(
-      `INSERT INTO cron_slot_executions (
-         slot_key, slot_started_at, state, result_status, execution_owner,
-         execution_generation, started_at, finished_at, updated_at
-       ) VALUES ('fourHourlyReserveSync', 4000, 'finished', 'error', 'slot-owner-1', 1, 4000, 4010, 4010)`,
-    ).run();
+    seedFinishedSlot(sqlite, 4000, "slot-owner-1", "error", 4010);
     sqlite.prepare(
       `INSERT INTO cron_run_progress (job, started_at, updated_at, stage, lease_owner, slot_started_at)
        VALUES ('sync-live-reserves', 4000, 4010, 'syncing', 'child-owner', 4000)`,
@@ -1045,12 +1038,7 @@ describe("scheduled recovery checkpoint", () => {
         itemsTotal: 100,
         nowSec: 5_001 + index,
       });
-      sqlite.prepare(
-        `INSERT INTO cron_slot_executions (
-           slot_key, slot_started_at, state, result_status, execution_owner,
-           execution_generation, started_at, finished_at, updated_at
-         ) VALUES ('fourHourlyReserveSync', ?, 'finished', 'error', ?, 1, ?, ?, ?)`,
-      ).run(slotStartedAt, `old-owner-${index}`, slotStartedAt, 5_100 + index, 5_100 + index);
+      seedFinishedSlot(sqlite, slotStartedAt, `old-owner-${index}`, "error", 5_100 + index);
     }
     await seedCheckpointFrontier(db, {
       slotStartedAt: 6_000,
@@ -1060,12 +1048,7 @@ describe("scheduled recovery checkpoint", () => {
       itemsTotal: 100,
       nowSec: 6_001,
     });
-    sqlite.prepare(
-      `INSERT INTO cron_slot_executions (
-         slot_key, slot_started_at, state, result_status, execution_owner,
-         execution_generation, started_at, finished_at, updated_at
-       ) VALUES ('fourHourlyReserveSync', 6000, 'finished', 'error', 'current-owner', 1, 6000, 6010, 6010)`,
-    ).run();
+    seedFinishedSlot(sqlite, 6000, "current-owner", "error", 6010);
 
     const prepared = await prepareEligibleLiveReserveCheckpointRecoveries(db, {
       staleAfterSec: 120,

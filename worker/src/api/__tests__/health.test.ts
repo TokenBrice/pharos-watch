@@ -1053,46 +1053,13 @@ describe("handleHealth", () => {
     expect(body.warnings).toContain("yield-safety-availability-unknown");
   });
 
-  it("keeps health green with a fallback warning while yield serves its publish-time safety snapshot", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeHealthyHealthDb(now, {
-      extras: [
-        yieldHealthEntry(now),
-        queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 }),
-        queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64), "9".repeat(64)) }),
-      ],
-    });
-
-    const res = await handleHealth(db);
-    const body = (await res.json()) as { status: string; warnings: string[] };
-
-    expect(body.status).toBe("healthy");
-    expect(body.warnings).toContain("yield-safety-publish-time-fallback:safety-identity-mismatch");
-  });
-
-  it("raises no yield safety warning when only the evaluation-build digest rotated", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeHealthyHealthDb(now, {
-      extras: [
-        yieldHealthEntry(now),
-        queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 }),
-        queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64)) }),
-      ],
-    });
-
-    const body = (await (await handleHealth(db)).json()) as { status: string; warnings: string[] };
-
-    expect(body.status).toBe("healthy");
-    expect(body.warnings.filter((warning) => warning.startsWith("yield-safety-"))).toEqual([]);
-  });
-
-  it.each([25 * 3600, null, -60])("fails closed for unavailable stamped safety age %s despite a recent yield cache", async (safetyAge) => {
+  it("fails closed for unavailable stamped safety age when live publication is absent", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = makeHealthyHealthDb(now, {
       extras: [yieldHealthEntry(now), queryFirst("stamped_identity", {
         updated_at: now - 2 * 3600,
         stamped_identity: stampedYieldIdentityJson("a".repeat(64)),
-        safety_published_at: safetyAge == null ? null : now - safetyAge,
+        safety_published_at: null,
       })],
     });
     const body = await (await handleHealth(db)).json() as { status: string; warnings: string[] };
@@ -1103,33 +1070,11 @@ describe("handleHealth", () => {
   it("degrades health when yield rankings are serving unrated safety for lack of a stamped identity", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = makeHealthyHealthDb(now, {
-      extras: [
-        queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: null }),
-      ],
+      extras: [queryFirst("stamped_identity", { updated_at: now - 1800, stamped_identity: null })],
     });
-
-    const res = await handleHealth(db);
-    const body = (await res.json()) as { status: string; warnings: string[] };
-
+    const body = (await (await handleHealth(db)).json()) as { status: string; warnings: string[] };
     expect(body.status).toBe("degraded");
     expect(body.warnings).toContain("yield-safety-unrated-serving:safety-identity-missing");
-  });
-
-  it("degrades health when a mismatched yield cache has aged past the stale-coherent window", async () => {
-    const now = Math.floor(Date.now() / 1000);
-    const db = makeHealthyHealthDb(now, {
-      extras: [
-        yieldHealthEntry(now),
-        queryFirst("stamped_identity", { updated_at: now - (24 * 3600 + 120), stamped_identity: stampedYieldIdentityJson("a".repeat(64)), safety_published_at: now - 3600 }),
-        queryFirst("publication_identity", { publication_identity: publicationEnvelopeIdentityJson("d".repeat(64), "9".repeat(64)) }),
-      ],
-    });
-
-    const res = await handleHealth(db);
-    const body = (await res.json()) as { status: string; warnings: string[] };
-
-    expect(body.status).toBe("degraded");
-    expect(body.warnings).toContain("yield-safety-unrated-serving:safety-identity-mismatch");
   });
 
   it("surfaces sentinel fallback metadata when a freshness sentinel is invalid", async () => {

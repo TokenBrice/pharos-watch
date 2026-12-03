@@ -10,7 +10,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { DATA_SURFACE_DESCRIPTORS } from "@shared/lib/data-surface-descriptors";
 import { CRON_RUNS_RETENTION_SEC } from "@shared/lib/retention-policy";
 import { runSafetyScoreCaptureArchiveCli } from "../export-safety-score-capture-archive";
-import { parseReportCardsAcceptedCacheExport, runReportCardsFixedInputCaptureCli } from "../capture-report-cards-fixed-input";
+import { runReportCardsFixedInputCaptureCli } from "../capture-report-cards-fixed-input";
 import { decodeArchiveExport, parseArchiveBoundary, resolveArchiveBoundary, type SafetyScoreCaptureArchiveIndex } from "../lib/safety-score-capture-archive";
 import { makeV9FixedInput, v9TestClockSec } from "../../src/test-helpers/v9-fixed-input";
 import { makeWorkerSafetyScoreV9Publication } from "../../src/test-helpers/report-cards-v9";
@@ -114,9 +114,6 @@ describe("Safety Score capture archive export", () => {
       const raw = JSON.parse(readFileSync(output, "utf8"));
       expect(raw[0].results).toHaveLength(2);
       expect(raw[0].results.map((row: { value: string }) => row.value)).toEqual([fixture.object.base.value, fixture.object.delta.value]);
-      const parsed = await parseReportCardsAcceptedCacheExport(raw);
-      expect(parsed.publicationGenerationId).toBe(fixture.row.generation_id);
-      expect(parsed.fixedInput.baseInputGenerationId).toBe(fixture.base.baseInputGenerationId);
       await runReportCardsFixedInputCaptureCli(["--accepted-cache-export", output, "--output", capture]);
       expect(JSON.parse(readFileSync(capture, "utf8"))).toMatchObject({ kind: "safety-score-v9-accepted-publication-capture", publicationGenerationId: fixture.row.generation_id,
         fixedInput: { baseInputGenerationId: fixture.base.baseInputGenerationId, clockSec: CLOCK }, transferMaterialityGeneration: null });
@@ -156,16 +153,19 @@ describe("Safety Score capture archive export", () => {
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 
-  it("rejects a checksum mismatch without writing either output", async () => {
+  it.each(["sha256-mismatch", "capture-archive-object-key-mismatch"])("rejects %s without writing either output", async reason => {
     const fixture = await archiveFixture();
-    const dir = mkdtempSync(resolve(tmpdir(), "pharos-archive-bad-sha-"));
+    const row = reason === "sha256-mismatch" ? fixture.row : { ...fixture.row, r2_key: "../outside.json" };
+    const getObject = vi.fn(async () => Buffer.concat([fixture.bytes, Buffer.from(" ")]));
+    const dir = mkdtempSync(resolve(tmpdir(), "pharos-archive-rejected-"));
     try {
       const output = resolve(dir, "raw.json"), cards = resolve(dir, "cards.json");
-      await expect(runSafetyScoreCaptureArchiveCli(["export", "--generation", fixture.row.generation_id, "--output", output, "--cards-output", cards], {
-        client: { queryRaw: () => JSON.stringify([{ success: true, results: [fixture.row] }]) },
-        getObject: async () => Buffer.concat([fixture.bytes, Buffer.from(" ")]),
-      })).rejects.toThrow("sha256-mismatch");
-      expect(existsSync(output)).toBe(false); expect(existsSync(cards)).toBe(false);
+      await expect(runSafetyScoreCaptureArchiveCli(["export", "--generation", row.generation_id, "--output", output, "--cards-output", cards], {
+        client: { queryRaw: () => JSON.stringify([{ success: true, results: [row] }]) }, getObject,
+      })).rejects.toThrow(reason);
+      if (reason === "capture-archive-object-key-mismatch") expect(getObject).not.toHaveBeenCalled();
+      expect(existsSync(output)).toBe(false);
+      expect(existsSync(cards)).toBe(false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 

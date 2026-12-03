@@ -107,6 +107,10 @@ function readLifecycle(sqlite: DatabaseSync, stablecoinId: string, pendingId: nu
   };
 }
 
+function expectPendingWithoutPublication(sqlite: DatabaseSync, row: PendingDepegRow) {
+  expect(lifecycleOf(sqlite, row)).toMatchObject({ pending: { id: row.id }, events: [], outcomes: [] });
+}
+
 async function settle(
   db: D1Database,
   plan: ConfirmationPlanReady,
@@ -298,11 +302,7 @@ describe("evaluatePromotionDecision", () => {
 
     await settle(db, makePlan({ row }), makeEvidence());
 
-    expect(lifecycleOf(sqlite, row)).toMatchObject({
-      pending: { id: row.id },
-      events: [],
-      outcomes: [],
-    });
+    expectPendingWithoutPublication(sqlite, row);
   });
 
   it("keeps expired-base pending rows when confirmation provider circuits are open", async () => {
@@ -317,11 +317,7 @@ describe("evaluatePromotionDecision", () => {
 
     await settle(db, plan, evidence);
 
-    expect(lifecycleOf(sqlite, row)).toMatchObject({
-      pending: { id: row.id },
-      events: [],
-      outcomes: [],
-    });
+    expectPendingWithoutPublication(sqlite, row);
   });
 
   it.each([
@@ -398,11 +394,7 @@ describe("evaluatePromotionDecision", () => {
 
     await settle(db, plan, evidence);
 
-    expect(lifecycleOf(sqlite, row)).toMatchObject({
-      pending: { id: row.id },
-      events: [],
-      outcomes: [],
-    });
+    expectPendingWithoutPublication(sqlite, row);
   });
 });
 
@@ -450,11 +442,7 @@ describe("evaluatePromotionDecision native quote plausibility bound", () => {
 
     await settle(db, plan, evidence);
 
-    expect(lifecycleOf(sqlite, row)).toMatchObject({
-      pending: { id: row.id },
-      events: [],
-      outcomes: [],
-    });
+    expectPendingWithoutPublication(sqlite, row);
   });
 
   it("does not let an implausible native quote reject a pending depeg", async () => {
@@ -499,11 +487,7 @@ describe("evaluatePromotionDecision native quote plausibility bound", () => {
 
     await settle(db, plan, evidence);
 
-    expect(lifecycleOf(sqlite, row)).toMatchObject({
-      pending: { id: row.id },
-      events: [],
-      outcomes: [],
-    });
+    expectPendingWithoutPublication(sqlite, row);
   });
 });
 

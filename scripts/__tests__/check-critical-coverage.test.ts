@@ -15,8 +15,11 @@ import {
 } from "../ci/check-critical-coverage.ts";
 import {
   CRITICAL_COVERAGE_LINE_FLOORS,
+  CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS,
+  CRITICAL_COVERAGE_WAIVERS,
   CRITICAL_FILES,
   assertCriticalCoverageLineFloorsEnrolled,
+  assertCriticalCoverageNonCriticalExclusionsValid,
   collectCriticalCoverageCandidates,
   collectCriticalCoverageWaiverReviewQueue,
   parseLcov,
@@ -30,6 +33,8 @@ import {
 } from "../lib/critical-coverage-rebaseline.mts";
 import { buildCriticalLcov, runCoverageFixture } from "./check-critical-coverage.test-support";
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import { isValidIsoDateOnly } from "../../shared/types/date-primitives";
 import { updateCriticalCoverageBaseline } from "../maintenance/update-critical-coverage-baseline.ts";
 
 const emptyCompleteness = () => ({
@@ -142,6 +147,77 @@ describe("critical coverage changed-file detection", () => {
       "worker/src/lib/price-consensus.ts",
       "worker/src/lib/publication-contract.ts",
     ]);
+  });
+
+  it("excludes the 13 reviewed modules while keeping decision-bearing neighbors enrolled", () => {
+    const exclusions = Object.entries(CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS);
+    expect(Object.isFrozen(CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS)).toBe(true);
+    expect(exclusions.map(([file]) => file).sort()).toEqual([
+      "shared/lib/liquidity-score-weights.ts",
+      "shared/lib/psi-beacon-geometry.ts",
+      "shared/lib/psi-beacon.ts",
+      "shared/lib/psi-events.ts",
+      "shared/lib/psi-historical-assets.ts",
+      "shared/lib/safety-score-capture-archive.ts",
+      "shared/lib/safety-score-v9-capacity-limits.ts",
+      "shared/lib/safety-score-v9-publication-limits.ts",
+      "shared/lib/safety-score-v9-research.ts",
+      "shared/lib/status-dataset-freshness.ts",
+      "worker/src/cron/depeg-resolver/mint-burn-coverage.ts",
+      "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts",
+      "worker/src/lib/safety-score-v9/publication-cache-keys.ts",
+    ]);
+    expect(collectCriticalCoverageCandidates({ sourceFiles: exclusions.map(([file]) => file) })).toEqual([]);
+    for (const [file, { reason, reviewAfter }] of exclusions) {
+      expect(CRITICAL_FILES, file).not.toContain(file);
+      expect(Object.hasOwn(CRITICAL_COVERAGE_LINE_FLOORS, file), file).toBe(false);
+      expect(Object.hasOwn(CRITICAL_COVERAGE_WAIVERS, file), file).toBe(false);
+      expect(existsSync(file), file).toBe(true);
+      expect(reason.trim(), file).not.toBe("");
+      expect(isValidIsoDateOnly(reviewAfter), file).toBe(true);
+    }
+    expect(CRITICAL_FILES).toEqual(expect.arrayContaining([
+      "shared/lib/api-freshness.ts",
+      "shared/lib/psi-view-model.ts",
+      "shared/lib/social-scorecard.ts",
+      "worker/src/api/safety-score-history.ts",
+      "worker/src/cron/sync-live-reserves-config.ts",
+      "worker/src/lib/api-freshness.ts",
+      "worker/src/lib/live-reserves/config-recovery-targets.ts",
+      "worker/src/lib/live-reserves/reserve-composition-census.ts",
+      "worker/src/lib/safety-score-v9/capture-archive-contract.ts",
+      "worker/src/lib/safety-score-v9/capture-archive.ts",
+      "worker/src/lib/safety-score-v9/publication-journal.ts",
+      "worker/src/lib/safety-score-v9/supply-attribution-diagnostics.ts",
+    ]));
+  });
+
+  it.each([
+    ["shared/lib/../lib/psi-beacon.ts", {}, "repo-relative and normalized"],
+    ["worker/src/lib/auth.ts", {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
+    ["worker/src/cron/detect-depegs.ts", {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
+    ["worker/src/lib/live-reserves/store.ts", {}, "conflicts with a named floor, explicit candidate, or coverage waiver"],
+    ["src/app/page.tsx", {}, "does not match any broad candidate rule"],
+    ["shared/lib/missing-psi-source.ts", {}, "source does not exist"],
+    ["shared/lib/psi-beacon.ts", { reason: " " }, "missing non-critical exclusion reason"],
+    ["shared/lib/psi-beacon.ts", { reviewAfter: "2027-02-29" }, "invalid non-critical exclusion reviewAfter"],
+  ] as const)("rejects an invalid non-critical exclusion for %s (%j)", (file, overrides, error) => {
+    expect(() => assertCriticalCoverageNonCriticalExclusionsValid({
+      [file]: { reason: "Presentation only", reviewAfter: "2027-03-03", ...overrides },
+    })).toThrow(error);
+  });
+
+  it("reports non-critical exclusion reviews without polluting standalone queue calls", () => {
+    const firstReview = Object.values(CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS).map(({ reviewAfter }) => reviewAfter).sort()[0];
+    const reviewToday = new Date(firstReview);
+    expect(collectCriticalCoverageWaiverReviewQueue({}, { today: reviewToday })).toEqual({ due: [], upcoming: [] });
+    const current = runCompletenessFixture({ reviewToday });
+    expect(current.passed).toBe(true);
+    expect(current.logs).toContain("[coverage] Critical coverage waiver reviews due or overdue:");
+    reviewToday.setUTCDate(reviewToday.getUTCDate() + 31);
+    const expired = runCompletenessFixture({ reviewToday });
+    expect(expired.passed).toBe(false);
+    expect(expired.errors).toContainEqual(expect.stringContaining("more than 30 days overdue"));
   });
 
 

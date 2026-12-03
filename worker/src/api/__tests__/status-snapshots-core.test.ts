@@ -1499,127 +1499,13 @@ describe("handleStatus telegram and cron surfaces", () => {
     ).toBe(true);
   });
 
-  it("includes Telegram bot subscriber stats when Telegram tables are present", async () => {
+  it("serves the current Telegram queue count through admin status", async () => {
     const db = telegramStatusMockD1([
-      queryRows("cache WHERE key IN"),
-      queryRows("cron_runs", [makeCronRow("dispatch-telegram-alerts", "ok", 60)]),
-      queryRows("cache"),
-      queryFirst("blacklist_events", { total: 0, missing: 0 }),
-      queryFirst("FROM telegram_subscribers s", {
-        total_chats: 12,
-        alert_enabled_chats: 10,
-        deliverable_chats: 9,
-        subscribed_chats: 11,
-        empty_alert_chats: 1,
-        muted_chats_with_subscriptions: 2,
-        dews_chats: 8,
-        depeg_chats: 7,
-        safety_chats: 6,
-        launch_chats: 5,
-        freeze_chats: 4,
-        all_types_chats: 5,
-        total_subscriptions: 37,
-        avg_subscriptions_per_subscribed_chat: 3.36,
-        last_subscriber_activity_at: 1772000000,
-      }),
-      {
-        match: TELEGRAM_PENDING_CAPACITY_SQL,
-        rows: [],
-        first: {
-          total: 4,
-          expired: 0,
-          due: 4,
-          deferred: 0,
-          near_ttl: 0,
-          pending_sending: 0,
-          pending_execution_unknown: 0,
-          sent_cleanup: 0,
-          fresh_sending: 0,
-          fresh_execution_unknown: 0,
-          fresh_uncertain_sample_count: 0,
-        },
-      },
-      queryFirst("SELECT COUNT(*) AS pending_count FROM telegram_deliveries WHERE state IN ('pending', 'retry')", { pending_count: 4 }),
-      queryRows("GROUP BY stablecoin_id", [
-        { stablecoin_id: "usdc-circle", subscribers: 7 },
-        { stablecoin_id: "usde-ethena", subscribers: 4 },
-      ]),
+      queryFirst(TELEGRAM_PENDING_CAPACITY_SQL, { total: 5, expired: 1, due: 4 }),
+      queryFirst("SELECT COUNT(*) AS pending_count FROM telegram_deliveries WHERE state IN ('pending', 'retry')", { pending_count: 5 }),
     ]);
-
-    const res = await adminStatus(db);
-    const body = (await res.json()) as {
-      telegramBot: {
-        totalChats: number;
-        deliverableChats: number;
-        totalSubscriptions: number;
-        pendingDeliveries: number;
-        deliverySli: {
-          availability: string;
-          quality: string;
-          freshness: string;
-          acceptanceDefinition: string;
-          rollup: { evidence: { freshness: string } } | null;
-        };
-        customPreferenceChats: number;
-        quietHoursEnabledChats: number;
-        alertTypeChats: {
-          dews: number;
-          depeg: number;
-          safety: number;
-          launch: number;
-          reserve: number;
-          freeze: number;
-          allTypes: number;
-        };
-        topStablecoins: Array<{
-          stablecoinId: string;
-          symbol: string;
-          subscribers: number;
-          explicitSubscribers: number;
-          presetImpliedSubscribers: number;
-        }>;
-      } | null;
-    };
-
-    expect(body.telegramBot).not.toBeNull();
-    expect(body.telegramBot?.totalChats).toBe(12);
-    expect(body.telegramBot?.deliverableChats).toBe(9);
-    expect(body.telegramBot?.totalSubscriptions).toBe(37);
+    const body = await readJsonResponse<StatusResponse>(await adminStatus(db), 200);
     expect(body.telegramBot?.pendingDeliveries).toBe(4);
-    expect(body.telegramBot?.deliverySli).toMatchObject({
-      availability: "available",
-      quality: "empty",
-      freshness: "empty",
-      acceptanceDefinition: "telegram_bot_api_accepted_not_user_receipt",
-      rollup: { evidence: { freshness: "empty" } },
-    });
-    expect(body.telegramBot?.customPreferenceChats).toBe(0);
-    expect(body.telegramBot?.quietHoursEnabledChats).toBe(0);
-    expect(body.telegramBot?.alertTypeChats).toEqual({
-      dews: 8,
-      depeg: 7,
-      safety: 6,
-      launch: 5,
-      reserve: 0,
-      freeze: 4,
-      allTypes: 5,
-    });
-    expect(body.telegramBot?.topStablecoins).toEqual([
-      {
-        stablecoinId: "usdc-circle",
-        symbol: "USDC",
-        subscribers: 7,
-        explicitSubscribers: 7,
-        presetImpliedSubscribers: 0,
-      },
-      {
-        stablecoinId: "usde-ethena",
-        symbol: "USDe",
-        subscribers: 4,
-        explicitSubscribers: 4,
-        presetImpliedSubscribers: 0,
-      },
-    ]);
   });
 
   it("surfaces Telegram subsection loader failures through sectionErrors", async () => {

@@ -11,23 +11,24 @@ import type { ProofOfReservesLatestReport } from "@shared/types/stablecoin-meta-
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { ReportCardsFixedInput } from "../report-cards-fixed-input";
 import {
-  buildSafetyScoreV9MechanismReview,
+  buildSafetyScoreV9MechanismReview as buildMechanismReview,
   deriveCommodityClaimMechanismExitFacts,
   expandOverlayReview,
-  getSafetyScoreV9MechanismExitFacts,
-  getSafetyScoreV9MechanismReviewGapDisposition,
-  getSafetyScoreV9MechanismReviewedUnavailableComponents,
-  getSafetyScoreV9MechanismOverlayEvidence,
+  getSafetyScoreV9MechanismExitFacts as mechanismExitFacts,
+  getSafetyScoreV9MechanismReviewGapDisposition as mechanismGapDisposition,
+  getSafetyScoreV9MechanismReviewedUnavailableComponents as reviewedUnavailableComponents,
+  getSafetyScoreV9MechanismOverlayEvidence as mechanismOverlayEvidence,
   MechanismReviewOverlaySchema,
   isMechanismOverlayCurrent,
   SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST,
   type MechanismReviewOverlay,
 } from "../safety-score-v9/extension-mechanism";
 import { makeV9Extension, makeV9FixedInput, v9Status } from "../../test-helpers/v9-fixed-input";
-import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
+import { compileSafetyScoreV9FactSetFromFixedInput as compileFacts } from "../safety-score-v9/fact-set";
 import { V9TypedReviewGapClassificationSchema } from "@shared/types/safety-score-v9-causes";
 import type { V9EvidenceCauseScope } from "@shared/types/safety-score-v9-causes";
 import { v9TypedMechanismReview } from "../safety-score-v9/fact-set-context";
+import { reviewPin, reviewSource, supported } from "./safety-score-v9-fact-builders.test-support";
 
 type MechanismMeta = Pick<StablecoinMeta, "id" | "reserves" | "reserveReview" | "custodyProfile" | "proofOfReserves">;
 
@@ -43,6 +44,8 @@ function fixedInputStub(
   return { clockSec, liveReserveMap: liveReserves, liveReserveProvenanceMap: {}, safetyScoreV9SupplyAttributionById: {} } as unknown as ReportCardsFixedInput;
 }
 
+const PROTOCOL_DESIGN_URL = "https://example.com/design";
+
 const BARE_META: MechanismMeta = { id: "alpha" } as MechanismMeta;
 
 // Scoring admission requires both independently sourced report dates.
@@ -52,7 +55,7 @@ const ASSURANCE_REPORT_FIXTURE = {
   liabilityReconciliation: "full",
   reviewer: "Fixture assurance reviewer",
   confidence: "verified",
-  sources: [{ label: "Fixture assurance report", url: "https://example.com/assurance-report" }],
+  sources: [reviewSource("Fixture assurance report", "https://example.com/assurance-report")],
 } satisfies Omit<ProofOfReservesLatestReport, "assuranceMethod" | "scope">;
 
 const ATTESTED_META = {
@@ -68,7 +71,7 @@ const ATTESTED_META = {
   },
 } satisfies MechanismMeta;
 
-describe("buildSafetyScoreV9MechanismReview", () => {
+describe("buildMechanismReview", () => {
   it("covers every schema component and metric with one typed field descriptor", () => {
     expect(Object.keys(V9_MECHANISM_FIELDS).sort()).toEqual(
       V9MechanismRiskReviewSchema.options.map(option => option.shape.archetype.value).sort(),
@@ -94,12 +97,12 @@ describe("buildSafetyScoreV9MechanismReview", () => {
         ...ATTESTED_META,
         mechanismArchetype: archetype,
         mechanismArchetypeReview: {
-          disposition: "resolved" as const, reviewedAt: "2026-07-19", reviewer: "Fixture reviewer",
+          disposition: "resolved" as const,
+          ...reviewPin("2026-07-19", [reviewSource("Exact token claim", "https://example.com/exact-token")]),
           rationale: "Exact deployed token holder claim established by pinned primary evidence.",
-          sources: [{ label: "Exact token claim", url: "https://example.com/exact-token" }],
         },
       };
-      const review = buildSafetyScoreV9MechanismReview(fixedInputStub({ alpha: [{ pct: 100 }] }), meta, archetype);
+      const review = buildMechanismReview(fixedInputStub({ alpha: [{ pct: 100 }] }), meta, archetype);
       expect(review).not.toBeNull();
       for (const [key, fact] of Object.entries(review!)) {
         if (key === "archetype") continue;
@@ -117,24 +120,24 @@ describe("buildSafetyScoreV9MechanismReview", () => {
 
   it("rejects label-only, wrong-family and unresolved native claims even with a dashboard total", () => {
     const input = fixedInputStub({ alpha: [{ pct: 100 }] });
-    expect(buildSafetyScoreV9MechanismReview(input, ATTESTED_META, "protocol-position")).toBeNull();
+    expect(buildMechanismReview(input, ATTESTED_META, "protocol-position")).toBeNull();
     const unresolved = {
       ...ATTESTED_META,
       mechanismArchetype: "shared-reserve" as const,
       mechanismArchetypeReview: {
-        disposition: "unresolved" as const, reviewedAt: "2026-07-19", reviewer: "Fixture reviewer",
+        disposition: "unresolved" as const,
+        ...reviewPin("2026-07-19", [reviewSource("Claim search", "https://example.com/search")]),
         rationale: "Current exact-token holder claim is not established.",
-        sources: [{ label: "Claim search", url: "https://example.com/search" }],
       },
     };
-    expect(buildSafetyScoreV9MechanismReview(input, unresolved, "shared-reserve")).toBeNull();
-    expect(buildSafetyScoreV9MechanismReview(input, { ...unresolved, mechanismArchetypeReview: { ...unresolved.mechanismArchetypeReview, disposition: "resolved" } }, "protocol-position")).toBeNull();
+    expect(buildMechanismReview(input, unresolved, "shared-reserve")).toBeNull();
+    expect(buildMechanismReview(input, { ...unresolved, mechanismArchetypeReview: { ...unresolved.mechanismArchetypeReview, disposition: "resolved" } }, "protocol-position")).toBeNull();
   });
 
   it("rejects unavailable-as-not-applicable and dormant legacy component grades for a native family", () => {
     const overlay = {
       assetId: "fixture-position", archetype: "protocol-position" as const, reviewedAt: "2026-07-19",
-      sources: [{ label: "Position disclosures", url: "https://example.com/position" }],
+      sources: [reviewSource("Position disclosures", "https://example.com/position")],
       notes: "Identity-bound module claim; full liability book unavailable.",
       metrics: {}, components: { holderClaim: { quality: "limited" as const } },
     };
@@ -152,12 +155,12 @@ describe("buildSafetyScoreV9MechanismReview", () => {
   });
 
   it("returns no review without any reserve, custody, or assurance evidence", () => {
-    expect(buildSafetyScoreV9MechanismReview(fixedInputStub(), BARE_META, "fiat-cash")).toBeNull();
-    expect(buildSafetyScoreV9MechanismReview(fixedInputStub(), BARE_META, "tbill")).toBeNull();
+    expect(buildMechanismReview(fixedInputStub(), BARE_META, "fiat-cash")).toBeNull();
+    expect(buildMechanismReview(fixedInputStub(), BARE_META, "tbill")).toBeNull();
   });
 
   it("bounds fiat-cash components as unknown and restates only the recorded assurance quality", () => {
-    const review = buildSafetyScoreV9MechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "fiat-cash");
+    const review = buildMechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "fiat-cash");
     expect(review?.archetype).toBe("fiat-cash");
     if (review?.archetype !== "fiat-cash") throw new Error("unexpected archetype");
     expect(review.claimAndSegregation.status.observationState).toBe("bounded-unknown");
@@ -173,7 +176,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     { assuranceMethod: "unknown" as const },
     { scope: "unknown" as const },
   ])("keeps incomplete report observations bounded instead of upgrading assurance: %o", (missing) => {
-    const review = buildSafetyScoreV9MechanismReview(
+    const review = buildMechanismReview(
       fixedInputStub(),
       {
         ...ATTESTED_META,
@@ -191,7 +194,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
 
   it("restates every recorded assurance tier from the proof-of-reserves report", () => {
     const qualityFor = (report: Record<string, unknown>): string | null => {
-      const review = buildSafetyScoreV9MechanismReview(
+      const review = buildMechanismReview(
         fixedInputStub({ alpha: [{}] }),
         {
           id: "alpha",
@@ -233,7 +236,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
   });
 
   it("marks tbill duration evidence bounded only when maturity data exists", () => {
-    const withoutMaturity = buildSafetyScoreV9MechanismReview(
+    const withoutMaturity = buildMechanismReview(
       fixedInputStub({ alpha: [{ pct: 100 }] }),
       ATTESTED_META,
       "tbill",
@@ -241,16 +244,16 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     if (withoutMaturity?.archetype !== "tbill") throw new Error("unexpected archetype");
     // Reserve evidence exists, so duration is bounded-unknown rather than missing.
     expect(withoutMaturity.durationAndLiquidity.status.observationState).toBe("bounded-unknown");
-    const bare = buildSafetyScoreV9MechanismReview(fixedInputStub(), ATTESTED_META, "tbill");
+    const bare = buildMechanismReview(fixedInputStub(), ATTESTED_META, "tbill");
     if (bare?.archetype !== "tbill") throw new Error("unexpected archetype");
     expect(bare.durationAndLiquidity.status.observationState).toBe("missing");
     expect(bare.durationAndLiquidity.quality).toBeNull();
   });
 
   it("returns no derived review for measured-ratio archetypes without a curated overlay", () => {
-    expect(buildSafetyScoreV9MechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "cdp")).toBeNull();
+    expect(buildMechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "cdp")).toBeNull();
     expect(
-      buildSafetyScoreV9MechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "synthetic-delta-neutral"),
+      buildMechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "synthetic-delta-neutral"),
     ).toBeNull();
   });
 
@@ -260,7 +263,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     );
     const reviewedAtSec = Date.parse(`${overlay.reviewedAt}T00:00:00Z`) / 1_000;
     const admittedClockSec = reviewedAtSec + 86_400;
-    const review = buildSafetyScoreV9MechanismReview(
+    const review = buildMechanismReview(
       fixedInputStub({}, admittedClockSec),
       { id: overlay.assetId } as MechanismMeta,
       overlay.archetype,
@@ -292,7 +295,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       + V9_CANDIDATE_POLICY_V1.policy.semantic.evidence.evidenceExpiry.mechanismOverlayMaxAgeSec;
     expect(evaluateV9Backing({ ...input, asOfSec: expiredClockSec }, review, V9_CANDIDATE_POLICY_V1))
       .toEqual(baseline);
-    expect(buildSafetyScoreV9MechanismReview(
+    expect(buildMechanismReview(
       fixedInputStub({}, expiredClockSec),
       { id: overlay.assetId } as MechanismMeta,
       overlay.archetype,
@@ -301,7 +304,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
 
   it("expands a curated overlay with sourced metrics, component facts, and archetype guarding", () => {
     const boldMeta = { id: "bold-liquity" } as MechanismMeta;
-    const review = buildSafetyScoreV9MechanismReview(fixedInputStub(), boldMeta, "cdp");
+    const review = buildMechanismReview(fixedInputStub(), boldMeta, "cdp");
     if (review?.archetype !== "cdp") throw new Error("expected the curated bold-liquity CDP overlay");
     expect(review.collateralizationRatio).toBeCloseTo(2.455, 3);
     expect(review.liquidationCapacityRatio).toBeCloseTo(0.658, 3);
@@ -314,11 +317,11 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     expect(review.shutdownAndBadDebt.quality).toBe("limited");
     expect(review.structuralRedemption.quality).toBe("adequate");
     // The overlay is ignored when the resolved archetype disagrees.
-    expect(buildSafetyScoreV9MechanismReview(fixedInputStub(), boldMeta, "fiat-cash")).toBeNull();
+    expect(buildMechanismReview(fixedInputStub(), boldMeta, "fiat-cash")).toBeNull();
   });
 
   it("keeps LUSD's measured liquidation capacity and unsafe-backing signal outside control changes", () => {
-    const review = buildSafetyScoreV9MechanismReview(fixedInputStub(), { id: "lusd-liquity" } as MechanismMeta, "cdp");
+    const review = buildMechanismReview(fixedInputStub(), { id: "lusd-liquity" } as MechanismMeta, "cdp");
     if (review?.archetype !== "cdp") throw new Error("expected the curated LUSD CDP overlay");
     expect(review.liquidationCapacityRatio).toBe(0.278);
     expect(V9_CANDIDATE_POLICY_V1.policy.semantic.backing.structural.cdp.liquidationSignal).toEqual({
@@ -328,7 +331,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
   });
 
   it("compiles USDD's collateral surplus without erasing its market-funded and shared-deficit constraints", () => {
-    const review = buildSafetyScoreV9MechanismReview(
+    const review = buildMechanismReview(
       fixedInputStub(),
       { id: "usdd-tron-dao-reserve" } as MechanismMeta,
       "cdp",
@@ -349,28 +352,28 @@ describe("buildSafetyScoreV9MechanismReview", () => {
 
   it("binds curated overlays to their content and rejects date-only reviews until the next UTC day", () => {
     expect(SAFETY_SCORE_V9_MECHANISM_REVIEW_OVERLAYS_DIGEST).toMatch(/^[a-f0-9]{64}$/);
-    expect(getSafetyScoreV9MechanismOverlayEvidence("usdd-tron-dao-reserve", "cdp", STUB_CLOCK_SEC)).toEqual(
+    expect(mechanismOverlayEvidence("usdd-tron-dao-reserve", "cdp", STUB_CLOCK_SEC)).toEqual(
       expect.objectContaining({ reviewedAt: "2026-07-16", maxAgeSec: 31_536_000 }),
     );
 
     const sameDaySec = Date.UTC(2026, 6, 16, 12) / 1_000;
     expect(
-      buildSafetyScoreV9MechanismReview(
+      buildMechanismReview(
         fixedInputStub({}, sameDaySec),
         { id: "usdd-tron-dao-reserve" } as MechanismMeta,
         "cdp",
       ),
     ).toBeNull();
-    expect(getSafetyScoreV9MechanismOverlayEvidence("usdd-tron-dao-reserve", "cdp", sameDaySec)).toBeNull();
+    expect(mechanismOverlayEvidence("usdd-tron-dao-reserve", "cdp", sameDaySec)).toBeNull();
     expect(
-      getSafetyScoreV9MechanismReviewGapDisposition("usdd-tron-dao-reserve", "cdp", sameDaySec),
+      mechanismGapDisposition("usdd-tron-dao-reserve", "cdp", sameDaySec),
     ).toMatchObject({
       responsibility: "method-unsupported",
       componentKeys: expect.arrayContaining(["collateralizationParameters", "liquidationMechanics"]),
     });
     const beforeReviewSec = Date.UTC(2026, 6, 15, 23, 59, 59) / 1_000;
     expect(
-      getSafetyScoreV9MechanismReviewGapDisposition(
+      mechanismGapDisposition(
         "usdd-tron-dao-reserve",
         "cdp",
         beforeReviewSec,
@@ -390,7 +393,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     const admitted = Date.UTC(2026, 6, 16) / 1_000;
     const expires = Date.UTC(2027, 6, 15) / 1_000;
     const meta = { ...ATTESTED_META, id: "ausd-agora" };
-    const reviewAt = (clockSec: number) => buildSafetyScoreV9MechanismReview(
+    const reviewAt = (clockSec: number) => buildMechanismReview(
       fixedInputStub({ "ausd-agora": [{}] }, clockSec), meta, "fiat-cash",
     );
     const fallback = {
@@ -443,10 +446,12 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     "admits an independently reviewed component at %s without an elapsed-day gap", (reviewedAt) => {
       const overlay = MechanismReviewOverlaySchema.parse({
         assetId: "fixture", archetype: "fiat-cash", reviewedAt: "2026-10-01",
-        sources: [{ label: "Pinned evidence", url: "https://example.com/evidence" }],
+        sources: [reviewSource("Pinned evidence", "https://example.com/evidence")],
         notes: "Independent component pin.", metrics: {}, components: { claimAndSegregation: {
-          quality: "adequate", review: { reviewedAt, reviewer: "Fixture reviewer",
-            rationale: "Current claim evidence.", sources: [{ label: "Pinned evidence", url: "https://example.com/evidence" }] },
+          quality: "adequate", review: {
+            ...reviewPin(reviewedAt, [reviewSource("Pinned evidence", "https://example.com/evidence")]),
+            rationale: "Current claim evidence.",
+          },
         } },
       });
       const pinSec = Date.parse(reviewedAt) / 1_000;
@@ -468,15 +473,15 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     // PaxG's curated physical-redemption statement is the single source for
     // the commodity exit fact, at the quality the backing pillar grades.
     expect(
-      getSafetyScoreV9MechanismExitFacts("paxg-paxos", "commodity-claim", Date.UTC(2026, 7, 20) / 1_000),
+      mechanismExitFacts("paxg-paxos", "commodity-claim", Date.UTC(2026, 7, 20) / 1_000),
     ).toEqual([{ factKey: "physical-redemption", disposition: "supported", quality: "limited" }]);
     // A current CDP overlay without a profileReview projects no exit facts.
-    expect(getSafetyScoreV9MechanismExitFacts("usdd-tron-dao-reserve", "cdp", STUB_CLOCK_SEC)).toEqual([]);
+    expect(mechanismExitFacts("usdd-tron-dao-reserve", "cdp", STUB_CLOCK_SEC)).toEqual([]);
     // Same-day reviews are not yet current, and unknown assets project nothing.
     expect(
-      getSafetyScoreV9MechanismExitFacts("paxg-paxos", "commodity-claim", Date.UTC(2026, 7, 11) / 1_000),
+      mechanismExitFacts("paxg-paxos", "commodity-claim", Date.UTC(2026, 7, 11) / 1_000),
     ).toEqual([]);
-    expect(getSafetyScoreV9MechanismExitFacts("unknown-asset", "cdp", STUB_CLOCK_SEC)).toEqual([]);
+    expect(mechanismExitFacts("unknown-asset", "cdp", STUB_CLOCK_SEC)).toEqual([]);
   });
 
   it("merges a gated fiat-cash overlay over the built review without degrading derived assurance", () => {
@@ -484,12 +489,12 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "alpha",
       archetype: "fiat-cash",
       reviewedAt: "2026-07-14",
-      sources: [{ label: "Issuer trust and segregation disclosures", url: "https://example.com/terms" }],
+      sources: [reviewSource("Issuer trust and segregation disclosures", "https://example.com/terms")],
       notes: "Curated segregation review under the owner-approved evidence standard.",
       metrics: {},
       components: { claimAndSegregation: { quality: "adequate" } },
     };
-    const fallback = buildSafetyScoreV9MechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "fiat-cash");
+    const fallback = buildMechanismReview(fixedInputStub({ alpha: [{}] }), ATTESTED_META, "fiat-cash");
     const review = expandOverlayReview(overlay, fallback);
     if (review.archetype !== "fiat-cash") throw new Error("unexpected archetype");
     expect(review.claimAndSegregation.status.observationState).toBe("known");
@@ -509,7 +514,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     expect(overlay?.components).not.toHaveProperty(
       "assuranceAndReconciliation",
     );
-    const fallback = buildSafetyScoreV9MechanismReview(
+    const fallback = buildMechanismReview(
       fixedInputStub(
         { "xdai-gnosis": [{}] },
         Date.parse("2026-10-02T00:00:00Z") / 1_000,
@@ -535,7 +540,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "alpha",
       archetype: "tbill",
       reviewedAt: "2026-07-14",
-      sources: [{ label: "Fund prospectus", url: "https://example.com/prospectus" }],
+      sources: [reviewSource("Fund prospectus", "https://example.com/prospectus")],
       notes: "Curated NAV review.",
       metrics: {},
       components: { navValuation: { quality: "strong" } },
@@ -557,7 +562,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "conversion-token",
       archetype: "cdp",
       reviewedAt: "2026-07-15",
-      sources: [{ label: "Protocol design", url: sourceUrl }],
+      sources: [reviewSource("Protocol design", sourceUrl)],
       notes: "The token has a conversion route but no independent vault or liquidation pool.",
       metrics: { collateralizationRatio: null, liquidationCapacityRatio: null },
       metricApplicability: {
@@ -602,7 +607,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "cdp-unavailable",
       archetype: "cdp",
       reviewedAt: "2026-07-27",
-      sources: [{ label: "Protocol evidence", url: sourceUrl }],
+      sources: [reviewSource("Protocol evidence", sourceUrl)],
       notes: "Unknown ratios are not measured zeroes or structural absence.",
       metrics: { collateralizationRatio: null, liquidationCapacityRatio: null },
       metricApplicability: { collateralizationRatio: unavailable, liquidationCapacityRatio: unavailable },
@@ -669,7 +674,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "sdn-partial",
       archetype: "synthetic-delta-neutral",
       reviewedAt: "2026-07-27",
-      sources: [{ label: "Issuer transparency API", url: sourceUrl }],
+      sources: [reviewSource("Issuer transparency API", sourceUrl)],
       notes: "Insurance-fund share is measured; no hedge-position or margin dataset is published.",
       metrics: { hedgeCoverageRatio: null, marginBufferPct: null, lossAbsorptionShare: 0.0079 },
       metricApplicability: {
@@ -704,7 +709,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "rwa-partial",
       archetype: "rwa-credit-fund",
       reviewedAt: "2026-07-27",
-      sources: [{ label: "Collateral dashboard", url: sourceUrl }],
+      sources: [reviewSource("Collateral dashboard", sourceUrl)],
       notes: "Monthly valuation policy is documented; portfolio tenors are undisclosed.",
       metrics: { weightedAverageMaturityDays: null, valuationCadenceDays: 30 },
       metricApplicability: {
@@ -747,7 +752,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "fiat-partial",
       archetype: "fiat-cash",
       reviewedAt: "2026-07-27",
-      sources: [{ label: "Issuer transparency page", url: sourceUrl }],
+      sources: [reviewSource("Issuer transparency page", sourceUrl)],
       notes: "The issuer identifies its custodian but publishes no continuity review.",
       metrics: {},
       components: {
@@ -784,7 +789,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
   it("keeps complete unhealthy CDP evidence as failed health rather than missing coverage", () => {
     const overlay = MechanismReviewOverlaySchema.parse({
       assetId: "unhealthy-cdp-fixture", archetype: "cdp", reviewedAt: "2026-07-20",
-      sources: [{ label: "Pinned complete branch accounting", url: "https://example.com/cdp" }],
+      sources: [reviewSource("Pinned complete branch accounting", "https://example.com/cdp")],
       notes: "All branches observed; low collateral coverage and an unhealthy branch are verified facts.",
       metrics: { collateralizationRatio: 0.676425, liquidationCapacityRatio: 0.00383 },
       metricApplicability: { collateralizationRatio: { state: "measured" }, liquidationCapacityRatio: { state: "measured" } },
@@ -817,7 +822,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
         assetId: "alpha",
         archetype: "commodity-claim",
         reviewedAt: "2026-07-14",
-        sources: [{ label: "Vault attestation and redemption terms", url: sourceUrl }],
+        sources: [reviewSource("Vault attestation and redemption terms", sourceUrl)],
         notes: "Curated allocated-metal review under the ratified strict evidence standard.",
         metrics: {},
         components,
@@ -825,9 +830,9 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     }
 
     it("bounds the compiler fallback and keeps the proof-of-reserves assurance shortcut", () => {
-      expect(buildSafetyScoreV9MechanismReview(fixedInputStub(), BARE_META, "commodity-claim")).toBeNull();
+      expect(buildMechanismReview(fixedInputStub(), BARE_META, "commodity-claim")).toBeNull();
 
-      const review = buildSafetyScoreV9MechanismReview(
+      const review = buildMechanismReview(
         fixedInputStub({ alpha: [{}] }),
         ATTESTED_META,
         "commodity-claim",
@@ -847,7 +852,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     });
 
     it("expands curated components, merges the fallback, and rejects foreign keys", () => {
-      const fallback = buildSafetyScoreV9MechanismReview(
+      const fallback = buildMechanismReview(
         fixedInputStub({ alpha: [{}] }),
         ATTESTED_META,
         "commodity-claim",
@@ -891,22 +896,22 @@ describe("buildSafetyScoreV9MechanismReview", () => {
           assetId: "alpha",
           archetype: "commodity-claim",
           reviewedAt: "2026-07-14",
-          sources: [{ label: "Vault attestation", url: sourceUrl }],
+          sources: [reviewSource("Vault attestation", sourceUrl)],
           notes: "Profiles project to fiat-cash and must not ride the new archetype.",
           metrics: {},
           components: {},
           profileReview: {
             profile: "allocated-commodity-claim",
             facts: {
-              holderTitle: { disposition: "supported", quality: "strong" },
-              physicalAllocation: { disposition: "supported", quality: "strong" },
-              custodianSegregation: { disposition: "supported", quality: "adequate" },
-              bankruptcyRemoteness: { disposition: "supported", quality: "limited" },
+              holderTitle: supported("strong"),
+              physicalAllocation: supported("strong"),
+              custodianSegregation: supported("adequate"),
+              bankruptcyRemoteness: supported("limited"),
               custodyContinuity: { disposition: "issuer-undisclosed" },
-              auditCadence: { disposition: "supported", quality: "adequate" },
-              reserveReconciliation: { disposition: "supported", quality: "strong" },
+              auditCadence: supported("adequate"),
+              reserveReconciliation: supported("strong"),
               insurance: { disposition: "issuer-undisclosed" },
-              physicalRedemption: { disposition: "supported", quality: "limited" },
+              physicalRedemption: supported("limited"),
             },
           },
         }),
@@ -955,7 +960,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "invalid",
       archetype: "cdp" as const,
       reviewedAt: "2026-07-15",
-      sources: [{ label: "Protocol design", url: "https://example.com/source" }],
+      sources: [reviewSource("Protocol design", "https://example.com/source")],
       notes: "Invalid fixture.",
       metrics: { collateralizationRatio: null, liquidationCapacityRatio: 0.5 },
       components: {},
@@ -981,22 +986,22 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "profile-alpha",
       archetype: "fiat-cash",
       reviewedAt: "2026-07-14",
-      sources: [{ label: "Issuer disclosures", url: "https://example.com/disclosures" }],
+      sources: [reviewSource("Issuer disclosures", "https://example.com/disclosures")],
       notes: "Profile-driven fiat-cash review under the ratified evidence standard.",
       metrics: {},
       components: {},
       profileReview: {
         profile: "allocated-commodity-claim",
         facts: {
-          holderTitle: { disposition: "supported", quality: "strong" },
-          physicalAllocation: { disposition: "supported", quality: "adequate" },
-          custodianSegregation: { disposition: "supported", quality: "strong" },
-          bankruptcyRemoteness: { disposition: "supported", quality: "strong" },
-          custodyContinuity: { disposition: "supported", quality: "strong" },
+          holderTitle: supported("strong"),
+          physicalAllocation: supported("adequate"),
+          custodianSegregation: supported("strong"),
+          bankruptcyRemoteness: supported("strong"),
+          custodyContinuity: supported("strong"),
           insurance: { disposition: "method-unsupported" },
-          auditCadence: { disposition: "supported", quality: "strong" },
+          auditCadence: supported("strong"),
           reserveReconciliation: { disposition: "issuer-undisclosed" },
-          physicalRedemption: { disposition: "supported", quality: "limited" },
+          physicalRedemption: supported("limited"),
         },
       },
     });
@@ -1035,19 +1040,19 @@ describe("buildSafetyScoreV9MechanismReview", () => {
     const extension = makeV9Extension({ registryFingerprint: fixed.registryFingerprint });
     const review = expandOverlayReview(MechanismReviewOverlaySchema.parse({
       assetId: "alpha", archetype: "fiat-cash", reviewedAt: "2026-07-14",
-      sources: [{ label: "Issuer disclosures", url: "https://example.com/disclosures" }],
+      sources: [reviewSource("Issuer disclosures", "https://example.com/disclosures")],
       notes: "Independently retained supported constraint and unavailable insurance.",
       metrics: {}, components: {},
       profileReview: { profile: "allocated-commodity-claim", facts: {
-        holderTitle: { disposition: "supported", quality: "strong" },
-        physicalAllocation: { disposition: "supported", quality: "strong" },
-        custodianSegregation: { disposition: "supported", quality: "strong" },
-        bankruptcyRemoteness: { disposition: "supported", quality: "strong" },
+        holderTitle: supported("strong"),
+        physicalAllocation: supported("strong"),
+        custodianSegregation: supported("strong"),
+        bankruptcyRemoteness: supported("strong"),
         custodyContinuity: { disposition: "supported", quality },
         insurance: { disposition },
-        auditCadence: { disposition: "supported", quality: "strong" },
-        reserveReconciliation: { disposition: "supported", quality: "strong" },
-        physicalRedemption: { disposition: "supported", quality: "strong" },
+        auditCadence: supported("strong"),
+        reserveReconciliation: supported("strong"),
+        physicalRedemption: supported("strong"),
       } },
     }));
     if (review.archetype !== "fiat-cash") throw new Error("Expected fiat profile");
@@ -1056,7 +1061,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       { factKey: "insurance", quality: null },
     ]);
     extension.assets[0]!.mechanismRiskReview = review;
-    const compiled = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension);
+    const compiled = compileFacts(fixed, extension);
     const asset = compiled.assets[0]!;
     const compiledReview = asset.mechanismRiskReview.review;
     if (compiledReview?.archetype !== "fiat-cash") throw new Error("Expected compiled fiat profile");
@@ -1099,7 +1104,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "metric-less-cdp",
       archetype: "cdp",
       reviewedAt: "2026-07-15",
-      sources: [{ label: "Protocol design", url: "https://example.com/design" }],
+      sources: [reviewSource("Protocol design", PROTOCOL_DESIGN_URL)],
       notes: "The metrics record is empty, so no CDP ratio is measurable.",
       metrics: {},
       components: {},
@@ -1114,7 +1119,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "stray-applicability",
       archetype: "cdp",
       reviewedAt: "2026-07-15",
-      sources: [{ label: "Protocol design", url: "https://example.com/design" }],
+      sources: [reviewSource("Protocol design", PROTOCOL_DESIGN_URL)],
       notes: "Applicability names a metric outside the archetype.",
       metrics: { collateralizationRatio: 2.2, liquidationCapacityRatio: 0.6 },
       metricApplicability: { redemptionDepth: { state: "measured" } },
@@ -1130,7 +1135,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "numbered-not-applicable",
       archetype: "cdp",
       reviewedAt: "2026-07-15",
-      sources: [{ label: "Protocol design", url: "https://example.com/design" }],
+      sources: [reviewSource("Protocol design", PROTOCOL_DESIGN_URL)],
       notes: "A structural N/A cannot also report a measured ratio.",
       metrics: { collateralizationRatio: 2.2, liquidationCapacityRatio: 0.6 },
       metricApplicability: {
@@ -1152,7 +1157,7 @@ describe("buildSafetyScoreV9MechanismReview", () => {
       assetId: "null-algorithmic",
       archetype: "algorithmic",
       reviewedAt: "2026-07-20",
-      sources: [{ label: "Issuer methodology", url: "https://example.com/methodology" }],
+      sources: [reviewSource("Issuer methodology", "https://example.com/methodology")],
       notes: "Backing shares are always measured for algorithmic archetypes.",
       metrics: { exogenousBackingShare: null, reflexiveBackingShare: 0.2, contractionCapacityRatio: 0.5 },
       components: { contractionCapacity: { quality: "adequate" } },
@@ -1173,10 +1178,10 @@ describe("v10.01 mechanism research expiry history", () => {
     if (review.archetype !== "fiat-cash") throw new Error("Expected fiat review");
     review.claimAndSegregation.status = v9Status("missing");
     review.claimAndSegregation.quality = null;
-    extension.assets[0]!.mechanismReviewedUnavailable = getSafetyScoreV9MechanismReviewedUnavailableComponents(
+    extension.assets[0]!.mechanismReviewedUnavailable = reviewedUnavailableComponents(
       "a7a5-old-vector", "fiat-cash", fixed.clockSec,
     );
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const asset = compileFacts(fixed, extension).assets[0]!;
     const gap = asset.gaps.find((row) => row.causeScope?.componentKey === "mechanism-review:claimAndSegregation")!;
     expect(gap.causeProof.cause).toBe("U");
     const history = asset.evidence.filter((row) => gap.evidenceHistory?.evidenceRefIds.includes(row.evidenceId));
@@ -1188,7 +1193,7 @@ describe("v10.01 mechanism research expiry history", () => {
   });
 });
 
-const COMPONENT_SOURCE = { label: "Pinned bridge state", url: "https://example.org/bridge" };
+const COMPONENT_SOURCE = reviewSource("Pinned bridge state", "https://example.org/bridge");
 const COMPONENT_OVERLAY = SafetyScoreV9MechanismReviewOverlaySchema.parse({
   assetId: "test-asset", archetype: "cdp", reviewedAt: "2026-08-08", sources: [COMPONENT_SOURCE], notes: "Historical portfolio; independently reviewed adverse bridge state.",
   metrics: { collateralizationRatio: 1.041014, liquidationCapacityRatio: null },
@@ -1250,7 +1255,7 @@ describe("typed mechanism reviews", () => {
       rationale: "The primary holder terms omit an enforceable segregation claim.",
       sourceUrl: "https://example.com/holder-terms", searchedSurfaces: ["https://example.com/holder-terms"],
     }];
-    const asset = compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets[0]!;
+    const asset = compileFacts(fixed, extension).assets[0]!;
     const gap = asset.gaps.find((row) => row.causeScope?.componentKey === "mechanism-review:claimAndSegregation")!;
     expect(gap.causeProof.cause).toBe("U");
     const mechanismDiagnostics = asset.causeResolutionDiagnostics?.filter(
@@ -1267,7 +1272,7 @@ describe("typed mechanism reviews", () => {
     const clockSec = Date.parse("2026-10-30T10:17:46Z") / 1000;
     const failures: string[] = [];
     for (const overlay of mechanismReviewOverlaysAsset.overlays) {
-      const rows = getSafetyScoreV9MechanismReviewedUnavailableComponents(overlay.assetId, overlay.archetype, clockSec);
+      const rows = reviewedUnavailableComponents(overlay.assetId, overlay.archetype, clockSec);
       for (const row of rows) {
         const review = v9TypedMechanismReview(
           { assetId: overlay.assetId, mechanismReviewedUnavailable: [row] },
@@ -1284,7 +1289,7 @@ describe("typed mechanism reviews", () => {
   });
 
   it("keeps the xo-exodus assurance review on its own date", () => {
-    const rows = getSafetyScoreV9MechanismReviewedUnavailableComponents(
+    const rows = reviewedUnavailableComponents(
       "xo-exodus", "fiat-cash", Date.parse("2026-10-30T10:17:46Z") / 1000,
     );
     const overlay = mechanismReviewOverlaysAsset.overlays.find((row) => row.assetId === "xo-exodus")!;

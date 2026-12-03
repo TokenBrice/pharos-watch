@@ -190,21 +190,34 @@ describe("Kava USDX pricefeed", () => {
     ).toMatchObject({ accepted: true });
   });
 
-  it("fails closed for a wrong aggregate or raw market identity", async () => {
+  it.each<[string, () => FixtureOverrides]>([
+    ["wrong aggregate market identity", () => ({
+      aggregate: { price: { market_id: "usdt:usd", price: "0.660000000000000000" } },
+    })],
+    ["wrong raw market identity", () => ({
+      raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], market_id: "usdt:usd" }] },
+    })],
+    ["unauthorized oracle", () => ({
+      raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], oracle_address: "kava1unauthorized" }] },
+    })],
+    ["inactive market", () => ({
+      markets: { markets: [{ ...fixture.markets.markets[0], active: false }] },
+    })],
+    ["expiry before the replay-safe cache window", () => ({
+      raw: { raw_prices: [{ ...fixture.raw.raw_prices[0], expiry: "2026-07-16T06:30:00Z" }] },
+    })],
+    ["excessive active-oracle dispersion", () => ({
+      raw: { raw_prices: [
+        { ...fixture.raw.raw_prices[0] },
+        { ...fixture.raw.raw_prices[0], oracle_address: fixture.markets.markets[0]!.oracles[1]!, price: "1.100000000000000000" },
+      ] },
+    })],
+    ["aggregate disagreement", () => ({
+      aggregate: { price: { market_id: "usdx:usd", price: "0.800000000000000000" } },
+    })],
+  ])("fails closed for %s", async (_scenario, makeOverrides) => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    installFixtureResponses({
-      aggregate: {
-        price: { market_id: "usdt:usd", price: "0.660000000000000000" },
-      },
-    });
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-
-    fetchJsonWithRetryMock.mockReset();
-    installFixtureResponses({
-      raw: {
-        raw_prices: [{ ...fixture.raw.raw_prices[0], market_id: "usdt:usd" }],
-      },
-    });
+    installFixtureResponses(makeOverrides());
     await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
   });
 
@@ -225,69 +238,6 @@ describe("Kava USDX pricefeed", () => {
         "https://rpc.data.kava.io/header",
       ]);
     }
-  });
-
-  it("requires one raw observation from the active market's authorized oracle set", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    installFixtureResponses({
-      raw: {
-        raw_prices: [
-          {
-            ...fixture.raw.raw_prices[0],
-            oracle_address: "kava1unauthorized",
-          },
-        ],
-      },
-    });
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-
-    fetchJsonWithRetryMock.mockReset();
-    installFixtureResponses({
-      markets: {
-        markets: [{ ...fixture.markets.markets[0], active: false }],
-      },
-    });
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-  });
-
-  it("rejects raw observations that expire before the replay-safe cache window", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    installFixtureResponses({
-      raw: {
-        raw_prices: [
-          {
-            ...fixture.raw.raw_prices[0],
-            expiry: "2026-07-16T06:30:00Z",
-          },
-        ],
-      },
-    });
-
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-  });
-
-  it("rejects excessive active-oracle dispersion and aggregate disagreement", async () => {
-    vi.spyOn(console, "warn").mockImplementation(() => undefined);
-    const secondOracle = fixture.markets.markets[0]!.oracles[1]!;
-    installFixtureResponses({
-      raw: {
-        raw_prices: [
-          fixture.raw.raw_prices[0],
-          {
-            ...fixture.raw.raw_prices[0],
-            oracle_address: secondOracle,
-            price: "1.100000000000000000",
-          },
-        ],
-      },
-    });
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
-
-    fetchJsonWithRetryMock.mockReset();
-    installFixtureResponses({
-      aggregate: { price: { market_id: "usdx:usd", price: "0.800000000000000000" } },
-    });
-    await expect(fetchKavaUsdxPrice()).resolves.toBeNull();
   });
 
   it("fails closed on endpoint schema drift and HTTP failure across every family", async () => {

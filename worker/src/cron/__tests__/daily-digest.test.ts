@@ -67,6 +67,22 @@ const ctxFor = (t: MockTableConfig[]) => mkCtx(mockD1(t));
 const depegTbl = (rows: Record<string, unknown>[]): MockTableConfig[] => [{ match: "FROM depeg_events e LEFT JOIN depeg_event_provenance", rows }];
 const gVal = (o?: Record<string, unknown>) => gTbl({ value: js(gPay(o)) });
 const scenDb = (prependTables: MockTableConfig[]) => mkScen({ db: { prependTables } }).db;
+const buildScenarioInput = (scenario: DailyDigestScenario) => {
+  vm(loadCache).mockResolvedValue(scenario.sourcePayload);
+  return buildIn(scenario.db);
+};
+
+function scenarioWithUsdtCarry(outage = false) {
+  const scenario = mkScen();
+  const source = scenario.sourcePayload as Extract<DailyDigestScenario["sourcePayload"], { kind: "ok" }>;
+  source.payload.peggedAssets = source.payload.peggedAssets.map((asset) => asset.id === "usdt-tether" ? {
+    ...asset,
+    supplyRestored: true,
+    ...(outage ? { supplyRestoreMode: "outage-fallback" as const } : {}),
+  } : asset);
+  return scenario;
+}
+
 const setDewsAssets = (ctx: CollectorContext, assets: ReturnType<typeof makeAsset>[]) => { ctx.trackedStablecoinAssets = assets; ctx.trackedStablecoinIds = new Set(assets.map((a) => a.id)); ctx.stablecoinAssetById = new Map(assets.map((a) => [a.id, a])); };
 const nqFx = createLatestSchemaFixtureTracker();
 
@@ -78,21 +94,6 @@ function carriedMap() {
 }
 
 describe("response and editorial contracts", () => {
-  it.each([
-    ["natural leads", ["gauge-flip", "psi-band-change", "issuer-concentration", "regime-divergence", "chain-migration", "reserve-event"], "lead"],
-    ["natural tones", ["sardonic", "observant", "forensic"], "tone"],
-  ] as const)("preserves %s", (_l, vals, field) => {
-    for (const v of vals) expect((jp(parseRes(js({ title: "T", text: "T.", extended: DEF_EXT, meta: { lead: field === "lead" ? v : "depeg", tone: field === "tone" ? v : "dry", coins: ["USDT"] } })).digestMeta!) as Record<string, string>)[field]).toBe(v);
-  });
-
-  it("normalizes unknown meta values and enforces lead, look-ahead, and repetition guards", () => {
-    expect(jp(parseRes(js({ title: "T", text: "T.", extended: DEF_EXT, meta: { lead: "???", tone: "???" } })).digestMeta!)).toMatchObject({ lead: "other", tone: "other" });
-    expect(codes(fx({ extended: "A.\n\nB.\n\nC.", text: "Watch if USDT crosses $185B." }), { kind: "daily", recentMeta: [] })).not.toContain("missing-forward-look");
-    expect(codes(fx({ lead: "psi-streak" }), { kind: "daily", recentMeta: ["psi-regime", "psi-band-change", "supply-reversal"].map((lead) => ({ meta: { lead, tone: "dry" }, title: "x" })) })).toContain("repeated-lead-family");
-    expect(codes(fx({ extended: "PSI ticked to 96 in BEDROCK.\n\nUSDC added $500M.\n\nReal closer." }), { kind: "daily", recentMeta: [{ meta: null, title: "x", rawText: "PSI sits at 95. USDC hit ATH." }] })).toContain("opening-pattern-repetition");
-    expect(codes(fx({ extended: "At tomorrow's 10:00 snapshot, the DAI threshold decides the lead.\n\nUSDC added $500M.\n\nWatch for flows next session." }), { kind: "daily", recentMeta: ["At tomorrow's 08:00 snapshot, the USDT threshold decides the lead.", "At tomorrow's 09:00 snapshot, the USDC threshold decides the lead."].map((rawText, i) => ({ meta: null, title: String(i), rawText })) })).toContain("structural-repetition");
-  });
-
   it.each([
     ["critical lead mismatch", fx({ leadSignalId: "market:usdc-circle:weekly-supply", extended: "PMUSD stayed 5284 bps below peg on $65M.\n\nUSDC added $2B.\n\nIf PMUSD holds there next session, the peg stress remains the lead." }), "lead-candidate-mismatch"],
     ["critical lead omission", fx({ leadSignalId: "depeg:pmusd-active", extended: "USDC added $2B.\n\nUSDT held steady.\n\nIf the flow reverses next session, the supply story changes." }), "required-lead-missing"],
@@ -110,29 +111,10 @@ describe("response and editorial contracts", () => {
     expect(r.map((i) => i.code)).not.toContain("internal-register-word");
   });
 
-  const ext = (q: string): ParsedDigestResponse => parseRes(js({ title: "Calm Market", text: "USDT held its peg.", extended: `${q}\n\n${"USDT supply stayed near the prior print while the next observable trigger remained unchanged. ".repeat(6).trim()}\n\n${"The market snapshot kept its measured shape as flows and prices moved within the stated range. ".repeat(5).trim()}`, meta: { lead: "depeg", tone: "dry", coins: ["USDT"] } }));
-  it("keeps editorial dashes soft in shadow, hard in enforce, and repairs the full dash range", () => {
-    const sh = valOut(ext("USDT moved — the next trigger is tomorrow."), { kind: "daily" });
-    expect(sh).toContainEqual(expect.objectContaining({ code: "editorial-style", severity: "soft", ruleId: "no-clause-dash" }));
-    expect(hasBlock(sh)).toBe(false);
-    expect(valOut(ext("USDT moved — the next trigger is tomorrow."), { kind: "daily", styleGateMode: "enforce" })).toContainEqual(expect.objectContaining({ severity: "hard", ruleId: "no-clause-dash" }));
-    for (const d of ["‒", "―"]) { const p = ext(`USDT moved ${d} the next trigger is tomorrow.`); expect(p.digestExtended).not.toContain(d); expect(p.editorialFindings).toContainEqual(expect.objectContaining({ ruleId: "no-clause-dash", excerpt: d, severity: "hard" })); }
-    expect(valOut(ext("USDT held.\n\nThe plumbing flinched.\n\nWatch the next trigger."), { kind: "daily" })).toContainEqual(expect.objectContaining({ ruleId: "scoped-decorative-word", severity: "soft" }));
-  });
-
-  it.each(["daily", "weekly"] as const)("keeps raw hard findings separate from advisories in %s enforce mode", (kind) => {
-    const p = parseRes(js({ title: "Calm Market", text: "USDT held — watch the next print tomorrow.", extended: "The plumbing flinched.\n\nUSDT held its peg.\n\nWatch the next trigger." }), { register: kind, styleGateMode: "enforce" });
-    expect(p.digestText).toContain("—");
-    const f = valOut(p, { kind, styleGateMode: "enforce" }).filter((i) => i.code === "editorial-style");
-    expect(f).toContainEqual(expect.objectContaining({ ruleId: "no-clause-dash", severity: "hard" }));
-    expect(f).toContainEqual(expect.objectContaining({ ruleId: "scoped-decorative-word", severity: "soft" }));
-  });
-
-  it.each([
-    ["sardonic streak", fx({ tone: "sardonic" }), [{ meta: { lead: "depeg", tone: "sardonic" }, title: "Prior" }], "consecutive-sardonic-tone"],
-    ["tone cluster", fx({ tone: "dry" }), Array(5).fill("dry").map((tone, i) => ({ meta: { lead: "depeg", tone }, title: String(i) })), "tone-cluster"],
-  ] as const)("finds %s", (_l, parsed, rm, code) => {
-    expect(codes(parsed, { kind: "daily", recentMeta: rm.map(({ meta, title }) => ({ meta: { ...meta }, title })) })).toContain(code);
+  it("treats consecutive sardonic editions as a hard blocking rule", () => {
+    const issues = valOut(fx({ tone: "sardonic" }), { kind: "daily", recentMeta: [{ meta: { lead: "depeg", tone: "sardonic" }, title: "Prior" }] });
+    expect(issues).toContainEqual(expect.objectContaining({ code: "consecutive-sardonic-tone", severity: "hard" }));
+    expect(hasBlock(issues)).toBe(true);
   });
 
   it("covers mention-only and factual editorial guard boundaries", () => {
@@ -152,6 +134,8 @@ describe("response and editorial contracts", () => {
     expect(codes({ ...fx(), digestTitle: "USX Enters Week Four" }, { kind: "daily", recentMeta: titles })).toEqual(expect.arrayContaining(["title-symbol-streak", "title-day-counting"]));
     expect(codes({ ...fx(), digestTitle: "USDC Touches Its Ceiling" }, { kind: "daily", recentMeta: [], recentTitles: ["USDC Touches Its Ceiling"] })).toContain("repeated-title");
   });
+
+  const ext = (q: string): ParsedDigestResponse => parseRes(js({ title: "Calm Market", text: "USDT held its peg.", extended: `${q}\n\n${"USDT supply stayed near the prior print while the next observable trigger remained unchanged. ".repeat(6).trim()}\n\n${"The market snapshot kept its measured shape as flows and prices moved within the stated range. ".repeat(5).trim()}`, meta: { lead: "depeg", tone: "dry", coins: ["USDT"] } }));
 
   it.each([
     ["contradictory hook", "USDC trades at $0.90, 50 bps below peg.", "hard"],
@@ -451,8 +435,7 @@ describe("market and risk collectors", () => {
     vi.setSystemTime(new Date(at));
     const window = { start: 1_772_697_600, end: 1_772_784_000, semantics: "closed-utc-hours" }, pubAt = Math.floor(new Date("2026-03-06T08:05:00Z").getTime() / 1000), updAt = pubAt - 600;
     const sc = mkScen({ db: { prependTables: [gTbl({ ageSec: nowS() - pubAt, value: js(gPay({ window, updatedAt: updAt })) })] } });
-    vm(loadCache).mockResolvedValue(sc.sourcePayload);
-    const { inputData } = await buildIn(sc.db), { sqlite } = nqFx.open(), genAt = nowS();
+    const { inputData } = await buildScenarioInput(sc), { sqlite } = nqFx.open(), genAt = nowS();
     await insertDigestRecord({ db: createSqliteD1(sqlite), generatedAt: genAt, inputData, digestText: "Retained source capture.", digestTitle: "Source capture", digestExtended: null, digestMeta: null });
     const cap = parseStoredDigestInput((sqlite.prepare("SELECT input_data FROM daily_digest WHERE generated_at = ?").get(genAt) as { input_data: string }).input_data)!;
     expect(cap.mintBurnFlows?.provenance).toEqual({ window, publishedAt: pubAt, updatedAt: updAt });
@@ -463,8 +446,7 @@ describe("market and risk collectors", () => {
 
   it.each([undefined, { start: "unreadable", end: 123, semantics: "closed-utc-hours" }])("leaves legacy or unreadable producer windows unavailable: %j", async (window) => {
     const sc = mkScen({ db: { prependTables: [gVal({ window })] } });
-    vm(loadCache).mockResolvedValue(sc.sourcePayload);
-    const { inputData } = await buildIn(sc.db);
+    const { inputData } = await buildScenarioInput(sc);
     expect(inputData.mintBurnFlows?.provenance).toMatchObject({ window: null, updatedAt: null });
     expect(inputData.dataQuality?.windows.mintBurnFlows).toEqual({ label: "unavailable", start: null, end: null });
     const p = prompt(inputData); expect(p).toContain("Mint/burn window: unavailable"); expect(p).not.toContain("1970-01-01");
@@ -477,8 +459,7 @@ describe("market and risk collectors", () => {
   ])("%s: seven-day change is null only when no comparison pair exists", async (_n, prior, exp, cov) => {
     const sc = mkScen(), src = sc.sourcePayload as unknown as { payload: { peggedAssets: Array<Record<string, unknown> & { circulating: { peggedUSD: number } }> } };
     src.payload.peggedAssets = src.payload.peggedAssets.map((a, i) => { const p = prior(a.circulating.peggedUSD, i), { circulatingPrevWeek: _d, ...r } = a; return p === undefined ? r : { ...r, circulatingPrevWeek: { peggedUSD: p } }; });
-    vm(loadCache).mockResolvedValue(sc.sourcePayload);
-    const { inputData } = await buildIn(sc.db);
+    const { inputData } = await buildScenarioInput(sc);
     expect(inputData.mcap7dDelta).toBe(exp); expect(inputData.mcap7dDeltaCoverage?.coveredCoins).toBe(cov);
     const line = prompt(inputData).split("\n").find((l) => l.startsWith("7-day market cap change:"))!;
     if (exp === null) expect(line).toBe("7-day market cap change: unavailable (no-7d-comparison-pairs)");
@@ -491,12 +472,9 @@ describe("market and risk collectors", () => {
   });
 
   it("names outage-fallback carried supply in coverage instead of counting it as an observation", async () => {
-    const ctrl = mkScen(); vm(loadCache).mockResolvedValue(ctrl.sourcePayload);
-    expect((await buildIn(ctrl.db)).inputData.supplyCoverage).toMatchObject({ complete: true, observedCount: 2, unavailableCount: 0 });
-    const sc = mkScen(), src = sc.sourcePayload as unknown as { payload: { peggedAssets: Array<Record<string, unknown>> } };
-    src.payload.peggedAssets = src.payload.peggedAssets.map((a) => a.id === "usdt-tether" ? { ...a, supplyRestored: true, supplyRestoreMode: "outage-fallback" } : a);
-    vm(loadCache).mockResolvedValue(sc.sourcePayload);
-    const { inputData: d } = await buildIn(sc.db);
+    expect((await buildScenarioInput(mkScen())).inputData.supplyCoverage).toMatchObject({ complete: true, observedCount: 2, unavailableCount: 0 });
+    const sc = scenarioWithUsdtCarry(true);
+    const { inputData: d } = await buildScenarioInput(sc);
     expect(d).toMatchObject({ totalMcapUsd: 60_000_000, mcap7dDelta: -2_000_000, mcap7dDeltaCoverage: { coveredCoins: 1 }, biggestSupplyChange: { id: "usdc-circle" }, supplyCoverage: { complete: false, observedCount: 1, carriedCount: 1, carriedIds: ["usdt-tether"] } });
     expect(d.supplyChanges7d?.map((c) => c.stablecoinId)).toEqual(["usdc-circle"]);
     expect(d.dataQuality?.degradedSources).toContain("supply-current-unavailable");
@@ -504,10 +482,8 @@ describe("market and risk collectors", () => {
   });
 
   it("keeps a routine main-path carry as an observed member", async () => {
-    const sc = mkScen(), src = sc.sourcePayload as unknown as { payload: { peggedAssets: Array<Record<string, unknown>> } };
-    src.payload.peggedAssets = src.payload.peggedAssets.map((a) => a.id === "usdt-tether" ? { ...a, supplyRestored: true } : a);
-    vm(loadCache).mockResolvedValue(sc.sourcePayload);
-    const { inputData: d } = await buildIn(sc.db);
+    const sc = scenarioWithUsdtCarry();
+    const { inputData: d } = await buildScenarioInput(sc);
     expect(d.totalMcapUsd).toBe(160_000_000);
     expect(d.supplyCoverage).toMatchObject({ complete: true, observedCount: 2, unavailableCount: 0 });
     expect(d.supplyCoverage?.carriedCount).toBeUndefined();
@@ -518,8 +494,7 @@ describe("market and risk collectors", () => {
     const sc = mkScen(), src = sc.sourcePayload as { updatedAt: number; payload: { peggedAssets: Array<Record<string, unknown>> } };
     src.updatedAt = nowS() - 1_801;
     src.payload.peggedAssets = src.payload.peggedAssets.filter((a) => a.id === "usdt-tether").map(({ circulatingPrevWeek: _d, ...a }) => a);
-    vm(loadCache).mockResolvedValue(sc.sourcePayload);
-    const rec = (await buildIn(sc.db)).inputData.dataQuality?.degradedSources ?? [];
+    const rec = (await buildScenarioInput(sc)).inputData.dataQuality?.degradedSources ?? [];
     expect(rec).toEqual(expect.arrayContaining(["stablecoins-cache-stale", "supply-current-unavailable", "supply-prev-week-baseline"]));
     const crit = REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES as readonly string[];
     expect(crit).toContain("stablecoins-cache-stale"); expect(crit).not.toContain("supply-current-unavailable"); expect(crit).not.toContain("supply-prev-week-baseline");
@@ -1060,6 +1035,12 @@ describe("daily digest generation", () => {
   });
   afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); });
 
+  const enforcedDigestDb = () => scenDb(gateTbl({ daily: "enforce", weekly: "shadow" }));
+  const resetWithDash = () => {
+    vi.clearAllMocks();
+    vm(fetchR).mockReset().mockImplementation(async () => mkStream(withDash(OK_TXT)));
+  };
+
   describe("generateDailyDigest publication contract", () => {
     it("generates, stores, and delivers one mapped edition end to end", async () => {
       vm(resMap).mockResolvedValueOnce(validMap());
@@ -1096,18 +1077,18 @@ describe("daily digest generation", () => {
       vm(fetchR).mockImplementation(async () => mkStream(SOFT_TXT));
       const soft = await invoke(); expect(soft.itemCount).toBe(1); expect(soft.status, soft.metadata).toBeUndefined(); expect(fetchR).toHaveBeenCalledTimes(1); expect(postTw).toHaveBeenCalledTimes(1);
       expect(bindJson(scen.db, 3).dataQuality.degradedSources).toContain("mint-burn-gauge-missing");
-      vi.clearAllMocks(); vm(fetchR).mockReset().mockImplementation(async () => mkStream(withDash(OK_TXT)));
+      resetWithDash();
       const shDb = scenDb(gateTbl({ daily: "shadow", weekly: "enforce" }));
       expect((await invoke(shDb)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(1);
       expect(bindJson(shDb, 5)).toMatchObject({ styleGateMode: "shadow", editorialStyleGate: { firstPassWouldBlock: true, retry: { outcome: "shadow-observed" } } });
-      vi.clearAllMocks(); vm(fetchR).mockReset().mockImplementation(async () => mkStream(withDash(OK_TXT)));
-      const enDb = scenDb(gateTbl({ daily: "enforce", weekly: "shadow" }));
+      resetWithDash();
+      const enDb = enforcedDigestDb();
       expect((await invoke(enDb)).status).toBe("degraded"); expect(fetchR).toHaveBeenCalledTimes(2); expect(postTw).not.toHaveBeenCalled();
       expect(bindJson(enDb, 5)).toMatchObject({ qualityGate: "blocked", styleGateMode: "enforce", editorialStyleGate: { retry: { attempted: true, outcome: "unresolved" } } });
     });
 
     it("publishes hard style copy only after one successful correction", async () => {
-      const db = scenDb(gateTbl({ daily: "enforce", weekly: "shadow" }));
+      const db = enforcedDigestDb();
       vm(fetchR).mockResolvedValueOnce(mkStream(withDash(OK_TXT))).mockResolvedValueOnce(mkStream(OK_TXT));
       expect((await invoke(db)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(2);
       expect(bindJson(db, 5)).toMatchObject({ editorialStyleGate: { firstPassWouldBlock: true, retry: { attempted: true, outcome: "resolved" } } });
@@ -1115,7 +1096,7 @@ describe("daily digest generation", () => {
     });
 
     it("does not retry advisory style findings in enforce mode", async () => {
-      const db = scenDb(gateTbl({ daily: "enforce", weekly: "shadow" })), adv = jp(OK_TXT);
+      const db = enforcedDigestDb(), adv = jp(OK_TXT);
       adv.text = "The plumbing flinched while USDT held near peg.";
       vm(fetchR).mockResolvedValueOnce(mkStream(js(adv)));
       expect((await invoke(db)).itemCount).toBe(1); expect(fetchR).toHaveBeenCalledTimes(1);
@@ -1123,7 +1104,7 @@ describe("daily digest generation", () => {
     });
 
     it.each(["time", "token"] as const)("holds unresolved enforced style copy when the %s budget prevents correction", async (budget) => {
-      const db = scenDb(gateTbl({ daily: "enforce", weekly: "shadow" }));
+      const db = enforcedDigestDb();
       vm(fetchR).mockImplementationOnce(async () => {
         if (budget === "time") vi.setSystemTime(new Date(Date.now() + ANTHROPIC_TIMEOUT_MS * 0.5 + 30_000));
         const r = mkStream(withDash(OK_TXT));

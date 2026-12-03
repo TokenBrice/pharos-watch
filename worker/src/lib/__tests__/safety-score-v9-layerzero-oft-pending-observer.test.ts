@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { ReviewedEconomicSupplyPlanSchema, type LayerZeroOftPendingRead, type ReviewedEconomicSupplyPlan, type EconomicSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
+import { ReviewedEconomicSupplyPlanSchema, type LayerZeroOftPendingRead, type EconomicSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { ChainRpcConfig } from "../chain-registry";
@@ -11,8 +11,10 @@ import * as evmRpc from "../evm-rpc";
 import * as dbCache from "../db-cache";
 import { observeLayerZeroOftPending } from "../safety-score-v9/layerzero-oft-pending-observer";
 import { deriveReviewedEconomicDeploymentPartition } from "../safety-score-v9/supply-attribution-contract";
+import { holdingObservation, pendingAmount, pendingDeployment, pendingRejection, pendingSupplyPlan, pendingWriteOptions, prefixProgress } from "./safety-score-v9-pending-observer-contract.test-support";
 
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
+type ObserveArgs = Parameters<typeof observeLayerZeroOftPending>[0];
 const CLOCK = 1791184659;
 const word = (value: bigint): `0x${string}` => `0x${value.toString(16).padStart(64, "0")}`;
 const address = (value: number): `0x${string}` => `0x${value.toString(16).padStart(40, "0")}`;
@@ -33,7 +35,10 @@ type FixtureReceipt = {
   status: string; transactionHash: `0x${string}`; blockNumber: string; blockHash: `0x${string}`; logs: FixtureLog[];
 };
 type Send = { nonce: bigint; amountSD: bigint; state: "unverified" | "stored" | "delivered"; height?: number };
-function fixture(sends: Send[] = [{ nonce: 1n, amountSD: 1234567n, state: "unverified" }]) {
+function unverifiedSend(nonce: bigint, amountSD: bigint, height?: number): Send {
+  return { nonce, amountSD, state: "unverified", height };
+}
+function fixture(sends: Send[] = [unverifiedSend(1n, 1234567n)]) {
   const side = (chainId: string, eid: number, value: number) => ({ chainId, eid, oappAddress: address(value), tokenAddress: address(value),
     oappRuntimeCodeSha256: sha256Hex("0x6000"), endpointAddress: address(value + 10), endpointRuntimeCodeSha256: sha256Hex("0x6000"),
     localDecimals: 18, deploymentBlock: 100 });
@@ -105,7 +110,9 @@ function fixture(sends: Send[] = [{ nonce: 1n, amountSD: 1234567n, state: "unver
   return { source, messages, discoveries, receipts, batch, headers, fetcher,
     setPin(value: number) { pin = value; finalized = value; }, setFinalized(value: number) { finalized = value; },
     setNonces(values: { outbound?: bigint; inbound?: bigint; lazy?: bigint }) { outbound = values.outbound ?? outbound; inbound = values.inbound ?? inbound; lazy = values.lazy ?? lazy; },
-    run(checkpoint?: Parameters<typeof observeLayerZeroOftPending>[0]["checkpoint"]) { return observeLayerZeroOftPending({ clockSec: CLOCK, source, headers: [header(pin), header(pin)], chainRpcs: new Map<string, ChainRpcConfig>(), checkpoint }); },
+    run(checkpoint?: ObserveArgs["checkpoint"], overrides?: Pick<ObserveArgs, "db" | "signal" | "onDiagnostic">) {
+      return observeLayerZeroOftPending({ clockSec: CLOCK, source, headers: [header(pin), header(pin)], chainRpcs: new Map<string, ChainRpcConfig>(), checkpoint, ...overrides });
+    },
   };
 }
 const sqliteFixtures = createLatestSchemaFixtureTracker();
@@ -145,7 +152,7 @@ it.each([true, false])("authenticates a fallback-finalized holding pin only when
     expect(attempted).toEqual([...urls, ...urls]);
     expect(f.batch.mock.calls[0][2]?.recentStatePin?.finalized).toEqual(header(100));
   } else {
-    expect(result).toEqual({ status: "rejected", reason: "pin-not-finalized" });
+    expect(result).toEqual(pendingRejection("pin-not-finalized"));
     expect(attempted).toEqual(urls);
     expect(f.batch).not.toHaveBeenCalled();
   }
@@ -184,13 +191,13 @@ it("authenticates shared checkpoint anchors once per attempt but never reuses th
   const original = f.headers.getMockImplementation()!;
   f.headers.mockImplementation(async (chain, block, options) => chain === "ethereum" && block === 100
     ? { ...header(100), hash: word(999n) } : original(chain, block, options));
-  expect(await f.run(first.checkpoint)).toMatchObject({ status: "rejected", reason: "checkpoint-reorg" });
+  expect(await f.run(first.checkpoint)).toMatchObject(pendingRejection("checkpoint-reorg"));
 });
 
 it("records a completed prefix commit when the asset expires during the D1 write", async () => {
   const f = fixture([
-    { nonce: 1n, amountSD: 0n, state: "unverified", height: 100 },
-    { nonce: 2n, amountSD: 0n, state: "unverified", height: 1_500_100 },
+    unverifiedSend(1n, 0n, 100),
+    unverifiedSend(2n, 0n, 1_500_100),
   ]);
   f.setPin(2_000_099);
   vi.spyOn(dbCache, "getCache").mockResolvedValue(null);
@@ -200,20 +207,18 @@ it("records a completed prefix commit when the asset expires during the D1 write
     // D1 completed the write; setCache normally checks its signal afterward.
     signal?.throwIfAborted();
   });
-  await expect(observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(2_000_099), header(2_000_099)],
-  chainRpcs: new Map(), db: {} as D1Database, signal: controller.signal, onDiagnostic, })).rejects.toThrow("asset-timeout-during-commit");
+  await expect(f.run(undefined, pendingWriteOptions(controller, onDiagnostic))).rejects.toThrow("asset-timeout-during-commit");
   expect(saved).toHaveBeenCalledTimes(1);
-  expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining({
+  expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining(prefixProgress({
     phase: "authenticated-prefix-persisted", afterCursor: "1000100",
-    persisted: true, authenticatedCursorAdvanced: true, incompleteBootstrap: true,
-  }));
+  })));
   expect(f.fetcher).toHaveBeenCalledTimes(1);
 });
 
 it("persists an authenticated prefix before a later discovery timeout", async () => {
   const f = fixture([
-    { nonce: 1n, amountSD: 0n, state: "unverified", height: 100 },
-    { nonce: 2n, amountSD: 0n, state: "unverified", height: 1_500_100 },
+    unverifiedSend(1n, 0n, 100),
+    unverifiedSend(2n, 0n, 1_500_100),
   ]);
   f.setPin(2_000_099);
   vi.spyOn(dbCache, "getCache").mockResolvedValue(null);
@@ -228,22 +233,20 @@ it("persists an authenticated prefix before a later discovery timeout", async ()
     }
     return original(raw, init);
   });
-  await expect(observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(2_000_099), header(2_000_099)],
-  chainRpcs: new Map(), db: {} as D1Database, signal: controller.signal,
-  onDiagnostic, })).rejects.toThrow("test timeout");
+  await expect(f.run(undefined, pendingWriteOptions(controller, onDiagnostic))).rejects.toThrow("test timeout");
   expect(saved).toHaveBeenCalledTimes(1);
   expect(JSON.parse(saved.mock.calls[0]![2]).pathways[0]).toMatchObject({
     sentNonce: "1", sent: { nextBlock: 1_000_100, anchor: 1_000_099 },
     destinationAnchor: 2_000_099, destinationAnchorHash: header(2_000_099).hash,
   });
-  expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining({ observer: "layerzero-oft", beforeCursor: "100", afterCursor: "1000100", targetCursor: "2000100", persisted: true, authenticatedCursorAdvanced: true, incompleteBootstrap: true, hardEvidenceFailure: false }));
+  expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining(prefixProgress({ observer: "layerzero-oft", beforeCursor: "100", afterCursor: "1000100", targetCursor: "2000100", hardEvidenceFailure: false })));
   expect(onDiagnostic.mock.calls.every(([value]) => !value.hardEvidenceFailure)).toBe(true);
 });
 
 it("anchors omitted delivered messages on every lane before a prefix is saved", async () => {
   const f = fixture([
     { nonce: 1n, amountSD: 9n, state: "delivered", height: 100 },
-    { nonce: 2n, amountSD: 1n, state: "unverified", height: 1_500_100 },
+    unverifiedSend(2n, 1n, 1_500_100),
   ]);
   f.source.pathways.push({ sourceIndex: 1, destinationIndex: 0 });
   f.setPin(2_000_099);
@@ -255,7 +258,7 @@ it("anchors omitted delivered messages on every lane before a prefix is saved", 
     if (String(raw).includes("/pathway/") && ++windows === 2) throw new Error("later failure");
     return original(raw, init);
   });
-  await observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(2_000_099), header(2_000_099)], chainRpcs: new Map(), db: {} as D1Database });
+  await f.run(undefined, { db: {} as D1Database });
   expect(saved).toHaveBeenCalledTimes(1);
   const prefix = JSON.parse(saved.mock.calls[0]![2]);
   expect(prefix.pathways[0]).toMatchObject({ sentNonce: "1", messages: [] });
@@ -265,7 +268,7 @@ it("anchors omitted delivered messages on every lane before a prefix is saved", 
   const originalHeader = f.headers.getMockImplementation()!;
   f.headers.mockImplementation(async (chain, height, options) => chain === "base" && height === 2_000_099
     ? { ...header(height), hash: word(999n) } : originalHeader(chain, height, options));
-  expect(await f.run(prefix)).toMatchObject({ status: "rejected", reason: "checkpoint-reorg" });
+  expect(await f.run(prefix)).toMatchObject(pendingRejection("checkpoint-reorg"));
 });
 
 it("does not save a liability-removing prefix when its destination pin changed", async () => {
@@ -278,7 +281,7 @@ it("does not save a liability-removing prefix when its destination pin changed",
     if (chain === "base" && height === 100 && ++destinationReads >= 3) return { ...header(height), hash: word(999n) };
     return originalHeader(chain, height, options);
   });
-  expect(await observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(100), header(100)], chainRpcs: new Map(), db: {} as D1Database })).toMatchObject({ status: "rejected", reason: "pin-reorg" });
+  expect(await f.run(undefined, { db: {} as D1Database })).toMatchObject(pendingRejection("pin-reorg"));
   expect(saved).not.toHaveBeenCalled();
 });
 
@@ -288,7 +291,7 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
     f.source.sides[0]!.oappRuntimeCodeSha256 = sha256Hex(code);
     f.batch.mockImplementation(async (chain, calls, options) => calls[0]?.method === "eth_getCode" && calls[0]?.params[0] === f.source.sides[0]!.oappAddress
       ? [code] : original(chain, calls, options));
-    expect(await f.run()).toMatchObject({ status: "rejected", reason: "delegated-runtime-unsupported" });
+    expect(await f.run()).toMatchObject(pendingRejection("delegated-runtime-unsupported"));
   });
   it("preserves immutable bytecode containing delegation bytes only inside PUSH data", async () => {
     const f = fixture(), original = f.batch.getMockImplementation()!, code = "0x61f4f26000";
@@ -303,7 +306,7 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
     const original = f.batch.getMockImplementation()!, changed = f.source.sides[side === "source" ? 0 : 1]!;
     f.batch.mockImplementation(async (chain, calls, options) => calls[0]?.method === "eth_getCode" && calls[0]?.params[0] === changed.oappAddress &&
       (calls[0]?.params[1] as { blockHash: string }).blockHash === header(100).hash ? ["0x6001"] : original(chain, calls, options));
-    expect(await f.run()).toMatchObject({ status: "rejected", reason: "runtime-mismatch" });
+    expect(await f.run()).toMatchObject(pendingRejection("runtime-mismatch"));
   });
 
   it("converts shared decimals exactly beyond Number precision and supports adapter token identity", async () => {
@@ -313,7 +316,7 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
       proof: { pathways: [expect.objectContaining({ sentNonce: "1", pendingCount: 1 })] } });
   });
   it("excludes only destination receipts with endpoint delivery and matching OApp credit", async () => {
-    const f = fixture([{ nonce: 1n, amountSD: 3n, state: "delivered" }, { nonce: 2n, amountSD: 7n, state: "unverified" }]);
+    const f = fixture([{ nonce: 1n, amountSD: 3n, state: "delivered" }, unverifiedSend(2n, 7n)]);
     expect(await f.run()).toMatchObject({ status: "accepted", amount: "7000000000000", checkpoint: { pathways: [expect.objectContaining({ messages: [expect.objectContaining({ nonce: "2" })] })] } });
   });
   it("keeps a stored payload pending despite indexer delivery status and advanced inbound nonce", async () => {
@@ -326,37 +329,37 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
     Object.assign(f.discoveries[0]!, { destination: { status: "FAILED", tx: { txHash: f.messages[0]!.destinationTxHash } } });
     const receipt = f.receipts.get(f.messages[0]!.destinationTxHash)!;
     receipt.status = "0x0"; receipt.logs.length = 0;
-    expect(await f.run()).toMatchObject({ status: "accepted", amount: "3000000000000" });
+    expect(await f.run()).toMatchObject(pendingAmount("3000000000000"));
   });
   it("handles unordered delivery with an older stored payload below lazyInboundNonce", async () => {
     const f = fixture([{ nonce: 1n, amountSD: 4n, state: "stored" }, { nonce: 2n, amountSD: 7n, state: "delivered" }]);
-    expect(await f.run()).toMatchObject({ status: "accepted", amount: "4000000000000" });
+    expect(await f.run()).toMatchObject(pendingAmount("4000000000000"));
   });
   it("rejects a nonce gap instead of publishing a partial pending set", async () => {
-    expect(await fixture([{ nonce: 1n, amountSD: 1n, state: "unverified" }, { nonce: 3n, amountSD: 1n, state: "unverified" }]).run()).toEqual({ status: "rejected", reason: "missing-nonce" });
+    expect(await fixture([unverifiedSend(1n, 1n), unverifiedSend(3n, 1n)]).run()).toEqual(pendingRejection("missing-nonce"));
   });
   it("rejects indexer-only sends without an EndpointV2 PacketSent proof", async () => {
     const f = fixture(); f.receipts.get(f.messages[0]!.txHash)!.logs.splice(0, 1);
-    expect(await f.run()).toEqual({ status: "rejected", reason: "source-send-unproved" });
+    expect(await f.run()).toEqual(pendingRejection("source-send-unproved"));
   });
   it("retries a transient discovery omission without persisting an unauthenticated cursor", async () => {
     const f = fixture(), { db } = sqliteFixtures.open();
-    const run = () => observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(100), header(100)], chainRpcs: new Map(), db });
+    const run = () => f.run(undefined, { db });
     const original = f.fetcher.getMockImplementation()!;
     f.fetcher.mockImplementationOnce(async () => new Response(JSON.stringify({ data: [] })));
-    expect(await run()).toEqual({ status: "rejected", reason: "send-census-mismatch" });
+    expect(await run()).toEqual(pendingRejection("send-census-mismatch"));
     const key = `safety-score-v9:layerzero-oft-pending:v2:${sha256Hex(stableJsonStringifyV1(f.source))}`;
     expect(await dbCache.getCache(db, key)).toBeNull();
     f.fetcher.mockImplementation(original);
-    expect(await run()).toMatchObject({ status: "accepted", amount: "1234567000000000000" });
+    expect(await run()).toMatchObject(pendingAmount("1234567000000000000"));
     expect(f.fetcher.mock.calls.filter(([url]) => String(url).includes("/pathway/"))).toHaveLength(2);
     const stored = await dbCache.getCache(db, key);
     expect(JSON.parse(stored!.value).pathways[0]).toMatchObject({ sentNonce: "1", sent: { nextBlock: 101, anchor: 100 } });
   });
   it("retains the prior authenticated prefix when discovery omits a later interval send", async () => {
     const f = fixture([
-      { nonce: 1n, amountSD: 3n, state: "unverified", height: 100 },
-      { nonce: 2n, amountSD: 7n, state: "unverified", height: 1_500_100 },
+      unverifiedSend(1n, 3n, 100),
+      unverifiedSend(2n, 7n, 1_500_100),
     ]), { db } = sqliteFixtures.open();
     f.setPin(2_000_099);
     const original = f.fetcher.getMockImplementation()!;
@@ -365,13 +368,13 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
       if (String(raw).includes("/pathway/") && ++windows === 2) return new Response(JSON.stringify({ data: [] }));
       return original(raw, init);
     });
-    expect(await observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(2_000_099), header(2_000_099)], chainRpcs: new Map(), db }))
-      .toMatchObject({ status: "rejected", reason: "send-census-mismatch" });
+    expect(await f.run(undefined, { db }))
+      .toMatchObject(pendingRejection("send-census-mismatch"));
     const key = `safety-score-v9:layerzero-oft-pending:v2:${sha256Hex(stableJsonStringifyV1(f.source))}`;
     expect(JSON.parse((await dbCache.getCache(db, key))!.value).pathways[0])
       .toMatchObject({ sentNonce: "1", sent: { nextBlock: 1_000_100, anchor: 1_000_099 } });
-    expect(await observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(2_000_099), header(2_000_099)], chainRpcs: new Map(), db }))
-      .toMatchObject({ status: "accepted", amount: "10000000000000" });
+    expect(await f.run(undefined, { db }))
+      .toMatchObject(pendingAmount("10000000000000"));
     expect(windows).toBe(3);
   });
   it("rebuilds an already-poisoned durable prefix through bounded authenticated discovery", async () => {
@@ -384,19 +387,19 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
         sentNonce: "0", destinationAnchor: 100, destinationAnchorHash: header(100).hash, messages: [],
       }],
     }));
-    expect(await observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(100), header(100)], chainRpcs: new Map(), db }))
-      .toMatchObject({ status: "accepted", amount: "1234567000000000000" });
+    expect(await f.run(undefined, { db }))
+      .toMatchObject(pendingAmount("1234567000000000000"));
     expect(f.fetcher).toHaveBeenCalledTimes(1);
     expect(JSON.parse((await dbCache.getCache(db, key))!.value).pathways[0])
       .toMatchObject({ sentNonce: "1", sent: { nextBlock: 101, anchor: 100 }, messages: [expect.objectContaining({ nonce: "1" })] });
   });
   it("rejects an unfinalized holding pin", async () => {
     const f = fixture(); f.setFinalized(99);
-    expect(await f.run()).toEqual({ status: "rejected", reason: "pin-not-finalized" });
+    expect(await f.run()).toEqual(pendingRejection("pin-not-finalized"));
     expect(f.fetcher).not.toHaveBeenCalled();
   });
   it("preserves nonce continuity for a genuine zero-amount OFT packet", async () => {
-    expect(await fixture([{ nonce: 1n, amountSD: 0n, state: "unverified" }]).run()).toMatchObject({
+    expect(await fixture([unverifiedSend(1n, 0n)]).run()).toMatchObject({
       status: "accepted", amount: "0", proof: { pathways: [expect.objectContaining({ sentNonce: "1", pendingCount: 1 })] },
     });
   });
@@ -409,7 +412,7 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
   });
   it("rejects skipped/cleared messages instead of treating lazy nonce as successful credit", async () => {
     const f = fixture(); f.setNonces({ inbound: 1n, lazy: 1n });
-    expect(await f.run()).toEqual({ status: "rejected", reason: "delivery-unproved" });
+    expect(await f.run()).toEqual(pendingRejection("delivery-unproved"));
   });
   it("rejects a history floor after earlier sends", async () => {
     const f = fixture(), original = f.batch.getMockImplementation()!;
@@ -419,17 +422,17 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
         block && typeof block === "object" && "blockHash" in block && block.blockHash === header(99).hash) return [word(1n)];
       return original(chain, requests, options);
     });
-    expect(await f.run()).toEqual({ status: "rejected", reason: "history-start-unproved" });
+    expect(await f.run()).toEqual(pendingRejection("history-start-unproved"));
   });
   it("resumes bounded inclusive pages and reauthenticates the predecessor", async () => {
-    const f = fixture([{ nonce: 1n, amountSD: 0n, state: "unverified", height: 8_000_900 }]); f.setPin(8_001_000);
+    const f = fixture([unverifiedSend(1n, 0n, 8_000_900)]); f.setPin(8_001_000);
     const first = await f.run();
     expect(first).toMatchObject({ status: "rejected", reason: "history-incomplete", checkpoint: { pathways: [expect.objectContaining({ sent: expect.objectContaining({ nextBlock: 8_000_100 }) })] } });
     if (first.status !== "rejected" || !first.checkpoint) throw new Error("Expected resumable checkpoint");
-    expect(await f.run(first.checkpoint)).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await f.run(first.checkpoint)).toMatchObject(pendingAmount("0"));
     expect(f.headers).toHaveBeenCalledWith("ethereum", 8_000_099, expect.anything());
     first.checkpoint.pathways[0]!.sent.anchorHash = word(999n);
-    expect(await f.run(first.checkpoint)).toEqual({ status: "rejected", reason: "checkpoint-reorg" });
+    expect(await f.run(first.checkpoint)).toEqual(pendingRejection("checkpoint-reorg"));
   });
   it("subdivides dense discovery windows before starting receipt work", async () => {
     const f = fixture(Array.from({ length: 9 }, (_, index) => ({
@@ -437,7 +440,7 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
     })));
     f.setPin(1_000_099);
     const first = await f.run();
-    expect(first).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(first).toMatchObject(pendingRejection("history-incomplete"));
     if (first.status !== "rejected" || !first.checkpoint) throw new Error("Expected bounded dense prefix");
     expect(await f.run(first.checkpoint)).toMatchObject({ status: "accepted", amount: "0", proof: {
       pathways: [expect.objectContaining({ sentNonce: "9" })],
@@ -456,11 +459,11 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
       return original(raw, init);
     });
     const first = await f.run();
-    expect(first).toMatchObject({ status: "accepted", amount: "1234567000000000000" });
+    expect(first).toMatchObject(pendingAmount("1234567000000000000"));
     if (first.status !== "accepted") throw new Error("Expected authenticated source census");
     f.discoveries[0]!.destination = { tx: { txHash: f.messages[0]!.destinationTxHash } };
     f.setNonces({ inbound: 1n, lazy: 1n });
-    expect(await f.run(first.checkpoint)).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await f.run(first.checkpoint)).toMatchObject(pendingAmount("0"));
     expect(f.fetcher.mock.calls.map(([raw]) => new URL(String(raw)).pathname)).toEqual([
       expect.stringContaining("/messages/pathway/"), `/v1/messages/guid/${f.messages[0]!.guid}`,
     ]);
@@ -469,29 +472,29 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
   it.each([403, 429])("rejects Scan HTTP %s instead of publishing zero or advancing history", async status => {
     const f = fixture();
     f.fetcher.mockResolvedValue(new Response("Discovery unavailable", { status }));
-    expect(await f.run()).toEqual({ status: "rejected", reason: "discovery-unavailable" });
+    expect(await f.run()).toEqual(pendingRejection("discovery-unavailable"));
     expect(f.fetcher).toHaveBeenCalledTimes(1);
   });
   it("rejects a receipt on a changed canonical block", async () => {
     const f = fixture(); f.receipts.get(f.messages[0]!.txHash)!.blockHash = word(999n);
-    expect(await f.run()).toEqual({ status: "rejected", reason: "receipt-anchor" });
+    expect(await f.run()).toEqual(pendingRejection("receipt-anchor"));
   });
   it("rejects replaying a checkpoint against an older destination pin", async () => {
     const f = fixture([]); const first = await f.run();
     if (first.status !== "accepted") throw new Error("Expected accepted census");
     first.checkpoint.pathways[0]!.destinationAnchor = 101;
-    expect(await f.run(first.checkpoint)).toEqual({ status: "rejected", reason: "checkpoint-reorg" });
+    expect(await f.run(first.checkpoint)).toEqual(pendingRejection("checkpoint-reorg"));
   });
   it("proves unused history from the actual zero outbound nonce without indexer assumptions", async () => {
     const f = fixture([]); f.setPin(17000);
-    expect(await f.run()).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await f.run()).toMatchObject(pendingAmount("0"));
     expect(f.fetcher).not.toHaveBeenCalled();
   });
   it("rejects a checkpoint whose cached amount no longer matches its authenticated OFT payload", async () => {
     const f = fixture(); const first = await f.run();
     if (first.status !== "accepted") throw new Error("Expected authenticated checkpoint");
     first.checkpoint.pathways[0]!.messages[0]!.amountSD = "99";
-    expect(await f.run(first.checkpoint)).toEqual({ status: "rejected", reason: "checkpoint-message" });
+    expect(await f.run(first.checkpoint)).toEqual(pendingRejection("checkpoint-message"));
   });
   it("rejects unresolved messages exceeding the aggregate checkpoint capacity across lanes", async () => {
     const f = fixture(); const first = await f.run();
@@ -500,32 +503,27 @@ describe("authenticated LayerZero V2 OFT pending census", () => {
     f.source.pathways.push({ sourceIndex: 1, destinationIndex: 0 });
     first.checkpoint.sourceDigest = sha256Hex(stableJsonStringifyV1(f.source));
     first.checkpoint.pathways = [{ ...lane, messages: Array(512).fill(message) }, { ...lane, messages: [message] }];
-    expect(await f.run(first.checkpoint)).toEqual({ status: "rejected", reason: "checkpoint-capacity" });
+    expect(await f.run(first.checkpoint)).toEqual(pendingRejection("checkpoint-capacity"));
   });
   it("propagates cancellation", async () => {
     const f = fixture(); const controller = new AbortController(); controller.abort();
-    await expect(observeLayerZeroOftPending({ clockSec: CLOCK, source: f.source, headers: [header(100), header(100)], chainRpcs: new Map(), signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
+    await expect(f.run(undefined, { signal: controller.signal })).rejects.toMatchObject({ name: "AbortError" });
   });
 
   it.each(["independent-liability", "lock-mint"])("admits %s pending only with every holding-bound OFT proof pin", async family => {
     const f = fixture(); f.source.sides[0]!.tokenAddress = address(777);
     const read = await f.run();
     if (read.status !== "accepted") throw new Error("Expected authenticated census");
-    const plan: ReviewedEconomicSupplyPlan = {
-      assetId: "oft-alpha", reviewer: "reviewer", reviewedAtSec: CLOCK - 86400, expiresAtSec: CLOCK + 86400,
-      evidenceUrls: ["https://issuer.example/oft"], economicScope: "All token claims", sourceId: "reference", accountingFamily: family,
-      commonClaimUnit: "shares", exhaustive: true, inFlightTreatment: "observed-reconciled", conversionSources: [], referencePriceSource: null,
-      liabilityInFlightSource: family === "independent-liability" ? f.source : null, excludedRegistryDeploymentKeys: [], exclusions: [],
+    const plan = pendingSupplyPlan({
+      assetId: "oft-alpha", reviewedAtSec: CLOCK - 86400, expiresAtSec: CLOCK + 86400,
+      evidenceUrls: ["https://issuer.example/oft"], economicScope: "All token claims",
       escrows: family === "lock-mint" ? [{ id: "oft", canonicalDeploymentKey: `ethereum:${address(777)}`, account: f.source.sides[0]!.oappAddress,
         receiptDeploymentKeys: [`base:${f.source.sides[1]!.tokenAddress}`], independentReceiptLiability: false,
         receiptClaimSources: [], inFlightSource: f.source }] : [],
-      deployments: f.source.sides.map(side => ({ deploymentKey: `${side.chainId}:${side.tokenAddress}`, chainId: side.chainId, address: side.tokenAddress,
-        holdingKind: "contract", amountBasis: "fixed-token-units", decimals: side.localDecimals, routeId: null,
-        read: { kind: "evm-total-supply", safeBlockLag: 2 }, claimUnit: "shares", conversionSourceId: null })),
-    };
-    const observations: EconomicSupplyObservation[] = plan.deployments.map((row, index) => ({ id: row.deploymentKey, deploymentKey: row.deploymentKey,
-      amount: family === "lock-mint" && index === 0 ? "3234567000000000000" : "1000000000000000000",
-      observedAtSec: header(100).timestamp, anchor: "100", anchorHash: header(100).hash, responseSha256: sha256Hex("supply") }));
+      deployments: f.source.sides.map(side => pendingDeployment(side.chainId, side.tokenAddress, side.localDecimals, "shares", null)),
+    }, { accountingFamily: family, commonClaimUnit: "shares", liabilityInFlightSource: family === "independent-liability" ? f.source : null });
+    const observations = plan.deployments.map((row, index) => holdingObservation(header(100), row.deploymentKey,
+      family === "lock-mint" && index === 0 ? "3234567000000000000" : "1000000000000000000", sha256Hex("supply")));
     if (family === "lock-mint") observations.push({ ...observations[0]!, id: "oft", amount: "2234567000000000000" });
     const pending: EconomicSupplyObservation = { id: family === "lock-mint" ? "in-flight:oft" : "in-flight:liability",
       deploymentKey: plan.deployments[0]!.deploymentKey, amount: read.amount, observedAtSec: header(100).timestamp,

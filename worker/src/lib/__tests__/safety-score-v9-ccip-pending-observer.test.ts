@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { decodeAbiParameters, encodeAbiParameters, getContractAddress, keccak256, parseAbiParameters, toFunctionSelector, toHex } from "viem/utils";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { CcipPendingReadSchema, type CcipPendingCheckpoint, type CcipPendingRead, type EconomicSupplyObservation, type ReviewedEconomicSupplyPlan } from "@shared/types/safety-score-v9-supply-attribution";
+import { CcipPendingReadSchema, type CcipPendingCheckpoint, type CcipPendingRead, type EconomicSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import { observeCcipPending } from "../safety-score-v9/ccip-pending-observer";
 import { authenticateCcipPendingObservation } from "../safety-score-v9/supply-attribution-ccip-proof";
 import { fetchEvmBlockHeader, fetchEvmRpcBatch } from "../evm-rpc";
@@ -10,7 +10,8 @@ import type * as EvmRpcModule from "../evm-rpc";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { getCache, setCache } from "../db-cache";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { deriveReviewedEconomicDeploymentPartition } from "../safety-score-v9/supply-attribution-contract";
+import { deriveReviewedEconomicDeploymentPartition as derivePartition } from "../safety-score-v9/supply-attribution-contract";
+import { holdingObservation, pendingAmount, pendingDeployment, pendingRejection, pendingSupplyPlan, pendingWriteOptions, prefixProgress } from "./safety-score-v9-pending-observer-contract.test-support";
 import { buildChainRpcs, type ChainRpcConfig } from "../chain-registry";
 
 vi.mock("../evm-rpc", async importOriginal => ({
@@ -58,7 +59,7 @@ const pendingObs = (id: string, r: { amount: string; responseSha256: string; pro
 async function destBaseline(chainId: string, dwellir?: Parameters<typeof buildChainRpcs>[2]) {
   const read = source(); read.lanes[0]!.destination.chainId = chainId;
   const chainRpcs = buildChainRpcs("alchemy-key", undefined, dwellir);
-  const first = mustAccept(await observeCcipPending({ ...input(read), chainRpcs }));
+  const first = mustAccept(await observe(read, undefined, { chainRpcs }));
   return { read, chainRpcs, first };
 }
 function destArgs(read: CcipPendingRead, checkpoint: CcipPendingCheckpoint, chainRpcs: Map<string, ChainRpcConfig>, db?: D1Database) {
@@ -105,15 +106,12 @@ function send20(sequence: number, amount = 10n, block = 100, onRamp = 30, offRam
 }
 function economicInput(read: CcipPendingRead, pending: EconomicSupplyObservation) {
   const canonical = `ethereum:${addr(10)}`, remote = `base:${addr(20)}`;
-  const plan: ReviewedEconomicSupplyPlan = {
-    assetId: "alpha", reviewer: "reviewer", reviewedAtSec: 1, expiresAtSec: 2000,
+  const plan = pendingSupplyPlan({
+    assetId: "alpha", reviewedAtSec: 1, expiresAtSec: 2000,
     evidenceUrls: ["https://issuer.example/ccip"], economicScope: "Exact escrow, receipts and pending token claims",
-    sourceId: "reference", accountingFamily: "lock-mint", commonClaimUnit: "claim", exhaustive: true, inFlightTreatment: "observed-reconciled",
-    deployments: [{ chainId: "ethereum", address: addr(10) }, { chainId: "base", address: addr(20) }].map(({ chainId, address }) => ({ deploymentKey: `${chainId}:${address}`, chainId, address, holdingKind: "contract",
-      amountBasis: "fixed-token-units", decimals: 6, routeId: `${chainId}:${address}`, read: { kind: "evm-total-supply", safeBlockLag: 2 }, claimUnit: "claim", conversionSourceId: null })),
-    excludedRegistryDeploymentKeys: [], exclusions: [], conversionSources: [], referencePriceSource: null, liabilityInFlightSource: null,
+    deployments: [pendingDeployment("ethereum", addr(10), 6, "claim", canonical), pendingDeployment("base", addr(20), 6, "claim", remote)],
     escrows: [{ id: "bridge-escrow", canonicalDeploymentKey: canonical, account: addr(11), receiptDeploymentKeys: [remote], receiptClaimSources: [], independentReceiptLiability: false, inFlightSource: read }],
-  };
+  }, { accountingFamily: "lock-mint", commonClaimUnit: "claim", liabilityInFlightSource: null });
   const meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> = {
     contracts: plan.deployments.map(row => ({ chain: row.chainId, address: row.address!, decimals: row.decimals! })),
     bridgeRouteRisk: { tier: "external-validated-network", summary: "Exact reviewed CCIP token paths", reviewedAt: "1970-01-01", reviewer: "reviewer", confidence: "verified", routes: plan.deployments.map(row => ({
@@ -121,7 +119,8 @@ function economicInput(read: CcipPendingRead, pending: EconomicSupplyObservation
       routeClass: "canonical", riskTier: "external-validated-network", semantics: "lock-mint", scope: "peripheral", reviewDisposition: "reviewed",
     })) },
   };
-  const observation = (id: string, deploymentKey: string, amount: string): EconomicSupplyObservation => ({ id, deploymentKey, amount, observedAtSec: 1000, anchor: "105", anchorHash: word(105), responseSha256: "b".repeat(64) });
+  const observation = (id: string, deploymentKey: string, amount: string) =>
+    holdingObservation({ number: 105, timestamp: 1000, hash: word(105) }, deploymentKey, amount, "b".repeat(64), id);
   return { plan, meta, baseInputGenerationId: `report-cards-input:v1:${"c".repeat(64)}`, sourceGeneration: "source", registryFingerprint: "d".repeat(64), clockSec: 1000,
     aggregate: { supplyUsd: 100, sourceGeneration: "source", observedAtSec: 1000 },
     referencePrice: { sourceId: "reference", sourceGeneration: "price", observedAtSec: 1000, value: "1", responseSha256: "e".repeat(64) }, conversions: [],
@@ -143,6 +142,10 @@ function input(read = source(), checkpoint?: CcipPendingCheckpoint) {
     url: `https://${chainId}.example`, operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full",
   }])]));
   return { source: read, clockSec: 1000, headers: new Map(chains.map(chain => [chain, { number: pinNumber, timestamp: 1000, hash: word(pinNumber) }])), chainRpcs, checkpoint };
+}
+type ObserveArgs = Parameters<typeof observeCcipPending>[0];
+function observe(read?: CcipPendingRead, checkpoint?: CcipPendingCheckpoint, overrides?: Partial<ObserveArgs>) {
+  return observeCcipPending({ ...input(read, checkpoint), ...overrides });
 }
 function witnessedSource(version: "1.6" | "2.0.0" = "1.6") {
   const read = source(version), lane = read.lanes[0]!, deployer = addr(70), nonce = "3", initcode = "0x6001600055";
@@ -266,7 +269,7 @@ beforeEach(() => {
 
 describe("authenticated CCIP pending quantities", () => {
   it("batches and deduplicates exact hash-pinned authentication without cross-attempt reuse", async () => {
-    const first = await observeCcipPending(input());
+    const first = await observe();
     expect(first.status).toBe("accepted");
     for (const chain of ["ethereum", "base"]) {
       expect(fetchEvmBlockHeader).toHaveBeenCalledWith(chain, "finalized", expect.objectContaining({ minBlockNumber: pinNumber }));
@@ -284,14 +287,14 @@ describe("authenticated CCIP pending quantities", () => {
     const count = () => batchMock.mock.calls.flatMap(([chain, requests]) => chain === "ethereum" ? requests : [])
       .filter(request => stableJsonStringifyV1(request) === stableJsonStringifyV1(firstRequest)).length;
     expect(count()).toBe(1);
-    expect((await observeCcipPending(input())).status).toBe("accepted");
+    expect((await observe()).status).toBe("accepted");
     expect(count()).toBe(2);
   });
 
   it("keeps unavailable batch prefetch out of the cache and retains exact lane rejection", async () => {
     batchMock.mockResolvedValue(null);
     const onDiagnostic = vi.fn();
-    expect(await observeCcipPending({ ...input(), onDiagnostic })).toEqual({ status: "rejected", reason: "rpc-unavailable" });
+    expect(await observeCcipPending({ ...input(), onDiagnostic })).toEqual(pendingRejection("rpc-unavailable"));
     expect(onDiagnostic).toHaveBeenLastCalledWith(expect.objectContaining({
       laneId: "eth-base", chainId: "ethereum", method: "eth_getCode", hardEvidenceFailure: true, failurePredicate: "rpc-unavailable",
     }));
@@ -303,56 +306,56 @@ describe("authenticated CCIP pending quantities", () => {
     if (branch === "topics") log.topics.push(word(999));
     if (branch === "payload") log.data = `0x${"ab".repeat(65537)}`;
     const onDiagnostic = vi.fn();
-    expect(await observeCcipPending({ ...input(), onDiagnostic })).toEqual({ status: "rejected", reason: "log-invalid" });
+    expect(await observeCcipPending({ ...input(), onDiagnostic })).toEqual(pendingRejection("log-invalid"));
     expect(onDiagnostic).toHaveBeenLastCalledWith(expect.objectContaining({ observer: "ccip", chainId: "ethereum", hardEvidenceFailure: true, failurePredicate: branch === "schema" ? "asLog-schema" : branch === "topics" ? "topic-count" : "matched-payload-cap", operands: expect.objectContaining({ address: log.address, topicCount: log.topics.length, dataLength: log.data.length, transactionHash: log.transactionHash, logIndex: log.logIndex }) }));
   });
   it("keeps unavailable current Monad state rejected without asking for an archive purchase", async () => {
     const read = source(); read.chainId = "monad"; read.lanes[0]!.source.chainId = "monad";
     batchMock.mockResolvedValue(null);
     const onDiagnostic = vi.fn();
-    expect(await observeCcipPending({ ...input(read), onDiagnostic })).toEqual({ status: "rejected", reason: "rpc-unavailable" });
+    expect(await observeCcipPending({ ...input(read), onDiagnostic })).toEqual(pendingRejection("rpc-unavailable"));
     expect(onDiagnostic).toHaveBeenLastCalledWith(expect.objectContaining({ chainId: "monad", method: "eth_getCode", hardEvidenceFailure: true, failurePredicate: "rpc-unavailable" }));
     expect(batchMock.mock.calls[0]![1][0]!.params[1]).toEqual({ blockHash: word(pinNumber), requireCanonical: true });
   });
   it.each(["1.6", "2.0.0"] as const)("authenticates a reviewed %s birth without historical state", async version => {
     const read = witnessedSource(version);
-    const result = await observeCcipPending(input(read));
+    const result = await observe(read);
     expect(result).toMatchObject({ status: "accepted", checkpoint: { schemaVersion: 3 },
       proof: { lanes: [{ initialSequence: "1", historyOrigin: { method: "reviewed-creation", blockNumber: 100 } }] } });
     expect(logRanges.some(range => range.chain === "ethereum" && range.from === 100)).toBe(true);
   });
   it.each(["1.6", "2.0.0"] as const)("authenticates cold and resumed %s origins without historical transaction retention", async version => {
-    const read = witnessedSource(version), first = mustAccept(await observeCcipPending(input(read)));
+    const read = witnessedSource(version), first = mustAccept(await observe(read));
     const original = batchMock.getMockImplementation()!;
     batchMock.mockClear().mockImplementation(async (chain, requests, options) =>
       requests.some(request => request.method === "eth_getTransactionByHash" ||
         (request.method === "eth_getTransactionReceipt" && request.params[0] === word(9000)))
         ? null : original(chain, requests, options));
     headerMock.mockClear();
-    expect(await observeCcipPending(input(read, first.checkpoint))).toMatchObject({ status: "accepted" });
+    expect(await observe(read, first.checkpoint)).toMatchObject({ status: "accepted" });
     expect(fetchEvmBlockHeader).toHaveBeenCalledWith("ethereum", 100, expect.anything());
     expect(batchMock.mock.calls.flatMap(([, requests]) => requests).some(request => request.method === "eth_getTransactionByHash")).toBe(false);
-    expect(await observeCcipPending(input(read))).toMatchObject({ status: "accepted" });
+    expect(await observe(read)).toMatchObject({ status: "accepted" });
     first.checkpoint.schemaVersion = 2;
-    expect(await observeCcipPending(input(read, first.checkpoint))).toMatchObject({ status: "accepted" });
+    expect(await observe(read, first.checkpoint)).toMatchObject({ status: "accepted" });
   });
   it.each(["unavailable", "reorg"] as const)("rechecks the canonical creation header on checkpoint reuse: %s", async scenario => {
-    const read = witnessedSource(), first = mustAccept(await observeCcipPending(input(read)));
+    const read = witnessedSource(), first = mustAccept(await observe(read));
     const original = headerMock.getMockImplementation()!;
     headerMock.mockImplementation(async (chain, number, options) =>
       chain === "ethereum" && number === 100
         ? scenario === "unavailable" ? null : { number, hash: word(999), timestamp: 1000 }
         : original(chain, number, options));
-    expect(await observeCcipPending(input(read, first.checkpoint))).toMatchObject({
+    expect(await observe(read, first.checkpoint)).toMatchObject({
       status: "rejected", reason: scenario === "unavailable" ? "history-unavailable" : "history-origin-reorg",
     });
   });
   it("rejects an altered reviewed witness rather than reusing another source's authenticated origin", async () => {
-    const read = witnessedSource(), first = mustAccept(await observeCcipPending(input(read)));
+    const read = witnessedSource(), first = mustAccept(await observe(read));
     const witness = read.lanes[0]!.sourceStartWitness!;
     if (witness.kind !== "reviewed-creation") throw new Error("fixture");
     witness.initcodeSha256 = "0".repeat(64);
-    expect(await observeCcipPending(input(read, first.checkpoint))).toMatchObject({ status: "rejected", reason: "checkpoint-invalid" });
+    expect(await observe(read, first.checkpoint)).toMatchObject(pendingRejection("checkpoint-invalid"));
   });
   it.each(["receipt-address", "receipt-status", "missing-receipt", "nonce", "deployer", "blockHash", "runtime", "initialSequence"] as const)("rejects altered origin %s", async field => {
     const read = witnessedSource(), witness = read.lanes[0]!.sourceStartWitness!;
@@ -365,36 +368,36 @@ describe("authenticated CCIP pending quantities", () => {
     if (field === "blockHash") witness.blockHash = word(101);
     if (field === "runtime") witness.runtimeCodeSha256 = "0".repeat(64);
     if (field === "initialSequence") Object.assign(witness, { initialSequence: "2" });
-    expect((await observeCcipPending(input(read))).status).toBe("rejected");
+    expect((await observe(read)).status).toBe("rejected");
   });
   it("rejects a disabled witness and a forged starting counter, not zero pending", async () => {
-    const read = witnessedSource(), result = mustAccept(await observeCcipPending(input(read)));
+    const read = witnessedSource(), result = mustAccept(await observe(read));
     result.checkpoint.lanes[0]!.initialSequence = "2";
-    expect(await observeCcipPending(input(read, result.checkpoint))).toMatchObject({ status: "rejected", reason: "history-origin-sequence-mismatch" });
+    expect(await observe(read, result.checkpoint)).toMatchObject(pendingRejection("history-origin-sequence-mismatch"));
     read.lanes[0]!.sourceStartWitness = { kind: "unavailable", reason: "history-origin-witness-unavailable" };
-    expect(await observeCcipPending(input(read))).toMatchObject({ status: "rejected", reason: "history-origin-witness-unavailable" });
+    expect(await observe(read)).toMatchObject(pendingRejection("history-origin-witness-unavailable"));
   });
   it("rebuilds incompatible v2 witnessed history and rejects missing sends", async () => {
-    const read = witnessedSource(), result = mustAccept(await observeCcipPending(input(read)));
+    const read = witnessedSource(), result = mustAccept(await observe(read));
     result.checkpoint.schemaVersion = 2; sent = [];
-    expect((await observeCcipPending(input(read, result.checkpoint))).status).toBe("rejected");
+    expect((await observe(read, result.checkpoint)).status).toBe("rejected");
     expect(logRanges.filter(range => range.from === 100)).toHaveLength(2);
   });
   it("reports durable cursor advancement rather than timestamp-only checkpoint writes", async () => {
     pinNumber = 20000; finalized = pinNumber;
     const onDiagnostic = vi.fn(), first = await observeCcipPending({ ...input(), db: {} as D1Database, onDiagnostic });
-    expect(first).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(first).toMatchObject(pendingRejection("history-incomplete"));
     expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining({ persisted: true, authenticatedCursorAdvanced: true, beforeCursor: "100", afterCursor: "2100", targetCursor: "20001" }));
     expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining({ incompleteBootstrap: true, hardEvidenceFailure: false, failurePredicate: "history-incomplete" }));
     expect((await observeCcipPending({ ...input(), onDiagnostic: vi.fn() })).status).toBe("rejected");
     pinNumber = 105; finalized = 20000;
-    const complete = mustAccept(await observeCcipPending(input()));
+    const complete = mustAccept(await observe());
     onDiagnostic.mockClear();
     await observeCcipPending({ ...input(source(), complete.checkpoint), db: {} as D1Database, onDiagnostic });
     expect(onDiagnostic.mock.calls.every(([value]) => !value.authenticatedCursorAdvanced)).toBe(true);
   });
   it("completes an indexer omission through consecutive source logs", async () => {
-    const result = await observeCcipPending(input());
+    const result = await observe();
     expect(result.status).toBe("accepted");
     const acc = mustAccept(result);
     expect(acc.amount).toBe("10"); expect(acc.proof.lanes[0]).toMatchObject({ pendingCount: 1, failedCount: 0, lastSequence: "1" });
@@ -405,7 +408,7 @@ describe("authenticated CCIP pending quantities", () => {
     const foreign = version === "1.6" ? send(1, 90n, 100, version, data, 3n) : send20(1, 90n, 100, 30, 31, data, 3n);
     foreign.logIndex = "0x2";
     sent = [own, foreign];
-    const result = await observeCcipPending(input(source(version)));
+    const result = await observe(source(version));
     expect(result).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ pendingCount: 1, lastSequence: "1" }] } });
   });
   it("counts a 30,000-byte v1.5 foreign-token message in the lane sequence without adding its liability", async () => {
@@ -413,19 +416,19 @@ describe("authenticated CCIP pending quantities", () => {
     const [message] = decodeAbiParameters(parseAbiParameters(MESSAGE_15), foreign.data);
     foreign.data = encodeAbiParameters(parseAbiParameters(MESSAGE_15), [{ ...message, tokenAmounts: [{ token: addr(99), amount: 1n }] }]);
     sent = [foreign, send(2, 10n, 100, "1.5")]; expectedNext = 3;
-    expect(await observeCcipPending(input(source("1.5")))).toMatchObject({
+    expect(await observe(source("1.5"))).toMatchObject({
       status: "accepted", amount: "10", proof: { lanes: [{ pendingCount: 1, lastSequence: "2" }] },
     });
   });
   it.each(["1.6", "2.0.0"] as const)("admits the bounded ABI envelope around a 32 KiB %s application payload", async version => {
     const data = `0x${"ab".repeat(32768)}` as `0x${string}`;
     sent = [version === "2.0.0" ? send20(1, 10n, 100, 30, 31, data) : send(1, 10n, 100, version, data)];
-    expect(await observeCcipPending(input(source(version)))).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observe(source(version))).toMatchObject(pendingAmount("10"));
   });
   it.each(["1.5", "1.6", "2.0.0"] as const)("rejects an oversized matched %s message rather than skipping its liability", async version => {
     const data = `0x${"ab".repeat(65535)}` as `0x${string}`;
     sent = [version === "2.0.0" ? send20(1, 10n, 100, 30, 31, data) : send(1, 10n, 100, version, data)];
-    const result = await observeCcipPending(input(source(version)));
+    const result = await observe(source(version));
     expect(logRanges.length).toBeGreaterThan(0);
     expect(result.status).toBe("rejected");
     expect(result).not.toHaveProperty("amount");
@@ -438,55 +441,55 @@ describe("authenticated CCIP pending quantities", () => {
     else if (fault === "malformed-data") foreign.data = "0x0";
     else foreign.blockHash = word(999);
     sent = [send(1), foreign];
-    const result = await observeCcipPending(input());
+    const result = await observe();
     expect(result.status).toBe("rejected");
     expect(result).not.toHaveProperty("amount");
   });
   it("excludes successfully executed messages without trusting the indexer status", async () => {
     states["1"] = 2; indexed = [word(1001)];
-    const result = await observeCcipPending(input());
+    const result = await observe();
     expect(result).toMatchObject({ status: "accepted", amount: "0", proof: { lanes: [{ pendingCount: 0 }] } });
   });
   it("keeps failed execution owed", async () => {
     states["1"] = 3;
-    expect(await observeCcipPending(input())).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ pendingCount: 1, failedCount: 1 }] } });
+    expect(await observe()).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ pendingCount: 1, failedCount: 1 }] } });
   });
   it("rejects a missing intermediate sequence rather than returning a partial amount", async () => {
     sent = [send(1), send(3, 20n, 101)]; expectedNext = 4;
-    expect(await observeCcipPending(input())).toEqual({ status: "rejected", reason: "sequence-gap" });
+    expect(await observe()).toEqual(pendingRejection("sequence-gap"));
   });
   it("rejects a missing trailing send with pinned expected-next continuity", async () => {
     expectedNext = 3;
-    expect(await observeCcipPending(input())).toEqual({ status: "rejected", reason: "send-census-mismatch" });
+    expect(await observe()).toEqual(pendingRejection("send-census-mismatch"));
   });
   it("rejects an indexer-listed message absent from its on-chain receipt", async () => {
     indexed = [word(1001)]; receiptLogs = [];
-    expect(await observeCcipPending(input())).toEqual({ status: "rejected", reason: "indexer-send-unproved" });
+    expect(await observe()).toEqual(pendingRejection("indexer-send-unproved"));
   });
   it("leaves a shared-ramp message only to a reviewed sibling pool", async () => {
     const read = source("2.0.0"), lane = read.lanes[0]!;
     read.lanes.push({ ...lane, id: "retired", source: { ...lane.source, tokenPoolAddress: addr(13) } });
     sent = [send20(1)]; indexed = [sent[0]!.topics[3]!];
-    expect(await observeCcipPending(input(read))).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observe(read)).toMatchObject(pendingAmount("10"));
     read.lanes.shift();
-    expect(await observeCcipPending(input(read))).toEqual({ status: "rejected", reason: "indexer-send-unproved" });
+    expect(await observe(read)).toEqual(pendingRejection("indexer-send-unproved"));
     read.lanes = [lane, { ...lane, id: "b", source: { ...lane.source, tokenAddress: addr(14), tokenPoolAddress: addr(13) }, destination: { ...lane.destination, tokenPoolAddress: addr(23) } }];
     tokOvr[addr(13)] = 14; const discover = jsonMock.getMockImplementation()!;
     jsonMock.mockImplementation(async (url, ...rest) => url.includes(`=${addr(10)}&`) ? { response: new Response("{}"), body: { data: [] } } : discover(url, ...rest));
-    expect(await observeCcipPending(input(read))).toEqual({ status: "rejected", reason: "indexer-send-unproved" });
+    expect(await observe(read)).toEqual(pendingRejection("indexer-send-unproved"));
   });
   it.each(["1.6", "2.0.0"] as const)("routes mixed-destination %s receipts independently of log order", async version => {
     const own = version === "1.6" ? send(1) : send20(1);
     const foreign = version === "1.6" ? send(1, 90n, 100, version, "0x", 3n) : send20(1, 90n, 100, 30, 31, "0x", 3n);
     foreign.transactionHash = own.transactionHash;
     sent = [own]; indexed = [version === "1.6" ? word(1001) : own.topics[3]!];
-    const control = await observeCcipPending(input(source(version)));
+    const control = await observe(source(version));
     expect(control).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ pendingCount: 1, lastSequence: "1", amount: "10" }] } });
     for (const foreignFirst of [true, false]) {
       receiptLogs = foreignFirst
         ? [{ ...foreign, logIndex: "0x1" }, { ...own, logIndex: "0x2" }]
         : [{ ...own, logIndex: "0x1" }, { ...foreign, logIndex: "0x2" }];
-      expect(await observeCcipPending(input(source(version)))).toEqual(control);
+      expect(await observe(source(version))).toEqual(control);
     }
   });
   it.each(["1.6", "2.0.0"] as const)("rejects malformed matching-lane %s receipt evidence after routing", async version => {
@@ -505,7 +508,7 @@ describe("authenticated CCIP pending quantities", () => {
       if (fault === "oversized") malformed.data = `0x${"ab".repeat(65537)}`;
       for (const foreignFirst of [true, false]) {
         receiptLogs = foreignFirst ? [foreign, malformed] : [malformed, foreign];
-        const result = await observeCcipPending(input(source(version)));
+        const result = await observe(source(version));
         expect(result.status).toBe("rejected");
         expect(result).not.toHaveProperty("amount");
       }
@@ -513,27 +516,27 @@ describe("authenticated CCIP pending quantities", () => {
   });
   it("rejects stale and future pins", async () => {
     const stale = input(); stale.clockSec = 100000;
-    expect(await observeCcipPending(stale)).toMatchObject({ status: "rejected", reason: "pin-stale-or-future" });
+    expect(await observeCcipPending(stale)).toMatchObject(pendingRejection("pin-stale-or-future"));
     const future = input(); future.clockSec = 999;
-    expect(await observeCcipPending(future)).toMatchObject({ status: "rejected", reason: "pin-stale-or-future" });
+    expect(await observeCcipPending(future)).toMatchObject(pendingRejection("pin-stale-or-future"));
   });
   it("rejects unfinalized pins", async () => {
     finalized = 104;
-    expect(await observeCcipPending(input())).toEqual({ status: "rejected", reason: "pin-not-finalized" });
+    expect(await observe()).toEqual(pendingRejection("pin-not-finalized"));
   });
   it("rejects transient IN_PROGRESS rather than discarding an owed message", async () => {
     states["1"] = 1;
-    expect(await observeCcipPending(input())).toEqual({ status: "rejected", reason: "execution-state-invalid" });
+    expect(await observe()).toEqual(pendingRejection("execution-state-invalid"));
   });
   it("resumes bounded scans without rescanning the completed prefix or double counting", async () => {
     pinNumber = 16105; sent = [send(1, 10n, 100), send(2, 20n, 16100)]; expectedNext = 3;
-    const rawFirst = await observeCcipPending(input());
+    const rawFirst = await observe();
     expect(rawFirst.status).toBe("rejected");
     const first = mustIncomplete(rawFirst);
     expect(first.reason).toBe("history-incomplete"); expect(first).not.toHaveProperty("amount");
     expect(first.checkpoint.lanes[0]!.sent.nextBlock).toBe(16100);
     logRanges = [];
-    expect(await observeCcipPending(input(source(), first.checkpoint))).toMatchObject({ status: "accepted", amount: "30", proof: { lanes: [{ pendingCount: 2, lastSequence: "2" }] } });
+    expect(await observe(undefined, first.checkpoint)).toMatchObject({ status: "accepted", amount: "30", proof: { lanes: [{ pendingCount: 2, lastSequence: "2" }] } });
     expect(logRanges.filter(range => range.chain === "ethereum")).toEqual([{ chain: "ethereum", from: 16100, to: 16105 }]);
   });
   it("persists authenticated bootstrap before a later lane aborts and resumes only incomplete history", async () => {
@@ -559,7 +562,7 @@ describe("authenticated CCIP pending quantities", () => {
     batchMock.mockImplementation(baseMock).mockClear();
     pinNumber += 900;
     const resumed = await observeCcipPending({ ...input(read), db });
-    expect(resumed).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(resumed).toMatchObject(pendingRejection("history-incomplete"));
     expect(resumed).not.toHaveProperty("amount");
     const latest = writes[writes.length - 1]!;
     expect(latest.lanes).toHaveLength(2);
@@ -570,7 +573,7 @@ describe("authenticated CCIP pending quantities", () => {
     }))).toBe(false);
     const corrupted = writes[0]!;
     corrupted.lanes[0]!.sent.anchorHash = word(9999);
-    expect(await observeCcipPending(input(read, corrupted))).toMatchObject({ status: "rejected", reason: "checkpoint-reorg" });
+    expect(await observe(read, corrupted)).toMatchObject(pendingRejection("checkpoint-reorg"));
   });
   it("retains the durable page receipt when the asset expires during its D1 commit", async () => {
     pinNumber = 16105; finalized = 100000;
@@ -578,27 +581,27 @@ describe("authenticated CCIP pending quantities", () => {
     setCacheMock.mockImplementation(async (_db, _key, value, signal) => {
       if (JSON.parse(value).lanes[0].sent.nextBlock > 100) { controller.abort(new Error("asset-timeout-during-commit")); signal?.throwIfAborted(); }
     });
-    await expect(observeCcipPending({ ...input(), db: {} as D1Database, signal: controller.signal, onDiagnostic })).rejects.toThrow("asset-timeout-during-commit");
-    expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining({
-      phase: "authenticated-prefix-persisted", beforeCursor: "100", afterCursor: "2100", persisted: true, authenticatedCursorAdvanced: true, incompleteBootstrap: true,
-    }));
+    await expect(observe(undefined, undefined, pendingWriteOptions(controller, onDiagnostic))).rejects.toThrow("asset-timeout-during-commit");
+    expect(onDiagnostic.mock.calls.map(([value]) => value)).toContainEqual(expect.objectContaining(prefixProgress({
+      phase: "authenticated-prefix-persisted", beforeCursor: "100", afterCursor: "2100",
+    })));
     expect(logRanges).toHaveLength(1);
   });
   it("saves authenticated history before slow discovery and resumes it after timeout", async () => {
     pinNumber = 16105; finalized = 100000;
     const controller = new AbortController(), onDiagnostic = vi.fn(), discover = jsonMock.getMockImplementation()!;
     jsonMock.mockImplementation(async () => { controller.abort(new Error("discovery-timeout")); throw controller.signal.reason; });
-    await expect(observeCcipPending({ ...input(), db: {} as D1Database, signal: controller.signal, onDiagnostic })).rejects.toThrow("discovery-timeout");
+    await expect(observe(undefined, undefined, pendingWriteOptions(controller, onDiagnostic))).rejects.toThrow("discovery-timeout");
     const calls = setCacheMock.mock.calls, saved: CcipPendingCheckpoint = JSON.parse(calls[calls.length - 1]![2]);
     expect(saved.lanes[0]!.sent.nextBlock).toBe(16100);
     expect(onDiagnostic.mock.calls.some(([value]) => value.persisted && value.authenticatedCursorAdvanced)).toBe(true);
     jsonMock.mockImplementation(discover); logRanges = [];
-    expect((await observeCcipPending(input(source(), saved))).status).toBe("accepted");
+    expect((await observe(undefined, saved)).status).toBe("accepted");
     expect(logRanges.filter(range => range.chain === "ethereum").every(range => range.from >= 16100)).toBe(true);
   });
   it("requires non-null indexed receipt evidence before accepting discovery", async () => {
     indexed = [word(1001)];
-    expect(await observeCcipPending(input())).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observe()).toMatchObject(pendingAmount("10"));
     const receipts = batchMock.mock.calls.filter(([, requests]) => requests.some(request => request.method === "eth_getTransactionReceipt"));
     expect(receipts).toHaveLength(1);
     expect(receipts[0]![2]).toMatchObject({ requireNonNullResults: true });
@@ -609,7 +612,7 @@ describe("authenticated CCIP pending quantities", () => {
     setCacheMock.mockImplementation(async (_db, _key, value) => {
       if ((JSON.parse(value) as CcipPendingCheckpoint).lanes[0]!.sent.nextBlock > 100) controller.abort(new Error("child-deadline"));
     });
-    await expect(observeCcipPending({ ...input(), db: {} as D1Database, signal: controller.signal, onDiagnostic })).rejects.toThrow("child-deadline");
+    await expect(observe(undefined, undefined, pendingWriteOptions(controller, onDiagnostic))).rejects.toThrow("child-deadline");
     const writes = setCacheMock.mock.calls, saved: CcipPendingCheckpoint = JSON.parse(writes[writes.length - 1]![2]);
     expect(saved.lanes[0]!.sent.nextBlock).toBe(132);
     expect(saved.lanes[0]!.lastSequence).toBe("64");
@@ -617,8 +620,8 @@ describe("authenticated CCIP pending quantities", () => {
     expect(batchMock.mock.calls.flatMap(([, requests]) => requests.filter(request => request.method === "eth_getBlockByNumber"))).toHaveLength(32);
     expect(onDiagnostic.mock.calls.some(([value]) => value.persisted && value.authenticatedCursorAdvanced && value.afterCursor === "132")).toBe(true);
     logRanges = [];
-    const resumed = await observeCcipPending(input(source(), saved));
-    expect(resumed).toMatchObject({ status: "accepted", amount: "2000" });
+    const resumed = await observe(undefined, saved);
+    expect(resumed).toMatchObject(pendingAmount("2000"));
     const acc = mustAccept(resumed);
     expect(acc.checkpoint.lanes[0]!.lastSequence).toBe("200");
     expect(acc.checkpoint.lanes[0]!.sent.nextBlock).toBe(200);
@@ -626,31 +629,31 @@ describe("authenticated CCIP pending quantities", () => {
   });
   it("keeps dense history incomplete within eight pages and rejects a forged deferred block", async () => {
     pinNumber = 399; sent = Array.from({ length: 300 }, (_, i) => send(i + 1, 10n, 100 + i)); expectedNext = 301;
-    const rawFirst = await observeCcipPending(input());
-    expect(rawFirst).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    const rawFirst = await observe();
+    expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
     expect(rawFirst).not.toHaveProperty("amount");
     const first = mustIncomplete(rawFirst);
     expect(first.checkpoint.lanes[0]!.sent.nextBlock).toBe(356);
     expect(logRanges).toHaveLength(8);
     sent[256] = { ...sent[256]!, blockHash: word(9999) };
-    expect(await observeCcipPending(input(source(), first.checkpoint))).toMatchObject({ status: "rejected", reason: "event-anchor-mismatch" });
+    expect(await observe(undefined, first.checkpoint)).toMatchObject(pendingRejection("event-anchor-mismatch"));
   });
   it("re-authenticates runtime at a new attempt's pin instead of trusting the checkpoint", async () => {
-    const first = mustAccept(await observeCcipPending(input())), baseMock = batchMock.getMockImplementation()!;
+    const first = mustAccept(await observe()), baseMock = batchMock.getMockImplementation()!;
     batchMock.mockImplementation(async (chain, requests, options) => {
       const values = await baseMock(chain, requests, options);
       return values?.map((value, i) => requests[i]!.method === "eth_getCode" && requests[i]!.params[0] === addr(11) ? "0x6002" : value) ?? null;
     });
     pinNumber++;
-    expect(await observeCcipPending(input(source(), first.checkpoint))).toMatchObject({ status: "rejected", reason: "runtime-mismatch" });
+    expect(await observe(undefined, first.checkpoint)).toMatchObject(pendingRejection("runtime-mismatch"));
   });
   it.each([5, 12, 24, 42])("converges %i independent histories despite advancing finalized pins", async laneCount => {
     const read = source(), template = read.lanes[0]!;
     read.lanes = Array.from({ length: laneCount }, (_, i) => ({ ...template, id: `lane-${i}`, onRampAddress: addr(100 + i), offRampAddress: addr(200 + i) }));
     sent = read.lanes.map((lane, i) => ({ ...send(1), address: lane.onRampAddress, transactionHash: word(3000 + i), logIndex: `0x${i.toString(16)}` }));
     pinNumber = 16105; finalized = 100000;
-    const rawFirst = await observeCcipPending(input(read));
-    expect(rawFirst).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    const rawFirst = await observe(read);
+    expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
     expect(rawFirst).not.toHaveProperty("amount");
     const first = mustIncomplete(rawFirst);
     expect(first.checkpoint.lanes).toHaveLength(laneCount);
@@ -662,7 +665,7 @@ describe("authenticated CCIP pending quantities", () => {
     expect(new Set(pinnedRequests).size).toBe(pinnedRequests.length);
     expect(jsonMock.mock.calls).toHaveLength(1);
     pinNumber += 900; logRanges = [];
-    const rawResult = await observeCcipPending(input(read, first.checkpoint));
+    const rawResult = await observe(read, first.checkpoint);
     expect(rawResult.status).toBe("accepted");
     const result = mustAccept(rawResult);
     expect(result.amount).toBe(String(laneCount * 10));
@@ -688,7 +691,7 @@ describe("authenticated CCIP pending quantities", () => {
     let checkpoint: CcipPendingCheckpoint | undefined, accepted = false;
     for (let attempt = 0; attempt < 5; attempt++) {
       logRanges = [];
-      const result = await observeCcipPending(input(read, checkpoint));
+      const result = await observe(read, checkpoint);
       expect(logRanges.length).toBeLessThanOrEqual(8);
       if (result.status === "accepted") {
         expect(result.amount).toBe("50");
@@ -703,11 +706,11 @@ describe("authenticated CCIP pending quantities", () => {
     expect(accepted).toBe(true);
   });
   it("rejects an old partial checkpoint and bootstraps the complete reviewed roster", async () => {
-    const first = mustAccept(await observeCcipPending(input()));
+    const first = mustAccept(await observe());
     const old = { ...first.checkpoint, schemaVersion: 1 };
     delete (old as Partial<typeof old>).nextChainIndex;
     logRanges = [];
-    expect(await observeCcipPending(input(source(), old as unknown as CcipPendingCheckpoint))).toMatchObject({ status: "accepted", amount: "10", checkpoint: { schemaVersion: 2 } });
+    expect(await observe(undefined, old as unknown as CcipPendingCheckpoint)).toMatchObject({ status: "accepted", amount: "10", checkpoint: { schemaVersion: 2 } });
     expect(logRanges).toEqual([{ chain: "ethereum", from: 100, to: 105 }]);
   });
   it("resumes complete history using the first eligible declared endpoint span", async () => {
@@ -719,13 +722,13 @@ describe("authenticated CCIP pending quantities", () => {
       { ...endpoint, url: "https://state.example", position: "supplemental", logsHistory: "none", maxLogBlockSpan: 1 },
     ]));
     const rawFirst = await observeCcipPending(args);
-    expect(rawFirst).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(rawFirst).toMatchObject(pendingRejection("history-incomplete"));
     const first = mustIncomplete(rawFirst);
     expect(first.checkpoint.lanes[0]!.sent.nextBlock).toBe(8100);
     expect(logRanges.every(range => range.to - range.from + 1 <= 1000)).toBe(true);
     expect(logRanges[0]).toEqual({ chain: "ethereum", from: 100, to: 1099 });
     logRanges = [];
-    expect(await observeCcipPending({ ...args, checkpoint: first.checkpoint })).toMatchObject({ status: "accepted", amount: "30" });
+    expect(await observeCcipPending({ ...args, checkpoint: first.checkpoint })).toMatchObject(pendingAmount("30"));
     expect(logRanges[0]).toEqual({ chain: "ethereum", from: 8100, to: 9099 });
     expect(logRanges[logRanges.length - 1]).toEqual({ chain: "ethereum", from: 12100, to: 12105 });
   });
@@ -733,7 +736,7 @@ describe("authenticated CCIP pending quantities", () => {
     pinNumber = 2_000_105; finalized = pinNumber;
     const args = input();
     args.chainRpcs.set("ethereum", rpcCfg("ethereum", [{ url: "https://archive.example", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 2_000_000 }]));
-    expect(await observeCcipPending(args)).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observeCcipPending(args)).toMatchObject(pendingAmount("10"));
     expect(logRanges.filter(range => range.chain === "ethereum")).toEqual([
       { chain: "ethereum", from: 100, to: 2_000_099 }, { chain: "ethereum", from: 2_000_100, to: 2_000_105 },
     ]);
@@ -742,14 +745,14 @@ describe("authenticated CCIP pending quantities", () => {
     const { read, chainRpcs, first } = await destBaseline("monad");
     pinNumber = 1_000_105; finalized = pinNumber; logRanges = [];
     const rawBackfill = await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs, {} as D1Database));
-    expect(rawBackfill).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(rawBackfill).toMatchObject(pendingRejection("history-incomplete"));
     expect(rawBackfill).not.toHaveProperty("amount");
     const backfill = mustIncomplete(rawBackfill);
     expect(logRanges).toEqual(Array.from({ length: 8 }, (_, i) => ({ chain: "monad", from: 106 + i * 100_000, to: 100_105 + i * 100_000 })));
     expect(setCacheMock).toHaveBeenCalledTimes(9);
     expect(backfill.checkpoint.lanes[0]!.executed.nextBlock).toBe(800_106);
     pinNumber += 6000; finalized = pinNumber; logRanges = [];
-    expect(await observeCcipPending(destArgs(read, backfill.checkpoint, chainRpcs))).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observeCcipPending(destArgs(read, backfill.checkpoint, chainRpcs))).toMatchObject(pendingAmount("10"));
     expect(logRanges).toEqual([
       { chain: "monad", from: 800_106, to: 900_105 }, { chain: "monad", from: 900_106, to: 1_000_105 }, { chain: "monad", from: 1_000_106, to: 1_006_105 },
     ]);
@@ -768,7 +771,7 @@ describe("authenticated CCIP pending quantities", () => {
     });
     pinNumber = 200_105; finalized = pinNumber; logRanges = [];
     const result = await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs));
-    expect(result).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(result).toMatchObject(pendingRejection("history-incomplete"));
     expect(result).not.toHaveProperty("amount");
     expect(refused).toEqual([{ from: 106, to: 100_105 }]);
     expect(logRanges).toEqual(Array.from({ length: 7 }, (_, i) => ({ chain: "monad", from: 106 + i * 10_000, to: 10_105 + i * 10_000 })));
@@ -778,11 +781,11 @@ describe("authenticated CCIP pending quantities", () => {
     const { read, chainRpcs, first } = await destBaseline("monad", { dwellirApiKey: "dwellir-key" });
     pinNumber = 120_105; finalized = pinNumber; logRanges = [];
     const rawBackfill = await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs));
-    expect(rawBackfill).toMatchObject({ status: "rejected", reason: "history-incomplete" });
+    expect(rawBackfill).toMatchObject(pendingRejection("history-incomplete"));
     const backfill = mustIncomplete(rawBackfill);
     expect(logRanges).toEqual(Array.from({ length: 8 }, (_, i) => ({ chain: "monad", from: 106 + i * 10_000, to: 10_105 + i * 10_000 })));
     pinNumber += 6000; finalized = pinNumber; logRanges = [];
-    expect(await observeCcipPending(destArgs(read, backfill.checkpoint, chainRpcs))).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observeCcipPending(destArgs(read, backfill.checkpoint, chainRpcs))).toMatchObject(pendingAmount("10"));
     expect(logRanges).toEqual([
       { chain: "monad", from: 80_106, to: 90_105 }, { chain: "monad", from: 90_106, to: 100_105 },
       { chain: "monad", from: 100_106, to: 110_105 }, { chain: "monad", from: 110_106, to: 120_105 }, { chain: "monad", from: 120_106, to: 126_105 },
@@ -791,7 +794,7 @@ describe("authenticated CCIP pending quantities", () => {
   it.each(["ink", "berachain"])("uses the admitted Dwellir 10,000-block span for CCIP on %s", async chain => {
     const { read, chainRpcs, first } = await destBaseline(chain, { dwellirApiKey: "dwellir-key" });
     pinNumber = 12106; logRanges = [];
-    expect(await observeCcipPending({ ...input(read, first.checkpoint), chainRpcs })).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observe(read, first.checkpoint, { chainRpcs })).toMatchObject(pendingAmount("10"));
     expect(logRanges.filter(range => range.chain === chain)).toEqual([{ chain, from: 106, to: 10105 }, { chain, from: 10106, to: 12106 }]);
     for (const [, , options] of batchMock.mock.calls) expect(options).toMatchObject({ chainRpcs });
     for (const [, , options] of headerMock.mock.calls) expect(options).toMatchObject({ chainRpcs });
@@ -799,7 +802,7 @@ describe("authenticated CCIP pending quantities", () => {
   it.each(["unadmitted", "disabled"])("retains the existing Ink CCIP 1,000-block span when Dwellir is %s", async admission => {
     const { read, chainRpcs, first } = await destBaseline("ink", admission === "unadmitted" ? undefined : { dwellirApiKey: "dwellir-key", dwellirRoutingDisabledChains: new Set(["ink"]) });
     pinNumber = 2106; logRanges = [];
-    expect(await observeCcipPending({ ...input(read, first.checkpoint), chainRpcs })).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observe(read, first.checkpoint, { chainRpcs })).toMatchObject(pendingAmount("10"));
     expect(logRanges.filter(range => range.chain === "ink")).toEqual([
       { chain: "ink", from: 106, to: 1105 }, { chain: "ink", from: 1106, to: 2105 }, { chain: "ink", from: 2106, to: 2106 },
     ]);
@@ -827,13 +830,13 @@ describe("authenticated CCIP pending quantities", () => {
       return originalBatch(chain, requests, options);
     });
     pinNumber = 8105; logRanges = [];
-    expect(await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs))).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observeCcipPending(destArgs(read, first.checkpoint, chainRpcs))).toMatchObject(pendingAmount("10"));
     expect(logRanges).toEqual(Array.from({ length: 8 }, (_, i) => ({ chain: "ink", from: 106 + i * 1000, to: 1105 + i * 1000 })));
   });
   it.each(["ink", "berachain"])("rejects an unauthenticated CCIP log hash with Dwellir admitted on %s", async chain => {
     const { read, chainRpcs, first } = await destBaseline(chain, { dwellirApiKey: "dwellir-key" });
     pinNumber = 106; states["1"] = 2; executed = [exec16Log(word(9999))];
-    expect(await observeCcipPending({ ...input(read, first.checkpoint), chainRpcs })).toEqual({ status: "rejected", reason: "event-anchor-mismatch" });
+    expect(await observe(read, first.checkpoint, { chainRpcs })).toEqual(pendingRejection("event-anchor-mismatch"));
   });
   it("subdivides unavailable wide pages without admitting an unproved prefix", async () => {
     pinNumber = 4105;
@@ -848,17 +851,17 @@ describe("authenticated CCIP pending quantities", () => {
     });
     const args = input();
     args.chainRpcs.set("ethereum", rpcCfg("ethereum", [{ url: "https://archive.example", operator: "alchemy", keyed: true, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 20_000 }]));
-    expect(await observeCcipPending(args)).toMatchObject({ status: "accepted", amount: "10" });
+    expect(await observeCcipPending(args)).toMatchObject(pendingAmount("10"));
     expect(logRanges.filter(range => range.chain === "ethereum")).toEqual([
       { chain: "ethereum", from: 100, to: 2099 }, { chain: "ethereum", from: 2100, to: 4099 }, { chain: "ethereum", from: 4100, to: 4105 },
     ]);
   });
   it("caps resumed execution pages independently of the source chain defaults", async () => {
-    const first = mustAccept(await observeCcipPending(input()));
+    const first = mustAccept(await observe());
     pinNumber = 2106; states["1"] = 2; logRanges = [];
     const args = input(source(), first.checkpoint);
     args.chainRpcs.set("base", rpcCfg("base", [{ url: "https://base.example", operator: "public", keyed: false, position: "registry", stateHistory: "archive", logsHistory: "full", maxLogBlockSpan: 500 }]));
-    expect(await observeCcipPending(args)).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observeCcipPending(args)).toMatchObject(pendingAmount("0"));
     expect(logRanges.filter(range => range.chain === "base")).toEqual([
       { chain: "base", from: 106, to: 605 }, { chain: "base", from: 606, to: 1105 },
       { chain: "base", from: 1106, to: 1605 }, { chain: "base", from: 1606, to: 2105 }, { chain: "base", from: 2106, to: 2106 },
@@ -867,18 +870,18 @@ describe("authenticated CCIP pending quantities", () => {
   });
 
   it("consumes a subsequent successful execution at the resumed finalized pin", async () => {
-    const first = mustAccept(await observeCcipPending(input()));
+    const first = mustAccept(await observe());
     pinNumber = 106; states["1"] = 2; executed = [exec16Log(word(106))];
-    expect(await observeCcipPending(input(source(), first.checkpoint))).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observe(undefined, first.checkpoint)).toMatchObject(pendingAmount("0"));
     expect(logRanges).toContainEqual({ chain: "base", from: 106, to: 106 });
   });
   it("rejects a checkpoint cursor whose predecessor hash changed", async () => {
-    const first = mustAccept(await observeCcipPending(input()));
+    const first = mustAccept(await observe());
     first.checkpoint.lanes[0]!.sent.anchorHash = word(9999);
-    expect(await observeCcipPending(input(source(), first.checkpoint))).toEqual({ status: "rejected", reason: "checkpoint-reorg" });
+    expect(await observe(undefined, first.checkpoint)).toEqual(pendingRejection("checkpoint-reorg"));
   });
   it("requires both holdings to bind the proof's exact finalized pins", async () => {
-    const read = source(), result = mustAccept(await observeCcipPending(input(read)));
+    const read = source(), result = mustAccept(await observe(read));
     const observation = pendingObs("in-flight:liability", result);
     const deployments = [{ chainId: "ethereum", deploymentKey: `ethereum:${addr(10)}` }, { chainId: "base", deploymentKey: `base:${addr(20)}` }];
     const holdings = deployments.map(row => ({ ...observation, id: row.deploymentKey, deploymentKey: row.deploymentKey }));
@@ -891,24 +894,24 @@ describe("authenticated CCIP pending quantities", () => {
   });
   it("decodes v1.5 sends and retains failed token-pool liabilities", async () => {
     sent = [send(1, 12n, 100, "1.5")]; states["1"] = 3;
-    expect(await observeCcipPending(input(source("1.5")))).toMatchObject({ status: "accepted", amount: "12", proof: { lanes: [{ pendingCount: 1, failedCount: 1 }] } });
+    expect(await observe(source("1.5"))).toMatchObject({ status: "accepted", amount: "12", proof: { lanes: [{ pendingCount: 1, failedCount: 1 }] } });
   });
   it("decodes v2.0 packed MessageV1 and keeps the post-fee amount owed", async () => {
     sent = [send20(1, 9n)]; indexed = [sent[0]!.topics[3]!]; states[sent[0]!.topics[3]!] = 3;
-    expect(await observeCcipPending(input(source("2.0.0")))).toMatchObject({ status: "accepted", amount: "9", proof: { lanes: [{ failedCount: 1, lastSequence: "1" }] } });
+    expect(await observe(source("2.0.0"))).toMatchObject({ status: "accepted", amount: "9", proof: { lanes: [{ failedCount: 1, lastSequence: "1" }] } });
   });
   it("excludes v2.0 SUCCESS by message ID and consumes subsequent execution logs", async () => {
     sent = [send20(1)];
-    const read = source("2.0.0"), first = mustAccept(await observeCcipPending(input(read)));
+    const read = source("2.0.0"), first = mustAccept(await observe(read));
     pinNumber = 106; states[sent[0]!.topics[3]!] = 2;
     executed = [{ address: addr(31), topics: [EXECUTION_20, word(1), word(1), sent[0]!.topics[3]!],
       data: encodeAbiParameters(parseAbiParameters("uint8,bytes"), [2, "0x"]),
       blockNumber: "0x6a", blockHash: word(106), transactionHash: word(80), logIndex: "0x1", removed: false }];
-    expect(await observeCcipPending(input(read, first.checkpoint))).toMatchObject({ status: "accepted", amount: "0" });
+    expect(await observe(read, first.checkpoint)).toMatchObject(pendingAmount("0"));
   });
   it("rejects a v2.0 message whose keccak ID or packed identity does not match the event", async () => {
     const log = send20(1); log.topics[3] = word(555); sent = [log];
-    expect(await observeCcipPending(input(source("2.0.0")))).toEqual({ status: "rejected", reason: "message-codec-identity" });
+    expect(await observe(source("2.0.0"))).toEqual(pendingRejection("message-codec-identity"));
   });
   it("rejects an unknown lane version rather than guessing an ABI", () => {
     const read = source();
@@ -917,43 +920,43 @@ describe("authenticated CCIP pending quantities", () => {
   it("accounts for migrated v1.6 and v2.0 histories independently", async () => {
     const read = source(), next = { ...source("2.0.0").lanes[0]!, id: "eth-base-v20", onRampAddress: addr(32), offRampAddress: addr(33) };
     read.lanes.push(next); sent = [send(1, 10n), { ...send20(1, 7n, 100, 32, 33), logIndex: "0x2" }];
-    expect(await observeCcipPending(input(read))).toMatchObject({ status: "accepted", amount: "17", proof: { lanes: [{ amount: "10" }, { amount: "7" }] } });
+    expect(await observe(read)).toMatchObject({ status: "accepted", amount: "17", proof: { lanes: [{ amount: "10" }, { amount: "7" }] } });
   });
   it("deducts lock/mint escrow once while preserving proved pending as visible remainder", async () => {
     sent = [send(1, 1000000n)];
-    const read = source(), pending = pendingObs("in-flight:bridge-escrow", mustAccept(await observeCcipPending(input(read))));
-    const capture = economicInput(read, pending), packet = deriveReviewedEconomicDeploymentPartition(capture);
+    const read = source(), pending = pendingObs("in-flight:bridge-escrow", mustAccept(await observe(read)));
+    const capture = economicInput(read, pending), packet = derivePartition(capture);
     expect(packet?.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
     expect(packet?.aggregate.supplyUsd).toBe(100); expect(packet?.unattributedSupplyUsd).toBe(1);
     delete pending.ccipPendingProof;
-    expect(deriveReviewedEconomicDeploymentPartition(capture)).toBeNull();
+    expect(derivePartition(capture)).toBeNull();
   });
   it("keeps independently burned in-flight liability in the denominator without manufacturing deployment shares", async () => {
     sent = [send20(1, 1000000n)];
-    const read = source("2.0.0"), pending = pendingObs("in-flight:liability", mustAccept(await observeCcipPending(input(read))));
+    const read = source("2.0.0"), pending = pendingObs("in-flight:liability", mustAccept(await observe(read)));
     const capture = economicInput(read, pending);
     capture.plan.escrows = []; capture.plan.accountingFamily = "independent-liability"; capture.plan.liabilityInFlightSource = read;
     capture.observations.pop(); capture.observations[0]!.amount = "80000000";
-    expect(deriveReviewedEconomicDeploymentPartition(capture)).toBeNull();
+    expect(derivePartition(capture)).toBeNull();
     for (const route of capture.meta.bridgeRouteRisk?.routes ?? []) route.semantics = "burn-mint";
-    const packet = deriveReviewedEconomicDeploymentPartition(capture);
+    const packet = derivePartition(capture);
     expect(packet?.deployments.map(row => row.currentSupplyUsd)).toEqual([80, 19]);
     expect(packet?.unattributedSupplyUsd).toBe(1);
     pending.anchorHash = word(106);
-    expect(deriveReviewedEconomicDeploymentPartition(capture)).toBeNull();
+    expect(derivePartition(capture)).toBeNull();
   });
   it("does not interpret a removed current pool peer as zero pending", async () => {
     peersRemoved = true;
-    expect(await observeCcipPending(input())).toEqual({ status: "rejected", reason: "pool-peer-mismatch" });
+    expect(await observe()).toEqual(pendingRejection("pool-peer-mismatch"));
   });
   it("uses reviewed historical peer identity without freezing current owed quantities", async () => {
     peersRemoved = true; states["1"] = 3;
     const read = source();
     read.lanes[0]!.source.peerBindingPin = { number: 102, hash: word(102) };
     read.lanes[0]!.destination.peerBindingPin = { number: 102, hash: word(102) };
-    expect(await observeCcipPending(input(read))).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ failedCount: 1 }] } });
+    expect(await observe(read)).toMatchObject({ status: "accepted", amount: "10", proof: { lanes: [{ failedCount: 1 }] } });
     read.lanes[0]!.source.peerBindingPin.hash = word(103);
-    expect(await observeCcipPending(input(read))).toEqual({ status: "rejected", reason: "peer-binding-pin-invalid" });
+    expect(await observe(read)).toEqual(pendingRejection("peer-binding-pin-invalid"));
   });
   it("authenticates CCIP 2.0.0 lockboxes, rejects drift, and caps xlayer log spans", async () => {
     const h = sha256Hex(CODE);
@@ -963,8 +966,8 @@ describe("authenticated CCIP pending quantities", () => {
       return r;
     };
     const active = mk(11), staged = mk(13, true);
-    expect(await observeCcipPending(input(active))).toMatchObject({ status: "accepted", proof: { lockBoxes: [{ account: addr(12), tokenPoolAddress: addr(11) }] } });
-    expect(await observeCcipPending(input(staged))).toMatchObject({ status: "accepted" });
+    expect(await observe(active)).toMatchObject({ status: "accepted", proof: { lockBoxes: [{ account: addr(12), tokenPoolAddress: addr(11) }] } });
+    expect(await observe(staged)).toMatchObject({ status: "accepted" });
     for (const [reason, fn, s] of [
       ["lockbox-binding-mismatch", () => { lockBoxAddr = 99; }],
       ["pool-token-mismatch", () => { tokOvr[addr(11)] = 99; }],
@@ -974,7 +977,7 @@ describe("authenticated CCIP pending quantities", () => {
       ["staged-pool-active", () => { stagedChains = [2n]; }, true],
     ] as Array<[string, () => void, boolean?]>) {
       lockBoxAddr = 12; stagedChains = []; tokOvr = {}; codeOvr = {}; fn();
-      expect(await observeCcipPending(input(s ? staged : active))).toEqual({ status: "rejected", reason });
+      expect(await observe(s ? staged : active)).toEqual({ status: "rejected", reason });
     }
     expect(buildChainRpcs().get("xlayer")!.endpoints.every(ep => ep.maxLogBlockSpan === 100)).toBe(true);
   });

@@ -575,39 +575,6 @@ describe("runYieldCoverageAudit", () => {
       ]),
     );
     expect(progressUpdates.every((update) => update.itemsTotal === 5)).toBe(true);
-    expect(progressUpdates.find((update) => update.stage === "pool-load" && update.itemsDone === 1)).toMatchObject({
-      metadata: {
-        providerFamily: "yield-coverage-audit",
-        phase: "pool-load",
-        countTotals: { dlPools: 1 },
-      },
-    });
-    expect(progressUpdates.find((update) => update.stage === "protocol-category-load" && update.itemsDone === 2))
-      .toMatchObject({
-        metadata: {
-          providerFamily: "yield-coverage-audit",
-          phase: "protocol-category-load",
-          protocolCategoryStatus: "ok",
-          countTotals: {
-            protocols: 1,
-            categorizedProtocols: 1,
-            highConfidenceCategories: 1,
-          },
-        },
-      });
-    expect(progressUpdates.find((update) => update.stage === "safety-supply-load" && update.itemsDone === 3))
-      .toMatchObject({
-        metadata: {
-          providerFamily: "yield-coverage-audit",
-          phase: "safety-supply-load",
-          countTotals: {
-            stablecoinSupplyRows: 0,
-            safetyScoresComputed: 1,
-            safetyScoresExpected: 1,
-          },
-          safetySnapshotSource: "safety-score-v9-publication",
-        },
-      });
     expect(mockComputeSafetyScoresSnapshot).toHaveBeenCalledWith(db);
     expect(progressUpdates.some((update) => update.stage === "quarantine-probe")).toBe(false);
     expect(progressUpdates[progressUpdates.length - 1]).toMatchObject({

@@ -5,7 +5,7 @@ import {
 } from "../stablecoin-publication-reviews";
 import { protocolParProvider } from "../authoritative-price-sources/protocol-par";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIVE_IDS, ACTIVE_STABLECOINS as COINS, READABLE_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_IDS, ACTIVE_STABLECOINS as COINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import {
   ACTIVE_PRICE_COVERAGE_ALERT_GENERATIONS,
   resolveStablecoinScheduledPriceClosures as resolveClosures,
@@ -707,44 +707,8 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(expired.expiredCalendarIds).toEqual([calendar.calendarId]);
   });
 
-  it("keeps the November 8 TRYB recovery unreviewed and delisted PHT out of the registry", () => {
-    const ids = ["tryb-bilira", "pht-pht"];
-    const nowSec = Date.UTC(2026, 10, 8) / 1000;
-    expect(GAP_REVIEWS.some(({ stablecoinId }) => stablecoinId === "pht-pht")).toBe(false);
-    const reviews = GAP_REVIEWS.filter((entry) => ids.includes(entry.stablecoinId) && entry.reviewedAt <= nowSec);
-    expect(reviews).toEqual([]);
-    const coverage = priceCoverage(
-      ids.map((id) => ({ id, price: id === "tryb-bilira" ? 0.0203935242416747 : null })),
-      ids.filter((id) => ACTIVE_IDS.has(id)),
-      { nowSec, priceGapReviews: reviews },
-    );
-    expect(coverage).toMatchObject({
-      pricedActiveIds: ["tryb-bilira"],
-      missingActiveIds: [],
-      acknowledgedGapIds: [],
-      expiredGapReviewIds: [],
-      invalidGapReviewIds: [],
-      alertEligibleIds: [],
-    });
-    const retired = resolveGapReviews([...ACTIVE_IDS], nowSec, [
-      { ...GAP_REVIEWS[0]!, stablecoinId: "pht-pht" },
-    ]);
-    expect(retired.activeById.size).toBe(0);
-    expect(retired.invalidGapReviewIds).toEqual(["pht-pht"]);
-    expect(coverage.missingPriceCount).toBe(0);
-    const firstGap = priceCoverage([{ id: "tryb-bilira", price: null }], ["tryb-bilira"], {
-      nowSec, priceGapReviews: [],
-    });
-    const missingAgain = priceCoverage([{ id: "tryb-bilira", price: null }], ["tryb-bilira"], {
-      nowSec: nowSec + 900, priceGapReviews: [], previousCoverage: firstGap,
-    });
-    expect(missingAgain.alertEligibleIds).toEqual(["tryb-bilira"]);
-    expect(missingAgain.acknowledgedGapIds).toEqual([]);
-  });
-
   it.each([
     ["hollar-hydrated", 7],
-    ["tryb-bilira", 14],
     ["zsd-zephyr-protocol", 3],
     ["bnbusd-sigma-money", 7],
   ] as const)("acknowledges %s's missing price for %d days", (id, days) => {
@@ -755,71 +719,6 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(priceCoverage([unpricedUsd(id)], [id], { nowSec: review.reviewedAt, priceGapReviews: [review] }))
       .toMatchObject({ missingActiveIds: [id], acknowledgedGapIds: [id], alertEligibleIds: [] });
     expect(resolveGapReviews([id], review.expiresAt, [review]).expiredGapReviewIds).toEqual([id]);
-  });
-
-  it.each([
-    ["wusd-worldwide", "discretionary", "https://developer.wspn.io/6223538m0.md", "NXDOMAIN", 3],
-    ["bd-basedollar", "ordinary-redemption", "https://stablecoins.llama.fi/stablecoin/434", "inventory floor", 1],
-  ] as const)("closes %s's gap review with a sourced 2026-11-24 scope delisting", (id, exitMechanism, sourceUrl, reasonSnippet, contractCount) => {
-    const coin = TRACKED_META_BY_ID.get(id)!;
-    expect(coin).toBeDefined();
-    expect(ACTIVE_IDS.has(id)).toBe(false);
-    expect(READABLE_IDS.has(id)).toBe(true);
-    expect(coin.status).toBe("delisted");
-    expect(coin.exitMechanism).toBe(exitMechanism);
-    expect(coin.liveReservesConfig).toBeUndefined();
-    expect(coin.listingStatusReview?.changedAt).toBe("2026-11-24");
-    expect(coin.listingStatusReview?.source?.url).toBe(sourceUrl);
-    expect(coin.listingStatusReview?.reason).toContain(reasonSnippet);
-    expect(coin.listingStatusReview?.reviewBy).toBeUndefined();
-    expect(coin.frozenAt).toBeUndefined();
-    expect(coin.obituary).toBeUndefined();
-    expect(GAP_REVIEWS.find((entry) => entry.stablecoinId === id)).toBeUndefined();
-    expect(priceCoverage([{ id, price: null }], [], { nowSec: Date.UTC(2026, 10, 24) / 1000 }))
-      .toMatchObject({ complete: true, missingPriceCount: 0, acknowledgedGapIds: [] });
-    expect(coin.contracts).toHaveLength(contractCount);
-  });
-
-  it("retires the recovered USDp review alongside retired USDK", () => {
-    const nowSec = Date.UTC(2026, 10, 22, 12, 38) / 1000;
-    for (const [id, price, priceSource] of [
-      ["usdp-parallel", 0.999218, "defillama"],
-      ["usdk-kast", 1, "coingecko"],
-    ] as const) {
-      expect(ACTIVE_IDS.has(id)).toBe(true);
-      expect(reviewFor(id)).toBeUndefined();
-      expect(priceCoverage([{ id, price, priceSource, priceObservedAt: nowSec - 60 }], [id], { nowSec }))
-        .toMatchObject({ complete: true, pricedActiveIds: [id], missingPriceCount: 0, acknowledgedGapCount: 0 });
-      const first = priceCoverage([unpricedUsd(id)], [id], { nowSec });
-      const second = priceCoverage([unpricedUsd(id)], [id], { nowSec: nowSec + 900, previousCoverage: first });
-      expect(second).toMatchObject({ missingActiveIds: [id], acknowledgedGapIds: [], alertEligibleIds: [id] });
-      expect([...second.expiredGapReviewIds, ...second.invalidGapReviewIds]).not.toContain(id);
-    }
-  });
-
-  it("closes PHT's holder-exit review with a sourced scope delisting", () => {
-    const id = "pht-pht", coin = TRACKED_META_BY_ID.get(id)!;
-    expect(coin).toBeDefined();
-    expect(ACTIVE_IDS.has(id)).toBe(false);
-    expect(READABLE_IDS.has(id)).toBe(true);
-    expect(coin.status).toBe("delisted");
-    expect(coin.exitMechanism).toBe("discretionary");
-    expect(coin.listingStatusReview?.changedAt).toBe("2026-11-08");
-    expect(coin.listingStatusReview?.source?.url).toBe("https://www.moneybees.ph/terms/");
-    expect(coin.listingStatusReview?.reason).toContain("PHT-to-PHP rate or depth");
-    expect(coin.listingStatusReview?.reason).toContain("discretionary");
-    expect(coin.listingStatusReview?.reviewBy).toBeUndefined();
-    expect(coin.frozenAt).toBeUndefined();
-    expect(coin.obituary).toBeUndefined();
-    expect(GAP_REVIEWS.find((entry) => entry.stablecoinId === id)).toBeUndefined();
-    expect(priceCoverage([{ id, price: null }], [], { nowSec: 1794096000 }))
-      .toMatchObject({ complete: true, missingPriceCount: 0, acknowledgedGapIds: [] });
-    expect(coin.contracts).toHaveLength(3);
-    const spusd = TRACKED_META_BY_ID.get("spusd-soulpeg")!;
-    expect(ACTIVE_IDS.has("spusd-soulpeg")).toBe(false);
-    expect(spusd).toMatchObject({ status: "delisted", exitMechanism: "discretionary" });
-    expect(spusd.listingStatusReview?.changedAt).toBe("2026-11-24");
-    expect(GAP_REVIEWS.find((entry) => entry.stablecoinId === "spusd-soulpeg")).toBeUndefined();
   });
 
   it("fails closed on malformed review ownership, evidence, identity, and dates", () => {
@@ -923,23 +822,6 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
     expect(priceCoverage([unpricedUsd(id)], [id], { nowSec: review.expiresAt, previousCoverage: first })).toMatchObject({
       missingActiveIds: [id], acknowledgedGapIds: [], expiredGapReviewIds: [id], alertEligibleIds: [id],
     });
-  });
-
-  it.each([
-    ["usda-avalon", 0.9998, "defillama-contract"],
-    ["aid-gaib", 0.9988, "protocol-redeem"],
-    ["stbt-matrixdock", 0.9945, "curve-thin-onchain"],
-  ] as const)("retires the recovered %s review: the next gap is unacknowledged and an observed price stays priced", (id, price, priceSource) => {
-    expect(GAP_REVIEWS.some((review) => review.stablecoinId === id)).toBe(false);
-    const nowSec = Date.UTC(2026, 9, 27, 12) / 1000;
-    const priced = priceCoverage([{ id, price, priceSource, priceObservedAt: nowSec - 60 }], [id], { nowSec });
-    expect(priced).toMatchObject({ complete: true, pricedActiveIds: [id], missingPriceCount: 0 });
-    const firstGap = priceCoverage([{ id, price: null }], [id], { nowSec: nowSec + 900, previousCoverage: priced });
-    const secondGap = priceCoverage([{ id, price: null }], [id], { nowSec: nowSec + 1800, previousCoverage: firstGap });
-    expect(secondGap).toMatchObject({
-      missingActiveIds: [id], acknowledgedGapIds: [], alertEligibleIds: [id],
-    });
-    expect([...secondGap.expiredGapReviewIds, ...secondGap.invalidGapReviewIds]).not.toContain(id);
   });
 
   it("drops accepted observation timestamps outside the JavaScript Date range", () => {

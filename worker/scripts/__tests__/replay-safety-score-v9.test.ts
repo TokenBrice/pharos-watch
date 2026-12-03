@@ -446,7 +446,6 @@ describe("Safety Score v9 deterministic replay CLI", () => {
         expect(existsSync(output)).toBe(false);
         for (const args of [
           ["--exact-cache-export", raw, "--require-current"],
-          ["--accepted-cache-export", raw, "--normalized-only", "--require-current"],
           ["--accepted-cache-export", raw, "--require-current"],
         ]) {
           await expect(runReportCardsFixedInputCaptureCli(["--output", output, ...args])).rejects.toThrow();
@@ -463,57 +462,29 @@ describe("Safety Score v9 deterministic replay CLI", () => {
     });
   });
 
-  it("parses raw exact JSON and the production cache envelope through equivalent paths", async () => {
-    const fixedInput = exactFixedInput();
-    const cacheEntry = await buildReportCardsFixedInputCacheEntry(fixedInput);
-
-    await expect(parseSafetyScoreV9ReplayFixedInput(fixedInput)).resolves.toEqual(fixedInput);
-    await expect(parseSafetyScoreV9ReplayFixedInput(JSON.parse(cacheEntry.value))).resolves.toEqual(fixedInput);
-    await expect(parseSafetyScoreV9ReplayFixedInput(cacheEntry.value)).resolves.toEqual(fixedInput);
-  });
-
-  it("parses the native v4 capture and its v2 cache envelope through equivalent paths", async () => {
+  it.each([3, 4] as const)("keeps capture schema %s and its cache envelope on the same parser", async schemaVersion => {
+    const legacy = schemaVersion === 3 ? exactFixedInput() : null;
     const native = structuredClone(nativeInput);
-    const cacheEntry = await buildNativeV9InputCacheEntry(
-      native,
-      buildSafetyScoreV9InputIdentity({
+    const fixed = legacy ?? native;
+    const entry = legacy
+      ? await buildReportCardsFixedInputCacheEntry(legacy)
+      : await buildNativeV9InputCacheEntry(native, buildSafetyScoreV9InputIdentity({
         methodologyVersion: native.methodologyVersion,
         baseInputGenerationId: native.baseInputGenerationId,
         publicationGenerationId: native.sourceGeneration,
-      }),
-    );
-
-    await expect(parseSafetyScoreV9ReplayFixedInput(native)).resolves.toEqual(native);
-    await expect(parseSafetyScoreV9ReplayFixedInput(JSON.parse(cacheEntry.value))).resolves.toEqual(native);
-    await expect(parseSafetyScoreV9ReplayFixedInput(cacheEntry.value)).resolves.toEqual(native);
+      }));
+    const envelope = JSON.parse(entry.value);
+    expect(envelope.schemaVersion).toBe(schemaVersion === 3 ? 1 : 2);
+    for (const representation of [fixed, envelope, entry.value]) {
+      const parsed = await parseSafetyScoreV9ReplayFixedInput(representation);
+      expect(parsed.schemaVersion).toBe(schemaVersion);
+      expect(parsed).toEqual(fixed);
+    }
+    if (schemaVersion === 4) {
+      // A native payload under the legacy envelope tag must fail closed.
+      await expect(parseSafetyScoreV9ReplayFixedInput({ ...envelope, schemaVersion: 1 })).rejects.toThrow();
+    }
   }, 30_000);
-
-  it("keeps the two capture generations on their own parsers", async () => {
-    const legacy = exactFixedInput();
-    const native = structuredClone(nativeInput);
-    const legacyEnvelope = JSON.parse((await buildReportCardsFixedInputCacheEntry(legacy)).value) as {
-      schemaVersion: number;
-    };
-    const nativeEnvelope = JSON.parse(
-      (
-        await buildNativeV9InputCacheEntry(
-          native,
-          buildSafetyScoreV9InputIdentity({
-            methodologyVersion: native.methodologyVersion,
-            baseInputGenerationId: native.baseInputGenerationId,
-            publicationGenerationId: native.sourceGeneration,
-          }),
-        )
-      ).value,
-    ) as { schemaVersion: number };
-
-    expect(legacyEnvelope.schemaVersion).toBe(1);
-    expect(nativeEnvelope.schemaVersion).toBe(2);
-    expect((await parseSafetyScoreV9ReplayFixedInput(legacy)).schemaVersion).toBe(3);
-    expect((await parseSafetyScoreV9ReplayFixedInput(native)).schemaVersion).toBe(4);
-    // A v2 envelope can never carry a V8-shaped capture.
-    await expect(parseSafetyScoreV9ReplayFixedInput({ ...nativeEnvelope, schemaVersion: 1 })).rejects.toThrow();
-  });
 
   it("serializes a byte-identical V9 replay artifact from explicit clocks", () => {
     const args = {
@@ -583,15 +554,7 @@ describe("Safety Score v9 deterministic replay CLI", () => {
       writeFileSync(extensionPath, JSON.stringify(buildSafetyScoreV9BaselineExtension(fixedInput)));
 
       const commonArgs = ["--published-at", PUBLISHED_AT_ISO, "--allow-future-reviews"];
-      await runSafetyScoreV9ReplayCli([
-        "--input",
-        rawPath,
-        "--output",
-        rawOutput,
-        "--extension",
-        extensionPath,
-        ...commonArgs,
-      ]);
+      await runSafetyScoreV9ReplayCli(["--input", rawPath, "--output", rawOutput, "--extension", extensionPath, ...commonArgs]);
       await runSafetyScoreV9ReplayCli(["--input", envelopePath, "--output", envelopeOutput, ...commonArgs]);
 
       expect(readFileSync(envelopeOutput, "utf8")).toBe(readFileSync(rawOutput, "utf8"));

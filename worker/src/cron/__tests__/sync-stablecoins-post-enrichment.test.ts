@@ -22,6 +22,12 @@ import { applyConsensusResults, prevalidatePrices, type PrimaryPriceWithFiatPrem
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => fixtures.closeAll());
 
+function makeCacheDb() {
+  const sqlite = new DatabaseSync(":memory:");
+  sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+  return { sqlite, db: createSqliteD1(sqlite) };
+}
+
 function makeValidationContext(asset: PeggedAsset): PriceValidationContext {
   return buildPriceValidationContext({
     stablecoinId: asset.id,
@@ -138,9 +144,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   ) => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite);
+    const { sqlite, db } = makeCacheDb();
     const asset = makeAsset({ id, pegType, price: null, priceSource: undefined, priceConfidence: null });
     try {
       await writePriceCorroborationObservations(db, [{
@@ -170,9 +174,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   it("accounts for superseded observations without changing already-priced assets", async () => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite);
+    const { sqlite, db } = makeCacheDb();
     const missing = makeAsset({ id: "usdt-tether", pegType: "peggedUSD", price: null });
     const priced = makeAsset({ id: "usdc-circle", pegType: "peggedUSD", price: 1 });
     const observation = (id: string, price = 1) => ({
@@ -253,11 +255,10 @@ describe("runPostEnrichmentPricePipeline", () => {
     ['[{"id":"bad"}]', 1000, "invalid"],
     ["[]", 1000, "ok"],
   ] as const)("reports staging state for %s at %s", async (value, slot, status) => {
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+    const { sqlite, db } = makeCacheDb();
     if (value !== null) sqlite.prepare("INSERT INTO cache VALUES (?, ?, ?)").run("price:corroboration-observations:v1", value, slot);
     try {
-      const result = await loadPriceCorroborationObservations(createSqliteD1(sqlite), 1001);
+      const result = await loadPriceCorroborationObservations(db, 1001);
       expect(result.byId.size).toBe(0);
       expect(result.summary.stagingStatus).toBe(status);
       expect(result.summary.loadedObservationCount).toBe(status === "ok" ? 0 : null);
@@ -277,9 +278,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   });
 
   it("clears an empty hourly collection and rejects an older stage writer", async () => {
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite);
+    const { sqlite, db } = makeCacheDb();
     const rows = [{ id: "usdt-tether", source: "coinmarketcap", price: 1, observedAt: 1000, observedAtMode: "upstream" as const }];
     try {
       await writePriceCorroborationObservations(db, rows, 1000);
@@ -401,8 +400,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   ] as const)("republishes a legacy protocol-redeem par row aged %ss only inside its budget", async (ageSec, expected) => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
+    const { sqlite, db } = makeCacheDb();
     const asset = makeAsset({
       id: "chfau-allunity", symbol: "CHFAU", geckoId: undefined, pegType: "peggedCHF", circulating: { peggedCHF: 6_300_000 },
       price: null, priceSource: undefined, priceConfidence: null, priceObservedAt: null, priceObservedAtMode: null,
@@ -414,7 +412,7 @@ describe("runPostEnrichmentPricePipeline", () => {
     };
     try {
       const result = await runPostEnrichmentPricePipeline({
-        assets: [asset], db: createSqliteD1(sqlite), syncStartSec: now,
+        assets: [asset], db, syncStartSec: now,
         priceCache: new Map([[asset.id, legacyParRow]]), validationContexts: { get: makeValidationContext },
         validationReferences: { rates: { peggedCHF: 1.27 }, type: "fresh", updatedAt: now, typeByPeg: { peggedCHF: "fresh" } },
         previousTrustedPrices: new Map(),
@@ -435,9 +433,7 @@ describe("runPostEnrichmentPricePipeline", () => {
   ] as const)("applies HBD Hive veto to cached/staged CoinGecko fallbacks ($%s -> %s)", async (cgPrice, expected) => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const sqlite = new DatabaseSync(":memory:");
-    sqlite.exec("CREATE TABLE cache (key TEXT PRIMARY KEY, value TEXT NOT NULL, updated_at INTEGER NOT NULL)");
-    const db = createSqliteD1(sqlite);
+    const { sqlite, db } = makeCacheDb();
     await writePriceCorroborationObservations(db, [{
       id: "hbd-hive", source: "coingecko-low-volume", price: cgPrice, observedAt: now - 60, observedAtMode: "upstream",
     }], now);

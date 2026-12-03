@@ -32,9 +32,16 @@ const publicationInput = (generationId: string, pools = challengerPools(1), snap
   admissionNowSec: snapshotAt,
 });
 
+function readPublishedPools(db: D1Database, now: number) {
+  return loadPublishedDexPoolChallengers(db, 20_000, 1_000, now);
+}
+
+function publishedPoolIds(result: Awaited<ReturnType<typeof readPublishedPools>>, coin: string) {
+  return result.challengersByStablecoin.get(coin)?.map((row) => row.poolId);
+}
+
 async function loadedPools(db: D1Database, coin = COIN) {
-  return (await loadPublishedDexPoolChallengers(db, 20_000, 1_000, SNAPSHOT + 100))
-    .challengersByStablecoin.get(coin)?.map((row) => row.poolId);
+  return publishedPoolIds(await readPublishedPools(db, SNAPSHOT + 100), coin);
 }
 
 function challengerPools(count: number): PoolEntry[] {
@@ -612,19 +619,19 @@ describe("challenger load", () => {
       VALUES (1, 'liquidity', 100, 110, 1);
       INSERT INTO dex_price_challenger_heads_v2 (stablecoin_id, publication_id, has_rows)
       VALUES ('coin-a', 1, 0);`);
-    const empty = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
+    const empty = await readPublishedPools(db, 1_100);
     expect(empty.challengersByStablecoin.get("coin-a")).toEqual([]);
     expect(empty.diagnostics.emptyPublishedCoins).toEqual(["coin-a"]);
     sqlite.exec("UPDATE dex_price_challenger_heads_v2 SET has_rows = 1");
-    const missing = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
-    expect(missing.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["coin-a:legacy:Base"]);
+    const missing = await readPublishedPools(db, 1_100);
+    expect(publishedPoolIds(missing, "coin-a")).toEqual(["coin-a:legacy:Base"]);
     sqlite.exec("UPDATE dex_price_challenger_heads_v2 SET has_rows = 0, source_coverage_complete = 0");
-    const incomplete = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
+    const incomplete = await readPublishedPools(db, 1_100);
     expect(incomplete.diagnostics.incompletePublishedCoins).toEqual(["coin-a"]);
-    expect(incomplete.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["coin-a:legacy:Base"]);
-    const stale = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_101);
+    expect(publishedPoolIds(incomplete, "coin-a")).toEqual(["coin-a:legacy:Base"]);
+    const stale = await readPublishedPools(db, 1_101);
     expect(stale.diagnostics.staleSnapshotCoins).toEqual(["coin-a"]);
-    expect(stale.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["coin-a:legacy:Base"]);
+    expect(publishedPoolIds(stale, "coin-a")).toEqual(["coin-a:legacy:Base"]);
   });
 
   it("keeps a coherent generation when publication switches pointers and cleans old payloads", async () => {
@@ -660,11 +667,11 @@ describe("challenger load", () => {
   it("serves the exact freshness boundary but falls back one second later", async () => {
     const { db, payload } = loaderScenario();
     payload(100, "current");
-    const fresh = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
-    const stale = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_101);
-    expect(fresh.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["current"]);
+    const fresh = await readPublishedPools(db, 1_100);
+    const stale = await readPublishedPools(db, 1_101);
+    expect(publishedPoolIds(fresh, "coin-a")).toEqual(["current"]);
     expect(fresh.diagnostics.staleSnapshotCoins).toEqual([]);
-    expect(stale.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["coin-a:legacy:Base"]);
+    expect(publishedPoolIds(stale, "coin-a")).toEqual(["coin-a:legacy:Base"]);
     expect(stale.diagnostics.staleSnapshotCoins).toEqual(["coin-a"]);
   });
 
@@ -673,17 +680,17 @@ describe("challenger load", () => {
     payload(99, "old", 0.5, 90_000);
     payload(100, "current");
     payload(101, "unpublished", 1.5, 100_000);
-    const result = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
-    expect(result.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["current"]);
+    const result = await readPublishedPools(db, 1_100);
+    expect(publishedPoolIds(result, "coin-a")).toEqual(["current"]);
   });
 
   it("falls back for a missing payload generation but keeps an empty pointer authoritative", async () => {
     const { db, sqlite, payload } = loaderScenario();
     payload(99, "old");
-    const missing = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
-    expect(missing.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["coin-a:legacy:Base"]);
+    const missing = await readPublishedPools(db, 1_100);
+    expect(publishedPoolIds(missing, "coin-a")).toEqual(["coin-a:legacy:Base"]);
     sqlite.prepare("UPDATE dex_price_challenger_snapshots SET has_rows = 0").run();
-    const empty = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
+    const empty = await readPublishedPools(db, 1_100);
     expect(empty.challengersByStablecoin.get("coin-a")).toEqual([]);
     expect(empty.diagnostics.legacyFallbackCoins).toEqual([]);
   });
@@ -695,10 +702,10 @@ describe("challenger load", () => {
     payload(100, "nonfinite", Infinity);
     payload(100, "below-minimum", 1, 19_999);
     payload(100, "at-minimum", 1, 20_000);
-    const result = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
-    expect(result.challengersByStablecoin.get("coin-a")?.map((row) => row.poolId)).toEqual(["at-minimum"]);
+    const result = await readPublishedPools(db, 1_100);
+    expect(publishedPoolIds(result, "coin-a")).toEqual(["at-minimum"]);
     sqlite.prepare("DELETE FROM dex_price_challengers WHERE pool_id = 'at-minimum'").run();
-    const filtered = await loadPublishedDexPoolChallengers(db, 20_000, 1_000, 1_100);
+    const filtered = await readPublishedPools(db, 1_100);
     expect(filtered.challengersByStablecoin.get("coin-a")).toEqual([]);
     expect(filtered.diagnostics.legacyFallbackCoins).toEqual([]);
     expect(filtered.diagnostics.mode).toBe("published");

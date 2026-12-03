@@ -30,21 +30,35 @@ describe("fetchPrimaryPrices", () => {
     return makePrimaryPricingDb();
   }
 
-  function makeDexBridgeDb({
-    dexRows,
-    poolSources,
-  }: {
-    dexRows?: Array<{
-      stablecoin_id: string;
-      dex_price_usd: number;
-      deviation_from_primary_bps: number | null;
-      source_pool_count: number;
-      source_total_tvl: number;
-      updated_at: number;
-    }>;
-    poolSources?: Array<{ stablecoin_id: string; price_sources_json: string; updated_at: number }>;
-  }) {
-    return makePrimaryPricingDb({ dexRows: dexRows ?? [], poolSources: poolSources ?? [] });
+  function makeDexBridgeDb(
+    stablecoinId: string,
+    price: number,
+    poolCount: number,
+    tvl: number,
+    updatedAt: number,
+    retainedPool?: { protocol: string; chain: string; observedAt: number },
+  ) {
+    const identity = { stablecoin_id: stablecoinId, updated_at: updatedAt };
+    const clock = { aggregateObservedAt: updatedAt };
+    return makePrimaryPricingDb({
+      dexRows: [{
+        ...identity, dex_price_usd: price, deviation_from_primary_bps: null,
+        source_pool_count: poolCount, source_total_tvl: tvl,
+      }],
+      poolSources: [{
+        ...identity,
+        price_sources_json: JSON.stringify([retainedPool ? { ...retainedPool, price, tvl, ...clock } : clock]),
+      }],
+    });
+  }
+
+  function fetchWithDlList(
+    assets: PeggedAsset[],
+    db: Parameters<typeof fetchPrimaryPrices>[1],
+    dlListPrices: Parameters<typeof fetchPrimaryPrices>[6],
+    references?: Parameters<typeof fetchPrimaryPrices>[3],
+  ) {
+    return fetchPrimaryPrices(assets, db, undefined, references, undefined, undefined, dlListPrices);
   }
 
   it("withholds dex-promoted aggregate when an uncorroborated protocol source is rejected", async () => {
@@ -58,38 +72,12 @@ describe("fetchPrimaryPrices", () => {
     installPrimaryPriceRoutes({ "coingecko.com": { body: { "resolv-usr": freshCgQuote(0.145) } } });
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeDexBridgeDb({
-      dexRows: [
-        {
-          stablecoin_id: "usr-resolv",
-          dex_price_usd: 1.042315,
-          deviation_from_primary_bps: null,
-          source_pool_count: 2,
-          source_total_tvl: 14_000_000,
-          updated_at: nowSec - 60,
-        },
-      ],
-      poolSources: [
-        {
-          stablecoin_id: "usr-resolv",
-          price_sources_json: JSON.stringify([
-            { protocol: "balancer", chain: "base", price: 1.042315, tvl: 14_000_000, observedAt: nowSec - 60, aggregateObservedAt: nowSec - 60 },
-          ]),
-          updated_at: nowSec - 60,
-        },
-      ],
+    const db = makeDexBridgeDb("usr-resolv", 1.042315, 2, 14_000_000, nowSec - 60, {
+      protocol: "balancer", chain: "base", observedAt: nowSec - 60,
     });
 
     const dlListPrices = makeFreshDlListPrices([["usr-resolv", 0.549146]]);
-    const { results } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results } = await fetchWithDlList(assets, db, dlListPrices);
 
     const result = results.get("usr-resolv");
     expect(result).toBeDefined();
@@ -111,24 +99,8 @@ describe("fetchPrimaryPrices", () => {
     installPrimaryPriceRoutes({ "coingecko.com": { body: { "usd-coin": freshCgQuote(1.0001) } } });
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeDexBridgeDb({
-      dexRows: [
-        {
-          stablecoin_id: "usdc-circle",
-          dex_price_usd: 1.0002,
-          deviation_from_primary_bps: null,
-          source_pool_count: 3,
-          source_total_tvl: 25_000_000,
-          updated_at: nowSec - 60,
-        },
-      ],
-      poolSources: [
-        {
-          stablecoin_id: "usdc-circle",
-          price_sources_json: JSON.stringify([{ protocol: "balancer", chain: "base", price: 1.0002, tvl: 25_000_000, observedAt: nowSec - 60, aggregateObservedAt: nowSec - 60 }]),
-          updated_at: nowSec - 60,
-        },
-      ],
+    const db = makeDexBridgeDb("usdc-circle", 1.0002, 3, 25_000_000, nowSec - 60, {
+      protocol: "balancer", chain: "base", observedAt: nowSec - 60,
     });
 
     const { results } = await fetchPrimaryPrices(assets, db);
@@ -148,26 +120,8 @@ describe("fetchPrimaryPrices", () => {
     installPrimaryPriceRoutes({ binance: { body: [{ symbol: "USDTUSD", price: "1.0000" }] } });
 
     const nowSec = Math.floor(Date.now() / 1000);
-    const db = makeDexBridgeDb({
-      dexRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          dex_price_usd: 1.0001,
-          deviation_from_primary_bps: null,
-          source_pool_count: 2,
-          source_total_tvl: 3_000_000,
-          updated_at: nowSec - 60,
-        },
-      ],
-      poolSources: [
-        {
-          stablecoin_id: "usdt-tether",
-          price_sources_json: JSON.stringify([
-            { protocol: "uniswap-v3", chain: "ethereum", price: 1.0001, tvl: 3_000_000, observedAt: nowSec - 60, aggregateObservedAt: nowSec - 60 },
-          ]),
-          updated_at: nowSec - 60,
-        },
-      ],
+    const db = makeDexBridgeDb("usdt-tether", 1.0001, 2, 3_000_000, nowSec - 60, {
+      protocol: "uniswap-v3", chain: "ethereum", observedAt: nowSec - 60,
     });
 
     const { results } = await fetchPrimaryPrices(assets, db);
@@ -217,23 +171,7 @@ describe("fetchPrimaryPrices", () => {
     ];
 
     for (const testCase of cases) {
-      const db = makeDexBridgeDb({
-        dexRows: [
-          {
-            stablecoin_id: testCase.asset.id,
-            dex_price_usd: 0.99093,
-            deviation_from_primary_bps: null,
-            source_pool_count: 3,
-            source_total_tvl: testCase.tvl,
-            updated_at: testCase.updatedAt,
-          },
-        ],
-        poolSources: [{
-          stablecoin_id: testCase.asset.id,
-          updated_at: testCase.updatedAt,
-          price_sources_json: JSON.stringify([{ aggregateObservedAt: testCase.updatedAt }]),
-        }],
-      });
+      const db = makeDexBridgeDb(testCase.asset.id, 0.99093, 3, testCase.tvl, testCase.updatedAt);
 
       const { results } = await fetchPrimaryPrices([testCase.asset], db);
       const result = results.get(testCase.asset.id);
@@ -257,15 +195,7 @@ describe("fetchPrimaryPrices", () => {
 
     const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["usdt-tether", 1.0002]]);
-    const { results, stats } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
 
     expect(results.size).toBe(1);
     const result = results.get("usdt-tether")!;
@@ -318,15 +248,7 @@ describe("fetchPrimaryPrices", () => {
         },
       ],
     ]);
-    const { results } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results } = await fetchWithDlList(assets, db, dlListPrices);
 
     expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("include_last_updated_at=true"), expect.any(Object));
     expect(results.get("gyd-gyroscope")).toMatchObject({
@@ -379,15 +301,7 @@ describe("fetchPrimaryPrices", () => {
 
     const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["usdt-tether", 1.05]]);
-    const { results, stats } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
 
     expect(results.size).toBe(1);
     const result = results.get("usdt-tether")!;
@@ -408,15 +322,9 @@ describe("fetchPrimaryPrices", () => {
 
     const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["eurc-circle", 1.8]]);
-    const { results, stats } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      { rates: { peggedEUR: 1.08 }, type: "fresh", updatedAt: Math.floor(Date.now() / 1000) },
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices, {
+      rates: { peggedEUR: 1.08 }, type: "fresh", updatedAt: Math.floor(Date.now() / 1000),
+    });
 
     expect(results.size).toBe(1);
     const result = results.get("eurc-circle")!;
@@ -440,15 +348,7 @@ describe("fetchPrimaryPrices", () => {
 
     const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["ousg-ondo-finance", 110]]);
-    const { results, stats } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
 
     expect(results.size).toBe(1);
     const result = results.get("ousg-ondo-finance")!;
@@ -465,15 +365,7 @@ describe("fetchPrimaryPrices", () => {
 
     const db = makeTestDb();
     const dlListPrices = makeFreshDlListPrices([["usdt-tether", 1.0]]);
-    const { results, stats } = await fetchPrimaryPrices(
-      assets,
-      db,
-      undefined,
-      undefined,
-      undefined,
-      undefined,
-      dlListPrices,
-    );
+    const { results, stats } = await fetchWithDlList(assets, db, dlListPrices);
 
     expect(results.size).toBe(1);
     const result = results.get("usdt-tether")!;
