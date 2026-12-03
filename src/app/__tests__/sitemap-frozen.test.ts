@@ -6,7 +6,7 @@ import { PUBLIC_ROUTE_PATHS } from "@/lib/public-route-inventory";
 import sitemap from "../sitemap";
 import digests from "../../../data/digests.json";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
-import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
+import { CHANGELOG_MONTH_ARCHIVES, INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 import { getIndexableChainIds } from "@/lib/chain-indexing";
 import { PEG_HUB_PAGES } from "@/lib/peg-taxonomy";
 import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
@@ -34,9 +34,10 @@ describe("sitemap", () => {
   });
 
   it("includes every history archive and the canonical Reference document", () => {
-    for (const archive of [...METHODOLOGY_HISTORY_ARCHIVES, ...CHANGELOG_MONTH_ARCHIVES]) {
+    for (const archive of [...METHODOLOGY_HISTORY_ARCHIVES, ...INDEXABLE_CHANGELOG_MONTH_ARCHIVES]) {
       expect(urls.has(`${SITE_ORIGIN}${archive.path}`), archive.path).toBe(true);
     }
+    expect(CHANGELOG_MONTH_ARCHIVES.filter(({ path }) => urls.has(`${SITE_ORIGIN}${path}`))).toEqual(INDEXABLE_CHANGELOG_MONTH_ARCHIVES);
     expect(urls.has(`${SITE_ORIGIN}/api/reference/`)).toBe(true);
   });
 

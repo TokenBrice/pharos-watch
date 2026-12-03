@@ -2,6 +2,8 @@
 
 Route contract for `/depeg/` (nav label "Depeg & Recovery") and its `/depeg/archive/` companion.
 
+> **Agent navigation** — Grep the heading you need: Purpose · Route Shape · Section Order · Hero Contract · Resolver Worklist · Control Board · Forecast Grading · Event History And Crawlability (ledger, static and indexable event sets) · Data Sources · Module Header Grammar · Update Rules.
+
 ---
 
 ## Purpose
@@ -320,9 +322,18 @@ submitted incident when DDR consolidates fragments. Reviewed artifact removals u
 the shrink override plus one-hop redirects in `public/_redirects`; follow
 [artifact removal](./runbooks/depeg-artifact-removal.md#removal-sequence).
 
-Permanent is not the same as indexed. `buildNoindexDepegEventSlugs()` in
-`src/lib/depeg-event-config.ts` serves two thin-page tiers `noindex, follow` and drops them
-from the sitemap and `public-route-inventory.ts`: events whose opening was held on a
+Permanent is not the same as indexed. `src/lib/depeg-event-page-data.ts` keeps three
+distinct sets: the recorded ledger (`DEPEG_EVENT_ENTRIES`, which owns incident numbering, the
+archive and `feed/depeg.xml`), the static dossiers (`STATIC_DEPEG_EVENT_ENTRIES`, every ledger
+entry, open or closed, so no published or archive-linked URL disappears) and the indexable set
+(`INDEXABLE_DEPEG_EVENT_ENTRIES`, the sitemap and route inventory). An event is search-eligible
+only when `isSearchEligibleDepegEvent()` holds: an absolute peak of at least
+`MIN_INDEXABLE_DEPEG_DEVIATION_BPS` (200 bps, either direction), a linked case study, or the
+search-demand allowlist below; because page admission already needs 500 bps, this floor removes
+no current page. Unverified peaks and ineligible events are always noindexed. Within the
+eligible set, `buildNoindexDepegEventSlugs()` in `src/lib/depeg-event-config.ts` serves two
+thin-page tiers `noindex, follow` and drops them from the sitemap and
+`public-route-inventory.ts`: events whose opening was held on a
 low-confidence price input (`pendingReason` includes `low-confidence`) and that are still
 open (`endedAt` is null; a closed low-confidence event is indexed), and secondary
 events in a same-coin, same-UTC-day cluster, where the event with the largest absolute

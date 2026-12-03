@@ -1072,7 +1072,8 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
   for (const digest of DIGEST_ENTRIES) add(digestCard(digest), true);
   for (const lane of METHODOLOGY_CHANGELOG_REGISTRY) add(methodologyLaneCard(lane));
   for (const archive of METHODOLOGY_HISTORY_ARCHIVES) add(methodologyArchiveCard(archive));
-  for (const archive of CHANGELOG_MONTH_ARCHIVES) add(changelogMonthCard(archive));
+  // Older months are noindex and off the inventory, but still published pages.
+  for (const archive of CHANGELOG_MONTH_ARCHIVES) add(changelogMonthCard(archive), true);
   for (const doc of PUBLIC_DOCS) add(docCard(doc));
 
   const authored = new Map<string, SocialCardAuthored>([["/cemetery/", {

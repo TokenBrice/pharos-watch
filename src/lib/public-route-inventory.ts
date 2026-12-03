@@ -13,7 +13,7 @@ import { INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
 import { PEG_HUB_PEGS, PEG_HUB_SLUGS } from "@/lib/peg-landing";
 import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
+import { INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 
 export type PublicRouteKind =
   | "primary"
@@ -99,7 +99,7 @@ const PUBLIC_ROUTE_CANDIDATES: readonly PublicRouteInventoryEntry[] = [
   ...entries("reference", PUBLIC_REFERENCE_ROUTES.map(([href]) => href)),
   ...entries("methodology", METHODOLOGY_CHANGELOG_SITEMAP_PATHS),
   ...entries("methodology", METHODOLOGY_ARCHIVE_PATHS),
-  ...entries("reference", CHANGELOG_MONTH_ARCHIVES.map((archive) => archive.path)),
+  ...entries("reference", INDEXABLE_CHANGELOG_MONTH_ARCHIVES.map((archive) => archive.path)),
   ...entries("stablecoin", CLIENT_TRACKED_STABLECOINS.map((coin) => buildStablecoinUrl(coin.id))),
   ...entries("chain", PUBLIC_ROUTE_FAMILY_PATHS.chains),
   ...entries("chain", ["/chains/"]),

@@ -4,6 +4,7 @@ import {
   DEPEG_ARCHIVE_EPOCH_SECONDS,
   hasDedicatedDepegEventPage,
   isLowConfidenceDepegEvent,
+  isSearchEligibleDepegEvent,
   selectIndexableDepegEvents,
   selectStaticDepegEventPages,
 } from "@/lib/depeg-event-config";
@@ -126,6 +127,14 @@ describe("depeg event noindex tier", () => {
     ]);
 
     expect([...noindex].sort()).toEqual(["low-big-open", "low-small"]);
+  });
+
+  it("indexes events of at least 200 bps either way, a linked case study, or search demand", () => {
+    // MIM's 2026-06-08 downward peak passes on magnitude alone, not its impression listing.
+    expect(isSearchEligibleDepegEvent({ slug: "mim-replay", peakDeviationBps: -9_201 })).toBe(true);
+    expect(isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: -199 })).toBe(false);
+    expect(isSearchEligibleDepegEvent({ slug: "small", peakDeviationBps: 199 }, new Set(["small"]))).toBe(true);
+    expect([...buildNoindexDepegEventSlugs([event("tiny", { peakDeviationBps: 150 }), event("usdp-2026-05-06", { stablecoinId: "coin-b", peakDeviationBps: 150 })])]).toEqual(["tiny"]);
   });
 
   it("never noindexes a page with recent search impressions", () => {

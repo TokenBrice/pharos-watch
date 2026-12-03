@@ -1,4 +1,5 @@
 import type { DepegEventEntry } from "@shared/types/peg";
+import { CASE_STUDY_BY_DEPEG_SLUG } from "@/lib/case-studies";
 import { buildNoindexDepegEventSlugs } from "@/lib/depeg-event-config";
 import { DEPEG_EVENT_DATA_DIR, readDepegEventPageEntries } from "@/lib/depeg-event-snapshot";
 import {
@@ -20,16 +21,26 @@ function readDepegEventEntries(): readonly DepegEventEntry[] {
 }
 
 /**
- * Every generated event page is permanent and linked from `/depeg/archive/`.
- * Thin pages in `NOINDEX_DEPEG_EVENT_SLUGS`
- * are served `noindex, follow` and stay out of the sitemap.
+ * Three distinct sets:
+ * (i) the recorded ledger, `DEPEG_EVENT_ENTRIES`: incident numbering, the
+ *     archive and `feed/depeg.xml` read it;
+ * (ii) the static dossiers, `STATIC_DEPEG_EVENT_ENTRIES`: every ledger entry
+ *     keeps its exported page, open or closed, indexable or not, so no
+ *     published or archive-linked event URL ever disappears;
+ * (iii) the indexable set, `INDEXABLE_DEPEG_EVENT_ENTRIES`: the sitemap and
+ *     route inventory. The rest is served `noindex, follow`.
  */
 export const DEPEG_EVENT_ENTRIES: readonly DepegEventEntry[] = readDepegEventEntries();
 
-export const NOINDEX_DEPEG_EVENT_SLUGS: ReadonlySet<string> = buildNoindexDepegEventSlugs(DEPEG_EVENT_ENTRIES);
+export const STATIC_DEPEG_EVENT_ENTRIES: readonly DepegEventEntry[] = DEPEG_EVENT_ENTRIES;
+
+export const NOINDEX_DEPEG_EVENT_SLUGS: ReadonlySet<string> = buildNoindexDepegEventSlugs(
+  STATIC_DEPEG_EVENT_ENTRIES,
+  new Set(Object.keys(CASE_STUDY_BY_DEPEG_SLUG)),
+);
 
 /** Event pages listed in the sitemap and public route inventory. */
-export const INDEXABLE_DEPEG_EVENT_ENTRIES: readonly DepegEventEntry[] = DEPEG_EVENT_ENTRIES.filter(
+export const INDEXABLE_DEPEG_EVENT_ENTRIES: readonly DepegEventEntry[] = STATIC_DEPEG_EVENT_ENTRIES.filter(
   (event) => !NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug),
 );
 

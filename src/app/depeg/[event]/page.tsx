@@ -29,6 +29,7 @@ import {
   COLLIDING_DEPEG_EVENT_SLUGS,
   DEPEG_COLLISION_CONTENT_REVISED_AT_SECONDS,
   DEPEG_EVENT_ENTRIES,
+  STATIC_DEPEG_EVENT_ENTRIES,
   eventBySlug,
   formatIncidentNumber,
   NOINDEX_DEPEG_EVENT_SLUGS,
@@ -57,7 +58,7 @@ import {
 } from "@/components/depeg/depeg-provenance-badges";
 
 export function generateStaticParams() {
-  return DEPEG_EVENT_ENTRIES.map((event) => ({ event: event.slug }));
+  return STATIC_DEPEG_EVENT_ENTRIES.map((event) => ({ event: event.slug }));
 }
 
 const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;

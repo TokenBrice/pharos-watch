@@ -10,7 +10,7 @@ import {
   METHODOLOGY_CHANGELOG_SITEMAP_PATHS as SHARED_METHODOLOGY_CHANGELOG_SITEMAP_PATHS,
 } from "@shared/lib/methodology-versions/registry";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
-import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
+import { INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 import { DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
 import sitemapDates from "@/generated/sitemap-dates.json";
 import docsMetadata from "@/generated/docs-metadata.json";
@@ -172,7 +172,7 @@ function comparisonLastModified(page: (typeof STATIC_COMPARISON_PAGES)[number]):
 }
 
 /** A month shard changes only when one of its own weekly entries does. */
-function changelogMonthLastModified(archive: (typeof CHANGELOG_MONTH_ARCHIVES)[number]): Date {
+function changelogMonthLastModified(archive: (typeof INDEXABLE_CHANGELOG_MONTH_ARCHIVES)[number]): Date {
   return new Date(Math.max(...archive.entries.map((entry) => Date.parse(`${entry.dateRange.to}T00:00:00Z`))));
 }
 
@@ -230,7 +230,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly" as const,
       priority: 0.3,
     })),
-    ...CHANGELOG_MONTH_ARCHIVES.map((archive) => ({
+    ...INDEXABLE_CHANGELOG_MONTH_ARCHIVES.map((archive) => ({
       url: `${SITE_URL}${archive.path}`,
       lastModified: changelogMonthLastModified(archive),
       changeFrequency: "monthly" as const,

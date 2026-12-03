@@ -600,7 +600,9 @@ link crawlability with client-side coin, direction, and severity filters; indivi
 `/depeg/<event>/` pages include a visible breadcrumb back-link, a `Start -> Peak -> Recovery`
 price-path bar, and human-readable close and quality labels. Sub-threshold detections remain in
 the API and per-coin history. A closed curated event takes its heading and link labels from the
-ledger outcome and shows the earlier annotation as dated context. Route/crawl contracts live in
+ledger outcome and shows the earlier annotation as dated context. Route/crawl contracts, including the
+ledger, static-dossier and indexable event sets (search eligibility needs an absolute 200 bps
+peak, a linked case study or recorded search demand), live in
 `docs/depeg-page.md#event-history-and-crawlability`; detail-history presentation lives in
 `docs/stablecoin-detail-page.md`.
 
