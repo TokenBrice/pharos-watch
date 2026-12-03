@@ -109,6 +109,7 @@ function collectFixtureSeoResult(
   options: {
     safetyScoresPreviewExpectation?: unknown;
     compliancePanelExpectation?: unknown;
+    legacyRedirectMapPath?: string;
   } = {},
 ) {
   return collectSeoStaticCheckResult({
@@ -274,8 +275,7 @@ describe("check-seo-static", () => {
     },
     { name: "fails internal anchor hrefs that point at any _redirects source, not only listed prefixes", redirects: "/about/api/ /api/reference/ 301\n/about/api /api/reference/ 301\n/datasets/x/latest.csv /datasets/x/2026-10-22.csv 200\n/old-tool/* /new-tool/ 301\n", rootLinks: ["/about/api/", "/old-tool/deep/view/", "/datasets/x/latest.csv", "/blacklist/"], errors: ["/: internal anchor href points to _redirects source /about/api/: /about/api/ (use /api/reference/)", "/: internal anchor href points to _redirects source /old-tool/*: /old-tool/deep/view/ (use /new-tool/)", "/: internal anchor href points to retired route prefix /blacklist: /blacklist/ (use /freezewatch/)"], absentErrors: ["/datasets/x/latest.csv", "_redirects source /blacklist"] },
     { name: "fails internal redirect chains and non-permanent internal redirects", redirects: "/legacy /middle/ 302\n/middle /final/ 301\n", errors: ["_redirects internal rule must be permanent (301): /legacy /middle/ 302", "_redirects source /legacy targets another redirect source /middle via /middle/; collapse to one hop"] },
-    { name: "fails static redirect rules placed after a dynamic rule", redirects: "/old/* /new/:splat 301\n/old/ /new/ 301\n/retired /new/ 301\n", errors: ["_redirects static rule /old/ follows a dynamic rule; move it above every splat/placeholder rule", "_redirects static rule /retired follows a dynamic rule; move it above every splat/placeholder rule"] },
-    { name: "fails retired-coin redirects into a peg hub the build does not export", redirects: "/stablecoin/retired-coin /stablecoins/hkd/ 301\n/stablecoin/other-coin /stablecoins/usd/ 301\n", extraPages: { "/stablecoins/usd/": { h1: "US Dollar stablecoins" } }, errors: ["_redirects source /stablecoin/retired-coin targets /stablecoins/hkd/, which the build does not export; redirect it to /coverage/"], absentErrors: ["_redirects source /stablecoin/other-coin targets"] },
+    { name: "fails redirect ordering, caps and unexported targets", redirects: `${"/s /stability-index/ 301\n".repeat(1999)}/stablecoin/retired-coin /stablecoins/hkd/ 301\n/stablecoin/other-coin /stablecoins/usd/ 301\n/gone /missing/ 301\n/old/* /new/:splat 301\n/old/ /new/ 301\n/retired /new/ 301\n`, extraPages: { "/stablecoins/usd/": { h1: "USD" } }, errors: ["has 2002 static rules", "/stablecoin/retired-coin targets /stablecoins/hkd/, which the build does not export; redirect it to /coverage/", "/gone targets /missing/, which the build does not export", "_redirects static rule /old/ follows a dynamic rule; move it above every splat/placeholder rule", "static rule /retired follows a dynamic rule"], absentErrors: ["other-coin targets", "/s targets", "/missing/, which the build does not export;"] },
     { name: "accepts static redirect rules ahead of dynamic rules", redirects: "/old/ /new/ 301\n/retired /new/ 301\n/old/* /new/:splat 301\n", absentErrors: ["follows a dynamic rule", "dynamic-counted rules"] },
     { name: "allows direct public-dataset and Sheets 200 rewrites to dated artifacts", redirects: "/datasets/top-stablecoins/latest.csv /datasets/top-stablecoins/2026-07-08.csv 200\n/datasets/top-stablecoins/latest.json /datasets/top-stablecoins/2026-07-08.json 200\n/datasets/top-stablecoins/latest.ndjson /datasets/top-stablecoins/2026-07-08.ndjson 200\n/sheets/top-stablecoins.csv /datasets/top-stablecoins/2026-07-08.csv 200\n", absentErrors: ["_redirects internal rule must be permanent"] },
     { name: "fails thin representative chain detail static HTML", rootLinks: ["/chains/ethereum/"], extraPages: { "/chains/ethereum/": { h1: "Ethereum Stablecoins", mainText: "" } }, sitemapRoutes: ["/", "/stability-index/", "/chains/ethereum/"], errors: ["/chains/ethereum/: chain detail static HTML visible text is too thin"] },
@@ -716,4 +716,16 @@ describe("compliance regime hubs", () => {
     expect(errors).toContainEqual(expect.stringContaining("expected exactly one compliance-mica-authorization table, found 0"));
     expect(errors).toContainEqual(expect.stringContaining("expected exactly one compliance-genius-watch table, found 0"));
   });
+
+  it("fails when both regime hubs vanish", async () => {
+    expect(await writeComplianceHubs({ "/compliance/": "" })).toEqual(expect.arrayContaining(["mica", "genius-act"].map((hub) => `/compliance/${hub}/: compliance regime hub is missing from the export`)));
+  });
+});
+
+it("fails unexported legacy Function targets", async () => {
+  const root = await makeOutDir(), legacyRedirectMapPath = path.join(root, "m.json");
+  await writeBaselinePages(root);
+  await writeFile(legacyRedirectMapPath, '{"a":"/stability-index/#x","b":"/stablecoin/gone/"}');
+  expect(collectFixtureSeoResult(root, { legacyRedirectMapPath }).errors.filter((e) => e.startsWith("legacy")))
+    .toEqual(["legacy Function redirect /stablecoin/b/ targets /stablecoin/gone/, which the build does not export"]);
 });

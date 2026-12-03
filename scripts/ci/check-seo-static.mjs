@@ -280,6 +280,14 @@ const STRUCTURED_DATA_ROUTE_MATRIX = [
       { type: "FAQPage", requiredPaths: ["mainEntity.0.name", "mainEntity.0.acceptedAnswer.text"] },
     ],
   },
+  ...[["MiCA compliance hub", "/compliance/mica/"], ["GENIUS Act compliance hub", "/compliance/genius-act/"]].map(([label, route]) => ({
+    label,
+    route,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      { type: "Dataset", requiredPaths: [...DATASET_BASE_REQUIRED_PATHS, "sameAs", "variableMeasured.0.name"] },
+    ],
+  })),
   {
     label: "API page",
     route: "/api/reference/",
@@ -536,9 +544,10 @@ function isPublicDatasetRewrite(rule) {
   return sheet != null && sheet[1] === destination[1] && destination[2] === "csv";
 }
 
-// Cloudflare Pages caps dynamic (splat/placeholder) rules at 100 and counts every
-// rule after the first dynamic one as dynamic; rules past the cap are silently
-// ignored in production.
+// Cloudflare Pages caps static rules at 2,000 and dynamic (splat/placeholder)
+// rules at 100, counting every rule after the first dynamic one as dynamic;
+// rules past either cap are silently ignored in production.
+const MAX_STATIC_REDIRECTS = 2_000;
 const MAX_DYNAMIC_REDIRECTS = 100;
 
 function isDynamicRedirectSource(source) {
@@ -547,6 +556,10 @@ function isDynamicRedirectSource(source) {
 
 function validateRedirectOrdering(rules, errors) {
   const firstDynamic = rules.findIndex((rule) => isDynamicRedirectSource(rule.source));
+  const staticCount = firstDynamic === -1 ? rules.length : firstDynamic;
+  if (staticCount > MAX_STATIC_REDIRECTS) {
+    errors.push(`_redirects has ${staticCount} static rules; Cloudflare Pages ignores rules past ${MAX_STATIC_REDIRECTS}`);
+  }
   if (firstDynamic === -1) return;
   const lateStatic = rules.slice(firstDynamic).filter((rule) => !isDynamicRedirectSource(rule.source));
   for (const rule of lateStatic) {
@@ -574,15 +587,39 @@ function validateStaticRedirects(rules, errors) {
   }
 }
 
-// Retired coin IDs 301 to their peg hub only while that hub is built (hubs
-// exist only for currencies with an active coin); a hub that leaves the export
-// must not turn the redirect into a 404.
-function validateTaxonomyRedirectDestinations(rules, outDir, errors) {
+/** A concrete internal path the export serves: a directory index or a file with an extension. */
+function exportServesPath(outDir, destination) {
+  const pathname = destination.split(/[?#]/)[0];
+  if (!pathname.startsWith("/") || /[*:]/.test(pathname)) return true;
+  const relative = pathname.replace(/^\/+/, "");
+  return fs.existsSync(path.join(outDir, relative, "index.html"))
+    || (/\.[a-z0-9]+$/i.test(relative) && fs.existsSync(path.join(outDir, relative)));
+}
+
+// Every concrete internal 301 must land on an exported page; a retired coin's
+// peg hub exists only while that currency has an active coin, so its alias
+// falls back to /coverage/ rather than a 404. Placeholder destinations are
+// validated by their source pattern, not here.
+function validateRedirectDestinations(rules, outDir, errors) {
   for (const rule of rules) {
-    const destinationPath = redirectPathTemplate(rule.destination);
-    if (!destinationPath?.startsWith("/stablecoins/")) continue;
-    if (!fs.existsSync(path.join(outDir, destinationPath, "index.html"))) {
-      errors.push(`_redirects source ${rule.source} targets ${rule.destination}, which the build does not export; redirect it to /coverage/`);
+    if (rule.status !== "301" || exportServesPath(outDir, rule.destination)) continue;
+    const hint = rule.destination.startsWith("/stablecoins/") ? "; redirect it to /coverage/" : "";
+    errors.push(`_redirects source ${rule.source} targets ${rule.destination}, which the build does not export${hint}`);
+  }
+}
+
+// The generated legacy map is enforced by the /stablecoin/[[path]] Function,
+// so each of its destinations must also be exported.
+function validateLegacyRedirectMap(mapPath, outDir, errors, warnings) {
+  if (!mapPath) return;
+  const map = readJsonFile(mapPath);
+  if (!map || typeof map !== "object" || Array.isArray(map)) {
+    warnings.push(`legacy stablecoin redirect map unavailable at ${path.relative(process.cwd(), mapPath)}; Function redirect targets not checked`);
+    return;
+  }
+  for (const [alias, destination] of Object.entries(map)) {
+    if (typeof destination !== "string" || !exportServesPath(outDir, destination)) {
+      errors.push(`legacy Function redirect /stablecoin/${alias}/ targets ${String(destination)}, which the build does not export`);
     }
   }
 }
@@ -1476,6 +1513,7 @@ const PUBLIC_DATASETS_DIR = path.resolve("public/datasets");
 const PUBLIC_DATASET_CURRENT_MODULE_PATH = path.resolve("src/lib/datasets/public-dataset-current.ts");
 const COMPLIANCE_DATA_DIR = path.resolve("shared/data/stablecoins/domains/compliance");
 const DEFAULT_SOCIAL_PREVIEW_MAP_PATH = path.resolve("src/generated/social-preview-images.json");
+const DEFAULT_LEGACY_REDIRECT_MAP_PATH = path.resolve("shared/data/stablecoins/legacy-llama-redirects.generated.json");
 let safetyScoresPreviewExpectationCache;
 let compliancePanelExpectationCache;
 
@@ -1839,7 +1877,10 @@ function validateComplianceRegimePanels(pageRecords, errors, warnings, expectati
   }
 
   const geniusPage = readComplianceRoute(pageRecords, COMPLIANCE_GENIUS_ROUTE);
-  const geniusHtml = geniusPage ? readComplianceHubTable(geniusPage, "compliance-genius-watch", errors) : "";
+  // The GENIUS hub omits its detail table when no row qualifies; it is required whenever a representative exists.
+  const geniusTableRequired = expectation?.status !== "ok" || expectation.genius !== null
+    || /data-table-id="compliance-genius-watch"/.test(geniusPage?.html ?? "");
+  const geniusHtml = geniusPage && geniusTableRequired ? readComplianceHubTable(geniusPage, "compliance-genius-watch", errors) : "";
   if (geniusPage) {
     if (geniusHtml && !/Reviewed \d{4}-\d{2}-\d{2}/.test(extractMarkupText(geniusHtml))) {
       errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS table carries no reviewed date for its rows`);
@@ -1852,6 +1893,10 @@ function validateComplianceRegimePanels(pageRecords, errors, warnings, expectati
     }
   }
 
+  // The workbench links both hubs; a hub missing from the export is a lost crawl surface, not a skipped check.
+  for (const [page, route] of [[micaPage, COMPLIANCE_MICA_ROUTE], [geniusPage, COMPLIANCE_GENIUS_ROUTE]]) {
+    if (!page) errors.push(`${route}: compliance regime hub is missing from the export`);
+  }
   if (!micaPage && !geniusPage) return;
   if (expectation?.status !== "ok") {
     warnings.push(`${COMPLIANCE_ROUTE}*: compliance hub representatives unavailable (${expectation?.reason ?? "not-provided"})`);
@@ -1876,6 +1921,7 @@ export function collectSeoStaticCheckResult({
   safetyScoresPreviewExpectation,
   compliancePanelExpectation,
   socialPreviewMapPath = DEFAULT_SOCIAL_PREVIEW_MAP_PATH,
+  legacyRedirectMapPath = /** @type {string | null} */ (null),
   pageRecords: suppliedPageRecords,
 } = {}) {
   const errors = [];
@@ -1899,7 +1945,8 @@ export function collectSeoStaticCheckResult({
   validateStaticRedirects(redirectRules, errors);
   const longTitleRoutes = [];
   const largeHtmlRecords = [];
-  validateTaxonomyRedirectDestinations(redirectRules, outDir, errors);
+  validateRedirectDestinations(redirectRules, outDir, errors);
+  validateLegacyRedirectMap(legacyRedirectMapPath, outDir, errors, warnings);
 
   const digestDir = path.join(outDir, "digest");
   if (fs.existsSync(digestDir)) {
@@ -2365,7 +2412,9 @@ async function fetchPreviousSitemapXml(previousSitemapUrl) {
 async function main() {
   const previousSitemapUrl = process.env.SEO_PREVIOUS_SITEMAP_URL?.trim();
   const previousSitemapPromise = previousSitemapUrl ? fetchPreviousSitemapXml(previousSitemapUrl) : null;
-  const { errors, warnings, pageRecords, redirectRules } = await collectSeoStaticCheckResultParallel();
+  const { errors, warnings, pageRecords, redirectRules } = await collectSeoStaticCheckResultParallel({
+    legacyRedirectMapPath: DEFAULT_LEGACY_REDIRECT_MAP_PATH,
+  });
 
   if (previousSitemapPromise) {
     try {

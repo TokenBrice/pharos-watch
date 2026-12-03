@@ -363,16 +363,20 @@ export function ComplianceClient() {
   // Panels mount only when selected, so legacy fragments cannot rely on the
   // browser's load-time scroll. A permalink aligns once its target is mounted
   // and visible; the explicit `regime` query stays the single regime-state
-  // authority, and a fragment alone never selects a regime.
-  const handledPermalinkHash = useRef<string | null>(null);
+  // authority, and a fragment alone never selects a regime. Leaving the
+  // permalink's regime (or fragment) forgets it, so Back to it aligns again.
+  const alignedFragment = useRef<string | null>(null);
   useEffect(() => {
     if (!isUrlReady) return;
-    const hash = window.location.hash;
-    if (!Object.hasOwn(COMPLIANCE_PERMALINK_REGIMES, hash) || handledPermalinkHash.current === hash) return;
-    const regime = COMPLIANCE_PERMALINK_REGIMES[hash];
-    if (regime !== null && regimeFilter !== regime) return;
-    handledPermalinkHash.current = hash;
-    document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: "start" });
+    const fragment = window.location.hash;
+    const regime = Object.hasOwn(COMPLIANCE_PERMALINK_REGIMES, fragment) ? COMPLIANCE_PERMALINK_REGIMES[fragment] : undefined;
+    if (regime === undefined || (regime !== null && regimeFilter !== regime)) {
+      alignedFragment.current = null;
+      return;
+    }
+    if (alignedFragment.current === fragment) return;
+    alignedFragment.current = fragment;
+    document.getElementById(fragment.slice(1))?.scrollIntoView?.({ block: "start" });
   }, [isUrlReady, regimeFilter]);
 
   return (

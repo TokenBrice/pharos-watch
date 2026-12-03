@@ -20,7 +20,8 @@ import {
 } from "@/lib/compliance-model";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
-import { buildPageMetadata, trimTextAtWordBoundary } from "@/lib/page-metadata";
+import { buildPageMetadata } from "@/lib/page-metadata";
+import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { MICA_AUTHORIZATION_TYPE_LABELS, MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
@@ -47,12 +48,42 @@ const TABLE_HEADERS = [
   `Safety Score (${PUBLIC_DATASET_CURRENT_DATE})`,
 ] as const;
 
-/** The evidence cell names its source; the full label stays one click away. */
-const EVIDENCE_LABEL_MAX_LENGTH = 90;
+type MicaReference = MicaComplianceRow["references"][number];
 
-/** A reference labelled as the token's white paper; register listings are evidence, not the paper. */
-function findWhitePaper(row: MicaComplianceRow) {
-  return row.references.find((reference) => /white ?-?paper/i.test(reference.label) && !/regist|\.csv/i.test(reference.label));
+const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+
+const referenceHost = (url: string) => /^https?:\/\/([^/?#:]+)/i.exec(url)?.[1]?.toLowerCase() ?? "";
+
+/** Register listings (ESMA pages, CSV extracts) are evidence even when their label names the white paper. */
+function isRegisterReference({ url }: MicaReference): boolean {
+  const host = referenceHost(url);
+  return host === "esma.europa.eu" || host.endsWith(".esma.europa.eu") || /\.csv(?:[?#]|$)/i.test(url);
+}
+
+/** Sortable publication key from `2026-09-30`, `/2026/09/` or `September 2026`; "" when undated. */
+function referenceDateKey({ url, label }: MicaReference): string {
+  const text = `${url} ${label}`;
+  const iso = /(20\d{2})[-_.](\d{2})[-_.](\d{2})/.exec(text);
+  if (iso) return `${iso[1]}-${iso[2]}-${iso[3]}`;
+  const path = /\/(20\d{2})\/(\d{2})\//.exec(url);
+  if (path) return `${path[1]}-${path[2]}`;
+  const named = /\b(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\.? (20\d{2})\b/i.exec(label);
+  return named ? `${named[2]}-${String(MONTHS.indexOf(named[1]!.slice(0, 3).toLowerCase()) + 1).padStart(2, "0")}` : "";
+}
+
+/** The most recent non-register white paper; list order breaks ties, so a later superseding entry wins. */
+function findWhitePaper(row: MicaComplianceRow): MicaReference | undefined {
+  return row.references
+    .filter((reference) => /white ?-?paper/i.test(reference.label) && !isRegisterReference(reference))
+    .reduce<MicaReference | undefined>(
+      (latest, reference) => (!latest || referenceDateKey(reference) >= referenceDateKey(latest) ? reference : latest),
+      undefined,
+    );
+}
+
+/** The evidence cell names its source host; the full label lives on the coin profile. */
+function evidenceSource({ url }: MicaReference): string {
+  return referenceHost(url).replace(/^www\./, "") || "Source";
 }
 
 function MicaRow({ row }: { row: MicaComplianceRow }) {
@@ -65,12 +96,12 @@ function MicaRow({ row }: { row: MicaComplianceRow }) {
       <td>{MICA_STATUS_BADGE_STYLES[row.status].label}</td>
       <td>
         {row.tokenType ?? <HubEmptyCell />}
-        {row.significant ? <span className="block text-xs text-muted-foreground">Significant</span> : null}
+        {row.significant ? <small>Significant</small> : null}
       </td>
       <td>
         {row.authorizedEntity ?? <HubEmptyCell />}
         {row.authorizationType ? (
-          <span className="block text-xs text-muted-foreground">{MICA_AUTHORIZATION_TYPE_LABELS[row.authorizationType]}</span>
+          <small>{MICA_AUTHORIZATION_TYPE_LABELS[row.authorizationType]}</small>
         ) : null}
       </td>
       <td>{row.competentAuthority ?? <HubEmptyCell />}</td>
@@ -83,10 +114,10 @@ function MicaRow({ row }: { row: MicaComplianceRow }) {
           <HubEmptyCell />
         )}
       </td>
-      <td className="max-w-[16rem] text-xs">
+      <td>
         {evidence ? (
-          <a href={evidence.url} target="_blank" rel="noopener noreferrer" className="pharos-prose-link line-clamp-2">
-            {trimTextAtWordBoundary(evidence.label, EVIDENCE_LABEL_MAX_LENGTH)}
+          <a href={evidence.url} target="_blank" rel="noopener noreferrer" className="pharos-prose-link">
+            {evidenceSource(evidence)}
           </a>
         ) : (
           <HubEmptyCell />
@@ -138,8 +169,7 @@ function LifecycleGroup({ id, title, description, rows }: { id: string; title: s
 const description = `${AUTHORIZED} of ${ACTIVE_IN_SCOPE.length} in-scope active stablecoins hold MiCA authorization (${PARTITION.active.length} assessed). Issuer, regulator, white paper and Safety Score per EMT and ART.`;
 
 export const metadata = buildPageMetadata({
-  title: "MiCA-Authorized Stablecoins: EU EMT & ART Status",
-  titleAbsolute: true,
+  title: "MiCA-Authorized Stablecoins: EU EMT & ART",
   description,
   canonical: PATH,
 });
@@ -158,6 +188,8 @@ const DATASET_JSON_LD = safeJsonLd({
   publisher: buildPharosOrganizationSummaryNode(),
   isAccessibleForFree: true,
   license: PHAROS_DATA_LICENSE_URL,
+  identifier: [buildPharosUrnJsonLdIdentifier("dataset", "compliance-mica")],
+  sameAs: `${SITE_URL}${PATH}`,
   keywords: ["MiCA", "stablecoin regulation", "e-money token", "asset-referenced token", "EU stablecoins"],
   variableMeasured: ["status", "tokenType", "authorizedEntity", "competentAuthority", "references"].map((name) => ({
     "@type": "PropertyValue",

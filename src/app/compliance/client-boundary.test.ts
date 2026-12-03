@@ -185,7 +185,8 @@ describe("Compliance client boundary", () => {
     await renderWorkbench();
     await waitFor(() => expect(tab("MiCA").getAttribute("aria-selected")).toBe("true"));
 
-    window.history.replaceState(null, "", "/compliance/?regime=genius&status=issuer-announced-intent");
+    const watch = "/compliance/?regime=genius&status=issuer-announced-intent#implementation-watch";
+    window.history.replaceState(null, "", watch);
     window.dispatchEvent(new PopStateEvent("popstate"));
     await waitFor(() => expect(tab("GENIUS").getAttribute("aria-selected")).toBe("true"));
     expect(panel("compliance-genius-panel").hidden).toBe(false);
@@ -198,5 +199,10 @@ describe("Compliance client boundary", () => {
     await waitFor(() => expect(tab("Overview").getAttribute("aria-selected")).toBe("true"));
     expect(within(screen.getByRole("group", { name: "Filter by peg currency" })).getByRole("button", { name: "EUR" }).getAttribute("aria-pressed")).toBe("true");
     expect(document.getElementById("genius")).toBeNull();
+
+    // Back realigns a permalink left earlier.
+    window.history.replaceState(null, "", watch);
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(2));
   }, 30_000);
 });

@@ -16,6 +16,8 @@ const SOURCE_ROOTS = {
   domains: { path: "shared/data/stablecoins/domains", recursive: true },
   methodology: { path: "shared/data/methodology-changelogs", recursive: true },
   failureScenarios: { path: "data/failure-scenarios.json", recursive: false },
+  complianceRegime: { path: "shared/lib/compliance-regime-state.ts", recursive: false },
+  redemptionConfigs: { path: "shared/lib/redemption-backstop-configs", recursive: true },
 } as const;
 
 export const CASE_STUDY_DETAIL_SHARED_SOURCES = [
@@ -55,6 +57,13 @@ export const PEG_HUB_SOURCES = [
   SOURCE_ROOTS.pegLanding.path,
   SOURCE_ROOTS.pegTaxonomy.path,
 ];
+/** The compliance workbench and both regime hubs render every compliance sidecar and the reviewed GENIUS regime state. */
+export const COMPLIANCE_ROUTE_SOURCES = [
+  `${SOURCE_ROOTS.domains.path}/compliance`,
+  SOURCE_ROOTS.complianceRegime.path,
+];
+/** Evidence-row pilot comparisons render reviewed redemption-backstop terms. */
+export const COMPARISON_EVIDENCE_PILOT_SOURCES = [SOURCE_ROOTS.redemptionConfigs.path];
 export const TAXONOMY_SOURCES = [
   `${SOURCE_ROOTS.app.path}/stablecoins/taxonomy-page.tsx`,
   SOURCE_ROOTS.taxonomyUrls.path,
@@ -66,7 +75,7 @@ export const TAXONOMY_SOURCES = [
  * publishes, so their commits must not advance any route or chain date.
  */
 export function isSitemapDateExcludedPath(gitPath: string): boolean {
-  return /(^|\/)(__tests__|__fixtures__)\//.test(gitPath) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(gitPath);
+  return /(^|\/)(__tests__|__fixtures__)\//.test(gitPath) || /\.(test|spec|test-support)\.[cm]?[jt]sx?$/.test(gitPath);
 }
 
 export const GIT_DATE_SCAN_PATHS = Object.values(SOURCE_ROOTS).map((source) => source.path);

@@ -15,10 +15,12 @@ import { PHAROS_DATA_LICENSE_URL } from "@/lib/analytics-dataset-json-ld";
 import {
   GENIUS_STATUS_DISPLAY_ORDER,
   buildComplianceLifecyclePartition,
+  countGeniusSignals,
   type GeniusComplianceRow,
 } from "@/lib/compliance-model";
 import { buildPharosOrganizationSummaryNode, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata } from "@/lib/page-metadata";
+import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
 import { GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES, GENIUS_ISSUER_PATHWAY_LABELS } from "@shared/lib/genius";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
@@ -34,11 +36,13 @@ const WATCH_IDS = new Set(PARTITION.watch.map((row) => row.id));
 
 /** Neutral review outcomes: counted and linked to the workbench, never detailed as implementation signals. */
 const NEUTRAL_STATUSES: ReadonlySet<GeniusAuthorizationStatus> = new Set(["no-public-authorization-found", "not-applicable"]);
-const DETAIL_ROWS = ALL_ROWS.filter((row) => !NEUTRAL_STATUSES.has(row.status));
+/** Detail rows keep status order inside each issuer-pathway band (stable sort over the lifecycle order). */
+const DETAIL_ROWS = ALL_ROWS.filter((row) => !NEUTRAL_STATUSES.has(row.status))
+  .sort((a, b) => GENIUS_STATUS_DISPLAY_ORDER.indexOf(a.status) - GENIUS_STATUS_DISPLAY_ORDER.indexOf(b.status));
 const POPULATED_STATUSES = GENIUS_STATUS_DISPLAY_ORDER.filter((status) => ALL_ROWS.some((row) => row.status === status));
-const ACTIVE_SIGNALS = ALL_ROWS.filter((row) =>
-  row.status === "ppsi-approved" || row.status === "state-qualified"
-  || row.status === "official-application-pending" || row.status === "issuer-announced-intent").length;
+const DETAIL_PATHWAYS = GENIUS_ISSUER_PATHWAY_VALUES.filter((pathway) => DETAIL_ROWS.some((row) => row.issuerPathway === pathway));
+const SIGNALS = countGeniusSignals(ALL_ROWS);
+const EFFECTIVE = PARTITION.isGeniusEffective;
 
 /** Newest recorded review date among rendered rows; absent when no row records one (ADR-28). */
 const LATEST_REVIEWED_AT = ALL_ROWS.reduce<string | null>(
@@ -49,7 +53,7 @@ const LATEST_REVIEWED_AT = ALL_ROWS.reduce<string | null>(
 const TABLE_HEADERS = [
   "Stablecoin",
   "Status",
-  "Issuer pathway",
+  "Issuer entity",
   "Regulator",
   "Reserve disclosure",
   "Redemption policy",
@@ -71,12 +75,9 @@ function GeniusRow({ row }: { row: GeniusComplianceRow }) {
       <HubCoinCell coin={row} />
       <td>
         {GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES[row.status].label}
-        {WATCH_IDS.has(row.id) ? <span className="block text-xs text-muted-foreground">Implementation Watch</span> : null}
+        {WATCH_IDS.has(row.id) ? <small>Implementation Watch</small> : null}
       </td>
-      <td>
-        {GENIUS_ISSUER_PATHWAY_LABELS[row.issuerPathway]}
-        {row.issuerEntity ? <span className="block text-xs text-muted-foreground">{row.issuerEntity}</span> : null}
-      </td>
+      <td>{row.issuerEntity ?? <HubEmptyCell />}</td>
       <td>{regulator ?? <HubEmptyCell />}</td>
       <td>
         {row.reserveDisclosureUrl && row.reserveDisclosurePresent ? (
@@ -94,11 +95,13 @@ function GeniusRow({ row }: { row: GeniusComplianceRow }) {
   );
 }
 
-const description = `${ACTIVE_SIGNALS} GENIUS Act implementation signals across ${ALL_ROWS.length} reviewed stablecoins: issuer pathway, regulator and reserve disclosures before the ${GENIUS_REGIME_STATE.statutoryFallbackEffectiveDate} effective date.`;
+/** Reviewed approvals and intent signals are counted apart; phase wording follows the reviewed regime state. */
+const description = `${SIGNALS.approved} GENIUS Act approvals and ${SIGNALS.intent} issuer or filing signals across ${ALL_ROWS.length} reviewed stablecoins: issuer pathway, regulator and reserve disclosures ${
+  EFFECTIVE ? "under the effective regime" : `before the ${GENIUS_REGIME_STATE.statutoryFallbackEffectiveDate} effective date`
+}.`;
 
 export const metadata = buildPageMetadata({
-  title: "GENIUS Act Stablecoin Tracker: US Compliance Status",
-  titleAbsolute: true,
+  title: "GENIUS Act Stablecoin Compliance Tracker",
   description,
   canonical: PATH,
 });
@@ -116,6 +119,8 @@ const DATASET_JSON_LD = safeJsonLd({
   publisher: buildPharosOrganizationSummaryNode(),
   isAccessibleForFree: true,
   license: PHAROS_DATA_LICENSE_URL,
+  identifier: [buildPharosUrnJsonLdIdentifier("dataset", "compliance-genius-act")],
+  sameAs: `${SITE_URL}${PATH}`,
   ...(LATEST_REVIEWED_AT ? { dateModified: LATEST_REVIEWED_AT } : {}),
   keywords: ["GENIUS Act", "payment stablecoin", "PPSI", "stablecoin regulation", "US stablecoins"],
   variableMeasured: ["authorizationStatus", "issuerPathway", "primaryFederalRegulator", "reserveDisclosurePresent", "reviewedAt"].map((name) => ({
@@ -140,22 +145,24 @@ export default function GeniusActCompliancePage() {
       leadParagraphs={[
         <>
           Reviewed public posture of tracked stablecoins under the U.S. <Term slug="genius">GENIUS Act</Term>: issuer
-          pathway, regulator, and reserve, redemption and attestation disclosures. While the regime is pre-effective every
-          row sits in Implementation Watch. An issuer signal is not a{" "}
-          <Term slug="ppsi">PPSI</Term> approval, and reaching the effective date changes no status by itself; only a
-          reviewed release does. Informational and source-backed, not legal advice.
+          pathway, regulator, and reserve, redemption and attestation disclosures.{" "}
+          {EFFECTIVE
+            ? "The regime is effective: active rows sit in the main table and pre-launch rows stay in Implementation Watch."
+            : "While the regime is pre-effective every row sits in Implementation Watch."}{" "}
+          An issuer signal is not a <Term slug="ppsi">PPSI</Term> approval, and no date changes a status by itself; only
+          a reviewed release does. Informational and source-backed, not legal advice.
         </>,
       ]}
       preface={<JsonLdScript json={DATASET_JSON_LD} />}
     >
       <HubStatList
         items={[
-          { label: "Active signals", value: ACTIVE_SIGNALS, note: "issuer intent or official filings" },
+          { label: "Approvals", value: SIGNALS.approved, note: "PPSI or state qualified" },
+          { label: "Intent signals", value: SIGNALS.intent, note: "issuer intent or official filings" },
           { label: "Reviewed", value: ALL_ROWS.length, note: "active and pre-launch" },
           { label: "Main table", value: PARTITION.main.length, note: PARTITION.isGeniusEffective ? "regime effective" : "regime not yet effective" },
           { label: "Implementation Watch", value: PARTITION.watch.length },
-          { label: "Phase", value: <span className="text-base capitalize">{phase}</span> },
-          { label: "Effective", value: <span className="text-base">{GENIUS_REGIME_STATE.effectiveDate}</span>, note: "statutory fallback" },
+          { label: "Effective", value: <span className="text-base">{GENIUS_REGIME_STATE.effectiveDate}</span>, note: `${phase}; statutory fallback` },
         ]}
       />
 
@@ -195,10 +202,10 @@ export default function GeniusActCompliancePage() {
             const count = ALL_ROWS.filter((row) => row.issuerPathway === pathway).length;
             return (
               <tr key={pathway}>
-                <th scope="row" className="font-normal">{GENIUS_ISSUER_PATHWAY_LABELS[pathway]}</th>
+                <th scope="row">{GENIUS_ISSUER_PATHWAY_LABELS[pathway]}</th>
                 <td className="pharos-numeric">
                   {count}
-                  {count === 0 ? <span className="block text-xs text-muted-foreground">No reviewed issuer recorded on this pathway yet</span> : null}
+                  {count === 0 ? <small>No reviewed issuer recorded on this pathway yet</small> : null}
                 </td>
               </tr>
             );
@@ -208,18 +215,22 @@ export default function GeniusActCompliancePage() {
 
       <HubSection
         id="implementation-watch"
-        title="Implementation signals and unresolved reviews"
-        description="Rows with an issuer or regulator signal, plus reviews whose posture is still unresolved. Disclosure findings read Published, Not found, or Not recorded; Not recorded is never a reviewed absence."
+        title={EFFECTIVE ? "Approvals, signals and unresolved reviews" : "Implementation signals and unresolved reviews"}
+        description="Rows with an approval, issuer or regulator signal, plus reviews whose posture is still unresolved, grouped by issuer pathway. Disclosure findings read Published, Not found, or Not recorded; Not recorded is never a reviewed absence."
       >
-        <RegimeHubTable caption="GENIUS implementation signals by status" headers={TABLE_HEADERS} tableId="compliance-genius-watch">
-          {POPULATED_STATUSES.filter((status) => !NEUTRAL_STATUSES.has(status)).flatMap((status) => {
-            const band = DETAIL_ROWS.filter((row) => row.status === status);
-            return [
-              <HubBandRow key={`${status}-band`} label={GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES[status].label} count={band.length} colSpan={TABLE_HEADERS.length} />,
-              ...band.map((row) => <GeniusRow key={row.id} row={row} />),
-            ];
-          })}
-        </RegimeHubTable>
+        {DETAIL_ROWS.length > 0 ? (
+          <RegimeHubTable caption="GENIUS signals by issuer pathway" headers={TABLE_HEADERS} tableId="compliance-genius-watch">
+            {DETAIL_PATHWAYS.flatMap((pathway) => {
+              const band = DETAIL_ROWS.filter((row) => row.issuerPathway === pathway);
+              return [
+                <HubBandRow key={`${pathway}-band`} label={GENIUS_ISSUER_PATHWAY_LABELS[pathway]} count={band.length} colSpan={TABLE_HEADERS.length} />,
+                ...band.map((row) => <GeniusRow key={row.id} row={row} />),
+              ];
+            })}
+          </RegimeHubTable>
+        ) : (
+          <p className="text-sm text-muted-foreground">No reviewed row records an approval, signal or unresolved review yet.</p>
+        )}
       </HubSection>
 
       {POPULATED_STATUSES.filter((status) => NEUTRAL_STATUSES.has(status)).map((status) => {

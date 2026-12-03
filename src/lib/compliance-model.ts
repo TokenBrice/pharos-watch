@@ -162,6 +162,21 @@ export const GENIUS_STATUS_DISPLAY_ORDER: GeniusAuthorizationStatus[] = [
   "not-applicable",
 ];
 
+/** Reviewed GENIUS legal outcomes; never folded into pre-approval intent signals. */
+const GENIUS_APPROVAL_STATUSES: readonly string[] = ["ppsi-approved", "state-qualified"];
+const GENIUS_INTENT_STATUSES: readonly string[] = ["official-application-pending", "issuer-announced-intent"];
+
+export const isGeniusSignalStatus = (status: string) =>
+  GENIUS_APPROVAL_STATUSES.includes(status) || GENIUS_INTENT_STATUSES.includes(status);
+
+/** GENIUS hub copy counts: reviewed approvals apart from issuer or filing signals. */
+export function countGeniusSignals(rows: readonly { status: string }[]): { approved: number; intent: number } {
+  return {
+    approved: rows.filter((row) => GENIUS_APPROVAL_STATUSES.includes(row.status)).length,
+    intent: rows.filter((row) => GENIUS_INTENT_STATUSES.includes(row.status)).length,
+  };
+}
+
 export const COMPLIANCE_REGIME_FILTER_OPTIONS: { value: ComplianceRegimeFilter; label: string }[] = [
   { value: "all", label: "All regimes" },
   { value: "mica", label: "MiCA" },

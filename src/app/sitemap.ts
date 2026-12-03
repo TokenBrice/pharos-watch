@@ -57,8 +57,9 @@ export const METHODOLOGY_CHANGELOG_SITEMAP_PATHS = SHARED_METHODOLOGY_CHANGELOG_
 
 
 /** Resolve a Git-derived edit date without turning an unmapped route into a deploy-time change. */
-function lastEdited(path: string, fallbackPath = "/"): Date {
-  const iso = LAST_EDITED[path] ?? LAST_EDITED[fallbackPath];
+/** A `null` fallback makes a missing generated date fail the build instead of borrowing another route's date. */
+function lastEdited(path: string, fallbackPath: string | null = "/"): Date {
+  const iso = LAST_EDITED[path] ?? (fallbackPath === null ? undefined : LAST_EDITED[fallbackPath]);
   if (!iso) {
     throw new Error(
       `Missing sitemap last-modified date for ${path} (fallback: ${fallbackPath}). ` +
@@ -165,7 +166,7 @@ function docsIndexLastModified(): Date {
 function comparisonLastModified(page: (typeof STATIC_COMPARISON_PAGES)[number]): Date {
   return new Date(
     Math.max(
-      lastEdited(page.href).getTime(),
+      lastEdited(page.href, null).getTime(),
       page.editorial ? new Date(page.editorial.updatedAt).getTime() : 0,
     ),
   );

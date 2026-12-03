@@ -5,7 +5,8 @@ import { buildStablecoinUrl } from "@shared/lib/urls";
  * Server-only building blocks for the dedicated `/compliance/mica/` and
  * `/compliance/genius-act/` hubs. Rows render as plain static HTML (no logos,
  * no client islands) so every row and profile link is crawlable without JS
- * while the export stays small; cell spacing lives on the table, not per cell.
+ * while the export stays small; cell spacing, row-header weight and the muted
+ * secondary-line style (`<small>`) live on the table, not per cell.
  */
 
 export interface RegimeHubCoin {
@@ -16,11 +17,11 @@ export interface RegimeHubCoin {
 
 export function HubCoinCell({ coin }: { coin: RegimeHubCoin }) {
   return (
-    <th scope="row" className="font-normal">
+    <th scope="row">
       <Link href={buildStablecoinUrl(coin.id)} prefetch={false} className="pharos-prose-link font-medium">
         {coin.symbol}
       </Link>
-      <span className="block text-xs text-muted-foreground">{coin.name}</span>
+      {coin.name !== coin.symbol ? <small>{coin.name}</small> : null}
     </th>
   );
 }
@@ -43,7 +44,7 @@ export function RegimeHubTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-border/60" data-table-id={tableId}>
-      <table className="w-full min-w-[720px] text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2 [&_th]:align-top [&_tbody_tr]:border-t [&_tbody_tr]:border-border/50">
+      <table className="w-full min-w-[720px] text-left text-sm [&_td]:px-3 [&_td]:py-2 [&_td]:align-top [&_th]:px-3 [&_th]:py-2 [&_th]:align-top [&_tbody_tr]:border-t [&_tbody_tr]:border-border/50 [&_th[scope=row]]:font-normal [&_small]:block [&_small]:text-xs [&_small]:text-muted-foreground">
         <caption className="sr-only">{caption}</caption>
         <thead className="bg-muted/30 text-xs text-muted-foreground">
           <tr>

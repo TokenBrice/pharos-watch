@@ -5,6 +5,8 @@ import {
   METHODOLOGY_CHANGELOG_ENTRY_SOURCES,
   SCORING_CHANGELOG_CONTENT_SOURCES,
   CHAIN_PROFILE_SOURCES,
+  COMPARISON_EVIDENCE_PILOT_SOURCES,
+  COMPLIANCE_ROUTE_SOURCES,
   PEG_HUB_SOURCES,
   TAXONOMY_SOURCES,
   GIT_DATE_SCAN_PATHS,
@@ -28,6 +30,7 @@ import {
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-links";
+import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
 import {
   ALL_PEG_SLUGS,
   countStablecoinsByChain,
@@ -283,6 +286,8 @@ function addComparisonDates(
   entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
 ): void {
   const routeLastModified = getLastModified(join(APP_DIR, "compare/[slug]"));
+  // Evidence-row pilots also render reviewed redemption terms (eligibility, minimum, fee basis).
+  const pilotLastModified = latestIso(...COMPARISON_EVIDENCE_PILOT_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
   const entryById = new Map(entries.map((entry) => [entry.id, entry]));
   for (const [leftId, rightId] of STATIC_COMPARE_PAIRS) {
     const pair = [entryById.get(leftId), entryById.get(rightId)];
@@ -294,10 +299,21 @@ function addComparisonDates(
         COMPARISON_DISPLAYED_SIDECAR_PREFIXES.some((prefix) => file.startsWith(prefix)));
       return [entry.file, ...sidecars];
     });
-    dates[`/compare/${buildStaticComparisonSlug(leftId, rightId)}/`] = latestIso(
+    const slug = buildStaticComparisonSlug(leftId, rightId);
+    dates[`/compare/${slug}/`] = latestIso(
       routeLastModified,
+      ...(COMPARISON_EVIDENCE_PILOT_SLUGS.has(slug) ? [pilotLastModified] : []),
       ...sources.map((file) => getLastModified(join(REPO_ROOT, file))),
     );
+  }
+}
+
+/** Compliance pages move with their own page source, any compliance sidecar, or the reviewed regime state. */
+function addComplianceDates(dates: Record<string, string>): void {
+  const sourcesLastModified = latestIso(...COMPLIANCE_ROUTE_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  for (const route of ["/compliance/", "/compliance/mica/", "/compliance/genius-act/"]) {
+    if (!dates[route]) throw new Error(`[sitemap-dates] ${route} has no page source date.`);
+    dates[route] = latestIso(dates[route], sourcesLastModified);
   }
 }
 
@@ -346,6 +362,7 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   addPegHubDates(dates, activeCoins, preLaunchCoins);
   addTaxonomyDates(dates, activeCoins);
   addComparisonDates(dates, entries);
+  addComplianceDates(dates);
 
   // The mechanism explainer hub date must move when any archetype content
   // module under the cluster changes — per-archetype Article JSON-LD sources

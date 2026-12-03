@@ -7,24 +7,18 @@ import {
   buildComplianceLifecyclePartition,
   buildComplianceStatusDistribution,
   buildComplianceSummary,
+  countGeniusSignals,
+  isGeniusSignalStatus,
   type ComplianceRow,
 } from "@/lib/compliance-model";
 import { ComplianceStatusDistributionBars } from "@/app/compliance/status-distribution-bar";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
 import type { FaqItem } from "@/lib/faq";
 import { GENIUS_REGIME_STATE } from "@shared/lib/compliance-regime-state";
-import type { GeniusAuthorizationStatus } from "@shared/types/compliance-vocabulary";
 import { HubCoinLinkList } from "@/components/compliance/regime-hub-sections";
 
 const COMPLIANCE_SUMMARY = buildComplianceSummary();
 const COMPLIANCE_STATUS_DISTRIBUTION = buildComplianceStatusDistribution();
-
-const GENIUS_ACTIVE_SIGNAL_STATUSES: ReadonlySet<GeniusAuthorizationStatus> = new Set([
-  "ppsi-approved",
-  "state-qualified",
-  "official-application-pending",
-  "issuer-announced-intent",
-]);
 
 const MICA_OUT_OF_SCOPE =
   COMPLIANCE_STATUS_DISTRIBUTION.mica.find((item) => item.status === "out-of-scope")?.count ?? 0;
@@ -33,14 +27,20 @@ const MICA_NON_COMPLIANT =
 const MICA_IN_SCOPE = Math.max(COMPLIANCE_SUMMARY.micaAssessed - MICA_OUT_OF_SCOPE, 0);
 const MICA_IN_SCOPE_PCT =
   MICA_IN_SCOPE > 0 ? Math.round((COMPLIANCE_SUMMARY.micaAuthorized / MICA_IN_SCOPE) * 100) : 0;
-const GENIUS_ACTIVE_SIGNALS = COMPLIANCE_STATUS_DISTRIBUTION.genius.reduce(
-  (sum, item) => (GENIUS_ACTIVE_SIGNAL_STATUSES.has(item.status) ? sum + item.count : sum),
-  0,
-);
 
 const LIFECYCLE_PARTITION = buildComplianceLifecyclePartition();
+const GENIUS_ROWS = [...LIFECYCLE_PARTITION.genius.main, ...LIFECYCLE_PARTITION.genius.watch];
+const GENIUS_EFFECTIVE = LIFECYCLE_PARTITION.genius.isGeniusEffective;
+const GENIUS_SIGNALS = countGeniusSignals(GENIUS_ROWS);
+const GENIUS_ACTIVE_SIGNALS = GENIUS_SIGNALS.approved + GENIUS_SIGNALS.intent;
+/** Approvals and intent signals are counted apart; the phase clause follows the reviewed regime state. */
+const GENIUS_SIGNAL_CAPTION = `${
+  GENIUS_SIGNALS.approved > 0
+    ? `${GENIUS_SIGNALS.approved} of ${COMPLIANCE_SUMMARY.geniusTracked} reviewed stablecoins hold a reviewed PPSI approval or state qualification; ${GENIUS_SIGNALS.intent} more show`
+    : `No reviewed stablecoin holds a PPSI approval or state qualification yet; ${GENIUS_SIGNALS.intent} of ${COMPLIANCE_SUMMARY.geniusTracked} show`
+} an issuer or filing signal${GENIUS_EFFECTIVE ? "" : " while the regime is pre-effective"}.`;
 /** Bound on each regime summary's linked rows; the count beside it always names the full set (R7). */
-const REGIME_SUMMARY_LINK_LIMIT = 24;
+const REGIME_SUMMARY_LINK_LIMIT = 12;
 const REGIME_SUMMARIES = [
   {
     key: "mica",
@@ -55,9 +55,8 @@ const REGIME_SUMMARIES = [
     href: "/compliance/genius-act/",
     title: "GENIUS Act implementation signals",
     cta: "Open the GENIUS Act tracker",
-    caption: `${GENIUS_ACTIVE_SIGNALS} of ${COMPLIANCE_SUMMARY.geniusTracked} reviewed stablecoins show an issuer or filing signal; none is a legal approval while the regime is pre-effective.`,
-    rows: [...LIFECYCLE_PARTITION.genius.main, ...LIFECYCLE_PARTITION.genius.watch]
-      .filter((row) => GENIUS_ACTIVE_SIGNAL_STATUSES.has(row.status as GeniusAuthorizationStatus)) as ComplianceRow[],
+    caption: GENIUS_SIGNAL_CAPTION,
+    rows: GENIUS_ROWS.filter((row) => isGeniusSignalStatus(row.status)) as ComplianceRow[],
   },
 ] as const;
 
@@ -89,13 +88,17 @@ const REGIME_HUB_SUMMARIES = (
   </section>
 );
 
-const complianceDescription = `${COMPLIANCE_SUMMARY.micaAuthorized} of ${MICA_IN_SCOPE} in-scope active stablecoins (${COMPLIANCE_SUMMARY.micaAssessed} assessed) hold MiCA authorization. ${GENIUS_ACTIVE_SIGNALS} GENIUS Act active signals across ${COMPLIANCE_SUMMARY.geniusTracked} tracked coins (effective ${GENIUS_REGIME_STATE.effectiveDate}).`;
+const complianceDescription = `${COMPLIANCE_SUMMARY.micaAuthorized} of ${MICA_IN_SCOPE} in-scope active stablecoins (${COMPLIANCE_SUMMARY.micaAssessed} assessed) hold MiCA authorization. GENIUS Act: ${GENIUS_SIGNALS.approved} approved, ${GENIUS_SIGNALS.intent} issuer or filing signals across ${COMPLIANCE_SUMMARY.geniusTracked} tracked coins${GENIUS_EFFECTIVE ? "" : ` (effective ${GENIUS_REGIME_STATE.effectiveDate})`}.`;
 
 const COMPLIANCE_FAQ_ITEMS = [
   {
     question: "What does the compliance tracker show?",
     answer:
-      "It maps assessed stablecoins to public, sourced regulatory facts. MiCA rows cover EU authorization status, EMT/ART token type, competent authority, issuer entity, and register references. GENIUS rows are implementation-watch signals while the U.S. regime is pre-effective.",
+      `It maps assessed stablecoins to public, sourced regulatory facts. MiCA rows cover EU authorization status, EMT/ART token type, competent authority, issuer entity, and register references. ${
+        GENIUS_EFFECTIVE
+          ? "GENIUS rows record reviewed approvals, qualifications and issuer signals under the effective U.S. regime."
+          : "GENIUS rows are implementation-watch signals while the U.S. regime is pre-effective."
+      }`,
   },
   {
     question: "Why are GENIUS rows separated from the main table?",
@@ -213,10 +216,12 @@ const COMPLIANCE_HERO = (
           </p>
           <p>
             <span className="font-medium text-foreground">
-              <Term slug="genius">GENIUS</Term> rows are not compliance approvals.
+              <Term slug="genius">GENIUS</Term>{" "}
+              {GENIUS_SIGNALS.approved > 0 ? "rows are approvals only when PPSI-approved or state-qualified." : "rows are not compliance approvals."}
             </span>{" "}
-            They track source-backed public posture such as issuer-announced intent, regulator-sourced applications, or
-            future <Term slug="ppsi">PPSI</Term> approvals once the regime is operational.
+            They track source-backed public posture such as issuer-announced intent, regulator-sourced applications, or{" "}
+            {GENIUS_EFFECTIVE ? "reviewed" : "future"} <Term slug="ppsi">PPSI</Term> approvals
+            {GENIUS_EFFECTIVE ? "" : " once the regime is operational"}.
           </p>
         </div>
         <div className="space-y-3 text-sm leading-relaxed text-muted-foreground">
@@ -258,7 +263,7 @@ const COMPLIANCE_HERO = (
 const route = createClientFeaturePage({
   path: "/compliance/",
   metadata: {
-    title: `Active MiCA-Authorized Stablecoins (${COMPLIANCE_SUMMARY.micaAuthorized}) & GENIUS Act Tracker`,
+    title: "Stablecoin Compliance Tracker: MiCA & GENIUS Act",
     description: complianceDescription,
   },
   loadClient: () => import("./client").then((m) => ({ default: m.ComplianceClient })),
