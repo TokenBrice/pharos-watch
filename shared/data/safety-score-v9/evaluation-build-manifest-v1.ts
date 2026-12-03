@@ -370,7 +370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/queue-redeem.ts",
-      "sha256": "ceccdeb3e3f26b12dae3e15e902b4dd3112b6c84d7ae03d5f00295def7ae9a53"
+      "sha256": "386fe71603ca83c203e3e36171f0d84cacf2544b8aba83c01739808e963abaa4"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/review-dates.ts",
@@ -414,7 +414,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstops.ts",
-      "sha256": "397cb16186dc8aa453447f3542102e11ebc147e7a93912ac8b9c75ed5f9542a3"
+      "sha256": "acb2dbe8547647757df848bcad3371d456a4ae906e93946234b7dfbb10c2ecb6"
     },
     {
       "path": "shared/lib/redemption-fiat-reference.ts",
@@ -1266,7 +1266,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
-      "sha256": "66a2e999bb4d5fe4dcfc66d18788a47d4beea023de7248142621c4adb7bd69aa"
+      "sha256": "344ea95520b7e7846378e79147b42208f786f09a3524579a1545430c08321e5c"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-shared.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-03-block-26546729-shock-coverage.json.gz"
     }
   ],
-  "digest": "6a784751a7c012e5860bb0c7a72fefe5fe125748170ab6039f6fdacff6445f95"
+  "digest": "b7bd48d97629210b4aed338d68e5f6daa249f4f97a2b0732dbbff6812356ba4f"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

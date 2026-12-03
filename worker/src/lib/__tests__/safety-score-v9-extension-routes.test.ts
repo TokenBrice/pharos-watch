@@ -19,6 +19,7 @@ import { makeV9FixedInput as mkFixed, makeV9Extension as mkExt, makeV9QueuedRede
 import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { buildSafetyScoreV9RetainedRedemptionRoutes as retRed, buildSafetyScoreV9RetainedRoutes as retRoutes, buildSafetyScoreV9RouteReviews as routeRevs } from "../safety-score-v9/extension-routes";
 import { buildRedemptionExitRouteObservation as buildRedObs } from "../redemption-exit-route-observations";
+import { buildRedemptionBackstopEntry as buildRedEntry } from "../redemption-backstop/sources";
 import { makeSupplyFullRedemption as mkFull } from "./redemption-backstops-store.test-support";
 import { dexRouteObservation as dexObs, withRedemptionBackstopConfig as withCfg } from "./safety-score-v9-extension-routes.test-support";
 import { makeExitRoute } from "@shared/lib/__tests__/safety-score-v9-exit.test-support";
@@ -1032,48 +1033,49 @@ describe("captured local-fiat output and cost references", () => {
     expect(compiled.gaps.some((g) => g.gapId.endsWith(":capacity"))).toBe(true);
   });
 
-  it("admits alUSD V3 Transmuter queued settlement while retaining capacity, cost and MYT output gaps", () => {
+  it("admits alUSD V3 Transmuter queued settlement on the unquantified fallback and blocks legacy V2 DAI SLA leakage", async () => {
     const clk = utc(2026, 11, 3, 12, 0, 0), id = "alusd-alchemix", routeId = `redemption:${id}:queue-redeem`;
     const keys = ["asset:ethereum:mixusdc", "asset:optimism:mixusdc", "asset:arbitrum:mixusdc"];
-    const baseRow = mkFull({ stablecoinId: id, routeFamily: "queue-redeem", settlementModel: "queued", updatedAt: clk });
-    const row = mkFull({
-      stablecoinId: id, routeFamily: "queue-redeem", settlementModel: "queued", settlementDelaySec: undefined,
-      outputAssetType: "nav", capacitySemantics: "eventual-only", capacityConfidence: "heuristic",
-      feeConfidence: "undisclosed-reviewed", feeModelKind: "documented-variable", feeBps: null, updatedAt: clk,
+    const prodRow = await buildRedEntry(null as unknown as D1Database, id, getCfg(id)!, 7_800_000, null, clk, {
+      reserveSnapshotMetadata: null, routeAvailability: null,
     });
-    setObs(row, [{
-      ...obs0(baseRow, clk), routeId, routeFamily: "eventual-redemption",
-      output: { kind: "unresolved-asset", assetKeys: keys },
-      scoreEligible: false, observedAt: clk, freshnessSeconds: 0,
-    }]);
-    expect(rev0(stub(row, clk), id)).toMatchObject({
-      lane: "redemption", routeId, settlementModel: "queued", settlementSlaSec: 13_149_000,
-      settlementBoundUnproven: false, settlementHorizonSec: 13_149_000, coverageClass: "diagnostic",
-      unresolvedOutputResponsibility: "producer-failed",
+    expect(prodRow).toMatchObject({
+      provider: "unquantified-model", settlementModel: "queued", outputAssetType: "nav",
+      resolutionState: "missing-capacity", score: null,
     });
-    expect(buildRedObs({
-      stablecoinId: id, config: getCfg(id)!, capacityProfile: { ...row.capacityProfile!, scoringUsd: null, scoringHorizon: "unknown" },
-      scoringCapacityUsd: null, supplyUsd: 7_800_000, routeStatus: "open", resolutionState: "missing-capacity",
-      sourceMode: "static", capacityConfidence: "heuristic", resolvedFeeBps: null, now: clk,
-    })).toBeNull();
+    expect(prodRow.capacityProfile?.exitRouteObservations).toBeUndefined();
 
+    // Production path: unquantified row has no exitRouteObservations and compiles via unavailableRail.
     const fixed = mkFixed({ assetId: id, clockSec: clk });
-    Object.assign(fixed, { redemptionBackstopMap: { [id]: row }, redemptionGenerationId: "redemption:alusd-v3-test", redemptionStale: false });
+    Object.assign(fixed, { redemptionBackstopMap: { [id]: prodRow }, redemptionGenerationId: "redemption:alusd-v3-test", redemptionStale: false });
     fixed.inputFreshness.redemptionBackstops = { updatedAt: clk, ageSeconds: 0, stale: false };
     const rebuilt = rebuildFixed(fixed), reviewed = mkExt({ assetId: id, clockSec: clk, registryFingerprint: rebuilt.registryFingerprint });
     reviewed.assets[0]!.routeReviews = routeRevs(rebuilt, id);
     reviewed.assets[0]!.retainedRoutes = retRed(rebuilt, id);
+    expect(reviewed.assets[0]!.routeReviews.filter((r) => r.lane === "redemption")).toEqual([]);
     const compiled = compileFacts(rebuilt, reviewed).assets[0]!;
     expect(compiled.exitRoutes.find((r) => r.routeId === routeId)).toMatchObject({
       settlementModel: "queued", settlementSlaSec: 13_149_000,
       factorStatuses: {
+        access: { observationState: "known" },
+        holderEligibility: { observationState: "known" },
         settlement: { observationState: "known", gapIds: [] },
         capacity: { observationState: "missing" },
-        cost: { observationState: "missing" },
+        cost: { observationState: "bounded-unknown" },
         output: { observationState: "missing" },
       },
     });
     expect(compiled.gaps.some((g) => g.gapId.endsWith(":settlement"))).toBe(false);
-    expect(compiled.gaps.find((g) => g.gapId.endsWith(":cost"))?.policyRuleId).toBe("v9.exit.reviewed-terms");
+
+    // Retained V2 DAI observation must never inherit V3's settlementDelaySec, while matching MYT keys do.
+    const baseRow = mkFull({ stablecoinId: id, routeFamily: "queue-redeem", settlementModel: "days", updatedAt: clk });
+    const legacyV2 = { ...baseRow, capacityProfile: { ...baseRow.capacityProfile!, exitRouteObservations: [{ ...obs0(baseRow, clk), routeId, output: trk(DAI), observedAt: clk, freshnessSeconds: 0 }] } };
+    expect(rev0(stub(legacyV2, clk), id)).toMatchObject({ lane: "redemption", routeId, settlementSlaSec: null });
+    const v3Obs = { ...baseRow, capacityProfile: { ...baseRow.capacityProfile!, exitRouteObservations: [{ ...obs0(baseRow, clk), routeId, routeFamily: "eventual-redemption" as const, output: { kind: "unresolved-asset" as const, assetKeys: keys }, scoreEligible: false, observedAt: clk, freshnessSeconds: 0 }] } };
+    expect(rev0(stub(v3Obs, clk), id)).toMatchObject({
+      lane: "redemption", routeId, settlementModel: "queued", settlementSlaSec: 13_149_000,
+      settlementBoundUnproven: false, settlementHorizonSec: 13_149_000, coverageClass: "diagnostic",
+      unresolvedOutputResponsibility: "producer-failed",
+    });
   });
 });

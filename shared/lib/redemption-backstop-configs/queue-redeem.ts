@@ -309,23 +309,20 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
     notes: ["Native Ethereum StakedUSDx 0xeb892628d1e58bc475a6dcb7f5dbc4f591632aa4 burns shares on requestRedeem and reserves USDx inside the vault. A redemption-servicer must call serviceRedemptions before withdraw/redeem can claim. Read accountedAssets, pendingRedeemAssets and claimableRedeemAssets separately; there is no separate silo or instant ERC-4626 capacity proof."],
   }),
   "alusd-alchemix": (() => {
-    const sourcifyDocs = [
-      sourceRef(
-        "Verified Ethereum V3 Transmuter on Sourcify (exact match; timeToTransmute 870000, exitFee 100, transmutationFee 0 at block 26544304)",
-        "https://sourcify.dev/server/v2/contract/1/0x2584e8b0616b3e750492c9629a3b27679c410cb9?fields=all",
-        ["route", "capacity", "fees", "access", "settlement"],
-      ),
-      sourceRef(
-        "Verified Optimism V3 Transmuter on Sourcify (exact match; timeToTransmute 3888000, exitFee 100, transmutationFee 0 at block 160319128)",
-        "https://sourcify.dev/server/v2/contract/10/0x693b7594ae0633d9c5574d0da46a040f92f5b281?fields=all",
-        ["route", "capacity", "fees", "access", "settlement"],
-      ),
-      sourceRef(
-        "Verified Arbitrum V3 Transmuter on Sourcify (exact match; timeToTransmute 1095750, exitFee 250, transmutationFee 0 at block 529534542)",
-        "https://sourcify.dev/server/v2/contract/42161/0x693b7594ae0633d9c5574d0da46a040f92f5b281?fields=all",
-        ["route", "capacity", "fees", "access", "settlement"],
-      ),
-    ];
+    const sourcifyTargets = [
+      {
+        label: "Verified Ethereum V3 Transmuter bytecode on Sourcify (exact match, 0x2584…0cb9)",
+        url: "https://sourcify.dev/server/v2/contract/1/0x2584e8b0616b3e750492c9629a3b27679c410cb9?fields=all",
+      },
+      {
+        label: "Verified Optimism V3 Transmuter bytecode on Sourcify (exact match, 0x693b…b281)",
+        url: "https://sourcify.dev/server/v2/contract/10/0x693b7594ae0633d9c5574d0da46a040f92f5b281?fields=all",
+      },
+      {
+        label: "Verified Arbitrum V3 Transmuter bytecode on Sourcify (exact match, 0x693b…b281)",
+        url: "https://sourcify.dev/server/v2/contract/42161/0x693b7594ae0633d9c5574d0da46a040f92f5b281?fields=all",
+      },
+    ] as const;
     return defineQueueRedeemConfig({
       accessModel: "permissionless-onchain",
       executionModel: "deterministic-onchain",
@@ -341,31 +338,32 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       // holder can draw on now, so it is not recorded as fixed-usd immediate capacity.
       capacityModel: { kind: "unquantified" },
       costModel: documentedVariableFee(
-        "No fee on vested claims at the reviewed blocks (transmutationFee is 0 on all three chains, admin-mutable up to 10,000 bps and read at claim). Leaving early pays exitFee (also admin-mutable up to 10,000 bps), in alUSD, on the unvested amount: 1% on Ethereum and Optimism, 2.5% on Arbitrum. The vested payout is scaled down by the bad-debt ratio if the system is undercollateralized",
+        "0% vested transmutationFee at review (admin-mutable up to 100%, read at claim); early exitFee 1% Eth/OP, 2.5% Arb on unvested alUSD; bad-debt haircut applies",
         "documented-variable",
       ),
       reviewedAt: "2026-12-02",
       v9RouteReviewTerms: {
         settlementModel: "queued",
         // Transmuter.createRedemption fixes each position's maturity at block.number +
-        // timeToTransmute (no pause switch on createRedemption/claimRedemption). Read
-        // 2026-12-02: Ethereum block 26544304, 870,000 blocks x 12s = 10,440,000s (120.8d);
-        // Optimism block 160319128, 3,888,000 L2 blocks x 2s = 7,776,000s (90d); Arbitrum
-        // block 529534542, 1,095,750 blocks x 12s = 13,149,000s (152.2d; Solidity
-        // block.number on Arbitrum tracks L1 blocks, confirmed by on-chain PositionCreated
-        // receipts). Block times are nominal. 13,149,000s is the longest nominal term for new
-        // positions at the reviewed blocks (two pre-existing positions opened under earlier
-        // longer terms still had up to ~13,610,630s remaining; all sit above the 604,800s
-        // (>7d) worst settlement band). The 3-of-7 Safe admin can change timeToTransmute for
-        // new positions via setTransmutationTime.
+        // timeToTransmute (no pause switch on createRedemption/claimRedemption). Pinned via
+        // Dwellir RPC at 2026-12-02 blocks (reproduced 2026-12-03): Ethereum block 26544304
+        // (0x89f1…55d0, 18:43:35Z), 870,000 blocks x 12s = 10,440,000s (120.8d); Optimism
+        // block 160319128 (0x1d89…38bb, 18:43:53Z), 3,888,000 L2 blocks x 2s = 7,776,000s
+        // (90d); Arbitrum block 529534542 (0xa79e…da73a, 18:44:01Z), 1,095,750 blocks x 12s =
+        // 13,149,000s (152.2d; Solidity block.number on Arbitrum tracks L1 blocks, confirmed
+        // by PositionCreated receipts). Block times are nominal. 13,149,000s is the longest
+        // nominal term for new positions at the reviewed blocks (two pre-existing positions
+        // opened under earlier longer terms still had up to ~13,610,630s remaining; all sit
+        // above the 604,800s (>7d) worst settlement band). The 3-of-7 Safe admin can change
+        // timeToTransmute for new positions via setTransmutationTime.
         settlementDelaySec: 13_149_000,
         scoringDisposition: "bounded-terms-gap",
         missingScoringFields: ["capacity", "cost"],
         rationale:
-          "The term is fixed per position on-chain at creation with no pause switch, so new-position settlement is bounded. Capacity is not: new stakes are limited by an admin-set depositCap and by V3 issuance, both of which move, and no executable observer reads them. Cost is not: transmutationFee and exitFee are admin-mutable up to 10,000 bps and read live at claim, and the vested payout carries a bad-debt haircut, so the values read on 2026-12-02 are not an all-in bound.",
+          "The term is fixed per position on-chain at creation with no pause switch, so nominal new-position settlement is bounded. Capacity is not: new stakes are limited by an admin-set depositCap and by V3 issuance, both of which move, and no executable observer reads them. Cost is not: transmutationFee and exitFee are admin-mutable up to 10,000 bps and read live at claim, and the vested payout carries a bad-debt haircut, so the values read at the 2026-12-02 pins are not an all-in bound.",
         reviewedAt: "2026-12-02",
         docs: [
-          ...sourcifyDocs,
+          ...sourcifyTargets.map(({ label, url }) => sourceRef(label, url, ["route", "access", "settlement"])),
           sourceRef("Alchemix V3 Transmuter source (pinned): createRedemption, claimRedemption, timeToTransmute", "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol", [
             "route",
             "settlement",
@@ -374,27 +372,26 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         ],
       },
       docs: [
-        ...sourcifyDocs,
+        ...sourcifyTargets.map(({ label, url }) => sourceRef(label, url, ["route", "fees", "access", "settlement"])),
         sourceRef("Alchemix V3 Transmuter docs", "https://docs.alchemix.fi/user/concepts/transmuter", ["route", "settlement"]),
         sourceRef("Official Alchemix V3 Ethereum contracts", "https://docs.alchemix.fi/dev/contracts/ethereum", ["route"]),
         sourceRef("Official Alchemix V3 Optimism contracts", "https://docs.alchemix.fi/dev/contracts/optimism", ["route"]),
         sourceRef("Official Alchemix V3 Arbitrum contracts", "https://docs.alchemix.fi/dev/contracts/arbitrum", ["route"]),
         sourceRef("Alchemix V3 Transmuter source (pinned)", "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol", [
           "route",
-          "capacity",
           "fees",
           "access",
           "settlement",
         ]),
       ],
       notes: [
-        "Pharos review 2026-12-03, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, Discussion #2219, PR #2501) at pinned Ethereum block 26544304, Optimism block 160319128, and Arbitrum block 529534542.",
-        "V3 Transmuter rail, reviewed 2026-12-02 (Ethereum 0x2584e8b0616b3e750492c9629a3b27679c410cb9; Optimism and Arbitrum 0x693b7594ae0633d9c5574d0da46a040f92f5b281; identical direct-deployment runtime bytecode, 3-of-7 Safe 1.3.0 admin on each chain, no pause switch on createRedemption/claimRedemption). Any holder escrows alUSD in the Transmuter and, as the position vests, claims MYT vault shares worth the vested alUSD at the vault's share price; the vested alUSD is burned at claim. The route is permissionless and needs no debt position.",
-        "The payout is chain-specific mixUSDC MYT shares from distinct Morpho VaultV2 contracts (Ethereum 0x9b44efca3e2a707b63dc00ce79d646e5e5d24ba5, Optimism 0xaf510a560744880410f0f65e3341a020fbc2ca41, Arbitrum 0xeba62b842081cef5a8184318dc5c4e4aaca9f651), not USDC. Converting MYT to USDC is a second step through the MYT vault and depends on its strategy liquidity, so the outputs are recorded as chain-qualified untracked receipts and not aliased to usdc-circle. Any bad-debt haircut is burned first; if a non-reverting Alchemist redemption supplies fewer MYT shares than the post-haircut claim, the post-haircut shortfall is returned as alUSD (a reverting downstream call reverts the entire claim).",
-        "Nominal vesting terms for new positions at the reviewed blocks: about 120.8 days on Ethereum, 90 days on Optimism, and 152.2 days on Arbitrum (two pre-existing positions opened under earlier longer settings still had up to ~157.5 days remaining at those blocks). A position can be claimed early for the vested share; the unvested alUSD is returned less the live exitFee.",
-        "New stakes must satisfy totalActiveLocked + amount <= depositCap and totalLocked + amount <= totalSyntheticsIssued. Room left at the reviewed blocks: Ethereum 49,816.13 alUSD (cap 2,700,000, active 2,650,183.87), Optimism 0 (cap 300,000, active 300,000.00), Arbitrum 10,064.80 (issuance 26,070.78, locked 16,005.98; the cap of 36,043 is not the binding limit). These figures are context only. They move when the admin changes a cap, when stakes are created, claimed or poked, and when V3 issuance changes.",
-        "Legacy V2 Transmuters across Ethereum, Optimism, and Arbitrum report isPaused() false and hold zero underlying directly, while their shared V2 TransmuterBuffers (Ethereum 0x1eed2dbeb9fc23ab483f447f38f289ca15f79bac, Optimism 0xe99a9a717c60f9639b235ede422c27d60fbeb3b9, Arbitrum 0x00e33722ba54545667e76a18ce9d544130eeabcc) still hold small residual claimable balances (~21.8k across DAI/USDC/USDT/FRAX on Ethereum, ~19.9k on Optimism, ~0.8k on Arbitrum). However, the deployed V2 Alchemist implementations unconditionally revert on harvest, repay, and liquidate following the April 2026 V3 migration, so V2 is deprecated with residual funded claims only and no new collateral flow, and is retired from the modeled route.",
-        "As of 2026-12-02 Arbitrum V3 is being wound down under AIP-124; its Transmuter is included because it still holds 22 active stakes totaling 16,005.98 alUSD.",
+        "On-chain state pinned 2026-12-02 via Dwellir RPC (Ethereum block 26544304 0x89f1a44e00f7faf48c313c5cd4ee9adf27e81c97b037379e53111d942b4355d0 / 18:43:35Z, Optimism block 160319128 0x1d896516260e70b773b8d7c6801ba599d3f561354554113c2be4a9484a4738bb / 18:43:53Z, Arbitrum block 529534542 0xa79ee9fc1cbac7385455213705c22bfc5707cc21d9432836a86645425dcda73a / 18:44:01Z) and independently reproduced by Pharos on 2026-12-03 from an issuer-affiliated Alchemix contributor submission (t0rbik, Discussion #2219, PR #2501)",
+        "V3 Transmuter rail (Ethereum 0x2584e8b0616b3e750492c9629a3b27679c410cb9; Optimism and Arbitrum 0x693b7594ae0633d9c5574d0da46a040f92f5b281; identical direct-deployment runtime bytecode, 3-of-7 Safe 1.3.0 admin on each chain, no pause switch on createRedemption/claimRedemption). Any holder escrows alUSD in the Transmuter and, as the position vests, claims MYT vault shares worth the vested alUSD at the vault's share price; the vested alUSD is burned at claim. The route is permissionless and needs no debt position",
+        "The payout is chain-specific mixUSDC MYT shares from distinct Morpho VaultV2 contracts (Ethereum 0x9b44efca3e2a707b63dc00ce79d646e5e5d24ba5, Optimism 0xaf510a560744880410f0f65e3341a020fbc2ca41, Arbitrum 0xeba62b842081cef5a8184318dc5c4e4aaca9f651), not USDC. Converting MYT to USDC is a second step through the MYT vault and depends on its strategy liquidity, so the outputs are recorded as chain-qualified untracked receipts and not aliased to usdc-circle. Any bad-debt haircut is burned first; if a non-reverting Alchemist redemption supplies fewer MYT shares than the post-haircut claim, the post-haircut shortfall is returned as alUSD (a reverting downstream call reverts the entire claim)",
+        "Nominal vesting terms for new positions at the 2026-12-02 blocks: about 120.8 days on Ethereum (870,000 blocks), 90 days on Optimism (3,888,000 blocks), and 152.2 days on Arbitrum (1,095,750 L1-clock blocks); two pre-existing positions opened under earlier longer settings still had up to ~157.5 days remaining at those blocks. A position can be claimed early for the vested share; the unvested alUSD is returned less the live exitFee",
+        "New stakes must satisfy totalActiveLocked + amount <= depositCap and totalLocked + amount <= totalSyntheticsIssued. Room left at the 2026-12-02 blocks: Ethereum 49,816.13 alUSD (cap 2,700,000, active 2,650,183.87), Optimism 0 (cap 300,000, active 300,000.00), Arbitrum 10,064.80 (issuance 26,070.78, totalLocked 16,005.98; the cap of 36,043 is not the binding limit). These figures are context only; they move when the admin changes a cap, when stakes are created, claimed or poked, and when V3 issuance changes",
+        "Legacy V2 Transmuters across Ethereum, Optimism, and Arbitrum report isPaused() false and hold zero underlying directly, while their shared V2 TransmuterBuffers (Ethereum 0x1eed2dbeb9fc23ab483f447f38f289ca15f79bac, Optimism 0xe99a9a717c60f9639b235ede422c27d60fbeb3b9, Arbitrum 0x00e33722ba54545667e76a18ce9d544130eeabcc) still hold small residual buffer balances (~21.8k across DAI/USDC/USDT/FRAX on Ethereum, ~19.9k on Optimism, ~0.8k on Arbitrum, alongside smaller totalBuffered amounts awaiting distribution). However, the deployed V2 Alchemist implementations unconditionally revert on harvest, repay, and liquidate following the April 2026 V3 migration, so V2 is deprecated with residual buffer balances only and no new collateral flow, and is retired from the modeled route",
+        "As of 2026-12-02 Arbitrum V3 is being wound down under AIP-124; its Transmuter is included because it still holds 22 outstanding positions (totalLocked 16,005.98 alUSD, totalActiveLocked 15,995.98 alUSD)",
       ],
     });
   })(),

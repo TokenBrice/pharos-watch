@@ -898,7 +898,8 @@ function redemptionReviewTerms(entry: RedemptionBackstopEntry, clockSec: number,
   // back in and never expire. A conservative reviewed SLA is always safe.
   const settlementDelaySec = reviewedFasterSettlementDelaySec !== undefined
     ? reviewedFasterSettlementDelaySec
-    : !reviewedSettlementIsFaster &&
+    : outputIdentityMatches &&
+        !reviewedSettlementIsFaster &&
         settlementModel === reviewedSettlementModel &&
         reviewedSettlementDelaySec !== undefined
       ? reviewedSettlementDelaySec
@@ -1028,11 +1029,13 @@ function buildRedemptionRouteReview(
   const scope = observation.scope;
   const modelConfidence = observation.modelConfidence ?? entry.modelConfidence;
   const outputIdentityIssues = validateRedemptionOutputIdentity(entry.stablecoinId, observation.output);
-  const stableOutputIdentityMatches = !staticConfig?.outputAssets?.length ||
-    (staticConfig.outputAssetType !== "stable-single" && staticConfig.outputAssetType !== "stable-basket") ||
-    (observation.output.kind === "tracked-stablecoin" &&
-      outputIdentityIssues.length === 0);
-  const reviewedTerms = redemptionReviewTerms(entry, fixedInput.clockSec, stableOutputIdentityMatches);
+  const outputIdentityMatches = staticConfig?.unresolvedOutputAssetKeys?.length
+    ? observation.output.kind === "unresolved-asset" && outputIdentityIssues.length === 0
+    : !staticConfig?.outputAssets?.length ||
+      (staticConfig.outputAssetType !== "stable-single" && staticConfig.outputAssetType !== "stable-basket") ||
+      (observation.output.kind === "tracked-stablecoin" &&
+        outputIdentityIssues.length === 0);
+  const reviewedTerms = redemptionReviewTerms(entry, fixedInput.clockSec, outputIdentityMatches);
   const physicalResourceKeys = [
     ...(observation.sharedResourceKey ? [observation.sharedResourceKey] : []),
     ...primaryRedemptionResourceKeys(entry.stablecoinId, observation, fixedInput.clockSec),

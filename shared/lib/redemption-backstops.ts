@@ -51,7 +51,10 @@ export function validateRedemptionOutputIdentity(
       if (!WORKER_TRACKED_META_BY_ID.has(key)) issues.push({ code: "unknown-tracked-output-id", key });
     }
     const expected = config?.outputAssets ?? [];
-    if (expected.length > 0 && !sameOutputIdentitySet(output.trackedAssetIds ?? [], expected)) {
+    if (
+      (expected.length > 0 && !sameOutputIdentitySet(output.trackedAssetIds ?? [], expected)) ||
+      (expected.length === 0 && (config?.unresolvedOutputAssetKeys?.length ?? 0) > 0)
+    ) {
       issues.push({ code: "output-identity-mismatch" });
     }
   } else if (output.kind === "collateral") {
@@ -61,7 +64,10 @@ export function validateRedemptionOutputIdentity(
       }
     }
     const expected = config?.outputAssets ?? [];
-    if (expected.length > 0 && !sameOutputIdentitySet(output.assetKeys ?? [], expected)) {
+    if (
+      (expected.length > 0 && !sameOutputIdentitySet(output.assetKeys ?? [], expected)) ||
+      (expected.length === 0 && (config?.unresolvedOutputAssetKeys?.length ?? 0) > 0)
+    ) {
       issues.push({ code: "output-identity-mismatch" });
     }
   } else if (output.kind === "unresolved-asset") {
