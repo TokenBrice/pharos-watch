@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildArchetypeArticleJsonLd } from "@/lib/page-metadata";
+import { buildArchetypeArticleJsonLd, buildDefinedTermSetJsonLd } from "@/lib/page-metadata";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import type { MechanismArchetype } from "@shared/types/stablecoin-taxonomy";
@@ -21,12 +21,17 @@ describe("buildArchetypeArticleJsonLd", () => {
     const article = buildArchetypeArticleJsonLd("cdp");
     expect(article).toMatchObject({
       "@type": "Article",
-      "@id": `${SITE_ORIGIN}/learn/mechanisms/cdp/`,
+      "@id": `${SITE_ORIGIN}/learn/mechanisms/cdp/#article`,
       author: { "@id": `${SITE_ORIGIN}#organization` },
       publisher: { "@id": `${SITE_ORIGIN}#organization` },
       isPartOf: `${SITE_ORIGIN}/learn/mechanisms/`,
       about: { "@type": "DefinedTerm", termCode: "cdp" },
     });
+    const t = JSON.stringify(buildDefinedTermSetJsonLd());
+    for (const a of MECHANISM_ARCHETYPE_VALUES) {
+      const n = buildArchetypeArticleJsonLd(a) as { image: string; about: { "@id": string } };
+      expect([t.includes(n.about["@id"]), n.image]).toEqual([true, expect.stringMatching(/og\/v2/)]);
+    }
     expect(JSON.stringify(article)).not.toContain('"@type":"Organization"');
   });
 

@@ -788,7 +788,7 @@ export function buildDefinedTermSetJsonLd(): Record<string, unknown> {
     url: hubUrl,
     hasDefinedTerm: MECHANISM_ARCHETYPE_VALUES.map((archetype: MechanismArchetype) => ({
       "@type": "DefinedTerm",
-      "@id": `${SITE_ORIGIN}${getMechanismExplainerPath(archetype)}`,
+      "@id": `${SITE_ORIGIN}${getMechanismExplainerPath(archetype)}#term`,
       name: getMechanismArchetypeLabel(archetype),
       termCode: archetype,
       description: getMechanismArchetypeOneLiner(archetype),
@@ -823,14 +823,17 @@ const MECHANISM_EXPLAINER_DATE_MODIFIED =
  * Build an `Article` JSON-LD document for a per-archetype explainer page.
  */
 export function buildArchetypeArticleJsonLd(archetype: MechanismArchetype): Record<string, unknown> {
-  const url = `${SITE_ORIGIN}${getMechanismExplainerPath(archetype)}`;
+  const path = getMechanismExplainerPath(archetype);
+  const url = `${SITE_ORIGIN}${path}`;
   // Author and publisher reference the root `#organization` node instead of an inline Organization.
+  // `#article` and the hub's `#term` stay distinct nodes; the Article is about the term.
   return buildArticleJsonLd({
-    id: url,
+    id: `${url}#article`,
     headline: `${getMechanismArchetypeLabel(archetype)} stablecoins, explained`,
     description: getMechanismArchetypeOneLiner(archetype),
     url,
     mainEntityOfPage: url,
+    image: `${SITE_ORIGIN}${getPageSocialPreview(path).url}`,
     inLanguage: "en",
     datePublished: MECHANISM_ARCHETYPE_PUBLISHED_AT[archetype],
     dateModified: MECHANISM_EXPLAINER_DATE_MODIFIED,
@@ -838,6 +841,7 @@ export function buildArchetypeArticleJsonLd(archetype: MechanismArchetype): Reco
       isPartOf: `${SITE_ORIGIN}/learn/mechanisms/`,
       about: {
         "@type": "DefinedTerm",
+        "@id": `${url}#term`,
         name: getMechanismArchetypeLabel(archetype),
         termCode: archetype,
       },
