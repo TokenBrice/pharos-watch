@@ -287,6 +287,9 @@ export function buildReserveCompositionNote(reserves: ReserveResult | null): str
       : "";
     notes.push(`Composition shares are of gross assets${denominatorNote}${liabilitiesNote}.`);
   }
+  if (compositionScope === "whole-v3-myt-vaults") {
+    notes.push("Composition shares are of gross assets of the configured Alchemix V3 MYT vaults (including borrower equity and non-Alchemist share holders), not whole-alUSD backing.");
+  }
   const referenceNavUsd = reserves.metadata?.referenceNavUsd;
   if (typeof referenceNavUsd === "number" && Number.isFinite(referenceNavUsd) && referenceNavUsd > 0) {
     const formattedNav = new Intl.NumberFormat("en-US", {

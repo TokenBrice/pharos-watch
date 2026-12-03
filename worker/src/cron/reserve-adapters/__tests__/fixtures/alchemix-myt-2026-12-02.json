@@ -1,6 +1,6 @@
 {
-  "_capture": "<!-- captured-at: 2026-12-02T19:10:05Z -->",
-  "capturedAt": "2026-12-02T19:10:05Z",
+  "_capture": "<!-- captured-at: 2026-12-02T19:50:15Z -->",
+  "capturedAt": "2026-12-02T19:50:15Z",
   "_provenance": "eth_call reads at one block per chain from public RPCs (ethereum-rpc.publicnode.com, mainnet.optimism.io, arb1.arbitrum.io/rpc), captured 2026-12-02. Keys are contract:signature or contract:calldata; uint answers are hex quantities and address answers are 20-byte hex. Block hashes and timestamps are the chain's own headers for those numbers.",
   "chains": {
     "ethereum": {

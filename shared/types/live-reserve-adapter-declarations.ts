@@ -1924,7 +1924,7 @@ const alchemixMytStrategySchema = z
 
 const alchemixMytDeploymentSchema = z
   .object({
-    chain: z.string().min(1),
+    chain: z.string().regex(/^[a-z0-9-]+$/, "deployment chain must be a lowercase chain id"),
     alchemistAddress: EvmAddressSchema,
     vaultAddress: EvmAddressSchema,
     transmuterAddress: EvmAddressSchema,
@@ -1957,7 +1957,7 @@ const alchemixMytParamsSchema = z
   })
   .strict()
   .superRefine((params, ctx) => {
-    const chains = params.deployments.map((deployment) => deployment.chain.toLowerCase());
+    const chains = params.deployments.map((deployment) => deployment.chain);
     if (new Set(chains).size !== chains.length) {
       ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["deployments"], message: "deployment chains must be unique" });
     }

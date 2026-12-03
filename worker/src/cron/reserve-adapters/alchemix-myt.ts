@@ -9,6 +9,7 @@ import {
   notApplicableFreshnessMetadata,
   requireOnchainInput,
   reserveDegradedWarning,
+  reserveInfoWarning,
   slicesFromValues,
 } from "./helpers";
 import type { AdapterContext, AdapterResult } from "./types";
@@ -42,6 +43,12 @@ const TARGET_GETTER_SELECTORS = {
 } as const satisfies Record<AlchemixMytStrategy["targetGetter"], string>;
 const MAX_ADAPTERS_PER_VAULT = 16;
 const WAD = 10n ** 18n;
+const UINT128_BOUND = 1n << 128n;
+const UINT64_BOUND = 1n << 64n;
+// Flag a binding VaultV2 maxRate cap when undistributed real assets exceed 1%
+// of rate-capped totalAssets(), since strategy realAssets() is otherwise only
+// bounded from below once the cap binds.
+const RATE_CAP_BUFFER_DEGRADE_DIVISOR = 100n;
 const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000";
 
 type AlchemixMytParams = ReturnType<typeof parseLiveReserveAdapterParams<typeof ADAPTER_KEY>>;
@@ -98,14 +105,17 @@ async function readDeployment(
     });
     if (!results || results.length !== calls.length) fail(chain, `${stage} multicall failed`);
     const byLabel = new Map(results.map((result) => [result.label, result]));
-    // Fails closed unless the caller checks succeeded() first.
+    // Fails closed unless the caller checks hasData() first.
     const raw = (label: string): string => {
       const result = byLabel.get(label);
       if (!result?.success) fail(chain, `${label} read failed`);
       return result.returnData;
     };
     return {
-      succeeded: (label: string): boolean => byLabel.get(label)?.success === true,
+      hasData: (label: string): boolean => {
+        const result = byLabel.get(label);
+        return result?.success === true && result.returnData !== "0x";
+      },
       uint: (label: string): bigint => decodeUint256Word(raw(label)) ?? fail(chain, `${label} returned malformed data`),
       address: (label: string): string => {
         const decoded = decodeStrictAddressWord(raw(label));
@@ -156,8 +166,8 @@ async function readDeployment(
     return [
       { label: `${adapter}.realAssets()`, contract: adapter, data: SELECTORS.realAssets },
       // Required for a reviewed strategy. An unreviewed adapter need not be an Alchemix
-      // strategy (VaultV2 only requires realAssets()), so there a revert is tolerated;
-      // an answer that is not the vault's address still fails.
+      // strategy (VaultV2 only requires realAssets()), so there a revert or empty 0x reply
+      // is tolerated; any non-empty answer that is not the vault's address still fails.
       { label: `${adapter}.MYT()`, contract: adapter, data: SELECTORS.strategyVault },
       ...(reviewed
         ? [{ label: `${adapter}.${reviewed.targetGetter}`, contract: adapter, data: TARGET_GETTER_SELECTORS[reviewed.targetGetter] }]
@@ -166,7 +176,7 @@ async function readDeployment(
   }));
   const strategies = adapters.map((adapter): StrategyObservation => {
     const reviewed = reviewedByAddress.get(adapter);
-    if ((reviewed || positions.succeeded(`${adapter}.MYT()`)) && positions.address(`${adapter}.MYT()`) !== vault) {
+    if ((reviewed || positions.hasData(`${adapter}.MYT()`)) && positions.address(`${adapter}.MYT()`) !== vault) {
       fail(chain, `adapter ${adapter} MYT() does not point at the reviewed vault`);
     }
     if (reviewed && positions.address(`${adapter}.${reviewed.targetGetter}`) !== reviewed.targetAddress.toLowerCase()) {
@@ -186,12 +196,14 @@ async function readDeployment(
   const lastUpdate = head.uint("vault.lastUpdate()");
   const maxRate = head.uint("vault.maxRate()");
   const blockTimestamp = BigInt(plan.observedBlock.timestamp);
+  if (stored >= UINT128_BOUND || lastUpdate >= UINT64_BOUND || maxRate >= UINT64_BOUND) {
+    fail(chain, "vault rate-cap accounting parameters are out of range");
+  }
   if (lastUpdate > blockTimestamp) fail(chain, "vault lastUpdate() is after the observed block");
   const cappedTotal = stored + (stored * (blockTimestamp - lastUpdate) * maxRate) / WAD;
   if (totalAssetsRaw !== (realAssetsRaw < cappedTotal ? realAssetsRaw : cappedTotal)) {
     fail(chain, `vault totalAssets() ${totalAssetsRaw} does not reconcile with real assets ${realAssetsRaw} and rate cap ${cappedTotal}`);
   }
-  if (realAssetsRaw === 0n) fail(chain, "vault holds no assets; remove the deployment with a config version bump");
 
   return {
     deployment,
@@ -216,11 +228,12 @@ export async function fetchAlchemixMytReserves(
 ): Promise<AdapterResult> {
   requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-  // Fail closed across chains: one unreadable deployment withholds the snapshot
-  // rather than publishing the surviving chains as the whole composition.
-  const observations = await Promise.all(
-    params.deployments.map((deployment) => readDeployment(deployment, signal, ctx)),
-  );
+  // Fail closed across chains serially: one unreadable deployment withholds the
+  // snapshot immediately without leaving sibling chain RPCs running in flight.
+  const observations: DeploymentObservation[] = [];
+  for (const deployment of params.deployments) {
+    observations.push(await readDeployment(deployment, signal, ctx));
+  }
 
   const warnings: LiveReserveWarning[] = [];
   const values: Array<{
@@ -234,6 +247,29 @@ export async function fetchAlchemixMytReserves(
   let unreviewedUsd = 0;
   for (const observation of observations) {
     const { chain, idle } = observation.deployment;
+    if (observation.realAssetsRaw === 0n) {
+      if (observation.totalSupplyRaw === 0n && observation.totalSyntheticsIssuedRaw === 0n) {
+        warnings.push(reserveInfoWarning(
+          "alchemix-myt-empty-deployment",
+          `Alchemix MYT vault on ${chain} holds zero real assets with zero shares and issuance; remove this deployment with a config version bump once retired`,
+        ));
+      } else {
+        warnings.push(reserveDegradedWarning(
+          "alchemix-myt-empty-deployment",
+          `Alchemix MYT vault on ${chain} holds zero real assets while vault shares or synthetic issuance remain non-zero`,
+        ));
+      }
+    }
+    const undistributedRaw = observation.realAssetsRaw - observation.totalAssetsRaw;
+    if (undistributedRaw > 0n && undistributedRaw * RATE_CAP_BUFFER_DEGRADE_DIVISOR > observation.totalAssetsRaw) {
+      const detail = observation.totalAssetsRaw > 0n
+        ? `${((Number(undistributedRaw) / Number(observation.totalAssetsRaw)) * 100).toFixed(2)}% undistributed real assets above rate-capped totalAssets()`
+        : `${undistributedRaw.toString()} raw undistributed real assets above zero rate-capped totalAssets()`;
+      warnings.push(reserveDegradedWarning(
+        "rate-cap-undistributed-buffer",
+        `Alchemix MYT vault on ${chain} has ${detail}`,
+      ));
+    }
     // Values are vault-asset units at 1 USD; no price is read.
     const usd = (raw: bigint) => decimalNumberFromBigInt(raw, observation.decimals);
     for (const strategy of observation.strategies) {
@@ -273,7 +309,11 @@ export async function fetchAlchemixMytReserves(
     slices,
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
-      ...notApplicableFreshnessMetadata({ proofKind: "onchain-alchemix-myt" }),
+      ...notApplicableFreshnessMetadata({
+        proofKind: "onchain-alchemix-myt",
+        compositionScope: "whole-v3-myt-vaults",
+        valuationBasis: "usdc-par-assumed",
+      }),
       observedBlocks: observations.map((observation) => observation.observedBlock),
       totalReserveUsd,
       // Share held by strategies with no reviewed entry. Reviewed baskets that

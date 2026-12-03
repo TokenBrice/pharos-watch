@@ -177,7 +177,8 @@ describe("LiveReservesConfigSchema URL validation", () => {
     const parse = (deployments: unknown[]) =>
       parseLiveReserveAdapterParams("alchemix-myt", { deployments, sourceUrls: ["https://docs.example"] });
     expect(() => parse([deployment])).not.toThrow();
-    expect(() => parse([deployment, { ...deployment, chain: "Ethereum" }])).toThrow(/chains must be unique/);
+    expect(() => parse([{ ...deployment, chain: "Ethereum" }])).toThrow(/lowercase chain id/);
+    expect(() => parse([deployment, deployment])).toThrow(/chains must be unique/);
     expect(() => parse([{ ...deployment, strategies: [strategy, { ...strategy, address: strategy.address.toUpperCase().replace("0X", "0x") }] }]))
       .toThrow(/strategy addresses must be unique/);
     expect(() => parse([{ ...deployment, idle: { ...deployment.idle, coinId: "usdc-circle" } }])).toThrow(/set together/);

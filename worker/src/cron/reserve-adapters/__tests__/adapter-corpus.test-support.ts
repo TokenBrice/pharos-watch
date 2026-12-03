@@ -704,7 +704,8 @@ CORPUS_CASES["theo-thusd-redemption"] = replayCase(
 // Captured 2026-12-02 at one block per chain (Ethereum 26544636, Optimism
 // 160321100, Arbitrum 529547854): every Alchemist, VaultV2 and strategy read
 // the adapter makes, plus each chain's own block header.
-function alchemixMytNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
+export { ALCHEMIX_MYT_CAPTURE };
+export function alchemixMytNetwork(overrides: Record<string, AdapterRpcValue> = {}): AdapterNetworkSpec {
   const rpc: Record<string, AdapterRpcValue> = {};
   for (const [chain, capture] of Object.entries(ALCHEMIX_MYT_CAPTURE.chains)) {
     rpc[`${chain}:eth_getBlockByNumber`] = capture.block;
