@@ -57,13 +57,15 @@ function RegimeList({ regimes }: { regimes: readonly RegulatoryRegimeView[] }) {
           className="grid grid-cols-[3.5rem_minmax(0,1fr)] items-center gap-x-3 py-2.5 first:pt-0"
         >
           <dt>
-            <span aria-hidden="true" className="block text-xs font-semibold leading-5 text-foreground">
-              {regime.shortLabel}
-            </span>
-            <span aria-hidden="true" className="block font-mono text-2xs leading-tight text-muted-foreground">
-              {regime.jurisdiction}
-            </span>
-            <span className="sr-only">{regime.regimeLabel}</span>
+            <a href={regime.href} className="pharos-focus-ring block rounded-sm hover:underline">
+              <span aria-hidden="true" className="block text-xs font-semibold leading-5 text-foreground">
+                {regime.shortLabel}
+              </span>
+              <span aria-hidden="true" className="block font-mono text-2xs leading-tight text-muted-foreground">
+                {regime.jurisdiction}
+              </span>
+              <span className="sr-only">{regime.regimeLabel}</span>
+            </a>
           </dt>
           <dd className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
             <StatusBadge

@@ -59,6 +59,8 @@ export const PUBLIC_PRIMARY_ROUTES = [
   ["/status/", "daily", 0.4],
   ["/flows/", "daily", 0.7],
   ["/compliance/", "weekly", 0.6],
+  ["/compliance/mica/", "weekly", 0.6],
+  ["/compliance/genius-act/", "weekly", 0.6],
   ["/pharoswatchbot/", "weekly", 0.7],
   ["/methodology/", "monthly", 0.6],
 ] as const;

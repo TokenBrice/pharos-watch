@@ -98,6 +98,8 @@ export interface RegulatoryRegimeView {
   shortLabel: string;
   /** Row header sub-label, e.g. "US". */
   jurisdiction: string;
+  /** The regime's dedicated tracker hub. */
+  href: "/compliance/genius-act/" | "/compliance/mica/";
   status: RegulatoryStatus;
   /** Issuer pathway (GENIUS) or token type (MiCA); null when none is recorded. */
   caption: string | null;
@@ -351,6 +353,7 @@ function buildGeniusRegime(genius: GeniusProfile): RegulatoryRegimeView {
     regimeLabel: "GENIUS (US)",
     shortLabel: "GENIUS",
     jurisdiction: "US",
+    href: "/compliance/genius-act/",
     status: {
       label: toSentenceCase(GENIUS_STATUS_SHORT_LABELS[genius.authorizationStatus]),
       toneClass: GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES[genius.authorizationStatus].cls,
@@ -379,6 +382,7 @@ function buildMicaRegime(mica: MicaProfile): RegulatoryRegimeView {
     regimeLabel: "MiCA (EU)",
     shortLabel: "MiCA",
     jurisdiction: "EU",
+    href: "/compliance/mica/",
     status: {
       label: toSentenceCase(style.label),
       toneClass: style.cls,

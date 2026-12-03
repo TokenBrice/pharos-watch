@@ -117,6 +117,11 @@ const DEFAULT_BUDGETS = {
   upcomingHtmlBytes: 922_000,
   yieldIntelligenceDocsHtmlBytes: 995_000,
   complianceHtmlBytes: 913_000,
+  // Static regime hubs, held under 350 KB: /compliance/mica/ 341,631 B and
+  // /compliance/genius-act/ 274,542 B on the 2026-12-03 export. Large neutral
+  // groups stay counts, not lists, to fit.
+  complianceMicaHtmlBytes: 350_000,
+  complianceGeniusActHtmlBytes: 350_000,
 };
 
 const BUDGET_ENV = {
@@ -147,6 +152,8 @@ const BUDGET_ENV = {
   upcomingHtmlBytes: "PHAROS_SIZE_BUDGET_UPCOMING_HTML_BYTES",
   yieldIntelligenceDocsHtmlBytes: "PHAROS_SIZE_BUDGET_YIELD_INTELLIGENCE_DOCS_HTML_BYTES",
   complianceHtmlBytes: "PHAROS_SIZE_BUDGET_COMPLIANCE_HTML_BYTES",
+  complianceMicaHtmlBytes: "PHAROS_SIZE_BUDGET_COMPLIANCE_MICA_HTML_BYTES",
+  complianceGeniusActHtmlBytes: "PHAROS_SIZE_BUDGET_COMPLIANCE_GENIUS_ACT_HTML_BYTES",
 };
 
 const REPRESENTATIVE_DETAIL_ROUTES = [
@@ -171,6 +178,8 @@ const HEAVY_ROUTE_HTML_BUDGETS = {
   upcoming: "upcomingHtmlBytes",
   "docs/yield-intelligence": "yieldIntelligenceDocsHtmlBytes",
   compliance: "complianceHtmlBytes",
+  "compliance/mica": "complianceMicaHtmlBytes",
+  "compliance/genius-act": "complianceGeniusActHtmlBytes",
 };
 
 const CEMETERY_ROUTE = "cemetery";

@@ -97,7 +97,7 @@ describe("stablecoin detail hero view-model builder", () => {
     expect(passport(hero, "redeemability")).toMatchObject({ value: "Institutional", href: "#redemption", ariaLabel: "Redeemability: Issuer / institutional — jump to redemption route" });
     expect(passport(hero, "minting")).toMatchObject({ value: "Issuer direct", href: "#mint-authority", ariaLabel: "Minting: Issuer direct mint — jump to Mint Authority" });
     expect(passport(hero, "mica")).toMatchObject({ value: "Authorized", href: "#jurisdiction", valueClass: "text-green-700 dark:text-green-400" });
-    expect(passport(hero, "genius")?.href).toBe("/compliance/?regime=genius");
+    expect(passport(hero, "genius")?.href).toBe("/compliance/genius-act/");
     expect(passport(hero, "record")).toBeUndefined();
     expect(hero.caseStudyCallout).toEqual({
       href: "/learn/case-studies/usdc-svb-2023/", title: "USDC and the Silicon Valley Bank weekend",
@@ -182,7 +182,7 @@ describe("stablecoin detail hero view-model builder", () => {
     { name: "unresolved method without tier", key: "attestor", input: { coin: { proofOfReserves: { type: "independent-audit", url: "https://example.com" } } }, expected: { value: "Independent Report", ariaLabel: "Reserve report: Independent Report — jump to Proof of Reserves" } },
     { name: "pending MiCA visa", key: "mica", input: { coin: { mica: { status: "pending" } } }, expected: { category: "MiCA", value: "Pending", href: "#jurisdiction", valueClass: "text-amber-700 dark:text-amber-400", ariaLabel: "MiCA status: Pending — jump to jurisdiction details" } },
     { name: "frozen MiCA historical", key: "mica", input: { coin: { status: "frozen", mica: { status: "authorized" } } }, expected: { ariaLabel: "Historical MiCA status: Authorized — jump to jurisdiction details" } },
-    { name: "GENIUS filing pathway", key: "genius", input: { coin: { genius: { authorizationStatus: "official-application-pending" } } }, expected: { category: "GENIUS", value: "Filing Pending", href: "/compliance/?regime=genius", ariaLabel: `GENIUS Act pathway: Filing Pending (regime effective ${GENIUS_REGIME_STATE.effectiveDate}) — view the Compliance Tracker` } },
+    { name: "GENIUS filing pathway", key: "genius", input: { coin: { genius: { authorizationStatus: "official-application-pending" } } }, expected: { category: "GENIUS", value: "Filing Pending", href: "/compliance/genius-act/", ariaLabel: `GENIUS Act pathway: Filing Pending (regime effective ${GENIUS_REGIME_STATE.effectiveDate}) — view the GENIUS Act tracker` } },
     { name: "zero incidents unstyled", key: "record", input: { pegRecord: { eventCount: 0 } }, unstyled: true, expected: { category: "Record", value: "0 recorded", href: "#depeg-history", ariaLabel: "Peg record: no depeg incidents recorded in the score coverage window — jump to Depeg History" } },
     { name: "one incident singular", key: "record", input: { pegRecord: { eventCount: 1 } }, expected: { value: "1 incident", ariaLabel: "Peg record: 1 depeg incident in the score coverage window — jump to Depeg History" } },
     { name: "several incidents unstyled", key: "record", input: { pegRecord: { eventCount: 3 } }, unstyled: true, expected: { value: "3 incidents", ariaLabel: "Peg record: 3 depeg incidents in the score coverage window — jump to Depeg History" } },

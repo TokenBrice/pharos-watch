@@ -1,6 +1,6 @@
 # Compliance Tracker
 
-Route contract for `/compliance/`, the combined public compliance workbench.
+Route contract for `/compliance/`, the combined public compliance workbench, and its two dedicated regime hubs, `/compliance/mica/` and `/compliance/genius-act/`.
 
 The tracker is informational and source-backed, not legal advice. Missing regime metadata means not assessed; it must not be interpreted as out of scope, authorized, or non-compliant.
 
@@ -13,8 +13,9 @@ The tracker is informational and source-backed, not legal advice. Missing regime
 - GENIUS labels/presentation: `shared/lib/genius.ts`
 - Effective-state owner: `shared/lib/compliance-regime-state.ts`
 - Metadata source: `shared/data/stablecoins/domains/compliance/<id>.json`, merged by the catalog loader into generated client/compliance projections
+- Regime hubs: `src/app/compliance/mica/page.tsx` and `src/app/compliance/genius-act/page.tsx`, server-only tables from `src/components/compliance/regime-hub-sections.tsx`
 
-The route is statically exported, indexable, and included in the sitemap. It uses checked-in editorial metadata and does not require a Worker endpoint, D1 table, cron job, or API hook.
+All three routes are statically exported, indexable, and included in the sitemap. It uses checked-in editorial metadata and does not require a Worker endpoint, D1 table, cron job, or API hook.
 
 ## Page Composition
 
@@ -38,6 +39,15 @@ Do not restate regime eligibility or legal classification logic in this route do
 
 - [mica-tracker.md](./mica-tracker.md)
 - [genius-tracker.md](./genius-tracker.md)
+
+## Regime Hubs
+
+`/compliance/mica/` and `/compliance/genius-act/` render as static HTML with no client island, so each detailed row's status, entity and profile link is visible without JavaScript. Large neutral groups (hundreds of coins) render as a count and a filtered workbench link to keep each hub under its 350 KB HTML budget; every coin's status stays on its profile. Neither hub title carries the `| Pharos` suffix. Both read `buildComplianceLifecyclePartition()` in `src/lib/compliance-model.ts`, the same lifecycle and Implementation Watch partition as the workbench; neither counts raw sidecars.
+
+- **MiCA** (`MiCA-Authorized Stablecoins: EU EMT & ART Status`): headline counts (authorized, pending, non-compliant, in scope, out of scope, assessed) cover active coins only. One table groups active in-scope rows by status with token type, issuer entity, competent authority, white paper, first evidence reference (its label trimmed at a word boundary to 90 characters), and the dated release-snapshot Safety Score (`Not rated` when absent, never zero). The white paper is a reference whose label names a white paper and not a register; otherwise the cell reads `Not recorded`. Active out-of-scope coins are a count linking to the filtered workbench (`?regime=mica&status=out-of-scope`), not a list. Pre-launch and frozen/delisted coins are separate lifecycle sections listing profile links by status, excluded from the active counts; quarantined coins never appear. MiCA sidecars carry no review date, so the `Dataset` JSON-LD omits `dateModified`.
+- **GENIUS Act** (`GENIUS Act Stablecoin Tracker: US Compliance Status`): counts for active signals, reviewed rows, main table and Implementation Watch; the regime timeline from `GENIUS_REGIME_STATE` (public law, first final rule, the `2027-01-18` statutory fallback, review date); issuer-pathway counts for every statutory pathway, where an empty pathway states that no reviewed issuer is recorded there; and one table of signal and unresolved rows grouped by status, with pathway, regulator, reserve disclosure, redemption policy, monthly attestation (`Published` / `Not found` / `Not recorded`) and the summary review date. `No Public Auth Found` and `Not Applicable` are counts linking to the filtered workbench, not lists. The copy keeps implementation signals distinct from legal approval: reaching the effective date changes no row. The `Dataset` JSON-LD dates from the newest recorded row `reviewedAt`.
+
+EUR and USD peg hubs, the regulatory standing rows on stablecoin profiles, the passport GENIUS visa, and the EURT MiCA case study link to the matching hub.
 
 ## URL Contract
 

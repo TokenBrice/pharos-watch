@@ -18,6 +18,14 @@ import {
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { PegLandingClient } from "./client";
 import { PhysicalDeliveryTermsTable } from "@/components/liquidity/physical-delivery-terms-table";
+import type { PegCurrency } from "@shared/types/core";
+
+const MICA_HUB_LINK = { href: "/compliance/mica/", title: "MiCA-Authorized Stablecoins" };
+/** Regime hubs for the pegs they mainly govern; listed ahead of the taxonomy links. */
+const REGIME_HUB_LINKS: Partial<Record<PegCurrency, readonly { href: string; title: string }[]>> = {
+  EUR: [MICA_HUB_LINK],
+  USD: [{ href: "/compliance/genius-act/", title: "GENIUS Act Stablecoin Tracker" }, MICA_HUB_LINK],
+};
 
 const route = createStaticSlugRoute({
   paramKey: "peg",
@@ -57,6 +65,7 @@ const route = createStaticSlugRoute({
         definedTermCode={String(page.value)}
         definedTermSetHref="/stablecoins/"
         relatedPages={[
+          ...(REGIME_HUB_LINKS[page.value] ?? []),
           ...PEG_TAXONOMY_PAGES.filter((candidate) => candidate.href !== page.href).slice(0, 3),
           ...BACKING_TAXONOMY_PAGES.slice(0, 1),
           ...GOVERNANCE_TAXONOMY_PAGES.slice(0, 1),

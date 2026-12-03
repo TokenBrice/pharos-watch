@@ -319,8 +319,8 @@ export function buildHeroPassportItems({
     });
   }
 
-  // GENIUS renders nowhere on the detail page yet, so the visa links off-page
-  // to the Compliance Tracker (the Freeze field's FreezeWatch precedent). The
+  // The GENIUS visa links off-page to the dedicated GENIUS Act tracker (the
+  // Freeze field's FreezeWatch precedent). The
   // regime is still in rulemaking, so the aria-label frames the value as
   // pathway status — never a present-day federal license.
   const geniusStatus = coin.genius?.authorizationStatus;
@@ -330,9 +330,9 @@ export function buildHeroPassportItems({
       key: "genius",
       category: "GENIUS",
       value: geniusLabel,
-      href: "/compliance/?regime=genius",
+      href: "/compliance/genius-act/",
       valueClass: GENIUS_STATUS_TEXT_CLS[geniusStatus],
-      ariaLabel: `GENIUS Act pathway: ${geniusLabel} (regime effective ${GENIUS_REGIME_STATE.effectiveDate}) — view the Compliance Tracker`,
+      ariaLabel: `GENIUS Act pathway: ${geniusLabel} (regime effective ${GENIUS_REGIME_STATE.effectiveDate}) — view the GENIUS Act tracker`,
     });
   }
 

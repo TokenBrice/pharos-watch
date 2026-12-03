@@ -486,6 +486,16 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     dek: "Evidence for the US GENIUS Act and the EU Markets in Crypto-Assets rules (MiCA).",
     description: "Issuer-by-issuer evidence on how stablecoins line up with the US GENIUS Act and the EU Markets in Crypto-Assets Regulation (MiCA).",
   },
+  "/compliance/mica/": {
+    label: "MiCA", accent: "ink", title: "MiCA-authorized stablecoins",
+    dek: "EU authorization status, token type, issuer and regulator, coin by coin.",
+    description: "Which stablecoins hold MiCA authorization in the EU: status, EMT or ART type, issuer entity, competent authority and white paper.",
+  },
+  "/compliance/genius-act/": {
+    label: "GENIUS Act", accent: "ink", title: "GENIUS Act stablecoin tracker",
+    dek: "US issuer pathways, regulators and disclosures before the Act takes effect.",
+    description: "Reviewed GENIUS Act posture for tracked stablecoins: issuer pathway, regulator and disclosures. Implementation signals, not legal approvals.",
+  },
   "/funding/": {
     label: "Funding", accent: "ink", title: "How Pharos is funded",
     dek: "The public record of the donations and sponsorships behind Pharos.",

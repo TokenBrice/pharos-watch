@@ -122,6 +122,16 @@ const coreDataLinks = [
     absolute("/compliance/"),
     "MiCA and GENIUS Act status, applicability, pathway and disclosure evidence from reviewed records.",
   ],
+  [
+    "MiCA-authorized stablecoins",
+    absolute("/compliance/mica/"),
+    "EU MiCA authorization status, EMT/ART type, issuer entity, competent authority and white paper per assessed stablecoin.",
+  ],
+  [
+    "GENIUS Act stablecoin tracker",
+    absolute("/compliance/genius-act/"),
+    "US GENIUS Act issuer pathways, regulators and disclosure findings; implementation signals, not legal approvals.",
+  ],
   ["Cemetery", absolute("/cemetery/"), `${CEMETERY_ENTRIES.length} defunct stablecoins and their causes of death.`],
   [
     "Stablecoin Cemetery dataset (JSON)",
