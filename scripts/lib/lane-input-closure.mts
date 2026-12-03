@@ -25,7 +25,7 @@
 import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import { extname, resolve } from "node:path";
 
-import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY } from "./automation-registry.mjs";
+import { GENERATED_ARTIFACT_REGISTRY, DEPLOY_IMPACT_REGISTRY, PAGES_RUNTIME_REPLAY_PREFIXES } from "./automation-registry.mjs";
 import { normalizeRepoPath } from "./deploy-impact.mts";
 import {
   collectModuleSpecifiers,
@@ -190,14 +190,15 @@ export function hasLaneInputImpact(
  * The modules the Pages artifact lane executes. Keep in step with the npm
  * scripts the lane and its gates spawn (`check:pages-artifact`,
  * `generated:compile-input`, `generated:post-refresh`, `postbuild`,
- * `check:pages-release` and the gate scripts it runs); the owning suite reads
- * `package.json` and fails when one of them stops naming a listed file.
+ * `check:pages-release`, its gates, and `smoke:static-export-ui`). The owning
+ * suite reads `package.json` and checks that each command still selects the lane.
  */
 const PAGES_ARTIFACT_LANE_SCRIPTS = [
   "scripts/ci/run-pages-artifact-lane.ts",
   "scripts/maintenance/run-generated-artifacts.ts",
   "scripts/build-data/build-stablecoin-detail-snapshots.ts",
   "scripts/maintenance/run-pages-release-checks.ts",
+  "scripts/maintenance/smoke-static-export-ui.ts",
   "scripts/ci/check-feature-flag-inlining.ts",
   "scripts/maintenance/report-build-size.mjs",
   "scripts/ci/check-phishing-signatures.ts",
@@ -234,7 +235,10 @@ const PAGES_ARTIFACT_EXACT_PATHS = [
  * with `fs` and the app file conventions (`favicon.ico`, icons, manifest,
  * robots, opengraph images). Test-only files under it are excluded below.
  */
-const PAGES_ARTIFACT_PREFIXES = ["data/", "public/", "shared/data/stablecoins/", "src/"] as const;
+const PAGES_ARTIFACT_PREFIXES = [
+  "data/", "public/", "shared/data/stablecoins/", "src/",
+  ...PAGES_RUNTIME_REPLAY_PREFIXES,
+] as const;
 const PAGES_ARTIFACT_PATTERNS = [
   /^(?:next|postcss|tailwind)\.config\.[cm]?[jt]s$/,
   // Any workspace manifest can add a package import the export resolves.

@@ -178,8 +178,18 @@ describe("Pages artifact selection", () => {
       "public/datasets/stablecoins.json",
       "shared/data/stablecoins/coins/usdc-circle.json",
       "data/depeg-events/2024.json",
+      "scripts/maintenance/static-export-replay/responses.json",
+      "scripts/maintenance/lighthouse-replay/safety-scores/v9-table.json",
     ]) {
+      expect(hasPagesArtifactImpact([path]), path).toBe(true);
       expect(classifyChangedFiles([path]).pagesArtifactRequired, path).toBe(true);
+    }
+    for (const path of [
+      "scripts/maintenance/smoke-static-export-ui.ts",
+      "scripts/maintenance/static-export-replay/responses.json",
+      "scripts/maintenance/lighthouse-replay/safety-scores/v9-table.json",
+    ]) {
+      expect(classifyChangedFiles([path]).pagesDeployRequired, path).toBe(false);
     }
   });
 
@@ -196,6 +206,7 @@ describe("Pages artifact selection", () => {
       "generated:post-refresh",
       "postbuild",
       "check:pages-release",
+      "smoke:static-export-ui",
       "check:feature-flag-inlining",
       "check:build-size",
       "check:phishing-signatures",
@@ -205,6 +216,7 @@ describe("Pages artifact selection", () => {
       expect(files.length, name).toBeGreaterThan(0);
       for (const file of files) {
         expect(hasPagesArtifactImpact([file]), `${name} -> ${file}`).toBe(true);
+        expect(classifyChangedFiles([file]).pagesArtifactRequired, file).toBe(true);
       }
     }
   });

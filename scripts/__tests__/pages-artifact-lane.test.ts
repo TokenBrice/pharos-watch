@@ -29,6 +29,7 @@ const runDeg = (repoRoot: string) => runPagesArtifactLane({ repoRoot, acquireRel
 const findCall = (t: string) => spawn.mock.calls.find((c) => c[1].includes(t));
 const callsWith = (t: string) => spawn.mock.calls.filter((c) => c[1].some((a: string) => a.includes(t)));
 const SNAP = "src/generated/stablecoin-detail-snapshots", POST = "generated:post-refresh", COMP = "generated:compile-input";
+const SMOKE = "smoke:static-export-ui";
 const RERUN_IDS = ["editorial-style", "legacy-stablecoin-redirects", "mint-burn-conservation-runtime"];
 
 function preparedCompileInputOutputs(root: string): void {
@@ -132,6 +133,7 @@ describe("Pages artifact input profile", () => {
     stub("PHAROS_PAGES_REPLAY", "1"); stub("GITHUB_STEP_SUMMARY", join(r, "summary.md"));
     for (const k of keys) stub(k, "test-credential");
     expect((await runDeg(r)).dataStatus).toBe("degraded-data");
+    expect(findCall(SMOKE)?.[1]).toEqual(["run", SMOKE, "--", "--out-dir", "out", "--data-status", "degraded-data"]);
     const md = read(r, "summary.md");
     expect(md).toContain("Data status: `degraded-data`"); expect(md).toContain("Reason: `pages-artifact-data-unavailable`");
     expect(spawn.mock.calls.length).toBeGreaterThan(0);
@@ -158,6 +160,7 @@ describe("Pages artifact input profile", () => {
     write(acq, "release-data-result.json", JSON.stringify({ schemaVersion: 1, dataStatus: "release-snapshot", artifactName: name }));
     stub("PAGES_RELEASE_DATA_DIR", acq); stub("GITHUB_STEP_SUMMARY", join(r, "summary.md"));
     await expect(runPagesArtifactLane({ repoRoot: cand })).resolves.toEqual({ dataStatus: "release-snapshot", artifactName: name });
+    expect(findCall(SMOKE)?.[1]).toEqual(["run", SMOKE, "--", "--out-dir", "out", "--data-status", "release-snapshot"]);
     const md = read(r, "summary.md");
     expect(md).toContain(`Release artifact: \`${name}\``); expect(md).not.toContain("pages-artifact-data-unavailable");
     expect(spawn.mock.calls.length).toBeGreaterThan(0);
@@ -175,6 +178,9 @@ describe("Pages artifact input profile", () => {
     if (enforce === "1") await expect(res).rejects.toThrow("lighthouse");
     else await expect(res).resolves.toMatchObject({ dataStatus: "degraded-data" });
     const probes = callsWith("lighthouse:static");
+    const releaseGate = spawn.mock.calls.indexOf(findCall("check:pages-release")!);
+    expect(spawn.mock.calls.slice(releaseGate, releaseGate + 3).map((call) => call[1][1]))
+      .toEqual(["check:pages-release", SMOKE, "lighthouse:static"]);
     expect(probes.map((c) => c[1][c[1].indexOf("--route") + 1])).toEqual(["/", "/stablecoin/usdc-circle/", "/depeg/", "/safety-scores/", "/stablecoins/"]);
     expect(probes[0][1]).toContain("75"); expect(probes[2][1]).toContain("65");
   });
@@ -182,6 +188,14 @@ describe("Pages artifact input profile", () => {
   it("skips Lighthouse unless this lane opts in", async () => {
     stub("PHAROS_LIGHTHOUSE_ENFORCE", undefined);
     await expect(runDeg(fixtureRoot())).resolves.toMatchObject({ dataStatus: "degraded-data" });
+    expect(callsWith("lighthouse:static")).toEqual([]);
+    expect(spawn.mock.calls.slice(-2).map((call) => call[1][1])).toEqual(["check:pages-release", SMOKE]);
+  });
+
+  it("fails the lane when offline UI smoke fails, before any optional Lighthouse audit", async () => {
+    stub("PHAROS_LIGHTHOUSE_ENFORCE", "0");
+    spawn.mockImplementation((_p: string, args: string[]) => ({ status: args.includes(SMOKE) ? 1 : 0, signal: null }));
+    await expect(runDeg(fixtureRoot())).rejects.toThrow("pages-artifact-stage-failed: offline-static-export-ui (exit 1");
     expect(callsWith("lighthouse:static")).toEqual([]);
   });
 
@@ -192,6 +206,7 @@ describe("Pages artifact input profile", () => {
       return { status: a.includes("check:pages-release") ? 1 : 0, signal: null };
     });
     await expect(runDeg(r)).rejects.toThrow(/pages-release-artifact-gates/);
+    expect(findCall(SMOKE)).toBeUndefined();
     expect(read(r, "public/llms.txt")).toBe("candidate llms\n");
   });
 

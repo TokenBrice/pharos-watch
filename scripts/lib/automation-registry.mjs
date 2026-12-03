@@ -56,6 +56,11 @@ const PAGES_EXTRA_EXACT_PATHS = [
 
 const PUBLIC_DOC_SOURCE_PATHS = PUBLIC_DOC_SOURCE_FILES.map((source) => `docs/${source}`);
 
+export const PAGES_RUNTIME_REPLAY_PREFIXES = [
+  "scripts/maintenance/lighthouse-replay/",
+  "scripts/maintenance/static-export-replay/",
+];
+
 export const DEPLOY_IMPACT_REGISTRY = {
   fullDeployInfra: {
     exactPaths: [

@@ -85,6 +85,7 @@
     "validate:worker-smoke": "node scripts/maintenance/run-worker-smoke.mjs",
     "validate:worker-heavy-runtime-smoke": "WORKER_SMOKE_CONFIG=worker/wrangler.heavy.toml WORKER_SMOKE_ISOLATED=true WORKER_SMOKE_MODE=scheduled-heavy node scripts/maintenance/run-worker-smoke.mjs",
     "lighthouse:static": "node --import tsx scripts/maintenance/lighthouse-static-export.ts",
+    "smoke:static-export-ui": "node --import tsx scripts/maintenance/smoke-static-export-ui.ts",
     "check:generated-artifacts": "node --import tsx scripts/maintenance/run-generated-artifacts.ts --check",
     "test:watch": "vitest",
     "audit:pricing-providers": "tsx scripts/maintenance/audit-pricing-provider-config.ts",

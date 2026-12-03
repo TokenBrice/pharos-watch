@@ -223,10 +223,11 @@ async function sendStaticExportFile(
   req: IncomingMessage,
   res: ServerResponse,
   method: string,
-  { file, filePath }: { file: Buffer; filePath: string },
+  { file, filePath, status = 200, contentType: replayContentType }: StaticExportFixture,
   requestPathname: string,
+  compress = true,
 ): Promise<void> {
-  const contentType = buildContentType(filePath, requestPathname);
+  const contentType = replayContentType ?? buildContentType(filePath, requestPathname);
   const headers: Record<string, string> = {
     "Content-Type": contentType,
     Vary: "Accept-Encoding",
@@ -246,13 +247,15 @@ async function sendStaticExportFile(
     }
   }
 
-  const compressed = await maybeCompressStaticBody(body, contentType, req.headers["accept-encoding"]);
-  body = compressed.body;
-  if (compressed.encoding) {
-    headers["Content-Encoding"] = compressed.encoding;
+  if (compress) {
+    const compressed = await maybeCompressStaticBody(body, contentType, req.headers["accept-encoding"]);
+    body = compressed.body;
+    if (compressed.encoding) {
+      headers["Content-Encoding"] = compressed.encoding;
+    }
   }
 
-  res.writeHead(200, {
+  res.writeHead(status, {
     ...headers,
     "Content-Length": String(body.byteLength),
   });
@@ -267,6 +270,19 @@ function isPathEscapeError(error: unknown): boolean {
   return error instanceof Error && error.message.startsWith("Path escapes static export root:");
 }
 
+interface StaticExportFixture {
+  file: Buffer;
+  filePath: string;
+  status?: number;
+  contentType?: string;
+}
+
+export type StaticExportReplayEntry = StaticExportFixture | {
+  status: 503;
+  body?: string | Buffer;
+  contentType?: string;
+};
+
 export function createStaticExportServer({
   apiBaseUrl = getProxyBaseUrl(),
   siteApiBaseUrl = getSiteProxyBaseUrl(),
@@ -274,6 +290,8 @@ export function createStaticExportServer({
   port = Number.parseInt(process.env.STATIC_EXPORT_PORT ?? "4173", 10),
   rootDir = path.resolve(process.cwd(), process.env.STATIC_EXPORT_ROOT ?? "out"),
   lighthouseReplay,
+  offlineReplay,
+  compression = "default",
 }: {
   apiBaseUrl?: string;
   siteApiBaseUrl?: string;
@@ -281,8 +299,12 @@ export function createStaticExportServer({
   port?: number;
   rootDir?: string;
   lighthouseReplay?: ReadonlyMap<string, { file: Buffer; filePath: string }>;
+  offlineReplay?: ReadonlyMap<string, StaticExportReplayEntry>;
+  compression?: "default" | "none";
 } = {}) {
   const normalizedRoot = path.resolve(rootDir);
+  const replay = offlineReplay ?? lighthouseReplay;
+  const compress = compression !== "none";
   const server = createServer(async (req, res) => {
     const requestUrl = new URL(req.url ?? "/", `http://${host}:${port}`);
     const method = req.method ?? "GET";
@@ -297,13 +319,16 @@ export function createStaticExportServer({
     const isSiteDataPath = requestUrl.pathname.startsWith("/_site-data/");
     const canServeStaticMethod = method === "GET" || method === "HEAD";
 
-    if (lighthouseReplay && (isNestedApiPath || isSiteDataPath || /^\/safety-scores\/map\.(webp|png)$/.test(requestUrl.pathname))) {
-      const fixture = canServeStaticMethod && lighthouseReplay.get(requestUrl.pathname + requestUrl.search);
-      if (fixture) {
-        await sendStaticExportFile(req, res, method, fixture, requestUrl.pathname);
-      } else {
-        res.writeHead(canServeStaticMethod ? 404 : 405);
+    if (replay && (isNestedApiPath || isSiteDataPath || /^\/safety-scores\/map\.(webp|png)$/.test(requestUrl.pathname))) {
+      const entry = canServeStaticMethod && replay.get(requestUrl.pathname + requestUrl.search);
+      if (!entry) {
+        res.writeHead(canServeStaticMethod ? 404 : 405, canServeStaticMethod ? undefined : { Allow: "GET, HEAD" });
         res.end();
+      } else if ("file" in entry) {
+        await sendStaticExportFile(req, res, method, entry, requestUrl.pathname, compress);
+      } else {
+        res.writeHead(entry.status, { "Content-Type": entry.contentType ?? CONTENT_TYPES[".txt"] });
+        res.end(method === "HEAD" ? undefined : entry.body);
       }
       return;
     }
@@ -311,7 +336,7 @@ export function createStaticExportServer({
     if (isNestedApiPath && canServeStaticMethod) {
       try {
         const staticFile = await readStaticExportFile(normalizedRoot, requestUrl.pathname);
-        await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname);
+        await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname, compress);
         return;
       } catch (error) {
         if (isPathEscapeError(error)) {
@@ -396,7 +421,7 @@ export function createStaticExportServer({
 
     try {
       const staticFile = await readStaticExportFile(normalizedRoot, requestUrl.pathname);
-      await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname);
+      await sendStaticExportFile(req, res, method, staticFile, requestUrl.pathname, compress);
       return;
     } catch (error) {
       if (isPathEscapeError(error)) {

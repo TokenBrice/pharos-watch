@@ -1637,6 +1637,19 @@
         },
         {
           "sources": [
+            "scripts/lib/safety-scores-replay.ts",
+            "scripts/maintenance/smoke-static-export-ui.ts",
+            "scripts/maintenance/serve-static-export.ts",
+            "scripts/maintenance/static-export-replay/**",
+            "scripts/maintenance/lighthouse-replay/**"
+          ],
+          "local": [
+            { "path": "docs/scripts.md", "anchor": "smoke-and-operations" },
+            { "path": "docs/testing.md", "anchor": "pr-outcomes-and-transport" }
+          ]
+        },
+        {
+          "sources": [
             "scripts/maintenance/probe-page-performance.mjs",
             "scripts/maintenance/report-build-size.mjs",
             "scripts/maintenance/lighthouse-static-export.ts",
