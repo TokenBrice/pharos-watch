@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { z } from "zod";
 import mechanismOverlays from "@shared/data/safety-score-v9/mechanism-review-overlays-v1.json";
-import operationalResilienceHistoricalFixture from "./fixtures/operational-resilience-overlay.historical.json";
 import transferOverlays from "@shared/data/safety-score-v9/transfer-review-overlays-v1.json";
 import stablecoinsGenerated from "@shared/data/stablecoins/coins.generated.json";
 import type { StablecoinMeta } from "../stablecoin-meta-schemas";
@@ -9,6 +9,7 @@ import { SafetyScoreV9OperationalResilienceOverlayFileSchema } from "../safety-s
 import { SafetyScoreV9ReviewedTransferFileSchema } from "../safety-score-v9-transfer-overlays";
 import { V1005CompiledVotingControlSchema, V1005IssuanceProcessSchema } from "../safety-score-v9-facts";
 import { makeCompiledVotingControl, makeOperationalIssuanceProcess } from "../../lib/__tests__/safety-score-v9-fixtures.test-support";
+import { readGzipJsonFixture } from "../../lib/__tests__/gzip-fixture.test-support";
 
 // The one compiler fallback able to grade a fiat-cash/commodity-claim
 // assuranceAndReconciliation or tbill lossRecoveryDesign component `known`
@@ -28,7 +29,9 @@ const ASSURANCE_COMPONENT_BY_ARCHETYPE: Readonly<Record<string, string>> = {
 const mechanismFixture = { schemaVersion: 1, note: "Fixture", overlays: [mechanismOverlays.overlays[0]] };
 const transferFixture = { schemaVersion: 1, note: "Fixture", reviews: [transferOverlays.reviews[0]] };
 // One-row historical schema fixture (source commit bff6cd54c); the retired live census is gone.
-const operationalFixture = operationalResilienceHistoricalFixture;
+const operationalFixture = readGzipJsonFixture<z.input<typeof SafetyScoreV9OperationalResilienceOverlayFileSchema>>(
+  new URL("./fixtures/operational-resilience-overlay.historical.json.gz", import.meta.url),
+);
 
 describe("shared Safety Score V9 overlay boundaries", () => {
   it("requires conserved source measurements rather than trusting complete compiled process labels", () => {

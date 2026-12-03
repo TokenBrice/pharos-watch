@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { URL } from "node:url";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -24,8 +23,7 @@ import capturedSchedule from "./fixtures/onre-holdings-2026-09-30.json";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import { parseJpmorganNav } from "../jpmorgan-nav";
 
-const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const ZARSC_SUPERCOIN_HTML = readFileSync(join(FIXTURES_DIR, "zarsc-supercoin.html"), "utf8");
+const ZARSC_SUPERCOIN_HTML = readGzipTextFixture(new URL("./fixtures/zarsc-supercoin.html.gz", import.meta.url));
 
 const CONFIGURED_PARAMS: AttestationPdfIndexParams = {
   slices: [

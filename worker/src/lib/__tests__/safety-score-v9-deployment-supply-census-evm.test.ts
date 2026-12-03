@@ -16,14 +16,21 @@ import {
   DEPLOYMENT_SUPPLY_CENSUS_EVM_BUDGET,
 } from "../safety-score-v9/deployment-supply-census-evm";
 import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
-import rpcGeneration from "./fixtures/deployment-supply-census-evm/rpc-generation.json";
-import shareBoundary from "./fixtures/deployment-supply-census-evm/share-boundary-rows.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { CensusShareBoundaryRows, RecordedCensusGeneration } from "./safety-score-v9-supply-observation.test-support";
 import type { ChainRpcConfig } from "../chain-registry";
 import {
   observeSafetyScoreV9DeploymentSupplyCensusGeneration,
   type DeploymentSupplyCensusAssemblyDependencies,
   type DeploymentSupplyCensusRegistryMeta,
 } from "../safety-score-v9/deployment-supply-census";
+
+const rpcGeneration = readGzipJsonFixture<RecordedCensusGeneration>(
+  new URL("./fixtures/deployment-supply-census-evm/rpc-generation.json.gz", import.meta.url),
+);
+const shareBoundary = readGzipJsonFixture<CensusShareBoundaryRows>(
+  new URL("./fixtures/deployment-supply-census-evm/share-boundary-rows.json.gz", import.meta.url),
+);
 
 function censusLane(targets: Parameters<typeof observeDeploymentSupplyCensusEvmChain>[0]["targets"]) {
   return { chainId: ETHEREUM, targets, anchor: anchor(), scoringClockSec: CLOCK, chainRpcs: new Map() };
@@ -888,7 +895,7 @@ describe("recorded census generation", () => {
       chainRpcs,
     });
     const census = await observeDeploymentSupplyCensusEvm({
-      targets: rpcGeneration.targets as readonly DeploymentSupplyCensusReadTarget[],
+      targets: rpcGeneration.targets,
       scoringClockSec: rpcGeneration.clockSec,
       aggregateSupplyUsd: rpcGeneration.aggregateSupplyUsd,
       chainSupplyUsdByChainId: new Map(Object.entries(rpcGeneration.chainSupplyUsdByChainId)),

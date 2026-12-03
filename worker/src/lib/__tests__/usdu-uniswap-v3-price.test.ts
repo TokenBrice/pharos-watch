@@ -4,11 +4,17 @@ import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shar
 import type { LivePriceContext } from "../authoritative-price-sources/helpers";
 import { isPublicImpactCircuitKey } from "@shared/lib/public-health";
 import { fetchUsduUniswapV3Price, usduUniswapV3Provider } from "../authoritative-price-sources/usdu-uniswap-v3";
-import reviewedRuntime from "./fixtures/usdu-uniswap-v3-runtime.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { fetchUsdafUniswapV4Price, usdafUniswapV4Provider } from "../authoritative-price-sources/usdaf-uniswap-v4";
-import usdafReviewedRuntime from "./fixtures/usdaf-uniswap-v4-runtime.json";
 import { fetchPinnedEthereumRuntime } from "../authoritative-price-sources/pinned-ethereum-runtime";
+
+const reviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
+  new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),
+);
+const usdafReviewedRuntime = readGzipJsonFixture<{ code: string }[]>(
+  new URL("./fixtures/usdaf-uniswap-v4-runtime.json.gz", import.meta.url),
+);
 
 const { blockNumber, blockHeader, rpcBatch } = vi.hoisted(() => ({
   blockNumber: vi.fn(),

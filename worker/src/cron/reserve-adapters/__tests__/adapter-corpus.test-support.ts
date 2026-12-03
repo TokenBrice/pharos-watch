@@ -1,3 +1,4 @@
+import { readGzipJsonFixture, readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 /**
  * Happy-path corpus for the adapter replay gate.
  *
@@ -18,7 +19,6 @@ import { vi } from "vitest";
 import type { LiveReserveAdapterKey } from "@shared/types/live-reserves";
 import SOLOMON_CHANCERY_CAPTURE from "./fixtures/solomon-chancery-token-backing.json";
 import QCAD_BALANCES_CAPTURE from "./fixtures/qcad-balances-2026-10-07.json";
-import TETHER_TRANSPARENCY_CAPTURE from "./fixtures/tether-transparency.json";
 import { FOREST_ACCOUNTING_NETWORK, FOREST_MANAGER, SPARK_BALANCE_CALL, SPARK_INVENTORY_NETWORK, SPARK_SUSDS } from "./fixtures/identity-bound-reserve-readers";
 import { resolveAdapterCoin, runAdapter, type AdapterNetworkSpec, type AdapterRpcValue, type AdapterRun } from "./reserve-adapter.test-support";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
@@ -30,7 +30,17 @@ import { AXIS_TRANSPARENCY_API_URL } from "../axis-issuer-classes";
 import { MEGAUSD_CUSTODY_DISCOVERY_URL } from "../megausd-custody-onchain";
 import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import COINBASE_ONED_CAPTURE from "./fixtures/coinbase-oned-por.json";
-import ALCHEMIX_MYT_CAPTURE from "./fixtures/alchemix-myt-2026-12-02.json";
+import type { TetherTransparencyResponse } from "../tether-transparency";
+
+const TETHER_TRANSPARENCY_CAPTURE = readGzipJsonFixture<Required<TetherTransparencyResponse>>(new URL("./fixtures/tether-transparency.json.gz", import.meta.url));
+interface AlchemixMytCapture {
+  capturedAt: string;
+  chains: Record<string, {
+    block: { hash: string; number: number; timestamp: number };
+    calls: Record<string, string>;
+  }>;
+}
+const ALCHEMIX_MYT_CAPTURE = readGzipJsonFixture<AlchemixMytCapture>(new URL("./fixtures/alchemix-myt-2026-12-02.json.gz", import.meta.url));
 
 export interface AdapterCorpusDrift {
   /** What the upstream changed, in the words of the failure it must produce. */
@@ -144,7 +154,7 @@ export const CORPUS_BACKLOG = reasonsFromNames(
     : `No committed wire capture yet; the happy path and its failure modes are owned by ${name}.test.ts.`,
   {
     "money-llamma": "On-chain LLAMMA census; the adapter test mocks fetchOnchainMulticall3/fetchDefiLlamaPrices/pinnedBlockPlan directly and no wire capture is committed yet (owner: P4HedgecoreMoneySpusd).",
-    "hylo-solana": "The atomic Solana account census, separate price response and failure mutations are replayed by hylo-solana.test.ts using hylo-solana-account-census.json.",
+    "hylo-solana": "The atomic Solana account census, separate price response and failure mutations are replayed by hylo-solana.test.ts using hylo-solana-account-census.json.gz.",
     "icp-gldt": "On-chain ICP canister reads; the committed capture covers the swap canister's get_swap_configs candid reply only, and the balance/ledger-supply reads are owned by icp-gldt.test.ts (owner: P4GldtFinish).",
     "kerne-signed-por": "Pre-launch kUSD adapter; the signed payload is synthetic test data rather than a committed wire capture, so replay remains owned by kerne-signed-por.test.ts.",
     "leverup-lvusd": "Six captured Monad state responses at block 111423307 replay through the real RPC/price network boundary in leverup-lvusd.test.ts, including the severe designated-reserve deficit. A score-grade happy-path corpus capture is unavailable: the real book is undercollateralized and the historical market quote has no retained timestamp/confidence.",
@@ -498,7 +508,7 @@ const ALCHEMIX_MYT_SIUSD_STRATEGY = "0x688af26bb164fda2c9c87fcb9066e38ef28fc3ef"
 const SOLOMON_CHANCERY_ENDPOINT = "https://data.solomonlabs.io/api/solomon-protocol/token-backing";
 
 const FRNT_LEDGERLENS_CAPTURE = JSON.parse(
-  readFileSync(new URL("./fixtures/frnt-ledgerlens.txt", import.meta.url), "utf8")
+  readGzipTextFixture(new URL("./fixtures/frnt-ledgerlens.txt.gz", import.meta.url))
     .replace(/<!--[^]*?-->\s*/g, ""),
 );
 

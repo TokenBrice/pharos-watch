@@ -14,7 +14,7 @@ import {
   type DdrSafetyContextStatus,
   type DdrWindDownFingerprintContext,
 } from "../index";
-import lockedVerdictFixtureJson from "./fixtures/locked-verdict-replay.json";
+import { readGzipJsonFixture } from "../../__tests__/gzip-fixture.test-support";
 
 /**
  * The fixture's `lockTime` / `recordedDuration` blocks are read back from the
@@ -115,7 +115,9 @@ interface LockedDexContext {
   totalVolume24hUsd?: number | null;
 }
 
-const fixture = lockedVerdictFixtureJson as unknown as LockedVerdictFixture;
+const fixture = readGzipJsonFixture<LockedVerdictFixture>(
+  new URL("./fixtures/locked-verdict-replay.json.gz", import.meta.url),
+);
 
 const WIND_DOWN_ANNOUNCEMENTS: Readonly<Record<string, string>> = {
   "usdr-stablr": "2026-05-24",

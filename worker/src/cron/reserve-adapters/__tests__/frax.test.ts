@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { URL as NodeURL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { computeCollateralQualityFromReserves } from "@shared/lib/report-card-policy";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -24,10 +23,8 @@ function usdAssetRow(tokenSymbol: string, totalValueUsd: number) {
 }
 
 
-const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const FRAX_BALANCE_SHEET_FIXTURE = JSON.parse(
-  readFileSync(join(FIXTURES_DIR, "frax-balance-sheet.json"), "utf8"),
-) as FraxBalanceSheetResponse;
+import fraxBalanceSheetFixture from "./fixtures/frax-balance-sheet.json";
+const FRAX_BALANCE_SHEET_FIXTURE = fraxBalanceSheetFixture as unknown as FraxBalanceSheetResponse;
 
 describe("adaptFraxBalanceSheet", () => {
   it.each([
@@ -271,7 +268,7 @@ describe("adaptFraxBalanceSheet", () => {
   );
 
   it("retains saved positive dust and the source USDS ratio without display rounding", () => {
-    const payload = JSON.parse(readFileSync(join(FIXTURES_DIR, "frax-precision-2026-09-29.json"), "utf8")) as FraxBalanceSheetResponse;
+    const payload = readGzipJsonFixture<FraxBalanceSheetResponse>(new NodeURL("./fixtures/frax-precision-2026-09-29.json.gz", import.meta.url));
     const result = adaptFraxBalanceSheet(payload);
     for (const symbol of ["USDS", "USDC", "FPI", "AUSD"]) {
       const usd = payload.assets!.filter((asset) => asset.tokenSymbol === symbol && asset.category?.startsWith("asset:"))

@@ -30,10 +30,10 @@ import {
   shardCountForFileCount,
   takeTestShard,
 } from "../lib/pr-test-plan.mts";
-import { selectPrTestFiles } from "../lib/pr-test-selection.mts";
+import { collectGzipFixtureConsumers, selectPrTestFiles } from "../lib/pr-test-selection.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
 import { collectStagedFiles, parseChangedFileArgs } from "../lib/changed-files.mts";
-import { collectSourceFiles } from "../lib/source-files.mts";
+import { collectSourceFiles, collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import { assertFullGitHistory } from "../lib/git-history.mts";
 
 const CWD = "/repo";
@@ -645,6 +645,50 @@ describe("declared non-import-graph PR test ownership", () => {
     const plan = createPrTestPlan("frozen-base", selected);
     expect(plan.shards.flat().sort()).toEqual(selected);
     expect(new Set(plan.shards.flat()).size).toBe(selected.length);
+  });
+
+  it.each([
+    ["scripts/__tests__/fixtures/safety-score-map-census-2026-10-08.json.gz", [
+      "scripts/__tests__/build-safety-score-map-composition.test.ts",
+    ]],
+    ["shared/lib/depeg-resolver/__tests__/fixtures/duration-golden.json.gz", [
+      "shared/lib/depeg-resolver/__tests__/duration-golden.test.ts",
+    ]],
+    ["shared/lib/__tests__/fixtures/curve-expanded-post-a19.json.gz", [
+      "shared/lib/__tests__/dex-execution-contracts.test.ts",
+      "worker/src/lib/__tests__/curve-onchain.test.ts",
+    ]],
+    ["shared/lib/__tests__/fixtures/harbor-chains-2026-10-12.json.gz", [
+      "shared/lib/__tests__/harbor-scene-geometry.test.ts",
+      "shared/lib/__tests__/harbor-scene.test.ts",
+      "src/components/__tests__/harbor-hero.test.tsx",
+    ]],
+    ...["sui-clmm-checkpoints", "sui-clmm-inspections", "sui-clmm-shadow-inspections", "sui-grpc-responses"]
+      .map((name) => [
+        `worker/src/cron/dex-liquidity/__tests__/fixtures/${name}.json.gz`,
+        ["worker/src/cron/dex-liquidity/__tests__/sui-clmm.test.ts"],
+      ] as const),
+  ] as const)("selects the executable consumers of a fixture-only change to %s", (fixture, tests) => {
+    expect(selectPrTestFiles([], [], [fixture], new Map())).toEqual(expect.arrayContaining([...tests]));
+  });
+
+  it("selects consumers of a deleted bare-filename gzip fixture and resolves every tracked gzip fixture", () => {
+    const temp = mkdtempSync(join(tmpdir(), "gzip-fixture-delete-"));
+    try {
+      mkdirSync(join(temp, "scripts/__tests__"), { recursive: true });
+      writeFileSync(join(temp, "scripts/__tests__/cdp.test.ts"), 'const f = "deleted-fixture.json.gz";\n');
+      expect(collectGzipFixtureConsumers(["scripts/__tests__/fixtures/deleted-fixture.json.gz"], temp))
+        .toEqual(["scripts/__tests__/cdp.test.ts"]);
+    } finally {
+      rmSync(temp, { recursive: true, force: true });
+    }
+    const allGzip = collectSourceFilesUnderRoots(["functions", "scripts", "shared", "src", "worker"], process.cwd(), {
+      extensions: [".gz"],
+      excludedDirs: ["node_modules", ".next", "out", "coverage"],
+    });
+    expect(allGzip.length).toBeGreaterThan(0);
+    const unowned = allGzip.filter((fixture) => selectPrTestFiles([], [], [fixture], new Map()).length === 0);
+    expect(unowned).toEqual([]);
   });
 
   it("retains changed, mandatory, and import-derived owners alongside declarations without duplicates", () => {

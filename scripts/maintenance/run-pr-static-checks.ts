@@ -377,7 +377,7 @@ export function buildPrStaticCheckPlan(
     commands.push({ name: "check:dependency-audit" });
   }
   if (changedFiles.some((file) =>
-    (file.startsWith(RESERVE_FIXTURE_PREFIX) && /\.(html|json|txt)$/.test(file)) ||
+    (file.startsWith(RESERVE_FIXTURE_PREFIX) && /\.(html|json|txt)(\.gz)?$/.test(file)) ||
     file === "scripts/ci/check-html-fixture-age.ts" ||
     file === "scripts/maintenance/refresh-reserve-html-fixtures.ts"
   )) {

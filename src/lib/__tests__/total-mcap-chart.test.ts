@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { buildTotalMcapChartRows } from "@shared/lib/total-mcap-chart";
 import { MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/rate-series";
-import productionFixtureJson from "./fixtures/hero-cohort-history.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import octoberFixture from "@shared/test-utils/fixtures/hero-chart-oct10.json";
 import { StablecoinChartResponseSchema } from "@shared/types/supply";
 import { makeChainGapGuard } from "@shared/test-utils/stablecoin";
 
-// JSON imports widen literal unions such as `aggregateUniverse`; the fixture is production-shaped.
-const productionFixture = productionFixtureJson as unknown as {
+const productionFixture = readGzipJsonFixture<{
   chartPoints: Parameters<typeof buildTotalMcapChartRows>[0];
   histories: Parameters<typeof buildTotalMcapChartRows>[1];
   expected: ReturnType<typeof buildTotalMcapChartRows>;
-};
+}>(new URL("./fixtures/hero-cohort-history.json.gz", import.meta.url));
 
 describe("buildTotalMcapChartRows", () => {
   it("renders real October provider history and prelaunch cohorts without false gaps", () => {

@@ -1,7 +1,7 @@
-import { readFileSync } from "node:fs";
-import { gunzipSync } from "node:zlib";
 import { makeExecutionContext as makeCtx, readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { StablecoinDetailResponse } from "@shared/types/supply";
 import { type MockTableConfig, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
@@ -119,19 +119,20 @@ function makeDLDetailBody(overrides: Partial<{ tokens: unknown[]; price: number 
 }
 
 describe("scheduled detail refresh freshness", () => {
-  const capture = JSON.parse(gunzipSync(readFileSync(
-    `${process.cwd()}/src/hooks/__tests__/fixtures/stablecoin-freshness-production.json.gz`,
-  )).toString())["browser-detail"] as {
-    body: unknown;
-    headers: Record<string, string>;
-    capturedAtMs: number;
-    revalidatedHeaders: Record<string, string>;
-  };
+  const { detail, "browser-detail": capture } = readGzipJsonFixture<{
+    detail: { body: StablecoinDetailResponse & { currentSupplyObservedAt: number } };
+    "browser-detail": {
+      currentSupplyObservedAt: number;
+      headers: Record<string, string>;
+      capturedAtMs: number;
+      revalidatedHeaders: Record<string, string>;
+    };
+  }>(new URL("../../../../src/hooks/__tests__/fixtures/stablecoin-freshness-production.json.gz", import.meta.url));
 
   it("reclassifies the exact production browser response without changing its body or producer clock", async () => {
     const clock = vi.spyOn(Date, "now").mockReturnValue(capture.capturedAtMs);
     try {
-      const body = JSON.stringify(capture.body);
+      const body = JSON.stringify({ ...detail.body, currentSupplyObservedAt: capture.currentSupplyObservedAt });
       const served = createStaleCacheHitResponse(body, Number(capture.headers["x-data-age"]), Number(capture.headers["x-data-updated-at"]));
       expect(Object.fromEntries(served.headers)).toEqual(capture.revalidatedHeaders);
       expect(await served.text()).toBe(body);

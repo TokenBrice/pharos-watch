@@ -1,3 +1,4 @@
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, URL } from "node:url";
@@ -25,8 +26,8 @@ import { adaptQuantozTransparency } from "../quantoz-transparency";
 import { adaptSgForgeCoinvertible } from "../sgforge-coinvertible";
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const SAMPLE_HTML = readFileSync(join(FIXTURES_DIR, "re-metrics-series.html"), "utf8");
-const CURRENT_HTML = readFileSync(join(FIXTURES_DIR, "re-metrics-2026-09-30.html"), "utf8");
+const SAMPLE_HTML = readGzipTextFixture(new URL("./fixtures/re-metrics-series.html.gz", import.meta.url));
+const CURRENT_HTML = readGzipTextFixture(new URL("./fixtures/re-metrics-2026-09-30.html.gz", import.meta.url));
 
 function mutateFixtureField<T>(key: string, mutate: (value: T) => void): string {
   const anchor = `\\"${key}\\":`;
@@ -373,7 +374,7 @@ it.each(["2025-01-01", "2099-01-01", undefined])("does not lend chain freshness 
   else expect(result.metadata?.sourceTimestamp).not.toBe(Date.parse("2026-09-12") / 1000);
 });
 
-const CIRCLE_HTML = readFileSync(join(FIXTURES_DIR, "circle-usdc.html"), "utf8");
+const CIRCLE_HTML = readGzipTextFixture(new URL("./fixtures/circle-usdc.html.gz", import.meta.url));
 
 const AMBIGUOUS_NEAR_PERCENT_HTML = `
 <span data-coin="usdc" data-point="100.8" id="usdc-in-circulation"></span>
@@ -909,7 +910,7 @@ describe("fetchQuantozTransparencyReserves", () => {
   });
 });
 
-const SGFORGE_SAMPLE_HTML = readFileSync(join(FIXTURES_DIR, "sgforge-coinvertible-eur.html"), "utf8");
+const SGFORGE_SAMPLE_HTML = readGzipTextFixture(new URL("./fixtures/sgforge-coinvertible-eur.html.gz", import.meta.url));
 const MAY_7_2026_NOON_UTC = Date.UTC(2026, 4, 7, 12) / 1000;
 const CURRENT_LAST_UPDATE_RE = /Last update \d{1,2}\/\d{2}\/\d{2,4}/g;
 

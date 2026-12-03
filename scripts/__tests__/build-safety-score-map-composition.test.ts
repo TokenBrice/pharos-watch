@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import census from "./fixtures/safety-score-map-census-2026-10-08.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { validateAnnotationScene } from "../lib/map-annotations";
 import {
   annotationSceneForBands,
@@ -14,6 +14,11 @@ import {
   R_MIN_A,
   SafetyMapCapacityError,
 } from "../maintenance/build-safety-score-map";
+
+type MapCoin = Parameters<typeof fitLayout>[0][number];
+const { coins: captured } = readGzipJsonFixture<{ coins: MapCoin[] }>(
+  new URL("./fixtures/safety-score-map-census-2026-10-08.json.gz", import.meta.url),
+);
 
 function orbit(
   tier: string,
@@ -74,12 +79,12 @@ describe("fixed publication annotations", () => {
       { id: "supply-mass-rail", classId: "chart-key", bounds: { x: 48, y: 790, w: 300, h: 94 } },
       { id: "footer-encoding", classId: "footer", bounds: { x: 1252, y: 790, w: 300, h: 94 } },
     ]);
-    const { bands } = fitLayout(census.coins as Parameters<typeof fitLayout>[0]);
+    const { bands } = fitLayout(captured);
     expect(validateAnnotationScene(annotationSceneForBands(bands, annotations))).toEqual([]);
   });
 
   it("rejects panel collisions, escaped orbits and forbidden reserved regions", () => {
-    const { bands } = fitLayout(census.coins as Parameters<typeof fitLayout>[0]);
+    const { bands } = fitLayout(captured);
     const scene = annotationSceneForBands(bands, publicationAnnotationRequests());
     const panel = scene.annotations![0];
     const codes = (overrides: Partial<typeof scene>) => validateAnnotationScene({ ...scene, ...overrides }).map((item) => item.code);
@@ -91,9 +96,6 @@ describe("fixed publication annotations", () => {
     expect(codes({ reservedRegions: scene.reservedRegions!.map((region) => ({ ...region, allowedClassIds: [] })) })).toContain("label-reserved");
   });
 });
-
-type MapCoin = Parameters<typeof fitLayout>[0][number];
-const captured = census.coins as MapCoin[];
 
 function assertCompleteLayout(coins: readonly MapCoin[]) {
   const layout = fitLayout(coins);

@@ -12,9 +12,14 @@ import {
   isDexCensusAttemptComplete,
   type DexCensusAttemptResult,
 } from "../dex-deployment-coverage";
-import { CURVE_R3_METAPOOL_POLICIES, CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY, CURVE_NXUSD_METAPOOL_POLICY } from "../curve-composite-policies";
-import { CURVE_POOL_CONFIGS } from "../curve-pool-configs";
-import curveExpandedPostA19 from "./fixtures/curve-expanded-post-a19.json";
+import { CURVE_R3_METAPOOL_POLICIES, CURVE_DOLA_SUSDE_RATE_BEARING_POLICY, CURVE_USD1_METAPOOL_POLICY, CURVE_NXUSD_METAPOOL_POLICY, type CurveCompositePoolPolicy } from "../curve-composite-policies";
+import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "../curve-pool-configs";
+import { readGzipJsonFixture } from "./gzip-fixture.test-support";
+
+const curveExpandedPostA19 = readGzipJsonFixture<{
+  routes: Omit<CurvePoolConfig, "terminalQuoteAsset">[];
+  policies: CurveCompositePoolPolicy[];
+}>(new URL("./fixtures/curve-expanded-post-a19.json.gz", import.meta.url));
 
 describe("Curve authored configuration equivalence", () => {
   it("preserves every expanded post-A19 route and policy, including own optional keys and order", () => {

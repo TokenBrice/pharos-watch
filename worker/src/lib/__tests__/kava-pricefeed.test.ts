@@ -13,7 +13,7 @@ import {
   susdSolayerNavProvider,
 } from "../authoritative-price-sources/susd-solayer";
 import type { LivePriceContext } from "../authoritative-price-sources/helpers";
-import accountFixture from "./fixtures/usdv-jupiter-accounts.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import quoteFixture from "./fixtures/usdv-jupiter-quotes.json";
 import { fetchUsdvJupiterPrice, validateUsdvPoolState } from "../authoritative-price-sources/usdv-jupiter";
 
@@ -581,6 +581,9 @@ describe("Solayer sUSD Token-2022 NAV", () => {
 });
 
 describe("reviewed USDv direct Jupiter route", () => {
+  const accountFixture = readGzipJsonFixture<{
+    result: { context: { slot: number }; value: { data: [string, string]; executable: boolean; owner: string }[] };
+  }>(new URL("./fixtures/usdv-jupiter-accounts.json.gz", import.meta.url));
   const NOW = 1790102400;
   const context = () => ({ lastRejectionReason: null as string | null, assetsById: new Map([["usdc-circle", { id: "usdc-circle", price: 1, priceSource: "coingecko", priceConfidence: "single-source", priceObservedAt: NOW - 20, priceObservedAtMode: "upstream" } as PeggedAsset]]) });
   function state() { return structuredClone(accountFixture.result); }
@@ -614,7 +617,7 @@ describe("reviewed USDv direct Jupiter route", () => {
   afterEach(() => { vi.useRealTimers(); vi.resetAllMocks(); });
 
   it("validates independently captured pool and active bin state", () => {
-    expect(validateUsdvPoolState(state() as never)).toMatchObject({ activeOutput: 76318595787n });
+    expect(validateUsdvPoolState(state())).toMatchObject({ activeOutput: 76318595787n });
   });
   it("admits a fresh exact sell quote with oldest dependency provenance", async () => {
     expect(await fetchUsdvJupiterPrice(context())).toEqual({ price: .998882, source: "jupiter-exact", confidence: "fallback", observedAt: NOW - 30, observedAtMode: "upstream" });

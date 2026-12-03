@@ -48,8 +48,8 @@ import {
   normalizeSafetyScoreV9CompilerInput,
 } from "../safety-score-v9/native-input";
 import { buildSafetyScoreV9ReplayArtifact } from "../../../scripts/replay-safety-score-v9";
-import recordedGeneration from "./fixtures/deployment-supply-census-admission/recorded-rpc-generation.json";
-import shareBoundaryRows from "./fixtures/deployment-supply-census-admission/share-boundary-rows.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { CensusShareBoundaryRows, RecordedCensusGeneration } from "./safety-score-v9-supply-observation.test-support";
 import { evaluateV9FactSet } from "@shared/lib/safety-score-v9/evaluate-set";
 import { computeV9FactSetDigest } from "@shared/lib/safety-score-v9/facts";
 import { compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
@@ -466,15 +466,21 @@ describe("deployment supply census admission", () => {
 /**
  * SA-6 end-to-end proof of v10.38 census admission through SA-3's consumer.
  *
- * Fixtures are copies of p-census SA-2a's recorded RPC generation
- * (`recorded-rpc-generation.json`, verbatim request bodies plus the rows the
+ * Fixtures come from p-census SA-2a's recorded RPC generation
+ * (`rpc-generation.json.gz`, verbatim request bodies plus the rows the
  * reader produced at a pinned header) and its deterministic 1% boundary
- * generation (`share-boundary-rows.json`, exact integer reads). The tests build
+ * generation (`share-boundary-rows.json.gz`, exact integer reads). The tests build
  * the C4 packet the way SA-5 does — rows plus row-derived conservation — and
  * never import a p-census module.
  */
 
 const SUPPLY_POLICY = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+const recordedGeneration = readGzipJsonFixture<RecordedCensusGeneration>(
+  new URL("./fixtures/deployment-supply-census-evm/rpc-generation.json.gz", import.meta.url),
+);
+const shareBoundaryRows = readGzipJsonFixture<CensusShareBoundaryRows>(
+  new URL("./fixtures/deployment-supply-census-evm/share-boundary-rows.json.gz", import.meta.url),
+);
 const RECORDED_CLOCK_SEC = recordedGeneration.clockSec;
 const BOUNDARY_CLOCK_SEC = shareBoundaryRows.policy.documentationImmaterialSharePct === 1
   ? shareBoundaryRows.documents.pin.blockTimeSec + 60
@@ -652,9 +658,9 @@ function documentationFacts(facts: V9EconomicControlAssetFacts, gap: V9FactGapV3
   };
 }
 
-const recordedRows = recordedGeneration.census.rows as unknown as V9DeploymentSupplyCensusRow[];
-const boundaryDocumentsRow = shareBoundaryRows.documents as unknown as V9DeploymentSupplyCensusRow;
-const boundaryRequiredRow = shareBoundaryRows.required as unknown as V9DeploymentSupplyCensusRow;
+const recordedRows = recordedGeneration.census.rows;
+const boundaryDocumentsRow = shareBoundaryRows.documents;
+const boundaryRequiredRow = shareBoundaryRows.required;
 const recordedPacket = packetFromRows(recordedRows, {
   aggregateSupplyUsd: recordedGeneration.aggregateSupplyUsd,
   observedAtSec: RECORDED_CLOCK_SEC,

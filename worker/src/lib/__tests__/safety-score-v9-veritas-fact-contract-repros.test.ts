@@ -8,7 +8,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { V9FactStatusV2 } from "@shared/types/safety-score-v9-facts";
 import type { ReserveSlice } from "@shared/types/reserves";
 import { describe, expect, it } from "vitest";
-import miniCapture from "./fixtures/safety-score-v9-rateable-mini-capture.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   normalizeFixedInput,
   type ReportCardsFixedInput,
@@ -44,7 +44,6 @@ import { parseReserveCompositionRow } from "../live-reserves/store-row-decoding"
 import { rebuildFixed } from "./safety-score-v9-fact-set.test-support";
 import { dependencyReserveSlices } from "../safety-score-v9/extension-reserves";
 import { deriveEffectiveDependencySet } from "@shared/lib/dependency-derivation";
-import septemberUsdy from "./fixtures/safety-score-v9-usdy-september-reserves.json";
 import dusdCoin from "@shared/data/stablecoins/coins/dusd-alto.json";
 import dusdReserveEnvelope from "@shared/data/stablecoins/domains/reserves/dusd-alto.json";
 import type { PipelineGapByAssetId } from "@shared/lib/report-cards-fixed-input-identity";
@@ -56,6 +55,13 @@ import type { RedemptionReserveQuarantineReason } from "../accepted-reserve-gene
 import {
   captureRedemptionReserveQuarantine, resolveRedemptionReserveQuarantineCause,
 } from "../safety-score-v9/redemption-reserve-quarantine";
+
+const miniCapture = readGzipJsonFixture<{ draft: ReportCardsFixedInputDraft }>(
+  new URL("./fixtures/safety-score-v9-rateable-mini-capture.json.gz", import.meta.url),
+);
+const septemberUsdy = readGzipJsonFixture<V9ExtensionRegistryMeta>(
+  new URL("./fixtures/safety-score-v9-usdy-september-reserves.json.gz", import.meta.url),
+);
 
 /**
  * VERITAS fact-contract repros (VER-006/007/008/009/011/012 plus the VERITAS-II
@@ -390,7 +396,7 @@ describe("VERITAS finding VER-009: oracle reasons can escape their archetype all
 // This is a work-queue binding defect; Access does not enter the score pillars.
 describe("VERITAS finding VER-012: access gaps violate their reason owner contract", () => {
   it("keeps every ordinary access gap bound to a reason with the same owner", () => {
-    const fixedInput = createReportCardsFixedInput(miniCapture.draft as unknown as ReportCardsFixedInputDraft);
+    const fixedInput = createReportCardsFixedInput(miniCapture.draft);
     const metaById = new Map<string, V9ExtensionRegistryMeta>(
       fixedInput.activeAssetIds.map((assetId) => [assetId, { id: assetId, mechanismArchetype: "fiat-cash" }]),
     );
@@ -675,7 +681,7 @@ describe("classification-qualified reserve reviews", () => {
   });
 
   it("admits the frozen September USDY LLC holdings without attributing the excluded BVI/timing tail", () => {
-    const meta = { ...septemberUsdy, id: "alpha" } as unknown as V9ExtensionRegistryMeta;
+    const meta = { ...septemberUsdy, id: "alpha" };
     const usdyClockSec = Date.UTC(2026, 9, 2) / 1_000;
     const asset = compiledFixture(meta, [], usdyClockSec, true);
     const tail = 5.9490355116630695 / 100;

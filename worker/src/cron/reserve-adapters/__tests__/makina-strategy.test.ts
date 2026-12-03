@@ -1,6 +1,7 @@
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { describe, expect, it } from "vitest";
 import { expectWarningEffect, runAdapter, type AdapterRpcValue } from "./reserve-adapter.test-support";
 import {
@@ -26,7 +27,7 @@ const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const STRATEGY_FIXTURE = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-strategy.json"), "utf8"));
 const ALLOCATIONS_FIXTURE = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-allocations.json"), "utf8"));
 const OCTOBER_STRATEGY = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-strategy-oct7-2026.json"), "utf8"));
-const OCTOBER_ALLOCATIONS = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-allocations-oct7-2026.json"), "utf8"));
+const OCTOBER_ALLOCATIONS = readGzipJsonFixture<unknown>(new URL("./fixtures/makina-allocations-oct7-2026.json.gz", import.meta.url));
 
 const PARAMS = {
   allocationsUrl: "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations",
@@ -323,7 +324,7 @@ describe("makina-strategy adapter", () => {
 
   it("reconciles the captured API disagreement against same-run Machine accounting", () => {
     const strategy = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-strategy-post-redeem.json"), "utf8"));
-    const allocations = JSON.parse(readFileSync(join(FIXTURES_DIR, "makina-allocations-post-redeem.json"), "utf8"));
+    const allocations = readGzipJsonFixture<unknown>(new URL("./fixtures/makina-allocations-post-redeem.json.gz", import.meta.url));
     const result = adaptMakinaStrategyReserves(strategy, allocations, PARAMS, {
       ...REDEMPTION_STATE,
       machineAccounting: { aumUsd: 1895417.733106, accountedAt: 1791278999, blockNumber: 26134765, blockTimestamp: 1791306971 },
@@ -625,7 +626,7 @@ function capturedPostRedeemNetwork(rpc: Record<string, AdapterRpcValue> = {}) {
     networkSpec.json!["https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721"] =
       JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures/makina-strategy-post-redeem.json"), "utf8"));
     networkSpec.json!["https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721/allocations"] =
-      JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures/makina-allocations-post-redeem.json"), "utf8"));
+      readGzipJsonFixture<unknown>(new URL("./fixtures/makina-allocations-post-redeem.json.gz", import.meta.url));
     networkSpec.block = { number: 26134765, timestamp: 1791306971 };
     return networkSpec;
 }

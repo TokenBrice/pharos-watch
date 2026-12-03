@@ -36,8 +36,7 @@ import zarscCoin from "@shared/data/stablecoins/coins/zarsc-supercoin.json";
 import zarscReserves from "@shared/data/stablecoins/domains/reserves/zarsc-supercoin.json";
 import usdtCoin from "@shared/data/stablecoins/coins/usdt-tether.json";
 import usdtReserveEnvelope from "@shared/data/stablecoins/domains/reserves/usdt-tether.json";
-// Frozen c6f5e2f36 admission inputs, not a claim about the current USDY book.
-import septemberUsdy from "./fixtures/safety-score-v9-usdy-september-reserves.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import xagmCoin from "@shared/data/stablecoins/coins/xagm-matrixdock.json";
 import xagmReserveEnvelope from "@shared/data/stablecoins/domains/reserves/xagm-matrixdock.json";
 import mxneCoin from "@shared/data/stablecoins/coins/mxne-real-mxn.json";
@@ -49,6 +48,10 @@ import yldsReserveEnvelope from "@shared/data/stablecoins/domains/reserves/ylds-
 
 const CLOCK_SEC = Date.UTC(2026, 6, 14) / 1_000;
 const DEPENDENCY_CLOCK_SEC = Date.UTC(2026, 7, 20) / 1_000;
+// Frozen c6f5e2f36 admission inputs.
+const septemberUsdy = readGzipJsonFixture<V9ExtensionRegistryMeta>(
+  new URL("./fixtures/safety-score-v9-usdy-september-reserves.json.gz", import.meta.url),
+);
 
 function draftOf(base: ReturnType<typeof makeV9TwoAssetFixedInput>) {
   const {
@@ -298,7 +301,7 @@ describe("v10.01 named reserve reports", () => {
   });
 
   it("admits the frozen September USDY fixture through its explicit Ankura signer without promoting partial assurance or the BVI tail", () => {
-    const meta = structuredClone(septemberUsdy) as unknown as V9ExtensionRegistryMeta;
+    const meta = structuredClone(septemberUsdy);
     const clockSec = Date.parse(`${meta.proofOfReserves!.latestReport!.periodEnd}T00:00:00Z`) / 1000 + 94 * 86400;
     const admission = buildSafetyScoreV9ReviewedAuditedFallbackReserveRows(meta, clockSec);
     expect(admission).toMatchObject({ evidenceClass: "static-validated", provenance: "audited-fallback" });

@@ -17,7 +17,8 @@ import {
   type DeploymentSupplyCensusRegistryMeta,
 } from "../safety-score-v9/deployment-supply-census";
 import type { DeploymentSupplyCensusNonEvmDependencies } from "../safety-score-v9/deployment-supply-census-nonevm";
-import rpcGeneration from "./fixtures/deployment-supply-census-evm/rpc-generation.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import type { RecordedCensusGeneration } from "./safety-score-v9-supply-observation.test-support";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import {
@@ -41,6 +42,10 @@ import type {
   DeploymentSupplyCensusReadTarget,
 } from "../safety-score-v9/deployment-supply-census-evm";
 import { runDeploymentSupplyCensusShadow } from "../../cron/sync-v9-supply-attribution";
+
+const rpcGeneration = readGzipJsonFixture<RecordedCensusGeneration>(
+  new URL("./fixtures/deployment-supply-census-evm/rpc-generation.json.gz", import.meta.url),
+);
 
 const CLOCK = 1_793_300_238;
 const PRICE_OBSERVED_AT = 1_793_300_178;

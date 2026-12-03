@@ -1,3 +1,4 @@
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 /**
  * Shared makina-strategy wire fixtures for fetch-level tests.
  *
@@ -11,7 +12,7 @@
  */
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import type { AdapterNetworkSpec, AdapterRpcValue } from "./reserve-adapter.test-support";
 import { EIP1967_BEACON_SLOT } from "../onchain-identity";
 
@@ -30,10 +31,7 @@ export const MAKINA_ALLOCATIONS_FIXTURE = JSON.parse(
 // public Ethereum RPC. Its keccak256 is the adapter's reviewed
 // implementation-code pin, so serving the real bytes exercises the real
 // identity check.
-export const MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE = readFileSync(
-  join(FIXTURES_DIR, "makina-async-redeemer-runtime-code.txt"),
-  "utf8",
-).trim();
+export const MAKINA_REVIEWED_IMPLEMENTATION_RUNTIME_CODE = readGzipTextFixture(new URL("./fixtures/makina-async-redeemer-runtime-code.txt.gz", import.meta.url)).trim();
 
 export const MAKINA_STRATEGY_URL =
   "https://api.makina.finance/v1/strategies/0x6b006870C83b1Cd49E766Ac9209f8d68763Df721";

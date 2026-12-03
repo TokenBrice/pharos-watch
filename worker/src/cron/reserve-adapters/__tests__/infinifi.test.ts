@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, expect, it, vi } from "vitest";
 import { encodeUint256, PAUSED_SELECTOR } from "../../../lib/evm-selectors";
 import {
@@ -241,7 +240,7 @@ function protocolBufferResponse() {
 
 describe("adaptInfiniFi", () => {
   it("retains both tiny saved PYUSD farms and a sub-six-decimal positive farm", () => {
-    const payload = JSON.parse(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "infinifi-precision-2026-09-29.json"), "utf8")) as InfiniFiProtocolData;
+    const payload = readGzipJsonFixture<InfiniFiProtocolData>(new URL("./fixtures/infinifi-precision-2026-09-29.json.gz", import.meta.url));
     const result = adaptInfiniFi(payload);
     for (const name of ["morpho-v2-sentora-pyusd", "morpho-v2-sentora-prime"]) {
       const farm = payload.data.farms.find((row) => row.name === name)!;

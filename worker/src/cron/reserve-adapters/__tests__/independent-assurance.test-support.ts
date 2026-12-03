@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import type { IndependentAssuranceProduct } from "@shared/lib/independent-assurance";
 import { getIndependentAssuranceManifest } from "@shared/lib/independent-assurance";
 import type { LiveReserveAdapterKey } from "@shared/types/live-reserves";
@@ -11,7 +12,8 @@ import { installAdapterNetwork, runAdapter, type AdapterHttpResponse } from "./r
 export const PDF_BYTES = new TextEncoder().encode("%PDF-1.7\nfixture\n");
 
 export function indexFixture(name: string): string {
-  return readFileSync(resolve(import.meta.dirname, "fixtures", name), "utf8");
+  const path = resolve(import.meta.dirname, "fixtures", name);
+  return name.endsWith(".gz") ? readGzipTextFixture(path) : readFileSync(path, "utf8");
 }
 
 interface AssuranceFetchOptions {

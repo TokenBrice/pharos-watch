@@ -1,8 +1,12 @@
+import { URL as NodeURL } from "node:url";
 import type { HarborSceneInput } from "../harbor-scene";
-import live from "./fixtures/harbor-chains-2026-10-12.json";
+import { readGzipJsonFixture } from "./gzip-fixture.test-support";
 
+// The Node URL alias keeps Vitest's jsdom asset transform from rewriting the file URL.
 /** Live `/api/chains` payload of 2026-10-12, trimmed to the fields the harbor reads. */
-export const HARBOR_LIVE = live as unknown as HarborSceneInput;
+export const HARBOR_LIVE = readGzipJsonFixture<HarborSceneInput>(
+  new NodeURL("./fixtures/harbor-chains-2026-10-12.json.gz", import.meta.url),
+);
 
 /** The same world with every supply figure multiplied (growth fixtures). */
 export function scaleHarborInput(input: HarborSceneInput, factor: number): HarborSceneInput {

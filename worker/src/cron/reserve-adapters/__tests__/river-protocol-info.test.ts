@@ -1,3 +1,4 @@
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { adaptRiverProtocolInfo } from "../river-protocol-info";
 import { validateAdapterOutput } from "../validate";
@@ -18,13 +19,14 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { BTCFI_HANDLER_ROWS, BTCFI_MARKET_ROWS } from "./reserve-adapter-payloads.test-support";
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 import { adaptAxisIssuerClasses } from "../axis-issuer-classes";
 import { adaptAvantReserves, type AvantPayload } from "../avant-reserves-api";
-import capture from "./fixtures/avant-metrics-2026-09-30.json";
 import { adaptFalconTransparency, type FalconTransparencyResponse } from "../falcon";
 import { resolveRedemptionCapacity } from "../../../lib/redemption-backstop/capacity";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
+
+const capture = readGzipJsonFixture<{ payload: AvantPayload }>(new URL("./fixtures/avant-metrics-2026-09-30.json.gz", import.meta.url));
 
 // The real catalog endpoint for satusd-river.
 const RIVER_ENDPOINT = "https://api.riverai.inc/protocol-info";
@@ -1033,9 +1035,7 @@ const FIXTURE_TIMESTAMP = 1773316982;
 
 /** Wire capture of the transparency API: 140 assets, 96 of them unmapped
  *  altcoin dust worth 0.90% of reserves at the 2026-09-10 snapshot. */
-const LIVE_CAPTURE = JSON.parse(
-  readFileSync(join(dirname(fileURLToPath(import.meta.url)), "fixtures", "falcon-transparency.json"), "utf8"),
-) as FalconTransparencyResponse;
+const LIVE_CAPTURE = readGzipJsonFixture<FalconTransparencyResponse>(new URL("./fixtures/falcon-transparency.json.gz", import.meta.url));
 
 describe("adaptFalconTransparency", () => {
   it("publishes the seven-day buffer only as delayed capacity", async () => {

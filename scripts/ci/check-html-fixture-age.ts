@@ -19,7 +19,7 @@
  * capture metadata still has to be parsable and non-future.
  */
 
-import { readFileSync, readdirSync } from "node:fs";
+import { readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { reportViolations } from "../lib/report-violations.mts";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
@@ -27,6 +27,8 @@ import {
   HTML_FIXTURE_REFRESH_TARGETS,
   type HtmlFixtureCapture,
   type HtmlFixtureRefreshTarget,
+  logicalFixtureName,
+  readFixtureHeader,
   readHtmlFixtureCaptures,
 } from "../maintenance/refresh-reserve-html-fixtures.ts";
 
@@ -42,7 +44,6 @@ const CANONICAL_CAPTURE_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/;
 // The same `<!-- captured-at -->` header the refresh tooling writes into HTML
 // captures; JSON and txt fixtures may carry it only if their loader strips it.
 const CAPTURED_AT_HEADER_RE = /<!--\s*captured-at:\s*([^>]*?)\s*-->/;
-const HEADER_PREFIX_BYTES = 4096;
 
 /**
  * JSON and txt fixtures are parsed by `JSON.parse`/`readFileSync` directly in
@@ -93,8 +94,6 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
     "captured 2026-10-06T17:16:50Z from the Makina DUSD allocation API; frozen post-redeem reconciliation regression JSON cannot carry an HTML-comment capture header",
   "falcon-transparency.json":
     "captured 2026-09-10 (payload snapshot_date 2026-09-10T12:03:02Z, refetched byte-identical 2026-09-11); JSON cannot carry an HTML-comment capture header",
-  "fdusd-reserve-report.txt": "signed-report text extract; no capture header was recorded",
-  "fdusd-isae3000-july-glyph-fragmented.txt": "signed-report text extract; no capture header was recorded",
   "makina-async-redeemer-runtime-code.txt":
     "deployed EVM runtime bytecode pinned by keccak hash (immutable); no capture header was recorded",
   "icp-gldt-get-swap-configs.json":
@@ -118,20 +117,20 @@ const NON_HTML_FIXTURE_EXEMPTIONS: Readonly<Record<string, string>> = {
 };
 
 /**
- * Reads capture metadata for every `.json` and `.txt` fixture in `dir`, mapping
+ * Reads capture metadata for plain and gzip JSON and text fixtures, mapping
  * each onto the same `HtmlFixtureCapture` contract the age gate already checks.
  * A stamped fixture is gated normally; an unstamped fixture that is not
  * exempted reads as a missing header and fails the gate.
  */
 export function readNonHtmlFixtureCaptures(dir: string): HtmlFixtureCapture[] {
   return readdirSync(dir)
-    .filter((name) => name.endsWith(".json") || name.endsWith(".txt"))
+    .filter((name) => /\.(json|txt)$/.test(logicalFixtureName(name)))
     .sort()
     .map((fixture) => {
       const path = join(dir, fixture);
-      const header = readFileSync(path, "utf8").slice(0, HEADER_PREFIX_BYTES);
+      const header = readFixtureHeader(path, "chars");
       const capturedAt = header.match(CAPTURED_AT_HEADER_RE)?.[1] ?? null;
-      const exemptReason = NON_HTML_FIXTURE_EXEMPTIONS[fixture] ?? null;
+      const exemptReason = NON_HTML_FIXTURE_EXEMPTIONS[logicalFixtureName(fixture)] ?? null;
       return {
         fixture,
         path,
@@ -257,9 +256,17 @@ function inspectRefreshTargets(
   targets: readonly HtmlFixtureRefreshTarget[],
   captures: readonly HtmlFixtureCapture[],
 ): string[] {
-  const byFixture = new Map(captures.map((capture) => [capture.fixture, capture]));
+  const names = new Set<string>();
+  const duplicates: string[] = [];
+  for (const { fixture } of captures) {
+    const name = logicalFixtureName(fixture);
+    if (names.has(name)) duplicates.push(`${name}: duplicate logical fixture name`);
+    names.add(name);
+  }
+  if (duplicates.length > 0) return duplicates;
+  const byFixture = new Map(captures.map((capture) => [logicalFixtureName(capture.fixture), capture]));
   return targets.flatMap((target) => {
-    const capture = byFixture.get(target.fixture);
+    const capture = byFixture.get(logicalFixtureName(target.fixture));
     if (capture === undefined) {
       return [`${target.fixture}: listed for refresh but missing from the fixtures directory`];
     }

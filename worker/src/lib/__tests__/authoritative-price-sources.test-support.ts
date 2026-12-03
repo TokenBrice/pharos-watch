@@ -5,8 +5,14 @@ import { expect, vi } from "vitest";
 import { mockRegistry } from "../../test-helpers/cron";
 import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { LivePriceContext } from "../authoritative-price-sources/helpers";
-import deuroRawCode from "./fixtures/deuro-bridge-code.json";
-import usduRuntime from "./fixtures/usdu-uniswap-v3-runtime.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+
+const deuroRawCode = readGzipJsonFixture<{
+  bridge: string; token: string; eursBridge: string; eurs: string; eursDelegate: string;
+}>(new URL("./fixtures/deuro-bridge-code.json.gz", import.meta.url));
+const usduRuntime = readGzipJsonFixture<{ label: string; code: string }[]>(
+  new URL("./fixtures/usdu-uniswap-v3-runtime.json.gz", import.meta.url),
+);
 
 export const fetchEvmCallHexAtBlockMock = vi.fn();
 export const fetchEvmRpcBatchMock = vi.fn();

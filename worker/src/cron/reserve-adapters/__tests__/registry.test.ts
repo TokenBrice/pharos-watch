@@ -14,9 +14,6 @@ import {
   strictBoolDecoder,
   strictUint256Decoder,
 } from "../abi-decode";
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import {
   CANONICAL_RESERVE_ASSET_RISK_BY_SYMBOL,
   getCanonicalReserveAssetRisk,
@@ -315,10 +312,8 @@ const EXPECTED_DIRECT_ASSET_RISK = {
 
 type CanonicalDirectAsset = keyof typeof EXPECTED_DIRECT_ASSET_RISK;
 
-const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
-const FRAX_BALANCE_SHEET_FIXTURE = JSON.parse(
-  readFileSync(join(FIXTURES_DIR, "frax-balance-sheet.json"), "utf8"),
-) as FraxBalanceSheetResponse;
+import fraxBalanceSheetFixture from "./fixtures/frax-balance-sheet.json";
+const FRAX_BALANCE_SHEET_FIXTURE = fraxBalanceSheetFixture as unknown as FraxBalanceSheetResponse;
 
 /**
  * Slice label -> direct asset the label reports. Adapters label a reserve row

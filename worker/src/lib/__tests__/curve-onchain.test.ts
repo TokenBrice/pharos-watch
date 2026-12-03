@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { CURVE_POOL_CONFIGS, type CurvePoolConfig } from "@shared/lib/curve-pool-configs";
 import { fetchCurveOnchainPrices, fetchCurveOracleEma } from "../curve-onchain";
 import { configuredPrimaryUpstreamKeys } from "../../cron/dex-liquidity/price-lineage";
-import curveExpandedPostA19 from "@shared/lib/__tests__/fixtures/curve-expanded-post-a19.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   fetchEvmBlockNumber,
   fetchEvmBlockTimestamp,
@@ -10,6 +10,10 @@ import {
   fetchEvmRpcBatch,
   fetchEvmUint256AtBlock,
 } from "../evm-rpc";
+
+const curveExpandedPostA19 = readGzipJsonFixture<{ routes: Omit<CurvePoolConfig, "terminalQuoteAsset">[] }>(
+  new URL("../../../../shared/lib/__tests__/fixtures/curve-expanded-post-a19.json.gz", import.meta.url),
+);
 
 vi.mock("../evm-rpc", () => ({
   fetchEvmBlockNumber: vi.fn(),
@@ -54,7 +58,7 @@ describe("fetchCurveOnchainPrices", () => {
   });
 
   it("preserves all post-A19 RPC calldata, pinned blocks and route clocks", async () => {
-    const baselineRoutes: CurvePoolConfig[] = (curveExpandedPostA19.routes as Omit<CurvePoolConfig, "terminalQuoteAsset">[])
+    const baselineRoutes: CurvePoolConfig[] = curveExpandedPostA19.routes
       .map((route) => ({ ...route, terminalQuoteAsset: "USDC" }));
     const baselineByPool = new Map(baselineRoutes.map((r) => [`${r.poolAddress}:${r.outputIndex}`, r]));
     mockEvmCall.mockImplementation(async (_chain, address, calldata) => {

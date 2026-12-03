@@ -1,3 +1,5 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { describe, expect, it, vi, afterEach } from "vitest";
 import { encodeFunctionData, encodeFunctionResult, keccak256, toBytes, toHex, type EncodeFunctionResultParameters } from "viem/utils";
 import type { Abi } from "abitype";
@@ -31,15 +33,16 @@ import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing
 import { observeMonetrixRedeemRequest } from "../monetrix-funded-queue-observer";
 import { observeSaturnV2Queue } from "../saturn-v2-queue-observer";
 import { observeApyusdUnlockReceipt } from "../apyusd-unlock-receipt-observer";
-import forest from "./fixtures/forest-road-observer-pinned.json";
-import forestBeforeUpgrade from "./fixtures/forest-road-observer-live-2026-10-19.json";
 import monetrix from "./fixtures/monetrix-observer-pinned.json";
 import saturn from "./fixtures/saturn-observer-pinned.json";
-import apyusd from "./fixtures/apyusd-observer-pinned.json";
 import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { mockD1Strict } from "@shared/test-utils/mock-d1";
 import { buildRedemptionBackstopEntry } from "../../../lib/redemption-backstop/sources";
 import { resolveExecutableObserverCapacity } from "../../../lib/redemption-backstop-capacity/executable-observer";
+
+const forest = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-pinned.json.gz", import.meta.url));
+const forestBeforeUpgrade = readGzipJsonFixture<Fixture>(new URL("./fixtures/forest-road-observer-live-2026-10-19.json.gz", import.meta.url));
+const apyusd = readGzipJsonFixture<Fixture>(new URL("./fixtures/apyusd-observer-pinned.json.gz", import.meta.url));
 
 function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
   return encodeFunctionResult<A, F>({ abi, functionName, result } as EncodeFunctionResultParameters<A, F>);

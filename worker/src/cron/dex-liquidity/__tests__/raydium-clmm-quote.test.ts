@@ -1,10 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
+import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import fixture from "./fixtures/raydium-slot-449058549.json";
 import pinned from "./fixtures/raydium-wave4-simulation.json";
 import { decodeRaydiumPool, decodeRaydiumTickArray, fetchRaydiumSnapshot, quoteRaydiumExactIn, raydiumTickArrayAddress, raydiumTickSqrtPrice, type RaydiumSnapshot } from "../solana/raydium-clmm-quote";
 
-const accounts: Record<string, { owner: string; data: string[]; executable: boolean }> = fixture.accounts;
+const accounts = Object.fromEntries(Object.entries(fixture.accounts).map(([address, account]) => [address, {
+  ...account, data: restoreSolanaAccountDataTuple([account.data[0], account.data[1]]),
+}]));
 const bytes = (address: string) => Uint8Array.from(Buffer.from(accounts[address].data[0], "base64"));
 function replay(): RaydiumSnapshot {
   const pool = decodeRaydiumPool(bytes(fixture.poolAddress), fixture.slot);
@@ -18,7 +21,7 @@ function replay(): RaydiumSnapshot {
 }
 
 function replaySimulation(capture: typeof pinned.snapshots[number]): RaydiumSnapshot {
-  const raw = z.record(z.string(), z.object({ owner: z.string(), data: z.array(z.string()) })).parse(capture.accounts);
+  const raw = z.record(z.string(), z.object({ owner: z.string(), data: z.tuple([z.string(), z.string()]).transform(restoreSolanaAccountDataTuple) })).parse(capture.accounts);
   const data = (address: string) => Uint8Array.from(Buffer.from(raw[address].data[0], "base64"));
   const pool = decodeRaydiumPool(data(capture.poolAddress), capture.slot);
   return {

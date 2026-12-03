@@ -1,3 +1,5 @@
+import { URL } from "node:url";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { adaptAccountableDashboard } from "../accountable";
@@ -14,7 +16,6 @@ import utyxsy from "@shared/data/stablecoins/coins/uty-xsy.json";
 import usn from "@shared/data/stablecoins/coins/usn-noon.json";
 import trusd from "@shared/data/stablecoins/coins/trusd-tori.json";
 import toriPayload from "./fixtures/accountable-tori-2026-09-30.json";
-import octoberCapture from "./fixtures/accountable-oct7-2026.json";
 import {
   ACCOUNTABLE_MAPPING_CASES,
   APYX_2026_07_27_PAYLOAD,
@@ -28,6 +29,8 @@ import {
 } from "./accountable.test-support";
 import { adapterCoins, installAdapterNetwork, runAdapter } from "./reserve-adapter.test-support";
 import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
+
+const octoberCapture = readGzipJsonFixture<{ yuzu: Parameters<typeof adaptAccountableDashboard>[0] }>(new URL("./fixtures/accountable-oct7-2026.json.gz", import.meta.url));
 
 const toriCapture = { ...toriPayload, data: { ...toriPayload.data, ts: String(toriPayload.data.ts) } };
 const toriParams = parseLiveReserveAdapterParams("accountable", trusd.liveReservesConfig.params);

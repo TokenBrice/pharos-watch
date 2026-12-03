@@ -1,6 +1,5 @@
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, URL } from "node:url";
+import { readGzipJsonFixture, readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
+import { URL } from "node:url";
 import { describe, it, expect, afterEach, vi } from "vitest";
 import {
   parseLiveReserveAdapterParams,
@@ -32,11 +31,8 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { adaptFrntLedgerlens, fetchFrntLedgerlensReserves, FRNT_LEDGERLENS_URL } from "../frnt-ledgerlens";
 import reserveSidecar from "@shared/data/stablecoins/domains/reserves/frnt-wyoming.json";
 
-const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 // Captured 2026-07-09 from GET https://app.tether.to/transparency.json
-const TETHER_TRANSPARENCY_FIXTURE = JSON.parse(
-  readFileSync(join(FIXTURES_DIR, "tether-transparency.json"), "utf8"),
-) as TetherTransparencyResponse;
+const TETHER_TRANSPARENCY_FIXTURE = readGzipJsonFixture<TetherTransparencyResponse>(new URL("./fixtures/tether-transparency.json.gz", import.meta.url));
 const TETHER_ENDPOINT = "https://app.tether.to/transparency.json";
 // One hour after the fixture's own publication instant, so freshness policy is
 // exercised against the capture rather than against wall-clock drift.
@@ -1238,7 +1234,7 @@ describe("fetchSolsticeAttestationReserves", () => {
 });
 
 type WireNode = { t: number; s?: unknown; a?: WireNode[]; p?: { k: string[]; v: WireNode[] } };
-const capture = JSON.parse(readFileSync(new URL("./fixtures/frnt-ledgerlens.txt", import.meta.url), "utf8").replace(/<!--[^]*?-->\s*/g, "")) as WireNode;
+const capture = JSON.parse(readGzipTextFixture(new URL("./fixtures/frnt-ledgerlens.txt.gz", import.meta.url)).replace(/<!--[^]*?-->\s*/g, "")) as WireNode;
 function field(node: WireNode, key: string): WireNode {
   const index = node.p?.k.indexOf(key) ?? -1;
   if (index < 0 || !node.p) throw new Error(`missing fixture field ${key}`);

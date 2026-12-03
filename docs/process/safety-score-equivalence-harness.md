@@ -686,7 +686,7 @@ They still stay untracked. All harness artifacts live under `agents/v9-captures/
 
 This optional diagnostic checks replay/diff wiring without production credentials; it is not a release preflight or production-equivalence gate. The executable cases in `worker/scripts/__tests__/diff-safety-score-v9-replays.test.ts` own matching artifacts, score drift, same-grade movement and grade flips. Run that focused test when diagnosing the CLI.
 
-For replay wiring, the committed `worker/src/lib/__tests__/fixtures/safety-score-v9-rateable-mini-capture.json` is a frozen two-asset pipeline fixture, not a rating sample. Any fixture-only future-review override must never carry into a production capture. Real acceptance uses [production capture/replay/diff](#when-to-use-it), the two-capture activation gate and the [post-deploy first-cycle check](#e-post-deploy-first-cycle-check); a passing diagnostic replaces none of them.
+For replay wiring, the committed `worker/src/lib/__tests__/fixtures/safety-score-v9-rateable-mini-capture.json.gz` is a frozen two-asset pipeline fixture. Any fixture-only future-review override must never carry into a production capture. Acceptance uses [production capture/replay/diff](#when-to-use-it), the two-capture activation gate and the [post-deploy first-cycle check](#e-post-deploy-first-cycle-check).
 
 ## Related
 

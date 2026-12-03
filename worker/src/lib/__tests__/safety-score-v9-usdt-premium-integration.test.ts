@@ -4,7 +4,7 @@ import {
 } from "@shared/lib/safety-score-v9/evaluate-set";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { describe, expect, it, vi } from "vitest";
-import productionCapture from "./fixtures/safety-score-v9-usdt-premium-capture.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import {
   createReportCardsFixedInput,
   type ReportCardsFixedInputDraft,
@@ -12,9 +12,7 @@ import {
 import { buildSafetyScoreV9BaselineExtensionFromNormalizedInput, buildSafetyScoreV9BaselineExtension } from "../safety-score-v9/extension";
 import { compileSafetyScoreV9FactSetFromNormalizedInput, compileSafetyScoreV9FactSetFromFixedInput } from "../safety-score-v9/fact-set";
 import { capturedAccessMetaById } from "./safety-score-v9-capture.test-support";
-import miniCapture from "./fixtures/safety-score-v9-rateable-mini-capture.json";
 import { buildSafetyScoreV9ReplayArtifact } from "../../../scripts/replay-safety-score-v9";
-import capture from "./fixtures/safety-score-v9-usdt-premium-capture.json";
 import { buildSafetyScoreV9Candidate } from "../safety-score-v9/candidate";
 import { projectSafetyScoreV9PublicationToPublicSnapshot } from "../report-cards-v9-cache";
 import { projectKeyedExitBreakdown } from "../report-cards-v9-projection";
@@ -32,6 +30,14 @@ import { scoreV9Input } from "@shared/lib/safety-score-v9/formula";
 import type { V9FactStatusV2, V9ReserveExposureFactV2 } from "@shared/types/safety-score-v9-facts";
 import * as redemptionBackstops from "@shared/lib/redemption-backstops";
 
+type ReplayCapture = { draft: ReportCardsFixedInputDraft; publishedAtSec: number };
+const productionCapture = readGzipJsonFixture<ReplayCapture>(
+  new URL("./fixtures/safety-score-v9-usdt-premium-capture.json.gz", import.meta.url),
+);
+const miniCapture = readGzipJsonFixture<ReplayCapture>(
+  new URL("./fixtures/safety-score-v9-rateable-mini-capture.json.gz", import.meta.url),
+);
+
 const EXPECTED_MARKET_ORDER = [
   "usdt-tether",
   "usdc-circle",
@@ -43,7 +49,7 @@ const USDT_ID = "usdt-tether";
 const PEG_PREMIUM_WEIGHT = V9_CANDIDATE_POLICY_V1.policy.semantic.formula.pegPremiumWeight;
 
 function observedUsdtDraft(): ReportCardsFixedInputDraft {
-  const draft = structuredClone(productionCapture.draft) as unknown as ReportCardsFixedInputDraft;
+  const draft = structuredClone(productionCapture.draft);
   // This legacy capture predates the asset quote clock. The premium scenarios
   // give the preserved USDT price a fresh observation to exercise eligibility.
   const row = draft.pegDataById[USDT_ID]!;
@@ -237,7 +243,7 @@ describe("Safety Score v9 USDT premium production integration", () => {
 // rateable major issuers, without admitting later reviews at a historical clock.
 describe("Safety Score v9 rateable regression fixture", () => {
   it("keeps the frozen major-issuer capture rateable end to end", () => {
-    const fixedInput = createReportCardsFixedInput(miniCapture.draft as unknown as ReportCardsFixedInputDraft);
+    const fixedInput = createReportCardsFixedInput(miniCapture.draft);
     const artifact = buildSafetyScoreV9ReplayArtifact({
       fixedInput,
       extension: buildSafetyScoreV9BaselineExtension(fixedInput, { metaById: capturedAccessMetaById }),
@@ -258,7 +264,7 @@ describe("Safety Score v9 rateable regression fixture", () => {
   });
 
   it("admits the period-matched aggregate-bank fallback when Circle live reserves are absent", () => {
-    const draft = structuredClone(miniCapture.draft as unknown as ReportCardsFixedInputDraft);
+    const draft = structuredClone(miniCapture.draft);
     delete draft.liveReserveMap["usdc-circle"];
     delete draft.liveReserveProvenanceMap["usdc-circle"];
     const fixedInput = createReportCardsFixedInput(draft);
@@ -278,9 +284,9 @@ describe("Safety Score v9 rateable regression fixture", () => {
 });
 
 function replay() {
-  const fixedInput = createReportCardsFixedInput(capture.draft as unknown as ReportCardsFixedInputDraft);
+  const fixedInput = createReportCardsFixedInput(productionCapture.draft);
   const pipeline = buildSafetyScoreV9Candidate({
-    fixedInput, publishedAtSec: capture.publishedAtSec,
+    fixedInput, publishedAtSec: productionCapture.publishedAtSec,
     // Common-mode publication uses the captured blacklist evidence, not optional
     // transfer overlays researched after this historical capture's clock.
     registry: { metaById: capturedAccessMetaById, reviewedTransferFacts: new Map() },
@@ -411,7 +417,7 @@ describe("V9 common-mode publication", () => {
 const ASSET_ID = "usdc-circle";
 
 function freshDraft(): ReportCardsFixedInputDraft {
-  return structuredClone(miniCapture.draft) as unknown as ReportCardsFixedInputDraft;
+  return structuredClone(miniCapture.draft);
 }
 
 function compileAsset(draft: ReportCardsFixedInputDraft) {

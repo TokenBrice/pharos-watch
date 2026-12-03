@@ -1,12 +1,23 @@
 import type { MintBurnBridgeClassifiableRow, MintBurnTxContext } from "../mint-burn-bridge-classifier";
 import type { MintBurnContractConfig } from "../mint-burn-contracts";
 import { BRIDGE_TOPICS } from "../mint-burn-bridge-classifier-protocols";
-import receipts from "./fixtures/mint-burn-bridge-receipts.json";
+import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { decodeAbiParameters, encodeAbiParameters, encodePacked, keccak256, parseAbiParameters } from "viem/utils";
 
+export interface BridgeReceipt {
+  name: string;
+  chain: string;
+  transactionHash: string;
+  blockNumber: number;
+  to: string;
+  inputSelector: string;
+  logs: { address: string; topics: string[]; data: string; logIndex: string }[];
+}
+
 /** Real RPC observations, trimmed by emitter; hashes and blocks retain provenance. */
-export const BRIDGE_RECEIPTS = receipts;
-export type BridgeReceipt = typeof receipts[number];
+export const BRIDGE_RECEIPTS = readGzipJsonFixture<BridgeReceipt[]>(
+  new URL("./fixtures/mint-burn-bridge-receipts.json.gz", import.meta.url),
+);
 export function receiptContext(fixture: BridgeReceipt): MintBurnTxContext {
   return {
     to: fixture.to, inputSelector: fixture.inputSelector,

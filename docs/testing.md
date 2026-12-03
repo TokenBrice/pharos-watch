@@ -382,11 +382,13 @@ Use [`shared/test-utils/mock-fetch.ts`](../shared/test-utils/mock-fetch.ts) for 
 
 [`worker/src/test-helpers/__shared/fixtures.ts`](../worker/src/test-helpers/__shared/fixtures.ts) owns typed row builders. Read signatures/defaults there instead of maintaining a second factory table; specify scenario-specific overrides explicitly.
 
-### Reserve HTML Fixtures (`worker/src/cron/reserve-adapters/__tests__/fixtures/*.html`)
+### Reserve Capture Fixtures
 
 Use the reviewed refresh-target inventory and canonical capture stamps owned by [`scripts/maintenance/refresh-reserve-html-fixtures.ts`](../scripts/maintenance/refresh-reserve-html-fixtures.ts). Refresh locally before changing parsers, never in CI; partial refresh warnings do not certify all fixtures. Archived fixtures retain their provenance obligations; removed legacy scrapers do not require executable compatibility.
 
-[`scripts/ci/check-html-fixture-age.ts`](../scripts/ci/check-html-fixture-age.ts) separates PR metadata validation from weekly calendar-age/future-clock validation. Missing or malformed capture stamps must not become affirmative freshness. Non-archived fixtures require the canonical timestamp and bounded age; archived fixtures skip age but still reject future metadata. Deleted, archived or hand-trimmed refresh targets must not quietly escape inventory validation.
+[`scripts/ci/check-html-fixture-age.ts`](../scripts/ci/check-html-fixture-age.ts) checks plain and gzipped HTML, JSON and TXT reserve captures. Metadata must fit within the first 4,096 decoded bytes for HTML or UTF-8 characters for JSON and TXT. The checker rejects corrupt gzip files and duplicate logical names such as `capture.html` and `capture.html.gz`. PR metadata validation checks stamps and the refresh inventory. The weekly age check also rejects future captures and expires live captures on day 91. Archived captures skip expiry, and deleted, archived or hand-trimmed refresh targets fail inventory validation.
+
+[`scripts/lib/pr-test-selection.mts`](../scripts/lib/pr-test-selection.mts) automatically indexes literal `*.gz` fixture paths referenced by tests and support modules (avoid `${}` templates so consumers remain discoverable even when a fixture is deleted). [`scripts/ci/run-gitleaks.ts`](../scripts/ci/run-gitleaks.ts) scans every changed `*.gz` payload at its decoded path, including intervening PR revisions and merge-resolution blobs, under the same Gitleaks configuration as the plaintext scan.
 
 ### Markdown Export Fixtures (`scripts/__tests__/fixtures/markdown/`)
 

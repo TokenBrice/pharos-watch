@@ -1,7 +1,7 @@
+import { readGzipBufferFixture, readGzipJsonFixture, readGzipTextFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { URL as NodeURL, URL } from "node:url";
-import { gunzipSync } from "node:zlib";
 import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import * as assurance from "@shared/lib/independent-assurance";
 import { runAdapter, installAdapterNetwork, type AdapterHttpResponse, resolveAdapterCoin } from "./reserve-adapter.test-support";
@@ -42,10 +42,19 @@ import {
 } from "../gemini-independent-assurance";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { MYRC_INDEPENDENT_ASSURANCE_PROFILE, verifyMyrcIndexJson } from "../myrc-independent-assurance";
-import index from "./fixtures/myrc-index-2026-10-07.json";
 import { evaluateLiveReserveAdmission } from "../../../lib/live-reserves/store-snapshot-state";
 import { RLUSD_INDEPENDENT_ASSURANCE_PROFILE as profile } from "../rlusd-independent-assurance-profile";
 import { ASSURANCE_RECONCILIATION_TOLERANCES } from "@shared/lib/independent-assurance-tolerances";
+
+interface MyrcIndexRow {
+  year: number;
+  month: number;
+  reservedAmount: number;
+  createdAt: string;
+  updatedAt: string;
+  fileUrl: string;
+}
+const index = readGzipJsonFixture<MyrcIndexRow[]>(new URL("./fixtures/myrc-index-2026-10-07.json.gz", import.meta.url));
 
 const SITE = "https://framerusercontent.com/sites/3LisDBBNdK504GXe51PoGF";
 const MAIN_URL = `${SITE}/script_main.Cc-iKyX0.mjs`;
@@ -55,14 +64,17 @@ const CASES = [
   { product: "USDG", id: "usdg-paxos", module: "DIAUvcXOB9nOYLw3a2fyfs-NJgh1Sht8DtgV4mAgIZY.hK2rEng6.mjs", capture: "2026-10-24", now: "2026-10-24T00:00:00Z", assets: 3168423407, liabilities: 3164996248, asOf: "2026-09-30T17:00:00-04:00", classes: ["bank-deposit", "money-market-fund", "treasury-bill"] },
   { product: "USDP", id: "usdp-paxos", module: "OA7EoSagNvhOsRPdhbnbLBZHFRQONMtA-SkY0N_4uxI.iMBgicdm.mjs", capture: "2026-12-01", now: "2026-12-01T00:00:00Z", assets: 22536743, liabilities: 22498494, asOf: "2026-10-30T17:00:00-04:00", classes: ["bank-deposit", "repo"] },
 ] as const;
-const readText = (name: string) => readFileSync(new NodeURL(`./fixtures/paxos/${name}`, import.meta.url), "utf8").replace(/^<!--[^]*?-->\s*/, "");
+const stripCaptureHeader = (text: string) => text.replace(/^<!--[^]*?-->\s*/, "");
+const readText = (name: string) => stripCaptureHeader(readFileSync(new NodeURL(`./fixtures/paxos/${name}`, import.meta.url), "utf8"));
 const MIGRATED_MAIN = readText("main-2026-12-01.mjs.txt");
 function fixture(product: string, captured = "2026-12-01"): string {
   if (product !== "USDG") return readText(`${product.toLowerCase()}-reports-${captured}.mjs.txt`);
-  const capture: { gzipBase64: string; rawSha256: string; rawByteLength: number } = JSON.parse(readText(`${product.toLowerCase()}-${captured}.module.json`));
-  const bytes = gunzipSync(Buffer.from(capture.gzipBase64, "base64"));
-  expect(bytes.byteLength).toBe(capture.rawByteLength);
-  expect(createHash("sha256").update(bytes).digest("hex")).toBe(capture.rawSha256);
+  if (captured !== "2026-10-24") throw new Error(`Unsupported USDG fixture capture date: ${captured}`);
+  // Captured 2026-10-24T04:44:00.000Z from
+  // https://framerusercontent.com/sites/3XxgTiMfDKU2yZKNfef9sl/Dpx7vvLtZ0_GXJdsd7UXSGLBYctWInqJeDbtf1NUTGo.1zoiA1Sy.mjs
+  const bytes = readGzipBufferFixture(new NodeURL("./fixtures/paxos/usdg-2026-10-24.module.json.gz", import.meta.url));
+  expect(bytes.byteLength).toBe(247_844);
+  expect(createHash("sha256").update(bytes).digest("hex")).toBe("6b2de2b560579ca242235227ce3f8597a60e3ee7fa7e1353c514857045b471d1");
   return new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(bytes);
 }
 
@@ -140,13 +152,12 @@ const BINDING: PaxosProductBinding = {
   siteOrigin: PAXG_SITE, routePath: "/paxg-transparency", pageModuleId: PAXG_ID,
   reviewedReportAssetIds: PAXOS_REVIEWED_REPORT_ARCHIVE.PAXG,
 };
-const paxgFixture = (name: string) => readFileSync(new NodeURL(`./fixtures/paxos/${name}`, import.meta.url), "utf8")
-  .replace(/^<!--[^]*?-->\s*/, "");
-const INDEX = paxgFixture("index-2026-10-14.html");
-const MAIN = paxgFixture("main-2026-10-14.mjs.txt");
-const PAGE = paxgFixture("paxg-2026-10-27.mjs.txt");
-const septemberCapture: { gzipBase64: string; rawSha256: string; rawByteLength: number } = JSON.parse(paxgFixture("paxg-2026-09-30.module.json"));
-const septemberBytes = gunzipSync(Buffer.from(septemberCapture.gzipBase64, "base64"));
+const INDEX = readText("index-2026-10-14.html");
+const MAIN = readText("main-2026-10-14.mjs.txt");
+const PAGE = stripCaptureHeader(readGzipTextFixture(new NodeURL("./fixtures/paxos/paxg-2026-10-27.mjs.txt.gz", import.meta.url)));
+// Captured 2026-09-30 from
+// https://framerusercontent.com/sites/3XxgTiMfDKU2yZKNfef9sl/9XsTDCj88fcSkvOKlIugorJnpRlJ-sQBU3zcghHZAGU.-iP-KhFb.mjs
+const septemberBytes = readGzipBufferFixture(new NodeURL("./fixtures/paxos/paxg-2026-09-30.module.json.gz", import.meta.url));
 const SEPTEMBER_PAGE = new TextDecoder("utf-8", { fatal: true, ignoreBOM: true }).decode(septemberBytes);
 const hash = (value: string) => createHash("sha256").update(value).digest("hex");
 const route = (path: string, module = `${PAXG_ID}.${PAXG_CHUNK}.mjs`) =>
@@ -188,8 +199,7 @@ describe("Paxos discovered main module and report-selection list", () => {
   });
 
   it("reads the reviewed report selection from the real October 27 capture and the older September 30 capture", () => {
-    expect(septemberBytes.byteLength).toBe(septemberCapture.rawByteLength);
-    expect(hash(SEPTEMBER_PAGE)).toBe(septemberCapture.rawSha256);
+    expect(septemberBytes.byteLength).toBe(444_932);
     expect(hash(SEPTEMBER_PAGE)).toBe("3abe90e5439ad20619f0a1f799e4c4279f7ab5cc378177ba8efd97367c6f7048");
     expect(hash(PAGE)).toBe("790704ff5bcc995fc7b25b69e7f4887ec69348e1e18755744be0608518588375");
     const selection = readPaxosReportSelection(PAGE);
@@ -201,7 +211,7 @@ describe("Paxos discovered main module and report-selection list", () => {
   });
 
   it("reads the migrated literal month selection and detects a newly listed month", async () => {
-    const page = paxgFixture("paxg-reports-2026-12-01.mjs.txt");
+    const page = readText("paxg-reports-2026-12-01.mjs.txt");
     network(MAIN, page);
     await expect(discover(INDEX, BINDING, CURRENT_REPORT_URL)).resolves.toEqual(admitted(page));
     for (const k of ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"]) {

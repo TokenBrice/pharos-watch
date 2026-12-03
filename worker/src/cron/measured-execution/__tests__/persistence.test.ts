@@ -2,6 +2,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { restoreSolanaAccountDataTuple } from "@shared/lib/__tests__/gzip-fixture.test-support";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
 import { SolanaDexBankCaptureSchema, type SolanaDexNativeGeneration } from "@shared/types/solana-dex-bank";
 import nativeFixture from "../../dex-liquidity/__tests__/fixtures/whirlpool-slot-449058549.json";
@@ -1156,7 +1157,9 @@ describe("measured execution generation prune", () => {
 });
 
 const PROFILE = "orca-whirlpool-exact-v1";
-const nativeFixtureAccounts: Record<string, { owner: string; data: string[] }> = nativeFixture.accounts;
+const nativeFixtureAccounts = Object.fromEntries(Object.entries(nativeFixture.accounts).map(([address, account]) => [address, {
+  ...account, data: restoreSolanaAccountDataTuple([account.data[0], account.data[1]]),
+}]));
 
 function generation(generationId = "native-current", startedAt = 1_000): SolanaDexNativeGeneration {
   const pool = decodeWhirlpool(Uint8Array.from(Buffer.from(nativeFixtureAccounts[nativeFixture.poolAddress].data[0], "base64")), nativeFixture.slot);
@@ -1164,7 +1167,7 @@ function generation(generationId = "native-current", startedAt = 1_000): SolanaD
     stablecoinId: "usx-solstice", tokenMintIn: nativeFixture.tokenMintIn,
     tokenMintOut: nativeFixture.tokenMintIn === pool.tokenMintA ? pool.tokenMintB : pool.tokenMintA });
   const mintBytes = new Uint8Array(82); mintBytes[44] = 6; mintBytes[45] = 1;
-  const accounts = Object.entries(nativeFixture.accounts).map(([address, account]) => ({ address,
+  const accounts = Object.entries(nativeFixtureAccounts).map(([address, account]) => ({ address,
     account: { owner: account.owner, dataBase64: account.data[0] } }));
   for (const address of [pool.tokenMintA, pool.tokenMintB]) accounts.push({ address,
     account: { owner: "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA", dataBase64: Buffer.from(mintBytes).toString("base64") } });
