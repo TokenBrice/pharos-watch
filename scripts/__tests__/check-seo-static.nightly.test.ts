@@ -23,10 +23,10 @@ const BASELINE_HEADERS = `/*
 /*.txt
   X-Robots-Tag: noindex, nofollow
 
-/stablecoin/*/yield/
+/yield/coin/
   X-Robots-Tag: noindex, follow
 
-/stablecoin/*/yield/*
+/yield/coin/*
   X-Robots-Tag: noindex, follow
 
 /llms.txt

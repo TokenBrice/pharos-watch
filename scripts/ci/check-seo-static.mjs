@@ -104,8 +104,8 @@ function checkTitleAndDescriptionHygiene(record, errors, warnings, longTitles) {
 const REQUIRED_GOOGLE_PREVIEW_DIRECTIVES = ["max-snippet:-1", "max-image-preview:large", "max-video-preview:-1"];
 const REQUIRED_STATIC_HEADER_RULES = [
   { route: "/*.txt", header: "X-Robots-Tag", directives: ["noindex", "nofollow"], label: "raw .txt payloads" },
-  { route: "/stablecoin/*/yield/", header: "X-Robots-Tag", directives: ["noindex"], label: "yield detail pages" },
-  { route: "/stablecoin/*/yield/*", header: "X-Robots-Tag", directives: ["noindex"], label: "yield detail assets" },
+  { route: "/yield/coin/", header: "X-Robots-Tag", directives: ["noindex"], label: "yield workbench" },
+  { route: "/yield/coin/*", header: "X-Robots-Tag", directives: ["noindex"], label: "yield workbench assets" },
   { route: "/openapi.json", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "OpenAPI artifact" },
   { route: "/datasets/*.json", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "JSON datasets" },
   { route: "/datasets/*.csv", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "CSV datasets" },
@@ -1901,7 +1901,20 @@ export function collectSeoStaticCheckResult({
   const largeHtmlRecords = [];
   validateTaxonomyRedirectDestinations(redirectRules, outDir, errors);
 
+  const digestDir = path.join(outDir, "digest");
+  if (fs.existsSync(digestDir)) {
+    for (const name of fs.readdirSync(digestDir)) {
+      const edition = path.join(digestDir, name);
+      if (fs.existsSync(path.join(edition, "index.md")) && !fs.existsSync(path.join(edition, "index.html"))) {
+        errors.push(`/digest/${name}/: Markdown has no standalone HTML edition`);
+      }
+    }
+  }
+
   for (const record of pageRecords) {
+    if (/^\/stablecoin\/[^/]+\/yield\/$/.test(record.route)) {
+      errors.push(`${record.route}: retired yield route still exports HTML`);
+    }
     if (record.hasFatalCsrBailout) {
       errors.push(`${record.route}: CSR bailout marker found in HTML`);
     }

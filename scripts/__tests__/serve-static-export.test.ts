@@ -73,6 +73,16 @@ function directive(csp: string, name: string): string {
 
 describe("serve-static-export", () => {
 
+  it.each([
+    ["/digest/2026-03-01/", "/digest/#date=2026-03-01"],
+    ["/stablecoin/usdc-circle/yield/?sources=a", "/yield/coin/?sources=a&id=usdc-circle"],
+  ])("redirects %s on the assigned local port", async (route, location) => {
+    const base = await startExport(await makeRoot());
+    const response = await fetch(`${base}${route}`, { redirect: "manual" });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(location);
+  });
+
   it("serves Mini App HTML with Telegram-specific CSP", async () => {
     const root = await makeRoot();
     await mkdir(path.join(root, "pharoswatchbot", "app"), { recursive: true });

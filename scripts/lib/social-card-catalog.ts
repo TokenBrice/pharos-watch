@@ -52,8 +52,6 @@ import type {
 import { ACTIVE_STABLECOINS, PRE_LAUNCH_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "../../shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "../../shared/lib/stablecoins/listing-governance";
 import { buildStablecoinUrl } from "../../shared/lib/urls";
-import { getVariantDisplay } from "../../shared/lib/variant-display";
-import { hasStaticYieldWorkbench } from "../../shared/lib/yield-auto-lending";
 import { CHAIN_META } from "../../shared/types/chain-identity";
 import type { PegCurrency } from "../../shared/types/core";
 import type { StablecoinAiSummariesById } from "../../shared/types/editorial";
@@ -716,29 +714,6 @@ function coinCard(coin: StablecoinMeta): SocialCardSpec {
   });
 }
 
-function yieldCard(coin: StablecoinMeta): SocialCardSpec {
-  const id = coinIdentity(coin);
-  const source = coin.yieldConfig?.yieldSource ? normalizeWhitespace(coin.yieldConfig.yieldSource) : undefined;
-  // A long camel-case ticker cannot break across lines, so it moves to the name line instead.
-  const longTicker = id.symbol.length > 12;
-  const headline = longTicker ? "Where the yield comes from" : `Where ${id.symbol}'s yield comes from`;
-  const kind = coin.variantKind ? sentenceCase(getVariantDisplay(coin.variantKind).fullLabel.replace(/ variant$/, "")) : mechanismChip(coin);
-  return finish({
-    path: buildStablecoinUrl(coin.id, "yield/"), template: "dossier", label: "Yield source", identity: id,
-    headline: mustFit(`yield headline for ${coin.id}`, B.dossier.headline, headline, id.symbol),
-    subline: mustFit(`yield subline for ${coin.id}`, B.dossier.subline, longTicker && id.symbol, !hasRedundantName(id) && id.name, coin.brand,
-      `${PEG_LABELS_SHORT[coin.flags.pegCurrency]} stablecoin`),
-    hook: mustFit(`yield hook for ${coin.id}`, B.dossier.hook, source, "Lending-market yield on deposits"),
-    chips: chips(kind, pegChip(coin.flags.pegCurrency)), lifecycle: "active",
-    copy: {
-      title: clip(B.copy.title, `Where ${coin.symbol}'s yield comes from`),
-      description: source
-        ? clip(B.copy.description, ...[coinTitle(coin), coin.symbol].map((who) => `${who} yield source: ${sentence(source)} Track the source history, warnings and switches behind the rate.`))
-        : clip(B.copy.description, `${coinTitle(coin)} lending yield: the markets that pay it, their warnings and their source history.`),
-    },
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Chains, comparisons, peg and taxonomy hubs
 // ---------------------------------------------------------------------------
@@ -1058,10 +1033,9 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
     add(record(path, { label: entry.label, accent: entry.accent, title: entry.title, dek: entry.dek, ...(entry.masthead ? { masthead: true } : {}) },
       { title: entry.title, description: entry.description }));
   }
-  for (const coin of TRACKED_STABLECOINS) {
-    add(coinCard(coin), true);
-    if (hasStaticYieldWorkbench(coin)) add(yieldCard(coin), true);
-  }
+  const yieldHub = HUBS["/yield/"];
+  add({ ...hub("/yield/", { ...yieldHub, subject: yieldHub.subject() }), path: "/yield/coin/" });
+  for (const coin of TRACKED_STABLECOINS) add(coinCard(coin), true);
   for (const chainId of getActiveChainIds()) add(chainCard(chainId), true);
   for (const [leftId, rightId] of STATIC_COMPARE_PAIRS) add(compareCard(leftId, rightId));
   for (const peg of PEG_HUB_PEGS) add(pegHubCard(peg));

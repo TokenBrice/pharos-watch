@@ -9,8 +9,7 @@
  */
 import { getBlacklistLedgerStablecoinById } from "@shared/lib/blacklist-contract-specs";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
-import { buildStablecoinUrl } from "@shared/lib/urls";
-import { hasStaticYieldWorkbench } from "@shared/lib/yield-auto-lending";
+import { buildStablecoinUrl, buildYieldWorkbenchUrl } from "@shared/lib/urls";
 
 export type TrackerKind =
   | "stablecoin-profile"
@@ -47,7 +46,7 @@ const TRACKER_LABELS: Record<TrackerKind, string> = {
  * - `safety-score` → `/stablecoin/<id>/#overview`
  * - `liquidity` → `/stablecoin/<id>/#liquidity`
  * - `depeg-history` → `/stablecoin/<id>/#history`
- * - `yield` → `/stablecoin/<id>/yield/` when the coin exports a yield workbench, otherwise `/yield/`
+ * - `yield` → `/yield/coin/?id=<id>` for tracked coins, otherwise `/yield/`
  * - `flows` → `/flows/`
  * - `freezewatch` → `/freezewatch/?stablecoin=<SYMBOL>` when the coin has FreezeWatch tracking or archived ledger history, otherwise `/freezewatch/`
  * - `timeline` → `/timeline/?coin=<id>`
@@ -80,8 +79,7 @@ export function buildCoinTrackerLink(
     case "depeg-history":
       return { tracker, label, href: `${profileHref}#history` };
     case "yield": {
-      const coin = CLIENT_TRACKED_META_BY_ID.get(coinId);
-      const href = coin && hasStaticYieldWorkbench(coin) ? buildStablecoinUrl(coinId, "yield/") : "/yield/";
+      const href = CLIENT_TRACKED_META_BY_ID.has(coinId) ? buildYieldWorkbenchUrl(coinId) : "/yield/";
       return { tracker, label, href };
     }
     case "flows":

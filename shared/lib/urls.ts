@@ -21,3 +21,10 @@ export function buildStablecoinUrl(id: string, suffix?: string): string {
 
   return `${base}${canonicalPath}/${queryOrFragment}`;
 }
+
+/** Open a coin in the shared client workbench, retaining source filters and section links. */
+export function buildYieldWorkbenchUrl(id: string, search = "", hash = ""): string {
+  const params = new URLSearchParams(search);
+  params.set("id", id);
+  return `/yield/coin/?${params}${hash}`;
+}

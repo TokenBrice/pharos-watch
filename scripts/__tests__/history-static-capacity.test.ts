@@ -18,6 +18,7 @@ describe("static history capacity accounting", () => {
     expect(groups.find((group) => group.family === "methodology-archive")?.routeCount).toBe(METHODOLOGY_HISTORY_ARCHIVES.length);
     expect(groups.find((group) => group.family === "changelog-archive")?.routeCount).toBe(CHANGELOG_MONTH_ARCHIVES.length);
     expect(classifyStaticRouteFile("out/api/reference/index.html")).toEqual({ family: "api-reference", routeKey: "reference" });
+    expect(classifyStaticRouteFile("out/yield/coin/index.html")).toEqual({ family: "yield-workbench", routeKey: "coin" });
   });
 
   it("gives weeklies and the latest 30 dailies matching HTML and Markdown routes", () => {

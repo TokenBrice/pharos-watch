@@ -115,9 +115,11 @@ export function parseRouteOverride() {
     .map((route) => {
       const parsed = new URL(route, "https://pharos.watch");
       const pathname = parsed.pathname;
-      const match = /^\/stablecoin\/([^/]+)\/yield\/$/.exec(pathname);
-      if (!match) throw new Error(`Invalid yield asset-smoke route: ${route}`);
-      return { id: match[1], route: `${pathname}${parsed.search}${parsed.hash}` };
+      const id = pathname === "/yield/coin/"
+        ? parsed.searchParams.get("id")
+        : /^\/stablecoin\/([^/]+)\/yield\/?$/.exec(pathname)?.[1];
+      if (!id) throw new Error(`Invalid yield asset-smoke route: ${route}`);
+      return { id, route: `${pathname}${parsed.search}${parsed.hash}` };
     });
   assert(routes.length > 0, "SMOKE_PAGES_ASSET_ROUTES did not contain any routes");
   return routes;
@@ -225,6 +227,7 @@ export async function verifyBrowserPass(page, routeInfo, baseUrl, diagnostics, l
     isExpectedYieldDeepRouteUrl(page.url(), routeInfo, baseUrl),
     `${routeInfo.route} ${label} landed on unexpected URL ${page.url()}`,
   );
+  await page.locator('nav[aria-label$="workspace navigation"]').waitFor({ timeout: waitTimeoutMs });
   assert(
     diagnostics.assetFailures.length === 0,
     `${routeInfo.route} ${label} first-party asset failure(s): ${diagnostics.assetFailures.join("; ")}`,

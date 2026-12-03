@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveYieldTapeHref } from "@/lib/yield-workbench-link";
 import { useMemo } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
@@ -313,7 +314,7 @@ function describeEntry(entry: CoinActivityEntry, nowMs: number | null): EntryVie
 
 function ActivityEntry({ entry, nowMs, supplyUsd }: { entry: CoinActivityEntry; nowMs: number | null; supplyUsd?: number | null }) {
   const { event } = entry;
-  const href = event.sourceUrl ?? `/timeline/?event=${encodeURIComponent(event.id)}`;
+  const href = event.sourceUrl ? resolveYieldTapeHref(event.sourceUrl) : `/timeline/?event=${encodeURIComponent(event.id)}`;
   const view = describeEntry(entry, nowMs);
   const severity = activitySeverity(entry, supplyUsd);
   return (

@@ -2,7 +2,7 @@
 
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import YieldAnalysisClient from "@/components/stablecoin-detail/yield-analysis-client";
+import YieldAnalysisClient, { YieldCoinWorkbench } from "@/components/stablecoin-detail/yield-analysis-client";
 import { makeDeliveryOnlyYieldResponse, makeYieldDetailRanking, makeYieldDetailResponse } from "@/components/__tests__/yield-detail.test-support";
 import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
 import { formatChartDate } from "@shared/lib/format";
@@ -53,12 +53,19 @@ vi.mock("@shared/lib/stablecoins/client-detail", () => ({
   loadClientStablecoinDetail: loadClientStablecoinDetailMock,
 }));
 
-vi.mock("@/hooks/use-url-filters", () => ({
-  useUrlFilters: () => ({
-    getParam: (key: string) => (key === "sources" ? sourcesParam : ""),
-    replaceParams: replaceParamsMock,
-  }),
-}));
+vi.mock("@/hooks/use-url-filters", async (importOriginal) => {
+  const { useUrlFilters } = await importOriginal<typeof import("@/hooks/use-url-filters")>();
+  return {
+    useUrlFilters: () => {
+      const url = useUrlFilters();
+      return {
+        ...url,
+        getParam: (key: string) => key === "sources" && sourcesParam ? sourcesParam : url.getParam(key),
+        replaceParams: replaceParamsMock,
+      };
+    },
+  };
+});
 
 vi.mock("@/components/yield/pys-breakdown", () => ({
   PysBreakdown: ({ scalingFactor, score, pysNullReason }: { scalingFactor: number; score: number | null; pysNullReason?: string }) => (
@@ -173,6 +180,28 @@ describe("YieldAnalysisClient", () => {
 
   afterEach(() => {
     vi.useRealTimers();
+  });
+
+  it("loads the shared workbench from the URL and adopts history navigation", async () => {
+    setRankingsQuery({ data: makeResponse([makeRanking()]) });
+    loadClientStablecoinDetailMock.mockResolvedValue({ notices: [{ type: "warning", kind: "paused", title: "Protocol paused", message: "Notice from detail projection." }] });
+    const open = (query: string) => act(() => {
+      window.history.replaceState(null, "", `/yield/coin/?${query}`);
+      window.dispatchEvent(new Event("popstate"));
+    });
+    open("id=usdn-smardex&sources=alt-source");
+    const view = render(<YieldCoinWorkbench />);
+    expect(useYieldHistoryMock).toHaveBeenCalledWith("usdn-smardex", { days: 90, mode: "best" });
+    expect(screen.getByTestId("yield-history-chart").getAttribute("data-external-source-keys")).toBe("alt-source");
+    expect(await screen.findByText("Protocol paused")).toBeTruthy();
+    open("id=missing");
+    expect(screen.getByText("Stablecoin not found.")).toBeTruthy();
+    open("id=usdc-circle");
+    expect(screen.getByText("No yield data available")).toBeTruthy();
+    open("id=usdn-smardex&sources=alt-source");
+    expect(screen.getByTestId("yield-history-chart").getAttribute("data-external-source-keys")).toBe("alt-source");
+    view.unmount();
+    window.history.replaceState(null, "", "/");
   });
 
   it("renders the ready workbench from the shared model and filters URL sources", () => {

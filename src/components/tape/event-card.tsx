@@ -1,5 +1,6 @@
 "use client";
 
+import { resolveYieldTapeHref } from "@/lib/yield-workbench-link";
 import Link from "next/link";
 import { memo, useCallback } from "react";
 import { useCopyToClipboard } from "@/hooks/use-copy-to-clipboard";
@@ -449,7 +450,7 @@ interface EventCardProps {
 function EventCardImpl({ event, nowMs, logoSrc, highlighted = false, domId, count = 1 }: EventCardProps) {
   const severityLabel = SEVERITY_LABEL[event.severity];
   const severityText = SEVERITY_TEXT_CLASS[event.severity];
-  const href = event.sourceUrl ?? `/timeline/?event=${encodeURIComponent(event.id)}`;
+  const href = event.sourceUrl ? resolveYieldTapeHref(event.sourceUrl) : `/timeline/?event=${encodeURIComponent(event.id)}`;
   const titleId = `tape-event-${event.id}`;
   const ticker = deriveTicker(event);
   const coinId = deriveCoinId(event);

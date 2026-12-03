@@ -2,7 +2,7 @@ import { parseAttributes } from "./seo-html-parse.mjs";
 import { tsImport } from "tsx/esm/api";
 import { isSameRouteUrl } from "./smoke-runtime.mjs";
 
-const { buildStablecoinUrl } = await tsImport("../../shared/lib/urls.ts", import.meta.url);
+const { buildYieldWorkbenchUrl } = await tsImport("../../shared/lib/urls.ts", import.meta.url);
 
 export const DEFAULT_YIELD_RANKING_COUNT = 25;
 export const REPRESENTATIVE_YIELD_CANARY_IDS = Object.freeze([
@@ -61,18 +61,15 @@ export function buildYieldDeepRoutes(rankingIds, representativeIds = REPRESENTAT
     seen.add(id);
     ids.push(id);
   }
-  return ids.map((id) => ({ id, route: buildStablecoinUrl(id, "yield/") }));
+  return ids.map((id) => ({ id, route: buildYieldWorkbenchUrl(id) }));
 }
 
 export function isExpectedYieldDeepRouteUrl(finalUrl, routeInfo, baseUrl) {
   const requested = new URL(routeInfo.route, baseUrl);
-  if (isSameRouteUrl(finalUrl, requested)) return true;
-  const fallback = new URL("/yield/", requested);
-  fallback.search = requested.search;
-  if (!fallback.searchParams.has("compare")) fallback.searchParams.set("compare", routeInfo.id);
-  if (!fallback.searchParams.has("from")) fallback.searchParams.set("from", "detail-fallback");
-  fallback.searchParams.set("workbenchFallback", routeInfo.id);
-  return isSameRouteUrl(finalUrl, fallback);
+  const expected = requested.pathname === "/yield/coin/"
+    ? requested
+    : new URL(buildYieldWorkbenchUrl(routeInfo.id, requested.search, requested.hash), requested);
+  return isSameRouteUrl(finalUrl, expected);
 }
 
 export function extractScriptUrls(html, documentUrl) {

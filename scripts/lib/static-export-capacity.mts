@@ -12,6 +12,10 @@ const ROUTE_FAMILY_MATCHERS = [
     match: (path: string) => /^api\/(reference)\//.exec(path),
   },
   {
+    family: "yield-workbench",
+    match: (path: string) => /^yield\/(coin)\//.exec(path),
+  },
+  {
     family: "stablecoin-yield",
     match: (path: string) => /^stablecoin\/([^/]+)\/yield\//.exec(path),
   },

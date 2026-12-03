@@ -49,8 +49,8 @@ import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-regis
 import { isTelegramReservedTargetToken } from "@shared/lib/telegram-command-vocabulary";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { PHAROSWATCHBOT_BOT_URL } from "@/lib/telegram-route-constants";
-import { buildStablecoinUrl } from "@shared/lib/urls";
-import { hasStaticYieldWorkbench } from "@shared/lib/yield-auto-lending";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
+import { hasExpectedYieldCoverage } from "@shared/lib/yield-auto-lending";
 import { buildSafetyVerdictLine } from "@/lib/stablecoin-detail-hero-metrics";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import { cn } from "@/lib/utils";
@@ -541,7 +541,7 @@ export function HeroIdentityHeader({
         reserveDriftAlertEligible,
       })
     : null;
-  const showYieldWorkbench = hasStaticYieldWorkbench(coin);
+  const showYieldWorkbench = hasExpectedYieldCoverage(coin);
   const verdictId = model.state || isHeroVerdictShown(verdict) ? `hero-verdict-${coin.id}` : null;
   const verdictLine = isTokenizedFund ? null : buildSafetyVerdictLine(reportCard);
   const comparePrefillHref = buildComparePrefillUrl([coin.id]);
@@ -683,7 +683,7 @@ export function HeroIdentityHeader({
           </div>
           {showYieldWorkbench ? (
             <IntentLink
-              href={buildStablecoinUrl(coin.id, "yield/")}
+              href={buildYieldWorkbenchUrl(coin.id)}
               className={labelledActionClass}
               aria-label={`Open ${coin.symbol} yield workbench`}
             >

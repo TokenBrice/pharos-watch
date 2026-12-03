@@ -17,7 +17,7 @@ import {
 } from "@shared/lib/site-csp.ts";
 import canonicalOrder from "@shared/data/stablecoins/canonical-order.json" with { type: "json" };
 import origins from "@shared/lib/runtime-origins.json" with { type: "json" };
-import { setYieldWorkbenchFallbackParam } from "@shared/lib/yield-workbench-fallback.ts";
+import { resolveMissingYieldWorkbenchRedirect } from "../../functions/stablecoin/[[path]]";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -124,19 +124,11 @@ export function resolveMissingYieldWorkbenchLocation(
   requestUrl: URL,
   knownStablecoinIds: ReadonlySet<string> = KNOWN_STABLECOIN_IDS,
 ): string | null {
-  const parts = requestUrl.pathname.split("/").filter(Boolean);
-  if (parts.length !== 3 || parts[0] !== "stablecoin" || parts[2] !== "yield" || !knownStablecoinIds.has(parts[1])) {
-    return null;
-  }
+  const location = resolveMissingYieldWorkbenchRedirect(requestUrl, 404, knownStablecoinIds);
+  if (!location) return null;
 
-  // Mirrors functions/stablecoin/[[path]].ts so local artifact smoke exercises
-  // the same outcome for intentionally omitted workbench routes.
-  const target = new URL("/yield/", requestUrl);
-  target.search = requestUrl.search;
-  if (!target.searchParams.has("compare")) target.searchParams.set("compare", parts[1]);
-  if (!target.searchParams.has("from")) target.searchParams.set("from", "detail-fallback");
-  if (!setYieldWorkbenchFallbackParam(target.searchParams, parts[1])) return null;
-  return `${target.pathname}${target.search}`;
+  const target = new URL(location);
+  return `${target.pathname}${target.search}${target.hash}`;
 }
 
 function buildContentType(filePath: string, requestPathname = ""): string {

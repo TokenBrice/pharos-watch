@@ -300,12 +300,13 @@ describe("buildPageMetadata", () => {
         const coin = TRACKED_STABLECOINS.find(candidate => candidate.status === status)!;
         return [`/stablecoin/${coin.id}/`, buildStablecoinDetailMetadata(coin)] as const;
       }),
-      ["/stablecoin/a7a5-old-vector/yield/", buildPageMetadata({
-        title: "Yield", description: "Yield profile", canonical: "/stablecoin/a7a5-old-vector/yield/",
+      ["/yield/coin/", buildPageMetadata({
+        title: "Yield workbench", description: "Inspect yield history", canonical: "/yield/coin/",
       })],
     ] as const) {
       expect(metadata.openGraph).toMatchObject({ images: [{ url: getPageSocialPreview(path).url }] });
     }
+    expect(getPageSocialPreview("/yield/coin/").url).toBe(getPageSocialPreview("/yield/").url);
     const buidl = buildStablecoinDetailMetadata(TRACKED_META_BY_ID.get("buidl-blackrock")!);
     expect(buidl.title).toContain("Tokenized Fund");
     expect(buidl.title).not.toContain("Safety Score");

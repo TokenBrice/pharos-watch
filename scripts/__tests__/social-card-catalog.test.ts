@@ -108,7 +108,6 @@ describe("social card catalog", () => {
     ["/stablecoins/governance/cefi-dependent/", { template: "hub", headline: "CeFi-dependent stablecoins", subject: { kind: "cluster" } }],
     ["/stablecoin/usdc-circle/", { template: "dossier", lifecycle: "active", headline: "USDC", subline: "USD Coin · since 2018", chips: ["USD peg", "Custodial cash"] }],
     ["/stablecoin/jusd-juicedollar/", { template: "dossier", lifecycle: "review", stamp: "LISTING REVIEW", hook: "Issuer wind-down" }],
-    ["/stablecoin/susde-ethena/yield/", { template: "dossier", label: "Yield source", headline: "Where sUSDe's yield comes from", chips: ["Savings", "USD peg"] }],
     ["/compare/usdt-tether-vs-usdc-circle/", { template: "versus", left: { symbol: "USDT" }, right: { symbol: "USDC" }, hook: "Same peg. Different promises.", copy: { title: "USDT vs USDC" } }],
     ["/learn/mechanisms/fiat-cash/", { template: "record", title: ARCHETYPE_CONTENT["fiat-cash"].headline }],
     ["/learn/case-studies/usdc-svb-2023/", { template: "record", identity: { symbol: "USDC" }, dateline: "March 2023", pill: { text: "Survived", tone: "positive" }, facts: ["Low $0.87"] }],

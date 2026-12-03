@@ -231,6 +231,8 @@ The protected PR gate already owns root typing; post-merge build skips only Next
 
 The digest artifact keeps every weekly recap and the latest 30 dailies as standalone HTML and Markdown. Older daily links resolve to the archive fragment through the Pages digest function. Use a clean export to check that retired editions have no residual Markdown or RSC assets, and verify that a redirected edition opens with any published correction.
 
+The yield artifact serves one `noindex` workbench shell at `/yield/coin/`. Pages assets smoke checks the shell for ranking IDs and canary coins. A legacy workbench probe should preserve `sources` through the redirect and mount the workbench for the requested coin.
+
 ### Independent production monitors
 
 Read-only monitors do not enter production-mutation concurrency or replace acceptance. [Production Canaries](../.github/workflows/production-canaries.yml) owns authenticated API/OG, Pages assets and HTTPS transport checks; [Worker Memory Monitor](../.github/workflows/worker-memory-monitor.yml) owns sampled memory, independently filtered kills and the capacity-headroom verdict, whose attribution belongs to [memory triage](./runbooks/cron-slot-abandonment.md#first-checks). Scheduled delivery is best effort, not continuous/hourly observation proof. [Dependency scenarios](./runbooks/dependency-network.md#offline-scenario-workflow) independently publishes modeled artifacts without deploying code or adding cron work. Workflow failures use the [incident runbook](./runbooks/workflow-incidents.md).

@@ -3,7 +3,7 @@
  * Maps Pharos stablecoin ID to a DeFiLlama lending pool UUID.
  *
  * This registry is runtime-neutral because both the Worker yield producer and
- * the static-export route policy need the same durable coverage inventory.
+ * the UI need the same durable coverage inventory.
  */
 export const AUTO_LENDING_OVERRIDES = {
   "u-united-stables": { poolId: "d8e9bb79-79d3-4897-8a4f-8d489040097d", bypassSafety: true },
@@ -19,7 +19,7 @@ export const AUTO_LENDING_POOL_MAP = Object.fromEntries(
   [Id in keyof typeof AUTO_LENDING_OVERRIDES]: (typeof AUTO_LENDING_OVERRIDES)[Id]["poolId"];
 };
 
-export interface StaticYieldWorkbenchCoin {
+export interface ExpectedYieldCoverageCoin {
   id: string;
   status?: StablecoinStatus;
   flags: {
@@ -27,7 +27,7 @@ export interface StaticYieldWorkbenchCoin {
   };
 }
 
-export function hasStaticYieldWorkbench(coin: StaticYieldWorkbenchCoin): boolean {
+export function hasExpectedYieldCoverage(coin: ExpectedYieldCoverageCoin): boolean {
   return isActiveStablecoinMeta(coin) && (
     coin.flags.yieldBearing === true
     || Object.prototype.hasOwnProperty.call(AUTO_LENDING_POOL_MAP, coin.id)
