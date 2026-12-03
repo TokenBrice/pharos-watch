@@ -10,7 +10,7 @@ import { StablecoinTaxonomyShell } from "@/components/taxonomy/stablecoin-taxono
 import { TaxonomyHeaderActions } from "@/components/taxonomy/taxonomy-header-actions";
 import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { buildFormerPegCoinEntries, buildPegAtAGlanceRows, buildUpcomingPegCoinEntries } from "@/lib/peg-hub-content";
-import { PEG_HUB_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
+import { getRelatedPegHubs, PEG_HUB_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
 import {
   BACKING_TAXONOMY_PAGES,
   GOVERNANCE_TAXONOMY_PAGES,
@@ -28,15 +28,6 @@ const REGIME_HUB_LINKS: Partial<Record<PegCurrency, readonly { href: string; tit
   USD: [{ href: "/compliance/genius-act/", title: "GENIUS Act Stablecoin Tracker" }, MICA_HUB_LINK],
 };
 
-const PEG_PEER_GROUPS: readonly (readonly PegCurrency[])[] = [
-  ["USD", "CAD"],
-  ["BRL", "MXN", "COP", "ARS", "CLP", "PEN"],
-  ["JPY", "KRW", "CNH", "CNY", "HKD", "INR", "SGD", "MYR", "IDR", "PHP", "VND", "AUD", "NZD"],
-  ["EUR", "GBP", "CHF", "CZK", "PLN", "UAH", "RUB"],
-  ["ZAR", "NGN", "XOF", "GHS", "KES"],
-  ["GOLD", "SILVER"],
-];
-
 const route = createStaticSlugRoute({
   paramKey: "peg",
   pages: PEG_HUB_PAGES,
@@ -50,8 +41,8 @@ const route = createStaticSlugRoute({
     const former = <FormerPegCoinsSection shortLabel={page.shortLabel} entries={buildFormerPegCoinEntries(page.value)} />;
     const displayedIds = new Set(atAGlance.rows.map((row) => row.id));
     const directoryCoins = page.preLaunchOnly ? [] : page.coins.filter((coin) => !displayedIds.has(coin.id));
-    const peerGroup = PEG_PEER_GROUPS.find((group) => group.includes(page.value));
-    const peers = PEG_HUB_PAGES.filter((candidate) => candidate !== page && peerGroup?.includes(candidate.value));
+    const peers = getRelatedPegHubs(page);
+    const examples = page.topCoins.map(({ symbol }) => symbol).join(", ");
     const cohortIds = new Set(page.coins.map((coin) => coin.id));
     const comparisons = STATIC_COMPARISON_PAGES
       .filter((comparison) => cohortIds.has(comparison.left.id) && cohortIds.has(comparison.right.id))
@@ -62,12 +53,12 @@ const route = createStaticSlugRoute({
         answer: `Pharos follows ${page.coins.length} announced projects. Each profile records the issuer, the stated peg and the reported launch phase.`,
       },
       {
-        question: "What does a target launch date mean?",
-        answer: "The target is an issuer estimate and can change. Restricted access and testing may precede a public release.",
+        question: `What do target launch dates mean for ${page.shortLabel} stablecoins?`,
+        answer: `The launch profiles for ${examples} record each issuer’s reported schedule. Target dates can change, and restricted access and testing may precede a public release.`,
       },
       {
-        question: "When will market data appear on this page?",
-        answer: "The market table opens when Pharos admits a stablecoin on this peg to active tracking. The launch profiles carry issuer milestones in the meantime.",
+        question: `When will the ${page.shortLabel} hub show market data?`,
+        answer: `Pharos follows ${page.coins.length} announced ${page.shortLabel} projects. The market table opens once a project on this peg qualifies for active tracking.`,
       },
     ] : [
       {
@@ -75,12 +66,12 @@ const route = createStaticSlugRoute({
         answer: `The hub covers ${page.coins.length} active stablecoin${page.coins.length === 1 ? "" : "s"} with this reference. Where data is available, the market table shows how closely each token follows its target and what liquidity is available.`,
       },
       {
-        question: "How is dated supply rank calculated?",
-        answer: "Pharos ranks active stablecoins on this peg by the US dollar value of circulating supply in the dated edition. Only comparable observations enter the ranking, and the denominator includes comparable coins beyond the displayed rows.",
+        question: `How does Pharos rank ${page.shortLabel} stablecoins by dated supply?`,
+        answer: `The dated edition ranks ${atAGlance.comparableCount} of ${page.coins.length} tracked ${page.shortLabel} stablecoins by the US dollar value of circulating supply. The ranking covers every comparable observation in the cohort, including rows beyond the table preview.`,
       },
       {
-        question: "What do Safety Score and reserve evidence measure?",
-        answer: "Safety Score assesses risks including backing, governance and the ability to exit. Reserve evidence identifies the reviewed report or proof. A report's findings apply to its stated period.",
+        question: `How can I compare Safety Scores and reserve evidence for ${page.shortLabel} stablecoins?`,
+        answer: `${page.riskSummary} Where available, the table shows published Safety Scores and identifies reserve reports, reviews or configured feeds. The linked profiles, including ${examples}, give the scope of each source.`,
       },
     ];
 

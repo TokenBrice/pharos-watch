@@ -309,15 +309,15 @@ describe("report-build-size", () => {
     expect(result.stepSummary).toContain(`| ${route} eager JS gzip |`);
   });
 
-  it("gates inactive-profile script preloads in either attribute order and counts duplicates once", () => {
+  it("counts quoted script and module preloads once across cache-busting queries", () => {
     const pageSrc = PAGE_CHUNK.slice(3);
     const zodSrc = ZOD_CHUNK.slice(3);
     const build = syntheticBuild({ extraFiles: {
       [`out/${INACTIVE_DETAIL_ROUTE}/index.html`]:
         DETAIL_HTML
         + `<link rel="preload" as="script" href="${zodSrc}">`
-        + '<link href="/_next/static/chunks/extra.js" as="script" rel="preload">'
-        + `<link as="script" href="${pageSrc}" rel="preload">`
+        + "<link href='/_next/static/chunks/extra.js?v=1' rel='modulepreload'>"
+        + `<link as="script" href="${pageSrc}?v=2" rel="preload">`
         + '<link rel="prefetch" as="script" href="/_next/static/chunks/ignored.js">'
         + '<link rel="preload" as="style" href="/_next/static/chunks/ignored.js">',
       "out/_next/static/chunks/extra.js": "extra",

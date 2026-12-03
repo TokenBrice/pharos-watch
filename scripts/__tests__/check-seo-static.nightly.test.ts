@@ -96,6 +96,18 @@ async function writePage(
   await writeFile(filePath, `<!doctype html><html><head><title>${title}</title><meta name="description" content="${description}"/>${robotsTags}${googleBotTags}${canonicalTag}<meta property="og:title" content="${h1}"/><meta property="og:description" content="${h1} description"/>${ogSiteNameTag}${ogTypeTag}<meta name="twitter:card" content="summary_large_image"/>${extraHead}${ogImageTag}</head><body><main><h1>${h1}</h1>${linkTags}<p>${mainText}</p>${extraMain}</main></body></html>`);
 }
 
+it.each([
+  ["/", "static B3 overview"],
+  ["/stablecoins/usd/", "at-a-glance table"],
+  ["/stablecoins/cpi/", "at-a-glance table"],
+  ["/alt-pegs/", "static preview"],
+  ["/dependency-map/", "static preview"],
+])("rejects missing static content for %s", async (route, issue) => {
+  const root = await makeOutDir();
+  await writePage(root, route, { extraMain: '<div hidden data-testid="homepage-overview-static"><table><tbody><tr></tr></tbody></table></div>' });
+  expect(collectSeoStaticCheckResult({ outDir: root }).errors).toContainEqual(expect.stringContaining(issue));
+});
+
 async function writeSitemap(root: string, routes: string[]) {
   await writeFile(
     path.join(root, "sitemap.xml"),
@@ -115,6 +127,7 @@ function collectFixtureSeoResult(
   return collectSeoStaticCheckResult({
     outDir: root,
     enforceGooglePreviewDirectives: false,
+    enforceStaticPreviews: false,
     enforceSnippetQuality: false,
     enforceStructuredDataMatrix: false,
     ...options,
@@ -266,7 +279,7 @@ describe("check-seo-static", () => {
       errors: [
         "/: internal anchor href points to retired route prefix /blacklist: /blacklist/usdt-tether?view=issuer#top (use /freezewatch/)",
         "/: internal anchor href points to retired route prefix /tape: https://pharos.watch/tape?event=depeg (use /timeline/)",
-        "/: internal anchor href points to retired route prefix /mica: /mica/ (use /compliance/)",
+        "/: internal anchor href points to retired route prefix /mica: /mica/ (use /compliance/mica/)",
         "/: internal anchor href points to retired route prefix /telegram: /telegram/install/ (use /pharoswatchbot/)",
         "/: internal anchor href points to retired route prefix /stablecoins/protocol/liquity-v2: /stablecoins/protocol/liquity-v2/risks/ (use /stablecoins/infrastructure/liquity-v2/)",
         "/: internal anchor href points to retired route prefix /about/editorial: /about/editorial/history/ (use /about/)",

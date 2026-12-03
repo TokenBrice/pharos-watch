@@ -3,6 +3,7 @@ import { ChartSkeleton } from "@/components/chart-skeleton";
 import { FaqSection } from "@/components/faq-section";
 import { createClientFeaturePage } from "@/lib/client-feature-page";
 import { buildDependencyGraphEdges, filterDependencyGraphEdgesToLive } from "@shared/lib/dependency-graph";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import content from "./content.json";
@@ -32,17 +33,19 @@ function buildAuthoredUpstreamHubs() {
     return [{ coin, dependentCount: dependents.size, examples }];
   }).sort((left, right) => right.dependentCount - left.dependentCount || (left.coin.id < right.coin.id ? -1 : 1));
   const linkCount = [...dependentsByUpstream.values()].reduce((total, dependents) => total + dependents.size, 0);
-  return { shown: hubs.slice(0, UPSTREAM_PREVIEW_LIMIT), upstreamCount: hubs.length, linkCount };
+  const fundCount = hubs.filter(({ coin }) => isTokenizedFundId(coin.id)).length;
+  return { shown: hubs.slice(0, UPSTREAM_PREVIEW_LIMIT), upstreamCount: hubs.length, fundCount, linkCount };
 }
 
 function AuthoredUpstreamSummary() {
-  const { shown, upstreamCount, linkCount } = buildAuthoredUpstreamHubs();
+  const { shown, upstreamCount, fundCount, linkCount } = buildAuthoredUpstreamHubs();
   if (shown.length === 0) return null;
   return (
     <section aria-labelledby="dependency-upstream-summary-heading" className="pharos-card-shell px-4 py-4">
       <h2 id="dependency-upstream-summary-heading" className="pharos-label">Most-referenced upstream coins</h2>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        Pharos&apos;s reviewed registry maps {linkCount} direct links from {upstreamCount} upstream stablecoins to the coins that hold,
+        Pharos&apos;s reviewed registry maps {linkCount} direct links from {upstreamCount - fundCount} upstream stablecoins and{" "}
+        {fundCount} tokenized funds to the coins that hold,
         wrap or build on them. These are the top {shown.length} of {upstreamCount} by number of mapped dependents. The live map below
         draws the published Safety Score graph, which can differ while reviews and reserve reads catch up, and a link names a
         relationship, not a loss estimate.

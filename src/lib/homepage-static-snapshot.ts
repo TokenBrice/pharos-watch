@@ -18,7 +18,8 @@ import type { SafetyGrade } from "@shared/types/report-card-grade";
 import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/aggregate-registry";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
-import { admitSafetyScoresPreviewRows, buildSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
+import { admitSafetyScoresPreviewRows } from "@/lib/safety-grade-snapshot";
+import { buildCurrentSafetyScoresPreview, readDatedSupplyRankObservation } from "@/lib/peg-hub-content";
 
 interface TopStablecoinsDatasetRow {
   id?: unknown;
@@ -68,8 +69,8 @@ const HOMEPAGE_OVERVIEW_PREVIEW_ROWS = 20;
 type PreviewIdentity = { id: string; name: string; symbol: string };
 
 /**
- * Ranks the core cohort by the dated `top-stablecoins` supply. Unavailable or
- * partial-coverage amounts are not ranked (observed zero is); without a dated
+ * Ranks the core cohort by the dated `top-stablecoins` supply. Only amounts with
+ * complete observation coverage are ranked, including zero; without a dated
  * export or a full page of ranked rows the preview is withheld (null).
  */
 export function buildHomepageOverviewPreview(
@@ -89,9 +90,8 @@ export function buildHomepageOverviewPreview(
     if (seen.has(row.id)) return null;
     seen.add(row.id);
     const coin = coreById.get(row.id);
-    const supplyUsd = numberValue(row.circulatingUsd);
-    if (!coin || supplyUsd === null || supplyUsd < 0 || row.supplyUnavailableReason != null) continue;
-    if (classifySupplyAmountCoverage(parseSupplyObservationProvenance(row.supplyProvenance).provenance) === "partial") continue;
+    const { amount: supplyUsd } = readDatedSupplyRankObservation(row);
+    if (!coin || supplyUsd === null) continue;
     ranked.push({ coin, supplyUsd });
   }
   if (ranked.length < HOMEPAGE_OVERVIEW_PREVIEW_ROWS) return null;
@@ -113,7 +113,7 @@ export function buildHomepageOverviewPreview(
 /** Grades only from an admitted Safety publication; its bounded top-20 view is not the join set. */
 function admittedSafetyGrades(): Parameters<typeof buildHomepageOverviewPreview>[2] {
   const dataset = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"] as { rows?: unknown };
-  const preview = buildSafetyScoresPreview(dataset, ACTIVE_STABLECOINS, Math.floor(Date.now() / 1000));
+  const preview = buildCurrentSafetyScoresPreview(dataset, ACTIVE_STABLECOINS, Math.floor(Date.now() / 1000));
   if (!preview || !Array.isArray(dataset.rows)) return null;
   const admitted = admitSafetyScoresPreviewRows(dataset.rows, ACTIVE_STABLECOINS, preview.publicationCompleteness);
   if (admitted.unavailableReason) return null;

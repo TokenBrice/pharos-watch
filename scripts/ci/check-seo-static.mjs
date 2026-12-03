@@ -3,6 +3,7 @@ import { STABLECOIN_DETAIL_HISTORY_PILOT_IDS, CHAIN_CONTRACT_TABLE_PILOTS } from
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { ACTIVE_PEG_CURRENCIES, PRE_LAUNCH_HUB_PEG_CURRENCIES } from "../../src/generated/stablecoin-static-data.ts";
 
 import {
   collectStructuredDataNodes,
@@ -14,6 +15,7 @@ import {
   getFaqEntries,
   getMetaContents,
   hasMeaningfulPathValue,
+  isHiddenElement,
   nodeHasSchemaType,
   normalizeTextForSearch,
   parseAttributes,
@@ -46,6 +48,11 @@ const RICHNESS_CHECKS = [
     minVisibleWords: 35,
   },
 ];
+const pegHubRoute = (peg) => `/stablecoins/${peg === "VAR" ? "cpi" : peg.toLowerCase()}/`;
+const ACTIVE_PEG_HUB_ROUTES = new Set(ACTIVE_PEG_CURRENCIES.map(pegHubRoute));
+const NON_USD_HUB_ROUTES = [...ACTIVE_PEG_CURRENCIES, ...PRE_LAUNCH_HUB_PEG_CURRENCIES]
+  .filter((peg) => peg !== "USD").map(pegHubRoute);
+const STATIC_PREVIEW_ROUTES = new Set(["/", "/alt-pegs/", "/dependency-map/", ...ACTIVE_PEG_HUB_ROUTES]);
 const LOADING_SHELL_PATTERN = /\b(?:loading|placeholder|skeleton|fetching|pending)\b/gi;
 const MAX_LOADING_WORD_RATIO = 0.15;
 const MAX_LOADING_WORD_COUNT = 4;
@@ -1032,6 +1039,7 @@ export function buildSeoPageRecord(
           loadingWordRatio: words > 0 ? loadingWords / words : 0,
         }
       : null,
+    staticPreviewErrors: STATIC_PREVIEW_ROUTES.has(route) ? collectStaticPreviewErrors(route, html) : [],
     profileRenderErrors: STABLECOIN_PROFILE_ROUTE_PATTERN.test(route)
       ? collectStablecoinProfileRenderErrors(route, html, filePath)
       : [],
@@ -1166,6 +1174,54 @@ function elementOuterHtml(html, tags, index) {
     }
   }
   return html.slice(open.start);
+}
+
+function findVisiblePreview(main, name, attribute, value) {
+  const tags = collectElementTags(main);
+  let hiddenDepth = 0;
+  for (const [index, tag] of tags.entries()) {
+    if (tag.closing) {
+      if (hiddenDepth > 0) hiddenDepth -= 1;
+    } else if (!tag.selfClosing && !VOID_ELEMENT_NAMES.has(tag.name)) {
+      if (hiddenDepth === 0 && !isHiddenElement(tag.attrs)) {
+        if (tag.name === name && tag.attrs.get(attribute) === value) return elementOuterHtml(main, tags, index);
+      } else {
+        hiddenDepth += 1;
+      }
+    }
+  }
+  return "";
+}
+
+function collectStaticPreviewErrors(route, html) {
+  const main = /<main\b[^>]*>[\s\S]*?<\/main>/i.exec(stripNonElementMarkup(html))?.[0] ?? "";
+  if (route === "/alt-pegs/" || route === "/dependency-map/") {
+    const altPegs = route === "/alt-pegs/";
+    const preview = findVisiblePreview(main, "section", "aria-labelledby",
+      altPegs ? "alt-peg-regions-heading" : "dependency-upstream-summary-heading");
+    const minimumWords = altPegs ? 100 : 60;
+    const links = new Set(getAnchorHrefs(preview));
+    const hasLinks = altPegs
+      ? NON_USD_HUB_ROUTES.every((href) => links.has(href))
+      : [...links].filter((href) => href.startsWith("/stablecoin/")).length >= 8;
+    return wordCount(extractVisibleText(preview)) < minimumWords || !hasLinks
+      ? [`${route}: static preview needs at least ${minimumWords} visible words and its expected profile or peg links`] : [];
+  }
+
+  const home = route === "/";
+  const preview = home
+    ? findVisiblePreview(main, "div", "data-testid", "homepage-overview-static")
+    : findVisiblePreview(main, "table", "aria-labelledby", "peg-at-a-glance");
+  const body = /<tbody\b[^>]*>[\s\S]*?<\/tbody>/i.exec(preview)?.[0] ?? "";
+  const rows = countVisibleMainTags(`<main>${body}</main>`, "tr");
+  const linkedProfiles = new Set(getAnchorHrefs(body).filter((href) => href.startsWith("/stablecoin/"))).size;
+  if (home) {
+    return rows === 20 && linkedProfiles === 20 ? [] : ["/: static B3 overview needs 20 linked data rows"];
+  }
+  const errors = [];
+  if (wordCount(extractVisibleText(main)) < 150) errors.push(`${route}: active peg hub needs at least 150 visible words`);
+  if (rows === 0 || linkedProfiles === 0) errors.push(`${route}: static peg at-a-glance table needs linked data rows`);
+  return errors;
 }
 
 function formatIdList(values, max = 6) {
@@ -1931,6 +1987,7 @@ export function collectSeoStaticCheckResult({
   enforceGooglePreviewDirectives = true,
   enforceSnippetQuality = true,
   enforceStructuredDataMatrix = true,
+  enforceStaticPreviews = true,
   structuredDataRouteMatrix = STRUCTURED_DATA_ROUTE_MATRIX,
   safetyScoresPreviewExpectation,
   compliancePanelExpectation,
@@ -1952,6 +2009,13 @@ export function collectSeoStaticCheckResult({
 
   const pageRecords = suppliedPageRecords ?? [...walkOutFiles(outDir, (name) => name === "index.html")]
     .map((filePath) => buildSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
+
+  if (enforceStaticPreviews) {
+    const records = new Map(pageRecords.map((record) => [record.route, record]));
+    for (const route of STATIC_PREVIEW_ROUTES) {
+      errors.push(...(records.get(route)?.staticPreviewErrors ?? [`${route}: expected static preview page is missing`]));
+    }
+  }
 
   const redirectEntries = collectRedirectEntries(outDir);
   const redirectRules = redirectEntries.filter((entry) => entry.destination);

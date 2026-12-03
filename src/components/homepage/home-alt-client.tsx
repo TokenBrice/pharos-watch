@@ -1,11 +1,11 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-import { HomeOverviewStaticTable } from "@/components/homepage/home-overview-static-table";
+import { HomeOverviewPreviewContext, HomeOverviewStaticTable } from "@/components/homepage/home-overview-static-table";
 import { HomeSectionErrorBoundary } from "@/components/homepage/home-section-error-boundary";
 import { ShortcutsSection } from "@/components/homepage/shortcuts-section";
 import { LazySection } from "@/components/lazy-section";
@@ -84,15 +84,11 @@ function HomepageStaticProfileDirectory(): React.JSX.Element {
   );
 }
 
-// Reaches both the lazy placeholder and the `next/dynamic` loading fallback,
-// which cannot take props, so the dated rows survive until the live module mounts.
-const OverviewPreviewContext = createContext<HomepageOverviewPreview | null>(null);
-
 /* Mirrors the loaded section's order: header, crawlable core links, the dated
  * build-time table (or the unified StablecoinOverviewSkeleton without one), and
  * peg browse strip beneath. */
 function RankingsSectionFallback() {
-  const overviewPreview = useContext(OverviewPreviewContext);
+  const overviewPreview = useContext(HomeOverviewPreviewContext);
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -322,7 +318,7 @@ export function HomeAltClient({
         aria-labelledby="home-alt-rankings-title"
         className="mt-5 space-y-4 sm:mt-6"
       >
-        <OverviewPreviewContext.Provider value={overviewPreview}>
+        <HomeOverviewPreviewContext.Provider value={overviewPreview}>
           <BelowFold
             forced={hashTargetSection === "rankings"}
             reserveClassName="min-h-[1230px] lg:min-h-[1015px]"
@@ -331,7 +327,7 @@ export function HomeAltClient({
           >
             <HomeAltRankingsSection titleId="home-alt-rankings-title" />
           </BelowFold>
-        </OverviewPreviewContext.Provider>
+        </HomeOverviewPreviewContext.Provider>
       </section>
 
       {/* Band 6: Full-width Cross-Device Daily Digest Editorial Strip. */}

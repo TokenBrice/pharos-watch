@@ -5,6 +5,7 @@ import { describe, expect, it, vi } from "vitest";
 import { classifySupplyAmountCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import {
+  getRelatedPegHubs,
   PEG_HUB_PAGES,
   PEG_TAXONOMY_PAGES,
   PEG_TAXONOMY_PAGE_BY_SLUG,
@@ -102,6 +103,8 @@ describe("PegPage", () => {
     const faq = [...document.querySelectorAll('script[type="application/ld+json"]')]
       .map((script) => JSON.parse(script.textContent ?? "{}")).find((item) => item["@type"] === "FAQPage");
     expect(faq?.mainEntity).toHaveLength(3);
+    expect(faq.mainEntity.slice(1).every((entry: { name: string }) => entry.name.includes(eur.shortLabel))).toBe(true);
+    expect(document.getElementById("peg-at-a-glance-editions")?.textContent).toContain("A reserve evidence dash");
     const answers = [...document.querySelectorAll("section details p")].map((p) => p.textContent);
     for (const entry of faq.mainEntity) expect(answers).toContain(entry.acceptedAnswer.text);
   });
@@ -151,10 +154,16 @@ describe("PegPage", () => {
     expect(linked).toEqual(new Set(usd.coins.filter((coin) => !displayed.has(coin.id)).map((coin) => `/stablecoin/${coin.id}`)));
   });
 
-  it("names each related hub once, without repeating its count under the title", async () => {
+  it("links every peg hub from peers and dates MYRC’s reserve evidence", async () => {
     const html = renderToStaticMarkup(await PegPage({ params: Promise.resolve({ peg: "usd" }) }));
     expect(html).toContain("More stablecoin hubs");
     expect(html).not.toContain("tracked coins</span>");
+    const inbound = PEG_HUB_PAGES.flatMap(getRelatedPegHubs);
+    for (const page of PEG_HUB_PAGES) expect(inbound, page.slug).toContain(page);
+    for (const slug of ["usd", "eur", "gold"]) {
+      expect(inbound.filter((page) => page.slug === slug).length).toBeGreaterThan(1);
+    }
+    expect(PEG_TAXONOMY_PAGE_BY_SLUG.get("myr")?.intro).toContain("August 2026 reserve examination");
   });
 
   it("serves each all-pre-launch peg as a hub with launch copy and no live table", async () => {

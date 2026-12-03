@@ -4,7 +4,7 @@
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { CAUSE_META } from "@shared/lib/cause-of-death";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
-import { BACKING_LABELS, GOVERNANCE_LABELS, getProofOfReservesStyle } from "@shared/lib/classification";
+import { BACKING_LABELS, GOVERNANCE_LABELS, getProofOfReservesStyle, POR_NEUTRAL_REPORT_LABEL } from "@shared/lib/classification";
 import { LAUNCH_PHASE_LABELS, PRE_LAUNCH_UNPHASED_LABEL } from "@shared/lib/classification/pre-launch";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { sortCemeteryCoins } from "@shared/lib/cemetery";
@@ -68,19 +68,52 @@ function describeFreezeCapability(status: AtAGlanceCoin["blacklistStatus"]): str
   return "Not reviewed";
 }
 
+export function readDatedSupplyRankObservation(source?: {
+  circulatingUsd?: unknown;
+  supplyProvenance?: unknown;
+  supplyUnavailableReason?: unknown;
+}) {
+  const { provenance, invalid } = parseSupplyObservationProvenance(source?.supplyProvenance);
+  const coverage = classifySupplyAmountCoverage(provenance);
+  const amount = numberValue(source?.circulatingUsd);
+  return {
+    coverage,
+    amount: !invalid && coverage === "complete" && amount !== null && amount >= 0
+      && source?.supplyUnavailableReason == null ? amount : null,
+  };
+}
+
+export function buildCurrentSafetyScoresPreview(...args: Parameters<typeof buildSafetyScoresPreview>) {
+  const preview = buildSafetyScoresPreview(...args);
+  return preview?.publicationHealth.status === "current"
+    && preview.publicationHealth.acceptedPublicationGenerationId === preview.identity.publicationGenerationId
+    ? preview : null;
+}
+
+function describeReserveEvidence(id: string): string {
+  const coin = TRACKED_META_BY_ID.get(id);
+  const proof = coin?.proofOfReserves;
+  if (proof) {
+    const label = getProofOfReservesStyle(proof)?.label ?? POR_NEUTRAL_REPORT_LABEL;
+    const periodEnd = proof.latestReport?.periodEnd;
+    return periodEnd ? `${label} · ${periodEnd}` : label;
+  }
+  if (coin?.liveReservesConfig) return "Live reserve feed";
+  if (coin?.reserveReview?.scope === "selected-slices") return "Reviewed reserve scope";
+  if (coin?.reserveReview || coin?.reserves?.length) return "Reviewed reserves";
+  return "—";
+}
+
 export function buildPegAtAGlanceRows(
   peg: PegCurrency,
   /** Full active, non-fund cohort from the peg taxonomy. */
   coins: readonly AtAGlanceCoin[],
 ) {
   const showMica = MICA_AT_A_GLANCE_PEGS.has(peg);
-  const cohort = coins.map((coin) => {
-    const source = SUPPLY_BY_ID.get(coin.id);
-    const { provenance } = parseSupplyObservationProvenance(source?.supplyProvenance);
-    const coverage = classifySupplyAmountCoverage(provenance);
-    const amount = numberValue(source?.circulatingUsd);
-    return { coin, coverage, amount: coverage === "complete" && amount !== null && amount >= 0 ? amount : null };
-  }).sort((a, b) => (b.amount ?? -1) - (a.amount ?? -1));
+  const cohort = coins.map((coin) => ({
+    coin,
+    ...readDatedSupplyRankObservation(SUPPLY_BY_ID.get(coin.id)),
+  })).sort((a, b) => (b.amount ?? -1) - (a.amount ?? -1));
   const comparableCount = cohort.filter(({ amount }) => amount !== null).length;
   const displayed = cohort.slice(0, AT_A_GLANCE_ROW_LIMIT);
 
@@ -90,15 +123,12 @@ export function buildPegAtAGlanceRows(
   // The existing preview caps results for the Safety Scores page. Admit the
   // full publication against each bounded group of displayed identities.
   for (let index = 0; index < displayed.length; index += SAFETY_SCORES_PREVIEW_MAX_ROWS) {
-    const preview = buildSafetyScoresPreview(
+    const preview = buildCurrentSafetyScoresPreview(
       PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"],
       displayed.slice(index, index + SAFETY_SCORES_PREVIEW_MAX_ROWS).map(({ coin }) => coin),
       assessedAtSec,
     );
-    if (
-      preview?.publicationHealth.status !== "current"
-      || preview.publicationHealth.acceptedPublicationGenerationId !== preview.identity.publicationGenerationId
-    ) continue;
+    if (!preview) continue;
     safetyPublishedAtSec = preview.publishedAtSec;
     for (const row of preview.rows) {
       const status = `${row.provisional ? ", provisional" : ""}${row.gradeHoldRawGrade ? ", grade held" : ""}`;
@@ -109,9 +139,6 @@ export function buildPegAtAGlanceRows(
   const rows = displayed.map(({ coin, coverage, amount }, index): PegAtAGlanceRow => {
     const chainCount = coin.chainIds?.length ?? 0;
     const micaStatus = MICA_STATUS_BY_ID.get(coin.id);
-    const proof = TRACKED_META_BY_ID.get(coin.id)?.proofOfReserves;
-    const reserveLabel = getProofOfReservesStyle(proof)?.label;
-    const periodEnd = proof?.latestReport?.periodEnd;
     return {
       id: coin.id,
       href: buildStablecoinUrl(coin.id),
@@ -122,7 +149,7 @@ export function buildPegAtAGlanceRows(
       freeze: describeFreezeCapability(coin.blacklistStatus),
       launchYear: /^\d{4}/.test(coin.launchDate ?? "") ? coin.launchDate!.slice(0, 4) : NOT_RECORDED,
       safetyScore: scoresById.get(coin.id) ?? "—",
-      reserveEvidence: reserveLabel ? `${reserveLabel}${periodEnd ? ` · ${periodEnd}` : ""}` : "—",
+      reserveEvidence: describeReserveEvidence(coin.id),
       supplyRank: amount === null ? null : index + 1,
       supplyUnavailableReason: coverage === "partial" ? "partial-coverage" : amount === null ? "unavailable" : null,
       chains: chainCount > 0 ? String(chainCount) : NOT_RECORDED,

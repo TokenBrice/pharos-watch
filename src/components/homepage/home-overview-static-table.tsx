@@ -1,3 +1,4 @@
+import { createContext } from "react";
 import Link from "next/link";
 
 import {
@@ -12,6 +13,9 @@ import {
 import type { HomepageOverviewPreview } from "@/lib/homepage-static-snapshot";
 import { formatCompactUsdOrSubDollar, formatIsoTimestamp } from "@shared/lib/format";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+
+// The lazy section and both dynamic loading boundaries render the same dated rows.
+export const HomeOverviewPreviewContext = createContext<HomepageOverviewPreview | null>(null);
 
 /** "2026-11-07 08:00 UTC": deterministic on server and client, so hydration never rewrites it. */
 function formatUtcMinute(iso: string): string {
@@ -31,7 +35,7 @@ export function HomeOverviewStaticTable({ preview }: { preview: HomepageOverview
     <div className="space-y-3" data-testid="homepage-overview-static">
       {/* Same height as the skeleton toolbar: two wrapped 44px rows on phones, one 32px row from sm. */}
       <p className="flex h-24 items-center text-xs text-muted-foreground sm:h-8">
-        Top {preview.rows.length} of {preview.rankedCount} core stablecoins with observed supply, by circulating supply
+        Dated snapshot · Top {preview.rows.length} of {preview.rankedCount} core stablecoins with observed supply, by circulating supply
       </p>
       <TableFrame
         tableId="stablecoin-overview-static"

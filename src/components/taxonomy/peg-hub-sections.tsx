@@ -74,7 +74,7 @@ export function PegAtAGlanceSection({
       <SectionHeading
         id="peg-at-a-glance"
         title={`${shortLabel} stablecoins at a glance`}
-        description={`Showing ${rows.length} of ${total} tracked ${shortLabel} stablecoins. Reserve evidence names the reviewed engagement and, where available, its report period end.`}
+        description={`Showing ${rows.length} of ${total} tracked ${shortLabel} stablecoins. Reserve evidence identifies a listed report, reserve review or configured live feed.`}
       />
       <div id="peg-at-a-glance-editions" className="space-y-1 text-xs text-muted-foreground">
         <p>
@@ -87,6 +87,7 @@ export function PegAtAGlanceSection({
             : "Safety Score edition unavailable for the displayed coins."}
           {" "}A dash marks an unavailable or unrated score.
         </p>
+        <p>A reserve evidence dash marks a profile with no listed report, review or feed.</p>
       </div>
       <ContentTable
         variant="lean"

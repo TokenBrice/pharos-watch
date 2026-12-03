@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useContext, useMemo, useState } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { RotateCcw, Star } from "lucide-react";
@@ -16,6 +16,7 @@ import {
   buildHomepageOptionalViewModel,
 } from "@/components/homepage/homepage-client-view-model";
 import { PegBrowseStrip } from "@/components/chart-primitives/peg-distribution-grid";
+import { HomeOverviewPreviewContext, HomeOverviewStaticTable } from "@/components/homepage/home-overview-static-table";
 import { StablecoinOverviewSkeleton } from "@/components/stablecoin-directory/stablecoin-overview-skeleton";
 import { ACTIVE_PEGS, pegCoinCount } from "@/lib/peg-landing";
 import { CLIENT_ACTIVE_IDS } from "@shared/lib/stablecoins/client-registry";
@@ -32,7 +33,10 @@ import { resolveQueryViewState } from "@/lib/query-view-state";
 const StablecoinTable = dynamic(
   () => import("@/components/stablecoin-directory/stablecoin-table").then((mod) => mod.StablecoinTable),
   {
-    loading: () => <StablecoinOverviewSkeleton showToolbar />,
+    loading: function TableLoading() {
+      const preview = useContext(HomeOverviewPreviewContext);
+      return preview ? <HomeOverviewStaticTable preview={preview} /> : <StablecoinOverviewSkeleton showToolbar />;
+    },
   },
 );
 
@@ -77,6 +81,7 @@ interface HomeAltRankingsSectionProps {
 }
 
 export function HomeAltRankingsSection({ titleId }: HomeAltRankingsSectionProps) {
+  const overviewPreview = useContext(HomeOverviewPreviewContext);
   const filters = useHomeAltFilters();
   const activeUniverse: HomeAltUniverse = filters.activeUniverse ?? "core";
   const activePeg: HomeAltPegFilter = filters.activePeg ?? "all";
@@ -174,6 +179,9 @@ export function HomeAltRankingsSection({ titleId }: HomeAltRankingsSectionProps)
     && stablecoinsState !== "loading"
     && stablecoinsState !== "unavailable"
     && filteredRowCount === 0;
+  const datedTable = overviewPreview ? <HomeOverviewStaticTable preview={overviewPreview} /> : null;
+  const showDatedTable = datedTable !== null
+    && (stablecoinsState === "loading" || stablecoinsState === "unavailable");
 
   return (
     <div className="space-y-4">
@@ -285,7 +293,7 @@ export function HomeAltRankingsSection({ titleId }: HomeAltRankingsSectionProps)
         </div>
       </div>
 
-      {stablecoinsState !== "unavailable" ? (
+      {showDatedTable ? datedTable : stablecoinsState !== "unavailable" ? (
         alertsSignalsPending ? (
           <div className="pharos-card-shell flex min-h-48 flex-col items-center justify-center gap-1.5 px-6 py-12 text-center">
             <p className="text-sm font-medium text-foreground">Updating active alerts…</p>

@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseAttributes } from "../lib/seo-html-parse.mjs";
 import {
   countDocumentsReferencingChunks,
   projectStaticRouteCapacity,
@@ -514,11 +515,15 @@ export function runReportBuildSize({
       const htmlPath = path.join(outDir, route, "index.html");
       if (!existsSync(htmlPath)) return [];
       const html = readFileSync(htmlPath, "utf8");
-      const scriptSrcs = new Set([...html.matchAll(/<script\b[^>]*\ssrc="(\/_next\/[^"]+\.js)"/g)].map((match) => match[1]));
-      for (const [tag] of html.matchAll(/<link\s[^>]*>/g)) {
-        if (!/\srel="preload"/.test(tag) || !/\sas="script"/.test(tag)) continue;
-        const href = /\shref="(\/_next\/[^"]+\.js)"/.exec(tag)?.[1];
-        if (href) scriptSrcs.add(href);
+      const scriptSrcs = new Set();
+      for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
+        const attrs = parseAttributes(tag);
+        const rel = attrs.get("rel")?.toLowerCase();
+        const src = name.toLowerCase() === "script" ? attrs.get("src")
+          : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
+            ? attrs.get("href") : undefined;
+        const pathname = src?.split(/[?#]/, 1)[0];
+        if (pathname?.startsWith("/_next/") && pathname.endsWith(".js")) scriptSrcs.add(pathname);
       }
       let eagerGzipBytes = 0;
       let scriptCount = 0;

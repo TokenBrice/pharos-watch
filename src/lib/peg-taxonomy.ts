@@ -157,7 +157,9 @@ function buildPegIntro({
   coins: readonly StablecoinClientMeta[];
   topCoins: readonly StablecoinClientMeta[];
 }): string {
-  const baseIntro = PEG_INTRO[peg] ?? `Tracked stablecoins pegged to ${PEG_LABELS[peg]}.`;
+  const baseIntro = peg === "MYR"
+    ? "Malaysian ringgit stablecoins target one MYR per token. MYRC’s August 2026 reserve examination recorded ringgit bank deposits and units in the Halogen Shariah MYR Liquid Fund."
+    : PEG_INTRO[peg] ?? `Tracked stablecoins pegged to ${PEG_LABELS[peg]}.`;
   const marketContext = PEG_MARKET_CONTEXT[peg];
   const coinText = topCoins.length > 0 ? ` The cohort includes ${formatCoinList(topCoins)}.` : "";
 
@@ -231,3 +233,50 @@ export const PEG_HUB_PAGES: readonly PegTaxonomyPage[] = [...PEG_TAXONOMY_PAGES,
 export const PEG_TAXONOMY_PAGE_BY_SLUG = new Map(
   PEG_HUB_PAGES.map((page) => [page.slug, page]),
 );
+
+/** The peg directory and related hub links use the same regions. */
+const PEG_REGIONS: readonly { label: string; note: string; pegs: readonly PegCurrency[] }[] = [
+  {
+    label: "Europe & Central Asia",
+    note: "Euro, sterling, Swiss franc and other regional currency tokens; issuers serving the EU fall under MiCA's e-money token rules.",
+    pegs: ["EUR", "GBP", "CHF", "CZK", "PLN", "UAH", "TRY", "RUB", "KGS"],
+  },
+  {
+    label: "Asia-Pacific",
+    note: "Yen, won, Singapore dollar, Australian dollar and other Asia-Pacific currency tokens, with licensing that differs by jurisdiction and issuer.",
+    pegs: ["JPY", "KRW", "SGD", "HKD", "CNY", "CNH", "INR", "IDR", "MYR", "PHP", "VND", "AUD", "NZD"],
+  },
+  {
+    label: "Americas",
+    note: "Brazilian real, Mexican peso and other Latin American currency tokens aimed at local on-ramps, payments and remittances, plus Canadian dollar coins.",
+    pegs: ["USD", "CAD", "BRL", "MXN", "ARS", "COP", "CLP", "PEN"],
+  },
+  {
+    label: "Middle East & Africa",
+    note: "Rand, naira, shilling, cedi, dirham and CFA franc tokens that bring local currencies on-chain for payments and savings.",
+    pegs: ["ZAR", "NGN", "KES", "GHS", "XOF", "AED"],
+  },
+  {
+    label: "Commodities & indexes",
+    note: "Gold and silver tokens track a commodity price, and variable-reference assets follow a basket, an index or a strategy, so each is read against its own reference rather than a currency.",
+    pegs: ["GOLD", "SILVER", "VAR"],
+  },
+];
+
+export function groupPegHubs(pages: readonly PegTaxonomyPage[]) {
+  const regions = PEG_REGIONS.map(({ label, note, pegs }) => ({
+    label,
+    note,
+    pages: pegs.flatMap((peg) => pages.filter((page) => page.value === peg)),
+  }));
+  const grouped = new Set(regions.flatMap((region) => region.pages));
+  const other = pages.filter((page) => !grouped.has(page));
+  if (other.length > 0) regions.push({ label: "Other pegs", note: "Pegs outside the regional groups above.", pages: other });
+  return regions.filter((region) => region.pages.length > 0);
+}
+
+export function getRelatedPegHubs(page: PegTaxonomyPage) {
+  const regional = groupPegHubs(PEG_HUB_PAGES).find((region) => region.pages.includes(page))?.pages ?? [];
+  const flagships = PEG_TAXONOMY_PAGES.filter(({ value }) => value === "USD" || value === "EUR" || value === "GOLD");
+  return [...new Set([...regional, ...flagships])].filter((candidate) => candidate !== page);
+}

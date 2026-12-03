@@ -1,10 +1,15 @@
 // @vitest-environment jsdom
 
+import { renderToStaticMarkup } from "react-dom/server";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { useDependencyGraph } from "@/hooks/use-dependency-graph";
 import { useStablecoins } from "@/hooks/use-stablecoins";
+import DependencyMapPage from "./page";
+import { buildDependencyGraphEdges, filterDependencyGraphEdgesToLive } from "@shared/lib/dependency-graph";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { projectDependencyGraph } from "@shared/types/dependency-graph";
 import { readDependencyMapView, writeDependencyMapView } from "@/lib/dependency-watershed/view-url";
 
@@ -39,6 +44,15 @@ function makeQueryResult(data: unknown) {
     refetch: vi.fn(),
   };
 }
+
+it("counts upstream funds separately", () => {
+  const edges = filterDependencyGraphEdgesToLive(buildDependencyGraphEdges(ACTIVE_STABLECOINS), new Set(ACTIVE_STABLECOINS.map(({ id }) => id)));
+  const upstream = new Set(edges.map(({ from }) => from));
+  const funds = [...upstream].filter(isTokenizedFundId).length;
+  expect(renderToStaticMarkup(<DependencyMapPage />)).toContain(
+    `${new Set(edges.map(({ from, to }) => `${from}/${to}`)).size} direct links from ${upstream.size - funds} upstream stablecoins and ${funds} tokenized funds`,
+  );
+});
 
 describe("DependencyMapClient", () => {
   beforeEach(() => {
