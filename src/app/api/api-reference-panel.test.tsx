@@ -17,11 +17,19 @@ import {
 } from "@shared/lib/ops-limits";
 import { API_BREAKING_CHANGE_NOTICE_DAYS } from "@shared/lib/public-api-contract";
 import { ApiReferencePanel } from "./api-reference-panel";
+import { ApiBadgeSection } from "./api-landing-sections";
 
 // Scrollspy behavior is independent of the server-rendered auth guidance.
 vi.mock("@/components/api-reference/api-reference-layout", () => ({
   ApiReferenceLayout: ({ children }: { children: ReactNode }) => <>{children}</>,
 }));
+
+it("gives both API badge examples USDC-specific alt text", () => {
+  const { container } = render(<ApiBadgeSection badge={null} asOfDate="2026-11-07" />);
+  const [markdown, html] = [...container.querySelectorAll("pre")].map((snippet) => snippet.textContent);
+  expect(markdown).toContain("[![USDC Safety Score on Pharos](");
+  expect(html).toContain('alt="USDC Safety Score on Pharos"');
+});
 
 describe("API reference authentication guidance", () => {
   it("links the FAQ to canonical auth instead of repeating an exemption roster", async () => {

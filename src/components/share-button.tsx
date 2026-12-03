@@ -17,6 +17,7 @@ import { API_PATHS } from "@shared/lib/api-endpoints";
 import { PUBLIC_API_HOST } from "@shared/lib/public-api-contract";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { dossierOgFallbackPath } from "@shared/lib/social-preview-asset";
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { SocialScorecardCreatedSchema, type SocialScorecardCreated } from "@shared/types/social-scorecard";
 import { trackEvent } from "@/lib/analytics";
@@ -94,10 +95,15 @@ function buildShareableLinkUrl(): string {
   return shareUrl.toString();
 }
 
-function buildLiveBadgeMarkdown(stablecoinId: string): string {
+function buildLiveBadge(stablecoinId: string, symbol: string, format: "Markdown" | "HTML"): string {
   const badgeUrl = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(stablecoinId)}`;
   const pageUrl = `${SITE_ORIGIN}${buildStablecoinUrl(stablecoinId)}`;
-  return `[![Pharos Safety Score](${badgeUrl})](${pageUrl})`;
+  const alt = `${symbol} Safety Score on Pharos`;
+  if (format === "HTML") {
+    const htmlAlt = alt.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+    return `<a href="${pageUrl}"><img src="${badgeUrl}" alt="${htmlAlt}" /></a>`;
+  }
+  return `[![${alt.replace(/[\\\[\]]/g, "\\$&")}](${badgeUrl})](${pageUrl})`;
 }
 
 export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = false, datedScorecard = true, depegBriefingUrl }: ShareButtonProps) {
@@ -106,7 +112,7 @@ export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = 
   const [manualCopyUrl, setManualCopyUrl] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const surface = stablecoinId === "safety-scores" ? "safety-scores" : stablecoinId ? "stablecoin" : "route";
-  const canCopyBadge = Boolean(stablecoinId && stablecoinId !== "safety-scores" && datedScorecard);
+  const badgeSymbol = stablecoinId && datedScorecard ? CLIENT_TRACKED_META_BY_ID.get(stablecoinId)?.symbol : undefined;
   const [canCopyImage] = useState(
     () =>
       typeof window !== "undefined" &&
@@ -148,24 +154,24 @@ export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = 
     }
   }, [resetStatus, surface]);
 
-  const copyBadge = useCallback(async () => {
-    if (!stablecoinId || !canCopyBadge) return;
-    const markdown = buildLiveBadgeMarkdown(stablecoinId);
+  const copyBadge = useCallback(async (format: "Markdown" | "HTML") => {
+    if (!stablecoinId || !badgeSymbol) return;
+    const snippet = buildLiveBadge(stablecoinId, badgeSymbol, format);
     try {
-      const result = await requestSequence.current.run(() => copyText(markdown));
-      setManualCopyUrl(result.ok ? null : markdown);
-      setErrorMessage(result.ok ? null : "Clipboard access is blocked. Copy the badge Markdown manually.");
+      const result = await requestSequence.current.run(() => copyText(snippet));
+      setManualCopyUrl(result.ok ? null : snippet);
+      setErrorMessage(result.ok ? null : `Clipboard access is blocked. Copy the badge ${format} manually.`);
       setStatus(result.ok ? "copied" : "error");
       trackEvent("social_share", { action: "copy_badge", outcome: result.ok ? "success" : "error", surface });
       resetStatus();
     } catch (error) {
       if (isRequestCancellation(error)) return;
       setStatus("error");
-      setErrorMessage("Could not copy the badge Markdown.");
+      setErrorMessage(`Could not copy the badge ${format}.`);
       trackEvent("social_share", { action: "copy_badge", outcome: "error", surface });
       resetStatus();
     }
-  }, [canCopyBadge, resetStatus, stablecoinId, surface]);
+  }, [badgeSymbol, resetStatus, stablecoinId, surface]);
 
   const shareDatedScorecard = useCallback(async () => {
     if (!stablecoinId) return;
@@ -286,11 +292,17 @@ export function ShareButton({ stablecoinId, label = "Share", compactAtDesktop = 
             Share dated scorecard
           </DropdownMenuItem>
         )}
-        {canCopyBadge && (
-          <DropdownMenuItem onSelect={copyBadge}>
-            <Code2 />
-            Copy live badge (Markdown)
-          </DropdownMenuItem>
+        {badgeSymbol && (
+          <>
+            <DropdownMenuItem onSelect={() => void copyBadge("Markdown")}>
+              <Code2 />
+              Copy live badge (Markdown)
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => void copyBadge("HTML")}>
+              <Code2 />
+              Copy live badge (HTML)
+            </DropdownMenuItem>
+          </>
         )}
         {depegBriefingUrl && (
           <DropdownMenuItem asChild>

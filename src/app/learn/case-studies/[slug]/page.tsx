@@ -1,6 +1,8 @@
+import { CiteThisPage } from "@/components/cite-this-page";
 import { buildPageMetadata } from "@/lib/page-metadata";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { CASE_STUDY_LIST } from "@/lib/case-studies";
+import { formatPharosUrn } from "@shared/lib/citation/urn";
 import type { CaseStudy } from "@shared/types/editorial-content";
 import { CaseStudyArticleJsonLd } from "../case-study-json-ld";
 import { CaseStudyBody } from "../case-study-body";
@@ -10,12 +12,13 @@ import { LearnPageShell } from "../../_shared/learn-page-shell";
 const CASE_STUDY_BY_SLUG = new Map<string, CaseStudy>(CASE_STUDY_LIST.map((study) => [study.slug, study]));
 
 function renderCaseStudy(study: CaseStudy, slug: string) {
+  const path = `/learn/case-studies/${slug}/`;
   return (
     <LearnPageShell
       breadcrumbItems={[
         { name: "Home", url: "/" },
         { name: "Case Studies", url: "/learn/case-studies/" },
-        { name: study.title, url: `/learn/case-studies/${slug}/` },
+        { name: study.title, url: path },
       ]}
       backLink={{ href: "/learn/case-studies/", label: "All case studies" }}
       eyebrow={study.eyebrow}
@@ -26,6 +29,13 @@ function renderCaseStudy(study: CaseStudy, slug: string) {
     >
       <CaseStudyArticleJsonLd study={study} />
       <CaseStudyBody study={study} />
+      <CiteThisPage
+        title={study.title}
+        path={path}
+        date={study.datePublished}
+        dateLabel="Published"
+        urn={formatPharosUrn("page", `case-study-${slug}`)}
+      />
     </LearnPageShell>
   );
 }

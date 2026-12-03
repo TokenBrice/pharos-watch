@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Download, ImageOff, ZoomIn } from "lucide-react";
+import { CopyButton } from "@/components/copy-button";
 import {
   Dialog,
   DialogContent,
@@ -13,6 +14,7 @@ import {
 } from "@/components/ui/dialog";
 import { useImageUnavailable } from "@/hooks/use-image-unavailable";
 import { cn } from "@/lib/utils";
+import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 
 /**
  * The poster bytes are served by `functions/safety-scores/map.png.ts` out of KV,
@@ -35,6 +37,13 @@ import { cn } from "@/lib/utils";
  */
 const POSTER_PATH = "/safety-scores/map.png";
 const POSTER_FILENAME = "pharos-safety-score-map.png";
+const MAP_URL = `${SITE_ORIGIN}/safety-scores/map/`;
+const POSTER_URL = SITE_ORIGIN + POSTER_PATH;
+const EMBED_ALT = "Pharos Stablecoin Safety Score Map";
+const MAP_EMBEDS = [
+  ["Markdown", `[![${EMBED_ALT}](${POSTER_URL})](${MAP_URL})`],
+  ["HTML", `<a href="${MAP_URL}"><img src="${POSTER_URL}" alt="${EMBED_ALT}" /></a>`],
+] as const;
 
 /**
  * The published raster, in real pixels. The generator composes a 1600x900
@@ -182,6 +191,20 @@ export function SafetyMapPoster() {
           Download poster (PNG, {POSTER_WIDTH}&nbsp;&times;&nbsp;{POSTER_HEIGHT})
         </a>
       </div>
+      <details className="text-sm text-muted-foreground">
+        <summary className="pharos-focus-ring w-fit cursor-pointer rounded-sm py-2 font-medium hover:text-foreground">
+          Embed the map
+        </summary>
+        {MAP_EMBEDS.map(([format, snippet]) => (
+          <div key={format} role="group" aria-label={`${format} embed`} className="mb-2">
+            <div className="flex items-center gap-2">
+              {format}
+              <CopyButton text={snippet} className="size-11 sm:size-8" />
+            </div>
+            <code className="block break-words text-xs">{snippet}</code>
+          </div>
+        ))}
+      </details>
     </div>
   );
 }

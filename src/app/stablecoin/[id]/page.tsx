@@ -6,8 +6,11 @@ import { TRACKED_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins
 import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
+import { CiteThisPage } from "@/components/cite-this-page";
 import { JsonLdScript } from "@/components/json-ld-script";
+import sitemapDates from "@/generated/sitemap-dates.json";
 import { getStaticComparisonPagesForCoin } from "@/lib/compare-pages";
+import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { DEPEG_EVENT_ENTRIES, buildExploreDepegEventLinks } from "@/lib/depeg-event-page-data";
 import { buildStablecoinDetailHistorySnapshot } from "@/lib/stablecoin-detail-history-snapshot";
 import { DepegHistoryPreview } from "@/components/stablecoin-detail/depeg-history-preview";
@@ -42,6 +45,7 @@ import { projectOracleRiskClientSummary } from "@/lib/stablecoin-detail-oracle-c
 import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
 import { deriveLiquidationEngine } from "@/components/stablecoin-detail/mechanism-diagrams/mechanism-template";
 import { readDetailSnapshot } from "@/lib/stablecoin-detail-snapshot-reader";
+import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-summary";
 import { getStablecoinDetailDataBootstrapScript } from "@/lib/data-bootstrap-script";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
@@ -54,6 +58,8 @@ import {
 import type { StablecoinAiSummariesById } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { selectFailureScenario } from "@shared/lib/failure-scenarios";
+import { formatPharosUrn } from "@shared/lib/citation/urn";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 
 const typedSummaries = aiSummaries as StablecoinAiSummariesById;
 const typedFailureScenarios = failureScenarios as FailureScenariosById;
@@ -251,6 +257,12 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   const structuredDataDateModified = summary?.updatedAt ?? coin.frozenAt;
   // The visible identity title is the page's only h1.
   const heading = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
+  const canonicalPath = buildStablecoinUrl(id);
+  const hasDatedGrade = coin.status !== "frozen" && Boolean(getSnapshotSafetyAssessment(id));
+  const frozenDate = coin.status === "frozen" ? frozenSnapshot?.capturedAt.slice(0, 10) ?? coin.frozenAt : undefined;
+  const citationDate = hasDatedGrade
+    ? PUBLIC_DATASET_CURRENT_DATE
+    : frozenDate ?? summary?.updatedAt ?? (sitemapDates as Record<string, string>)[canonicalPath];
   // C1: the retained ledger is read once per build; only the bounded rendered
   // projection crosses into the client tree, never the ledger itself.
   const depegHistorySnapshot = buildStablecoinDetailHistorySnapshot({
@@ -324,6 +336,16 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
           includeJsonLd
           collapsed
           renderAnswer={renderStablecoinFaqAnswer}
+        />
+        <CiteThisPage
+          title={heading}
+          path={canonicalPath}
+          date={citationDate}
+          dateLabel={hasDatedGrade ? "Safety Score edition" : frozenSnapshot ? "Archive snapshot" : frozenDate ? "Frozen" : "Updated"}
+          methodologyVersion={hasDatedGrade
+            ? PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]._meta.methodologyLabel?.match(/safety-score (v[\d.]+)/)?.[1]
+            : undefined}
+          urn={formatPharosUrn("coin", id, frozenDate)}
         />
       </div>
       <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
