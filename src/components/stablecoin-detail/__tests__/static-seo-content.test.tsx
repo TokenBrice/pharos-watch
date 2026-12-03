@@ -373,6 +373,7 @@ describe("same-ticker disambiguation and variant relationships", () => {
     expect(screen.getByRole("heading", { name: `Other coins using the ${first!.symbol} ticker` })).toBeTruthy();
     for (const other of rest) expect(screen.getByRole("link", { name: formatCoinDisplayLabel(other) }).getAttribute("href")).toBe(`/stablecoin/${other.id}/`);
     expect(firstOneLinerClause("Alpha is a dollar token, backed by bills; redeemable daily.")).toBe("Alpha is a dollar token");
+    expect(renderToString(<StablecoinFirstFoldAnswer coin={first!} />)).toContain("Not to be confused with:");
     unmount();
 
     expect(render(<SameTickerStablecoins coin={{ ...coin, symbol: "ZZUNIQUEZZ" }} />).container.innerHTML).toBe("");

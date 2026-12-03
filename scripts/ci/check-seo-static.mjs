@@ -1014,6 +1014,9 @@ export function buildSeoPageRecord(
     indexable,
     googleBotTags: getMetaContents(html, "name", "googlebot"),
     h1Count: (html.match(/<h1\b/gi) ?? []).length,
+    h1Key: normalizeTextForSearch((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "").replace(/<[^>]*>/g, ""))
+      .replace(/[^a-z0-9]+/g, ""),
+    docRelatedRoute: extractAttr(html, /data-doc-related-route="([^"]+)"/i) || null,
     visibleMainH1Count: VISIBLE_MAIN_H1_ROUTE_PATTERN.test(route) ? countVisibleMainTags(html, "h1") : null,
     hasFatalCsrBailout: hasFatalCsrBailoutMarker(html),
     hrefs: getAnchorHrefs(html),
@@ -1291,6 +1294,17 @@ function validateInactiveProfile(route, html, errors) {
  * included: no unresolved grade claim, and a loading dossier never stands
  * alone without the static profile. The one-h1 rule covers profiles above.
  */
+/** SEO plan W3.4: a methodology doc never repeats the `<h1>` of the product route it governs. */
+function validateDocRelatedRouteHeadings(pageRecords, errors) {
+  const h1KeyByRoute = new Map(pageRecords.map((record) => [record.route, record.h1Key]));
+  for (const record of pageRecords) {
+    if (!record.docRelatedRoute || !/^\/docs\/[^/]+\/$/.test(record.route)) continue;
+    if (record.h1Key && record.h1Key === h1KeyByRoute.get(record.docRelatedRoute)) {
+      errors.push(`${record.route}: <h1> repeats ${record.docRelatedRoute}'s <h1>; set a distinct heading in shared/lib/public-docs.ts`);
+    }
+  }
+}
+
 function validateStablecoinProfileRender(pageRecords, errors) {
   for (const record of pageRecords) {
     if (!STABLECOIN_PROFILE_ROUTE_PATTERN.test(record.route)) continue;
@@ -2309,6 +2323,7 @@ export function collectSeoStaticCheckResult({
     );
   }
   validateStablecoinProfileRender(pageRecords, errors);
+  validateDocRelatedRouteHeadings(pageRecords, errors);
   validateContractDeploymentSurfaces(pageRecords, errors, warnings);
   if (pageRecords.some((record) => record.route === SAFETY_SCORES_ROUTE)) {
     const expectation = safetyScoresPreviewExpectation

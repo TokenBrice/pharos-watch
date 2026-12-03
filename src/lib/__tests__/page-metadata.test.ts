@@ -108,6 +108,9 @@ describe("active profile titles", () => {
   it.each([["Ethena USDe", "USDe", "Ethena"], ["COPM by Minteo", "COPM", "Minteo"], ["XO Cash", "XO", null], ["defi.money", "MONEY", "defi.money"]])(
     "strips ticker repeats from %s", (name, symbol, expected) => expect(stripSymbolFromQualifier(name, symbol)).toBe(expected));
 
+  it("titles savings wrappers for the parent's yield", () =>
+    expect(titleOf(TRACKED_META_BY_ID.get("susn-noon")!)).toBe("sUSN (Noon): Staked USN Yield & Risk"));
+
   it("retires the September metadata pilot overrides", () => {
     const paxg = TRACKED_META_BY_ID.get("paxg-paxos");
     expect(paxg).toBeDefined();

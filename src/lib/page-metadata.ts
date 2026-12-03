@@ -344,6 +344,26 @@ function buildActiveTreatmentTitle(coin: StablecoinMeta): string {
   ]);
 }
 
+/**
+ * Savings wrappers (SEO plan W3.4) name the parent's yield instead of the
+ * parent's "Safety Score & Risk" query, so `sUSN (Noon): Staked USN Yield & Risk`
+ * no longer competes with the USN profile. Both cohort arms share it.
+ */
+function buildSavingsVariantTitle(coin: StablecoinMeta): string | null {
+  const parent = coin.variantKind === "savings-passthrough" && coin.variantOf ? TRACKED_META_BY_ID.get(coin.variantOf) : null;
+  if (!parent) return null;
+  const yieldPhrase = /\bstaked\b/i.test(coin.name) ? `Staked ${parent.symbol} Yield` : `${parent.symbol} Savings Yield`;
+  const nameQualifier = stripSymbolFromQualifier(coin.name, coin.symbol);
+  const issuer = nameQualifier && stripSymbolFromQualifier(nameQualifier, parent.symbol);
+  const qualifier = coin.brand ?? normalizeWhitespace(issuer?.replace(/\b(?:staked|savings|wrapped)\b/gi, "") ?? "");
+  // A shared ticker keeps the cohort title's name disambiguator.
+  if (!qualifier && hasCollidingSymbol(coin)) return null;
+  return buildStablecoinTitle([
+    qualifier ? `${coin.symbol} (${qualifier}): ${yieldPhrase} & Risk` : null,
+    `${coin.symbol}: ${yieldPhrase} & Risk`,
+  ]);
+}
+
 function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
   if (coin.status === "frozen") {
     return buildStablecoinTitle([
@@ -391,7 +411,8 @@ function buildStablecoinStatusTitle(coin: StablecoinMeta): string {
     ]);
   }
 
-  return isStablecoinTitleTreatment(coin.id) ? buildActiveTreatmentTitle(coin) : buildActiveControlTitle(coin);
+  return buildSavingsVariantTitle(coin)
+    ?? (isStablecoinTitleTreatment(coin.id) ? buildActiveTreatmentTitle(coin) : buildActiveControlTitle(coin));
 }
 
 /** The curated `oneLiner`, unless it is missing or carries an amount that would go stale in the snippet cache. */

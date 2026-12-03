@@ -62,6 +62,7 @@ import { getVariantAccessibleLabel, getVariantDisplay } from "@shared/lib/varian
 import { ListingStateBanner, type ActivePeerOfframp } from "@/components/stablecoin-detail/listing-state-banner";
 import {
   getDisplayedVariantSiblings,
+  getSameTickerStablecoins,
   SameTickerStablecoins,
 } from "@/components/stablecoin-detail/same-ticker-stablecoins";
 
@@ -291,17 +292,39 @@ export function buildFirstFoldSafetySummary(coin: StablecoinMeta): string | null
   return `${coinFact}${reserveSentence} The Safety Score on this page weighs this evidence with peg and liquidity data.`;
 }
 
-/** Server-rendered first-fold slot; it crosses the client boundary once, as rendered markup. */
+/**
+ * Server-rendered first-fold slot; it crosses the client boundary once, as
+ * rendered markup. A shared ticker opens with a one-line disambiguation
+ * (SEO plan W3.4); the fuller same-ticker list stays in the folded profile.
+ */
 export function StablecoinFirstFoldAnswer({ coin }: { coin: StablecoinMeta }) {
   const summary = buildFirstFoldSafetySummary(coin);
-  if (!summary) return null;
+  const sameTicker = getSameTickerStablecoins(coin);
+  if (!summary && sameTicker.length === 0) return null;
   return (
-    <section aria-labelledby="stablecoin-first-fold-safety-title" className="mt-3">
-      <h2 id="stablecoin-first-fold-safety-title" className="text-sm font-semibold text-foreground">
-        Is {coin.symbol} safe?
-      </h2>
-      <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">{summary}</p>
-    </section>
+    <>
+      {sameTicker.length > 0 ? (
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          Not to be confused with:{" "}
+          {sameTicker.map((other, index) => (
+            <Fragment key={other.id}>
+              {index > 0 ? ", " : null}
+              <Link href={buildStablecoinUrl(other.id)} className={INLINE_LINK_CLASS}>
+                {formatCoinDisplayLabel(other)}
+              </Link>
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
+      {summary ? (
+        <section aria-labelledby="stablecoin-first-fold-safety-title" className="mt-3">
+          <h2 id="stablecoin-first-fold-safety-title" className="text-sm font-semibold text-foreground">
+            Is {coin.symbol} safe?
+          </h2>
+          <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">{summary}</p>
+        </section>
+      ) : null}
+    </>
   );
 }
 
