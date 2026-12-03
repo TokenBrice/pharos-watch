@@ -49,6 +49,7 @@ function imgSrc(csp: string | null): string {
 describe("alias host redirect", () => {
   it.each([
     ["https://stablecoin-dashboard.pages.dev/depeg/x?a=1", 301, "https://pharos.watch/depeg/x?a=1"],
+    ["https://stablecoin-dashboard.pages.dev/_not-found", 301, "https://pharos.watch/_not-found"],
     ["https://stablecoin-dashboard.pages.dev//example.com/?a=1", 301, "https://pharos.watch//example.com/?a=1"],
     ["https://stablecoin-dashboard.pages.dev/\\example.com/?a=1", 301, "https://pharos.watch//example.com/?a=1"],
     ["https://stablecoin-dashboard.pages.dev/__pharos_release.json", 200, null],
@@ -87,6 +88,10 @@ describe("prefersMarkdown", () => {
     ["text/html,text/markdown;q=0.5", false],
     ["*/*;q=1, text/markdown;q=0.2", false],
     ["text/*;q=0.8, text/markdown;q=0.4", false],
+    ["text/markdown;q=0.8,text/html;q=0.2,*/*;q=1", true],
+    ["text/markdown;q=0.8,text/*;q=0.2,*/*;q=1", true],
+    ["text/html; charset=utf-8;q=0.2,text/html;q=1,text/markdown;q=0.8", true],
+    ["text/html; charset=latin1;q=0.2,text/html;q=1,text/markdown;q=0.8", false],
     ["text/markdown;q=0", false],
     ["text/html;q=0,text/markdown;q=0", false],
     ["*/*", false],
@@ -94,6 +99,26 @@ describe("prefersMarkdown", () => {
   ])("parses %s", (accept, expected) => {
     expect(prefersMarkdown(accept)).toBe(expected);
   });
+});
+
+it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a nonce-protected 404", async (path) => {
+  for (const method of ["GET", "HEAD"]) {
+    const request = new Request(`https://pharos.watch${path}`, { method, headers: { "If-None-Match": "*" } });
+    const next = vi.fn(async (assetRequest?: Request | string) => {
+      if (!(assetRequest instanceof Request)) throw new Error("Expected an error document request");
+      expect(new URL(assetRequest.url).pathname).toBe("/404");
+      expect(assetRequest.headers.has("If-None-Match")).toBe(false);
+      return new Response("<script>1</script>", {
+        headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' },
+      });
+    });
+    const response = await onRequest({ request, env: {}, next });
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const nonce = scriptSrc(response.headers.get("Content-Security-Policy")).match(/'nonce-([^']+)'/)?.[1];
+    expect(nonce).toBeTruthy();
+    expect(await response.text()).toBe(method === "HEAD" ? "" : `<script nonce="${nonce}">1</script>`);
+  }
 });
 
 describe("pages middleware markdown negotiation", () => {
@@ -336,6 +361,17 @@ describe("pages middleware markdown negotiation", () => {
     expect(res.headers.get("ETag")).toBe('"page"');
     expect(res.headers.get("Content-Security-Policy")).toBeNull();
     expect(await res.text()).toBe("");
+  });
+
+  it.each(["GET", "HEAD"])("retains direct Markdown SEO headers on %s 304", async (method) => {
+    const next = async () => new Response(null, { status: 304, headers: { ETag: '"md"' } });
+    const request = new Request("https://pharos.watch/methodology/index.md", { method, headers: { "If-None-Match": '"md"' } });
+    const response = await onRequest({ request, env: {}, next });
+    expect(response.status).toBe(304);
+    expect(response.body).toBeNull();
+    expect(response.headers.get("ETag")).toBe('"md"');
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, follow");
+    expect(response.headers.get("Link")).toBe('<https://pharos.watch/methodology/>; rel="canonical"');
   });
 
   it("allows Telegram bridge script and framing only on the Mini App route", async () => {

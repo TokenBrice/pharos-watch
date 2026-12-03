@@ -32,6 +32,7 @@ describe("GET /safety-scores/map.json", () => {
     await kv.put("safety-map:latest.json", '{"date":"2026-08-21"}');
     const get = await onRequest(context(new Request("https://pharos.watch/safety-scores/map.json"), { SELECTOR_SNAPSHOTS: kv }));
     const head = await onRequest(context(new Request("https://pharos.watch/safety-scores/map.json", { method: "HEAD" }), { SELECTOR_SNAPSHOTS: kv }));
+    expect(head.headers.get("X-Robots-Tag")).toBe("noindex, follow");
     expect(get.status).toBe(200);
     expect(head.status).toBe(get.status);
     expect([...head.headers]).toEqual([...get.headers]);

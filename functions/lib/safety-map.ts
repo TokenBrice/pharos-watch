@@ -21,6 +21,7 @@ export const SAFETY_MAP_JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
   "Cache-Control": "no-store",
   "X-Content-Type-Options": "nosniff",
+  "X-Robots-Tag": "noindex, follow",
 } as const;
 
 export const SAFETY_MAP_IMAGE_HEADERS = {

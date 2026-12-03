@@ -25,6 +25,7 @@ describe("stablecoin legacy redirects", () => {
     ["usp-pareto-credit", "/stablecoins/usd/"],
     ["mmxn-moneta-digital", "/stablecoins/mxn/"],
     ["341", "/stablecoins/usd/"],
+    ["359", "/stablecoins/"],
     ["xai-silo-finance", "/cemetery/#xai-silo-finance"],
   ])("resolves reviewed legacy alias %s without depending on asset redirects", async (alias, destination) => {
     const ctx = makeContext(new Request(`https://pharos.watch/stablecoin/${alias}/?utm_source=google`, { method: "HEAD" }));

@@ -1431,6 +1431,8 @@ Optional signal diagnostics retain the input evidence. Divergence can include pe
 
 These website-host routes are outside the public Worker API and OpenAPI catalogue. Their caller gate checks an allowlisted UI hostname from `Origin`, falling back to `Referer`, not strict same-origin equality; external integrations should use the Worker endpoints above.
 
+After host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with nonce CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
+
 ### `GET /selector-snapshot/:sid`
 
 Reads a Picker share artifact by its 32-character identifier after UI-caller-host, shape, and content-identifier checks. Trusted KV metadata admits server-verified snapshots; retained legacy snapshots can also be returned but are not upgraded to verified. First-read retention extension is best effort and never withholds an otherwise valid artifact.

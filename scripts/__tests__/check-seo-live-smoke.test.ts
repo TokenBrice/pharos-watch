@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
+import { checkSitemapCrawl, checkSitemapUrls } from "../ci/check-seo-live-smoke.mjs";
 
 const loc = "https://pharos.watch/stablecoin/usdt-tether/";
 const selfCanonicalHtml = `<html><head><link rel="canonical" href="${loc}"></head><body>Stablecoin</body></html>`;
@@ -10,6 +10,14 @@ afterEach(() => {
 });
 
 describe("live sitemap document admission", () => {
+  it("checks sitemap URLs against the Googlebot group and the most specific rule", async () => {
+    const robots = "User-agent: *\nAllow: /\nUser-agent: Googlebot\nDisallow: /stablecoin/*\nAllow: /stablecoin/usdt-tether/$\n";
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(robots)));
+    const errors: string[] = [];
+    const blocked = loc.replace("usdt-tether", "usdc-circle");
+    await checkSitemapCrawl(new URL(loc), [loc, blocked], errors);
+    expect(errors).toEqual([`robots.txt blocks Googlebot from 1 sitemap resources: ${blocked}`]);
+  });
   it.each([
     ["JSON error", "application/json", '{"error":"unavailable"}'],
     ["missing Content-Type", null, selfCanonicalHtml],

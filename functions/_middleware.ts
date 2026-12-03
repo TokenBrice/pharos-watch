@@ -48,26 +48,24 @@ export function prefersMarkdown(accept: string | null): boolean {
     .filter(Boolean)
     .map((entry) => {
       const [type = "", ...params] = entry.split(";").map((part) => part.trim());
-      return { type: type.toLowerCase(), q: parseQ(params) };
-    });
+      const qualityIndex = params.findIndex((param) => /^q\s*=/i.test(param));
+      const mediaParams = qualityIndex === -1 ? params : params.slice(0, qualityIndex);
+      return { type: type.toLowerCase(), q: parseQ(params), mediaParams };
+    })
+    .filter(({ mediaParams }) => mediaParams.every((param) => /^charset\s*=\s*(?:utf-8|"utf-8")$/i.test(param)));
 
-  const markdownQ = Math.max(
-    ...entries
-      .filter((entry) => entry.type === "text/markdown" || entry.type === "text/x-markdown")
-      .map((entry) => entry.q),
-    -Infinity,
-  );
-  if (!Number.isFinite(markdownQ)) return false;
+  function qualityFor(typesBySpecificity: string[]): number {
+    for (const type of typesBySpecificity) {
+      const matches = entries.filter((entry) => entry.type === type);
+      if (matches.length === 0) continue;
+      const specificity = Math.max(...matches.map((entry) => entry.mediaParams.length));
+      return Math.max(...matches.filter((entry) => entry.mediaParams.length === specificity).map((entry) => entry.q));
+    }
+    return 0;
+  }
 
-  const htmlQ = Math.max(
-    ...entries
-      .filter((entry) => entry.type === "text/html" || entry.type === "text/*" || entry.type === "*/*")
-      .map((entry) => entry.q),
-    -Infinity,
-  );
-  const htmlEffective = Number.isFinite(htmlQ) ? htmlQ : -Infinity;
-
-  return markdownQ > 0 && markdownQ >= htmlEffective;
+  const markdownQ = Math.max(qualityFor(["text/markdown"]), qualityFor(["text/x-markdown"]));
+  return markdownQ > 0 && markdownQ >= qualityFor(["text/html", "text/*", "*/*"]);
 }
 
 function matchesPassthrough(pathname: string): boolean {
@@ -141,10 +139,21 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     return Response.redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`, 301);
   }
 
+  if (/^\/(?:404|_not-found)\/?$/.test(url.pathname)) {
+    // Read the exported error page directly to bypass asset redirects and conditional responses.
+    const asset = await ctx.next(new Request(new URL("/404", url), { method: ctx.request.method }));
+    const headers = new Headers(asset.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.delete("ETag");
+    headers.delete("Last-Modified");
+    const response = new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
+    return withHtmlCsp(response, ctx.request, url.pathname, operatorHost);
+  }
+
   const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(url.pathname);
   if (directMarkdownCanonicalPath) {
     const directMarkdownResponse = await ctx.next();
-    if (!directMarkdownResponse.ok) return directMarkdownResponse;
+    if (!directMarkdownResponse.ok && directMarkdownResponse.status !== 304) return directMarkdownResponse;
 
     return cloneResponse(directMarkdownResponse, {
       method: ctx.request.method,
