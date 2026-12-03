@@ -10,7 +10,7 @@ import { buildPageMetadata } from "@/lib/page-metadata";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { getLogoSrc, logosById } from "@/lib/logos";
-import { getHomepageHeroSnapshot } from "@/lib/homepage-static-snapshot";
+import { getHomepageHeroSnapshot, getHomepageOverviewPreview } from "@/lib/homepage-static-snapshot";
 import { getHomepageDataBootstrapScript } from "@/lib/data-bootstrap-script";
 import { HomepageEvidenceProvider } from "@/lib/homepage-evidence";
 import {
@@ -69,7 +69,7 @@ export default async function HomePage() {
       <HomepageEvidenceProvider>
         <HomeAltHero snapshot={heroSnapshot} fallbackSelectedAtMs={HERO_FALLBACK_SELECTED_AT_MS} />
       </HomepageEvidenceProvider>
-      <HomeAltClient blogBanner={<HomeBlogBanner />}>
+      <HomeAltClient blogBanner={<HomeBlogBanner />} overviewPreview={getHomepageOverviewPreview()}>
         <div className="mt-3 grid gap-3 sm:mt-4 lg:flex lg:gap-4">
           <HomeMediaStrip />
           <HomeApiStrip />

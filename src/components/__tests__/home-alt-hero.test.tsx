@@ -22,6 +22,7 @@ vi.mock("@/lib/datasets/public-dataset-current", () => ({
       _meta: { asOfISO: "2026-10-27T08:01:00.000Z" },
       rows: [...CLIENT_CORE_AGGREGATE_ACTIVE_IDS].map((id) => ({ id, pegType: "peggedUSD", circulatingUsd: 100 })),
     },
+    "scores-latest": {},
   },
 }));
 

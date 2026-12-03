@@ -14,12 +14,18 @@ import { getCacheRatioThresholds } from "@shared/lib/status-thresholds";
 import { buildTotalMcapChartRows, TOTAL_MCAP_COHORT_IDS, TOTAL_MCAP_MAJOR_COHORT_HISTORY_DAYS } from "@shared/lib/total-mcap-chart";
 import { StablecoinChartResponseSchema, SupplyHistoryResponseSchema } from "@shared/types/supply";
 import { HomepageHistorySchema, type HomepageLaneMeta } from "@shared/types/homepage";
+import type { SafetyGrade } from "@shared/types/report-card-grade";
+import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/aggregate-registry";
+import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { admitSafetyScoresPreviewRows, buildSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 
 interface TopStablecoinsDatasetRow {
   id?: unknown;
   pegType?: unknown;
   circulatingUsd?: unknown;
   supplyProvenance?: unknown;
+  supplyUnavailableReason?: unknown;
 }
 
 interface TopStablecoinsDataset {
@@ -34,6 +40,91 @@ const TOP_STABLECOINS_DATASET = PUBLIC_DATASET_CURRENT_EXPORTS["top-stablecoins"
 function asOfISO(): string | null {
   const value = TOP_STABLECOINS_DATASET._meta?.asOfISO;
   return typeof value === "string" && value ? value : null;
+}
+
+/** One row of the build-time Overview preview: dated supply rank plus the dated Safety grade, never a live price. */
+export interface HomepageOverviewPreviewRow {
+  id: string;
+  name: string;
+  symbol: string;
+  supplyUsd: number;
+  /** Null when the coin has no admitted rated grade in the Safety publication (or none was admitted). */
+  grade: SafetyGrade | null;
+  provisional: boolean;
+}
+
+/** Two clocks, never merged: supply from `top-stablecoins._meta.asOfISO`, grades from the Safety `publishedAtSec`. */
+export interface HomepageOverviewPreview {
+  rows: readonly HomepageOverviewPreviewRow[];
+  /** Core members with an observed, non-partial supply amount: the rank denominator. */
+  rankedCount: number;
+  supplyAsOfISO: string;
+  safetyPublishedAtSec: number | null;
+}
+
+/** Matches the live Overview page size and the homepage ItemList, so the handover keeps its row count. */
+const HOMEPAGE_OVERVIEW_PREVIEW_ROWS = 20;
+
+type PreviewIdentity = { id: string; name: string; symbol: string };
+
+/**
+ * Ranks the core cohort by the dated `top-stablecoins` supply. Unavailable or
+ * partial-coverage amounts are not ranked (observed zero is); without a dated
+ * export or a full page of ranked rows the preview is withheld (null).
+ */
+export function buildHomepageOverviewPreview(
+  dataset: unknown,
+  core: readonly PreviewIdentity[],
+  safety: { grades: ReadonlyMap<string, { grade: SafetyGrade; provisional: boolean }>; publishedAtSec: number } | null,
+): HomepageOverviewPreview | null {
+  const { _meta, rows } = (dataset ?? {}) as TopStablecoinsDataset;
+  const supplyAsOfISO = _meta?.asOfISO;
+  if (typeof supplyAsOfISO !== "string" || !Number.isFinite(Date.parse(supplyAsOfISO)) || !Array.isArray(rows)) return null;
+  const coreById = new Map(core.filter((coin) => !isTokenizedFundId(coin.id)).map((coin) => [coin.id, coin]));
+  const seen = new Set<string>();
+  const ranked: Array<{ coin: PreviewIdentity; supplyUsd: number }> = [];
+  for (const row of rows) {
+    if (typeof row.id !== "string") continue;
+    // One row per asset is a publication invariant; never rank a partially reconciled export.
+    if (seen.has(row.id)) return null;
+    seen.add(row.id);
+    const coin = coreById.get(row.id);
+    const supplyUsd = numberValue(row.circulatingUsd);
+    if (!coin || supplyUsd === null || supplyUsd < 0 || row.supplyUnavailableReason != null) continue;
+    if (classifySupplyAmountCoverage(parseSupplyObservationProvenance(row.supplyProvenance).provenance) === "partial") continue;
+    ranked.push({ coin, supplyUsd });
+  }
+  if (ranked.length < HOMEPAGE_OVERVIEW_PREVIEW_ROWS) return null;
+  ranked.sort((a, b) => b.supplyUsd - a.supplyUsd || (a.coin.id < b.coin.id ? -1 : 1));
+  return {
+    rows: ranked.slice(0, HOMEPAGE_OVERVIEW_PREVIEW_ROWS).map(({ coin, supplyUsd }) => {
+      const assessment = safety?.grades.get(coin.id);
+      return {
+        id: coin.id, name: coin.name, symbol: coin.symbol, supplyUsd,
+        grade: assessment?.grade ?? null, provisional: assessment?.provisional ?? false,
+      };
+    }),
+    rankedCount: ranked.length,
+    supplyAsOfISO,
+    safetyPublishedAtSec: safety?.publishedAtSec ?? null,
+  };
+}
+
+/** Grades only from an admitted Safety publication; its bounded top-20 view is not the join set. */
+function admittedSafetyGrades(): Parameters<typeof buildHomepageOverviewPreview>[2] {
+  const dataset = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"] as { rows?: unknown };
+  const preview = buildSafetyScoresPreview(dataset, ACTIVE_STABLECOINS, Math.floor(Date.now() / 1000));
+  if (!preview || !Array.isArray(dataset.rows)) return null;
+  const admitted = admitSafetyScoresPreviewRows(dataset.rows, ACTIVE_STABLECOINS, preview.publicationCompleteness);
+  if (admitted.unavailableReason) return null;
+  return {
+    grades: new Map(admitted.rows.map((row) => [row.id, { grade: row.grade, provisional: row.provisional }])),
+    publishedAtSec: preview.publishedAtSec,
+  };
+}
+
+export function getHomepageOverviewPreview(): HomepageOverviewPreview | null {
+  return buildHomepageOverviewPreview(TOP_STABLECOINS_DATASET, CORE_AGGREGATE_ACTIVE_STABLECOINS, admittedSafetyGrades());
 }
 
 export async function getHomepageHeroSnapshot(): Promise<HomepageHeroSnapshot> {
