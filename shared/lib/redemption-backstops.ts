@@ -70,7 +70,7 @@ export function validateRedemptionOutputIdentity(
     ) {
       issues.push({ code: "output-identity-mismatch" });
     }
-  } else if (output.kind === "unresolved-asset") {
+  } else if (output.kind === "unresolved-asset" || output.kind === "unresolved-basket") {
     const declared = config?.unresolvedOutputAssetKeys ?? [];
     for (const key of output.assetKeys ?? []) {
       if (!declared.includes(key)) issues.push({ code: "undeclared-unresolved-output-key", key });

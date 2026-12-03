@@ -10,6 +10,7 @@ const cost1m = (c: C) => resolveV9RedemptionRouteCostBpsAtNotional(c, 1_000_000)
 const parse = (c: unknown) => RedemptionBackstopConfigSchema.safeParse(c);
 const parseOk = (c: C) => { const r = parse(c); expect(r.success, JSON.stringify(r.error?.issues)).toBe(true); };
 const noSla = (c: C) => expect(c.v9RouteReviewTerms?.settlementDelaySec).toBeUndefined();
+const unq = (c: C) => expect(c.capacityModel).toEqual({ kind: "unquantified" });
 
 describe("wave-3 redemption handoff uptake", () => {
   it.each([
@@ -68,10 +69,10 @@ describe("wave-3 redemption handoff uptake", () => {
       accessModel: "permissionless-onchain",
       unresolvedOutputAssetKeys: ["asset:ethereum:mixusdc", "asset:optimism:mixusdc", "asset:arbitrum:mixusdc"],
       unresolvedOutputDisposition: "reviewed-external", outputAssetType: "nav", settlementModel: "queued",
-      capacityModel: { kind: "unquantified" },
       costModel: { kind: "dynamic-or-unclear", feeModelKind: "documented-variable" },
       v9RouteReviewTerms: { settlementModel: "queued", settlementDelaySec: 13_149_000, scoringDisposition: "bounded-terms-gap", missingScoringFields: ["capacity", "cost"] },
     });
+    unq(c);
     expect(c.outputAssets).toBeUndefined();
     expect(resolveCapacitySemantics(c.capacityModel)).toBe("eventual-only");
     expect(cost1m(c)).toBeNull();
@@ -92,8 +93,8 @@ describe("wave-3 redemption handoff uptake", () => {
 describe("PKT-12 bounded holder conversion terms", () => {
   it.each(["usda-avalon", "uusd-youves", "susd-solayer", "usd-dinari"])("does not promote %s conversion rights into full-supply capacity", (id) => {
     const c = cfg(id);
-    parseOk(c); noSla(c);
-    expect(c).toMatchObject({ capacityModel: { kind: "unquantified" }, v9RouteReviewTerms: { missingScoringFields: expect.arrayContaining(["capacity", "settlement", "cost"]) } });
+    parseOk(c); noSla(c); unq(c);
+    expect(c.v9RouteReviewTerms?.missingScoringFields).toEqual(expect.arrayContaining(["capacity", "settlement", "cost"]));
     expect(c.v9RouteCostTerms?.publishedFeeSchedule).toBeUndefined();
   });
 
@@ -115,8 +116,7 @@ describe("PKT-12 bounded holder conversion terms", () => {
 
   it.each(["wars-argentine-peso", "hyusd-hylo"])("keeps %s's explicitly unmeasured capacity unquantified", (id) => {
     const c = cfg(id);
-    parseOk(c);
-    expect(c.capacityModel).toEqual({ kind: "unquantified" });
+    parseOk(c); unq(c);
   });
 
   it("does not turn Bridge's compliance-gated processing term into completed pathUSD payout", () => {
