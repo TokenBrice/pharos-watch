@@ -20,6 +20,19 @@ import {
   refreshMiniAppBundleOnce,
 } from "./mini-app-api";
 import { makeMiniAppState } from "@shared/test-utils/telegram-mini-app-state";
+import { createElement } from "react";
+import { cleanup, fireEvent, render, screen, act, renderHook } from "@testing-library/react";
+import { AddCoinsScreen } from "./components/AddCoinsScreen";
+import { CoinScreen } from "./components/CoinScreen";
+import {
+  initialStackFromStartParam,
+  relaunchPayloadForScreen,
+  useMiniAppView,
+  type MiniAppScreen,
+} from "./use-mini-app-view";
+import { useTelegramMainButton, type UseTelegramMainButtonArgs } from "./use-telegram-main-button";
+import { applyTelegramTheme, canUseTelegramPopup, getTelegramLaunchContext, type TelegramWebAppSdk } from "./telegram-sdk";
+import { telegramThemeContrastRatio } from "./telegram-theme";
 
 const { catalog: _catalog, ...mutableState } = makeMiniAppState();
 
@@ -37,13 +50,13 @@ const normalizedLegacyState = (() => {
   return { state, mutable };
 })();
 
-afterEach(() => {
-  vi.restoreAllMocks();
-});
-
 const postSignedSession = () => postMiniAppSnapshot("/api/telegram-mini-app/session", { initData: "signed" });
 
 describe("Mini App versioned API client", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("sends version capabilities and hydrates a compact snapshot from the bundled catalog", async () => {
     const fetchMock = mockFetch([{
       match: "/api/telegram-mini-app/session",
@@ -347,5 +360,312 @@ describe("Mini App versioned API client", () => {
       { storage, refresh },
     )).toBe(false);
     expect(refresh).toHaveBeenCalledTimes(2);
+  });
+});
+
+const NAV_COIN = {
+  stablecoinId: "susde-ethena",
+  symbol: "sUSDe",
+  name: "Ethena Staked USDe",
+  peg: "USD",
+  pegLabel: "USDe NAV",
+  rank: 27,
+  variant: true,
+};
+
+const state = makeMiniAppState({
+  catalog: { recommendedPresets: [], searchableCoins: [NAV_COIN] },
+  subscriptions: [],
+});
+
+describe("Mini App NAV peg labels", () => {
+  afterEach(cleanup);
+
+  it("renders the catalog peg label on a coin screen instead of the raw peg code", () => {
+    render(createElement(CoinScreen, {
+      state: state,
+      nowSec: 0,
+      canEdit: true,
+      busy: false,
+      pendingOperation: null,
+      onMutate: () => {},
+      coinId: NAV_COIN.stablecoinId,
+      webApp: null,
+      onRemove: () => {},
+    }));
+    expect(screen.getByText(/USDe NAV/)).toBeTruthy();
+    expect(screen.queryByText(/USD peg/)).toBeNull();
+  });
+
+  it("renders the catalog peg label in Add coins search rows", () => {
+    render(createElement(AddCoinsScreen, {
+      state: state,
+      nowSec: 0,
+      canEdit: true,
+      busy: false,
+      pendingOperation: null,
+      onMutate: () => {},
+      onApply: async () => true,
+      onDone: () => {},
+    }));
+    fireEvent.change(screen.getByLabelText("Search stablecoins"), { target: { value: "susde" } });
+    expect(screen.getByText(/USDe NAV/)).toBeTruthy();
+    expect(screen.queryByText(/USD peg/)).toBeNull();
+  });
+});
+
+describe("Mini App navigation", () => {
+  afterEach(() => cleanup());
+
+  describe("initialStackFromStartParam", () => {
+    it.each<[string | null, MiniAppScreen[]]>([
+      [null, [{ name: "home" }]],
+      ["unknown-token", [{ name: "home" }]],
+      ["watchlist", [{ name: "home" }]],
+      ["coin_usdc-circle", [{ name: "home" }, { name: "coin", coinId: "usdc-circle" }]],
+      ["why_usdc-circle", [{ name: "home" }, { name: "coin", coinId: "usdc-circle" }]],
+      ["coverage_usdc-circle", [{ name: "home" }, { name: "coin", coinId: "usdc-circle" }]],
+      ["settings", [{ name: "home" }, { name: "settings" }]],
+      ["quiet-hours", [{ name: "home" }, { name: "settings" }]],
+      ["snooze", [{ name: "home" }, { name: "settings" }]],
+      ["forget", [{ name: "home" }, { name: "settings" }]],
+      ["presets", [{ name: "home" }, { name: "add-group" }]],
+      ["preset_usd-top25", [{ name: "home" }, { name: "group", groupId: "usd-top25" }]],
+      ["preset_all", [{ name: "home" }, { name: "group", groupId: "all" }]],
+      ["setup", [{ name: "home" }, { name: "add-coins" }]],
+    ])("routes %s", (startParam, stack) => {
+      expect(initialStackFromStartParam(startParam)).toEqual({ stack });
+    });
+  });
+
+  describe("relaunchPayloadForScreen", () => {
+    it.each<[MiniAppScreen, string]>([
+      [{ name: "home" }, "home"],
+      [{ name: "coin", coinId: "usdt-tether" }, "coin_usdt-tether"],
+      [{ name: "settings" }, "settings"],
+      [{ name: "add-coins" }, "setup"],
+      [{ name: "group", groupId: "usd-top25" }, "preset_usd-top25"],
+      [{ name: "group", groupId: "all" }, "preset_all"],
+      [{ name: "add-group" }, "presets"],
+    ])("encodes %o as %s", (screen, payload) => {
+      expect(relaunchPayloadForScreen(screen)).toBe(payload);
+    });
+
+    it("round-trips coin, group, settings, add-coins and add-group screens", () => {
+      for (const screen of [
+        { name: "coin", coinId: "usdt-tether" },
+        { name: "group", groupId: "usd-top25" },
+        { name: "group", groupId: "all" },
+        { name: "settings" },
+        { name: "add-coins" },
+        { name: "add-group" },
+      ] as MiniAppScreen[]) {
+        expect(initialStackFromStartParam(relaunchPayloadForScreen(screen)).stack.at(-1)).toEqual(screen);
+      }
+    });
+  });
+
+  describe("useMiniAppView", () => {
+    it("pushes, ignores duplicate pushes, pops, and initializes only once", () => {
+      const { result } = renderHook(() => useMiniAppView());
+      act(() => result.current.initializeFromStartParam("coin_usdc-circle"));
+      expect(result.current.screen).toEqual({ name: "coin", coinId: "usdc-circle" });
+      expect(result.current.depth).toBe(2);
+      act(() => result.current.initializeFromStartParam("settings"));
+      expect(result.current.depth).toBe(2);
+      act(() => result.current.showSettings());
+      act(() => result.current.showSettings());
+      expect(result.current.depth).toBe(3);
+      act(() => result.current.back());
+      act(() => result.current.back());
+      act(() => result.current.back());
+      expect(result.current.screen).toEqual({ name: "home" });
+      expect(result.current.depth).toBe(1);
+    });
+  });
+});
+
+it("keeps exactly one native listener across handler, activity, SDK and unmount transitions", () => {
+  const button = () => {
+    const listeners = new Set<() => void>();
+    return {
+      listeners,
+      show: vi.fn(), hide: vi.fn(), setParams: vi.fn(),
+      onClick: vi.fn((handler: () => void) => { listeners.add(handler); }),
+      offClick: vi.fn((handler: () => void) => { listeners.delete(handler); }),
+    };
+  };
+  const first = button();
+  const second = button();
+  const handlerA = vi.fn();
+  const handlerB = vi.fn();
+  const initialProps: UseTelegramMainButtonArgs = {
+    webApp: { initData: "signed", MainButton: first, themeParams: { button_color: "#123456" } },
+    text: "Save", handler: handlerA,
+  };
+  const { rerender, unmount } = renderHook(useTelegramMainButton, { initialProps });
+  expect([...first.listeners]).toEqual([handlerA]);
+  expect(first.setParams).toHaveBeenLastCalledWith({ text: "Save", is_visible: true, is_active: true, color: "#123456" });
+  rerender({ ...initialProps, handler: null });
+  expect(first.listeners.size).toBe(0);
+  expect(first.offClick).toHaveBeenCalledExactlyOnceWith(handlerA);
+  rerender({ ...initialProps, handler: handlerB });
+  expect([...first.listeners]).toEqual([handlerB]);
+  rerender({ ...initialProps, handler: handlerB, active: false });
+  expect(first.listeners.size).toBe(0);
+  expect(first.setParams).toHaveBeenLastCalledWith(expect.objectContaining({ is_active: false }));
+  rerender({ ...initialProps, handler: handlerB, color: "#654321", textColor: "#ffffff" });
+  expect([...first.listeners]).toEqual([handlerB]);
+  expect(first.setParams).toHaveBeenLastCalledWith(expect.objectContaining({ color: "#654321", text_color: "#ffffff" }));
+  rerender({ ...initialProps, handler: handlerB, webApp: { initData: "signed", MainButton: second } });
+  expect(first.listeners.size).toBe(0);
+  expect(first.hide).toHaveBeenCalled();
+  expect([...second.listeners]).toEqual([handlerB]);
+  unmount();
+  expect(second.listeners.size).toBe(0);
+  expect(second.offClick).toHaveBeenCalledExactlyOnceWith(handlerB);
+  expect(second.hide).toHaveBeenCalled();
+});
+
+it("updates text and activity in place without hide/show flicker and applies normalized/muted colors", () => {
+  const button = { show: vi.fn(), hide: vi.fn(), setParams: vi.fn(), onClick: vi.fn(), offClick: vi.fn() };
+  const webApp = {
+    initData: "signed", colorScheme: "light" as const, MainButton: button,
+    themeParams: { bg_color: "#ffffff", text_color: "#111827", button_color: "#fefefe", button_text_color: "#ffffff" },
+  };
+  const props: UseTelegramMainButtonArgs = { webApp, text: "Add 1 coin", handler: vi.fn(), visible: true, active: true };
+  const { rerender, unmount } = renderHook(useTelegramMainButton, { initialProps: props });
+  const activeCall = button.setParams.mock.calls.at(-1)?.[0] as { color?: string; text_color?: string };
+  expect(activeCall.color).not.toBe("#fefefe");
+  expect(activeCall.text_color).not.toBe("#ffffff");
+  rerender({ ...props, text: "Add 2 coins" });
+  rerender({ ...props, text: "Add 2 coins", active: false });
+  expect([button.show.mock.calls.length, button.hide.mock.calls.length]).toEqual([1, 0]);
+  expect(button.setParams.mock.calls.at(-1)?.[0]).toMatchObject({ is_active: false });
+  expect((button.setParams.mock.calls.at(-1)?.[0] as { color?: string }).color).not.toBe(activeCall.color);
+  unmount();
+  expect(button.hide).toHaveBeenCalledOnce();
+});
+
+it("shows the native progress spinner only while the action runs", () => {
+  const button = { show: vi.fn(), hide: vi.fn(), setParams: vi.fn(), onClick: vi.fn(), offClick: vi.fn(), showProgress: vi.fn(), hideProgress: vi.fn() };
+  const initialProps: UseTelegramMainButtonArgs = { webApp: { initData: "signed", MainButton: button }, text: "Add 2 coins", handler: vi.fn(), progress: false };
+  const { rerender, unmount } = renderHook(useTelegramMainButton, { initialProps });
+  expect(button.showProgress).not.toHaveBeenCalled();
+  rerender({ ...initialProps, progress: true });
+  expect(button.showProgress).toHaveBeenCalledOnce();
+  rerender({ ...initialProps, progress: false });
+  expect(button.hideProgress).toHaveBeenCalledOnce();
+  unmount();
+});
+
+describe("Telegram SDK", () => {
+  afterEach(() => {
+    document.documentElement.removeAttribute("style");
+    window.history.replaceState({}, "", "/");
+  });
+
+  function cssVar(name: string): string {
+    return document.documentElement.style.getPropertyValue(name);
+  }
+
+  describe("getTelegramLaunchContext", () => {
+    it("exposes the URL-decoded signed launch payload and start_param without an SDK", () => {
+      const signed = "auth_date=1800000000&start_param=coin_usdc-circle&hash=abc&user=%7B%7D";
+      window.history.replaceState({}, "", `/pharoswatchbot/app/#tgWebAppData=${encodeURIComponent(signed)}&tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop`);
+
+      const launch = getTelegramLaunchContext();
+      expect(launch.hasTelegramLaunchHint).toBe(true);
+      expect(launch.webApp).toBeNull();
+      expect(launch.launchInitData).toBe(signed);
+      expect(launch.startParam).toBe("coin_usdc-circle");
+    });
+
+    it("keeps the missing-launch state reachable on a supported host without a payload", () => {
+      window.history.replaceState({}, "", "/pharoswatchbot/app/#tgWebAppVersion=9.0&tgWebAppPlatform=tdesktop");
+
+      const launch = getTelegramLaunchContext();
+      expect(launch.hasTelegramLaunchHint).toBe(true);
+      expect(launch.initData).toBe("");
+      expect(launch.launchInitData).toBe("");
+    });
+
+    it("keeps an unsupported host in preview without trusting URL launch data", () => {
+      window.history.replaceState({}, "", "/pharoswatchbot/app/#tgWebAppData=signed-init-data&tgWebAppVersion=9.0&tgWebAppPlatform=unknown");
+
+      const launch = getTelegramLaunchContext();
+      expect(launch.hasTelegramLaunchHint).toBe(false);
+      expect(launch.launchInitData).toBe("");
+    });
+  });
+
+  describe("applyTelegramTheme", () => {
+    it("publishes accessible semantic variables, separate safe areas, and native chrome colors", () => {
+      const setHeaderColor = vi.fn();
+      const setBackgroundColor = vi.fn();
+      const setBottomBarColor = vi.fn();
+      const webApp: TelegramWebAppSdk = {
+        initData: "signed",
+        colorScheme: "light",
+        viewportStableHeight: 640,
+        safeAreaInset: { top: 10, right: 2, bottom: 8, left: 3 },
+        contentSafeAreaInset: { top: 4, right: 5, bottom: 6, left: 7 },
+        isVersionAtLeast: () => true,
+        setHeaderColor,
+        setBackgroundColor,
+        setBottomBarColor,
+        showPopup: vi.fn(),
+        themeParams: {
+          bg_color: "#ffffff",
+          text_color: "#fefefe",
+          secondary_bg_color: "#fdfdfd",
+          section_bg_color: "#fcfcfc",
+          hint_color: "#fafafa",
+          subtitle_text_color: "#fbfbfb",
+          button_color: "#fefefe",
+          button_text_color: "#ffffff",
+        },
+      };
+
+      applyTelegramTheme(webApp);
+
+      expect(cssVar("--telegram-viewport-height")).toBe("640px");
+      for (const [edge, hw, content] of [["top", "10px", "4px"], ["right", "2px", "5px"], ["bottom", "8px", "6px"], ["left", "3px", "7px"]] as const) {
+        expect(cssVar(`--telegram-hardware-safe-area-${edge}`)).toBe(hw);
+        expect(cssVar(`--telegram-content-safe-area-${edge}`)).toBe(content);
+      }
+      expect(cssVar("--telegram-color-scheme")).toBe("light");
+      for (const [fg, bg, min] of [
+        ["--telegram-text", "--telegram-bg", 4.5],
+        ["--telegram-subtitle-text", "--telegram-bg", 4.5],
+        ["--telegram-button", "--telegram-bg", 3],
+        ["--telegram-button-text", "--telegram-button", 4.5],
+        ["--telegram-snackbar-action", "--telegram-snackbar-bg", 4.5],
+        ["--telegram-snackbar-ring", "--telegram-snackbar-bg", 3],
+        ["--telegram-switch-off-bg", "--telegram-section-bg", 3],
+      ] as const) {
+        expect(telegramThemeContrastRatio(cssVar(fg), cssVar(bg))).toBeGreaterThanOrEqual(min);
+      }
+      expect(cssVar("--telegram-button")).not.toBe("#fefefe");
+      expect(cssVar("--telegram-bottom-bar-bg")).not.toBe("");
+      const secBg = cssVar("--telegram-secondary-bg");
+      expect([setHeaderColor.mock.calls[0]?.[0], setBackgroundColor.mock.calls[0]?.[0], setBottomBarColor.mock.calls[0]?.[0]]).toEqual([secBg, secBg, secBg]);
+      expect([canUseTelegramPopup(webApp), canUseTelegramPopup({ ...webApp, isVersionAtLeast: () => false })]).toEqual([true, false]);
+    });
+
+    it("removes stale inline theme values when Telegram supplies no valid palette", () => {
+      applyTelegramTheme({
+        initData: "signed",
+        colorScheme: "light",
+        themeParams: { bg_color: "#ffffff", text_color: "#111827" },
+      });
+      expect(cssVar("--telegram-bg")).toBe("#ffffff");
+
+      applyTelegramTheme({ initData: "signed", colorScheme: "dark", themeParams: {} });
+
+      expect(cssVar("--telegram-bg")).toBe("");
+      expect(cssVar("--telegram-text")).toBe("");
+      expect(cssVar("--telegram-color-scheme")).toBe("dark");
+    });
   });
 });

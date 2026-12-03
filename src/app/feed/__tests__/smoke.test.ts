@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
 import { STATIC_DIGEST_DATES } from "@/lib/digest-registry";
 import { DEPEG_CLOSURE_LABELS } from "@shared/lib/classification";
@@ -54,6 +54,7 @@ function loadRoutes() {
 }
 
 // One temp root: depeg GET re-reads the shard after each fixture write.
+const FIXTURE_SHARD_PATH = "data/depeg-events/2023.json";
 let fixtureRoot: string | undefined;
 let fixtureRoute: Promise<RssRouteModule> | undefined;
 
@@ -71,7 +72,7 @@ function fixtureRouteModule(): Promise<RssRouteModule> {
 }
 
 function writeShard(raw: string) {
-  writeFileSync(join(fixtureRoot!, "data/depeg-events/2023.json"), raw, "utf8");
+  writeFileSync(join(fixtureRoot!, FIXTURE_SHARD_PATH), raw, "utf8");
 }
 
 function parseItems(xml: string): Array<{ title: string; link: string; guid: string; description: string; pubDate: string }> {
@@ -170,33 +171,39 @@ describe("feed routes smoke", () => {
     }
   });
 
-  it("pins authored chronology and the build clock despite future activation", async () => {
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(new Date("2026-01-03T12:00:00Z"));
-    vi.resetModules();
-    vi.doMock("@shared/lib/methodology-versions/registry", () => ({ METHODOLOGY_CHANGELOG_REGISTRY: [{
-      feedLabel: "Example", feedKey: "example", publicPath: "/methodology/example/",
-      entries: [
-        { version: "1.0", title: "Older", date: "2026-01-01", effectiveAt: Date.UTC(2027, 0, 1) / 1_000, summary: "Older release", impact: [] },
-        { version: "2.0", title: "Newer", date: "2026-01-02", effectiveAt: Date.UTC(2026, 0, 2) / 1_000, summary: "Newer release", impact: [] },
-      ],
-    }] }));
-    try {
+  describe("authored methodology chronology", () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ["Date"] });
+      vi.setSystemTime(new Date("2026-01-03T12:00:00Z"));
+      vi.resetModules();
+      vi.doMock("@shared/lib/methodology-versions/registry", () => ({ METHODOLOGY_CHANGELOG_REGISTRY: [{
+        feedLabel: "Example", feedKey: "example", publicPath: "/methodology/example/",
+        entries: [
+          { version: "1.0", title: "Older", date: "2026-01-01", effectiveAt: Date.UTC(2027, 0, 1) / 1_000, summary: "Older release", impact: [] },
+          { version: "2.0", title: "Newer", date: "2026-01-02", effectiveAt: Date.UTC(2026, 0, 2) / 1_000, summary: "Newer release", impact: [] },
+        ],
+      }] }));
+    });
+
+    afterEach(() => {
+      vi.doUnmock("@shared/lib/methodology-versions/registry");
+      vi.resetModules();
+      vi.useRealTimers();
+    });
+
+    it("pins authored chronology and the build clock despite future activation", async () => {
       const route = await import("../methodology.xml/route");
       const xml = await (await route.GET()).text();
       const items = parseItems(xml);
       expect(items.map(({ guid }) => guid)).toEqual(["pharos:methodology:example:2.0", "pharos:methodology:example:1.0"]);
       expect(items.map(({ pubDate }) => pubDate)).toEqual(["Fri, 02 Jan 2026 00:00:00 GMT", "Thu, 01 Jan 2026 00:00:00 GMT"]);
       expect(parseLastBuildDate(xml)).toBe("Sat, 03 Jan 2026 12:00:00 GMT");
-    } finally {
-      vi.doUnmock("@shared/lib/methodology-versions/registry");
-      vi.resetModules();
-      vi.useRealTimers();
-    }
+    });
   });
 
   it("depeg route tolerates a missing prebuild events file", async () => {
     const mod = await fixtureRouteModule();
+    rmSync(join(fixtureRoot!, FIXTURE_SHARD_PATH), { force: true });
     const res = await mod.GET();
     expect(await res.text()).not.toContain("<item>");
   });

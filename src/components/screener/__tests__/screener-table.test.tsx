@@ -1,15 +1,16 @@
 // @vitest-environment jsdom
 
 import { renderToStaticMarkup } from "react-dom/server";
-import { fireEvent, render as rtlRender, screen, within } from "@testing-library/react";
+import { act, fireEvent, renderHook, render as rtlRender, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
-
 import { ScreenerTable } from "@/components/screener/screener-table";
 import { PEG_SCORE_HEADER_TITLE } from "@/lib/definitions";
 import { cleanupFrontendTest } from "@/test-utils/frontend";
-import type { ScreenerRow, ScreenerSortKey } from "@/lib/screener-filters";
+import { SCREENER_FILTER_DEFAULTS, type ScreenerFilters, type ScreenerRow, type ScreenerSortKey } from "@/lib/screener-filters";
 import type { DataTableSortControls } from "@/components/data-table-shell";
+import { ScreenerToolbar } from "@/components/screener/screener-toolbar";
+import { useJustEntered } from "@/hooks/use-just-entered";
 
 function render(ui: React.ReactNode) {
   const client = new QueryClient();
@@ -79,11 +80,9 @@ function makeSort(
   };
 }
 
-afterEach(() => {
-  cleanupFrontendTest();
-});
-
 describe("ScreenerTable responsive @container layout", () => {
+  afterEach(cleanupFrontendTest);
+
   it("server-renders both CSS @container responsive views without a JS hydration pending bounce", () => {
     const client = new QueryClient();
     const html = renderToStaticMarkup(
@@ -119,6 +118,14 @@ describe("ScreenerTable responsive @container layout", () => {
 });
 
 describe("ScreenerTable desktop table and batch selection tray", () => {
+  const clipboard = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+
+  afterEach(() => {
+    cleanupFrontendTest();
+    if (clipboard) Object.defineProperty(navigator, "clipboard", clipboard);
+    else Reflect.deleteProperty(navigator, "clipboard");
+  });
+
   it.each([
     { cause: "C" as const, score: 35, reason: "undisclosed by issuer" },
     { cause: "U" as const, score: 50, reason: "unresolved" },
@@ -260,6 +267,8 @@ describe("ScreenerTable desktop table and batch selection tray", () => {
 });
 
 describe("ScreenerTable pagination", () => {
+  afterEach(cleanupFrontendTest);
+
   const rows = Array.from({ length: 55 }, (_, index) => ({
     ...row,
     id: `coin-${index}`,
@@ -383,5 +392,153 @@ describe("ScreenerTable pagination", () => {
     expect(desktop.getByText("2 tokenized funds match these filters and are currently hidden.")).toBeTruthy();
     fireEvent.click(desktop.getByRole("button", { name: "Include tokenized funds (2)" }));
     expect(onIncludeFunds).toHaveBeenCalledOnce();
+  });
+});
+
+function renderToolbar(
+  filters: Partial<ScreenerFilters> = {},
+  overrides: {
+    activeFilterCount?: number;
+    searchQuery?: string;
+    onSearchChange?: (q: string) => void;
+  } = {},
+) {
+  const onChange = vi.fn();
+  const onSearchChange = overrides.onSearchChange ?? vi.fn();
+  rtlRender(
+    <ScreenerToolbar
+      filters={{ ...SCREENER_FILTER_DEFAULTS, ...filters }}
+      searchQuery={overrides.searchQuery ?? ""}
+      onSearchChange={onSearchChange}
+      matchingRows={1}
+      totalRows={1}
+      dataState="ready"
+      activeFilterCount={overrides.activeFilterCount ?? 0}
+      onChange={onChange}
+      onReset={vi.fn()}
+    />,
+  );
+  return { onChange, onSearchChange };
+}
+
+function setFloor(label: string, value: string) {
+  fireEvent.change(screen.getByLabelText(`${label} greater than or equal to`), {
+    target: { value },
+  });
+}
+
+describe("useJustEntered", () => {
+  afterEach(cleanupFrontendTest);
+
+  it.each<[string, string[], string[], number]>([
+    ["removal", [], [], 250],
+    ["unrelated array identity change", ["A"], ["A"], 150],
+    ["new addition", ["A", "B"], ["B"], 250],
+  ])("bounds chip entrance after %s", (_, next, expected, remaining) => {
+    vi.useFakeTimers();
+    const { result, rerender, unmount } = renderHook(({ values }) => useJustEntered(values), {
+      initialProps: { values: [] as string[] },
+    });
+    expect([...result.current]).toEqual([]);
+    rerender({ values: ["A"] });
+    expect([...result.current]).toEqual(["A"]);
+    act(() => vi.advanceTimersByTime(100));
+    rerender({ values: next });
+    act(() => vi.advanceTimersByTime(remaining - 1));
+    expect([...result.current]).toEqual(expected);
+    act(() => vi.advanceTimersByTime(1));
+    expect([...result.current]).toEqual([]);
+    rerender({ values: ["C"] });
+    unmount();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+});
+
+describe("ScreenerToolbar primary bar and collapsible All filters drawer", () => {
+  it("defaults the All filters drawer to collapsed on both desktop and mobile and reveals controls on click", () => {
+    const { onChange, onSearchChange } = renderToolbar({ coins: ["usdc-circle"] }, { activeFilterCount: 2 });
+
+    const toggle = screen.getByRole("button", { name: /All filters \(2 active\)/i });
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.classList.contains("hidden")).toBe(true);
+    expect(
+      screen.getByText("Showing an exact 1-coin selection. Reset filters to restore the full universe."),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Picker shortlist/i)).toBeNull();
+
+    // Primary search + 1-click preset pills work while the drawer stays collapsed.
+    const searchInput = screen.getByLabelText(/Search stablecoins by name or ticker/i);
+    expect(searchInput.getAttribute("placeholder")).toBe("Search coin...");
+    fireEvent.change(searchInput, {
+      target: { value: "usdc" },
+    });
+    expect(onSearchChange).toHaveBeenCalledWith("usdc");
+
+    fireEvent.click(screen.getByRole("button", { name: "Unfreezable" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ blacklistable: ["no"] }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Include tokenized funds/i }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ includeFunds: true }));
+
+    // Expanding the drawer exposes the full 18-control panel.
+    fireEvent.click(toggle);
+    expect(panel.classList.contains("hidden")).toBe(false);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    fireEvent.click(screen.getByRole("button", { name: "Depeg" }));
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ states: ["depeg"] }));
+    expect(screen.getByRole("button", { name: "DEWS Alert+" }).getAttribute("title")).toBe("DEWS Alert or worse");
+  });
+
+  it("wires primary quick selects for Grade, Mechanism, Peg, and Supply and uses crisp reader-facing labels", () => {
+    const { onChange } = renderToolbar();
+
+    fireEvent.change(screen.getByLabelText("Filter by safety grade tier"), { target: { value: "A" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ safetyGrades: ["A+", "A", "A-"] }));
+
+    fireEvent.change(screen.getByLabelText("Filter by peg currency"), { target: { value: "EUR" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ pegs: ["EUR"] }));
+
+    fireEvent.change(screen.getByLabelText("Filter by minimum supply"), { target: { value: "1000000000" } });
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ supplyMin: 1_000_000_000 }));
+
+    // Verify duplicate "V10 Mint Component" and "PegScore" are fixed, and V10 is stripped.
+    expect(screen.queryByText(/V10/)).toBeNull();
+    expect(screen.queryByText("PegScore")).toBeNull();
+    expect(screen.getByText("Peg Score")).toBeTruthy();
+    expect(screen.getByText("Mint Control")).toBeTruthy();
+    expect(screen.getByText("Mint Control posture")).toBeTruthy();
+    expect(screen.getByText("Safety evidence")).toBeTruthy();
+    const nrButtons = screen.getAllByRole("button", { name: "NR" });
+    expect(nrButtons.length).toBeGreaterThanOrEqual(1);
+    expect(nrButtons.every((button) => button.className.includes("whitespace-nowrap"))).toBe(true);
+  });
+});
+
+describe("ScreenerToolbar floor/ceiling guard", () => {
+  it("clears a URL-carried DEWS ceiling when the visible DEWS floor passes it", () => {
+    const { onChange } = renderToolbar({ dewsMax: 40 });
+
+    setFloor("DEWS Stress", "60");
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ dewsMin: 60, dewsMax: 100 }));
+  });
+
+  it("clears a URL-carried supply ceiling when the visible supply floor passes it", () => {
+    const { onChange } = renderToolbar({ supplyMax: 1_000_000 });
+
+    setFloor("Supply (USD)", "2000000");
+
+    expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ supplyMin: 2_000_000, supplyMax: 0 }));
+  });
+
+  it("keeps a non-default ceiling the floor does not cross", () => {
+    const { onChange } = renderToolbar({ dewsMax: 40, supplyMax: 5_000_000 });
+
+    setFloor("DEWS Stress", "20");
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ dewsMax: 40 }));
+
+    setFloor("Supply (USD)", "1000000");
+    expect(onChange).toHaveBeenLastCalledWith(expect.objectContaining({ supplyMax: 5_000_000 }));
   });
 });

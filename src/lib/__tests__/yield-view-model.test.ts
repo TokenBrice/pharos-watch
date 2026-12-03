@@ -1,9 +1,33 @@
 import { describe, expect, it } from "vitest";
-import { makeAltYieldSource, makeYieldProvenance, makeYieldRanking } from "@shared/test-utils/yield-ranking-fixtures";
+import {
+  makeAltYieldSource,
+  makeYieldProvenance,
+  makeYieldRanking,
+} from "@shared/test-utils/yield-ranking-fixtures";
 import { RISK_BUDGET_FILTER_KEYS, YIELD_FILTER_AXIS_REGISTRY, YIELD_LANDING_RISK_BUDGET, buildYieldViewModel, describeYieldPickLiveState, prepareYieldUniverse, riskBudgetUrlValue, selectTopPysRows } from "@/lib/yield-view-model";
 import type { CoinState } from "@shared/lib/coin-state";
 import type { YieldViewModelUrlParams } from "@/lib/yield-view-config";
 import { formatTvlOption } from "@/lib/yield-view-model-helpers";
+import {
+  formatYieldWarningSignalDescription,
+  formatYieldRatioPercent,
+  resolveYieldScoreQualification,
+  computePysBreakdown,
+} from "@/lib/yield-constants";
+import { computeApyAxis, declutterScatterMarkers, resolveYieldZone } from "@/lib/yield-scatter";
+import { buildYieldPeerRailModel, getYieldPeerSafetyBand, type YieldPeerRailModel } from "@/lib/yield-peers";
+import type { PegCurrency } from "@shared/types/core";
+import type { YieldRanking } from "@shared/types/yield";
+import { buildYieldStoryCallouts } from "@/lib/yield-story-callouts";
+import type { YieldViewModelRow } from "@/lib/yield-view-model";
+import { buildYieldDecisionLedgerDisplay, formatYieldDecisionReasonLine } from "@/lib/yield-decision-ledger";
+import type { YieldPublicDecisionLedger } from "@shared/types/yield-evidence-schemas";
+import {
+  YieldRankingSummarySchema,
+  YieldRankingSummaryProvenanceSchema,
+} from "@shared/types/yield-summary";
+import { deriveYieldRowPresentation, getYieldDecisionReasonLine } from "@/lib/yield-workbench-row";
+import { formatYieldSourceRiskSummary } from "@/lib/yield-source-risk";
 
 const rows = [
   makeYieldRanking({
@@ -758,5 +782,434 @@ describe("buildYieldViewModel", () => {
       ["bronze", 3],
       ["unranked", 4],
     ]);
+  });
+});
+
+describe("missing-evidence warning descriptions", () => {
+  it.each(["safety-unrated", "opportunity-evidence-missing"])(
+    "does not assert an estimated PYS or historical fallback from %s alone",
+    (signal) => {
+      expect(formatYieldWarningSignalDescription(signal)).not.toMatch(/This estimated PYS|uses the conservative 40-point/);
+      expect(formatYieldWarningSignalDescription(signal)).toMatch(/evidence|unavailable/);
+    },
+  );
+});
+
+describe("computePysBreakdown", () => {
+  it("computes correct breakdown for typical inputs", () => {
+    const {
+      riskPenalty,
+      adjustedRiskPenalty,
+      benchmarkSpread,
+      benchmarkAdjustment,
+      effectiveYield,
+      yieldEfficiency,
+      sustainabilityMult,
+    } = computePysBreakdown(10, 80, 0.9, 4);
+    expect(riskPenalty).toBeCloseTo(1.05, 2);
+    expect(adjustedRiskPenalty).toBeCloseTo(Math.pow(1.05, 1.75), 2);
+    expect(benchmarkSpread).toBeCloseTo(6, 2);
+    expect(benchmarkAdjustment).toBeCloseTo(1.5, 2);
+    expect(effectiveYield).toBeCloseTo(11.5, 2);
+    expect(yieldEfficiency).toBeCloseTo(11.5 / Math.pow(1.05, 1.75), 1);
+    expect(sustainabilityMult).toBeCloseTo(0.9, 2);
+  });
+
+  it("uses default safety score of 40 when null", () => {
+    const { riskPenalty } = computePysBreakdown(5, null, 0.8);
+    expect(riskPenalty).toBeCloseTo((101 - 40) / 20, 2);
+  });
+
+  it("clamps risk penalty floor to 0.5", () => {
+    const { riskPenalty } = computePysBreakdown(5, 100, 0.8);
+    expect(riskPenalty).toBe(0.5);
+  });
+
+  it("keeps sustainability unavailable when stability is null", () => {
+    const { sustainabilityMult } = computePysBreakdown(5, 80, null);
+    expect(sustainabilityMult).toBeNull();
+  });
+
+  it("clamps sustainability floor to 0.3 when stability is very low", () => {
+    const { sustainabilityMult } = computePysBreakdown(5, 80, 0.1);
+    expect(sustainabilityMult).toBe(0.3);
+  });
+
+  it("omits benchmark adjustment when the row has no benchmark metadata", () => {
+    const { benchmarkSpread, benchmarkAdjustment, effectiveYield } = computePysBreakdown(5, 80, 0.8);
+    expect(benchmarkSpread).toBeNull();
+    expect(benchmarkAdjustment).toBe(0);
+    expect(effectiveYield).toBe(5);
+  });
+
+  it("includes v8 source-risk penalty in the displayed breakdown", () => {
+    const breakdown = computePysBreakdown(8, 80, 0.9, 4, 2);
+    expect(breakdown.sourceRiskPenalty).toBe(2);
+    expect(breakdown.rowUtility).toBeCloseTo(4.5, 6);
+    expect(breakdown.yieldEfficiency).toBeCloseTo(4.131723405832814, 6);
+  });
+});
+
+describe("computePysBreakdown benchmarkCurrency (USD_EFFR re-base)", () => {
+  it("takes no re-base on a USD-benchmarked row (USD_EFFR key)", () => {
+    // EFFR row: benchmarkRate and the USD reference are both USD rates, so
+    // the spread between them must not be credited as excess yield.
+    const { hurdleRebase, effectiveYield } = computePysBreakdown(4.32, 80, 0.9, 4.32, null, 3.95, "USD");
+    expect(hurdleRebase).toBe(0);
+    expect(effectiveYield).toBeCloseTo(4.32, 6);
+  });
+});
+
+describe("formatYieldRatioPercent", () => {
+  it("scales a 0-1 ratio to a whole-number percent and fails unknowns closed", () => {
+    expect(formatYieldRatioPercent(0.923)).toBe(92);
+    expect(formatYieldRatioPercent(null)).toBe("unknown");
+    expect(formatYieldRatioPercent(undefined)).toBe("unknown");
+    expect(formatYieldRatioPercent(Number.NaN)).toBe("unknown");
+  });
+});
+
+describe("resolveYieldScoreQualification", () => {
+  it("falls back to NR/rated from score presence", () => {
+    expect(resolveYieldScoreQualification({ pharosYieldScore: null })).toBe("NR");
+    expect(resolveYieldScoreQualification({ pharosYieldScore: 50 })).toBe("rated");
+    expect(
+      resolveYieldScoreQualification({ pharosYieldScore: 50, provenance: { scoreQualification: "partial" } }),
+    ).toBe("partial");
+  });
+});
+
+describe("resolveYieldZone", () => {
+  it("returns null only when no benchmark resolves at all or the row is unscored", () => {
+    expect(resolveYieldZone(80, 5, null)).toBeNull();
+    expect(resolveYieldZone(80, 5, undefined)).toBeNull();
+    expect(resolveYieldZone(80, 5, Number.NaN)).toBeNull();
+    expect(resolveYieldZone(null, 5, 4)).toBeNull();
+  });
+
+  it("maps safety and benchmark-relative yield onto the four zones", () => {
+    expect(resolveYieldZone(80, 6, 4)).toBe("sweet-spot");
+    expect(resolveYieldZone(80, 3, 4)).toBe("play-it-safe");
+    expect(resolveYieldZone(40, 6, 4)).toBe("danger-zone");
+    expect(resolveYieldZone(40, 3, 4)).toBe("why-bother");
+    // Yield exactly at the benchmark is not "paid".
+    expect(resolveYieldZone(80, 4, 4)).toBe("play-it-safe");
+  });
+});
+
+
+
+describe("declutterScatterMarkers", () => {
+  const xDomain: [number, number] = [35, 90];
+  const yDomain: [number, number] = [0, 12];
+  const w = 900;
+  const h = 300;
+
+  it("never moves a point", () => {
+    const points = [
+      { id: "a", plotX: 66, plotY: 5.22, tvl: 10 },
+      { id: "b", plotX: 66, plotY: 5.22, tvl: 5 },
+      { id: "c", plotX: 66.1, plotY: 5.3, tvl: null },
+    ];
+    const result = declutterScatterMarkers(points, xDomain, yDomain, w, h, false);
+    for (const point of points) {
+      const out = result.find((r) => r.id === point.id)!;
+      expect(out.plotX).toBe(point.plotX);
+      expect(out.plotY).toBe(point.plotY);
+    }
+  });
+
+});
+
+describe("computeApyAxis", () => {
+  it("clips rare extreme APY outliers so one point does not dominate the chart", () => {
+    expect(computeApyAxis([0.4, 1.2, 2.5, 3.8, 4.4, 5.1, 5.7, 6.1, 6.8, 7.3, 8.5, 24.9], 3.7)).toEqual({
+      domainMin: 0,
+      domainMax: 11,
+      clipThreshold: 11,
+      clippedCount: 1,
+      floorThreshold: null,
+      floorClippedCount: 0,
+    });
+  });
+
+  it("keeps a linear axis when the upper range is broadly occupied", () => {
+    expect(computeApyAxis([1.1, 2.4, 3.2, 4.7, 5.9, 7.1, 8.4, 9.2, 10.3, 11.1, 12.4, 13.2], 3.7)).toEqual({
+      domainMin: 0,
+      domainMax: 15,
+      clipThreshold: null,
+      clippedCount: 0,
+      floorThreshold: null,
+      floorClippedCount: 0,
+    });
+  });
+
+  it("pins a rare extreme losing tail to a disclosed floor rail", () => {
+    const apys = [-48.2, -0.4, 0.8, 1.6, 2.5, 3.1, 3.8, 4.4, 5.1, 5.7, 6.2, 6.8, 7.3, 8.1];
+    const axis = computeApyAxis(apys, 4.2);
+    expect(axis.floorThreshold).toBe(-3);
+    expect(axis.floorClippedCount).toBe(1);
+    expect(axis.domainMin).toBe(-3);
+    for (const apy of apys.slice(1)) expect(apy).toBeGreaterThanOrEqual(axis.domainMin);
+  });
+
+  it("keeps a broadly occupied losing tail linear", () => {
+    const axis = computeApyAxis([-9, -8.5, -7, -6, -4.2, 1, 2, 3, 4, 5, 6, 7], 4.2);
+    expect(axis.floorThreshold).toBeNull();
+    expect(axis.floorClippedCount).toBe(0);
+    expect(axis.domainMin).toBe(-10);
+  });
+
+  it.each([
+    { apys: [-5, -2, -0.1], min: -6 },
+    { apys: [-1.9549203966, 0, 5], min: -3 },
+    { apys: [-1_000, 2, 8], min: -1_080 },
+    { apys: [], min: 0 },
+  ])("keeps the complete lower tail on a continuous domain: $apys", ({ apys, min }) => {
+    const axis = computeApyAxis(apys, 3.7);
+    expect(axis.domainMin).toBe(min);
+    expect(axis.domainMax).toBeGreaterThanOrEqual(8);
+    expect(axis.clippedCount).toBe(0);
+    expect(axis.floorClippedCount).toBe(0);
+    for (const apy of apys) {
+      expect(apy).toBeGreaterThanOrEqual(axis.domainMin);
+      expect(apy).toBeLessThanOrEqual(axis.domainMax);
+    }
+  });
+});
+
+function row(id: string, pharosYieldScore: number | null, overrides: Partial<YieldRanking> = {}): YieldRanking {
+  return makeYieldRanking({
+    id,
+    symbol: id.toUpperCase(),
+    name: id,
+    pharosYieldScore,
+    currentApy: overrides.apy30d ?? pharosYieldScore ?? 1,
+    apy7d: overrides.apy30d ?? pharosYieldScore ?? 1,
+    apy30d: pharosYieldScore ?? 1,
+    safetyScore: 75,
+    ...overrides,
+  });
+}
+
+function pegLookup(pegs: Record<string, PegCurrency>) {
+  return (id: string): PegCurrency | null => pegs[id] ?? null;
+}
+
+function expectModel(model: YieldPeerRailModel | null): YieldPeerRailModel {
+  expect(model).not.toBeNull();
+  return model as YieldPeerRailModel;
+}
+
+describe("getYieldPeerSafetyBand", () => {
+  it("maps null and finite safety scores into broad cohorts", () => {
+    expect(getYieldPeerSafetyBand(null)).toBe("unknown");
+    expect(getYieldPeerSafetyBand(82)).toBe("80-plus");
+    expect(getYieldPeerSafetyBand(74)).toBe("70-79");
+    expect(getYieldPeerSafetyBand(64)).toBe("60-69");
+    expect(getYieldPeerSafetyBand(54)).toBe("50-59");
+    expect(getYieldPeerSafetyBand(44)).toBe("under-50");
+  });
+});
+
+describe("buildYieldPeerRailModel", () => {
+  it("prefers same-peg neighbors and caps at three above and below", () => {
+    const current = row("current", 70);
+    const rankings = [
+      row("eur-top", 99),
+      row("usd-a", 95),
+      row("usd-b", 90),
+      row("usd-c", 80),
+      current,
+      row("usd-d", 60),
+      row("usd-e", 50),
+      row("usd-f", 40),
+      row("usd-g", 30),
+    ];
+    const model = expectModel(
+      buildYieldPeerRailModel({
+        rankings,
+        currentId: current.id,
+        currentRow: current,
+        getPegForId: pegLookup({
+          current: "USD",
+          "usd-a": "USD",
+          "usd-b": "USD",
+          "usd-c": "USD",
+          "usd-d": "USD",
+          "usd-e": "USD",
+          "usd-f": "USD",
+          "usd-g": "USD",
+          "eur-top": "EUR",
+        }),
+      }),
+    );
+
+    expect(model.cohortKind).toBe("same-peg");
+    expect(model.selectionMode).toBe("neighbors");
+    expect(model.items.map((item) => item.row.id)).toEqual(["usd-a", "usd-b", "usd-c", "usd-d", "usd-e", "usd-f"]);
+    expect(model.items.map((item) => item.relation)).toEqual(["above", "above", "above", "below", "below", "below"]);
+  });
+
+  it("uses live rank before PYS when every peer has an official rank", () => {
+    const current = row("current", 99, { liveRank: 3 });
+    const model = expectModel(
+      buildYieldPeerRailModel({
+        rankings: [
+          row("rank-1", 10, { liveRank: 1 }),
+          row("rank-2", 20, { liveRank: 2 }),
+          current,
+          row("rank-4", 90, { liveRank: 4 }),
+        ],
+        currentId: current.id,
+        currentRow: current,
+        getPegForId: pegLookup({
+          current: "USD",
+          "rank-1": "USD",
+          "rank-2": "USD",
+          "rank-4": "USD",
+        }),
+      }),
+    );
+
+    expect(model.selectionMode).toBe("neighbors");
+    expect(model.items.map((item) => item.row.id)).toEqual(["rank-1", "rank-2", "rank-4"]);
+    expect(model.items.map((item) => item.rank)).toEqual([1, 2, 4]);
+  });
+});
+
+describe("Yield story callouts", () => {
+  function row(id: string, overrides: Partial<YieldViewModelRow>): YieldViewModelRow {
+    return {
+      id, symbol: id.toUpperCase(), name: id, apy30d: 0, safetyGrade: "B",
+      yieldStability: null, sourceTvlUsd: null, warningSignals: [], ...overrides,
+    } as YieldViewModelRow;
+  }
+
+  describe("buildYieldStoryCallouts", () => {
+    it("selects top yield, stable A-grade yield, and largest tracked market deterministically", () => {
+      const callouts = buildYieldStoryCallouts([
+        row("lusd", { apy30d: 7.2, safetyGrade: "A", yieldStability: 0.8, sourceTvlUsd: 5_000_000 }),
+        row("usdc", { apy30d: 4.2, safetyGrade: "A+", yieldStability: 0.95, sourceTvlUsd: 40_000_000 }),
+        row("usdt", { apy30d: 8.5, safetyGrade: "C", yieldStability: 0.7, sourceTvlUsd: 30_000_000 }),
+      ]);
+
+      expect(callouts?.topYield?.id).toBe("usdt");
+      expect(callouts?.mostStable?.id).toBe("usdc");
+      expect(callouts?.largestMarket?.id).toBe("usdc");
+    });
+
+    it("counts the rows the largest-market tile excludes for unmeasured TVL", () => {
+      const callouts = buildYieldStoryCallouts([
+        row("usdc", { apy30d: 4.2, sourceTvlUsd: 40_000_000 }),
+        row("usde", { apy30d: 8.1, sourceTvlUsd: null }),
+        row("buidl", { apy30d: 4.9, sourceTvlUsd: 0 }),
+        row("tether", { apy30d: 3.3, sourceTvlUsd: 10_000_000 }),
+      ]);
+
+      // A native giant with no TVL figure can never win the tile; the count
+      // footnotes that exclusion instead of presenting the tile as absolute fact.
+      expect(callouts?.largestMarket?.id).toBe("usdc");
+      expect(callouts?.unmeasuredTvlCount).toBe(2);
+    });
+
+    it("returns null when filters hide every row", () => {
+      expect(buildYieldStoryCallouts([])).toBeNull();
+    });
+  });
+});
+
+const ledger: YieldPublicDecisionLedger = {
+  selectedReasonCode: "curated-over-discovered",
+  previousBestSourceKey: "defillama-auto:legacy",
+  sourceSwitch: true,
+  apy30dDeltaFromPrevious: 1.8,
+  rejectedCount: 1,
+  alternatives: [
+    {
+      sourceKey: "defillama-auto:compound-v3:usdc",
+      yieldSource: "Compound V3 USDC",
+      apy30dDelta: -0.51,
+      rejectionReasonCode: "lower-confidence",
+    },
+  ],
+};
+
+describe("buildYieldDecisionLedgerDisplay", () => {
+  it.each([[1, "+1.00 pp"], [-1, "-1.00 pp"], [-0.001, "+0.00 pp"]] as const)(
+    "formats absolute APY delta %s in normalized percentage points",
+    (delta, label) => {
+      expect(buildYieldDecisionLedgerDisplay({ ...ledger, apy30dDeltaFromPrevious: delta })?.sourceSwitchLabel)
+        .toBe(`Source changed (${label} APY30d)`);
+    },
+  );
+
+  it("returns null for missing ledgers instead of inventing copy", () => {
+    expect(buildYieldDecisionLedgerDisplay(null)).toBeNull();
+    expect(formatYieldDecisionReasonLine(undefined)).toBeNull();
+  });
+});
+
+describe("deriveYieldRowPresentation", () => {
+  it("explains Morpho selection in both projections", () => {
+    const full = makeYieldRanking({
+      yieldType: "lending-vault",
+      provenance: makeYieldProvenance({ sourceKey: "protocol-api:morpho-net:ethereum:0x1" }),
+      decisionLedger: { selectedReasonCode: "tier-preference", selectedReasonDetail: "morpho-net-preferred",
+        rejectedCount: 0, sourceSwitch: false, alternatives: [] },
+    });
+    const summary = YieldRankingSummarySchema.strip().parse({
+      ...full, alternateSourceCount: 0, altSources: [], decisionReasonCode: "tier-preference",
+      provenance: YieldRankingSummaryProvenanceSchema.strip().parse(full.provenance),
+    });
+    for (const row of [full, summary]) expect(getYieldDecisionReasonLine(row)).toBe("Morpho net APY preferred");
+  });
+
+  it.each([
+    { sourceRisk: { sourceRiskScore: 42, sourceRiskPenalty: null }, material: true },
+    { sourceRisk: { sourceRiskScore: 10 }, material: true },
+    { sourceRisk: { sourceRiskScore: 9 }, material: false },
+    { sourceRisk: { sourceRiskScore: 99, sourceRiskPenalty: 1.05 }, material: false },
+    { sourceRisk: { sourceRiskScore: 2, sourceRiskPenalty: 1.06 }, material: true },
+  ])("agrees with source-risk summaries in full and compact rows: $sourceRisk", ({ sourceRisk, material }) => {
+    const full = makeYieldRanking({ sourceRisk });
+    const summary = YieldRankingSummarySchema.strip().parse({
+      ...full, alternateSourceCount: 0, altSources: [],
+      provenance: YieldRankingSummaryProvenanceSchema.strip().parse(full.provenance),
+    });
+    for (const row of [full, summary]) {
+      expect(deriveYieldRowPresentation(row).sourceRiskMaterial).toBe(material);
+      expect(formatYieldSourceRiskSummary(row.sourceRisk) !== null).toBe(material);
+    }
+  });
+
+  it("labels a score using a delivery clock without inventing an observation age", () => {
+    const row = makeYieldRanking({ dataSource: "defillama", warningSignals: ["data-freshness-unknown"], provenance: makeYieldProvenance({
+      sourceObservedAt: null, sourceAgeSeconds: null, sourceFreshness: "unknown",
+    }) });
+    expect(deriveYieldRowPresentation(row).freshness).toMatchObject({ displayText: "Delivery only", ageContext: null });
+  });
+
+  it("displays the served observation age in detailed and compact rows", () => {
+    // The observation was 900 seconds old at publication; serving it 14,401
+    // seconds later advances its age to 15,301 seconds in either payload.
+    const full = makeYieldRanking({
+      provenance: makeYieldProvenance({ sourceObservedAt: null, sourceAgeSeconds: 15301, sourceFreshness: "stale" }),
+      sourceRisk: {
+        sourceRiskScore: 22, sourceRiskPenalty: 1.11, sourceDepthRatio: 0.008,
+        rewardShare: 0.2, sourceAgeSeconds: 15301,
+        observationCount30d: 720, sourceSwitchCount30d: 1,
+      },
+    });
+    const summary = YieldRankingSummarySchema.strip().parse({
+      ...full,
+      alternateSourceCount: 0,
+      altSources: [],
+      provenance: YieldRankingSummaryProvenanceSchema.strip().parse(full.provenance),
+    });
+
+    for (const row of [full, summary]) {
+      expect(deriveYieldRowPresentation(row).freshness?.displayText).toContain("4h");
+    }
   });
 });

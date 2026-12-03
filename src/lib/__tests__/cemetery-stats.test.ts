@@ -9,6 +9,16 @@ import {
   type CemeteryStats,
   type CemeteryStatsInput,
 } from "@/lib/cemetery-stats";
+import { type CemeteryEntry } from "@shared/lib/cemetery-merged";
+import { CASE_STUDY_CLIENT_BY_CEMETERY_ID } from "@/lib/case-study-client-index";
+import { buildCemeteryRegisterRows, buildRegisterFilterOptions } from "@/lib/cemetery-register";
+import { formatCemeteryPeg, formatRegisterDeathDate } from "@/components/cemetery/cemetery-register-model";
+import {
+  buildRegisterHref,
+  parseCemeteryHash,
+  parseRegisterFilters,
+  peakBucketOf,
+} from "@/lib/cemetery-selection";
 
 let seq = 0;
 function row(
@@ -441,5 +451,154 @@ describe("buildCemeteryFaq", () => {
 
   it("never pairs a peak total with loss language", () => {
     for (const { answer: text } of faq) expect(text).not.toMatch(/destroyed|wiped|buried/i);
+  });
+});
+
+function entry(id: string, deathDate: string, overrides: Partial<CemeteryEntry> = {}): CemeteryEntry {
+  return {
+    id,
+    name: `Coin ${id}`,
+    symbol: id.toUpperCase(),
+    pegCurrency: "USD",
+    causeOfDeath: "abandoned",
+    deathDate,
+    peakMcap: 10_000_000,
+    obituary: `Obituary for ${id}.`,
+    sourceUrl: `https://example.com/${id}`,
+    sourceLabel: "Example",
+    ...overrides,
+  };
+}
+
+describe("buildCemeteryRegisterRows", () => {
+  const rows = buildCemeteryRegisterRows([
+    entry("old", "2023-01"),
+    entry("may-month", "2024-05", { peakMcap: 90_000_000 }),
+    entry("may-day-unknown", "2024-05-10", { peakMcap: undefined }),
+    entry("may-day-known", "2024-05-10", { peakMcap: 5_000_000 }),
+  ]);
+
+  it("keeps an unrecorded peak null instead of zero", () => {
+    expect(rows.find((row) => row.id === "may-day-unknown")?.peak).toBeNull();
+    const [zero] = buildCemeteryRegisterRows([entry("zero", "2024-01", { peakMcap: 0 })]);
+    expect(zero.peak).toBeNull();
+  });
+});
+
+describe("formatRegisterDeathDate", () => {
+  it("labels a date at its recorded precision", () => {
+    expect(formatRegisterDeathDate("2024-05-10")).toBe("May 10, 2024");
+    expect(formatRegisterDeathDate("2024-09")).toBe("Sep 2024");
+    expect(formatRegisterDeathDate("not a date")).toBe("not a date");
+  });
+});
+
+describe("formatCemeteryPeg", () => {
+  it("maps every peg enum through the shared label authority", () => {
+    expect(formatCemeteryPeg("VAR")).toBe("Variable");
+    expect(formatCemeteryPeg("OTHER")).toBe("Other");
+    expect(formatCemeteryPeg("CNH")).toBe("Offshore Yuan");
+    expect(formatCemeteryPeg("USD")).toBe("US Dollar");
+  });
+});
+
+describe("buildRegisterFilterOptions", () => {
+  const entries = [
+    entry("a", "2026-03", { pegCurrency: "EUR", archivedDataAvailable: true }),
+    entry("b", "2026-01", { pegCurrency: "EUR", causeOfDeath: "regulatory" }),
+    entry("c", "2024-06", { peakMcap: undefined }),
+    entry(Object.keys(CASE_STUDY_CLIENT_BY_CEMETERY_ID)[0], "2024-02"),
+  ];
+  const options = buildRegisterFilterOptions(buildCemeteryStats(entries), buildCemeteryRegisterRows(entries));
+
+  it("offers only years with records, newest first, with global counts", () => {
+    expect(options.facets.year).toEqual([
+      { value: "2026", label: "2026", count: 2 },
+      { value: "2024", label: "2024", count: 2 },
+    ]);
+  });
+
+  it("counts the record kinds, including case studies, across every record", () => {
+    expect(Object.fromEntries(options.facets.record.map(({ value, count }) => [value, count]))).toEqual({
+      tracked: 1,
+      curated: 3,
+      "case-study": 1,
+    });
+    expect(options.facets.peak.find(({ value }) => value === "not-recorded")?.count).toBe(1);
+    expect(options.total).toBe(4);
+  });
+
+  it("labels the peg facet with the published peg name while keeping the enum as its value", () => {
+    const entries = [
+      entry("v", "2026-01", { pegCurrency: "VAR" }),
+      entry("v2", "2025-02", { pegCurrency: "VAR" }),
+    ];
+    const pegOptions = buildRegisterFilterOptions(buildCemeteryStats(entries), buildCemeteryRegisterRows(entries));
+    expect(pegOptions.facets.peg).toEqual([{ value: "VAR", label: "Variable", count: 2 }]);
+  });
+});
+
+const KNOWN = new Set(["ust-terrausd-2022-05", "usdc.e-bridge", "mim-abracadabra"]);
+
+describe("parseCemeteryHash", () => {
+  it("resolves the canonical record anchor", () => {
+    expect(parseCemeteryHash("#ust-terrausd-2022-05", KNOWN)).toEqual({
+      kind: "record",
+      id: "ust-terrausd-2022-05",
+      legacy: false,
+    });
+    expect(parseCemeteryHash("mim-abracadabra", KNOWN)).toEqual({ kind: "record", id: "mim-abracadabra", legacy: false });
+  });
+});
+
+describe("peakBucketOf", () => {
+  it("buckets at the $10M, $100M and $1B thresholds", () => {
+    expect(peakBucketOf(1_000_000_000)).toBe("1b-plus");
+    expect(peakBucketOf(999_999_999)).toBe("100m-1b");
+    expect(peakBucketOf(100_000_000)).toBe("100m-1b");
+    expect(peakBucketOf(99_999_999)).toBe("10m-100m");
+    expect(peakBucketOf(10_000_000)).toBe("10m-100m");
+    expect(peakBucketOf(9_999_999)).toBe("under-10m");
+    expect(peakBucketOf(1)).toBe("under-10m");
+  });
+
+  it("never files an unrecorded peak as small", () => {
+    for (const peak of [null, undefined, Number.NaN, 0, -5, Number.POSITIVE_INFINITY]) {
+      expect(peakBucketOf(peak)).toBe("not-recorded");
+    }
+  });
+});
+
+describe("parseRegisterFilters", () => {
+  it("keeps valid values", () => {
+    const params = new URLSearchParams(
+      "cause=abandoned&year=2022&peg=EUR&mechanism=cdp&record=tracked&peak=100m-1b&q=%20terra%20&sort=peak&dir=asc",
+    );
+    expect(parseRegisterFilters(params)).toEqual({
+      cause: "abandoned",
+      year: "2022",
+      peg: "EUR",
+      mechanism: "cdp",
+      record: "tracked",
+      peak: "100m-1b",
+      q: "terra",
+      sort: "peak",
+      dir: "asc",
+    });
+  });
+
+  it("drops invalid values", () => {
+    const params = new URLSearchParams(
+      "cause=rug-pull&year=22&peg=usd&mechanism=magic&record=frozen&peak=huge&q=%20%20&sort=tvl&dir=up",
+    );
+    expect(parseRegisterFilters(params)).toEqual({});
+    expect(parseRegisterFilters(new URLSearchParams("cause=all&year=20222"))).toEqual({});
+  });
+});
+
+describe("buildRegisterHref", () => {
+  it("links a single facet to the register", () => {
+    expect(buildRegisterHref({ cause: "abandoned" })).toBe("/cemetery/?cause=abandoned#register");
+    expect(buildRegisterHref({})).toBe("/cemetery/#register");
   });
 });

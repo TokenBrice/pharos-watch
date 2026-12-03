@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ScoreBandSpectrum, type SpectrumBand } from "../score-band-spectrum";
+import { countSummaryWords } from "@shared/lib/summary-budget";
+import { deriveVerdictLine } from "../verdict-line";
+import { FigureLeadText } from "../figure-lead-text";
 
 const BANDS: SpectrumBand[] = [
   { key: "exposed", label: "Exposed", fillClass: "bg-red-500/70", textClass: "text-red-700" },
@@ -112,4 +115,40 @@ describe("ScoreBandSpectrum", () => {
     expect(html).toBe("");
   });
 
+});
+
+describe("deriveVerdictLine", () => {
+  it("returns the first sentence when it fits the verdict budget", () => {
+    expect(deriveVerdictLine("Reserves sit in segregated accounts. Rehypothecation is prohibited.")).toBe(
+      "Reserves sit in segregated accounts.",
+    );
+  });
+
+  it("falls back to the first clause when the sentence is over budget", () => {
+    const long = `The issuer controls minting through a managed owner contract; ${"extra detail ".repeat(20)}ends here.`;
+    const verdict = deriveVerdictLine(long);
+    expect(verdict).toBe("The issuer controls minting through a managed owner contract.");
+    expect(countSummaryWords(verdict!)).toBeLessThanOrEqual(25);
+  });
+
+  it("refuses a sentence carrying raw identifiers and no clean clause", () => {
+    expect(deriveVerdictLine("Measured at block 25,711,857 via eth_call on the proxy.")).toBeNull();
+    expect(deriveVerdictLine("0x7546762fdb1a6d9146b33960545c3f6394265219 is a minter.")).toBeNull();
+  });
+
+});
+
+const render = (text: string) => renderToStaticMarkup(<FigureLeadText text={text} />);
+
+describe("FigureLeadText", () => {
+  it("sets a leading figure in mono and keeps the words sans", () => {
+    expect(render("-12 bps")).toBe('<span class="pharos-numeric">-12</span> bps');
+    expect(render("2,671 pools")).toBe('<span class="pharos-numeric">2,671</span> pools');
+    expect(render("15/100")).toBe('<span class="pharos-numeric">15/100</span>');
+  });
+
+  it("leaves word-like period labels and plain words untouched", () => {
+    expect(render("30d vs USD 3M T-bill")).toBe("30d vs USD 3M T-bill");
+    expect(render("Institutional")).toBe("Institutional");
+  });
 });

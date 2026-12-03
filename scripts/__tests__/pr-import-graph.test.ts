@@ -635,7 +635,7 @@ describe("declared non-import-graph PR test ownership", () => {
     ["shared/lib/isolate-local-state-registry.ts", [isolate]],
     ["functions/new-runtime.tsx", [isolate]],
     ["worker/src/lib/safety-score-v9/capture.ts", ["worker/src/lib/__tests__/safety-score-v9-capture.test.ts"]],
-    ["shared/types/safety-score-v9-capture-control.ts", ["worker/src/lib/__tests__/safety-score-v9-capture-control.test.ts"]],
+    ["shared/types/safety-score-v9-capture-control.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
     ["shared/types/safety-score-capture-archive.ts", ["worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]],
     ["scripts/lib/mechanism-measurement/shock-schema.ts", [manifest]],
     ["shared/data/safety-score-v9/mechanism-measurements/usdt.summary.json", [manifest]],

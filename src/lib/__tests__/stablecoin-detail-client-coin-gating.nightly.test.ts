@@ -1,4 +1,4 @@
-// Nightly tier: PR coverage retained by src/lib/__tests__/stablecoin-detail-client-coin-gating.test.ts
+// Nightly tier: PR coverage retained by src/lib/__tests__/stablecoin-detail-reserve-quality-client.test.ts
 import { describe, expect, it } from "vitest";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { MAX_MINT_AUTHORITY_DETAIL_CONTROLS } from "../stablecoin-detail-mint-authority-client";

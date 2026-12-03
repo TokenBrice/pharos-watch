@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { runPaginatedDirectApiFetch, type PaginatedFetchOptions } from "../direct-api-paginated";
+import { fetchMeteoraPools } from "../fetch-meteora";
 
 function stringPageOptions(
   overrides: Partial<PaginatedFetchOptions<string>> = {},
@@ -286,5 +287,213 @@ describe("runPaginatedDirectApiFetch", () => {
     expect(result.errors).toEqual(["test page 1 response body exceeded 1024 bytes"]);
     expect(result.successfulPages).toBe(0);
     expect(result.completed).toBe(false);
+  });
+});
+
+function validMeteoraPool(index: number, tokenX = `TokenX${index}`, tokenY = `TokenY${index}`) {
+  return {
+    address: `Pool${index}`,
+    token_x: { address: tokenX, symbol: "SOL", decimals: 9, price: 90 },
+    token_y: { address: tokenY, symbol: "USDC", decimals: 6, price: 1 },
+    token_x_amount: 100,
+    token_y_amount: 9000,
+    current_price: 90,
+    tvl: 18_000,
+    volume: { "24h": 25_000 },
+    pool_config: { base_fee_pct: 0.01 },
+    dynamic_fee_pct: 0.002,
+    is_blacklisted: false,
+  };
+}
+
+describe("fetchMeteoraPools", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("normalizes Meteora pools into direct-api pools", async () => {
+    mockFetch([{
+      match: "api.meteora.ag",
+      outcomes: [
+        {
+          body: {
+            data: [validMeteoraPool(111, "So111", "USDC111")],
+          },
+        },
+        { body: { data: [] } },
+      ],
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.ok).toBe(true);
+    expect(result.pools).toHaveLength(1);
+    expect(result.pools[0]).toMatchObject({
+      source: "meteora",
+      chain: "solana",
+      poolType: "meteora-dlmm",
+      tvlUsd: 18000,
+      volume24hUsd: 25000,
+      balances: [100, 9000],
+    });
+    expect(result.pools[0].feeRate).toBeCloseTo(0.00012);
+  });
+
+  it("requests the honoured page_size and stops on the provider's own last page", async () => {
+    const fetchMock = mockFetch([{
+      match: "dlmm.datapi.meteora.ag/pools",
+      body: {
+        total: 126_167,
+        pages: 1,
+        current_page: 1,
+        page_size: 500,
+        data: Array.from({ length: 500 }, (_, index) => validMeteoraPool(index)),
+      },
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(fetchMock.getHistory()[0]?.url).toBe("https://dlmm.datapi.meteora.ag/pools?page=1&page_size=500");
+    expect(result.pools).toHaveLength(500);
+    expect(result.degraded).toBe(false);
+  });
+
+  it("reports bounded pagination when more pages remain", async () => {
+    const page = (currentPage: number) => ({
+      body: {
+        pages: 127,
+        current_page: currentPage,
+        data: Array.from({ length: 500 }, (_, index) => validMeteoraPool(currentPage * 1000 + index)),
+      },
+    });
+    mockFetch([{
+      match: "dlmm.datapi.meteora.ag/pools",
+      outcomes: [page(1), page(2), page(3)],
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.pools).toHaveLength(1500);
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toEqual([]);
+    expect(result.pagination).toEqual({ state: "partial", headRefreshed: true, pagesFetched: 3, cursor: "4", cycleCompleted: false });
+  });
+
+  it("returns a degraded result when Meteora returns invalid JSON", async () => {
+    mockFetch([{
+      match: "api.meteora.ag",
+      outcomes: [{ body: "{bad-json" }],
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.pools).toHaveLength(0);
+    expect(result.ok).toBe(false);
+    expect(result.degraded).toBe(true);
+    expect(result.errors[0]).toContain("invalid JSON");
+  });
+
+  it.each([
+    ["null", "non-object JSON root"],
+    [JSON.stringify({ pages: 1, current_page: 1, data: {} }), "malformed body"],
+  ])("rejects malformed Meteora body %s", async (body, error) => {
+    mockFetch([{
+      match: "api.meteora.ag",
+      outcomes: [{ body }],
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.pools).toHaveLength(0);
+    expect(result.ok).toBe(false);
+    expect(result.degraded).toBe(true);
+    expect(result.errors[0]).toContain(error);
+    expect(result.pagination?.cycleCompleted).toBe(false);
+  });
+
+  it("skips malformed Meteora rows while preserving valid rows from the same page", async () => {
+    mockFetch([{
+      match: "api.meteora.ag",
+      body: {
+        data: [
+          {
+            address: "BrokenPool",
+            token_y: { address: "USDC111", symbol: "USDC", decimals: 6, price: 1 },
+            token_x_amount: 100,
+            token_y_amount: 100,
+            tvl: 20_000,
+          },
+          validMeteoraPool(111, "So111", "USDC111"),
+        ],
+      },
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.ok).toBe(true);
+    expect(result.degraded).toBe(false);
+    expect(result.pools).toHaveLength(1);
+    expect(result.pools[0].poolAddress).toBe("Pool111");
+    expect(result.errors).toEqual([]);
+    expect(result.warnings).toContain("page 1 skipped 1 malformed pool rows");
+  });
+
+  it("keeps malformed-row notes as warnings but degrades when a later page fails", async () => {
+    mockFetch([{
+      match: "api.meteora.ag",
+      outcomes: [{ body: {
+        data: [
+          {
+            address: "BrokenPool",
+            token_y: { address: "USDC111", symbol: "USDC", decimals: 6, price: 1 },
+            token_x_amount: 100,
+            token_y_amount: 100,
+            tvl: 20_000,
+          },
+          ...Array.from({ length: 499 }, (_, index) => validMeteoraPool(index)),
+        ],
+      } }, { body: "upstream down", status: 503 }],
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.ok).toBe(true);
+    expect(result.degraded).toBe(true);
+    expect(result.pools).toHaveLength(499);
+    expect(result.warnings).toContain("page 1 skipped 1 malformed pool rows");
+    expect(result.errors[0]).toContain("returned 503");
+  });
+
+  it("uses current_price and ignores imbalanced reserve ratio on DLMM pools", async () => {
+    // Real fixture: SOL/USDC pool with reserve ratio 13.02 vs current_price 84.93
+    mockFetch([{
+      match: "api.meteora.ag",
+      outcomes: [{ body: {
+        data: [{
+          address: "HTvjzsfX3yU6BUodCjZ5vZkUrAxMDTrBs3CJaq43ashR",
+          token_x: { address: "So11111111111111111111111111111111111111112", symbol: "SOL", decimals: 9, price: 85 },
+          token_y: { address: "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v", symbol: "USDC", decimals: 6, price: 1 },
+          token_x_amount: 6885.094,
+          token_y_amount: 89650.78,
+          current_price: 84.93,
+          tvl: 673863,
+          volume: { "24h": 500_000 },
+          pool_config: { base_fee_pct: 0.25 },
+          dynamic_fee_pct: 0,
+          is_blacklisted: false,
+        }],
+      } }, { body: { data: [] } }],
+    }], { requireMatch: true });
+
+    const result = await fetchMeteoraPools();
+
+    expect(result.ok).toBe(true);
+    expect(result.pools).toHaveLength(1);
+    expect(result.pools[0].price).toBeCloseTo(84.93, 2);
+    // Regression guard: derived reserve ratio would be ~13.02
+    expect(result.pools[0].price).not.toBeCloseTo(13.02, 0);
+    // balances must still carry raw reserves for downstream consumers
+    expect(result.pools[0].balances).toEqual([6885.094, 89650.78]);
   });
 });

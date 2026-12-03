@@ -1328,7 +1328,7 @@
         },
         {
           "sources": ["shared/types/safety-score-capture-archive.ts", "shared/types/safety-score-v9-capture-control.ts", "worker/src/lib/safety-score-v9/publication-replay-capture.ts", "worker/src/lib/safety-score-v9/capture-archive.ts", "worker/src/lib/safety-score-v9/capture-control.ts"],
-          "tests": ["worker/src/lib/__tests__/safety-score-v9-publication-replay-capture.test.ts", "worker/src/lib/__tests__/safety-score-capture-archive.test.ts", "worker/src/lib/__tests__/safety-score-v9-capture-control.test.ts"]
+          "tests": ["worker/src/lib/__tests__/safety-score-v9-publication-replay-capture.test.ts", "worker/src/lib/__tests__/safety-score-capture-archive.test.ts"]
         },
         {
           "sources": ["scripts/lib/mechanism-measurement/capture-summary.ts", "scripts/lib/mechanism-measurement/shock-schema.ts", "shared/data/safety-score-v9/mechanism-measurements/**/*.summary.json"],

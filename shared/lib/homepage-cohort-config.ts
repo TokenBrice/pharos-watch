@@ -5,7 +5,7 @@
  * `usds-sky` and `dai-makerdao` share the `sky` bucket because Sky/MakerDAO is
  * a single issuer mid-migration (DAI -> USDS): the grouping is structural, not
  * incidental, so the two IDs must stay together even after the migration
- * completes. A build-time test (homepage-cohort-config.test.ts) guards that
+ * completes. A build-time test (`src/lib/__tests__/homepage-hero-snapshot.test.ts`) guards that
  * every ID below remains a valid active stablecoin in the registry.
  */
 export const HOMEPAGE_COHORT_BUCKET_IDS = {

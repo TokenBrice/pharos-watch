@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { createElement, isValidElement } from "react";
+import { cloneElement, createElement, isValidElement, type ReactElement, type ReactNode } from "react";
 import { render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildBlacklistChartModel,
   getBlacklistChartCoins,
@@ -11,20 +11,26 @@ import {
 } from "@/components/freezewatch/blacklist-chart";
 import type { QuarterlyStackedBarChart } from "@/components/chart-primitives/quarterly-stacked-bar-chart";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
+import { BlacklistDetailChart } from "@/components/stablecoin-detail/blacklist-detail-chart";
+import { EVENT_LABELS } from "@shared/lib/classification";
 
 const { quarterlyChartMock } = vi.hoisted(() => ({
-  quarterlyChartMock: vi.fn((_: Parameters<typeof QuarterlyStackedBarChart>[0]) => null),
+  quarterlyChartMock: vi.fn<(props: FrameProps) => ReactNode>(),
 }));
 
 vi.mock("@/components/chart-primitives/quarterly-stacked-bar-chart", () => ({
   QuarterlyStackedBarChart: quarterlyChartMock,
 }));
 
-afterEach(() => {
-  quarterlyChartMock.mockClear();
-});
-
 describe("getBlacklistTooltipSummary", () => {
+  beforeEach(() => {
+    quarterlyChartMock.mockReturnValue(null);
+  });
+
+  afterEach(() => {
+    quarterlyChartMock.mockReset();
+  });
+
   it("excludes the total series from issuer rows and uses it for the summary total", () => {
     const summary = getBlacklistTooltipSummary([
       { dataKey: "USDT", value: 638_490_000, color: "#1" },
@@ -142,5 +148,71 @@ describe("getBlacklistTooltipSummary", () => {
     expect(screen.getByText("No valued freeze-ledger snapshots to chart.")).toBeTruthy();
     expect(screen.queryByText(/No freeze events/)).toBeNull();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+});
+
+// The shared frame needs a measured SVG container, so it is replaced by a stub
+// that plots the same rows through the feature-owned tooltip: what a reader can
+// actually see (accessible name, per-quarter event values) stays under test.
+type FrameProps = Parameters<typeof QuarterlyStackedBarChart>[0];
+
+function renderStubbedFrame(props: FrameProps) {
+  const rows = props.data as Array<Record<string, number | string>>;
+  return createElement(
+    "div",
+    { role: "img", "aria-label": props.ariaLabel },
+    ...rows.map((row) =>
+      createElement(
+        "div",
+        { key: String(row.quarter), "data-testid": `plotted-${String(row.quarter)}` },
+        isValidElement(props.tooltipContent)
+          ? cloneElement(props.tooltipContent as ReactElement<Record<string, unknown>>, {
+              active: true,
+              label: row.quarter,
+              payload: props.series.map((series) => ({
+                dataKey: series.dataKey,
+                value: row[series.dataKey],
+                color: series.color,
+              })),
+            })
+          : null,
+      ),
+    ),
+  );
+}
+
+describe("BlacklistDetailChart", () => {
+  beforeEach(() => {
+    quarterlyChartMock.mockImplementation(renderStubbedFrame);
+  });
+
+  afterEach(() => {
+    quarterlyChartMock.mockReset();
+  });
+
+  it("plots every quarter with its own event tallies and suppresses empty series", () => {
+    const data = [
+      { quarter: "Q1 '26", blacklist: 3, unblacklist: 1, destroy: 2 },
+      { quarter: "Q2 '26", blacklist: 4, unblacklist: 0, destroy: 0 },
+    ];
+
+    render(createElement(BlacklistDetailChart, { data, isLoading: false }));
+
+    expect(screen.getByText("Events per quarter")).toBeTruthy();
+    expect(screen.getByRole("img", { name: "Quarterly blacklist events chart showing 2 quarters" })).toBeTruthy();
+
+    expect(screen.getByTestId("plotted-Q1 '26").textContent).toBe(
+      `Q1 '26${EVENT_LABELS.blacklist}3${EVENT_LABELS.unblacklist}1${EVENT_LABELS.destroy}2`,
+    );
+    // Zero-count series must not be drawn as rows in the quarter tooltip.
+    expect(screen.getByTestId("plotted-Q2 '26").textContent).toBe(`Q2 '26${EVENT_LABELS.blacklist}4`);
+  });
+
+  it("hides the quarterly view when there is no quarter to draw", () => {
+    const { container } = render(createElement(BlacklistDetailChart, { data: [], isLoading: false }));
+
+    expect(container.firstChild).toBeNull();
+    expect(screen.queryByText(/Insufficient data/)).toBeNull();
+    expect(quarterlyChartMock).not.toHaveBeenCalled();
   });
 });

@@ -10,8 +10,7 @@ import {
 } from "@/lib/compare-derive";
 import { COMPARE_COLORS } from "@/lib/compare-config";
 import { makeChainGapGuard, makeStablecoin } from "@shared/test-utils/stablecoin";
-import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
-import { makeV9Pillars } from "@/test/fixtures/safety-score-v9";
+import { makeReportCardsV9Response, makeV9Card, makeV9Pillars } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
 import { buildV9RadarDataset } from "@/components/compare/radar-chart-v9";
 import type { MintBurnCoinFlow, MintBurnPerCoinResponse } from "@shared/types/mint-burn";
@@ -19,6 +18,15 @@ import type { StablecoinData, SupplyHistoryPoint } from "@shared/types/supply";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
+import { buildCompareSelectionInsights } from "@/lib/compare-selection-insights";
+import type { CoinState } from "@shared/lib/coin-state";
+import {
+  buildComparePrefillUrl,
+  buildStaticCompareHref,
+  getPrimaryStaticComparisonLinkForCoin,
+  parseComparePrefillHash,
+} from "../compare-links";
+import { buildCompareShareFooter } from "@/lib/compare-share-image";
 
 function makeAsset(id: string, symbol = id.toUpperCase()): StablecoinData {
   return makeStablecoin({
@@ -499,4 +507,111 @@ it("normalizes GHO only after its reviewed perimeter change, leaving USDT unchan
   expect(values(data)).toEqual([[null, 0], [null, 0], [0, 0], [100, 0]]);
   expect(values(data.slice(0, 1))).toEqual([[0, 0]]);
   expect(values(data.slice(2))).toEqual([[0, 0], [100, 0]]);
+});
+
+function build(ids: string[]) {
+  return buildCompareSelectionInsights({ selectedIds: ids });
+}
+
+describe("buildCompareSelectionInsights", () => {
+  it("reads an all-fixed-peg USD set as a same-peg substitution decision", () => {
+    const insights = build(["usdc-circle", "usdt-tether"])!;
+    expect(insights.lens).toContain("Same-peg peer set");
+    expect(insights.structure).toContain("Common peg target: US Dollar");
+  });
+
+  it("names exceptional members, most critical first", () => {
+    const insights = buildCompareSelectionInsights({
+      selectedIds: ["usdc-circle", "usdt-tether", "usds-sky"],
+      coinStatesById: new Map<string, readonly CoinState[]>([
+        ["usdc-circle", [{ kind: "dews", band: "ALERT" }]],
+        ["usds-sky", [{ kind: "critical", notice: { type: "danger", title: "Chain halted" } }]],
+      ]),
+    })!;
+    expect(insights.exceptional.map((member) => [member.symbol, member.state.kind])).toEqual([["USDS", "critical"], ["USDC", "dews"]]);
+    expect(insights.lens).toContain("Same-peg peer set with 2 members in an exceptional state");
+    expect(build(["usdc-circle", "usdt-tether"])!.exceptional).toEqual([]);
+  });
+
+  it("builds set claims and detail links from registry meta for every selected coin", () => {
+    const insights = build(["usdc-circle", "usdt-tether"])!;
+    expect(insights.cohort).toContain("Shared governance model across the set");
+    expect(insights.structure).toContain("Shared backing profile");
+    expect(insights.links).toEqual([
+      { id: "usdc-circle", symbol: "USDC" },
+      { id: "usdt-tether", symbol: "USDT" },
+    ]);
+    expect(`${insights.cohort} ${insights.structure}`).not.toContain("still loading");
+  });
+
+  it("does not claim a shared model from an admitted subset that differs from the selection", () => {
+    const insights = build(["usdc-circle", "ousd-origin-protocol"])!;
+    expect(insights.cohort).toBe("Mixed governance models across the selected assets.");
+    expect(insights.structure).toContain("Mixed backing structures across the set.");
+    expect(insights.links.map((link) => link.id)).toEqual(["usdc-circle", "ousd-origin-protocol"]);
+  });
+
+  it.each([
+    ["usde-ethena", "susde-ethena"],
+    ["usyc-hashnote", "ustb-superstate"],
+  ])("omits the peg-cleaner read and peg target for a NAV-bearing set (%s)", (...ids) => {
+    const insights = build(ids)!;
+    expect(insights.lens).toBeNull();
+    expect(insights.structure).not.toContain("Common peg target");
+    expect(insights.structure).toContain("Shared backing profile");
+  });
+});
+
+describe("static compare links", () => {
+  it("links a coin's curated pair, or prefills the picker through a fragment, never a ?coins= facet", () => {
+    expect(buildStaticCompareHref(["usdg-paxos"])).toBe("/compare/usdc-circle-vs-usdg-paxos/");
+    expect(buildStaticCompareHref(["unknown-coin"])).toBe("/compare/#coins=unknown-coin");
+    expect(buildStaticCompareHref(["unknown-coin"])).not.toContain("?");
+  });
+
+  it("links two coins' curated pair in either order, and prefills anything else", () => {
+    expect(buildStaticCompareHref(["usdc-circle", "usdt-tether"])).toBe("/compare/usdt-tether-vs-usdc-circle/");
+    expect(buildStaticCompareHref(["usdt-tether", "usdc-circle", "usde-ethena"])).toBe(
+      "/compare/#coins=usdt-tether,usdc-circle,usde-ethena",
+    );
+  });
+
+  it("round-trips the prefill fragment and ignores other hashes", () => {
+    const url = buildComparePrefillUrl(["usdt-tether", "usdc-circle"]);
+    expect(parseComparePrefillHash(url.slice(url.indexOf("#")))).toEqual(["usdt-tether", "usdc-circle"]);
+    expect(parseComparePrefillHash("#faq")).toBeNull();
+    expect(parseComparePrefillHash("#coins=")).toBeNull();
+    expect(parseComparePrefillHash("#coins=%E0%A4%A,usdc-circle")).toEqual(["usdc-circle"]);
+  });
+});
+
+describe("primary profile comparison", () => {
+  it.each([
+    ["usde-ethena", "usde-ethena-vs-susde-ethena", "sUSDe"],
+    ["susde-ethena", "usde-ethena-vs-susde-ethena", "USDe"],
+    ["usdg-paxos", "usdc-circle-vs-usdg-paxos", "USDC"],
+    ["paxg-paxos", "paxg-paxos-vs-xaut-tether", "XAUT"],
+    ["usdc-circle", "usdt-tether-vs-usdc-circle", "USDT"],
+  ])("links %s to the relevant existing brief", (coinId, slug, benchmarkSymbol) => {
+    expect(getPrimaryStaticComparisonLinkForCoin(coinId)).toEqual({
+      href: `/compare/${slug}/`,
+      benchmarkSymbol,
+    });
+  });
+
+  it("leaves coins without a brief to the caller's live-tool fallback", () => {
+    expect(getPrimaryStaticComparisonLinkForCoin("unknown-coin")).toBeNull();
+  });
+});
+
+describe("buildCompareShareFooter", () => {
+  it("appends the producer generation to the existing footer line", () => {
+    expect(buildCompareShareFooter(1_700_000_000)).toBe(
+      "pharos.watch/compare · As of 14 Nov 2023, 22:13 UTC",
+    );
+  });
+
+  it("omits the stamp when no producer clock is available", () => {
+    expect(buildCompareShareFooter(null)).toBe("pharos.watch/compare");
+  });
 });

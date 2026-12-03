@@ -3,7 +3,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { SelectorInput } from "@shared/lib/selector";
-
 import {
   SelectorResultSummary,
   type SelectorResultSummaryProps,
@@ -11,6 +10,7 @@ import {
 import { SelectorSnapshotBanner } from "@/components/selector/selector-snapshot-banner";
 import { SelectorSkippedDisclosure } from "@/components/selector/selector-skipped-disclosure";
 import { RequestFailure } from "@/lib/request";
+import { SelectorEmptyState } from "@/components/selector/selector-empty-state";
 
 vi.mock("next/link", async () => {
   const { createNextLinkMock } = await import("@/test-utils/frontend");
@@ -205,5 +205,26 @@ describe("SelectorSkippedDisclosure", () => {
     expect(screen.getByText("USDC")).toBeTruthy();
     expect(screen.getByText(/missing:.*freeze-control evidence/i)).toBeTruthy();
     expect(screen.queryByText(/insufficient-control-evidence/)).toBeNull();
+  });
+});
+
+describe("SelectorEmptyState", () => {
+  it("does not claim the Screener handoff carries every Picker filter", () => {
+    render(
+      <SelectorEmptyState
+        profile="treasury"
+        pegCurrency="USD"
+        coverageSparse={false}
+        closestSurvivors={[]}
+        relaxableConstraints={[]}
+        onRelax={() => {}}
+        screenerHandoffHref="/screener/?peg=USD"
+      />,
+    );
+
+    const link = screen.getByRole("link", { name: /Screener/u });
+    expect(link.textContent).toBe("Open the Screener with the filters it can carry");
+    expect(link.textContent).not.toContain("these filters");
+    expect(link.getAttribute("href")).toBe("/screener/?peg=USD");
   });
 });

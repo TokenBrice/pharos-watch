@@ -1,7 +1,22 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import type { Donation } from "@shared/lib/funding/schema";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
 import { checkDonorWallet, donorKeyGradesFromResponse, resolveDonorWalletGrades } from "@/lib/donor-wallet-check";
+import { PHAROS_WEB_ACCEPT_MARKER } from "@shared/lib/request-source-marker";
+import {
+  DONOR_CLAIM_SIWE_DOMAIN,
+  DONOR_CLAIM_SIWE_URI,
+  buildDonorClaimSiweMessage,
+} from "@shared/lib/donor-key-claim";
+import { DONOR_API_KEY_RATE_LIMIT_PER_MINUTE } from "@shared/lib/ops-limits";
+import { jsonResponse } from "@shared/test-utils/mock-fetch";
+import { claimDonorKey, hexUtf8 } from "../donor-key-claim-client";
+import type { DonorKeyQualifyingStablecoin } from "@shared/lib/funding/donor-eligibility";
+import {
+  buildDonorKeyQualifyingCoins,
+  summarizeCountingCoinNames,
+  type DonorKeyGradeLookup,
+} from "@/lib/donor-key-qualifying-coins";
 
 const DONOR = "0x00000000000000000000000000000000000000aa";
 const GIVETH_POOL = "0x00000000000000000000000000000000000000bb";
@@ -120,5 +135,159 @@ describe("donor wallet check", () => {
       verdict: "unconfirmed",
       qualifyingUsd: 0,
     });
+  });
+});
+
+describe("Donor key claim client", () => {
+  const ADDRESS = "0xAa7A9d80971e58641442774C373C94AAFEe87d66";
+  const SIGNATURE = `0x${"ab".repeat(65)}`;
+
+  function issuedPayload(): Record<string, unknown> {
+    return {
+      status: "issued",
+      token: "ak_live_donor_secret",
+      key: {
+        keyPrefix: "ak_live",
+        maskedToken: "ak_live_****",
+        tier: "donor",
+        rateLimitPerMinute: DONOR_API_KEY_RATE_LIMIT_PER_MINUTE,
+        expiresAt: null,
+      },
+    };
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  describe("hexUtf8", () => {
+    it("encodes multi-byte characters as their UTF-8 bytes", () => {
+      // "é" is two bytes in UTF-8; a charCode-based encoder would emit "0xe9".
+      expect(hexUtf8("é")).toBe("0xc3a9");
+    });
+
+    it("round-trips a signed claim message through TextDecoder", () => {
+      const message = buildDonorClaimSiweMessage({
+        address: ADDRESS,
+        nonce: "abcd1234abcd1234",
+        issuedAt: new Date("2026-09-07T12:00:00.000Z"),
+      });
+      const bytes = Uint8Array.from(
+        hexUtf8(message).slice(2).match(/.{2}/g) ?? [],
+        (pair) => Number.parseInt(pair, 16),
+      );
+
+      expect(new TextDecoder().decode(bytes)).toBe(message);
+    });
+  });
+
+  describe("buildDonorClaimSiweMessage as the page builds it", () => {
+    it("binds the domain, URI, address, nonce, and a five-minute window", () => {
+      const issuedAt = new Date("2026-09-07T12:00:00.000Z");
+      const message = buildDonorClaimSiweMessage({ address: ADDRESS, nonce: "abcd1234abcd1234", issuedAt });
+
+      expect(message.startsWith(`${DONOR_CLAIM_SIWE_DOMAIN} wants you to sign in with your Ethereum account:\n${ADDRESS}\n`)).toBe(true);
+      expect(message).toContain(`URI: ${DONOR_CLAIM_SIWE_URI}`);
+      expect(message).toContain("Nonce: abcd1234abcd1234");
+      expect(message).toContain("Issued At: 2026-09-07T12:00:00.000Z");
+      expect(message).toContain("Expiration Time: 2026-09-07T12:05:00.000Z");
+    });
+  });
+
+  describe("claimDonorKey", () => {
+    it("posts the signed message and returns the issued key", async () => {
+      const body = issuedPayload();
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(jsonResponse(body, 201));
+
+      await expect(claimDonorKey({ message: "siwe", signature: SIGNATURE })).resolves.toEqual(body);
+
+      const [path, init] = fetchSpy.mock.calls[0] ?? [];
+      expect(String(path)).toContain("/api/donor-key-claims");
+      expect(new Headers((init as RequestInit | undefined)?.headers).get("Accept")).toContain(PHAROS_WEB_ACCEPT_MARKER);
+      expect((init as RequestInit | undefined)?.method).toBe("POST");
+      expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
+      expect(JSON.parse(init?.body as string)).toEqual({ message: "siwe", signature: SIGNATURE });
+    });
+
+    it("surfaces the ledger timestamp from a 403 ineligible body", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        jsonResponse({ error: "Wallet is not eligible.", reason: "ineligible", ledgerUpdatedAt: 1788681300, qualifyingUsd: 4.25, countedAssets: ["USDC"] }, 403),
+      );
+
+      await expect(claimDonorKey({ message: "siwe", signature: SIGNATURE })).rejects.toMatchObject({
+        name: "DonorKeyClaimError",
+        status: 403,
+        message: "Wallet is not eligible.",
+        ledgerUpdatedAt: 1788681300,
+        reason: "ineligible",
+        qualifyingUsd: 4.25,
+        countedAssets: ["USDC"],
+      });
+    });
+
+    it("falls back to a status message when the error body is not JSON", async () => {
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(new Response("gateway down", { status: 503 }));
+
+      await expect(claimDonorKey({ message: "siwe", signature: SIGNATURE })).rejects.toMatchObject({
+        status: 503,
+        message: "Request failed with status 503",
+      });
+    });
+
+    it("rejects a success body that does not match the response contract", async () => {
+      const payload = issuedPayload();
+      vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+        // An extension must never carry a token.
+        jsonResponse({ ...payload, status: "extended" }, 200),
+      );
+
+      await expect(claimDonorKey({ message: "siwe", signature: SIGNATURE })).rejects.toThrow();
+    });
+  });
+});
+
+function allowlist(labels: readonly string[]): DonorKeyQualifyingStablecoin[] {
+  return labels.map((label) => ({ symbol: label.toUpperCase(), label, stablecoinId: `${label.toLowerCase()}-issuer`, contracts: {} }));
+}
+
+function lookupFrom(gradesByLabel: Readonly<Record<string, ReportCardGrade>>): DonorKeyGradeLookup {
+  return (stablecoinId) => {
+    const grade = gradesByLabel[stablecoinId.replace(/-issuer$/, "")];
+    return grade ? { grade, score: 70 } : null;
+  };
+}
+
+describe("donor key qualifying coins", () => {
+  it("counts A and B bands with modifiers, keeps other grades outside the band, and marks missing grades unavailable, in list order", () => {
+    const grades: Record<string, ReportCardGrade> = {
+      zeta: "B-",
+      alpha: "C+",
+      mid: "A+",
+      nr: "NR",
+      bee: "B+",
+      dee: "D",
+      eff: "F",
+      aye: "A-",
+      cee: "C",
+    };
+    const labels = ["zeta", "alpha", "missing", "mid", "nr", "bee", "dee", "eff", "aye", "cee"];
+
+    const coins = buildDonorKeyQualifyingCoins(allowlist(labels), lookupFrom(grades));
+
+    expect(coins.map((coin) => [coin.label, coin.grade, coin.status])).toEqual([
+      ["zeta", "B-", "counts"],
+      ["alpha", "C+", "outside-band"],
+      ["missing", null, "unavailable"],
+      ["mid", "A+", "counts"],
+      ["nr", "NR", "outside-band"],
+      ["bee", "B+", "counts"],
+      ["dee", "D", "outside-band"],
+      ["eff", "F", "outside-band"],
+      ["aye", "A-", "counts"],
+      ["cee", "C", "outside-band"],
+    ]);
+    expect(coins[2]).toMatchObject({ stablecoinId: "missing-issuer", score: null });
+    expect(summarizeCountingCoinNames(coins)).toBe("zeta, mid, bee, and aye");
   });
 });

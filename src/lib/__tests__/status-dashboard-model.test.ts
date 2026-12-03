@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import type { EndpointProbeResult } from "@shared/types/status/public-health";
-import type { StatusCause } from "@shared/types/status/core";
+import type { StatusCause, StatusTransition } from "@shared/types/status/core";
 import type { StatusResponse } from "@shared/types/status/response";
 import { StatusResponseSchema } from "@shared/types/status";
 import { projectPublicStatus } from "@shared/lib/public-status-components";
 import { buildReliabilityWorkspaceModel } from "@/lib/reliability-workspace-issue-builder";
-import { buildTriageHeadline } from "@/lib/status/triage-inbox";
+import { buildTriageHeadline, buildTriageInbox } from "@/lib/status/triage-inbox";
 import {
   makeActivePriceCoverage,
   makeCompleteTelegramBotStatus,
@@ -24,6 +24,14 @@ import {
   buildStatusDashboardData,
   normalizeStatusIssues,
 } from "../status-dashboard-model";
+import { normalizeStatusIssues as normalizeIssueEvidence } from "@/lib/status/issue-evidence-model";
+import { buildActionReadinessChecks, buildReserveRecoveryForecast } from "@/lib/status/admin-ops-insights";
+import { makeReserveComposition } from "@shared/types/__tests__/status.test-support";
+import { deriveStatusActionRecommendations } from "../status/action-recommendations";
+import { worstSeverity } from "@/lib/status/workspace-mode";
+import {
+  isOpsPath,
+} from "@/lib/admin-workspaces";
 
 const BASE_STATUS = makeHealthyStatusResponse();
 const BASE_HEALTH = makeHealthyHealthResponse();
@@ -515,5 +523,321 @@ describe("status dashboard model", () => {
       id: `scheduled-slot-${kind}-query-failed`, title: `Scheduled-slot ${kind} query failed`, detail, tone: "neutral",
     });
     expect(model.attentionSections).toEqual([]);
+  });
+});
+
+describe("Triage inbox", () => {
+  const NOW = 1_700_000_000;
+  const CURRENT_EVIDENCE = { state: "current" as const, staleLabels: [], missingLabels: [], refreshErrorLabels: [] };
+
+  function cause(code: string, severity: StatusCause["severity"] = "info", layer: StatusCause["layer"] = "data-quality"): StatusCause {
+    return { code, severity, layer, message: code };
+  }
+
+  const cronCause: StatusCause = {
+    code: "unhealthy_crons_present",
+    layer: "availability",
+    severity: "warning",
+    message: "1 availability-impacting cron job(s) are unavailable/stale. Jobs: sync-fx-rates.",
+    subjects: ["sync-fx-rates"],
+  };
+
+  function transition(at: number, causes: StatusCause[], transitionType: StatusTransition["transitionType"] = "degrade"): StatusTransition {
+    return {
+      id: at,
+      scope: "global",
+      from: transitionType === "degrade" ? "healthy" : "degraded",
+      to: transitionType === "degrade" ? "degraded" : "healthy",
+      rawStatus: "degraded",
+      transitionType,
+      reason: "test",
+      confidence: 1,
+      causes,
+      at,
+    };
+  }
+
+  function withCauses(causes: StatusCause[], timeline: StatusTransition[] = []): StatusResponse {
+    const base = makeHealthyStatusResponse();
+    const cron = Object.values(base.crons)[0]!;
+    return {
+      ...base,
+      causes: { availability: causes, dataQuality: [], overall: causes },
+      timeline,
+      crons: { ...base.crons, "sync-fx-rates": { ...cron, expectedIntervalSec: 3600 } },
+    };
+  }
+
+  describe("buildTriageInbox", () => {
+    it("answers only with current evidence", () => {
+      const data = withCauses([]);
+      const inbox = buildTriageInbox([], data);
+      expect(buildTriageHeadline(inbox, CURRENT_EVIDENCE)).toEqual({ verdict: "ok", text: "Nothing needs action." });
+      expect(buildTriageHeadline(inbox, { ...CURRENT_EVIDENCE, state: "stale", staleLabels: ["Public health"] }).verdict).toBe(
+        "unavailable",
+      );
+      // Never-loaded required evidence is not answerable.
+      expect(
+        buildTriageHeadline(inbox, { ...CURRENT_EVIDENCE, state: "partial", missingLabels: ["Public health"] }),
+      ).toEqual({ verdict: "unavailable", text: "Cannot answer: Public health unavailable. Showing the last good read." });
+    });
+
+    it.each([{ causes: [] }, { causes: [cronCause] }])("withholds a verdict after a retained-data refresh failure ($causes)", ({ causes }) => {
+      const data = withCauses(causes);
+      const inbox = buildTriageInbox(normalizeIssueEvidence(data.causes), data);
+      const headline = buildTriageHeadline(inbox, { ...CURRENT_EVIDENCE, state: "partial", refreshErrorLabels: ["Public health", "Status API"] });
+      expect(headline.verdict).toBe("unavailable");
+      expect(headline.text).toBe("Cannot answer: Public health, Status API refresh failed. Showing the last good read.");
+      expect(inbox.act).toHaveLength(causes.length);
+    });
+
+    it.each([
+      "active_price_coverage_incomplete", "ddr_repair_debt_present",
+      "reserve_sync_write_uncertain", "reserve_sync_budget_truncated", "cron_error_runs",
+    ])("does not promote incidental %s warnings to act", (code) => {
+      const gap = cause(code, "warning");
+      const data = withCauses([gap], [600, 1200, 1800].map((age) =>
+        transition(NOW - age, [gap, cronCause]),
+      ));
+      const inbox = buildTriageInbox(normalizeIssueEvidence(data.causes), data);
+      expect(inbox.act).toHaveLength(0);
+      expect(inbox.watch[0]).toMatchObject({ verdict: "watch", recurrence: 3 });
+    });
+
+    it("watches listing, mint/burn and price notices", () => {
+      const data = withCauses([
+        cause("stablecoin_publication_incomplete"),
+        cause("mint_burn_public_degraded", "info", "availability"),
+        cause("active_price_coverage_incomplete", "warning"),
+      ]);
+      const inbox = buildTriageInbox(normalizeIssueEvidence(data.causes), data);
+      expect(inbox.act).toHaveLength(0);
+      expect(inbox.items.every((item) => item.verdict === "watch")).toBe(true);
+      expect(buildTriageHeadline(inbox, CURRENT_EVIDENCE).verdict).toBe("watch");
+    });
+
+    it("filters standing notices but queues reminders and alert-eligible gaps", () => {
+      const data = withCauses([
+        cause("active_price_coverage_nominal_reference"),
+        cause("reserve_feed_reviews_acknowledged"),
+        cause("active_price_coverage_incomplete"),
+      ]);
+      const firstGeneration = buildTriageInbox(normalizeIssueEvidence(data.causes), data);
+      expect(firstGeneration.informational.map((item) => item.issue.code)).toEqual(["active_price_coverage_incomplete"]);
+      expect(buildTriageHeadline(firstGeneration, CURRENT_EVIDENCE).text).toBe("Nothing needs action. Watching 1.");
+      const inbox = buildTriageInbox(normalizeIssueEvidence(data.causes, [], true), data);
+      expect(inbox.items).toHaveLength(0);
+      expect(inbox.informational).toHaveLength(0);
+      expect(buildTriageHeadline(inbox, CURRENT_EVIDENCE)).toEqual({ verdict: "ok", text: "Nothing needs action." });
+
+      const warning: StatusCause = { ...data.causes.overall[2], severity: "warning" };
+      const mixed = buildTriageInbox(normalizeIssueEvidence(data.causes, [warning], true), data);
+      expect(mixed.watch.map((item) => item.issue.code)).toEqual(["active_price_coverage_incomplete"]);
+      expect(buildTriageHeadline(mixed, CURRENT_EVIDENCE)).toEqual({ verdict: "watch", text: "Nothing needs action. Watching 1." });
+
+      const reviewCodes = [
+        "price_gap_reviews_expiring", "reserve_feed_reviews_expiring",
+        "price_gap_reviews_expired", "reserve_feed_reviews_expired",
+        "price_gap_reviews_invalid", "reserve_feed_reviews_invalid",
+      ];
+      const reminders = withCauses(reviewCodes.map((code) => cause(code)));
+      const reminderInbox = buildTriageInbox(normalizeIssueEvidence(reminders.causes), reminders);
+      expect(reminderInbox.informational.map((item) => item.issue.code).sort()).toEqual([...reviewCodes].sort());
+      expect(buildTriageHeadline(reminderInbox, CURRENT_EVIDENCE).text).toBe("Nothing needs action. Watching 6.");
+    });
+
+    it.each(["stablecoin_publication_unknown", "stablecoin_publication_incomplete", "mint_burn_public_stale", "db_unhealthy"])(
+      "keeps genuine %s service impact actionable", (code) => {
+        const data = withCauses([cause(code, "warning", "availability")]);
+        expect(buildTriageInbox(normalizeIssueEvidence(data.causes), data).act).toHaveLength(1);
+      },
+    );
+
+  });
+});
+
+function withReservePressure(base: StatusResponse): StatusResponse {
+  if (base.reserveComposition.status === "unavailable") throw new Error("Expected an observed reserve fixture");
+  return {
+    ...base,
+    reserveComposition: {
+      ...base.reserveComposition,
+      status: "degraded",
+      deferredCoins: 48,
+      runBudgetTruncated: true,
+      nextCursorStablecoinId: "a7a5-old-vector",
+      freshCoverageRatio: 0.7365,
+      authoritativeFreshCoverageRatio: 0.7329,
+    },
+    crons: {
+      ...base.crons,
+      "sync-live-reserves": {
+        runs: [{
+          startedAt: 1_699_998_000,
+          durationMs: 720_000,
+          status: "error",
+          itemCount: 52,
+        }],
+        latestRunFacts: {
+          synced: 52,
+          total: 100,
+          nextCursorStablecoinId: "a7a5-old-vector",
+        },
+        confirmedOutputAt: null,
+        expectedIntervalSec: 14_400,
+        healthy: false,
+      },
+    },
+  };
+}
+
+describe("admin ops insights", () => {
+  it("does not claim a clear queue or confirmed writes after a failed reserve read", () => {
+    const data = withReservePressure(makeHealthyStatusResponse());
+    data.reserveComposition = makeReserveComposition({ status: "unavailable" });
+    expect(buildReserveRecoveryForecast(data)).toMatchObject({
+      state: "watch",
+      estimatedRunsToClear: null,
+      resumeCursor: null,
+    });
+    const checks = buildActionReadinessChecks({
+      data, healthData: makeHealthyHealthResponse(), clientDataStale: false, recommendedActions: [],
+    });
+    expect(checks.find((check) => check.id === "d1-writes")?.state).toBe("watch");
+    expect(checks.find((check) => check.id === "reserve-lane")?.state).toBe("watch");
+    expect(checks.find((check) => check.id === "reserve-cursor")?.state).toBe("watch");
+    data.crons["sync-live-reserves"].inFlight = { startedAt: 1, updatedAt: 1, stale: true };
+    expect(buildReserveRecoveryForecast(data).state).toBe("blocked");
+  });
+
+  it("prioritizes stale leases over deferred catch-up", () => {
+    const data = withReservePressure(makeHealthyStatusResponse());
+    data.crons["sync-live-reserves"].inFlight = { startedAt: 1, updatedAt: 1, stale: true };
+    expect(buildReserveRecoveryForecast(data).state).toBe("blocked");
+    const checks = buildActionReadinessChecks({
+      data, healthData: makeHealthyHealthResponse(), clientDataStale: false, recommendedActions: [],
+    });
+    expect(checks.filter((check) => ["reserve-lane", "reserve-cursor"].includes(check.id))
+      .map(({ id, state }) => [id, state])).toEqual([
+      ["reserve-lane", "blocked"], ["reserve-cursor", "blocked"],
+    ]);
+  });
+
+  it("rounds throughput boundaries up to whole scheduled runs", () => {
+    const data = withReservePressure(makeHealthyStatusResponse());
+    for (const [deferred, runs] of [[52, 1], [53, 2]]) {
+      data.reserveComposition.deferredCoins = deferred;
+      expect(buildReserveRecoveryForecast(data).estimatedRunsToClear).toBe(runs);
+    }
+  });
+
+  it("leaves estimates unknown for zero or missing throughput", () => {
+    for (const throughput of [0, undefined]) {
+      const data = withReservePressure(makeHealthyStatusResponse());
+      data.crons["sync-live-reserves"].latestRunFacts = { synced: throughput };
+      data.crons["sync-live-reserves"].runs[0]!.itemCount = throughput;
+      expect(buildReserveRecoveryForecast(data)).toMatchObject({
+        state: "catching-up", estimatedRunsToClear: null, lastThroughput: null,
+      });
+    }
+  });
+
+  it("distinguishes a clear queue from uncertain writes without backlog", () => {
+    const data = makeHealthyStatusResponse();
+    expect(buildReserveRecoveryForecast(data).state).toBe("clear");
+    data.reserveComposition.writeTimeoutUncertain = 1;
+    expect(buildReserveRecoveryForecast(data).state).toBe("watch");
+  });
+
+  it("fails closed for absent, degraded, and stale public health", () => {
+    for (const [status, expected] of [[null, "watch"], ["degraded", "watch"], ["stale", "blocked"]] as const) {
+      const healthData = status == null ? null : { ...makeHealthyHealthResponse(), status };
+      const checks = buildActionReadinessChecks({
+        data: makeHealthyStatusResponse(), healthData, clientDataStale: false, recommendedActions: [],
+      });
+      expect(checks.find((check) => check.id === "public-health")?.state).toBe(expected);
+    }
+  });
+
+  it("marks writes and stale dashboard data as not ready for manual recovery", () => {
+    const data = withReservePressure(makeHealthyStatusResponse());
+    data.reserveComposition.writeTimeoutUncertain = 2;
+
+    const checks = buildActionReadinessChecks({
+      data,
+      healthData: makeHealthyHealthResponse(),
+      clientDataStale: true,
+      recommendedActions: [],
+    });
+
+    expect(checks.find((check) => check.id === "fresh-status-view")?.state).toBe("watch");
+    expect(checks.find((check) => check.id === "d1-writes")?.state).toBe("blocked");
+    expect(checks.find((check) => check.id === "reserve-cursor")?.state).toBe("watch");
+    expect(checks.find((check) => check.id === "manual-actions")?.state).toBe("ready");
+  });
+});
+
+describe("deriveStatusActionRecommendations", () => {
+  it("does not promote reset-blacklist-sync for generic blacklist gap warnings", () => {
+    const recommendations = deriveStatusActionRecommendations({
+      causes: {
+        availability: [],
+        dataQuality: [],
+        overall: [
+          {
+            code: "blacklist_gaps_degraded",
+            layer: "data-quality",
+            severity: "warning",
+            message: "Recent or elevated blacklist amount gaps detected.",
+          },
+        ],
+      },
+      crons: {} as StatusResponse["crons"],
+    });
+
+    expect(recommendations.map((entry) => entry.action.path)).toEqual([
+      "/api/debug-sync-state",
+      "/api/remediate-blacklist-amount-gaps",
+    ]);
+  });
+});
+
+describe("status severity ranks", () => {
+  it("resolves the worst workspace severity, defaulting to healthy when empty", () => {
+    expect(worstSeverity([])).toBe("healthy");
+    expect(worstSeverity(["healthy", "watch"])).toBe("watch");
+    expect(worstSeverity(["watch", "unknown"])).toBe("unknown");
+    expect(worstSeverity(["unknown", "critical", "healthy"])).toBe("critical");
+  });
+
+});
+
+describe("admin workspace registry", () => {
+  it("matches only the exact admin route families as ops paths", () => {
+    for (const pathname of [
+      "/admin",
+      "/admin/",
+      "/admin/pipeline",
+      "/admin/pipeline/details/",
+      "/admin-api",
+      "/admin-api/",
+      "/admin-api/audit",
+    ]) {
+      expect(isOpsPath(pathname), pathname).toBe(true);
+    }
+
+    for (const pathname of [
+      "/",
+      "/administrator",
+      "/administrator/tools",
+      "/administer",
+      "/admin-apiary",
+      "/admin_api",
+      "/foo/admin",
+      null,
+      undefined,
+    ]) {
+      expect(isOpsPath(pathname), String(pathname)).toBe(false);
+    }
   });
 });

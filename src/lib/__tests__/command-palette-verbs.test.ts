@@ -3,6 +3,13 @@ import { buildPortfolioHrefFromCoinIds, parsePaletteInput } from "@/lib/command-
 import { COMMAND_PALETTE_STABLECOINS } from "@/lib/command-palette-search-data";
 import { SCREENER_URL_SCHEMA } from "@/lib/screener-filters";
 import { decodeState } from "@/lib/url-state";
+import { fitColumnsToWidth } from "@/lib/stablecoin-table-fit";
+import { DEFAULT_VISIBLE_COLUMNS, type ColumnId } from "@/lib/column-visibility";
+import { jsx } from "react/jsx-runtime";
+import { renderToStaticMarkup } from "react-dom/server";
+import { ApiTabs } from "@/app/api/api-tabs";
+import { getApiDocumentRedirect } from "@/lib/api-document-navigation";
+import { API_PAGE_ANCHORS } from "@shared/lib/public-api-contract";
 
 describe("parsePaletteInput", () => {
   it("builds a runnable screener URL from score and taxonomy filters", () => {
@@ -167,5 +174,90 @@ describe("palette verb coin resolution", () => {
       expect(blacklistPrompt.resolvedCoinId).toBeNull();
       expect(blacklistPrompt.sectionLabel).toBe("Blacklist Events");
     }
+  });
+});
+
+// Mirrors the default-variant COLUMN_MIN_WIDTH_PX map in stablecoin-table.tsx.
+const WIDTHS: Record<ColumnId, number> = {
+  rank: 40,
+  name: 168,
+  price: 116,
+  peg: 92,
+  mcap: 144,
+  change24h: 92,
+  change7d: 144,
+  grade: 124,
+  stability: 156,
+  liquidity: 104,
+  blacklistable: 124,
+  mintAuthority: 160,
+  backing: 92,
+  type: 92,
+  flags: 72,
+};
+const getColumnWidth = (id: ColumnId) => WIDTHS[id];
+
+function fit(containerWidth: number, intent: readonly ColumnId[] = DEFAULT_VISIBLE_COLUMNS, fixedWidth = 0) {
+  return fitColumnsToWidth({ intent, containerWidth, getColumnWidth, fixedWidth });
+}
+
+describe("fitColumnsToWidth", () => {
+  it("renders everything when the container is wide enough", () => {
+    const total = DEFAULT_VISIBLE_COLUMNS.reduce((sum, id) => sum + WIDTHS[id], 0);
+    const result = fit(total);
+    expect(result.hiddenByFit).toEqual([]);
+  });
+
+  it("drops columns in priority order, least essential first", () => {
+    const total = DEFAULT_VISIBLE_COLUMNS.reduce((sum, id) => sum + WIDTHS[id], 0);
+    // Just too narrow for the full set: exactly one drop needed. flags is not in
+    // the default set, so "type" is the first eligible drop.
+    const result = fit(total - 1);
+    expect(result.hiddenByFit).toEqual(["type"]);
+    expect(result.rendered).not.toContain("type");
+    expect(result.rendered).toContain("backing");
+  });
+
+  it("never drops columns outside the drop order, even at absurdly narrow widths", () => {
+    const result = fit(100);
+    expect(result.rendered).toEqual(["rank", "name", "price", "peg", "mcap"]);
+  });
+
+  it("respects a user-narrowed intent without re-adding columns", () => {
+    const intent: ColumnId[] = ["rank", "name", "price", "mcap", "grade"];
+    const result = fit(2000, intent);
+    expect(result.rendered).toEqual(intent);
+  });
+});
+
+const noTarget = () => false;
+
+describe("API static documents", () => {
+  it.each(["#reference", "#polling-guidance", "#get-api-stablecoins", "#dataset-top-stablecoins", "#encoded%2Dfragment"])(
+    "preserves legacy Reference fragments: %s", (hash) => {
+      expect(getApiDocumentRedirect("access", hash, noTarget)).toBe(`/api/reference/${hash}`);
+    },
+  );
+
+  it.each(["access", ...Object.values(API_PAGE_ANCHORS)])("preserves Access fragment ownership: %s", (id) => {
+    expect(getApiDocumentRedirect("reference", `#${id}`, noTarget)).toBe(`/api/#${id}`);
+    expect(getApiDocumentRedirect("access", `#${id}`, () => true)).toBeNull();
+  });
+
+  it("does not redirect an existing target, empty fragment, malformed encoding, or unknown Reference fragment", () => {
+    expect(getApiDocumentRedirect("reference", "#get-api-stablecoins", () => true)).toBeNull();
+    expect(getApiDocumentRedirect("access", "", noTarget)).toBeNull();
+    expect(getApiDocumentRedirect("access", "#%E0%A4", noTarget)).toBeNull();
+    expect(getApiDocumentRedirect("reference", "#unknown", noTarget)).toBeNull();
+  });
+
+  it.each(["access", "reference"] as const)("exports only the supplied %s document with crawlable navigation", (active) => {
+    const html = renderToStaticMarkup(jsx(ApiTabs, { active, children: jsx("p", { children: "Document body" }) }));
+    expect(html).toContain(`id="${active}"`);
+    expect(html).toContain('href="/api/#access"');
+    expect(html).toContain('href="/api/reference/#reference"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).not.toContain("tabpanel");
+    expect(html).not.toContain("hidden=");
   });
 });

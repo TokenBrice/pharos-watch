@@ -1,6 +1,8 @@
 import {
   SafetyScoreV9DeploymentSupplyCensusSchema,
   type SafetyScoreV9DeploymentSupplyCensus,
+  SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MODEL,
+  type V9DeploymentSupplyCensusRow,
 } from "@shared/types/safety-score-v9-deployment-supply-census";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChainRpcConfig } from "../chain-registry";
@@ -16,6 +18,29 @@ import {
 } from "../safety-score-v9/deployment-supply-census";
 import type { DeploymentSupplyCensusNonEvmDependencies } from "../safety-score-v9/deployment-supply-census-nonevm";
 import rpcGeneration from "./fixtures/deployment-supply-census-evm/rpc-generation.json";
+import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
+import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
+import {
+  SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_GENERATION_CACHE_KEY,
+  SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC,
+  createSafetyScoreV9DeploymentSupplyCensusGeneration,
+  readSafetyScoreV9DeploymentSupplyCensus,
+  serializeSafetyScoreV9DeploymentSupplyCensusGeneration,
+  writeSafetyScoreV9DeploymentSupplyCensusGeneration,
+} from "../safety-score-v9/deployment-supply-census-store";
+import type { SafetyScoreV9SolanaRpcFetcher } from "../safety-score-v9/supply-observation-primitives";
+import type { MoveFungibleAssetSupplyObservation } from "../chain-observation";
+import {
+  deploymentSupplyCensusChainReadKind,
+  deploymentSupplyCensusPinAgeIssue,
+  deploymentSupplyCensusPinSkewIssue,
+  observeDeploymentSupplyCensusNonEvmChain,
+} from "../safety-score-v9/deployment-supply-census-nonevm";
+import type {
+  DeploymentSupplyCensusChainRead,
+  DeploymentSupplyCensusReadTarget,
+} from "../safety-score-v9/deployment-supply-census-evm";
+import { runDeploymentSupplyCensusShadow } from "../../cron/sync-v9-supply-attribution";
 
 const CLOCK = 1_793_300_238;
 const PRICE_OBSERVED_AT = 1_793_300_178;
@@ -30,10 +55,6 @@ const EVM_BASE = "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913";
 const APTOS_METADATA = `0x${"a".repeat(64)}`;
 const SUI_TYPE = `0x${"b".repeat(64)}::usdc::USDC`;
 
-afterEach(() => {
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
 
 interface RouteSpec {
   readonly chain: string;
@@ -252,6 +273,11 @@ function evmDeps(
 }
 
 describe("deployment supply census assembly", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
   it("pins a finalized non-EVM snapshot against the census clock, not the fixed-input clock", async () => {
     const meta = fixtureMeta("cngn-compliant-naira", [{ chain: "solana", address: SOLANA_MINT }]);
     const economics = {
@@ -649,5 +675,666 @@ describe("deployment supply census assembly", () => {
     await expect(run(metas.map(meta => meta.id), metas, economics)).rejects.toThrow(
       `Deployment supply census run exceeds ${DEPLOYMENT_SUPPLY_CENSUS_MAX_DEPLOYMENTS_PER_RUN} deployments`,
     );
+  });
+});
+
+const fixtures = createLatestSchemaFixtureTracker();
+
+const STORE_CLOCK = 1_800_000_000;
+const BASE_INPUT_GENERATION_ID = `report-cards-input:v1:${"d".repeat(64)}`;
+const STORE_REGISTRY_FINGERPRINT = "e".repeat(64);
+const RUNTIME_CODE_SHA256 = "a".repeat(64);
+const BLOCK_HASH = `0x${"b".repeat(64)}`;
+const TOKEN_ADDRESS = `0x${"c".repeat(40)}`;
+
+function censusRow(overrides: Partial<V9DeploymentSupplyCensusRow> = {}): V9DeploymentSupplyCensusRow {
+  return {
+    routeId: `ethereum:${TOKEN_ADDRESS}`,
+    chainId: "ethereum",
+    tokenAddress: TOKEN_ADDRESS,
+    readKind: "evm-total-supply",
+    pin: {
+      kind: "evm-header",
+      blockNumber: 20_000_000,
+      blockHash: BLOCK_HASH,
+      blockTimeSec: STORE_CLOCK - 60,
+      runtimeCodeSha256: RUNTIME_CODE_SHA256,
+    },
+    decimals: 6,
+    totalSupplyRaw: "1000000",
+    referencePriceUsd: 1,
+    referencePriceObservedAtSec: STORE_CLOCK - 30,
+    supplyUsdUpper: 1,
+    shareUpper: 0.000001,
+    evidenceKind: "upper-bound",
+    ...overrides,
+  };
+}
+
+function censusPacket(
+  overrides: Partial<SafetyScoreV9DeploymentSupplyCensus> = {},
+): SafetyScoreV9DeploymentSupplyCensus {
+  const supply = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+  return {
+    model: SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MODEL,
+    observedAtSec: STORE_CLOCK,
+    deployments: [censusRow()],
+    conservation: {
+      aggregateSupplyUsd: 1_000_000,
+      measuredSupplyUsd: 1,
+      measuredShareSum: 0.000001,
+      relativeTolerance: supply.conservationRelativeTolerance,
+      absoluteToleranceUsd: supply.conservationAbsoluteToleranceUsd,
+      rosterComplete: true,
+      conserved: true,
+    },
+    rejected: [],
+    ...overrides,
+  };
+}
+
+function censusGeneration(
+  input: {
+    capturedAtSec?: number;
+    censusById?: Record<string, SafetyScoreV9DeploymentSupplyCensus>;
+  } = {},
+) {
+  return createSafetyScoreV9DeploymentSupplyCensusGeneration({
+    schemaVersion: 1,
+    kind: "safety-score-v9-deployment-supply-census-generation",
+    sourceBaseInputGenerationId: BASE_INPUT_GENERATION_ID,
+    registryFingerprint: STORE_REGISTRY_FINGERPRINT,
+    capturedAtSec: input.capturedAtSec ?? STORE_CLOCK,
+    censusById: input.censusById ?? { "usdc-circle": censusPacket() },
+  });
+}
+
+describe("deployment supply census generation store", () => {
+  afterEach(() => fixtures.closeAll());
+
+  it("round-trips one cohort generation through its cache row", async () => {
+    const { sqlite, db } = fixtures.open();
+    const created = censusGeneration();
+
+    const written = await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, created);
+    expect(written).toMatchObject({
+      generationId: created.generationId,
+      capturedAtSec: STORE_CLOCK,
+      assetIds: ["usdc-circle"],
+      written: true,
+      skippedBecauseNewer: false,
+    });
+    expect(written.storedBytes).toBeGreaterThan(0);
+    expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = ?").get(
+      SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_GENERATION_CACHE_KEY,
+    )).toEqual({ updated_at: STORE_CLOCK });
+
+    const read = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK });
+    expect(read).toMatchObject({
+      state: "ok",
+      generationId: created.generationId,
+      capturedAtSec: STORE_CLOCK,
+      registryFingerprint: created.registryFingerprint,
+      sourceBaseInputGenerationId: created.sourceBaseInputGenerationId,
+      maxAgeSec: SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC,
+      byId: { "usdc-circle": censusPacket() },
+      excluded: [],
+    });
+  });
+
+  it("returns missing, never an empty census, before any generation is stored", async () => {
+    const { db } = fixtures.open();
+    expect(await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK })).toMatchObject({
+      state: "missing",
+      generationId: null,
+      registryFingerprint: null,
+      sourceBaseInputGenerationId: null,
+      byId: {},
+      excluded: [],
+    });
+  });
+
+  it("refuses a non-integer read clock instead of serving bounds", async () => {
+    const { db } = fixtures.open();
+    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, censusGeneration());
+    await expect(readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: Number.NaN }))
+      .rejects.toThrow("nonnegative integer clock");
+    await expect(readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: 1.5 }))
+      .rejects.toThrow("nonnegative integer clock");
+  });
+
+  it("serves a bound through the chain-supply ceiling and omits it afterwards without re-dating", async () => {
+    const { db } = fixtures.open();
+    const observedAtSec = STORE_CLOCK;
+    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, censusGeneration({
+      capturedAtSec: observedAtSec + V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.observationMaxAgeSec,
+      censusById: {
+        "usdc-circle": censusPacket({ observedAtSec }),
+        "usdt-tether": censusPacket({ observedAtSec }),
+      },
+    }));
+
+    const atCeiling = await readSafetyScoreV9DeploymentSupplyCensus(db, {
+      clockSec: observedAtSec + SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC,
+    });
+    expect(atCeiling.state).toBe("ok");
+    expect(atCeiling.byId["usdc-circle"]?.observedAtSec).toBe(observedAtSec);
+
+    const expired = await readSafetyScoreV9DeploymentSupplyCensus(db, {
+      clockSec: observedAtSec + SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_MAX_AGE_SEC + 1,
+    });
+    expect(expired.byId).toEqual({});
+    expect(expired.excluded).toEqual([
+      { assetId: "usdc-circle", reason: "observation-stale" },
+      { assetId: "usdt-tether", reason: "observation-stale" },
+    ]);
+  });
+
+  it("rejects a malformed or tampered stored row instead of serving an empty census", async () => {
+    const { sqlite, db } = fixtures.open();
+    const key = SAFETY_SCORE_V9_DEPLOYMENT_SUPPLY_CENSUS_GENERATION_CACHE_KEY;
+    const insert = sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+
+    insert.run(key, "{not-json", STORE_CLOCK);
+    expect(await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK })).toMatchObject({
+      state: "invalid",
+      generationId: null,
+      byId: {},
+    });
+
+    const created = censusGeneration();
+    const tampered = JSON.parse(serializeSafetyScoreV9DeploymentSupplyCensusGeneration(created)) as Record<string, unknown>;
+    tampered.capturedAtSec = STORE_CLOCK + 1;
+    sqlite.prepare("UPDATE cache SET value = ? WHERE key = ?").run(JSON.stringify(tampered), key);
+    expect(await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK + 2 })).toMatchObject({
+      state: "invalid",
+      byId: {},
+    });
+  });
+
+  it("refuses packets that postdate the generation clock or are already stale at capture", () => {
+    expect(() => censusGeneration({ capturedAtSec: STORE_CLOCK - 1 })).toThrow();
+    expect(() => censusGeneration({ capturedAtSec: STORE_CLOCK + 1_801 })).toThrow();
+    expect(censusGeneration({ capturedAtSec: STORE_CLOCK + 1_800 }).censusById["usdc-circle"]?.observedAtSec)
+      .toBe(STORE_CLOCK);
+  });
+
+  it("rejects a packet whose deployment row lost its pinned header", () => {
+    const row = censusRow();
+    expect(() => censusGeneration({
+      censusById: {
+        "usdc-circle": censusPacket({ deployments: [{ ...row, pin: undefined } as never] }),
+      },
+    })).toThrow();
+  });
+
+  it("rejects a packet that misstates its own row conservation", () => {
+    const declared = censusPacket();
+    expect(() => censusGeneration({
+      censusById: {
+        "usdc-circle": censusPacket({
+          conservation: { ...declared.conservation, measuredSupplyUsd: declared.conservation.measuredSupplyUsd + 1 },
+        }),
+      },
+    })).toThrow();
+    expect(() => censusGeneration({
+      censusById: {
+        "usdc-circle": censusPacket({
+          rejected: [{ routeId: null, code: "census-rejected:roster-incomplete" }],
+        }),
+      },
+    })).toThrow();
+  });
+
+  it("replaces the cohort wholesale and lets no older clock regress the stored generation", async () => {
+    const { db } = fixtures.open();
+    const first = censusGeneration({
+      censusById: { "usdc-circle": censusPacket(), "usdt-tether": censusPacket() },
+    });
+    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, first);
+
+    const second = censusGeneration({
+      capturedAtSec: STORE_CLOCK + 60,
+      censusById: { "usdc-circle": censusPacket({ observedAtSec: STORE_CLOCK + 60 }) },
+    });
+    expect((await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, second)).written).toBe(true);
+
+    const afterSecond = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK + 60 });
+    expect(Object.keys(afterSecond.byId)).toEqual(["usdc-circle"]);
+    expect(afterSecond.generationId).toBe(second.generationId);
+
+    const stale = await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, first);
+    expect(stale).toMatchObject({ written: false, skippedBecauseNewer: true });
+    expect((await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: STORE_CLOCK + 60 })).generationId)
+      .toBe(second.generationId);
+  });
+});
+
+const CENSUS = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.deploymentSupplyCensus;
+const SUPPLY = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;
+const NON_EVM_CLOCK = 1_793_294_244;
+const SPL_TOKEN_PROGRAM = "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA";
+const TOKEN_2022_PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
+const SOLANA_PIN_HASH = "1".repeat(32);
+const APTOS_ADDRESS = `0x${"a".repeat(64)}`;
+const MOVE_PACKAGE = `0x${"b".repeat(64)}`;
+
+interface SolanaAccountFixture {
+  owner?: string;
+  decimals?: number;
+  supply?: string;
+  parsedType?: string;
+}
+
+function solanaMint(overrides: SolanaAccountFixture = {}): SolanaAccountFixture {
+  return { owner: SPL_TOKEN_PROGRAM, decimals: 6, supply: "1000000", parsedType: "mint", ...overrides };
+}
+
+function solanaTarget(
+  address: string,
+  overrides: Partial<DeploymentSupplyCensusReadTarget> = {},
+): DeploymentSupplyCensusReadTarget {
+  return {
+    assetId: "ausd-agora",
+    chainId: "solana",
+    tokenAddress: address,
+    routeId: `solana:${address}`,
+    expectedDecimals: 6,
+    ...overrides,
+  };
+}
+
+function moveTarget(
+  address: string,
+  overrides: Partial<DeploymentSupplyCensusReadTarget> = {},
+): DeploymentSupplyCensusReadTarget {
+  return {
+    assetId: "sfrxusd-frax",
+    chainId: "aptos",
+    tokenAddress: address,
+    routeId: `aptos:${address}`,
+    expectedDecimals: 6,
+    ...overrides,
+  };
+}
+
+interface SolanaFixtureOptions {
+  slot?: number;
+  slots?: number[] | null;
+  blockTime?: number;
+  blockHash?: string;
+  accounts?: (SolanaAccountFixture | null)[];
+  calls?: [string, unknown[]][];
+}
+
+function solanaAccountRpc(options: SolanaFixtureOptions = {}): SafetyScoreV9SolanaRpcFetcher {
+  return async <T>(method: string, params: unknown[]): Promise<T | null> => {
+    options.calls?.push([method, params]);
+    if (method === "getMultipleAccounts") {
+      const addresses = params[0] as string[];
+      return {
+        context: { slot: options.slot ?? 500 },
+        value: addresses.map((_, index) => {
+          const account = options.accounts === undefined ? solanaMint() : options.accounts[index] ?? null;
+          if (account === null) return null;
+          return {
+            owner: account.owner ?? SPL_TOKEN_PROGRAM,
+            data: {
+              parsed: {
+                type: account.parsedType ?? "mint",
+                info: { supply: account.supply ?? "1000000", decimals: account.decimals ?? 6 },
+              },
+            },
+          };
+        }),
+      } as T;
+    }
+    if (method === "getBlocks") return (options.slots === undefined ? [499] : options.slots) as T;
+    if (method === "getBlock") {
+      return {
+        blockTime: options.blockTime ?? NON_EVM_CLOCK - 60,
+        blockhash: options.blockHash ?? SOLANA_PIN_HASH,
+      } as T;
+    }
+    return null;
+  };
+}
+
+function measured(
+  result: DeploymentSupplyCensusChainRead,
+): Extract<DeploymentSupplyCensusChainRead, { kind: "measured" }> {
+  if (result.kind !== "measured") throw new Error(`expected measured chain read, received ${result.reason}`);
+  return result;
+}
+
+describe("non-EVM census chain family", () => {
+  it("reads Solana and Aptos-framework Move, routes EVM to the EVM reader and leaves every other family null", () => {
+    expect(deploymentSupplyCensusChainReadKind("solana")).toBe("solana-mint");
+    expect(deploymentSupplyCensusChainReadKind("aptos")).toBe("move-fa-supply");
+    expect(deploymentSupplyCensusChainReadKind("movement")).toBe("move-fa-supply");
+    expect(deploymentSupplyCensusChainReadKind("ethereum")).toBe("evm-total-supply");
+    for (const chainId of ["sui", "starknet", "cosmos", "tron", "stellar", "near", "hyperliquid"]) {
+      expect(deploymentSupplyCensusChainReadKind(chainId), chainId).toBeNull();
+    }
+  });
+
+  it("returns an asset-level read-unavailable rejection for a chain without a reviewed reader, never zero", async () => {
+    const suiTarget: DeploymentSupplyCensusReadTarget = {
+      assetId: "ausd-agora", chainId: "sui", tokenAddress: `0x${"1".repeat(64)}::ausd::AUSD`,
+      routeId: "sui:ausd", expectedDecimals: 6,
+    };
+    for (const chainId of ["sui", "starknet", "stellar"]) {
+      const result = await observeDeploymentSupplyCensusNonEvmChain({
+        chainId,
+        targets: [suiTarget],
+        scoringClockSec: NON_EVM_CLOCK,
+        chainRpcs: new Map(),
+      });
+      expect(result).toEqual({ kind: "rejected", reason: "read-unavailable" });
+    }
+  });
+});
+
+describe("Solana finalized-slot census", () => {
+  it("pins one produced finalized block for a batch of mints", async () => {
+    const calls: [string, unknown[]][] = [];
+    const rpc = solanaAccountRpc({
+      calls,
+      accounts: [solanaMint({ supply: "1000000" }), solanaMint({ supply: "2000000", owner: TOKEN_2022_PROGRAM })],
+    });
+    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
+      chainId: "solana",
+      targets: [solanaTarget("MintA"), solanaTarget("MintB")],
+      scoringClockSec: NON_EVM_CLOCK,
+      chainRpcs: new Map(),
+    }, { fetchSafetyScoreV9SolanaRpc: rpc }));
+
+    const accountsCall = calls.find(([method]) => method === "getMultipleAccounts");
+    expect(accountsCall?.[1]).toEqual([
+      ["MintA", "MintB"],
+      { commitment: "finalized", encoding: "jsonParsed" },
+    ]);
+    expect(calls.filter(([method]) => method === "getBlocks")).toHaveLength(1);
+    expect(calls.filter(([method]) => method === "getBlock")).toHaveLength(1);
+    expect(calls.find(([method]) => method === "getBlocks")?.[1]).toEqual([
+      436, 500, { commitment: "finalized", minContextSlot: 500 },
+    ]);
+
+    expect(result.rows.get("solana:MintA")).toEqual({
+      decimals: 6,
+      totalSupplyRaw: "1000000",
+      pin: {
+        kind: "solana-finalized-slot",
+        slot: 499,
+        blockHash: SOLANA_PIN_HASH,
+        blockTimeSec: NON_EVM_CLOCK - 60,
+        mintProgramOwner: SPL_TOKEN_PROGRAM,
+      },
+    });
+    const mintBPin = result.rows.get("solana:MintB")?.pin;
+    expect(mintBPin?.kind === "solana-finalized-slot" ? mintBPin.mintProgramOwner : null).toBe(TOKEN_2022_PROGRAM);
+    expect(result.rejected.size).toBe(0);
+  });
+
+  it("batches mint reads by the policy account cap", async () => {
+    const batchSizes: number[] = [];
+    const rpc: SafetyScoreV9SolanaRpcFetcher = async <T>(method: string, params: unknown[]): Promise<T | null> => {
+      if (method === "getMultipleAccounts") {
+        const addresses = params[0] as string[];
+        batchSizes.push(addresses.length);
+        expect(params[1]).toEqual({ commitment: "finalized", encoding: "jsonParsed" });
+        return {
+          context: { slot: 900 },
+          value: addresses.map(() => ({
+            owner: SPL_TOKEN_PROGRAM,
+            data: { parsed: { type: "mint", info: { supply: "1", decimals: 6 } } },
+          })),
+        } as T;
+      }
+      if (method === "getBlocks") return [899] as T;
+      if (method === "getBlock") return { blockTime: NON_EVM_CLOCK - 10, blockhash: SOLANA_PIN_HASH } as T;
+      return null;
+    };
+    const targets = Array.from({ length: CENSUS.solanaMaxAccountsPerRequest + 1 }, (_, index) =>
+      solanaTarget(`Mint${index}`));
+    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
+      chainId: "solana", targets, scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
+    }, { fetchSafetyScoreV9SolanaRpc: rpc }));
+
+    expect(batchSizes).toEqual([CENSUS.solanaMaxAccountsPerRequest, 1]);
+    expect(result.rows.size).toBe(targets.length);
+    expect(result.rejected.size).toBe(0);
+  });
+
+  it("admits the observation boundary and rejects a future or stale pin", async () => {
+    const read = (blockTime: number) => observeDeploymentSupplyCensusNonEvmChain({
+      chainId: "solana",
+      targets: [solanaTarget("MintA")],
+      scoringClockSec: NON_EVM_CLOCK,
+      chainRpcs: new Map(),
+    }, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc({ blockTime }) });
+
+    expect(measured(await read(NON_EVM_CLOCK)).rows.get("solana:MintA")?.pin.blockTimeSec).toBe(NON_EVM_CLOCK);
+    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec)).rows.size).toBe(1);
+    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1)).rejected.get("solana:MintA"))
+      .toBe("observation-stale");
+    expect(measured(await read(NON_EVM_CLOCK + 1)).rejected.get("solana:MintA")).toBe("future-dated-pin");
+  });
+
+  it("rejects malformed or unreviewed mint reads without publishing a quantity", async () => {
+    const read = async (account: SolanaAccountFixture | null, target = solanaTarget("MintA")) =>
+      measured(await observeDeploymentSupplyCensusNonEvmChain({
+        chainId: "solana", targets: [target], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
+      }, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc({ accounts: [account] }) }));
+
+    const missing = await read(null);
+    expect(missing.rows.size).toBe(0);
+    expect(missing.rejected.get("solana:MintA")).toBe("read-unavailable");
+
+    expect((await read(solanaMint({ owner: "NotATokenProgram" }))).rejected.get("solana:MintA"))
+      .toBe("read-unavailable");
+    expect((await read(solanaMint({ parsedType: "account" }))).rejected.get("solana:MintA"))
+      .toBe("read-unavailable");
+    expect((await read(solanaMint({ supply: "01" }))).rejected.get("solana:MintA"))
+      .toBe("read-unavailable");
+    expect((await read(solanaMint({ decimals: 9 }))).rejected.get("solana:MintA"))
+      .toBe("route-unreviewed");
+    const reviewedToken2022 = solanaTarget("MintA", { programOwner: TOKEN_2022_PROGRAM });
+    expect((await read(solanaMint({ owner: SPL_TOKEN_PROGRAM }), reviewedToken2022)).rejected.get("solana:MintA"))
+      .toBe("route-unreviewed");
+  });
+
+  it("fails closed when the finalized anchor cannot be proven", async () => {
+    const read = async (options: SolanaFixtureOptions) =>
+      measured(await observeDeploymentSupplyCensusNonEvmChain({
+        chainId: "solana", targets: [solanaTarget("MintA")], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
+      }, { fetchSafetyScoreV9SolanaRpc: solanaAccountRpc(options) }));
+
+    const noBlock = await read({ slots: [] });
+    expect(noBlock.rows.size).toBe(0);
+    expect(noBlock.rejected.get("solana:MintA")).toBe("missing-block-pin");
+
+    expect((await read({ slots: [499], blockHash: "not-a-blockhash" })).rejected.get("solana:MintA"))
+      .toBe("missing-block-pin");
+    expect((await read({ slots: null })).rejected.get("solana:MintA")).toBe("read-unavailable");
+  });
+});
+
+describe("Move ledger-version census", () => {
+  const observation: MoveFungibleAssetSupplyObservation = {
+    rawSupply: 123456789n,
+    decimals: 6,
+    ledgerVersion: "9876543210",
+    ledgerTimestampSec: NON_EVM_CLOCK - 45,
+  };
+
+  it("pins the fungible-asset ledger version read at or before the census clock", async () => {
+    const calls: { address: string; url: string; options: unknown }[] = [];
+    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
+      chainId: "aptos",
+      targets: [moveTarget(APTOS_ADDRESS)],
+      scoringClockSec: NON_EVM_CLOCK,
+      chainRpcs: new Map(),
+    }, {
+      fetchMoveFungibleAssetSupply: async (address, _signal, url, _ctx, options) => {
+        calls.push({ address, url, options });
+        return observation;
+      },
+    }));
+
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe("https://api.mainnet.aptoslabs.com/v1");
+    expect(calls[0]!.options).toMatchObject({
+      clockSec: NON_EVM_CLOCK,
+      expectedChainId: 1,
+      expectedDecimals: 6,
+      identityKind: "metadata-address",
+    });
+    expect(result.rows.get(`aptos:${APTOS_ADDRESS}`)).toEqual({
+      decimals: 6,
+      totalSupplyRaw: "123456789",
+      pin: {
+        kind: "move-ledger-version",
+        ledgerVersion: "9876543210",
+        blockTimeSec: NON_EVM_CLOCK - 45,
+        packageAddress: APTOS_ADDRESS,
+      },
+    });
+  });
+
+  it("reads a reviewed OFT package through its metadata and pins the package address", async () => {
+    const calls: { address: string; options: unknown }[] = [];
+    const metadata = `0x${"c".repeat(64)}`;
+    const result = measured(await observeDeploymentSupplyCensusNonEvmChain({
+      chainId: "movement",
+      targets: [moveTarget(metadata, {
+        chainId: "movement",
+        routeId: `movement:${MOVE_PACKAGE}`,
+        packageAddress: MOVE_PACKAGE,
+      })],
+      scoringClockSec: NON_EVM_CLOCK,
+      chainRpcs: new Map(),
+    }, {
+      fetchMoveFungibleAssetSupply: async (address, _signal, _url, _ctx, options) => {
+        calls.push({ address, options });
+        return observation;
+      },
+    }));
+
+    expect(calls[0]!.address).toBe(MOVE_PACKAGE);
+    expect(calls[0]!.options).toMatchObject({
+      expectedChainId: 126,
+      identityKind: "oft-package",
+      expectedMetadataAddress: metadata,
+    });
+    expect(result.rows.get(`movement:${MOVE_PACKAGE}`)?.pin).toMatchObject({
+      kind: "move-ledger-version",
+      packageAddress: MOVE_PACKAGE,
+    });
+  });
+
+  it("admits the observation boundary and rejects a future or stale ledger timestamp", async () => {
+    const read = (ledgerTimestampSec: number) => observeDeploymentSupplyCensusNonEvmChain({
+      chainId: "aptos", targets: [moveTarget(APTOS_ADDRESS)], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
+    }, { fetchMoveFungibleAssetSupply: async () => ({ ...observation, ledgerTimestampSec }) });
+
+    expect(measured(await read(NON_EVM_CLOCK)).rows.size).toBe(1);
+    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec)).rows.size).toBe(1);
+    expect(measured(await read(NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1)).rejected.get(`aptos:${APTOS_ADDRESS}`))
+      .toBe("observation-stale");
+    expect(measured(await read(NON_EVM_CLOCK + 1)).rejected.get(`aptos:${APTOS_ADDRESS}`)).toBe("future-dated-pin");
+  });
+
+  it("rejects a missing pin, an unreviewed unit basis or an unrepresentable quantity", async () => {
+    const read = async (value: MoveFungibleAssetSupplyObservation | null) =>
+      measured(await observeDeploymentSupplyCensusNonEvmChain({
+        chainId: "aptos", targets: [moveTarget(APTOS_ADDRESS)], scoringClockSec: NON_EVM_CLOCK, chainRpcs: new Map(),
+      }, { fetchMoveFungibleAssetSupply: async () => value }));
+    const key = `aptos:${APTOS_ADDRESS}`;
+
+    const unavailable = await read(null);
+    expect(unavailable.rows.size).toBe(0);
+    expect(unavailable.rejected.get(key)).toBe("read-unavailable");
+
+    expect((await read({ ...observation, ledgerTimestampSec: undefined })).rejected.get(key))
+      .toBe("missing-block-pin");
+    expect((await read({ ...observation, ledgerVersion: "" })).rejected.get(key)).toBe("missing-block-pin");
+    expect((await read({ ...observation, decimals: 8 })).rejected.get(key)).toBe("route-unreviewed");
+    expect((await read({ ...observation, rawSupply: -1n })).rejected.get(key)).toBe("read-unavailable");
+  });
+});
+
+describe("census pin admission helpers", () => {
+  it("bounds pin age at the policy window", () => {
+    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK })).toBeNull();
+    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec }))
+      .toBeNull();
+    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK - SUPPLY.observationMaxAgeSec - 1 }))
+      .toBe("observation-stale");
+    expect(deploymentSupplyCensusPinAgeIssue(NON_EVM_CLOCK, { blockTimeSec: NON_EVM_CLOCK + 1 })).toBe("future-dated-pin");
+  });
+
+  it("bounds cross-chain skew at the policy window", () => {
+    const newest = NON_EVM_CLOCK - 60;
+    expect(deploymentSupplyCensusPinSkewIssue([])).toBeNull();
+    expect(deploymentSupplyCensusPinSkewIssue([{ blockTimeSec: newest }])).toBeNull();
+    expect(deploymentSupplyCensusPinSkewIssue([
+      { blockTimeSec: newest },
+      { blockTimeSec: newest - SUPPLY.observationMaxSkewSec },
+    ])).toBeNull();
+    expect(deploymentSupplyCensusPinSkewIssue([
+      { blockTimeSec: newest },
+      { blockTimeSec: newest - SUPPLY.observationMaxSkewSec - 1 },
+    ])).toBe("cross-chain-skew");
+  });
+});
+
+const LANE_CLOCK = 1_793_355_466;
+
+function source(projection: boolean) {
+  return {
+    schemaVersion: 1 as const,
+    kind: "safety-score-v9-supply-attribution-source" as const,
+    baseInputGenerationId: `report-cards-input:v1:${"a".repeat(64)}`,
+    sourceGeneration: "fixture-source",
+    registryFingerprint: "b".repeat(64),
+    clockSec: LANE_CLOCK,
+    activeAssetIds: ["witry-brix"],
+    aggregateCirculatingById: {},
+    chainCirculatingById: {},
+    navPriceById: {},
+    ...(projection ? {
+      censusProjection: {
+        activeAssetIds: [] as string[],
+        aggregateCirculatingById: {},
+        chainCirculatingById: {},
+        navPriceById: {},
+        pegReferenceById: {},
+      },
+    } : {}),
+  };
+}
+
+describe("deployment supply census lane", () => {
+  it("skips by name when the prepared source carries no census projection", async () => {
+    const carry: { value: null } = { value: null };
+    const outcome = await runDeploymentSupplyCensusShadow({
+      db: {} as D1Database,
+      fixedInput: source(false) as never,
+      chainRpcs: new Map([["ethereum", {
+        chainId: "ethereum", chainName: "Ethereum", type: "evm" as const, endpoints: [], explorerUrl: "",
+      }]]),
+      executionWindow: { slotStartedAtSec: LANE_CLOCK, deadlineMs: Date.now() + 120_000, minimumRemainingMs: 60_000 },
+      carry,
+    });
+    // The attribution allowlist is never a census population: the lane reports
+    // the missing population data instead of an empty cohort.
+    expect(outcome).toMatchObject({
+      status: "skipped",
+      reason: "deployment-supply-census-projection-missing",
+      cohortAssetIds: [],
+      estimatedRequests: 0,
+    });
+    expect(carry.value).toBeNull();
   });
 });
