@@ -555,6 +555,15 @@ const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDispl
   "eurau-allunity": {
     fee: "AllUnity advertises no-cost minting and redemption for institutions; that is its currently advertised issuer fee only, the governing terms defer redemption fees to a separate fee schedule, and holders pay third-party blockchain gas.",
   },
+  "alusd-alchemix": {
+    route: "any holder on Ethereum, Optimism, or Arbitrum can queue alUSD in the V3 Transmuter for chain-specific mixUSDC MYT vault shares (subject to per-chain deposit caps and V3 issuance); unwrapping MYT shares to USDC is a separate vault withdrawal",
+    settlement: "Requests vest over a fixed block term set at deposit: nominally about 120.8 days on Ethereum, 90 days on Optimism, and 152.2 days on Arbitrum at the reviewed blocks.",
+    fee: "Vested claims carried 0% transmutationFee at review, but both transmutationFee and the early-exit fee (1% on Ethereum/Optimism, 2.5% on Arbitrum on unvested alUSD) are admin-mutable up to 100% and read live at claim, and bad debt scales payouts down pro rata.",
+    sources: [
+      { label: "Alchemix V3 Transmuter docs", url: "https://docs.alchemix.fi/user/concepts/transmuter" },
+      { label: "pinned Transmuter.sol", url: "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol" },
+    ],
+  },
 };
 
 const REDEMPTION_SETTLEMENT_SENTENCES: Record<RedemptionSettlementModel, string> = {

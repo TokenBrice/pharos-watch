@@ -22,7 +22,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
-      "sha256": "72b6945f5cd1d1899e954ab232b0c5d0a5be0164913804f1634c771727228fc3"
+      "sha256": "f3980af64ebfcbdafe1bdd24457244984b6ee31363524169927aab47f806c649"
     },
     {
       "path": "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
@@ -370,7 +370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/queue-redeem.ts",
-      "sha256": "c3818c14e4bf71312a10435a4605dd4e0c862c1fbe22e318068e1cb9a5938a2d"
+      "sha256": "386fe71603ca83c203e3e36171f0d84cacf2544b8aba83c01739808e963abaa4"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/review-dates.ts",
@@ -414,7 +414,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstops.ts",
-      "sha256": "397cb16186dc8aa453447f3542102e11ebc147e7a93912ac8b9c75ed5f9542a3"
+      "sha256": "f1e23ee4d0c8bfa1e777224030204400a5a8a608dc84cf77c5c355bd688c6f13"
     },
     {
       "path": "shared/lib/redemption-fiat-reference.ts",
@@ -1186,7 +1186,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/redemption-exit-route-observations.ts",
-      "sha256": "f56e8c7e5068be8f89fcf13a19f8e9e318e370ada40168bb3192319c7d9de05d"
+      "sha256": "e18641469c7511c9cad235b1b6a06b2d944cfc27bfb76bd02ba2e114f55eab15"
     },
     {
       "path": "worker/src/lib/report-cards-fixed-input-cache-codec.ts",
@@ -1266,7 +1266,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
-      "sha256": "66a2e999bb4d5fe4dcfc66d18788a47d4beea023de7248142621c4adb7bd69aa"
+      "sha256": "ceb2421bc6909ba4a9d62e5566e1cf73ca22a5788615981c86253bb373c3637d"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-shared.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-03-block-26546729-shock-coverage.json.gz"
     }
   ],
-  "digest": "fd3fb56276739c9a21f0cd333119bd50324866087f924f53b862cf05e132473a"
+  "digest": "1ae5ac50d9d16b6b7de94e11d6bffe746dccd3fed356acc31edcbf81f0b32b96"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

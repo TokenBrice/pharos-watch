@@ -1,5 +1,21 @@
 [
   {
+    "version": "4.59",
+    "title": "Alchemix alUSD V3 Transmuter term queue replacement",
+    "date": "2026-12-03",
+    "effectiveAt": 1796256000,
+    "summary": "Replaces Alchemix alUSD's retired legacy V2 DAI queue route with the permissionless V3 Transmuter term queue across Ethereum, Optimism, and Arbitrum, admitting the longest nominal new-position vesting term (13,149,000 s) while recording chain-distinct untracked mixUSDC MYT outputs, keeping executable capacity and all-in cost unquantified, and guarding retained tracked-output observations against inheriting replacement unresolved-output SLA overlays.",
+    "impact": [
+      "Alchemix alUSD (`alusd-alchemix`): moves from the retired legacy V2 DAI Transmuter (`dai-makerdao`, `days`, `supply-full`) to the V3 Transmuter (`queued`, `deterministic-onchain`, `permissionless-onchain`, `outputAssetType: \"nav\"`, `capacityModel: { kind: \"unquantified\" }`). Pinned Dwellir RPC reads at 2026-12-02 blocks (Ethereum 26544304, Optimism 160319128, Arbitrum 529534542; independently reproduced 2026-12-03) and exact Sourcify bytecode verification establish no pause switch on `createRedemption`/`claimRedemption` and nominal new-position vesting terms of 10,440,000 s (Ethereum, ~120.8 d), 7,776,000 s (Optimism, 90 d), and 13,149,000 s (Arbitrum, ~152.2 d on L1 block clock); `13,149,000 s` is admitted as `v9RouteReviewTerms.settlementDelaySec` (retiring the superseded legacy V2 cause-C settlement classification `uw-alusd-alchemix-e3803bc4636cd11f`).",
+      "Outputs are recorded as chain-qualified untracked MYT receipts (`asset:ethereum:mixusdc`, `asset:optimism:mixusdc`, `asset:arbitrum:mixusdc`, `reviewed-external`) rather than aliasing to `usdc-circle` or colliding with `alusdb-alchemix`'s Base `mixUSDC` vault, because converting MYT shares to USDC is a separate vault-exit hop. Output-identity validation and V9 reviewed-settlement projection now treat a captured tracked-stablecoin or collateral observation as mismatched when the replacement config declares only `unresolvedOutputAssetKeys`, preventing a retained V2 DAI observation from inheriting V3's SLA.",
+      "Executable capacity and all-in cost remain `bounded-terms-gap`: queue admission headroom (`49,816.13` Ethereum, `0` Optimism, `10,064.80` Arbitrum at the 2026-12-02 pins) moves with `depositCap`, active stakes, and V3 issuance without an executable observer, and `transmutationFee`/`exitFee` are admin-mutable up to 10,000 bps and read live at claim alongside bad-debt haircut scaling.",
+      "Legacy V2 Transmuters remain unpaused with small residual buffer balances in their shared V2 `TransmuterBuffer`s (~21.8k Ethereum, ~19.9k Optimism, ~0.8k Arbitrum), but deployed V2 Alchemists unconditionally revert on `harvest`, `repay`, and `liquidate` following the April 2026 V3 migration, so V2 is retired from the modeled route.",
+      "Component weights, score ladders, and freshness budgets are unchanged. Provisional activation is 2026-12-03 00:00 UTC (1796256000)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.58",
     "title": "Live on-chain redemption fees and Initia iUSD burn coverage",
     "date": "2026-12-02",

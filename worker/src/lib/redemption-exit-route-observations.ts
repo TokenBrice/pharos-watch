@@ -589,13 +589,18 @@ export function deriveSupplyModelExitRouteObservation(
   });
   const point = capacityCurve.find((candidate) => candidate.requestedNotionalUsd === modeledExitSizeUsd)!;
   const { scope, commonModeKeys } = resolveScopeAndCommonModes(entry.stablecoinId, entry.routeFamily);
+  const outputMatchesConfig = staticConfig != null && staticConfig.outputAssetType === entry.outputAssetType;
   const output = resolveOutput(entry.stablecoinId, {
     routeFamily: entry.routeFamily,
     outputAssetType: entry.outputAssetType,
-    outputAssets: staticConfig?.outputAssets,
-    physicalCommodityDelivery: staticConfig?.physicalCommodityDelivery,
-    unresolvedOutputAssetKeys: staticConfig?.unresolvedOutputAssetKeys,
-    unresolvedOutputDisposition: staticConfig?.unresolvedOutputDisposition,
+    ...(outputMatchesConfig
+      ? {
+          outputAssets: staticConfig.outputAssets,
+          physicalCommodityDelivery: staticConfig.physicalCommodityDelivery,
+          unresolvedOutputAssetKeys: staticConfig.unresolvedOutputAssetKeys,
+          unresolvedOutputDisposition: staticConfig.unresolvedOutputDisposition,
+        }
+      : {}),
   });
   const fiatOutputValued = output.kind !== "fiat" || !output.currency || output.currency === "USD" ||
     resolveRedemptionFiatUsdRate(output.currency, fiatReferences) !== null;

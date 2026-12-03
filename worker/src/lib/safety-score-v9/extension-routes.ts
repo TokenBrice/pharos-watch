@@ -15,6 +15,7 @@ import {
   resolveV9RedemptionRouteCostBpsAtNotional,
   validateRedemptionOutputIdentity,
   type RedemptionBackstopConfig,
+  type RedemptionOutputIdentityIssue,
 } from "@shared/lib/redemption-backstops";
 import { isRedemptionSettlementFaster, resolveReviewedRedemptionSettlementDelay } from "@shared/lib/redemption-backstop-configs/settlement";
 import { resolveReviewedRouteSuspension } from "@shared/lib/redemption-route-suspension";
@@ -898,7 +899,8 @@ function redemptionReviewTerms(entry: RedemptionBackstopEntry, clockSec: number,
   // back in and never expire. A conservative reviewed SLA is always safe.
   const settlementDelaySec = reviewedFasterSettlementDelaySec !== undefined
     ? reviewedFasterSettlementDelaySec
-    : !reviewedSettlementIsFaster &&
+    : outputIdentityMatches &&
+        !reviewedSettlementIsFaster &&
         settlementModel === reviewedSettlementModel &&
         reviewedSettlementDelaySec !== undefined
       ? reviewedSettlementDelaySec
@@ -1004,6 +1006,63 @@ function hasUnquantifiedDocumentedRedemptionCost(
     config.v9RouteCostTerms === undefined;
 }
 
+function matchesStaticConfigOutputIdentity(
+  staticConfig: RedemptionBackstopConfig | null,
+  stablecoinId: string,
+  output: ExitRouteObservation["output"],
+  outputIdentityIssues: readonly RedemptionOutputIdentityIssue[],
+): boolean {
+  if (!staticConfig) return true;
+  if (staticConfig.outputAssets?.length) {
+    if (staticConfig.outputAssetType === "stable-single" || staticConfig.outputAssetType === "stable-basket") {
+      return output.kind === "tracked-stablecoin" && outputIdentityIssues.length === 0;
+    }
+    if (staticConfig.outputAssetType === "bluechip-collateral" || staticConfig.outputAssetType === "mixed-collateral") {
+      if (staticConfig.routeFamily === "offchain-issuer" && staticConfig.outputAssetType === "bluechip-collateral") {
+        return output.kind === "unresolved-asset" && outputIdentityIssues.length === 0;
+      }
+      return output.kind === "collateral" && outputIdentityIssues.length === 0;
+    }
+    return outputIdentityIssues.length === 0;
+  }
+  if (staticConfig.unresolvedOutputAssetKeys?.length) {
+    if (staticConfig.unresolvedOutputDisposition === "issuer-undisclosed") {
+      return output.kind === "unresolved-asset" && outputIdentityIssues.length === 0;
+    }
+    if (staticConfig.outputAssetType === "stable-basket") {
+      return output.kind === "unresolved-basket" && outputIdentityIssues.length === 0;
+    }
+    const fiatKey = staticConfig.unresolvedOutputAssetKeys.length === 1
+      ? staticConfig.unresolvedOutputAssetKeys[0]
+      : undefined;
+    if (
+      staticConfig.routeFamily === "offchain-issuer" &&
+      staticConfig.outputAssetType !== "physical-commodity-delivery" &&
+      fiatKey &&
+      /^fiat:[A-Z]{3}$/.test(fiatKey) &&
+      fiatKey !== "fiat:USD"
+    ) {
+      return output.kind === "fiat" && output.currency === fiatKey.slice(5);
+    }
+    return output.kind === "unresolved-asset" && outputIdentityIssues.length === 0;
+  }
+  if (
+    staticConfig.unresolvedOutputDisposition !== "issuer-undisclosed" &&
+    staticConfig.routeFamily !== "offchain-issuer" &&
+    staticConfig.outputAssetType === "stable-single"
+  ) {
+    const variantParent = ACTIVE_META_BY_ID.get(stablecoinId)?.variantOf;
+    if (variantParent) {
+      return (
+        output.kind === "tracked-stablecoin" &&
+        output.trackedAssetIds?.length === 1 &&
+        output.trackedAssetIds[0] === variantParent
+      );
+    }
+  }
+  return true;
+}
+
 function buildRedemptionRouteReview(
   fixedInput: Readonly<SafetyScoreV9CompilerInput>,
   entry: RedemptionBackstopEntry,
@@ -1028,11 +1087,13 @@ function buildRedemptionRouteReview(
   const scope = observation.scope;
   const modelConfidence = observation.modelConfidence ?? entry.modelConfidence;
   const outputIdentityIssues = validateRedemptionOutputIdentity(entry.stablecoinId, observation.output);
-  const stableOutputIdentityMatches = !staticConfig?.outputAssets?.length ||
-    (staticConfig.outputAssetType !== "stable-single" && staticConfig.outputAssetType !== "stable-basket") ||
-    (observation.output.kind === "tracked-stablecoin" &&
-      outputIdentityIssues.length === 0);
-  const reviewedTerms = redemptionReviewTerms(entry, fixedInput.clockSec, stableOutputIdentityMatches);
+  const outputIdentityMatches = matchesStaticConfigOutputIdentity(
+    staticConfig,
+    entry.stablecoinId,
+    observation.output,
+    outputIdentityIssues,
+  );
+  const reviewedTerms = redemptionReviewTerms(entry, fixedInput.clockSec, outputIdentityMatches);
   const physicalResourceKeys = [
     ...(observation.sharedResourceKey ? [observation.sharedResourceKey] : []),
     ...primaryRedemptionResourceKeys(entry.stablecoinId, observation, fixedInput.clockSec),
