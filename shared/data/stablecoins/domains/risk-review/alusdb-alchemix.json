@@ -1,0 +1,98 @@
+{
+  "id": "alusdb-alchemix",
+  "blacklistabilityReview": {
+    "reviewedStatus": "possible",
+    "sources": [
+      {
+        "label": "alUSDb token source, CrossChainCanonicalAlchemicTokenV3 (pinned)",
+        "url": "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/AlTokenV3.sol"
+      },
+      {
+        "label": "Alchemix token base source, AlchemicTokenV2Base (pinned)",
+        "url": "https://github.com/alchemix-finance/v2-foundry/blob/8915ef7b1714c16f9e260a4ef41c5f254d5b7f58/src/AlchemicTokenV2Base.sol"
+      },
+      {
+        "label": "Base alUSDb implementation exact-match verification",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2?fields=abi,metadata"
+      },
+      {
+        "label": "Official Alchemix V3 Base contracts",
+        "url": "https://docs.alchemix.fi/dev/contracts/base"
+      },
+      {
+        "label": "Base public RPC, pinned reads at block 65076908",
+        "url": "https://mainnet.base.org"
+      }
+    ],
+    "evidence": "Reviewed 2026-12-02. alUSDb is 100% on Base. At Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206), proxy 0x877014e21c32fea108b6a1f45f367efc9a2d9b9f stored EIP-1967 implementation 0x8c7c0c380ba4ee38461eb5a6b82e5d930ec11ca2 (exact-match verified CrossChainCanonicalAlchemicTokenV3) and ProxyAdmin 0x40876c6a3b02403ec0249468e58c1abdda6bafe4, whose owner() is the 3-of-7 Alchemix Safe 0x24e9cbb9ddda1247ae4b4eeee3c569a2190ac401. The current implementation applies its whitelist and paused mappings only to minters (mint() checks whitelisted[msg.sender] and paused[msg.sender]); transfers, approvals, burn and burnFrom expose no holder-level blacklist, freeze, seizure or transfer pause, and burnFrom spends the caller's allowance. The owner-only ProxyAdmin can replace the holder-facing implementation with no timelock and introduce per-holder transfer or balance restrictions, which is a direct Possible control surface; no active blacklist, freeze, seizure or privileged holder burn exists today.",
+    "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
+    "reviewedAt": "2026-12-02"
+  },
+  "oracleRisk": {
+    "tier": "opaque-or-unknown",
+    "summary": "Base alUSDb debt is secured by MYT shares that the Alchemist values through the vault's convertToAssets(), with USDC fixed at $1 by decimal scaling and no external price feed. The MYT VaultV2 values its assets at the lower of the adapters' self-reported realAssets() and a maximum-rate cap. At the 2026-12-02 pin every underlying position apart from a Fluid fUSDC balance under 0.01% was a lender claim in a Base Morpho Blue USDC market, so each market's collateral oracle decides borrower liquidations and any bad debt that reaches MYT collateral value. Like-kind debt and collateral therefore do not establish an oracleless mechanism; the per-market oracle inventory is not reviewed.",
+    "role": "collateral-pricing",
+    "branchModel": "single-path",
+    "branchApplicability": {
+      "disposition": "unresolved",
+      "reviewedAt": "2026-12-02",
+      "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
+      "rationale": "Pharos review on 2026-12-02 traced the valuation path in Sourcify-verified code and reads at Base block 65076908. AlchemistV3 (exact-match implementation 0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e) converts MYT shares with IVaultV2(myt).convertToAssets() and scales USDC to alUSDb by a fixed decimal factor. The MYT VaultV2 sets total assets to the lower of summed adapter realAssets() and its maxRate growth cap; the cap (2,343,170.41 USDC) did not bind against 2,342,943.05 USDC of real assets at the pin. Four of the five strategy adapters run ERC4626Strategy and value their target through previewRedeem(). Each target is a Morpho VaultV2 whose sole MorphoMarketV1AdapterV2 held 3 to 23 USDC-loan Morpho Blue positions, 53 in all across 32 distinct markets, so the collateral oracle on each market sets liquidation and bad-debt outcomes. The MYT curator can add an adapter with a zero timelock, and that adapter's self-reported realAssets() would feed MYT total assets, bounded upward only by the maxRate cap. Oracle configuration, feed independence and fallback behavior across those markets were not inventoried, so the branch stays unresolved. This mirrors the disposition Pharos holds for V3 alUSD and claims no top-level-only exemption.",
+      "sources": [
+        {
+          "label": "Base AlchemistV3 implementation exact-match verification: collateral valued through IVaultV2(myt).convertToAssets",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+        },
+        {
+          "label": "Official Alchemix V3 Base contracts",
+          "url": "https://docs.alchemix.fi/dev/contracts/base"
+        },
+        {
+          "label": "Sourcify-verified Base MYT VaultV2 source: total assets are the lower of adapter realAssets and the maxRate cap",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xb8befe5a6941ca4022a52042075ff269c3c67467?fields=all"
+        },
+        {
+          "label": "Sourcify-verified ERC4626Strategy source: adapter realAssets through the target's previewRedeem",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xaeea02683f652dd1fb4846be71fb8cf26f3393d4?fields=all"
+        },
+        {
+          "label": "Sourcify-verified MorphoMarketV1AdapterV2 source: allocations limited to markets lending the vault asset",
+          "url": "https://sourcify.dev/server/v2/contract/8453/0xfaaf20a032aefada97278c165345b6be1afc18c2?fields=all"
+        },
+        {
+          "label": "Base block 65076908, 2026-12-02T10:02:37Z; MYT adapter, target-vault adapter and Morpho Blue market census",
+          "url": "https://basescan.org/block/65076908"
+        }
+      ]
+    },
+    "reviewedAt": "2026-12-02",
+    "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
+    "confidence": "unknown",
+    "sources": [
+      {
+        "label": "Base AlchemistV3 implementation exact-match verification: collateral valued through IVaultV2(myt).convertToAssets",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfb93a4e889b8cce5a8085ec6c8a76cb1d5f2df1e?fields=abi,metadata"
+      },
+      {
+        "label": "Official Alchemix V3 Base contracts",
+        "url": "https://docs.alchemix.fi/dev/contracts/base"
+      },
+      {
+        "label": "Sourcify-verified Base MYT VaultV2 source: total assets are the lower of adapter realAssets and the maxRate cap",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xb8befe5a6941ca4022a52042075ff269c3c67467?fields=all"
+      },
+      {
+        "label": "Sourcify-verified ERC4626Strategy source: adapter realAssets through the target's previewRedeem",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xaeea02683f652dd1fb4846be71fb8cf26f3393d4?fields=all"
+      },
+      {
+        "label": "Sourcify-verified MorphoMarketV1AdapterV2 source: allocations limited to markets lending the vault asset",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfaaf20a032aefada97278c165345b6be1afc18c2?fields=all"
+      },
+      {
+        "label": "Base block 65076908, 2026-12-02T10:02:37Z; MYT adapter, target-vault adapter and Morpho Blue market census",
+        "url": "https://basescan.org/block/65076908"
+      }
+    ]
+  }
+}

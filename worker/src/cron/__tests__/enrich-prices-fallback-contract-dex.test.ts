@@ -166,6 +166,22 @@ describe("enrichMissingPrices", () => {
     expect(fetchSpy.getHistory()).toHaveLength(0);
   });
 
+  it("never queries or accepts a reviewed contract-quote exclusion while a control asset still prices", async () => {
+    const alusdbAddress = "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f";
+    const fetchSpy = mockFetch([{ match: "coins.llama.fi/prices/current/", body: { coins: {
+      [`base:${alusdbAddress}`]: dlQuote(0.9709, "alUSDb"),
+      "ethereum:0xb1c2db5d6ca03fce73dbd304d320bf76c55ae1b1": dlQuote(0.9994, "USG"),
+    } } }]);
+    const assets = [
+      makePeggedAsset({ id: "alusdb-alchemix", name: "Alchemix alUSDb", symbol: "alUSDb", price: 0, address: alusdbAddress, chains: ["Base"] }),
+      makePeggedAsset({ id: "usg-tangent", name: "Tangent USD", symbol: "USG", price: 0 }),
+    ];
+    expect(await runDlContractPasses(assets, undefined)).toMatchObject({ pass1: 1, pass1b: 0, failures: [] });
+    expect(assets.map((asset) => asset.price)).toEqual([0, 0.9994]);
+    expect(fetchSpy.getHistory()).toHaveLength(1);
+    expect(fetchSpy.getHistory()[0].url).not.toContain(alusdbAddress);
+  });
+
   it("rejects unreasonable DefiLlama contract prices and allows later fallback passes to resolve", async () => {
     const assets: PeggedAsset[] = [
       makePeggedAsset({

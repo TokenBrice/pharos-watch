@@ -68088,6 +68088,167 @@
         "surface:1bb0e5f3d16e8e7f14aef665"
       ],
       "rationale": "The FAQ and vault ABI do not disclose a recurring whole-supply mint reconciliation process. The November 28 point-in-time comparison confirms direct balances and leaves ongoing reconciliation unknown."
+    },
+    {
+      "id": "alusdb-steakhouse-bbqusdc-liquidity-20261202",
+      "assetId": "alusdb-alchemix",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:0672447d8ec4601753388407",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-02T18:00:25Z",
+      "reviewer": "Pharos review 2026-12-02",
+      "sourcesRefs": [
+        "source:81fad370f2d148580da5873d",
+        "source:2f8c7c37e6591af2e64a5c71",
+        "source:cb5f9148a5baf944a03c55dd",
+        "source:5fe3474e2ee2539309e27b7b",
+        "source:f877f208b7acdd4ad6dd9611",
+        "source:50f578c2d3d85d863d7ed1fc",
+        "source:0341ed1d58af996f58579b6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:6335ae092866d4c672a3ca93",
+        "surface:fac0d98faec9ab9e5f46c717",
+        "surface:af9320219e1c56e7514a9fd1",
+        "surface:2cc8b67a3fd9988dc383e2ba",
+        "surface:530c274f55b61b6914039aab",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:fe8a89ed4ac4ab50d69f5bfb",
+        "surface:dcf91a34917791d6e903c5a4",
+        "surface:8dbcacbc036342b9bfef4f92",
+        "surface:36741d8bb982c82d24f466db",
+        "surface:a17c0a8cdbb0cb3d89c3748c"
+      ],
+      "rationale": "The required datum is a maximum whole-slice cash-realization interval for alUSDb's Steakhouse High Yield USDC slice (45.367029% of the reserve): the Base MYT strategy adapter 0xaeea02683f652dd1fb4846be71fb8cf26f3393d4 held 1,062,924 USDC of Morpho VaultV2 0xbeeff7ae5e00aae3db302e4b0d8c883810a58100, 7.96% of its assets, at Base block 65076908 (2026-12-02T10:02:37Z). The vault curator, Steakhouse Financial, publishes an instant-liquidity label and a 1-day aggregated duration target but no binding withdrawal term or committed liquidity buffer, and its vault terms exclude any obligation to deliver assets. The verified vault code serves withdrawals from idle USDC plus one allocator-chosen Morpho market and reverts on shortfall, and every market uses AdaptiveCurveIrm with a 90% utilization target. Hourly reads of 721 samples from 2026-11-02T17:26:23Z (block 53425518) to 2026-12-02T17:26:23Z (block 65210037) found the position exitable alone through that path in every sample, including the pin and block 65210039, while liquidity across all the vault's markets covered as little as 27.93% of its assets at block 53436318 (2026-11-02T23:26:23Z), the pro-rata share in a simultaneous exit by every depositor. This is the only slice the MYT's own withdrawal path reaches. Measured capacity is a runtime state that the curator and allocators can change, so liquidityHorizon stays unknown and no horizon is inferred from it."
+    },
+    {
+      "id": "alusdb-gauntlet-gtusdcf-liquidity-20261202",
+      "assetId": "alusdb-alchemix",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:90e26dd3724a8d0e40c85a99",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-02T18:00:25Z",
+      "reviewer": "Pharos review 2026-12-02",
+      "sourcesRefs": [
+        "source:a9d3da2ec734a63437c9bce8",
+        "source:43cf132b3baefe69bc90cce5",
+        "source:a268dc4c3fb910ea63976bb0",
+        "source:5fe3474e2ee2539309e27b7b",
+        "source:e4a16cfd831d7a379dc9f9fa",
+        "source:50f578c2d3d85d863d7ed1fc",
+        "source:0341ed1d58af996f58579b6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:2d12c9ec1aca19baa049294e",
+        "surface:8b56899f72d9d05d1a87756f",
+        "surface:0ba4ce616a69debf1e67ed4a",
+        "surface:80c4f49f6df941e07890ab5d",
+        "surface:b6c5ba57f2f9f076bec52101",
+        "surface:56a57d2c9308bc9ac48b071a",
+        "surface:9cc47908712c23ad78829e70",
+        "surface:f71f0495e4db261f6a42b88d",
+        "surface:3c5569fc9c98aa20b2aed86e",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:2697786ccb8afd2818efba9e",
+        "surface:99a081581964ea0ce61067b4",
+        "surface:36741d8bb982c82d24f466db",
+        "surface:a17c0a8cdbb0cb3d89c3748c"
+      ],
+      "rationale": "The required datum is a maximum whole-slice cash-realization interval for alUSDb's Gauntlet USDC Frontier slice (24.057251% of the reserve): the Base MYT strategy adapter 0x6733aa6b2a622e43e8ff61945e8fbe5f1b6b00fd held 563,648 USDC of Morpho VaultV2 0x1deefabee758aabdc29a542b24ca3b75afd56765, 12.96% of its assets, at Base block 65076908 (2026-12-02T10:02:37Z). The vault curator, Gauntlet, describes Frontier vaults as underwriting higher liquidity risk and publishes no binding withdrawal term or committed liquidity buffer. The verified vault code serves withdrawals from idle USDC plus one allocator-chosen Morpho market and reverts on shortfall, and every market uses AdaptiveCurveIrm with a 90% utilization target. Hourly reads of 721 samples from 2026-11-02T17:26:23Z (block 53425518) to 2026-12-02T17:26:23Z (block 65210037) found the position exitable alone through that path at the pin and at block 65210039, but only 32.95% of it was in the first sample at block 53425518 (2026-11-02T17:26:23Z), and liquidity across all the vault's markets covered as little as 86.51% of its assets at block 58100037 (2026-11-16T06:26:23Z). The MYT's own withdrawal path does not reach this slice: canForceDeallocate is false on its strategy, so it leaves only when the MYT allocator or sentinel deallocates it. Measured capacity is a runtime state that the curator and allocators can change, so liquidityHorizon stays unknown and no horizon is inferred from it."
+    },
+    {
+      "id": "alusdb-kpk-usdc-yield-liquidity-20261202",
+      "assetId": "alusdb-alchemix",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:7be5b075e47fff53bf9b0ccc",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-02T18:00:25Z",
+      "reviewer": "Pharos review 2026-12-02",
+      "sourcesRefs": [
+        "source:f374282cdf29fc50dca9713d",
+        "source:364a4bb3b66d019b98b13f26",
+        "source:238bfcb9f5800a7662ad25f9",
+        "source:4afa356cb9feb4b69695a40d",
+        "source:50f578c2d3d85d863d7ed1fc",
+        "source:74590c98fa3ad9ecea19bb69",
+        "source:0341ed1d58af996f58579b6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:883ab65efa2d7418d50470b4",
+        "surface:00763ac903807aa450119adb",
+        "surface:089f40b17a6720c40b4adcf2",
+        "surface:33cdfc2fde81645c49de0e9e",
+        "surface:9bc8b27a8f280b281a7d1323",
+        "surface:99e1c2301bf1cfaf7a5a2076",
+        "surface:932cbf92684f08bd2ee7e463",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:16188e0e6955c5048f2e9bfd",
+        "surface:662aef635ad785ab2b6a69ae",
+        "surface:36741d8bb982c82d24f466db",
+        "surface:a17c0a8cdbb0cb3d89c3748c"
+      ],
+      "rationale": "The required datum is a maximum whole-slice cash-realization interval for alUSDb's KPK USDC Yield slice (23.765757% of the reserve): the Base MYT strategy adapter 0xf62416f76e4b7d6110f5a8712dd6f5b9d89547dc held 556,818 USDC of Morpho VaultV2 0x392b3ccf36c8adb8094f45573346b457414cd752, 11.01% of its assets, at Base block 65076908 (2026-12-02T10:02:37Z). The vault curator, KPK, publishes a liquidity target of at least 30%, gives no assurance on vault parameters and publishes no binding withdrawal term or committed liquidity buffer. The verified vault code serves withdrawals from idle USDC plus one allocator-chosen Morpho market and reverts on shortfall, and every market uses AdaptiveCurveIrm with a 90% utilization target. Hourly reads of the 362 samples holding a position from 2026-11-17T16:26:23Z to 2026-12-02T17:26:23Z found it exitable alone through that path at the pin and at block 65210039, but the vault allocator unset the liquidity adapter from block 59610642 (2026-11-19T18:21:44Z) to block 59930896 (2026-11-20T12:09:14Z), leaving 0% exitable for 18 consecutive hourly samples, and four later samples from 2026-11-20T23:26:23Z to 2026-11-21T02:26:23Z reached only 49.29% to 59.91%. Liquidity across all three of the vault's markets covered as little as 21.23% of its assets at block 62852037 (2026-11-27T06:26:23Z), below the published target. The MYT's own withdrawal path does not reach this slice: canForceDeallocate is false on its strategy, so it leaves only when the MYT allocator or sentinel deallocates it. liquidityHorizon stays unknown and no horizon is inferred from the target or measured capacity."
+    },
+    {
+      "id": "alusdb-yearn-og-usdc-v2-liquidity-20261202",
+      "assetId": "alusdb-alchemix",
+      "scope": {
+        "pillar": "backing",
+        "componentKey": "reserve-exposure",
+        "factorKey": "liquidity",
+        "routeKey": null,
+        "exposureId": "reserve:f5c4459363ad355d6233ac4b",
+        "requiredDatum": "liquidityHorizon"
+      },
+      "cause": "C",
+      "assertion": "researched-nondisclosure",
+      "reviewedAt": "2026-12-02T18:00:25Z",
+      "reviewer": "Pharos review 2026-12-02",
+      "sourcesRefs": [
+        "source:eb0124dd9fcb06c22aa07816",
+        "source:b1242fcc9545935ed4f79bf4",
+        "source:5fe3474e2ee2539309e27b7b",
+        "source:3fdb7572347c5f3b8b891918",
+        "source:50f578c2d3d85d863d7ed1fc",
+        "source:0341ed1d58af996f58579b6b"
+      ],
+      "searchedSurfacesRefs": [
+        "surface:65cbf92cb37078ab4478610b",
+        "surface:c0591623c95150efe4581a0a",
+        "surface:470f59a1a5245e75032b9d8e",
+        "surface:58484455bc508c57bf18d98d",
+        "surface:22ca0481148a072c72c6b069",
+        "surface:458b6b99b3ff39fbe3c44ef3",
+        "surface:4cbd573fbad770bf339280fe",
+        "surface:d6633b7f06466654cca01e23",
+        "surface:36741d8bb982c82d24f466db",
+        "surface:a17c0a8cdbb0cb3d89c3748c"
+      ],
+      "rationale": "The required datum is a maximum whole-slice cash-realization interval for alUSDb's Yearn OG USDC V2 slice (6.804209% of the reserve): the Base MYT strategy adapter 0x81050315679972c403327a562ddd33be2346a656 held 159,419 USDC of Morpho VaultV2 0xe7d0dbe3493830e2ab62619211a2bff0fc60db42, 51.46% of its assets, at Base block 65076908 (2026-12-02T10:02:37Z). The vault curator, Yearn, describes the OG tier by risk level and monitored supply caps and publishes no binding withdrawal term or committed liquidity buffer. The verified vault code serves withdrawals from idle USDC plus one allocator-chosen Morpho market and reverts on shortfall, and every market uses AdaptiveCurveIrm with a 90% utilization target. Hourly reads of 721 samples from 2026-11-02T17:26:23Z (block 53425518) to 2026-12-02T17:26:23Z (block 65210037) found the position exitable alone through that path in every sample, including the pin and block 65210039, and liquidity across all the vault's markets covered at least 95.02% of its assets, the low at block 59144037 (2026-11-18T16:26:23Z). The MYT's own withdrawal path does not reach this slice: canForceDeallocate is false on its strategy, so it leaves only when the MYT allocator or sentinel deallocates it. Measured capacity is a runtime state that the curator and allocators can change, so liquidityHorizon stays unknown and no horizon is inferred from it."
     }
   ],
   "sourceObservations": [
@@ -103466,6 +103627,215 @@
         "excerpt": "13,500,000 BLACKROCK QII TRES TRST 10 13,500,000.00 13,500,000.00 0.00 0.000",
         "assertion": "The sixteen published BNY Mellon trust statements hold USD 103,836,880.04 entirely as principal cash and BlackRock Treasury Trust money-market shares, with no Treasury bill positions. Together with the Clarien reports, the published proof of assets totals USD 136,941,117.43 and does not itemize the USD 179,700,123.25 Treasury-bill category by instrument or maturity."
       }
+    },
+    {
+      "id": "source:81fad370f2d148580da5873d",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/vault-products/current/high-yield-instant",
+        "observedAt": "2026-12-02T17:55:37Z",
+        "datumAsOf": null,
+        "location": "High Yield Instant, Strategy",
+        "excerpt": "High Yield Instant is Steakhouse Financial's enhanced-return lending vault product line using the Repo strategy with instant liquidity. ... Maximum duration/maturity underlying: 3 months Aggregated target duration/maturity: 1 day",
+        "assertion": "The curator publishes an instant-liquidity product label and a duration target for the vault line, but no binding withdrawal term, committed liquidity buffer or maximum realization interval for a whole lender position."
+      }
+    },
+    {
+      "id": "source:2f8c7c37e6591af2e64a5c71",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/products/stablecoin-products/blocks/repo",
+        "observedAt": "2026-12-02T17:55:37Z",
+        "datumAsOf": null,
+        "location": "Repo, utilization",
+        "excerpt": "As a reminder, Morpho markets target 90% utilization, meaning that generally 10% of deposited assets are available to meet immediate withdrawals requests.",
+        "assertion": "The curator's own explanation limits immediate withdrawal capacity to roughly a tenth of deposited market liquidity, so instant exit cannot extend to every lender claim."
+      }
+    },
+    {
+      "id": "source:cb5f9148a5baf944a03c55dd",
+      "value": {
+        "url": "https://www.steakhouse.financial/docs/documents/disclaimers/vaults",
+        "observedAt": "2026-12-02T17:55:37Z",
+        "datumAsOf": null,
+        "location": "Disclaimers and Limitation of Liability",
+        "excerpt": "UNDER NO CIRCUMSTANCES WILL ANY INDEMNIFIED PARTY BE REQUIRED TO DELIVER CRYPTOASSETS, PERFORM SPECIFIC OBLIGATIONS, OR PROVIDE EQUITABLE RELIEF.",
+        "assertion": "The curator vault terms exclude any obligation to deliver assets, so no contractual realization deadline exists at the curator layer."
+      }
+    },
+    {
+      "id": "source:5fe3474e2ee2539309e27b7b",
+      "value": {
+        "url": "https://docs.morpho.org/learn/concepts/vault-v2/",
+        "observedAt": "2026-12-02T17:55:37Z",
+        "datumAsOf": null,
+        "location": "Advanced Liquidity Curation",
+        "excerpt": "If idle assets are insufficient to cover a withdrawal, the vault will automatically pull assets from this market.",
+        "assertion": "Ordinary Vault V2 withdrawal reaches idle assets plus the single liquidity-adapter market chosen by the allocator, a runtime state rather than a published realization bound for a whole position."
+      }
+    },
+    {
+      "id": "source:f877f208b7acdd4ad6dd9611",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xbeeff7ae5e00aae3db302e4b0d8c883810a58100?fields=all",
+        "observedAt": "2026-12-02T17:55:12Z",
+        "datumAsOf": null,
+        "location": "Steakhouse High Yield USDC VaultV2 0xbeeff7ae5e00aae3db302e4b0d8c883810a58100, lib/vault-v2/src/VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "The exact verified withdrawal code tops up idle USDC only from the configured liquidity adapter and reverts when that market cannot cover the shortfall, so it promises no whole-position availability horizon."
+      }
+    },
+    {
+      "id": "source:50f578c2d3d85d863d7ed1fc",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x46415998764C29aB2a25CbeA6254146D50D22687?fields=all",
+        "observedAt": "2026-12-02T17:55:12Z",
+        "datumAsOf": null,
+        "location": "AdaptiveCurveIrm, src/libraries/adaptive-curve/ConstantsLib.sol",
+        "excerpt": "int256 public constant TARGET_UTILIZATION = 0.9 ether;",
+        "assertion": "Every Morpho Blue market held by the four MYT target vaults uses this Sourcify-verified AdaptiveCurveIrm, which steers utilization toward 90%, so free market liquidity is designed to cover about a tenth of supply rather than every lender claim."
+      }
+    },
+    {
+      "id": "source:0341ed1d58af996f58579b6b",
+      "value": {
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-02T17:58:14Z",
+        "datumAsOf": "2026-12-02T17:26:23Z",
+        "location": "Base MYT VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467 liquidityAdapter() and canForceDeallocate() of MYT strategy adapters 0xaeea02683f652dd1fb4846be71fb8cf26f3393d4, 0x6733aa6b2a622e43e8ff61945e8fbe5f1b6b00fd, 0xf62416f76e4b7d6110f5a8712dd6f5b9d89547dc and 0x81050315679972c403327a562ddd33be2346a656 at block 65076908 (hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206, 2026-12-02T10:02:37Z) and block 65210039 (hash 0xe710bdb07952b54cec704e534e3b2117f97ae6d7d0c8e4d51c14f89694d47e40, 2026-12-02T17:26:23Z)",
+        "excerpt": "{\"65076908\":{\"block\":\"65076908\",\"hash\":\"0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206\",\"timestamp\":\"2026-12-02T10:02:37Z\",\"mytLiquidityAdapter\":\"0xaeEA02683f652dd1fb4846bE71FB8Cf26f3393d4\",\"steakhouseCanForceDeallocate\":false,\"gauntletCanForceDeallocate\":false,\"kpkCanForceDeallocate\":false,\"yearnCanForceDeallocate\":false},\"65210039\":{\"block\":\"65210039\",\"hash\":\"0xe710bdb07952b54cec704e534e3b2117f97ae6d7d0c8e4d51c14f89694d47e40\",\"timestamp\":\"2026-12-02T17:26:23Z\",\"mytLiquidityAdapter\":\"0xaeEA02683f652dd1fb4846bE71FB8Cf26f3393d4\",\"steakhouseCanForceDeallocate\":false,\"gauntletCanForceDeallocate\":false,\"kpkCanForceDeallocate\":false,\"yearnCanForceDeallocate\":false}}",
+        "assertion": "At both pins the MYT liquidity adapter is the Steakhouse strategy and no MYT strategy permits forced deallocation, so MYT withdrawals reach only the Steakhouse slice and the other three slices move only when the MYT allocator or sentinel deallocates them."
+      }
+    },
+    {
+      "id": "source:a9d3da2ec734a63437c9bce8",
+      "value": {
+        "url": "https://api.morpho.org/graphql",
+        "observedAt": "2026-12-02T17:55:28Z",
+        "datumAsOf": null,
+        "location": "vaultV2ByAddress(address: 0x1deefabee758aabdc29a542b24ca3b75afd56765, chainId: 8453) metadata.description (Gauntlet USDC Frontier, gtusdcf; curator Gauntlet)",
+        "excerpt": "The Gauntlet USDC Frontier Vault targets maximum yield by allocating to potentially higher volatility yield sources that may face liquidity risks in exchange for greater returns.",
+        "assertion": "The curator description accepts liquidity risk for yield and states no withdrawal term or liquidity buffer for the vault."
+      }
+    },
+    {
+      "id": "source:43cf132b3baefe69bc90cce5",
+      "value": {
+        "url": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/frontier-vaults-maximum-yield-strategies",
+        "observedAt": "2026-12-02T17:56:45Z",
+        "datumAsOf": null,
+        "location": "Frontier Vaults",
+        "excerpt": "Frontier vaults seek to maximize depositor yield by underwriting materially higher levels of market, liquidity, valuation, and operational risk.",
+        "assertion": "Gauntlet's Frontier mandate underwrites higher liquidity risk and publishes timelock and oracle policy, but no binding withdrawal term or committed liquidity buffer."
+      }
+    },
+    {
+      "id": "source:a268dc4c3fb910ea63976bb0",
+      "value": {
+        "url": "https://docs.gauntlet.xyz/guides/concepts/curation.md",
+        "observedAt": "2026-12-02T17:55:49Z",
+        "datumAsOf": null,
+        "location": "Risk Tiers, Frontier",
+        "excerpt": "Frontier vaults may allocate to newer protocols, less liquid markets, or novel collateral types.",
+        "assertion": "The curator reserves discretion to allocate Frontier deposits to less liquid markets and publishes no maximum realization interval."
+      }
+    },
+    {
+      "id": "source:e4a16cfd831d7a379dc9f9fa",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x1deefabee758aabdc29a542b24ca3b75afd56765?fields=all",
+        "observedAt": "2026-12-02T17:55:12Z",
+        "datumAsOf": null,
+        "location": "Gauntlet USDC Frontier VaultV2 0x1deefabee758aabdc29a542b24ca3b75afd56765, lib/vault-v2/src/VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "The exact verified withdrawal code tops up idle USDC only from the configured liquidity adapter and reverts when that market cannot cover the shortfall, so it promises no whole-position availability horizon."
+      }
+    },
+    {
+      "id": "source:f374282cdf29fc50dca9713d",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/vaults/morpho/base/usdc-yield.md",
+        "observedAt": "2026-12-02T17:55:59Z",
+        "datumAsOf": null,
+        "location": "USDC Yield (Base), summary and Key information",
+        "excerpt": "KPK USDC Yield on Base is a Yield-category Morpho vault earning USDC yield from loans against cbBTC, Avant savUSD, and Midas mGLO collateral, with a ≥30% liquidity target and 0% performance fee.",
+        "assertion": "The curator publishes a liquidity target, not a binding withdrawal term or committed buffer, and no maximum realization interval for a whole lender position."
+      }
+    },
+    {
+      "id": "source:364a4bb3b66d019b98b13f26",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/vaults/morpho.md",
+        "observedAt": "2026-12-02T17:55:37Z",
+        "datumAsOf": null,
+        "location": "Liquidity and forceDeallocate",
+        "excerpt": "Withdrawals beyond idle pull from that one market until either the request is filled or that market's available liquidity is exhausted.",
+        "assertion": "The curator confirms ordinary withdrawals reach idle USDC plus one curator-selected market, so exit capacity depends on that selection and market liquidity."
+      }
+    },
+    {
+      "id": "source:238bfcb9f5800a7662ad25f9",
+      "value": {
+        "url": "https://docs.kpk.io/vaults/resources/legal/morpho-disclaimer.md",
+        "observedAt": "2026-12-02T17:55:37Z",
+        "datumAsOf": null,
+        "location": "No custody or guarantee",
+        "excerpt": "KPK’s services are provided “as is” without warranties of any kind; more in particular, KPK provides no assurance or guarantee as to the safety of assets deployed into the Vaults, the accuracy of parameters, or the future performance of the strategies.",
+        "assertion": "The curator gives no assurance on vault parameters, including its liquidity target, so no contractual whole-slice realization interval exists."
+      }
+    },
+    {
+      "id": "source:4afa356cb9feb4b69695a40d",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0x392b3ccf36c8adb8094f45573346b457414cd752?fields=all",
+        "observedAt": "2026-12-02T17:55:12Z",
+        "datumAsOf": null,
+        "location": "KPK USDC Yield VaultV2 0x392b3ccf36c8adb8094f45573346b457414cd752, lib/vault-v2/src/VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "The exact verified withdrawal code tops up idle USDC only from the configured liquidity adapter and reverts when that market cannot cover the shortfall, so it promises no whole-position availability horizon."
+      }
+    },
+    {
+      "id": "source:74590c98fa3ad9ecea19bb69",
+      "value": {
+        "url": "https://mainnet.base.org",
+        "observedAt": "2026-12-02T17:57:14Z",
+        "datumAsOf": "2026-11-20T12:09:14Z",
+        "location": "Base KPK USDC Yield VaultV2 0x392b3ccf36c8adb8094f45573346b457414cd752 liquidityAdapter() at blocks 59610641 (hash 0xa330e67ce36bdd0a698e4028b71082439d783013f3531298517b9c3f6aec646d), 59610642 (hash 0x6d0154117ea54109c7ee2922fbea7ee97025918d19cfc0add8b01f96bbf838d0), 59930895 (hash 0x907ae0f29fc610b8c2ae0b9128d6d8beb8e32e454c1542cab1b5788cef966c34) and 59930896 (hash 0x4433707ac259d5303c0cbab840d41cfdd230f477c6ac71d20d6de7b01a975556)",
+        "excerpt": "{\"59610641\":\"0x8189Dc1e433A95d56cD3F3170FE9866bc787d794\",\"59610642\":\"0x0000000000000000000000000000000000000000\",\"59930895\":\"0x0000000000000000000000000000000000000000\",\"59930896\":\"0x8189Dc1e433A95d56cD3F3170FE9866bc787d794\"}",
+        "assertion": "The vault allocator unset the liquidity adapter from 2026-11-19T18:21:44Z to 2026-11-20T12:09:14Z, when ordinary withdrawals could reach idle USDC only, so the live exit path depends on allocator configuration rather than a published term."
+      }
+    },
+    {
+      "id": "source:eb0124dd9fcb06c22aa07816",
+      "value": {
+        "url": "https://docs.yearn.fi/getting-started/products/curating/morpho-curating/",
+        "observedAt": "2026-12-02T17:56:27Z",
+        "datumAsOf": null,
+        "location": "Vault Tiers, Yearn OG",
+        "excerpt": "These vaults dip into markets that offer potentially higher yields but come with a bit more risk.",
+        "assertion": "The curator describes the OG tier by risk level only, with no withdrawal term, liquidity buffer or maximum realization interval."
+      }
+    },
+    {
+      "id": "source:b1242fcc9545935ed4f79bf4",
+      "value": {
+        "url": "https://api.morpho.org/graphql",
+        "observedAt": "2026-12-02T17:55:28Z",
+        "datumAsOf": null,
+        "location": "vaultV2ByAddress(address: 0xe7d0dbe3493830e2ab62619211a2bff0fc60db42, chainId: 8453) metadata.description (Yearn OG USDC V2, yOG-USDC-V2; curator Yearn)",
+        "excerpt": "Supply caps are set based on various factors and continuously monitored by the Yearn team as well.",
+        "assertion": "The curator description commits to monitored supply caps only, not a withdrawal term or committed liquidity buffer."
+      }
+    },
+    {
+      "id": "source:3fdb7572347c5f3b8b891918",
+      "value": {
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xe7d0dbe3493830e2ab62619211a2bff0fc60db42?fields=all",
+        "observedAt": "2026-12-02T17:55:12Z",
+        "datumAsOf": null,
+        "location": "Yearn OG USDC V2 VaultV2 0xe7d0dbe3493830e2ab62619211a2bff0fc60db42, lib/vault-v2/src/VaultV2.sol exit()",
+        "excerpt": "if (assets > idleAssets && liquidityAdapter != address(0)) {",
+        "assertion": "The exact verified withdrawal code tops up idle USDC only from the configured liquidity adapter and reverts when that market cannot cover the shortfall, so it promises no whole-position availability horizon."
+      }
     }
   ],
   "searchedSurfaceObservations": [
@@ -118840,6 +119210,118 @@
     {
       "id": "surface:21a76c81e2bdb42c13f76f2e",
       "value": "https://drive.google.com/drive/folders/1J35EAotmC_UUzBwHM27ygoBx6GRtQdgU"
+    },
+    {
+      "id": "surface:530c274f55b61b6914039aab",
+      "value": "https://app.morpho.org/base/vault/0xbeeff7aE5E00Aae3Db302e4B0d8C883810a58100/steakhouse-high-yield-usdc"
+    },
+    {
+      "id": "surface:fe8a89ed4ac4ab50d69f5bfb",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0xbeeff7ae5e00aae3db302e4b0d8c883810a58100?fields=all"
+    },
+    {
+      "id": "surface:dcf91a34917791d6e903c5a4",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0xfaaf20a032aefada97278c165345b6be1afc18c2?fields=all"
+    },
+    {
+      "id": "surface:8dbcacbc036342b9bfef4f92",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0xaeea02683f652dd1fb4846be71fb8cf26f3393d4?fields=all"
+    },
+    {
+      "id": "surface:36741d8bb982c82d24f466db",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x46415998764C29aB2a25CbeA6254146D50D22687?fields=all"
+    },
+    {
+      "id": "surface:a17c0a8cdbb0cb3d89c3748c",
+      "value": "https://mainnet.base.org"
+    },
+    {
+      "id": "surface:2d12c9ec1aca19baa049294e",
+      "value": "https://docs.gauntlet.xyz/llms.txt"
+    },
+    {
+      "id": "surface:8b56899f72d9d05d1a87756f",
+      "value": "https://docs.gauntlet.xyz/guides/concepts/curation.md"
+    },
+    {
+      "id": "surface:0ba4ce616a69debf1e67ed4a",
+      "value": "https://docs.gauntlet.xyz/guides/concepts/security.md"
+    },
+    {
+      "id": "surface:80c4f49f6df941e07890ab5d",
+      "value": "https://docs.gauntlet.xyz/guides/concepts/vault-types.md"
+    },
+    {
+      "id": "surface:b6c5ba57f2f9f076bec52101",
+      "value": "https://docs.gauntlet.xyz/guides/concepts/glossary.md"
+    },
+    {
+      "id": "surface:56a57d2c9308bc9ac48b071a",
+      "value": "https://docs.gauntlet.xyz/contract-reference/morpho-adapters.md"
+    },
+    {
+      "id": "surface:9cc47908712c23ad78829e70",
+      "value": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults"
+    },
+    {
+      "id": "surface:f71f0495e4db261f6a42b88d",
+      "value": "https://vaultbook.gauntlet.xyz/vaults/morpho-vaults/frontier-vaults-maximum-yield-strategies"
+    },
+    {
+      "id": "surface:3c5569fc9c98aa20b2aed86e",
+      "value": "https://app.morpho.org/base/vault/0x1deEfABEe758AAbdC29a542B24ca3b75aFD56765/gauntlet-usdc-frontier"
+    },
+    {
+      "id": "surface:2697786ccb8afd2818efba9e",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x1deefabee758aabdc29a542b24ca3b75afd56765?fields=all"
+    },
+    {
+      "id": "surface:99a081581964ea0ce61067b4",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x296c69845d22ec36e30fd0d8b96fad8b3f743c74?fields=all"
+    },
+    {
+      "id": "surface:00763ac903807aa450119adb",
+      "value": "https://docs.kpk.io/vaults/introduction.md"
+    },
+    {
+      "id": "surface:089f40b17a6720c40b4adcf2",
+      "value": "https://docs.kpk.io/vaults/vaults/morpho/base/usdc-yield.md"
+    },
+    {
+      "id": "surface:932cbf92684f08bd2ee7e463",
+      "value": "https://app.morpho.org/base/vault/0x392B3CCf36C8adB8094F45573346B457414cD752/kpk-usdc-yield"
+    },
+    {
+      "id": "surface:16188e0e6955c5048f2e9bfd",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x392b3ccf36c8adb8094f45573346b457414cd752?fields=all"
+    },
+    {
+      "id": "surface:662aef635ad785ab2b6a69ae",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x8189dc1e433a95d56cd3f3170fe9866bc787d794?fields=all"
+    },
+    {
+      "id": "surface:65cbf92cb37078ab4478610b",
+      "value": "https://docs.yearn.fi/llms.txt"
+    },
+    {
+      "id": "surface:c0591623c95150efe4581a0a",
+      "value": "https://docs.yearn.fi/ai/docs.jsonl"
+    },
+    {
+      "id": "surface:470f59a1a5245e75032b9d8e",
+      "value": "https://docs.yearn.fi/getting-started/products/curating/morpho-curating/"
+    },
+    {
+      "id": "surface:58484455bc508c57bf18d98d",
+      "value": "https://app.morpho.org/base/vault/0xe7D0DBE3493830e2Ab62619211A2BfF0Fc60dB42/yearn-og-usdc-v2"
+    },
+    {
+      "id": "surface:4cbd573fbad770bf339280fe",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0xe7d0dbe3493830e2ab62619211a2bff0fc60db42?fields=all"
+    },
+    {
+      "id": "surface:d6633b7f06466654cca01e23",
+      "value": "https://sourcify.dev/server/v2/contract/8453/0x0aedd8192802bb064c03b5c8f5b52bc477aa1faa?fields=all"
     }
   ]
 }

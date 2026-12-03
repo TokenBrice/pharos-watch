@@ -1,4 +1,5 @@
 import { LEGACY_SOLOMON_USDV_ID } from "../../lib/solomon-usdv-identity";
+import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { detectDefiLlamaContractFillDefaultPrices } from "@shared/lib/pricing-source-policy";
@@ -206,7 +207,7 @@ function isDefiLlamaContractQuoteUsable(
   quote: DefiLlamaContractQuote,
   fxRates: Record<string, number> | undefined,
 ): boolean {
-  if (asset.id === LEGACY_SOLOMON_USDV_ID) return false;
+  if (asset.id === LEGACY_SOLOMON_USDV_ID || isDefiLlamaContractQuoteExcluded(asset.id)) return false;
   if (quote.symbol.trim().toUpperCase() !== asset.symbol.trim().toUpperCase()) {
     return false;
   }
@@ -346,7 +347,7 @@ export async function runDlContractPasses(
     const withAddress: DefiLlamaContractLookup[] = [];
     for (let index = 0; index < assets.length; index += 1) {
       const asset = assets[index];
-      if (!hasMissingPrice(asset) || asset.id === LEGACY_SOLOMON_USDV_ID) continue;
+      if (!hasMissingPrice(asset) || asset.id === LEGACY_SOLOMON_USDV_ID || isDefiLlamaContractQuoteExcluded(asset.id)) continue;
       for (const coinId of buildPrimaryContractCoinIds(asset)) {
         withAddress.push({ index, coinId });
       }

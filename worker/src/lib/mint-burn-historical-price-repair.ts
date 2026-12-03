@@ -5,6 +5,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { batchExecute, runChunkedInRead } from "./db";
 import { cgHeaders, cgUrl } from "./coingecko";
 import { DEFILLAMA_COINS, USER_AGENT } from "./constants";
+import { isDefiLlamaContractQuoteExcluded } from "./defillama-contract-quote-exclusions";
 import { fetchJsonWithRetry } from "./fetch-retry";
 import { buildPriceValidationContext, validatePriceCandidate } from "./price-validation";
 import { mintBurnHourlyBucketAggregatesSql } from "./mint-burn-pipeline/hourly-aggregates";
@@ -457,6 +458,7 @@ async function loadSupplyHistory(
 }
 
 function contractCoinIds(meta: StablecoinMeta, chainIds: Set<string>): string[] {
+  if (isDefiLlamaContractQuoteExcluded(meta.id)) return [];
   const ids = new Set<string>();
   for (const contract of meta.contracts ?? []) {
     if (!chainIds.has(contract.chain)) continue;

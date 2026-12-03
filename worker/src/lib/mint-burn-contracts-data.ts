@@ -522,6 +522,19 @@ export const MINT_BURN_CONFIG_SPECS: MintBurnContractConfigSpec[] = [
     events: transferMintBurn(),
   },
 
+  // alUSDb (Alchemix V3, Base only). Archive code reads are empty at block
+  // 50,552,481 and nonempty at 50,552,482, where the deployer mints 10 alUSDb.
+  {
+    chain: BASE,
+    stablecoinId: "alusdb-alchemix",
+    dustThreshold: 10_000,
+    startBlock: 50_552_482,
+    tier: "extended",
+    startBlockSource: "base-rpc-code-deployment-2026-08-28-reviewed-2026-12-02",
+    startBlockConfidence: "high",
+    events: transferMintBurn(),
+  },
+
   // COPM native issuance. Archive code reads are empty at block 47,747,144
   // and nonempty at 47,747,145; the factory receipt matches that deployment.
   {

@@ -1,0 +1,109 @@
+{
+  "id": "alusdb-alchemix",
+  "mica": {
+    "status": "out-of-scope",
+    "references": [
+      {
+        "label": "Alchemix terms (updated 2026-09-14): unincorporated DAO; the Swiss Alchemix Association does not operate or control the protocol; no custody or counterparty role",
+        "url": "https://alchemix.fi/terms"
+      },
+      {
+        "label": "Alchemix docs: alUSDb is Base's own synthetic debt token, minted and burned only by the Base Alchemist and Transmuter and not bridgeable",
+        "url": "https://docs.alchemix.fi/user/concepts/alAssets"
+      },
+      {
+        "label": "CoinGecko alUSDb markets (accessed 2026-12-02): only Aerodrome alUSDb/USDC pools on Base, no centralized venue",
+        "url": "https://www.coingecko.com/en/coins/alchemix-alusdb"
+      },
+      {
+        "label": "ESMA MiCA Q&A: crypto-assets with no identifiable issuer",
+        "url": "https://www.esma.europa.eu/publications-data/questions-answers/2552"
+      },
+      {
+        "label": "ESMA Q&A 2404: offering or admitting an EMT to trading in the EU requires an authorised issuer",
+        "url": "https://www.esma.europa.eu/publications-data/questions-answers/2404"
+      }
+    ]
+  },
+  "genius": {
+    "applicability": "unclear",
+    "applicabilityBasis": {
+      "summary": "alUSDb is a dollar-targeted synthetic debt token minted on Base against USDC-denominated MYT vault shares (mixUSDC). Alchemix describes alAssets as borrowing units and fixed-term redemption instruments, and also describes using borrowed alAssets for purchases and working capital. The Base Transmuter settles vested alUSDb in an equivalent value of MYT from borrower collateral rather than in USDC, with pro-rata reductions for bad debt and alUSDb returned when MYT is short. The interface terms disclaim Alchemix acting as transaction counterparty. GENIUS section 2(22) requires both payment or settlement design and an issuer obligation to redeem for fixed monetary value, excluding a digital asset denominated in monetary value from that obligation. The disclosed payment uses, synthetic debt structure, and digital-asset settlement leave payment-stablecoin applicability genuinely ambiguous; they do not establish a categorical non-payment-token exclusion.",
+      "references": [
+        {
+          "label": "Alchemix alAssets: alUSDb on Base, synthetic debt, redemption, and external uses",
+          "url": "https://docs.alchemix.fi/user/concepts/alAssets",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-02"
+        },
+        {
+          "label": "Alchemix Transmuter: MYT settlement and bad-debt adjustments",
+          "url": "https://docs.alchemix.fi/user/concepts/transmuter",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-02"
+        },
+        {
+          "label": "Alchemix Base contract addresses: alUSDb, Alchemist, Transmuter and admin Safe",
+          "url": "https://docs.alchemix.fi/dev/contracts/base",
+          "sourceKind": "issuer-disclosure",
+          "accessedAt": "2026-12-02"
+        },
+        {
+          "label": "Alchemix interface terms and protocol counterparties",
+          "url": "https://app.alchemix.fi/terms",
+          "sourceKind": "issuer-disclosure",
+          "sourceDate": "2026-09-14",
+          "accessedAt": "2026-12-02"
+        },
+        {
+          "label": "GENIUS Act section 2: monetary value and payment stablecoin definitions",
+          "url": "https://www.congress.gov/119/plaws/publ27/PLAW-119publ27.pdf",
+          "sourceKind": "statute",
+          "sourceDate": "2025-07-18",
+          "accessedAt": "2026-12-02"
+        }
+      ]
+    },
+    "authorizationStatus": "unknown",
+    "issuerPathway": "unknown",
+    "foreignExceptionStatus": "unknown",
+    "redemptionPolicyPresent": true,
+    "notes": "Reviewed 2026-12-02. This assessment concerns alUSDb on Base, separately from alUSD, the mixUSDC MYT vault shares, ALCX and underlying USDC. alUSDb is not an appreciating vault share. The current terms identify Alchemix as an unincorporated DAO with contributors and disclose administrative, governance, and upgrade controls; on Base those controls sit with a 3-of-7 admin Safe. The Swiss Alchemix Association is described as a software licensor and beneficiary of disclaimers that does not operate or control the interface or protocol; it is not recorded as issuerEntity. No token-specific legal issuer or national-currency redemption obligation is established by the reviewed sources. The applicability ambiguity is documented by the combination of purchase-use language and synthetic debt settlement, matching the alusd-alchemix row for the same issuer and mechanism. Authorization status and issuer pathway remain unknown because this review did not establish token-specific regulatory public posture. No approval, application, negative authorization finding, foreign registration, or enforcement conclusion is asserted. Published Transmuter mechanics support redemptionPolicyPresent; reserve-disclosure and monthly-attestation flags are omitted.",
+    "references": [
+      {
+        "label": "Alchemix alAssets: alUSDb on Base, synthetic debt, redemption, and external uses",
+        "url": "https://docs.alchemix.fi/user/concepts/alAssets",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-02"
+      },
+      {
+        "label": "Alchemix Transmuter: MYT settlement and bad-debt adjustments",
+        "url": "https://docs.alchemix.fi/user/concepts/transmuter",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-02"
+      },
+      {
+        "label": "Alchemix Base contract addresses: alUSDb, Alchemist, Transmuter and admin Safe",
+        "url": "https://docs.alchemix.fi/dev/contracts/base",
+        "sourceKind": "issuer-disclosure",
+        "accessedAt": "2026-12-02"
+      },
+      {
+        "label": "Alchemix interface terms and protocol counterparties",
+        "url": "https://app.alchemix.fi/terms",
+        "sourceKind": "issuer-disclosure",
+        "sourceDate": "2026-09-14",
+        "accessedAt": "2026-12-02"
+      },
+      {
+        "label": "GENIUS Act section 2: monetary value and payment stablecoin definitions",
+        "url": "https://www.congress.gov/119/plaws/publ27/PLAW-119publ27.pdf",
+        "sourceKind": "statute",
+        "sourceDate": "2025-07-18",
+        "accessedAt": "2026-12-02"
+      }
+    ],
+    "reviewer": "Pharos compliance research",
+    "reviewedAt": "2026-12-02"
+  }
+}

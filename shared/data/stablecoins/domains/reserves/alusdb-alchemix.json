@@ -1,0 +1,219 @@
+{
+  "id": "alusdb-alchemix",
+  "reserves": [
+    {
+      "name": "USDC-denominated Steakhouse High Yield Morpho lending claim (Base MYT)",
+      "pct": 45.367029,
+      "risk": "high",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Steakhouse High Yield USDC (bbqUSDC) Morpho Vault V2 on Base and borrowers in its Morpho Blue USDC markets",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "market",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "USDC-denominated Gauntlet Frontier Morpho lending claim (Base MYT)",
+      "pct": 24.057251,
+      "risk": "high",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Gauntlet USDC Frontier (gtusdcf) Morpho Vault V2 on Base and borrowers in its Morpho Blue USDC markets",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "market",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "USDC-denominated KPK Yield Morpho lending claim (Base MYT)",
+      "pct": 23.765757,
+      "risk": "high",
+      "coinId": "kpkusdcyield-kpk",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "KPK USDC Yield (KPK_USDC_Yield) Morpho Vault V2 on Base and borrowers in its Morpho Blue USDC markets",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "market",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "USDC-denominated Yearn OG Morpho lending claim (Base MYT)",
+      "pct": 6.804209,
+      "risk": "high",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Yearn OG USDC V2 (yOG-USDC-V2) Morpho Vault V2 on Base and borrowers in its Morpho Blue USDC markets",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "counterparty",
+        "smart-contract",
+        "market",
+        "concentration"
+      ],
+      "liquidityHorizon": "unknown"
+    },
+    {
+      "name": "Fluid fUSDC lending position (Base MYT)",
+      "pct": 0.005754,
+      "risk": "medium",
+      "coinId": "usdc-circle",
+      "depType": "collateral",
+      "assetClass": "protocol-position",
+      "issuerOrObligor": "Fluid USD Coin (fUSDC) lending vault on Base",
+      "riskFactors": [
+        "credit",
+        "liquidity",
+        "smart-contract"
+      ],
+      "liquidityHorizon": "unknown"
+    }
+  ],
+  "reserveReview": {
+    "reviewedAt": "2026-12-02",
+    "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Base MYT vault (Morpho VaultV2) adaptersLength(), adapters(i), totalAssets() and adapter realAssets() at block 65076908, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206",
+        "url": "https://basescan.org/address/0xb8befe5a6941ca4022a52042075ff269c3c67467"
+      },
+      {
+        "label": "Base AlchemistV3 (alUSDb): debtToken(), myt(), transmuter(), totalDebt(), totalSyntheticsIssued()",
+        "url": "https://basescan.org/address/0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a"
+      },
+      {
+        "label": "Official Alchemix V3 Base contracts",
+        "url": "https://docs.alchemix.fi/dev/contracts/base"
+      },
+      {
+        "label": "Base public RPC, pinned reads at block 65076908",
+        "url": "https://mainnet.base.org"
+      },
+      {
+        "label": "Base block 65076908, 2026-12-02T10:02:37Z; MYT adapter, target-vault adapter and Morpho Blue market census",
+        "url": "https://basescan.org/block/65076908"
+      },
+      {
+        "label": "Sourcify-verified ERC4626Strategy source, MYT strategy adapter 0xaeea02683f652dd1fb4846be71fb8cf26f3393d4 (same verified contract at the Gauntlet, KPK and Yearn adapters)",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xaeea02683f652dd1fb4846be71fb8cf26f3393d4?fields=all"
+      },
+      {
+        "label": "Sourcify-verified MorphoMarketV1AdapterV2 source, Steakhouse High Yield USDC adapter 0xfaaf20a032aefada97278c165345b6be1afc18c2 (allocate and deallocate require loanToken == asset)",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfaaf20a032aefada97278c165345b6be1afc18c2?fields=all"
+      }
+    ],
+    "rationale": "Pharos review on 2026-12-02 independently reproduced the issuer-affiliated submission at Base block 65076908 (2026-12-02T10:02:37Z, hash 0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206). AlchemistV3 0xeb380d86eed275c9f2ed77745ab1b2ccf364bf7a returned alUSDb from debtToken() and the MYT vault 0xb8befe5a6941ca4022a52042075ff269c3c67467 from myt(). That Morpho VaultV2 (name() 'USDC Mix Yield Token', symbol() mixUSDC, asset() Base USDC 0x833589fcd6edb6e08f4c7c32d4f71b54bda02913) enumerated five strategy adapters through adaptersLength() and adapters(i), whose USDC realAssets() sum exactly to totalAssets() (2,342,943.053646 USDC) with zero idle USDC: Steakhouse High Yield USDC 0xbeeff7ae5e00aae3db302e4b0d8c883810a58100 (1,062,923.644583), Gauntlet USDC Frontier 0x1deefabee758aabdc29a542b24ca3b75afd56765 (563,647.693376), KPK USDC Yield 0x392b3ccf36c8adb8094f45573346b457414cd752 (556,818.156844), Yearn OG USDC V2 0xe7d0dbe3493830e2ab62619211a2bff0fc60db42 (159,418.753553) and Fluid fUSDC 0xf42f5795d9ac7e9d757db633d693cd548cfd9169 (134.805290). The four non-Fluid adapters run the Sourcify-verified ERC4626Strategy, which values each position through the target's previewRedeem(); the Fluid adapter's source is not on Sourcify. Each of the four targets is a Morpho VaultV2 over Base USDC with adaptersLength() 1. Its sole MorphoMarketV1AdapterV2 (Steakhouse 0xfaaf20a032aefada97278c165345b6be1afc18c2, Gauntlet 0x296c69845d22ec36e30fd0d8b96fad8b3f743c74, KPK 0x8189dc1e433a95d56cd3f3170fe9866bc787d794, Yearn 0x0aedd8192802bb064c03b5c8f5b52bc477aa1faa) reverts any allocation to a Morpho Blue market whose loanToken is not the vault asset. The same-block census found 23, 21, 3 and 6 market positions respectively (32 distinct markets), every one lending Base USDC, with expectedSupplyAssets summing exactly to each target's totalAssets() and zero idle USDC. All five slices are therefore USDC-denominated lender claims and link to usdc-circle as collateral, matching existing Pharos rows for Steakhouse Morpho lending claims and alUSD's Aave, Euler and Fluid USDC positions. The KPK slice stays linked to kpkusdcyield-kpk, whose tracked contracts include this exact Base vault. Risk, liquidity-horizon and risk-factor labels follow those rows, with market risk added to the four Morpho slices as in kpkusdcyield-kpk. Liquidity review 2026-12-02: hourly pinned reads of the four Morpho target vaults over 721 samples from 2026-11-02T17:26:23Z (block 53425518) to 2026-12-02T17:26:23Z (block 65210037) found the MYT position in each vault exitable alone in one transaction at block 65076908 and at finalized block 65210039. Each target vault serves withdrawals from idle USDC plus one allocator-chosen Morpho market and reverts on shortfall, and every market uses AdaptiveCurveIrm with a 90% utilization target. KPK's allocator unset that vault's liquidity adapter from block 59610642 (2026-11-19T18:21:44Z) to block 59930896 (2026-11-20T12:09:14Z), leaving the KPK slice 0% exitable for 18 consecutive hourly samples, and four later samples reached only 49.29% to 59.91%; the Gauntlet slice was 32.95% exitable in one sample. Liquidity across all of each vault's markets covered as little as 27.93% (Steakhouse), 86.51% (Gauntlet), 21.23% (KPK) and 95.02% (Yearn) of vault assets, the pro-rata share in a simultaneous exit. The MYT's own liquidity adapter reaches only the Steakhouse slice, and the other three move only when the MYT allocator or sentinel deallocates them because canForceDeallocate is false on all four strategies. No curator publishes a binding whole-slice withdrawal term or committed liquidity buffer, so the four Morpho liquidityHorizon labels stay unknown and are recorded as curator nondisclosure in the Safety Score evidence-gap registry. A known horizon needs such a term for the exact vault, and a renewal must re-read each target vault's liquidity adapter and the MYT allocation.",
+    "compositionBasis": "USDC-denominated realAssets() of every registered strategy adapter of the Base alUSDb MYT vault as a share of its totalAssets() (2,342,943.053646 USDC), with a same-block census of each Morpho target's sole adapter and its Morpho Blue market positions, read at Base block 65076908 on 2026-12-02",
+    "compositionAsOf": "2026-12-02",
+    "scope": "full-composition",
+    "knownUnknownExposure": "Every lender-asset allocation of the one vault that collateralizes alUSDb is enumerated at the pin. At that block the Alchemist held 99.81% of vault shares and the Transmuter under 0.01%; the remainder belongs to other MYT holders pro rata. Borrower collateral above debt is borrower equity, so vault assets (2,342,943 USDC) exceed the alUSDb they secure (totalSupply 1,870,555.76; totalSyntheticsIssued 1,870,545.76; the 10 alUSDb difference was minted to the admin Safe at deployment and is not Alchemist debt). Looking through the four Morpho vaults, the USDC loans were secured by borrower collateral of cbXRP (41.34% of MYT assets), Midas mGLO (22.48%), Avant savUSD (15.51%), cbBTC (5.52%), cbADA (3.71%), cbDOGE (3.12%), SOL (2.08%), cbZEC (2.05%) and JitoSOL (1.82%), with no other collateral above 0.65%, and the markets carrying those positions were 86% to 90% utilized. The Base KPK vault lends against savUSD (65.26% of its assets) and mGLO (34.74%); kpkusdcyield-kpk's own reserve review covers that coin's Ethereum vault, not this one. Each usdc-circle link holds only while its Morpho target keeps a single MorphoMarketV1AdapterV2 limited to USDC-loan markets, so a renewal must re-read every target's adapter roster. The MYT curator can add adapters with zero timelock and the DAO allocator can move allocations, so weights will drift from this snapshot. Borrower-collateral custody, collateral oracle configuration, legal priority and stressed realizability remain unknown.",
+    "knownUnknownExposurePct": 0
+  },
+  "custodyProfile": {
+    "providers": [
+      {
+        "name": "Alchemix Base MYT VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467 (mixUSDC)",
+        "role": "other"
+      },
+      {
+        "name": "MYT ERC4626Strategy adapter 0xaeea02683f652dd1fb4846be71fb8cf26f3393d4 (Steakhouse High Yield USDC)",
+        "role": "other"
+      },
+      {
+        "name": "MYT ERC4626Strategy adapter 0x6733aa6b2a622e43e8ff61945e8fbe5f1b6b00fd (Gauntlet USDC Frontier)",
+        "role": "other"
+      },
+      {
+        "name": "MYT ERC4626Strategy adapter 0xf62416f76e4b7d6110f5a8712dd6f5b9d89547dc (KPK USDC Yield)",
+        "role": "other"
+      },
+      {
+        "name": "MYT ERC4626Strategy adapter 0x81050315679972c403327a562ddd33be2346a656 (Yearn OG USDC V2)",
+        "role": "other"
+      },
+      {
+        "name": "MYT strategy adapter 0x4e7fb7bad62d105ee2c4856d45f8fbfadeefa896 (Fluid fUSDC)",
+        "role": "other"
+      },
+      {
+        "name": "Steakhouse High Yield USDC Morpho VaultV2 0xbeeff7ae5e00aae3db302e4b0d8c883810a58100 and MorphoMarketV1AdapterV2 0xfaaf20a032aefada97278c165345b6be1afc18c2",
+        "role": "other"
+      },
+      {
+        "name": "Gauntlet USDC Frontier Morpho VaultV2 0x1deefabee758aabdc29a542b24ca3b75afd56765 and MorphoMarketV1AdapterV2 0x296c69845d22ec36e30fd0d8b96fad8b3f743c74",
+        "role": "other"
+      },
+      {
+        "name": "KPK USDC Yield Morpho VaultV2 0x392b3ccf36c8adb8094f45573346b457414cd752 and MorphoMarketV1AdapterV2 0x8189dc1e433a95d56cd3f3170fe9866bc787d794",
+        "role": "other"
+      },
+      {
+        "name": "Yearn OG USDC V2 Morpho VaultV2 0xe7d0dbe3493830e2ab62619211a2bff0fc60db42 and MorphoMarketV1AdapterV2 0x0aedd8192802bb064c03b5c8f5b52bc477aa1faa",
+        "role": "other"
+      },
+      {
+        "name": "Morpho Blue lending markets on Base 0xbbbbbbbbbb9cc5e90e3b3af64bdaf62c37eeffcb",
+        "role": "other"
+      },
+      {
+        "name": "Fluid fUSDC lending vault on Base 0xf42f5795d9ac7e9d757db633d693cd548cfd9169",
+        "role": "other"
+      }
+    ],
+    "segregation": "unknown",
+    "bankruptcyRemoteness": "unknown",
+    "rehypothecation": "unknown",
+    "reviewedAt": "2026-12-02",
+    "reviewer": "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496)",
+    "confidence": "verified",
+    "sources": [
+      {
+        "label": "Base MYT vault (Morpho VaultV2) on Basescan",
+        "url": "https://basescan.org/address/0xb8befe5a6941ca4022a52042075ff269c3c67467"
+      },
+      {
+        "label": "Sourcify-verified Base MYT VaultV2 source",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xb8befe5a6941ca4022a52042075ff269c3c67467?fields=all"
+      },
+      {
+        "label": "Sourcify-verified ERC4626Strategy source, MYT strategy adapter 0xaeea02683f652dd1fb4846be71fb8cf26f3393d4",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xaeea02683f652dd1fb4846be71fb8cf26f3393d4?fields=all"
+      },
+      {
+        "label": "Sourcify-verified MorphoMarketV1AdapterV2 source, Steakhouse High Yield USDC adapter 0xfaaf20a032aefada97278c165345b6be1afc18c2",
+        "url": "https://sourcify.dev/server/v2/contract/8453/0xfaaf20a032aefada97278c165345b6be1afc18c2?fields=all"
+      },
+      {
+        "label": "Base block 65076908, 2026-12-02T10:02:37Z; MYT adapter, target-vault adapter and Morpho Blue market census",
+        "url": "https://basescan.org/block/65076908"
+      },
+      {
+        "label": "Official Alchemix V3 Base contracts",
+        "url": "https://docs.alchemix.fi/dev/contracts/base"
+      }
+    ],
+    "uncertainty": "At Base block 65076908 the immediate assets sat in the MYT VaultV2, its five strategy adapters, the four curated Morpho VaultV2s and their MorphoMarketV1AdapterV2s, Morpho Blue market contracts and Fluid fUSDC; idle USDC was zero at both vault layers. No custodian, legal segregation, insolvency treatment or reuse restriction is established for the MYT or the target vaults. Lending USDC to Morpho borrowers is the strategy itself; it does not establish a custodian's right to repledge assets, which stays unknown. Borrower collateral sits in Morpho Blue, but its value depends on custody layers outside this review: Coinbase-wrapped cbXRP, cbBTC, cbADA, cbDOGE, cbZEC and smaller cb* positions, Midas mGLO, Avant savUSD, and SOL and JitoSOL representations on Base. Underlying USDC keeps Circle's custody and freeze exposure. Provider shares are omitted because the layers overlap; the reserve composition records each target's share of MYT assets.",
+    "knownUnknownExposurePct": 100
+  }
+}

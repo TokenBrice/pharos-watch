@@ -325,6 +325,60 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
       "Ethereum V3 Transmuter 0x2584e8b0616b3e750492c9629a3b27679c410cb9 is a distinct MYT-receipt route, not this legacy V2 DAI rail. Its mutable transmutationFee applies to distributable yield and exitFee to the untransmuted synthetic portion; position maturity, exact payout legs and gas require a separately identified observer. V3 fee readings must never overwrite the legacy 1:1 DAI terms.",
     ],
   }),
+  "alusdb-alchemix": (() => {
+    const docs = [
+      sourceRef(
+        "Verified Transmuter source on Sourcify (exact match; timeToTransmute 12096000 blocks, exitFee 100, transmutationFee 0 at Base block 65076908)",
+        "https://sourcify.dev/server/v2/contract/8453/0x5B1c7180C630d3B2b6782Df70f43aE5Ea80425ba",
+        ["route", "access", "fees", "settlement"],
+      ),
+      sourceRef("Alchemix Base contract addresses", "https://docs.alchemix.fi/dev/contracts/base", ["route"]),
+      sourceRef("Alchemix Transmuter docs", "https://docs.alchemix.fi/user/concepts/transmuter", [
+        "route",
+        "capacity",
+        "fees",
+        "settlement",
+      ]),
+      sourceRef("Alchemix alAssets docs: alUSDb on Base (four-week Transmuter term)", "https://docs.alchemix.fi/user/concepts/alAssets", [
+        "route",
+        "settlement",
+      ]),
+    ];
+    return defineQueueRedeemConfig({
+      reviewedAt: "2026-12-02",
+      accessModel: "permissionless-onchain",
+      settlementModel: "queued",
+      executionModel: "deterministic-onchain",
+      outputAssetType: "nav",
+      unresolvedOutputAssetKeys: ["asset:mixusdc"],
+      unresolvedOutputDisposition: "reviewed-external",
+      capacityModel: { kind: "unquantified" },
+      costModel: fixedFee(
+        0,
+        "At maturity claimRedemption pays the vested amount in MYT shares with transmutationFee 0 (gas only). An early claim deducts the 100 bps exitFee from the unvested alUSDb returned to the holder; the vested part carries no exit fee.",
+      ),
+      v9RouteReviewTerms: {
+        settlementModel: "queued",
+        // timeToTransmute is 12,096,000 Base blocks (maturationBlock = block.number +
+        // timeToTransmute). Base has produced 200 ms blocks since about block
+        // 53,556,125 (2026-11-05), so the term is 2,419,200 s (28 days). Re-review on
+        // setTransmutationTime or a Base block-time change.
+        settlementDelaySec: 2_419_200,
+        scoringDisposition: "bounded-terms-gap",
+        missingScoringFields: ["capacity"],
+        rationale:
+          "createRedemption is permissionless and fixes each position's maturationBlock at deposit. At Base block 65076908 the Transmuter held 523,083.75 alUSDb against 1,870,545.76 alUSDb issued; depositCap is the int256 maximum, so the binding entry limit is total locked alUSDb not exceeding totalSyntheticsIssued. No exact-route reader measures claimable MYT or the separate MYT-to-USDC exit, so executable capacity stays unquantified.",
+        reviewedAt: "2026-12-02",
+        docs,
+      },
+      docs,
+      notes: [
+        "Pharos review 2026-12-02, independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496).",
+        "Payout is in mixUSDC MYT shares from Morpho VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467, not USDC. The MYT-to-USDC vault exit is a separate hop that this route does not model.",
+        "Bad debt in the Alchemist scales the transmuted amount down pro rata at claim. When the Transmuter and Alchemist cannot supply enough MYT, the unpaid part is returned as alUSDb instead of MYT.",
+      ],
+    });
+  })(),
   "iusd-infinifi": defineQueueRedeemConfig({
     outputAssets: ["usdc-circle"],
     capacityModel: {

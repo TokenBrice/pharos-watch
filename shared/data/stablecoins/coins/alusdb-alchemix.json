@@ -1,0 +1,53 @@
+{
+  "id": "alusdb-alchemix",
+  "name": "Alchemix alUSDb",
+  "symbol": "alUSDb",
+  "oneLiner": "alUSDb is Alchemix V3's dollar stablecoin on Base, minted as debt against a USDC yield vault and settled into vault shares by a fixed-term Transmuter.",
+  "flags": {
+    "backing": "crypto-backed",
+    "governance": "centralized-dependent"
+  },
+  "collateral": "USDC-denominated Mix-Yield Token (MYT) vault shares on Base, allocated across DAO-selected ERC-4626 USDC yield vaults",
+  "pegMechanism": "Self-repaying loans and fixed-term transmutation: borrowers mint alUSDb against MYT vault shares and can repay at face value; holders can stake alUSDb in the Transmuter, where total staked alUSDb cannot exceed total issued debt. Stakes vest linearly over a 28-day term (12,096,000 Base blocks at 200 ms), and vested alUSDb settles at face value into an equivalent value of MYT collateral, subject to bad-debt haircuts and strategy liquidity. A 1% early-exit fee applies to unvested amounts. alUSDb is a separate token from alUSD and is not bridged to or from other chains.",
+  "mechanismArchetype": "cdp",
+  "llamaId": "491",
+  "detailProvider": "defillama",
+  "geckoId": "alchemix-alusdb",
+  "links": [
+    {
+      "label": "Website",
+      "url": "https://alchemix.fi/"
+    },
+    {
+      "label": "Docs",
+      "url": "https://docs.alchemix.fi/"
+    },
+    {
+      "label": "Audits",
+      "url": "https://docs.alchemix.fi/user/safety/security"
+    },
+    {
+      "label": "GitHub",
+      "url": "https://github.com/alchemix-finance"
+    },
+    {
+      "label": "Twitter",
+      "url": "https://x.com/alchemixfi"
+    },
+    {
+      "label": "Base explorer",
+      "url": "https://basescan.org/address/0x877014e21c32fea108b6a1f45f367efc9a2d9b9f"
+    }
+  ],
+  "contracts": [
+    {
+      "chain": "base",
+      "address": "0x877014e21c32fea108b6a1f45f367efc9a2d9b9f",
+      "decimals": 18
+    }
+  ],
+  "collateralQuality": "exotic",
+  "custodyModel": "mixed",
+  "governanceQuality": "multisig",
+  "launchDate": "2026-09-18"
+}
