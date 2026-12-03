@@ -182,6 +182,18 @@ describe("StablecoinDetailSeoContent", () => {
     expect(screen.getByText(/This record preserves static and historical context/)).toBeTruthy();
   });
 
+  it.each(["usdc-circle", "eurc-circle", "pyusd-paypal", "rlusd-ripple"])("renders reviewed standing for %s", (id) => {
+    const reviewed = TRACKED_META_BY_ID.get(id)!;
+    render(<FaqSection items={buildStablecoinFaqItems(reviewed)} collapsed />);
+    expect(screen.getByText(`Is ${reviewed.symbol} regulated?`)).toBeTruthy();
+    expect(screen.getByText(/GENIUS Act review is dated/).textContent).toMatch(/MiCA/);
+  });
+
+  it("dates Paxos oversight and explains the peg", () => {
+    const items = buildStablecoinFaqItems(TRACKED_META_BY_ID.get("usdp-paxos")!);
+    expect(items.find(({ question }) => question.includes("dollar peg"))?.answer).toMatch(/one USDP for one U.S. dollar.*previously.*NYDFS.*now.*OCC/);
+  });
+
   it("derives the 4-question FAQ from static profile fields and renders FAQPage JSON-LD", () => {
     const items = buildStablecoinFaqItems(coin);
     expect(items.map((i) => i.question)).toEqual(["What is Test Dollar (TSTD)?", "Is TSTD safe?", "What backs TSTD?", "Can TSTD be frozen or blacklisted?"]);
@@ -271,7 +283,8 @@ describe("StablecoinDetailSeoContent", () => {
       expect(answer).toContain("Completed-payout timing is not bounded by the reviewed sources");
       expect(answer).not.toMatch(/discretion|Oct 20|same-day|no percentage redemption fee|ESMA|GENIUS/);
       const { jsonLd } = renderFaqJsonLd(items);
-      expect(jsonLd.mainEntity.at(-1).acceptedAnswer.text).toContain("Sources: Anchorage covered stablecoin terms, fee schedule, and reserve examination.");
+      expect(jsonLd.mainEntity.find((item: { name: string }) => item.name === "How do you redeem USDGO?").acceptedAnswer.text)
+        .toContain("Sources: Anchorage covered stablecoin terms, fee schedule, and reserve examination.");
       render(<p>{renderStablecoinFaqAnswer(answer!)}</p>);
       expect(screen.getByRole("link", { name: "fee schedule" }).getAttribute("href")).toBe("https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule");
     });

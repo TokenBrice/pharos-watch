@@ -49,6 +49,7 @@ import type { FaqItem } from "@/lib/faq";
 import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
+import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 import {
@@ -688,6 +689,19 @@ function buildAlertCommand(coin: StablecoinMeta): string | null {
  * live API at each Pages release) for the dated safety grade. No editorial claims beyond
  * those sources.
  */
+function buildRegulatoryAnswer(coin: StablecoinMeta): string | null {
+  if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
+  const standing = buildRegulatoryStandingView(coin);
+  const outOfScope = coin.genius?.authorizationStatus === "not-applicable" &&
+    !standing?.regimes.some(({ key }) => key === "genius");
+  const reviewedAt = standing?.reviewedAt ?? (outOfScope ? coin.genius?.reviewedAt : null);
+  return [
+    standing?.summary,
+    outOfScope ? `${coin.symbol} sits outside the GENIUS Act's scope in Pharos's review.` : null,
+    reviewedAt ? `The GENIUS Act review is dated ${formatIsoDayLabel(reviewedAt)}.` : null,
+  ].filter(Boolean).join(" ") || null;
+}
+
 export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: SnapshotReleasePin): FaqItem[] {
   const pegLabel = getProfilePegLabel(
     coin.flags,
@@ -714,6 +728,7 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
   ].join(" ");
 
   const redemptionAnswer = buildRedemptionAnswer(coin);
+  const regulatoryAnswer = buildRegulatoryAnswer(coin);
   const historicalContext = STABLECOIN_HISTORICAL_CONTEXT[coin.id];
 
   const freezeAnswer = [
@@ -737,6 +752,11 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     { question: `What backs ${coin.symbol}?`, answer: buildBackingAnswer(coin) },
     { question: `Can ${coin.symbol} be frozen or blacklisted?`, answer: freezeAnswer },
     ...(redemptionAnswer ? [{ question: `How do you redeem ${coin.symbol}?`, answer: redemptionAnswer }] : []),
+    ...(regulatoryAnswer ? [{ question: `Is ${coin.symbol} regulated?`, answer: regulatoryAnswer }] : []),
+    ...(coin.id === "usdp-paxos" && isActiveStablecoinMeta(coin) ? [{
+      question: "How does USDP maintain its dollar peg?",
+      answer: "Paxos backs USDP with cash deposits and U.S. Treasury-collateralized repos held in segregated accounts. Under the [Paxos redemption terms](https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions), eligible verified customers can redeem one USDP for one U.S. dollar on the Paxos platform. That conversion supports the dollar peg. Paxos previously operated under NYDFS oversight and now issues USDP under OCC oversight following its [national trust charter conversion](https://www.occ.gov/news-issuances/news-releases/2025/nr-occ-2025-125e.pdf).",
+    }] : []),
     ...(historicalContext ? [historicalContext.faq] : []),
   ];
 }
