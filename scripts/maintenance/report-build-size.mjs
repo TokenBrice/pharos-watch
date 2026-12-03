@@ -113,10 +113,12 @@ const DEFAULT_BUDGETS = {
   cemeteryFlightBytes: 409_000,
   // Large non-detail pages outside every other gate, sized the same way from
   // the 2026-12-03 export: /upcoming/ 903,033 B, /docs/yield-intelligence/
-  // 974,659 B, /compliance/ 894,379 B (inlined critical CSS included).
+  // 974,659 B (inlined critical CSS included).
   upcomingHtmlBytes: 922_000,
   yieldIntelligenceDocsHtmlBytes: 995_000,
-  complianceHtmlBytes: 913_000,
+  // /compliance/ is a lean hub whose workbench mounts client-side: 296,634 B
+  // on the 2026-12-03 export (894,379 B before), held under 300 KB.
+  complianceHtmlBytes: 300_000,
   // Static regime hubs, held under 350 KB: /compliance/mica/ 341,631 B and
   // /compliance/genius-act/ 274,542 B on the 2026-12-03 export. Large neutral
   // groups stay counts, not lists, to fit.

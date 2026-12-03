@@ -1712,26 +1712,22 @@ function validateSafetyScoresPreview(pageRecords, errors, warnings, expectation)
   }
 }
 
-// B2: all three compliance regime panels mount once, only the selected panel is
-// exposed, and each regime's rows sit inside their own panel. Representative
-// rows come from the checked-in compliance sources, not an inventory.
+// B2 (moved to the regime hubs by PR-06b): `/compliance/` prerenders no
+// workbench panel rows; `/compliance/mica/` and `/compliance/genius-act/` own
+// the crawlable regime tables, visible without JS. Representative rows come
+// from the checked-in compliance sources, not an inventory.
 const COMPLIANCE_ROUTE = "/compliance/";
-const COMPLIANCE_REGIME_PANELS = [
-  { regime: "all", id: "compliance-overview-panel", hidden: false },
-  { regime: "mica", id: "compliance-mica-panel", hidden: true },
-  { regime: "genius", id: "compliance-genius-panel", hidden: true },
-];
-const COMPLIANCE_REGIME_HEADINGS = [
-  { regime: "mica", id: "mica", text: "MiCA authorization" },
-  { regime: "genius", id: "genius", text: "GENIUS Act status" },
-];
+const COMPLIANCE_MICA_ROUTE = "/compliance/mica/";
+const COMPLIANCE_GENIUS_ROUTE = "/compliance/genius-act/";
+const COMPLIANCE_ROUTES = new Set([COMPLIANCE_ROUTE, COMPLIANCE_MICA_ROUTE, COMPLIANCE_GENIUS_ROUTE]);
 const COMPLIANCE_EXPANDED_MICA_STATUSES = new Set(["authorized", "pending", "transitional", "non-compliant"]);
-const COMPLIANCE_COLLAPSED_GENIUS_STATUSES = new Set(["no-public-authorization-found", "not-applicable", "unknown"]);
+/** GENIUS outcomes the hub lists compactly, outside its signal table. */
+const COMPLIANCE_NEUTRAL_GENIUS_STATUSES = new Set(["no-public-authorization-found", "not-applicable"]);
 
 /**
- * One MiCA row absent from the GENIUS panel and one GENIUS row absent from the
- * MiCA panel, derived from the checked-in compliance sources and active
- * registry so the cross-panel assertion never hard-codes coin ids.
+ * One MiCA row absent from the GENIUS signal table and one GENIUS row absent
+ * from the MiCA in-scope table, derived from the checked-in compliance sources
+ * and active registry so the cross-hub assertion never hard-codes coin ids.
  *
  * @returns {{ status: "ok", mica: { id: string, href: string } | null, genius: { id: string, href: string, reviewedAt: string | null } | null } | { status: "unavailable", reason: string }}
  */
@@ -1758,7 +1754,7 @@ export function buildCompliancePanelExpectation({
     const geniusStatus = entry.genius?.authorizationStatus;
     if (mica === null
       && COMPLIANCE_EXPANDED_MICA_STATUSES.has(micaStatus)
-      && (geniusStatus === undefined || COMPLIANCE_COLLAPSED_GENIUS_STATUSES.has(geniusStatus))) {
+      && (geniusStatus === undefined || COMPLIANCE_NEUTRAL_GENIUS_STATUSES.has(geniusStatus))) {
       mica = { id: entry.id, href: buildStablecoinHref(entry.id) };
     }
     if (genius === null
@@ -1775,135 +1771,73 @@ export function buildCompliancePanelExpectation({
   return { status: "ok", mica, genius };
 }
 
-function validateComplianceRegimePanels(pageRecords, errors, warnings, expectation) {
-  const record = pageRecords.find((entry) =>
-    entry.route === COMPLIANCE_ROUTE && entry.filePath && fs.existsSync(entry.filePath));
-  if (!record) return;
-  const route = record.route;
+function readComplianceRoute(pageRecords, route) {
+  const record = pageRecords.find((entry) => entry.route === route && entry.filePath && fs.existsSync(entry.filePath));
+  if (!record) return null;
   const html = stripNonElementMarkup(fs.readFileSync(record.filePath, "utf8"));
-  const tags = collectElementTags(html);
+  return { route, html, tags: collectElementTags(html) };
+}
 
-  const idMatches = new Map();
-  for (const { tag, index } of openingElementTags(tags, (candidate) => candidate.attrs.has("id"))) {
-    const id = tag.attrs.get("id");
-    idMatches.set(id, [...(idMatches.get(id) ?? []), { tag, index }]);
+/** The table's outer HTML, or an error when it is missing, repeated or inside a `hidden` element. */
+function readComplianceHubTable(page, tableId, errors) {
+  const matches = openingElementTags(page.tags, (tag) => tag.attrs.get("data-table-id") === tableId);
+  if (matches.length !== 1) {
+    errors.push(`${page.route}: expected exactly one ${tableId} table, found ${matches.length}`);
+    return "";
   }
-  const panelHtmlByRegime = new Map();
-  for (const panel of COMPLIANCE_REGIME_PANELS) {
-    const matches = idMatches.get(panel.id) ?? [];
-    if (matches.length !== 1) {
-      errors.push(`${route}: expected exactly one #${panel.id} panel, found ${matches.length}`);
-      continue;
-    }
-    const { tag, index } = matches[0];
-    if (tag.attrs.get("role") !== "tabpanel") {
-      errors.push(`${route}: #${panel.id} is missing role="tabpanel"`);
-    }
-    const labelledBy = tag.attrs.get("aria-labelledby") ?? "";
-    if ((idMatches.get(labelledBy) ?? []).length !== 1) {
-      errors.push(`${route}: #${panel.id} aria-labelledby ${JSON.stringify(labelledBy)} does not resolve to exactly one tab`);
-    }
-    const hidden = tag.attrs.has("hidden");
-    if (panel.hidden && !hidden) {
-      errors.push(`${route}: #${panel.id} must stay hidden until its tab is selected`);
-    } else if (!panel.hidden && hidden) {
-      errors.push(`${route}: #${panel.id} must not be hidden; it is the initial panel`);
-    }
-    panelHtmlByRegime.set(panel.regime, elementOuterHtml(html, tags, index));
+  const tableHtml = elementOuterHtml(page.html, page.tags, matches[0].index);
+  const hiddenAncestor = openingElementTags(page.tags, (tag) => tag.attrs.has("hidden"))
+    .some(({ index }) => elementOuterHtml(page.html, page.tags, index).includes(tableHtml));
+  if (hiddenAncestor) errors.push(`${page.route}: ${tableId} sits inside a hidden element; rows must be visible without JavaScript`);
+  if (!(tableHtml.match(/href="\/stablecoin\/[^"#]*\/"/g) ?? []).length) {
+    errors.push(`${page.route}: ${tableId} renders no profile links`);
   }
+  return tableHtml;
+}
 
-  for (const heading of COMPLIANCE_REGIME_HEADINGS) {
-    const matches = idMatches.get(heading.id) ?? [];
-    if (matches.length !== 1) {
-      errors.push(`${route}: expected exactly one #${heading.id} regime heading, found ${matches.length}`);
-      continue;
+function validateComplianceRegimePanels(pageRecords, errors, warnings, expectation) {
+  const hub = readComplianceRoute(pageRecords, COMPLIANCE_ROUTE);
+  if (hub) {
+    if (/data-table-id="compliance-(?:overview|mica-authorization|genius-authorization|genius-watch)"/.test(hub.html)) {
+      errors.push(`${COMPLIANCE_ROUTE}: prerenders workbench panel rows; the regime hubs own the static tables`);
     }
-    const headingHtml = elementOuterHtml(html, tags, matches[0].index);
-    if (extractMarkupText(headingHtml) !== heading.text) {
-      errors.push(`${route}: #${heading.id} heading text is ${JSON.stringify(extractMarkupText(headingHtml))}, expected "${heading.text}"`);
-    }
-    const panelHtml = panelHtmlByRegime.get(heading.regime) ?? "";
-    if (!panelHtml.includes(headingHtml)) {
-      errors.push(`${route}: #${heading.id} heading is outside the ${heading.regime} panel`);
+    for (const href of [COMPLIANCE_MICA_ROUTE, COMPLIANCE_GENIUS_ROUTE]) {
+      if (!hub.html.includes(`href="${href}"`)) errors.push(`${COMPLIANCE_ROUTE}: missing a link to ${href}`);
     }
   }
 
-  const overviewHtml = panelHtmlByRegime.get("all") ?? "";
-  const micaHtml = panelHtmlByRegime.get("mica") ?? "";
-  const geniusHtml = panelHtmlByRegime.get("genius") ?? "";
-  const overviewText = extractMarkupText(overviewHtml);
-  const micaText = extractMarkupText(micaHtml);
-  const geniusText = extractMarkupText(geniusHtml);
-
-  if (!overviewHtml.includes('data-table-id="compliance-overview"')) {
-    errors.push(`${route}: Overview panel is missing the compliance-overview directory table`);
-  }
-  if (!overviewText.includes("Stablecoin directory")) {
-    errors.push(`${route}: Overview panel is missing its directory label`);
-  }
-  if (!(overviewHtml.match(/href="\/stablecoin\/[^"#]*\/"/g) ?? []).length) {
-    errors.push(`${route}: Overview panel renders no first-page profile links`);
-  }
-  if (overviewText.includes("MiCA authorization") || overviewText.includes("GENIUS Act status")) {
-    errors.push(`${route}: Overview panel carries a regime heading; regime panels must own them`);
+  const micaPage = readComplianceRoute(pageRecords, COMPLIANCE_MICA_ROUTE);
+  const micaHtml = micaPage ? readComplianceHubTable(micaPage, "compliance-mica-authorization", errors) : "";
+  if (micaPage && micaHtml && !/href="https?:\/\//.test(micaHtml)) {
+    errors.push(`${COMPLIANCE_MICA_ROUTE}: MiCA table carries no reviewed source destinations`);
   }
 
-  if (!micaHtml.includes('data-table-id="compliance-mica-authorization"')) {
-    errors.push(`${route}: MiCA panel is missing its authorization table`);
-  }
-  if (!micaText.includes("Sources")) {
-    errors.push(`${route}: MiCA panel mounts no source fold for its rows`);
-  }
-  if (!/href="https?:\/\//.test(micaHtml)) {
-    errors.push(`${route}: MiCA panel carries no reviewed source destinations`);
-  }
-  if (micaText.includes("GENIUS Act status") || micaText.includes("GENIUS implementation watch")) {
-    errors.push(`${route}: MiCA panel carries GENIUS content`);
-  }
-
-  if (!/data-table-id="compliance-genius-(?:authorization|watch)"/.test(geniusHtml)) {
-    errors.push(`${route}: GENIUS panel is missing its authorization or implementation-watch table`);
-  }
-  if (!/Reviewed \d{4}-\d{2}-\d{2}/.test(geniusText)) {
-    errors.push(`${route}: GENIUS panel carries no reviewed date for its mounted rows`);
-  }
-  if (!(geniusHtml.match(/href="\/stablecoin\/[^"#]*\/"/g) ?? []).length) {
-    errors.push(`${route}: GENIUS panel renders no profile links`);
-  }
-  if (geniusText.includes("MiCA authorization")) {
-    errors.push(`${route}: GENIUS panel carries MiCA content`);
-  }
-  const watchMatches = idMatches.get("implementation-watch") ?? [];
-  if (watchMatches.length !== 1) {
-    errors.push(`${route}: expected exactly one #implementation-watch block, found ${watchMatches.length}`);
-  } else if (!geniusHtml.includes(elementOuterHtml(html, tags, watchMatches[0].index))) {
-    errors.push(`${route}: #implementation-watch is outside the GENIUS panel`);
+  const geniusPage = readComplianceRoute(pageRecords, COMPLIANCE_GENIUS_ROUTE);
+  const geniusHtml = geniusPage ? readComplianceHubTable(geniusPage, "compliance-genius-watch", errors) : "";
+  if (geniusPage) {
+    if (geniusHtml && !/Reviewed \d{4}-\d{2}-\d{2}/.test(extractMarkupText(geniusHtml))) {
+      errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS table carries no reviewed date for its rows`);
+    }
+    const watchMatches = openingElementTags(geniusPage.tags, (tag) => tag.attrs.get("id") === "implementation-watch");
+    if (watchMatches.length !== 1) {
+      errors.push(`${COMPLIANCE_GENIUS_ROUTE}: expected exactly one #implementation-watch section, found ${watchMatches.length}`);
+    } else if (geniusHtml && !elementOuterHtml(geniusPage.html, geniusPage.tags, watchMatches[0].index).includes(geniusHtml)) {
+      errors.push(`${COMPLIANCE_GENIUS_ROUTE}: the GENIUS table is outside #implementation-watch`);
+    }
   }
 
+  if (!micaPage && !geniusPage) return;
   if (expectation?.status !== "ok") {
-    warnings.push(`${route}: compliance panel representatives unavailable (${expectation?.reason ?? "not-provided"})`);
+    warnings.push(`${COMPLIANCE_ROUTE}*: compliance hub representatives unavailable (${expectation?.reason ?? "not-provided"})`);
     return;
   }
-  if (expectation.mica) {
-    if (!micaHtml.includes(`href="${expectation.mica.href}"`)) {
-      errors.push(`${route}: MiCA row ${expectation.mica.href} is missing from the MiCA panel`);
-    }
-    if (geniusHtml.includes(`href="${expectation.mica.href}"`)) {
-      errors.push(`${route}: MiCA row ${expectation.mica.href} leaked into the GENIUS panel`);
-    }
-  }
-  if (expectation.genius) {
-    if (!geniusHtml.includes(`href="${expectation.genius.href}"`)) {
-      errors.push(`${route}: GENIUS row ${expectation.genius.href} is missing from the GENIUS panel`);
-    }
-    if (micaHtml.includes(`href="${expectation.genius.href}"`)) {
-      errors.push(`${route}: GENIUS row ${expectation.genius.href} leaked into the MiCA panel`);
-    }
-    if (expectation.genius.reviewedAt && !geniusText.includes(`Reviewed ${expectation.genius.reviewedAt}`)) {
-      errors.push(
-        `${route}: GENIUS row ${expectation.genius.href} does not carry its recorded review date ${expectation.genius.reviewedAt}`,
-      );
-    }
+  const { mica, genius } = expectation;
+  if (mica && micaPage && !micaHtml.includes(`href="${mica.href}"`)) errors.push(`${COMPLIANCE_MICA_ROUTE}: MiCA row ${mica.href} is missing from the MiCA table`);
+  if (mica && geniusHtml.includes(`href="${mica.href}"`)) errors.push(`${COMPLIANCE_GENIUS_ROUTE}: MiCA row ${mica.href} leaked into the GENIUS table`);
+  if (genius && geniusPage && !geniusHtml.includes(`href="${genius.href}"`)) errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS row ${genius.href} is missing from the GENIUS table`);
+  if (genius && micaHtml.includes(`href="${genius.href}"`)) errors.push(`${COMPLIANCE_MICA_ROUTE}: GENIUS row ${genius.href} leaked into the MiCA table`);
+  if (genius?.reviewedAt && geniusHtml && !extractMarkupText(geniusHtml).includes(`Reviewed ${genius.reviewedAt}`)) {
+    errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS row ${genius.href} does not carry its recorded review date ${genius.reviewedAt}`);
   }
 }
 
@@ -2295,7 +2229,7 @@ export function collectSeoStaticCheckResult({
       ?? (safetyScoresPreviewExpectationCache ??= buildSafetyScoresPreviewExpectation());
     validateSafetyScoresPreview(pageRecords, errors, warnings, expectation);
   }
-  if (pageRecords.some((record) => record.route === COMPLIANCE_ROUTE)) {
+  if (pageRecords.some((record) => COMPLIANCE_ROUTES.has(record.route))) {
     const expectation = compliancePanelExpectation
       ?? (compliancePanelExpectationCache ??= buildCompliancePanelExpectation());
     validateComplianceRegimePanels(pageRecords, errors, warnings, expectation);

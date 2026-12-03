@@ -94,6 +94,14 @@ const COMPLIANCE_PANEL_IDS: Record<ComplianceRegimeFilter, string> = {
   genius: "compliance-genius-panel",
 };
 
+/** Supported permalink fragments and the regime whose panel owns each target (`null`: always mounted). */
+const COMPLIANCE_PERMALINK_REGIMES: Readonly<Record<string, "mica" | "genius" | null>> = {
+  "#data": null,
+  "#mica": "mica",
+  "#genius": "genius",
+  "#implementation-watch": "genius",
+};
+
 const COMPLIANCE_REGIME_HEADINGS: Record<"mica" | "genius", string> = {
   mica: "MiCA authorization",
   genius: "GENIUS Act status",
@@ -309,10 +317,10 @@ export function ComplianceClient() {
     { getParam, setParam },
   );
 
-  // Each regime keeps its own model so every panel is mounted independently
-  // for static HTML crawlability (SEO contract B2). Status and MiCA token type
-  // only narrow the selected regime; the inactive regime stays unfiltered and
-  // GENIUS never takes a token type.
+  // Each regime keeps its own model; only the selected panel mounts its rows
+  // (the dedicated /compliance/mica/ and /compliance/genius-act/ hubs own the
+  // crawlable tables). Status and MiCA token type only narrow the selected
+  // regime and GENIUS never takes a token type.
   const mica = useMemo(
     () =>
       buildComplianceViewModel({
@@ -346,22 +354,25 @@ export function ComplianceClient() {
     ? activeModel.rows.length + activeModel.watchRows.length
     : overview.rows.length;
   const totalCount = activeModel ? activeModel.regimeTotal : overview.totalCoins;
-  // A shared search exposes matches in both panels; a regime status filter only
-  // opens the selected regime's bands, so an inactive panel stays collapsed.
+  // A shared search exposes matches in every panel; a regime status filter only
+  // opens the selected regime's bands.
   const searchForcesBandsOpen = deferredSearch.trim().length > 0;
   const micaForceBandsOpen = searchForcesBandsOpen || (regimeFilter === "mica" && statusFilter !== "all");
   const geniusForceBandsOpen = searchForcesBandsOpen || (regimeFilter === "genius" && statusFilter !== "all");
 
-  // A heading permalink only aligns an already-visible panel; the explicit
-  // `regime` query stays the single regime-state authority.
+  // Panels mount only when selected, so legacy fragments cannot rely on the
+  // browser's load-time scroll. A permalink aligns once its target is mounted
+  // and visible; the explicit `regime` query stays the single regime-state
+  // authority, and a fragment alone never selects a regime.
   const handledPermalinkHash = useRef<string | null>(null);
   useEffect(() => {
     if (!isUrlReady) return;
     const hash = window.location.hash;
-    const target = hash === "#mica" ? "mica" : hash === "#genius" ? "genius" : null;
-    if (!target || regimeFilter !== target || handledPermalinkHash.current === hash) return;
+    if (!Object.hasOwn(COMPLIANCE_PERMALINK_REGIMES, hash) || handledPermalinkHash.current === hash) return;
+    const regime = COMPLIANCE_PERMALINK_REGIMES[hash];
+    if (regime !== null && regimeFilter !== regime) return;
     handledPermalinkHash.current = hash;
-    document.getElementById(target)?.scrollIntoView?.({ block: "start" });
+    document.getElementById(hash.slice(1))?.scrollIntoView?.({ block: "start" });
   }, [isUrlReady, regimeFilter]);
 
   return (
@@ -434,12 +445,14 @@ export function ComplianceClient() {
           tabIndex={0}
           hidden={regimeFilter !== "all"}
         >
-          <OverviewDirectory
-            rows={overview.rows}
-            logos={logos}
-            onStatusClick={openOverviewStatus}
-            filterKey={`${pegFilter}:${searchInput}`}
-          />
+          {regimeFilter === "all" ? (
+            <OverviewDirectory
+              rows={overview.rows}
+              logos={logos}
+              onStatusClick={openOverviewStatus}
+              filterKey={`${pegFilter}:${searchInput}`}
+            />
+          ) : null}
         </div>
         <div
           id={COMPLIANCE_PANEL_IDS.mica}
@@ -448,12 +461,14 @@ export function ComplianceClient() {
           tabIndex={0}
           hidden={regimeFilter !== "mica"}
         >
-          <ComplianceRegimePanel
-            regime="mica"
-            model={mica}
-            logos={logos}
-            forceCollapsedBandsOpen={micaForceBandsOpen}
-          />
+          {regimeFilter === "mica" ? (
+            <ComplianceRegimePanel
+              regime="mica"
+              model={mica}
+              logos={logos}
+              forceCollapsedBandsOpen={micaForceBandsOpen}
+            />
+          ) : null}
         </div>
         <div
           id={COMPLIANCE_PANEL_IDS.genius}
@@ -462,12 +477,14 @@ export function ComplianceClient() {
           tabIndex={0}
           hidden={regimeFilter !== "genius"}
         >
-          <ComplianceRegimePanel
-            regime="genius"
-            model={genius}
-            logos={logos}
-            forceCollapsedBandsOpen={geniusForceBandsOpen}
-          />
+          {regimeFilter === "genius" ? (
+            <ComplianceRegimePanel
+              regime="genius"
+              model={genius}
+              logos={logos}
+              forceCollapsedBandsOpen={geniusForceBandsOpen}
+            />
+          ) : null}
         </div>
       </section>
     </div>

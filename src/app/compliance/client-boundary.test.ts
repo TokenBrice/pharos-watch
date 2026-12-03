@@ -47,31 +47,23 @@ describe("Compliance client boundary", () => {
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 
-  it("mounts all three panels and exposes only Overview before any click", async () => {
+  it("keeps every tabpanel target but mounts only the selected panel's rows", async () => {
     await renderWorkbench();
 
-    expect(panel("compliance-overview-panel").hidden).toBe(false);
-    expect(panel("compliance-mica-panel").hidden).toBe(true);
-    expect(panel("compliance-genius-panel").hidden).toBe(true);
+    expect([panel("compliance-overview-panel").hidden, panel("compliance-mica-panel").hidden, panel("compliance-genius-panel").hidden]).toEqual([false, true, true]);
     expect(screen.getAllByRole("tabpanel")).toHaveLength(1);
     expect(screen.getByRole("tabpanel", { name: "Overview" })).toBeTruthy();
-    expect(screen.queryByRole("tabpanel", { name: "MiCA" })).toBeNull();
-    expect(screen.queryByRole("tabpanel", { name: "GENIUS" })).toBeNull();
+    expect(panel("compliance-mica-panel").childElementCount + panel("compliance-genius-panel").childElementCount).toBe(0);
+    expect(["#mica", "#genius", "#implementation-watch"].map((id) => document.querySelectorAll(id).length)).toEqual([0, 0, 0]);
 
-    const micaHeading = document.getElementById("mica");
-    const geniusHeading = document.getElementById("genius");
-    expect(micaHeading?.tagName).toBe("H2");
-    expect(micaHeading?.textContent).toBe("MiCA authorization");
-    expect(micaHeading?.querySelector("a")?.getAttribute("href")).toBe("/compliance/?regime=mica#mica");
-    expect(geniusHeading?.tagName).toBe("H2");
-    expect(geniusHeading?.textContent).toBe("GENIUS Act status");
-    expect(geniusHeading?.querySelector("a")?.getAttribute("href")).toBe("/compliance/?regime=genius#genius");
-    expect(document.querySelectorAll("#mica")).toHaveLength(1);
-    expect(document.querySelectorAll("#genius")).toHaveLength(1);
-    expect(document.querySelectorAll("#implementation-watch")).toHaveLength(1);
+    fireEvent.click(tab("MiCA"));
+    const micaHeading = await waitFor(() => panel("compliance-mica-panel").querySelector("h2#mica")!);
+    expect(micaHeading.textContent).toBe("MiCA authorization");
+    expect(micaHeading.querySelector("a")?.getAttribute("href")).toBe("/compliance/?regime=mica#mica");
+    expect(panel("compliance-overview-panel").childElementCount).toBe(0);
     const ids = [...document.querySelectorAll("[id]")].map((element) => element.id);
     expect(new Set(ids).size).toBe(ids.length);
-  });
+  }, 30_000);
 
   it("lazily mounts the compliance workbench and applies search filtering", async () => {
     await renderWorkbench();
@@ -165,13 +157,18 @@ describe("Compliance client boundary", () => {
     expect(scrollIntoView).not.toHaveBeenCalled();
   }, 30_000);
 
-  it("aligns a supported heading permalink once its panel is visible", async () => {
-    window.history.replaceState(null, "", "/compliance/?regime=genius#genius");
+  it.each([
+    ["/compliance/?regime=mica#mica", "mica"],
+    ["/compliance/?regime=genius#genius", "genius"],
+    ["/compliance/?regime=genius&status=issuer-announced-intent#implementation-watch", "implementation-watch"],
+    ["/compliance/?regime=mica&status=authorized&campaign=x#data", "data"],
+  ])("aligns legacy permalink %s once its lazily mounted target is visible", async (url, targetId) => {
+    window.history.replaceState(null, "", url);
     await renderWorkbench();
 
-    await waitFor(() => expect(panel("compliance-genius-panel").hidden).toBe(false));
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
-    expect(scrollIntoView.mock.instances.at(-1)).toBe(document.getElementById("genius"));
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView.mock.instances[0]).toBe(document.getElementById(targetId));
+    expect(new URLSearchParams(window.location.search).get("campaign")).toBe(url.includes("campaign") ? "x" : null);
   }, 30_000);
 
   it("does not infer a regime from a fragment or scroll to a hidden heading", async () => {
@@ -193,6 +190,13 @@ describe("Compliance client boundary", () => {
     await waitFor(() => expect(tab("GENIUS").getAttribute("aria-selected")).toBe("true"));
     expect(panel("compliance-genius-panel").hidden).toBe(false);
     expect(panel("compliance-mica-panel").hidden).toBe(true);
+    expect([document.getElementById("mica"), document.getElementById("implementation-watch")?.isConnected]).toEqual([null, true]);
     expect(new URLSearchParams(window.location.search).get("status")).toBe("issuer-announced-intent");
+
+    window.history.replaceState(null, "", "/compliance/?peg=EUR&q=zzzz");
+    window.dispatchEvent(new PopStateEvent("popstate"));
+    await waitFor(() => expect(tab("Overview").getAttribute("aria-selected")).toBe("true"));
+    expect(within(screen.getByRole("group", { name: "Filter by peg currency" })).getByRole("button", { name: "EUR" }).getAttribute("aria-pressed")).toBe("true");
+    expect(document.getElementById("genius")).toBeNull();
   }, 30_000);
 });

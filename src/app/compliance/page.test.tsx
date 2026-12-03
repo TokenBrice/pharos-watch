@@ -21,6 +21,11 @@ describe("CompliancePage summary copy", () => {
     expect(html).not.toContain("Assessed regime rows");
     expect(html).not.toContain("EU-assessed");
 
+    // Bounded server-owned regime summaries link into both dedicated hubs.
+    expect(html).toMatch(/href="\/compliance\/mica\/?"[\s\S]*href="\/compliance\/genius-act\/?"/);
+    expect(html).toMatch(/\d+ of \d+ in-scope active stablecoins hold MiCA authorization/);
+    expect(html).toContain('<ul aria-label="MiCA-authorized stablecoins"');
+
     const detailsStart = html.indexOf("<details");
     expect(detailsStart).toBeGreaterThan(-1);
     expect(html.indexOf("How to read status")).toBeGreaterThan(detailsStart);

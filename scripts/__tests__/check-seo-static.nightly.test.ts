@@ -665,66 +665,48 @@ const COMPLIANCE_EXPECTATION = buildCompliancePanelExpectation() as CompliancePa
 const MICA_ROW = COMPLIANCE_EXPECTATION.status === "ok" && COMPLIANCE_EXPECTATION.mica ? COMPLIANCE_EXPECTATION.mica : { id: "mica-fixture", href: "/stablecoin/mica-fixture/" };
 const GENIUS_ROW = COMPLIANCE_EXPECTATION.status === "ok" && COMPLIANCE_EXPECTATION.genius ? COMPLIANCE_EXPECTATION.genius : { id: "genius-fixture", href: "/stablecoin/genius-fixture/", reviewedAt: "2026-10-07" };
 
-/** The three mounted regime panels, as the exported markup carries them. */
-function compliancePanels({
-  micaHidden = true, geniusHidden = true, micaRowIn = "mica", geniusRowIn = "genius", includeMicaHeading = true, includeWatch = true,
-}: { micaHidden?: boolean; geniusHidden?: boolean; micaRowIn?: "mica" | "genius" | "none"; geniusRowIn?: "mica" | "genius" | "none"; includeMicaHeading?: boolean; includeWatch?: boolean } = {}) {
-  const micaRow = `<tr><th scope="row"><a href="${MICA_ROW.href}">MT</a></th><td>Authorized</td></tr>`;
-  const geniusRow = `<tr><th scope="row"><a href="${GENIUS_ROW.href}">GT</a></th><td>Issuer Intent</td></tr>`;
-  return '<div role="tablist" aria-label="Compliance view"><button id="compliance-tab-all" role="tab">Overview</button><button id="compliance-tab-mica" role="tab">MiCA</button><button id="compliance-tab-genius" role="tab">GENIUS</button></div>'
-    + '<div id="compliance-overview-panel" role="tabpanel" aria-labelledby="compliance-tab-all" tabindex="0"><p class="pharos-label">Stablecoin directory</p><div data-table-id="compliance-overview"><table><tbody><tr><td><a href="/stablecoin/overview-coin/">OC</a></td><td>MiCA</td><td>GENIUS</td></tr></tbody></table></div></div>'
-    + `<div id="compliance-mica-panel" role="tabpanel" aria-labelledby="compliance-tab-mica" tabindex="0"${micaHidden ? " hidden" : ""}>`
-    + (includeMicaHeading ? '<h2 id="mica" class="pharos-label"><a href="/compliance/?regime=mica#mica">MiCA authorization</a></h2>' : "")
-    + `<div data-table-id="compliance-mica-authorization"><table><tbody>${micaRowIn === "mica" ? micaRow : ""}${geniusRowIn === "mica" ? geniusRow : ""}</tbody></table><div><p class="pharos-label">Sources</p><a href="https://example.test/mica-source">Source</a></div></div></div>`
-    + `<div id="compliance-genius-panel" role="tabpanel" aria-labelledby="compliance-tab-genius" tabindex="0"${geniusHidden ? " hidden" : ""}>`
-    + '<h2 id="genius" class="pharos-label"><a href="/compliance/?regime=genius#genius">GENIUS Act status</a></h2><div data-table-id="compliance-genius-authorization"><table><tbody></tbody></table></div>'
-    + (includeWatch ? `<div id="implementation-watch"><p class="pharos-label">GENIUS implementation watch</p><div data-table-id="compliance-genius-watch"><table><tbody>${geniusRowIn === "genius" ? geniusRow : ""}${micaRowIn === "genius" ? micaRow : ""}</tbody></table></div>${GENIUS_ROW.reviewedAt ? `<p class="text-xs">Reviewed <!-- -->${GENIUS_ROW.reviewedAt}</p>` : ""}</div>` : "")
-    + "</div>";
+/** The hub and both regime routes, as the exported markup carries them. */
+function complianceHubs({ hubPanel = false, micaRowIn = "mica", geniusRowIn = "genius", hideMica = false, includeWatch = true, hubLinks = true }: {
+  hubPanel?: boolean; micaRowIn?: "mica" | "genius" | "none"; geniusRowIn?: "mica" | "genius" | "none"; hideMica?: boolean; includeWatch?: boolean; hubLinks?: boolean;
+} = {}) {
+  const row = (href: string) => `<tr><th scope="row"><a href="${href}">C</a></th><td>Status</td></tr>`;
+  const rows = (regime: string) => `${micaRowIn === regime ? row(MICA_ROW.href) : ""}${geniusRowIn === regime ? row(GENIUS_ROW.href) : ""}<tr><th><a href="/stablecoin/other-coin/">O</a></th></tr>`;
+  const geniusTable = `<div data-table-id="compliance-genius-watch"><table><tbody>${rows("genius")}<tr><td>Reviewed <!-- -->${GENIUS_ROW.reviewedAt}</td></tr></tbody></table></div>`;
+  return {
+    "/compliance/": `${hubLinks ? '<a href="/compliance/mica/">MiCA</a><a href="/compliance/genius-act/">GENIUS</a>' : ""}${hubPanel ? '<div data-table-id="compliance-mica-authorization"></div>' : ""}`,
+    "/compliance/mica/": `<div${hideMica ? " hidden" : ""}><div data-table-id="compliance-mica-authorization"><table><tbody>${rows("mica")}<tr><td><a href="https://register.example/emt">Register</a></td></tr></tbody></table></div></div>`,
+    "/compliance/genius-act/": includeWatch ? `<section id="implementation-watch">${geniusTable}</section>` : geniusTable,
+  };
 }
 
-async function writeCompliancePage(root: string, extraMain: string) {
-  await writeBaselinePages(root, ["/compliance/"]);
-  await writePage(root, "/compliance/", { h1: "Compliance Tracker", extraMain });
-  await writeSitemap(root, ["/", "/stability-index/", "/compliance/"]);
+async function writeComplianceHubs(pages: Record<string, string>) {
+  const root = await makeOutDir();
+  await writeBaselinePages(root, Object.keys(pages));
+  for (const [route, extraMain] of Object.entries(pages)) await writePage(root, route, { h1: route, extraMain });
+  await writeSitemap(root, ["/", "/stability-index/", ...Object.keys(pages)]);
+  return collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
 }
 
-describe("compliance regime panels", () => {
-  it("accepts the three mounted panels with regime-scoped rows", async () => {
-    const root = await makeOutDir();
-    await writeCompliancePage(root, compliancePanels());
-    expect(collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors).toEqual([]);
+describe("compliance regime hubs", () => {
+  it("accepts a lean hub and visible regime-scoped hub tables", async () => {
+    expect(await writeComplianceHubs(complianceHubs())).toEqual([]);
   });
 
-  it("rejects duplicate, visible-inactive and mislabelled panels", async () => {
-    const cases: Array<[string, string, string]> = [
-      ["visible", compliancePanels({ micaHidden: false }), "#compliance-mica-panel must stay hidden until its tab is selected"],
-      ["overview-hidden", compliancePanels().replace('aria-labelledby="compliance-tab-all" tabindex="0"', 'aria-labelledby="compliance-tab-all" tabindex="0" hidden'), "#compliance-overview-panel must not be hidden; it is the initial panel"],
-      ["duplicate", `${compliancePanels()}<div id="compliance-mica-panel"></div>`, "expected exactly one #compliance-mica-panel panel, found 2"],
-      ["heading", compliancePanels({ includeMicaHeading: false }), "expected exactly one #mica regime heading, found 0"],
-      ["watch", compliancePanels({ includeWatch: false }), "expected exactly one #implementation-watch block, found 0"],
-    ];
-    for (const [name, body, expected] of cases) {
-      const root = await makeOutDir();
-      await writeCompliancePage(root, body);
-      const result = collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION });
-      expect(result.errors, `${name}: ${result.errors.join(" | ")}`).toContainEqual(expect.stringContaining(expected));
-    }
+  it.each([
+    ["hub-panel", { hubPanel: true }, "/compliance/: prerenders workbench panel rows"],
+    ["hub-links", { hubLinks: false }, "/compliance/: missing a link to /compliance/mica/"],
+    ["hidden", { hideMica: true }, "compliance-mica-authorization sits inside a hidden element"],
+    ["watch", { includeWatch: false }, "expected exactly one #implementation-watch section, found 0"],
+    ["mica-leak", { micaRowIn: "genius" as const }, `MiCA row ${MICA_ROW.href} leaked into the GENIUS table`],
+    ["genius-leak", { geniusRowIn: "mica" as const }, `GENIUS row ${GENIUS_ROW.href} leaked into the MiCA table`],
+  ])("rejects %s", async (_name, options, expected) => {
+    expect(await writeComplianceHubs(complianceHubs(options))).toContainEqual(expect.stringContaining(expected));
   });
 
-  it("rejects regime rows mounted in the wrong panel", async () => {
-    const root = await makeOutDir();
-    await writeCompliancePage(root, compliancePanels({ micaRowIn: "genius", geniusRowIn: "mica" }));
-    const errors = collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
-    expect(errors).toContainEqual(expect.stringContaining(`MiCA row ${MICA_ROW.href} leaked into the GENIUS panel`));
-    expect(errors).toContainEqual(expect.stringContaining(`GENIUS row ${GENIUS_ROW.href} leaked into the MiCA panel`));
-  });
-
-  it("fails when the panel evidence exists only inside script strings", async () => {
-    const root = await makeOutDir();
-    const flight = JSON.stringify({ panels: ["compliance-overview-panel", "compliance-mica-panel", "compliance-genius-panel"], headings: ["MiCA authorization", "GENIUS Act status"], rows: [MICA_ROW.href, GENIUS_ROW.href] });
-    await writeCompliancePage(root, `<script>self.__next_f.push(${flight})</script>`);
-    const errors = collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
-    expect(errors).toContainEqual(expect.stringContaining("expected exactly one #compliance-overview-panel panel, found 0"));
-    expect(errors).toContainEqual(expect.stringContaining("expected exactly one #mica regime heading, found 0"));
+  it("fails when the hub tables exist only inside script strings", async () => {
+    const flight = JSON.stringify({ tables: ["compliance-mica-authorization", "compliance-genius-watch"], rows: [MICA_ROW.href, GENIUS_ROW.href] });
+    const errors = await writeComplianceHubs({ "/compliance/mica/": `<script>self.__next_f.push(${flight})</script>`, "/compliance/genius-act/": "" });
+    expect(errors).toContainEqual(expect.stringContaining("expected exactly one compliance-mica-authorization table, found 0"));
+    expect(errors).toContainEqual(expect.stringContaining("expected exactly one compliance-genius-watch table, found 0"));
   });
 });
