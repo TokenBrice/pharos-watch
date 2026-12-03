@@ -13,6 +13,7 @@ import {
   buildSeoPageRecord,
   collectSeoStaticCheckResult,
   findPublishedArchiveContinuityErrors,
+  summarizeSitemapLastmodChurn,
 } from "../ci/check-seo-static.mjs";
 
 const roots: string[] = [];
@@ -201,6 +202,12 @@ describe("check-seo-static", () => {
       result.redirectRules,
       new Set(result.pageRecords.map((record: { route: string }) => record.route)),
     )).toEqual([]);
+    const sitemapOf = (...urls: [string, string][]) =>
+      `<urlset>${urls.map(([route, lastmod]) => `<url><loc>${pageUrl(route)}</loc><lastmod>${lastmod}</lastmod></url>`).join("")}</urlset>`;
+    expect(summarizeSitemapLastmodChurn(
+      sitemapOf(["/", "1"], ["/digest/a/", "1"], ["/digest/b/", "1"]),
+      sitemapOf(["/", "1"], ["/digest/a/", "2"], ["/digest/b/", "2"], ["/digest/c/", "2"]),
+    )).toEqual(["/digest/ 2/3"]);
   });
 
   it.each([

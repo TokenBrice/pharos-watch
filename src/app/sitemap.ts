@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { CASE_STUDY_LIST } from "@/lib/case-studies";
 import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -29,6 +30,7 @@ import { API_ACCESS_PAGE_PATH, PUBLIC_PRIMARY_ROUTES, PUBLIC_REFERENCE_ROUTES, P
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { PUBLISHED_FAILURE_SCENARIOS } from "@/lib/failure-scenario-index";
 import { getSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
+import { getLatestDatedMilestoneDate } from "@/lib/page-metadata";
 
 export const dynamic = "force-static";
 
@@ -118,11 +120,21 @@ function failureScenariosIndexLastModified(path: string): Date {
   );
 }
 
-/** A summary edit belongs to this profile, not every row in its shared JSON file. */
+/**
+ * A summary edit belongs to this profile, not every row in its shared JSON
+ * file, and so does a newly dated milestone. A milestone dated after the
+ * release's dataset as-of date is a scheduled event, not a published change.
+ */
 function stablecoinLastModified(id: string): Date {
-  const edited = lastEdited(buildStablecoinUrl(id));
   const summaryMs = Date.parse(typedSummaries[id]?.updatedAt ?? "");
-  return Number.isFinite(summaryMs) && summaryMs > edited.getTime() ? new Date(summaryMs) : edited;
+  const milestone = getLatestDatedMilestoneDate(TRACKED_META_BY_ID.get(id) ?? {});
+  const milestoneMs = milestone ? Date.parse(`${milestone}T00:00:00Z`) : Number.NaN;
+  const datasetAsOfMs = Date.parse(TOP_STABLECOINS_DATASET._meta.asOfISO);
+  return new Date(Math.max(
+    lastEdited(buildStablecoinUrl(id)).getTime(),
+    Number.isFinite(summaryMs) ? summaryMs : 0,
+    Number.isFinite(milestoneMs) && milestoneMs <= datasetAsOfMs ? milestoneMs : 0,
+  ));
 }
 
 /** /changelog/ moves when a new weekly entry lands, not with the daily data snapshot. */
@@ -149,14 +161,27 @@ function docsIndexLastModified(): Date {
   );
 }
 
+/** The generator dates each comparison from the fields it displays; editorial copy carries its own review date. */
 function comparisonLastModified(page: (typeof STATIC_COMPARISON_PAGES)[number]): Date {
   return new Date(
     Math.max(
-      lastEdited(buildStablecoinUrl(page.left.id)).getTime(),
-      lastEdited(buildStablecoinUrl(page.right.id)).getTime(),
+      lastEdited(page.href).getTime(),
       page.editorial ? new Date(page.editorial.updatedAt).getTime() : 0,
     ),
   );
+}
+
+/** A month shard changes only when one of its own weekly entries does. */
+function changelogMonthLastModified(archive: (typeof CHANGELOG_MONTH_ARCHIVES)[number]): Date {
+  return new Date(Math.max(...archive.entries.map((entry) => Date.parse(`${entry.dateRange.to}T00:00:00Z`))));
+}
+
+/** A version shard is dated by its own newest entry; the lane date only covers an undated shard. */
+function methodologyArchiveLastModified(archive: (typeof METHODOLOGY_HISTORY_ARCHIVES)[number]): Date {
+  const entryDates = archive.entries
+    .map((entry) => Date.parse(`${entry.date}T00:00:00Z`))
+    .filter(Number.isFinite);
+  return entryDates.length > 0 ? new Date(Math.max(...entryDates)) : lastEdited(archive.changelog.publicPath);
 }
 
 function buildStaticSitemapEntries(
@@ -201,13 +226,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     })),
     ...METHODOLOGY_HISTORY_ARCHIVES.map((archive) => ({
       url: `${SITE_URL}${archive.path}`,
-      lastModified: lastEdited(archive.path, archive.changelog.publicPath),
+      lastModified: methodologyArchiveLastModified(archive),
       changeFrequency: "monthly" as const,
       priority: 0.3,
     })),
     ...CHANGELOG_MONTH_ARCHIVES.map((archive) => ({
       url: `${SITE_URL}${archive.path}`,
-      lastModified: lastEdited(archive.path, "/changelog/"),
+      lastModified: changelogMonthLastModified(archive),
       changeFrequency: "monthly" as const,
       priority: 0.3,
     })),

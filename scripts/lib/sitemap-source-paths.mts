@@ -61,6 +61,14 @@ export const TAXONOMY_SOURCES = [
   SOURCE_ROOTS.taxonomy.path,
 ];
 
+/**
+ * Tests and fixtures colocated under the scan roots never change what a page
+ * publishes, so their commits must not advance any route or chain date.
+ */
+export function isSitemapDateExcludedPath(gitPath: string): boolean {
+  return /(^|\/)(__tests__|__fixtures__)\//.test(gitPath) || /\.(test|spec)\.[cm]?[jt]sx?$/.test(gitPath);
+}
+
 export const GIT_DATE_SCAN_PATHS = Object.values(SOURCE_ROOTS).map((source) => source.path);
 
 export const SITEMAP_COMMIT_DERIVED_SOURCE_PATHS: string[] = [

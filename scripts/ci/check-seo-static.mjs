@@ -483,6 +483,32 @@ export function findPublishedArchiveContinuityErrors(
   ];
 }
 
+/**
+ * Lastmod churn per first-segment route family against the previous sitemap,
+ * so a family-wide re-stamp (a shared template date or a build-time clock)
+ * is visible in release logs. Reported, never a failure.
+ */
+export function summarizeSitemapLastmodChurn(previousSitemapXml, currentSitemapXml) {
+  const lastmods = (xml) => new Map([...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].flatMap(([, body]) => {
+    const loc = normalizeSitemapUrl(/<loc>([^<]+)<\/loc>/.exec(body)?.[1]?.trim() ?? "");
+    return loc ? [[loc, /<lastmod>([^<]+)<\/lastmod>/.exec(body)?.[1]?.trim() ?? ""]] : [];
+  }));
+  const previous = lastmods(previousSitemapXml);
+  const families = new Map();
+  for (const [loc, lastmod] of lastmods(currentSitemapXml)) {
+    const segment = new URL(loc).pathname.split("/")[1];
+    const family = segment ? `/${segment}/` : "/";
+    const counts = families.get(family) ?? { changed: 0, total: 0 };
+    counts.total += 1;
+    if (previous.has(loc) && previous.get(loc) !== lastmod) counts.changed += 1;
+    families.set(family, counts);
+  }
+  return [...families]
+    .filter(([, counts]) => counts.changed > 0)
+    .sort(([, a], [, b]) => b.changed - a.changed)
+    .map(([family, { changed, total }]) => `${family} ${changed}/${total}`);
+}
+
 function redirectPathTemplate(value) {
   if (!value.startsWith("/")) return null;
   const pathname = value.split(/[?#]/)[0];
@@ -2341,6 +2367,8 @@ async function main() {
           new Set(pageRecords.map((record) => record.route)),
         ),
       );
+      const churn = summarizeSitemapLastmodChurn(previousSitemap.xml, currentSitemapXml);
+      warnings.push(`sitemap lastmod churn by family vs ${previousSitemapUrl}: ${churn.join(", ") || "none"}`);
     } catch (error) {
       errors.push(
         `failed to verify published archive continuity from ${previousSitemapUrl}: ${error instanceof Error ? error.message : String(error)}`,

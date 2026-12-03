@@ -8,6 +8,7 @@ import {
   PEG_HUB_SOURCES,
   TAXONOMY_SOURCES,
   GIT_DATE_SCAN_PATHS,
+  isSitemapDateExcludedPath,
 } from "../lib/sitemap-source-paths.mts";
 import { execFileSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
@@ -26,6 +27,7 @@ import {
 } from "../lib/sitemap-detail-dates";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
+import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-links";
 import {
   ALL_PEG_SLUGS,
   countStablecoinsByChain,
@@ -111,6 +113,7 @@ function loadGitDateIndex(): GitDateIndex {
     }
     if (!line || currentDate == null) continue;
     const changedPath = line.replaceAll("\\", "/");
+    if (isSitemapDateExcludedPath(changedPath)) continue;
     if (!fileDates.has(changedPath)) fileDates.set(changedPath, currentDate);
     changedPaths.push({ path: changedPath, date: currentDate });
   }
@@ -265,6 +268,39 @@ function addPegHubDates(
   }
 }
 
+/**
+ * A comparison page displays each coin's base classification and proof fields
+ * plus its reserves and risk-review sidecars; compliance, mint-authority and
+ * other profile-only sidecars never move it.
+ */
+const COMPARISON_DISPLAYED_SIDECAR_PREFIXES = [
+  "shared/data/stablecoins/domains/reserves/",
+  "shared/data/stablecoins/domains/risk-review/",
+];
+
+function addComparisonDates(
+  dates: Record<string, string>,
+  entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
+): void {
+  const routeLastModified = getLastModified(join(APP_DIR, "compare/[slug]"));
+  const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+  for (const [leftId, rightId] of STATIC_COMPARE_PAIRS) {
+    const pair = [entryById.get(leftId), entryById.get(rightId)];
+    // compare-pages rejects an unknown pair coin; the sitemap then fails on the missing date.
+    if (!pair[0] || !pair[1]) continue;
+    const sources = pair.flatMap((entry) => {
+      if (!entry) return [];
+      const sidecars = (entry.sidecarFiles ?? []).filter((file) =>
+        COMPARISON_DISPLAYED_SIDECAR_PREFIXES.some((prefix) => file.startsWith(prefix)));
+      return [entry.file, ...sidecars];
+    });
+    dates[`/compare/${buildStaticComparisonSlug(leftId, rightId)}/`] = latestIso(
+      routeLastModified,
+      ...sources.map((file) => getLastModified(join(REPO_ROOT, file))),
+    );
+  }
+}
+
 function addTaxonomyDates(dates: Record<string, string>, activeCoins: readonly StablecoinMeta[]): void {
   const sharedLastModified = latestIso(...TAXONOMY_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
   const cohorts = selectStablecoinTaxonomyCohorts(activeCoins);
@@ -309,6 +345,7 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   addChainProfileDates(dates, activeCoins);
   addPegHubDates(dates, activeCoins, preLaunchCoins);
   addTaxonomyDates(dates, activeCoins);
+  addComparisonDates(dates, entries);
 
   // The mechanism explainer hub date must move when any archetype content
   // module under the cluster changes — per-archetype Article JSON-LD sources

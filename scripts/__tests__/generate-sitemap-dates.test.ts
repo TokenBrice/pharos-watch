@@ -314,6 +314,19 @@ describe("generated sitemap dates are independent of checkout time", () => {
     );
   });
 
+  it("ignores test-only edits and moves comparisons only for the sources they display", async () => {
+    const testOnly = await runGenerator({ gitLog: gitLogFor(files, ["src/app/compare/[slug]/page.test.tsx"]), mtime: "2026-10-27T09:00:00.000Z" });
+    expect(changedRoutes(baseline, testOnly)).toEqual([]);
+
+    const sidecar = (domain: string) => `shared/data/stablecoins/domains/${domain}/usdt-tether.json`;
+    const profileOnly = await runGenerator({ gitLog: gitLogFor(files, [sidecar("mint-authority")]), mtime: "2026-10-27T09:00:00.000Z" });
+    expect(changedRoutes(baseline, profileOnly).filter((route) => route.startsWith("/compare/"))).toEqual([]);
+
+    const displayed = changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, [sidecar("reserves")]), mtime: "2026-10-27T09:00:00.000Z" }));
+    expect(displayed).toContain("/compare/usdt-tether-vs-usdc-circle/");
+    expect(displayed.every((route) => route === "/stablecoin/usdt-tether/" || /^\/compare\/[^/]*usdt-tether[^/]*\/$/.test(route))).toBe(true);
+  });
+
   it("moves a dossier for its own scenario change and the hub for that coin's lifecycle edit", async () => {
     const [coin] = entries;
     const [newer, older] = ["a".repeat(40), "b".repeat(40)];

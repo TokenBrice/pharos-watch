@@ -11,6 +11,7 @@ import { getIndexableChainIds } from "@/lib/chain-indexing";
 import { PEG_HUB_PAGES } from "@/lib/peg-taxonomy";
 import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
 import { DIGEST_ENTRIES } from "@/lib/digest-registry";
+import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { getSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 import sitemapDates from "@/generated/sitemap-dates.json";
@@ -53,6 +54,22 @@ describe("sitemap", () => {
       expect(entriesByUrl.get(`${SITE_ORIGIN}${path}`)?.lastModified, path).toEqual(
         new Date(dates[path] ?? dates["/chains/"]),
       );
+    }
+  });
+
+  it("dates archive shards by their own newest entry and comparisons by their displayed sources", () => {
+    const dates = sitemapDates as Record<string, string>;
+    const lastmod = (path: string) => entriesByUrl.get(`${SITE_ORIGIN}${path}`)?.lastModified;
+    const newestDay = (days: readonly string[]) => new Date(`${[...days].sort().at(-1)}T00:00:00Z`);
+    for (const archive of CHANGELOG_MONTH_ARCHIVES.filter(({ path }) => lastmod(path))) {
+      expect(lastmod(archive.path), archive.path).toEqual(newestDay(archive.entries.map((entry) => entry.dateRange.to)));
+    }
+    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) {
+      expect(lastmod(archive.path), archive.path).toEqual(newestDay(archive.entries.map((entry) => entry.date)));
+    }
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const editorialMs = page.editorial ? Date.parse(page.editorial.updatedAt) : 0;
+      expect(lastmod(page.href), page.href).toEqual(new Date(Math.max(Date.parse(dates[page.href]), editorialMs)));
     }
   });
 
