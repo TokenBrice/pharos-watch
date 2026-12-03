@@ -1,4 +1,5 @@
 import { API_PATHS } from "@shared/lib/api-endpoints/paths";
+import { cloneResponse } from "@shared/lib/http-response";
 import { handleDepegBriefingOg } from "./og-depeg";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { isEvergreenImageHash } from "@shared/lib/social-preview-asset";
@@ -35,7 +36,16 @@ function decodeOgCapture(raw: string): string | Response {
   }
 }
 
-export async function handleOg(db: D1Database, path: string, fallback: string | null = null): Promise<Response | null> {
+export async function handleOg(
+  db: D1Database, path: string, fallback: string | null = null, method = "GET",
+): Promise<Response | null> {
+  const response = await resolveOgRepresentation(db, path, fallback);
+  if (method !== "HEAD" || !response?.body) return response;
+  await response.body.cancel();
+  return cloneResponse(response, { method });
+}
+
+async function resolveOgRepresentation(db: D1Database, path: string, fallback: string | null): Promise<Response | null> {
   if (path === API_PATHS.ogDepegBriefing()) return handleDepegBriefingOg(db);
   const legacy = LEGACY_OG_PATTERN.exec(path);
   if (legacy) return legacyOgRedirect(legacy[1]);

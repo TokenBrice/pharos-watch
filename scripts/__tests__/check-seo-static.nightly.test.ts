@@ -10,8 +10,11 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import {
   buildCompliancePanelExpectation,
   buildSafetyScoresPreviewExpectation,
+  buildSeoPageRecord,
   collectSeoStaticCheckResult,
+  findMarkdownTwinParityErrors,
   findPublishedArchiveContinuityErrors,
+  summarizeSitemapLastmodChurn,
 } from "../ci/check-seo-static.mjs";
 
 const roots: string[] = [];
@@ -21,10 +24,10 @@ const BASELINE_HEADERS = `/*
 /*.txt
   X-Robots-Tag: noindex, nofollow
 
-/stablecoin/*/yield/
+/yield/coin/
   X-Robots-Tag: noindex, follow
 
-/stablecoin/*/yield/*
+/yield/coin/*
   X-Robots-Tag: noindex, follow
 
 /llms.txt
@@ -94,6 +97,18 @@ async function writePage(
   await writeFile(filePath, `<!doctype html><html><head><title>${title}</title><meta name="description" content="${description}"/>${robotsTags}${googleBotTags}${canonicalTag}<meta property="og:title" content="${h1}"/><meta property="og:description" content="${h1} description"/>${ogSiteNameTag}${ogTypeTag}<meta name="twitter:card" content="summary_large_image"/>${extraHead}${ogImageTag}</head><body><main><h1>${h1}</h1>${linkTags}<p>${mainText}</p>${extraMain}</main></body></html>`);
 }
 
+it.each([
+  ["/", "static B3 overview"],
+  ["/stablecoins/usd/", "at-a-glance table"],
+  ["/stablecoins/cpi/", "at-a-glance table"],
+  ["/alt-pegs/", "static preview"],
+  ["/dependency-map/", "static preview"],
+])("rejects missing static content for %s", async (route, issue) => {
+  const root = await makeOutDir();
+  await writePage(root, route, { extraMain: '<div hidden data-testid="homepage-overview-static"><table><tbody><tr></tr></tbody></table></div>' });
+  expect(collectSeoStaticCheckResult({ outDir: root }).errors).toContainEqual(expect.stringContaining(issue));
+});
+
 async function writeSitemap(root: string, routes: string[]) {
   await writeFile(
     path.join(root, "sitemap.xml"),
@@ -107,13 +122,16 @@ function collectFixtureSeoResult(
   options: {
     safetyScoresPreviewExpectation?: unknown;
     compliancePanelExpectation?: unknown;
+    legacyRedirectMapPath?: string;
   } = {},
 ) {
   return collectSeoStaticCheckResult({
     outDir: root,
     enforceGooglePreviewDirectives: false,
+    enforceStaticPreviews: false,
     enforceSnippetQuality: false,
     enforceStructuredDataMatrix: false,
+    enforceMarkdownTwinParity: false,
     ...options,
   });
 }
@@ -134,6 +152,30 @@ async function writeBaselinePages(
 }
 
 describe("check-seo-static", () => {
+  it("guards mobile snippets and Markdown claims", async () => {
+    const root = await makeOutDir();
+    const financial = "Independent safety grades, peg stress, freeze risk, and liquidity across 348 active stablecoins.";
+    await writePage(root, "/", { mainText: "<div data-nosnippet><span>PSI …</span> Updated —</div>", extraMain: financial });
+    expect(buildSeoPageRecord(pagePath(root, "/"), root).snippetTextErrors).toEqual([]);
+    await writePage(root, "/", { mainText: "<p data-nosnippet>Loading cohort</p>", extraMain: `<section data-nosnippet>${financial}</section>` });
+    expect(buildSeoPageRecord(pagePath(root, "/"), root).snippetTextErrors).toEqual([
+      '/: snippet-eligible <main> contains loading text ("Loading cohort")',
+      "/: mobile snippet-eligible <main> is missing the financial text",
+    ]);
+    const route = "/stablecoin/usdt-tether/";
+    const reserve = "USDT (Tether) is a dollar stablecoin backed by short-term U.S. Treasuries.";
+    const profile = () => buildSeoPageRecord(pagePath(root, route), root);
+    await writePage(root, route, { extraMain: `<details><summary>Reserves</summary><details open>${reserve}</details></details>Loading…` });
+    expect(profile().snippetTextErrors).toHaveLength(2);
+    await writePage(root, route, { extraMain: `<details><summary>${reserve}</summary></details><span id="stablecoin-static-profile-title" data-nosnippet>Loading research dossier…</span>` });
+    expect(profile().snippetTextErrors).toEqual([]);
+    const md = path.join(path.dirname(pagePath(root, route)), "index.md");
+    for (const claim of ["Reserve profile.", "N/A", "{{grade}}"]) {
+      await writeFile(md, `## Overview\n\n${claim}\n\n## Jurisdiction\n\n| Country | N/A | N/A |`);
+      expect(profile().profileRenderErrors).toHaveLength(claim === "Reserve profile." ? 0 : 1);
+    }
+  });
+
   it.each([
     ["/stablecoins/dola-inverse-finance", "/stablecoin/dola-inverse-finance/"],
     ["/stablecoins/backing/algorithmic", "/stablecoins/backing/"],
@@ -176,6 +218,12 @@ describe("check-seo-static", () => {
       result.redirectRules,
       new Set(result.pageRecords.map((record: { route: string }) => record.route)),
     )).toEqual([]);
+    const sitemapOf = (...urls: [string, string][]) =>
+      `<urlset>${urls.map(([route, lastmod]) => `<url><loc>${pageUrl(route)}</loc><lastmod>${lastmod}</lastmod></url>`).join("")}</urlset>`;
+    expect(summarizeSitemapLastmodChurn(
+      sitemapOf(["/", "1"], ["/digest/a/", "1"], ["/digest/b/", "1"]),
+      sitemapOf(["/", "1"], ["/digest/a/", "2"], ["/digest/b/", "2"], ["/digest/c/", "2"]),
+    )).toEqual(["/digest/ 2/3"]);
   });
 
   it.each([
@@ -233,7 +281,7 @@ describe("check-seo-static", () => {
       errors: [
         "/: internal anchor href points to retired route prefix /blacklist: /blacklist/usdt-tether?view=issuer#top (use /freezewatch/)",
         "/: internal anchor href points to retired route prefix /tape: https://pharos.watch/tape?event=depeg (use /timeline/)",
-        "/: internal anchor href points to retired route prefix /mica: /mica/ (use /compliance/)",
+        "/: internal anchor href points to retired route prefix /mica: /mica/ (use /compliance/mica/)",
         "/: internal anchor href points to retired route prefix /telegram: /telegram/install/ (use /pharoswatchbot/)",
         "/: internal anchor href points to retired route prefix /stablecoins/protocol/liquity-v2: /stablecoins/protocol/liquity-v2/risks/ (use /stablecoins/infrastructure/liquity-v2/)",
         "/: internal anchor href points to retired route prefix /about/editorial: /about/editorial/history/ (use /about/)",
@@ -242,13 +290,13 @@ describe("check-seo-static", () => {
     },
     { name: "fails internal anchor hrefs that point at any _redirects source, not only listed prefixes", redirects: "/about/api/ /api/reference/ 301\n/about/api /api/reference/ 301\n/datasets/x/latest.csv /datasets/x/2026-10-22.csv 200\n/old-tool/* /new-tool/ 301\n", rootLinks: ["/about/api/", "/old-tool/deep/view/", "/datasets/x/latest.csv", "/blacklist/"], errors: ["/: internal anchor href points to _redirects source /about/api/: /about/api/ (use /api/reference/)", "/: internal anchor href points to _redirects source /old-tool/*: /old-tool/deep/view/ (use /new-tool/)", "/: internal anchor href points to retired route prefix /blacklist: /blacklist/ (use /freezewatch/)"], absentErrors: ["/datasets/x/latest.csv", "_redirects source /blacklist"] },
     { name: "fails internal redirect chains and non-permanent internal redirects", redirects: "/legacy /middle/ 302\n/middle /final/ 301\n", errors: ["_redirects internal rule must be permanent (301): /legacy /middle/ 302", "_redirects source /legacy targets another redirect source /middle via /middle/; collapse to one hop"] },
-    { name: "fails static redirect rules placed after a dynamic rule", redirects: "/old/* /new/:splat 301\n/old/ /new/ 301\n/retired /new/ 301\n", errors: ["_redirects static rule /old/ follows a dynamic rule; move it above every splat/placeholder rule", "_redirects static rule /retired follows a dynamic rule; move it above every splat/placeholder rule"] },
-    { name: "fails retired-coin redirects into a peg hub the build does not export", redirects: "/stablecoin/retired-coin /stablecoins/hkd/ 301\n/stablecoin/other-coin /stablecoins/usd/ 301\n", extraPages: { "/stablecoins/usd/": { h1: "US Dollar stablecoins" } }, errors: ["_redirects source /stablecoin/retired-coin targets /stablecoins/hkd/, which the build does not export; redirect it to /coverage/"], absentErrors: ["_redirects source /stablecoin/other-coin targets"] },
+    { name: "fails redirect ordering, caps and unexported targets", redirects: `${"/s /stability-index/ 301\n".repeat(1999)}/stablecoin/retired-coin /stablecoins/hkd/ 301\n/stablecoin/other-coin /stablecoins/usd/ 301\n/gone /missing/ 301\n/old/* /new/:splat 301\n/old/ /new/ 301\n/retired /new/ 301\n`, extraPages: { "/stablecoins/usd/": { h1: "USD" } }, errors: ["has 2002 static rules", "/stablecoin/retired-coin targets /stablecoins/hkd/, which the build does not export; redirect it to /coverage/", "/gone targets /missing/, which the build does not export", "_redirects static rule /old/ follows a dynamic rule; move it above every splat/placeholder rule", "static rule /retired follows a dynamic rule"], absentErrors: ["other-coin targets", "/s targets", "/missing/, which the build does not export;"] },
     { name: "accepts static redirect rules ahead of dynamic rules", redirects: "/old/ /new/ 301\n/retired /new/ 301\n/old/* /new/:splat 301\n", absentErrors: ["follows a dynamic rule", "dynamic-counted rules"] },
     { name: "allows direct public-dataset and Sheets 200 rewrites to dated artifacts", redirects: "/datasets/top-stablecoins/latest.csv /datasets/top-stablecoins/2026-07-08.csv 200\n/datasets/top-stablecoins/latest.json /datasets/top-stablecoins/2026-07-08.json 200\n/datasets/top-stablecoins/latest.ndjson /datasets/top-stablecoins/2026-07-08.ndjson 200\n/sheets/top-stablecoins.csv /datasets/top-stablecoins/2026-07-08.csv 200\n", absentErrors: ["_redirects internal rule must be permanent"] },
     { name: "fails thin representative chain detail static HTML", rootLinks: ["/chains/ethereum/"], extraPages: { "/chains/ethereum/": { h1: "Ethereum Stablecoins", mainText: "" } }, sitemapRoutes: ["/", "/stability-index/", "/chains/ethereum/"], errors: ["/chains/ethereum/: chain detail static HTML visible text is too thin"] },
     { name: "fails thin non-canary stablecoin detail pages", rootLinks: ["/stablecoin/usdt-tether/", "/stablecoin/usdc-circle/", "/stablecoin/thin/"], extraPages: { "/stablecoin/usdt-tether/": { h1: "Tether", mainText: "Useful stablecoin detail text ".repeat(20) }, "/stablecoin/usdc-circle/": { h1: "USD Coin", mainText: "Useful stablecoin detail text ".repeat(20) }, "/stablecoin/thin/": { h1: "Thin Coin", mainText: "" } }, sitemapRoutes: ["/", "/stability-index/", "/stablecoin/usdt-tether/", "/stablecoin/usdc-circle/", "/stablecoin/thin/"], errors: ["/stablecoin/thin/: stablecoin detail static HTML visible text is too thin"] },
     { name: "fails representative detail pages dominated by loading shell text", rootLinks: ["/stablecoin/usdt-tether/"], extraPages: { "/stablecoin/usdt-tether/": { h1: "Tether", mainText: `${"Loading ".repeat(20)}${"analytics ".repeat(50)}` } }, sitemapRoutes: ["/", "/stability-index/", "/stablecoin/usdt-tether/"], errors: ["/stablecoin/usdt-tether/: stablecoin detail static HTML is dominated by loading shell text"] },
+    { name: "fails inactive profiles without one visible h1, with a repeated name, or with a tracker reference", rootLinks: ["/stablecoin/jpysc-sbi-startale/", "/stablecoin/usdy-ondo-finance/"], extraPages: { "/stablecoin/jpysc-sbi-startale/": { h1: "JPYSC (JPYSC)", mainText: `<section data-listing-state="delisted">Out of scope under #2250.</section> ${"detail ".repeat(70)}` }, "/stablecoin/usdy-ondo-finance/": { h1: "Ondo US Dollar Yield (USDY)", mainText: `<section data-listing-state="delisted">Out of scope.</section> ${"detail ".repeat(70)}` } }, sitemapRoutes: ["/", "/stability-index/", "/stablecoin/jpysc-sbi-startale/", "/stablecoin/usdy-ondo-finance/"], errors: ['/stablecoin/jpysc-sbi-startale/: inactive profile repeats a name as its own symbol ("JPYSC (JPYSC)")', "/stablecoin/jpysc-sbi-startale/: inactive profile shows an internal tracker reference (#2250)"], absentErrors: ["/stablecoin/usdy-ondo-finance/: inactive profile"] },
     { name: "fails profiles that render an unresolved grade claim or a bare loading dossier", rootLinks: ["/stablecoin/usdt-tether/", "/stablecoin/jpyc-jpyc/", "/stablecoin/usdc-circle/"], extraPages: { "/stablecoin/usdt-tether/": { h1: "Tether (USDT)", mainText: `${"Useful stablecoin detail text ".repeat(20)}<span hidden>USDT carries a N/A overall grade.</span>` }, "/stablecoin/jpyc-jpyc/": { h1: "JPY Coin (JPYC)", mainText: `Loading research dossier… ${"detail ".repeat(70)}` }, "/stablecoin/usdc-circle/": { h1: "USD Coin (USDC)", mainText: `Loading research dossier… ${"detail ".repeat(70)}<h2 id="stablecoin-static-profile-title">Static</h2>` } }, sitemapRoutes: ["/", "/stability-index/", "/stablecoin/usdt-tether/", "/stablecoin/jpyc-jpyc/", "/stablecoin/usdc-circle/"], errors: ['/stablecoin/usdt-tether/: profile HTML renders an unresolved claim ("N/A overall grade")', '/stablecoin/jpyc-jpyc/: profile HTML is a "Loading research dossier" shell without the static profile'], absentErrors: ["/stablecoin/usdc-circle/: profile HTML"] },
   ] as SeoFixtureCase[])("$name", async (fixture) => {
     const root = await makeOutDir();
@@ -283,6 +331,21 @@ describe("check-seo-static", () => {
     expect(await collect("/stablecoin/usdt-tether/", preview({ withCaption: false }))).toEqual([expect.stringContaining("History preview is missing its capture date or coverage caption")]);
     expect(await collect("/stablecoin/usdt-tether/", `<div data-history-tab="depeg" hidden><script>{"text":"Latest 6 of 248 archived incidents · as of 2026-10-17 UTC. Recorded history; coverage may be incomplete."}</script></div>`)).toEqual(expect.arrayContaining([expect.stringContaining("History preview must render exactly once (found 0)")]));
     expect(await collect("/stablecoin/aa-falconx-mev-capital/", preview())).toEqual(expect.arrayContaining([expect.stringContaining("NAV profile renders a depeg history preview"), expect.stringContaining("NAV profile renders a #depeg-history panel")]));
+  });
+
+  it("derives inactive profile checks from the registry when the listing-state banner is missing", async () => {
+    const root = await makeOutDir();
+    const route = "/stablecoin/usdy-ondo-finance/";
+    await writeBaselinePages(root, [route]);
+    await writePage(root, route, { h1: "", mainText: `<h1 hidden>USDY</h1>USDY (USDY) left under #2250. ${"detail ".repeat(70)}` });
+    await writeFile(pagePath(root, route), (await readFile(pagePath(root, route), "utf8")).replace("<h1></h1>", ""));
+    await writeSitemap(root, ["/", "/stability-index/", route]);
+    expect(collectFixtureSeoResult(root).errors.filter((e: string) => e.startsWith(`${route}: inactive profile`))).toEqual([
+      `${route}: inactive profile listing-state banner reads nothing, registry status is delisted`,
+      `${route}: inactive profile needs exactly one visible <h1> inside <main>, got 0`,
+      `${route}: inactive profile repeats a name as its own symbol ("USDY (USDY)")`,
+      `${route}: inactive profile shows an internal tracker reference (#2250)`,
+    ]);
   });
 
   it("requires one visible <h1> inside <main> on former loading-boundary route families", async () => {
@@ -333,17 +396,17 @@ describe("check-seo-static", () => {
     await writeSitemap(root, Object.keys(pages));
     const result = collectSeoStaticCheckResult({ outDir: root, enforceStructuredDataMatrix: false });
     const hygiene = (messages: string[]) => messages.filter((m) => /repeats "Pharos"|dash \(U\+2012|ends in "…"|exceed 60 chars/.test(m));
-    expect(hygiene(result.errors)).toHaveLength(3);
+    expect(hygiene(result.errors)).toHaveLength(4);
     expect(hygiene(result.errors)).toEqual(expect.arrayContaining([
       expect.stringContaining('/stablecoin/a/: <title> repeats "Pharos" before the suffix'),
       expect.stringContaining("/stablecoin/b/: <title> contains a figure, en or em dash"),
       expect.stringContaining('/stablecoin/c/: meta description ends in "…"'),
+      expect.stringContaining('/compare/a-vs-b/: meta description ends in "…"'),
     ]));
-    expect(hygiene(result.warnings)).toHaveLength(4);
+    expect(hygiene(result.warnings)).toHaveLength(3);
     expect(hygiene(result.warnings)).toEqual(expect.arrayContaining([
       expect.stringContaining('/docs/dews/: <title> repeats "Pharos" before the suffix'),
       expect.stringContaining("/depeg/x/: <title> contains a figure, en or em dash"),
-      expect.stringContaining('/compare/a-vs-b/: meta description ends in "…"'),
       expect.stringMatching(/^1 indexable <title>s exceed 60 chars .*\/stablecoin\/long\/$/),
     ]));
   });
@@ -378,6 +441,24 @@ describe("check-seo-static", () => {
     await writeSitemap(root, ["/", "/stability-index/", "/api/"]);
     const result = collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [{ label: "API page", route: "/api/", nodes: [{ type: "DataCatalog", requiredPaths: ["name", "url", "dataset.0.@id"] }] }] });
     expect(result.errors).toEqual(expect.arrayContaining([expect.stringContaining("/api/: API page DataCatalog structured data missing dataset.0.@id")]));
+  });
+
+  it("checks dossier reciprocity and withdrawn continuity", async () => {
+    const root = await makeOutDir(), d = "/learn/scenarios/a/";
+    await writePage(root, "/stablecoin/a/");
+    await writePage(root, d);
+    const errors = collectFixtureSeoResult(root).errors.join();
+    expect(["back to /stablecoin/a/#how-it-breaks", "link its dossier", "Article is not about", "too thin"].filter((e) => !errors.includes(e))).toEqual([]);
+    const old = `<loc>${pageUrl(d)}</loc>`;
+    expect([findPublishedArchiveContinuityErrors(old, "", [], new Set([d])), findPublishedArchiveContinuityErrors(old, "")].map((e) => e.length)).toEqual([0, 1]);
+  });
+
+  it("checks dataset mirror anchors", async () => {
+    const root = await makeOutDir();
+    await writeBaselinePages(root, [], { "/": { extraHead: jsonLdScript({ "@type": "Dataset", "@id": "https://pharos.watch/datasets/a/#dataset", url: "/x" }) } });
+    await writePage(root, "/api/reference/", { extraMain: '<p id="dataset-b">' });
+    expect(collectSeoStaticCheckResult({ outDir: root, structuredDataRouteMatrix: [] }).errors.join("\n"))
+      .toMatch(/a mirror Dataset url must be \S+#dataset-a \(got \/x\)\n.*anchor id="dataset-a" is missing/);
   });
 });
 
@@ -624,66 +705,81 @@ const COMPLIANCE_EXPECTATION = buildCompliancePanelExpectation() as CompliancePa
 const MICA_ROW = COMPLIANCE_EXPECTATION.status === "ok" && COMPLIANCE_EXPECTATION.mica ? COMPLIANCE_EXPECTATION.mica : { id: "mica-fixture", href: "/stablecoin/mica-fixture/" };
 const GENIUS_ROW = COMPLIANCE_EXPECTATION.status === "ok" && COMPLIANCE_EXPECTATION.genius ? COMPLIANCE_EXPECTATION.genius : { id: "genius-fixture", href: "/stablecoin/genius-fixture/", reviewedAt: "2026-10-07" };
 
-/** The three mounted regime panels, as the exported markup carries them. */
-function compliancePanels({
-  micaHidden = true, geniusHidden = true, micaRowIn = "mica", geniusRowIn = "genius", includeMicaHeading = true, includeWatch = true,
-}: { micaHidden?: boolean; geniusHidden?: boolean; micaRowIn?: "mica" | "genius" | "none"; geniusRowIn?: "mica" | "genius" | "none"; includeMicaHeading?: boolean; includeWatch?: boolean } = {}) {
-  const micaRow = `<tr><th scope="row"><a href="${MICA_ROW.href}">MT</a></th><td>Authorized</td></tr>`;
-  const geniusRow = `<tr><th scope="row"><a href="${GENIUS_ROW.href}">GT</a></th><td>Issuer Intent</td></tr>`;
-  return '<div role="tablist" aria-label="Compliance view"><button id="compliance-tab-all" role="tab">Overview</button><button id="compliance-tab-mica" role="tab">MiCA</button><button id="compliance-tab-genius" role="tab">GENIUS</button></div>'
-    + '<div id="compliance-overview-panel" role="tabpanel" aria-labelledby="compliance-tab-all" tabindex="0"><p class="pharos-label">Stablecoin directory</p><div data-table-id="compliance-overview"><table><tbody><tr><td><a href="/stablecoin/overview-coin/">OC</a></td><td>MiCA</td><td>GENIUS</td></tr></tbody></table></div></div>'
-    + `<div id="compliance-mica-panel" role="tabpanel" aria-labelledby="compliance-tab-mica" tabindex="0"${micaHidden ? " hidden" : ""}>`
-    + (includeMicaHeading ? '<h2 id="mica" class="pharos-label"><a href="/compliance/?regime=mica#mica">MiCA authorization</a></h2>' : "")
-    + `<div data-table-id="compliance-mica-authorization"><table><tbody>${micaRowIn === "mica" ? micaRow : ""}${geniusRowIn === "mica" ? geniusRow : ""}</tbody></table><div><p class="pharos-label">Sources</p><a href="https://example.test/mica-source">Source</a></div></div></div>`
-    + `<div id="compliance-genius-panel" role="tabpanel" aria-labelledby="compliance-tab-genius" tabindex="0"${geniusHidden ? " hidden" : ""}>`
-    + '<h2 id="genius" class="pharos-label"><a href="/compliance/?regime=genius#genius">GENIUS Act status</a></h2><div data-table-id="compliance-genius-authorization"><table><tbody></tbody></table></div>'
-    + (includeWatch ? `<div id="implementation-watch"><p class="pharos-label">GENIUS implementation watch</p><div data-table-id="compliance-genius-watch"><table><tbody>${geniusRowIn === "genius" ? geniusRow : ""}${micaRowIn === "genius" ? micaRow : ""}</tbody></table></div>${GENIUS_ROW.reviewedAt ? `<p class="text-xs">Reviewed <!-- -->${GENIUS_ROW.reviewedAt}</p>` : ""}</div>` : "")
-    + "</div>";
+/** The hub and both regime routes, as the exported markup carries them. */
+function complianceHubs({ hubPanel = false, micaRowIn = "mica", geniusRowIn = "genius", hideMica = false, includeWatch = true, hubLinks = true }: {
+  hubPanel?: boolean; micaRowIn?: "mica" | "genius" | "none"; geniusRowIn?: "mica" | "genius" | "none"; hideMica?: boolean; includeWatch?: boolean; hubLinks?: boolean;
+} = {}) {
+  const row = (href: string) => `<tr><th scope="row"><a href="${href}">C</a></th><td>Status</td></tr>`;
+  const rows = (regime: string) => `${micaRowIn === regime ? row(MICA_ROW.href) : ""}${geniusRowIn === regime ? row(GENIUS_ROW.href) : ""}<tr><th><a href="/stablecoin/other-coin/">O</a></th></tr>`;
+  const geniusTable = `<div data-table-id="compliance-genius-watch"><table><tbody>${rows("genius")}<tr><td>Reviewed <!-- -->${GENIUS_ROW.reviewedAt}</td></tr></tbody></table></div>`;
+  return {
+    "/compliance/": `${hubLinks ? '<a href="/compliance/mica/">MiCA</a><a href="/compliance/genius-act/">GENIUS</a>' : ""}${hubPanel ? '<div data-table-id="compliance-mica-authorization"></div>' : ""}`,
+    "/compliance/mica/": `<div${hideMica ? " hidden" : ""}><div data-table-id="compliance-mica-authorization"><table><tbody>${rows("mica")}<tr><td><a href="https://register.example/emt">Register</a></td></tr></tbody></table></div></div>`,
+    "/compliance/genius-act/": includeWatch ? `<section id="implementation-watch">${geniusTable}</section>` : geniusTable,
+  };
 }
 
-async function writeCompliancePage(root: string, extraMain: string) {
-  await writeBaselinePages(root, ["/compliance/"]);
-  await writePage(root, "/compliance/", { h1: "Compliance Tracker", extraMain });
-  await writeSitemap(root, ["/", "/stability-index/", "/compliance/"]);
+async function writeComplianceHubs(pages: Record<string, string>) {
+  const root = await makeOutDir();
+  await writeBaselinePages(root, Object.keys(pages));
+  for (const [route, extraMain] of Object.entries(pages)) await writePage(root, route, { h1: route, extraMain });
+  await writeSitemap(root, ["/", "/stability-index/", ...Object.keys(pages)]);
+  return collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
 }
 
-describe("compliance regime panels", () => {
-  it("accepts the three mounted panels with regime-scoped rows", async () => {
-    const root = await makeOutDir();
-    await writeCompliancePage(root, compliancePanels());
-    expect(collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors).toEqual([]);
+it("keeps Markdown twins 1:1", async () => {
+  const root = await makeOutDir();
+  const pages = { "/compare/": "/compare/", "/blog/a/": "/blog/a/", "/blog/b/": "", "/chains/x/": "", "/about/": "/blog/c/" };
+  for (const [route, twin] of Object.entries(pages)) {
+    await writePage(root, route, { extraHead: twin && `<link rel="alternate" type="text/markdown" href="${twin}index.md"/>` });
+  }
+  for (const route of ["/compare/", "/chains/x/", "/blog/c/", "/digest/"]) {
+    await mkdir(path.join(root, route), { recursive: true });
+    await writeFile(path.join(root, route, "index.md"), route === "/compare/" ? "#" : "");
+  }
+  const records = Object.keys(pages).map((r) => buildSeoPageRecord(pagePath(root, r), root));
+  expect(findMarkdownTwinParityErrors(root, records).sort()).toEqual([
+    "/about/: Markdown alternate /blog/c/index.md is not the route twin /about/index.md",
+    "/blog/a/: advertises Markdown alternate /blog/a/index.md but out/ has no non-empty twin",
+    "/blog/b/: negotiable Markdown route has no generated twin",
+    "/blog/c/index.md: Markdown twin has no exported HTML page",
+    '/chains/x/: generated Markdown twin is not advertised with <link rel="alternate" type="text/markdown">',
+    "/digest/index.md: Markdown twin has no exported HTML page",
+  ]);
+});
+
+describe("compliance regime hubs", () => {
+  it("accepts a lean hub and visible regime-scoped hub tables", async () => {
+    expect(await writeComplianceHubs(complianceHubs())).toEqual([]);
   });
 
-  it("rejects duplicate, visible-inactive and mislabelled panels", async () => {
-    const cases: Array<[string, string, string]> = [
-      ["visible", compliancePanels({ micaHidden: false }), "#compliance-mica-panel must stay hidden until its tab is selected"],
-      ["overview-hidden", compliancePanels().replace('aria-labelledby="compliance-tab-all" tabindex="0"', 'aria-labelledby="compliance-tab-all" tabindex="0" hidden'), "#compliance-overview-panel must not be hidden; it is the initial panel"],
-      ["duplicate", `${compliancePanels()}<div id="compliance-mica-panel"></div>`, "expected exactly one #compliance-mica-panel panel, found 2"],
-      ["heading", compliancePanels({ includeMicaHeading: false }), "expected exactly one #mica regime heading, found 0"],
-      ["watch", compliancePanels({ includeWatch: false }), "expected exactly one #implementation-watch block, found 0"],
-    ];
-    for (const [name, body, expected] of cases) {
-      const root = await makeOutDir();
-      await writeCompliancePage(root, body);
-      const result = collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION });
-      expect(result.errors, `${name}: ${result.errors.join(" | ")}`).toContainEqual(expect.stringContaining(expected));
-    }
+  it.each([
+    ["hub-panel", { hubPanel: true }, "/compliance/: prerenders workbench panel rows"],
+    ["hub-links", { hubLinks: false }, "/compliance/: missing a link to /compliance/mica/"],
+    ["hidden", { hideMica: true }, "compliance-mica-authorization sits inside a hidden element"],
+    ["watch", { includeWatch: false }, "expected exactly one #implementation-watch section, found 0"],
+    ["mica-leak", { micaRowIn: "genius" as const }, `MiCA row ${MICA_ROW.href} leaked into the GENIUS table`],
+    ["genius-leak", { geniusRowIn: "mica" as const }, `GENIUS row ${GENIUS_ROW.href} leaked into the MiCA table`],
+  ])("rejects %s", async (_name, options, expected) => {
+    expect(await writeComplianceHubs(complianceHubs(options))).toContainEqual(expect.stringContaining(expected));
   });
 
-  it("rejects regime rows mounted in the wrong panel", async () => {
-    const root = await makeOutDir();
-    await writeCompliancePage(root, compliancePanels({ micaRowIn: "genius", geniusRowIn: "mica" }));
-    const errors = collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
-    expect(errors).toContainEqual(expect.stringContaining(`MiCA row ${MICA_ROW.href} leaked into the GENIUS panel`));
-    expect(errors).toContainEqual(expect.stringContaining(`GENIUS row ${GENIUS_ROW.href} leaked into the MiCA panel`));
+  it("fails when the hub tables exist only inside script strings", async () => {
+    const flight = JSON.stringify({ tables: ["compliance-mica-authorization", "compliance-genius-watch"], rows: [MICA_ROW.href, GENIUS_ROW.href] });
+    const errors = await writeComplianceHubs({ "/compliance/mica/": `<script>self.__next_f.push(${flight})</script>`, "/compliance/genius-act/": "" });
+    expect(errors).toContainEqual(expect.stringContaining("expected exactly one compliance-mica-authorization table, found 0"));
+    expect(errors).toContainEqual(expect.stringContaining("expected exactly one compliance-genius-watch table, found 0"));
   });
 
-  it("fails when the panel evidence exists only inside script strings", async () => {
-    const root = await makeOutDir();
-    const flight = JSON.stringify({ panels: ["compliance-overview-panel", "compliance-mica-panel", "compliance-genius-panel"], headings: ["MiCA authorization", "GENIUS Act status"], rows: [MICA_ROW.href, GENIUS_ROW.href] });
-    await writeCompliancePage(root, `<script>self.__next_f.push(${flight})</script>`);
-    const errors = collectFixtureSeoResult(root, { compliancePanelExpectation: COMPLIANCE_EXPECTATION }).errors;
-    expect(errors).toContainEqual(expect.stringContaining("expected exactly one #compliance-overview-panel panel, found 0"));
-    expect(errors).toContainEqual(expect.stringContaining("expected exactly one #mica regime heading, found 0"));
+  it("fails when both regime hubs vanish", async () => {
+    expect(await writeComplianceHubs({ "/compliance/": "" })).toEqual(expect.arrayContaining(["mica", "genius-act"].map((hub) => `/compliance/${hub}/: compliance regime hub is missing from the export`)));
   });
+});
+
+it("fails unexported legacy Function targets", async () => {
+  const root = await makeOutDir(), legacyRedirectMapPath = path.join(root, "m.json");
+  await writeBaselinePages(root);
+  await writeFile(legacyRedirectMapPath, '{"a":"/stability-index/#x","b":"/stablecoin/gone/"}');
+  expect(collectFixtureSeoResult(root, { legacyRedirectMapPath }).errors.filter((e) => e.startsWith("legacy")))
+    .toEqual(["legacy Function redirect /stablecoin/b/ targets /stablecoin/gone/, which the build does not export"]);
 });

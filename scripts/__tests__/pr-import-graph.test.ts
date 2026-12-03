@@ -49,6 +49,9 @@ function fixtureFs(files: Record<string, string>) {
   };
 }
 
+const testModule = (source: string, name: string, expression = "{}") =>
+  `${source}\nit("${name}", () => ${expression});\n`;
+
 /** Minimal checkout: package imports, an alias target, a re-export barrel and a JSON module. */
 const BASE_FILES: Record<string, string> = {
   "vitest.config.ts": "export default {};\n",
@@ -76,11 +79,13 @@ const BASE_FILES: Record<string, string> = {
 
 const TEST_FILES = Object.keys(BASE_FILES).filter((file) => /\.test\.ts$/.test(file)).sort();
 
-function build(files: Record<string, string> = BASE_FILES) {
-  return buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles: TEST_FILES });
+const testFilesOf = (files: Record<string, string>) => Object.keys(files).filter((file) => /\.test\.ts$/.test(file)).sort();
+
+function build(files: Record<string, string> = BASE_FILES, testFiles = TEST_FILES) {
+  return buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
 }
 
-const testFilesOf = (files: Record<string, string>) => Object.keys(files).filter((file) => /\.test\.ts$/.test(file)).sort();
+const buildFixtureGraph = (files: Record<string, string>) => build(files, testFilesOf(files));
 
 describe("static import-graph PR test selection", () => {
   it("selects every test whose transitive closure reaches a changed module", () => {
@@ -248,10 +253,9 @@ describe("static import-graph PR test selection", () => {
       "shared/lib/stablecoins/client-detail.ts": "export const load = async (id: string) => import(`../../data/stablecoins/coins.client.detail/${id}.generated.json`);\n",
       "shared/data/stablecoins/coins.client.detail/usdc.generated.json": "{\"id\":\"usdc\"}\n",
       "shared/data/stablecoins/coins.client.detail/usdt.generated.json": "{\"id\":\"usdt\"}\n",
-      "scripts/__tests__/client-detail.test.ts": "import { load } from \"@shared/lib/stablecoins/client-detail\";\nit(\"detail\", () => load);\n",
+      "scripts/__tests__/client-detail.test.ts": testModule('import { load } from "@shared/lib/stablecoins/client-detail";', "detail", "load"),
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     for (const changed of [
       "shared/data/stablecoins/coins.client.detail/usdc.generated.json",
       "shared/data/stablecoins/coins.client.detail/usdt.generated.json",
@@ -267,10 +271,9 @@ describe("static import-graph PR test selection", () => {
       "scripts/fixtures/a.json": "{\"id\":\"a\"}\n",
       "scripts/fixtures/b.json": "{\"id\":\"b\"}\n",
       "scripts/fixtures/ignored.txt": "not a match\n",
-      "scripts/__tests__/globbed.test.ts": "import { modules } from \"../lib/globbed\";\nit(\"glob\", () => modules);\n",
+      "scripts/__tests__/globbed.test.ts": testModule('import { modules } from "../lib/globbed";', "glob", "modules"),
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     expect(selectImportGraphTests(graph, ["scripts/fixtures/a.json"])).toEqual(["scripts/__tests__/globbed.test.ts"]);
     expect(selectImportGraphTests(graph, ["scripts/fixtures/ignored.txt"])).toEqual([]);
   });
@@ -280,11 +283,10 @@ describe("static import-graph PR test selection", () => {
       ...BASE_FILES,
       "src/lib/dynamic.ts": "export const load = async (name: string) => import(`${name}.json`);\n",
       "src/lib/glob-any.ts": "export const modules = import.meta.glob(\"**/*.json\");\n",
-      "scripts/__tests__/dynamic.test.ts": "import { load } from \"@/lib/dynamic\";\nit(\"dynamic\", () => load);\n",
-      "scripts/__tests__/glob-any.test.ts": "import { modules } from \"@/lib/glob-any\";\nit(\"glob\", () => modules);\n",
+      "scripts/__tests__/dynamic.test.ts": testModule('import { load } from "@/lib/dynamic";', "dynamic", "load"),
+      "scripts/__tests__/glob-any.test.ts": testModule('import { modules } from "@/lib/glob-any";', "glob", "modules"),
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     expect(graph.unresolved.join("\n")).toContain("without a static directory prefix");
     const selection = planPrTestSelection(["shared/lib/registry.ts"], { graph });
     expect(selection.files).toEqual([]);
@@ -311,8 +313,7 @@ describe("static import-graph PR test selection", () => {
       ...BASE_FILES,
       "scripts/__tests__/nested.test.ts": "const a = `'${value.replace(/'/g, \"''\")}'`;\nconst b = `${sqlString(`x}`)}`;\n",
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     expect(graph.unresolved).toEqual([]);
   });
 
@@ -387,12 +388,11 @@ describe("static import-graph PR test selection", () => {
       "shared/lib/stablecoins/registry.ts": "export const registry = [];\n",
       "shared/lib/stablecoins/full-catalog.ts": "export default [];\n",
       "scripts/lib/stablecoin-catalog-sources.ts": "export const sources = [];\n",
-      "scripts/__tests__/catalog-entry.test.ts": "import { registry } from \"@shared/lib/stablecoins/registry\";\nit(\"entry\", () => {});\n",
-      "scripts/__tests__/stablecoins-deep.test.ts": "import { entry } from \"@/components/entry\";\nit(\"deep\", () => {});\n",
+      "scripts/__tests__/catalog-entry.test.ts": testModule('import { registry } from "@shared/lib/stablecoins/registry";', "entry"),
+      "scripts/__tests__/stablecoins-deep.test.ts": testModule('import { entry } from "@/components/entry";', "deep"),
       "src/components/entry.ts": "import { registry } from \"@shared/lib/stablecoins/registry\";\nexport const entry = registry;\n",
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     expect(planPrTestSelection(["shared/data/stablecoins/coins/usdc.json"], { graph })).toEqual({
       files: ["scripts/__tests__/catalog-entry.test.ts", "scripts/__tests__/json.test.ts"],
       mode: "data-only",
@@ -406,11 +406,10 @@ describe("static import-graph PR test selection", () => {
       "shared/lib/frozen-snapshots.ts": "import snapshots from \"@shared/data/stablecoins/frozen-snapshots.json\";\nexport const load = () => snapshots;\n",
       "shared/lib/frozen-snapshots-wrapper.ts": "import { load } from \"./frozen-snapshots\";\nexport const value = load;\n",
       "shared/lib/frozen-snapshots-deep.ts": "import { value } from \"./frozen-snapshots-wrapper\";\nexport const deep = value;\n",
-      "scripts/__tests__/frozen-snapshots.test.ts": "import { load } from \"@shared/lib/frozen-snapshots\";\nit(\"wrapper\", () => load);\n",
-      "scripts/__tests__/frozen-snapshots-deep.test.ts": "import { deep } from \"@shared/lib/frozen-snapshots-deep\";\nit(\"deep\", () => deep);\n",
+      "scripts/__tests__/frozen-snapshots.test.ts": testModule('import { load } from "@shared/lib/frozen-snapshots";', "wrapper", "load"),
+      "scripts/__tests__/frozen-snapshots-deep.test.ts": testModule('import { deep } from "@shared/lib/frozen-snapshots-deep";', "deep", "deep"),
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     expect(planPrTestSelection(["shared/data/stablecoins/frozen-snapshots.json"], { graph })).toEqual({
       files: ["scripts/__tests__/frozen-snapshots.test.ts"],
       mode: "data-only",
@@ -420,10 +419,9 @@ describe("static import-graph PR test selection", () => {
   it("reports a fallback when a reachable local specifier cannot be resolved", () => {
     const files = {
       ...BASE_FILES,
-      "scripts/__tests__/broken.test.ts": "import missing from \"@/components/missing\";\nit(\"broken\", () => {});\n",
+      "scripts/__tests__/broken.test.ts": testModule('import missing from "@/components/missing";', "broken"),
     };
-    const testFiles = testFilesOf(files);
-    const graph = buildPrImportGraph({ cwd: CWD, fs: fixtureFs(files), testFiles });
+    const graph = buildFixtureGraph(files);
     expect(graph.unresolved).toHaveLength(1);
     const selection = planPrTestSelection(["shared/lib/registry.ts"], { graph });
     expect(selection.files).toEqual([]);

@@ -6,11 +6,14 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { buildMethodologyChangelogMarkdown, buildMethodologyIndexMarkdown } from "../lib/methodology-to-markdown";
 import {
+  iterateExportedFamilyRoutes,
   iterateStablecoinRoutes,
   renderChangelogIndex,
   renderStablecoinDetail,
+  renderWithdrawnFailureScenarioMarkdown,
 } from "../lib/markdown-renderers";
 import { writeMarkdownRoute } from "../maintenance/generate-markdown-exports";
+import { isExportedMarkdownFamilyRoute, MARKDOWN_ROUTE_PREFIXES } from "@shared/lib/markdown-route-policy";
 import { renderLlmsTxt } from "../maintenance/generate-llms-txt";
 import { MARKDOWN_FIXTURE_RELEASE } from "../lib/markdown-fixture-release";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
@@ -28,6 +31,7 @@ import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/a
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { isChainProfileIndexable } from "../../src/lib/chain-indexing";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { makeCoverageCoin as coin } from "./helpers/coverage-coin";
@@ -39,6 +43,9 @@ const claimedSummary: StablecoinAiSummary = {
   title: "Summary", text: "Holds a {{grade}} grade.", updatedAt: "2026-09-01",
   claimTokens: [{ token: "grade", placeholder: "{{grade}}", source: "report-card.grade", factsAsOf: "2026-09-01" }],
 };
+const supplyClaim = {
+  token: "supplyUsd", placeholder: "{{supplyUsd}}", source: "stablecoin.circulating-usd", factsAsOf: "2026-09-01",
+} as const;
 
 afterEach(() => { vi.restoreAllMocks(); });
 
@@ -124,29 +131,57 @@ describe("stablecoin markdown", () => {
     expect(md).not.toContain("## Public snapshots");
   });
 
-  it("withholds registered live claims instead of asserting unavailable grades", () => {
-    const md = renderStablecoinDetail("xsgd-straitsx", { "xsgd-straitsx": claimedSummary });
-    expect(md).toContain("The current Safety Score and live assessment are available on the interactive page.");
-    expect(md).not.toContain("Holds a N/A grade.");
-    expect(md).not.toContain("{{grade}}");
+  it("keeps the HTML launch fact and captioned timeline only inside the retention window", () => {
+    const milestones = [{ date: "2026-09-01", type: "audit" as const, title: "Audited", description: "Not reviewed by Pharos." }];
+    const render = (launchDate: string) => {
+      vi.spyOn(TRACKED_META_BY_ID, "get").mockReturnValue({ ...coin({ id: "launch-fixture" }), launchDate, milestones });
+      return renderStablecoinDetail("launch-fixture", {}, MARKDOWN_FIXTURE_RELEASE);
+    };
+    expect(render("2026-10-01")).toContain("**Launched:** Oct 1, 2026\n\n## Launch timeline\n\n- Sep 1, 2026: Audited. Not reviewed by Pharos.");
+    expect(render("2026-01-01")).not.toMatch(/Launched|Launch timeline/);
   });
 
-  it("uses tokenized-fund framing and suppresses live Safety Score notices for active funds and frozen archives", () => {
-    for (const id of ["buidl-blackrock", "eutbl-spiko"] as const) {
-      const md = renderStablecoinDetail(id, { [id]: claimedSummary }, MARKDOWN_FIXTURE_RELEASE);
-      expect(md).toContain("Tokenized Fund Profile");
-      expect(md).toContain("Build-time tokenized fund profile");
-      expect(md).toContain("Tokenized fund — not a stablecoin; not Safety-graded");
-      expect(md).not.toContain("Stablecoin Analytics");
-      expect(md).not.toContain("Build-time stablecoin profile");
-      expect(md).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
-      expect(md).not.toContain("{{grade}}");
-    }
+  it.each(["unrated", "mixed", "supply-only"])("withholds %s claims with an unavailable input", (kind) => {
+    const id = "usdt-tether";
+    const summary = kind === "unrated" ? claimedSummary : {
+      ...claimedSummary, text: kind === "mixed" ? "Holds a {{grade}} grade and {{supplyUsd}} in circulation." : "{{supplyUsd}} in circulation.",
+      claimTokens: [...(kind === "mixed" ? claimedSummary.claimTokens! : []), supplyClaim],
+    };
+    const release = kind === "unrated" ? { ...MARKDOWN_FIXTURE_RELEASE, assessments: {} } : MARKDOWN_FIXTURE_RELEASE;
+    const md = renderStablecoinDetail(id, { [id]: summary }, release);
+    expect(md).toContain("The current Safety Score and live assessment are available on the interactive page.");
+    expect(md).not.toMatch(/Holds|in circulation|\{\{/);
+  });
 
-    const frozenMd = renderStablecoinDetail("fpi-frax", { "fpi-frax": claimedSummary }, MARKDOWN_FIXTURE_RELEASE);
-    expect(frozenMd).toContain("Stablecoin Analytics");
-    expect(frozenMd).toContain("frozen Pharos archive");
-    expect(frozenMd).not.toContain("The current Safety Score and live assessment are available on the interactive page.");
+  it.each([
+    ["buidl-blackrock", "Tokenized fund — not a stablecoin; not Safety-graded"],
+    ["fpi-frax", "frozen Pharos archive"],
+    ["wusd-worldwide", "## Listing Status"],
+  ])("ignores a pinned grade for %s", (id, identity) => {
+    const release = { ...MARKDOWN_FIXTURE_RELEASE, assessments: { [id]: MARKDOWN_FIXTURE_RELEASE.assessments["usdt-tether"] } };
+    const md = renderStablecoinDetail(id, { [id]: claimedSummary }, release);
+    expect(md).toContain(identity);
+    expect(md).not.toMatch(/Holds|Safety Score A|available on the interactive page|\{\{grade\}\}/);
+  });
+
+  it("uses the release score while retaining the editorial date", () => {
+    const md = renderStablecoinDetail("usdt-tether", { "usdt-tether": {
+      ...claimedSummary, text: "Its report card scores {{score}}/100.",
+      claimTokens: [{ token: "score", placeholder: "{{score}}", source: "report-card.score", factsAsOf: "2026-09-01" }],
+    } }, MARKDOWN_FIXTURE_RELEASE);
+    expect(md).toContain('dateModified: "2026-09-01"');
+    expect(md).toMatch(/Safety Score A \(83\/100\) as of 2026-10-22[^\n]+\n\nIts report card scores 83\/100/);
+    expect(markdownSection(md, "## Regulatory standing")).toContain("\n\n### Sources\n\n- [");
+    expect(md).toContain("## Control");
+  });
+
+  it("states the wrapper dependency with distinct release grades", () => {
+    const release = { ...MARKDOWN_FIXTURE_RELEASE, assessments: {
+      "susde-ethena": { grade: "C-", score: 53, bucket: "neutral" },
+      "usde-ethena": { grade: "C", score: 58, bucket: "neutral" },
+    } } as const;
+    expect(renderStablecoinDetail("susde-ethena", undefined, release))
+      .toMatch(/Safety Score C- \(53\/100\)[\s\S]*ties sUSDe's rating limit to USDe/);
   });
 
   it.each(["usdt-tether", "usdc-circle"] as const)("puts Quick answers and reviewed Sources before Contracts for %s", (id) => {
@@ -155,8 +190,9 @@ describe("stablecoin markdown", () => {
       vi.setSystemTime(new Date(`${REDEMPTION_BACKSTOP_CONFIGS[id].reviewedAt}T12:00:00Z`));
       const tracked = TRACKED_META_BY_ID.get(id)!;
       const md = renderStablecoinDetail(id, {});
-      expect(md.indexOf("## Quick answers")).toBeLessThan(md.indexOf("## Sources"));
-      expect(md.indexOf("## Sources")).toBeLessThan(md.indexOf("## Contracts"));
+      const sourcesStart = md.indexOf("\n## Sources\n");
+      expect(md.indexOf("## Quick answers")).toBeLessThan(sourcesStart);
+      expect(sourcesStart).toBeLessThan(md.indexOf("## Contracts"));
 
       expectContractParity(tracked);
 
@@ -325,6 +361,39 @@ describe("stablecoin markdown", () => {
     });
     expect(md).toContain("Holders use redemption at par.");
     expect(md).not.toContain("{{");
+  });
+
+  it("emits one canonical licensed twin per family route", () => {
+    const routes = [...iterateExportedFamilyRoutes()];
+    expect(new Set(routes.map((r) => r.path)).size).toBe(routes.length);
+    for (const { path, body } of routes) {
+      expect(isExportedMarkdownFamilyRoute(path)).toBe(true);
+      expect(body).toMatch(`canonical: "https://pharos.watch${path}"\ndescription: "`);
+    }
+    expect(renderLlmsTxt()).toContain(MARKDOWN_ROUTE_PREFIXES.join("`, `"));
+  });
+
+  it("keeps tokenized funds apart and marks noindex chain twins", () => {
+    const md = new Map([...iterateExportedFamilyRoutes()].map((r) => [r.path, r.body]));
+    const funds = (path: string, h: string) => [...markdownSection(md.get(path)!, h).matchAll(/stablecoin\/([^/]+)/g)].filter(([, id]) => isTokenizedFundId(id));
+    for (const id of Object.keys(CHAIN_META)) {
+      const path = `/chains/${id}/`;
+      if (md.has(path)) expect([funds(path, "## Tracked stablecoins"), md.get(path)!.includes("robots:")]).toEqual([[], !isChainProfileIndexable(id)]);
+    }
+    expect(funds("/learn/mechanisms/tbill/", "## Representative stablecoins")).toEqual([]);
+    expect(md.get("/compliance/mica/")).toMatch(/and \d+ tokenized funds \(not stablecoins\) are out/);
+  });
+
+  it("exports dossier and noindex withdrawn twins", () => {
+    const { path, body } = [...iterateExportedFamilyRoutes()].find((r) => /^\/learn\/scenarios\/.+\//.test(r.path))!;
+    expect(body).toMatch(/^---\ntitle: "How Could .+ Break\?[^]+## Sources[^]+#how-it-breaks/);
+    expect(body).toContain(`${path.split("/")[3]}/#how-it-breaks`);
+    expect([body.includes("robots:"), renderWithdrawnFailureScenarioMarkdown(coin({ id: "x" })).includes('robots: "noindex, follow"')]).toEqual([false, true]);
+    // Defender and exposure rows keep the HTML evidence qualifier.
+    const rows = [...iterateExportedFamilyRoutes()].filter((r) => r.path.startsWith("/learn/scenarios/"))
+      .flatMap((r) => ["## Who could stop it?", "## Who holds the loss?"].flatMap((h) => markdownSection(r.body, h).split("\n").filter((l) => l.startsWith("- "))));
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter((l) => !/\bevidence: (?:Verified onchain|Documented|Inferred|Unverified)\): /.test(l))).toEqual([]);
   });
 
   it("iterates unique routes with matching profiles for a small registry", () => {

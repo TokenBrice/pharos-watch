@@ -16,6 +16,9 @@
   "commodityOunces": 1,
   "detailProvider": "commodity",
   "geckoId": "pax-gold",
+  "identifiers": {
+    "wikidata": "Q140255061"
+  },
   "protocolSlug": "paxos-gold",
   "proofOfReserves": {
     "type": "independent-audit",

@@ -133,7 +133,9 @@ function ControlMeta({ label, value }: { label: string; value: string | null }) 
  * their own label.
  */
 function MintScoreLabel({ score }: { score: MintAuthorityDetailScoreViewModel }) {
-  if (!score.publicationAvailable) return score.compactLabel;
+  if (!score.publicationAvailable) {
+    return <span data-nosnippet={score.publicationPending || undefined}>{score.compactLabel}</span>;
+  }
   if (score.score != null) {
     return (
       <>
@@ -348,7 +350,7 @@ function MintAuthorityScoreBreakdown({ score }: { score: MintAuthorityDetailScor
         </div>
         <div className="rounded-lg border border-border/60 px-3 py-2">
           <span className="font-medium text-foreground">Component score</span>{" "}
-          <span className="pharos-numeric">{score.scoreLabel}</span>
+          <span data-nosnippet={score.publicationPending || undefined} className="pharos-numeric">{score.scoreLabel}</span>
         </div>
         {score.caps.length > 0 ? (
           <div className="rounded-lg border border-border/60 px-3 py-2 sm:col-span-2">
@@ -362,7 +364,7 @@ function MintAuthorityScoreBreakdown({ score }: { score: MintAuthorityDetailScor
             </ul>
           </div>
         ) : null}
-        <p className="sm:col-span-2">{score.detail}</p>
+        <p className="sm:col-span-2"><span data-nosnippet={score.publicationPending || undefined}>{score.detail}</span></p>
       </div>
     </ModuleDisclosure>
   );

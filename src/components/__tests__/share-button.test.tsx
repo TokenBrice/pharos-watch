@@ -5,6 +5,7 @@ import { act } from "react";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShareButton } from "@/components/share-button";
+import { CiteThisPage } from "@/components/cite-this-page";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { trackEvent } from "@/lib/analytics";
 import { getSiteSessionGate } from "@/lib/site-session-gate";
@@ -365,18 +366,20 @@ describe("ShareButton", () => {
     expect(screen.getByRole("alert").textContent).toContain("Could not create a dated scorecard");
   });
 
-  it("copies live Safety Score badge Markdown on rated stablecoin dossiers and handles clipboard failure", async () => {
-    const expected = "[![Pharos Safety Score](https://api.pharos.watch/api/badge/usdc-circle.svg)](https://pharos.watch/stablecoin/usdc-circle/)";
+  it.each([
+    ["Markdown", "[![USDC Safety Score on Pharos](https://api.pharos.watch/api/badge/usdc-circle.svg)](https://pharos.watch/stablecoin/usdc-circle/)"],
+    ["HTML", '<a href="https://pharos.watch/stablecoin/usdc-circle/"><img src="https://api.pharos.watch/api/badge/usdc-circle.svg" alt="USDC Safety Score on Pharos" /></a>'],
+  ])("copies live Safety Score badge %s and handles clipboard failure", async (format, expected) => {
     const writeText = mockCopy();
     render(<ShareButton stablecoinId="usdc-circle" />);
-    await select("Copy live badge (Markdown)");
+    await select(`Copy live badge (${format})`);
     expect(writeText).toHaveBeenCalledWith(expected);
     expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "copy_badge", outcome: "success", surface: "stablecoin" });
 
     writeText.mockRejectedValueOnce(new Error("blocked"));
-    await select("Copy live badge (Markdown)");
+    await select(`Copy live badge (${format})`);
     expect(screen.getByRole("textbox", { name: "Share link" })).toHaveProperty("value", expected);
-    expect(screen.getByRole("alert").textContent).toContain("Copy the badge Markdown manually");
+    expect(screen.getByRole("alert").textContent).toContain(`Copy the badge ${format} manually`);
     expect(trackEvent).toHaveBeenCalledWith("social_share", { action: "copy_badge", outcome: "error", surface: "stablecoin" });
   });
 
@@ -387,6 +390,27 @@ describe("ShareButton", () => {
   ])("omits the live badge copy item for $label", ({ props }) => {
     render(<ShareButton {...props} />);
     expect(screen.queryByRole("button", { name: "Copy live badge (Markdown)" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Copy live badge (HTML)" })).toBeNull();
   });
 
+});
+
+it("renders a collapsed citation and copies all three visible formats", async () => {
+  const writeText = mockCopy();
+  const urn = "urn:pharos:page:compare-usdc-vs-usdt";
+  const { container } = render(<CiteThisPage title="USDC & USDT" path="/compare/usdc-vs-usdt/"
+    date="2026-11-07" dateLabel="Safety Score edition" methodologyVersion="v10.43" urn={urn} />);
+  const details = container.querySelector("details")!;
+  expect(details.open).toBe(false);
+  fireEvent.click(screen.getByText("Cite this page"));
+  await select("Copy plain text");
+  await select("Copy BibTeX");
+  await select("Copy URN");
+  expect(writeText.mock.calls.flat()).toEqual([
+    'Pharos Watch. "USDC & USDT". Safety Score edition 2026-11-07. Safety Score methodology v10.43. ' + urn + ". https://pharos.watch/compare/usdc-vs-usdt/",
+    details.querySelector("pre")?.textContent,
+    urn,
+  ]);
+  expect(details.querySelector("pre")?.textContent).toContain("title = {{USDC \\& USDT}},");
+  vi.unstubAllGlobals();
 });

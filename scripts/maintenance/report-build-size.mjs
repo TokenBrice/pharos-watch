@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { execFileSync } from "node:child_process";
 
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
+import { parseAttributes } from "../lib/seo-html-parse.mjs";
 import {
   countDocumentsReferencingChunks,
   projectStaticRouteCapacity,
@@ -52,7 +53,12 @@ const DEFAULT_BUDGETS = {
   // (#2406): PR-2 adds 10 active listings (+10 lazy coins.client.detail chunks,
   // 15,474,598 B across 847 chunks on 31dab80b0, +74.6 KB over 15.4M) with
   // no per-route eager JS gzip ceiling changes. Sized with headroom for PR-3/4.
-  totalJsBytes: 15_800_000,
+  // Re-baselined 2026-12-03 from 15,800,000 B after Checkpoints 3–6 added new
+  // static route families (/compliance/{mica,genius-act}/, /learn/scenarios/[coinId]/,
+  // /freezewatch/[coin]/, /stablecoins/freeze-free/) and CiteThisPage: the
+  // export measured 15,817,700 B across 874 chunks (+17.3 KiB) with zero
+  // per-route eager JS regressions. Rounded up with ~1.1% headroom.
+  totalJsBytes: 16_000_000,
   // Keep generated client-registry growth reviewable.
   largestJsBytes: 1_560_000,
   totalCssBytes: 650_000,
@@ -76,9 +82,21 @@ const DEFAULT_BUDGETS = {
   // (#2247): USDe measured 855 KiB (~875,408 B, +408 B) in the PR build; ~2% headroom.
   representativeDetailHtmlBytes: 895_000,
   representativeDetailPageTxtBytes: 145_000,
-  // Sum gzip sizes of all script chunks referenced by a detail page's HTML.
-  // Keep narrow headroom so shared first-load chunk growth stays reviewable.
-  representativeDetailEagerJsGzipBytes: 905_000,
+  // The heaviest live profiles (failure scenarios, long contract rosters and
+  // mechanism dossiers) sit above the representative sample, so they carry
+  // their own ceilings. Set 2026-12-03 from the gate-scoped PR export at about
+  // +2% (rounded up to 1,000 B): HTML max crvUSD 905,213 B, page TXT max BUCK
+  // 236,832 B. Ratchet down as the A7 payload work lands.
+  // Page TXT re-measured 2026-12-03 after the CP-5 SEO export: BUCK
+  // __PAGE__.txt 241,058 B left 0.4% under 242,000 B, so it moves to 248,000 B
+  // (~2.8% headroom) so routine FAQ and data refreshes do not false-fail CI.
+  heavyDetailHtmlBytes: 924_000,
+  heavyDetailPageTxtBytes: 248_000,
+  // Counting SSR preloads adds 15,205 B to the 2026-12-03 detail measurement
+  // (916,764 B total). Preserve the previous narrow headroom, rounded to 1 KB.
+  representativeDetailEagerJsGzipBytes: 921_000,
+  // Delisted first load measured 901,559 B gzip on the same export (~2% headroom).
+  jpyscSbiStartaleEagerJsGzipBytes: 920_000,
   // Initial homepage ceilings are deliberately conservative; ratchet after the
   // first production-profile measurement rather than assuming lab transfer bytes.
   homeHtmlBytes: 400_000,
@@ -104,6 +122,21 @@ const DEFAULT_BUDGETS = {
   cemeteryHtmlBytes: 1_742_000,
   cemeteryHtmlGzipBytes: 319_000,
   cemeteryFlightBytes: 409_000,
+  // Large non-detail pages outside every other gate, sized the same way from
+  // the 2026-12-03 export: /docs/yield-intelligence/ 974,659 B (inlined
+  // critical CSS included). /upcoming/ fell from 905,639 B to 734,866 B once
+  // its client rows stopped carrying milestone bodies and full summaries, and
+  // is held ~6% above that.
+  upcomingHtmlBytes: 780_000,
+  yieldIntelligenceDocsHtmlBytes: 995_000,
+  // /compliance/ is a lean hub whose workbench mounts client-side: 296,634 B
+  // on the 2026-12-03 export (894,379 B before), held under 300 KB.
+  complianceHtmlBytes: 300_000,
+  // Static regime hubs, held under 350 KB: /compliance/mica/ 341,631 B and
+  // /compliance/genius-act/ 274,542 B on the 2026-12-03 export. Large neutral
+  // groups stay counts, not lists, to fit.
+  complianceMicaHtmlBytes: 350_000,
+  complianceGeniusActHtmlBytes: 350_000,
 };
 
 const BUDGET_ENV = {
@@ -117,7 +150,10 @@ const BUDGET_ENV = {
   largestTxtBytes: "PHAROS_SIZE_BUDGET_LARGEST_TXT_BYTES",
   representativeDetailHtmlBytes: "PHAROS_SIZE_BUDGET_DETAIL_HTML_BYTES",
   representativeDetailPageTxtBytes: "PHAROS_SIZE_BUDGET_DETAIL_PAGE_TXT_BYTES",
+  heavyDetailHtmlBytes: "PHAROS_SIZE_BUDGET_HEAVY_DETAIL_HTML_BYTES",
+  heavyDetailPageTxtBytes: "PHAROS_SIZE_BUDGET_HEAVY_DETAIL_PAGE_TXT_BYTES",
   representativeDetailEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_DETAIL_EAGER_JS_GZIP_BYTES",
+  jpyscSbiStartaleEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_JPYSC_SBI_STARTALE_EAGER_JS_GZIP_BYTES",
   homeHtmlBytes: "PHAROS_SIZE_BUDGET_HOME_HTML_BYTES",
   homeEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_HOME_EAGER_JS_GZIP_BYTES",
   depegEagerJsGzipBytes: "PHAROS_SIZE_BUDGET_DEPEG_EAGER_JS_GZIP_BYTES",
@@ -129,6 +165,11 @@ const BUDGET_ENV = {
   cemeteryHtmlBytes: "PHAROS_SIZE_BUDGET_CEMETERY_HTML_BYTES",
   cemeteryHtmlGzipBytes: "PHAROS_SIZE_BUDGET_CEMETERY_HTML_GZIP_BYTES",
   cemeteryFlightBytes: "PHAROS_SIZE_BUDGET_CEMETERY_FLIGHT_BYTES",
+  upcomingHtmlBytes: "PHAROS_SIZE_BUDGET_UPCOMING_HTML_BYTES",
+  yieldIntelligenceDocsHtmlBytes: "PHAROS_SIZE_BUDGET_YIELD_INTELLIGENCE_DOCS_HTML_BYTES",
+  complianceHtmlBytes: "PHAROS_SIZE_BUDGET_COMPLIANCE_HTML_BYTES",
+  complianceMicaHtmlBytes: "PHAROS_SIZE_BUDGET_COMPLIANCE_MICA_HTML_BYTES",
+  complianceGeniusActHtmlBytes: "PHAROS_SIZE_BUDGET_COMPLIANCE_GENIUS_ACT_HTML_BYTES",
 };
 
 const REPRESENTATIVE_DETAIL_ROUTES = [
@@ -138,6 +179,24 @@ const REPRESENTATIVE_DETAIL_ROUTES = [
   "stablecoin/usde-ethena",
   "stablecoin/eurc-circle",
 ];
+// Named because the representative sample no longer contains the heaviest
+// profiles; PR builds inline critical CSS only on gated routes, so an ungated
+// heavy page would be measured un-inlined (or not at all).
+const HEAVY_DETAIL_ROUTES = [
+  "stablecoin/crvusd-curve",
+  "stablecoin/mai-qidao",
+  "stablecoin/buck-bucket-protocol",
+  "stablecoin/gho-aave",
+  "stablecoin/pyusd-paypal",
+];
+const GATED_DETAIL_ROUTES = [...REPRESENTATIVE_DETAIL_ROUTES, ...HEAVY_DETAIL_ROUTES];
+const HEAVY_ROUTE_HTML_BUDGETS = {
+  upcoming: "upcomingHtmlBytes",
+  "docs/yield-intelligence": "yieldIntelligenceDocsHtmlBytes",
+  compliance: "complianceHtmlBytes",
+  "compliance/mica": "complianceMicaHtmlBytes",
+  "compliance/genius-act": "complianceGeniusActHtmlBytes",
+};
 
 const CEMETERY_ROUTE = "cemetery";
 const ROUTE_EAGER_JS_BUDGETS = {
@@ -147,22 +206,25 @@ const ROUTE_EAGER_JS_BUDGETS = {
   status: "statusEagerJsGzipBytes",
   screener: "screenerEagerJsGzipBytes",
   portfolio: "portfolioEagerJsGzipBytes",
+  "stablecoin/jpysc-sbi-startale": "jpyscSbiStartaleEagerJsGzipBytes",
 };
 const API_REFERENCE_ROUTE = "api/reference";
 
 /**
  * HTML files whose bytes the blocking artifact gates measure: home, the
- * representative detail pages, every per-route eager-JS budget entry, the
- * cemetery payloads and the API reference. The PR critical-CSS lane narrows to
- * this same set plus the three largest exported pages, so a scoped run still
- * feeds every byte ceiling it can affect and `largestHtmlBytes` always measures
- * an inlined page.
+ * representative and heavy detail pages, every per-route eager-JS and heavy
+ * HTML budget entry, the cemetery payloads and the API reference. The PR
+ * critical-CSS lane narrows to this same set plus the three largest exported
+ * pages, so a scoped run still feeds every byte ceiling it can affect and
+ * `largestHtmlBytes` always measures an inlined page.
  */
 export function gatedHtmlRoutes() {
   return [
     "index.html",
-    ...REPRESENTATIVE_DETAIL_ROUTES.map((route) => `${route}/index.html`),
-    ...Object.keys(ROUTE_EAGER_JS_BUDGETS).map((route) => `${route}/index.html`),
+    ...GATED_DETAIL_ROUTES.map((route) => `${route}/index.html`),
+    ...[...Object.keys(ROUTE_EAGER_JS_BUDGETS), ...Object.keys(HEAVY_ROUTE_HTML_BUDGETS)].map(
+      (route) => `${route}/index.html`,
+    ),
     `${CEMETERY_ROUTE}/index.html`,
     `${API_REFERENCE_ROUTE}/index.html`,
   ].sort();
@@ -427,13 +489,17 @@ export function runReportBuildSize({
     }
   }
 
-  const representativeDetails = REPRESENTATIVE_DETAIL_ROUTES.flatMap((route) => {
-    const htmlPath = path.join(outDir, route, "index.html");
+  const heavyDetailRoutes = new Set(HEAVY_DETAIL_ROUTES);
+  const missingDetailPageTxt = [];
+  const representativeDetails = GATED_DETAIL_ROUTES.flatMap((route) => {
+    const routeDir = path.join(outDir, route);
+    const htmlPath = path.join(routeDir, "index.html");
     const pageTxtFiles = collectFiles(
       root,
-      path.join(outDir, route),
-      (file) => file.includes("__PAGE__") && file.endsWith(".txt"),
+      routeDir,
+      (file) => path.dirname(file) === routeDir && /(?:^|\.)__PAGE__\.txt$/.test(path.basename(file)),
     );
+    if (pageTxtFiles.length === 0) missingDetailPageTxt.push(route);
     return [
       ...(existsSync(htmlPath)
         ? [{ kind: "html", route, rel: path.relative(root, htmlPath), size: statSync(htmlPath).size }]
@@ -444,9 +510,8 @@ export function runReportBuildSize({
 
   printTop("Representative stablecoin detail payloads", representativeDetails, 20);
 
-  // Eager first-load JS per representative detail route: every script chunk the
-  // page HTML references, gzip-summed. Catches per-route payload regressions the
-  // whole-build totals can't see (one oversized shared chunk costs ×403 pages).
+  // Eager first-load JS includes script preloads emitted by Next's dynamic
+  // imports during SSR. Count each chunk once per route.
   const gzipSizeCache = new Map();
   function gzipSizeOf(filePath) {
     if (!gzipSizeCache.has(filePath)) {
@@ -460,7 +525,16 @@ export function runReportBuildSize({
       const htmlPath = path.join(outDir, route, "index.html");
       if (!existsSync(htmlPath)) return [];
       const html = readFileSync(htmlPath, "utf8");
-      const scriptSrcs = new Set([...html.matchAll(/<script[^>]+src="(\/_next\/[^"]+\.js)"/g)].map((match) => match[1]));
+      const scriptSrcs = new Set();
+      for (const [tag, name] of html.matchAll(/<(script|link)\b[^>]*>/gi)) {
+        const attrs = parseAttributes(tag);
+        const rel = attrs.get("rel")?.toLowerCase();
+        const src = name.toLowerCase() === "script" ? attrs.get("src")
+          : rel === "modulepreload" || (rel === "preload" && attrs.get("as")?.toLowerCase() === "script")
+            ? attrs.get("href") : undefined;
+        const pathname = src?.split(/[?#]/, 1)[0];
+        if (pathname?.startsWith("/_next/") && pathname.endsWith(".js")) scriptSrcs.add(pathname);
+      }
       let eagerGzipBytes = 0;
       let scriptCount = 0;
       for (const src of scriptSrcs) {
@@ -472,7 +546,7 @@ export function runReportBuildSize({
       return [{ route, scriptCount, size: eagerGzipBytes, rel: `${route || "/"} (${scriptCount} scripts, gzip)` }];
     });
   }
-  const representativeDetailEagerJs = eagerJsForRoutes(REPRESENTATIVE_DETAIL_ROUTES);
+  const representativeDetailEagerJs = eagerJsForRoutes(GATED_DETAIL_ROUTES);
   const homeEagerJs = eagerJsForRoutes([""]);
   const routeEagerJs = eagerJsForRoutes(Object.keys(ROUTE_EAGER_JS_BUDGETS));
   const homeHtmlPath = path.join(outDir, "index.html");
@@ -493,10 +567,10 @@ export function runReportBuildSize({
       .map((src) => `/${route}/ must not reference homepage/chart script: ${src}`);
   });
   printTop("Homepage payloads", homePayloads, 10);
-  printTop("Route eager JS (gzip sum of referenced scripts)", routeEagerJs, 10);
+  printTop("Route eager JS (gzip sum of scripts and script preloads)", routeEagerJs, 10);
   for (const leak of proseScriptLeaks) console.log(`FAIL route invariant: ${leak}`);
 
-  printTop("Representative detail eager JS (gzip sum of referenced scripts)", representativeDetailEagerJs, 10);
+  printTop("Representative detail eager JS (gzip sum of scripts and script preloads)", representativeDetailEagerJs, 10);
 
   const cemeteryHtmlPath = path.join(outDir, CEMETERY_ROUTE, "index.html");
   const cemeteryFlightPath = path.join(outDir, CEMETERY_ROUTE, "index.txt");
@@ -514,14 +588,30 @@ export function runReportBuildSize({
 
   printTop("Cemetery route payloads", cemeteryPayloads, 10);
 
+  const heavyRoutePayloads = Object.entries(HEAVY_ROUTE_HTML_BUDGETS).flatMap(([route, budgetKey]) => {
+    const htmlPath = path.join(outDir, route, "index.html");
+    return existsSync(htmlPath)
+      ? [{ route, budgetKey, rel: path.relative(root, htmlPath), size: statSync(htmlPath).size }]
+      : [];
+  });
+  printTop("Heavy route HTML", heavyRoutePayloads, 10);
+
   if (check) {
     const failures = [];
     failures.push(...proseScriptLeaks);
     if (!existsSync(homeHtmlPath)) failures.push("homepage HTML is missing: out/index.html");
-    for (const route of Object.keys(ROUTE_EAGER_JS_BUDGETS)) {
+    const budgetedRoutes = [
+      ...Object.keys(ROUTE_EAGER_JS_BUDGETS),
+      ...Object.keys(HEAVY_ROUTE_HTML_BUDGETS),
+      ...GATED_DETAIL_ROUTES,
+    ];
+    for (const route of budgetedRoutes) {
       if (!existsSync(path.join(outDir, route, "index.html"))) {
         failures.push(`/${route}/ expected budgeted HTML is missing: out/${route}/index.html`);
       }
+    }
+    for (const route of missingDetailPageTxt) {
+      failures.push(`/${route}/ expected __PAGE__.txt payload is missing: out/${route}/`);
     }
     console.log("\nDeploy gate (blocking)");
     checkCountBudget("total out files", allOutFiles.length, budgets.totalOutFiles, failures);
@@ -574,7 +664,9 @@ export function runReportBuildSize({
         referenceDelta(
           `${detail.route} ${detail.kind}`,
           detail.size,
-          detail.kind === "html" ? budgets.representativeDetailHtmlBytes : budgets.representativeDetailPageTxtBytes,
+          heavyDetailRoutes.has(detail.route)
+            ? detail.kind === "html" ? budgets.heavyDetailHtmlBytes : budgets.heavyDetailPageTxtBytes
+            : detail.kind === "html" ? budgets.representativeDetailHtmlBytes : budgets.representativeDetailPageTxtBytes,
           { responsible: detail.rel },
         ),
       ),
@@ -598,6 +690,9 @@ export function runReportBuildSize({
         referenceDelta(`${CEMETERY_ROUTE} ${payload.label}`, payload.size, budgets[payload.budgetKey], {
           responsible: payload.rel,
         }),
+      ),
+      ...heavyRoutePayloads.map((payload) =>
+        referenceDelta(`${payload.route} html`, payload.size, budgets[payload.budgetKey], { responsible: payload.rel }),
       ),
     ];
 

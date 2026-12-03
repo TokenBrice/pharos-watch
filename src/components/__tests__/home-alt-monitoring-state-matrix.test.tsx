@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { HomeOverviewPreviewContext } from "@/components/homepage/home-overview-static-table";
 import { HomeAltRankingsSection } from "@/components/homepage/home-alt-rankings-section";
 import { ActiveDepegsCard } from "@/components/home-alt-mini-cards/active-depegs-card";
 import { MintBurnCard } from "@/components/home-alt-mini-cards/mint-burn-card";
@@ -151,6 +152,21 @@ describe("HomeAltRankingsSection loading and quick filters", () => {
     setupRankings("loading", "ready");
     const view = render(<HomeAltRankingsSection titleId="rankings-title" />);
     expect(view.container.textContent).not.toMatch(/Showing 0/);
+  });
+
+  it("keeps dated rows until live rankings arrive", () => {
+    const preview = { supplyAsOfISO: "2026-11-07", safetyPublishedAtSec: null, rankedCount: 1,
+      rows: [{ id: "usdc-circle", name: "USD Coin", symbol: "USDC", supplyUsd: 0, grade: null, provisional: false }] };
+    const node = () => <HomeOverviewPreviewContext.Provider value={preview}><HomeAltRankingsSection titleId="rankings" /></HomeOverviewPreviewContext.Provider>;
+    setupRankings("loading");
+    const view = render(node());
+    expect(screen.getByTestId("homepage-overview-static")).toBeTruthy();
+    setupRankings("unavailable");
+    view.rerender(node());
+    expect(screen.getByTestId("homepage-overview-static").textContent).toContain("2026-11-07");
+    setupRankings("ready");
+    view.rerender(node());
+    expect(screen.queryByTestId("homepage-overview-static")).toBeNull();
   });
 
   it("applies and clears the peg and Starred quick filters", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { DonorKeyQualifyingCoin } from "@/lib/donor-key-qualifying-coins";
 import {
@@ -105,6 +105,8 @@ describe("Published tier quotas", () => {
     render(<ApiPreviewTabs examples={{ asOfDate: "d", riskGateResponse: '"A+"', complianceResponse: "", badge: null }} />);
     expect(screen.getByRole("tab", { name: "Risk-Gate", selected: true })).toBeTruthy();
     expect(document.body.textContent).toContain('"A+"');
+    fireEvent.click(screen.getByRole("tab", { name: "MCP" }));
+    expect(document.querySelector("pre")?.textContent).toMatch(/^curl -X POST(?!.*X-API-Key).*get_safety_grades/s);
   });
 
   it("counts active non-fund stablecoins and their contracts and chains for API landing coverage", () => {

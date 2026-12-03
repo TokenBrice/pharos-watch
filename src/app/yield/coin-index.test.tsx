@@ -12,9 +12,10 @@ describe("YieldCoinIndex", () => {
     const links = screen.getAllByRole("link");
     expect(links.length).toBeGreaterThan(0);
     for (const link of links) {
-      const href = link.getAttribute("href") ?? "";
-      expect(href).toMatch(/^\/stablecoin\/[^/]+\/yield\/?$/);
-      const id = href.replace(/^\/stablecoin\/([^/]+)\/yield\/?$/, "$1");
+      const href = new URL(link.getAttribute("href")!, window.location.origin);
+      expect(href.pathname).toMatch(/^\/yield\/coin\/?$/);
+      const id = href.searchParams.get("id")!;
+      expect(id).toBeTruthy();
       expect(CLIENT_ACTIVE_TOKENIZED_FUND_IDS.has(id)).toBe(false);
     }
   });

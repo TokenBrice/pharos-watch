@@ -589,7 +589,8 @@ function assertPreviousReaderSource() {
   // X Layer CCIP archive route (#2325): chain-identity.ts adds the `xlayer` Alchemy RPC name only (no public card/breakdown/trace schema changed; substituting origin/main restores d7886218…).
   // v10.58 adds optional conversion and payout facts. The frozen reader rejects the new public fields.
   // The DEX observation adds an optional reserve-model identity; existing observations parse identically.
-  if (hash.digest("hex") !== "8baaf5f8884b9813c3319248cc48e55b03759b647d8a228d13c80f2604f6f035") throw new Error("Pre-dust reader source/refinement inputs changed");
+  // identifiers.wikidata is additive in stablecoin-meta-primitives.ts; no public schema changed (origin/main restores 8baaf5f8…).
+  if (hash.digest("hex") !== "eb6e3a93d01f9b4eb89741de9f61016f07a5c78070011434055536a149c7a127") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {

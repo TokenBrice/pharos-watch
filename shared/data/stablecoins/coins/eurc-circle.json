@@ -16,6 +16,9 @@
   "llamaId": "50",
   "detailProvider": "defillama",
   "geckoId": "euro-coin",
+  "identifiers": {
+    "wikidata": "Q112650622"
+  },
   "proofOfReserves": {
     "type": "independent-audit",
     "url": "https://www.circle.com/transparency",

@@ -209,6 +209,15 @@ const QUEUE_TABLES = [
   { match: "price_cache", rows: [], first: null, allowUnused: true },
 ];
 
+function replayQueueDb(rows: Record<string, unknown>[], checkZeroRows = false) {
+  return mockD1([
+    { match: "blacklist-tron-replay-candidates", rows },
+    ...QUEUE_TABLES,
+    ...(checkZeroRows ? [{ match: "amount_native = ?", rows: [] }] : []),
+  ]);
+}
+
+
 beforeEach(() => {
   vi.mocked(fetchTronTransactionInfo).mockReset();
   vi.mocked(fetchTronHeadBlock).mockReset();
@@ -619,10 +628,7 @@ describe("backfillTronBlacklistAmounts", () => {
       { timestampMs: FREEZE_MS - 120_000, value: 3_000_000n, direction: "in" },
       { timestampMs: FREEZE_MS - 90_000, value: 3_000_000n, direction: "out" },
     ], { ledgerWatermarkMs: FREEZE_MS - 60_000, consumeLedgerPages: 2 });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-    ]);
+    const db = replayQueueDb([row as unknown as Record<string, unknown>]);
     const result = await backfillTronBlacklistAmounts(db, {
       trongridApiKey: "tron-key", limiter: createRateLimiter(1000), runBudget: makeRunBudget(),
     });
@@ -708,10 +714,7 @@ describe("backfillTronBlacklistAmounts", () => {
     await stubEvidence([{ timestampMs: FREEZE_MS - 60_000, value: BigInt(4_500_000), direction: "in" }], {
       settleFlows: [{ timestampMs: ANCHOR_MS + 1_000, value: BigInt(5), direction: "in" }],
     });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-    ]);
+    const db = replayQueueDb([row as unknown as Record<string, unknown>]);
 
     const result = await backfill(db);
 
@@ -724,10 +727,7 @@ describe("backfillTronBlacklistAmounts", () => {
     const row = await makeRow();
     await stubEvidence(IN_THEN_OUT_3M);
     vi.mocked(fetchTronDestroyWindowClear).mockResolvedValue(destroyResult("state_raced"));
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-    ]);
+    const db = replayQueueDb([row as unknown as Record<string, unknown>]);
 
     const result = await backfill(db);
 
@@ -748,11 +748,7 @@ describe("backfillTronBlacklistAmounts", () => {
       ctx.pagesFetched.count += 1;
       return destroyResult("clear", 1);
     });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: rows as unknown as Array<Record<string, unknown>> },
-      ...QUEUE_TABLES,
-      { match: "amount_native = ?", rows: [] },
-    ]);
+    const db = replayQueueDb(rows as unknown as Array<Record<string, unknown>>, true);
 
     const result = await backfill(db);
 
@@ -771,11 +767,7 @@ describe("backfillTronBlacklistAmounts", () => {
       captureMaxPages,
       consumeLedgerPages: 100,
     });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: rows as unknown as Array<Record<string, unknown>> },
-      ...QUEUE_TABLES,
-      { match: "amount_native = ?", rows: [] },
-    ]);
+    const db = replayQueueDb(rows as unknown as Array<Record<string, unknown>>, true);
 
     await backfill(db);
 
@@ -805,11 +797,7 @@ describe("backfillTronBlacklistAmounts", () => {
         return maxPages >= 25;
       },
     });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: rows as unknown as Array<Record<string, unknown>> },
-      ...QUEUE_TABLES,
-      { match: "amount_native = ?", rows: [] },
-    ]);
+    const db = replayQueueDb(rows as unknown as Array<Record<string, unknown>>, true);
 
     const result = await backfillTronBlacklistAmounts(db, {
       trongridApiKey: "tron-key",
@@ -840,10 +828,7 @@ describe("backfillTronBlacklistAmounts", () => {
       // admitted at the scan's 15-minute margin has less runway at replay time.
       anchorTimestampMs: FREEZE_MS + 10 * 60_000,
     });
-    const db = mockD1([
-      { match: "blacklist-tron-replay-candidates", rows: [row as unknown as Record<string, unknown>] },
-      ...QUEUE_TABLES,
-    ]);
+    const db = replayQueueDb([row as unknown as Record<string, unknown>]);
 
     const result = await backfill(db);
 

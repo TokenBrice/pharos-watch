@@ -5,6 +5,7 @@ import { ArrowRight, Bell, ChevronDown, Code2, Rss } from "lucide-react";
 import {
   BACKING_LABELS,
   GOVERNANCE_LABELS,
+  STABLECOIN_STATUS_LABELS,
   getProfilePegLabel,
   getProofOfReservesStyle,
 } from "@shared/lib/classification";
@@ -15,6 +16,13 @@ import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { getReserves } from "@shared/lib/reserve-templates";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { formatProseList, formatUtcDayLabel } from "@shared/lib/format";
+import {
+  GENIUS_APPLICABILITY_LABELS,
+  GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS,
+  GENIUS_DASP_OFFER_SALE_STATUS_LABELS,
+  GENIUS_ENFORCEMENT_STATUS_LABELS,
+} from "@shared/lib/genius";
+import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import {
   resolveDefaultHolderEligibility,
   resolveReviewedRedemptionSettlement,
@@ -37,14 +45,16 @@ import {
 } from "@shared/lib/ai-summary-claims";
 import { buildAiDisclosureLine, formatAiSummaryDate } from "@/components/ai-summary/ai-disclosure";
 import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
+import { formatCoinDisplayLabel, getPublicListingStatusReason } from "@shared/lib/metadata-copy";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "@/lib/stablecoin-detail-blacklistability-client";
 import { isBlacklistTrackedStablecoinId } from "@shared/lib/blacklist-contract-specs";
 import { isReserveDriftAlertEligible } from "@/lib/stablecoin-detail-client-coin";
 import { buildStaticCompareHref } from "@/lib/compare-links";
 import { buildContractDeploymentParts } from "@/lib/contract-deployment-summary";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
+import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "@/lib/pre-launch";
 import type { FaqItem } from "@/lib/faq";
-import { normalizeWhitespace } from "@/lib/page-metadata";
+import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
@@ -61,6 +71,7 @@ import { getVariantAccessibleLabel, getVariantDisplay } from "@shared/lib/varian
 import { ListingStateBanner, type ActivePeerOfframp } from "@/components/stablecoin-detail/listing-state-banner";
 import {
   getDisplayedVariantSiblings,
+  getSameTickerStablecoins,
   SameTickerStablecoins,
 } from "@/components/stablecoin-detail/same-ticker-stablecoins";
 
@@ -154,6 +165,41 @@ function ContractSummary({ coin }: { coin: StablecoinMeta }) {
   );
 }
 
+/**
+ * The launch timeline a freshly promoted coin keeps from its pre-launch
+ * dossier, oldest first, through its post-launch retention window. Rendered
+ * only inside that window; sources link where the record carries one, and each
+ * milestone keeps its reviewed description so caveats travel with the title.
+ */
+function PostLaunchTimeline({ milestones }: { milestones: NonNullable<StablecoinMeta["milestones"]> }) {
+  const ordered = [...milestones].sort((left, right) => dateScore(left.date) - dateScore(right.date));
+  return (
+    <div className="pharos-inset px-3 py-3">
+      <p className="pharos-label">Launch timeline</p>
+      <ol className="mt-2 space-y-1.5 text-sm leading-relaxed text-foreground">
+        {ordered.map((milestone) => (
+          <li key={`${milestone.date}-${milestone.title}`}>
+            <time dateTime={milestone.date} className="pharos-numeric text-xs text-muted-foreground">
+              {formatFuzzyDate(milestone.date)}
+            </time>
+            <span aria-hidden="true" className="text-muted-foreground"> · </span>
+            {milestone.sourceUrl ? (
+              <a href={milestone.sourceUrl} rel="noopener noreferrer" className={INLINE_LINK_CLASS}>
+                {milestone.title}
+              </a>
+            ) : (
+              milestone.title
+            )}
+            {milestone.description ? (
+              <span className="block text-xs text-muted-foreground">{milestone.description}</span>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 function VariantRelationshipSummary({ coin }: { coin: StablecoinMeta }) {
   if (!coin.variantOf || !coin.variantKind) return null;
 
@@ -168,13 +214,13 @@ function VariantRelationshipSummary({ coin }: { coin: StablecoinMeta }) {
     <div className="pharos-inset px-3 py-3">
       <p className="pharos-label">Variant relationship</p>
       <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-        {coin.name} ({coin.symbol}) is modeled as a {variantLabel} of{" "}
+        {formatCoinDisplayLabel(coin)} is modeled as a {variantLabel} of{" "}
         <Link
           href={buildStablecoinUrl(parent.id)}
           className={INLINE_LINK_CLASS}
-          aria-label={`View ${parent.name} (${parent.symbol}) parent asset`}
+          aria-label={`View ${formatCoinDisplayLabel(parent)} parent asset`}
         >
-          {parent.name} ({parent.symbol})
+          {formatCoinDisplayLabel(parent)}
         </Link>
         . Pharos treats parent stress, redemption, mint authority, and dependency context as relevant to this variant
         before interpreting its own live metrics.
@@ -200,8 +246,12 @@ function VariantRelationshipSummary({ coin }: { coin: StablecoinMeta }) {
   );
 }
 
+/** A reviewed absence or unretrievable report, never a named provider as positive evidence (ADR-29). */
+const NO_VERIFIED_RESERVE_REPORT = "no independently verified public reserve report";
+
 function describeReserveEvidence(coin: StablecoinMeta): string {
   const proof = coin.proofOfReserves;
+  if (lacksVerifiedReserveReport(proof)) return NO_VERIFIED_RESERVE_REPORT;
   if (proof) {
     const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
     return proof.provider ? `${label} from ${proof.provider}` : label;
@@ -236,13 +286,13 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   }
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
-    return `${coin.name} is not in Pharos's active universe. ${coin.listingStatusReview?.reason ?? "Its listing is retained only as a static catalog record."}`;
+    return `${coin.name} is not in Pharos's active universe. ${coin.listingStatusReview ? getPublicListingStatusReason(coin.listingStatusReview.reason) : "Its listing is retained only as a static catalog record."}`;
   }
 
   const coinFact = buildCoinSpecificRiskSentence(coin);
 
   if (isTokenizedFundId(coin.id)) {
-    return `Pharos tracks ${coin.name} (${coin.symbol}) as a tokenized fund for reserve and dependency transparency and does not assign fund shares a stablecoin Safety Score letter grade. ${coinFact} See the Tokenized fund panel on this page for holdings, NAV pricing, redemption terms, and investor eligibility.`;
+    return `Pharos tracks ${formatCoinDisplayLabel(coin)} as a tokenized fund for reserve and dependency transparency and does not assign fund shares a stablecoin Safety Score letter grade. ${coinFact} See the Tokenized fund panel on this page for holdings, NAV pricing, redemption terms, and investor eligibility.`;
   }
 
   const asOf = formatIsoDayLabel(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE);
@@ -264,6 +314,124 @@ function buildSafetyAnswer(coin: StablecoinMeta, release?: SnapshotReleasePin): 
   }[assessment.bucket];
 
   return `As of ${asOf}, Pharos grades ${coin.symbol} ${gradeClause} on its Safety Score. ${coinFact} ${tierSentence} ${liveRead}`;
+}
+
+/**
+ * Report type plus the provider only when its whole field is a short name:
+ * a cut provider note can drop the qualification ("issuer states …, but no
+ * dated report is publicly retrievable"), which stays in the profile facts.
+ */
+function compactReserveEvidence(coin: StablecoinMeta): string {
+  const proof = coin.proofOfReserves;
+  if (!proof || lacksVerifiedReserveReport(proof)) return describeReserveEvidence(coin);
+  const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
+  const provider = proof.provider?.trim();
+  // A trailing abbreviation ("S.r.l.") still reads as a name; a mid-field stop or clause does not.
+  const named = provider && provider.length <= 60 && !/[();]|[.,]\s/.test(provider) ? ` from ${provider.replace(/\.$/, "")}` : "";
+  const selfAttested = proof.attestorTier === "self" && proof.type !== "self-reported" ? " (self-attested)" : "";
+  return `${label}${selfAttested}${named}`;
+}
+
+/**
+ * The grade-free half of the "Is {SYM} safe?" answer for the dossier's first
+ * fold (SEO plan A3): recorded freeze, redemption and reserve evidence only.
+ * The dated grade sentence stays in the collapsed FAQ, so a cached snippet
+ * never quotes a grade from an older scoring generation. Null where the
+ * dossier carries no Safety Score (funds, archives, inactive records).
+ */
+export function buildFirstFoldSafetySummary(coin: StablecoinMeta, release?: SnapshotReleasePin): string | null {
+  if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
+  const coinFact = buildCoinSpecificRiskSentence(coin);
+  const reserveEvidence = describeReserveEvidence(coin);
+  const reserveSentence = coinFact.includes(reserveEvidence) ? "" : ` Reserve evidence: ${compactReserveEvidence(coin)}.`;
+  const rated = release ? Boolean(release.assessments[coin.id]) : getSnapshotSafetyAssessment(coin.id) !== null;
+  // An unrated coin never claims an active Safety Score weighing this evidence.
+  const scoreSentence = rated
+    ? "The Safety Score on this page weighs this evidence with peg and liquidity data."
+    : `As of ${formatIsoDayLabel(release?.snapshotDate ?? PUBLIC_DATASET_CURRENT_DATE)}, Pharos had not published a Safety Score grade for ${coin.symbol}.`;
+  return `${coinFact}${reserveSentence} ${scoreSentence}`;
+}
+
+/** Leading "{SYM} is {Issuer}'s …" in the curated one-liner, for a label that only repeats the ticker. */
+function getOneLinerIssuer(coin: StablecoinMeta): string | null {
+  const text = coin.oneLiner ? normalizeWhitespace(stripTermMarkup(coin.oneLiner)) : "";
+  const [lead, verb, ...words] = text.split(" ");
+  if (lead !== coin.symbol || (verb !== "is" && verb !== "was")) return null;
+  const name: string[] = [];
+  for (const word of words.slice(0, 4)) {
+    if (!/^[A-Z]/.test(word)) return null;
+    const possessive = /^(.+?)['’]s?$/.exec(word)?.[1];
+    if (possessive) return [...name, possessive].join(" ");
+    name.push(word);
+  }
+  return null;
+}
+
+function getWebsiteHost(coin: StablecoinMeta): string | null {
+  const website = coin.links?.find((link) => link.label === "Website")?.url;
+  try {
+    return website ? new URL(website).hostname.replace(/^www\./, "") : null;
+  } catch {
+    return null;
+  }
+}
+
+const GENERIC_NAME_WORDS: ReadonlySet<string> = new Set(["stablecoin", "token", "coin", "dollar", "usd", "the", "legacy"]);
+
+/**
+ * Same-ticker peer label that tells the records apart: the display label,
+ * unless the name only repeats the ticker ("USDX", "USDH Stablecoin") or two
+ * records share it; then the ticker plus the curated brand, the one-liner's
+ * issuer, or the website host.
+ */
+export function formatSameTickerPeerLabel(other: StablecoinMeta, group: readonly StablecoinMeta[]): string {
+  const label = formatCoinDisplayLabel(other);
+  const ticker = other.symbol.trim().toLowerCase();
+  const distinctive = other.name.toLowerCase().split(/\s+/)
+    .some((word) => word && word !== ticker && !GENERIC_NAME_WORDS.has(word));
+  const shared = group.some((peer) => peer.id !== other.id && formatCoinDisplayLabel(peer) === label);
+  if (distinctive && !shared) return label;
+  const differentiator = other.brand ?? getOneLinerIssuer(other) ?? getWebsiteHost(other);
+  return differentiator ? `${other.symbol} (${differentiator})` : label;
+}
+
+/**
+ * Server-rendered first-fold slot; it crosses the client boundary once, as
+ * rendered markup. A shared ticker opens with a one-line disambiguation
+ * (SEO plan W3.4); the fuller same-ticker list stays in the folded profile.
+ */
+export function StablecoinFirstFoldAnswer({ coin }: { coin: StablecoinMeta }) {
+  const summary = buildFirstFoldSafetySummary(coin);
+  const sameTicker = getSameTickerStablecoins(coin);
+  if (!summary && sameTicker.length === 0) return null;
+  const group = [coin, ...sameTicker];
+  return (
+    <>
+      {sameTicker.length > 0 ? (
+        <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+          Not to be confused with:{" "}
+          {sameTicker.map((other, index) => (
+            <Fragment key={other.id}>
+              {index > 0 ? ", " : null}
+              <Link href={buildStablecoinUrl(other.id)} className={INLINE_LINK_CLASS}>
+                {formatSameTickerPeerLabel(other, group)}
+              </Link>
+              {/* An inactive record is never a silent substitute for a live profile. */}
+              {isActiveStablecoinMeta(other) ? null : ` (${STABLECOIN_STATUS_LABELS[other.status ?? "active"].toLowerCase()})`}
+            </Fragment>
+          ))}
+        </p>
+      ) : null}
+      {summary ? (
+        <section aria-labelledby="stablecoin-first-fold-safety-title" className="mt-3">
+          <h2 id="stablecoin-first-fold-safety-title" className="text-sm font-semibold text-foreground">
+            Is {coin.symbol} safe?
+          </h2>
+          <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">{summary}</p>
+        </section>
+      ) : null}
+    </>
+  );
 }
 
 function formatIsoDayLabel(isoDate: string): string {
@@ -338,6 +506,57 @@ function describeRedemptionFee(config: RedemptionBackstopConfig): string | null 
   return "The fee is variable or not fully published.";
 }
 
+interface RedemptionDisplayQualification {
+  /** Omit the umbrella route-review date when it does not date the claims below. */
+  undated?: true;
+  /** Who can redeem, for what; replaces the generic eligibility and output clause. */
+  route?: string;
+  settlement?: string;
+  fee?: string;
+  /** Primary records the qualification rests on, rendered as answer links. */
+  sources?: readonly { label: string; url: string }[];
+}
+
+/**
+ * Sourced display wording for reviewed routes whose public terms are narrower
+ * than the coarse settlement and fee labels their scoring config carries. Each
+ * entry restates that config's own reviewed notes and fee description; free
+ * text is never pattern-matched into a claim. Presentation only, behind the
+ * same current-review gate: the config files are hashed into the Safety Score
+ * evaluation build manifest and stay untouched.
+ */
+const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDisplayQualification>> = {
+  "usdgo-osl": {
+    undated: true,
+    route: "onboarded Anchorage Digital Bank clients can redeem USDGO for US dollars at par; holders who are not clients have no contractual redemption right until onboarded",
+    settlement: "Completed-payout timing is not bounded by the reviewed sources; Pharos records no public payout-timing bound for this route.",
+    fee: "Anchorage's Covered Stablecoin Service Fee Schedule (updated Aug 25, 2026; reviewed by Pharos on Oct 7, 2026) charges no covered-stablecoin service fee for USDGO; that is the issuer service fee only, and client, bank and network costs are separate.",
+    sources: [
+      { label: "Anchorage covered stablecoin terms", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-terms" },
+      { label: "fee schedule", url: "https://www.anchorage.com/anchorage-digital-bank-n-a-covered-stablecoin-service-fee-schedule" },
+      { label: "reserve examination", url: "https://www.anchorage.com/platform/usdgo-reserve-attestations" },
+    ],
+  },
+  "thbill-theo": {
+    settlement: "Theo's documentation states T+1 and its product page T+0; Pharos adopts neither as a bound.",
+  },
+  "rlusd-ripple": {
+    settlement: "Pharos has not established a payout-time bound for this route.",
+    fee: "Ripple Mint discloses no mint or redeem fee; that is the issuer fee only, not an all-in cost guarantee, and Customer Agreement conditions and bank or payment costs still apply.",
+  },
+  "chfau-allunity": {
+    settlement: "AllUnity's Redemption Policy aims to complete a redemption within five business days after documentation is fully received and verified; that is a target, not a guaranteed bank-credit deadline.",
+    fee: "AllUnity's Redemption Policy charges no issuer administrative, processing or redemption fee; holders pay third-party blockchain gas.",
+  },
+  "usdpt-western-union": {
+    settlement: "The reviewed Anchorage disclosures publish no redemption completion timeframe; the terms commit only to commercially reasonable efforts to process requests promptly.",
+    fee: "Anchorage's Covered Stablecoin Service Fee Schedule charges no service fee for USDPT; that is the issuer fee only, and network, Western Union cash-out and other third-party charges are separate.",
+  },
+  "eurau-allunity": {
+    fee: "AllUnity advertises no-cost minting and redemption for institutions; that is its currently advertised issuer fee only, the governing terms defer redemption fees to a separate fee schedule, and holders pay third-party blockchain gas.",
+  },
+};
+
 const REDEMPTION_SETTLEMENT_SENTENCES: Record<RedemptionSettlementModel, string> = {
   atomic: "Redemption settles atomically on-chain.",
   immediate: "Settlement is immediate.",
@@ -399,16 +618,24 @@ function buildRedemptionAnswer(coin: StablecoinMeta): string | null {
   if (!isActiveStablecoinMeta(coin)) return null;
   const config = getCurrentRedemptionConfig(coin.id);
   if (!config?.reviewedAt) return null;
-  const reviewed = formatIsoDayLabel(config.reviewedAt);
   const output = describeRedemptionOutput(coin, config);
   const subject = REDEMPTION_ELIGIBILITY_SUBJECTS[getRedemptionEligibility(config)];
+  const qualification = REDEMPTION_DISPLAY_QUALIFICATIONS[coin.id];
+  const lead = qualification?.undated
+    ? "Under the route Pharos reviewed,"
+    : `Under the route Pharos reviewed on ${formatIsoDayLabel(config.reviewedAt)},`;
   return [
-    subject
-      ? `Under the route Pharos reviewed on ${reviewed}, ${subject} can redeem ${coin.symbol} ${output}.`
-      : `Under the route Pharos reviewed on ${reviewed}, ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
+    qualification?.route
+      ? `${lead} ${qualification.route}.`
+      : subject
+        ? `${lead} ${subject} can redeem ${coin.symbol} ${output}.`
+        : `${lead} ${coin.symbol} redeems ${output}; holder eligibility is not documented.`,
     config.routeStatus === "suspended" ? "Pharos records this route as suspended." : null,
-    REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)],
-    describeRedemptionFee(config),
+    qualification?.settlement ?? REDEMPTION_SETTLEMENT_SENTENCES[resolveReviewedRedemptionSettlement(config)],
+    qualification?.fee ?? describeRedemptionFee(config),
+    qualification?.sources
+      ? `Sources: ${formatProseList(qualification.sources.map((source) => `[${source.label}](${source.url})`))}.`
+      : null,
     "Whether a given holder qualifies is set by the route's own terms, not by this summary.",
   ]
     .filter(Boolean)
@@ -469,7 +696,7 @@ function buildBackingAnswer(coin: StablecoinMeta): string {
   // Some provider fields carry review prose rather than a name; only short names read as an attestor.
   const attestor = proof?.provider && proof.provider.length <= 80 && !/\.\s/.test(proof.provider) ? proof.provider : null;
   const periodEnd = proof?.latestReport?.periodEnd;
-  const evidence = proofLabel
+  const evidence = proofLabel && !lacksVerifiedReserveReport(proof)
     ? `Reserve evidence: ${proofLabel}${attestor ? ` by ${attestor}` : ""}${
         periodEnd ? `, latest period ending ${formatIsoDayLabel(periodEnd)}` : ""
       }.`
@@ -504,6 +731,46 @@ function buildAlertCommand(coin: StablecoinMeta): string | null {
  * live API at each Pages release) for the dated safety grade. No editorial claims beyond
  * those sources.
  */
+function buildRegulatoryAnswer(coin: StablecoinMeta): string | null {
+  if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
+  const { genius, jurisdiction, mica, symbol } = coin;
+  const regulator = genius?.licensingRegulator ?? jurisdiction?.regulator ??
+    genius?.primaryFederalRegulator ?? genius?.stateRegulator;
+  const country = jurisdiction?.country ?? genius?.issuerDomicile;
+  if (!genius && !mica && !regulator && !country) return null;
+
+  const answers: string[] = [];
+  if (genius) {
+    const date = formatIsoDayLabel(genius.reviewedAt);
+    const enforcement = genius.enforcementStatus === "prohibited-or-revoked"
+      ? `“${GENIUS_ENFORCEMENT_STATUS_LABELS[genius.enforcementStatus]}” enforcement status`
+      : null;
+    const offerSale = genius.daspOfferSaleStatus === "restricted" ||
+      genius.daspOfferSaleStatus === "foreign-lawful-order-condition-active"
+      ? `“${GENIUS_DASP_OFFER_SALE_STATUS_LABELS[genius.daspOfferSaleStatus]}” offer and sale status for digital asset service providers`
+      : null;
+    const restrictions = [enforcement, offerSale].filter((item): item is string => item !== null);
+    if (restrictions.length) {
+      answers.push(`Pharos's ${date} review records ${formatProseList(restrictions)} for ${symbol}.`);
+      if (coin.id === "a7a5-old-vector") answers.push("The review attributes those restrictions to U.S. sanctions.");
+    }
+    const description = GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS[genius.authorizationStatus]
+      .replace(/^[A-Z]/, (initial) => initial.toLowerCase());
+    answers.push(genius.authorizationStatus === "not-applicable"
+      ? `Pharos's ${date} GENIUS Act review classifies ${symbol} as “${GENIUS_APPLICABILITY_LABELS[genius.applicability]}” and marks GENIUS authorization as not applicable.`
+      : `According to Pharos's ${date} GENIUS Act review of ${symbol}, ${description}`);
+  }
+  if (regulator) {
+    answers.push(`Pharos's licensing record for ${symbol} cites “${regulator.replace(/\.+$/, "")}”.`);
+  }
+  if (country) answers.push(`Pharos lists ${country} as the issuer's jurisdiction.`);
+  if (mica) {
+    answers.push(`Pharos's MiCA review classifies ${symbol} as “${MICA_STATUS_BADGE_STYLES[mica.status].label}”.`);
+  }
+  if (!genius && !mica) answers.push(`Pharos has no GENIUS Act or MiCA review on file for ${symbol}.`);
+  return [...answers, "See [Pharos's compliance tracker](/compliance/) for evidence and regime details."].join(" ");
+}
+
 export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: SnapshotReleasePin): FaqItem[] {
   const pegLabel = getProfilePegLabel(
     coin.flags,
@@ -516,10 +783,10 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     coin.oneLiner
       ? normalizeWhitespace(stripTermMarkup(coin.oneLiner))
       : isActiveStablecoinMeta(coin) && isTokenizedFundId(coin.id)
-        ? `${coin.name} (${coin.symbol}) is a ${backingLabel} tokenized fund with ${pegLabel} and a ${governanceLabel} governance model.`
+        ? `${formatCoinDisplayLabel(coin)} is a ${backingLabel} tokenized fund ${coin.flags.navToken ? "with" : "denominated in"} ${pegLabel} and a ${governanceLabel} governance model.`
         : coin.flags.navToken
-          ? `${coin.name} (${coin.symbol}) is a ${backingLabel} yield-bearing token with ${pegLabel} and a ${governanceLabel} governance model.`
-          : `${coin.name} (${coin.symbol}) is a ${backingLabel} stablecoin tracking ${pegLabel}, with a ${governanceLabel} governance model.`,
+          ? `${formatCoinDisplayLabel(coin)} is a ${backingLabel} yield-bearing token with ${pegLabel} and a ${governanceLabel} governance model.`
+          : `${formatCoinDisplayLabel(coin)} is a ${backingLabel} stablecoin tracking ${pegLabel}, with a ${governanceLabel} governance model.`,
     coin.pegMechanism
       ? coin.flags.navToken
         ? `Pharos records its ${pegLabel} accounting mechanism as: ${summarizeText(coin.pegMechanism, 240)}`
@@ -530,6 +797,7 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
   ].join(" ");
 
   const redemptionAnswer = buildRedemptionAnswer(coin);
+  const regulatoryAnswer = buildRegulatoryAnswer(coin);
   const historicalContext = STABLECOIN_HISTORICAL_CONTEXT[coin.id];
 
   const freezeAnswer = [
@@ -545,10 +813,7 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     .filter(Boolean)
     .join(" ");
 
-  const identityQuestion =
-    coin.name.trim().toLowerCase() === coin.symbol.trim().toLowerCase()
-      ? `What is ${coin.symbol}?`
-      : `What is ${coin.name} (${coin.symbol})?`;
+  const identityQuestion = `What is ${formatCoinDisplayLabel(coin)}?`;
 
   return [
     { question: identityQuestion, answer: /[.!?]$/.test(identityAnswer) ? identityAnswer : `${identityAnswer}.` },
@@ -556,8 +821,29 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     { question: `What backs ${coin.symbol}?`, answer: buildBackingAnswer(coin) },
     { question: `Can ${coin.symbol} be frozen or blacklisted?`, answer: freezeAnswer },
     ...(redemptionAnswer ? [{ question: `How do you redeem ${coin.symbol}?`, answer: redemptionAnswer }] : []),
+    ...(regulatoryAnswer ? [{ question: `Is ${coin.symbol} regulated?`, answer: regulatoryAnswer }] : []),
+    ...(coin.id === "usdp-paxos" && isActiveStablecoinMeta(coin) ? [{
+      question: "How does USDP maintain its dollar peg?",
+      answer: "Paxos backs USDP with cash deposits and U.S. Treasury-collateralized repos held in segregated accounts. Under the [Paxos redemption terms](https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions), eligible verified customers can redeem one USDP for one U.S. dollar on the Paxos platform. That conversion supports the dollar peg. Paxos previously operated under NYDFS oversight and now issues USDP under OCC oversight. The [OCC active national trust bank directory](https://www.occ.gov/topics/charters-and-licensing/financial-institution-lists/trust-by-name.pdf) lists Paxos Trust Company, N.A. under charter 25379.",
+    }] : []),
     ...(historicalContext ? [historicalContext.faq] : []),
   ];
+}
+
+/** FAQ source links become anchors in HTML and plain labels in JSON-LD. */
+export function renderStablecoinFaqAnswer(answer: string): ReactNode {
+  const parts = answer.split(/\[([^\]]+)\]\((https:\/\/[^)\s]+|\/compliance\/)\)/);
+  if (parts.length === 1) return answer;
+  return parts.map((part, index) => {
+    if (index % 3 === 2) return null;
+    if (index % 3 === 0) return part;
+    const href = parts[index + 1];
+    return href.startsWith("/") ? (
+      <IntentLink key={index} href={href} className={INLINE_LINK_CLASS}>{part}</IntentLink>
+    ) : (
+      <a key={index} href={href} target="_blank" rel="noopener noreferrer" className={INLINE_LINK_CLASS}>{part}</a>
+    );
+  });
 }
 
 /**
@@ -639,6 +925,10 @@ export function StablecoinDetailSeoContent({
   const historicalContext = STABLECOIN_HISTORICAL_CONTEXT[coin.id];
   const jurisdiction = formatJurisdiction(coin);
   const hasContracts = (coin.contracts?.length ?? 0) > 0;
+  // Profiles with a dossier list every address in its contract module.
+  const primaryContract = afterDossier ? undefined : coin.contracts?.[0];
+  // Pinned to the dataset edition, never the wall clock, so a build is reproducible.
+  const retainedLaunchDate = isWithinPostLaunchRetentionWindow(coin, PUBLIC_DATASET_CURRENT_DATE) ? coin.launchDate : undefined;
 
   // Below the dossier the folded profile is one more module in the page's
   // run, so its title takes the module scale ("Explore next" above it), not
@@ -744,13 +1034,34 @@ export function StablecoinDetailSeoContent({
             </dd>
           </div>
         ) : null}
+        {primaryContract ? (
+          // Inactive records have no dossier contract module, so the primary
+          // address is printed here in full, never truncated.
+          <div className="col-span-full">
+            <dt className={FACT_LABEL_CLASS}>Primary contract</dt>
+            <dd className={FACT_VALUE_CLASS}>
+              {CHAIN_META[primaryContract.chain]?.name ?? primaryContract.chain}:{" "}
+              <code className="break-all font-mono text-xs">{primaryContract.address}</code>
+            </dd>
+          </div>
+        ) : null}
         {coin.identifiers?.isin ? (
           <div>
             <dt className={FACT_LABEL_CLASS}>ISIN</dt>
             <dd className={FACT_VALUE_CLASS}>{coin.identifiers.isin.join(", ")}</dd>
           </div>
         ) : null}
+        {retainedLaunchDate ? (
+          <div>
+            <dt className={FACT_LABEL_CLASS}>Launched</dt>
+            <dd className={FACT_VALUE_CLASS}>
+              <time dateTime={retainedLaunchDate}>{formatFuzzyDate(retainedLaunchDate)}</time>
+            </dd>
+          </div>
+        ) : null}
       </dl>
+
+      {retainedLaunchDate && coin.milestones?.length ? <PostLaunchTimeline milestones={coin.milestones} /> : null}
 
       <VariantRelationshipSummary coin={coin} />
 
@@ -789,15 +1100,20 @@ export function StablecoinDetailSeoContent({
 
   return (
     <div className={afterDossier ? "mb-2 space-y-4" : "mb-6 space-y-4"}>
-      {includeHeading ? (
+      {includeHeading && (coin.status === "delisted" || coin.status === "quarantined") ? (
+        // Inactive records have no dossier hero, so this is their visible page title.
+        <>
+          <h1 className="pharos-page-title break-words text-xl leading-tight tracking-normal sm:text-2xl">
+            {formatCoinDisplayLabel(coin)}
+          </h1>
+          {/* No dossier carries the first fold here, so the shared-ticker bar sits under the title. */}
+          <StablecoinFirstFoldAnswer coin={coin} />
+        </>
+      ) : includeHeading ? (
         <h1 className="sr-only">
           {coin.status === "frozen"
             ? `${coin.name} (${coin.symbol}) frozen stablecoin archive`
-            : coin.status === "delisted"
-              ? `${coin.name} (${coin.symbol}) delisted stablecoin record`
-              : coin.status === "quarantined"
-                ? `${coin.name} (${coin.symbol}) quarantined stablecoin record`
-                : activeTokenizedFund
+            : activeTokenizedFund
                   ? `${coin.name} (${coin.symbol}) tokenized fund profile`
                   : `${coin.name} (${coin.symbol}) stablecoin analytics`}
         </h1>

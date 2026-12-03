@@ -27,6 +27,8 @@ const TYPE_TONES = { danger: "danger", warning: "caution", info: "info" } as con
 const TYPE_ICONS: Record<CoinNotice["type"], LucideIcon> = { danger: OctagonAlert, warning: AlertTriangle, info: Info };
 const KIND_ICONS: Partial<Record<NonNullable<CoinNotice["kind"]>, LucideIcon>> = { paused: PauseCircle, deadline: CalendarClock };
 
+type DisplayNotice = Omit<CoinNotice, "message"> & { message?: string };
+
 const URL_REGEX = /https?:\/\/[^\s]+/g;
 const URL_TRAILING_PUNCTUATION: ReadonlySet<string> = new Set([".", ",", ";", ":", "!", "?"]);
 
@@ -198,7 +200,7 @@ function NoticeSourceLink({ source }: { source: StablecoinLink }) {
  * sit beside the date (below it under `sm`); three or more fold into
  * "Sources (N)" so the callout stays short.
  */
-function NoticeFooter({ notice }: { notice: CoinNotice }) {
+function NoticeFooter({ notice }: { notice: DisplayNotice }) {
   const sources = notice.sources ?? [];
   if (!notice.asOf && sources.length === 0) return null;
   const updated = notice.asOf ? <span className="text-2xs">Updated {formatNoticeDate(notice.asOf)}</span> : null;
@@ -227,18 +229,18 @@ function NoticeFooter({ notice }: { notice: CoinNotice }) {
   );
 }
 
-function NoticeBody({ notice, dateLine }: { notice: CoinNotice; dateLine?: ReactNode }) {
+function NoticeBody({ notice, dateLine }: { notice: DisplayNotice; dateLine?: ReactNode }) {
   return (
     <>
       {dateLine}
-      <p className="mt-1 text-pretty text-sm leading-relaxed text-foreground/80">{formatMessageWithLinks(notice.message)}</p>
+      {notice.message && <p className="mt-1 text-pretty text-sm leading-relaxed text-foreground/80">{formatMessageWithLinks(notice.message)}</p>}
       <NoticeFooter notice={notice} />
     </>
   );
 }
 
 /** Stable, collision-free keys: the notice's identity fields, with an ordinal only for exact duplicates. */
-function noticeKeys(notices: readonly CoinNotice[]): string[] {
+function noticeKeys(notices: readonly DisplayNotice[]): string[] {
   const seen = new Map<string, number>();
   return notices.map((notice) => {
     const base = [notice.type, notice.kind ?? "", notice.deadline ?? "", notice.chains?.join(",") ?? "", notice.title].join("|");
@@ -266,7 +268,7 @@ export function NoticeStack({
   archive = false,
   className,
 }: {
-  notices: readonly CoinNotice[];
+  notices: readonly DisplayNotice[];
   archive?: boolean;
   className?: string;
 }) {
@@ -330,11 +332,11 @@ const REST_TYPE_RANK = { danger: 0, warning: 1, info: 2 } as const satisfies Rec
  * so a live alarm never arrives late. A non-danger `depeg` notice drops while
  * the live depeg outlook supersedes it. A chain-scoped notice never leads.
  */
-export function placeCoinNotices(
-  notices: readonly CoinNotice[] | null | undefined,
+export function placeCoinNotices<Notice extends DisplayNotice>(
+  notices: readonly Notice[] | null | undefined,
   { liveDepeg = false, nowSec = null }: { liveDepeg?: boolean; nowSec?: number | null } = {},
-): { critical: CoinNotice[]; paused: CoinNotice[]; rest: CoinNotice[] } {
-  const past = (notice: CoinNotice) => notice.kind === "history" || (nowSec !== null && isSpentDeadline(notice, nowSec));
+): { critical: Notice[]; paused: Notice[]; rest: Notice[] } {
+  const past = (notice: Notice) => notice.kind === "history" || (nowSec !== null && isSpentDeadline(notice, nowSec));
   const current = (notices ?? []).filter((notice) => !past(notice) && !(liveDepeg && notice.kind === "depeg" && notice.type !== "danger"));
   const critical = current.filter((notice) => notice.type === "danger" && noticeAppliesToScope(notice, null));
   const paused = current.filter((notice) => notice.type !== "danger" && notice.kind === "paused" && noticeAppliesToScope(notice, null));

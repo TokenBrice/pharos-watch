@@ -124,7 +124,7 @@ const DYNAMIC_ROUTE_DEFINITIONS = [
   defineDynamicRouteFromDescriptor("og-image", async (routeCtx) => {
     // The handler owns capture decoding for the dated routes and legacy redirects.
     const { handleOg } = await import("../api/og");
-    return handleOg(routeCtx.db, routeCtx.url.pathname, routeCtx.url.searchParams.get("fallback")).then(
+    return handleOg(routeCtx.db, routeCtx.url.pathname, routeCtx.url.searchParams.get("fallback"), routeCtx.request.method).then(
       (response) => response ?? errorResponse(404, "Unknown OG route"),
     );
   }),

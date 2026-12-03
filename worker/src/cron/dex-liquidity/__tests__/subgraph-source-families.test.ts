@@ -20,8 +20,20 @@ import {
   buildUniswapV4ExecutionCandidateKey,
   buildUniV3ExecutionCandidateKey,
 } from "../../measured-execution/inventory";
-import { mockFetch } from "@shared/test-utils/mock-fetch";
+import { mockFetch, type MockRoute } from "@shared/test-utils/mock-fetch";
 import { computeUniswapV4PoolId, UNISWAP_V4_HOOK_FREE_ADDRESS } from "../../measured-execution/uniswap-v4";
+
+function graphResponse(respond: Extract<MockRoute, { respond: unknown }>["respond"]) {
+  return { match: "gateway.thegraph.com/api/graph-key/subgraphs/id/", respond };
+}
+
+function uniV3Pool(id: string, token0: string, token1: string) {
+  return {
+    id, token0: { id: token0, symbol: "USDC", decimals: "6" }, token1: { id: token1, symbol: "USDT", decimals: "18" },
+    feeTier: "3000", totalValueLockedUSD: "1000000", volumeUSD: "500000", token0Price: "1", token1Price: "1",
+    totalValueLockedToken0: "500000", totalValueLockedToken1: "500000",
+  };
+}
 
 // Captured at Graph block 26088668 on 2026-09-30; Initialize block 24974199:
 // https://etherscan.io/tx/0xdbfd03418344a5db0e0910874e6b15da64bd8edff032253e20de67e709918d7c
@@ -84,9 +96,7 @@ describe("subgraph source families", () => {
     expect(buildUniswapV4PoolQuery(0, "base")).not.toContain("feeTier: fee");
     expect(buildUniswapV4ExactPoolQuery([THUSD_POOL.id], "base")).not.toContain("feeTier: fee");
     const infos = vi.spyOn(console, "info");
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async (request) => {
+    mockFetch([graphResponse(async (request) => {
         const ethereum = request.url.endsWith(UNISWAP_V4_SOURCE_PROVENANCE.ethereum.subgraphId);
         const { query } = await request.json() as { query: string };
         if (ethereum) expect(query).toContain("feeTier: fee");
@@ -100,8 +110,7 @@ describe("subgraph source families", () => {
         return { body: { data: { pools: ethereum ? [{
           ...THUSD_POOL, feeTier: 100, tickSpacing: 1, totalValueLockedUSD: "100000",
         }] : [] } } };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
     const broad = await fetchUniswapV4Data("graph-key", new Map());
     const exact = await fetchUniswapV4Data("graph-key", new Map([["ethereum", [THUSD_POOL.id]]]));
     for (const result of [broad, exact]) {
@@ -137,17 +146,14 @@ describe("subgraph source families", () => {
     expect(buildUniswapV4PoolQuery(0, "arbitrum")).not.toContain("feeTier: fee");
     expect(buildUniswapV4ExactPoolQuery([pool.id], "arbitrum")).not.toContain("feeTier: fee");
     const infos = vi.spyOn(console, "info");
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async (request) => {
+    mockFetch([graphResponse(async (request) => {
         const arbitrum = request.url.endsWith(source.subgraphId);
         const { query } = await request.json() as { query: string };
         if (arbitrum) expect(query).not.toContain("feeTier: fee");
         return { body: { data: { pools: arbitrum ? [
           pool, { ...pool, id: changedId },
         ] : [] } } };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
     const result = await fetchUniswapV4Data("graph-key", new Map([["arbitrum", [pool.id, changedId]]]));
     expect(result.failedChains).toEqual([]);
     expect([...result.uniswapV4ExecutionCandidates.values()].flat()).toEqual([
@@ -182,9 +188,7 @@ describe("subgraph source families", () => {
     const changed = poolWithFee(300);
     const conflicting = poolWithFee(400);
     const missing = poolWithFee(500);
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async (request) => {
+    mockFetch([graphResponse(async (request) => {
         const body = await request.json() as { query: string };
         const query = body.query;
         return { body: { data: { pools: query.includes("id_in") ? [
@@ -193,8 +197,7 @@ describe("subgraph source families", () => {
           { ...changed, token1: { ...changed.token1, id: "0x0000000000000000000000000000000000000001" } },
           conflicting, { ...conflicting, liquidity: "2" },
         ] : [] } } };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
     const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum",
       [THUSD_POOL.id, malformed.id, changed.id, conflicting.id, missing.id]]]));
     const candidates = [...result.uniswapV4ExecutionCandidates.values()].flat();
@@ -275,13 +278,10 @@ describe("subgraph source families", () => {
     { name: "malformed alias", aliases: { pool0: "unavailable" }, failed: true, candidates: 0 },
     { name: "wrong identity", aliases: { pool0: { ...THUSD_POOL, id: `0x${"a".repeat(64)}` } }, failed: true, candidates: 0 },
   ])("distinguishes Polygon exact $name from a failed read", async ({ aliases, failed, candidates }) => {
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async (request) => {
+    mockFetch([graphResponse(async (request) => {
         const { query } = await request.json() as { query: string };
         return { body: { data: query.includes("pool0: pool(") ? aliases : { pools: [] } } };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
     const result = await fetchUniswapV4Data("graph-key", new Map([["polygon", [THUSD_POOL.id]]]));
     expect(result.failedChains).toEqual(failed ? ["polygon"] : []);
     if (failed) expect(result.failedChainReasons.polygon).toBe("malformed-response");
@@ -289,15 +289,12 @@ describe("subgraph source families", () => {
   });
 
   it("rejects Polygon aliased GraphQL failures instead of treating null as verified absence", async () => {
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async (request) => {
+    mockFetch([graphResponse(async (request) => {
         const { query } = await request.json() as { query: string };
         return { body: query.includes("pool0: pool(")
           ? { data: { pool0: null }, errors: [{ message: "Exact lookup unavailable" }] }
           : { data: { pools: [] } } };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
     const result = await fetchUniswapV4Data("graph-key", new Map([["polygon", [THUSD_POOL.id]]]));
     expect(result.failedChains).toEqual(["polygon"]);
     expect(result.failedChainReasons.polygon).toBe("graphql");
@@ -306,15 +303,12 @@ describe("subgraph source families", () => {
 
   it("names a failed exact identity source without accepting a broad copy", async () => {
     const warnings = vi.spyOn(console, "warn");
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async (request) => {
+    mockFetch([graphResponse(async (request) => {
         const body = await request.json() as { query: string };
         return body.query.includes("id_in")
           ? { body: { errors: [{ message: "Exact lookup unavailable" }] } }
           : { body: { data: { pools: [{ ...THUSD_POOL, totalValueLockedUSD: "5561855" }] } } };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
     const result = await fetchUniswapV4Data("graph-key", new Map([["ethereum", [THUSD_POOL.id]]]));
     expect(result.failedChains).toEqual(["ethereum"]);
     expect(result.failedChainReasons.ethereum).toBe("graphql");
@@ -358,17 +352,14 @@ describe("subgraph source families", () => {
     const ids = Array.from({ length: 100 }, (_, index) => `0x${(index + 1).toString(16).padStart(64, "0")}`);
     function mockExact(isBad: (query: string) => boolean) {
       const exactQueries: string[] = [];
-      mockFetch([{
-        match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-        respond: async (request) => {
+      mockFetch([graphResponse(async (request) => {
           const { query } = await request.json() as { query: string };
           if (!query.includes("id_in")) return { body: { data: { pools: [] } } };
           exactQueries.push(query);
           return isBad(query)
             ? { body: { data: null, errors: [{ message: "Null value resolved for non-null field `token1`" }] } }
             : { body: { data: { pools: [] } } };
-        },
-      }], { requireMatch: true });
+        })], { requireMatch: true });
       return exactQueries;
     }
 
@@ -492,18 +483,7 @@ describe("subgraph source families", () => {
           body: {
             data: {
               pools: [
-                {
-                  id: poolAddress,
-                  token0: { id: token0, symbol: "USDC", decimals: "6" },
-                  token1: { id: token1, symbol: "USDT", decimals: "18" },
-                  feeTier: "3000",
-                  totalValueLockedUSD: "1000000",
-                  volumeUSD: "500000",
-                  token0Price: "1",
-                  token1Price: "1",
-                  totalValueLockedToken0: "500000",
-                  totalValueLockedToken1: "500000",
-                },
+                uniV3Pool(poolAddress, token0, token1),
               ],
             },
           },
@@ -556,18 +536,7 @@ describe("subgraph source families", () => {
   it("stops the Base Uni V3 lane after one full page so the slow Base deployment stays inside the shared per-chain timeout", async () => {
     const token0 = "0x1111111111111111111111111111111111111111";
     const token1 = "0x2222222222222222222222222222222222222222";
-    const fullPage = Array.from({ length: UNIV3_POOL_PAGE_SIZE }, (_, i) => ({
-      id: `0x${(i + 1).toString(16).padStart(40, "0")}`,
-      token0: { id: token0, symbol: "USDC", decimals: "6" },
-      token1: { id: token1, symbol: "USDT", decimals: "18" },
-      feeTier: "3000",
-      totalValueLockedUSD: "1000000",
-      volumeUSD: "500000",
-      token0Price: "1",
-      token1Price: "1",
-      totalValueLockedToken0: "500000",
-      totalValueLockedToken1: "500000",
-    }));
+    const fullPage = Array.from({ length: UNIV3_POOL_PAGE_SIZE }, (_, i) => (uniV3Pool(`0x${(i + 1).toString(16).padStart(40, "0")}`, token0, token1)));
 
     const fetchMock = mockFetch([{
       match: (request) => request.url.endsWith(UNIV3_SUBGRAPHS.base),
@@ -575,10 +544,7 @@ describe("subgraph source families", () => {
     }, {
       match: (request) => request.url.endsWith(UNIV3_SUBGRAPHS.ethereum),
       respond: () => ({ body: { data: { pools: fullPage } } }),
-    }, {
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: () => ({ body: { data: { pools: [], liquidityPools: [] } } }),
-    }], { requireMatch: true });
+    }, graphResponse(() => ({ body: { data: { pools: [], liquidityPools: [] } } }))], { requireMatch: true });
 
     const result = await fetchUniV3Data("graph-key", new Map(), new Map());
 
@@ -610,9 +576,7 @@ describe("subgraph source families", () => {
     let maxInFlight = 0;
     const waveStarted = createDeferred<void>();
     const releaseWave = createDeferred<void>();
-    const fetchMock = mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async () => {
+    const fetchMock = mockFetch([graphResponse(async () => {
         inFlight++;
         maxInFlight = Math.max(maxInFlight, inFlight);
         if (inFlight === 4) waveStarted.resolve(undefined);
@@ -646,8 +610,7 @@ describe("subgraph source families", () => {
             },
           ] } },
         };
-      },
-    }], { requireMatch: true });
+      })], { requireMatch: true });
 
     const pending = fetchUniswapV4Data("graph-key", new Map());
     void pending.catch((error: unknown) => waveStarted.reject(error));
@@ -758,10 +721,7 @@ describe("subgraph source families", () => {
     const fetchMock = mockFetch([{
       match: (request) => request.url.endsWith(UNIV3_SUBGRAPHS.celo),
       respond: () => ({ body: { data: { liquidityPools: celoPools } } }),
-    }, {
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: () => ({ body: { data: { pools: [] } } }),
-    }], { requireMatch: true });
+    }, graphResponse(() => ({ body: { data: { pools: [] } } }))], { requireMatch: true });
 
     const result = await fetchUniV3Data(
       "graph-key",
@@ -810,12 +770,9 @@ describe("subgraph source families", () => {
   });
 
   it("records chains whose subgraph answers with a GraphQL error and no entities", async () => {
-    mockFetch([{
-      match: "gateway.thegraph.com/api/graph-key/subgraphs/id/",
-      respond: async () => ({
+    mockFetch([graphResponse(async () => ({
         body: { errors: [{ message: "Type 'Query' has no field 'pools'" }] },
-      }),
-    }], { requireMatch: true });
+      }))], { requireMatch: true });
 
     const result = await fetchUniV3Data("graph-key", new Map(), new Map());
 

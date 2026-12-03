@@ -296,6 +296,20 @@ function renderDoc(doc: (typeof PUBLIC_DOC_BY_SLUG extends ReadonlyMap<string, i
 
   const mainColumn = (
     <div className="min-w-0 max-w-3xl">
+      {doc.relatedRoute ? (
+        // The spec and the product route it governs target different intents;
+        // the exact-match link tells readers and crawlers which page is which.
+        <p
+          data-doc-related-route={doc.relatedRoute.href}
+          className="mb-6 max-w-[68ch] rounded-lg border border-border/60 bg-muted/20 px-4 py-2.5 text-sm text-muted-foreground"
+        >
+          This page documents the methodology. For the live data, open{" "}
+          <Link href={doc.relatedRoute.href} className="pharos-prose-link text-foreground">
+            {doc.relatedRoute.label}
+          </Link>
+          .
+        </p>
+      ) : null}
       <article className="min-w-0 max-w-3xl space-y-5 text-sm leading-7 text-foreground/85 [&_p]:max-w-[68ch] [&_p]:leading-7 [&_ul]:max-w-[68ch] [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-5 [&_ol]:max-w-[68ch] [&_ol]:list-decimal [&_ol]:space-y-2 [&_ol]:pl-5 [&_li_ul]:mt-2 [&_li_ol]:mt-2 [&_strong]:font-semibold [&_strong]:text-foreground [&_hr]:my-8 [&_hr]:border-border/60 [&_blockquote]:max-w-[68ch] [&_blockquote]:rounded-r-lg [&_blockquote]:border-l-2 [&_blockquote]:border-border [&_blockquote]:bg-muted/20 [&_blockquote]:py-2.5 [&_blockquote]:pl-4 [&_blockquote]:pr-4 [&_blockquote]:text-foreground/85">
         {renderedMarkdown}
       </article>
@@ -361,7 +375,7 @@ function renderDoc(doc: (typeof PUBLIC_DOC_BY_SLUG extends ReadonlyMap<string, i
       breadcrumbName={doc.title}
       path={`/docs/${slug}/`}
       backLink={{ href: "/docs/", label: "All docs" }}
-      title={doc.title}
+      title={doc.heading ?? doc.title}
       variant="longform"
       containerClassName={hasToc ? "max-w-5xl" : undefined}
       breadcrumbItems={[
@@ -393,7 +407,7 @@ function renderDoc(doc: (typeof PUBLIC_DOC_BY_SLUG extends ReadonlyMap<string, i
               Methodology manual &rarr;
             </Link>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
+          <div data-nosnippet className="flex flex-wrap items-center gap-2">
             {doc.relatedRoute ? (
               <Link
                 href={doc.relatedRoute.href}

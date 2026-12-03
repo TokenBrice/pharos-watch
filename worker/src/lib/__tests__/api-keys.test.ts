@@ -46,6 +46,15 @@ import {
   resolveIsolateFallbackApiKeyRateLimit,
 } from "../api-key-rate-limit";
 
+function usageKey(id: number, keyPrefix: string, name: string, trafficClass: NonNullable<Parameters<typeof recordApiKeyUsage>[1]>["trafficClass"]) {
+  return { id, keyPrefix, name, ownerEmail: null, tier: "standard" as const, plan: null, trafficClass,
+    rateLimitPerMinute: 120, monthlyRequestQuota: null, isActive: true, expiresAt: null };
+}
+
+function changedRows(match: string) {
+  return { match, rows: [], runMeta: { changes: 1 } };
+}
+
 describe("api key helpers", () => {
   beforeEach(() => {
     resetApiKeyStateForTests();
@@ -136,11 +145,7 @@ describe("api key helpers", () => {
           }),
           rows: [],
         },
-        {
-          match: "INSERT INTO api_key_audit_log",
-          rows: [],
-          runMeta: { changes: 1 },
-        },
+        changedRows("INSERT INTO api_key_audit_log"),
       ],
     );
 
@@ -238,11 +243,7 @@ describe("api key helpers", () => {
           }),
           rows: [],
         },
-        {
-          match: "INSERT INTO api_key_audit_log",
-          rows: [],
-          runMeta: { changes: 1 },
-        },
+        changedRows("INSERT INTO api_key_audit_log"),
       ],
     );
 
@@ -405,27 +406,11 @@ describe("api key helpers", () => {
   it("throttles last-used writes to avoid per-request metadata churn", async () => {
     const db = mockD1(
       [
-        {
-          match: "UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?",
-          rows: [],
-          runMeta: { changes: 1 },
-        },
+        changedRows("UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?"),
       ],
     );
 
-    const key = {
-      id: 12,
-      keyPrefix: "0123456789abcdef",
-      name: "Ops",
-      ownerEmail: null,
-      tier: "standard",
-      plan: null,
-      trafficClass: "external" as const,
-      rateLimitPerMinute: 120,
-      monthlyRequestQuota: null,
-      isActive: true,
-      expiresAt: null,
-    };
+    const key = usageKey(12, "0123456789abcdef", "Ops", "external" as const);
 
     await recordApiKeyUsage(db, key, "/api/stablecoins", 1_000);
     await recordApiKeyUsage(db, key, "/api/stablecoins", 1_001);
@@ -438,19 +423,7 @@ describe("api key helpers", () => {
   });
 
   it("does not throttle later last-used writes after a failed metadata update", async () => {
-    const key = {
-      id: 12,
-      keyPrefix: "0123456789abcdef",
-      name: "Ops",
-      ownerEmail: null,
-      tier: "standard",
-      plan: null,
-      trafficClass: "external" as const,
-      rateLimitPerMinute: 120,
-      monthlyRequestQuota: null,
-      isActive: true,
-      expiresAt: null,
-    };
+    const key = usageKey(12, "0123456789abcdef", "Ops", "external" as const);
     const failingDb = mockD1(
       [
         {
@@ -462,11 +435,7 @@ describe("api key helpers", () => {
     );
     const succeedingDb = mockD1(
       [
-        {
-          match: "UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?",
-          rows: [],
-          runMeta: { changes: 1 },
-        },
+        changedRows("UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?"),
       ],
     );
 
@@ -900,11 +869,7 @@ describe("api key helpers", () => {
 
   it("caps isolate-local last-used throttling state", async () => {
     const db = mockD1([
-      {
-        match: "UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?",
-        rows: [],
-        runMeta: { changes: 1 },
-      },
+      changedRows("UPDATE api_keys SET last_used_at = ?, last_used_route = ? WHERE id = ?"),
     ]);
 
     const state = getApiKeyRuntimeSnapshotForTests();
@@ -915,19 +880,7 @@ describe("api key helpers", () => {
     for (let i = API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES; i < API_KEY_USAGE_UPDATE_CACHE_MAX_ENTRIES + 3; i++) {
       await recordApiKeyUsage(
         db,
-        {
-          id: i + 1,
-          keyPrefix: i.toString(16).padStart(16, "0"),
-          name: "Key",
-          ownerEmail: null,
-          tier: "standard",
-          plan: null,
-          trafficClass: "external",
-          rateLimitPerMinute: 120,
-          monthlyRequestQuota: null,
-          isActive: true,
-          expiresAt: null,
-        },
+        usageKey(i + 1, i.toString(16).padStart(16, "0"), "Key", "external"),
         "/api/stablecoins",
         1_000,
       );
@@ -953,11 +906,7 @@ describe("api key helpers", () => {
           }),
           rows: [],
         },
-        {
-          match: "INSERT INTO api_key_audit_log",
-          rows: [],
-          runMeta: { changes: 1 },
-        },
+        changedRows("INSERT INTO api_key_audit_log"),
       ],
     );
 

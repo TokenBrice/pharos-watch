@@ -184,6 +184,28 @@ const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
   "yusd-2026-02-01",
 ]);
 
+/**
+ * Signed-magnitude floor for the indexable set (owner decision A8, 2026-12-02
+ * SEO plan). Dedicated pages already need MIN_DEPEG_PAGE_DEVIATION_BPS unless
+ * their peak is unverified (and those are noindexed), so this floor removes no
+ * current page; it keeps small events out of search if the page floor drops.
+ */
+const MIN_INDEXABLE_DEPEG_DEVIATION_BPS = 200;
+
+/**
+ * The search-eligible event set: an absolute peak of at least 200 bps in
+ * either direction, a linked case study, or recorded search demand. The
+ * thin-page rules in `buildNoindexDepegEventSlugs` narrow it further.
+ */
+export function isSearchEligibleDepegEvent(
+  event: DepegEventPageCandidate & { slug: string },
+  caseStudyEventSlugs: ReadonlySet<string> = new Set(),
+): boolean {
+  return getPeakDeviationMagnitudeBps(event) >= MIN_INDEXABLE_DEPEG_DEVIATION_BPS
+    || caseStudyEventSlugs.has(event.slug)
+    || SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS.has(event.slug);
+}
+
 interface DepegEventNoindexCandidate extends DepegEventPageCandidate {
   slug: string;
   stablecoinId: string;
@@ -211,10 +233,13 @@ export function isLowConfidenceDepegEvent(event: Pick<DepegEventNoindexCandidate
  * - it is a secondary event in a same-coin, same-UTC-day cluster. The cluster
  *   leads with its largest trusted event, or with its largest closed
  *   low-confidence event when it has no trusted one.
- * Pages with recent search impressions are never noindexed.
+ * Pages with recent search impressions are never noindexed by those rules.
+ * An unverified peak, or an event outside `isSearchEligibleDepegEvent`, is
+ * always noindexed.
  */
 export function buildNoindexDepegEventSlugs(
   events: readonly DepegEventNoindexCandidate[],
+  caseStudyEventSlugs: ReadonlySet<string> = new Set(),
 ): ReadonlySet<string> {
   const clusters = new Map<string, DepegEventNoindexCandidate[]>();
   for (const event of events) {
@@ -234,7 +259,7 @@ export function buildNoindexDepegEventSlugs(
       ?? ranked.find((event) => event.endedAt != null)
       ?? ranked[0];
     for (const event of cluster) {
-      if (hasUnverifiedDepegPeak(event)) {
+      if (hasUnverifiedDepegPeak(event) || !isSearchEligibleDepegEvent(event, caseStudyEventSlugs)) {
         noindex.add(event.slug);
         continue;
       }

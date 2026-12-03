@@ -45,13 +45,18 @@ import { useUrlState } from "@/hooks/use-url-state";
 import { getLogoSrc } from "@/lib/logos";
 import { cn } from "@/lib/utils";
 
-/** Upcoming rows only: `launched` rows render in their own `/upcoming/` section. */
+/**
+ * Upcoming rows only: `launched` rows render in their own `/upcoming/` section.
+ * Rows carry a milestone count, never the milestone bodies: those stay in the
+ * server-rendered dossiers and launch-news list. An absent count shows "—".
+ */
 export type UpcomingCoin = Pick<
   StablecoinMeta,
-  "id" | "name" | "symbol" | "expectedLaunchDate" | "announcedDate" | "dateHistory" | "milestones"
+  "id" | "name" | "symbol" | "expectedLaunchDate" | "announcedDate" | "dateHistory"
 > & {
   launchPhase?: UpcomingLaunchPhase;
   flags: Pick<StablecoinMeta["flags"], "pegCurrency" | "backing" | "governance">;
+  milestoneCount?: number;
 };
 
 export type SortKey = "expected" | "alphabetical" | "phase" | "peg" | "backing" | "drift" | "milestones";
@@ -183,7 +188,7 @@ export function sortUpcomingCoins(
       case "drift":
         return (DRIFT_RANK[driftOf(a)] - DRIFT_RANK[driftOf(b)]) * dir;
       case "milestones":
-        return ((a.milestones?.length ?? 0) - (b.milestones?.length ?? 0)) * dir;
+        return ((a.milestoneCount ?? 0) - (b.milestoneCount ?? 0)) * dir;
     }
   };
   return [...coins].sort(
@@ -642,7 +647,8 @@ export function UpcomingClient({
           stickyHeader
           stickyMode="page"
           mobileScrollHint={false}
-          tableClassName="w-full"
+          // Lean rows: vertical alignment is set once here, not on every cell.
+          tableClassName="w-full [&_td]:align-middle"
         >
           {filtered.length === 0 ? (
             <DataTableEmptyRow colSpan={UPCOMING_COLUMNS.length}>
@@ -720,7 +726,7 @@ function UpcomingRow({
 }): React.JSX.Element {
   const href = buildStablecoinUrl(coin.id);
   const detailsId = `upcoming-details-${coin.id}`;
-  const milestoneCount = coin.milestones?.length ?? 0;
+  const milestoneCount = coin.milestoneCount ?? 0;
   const teaserText = teaser ? stripTermMarkup(teaser) : null;
   const countdownCue = useMemo(() => {
     if (nowMs === null || !coin.expectedLaunchDate) return null;
@@ -731,8 +737,11 @@ function UpcomingRow({
 
   return (
     <Fragment>
+      {/* Lean row and cells: each carries only the utilities it uses, so 48 SSR rows
+          do not repeat the shared checkbox/alignment utilities in the page HTML. */}
       <TableRow
-        className={cn("group cursor-pointer", expanded ? "bg-muted/40" : "")}
+        lean
+        className={cn("group cursor-pointer border-b transition-colors hover:bg-muted/40", expanded ? "bg-muted/40" : "")}
         onClick={(event) => {
           // Links and the toggle handle their own clicks; a tap elsewhere on the
           // row is a convenience over the chevron.
@@ -740,7 +749,7 @@ function UpcomingRow({
           onToggle();
         }}
       >
-        <TableCell className="max-w-[8.5rem] sm:max-w-none">
+        <TableCell lean className="max-w-[8.5rem] overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2 sm:max-w-none">
           <div className="flex min-w-0 items-center gap-2.5">
             <StablecoinLogo src={logoSrc} name={coin.name} size={20} />
             <div className="min-w-0">
@@ -760,20 +769,20 @@ function UpcomingRow({
             </div>
           </div>
         </TableCell>
-        <TableCell className="hidden sm:table-cell">
+        <TableCell lean className="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2 sm:table-cell">
           {coin.launchPhase ? (
             <LaunchPhaseBadge phase={coin.launchPhase} />
           ) : (
             <span className="text-xs text-muted-foreground">{PRE_LAUNCH_UNPHASED_LABEL}</span>
           )}
         </TableCell>
-        <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
+        <TableCell lean className="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2 text-xs text-muted-foreground md:table-cell">
           {PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency}
         </TableCell>
-        <TableCell className="hidden text-xs text-muted-foreground md:table-cell">
+        <TableCell lean className="hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2 text-xs text-muted-foreground md:table-cell">
           {BACKING_LABELS_SHORT[coin.flags.backing] ?? coin.flags.backing}
         </TableCell>
-        <TableCell className="pharos-numeric whitespace-nowrap text-xs text-foreground">
+        <TableCell lean className="pharos-numeric overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2 text-xs text-foreground">
           {coin.expectedLaunchDate ? (
             <div className="flex flex-col gap-0.5">
               <span>{formatFuzzyDate(coin.expectedLaunchDate)}</span>
@@ -786,17 +795,17 @@ function UpcomingRow({
           )}
         </TableCell>
         {/* Phones let the longest badge ("No current target") wrap so the chevron stays on screen. */}
-        <TableCell className="max-w-[5.75rem] whitespace-normal sm:max-w-none sm:whitespace-nowrap">
+        <TableCell lean className="max-w-[5.75rem] overflow-hidden text-ellipsis whitespace-normal px-3 py-2 sm:max-w-none sm:whitespace-nowrap">
           {drift === null ? null : drift === "on-track" ? (
             <span className="text-2xs text-muted-foreground/80">{coin.expectedLaunchDate ? "On track" : "—"}</span>
           ) : (
             <LaunchDriftBadge status={drift} />
           )}
         </TableCell>
-        <TableCell className="pharos-numeric hidden text-right text-xs text-muted-foreground lg:table-cell">
+        <TableCell lean className="pharos-numeric hidden overflow-hidden text-ellipsis whitespace-nowrap px-3 py-2 text-right text-xs text-muted-foreground lg:table-cell">
           {milestoneCount > 0 ? milestoneCount : "—"}
         </TableCell>
-        <TableCell className="w-8 px-0 text-right sm:w-10 sm:pr-2">
+        <TableCell lean className="w-8 overflow-hidden text-ellipsis whitespace-nowrap px-0 py-2 text-right sm:w-10 sm:pr-2">
           <button
             type="button"
             aria-expanded={expanded}
@@ -814,8 +823,8 @@ function UpcomingRow({
       </TableRow>
       {/* Lazy-mounted: expanded detail rows only enter the DOM when opened. */}
       {expanded ? (
-        <TableRow rowIntent="static" id={detailsId} className="bg-muted/20 hover:bg-muted/20">
-          <TableCell colSpan={UPCOMING_COLUMNS.length} className="whitespace-normal px-4 py-3 sm:pl-12">
+        <TableRow rowIntent="static" lean id={detailsId} className="border-b bg-muted/20">
+          <TableCell lean colSpan={UPCOMING_COLUMNS.length} className="overflow-hidden text-ellipsis whitespace-normal px-4 py-3 sm:pl-12">
             <div className="max-w-3xl space-y-2">
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {teaserText ?? "No summary written yet; the dossier carries the sourced milestones."}

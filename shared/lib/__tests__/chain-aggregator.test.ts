@@ -4,6 +4,7 @@ import { CLIENT_TRACKED_META_BY_ID } from "../stablecoins/client-registry";
 import { evaluateReferenceAdmission } from "../reference-admission";
 import { asRawDeviationBps } from "../../types/reference-admission";
 import { TRACKED_STABLECOINS } from "../stablecoins/registry";
+import { makeChainLeg } from "../../test-utils/stablecoin";
 
 function makeInput(overrides: Partial<ChainAggregatorInput> = {}): ChainAggregatorInput {
   return {
@@ -15,8 +16,8 @@ function makeInput(overrides: Partial<ChainAggregatorInput> = {}): ChainAggregat
         price: 1.0,
         pegType: "peggedUSD",
         chainCirculating: {
-          ethereum: { current: 300, circulatingPrevDay: 295, circulatingPrevWeek: 280, circulatingPrevMonth: 250 },
-          bsc: { current: 200, circulatingPrevDay: 200, circulatingPrevWeek: 200, circulatingPrevMonth: 200 },
+          ethereum: makeChainLeg(300, 295, 280, 250),
+          bsc: makeChainLeg(200, 200, 200, 200),
         },
       },
       {
@@ -26,7 +27,7 @@ function makeInput(overrides: Partial<ChainAggregatorInput> = {}): ChainAggregat
         price: 0.999,
         pegType: "peggedUSD",
         chainCirculating: {
-          ethereum: { current: 250, circulatingPrevDay: 248, circulatingPrevWeek: 240, circulatingPrevMonth: 230 },
+          ethereum: makeChainLeg(250, 248, 240, 230),
         },
       },
     ],
@@ -120,7 +121,7 @@ describe("aggregateChains", () => {
       peggedAssets: [
         { id: "usdt-tether", symbol: "USDT", price: 1, chainCirculating: { ethereum: { current: 100 } } },
         { id: "usdc-circle", symbol: "USDC", price: 1, chainCirculating: {
-          ethereum: { current: 50, circulatingPrevDay: 0, circulatingPrevWeek: 40, circulatingPrevMonth: 25 },
+          ethereum: makeChainLeg(50, 0, 40, 25),
         } },
       ],
     });
@@ -188,7 +189,7 @@ describe("aggregateChains", () => {
       { id: "usdc-circle", symbol: "USDC", price: 1, circulating: { peggedUSD: 50 },
         circulatingPrevDay: { peggedUSD: 40 }, circulatingPrevWeek: { peggedUSD: 40 },
         circulatingPrevMonth: { peggedUSD: 40 }, chainCirculating: {
-          ethereum: { current: 50, circulatingPrevDay: 40, circulatingPrevWeek: 40, circulatingPrevMonth: 40 },
+          ethereum: makeChainLeg(50, 40, 40, 40),
         } },
     ] }));
     expect(result.globalTotalUsd).toBe(150);
@@ -207,9 +208,7 @@ describe("aggregateChains", () => {
           circulatingPrevDay: { peggedUSD: 0 }, circulatingPrevWeek: { peggedUSD: 0 },
           circulatingPrevMonth: { peggedUSD: 0 },
         } : {}),
-        chainCirculating: { ethereum: {
-          current: 100, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0,
-        } },
+        chainCirculating: { ethereum: makeChainLeg(100, 0, 0, 0) },
       }],
     }));
     const changes = {
@@ -229,12 +228,12 @@ describe("aggregateChains", () => {
         ...(aggregateSupply ? { circulating: { peggedUSD: 0 },
           circulatingPrevDay: { peggedUSD: 100 }, circulatingPrevWeek: { peggedUSD: 100 },
           circulatingPrevMonth: { peggedUSD: 100 } } : {}),
-        chainCirculating: { ethereum: { current: 0, circulatingPrevDay: 100, circulatingPrevWeek: 100, circulatingPrevMonth: 100 } } },
+        chainCirculating: { ethereum: makeChainLeg(0, 100, 100, 100) } },
       { id: "usdc-circle", symbol: "USDC", price: 1,
         ...(aggregateSupply ? { circulating: { peggedUSD: 50 },
           circulatingPrevDay: { peggedUSD: 50 }, circulatingPrevWeek: { peggedUSD: 50 },
           circulatingPrevMonth: { peggedUSD: 50 } } : {}),
-        chainCirculating: { ethereum: { current: 50, circulatingPrevDay: 50, circulatingPrevWeek: 50, circulatingPrevMonth: 50 } } },
+        chainCirculating: { ethereum: makeChainLeg(50, 50, 50, 50) } },
     ] });
     const result = aggregateChains(input);
     expect(result.chains[0]).toMatchObject({ totalUsd: 50, stablecoinCount: 1, change24h: -100, change7d: -100, change30d: -100 });
@@ -262,7 +261,7 @@ describe("aggregateChains", () => {
     input.peggedAssets[0] = { id: "usdt-tether", symbol: "USDT", price: 1,
       ...(aggregateSupply ? { circulating: { peggedUSD: 0 }, circulatingPrevDay: { peggedUSD: 0 },
         circulatingPrevWeek: { peggedUSD: 0 }, circulatingPrevMonth: { peggedUSD: 0 } } : {}),
-      chainCirculating: { ethereum: { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 } } };
+      chainCirculating: { ethereum: makeChainLeg(0, 0, 0, 0) } };
     const zero = aggregateChains(input);
     expect(zero.chains[0]).toMatchObject({ change24h: 0, change24hPct: 0, change7d: 0, change7dPct: 0, change30d: 0, change30dPct: 0 });
     expect(zero.globalChange24hPct).toBe(0);
@@ -282,8 +281,8 @@ describe("aggregateChains", () => {
         id: "usdt-tether", symbol: "USDT", price: 1.0,
         pegType: "peggedUSD",
         chainCirculating: {
-          ethereum: { current: 100, circulatingPrevDay: 100, circulatingPrevWeek: 100, circulatingPrevMonth: 100 },
-          bsc: { current: 0, circulatingPrevDay: 0, circulatingPrevWeek: 0, circulatingPrevMonth: 0 },
+          ethereum: makeChainLeg(100, 100, 100, 100),
+          bsc: makeChainLeg(0, 0, 0, 0),
         },
       }],
     });
@@ -297,8 +296,8 @@ describe("aggregateChains", () => {
         id: "usdt-tether", symbol: "USDT", price: 1.0,
         pegType: "peggedUSD",
         chainCirculating: {
-          ethereum: { current: 50, circulatingPrevDay: 50, circulatingPrevWeek: 50, circulatingPrevMonth: 50 },
-          "unknown-chain-xyz": { current: 50, circulatingPrevDay: 50, circulatingPrevWeek: 50, circulatingPrevMonth: 50 },
+          ethereum: makeChainLeg(50, 50, 50, 50),
+          "unknown-chain-xyz": makeChainLeg(50, 50, 50, 50),
         },
       }],
     });
@@ -333,8 +332,8 @@ describe("aggregateChains", () => {
           circulatingPrevWeek: { peggedUSD: 650 },
           circulatingPrevMonth: { peggedUSD: 600 },
           chainCirculating: {
-            ethereum: { current: 300, circulatingPrevDay: 295, circulatingPrevWeek: 280, circulatingPrevMonth: 250 },
-            bsc: { current: 200, circulatingPrevDay: 200, circulatingPrevWeek: 200, circulatingPrevMonth: 200 },
+            ethereum: makeChainLeg(300, 295, 280, 250),
+            bsc: makeChainLeg(200, 200, 200, 200),
           },
         },
         {
@@ -348,7 +347,7 @@ describe("aggregateChains", () => {
           circulatingPrevWeek: { peggedUSD: 285 },
           circulatingPrevMonth: { peggedUSD: 260 },
           chainCirculating: {
-            ethereum: { current: 250, circulatingPrevDay: 248, circulatingPrevWeek: 240, circulatingPrevMonth: 230 },
+            ethereum: makeChainLeg(250, 248, 240, 230),
           },
         },
       ],
@@ -778,7 +777,7 @@ describe("aggregateChains", () => {
           price: 1.0,
           pegType: "peggedUSD",
           chainCirculating: {
-            base: { current: 100, circulatingPrevDay: 100, circulatingPrevWeek: 100, circulatingPrevMonth: 100 },
+            base: makeChainLeg(100, 100, 100, 100),
           },
         },
       ],
@@ -807,8 +806,8 @@ describe("aggregateChains", () => {
         id: "usdt-tether", symbol: "USDT", price: 1.0,
         pegType: "peggedUSD",
         chainCirculating: {
-          BSC: { current: 100, circulatingPrevDay: 90, circulatingPrevWeek: 80, circulatingPrevMonth: 70 },
-          Ethereum: { current: 200, circulatingPrevDay: 190, circulatingPrevWeek: 180, circulatingPrevMonth: 170 },
+          BSC: makeChainLeg(100, 90, 80, 70),
+          Ethereum: makeChainLeg(200, 190, 180, 170),
         },
       }],
     });
@@ -827,11 +826,11 @@ describe("aggregateChains", () => {
       peggedAssets: [
         {
           id: "dai-makerdao", symbol: "DAI", price: 1.0, pegType: "peggedUSD",
-          chainCirculating: { ethereum: { current: 500, circulatingPrevDay: 500, circulatingPrevWeek: 500, circulatingPrevMonth: 500 } },
+          chainCirculating: { ethereum: makeChainLeg(500, 500, 500, 500) },
         },
         {
           id: "unknown-coin", symbol: "UNK", price: 1.0, pegType: "peggedUSD",
-          chainCirculating: { ethereum: { current: 500, circulatingPrevDay: 500, circulatingPrevWeek: 500, circulatingPrevMonth: 500 } },
+          chainCirculating: { ethereum: makeChainLeg(500, 500, 500, 500) },
         },
       ],
       safetyScores: { "dai-makerdao": 60 },
@@ -848,8 +847,8 @@ describe("aggregateChains", () => {
         id: "usdt-tether", symbol: "USDT", price: 1.0,
         pegType: "peggedUSD",
         chainCirculating: {
-          hyperliquid: { current: 60, circulatingPrevDay: 60, circulatingPrevWeek: 60, circulatingPrevMonth: 60 },
-          "hyperliquid-l1": { current: 40, circulatingPrevDay: 40, circulatingPrevWeek: 40, circulatingPrevMonth: 40 },
+          hyperliquid: makeChainLeg(60, 60, 60, 60),
+          "hyperliquid-l1": makeChainLeg(40, 40, 40, 40),
         },
       }],
     });

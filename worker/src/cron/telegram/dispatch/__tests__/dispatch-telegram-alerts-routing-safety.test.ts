@@ -61,8 +61,13 @@ function queueBroadcastRow(harness: ReturnType<typeof createDispatchHarness>, no
   ).run(now, now + 3600, now);
 }
 
+async function dispatchWithMetadata(harness: { db: D1Database }) {
+  const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+  return { result, metadata: JSON.parse(result.metadata) };
+}
+
 async function dispatchMetadata(harness: { db: D1Database }) {
-  return JSON.parse((await dispatchTelegramAlerts(harness.db, "bot-token")).metadata);
+  return (await dispatchWithMetadata(harness)).metadata;
 }
 
 describe("dispatchTelegramAlerts", () => {
@@ -90,8 +95,7 @@ describe("dispatchTelegramAlerts", () => {
         { chatId: "unrelated", stablecoinId: "usdt-tether", alerts: { dews: true, depeg: true, safety: true } },
       ],
     });
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const metadata = await dispatchMetadata(harness);
 
     expect(metadata.eventsDetected).toMatchObject({
       dews: 1,
@@ -238,8 +242,7 @@ describe("dispatchTelegramAlerts", () => {
       `INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, state, next_attempt_at, expires_at, created_at)
        VALUES ('broadcast:queued', 'broadcast', '12345', 'notice', 'queued notice', 'h', 'pending', ?, ?, ?)`,
     ).run(now, now + 3600, now);
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result).toMatchObject({ status: "degraded", error: expect.stringContaining("fanout:") });
     expect(metadata).toMatchObject({ messagesSent: 1, deliveryV2: { planningErrors: [expect.stringMatching(/^fanout:/)] } });
@@ -262,8 +265,7 @@ describe("dispatchTelegramAlerts", () => {
     insert.run("broadcast:queued", "broadcast", "12345", "notice", now, now + 3600, now);
     // Retraction validation cannot read Tape this run.
     harness.sqlite.exec("DROP TABLE tape_events");
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result.status).toBe("degraded");
     expect(metadata.deliveryV2).toMatchObject({ heldKinds: ["freeze", "freeze_batch"] });
@@ -296,8 +298,7 @@ describe("dispatchTelegramAlerts", () => {
     harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }] });
     queueBroadcastRow(harness, now);
     mockRunTelegramRollupStep.mockRejectedValueOnce(new Error("roll-up down"));
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result.status).toBe("degraded");
     expect(metadata).toMatchObject({
@@ -323,8 +324,7 @@ describe("dispatchTelegramAlerts", () => {
       freezeBatch: { state: "freezeBatch" in states ? states.freezeBatch : "not-due", changes: 0 },
       rollup: { state: "rollup" in states ? states.rollup : "not-due", dueChats: 0, sentChats: 0, emptyChats: 0, deferredChats: 0 },
     });
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result).toMatchObject({ status: "degraded", error: expect.stringContaining(reasons[0]) });
     expect(metadata).toMatchObject({ reason: reasons[0], reasons, noWorkRun: false });
@@ -336,8 +336,7 @@ describe("dispatchTelegramAlerts", () => {
       freezeBatch: { state: freezeBatch, changes: 0 },
       rollup: { state: freezeBatch === "queued" ? "done" : "not-due", dueChats: 0, sentChats: 0, emptyChats: 0, deferredChats: 0 },
     });
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result.status).toBeUndefined();
     expect(metadata.reason).toBeUndefined();
@@ -354,8 +353,7 @@ describe("dispatchTelegramAlerts", () => {
       `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
        VALUES ('freeze_batch:bad', 'freeze_batch', 'null', 'planning', ?, ?)`,
     ).run(now, now + 3600);
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result.status).toBe("degraded");
     expect(metadata).toMatchObject({
@@ -438,8 +436,7 @@ describe("dispatchTelegramAlerts", () => {
        VALUES ('rollup:2026-04-23:678', 'rollup', '678', 'alert', 'Daily changes', 'h', ?, 'freeze', 'pending', ?, ?, ?)`,
     ).run(JSON.stringify({ freezeSourceKeys: ["freeze:t1"] }), now, now + 3600, now);
     harness.sqlite.exec("DROP TABLE tape_events");
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
-    const metadata = JSON.parse(result.metadata);
+    const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result.status).toBe("degraded");
     expect(metadata.reason).toBe("telegram-planning-failed");

@@ -63,6 +63,18 @@ function seedNaturalPredecessorFixture(
 
 const runRepairs = (db: D1Database) => runWorkerRepairTaskRunner(db, { nowSec: NOW });
 
+const READ_REPAIR_CONSUMPTIONS = "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorization_consumptions WHERE event_id = 42";
+
+const READ_TASK_OUTCOME = "SELECT state, locked_by, locked_until, next_attempt_at, last_error, closed_at FROM worker_repair_tasks WHERE task_id = ?";
+
+const READ_REPAIRED_INCIDENT = "SELECT current_event_id, current_started_at FROM depeg_resolver_incidents WHERE incident_key = ?";
+
+function expectSingleRepair(result: { metadata?: string }, outcome: {
+  autoRepairCount: number; closed: number; deferred: number; failed: number;
+}) {
+  expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ claimed: 1, ...outcome });
+}
+
 describe("repair tasks", () => {
   it("surfaces a missing mandatory repair-task table from the runner", async () => {
     const db = mockRepairD1([
@@ -582,15 +594,9 @@ describe("repair tasks", () => {
 
       const result = await runRepairs(db);
 
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        claimed: 1,
-        autoRepairCount: 1,
-        closed: 1,
-        deferred: 0,
-        failed: 0,
-      });
+      expectSingleRepair(result, { autoRepairCount: 1, closed: 1, deferred: 0, failed: 0 });
       expect(db.sqlite.prepare(
-        "SELECT current_event_id, current_started_at FROM depeg_resolver_incidents WHERE incident_key = ?",
+        READ_REPAIRED_INCIDENT,
       ).get("ddr2:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).toEqual({
         current_event_id: 42,
         current_started_at: NOW - 600,
@@ -610,7 +616,7 @@ describe("repair tasks", () => {
         "SELECT COUNT(*) AS count FROM depeg_resolver_incident_revisions WHERE current_event_id = 42 AND repair_authorization_id IS NOT NULL",
       ).get()).toEqual({ count: 1 });
       expect(db.sqlite.prepare(
-        "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorization_consumptions WHERE event_id = 42",
+        READ_REPAIR_CONSUMPTIONS,
       ).get()).toEqual({ count: 2 });
     } finally {
       db.close();
@@ -646,15 +652,9 @@ describe("repair tasks", () => {
 
       const result = await runRepairs(db);
 
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        claimed: 1,
-        autoRepairCount: 1,
-        closed: 1,
-        deferred: 0,
-        failed: 0,
-      });
+      expectSingleRepair(result, { autoRepairCount: 1, closed: 1, deferred: 0, failed: 0 });
       expect(db.sqlite.prepare(
-        "SELECT current_event_id, current_started_at FROM depeg_resolver_incidents WHERE incident_key = ?",
+        READ_REPAIRED_INCIDENT,
       ).get("ddr2:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")).toEqual({
         current_event_id: 42,
         current_started_at: NOW - 600,
@@ -663,7 +663,7 @@ describe("repair tasks", () => {
         "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorizations WHERE event_id = 42",
       ).get()).toEqual({ count: 2 });
       expect(db.sqlite.prepare(
-        "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorization_consumptions WHERE event_id = 42",
+        READ_REPAIR_CONSUMPTIONS,
       ).get()).toEqual({ count: 2 });
     } finally {
       db.close();
@@ -687,15 +687,9 @@ describe("repair tasks", () => {
 
       const result = await runRepairs(db);
 
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        claimed: 1,
-        autoRepairCount: 0,
-        closed: 0,
-        deferred: 1,
-        failed: 0,
-      });
+      expectSingleRepair(result, { autoRepairCount: 0, closed: 0, deferred: 1, failed: 0 });
       expect(db.sqlite.prepare(
-        "SELECT state, locked_by, locked_until, next_attempt_at, last_error, closed_at FROM worker_repair_tasks WHERE task_id = ?",
+        READ_TASK_OUTCOME,
       ).get("repair:ddr-repair-required-event:42")).toEqual({
         state: "deferred",
         locked_by: null,
@@ -724,15 +718,9 @@ describe("repair tasks", () => {
 
       const result = await runRepairs(db);
 
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        claimed: 1,
-        autoRepairCount: 0,
-        closed: 0,
-        deferred: 0,
-        failed: 1,
-      });
+      expectSingleRepair(result, { autoRepairCount: 0, closed: 0, deferred: 0, failed: 1 });
       expect(db.sqlite.prepare(
-        "SELECT state, locked_by, locked_until, next_attempt_at, last_error, closed_at FROM worker_repair_tasks WHERE task_id = ?",
+        READ_TASK_OUTCOME,
       ).get("repair:ddr-repair-required-event:42")).toEqual({
         state: "failed",
         locked_by: null,
@@ -761,18 +749,12 @@ describe("repair tasks", () => {
 
       const result = await runRepairs(db);
 
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        claimed: 1,
-        autoRepairCount: 0,
-        closed: 0,
-        deferred: 0,
-        failed: 1,
-      });
+      expectSingleRepair(result, { autoRepairCount: 0, closed: 0, deferred: 0, failed: 1 });
       expect(db.sqlite.prepare(
         "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorizations WHERE event_id = 42",
       ).get()).toEqual({ count: 0 });
       expect(db.sqlite.prepare(
-        "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorization_consumptions WHERE event_id = 42",
+        READ_REPAIR_CONSUMPTIONS,
       ).get()).toEqual({ count: 0 });
       expect(db.sqlite.prepare(
         "SELECT COUNT(*) AS count FROM depeg_resolver_incident_event_links WHERE event_id = 42",
@@ -801,13 +783,7 @@ describe("repair tasks", () => {
 
       const result = await runRepairs(db);
 
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        claimed: 1,
-        autoRepairCount: 0,
-        closed: 0,
-        deferred: 1,
-        failed: 0,
-      });
+      expectSingleRepair(result, { autoRepairCount: 0, closed: 0, deferred: 1, failed: 0 });
       expect(db.sqlite.prepare(
         "SELECT COUNT(*) AS count FROM depeg_resolver_event_repair_authorizations WHERE event_id = 42",
       ).get()).toEqual({ count: 0 });

@@ -41,6 +41,7 @@ describe("flagship Dataset JSON-LD", () => {
       expect.arrayContaining(["application/json", "text/csv"]),
     );
     expect(jsonLd.license).toMatch(/^https:\/\//);
+    expect(Object.keys(jsonLd.creator).sort()).toEqual(["@id", "@type", "name", "url"]);
     expect(jsonLd.creator["@id"]).toBe("https://pharos.watch#organization");
   });
 

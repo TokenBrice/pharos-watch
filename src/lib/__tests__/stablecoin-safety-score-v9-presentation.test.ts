@@ -97,6 +97,16 @@ describe("stablecoin V9 safety presentation", () => {
       .toBe("Evidence: limited (selected route) · current · partial DEX coverage · documentation gaps only");
   });
 
+  const included = () => ({ cause: null, causeGapRefs: [], scoringDisposition: "included" as const });
+  const includedPillar = (score: number, aggregationWeight: number) => ({
+    evaluatedScore: score, publishedScore: score, aggregationWeight,
+    aggregationDisposition: "included" as const, causeGapRefs: [], limitedEvidenceCauses: [],
+  });
+  const exitBreakdown = (score: number) => ({
+    ...includedPillar(score, 0.35), stressRequest: null, primaryRoute: null,
+    diversification: null, alternatives: [], adjustments: [],
+  });
+
   /**
    * Full three-pillar breakdown; tests override the pillar they exercise.
    * Published scores must equal the card's pillar scores (88 / 84 / 86) and
@@ -104,19 +114,25 @@ describe("stablecoin V9 safety presentation", () => {
    * score, or SafetyScoreV9CurrentCardSchema rejects the fixture.
    */
   const breakdownsFixture = () => ({
-    backing: { evaluatedScore: 88, publishedScore: 88, aggregationWeight: 0.4, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], groups: [{ key: "reserves" as const, label: "Reserves", score: 88, effectiveScoringWeight: 1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const }],
-    components: [{ key: "reserve:reserve:wsteth", label: "wstETH", source: "reserve-exposure" as const, score: 88, effectiveScoringWeight: 1, wholeAssetWeight: 1, weightedContribution: 88, observationState: "known" as const, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const }],
-    adjustments: [], },
-    exit: { evaluatedScore: 84, publishedScore: 84, aggregationWeight: 0.35, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], stressRequest: null,
-    primaryRoute: null,
-    diversification: null,
-    alternatives: [],
-    adjustments: [], },
-    control: { evaluatedScore: 86, publishedScore: 86, aggregationWeight: 0.25, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], method: "minimum-binding-component" as const,
-    components: [
-      { key: "mint", label: "Mint authority", kind: "mint" as const, score: 86, binding: true, posture: "concentrated" as const, effectiveScoringWeight: 1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-    ],
-    adjustments: [], },
+    backing: {
+      ...includedPillar(88, 0.4),
+      groups: [{ key: "reserves" as const, label: "Reserves", score: 88, effectiveScoringWeight: 1, ...included() }],
+      components: [{
+        key: "reserve:reserve:wsteth", label: "wstETH", source: "reserve-exposure" as const, score: 88,
+        effectiveScoringWeight: 1, wholeAssetWeight: 1, weightedContribution: 88, observationState: "known" as const,
+        ...included(),
+      }],
+      adjustments: [],
+    },
+    exit: exitBreakdown(84),
+    control: {
+      ...includedPillar(86, 0.25), method: "minimum-binding-component" as const,
+      components: [{
+        key: "mint", label: "Mint authority", kind: "mint" as const, score: 86, binding: true,
+        posture: "concentrated" as const, effectiveScoringWeight: 1, ...included(),
+      }],
+      adjustments: [],
+    },
   });
 
   // Producer order and weights are fixed by the exit schema; fixtures differ
@@ -230,48 +246,69 @@ describe("stablecoin V9 safety presentation", () => {
     ]);
   });
 
+  type PrimaryRoute = NonNullable<NonNullable<ReturnType<typeof makeV9Card>["breakdowns"]>["exit"]["primaryRoute"]>;
+  const redemptionRoute = (
+    scores: Parameters<typeof exitRouteComponents>[0],
+    route: Omit<PrimaryRoute, "lane" | "components" | "confidenceFactor" | "confidenceDimensions"
+      | "capacityEvidenceTier" | "rawSameNotionalCostBps" | "supportedComponentCeiling">,
+  ): PrimaryRoute => {
+    const components = exitRouteComponents(scores);
+    const confidence = () => ({ factor: 1, cause: null, causeGapRefs: [] });
+    return {
+      ...route, lane: "redemption", components, confidenceFactor: 1,
+      confidenceDimensions: { observation: confidence(), model: confidence(), capacityMethod: confidence() },
+      capacityEvidenceTier: "live-direct", rawSameNotionalCostBps: null,
+      supportedComponentCeiling: components.reduce((sum, component) => sum + component.weightedContribution, 0),
+    };
+  };
+
   it("adapts numeric V9 breakdowns without inventing control weights", () => {
     const card = makeV9Card({ pillars: BREAKDOWN_PILLARS });
     card.breakdowns = {
       ...breakdownsFixture(),
-      exit: { evaluatedScore: 84, publishedScore: 84, aggregationWeight: 0.35, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], stressRequest: {
-        requestedNotionalUsd: 25_000_000,
-        maxCostBps: 200,
-        comparisonWindowSec: 86_400,
+      exit: {
+        ...exitBreakdown(84),
+        stressRequest: {
+          requestedNotionalUsd: 25_000_000,
+          maxCostBps: 200,
+          comparisonWindowSec: 86_400,
+        },
+        primaryRoute: redemptionRoute(
+          { access: 90, settlement: 84, executionCertainty: 80, capacity: 78, outputAssetQuality: 92, cost: 81 },
+          { key: "redemption:primary", routeId: "primary", label: "Direct redemption", routeFamily: "issuer-redemption", score: 84,
+            capsApplied: [],
+            capacity: {
+              executableUsd: 1_000,
+              requestedNotionalUsd: 25_000_000,
+              completionRatio: 0.00004,
+              maxCostBps: 200,
+              executionCostBps: 74,
+              payoutAssets: [{ key: "frxusd-frax", symbol: "frxUSD" }],
+              inputCapacityUsd: 1_010, testedNotionalUsd: 100_000,
+              costEvidence: "measured",
+              settlementDelaySec: 600,
+              capacityScoringHorizon: "immediate",
+              chain: "tron",
+              protocol: "SunSwap",
+              poolId: "pool-1",
+              evidenceKind: "measured-executable-depth",
+              observedAtSec: 1_752_537_600,
+            },
+          },
+        ),
+        alternatives: [{
+          key: "dex:curve", routeId: "curve", lane: "dex", label: "Curve liquidity", routeFamily: "dex-amm",
+          score: 77, included: true, exclusionReason: null, confidenceDimensions: null,
+          capacityEvidenceTier: "unknown", rawSameNotionalCostBps: null, confidenceFactor: 0.75,
+          capacity: { executableUsd: 24_580_000, requestedNotionalUsd: 25_000_000, completionRatio: 0.9832 },
+        }],
       },
-      primaryRoute: { key: "redemption:primary", routeId: "primary", lane: "redemption", label: "Direct redemption", routeFamily: "issuer-redemption", score: 84, components: exitRouteComponents({ access: 90, settlement: 84, executionCertainty: 80, capacity: 78, outputAssetQuality: 92, cost: 81 }), confidenceFactor: 1, confidenceDimensions: { observation: { factor: 1, cause: null, causeGapRefs: [] }, model: { factor: 1, cause: null, causeGapRefs: [] }, capacityMethod: { factor: 1, cause: null, causeGapRefs: [] } }, capacityEvidenceTier: 'live-direct' as const, rawSameNotionalCostBps: null, supportedComponentCeiling: exitRouteComponents({ access: 90, settlement: 84, executionCertainty: 80, capacity: 78, outputAssetQuality: 92, cost: 81 }).reduce((sum, component) => sum + component.weightedContribution, 0),
-      capsApplied: [],
-      capacity: {
-        executableUsd: 1_000,
-        requestedNotionalUsd: 25_000_000,
-        completionRatio: 0.00004,
-        maxCostBps: 200,
-        executionCostBps: 74,
-        payoutAssets: [{ key: "frxusd-frax", symbol: "frxUSD" }],
-        inputCapacityUsd: 1_010, testedNotionalUsd: 100_000,
-        costEvidence: "measured",
-        settlementDelaySec: 600,
-        capacityScoringHorizon: "immediate",
-        chain: "tron",
-        protocol: "SunSwap",
-        poolId: "pool-1",
-        evidenceKind: "measured-executable-depth",
-        observedAtSec: 1_752_537_600,
-      }, },
-      diversification: null,
-      alternatives: [{ key: "dex:curve", routeId: "curve", lane: "dex", label: "Curve liquidity", routeFamily: "dex-amm", score: 77, included: true, exclusionReason: null, confidenceDimensions: null, capacityEvidenceTier: 'unknown' as const, rawSameNotionalCostBps: null, confidenceFactor: 0.75,
-      capacity: {
-        executableUsd: 24_580_000,
-        requestedNotionalUsd: 25_000_000,
-        completionRatio: 0.9832,
-      }, }],
-      adjustments: [], },
       control: {
         ...breakdownsFixture().control,
         components: [
-          { key: "abstract", label: "Abstract bridge", kind: "bridge" as const, score: 65, binding: false, posture: "distributed" as const, effectiveScoringWeight: 0, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-          { key: "mint", label: "Mint authority", kind: "mint" as const, score: 86, binding: true, posture: "concentrated" as const, effectiveScoringWeight: 1, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
-          { key: "oracle", label: "Oracle design", kind: "oracle" as const, score: 95, binding: false, posture: "distributed" as const, effectiveScoringWeight: 0, cause: null, causeGapRefs: [], scoringDisposition: 'included' as const },
+          { key: "abstract", label: "Abstract bridge", kind: "bridge" as const, score: 65, binding: false, posture: "distributed" as const, effectiveScoringWeight: 0, ...included() },
+          { key: "mint", label: "Mint authority", kind: "mint" as const, score: 86, binding: true, posture: "concentrated" as const, effectiveScoringWeight: 1, ...included() },
+          { key: "oracle", label: "Oracle design", kind: "oracle" as const, score: 95, binding: false, posture: "distributed" as const, effectiveScoringWeight: 0, ...included() },
         ],
       },
     };
@@ -358,30 +395,34 @@ describe("stablecoin V9 safety presentation", () => {
     });
     card.breakdowns = {
       ...breakdownsFixture(),
-      exit: { evaluatedScore: 0, publishedScore: 0, aggregationWeight: 0.35, aggregationDisposition: 'included' as const, causeGapRefs: [], limitedEvidenceCauses: [], stressRequest: {
-        requestedNotionalUsd: 1_000_000,
-        maxCostBps: 200,
-        comparisonWindowSec: 300,
+      exit: {
+        ...exitBreakdown(0),
+        stressRequest: {
+          requestedNotionalUsd: 1_000_000,
+          maxCostBps: 200,
+          comparisonWindowSec: 300,
+        },
+        primaryRoute: redemptionRoute(
+          { access: 100, settlement: 100, executionCertainty: 60, capacity: 0, outputAssetQuality: 100, cost: 100 },
+          { key: "redemption:earn-queued", routeId: "earn-queued", label: "Queued USDC redemption", routeFamily: "protocol-redemption", score: 0,
+            capsApplied: ["zero-executable-capacity"],
+            capacity: {
+              executableUsd: 0,
+              requestedNotionalUsd: 1_000_000,
+              completionRatio: 0,
+              maxCostBps: 200,
+              executionCostBps: 5,
+              settlementDelaySec: 2_592_000,
+              capacityScoringHorizon: "queued",
+              chain: "ethereum",
+              protocol: "eEARN",
+              poolId: null,
+              evidenceKind: "onchain-redeemable-liquidity",
+              observedAtSec: 1_752_537_600,
+            },
+          },
+        ),
       },
-      primaryRoute: { key: "redemption:earn-queued", routeId: "earn-queued", lane: "redemption", label: "Queued USDC redemption", routeFamily: "protocol-redemption", score: 0, components: exitRouteComponents({ access: 100, settlement: 100, executionCertainty: 60, capacity: 0, outputAssetQuality: 100, cost: 100 }), confidenceFactor: 1, confidenceDimensions: { observation: { factor: 1, cause: null, causeGapRefs: [] }, model: { factor: 1, cause: null, causeGapRefs: [] }, capacityMethod: { factor: 1, cause: null, causeGapRefs: [] } }, capacityEvidenceTier: 'live-direct' as const, rawSameNotionalCostBps: null, supportedComponentCeiling: exitRouteComponents({ access: 100, settlement: 100, executionCertainty: 60, capacity: 0, outputAssetQuality: 100, cost: 100 }).reduce((sum, component) => sum + component.weightedContribution, 0),
-      capsApplied: ["zero-executable-capacity"],
-      capacity: {
-        executableUsd: 0,
-        requestedNotionalUsd: 1_000_000,
-        completionRatio: 0,
-        maxCostBps: 200,
-        executionCostBps: 5,
-        settlementDelaySec: 2_592_000,
-        capacityScoringHorizon: "queued",
-        chain: "ethereum",
-        protocol: "eEARN",
-        poolId: null,
-        evidenceKind: "onchain-redeemable-liquidity",
-        observedAtSec: 1_752_537_600,
-      }, },
-      diversification: null,
-      alternatives: [],
-      adjustments: [], },
     };
 
     const presentation = buildStablecoinSafetyScoreV9Presentation(
@@ -416,6 +457,10 @@ describe("stablecoin V9 safety presentation", () => {
     ]);
     expect(JSON.stringify(exit)).not.toContain("no confidence");
   });
+
+  const BREAKDOWN_CHAINS = ["aptos", "arbitrum", "base", "bsc"] as const;
+  const tiedMintRows = (count: number = BREAKDOWN_CHAINS.length) => BREAKDOWN_CHAINS.slice(0, count).map((chain) =>
+    controlRow(`mint:bridge:bridge-meta:sfrxusd-frax:${chain}`, `${chain} bridged-token mint`, "mint", 60, true));
 
   /** A published control component with the fields every fixture repeats. */
   const controlRow = (
@@ -486,8 +531,7 @@ describe("stablecoin V9 safety presentation", () => {
     // sfrxusd-frax: 33 bridged-token mints tie the oracle at the minimum.
     const tie = controlPresentation([
       controlRow("oracle", "Oracle design", "oracle", 60, true),
-      ...["aptos", "arbitrum", "base", "bsc"].map((chain) =>
-        controlRow(`mint:bridge:bridge-meta:sfrxusd-frax:${chain}`, `${chain} bridged-token mint`, "mint", 60, true)),
+      ...tiedMintRows(),
     ], 60).groups[0].rows;
     // Asset-level inputs lead a tie: they name the whole asset.
     expect(tie.map((row) => [row.label, row.role, row.detail])).toEqual([
@@ -498,8 +542,7 @@ describe("stablecoin V9 safety presentation", () => {
 
   it("keeps three tied limiting deployments as rows and folds only a larger tie", () => {
     const tie = (count: number) => controlPresentation(
-      ["aptos", "arbitrum", "base", "bsc"].slice(0, count).map((chain) =>
-        controlRow(`mint:bridge:bridge-meta:sfrxusd-frax:${chain}`, `${chain} bridged-token mint`, "mint", 60, true)),
+      tiedMintRows(count),
       60,
     ).groups[0].rows.map((row) => row.key);
     expect(tie(3)).toHaveLength(3);

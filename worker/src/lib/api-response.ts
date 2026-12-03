@@ -82,7 +82,7 @@ export function isResponseWithinFreshLifetime(response: Response): boolean {
 
 /** A 304 keeps the original Date/Age and bounded policy; it never renews a verdict. */
 export function conditionalGetResponse(request: Request, response: Response, policy?: ResponseRepresentationPolicy): Response {
-  if (request.method !== "GET" || !isReusableResponse(response, policy)) return withoutValidators(response);
+  if ((request.method !== "GET" && request.method !== "HEAD") || !isReusableResponse(response, policy)) return withoutValidators(response);
   const etag = response.headers.get("ETag");
   const condition = request.headers.get("If-None-Match");
   if (!etag || !condition) return response;

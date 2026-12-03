@@ -30,19 +30,20 @@ function makeFilters(overrides: Partial<CronWorkbenchFilters> = {}): CronWorkben
   return { ...DEFAULT_CRON_WORKBENCH_FILTERS, verdict: "all", ...overrides };
 }
 
+const quarterHour = (entries: CronWorkbenchGroupInput["entries"], title = "15-minute slot"): CronWorkbenchGroupInput => ({
+  key: "quarter-hourly", title, badge: "*/15", description: "Shared core ingestion.", entries,
+});
+const neutralRunAt = (reason?: NonNullable<CronStatus["runs"][number]["reason"]>, startedAt = 1_700_000_000) => ({
+  startedAt, durationMs: 200, status: "skipped_neutral" as const, ...(reason === undefined ? {} : { reason }),
+});
+
 function makeGroups(): CronWorkbenchGroupInput[] {
   return [
-    {
-      key: "quarter-hourly",
-      title: "15-minute slot",
-      badge: "*/15",
-      description: "Shared core ingestion.",
-      entries: [
-        ["snapshot-chain-supply", makeCron()],
-        ["sync-stablecoins", makeCron({ healthy: false })],
-        ["sync-fx-rates", makeCron({ runs: [{ startedAt: 1_700_000_000, durationMs: 500, status: "degraded" }] })],
-      ],
-    },
+    quarterHour([
+      ["snapshot-chain-supply", makeCron()],
+      ["sync-stablecoins", makeCron({ healthy: false })],
+      ["sync-fx-rates", makeCron({ runs: [{ startedAt: 1_700_000_000, durationMs: 500, status: "degraded" }] })],
+    ]),
     {
       key: "five-minute",
       title: "5-minute slot",
@@ -214,7 +215,7 @@ describe("cron workbench model", () => {
   });
 
   it("shows a fresh expected no-op as skipped without hiding missing availability evidence", () => {
-    const neutralRun = { startedAt: 1_700_000_000, durationMs: 200, status: "skipped_neutral" as const };
+    const neutralRun = neutralRunAt();
     const cron = makeCron({
       runs: [neutralRun],
       healthy: false,
@@ -248,7 +249,7 @@ describe("cron workbench model", () => {
   });
 
   it("keeps a stale neutral skip unhealthy", () => {
-    const neutralRun = { startedAt: 1_700_000_000, durationMs: 200, status: "skipped_neutral" as const };
+    const neutralRun = neutralRunAt();
     const cron = makeCron({
       runs: [neutralRun],
       healthy: false,
@@ -273,7 +274,7 @@ describe("cron workbench model", () => {
       expectedLabel: "Skipped: no work required",
     },
   ] as const)("$name", ({ requiredStatus, cronHealthy, expectedState, expectedLabel }) => {
-    const neutralRun = { startedAt: 1_700_000_000, durationMs: 200, status: "skipped_neutral" as const };
+    const neutralRun = neutralRunAt();
     const requiredRun = { startedAt: 1_699_999_000, durationMs: 800, status: requiredStatus };
     const cron = makeCron({
       runs: [neutralRun, requiredRun],
@@ -308,12 +309,7 @@ describe("cron workbench model", () => {
     // transient precheck error followed by `same_day_snapshot_exists` skips.
     // The lane must resolve to Skipped, not stay Unavailable until the next
     // day's real run.
-    const neutralRun = {
-      startedAt: 1_700_000_000,
-      durationMs: 200,
-      status: "skipped_neutral" as const,
-      reason: "same_day_snapshot_exists",
-    };
+    const neutralRun = neutralRunAt("same_day_snapshot_exists");
     const errorRun = { startedAt: 1_699_999_000, durationMs: 1_600, status: "error" as const };
     const cron = makeCron({
       runs: [neutralRun, errorRun],
@@ -351,18 +347,8 @@ describe("cron workbench model", () => {
     // Backend parity for the 2026-09-29 snapshot-psi row: post-midnight
     // `before_daily_slot` skips sit in front of the evening readback that
     // superseded the abandoned slot's synthetic error.
-    const neutralRun = {
-      startedAt: 1_700_000_000,
-      durationMs: 200,
-      status: "skipped_neutral" as const,
-      reason: "before_daily_slot",
-    };
-    const provenRun = {
-      startedAt: provenStartedAt,
-      durationMs: 200,
-      status: "skipped_neutral" as const,
-      reason: "same_day_snapshot_exists",
-    };
+    const neutralRun = neutralRunAt("before_daily_slot");
+    const provenRun = neutralRunAt("same_day_snapshot_exists", provenStartedAt);
     const errorRun = { startedAt: errorStartedAt, durationMs: 0, status: "error" as const };
     const cron = makeCron({
       runs: [neutralRun, ...[provenRun, errorRun].sort((a, b) => b.startedAt - a.startedAt)],
@@ -374,12 +360,7 @@ describe("cron workbench model", () => {
   });
 
   it("keeps an inherited failure unhealthy when the skip reason proves nothing", () => {
-    const neutralRun = {
-      startedAt: 1_700_000_000,
-      durationMs: 200,
-      status: "skipped_neutral" as const,
-      reason: "before_daily_slot",
-    };
+    const neutralRun = neutralRunAt("before_daily_slot");
     const errorRun = { startedAt: 1_699_999_000, durationMs: 1_600, status: "error" as const };
     const cron = makeCron({
       runs: [neutralRun, errorRun],
@@ -539,50 +520,32 @@ describe("cron operator verdict", () => {
     expect(getCronNextExpected(cron, now, "snapshot-psi")).toMatchObject({ kind: "scheduled", label: "in 43m" });
   });
 
-  it.each([
-    { name: "public-critical job without a usable run", cron: makeCron({ healthy: false }), impact: "public-critical", verdict: "act", code: "no-fresh-run" },
-    { name: "watch job without a usable run", cron: makeCron({ healthy: false }), impact: "admin-watch", verdict: "watch", code: "no-fresh-run" },
-    {
-      name: "watch job failing twice in a row",
-      cron: makeCron({ healthy: false, runs: [error(2), { startedAt: 1, durationMs: 0, status: "skipped_neutral" as const }, error(0)] }),
-      impact: "admin-watch",
-      verdict: "act",
-      code: "repeated-failures",
-    },
-    { name: "single failure on a watch job", cron: makeCron({ healthy: false, runs: [error(2)] }), impact: "admin-watch", verdict: "watch", code: "latest-run-failed" },
-    {
-      name: "run warnings",
-      cron: makeCron({ runs: [{ startedAt: 1, durationMs: 1, status: "degraded" as const }] }),
-      impact: "public-critical",
-      verdict: "watch",
-      code: "run-warnings",
-    },
-    { name: "telemetry unknown", cron: makeCron({ telemetryUnknown: true, telemetryUnknownReason: "cron-history-read-failed" }), impact: "public-critical", verdict: "unavailable", code: "cron-history-read-failed" },
-    {
-      name: "a fresh in-flight retry after an abandoned failure",
-      cron: makeCron({
+  const verdictCases = [
+    ["public-critical job without a usable run", "act", "public-critical", "no-fresh-run", makeCron({ healthy: false })],
+    ["watch job without a usable run", "watch", "admin-watch", "no-fresh-run", makeCron({ healthy: false })],
+    ["watch job failing twice in a row", "act", "admin-watch", "repeated-failures", makeCron({ healthy: false, runs: [error(2), { startedAt: 1, durationMs: 0, status: "skipped_neutral" as const }, error(0)] })],
+    ["single failure on a watch job", "watch", "admin-watch", "latest-run-failed", makeCron({ healthy: false, runs: [error(2)] })],
+    ["run warnings", "watch", "public-critical", "run-warnings", makeCron({ runs: [{ startedAt: 1, durationMs: 1, status: "degraded" as const }] })],
+    ["telemetry unknown", "unavailable", "public-critical", "cron-history-read-failed", makeCron({ telemetryUnknown: true, telemetryUnknownReason: "cron-history-read-failed" })],
+    [
+      "a fresh in-flight retry after an abandoned failure", "running", "public-critical", "in-flight",
+      makeCron({
         healthy: false,
         runs: [{ ...error(1), reason: "stale-slot-reconciled" }, error(0)],
         inFlight: { startedAt: 10, updatedAt: 20, stale: false },
       }),
-      impact: "public-critical",
-      verdict: "running",
-      code: "in-flight",
+    ],
+    ["stale heartbeat on a critical job", "act", "public-critical", "stale-heartbeat", makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: true } })],
+    ["findings on a critical job", "watch", "public-critical", "findings", makeCron({ runs: [{ startedAt: 1, durationMs: 1, status: "ok" as const, qualityReasons: ["x"] }] })],
+    ["healthy job", "ok", "public-critical", "ok", makeCron()],
+  ] as const;
+  it.each(verdictCases.map(([name, verdict, impact, code, cron]) => ({ name, verdict, impact, code, cron })))(
+    "$name -> $verdict", ({ verdict, impact, code, cron }) => {
+      const state = classifyCronWorkbenchState(cron);
+      const quality = cron.runs[0]?.qualityReasons ?? [];
+      expect(deriveCronVerdict(cron, impact, state, quality, 100)).toMatchObject({ verdict, code });
     },
-    { name: "stale heartbeat on a critical job", cron: makeCron({ inFlight: { startedAt: 1, updatedAt: 2, stale: true } }), impact: "public-critical", verdict: "act", code: "stale-heartbeat" },
-    {
-      name: "findings on a critical job",
-      cron: makeCron({ runs: [{ startedAt: 1, durationMs: 1, status: "ok" as const, qualityReasons: ["x"] }] }),
-      impact: "public-critical",
-      verdict: "watch",
-      code: "findings",
-    },
-    { name: "healthy job", cron: makeCron(), impact: "public-critical", verdict: "ok", code: "ok" },
-  ] as const)("$name -> $verdict", ({ cron, impact, verdict, code }) => {
-    const state = classifyCronWorkbenchState(cron);
-    const quality = cron.runs[0]?.qualityReasons ?? [];
-    expect(deriveCronVerdict(cron, impact, state, quality, 100)).toMatchObject({ verdict, code });
-  });
+  );
 
   it("estimates the next run from the last start and cadence, naming the stale budget", () => {
     const cron = makeCron({ expectedIntervalSec: 900 });

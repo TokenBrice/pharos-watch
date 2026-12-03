@@ -4,6 +4,8 @@ import { lazy, Suspense, type ComponentType } from "react";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { HomeAltClient } from "@/components/homepage/home-alt-client";
+import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
+import { buildHomepageOverviewPreview, getHomepageOverviewPreview } from "@/lib/homepage-static-snapshot";
 
 vi.mock("next/dynamic", () => ({
   default: (loader: () => Promise<ComponentType>) => {
@@ -142,4 +144,41 @@ describe("HomeAltClient", () => {
     }
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
+
+  it("ranks 20 dated core supply rows with separate clocks", () => {
+    const core = Array.from({ length: 23 }, (_, i) => ({ id: `c${i}`, name: `N${i}`, symbol: `S${i}` }));
+    const rows = core.map(({ id }, i) => ({
+      id, circulatingUsd: i === 22 ? 0 : 1e9 * (30 - i), supplyUnavailableReason: i ? null : "missing",
+      supplyProvenance: i === 1 ? {} : { supplySource: "s", supplyObservedAt: null, supplyChainGuard: null },
+    }));
+    const at = { asOfISO: "2026-11-07T08:00:46.000Z" };
+    expect(buildHomepageOverviewPreview({ _meta: at, rows: rows.slice(0, 21) }, core, null)).toBeNull();
+    const preview = buildHomepageOverviewPreview({ _meta: at, rows }, core, { grades: new Map([["c2", { grade: "A", provisional: false }]]), publishedAtSec: 1794035866 });
+    render(<HomeAltClient overviewPreview={preview} />);
+    const table = screen.getByTestId("homepage-overview-static");
+    expect(table.querySelectorAll("tbody tr")).toHaveLength(20);
+    expect(table.querySelector("tbody tr")?.textContent).toBe("1N2 S2$28.00BA");
+    expect(table.textContent).toMatch(/Top 20 of 21 .*Supply as of 2026-11-07 08:00 UTC.*Grades as of\u00a02026-11-07 07:17 UTC/);
+  });
+  it("keeps dated supply and withholds grades for held or mismatched Safety publications", () => {
+    const display = PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]._meta.displayProjection;
+    const health = display.safety.publicationHealth;
+    const current = { ...health };
+    vi.spyOn(Date, "now").mockReturnValue(display.capturedAtSec * 1000);
+    const admitted = getHomepageOverviewPreview()!;
+    expect(admitted.safetyPublishedAtSec).toBe(display.safety.publishedAtSec);
+    const withoutGrades = admitted.rows.map((row) => ({ ...row, grade: null, provisional: false }));
+    for (const fields of [
+      { acceptedPublicationGenerationId: "other" },
+      { status: "held", heldSinceSec: health.attemptedAtSec, reasons: [{ code: "dex-stale" }] },
+    ]) {
+      try {
+        Object.assign(health, fields);
+        expect(getHomepageOverviewPreview()).toMatchObject({ rows: withoutGrades, safetyPublishedAtSec: null });
+      } finally {
+        Object.assign(health, current);
+      }
+    }
+  });
+
 });

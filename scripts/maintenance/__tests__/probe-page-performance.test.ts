@@ -21,7 +21,7 @@ describe("production performance probe", () => {
     expect(VIEWPORTS).toEqual([
       { width: 1440, height: 1000, dpr: 1 }, { width: 1920, height: 960, dpr: 2 },
       { width: 2560, height: 1300, dpr: 1.5 }, { width: 3072, height: 1600, dpr: 1.25 },
-      { width: 390, height: 844, dpr: 3 },
+      { width: 390, height: 844, dpr: 3 }, { width: 412, height: 915, dpr: 3 },
     ]);
     expect(MOBILE_ONLY_ROUTES).toEqual(["/depeg/", "/safety-scores/", "/stablecoins/"]);
     expect(BUDGETS.clsMobile).toBe(0.10);
@@ -160,7 +160,7 @@ describe("production performance probe", () => {
     { name: "confirms a repeated mobile breach once", mobile: true, cls: 0.12, confirmation: 0.13, banner: false, confirmBanner: false, failsCls: true },
     { name: "accepts a clean mobile confirmation", mobile: true, cls: 0.12, confirmation: 0.05, banner: false, confirmBanner: false, failsCls: false },
     { name: "keeps confirmation producer failures without blaming CLS", mobile: true, cls: 0.12, confirmation: 0.13, banner: false, confirmBanner: true, failsCls: false },
-    { name: "accepts the mobile boundary without re-capturing", mobile: true, cls: 0.10, confirmation: null, banner: false, confirmBanner: false, failsCls: false },
+    { name: "confirms the exclusive mobile boundary", mobile: true, cls: 0.10, confirmation: 0.10, banner: false, confirmBanner: false, failsCls: true },
     { name: "keeps sub-tripwire desktop CLS without re-capturing", mobile: false, cls: 0.12, confirmation: null, banner: false, confirmBanner: false, failsCls: false },
     { name: "keeps the desktop tripwire without re-capturing", mobile: false, cls: 0.6, confirmation: null, banner: false, confirmBanner: false, failsCls: true },
     { name: "keeps initial producer failures without blaming CLS or re-capturing", mobile: true, cls: 0.6, confirmation: null, banner: true, confirmBanner: false, failsCls: false },
@@ -194,13 +194,50 @@ describe("production performance probe", () => {
       expect(row.clsConfirmation?.cls ?? null).toBe(confirmation);
       expect(row.violations.some((failure: string) => failure.startsWith("cls"))).toBe(failsCls);
       expect(row.violations.some((failure: string) => failure.includes("inspect producer health"))).toBe(banner || confirmBanner);
-      if (confirmation !== null && failsCls) expect(row.violations).toContain(`clsMobile=${cls} (re-capture ${confirmation}) > 0.1`);
+      if (confirmation !== null && failsCls) expect(row.violations).toContain(`clsMobile=${cls} (re-capture ${confirmation}) >= 0.1`);
       expect(row.clsConfirmation?.clsConfirmation).toBeUndefined();
     } finally {
       clock.mockRestore();
       vi.unstubAllGlobals();
     }
   });
+  it("preserves cache and detects a Pages release transition during the warm visit", async () => {
+    const commit = "a".repeat(40);
+    const nextCommit = "b".repeat(40);
+    let servedCommit = commit;
+    const get = vi.fn(async () => ({ ok: () => true, json: async () => ({ commit: servedCommit }) }));
+    const states = [0.04, 0.10].map((value) => ({
+      shifts: [{ time: 100, value }], topLayoutShifts: [{ time: 100, value, sources: [] }],
+    }));
+    const goto = vi.fn(async (url: string) => {
+      if (url !== "about:blank") {
+        vi.stubGlobal("window", { __pharosPerf: states.shift() });
+        if (!states.length) servedCommit = nextCommit;
+      }
+      return { status: () => 200 };
+    });
+    const send = vi.fn(async (_command: string) => ({ metrics: [] }));
+    const newContext = vi.fn(async () => ({
+      request: { get }, addInitScript: async () => {}, close: async () => {},
+      newCDPSession: async () => ({ on: () => {}, send }),
+      newPage: async () => ({ goto, waitForTimeout: async () => {}, evaluate: async (fn: () => unknown) => fn() }),
+    }));
+    try {
+      const cold = await capture({ newContext }, "https://pharos.watch", "/", VIEWPORTS[5], 0, false, true, true);
+      expect(newContext).toHaveBeenCalledOnce();
+      expect(goto.mock.calls.map(([url]) => url)).toEqual(["https://pharos.watch/", "about:blank", "https://pharos.watch/"]);
+      expect(send.mock.calls.flat().filter((command) => command === "Network.clearBrowserCache")).toHaveLength(1);
+      expect(get).toHaveBeenCalledTimes(4);
+      expect(get).toHaveBeenCalledWith("https://pharos.watch/__pharos_release.json", expect.any(Object));
+      expect(cold).toMatchObject({ visit: "cold", servedPagesCommit: commit, releaseTransition: "stable", cls: 0.04, violations: [] });
+      expect(cold.warmRepeat).toMatchObject({
+        visit: "warm", servedPagesCommit: null, servedPagesCommitBefore: commit, servedPagesCommitAfter: nextCommit,
+        releaseTransition: "ambiguous", topLayoutShifts: [{ time: 100, value: 0.10, sources: [] }],
+        violations: ["clsMobile=0.1 >= 0.1"],
+      });
+    } finally { vi.unstubAllGlobals(); }
+  });
+
   it.each([0, 100])("requires a rendered banner before attributing CLS to producer health (height %s)", async (height) => {
     const perfWindow = { __pharosPerf: { bannerVisible: false } };
     vi.stubGlobal("window", perfWindow);

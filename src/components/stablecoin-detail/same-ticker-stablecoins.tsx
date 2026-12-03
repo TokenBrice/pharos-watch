@@ -4,7 +4,7 @@ import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { normalizeWhitespace } from "@/lib/page-metadata";
+import { formatCoinDisplayLabel, normalizeWhitespace } from "@shared/lib/metadata-copy";
 import { stripTermMarkup } from "@/lib/term-markup";
 
 /** How many active same-parent variants the static "Variant relationship" block shows. */
@@ -73,7 +73,7 @@ export function SameTickerStablecoins({ coin }: { coin: StablecoinMeta }) {
           return (
             <li key={other.id}>
               <Link href={buildStablecoinUrl(other.id)} className={INLINE_LINK_CLASS}>
-                {other.name} ({other.symbol})
+                {formatCoinDisplayLabel(other)}
               </Link>
               {` · ${STABLECOIN_STATUS_LABELS[other.status ?? "active"]} · ${
                 PEG_LABELS_SHORT[other.flags.pegCurrency] ?? other.flags.pegCurrency

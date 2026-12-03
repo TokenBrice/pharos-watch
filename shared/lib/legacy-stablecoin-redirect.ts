@@ -8,5 +8,6 @@ export function isLegacyStablecoinRedirectDestination(
     : value === "/coverage/"
       || value === "/cemetery/"
       || /^\/cemetery\/#[a-z0-9][a-z0-9-]*$/.test(value)
+      || value === "/stablecoins/"
       || /^\/stablecoins\/[a-z]+\/$/.test(value);
 }

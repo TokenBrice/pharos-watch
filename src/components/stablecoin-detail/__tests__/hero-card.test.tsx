@@ -247,7 +247,7 @@ describe("HeroIdentityHeader", () => {
     has(hdr, ">Watch<", ">Portfolio<", ">Alerts<", 'aria-label="More compare options for', 'aria-label="More actions"');
     expect(hdr).toMatch(/<span class="truncate">(vs [^<]+|Compare)<\/span>/);
 
-    has(renderHdr({ coin: CLIENT_META.get("susde-ethena")! }), ">Yield workbench<", 'href="/stablecoin/susde-ethena/yield/"');
+    has(renderHdr({ coin: CLIENT_META.get("susde-ethena")! }), ">Yield workbench<", 'href="/yield/coin/?id=susde-ethena"');
     lacks(renderHdr({ coin: CLIENT_META.get("usdc-circle")! }), ">Yield workbench<");
     has(renderHdr({ variantParent: CLIENT_META.get("usde-ethena")!, variantKind: "savings-passthrough" }), "Wraps Ethena USDe");
     has(renderHdr({ reportCard: null }, "failed"), "Grade unavailable");

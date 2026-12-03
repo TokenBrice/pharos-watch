@@ -43,7 +43,7 @@ import {
 } from "@/lib/selector-handoff";
 import { buildPortfolioCoinsHref } from "@/lib/portfolio-codec";
 import type { UseSelectorResult } from "@/hooks/use-selector";
-import { buildStablecoinUrl } from "@shared/lib/urls";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 
 export interface ResultPaneProps {
   selectorResult: UseSelectorResult;
@@ -276,7 +276,7 @@ export function ResultPane({
             ) as SelectorRecommendation;
             const sourceKey = rec.profile === "yield" ? rec.recommendedSource?.sourceKey : null;
             const yieldSourceUrl = sourceKey ? (yieldSourceUrls.get(`${rec.id}::${sourceKey}`) ?? null) : null;
-            const yieldInspectionHref = rec.profile === "yield" ? buildStablecoinUrl(rec.id, "yield/") : null;
+            const yieldInspectionHref = rec.profile === "yield" ? buildYieldWorkbenchUrl(rec.id, sourceKey ? new URLSearchParams({ sources: sourceKey }).toString() : "") : null;
             return (
               <SelectorShortlistCard
                 key={rec.id}

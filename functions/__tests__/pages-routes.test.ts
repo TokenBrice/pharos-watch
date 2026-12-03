@@ -134,12 +134,12 @@ describe("Pages static headers", () => {
 describe("Pages legacy redirects", () => {
   it.each([
     ["/report-cards", "/safety-scores/"],
-    ["/report-cards/usdc/", "/safety-scores/usdc/"],
+    ["/report-cards/usdc/", "/safety-scores/"],
     ["/risk-lab/", "/safety-scores/"],
     ["/stability-index-alt", "/stability-index/"],
-    ["/mica", "/compliance/"],
-    ["/mica/", "/compliance/"],
-    ["/mica/archive/", "/compliance/archive/"],
+    ["/mica", "/compliance/mica/"],
+    ["/mica/", "/compliance/mica/"],
+    ["/mica/archive/", "/compliance/mica/"],
   ])("resolves the first active redirect for %s", (path, target) => {
     expect(effectiveRedirect(path)).toEqual({ target, status: 301 });
   });

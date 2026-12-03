@@ -18,6 +18,10 @@ import { expectRecentPinRouting } from "../../test-helpers/recent-pin-routing";
 import rpcGeneration from "./fixtures/deployment-supply-census-evm/rpc-generation.json";
 import shareBoundary from "./fixtures/deployment-supply-census-evm/share-boundary-rows.json";
 
+function censusLane(targets: Parameters<typeof observeDeploymentSupplyCensusEvmChain>[0]["targets"]) {
+  return { chainId: ETHEREUM, targets, anchor: anchor(), scoringClockSec: CLOCK, chainRpcs: new Map() };
+}
+
 const CLOCK = 1_793_294_244;
 const AGGREGATE_USD = 1_000_000_000;
 const ETHEREUM = "ethereum";
@@ -514,13 +518,7 @@ describe("pinned EVM chain reads", () => {
   it("reports a missing pin when the header cannot resolve, and never reads at latest", async () => {
     const resolveBlock = vi.fn(async () => null);
     const header = vi.fn(async () => null);
-    const chainRead = await observeDeploymentSupplyCensusEvmChain({
-      chainId: ETHEREUM,
-      targets: [target("ethereum:0x01")],
-      anchor: anchor(),
-      scoringClockSec: CLOCK,
-      chainRpcs: new Map(),
-    }, { fetchEvmBlockHeader: header } as Partial<DeploymentSupplyCensusEvmDependencies>);
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), { fetchEvmBlockHeader: header } as Partial<DeploymentSupplyCensusEvmDependencies>);
     expect(chainRead.kind).toBe("measured");
     expect(resolveBlock).not.toHaveBeenCalled();
 
@@ -576,13 +574,7 @@ describe("pinned EVM chain reads", () => {
     const requests: number[] = [];
     const dependencies = evmDependencies();
     const multicall = dependencies.multicall;
-    const chainRead = await observeDeploymentSupplyCensusEvmChain({
-      chainId: ETHEREUM,
-      targets: Array.from({ length: 40 }, (_, index) => target(`ethereum:0x${index}`, { tokenAddress: address(index + 1) })),
-      anchor: anchor(),
-      scoringClockSec: CLOCK,
-      chainRpcs: new Map(),
-    }, {
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane(Array.from({ length: 40 }, (_, index) => target(`ethereum:0x${index}`, { tokenAddress: address(index + 1) }))), {
       ...dependencies.dependencies,
       fetchEvmMulticall3Aggregate3AtBlock: (async (...args: Parameters<typeof multicall>) => {
         requests.push((args[1] as readonly unknown[]).length);
@@ -794,13 +786,7 @@ describe("pinned EVM chain reads", () => {
   it("rejects a malformed token address before any code or multicall read", async () => {
     const { dependencies, code, multicall } = evmDependencies();
     const malformed = target("ethereum:0xbad", { tokenAddress: "not-an-address" });
-    const chainRead = await observeDeploymentSupplyCensusEvmChain({
-      chainId: ETHEREUM,
-      targets: [malformed],
-      anchor: anchor(),
-      scoringClockSec: CLOCK,
-      chainRpcs: new Map(),
-    }, dependencies);
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([malformed]), dependencies);
     expect(chainRead).toEqual({
       kind: "measured",
       rows: new Map(),
@@ -828,13 +814,7 @@ describe("pinned EVM chain reads", () => {
         returnData: word(call.callData === TOTAL_SUPPLY_SELECTOR ? 2_000_000n : 6n),
       }));
     });
-    const chainRead = await observeDeploymentSupplyCensusEvmChain({
-      chainId: ETHEREUM,
-      targets: [target("ethereum:0x01")],
-      anchor: anchor(),
-      scoringClockSec: CLOCK,
-      chainRpcs: new Map(),
-    }, {
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), {
       ...evmDependencies().dependencies,
       fetchEvmMulticall3Aggregate3AtBlock: multicall as unknown as DeploymentSupplyCensusEvmDependencies["fetchEvmMulticall3Aggregate3AtBlock"],
     });
@@ -846,13 +826,7 @@ describe("pinned EVM chain reads", () => {
   });
 
   it("rejects every read on the chain when the multicall cannot be authenticated", async () => {
-    const chainRead = await observeDeploymentSupplyCensusEvmChain({
-      chainId: ETHEREUM,
-      targets: [target("ethereum:0x01")],
-      anchor: anchor(),
-      scoringClockSec: CLOCK,
-      chainRpcs: new Map(),
-    }, {
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), {
       ...evmDependencies().dependencies,
       fetchEvmMulticall3Aggregate3AtBlock: async () => null,
     });
@@ -864,13 +838,7 @@ describe("pinned EVM chain reads", () => {
   });
 
   it("rejects the whole chain read when an unexpected dependency error escapes", async () => {
-    const chainRead = await observeDeploymentSupplyCensusEvmChain({
-      chainId: ETHEREUM,
-      targets: [target("ethereum:0x01")],
-      anchor: anchor(),
-      scoringClockSec: CLOCK,
-      chainRpcs: new Map(),
-    }, {
+    const chainRead = await observeDeploymentSupplyCensusEvmChain(censusLane([target("ethereum:0x01")]), {
       ...evmDependencies().dependencies,
       sha256Hex: () => {
         throw new Error("hash unavailable");

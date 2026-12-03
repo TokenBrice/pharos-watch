@@ -100,6 +100,16 @@ const {
 } = await import("../digest-appendices");
 const { scanTelegramDigestWrapper } = await import("../../../cron/digest/wrapper-style-gate");
 
+const cemeterySnapshot = { "telegram:cemetery-snapshot": JSON.stringify([
+    "pusd-palm-usd-2026-01",
+    "eura-angle-eura-2026-03",
+    "usda-angle-usda-2026-03",
+  ]) };
+const prelaunchSnapshot = { "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]) };
+const pendingUsdx = { "telegram:tracked-stablecoins-pending": JSON.stringify(["usdx-example"]) };
+const trackedSnapshot = { "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether", "usdx-example", "eurx-example"]) };
+const frozenSnapshot = { "frozen_ids_snapshot": JSON.stringify(["dusd-fluid"]) };
+
 function mockCachedValues(values: Record<string, string>): void {
   mockGetCache.mockImplementation(async (_db: unknown, key: string) =>
     Object.prototype.hasOwnProperty.call(values, key) ? { value: values[key], updatedAt: 1_778_500_000 } : null,
@@ -197,13 +207,9 @@ describe("prepareTelegramDigestAppendices", () => {
 
   it("uses queued tracked additions when the tracked snapshot is missing", async () => {
     mockCachedValues({
-      "telegram:cemetery-snapshot": JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-      "telegram:tracked-stablecoins-pending": JSON.stringify(["usdx-example"]),
-      "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]),
+      ...cemeterySnapshot,
+      ...pendingUsdx,
+      ...prelaunchSnapshot,
     });
 
     const prepared = await prepareAppendices();
@@ -237,15 +243,11 @@ describe("prepareTelegramDigestAppendices", () => {
 
   it("merges a queued tracked addition even when the tracked snapshot already contains it", async () => {
     mockCachedValues({
-      "telegram:cemetery-snapshot": JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-      "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether", "usdx-example", "eurx-example"]),
-      "telegram:tracked-stablecoins-pending": JSON.stringify(["usdx-example"]),
-      "frozen_ids_snapshot": JSON.stringify(["dusd-fluid"]),
-      "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]),
+      ...cemeterySnapshot,
+      ...trackedSnapshot,
+      ...pendingUsdx,
+      ...frozenSnapshot,
+      ...prelaunchSnapshot,
     });
 
     const prepared = await prepareAppendices();
@@ -270,8 +272,8 @@ describe("prepareTelegramDigestAppendices", () => {
       "telegram:cemetery-snapshot": JSON.stringify(["llama:315"]),
       "telegram:cemetery-footer-index": "8",
       "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether"]),
-      "telegram:tracked-stablecoins-pending": JSON.stringify(["usdx-example"]),
-      "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]),
+      ...pendingUsdx,
+      ...prelaunchSnapshot,
     });
 
     const prepared = await prepareAppendices();
@@ -339,8 +341,8 @@ describe("prepareTelegramDigestAppendices", () => {
         "EURA|2026-03|angle \u2014 eura",
         "USDA|2026-03|angle usda",
       ]),
-      "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether", "usdx-example", "eurx-example"]),
-      "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]),
+      ...trackedSnapshot,
+      ...prelaunchSnapshot,
     });
 
     const prepared = await prepareAppendices();
@@ -369,14 +371,10 @@ describe("prepareTelegramDigestAppendices", () => {
 
   it("renders a newly frozen coin so the appendix passes the delivery-wrapper style gate", async () => {
     mockCachedValues({
-      "telegram:cemetery-snapshot": JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-      "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether", "usdx-example", "eurx-example"]),
+      ...cemeterySnapshot,
+      ...trackedSnapshot,
       "frozen_ids_snapshot": JSON.stringify([]),
-      "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]),
+      ...prelaunchSnapshot,
     });
 
     const prepared = await prepareAppendices();
@@ -400,14 +398,10 @@ describe("prepareTelegramDigestAppendices", () => {
 
   it("stays silent while a pre-launch row sits in the launched phase; only promotion to active announces", async () => {
     mockCachedValues({
-      "telegram:cemetery-snapshot": JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-      "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether", "usdx-example", "eurx-example"]),
-      "frozen_ids_snapshot": JSON.stringify(["dusd-fluid"]),
-      "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["eurx-example"]),
+      ...cemeterySnapshot,
+      ...trackedSnapshot,
+      ...frozenSnapshot,
+      ...prelaunchSnapshot,
     });
 
     const prepared = await prepareAppendices();
@@ -419,15 +413,11 @@ describe("prepareTelegramDigestAppendices", () => {
 
   it("announces a pre-launch to active promotion once, as a launch rather than a tracked addition", async () => {
     mockCachedValues({
-      "telegram:cemetery-snapshot": JSON.stringify([
-        "pusd-palm-usd-2026-01",
-        "eura-angle-eura-2026-03",
-        "usda-angle-usda-2026-03",
-      ]),
-      "telegram:tracked-stablecoins-snapshot": JSON.stringify(["usdt-tether", "usdx-example", "eurx-example"]),
+      ...cemeterySnapshot,
+      ...trackedSnapshot,
       // sync-stablecoins queued the promoted coin when it first appeared in live data.
-      "telegram:tracked-stablecoins-pending": JSON.stringify(["usdx-example"]),
-      "frozen_ids_snapshot": JSON.stringify(["dusd-fluid"]),
+      ...pendingUsdx,
+      ...frozenSnapshot,
       "telegram:prelaunch-stablecoins-snapshot": JSON.stringify(["usdx-example", "eurx-example"]),
     });
 

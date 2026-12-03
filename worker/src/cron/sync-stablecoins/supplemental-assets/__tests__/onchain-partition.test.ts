@@ -94,6 +94,10 @@ import { fetchFiatCoinGeckoTokens, FIAT_CG_METAS, ONCHAIN_PARTITION_STAGE_BUDGET
 import { fetchCuratedAggregateOnChainMcap, fetchOnChainMcap, fetchOnChainSupplyPartition } from "../onchain-supply";
 import { mergeSupplementalLastKnownGood, restoreCuratedAggregateChainPartition, restoreMissingTrackedAssets } from "../../shared";
 
+function partitionDivergence(metadata: Record<string, unknown>) {
+  return { event: "onchain-partition-divergence", metadata };
+}
+
 const NOW_SEC = 1_790_000_000;
 const excludedMetas = FIAT_CG_METAS.filter((meta) => [ustb.id, gtusdcp.id].includes(meta.id));
 const backlogMeta = FIAT_CG_METAS.find((meta) => meta.id === "backlog-fixture")!;
@@ -295,10 +299,7 @@ describe("CoinGecko on-chain share partitions", () => {
     expect(mergeSupplementalLastKnownGood([divergent], new Map([[previous.id, previous]]), new Set(), NOW_SEC)
       .assets[0].chainCirculating).toEqual({});
     expect(warningLogs())
-      .toContainEqual(expect.objectContaining({
-        event: "onchain-partition-divergence",
-        metadata: expect.objectContaining({ stablecoinId: ftMeta.id, ratio: 1.2, reason: "ratio-out-of-band" }),
-      }));
+      .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: ftMeta.id, ratio: 1.2, reason: "ratio-out-of-band" }))));
   });
 
   it("requires entry-band re-admission after a carried partition", async () => {
@@ -328,10 +329,7 @@ describe("CoinGecko on-chain share partitions", () => {
     expect(asset.chainCirculating).toEqual({});
     expect(asset.chainPartition).toBeUndefined();
     expect(warningLogs())
-      .toContainEqual(expect.objectContaining({
-        event: "onchain-partition-divergence",
-        metadata: expect.objectContaining({ stablecoinId: ftMeta.id, reason: "partition-invalid" }),
-      }));
+      .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: ftMeta.id, reason: "partition-invalid" }))));
   });
 
   it.each([SUPPLEMENTAL_RESTORE_MAX_AGE_SEC, SUPPLEMENTAL_RESTORE_MAX_AGE_SEC + 1])(
@@ -347,10 +345,7 @@ describe("CoinGecko on-chain share partitions", () => {
         expect(carried.chainCirculating).toEqual({});
         expect(carried.chainPartition).toBeUndefined();
         expect(warningLogs())
-          .toContainEqual(expect.objectContaining({
-            event: "onchain-partition-divergence",
-            metadata: expect.objectContaining({ stablecoinId: ftMeta.id, reason: "carry-expired" }),
-          }));
+          .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: ftMeta.id, reason: "carry-expired" }))));
       } else {
         expect(carried.chainCirculating).toEqual({
           Ethereum: { chainId: "ethereum", current: 84 }, Sonic: { chainId: "sonic", current: 36 },
@@ -431,10 +426,7 @@ describe("CoinGecko on-chain share partitions", () => {
     expect(asset.chainPartition).toEqual({ ...previous.chainPartition, admission: "carried" });
     expect(sumRows(asset)).toBe(120);
     expect(warningLogs())
-      .toContainEqual(expect.objectContaining({
-        event: "onchain-partition-divergence",
-        metadata: expect.objectContaining({ stablecoinId: ftMeta.id, reason: "legs-unreadable" }),
-      }));
+      .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: ftMeta.id, reason: "legs-unreadable" }))));
   });
 
   it("conserves the canonical total and scales unattributed escrow without assigning it a chain", async () => {
@@ -484,10 +476,7 @@ describe("CoinGecko on-chain share partitions", () => {
     expect(asset.chainCirculating).toEqual({});
     expect(asset.chainPartition).toBeUndefined();
     expect(warningLogs())
-      .toContainEqual(expect.objectContaining({
-        event: "onchain-partition-divergence",
-        metadata: expect.objectContaining({ stablecoinId: susdeMeta.id, reason: "partition-invalid" }),
-      }));
+      .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: susdeMeta.id, reason: "partition-invalid" }))));
   });
 
   it("shares the admitted Dwellir routing map and native capability with partition reads", async () => {
@@ -572,12 +561,9 @@ describe("CoinGecko on-chain share partitions", () => {
       expect(asset.chainPartition).toBeUndefined();
     }
     expect(warningLogs())
-      .toContainEqual(expect.objectContaining({
-        event: "onchain-partition-divergence",
-        metadata: expect.objectContaining({
+      .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({
           reason: "deadline-exhausted", deadlineSkippedCount: 1, partitionCandidateCount: fixtureMetas.length, partitionStartOffset: offset,
-        }),
-      }));
+        }))));
   });
 
   it("gives four multi-leg candidates their full budget after slow fallback work at the four-read bound", async () => {
@@ -669,10 +655,7 @@ describe("CoinGecko on-chain share partitions", () => {
       }
     }
     if (expired) expect(warningLogs())
-      .toContainEqual(expect.objectContaining({
-        event: "onchain-partition-divergence",
-        metadata: expect.objectContaining({ stablecoinId: skippedId, reason: "carry-expired" }),
-      }));
+      .toContainEqual(expect.objectContaining(partitionDivergence(expect.objectContaining({ stablecoinId: skippedId, reason: "carry-expired" }))));
   });
 
   it.each([0, 1, 5, 11, 12])("attempts all %i candidates before carry expiry even when each leading pair exhausts the deadline", async (count) => {

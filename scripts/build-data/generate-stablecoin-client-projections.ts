@@ -85,7 +85,7 @@ export interface StablecoinClientProjectionSources {
   active: readonly StablecoinClientProjectionCoin[];
   coreAggregateActive: readonly StablecoinClientProjectionCoin[];
   activeVariants: readonly unknown[];
-  activeTokenizedFunds: readonly unknown[];
+  activeTokenizedFunds: readonly { id: string }[];
   preLaunch: readonly StablecoinClientProjectionCoin[];
   dead: readonly unknown[];
   pegOrder?: readonly string[];
@@ -109,10 +109,18 @@ export function buildStablecoinClientProjections({
     preLaunchHubPegCurrencies,
   } = selectPegHubCurrencies({ active, preLaunch, pegOrder });
 
+  // Peg chip counts match the peg hubs they link to: tokenized funds are listed
+  // beside a hub, never counted as members of its stablecoin cohort.
+  const fundIds = new Set(activeTokenizedFunds.map((fund) => fund.id));
+  const stablecoinPegCounts: Record<string, number> = {};
+  for (const coin of active) {
+    if (fundIds.has(coin.id)) continue;
+    stablecoinPegCounts[coin.flags.pegCurrency] = (stablecoinPegCounts[coin.flags.pegCurrency] ?? 0) + 1;
+  }
   const activePegCurrencyCounts: Record<string, number> = {};
   for (const peg of [...pegCountOrder, ...Object.keys(rawActivePegCurrencyCounts)]) {
     if (rawActivePegCurrencyCounts[peg] != null && activePegCurrencyCounts[peg] == null) {
-      activePegCurrencyCounts[peg] = rawActivePegCurrencyCounts[peg];
+      activePegCurrencyCounts[peg] = stablecoinPegCounts[peg] ?? 0;
     }
   }
   const commandPaletteStablecoins = tracked.map((coin) => {

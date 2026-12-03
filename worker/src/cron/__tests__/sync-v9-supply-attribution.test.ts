@@ -1,5 +1,5 @@
 import { DatabaseSync } from "node:sqlite";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, onTestFinished } from "vitest";
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import * as evmRpc from "../../lib/evm-rpc";
 import { laneScreeningAttemptCacheKey } from "../sync-v9-lane-admin-events";
@@ -45,6 +45,12 @@ import {
   readSafetyScoreV9DeploymentSupplyCensus,
   writeSafetyScoreV9DeploymentSupplyCensusGeneration,
 } from "../../lib/safety-score-v9/deployment-supply-census-store";
+
+function openAttributionFixture() {
+  const fixture = openDb();
+  onTestFinished(() => fixture.sqlite.close());
+  return fixture;
+}
 
 const mocks = vi.hoisted(() => ({
   capture: vi.fn(),
@@ -327,27 +333,25 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
   });
 
   it.each(["2026-10-29T09:53:00Z", "2026-10-29T10:08:00Z"])("skips stale-reference-only runs before capture at %s and preserves the generation", async time => {
-    const { sqlite, db } = openDb();
-    try {
-      const source = economicSourceFixture();
-      insertSourceInput(sqlite, source);
-      // Admission must not overwrite even a malformed prior cache while idle.
-      const retained = "retained-generation-bytes";
-      sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES (?,?,?)")
-        .run(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY, retained, source.clockSec);
-      vi.setSystemTime(Date.parse(time));
-      const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
-      expect(result.status).toBe("skipped_neutral");
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        stage: "capture-admission", reason: "supply-attribution-input-stale-for-reference",
-        deferredAssetIds: source.activeAssetIds, sourceClockSec: source.clockSec,
-      });
-      expect(mocks.capture).not.toHaveBeenCalled();
-      expect(sqlite.prepare("SELECT value FROM cache WHERE key=?")
-        .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY)?.value).toBe(retained);
-      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal").get())
-        .toEqual({ count: 0 });
-    } finally { sqlite.close(); }
+    const { sqlite, db } = openAttributionFixture();
+    const source = economicSourceFixture();
+    insertSourceInput(sqlite, source);
+    // Admission must not overwrite even a malformed prior cache while idle.
+    const retained = "retained-generation-bytes";
+    sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES (?,?,?)")
+      .run(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY, retained, source.clockSec);
+    vi.setSystemTime(Date.parse(time));
+    const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
+    expect(result.status).toBe("skipped_neutral");
+    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+      stage: "capture-admission", reason: "supply-attribution-input-stale-for-reference",
+      deferredAssetIds: source.activeAssetIds, sourceClockSec: source.clockSec,
+    });
+    expect(mocks.capture).not.toHaveBeenCalled();
+    expect(sqlite.prepare("SELECT value FROM cache WHERE key=?")
+      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY)?.value).toBe(retained);
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal").get())
+      .toEqual({ count: 0 });
   });
 
   it("captures co-tenants while deferring stale economic inputs before their observers run", async () => {
@@ -407,101 +411,95 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
   });
 
   it("publishes one exact diagnostic rejected generation as healthy and retries only after the producer cooldown", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const fixedInput = xautSourceFixture();
-      const nowSec = seedSource(sqlite, fixedInput);
-      const journal = rejectedXautJournal(fixedInput, nowSec, true);
-      mocks.capture.mockResolvedValue({
-        captureClockSec: nowSec,
-        expectedAssetIds: ["xaut-tether"],
-        attributionById: {},
-        journalRecords: [journal],
-        performanceById: { "xaut-tether": { elapsedMs: 123, evmRpcRequests: 2 } },
-      });
+    const { sqlite, db } = openAttributionFixture();
+    const fixedInput = xautSourceFixture();
+    const nowSec = seedSource(sqlite, fixedInput);
+    const journal = rejectedXautJournal(fixedInput, nowSec, true);
+    mocks.capture.mockResolvedValue({
+      captureClockSec: nowSec,
+      expectedAssetIds: ["xaut-tether"],
+      attributionById: {},
+      journalRecords: [journal],
+      performanceById: { "xaut-tether": { elapsedMs: 123, evmRpcRequests: 2 } },
+    });
 
-      const dwellirNative = createDwellirNativeCapability("native-test-key-placeholder");
-      const first = await syncSafetyScoreV9SupplyAttribution(
-        db,
-        new Map(),
-        undefined, undefined, dwellirNative,
-      );
-      expect(first.status).toBe("ok");
-      expect(first.productivity?.reason).toBe(
-        "supply-attribution-generation-published-with-diagnostic-rejections",
-      );
-      expect(JSON.parse(first.metadata ?? "{}")).toMatchObject({
-        rejectedAssetIds: ["xaut-tether"],
-        diagnosticRejectedAssetIds: ["xaut-tether"],
-        diagnosticRejectedCount: 1,
-        blockingRejectedAssetIds: [],
-        blockingRejectedCount: 0,
-        latencySummary: { assets: { "xaut-tether": { elapsedMs: 123, evmRpcRequests: 2 } } },
-      });
-      expect(mocks.capture).toHaveBeenCalledTimes(1);
-      expect(mocks.capture.mock.calls[0]?.[3]).toMatchObject({ dwellirNative });
-      expect(
-        sqlite
-          .prepare(
-            "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
-          )
-          .get(),
-      ).toEqual({ count: 1 });
-      const generation = storedGeneration(sqlite);
-      expect(generation).toMatchObject({
-        expectedAssetIds: ["xaut-tether"],
-        observedAssetIds: ["xaut-tether"],
-        acceptedAssetIds: [],
-        rejectedAssetIds: ["xaut-tether"],
-      });
+    const dwellirNative = createDwellirNativeCapability("native-test-key-placeholder");
+    const first = await syncSafetyScoreV9SupplyAttribution(
+      db,
+      new Map(),
+      undefined, undefined, dwellirNative,
+    );
+    expect(first.status).toBe("ok");
+    expect(first.productivity?.reason).toBe(
+      "supply-attribution-generation-published-with-diagnostic-rejections",
+    );
+    expect(JSON.parse(first.metadata ?? "{}")).toMatchObject({
+      rejectedAssetIds: ["xaut-tether"],
+      diagnosticRejectedAssetIds: ["xaut-tether"],
+      diagnosticRejectedCount: 1,
+      blockingRejectedAssetIds: [],
+      blockingRejectedCount: 0,
+      latencySummary: { assets: { "xaut-tether": { elapsedMs: 123, evmRpcRequests: 2 } } },
+    });
+    expect(mocks.capture).toHaveBeenCalledTimes(1);
+    expect(mocks.capture.mock.calls[0]?.[3]).toMatchObject({ dwellirNative });
+    expect(
+      sqlite
+        .prepare(
+          "SELECT COUNT(*) AS count FROM safety_score_v9_supply_attribution_journal",
+        )
+        .get(),
+    ).toEqual({ count: 1 });
+    const generation = storedGeneration(sqlite);
+    expect(generation).toMatchObject({
+      expectedAssetIds: ["xaut-tether"],
+      observedAssetIds: ["xaut-tether"],
+      acceptedAssetIds: [],
+      rejectedAssetIds: ["xaut-tether"],
+    });
 
-      const second = await syncSafetyScoreV9SupplyAttribution(
-        db,
-        new Map(),
-      );
-      expect(second.status).toBe("skipped_neutral");
-      expect(mocks.capture).toHaveBeenCalledTimes(1);
-    } finally {
-      sqlite.close();
-    }
+    const second = await syncSafetyScoreV9SupplyAttribution(
+      db,
+      new Map(),
+    );
+    expect(second.status).toBe("skipped_neutral");
+    expect(mocks.capture).toHaveBeenCalledTimes(1);
   });
 
   it.each(["matching", "different-slot", "newer-source", "thrown", "failed-write", "cooldown"] as const)("fences attribution settlement for %s", async kind => {
-    const { db, sqlite } = openDb();
-    try {
-      const source = { ...xautSourceFixture(), activeAssetIds: [], clockSec: Date.parse("2026-10-07T20:17:00Z") / 1_000 };
-      insertSourceInput(sqlite, source);
-      const control = captureControl(source);
-      sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES (?,?,?)")
-        .run(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, JSON.stringify(control), source.clockSec);
-      const due = control.attribution.dueSlotStartedAtSec;
-      vi.setSystemTime(due * 1_000);
-      const window = { slotStartedAtSec: due + (kind === "different-slot" ? 900 : 0), deadlineMs: (due + 180) * 1_000, minimumRemainingMs: 60_000 };
-      mocks.capture.mockImplementation(async () => {
-        if (kind === "newer-source") {
-          const next = { ...control, capture: { ...control.capture, clockSec: source.clockSec + 1 } };
-          sqlite.prepare("UPDATE cache SET value=? WHERE key=?").run(JSON.stringify(next), SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY);
-        }
-        if (kind === "thrown") throw new Error("observer exploded");
-        return emptyCapture(due);
-      });
-      if (kind === "failed-write") sqlite.exec(`CREATE TRIGGER failed_generation BEFORE INSERT ON cache
-        WHEN NEW.key='${SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY}' BEGIN SELECT RAISE(ABORT,'generation write failed'); END`);
-      if (kind === "thrown" || kind === "failed-write") {
-        await expect(syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window)).rejects.toThrow();
-      } else {
-        await syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window);
-        if (kind === "cooldown") {
-          control.attribution.status = "pending"; control.attribution.outcome = null;
-          sqlite.prepare("UPDATE cache SET value=? WHERE key=?").run(JSON.stringify(control), SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY);
-          expect((await syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window)).status).toBe("skipped_neutral");
-          expect(mocks.capture).toHaveBeenCalledOnce();
-        }
+    const { db, sqlite } = openAttributionFixture();
+    const source = { ...xautSourceFixture(), activeAssetIds: [], clockSec: Date.parse("2026-10-07T20:17:00Z") / 1_000 };
+    insertSourceInput(sqlite, source);
+    const control = captureControl(source);
+    sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES (?,?,?)")
+      .run(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, JSON.stringify(control), source.clockSec);
+    const due = control.attribution.dueSlotStartedAtSec;
+    vi.setSystemTime(due * 1_000);
+    const window = { slotStartedAtSec: due + (kind === "different-slot" ? 900 : 0), deadlineMs: (due + 180) * 1_000, minimumRemainingMs: 60_000 };
+    mocks.capture.mockImplementation(async () => {
+      if (kind === "newer-source") {
+        const next = { ...control, capture: { ...control.capture, clockSec: source.clockSec + 1 } };
+        sqlite.prepare("UPDATE cache SET value=? WHERE key=?").run(JSON.stringify(next), SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY);
       }
-      const stored = JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key=?").get(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY)!.value));
-      expect(stored.attribution.status).toBe(kind === "different-slot" || kind === "newer-source" ? "pending" : "settled");
-      if (kind === "thrown" || kind === "failed-write") expect(stored.attribution.outcome).toBe("error");
-    } finally { sqlite.close(); }
+      if (kind === "thrown") throw new Error("observer exploded");
+      return emptyCapture(due);
+    });
+    if (kind === "failed-write") sqlite.exec(`CREATE TRIGGER failed_generation BEFORE INSERT ON cache
+        WHEN NEW.key='${SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY}' BEGIN SELECT RAISE(ABORT,'generation write failed'); END`);
+    if (kind === "thrown" || kind === "failed-write") {
+      await expect(syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window)).rejects.toThrow();
+    } else {
+      await syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window);
+      if (kind === "cooldown") {
+        control.attribution.status = "pending"; control.attribution.outcome = null;
+        sqlite.prepare("UPDATE cache SET value=? WHERE key=?").run(JSON.stringify(control), SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY);
+        expect((await syncSafetyScoreV9SupplyAttribution(db, new Map(), undefined, window)).status).toBe("skipped_neutral");
+        expect(mocks.capture).toHaveBeenCalledOnce();
+      }
+    }
+    const stored = JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key=?").get(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY)!.value));
+    expect(stored.attribution.status).toBe(kind === "different-slot" || kind === "newer-source" ? "pending" : "settled");
+    if (kind === "thrown" || kind === "failed-write") expect(stored.attribution.outcome).toBe("error");
   });
 
   it.each([
@@ -511,82 +509,80 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
     { name: "no progress", persisted: false, advanced: false, hard: false, status: "degraded" },
     { name: "hard failure despite persisted advancement", persisted: true, advanced: true, hard: true, status: "degraded" },
   ])("classifies $name without admitting rejected packets", async scenario => {
-    const { sqlite, db } = openDb();
-    try {
-      const assetId = "srusd-reservoir";
-      const fixedInput: SafetyScoreV9SupplyAttributionSource = {
-        ...xautSourceFixture(),
-        activeAssetIds: [assetId],
-        aggregateCirculatingById: {
-          [assetId]: { circulating: { peggedUSD: 1_000_000 }, observedAtSec: xautSourceFixture().clockSec },
-        },
-        chainCirculatingById: {},
+    const { sqlite, db } = openAttributionFixture();
+    const assetId = "srusd-reservoir";
+    const fixedInput: SafetyScoreV9SupplyAttributionSource = {
+      ...xautSourceFixture(),
+      activeAssetIds: [assetId],
+      aggregateCirculatingById: {
+        [assetId]: { circulating: { peggedUSD: 1_000_000 }, observedAtSec: xautSourceFixture().clockSec },
+      },
+      chainCirculatingById: {},
+    };
+    const nowSec = seedSource(sqlite, fixedInput);
+    const diagnostic: SupplyAttributionAttemptDiagnostic = {
+      observer: "layerzero-oft", sourceId: "srusd-ethereum-oft-escrow",
+      laneId: "ethereum:berachain", chainId: "ethereum", providerOrigin: "https://rpc.example",
+      method: "eth_getLogs", phase: "bootstrap-prefix",
+      beforeCursor: "100", afterCursor: scenario.advanced ? "101" : "100", targetCursor: "200",
+      pinObservedAtSec: nowSec, finalizedLagBlocks: 0,
+      persisted: scenario.persisted, authenticatedCursorAdvanced: scenario.advanced,
+      incompleteBootstrap: true, hardEvidenceFailure: false, failurePredicate: "history-incomplete",
+    };
+    const diagnostics = [
+      diagnostic,
+      ...(scenario.hard ? [{
+        ...diagnostic, phase: "reconciliation", persisted: false, authenticatedCursorAdvanced: false,
+        incompleteBootstrap: false, hardEvidenceFailure: true, failurePredicate: "packet-reconciliation-failed",
+      }] : []),
+    ];
+    const journal = createSupplyAttributionJournalV1({
+      schemaVersion: 1, lane: "supply-attribution", assetId,
+      attemptId: `supply-attribution:bootstrap-${scenario.persisted}-${scenario.advanced}-${scenario.hard}`,
+      sourceId: "reviewed.economic-deployment-partition.v1",
+      sourceOriginClass: "issuer-disclosure-plus-onchain",
+      baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
+      registryFingerprint: fixedInput.registryFingerprint, routeInventoryDigest: null,
+      attemptCode: "supply-attribution.collector.attempted",
+      admissionCode: scenario.hard ? "supply-attribution.admission.rejected-reconciliation" : "supply-attribution.admission.rejected-upstream",
+      fallbackCode: "supply-attribution.fallback.aggregate-only",
+      rejectionCode: scenario.hard ? "packet-reconciliation-failed" : "deployment-state-unavailable",
+      attemptedAtSec: nowSec - 1, completedAtSec: nowSec, scoringClockSec: nowSec,
+      sourceObservedAtSec: null, failedRouteId: "in-flight:srusd-ethereum-oft-escrow:history-incomplete",
+      contentSha256: null,
+    });
+    mocks.capture.mockImplementation(async (
+      _input: unknown, _rpcs: unknown, _signal: unknown, options: SafetyScoreV9SupplyAttributionCaptureOptions,
+    ) => {
+      options.onBodyRead?.({ intakeBytes: 64, declaredBytes: 64, limitBytes: ECONOMIC_SUPPLY_BODY_CAPS.xrplGatewayBalances, outcome: "accepted" });
+      options.onBodyRead?.({ intakeBytes: 128, declaredBytes: null, limitBytes: ECONOMIC_SUPPLY_BODY_CAPS.xrplGatewayBalances, outcome: scenario.hard ? "rejected" : "accepted" });
+      return {
+        captureClockSec: nowSec, expectedAssetIds: [assetId], attributionById: {},
+        journalRecords: [journal], diagnosticsById: { [assetId]: diagnostics },
       };
-      const nowSec = seedSource(sqlite, fixedInput);
-      const diagnostic: SupplyAttributionAttemptDiagnostic = {
-        observer: "layerzero-oft", sourceId: "srusd-ethereum-oft-escrow",
-        laneId: "ethereum:berachain", chainId: "ethereum", providerOrigin: "https://rpc.example",
-        method: "eth_getLogs", phase: "bootstrap-prefix",
-        beforeCursor: "100", afterCursor: scenario.advanced ? "101" : "100", targetCursor: "200",
-        pinObservedAtSec: nowSec, finalizedLagBlocks: 0,
-        persisted: scenario.persisted, authenticatedCursorAdvanced: scenario.advanced,
-        incompleteBootstrap: true, hardEvidenceFailure: false, failurePredicate: "history-incomplete",
-      };
-      const diagnostics = [
-        diagnostic,
-        ...(scenario.hard ? [{
-          ...diagnostic, phase: "reconciliation", persisted: false, authenticatedCursorAdvanced: false,
-          incompleteBootstrap: false, hardEvidenceFailure: true, failurePredicate: "packet-reconciliation-failed",
-        }] : []),
-      ];
-      const journal = createSupplyAttributionJournalV1({
-        schemaVersion: 1, lane: "supply-attribution", assetId,
-        attemptId: `supply-attribution:bootstrap-${scenario.persisted}-${scenario.advanced}-${scenario.hard}`,
-        sourceId: "reviewed.economic-deployment-partition.v1",
-        sourceOriginClass: "issuer-disclosure-plus-onchain",
-        baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
-        registryFingerprint: fixedInput.registryFingerprint, routeInventoryDigest: null,
-        attemptCode: "supply-attribution.collector.attempted",
-        admissionCode: scenario.hard ? "supply-attribution.admission.rejected-reconciliation" : "supply-attribution.admission.rejected-upstream",
-        fallbackCode: "supply-attribution.fallback.aggregate-only",
-        rejectionCode: scenario.hard ? "packet-reconciliation-failed" : "deployment-state-unavailable",
-        attemptedAtSec: nowSec - 1, completedAtSec: nowSec, scoringClockSec: nowSec,
-        sourceObservedAtSec: null, failedRouteId: "in-flight:srusd-ethereum-oft-escrow:history-incomplete",
-        contentSha256: null,
-      });
-      mocks.capture.mockImplementation(async (
-        _input: unknown, _rpcs: unknown, _signal: unknown, options: SafetyScoreV9SupplyAttributionCaptureOptions,
-      ) => {
-        options.onBodyRead?.({ intakeBytes: 64, declaredBytes: 64, limitBytes: ECONOMIC_SUPPLY_BODY_CAPS.xrplGatewayBalances, outcome: "accepted" });
-        options.onBodyRead?.({ intakeBytes: 128, declaredBytes: null, limitBytes: ECONOMIC_SUPPLY_BODY_CAPS.xrplGatewayBalances, outcome: scenario.hard ? "rejected" : "accepted" });
-        return {
-          captureClockSec: nowSec, expectedAssetIds: [assetId], attributionById: {},
-          journalRecords: [journal], diagnosticsById: { [assetId]: diagnostics },
-        };
-      });
+    });
 
-      const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
-      expect(result.status).toBe(scenario.status);
-      expect(result.itemCount).toBe(0);
-      const metadata = JSON.parse(result.metadata ?? "{}");
-      if (scenario.status === "ok") {
-        expect(metadata.quality).toMatchObject({ reason: "supply-attribution-bootstrap-in-progress" });
-      }
-      expect(metadata).toMatchObject({
-        rejectedAssetIds: [assetId],
-        blockingRejectedAssetIds: scenario.status === "ok" ? [] : [assetId],
-        resourcePressure: {
-          // The rejected 128-byte read is a transport interruption under the
-          // 1 MiB cap, so it is not byte-budget evidence.
-          bodyCapBytes: ECONOMIC_SUPPLY_BODY_CAPS.xrplGatewayBalances,
-          intakeBytes: 192, rejectedBodies: 0,
-        },
-      });
-      const generation = storedGeneration(sqlite);
-      expect(generation.acceptedAssetIds).toEqual([]);
-      expect(generation.attributionById).toEqual({});
-      expect(generation.outcomesById[assetId]).toMatchObject({ status: "rejected", diagnostics });
-    } finally { sqlite.close(); }
+    const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
+    expect(result.status).toBe(scenario.status);
+    expect(result.itemCount).toBe(0);
+    const metadata = JSON.parse(result.metadata ?? "{}");
+    if (scenario.status === "ok") {
+      expect(metadata.quality).toMatchObject({ reason: "supply-attribution-bootstrap-in-progress" });
+    }
+    expect(metadata).toMatchObject({
+      rejectedAssetIds: [assetId],
+      blockingRejectedAssetIds: scenario.status === "ok" ? [] : [assetId],
+      resourcePressure: {
+        // The rejected 128-byte read is a transport interruption under the
+        // 1 MiB cap, so it is not byte-budget evidence.
+        bodyCapBytes: ECONOMIC_SUPPLY_BODY_CAPS.xrplGatewayBalances,
+        intakeBytes: 192, rejectedBodies: 0,
+      },
+    });
+    const generation = storedGeneration(sqlite);
+    expect(generation.acceptedAssetIds).toEqual([]);
+    expect(generation.attributionById).toEqual({});
+    expect(generation.outcomesById[assetId]).toMatchObject({ status: "rejected", diagnostics });
   });
 
   it.each([
@@ -635,72 +631,64 @@ describe("syncSafetyScoreV9SupplyAttribution", () => {
   });
 
   it("keeps blocking rejected generations degraded", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const fixedInput = xautSourceFixture();
-      const nowSec = seedSource(sqlite, fixedInput);
-      const journal = rejectedXautJournal(fixedInput, nowSec, false);
-      mocks.capture.mockResolvedValue({
-        captureClockSec: nowSec,
-        expectedAssetIds: ["xaut-tether"],
-        attributionById: {},
-        journalRecords: [journal],
-        failureReasonById: { "xaut-tether": "capture-window-exhausted" },
-      });
+    const { sqlite, db } = openAttributionFixture();
+    const fixedInput = xautSourceFixture();
+    const nowSec = seedSource(sqlite, fixedInput);
+    const journal = rejectedXautJournal(fixedInput, nowSec, false);
+    mocks.capture.mockResolvedValue({
+      captureClockSec: nowSec,
+      expectedAssetIds: ["xaut-tether"],
+      attributionById: {},
+      journalRecords: [journal],
+      failureReasonById: { "xaut-tether": "capture-window-exhausted" },
+    });
 
-      const result = await syncSafetyScoreV9SupplyAttribution(
-        db,
-        new Map(),
-      );
+    const result = await syncSafetyScoreV9SupplyAttribution(
+      db,
+      new Map(),
+    );
 
-      expect(result.status).toBe("degraded");
-      expect(result.productivity?.reason).toBe(
-        "supply-attribution-generation-published-with-blocking-rejections",
-      );
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        rejectedAssetIds: ["xaut-tether"],
-        diagnosticRejectedAssetIds: [],
-        diagnosticRejectedCount: 0,
-        blockingRejectedAssetIds: ["xaut-tether"],
-        blockingRejectedCount: 1,
-        rejectedOutcomes: [{ assetId: "xaut-tether", rejectionCode: journal.rejectionCode,
-          failedRouteId: journal.failedRouteId, journalId: journal.journalId }],
-      });
-      const priorGeneration = storedGeneration(sqlite);
-      expect(priorGeneration.outcomesById["xaut-tether"]).toMatchObject({
-        status: "rejected", captureFailureReason: "capture-window-exhausted",
-      });
-      vi.setSystemTime((nowSec + 14 * 60) * 1_000);
-      await syncSafetyScoreV9SupplyAttribution(db, new Map());
-      expect(mocks.capture).toHaveBeenCalledTimes(2);
-      expect(mocks.capture).toHaveBeenLastCalledWith(
-        fixedInput, expect.any(Map), undefined,
-        expect.objectContaining({ priorGeneration }),
-      );
-    } finally {
-      sqlite.close();
-    }
+    expect(result.status).toBe("degraded");
+    expect(result.productivity?.reason).toBe(
+      "supply-attribution-generation-published-with-blocking-rejections",
+    );
+    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+      rejectedAssetIds: ["xaut-tether"],
+      diagnosticRejectedAssetIds: [],
+      diagnosticRejectedCount: 0,
+      blockingRejectedAssetIds: ["xaut-tether"],
+      blockingRejectedCount: 1,
+      rejectedOutcomes: [{ assetId: "xaut-tether", rejectionCode: journal.rejectionCode,
+        failedRouteId: journal.failedRouteId, journalId: journal.journalId }],
+    });
+    const priorGeneration = storedGeneration(sqlite);
+    expect(priorGeneration.outcomesById["xaut-tether"]).toMatchObject({
+      status: "rejected", captureFailureReason: "capture-window-exhausted",
+    });
+    vi.setSystemTime((nowSec + 14 * 60) * 1_000);
+    await syncSafetyScoreV9SupplyAttribution(db, new Map());
+    expect(mocks.capture).toHaveBeenCalledTimes(2);
+    expect(mocks.capture).toHaveBeenLastCalledWith(
+      fixedInput, expect.any(Map), undefined,
+      expect.objectContaining({ priorGeneration }),
+    );
   });
 
   it("fails closed before capture when the source fixed input is absent", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const result = await syncSafetyScoreV9SupplyAttribution(
-        db,
-        new Map(),
-      );
-      expect(result).toMatchObject({
-        status: "degraded",
-        itemCount: 0,
-        productivity: {
-          productive: false,
-          reason: "source-fixed-input-missing",
-        },
-      });
-      expect(mocks.capture).not.toHaveBeenCalled();
-    } finally {
-      sqlite.close();
-    }
+    const { db } = openAttributionFixture();
+    const result = await syncSafetyScoreV9SupplyAttribution(
+      db,
+      new Map(),
+    );
+    expect(result).toMatchObject({
+      status: "degraded",
+      itemCount: 0,
+      productivity: {
+        productive: false,
+        reason: "source-fixed-input-missing",
+      },
+    });
+    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
 const CENSUS_CLOCK_SEC = Date.parse("2026-10-29T09:16:00Z") / 1_000;
@@ -931,305 +919,289 @@ describe("V9 supply attribution shadow census lane", () => {
   });
 
   it("persists one shadow generation after capture settles and journals every outcome", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const source = censusSourceFixture();
-      const nowSec = seedSource(sqlite, source);
-      const { dependencies, multicall } = censusEvmDependencies();
-      mocks.capture.mockImplementation(async () => {
-        // Serial phases: the census lane must not open a connection while the
-        // attribution capture is still running (peak stays 3/6, not 6/6).
-        expect(multicall).not.toHaveBeenCalled();
-        return emptyCapture(nowSec);
-      });
-      const metaById = new Map([["shadow-fixture",
-        censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]);
-      const window = {
-        slotStartedAtSec: nowSec,
-        deadlineMs: (nowSec + 180) * 1_000,
-        minimumRemainingMs: 60_000,
-      };
+    const { sqlite, db } = openAttributionFixture();
+    const source = censusSourceFixture();
+    const nowSec = seedSource(sqlite, source);
+    const { dependencies, multicall } = censusEvmDependencies();
+    mocks.capture.mockImplementation(async () => {
+      // Serial phases: the census lane must not open a connection while the
+      // attribution capture is still running (peak stays 3/6, not 6/6).
+      expect(multicall).not.toHaveBeenCalled();
+      return emptyCapture(nowSec);
+    });
+    const metaById = new Map([["shadow-fixture",
+      censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]);
+    const window = {
+      slotStartedAtSec: nowSec,
+      deadlineMs: (nowSec + 180) * 1_000,
+      minimumRemainingMs: 60_000,
+    };
 
-      const result = await syncSafetyScoreV9SupplyAttribution(
-        db, CENSUS_CHAIN_RPCS, undefined, window, undefined,
-        { metaById, dependencies: { evm: dependencies } },
-      );
-      expect(result.status).toBe("ok");
-      const outcome = JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus;
-      expect(outcome).toMatchObject({
-        status: "published",
-        reason: null,
-        written: true,
-        skippedBecauseNewer: false,
-        cohortAssetIds: ["shadow-fixture"],
-        measuredAssetIds: ["shadow-fixture"],
-        rejectedByAssetId: {},
-        excluded: [],
-      });
-      expect(multicall).toHaveBeenCalled();
-      const stored = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: nowSec });
-      expect(stored).toMatchObject({
-        state: "ok",
-        generationId: outcome.generationId,
-        capturedAtSec: nowSec,
-      });
-      const packet = stored.byId["shadow-fixture"]!;
-      expect(packet.observedAtSec).toBe(nowSec);
-      expect(packet.conservation).toMatchObject({ rosterComplete: true, conserved: true });
-      expect(packet.deployments).toHaveLength(1);
-      expect(packet.deployments[0]).toMatchObject({
-        routeId: `ethereum:${CENSUS_TOKEN}`,
-        evidenceKind: "upper-bound",
-      });
-      expect(packet.deployments[0]!.shareUpper).toBeLessThan(0.01);
-      // DRY-CENSUS F1: the census built in this run is carried into the
-      // attribution generation that same run publishes, bound to this input.
-      // node:sqlite rows are untyped; the cache insert above fixes the shape.
-      const generationRow = sqlite.prepare("SELECT value FROM cache WHERE key=?")
-        .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as { value: string } | undefined;
-      const published = parseSafetyScoreV9SupplyAttributionGeneration(generationRow?.value);
-      expect(published.deploymentSupplyCensusById).toEqual({ "shadow-fixture": packet });
-      expect(published.deploymentSupplyCensusBinding).toEqual({
-        generationId: outcome.generationId,
-        registryFingerprint: source.registryFingerprint,
-        sourceBaseInputGenerationId: source.baseInputGenerationId,
-      });
-    } finally { sqlite.close(); }
+    const result = await syncSafetyScoreV9SupplyAttribution(
+      db, CENSUS_CHAIN_RPCS, undefined, window, undefined,
+      { metaById, dependencies: { evm: dependencies } },
+    );
+    expect(result.status).toBe("ok");
+    const outcome = JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus;
+    expect(outcome).toMatchObject({
+      status: "published",
+      reason: null,
+      written: true,
+      skippedBecauseNewer: false,
+      cohortAssetIds: ["shadow-fixture"],
+      measuredAssetIds: ["shadow-fixture"],
+      rejectedByAssetId: {},
+      excluded: [],
+    });
+    expect(multicall).toHaveBeenCalled();
+    const stored = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: nowSec });
+    expect(stored).toMatchObject({
+      state: "ok",
+      generationId: outcome.generationId,
+      capturedAtSec: nowSec,
+    });
+    const packet = stored.byId["shadow-fixture"]!;
+    expect(packet.observedAtSec).toBe(nowSec);
+    expect(packet.conservation).toMatchObject({ rosterComplete: true, conserved: true });
+    expect(packet.deployments).toHaveLength(1);
+    expect(packet.deployments[0]).toMatchObject({
+      routeId: `ethereum:${CENSUS_TOKEN}`,
+      evidenceKind: "upper-bound",
+    });
+    expect(packet.deployments[0]!.shareUpper).toBeLessThan(0.01);
+    // DRY-CENSUS F1: the census built in this run is carried into the
+    // attribution generation that same run publishes, bound to this input.
+    // node:sqlite rows are untyped; the cache insert above fixes the shape.
+    const generationRow = sqlite.prepare("SELECT value FROM cache WHERE key=?")
+      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as { value: string } | undefined;
+    const published = parseSafetyScoreV9SupplyAttributionGeneration(generationRow?.value);
+    expect(published.deploymentSupplyCensusById).toEqual({ "shadow-fixture": packet });
+    expect(published.deploymentSupplyCensusBinding).toEqual({
+      generationId: outcome.generationId,
+      registryFingerprint: source.registryFingerprint,
+      sourceBaseInputGenerationId: source.baseInputGenerationId,
+    });
   });
 
   it("journals a census rejection with its machine reason instead of a zero packet", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const source = censusSourceFixture();
-      const nowSec = seedSource(sqlite, source);
-      const { dependencies } = censusEvmDependencies({ pin: false });
-      mocks.capture.mockResolvedValue(emptyCapture(nowSec));
-      const metaById = new Map([["shadow-fixture",
-        censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]);
-      const window = {
-        slotStartedAtSec: nowSec,
-        deadlineMs: (nowSec + 180) * 1_000,
-        minimumRemainingMs: 60_000,
-      };
+    const { sqlite, db } = openAttributionFixture();
+    const source = censusSourceFixture();
+    const nowSec = seedSource(sqlite, source);
+    const { dependencies } = censusEvmDependencies({ pin: false });
+    mocks.capture.mockResolvedValue(emptyCapture(nowSec));
+    const metaById = new Map([["shadow-fixture",
+      censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]);
+    const window = {
+      slotStartedAtSec: nowSec,
+      deadlineMs: (nowSec + 180) * 1_000,
+      minimumRemainingMs: 60_000,
+    };
 
-      const result = await syncSafetyScoreV9SupplyAttribution(
-        db, CENSUS_CHAIN_RPCS, undefined, window, undefined,
-        { metaById, dependencies: { evm: dependencies } },
-      );
-      // A shadow failure never degrades the attribution run.
-      expect(result.status).toBe("ok");
-      expect(JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus).toMatchObject({
-        status: "published",
-        measuredAssetIds: [],
-        rejectedByAssetId: {
-          "shadow-fixture": ["census-rejected:missing-block-pin"],
-        },
-      });
-      const stored = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: nowSec });
-      const packet = stored.byId["shadow-fixture"]!;
-      expect(packet.deployments).toEqual([]);
-      expect(packet.conservation).toMatchObject({ rosterComplete: false, conserved: false });
-      expect(packet.rejected).toEqual([{
-        routeId: `ethereum:${CENSUS_TOKEN}`,
-        code: "census-rejected:missing-block-pin",
-      }]);
-    } finally { sqlite.close(); }
+    const result = await syncSafetyScoreV9SupplyAttribution(
+      db, CENSUS_CHAIN_RPCS, undefined, window, undefined,
+      { metaById, dependencies: { evm: dependencies } },
+    );
+    // A shadow failure never degrades the attribution run.
+    expect(result.status).toBe("ok");
+    expect(JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus).toMatchObject({
+      status: "published",
+      measuredAssetIds: [],
+      rejectedByAssetId: {
+        "shadow-fixture": ["census-rejected:missing-block-pin"],
+      },
+    });
+    const stored = await readSafetyScoreV9DeploymentSupplyCensus(db, { clockSec: nowSec });
+    const packet = stored.byId["shadow-fixture"]!;
+    expect(packet.deployments).toEqual([]);
+    expect(packet.conservation).toMatchObject({ rosterComplete: false, conserved: false });
+    expect(packet.rejected).toEqual([{
+      routeId: `ethereum:${CENSUS_TOKEN}`,
+      code: "census-rejected:missing-block-pin",
+    }]);
   });
 
   it("does not re-observe a generation that already covers the fixed input", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const source = censusSourceFixture();
-      const nowSec = seedSource(sqlite, source);
-      const generation = createSafetyScoreV9DeploymentSupplyCensusGeneration({
-        schemaVersion: 1,
-        kind: "safety-score-v9-deployment-supply-census-generation",
-        sourceBaseInputGenerationId: source.baseInputGenerationId,
-        registryFingerprint: source.registryFingerprint,
-        capturedAtSec: source.clockSec,
-        censusById: {},
-      });
-      await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, generation);
-      const { dependencies, multicall } = censusEvmDependencies();
-      mocks.capture.mockResolvedValue(emptyCapture(nowSec));
-      const window = {
-        slotStartedAtSec: nowSec,
-        deadlineMs: (nowSec + 180) * 1_000,
-        minimumRemainingMs: 60_000,
-      };
+    const { sqlite, db } = openAttributionFixture();
+    const source = censusSourceFixture();
+    const nowSec = seedSource(sqlite, source);
+    const generation = createSafetyScoreV9DeploymentSupplyCensusGeneration({
+      schemaVersion: 1,
+      kind: "safety-score-v9-deployment-supply-census-generation",
+      sourceBaseInputGenerationId: source.baseInputGenerationId,
+      registryFingerprint: source.registryFingerprint,
+      capturedAtSec: source.clockSec,
+      censusById: {},
+    });
+    await writeSafetyScoreV9DeploymentSupplyCensusGeneration(db, generation);
+    const { dependencies, multicall } = censusEvmDependencies();
+    mocks.capture.mockResolvedValue(emptyCapture(nowSec));
+    const window = {
+      slotStartedAtSec: nowSec,
+      deadlineMs: (nowSec + 180) * 1_000,
+      minimumRemainingMs: 60_000,
+    };
 
-      const result = await syncSafetyScoreV9SupplyAttribution(
-        db, CENSUS_CHAIN_RPCS, undefined, window, undefined, {
-          metaById: new Map([["shadow-fixture",
-            censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]),
-          dependencies: { evm: dependencies },
-        },
-      );
-      expect(JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus).toMatchObject({
-        status: "skipped",
-        reason: "deployment-supply-census-generation-fresh",
-        generationId: generation.generationId,
-        capturedAtSec: source.clockSec,
-      });
-      expect(multicall).not.toHaveBeenCalled();
-    } finally { sqlite.close(); }
+    const result = await syncSafetyScoreV9SupplyAttribution(
+      db, CENSUS_CHAIN_RPCS, undefined, window, undefined, {
+        metaById: new Map([["shadow-fixture",
+          censusMeta("shadow-fixture", [{ chain: "ethereum", address: CENSUS_TOKEN }])]]),
+        dependencies: { evm: dependencies },
+      },
+    );
+    expect(JSON.parse(result.metadata ?? "{}").deploymentSupplyCensus).toMatchObject({
+      status: "skipped",
+      reason: "deployment-supply-census-generation-fresh",
+      generationId: generation.generationId,
+      capturedAtSec: source.clockSec,
+    });
+    expect(multicall).not.toHaveBeenCalled();
   });
 
   it("keeps the attribution publication inside the slot when the census pins exhaust the window", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const source = censusSourceFixture();
-      const nowSec = seedSource(sqlite, source);
-      mocks.capture.mockResolvedValue(emptyCapture(nowSec));
+    const { sqlite, db } = openAttributionFixture();
+    const source = censusSourceFixture();
+    const nowSec = seedSource(sqlite, source);
+    mocks.capture.mockResolvedValue(emptyCapture(nowSec));
 
-      const window = {
-        slotStartedAtSec: nowSec,
-        // Admission needs 60 s, so the shadow lane starts with barely enough:
-        // a slow pin walk is then the only phase that can consume the window.
-        deadlineMs: Date.now() + 61_000,
-        minimumRemainingMs: 60_000,
-      };
-      // Mirrors `runV9AfterCoreWithinWindow`: the slot's timeout signal aborts
-      // the cron signal at `executionWindow.deadlineMs`.
-      const slotTimeout = new AbortController();
-      const timeoutReason = new DOMException(
-        "sync-v9-supply-attribution exceeded its pre-quarter execution window",
-        "TimeoutError",
-      );
+    const window = {
+      slotStartedAtSec: nowSec,
+      // Admission needs 60 s, so the shadow lane starts with barely enough:
+      // a slow pin walk is then the only phase that can consume the window.
+      deadlineMs: Date.now() + 61_000,
+      minimumRemainingMs: 60_000,
+    };
+    // Mirrors `runV9AfterCoreWithinWindow`: the slot's timeout signal aborts
+    // the cron signal at `executionWindow.deadlineMs`.
+    const slotTimeout = new AbortController();
+    const timeoutReason = new DOMException(
+      "sync-v9-supply-attribution exceeded its pre-quarter execution window",
+      "TimeoutError",
+    );
 
-      const pinDeadlines: number[] = [];
-      const dependencies = {
-        resolveClosestBlockAtOrBeforeTimestamp: async (
-          _chainId: string,
-          _clockSec: number,
-          _existing: unknown,
-          options: { deadlineMs?: number },
-        ) => {
-          // A rate-limited provider spends each chain's whole 15 s probe slice.
-          const probeDeadlineMs = options.deadlineMs ?? window.deadlineMs;
-          pinDeadlines.push(probeDeadlineMs);
-          vi.setSystemTime(probeDeadlineMs);
-          if (Date.now() >= window.deadlineMs && !slotTimeout.signal.aborted) {
-            slotTimeout.abort(timeoutReason);
-          }
-          return null;
-        },
-        fetchEvmBlockHeader: async () => null,
-        fetchEvmCodeStatusAtBlock: async () => ({ status: "unavailable" as const }),
-        fetchEvmMulticall3Aggregate3AtBlock: async () => null,
-        sha256Hex: async () => "f".repeat(64),
-      } as unknown as Partial<DeploymentSupplyCensusEvmDependencies>;
-      const chains = ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche"] as const;
-      const chainRpcs = new Map(chains.map(chainId => [chainId, {
-        chainId, chainName: chainId, type: "evm" as const, endpoints: [], explorerUrl: "",
-      }]));
-      const metaById = new Map([["shadow-fixture",
-        censusMeta("shadow-fixture", chains.map(chain => ({ chain, address: CENSUS_TOKEN })))]]);
+    const pinDeadlines: number[] = [];
+    const dependencies = {
+      resolveClosestBlockAtOrBeforeTimestamp: async (
+        _chainId: string,
+        _clockSec: number,
+        _existing: unknown,
+        options: { deadlineMs?: number },
+      ) => {
+        // A rate-limited provider spends each chain's whole 15 s probe slice.
+        const probeDeadlineMs = options.deadlineMs ?? window.deadlineMs;
+        pinDeadlines.push(probeDeadlineMs);
+        vi.setSystemTime(probeDeadlineMs);
+        if (Date.now() >= window.deadlineMs && !slotTimeout.signal.aborted) {
+          slotTimeout.abort(timeoutReason);
+        }
+        return null;
+      },
+      fetchEvmBlockHeader: async () => null,
+      fetchEvmCodeStatusAtBlock: async () => ({ status: "unavailable" as const }),
+      fetchEvmMulticall3Aggregate3AtBlock: async () => null,
+      sha256Hex: async () => "f".repeat(64),
+    } as unknown as Partial<DeploymentSupplyCensusEvmDependencies>;
+    const chains = ["ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche"] as const;
+    const chainRpcs = new Map(chains.map(chainId => [chainId, {
+      chainId, chainName: chainId, type: "evm" as const, endpoints: [], explorerUrl: "",
+    }]));
+    const metaById = new Map([["shadow-fixture",
+      censusMeta("shadow-fixture", chains.map(chain => ({ chain, address: CENSUS_TOKEN })))]]);
 
-      const outcome = await syncSafetyScoreV9SupplyAttribution(
-        db, chainRpcs, slotTimeout.signal, window, undefined,
-        { metaById, dependencies: { evm: dependencies } },
-      ).then(
-        (value) => ({ status: "resolved" as const, value }),
-        (error: unknown) => ({ status: "rejected" as const, error }),
-      );
+    const outcome = await syncSafetyScoreV9SupplyAttribution(
+      db, chainRpcs, slotTimeout.signal, window, undefined,
+      { metaById, dependencies: { evm: dependencies } },
+    ).then(
+      (value) => ({ status: "resolved" as const, value }),
+      (error: unknown) => ({ status: "rejected" as const, error }),
+    );
 
-      // The shadow lane may journal a failure, but it can never convert the
-      // attribution run into an error.
-      expect(
-        outcome.status,
-        outcome.status === "rejected"
-          ? `the shadow census lane aborted the attribution run: ${String(outcome.error)}`
-          : undefined,
-      ).toBe("resolved");
-      if (outcome.status !== "resolved") return;
-      expect(outcome.value.status).toBe("ok");
+    // The shadow lane may journal a failure, but it can never convert the
+    // attribution run into an error.
+    expect(
+      outcome.status,
+      outcome.status === "rejected"
+        ? `the shadow census lane aborted the attribution run: ${String(outcome.error)}`
+        : undefined,
+    ).toBe("resolved");
+    if (outcome.status !== "resolved") return;
+    expect(outcome.value.status).toBe("ok");
 
-      // The generation this run published is the one the consumer reads.
-      const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?")
-        .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as { value: string } | undefined;
-      expect(row).toBeDefined();
-      const published = parseSafetyScoreV9SupplyAttributionGeneration(row!.value);
-      expect(published.generationId).toBe(JSON.parse(outcome.value.metadata ?? "{}").generationId);
+    // The generation this run published is the one the consumer reads.
+    const row = sqlite.prepare("SELECT value FROM cache WHERE key = ?")
+      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as { value: string } | undefined;
+    expect(row).toBeDefined();
+    const published = parseSafetyScoreV9SupplyAttributionGeneration(row!.value);
+    expect(published.generationId).toBe(JSON.parse(outcome.value.metadata ?? "{}").generationId);
 
-      // The census must stop a publication reserve early so those writes fit;
-      // its pin pass inherits the slot deadline only after that reserve.
-      expect(Math.max(...pinDeadlines)).toBeLessThanOrEqual(
-        window.deadlineMs - DEPLOYMENT_SUPPLY_CENSUS_EVM_BUDGET.publicationReserveMs,
-      );
-    } finally { sqlite.close(); }
+    // The census must stop a publication reserve early so those writes fit;
+    // its pin pass inherits the slot deadline only after that reserve.
+    expect(Math.max(...pinDeadlines)).toBeLessThanOrEqual(
+      window.deadlineMs - DEPLOYMENT_SUPPLY_CENSUS_EVM_BUDGET.publicationReserveMs,
+    );
   });
 });
 
   it("fails closed before capture when the source fixed input is stale", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const fixedInput = xautSourceFixture();
-      vi.setSystemTime((fixedInput.clockSec + SOURCE_FIXED_INPUT_MAX_AGE_SEC + 1) * 1_000);
-      insertSourceInput(sqlite, fixedInput);
+    const { sqlite, db } = openAttributionFixture();
+    const fixedInput = xautSourceFixture();
+    vi.setSystemTime((fixedInput.clockSec + SOURCE_FIXED_INPUT_MAX_AGE_SEC + 1) * 1_000);
+    insertSourceInput(sqlite, fixedInput);
 
-      const result = await syncSafetyScoreV9SupplyAttribution(
-        db,
-        new Map(),
-      );
+    const result = await syncSafetyScoreV9SupplyAttribution(
+      db,
+      new Map(),
+    );
 
-      expect(result).toMatchObject({
-        status: "degraded",
-        itemCount: 0,
-        productivity: {
-          productive: false,
-          reason: "source-fixed-input-stale",
-        },
-      });
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        stage: "source-fixed-input",
+    expect(result).toMatchObject({
+      status: "degraded",
+      itemCount: 0,
+      productivity: {
+        productive: false,
         reason: "source-fixed-input-stale",
-        ageSec: SOURCE_FIXED_INPUT_MAX_AGE_SEC + 1,
-      });
-      expect(mocks.capture).not.toHaveBeenCalled();
-    } finally {
-      sqlite.close();
-    }
+      },
+    });
+    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
+      stage: "source-fixed-input",
+      reason: "source-fixed-input-stale",
+      ageSec: SOURCE_FIXED_INPUT_MAX_AGE_SEC + 1,
+    });
+    expect(mocks.capture).not.toHaveBeenCalled();
   });
 
   it("publishes a generation when the persisted capture-control row is unreadable", async () => {
-    const { sqlite, db } = openDb();
-    try {
-      const source = censusSourceFixture();
-      const nowSec = seedSource(sqlite, source);
-      // A control row written by a deploy whose sidecar schema grew one field,
-      // read here by a Worker that predates it: `attribution` is a strict
-      // object, so the row is present but unreadable. An absent row is already
-      // inert; present-but-unreadable must be equally inert for a sidecar that
-      // only carries settlement bookkeeping.
-      const control = captureControl(source);
-      const driftedControl = {
-        ...control,
-        attribution: { ...control.attribution, settlementAttempts: 0 },
-      };
-      sqlite
-        .prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-        .run(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, JSON.stringify(driftedControl), source.clockSec);
-      mocks.capture.mockResolvedValue(emptyCapture(nowSec));
+    const { sqlite, db } = openAttributionFixture();
+    const source = censusSourceFixture();
+    const nowSec = seedSource(sqlite, source);
+    // A control row written by a deploy whose sidecar schema grew one field,
+    // read here by a Worker that predates it: `attribution` is a strict
+    // object, so the row is present but unreadable. An absent row is already
+    // inert; present-but-unreadable must be equally inert for a sidecar that
+    // only carries settlement bookkeeping.
+    const control = captureControl(source);
+    const driftedControl = {
+      ...control,
+      attribution: { ...control.attribution, settlementAttempts: 0 },
+    };
+    sqlite
+      .prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run(SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, JSON.stringify(driftedControl), source.clockSec);
+    mocks.capture.mockResolvedValue(emptyCapture(nowSec));
 
-      const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
+    const result = await syncSafetyScoreV9SupplyAttribution(db, new Map());
 
-      const metadata = JSON.parse(result.metadata ?? "{}");
-      expect(metadata).toMatchObject({ stage: "published", captureControlStatus: "invalid" });
-      const generationRow = sqlite
-        .prepare("SELECT value FROM cache WHERE key = ?")
-        .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as
-          | { value: string }
-          | undefined;
-      expect(generationRow).toBeDefined();
-      expect(parseSafetyScoreV9SupplyAttributionGeneration(generationRow!.value)).toMatchObject({
-        sourceBaseInputGenerationId: source.baseInputGenerationId,
-        sourceGeneration: source.sourceGeneration,
-        sourceClockSec: source.clockSec,
-      });
-    } finally {
-      sqlite.close();
-    }
+    const metadata = JSON.parse(result.metadata ?? "{}");
+    expect(metadata).toMatchObject({ stage: "published", captureControlStatus: "invalid" });
+    const generationRow = sqlite
+      .prepare("SELECT value FROM cache WHERE key = ?")
+      .get(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY) as
+        | { value: string }
+        | undefined;
+    expect(generationRow).toBeDefined();
+    expect(parseSafetyScoreV9SupplyAttributionGeneration(generationRow!.value)).toMatchObject({
+      sourceBaseInputGenerationId: source.baseInputGenerationId,
+      sourceGeneration: source.sourceGeneration,
+      sourceClockSec: source.clockSec,
+    });
   });
 });
 

@@ -5,6 +5,7 @@ export type DocGroup = (typeof DOC_GROUPS)[number];
 
 export interface PublicDocRelatedRoute {
   href: string;
+  /** The route's own visible `<h1>`, so links to it use exact-match anchor text. */
   label: string;
 }
 
@@ -15,6 +16,11 @@ export interface PublicDoc {
   slug: string;
   /** Short human title for the index page. */
   title: string;
+  /**
+   * Visible `<h1>` when `title` alone would repeat the governed route's own
+   * `<h1>` (SEO plan W3.4; `check-seo-static` bans the collision).
+   */
+  heading?: string;
   /** Optional search-phrased `<title>` (before the " | Pharos" suffix); defaults to "{title} Methodology". */
   seoTitle?: string;
   /** One-sentence summary for index pages, llms.txt, metadata, and markdown front matter. */
@@ -32,7 +38,7 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
     summary:
       "Stablecoin classification methodology for peg currencies, backing models, governance labels, commodity pegs, lifecycle status, and taxonomy pages.",
     group: "methodology",
-    relatedRoute: { href: "/coverage/", label: "Coverage" },
+    relatedRoute: { href: "/coverage/", label: "Coverage Matrix" },
   },
   "listing-policy.md": {
     slug: "listing-policy",
@@ -40,7 +46,7 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
     summary:
       "How Pharos admits, classifies, quarantines, delists, and preserves stablecoin records while separating catalog policy from runtime pricing failures.",
     group: "methodology",
-    relatedRoute: { href: "/coverage/", label: "Coverage" },
+    relatedRoute: { href: "/coverage/", label: "Coverage Matrix" },
   },
   "pricing-pipeline.md": {
     slug: "pricing-pipeline",
@@ -55,7 +61,7 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
     summary:
       "Depeg detection methodology covering two-stage confirmation, peg-score inputs, severity bands, event lifecycle, and recovery handling.",
     group: "methodology",
-    relatedRoute: { href: "/depeg/", label: "Depeg & Recovery" },
+    relatedRoute: { href: "/depeg/", label: "Depeg Tracker" },
   },
   "dews.md": {
     slug: "dews",
@@ -63,7 +69,7 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
     summary:
       "Depeg Early Warning System methodology: DEWS formula, stress sub-signals, bands, downgrade gates, and API response contract.",
     group: "methodology",
-    relatedRoute: { href: "/depeg/", label: "Depeg & Recovery" },
+    relatedRoute: { href: "/depeg/", label: "Depeg Tracker" },
   },
   "blacklist-tracker.md": {
     slug: "blacklist-tracker",
@@ -76,24 +82,27 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
   "dex-liquidity.md": {
     slug: "dex-liquidity",
     title: "DEX Liquidity",
+    heading: "DEX Liquidity Methodology",
     seoTitle: "DEX Liquidity Score Methodology for Stablecoins",
     summary:
       "DEX Liquidity Score methodology for stablecoins: pool discovery, depth scoring, durability, pair diversity, cross-validation, and risk bands.",
     group: "methodology",
-    relatedRoute: { href: "/liquidity/", label: "Liquidity" },
+    relatedRoute: { href: "/liquidity/", label: "DEX Liquidity" },
   },
   "stability-index.md": {
     slug: "stability-index",
     title: "Pharos Stability Index",
+    heading: "Pharos Stability Index Specification",
     seoTitle: "Stablecoin Stability Index (PSI) Methodology",
     summary:
       "Pharos Stability Index methodology explaining the PSI formula, active universe, stress bands, storage model, API surface, and replay rules.",
     group: "methodology",
-    relatedRoute: { href: "/stability-index/", label: "Stability Index" },
+    relatedRoute: { href: "/stability-index/", label: "Pharos Stability Index" },
   },
   "report-cards.md": {
     slug: "report-cards",
-    title: "Report Cards",
+    title: "Safety Scores Methodology",
+    seoTitle: "Safety Scores Methodology: Report Card Reference",
     summary:
       "Stablecoin Safety Score and report-card methodology for Backing, Exit, Economic Control, peg behavior, dependency exposure, evidence constraints, and portfolios.",
     group: "methodology",
@@ -118,14 +127,16 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
   "mint-burn-flows.md": {
     slug: "mint-burn-flows",
     title: "Mint Burn Flows",
+    heading: "Mint and Burn Flow Methodology",
     summary:
       "Mint and burn flow methodology covering issuance-chain ingestion, pressure scoring, Bank Run Gauge inputs, reconciliation, and backfills.",
     group: "methodology",
-    relatedRoute: { href: "/flows/", label: "Mint & Burn Flows" },
+    relatedRoute: { href: "/flows/", label: "Mint/Burn Flows" },
   },
   "yield-intelligence.md": {
     slug: "yield-intelligence",
     title: "Yield Intelligence",
+    heading: "Yield Intelligence Specification",
     seoTitle: "Stablecoin Yield Score: How APY Risk Is Rated",
     summary:
       "Yield Intelligence methodology for stablecoin APY resolution, Pharos Yield Score, source confidence, reward warnings, and risk-adjusted ranking.",
@@ -138,7 +149,7 @@ const PUBLIC_DOC_METADATA: Readonly<Record<string, Omit<PublicDoc, "source">>> =
     summary:
       "Off-catalog PSI historical assets: authoritative continuity, monitoring eligibility, public listing exclusions and unavailable source history.",
     group: "methodology",
-    relatedRoute: { href: "/stability-index/", label: "Stability Index" },
+    relatedRoute: { href: "/stability-index/", label: "Pharos Stability Index" },
   },
 } as const;
 

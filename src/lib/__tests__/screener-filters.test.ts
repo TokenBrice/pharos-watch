@@ -114,266 +114,203 @@ const MINT_AUTHORITY_ROWS: ScreenerRow[] = [
   makeRow({ id: "unknown", mintAuthority: "unknown" }),
 ];
 
+const fundRows = () => [
+  makeRow({ id: "usdc-circle" }),
+  makeRow({ id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL", isTokenizedFund: true }),
+];
+
+const variantRows = () => [
+  makeRow({ id: "gold-variant", mechanism: "fiat-cash", mechanismIncluded: false }),
+  makeRow({ id: "cash", mechanism: "fiat-cash" }),
+];
+
+const dewsRows = (...rows: [id: string, dewsScore: number | null][]) =>
+  rows.map(([id, dewsScore]) => makeRow({ id, dewsScore }));
+const supplyRows = (...rows: [id: string, supplyUsd: number | null][]) =>
+  rows.map(([id, supplyUsd]) => makeRow({ id, supplyUsd }));
+
 describe("applyFilters", () => {
-  it.each<{
-    name: string;
-    rows?: ScreenerRow[];
-    filters: Partial<ScreenerFilters>;
-    expected: string[];
-  }>([
-    {
-      name: "returns all rows when no filter is active",
-      filters: {},
-      expected: ["usdc-circle", "dai-makerdao", "eurs-stasis", "newcoin"],
-    },
-    {
-      name: "excludes tokenized fund rows by default and admits them with includeFunds or exact coins",
-      rows: [
-        makeRow({ id: "usdc-circle" }),
-        makeRow({ id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL", isTokenizedFund: true }),
-      ],
-      filters: {},
-      expected: ["usdc-circle"],
-    },
-    {
-      name: "includes tokenized fund rows when includeFunds is enabled",
-      rows: [
-        makeRow({ id: "usdc-circle" }),
-        makeRow({ id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL", isTokenizedFund: true }),
-      ],
-      filters: { includeFunds: true },
-      expected: ["usdc-circle", "buidl-blackrock"],
-    },
-    {
-      name: "admits explicit tokenized fund IDs in exact coins mode",
-      rows: [
-        makeRow({ id: "usdc-circle" }),
-        makeRow({ id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL", isTokenizedFund: true }),
-      ],
-      filters: { coins: ["buidl-blackrock"] },
-      expected: ["buidl-blackrock"],
-    },
-    {
-      name: "filters by DEWS max, excluding unrated rows",
-      filters: { dewsMax: 40 },
-      expected: ["usdc-circle", "dai-makerdao"],
-    },
-    {
-      name: "keeps zero scores when only a max DEWS threshold is active",
-      rows: [
-        makeRow({ id: "zero", dewsScore: 0 }),
-        makeRow({ id: "inside", dewsScore: 20 }),
-        makeRow({ id: "above-max", dewsScore: 41 }),
-      ],
-      filters: { dewsMax: 40 },
-      expected: ["zero", "inside"],
-    },
-    {
-      name: "includes rows exactly on active DEWS lower thresholds",
-      rows: [
-        makeRow({ id: "below-min", dewsScore: 39 }),
-        makeRow({ id: "at-min", dewsScore: 40 }),
-        makeRow({ id: "inside", dewsScore: 75 }),
-        makeRow({ id: "at-default-max", dewsScore: 100 }),
-        makeRow({ id: "unrated", dewsScore: null }),
-      ],
-      filters: { dewsMin: 40, dewsMax: 100 },
-      expected: ["at-min", "inside", "at-default-max"],
-    },
-    {
-      name: "filters by safety grade",
-      filters: { safetyGrades: ["A"] },
-      expected: ["usdc-circle"],
-    },
-    {
-      name: "filters by V9 safety pillar minimum",
-      rows: [
+  type FilterCase = [name: string, filters: Partial<ScreenerFilters>, expected: string[], rows?: ScreenerRow[]];
+  const cases: FilterCase[] = [
+    ["returns all rows when no filter is active", {}, ["usdc-circle", "dai-makerdao", "eurs-stasis", "newcoin"]],
+    [
+      "excludes tokenized fund rows by default and admits them with includeFunds or exact coins",
+      {},
+      ["usdc-circle"],
+      fundRows(),
+    ],
+    [
+      "includes tokenized fund rows when includeFunds is enabled",
+      { includeFunds: true },
+      ["usdc-circle", "buidl-blackrock"],
+      fundRows(),
+    ],
+    [
+      "admits explicit tokenized fund IDs in exact coins mode",
+      { coins: ["buidl-blackrock"] },
+      ["buidl-blackrock"],
+      fundRows(),
+    ],
+    ["filters by DEWS max, excluding unrated rows", { dewsMax: 40 }, ["usdc-circle", "dai-makerdao"]],
+    [
+      "keeps zero scores when only a max DEWS threshold is active",
+      { dewsMax: 40 },
+      ["zero", "inside"],
+      dewsRows(["zero", 0], ["inside", 20], ["above-max", 41]),
+    ],
+    [
+      "includes rows exactly on active DEWS lower thresholds",
+      { dewsMin: 40, dewsMax: 100 },
+      ["at-min", "inside", "at-default-max"],
+      dewsRows(["below-min", 39], ["at-min", 40], ["inside", 75], ["at-default-max", 100], ["unrated", null]),
+    ],
+    ["filters by safety grade", { safetyGrades: ["A"] }, ["usdc-circle"]],
+    [
+      "filters by V9 safety pillar minimum",
+      { safetyControlMin: 90 },
+      ["high-control"],
+      [
         makeRow({ id: "low-control", safetyControlScore: 70 }),
         makeRow({ id: "high-control", safetyControlScore: 95 }),
         makeRow({ id: "unrated-control", safetyControlScore: null }),
       ],
-      filters: { safetyControlMin: 90 },
-      expected: ["high-control"],
-    },
-    {
-      name: "filters by supply min only when min > 0",
-      filters: { supplyMin: 1_000_000_000 },
-      expected: ["usdc-circle", "dai-makerdao"],
-    },
-    {
-      name: "filters by supply max only when max > 0",
-      filters: { supplyMax: 1_000_000_000 },
-      expected: ["eurs-stasis", "newcoin"],
-    },
-    {
-      name: "includes rows exactly on active supply lower thresholds",
-      rows: [
-        makeRow({ id: "below-min", supplyUsd: 99 }),
-        makeRow({ id: "at-min", supplyUsd: 100 }),
-        makeRow({ id: "inside", supplyUsd: 150 }),
-        makeRow({ id: "at-max", supplyUsd: 200 }),
-        makeRow({ id: "above-max", supplyUsd: 201 }),
-      ],
-      filters: { supplyMin: 100, supplyMax: 200 },
-      expected: ["at-min", "inside", "at-max"],
-    },
-    {
-      name: "max-only supply filter excludes unknown supply and keeps an explicit zero",
-      rows: [
+    ],
+    ["filters by supply min only when min > 0", { supplyMin: 1_000_000_000 }, ["usdc-circle", "dai-makerdao"]],
+    ["filters by supply max only when max > 0", { supplyMax: 1_000_000_000 }, ["eurs-stasis", "newcoin"]],
+    [
+      "includes rows exactly on active supply lower thresholds",
+      { supplyMin: 100, supplyMax: 200 },
+      ["at-min", "inside", "at-max"],
+      supplyRows(["below-min", 99], ["at-min", 100], ["inside", 150], ["at-max", 200], ["above-max", 201]),
+    ],
+    [
+      "max-only supply filter excludes unknown supply and keeps an explicit zero",
+      { supplyMax: 1_000 },
+      ["explicit-zero", "inside"],
+      [
         makeRow({ id: "unknown", supplyUsd: null }),
         makeRow({ id: "prelaunch-unknown", lifecycle: "pre-launch", supplyUsd: null }),
         makeRow({ id: "explicit-zero", supplyUsd: 0 }),
         makeRow({ id: "inside", supplyUsd: 500 }),
         makeRow({ id: "above-max", supplyUsd: 1_001 }),
       ],
-      filters: { supplyMax: 1_000 },
-      expected: ["explicit-zero", "inside"],
-    },
-    {
-      name: "keeps unknown supply when no supply range is active",
-      rows: [makeRow({ id: "unknown", supplyUsd: null }), makeRow({ id: "known", supplyUsd: 1 })],
-      filters: {},
-      expected: ["unknown", "known"],
-    },
-    {
-      name: "applies the Picker-compatible score, custody, and evidence filters inclusively",
-      rows: [
-        makeRow({ id: "usdc-circle", pegScore: 80, liquidityScore: 65, custodyModel: "institutional-top", safetyEvidence: "strong" }),
-        makeRow({ id: "dai-makerdao", pegScore: 79, liquidityScore: 65, custodyModel: "onchain", safetyEvidence: "adequate" }),
-      ],
-      filters: {
+    ],
+    [
+      "keeps unknown supply when no supply range is active",
+      {},
+      ["unknown", "known"],
+      supplyRows(["unknown", null], ["known", 1]),
+    ],
+    [
+      "applies the Picker-compatible score, custody, and evidence filters inclusively",
+      {
         pegScoreMin: 80,
         liquidityScoreMin: 65,
         custodyModels: ["institutional-top"],
         safetyEvidence: ["strong"],
       },
-      expected: ["usdc-circle"],
-    },
-    {
-      name: "keeps Insufficient evidence distinct from Limited",
-      rows: [
+      ["usdc-circle"],
+      [
+        makeRow({ id: "usdc-circle", pegScore: 80, liquidityScore: 65, custodyModel: "institutional-top", safetyEvidence: "strong" }),
+        makeRow({ id: "dai-makerdao", pegScore: 79, liquidityScore: 65, custodyModel: "onchain", safetyEvidence: "adequate" }),
+      ],
+    ],
+    [
+      "keeps Insufficient evidence distinct from Limited",
+      { safetyEvidence: ["insufficient"] },
+      ["insufficient"],
+      [
         makeRow({ id: "insufficient", safetyEvidence: "insufficient" }),
         makeRow({ id: "limited", safetyEvidence: "limited" }),
       ],
-      filters: { safetyEvidence: ["insufficient"] },
-      expected: ["insufficient"],
-    },
-    {
-      name: "treats coins as exact Picker inspection mode even when broad filters diverge",
-      rows: [
+    ],
+    [
+      "treats coins as exact Picker inspection mode even when broad filters diverge",
+      { coins: ["usdc-circle"], pegScoreMin: 80 },
+      ["usdc-circle"],
+      [
         makeRow({ id: "usdc-circle", pegScore: 10 }),
         makeRow({ id: "dai-makerdao", pegScore: 95 }),
       ],
-      filters: { coins: ["usdc-circle"], pegScoreMin: 80 },
-      expected: ["usdc-circle"],
-    },
-    {
-      name: "filters by mechanism (multi-select)",
-      filters: { mechanisms: ["cdp"] },
-      expected: ["dai-makerdao"],
-    },
-    {
-      name: "excludes rows with null mechanism when mechanism filter is active",
-      filters: { mechanisms: ["cdp", "fiat-cash"] },
-      expected: ["usdc-circle", "dai-makerdao", "eurs-stasis"],
-    },
-    {
-      name: "keeps an inherited-archetype commodity variant in the unfiltered universe",
-      rows: [
-        makeRow({ id: "gold-variant", mechanism: "fiat-cash", mechanismIncluded: false }),
-        makeRow({ id: "cash", mechanism: "fiat-cash" }),
-      ],
-      filters: {},
-      expected: ["gold-variant", "cash"],
-    },
-    {
-      name: "excludes an inherited-archetype commodity variant from a mechanism filter",
-      rows: [
-        makeRow({ id: "gold-variant", mechanism: "fiat-cash", mechanismIncluded: false }),
-        makeRow({ id: "cash", mechanism: "fiat-cash" }),
-      ],
-      filters: { mechanisms: ["fiat-cash"] },
-      expected: ["cash"],
-    },
-    {
-      name: "filters by type (multi-select)",
-      rows: [
+    ],
+    ["filters by mechanism (multi-select)", { mechanisms: ["cdp"] }, ["dai-makerdao"]],
+    [
+      "excludes rows with null mechanism when mechanism filter is active",
+      { mechanisms: ["cdp", "fiat-cash"] },
+      ["usdc-circle", "dai-makerdao", "eurs-stasis"],
+    ],
+    [
+      "keeps an inherited-archetype commodity variant in the unfiltered universe",
+      {},
+      ["gold-variant", "cash"],
+      variantRows(),
+    ],
+    [
+      "excludes an inherited-archetype commodity variant from a mechanism filter",
+      { mechanisms: ["fiat-cash"] },
+      ["cash"],
+      variantRows(),
+    ],
+    [
+      "filters by type (multi-select)",
+      { types: ["decentralized"] },
+      ["defi"],
+      [
         makeRow({ id: "cefi", type: "centralized" }),
         makeRow({ id: "cefi-dep", type: "centralized-dependent" }),
         makeRow({ id: "defi", type: "decentralized" }),
       ],
-      filters: { types: ["decentralized"] },
-      expected: ["defi"],
-    },
-    {
-      name: "filters by peg currency (multi-select)",
-      filters: { pegs: ["EUR"] },
-      expected: ["eurs-stasis"],
-    },
-    {
-      name: "retains unrated rows when only a non-score filter is active",
-      filters: { pegs: ["USD"] },
-      expected: ["usdc-circle", "dai-makerdao", "newcoin"],
-    },
-    {
-      name: "filters by lifecycle status",
-      filters: { lifecycle: ["pre-launch"] },
-      expected: ["newcoin"],
-    },
-    {
-      name: "filters by Mint Authority Score minimum",
-      rows: [
+    ],
+    ["filters by peg currency (multi-select)", { pegs: ["EUR"] }, ["eurs-stasis"]],
+    ["retains unrated rows when only a non-score filter is active", { pegs: ["USD"] }, ["usdc-circle", "dai-makerdao", "newcoin"]],
+    ["filters by lifecycle status", { lifecycle: ["pre-launch"] }, ["newcoin"]],
+    [
+      "filters by Mint Authority Score minimum",
+      { mintAuthorityScoreMin: 80 },
+      ["high-mint-score"],
+      [
         makeRow({ id: "low-mint-score", mintAuthorityScore: 40, mintAuthorityScoreBand: "concentrated" }),
         makeRow({ id: "high-mint-score", mintAuthorityScore: 85, mintAuthorityScoreBand: "hardened" }),
         makeRow({ id: "unrated-mint-score", mintAuthorityScore: null, mintAuthorityScoreBand: "nr" }),
       ],
-      filters: { mintAuthorityScoreMin: 80 },
-      expected: ["high-mint-score"],
-    },
-    {
-      name: "filters by Mint Authority Score band",
-      rows: [
+    ],
+    [
+      "filters by Mint Authority Score band",
+      { mintAuthorityScores: ["exposed", "nr"] },
+      ["exposed", "nr"],
+      [
         makeRow({ id: "governed", mintAuthorityScoreBand: "governed" }),
         makeRow({ id: "exposed", mintAuthorityScore: 10, mintAuthorityScoreBand: "exposed" }),
         makeRow({ id: "nr", mintAuthorityScore: null, mintAuthorityScoreBand: "nr" }),
       ],
-      filters: { mintAuthorityScores: ["exposed", "nr"] },
-      expected: ["exposed", "nr"],
+    ],
+    ["returns every row when the blacklistable filter is empty", {}, ["yes", "no", "possible", "unknown"], BLACKLISTABLE_ROWS],
+    [
+      "keeps only rows whose blacklistable status matches the active filter",
+      { blacklistable: ["yes", "possible"] },
+      ["yes", "possible"],
+      BLACKLISTABLE_ROWS,
+    ],
+    [
+      "excludes rows with unknown blacklistable status when the filter is active",
+      { blacklistable: ["yes"] },
+      ["yes"],
+      BLACKLISTABLE_ROWS,
+    ],
+    [
+      "keeps only rows whose mint-authority bucket matches the active filter",
+      { mintAuthority: ["issuer-or-backend-mint", "multisig-mint"] },
+      ["issuer", "multisig"],
+      MINT_AUTHORITY_ROWS,
+    ],
+    ["can filter for unknown mint-authority review gaps", { mintAuthority: ["unknown"] }, ["unknown"], MINT_AUTHORITY_ROWS],
+  ];
+  it.each(cases.map(([name, filters, expected, rows]) => ({ name, filters, expected, rows })))(
+    "$name", ({ filters, expected, rows = CORE_ROWS }) => {
+      const result = applyFilters(rows, { ...SCREENER_FILTER_DEFAULTS, ...filters });
+      expect(result.map((row) => row.id)).toEqual(expected);
     },
-    {
-      name: "returns every row when the blacklistable filter is empty",
-      rows: BLACKLISTABLE_ROWS,
-      filters: {},
-      expected: ["yes", "no", "possible", "unknown"],
-    },
-    {
-      name: "keeps only rows whose blacklistable status matches the active filter",
-      rows: BLACKLISTABLE_ROWS,
-      filters: { blacklistable: ["yes", "possible"] },
-      expected: ["yes", "possible"],
-    },
-    {
-      name: "excludes rows with unknown blacklistable status when the filter is active",
-      rows: BLACKLISTABLE_ROWS,
-      filters: { blacklistable: ["yes"] },
-      expected: ["yes"],
-    },
-    {
-      name: "keeps only rows whose mint-authority bucket matches the active filter",
-      rows: MINT_AUTHORITY_ROWS,
-      filters: { mintAuthority: ["issuer-or-backend-mint", "multisig-mint"] },
-      expected: ["issuer", "multisig"],
-    },
-    {
-      name: "can filter for unknown mint-authority review gaps",
-      rows: MINT_AUTHORITY_ROWS,
-      filters: { mintAuthority: ["unknown"] },
-      expected: ["unknown"],
-    },
-  ])("$name", ({ rows = CORE_ROWS, filters, expected }) => {
-    const result = applyFilters(rows, { ...SCREENER_FILTER_DEFAULTS, ...filters });
-    expect(result.map((row) => row.id)).toEqual(expected);
-  });
+  );
 
   it("applies the threshold the command palette's `screen safety>=N` deep link carries", () => {
     const parsed = parsePaletteInput("screen safety>=80");
@@ -629,70 +566,25 @@ describe("projectBlacklistable", () => {
 });
 
 describe("normalizeScreenerDeepLinkAliases", () => {
-  it.each<{
-    name: string;
-    query: string;
-    changed: boolean;
-    mechanisms: string | null;
-    lifecycle: string | null;
-  }>([
-    {
-      name: "rewrites `?mechanism=<slug>` to `mechanisms=<slug>` and pins lifecycle=active",
-      query: "mechanism=cdp",
-      changed: true,
-      mechanisms: "cdp",
-      lifecycle: "active",
+  const cases: [name: string, query: string, changed: boolean, mechanisms: string | null, lifecycle: string | null][] = [
+    ["rewrites `?mechanism=<slug>` to `mechanisms=<slug>` and pins lifecycle=active", "mechanism=cdp", true, "cdp", "active"],
+    ["supports the rwa-credit-fund archetype alias", "mechanism=rwa-credit-fund", true, "rwa-credit-fund", "active"],
+    ["respects an explicit lifecycle override", "mechanism=cdp&lifecycle=pre-launch", true, "cdp", "pre-launch"],
+    ["supports lifecycle=frozen deep-links", "mechanism=algorithmic&lifecycle=frozen", true, "algorithmic", "frozen"],
+    // No mechanism was matched, so lifecycle is still pinned because the
+    // deep-link alias was present (even if unknown).
+    ["strips an unknown mechanism alias without rewriting the plural param", "mechanism=bogus", true, null, "active"],
+    ["leaves the canonical plural key alone when no alias is present", "mechanisms=cdp,fiat-cash", false, "cdp,fiat-cash", null],
+    ["does not override an existing plural mechanisms param", "mechanism=cdp&mechanisms=tbill", true, "tbill", "active"],
+  ];
+  it.each(cases.map(([name, query, changed, mechanisms, lifecycle]) => ({ name, query, changed, mechanisms, lifecycle })))(
+    "$name", ({ query, changed, mechanisms, lifecycle }) => {
+      const params = new URLSearchParams(query);
+      expect(normalizeScreenerDeepLinkAliases(params)).toBe(changed);
+      expect(params.get("mechanism")).toBeNull();
+      expect(params.get("mechanisms")).toBe(mechanisms);
+      expect(params.get("lifecycle")).toBe(lifecycle);
     },
-    {
-      name: "supports the rwa-credit-fund archetype alias",
-      query: "mechanism=rwa-credit-fund",
-      changed: true,
-      mechanisms: "rwa-credit-fund",
-      lifecycle: "active",
-    },
-    {
-      name: "respects an explicit lifecycle override",
-      query: "mechanism=cdp&lifecycle=pre-launch",
-      changed: true,
-      mechanisms: "cdp",
-      lifecycle: "pre-launch",
-    },
-    {
-      name: "supports lifecycle=frozen deep-links",
-      query: "mechanism=algorithmic&lifecycle=frozen",
-      changed: true,
-      mechanisms: "algorithmic",
-      lifecycle: "frozen",
-    },
-    {
-      // No mechanism was matched, so lifecycle is still pinned because the
-      // deep-link alias was present (even if unknown).
-      name: "strips an unknown mechanism alias without rewriting the plural key",
-      query: "mechanism=bogus",
-      changed: true,
-      mechanisms: null,
-      lifecycle: "active",
-    },
-    {
-      name: "leaves the canonical plural key alone when no alias is present",
-      query: "mechanisms=cdp,fiat-cash",
-      changed: false,
-      mechanisms: "cdp,fiat-cash",
-      lifecycle: null,
-    },
-    {
-      name: "does not override an existing plural mechanisms param",
-      query: "mechanism=cdp&mechanisms=tbill",
-      changed: true,
-      mechanisms: "tbill",
-      lifecycle: "active",
-    },
-  ])("$name", ({ query, changed, mechanisms, lifecycle }) => {
-    const params = new URLSearchParams(query);
-    expect(normalizeScreenerDeepLinkAliases(params)).toBe(changed);
-    expect(params.get("mechanism")).toBeNull();
-    expect(params.get("mechanisms")).toBe(mechanisms);
-    expect(params.get("lifecycle")).toBe(lifecycle);
-  });
+  );
 });
 

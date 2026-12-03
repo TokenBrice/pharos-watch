@@ -60,6 +60,20 @@ const POOL_ID = computeUniswapV4PoolId({
   hookAddress: UNISWAP_V4_HOOK_FREE_ADDRESS,
 });
 
+function v4RuntimeEvidence(
+  deployment: NonNullable<ReturnType<typeof getUniswapV4Deployment>>,
+  callData: `0x${string}`,
+  returnData: `0x${string}`,
+) {
+  return {
+    poolManagerCodeHash: deployment.expectedPoolManagerCodeHash,
+    stateViewCodeHash: deployment.expectedStateViewCodeHash,
+    quoterCodeHash: deployment.expectedCodeHash,
+    quoterPoolManagerCallData: callData, quoterPoolManagerReturnData: returnData,
+    stateViewPoolManagerCallData: callData, stateViewPoolManagerReturnData: returnData,
+  };
+}
+
 function candidate(
   hookAddress: `0x${string}` = UNISWAP_V4_HOOK_FREE_ADDRESS,
 ): UniswapV4ExecutionCandidate {
@@ -175,15 +189,7 @@ async function runV4ProofScenario({
       })),
   );
 
-  const runtimeEvidence = {
-    poolManagerCodeHash: deployment.expectedPoolManagerCodeHash,
-    stateViewCodeHash: deployment.expectedStateViewCodeHash,
-    quoterCodeHash: deployment.expectedCodeHash,
-    quoterPoolManagerCallData: poolManagerCallData,
-    quoterPoolManagerReturnData: poolManagerReturnData,
-    stateViewPoolManagerCallData: poolManagerCallData,
-    stateViewPoolManagerReturnData: poolManagerReturnData,
-  };
+  const runtimeEvidence = v4RuntimeEvidence(deployment, poolManagerCallData, poolManagerReturnData);
   const bindings = await resolveUniswapV4PoolBindings({
     blockHash: `0x${"ab".repeat(32)}`,
     requests: [{ target: measuredTarget, deployment, runtimeEvidence }],
@@ -554,15 +560,7 @@ describe("hook-free Uniswap V4 measured execution", () => {
     );
     const poolManagerCallData = "0x1234" as const;
     const poolManagerReturnData = "0x5678" as const;
-    const runtimeEvidence = {
-      poolManagerCodeHash: deployment.expectedPoolManagerCodeHash,
-      stateViewCodeHash: deployment.expectedStateViewCodeHash,
-      quoterCodeHash: deployment.expectedCodeHash,
-      quoterPoolManagerCallData: poolManagerCallData,
-      quoterPoolManagerReturnData: poolManagerReturnData,
-      stateViewPoolManagerCallData: poolManagerCallData,
-      stateViewPoolManagerReturnData: poolManagerReturnData,
-    };
+    const runtimeEvidence = v4RuntimeEvidence(deployment, poolManagerCallData, poolManagerReturnData);
 
     const outcomes = await resolveUniswapV4PoolBindings({
       blockHash: `0x${"ab".repeat(32)}`,

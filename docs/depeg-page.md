@@ -2,6 +2,8 @@
 
 Route contract for `/depeg/` (nav label "Depeg & Recovery") and its `/depeg/archive/` companion.
 
+> **Agent navigation** — Grep the heading you need: Purpose · Route Shape · Section Order · Hero Contract · Resolver Worklist · Control Board · Forecast Grading · Event History And Crawlability (ledger, static and indexable event sets) · Data Sources · Module Header Grammar · Update Rules.
+
 ---
 
 ## Purpose
@@ -29,8 +31,11 @@ softening rules for discovery surfaces do not apply here.
 - **Archive route:** `src/app/depeg/archive/page.tsx` renders the complete `DepegEventArchive`.
 - **Per-event pages:** `src/app/depeg/[event]/page.tsx`.
   `buildDepegEventTitle` renders `{SYMBOL} Depeg, {Month D, YYYY}: {deviation} Below|Above Peg`
-  with no clause dash; it is also the H1 of every non-curated event, while curated
-  annotation labels keep their own H1. An unavailable deviation is omitted, never printed
+  with no clause dash. Open curated events can use their annotation as the H1.
+  For a closed curated event, the H1, Article headline and breadcrumb label use the recorded
+  title and closure outcome. The primary-source link labels the coverage by event date and source host.
+  The annotation appears as a dated historical note with any superseded unresolved status removed.
+  An unavailable deviation is omitted, never printed
   as a placeholder. A ledger audit whose verdict is `disputed` or `false_positive`
   (the reviewed-dispute set) appends the existing `Disputed` label in
   parentheses to the title, description and synopsis, keeping the measured figure, and
@@ -317,9 +322,18 @@ submitted incident when DDR consolidates fragments. Reviewed artifact removals u
 the shrink override plus one-hop redirects in `public/_redirects`; follow
 [artifact removal](./runbooks/depeg-artifact-removal.md#removal-sequence).
 
-Permanent is not the same as indexed. `buildNoindexDepegEventSlugs()` in
-`src/lib/depeg-event-config.ts` serves two thin-page tiers `noindex, follow` and drops them
-from the sitemap and `public-route-inventory.ts`: events whose opening was held on a
+Permanent is not the same as indexed. `src/lib/depeg-event-page-data.ts` keeps three
+distinct sets: the recorded ledger (`DEPEG_EVENT_ENTRIES`, which owns incident numbering, the
+archive and `feed/depeg.xml`), the static dossiers (`STATIC_DEPEG_EVENT_ENTRIES`, every ledger
+entry, open or closed, so no published or archive-linked URL disappears) and the indexable set
+(`INDEXABLE_DEPEG_EVENT_ENTRIES`, the sitemap and route inventory). An event is search-eligible
+only when `isSearchEligibleDepegEvent()` holds: an absolute peak of at least
+`MIN_INDEXABLE_DEPEG_DEVIATION_BPS` (200 bps, either direction), a linked case study, or the
+search-demand allowlist below; because page admission already needs 500 bps, this floor removes
+no current page. Unverified peaks and ineligible events are always noindexed. Within the
+eligible set, `buildNoindexDepegEventSlugs()` in `src/lib/depeg-event-config.ts` serves two
+thin-page tiers `noindex, follow` and drops them from the sitemap and
+`public-route-inventory.ts`: events whose opening was held on a
 low-confidence price input (`pendingReason` includes `low-confidence`) and that are still
 open (`endedAt` is null; a closed low-confidence event is indexed), and secondary
 events in a same-coin, same-UTC-day cluster, where the event with the largest absolute
@@ -336,7 +350,7 @@ old-to-surviving event/slug mapping and redirects; the sync never infers it from
 
 Events sharing a coin, UTC date and direction include their exact UTC start time in
 metadata, H1, metrics and adjacent navigation. Each has a factual synopsis and its
-canonical URL as `NewsArticle.@id`. Sub-threshold feed rows link to the stablecoin
+canonical URL as `NewsArticle.@id`. Event pages share as Open Graph `article`s (`article:published_time` = detector start); the `NewsArticle` is `about` the coin's profile `#stablecoin` entity, and the last breadcrumb is the short `{SYM} Depeg, {date}` (with the UTC time on colliding events) rather than the full H1. Sub-threshold feed rows link to the stablecoin
 history anchor; the API, tracker, detail history and feeds retain the full event table.
 
 ---

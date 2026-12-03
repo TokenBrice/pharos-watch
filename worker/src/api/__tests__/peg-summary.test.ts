@@ -17,6 +17,10 @@ import { publishPegAnalyticsCache } from "../../lib/peg-analytics-cache";
 import { MAX_OPEN_DEPEG_EVENTS } from "../../lib/depeg-threshold-policy";
 import { DEX_PRICE_CHECK_FRESHNESS_SEC } from "../../lib/dex-cron-constants";
 
+function pegAnalytics(computedAtSec: number, depegEventsToday: number, depegEventsYesterday: number, pegData: unknown[]) {
+  return { computedAtSec, depegEventsToday, depegEventsYesterday, pegData };
+}
+
 const nowSec = Math.floor(Date.now() / 1000);
 const OPEN_FX_QUOTE_AT = 1_795_017_600;
 const TODAY_START_SEC = Math.floor(nowSec / 86_400) * 86_400;
@@ -169,7 +173,7 @@ describe("handlePegSummary", () => {
     vi.useFakeTimers(); vi.setSystemTime(nowSec * 1000);
     const db = mockD1([
       cacheTable("stablecoins", { peggedAssets: [makeAsset({ price, priceObservedAt: nowSec, priceUpdatedAt: nowSec })] }),
-      cacheTable("peg-analytics", { computedAtSec: nowSec, depegEventsToday: 2, depegEventsYesterday: 1, pegData: [makeCachedPegCoin()] }),
+      cacheTable("peg-analytics", pegAnalytics(nowSec, 2, 1, [makeCachedPegCoin()])),
       { match: "dex_prices", rows: [] }, { match: "pharos:peg-summary:recently-priced-ids", rows: [{ stablecoin_id: "usdt-tether", price: 1 }] },
     ]);
     const body = await readSummary(db);
@@ -251,7 +255,7 @@ describe("handlePegSummary", () => {
     const cachedAt = sameDayCachedAt(1200);
     const body = await readRaw(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt({ price: 1, ...prov })] }),
-      cacheTable("peg-analytics", { computedAtSec: cachedAt, depegEventsToday: 0, depegEventsYesterday: 0, pegData: [makeCachedPegCoin()] }, cachedAt),
+      cacheTable("peg-analytics", pegAnalytics(cachedAt, 0, 0, [makeCachedPegCoin()]), cachedAt),
       { match: "dex_prices", rows: [] }, { match: "pharos:peg-summary:recently-priced-ids", rows: [] },
     ]));
     expect(body.coins[0]).toMatchObject({ price: null, currentDeviationBps: null, currentPriceUnavailable: true, pegScore: null, pegPct: null, recent90d: null });
@@ -268,7 +272,7 @@ describe("handlePegSummary", () => {
       const reason = failure === "failed-read" ? "incident-projection-read-failed" : "incident-projection-invalid";
       const db = mockD1([
         cacheTable("stablecoins", { peggedAssets: [usdt()] }, requestNowSec),
-        { match: "cache", matchBinds: ["peg-analytics"], rows: retained ? [{ key: "peg-analytics", updated_at: computedAtSec, value: JSON.stringify({ computedAtSec, depegEventsToday: 1, depegEventsYesterday: 0, pegData: [makeCachedPegCoin({ eventCount: 1 })] }) }] : [], ...(retained ? {} : { first: null }) },
+        { match: "cache", matchBinds: ["peg-analytics"], rows: retained ? [{ key: "peg-analytics", updated_at: computedAtSec, value: JSON.stringify(pegAnalytics(computedAtSec, 1, 0, [makeCachedPegCoin({ eventCount: 1 })])) }] : [], ...(retained ? {} : { first: null }) },
         { match: "pharos:depeg-event-projection:active-incidents", rows: failure === "malformed-row" ? [{ current_event_id: 2, first_started_at: 0, first_start_price: 0.97, first_peg_reference: 1, constituent_event_count: 2 }] : [], ...(failure === "failed-read" ? { throwError: new Error("projection unavailable") } : {}) },
         ...emptyTail, { match: "depeg_events", rows: [makeDepegEventRow(), makeDepegEventRow({ id: 2 })] },
       ]);
@@ -418,7 +422,7 @@ describe("handlePegSummary", () => {
     const price = 1.08 * 1.012;
     const body = await readRaw(mockD1([
       cacheTable("stablecoins", { peggedAssets: [eurc({ name: "EURC", symbol: "EURC", price, priceObservedAt: t, priceUpdatedAt: t, circulating: { peggedEUR: 100_000_000 } })], fxFallbackRates: { peggedEUR: 1.08 } }, t),
-      cacheTable("peg-analytics", { computedAtSec: t - 60, depegEventsToday: 0, depegEventsYesterday: 0, pegData: [makeCachedPegCoin({ id: "eurc-circle", name: "EURC", symbol: "EURC", pegCurrency: "EUR", pegType: "peggedUSD", currentDeviationBps: null, pegReference: null, pegReferenceUnavailable: true })] }, t),
+      cacheTable("peg-analytics", pegAnalytics(t - 60, 0, 0, [makeCachedPegCoin({ id: "eurc-circle", name: "EURC", symbol: "EURC", pegCurrency: "EUR", pegType: "peggedUSD", currentDeviationBps: null, pegReference: null, pegReferenceUnavailable: true })]), t),
       { match: "dex_prices", rows: [dexPriceRow("eurc-circle", price, t - 60, { tvl: 5_000_000, pools: 3, arrayFormat: true })] },
     ]));
     const coin = coinOf(body, "eurc-circle");
@@ -493,7 +497,7 @@ describe("handlePegSummary", () => {
     const cachedAt = sameDayCachedAt(1200);
     const cachedRes = await handlePegSummary(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt({ price: 0.98 })] }),
-      cacheTable("peg-analytics", { computedAtSec: cachedAt, depegEventsToday: 2, depegEventsYesterday: 5, pegData: [makeCachedPegCoin()] }),
+      cacheTable("peg-analytics", pegAnalytics(cachedAt, 2, 5, [makeCachedPegCoin()])),
       ...emptyEventsTail,
     ]));
     const cachedBody = await readJsonResponse<PegSummaryResponse>(cachedRes, 200);
@@ -516,7 +520,7 @@ describe("handlePegSummary", () => {
     ];
     const multiBody = await readRaw(mockD1([
       cacheTable("stablecoins", { peggedAssets: liveCases.map((c) => c.asset), fxFallbackRates: { peggedEUR: 1.2, peggedGOLD: 3000 } }),
-      cacheTable("peg-analytics", { computedAtSec: cachedAt, depegEventsToday: 0, depegEventsYesterday: 0, pegData: liveCases.map((c) => c.peg) }),
+      cacheTable("peg-analytics", pegAnalytics(cachedAt, 0, 0, liveCases.map((c) => c.peg))),
       { match: "dex_prices", rows: [] },
     ]));
     expect(Object.fromEntries(liveCases.map(({ id }) => { const c = coinOf(multiBody, id); return [id, [c?.price, c?.currentDeviationBps]]; })))
@@ -538,7 +542,7 @@ describe("handlePegSummary", () => {
     vi.setSystemTime((todayStart + 300) * 1000);
     expect((await readSummary(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt({ price: 1 })] }, pubAt),
-      cacheTable("peg-analytics", { computedAtSec: pubAt, depegEventsToday: 1, depegEventsYesterday: 0, pegData: [makeCachedPegCoin()] }, pubAt),
+      cacheTable("peg-analytics", pegAnalytics(pubAt, 1, 0, [makeCachedPegCoin()]), pubAt),
       ...emptyEventsTail,
     ]))).summary).toMatchObject({ depegEventsToday: 0, depegEventsYesterday: 0 });
   });
@@ -548,7 +552,7 @@ describe("handlePegSummary", () => {
     vi.setSystemTime((todayStart + 300) * 1000);
     const errRes = await handlePegSummary(mockD1([
       cacheTable("stablecoins", { peggedAssets: [usdt({ price: 1 })] }, pubAt),
-      cacheTable("peg-analytics", { computedAtSec: pubAt, depegEventsToday: 3, depegEventsYesterday: 4, pegData: [makeCachedPegCoin()] }, pubAt),
+      cacheTable("peg-analytics", pegAnalytics(pubAt, 3, 4, [makeCachedPegCoin()]), pubAt),
       { match: "depeg_events_with_provenance", rows: [], throwError: new Error("D1 unavailable") }, { match: "dex_prices", rows: [] },
     ]));
     expect(errRes.headers.get("Cache-Control")).toBe("no-store");
@@ -564,7 +568,7 @@ describe("handlePegSummary", () => {
       const price = retained ? 0.98 : 1;
       const st = cacheTable("stablecoins", { peggedAssets: [usdt({ price, priceObservedAt: readAt - 60 })] }, pubAt);
       const res = await handlePegSummary(mockD1([
-        st, cacheTable("peg-analytics", { computedAtSec: pubAt, depegEventsToday: 9, depegEventsYesterday: 9, pegData: [makeCachedPegCoin({ eventCount: 7, price: 1.1 })] }, pubAt),
+        st, cacheTable("peg-analytics", pegAnalytics(pubAt, 9, 9, [makeCachedPegCoin({ eventCount: 7, price: 1.1 })]), pubAt),
         { ...st, matchBinds: undefined },
         { match: "pharos:depeg-event-projection:active-incidents", rows: [], throwError: new Error("projection unavailable") },
         { match: "depeg_events", rows: [makeDepegEventRow({ id: 1, started_at: todayStart + 60 }), makeDepegEventRow({ id: 2, started_at: todayStart - 60 })] },
@@ -584,7 +588,7 @@ describe("handlePegSummary", () => {
     try {
       vi.setSystemTime((todayStart + 300) * 1000);
       sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", JSON.stringify({ peggedAssets: [usdt({ price: 1 })] }), todayStart + 300);
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("peg-analytics", JSON.stringify({ computedAtSec: pubAt, depegEventsToday: 1, depegEventsYesterday: 0, pegData: [makeCachedPegCoin()] }), pubAt);
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("peg-analytics", JSON.stringify(pegAnalytics(pubAt, 1, 0, [makeCachedPegCoin()])), pubAt);
       const ins = sqlite.prepare("INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction, peak_deviation_bps, started_at, ended_at, start_price, peg_reference) VALUES (?, 'usdt-tether', 'USDT', 'peggedUSD', 'below', 200, ?, NULL, 0.99, 1)");
       const firstOnset = Date.parse("2026-07-12T23:00:00Z") / 1000;
       const fragAt = todayStart + 60;
@@ -608,13 +612,10 @@ describe("active-depeg census scope", () => {
       sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", JSON.stringify({
         peggedAssets: [makeAsset({ id: "usdt-tether", price: 0.9988, priceObservedAt: GENERATION, priceUpdatedAt: GENERATION, circulating: { peggedUSD: 150_000_000_000 } })],
       }), GENERATION);
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("peg-analytics", JSON.stringify({
-        computedAtSec: GENERATION, depegEventsToday: 0, depegEventsYesterday: 1,
-        pegData: [
+      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("peg-analytics", JSON.stringify(pegAnalytics(GENERATION, 0, 1, [
           makeCachedPegCoin({ id: "usdt-tether", activeDepeg: true, pegReference: { valueUsd: 1, source: "median", contributorCount: 5, asOf: GENERATION - 60 } }),
           makeCachedPegCoin({ id: "usr-resolv", symbol: "USR", name: "Resolv USD", currentDeviationBps: -4_200, pegScore: 41, worstDeviationBps: -4_200, activeDepeg: true, pegReference: { valueUsd: 1, source: "median", contributorCount: 5, asOf: GENERATION - 60 } }),
-        ],
-      }), GENERATION);
+        ])), GENERATION);
       const body = PegSummaryResponseSchema.parse(await readJsonResponse(await handlePegSummary(db), 200));
       expect(body.coins.some((c) => c.id === "usr-resolv")).toBe(false);
       expect(body.coins.find((c) => c.id === "usdt-tether")?.listingClass).toBe("core-stablecoin");

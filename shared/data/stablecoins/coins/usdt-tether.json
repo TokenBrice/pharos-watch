@@ -13,6 +13,9 @@
   "llamaId": "1",
   "detailProvider": "defillama",
   "geckoId": "tether",
+  "identifiers": {
+    "wikidata": "Q47528658"
+  },
   "proofOfReserves": {
     "type": "attestation",
     "url": "https://tether.to/en/transparency",

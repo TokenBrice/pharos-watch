@@ -5,9 +5,14 @@ import {
   METHODOLOGY_CHANGELOG_ENTRY_SOURCES,
   SCORING_CHANGELOG_CONTENT_SOURCES,
   CHAIN_PROFILE_SOURCES,
+  COMPARISON_EVIDENCE_PILOT_SOURCES,
+  COMPLIANCE_ROUTE_SOURCES,
+  FREEZE_FREE_SOURCES,
+  FREEZEWATCH_SUBHUB_SOURCES,
   PEG_HUB_SOURCES,
   TAXONOMY_SOURCES,
   GIT_DATE_SCAN_PATHS,
+  isSitemapDateExcludedPath,
 } from "../lib/sitemap-source-paths.mts";
 import { execFileSync } from "node:child_process";
 import { readdirSync, statSync } from "node:fs";
@@ -26,6 +31,8 @@ import {
 } from "../lib/sitemap-detail-dates";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
 import { BLOG_POSTS } from "../../src/data/blog";
+import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-pairs";
+import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
 import {
   ALL_PEG_SLUGS,
   countStablecoinsByChain,
@@ -111,6 +118,7 @@ function loadGitDateIndex(): GitDateIndex {
     }
     if (!line || currentDate == null) continue;
     const changedPath = line.replaceAll("\\", "/");
+    if (isSitemapDateExcludedPath(changedPath)) continue;
     if (!fileDates.has(changedPath)) fileDates.set(changedPath, currentDate);
     changedPaths.push({ path: changedPath, date: currentDate });
   }
@@ -206,6 +214,23 @@ function lastScenarioLifecycleChange(
   return date ? [date] : [];
 }
 
+/**
+ * A dossier moves with its own template or the commit that last changed what
+ * its coin publishes from the scenario file. A coin whose record never
+ * published gets no date; the sitemap lists published dossiers only.
+ */
+function addFailureScenarioDossierDates(
+  dates: Record<string, string>,
+  scenarioDates: Readonly<Record<string, string>>,
+): void {
+  const templateLastModified = getLastModified(join(APP_DIR, "learn/scenarios/[coinId]/page.tsx"));
+  for (const [coinId, date] of Object.entries(scenarioDates)) {
+    // `failureScenarioDossierPath`, spelled out: its module reads the generated
+    // client registry, and this phase-0 generator must not depend on it.
+    dates[`/learn/scenarios/${coinId}/`] = latestIso(templateLastModified, date);
+  }
+}
+
 function addCaseStudyDates(dates: Record<string, string>): void {
   const sharedLastModified = latestIso(...CASE_STUDY_DETAIL_SHARED_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
 
@@ -265,6 +290,87 @@ function addPegHubDates(
   }
 }
 
+/**
+ * A comparison page displays each coin's base classification and proof fields
+ * plus its reserves and risk-review sidecars; compliance, mint-authority and
+ * other profile-only sidecars never move it.
+ */
+const COMPARISON_DISPLAYED_SIDECAR_PREFIXES = [
+  "shared/data/stablecoins/domains/reserves/",
+  "shared/data/stablecoins/domains/risk-review/",
+];
+
+function addComparisonDates(
+  dates: Record<string, string>,
+  entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
+): void {
+  const routeLastModified = getLastModified(join(APP_DIR, "compare/[slug]"));
+  // Evidence-row pilots also render reviewed redemption terms (eligibility, minimum, fee basis).
+  const pilotLastModified = latestIso(...COMPARISON_EVIDENCE_PILOT_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+  for (const [leftId, rightId] of STATIC_COMPARE_PAIRS) {
+    const pair = [entryById.get(leftId), entryById.get(rightId)];
+    // compare-pages rejects an unknown pair coin; the sitemap then fails on the missing date.
+    if (!pair[0] || !pair[1]) continue;
+    const sources = pair.flatMap((entry) => {
+      if (!entry) return [];
+      const sidecars = (entry.sidecarFiles ?? []).filter((file) =>
+        COMPARISON_DISPLAYED_SIDECAR_PREFIXES.some((prefix) => file.startsWith(prefix)));
+      return [entry.file, ...sidecars];
+    });
+    const slug = buildStaticComparisonSlug(leftId, rightId);
+    dates[`/compare/${slug}/`] = latestIso(
+      routeLastModified,
+      ...(COMPARISON_EVIDENCE_PILOT_SLUGS.has(slug) ? [pilotLastModified] : []),
+      ...sources.map((file) => getLastModified(join(REPO_ROOT, file))),
+    );
+  }
+}
+
+/** A coin's own file plus the reserve and risk-review sidecars its rows display. */
+function displayedCoinSources(entry: ReturnType<typeof loadPerCoinStablecoinEntries>[number]): string[] {
+  return [
+    entry.file,
+    ...(entry.sidecarFiles ?? []).filter((file) => COMPARISON_DISPLAYED_SIDECAR_PREFIXES.some((prefix) => file.startsWith(prefix))),
+  ];
+}
+
+/**
+ * FreezeWatch sub-hubs print contract addresses and custody facts from their
+ * coin's records. Freeze-free membership follows any risk-review verdict, and
+ * its rows follow each reviewed-negative coin's lifecycle, reserves and review.
+ */
+function addFreezeWatchDates(
+  dates: Record<string, string>,
+  entries: ReturnType<typeof loadPerCoinStablecoinEntries>,
+): void {
+  const entryById = new Map(entries.map((entry) => [entry.id, entry]));
+  const subhubShared = latestIso(...FREEZEWATCH_SUBHUB_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  // `FREEZEWATCH_SUBHUBS`, spelled out: that module reads the generated client
+  // registry, and this phase-0 generator must not depend on it.
+  for (const [coinId, slug] of [["usdt-tether", "usdt"], ["usdc-circle", "usdc"], ["paxg-paxos", "paxg"]] as const) {
+    const entry = entryById.get(coinId);
+    dates[`/freezewatch/${slug}/`] = latestIso(
+      subhubShared,
+      ...(entry ? displayedCoinSources(entry) : []).map((file) => getLastModified(join(REPO_ROOT, file))),
+    );
+  }
+  const reviewedNegative = entries.filter((entry) => entry.coin.blacklistabilityReview?.reviewedStatus === false);
+  dates["/stablecoins/freeze-free/"] = latestIso(
+    ...FREEZE_FREE_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))),
+    ...reviewedNegative.flatMap(displayedCoinSources).map((file) => getLastModified(join(REPO_ROOT, file))),
+  );
+}
+
+/** Compliance pages move with their own page source, any compliance sidecar, or the reviewed regime state. */
+function addComplianceDates(dates: Record<string, string>): void {
+  const sourcesLastModified = latestIso(...COMPLIANCE_ROUTE_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
+  for (const route of ["/compliance/", "/compliance/mica/", "/compliance/genius-act/"]) {
+    if (!dates[route]) throw new Error(`[sitemap-dates] ${route} has no page source date.`);
+    dates[route] = latestIso(dates[route], sourcesLastModified);
+  }
+}
+
 function addTaxonomyDates(dates: Record<string, string>, activeCoins: readonly StablecoinMeta[]): void {
   const sharedLastModified = latestIso(...TAXONOMY_SOURCES.map((path) => getLastModified(join(REPO_ROOT, path))));
   const cohorts = selectStablecoinTaxonomyCohorts(activeCoins);
@@ -309,6 +415,8 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
   addChainProfileDates(dates, activeCoins);
   addPegHubDates(dates, activeCoins, preLaunchCoins);
   addTaxonomyDates(dates, activeCoins);
+  addComparisonDates(dates, entries);
+  addComplianceDates(dates);
 
   // The mechanism explainer hub date must move when any archetype content
   // module under the cluster changes — per-archetype Article JSON-LD sources
@@ -322,6 +430,10 @@ export function generateSitemapDates(options: GenerateSitemapDatesOptions = {}):
     getLastModified(join(REPO_ROOT, FAILURE_SCENARIOS_PATH)),
     ...lastScenarioLifecycleChange(entries, scenarioDates),
   );
+
+  addFailureScenarioDossierDates(dates, scenarioDates);
+
+  addFreezeWatchDates(dates, entries);
 
   syncGeneratedArtifacts({
     artifacts: [

@@ -5,7 +5,10 @@
   "title": "Pharos Stablecoin Intelligence",
   "description": "Independent stablecoin Safety Scores, DEWS depeg alerts, reserves, and MiCA/GENIUS compliance.",
   "websiteUrl": "https://pharos.watch/api/",
-  "repository": "https://github.com/TokenBrice/pharos-watch",
+  "repository": {
+    "url": "https://github.com/TokenBrice/pharos-watch",
+    "source": "github"
+  },
   "remotes": [
     {
       "type": "streamable-http",
@@ -16,12 +19,14 @@
         "2025-06-18",
         "2025-03-26"
       ],
-      "headers": {
-        "X-API-Key": {
-          "description": "Optional Pharos API key. Omit for keyless get_safety_grades; pass a Supporter, Free partner, Commercial, or Institutional key from https://pharos.watch/api/ to unlock all tools.",
-          "secret": true
+      "headers": [
+        {
+          "name": "X-API-Key",
+          "description": "Optional Pharos API key from https://pharos.watch/api/. Omit it for keyless get_safety_grades. Supporter and Free partner keys unlock the six core tools; Commercial and Institutional keys unlock all eight, adding get_risk_check and get_compliance.",
+          "isRequired": false,
+          "isSecret": true
         }
-      }
+      ]
     }
   ]
 }

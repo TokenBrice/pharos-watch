@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { ChevronRight, Search, X } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useDigestArchive } from "@/hooks/api-hooks";
 import { digestDateSlug, useDigestLead } from "@/hooks/use-digest-lead";
-import { useUrlFilters } from "@/hooks/use-url-filters";
+import { URL_FILTER_HISTORY_CHANGE_EVENT, useUrlFilters } from "@/hooks/use-url-filters";
 import { DailyDigest } from "@/components/digest/daily-digest";
+import { DigestSnapshot } from "@/components/digest/digest-snapshot";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { QueryErrorNotice } from "@/components/query-error-notice";
 import { TermText } from "@/components/term-text";
@@ -97,7 +98,7 @@ type WeeklyTeaserEntry = Pick<DigestArchiveEntry, "digestTitle" | "digestExtende
   weekEnd?: string;
 };
 
-function WeeklyTeaser({ entry }: { entry: WeeklyTeaserEntry }) {
+function WeeklyTeaser({ entry, href }: { entry: WeeklyTeaserEntry; href: string }) {
   const paragraphs = splitDigestParagraphs(entry.digestExtended);
   if (paragraphs.length === 0) return null;
 
@@ -121,7 +122,7 @@ function WeeklyTeaser({ entry }: { entry: WeeklyTeaserEntry }) {
         <TermText text={teaser} />
       </p>
       <Link
-        href={`/digest/${toDigestSlug(entry.generatedAt, "weekly")}/`}
+        href={href}
         className="pharos-label pharos-focus-ring mt-3 inline-block rounded-sm transition-colors hover:text-foreground"
       >
         Read the full recap &rarr;
@@ -262,26 +263,93 @@ function TriggerRecordSection({ record }: { record: DigestTriggerRecord }) {
   );
 }
 
-export function DigestArchiveClient({ initialLead }: { initialLead?: DigestContentEntry } = {}) {
+const DIGEST_HASH_EVENTS = ["hashchange", "popstate", URL_FILTER_HISTORY_CHANGE_EVENT];
+const getSelectedDigest = () => new URLSearchParams(window.location.hash.slice(1)).get("date");
+const getServerSelectedDigest = () => null;
+
+function subscribeToDigestHash(listener: () => void) {
+  for (const event of DIGEST_HASH_EVENTS) window.addEventListener(event, listener);
+  return () => {
+    for (const event of DIGEST_HASH_EVENTS) window.removeEventListener(event, listener);
+  };
+}
+
+interface DigestArchiveClientProps {
+  initialLead?: DigestContentEntry;
+  staticDates?: readonly string[];
+  corrections?: Readonly<Record<string, { date: string; text: string }>>;
+}
+
+export function DigestArchiveClient({ initialLead, staticDates = [], corrections = {} }: DigestArchiveClientProps = {}) {
   const { lead, leadSlug, leadDate, archiveQuery } = useDigestLead(initialLead);
+  const selectedDate = useSyncExternalStore(subscribeToDigestHash, getSelectedDigest, getServerSelectedDigest);
+  const selectedEdition = selectedDate
+    ? archiveQuery.data?.digests.find((entry) => toDigestSlug(entry.generatedAt, entry.digestType ?? "daily") === selectedDate)
+    : undefined;
+  const editionRef = useRef<HTMLElement>(null);
+  const displayedDate = selectedEdition ? selectedDate : null;
+
+  useEffect(() => {
+    if (displayedDate) {
+      editionRef.current?.focus({ preventScroll: true });
+      editionRef.current?.scrollIntoView?.();
+    }
+  }, [displayedDate]);
+
+  const digestHref = (date: string) => staticDates.includes(date) ? `/digest/${date}/` : `/digest/#date=${date}`;
+  const correction = displayedDate && Object.hasOwn(corrections, displayedDate) ? corrections[displayedDate] : null;
 
   return (
     <div className="space-y-8">
-      {lead && leadDate ? (
+      {selectedDate ? (
+        selectedEdition ? (
+          <article
+            ref={editionRef}
+            id={`date=${selectedDate}`}
+            aria-labelledby="selected-digest-title"
+            tabIndex={-1}
+            className="space-y-4"
+          >
+            <WireSectionRule label={formatLongDate(new Date(selectedEdition.generatedAt * 1000), { utc: true })} />
+            <h2 id="selected-digest-title" className="text-3xl font-semibold tracking-tight">{selectedEdition.digestTitle ?? "Daily Digest"}</h2>
+            {correction && (
+              <aside aria-label="Editorial correction" className="pharos-card-shell p-5">
+                <p className="pharos-label">Correction · <time dateTime={correction.date}>{formatLongDate(new Date(correction.date), { utc: true })}</time></p>
+                <p className="mt-3 leading-relaxed"><TermText text={correction.text} /></p>
+              </aside>
+            )}
+            <p className="leading-relaxed" style={EDITORIAL_BODY_STYLE}><TermText text={selectedEdition.digestText} /></p>
+            {splitDigestParagraphs(selectedEdition.digestExtended).map((paragraph, index) => {
+              const { headerText, bodyText } = parseDigestParagraph(paragraph);
+              return (
+                <p key={index} className="leading-relaxed" style={EDITORIAL_BODY_STYLE}>
+                  {headerText && <span className="font-semibold">{headerText}. </span>}
+                  <TermText text={bodyText} />
+                </p>
+              );
+            })}
+            <DigestSnapshot key={selectedDate} date={selectedDate} />
+            <Link href="/digest/" className="pharos-focus-ring text-sm underline underline-offset-4">Back to the digest archive</Link>
+          </article>
+        ) : archiveQuery.isLoading || archiveQuery.error ? null : (
+          <p className="pharos-empty-note">This edition is unavailable in the digest archive.</p>
+        )
+      ) : lead && leadDate && leadSlug ? (
         <section aria-label={leadDate} className="min-h-[58rem] space-y-4 sm:min-h-[34rem]">
           <WireSectionRule label={leadDate} />
-          <DailyDigest
-            data={lead}
-            detailHref={`/digest/${leadSlug}/`}
-          />
+          <DailyDigest data={lead} detailHref={digestHref(leadSlug)} />
         </section>
       ) : null}
-      <DigestArchive latestDailySlug={leadSlug} query={archiveQuery} />
+      <DigestArchive latestDailySlug={leadSlug} query={archiveQuery} digestHref={digestHref} />
     </div>
   );
 }
 
-function DigestArchive({ latestDailySlug, query }: { latestDailySlug: string | null; query: ReturnType<typeof useDigestArchive> }) {
+function DigestArchive({ latestDailySlug, query, digestHref }: {
+  latestDailySlug: string | null;
+  query: ReturnType<typeof useDigestArchive>;
+  digestHref: (date: string) => string;
+}) {
   const { data, isLoading, dataUpdatedAt, error, refetch, meta } = query;
   const { searchParams, setParam, replaceParams } = useUrlFilters();
 
@@ -401,7 +469,7 @@ function DigestArchive({ latestDailySlug, query }: { latestDailySlug: string | n
       {latestWeekly && latestWeekly.digestExtended && (
         <section aria-label="Weekly recap" className="space-y-4">
           <WireSectionRule label="The Week in Review" />
-          <WeeklyTeaser entry={latestWeekly} />
+          <WeeklyTeaser entry={latestWeekly} href={digestHref(toDigestSlug(latestWeekly.generatedAt, "weekly"))} />
         </section>
       )}
 
@@ -511,8 +579,8 @@ function DigestArchive({ latestDailySlug, query }: { latestDailySlug: string | n
                 : null;
             return (
               <Link
-                key={d.generatedAt}
-                href={`/digest/${toDigestSlug(d.generatedAt, d.digestType ?? "daily")}/`}
+                key={toDigestSlug(d.generatedAt, d.digestType ?? "daily")}
+                href={digestHref(toDigestSlug(d.generatedAt, d.digestType ?? "daily"))}
                 className={cn(
                   "pharos-focus-ring flex items-start sm:items-center gap-3 sm:gap-4 border-b transition-colors -mx-2 px-2 rounded",
                   isWeekly

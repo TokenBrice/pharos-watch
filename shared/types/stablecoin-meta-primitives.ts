@@ -152,6 +152,8 @@ export const StablecoinIdentifiersSchema = /* @__PURE__ */ (() => z
       .min(1)
       .refine((values) => new Set(values).size === values.length, "Duplicate ISIN")
       .optional(),
+    /** Reviewed Wikidata item for this exact token; omit unless the match is certain. */
+    wikidata: z.string().regex(/^Q[1-9]\d*$/, "Expected a Wikidata item ID such as Q47528658").optional(),
   })
   .strict())();
 

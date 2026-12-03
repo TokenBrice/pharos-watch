@@ -120,7 +120,7 @@ describe("YieldSourceSheet", () => {
     expect(screen.getByText("Source risk").nextElementSibling?.textContent).toBe(lbl);
     expect(screen.getByText("Score").nextElementSibling?.textContent).toBe(ret ? "31/100" : "72/100");
     expect(screen.getByRole("button", { name: "Show chosen source history" }).getAttribute("aria-pressed")).toBe(String(!ret));
-    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe(`/stablecoin/susde-ethena/yield${ret ? "?sources=alternate" : ""}`);
+    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe(`/yield/coin?${ret ? "sources=alternate&" : ""}id=susde-ethena`);
   });
 
   it("resolves a missing row rate from its registry benchmark for the history chart", () => {
@@ -172,23 +172,22 @@ describe("YieldSourceSheet", () => {
 
   it("renders the deep-dive yield link without a sources param by default", () => {
     renderSheet(mkRank("susde-ethena", "selected", "alternate"));
-    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/stablecoin/susde-ethena/yield");
+    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/yield/coin?id=susde-ethena");
   });
 
   it("appends sources param to deep-dive link when an alternate is selected", () => {
     renderSheet(mkRank("susde-ethena", "selected", "alternate")); clickBtn(/susde-ethena-alt/i);
-    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/stablecoin/susde-ethena/yield?sources=alternate");
+    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/yield/coin?sources=alternate&id=susde-ethena");
   });
 
   it("normalizes malformed unicode source keys in the deep-dive link", () => {
     renderSheet(mkRank("susde-ethena", "selected", "\uD800")); clickBtn(/susde-ethena-alt/i);
-    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/stablecoin/susde-ethena/yield?sources=%EF%BF%BD");
+    expect(screen.getByRole("link", { name: /Deep dive yield/i }).getAttribute("href")).toBe("/yield/coin?sources=%EF%BF%BD&id=susde-ethena");
   });
 
-  it("uses an honestly named leaderboard fallback for dynamically covered USDC, without source params", () => {
+  it("links USDC to yield opportunities", () => {
     renderSheet(mkRank("usdc-circle", "selected", "alternate")); clickBtn(/usdc-circle-alt/i);
-    expect(screen.getByRole("link", { name: /View yield opportunities/i }).getAttribute("href")).toBe("/yield?workbenchFallback=usdc-circle");
-    expect(screen.queryByRole("link", { name: /Deep dive yield/i })).toBeNull();
+    expect(screen.getByRole("link", { name: /View yield opportunities/i }).getAttribute("href")).toBe("/yield");
   });
 
   it("renders Not graded instead of Not rated for tokenized funds with NR qualification", () => {

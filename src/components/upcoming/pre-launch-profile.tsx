@@ -1,14 +1,14 @@
 import Link from "next/link";
-import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
-import { isActiveStablecoinMeta, isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { BACKING_LABELS, GOVERNANCE_LABELS, PEG_LABELS_SHORT } from "@shared/lib/classification";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
 import { RailCard } from "@/components/stablecoin-detail/rail-card";
-import { getRelatedStablecoins } from "@/lib/related-stablecoins";
+import { getPreLaunchSiblings, getRelatedStablecoins } from "@/lib/related-stablecoins";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { isLaunchedAwaitingData } from "@/lib/pre-launch";
 
@@ -54,38 +54,45 @@ export function PlannedProfileCard({ coin }: { coin: StablecoinMeta }) {
   );
 }
 
-/**
- * Active and pre-launch coins: the existing same-currency sort then ranks the
- * coin's upcoming siblings (other HKD/JPY/KRW launches) ahead of USD majors.
- */
-const RELATED_CANDIDATES = CLIENT_TRACKED_STABLECOINS.filter(
-  (candidate) => isActiveStablecoinMeta(candidate) || isPreLaunchStablecoinMeta(candidate),
-);
+const RELATED_CHIP_CLASS =
+  "pharos-focus-ring inline-flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-background/50 px-3 py-1.5 text-sm text-foreground transition-colors hover:border-foreground/20 hover:bg-accent lg:min-h-9";
 
+function RelatedChips({ label, coins }: { label: string; coins: readonly StablecoinClientListMeta[] }) {
+  if (coins.length === 0) return null;
+  return (
+    <div className="space-y-1.5">
+      <p className="pharos-label">{label}</p>
+      <div className="flex flex-wrap gap-1.5">
+        {coins.map((rel) => (
+          <Link key={rel.id} href={buildStablecoinUrl(rel.id)} className={RELATED_CHIP_CLASS}>
+            <StablecoinLogo src={getLogoSrc(logosById, rel.id)} name={rel.name} size={18} />
+            <span className="font-mono text-xs font-medium tabular-nums">{rel.symbol}</span>
+          </Link>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Up to three rotating same-peg (same-issuer first) pre-launch siblings, then
+ * up to three active benchmarks (rotated tier leaders and peers, never the
+ * rank-adjacent registry tail); wrappers never stand in as benchmarks.
+ */
 export function RelatedCard({ coin }: { coin: StablecoinMeta }) {
-  const related = getRelatedStablecoins(coin, { candidates: RELATED_CANDIDATES });
+  const siblings = getPreLaunchSiblings(coin, 3);
+  const benchmarks = getRelatedStablecoins(coin, { candidates: CLIENT_ACTIVE_STABLECOINS, limit: 3 });
+  const hasRelated = siblings.length > 0 || benchmarks.length > 0;
   return (
     <RailCard title="Related stablecoins" ariaLabel="Related stablecoins">
       <div className="space-y-3 px-4 pb-4">
         <p className="text-xs text-muted-foreground">
-          {related.length > 0
-            ? "Tracked stablecoins with a similar governance, backing or peg profile."
+          {hasRelated
+            ? "Upcoming launches and tracked stablecoins with a similar governance, backing or peg profile."
             : "No tracked stablecoin shares this profile yet."}
         </p>
-        {related.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5">
-            {related.map((rel) => (
-              <Link
-                key={rel.id}
-                href={buildStablecoinUrl(rel.id)}
-                className="pharos-focus-ring inline-flex min-h-11 items-center gap-2 rounded-full border border-border/60 bg-background/50 px-3 py-1.5 text-sm text-foreground transition-colors hover:border-foreground/20 hover:bg-accent lg:min-h-9"
-              >
-                <StablecoinLogo src={getLogoSrc(logosById, rel.id)} name={rel.name} size={18} />
-                <span className="font-mono text-xs font-medium tabular-nums">{rel.symbol}</span>
-              </Link>
-            ))}
-          </div>
-        ) : null}
+        <RelatedChips label="Upcoming launches" coins={siblings} />
+        <RelatedChips label="Active benchmarks" coins={benchmarks} />
       </div>
     </RailCard>
   );

@@ -16,8 +16,7 @@ vi.mock("@/components/digest/digest-nameplate-live", () => ({
 }));
 
 import DigestArchivePage from "./page";
-import { DIGEST_CORRECTIONS } from "@/lib/digest-registry";
-import digests from "../../../data/digests.json";
+import { DIGEST_CORRECTIONS, DIGEST_ENTRIES, INDEXABLE_DIGEST_ENTRIES, resolveDigestHref } from "@/lib/digest-registry";
 
 describe("DigestArchivePage", () => {
   it("uses the published correction in the archive's structured description", () => {
@@ -28,23 +27,20 @@ describe("DigestArchivePage", () => {
       .find((entry) => entry["@type"] === "ItemList");
     expect(collection.itemListElement).toEqual(expect.arrayContaining([
       expect.objectContaining({ item: expect.objectContaining({
-        url: "https://pharos.watch/digest/2026-03-01/",
+        url: "https://pharos.watch/digest/#date=2026-03-01",
         description: DIGEST_CORRECTIONS.get("2026-03-01")!.excerpt,
       }) }),
     ]));
   });
-  it("keeps every daily and weekly digest in the static monthly archive index", () => {
+  it("lists every weekly recap before the daily archive with direct edition links", () => {
     const html = renderToStaticMarkup(<DigestArchivePage />);
     const document = new DOMParser().parseFromString(html, "text/html");
-    const index = document.querySelector('nav[aria-labelledby="digest-month-index"]')!;
-    expect(index).not.toBeNull();
-    expect(index.classList.contains("sr-only")).toBe(false);
-    const links = Array.from(index.querySelectorAll("details ul a"));
-    expect(links.map((link) => link.getAttribute("href")?.replace(/\/$/, "")).sort()).toEqual(
-      digests.map((entry) => `/digest/${entry.date}`).sort(),
-    );
-    expect(index.querySelectorAll("summary")).toHaveLength(
-      new Set(digests.map((entry) => entry.date.slice(0, 7))).size,
-    );
+    const weekly = document.querySelector('nav[aria-labelledby="digest-weekly-index"]')!;
+    const daily = document.querySelector('nav[aria-labelledby="digest-month-index"]')!;
+    const links = (node: Element) => [...node.querySelectorAll("a")].map((link) => link.getAttribute("href")?.replace(/\/$/, "")).sort();
+    const destinations = (entries: typeof DIGEST_ENTRIES) => entries.map(({ date }) => resolveDigestHref(date).replace(/\/(?=#|$)/, "")).sort();
+    expect(weekly.compareDocumentPosition(daily) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(links(weekly)).toEqual(destinations(INDEXABLE_DIGEST_ENTRIES));
+    expect(links(daily)).toEqual(destinations(DIGEST_ENTRIES.filter((entry) => entry.digestType !== "weekly")));
   });
 });

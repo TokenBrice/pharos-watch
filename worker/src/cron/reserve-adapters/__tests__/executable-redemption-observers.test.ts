@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { encodeFunctionData, encodeFunctionResult, keccak256, toBytes, toHex } from "viem/utils";
+import { encodeFunctionData, encodeFunctionResult, keccak256, toBytes, toHex, type EncodeFunctionResultParameters } from "viem/utils";
 import type { Abi } from "abitype";
 import type {
   EvmMulticall3Call,
@@ -19,6 +19,10 @@ import { DSTAKE_ROUTER_ABI, DSTAKE_TOKEN_ABI, STATIC_ATOKEN_ABI } from "../dtrin
 import { EARN_PROTOCOL_CONFIG_ABI, EARN_VALIDATOR_ABI, EARN_VAULT_ABI } from "../ember-eearn-observer";
 import { NOON_SUSN_VAULT_ABI, NOON_SUSN_WITHDRAWAL_HANDLER_ABI } from "../noon-susn-observer";
 import lidoPin from "./fixtures/lido-earnusd-pinned-state.json";
+
+function encodedResult<const A extends Abi, F extends NonNullable<EncodeFunctionResultParameters<A>["functionName"]>>(abi: A, functionName: F, result: EncodeFunctionResultParameters<A, F>["result"]) {
+  return encodeFunctionResult<A, F>({ abi, functionName, result } as EncodeFunctionResultParameters<A, F>);
+}
 
 type Hex = `0x${string}`;
 
@@ -154,66 +158,18 @@ function earnResults(calls: readonly EvmMulticall3Call[], overrides: EarnOverrid
   verifyRequests(calls);
   const values: Record<string, Hex> = {
     "earn-asset": encodeFunctionResult({ abi: erc4626Abi, functionName: "asset", result: USDC }),
-    "earn-total-assets": encodeFunctionResult({
-      abi: erc4626Abi,
-      functionName: "totalAssets",
-      result: 3_200_000_000_000n,
-    }),
-    "earn-validator": encodeFunctionResult({
-      abi: EARN_VAULT_ABI,
-      functionName: "vaultValidator",
-      result: EARN_VALIDATOR,
-    }),
-    "earn-protocol-config": encodeFunctionResult({
-      abi: EARN_VAULT_ABI,
-      functionName: "protocolConfig",
-      result: EARN_PROTOCOL_CONFIG,
-    }),
-    "earn-pause-status": encodeFunctionResult({
-      abi: EARN_VAULT_ABI,
-      functionName: "pauseStatus",
-      result: [false, overrides.withdrawalsPaused ?? false, false],
-    }),
-    "earn-pending-withdrawals": encodeFunctionResult({
-      abi: EARN_VAULT_ABI,
-      functionName: "getPendingWithdrawalsLength",
-      result: 0n,
-    }),
-    "earn-min-withdrawable-shares": encodeFunctionResult({
-      abi: EARN_VAULT_ABI,
-      functionName: "minWithdrawableShares",
-      result: 100_000n,
-    }),
-    "earn-withdrawal-fee": encodeFunctionResult({
-      abi: EARN_VALIDATOR_ABI,
-      functionName: "withdrawalFee",
-      result: [0n, 0n, 0n],
-    }),
-    "earn-deposit-allow-list-count": encodeFunctionResult({
-      abi: EARN_VALIDATOR_ABI,
-      functionName: "depositAllowListCount",
-      result: 0n,
-    }),
-    "earn-withdraw-allow-list-count": encodeFunctionResult({
-      abi: EARN_VALIDATOR_ABI,
-      functionName: "withdrawAllowListCount",
-      result: overrides.withdrawAllowListCount ?? 0n,
-    }),
-    "earn-protocol-paused": encodeFunctionResult({
-      abi: EARN_PROTOCOL_CONFIG_ABI,
-      functionName: "getProtocolPauseStatus",
-      result: false,
-    }),
-    "earn-idle-usdc": encodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "balanceOf",
-      result: 199_000_000n,
-    }),
-    "earn-asset-decimals": encodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "decimals",
-      result: 6,
-    }),
+    "earn-total-assets": encodedResult(erc4626Abi, "totalAssets", 3_200_000_000_000n),
+    "earn-validator": encodedResult(EARN_VAULT_ABI, "vaultValidator", EARN_VALIDATOR),
+    "earn-protocol-config": encodedResult(EARN_VAULT_ABI, "protocolConfig", EARN_PROTOCOL_CONFIG),
+    "earn-pause-status": encodedResult(EARN_VAULT_ABI, "pauseStatus", [false, overrides.withdrawalsPaused ?? false, false]),
+    "earn-pending-withdrawals": encodedResult(EARN_VAULT_ABI, "getPendingWithdrawalsLength", 0n),
+    "earn-min-withdrawable-shares": encodedResult(EARN_VAULT_ABI, "minWithdrawableShares", 100_000n),
+    "earn-withdrawal-fee": encodedResult(EARN_VALIDATOR_ABI, "withdrawalFee", [0n, 0n, 0n]),
+    "earn-deposit-allow-list-count": encodedResult(EARN_VALIDATOR_ABI, "depositAllowListCount", 0n),
+    "earn-withdraw-allow-list-count": encodedResult(EARN_VALIDATOR_ABI, "withdrawAllowListCount", overrides.withdrawAllowListCount ?? 0n),
+    "earn-protocol-paused": encodedResult(EARN_PROTOCOL_CONFIG_ABI, "getProtocolPauseStatus", false),
+    "earn-idle-usdc": encodedResult(erc20Abi, "balanceOf", 199_000_000n),
+    "earn-asset-decimals": encodedResult(erc20Abi, "decimals", 6),
   };
   return calls.map((call) => ({
     label: call.label,
@@ -239,99 +195,27 @@ function dStakeResults(
   const dlendMaxWithdraw = 192_389_829_956_990_993_894_191n;
   const values: Record<string, Hex> = {
     "dstake-asset": encodeFunctionResult({ abi: erc4626Abi, functionName: "asset", result: DUSD }),
-    "dstake-total-assets": encodeFunctionResult({
-      abi: erc4626Abi,
-      functionName: "totalAssets",
-      result: 384_250_417_697_649_081_255_185n,
-    }),
-    "dstake-router": encodeFunctionResult({
-      abi: DSTAKE_TOKEN_ABI,
-      functionName: "router",
-      result: overrides.router ?? DSTAKE_ROUTER,
-    }),
-    "dstake-collateral-vault": encodeFunctionResult({
-      abi: DSTAKE_TOKEN_ABI,
-      functionName: "collateralVault",
-      result: COLLATERAL_VAULT,
-    }),
-    "collateral-vault-router": encodeFunctionResult({ abi: DSTAKE_TOKEN_ABI, functionName: "router", result: DSTAKE_ROUTER }),
-    "router-governance-module": encodeFunctionResult({ abi: DSTAKE_ROUTER_ABI, functionName: "governanceModule", result: overrides.governanceModule ?? GOVERNANCE_MODULE }),
-    "router-rebalance-module": encodeFunctionResult({ abi: DSTAKE_ROUTER_ABI, functionName: "rebalanceModule", result: REBALANCE_MODULE }),
-    "router-token": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "dStakeToken",
-      result: DSTAKE_TOKEN,
-    }),
-    "router-collateral-vault": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "collateralVault",
-      result: COLLATERAL_VAULT,
-    }),
-    "router-paused": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "paused",
-      result: overrides.paused ?? false,
-    }),
-    "router-withdrawal-fee": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "withdrawalFeeBps",
-      result: 1_000n,
-    }),
-    "router-max-withdrawal-fee": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "maxWithdrawalFeeBps",
-      result: 10_000n,
-    }),
-    "router-shortfall": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "currentShortfall",
-      result: overrides.shortfall ?? 0n,
-    }),
-    "router-active-withdrawal-vaults": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "getActiveVaultsForWithdrawals",
-      result: overrides.activeWithdrawalVaults ?? [DLEND_STRATEGY],
-    }),
-    "dlend-strategy-asset": encodeFunctionResult({
-      abi: erc4626Abi,
-      functionName: "asset",
-      result: DUSD,
-    }),
-    "dlend-strategy-max-withdraw": encodeFunctionResult({
-      abi: erc4626Abi,
-      functionName: "maxWithdraw",
-      result: dlendMaxWithdraw,
-    }),
-    "dlend-strategy-adapter": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "strategyShareToAdapter",
-      result: DLEND_ADAPTER,
-    }),
-    "dlend-strategy-healthy": encodeFunctionResult({
-      abi: DSTAKE_ROUTER_ABI,
-      functionName: "isVaultHealthyForWithdrawals",
-      result: true,
-    }),
-    "dlend-pool": encodeFunctionResult({
-      abi: STATIC_ATOKEN_ABI,
-      functionName: "POOL",
-      result: DLEND_POOL,
-    }),
-    "dlend-atoken": encodeFunctionResult({
-      abi: STATIC_ATOKEN_ABI,
-      functionName: "aToken",
-      result: DLEND_ATOKEN,
-    }),
-    "dlend-available-liquidity": encodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "balanceOf",
-      result: overrides.availableLiquidity ?? dlendMaxWithdraw + 1n,
-    }),
-    "dstake-asset-decimals": encodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "decimals",
-      result: 18,
-    }),
+    "dstake-total-assets": encodedResult(erc4626Abi, "totalAssets", 384_250_417_697_649_081_255_185n),
+    "dstake-router": encodedResult(DSTAKE_TOKEN_ABI, "router", overrides.router ?? DSTAKE_ROUTER),
+    "dstake-collateral-vault": encodedResult(DSTAKE_TOKEN_ABI, "collateralVault", COLLATERAL_VAULT),
+    "collateral-vault-router": encodedResult(DSTAKE_TOKEN_ABI, "router", DSTAKE_ROUTER),
+    "router-governance-module": encodedResult(DSTAKE_ROUTER_ABI, "governanceModule", overrides.governanceModule ?? GOVERNANCE_MODULE),
+    "router-rebalance-module": encodedResult(DSTAKE_ROUTER_ABI, "rebalanceModule", REBALANCE_MODULE),
+    "router-token": encodedResult(DSTAKE_ROUTER_ABI, "dStakeToken", DSTAKE_TOKEN),
+    "router-collateral-vault": encodedResult(DSTAKE_ROUTER_ABI, "collateralVault", COLLATERAL_VAULT),
+    "router-paused": encodedResult(DSTAKE_ROUTER_ABI, "paused", overrides.paused ?? false),
+    "router-withdrawal-fee": encodedResult(DSTAKE_ROUTER_ABI, "withdrawalFeeBps", 1_000n),
+    "router-max-withdrawal-fee": encodedResult(DSTAKE_ROUTER_ABI, "maxWithdrawalFeeBps", 10_000n),
+    "router-shortfall": encodedResult(DSTAKE_ROUTER_ABI, "currentShortfall", overrides.shortfall ?? 0n),
+    "router-active-withdrawal-vaults": encodedResult(DSTAKE_ROUTER_ABI, "getActiveVaultsForWithdrawals", overrides.activeWithdrawalVaults ?? [DLEND_STRATEGY]),
+    "dlend-strategy-asset": encodedResult(erc4626Abi, "asset", DUSD),
+    "dlend-strategy-max-withdraw": encodedResult(erc4626Abi, "maxWithdraw", dlendMaxWithdraw),
+    "dlend-strategy-adapter": encodedResult(DSTAKE_ROUTER_ABI, "strategyShareToAdapter", DLEND_ADAPTER),
+    "dlend-strategy-healthy": encodedResult(DSTAKE_ROUTER_ABI, "isVaultHealthyForWithdrawals", true),
+    "dlend-pool": encodedResult(STATIC_ATOKEN_ABI, "POOL", DLEND_POOL),
+    "dlend-atoken": encodedResult(STATIC_ATOKEN_ABI, "aToken", DLEND_ATOKEN),
+    "dlend-available-liquidity": encodedResult(erc20Abi, "balanceOf", overrides.availableLiquidity ?? dlendMaxWithdraw + 1n),
+    "dstake-asset-decimals": encodedResult(erc20Abi, "decimals", 18),
   };
   return calls.map((call) => ({
     label: call.label,
@@ -354,32 +238,12 @@ function susnNoonResults(
   const totalAssets = 35_610_286_304_365_360_371_879_357n;
   const values: Record<string, Hex> = {
     "susn-asset": encodeFunctionResult({ abi: erc4626Abi, functionName: "asset", result: USN_NOON }),
-    "susn-total-assets": encodeFunctionResult({
-      abi: erc4626Abi,
-      functionName: "totalAssets",
-      result: totalAssets,
-    }),
-    "susn-vault-paused": encodeFunctionResult({
-      abi: NOON_SUSN_VAULT_ABI,
-      functionName: "paused",
-      result: overrides.vaultPaused ?? false,
-    }),
-    "susn-idle-usn": encodeFunctionResult({
-      abi: erc20Abi,
-      functionName: "balanceOf",
-      result: totalAssets,
-    }),
+    "susn-total-assets": encodedResult(erc4626Abi, "totalAssets", totalAssets),
+    "susn-vault-paused": encodedResult(NOON_SUSN_VAULT_ABI, "paused", overrides.vaultPaused ?? false),
+    "susn-idle-usn": encodedResult(erc20Abi, "balanceOf", totalAssets),
     "susn-asset-decimals": encodeFunctionResult({ abi: erc20Abi, functionName: "decimals", result: 18 }),
-    "handler-usn": encodeFunctionResult({
-      abi: NOON_SUSN_WITHDRAWAL_HANDLER_ABI,
-      functionName: "usn",
-      result: USN_NOON,
-    }),
-    "handler-withdraw-period": encodeFunctionResult({
-      abi: NOON_SUSN_WITHDRAWAL_HANDLER_ABI,
-      functionName: "withdrawPeriod",
-      result: overrides.withdrawPeriod ?? 604_800n,
-    }),
+    "handler-usn": encodedResult(NOON_SUSN_WITHDRAWAL_HANDLER_ABI, "usn", USN_NOON),
+    "handler-withdraw-period": encodedResult(NOON_SUSN_WITHDRAWAL_HANDLER_ABI, "withdrawPeriod", overrides.withdrawPeriod ?? 604_800n),
   };
   return calls.map((call) => ({
     label: call.label,

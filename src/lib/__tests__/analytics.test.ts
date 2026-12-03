@@ -107,7 +107,7 @@ describe("fresh data readiness telemetry", () => {
     analytics.trackFreshDataReady("home-hero");
     expect(gtag).toHaveBeenCalledTimes(1);
     expect(gtag).toHaveBeenCalledWith("event", "fresh_data_ready", {
-      surface: "home-hero", value: 1250, page_path: "/",
+      surface: "home-hero", value: 1250, page_path: "/", page_location: window.location.origin + "/",
       id: "100000:0:home-hero", navigation_type: "navigate",
     });
   });

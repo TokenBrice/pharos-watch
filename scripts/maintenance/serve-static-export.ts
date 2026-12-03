@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 
+import { RETIRED_DIGEST_DATES_PATH, resolveRetiredDigestLocation } from "../../functions/digest/[[path]]";
 import { siteSessionHeaders } from "../lib/site-session";
 import { SITE_SESSION_EXPIRES_HEADER, SITE_SESSION_BROWSER_TTL_SEC } from "@shared/lib/site-session-token";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
@@ -16,7 +17,7 @@ import {
 } from "@shared/lib/site-csp.ts";
 import canonicalOrder from "@shared/data/stablecoins/canonical-order.json" with { type: "json" };
 import origins from "@shared/lib/runtime-origins.json" with { type: "json" };
-import { setYieldWorkbenchFallbackParam } from "@shared/lib/yield-workbench-fallback.ts";
+import { resolveMissingYieldWorkbenchRedirect } from "../../functions/stablecoin/[[path]]";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 
 const CONTENT_TYPES: Record<string, string> = {
@@ -32,6 +33,7 @@ const CONTENT_TYPES: Record<string, string> = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".txt": "text/plain; charset=utf-8",
+  ".webp": "image/webp",
   ".woff2": "font/woff2",
   ".xml": "application/xml; charset=utf-8",
 };
@@ -122,19 +124,11 @@ export function resolveMissingYieldWorkbenchLocation(
   requestUrl: URL,
   knownStablecoinIds: ReadonlySet<string> = KNOWN_STABLECOIN_IDS,
 ): string | null {
-  const parts = requestUrl.pathname.split("/").filter(Boolean);
-  if (parts.length !== 3 || parts[0] !== "stablecoin" || parts[2] !== "yield" || !knownStablecoinIds.has(parts[1])) {
-    return null;
-  }
+  const location = resolveMissingYieldWorkbenchRedirect(requestUrl, 404, knownStablecoinIds);
+  if (!location) return null;
 
-  // Mirrors functions/stablecoin/[[path]].ts so local artifact smoke exercises
-  // the same outcome for intentionally omitted workbench routes.
-  const target = new URL("/yield/", requestUrl);
-  target.search = requestUrl.search;
-  if (!target.searchParams.has("compare")) target.searchParams.set("compare", parts[1]);
-  if (!target.searchParams.has("from")) target.searchParams.set("from", "detail-fallback");
-  if (!setYieldWorkbenchFallbackParam(target.searchParams, parts[1])) return null;
-  return `${target.pathname}${target.search}`;
+  const target = new URL(location);
+  return `${target.pathname}${target.search}${target.hash}`;
 }
 
 function buildContentType(filePath: string, requestPathname = ""): string {
@@ -279,12 +273,14 @@ export function createStaticExportServer({
   host = process.env.STATIC_EXPORT_HOST ?? "127.0.0.1",
   port = Number.parseInt(process.env.STATIC_EXPORT_PORT ?? "4173", 10),
   rootDir = path.resolve(process.cwd(), process.env.STATIC_EXPORT_ROOT ?? "out"),
+  lighthouseReplay,
 }: {
   apiBaseUrl?: string;
   siteApiBaseUrl?: string;
   host?: string;
   port?: number;
   rootDir?: string;
+  lighthouseReplay?: ReadonlyMap<string, { file: Buffer; filePath: string }>;
 } = {}) {
   const normalizedRoot = path.resolve(rootDir);
   const server = createServer(async (req, res) => {
@@ -300,6 +296,17 @@ export function createStaticExportServer({
     const isNestedApiPath = requestUrl.pathname.startsWith("/api/") && requestUrl.pathname !== "/api/";
     const isSiteDataPath = requestUrl.pathname.startsWith("/_site-data/");
     const canServeStaticMethod = method === "GET" || method === "HEAD";
+
+    if (lighthouseReplay && (isNestedApiPath || isSiteDataPath || /^\/safety-scores\/map\.(webp|png)$/.test(requestUrl.pathname))) {
+      const fixture = canServeStaticMethod && lighthouseReplay.get(requestUrl.pathname + requestUrl.search);
+      if (fixture) {
+        await sendStaticExportFile(req, res, method, fixture, requestUrl.pathname);
+      } else {
+        res.writeHead(canServeStaticMethod ? 404 : 405);
+        res.end();
+      }
+      return;
+    }
 
     if (isNestedApiPath && canServeStaticMethod) {
       try {
@@ -374,6 +381,15 @@ export function createStaticExportServer({
 
     if (!canServeStaticMethod) {
       res.writeHead(405, { Allow: "GET, HEAD" });
+      res.end();
+      return;
+    }
+
+    const retiredDigestLocation = await resolveRetiredDigestLocation(requestUrl, async () =>
+      JSON.parse(await readFile(path.join(normalizedRoot, RETIRED_DIGEST_DATES_PATH), "utf8")),
+    );
+    if (retiredDigestLocation) {
+      res.writeHead(302, { Location: retiredDigestLocation });
       res.end();
       return;
     }

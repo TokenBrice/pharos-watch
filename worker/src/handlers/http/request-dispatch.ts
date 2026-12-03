@@ -1,5 +1,6 @@
 import { safetyScoreResponsePolicy } from "../../lib/safety-score-v9/http-response";
 import { API_PATHS } from "@shared/lib/api-endpoints";
+import { cloneResponse } from "@shared/lib/http-response";
 import { API_HOSTNAME, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { resolveRoute, route } from "../../router";
 import type { Env } from "../../lib/env";
@@ -28,11 +29,15 @@ import {
   warnWorkerEnvIssuesOnce,
 } from "./gates";
 
-/** People who open the bare public API host land on the API docs instead of a JSON 404. */
-function apiHostRootRedirect(request: Request, url: URL): Response | null {
-  if (url.hostname !== API_HOSTNAME || url.pathname !== "/") return null;
+function apiHostPublicDocument(request: Request, url: URL): Response | null {
+  if (url.hostname !== API_HOSTNAME) return null;
   if (request.method !== "GET" && request.method !== "HEAD") return null;
-  return Response.redirect(`${SITE_ORIGIN}/api/`, 301);
+  if (url.pathname === "/robots.txt") {
+    return new Response(request.method === "HEAD" ? null : "User-agent: *\nAllow: /api/og/\nAllow: /api/badge/\nDisallow: /\n", {
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
+  return url.pathname === "/" ? Response.redirect(`${SITE_ORIGIN}/api/`, 301) : null;
 }
 
 const RETIRED_REPORT_CARDS_PATH = "/api/report-cards";
@@ -108,7 +113,14 @@ export async function handleHttpRequestImpl(
     return createRequestSourceRecorder({ ...commonSourceConfig, ...gate });
   }
   const isBadgePath = url.pathname.startsWith("/api/badge/");
-  const applyCors = (res: Response) => (isBadgePath ? addCorsHeaders(res, origin, url.pathname) : addCorsHeaders(res, origin));
+  const isOgHead = routedRequest.method === "HEAD" && url.pathname.startsWith("/api/og/");
+  const applyCors = (response: Response) => {
+    if (isOgHead && response.body) {
+      void response.body.cancel().catch(() => undefined);
+      response = cloneResponse(response, { method: "HEAD" });
+    }
+    return isBadgePath ? addCorsHeaders(response, origin, url.pathname) : addCorsHeaders(response, origin);
+  };
 
   if ((routedRequest.method === "GET" || routedRequest.method === "HEAD")
     && url.hostname === API_HOSTNAME
@@ -184,7 +196,11 @@ export async function handleHttpRequestImpl(
   }
 
   if (!cached && !edgeCacheProbed) {
-    cached = await readEdgeCache(edgeCache);
+    // HEAD reads the GET representation after the OG limiter. The write context stays method-specific.
+    const readContext = isOgHead
+      ? createEdgeCacheContext(new Request(routedRequest.url, { method: "GET" }), url)
+      : edgeCache;
+    cached = await readEdgeCache(readContext);
   }
   if (cached) {
     recordRequestSource();
@@ -197,7 +213,7 @@ export async function handleHttpRequestImpl(
   if (resolvedRoute == null) {
     recordRequestSource();
     return applyCors(
-      apiHostRootRedirect(routedRequest, url) ?? retiredReportCardsResponse(routedRequest, url) ?? notFoundResponse(),
+      apiHostPublicDocument(routedRequest, url) ?? retiredReportCardsResponse(routedRequest, url) ?? notFoundResponse(),
     );
   }
 
@@ -218,6 +234,7 @@ export async function handleHttpRequestImpl(
   recordTelegramIngressHandlerResponse(routedRequest, url, response);
   recordRequestSource(isMcpPlanDeniedResponse(response));
   const cacheResponse = scopeResponseEtag(response, edgeCache.cacheKey.url, !edgeCache.skipCache, safetyScoreResponsePolicy(response));
+  if (isOgHead) return applyCors(cacheResponse);
   writeEdgeCache(edgeCache, cacheResponse, ctx);
   return applyCors(
     withApiKeyRateLimitHeader(conditionalGetResponse(routedRequest, cacheResponse, safetyScoreResponsePolicy(cacheResponse)), apiKey),

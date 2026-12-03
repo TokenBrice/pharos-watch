@@ -22,6 +22,7 @@
  */
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
 
 import { buildTapeEventId, deriveIssuerId } from "../tape-event-helpers";
@@ -60,10 +61,6 @@ const PYS_DROP_THRESHOLD = 10;
  * first observed row re-establishes state without emitting a transition.
  */
 const MAX_PRIOR_WARNING_SEEK_STEPS = 10;
-
-function coinSourceUrl(coinId: string): string {
-  return `/stablecoin/${encodeURIComponent(coinId)}/yield/`;
-}
 
 function symbolFor(coinId: string): string {
   return TRACKED_META_BY_ID.get(coinId)?.symbol ?? coinId;
@@ -326,7 +323,7 @@ export async function projectYieldWarningEmitted(
       sourceTable: "yield_history",
       sourceRowId,
       transition,
-      sourceUrl: coinSourceUrl(row.stablecoin_id),
+      sourceUrl: buildYieldWorkbenchUrl(row.stablecoin_id),
       methodologyVersion: yieldMethodologyVersionAt(row.pys_inputs_at_publish, row.recorded_at),
     });
 
@@ -480,7 +477,7 @@ export async function projectYieldPysDropped(
           sourceTable: "yield_source_decisions",
           sourceRowId,
           transition,
-          sourceUrl: coinSourceUrl(row.stablecoin_id),
+          sourceUrl: buildYieldWorkbenchUrl(row.stablecoin_id),
           methodologyVersion: yieldMethodologyVersionAt(row.pys_inputs_at_publish, row.created_at),
         });
       }

@@ -6,11 +6,12 @@ import { PUBLIC_ROUTE_PATHS } from "@/lib/public-route-inventory";
 import sitemap from "../sitemap";
 import digests from "../../../data/digests.json";
 import { METHODOLOGY_HISTORY_ARCHIVES } from "@shared/lib/methodology-versions/archives";
-import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
+import { CHANGELOG_MONTH_ARCHIVES, INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 import { getIndexableChainIds } from "@/lib/chain-indexing";
 import { PEG_HUB_PAGES } from "@/lib/peg-taxonomy";
 import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
 import { DIGEST_ENTRIES } from "@/lib/digest-registry";
+import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { getSafetyScoresPreview } from "@/lib/safety-grade-snapshot";
 import sitemapDates from "@/generated/sitemap-dates.json";
@@ -33,9 +34,10 @@ describe("sitemap", () => {
   });
 
   it("includes every history archive and the canonical Reference document", () => {
-    for (const archive of [...METHODOLOGY_HISTORY_ARCHIVES, ...CHANGELOG_MONTH_ARCHIVES]) {
+    for (const archive of [...METHODOLOGY_HISTORY_ARCHIVES, ...INDEXABLE_CHANGELOG_MONTH_ARCHIVES]) {
       expect(urls.has(`${SITE_ORIGIN}${archive.path}`), archive.path).toBe(true);
     }
+    expect(CHANGELOG_MONTH_ARCHIVES.filter(({ path }) => urls.has(`${SITE_ORIGIN}${path}`))).toEqual(INDEXABLE_CHANGELOG_MONTH_ARCHIVES);
     expect(urls.has(`${SITE_ORIGIN}/api/reference/`)).toBe(true);
   });
 
@@ -53,6 +55,22 @@ describe("sitemap", () => {
       expect(entriesByUrl.get(`${SITE_ORIGIN}${path}`)?.lastModified, path).toEqual(
         new Date(dates[path] ?? dates["/chains/"]),
       );
+    }
+  });
+
+  it("dates archive shards by their own newest entry and comparisons by their displayed sources", () => {
+    const dates = sitemapDates as Record<string, string>;
+    const lastmod = (path: string) => entriesByUrl.get(`${SITE_ORIGIN}${path}`)?.lastModified;
+    const newestDay = (days: readonly string[]) => new Date(`${[...days].sort().at(-1)}T00:00:00Z`);
+    for (const archive of CHANGELOG_MONTH_ARCHIVES.filter(({ path }) => lastmod(path))) {
+      expect(lastmod(archive.path), archive.path).toEqual(newestDay(archive.entries.map((entry) => entry.dateRange.to)));
+    }
+    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) {
+      expect(lastmod(archive.path), archive.path).toEqual(newestDay(archive.entries.map((entry) => entry.date)));
+    }
+    for (const page of STATIC_COMPARISON_PAGES) {
+      const editorialMs = page.editorial ? Date.parse(page.editorial.updatedAt) : 0;
+      expect(lastmod(page.href), page.href).toEqual(new Date(Math.max(Date.parse(dates[page.href]), editorialMs)));
     }
   });
 

@@ -43,15 +43,31 @@ afterEach(() => {
   useYieldHistoryMock.mockReset();
 });
 
+function mockPrimaryHistory(length: number, withPys = false) {
+  const history = Array.from({ length }, (_, index) => point(Date.UTC(2026, 3, index + 1), 4 + index * 0.01, {
+    sourceTvlUsd: 1_000_000, sourceKey: "primary-source", yieldSource: "Primary Source",
+    dataSource: "defillama", isBest: true, sourceSwitch: false,
+    ...(withPys ? { pysAtPublish: 60 + index } : {}),
+  }));
+  useYieldHistoryMock.mockImplementation((_id, options) => ({
+    data: { current: null, history: options?.enabled === false ? [] : history, methodology: { version: "v8.14" } },
+    meta: null, error: null, isLoading: false,
+  }));
+}
+
+function RequestedSourceChart() {
+  return <YieldHistoryChart stablecoinId="test" benchmarkRate={null} medianApy={null}
+    externalSourceKeys={["primary", "alternate"]}
+    availableSources={[{ sourceKey: "primary", yieldSource: "Primary" }, { sourceKey: "alternate", yieldSource: "Alternate" }]} />;
+}
+
 describe("YieldHistoryChart", () => {
   it("states one compact failure with a retry when every requested source fails with nothing retained", () => {
     const retry = vi.fn();
     useYieldHistoryMock.mockImplementation(() => ({
       data: undefined, meta: null, dataUpdatedAt: 0, isLoading: false, error: new Error("history read failed"), refetch: retry,
     }));
-    render(<YieldHistoryChart stablecoinId="test" benchmarkRate={null} medianApy={null}
-      externalSourceKeys={["primary", "alternate"]}
-      availableSources={[{ sourceKey: "primary", yieldSource: "Primary" }, { sourceKey: "alternate", yieldSource: "Alternate" }]} />);
+    render(<RequestedSourceChart />);
     expect(screen.getByRole("status").textContent).toContain("Yield history could not be loaded right now.");
     // No stacked per-source alerts and no empty chart frame beside it.
     expect(screen.queryByLabelText("Primary history status")).toBeNull();
@@ -81,9 +97,7 @@ describe("YieldHistoryChart", () => {
           dataUpdatedAt: date, isLoading: affected && state === "loading", error, refetch: retry,
         };
       });
-      render(<YieldHistoryChart stablecoinId="test" benchmarkRate={null} medianApy={null}
-        externalSourceKeys={["primary", "alternate"]}
-        availableSources={[{ sourceKey: "primary", yieldSource: "Primary" }, { sourceKey: "alternate", yieldSource: "Alternate" }]} />);
+      render(<RequestedSourceChart />);
       expect(screen.getByRole("figure")).toBeTruthy();
       const status = screen.getByLabelText(`${state === "primary-error" ? "Primary" : "Alternate"} history status`);
       if (state === "loading") expect(within(status).getByText("Loading history")).toBeTruthy();
@@ -168,29 +182,7 @@ describe("YieldHistoryChart", () => {
   });
 
   it("exposes publish-time PYS snapshots on the full chart", () => {
-    const history = Array.from({ length: 30 }, (_, index) => ({
-      date: Date.UTC(2026, 3, index + 1),
-      apy: 4 + index * 0.01,
-      apyBase: null,
-      apyReward: null,
-      exchangeRate: null,
-      sourceTvlUsd: 1_000_000,
-      warningSignals: [],
-      sourceKey: "primary-source",
-      yieldSource: "Primary Source",
-      dataSource: "defillama",
-      isBest: true,
-      sourceSwitch: false,
-      pysAtPublish: 60 + index,
-    }));
-    useYieldHistoryMock.mockImplementation((_stablecoinId, options) => ({
-      data: options?.enabled === false
-        ? { current: null, history: [], methodology: { version: "v8.14" } }
-        : { current: null, history, methodology: { version: "v8.14" } },
-      meta: null,
-      error: null,
-      isLoading: false,
-    }));
+    mockPrimaryHistory(30, true);
 
     render(
       <YieldHistoryChart
@@ -209,28 +201,7 @@ describe("YieldHistoryChart", () => {
   });
 
   it("names the canonical series and plots all requested overlays (F6, E19)", () => {
-    const history = Array.from({ length: 10 }, (_, index) => ({
-      date: Date.UTC(2026, 3, index + 1),
-      apy: 4 + index * 0.01,
-      apyBase: null,
-      apyReward: null,
-      exchangeRate: null,
-      sourceTvlUsd: 1_000_000,
-      warningSignals: [],
-      sourceKey: "primary-source",
-      yieldSource: "Primary Source",
-      dataSource: "defillama",
-      isBest: true,
-      sourceSwitch: false,
-    }));
-    useYieldHistoryMock.mockImplementation((_stablecoinId, options) => ({
-      data: options?.enabled === false
-        ? { current: null, history: [], methodology: { version: "v8.14" } }
-        : { current: null, history, methodology: { version: "v8.14" } },
-      meta: null,
-      error: null,
-      isLoading: false,
-    }));
+    mockPrimaryHistory(10);
 
     // E19: overlays beyond the old 4-source cap must still be requested.
     render(
@@ -258,8 +229,8 @@ describe("YieldHistoryChart", () => {
   it("keeps published mixed-source history distinct from the current source's series", () => {
     const date = Date.UTC(2026, 8, 1);
     const history = [
-      { date, apy: 2, apyBase: null, apyReward: null, sourceTvlUsd: null, warningSignals: [], sourceKey: "old" },
-      { date: date + 86_400_000, apy: 4, apyBase: null, apyReward: null, sourceTvlUsd: null, warningSignals: [], sourceKey: "current" },
+      historyPoint(date, 2, { sourceKey: "old" }),
+      historyPoint(date + 86_400_000, 4, { sourceKey: "current" }),
     ];
     useYieldHistoryMock.mockImplementation((_id, options) => ({
       data: { history: options.mode === "best" ? history : history.filter((point) => point.sourceKey === options.sourceKey) },
@@ -353,6 +324,9 @@ const BASE = Date.UTC(2026, 0, 1);
 function point(date: number, apy: number, overrides: Partial<YieldHistoryPoint> = {}): YieldHistoryPoint {
   return { date, apy, apyBase: null, apyReward: null, exchangeRate: null,
     sourceTvlUsd: null, warningSignals: [], ...overrides };
+}
+function historyPoint(date: number, apy: number, overrides: Partial<YieldHistoryPoint> = {}) {
+  return { date, apy, apyBase: null, apyReward: null, sourceTvlUsd: null, warningSignals: [], ...overrides };
 }
 const chartProps = { stablecoinId: "fixture", benchmarkRate: 5, medianApy: 5 };
 
@@ -603,15 +577,17 @@ describe("yield history chart source display", () => {
   });
 });
 
+const sourcePoint = (ts: number, sourceKey: string, sourceLabel: string) => ({ ts, sourceKey, sourceLabel });
+
 describe("deriveYieldSourceSegments", () => {
   it("splits at each source switch and preserves boundaries", () => {
     const segments = deriveYieldSourceSegments([
-      { ts: 1_000, sourceKey: "aave-v3", sourceLabel: "Aave V3" },
-      { ts: 2_000, sourceKey: "aave-v3", sourceLabel: "Aave V3" },
-      { ts: 3_000, sourceKey: "compound-v3", sourceLabel: "Compound V3" },
-      { ts: 4_000, sourceKey: "compound-v3", sourceLabel: "Compound V3" },
-      { ts: 5_000, sourceKey: "morpho", sourceLabel: "Morpho" },
-      { ts: 6_000, sourceKey: "morpho", sourceLabel: "Morpho" },
+      sourcePoint(1_000, "aave-v3", "Aave V3"),
+      sourcePoint(2_000, "aave-v3", "Aave V3"),
+      sourcePoint(3_000, "compound-v3", "Compound V3"),
+      sourcePoint(4_000, "compound-v3", "Compound V3"),
+      sourcePoint(5_000, "morpho", "Morpho"),
+      sourcePoint(6_000, "morpho", "Morpho"),
     ]);
 
     expect(segments).toHaveLength(3);
@@ -622,13 +598,13 @@ describe("deriveYieldSourceSegments", () => {
 
   it("collapses sources beyond the top-5 cap into an 'other' lane", () => {
     const history = [
-      { ts: 1, sourceKey: "src-a", sourceLabel: "Source A" },
-      { ts: 2, sourceKey: "src-b", sourceLabel: "Source B" },
-      { ts: 3, sourceKey: "src-c", sourceLabel: "Source C" },
-      { ts: 4, sourceKey: "src-d", sourceLabel: "Source D" },
-      { ts: 5, sourceKey: "src-e", sourceLabel: "Source E" },
-      { ts: 6, sourceKey: "src-f", sourceLabel: "Source F" },
-      { ts: 7, sourceKey: "src-g", sourceLabel: "Source G" },
+      sourcePoint(1, "src-a", "Source A"),
+      sourcePoint(2, "src-b", "Source B"),
+      sourcePoint(3, "src-c", "Source C"),
+      sourcePoint(4, "src-d", "Source D"),
+      sourcePoint(5, "src-e", "Source E"),
+      sourcePoint(6, "src-f", "Source F"),
+      sourcePoint(7, "src-g", "Source G"),
     ];
     const segments = deriveYieldSourceSegments(history);
 

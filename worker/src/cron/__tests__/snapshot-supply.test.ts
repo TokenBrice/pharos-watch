@@ -42,6 +42,9 @@ import {
 } from "../../lib/supply-history-db";
 import { parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
 
+const runDailySnapshot = (db: Parameters<typeof snapshotSupply>[0], slotStartedAt: number) =>
+  snapshotSupply(db, undefined, { minStablecoinsCacheUpdatedAtSec: slotStartedAt, freshnessGateLabel: "daily0800Utc" });
+
 const DEFAULT_REQUIRED_IDS = ["usdt-tether", "usdc-circle"] as const;
 
 const DEFAULT_OPTS = { requiredActiveIds: DEFAULT_REQUIRED_IDS, snapshotEligibleIds: DEFAULT_REQUIRED_IDS };
@@ -158,10 +161,7 @@ describe("snapshotSupply", () => {
     const cacheValue = JSON.stringify(twoAssetCache(0.999));
     const db = mockD1({ stablecoins: { assets: cacheValue, updatedAt: staleForSlotUpdatedAt } });
 
-    const result = await snapshotSupply(db, undefined, {
-      minStablecoinsCacheUpdatedAtSec: slotStartedAt,
-      freshnessGateLabel: "daily0800Utc",
-    });
+    const result = await runDailySnapshot(db, slotStartedAt);
 
     expect(result.status).toBe("degraded");
     expect(result.itemCount).toBe(0);
@@ -192,10 +192,7 @@ describe("snapshotSupply", () => {
       }],
     });
 
-    const result = await snapshotSupply(db, undefined, {
-      minStablecoinsCacheUpdatedAtSec: slotStartedAt,
-      freshnessGateLabel: "daily0800Utc",
-    });
+    const result = await runDailySnapshot(db, slotStartedAt);
 
     expect(result.status).toBeUndefined();
     expect(result.itemCount).toBe(0);
@@ -231,10 +228,7 @@ describe("snapshotSupply", () => {
       }],
     });
 
-    const result = await snapshotSupply(db, undefined, {
-      minStablecoinsCacheUpdatedAtSec: slotStartedAt,
-      freshnessGateLabel: "daily0800Utc",
-    });
+    const result = await runDailySnapshot(db, slotStartedAt);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(String(result.metadata))).toMatchObject({ reason: "stablecoins_cache_before_slot" });
@@ -258,10 +252,7 @@ describe("snapshotSupply", () => {
       }],
     });
 
-    const result = await snapshotSupply(db, undefined, {
-      minStablecoinsCacheUpdatedAtSec: slotStartedAt,
-      freshnessGateLabel: "daily0800Utc",
-    });
+    const result = await runDailySnapshot(db, slotStartedAt);
 
     expect(result.status).toBe("degraded");
     expect(JSON.parse(String(result.metadata))).toMatchObject({ reason: "stablecoins_cache_before_slot" });

@@ -73,6 +73,16 @@ import { makeWorkerReportCardsV9Response } from "../../test-helpers/report-cards
 import type { PublishedSafetyScoresResultMap } from "../../lib/safety-scores";
 import { findStaleVenueRiskScores, type StaleVenueRiskScore } from "@shared/lib/yield-source-risk-registry";
 
+function degradedSafetyFixture(reason: string) {
+  return { kind: "degraded" as const, mode: "map" as const, coveredCount: 0, trackedCount: null, coverageRatio: null,
+    reason, scores: new Map(), source: "safety-score-v9-publication" as const, safetyScoreIdentity: null,
+    publicationGenerationId: null, methodologyVersion: null, publishedAt: null };
+}
+
+function dexCacheMeta(poolCount: number) {
+  return { mode: "dex-cache" as const, updatedAt: 1_774_526_300, ageSeconds: 100, poolCount, fallbackMode: null };
+}
+
 const mockLoadDlStablecoinPools = vi.mocked(loadDlStablecoinPools);
 const mockGetCache = vi.mocked(getCache);
 const mockSetCache = vi.mocked(setCache);
@@ -132,7 +142,7 @@ function inferExpectedProtocolLabel(project: string): string {
 function mockNewUsdcLenderPool(): void {
   mockLoadDlStablecoinPools.mockResolvedValue({
     pools: [lendingPool({ pool: "new-usdc", project: "new-lender", symbol: "USDC", tvlUsd: 12_000_000 })],
-    meta: { mode: "dex-cache", updatedAt: 1_774_526_300, ageSeconds: 100, poolCount: 1, fallbackMode: null },
+    meta: dexCacheMeta(1),
   });
 }
 
@@ -174,7 +184,7 @@ describe("coverage detector pre-cap cohorts", () => {
     expect(candidates.recommendationCandidates.filter((item) => item.kind === "venue-risk-config-missing")).toHaveLength(25);
 
     mockLoadDlStablecoinPools.mockResolvedValue({ pools,
-      meta: { mode: "dex-cache", updatedAt: 1_774_526_300, ageSeconds: 100, poolCount: pools.length, fallbackMode: null } });
+      meta: dexCacheMeta(pools.length) });
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
       if (key === "yield-rankings") return { value: JSON.stringify({ rankings: publishedRows.map((row) => ({
@@ -241,20 +251,7 @@ describe("runYieldCoverageAudit", () => {
 
   it("defers when the compact safety snapshot is not complete and never requests computed V8 scores", async () => {
     mockNewUsdcLenderPool();
-    mockComputeSafetyScoresSnapshot.mockResolvedValue({
-      kind: "degraded",
-      mode: "map",
-      coveredCount: 0,
-      trackedCount: null,
-      coverageRatio: null,
-      reason: "safety-score-v9-publication:completeness-mismatch",
-      scores: new Map(),
-      source: "safety-score-v9-publication",
-      safetyScoreIdentity: null,
-      publicationGenerationId: null,
-      methodologyVersion: null,
-      publishedAt: null,
-    } as never);
+    mockComputeSafetyScoresSnapshot.mockResolvedValue(degradedSafetyFixture("safety-score-v9-publication:completeness-mismatch") as never);
     mockGetCache.mockImplementation(async (_db, key) =>
       key === "yield-rankings"
         ? { value: JSON.stringify({ rankings: [] }), updatedAt: 1_774_526_300 }
@@ -351,7 +348,7 @@ describe("runYieldCoverageAudit", () => {
       envelopeRejectedCount: 1,
       // The sUSDe pin was read but rejected above the 300% APY envelope.
       envelopeRejectedPoolIds: [pinnedPool],
-      meta: { mode: "dex-cache", updatedAt: 1_774_526_300, ageSeconds: 100, poolCount: pools.length, fallbackMode: null },
+      meta: dexCacheMeta(pools.length),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
@@ -453,20 +450,7 @@ describe("runYieldCoverageAudit", () => {
     ["mismatched V9 identity", "active-safety-score:v9-identity-mismatch"],
   ])("defers with explicit V9 provenance for %s", async (_label, reason) => {
     mockNewUsdcLenderPool();
-    mockComputeSafetyScoresSnapshot.mockResolvedValue({
-      kind: "degraded",
-      mode: "map",
-      coveredCount: 0,
-      trackedCount: null,
-      coverageRatio: null,
-      reason,
-      scores: new Map(),
-      source: "safety-score-v9-publication",
-      safetyScoreIdentity: null,
-      publicationGenerationId: null,
-      methodologyVersion: null,
-      publishedAt: null,
-    } as never);
+    mockComputeSafetyScoresSnapshot.mockResolvedValue(degradedSafetyFixture(reason) as never);
     mockGetCache.mockImplementation(async (_db, key) =>
       key === "yield-rankings"
         ? { value: JSON.stringify({ rankings: [] }), updatedAt: 1_774_526_300 }
@@ -492,13 +476,7 @@ describe("runYieldCoverageAudit", () => {
     })];
     mockLoadDlStablecoinPools.mockResolvedValue({
       pools: dlPools,
-      meta: {
-        mode: "dex-cache",
-        updatedAt: 1_774_526_300,
-        ageSeconds: 100,
-        poolCount: 1,
-        fallbackMode: null,
-      },
+      meta: dexCacheMeta(1),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };
@@ -731,7 +709,7 @@ describe("runYieldCoverageAudit", () => {
     ];
     mockLoadDlStablecoinPools.mockResolvedValue({
       pools: dlPools,
-      meta: { mode: "dex-cache", updatedAt: 1_774_526_300, ageSeconds: 100, poolCount: 2, fallbackMode: null },
+      meta: dexCacheMeta(2),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
       if (key === "stablecoins") return { value: "[]", updatedAt: 1_774_526_300 };

@@ -1,7 +1,12 @@
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { GENIUS_REGIME_STATE, isGeniusRegimeEffective } from "@shared/lib/compliance-regime-state";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
-import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
+import {
+  isActiveStablecoinMeta,
+  isDelistedStablecoinMeta,
+  isFrozenStablecoinMeta,
+  isPreLaunchStablecoinMeta,
+} from "@shared/lib/stablecoins/status";
 import { GENIUS_AUTHORIZATION_STATUS_BADGE_STYLES } from "@shared/lib/genius";
 import {
   GENIUS_AUTHORIZATION_STATUS_VALUES,
@@ -95,6 +100,9 @@ export interface GeniusComplianceRow extends BaseComplianceRow {
   reserveDisclosureUrl?: string;
   redemptionPolicyPresent: boolean;
   monthlyAttestationPresent: boolean;
+  /** Tri-state recorded findings: undefined is no record, never a reviewed absence. */
+  redemptionPolicyRecorded?: boolean;
+  monthlyAttestationRecorded?: boolean;
   reserveReportNote?: string;
   /** Summary review date from the eager compliance projection; the sole date owner for the closed fold. */
   reviewedAt?: string;
@@ -153,6 +161,21 @@ export const GENIUS_STATUS_DISPLAY_ORDER: GeniusAuthorizationStatus[] = [
   "unknown",
   "not-applicable",
 ];
+
+/** Reviewed GENIUS legal outcomes; never folded into pre-approval intent signals. */
+const GENIUS_APPROVAL_STATUSES: readonly string[] = ["ppsi-approved", "state-qualified"];
+const GENIUS_INTENT_STATUSES: readonly string[] = ["official-application-pending", "issuer-announced-intent"];
+
+export const isGeniusSignalStatus = (status: string) =>
+  GENIUS_APPROVAL_STATUSES.includes(status) || GENIUS_INTENT_STATUSES.includes(status);
+
+/** GENIUS hub copy counts: reviewed approvals apart from issuer or filing signals. */
+export function countGeniusSignals(rows: readonly { status: string }[]): { approved: number; intent: number } {
+  return {
+    approved: rows.filter((row) => GENIUS_APPROVAL_STATUSES.includes(row.status)).length,
+    intent: rows.filter((row) => GENIUS_INTENT_STATUSES.includes(row.status)).length,
+  };
+}
 
 export const COMPLIANCE_REGIME_FILTER_OPTIONS: { value: ComplianceRegimeFilter; label: string }[] = [
   { value: "all", label: "All regimes" },
@@ -264,20 +287,36 @@ function buildGeniusRow(
     reserveDisclosureUrl: genius.reserveDisclosureUrl,
     redemptionPolicyPresent: genius.redemptionPolicyPresent ?? false,
     monthlyAttestationPresent: genius.monthlyAttestationPresent ?? false,
+    redemptionPolicyRecorded: genius.redemptionPolicyPresent,
+    monthlyAttestationRecorded: genius.monthlyAttestationPresent,
     reserveReportNote,
     reviewedAt: genius.reviewedAt,
   };
 }
 
-function buildAllComplianceRows(): { rows: ComplianceRow[]; watchRows: ComplianceRow[]; geniusEffective: boolean } {
+interface AllComplianceRows {
+  rows: ComplianceRow[];
+  watchRows: ComplianceRow[];
+  geniusEffective: boolean;
+  /** MiCA rows outside the active main table: never merged into `rows` or `watchRows`. */
+  micaPreLaunchRows: MicaComplianceRow[];
+  micaInactiveRows: MicaComplianceRow[];
+}
+
+function buildAllComplianceRows(): AllComplianceRows {
   const rows: ComplianceRow[] = [];
   const watchRows: ComplianceRow[] = [];
+  const micaPreLaunchRows: MicaComplianceRow[] = [];
+  const micaInactiveRows: MicaComplianceRow[] = [];
   const geniusEffective = isGeniusRegimeEffective(GENIUS_REGIME_STATE);
 
   for (const meta of CLIENT_TRACKED_STABLECOINS) {
     const mica = MICA_COMPLIANCE_PROFILE_BY_ID.get(meta.id);
-    if (isActiveStablecoinMeta(meta) && mica) {
-      rows.push(buildMicaRow(meta, mica));
+    if (mica) {
+      // Quarantined assets stay out of every compliance surface (R8).
+      if (isActiveStablecoinMeta(meta)) rows.push(buildMicaRow(meta, mica));
+      else if (isPreLaunchStablecoinMeta(meta)) micaPreLaunchRows.push(buildMicaRow(meta, mica));
+      else if (isFrozenStablecoinMeta(meta) || isDelistedStablecoinMeta(meta)) micaInactiveRows.push(buildMicaRow(meta, mica));
     }
 
     const entry = GENIUS_COMPLIANCE_PROFILE_BY_ID.get(meta.id);
@@ -290,7 +329,7 @@ function buildAllComplianceRows(): { rows: ComplianceRow[]; watchRows: Complianc
     }
   }
 
-  return { rows, watchRows, geniusEffective };
+  return { rows, watchRows, geniusEffective, micaPreLaunchRows, micaInactiveRows };
 }
 
 function matchesFilters(row: ComplianceRow, filters: ComplianceFilters, q: string): boolean {
@@ -456,5 +495,34 @@ export function buildComplianceViewModel(filters: ComplianceFilters): Compliance
     regimeTotal: regimeRows,
     totalTracked: all.rows.length + all.watchRows.length,
     isGeniusEffective: all.geniusEffective,
+  };
+}
+
+/**
+ * Lifecycle partition behind the dedicated regime hubs. MiCA `active` and the
+ * GENIUS `main`/`watch` split are exactly the workbench's partition; MiCA
+ * pre-launch and frozen/delisted rows are separate lifecycle groups that never
+ * enter the active counts.
+ */
+export interface ComplianceLifecyclePartition {
+  mica: { active: MicaComplianceRow[]; preLaunch: MicaComplianceRow[]; inactive: MicaComplianceRow[] };
+  genius: { main: GeniusComplianceRow[]; watch: GeniusComplianceRow[]; isGeniusEffective: boolean };
+}
+
+export function buildComplianceLifecyclePartition(): ComplianceLifecyclePartition {
+  const all = buildAllComplianceRows();
+  const sorted = <T extends ComplianceRow>(rows: readonly ComplianceRow[], regime: T["regime"]) =>
+    rows.filter((row): row is T => row.regime === regime).sort(sortComplianceRows);
+  return {
+    mica: {
+      active: sorted<MicaComplianceRow>(all.rows, "mica"),
+      preLaunch: [...all.micaPreLaunchRows].sort(sortComplianceRows),
+      inactive: [...all.micaInactiveRows].sort(sortComplianceRows),
+    },
+    genius: {
+      main: sorted<GeniusComplianceRow>(all.rows, "genius"),
+      watch: sorted<GeniusComplianceRow>(all.watchRows, "genius"),
+      isGeniusEffective: all.geniusEffective,
+    },
   };
 }

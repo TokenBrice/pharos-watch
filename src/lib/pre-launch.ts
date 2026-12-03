@@ -38,6 +38,33 @@ export function isLaunchedAwaitingData(coin: { launchPhase?: LaunchPhase }): boo
   return coin.launchPhase === "launched";
 }
 
+/** Days after an exact launch day that a promoted profile keeps its launch facts. */
+const POST_LAUNCH_RETENTION_DAYS = 60;
+
+const EXACT_ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+const DAY_MS = 86_400_000;
+
+/**
+ * Whether a promoted (active) coin is inside its post-launch retention
+ * window: an exact recorded `YYYY-MM-DD` launch day (fuzzy months, quarters
+ * and halves never qualify) at most {@link POST_LAUNCH_RETENTION_DAYS} whole
+ * UTC days before `referenceDateIso`. The reference is a pinned clock (the
+ * public dataset edition date), never the wall clock, so a build is
+ * reproducible. A launch after the reference day does not qualify.
+ */
+export function isWithinPostLaunchRetentionWindow(
+  coin: { status?: string; launchDate?: string },
+  referenceDateIso: string,
+): boolean {
+  if (coin.status != null && coin.status !== "active") return false;
+  if (!coin.launchDate || !EXACT_ISO_DAY.test(coin.launchDate) || !EXACT_ISO_DAY.test(referenceDateIso)) return false;
+  const launch = parseFuzzyDate(coin.launchDate);
+  const reference = parseFuzzyDate(referenceDateIso);
+  if (!launch || !reference) return false;
+  const elapsedDays = Math.round((reference.getTime() - launch.getTime()) / DAY_MS);
+  return elapsedDays >= 0 && elapsedDays <= POST_LAUNCH_RETENTION_DAYS;
+}
+
 /** Milestone type → badge class string (static for Tailwind scanner). */
 export const MILESTONE_TYPE_BADGE: Record<LaunchMilestoneType, string> = PRE_LAUNCH_MILESTONE_BADGE_CLASSES;
 

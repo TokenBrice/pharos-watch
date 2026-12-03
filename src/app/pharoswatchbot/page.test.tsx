@@ -10,7 +10,8 @@ import {
   TELEGRAM_FAQ,
   TELEGRAM_PAGE_DESCRIPTION,
 } from "./telegram-content";
-import { ACTIVE_STABLECOIN_COUNT, TRACKED_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
+import { TRACKED_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
+import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import { buildTelegramPageJsonLd } from "./telegram-json-ld";
 import { TELEGRAM_ALERT_POLICY } from "@shared/lib/telegram-delivery-policy";
 import {
@@ -119,7 +120,7 @@ describe("PharosWatchBotPage", () => {
 
   it("scopes alert coverage to the active alerting universe", () => {
     expect(TELEGRAM_COVERAGE_SENTENCE).toContain(
-      `${ACTIVE_STABLECOIN_COUNT.toLocaleString("en-US")} active stablecoins`,
+      `${HEADLINE_STABLECOIN_COUNT.toLocaleString("en-US")} active stablecoins`,
     );
     expect(TELEGRAM_COVERAGE_SENTENCE).not.toContain(
       `${TRACKED_STABLECOIN_COUNT.toLocaleString("en-US")} tracked stablecoins`,

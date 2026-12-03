@@ -25,6 +25,10 @@ vi.mock("../../../src/lib/fetch-retry", () => mockFetchRetry({ fetchWithRetry: f
 import { auditEvents, handleAuditDepegHistoryTrusted } from "../audit-depeg-history";
 import { runCoinGeckoAuditBatch } from "../audit-depeg-history/coingecko-audit";
 
+function auditInput(events: Parameters<typeof auditEvents>[1]["events"], minSupply: number, dryRun: boolean) {
+  return { events, minSupply, symbolFilter: null, offset: 0, limit: 10, dryRun, coingeckoApiKey: "cg-test-key" };
+}
+
 stubCryptoForAuth();
 
 function makeSyntheticSplitRows() {
@@ -574,15 +578,7 @@ describe("handleAuditDepegHistory method safety", () => {
     });
     const db = mockD1([]);
 
-    const result = await auditEvents(db, {
-      events: [event],
-      minSupply: 0,
-      symbolFilter: null,
-      offset: 0,
-      limit: 10,
-      dryRun: true,
-      coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(db, auditInput([event], 0, true));
 
     expect(result.deletedEvents).toHaveLength(0);
     expect(result.rejectedByValidationCount ?? 0).toBeGreaterThan(0);
@@ -635,15 +631,7 @@ describe("handleAuditDepegHistory method safety", () => {
       },
     ]) as MockD1Database;
 
-    const result = await auditEvents(db, {
-      events,
-      minSupply: 100_000_000,
-      symbolFilter: null,
-      offset: 0,
-      limit: 10,
-      dryRun: true,
-      coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(db, auditInput(events, 100_000_000, true));
 
     expect(result.totalMatching).toBe(1);
     expect(result.auditedEvents).toEqual([
@@ -672,10 +660,7 @@ describe("handleAuditDepegHistory method safety", () => {
       { stablecoin_id: "below", snapshot_date: startedAt, circulating_usd: 99_999_999 },
       { stablecoin_id: "qualifying", snapshot_date: startedAt + 70 * DAY_SECONDS, circulating_usd: 100_000_000 },
     ]);
-    const result = await auditEvents(db, {
-      events, minSupply: 100_000_000, symbolFilter: null, offset: 0, limit: 10,
-      dryRun: true, coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(db, auditInput(events, 100_000_000, true));
     expect(result.totalMatching).toBe(1);
     expect(result.auditedEvents).toEqual([expect.objectContaining({ id: 204, verdict: "skipped" })]);
     expect(result.belowMinSupplyExcludedCount).toBe(2);
@@ -720,15 +705,7 @@ describe("handleAuditDepegHistory method safety", () => {
       peak_deviation_bps: -150, start_price: 0.985, peak_price: 0.985,
     });
 
-    const result = await auditEvents(mockD1([{ match: "FROM cache WHERE key = ?", rows: [], first: null }]), {
-      events: [event],
-      minSupply: 0,
-      symbolFilter: null,
-      offset: 0,
-      limit: 10,
-      dryRun: true,
-      coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(mockD1([{ match: "FROM cache WHERE key = ?", rows: [], first: null }]), auditInput([event], 0, true));
 
     expect(result.auditedEvents[0]).toMatchObject({
       verdict: "disputed",
@@ -759,15 +736,7 @@ describe("handleAuditDepegHistory method safety", () => {
       { match: "FROM depeg_events e LEFT JOIN depeg_event_provenance p", rows: [event] },
     ]) as MockD1Database;
 
-    const result = await auditEvents(db, {
-      events: [event],
-      minSupply: 0,
-      symbolFilter: null,
-      offset: 0,
-      limit: 10,
-      dryRun: false,
-      coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(db, auditInput([event], 0, false));
 
     expect(result.auditedEvents[0]?.verdict).toBe("no_data");
     expect(result.deletedEvents).toHaveLength(0);
@@ -799,15 +768,7 @@ describe("handleAuditDepegHistory method safety", () => {
     });
     const db = mockD1([{ match: "FROM cache WHERE key = ?", rows: [], first: null }]) as MockD1Database;
 
-    const result = await auditEvents(db, {
-      events: [makeEvent(50), makeEvent(51)],
-      minSupply: 0,
-      symbolFilter: null,
-      offset: 0,
-      limit: 10,
-      dryRun: false,
-      coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(db, auditInput([makeEvent(50), makeEvent(51)], 0, false));
 
     expect(result.upstreamErrorCount).toBe(2);
     expect(result.upstreamReachable).toBe(false);
@@ -1045,8 +1006,7 @@ describe("audit provenance PSI transaction", () => {
     const before = readPsiDay(sqlite, day);
     fetchWithRetryMock.mockImplementation(async () => new Response(JSON.stringify({ prices: [] })));
     const racingDb = late ? { ...db, batch<T>(statements: D1PreparedStatement[]) { exclude(); return db.batch<T>(statements); } } : db;
-    const audit = auditEvents(racingDb, { events: [event], minSupply: 0, symbolFilter: null, offset: 0, limit: 10,
-      dryRun: false, coingeckoApiKey: "cg-test-key" });
+    const audit = auditEvents(racingDb, auditInput([event], 0, false));
     if (late) await expect(audit).rejects.toThrow("no changes were committed");
     else await expect(audit).resolves.toMatchObject({ auditedEvents: [{ verdict: "no_data" }], daysRecomputed: 0 });
     expect(readProvenance()).toEqual({ audit_verdict: "false_positive",
@@ -1116,10 +1076,7 @@ describe("audit provenance PSI transaction", () => {
     const original = readPsiDay(sqlite, day);
     fetchWithRetryMock.mockImplementation(async () =>
       new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } }));
-    const result = await auditEvents(db, {
-      events: [event], minSupply: 0, symbolFilter: null, offset: 0, limit: 10,
-      dryRun: false, coingeckoApiKey: "cg-test-key",
-    });
+    const result = await auditEvents(db, auditInput([event], 0, false));
     expect(result.auditedEvents[0]).toMatchObject({ verdict: "error", cgMaxBps: null });
     expect(result.rejectedByTimestampCount).toBe(rejected);
     expect(result.rejectedByValidationCount).toBe(0);

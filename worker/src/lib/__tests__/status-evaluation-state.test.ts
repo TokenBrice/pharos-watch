@@ -251,52 +251,30 @@ describe("status evaluation policy", () => {
       reserveComposition: empty,
     }).status).toBe("healthy");
   });
-  it("keeps reserve status healthy for low-count issues when fresh coverage remains high", () => {
-    const assessment = evaluateReserveCompositionStatus(
-      makeReserveComposition({
-        freshCoins: 8,
-        staleCoins: 1,
-        errorCoins: 1,
-        independentFreshEligible: 3,
-        independentFreshUnverified: 2,
-        staticValidatedFresh: 2,
-        weakProbeFresh: 1,
-      }),
-    );
-
-    expect(assessment.status).toBe("healthy");
-    expect(assessment.freshCoverageRatio).toBe(0.8);
-    expect(assessment.authoritativeFreshCoverageRatio).toBe(0.7);
-  });
-
-  it("degrades reserve status when fresh or authoritative coverage drops below policy thresholds", () => {
-    const assessment = evaluateReserveCompositionStatus(
-      makeReserveComposition({
-        freshCoins: 7,
-        staleCoins: 2,
-        errorCoins: 1,
-        independentFreshEligible: 2,
-        independentFreshUnverified: 1,
-        staticValidatedFresh: 1,
-        weakProbeFresh: 3,
-      }),
-    );
-
-    expect(assessment.status).toBe("degraded");
-    expect(assessment.freshCoverageRatio).toBe(0.7);
-    expect(assessment.authoritativeFreshCoverageRatio).toBe(0.4);
-  });
-
-  it("degrades reserve status when independent feeds are persistently stale despite high coverage", () => {
-    const assessment = evaluateReserveCompositionStatus(
-      makeReserveComposition({
-        persistentlyStaleIndependentCoins: [{ stablecoinId: "coin-a", ageSec: 1_300_000 }],
-      }),
-    );
-
-    expect(assessment.status).toBe("degraded");
-    expect(assessment.freshCoverageRatio).toBe(1);
-    expect(assessment.authoritativeFreshCoverageRatio).toBe(0.8);
+  it.each([
+    ["keeps reserve status healthy for low-count issues when fresh coverage remains high", {
+      counts: {
+        freshCoins: 8, staleCoins: 1, errorCoins: 1, independentFreshEligible: 3,
+        independentFreshUnverified: 2, staticValidatedFresh: 2, weakProbeFresh: 1,
+      },
+      status: "healthy", fresh: 0.8, authoritative: 0.7,
+    }],
+    ["degrades reserve status when fresh or authoritative coverage drops below policy thresholds", {
+      counts: {
+        freshCoins: 7, staleCoins: 2, errorCoins: 1, independentFreshEligible: 2,
+        independentFreshUnverified: 1, staticValidatedFresh: 1, weakProbeFresh: 3,
+      },
+      status: "degraded", fresh: 0.7, authoritative: 0.4,
+    }],
+    ["degrades reserve status when independent feeds are persistently stale despite high coverage", {
+      counts: { persistentlyStaleIndependentCoins: [{ stablecoinId: "coin-a", ageSec: 1_300_000 }] },
+      status: "degraded", fresh: 1, authoritative: 0.8,
+    }],
+  ])("%s", (_title, { counts, status, fresh, authoritative }) => {
+    const assessment = evaluateReserveCompositionStatus(makeReserveComposition(counts));
+    expect(assessment.status).toBe(status);
+    expect(assessment.freshCoverageRatio).toBe(fresh);
+    expect(assessment.authoritativeFreshCoverageRatio).toBe(authoritative);
   });
 
   it.each([
@@ -1076,40 +1054,29 @@ describe("availability cron-error semantics", () => {
     },
   );
 
-  it("escalates to stale when 2+ critical crons are simultaneously unhealthy", () => {
-    expect(
-      evaluateAvailabilityStatus(makeAvailabilityEvaluationInput({ ...baseInput,
-      availabilityImpactingCronErrors: 2,
-      availabilityImpactingUnhealthyCrons: 2, })).status,
-    ).toBe("stale");
-  });
-
-  it("preserves cacheImpactStatus=stale escalation independent of cron health", () => {
-    expect(
-      evaluateAvailabilityStatus(makeAvailabilityEvaluationInput({ ...baseInput,
-      publicHealth: makePublicHealth("healthy", { cacheImpactStatus: "stale" }), })).status,
-    ).toBe("stale");
-  });
-
-  it("respects publicAvailabilityFloor via mintBurnImpactStatus=stale", () => {
-    expect(
-      evaluateAvailabilityStatus(makeAvailabilityEvaluationInput({ ...baseInput,
-      publicHealth: makePublicHealth("healthy", {
-        mintBurnImpactStatus: "stale",
-        mintBurnLastRunStatus: "error",
-      }), })).status,
-    ).toBe("stale");
-  });
-
-  it("uses an unavailable degradation instead of trusting stale mint/burn classification", () => {
-    expect(
-      evaluateAvailabilityStatus(makeAvailabilityEvaluationInput({ ...baseInput,
-      publicHealth: makePublicHealth("healthy", {
+  it.each([
+    ["escalates to stale when 2+ critical crons are simultaneously unhealthy", {
+      input: { availabilityImpactingCronErrors: 2, availabilityImpactingUnhealthyCrons: 2 },
+      status: "stale",
+    }],
+    ["preserves cacheImpactStatus=stale escalation independent of cron health", {
+      input: { publicHealth: makePublicHealth("healthy", { cacheImpactStatus: "stale" }) },
+      status: "stale",
+    }],
+    ["respects publicAvailabilityFloor via mintBurnImpactStatus=stale", {
+      input: { publicHealth: makePublicHealth("healthy", { mintBurnImpactStatus: "stale", mintBurnLastRunStatus: "error" }) },
+      status: "stale",
+    }],
+    ["uses an unavailable degradation instead of trusting stale mint/burn classification", {
+      input: { publicHealth: makePublicHealth("healthy", {
         mintBurnImpactStatus: "stale",
         mintBurnQueryError: "Mint/burn health data unavailable.",
         mintBurnLastRunStatus: "error",
-      }), })).status,
-    ).toBe("degraded");
+      }) },
+      status: "degraded",
+    }],
+  ])("%s", (_title, { input, status }) => {
+    expect(evaluateAvailabilityStatus(makeAvailabilityEvaluationInput({ ...baseInput, ...input })).status).toBe(status);
   });
 });
 

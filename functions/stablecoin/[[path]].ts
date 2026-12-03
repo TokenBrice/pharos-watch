@@ -2,7 +2,8 @@ import legacyRouteRedirects from "@shared/data/stablecoins/legacy-llama-redirect
 import canonicalOrder from "@shared/data/stablecoins/canonical-order.json";
 import { isLegacyStablecoinRedirectDestination } from "@shared/lib/legacy-stablecoin-redirect";
 import { isCanonicalStablecoinId } from "@shared/lib/stablecoin-id";
-import { setYieldWorkbenchFallbackParam } from "@shared/lib/yield-workbench-fallback";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
+import { parseYieldWorkbenchFallbackId } from "@shared/lib/yield-workbench-fallback";
 
 interface StablecoinRouteEnv {
   ASSETS: {
@@ -32,28 +33,23 @@ export function resolveMissingYieldWorkbenchRedirect(
   knownStablecoinIds: ReadonlySet<string> = KNOWN_STABLECOIN_IDS,
 ): string | null {
   if (assetStatus !== 404) return null;
-  const parts = url.pathname.split("/").filter(Boolean);
-  if (
-    parts.length !== 3
-    || parts[0] !== "stablecoin"
-    || parts[2] !== "yield"
-    || !knownStablecoinIds.has(parts[1])
-  ) {
-    return null;
-  }
+  const id = parseYieldWorkbenchFallbackId(/^\/stablecoin\/([a-z0-9-]+)\/yield\/?$/.exec(url.pathname)?.[1]);
+  if (!id || !knownStablecoinIds.has(id)) return null;
 
-  const target = new URL("/yield/", url);
-  target.search = url.search;
-  if (!target.searchParams.has("compare")) target.searchParams.set("compare", parts[1]);
-  if (!target.searchParams.has("from")) target.searchParams.set("from", "detail-fallback");
-  if (!setYieldWorkbenchFallbackParam(target.searchParams, parts[1])) return null;
-  return target.toString();
+  return new URL(buildYieldWorkbenchUrl(id, url.search, url.hash), url).toString();
 }
 
 export const onRequest = async ({ request, env }: { request: Request; env: StablecoinRouteEnv }) => {
   const url = new URL(request.url);
 
   if (request.method === "GET" || request.method === "HEAD") {
+    const match = /^\/stablecoin\/([^/]+)(.*)$/.exec(url.pathname);
+    const canonicalId = match?.[1].toLowerCase();
+    if (match && canonicalId && match[1] !== canonicalId && KNOWN_STABLECOIN_IDS.has(canonicalId)) {
+      url.pathname = `/stablecoin/${canonicalId}${match[2] || "/"}`;
+      return Response.redirect(url.toString(), 301);
+    }
+
     const redirectTarget = resolveLegacyStablecoinRedirect(url);
     if (redirectTarget) {
       return Response.redirect(redirectTarget, 301);

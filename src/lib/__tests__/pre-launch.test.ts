@@ -5,6 +5,7 @@ import {
   DRIFT_STATUS_BADGE,
   dateScore,
   getDriftStatus,
+  isWithinPostLaunchRetentionWindow,
   parseFuzzyDate,
   parseFuzzyDeadline,
   resolveDriftDisplay,
@@ -111,5 +112,14 @@ describe("drift display", () => {
     expect(view.driftById.get("n")).toBe("no-current-target");
     expect(view.slipped).toBe(0);
     expect(view.pushed).toBe(0);
+  });
+});
+
+describe("post-launch retention window", () => {
+  it("retains an exact active launch day through day 60 only", () => {
+    const keep = (launchDate: string, ref: string, status?: string) => isWithinPostLaunchRetentionWindow({ status, launchDate }, ref);
+    expect([keep("2026-09-08", "2026-11-07"), keep("2026-09-08", "2026-11-08"), keep("2026-09-08", "2026-09-07")]).toEqual([true, false, false]);
+    for (const fuzzy of ["2026-09", "2026-Q3", "2026-H2", "2026-02-30"]) expect(keep(fuzzy, "2026-10-01"), fuzzy).toBe(false);
+    for (const status of ["pre-launch", "delisted", "frozen"]) expect(keep("2026-09-08", "2026-10-01", status), status).toBe(false);
   });
 });

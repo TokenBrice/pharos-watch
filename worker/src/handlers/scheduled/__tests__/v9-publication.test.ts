@@ -312,6 +312,19 @@ describe("scheduled supply-attribution native context", () => {
   });
 
   const attributionSlot = getCronJobMeta("sync-v9-supply-attribution")!.scheduleKey;
+  const recoverySlotMs = Date.parse("2026-11-22T12:38:00Z");
+
+  function attributionRecoveryWindow() {
+    return { slotStartedAtSec: recoverySlotMs / 1_000, deadlineMs: Date.parse("2026-11-22T12:41:00Z"), minimumRemainingMs: 60_000 };
+  }
+
+  function attributionRecoveryRuntime() {
+    return makeScheduledRuntime({
+      cron: "38 * * * *", scheduleKey: attributionSlot,
+      scheduledTimeMs: recoverySlotMs, slotStartedAt: recoverySlotMs / 1_000,
+    });
+  }
+
 
   it("runs D1-only public materialization recovery before attribution only on the :38 slot", async () => {
     vi.useFakeTimers();
@@ -320,7 +333,7 @@ describe("scheduled supply-attribution native context", () => {
     try {
       const order: string[] = [];
       const signal = new AbortController().signal;
-      const window = { slotStartedAtSec: Date.parse("2026-11-22T12:38:00Z") / 1_000, deadlineMs: Date.parse("2026-11-22T12:41:00Z"), minimumRemainingMs: 60_000 };
+      const window = attributionRecoveryWindow();
       mocks.runV9AfterCoreWithinWindow.mockImplementation(async (_input, run) => run(signal, window));
       mocks.recoverSafetyScoreV9PublicMaterialization.mockImplementation(async () => {
         order.push("recover");
@@ -332,12 +345,7 @@ describe("scheduled supply-attribution native context", () => {
         return { status: "ok", itemCount: 1, metadata: laneSkip };
       });
 
-      const runtime = makeScheduledRuntime({
-        cron: "38 * * * *",
-        scheduleKey: attributionSlot,
-        scheduledTimeMs: Date.parse("2026-11-22T12:38:00Z"),
-        slotStartedAt: Date.parse("2026-11-22T12:38:00Z") / 1_000,
-      });
+      const runtime = attributionRecoveryRuntime();
       await runV9SupplyAttributionSlot(runtime);
 
       expect(order).toEqual(["recover", "attribution"]);
@@ -393,7 +401,7 @@ describe("scheduled supply-attribution native context", () => {
     vi.setSystemTime(nowMs);
     try {
       const signal = new AbortController().signal;
-      const window = { slotStartedAtSec: Date.parse("2026-11-22T12:38:00Z") / 1_000, deadlineMs: Date.parse("2026-11-22T12:41:00Z"), minimumRemainingMs: 60_000 };
+      const window = attributionRecoveryWindow();
       mocks.runV9AfterCoreWithinWindow.mockImplementation(async (_input, run) => run(signal, window));
       if (mode === "throws") {
         mocks.recoverSafetyScoreV9PublicMaterialization.mockRejectedValue(new Error("D1 read failed"));
@@ -404,12 +412,7 @@ describe("scheduled supply-attribution native context", () => {
       }
       mocks.syncSupplyAttribution.mockResolvedValue({ status: "ok", itemCount: 1, metadata: laneSkip });
 
-      const runtime = makeScheduledRuntime({
-        cron: "38 * * * *",
-        scheduleKey: attributionSlot,
-        scheduledTimeMs: Date.parse("2026-11-22T12:38:00Z"),
-        slotStartedAt: Date.parse("2026-11-22T12:38:00Z") / 1_000,
-      });
+      const runtime = attributionRecoveryRuntime();
       await runV9SupplyAttributionSlot(runtime);
 
       expect(mocks.syncSupplyAttribution).toHaveBeenCalledOnce();
@@ -433,16 +436,11 @@ describe("scheduled supply-attribution native context", () => {
     try {
       const signal = new AbortController().signal;
       // 80s remaining minus 60s attribution floor = 20s (< 50s needed for recovery).
-      const window = { slotStartedAtSec: Date.parse("2026-11-22T12:38:00Z") / 1_000, deadlineMs: Date.parse("2026-11-22T12:41:00Z"), minimumRemainingMs: 60_000 };
+      const window = attributionRecoveryWindow();
       mocks.runV9AfterCoreWithinWindow.mockImplementation(async (_input, run) => run(signal, window));
       mocks.syncSupplyAttribution.mockResolvedValue({ status: "ok", itemCount: 1 });
 
-      const runtime = makeScheduledRuntime({
-        cron: "38 * * * *",
-        scheduleKey: attributionSlot,
-        scheduledTimeMs: Date.parse("2026-11-22T12:38:00Z"),
-        slotStartedAt: Date.parse("2026-11-22T12:38:00Z") / 1_000,
-      });
+      const runtime = attributionRecoveryRuntime();
       await runV9SupplyAttributionSlot(runtime);
 
       expect(mocks.recoverSafetyScoreV9PublicMaterialization).not.toHaveBeenCalled();

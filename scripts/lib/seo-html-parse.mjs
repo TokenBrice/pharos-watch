@@ -226,9 +226,10 @@ export function countVisibleMainTags(html, tagName) {
   return count;
 }
 
-export function extractVisibleText(html) {
+export function extractVisibleText(html, { initiallyVisible = false } = {}) {
   const scope = getMainHtml(html);
   const chunks = [];
+  const parents = initiallyVisible ? [] : null;
   const tokenPattern = /<!--[\s\S]*?-->|<![^>]*>|<\/?[A-Za-z][^>]*>|[^<]+/g;
   let hiddenDepth = 0;
   let match = tokenPattern.exec(scope);
@@ -242,6 +243,7 @@ export function extractVisibleText(html) {
 
     const closingTag = token.match(/^<\/\s*([A-Za-z][\w:-]*)/);
     if (closingTag) {
+      parents?.pop();
       if (hiddenDepth > 0) hiddenDepth -= 1;
       match = tokenPattern.exec(scope);
       continue;
@@ -252,15 +254,20 @@ export function extractVisibleText(html) {
       const tagName = openingTag[1].toLowerCase();
       const isSelfClosing = /\/\s*>$/.test(token) || VOID_TAGS.has(tagName);
       const attrs = parseAttributes(token);
-      const isInvisible = INVISIBLE_CONTENT_TAGS.has(tagName) || isHiddenElement(attrs);
+      const parent = parents?.at(-1);
+      const visibleSummary = parent?.closedDetails && !parent.hasSummary && tagName === "summary";
+      if (visibleSummary) parent.hasSummary = true;
+      const isInvisible = INVISIBLE_CONTENT_TAGS.has(tagName) || isHiddenElement(attrs)
+        || (parent?.closedDetails && !visibleSummary);
       if (!isSelfClosing && (hiddenDepth > 0 || isInvisible)) {
         hiddenDepth += 1;
       }
+      if (!isSelfClosing) parents?.push({ closedDetails: tagName === "details" && !attrs.has("open"), hasSummary: false });
       match = tokenPattern.exec(scope);
       continue;
     }
 
-    if (hiddenDepth === 0) {
+    if (hiddenDepth === 0 && !parents?.at(-1)?.closedDetails) {
       chunks.push(token);
     }
     match = tokenPattern.exec(scope);

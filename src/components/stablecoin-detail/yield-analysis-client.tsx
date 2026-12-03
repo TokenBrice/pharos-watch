@@ -32,6 +32,7 @@ import {
 import { useLiveYieldRankings, useYieldCoinRankings } from "@/hooks/use-yield-source-clock";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
+import { getLogoSrc, logosById } from "@/lib/logos";
 import { toTimestampMs } from "@/lib/time";
 import { deriveDataHealth, isPublicWarning } from "@/lib/data-health";
 import { DATA_SURFACE_DESCRIPTORS } from "@shared/lib/data-surface-descriptors";
@@ -47,11 +48,11 @@ import {
 } from "@shared/lib/stablecoins/client-registry";
 import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-client-registry";
 import { loadClientStablecoinDetail } from "@shared/lib/stablecoins/client-detail";
-import type { StablecoinClientDetailMeta } from "@shared/types/stablecoin-client-meta";
+import type { StablecoinClientAlert, StablecoinClientDetailMeta } from "@shared/types/stablecoin-client-meta";
 import type { CoinNotice } from "@shared/types/stablecoin-meta-primitives";
 import { formatChartDate, formatPercent, formatScore } from "@shared/lib/format";
 import { BACKING_LABELS, GOVERNANCE_LABELS, PEG_LABELS_SHORT, getProfilePegLabel, YIELD_TYPE_LABELS } from "@shared/lib/classification";
-import { hasStaticYieldWorkbench } from "@shared/lib/yield-auto-lending";
+import { hasExpectedYieldCoverage } from "@shared/lib/yield-auto-lending";
 import type { YieldHistoryPoint } from "@shared/types/yield-evidence-schemas";
 import { selectRowInvestmentWarningSignals } from "@/lib/yield-view-model-filter-axes";
 
@@ -76,7 +77,7 @@ interface YieldAnalysisClientProps {
   staticCoin: StablecoinStaticMeta;
   logoSrc?: string;
   /** The coin's curated notices; the decision-critical ones lead the workbench. */
-  notices?: readonly CoinNotice[];
+  notices?: readonly (CoinNotice | StablecoinClientAlert)[];
 }
 
 interface WarningSignalEvent {
@@ -440,7 +441,35 @@ function deriveSourceSwitchEvents(history: YieldHistoryPoint[]): SourceSwitchEve
   return events.sort((a, b) => b.timestamp - a.timestamp);
 }
 
-export default function YieldAnalysisClient({ id, staticCoin, logoSrc, notices }: YieldAnalysisClientProps) {
+export function YieldCoinWorkbench() {
+  const { isReady, getParam } = useUrlFilters();
+  const id = isReady ? getParam("id") : "";
+  const coin = TRACKED_META_BY_ID.get(id);
+  useEffect(() => {
+    if (!coin) return;
+    const previousTitle = document.title;
+    const title = `${coin.symbol} Yield Workbench | Pharos`;
+    document.title = title;
+    return () => {
+      if (document.title === title) document.title = previousTitle;
+    };
+  }, [coin]);
+
+  if (!isReady) return <Skeleton className="h-[600px] w-full rounded-xl" />;
+  if (!coin) {
+    return (
+      <div className="space-y-4">
+        <h1 className="pharos-page-title">Yield workbench</h1>
+        <p>{id ? "Stablecoin not found." : "Select a stablecoin to inspect its yield history."}</p>
+        <Link href="/yield/" className="pharos-focus-ring underline underline-offset-4">Browse Yield Intelligence</Link>
+      </div>
+    );
+  }
+
+  return <YieldAnalysisClient key={id} id={id} staticCoin={coin} logoSrc={getLogoSrc(logosById, id)} />;
+}
+
+export default function YieldAnalysisClient({ id, staticCoin: initialCoin, logoSrc, notices }: YieldAnalysisClientProps) {
   const rankingsQuery = useLiveYieldRankings(useYieldRankings());
   const historyQuery = useYieldHistory(id, { days: 90, mode: "best" });
   const { getParam, replaceParams } = useUrlFilters();
@@ -449,6 +478,10 @@ export default function YieldAnalysisClient({ id, staticCoin, logoSrc, notices }
     detail: StablecoinClientDetailMeta | null;
   }>({ status: "pending", detail: null });
   const coinDetail = enrichment.detail;
+  const pegReference = coinDetail?.pegReferenceId && TRACKED_META_BY_ID.get(coinDetail.pegReferenceId);
+  const staticCoin = pegReference ? { ...initialCoin, pegReferenceSymbol: pegReference.symbol } : initialCoin;
+  const coin = TRACKED_META_BY_ID.get(id);
+  const coinNotices = notices ?? (coinDetail ? coinDetail.notices : coin?.alerts);
 
   useEffect(() => {
     let cancelled = false;
@@ -463,8 +496,7 @@ export default function YieldAnalysisClient({ id, staticCoin, logoSrc, notices }
     };
   }, [id]);
 
-  const coin = TRACKED_META_BY_ID.get(id);
-  const shouldHaveYieldData = coin ? hasStaticYieldWorkbench(coin) : false;
+  const shouldHaveYieldData = coin ? hasExpectedYieldCoverage(coin) : false;
   const sourcesParam = getParam("sources");
   const requestedSourceKeys = useMemo(
     () =>
@@ -495,6 +527,12 @@ export default function YieldAnalysisClient({ id, staticCoin, logoSrc, notices }
   );
   const readyModel = detailModel.status === "ready" ? detailModel : null;
   const ranking = readyModel?.ranking ?? null;
+  const showHistorySections = ranking !== null;
+
+  useEffect(() => {
+    // The target headings mount after rankings arrive on a cold load.
+    if (showHistorySections) document.getElementById(window.location.hash.slice(1))?.scrollIntoView?.();
+  }, [showHistorySections]);
 
   const peerRailModel = useMemo(
     () =>
@@ -609,7 +647,7 @@ export default function YieldAnalysisClient({ id, staticCoin, logoSrc, notices }
 
   if (stateBody) {
     return (
-      <YieldAnalysisFrame id={id} staticCoin={staticCoin} logoSrc={logoSrc} notices={notices} model={null}>
+      <YieldAnalysisFrame id={id} staticCoin={staticCoin} logoSrc={logoSrc} notices={coinNotices} model={null}>
         {stateBody}
       </YieldAnalysisFrame>
     );
@@ -620,7 +658,7 @@ export default function YieldAnalysisClient({ id, staticCoin, logoSrc, notices }
   const currentWarningSignals = readyModel.warningSignals;
 
   return (
-    <YieldAnalysisFrame id={id} staticCoin={staticCoin} logoSrc={logoSrc} notices={notices} model={readyModel}>
+    <YieldAnalysisFrame id={id} staticCoin={staticCoin} logoSrc={logoSrc} notices={coinNotices} model={readyModel}>
       {peerRailModel ? <YieldPeerRail model={peerRailModel} currentId={id} staticCoin={staticCoin} /> : null}
 
       <YieldSourceRiskCard

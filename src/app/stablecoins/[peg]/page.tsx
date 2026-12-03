@@ -1,8 +1,16 @@
-import { FormerPegCoinsSection, PegAtAGlanceSection, UpcomingPegCoinsSection } from "@/components/taxonomy/peg-hub-sections";
+import { FaqSection } from "@/components/faq-section";
+import {
+  FormerPegCoinsSection,
+  PegAtAGlanceSection,
+  PegComparisonsSection,
+  TrackedPegFundsNote,
+  UpcomingPegCoinsSection,
+} from "@/components/taxonomy/peg-hub-sections";
 import { StablecoinTaxonomyShell } from "@/components/taxonomy/stablecoin-taxonomy-shell";
 import { TaxonomyHeaderActions } from "@/components/taxonomy/taxonomy-header-actions";
+import { STATIC_COMPARISON_PAGES } from "@/lib/compare-pages";
 import { buildFormerPegCoinEntries, buildPegAtAGlanceRows, buildUpcomingPegCoinEntries } from "@/lib/peg-hub-content";
-import { PEG_HUB_PAGES, PEG_TAXONOMY_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
+import { getRelatedPegHubs, PEG_HUB_PAGES, PEG_TAXONOMY_PAGE_BY_SLUG } from "@/lib/peg-taxonomy";
 import {
   BACKING_TAXONOMY_PAGES,
   GOVERNANCE_TAXONOMY_PAGES,
@@ -11,6 +19,14 @@ import {
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { PegLandingClient } from "./client";
 import { PhysicalDeliveryTermsTable } from "@/components/liquidity/physical-delivery-terms-table";
+import type { PegCurrency } from "@shared/types/core";
+
+const MICA_HUB_LINK = { href: "/compliance/mica/", title: "MiCA-Authorized Stablecoins" };
+/** Regime hubs for the pegs they mainly govern; listed ahead of the taxonomy links. */
+const REGIME_HUB_LINKS: Partial<Record<PegCurrency, readonly { href: string; title: string }[]>> = {
+  EUR: [MICA_HUB_LINK],
+  USD: [{ href: "/compliance/genius-act/", title: "GENIUS Act Stablecoin Tracker" }, MICA_HUB_LINK],
+};
 
 const route = createStaticSlugRoute({
   paramKey: "peg",
@@ -18,14 +34,46 @@ const route = createStaticSlugRoute({
   pageBySlug: PEG_TAXONOMY_PAGE_BY_SLUG,
   missingTitle: "Peg Currency Not Found",
   render: (page) => {
-    const atAGlance = buildPegAtAGlanceRows(page.value, page.coins);
+    const atAGlance = buildPegAtAGlanceRows(page.value, page.preLaunchOnly ? [] : page.coins);
     const upcoming = (
       <UpcomingPegCoinsSection shortLabel={page.shortLabel} entries={buildUpcomingPegCoinEntries(page.upcomingCoins)} />
     );
     const former = <FormerPegCoinsSection shortLabel={page.shortLabel} entries={buildFormerPegCoinEntries(page.value)} />;
-    // The chip directory lists only members no other section links: the at-a-glance table covers the first rows, and
-    // a pre-launch-only hub's upcoming cards cover every member.
-    const directoryCoins = page.preLaunchOnly ? [] : page.coins.slice(atAGlance.rows.length);
+    const displayedIds = new Set(atAGlance.rows.map((row) => row.id));
+    const directoryCoins = page.preLaunchOnly ? [] : page.coins.filter((coin) => !displayedIds.has(coin.id));
+    const peers = getRelatedPegHubs(page);
+    const examples = page.topCoins.map(({ symbol }) => symbol).join(", ");
+    const cohortIds = new Set(page.coins.map((coin) => coin.id));
+    const comparisons = STATIC_COMPARISON_PAGES
+      .filter((comparison) => cohortIds.has(comparison.left.id) && cohortIds.has(comparison.right.id))
+      .map(({ href, shortTitle }) => ({ href, shortTitle }));
+    const faq = page.preLaunchOnly ? [
+      {
+        question: `Which ${page.shortLabel} stablecoins does Pharos track before launch?`,
+        answer: `Pharos follows ${page.coins.length} announced projects. Each profile records the issuer, the stated peg and the reported launch phase.`,
+      },
+      {
+        question: `What do target launch dates mean for ${page.shortLabel} stablecoins?`,
+        answer: `The launch profiles for ${examples} record each issuer’s reported schedule. Target dates can change, and restricted access and testing may precede a public release.`,
+      },
+      {
+        question: `When will the ${page.shortLabel} hub show market data?`,
+        answer: `Pharos follows ${page.coins.length} announced ${page.shortLabel} projects. The market table opens once a project on this peg qualifies for active tracking.`,
+      },
+    ] : [
+      {
+        question: `What does the ${page.shortLabel} stablecoin hub track?`,
+        answer: `The hub covers ${page.coins.length} active stablecoin${page.coins.length === 1 ? "" : "s"} with this reference. Where data is available, the market table shows how closely each token follows its target and what liquidity is available.`,
+      },
+      {
+        question: `How does Pharos rank ${page.shortLabel} stablecoins by dated supply?`,
+        answer: `The dated edition ranks ${atAGlance.comparableCount} of ${page.coins.length} tracked ${page.shortLabel} stablecoins by the US dollar value of circulating supply. The ranking covers every comparable observation in the cohort, including rows beyond the table preview.`,
+      },
+      {
+        question: `How can I compare Safety Scores and reserve evidence for ${page.shortLabel} stablecoins?`,
+        answer: `${page.riskSummary} Where available, the table shows published Safety Scores and identifies reserve reports, reviews or configured feeds. The linked profiles, including ${examples}, give the scope of each source.`,
+      },
+    ];
 
     return (
       <StablecoinTaxonomyShell
@@ -46,11 +94,12 @@ const route = createStaticSlugRoute({
         definedTermCode={String(page.value)}
         definedTermSetHref="/stablecoins/"
         relatedPages={[
-          ...PEG_TAXONOMY_PAGES.filter((candidate) => candidate.href !== page.href).slice(0, 3),
+          ...(REGIME_HUB_LINKS[page.value] ?? []),
+          ...peers,
           ...BACKING_TAXONOMY_PAGES.slice(0, 1),
           ...GOVERNANCE_TAXONOMY_PAGES.slice(0, 1),
           ...INFRASTRUCTURE_TAXONOMY_PAGES.slice(0, 1),
-        ].slice(0, 6)}
+        ]}
         headerActions={
           page.preLaunchOnly ? undefined : (
             <TaxonomyHeaderActions
@@ -61,15 +110,18 @@ const route = createStaticSlugRoute({
           )
         }
         staticSections={
-          page.preLaunchOnly ? (
-            former
-          ) : (
-            <>
-              <PegAtAGlanceSection shortLabel={page.shortLabel} {...atAGlance} />
-              {upcoming}
-              {former}
-            </>
-          )
+          <>
+            {!page.preLaunchOnly && (
+              <>
+                <PegAtAGlanceSection shortLabel={page.shortLabel} {...atAGlance} />
+                <TrackedPegFundsNote shortLabel={page.shortLabel} funds={page.trackedFunds} />
+                <PegComparisonsSection shortLabel={page.shortLabel} pages={comparisons} />
+                {upcoming}
+              </>
+            )}
+            {former}
+            <FaqSection items={faq} includeJsonLd />
+          </>
         }
       >
         {/* A pre-launch-only hub has no live market rows to filter: its upcoming list is the main content. */}

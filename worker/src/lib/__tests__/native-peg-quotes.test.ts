@@ -177,55 +177,21 @@ describe("native-peg-quotes", () => {
     });
   });
 
-  it("records diagnostics for stale native quote responses", async () => {
+  it.each([
+    ["records diagnostics for stale native quote responses", 1_699_900_000, "stale"],
+    ["rejects future-dated native quote responses", 1_700_000_601, "future"],
+  ])("%s", async (_name, lastUpdatedAt, reason) => {
     fetchWithRetryMock.mockResolvedValueOnce(makeJsonResponse({
-      "euro-coin": {
-        eur: 1.0012,
-        last_updated_at: 1_699_900_000,
-      },
+      "euro-coin": { eur: 1.0012, last_updated_at: lastUpdatedAt },
     }));
     const diagnostics: PricingProviderAttemptDiagnostic[] = [];
 
-    const quotes = await fetchCurrentNativePegQuotes(
-      [{ stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" }],
-      undefined,
-      undefined,
-      { diagnostics, stage: "fallback" },
-    );
+    const quotes = await fetchCurrentNativePegQuotes([EURC_REQUEST], undefined, undefined, { diagnostics, stage: "fallback" });
 
     expect(quotes.size).toBe(0);
     expect(diagnostics[0]).toMatchObject({
-      source: "native-peg",
-      stage: "fallback",
-      ok: true,
-      success: false,
-      rejectionReasonCounts: { stale: 1 },
-    });
-  });
-
-  it("rejects future-dated native quote responses", async () => {
-    fetchWithRetryMock.mockResolvedValueOnce(makeJsonResponse({
-      "euro-coin": {
-        eur: 1.0012,
-        last_updated_at: 1_700_000_601,
-      },
-    }));
-    const diagnostics: PricingProviderAttemptDiagnostic[] = [];
-
-    const quotes = await fetchCurrentNativePegQuotes(
-      [{ stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" }],
-      undefined,
-      undefined,
-      { diagnostics, stage: "fallback" },
-    );
-
-    expect(quotes.size).toBe(0);
-    expect(diagnostics[0]).toMatchObject({
-      source: "native-peg",
-      stage: "fallback",
-      ok: true,
-      success: false,
-      rejectionReasonCounts: { future: 1 },
+      source: "native-peg", stage: "fallback", ok: true, success: false,
+      rejectionReasonCounts: { [reason]: 1 },
     });
   });
 
@@ -233,12 +199,7 @@ describe("native-peg-quotes", () => {
     fetchWithRetryMock.mockResolvedValueOnce(new Response("blocked", { status: 403 }));
     const diagnostics: PricingProviderAttemptDiagnostic[] = [];
 
-    const quotes = await fetchCurrentNativePegQuotes(
-      [{ stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" }],
-      undefined,
-      undefined,
-      { diagnostics, stage: "fallback" },
-    );
+    const quotes = await fetchCurrentNativePegQuotes([EURC_REQUEST], undefined, undefined, { diagnostics, stage: "fallback" });
 
     expect(quotes.size).toBe(0);
     expect(diagnostics[0]).toMatchObject({
@@ -315,8 +276,9 @@ const EUR_PAYLOAD = {
   "stasis-eurs": { eur: 0.9987, last_updated_at: 1_699_999_940 },
 };
 
+const EURC_REQUEST = { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" };
 const EUR_REQUESTS = [
-  { stablecoinId: "eurc-circle", geckoId: "euro-coin", pegCurrency: "EUR" },
+  EURC_REQUEST,
   { stablecoinId: "eurs-stasis", geckoId: "stasis-eurs", pegCurrency: "EUR" },
 ];
 

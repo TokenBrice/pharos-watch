@@ -48,26 +48,27 @@ export function prefersMarkdown(accept: string | null): boolean {
     .filter(Boolean)
     .map((entry) => {
       const [type = "", ...params] = entry.split(";").map((part) => part.trim());
-      return { type: type.toLowerCase(), q: parseQ(params) };
+      const qualityIndex = params.findIndex((param) => /^q\s*=/i.test(param));
+      const mediaParams = qualityIndex === -1 ? params : params.slice(0, qualityIndex);
+      return { type: type.toLowerCase(), q: parseQ(params), mediaParams };
     });
 
-  const markdownQ = Math.max(
-    ...entries
-      .filter((entry) => entry.type === "text/markdown" || entry.type === "text/x-markdown")
-      .map((entry) => entry.q),
-    -Infinity,
-  );
-  if (!Number.isFinite(markdownQ)) return false;
+  function preferenceFor(types: string[], markdown = false) {
+    for (const range of [types, ["text/*"], ["*/*"]]) {
+      const matches = entries.filter(({ type, mediaParams }) => range.includes(type) && mediaParams.every((param) =>
+        /^charset\s*=\s*(?:utf-8|"utf-8")$/i.test(param) || (markdown && /^variant\s*=\s*(?:GFM|"GFM")$/i.test(param)),
+      ));
+      if (matches.length === 0) continue;
+      const specificity = Math.max(...matches.map((entry) => entry.mediaParams.length));
+      const q = Math.max(...matches.filter((entry) => entry.mediaParams.length === specificity).map((entry) => entry.q));
+      return { q, explicit: range === types };
+    }
+    return { q: 0, explicit: false };
+  }
 
-  const htmlQ = Math.max(
-    ...entries
-      .filter((entry) => entry.type === "text/html" || entry.type === "text/*" || entry.type === "*/*")
-      .map((entry) => entry.q),
-    -Infinity,
-  );
-  const htmlEffective = Number.isFinite(htmlQ) ? htmlQ : -Infinity;
-
-  return markdownQ > 0 && markdownQ >= htmlEffective;
+  const markdown = preferenceFor(["text/markdown", "text/x-markdown"], true);
+  const html = preferenceFor(["text/html"]);
+  return markdown.q > 0 && (markdown.q > html.q || (markdown.explicit && markdown.q === html.q));
 }
 
 function matchesPassthrough(pathname: string): boolean {
@@ -107,6 +108,18 @@ function addDirectMarkdownAssetSeoHeaders(headers: Headers, canonicalPath: strin
   headers.set("Link", existingLink ? `${existingLink}, ${canonicalLink}` : canonicalLink);
 }
 
+/**
+ * A twin of a `noindex` HTML route (non-indexable chain profiles, daily
+ * digests, older changelog archives) carries `robots:` front matter; echo it
+ * so the negotiated Markdown never becomes the indexable copy of that route.
+ */
+function getMarkdownFrontMatterRobots(markdown: string): string | null {
+  if (!markdown.startsWith("---\n")) return null;
+  const end = markdown.indexOf("\n---\n", 3);
+  if (end < 0) return null;
+  return /^robots: "([^"\n]+)"$/m.exec(markdown.slice(4, end))?.[1] ?? null;
+}
+
 function withNegotiationHeaders(response: Response, method: string): Response {
   return cloneResponse(response, {
     method,
@@ -141,10 +154,21 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     return Response.redirect(`${SITE_ORIGIN}${url.pathname}${url.search}`, 301);
   }
 
+  if (/^\/(?:404|_not-found)\/?$/.test(url.pathname)) {
+    // Read the exported error page directly to bypass asset redirects and conditional responses.
+    const asset = await ctx.next(new Request(new URL("/404", url), { method: ctx.request.method }));
+    const headers = new Headers(asset.headers);
+    headers.set("Cache-Control", "no-store");
+    headers.delete("ETag");
+    headers.delete("Last-Modified");
+    const response = new Response(ctx.request.method === "HEAD" ? null : asset.body, { status: 404, headers });
+    return withHtmlCsp(response, ctx.request, url.pathname, operatorHost);
+  }
+
   const directMarkdownCanonicalPath = getCanonicalPathForMarkdownAsset(url.pathname);
   if (directMarkdownCanonicalPath) {
     const directMarkdownResponse = await ctx.next();
-    if (!directMarkdownResponse.ok) return directMarkdownResponse;
+    if (!directMarkdownResponse.ok && directMarkdownResponse.status !== 304) return directMarkdownResponse;
 
     return cloneResponse(directMarkdownResponse, {
       method: ctx.request.method,
@@ -162,10 +186,15 @@ export const onRequest = async (ctx: MiddlewareContext): Promise<Response> => {
     const mdResponse = await ctx.env.ASSETS.fetch(new Request(mdUrl.toString(), { method: "GET" }));
 
     if (mdResponse.ok) {
+      const markdown = await mdResponse.text();
+      const robots = getMarkdownFrontMatterRobots(markdown);
       return cloneResponse(mdResponse, {
         method: ctx.request.method,
+        body: markdown,
         mutateHeaders: (headers) => {
-          headers.set("Content-Type", "text/markdown; charset=utf-8");
+          headers.delete("Content-Length");
+          headers.set("Content-Type", "text/markdown; charset=utf-8; variant=GFM");
+          if (robots) headers.set("X-Robots-Tag", robots);
           addNegotiationCacheHeaders(headers);
         },
       });

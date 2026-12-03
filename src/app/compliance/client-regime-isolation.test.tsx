@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { clearAllTrackingTimers } from "@/lib/analytics";
 
 // Fixture rows with distinct regimes let the client test prove that status and
-// token-type filters never narrow the inactive, hidden panel's model.
+// token-type filters narrow only the selected, mounted regime panel.
 const fixtures = vi.hoisted(() => {
   const metas = [
     { id: "euro-emt", name: "Euro EMT", symbol: "EEMT", status: "active", flags: { pegCurrency: "EUR" } },
@@ -86,39 +86,21 @@ describe("Compliance client regime isolation", () => {
     clearAllTrackingTimers();
   });
 
-  it("keeps the inactive MiCA panel unfiltered while GENIUS owns status and type", async () => {
+  it("applies status only to the selected regime and clears it when another regime mounts", async () => {
     window.history.replaceState(null, "", "/compliance/?regime=genius&status=issuer-announced-intent&type=ART");
     render(<ComplianceClient />);
-
     await screen.findByRole("region", { name: "Compliance data" });
 
     const geniusText = panel("compliance-genius-panel").textContent ?? "";
     // Only the selected GENIUS status is filtered; GENIUS never takes a type.
-    expect(geniusText).toContain("Dollar Intent");
-    expect(geniusText).not.toContain("Dollar Qualified");
-    expect(panel("compliance-mica-panel").hidden).toBe(true);
-    expect(panel("compliance-overview-panel").hidden).toBe(true);
+    expect([geniusText.includes("Dollar Intent"), geniusText.includes("Dollar Qualified")]).toEqual([true, false]);
+    expect(panel("compliance-mica-panel").textContent).toBe("");
 
-    const micaText = panel("compliance-mica-panel").textContent ?? "";
-    expect(micaText).toContain("Euro EMT");
-    expect(micaText).toContain("Basket Reference");
-  });
-
-  it("keeps the inactive GENIUS panel unfiltered while MiCA owns status and type", async () => {
-    window.history.replaceState(null, "", "/compliance/?regime=mica&status=authorized&type=EMT");
-    render(<ComplianceClient />);
-
-    await screen.findByRole("region", { name: "Compliance data" });
-
-    const micaText = panel("compliance-mica-panel").textContent ?? "";
-    expect(micaText).toContain("Euro EMT");
-    expect(micaText).not.toContain("Basket Reference");
-    expect(panel("compliance-genius-panel").hidden).toBe(true);
-
-    await waitFor(() => expect(panel("compliance-genius-panel").textContent).toContain("Dollar Intent"));
-    const geniusText = panel("compliance-genius-panel").textContent ?? "";
-    expect(geniusText).toContain("Dollar Intent");
-    expect(geniusText).toContain("Dollar Qualified");
+    fireEvent.click(screen.getByRole("tab", { name: "MiCA" }));
+    await waitFor(() => expect(panel("compliance-mica-panel").textContent).toContain("Basket Reference"));
+    expect(panel("compliance-mica-panel").textContent).toContain("Euro EMT");
+    expect(panel("compliance-genius-panel").textContent).toBe("");
+    expect([...new URLSearchParams(window.location.search).keys()]).toEqual(["regime"]);
   });
 
   it("uses the selected regime's unfiltered row total as the workbench denominator", async () => {

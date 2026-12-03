@@ -108,6 +108,10 @@ function createMockDb(): D1Database {
   });
 }
 
+const crawlFixtureCoin = () => crawlCoin(
+  createMockDb(), "test-coin", [{ chain: "ethereum", address: "0xAbC", decimals: 18 }], null, new Set(),
+);
+
 function createCoinGeckoStageContext() {
   return createCrawlStageContext({
     stablecoinId: "usdc-circle",
@@ -190,13 +194,7 @@ describe("crawlCoin DexScreener hardening", () => {
       })) as never,
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [{ chain: "ethereum", address: "0xAbC", decimals: 18 }],
-      null,
-      new Set(),
-    );
+    const result = await crawlFixtureCoin();
 
     expect(result.pools).toHaveLength(1);
     expect(result.pools[0]?.poolId).toBe("ethereum:0xgoodpool");
@@ -239,13 +237,7 @@ describe("crawlCoin DexScreener hardening", () => {
       ],
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [{ chain: "ethereum", address: "0xAbC", decimals: 18 }],
-      null,
-      new Set(),
-    );
+    const result = await crawlFixtureCoin();
 
     const volumeByPool = Object.fromEntries(result.pools.map((pool) => [pool.poolId, pool.volume24h]));
     expect(volumeByPool).toEqual({

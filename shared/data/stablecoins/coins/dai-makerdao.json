@@ -16,6 +16,9 @@
   "llamaId": "5",
   "detailProvider": "defillama",
   "geckoId": "dai",
+  "identifiers": {
+    "wikidata": "Q102230654"
+  },
   "links": [
     {
       "label": "Website",

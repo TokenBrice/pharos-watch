@@ -321,39 +321,42 @@ export default async function ChainProfilePage({ params }: { params: Promise<{ c
   const taxonomyLinks = getRelatedChainTaxonomyLinks(deployments);
 
   return (
-    <FeaturePageShell
-      breadcrumbName={meta.name}
-      path={`/chains/${chain}/`}
-      breadcrumbItems={[
-        { name: "Home", url: "/" },
-        { name: "Chains", url: "/chains/" },
-        { name: meta.name, url: `/chains/${chain}/` },
-      ]}
-      title={`${meta.name} Stablecoins`}
-      header="instrument"
-      methodology={{
-        label: "Chain Health methodology",
-        version: CHAIN_HEALTH_METHODOLOGY_VERSION,
-        changelogPath: CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
-      }}
-      headerActions={<ShareButton />}
-      leadParagraphs={[
-        `Stablecoin supply, Chain Health and active deployments on ${meta.name}.`,
-        ...buildChainEditorialIntro({ chainName: meta.name, meta, deployments }),
-      ]}
-      leadDisclosureLabel={`About the ${meta.name} registry cohort`}
-      preface={
-        <JsonLdScript json={safeJsonLd(buildChainProfileJsonLd({ chainId: chain, meta, deployments }))} />
-      }
-    >
-      <ChainProfileClient chainId={chain} />
-      {CHAIN_CONTRACT_TABLE_CHAIN_IDS.has(chain) ? (
-        <ChainContractTable chainName={meta.name} deployments={deployments} />
-      ) : null}
-      <ChainDeploymentAnchors chainName={meta.name} deployments={deployments} />
-      <ChainRouteCta chainName={meta.name} deployments={deployments} />
-      <ChainRelatedHubs chainId={chain} taxonomyLinks={taxonomyLinks} />
-      <ChainResearchSurfaces chainName={meta.name} />
-    </FeaturePageShell>
+    <>
+      <FeaturePageShell
+        breadcrumbName={meta.name}
+        path={`/chains/${chain}/`}
+        breadcrumbItems={[
+          { name: "Home", url: "/" },
+          { name: "Chains", url: "/chains/" },
+          { name: meta.name, url: `/chains/${chain}/` },
+        ]}
+        title={`${meta.name} Stablecoins`}
+        header="instrument"
+        methodology={{
+          label: "Chain Health methodology",
+          version: CHAIN_HEALTH_METHODOLOGY_VERSION,
+          changelogPath: CHAIN_HEALTH_METHODOLOGY_CHANGELOG_PATH,
+        }}
+        headerActions={<ShareButton />}
+        leadParagraphs={[
+          `Stablecoin supply, Chain Health and active deployments on ${meta.name}.`,
+          ...buildChainEditorialIntro({ chainName: meta.name, meta, deployments }),
+        ]}
+        leadDisclosureLabel={`About the ${meta.name} registry cohort`}
+      >
+        <ChainProfileClient chainId={chain} />
+        {CHAIN_CONTRACT_TABLE_CHAIN_IDS.has(chain) ? (
+          <ChainContractTable chainName={meta.name} deployments={deployments} />
+        ) : null}
+        <ChainDeploymentAnchors chainName={meta.name} deployments={deployments} />
+        <ChainRouteCta chainName={meta.name} deployments={deployments} />
+        <ChainRelatedHubs chainId={chain} taxonomyLinks={taxonomyLinks} />
+        <ChainResearchSurfaces chainName={meta.name} />
+      </FeaturePageShell>
+      {/* Last in <main>: the Ethereum graph is ~120 KB, so crawlers reach the
+          H1 and visible content before it. Outside the shell's space-y-6 stack,
+          so the script adds no trailing 24px margin. */}
+      <JsonLdScript json={safeJsonLd(buildChainProfileJsonLd({ chainId: chain, meta, deployments }))} />
+    </>
   );
 }

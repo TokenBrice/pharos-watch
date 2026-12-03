@@ -15,6 +15,7 @@ vi.mock("next/font/local", () => ({
 import BlogHubPage from "./page";
 import BlogPostPage from "./[slug]/page";
 import { BLOG_POSTS } from "@/data/blog";
+import { splitCoinMentions } from "@/lib/coin-mentions";
 
 afterEach(cleanup);
 
@@ -80,9 +81,16 @@ describe("Blog post editorial layout", () => {
 
     expect(container.querySelector('a[href="/blog/"]')?.textContent).toContain("All posts");
     expect(container.querySelector('a[href="/about/#editorial-ai-policy"]')).not.toBeNull();
+    expect(container.innerHTML).toContain('pharos.watch#person-tokenbrice"}');
     expect(container.querySelector('a[href="/feed/blog.xml"]')).not.toBeNull();
     expect(container.querySelector('a[href="/pharoswatchbot/#channel"]')).not.toBeNull();
     expect(container.querySelector('a[href="/safety-scores/"]')).not.toBeNull();
+    expect(container.querySelector('aside[aria-label="See also"] a[href^="/learn/scenarios"]')).not.toBeNull();
+    // Each unambiguous coin links once, at its first prose mention; headings and code never link.
+    const coinHrefs = [...(article?.querySelectorAll('a[href^="/stablecoin/"]') ?? [])].map((link) => link.getAttribute("href"));
+    expect(coinHrefs.length).toBeGreaterThan(0);
+    expect(new Set(coinHrefs).size).toBe(coinHrefs.length);
+    expect(article?.querySelector('h2 a[href^="/stablecoin/"], code a')).toBeNull();
     expect(container.querySelector('nav[aria-label="Post navigation"]')).not.toBeNull();
     expect(container.querySelector('button[aria-label="Share"]')).not.toBeNull();
   });
@@ -96,4 +104,9 @@ describe("Blog post editorial layout", () => {
     expect(container.querySelector("details")).toBeNull();
     expect(container.querySelector('nav[aria-label="Post navigation"] a[href^="/blog/"]')).not.toBeNull();
   });
+});
+
+describe("Coin mention links", () => {
+  it.each(["CDP-backed BOLD, MONEY", "USDC.m L-BOLD KPK_USDC_Prime EURC.e USDC.e [USDC], USDC", "See [USDC]."])("links whole tickers: %s", (text) =>
+    expect(splitCoinMentions(text.replace(/[[\]]/g, ""), new Set()).map((part) => (part.type === "coin" ? `[${part.text}]` : part.text)).join("")).toBe(text));
 });

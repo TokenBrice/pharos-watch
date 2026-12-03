@@ -27,6 +27,8 @@ import {
 } from "../../shared/lib/classification";
 import { getActiveChainIds } from "../../shared/lib/chains";
 import { isDisputedAuditVerdict } from "../../shared/lib/depeg-audit";
+import { FREEZEWATCH_SUBHUBS } from "../../src/lib/freezewatch-subhubs";
+import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "../../shared/lib/failure-scenarios";
 import { formatDeviationBps } from "../../shared/lib/format";
 import {
   getListingStatusCategory,
@@ -50,17 +52,18 @@ import type {
   SocialCardSpec,
 } from "../../shared/lib/social-card/spec";
 import { ACTIVE_STABLECOINS, PRE_LAUNCH_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "../../shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "../../shared/lib/stablecoins/listing-governance";
 import { buildStablecoinUrl } from "../../shared/lib/urls";
-import { getVariantDisplay } from "../../shared/lib/variant-display";
-import { hasStaticYieldWorkbench } from "../../shared/lib/yield-auto-lending";
 import { CHAIN_META } from "../../shared/types/chain-identity";
 import type { PegCurrency } from "../../shared/types/core";
 import type { StablecoinAiSummariesById } from "../../shared/types/editorial";
+import type { FailureScenario, FailureScenariosById } from "../../shared/types/failure-scenarios";
 import type { DepegEventEntry } from "../../shared/types/peg";
 import type { StablecoinMeta } from "../../shared/types/stablecoin-meta-schemas";
 import { MECHANISM_ARCHETYPE_VALUES } from "../../shared/types/stablecoin-taxonomy";
 import deadStablecoins from "../../shared/data/dead-stablecoins.json";
 import aiSummaries from "../../data/ai-summaries.json";
+import failureScenarios from "../../data/failure-scenarios.json";
 import registeredLogos from "../../data/logos.json";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
@@ -80,7 +83,7 @@ import { hasUnverifiedDepegPeak } from "../../src/lib/depeg-event-config";
 import { COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES } from "../../src/lib/depeg-event-page-data";
 import { readDepegEventSnapshot } from "../../src/lib/depeg-event-snapshot";
 import { PROTOCOL_LOGOS, prettifyProtocol } from "../../src/lib/dex-display-constants";
-import { DIGEST_CORRECTIONS, DIGEST_ENTRIES } from "../../src/lib/digest-registry";
+import { DIGEST_CORRECTIONS, DIGEST_ENTRIES, isStaticDigestEdition } from "../../src/lib/digest-registry";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
 import { PEG_HUB_PEGS, PEG_HUB_SLUGS } from "../../src/lib/peg-landing";
 import { PUBLIC_ROUTE_PATHS } from "../../src/lib/public-route-inventory";
@@ -370,9 +373,9 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
     subject: () => ({ kind: "grade-shield" }),
   },
   "/safety-scores/map/": {
-    label: "Safety Score map", headline: "A map of stablecoin risk",
-    deck: "Graded stablecoins placed by their backing, control and exit pillars.",
-    description: "An interactive map that places graded stablecoins by their Safety Score pillars: backing, economic control and exit.",
+    label: "Safety Score map", headline: "Stablecoin Safety Map by Grade Band",
+    deck: "Every graded stablecoin by grade band, with larger bubbles sized by circulating supply.",
+    description: "A downloadable poster with five A-to-F grade bands. Bubble area tracks circulating supply above the size floors.",
     subject: () => ({ kind: "grade-shield" }),
   },
   "/depeg/": {
@@ -385,6 +388,12 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
     label: "FreezeWatch", headline: "Who can freeze the money?",
     deck: "Issuer freeze powers, recorded freeze events and inherited exposure.",
     description: "Which stablecoins can freeze or seize balances, the freeze events on record, and the exposure inherited through collateral.",
+    subject: glyph("lock"),
+  },
+  "/stablecoins/freeze-free/": {
+    label: "Freeze-free stablecoins", headline: "No freeze control established",
+    deck: "No direct holder freeze or >50% upstream exposure found; some reviews stay unresolved.",
+    description: "Active stablecoins with no direct holder-freeze control and no reserve-majority (>50%) upstream freeze exposure established in Pharos review. Some reviews remain unresolved; not a guarantee.",
     subject: glyph("lock"),
   },
   "/stability-index/": {
@@ -484,6 +493,16 @@ const RECORDS: Readonly<Record<string, RecordEntry>> = {
     label: "Compliance", accent: "ink", title: "Stablecoin compliance, issuer by issuer",
     dek: "Evidence for the US GENIUS Act and the EU Markets in Crypto-Assets rules (MiCA).",
     description: "Issuer-by-issuer evidence on how stablecoins line up with the US GENIUS Act and the EU Markets in Crypto-Assets Regulation (MiCA).",
+  },
+  "/compliance/mica/": {
+    label: "MiCA", accent: "ink", title: "MiCA-authorized stablecoins",
+    dek: "EU authorization status, token type, issuer and regulator, coin by coin.",
+    description: "Which stablecoins hold MiCA authorization in the EU: status, EMT or ART type, issuer entity, competent authority and white paper.",
+  },
+  "/compliance/genius-act/": {
+    label: "GENIUS Act", accent: "ink", title: "GENIUS Act stablecoin tracker",
+    dek: "US issuer pathways, regulators and disclosures before the Act takes effect.",
+    description: "Reviewed GENIUS Act posture for tracked stablecoins: issuer pathway, regulator and disclosures. Implementation signals, not legal approvals.",
   },
   "/funding/": {
     label: "Funding", accent: "ink", title: "How Pharos is funded",
@@ -705,29 +724,6 @@ function coinCard(coin: StablecoinMeta): SocialCardSpec {
   });
 }
 
-function yieldCard(coin: StablecoinMeta): SocialCardSpec {
-  const id = coinIdentity(coin);
-  const source = coin.yieldConfig?.yieldSource ? normalizeWhitespace(coin.yieldConfig.yieldSource) : undefined;
-  // A long camel-case ticker cannot break across lines, so it moves to the name line instead.
-  const longTicker = id.symbol.length > 12;
-  const headline = longTicker ? "Where the yield comes from" : `Where ${id.symbol}'s yield comes from`;
-  const kind = coin.variantKind ? sentenceCase(getVariantDisplay(coin.variantKind).fullLabel.replace(/ variant$/, "")) : mechanismChip(coin);
-  return finish({
-    path: buildStablecoinUrl(coin.id, "yield/"), template: "dossier", label: "Yield source", identity: id,
-    headline: mustFit(`yield headline for ${coin.id}`, B.dossier.headline, headline, id.symbol),
-    subline: mustFit(`yield subline for ${coin.id}`, B.dossier.subline, longTicker && id.symbol, !hasRedundantName(id) && id.name, coin.brand,
-      `${PEG_LABELS_SHORT[coin.flags.pegCurrency]} stablecoin`),
-    hook: mustFit(`yield hook for ${coin.id}`, B.dossier.hook, source, "Lending-market yield on deposits"),
-    chips: chips(kind, pegChip(coin.flags.pegCurrency)), lifecycle: "active",
-    copy: {
-      title: clip(B.copy.title, `Where ${coin.symbol}'s yield comes from`),
-      description: source
-        ? clip(B.copy.description, ...[coinTitle(coin), coin.symbol].map((who) => `${who} yield source: ${sentence(source)} Track the source history, warnings and switches behind the rate.`))
-        : clip(B.copy.description, `${coinTitle(coin)} lending yield: the markets that pay it, their warnings and their source history.`),
-    },
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Chains, comparisons, peg and taxonomy hubs
 // ---------------------------------------------------------------------------
@@ -775,7 +771,8 @@ function compareCard(leftId: string, rightId: string): SocialCardSpec {
 
 function pegHubCard(peg: PegCurrency): SocialCardSpec {
   const label = PEG_LABELS_SHORT[peg];
-  const members = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
+  // The hub's cohort is stablecoins only (listing policy 2.0); tokenized funds stay off its card.
+  const members = ACTIVE_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg && !isTokenizedFundId(coin.id));
   const upcoming = PRE_LAUNCH_STABLECOINS.filter((coin) => coin.flags.pegCurrency === peg);
   return hub(`/stablecoins/${PEG_HUB_SLUGS[peg]}/`, {
     label: "Stablecoins by peg",
@@ -836,6 +833,17 @@ function caseStudyCard(study: (typeof CASE_STUDY_LIST)[number]): SocialCardSpec 
     facts: [!ongoing && low !== undefined && low < 1 && fit(B.record.fact,
       study.eventWindow.metricScope ? `Low $${low} · ${study.eventWindow.metricScope}` : `Low $${low}`)].filter((fact): fact is string => !!fact),
   }, { title: study.title, description: study.metaDescription });
+}
+
+/** A published failure-scenario dossier: hypothetical framing, the approval date, no live figure. */
+function failureScenarioCard(coin: StablecoinMeta, scenario: FailureScenario, reviewedAt: string): SocialCardSpec {
+  return record(failureScenarioDossierPath(coin.id), {
+    label: "Failure scenario", accent: "ink", identity: coinIdentity(coin),
+    dateline: `Approved ${dayLabel(reviewedAt)}`,
+    title: mustFit(`scenario title for ${coin.id}`, B.record.title, `How could ${drawableName(coin.symbol)} break?`),
+    dek: fit(B.record.dek, firstSentence(scenario.thesis), "A hypothetical failure path: each step, who could stop it and what would invalidate it."),
+    pill: { text: "Hypothetical", tone: "neutral" },
+  }, { title: failureScenarioDossierTitle(coin.symbol), description: clip(B.copy.description, scenario.thesis, firstSentence(scenario.thesis)) });
 }
 
 const rulerFloor = (low: number) => Math.max(0, Math.floor(low * 10 - 0.5) / 10);
@@ -1046,21 +1054,39 @@ export function buildSocialCardCatalog(staticPublicPaths: readonly string[]): So
     add(record(path, { label: entry.label, accent: entry.accent, title: entry.title, dek: entry.dek, ...(entry.masthead ? { masthead: true } : {}) },
       { title: entry.title, description: entry.description }));
   }
-  for (const coin of TRACKED_STABLECOINS) {
-    add(coinCard(coin), true);
-    if (hasStaticYieldWorkbench(coin)) add(yieldCard(coin), true);
-  }
+  const yieldHub = HUBS["/yield/"];
+  add({ ...hub("/yield/", { ...yieldHub, subject: yieldHub.subject() }), path: "/yield/coin/" });
+  for (const coin of TRACKED_STABLECOINS) add(coinCard(coin), true);
   for (const chainId of getActiveChainIds()) add(chainCard(chainId), true);
   for (const [leftId, rightId] of STATIC_COMPARE_PAIRS) add(compareCard(leftId, rightId));
   for (const peg of PEG_HUB_PEGS) add(pegHubCard(peg));
   for (const page of ALL_STABLECOIN_TAXONOMY_PAGES) add(taxonomyCard(page));
   for (const archetype of MECHANISM_ARCHETYPE_VALUES) add(mechanismCard(archetype));
   for (const study of CASE_STUDY_LIST) add(caseStudyCard(study));
+  const dossiers = partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, new Date());
+  for (const { coin, scenario, reviewedAt } of dossiers.published) add(failureScenarioCard(coin, scenario, reviewedAt));
+  for (const subhub of FREEZEWATCH_SUBHUBS) {
+    const deployments = `${subhub.contracts.length} ${subhub.contracts.length === 1 ? "deployment" : "deployments"}`;
+    // Name only the event family the sub-hub scans: USDC logs have no wipe event.
+    const events = subhub.contracts.some((contract) => contract.events.includes("destroy"))
+      ? "freeze, release, or wipe" : "freeze or release";
+    add(record(subhub.href, {
+      label: "FreezeWatch", accent: "frost", identity: coinIdentity(subhub.coin),
+      title: mustFit(`freezewatch subhub title for ${subhub.slug}`, B.record.title, `${drawableName(subhub.symbol)} freeze history & address checker`),
+      dek: fit(B.record.dek, `Covered ${subhub.symbol} contracts across ${deployments}, freeze mechanism, and recorded event lookup.`),
+    }, {
+      title: `${subhub.symbol} Freeze History & Address Checker`,
+      description: `Recorded ${events} events and scanned ${subhub.symbol} contract coverage across ${deployments}.`,
+    }));
+  }
   for (const event of DEPEG_EVENT_ENTRIES) add(depegCard(event), true);
-  for (const digest of DIGEST_ENTRIES) add(digestCard(digest), true);
+  for (const digest of DIGEST_ENTRIES) {
+    if (isStaticDigestEdition(digest.date)) add(digestCard(digest), true);
+  }
   for (const lane of METHODOLOGY_CHANGELOG_REGISTRY) add(methodologyLaneCard(lane));
   for (const archive of METHODOLOGY_HISTORY_ARCHIVES) add(methodologyArchiveCard(archive));
-  for (const archive of CHANGELOG_MONTH_ARCHIVES) add(changelogMonthCard(archive));
+  // Older months are noindex and off the inventory, but still published pages.
+  for (const archive of CHANGELOG_MONTH_ARCHIVES) add(changelogMonthCard(archive), true);
   for (const doc of PUBLIC_DOCS) add(docCard(doc));
 
   const authored = new Map<string, SocialCardAuthored>([["/cemetery/", {

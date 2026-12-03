@@ -3,6 +3,7 @@
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DigestArchiveClient } from "@/components/digest/digest-archive-client";
+import { DIGEST_BY_DATE, DIGEST_CORRECTIONS } from "@/lib/digest-registry";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { FRESHNESS_RATIOS } from "@shared/lib/status-thresholds";
 import type { DailyDigestResponse, DigestContentEntry } from "@shared/types/digest";
@@ -17,9 +18,11 @@ const { useDailyDigestMock, useDigestArchiveMock, useUrlFiltersMock, bannerMode 
 vi.mock("@/hooks/api-hooks", () => ({
   useDigestArchive: useDigestArchiveMock,
   useDailyDigest: useDailyDigestMock,
+  useDigestSnapshot: () => ({ isLoading: false }),
 }));
 
-vi.mock("@/hooks/use-url-filters", () => ({
+vi.mock("@/hooks/use-url-filters", async (importOriginal) => ({
+  ...await importOriginal<typeof import("@/hooks/use-url-filters")>(),
   useUrlFilters: useUrlFiltersMock,
 }));
 
@@ -126,13 +129,36 @@ describe("DigestArchiveClient build-time lead", () => {
     });
   }
 
+  it("opens the exact corrected edition on load and restores it with history", () => {
+    const date = "2026-03-01";
+    const corrected = DIGEST_BY_DATE.get(date)!;
+    const correction = DIGEST_CORRECTIONS.get(date)!;
+    const entry = { ...digest(corrected.generatedAt, corrected.title), digestText: corrected.text, digestExtended: corrected.extended };
+    mockArchive({ data: { digests: [{ ...entry, digestType: "weekly", digestTitle: "Same-day recap" }, entry] }, isLoading: false });
+    const open = (hash: string, event: string) => act(() => {
+      window.history.replaceState(null, "", `/digest/${hash}`);
+      window.dispatchEvent(new Event(event));
+    });
+    open(`#date=${date}`, "hashchange");
+    const view = render(<DigestArchiveClient corrections={{ [date]: correction }} />);
+    expect(screen.getByRole("article", { name: corrected.title }).textContent).toContain(corrected.text);
+    expect(screen.getByRole("complementary", { name: "Editorial correction" }).textContent).toContain(correction.text);
+    expect(screen.getByText("The data behind this digest")).toBeTruthy();
+    open("#date=2026-01-01", "hashchange");
+    expect(screen.getByText("This edition is unavailable in the digest archive.")).toBeTruthy();
+    open(`#date=${date}`, "popstate");
+    expect(screen.getByRole("article", { name: corrected.title })).toBeTruthy();
+    view.unmount();
+    window.history.replaceState(null, "", "/");
+  });
+
   it("renders the dated seed during loading and after a failed initial refresh", () => {
     mockArchive();
     const view = render(<DigestArchiveClient initialLead={leadEdition} />);
     expect(screen.getByRole("heading", { name: "Build-time lead" })).toBeTruthy();
     expect(screen.getByText("August 31, 2026")).toBeTruthy();
     expect(screen.queryByText("Today's Lead")).toBeNull();
-    expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest/2026-08-31");
+    expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest#date=2026-08-31");
 
     useDailyDigestMock.mockReturnValue({ data: undefined, isLoading: false, error: new Error("Offline") });
     mockArchive({ isLoading: false, error: new Error("Offline") });
@@ -197,7 +223,7 @@ describe("DigestArchiveClient build-time lead", () => {
     view.rerender(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-09-01", generatedAt: newerAt, title: "Newer seed" }} />);
     expect(screen.getByRole("heading", { name: "Newer live edition" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Build-time lead" })).toBeNull();
-    expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest/2026-08-31");
+    expect(screen.getByRole("link", { name: /Continue reading/ }).getAttribute("href")).toBe("/digest#date=2026-08-31");
     expect(screen.getByRole("link", { name: /Seed archive row/ })).toBeTruthy();
     expect(screen.queryByRole("link", { name: /Newer live edition/ })).toBeNull();
     expect(screen.getByRole("link", { name: /Same-day weekly/ })).toBeTruthy();
@@ -230,7 +256,7 @@ describe("DigestArchiveClient UTC dates", () => {
     render(<DigestArchiveClient />);
 
     const link = screen.getByRole("link", { name: /Archived digest/i });
-    expect(link.getAttribute("href")).toBe("/digest/2026-08-30");
+    expect(link.getAttribute("href")).toBe("/digest#date=2026-08-30");
     expect(link.textContent).toContain("AUG 30");
   });
 });
@@ -250,7 +276,7 @@ describe("DigestArchiveClient month default", () => {
     render(<DigestArchiveClient initialLead={{ ...leadEdition, date: "2026-11-01", generatedAt: leadAt, title: "Lead edition" }} />);
 
     expect(screen.getByText("Showing 1 archive entry.")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Archived edition/ }).getAttribute("href")).toBe("/digest/2026-10-31");
+    expect(screen.getByRole("link", { name: /Archived edition/ }).getAttribute("href")).toBe("/digest#date=2026-10-31");
     expect(screen.queryByText("No digests match these filters.")).toBeNull();
   });
 });
@@ -380,7 +406,7 @@ describe("DigestArchiveClient retention and health", () => {
     });
     render(<DigestArchiveClient initialLead={leadEdition} />);
     expect(screen.getByText("August 31, 2026")).toBeTruthy();
-    expect(screen.getByRole("link", { name: /Archived digest/i }).getAttribute("href")).toBe("/digest/2026-08-30");
+    expect(screen.getByRole("link", { name: /Archived digest/i }).getAttribute("href")).toBe("/digest#date=2026-08-30");
     expect(screen.queryByText("Query error notice")).toBeNull();
   });
 

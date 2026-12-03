@@ -1,6 +1,6 @@
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { type MockTableConfig, mockD1 } from "@shared/test-utils/mock-d1";
 import { makeBlacklistRow } from "../../test-helpers/__shared/fixtures";
 import { CONTRACT_CONFIGS, type ContractEventConfig } from "../../lib/blacklist-contracts";
 import { handleBlacklistSummary, materializeBlacklistSummarySnapshot } from "../../lib/blacklist-summary-service";
@@ -12,6 +12,9 @@ import {
 } from "../../lib/blacklist-cache-keys";
 import { balanceRow, makeValidSummaryPayload } from "./blacklist-summary.test-support";
 
+const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
+const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
+
 type Summary = Required<BlacklistSummaryResponse>;
 
 const sqliteFixtures = createLatestSchemaFixtureTracker();
@@ -22,17 +25,17 @@ afterEach(() => {
 
 function makeBlacklistSummaryFallbackTables() {
   return [
-    { match: "blacklist-summary-fence-capture", rows: [], first: {
+    queryFirst("blacklist-summary-fence-capture", {
       generation: null, summaryValue: null, rollbackValue: null, rollbackUpdatedAt: null,
-    } },
+    }),
     ...["blacklist_events", "blacklist_current_balances"].map((table) => ({
       match: "SELECT value FROM cache WHERE key = ?",
       matchBinds: [`blacklist:identity-reconcile:v1:${table}`],
       rows: [],
       first: null,
     })),
-    { match: "SELECT id, stablecoin, chain_id, address, config_key, contract_address", rows: [] },
-    { match: "INSERT INTO cache", rows: [] },
+    queryRows("SELECT id, stablecoin, chain_id, address, config_key, contract_address"),
+    queryRows("INSERT INTO cache"),
     // P3-16 item 4 / BMT-23 rider: cold request materialization uses a durable D1 claim.
     {
       match: "SELECT value, updated_at FROM cache WHERE key = ?",
@@ -46,39 +49,31 @@ function makeBlacklistSummaryFallbackTables() {
       rows: [],
       runMeta: { changes: 1 },
     },
-    { match: "blacklist-summary-snapshot-read", rows: [], first: null },
-    { match: "blacklist-summary-per-coin-event-counts", rows: [] },
-    { match: "blacklist-summary-quarterly-event-counts", rows: [] },
-    { match: "blacklist-summary-per-coin-recent-7d", rows: [] },
-    {
-      match: "blacklist-summary-public-aggregate",
-      rows: [],
-      first: { total: 0, max_ts: null, recent_30d: 0, recent_24h: 0 },
-    },
-    { match: "FROM blacklist_current_balances", rows: [] },
-    { match: "blacklist-summary-latest-event-type-history", rows: [] },
-    { match: "blacklist-gap-metrics-cache-read", rows: [], first: null },
-    {
-      match: "blacklist-gap-aggregate",
-      rows: [],
-      first: {
-        total: 0,
-        missing: 0,
-        missing_recent: 0,
-        oldest_gap_age_sec: null,
-        never_attempted: 0,
-        repeated_failures: 0,
-        unrecoverable: 0,
-      },
-    },
-    { match: "blacklist-gap-status-distribution", rows: [] },
-    { match: "blacklist-gap-source-distribution", rows: [] },
-    { match: "blacklist-gap-metrics-cache-write", rows: [] },
-    { match: "blacklist-reconciliation-status-latest", rows: [], first: null },
-    { match: "FROM blacklist_sync_state", rows: [] },
-    { match: "cron_runs", rows: [], first: null },
-    { match: "blacklist-summary-snapshot-write", rows: [] },
-    { match: "DELETE FROM cache WHERE key = ? AND changes() = 1", rows: [] },
+    queryFirst("blacklist-summary-snapshot-read", null),
+    queryRows("blacklist-summary-per-coin-event-counts"),
+    queryRows("blacklist-summary-quarterly-event-counts"),
+    queryRows("blacklist-summary-per-coin-recent-7d"),
+    queryFirst("blacklist-summary-public-aggregate", { total: 0, max_ts: null, recent_30d: 0, recent_24h: 0 }),
+    queryRows("FROM blacklist_current_balances"),
+    queryRows("blacklist-summary-latest-event-type-history"),
+    queryFirst("blacklist-gap-metrics-cache-read", null),
+    queryFirst("blacklist-gap-aggregate", {
+      total: 0,
+      missing: 0,
+      missing_recent: 0,
+      oldest_gap_age_sec: null,
+      never_attempted: 0,
+      repeated_failures: 0,
+      unrecoverable: 0,
+    }),
+    queryRows("blacklist-gap-status-distribution"),
+    queryRows("blacklist-gap-source-distribution"),
+    queryRows("blacklist-gap-metrics-cache-write"),
+    queryFirst("blacklist-reconciliation-status-latest", null),
+    queryRows("FROM blacklist_sync_state"),
+    queryFirst("cron_runs", null),
+    queryRows("blacklist-summary-snapshot-write"),
+    queryRows("DELETE FROM cache WHERE key = ? AND changes() = 1"),
   ];
 }
 
@@ -161,16 +156,13 @@ describe("handleBlacklistSummary", () => {
     const snapshotAt = now - age;
     const payload: Record<string, unknown> = { ...makeValidSummaryPayload(), totalEvents: 7, additiveField: { retained: true } };
     delete payload.reconciliation;
-    const db = mockD1([{
-      match: "blacklist-summary-snapshot-read",
-      rows: [{
+    const db = mockD1([queryRows("blacklist-summary-snapshot-read", [{
         generation: null,
         value: JSON.stringify({
           version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION, generation: null, materializedAt: snapshotAt, freshnessTs: snapshotAt, payload,
         }),
         updated_at: snapshotAt,
-      }],
-    }]);
+      }])]);
     const response = await handleBlacklistSummary(db);
     const body = await response.json() as typeof payload;
     expect(body).toEqual(payload);
@@ -183,15 +175,12 @@ describe("handleBlacklistSummary", () => {
   it.each(["missing", "lookup_failed"] as const)("preserves %s authority in retained summary snapshots", async (freshnessStatus) => {
     const now = Math.floor(Date.now() / 1000);
     const payload = makeValidSummaryPayload();
-    const db = mockD1([{
-      match: "blacklist-summary-snapshot-read",
-      rows: [{
+    const db = mockD1([queryRows("blacklist-summary-snapshot-read", [{
         generation: null,
         key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
         value: JSON.stringify({ version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION, generation: null, materializedAt: now, freshnessTs: null, freshnessStatus, payload }),
         updated_at: now,
-      }],
-    }]);
+      }])]);
     const response = await handleBlacklistSummary(db);
     expect(await response.json()).toEqual(payload);
     expect(response.headers.get("Cache-Control")).toBe("no-store");
@@ -207,9 +196,9 @@ describe("handleBlacklistSummary", () => {
       payload[field] = field === "chart" || field === "chains" ? [{}] : {};
       payload.totalEvents = 99;
       const db = mockD1([
-        { match: "blacklist-summary-snapshot-read", rows: [{ generation: null, value: JSON.stringify({
+        queryRows("blacklist-summary-snapshot-read", [{ generation: null, value: JSON.stringify({
           version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION, generation: null, materializedAt: now, freshnessTs: now, payload,
-        }) }] },
+        }) }]),
         ...makeBlacklistSummaryFallbackTables(),
       ]);
       const body = await readJsonResponse<Summary>(await handleBlacklistSummary(db), 200);
@@ -226,9 +215,9 @@ describe("handleBlacklistSummary", () => {
       delete payload[field];
       payload.totalEvents = 99;
       const db = mockD1([
-        { match: "blacklist-summary-snapshot-read", rows: [{ generation: null, value: JSON.stringify({
+        queryRows("blacklist-summary-snapshot-read", [{ generation: null, value: JSON.stringify({
           version: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_VERSION, generation: null, materializedAt: now, freshnessTs: now, payload,
-        }) }] },
+        }) }]),
         ...makeBlacklistSummaryFallbackTables(),
       ]);
       expect((await readJsonResponse<Summary>(await handleBlacklistSummary(db), 200)).totalEvents).toBe(0);
@@ -262,14 +251,11 @@ describe("handleBlacklistSummary", () => {
     CONTRACT_CONFIGS.push(syntheticOtherConfig);
     try {
       const db = mockD1([
-        {
-          match: "blacklist-summary-snapshot-read",
-          rows: [{
+        queryRows("blacklist-summary-snapshot-read", [{
             key: BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
             value: "{",
             updated_at: now,
-          }],
-        },
+          }]),
         ...makeBlacklistSummaryFallbackTables(),
       ]);
 
@@ -285,52 +271,36 @@ describe("handleBlacklistSummary", () => {
 
   it("returns summary stats, chart payload, and chain options", async () => {
     const db = mockD1([
-      {
-        match: "per_coin_recent_7d",
-        rows: [
-          { stablecoin: "USDT", event_type: "blacklist", n: 2 },
-          { stablecoin: "USDT", event_type: "destroy", n: 1 },
-          { stablecoin: "USDC", event_type: "unblacklist", n: 3 },
-        ],
-      },
-      {
-        match: "GROUP BY stablecoin, event_type",
-        rows: [
-          { stablecoin: "USDT", event_type: "blacklist", n: 1, usd_sum: 1000, usd_known: 1 },
-          { stablecoin: "USDC", event_type: "destroy", n: 1, usd_sum: 500, usd_known: 1 },
-        ],
-      },
-      {
-        match: "latest_event_type",
-        rows: [
-          makeBlacklistRow({
-            id: "bl-usdt",
-            address: "0x111",
-            timestamp: 1_777_000_000,
-          }),
-          makeBlacklistRow({
-            id: "bl-usdc",
-            stablecoin: "USDC",
-            chain_id: "base",
-            chain_name: "Base",
-            event_type: "destroy",
-            amount_native: 500,
-            amount_usd_at_event: 500,
-            timestamp: 1_777_000_100,
-          }),
-        ],
-      },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 2, max_ts: 1_777_000_100, recoverable_gap: 0, recent_30d: 2, recent_24h: 2 },
-      },
-      {
-        match: "FROM blacklist_current_balances",
-        rows: [
-          balanceRow("USDT", "ethereum", "0x111", 1250, 1_777_000_150),
-        ],
-      },
+      queryRows("per_coin_recent_7d", [
+        { stablecoin: "USDT", event_type: "blacklist", n: 2 },
+        { stablecoin: "USDT", event_type: "destroy", n: 1 },
+        { stablecoin: "USDC", event_type: "unblacklist", n: 3 },
+      ]),
+      queryRows("GROUP BY stablecoin, event_type", [
+        { stablecoin: "USDT", event_type: "blacklist", n: 1, usd_sum: 1000, usd_known: 1 },
+        { stablecoin: "USDC", event_type: "destroy", n: 1, usd_sum: 500, usd_known: 1 },
+      ]),
+      queryRows("latest_event_type", [
+        makeBlacklistRow({
+          id: "bl-usdt",
+          address: "0x111",
+          timestamp: 1_777_000_000,
+        }),
+        makeBlacklistRow({
+          id: "bl-usdc",
+          stablecoin: "USDC",
+          chain_id: "base",
+          chain_name: "Base",
+          event_type: "destroy",
+          amount_native: 500,
+          amount_usd_at_event: 500,
+          timestamp: 1_777_000_100,
+        }),
+      ]),
+      queryFirst("COUNT(*) AS total", { total: 2, max_ts: 1_777_000_100, recoverable_gap: 0, recent_30d: 2, recent_24h: 2 }),
+      queryRows("FROM blacklist_current_balances", [
+        balanceRow("USDT", "ethereum", "0x111", 1250, 1_777_000_150),
+      ]),
       {
         match: "quarter_sort_key",
         // Timestamp 1_777_000_000 (USDT blacklist event) → bucket 8105 (Q2 2026).
@@ -341,7 +311,7 @@ describe("handleBlacklistSummary", () => {
           { stablecoin: "USDC", quarter_sort_key: 8105, event_type: "destroy", n: 1 },
         ],
       },
-      { match: "cron_runs", rows: [], first: { started_at: 1_777_000_200 } },
+      queryFirst("cron_runs", { started_at: 1_777_000_200 }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -387,66 +357,53 @@ describe("handleBlacklistSummary", () => {
   it("summarizes current-balance cache gaps without counting destroy rows as frozen", async () => {
     const observedAt = 1_777_000_300;
     const db = mockD1([
-      {
-        match: "GROUP BY stablecoin, event_type",
-        rows: [
-          { stablecoin: "USDC", event_type: "blacklist", n: 2, usd_sum: 500, usd_known: 2 },
-          { stablecoin: "USDT", event_type: "blacklist", n: 1, usd_sum: 300, usd_known: 1 },
-          { stablecoin: "USDT", event_type: "destroy", n: 1, usd_sum: 300, usd_known: 1 },
-        ],
-      },
-      {
-        match: "latest_event_type",
-        rows: [
-          makeBlacklistRow({
-            id: "USDC:ethereum:0xactive",
-            stablecoin: "USDC",
-            address: "0xactive",
-            timestamp: 1_777_000_000,
-          }),
-          makeBlacklistRow({
-            id: "USDT:tron:TRdestroyed-blacklist",
-            chain_id: "tron",
-            chain_name: "Tron",
-            address: "TRdestroyed",
-            timestamp: 1_777_000_000,
-          }),
-          makeBlacklistRow({
-            id: "USDT:tron:TRdestroyed-destroy",
-            chain_id: "tron",
-            chain_name: "Tron",
-            event_type: "destroy",
-            address: "TRdestroyed",
-            timestamp: 1_777_000_100,
-          }),
-          makeBlacklistRow({
-            id: "USDC:polygon:0xother",
-            stablecoin: "USDC",
-            chain_id: "polygon",
-            chain_name: "Polygon",
-            address: "0xother",
-            timestamp: 1_777_000_050,
-          }),
-        ],
-      },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 4, max_ts: 1_777_000_100, recoverable_gap: 1, recent_30d: 0, recent_24h: 0 },
-      },
-      {
-        match: "FROM blacklist_current_balances",
-        rows: [
-          balanceRow("USDC", "base", "0xgap", null, observedAt, {
-            status: "recoverable_pending", attempt_count: 2, last_error_class: "rpc_timeout",
-          }),
-          balanceRow("USDC", "ethereum", "0xactive", 500, observedAt),
-          balanceRow("USDT", "tron", "TRdestroyed", 300, observedAt, { source: "destroy_event" }),
-          balanceRow("USDC", "polygon", "0xother", 25, observedAt, { source: "reconciled_snapshot" }),
-        ],
-      },
-      { match: "quarter_sort_key", rows: [] },
-      { match: "cron_runs", rows: [], first: { started_at: observedAt } },
+      queryRows("GROUP BY stablecoin, event_type", [
+        { stablecoin: "USDC", event_type: "blacklist", n: 2, usd_sum: 500, usd_known: 2 },
+        { stablecoin: "USDT", event_type: "blacklist", n: 1, usd_sum: 300, usd_known: 1 },
+        { stablecoin: "USDT", event_type: "destroy", n: 1, usd_sum: 300, usd_known: 1 },
+      ]),
+      queryRows("latest_event_type", [
+        makeBlacklistRow({
+          id: "USDC:ethereum:0xactive",
+          stablecoin: "USDC",
+          address: "0xactive",
+          timestamp: 1_777_000_000,
+        }),
+        makeBlacklistRow({
+          id: "USDT:tron:TRdestroyed-blacklist",
+          chain_id: "tron",
+          chain_name: "Tron",
+          address: "TRdestroyed",
+          timestamp: 1_777_000_000,
+        }),
+        makeBlacklistRow({
+          id: "USDT:tron:TRdestroyed-destroy",
+          chain_id: "tron",
+          chain_name: "Tron",
+          event_type: "destroy",
+          address: "TRdestroyed",
+          timestamp: 1_777_000_100,
+        }),
+        makeBlacklistRow({
+          id: "USDC:polygon:0xother",
+          stablecoin: "USDC",
+          chain_id: "polygon",
+          chain_name: "Polygon",
+          address: "0xother",
+          timestamp: 1_777_000_050,
+        }),
+      ]),
+      queryFirst("COUNT(*) AS total", { total: 4, max_ts: 1_777_000_100, recoverable_gap: 1, recent_30d: 0, recent_24h: 0 }),
+      queryRows("FROM blacklist_current_balances", [
+        balanceRow("USDC", "base", "0xgap", null, observedAt, {
+          status: "recoverable_pending", attempt_count: 2, last_error_class: "rpc_timeout",
+        }),
+        balanceRow("USDC", "ethereum", "0xactive", 500, observedAt),
+        balanceRow("USDT", "tron", "TRdestroyed", 300, observedAt, { source: "destroy_event" }),
+        balanceRow("USDC", "polygon", "0xother", 25, observedAt, { source: "reconciled_snapshot" }),
+      ]),
+      queryRows("quarter_sort_key"),
+      queryFirst("cron_runs", { started_at: observedAt }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -491,43 +448,29 @@ describe("handleBlacklistSummary", () => {
 
   it("scopes recoverableGapCount to recoverable blacklist and destroy amount gaps", async () => {
     const db = mockD1([
-      { match: "GROUP BY stablecoin, event_type", rows: [] },
-      { match: "latest_event_type", rows: [] },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 5, max_ts: 1_700_200_000, recoverable_gap: 5, recent_30d: 0, recent_24h: 0 },
-      },
-      { match: "FROM blacklist_current_balances", rows: [] },
-      {
-        match: "blacklist-gap-aggregate",
-        rows: [],
-        first: {
-          total: 4,
-          missing: 2,
-          missing_recent: 1,
-          oldest_gap_age_sec: 100,
-          never_attempted: 1,
-          repeated_failures: 1,
-          unrecoverable: 0,
-        },
-      },
-      {
-        match: "blacklist-gap-status-distribution",
-        rows: [
-          { amount_status: "resolved", n: 2 },
-          { amount_status: "recoverable_pending", n: 2 },
-        ],
-      },
-      {
-        match: "blacklist-gap-source-distribution",
-        rows: [
-          { amount_source: "event", n: 2 },
-          { amount_source: "unavailable", n: 2 },
-        ],
-      },
-      { match: "quarter_sort_key", rows: [] },
-      { match: "cron_runs", rows: [], first: { started_at: null } },
+      queryRows("GROUP BY stablecoin, event_type"),
+      queryRows("latest_event_type"),
+      queryFirst("COUNT(*) AS total", { total: 5, max_ts: 1_700_200_000, recoverable_gap: 5, recent_30d: 0, recent_24h: 0 }),
+      queryRows("FROM blacklist_current_balances"),
+      queryFirst("blacklist-gap-aggregate", {
+        total: 4,
+        missing: 2,
+        missing_recent: 1,
+        oldest_gap_age_sec: 100,
+        never_attempted: 1,
+        repeated_failures: 1,
+        unrecoverable: 0,
+      }),
+      queryRows("blacklist-gap-status-distribution", [
+        { amount_status: "resolved", n: 2 },
+        { amount_status: "recoverable_pending", n: 2 },
+      ]),
+      queryRows("blacklist-gap-source-distribution", [
+        { amount_source: "event", n: 2 },
+        { amount_source: "unavailable", n: 2 },
+      ]),
+      queryRows("quarter_sort_key"),
+      queryFirst("cron_runs", { started_at: null }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -544,24 +487,17 @@ describe("handleBlacklistSummary", () => {
   it("does not mark data quality stale from historical bootstrap rows alone", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      { match: "GROUP BY stablecoin, event_type", rows: [] },
-      { match: "latest_event_type", rows: [] },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 1, max_ts: now, recent_30d: 1, recent_24h: 1 },
-      },
-      {
-        match: "FROM blacklist_current_balances",
-        rows: [
-          balanceRow("USDC", "ethereum", "0xold", 1, now - 90 * 86400, {
-            source: "bootstrap_log_scan", attempt_count: 0, last_attempted_at: null,
-          }),
-          balanceRow("USDC", "ethereum", "0xfresh", 1, now),
-        ],
-      },
-      { match: "quarter_sort_key", rows: [] },
-      { match: "cron_runs", rows: [], first: { started_at: now } },
+      queryRows("GROUP BY stablecoin, event_type"),
+      queryRows("latest_event_type"),
+      queryFirst("COUNT(*) AS total", { total: 1, max_ts: now, recent_30d: 1, recent_24h: 1 }),
+      queryRows("FROM blacklist_current_balances", [
+        balanceRow("USDC", "ethereum", "0xold", 1, now - 90 * 86400, {
+          source: "bootstrap_log_scan", attempt_count: 0, last_attempted_at: null,
+        }),
+        balanceRow("USDC", "ethereum", "0xfresh", 1, now),
+      ]),
+      queryRows("quarter_sort_key"),
+      queryFirst("cron_runs", { started_at: now }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -578,48 +514,31 @@ describe("handleBlacklistSummary", () => {
   it("keeps resolved old snapshots and permanent limitations out of the warning state", async () => {
     const now = Math.floor(Date.now() / 1000);
     const db = mockD1([
-      { match: "GROUP BY stablecoin, event_type", rows: [] },
-      { match: "latest_event_type", rows: [] },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 4, max_ts: now, recent_30d: 1, recent_24h: 1 },
-      },
-      {
-        match: "FROM blacklist_current_balances",
-        rows: [
-          balanceRow("USDT", "ethereum", "0xold-current", 1, now - 90 * 86400),
-        ],
-      },
-      {
-        match: "blacklist-gap-aggregate",
-        rows: [],
-        first: {
-          total: 4,
-          missing: 0,
-          missing_recent: 0,
-          oldest_gap_age_sec: null,
-          never_attempted: 0,
-          repeated_failures: 0,
-          unrecoverable: 2,
-        },
-      },
-      {
-        match: "blacklist-gap-status-distribution",
-        rows: [
-          { amount_status: "resolved", n: 2 },
-          { amount_status: "permanently_unavailable", n: 2 },
-        ],
-      },
-      {
-        match: "blacklist-gap-source-distribution",
-        rows: [
-          { amount_source: "historical_balance", n: 2 },
-          { amount_source: "unavailable", n: 2 },
-        ],
-      },
-      { match: "quarter_sort_key", rows: [] },
-      { match: "cron_runs", rows: [], first: { started_at: now } },
+      queryRows("GROUP BY stablecoin, event_type"),
+      queryRows("latest_event_type"),
+      queryFirst("COUNT(*) AS total", { total: 4, max_ts: now, recent_30d: 1, recent_24h: 1 }),
+      queryRows("FROM blacklist_current_balances", [
+        balanceRow("USDT", "ethereum", "0xold-current", 1, now - 90 * 86400),
+      ]),
+      queryFirst("blacklist-gap-aggregate", {
+        total: 4,
+        missing: 0,
+        missing_recent: 0,
+        oldest_gap_age_sec: null,
+        never_attempted: 0,
+        repeated_failures: 0,
+        unrecoverable: 2,
+      }),
+      queryRows("blacklist-gap-status-distribution", [
+        { amount_status: "resolved", n: 2 },
+        { amount_status: "permanently_unavailable", n: 2 },
+      ]),
+      queryRows("blacklist-gap-source-distribution", [
+        { amount_source: "historical_balance", n: 2 },
+        { amount_source: "unavailable", n: 2 },
+      ]),
+      queryRows("quarter_sort_key"),
+      queryFirst("cron_runs", { started_at: now }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -692,13 +611,10 @@ describe("handleBlacklistSummary", () => {
 
   it("derives latest active identities from time and numeric execution position, not hash order", async () => {
     const db = mockD1([
-      {
-        match: "GROUP BY stablecoin, event_type",
-        rows: [
-          { stablecoin: "USDC", event_type: "blacklist", n: 2, usd_sum: 0, usd_known: 2 },
-          { stablecoin: "USDC", event_type: "unblacklist", n: 2, usd_sum: 0, usd_known: 2 },
-        ],
-      },
+      queryRows("GROUP BY stablecoin, event_type", [
+        { stablecoin: "USDC", event_type: "blacklist", n: 2, usd_sum: 0, usd_known: 2 },
+        { stablecoin: "USDC", event_type: "unblacklist", n: 2, usd_sum: 0, usd_known: 2 },
+      ]),
       {
         match: "latest_event_type",
         rows: ([
@@ -713,14 +629,10 @@ describe("handleBlacklistSummary", () => {
           stablecoin: "USDC", event_type, address, timestamp,
         })),
       },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 6, max_ts: 1_700_300_000, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 },
-      },
-      { match: "FROM blacklist_current_balances", rows: [] },
-      { match: "quarter_sort_key", rows: [] },
-      { match: "cron_runs", rows: [], first: { started_at: null } },
+      queryFirst("COUNT(*) AS total", { total: 6, max_ts: 1_700_300_000, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 }),
+      queryRows("FROM blacklist_current_balances"),
+      queryRows("quarter_sort_key"),
+      queryFirst("cron_runs", { started_at: null }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -735,51 +647,38 @@ describe("handleBlacklistSummary", () => {
     const destroyedAt = 1_712_534_400; // Q2 '24
     const observedAt = 1_767_225_600; // Q1 '26; should not drive chart attribution
     const db = mockD1([
-      {
-        match: "GROUP BY stablecoin, event_type",
-        rows: [
-          { stablecoin: "USDT", event_type: "blacklist", n: 1, usd_sum: 100, usd_known: 1 },
-          { stablecoin: "USDT", event_type: "destroy", n: 1, usd_sum: 100, usd_known: 1 },
-        ],
-      },
-      {
-        match: "latest_event_type",
-        rows: [
-          makeBlacklistRow({
-            id: "blacklist-prior",
-            address: "0xdestroyed",
-            amount_native: 100,
-            amount_usd_at_event: 100,
-            timestamp: blacklistedAt,
-          }),
-          makeBlacklistRow({
-            id: "destroy-latest",
-            event_type: "destroy",
-            address: "0xdestroyed",
-            amount_native: 100,
-            amount_usd_at_event: 100,
-            timestamp: destroyedAt,
-          }),
-        ],
-      },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 2, max_ts: destroyedAt, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 },
-      },
-      {
-        match: "FROM blacklist_current_balances",
-        rows: [
-          balanceRow("USDT", "ethereum", "0xdestroyed", 100, observedAt, {
-            id: "USDT:ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7:ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7:0xdestroyed",
-            config_key: "ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7",
-            contract_address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
-            source: "destroy_event", last_successful_observed_at: observedAt, consecutive_failures: 0,
-          }),
-        ],
-      },
-      { match: "quarter_sort_key", rows: [] },
-      { match: "cron_runs", rows: [], first: { started_at: null } },
+      queryRows("GROUP BY stablecoin, event_type", [
+        { stablecoin: "USDT", event_type: "blacklist", n: 1, usd_sum: 100, usd_known: 1 },
+        { stablecoin: "USDT", event_type: "destroy", n: 1, usd_sum: 100, usd_known: 1 },
+      ]),
+      queryRows("latest_event_type", [
+        makeBlacklistRow({
+          id: "blacklist-prior",
+          address: "0xdestroyed",
+          amount_native: 100,
+          amount_usd_at_event: 100,
+          timestamp: blacklistedAt,
+        }),
+        makeBlacklistRow({
+          id: "destroy-latest",
+          event_type: "destroy",
+          address: "0xdestroyed",
+          amount_native: 100,
+          amount_usd_at_event: 100,
+          timestamp: destroyedAt,
+        }),
+      ]),
+      queryFirst("COUNT(*) AS total", { total: 2, max_ts: destroyedAt, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 }),
+      queryRows("FROM blacklist_current_balances", [
+        balanceRow("USDT", "ethereum", "0xdestroyed", 100, observedAt, {
+          id: "USDT:ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7:ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7:0xdestroyed",
+          config_key: "ethereum-0xdac17f958d2ee523a2206206994597c13d831ec7",
+          contract_address: "0xdac17f958d2ee523a2206206994597c13d831ec7",
+          source: "destroy_event", last_successful_observed_at: observedAt, consecutive_failures: 0,
+        }),
+      ]),
+      queryRows("quarter_sort_key"),
+      queryFirst("cron_runs", { started_at: null }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -796,44 +695,31 @@ describe("handleBlacklistSummary", () => {
     // blacklist_current_balances row. The per-coin aggregations must still
     // report destroyedTotal and populate the quarterly chart.
     const db = mockD1([
-      {
-        match: "GROUP BY stablecoin, event_type",
-        rows: [
-          { stablecoin: "USDT", event_type: "destroy", n: 2, usd_sum: 750, usd_known: 2 },
-        ],
-      },
-      {
-        match: "latest_event_type",
-        rows: [
-          makeBlacklistRow({
-            id: "bl-usdt-d1",
-            chain_id: "tron",
-            chain_name: "Tron",
-            event_type: "destroy",
-            address: "TR1",
-            timestamp: 1_777_000_000,
-          }),
-          makeBlacklistRow({
-            id: "bl-usdt-d2",
-            chain_id: "tron",
-            chain_name: "Tron",
-            event_type: "destroy",
-            address: "TR2",
-            timestamp: 1_777_000_100,
-          }),
-        ],
-      },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 2, max_ts: 1_777_000_100, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 },
-      },
-      { match: "FROM blacklist_current_balances", rows: [] },
-      {
-        match: "quarter_sort_key",
-        rows: [{ stablecoin: "USDT", quarter_sort_key: 8105, event_type: "destroy", n: 2 }],
-      },
-      { match: "cron_runs", rows: [], first: { started_at: null } },
+      queryRows("GROUP BY stablecoin, event_type", [
+        { stablecoin: "USDT", event_type: "destroy", n: 2, usd_sum: 750, usd_known: 2 },
+      ]),
+      queryRows("latest_event_type", [
+        makeBlacklistRow({
+          id: "bl-usdt-d1",
+          chain_id: "tron",
+          chain_name: "Tron",
+          event_type: "destroy",
+          address: "TR1",
+          timestamp: 1_777_000_000,
+        }),
+        makeBlacklistRow({
+          id: "bl-usdt-d2",
+          chain_id: "tron",
+          chain_name: "Tron",
+          event_type: "destroy",
+          address: "TR2",
+          timestamp: 1_777_000_100,
+        }),
+      ]),
+      queryFirst("COUNT(*) AS total", { total: 2, max_ts: 1_777_000_100, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 }),
+      queryRows("FROM blacklist_current_balances"),
+      queryRows("quarter_sort_key", [{ stablecoin: "USDT", quarter_sort_key: 8105, event_type: "destroy", n: 2 }]),
+      queryFirst("cron_runs", { started_at: null }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 
@@ -851,27 +737,17 @@ describe("handleBlacklistSummary", () => {
     // nothing in Q2. The handler must emit three contiguous quarter points
     // with the middle bucket zeroed out.
     const db = mockD1([
-      {
-        match: "GROUP BY stablecoin, event_type",
-        rows: [
-          { stablecoin: "USDC", event_type: "blacklist", n: 3, usd_sum: 0, usd_known: 3 },
-        ],
-      },
-      { match: "latest_event_type", rows: [] },
-      {
-        match: "COUNT(*) AS total",
-        rows: [],
-        first: { total: 3, max_ts: 1_777_000_000, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 },
-      },
-      { match: "FROM blacklist_current_balances", rows: [] },
-      {
-        match: "quarter_sort_key",
-        rows: [
-          { stablecoin: "USDC", quarter_sort_key: 8104, event_type: "blacklist", n: 1 },
-          { stablecoin: "USDC", quarter_sort_key: 8106, event_type: "blacklist", n: 2 },
-        ],
-      },
-      { match: "cron_runs", rows: [], first: { started_at: null } },
+      queryRows("GROUP BY stablecoin, event_type", [
+        { stablecoin: "USDC", event_type: "blacklist", n: 3, usd_sum: 0, usd_known: 3 },
+      ]),
+      queryRows("latest_event_type"),
+      queryFirst("COUNT(*) AS total", { total: 3, max_ts: 1_777_000_000, recoverable_gap: 0, recent_30d: 0, recent_24h: 0 }),
+      queryRows("FROM blacklist_current_balances"),
+      queryRows("quarter_sort_key", [
+        { stablecoin: "USDC", quarter_sort_key: 8104, event_type: "blacklist", n: 1 },
+        { stablecoin: "USDC", quarter_sort_key: 8106, event_type: "blacklist", n: 2 },
+      ]),
+      queryFirst("cron_runs", { started_at: null }),
       ...makeBlacklistSummaryFallbackTables(),
     ]);
 

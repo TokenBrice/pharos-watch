@@ -13,8 +13,8 @@ import type { StablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
 interface StablecoinDetailLoadingShellProps {
   coin: StablecoinStaticMeta;
   logoSrc?: string;
-  description: string;
-  statusLabel: string;
+  description: ReactNode;
+  statusLabel: ReactNode;
   /** The visible page title while this shell is the dossier (the in-client loading state). */
   titleAs?: "h1" | "h2";
   /** The page heading: `{name} ({SYMBOL})`, or the name alone when the two match. */

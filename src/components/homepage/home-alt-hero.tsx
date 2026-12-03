@@ -152,7 +152,7 @@ export function HomeAltHero({
           id="market-pulse-title"
           className="pharos-display text-2xl font-bold tracking-tight text-foreground sm:text-3xl"
         >
-          Market Pulse
+          Stablecoin Market Pulse
         </h1>
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <p className="text-sm text-muted-foreground">

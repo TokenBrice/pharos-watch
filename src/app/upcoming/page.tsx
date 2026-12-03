@@ -13,18 +13,26 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { UpcomingClient } from "@/components/upcoming/upcoming-client";
 import { UpcomingLaunchedSection, UpcomingStaticSections } from "@/components/upcoming/upcoming-static-sections";
-import { buildLatestLaunchNews, buildLaunchedUntrackedRows, buildUpcomingCurrencyGroups } from "@/lib/upcoming-static-content";
+import {
+  buildLatestLaunchNews,
+  buildLaunchedUntrackedRows,
+  buildUpcomingCurrencyGroups,
+  buildUpcomingTargetGroups,
+  buildUpcomingTeaser,
+  toUpcomingClientCoin,
+} from "@/lib/upcoming-static-content";
 import { isLaunchedAwaitingData } from "@/lib/pre-launch";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import aiSummaries from "@data/ai-summaries.json";
 
-// Server-side teaser selection: only the dozen pre-launch texts reach the
-// client instead of the full ai-summaries corpus.
+// Server-side teaser selection: only bounded leads of the pre-launch texts
+// reach the client, never the full ai-summaries corpus; each dossier keeps
+// its full summary.
 const typedSummaries = aiSummaries as Record<string, { text?: string }>;
 const PRE_LAUNCH_TEASERS = Object.fromEntries(
   PRE_LAUNCH_STABLECOINS.flatMap((coin) => {
     const text = typedSummaries[coin.id]?.text;
-    return text ? [[coin.id, text]] : [];
+    return text ? [[coin.id, buildUpcomingTeaser(text)]] : [];
   }),
 );
 
@@ -34,21 +42,7 @@ const UPCOMING_STABLECOINS = PRE_LAUNCH_STABLECOINS.filter(
 );
 const LAUNCHED_STABLECOINS = PRE_LAUNCH_STABLECOINS.filter(isLaunchedAwaitingData);
 
-const PRE_LAUNCH_CLIENT_COINS = UPCOMING_STABLECOINS.map((coin) => ({
-  id: coin.id,
-  name: coin.name,
-  symbol: coin.symbol,
-  flags: {
-    pegCurrency: coin.flags.pegCurrency,
-    backing: coin.flags.backing,
-    governance: coin.flags.governance,
-  },
-  launchPhase: coin.launchPhase,
-  expectedLaunchDate: coin.expectedLaunchDate,
-  announcedDate: coin.announcedDate,
-  dateHistory: coin.dateHistory,
-  milestones: coin.milestones,
-}));
+const PRE_LAUNCH_CLIENT_COINS = UPCOMING_STABLECOINS.map(toUpcomingClientCoin);
 
 const PRE_LAUNCH_LOGOS = Object.fromEntries(
   PRE_LAUNCH_STABLECOINS.map((coin) => [coin.id, getLogoSrc(logosById, coin.id)]),
@@ -132,6 +126,7 @@ export default function UpcomingPage() {
       <UpcomingStaticSections
         news={buildLatestLaunchNews(PRE_LAUNCH_STABLECOINS)}
         groups={buildUpcomingCurrencyGroups(UPCOMING_STABLECOINS)}
+        targetGroups={buildUpcomingTargetGroups(UPCOMING_STABLECOINS)}
       />
     </FeaturePageShell>
   );

@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { BLOG_POSTS } from "@/data/blog";
 import { CASE_STUDY_LIST } from "@/lib/case-studies";
-import { DIGEST_BY_DATE, DIGEST_ENTRIES } from "@/lib/digest-registry";
+import { DIGEST_BY_DATE, DIGEST_ENTRIES, isStaticDigestEdition } from "@/lib/digest-registry";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
@@ -11,7 +11,7 @@ import { getMechanismExplainerPath } from "@shared/lib/classification";
 import { computeFailureScenarioContentHash } from "@shared/lib/failure-scenarios";
 import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import type { FailureScenario } from "@shared/types/failure-scenarios";
-import { PUBLISHED_FAILURE_SCENARIOS, selectPublishedFailureScenarios } from "@/lib/failure-scenario-index";
+import { PUBLISHED_FAILURE_SCENARIOS as PUB, WITHDRAWN_FAILURE_SCENARIO_COINS, selectFailureScenarioDossiers } from "@/lib/failure-scenario-index";
 import { CaseStudyArticleJsonLd, CaseStudyListJsonLd } from "@/app/learn/case-studies/case-study-json-ld";
 
 vi.mock("next/navigation", () => ({
@@ -38,6 +38,7 @@ import DigestPage, * as digestRoute from "@/app/digest/[date]/page";
 import DocPage, * as docsRoute from "@/app/docs/[slug]/page";
 import CaseStudyPage, * as caseStudyRoute from "@/app/learn/case-studies/[slug]/page";
 import FailureScenariosHub from "@/app/learn/scenarios/page";
+import DossierPage, * as dossierRoute from "@/app/learn/scenarios/[coinId]/page";
 import MechanismPage, * as mechanismRoute from "@/app/learn/mechanisms/[archetype]/page";
 import { MechanismComparisonMatrix } from "@/app/learn/mechanisms/comparison-matrix";
 
@@ -64,8 +65,11 @@ describe("static content route adapters", () => {
   it("emits the exact registered static-param sets", () => {
     expect(blogRoute.generateStaticParams()).toEqual(BLOG_POSTS.map(({ slug }) => ({ slug })));
     expect(docsRoute.generateStaticParams()).toEqual(PUBLIC_DOCS.map(({ slug }) => ({ slug })));
-    expect(digestRoute.generateStaticParams()).toEqual(DIGEST_ENTRIES.map(({ date }) => ({ date })));
+    expect(digestRoute.generateStaticParams()).toEqual(
+      DIGEST_ENTRIES.filter(({ date }) => isStaticDigestEdition(date)).map(({ date }) => ({ date })),
+    );
     expect(caseStudyRoute.generateStaticParams()).toEqual(CASE_STUDY_LIST.map(({ slug }) => ({ slug })));
+    expect(dossierRoute.generateStaticParams()).toEqual([...PUB, ...WITHDRAWN_FAILURE_SCENARIO_COINS].map(({ id }) => ({ coinId: id })));
     expect(mechanismRoute.generateStaticParams()).toEqual(
       MECHANISM_ARCHETYPE_VALUES.map((archetype) => ({ archetype })),
     );
@@ -147,11 +151,11 @@ describe("static content route adapters", () => {
   it("lists exactly the published failure scenarios on /learn/scenarios/ and filters ineligible records", () => {
     const html = renderToStaticMarkup(<FailureScenariosHub />);
     const hrefs = [...html.matchAll(/href="([^"]+#how-it-breaks)"/g)].map((match) => match[1]);
-    expect(hrefs).toEqual(PUBLISHED_FAILURE_SCENARIOS.map(({ id }) => `${buildStablecoinUrl(id)}#how-it-breaks`));
+    expect(hrefs).toEqual(PUB.map(({ id }) => `${buildStablecoinUrl(id)}#how-it-breaks`));
     expect(html).toContain("not Safety Score inputs");
-    const withWindow = PUBLISHED_FAILURE_SCENARIOS.find((e) => e.scenario.window);
+    const withWindow = PUB.find((e) => e.scenario.window);
     if (withWindow) expect(html).toContain(`${withWindow.scenario.window!.label}:`);
-    else if (PUBLISHED_FAILURE_SCENARIOS.length === 0) expect(html).toContain("None published.");
+    else if (PUB.length === 0) expect(html).toContain("None published.");
 
     const [activeId, draftId, metId] = TRACKED_STABLECOINS
       .filter((c) => c.status == null || c.status === "active")
@@ -174,8 +178,8 @@ describe("static content route adapters", () => {
       (s) => TRACKED_STABLECOINS.find((c) => c.status === s)!.id,
     );
     const clock = new Date("2026-11-01T00:00:00Z");
-    expect(selectPublishedFailureScenarios({}, clock)).toEqual([]);
-    const out = selectPublishedFailureScenarios({
+    expect(selectFailureScenarioDossiers({}, clock)).toEqual({ published: [], withdrawn: [] });
+    const out = selectFailureScenarioDossiers({
       [activeId]: approve(activeId),
       [draftId]: { ...base, coinId: draftId },
       [metId]: approve(metId, { falsifiers: [{ ...base.falsifiers[0]!, status: "met" }] }),
@@ -183,7 +187,17 @@ describe("static content route adapters", () => {
       [delisted]: approve(delisted),
       [quar]: approve(quar),
     }, clock);
-    expect(out.map((e) => e.id)).toEqual([activeId]);
+    expect(out.published.map((e) => e.id)).toEqual([activeId]);
+    expect(out.withdrawn.map((c) => c.id).sort()).toEqual([draftId, metId, pre, delisted, quar].sort());
+  });
+
+  it("renders dossiers with reciprocal links", async () => {
+    const study = CASE_STUDY_LIST.find((s) => PUB.some((e) => e.id === s.primaryCoinId))!;
+    const { id, coin } = PUB.find((e) => e.id === study.primaryCoinId)!, url = buildStablecoinUrl(id);
+    const html = renderToStaticMarkup(await DossierPage(p({ coinId: id })));
+    expect([`${url}#how-it-breaks"`, `${study.slug}/"`, `"about":{"@id":"${SITE_ORIGIN}${url}#stablecoin"}`, "by/4.0"].filter((t) => !html.replaceAll("\\u002f", "/").includes(t))).toEqual([]);
+    expect(renderToStaticMarkup(await CaseStudyPage(p({ slug: study.slug })))).toContain(`/learn/scenarios/${id}/"`);
+    expect((await dossierRoute.generateMetadata(p({ coinId: id }))).title).toBe(`How Could ${coin.symbol} Break? Failure Scenario Analysis`);
   });
 
   it("returns route-specific missing metadata and rejects missing pages", async () => {

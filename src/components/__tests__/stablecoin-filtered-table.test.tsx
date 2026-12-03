@@ -104,7 +104,7 @@ it("renders the cohort summary KPI strip with null-safe unavailable handling and
     },
   }));
 
-  render(<StablecoinFilteredTable activeFilters={[]} />);
+  render(<StablecoinFilteredTable activeFilters={[]} eligibleIds={new Set(["usdc-circle", "usdt-tether", "dai-makerdao"])} />);
 
   const summary = screen.getByRole("region", { name: "Cohort summary" });
   expect(summary.textContent).toContain("$1.00K");
@@ -138,4 +138,29 @@ it("preserves unavailable cohort KPIs as dashes when no supply is observed", () 
   expect(summary.textContent).toContain("Grades unavailable");
   expect(summary.textContent).toContain("Concentration unavailable");
   expect(summary.textContent).not.toContain("$0");
+});
+
+it("keeps cohort rows and both share denominators inside the eligible listing class", () => {
+  mocks.stablecoins.mockReturnValue(query({ peggedAssets: [
+    { id: "usdc-circle", name: "USD Coin", symbol: "USDC", circulating: { peggedUSD: 600 } },
+    { id: "buidl-blackrock", name: "BUIDL", symbol: "BUIDL", circulating: { peggedUSD: 400 } },
+  ] }));
+  render(<StablecoinFilteredTable activeFilters={[]} eligibleIds={new Set(["usdc-circle"])} />);
+  const summary = screen.getByRole("region", { name: "Cohort summary" }).textContent;
+  expect([summary?.includes("$600"), summary?.includes("1 active coin"), summary?.includes("100.0%")]).toEqual([true, true, true]);
+});
+
+it.each([
+  ["an absent row", [], "2 of 3 observed"],
+  ["null supply", [{ id: "dai-makerdao", symbol: "DAI", circulating: {} }], "2 of 3 observed"],
+  ["explicit zero", [{ id: "dai-makerdao", symbol: "DAI", circulating: { peggedUSD: 0 } }], "3 active coins"],
+])("judges subtotal completeness against eligible registry IDs with %s", (_case, extra, expected) => {
+  mocks.stablecoins.mockReturnValue(query({ peggedAssets: [
+    { id: "usdc-circle", symbol: "USDC", circulating: { peggedUSD: 600 } },
+    { id: "usdt-tether", symbol: "USDT", circulating: { peggedUSD: 0 } },
+    ...extra,
+  ] }));
+  render(<StablecoinFilteredTable activeFilters={[]} eligibleIds={new Set(["usdc-circle", "usdt-tether", "dai-makerdao"])} />);
+  const summary = screen.getByRole("region", { name: "Cohort summary" }).textContent;
+  expect([summary?.includes(expected), summary?.includes("of known active cap")]).toEqual([true, expected !== "3 active coins"]);
 });

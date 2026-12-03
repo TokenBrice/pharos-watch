@@ -70,6 +70,11 @@ describe("social card catalog", () => {
     expect(dossierFor("usd-dinari").chips).toContain("Launched Feb 2024");
   });
 
+  it("keeps tokenized funds off peg hub cards", () => {
+    const mxn = JSON.stringify(byPath.get("/stablecoins/mxn/"));
+    expect([mxn.includes("MXNT"), mxn.includes("CETES")]).toEqual([true, false]);
+  });
+
   it("draws only real, closed, undisputed USD lows on the depeg hub ruler", () => {
     const events = new Map(readDepegEventSnapshot({ missing: "throw" }).map((event) => [event.slug, event]));
     const ruler = (byPath.get("/depeg/") as Extract<SocialCardSpec, { template: "hub" }>).subject;
@@ -103,7 +108,6 @@ describe("social card catalog", () => {
     ["/stablecoins/governance/cefi-dependent/", { template: "hub", headline: "CeFi-dependent stablecoins", subject: { kind: "cluster" } }],
     ["/stablecoin/usdc-circle/", { template: "dossier", lifecycle: "active", headline: "USDC", subline: "USD Coin · since 2018", chips: ["USD peg", "Custodial cash"] }],
     ["/stablecoin/jusd-juicedollar/", { template: "dossier", lifecycle: "review", stamp: "LISTING REVIEW", hook: "Issuer wind-down" }],
-    ["/stablecoin/susde-ethena/yield/", { template: "dossier", label: "Yield source", headline: "Where sUSDe's yield comes from", chips: ["Savings", "USD peg"] }],
     ["/compare/usdt-tether-vs-usdc-circle/", { template: "versus", left: { symbol: "USDT" }, right: { symbol: "USDC" }, hook: "Same peg. Different promises.", copy: { title: "USDT vs USDC" } }],
     ["/learn/mechanisms/fiat-cash/", { template: "record", title: ARCHETYPE_CONTENT["fiat-cash"].headline }],
     ["/learn/case-studies/usdc-svb-2023/", { template: "record", identity: { symbol: "USDC" }, dateline: "March 2023", pill: { text: "Survived", tone: "positive" }, facts: ["Low $0.87"] }],
@@ -119,6 +123,7 @@ describe("social card catalog", () => {
   });
 
   it("mastheads digests with their edition number and date", () => {
+    expect(byPath.has("/digest/2026-03-01/")).toBe(false);
     const digest = DIGEST_ENTRIES.find((entry) => entry.editionNumber > 0)!;
     expect(byPath.get(`/digest/${digest.date}/`)).toMatchObject({
       template: "record", masthead: true, title: digest.title, dateline: expect.stringContaining(`No. ${digest.editionNumber} · `),

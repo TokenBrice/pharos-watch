@@ -11,6 +11,10 @@ import { rebuildMetricsFromPools } from "../scoring-helpers";
 import { makePool } from "./scoring-test-builders";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 
+function rejectionAnalysisInput(db: D1Database, currentGenerationId: string, poolRejections: NonNullable<Parameters<typeof analyze>[0]>["poolRejections"]) {
+  return { db, currentGenerationId, poolRejections, scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 2_579_000 }]]) };
+}
+
 const BASE_SCORE_RESULT: FullScoreResult = {
   tvl: 100,
   effectiveTvl: 100,
@@ -864,10 +868,7 @@ describe("analyzeDexLiquidityPostScoring", () => {
       const f1 = openTracker.open();
       seedGen(f1.sqlite, baseSec - 7200, [["usdt-tether", 3_000_000, "primary"], ["usdc-circle", 9_000_000, "primary"]]);
       seedGen(f1.sqlite, baseSec - 3600, [["usdt-tether", 0, "unobserved"], ["usdc-circle", 9_000_000, "primary"]]);
-      const r1 = await analyze({
-        db: f1.db, currentGenerationId: buildDexLiquidityPublicationGenerationId(baseSec),
-        poolRejections: [rejection], scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 2_579_000 }]]),
-      });
+      const r1 = await analyze(rejectionAnalysisInput(f1.db, buildDexLiquidityPublicationGenerationId(baseSec), [rejection]));
       expect(r1.sourceCoverage.poolRejectionCoverage).toMatchObject({
         reason: "material-pool-rejections", material: true, baselineTvlUsdByCoin: { "usdt-tether": 3_000_000 },
       });
@@ -877,10 +878,7 @@ describe("analyzeDexLiquidityPostScoring", () => {
       seedGen(f2.sqlite, baseSec - 10_800, [["usdt-tether", 3_000_000, "primary"]], 0);
       seedGen(f2.sqlite, baseSec - 7200, [["usdt-tether", 0, "unobserved"], ["usdc-circle", 9_000_000, "primary"]], 0);
       seedGen(f2.sqlite, baseSec - 3600, [["usdt-tether", 2_579_000, "primary"]], 1);
-      const r2 = await analyze({
-        db: f2.db, currentGenerationId: buildDexLiquidityPublicationGenerationId(baseSec),
-        poolRejections: [rejection], scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 2_579_000 }]]),
-      });
+      const r2 = await analyze(rejectionAnalysisInput(f2.db, buildDexLiquidityPublicationGenerationId(baseSec), [rejection]));
       expect(r2.sourceCoverage.poolRejectionCoverage).toMatchObject({
         reason: "material-pool-rejections", baselineTvlUsdByCoin: { "usdt-tether": 3_000_000 },
       });
@@ -888,10 +886,7 @@ describe("analyzeDexLiquidityPostScoring", () => {
       // 3. Exhausted retention (only unobserved rows) fails closed, never 0
       const f3 = openTracker.open();
       seedGen(f3.sqlite, baseSec - 3600, [["usdt-tether", 0, "unobserved"]]);
-      const r3 = await analyze({
-        db: f3.db, currentGenerationId: buildDexLiquidityPublicationGenerationId(baseSec),
-        poolRejections: [rejection], scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 2_579_000 }]]),
-      });
+      const r3 = await analyze(rejectionAnalysisInput(f3.db, buildDexLiquidityPublicationGenerationId(baseSec), [rejection]));
       expect(r3.sourceCoverage.poolRejectionCoverage.reason).toBe("pool-rejection-baseline-unavailable");
 
       // 4. Walk-back D1 read failure fails closed + clean run issues zero walk-back queries
@@ -904,16 +899,10 @@ describe("analyzeDexLiquidityPostScoring", () => {
         }
         return origPrepare(sql);
       });
-      const r4 = await analyze({
-        db: f1.db, currentGenerationId: buildDexLiquidityPublicationGenerationId(baseSec),
-        poolRejections: [rejection], scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 2_579_000 }]]),
-      });
+      const r4 = await analyze(rejectionAnalysisInput(f1.db, buildDexLiquidityPublicationGenerationId(baseSec), [rejection]));
       expect(r4.sourceCoverage.poolRejectionCoverage.reason).toBe("pool-rejection-baseline-unavailable");
       sqlLog.length = 0;
-      await analyze({
-        db: f1.db, currentGenerationId: buildDexLiquidityPublicationGenerationId(baseSec),
-        poolRejections: [], scoreResults: new Map([["usdt-tether", { ...BASE_SCORE_RESULT, tvl: 2_579_000 }]]),
-      });
+      await analyze(rejectionAnalysisInput(f1.db, buildDexLiquidityPublicationGenerationId(baseSec), []));
       expect(sqlLog.some((s) => s.includes("ROW_NUMBER()"))).toBe(false);
       prepareSpy.mockRestore();
     } finally {

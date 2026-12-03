@@ -4,6 +4,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   isCompleteAddress,
+  resolveAddressCheck,
   parseFreezeWatchPageFilters,
   useFreezeWatchPageController,
 } from "./view-model";
@@ -496,5 +497,12 @@ describe("useFreezeWatchPageController", () => {
   });
 });
 
-it.each([["0x" + "a".repeat(40), true], ["T" + "a".repeat(33), true], ["0x" + "a".repeat(39), false], ["T0" + "a".repeat(32), false]])(
+const tron = "TR7NHqjeKQxGTCi8q8ZY4pL8otSzgjLj6t";
+it.each([["0x" + "a".repeat(40), true], [tron, true], ["0x" + "a".repeat(39), false], [tron.replace("Hq", "HQ"), false]])(
   "isCompleteAddress %s", (v, ok) => expect(isCompleteAddress(v)).toBe(ok));
+
+it("rejects a case typo in the Tron checker", () => {
+  const events = [{ address: tron, stablecoin: "USDT", timestamp: 1 }];
+  const meta = { status: "fresh", updatedAt: 1, ageSeconds: 0 } as const;
+  expect(resolveAddressCheck({ query: tron.replace("Hq", "HQ"), settled: true, meta, total: 1, events })).toBeNull();
+});

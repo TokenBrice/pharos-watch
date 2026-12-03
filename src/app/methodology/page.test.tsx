@@ -61,6 +61,9 @@ function tableCells(root: HTMLElement, testId: string) {
   );
 }
 
+const renderedSection = (id: string) => methodologyDocument().querySelector(`#${id}`)!;
+const sectionText = (id: string) => renderedSection(id).textContent!.replace(/\s+/g, " ");
+
 describe("MethodologyPage", () => {
   it("activates the eleven coordinated methodology releases at the same timed boundary", () => {
     const depegRelease = METHODOLOGY_CHANGELOG_REGISTRY
@@ -88,7 +91,7 @@ describe("MethodologyPage", () => {
       [MINT_BURN_FLOW_SECTION_CONTENT, ["Counted Tron Issue and Redeem events", "USDT holder pressure stays unavailable",
         "The Bank Run Gauge weights only eligible coins"]],
     ] as const) {
-      const text = methodologyDocument().querySelector(`#${content.id}`)!.textContent;
+      const text = renderedSection(content.id).textContent;
       for (const copy of [text, content.markdown]) {
         for (const claim of claims) expect(copy).toContain(claim);
         expect(copy).not.toMatch(/Friday 21:00 to Sunday 23:00 UTC|unless it moves 25%|pressure baseline and tracked-chain gauge weight/);
@@ -154,7 +157,7 @@ describe("MethodologyPage", () => {
   });
 
   it("discloses provisional uncertainty, single-key repricing and the final R4 calibration rules", () => {
-    const section = methodologyDocument().querySelector("#safety-scores-methodology")!;
+    const section = renderedSection("safety-scores-methodology");
     const text = section.textContent!;
     expect(text).toContain("Verified worse facts score lower than unresolved ones");
     expect(text).toContain("Unknown is priced as uncertainty, not as safety");
@@ -263,7 +266,7 @@ describe("MethodologyPage", () => {
   it.each([SAFETY_SCORES_SECTION_CONTENT, PRICING_PIPELINE_SECTION_CONTENT])(
     "keeps $id current rules identical in HTML and Markdown with canonical history links",
     (content) => {
-      const section = methodologyDocument().querySelector(`#${content.id}`)!;
+      const section = renderedSection(content.id);
       const paragraphs = [...section.querySelectorAll("p")].map((node) => node.textContent);
       for (const paragraph of content.markdownParagraphs) {
         expect(paragraphs).toContain(paragraph);
@@ -284,7 +287,7 @@ describe("MethodologyPage", () => {
   );
 
   it("retains current Safety admission rules rather than replacing them with replay results", () => {
-    const text = methodologyDocument().querySelector("#safety-scores-methodology")!.textContent;
+    const text = renderedSection("safety-scores-methodology").textContent;
     for (const rule of [
       "120-second skew and 30-minute age limits", "Exactly 1%", "inclusive eight-hour book budget",
       "within two hours", "L = 100 − t × (100 − q)", "including HBD",
@@ -304,7 +307,7 @@ describe("MethodologyPage", () => {
   });
 
   it("explains evidence availability and the simplified cap families without retired NR guards", () => {
-    const text = methodologyDocument().querySelector("#safety-scores-methodology")!.textContent;
+    const text = renderedSection("safety-scores-methodology").textContent;
     for (const rule of [
       "Fewer than two usable pillars are a technical Pipeline gap", "LEVER-1", "D/F evidence guards are retired",
       "never an open question or low score", "five whole-score limit families",
@@ -316,7 +319,7 @@ describe("MethodologyPage", () => {
   });
 
   it("preserves pricing table identities and wrapper versus issuer-conversion distinctions", () => {
-    const section = methodologyDocument().querySelector("#pricing-pipeline-methodology")!;
+    const section = renderedSection("pricing-pipeline-methodology");
     for (const id of ["methodology-pricing-source-weights", "methodology-pricing-confidence-levels"]) {
       expect(section.querySelector(`[data-table-id="${id}"]`)).not.toBeNull();
     }
@@ -325,35 +328,42 @@ describe("MethodologyPage", () => {
     }
   });
 
-  it("describes aggregate DEX suppression at candidate creation, matching the owning table", () => {
-    const text = methodologyDocument().querySelector("#pricing-pipeline-methodology")!.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("withheld once an overlapping protocol DEX candidate passes registry, freshness, price and TVL checks, even if corroboration later fails");
-    expect(text).not.toContain("withheld only when an overlapping protocol-level DEX bridge lane is admitted");
-  });
-
-  it("explains Bank Run Gauge unavailability by missing or zero weights, not only all-NR", () => {
-    const text = methodologyDocument().querySelector("#mint-burn-flow-methodology")!.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("The gauge is unavailable when no coin with a pressure-shift value has a positive market-cap weight");
-    expect(text).toContain("their weights are unavailable or zero");
-    expect(text).not.toContain("Returns null only when all tracked coins are NR");
-  });
-
-  it("limits PSI replay threshold dropout to the start day", () => {
-    const text = methodologyDocument().querySelector("#stability-index-methodology")!.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("a start day whose restored daily price is back inside the configured threshold drops out of the replay");
-    expect(text).toContain("Later days of an active event keep their daily-price deviation");
-    expect(text).not.toContain("Replay days whose restored daily price is back inside the configured threshold drop out entirely");
-  });
-
-  it("shows the corrected Volume Activity saturation example", () => {
-    const text = methodologyDocument().querySelector("#liquidity-methodology")!.textContent!.replace(/\s+/g, " ");
-    expect(text).toContain("~43%+->100");
-    expect(text).not.toContain("~32%+->100");
+  it.each<[
+    name: string, section: string, includes: string[], excludes: string[],
+  ]>([
+    [
+      "describes aggregate DEX suppression at candidate creation, matching the owning table",
+      "pricing-pipeline-methodology",
+      ["withheld once an overlapping protocol DEX candidate passes registry, freshness, price and TVL checks, even if corroboration later fails"],
+      ["withheld only when an overlapping protocol-level DEX bridge lane is admitted"],
+    ],
+    [
+      "explains Bank Run Gauge unavailability by missing or zero weights, not only all-NR",
+      "mint-burn-flow-methodology",
+      ["The gauge is unavailable when no coin with a pressure-shift value has a positive market-cap weight", "their weights are unavailable or zero"],
+      ["Returns null only when all tracked coins are NR"],
+    ],
+    [
+      "limits PSI replay threshold dropout to the start day",
+      "stability-index-methodology",
+      ["a start day whose restored daily price is back inside the configured threshold drops out of the replay", "Later days of an active event keep their daily-price deviation"],
+      ["Replay days whose restored daily price is back inside the configured threshold drop out entirely"],
+    ],
+    [
+      "shows the corrected Volume Activity saturation example",
+      "liquidity-methodology",
+      ["~43%+->100"],
+      ["~32%+->100"],
+    ],
+  ])("%s", (_name, section, includes, excludes) => {
+    const text = sectionText(section);
+    for (const phrase of includes) expect(text).toContain(phrase);
+    for (const phrase of excludes) expect(text).not.toContain(phrase);
   });
 
   it.each(["HTML", "Markdown"])("describes the frozen registry clock without a payload version in %s", (format) => {
     const copy = format === "HTML"
-      ? methodologyDocument().querySelector("#liquidity-methodology")!.textContent
+      ? renderedSection("liquidity-methodology").textContent
       : LIQUIDITY_SECTION_CONTENT.markdown;
     expect(copy).toContain("frozen basis");
     expect(copy).not.toMatch(/stage payload v\d+/i);
@@ -376,7 +386,7 @@ describe("MethodologyPage", () => {
   });
 
   it("states the leg-quarantine rule instead of keeping a stalled mint/burn leg in scope", () => {
-    const text = methodologyDocument().querySelector("#mint-burn-flow-methodology")!.textContent!.replace(/\s+/g, " ");
+    const text = sectionText("mint-burn-flow-methodology");
     expect(text).toContain("quarantined from the common watermark");
     expect(text).toContain("reactivation-pending");
     expect(text).not.toContain("that later stalls stays in scope");
@@ -384,19 +394,19 @@ describe("MethodologyPage", () => {
   });
 
   it("lists only blacklist contracts with an active scan", () => {
-    const text = methodologyDocument().querySelector("#blacklist-tracker-methodology")!.textContent!.replace(/\s+/g, " ");
+    const text = sectionText("blacklist-tracker-methodology");
     expect(text).not.toMatch(/\bAEUR\b/);
   });
 
   it("keeps a confirm-required opposite reading from retiring the live depeg", () => {
-    const text = methodologyDocument().querySelector("#pegscore-dews-methodology")!.textContent!.replace(/\s+/g, " ");
+    const text = sectionText("pegscore-dews-methodology");
     expect(text).not.toMatch(/retires the stale live row/);
     expect(text).toContain("keeps the existing old-direction lifecycle open");
     expect(text).toContain("superseded-direction");
   });
 
   it("separates per-coin unrated fallback PYS from an unavailable safety snapshot and opportunity-evidence-missing NR", () => {
-    const text = methodologyDocument().querySelector("#yield-intelligence-methodology")!.textContent!.replace(/\s+/g, " ");
+    const text = sectionText("yield-intelligence-methodology");
     expect(text).toContain("Rows whose per-coin report card is unrated keep the 40/NR fallback and publish null PYS with `safety-unrated`");
     expect(text).toContain("an unavailable common safety snapshot publishes PYS NR with the same reason");
     expect(text).toContain("rows carrying `opportunity-evidence-missing` publish PYS NR");

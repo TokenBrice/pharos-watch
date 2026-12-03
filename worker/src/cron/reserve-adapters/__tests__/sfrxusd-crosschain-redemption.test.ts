@@ -10,6 +10,7 @@ import {
   encodeFunctionResult,
   keccak256,
   parseAbi,
+  type EncodeFunctionResultParameters,
 } from "viem/utils";
 import type {
   EvmMulticall3Call,
@@ -33,6 +34,10 @@ import type { SfrxusdCrosschainV9RouteAttempt } from "../../../lib/sfrxusd-cross
 import { installErc4626Network, runTrackedVault } from "./erc4626-single-asset.test-support";
 import { liveSnapshot } from "../../../lib/__tests__/redemption-backstop-sources.test-support";
 import { expectRecentPinRouting } from "../../../test-helpers/recent-pin-routing";
+
+function encodeReadResult<F extends EncodeFunctionResultParameters<typeof ABI>["functionName"]>(functionName: F, result: EncodeFunctionResultParameters<typeof ABI, F>["result"]) {
+  return encodeFunctionResult<typeof ABI, F>({ abi: ABI, functionName, result });
+}
 
 const ABI = parseAbi([
   "function paused() view returns (bool)",
@@ -161,283 +166,86 @@ interface StateOverrides {
 function createValueReader(overrides: StateOverrides): (label: string) => Hex {
   const feeRaw = overrides.feeRaw ?? FEE_RAW;
   const values: Record<string, Hex> = {
-    "remote-paused": encodeFunctionResult({
-      abi: ABI,
-      functionName: "paused",
-      result: overrides.remotePaused ?? false,
-    }),
-    "remote-fraxtal-hop": encodeFunctionResult({
-      abi: ABI,
-      functionName: "fraxtalHop",
-      result: asBytes32(params.expectedFraxtalHopAddress),
-    }),
-    "remote-eid": encodeFunctionResult({
-      abi: ABI,
-      functionName: "EID",
-      result: overrides.remoteEid ?? params.expectedEthereumEid,
-    }),
-    "remote-frx-oft": encodeFunctionResult({
-      abi: ABI,
-      functionName: "frxUsdOft",
-      result: params.expectedEthereumFrxUsdOftAddress as Hex,
-    }),
-    "remote-sfrx-oft": encodeFunctionResult({
-      abi: ABI,
-      functionName: "sfrxUsdOft",
-      result: params.expectedEthereumSfrxUsdOftAddress as Hex,
-    }),
-    "remote-service-fee": encodeFunctionResult({
-      abi: ABI,
-      functionName: "quoteHop",
-      result: REMOTE_SERVICE_FEE,
-    }),
-    "frx-oft-token": encodeFunctionResult({
-      abi: ABI,
-      functionName: "token",
-      result: params.expectedEthereumFrxUsdAddress as Hex,
-    }),
-    "frx-oft-conversion-rate": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimalConversionRate",
-      result: CONVERSION_RATE,
-    }),
-    "sfrx-oft-token": encodeFunctionResult({
-      abi: ABI,
-      functionName: "token",
-      result: SFRXUSD,
-    }),
-    "sfrx-oft-conversion-rate": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimalConversionRate",
-      result: CONVERSION_RATE,
-    }),
-    "ethereum-frx-decimals": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimals",
-      result: 18,
-    }),
-    "ethereum-sfrx-decimals": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimals",
-      result: overrides.ethereumSfrxDecimals ?? 18,
-    }),
-    "ethereum-sfrx-asset": encodeFunctionResult({
-      abi: ABI,
-      functionName: "asset",
-      result: (overrides.ethereumSfrxAsset ??
-        params.expectedEthereumFrxUsdAddress) as Hex,
-    }),
-    "ethereum-sfrx-total-supply": encodeFunctionResult({
-      abi: ABI,
-      functionName: "totalSupply",
-      result: ETHEREUM_SUPPLY,
-    }),
-    "ethereum-supply-assets": encodeFunctionResult({
-      abi: ABI,
-      functionName: "convertToAssets",
-      result: (ETHEREUM_SUPPLY * PRICE) / E18,
-    }),
-    "eth-usd-aggregator": encodeFunctionResult({
-      abi: ABI,
-      functionName: "aggregator",
-      result: (overrides.ethAggregator ??
-        params.expectedEthUsdAggregatorAddress) as Hex,
-    }),
-    "eth-usd-decimals": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimals",
-      result: 8,
-    }),
-    "eth-usd-round": encodeFunctionResult({
-      abi: ABI,
-      functionName: "latestRoundData",
-      result: [
+    "remote-paused": encodeReadResult("paused", overrides.remotePaused ?? false),
+    "remote-fraxtal-hop": encodeReadResult("fraxtalHop", asBytes32(params.expectedFraxtalHopAddress)),
+    "remote-eid": encodeReadResult("EID", overrides.remoteEid ?? params.expectedEthereumEid),
+    "remote-frx-oft": encodeReadResult("frxUsdOft", params.expectedEthereumFrxUsdOftAddress as Hex),
+    "remote-sfrx-oft": encodeReadResult("sfrxUsdOft", params.expectedEthereumSfrxUsdOftAddress as Hex),
+    "remote-service-fee": encodeReadResult("quoteHop", REMOTE_SERVICE_FEE),
+    "frx-oft-token": encodeReadResult("token", params.expectedEthereumFrxUsdAddress as Hex),
+    "frx-oft-conversion-rate": encodeReadResult("decimalConversionRate", CONVERSION_RATE),
+    "sfrx-oft-token": encodeReadResult("token", SFRXUSD),
+    "sfrx-oft-conversion-rate": encodeReadResult("decimalConversionRate", CONVERSION_RATE),
+    "ethereum-frx-decimals": encodeReadResult("decimals", 18),
+    "ethereum-sfrx-decimals": encodeReadResult("decimals", overrides.ethereumSfrxDecimals ?? 18),
+    "ethereum-sfrx-asset": encodeReadResult("asset", (overrides.ethereumSfrxAsset ??
+        params.expectedEthereumFrxUsdAddress) as Hex),
+    "ethereum-sfrx-total-supply": encodeReadResult("totalSupply", ETHEREUM_SUPPLY),
+    "ethereum-supply-assets": encodeReadResult("convertToAssets", (ETHEREUM_SUPPLY * PRICE) / E18),
+    "eth-usd-aggregator": encodeReadResult("aggregator", (overrides.ethAggregator ??
+        params.expectedEthUsdAggregatorAddress) as Hex),
+    "eth-usd-decimals": encodeReadResult("decimals", 8),
+    "eth-usd-round": encodeReadResult("latestRoundData", [
         100n,
         ETH_USD_E8,
         BigInt(NOW - 60),
         overrides.ethUpdatedAt ?? BigInt(NOW - 60),
         100n,
-      ],
-    }),
-    "fraxtal-hop-paused": encodeFunctionResult({
-      abi: ABI,
-      functionName: "paused",
-      result: overrides.fraxtalPaused ?? false,
-    }),
-    "fraxtal-hop-redeemer": encodeFunctionResult({
-      abi: ABI,
-      functionName: "fraxtalERC4626MintRedeemer",
-      result: params.mintRedeemerProxyAddress as Hex,
-    }),
-    "fraxtal-hop-frx-lockbox": encodeFunctionResult({
-      abi: ABI,
-      functionName: "frxUsdLockbox",
-      result: params.expectedFrxUsdLockboxAddress as Hex,
-    }),
-    "fraxtal-hop-sfrx-lockbox": encodeFunctionResult({
-      abi: ABI,
-      functionName: "sfrxUsdLockbox",
-      result: params.expectedSfrxUsdLockboxAddress as Hex,
-    }),
-    "fraxtal-hop-remote": encodeFunctionResult({
-      abi: ABI,
-      functionName: "remoteHop",
-      result: asBytes32(params.remoteHopAddress),
-    }),
-    "fraxtal-hop-native-balance": encodeFunctionResult({
-      abi: ABI,
-      functionName: "getEthBalance",
-      result: overrides.hopNativeBalance ?? HOP_NATIVE_BALANCE,
-    }),
-    "fraxtal-frx-lockbox-token": encodeFunctionResult({
-      abi: ABI,
-      functionName: "token",
-      result: params.expectedFraxtalFrxUsdAddress as Hex,
-    }),
-    "fraxtal-frx-lockbox-conversion-rate": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimalConversionRate",
-      result: CONVERSION_RATE,
-    }),
-    "fraxtal-sfrx-lockbox-token": encodeFunctionResult({
-      abi: ABI,
-      functionName: "token",
-      result: params.expectedFraxtalSfrxUsdAddress as Hex,
-    }),
-    "fraxtal-sfrx-lockbox-conversion-rate": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimalConversionRate",
-      result: CONVERSION_RATE,
-    }),
-    "fraxtal-frx-decimals": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimals",
-      result: 18,
-    }),
-    "fraxtal-sfrx-decimals": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimals",
-      result: 18,
-    }),
-    "redeemer-underlying": encodeFunctionResult({
-      abi: ABI,
-      functionName: "underlyingTkn",
-      result: params.expectedFraxtalFrxUsdAddress as Hex,
-    }),
-    "redeemer-vault": encodeFunctionResult({
-      abi: ABI,
-      functionName: "vaultTkn",
-      result: params.expectedFraxtalSfrxUsdAddress as Hex,
-    }),
-    "redeemer-underlying-oracle": encodeFunctionResult({
-      abi: ABI,
-      functionName: "priceFeedUnderlying",
-      result: ZERO_ADDRESS,
-    }),
-    "redeemer-vault-oracle": encodeFunctionResult({
-      abi: ABI,
-      functionName: "priceFeedVault",
-      result: params.expectedVaultOracleAddress as Hex,
-    }),
-    "redeemer-fee": encodeFunctionResult({
-      abi: ABI,
-      functionName: "fee",
-      result: feeRaw,
-    }),
-    "redeemer-oracle-tolerance": encodeFunctionResult({
-      abi: ABI,
-      functionName: "oracleTimeTolerance",
-      result: 86_400n,
-    }),
-    "redeemer-stored-price": encodeFunctionResult({
-      abi: ABI,
-      functionName: "getVaultTknPriceStoredE18",
-      result: PRICE,
-    }),
-    "redeemer-latest-vault-price": encodeFunctionResult({
-      abi: ABI,
-      functionName: "getLatestVaultTknPriceE18",
-      result: PRICE,
-    }),
-    "redeemer-latest-underlying-price": encodeFunctionResult({
-      abi: ABI,
-      functionName: "getLatestUnderlyingPriceE18",
-      result: E18,
-    }),
-    "redeemer-last-oracle-read": encodeFunctionResult({
-      abi: ABI,
-      functionName: "lastVaultTknOracleRead",
-      result: overrides.lastOracleRead ?? BigInt(NOW - 60),
-    }),
-    "redeemer-total-assets": encodeFunctionResult({
-      abi: ABI,
-      functionName: "totalAssets",
-      result: overrides.totalAssets ?? INVENTORY,
-    }),
-    "redeemer-mdwr": encodeFunctionResult({
-      abi: ABI,
-      functionName: "mdwrComboView",
-      result:
-        overrides.mdwr ??
-        ([0n, 0n, INVENTORY, MAX_REDEEM_SHARES] as const),
-    }),
-    "redeemer-underlying-balance": encodeFunctionResult({
-      abi: ABI,
-      functionName: "balanceOf",
-      result: overrides.underlyingBalance ?? INVENTORY,
-    }),
-    "vault-oracle-decimals": encodeFunctionResult({
-      abi: ABI,
-      functionName: "decimals",
-      result: 18,
-    }),
-    "vault-oracle-round": encodeFunctionResult({
-      abi: ABI,
-      functionName: "latestRoundData",
-      result: [
+      ]),
+    "fraxtal-hop-paused": encodeReadResult("paused", overrides.fraxtalPaused ?? false),
+    "fraxtal-hop-redeemer": encodeReadResult("fraxtalERC4626MintRedeemer", params.mintRedeemerProxyAddress as Hex),
+    "fraxtal-hop-frx-lockbox": encodeReadResult("frxUsdLockbox", params.expectedFrxUsdLockboxAddress as Hex),
+    "fraxtal-hop-sfrx-lockbox": encodeReadResult("sfrxUsdLockbox", params.expectedSfrxUsdLockboxAddress as Hex),
+    "fraxtal-hop-remote": encodeReadResult("remoteHop", asBytes32(params.remoteHopAddress)),
+    "fraxtal-hop-native-balance": encodeReadResult("getEthBalance", overrides.hopNativeBalance ?? HOP_NATIVE_BALANCE),
+    "fraxtal-frx-lockbox-token": encodeReadResult("token", params.expectedFraxtalFrxUsdAddress as Hex),
+    "fraxtal-frx-lockbox-conversion-rate": encodeReadResult("decimalConversionRate", CONVERSION_RATE),
+    "fraxtal-sfrx-lockbox-token": encodeReadResult("token", params.expectedFraxtalSfrxUsdAddress as Hex),
+    "fraxtal-sfrx-lockbox-conversion-rate": encodeReadResult("decimalConversionRate", CONVERSION_RATE),
+    "fraxtal-frx-decimals": encodeReadResult("decimals", 18),
+    "fraxtal-sfrx-decimals": encodeReadResult("decimals", 18),
+    "redeemer-underlying": encodeReadResult("underlyingTkn", params.expectedFraxtalFrxUsdAddress as Hex),
+    "redeemer-vault": encodeReadResult("vaultTkn", params.expectedFraxtalSfrxUsdAddress as Hex),
+    "redeemer-underlying-oracle": encodeReadResult("priceFeedUnderlying", ZERO_ADDRESS),
+    "redeemer-vault-oracle": encodeReadResult("priceFeedVault", params.expectedVaultOracleAddress as Hex),
+    "redeemer-fee": encodeReadResult("fee", feeRaw),
+    "redeemer-oracle-tolerance": encodeReadResult("oracleTimeTolerance", 86_400n),
+    "redeemer-stored-price": encodeReadResult("getVaultTknPriceStoredE18", PRICE),
+    "redeemer-latest-vault-price": encodeReadResult("getLatestVaultTknPriceE18", PRICE),
+    "redeemer-latest-underlying-price": encodeReadResult("getLatestUnderlyingPriceE18", E18),
+    "redeemer-last-oracle-read": encodeReadResult("lastVaultTknOracleRead", overrides.lastOracleRead ?? BigInt(NOW - 60)),
+    "redeemer-total-assets": encodeReadResult("totalAssets", overrides.totalAssets ?? INVENTORY),
+    "redeemer-mdwr": encodeReadResult("mdwrComboView", overrides.mdwr ??
+        ([0n, 0n, INVENTORY, MAX_REDEEM_SHARES] as const)),
+    "redeemer-underlying-balance": encodeReadResult("balanceOf", overrides.underlyingBalance ?? INVENTORY),
+    "vault-oracle-decimals": encodeReadResult("decimals", 18),
+    "vault-oracle-round": encodeReadResult("latestRoundData", [
         200n,
         PRICE,
         BigInt(NOW - 60),
         overrides.vaultUpdatedAt ?? BigInt(NOW - 60),
         200n,
-      ],
-    }),
-    "capacity-preview": encodeFunctionResult({
-      abi: ABI,
-      functionName: "previewRedeem",
-      result: previewRedeem(MAX_REDEEM_SHARES, feeRaw),
-    }),
+      ]),
+    "capacity-preview": encodeReadResult("previewRedeem", previewRedeem(MAX_REDEEM_SHARES, feeRaw)),
   };
   return (label: string): Hex => {
   if (label.startsWith("ethereum-quote:")) {
-    return encodeFunctionResult({
-      abi: ABI,
-      functionName: "quote",
-      result: {
+    return encodeReadResult("quote", {
         nativeFee: USER_NATIVE_FEE,
         lzTokenFee: overrides.quoteLzTokenFee ?? 0n,
-      },
-    });
+      });
   }
   if (label.startsWith("fraxtal-return-quote:")) {
-    return encodeFunctionResult({
-      abi: ABI,
-      functionName: "quote",
-      result: {
+    return encodeReadResult("quote", {
         nativeFee: RETURN_NATIVE_FEE,
         lzTokenFee: overrides.quoteLzTokenFee ?? 0n,
-      },
-    });
+      });
   }
   if (label.startsWith("preview:")) {
     const index = Number(label.split(":")[1]);
     const request = [100_000n, 1_000_000n, 5_000_000n, 25_000_000n][index];
     const shares = (request * E18 * E18 + PRICE - 1n) / PRICE;
-    return encodeFunctionResult({
-      abi: ABI,
-      functionName: "previewRedeem",
-      result: previewRedeem(shares, feeRaw),
-    });
+    return encodeReadResult("previewRedeem", previewRedeem(shares, feeRaw));
   }
     const value = values[label];
     if (value === undefined) throw new Error(`Unexpected response identity ${label}`);

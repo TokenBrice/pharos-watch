@@ -127,12 +127,14 @@ describe("PreLaunchDetail", () => {
     expect(jsonLd.mainEntity.map((entry: { name: string }) => entry.name)).toEqual(questions);
   });
 
-  it("ranks same-currency upcoming siblings first in the related rail", () => {
+  it("leads the related rail with upcoming same-peg siblings, then active benchmarks", () => {
     const document = staticDocument({ ...coin, flags: { ...coin.flags, pegCurrency: "HKD" } });
     const related = document.querySelector('[aria-label="Related stablecoins"]');
     const hrefs = [...(related?.querySelectorAll("a[href]") ?? [])].map((link) => link.getAttribute("href") ?? "");
     // HKD has no active coin: every HKD sibling is pre-launch, and they lead the rail.
     expect(hrefs.slice(0, 3).every((href) => /\/stablecoin\/(hkdap-anchorpoint|hkd-hsbc|hkdr-rd-technologies)/.test(href))).toBe(true);
+    expect(hrefs).toHaveLength(6);
+    expect([...(related?.querySelectorAll(".pharos-label") ?? [])].map((node) => node.textContent)).toEqual(["Upcoming launches", "Active benchmarks"]);
   });
 
   it("server-renders no clock-derived text", () => {

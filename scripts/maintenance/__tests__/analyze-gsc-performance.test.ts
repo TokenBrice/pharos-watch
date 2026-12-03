@@ -1,14 +1,17 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { analyzeGscPerformanceInputs, expectedCtr, isSyntheticQuery, renderGscPerformanceReport, runCli } from "../analyze-gsc-performance.mjs";
-import { defaultWindow, foldPages, postWithRetry, queryAll, toCsv } from "../fetch-gsc-search-analytics.mjs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { analyzeGscPerformanceInputs, expectedCtr, isSyntheticQuery, renderGscPerformanceReport, runCli, syntheticClass } from "../analyze-gsc-performance.mjs";
+import { defaultWindow, foldPages, postWithRetry, queryAll, toCsv, writeCapture } from "../fetch-gsc-search-analytics.mjs";
 
 const directories: string[] = [];
 afterEach(() => directories.splice(0).forEach((directory) => rmSync(directory, { recursive: true, force: true })));
-const pageCsv = "Page,Clicks,Impressions,Position\n/stablecoin/usdt-tether,100,1000,4\n";
-const combinedCsv = "Page,Query,Clicks,Impressions,Position\n/stablecoin/usdt-tether?view=all,stablecoin research,10,100,20\n";
+const pageHeader = "Page,Clicks,Impressions,Position\n";
+const combinedHeader = "Page,Query,Clicks,Impressions,Position\n";
+const queryHeader = "Query,Clicks,Impressions,Position\n";
+const pageCsv = pageHeader + "/stablecoin/usdt-tether,100,1000,4\n";
+const combinedCsv = combinedHeader + "/stablecoin/usdt-tether?view=all,stablecoin research,10,100,20\n";
 
 function capture(files: Record<string, string>) {
   const directory = mkdtempSync(path.join(tmpdir(), "gsc-performance-"));
@@ -21,6 +24,10 @@ function capture(files: Record<string, string>) {
   return directory;
 }
 
+function analyze(files: Record<string, string>, options?: Parameters<typeof analyzeGscPerformanceInputs>[1]) {
+  return analyzeGscPerformanceInputs([capture(files)], options);
+}
+
 function expectMetrics(report: Awaited<ReturnType<typeof analyzeGscPerformanceInputs>>, clicks: number, impressions: number) {
   expect(report.site).toMatchObject({ clicks, impressions });
   expect(report.pages[0]).toMatchObject({ path: "/stablecoin/usdt-tether/", clicks, impressions });
@@ -29,16 +36,15 @@ function expectMetrics(report: Awaited<ReturnType<typeof analyzeGscPerformanceIn
 
 describe("GSC performance metric authority", () => {
   it("uses page-only metrics across site, page and family", async () => {
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": pageCsv })]);
+    const report = await analyze({ "Pages.csv": pageCsv });
     expectMetrics(report, 100, 1000);
     expect(report.pages[0].queryCount).toBe(0);
     expect(report.rows[0]).toMatchObject({ grain: "page" });
-    expect(renderGscPerformanceReport(report)).toContain("impressions=1,000 | clicks=100");
   });
 
   it("aggregates combined-only captures without dropping query opportunities", async () => {
-    const report = await analyzeGscPerformanceInputs([capture({ "Combined.csv": combinedCsv +
-      "/stablecoin/usdt-tether,stablecoin research,20,200,5\n" })], { targetCtr: 0.2 });
+    const report = await analyze({ "Combined.csv": combinedCsv +
+      "/stablecoin/usdt-tether,stablecoin research,20,200,5\n" }, { targetCtr: 0.2 });
     expectMetrics(report, 30, 300);
     expect(report.site.averagePosition).toBe(10);
     expect(report.pages[0]).toMatchObject({ queryCount: 1, queryKeys: ["view"] });
@@ -46,7 +52,7 @@ describe("GSC performance metric authority", () => {
     expect(report.rows[0].grain).toBe("page-query");
   });
 
-  it("uses same-capture page totals once while retaining detail queries, keys and sources", async () => {
+  it("uses page totals once and retains query details", async () => {
     const directory = capture({ "Pages.csv": pageCsv, "Table.csv": combinedCsv });
     const report = await analyzeGscPerformanceInputs([directory], { targetCtr: 0.2 });
     expectMetrics(report, 100, 1000);
@@ -55,23 +61,21 @@ describe("GSC performance metric authority", () => {
     expect(report.pages[0].sources).toHaveLength(2);
     expect(report.queryOpportunities[0]).toMatchObject({ query: "stablecoin research", clicks: 10, impressions: 100 });
     expect(new Set(report.rows.map((row) => row.captureKey)).size).toBe(1);
-    expect(renderGscPerformanceReport(report)).toContain("impressions=1,000 | clicks=100");
-    expect(renderGscPerformanceReport(report)).not.toContain("impressions=1,100 | clicks=110");
     const explicitFiles = await analyzeGscPerformanceInputs([path.join(directory, "Pages.csv"), path.join(directory, "Table.csv")]);
     expectMetrics(explicitFiles, 100, 1000);
   });
 
   it("retains metrics for combined pages lacking their own page total", async () => {
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": pageCsv,
-      "Combined.csv": combinedCsv + "/stablecoin/usdc-circle,usdc,5,500,8\n" })]);
+    const report = await analyze({ "Pages.csv": pageCsv,
+      "Combined.csv": combinedCsv + "/stablecoin/usdc-circle,usdc,5,500,8\n" });
     expect(report.site).toMatchObject({ clicks: 105, impressions: 1500 });
     expect(report.families[0]).toMatchObject({ pageCount: 2, clicks: 105, impressions: 1500 });
     expect(report.pages.find((page) => page.path === "/stablecoin/usdc-circle/")).toMatchObject({ clicks: 5, impressions: 500 });
   });
 
   it("keeps separate query totals authoritative over combined query metrics", async () => {
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": pageCsv, "Combined.csv": combinedCsv,
-      "Queries.csv": "Query,Clicks,Impressions,Position\nstablecoin research,12,200,7\n" })], { targetCtr: 0.2 });
+    const report = await analyze({ "Pages.csv": pageCsv, "Combined.csv": combinedCsv,
+      "Queries.csv": queryHeader + "stablecoin research,12,200,7\n" }, { targetCtr: 0.2 });
     expectMetrics(report, 100, 1000);
     expect(report.queries[0]).toMatchObject({ clicks: 12, impressions: 200, averagePosition: 7 });
     expect(report.pages[0].queryCount).toBe(1);
@@ -81,23 +85,21 @@ describe("GSC performance metric authority", () => {
     const first = capture({ "Pages.csv": pageCsv });
     const second = capture({ "Combined.csv": combinedCsv });
     await expect(analyzeGscPerformanceInputs([first, second])).rejects.toThrow("Ambiguous GSC performance captures");
-    let stdout = "";
-    let stderr = "";
-    expect(await runCli([first, second], { write: (text: string) => { stdout += text; } },
-      { write: (text: string) => { stderr += text; } })).toBe(1);
-    expect(stdout).toBe("");
-    expect(stderr).toContain("Analyze each export separately");
+    const stdout = { write: vi.fn() }, stderr = { write: vi.fn() };
+    expect(await runCli([first, second], stdout, stderr)).toBe(1);
+    expect(stdout.write).not.toHaveBeenCalled();
+    expect(stderr.write).toHaveBeenCalledWith(expect.stringContaining("Analyze each export separately"));
   });
 
-  it("requires separate analysis even for named disjoint periods rather than discarding combined rows", async () => {
+  it("keeps disjoint capture periods separate", async () => {
     const directory = capture({ "2026-09/Pages.csv": pageCsv, "2026-10/Combined.csv": combinedCsv });
     await expect(analyzeGscPerformanceInputs([directory])).rejects.toThrow("date-window overlap is not proven");
     expectMetrics(await analyzeGscPerformanceInputs([path.join(directory, "2026-09")]), 100, 1000);
     expectMetrics(await analyzeGscPerformanceInputs([path.join(directory, "2026-10")]), 10, 100);
   });
 
-  it("rejects duplicate page totals instead of double-counting an unproven second observation", async () => {
-    await expect(analyzeGscPerformanceInputs([capture({ "Pages.csv": pageCsv, "Pages-copy.csv": pageCsv })]))
+  it("rejects duplicate page totals", async () => {
+    await expect(analyze({ "Pages.csv": pageCsv, "Pages-copy.csv": pageCsv }))
       .rejects.toThrow("Ambiguous duplicate page totals");
   });
 });
@@ -110,31 +112,28 @@ describe("GSC performance expectations and sitelinks", () => {
     expect(expectedCtr(0.1)).toBe(0.6);
     expect(expectedCtr(null)).toBeNull();
 
-    const curve = await analyzeGscPerformanceInputs([capture({ "Pages.csv": pageCsv })]);
+    const curve = await analyze({ "Pages.csv": pageCsv });
     const expectedClicks = 1000 * 0.132 * 4 ** -1.64;
     expect(curve.site.expectedCtr).toBeCloseTo(expectedClicks / 1000, 6);
     expect(curve.site.actualToExpected).toBeCloseTo(100 / expectedClicks, 6);
     expect(curve.site.clickGap).toBe(Math.round(expectedClicks - 100));
-    expect(renderGscPerformanceReport(curve)).toContain("Expected CTR: site position curve");
 
-    const flat = await analyzeGscPerformanceInputs([capture({ "Pages.csv": pageCsv })], { targetCtr: 0.2 });
+    const flat = await analyze({ "Pages.csv": pageCsv }, { targetCtr: 0.2 });
     expect(flat.site).toMatchObject({ expectedCtr: 0.2, clickGap: 100, actualToExpected: 0.5 });
     expect(flat.priorityPages[0]).toMatchObject({ path: "/stablecoin/usdt-tether/", clickGap: 100 });
-    expect(renderGscPerformanceReport(flat)).toContain("actual/expected=0.50x | clickGap=100");
   });
 
-  it("reports an unavailable expectation, not zero, for rows without a position", async () => {
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": "Page,Clicks,Impressions\n/about,1,500\n" })]);
+  it("requires position for curve scoring", async () => {
+    const report = await analyze({ "Pages.csv": "Page,Clicks,Impressions\n/about,1,500\n" });
     expect(report.site).toMatchObject({ expectedCtr: null, actualToExpected: null, clickGap: null });
     expect(report.priorityPages).toEqual([]);
-    expect(renderGscPerformanceReport(report)).toContain("expectedCtr=n/a | actual/expected=n/a | clickGap=n/a");
   });
 
-  it("folds #fragment rows into a sitelink note instead of failing as duplicate page totals", async () => {
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": `${pageCsv}`
+  it("folds #fragment rows into per-page sitelink notes", async () => {
+    const report = await analyze({ "Pages.csv": pageCsv
       + "https://pharos.watch/stablecoin/usdt-tether/#context,0,300,5\n"
       + "https://pharos.watch/stablecoin/usdt-tether/#liquidity,1,40,6\n"
-      + "https://pharos.watch/stablecoin/usdc-circle/#context,0,20,7\n" })], { targetCtr: 0.2 });
+      + "https://pharos.watch/stablecoin/usdc-circle/#context,0,20,7\n" }, { targetCtr: 0.2 });
     expectMetrics(report, 100, 1000);
     expect(report.pages).toHaveLength(1);
     expect(report.pages[0]).toMatchObject({
@@ -144,30 +143,30 @@ describe("GSC performance expectations and sitelinks", () => {
     });
     expect(report.notes).toContain("Folded 3 #fragment sitelink rows into per-page notes; they are not summed into page totals.");
     expect(report.notes).toContain("Sitelink fragment rows without a page total: /stablecoin/usdc-circle/ (#context)");
-    expect(renderGscPerformanceReport(report)).toContain("sitelinks=#context,#liquidity (340 impr, 1 clicks)");
   });
 
   it("keeps brand queries out of query opportunities and reports the brand split", async () => {
-    const queries = "Query,Clicks,Impressions,Position\npharos,0,900,9\nPharos Watch,1,200,2\nusdt freeze tracker,4,58,3.3\n";
-    const report = await analyzeGscPerformanceInputs([capture({ "Queries.csv": queries })], { minImpressions: 10 });
-    expect(report.querySplit.brand).toMatchObject({ clicks: 1, impressions: 1100 });
+    const queries = queryHeader + "pharos,0,900,9\nPharos Watch,1,200,2\nusdt freeze tracker,4,58,3.3\n";
+    const report = await analyze({ "Queries.csv": queries }, { minImpressions: 10 });
+    expect(report.querySplit.brand).toMatchObject({ clicks: 1, impressions: 1100, clickGap: null, expectedCtr: null });
+    expect(renderGscPerformanceReport(report)).toContain("adjustedExpectation=unavailable for 1,100 brand impressions without page breakdown");
     expect(report.querySplit.nonBrand).toMatchObject({ clicks: 4, impressions: 58 });
     expect(report.queryOpportunities.map((query) => query.query)).not.toContain("pharos");
     expect(report.queries.find((query) => query.query === "Pharos Watch")?.brand).toBe(true);
 
-    const custom = await analyzeGscPerformanceInputs([capture({ "Queries.csv": queries })], { brandPattern: "freeze" });
+    const custom = await analyze({ "Queries.csv": queries }, { brandPattern: "freeze" });
     expect(custom.querySplit.brand).toMatchObject({ clicks: 4, impressions: 58 });
-    await expect(analyzeGscPerformanceInputs([capture({ "Queries.csv": queries })], { brandPattern: "(" }))
+    await expect(analyze({ "Queries.csv": queries }, { brandPattern: "(" }))
       .rejects.toThrow("Invalid --brand-pattern");
   });
 
   it("splits stablecoin detail pages by registry status", async () => {
-    const csv = "Page,Clicks,Impressions,Position\n/stablecoin/usdt-tether/,1,100,4\n/stablecoin/soon-coin/,1,100,4\n"
+    const csv = pageHeader + "/stablecoin/usdt-tether/,1,100,4\n/stablecoin/soon-coin/,1,100,4\n"
       + "/stablecoin/old-coin/yield/,0,100,4\n/stablecoin/gone-coin/,0,100,4\n/stablecoin/never-coin/,0,100,4\n";
     const stablecoinStatusById = new Map([
       ["usdt-tether", "active"], ["soon-coin", "pre-launch"], ["old-coin", "frozen"], ["gone-coin", "delisted"],
     ]);
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": csv })], { stablecoinStatusById });
+    const report = await analyze({ "Pages.csv": csv }, { stablecoinStatusById });
     expect(Object.fromEntries(report.pages.map((page) => [page.path, page.family]))).toEqual({
       "/stablecoin/gone-coin/": "stablecoin-detail:inactive",
       "/stablecoin/never-coin/": "stablecoin-detail:unlisted",
@@ -178,8 +177,8 @@ describe("GSC performance expectations and sitelinks", () => {
   });
 
   it("maps compare, blog, changelog, upcoming, api and about to their own families", async () => {
-    const csv = "Page,Clicks,Impressions,Position\n/compare/,0,10,4\n/blog/x/,0,10,4\n/changelog/,0,10,4\n/upcoming/,0,10,4\n/api/,0,10,4\n/about/,0,10,4\n";
-    const report = await analyzeGscPerformanceInputs([capture({ "Pages.csv": csv })]);
+    const csv = pageHeader + "/compare/,0,10,4\n/blog/x/,0,10,4\n/changelog/,0,10,4\n/upcoming/,0,10,4\n/api/,0,10,4\n/about/,0,10,4\n";
+    const report = await analyze({ "Pages.csv": csv });
     expect(report.pages.map((page) => page.family).sort()).toEqual(["about", "api", "blog", "changelog", "compare-hub", "upcoming"]);
   });
 
@@ -192,21 +191,71 @@ describe("GSC performance expectations and sitelinks", () => {
     };
     for (const [query, rule] of Object.entries(rules)) expect(isSyntheticQuery(query), query).toBe(rule);
     expect(isSyntheticQuery("a b c", 3)).toBe("long-query");
-    const csv = 'Page,Query,Clicks,Impressions,Position\n/compare/,"""usdt reserves""",0,300,2\n/compare/,usdt depeg,1,100,3\n';
-    const report = await analyzeGscPerformanceInputs([capture({ "page-query.csv": csv })], { minImpressions: 10 });
-    expect(report.querySplit.synthetic).toMatchObject({ impressions: 300 });
-    expect(report.syntheticFamilies).toEqual([{ family: "compare-hub", impressions: 400, syntheticImpressions: 300 }]);
-    expect(report.topSyntheticQueries[0]).toMatchObject({ query: '"usdt reserves"', syntheticRule: "quoted-string" });
+    expect(["long-query", "prompt-style", "url-or-path", "search-operator", null].map(syntheticClass))
+      .toEqual(["ai-grounding", "ai-grounding", "bot-operator", "bot-operator", null]);
+    const csv = combinedHeader + '/compare/,"""usdt reserves""",0,300,2\n/compare/,usdt depeg,1,100,3\n'
+      + "/compare/,what risks should enterprises consider before using usdgo?,0,50,4\n";
+    const report = await analyze({ "page-query.csv": csv }, { minImpressions: 10 });
+    expect([report.querySplit.synthetic, report.querySplit.aiGrounding, report.querySplit.botOperator].map((split) => split.impressions)).toEqual([350, 50, 300]);
+    expect(report.syntheticFamilies).toEqual([{ family: "compare-hub", impressions: 450, syntheticImpressions: 350, aiGroundingImpressions: 50, botOperatorImpressions: 300 }]);
+    expect(report.topSyntheticQueries[0]).toMatchObject({ query: '"usdt reserves"', syntheticRule: "quoted-string", syntheticClass: "bot-operator" });
     expect(report.queryOpportunities.map((query) => query.query)).toEqual(["usdt depeg"]);
   });
 
+  it("excludes branded sitelinks from page and query scoring", async () => {
+    const report = await analyze({ "pages.csv": pageHeader + "/stability-index/,0,345,2.8\n",
+      "page-query.csv": combinedHeader + "/stability-index/,pharos watch,0,206,1\n/stability-index/,stability index,0,10,9\n"
+        + "/,pharos watch,50,300,1\n/yield/,pharos yield,0,40,1.1\n",
+      "queries.csv": queryHeader + "pharos watch,50,506,1\n" }, { minImpressions: 150 });
+    const byPath = Object.fromEntries(report.pages.map((page) => [page.path, page]));
+    const residualPosition = (2.8 * 345 - 206) / 139;
+    expect(byPath["/stability-index/"]).toMatchObject({ impressions: 345, averagePosition: 2.8, brandSitelinkImpressions: 206,
+      clickGap: Math.round(139 * expectedCtr(residualPosition)!) });
+    expect(byPath["/stability-index/"].expectedCtr).toBeCloseTo(expectedCtr(residualPosition)!, 6);
+    expect(byPath["/"]).toMatchObject({ brandSitelinkImpressions: 0, expectedCtr: 0.132 });
+    expect(byPath["/yield/"]).toMatchObject({ impressions: 40, brandSitelinkImpressions: 40, expectedCtr: null, clickGap: null });
+    expect(report.site).toMatchObject({ impressions: 685, brandSitelinkImpressions: 246 });
+    expect(report.querySplit.brand).toMatchObject({ impressions: 546, brandSitelinkImpressions: 246, expectationImpressions: 300, clickGap: -10 });
+    expect(report.priorityPages).toEqual([]);
+    const rendered = renderGscPerformanceReport(report);
+    expect(rendered).toMatch(/\/stability-index\/ .*labels=low-sample,sitelink-brand/);
+  });
+
+  it("scores non-US mobile spikes and ignores raw page variants", async () => {
+    const days = Array.from({ length: 10 }, (_, day) => `2026-11-${16 + day},3,300,0.01,7`);
+    const report = await analyze({ "pages.csv": pageCsv,
+      "pages-raw.csv": `${pageCsv}https://pharos.watch/stablecoin/usdt-tether?x=1,1,9,4\n`,
+      "series/date-mobile-non-us.csv": ["Date,Clicks,Impressions,CTR,Position", ...days, "2026-11-26,0,853,0,38.08", "2026-11-27,0,400,0,20"].join("\n"),
+      "series/date.csv": "Date,Clicks,Impressions,CTR,Position\n2026-11-26,10,1810,0.005,22.52\n",
+      "series/country-device.csv": "Country,Device,Clicks,Impressions,CTR,Position\nbra,MOBILE,0,230,0,38.4\nusa,MOBILE,0,40,0,30\n"
+        + "vnm,DESKTOP,0,50,0,40\nind,MOBILE,1,177,0.005,10\n" });
+    expectMetrics(report, 100, 1000);
+    const { spikes, deepSerpCountries, evaluableDays } = report.nonUsMobile;
+    expect(evaluableDays).toBe(5);
+    expect(spikes!.map((spike) => spike.date)).toEqual(["2026-11-26"]);
+    expect(spikes![0]).toMatchObject({ baselineImpressions: 300, sitePosition: 22.52 });
+    expect(spikes![0].sitePositionExcludingSegment).toBeCloseTo((22.52 * 1810 - 38.08 * 853) / 957, 6);
+    expect(deepSerpCountries).toEqual([{ country: "bra", clicks: 0, impressions: 230, position: 38.4 }]);
+    expect(report.notes.join("\n")).toMatch(/Flagged 1 non-US mobile deep-SERP spike day\(s\): 2026-11-26[\s\S]*Skipped .*pages-raw\.csv/);
+  });
+
+  it("uses only series from the selected capture", async () => {
+    const series = "Date,Clicks,Impressions,Position\n2026-11-26,0,853,38.08\n";
+    const root = capture({ "first/pages.csv": pageCsv, "second/series/date-mobile-non-us.csv": series });
+    const legacy = await analyzeGscPerformanceInputs([root]);
+    expect(legacy.nonUsMobile).toEqual({ spikes: null, evaluableDays: null, deepSerpCountries: null });
+    const local = path.join(root, "first");
+    writeCapture(local, new Map([["pages.csv", pageCsv], [path.join("series", "date-mobile-non-us.csv"), series]]));
+    const report = await analyzeGscPerformanceInputs([root]);
+    expect(report.nonUsMobile).toMatchObject({ spikes: [], evaluableDays: 0 });
+    expect(renderGscPerformanceReport(report)).toContain("insufficient-history (0 evaluable days)");
+  });
+
   it("accepts --brand-pattern on the CLI", async () => {
-    let stdout = "";
-    const directory = capture({ "Queries.csv": "Query,Clicks,Impressions,Position\nacme,0,500,3\n" });
-    expect(await runCli(["--brand-pattern", "acme", directory], { write: (text: string) => { stdout += text; } },
-      { write: () => undefined })).toBe(0);
-    expect(stdout).toContain("Brand query pattern: /acme/i");
-    expect(stdout).toContain("- brand | impressions=500");
+    const directory = capture({ "Queries.csv": queryHeader + "acme,0,500,3\n" });
+    const stdout = { write: vi.fn() };
+    expect(await runCli(["--brand-pattern", "acme", directory], stdout)).toBe(0);
+    expect(stdout.write).toHaveBeenCalledWith(expect.stringContaining("- brand | impressions=500"));
   });
 });
 

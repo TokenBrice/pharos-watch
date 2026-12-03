@@ -5,6 +5,7 @@ import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 import { getLogoSrc } from "@/lib/logos";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { getPublicListingStatusReason, LISTING_POLICY_PATH } from "@shared/lib/metadata-copy";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 
 type ListingStateCoin = Pick<StablecoinMeta, "status" | "listingStatusReview" | "symbol" | "flags">;
@@ -21,7 +22,7 @@ export function ListingStateBanner({
   logos,
 }: {
   coin: ListingStateCoin;
-  /** Active same-cohort peers offered as an off-ramp on quarantined profiles. */
+  /** Active same-cohort peers offered as an off-ramp on quarantined and delisted profiles. */
   activePeers?: readonly ActivePeerOfframp[];
   logos?: Record<string, string>;
 }) {
@@ -32,20 +33,30 @@ export function ListingStateBanner({
   const quarantined = coin.status === "quarantined";
   const Icon = quarantined ? PauseCircle : Ban;
   const title = quarantined ? "Live tracking temporarily paused" : "No longer listed by Pharos";
-  const pegLandingHref = quarantined && coin.flags?.pegCurrency ? buildPegLandingUrl(coin.flags.pegCurrency) : null;
-  const showOfframp = quarantined && (activePeers.length > 0 || pegLandingHref !== null);
+  const pegLandingHref = coin.flags?.pegCurrency ? buildPegLandingUrl(coin.flags.pegCurrency) : null;
+  const showOfframp = activePeers.length > 0 || pegLandingHref !== null;
 
   return (
     <section
       aria-label={`${coin.symbol} listing status`}
+      data-listing-state={coin.status}
       className={`rounded-lg border ${SEVERITY_TONE_CLASS.caution.banner} px-4 py-3 text-sm`}
     >
       <div className="flex items-start gap-3">
         <Icon aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-state-warn" />
         <div className="min-w-0 space-y-1">
           <p className="font-semibold text-foreground">{title}</p>
-          <p className="leading-relaxed text-muted-foreground">{coin.listingStatusReview.reason}</p>
-          <p className="text-xs text-muted-foreground">
+          <p className="leading-relaxed text-muted-foreground">
+            {getPublicListingStatusReason(coin.listingStatusReview.reason)}{" "}
+            <IntentLink
+              href={LISTING_POLICY_PATH}
+              className="pharos-focus-ring rounded-sm underline underline-offset-2 hover:text-foreground"
+            >
+              Listing policy
+            </IntentLink>
+          </p>
+          {/* Review dates are record metadata, not snippet copy; Google honors data-nosnippet only on div, span and section. */}
+          <div className="text-xs text-muted-foreground" data-nosnippet="">
             Effective {coin.listingStatusReview.changedAt}
             {quarantined && coin.listingStatusReview.reviewBy
               ? `; review due ${coin.listingStatusReview.reviewBy}`
@@ -63,7 +74,7 @@ export function ListingStateBanner({
                 </a>
               </>
             ) : null}
-          </p>
+          </div>
           {showOfframp ? (
             <div className="mt-3 border-t border-border/50 pt-2.5">
               <p className="pharos-label">Active peers</p>

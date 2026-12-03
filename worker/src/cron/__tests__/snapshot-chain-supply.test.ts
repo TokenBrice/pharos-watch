@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
 import { mockRegistry } from "../../test-helpers/cron";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -39,6 +39,13 @@ import type { StablecoinPublicationWaiver } from "../../lib/stablecoin-publicati
 import { restoreFallbackCacheState } from "../sync-stablecoins/fallback";
 
 import type { PeggedAsset } from "../sync-stablecoins/enrich-prices-shared";
+import { makeChainLeg } from "@shared/test-utils/stablecoin";
+
+function openSqliteFixture() {
+  const fixture = createLatestSchemaSqlite();
+  onTestFinished(() => fixture.sqlite.close());
+  return fixture;
+}
 const DEFAULT_REQUIRED_IDS = ["usdt-tether", "usdc-circle"] as const;
 
 const completionMarker = (options: Parameters<typeof buildChainSupplySnapshotCompletionMarker>[0]) =>
@@ -58,24 +65,9 @@ function completePayload() {
         pegType: "peggedUSD",
         circulating: { peggedUSD: 100 },
         chainCirculating: {
-          Ethereum: {
-            current: 60,
-            circulatingPrevDay: 60,
-            circulatingPrevWeek: 60,
-            circulatingPrevMonth: 60,
-          },
-          BSC: {
-            current: 40,
-            circulatingPrevDay: 40,
-            circulatingPrevWeek: 40,
-            circulatingPrevMonth: 40,
-          },
-          "Citrea Mainnet": {
-            current: 10,
-            circulatingPrevDay: 10,
-            circulatingPrevWeek: 10,
-            circulatingPrevMonth: 10,
-          },
+          Ethereum: makeChainLeg(60, 60, 60, 60),
+          BSC: makeChainLeg(40, 40, 40, 40),
+          "Citrea Mainnet": makeChainLeg(10, 10, 10, 10),
         },
         chains: ["ethereum", "bsc", "citrea"],
       }),
@@ -102,286 +94,262 @@ describe("snapshotChainSupply", () => {
 
 
   it("defers copied fallback chain histories instead of importing prior current as a fresh observation", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const previous = completePayload();
-      previous.peggedAssets[1] = makeSnapshotAsset({
-        id: "usdc-circle", circulating: { peggedUSD: 100_000_000 },
-        supplyObservedAt: nowSec - 60, chainCirculating: { Ethereum: { current: 100_000_000 } }, chains: ["Ethereum"],
-      });
-      const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-      put.run("stablecoins", JSON.stringify(previous), nowSec - 60);
-      const fresh: PeggedAsset = {
-        id: "usdc-circle", name: "USD Coin", symbol: "USDC",
-        circulating: { peggedUSD: 150_000_000 }, supplySource: "coingecko-fallback",
-        supplyObservedAt: nowSec - 10, chainCirculating: {}, chains: [],
-      };
-      await restoreFallbackCacheState({ db, assets: [fresh] });
-      expect(fresh.circulating).toEqual({ peggedUSD: 150_000_000 });
-      expect(fresh.supplyObservedAt).toBe(nowSec - 10);
-      put.run("stablecoins", JSON.stringify({ peggedAssets: [previous.peggedAssets[0], fresh] }), nowSec);
-      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
-      expect(JSON.parse(result.metadata!)).toMatchObject({ deferredChains: { ethereum: ["usdc-circle"] } });
-      expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history WHERE chain_id = 'ethereum'").all()).toEqual([]);
-    } finally {
-      sqlite.close();
-    }
+    const { db, sqlite } = openSqliteFixture();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const previous = completePayload();
+    previous.peggedAssets[1] = makeSnapshotAsset({
+      id: "usdc-circle", circulating: { peggedUSD: 100_000_000 },
+      supplyObservedAt: nowSec - 60, chainCirculating: { Ethereum: { current: 100_000_000 } }, chains: ["Ethereum"],
+    });
+    const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    put.run("stablecoins", JSON.stringify(previous), nowSec - 60);
+    const fresh: PeggedAsset = {
+      id: "usdc-circle", name: "USD Coin", symbol: "USDC",
+      circulating: { peggedUSD: 150_000_000 }, supplySource: "coingecko-fallback",
+      supplyObservedAt: nowSec - 10, chainCirculating: {}, chains: [],
+    };
+    await restoreFallbackCacheState({ db, assets: [fresh] });
+    expect(fresh.circulating).toEqual({ peggedUSD: 150_000_000 });
+    expect(fresh.supplyObservedAt).toBe(nowSec - 10);
+    put.run("stablecoins", JSON.stringify({ peggedAssets: [previous.peggedAssets[0], fresh] }), nowSec);
+    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
+    expect(JSON.parse(result.metadata!)).toMatchObject({ deferredChains: { ethereum: ["usdc-circle"] } });
+    expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history WHERE chain_id = 'ethereum'").all()).toEqual([]);
   });
 
   it("rejects daily chain subtotals for an omitted quarantined contributor with preserved null identity", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const payload = completePayload();
-      payload.peggedAssets[1] = makeSnapshotAsset({
-        id: "usdc-circle", circulating: { peggedUSD: 100_000_000 }, supplyObservedAt: nowSec - 900,
-        supplyRestored: true, chainCirculating: { Sonic: { current: null }, Ethereum: { current: 20_000_000 } },
-        chains: ["Sonic", "Ethereum"],
-      });
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", JSON.stringify(payload), nowSec);
-      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
-      expect(JSON.parse(result.metadata!)).toMatchObject({
-        restoredOnlyIds: ["usdc-circle"], deferredChains: { sonic: ["usdc-circle"], ethereum: ["usdc-circle"] },
-      });
-      expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history WHERE chain_id IN ('sonic', 'ethereum')").all()).toEqual([]);
-    } finally {
-      sqlite.close();
-    }
+    const { db, sqlite } = openSqliteFixture();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const payload = completePayload();
+    payload.peggedAssets[1] = makeSnapshotAsset({
+      id: "usdc-circle", circulating: { peggedUSD: 100_000_000 }, supplyObservedAt: nowSec - 900,
+      supplyRestored: true, chainCirculating: { Sonic: { current: null }, Ethereum: { current: 20_000_000 } },
+      chains: ["Sonic", "Ethereum"],
+    });
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run("stablecoins", JSON.stringify(payload), nowSec);
+    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
+    expect(JSON.parse(result.metadata!)).toMatchObject({
+      restoredOnlyIds: ["usdc-circle"], deferredChains: { sonic: ["usdc-circle"], ethereum: ["usdc-circle"] },
+    });
+    expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history WHERE chain_id IN ('sonic', 'ethereum')").all()).toEqual([]);
   });
   it.each([false, true])(
     "publishes unaffected chains for a restored small-asset cohort and recovers same-day (prior row: %s)",
     async (hasPriorRow) => {
-      const { sqlite, db } = createLatestSchemaSqlite();
-      try {
-        const nowSec = Math.floor(Date.now() / 1000);
-        const snapshotDate = Date.UTC(2026, 2, 16) / 1000;
-        const payload = completePayload();
-        const healthyChains = [
-          "ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche",
-          "bsc", "gnosis", "tron", "aptos", "sui", "solana", "near", "algorand",
-        ];
-        payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
-          healthyChains.map((chainId) => [chainId, { chainId, current: 1_000_000_000 }]),
-        );
-        payload.peggedAssets[1]!.chainCirculating = { Ethereum: { current: 20_000_000_000 } };
-        // Production-shaped attribution: HBD/MXNE have no chain partition;
-        // PGOLD's restored partition spans these four known chains.
-        const smallAssets = [
-          makeSnapshotAsset({ id: "hbd-hive", circulating: { peggedUSD: 30_000_000 }, chainCirculating: {} }),
-          makeSnapshotAsset({ id: "mxne-real-mxn", circulating: { peggedUSD: 1_000_000 }, chainCirculating: {} }),
-          makeSnapshotAsset({
-            id: "pgold-pleasing",
-            circulating: { peggedUSD: 84_000_000 },
-            chainCirculating: {
-              Arbitrum: { current: 79_000_000 },
-              Ethereum: { current: 500_000 },
-              ApeChain: { current: 200 },
-              "Pharos Network": { chainId: "pharos", current: 4_000_000 },
-            },
-          }),
-        ];
-        for (const asset of smallAssets) {
-          Object.assign(asset, { supplyRestored: true, supplyObservedAt: nowSec - 144_443 });
-        }
-        payload.peggedAssets.push(...smallAssets);
-        const requiredActiveIds = payload.peggedAssets.map((asset) => String(asset.id));
-        const putCache = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec);
-        if (hasPriorRow) {
-          sqlite.prepare(
-            "INSERT INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count) VALUES (?, ?, ?, ?)",
-          ).run("ethereum", snapshotDate, 21_000_400_000, 3);
-        }
-        const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
-        expect(result.status).toBe("ok");
-        expect(result.itemCount).toBe(12);
-        expect(JSON.parse(result.metadata!)).toMatchObject({
-          reason: "chain_observations_partially_deferred",
-          quality: { coverage: "partial" },
-          restoredOnlyIds: ["hbd-hive", "mxne-real-mxn", "pgold-pleasing"],
-          deferredChains: {
-            apechain: ["pgold-pleasing"], arbitrum: ["pgold-pleasing"],
-            ethereum: ["pgold-pleasing"], pharos: ["pgold-pleasing"],
+      const { sqlite, db } = openSqliteFixture();
+      const nowSec = Math.floor(Date.now() / 1000);
+      const snapshotDate = Date.UTC(2026, 2, 16) / 1000;
+      const payload = completePayload();
+      const healthyChains = [
+        "ethereum", "arbitrum", "base", "optimism", "polygon", "avalanche",
+        "bsc", "gnosis", "tron", "aptos", "sui", "solana", "near", "algorand",
+      ];
+      payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
+        healthyChains.map((chainId) => [chainId, { chainId, current: 1_000_000_000 }]),
+      );
+      payload.peggedAssets[1]!.chainCirculating = { Ethereum: { current: 20_000_000_000 } };
+      // Production-shaped attribution: HBD/MXNE have no chain partition;
+      // PGOLD's restored partition spans these four known chains.
+      const smallAssets = [
+        makeSnapshotAsset({ id: "hbd-hive", circulating: { peggedUSD: 30_000_000 }, chainCirculating: {} }),
+        makeSnapshotAsset({ id: "mxne-real-mxn", circulating: { peggedUSD: 1_000_000 }, chainCirculating: {} }),
+        makeSnapshotAsset({
+          id: "pgold-pleasing",
+          circulating: { peggedUSD: 84_000_000 },
+          chainCirculating: {
+            Arbitrum: { current: 79_000_000 },
+            Ethereum: { current: 500_000 },
+            ApeChain: { current: 200 },
+            "Pharos Network": { chainId: "pharos", current: 4_000_000 },
           },
-        });
-        const rows = () => sqlite.prepare(
-          "SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history ORDER BY chain_id",
-        ).all();
-        expect(rows()).toEqual([
-          ...healthyChains.filter((chainId) => !["ethereum", "arbitrum"].includes(chainId)).map((chain_id) => ({
-            chain_id, total_usd: 1_000_000_000, stablecoin_count: 1,
-          })),
-          ...(hasPriorRow ? [{ chain_id: "ethereum", total_usd: 21_000_400_000, stablecoin_count: 3 }] : []),
-        ].sort((a, b) => a.chain_id.localeCompare(b.chain_id)));
-        const marker = () => JSON.parse(String(sqlite.prepare(
-          "SELECT value FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
-        ).get()!.value));
-        expect(marker().chainObservationAdmissionVersion).toBeUndefined();
-        // Later slots must not move already-admitted chains to later observations.
-        payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
-          healthyChains.map((chainId) => [chainId, { chainId, current: chainId === "base" ? 2_000_000_000 : 1_000_000_000 }]),
-        );
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec + 30);
-        const retry = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 30, requiredActiveIds });
-        expect(retry.status).toBe("ok");
-        expect(retry.itemCount).toBe(0);
-        expect(rows().find((row) => row.chain_id === "base")!.total_usd).toBe(1_000_000_000);
-
-        for (const asset of smallAssets) {
-          Object.assign(asset, { supplyRestored: false, supplyObservedAt: nowSec + 60 });
-        }
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-        const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
-        expect(recovered.status).toBe("ok");
-        expect(recovered.itemCount).toBe(4);
-        expect(rows().find((row) => row.chain_id === "base")!.total_usd).toBe(1_000_000_000);
-        expect(rows().filter((row) => ["ethereum", "arbitrum", "apechain", "pharos"].includes(String(row.chain_id)))).toEqual([
-          { chain_id: "apechain", total_usd: 200, stablecoin_count: 1 },
-          { chain_id: "arbitrum", total_usd: 1_079_000_000, stablecoin_count: 2 },
-          { chain_id: "ethereum", total_usd: 21_000_500_000, stablecoin_count: 3 },
-          { chain_id: "pharos", total_usd: 4_000_000, stablecoin_count: 1 },
-        ]);
-        expect(marker().chainObservationAdmissionVersion).toBe(1);
-        expect(JSON.parse((await snapshotChainSupply(
-          db, undefined, { nowSec: nowSec + 60, requiredActiveIds },
-        )).metadata!).reason).toBe("already_written_today");
-        const sealedRows = rows();
-        const sealedMarker = sqlite.prepare(
-          "SELECT value, updated_at FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
-        ).get();
-        Object.assign(smallAssets[2]!, { supplyRestored: true });
-        payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
-          healthyChains.map((chainId) => [chainId, { chainId, current: 3_000_000_000 }]),
-        );
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec + 120);
-        const laterPartial = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 120, requiredActiveIds });
-        expect(JSON.parse(laterPartial.metadata!).reason).toBe("already_written_today");
-        expect(laterPartial.itemCount).toBe(0);
-        expect(rows()).toEqual(sealedRows);
-        expect(sqlite.prepare(
-          "SELECT value, updated_at FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
-        ).get()).toEqual(sealedMarker);
-      } finally {
-        sqlite.close();
+        }),
+      ];
+      for (const asset of smallAssets) {
+        Object.assign(asset, { supplyRestored: true, supplyObservedAt: nowSec - 144_443 });
       }
+      payload.peggedAssets.push(...smallAssets);
+      const requiredActiveIds = payload.peggedAssets.map((asset) => String(asset.id));
+      const putCache = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec);
+      if (hasPriorRow) {
+        sqlite.prepare(
+          "INSERT INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count) VALUES (?, ?, ?, ?)",
+        ).run("ethereum", snapshotDate, 21_000_400_000, 3);
+      }
+      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
+      expect(result.status).toBe("ok");
+      expect(result.itemCount).toBe(12);
+      expect(JSON.parse(result.metadata!)).toMatchObject({
+        reason: "chain_observations_partially_deferred",
+        quality: { coverage: "partial" },
+        restoredOnlyIds: ["hbd-hive", "mxne-real-mxn", "pgold-pleasing"],
+        deferredChains: {
+          apechain: ["pgold-pleasing"], arbitrum: ["pgold-pleasing"],
+          ethereum: ["pgold-pleasing"], pharos: ["pgold-pleasing"],
+        },
+      });
+      const rows = () => sqlite.prepare(
+        "SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history ORDER BY chain_id",
+      ).all();
+      expect(rows()).toEqual([
+        ...healthyChains.filter((chainId) => !["ethereum", "arbitrum"].includes(chainId)).map((chain_id) => ({
+          chain_id, total_usd: 1_000_000_000, stablecoin_count: 1,
+        })),
+        ...(hasPriorRow ? [{ chain_id: "ethereum", total_usd: 21_000_400_000, stablecoin_count: 3 }] : []),
+      ].sort((a, b) => a.chain_id.localeCompare(b.chain_id)));
+      const marker = () => JSON.parse(String(sqlite.prepare(
+        "SELECT value FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
+      ).get()!.value));
+      expect(marker().chainObservationAdmissionVersion).toBeUndefined();
+      // Later slots must not move already-admitted chains to later observations.
+      payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
+        healthyChains.map((chainId) => [chainId, { chainId, current: chainId === "base" ? 2_000_000_000 : 1_000_000_000 }]),
+      );
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec + 30);
+      const retry = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 30, requiredActiveIds });
+      expect(retry.status).toBe("ok");
+      expect(retry.itemCount).toBe(0);
+      expect(rows().find((row) => row.chain_id === "base")!.total_usd).toBe(1_000_000_000);
+
+      for (const asset of smallAssets) {
+        Object.assign(asset, { supplyRestored: false, supplyObservedAt: nowSec + 60 });
+      }
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec + 60);
+      const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
+      expect(recovered.status).toBe("ok");
+      expect(recovered.itemCount).toBe(4);
+      expect(rows().find((row) => row.chain_id === "base")!.total_usd).toBe(1_000_000_000);
+      expect(rows().filter((row) => ["ethereum", "arbitrum", "apechain", "pharos"].includes(String(row.chain_id)))).toEqual([
+        { chain_id: "apechain", total_usd: 200, stablecoin_count: 1 },
+        { chain_id: "arbitrum", total_usd: 1_079_000_000, stablecoin_count: 2 },
+        { chain_id: "ethereum", total_usd: 21_000_500_000, stablecoin_count: 3 },
+        { chain_id: "pharos", total_usd: 4_000_000, stablecoin_count: 1 },
+      ]);
+      expect(marker().chainObservationAdmissionVersion).toBe(1);
+      expect(JSON.parse((await snapshotChainSupply(
+        db, undefined, { nowSec: nowSec + 60, requiredActiveIds },
+      )).metadata!).reason).toBe("already_written_today");
+      const sealedRows = rows();
+      const sealedMarker = sqlite.prepare(
+        "SELECT value, updated_at FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
+      ).get();
+      Object.assign(smallAssets[2]!, { supplyRestored: true });
+      payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
+        healthyChains.map((chainId) => [chainId, { chainId, current: 3_000_000_000 }]),
+      );
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec + 120);
+      const laterPartial = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 120, requiredActiveIds });
+      expect(JSON.parse(laterPartial.metadata!).reason).toBe("already_written_today");
+      expect(laterPartial.itemCount).toBe(0);
+      expect(rows()).toEqual(sealedRows);
+      expect(sqlite.prepare(
+        "SELECT value, updated_at FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
+      ).get()).toEqual(sealedMarker);
     },
   );
 
   it.each(["restored", "stale", "stale-partition", "stale-total-with-fresh-partition", "missing"] as const)(
     "preserves all affected rows on %s chain input and replaces a legacy marker on recovery",
     async (unavailable) => {
-      const { sqlite, db } = createLatestSchemaSqlite();
-      try {
-        const nowSec = Math.floor(Date.now() / 1000);
-        const snapshotDate = Date.UTC(2026, 2, 16) / 1000;
-        const payload = completePayload();
-        payload.peggedAssets[1]!.chainCirculating = { Ethereum: { current: 50 } };
-        Object.assign(payload.peggedAssets[0]!, {
-          supplyRestored: unavailable === "restored",
-          supplyObservedAt: unavailable === "missing" || unavailable === "stale-partition" ? nowSec : nowSec - 6 * 86400,
-          ...(unavailable === "stale-partition" ? {
-            chainPartition: { basis: "onchain-share", admission: "carried", observedAt: nowSec - 1801, onchainUsd: 100, ratio: 1 },
-          } : {}),
-          ...(unavailable === "stale-total-with-fresh-partition" ? {
-            supplyObservedAt: nowSec - 2000,
-            chainPartition: { basis: "onchain-share", admission: "entered", observedAt: nowSec - 1250, onchainUsd: 98, ratio: 0.98 },
-          } : {}),
-          ...(unavailable === "missing" ? { chainCirculating: { Ethereum: { current: null } } } : {}),
-        });
-        const marker = buildChainSupplySnapshotCompletionMarker({ snapshotDate });
-        const putCache = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec);
-        putCache.run("snapshot-chain-supply:last-write", marker, nowSec - 900);
-        sqlite.prepare(
-          "INSERT INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count) VALUES (?, ?, ?, ?)",
-        ).run("ethereum", snapshotDate, 99, 2);
+      const { sqlite, db } = openSqliteFixture();
+      const nowSec = Math.floor(Date.now() / 1000);
+      const snapshotDate = Date.UTC(2026, 2, 16) / 1000;
+      const payload = completePayload();
+      payload.peggedAssets[1]!.chainCirculating = { Ethereum: { current: 50 } };
+      Object.assign(payload.peggedAssets[0]!, {
+        supplyRestored: unavailable === "restored",
+        supplyObservedAt: unavailable === "missing" || unavailable === "stale-partition" ? nowSec : nowSec - 6 * 86400,
+        ...(unavailable === "stale-partition" ? {
+          chainPartition: { basis: "onchain-share", admission: "carried", observedAt: nowSec - 1801, onchainUsd: 100, ratio: 1 },
+        } : {}),
+        ...(unavailable === "stale-total-with-fresh-partition" ? {
+          supplyObservedAt: nowSec - 2000,
+          chainPartition: { basis: "onchain-share", admission: "entered", observedAt: nowSec - 1250, onchainUsd: 98, ratio: 0.98 },
+        } : {}),
+        ...(unavailable === "missing" ? { chainCirculating: { Ethereum: { current: null } } } : {}),
+      });
+      const marker = buildChainSupplySnapshotCompletionMarker({ snapshotDate });
+      const putCache = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec);
+      putCache.run("snapshot-chain-supply:last-write", marker, nowSec - 900);
+      sqlite.prepare(
+        "INSERT INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count) VALUES (?, ?, ?, ?)",
+      ).run("ethereum", snapshotDate, 99, 2);
 
-        const blocked = await snapshotChainSupply(db, undefined, { nowSec });
-        expect(blocked.status).toBe("degraded");
-        expect(JSON.parse(blocked.metadata ?? "{}")).toMatchObject({
-          reason: "chain_observations_unavailable",
-          deferredChainIds: expect.arrayContaining(["ethereum"]),
-          [unavailable === "restored" ? "restoredOnlyIds" : unavailable === "missing" ? "missingSupplyIds" : "staleSupplyIds"]:
-            ["usdt-tether"],
-        });
-        expect(sqlite.prepare("SELECT total_usd FROM chain_supply_history").all()).toEqual([{ total_usd: 99 }]);
-        expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(
-          "snapshot-chain-supply:last-write",
-        )).toEqual({ value: marker, updated_at: nowSec - 900 });
+      const blocked = await snapshotChainSupply(db, undefined, { nowSec });
+      expect(blocked.status).toBe("degraded");
+      expect(JSON.parse(blocked.metadata ?? "{}")).toMatchObject({
+        reason: "chain_observations_unavailable",
+        deferredChainIds: expect.arrayContaining(["ethereum"]),
+        [unavailable === "restored" ? "restoredOnlyIds" : unavailable === "missing" ? "missingSupplyIds" : "staleSupplyIds"]:
+          ["usdt-tether"],
+      });
+      expect(sqlite.prepare("SELECT total_usd FROM chain_supply_history").all()).toEqual([{ total_usd: 99 }]);
+      expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(
+        "snapshot-chain-supply:last-write",
+      )).toEqual({ value: marker, updated_at: nowSec - 900 });
 
-        Object.assign(payload.peggedAssets[0]!, {
-          supplyRestored: false,
-          supplyObservedAt: nowSec + 60,
-          chainPartition: undefined,
-          chainCirculating: { Ethereum: { current: 70 } },
-        });
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-        const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60 });
-        expect(recovered.itemCount).toBe(1);
-        expect(sqlite.prepare("SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history").all()).toEqual([
-          { chain_id: "ethereum", total_usd: 120, stablecoin_count: 2 },
-        ]);
-        const saved = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(
-          "snapshot-chain-supply:last-write",
-        )!;
-        expect(saved.updated_at).toBe(nowSec + 60);
-        expect(JSON.parse(String(saved.value))).toMatchObject({
-          snapshotDate, accountedActiveCount: 2, ownedRowIds: ["ethereum"], chainObservationAdmissionVersion: 1,
-        });
-        payload.peggedAssets[0]!.chainCirculating = { Ethereum: { current: 900 } };
-        putCache.run("stablecoins", JSON.stringify(payload), nowSec + 120);
-        const unchanged = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 120 });
-        expect(JSON.parse(unchanged.metadata ?? "{}").reason).toBe("already_written_today");
-        expect(sqlite.prepare("SELECT total_usd FROM chain_supply_history").all()).toEqual([{ total_usd: 120 }]);
-      } finally {
-        sqlite.close();
-      }
+      Object.assign(payload.peggedAssets[0]!, {
+        supplyRestored: false,
+        supplyObservedAt: nowSec + 60,
+        chainPartition: undefined,
+        chainCirculating: { Ethereum: { current: 70 } },
+      });
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec + 60);
+      const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60 });
+      expect(recovered.itemCount).toBe(1);
+      expect(sqlite.prepare("SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history").all()).toEqual([
+        { chain_id: "ethereum", total_usd: 120, stablecoin_count: 2 },
+      ]);
+      const saved = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?").get(
+        "snapshot-chain-supply:last-write",
+      )!;
+      expect(saved.updated_at).toBe(nowSec + 60);
+      expect(JSON.parse(String(saved.value))).toMatchObject({
+        snapshotDate, accountedActiveCount: 2, ownedRowIds: ["ethereum"], chainObservationAdmissionVersion: 1,
+      });
+      payload.peggedAssets[0]!.chainCirculating = { Ethereum: { current: 900 } };
+      putCache.run("stablecoins", JSON.stringify(payload), nowSec + 120);
+      const unchanged = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 120 });
+      expect(JSON.parse(unchanged.metadata ?? "{}").reason).toBe("already_written_today");
+      expect(sqlite.prepare("SELECT total_usd FROM chain_supply_history").all()).toEqual([{ total_usd: 120 }]);
     },
   );
 
   it("defers chain supply for a reviewed clocked plan without a supply observation clock", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const asset = makeSnapshotAsset({
-        id: "eurc-circle", symbol: "EURC", name: "EURC", pegType: "peggedEUR",
-        circulating: { peggedEUR: 100 }, supplySource: "onchain-total-supply",
-        chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
-      });
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-        .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
-      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["eurc-circle"] });
-      expect(result.status).toBe("degraded");
-      expect(JSON.parse(result.metadata!)).toMatchObject({
-        reason: "chain_observations_unavailable", staleSupplyIds: ["eurc-circle"], deferredChains: { ethereum: ["eurc-circle"] },
-      });
-      expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history").all()).toEqual([]);
-    } finally {
-      sqlite.close();
-    }
+    const { db, sqlite } = openSqliteFixture();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const asset = makeSnapshotAsset({
+      id: "eurc-circle", symbol: "EURC", name: "EURC", pegType: "peggedEUR",
+      circulating: { peggedEUR: 100 }, supplySource: "onchain-total-supply",
+      chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
+    });
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
+    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["eurc-circle"] });
+    expect(result.status).toBe("degraded");
+    expect(JSON.parse(result.metadata!)).toMatchObject({
+      reason: "chain_observations_unavailable", staleSupplyIds: ["eurc-circle"], deferredChains: { ethereum: ["eurc-circle"] },
+    });
+    expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history").all()).toEqual([]);
   });
 
   it("keeps an undated pre-cutover Kinesis legacy packet eligible when cache is fresh", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const asset = makeSnapshotAsset({
-        id: "kau-kinesis", symbol: "KAU", name: "Kinesis Gold", pegType: "peggedGOLD",
-        circulating: { peggedGOLD: 100 }, supplySource: "coingecko-fallback",
-        chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
-      });
-      sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
-        .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
-      const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["kau-kinesis"] });
-      expect(result.status).toBe("ok");
-      expect(JSON.parse(result.metadata!)).toMatchObject({ staleSupplyIds: [], deferredChainIds: [] });
-      expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all()).toEqual([
-        { chain_id: "ethereum", total_usd: 100 },
-      ]);
-    } finally {
-      sqlite.close();
-    }
+    const { db, sqlite } = openSqliteFixture();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const asset = makeSnapshotAsset({
+      id: "kau-kinesis", symbol: "KAU", name: "Kinesis Gold", pegType: "peggedGOLD",
+      circulating: { peggedGOLD: 100 }, supplySource: "coingecko-fallback",
+      chainCirculating: { Ethereum: { current: 100 } }, chains: ["Ethereum"],
+    });
+    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)")
+      .run("stablecoins", JSON.stringify({ peggedAssets: [asset] }), nowSec);
+    const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: ["kau-kinesis"] });
+    expect(result.status).toBe("ok");
+    expect(JSON.parse(result.metadata!)).toMatchObject({ staleSupplyIds: [], deferredChainIds: [] });
+    expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all()).toEqual([
+      { chain_id: "ethereum", total_usd: 100 },
+    ]);
   });
 
   it("returns degraded when cache is missing", async () => {
@@ -511,100 +479,92 @@ describe("snapshotChainSupply", () => {
     // The inherited upstream band is a finding, never this job's own failure.
     const status = "ok";
     const gapReason = band === "elevated" ? { reason: "upstream_publication_gap_elevated" } : {};
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const payload = completePayload();
-      const fillerIds = Array.from({ length: 393 }, (_, index) => `filler-${index}`);
-      const requiredActiveIds = [...DEFAULT_REQUIRED_IDS, ...fillerIds, "missing-coin"];
-      payload.peggedAssets.push(...fillerIds.slice(0, fillerIds.length - missingCount + 1)
-        .map((id) => makeSnapshotAsset({ id, chainCirculating: {} })));
-      const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-      put.run("stablecoins", JSON.stringify(payload), nowSec);
-      const options = { nowSec, requiredActiveIds };
-      const first = await snapshotChainSupply(db, undefined, options);
-      expect(first.status).toBe(status);
-      expect(first.itemCount).toBe(1);
-      expect(JSON.parse(first.metadata!)).toMatchObject({
-        publicationGap: { band, missingActiveCount: missingCount },
-        deferredChains: { ethereum: ["missing-coin"], bsc: ["missing-coin"] },
-        reason: "chain_observations_partially_deferred",
-        quality: { coverage: "partial", ...gapReason },
-      });
-      expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all())
-        .toEqual([{ chain_id: "citrea", total_usd: 10 }]);
-      const saved = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
-        .get("snapshot-chain-supply:last-write")!;
-      expect(JSON.parse(String(saved.value))).toMatchObject({
-        expectedActiveCount: 396, accountedActiveCount: 396 - missingCount,
-        ownedRowIds: ["citrea"], chainObservationProgressVersion: 1,
-        missingActiveIds: expect.arrayContaining(["missing-coin"]),
-      });
-      expect(JSON.parse(String(saved.value)).chainObservationAdmissionVersion).toBeUndefined();
-      payload.peggedAssets[0]!.chainCirculating = {
-        Ethereum: { current: 70 }, BSC: { current: 40 }, "Citrea Mainnet": { current: 20 },
-      };
-      put.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-      const retry = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 60 });
-      expect(retry.status).toBe(status);
-      expect(retry.itemCount).toBe(0);
-      expect(JSON.parse(retry.metadata!)).toMatchObject({
-        reason: "already_written_today", quality: { coverage: "partial", ...gapReason },
-      });
-      expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
-        .get("snapshot-chain-supply:last-write")).toEqual(saved);
-      payload.peggedAssets.push(makeSnapshotAsset({
-        id: "missing-coin", chainCirculating: { Ethereum: { current: 50 }, BSC: { current: 5 } },
-      }));
-      put.run("stablecoins", JSON.stringify(payload), nowSec + 120);
-      const recovered = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 120 });
-      expect(recovered.itemCount).toBe(2);
-      expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history ORDER BY chain_id").all()).toEqual([
-        { chain_id: "bsc", total_usd: 45 },
-        { chain_id: "citrea", total_usd: 10 },
-        { chain_id: "ethereum", total_usd: 120 },
-      ]);
-      expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = ?")
-        .get("snapshot-chain-supply:last-write")).toEqual({ updated_at: nowSec + 120 });
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite, db } = openSqliteFixture();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const payload = completePayload();
+    const fillerIds = Array.from({ length: 393 }, (_, index) => `filler-${index}`);
+    const requiredActiveIds = [...DEFAULT_REQUIRED_IDS, ...fillerIds, "missing-coin"];
+    payload.peggedAssets.push(...fillerIds.slice(0, fillerIds.length - missingCount + 1)
+      .map((id) => makeSnapshotAsset({ id, chainCirculating: {} })));
+    const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    put.run("stablecoins", JSON.stringify(payload), nowSec);
+    const options = { nowSec, requiredActiveIds };
+    const first = await snapshotChainSupply(db, undefined, options);
+    expect(first.status).toBe(status);
+    expect(first.itemCount).toBe(1);
+    expect(JSON.parse(first.metadata!)).toMatchObject({
+      publicationGap: { band, missingActiveCount: missingCount },
+      deferredChains: { ethereum: ["missing-coin"], bsc: ["missing-coin"] },
+      reason: "chain_observations_partially_deferred",
+      quality: { coverage: "partial", ...gapReason },
+    });
+    expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all())
+      .toEqual([{ chain_id: "citrea", total_usd: 10 }]);
+    const saved = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
+      .get("snapshot-chain-supply:last-write")!;
+    expect(JSON.parse(String(saved.value))).toMatchObject({
+      expectedActiveCount: 396, accountedActiveCount: 396 - missingCount,
+      ownedRowIds: ["citrea"], chainObservationProgressVersion: 1,
+      missingActiveIds: expect.arrayContaining(["missing-coin"]),
+    });
+    expect(JSON.parse(String(saved.value)).chainObservationAdmissionVersion).toBeUndefined();
+    payload.peggedAssets[0]!.chainCirculating = {
+      Ethereum: { current: 70 }, BSC: { current: 40 }, "Citrea Mainnet": { current: 20 },
+    };
+    put.run("stablecoins", JSON.stringify(payload), nowSec + 60);
+    const retry = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 60 });
+    expect(retry.status).toBe(status);
+    expect(retry.itemCount).toBe(0);
+    expect(JSON.parse(retry.metadata!)).toMatchObject({
+      reason: "already_written_today", quality: { coverage: "partial", ...gapReason },
+    });
+    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
+      .get("snapshot-chain-supply:last-write")).toEqual(saved);
+    payload.peggedAssets.push(makeSnapshotAsset({
+      id: "missing-coin", chainCirculating: { Ethereum: { current: 50 }, BSC: { current: 5 } },
+    }));
+    put.run("stablecoins", JSON.stringify(payload), nowSec + 120);
+    const recovered = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 120 });
+    expect(recovered.itemCount).toBe(2);
+    expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history ORDER BY chain_id").all()).toEqual([
+      { chain_id: "bsc", total_usd: 45 },
+      { chain_id: "citrea", total_usd: 10 },
+      { chain_id: "ethereum", total_usd: 120 },
+    ]);
+    expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = ?")
+      .get("snapshot-chain-supply:last-write")).toEqual({ updated_at: nowSec + 120 });
   });
 
   it("names an absent unmapped HBD without inventing a tracked-chain contribution", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const nowSec = Math.floor(Date.now() / 1000);
-      const payload = completePayload();
-      const fillerIds = Array.from({ length: 393 }, (_, index) => `filler-${index}`);
-      payload.peggedAssets.push(...fillerIds.map((id) => makeSnapshotAsset({ id, chainCirculating: {} })));
-      const requiredActiveIds = [...DEFAULT_REQUIRED_IDS, ...fillerIds, "hbd-hive"];
-      const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-      put.run("stablecoins", JSON.stringify(payload), nowSec);
-      const first = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
-      expect(first.status).toBe("ok");
-      expect(first.itemCount).toBe(3);
-      expect(JSON.parse(first.metadata!)).toMatchObject({
-        absentUnmappedIds: ["hbd-hive"], deferredChainIds: [],
-        publicationGap: { band: "routine", missingActiveIds: ["hbd-hive"] },
-      });
-      const marker = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
-        .get("snapshot-chain-supply:last-write")!;
-      const retry = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
-      expect(retry.itemCount).toBe(0);
-      expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
-        .get("snapshot-chain-supply:last-write")).toEqual(marker);
-      payload.peggedAssets.push(makeSnapshotAsset({ id: "hbd-hive", chainCirculating: {} }));
-      put.run("stablecoins", JSON.stringify(payload), nowSec + 60);
-      const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
-      expect(recovered.itemCount).toBe(0);
-      expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = ?")
-        .get("snapshot-chain-supply:last-write")!.value))).toMatchObject({
-        accountedActiveCount: 396, missingActiveIds: [], chainObservationAdmissionVersion: 1,
-      });
-    } finally {
-      sqlite.close();
-    }
+    const { sqlite, db } = openSqliteFixture();
+    const nowSec = Math.floor(Date.now() / 1000);
+    const payload = completePayload();
+    const fillerIds = Array.from({ length: 393 }, (_, index) => `filler-${index}`);
+    payload.peggedAssets.push(...fillerIds.map((id) => makeSnapshotAsset({ id, chainCirculating: {} })));
+    const requiredActiveIds = [...DEFAULT_REQUIRED_IDS, ...fillerIds, "hbd-hive"];
+    const put = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
+    put.run("stablecoins", JSON.stringify(payload), nowSec);
+    const first = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
+    expect(first.status).toBe("ok");
+    expect(first.itemCount).toBe(3);
+    expect(JSON.parse(first.metadata!)).toMatchObject({
+      absentUnmappedIds: ["hbd-hive"], deferredChainIds: [],
+      publicationGap: { band: "routine", missingActiveIds: ["hbd-hive"] },
+    });
+    const marker = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
+      .get("snapshot-chain-supply:last-write")!;
+    const retry = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds });
+    expect(retry.itemCount).toBe(0);
+    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
+      .get("snapshot-chain-supply:last-write")).toEqual(marker);
+    payload.peggedAssets.push(makeSnapshotAsset({ id: "hbd-hive", chainCirculating: {} }));
+    put.run("stablecoins", JSON.stringify(payload), nowSec + 60);
+    const recovered = await snapshotChainSupply(db, undefined, { nowSec: nowSec + 60, requiredActiveIds });
+    expect(recovered.itemCount).toBe(0);
+    expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = ?")
+      .get("snapshot-chain-supply:last-write")!.value))).toMatchObject({
+      accountedActiveCount: 396, missingActiveIds: [], chainObservationAdmissionVersion: 1,
+    });
   });
 
   it("invalidates a same-count active-ID replacement", async () => {
@@ -638,24 +598,9 @@ describe("snapshotChainSupply", () => {
       pegType: "peggedEUR",
       circulating: { peggedUSD: 25 },
       chainCirculating: {
-        Ethereum: {
-          current: 25,
-          circulatingPrevDay: 25,
-          circulatingPrevWeek: 25,
-          circulatingPrevMonth: 25,
-        },
-        BSC: {
-          current: 0,
-          circulatingPrevDay: 0,
-          circulatingPrevWeek: 0,
-          circulatingPrevMonth: 0,
-        },
-        "Citrea Mainnet": {
-          current: 0,
-          circulatingPrevDay: 0,
-          circulatingPrevWeek: 0,
-          circulatingPrevMonth: 0,
-        },
+        Ethereum: makeChainLeg(25, 25, 25, 25),
+        BSC: makeChainLeg(0, 0, 0, 0),
+        "Citrea Mainnet": makeChainLeg(0, 0, 0, 0),
       },
       chains: ["ethereum"],
     }));

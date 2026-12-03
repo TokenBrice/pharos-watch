@@ -14,6 +14,10 @@ import { makeSupplyFullRedemption } from "./redemption-backstops-store.test-supp
 import { buildRedemptionBackstopEntry } from "../redemption-backstop/sources";
 import { liveSnapshot } from "./redemption-backstop-sources.test-support";
 
+function trackedOutput(trackedAssetIds: string[]) {
+  return { kind: "tracked-stablecoin" as const, trackedAssetIds };
+}
+
 const config: RedemptionBackstopConfig = {
   routeFamily: "offchain-issuer",
   accessModel: "issuer-api",
@@ -195,10 +199,7 @@ describe("issuer payout identity", () => {
     expect(build({
       stablecoinId: "hlusd-hela",
       config: getRedemptionBackstopConfig("hlusd-hela")!,
-    })?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle", "usdt-tether"],
-    });
+    })?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
   });
 
   it("does not infer an issuer payout from its variant parent", () => {
@@ -550,9 +551,7 @@ describe("redemption same-notional route observations", () => {
         basketWeights: [{ assetId: "usdc-circle", weight: 0.5 }, { assetId: "dai-makerdao", weight: 0.5 }],
       },
     });
-    expect(observation?.output).toEqual({
-      kind: "tracked-stablecoin", trackedAssetIds: ["usdc-circle", "usdt-tether"],
-    });
+    expect(observation?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
     expect(observation).not.toHaveProperty("outputUnitValueUsd");
     expect(observation).not.toHaveProperty("allInCostBps");
   });
@@ -799,19 +798,13 @@ describe("derived supply-model route observations", () => {
       stablecoinId: "buck-bucket-protocol",
       outputAssetType: "stable-basket",
     };
-    expect(deriveSupplyModelExitRouteObservation(buckEntry, now)?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle", "usdt-tether"],
-    });
+    expect(deriveSupplyModelExitRouteObservation(buckEntry, now)?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
 
     const aidEntry: RedemptionBackstopEntry = {
       ...daiEntry,
       stablecoinId: "aid-gaib",
     };
-    expect(deriveSupplyModelExitRouteObservation(aidEntry, now)?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle"],
-    });
+    expect(deriveSupplyModelExitRouteObservation(aidEntry, now)?.output).toEqual(trackedOutput(["usdc-circle"]));
 
     // An asset without configured outputAssets keeps the honest unresolved kind.
     // (usn-noon gained outputAssets in the 2026-07-15 redemption curation batch;
@@ -855,10 +848,7 @@ describe("derived supply-model route observations", () => {
           config: configured!,
           resolvedFeeBps: null,
         })?.output,
-      ).toEqual({
-        kind: "tracked-stablecoin",
-        trackedAssetIds: ["usdc-circle"],
-      });
+      ).toEqual(trackedOutput(["usdc-circle"]));
     },
   );
 
@@ -878,22 +868,10 @@ describe("derived supply-model route observations", () => {
       });
     };
 
-    expect(buildConfigured("ussd-sonic-labs")?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["frxusd-frax"],
-    });
-    expect(buildConfigured("cusd-celo")?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle", "usdt-tether"],
-    });
-    expect(buildConfigured("ceur-celo")?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["cusd-celo"],
-    });
-    expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle", "usdt-tether"],
-    });
+    expect(buildConfigured("ussd-sonic-labs")?.output).toEqual(trackedOutput(["frxusd-frax"]));
+    expect(buildConfigured("cusd-celo")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
+    expect(buildConfigured("ceur-celo")?.output).toEqual(trackedOutput(["cusd-celo"]));
+    expect(buildConfigured("ftusd-flying-tulip")?.output).toEqual(trackedOutput(["usdc-circle", "usdt-tether"]));
     expect(buildConfigured("usd0-usual")?.output).toEqual({
       kind: "collateral",
       assetKeys: ["asset:usyc", "asset:m", "asset:ustbl"],
@@ -957,14 +935,8 @@ describe("derived supply-model route observations", () => {
       kind: "unresolved-asset",
       assetKeys: ["asset:itry"],
     });
-    expect(buildConfigured("aznd-mu-digital")?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["usdc-circle"],
-    });
-    expect(buildConfigured("zys-zephyr-protocol")?.output).toEqual({
-      kind: "tracked-stablecoin",
-      trackedAssetIds: ["zsd-zephyr-protocol"],
-    });
+    expect(buildConfigured("aznd-mu-digital")?.output).toEqual(trackedOutput(["usdc-circle"]));
+    expect(buildConfigured("zys-zephyr-protocol")?.output).toEqual(trackedOutput(["zsd-zephyr-protocol"]));
 
     const hyusd = buildConfigured("hyusd-hylo");
     expect(hyusd).toMatchObject({ output: { kind: "collateral" }, scoreEligible: false });

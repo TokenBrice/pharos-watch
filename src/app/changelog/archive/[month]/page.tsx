@@ -13,6 +13,7 @@ import {
   formatChangelogTagCountLabel,
   formatShortMonthLabel,
   getAdjacentChangelogMonths,
+  isIndexableChangelogMonth,
   summarizeChangelogEntries,
 } from "@/lib/changelog-history";
 import { safeJsonLd } from "@/lib/json-ld";
@@ -41,6 +42,7 @@ export async function generateMetadata({ params }: ArchivePageProps) {
     title: `Changelog: ${archive.label} Release Notes`,
     description: `Complete weekly Pharos release notes for ${archive.label}: stablecoin coverage additions, data pipeline improvements and product changes.`,
     canonical: archive.path,
+    robots: isIndexableChangelogMonth(archive.month) ? undefined : { index: false, follow: true },
   });
 }
 

@@ -79,6 +79,9 @@ const rows = [
   }),
 ];
 
+const viewOfRows = (params: Parameters<typeof buildYieldViewModel>[1]) =>
+  buildYieldViewModel(prepareYieldUniverse(rows, null), params);
+
 describe("TVL filter capacity labels", () => {
   it.each([NaN, Infinity, -Infinity])("keeps invalid capacity %s unavailable", (value) => {
     expect(formatTvlOption(value)).toBe("N/A");
@@ -92,7 +95,7 @@ describe("TVL filter capacity labels", () => {
 
 describe("buildYieldViewModel", () => {
   it("normalizes invalid URL params back to defaults without breaking the view", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), {
+    const model = viewOfRows({
       peg: "DOGE",
       yieldType: "rebasing",
       warnings: "bad",
@@ -141,12 +144,12 @@ describe("buildYieldViewModel", () => {
     [{ risk: "any", benchmark: "EUR" }, ["eurc-circle"]],
     [{ risk: "any", opportunity: "holder-yield" }, ["eurc-circle"]],
   ])("independently filters by %j", (filters, expected) => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), filters);
+    const model = viewOfRows(filters);
     expect(model.visibleRows.map((row) => row.id).sort()).toEqual(expected);
   });
 
   it("composes multiple current-payload filters with AND semantics", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), {
+    const model = viewOfRows({
       risk: "any",
       peg: "non-usd",
       yieldType: "lending-vault",
@@ -228,23 +231,23 @@ describe("buildYieldViewModel", () => {
   });
 
   it("excludes null safety and TVL only when minimum filters are set", () => {
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any" }).visibleRows.map((row) => row.id)).toContain("eurc-circle");
+    expect(viewOfRows({ risk: "any" }).visibleRows.map((row) => row.id)).toContain("eurc-circle");
 
-    const safetyFiltered = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", minSafety: "70" });
+    const safetyFiltered = viewOfRows({ risk: "any", minSafety: "70" });
     expect(safetyFiltered.visibleRows.map((row) => row.id)).toEqual(["usdc-circle"]);
 
-    const tvlFiltered = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", minTvl: "10000000" });
+    const tvlFiltered = viewOfRows({ risk: "any", minTvl: "10000000" });
     expect(tvlFiltered.visibleRows.map((row) => row.id)).toEqual(["usdt-tether"]);
   });
 
   it("filters source confidence by the selected source, not alternate sources", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), { sourceConfidence: "curated" });
+    const model = viewOfRows({ sourceConfidence: "curated" });
 
     expect(model.visibleRows.map((row) => row.id)).toEqual(["usdc-circle"]);
   });
 
   it("derives view-rank labels inside the filtered comparable set", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", peg: "non-usd" });
+    const model = viewOfRows({ risk: "any", peg: "non-usd" });
 
     expect(model.visibleRows).toHaveLength(1);
     expect(model.visibleRows[0]).toMatchObject({
@@ -255,14 +258,14 @@ describe("buildYieldViewModel", () => {
   });
 
   it("filters by URL-backed source depth lens", () => {
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", depth: "thin" }).visibleRows.map((row) => row.id)).toEqual(["usdc-circle"]);
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", depth: "moderate" }).visibleRows.map((row) => row.id)).toEqual(["usdt-tether"]);
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", depth: "hide-thin" }).visibleRows.map((row) => row.id)).toEqual([
+    expect(viewOfRows({ risk: "any", depth: "thin" }).visibleRows.map((row) => row.id)).toEqual(["usdc-circle"]);
+    expect(viewOfRows({ risk: "any", depth: "moderate" }).visibleRows.map((row) => row.id)).toEqual(["usdt-tether"]);
+    expect(viewOfRows({ risk: "any", depth: "hide-thin" }).visibleRows.map((row) => row.id)).toEqual([
       "eurc-circle",
       "usdt-tether",
     ]);
 
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any" }).options.depth.find((option) => option.value === "hide-thin")).toEqual({
+    expect(viewOfRows({ risk: "any" }).options.depth.find((option) => option.value === "hide-thin")).toEqual({
       value: "hide-thin",
       label: "Hide thin venues",
       count: 2,
@@ -270,10 +273,10 @@ describe("buildYieldViewModel", () => {
   });
 
   it("filters rows with changed sources from URL state", () => {
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", sourceChanged: "only" }).visibleRows.map((row) => row.id)).toEqual([
+    expect(viewOfRows({ risk: "any", sourceChanged: "only" }).visibleRows.map((row) => row.id)).toEqual([
       "usdc-circle",
     ]);
-    expect(buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any", sourceChanged: "none" }).visibleRows.map((row) => row.id)).toEqual([
+    expect(viewOfRows({ risk: "any", sourceChanged: "none" }).visibleRows.map((row) => row.id)).toEqual([
       "eurc-circle",
       "usdt-tether",
     ]);
@@ -406,7 +409,7 @@ describe("buildYieldViewModel", () => {
   });
 
   it("defaults to all when watchlistIds is not provided", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any" });
+    const model = viewOfRows({ risk: "any" });
 
     expect(model.filters.watchlist).toBe("all");
     expect(model.visibleRows.map((row) => row.id)).toEqual(["usdc-circle", "eurc-circle", "usdt-tether"]);
@@ -448,14 +451,14 @@ describe("buildYieldViewModel", () => {
   });
 
   it("normalizes invalid watchlist URL params back to default", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), { watchlist: "bogus" });
+    const model = viewOfRows({ watchlist: "bogus" });
 
     expect(model.filters.watchlist).toBe("all");
     expect(model.invalidParamKeys).toContain("watchlist");
   });
 
   it("yields empty visible rows when watchlist=only and no ids are provided", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), { watchlist: "only" });
+    const model = viewOfRows({ watchlist: "only" });
 
     expect(model.visibleRows).toEqual([]);
   });
@@ -463,19 +466,19 @@ describe("buildYieldViewModel", () => {
   it("matches each risk-budget stop's filter overrides to its matching key", () => {
     // Empty URL lands on the opportunistic band, risk=any is the neutral
     // band, and an explicit key stacked on the landing band matches no stop.
-    const landing = buildYieldViewModel(prepareYieldUniverse(rows, null), {});
+    const landing = viewOfRows({});
     expect(landing.riskBudget.matching).toBe("opportunistic");
 
-    const any = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any" });
+    const any = viewOfRows({ risk: "any" });
     expect(any.riskBudget.matching).toBe("all");
 
-    const conservative = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "conservative" });
+    const conservative = viewOfRows({ risk: "conservative" });
     expect(conservative.riskBudget.matching).toBe("conservative");
 
-    const balanced = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "balanced" });
+    const balanced = viewOfRows({ risk: "balanced" });
     expect(balanced.riskBudget.matching).toBe("balanced");
 
-    const stacked = buildYieldViewModel(prepareYieldUniverse(rows, null), { minSafety: "80" });
+    const stacked = viewOfRows({ minSafety: "80" });
     expect(stacked.riskBudget.matching).toBeNull();
 
     const stops = any.riskBudget.stops.map((stop) => stop.key);
@@ -484,7 +487,7 @@ describe("buildYieldViewModel", () => {
   });
 
   it("returns null matchingRiskBudget when filters don't match any stop", () => {
-    const model = buildYieldViewModel(prepareYieldUniverse(rows, null), { minSafety: "65" });
+    const model = viewOfRows({ minSafety: "65" });
     expect(model.riskBudget.matching).toBeNull();
     expect(model.riskBudget.stops.every((stop) => stop.active === false)).toBe(true);
   });
@@ -543,7 +546,7 @@ describe("buildYieldViewModel", () => {
   });
 
   it("stacks explicit risk-budget params on top of the landing band", () => {
-    const stacked = buildYieldViewModel(prepareYieldUniverse(rows, null), { minSafety: "80" });
+    const stacked = viewOfRows({ minSafety: "80" });
 
     // The band fills only the keys the URL leaves unset (warnings=hide), so
     // warning and null-safety rows stay hidden alongside the explicit floor,
@@ -722,20 +725,20 @@ describe("buildYieldViewModel", () => {
   });
 
   it("round-trips explicit risk-band params instead of flagging them", () => {
-    const opportunistic = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "opportunistic" });
+    const opportunistic = viewOfRows({ risk: "opportunistic" });
     expect(opportunistic.invalidParamKeys).not.toContain("risk");
     expect(opportunistic.normalizedParams.risk).toBe("opportunistic");
     expect(opportunistic.filters).toMatchObject({ minSafety: 50, warnings: "hide" });
 
-    const all = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "all" });
+    const all = viewOfRows({ risk: "all" });
     expect(all.invalidParamKeys).not.toContain("risk");
     expect(all.normalizedParams.risk).toBe("any");
     expect(all.filters).toMatchObject({ minSafety: null, warnings: "all" });
 
-    const any = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "any" });
+    const any = viewOfRows({ risk: "any" });
     expect(any.invalidParamKeys).not.toContain("risk");
 
-    const unknown = buildYieldViewModel(prepareYieldUniverse(rows, null), { risk: "yolo" });
+    const unknown = viewOfRows({ risk: "yolo" });
     expect(unknown.invalidParamKeys).toContain("risk");
     expect(unknown.normalizedParams.risk).toBeNull();
   });

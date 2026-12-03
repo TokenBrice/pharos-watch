@@ -71,6 +71,7 @@ type EventMap = {
     id: string;
     navigation_type: "navigate" | "route-change";
     page_path: string;
+    page_location: string;
   };
   // Parameterless: the Turnstile browser check passed in this document or within the stored session.
   site_session_ready: Record<string, never>;
@@ -87,9 +88,10 @@ type EventMap = {
       | "Next.js-render";
     value: number;
     id: string;
-    rating: "good" | "needs-improvement" | "poor";
+    rating: "good" | "needs-improvement" | "poor" | "unknown";
     navigation_type: string;
     page_path: string;
+    page_location: string;
   };
 };
 
@@ -148,6 +150,7 @@ export function trackFreshDataReady(surface: "home-hero" | "detail-summary"): vo
   trackEvent("fresh_data_ready", {
     surface, value: Math.round(value), id: `${performance.timeOrigin}:${navigation.sequence}:${surface}`,
     navigation_type: navigation.sequence === 0 ? "navigate" : "route-change", page_path: path,
+    page_location: window.location.origin + path,
   });
 }
 

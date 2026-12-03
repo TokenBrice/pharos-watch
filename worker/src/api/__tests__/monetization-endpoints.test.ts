@@ -34,6 +34,10 @@ import { resolveRoute } from "../../router";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { makeClockedCurveNavPayload } from "./p4-route-response.test-support";
 
+function toolCall(id: number, params: Record<string, unknown>) {
+  return { jsonrpc: "2.0", id, method: "tools/call", params };
+}
+
 const makeMcpKey = (overrides: Partial<AuthenticatedApiKey> = {}): AuthenticatedApiKey => ({
   id: 1, keyPrefix: "ph_t", name: "k", ownerEmail: null, tier: "standard", plan: "commercial",
   trafficClass: "external", rateLimitPerMinute: 120, monthlyRequestQuota: null, isActive: true, expiresAt: null, ...overrides,
@@ -573,10 +577,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
         new Request("https://api.pharos.watch/api/mcp", {
           method: "POST",
           headers: { "Content-Type": "application/json", "MCP-Protocol-Version": "2025-11-25" },
-          body: JSON.stringify({
-            jsonrpc: "2.0", id: 99, method: "tools/call",
-            params: { name: "get_risk_check", arguments: { ids: ["buidl-blackrock"] } },
-          }),
+          body: JSON.stringify(toolCall(99, { name: "get_risk_check", arguments: { ids: ["buidl-blackrock"] } })),
         }),
         undefined,
         makeMcpKey(),
@@ -908,7 +909,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     }
 
     // Anonymous caller can invoke get_safety_grades (all or filtered by stablecoin) via the shared /api/safety-grades edge cache.
-    const gradesAllRes = await postMcp({ jsonrpc: "2.0", id: 31, method: "tools/call", params: { name: "get_safety_grades", arguments: {} } }, null);
+    const gradesAllRes = await postMcp(toolCall(31, { name: "get_safety_grades", arguments: {} }), null);
     expect(isMcpPlanDeniedResponse(gradesAllRes)).toBe(false);
     const gradesAll = (await gradesAllRes.json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null }> } } };
     expect(gradesAll.result.isError).toBe(false);
@@ -916,33 +917,33 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(gradesAll.result.structuredContent.grades.map((g) => g.id)).toEqual(["dai-makerdao", "usdc-circle", "usdt-tether"]);
     expect(put).toHaveBeenCalledTimes(1);
 
-    const gradesFiltered = (await (await postMcp({ jsonrpc: "2.0", id: 32, method: "tools/call", params: { name: "get_safety_grades", arguments: { stablecoin: "usdc-circle" } } }, null)).json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null; score: number | null }> } } };
+    const gradesFiltered = (await (await postMcp(toolCall(32, { name: "get_safety_grades", arguments: { stablecoin: "usdc-circle" } }), null)).json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null; score: number | null }> } } };
     expect(gradesFiltered.result.isError).toBe(false);
     expect(gradesFiltered.result._meta.safetyScoreStatus).toBe("current");
     expect(gradesFiltered.result.structuredContent.grades).toEqual([expect.objectContaining({ id: "usdc-circle", grade: "A-", score: 88 })]);
     expect(put).toHaveBeenCalledTimes(1);
 
-    const gradesMissing = (await (await postMcp({ jsonrpc: "2.0", id: 33, method: "tools/call", params: { name: "get_safety_grades", arguments: { stablecoin: "unknown-coin" } } }, null)).json()) as { result: { isError: boolean; _meta: { httpStatus: number } } };
+    const gradesMissing = (await (await postMcp(toolCall(33, { name: "get_safety_grades", arguments: { stablecoin: "unknown-coin" } }), null)).json()) as { result: { isError: boolean; _meta: { httpStatus: number } } };
     expect(gradesMissing.result.isError).toBe(true);
     expect(gradesMissing.result._meta.httpStatus).toBe(404);
 
     // Commercial warms edge cache for both paid tools; institutional and trustedAdmin also succeed.
-    const rcRes = await postMcp({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } } }, commercial, { "MCP-Protocol-Version": "2025-11-25" });
+    const rcRes = await postMcp(toolCall(4, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } }), commercial, { "MCP-Protocol-Version": "2025-11-25" });
     expect(isMcpPlanDeniedResponse(rcRes)).toBe(false);
     const rc = (await rcRes.json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { assets: Record<string, unknown> } } };
     expect(rc.result.isError).toBe(false);
     expect(rc.result._meta.safetyScoreStatus).toBe("current");
     expect(rc.result.structuredContent.assets["usdc-circle"]).toBeDefined();
-    const comp = (await (await postMcp({ jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: "get_compliance", arguments: { id: "usdc-circle" } } }, institutional)).json()) as { result: { isError: boolean; structuredContent: { coin: { id: string } } } };
+    const comp = (await (await postMcp(toolCall(5, { name: "get_compliance", arguments: { id: "usdc-circle" } }), institutional)).json()) as { result: { isError: boolean; structuredContent: { coin: { id: string } } } };
     expect(comp.result.isError).toBe(false);
     expect(comp.result.structuredContent.coin.id).toBe("usdc-circle");
-    expect(((await (await postMcp({ jsonrpc: "2.0", id: 50, method: "tools/call", params: { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } } }, null, {}, true)).json()) as { result: { isError: boolean } }).result.isError).toBe(false);
+    expect(((await (await postMcp(toolCall(50, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } }), null, {}, true)).json()) as { result: { isError: boolean } }).result.isError).toBe(false);
     expect(put).toHaveBeenCalledTimes(3);
     expect(cacheStore.size).toBe(3);
 
     // Anonymous callers are rejected on keyed core tools BEFORE edge-cache reads with 401 api_key_required.
     match.mockClear();
-    const anonCoreDeniedRes = await postMcp({ jsonrpc: "2.0", id: 60, method: "tools/call", params: { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } } }, null);
+    const anonCoreDeniedRes = await postMcp(toolCall(60, { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } }), null);
     expect(isMcpPlanDeniedResponse(anonCoreDeniedRes)).toBe(false);
     const anonCoreDenied = (await anonCoreDeniedRes.json()) as { result: { isError: boolean; _meta: { httpStatus: number }; structuredContent: { reason: string; accessUrl: string } } };
     expect(anonCoreDenied.result.isError).toBe(true);
@@ -953,7 +954,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     // Non-entitled keys succeed on open tools, but are rejected on paid tools BEFORE edge-cache reads and marked non-billable.
     for (const key of [freePartner, donor, null] as const) {
       if (key) {
-        const openRes = await postMcp({ jsonrpc: "2.0", id: 6, method: "tools/call", params: { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } } }, key);
+        const openRes = await postMcp(toolCall(6, { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } }), key);
         expect(isMcpPlanDeniedResponse(openRes)).toBe(false);
         const open = (await openRes.json()) as { result: { isError: boolean } };
         expect(open.result.isError).toBe(false);
@@ -964,7 +965,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
         ["get_compliance", { id: "usdc-circle" }, "/api/compliance/usdc-circle"],
         ["get_compliance", { id: "\uD800" }, "/api/compliance"],
       ] as const) {
-        const deniedRes = await postMcp({ jsonrpc: "2.0", id: 7, method: "tools/call", params: { name, arguments: args } }, key);
+        const deniedRes = await postMcp(toolCall(7, { name, arguments: args }), key);
         expect(isMcpPlanDeniedResponse(deniedRes)).toBe(true);
         const denied = (await deniedRes.json()) as { result: { isError: boolean; _meta: { httpStatus: number }; structuredContent: { reason: string; requiredPlans: string[] } } };
         expect(denied.result.isError).toBe(true);
@@ -977,7 +978,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
       expect(match).not.toHaveBeenCalled();
     }
 
-    await expect((await postMcp({ jsonrpc: "2.0", id: 8, method: "tools/call", params: { name: "drop_tables", arguments: {} } })).json()).resolves.toMatchObject({ error: { code: -32602 } });
+    await expect((await postMcp(toolCall(8, { name: "drop_tables", arguments: {} }))).json()).resolves.toMatchObject({ error: { code: -32602 } });
 
     // Unmocked router preserves the WeakSet plan-denied marker on POST /api/mcp.
     const { route: realRoute } = await import("../../router");
@@ -988,7 +989,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
       request: new Request("https://api.pharos.watch/api/mcp", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 9, method: "tools/call", params: { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } } }),
+        body: JSON.stringify(toolCall(9, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } })),
       }),
       trustedAdmin: false,
       apiKey: freePartner,
@@ -1006,7 +1007,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(manifest.description.length).toBeLessThanOrEqual(100);
     expect(manifest.remotes[0]).toMatchObject({ type: "streamable-http", url: "https://api.pharos.watch/api/mcp", headers: [expect.objectContaining({ name: "X-API-Key", isRequired: false, isSecret: true })] });
     expect(card.name).toBe(manifest.name);
-    expect(card.remotes[0]).toMatchObject({ type: "streamable-http", url: "https://api.pharos.watch/api/mcp", headers: { "X-API-Key": expect.objectContaining({ secret: true }) } });
+    // Server Card v1 shape: object repository, KeyValueInput header array.
+    expect(card.repository).toEqual(manifest.repository);
+    expect(card.remotes[0]).toMatchObject({ type: "streamable-http", url: "https://api.pharos.watch/api/mcp", headers: [expect.objectContaining({ name: "X-API-Key", isSecret: true })] });
     expect(readJson("public/.well-known/ai-catalog.json").entries).toContainEqual(expect.objectContaining({ url: "https://pharos.watch/.well-known/mcp/server-card.json", type: "application/mcp-server-card+json" }));
   });
 

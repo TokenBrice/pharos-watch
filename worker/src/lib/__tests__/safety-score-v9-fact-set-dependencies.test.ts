@@ -30,19 +30,29 @@ import {
   v9Status as status,
 } from "../../test-helpers/v9-fixed-input";
 
+function draftFrom(base: ReturnType<typeof exactTwoAssetFixedInput>) {
+  const {
+    schemaVersion: _schemaVersion, dexPayloadFingerprint: _dexPayloadFingerprint,
+    redemptionPayloadFingerprint: _redemptionPayloadFingerprint, registryFingerprint: _registryFingerprint,
+    inputMethodologyVersions: _inputMethodologyVersions, baseInputGenerationId: _baseInputGenerationId,
+    ...draft
+  } = base;
+  return draft;
+}
+
+function fiatCashMetadata() {
+  return new Map<string, V9ExtensionRegistryMeta>(["alpha", "beta"].map((id) => [
+    id, { id, mechanismArchetype: "fiat-cash", launchDate: "1970-01-01" },
+  ]));
+}
+
 describe("Safety Score v9 exact base fact-set adapter — dependencies, roles and quarantine", { timeout: V9_EVALUATION_TEST_TIMEOUT_MS }, () => {
   it.each([28_799, 28_800, 28_801, 32_000])(
     "binds live dependencies to their own fetch clock at age %s without quarantining the graph",
     (alphaAgeSec) => {
       const base = exactTwoAssetFixedInput({ mapAlphaCollateral: true, clockSec: 40_000 });
-      const {
-        schemaVersion: _schemaVersion, dexPayloadFingerprint: _dexPayloadFingerprint,
-        redemptionPayloadFingerprint: _redemptionPayloadFingerprint, registryFingerprint: _registryFingerprint,
-        inputMethodologyVersions: _inputMethodologyVersions, baseInputGenerationId: _baseInputGenerationId,
-        ...draft
-      } = base;
       const fixed = createReportCardsFixedInput({
-        ...draft,
+        ...draftFrom(base),
         liveReserveMap: {
           ...base.liveReserveMap,
           beta: [{ name: "Cash", pct: 100, risk: "very-low", assetClass: "cash",
@@ -54,9 +64,7 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
           beta: { source: "beta-reserve-api", fetchedAt: 39_900 },
         },
       });
-      const metaById = new Map<string, V9ExtensionRegistryMeta>(["alpha", "beta"].map((id) => [
-        id, { id, mechanismArchetype: "fiat-cash", launchDate: "1970-01-01" },
-      ]));
+      const metaById = fiatCashMetadata();
       const profiled = buildSafetyScoreV9BaselineExtension(fixed, { metaById });
       expect(profiled.sources.liveReserves.observedAtSec).toBe(39_900);
       expect(prepareDependency(metaById.get("alpha")!, fixed.liveReserveMap.alpha, new Set(fixed.activeAssetIds), fixed.clockSec, fixed).dependency)
@@ -102,19 +110,11 @@ describe("Safety Score v9 exact base fact-set adapter — dependencies, roles an
 
   it("retains live dependency identity without borrowing a sibling clock when asset provenance is absent", () => {
     const base = exactTwoAssetFixedInput({ mapAlphaCollateral: true });
-    const {
-      schemaVersion: _schemaVersion, dexPayloadFingerprint: _dexPayloadFingerprint,
-      redemptionPayloadFingerprint: _redemptionPayloadFingerprint, registryFingerprint: _registryFingerprint,
-      inputMethodologyVersions: _inputMethodologyVersions, baseInputGenerationId: _baseInputGenerationId,
-      ...draft
-    } = base;
     const fixed = createReportCardsFixedInput({
-      ...draft,
+      ...draftFrom(base),
       liveReserveProvenanceMap: { beta: { source: "beta-reserve-api", fetchedAt: 9_900 } },
     });
-    const metaById = new Map<string, V9ExtensionRegistryMeta>(["alpha", "beta"].map((id) => [
-      id, { id, mechanismArchetype: "fiat-cash", launchDate: "1970-01-01" },
-    ]));
+    const metaById = fiatCashMetadata();
     const profiled = buildSafetyScoreV9BaselineExtension(fixed, { metaById });
     const alpha = compileSafetyScoreV9FactSetFromFixedInput(fixed, profiled)
       .assets.find((asset) => asset.assetId === "alpha")!;

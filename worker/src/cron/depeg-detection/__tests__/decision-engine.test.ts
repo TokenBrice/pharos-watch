@@ -765,26 +765,19 @@ describe("decideDepegAsset", () => {
     expect(d.commands.map((c) => c.type)).toEqual(clock === "current" ? [] : ["begin-recovery"]);
   });
 
-  it("keeps an event open when the diverging pools are the majority against the recovered price", () => {
+  it.each([
+    ["keeps an event open when the diverging pools are the majority against the recovered price", [], 1],
+    ["keeps the diverging set decisive on a tie against corroborating pools", [pool(0.9995, 1e6, "orca", "solana")], 2],
+  ] as const)("%s", (_title, additionalPools, corroboratingGroups) => {
     const d = decide({
       now: T2, meta: usdMeta, ...usdPeg, asset: cgDlAsset(1.0004, T2 - 60),
       existing: makeUsdEvent({ id: 42, direction: "above", peak_deviation_bps: 250, started_at: T2 - 3_600, start_price: 1.025, peak_price: 1.025 }),
-      challengerPools: [pool(1.02, 1e6, "curve", "ethereum", "geckoterminal"), pool(1.021, 1e6, "uniswap-v3"), pool(1.0005, 1e6, "raydium", "solana", "direct_api")],
+      challengerPools: [pool(1.02, 1e6, "curve", "ethereum", "geckoterminal"), pool(1.021, 1e6, "uniswap-v3"),
+        pool(1.0005, 1e6, "raydium", "solana", "direct_api"), ...additionalPools],
     });
     expect(d.seenEventIds).toEqual([42]);
     expect(d.commands).toEqual([]);
-    expect(d.diagnostics).toEqual(keptOpen("USDT", "above", 2, 1));
-  });
-
-  it("keeps the diverging set decisive on a tie against corroborating pools", () => {
-    const d = decide({
-      now: T2, meta: usdMeta, ...usdPeg, asset: cgDlAsset(1.0004, T2 - 60),
-      existing: makeUsdEvent({ id: 42, direction: "above", peak_deviation_bps: 250, started_at: T2 - 3_600, start_price: 1.025, peak_price: 1.025 }),
-      challengerPools: [pool(1.02, 1e6, "curve", "ethereum", "geckoterminal"), pool(1.021, 1e6, "uniswap-v3"), pool(1.0005, 1e6, "raydium", "solana", "direct_api"), pool(0.9995, 1e6, "orca", "solana")],
-    });
-    expect(d.seenEventIds).toEqual([42]);
-    expect(d.commands).toEqual([]);
-    expect(d.diagnostics).toEqual(keptOpen("USDT", "above", 2, 2));
+    expect(d.diagnostics).toEqual(keptOpen("USDT", "above", 2, corroboratingGroups));
   });
 
   it.each([undefined, 1_790_231_400])("keeps soft-source recovery open with publication-only challenger time %s", (obsAt) => {

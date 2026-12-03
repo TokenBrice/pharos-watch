@@ -30,6 +30,9 @@
   "detailProvider": "coingecko",
   "geckoId": "compliant-naira",
   "cmcSlug": "consortium-naira",
+  "identifiers": {
+    "wikidata": "Q136419016"
+  },
   "proofOfReserves": {
     "type": "attestation",
     "url": "https://www.cngn.co/transparency",

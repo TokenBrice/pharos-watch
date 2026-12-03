@@ -13,6 +13,7 @@ export const VIEWPORTS = [
   { width: 2560, height: 1300, dpr: 1.5 },
   { width: 3072, height: 1600, dpr: 1.25 },
   { width: 390, height: 844, dpr: 3 },
+  { width: 412, height: 915, dpr: 3 },
 ];
 export const LONG_DWELL_VIEWPORT = VIEWPORTS[3];
 export const MOBILE_ONLY_ROUTES = ["/depeg/", "/safety-scores/", "/stablecoins/"];
@@ -20,6 +21,7 @@ export const MOBILE_ONLY_ROUTES = ["/depeg/", "/safety-scores/", "/stablecoins/"
 export const BUDGETS = { jsonBytes: 40_000_000, requests: 450, v9WaitMs: 20_000, bannerClearMs: 25_000, cls: 0.5, clsMobile: 0.10 };
 // Failure evidence stays bounded and query-free; success bodies and credentials
 // are never retained.
+const HOME_MOBILE_CLS_TARGET = 0.05;
 export const MAX_DIAGNOSTIC_ERRORS = 20;
 export const MAX_DIAGNOSTIC_BODY_BYTES = 4 * 1024;
 /** Query-independent V9 route identity: full, table and detail are distinct routes. */
@@ -209,11 +211,41 @@ export function sessionCls(entries) {
   return maximum;
 }
 
+async function readServedPagesCommit(request, origin) {
+  try {
+    const response = await request.get(new URL("/__pharos_release.json", origin).href, {
+      headers: { "Cache-Control": "no-cache" }, maxRedirects: 0, timeout: 5_000,
+    });
+    if (!response.ok()) return null;
+    const { commit } = await response.json();
+    return typeof commit === "string" && /^[0-9a-f]{40}$/i.test(commit) ? commit : null;
+  } catch {
+    return null;
+  }
+}
+
 function installObservers() {
-  const state = window.__pharosPerf = { shifts: [], bannerSeenAt: null, bannerClearAt: null, bannerVisible: false };
+  const state = window.__pharosPerf = { shifts: [], topLayoutShifts: [], bannerSeenAt: null, bannerClearAt: null, bannerVisible: false };
+  const rect = ({ x, y, width, height }) => ({ x, y, width, height });
+  const selector = (node) => {
+    const parts = [];
+    for (let element = node; element instanceof Element && parts.length < 4; element = element.parentElement) {
+      const index = Array.prototype.indexOf.call(element.parentElement?.children ?? [], element);
+      parts.unshift(`${element.localName.slice(0, 24)}${index < 0 ? "" : `:nth-child(${index + 1})`}`);
+    }
+    return parts.join(" > ").slice(0, 160) || null;
+  };
   new PerformanceObserver((list) => {
     for (const entry of list.getEntries()) {
-      if (!entry.hadRecentInput) state.shifts.push({ time: entry.startTime, value: entry.value });
+      if (entry.hadRecentInput) continue;
+      const shift = { time: entry.startTime, value: entry.value };
+      state.shifts.push(shift);
+      if (state.topLayoutShifts.length >= 10 && entry.value <= state.topLayoutShifts.at(-1).value) continue;
+      state.topLayoutShifts.push({ ...shift, sources: (entry.sources ?? []).slice(0, 5).map((source) => ({
+        selector: selector(source.node), before: rect(source.previousRect), after: rect(source.currentRect),
+      })) });
+      state.topLayoutShifts.sort((a, b) => b.value - a.value);
+      if (state.topLayoutShifts.length > 10) state.topLayoutShifts.pop();
     }
   }).observe({ type: "layout-shift", buffered: true });
   setInterval(() => {
@@ -241,8 +273,9 @@ export function violations(row) {
       const mobile = row.viewport?.width < 500;
       const limit = mobile ? BUDGETS.clsMobile : budget;
       const confirmation = row.clsConfirmation;
-      if (row.cls > limit && (!confirmation || (!confirmation.bannerVisible && confirmation.cls > limit))) {
-        failures.push(`${mobile ? "clsMobile" : key}=${row.cls}${confirmation ? ` (re-capture ${confirmation.cls})` : ""} > ${limit}`);
+      const exceeds = (cls) => mobile ? cls >= limit : cls > limit;
+      if (exceeds(row.cls) && (!confirmation || (!confirmation.bannerVisible && exceeds(confirmation.cls)))) {
+        failures.push(`${mobile ? "clsMobile" : key}=${row.cls}${confirmation ? ` (re-capture ${confirmation.cls})` : ""} ${mobile ? ">=" : ">"} ${limit}`);
       }
       continue;
     }
@@ -256,20 +289,23 @@ export function violations(row) {
   return failures;
 }
 
-export async function capture(browser, origin, route, viewport, dwellMs, confirmMobileCls = true, blockAnalytics = false) {
+export async function capture(browser, origin, route, viewport, dwellMs, confirmMobileCls = true, blockAnalytics = false, repeatInContext = false) {
   const originRoot = new URL(origin).origin;
   const context = await browser.newContext({ viewport: { width: viewport.width, height: viewport.height },
     deviceScaleFactor: viewport.dpr, isMobile: viewport.width < 500 });
-  let row;
+  let row, warmRepeat;
   try {
     let sessionCookie = await siteSessionCookie(origin);
     if (sessionCookie) await context.addCookies([{ ...sessionCookie, domain: new URL(origin).hostname }]);
     await context.addInitScript(installObservers);
-    // Keep probe loads out of GA sessions; aborted requests only lower the request count.
-    if (blockAnalytics) await context.route((u) => /(^|\.)(googletagmanager|google-analytics)\.com$/.test(u.hostname), (r) => r.abort());
     const page = await context.newPage();
     const cdp = await context.newCDPSession(page);
     await cdp.send("Network.enable");
+    // Playwright routing disables HTTP caching, including on the repeat visit.
+    if (blockAnalytics) await cdp.send("Network.setBlockedURLs", { urls:
+      ["googletagmanager.com", "google-analytics.com", "analytics.google.com"]
+        .flatMap((host) => [`*://${host}/*`, `*://*.${host}/*`]),
+    });
     await cdp.send("Network.clearBrowserCache");
     await cdp.send("Performance.enable");
     const records = new Map();
@@ -285,52 +321,68 @@ export async function capture(browser, origin, route, viewport, dwellMs, confirm
     cdp.on("Network.dataReceived", (e) => { const row = records.get(e.requestId); if (row) row.decoded += e.dataLength; });
     cdp.on("Network.loadingFinished", (e) => { const row = records.get(e.requestId); if (row) row.end = e.timestamp; });
     cdp.on("Network.loadingFailed", (e) => { const row = records.get(e.requestId); if (row) row.error = e.errorText; });
-    const response = await page.goto(new URL(route, origin).href, { waitUntil: "domcontentloaded", timeout: 60_000 });
-    if (response?.status() !== 200) throw new Error(`${route}: expected direct 200, received ${response?.status()}`);
-    const heapSamples = [];
-    const deadline = Date.now() + dwellMs;
-    do {
-      await page.waitForTimeout(Math.min(10_000, Math.max(1, deadline - Date.now())));
-      if (sessionCookie) {
-        const renewed = await siteSessionCookie(origin);
-        if (renewed && renewed.value !== sessionCookie.value) {
-          await context.addCookies([{ ...renewed, domain: new URL(origin).hostname }]);
-          sessionCookie = renewed;
+    async function captureVisit(visit) {
+      const servedPagesCommitBefore = await readServedPagesCommit(context.request, origin);
+      const response = await page.goto(new URL(route, origin).href, { waitUntil: "domcontentloaded", timeout: 60_000 });
+      if (response?.status() !== 200) throw new Error(`${route}: expected direct 200, received ${response?.status()}`);
+      const heapSamples = [];
+      const deadline = Date.now() + dwellMs;
+      do {
+        await page.waitForTimeout(Math.min(10_000, Math.max(1, deadline - Date.now())));
+        if (sessionCookie) {
+          const renewed = await siteSessionCookie(origin);
+          if (renewed && renewed.value !== sessionCookie.value) {
+            await context.addCookies([{ ...renewed, domain: new URL(origin).hostname }]);
+            sessionCookie = renewed;
+          }
         }
+        const { metrics } = await cdp.send("Performance.getMetrics");
+        heapSamples.push({ elapsedMs: await page.evaluate(() => performance.now()), bytes: metrics.find((m) => m.name === "JSHeapUsedSize")?.value ?? null });
+      } while (Date.now() < deadline);
+      const state = await page.evaluate(() => window.__pharosPerf);
+      const capturedAt = new Date().toISOString();
+      const release = captureReleaseIdentity();
+      // Settle already-observed error-body reads before the context closes; this
+      // uses CDP buffers and never issues another request.
+      let scopedFailures;
+      try {
+        scopedFailures = await collectScopedFailureDiagnostics(cdp, records, originRoot, { capturedAt, release });
+      } catch (error) {
+        scopedFailures = { observed: null, omitted: null, diagnostics: [],
+          error: String(error instanceof Error ? error.message : error).slice(0, 200) };
       }
-      const { metrics } = await cdp.send("Performance.getMetrics");
-      heapSamples.push({ elapsedMs: await page.evaluate(() => performance.now()), bytes: metrics.find((m) => m.name === "JSHeapUsedSize")?.value ?? null });
-    } while (Date.now() < deadline);
-    const state = await page.evaluate(() => window.__pharosPerf);
-    const capturedAt = new Date().toISOString();
-    const release = captureReleaseIdentity();
-    // Settle already-observed error-body reads before the context closes; this
-    // uses CDP buffers and never issues another request.
-    let scopedFailures;
-    try {
-      scopedFailures = await collectScopedFailureDiagnostics(cdp, records, originRoot, { capturedAt, release });
-    } catch (error) {
-      scopedFailures = { observed: null, omitted: null, diagnostics: [],
-        error: String(error instanceof Error ? error.message : error).slice(0, 200) };
+      const requests = [...records.values()];
+      const json = requests.filter((row) => /json/i.test(row.mime ?? "") || /\/(?:_site-data|api)\//.test(new URL(row.url).pathname));
+      const v9 = requests.filter((row) => v9RouteFamily(row.url) !== null);
+      const waits = v9.filter((row) => row.responseAt !== undefined).map((row) => (row.responseAt - row.start) * 1000);
+      const visitRow = { route, viewport, dwellMs, capturedAt, release, visit,
+        jsonBytes: json.reduce((sum, r) => sum + r.decoded, 0), requests: records.size,
+        failedRequests: json.filter((r) => r.error || r.status >= 400 || r.end === undefined).length,
+        v9Requests: v9.length, v9WaitMs: waits.length ? Math.max(...waits) : null,
+        bannerClearMs: state.bannerClearAt, bannerSeenMs: state.bannerSeenAt, bannerVisible: state.bannerVisible,
+        cls: sessionCls(state.shifts), topLayoutShifts: state.topLayoutShifts, heapBytes: heapSamples.at(-1)?.bytes ?? null, heapSamples, resources: requests,
+        scopedDiagnostics: scopedFailures.diagnostics, scopedDiagnosticsOmitted: scopedFailures.omitted,
+        scopedDiagnosticsError: scopedFailures.error ?? null };
+      const servedPagesCommitAfter = await readServedPagesCommit(context.request, origin);
+      const releaseTransition = !servedPagesCommitBefore || !servedPagesCommitAfter ? "unknown"
+        : servedPagesCommitBefore === servedPagesCommitAfter ? "stable" : "ambiguous";
+      return { ...visitRow, servedPagesCommit: releaseTransition === "stable" ? servedPagesCommitBefore : null,
+        servedPagesCommitBefore, servedPagesCommitAfter, releaseTransition };
     }
-    const requests = [...records.values()];
-    const json = requests.filter((row) => /json/i.test(row.mime ?? "") || /\/(?:_site-data|api)\//.test(new URL(row.url).pathname));
-    const v9 = requests.filter((row) => v9RouteFamily(row.url) !== null);
-    const waits = v9.filter((row) => row.responseAt !== undefined).map((row) => (row.responseAt - row.start) * 1000);
-    row = { route, viewport, dwellMs, capturedAt, release,
-      jsonBytes: json.reduce((sum, r) => sum + r.decoded, 0), requests: records.size,
-      failedRequests: json.filter((r) => r.error || r.status >= 400 || r.end === undefined).length,
-      v9Requests: v9.length, v9WaitMs: waits.length ? Math.max(...waits) : null,
-      bannerClearMs: state.bannerClearAt, bannerSeenMs: state.bannerSeenAt, bannerVisible: state.bannerVisible,
-      cls: sessionCls(state.shifts), heapBytes: heapSamples.at(-1)?.bytes ?? null, heapSamples, resources: requests,
-      scopedDiagnostics: scopedFailures.diagnostics, scopedDiagnosticsOmitted: scopedFailures.omitted,
-      scopedDiagnosticsError: scopedFailures.error ?? null };
+
+    row = await captureVisit("cold");
+    if (repeatInContext) {
+      await page.goto("about:blank");
+      records.clear();
+      const warm = await captureVisit("warm");
+      warmRepeat = { ...warm, violations: violations(warm) };
+    }
   } finally { await context.close(); }
   let clsConfirmation;
-  if (confirmMobileCls && viewport.width < 500 && !row.bannerVisible && row.cls > BUDGETS.clsMobile) {
+  if (confirmMobileCls && viewport.width < 500 && !row.bannerVisible && row.cls >= BUDGETS.clsMobile) {
     clsConfirmation = await capture(browser, origin, route, viewport, dwellMs, false, blockAnalytics);
   }
-  const result = { ...row, clsConfirmation };
+  const result = { ...row, clsConfirmation, warmRepeat };
   return { ...result, violations: violations(result) };
 }
 
@@ -339,7 +391,7 @@ runDirectCli(import.meta.url, async () => {
     url: { type: "string", default: "https://pharos.watch" }, out: { type: "string", default: ".tmp/page-performance.json" },
     "dwell-seconds": { type: "string" }, advisory: { type: "boolean" }, "allow-analytics": { type: "boolean" },
   } });
-  if (values.help) { console.log("Usage: node scripts/maintenance/probe-page-performance.mjs [--url URL] [--out FILE] [--dwell-seconds 1800] [--advisory] [--allow-analytics]\nGoogle Analytics requests are blocked unless --allow-analytics is set. Cold no-scroll home/detail captures at five viewport/DPR pairs, plus mobile depeg/safety-scores/stablecoins; one confirm re-capture for mobile CLS breaches; optional single wide-home dwell capture."); return; }
+  if (values.help) { console.log("Usage: node scripts/maintenance/probe-page-performance.mjs [--url URL] [--out FILE] [--dwell-seconds 1800] [--advisory] [--allow-analytics]\nGoogle Analytics requests are blocked unless --allow-analytics is set. Cold no-scroll home/detail captures, plus mobile depeg/safety-scores/stablecoins and warm mobile homepage repeats; one confirm re-capture for non-home mobile CLS breaches; optional single wide-home dwell capture."); return; }
   const blockAnalytics = !values["allow-analytics"];
   const origin = new URL(String(values.url));
   if (!["http:", "https:"].includes(origin.protocol)) throw new Error("--url must use HTTP(S)");
@@ -348,8 +400,12 @@ runDirectCli(import.meta.url, async () => {
   const browser = await chromium.launch({ headless: true });
   const rows = [];
   try {
-    for (const viewport of VIEWPORTS) for (const route of ["/", "/stablecoin/usdt-tether/", ...(viewport.width < 500 ? MOBILE_ONLY_ROUTES : [])]) {
-      rows.push(await capture(browser, origin, route, viewport, 30_000, true, blockAnalytics));
+    for (const viewport of VIEWPORTS) for (const route of viewport.width === 412
+      ? ["/"] : ["/", "/stablecoin/usdt-tether/", ...(viewport.width < 500 ? MOBILE_ONLY_ROUTES : [])]) {
+      const homeMobile = route === "/" && viewport.width < 500;
+      const { warmRepeat, ...cold } = await capture(browser, origin, route, viewport, 30_000, !homeMobile, blockAnalytics, homeMobile);
+      rows.push(cold);
+      if (warmRepeat) rows.push(warmRepeat);
     }
     if (dwellMs !== undefined) rows.push(await capture(browser, origin, "/", LONG_DWELL_VIEWPORT, dwellMs, true, blockAnalytics));
   } finally { await browser.close(); }
@@ -357,11 +413,11 @@ runDirectCli(import.meta.url, async () => {
   const summary = ["## Production page performance", "Decoded JSON is browser-delivered CDP body bytes (not heap); V9 wait is request→headers. Missing V9/banner timings mean not observed, never zero/fresh. Banner disappearance is not proof all data is fresh. CLS is the maximum 5-second session window.",
     `Regression budgets: ${JSON.stringify(BUDGETS)}. ${values.advisory ? "Advisory" : "Blocking"}.`,
     "Dwell captures over 60 seconds omit only cumulative JSON-byte/request-count ceilings; failed JSON, banner, CLS and per-request timing checks remain blocking.",
-    "Mobile CLS uses one fresh-context re-capture and fails only when both exceed its budget. A visible data-health banner fails producer health instead of CLS; re-capture correctness failures remain blocking.",
+    `Both mobile homepage visits must meet CLS < ${BUDGETS.clsMobile}; the canary target is < ${HOME_MOBILE_CLS_TARGET}. Other mobile routes confirm breaches in a fresh context. A visible data-health banner fails producer health; re-capture correctness failures remain blocking.`,
     `Failed same-origin scoped responses retain endpoint, validated registry coin ID, status, whitelisted JSON reason, Retry-After, served generation/clock headers and response time (at most ${MAX_DIAGNOSTIC_ERRORS} per capture, error bodies only, at most ${MAX_DIAGNOSTIC_BODY_BYTES} bytes). Missing evidence is not an empty result; omitted/truncated/read-failed diagnostics are recorded explicitly.`,
-    "| Route | Viewport @ DPR | Dwell s | JSON bytes | Requests | V9 wait ms | Banner clear ms | CLS | CLS re-capture | JS heap bytes | Result |",
-    "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-    ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
+    "| Route | Viewport @ DPR | Visit | Served Pages commit | Dwell s | JSON bytes | Requests | V9 wait ms | Banner clear ms | CLS | CLS re-capture | JS heap bytes | Result |",
+    "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
+    ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.visit} | ${r.servedPagesCommit ?? r.releaseTransition} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)}${r.route === "/" && r.viewport.width < 500 && !r.bannerVisible && r.cls >= HOME_MOBILE_CLS_TARGET ? " (missed target)" : ""} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   if (!values.advisory && rows.some((r) => r.violations.length)) throw new Error("Production performance budgets exceeded; inspect JSON artifact and producer health.");

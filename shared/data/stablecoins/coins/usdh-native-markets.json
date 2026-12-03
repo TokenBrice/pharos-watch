@@ -15,6 +15,9 @@
   "llamaId": "321",
   "detailProvider": "defillama",
   "geckoId": "usdh-2",
+  "identifiers": {
+    "wikidata": "Q138614722"
+  },
   "proofOfReserves": {
     "type": "independent-audit",
     "url": "https://usdh.com/reserves",

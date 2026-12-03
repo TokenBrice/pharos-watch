@@ -1,6 +1,6 @@
 import cemeteryDatasetExport from "../../public/datasets/stablecoin-cemetery.json";
-import { buildPharosDataCatalogReference } from "@/lib/analytics-dataset-json-ld";
-import { buildPharosOrganizationNode } from "@/lib/json-ld";
+import { buildPharosDataCatalogReference, PHAROS_DATA_LICENSE_URL } from "@/lib/analytics-dataset-json-ld";
+import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 
 type CemeteryDatasetExport = {
@@ -28,7 +28,6 @@ type CemeteryDatasetExport = {
 };
 
 const cemeteryDataset = cemeteryDatasetExport as CemeteryDatasetExport;
-const PHAROS_DATA_LICENSE_URL = "https://github.com/TokenBrice/pharos-watch/blob/main/LICENSE";
 const cemeterySourceData = cemeteryDataset.sourceData ?? [
   {
     path: cemeteryDataset.sourceDataPath,
@@ -47,7 +46,7 @@ const cemeteryTemporalCoverage = cemeteryDeathDates.length > 0
   : undefined;
 
 export function buildCemeteryDatasetJsonLd() {
-  const organization = buildPharosOrganizationNode();
+  const organization = buildPharosOrganizationSummaryNode();
 
   return {
     "@context": "https://schema.org",

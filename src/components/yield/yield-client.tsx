@@ -46,7 +46,7 @@ import {
 } from "@/lib/yield-view-model";
 import { getYieldActiveFilterSummaries } from "@/lib/yield-view-model-presentation";
 import { RailHeroFigureTransition } from "@/components/view-transitions";
-import { buildStablecoinUrl } from "@shared/lib/urls";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import { YIELD_ZONE_LABELS } from "@shared/lib/classification";
 import { resolveYieldZone } from "@/lib/yield-scatter";
 import { resolveYieldRowBenchmark } from "@/lib/yield-benchmark";
@@ -61,7 +61,6 @@ import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-regist
 import {
   YIELD_WORKBENCH_FALLBACK_PARAM,
   parseYieldWorkbenchFallbackId,
-  resolveYieldWorkbenchFallbackNotice,
 } from "@shared/lib/yield-workbench-fallback";
 import type { YieldBenchmarkRegistry } from "@shared/types/yield";
 import { isOpportunityDerivedSafety, YIELD_OPPORTUNITY_SAFETY_DESCRIPTION } from "@shared/lib/yield-opportunity-provenance";
@@ -220,28 +219,19 @@ function SelectorHandoffNotice({ visible }: { visible: boolean }) {
   );
 }
 
-function YieldWorkbenchFallbackNotice({ stablecoinId }: { stablecoinId: string | null }) {
-  const meta = resolveYieldWorkbenchFallbackNotice(stablecoinId, CLIENT_TRACKED_META_BY_ID);
-  if (!meta) return null;
+function YieldWorkbenchFallbackNotice({ stablecoinId, sources }: { stablecoinId: string | null; sources: string | null }) {
+  const coin = stablecoinId ? CLIENT_TRACKED_META_BY_ID.get(stablecoinId) : undefined;
+  if (!coin) return null;
 
   return (
-    <section
-      aria-label="Yield workbench fallback"
-      className={cn("rounded-xl border px-4 py-3 text-sm text-foreground", SEVERITY_TONE_CLASS.caution.banner)}
-    >
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p>
-          The dedicated Yield workbench for <span className="font-semibold">{meta.symbol}</span> is not published in
-          this release. The full leaderboard is shown instead, with {meta.symbol} kept in comparison when available.
-        </p>
-        <Link
-          href={buildStablecoinUrl(meta.stablecoinId)}
-          className="pharos-focus-ring w-fit shrink-0 rounded-sm font-medium underline underline-offset-4 hover:text-foreground/80"
-        >
-          View {meta.symbol} dossier
-        </Link>
-      </div>
-    </section>
+    <p className="pharos-card-shell rounded-xl px-4 py-3 text-sm">
+      <Link
+        href={buildYieldWorkbenchUrl(coin.id, sources ? new URLSearchParams({ sources }).toString() : "")}
+        className="pharos-focus-ring rounded-sm font-medium underline underline-offset-4"
+      >
+        Open the {coin.symbol} yield workbench
+      </Link>
+    </p>
   );
 }
 
@@ -560,7 +550,7 @@ export function YieldClient() {
       <YieldDataHealth dataUpdatedAt={dataUpdatedAt} error={error} hasData={!!data} meta={meta} adapterManifestQuery={adapterManifestQuery} />
       <YieldApiWarnings warnings={data.warnings} />
       <SelectorHandoffNotice visible={arrivedFromSelector} />
-      <YieldWorkbenchFallbackNotice stablecoinId={workbenchFallbackId} />
+      <YieldWorkbenchFallbackNotice stablecoinId={workbenchFallbackId} sources={searchParams.get("sources")} />
 
       <div className="flex flex-col gap-5">
         <section aria-label="Risk tolerance">

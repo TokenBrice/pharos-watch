@@ -1,5 +1,5 @@
 import { createRssRoute, toRfc822, type RssItem } from "@/lib/rss";
-import { DIGEST_ENTRIES } from "@/lib/digest-registry";
+import { DIGEST_ENTRIES, isStaticDigestEdition, resolveDigestHref } from "@/lib/digest-registry";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import type { DigestContentEntry } from "@shared/types/digest";
 
@@ -7,16 +7,13 @@ export const dynamic = "force-static";
 export const revalidate = false;
 
 const FEED_PATH = "/feed/digest.xml";
-const MAX_ITEMS = 100;
 
 function digestItems(entries: readonly DigestContentEntry[]): RssItem[] {
   return entries
-    .slice()
-    .sort((a, b) => b.generatedAt - a.generatedAt)
-    .slice(0, MAX_ITEMS)
+    .filter(({ date }) => isStaticDigestEdition(date))
     .map((entry) => ({
       title: entry.title,
-      link: `${SITE_URL}/digest/${entry.date}/`,
+      link: `${SITE_URL}${resolveDigestHref(entry.date)}`,
       description: entry.extended ?? entry.text,
       guid: `pharos:digest:${entry.date}`,
       pubDate: toRfc822(entry.generatedAt * 1000),

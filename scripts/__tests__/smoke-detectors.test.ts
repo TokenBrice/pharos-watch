@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { resolveMissingYieldWorkbenchRedirect } from "../../functions/stablecoin/[[path]]";
 import { assertOgImageResult, assertOgRedirectResult, isRetryableStatus, OG_REDIRECT_SMOKE_PATH } from "../maintenance/smoke-api.mjs";
 import {
   assertRouteSummary,
@@ -237,18 +236,14 @@ describe("ops retry detectors", () => {
   });
 });
 describe("Pages asset-coherence smoke helpers", () => {
-  it("accepts direct workbenches and canonical producer fallbacks including query overrides", () => {
+  it("accepts the shared workbench directly and after legacy redirects", () => {
     const baseUrl = "https://pharos.watch";
     const id = "usdc-circle";
-    for (const query of ["", "?compare=usdt-tether&from=portfolio&workbenchFallback=usdt-tether&lens=depth"]) {
-      const routeInfo = { id, route: `/stablecoin/${id}/yield/${query}` };
-      const requested = new URL(routeInfo.route, baseUrl);
-      const fallback = resolveMissingYieldWorkbenchRedirect(requested, 404, new Set([id]));
-      expect(isExpectedYieldDeepRouteUrl(requested.toString(), routeInfo, baseUrl)).toBe(true);
-      requested.pathname = requested.pathname.replace(/\/$/, "");
-      expect(isExpectedYieldDeepRouteUrl(requested.toString(), routeInfo, baseUrl)).toBe(true);
-      expect(isExpectedYieldDeepRouteUrl(fallback, routeInfo, baseUrl)).toBe(true);
-    }
+    const legacy = { id, route: `/stablecoin/${id}/yield/?sources=pool` };
+    const finalUrl = `${baseUrl}/yield/coin/?sources=pool&id=${id}`;
+    expect(isExpectedYieldDeepRouteUrl(finalUrl, legacy, baseUrl)).toBe(true);
+    expect(isExpectedYieldDeepRouteUrl(finalUrl, { id, route: new URL(finalUrl).pathname + new URL(finalUrl).search }, baseUrl)).toBe(true);
+    expect(isExpectedYieldDeepRouteUrl(new URL(legacy.route, baseUrl).href, legacy, baseUrl)).toBe(false);
   });
 
   it.each([

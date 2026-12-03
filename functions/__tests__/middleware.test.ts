@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { buildContentSecurityPolicy } from "@shared/lib/site-csp";
+import { onRequest as onDigestRequest } from "../digest/[[path]]";
+import { LATEST_DAILY_DIGEST } from "@/lib/digest-registry";
 import { onRequest, prefersMarkdown } from "../_middleware";
 
 function makeAssetsFetch(files: Record<string, string>) {
@@ -47,6 +49,7 @@ function imgSrc(csp: string | null): string {
 describe("alias host redirect", () => {
   it.each([
     ["https://stablecoin-dashboard.pages.dev/depeg/x?a=1", 301, "https://pharos.watch/depeg/x?a=1"],
+    ["https://stablecoin-dashboard.pages.dev/_not-found", 301, "https://pharos.watch/_not-found"],
     ["https://stablecoin-dashboard.pages.dev//example.com/?a=1", 301, "https://pharos.watch//example.com/?a=1"],
     ["https://stablecoin-dashboard.pages.dev/\\example.com/?a=1", 301, "https://pharos.watch//example.com/?a=1"],
     ["https://stablecoin-dashboard.pages.dev/__pharos_release.json", 200, null],
@@ -85,7 +88,15 @@ describe("prefersMarkdown", () => {
     ["text/html,text/markdown;q=0.5", false],
     ["*/*;q=1, text/markdown;q=0.2", false],
     ["text/*;q=0.8, text/markdown;q=0.4", false],
+    ["text/markdown;q=0.8,text/html;q=0.2,*/*;q=1", true],
+    ["text/markdown;q=0.8,text/*;q=0.2,*/*;q=1", true],
+    ["text/html; charset=utf-8;q=0.2,text/html;q=1,text/markdown;q=0.8", true],
+    ["text/html; charset=latin1;q=0.2,text/html;q=1,text/markdown;q=0.8", false],
     ["text/markdown;q=0", false],
+    ["text/markdown;q=0,text/*;q=1", false],
+    ["text/html;q=0,text/*;q=1", true],
+    ["text/markdown; variant=GFM;q=0.8,text/html;q=0.5", true],
+    ["text/markdown; variant=GFM;q=0,text/markdown;q=1", false],
     ["text/html;q=0,text/markdown;q=0", false],
     ["*/*", false],
     ["text/markdown;q=not-a-number", true],
@@ -94,24 +105,50 @@ describe("prefersMarkdown", () => {
   });
 });
 
+it.each(["/404", "/404/", "/_not-found", "/_not-found/"])("serves %s as a nonce-protected 404", async (path) => {
+  for (const method of ["GET", "HEAD"]) {
+    const request = new Request(`https://pharos.watch${path}`, { method, headers: { "If-None-Match": "*" } });
+    const next = vi.fn(async (assetRequest?: Request | string) => {
+      if (!(assetRequest instanceof Request)) throw new Error("Expected an error document request");
+      expect(new URL(assetRequest.url).pathname).toBe("/404");
+      expect(assetRequest.headers.has("If-None-Match")).toBe(false);
+      return new Response("<script>1</script>", {
+        headers: { "Content-Type": "text/html", "Cache-Control": "public, max-age=600", ETag: '"error"' },
+      });
+    });
+    const response = await onRequest({ request, env: {}, next });
+    expect(response.status).toBe(404);
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    const nonce = scriptSrc(response.headers.get("Content-Security-Policy")).match(/'nonce-([^']+)'/)?.[1];
+    expect(nonce).toBeTruthy();
+    expect(await response.text()).toBe(method === "HEAD" ? "" : `<script nonce="${nonce}">1</script>`);
+  }
+});
+
 describe("pages middleware markdown negotiation", () => {
   const files = {
     "/stablecoin/usdt-tether/index.html": "<html>USDT HTML</html>",
     "/stablecoin/usdt-tether/index.md": "# USDT Markdown",
   };
 
-  it("serves markdown when Accept: text/markdown matches a variant", async () => {
+  it("serves the GFM variant when requested", async () => {
     const req = new Request("https://pharos.watch/stablecoin/usdt-tether/", {
-      headers: { Accept: "text/markdown" },
+      headers: { Accept: "text/markdown; variant=GFM" },
     });
     const res = await onRequest(ctx(req, files));
     expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toMatch(/text\/markdown/);
+    expect(res.headers.get("Content-Type")).toBe("text/markdown; charset=utf-8; variant=GFM");
     expect(res.headers.get("X-Robots-Tag")).toBeNull();
     expect(res.headers.get("Link")).toBeNull();
     expect(res.headers.get("Vary")).toContain("Accept");
     expect(res.headers.get("Cloudflare-CDN-Cache-Control")).toBe("no-store");
     expect(await res.text()).toBe("# USDT Markdown");
+  });
+
+  it("echoes twin robots front matter", async () => {
+    const md = '---\nrobots: "noindex, follow"\n---\n';
+    const res = await onRequest(ctx(new Request("https://pharos.watch/chains/astar/", { headers: { Accept: "text/markdown" } }), { "/chains/astar/index.md": md }));
+    expect([res.headers.get("X-Robots-Tag"), await res.text()]).toEqual(["noindex, follow", md]);
   });
 
   it("serves markdown headers for HEAD without a body", async () => {
@@ -336,6 +373,17 @@ describe("pages middleware markdown negotiation", () => {
     expect(await res.text()).toBe("");
   });
 
+  it.each(["GET", "HEAD"])("retains direct Markdown SEO headers on %s 304", async (method) => {
+    const next = async () => new Response(null, { status: 304, headers: { ETag: '"md"' } });
+    const request = new Request("https://pharos.watch/methodology/index.md", { method, headers: { "If-None-Match": '"md"' } });
+    const response = await onRequest({ request, env: {}, next });
+    expect(response.status).toBe(304);
+    expect(response.body).toBeNull();
+    expect(response.headers.get("ETag")).toBe('"md"');
+    expect(response.headers.get("X-Robots-Tag")).toBe("noindex, follow");
+    expect(response.headers.get("Link")).toBe('<https://pharos.watch/methodology/>; rel="canonical"');
+  });
+
   it("allows Telegram bridge script and framing only on the Mini App route", async () => {
     const req = new Request("https://pharos.watch/pharoswatchbot/app/");
     const next = vi.fn(async () =>
@@ -364,5 +412,30 @@ describe("pages middleware markdown negotiation", () => {
     expect(scripts).not.toContain("'unsafe-inline'");
     expect(scripts).not.toContain("'unsafe-eval'");
     expect(directives).toEqual(expect.arrayContaining(["object-src 'none'", "base-uri 'self'", "frame-ancestors 'none'"]));
+  });
+});
+
+describe("retired digest documents", () => {
+  const dates = { "/digest/retired-dates.json": '["2026-03-01","2026-03-28"]' };
+  it.each([
+    ["2026-03-28", "GET", "text/html"],
+    ["2026-03-01/", "HEAD", "text/markdown"],
+    ["2026-03-01/", "GET", "text/markdown"],
+  ])("redirects %s on %s with %s", async (path, method, accept) => {
+    const ctxForDigest = ctx(new Request(`https://pharos.watch/digest/${path}?ref=telegram`, { method, headers: { Accept: accept } }), dates);
+    const response = await onRequest({ ...ctxForDigest, next: async () => onDigestRequest(ctxForDigest) });
+    expect(response.status).toBe(302);
+    expect(response.headers.get("Location")).toBe(`https://pharos.watch/digest/?ref=telegram#date=${path.replace("/", "")}`);
+    expect(await response.text()).toBe("");
+  });
+
+  it.each([
+    ["2026-03-01/index.md", 404], ["2026-03-01/index.txt", 404], ["2026-02-30/", 404],
+    ["2026-03-01/extra/", 404], ["", 200], [`${LATEST_DAILY_DIGEST.date}/`, 200],
+  ])("leaves %s to asset handling", async (path, status) => {
+    const request = new Request(`https://pharos.watch/digest/${path}`);
+    const next = vi.fn(async () => new Response(null, { status }));
+    expect((await onDigestRequest({ ...ctx(request, dates), next })).status).toBe(status);
+    expect(next).toHaveBeenCalledOnce();
   });
 });

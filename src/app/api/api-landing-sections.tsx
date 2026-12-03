@@ -179,8 +179,8 @@ function Snippet({ label, code }: { label: string; code: string }) {
 
 const BADGE_COIN_ID = "usdc-circle";
 const BADGE_URL = `${PUBLIC_API_HOST}${API_PATHS.safetyBadge(BADGE_COIN_ID)}`;
-const BADGE_MARKDOWN = `[![Pharos Safety Score](${BADGE_URL})](https://pharos.watch/stablecoin/${BADGE_COIN_ID}/)`;
-const BADGE_HTML = `<a href="https://pharos.watch/stablecoin/${BADGE_COIN_ID}/"><img src="${BADGE_URL}?style=card&theme=dark" alt="Pharos Safety Score" /></a>`;
+const BADGE_MARKDOWN = `[![USDC Safety Score on Pharos](${BADGE_URL})](https://pharos.watch/stablecoin/${BADGE_COIN_ID}/)`;
+const BADGE_HTML = `<a href="https://pharos.watch/stablecoin/${BADGE_COIN_ID}/"><img src="${BADGE_URL}?style=card&amp;theme=dark" alt="USDC Safety Score on Pharos" /></a>`;
 
 /** Free embeddable grade badges: their own section, so they never read as part of a paid plan. */
 export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples["badge"]; asOfDate: string }) {
@@ -192,7 +192,7 @@ export function ApiBadgeSection({ badge, asOfDate }: { badge: ApiPreviewExamples
           Safety Score badges
         </h2>
         <p className="max-w-3xl text-sm leading-relaxed text-muted-foreground">
-          Show a stablecoin&apos;s current grade in a README, docs page or app. Replace the ID with any tracked stablecoin;
+          Show a stablecoin&apos;s current grade in a README, docs page or app. Replace the ID and ticker with those of a tracked stablecoin;
           add <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">style=card</code> or{" "}
           <code className="rounded-sm bg-muted px-1 py-0.5 font-mono text-xs text-foreground">theme=light</code> to change
           the look. When a grade is held or stale, the badge shows Unavailable instead of an old grade.

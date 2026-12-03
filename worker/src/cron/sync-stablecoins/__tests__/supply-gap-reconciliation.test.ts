@@ -74,6 +74,7 @@ import {
 import { fetchCuratedAggregateOnChainMcap } from "../supplemental-assets/onchain-supply";
 import { fillMissingSupplyHistory } from "../phase-helpers";
 import { loadPreviousStablecoinsById, normalizeStablecoinsPayload, restoreMissingTrackedAssets } from "../shared";
+import { makeChainLeg } from "@shared/test-utils/stablecoin";
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); });
@@ -99,9 +100,9 @@ function makeAsset(): SupplyGapAssetFixture {
     circulatingPrevWeek: { peggedEUR: 80 },
     circulatingPrevMonth: { peggedEUR: 70 },
     chainCirculating: {
-      Ethereum: { current: 60, circulatingPrevDay: 54, circulatingPrevWeek: 48, circulatingPrevMonth: 42 },
-      Solana: { current: 30, circulatingPrevDay: 27, circulatingPrevWeek: 24, circulatingPrevMonth: 21 },
-      Stellar: { current: 10, circulatingPrevDay: 9, circulatingPrevWeek: 8, circulatingPrevMonth: 7 },
+      Ethereum: makeChainLeg(60, 54, 48, 42),
+      Solana: makeChainLeg(30, 27, 24, 21),
+      Stellar: makeChainLeg(10, 9, 8, 7),
     },
     chains: ["Ethereum", "Solana", "Stellar"],
   };
@@ -1227,10 +1228,10 @@ describe("CoinGecko missing-chain remainder reconciliation", () => {
     const nowMs = Date.now();
     const asset = makeAsset();
     asset.chainCirculating = {
-      Ethereum: { current: 60, circulatingPrevDay: 54, circulatingPrevWeek: 48, circulatingPrevMonth: 42 },
-      Solana: { current: 30, circulatingPrevDay: 27, circulatingPrevWeek: 24, circulatingPrevMonth: 21 },
-      Stellar: { current: 10, circulatingPrevDay: 9, circulatingPrevWeek: 8, circulatingPrevMonth: 7 },
-      Notaland: { current: 1, circulatingPrevDay: 1, circulatingPrevWeek: 1, circulatingPrevMonth: 1 },
+      Ethereum: makeChainLeg(60, 54, 48, 42),
+      Solana: makeChainLeg(30, 27, 24, 21),
+      Stellar: makeChainLeg(10, 9, 8, 7),
+      Notaland: makeChainLeg(1, 1, 1, 1),
     };
     const before = structuredClone(asset);
     mockCoinGeckoHistory([

@@ -32,6 +32,17 @@ import { makeDlYieldPool } from "./yield-resolve.test-support";
 import type * as YieldHelpers from "../yield-helpers";
 import type { YieldRankingsResponse } from "@shared/types/yield";
 
+const mockSdaiYieldPool = () => mockFetch([
+  {
+    match: "yields.llama.fi",
+    body: {
+      data: [
+        makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
+      ],
+    },
+  },
+]);
+
 function makePublicationCacheDb() {
   return mockD1WithYieldPruneTables(yieldFallbackTableMatches());
 }
@@ -106,16 +117,7 @@ describe("syncYieldData", () => {
     const db = makePublicationCacheDb();
 
     // DL yields API returns a pool matching sDAI
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
@@ -180,16 +182,7 @@ describe("syncYieldData", () => {
       }),
     });
 
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
@@ -252,16 +245,7 @@ describe("syncYieldData", () => {
       new Error("repair failed"),
     );
 
-    mockFetch([
-      {
-        match: "yields.llama.fi",
-        body: {
-          data: [
-            makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-          ],
-        },
-      },
-    ]);
+    mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
@@ -351,16 +335,7 @@ describe("syncYieldData", () => {
     }
 
     try {
-      mockFetch([
-        {
-          match: "yields.llama.fi",
-          body: {
-            data: [
-              makeDlYieldPool({ pool: "pool-sdai-1", project: "maker", symbol: "sDAI", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
-            ],
-          },
-        },
-      ]);
+      mockSdaiYieldPool();
 
       await syncYieldData(db);
     } finally {

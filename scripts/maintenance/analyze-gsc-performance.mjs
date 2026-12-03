@@ -32,6 +32,19 @@ const DEFAULT_BRAND_PATTERN = "pharos";
 const DEFAULT_MIN_IMPRESSIONS = 100;
 const DEFAULT_TOP_COUNT = 20;
 const DEFAULT_SYNTHETIC_MIN_WORDS = 8;
+// Branded rows this close to 1 on a page other than `/` are sitelinks under the home result: they keep their
+// observed clicks/impressions but leave expected-CTR scoring, which would otherwise read them as copy gaps.
+const BRAND_SITELINK_MAX_POSITION = 1.2;
+// Non-US mobile deep-SERP spike rule (2026-11-26 incident: 307 -> 853 impressions, position 6.98 -> 38.08).
+// The CTR guard is 1%, not 0.5%: shallow-ranking countries in the segment kept clicking (0.59% on Nov 26).
+const SPIKE_TRAILING_DAYS = 14;
+const SPIKE_MIN_HISTORY_DAYS = 7;
+const SPIKE_IMPRESSION_RATIO = 2;
+const DEEP_SERP_POSITION = 18;
+const SPIKE_MAX_CTR = 0.01;
+// Unmerged fetcher diagnostic: its URL variants would duplicate pages.csv totals.
+const RAW_PAGES_FILE = "pages-raw.csv";
+const BOT_OPERATOR_RULES = new Set(["search-operator", "quoted-string", "url-or-path", "address-or-long-token"]);
 const SITE_ORIGIN = "https://pharos.watch";
 const STABLECOIN_COINS_DIR = fileURLToPath(new URL("../../shared/data/stablecoins/coins/", import.meta.url));
 
@@ -41,6 +54,9 @@ const CTR_HEADERS = ["CTR", "Click through rate", "Click-through rate"];
 const POSITION_HEADERS = ["Position", "Average position", "Avg position"];
 const PAGE_HEADERS = ["Page", "Pages", "Top pages", "Landing page", "Landing Page", "Page URL", "URL", "URLs"];
 const QUERY_HEADERS = ["Query", "Queries", "Top queries", "Search query", "Search Query"];
+const DATE_HEADERS = ["Date"];
+const COUNTRY_HEADERS = ["Country"];
+const DEVICE_HEADERS = ["Device"];
 const DASHBOARD_PATHS = new Set([
   "/coverage/",
   "/liquidity/",
@@ -69,6 +85,16 @@ export function isSyntheticQuery(query, minWords = DEFAULT_SYNTHETIC_MIN_WORDS) 
   if (words.length >= minWords) return "long-query";
   if (/^(?:evaluate |what risks should)/i.test(q)) return "prompt-style";
   return null;
+}
+
+/**
+ * Splits a synthetic rule: query syntax only scrapers and rank trackers type (operators, quotes, URLs/paths,
+ * addresses/long tokens) is `bot-operator`; long natural-language or prompt-style questions, the shape of LLM
+ * search-grounding fan-out, are `ai-grounding`. Rule precedence in isSyntheticQuery decides mixed queries. Null for organic.
+ */
+export function syntheticClass(rule) {
+  if (!rule) return null;
+  return BOT_OPERATOR_RULES.has(rule) ? "bot-operator" : "ai-grounding";
 }
 
 /** Expected CTR at an average position on the site curve; null without a usable position. */
@@ -222,6 +248,9 @@ function emptyAggregate() {
     positionWeighted: 0,
     positionImpressions: 0,
     rowCount: 0,
+    // Observed branded-sitelink impressions removed from expectation scoring (never from observed totals).
+    brandSitelinkImpressions: 0,
+    brandImpressionsWithoutPageBreakdown: 0,
     // Expectation covers only rows with a usable position (or a flat override).
     expectedClicks: 0,
     expectationClicks: 0,
@@ -229,7 +258,17 @@ function emptyAggregate() {
   };
 }
 
-function addMetrics(target, row, targetCtr) {
+/** The row minus its branded-sitelink share for expectation scoring; null when nothing comparable remains. */
+function scoredRemainder(row, discount) {
+  const impressions = row.impressions - discount.impressions;
+  const clicks = row.clicks - discount.clicks;
+  // Sitelink rows exceeding the row total mean the grains disagree: leave the expectation unavailable, never clamp.
+  if (impressions <= 0 || clicks < 0) return null;
+  const position = row.position === null ? null : (row.position * row.impressions - discount.positionWeighted) / impressions;
+  return { clicks, impressions, position };
+}
+
+function addMetrics(target, row, targetCtr, discount = null, hasPageBreakdown = true) {
   target.clicks += row.clicks;
   target.impressions += row.impressions;
   target.rowCount += 1;
@@ -237,11 +276,18 @@ function addMetrics(target, row, targetCtr) {
     target.positionWeighted += row.position * row.impressions;
     target.positionImpressions += row.impressions;
   }
-  const expected = targetCtr ?? expectedCtr(row.position);
+  if (!hasPageBreakdown) {
+    target.brandImpressionsWithoutPageBreakdown += row.impressions;
+    return;
+  }
+  if (discount) target.brandSitelinkImpressions += discount.impressions;
+  const scored = discount ? scoredRemainder(row, discount) : row;
+  if (!scored) return;
+  const expected = targetCtr ?? expectedCtr(scored.position);
   if (expected !== null) {
-    target.expectedClicks += expected * row.impressions;
-    target.expectationClicks += row.clicks;
-    target.expectationImpressions += row.impressions;
+    target.expectedClicks += expected * scored.impressions;
+    target.expectationClicks += scored.clicks;
+    target.expectationImpressions += scored.impressions;
   }
 }
 
@@ -278,13 +324,22 @@ function normalizeSourceLabel(value) {
   return String(value ?? "").replaceAll("\\", "/");
 }
 
-function parsePerformanceRows(entry, table) {
+function captureKeyFor(entry, series = false) {
   // Standalone CSVs share their export directory; ZIP members retain their archive and directory.
   const containerExtension = path.extname(entry.containerPath).toLowerCase();
-  const captureKey = containerExtension === ".zip"
-    ? `${entry.containerPath}:${path.posix.dirname(entry.relativePath)}`
-    : containerExtension === ".csv" ? path.dirname(entry.containerPath)
-    : path.resolve(entry.containerPath, path.posix.dirname(entry.relativePath));
+  const zip = containerExtension === ".zip";
+  const file = zip ? entry.relativePath
+    : containerExtension === ".csv" ? entry.containerPath : path.resolve(entry.containerPath, entry.relativePath);
+  let directory = path.posix.dirname(normalizeSourceLabel(file));
+  if (series) {
+    if (path.posix.basename(directory) !== "series") return null;
+    directory = path.posix.dirname(directory);
+  }
+  return zip ? `${entry.containerPath}:${directory}` : directory;
+}
+
+function parsePerformanceRows(entry, table) {
+  const captureKey = captureKeyFor(entry);
   const grain = table.pageHeader ? (table.queryHeader ? "page-query" : "page") : "query";
   const rows = [];
   let skippedMetricRows = 0;
@@ -344,12 +399,35 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
     pageTotals.add(row.page.path);
   }
 
+  // Branded page+query rows near position 1 off the home page are sitelinks; see BRAND_SITELINK_MAX_POSITION.
+  const isBrandSitelink = (row) => row.grain === "page-query" && row.page.path !== "/" && brandPattern.test(row.query)
+    && row.position !== null && row.position <= BRAND_SITELINK_MAX_POSITION;
+  const sitelinkDiscount = (row) => ({ clicks: row.clicks, impressions: row.impressions, positionWeighted: row.position * row.impressions });
+  const sitelinksByPage = new Map();
+  const sitelinksByQuery = new Map();
+  const queriesWithPageBreakdown = new Set();
+  for (const row of pathRows.filter((row) => row.page && row.query)) {
+    queriesWithPageBreakdown.add(row.query);
+    if (!isBrandSitelink(row)) continue;
+    const discount = sitelinkDiscount(row);
+    for (const [map, key] of [[sitelinksByPage, row.page.path], [sitelinksByQuery, row.query]]) {
+      const entry = map.get(key) ?? { clicks: 0, impressions: 0, positionWeighted: 0 };
+      entry.clicks += discount.clicks;
+      entry.impressions += discount.impressions;
+      entry.positionWeighted += discount.positionWeighted;
+      map.set(key, entry);
+    }
+  }
+
   // Separate query totals are authoritative for overlapping combined rows.
   const queryTotals = new Set(pathRows.filter((row) => !row.page && row.query).map((row) => row.query));
   for (const row of pathRows) {
+    const rowDiscount = row.page && row.query && isBrandSitelink(row) ? sitelinkDiscount(row) : null;
     if (row.page) {
       const authoritative = row.grain === "page" || !pageTotals.has(row.page.path);
-      if (authoritative) addMetrics(siteAggregate, row, targetCtr);
+      // A page total sheds all of its page's sitelink rows; a combined-only row sheds itself when it is one.
+      const discount = row.grain === "page" ? sitelinksByPage.get(row.page.path) ?? null : rowDiscount;
+      if (authoritative) addMetrics(siteAggregate, row, targetCtr, discount);
 
       const family = pageFamilyForPath(row.page.path, stablecoinStatusById);
       if (!families.has(family)) {
@@ -363,7 +441,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
       const familyAggregate = families.get(family);
       familyAggregate.pages.add(row.page.path);
       familyAggregate.sources.add(row.sourceLabel);
-      if (authoritative) addMetrics(familyAggregate, row, targetCtr);
+      if (authoritative) addMetrics(familyAggregate, row, targetCtr, discount);
 
       if (!pages.has(row.page.path)) {
         pages.set(row.page.path, {
@@ -380,7 +458,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
       if (row.query) pageAggregate.queries.add(row.query);
       for (const queryKey of row.page.queryKeys) pageAggregate.queryKeys.add(queryKey);
       pageAggregate.sources.add(row.sourceLabel);
-      if (authoritative) addMetrics(pageAggregate, row, targetCtr);
+      if (authoritative) addMetrics(pageAggregate, row, targetCtr, discount);
     }
     if (row.query && (!row.page || !queryTotals.has(row.query))) {
       if (!queries.has(row.query)) {
@@ -392,7 +470,9 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
       }
       const queryAggregate = queries.get(row.query);
       queryAggregate.sources.add(row.sourceLabel);
-      addMetrics(queryAggregate, row, targetCtr);
+      const discount = row.page ? rowDiscount : sitelinksByQuery.get(row.query) ?? null;
+      const canScore = !brandPattern.test(row.query) || queriesWithPageBreakdown.has(row.query);
+      addMetrics(queryAggregate, row, targetCtr, discount, canScore);
     }
   }
 
@@ -412,25 +492,37 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
       sitelinkFragments: sitelink ? [...sitelink.fragments].sort(compareText) : [],
     };
   });
-  const queryRows = [...queries.values()].map((query) => ({
-    ...finishAggregate(query),
-    brand: brandPattern.test(query.query),
-    syntheticRule: isSyntheticQuery(query.query, syntheticMinWords),
-    sources: [...query.sources].sort(compareText),
-  }));
+  const queryRows = [...queries.values()].map((query) => {
+    const syntheticRule = isSyntheticQuery(query.query, syntheticMinWords);
+    return {
+      ...finishAggregate(query),
+      brand: brandPattern.test(query.query),
+      syntheticRule,
+      syntheticClass: syntheticClass(syntheticRule),
+      sources: [...query.sources].sort(compareText),
+    };
+  });
   const queryAggregates = [...queries.values()];
+  const classOf = (query) => syntheticClass(isSyntheticQuery(query.query, syntheticMinWords));
+  const splitBy = (predicate) => finishAggregate(sumAggregates(queryAggregates.filter(predicate)));
   const querySplit = {
-    brand: finishAggregate(sumAggregates(queryAggregates.filter((query) => brandPattern.test(query.query)))),
-    nonBrand: finishAggregate(sumAggregates(queryAggregates.filter((query) => !brandPattern.test(query.query)))),
-    organic: finishAggregate(sumAggregates(queryAggregates.filter((query) => !isSyntheticQuery(query.query, syntheticMinWords)))),
-    synthetic: finishAggregate(sumAggregates(queryAggregates.filter((query) => isSyntheticQuery(query.query, syntheticMinWords)))),
+    brand: splitBy((query) => brandPattern.test(query.query)),
+    nonBrand: splitBy((query) => !brandPattern.test(query.query)),
+    organic: splitBy((query) => !classOf(query)),
+    synthetic: splitBy((query) => classOf(query) !== null),
+    aiGrounding: splitBy((query) => classOf(query) === "ai-grounding"),
+    botOperator: splitBy((query) => classOf(query) === "bot-operator"),
   };
   const syntheticByFamily = new Map();
   for (const row of pathRows.filter((row) => row.grain === "page-query" && row.page && row.query)) {
     const family = pageFamilyForPath(row.page.path, stablecoinStatusById);
-    const entry = syntheticByFamily.get(family) ?? { family, impressions: 0, syntheticImpressions: 0 };
+    const entry = syntheticByFamily.get(family)
+      ?? { family, impressions: 0, syntheticImpressions: 0, aiGroundingImpressions: 0, botOperatorImpressions: 0 };
     entry.impressions += row.impressions;
-    if (isSyntheticQuery(row.query, syntheticMinWords)) entry.syntheticImpressions += row.impressions;
+    const rowClass = syntheticClass(isSyntheticQuery(row.query, syntheticMinWords));
+    if (rowClass) entry.syntheticImpressions += row.impressions;
+    if (rowClass === "ai-grounding") entry.aiGroundingImpressions += row.impressions;
+    if (rowClass === "bot-operator") entry.botOperatorImpressions += row.impressions;
     syntheticByFamily.set(family, entry);
   }
   const syntheticFamilies = [...syntheticByFamily.values()].filter((entry) => entry.syntheticImpressions > 0)
@@ -454,7 +546,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
     });
 
   const priorityPages = pageRows
-    .filter((page) => page.impressions >= minImpressions && page.clickGap > 0)
+    .filter((page) => page.expectationImpressions >= minImpressions && page.clickGap > 0)
     .sort((left, right) => {
       const byGap = compareClickGap(left, right);
       if (byGap !== 0) return byGap;
@@ -465,7 +557,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
     .slice(0, topCount);
 
   const lowSamplePages = pageRows
-    .filter((page) => page.impressions > 0 && page.impressions < minImpressions && page.clickGap > 0)
+    .filter((page) => page.expectationImpressions < minImpressions && page.clickGap > 0)
     .sort((left, right) => {
       const byImpressions = right.impressions - left.impressions;
       if (byImpressions !== 0) return byImpressions;
@@ -476,7 +568,7 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
     .slice(0, Math.min(topCount, 10));
 
   const queryOpportunities = queryRows
-    .filter((query) => !query.brand && !query.syntheticRule && query.impressions >= minImpressions && query.clickGap > 0)
+    .filter((query) => !query.brand && !query.syntheticRule && query.expectationImpressions >= minImpressions && query.clickGap > 0)
     .sort((left, right) => {
       const byGap = compareClickGap(left, right);
       if (byGap !== 0) return byGap;
@@ -502,6 +594,90 @@ function aggregatePerformanceRows(rows, { targetCtr, minImpressions, topCount, b
   };
 }
 
+/** Rows of a fetcher series CSV keyed by `keyHeaders`; null when the file lacks those headers or the metrics. */
+function readSeriesRows(entry, keyHeaders) {
+  const [headerRow = [], ...body] = parseCsv(entry.text);
+  const headers = uniqueHeaders(headerRow);
+  const keys = keyHeaders.map((candidates) => findHeader(headers, candidates));
+  const clicksHeader = findHeader(headers, CLICK_HEADERS);
+  const impressionsHeader = findHeader(headers, IMPRESSION_HEADERS);
+  const positionHeader = findHeader(headers, POSITION_HEADERS);
+  if (keys.some((key) => !key) || !clicksHeader || !impressionsHeader || !positionHeader) return null;
+  return body.map((row) => recordFromCsvRow(headers, row)).map((record) => ({
+    keys: keys.map((key) => normalizeDimension(record[key])),
+    clicks: parseCount(record[clicksHeader]),
+    impressions: parseCount(record[impressionsHeader]),
+    position: parseCsvNumber(record[positionHeader]),
+  })).filter((row) => row.keys.every(Boolean) && row.clicks !== null && row.impressions !== null);
+}
+
+function median(values) {
+  const sorted = [...values].sort((left, right) => left - right);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+/**
+ * Flags days whose non-US mobile impressions exceed SPIKE_IMPRESSION_RATIO x the median of the observed days in
+ * the trailing SPIKE_TRAILING_DAYS calendar days (at least SPIKE_MIN_HISTORY_DAYS of them), at an average position
+ * deeper than DEEP_SERP_POSITION and a CTR below SPIKE_MAX_CTR. Days without enough history are not judged.
+ * `siteByDate` (series/date.csv) adds the sitewide position with and without the segment.
+ */
+export function flagNonUsMobileSpikes(days, siteByDate = new Map()) {
+  const spikes = [];
+  let evaluableDays = 0;
+  for (const day of days) {
+    const dayMs = Date.parse(day.date);
+    const history = days.filter((other) => {
+      const age = dayMs - Date.parse(other.date);
+      return age > 0 && age <= SPIKE_TRAILING_DAYS * 86_400_000;
+    }).map((other) => other.impressions);
+    if (Number.isNaN(dayMs) || history.length < SPIKE_MIN_HISTORY_DAYS || day.position === null || day.impressions === 0) continue;
+    evaluableDays += 1;
+    const baselineImpressions = median(history);
+    const ctr = day.clicks / day.impressions;
+    if (day.impressions <= SPIKE_IMPRESSION_RATIO * baselineImpressions || day.position <= DEEP_SERP_POSITION || ctr >= SPIKE_MAX_CTR) continue;
+    const site = siteByDate.get(day.date);
+    const remainder = site && site.position !== null ? site.impressions - day.impressions : 0;
+    spikes.push({
+      ...day,
+      ctr,
+      baselineImpressions,
+      ratio: baselineImpressions > 0 ? day.impressions / baselineImpressions : null,
+      sitePosition: site?.position ?? null,
+      sitePositionExcludingSegment: remainder > 0 ? (site.position * site.impressions - day.position * day.impressions) / remainder : null,
+    });
+  }
+  return { spikes: spikes.sort((left, right) => compareText(left.date, right.date)), evaluableDays };
+}
+
+/** Non-US mobile deep-SERP evidence from the fetcher series; each part is unavailable (null) when its file is absent. */
+function analyzeNonUsMobile(entries, topCount, notes) {
+  const single = (fileName) => {
+    const matches = entries.filter((entry) => entry.fileName.toLowerCase() === fileName);
+    if (matches.length > 1) notes.push(`Ignored ${matches.length} ${fileName} files: analyze one capture at a time.`);
+    return matches.length === 1 ? matches[0] : null;
+  };
+  const seriesEntry = single("date-mobile-non-us.csv");
+  const siteEntry = single("date.csv");
+  const countryEntry = single("country-device.csv");
+  const seriesRows = seriesEntry ? readSeriesRows(seriesEntry, [DATE_HEADERS]) : null;
+  const siteRows = siteEntry ? readSeriesRows(siteEntry, [DATE_HEADERS]) ?? [] : [];
+  const countryRows = countryEntry ? readSeriesRows(countryEntry, [COUNTRY_HEADERS, DEVICE_HEADERS]) : null;
+  const toDay = (row) => ({ date: row.keys[0], clicks: row.clicks, impressions: row.impressions, position: row.position });
+  const { spikes, evaluableDays } = seriesRows
+    ? flagNonUsMobileSpikes(seriesRows.map(toDay), new Map(siteRows.map((row) => [row.keys[0], toDay(row)])))
+    : { spikes: null, evaluableDays: null };
+  if (spikes?.length) notes.push(`Flagged ${spikes.length} non-US mobile deep-SERP spike day(s): ${spikes.map((spike) => spike.date).join(", ")}.`);
+  const deepSerpCountries = countryRows === null ? null : countryRows
+    .filter(({ keys: [country, device], position }) => country.toLowerCase() !== "usa" && device.toUpperCase() === "MOBILE"
+      && position !== null && position > DEEP_SERP_POSITION)
+    .map(({ keys: [country], clicks, impressions, position }) => ({ country, clicks, impressions, position }))
+    .sort((left, right) => right.impressions - left.impressions || compareText(left.country, right.country))
+    .slice(0, topCount);
+  return { spikes, evaluableDays, deepSerpCountries };
+}
+
 export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
   const targetCtr = options.targetCtr ?? null;
   const brandPatternSource = options.brandPattern ?? DEFAULT_BRAND_PATTERN;
@@ -519,6 +695,10 @@ export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
   let queryOnlyRows = 0;
 
   for (const entry of collected.entries) {
+    if (entry.fileName.toLowerCase() === RAW_PAGES_FILE) {
+      notes.push(`Skipped ${normalizeSourceLabel(entry.sourceLabel)}: unmerged URL variants; pages.csv is the page grain.`);
+      continue;
+    }
     const table = findPerformanceTable(entry.text);
     if (!table) continue;
     performanceFileCount += 1;
@@ -534,6 +714,9 @@ export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
     notes.push(`Folded ${aggregates.fragmentRowCount} #fragment sitelink rows into per-page notes; they are not summed into page totals.`);
   }
   notes.push(...aggregates.fragmentNotes);
+  const captureKey = rows[0]?.captureKey;
+  const seriesEntries = collected.entries.filter((entry) => captureKeyFor(entry, true) === captureKey);
+  const nonUsMobile = analyzeNonUsMobile(seriesEntries, topCount, notes);
   notes.sort(compareText);
 
   return {
@@ -555,6 +738,7 @@ export async function analyzeGscPerformanceInputs(inputPaths, options = {}) {
     },
     rows,
     ...aggregates,
+    nonUsMobile,
   };
 }
 
@@ -584,6 +768,7 @@ function formatSources(sources) {
 }
 
 function formatAggregateMetrics(aggregate) {
+  const discounted = aggregate.brandSitelinkImpressions > 0 ? [`brandSitelinkImpressionsUnscored=${formatInteger(aggregate.brandSitelinkImpressions)}`] : [];
   return [
     `impressions=${formatInteger(aggregate.impressions)}`,
     `clicks=${formatInteger(aggregate.clicks)}`,
@@ -592,6 +777,10 @@ function formatAggregateMetrics(aggregate) {
     `expectedCtr=${formatCtr(aggregate.expectedCtr)}`,
     `actual/expected=${formatRatio(aggregate.actualToExpected)}`,
     `clickGap=${formatGap(aggregate.clickGap)}`,
+    ...discounted,
+    ...(aggregate.brandImpressionsWithoutPageBreakdown > 0
+      ? [`adjustedExpectation=unavailable for ${formatInteger(aggregate.brandImpressionsWithoutPageBreakdown)} brand impressions without page breakdown`]
+      : []),
   ].join(" | ");
 }
 
@@ -611,10 +800,11 @@ function positionBucket(value) {
 
 function labelsForPage(page, minImpressions) {
   const labels = [];
-  if (page.impressions < minImpressions) labels.push("low-sample");
+  if (page.expectationImpressions < minImpressions) labels.push("low-sample");
   if (page.queryKeys.length > 0) labels.push("noncanonical-query");
   if (page.family === "non-indexable-or-retired") labels.push("possible-noindex/retired");
-  if (page.impressions >= minImpressions && page.clickGap > 0) {
+  if (page.brandSitelinkImpressions * 2 > page.impressions) labels.push("sitelink-brand");
+  if (page.expectationImpressions >= minImpressions && page.clickGap > 0) {
     labels.push(page.averagePosition !== null && page.averagePosition > 10 ? "ranking-first" : "quick-win");
   }
   return labels.length > 0 ? labels.join(",") : "none";
@@ -629,8 +819,9 @@ export function renderGscPerformanceReport(report) {
         ? `Expected CTR: site position curve min(${formatCtr(CTR_CURVE_CAP)}, ${CTR_CURVE_A} x position^-${CTR_CURVE_B})`
         : `Expected CTR: flat --target-ctr override ${formatCtr(report.options.targetCtr)}`,
       `Brand query pattern: /${report.options.brandPattern}/i (excluded from query opportunities, as are synthetic queries)`,
-      `Synthetic query rules: operators, quotes, URLs/paths, addresses/long tokens, ${report.options.syntheticMinWords}+ words, prompt-style openings`,
-      `Minimum impressions for priority rows: ${formatInteger(report.options.minImpressions)}`,
+      `Synthetic query rules: bot-operator = operators, quotes, URLs/paths, addresses/long tokens; ai-grounding = ${report.options.syntheticMinWords}+ words, prompt-style openings`,
+      `Brand sitelinks: brand rows at position <= ${BRAND_SITELINK_MAX_POSITION} on pages other than / stay in observed totals but leave expected-CTR scoring`,
+      `Minimum scored impressions for priority rows: ${formatInteger(report.options.minImpressions)}`,
       "Analyze 28-day exports: three-month windows carry decayed news-spike impressions.",
     ],
     inputs: report.inputs,
@@ -655,15 +846,29 @@ export function renderGscPerformanceReport(report) {
   lines.push(`- non-brand | ${formatAggregateMetrics(report.querySplit.nonBrand)}`);
   lines.push(`- organic | ${formatAggregateMetrics(report.querySplit.organic)}`);
   lines.push(`- synthetic | ${formatAggregateMetrics(report.querySplit.synthetic)}`);
+  lines.push(`- synthetic:ai-grounding | ${formatAggregateMetrics(report.querySplit.aiGrounding)}`);
+  lines.push(`- synthetic:bot-operator | ${formatAggregateMetrics(report.querySplit.botOperator)}`);
   lines.push("");
 
+  const share = (part, whole) => `${((part / whole) * 100).toFixed(1)}%`;
   appendGscReportSection(lines, "Synthetic query share of impressions by family (page+query rows only):", report.syntheticFamilies, (entry) =>
-    `${entry.family} | synthetic=${formatInteger(entry.syntheticImpressions)} of ${formatInteger(entry.impressions)} impressions (${((entry.syntheticImpressions / entry.impressions) * 100).toFixed(1)}%)`,
+    `${entry.family} | synthetic=${formatInteger(entry.syntheticImpressions)} of ${formatInteger(entry.impressions)} impressions (${share(entry.syntheticImpressions, entry.impressions)}) | ai-grounding=${formatInteger(entry.aiGroundingImpressions)} (${share(entry.aiGroundingImpressions, entry.impressions)}) | bot-operator=${formatInteger(entry.botOperatorImpressions)} (${share(entry.botOperatorImpressions, entry.impressions)})`,
   );
 
   appendGscReportSection(lines, "Top synthetic queries (audit the rule):", report.topSyntheticQueries, (query) =>
-    `${query.query} | rule=${query.syntheticRule} | impressions=${formatInteger(query.impressions)} | clicks=${formatInteger(query.clicks)}`,
+    `${query.query} | class=${query.syntheticClass} | rule=${query.syntheticRule} | impressions=${formatInteger(query.impressions)} | clicks=${formatInteger(query.clicks)}`,
   );
+
+  const { spikes, evaluableDays, deepSerpCountries } = report.nonUsMobile;
+  appendGscReportSection(lines,
+    `Non-US mobile deep-SERP spikes (impressions > ${SPIKE_IMPRESSION_RATIO}x trailing ${SPIKE_TRAILING_DAYS}-day median, position > ${DEEP_SERP_POSITION}, CTR < ${formatCtr(SPIKE_MAX_CTR)}):`,
+    spikes ?? [], (spike) =>
+      `${spike.date} | impressions=${formatInteger(spike.impressions)} vs median ${formatInteger(spike.baselineImpressions)} (${formatRatio(spike.ratio)}) | avgPosition=${formatPosition(spike.position)} | ctr=${formatCtr(spike.ctr)} | site avgPosition=${formatPosition(spike.sitePosition)}, ${formatPosition(spike.sitePositionExcludingSegment)} excluding this segment`,
+    spikes === null ? "- unavailable: no usable series/date-mobile-non-us.csv in this capture"
+      : evaluableDays === 0 ? "- insufficient-history (0 evaluable days)" : "- none");
+  appendGscReportSection(lines, `Non-US mobile deep-SERP countries (whole window, position > ${DEEP_SERP_POSITION}):`, deepSerpCountries ?? [], (entry) =>
+    `${entry.country} | impressions=${formatInteger(entry.impressions)} | clicks=${formatInteger(entry.clicks)} | avgPosition=${formatPosition(entry.position)}`,
+    deepSerpCountries ? "- none" : "- unavailable: no usable series/country-device.csv in this capture");
 
   appendGscReportSection(lines, "Family CTR gaps:", report.families, (family) =>
     `${family.family} | pages=${formatInteger(family.pageCount)} | ${formatAggregateMetrics(family)}${formatSources(family.sources)}`,

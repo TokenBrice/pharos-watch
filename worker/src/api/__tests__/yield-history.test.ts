@@ -35,6 +35,10 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { publishedYieldCache } from "./yield-history.test-support";
 import { getCache } from "../../lib/db-cache";
 
+function rankingsCacheRows(rows: Record<string, unknown>[]) {
+  return { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows };
+}
+
 const autoLendingPoolsById: Readonly<Partial<Record<string, string>>> = AUTO_LENDING_POOL_MAP;
 
 const usdtYieldHistory = (db: D1Database) => handleYieldHistory(db, new URL("https://x/api/yield-history?stablecoin=usdt-tether"));
@@ -202,7 +206,7 @@ describe("handleYieldHistory", () => {
       ...makeYieldHistoryRow({ recorded_at: publishedAt - 5 + index, source_key }), publication_generation_id,
     }));
     const db = mockD1([
-      { match: "FROM cache WHERE key = ?", matchBinds: ["yield-rankings"], rows: [cache] },
+      rankingsCacheRows([cache]),
       { match: "yield_history", rows },
     ]);
     const body = await readJsonResponse(await handleYieldHistory(db,
@@ -612,13 +616,9 @@ describe("handleYieldHistory", () => {
       publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["yield-rankings"],
-        rows: [
+      rankingsCacheRows([
           publishedYieldCache(publishedAt, [], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID),
-        ],
-      },
+        ]),
       { match: "yield_history", rows: [generatedRow] },
     ]);
 
@@ -691,10 +691,7 @@ describe("handleYieldHistory", () => {
       publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["yield-rankings"],
-        rows: [
+      rankingsCacheRows([
           publishedYieldCache(publishedAt, [
             {
               id: "usdt-tether",
@@ -703,8 +700,7 @@ describe("handleYieldHistory", () => {
               sourceRisk: rewardHeavyRisk,
             },
           ], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID),
-        ],
-      },
+        ]),
       { match: "yield_history", rows: [generatedRow] },
     ]);
 
@@ -770,10 +766,7 @@ describe("handleYieldHistory", () => {
       publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["yield-rankings"],
-        rows: [
+      rankingsCacheRows([
           publishedYieldCache(publishedAt, [
             {
               id: "usdt-tether",
@@ -792,8 +785,7 @@ describe("handleYieldHistory", () => {
               },
             },
           ], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID),
-        ],
-      },
+        ]),
       { match: "yield_history", rows: [generatedRow] },
     ]);
 
@@ -815,10 +807,7 @@ describe("handleYieldHistory", () => {
       publication_generation_id: SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID,
     };
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["yield-rankings"],
-        rows: [
+      rankingsCacheRows([
           publishedYieldCache(publishedAt, [
             {
               id: "usdt-tether",
@@ -827,8 +816,7 @@ describe("handleYieldHistory", () => {
               sourceRiskPenalty: rewardHeavyRow.expectedDerivedPenalty,
             },
           ], SOURCE_RISK_GOLDEN_PUBLICATION_GENERATION_ID),
-        ],
-      },
+        ]),
       { match: "yield_history", rows: [generatedRow] },
     ]);
 
@@ -843,17 +831,13 @@ describe("handleYieldHistory", () => {
     const publishedAt = 1_774_526_400;
     const legacyRow = makeYieldHistoryRow({ recorded_at: publishedAt });
     const db = mockD1([
-      {
-        match: "FROM cache WHERE key = ?",
-        matchBinds: ["yield-rankings"],
-        rows: [
+      rankingsCacheRows([
           {
             key: "yield-rankings",
             value: JSON.stringify({ updatedAt: publishedAt, rankings: [] }),
             updated_at: publishedAt,
           },
-        ],
-      },
+        ]),
       { match: "yield_history", rows: [legacyRow] },
     ]);
 

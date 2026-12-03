@@ -49,8 +49,8 @@ import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-regis
 import { isTelegramReservedTargetToken } from "@shared/lib/telegram-command-vocabulary";
 import { formatCoinPayload } from "@shared/lib/telegram-mini-app-payloads";
 import { PHAROSWATCHBOT_BOT_URL } from "@/lib/telegram-route-constants";
-import { buildStablecoinUrl } from "@shared/lib/urls";
-import { hasStaticYieldWorkbench } from "@shared/lib/yield-auto-lending";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
+import { hasExpectedYieldCoverage } from "@shared/lib/yield-auto-lending";
 import { buildSafetyVerdictLine } from "@/lib/stablecoin-detail-hero-metrics";
 import type { HeroPassportItemViewModel } from "@/lib/stablecoin-detail-passport";
 import { cn } from "@/lib/utils";
@@ -483,7 +483,7 @@ function HeroUpdatedStamp({ updatedAtMs, dailySnapshot = false, className }: {
     : `Updated ${hydrated ? formatRelativeAgeSeconds((nowMs - updatedAtMs) / 1000, { nowLabel: "just now" }) : "—"}`;
   return (
     <p className={cn("text-xs text-muted-foreground", className)} title={formatDataHealthTimestamp(updatedAtMs)}>
-      {text}
+      <span data-nosnippet={dailySnapshot ? undefined : true}>{text}</span>
     </p>
   );
 }
@@ -541,7 +541,7 @@ export function HeroIdentityHeader({
         reserveDriftAlertEligible,
       })
     : null;
-  const showYieldWorkbench = hasStaticYieldWorkbench(coin);
+  const showYieldWorkbench = hasExpectedYieldCoverage(coin);
   const verdictId = model.state || isHeroVerdictShown(verdict) ? `hero-verdict-${coin.id}` : null;
   const verdictLine = isTokenizedFund ? null : buildSafetyVerdictLine(reportCard);
   const comparePrefillHref = buildComparePrefillUrl([coin.id]);
@@ -590,7 +590,7 @@ export function HeroIdentityHeader({
             </div>
           ) : null}
           {/* Below xl the summary rail is absent, so the grade sits beside the name. */}
-          <div className="ml-auto shrink-0 self-stretch xl:hidden">
+          <div data-nosnippet className="ml-auto shrink-0 self-stretch xl:hidden">
             <SafetyGradeHero reportCard={reportCard} savedGrade={model.savedGrade} read={gradeRead} mobile tokenizedFund={isTokenizedFund} />
           </div>
         </div>
@@ -603,7 +603,7 @@ export function HeroIdentityHeader({
           <p
             className={cn(
               "mt-2 text-pretty text-sm leading-relaxed text-muted-foreground",
-              hasSummary && "hidden sm:block",
+              hasSummary && coin.id !== "usdt-tether" && coin.id !== "usdc-circle" && "hidden sm:block",
             )}
           >
             {coin.oneLiner}
@@ -621,7 +621,7 @@ export function HeroIdentityHeader({
         ) : null}
       </div>
       <div className="flex shrink-0 flex-col gap-2 lg:items-end">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:justify-end">
+        <div data-nosnippet className="flex flex-wrap items-center gap-1.5 sm:gap-2 lg:justify-end">
           <button
             type="button"
             onClick={() => watchlist.toggle(coin.id)}
@@ -683,7 +683,7 @@ export function HeroIdentityHeader({
           </div>
           {showYieldWorkbench ? (
             <IntentLink
-              href={buildStablecoinUrl(coin.id, "yield/")}
+              href={buildYieldWorkbenchUrl(coin.id)}
               className={labelledActionClass}
               aria-label={`Open ${coin.symbol} yield workbench`}
             >

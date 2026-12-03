@@ -42,6 +42,14 @@ vi.mock("node:fs", async (importOriginal) => {
   };
 });
 
+const SCORING_ENTRY = "shared/lib/safety-score-v9/evaluate-asset.ts";
+const DIRECTORY_TABLE = "src/components/stablecoin-directory/stablecoin-table.tsx";
+const USDT_RECORD = "shared/data/stablecoins/coins/usdt-tether.json";
+const TELEGRAM_MIGRATION = "worker/migrations/0268_telegram_planning_lookup_indexes.sql";
+const REPORT_APPENDIX = "docs/process/report-cards-appendix.md";
+const OPAQUE_DENIAL = "opaque shell construct around a guarded command; run it directly";
+const CI_PIPELINE_DOC = "docs/testing.md#ci-pipeline";
+
 function requireBlockingReason(output: unknown): string {
   if (typeof output !== "object" || output === null || !("reason" in output) || typeof output.reason !== "string") {
     throw new Error("Expected a blocking hook output with a reason");
@@ -80,6 +88,8 @@ function runHookCliProcess(
 
 // Immutable parsed snapshots are shared; selected ranges remain route-local.
 const routeDocuments: RouteContextDocumentCache = new Map();
+const measuredContext = (contract: Parameters<typeof buildRouteContext>[0]) =>
+  buildRouteContext(contract, { documents: routeDocuments });
 
 interface InProcessCliResult {
   status: number;
@@ -149,16 +159,16 @@ function expectIntegrityObligations(contract: Pick<ChangeContract, "docs">, meth
 
 // Measured fixture ratchets are separate from advisory class ceilings.
 const ROUTE_FIXTURES = [
-  ["src/components/stablecoin-directory/stablecoin-table.tsx", 25_292, 25_292],
+  [DIRECTORY_TABLE, 25_292, 25_292],
   ["src/app/yield/page.tsx", 57_959, 57_959],
   ["worker/src/cron/dex-liquidity/orchestrator.ts", 40_699, 40_699],
   ["worker/src/api/yield-history.ts", 83_167, 83_167],
-  ["shared/lib/safety-score-v9/evaluate-asset.ts", 66_803, 66_803],
+  [SCORING_ENTRY, 66_803, 66_803],
   ["shared/lib/classification.ts", 48_066, 48_066],
   ["functions/safety-scores/map.json.ts", 25_281, 31_627],
-  ["shared/data/stablecoins/coins/usdt-tether.json", 38_906, 38_906],
+  [USDT_RECORD, 38_906, 38_906],
   ["worker/src/telegram/webhook/telegram-webhook.ts", 45_512, 45_512],
-  ["worker/migrations/0268_telegram_planning_lookup_indexes.sql", 29_495, 29_495],
+  [TELEGRAM_MIGRATION, 29_495, 29_495],
 ] as const;
 
 let readingSignatures: ReturnType<typeof enumerateReadingSignatures> | undefined;
@@ -306,9 +316,9 @@ describe("route context accounting", () => {
   });
 
   it("prints the same measured payload in text and keeps accounting outside check selection", () => {
-    const contract = classifyChangedFiles(["shared/lib/safety-score-v9/evaluate-asset.ts"]);
+    const contract = classifyChangedFiles([SCORING_ENTRY]);
     const original = JSON.stringify(contract);
-    const context = buildRouteContext(contract, { documents: routeDocuments });
+    const context = measuredContext(contract);
     expect(JSON.stringify(contract)).toBe(original);
     const text = formatContract(contract, { context });
     expect(text).toContain(`Total initial routed context: ${context.total.bytes} B, ${context.total.lines} lines, ~${context.total.approximateTokens} tokens (merged per file).`);
@@ -329,12 +339,12 @@ describe("route context accounting", () => {
 describe("reading selectors and context modes", () => {
   it.each([
     ["shared/lib/classification.ts", false],
-    ["shared/data/stablecoins/coins/usdt-tether.json", false],
-    ["shared/lib/safety-score-v9/evaluate-asset.ts", true],
+    [USDT_RECORD, false],
+    [SCORING_ENTRY, true],
     ["worker/src/cron/dex-liquidity/orchestrator.ts", true],
     ["worker/src/api/yield-history.ts", true],
     ["worker/src/telegram/webhook/telegram-webhook.ts", false],
-    ["worker/migrations/0268_telegram_planning_lookup_indexes.sql", false],
+    [TELEGRAM_MIGRATION, false],
     ["functions/safety-scores/map.json.ts", true],
     ["shared/lib/supply.ts", false],
     ["worker/src/cron/sync-stablecoins.ts", true],
@@ -413,7 +423,7 @@ describe("reading selectors and context modes", () => {
   });
 
   it("uses contract reading for implementation inputs on two surfaces but not tests or doc companions", () => {
-    const implementation = "src/components/stablecoin-directory/stablecoin-table.tsx";
+    const implementation = DIRECTORY_TABLE;
     expect(classifyChangedFiles([implementation]).contextMode.effective).toBe("local");
     const contract = classifyChangedFiles([implementation, "worker/src/lib/db.ts"]);
     expect(contract.contextMode.effective).toBe("contract");
@@ -425,9 +435,9 @@ describe("reading selectors and context modes", () => {
   it.each([
     "shared/types/api.ts", "shared/lib/api-endpoints/catalog.ts", "shared/lib/example-contract.ts",
     "shared/lib/classification.ts", "shared/lib/methodology-versions/constants.ts",
-    "shared/data/methodology-changelogs/example.json", "shared/data/stablecoins/coins/usdt-tether.json",
-    "shared/lib/safety-score-v9/evaluate-asset.ts", "shared/data/safety-score-v9/inputs.json",
-    "worker/migrations/0268_telegram_planning_lookup_indexes.sql", "shared/contracts/api-meta.ts",
+    "shared/data/methodology-changelogs/example.json", USDT_RECORD,
+    SCORING_ENTRY, "shared/data/safety-score-v9/inputs.json",
+    TELEGRAM_MIGRATION, "shared/contracts/api-meta.ts",
   ])("upgrades contract-sensitive input %s using ownership glob semantics", (file) => {
     const contract = classifyChangedFiles([file]);
     expect(contract.contextMode.effective).toBe("contract");
@@ -436,7 +446,7 @@ describe("reading selectors and context modes", () => {
 
   it.each(["local", "invalid", "AUTO", ""])("rejects invalid --context=%s", async (context) => {
     const result = await runContractCli(
-      [`--context=${context}`, "--file", "src/components/stablecoin-directory/stablecoin-table.tsx", "--json"],
+      [`--context=${context}`, "--file", DIRECTORY_TABLE, "--json"],
     );
     expect(result.status).toBe(2);
     expect(result.stderr).toContain(context === "" ? "--context requires a non-empty value" : "Invalid --context");
@@ -446,7 +456,7 @@ describe("reading selectors and context modes", () => {
   it.each(["auto", "contract"] as const)("fails unmapped CLI routing without a runnable plan in %s mode", async (context) => {
     const result = await runContractCli([
       `--context=${context}`, "--new-file",
-      "--file", "unmapped.fixture", "--file", "src/components/stablecoin-directory/stablecoin-table.tsx", "--json",
+      "--file", "unmapped.fixture", "--file", DIRECTORY_TABLE, "--json",
     ]);
     expect(result.status).toBe(1);
     const output = JSON.parse(result.stdout);
@@ -456,11 +466,11 @@ describe("reading selectors and context modes", () => {
   });
 
   it.each([
-    "src/components/stablecoin-directory/stablecoin-table.tsx", "src/app/yield/page.tsx",
+    DIRECTORY_TABLE, "src/app/yield/page.tsx",
     "worker/src/cron/dex-liquidity/orchestrator.ts", "worker/src/api/yield-history.ts",
-    "shared/lib/safety-score-v9/evaluate-asset.ts", "shared/lib/classification.ts",
-    "functions/safety-scores/map.json.ts", "shared/data/stablecoins/coins/usdt-tether.json",
-    "worker/src/telegram/webhook/telegram-webhook.ts", "worker/migrations/0268_telegram_planning_lookup_indexes.sql",
+    SCORING_ENTRY, "shared/lib/classification.ts",
+    "functions/safety-scores/map.json.ts", USDT_RECORD,
+    "worker/src/telegram/webhook/telegram-webhook.ts", TELEGRAM_MIGRATION,
     "scripts/maintenance/worker-evidence-report.mjs",
     "src/components/ui/button.tsx", "src/app/layout.tsx", "data/failure-scenarios.json",
     "src/lib/status-dashboard-model.ts", "src/lib/status/probe-model.ts",
@@ -482,7 +492,7 @@ describe("reading selectors and context modes", () => {
 
   it.each(["auto", "contract"] as const)("bounds domain reading and preserves mixed defaults in %s", (mode) => {
     const route = (files: string[]) => classifyChangedFiles(files, mode);
-    const catalog = "shared/data/stablecoins/coins/usdt-tether.json";
+    const catalog = USDT_RECORD;
     const frontend = "src/lib/status-dashboard-model.ts", loader = "worker/src/lib/status/derived-data.ts";
     for (const [file, id, path, local, extra] of [
       ["src/components/ui/button.tsx", "frontend-routes", "docs/architecture.md", [], []],
@@ -539,7 +549,7 @@ describe("reading selectors and context modes", () => {
   });
 
   it.each(["auto", "contract"] as const)("keeps evaluator %s reading at the scoring seam, not consumer implementations", (mode) => {
-    const contract = classifyChangedFiles(["shared/lib/safety-score-v9/evaluate-asset.ts"], mode);
+    const contract = classifyChangedFiles([SCORING_ENTRY], mode);
     expect(contract.contextMode.effective).toBe("contract");
     expectDocs(contract, [
       "docs/report-cards.md#v10-model",
@@ -549,7 +559,7 @@ describe("reading selectors and context modes", () => {
     expect(docKeys({ docs: [...contract.docs, ...contract.background] }))
       .not.toContain("docs/digest-pipeline.md#generation");
     expect([...contract.docs, ...contract.background].some((doc) => doc.path === "docs/safety-score-map.md")).toBe(false);
-    warnIfOverBudget(`evaluator seam (${mode})`, buildRouteContext(contract, { documents: routeDocuments }));
+    warnIfOverBudget(`evaluator seam (${mode})`, measuredContext(contract));
   });
 
   it.each([
@@ -586,7 +596,7 @@ describe("reading selectors and context modes", () => {
       expectIntegrityObligations(contract, false);
       expect(buildFocusedCheckPlan([file]).checks.map((check) => check.command).join("\n")).toContain("shared/lib/__tests__/ai-summary-claims.test.ts");
     }
-    if (file === "public/llms.txt" || docs === datasetDocs) warnIfOverBudget(file, buildRouteContext(contract, { documents: routeDocuments }));
+    if (file === "public/llms.txt" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
   });
 
   it.each([
@@ -598,7 +608,7 @@ describe("reading selectors and context modes", () => {
   ])("retains the accounting contract for %s", (file, anchor) => {
     const contract = classifyChangedFiles([file]);
     expectDocs(contract, [`docs/process/report-cards-appendix.md#${anchor}`]);
-    expect(contract.requiredDocs).toContainEqual({ path: "docs/process/report-cards-appendix.md", anchor });
+    expect(contract.requiredDocs).toContainEqual({ path: REPORT_APPENDIX, anchor });
   });
 
   it.each(["json", "png"])("starts Functions map.%s with runtime serving and retains its feature owner", (extension) => {
@@ -611,9 +621,9 @@ describe("reading selectors and context modes", () => {
     ]);
     expect(contract.mappings.map((mapping) => mapping.id)).toEqual(["validation-ci-policy", "safety-score-v9"]);
     expectDocs(contract, Array.from({ length: 8 }, (_, index) => `docs/architecture.md#adr-${index + 28}`));
-    expect(docKeys(contract)).not.toContain("docs/testing.md#ci-pipeline");
+    expect(docKeys(contract)).not.toContain(CI_PIPELINE_DOC);
     expectDocs({ docs: contract.background }, ["docs/deployment-process.md#ci-deploy-sequence"]);
-    warnIfOverBudget(`Functions map.${extension}`, buildRouteContext(contract, { documents: routeDocuments }));
+    warnIfOverBudget(`Functions map.${extension}`, measuredContext(contract));
   });
 
   it.each([
@@ -624,7 +634,7 @@ describe("reading selectors and context modes", () => {
     const contract = classifyChangedFiles([file]);
     expect(docKeys(contract)[0]).toBe(`docs/safety-score-map.md#${anchor}`);
     expect(docKeys(contract)).not.toContain("docs/safety-score-map.md");
-    if (anchor === "publication") expectDocs(contract, ["docs/testing.md#ci-pipeline"]);
+    if (anchor === "publication") expectDocs(contract, [CI_PIPELINE_DOC]);
   });
 
   it.each([
@@ -650,7 +660,7 @@ describe("reading selectors and context modes", () => {
 
   it.each([
     ["docs/safety-score-map.md", "docs/safety-score-map.md#serving"],
-    ["docs/process/report-cards-appendix.md", "docs/process/report-cards-appendix.md#scoped-evidence-and-exit-evaluation"],
+    [REPORT_APPENDIX, "docs/process/report-cards-appendix.md#scoped-evidence-and-exit-evaluation"],
     ["docs/report-cards.md", "docs/report-cards.md#v10-model"],
     ["docs/process/report-cards-evidence-log.md", "docs/process/report-cards-appendix.md#scoped-evidence-and-exit-evaluation"],
   ])("selects scoring documentation %s without the broad family fallback", (file, owner) => {
@@ -700,7 +710,7 @@ describe("reading selectors and context modes", () => {
       return { changedFiles, mappings, checks, unmappedPaths, deploy, hardRules, plan: buildFocusedCheckPlan(files).checks };
     }
     const batches = [...files.map((file) => [file]),
-      ["shared/data/stablecoins/coins/usdt-tether.json", "data/failure-scenarios.json"],
+      [USDT_RECORD, "data/failure-scenarios.json"],
       ["src/components/ui/button.tsx", "src/app/layout.tsx"],
       ["src/lib/status-dashboard-model.ts", "worker/src/lib/status/derived-data.ts", "scripts/maintenance/worker-incident-bundle.mjs"],
     ];
@@ -739,7 +749,7 @@ describe("route context budget warnings and fixture ratchets", () => {
     const warnings: string[] = [];
     for (const [mode, ceiling] of [["auto", autoCeiling], ["contract", contractCeiling]] as const) {
       try {
-        const context = buildRouteContext(classifyChangedFiles([file], mode), { documents: routeDocuments });
+        const context = measuredContext(classifyChangedFiles([file], mode));
         warnings.push(...routeBudgetWarnings(`${file} (${mode})`, context.total.bytes, ceiling));
         warnings.push(...routeBudgetWarnings(`${file} (${mode}, ${context.class})`, context.total.bytes, context.ceiling));
         if (context.ceiling !== ROUTE_CONTEXT_CEILINGS[context.class]) failures.push(`${file} (${mode}): ceiling ${context.ceiling} is not the ${context.class} class ceiling`);
@@ -772,7 +782,7 @@ describe("route context budget warnings and fixture ratchets", () => {
     expect(new Set(readingSignatures.map((entry) => entry.mode))).toEqual(new Set(["auto", "contract"]));
     for (const { file, mode, contract } of readingSignatures) {
       try {
-        const context = buildRouteContext(contract, { documents: routeDocuments });
+        const context = measuredContext(contract);
         warnings.push(...routeBudgetWarnings(`${file} (${mode}, ${context.class})`, context.total.bytes, context.ceiling));
       } catch (error) {
         failures.push(`${file} (${mode}): ${error instanceof Error ? error.message : String(error)}`);
@@ -783,9 +793,9 @@ describe("route context budget warnings and fixture ratchets", () => {
   });
 
   it("charges every multi-file route to the 160 KB union without double-counting common guides", () => {
-    const files = ["shared/lib/safety-score-v9/evaluate-asset.ts", "functions/safety-scores/map.json.ts"];
+    const files = [SCORING_ENTRY, "functions/safety-scores/map.json.ts"];
     const contract = classifyChangedFiles(files);
-    const context = buildRouteContext(contract, { documents: routeDocuments });
+    const context = measuredContext(contract);
     expect(context.class).toBe("multi-domain-batch");
     expect(context.ceiling).toBe(160_000);
     warnIfOverBudget("multi-file union", context);
@@ -794,7 +804,7 @@ describe("route context budget warnings and fixture ratchets", () => {
       sum + buildRouteContext(classifyChangedFiles([file], "contract"), { documents: routeDocuments }).total.bytes, 0));
     // Even two paths in the same family use the batch guard, not a sum of caps.
     expect(buildRouteContext(classifyChangedFiles([
-      "src/components/stablecoin-directory/stablecoin-table.tsx", "src/app/yield/page.tsx",
+      DIRECTORY_TABLE, "src/app/yield/page.tsx",
     ]), { documents: routeDocuments }).class).toBe("multi-domain-batch");
   });
 
@@ -805,7 +815,7 @@ describe("route context budget warnings and fixture ratchets", () => {
     ]);
     expect(result.status).toBe(0);
     const contract = classifyChangedFiles(files);
-    const context = buildRouteContext(contract, { documents: routeDocuments });
+    const context = measuredContext(contract);
     expect(context.status).toBe("over-budget");
     if (format === "json") {
       const output = JSON.parse(result.stdout);
@@ -830,7 +840,7 @@ describe("route context budget warnings and fixture ratchets", () => {
   it("warns on an enlarged required section without removing its reference or coupling hooks/checks to size", async () => {
     // The real CLI sees enlarged ADR-28; a private cache isolates other cases.
     const documents: RouteContextDocumentCache = new Map();
-    const files = ["shared/lib/safety-score-v9/evaluate-asset.ts"];
+    const files = [SCORING_ENTRY];
     routedReadPatch.enlargeArchitectureBytes = 200_000;
     routedReadPatch.architectureReads = 0;
     let result: InProcessCliResult;
@@ -868,7 +878,7 @@ describe("route context budget warnings and fixture ratchets", () => {
         family.required = family.required?.filter((doc) => !(doc.path === "docs/architecture.md" && doc.anchor === "adr-28"));
       }
       const contract = classifyChangedFiles([file]);
-      const context = buildRouteContext(contract, { documents: routeDocuments });
+      const context = measuredContext(contract);
       expect(context.total.bytes).toBeLessThan(before.total.bytes);
       warnIfOverBudget("classification.ts", context);
       expect(() => expectIntegrityObligations(contract, false)).toThrow();
@@ -879,7 +889,7 @@ describe("route context budget warnings and fixture ratchets", () => {
 
   it("rejects unknown options instead of silently accepting them", async () => {
     const result = await runContractCli([
-      "--ignore-budget", "--file", "shared/lib/safety-score-v9/evaluate-asset.ts",
+      "--ignore-budget", "--file", SCORING_ENTRY,
     ]);
     expect(result.status).toBe(2);
     expect(result.stdout).toBe("");
@@ -893,7 +903,7 @@ describe("representative --file routing", () => {
   }
 
   it("reports evaluator JSON accounting without changing references or synthesized checks", async () => {
-    const file = "shared/lib/safety-score-v9/evaluate-asset.ts";
+    const file = SCORING_ENTRY;
     const result = await runContractCli(["--file", file, "--json"]);
     expect(result.status).toBe(0);
     const output = JSON.parse(result.stdout);
@@ -901,7 +911,7 @@ describe("representative --file routing", () => {
     expect(output.docs).toEqual(contract.docs);
     expect(output.background).toEqual(contract.background);
     expect(output.scopedContext).toEqual(contract.scopedContext);
-    expect(output.context).toEqual(buildRouteContext(contract, { documents: routeDocuments }));
+    expect(output.context).toEqual(measuredContext(contract));
     expect(output.checks).toEqual(buildFocusedCheckPlan([file]).checks.map((check) => check.command));
   });
 
@@ -933,7 +943,7 @@ describe("representative --file routing", () => {
     expect(JSON.parse(result.stdout).checks).toEqual(buildFocusedCheckPlan([file]).checks.map((check) => check.command));
     expect(JSON.parse(result.stdout).checks).not.toContain("npm run check:structural");
     const contract = classifyChangedFiles([file]);
-    expect(JSON.parse(result.stdout).context).toEqual(buildRouteContext(contract, { documents: routeDocuments }));
+    expect(JSON.parse(result.stdout).context).toEqual(measuredContext(contract));
   });
 
   it.each([
@@ -1024,13 +1034,20 @@ describe("shell command analysis", () => {
   });
 });
 
+const DELETE_CACHE_NO_INSTALL = "npx --no-install wrangler d1 execute stablecoin-db --remote --command 'delete from cache'";
+const HARD_RESET = "git reset --hard HEAD";
+const REMOTE_D1 = "npx wrangler d1 execute stablecoin-db --remote";
+const expectAllowed = (command: string) => expect(preToolCommand(command)).toEqual({});
+const expectOpaqueDenial = (command: string) => expect(commandBlockingReason(command)).toContain(OPAQUE_DENIAL);
+const permissionRequest = (command: string) => buildPermissionRequestHookOutput({ tool_input: { command } });
+
 describe("hard-block hook outputs", () => {
   it.each([
-    { tool_name: "Bash", tool_input: { command: "git reset --hard HEAD" } },
-    { tool_name: "exec_command", tool_input: { cmd: "git reset --hard HEAD" } },
-    { toolName: "exec_command", toolInput: { cmd: "git reset --hard HEAD" } },
-    { tool: "exec_command", arguments: { cmd: "git reset --hard HEAD" } },
-    { cmd: "git reset --hard HEAD" },
+    { tool_name: "Bash", tool_input: { command: HARD_RESET } },
+    { tool_name: "exec_command", tool_input: { cmd: HARD_RESET } },
+    { toolName: "exec_command", toolInput: { cmd: HARD_RESET } },
+    { tool: "exec_command", arguments: { cmd: HARD_RESET } },
+    { cmd: HARD_RESET },
   ])("inspects shell command fields across supported hook payloads: %j", (input) => {
     expect(buildPreToolUseHookOutput(input)).toMatchObject({
       hookSpecificOutput: { permissionDecision: "deny" },
@@ -1122,7 +1139,7 @@ describe("hard-block hook outputs", () => {
   }
 
   it.each([
-    ["destructive git reset", "git reset --hard HEAD", "git reset --hard"],
+    ["destructive git reset", HARD_RESET, "git reset --hard"],
     ["git global flags", "git --no-pager reset --hard HEAD", "git reset --hard"],
     ["production deploy", "cd worker && npx --no-install wrangler versions deploy 00000000-0000-0000-0000-000000000000@100", "Raw production deploy commands"],
     ["heavy production deploy", "cd worker && npx --no-install wrangler deploy --config wrangler.heavy.toml", "Raw production deploy commands"],
@@ -1140,7 +1157,7 @@ describe("hard-block hook outputs", () => {
       "a remote D1 mutation appended after an apply_patch heredoc",
       patchHeredocThen(
         "Mention wrangler d1 execute stablecoin-db --remote without executing it.",
-        "npx --no-install wrangler d1 execute stablecoin-db --remote --command 'delete from cache'",
+        DELETE_CACHE_NO_INSTALL,
       ),
       "Remote D1 mutation commands",
     ],
@@ -1176,7 +1193,7 @@ describe("hard-block hook outputs", () => {
         "cat <<EOF # <<FAKE",
         "benign",
         "EOF",
-        "npx --no-install wrangler d1 execute stablecoin-db --remote --command 'delete from cache'",
+        DELETE_CACHE_NO_INSTALL,
       ].join("\n"),
       "Remote D1 mutation commands",
     ],
@@ -1186,7 +1203,7 @@ describe("hard-block hook outputs", () => {
         "cat <<EOF '<<FAKE'",
         "benign",
         "EOF",
-        "npx --no-install wrangler d1 execute stablecoin-db --remote --command 'delete from cache'",
+        DELETE_CACHE_NO_INSTALL,
       ].join("\n"),
       "Remote D1 mutation commands",
     ],
@@ -1199,7 +1216,7 @@ describe("hard-block hook outputs", () => {
       "a guarded command hidden in an unterminated heredoc",
       [
         "cat <<EOF",
-        "npx --no-install wrangler d1 execute stablecoin-db --remote --command 'delete from cache'",
+        DELETE_CACHE_NO_INSTALL,
       ].join("\n"),
       "opaque shell construct",
     ],
@@ -1217,13 +1234,13 @@ describe("hard-block hook outputs", () => {
       "cat <<EOF # <<FAKE",
       "benign",
       "EOF",
-      "npx --no-install wrangler d1 execute stablecoin-db --remote --command 'delete from cache'",
+      DELETE_CACHE_NO_INSTALL,
     ].join("\n");
 
     const preToolUse = preToolCommand(command);
     expect(preToolUse).toMatchObject({ hookSpecificOutput: { permissionDecision: "deny" } });
     expect(requireBlockingReason(preToolUse)).toContain("Remote D1 mutation commands");
-    expect(buildPermissionRequestHookOutput({ tool_input: { command } })).toMatchObject({
+    expect(permissionRequest(command)).toMatchObject({
       hookSpecificOutput: { decision: { behavior: "deny" } },
     });
   });
@@ -1256,7 +1273,7 @@ describe("hard-block hook outputs", () => {
     ],
     ["help output for a deploy-shaped command", "npx --no-install wrangler pages deploy --help"],
   ])("allows %s", (_name, command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 
   it.each([
@@ -1312,7 +1329,7 @@ describe("W2.7 opaque shell guards", () => {
   ] as const;
 
   it.each(blockedOpaqueCommands)("blocks a guarded %s construct", (_label, command) => {
-    expect(commandBlockingReason(command)).toContain("opaque shell construct around a guarded command; run it directly");
+    expectOpaqueDenial(command);
   });
 
   it.each([
@@ -1320,7 +1337,7 @@ describe("W2.7 opaque shell guards", () => {
     "printf '%s\\n' 'wrangler pages deploy out' | sh",
     "printf '%s\\n' 'wrangler d1 execute stablecoin-db --remote --command \"DELETE FROM cache\"' | env sh",
   ])("denies guarded stdin scripts in permission requests: %s", (command) => {
-    expect(buildPermissionRequestHookOutput({ tool_input: { command } })).toMatchObject({
+    expect(permissionRequest(command)).toMatchObject({
       hookSpecificOutput: {
         decision: { behavior: "deny", message: expect.stringContaining("opaque shell construct around a guarded command") },
       },
@@ -1349,7 +1366,7 @@ describe("W2.7 opaque shell guards", () => {
   ] as const;
 
   it.each(allowedOpaqueCommands)("allows an unguarded %s construct", (_label, command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 });
 
@@ -1383,7 +1400,7 @@ describe("W2.7 shell indirection guards", () => {
   ] as const;
 
   it.each(allowedIndirectionCommands)("allows an unguarded %s", (command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 });
 
@@ -1422,7 +1439,7 @@ describe("W2.7 deploy wrappers and previews", () => {
   ] as const)(
     "allows a non-deploy package wrapper: %s",
     (command) => {
-      expect(preToolCommand(command)).toEqual({});
+      expectAllowed(command);
     },
   );
 
@@ -1438,7 +1455,7 @@ describe("W2.7 deploy wrappers and previews", () => {
   ] as const;
 
   it.each(allowedPreviewCommands)("allows the safe preview %s", (command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 
   it("keeps Pages branch deployment blocked without a dry-run", () => {
@@ -1481,26 +1498,26 @@ describe("W2.7 deploy wrappers and previews", () => {
     "npx wrangler@4 deploy --help",
     "npx wrangler@4 --version",
   ] as const)("allows the safe version-qualified invocation %s", (command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 });
 
 describe("W2.7 remote D1 SQL policy", () => {
   const allowedReadOnlyCommands = [
-    "npx wrangler d1 execute stablecoin-db --remote --command \"select 1\"",
-    "npx wrangler d1 execute stablecoin-db --remote --command \"select 'update delete drop' from prices\"",
-    `npx wrangler d1 execute stablecoin-db --remote --command "-- update
+    `${REMOTE_D1} --command "select 1"`,
+    `${REMOTE_D1} --command "select 'update delete drop' from prices"`,
+    `${REMOTE_D1} --command "-- update
 SELECT 1"`,
-    `npx wrangler d1 execute stablecoin-db --remote --command "/* delete; drop */
+    `${REMOTE_D1} --command "/* delete; drop */
 SELECT 1"`,
-    "npx wrangler d1 execute stablecoin-db --remote --command \"EXPLAIN UPDATE prices SET value = 1\"",
-    "npx wrangler d1 execute stablecoin-db --remote --command \"PRAGMA table_info('prices')\"",
-    "npx wrangler d1 execute stablecoin-db --remote --command \"WITH rows AS (SELECT 1) SELECT * FROM rows\"",
-    "npx wrangler d1 execute stablecoin-db --remote --command \"SELECT 1; EXPLAIN QUERY PLAN SELECT 1\"",
+    `${REMOTE_D1} --command "EXPLAIN UPDATE prices SET value = 1"`,
+    `${REMOTE_D1} --command "PRAGMA table_info('prices')"`,
+    `${REMOTE_D1} --command "WITH rows AS (SELECT 1) SELECT * FROM rows"`,
+    `${REMOTE_D1} --command "SELECT 1; EXPLAIN QUERY PLAN SELECT 1"`,
   ] as const;
 
   it.each(allowedReadOnlyCommands)("allows read-only remote D1 SQL: %s", (command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 
   const blockedMutationCommands = [
@@ -1520,18 +1537,18 @@ SELECT 1"`,
   ] as const;
 
   it.each(blockedMutationCommands)("blocks mutating remote D1 SQL: %s", (sql) => {
-    const command = `npx wrangler d1 execute stablecoin-db --remote --command ${JSON.stringify(sql)}`;
+    const command = `${REMOTE_D1} --command ${JSON.stringify(sql)}`;
     expect(commandBlockingReason(command)).toContain("Remote D1 mutation commands");
   });
 
   it("parses an existing remote D1 SQL file statement by statement", () => {
     withSqlFixture("-- delete\nSELECT 'update';", (sqlPath) => {
-      const command = `npx wrangler d1 execute stablecoin-db --remote --file ${JSON.stringify(sqlPath)}`;
-      expect(preToolCommand(command)).toEqual({});
+      const command = `${REMOTE_D1} --file ${JSON.stringify(sqlPath)}`;
+      expectAllowed(command);
     });
 
     withSqlFixture("SELECT 1; DROP TABLE prices;", (sqlPath) => {
-      const command = `npx wrangler d1 execute stablecoin-db --remote --file ${JSON.stringify(sqlPath)}`;
+      const command = `${REMOTE_D1} --file ${JSON.stringify(sqlPath)}`;
       expect(commandBlockingReason(command)).toContain("Remote D1 mutation commands");
     });
   });
@@ -1540,7 +1557,7 @@ SELECT 1"`,
     const missingRoot = mkdtempSync(join(tmpdir(), "pharos-change-contract-missing-sql-"));
     const missingPath = join(missingRoot, "missing.sql");
     rmSync(missingRoot, { force: true, recursive: true });
-    const command = `npx wrangler d1 execute stablecoin-db --remote --file ${JSON.stringify(missingPath)}`;
+    const command = `${REMOTE_D1} --file ${JSON.stringify(missingPath)}`;
 
     expect(commandBlockingReason(command)).toContain("Remote D1 mutation commands");
   });
@@ -1610,7 +1627,7 @@ describe("W2.7 protected command writes", () => {
   ] as const;
 
   it.each(allowedWrites)("allows non-protected %s writes", (_label, command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 });
 
@@ -1634,7 +1651,7 @@ describe("W2.7 Python and Node one-line writes", () => {
   ] as const;
 
   it.each(allowedInlineCommands)("allows a non-writing or non-protected inline command: %s", (command) => {
-    expect(preToolCommand(command)).toEqual({});
+    expectAllowed(command);
   });
 });
 
@@ -1649,7 +1666,7 @@ describe("W2.7 malformed hook payloads", () => {
       // Exercise lazy loading after the malformed-registry read boundary is installed.
       const { runCli } = await import("./scripts/ci/pharos-change-contract.ts");
       runCli(["--hook=${hook}"]);
-    `], { encoding: "utf8", input: JSON.stringify({ tool_name: "Bash", tool_input: { command: "git reset --hard HEAD" } }) });
+    `], { encoding: "utf8", input: JSON.stringify({ tool_name: "Bash", tool_input: { command: HARD_RESET } }) });
     expect(result.status).toBe(0);
     const output = JSON.parse(result.stdout);
     if (hook === "pre-tool-use") expect(output.hookSpecificOutput.permissionDecision).toBe("deny");
@@ -1799,7 +1816,7 @@ describe("hook diagnostics", () => {
     try {
       const result = runHookCliProcess(
         "pre-tool-use",
-        JSON.stringify({ tool_name: "Bash", tool_input: { command: "git reset --hard HEAD" } }),
+        JSON.stringify({ tool_name: "Bash", tool_input: { command: HARD_RESET } }),
         {
           ...process.env,
           PHAROS_HOOK_DIAGNOSTICS: "1",
@@ -1822,12 +1839,12 @@ describe("hook diagnostics", () => {
 describe("W2.7 PermissionRequest parity", () => {
   it.each([
     ["production deploys", { command: "npx wrangler versions deploy" }, "Production deploy permission is denied"],
-    ["remote D1 mutations", { command: "npx wrangler d1 execute stablecoin-db --remote --command 'update prices set value = 1'" }, "Remote D1 mutation permission is denied"],
-    ["git reset", { command: "git reset --hard HEAD" }, ""],
+    ["remote D1 mutations", { command: `${REMOTE_D1} --command 'update prices set value = 1'` }, "Remote D1 mutation permission is denied"],
+    ["git reset", { command: HARD_RESET }, ""],
     ["git clean", { command: "git clean -fd" }, ""],
     ["protected command write", { command: "rm .env.local" }, ""],
     ["unsafe migration SQL", { file_path: "worker/migrations/9999_permission.sql", content: "DROP TABLE stablecoin_snapshots;" }, ""],
-    ["opaque guarded commands", { command: "echo $(git reset --hard HEAD)" }, "opaque shell construct around a guarded command; run it directly"],
+    ["opaque guarded commands", { command: "echo $(git reset --hard HEAD)" }, OPAQUE_DENIAL],
   ] as const)("denies %s through the full PreToolUse policy", (_label, tool_input, message) => {
     expect(buildPermissionRequestHookOutput({ tool_input })).toEqual({
       hookSpecificOutput: {
@@ -1837,9 +1854,9 @@ describe("W2.7 PermissionRequest parity", () => {
     });
   });
 
-  it.each(["git clean -fd --dry-run", "npx wrangler d1 execute stablecoin-db --remote --command 'select 1'"])(
+  it.each(["git clean -fd --dry-run", `${REMOTE_D1} --command 'select 1'`])(
     "keeps safe previews and read-only D1 requests allowed: %s", (command) => {
-      expect(buildPermissionRequestHookOutput({ tool_input: { command } })).toEqual({});
+      expect(permissionRequest(command)).toEqual({});
     },
   );
 });

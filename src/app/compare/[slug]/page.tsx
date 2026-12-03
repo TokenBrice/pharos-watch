@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ArrowRight, Bell, Code2, Rss } from "lucide-react";
 import { BACKING_LABELS_SHORT, GOVERNANCE_LABELS_SHORT, getProofOfReservesStyle } from "@shared/lib/classification";
+import { formatPharosUrn } from "@shared/lib/citation/urn";
 import { BackToSource } from "@/components/back-to-source";
+import { CiteThisPage } from "@/components/cite-this-page";
 import { FaqSection } from "@/components/faq-section";
 import { FeaturePageShell } from "@/components/feature-page-shell";
 import { JsonLdScript } from "@/components/json-ld-script";
@@ -28,8 +30,11 @@ import {
   type ComparisonRowSource,
 } from "@/lib/compare-pages";
 import { buildComparePrefillUrl } from "@/lib/compare-links";
+import sitemapDates from "@/generated/sitemap-dates.json";
+import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { safeJsonLd } from "@/lib/json-ld";
 import { PEG_SLUGS } from "@/lib/peg-landing";
+import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
 import { buildBackingTaxonomyUrl, buildGovernanceTaxonomyUrl } from "@/lib/stablecoin-taxonomy-urls";
 import { buildStablecoinUrl } from "@shared/lib/urls";
@@ -66,8 +71,10 @@ function ComparisonCell({
 }
 
 function StaticComparisonContent(page: (typeof STATIC_COMPARISON_PAGES)[number]) {
+  const title = `${page.left.name} (${page.left.symbol}) vs ${page.right.name} (${page.right.symbol})`;
   // One build-time clock feeds both the evidence projection and its JSON-LD.
   const comparisonRows = buildComparisonAtAGlanceRows(page);
+  const hasDatedGrades = getSnapshotSafetyAssessment(page.left.id) && getSnapshotSafetyAssessment(page.right.id);
   // The evidence-scoped note describes rows only the pilot pairs carry; a
   // structural-only pair keeps its StablecoinMeta provenance note.
   const evidenceNote = hasComparisonEvidenceRows(comparisonRows);
@@ -115,7 +122,7 @@ function StaticComparisonContent(page: (typeof STATIC_COMPARISON_PAGES)[number])
         { name: "Compare", url: "/compare/" },
         { name: page.shortTitle, url: page.href },
       ]}
-      title={`${page.left.name} (${page.left.symbol}) vs ${page.right.name} (${page.right.symbol})`}
+      title={title}
       leadParagraphs={[page.intro]}
       headerSupplement={<BackToSource />}
       preface={
@@ -362,6 +369,18 @@ function StaticComparisonContent(page: (typeof STATIC_COMPARISON_PAGES)[number])
       )}
 
       <FaqSection items={faqItems} title={`${page.shortTitle} FAQ`} includeJsonLd />
+      <CiteThisPage
+        title={title}
+        path={page.href}
+        date={hasDatedGrades
+          ? PUBLIC_DATASET_CURRENT_DATE
+          : page.editorial?.updatedAt ?? (sitemapDates as Record<string, string>)[page.href]}
+        dateLabel={hasDatedGrades ? "Safety Score edition" : "Updated"}
+        methodologyVersion={hasDatedGrades
+          ? PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]._meta.methodologyLabel?.match(/safety-score (v[\d.]+)/)?.[1]
+          : undefined}
+        urn={formatPharosUrn("page", `compare-${page.slug}`)}
+      />
     </FeaturePageShell>
   );
 }

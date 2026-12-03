@@ -75,6 +75,10 @@ function readFixture(name: string): FixtureLiveState {
   } as FixtureLiveState;
 }
 
+const WORKFLOW_NOT_FOUND = "workflows.api.error.workflow.not_found";
+const workflowBinding = { type: "workflow", name: "SAFETY_SCORE_V9_WORKFLOW", workflow_name: "safety-score-v9-publication" };
+const queueBinding = { type: "queue", name: "V9_CONTINUATION_QUEUE", queue_name: "pharos-v9-continuation" };
+
 function createFixtureFetch(
   liveState: FixtureLiveState,
   override?: (path: string, result: unknown) => Response | undefined,
@@ -95,13 +99,13 @@ function createFixtureFetch(
       [`${account}/r2/buckets/pharos-social-previews/lock`]: { rules: liveState.r2BucketLocks["pharos-social-previews"] },
       [`${account}/workers/scripts/stablecoin-api/settings`]: { bindings: [
         { type: "d1", name: "DB", id: databaseId },
-        ...(heavy.publicWorkflowBinding ? [{ type: "workflow", name: "SAFETY_SCORE_V9_WORKFLOW", workflow_name: "safety-score-v9-publication" }] : []),
-        ...(heavy.publicV9QueueBinding ? [{ type: "queue", name: "V9_CONTINUATION_QUEUE", queue_name: "pharos-v9-continuation" }] : []),
+        ...(heavy.publicWorkflowBinding ? [workflowBinding] : []),
+        ...(heavy.publicV9QueueBinding ? [queueBinding] : []),
       ] },
       [`${account}/workers/scripts/stablecoin-heavy/settings`]: { bindings: [
         { type: "d1", name: "DB", id: heavy.sharedDatabase ? databaseId : "wrong-database" },
-        ...(heavy.workflowBinding ? [{ type: "workflow", name: "SAFETY_SCORE_V9_WORKFLOW", workflow_name: "safety-score-v9-publication" }] : []),
-        ...(heavy.v9QueueBinding ? [{ type: "queue", name: "V9_CONTINUATION_QUEUE", queue_name: "pharos-v9-continuation" }] : []),
+        ...(heavy.workflowBinding ? [workflowBinding] : []),
+        ...(heavy.v9QueueBinding ? [queueBinding] : []),
         { type: "secret_text", name: "COINGECKO_API_KEY", text: "heavy-secret-sentinel" },
       ] },
       [`${account}/workers/scripts/stablecoin-heavy/subdomain`]: { enabled: heavy.workersDev, previews_enabled: heavy.previewUrls },
@@ -124,7 +128,7 @@ function createFixtureFetch(
       if (heavy.workflowAbsent && url.pathname.endsWith("/workflows/safety-score-v9-publication")) {
         return Response.json({
           success: false, messages: [],
-          errors: [{ code: 10200, message: "workflows.api.error.workflow.not_found" }], result: null,
+          errors: [{ code: 10200, message: WORKFLOW_NOT_FOUND }], result: null,
         }, { status: 404 });
       }
       return Response.json({ success: true, result });
@@ -192,9 +196,20 @@ function createFixtureFetch(
   });
 }
 
+const healthyFetch = (override?: Parameters<typeof createFixtureFetch>[1]) =>
+  createFixtureFetch(readFixture("healthy-live-state.json"), override);
+const respondAt = (suffix: string, response: () => Response) =>
+  healthyFetch((path) => path.endsWith(suffix) ? response() : undefined);
+const resultAt = (suffix: string, result: unknown) =>
+  respondAt(suffix, () => Response.json({ success: true, result }));
+const r2Lifecycle = (respond: () => Response) => respondAt("/r2/buckets/pharos-social-previews/lifecycle", respond);
+const workflowPath = "/workflows/safety-score-v9-publication";
+
 describe("Cloudflare account-state drift comparison", () => {
   const manifest = loadCloudflareAccountStateManifest();
   const fetchState = (fetchImpl: (input: URL | RequestInfo, init?: RequestInit) => Promise<Response>) => fetchCloudflareAccountState({ manifest, apiToken: "token", fetchImpl });
+
+  const reportFor = (overrides: Omit<Parameters<typeof runCloudflareAccountStateDriftCheck>[0], "manifest">) => runCloudflareAccountStateDriftCheck({ manifest, ...overrides });
 
   it("reports fixture drift by resource and field without reporting values for secrets", () => {
     expect(compareCloudflareAccountState(manifest, readFixture("drifted-live-state.json"))).toEqual(
@@ -219,7 +234,7 @@ describe("Cloudflare account-state drift comparison", () => {
     ["browser_cache_ttl", 1200],
     ["cache_level", "basic"],
   ])("detects zone cache setting %s drift from its GET response", async (setting, value) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path, result) =>
+    const fetchMock = healthyFetch((path, result) =>
       path.endsWith(`/settings/${setting}`) ? Response.json({
         success: true, result: { ...(result as object), value },
       }) : undefined);
@@ -236,15 +251,13 @@ describe("Cloudflare account-state drift comparison", () => {
     ["cache_level", { id: "cache_level", value: "unknown" }],
     ["cache_level", { id: "cache_level", value: null }],
   ])("does not interpret malformed %s as an observed setting: %j", async (setting, result) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith(`/settings/${setting}`) ? Response.json({ success: true, result }) : undefined);
+    const fetchMock = resultAt(`/settings/${setting}`, result);
     await expect(fetchState(fetchMock))
       .rejects.toThrow(`Cloudflare zone ${setting} lookup returned a malformed setting.`);
   });
 
   it.each([403, 404, 500])("does not interpret an unreadable zone setting (HTTP %s) as healthy", async (status) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/settings/browser_cache_ttl") ? Response.json({ success: false }, { status }) : undefined);
+    const fetchMock = respondAt("/settings/browser_cache_ttl", () => Response.json({ success: false }, { status }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow(`Cloudflare zone browser_cache_ttl lookup failed (HTTP ${status})`);
   });
@@ -267,7 +280,7 @@ describe("Cloudflare account-state drift comparison", () => {
     const fetchMock = createFixtureFetch(fixture, (path, result) => {
       if (!path.endsWith("/stablecoin-api/settings")) return;
       const settings = result as { bindings: unknown[] };
-      settings.bindings.push({ type: "workflow", name: "SAFETY_SCORE_V9_WORKFLOW", workflow_name: "safety-score-v9-publication" });
+      settings.bindings.push(workflowBinding);
       return Response.json({ success: true, result: settings });
     });
     const state = await fetchState(fetchMock);
@@ -277,15 +290,14 @@ describe("Cloudflare account-state drift comparison", () => {
   });
 
   it("never treats an unreadable route list as proof of no heavy routes", async () => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/workers/routes") ? Response.json({ success: true, result: {} }) : undefined);
+    const fetchMock = respondAt("/workers/routes", () => Response.json({ success: true, result: {} }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow("malformed route list");
   });
 
   it.each([true, false])("observes exact named not-found as absence when workflowAbsent is %s", async (workflowAbsent) => {
     const expectedManifest = { ...manifest, heavyWorker: { ...manifest.heavyWorker, workflowAbsent } };
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"));
+    const fetchMock = healthyFetch();
     const report = await runCloudflareAccountStateDriftCheck({
       manifest: expectedManifest,
       env: testEnv({
@@ -301,31 +313,33 @@ describe("Cloudflare account-state drift comparison", () => {
     });
   });
 
+  const workflowError = (code: number | string, message = WORKFLOW_NOT_FOUND, success = false) =>
+    JSON.stringify({ success, errors: [{ code, message }] });
+
   it.each([
     [404, "not JSON"],
     [404, JSON.stringify({ success: false, errors: [] })],
-    [404, JSON.stringify({ success: false, errors: [{ code: 1, message: "Unauthorized" }] })],
-    [404, JSON.stringify({ success: false, errors: [{ code: 1, message: "Workflow not found" }] })],
-    [404, JSON.stringify({ success: false, errors: [{ code: 1, message: "workflows.api.error.workflow.not_found" }] })],
-    [404, JSON.stringify({ success: false, errors: [{ code: 10200, message: "Workflow not found" }] })],
-    [404, JSON.stringify({ success: false, errors: [{ code: "10200", message: "workflows.api.error.workflow.not_found" }] })],
-    [404, JSON.stringify({ success: true, errors: [{ code: 10200, message: "workflows.api.error.workflow.not_found" }] })],
-    [404, JSON.stringify({ errors: [{ code: 10200, message: "workflows.api.error.workflow.not_found" }] })],
-    [403, JSON.stringify({ success: false, errors: [{ code: 10200, message: "workflows.api.error.workflow.not_found" }] })],
-    [403, JSON.stringify({ success: false, errors: [{ code: 1, message: "Workflow not found" }] })],
+    [404, workflowError(1, "Unauthorized")],
+    [404, workflowError(1, "Workflow not found")],
+    [404, workflowError(1)],
+    [404, workflowError(10200, "Workflow not found")],
+    [404, workflowError("10200")],
+    [404, workflowError(10200, WORKFLOW_NOT_FOUND, true)],
+    [404, JSON.stringify({ errors: [{ code: 10200, message: WORKFLOW_NOT_FOUND }] })],
+    [403, workflowError(10200)],
+    [403, workflowError(1, "Workflow not found")],
     [200, JSON.stringify({ success: true, result: null })],
     [200, JSON.stringify({ success: true, result: {} })],
     [200, JSON.stringify({ success: true, result: { name: "other", script_name: "worker", class_name: "Class" } })],
   ])("does not interpret unreadable Workflow response %s as absence", async (status, body) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/workflows/safety-score-v9-publication") ? new Response(body, { status }) : undefined);
+    const fetchMock = respondAt(workflowPath, () => new Response(body, { status }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow("Cloudflare Workflow lookup");
   });
 
   it("propagates Workflow network failures instead of observing absence", async () => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) => {
-      if (path.endsWith("/workflows/safety-score-v9-publication")) throw new Error("Workflow connection failed");
+    const fetchMock = healthyFetch((path) => {
+      if (path.endsWith(workflowPath)) throw new Error("Workflow connection failed");
       return undefined;
     });
     await expect(fetchState(fetchMock))
@@ -333,7 +347,7 @@ describe("Cloudflare account-state drift comparison", () => {
   });
 
   it("fetches live state with GET only and removes account IDs and secret values before comparison", async () => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"));
+    const fetchMock = healthyFetch();
     const liveState = await fetchCloudflareAccountState({
       manifest,
       apiToken: "test-token-that-must-not-be-reported",
@@ -343,7 +357,7 @@ describe("Cloudflare account-state drift comparison", () => {
 
     expect(compareCloudflareAccountState(manifest, liveState)).toEqual([]);
     expect(fetchMock.mock.calls.some(([request]) =>
-      new URL(String(request)).pathname.endsWith("/workflows/safety-score-v9-publication"))).toBe(true);
+      new URL(String(request)).pathname.endsWith(workflowPath))).toBe(true);
     for (const [request, init] of fetchMock.mock.calls) {
       expect(new URL(String(request)).pathname).toContain("/client/v4/");
       expect(init?.method).toBe("GET");
@@ -360,7 +374,7 @@ describe("Cloudflare account-state drift comparison", () => {
   });
 
   it("prefers unified bindings, deduplicates resource names, and discards secret text", async () => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path, result) => {
+    const fetchMock = healthyFetch((path, result) => {
       if (!path.endsWith(`/pages/projects/${manifest.pages.project}`)) return;
       const project = result as { deployment_configs: { production: Record<string, unknown> } };
       Object.assign(project.deployment_configs.production, {
@@ -397,7 +411,7 @@ describe("Cloudflare account-state drift comparison", () => {
     ["wrong unified bucket", { bindings: [{ type: "r2_bucket", name: "SOCIAL_PREVIEWS", bucket_name: "another-bucket" }] }],
     ["malformed unified bucket", { bindings: [{ type: "r2_bucket", name: "SOCIAL_PREVIEWS" }] }],
   ])("detects %s R2 binding identity from the Pages response", async (_label, configuration) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path, result) => {
+    const fetchMock = healthyFetch((path, result) => {
       if (!path.endsWith(`/pages/projects/${manifest.pages.project}`)) return;
       const project = result as { deployment_configs: { production: Record<string, unknown> } };
       Object.assign(project.deployment_configs.production, { r2_buckets: {}, bindings: [] }, configuration);
@@ -416,8 +430,7 @@ describe("Cloudflare account-state drift comparison", () => {
     { rules: [{ id: "disabled-expiry", enabled: false, conditions: { prefix: "" },
       deleteObjectsTransition: { condition: { type: "Age", maxAge: 86400 } } }] },
   ])("accepts valid non-expiring bucket lifecycle evidence %j", async (result) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/r2/buckets/pharos-social-previews/lifecycle") ? Response.json({ success: true, result }) : undefined);
+    const fetchMock = r2Lifecycle(() => Response.json({ success: true, result }));
     const state = await fetchState(fetchMock);
     expect(compareCloudflareAccountState(manifest, state)).toEqual([]);
     expect(state.r2BucketLifecycles).toEqual({ "pharos-social-previews": { enabledObjectDeletionRules: [] } });
@@ -428,10 +441,9 @@ describe("Cloudflare account-state drift comparison", () => {
     { type: "Date", date: "2030-01-01T00:00:00Z" },
   ])("rejects enabled object deletion for every prefix and condition %j", async (condition) => {
     for (const conditions of [{ prefix: "not-current-images/" }, {}]) {
-      const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-        path.endsWith("/r2/buckets/pharos-social-previews/lifecycle") ? Response.json({ success: true, result: {
+      const fetchMock = r2Lifecycle(() => Response.json({ success: true, result: {
           rules: [{ id: "unrelated-prefix-expiry", enabled: true, conditions, deleteObjectsTransition: { condition } }],
-        } }) : undefined);
+        } }));
       const state = await fetchState(fetchMock);
       expect(compareCloudflareAccountState(manifest, state)).toContain(
         'r2.buckets.pharos-social-previews.lifecycle: enabled object deletion rule "unrelated-prefix-expiry" is forbidden');
@@ -447,8 +459,7 @@ describe("Cloudflare account-state drift comparison", () => {
     { rules: [{ id: "invalid-condition", enabled: true, conditions: { prefix: "" }, deleteObjectsTransition: { condition: {} } }] },
     { rules: [{ id: "invalid-abort", enabled: true, conditions: { prefix: "" }, abortMultipartUploadsTransition: null }] },
   ])("never treats malformed lifecycle evidence as no expiry: %j", async (result) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/r2/buckets/pharos-social-previews/lifecycle") ? Response.json({ success: true, result }) : undefined);
+    const fetchMock = r2Lifecycle(() => Response.json({ success: true, result }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow("lifecycle lookup returned malformed lifecycle rules");
   });
@@ -457,14 +468,13 @@ describe("Cloudflare account-state drift comparison", () => {
     [403, '{"success":false}'], [404, '{"success":false}'], [500, '{"success":false}'],
     [200, '{"success":false}'], [200, "not JSON"], [200, '{"success":true}'],
   ])("fails closed on unreadable lifecycle response (HTTP %s, %s)", async (status, body) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/r2/buckets/pharos-social-previews/lifecycle") ? new Response(body, { status }) : undefined);
+    const fetchMock = r2Lifecycle(() => new Response(body, { status }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow("Cloudflare R2 bucket pharos-social-previews lifecycle lookup");
   });
 
   it("propagates lifecycle connection failures without observing no expiry", async () => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) => {
+    const fetchMock = healthyFetch((path) => {
       if (path.endsWith("/r2/buckets/pharos-social-previews/lifecycle")) throw new Error("Lifecycle connection failed");
       return undefined;
     });
@@ -477,15 +487,14 @@ describe("Cloudflare account-state drift comparison", () => {
     [200, { success: true, result: {} }],
     [200, { success: true, result: { rules: [{}] } }],
   ])("fails closed on unreadable lock evidence (HTTP %s, %j)", async (status, body) => {
-    const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-      path.endsWith("/r2/buckets/pharos-social-previews/lock") ? Response.json(body, { status }) : undefined);
+    const fetchMock = respondAt("/r2/buckets/pharos-social-previews/lock", () => Response.json(body, { status }));
     await expect(fetchState(fetchMock))
       .rejects.toThrow("Cloudflare R2 bucket pharos-social-previews lock lookup");
   });
 
   it("rejects zero or multiple exact zones before fetching account resources", async () => {
     for (const count of [0, 2]) {
-      const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path, result) => {
+      const fetchMock = healthyFetch((path, result) => {
         if (path !== "/client/v4/zones") return;
         const [zone] = result as unknown[];
         return new Response(JSON.stringify({ success: true, result: Array(count).fill(zone) }));
@@ -497,7 +506,7 @@ describe("Cloudflare account-state drift comparison", () => {
   });
 
   it("allows a missing optional ruleset but rejects project HTTP, API, and JSON failures", async () => {
-    const optional = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
+    const optional = healthyFetch((path) =>
       path.includes("/rulesets/") ? new Response("missing", { status: 404 }) : undefined);
     const state = await fetchCloudflareAccountState({ manifest, apiToken: "token", fetchImpl: optional });
     expect(state.rateLimitRules).toEqual([]);
@@ -506,8 +515,7 @@ describe("Cloudflare account-state drift comparison", () => {
       [JSON.stringify({ success: false }), 200, "failed (HTTP 200)"],
       ["not JSON", 200, "returned an unparseable response (HTTP 200)"],
     ] as const) {
-      const fetchMock = createFixtureFetch(readFixture("healthy-live-state.json"), (path) =>
-        path.endsWith(`/pages/projects/${manifest.pages.project}`) ? new Response(body, { status }) : undefined);
+      const fetchMock = respondAt(`/pages/projects/${manifest.pages.project}`, () => new Response(body, { status }));
       await expect(fetchState(fetchMock))
         .rejects.toThrow(`Cloudflare Pages project lookup ${error}`);
     }
@@ -516,8 +524,7 @@ describe("Cloudflare account-state drift comparison", () => {
   it.each(["healthy", "drifted"])("reports %s orchestration without leaking credentials", async (kind) => {
     const logs: string[] = [];
     const errors: string[] = [];
-    const report = await runCloudflareAccountStateDriftCheck({
-      manifest,
+    const report = await reportFor({
       env: {
         CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN: "token-secret-sentinel",
         CLOUDFLARE_ZONE_ANALYTICS_READ: "zone-settings-token-sentinel",
@@ -553,10 +560,9 @@ describe("Cloudflare account-state drift comparison", () => {
   it("fails clearly before a network call when the dedicated token is absent", async () => {
     const fetchMock = vi.fn();
     await expect(
-      runCloudflareAccountStateDriftCheck({
+      reportFor({
         env: { NODE_ENV: "test" },
         fetchImpl: fetchMock as typeof fetch,
-        manifest,
       }),
     ).rejects.toThrow("CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN is required; configure the repository secret of the same name.");
     expect(fetchMock).not.toHaveBeenCalled();
@@ -564,10 +570,9 @@ describe("Cloudflare account-state drift comparison", () => {
 
   it("requires the zone settings read token before making any network request", async () => {
     const fetchMock = vi.fn();
-    await expect(runCloudflareAccountStateDriftCheck({
+    await expect(reportFor({
       env: { CLOUDFLARE_ACCOUNT_STATE_DRIFT_API_TOKEN: "token", NODE_ENV: "test" },
       fetchImpl: fetchMock as typeof fetch,
-      manifest,
     })).rejects.toThrow("CLOUDFLARE_ZONE_ANALYTICS_READ is required with Zone Settings Read");
     expect(fetchMock).not.toHaveBeenCalled();
   });

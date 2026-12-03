@@ -8,6 +8,7 @@ import {
   STABLECOIN_DETAIL_CONTENT_REVISED_AT,
 } from "../lib/sitemap-detail-dates";
 import { GIT_DATE_SCAN_PATHS, SITEMAP_COMMIT_DERIVED_SOURCE_PATHS } from "../lib/sitemap-source-paths.mts";
+import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "../../src/lib/presentation-pilots.mjs";
 import { BLOG_POSTS } from "../../src/data/blog";
 import { getIndexableChainIds } from "../../src/lib/chain-indexing";
 import { PEG_HUB_PEGS, PEG_HUB_SLUGS } from "../../src/lib/peg-landing";
@@ -314,6 +315,31 @@ describe("generated sitemap dates are independent of checkout time", () => {
     );
   });
 
+  it("ignores test-only edits and moves comparisons only for the sources they display", async () => {
+    const moved = async (edited: string[]) => changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, edited), mtime: "2026-10-27T09:00:00.000Z" }));
+    expect(await moved(["src/app/compare/[slug]/page.test.tsx", "src/app/compliance/fixture.test-support.ts"])).toEqual([]);
+    const compliance = ["/compliance/", "/compliance/genius-act/", "/compliance/mica/"];
+    expect(await moved(["shared/data/stablecoins/domains/compliance/eurq-quantoz.json"])).toEqual(expect.arrayContaining(compliance));
+    expect(await moved(["shared/lib/compliance-regime-state.ts"])).toEqual(compliance);
+    expect(await moved(["shared/lib/redemption-backstop-configs/index.ts"])).toEqual([...COMPARISON_EVIDENCE_PILOT_SLUGS].map((slug) => `/compare/${slug}/`).sort());
+
+    const sidecar = (domain: string) => `shared/data/stablecoins/domains/${domain}/usdt-tether.json`;
+    const profileOnly = await runGenerator({ gitLog: gitLogFor(files, [sidecar("mint-authority")]), mtime: "2026-10-27T09:00:00.000Z" });
+    expect(changedRoutes(baseline, profileOnly).filter((route) => route.startsWith("/compare/"))).toEqual([]);
+
+    const displayed = changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, [sidecar("reserves")]), mtime: "2026-10-27T09:00:00.000Z" }));
+    expect(displayed).toContain("/compare/usdt-tether-vs-usdc-circle/");
+    expect(displayed.every((route) => ["/stablecoin/usdt-tether/", "/freezewatch/usdt/"].includes(route) || /^\/compare\/[^/]*usdt-tether[^/]*\/$/.test(route))).toBe(true);
+  });
+
+  it("moves FreezeWatch sub-hubs for their own coin records and freeze-free for any risk review", async () => {
+    const moved = async (edited: string[]) => changedRoutes(baseline, await runGenerator({ gitLog: gitLogFor(files, edited), mtime: "2026-10-27T09:00:00.000Z" }));
+    const usdc = await moved(["shared/data/stablecoins/coins/usdc-circle.json"]);
+    expect(usdc).toContain("/freezewatch/usdc/");
+    expect(usdc).not.toContain("/freezewatch/usdt/");
+    expect(await moved(["shared/data/stablecoins/domains/risk-review/buck-bucket-protocol.json"])).toContain("/stablecoins/freeze-free/");
+  });
+
   it("moves a dossier for its own scenario change and the hub for that coin's lifecycle edit", async () => {
     const [coin] = entries;
     const [newer, older] = ["a".repeat(40), "b".repeat(40)];
@@ -325,7 +351,7 @@ describe("generated sitemap dates are independent of checkout time", () => {
     });
     try {
       const edited = await runGenerator({ gitLog: gitLogFor(files), mtime: "2026-10-27T09:00:00.000Z" });
-      expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/stablecoin/${coin.id}/`]);
+      expect(changedRoutes(baseline, edited)).toEqual(["/learn/scenarios/", `/learn/scenarios/${coin.id}/`, `/stablecoin/${coin.id}/`]);
       expect(edited[`/stablecoin/${coin.id}/`]).toBe(scenarioCommit);
       expect(edited["/learn/scenarios/"]).toBe(LATER_COMMIT);
     } finally {
@@ -351,31 +377,15 @@ describe("generated sitemap dates are independent of checkout time", () => {
     expect(changedRoutes(baseline, rootEdit)).toEqual(["/"]);
   });
 
-  it("advances every indexable chain profile for a shared chain-content edit", async () => {
-    const edited = await runGenerator({ gitLog: gitLogFor(files, [CHAIN_CONTENT_PATH]), mtime: "2026-10-27T09:00:00.000Z" });
+  it.each([
+    ["chain profile", CHAIN_CONTENT_PATH, () => getIndexableChainIds().map((chainId) => `/chains/${chainId}/`)],
+    ["peg hub", PEG_TAXONOMY_PATH, () => PEG_HUB_PEGS.flatMap((peg) => (PEG_HUB_SLUGS[peg] ? [`/stablecoins/${PEG_HUB_SLUGS[peg]}/`] : []))],
+    ["taxonomy cohort page", TAXONOMY_PAGE_PATH, () => ALL_STABLECOIN_TAXONOMY_PAGES.map((page) => page.href)],
+  ])("advances every %s for its shared-source edit", async (_family, source, expected) => {
+    const edited = await runGenerator({ gitLog: gitLogFor(files, [source]), mtime: "2026-10-27T09:00:00.000Z" });
     const changed = changedRoutes(baseline, edited);
-
-    expect(changed.sort()).toEqual(
-      getIndexableChainIds().map((chainId) => `/chains/${chainId}/`).sort(),
-    );
+    expect(changed).toEqual(expected().sort());
     expect(changed.every((route) => edited[route] === LATER_COMMIT)).toBe(true);
-  });
-
-  it("advances every peg hub for a shared peg-taxonomy edit", async () => {
-    const edited = await runGenerator({ gitLog: gitLogFor(files, [PEG_TAXONOMY_PATH]), mtime: "2026-10-27T09:00:00.000Z" });
-    const expected = PEG_HUB_PEGS
-      .map((peg) => PEG_HUB_SLUGS[peg])
-      .filter((slug): slug is string => Boolean(slug))
-      .map((slug) => `/stablecoins/${slug}/`);
-
-    expect(changedRoutes(baseline, edited).sort()).toEqual(expected.sort());
-  });
-
-  it("advances every taxonomy cohort page for a shared taxonomy-renderer edit", async () => {
-    const edited = await runGenerator({ gitLog: gitLogFor(files, [TAXONOMY_PAGE_PATH]), mtime: "2026-10-27T09:00:00.000Z" });
-    const expected = ALL_STABLECOIN_TAXONOMY_PAGES.map((page) => page.href);
-
-    expect(changedRoutes(baseline, edited).sort()).toEqual(expected.sort());
   });
 
   it("dates every chain, peg-hub and taxonomy route in the public route inventory", () => {

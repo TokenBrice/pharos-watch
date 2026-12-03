@@ -2,6 +2,9 @@ import type { AnchorHTMLAttributes } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { PEG_TAXONOMY_PAGES, PRE_LAUNCH_PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
+import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import * as backingRoute from "../backing/[backing]/page";
 import * as governanceRoute from "../governance/[governance]/page";
 import * as infrastructureRoute from "../infrastructure/[infrastructure]/page";
@@ -54,6 +57,21 @@ describe("stablecoin taxonomy hub pages", () => {
     );
     expect(html).toContain('data-prefetch="disabled"');
     expect(html).not.toContain('data-prefetch="auto"');
+    // Pre-launch-only peg hubs (HKD, AED, PLN) list after the active pegs, badged upcoming.
+    for (const page of PRE_LAUNCH_PEG_TAXONOMY_PAGES) expect(html).toContain(`>${page.title}</span>`);
+    expect(html.split(">upcoming</span>")).toHaveLength(PRE_LAUNCH_PEG_TAXONOMY_PAGES.length + 1);
+  });
+
+  it("reconciles every exhaustive axis count with the universe it states, in HTML and JSON-LD", () => {
+    const html = renderToStaticMarkup(<StablecoinsHubPage />);
+    const funds = ACTIVE_STABLECOINS.filter((coin) => isTokenizedFundId(coin.id)).length;
+    const sum = (pages: readonly { coins: readonly unknown[] }[]) => pages.reduce((total, page) => total + page.coins.length, 0);
+    expect([sum(PEG_TAXONOMY_PAGES), sum(BACKING_TAXONOMY_PAGES), sum(GOVERNANCE_TAXONOMY_PAGES)])
+      .toEqual([HEADLINE_STABLECOIN_COUNT, HEADLINE_STABLECOIN_COUNT + funds, HEADLINE_STABLECOIN_COUNT + funds]);
+    const withFunds = `Covers ${HEADLINE_STABLECOIN_COUNT} active stablecoins and ${funds} tokenized funds.`;
+    expect(html).toContain(`>Covers ${HEADLINE_STABLECOIN_COUNT} active stablecoins.</p>`);
+    expect(html.split(`>${withFunds}</p>`)).toHaveLength(3);
+    expect(html).toContain(`By backing type: ${withFunds} By governance model: ${withFunds}`);
   });
 
   it("orders relatedPages with same-axis siblings first and omits internal metadata prose", async () => {

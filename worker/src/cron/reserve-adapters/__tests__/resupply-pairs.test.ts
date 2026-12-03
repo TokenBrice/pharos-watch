@@ -86,6 +86,13 @@ interface ResupplyGuardAnswers {
   reUsdOraclePrice: bigint;
 }
 
+function curvePairAnswers(totalBorrow: bigint, maxRedeemable: bigint) {
+  return pairAnswers({
+    underlying: CRVUSD, collateral: CURVE_COLLATERAL, totalBorrowAmount: totalBorrow * ONE,
+    totalCollateralShares: 100n * ONE, maxRedeemableDebt: maxRedeemable * ONE, collateralAssets: 60n * ONE,
+  });
+}
+
 const DEFAULT_GUARD: ResupplyGuardAnswers = {
   guardEnabled: true,
   permissionlessPriceThreshold: 985_000_000_000_000_000n,
@@ -259,14 +266,7 @@ describe("resupply-pairs adapter", () => {
     });
 
     const spec = resupplyNetwork({
-      [CURVE_PAIR]: pairAnswers({
-        underlying: CRVUSD,
-        collateral: CURVE_COLLATERAL,
-        totalBorrowAmount: 75n * ONE,
-        totalCollateralShares: 100n * ONE,
-        maxRedeemableDebt: 75n * ONE,
-        collateralAssets: 60n * ONE,
-      }),
+      [CURVE_PAIR]: curvePairAnswers(75n, 75n),
       [FRAX_PAIR]: pairAnswers({
         underlying: FRXUSD,
         collateral: FRAX_COLLATERAL,
@@ -309,14 +309,7 @@ describe("resupply-pairs adapter", () => {
       ],
       network: resupplyNetwork(
         {
-          [CURVE_PAIR]: pairAnswers({
-            underlying: CRVUSD,
-            collateral: CURVE_COLLATERAL,
-            totalBorrowAmount: 75n * ONE,
-            totalCollateralShares: 100n * ONE,
-            maxRedeemableDebt: 50n * ONE,
-            collateralAssets: 60n * ONE,
-          }),
+          [CURVE_PAIR]: curvePairAnswers(75n, 50n),
           [FRAX_PAIR]: pairAnswers({
             underlying: FRXUSD,
             collateral: FRAX_COLLATERAL,
@@ -403,14 +396,7 @@ describe("resupply-pairs adapter", () => {
     const { result } = await runResupply({
       network: resupplyNetwork(
         {
-          [CURVE_PAIR]: pairAnswers({
-            underlying: CRVUSD,
-            collateral: CURVE_COLLATERAL,
-            totalBorrowAmount: 45n * ONE,
-            totalCollateralShares: 100n * ONE,
-            maxRedeemableDebt: 45n * ONE,
-            collateralAssets: 60n * ONE,
-          }),
+          [CURVE_PAIR]: curvePairAnswers(45n, 45n),
           [FRAX_PAIR]: pairAnswers({
             underlying: FRXUSD,
             collateral: FRAX_COLLATERAL,
@@ -451,14 +437,7 @@ describe("resupply-pairs adapter", () => {
     await expect(runResupply({
       network: resupplyNetwork(
         {
-          [CURVE_PAIR]: pairAnswers({
-            underlying: CRVUSD,
-            collateral: CURVE_COLLATERAL,
-            totalBorrowAmount: 45n * ONE,
-            totalCollateralShares: 100n * ONE,
-            maxRedeemableDebt: 45n * ONE,
-            collateralAssets: 60n * ONE,
-          }),
+          [CURVE_PAIR]: curvePairAnswers(45n, 45n),
           [FRAX_PAIR]: pairAnswers({
             underlying: FRXUSD,
             collateral: FRAX_COLLATERAL,

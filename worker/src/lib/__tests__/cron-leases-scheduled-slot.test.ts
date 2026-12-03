@@ -14,6 +14,8 @@ import {
 } from "./cron-leases.test-support";
 
 /** Owner A's hourly yield slot, started at `startedAt` and last heartbeating 30 minutes before `now`. */
+type SlotJobCounts = { jobsErrored: number; jobsDegraded: number; jobsSkipped: number };
+
 const staleYieldSlot = (startedAt: number, now: number) => makeRunningSlot("hourlyYieldSync", startedAt, "slot-owner-a", now - 1800);
 const sweepAt = (db: Parameters<typeof sweepStaleScheduledSlotExecutions>[0], now: number) => sweepStaleScheduledSlotExecutions(db, { nowSec: now });
 
@@ -1000,10 +1002,10 @@ describe("runScheduledSlotWithFence", () => {
   it("uses a 60-second default scheduled-slot heartbeat cadence", async () => {
     const slotStartedAt = Math.floor(Date.now() / 1000);
     const db = makeLeaseDb();
-    let finish: ((value: { jobsErrored: number; jobsDegraded: number; jobsSkipped: number }) => void) | undefined;
+    let finish: ((value: SlotJobCounts) => void) | undefined;
     const fn = vi.fn(
       () =>
-        new Promise<{ jobsErrored: number; jobsDegraded: number; jobsSkipped: number }>((resolve) => {
+        new Promise<SlotJobCounts>((resolve) => {
           finish = resolve;
         }),
     );
@@ -1032,7 +1034,7 @@ describe("runScheduledSlotWithFence", () => {
     let abortReason: unknown;
     const fn = vi.fn(
       (signal: AbortSignal) =>
-        new Promise<{ jobsErrored: number; jobsDegraded: number; jobsSkipped: number }>((resolve) => {
+        new Promise<SlotJobCounts>((resolve) => {
           signal.addEventListener(
             "abort",
             () => {
@@ -1063,7 +1065,7 @@ describe("runScheduledSlotWithFence", () => {
     const db = makeLeaseDb();
     const fn = vi.fn(
       () =>
-        new Promise<{ jobsErrored: number; jobsDegraded: number; jobsSkipped: number }>(() => {}),
+        new Promise<SlotJobCounts>(() => {}),
     );
 
     const runPromise = runScheduledSlotWithFence(db, "daily0800Utc", fn, {
@@ -1089,10 +1091,10 @@ describe("runScheduledSlotWithFence", () => {
     const slotStartedAt = Math.floor(Date.now() / 1000);
     const db = makeLeaseDb({ failSlotHeartbeatRuns: 1 });
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    let finish: ((value: { jobsErrored: number; jobsDegraded: number; jobsSkipped: number }) => void) | undefined;
+    let finish: ((value: SlotJobCounts) => void) | undefined;
     const fn = vi.fn(
       () =>
-        new Promise<{ jobsErrored: number; jobsDegraded: number; jobsSkipped: number }>((resolve) => {
+        new Promise<SlotJobCounts>((resolve) => {
           finish = resolve;
         }),
     );
@@ -1158,10 +1160,10 @@ describe("runScheduledSlotWithFence", () => {
         };
       },
     } as unknown as D1Database;
-    let finish: ((value: { jobsErrored: number; jobsDegraded: number; jobsSkipped: number }) => void) | undefined;
+    let finish: ((value: SlotJobCounts) => void) | undefined;
     const fn = vi.fn(
       () =>
-        new Promise<{ jobsErrored: number; jobsDegraded: number; jobsSkipped: number }>((resolve) => {
+        new Promise<SlotJobCounts>((resolve) => {
           finish = resolve;
         }),
     );
@@ -1202,7 +1204,7 @@ describe("runScheduledSlotWithFence", () => {
     let observedAbort: unknown;
     const fn = vi.fn(
       (signal: AbortSignal) =>
-        new Promise<{ jobsErrored: number; jobsDegraded: number; jobsSkipped: number }>((resolve) => {
+        new Promise<SlotJobCounts>((resolve) => {
           signal.addEventListener(
             "abort",
             () => {

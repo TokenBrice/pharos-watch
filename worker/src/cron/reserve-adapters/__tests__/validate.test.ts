@@ -196,48 +196,53 @@ describe("validateAdapterOutput redemption telemetry", () => {
     )).toEqual({ valid: true, warnings: [] });
   });
 
-  it.each([
-    {
-      name: "nested capacity overrides valid legacy capacity", adapter: "gho",
-      metadata: { immediateRedeemableUsd: 1_000_000, immediateRedeemableRatio: 0.1, redemption: { capacityUsd: -1, capacityRatioOfSupply: 0.1 } },
-      codes: ["invalid-redemption-capacity-usd"],
-    },
-    {
-      name: "nested ratio overrides valid legacy ratio", adapter: "gho",
-      metadata: { immediateRedeemableUsd: 1_000_000, immediateRedeemableRatio: 0.1, redemption: { capacityUsd: 1_000_000, capacityRatioOfSupply: 1.5 } },
-      codes: ["invalid-redemption-capacity-ratio"],
-    },
-    {
-      name: "nested fees override valid legacy fees", adapter: "gho",
-      metadata: { redemptionFeeBps: 10, redemption: { feeBps: -1 } },
-      codes: ["invalid-redemption-fee-bps"],
-    },
-    {
-      name: "stringified capacity and impossible fees", adapter: "gho",
-      metadata: { redemptionFeeBps: 10, redemption: { capacityUsd: "1000000", feeBps: 20_000 } },
-      codes: ["invalid-redemption-capacity-usd", "invalid-redemption-fee-bps"],
-    },
-    {
-      name: "negative redemption constraints", adapter: "falcon",
-      metadata: { redemption: { capacityUsd: 1_000_000, capacityKind: "live-queue", settlementDelaySec: -1, queueDepthUsd: -1, dailyLimitUsd: -1, minRedeemUsd: -1 } },
-      codes: ["invalid-redemption-settlement-delay", "invalid-redemption-queue-depth", "invalid-redemption-daily-limit", "invalid-redemption-min-redeem"],
-    },
-    {
-      name: "malformed source URLs", adapter: "falcon",
-      metadata: { redemption: { capacityUsd: 1_000_000, capacityKind: "live-proxy-validated", sourceUrls: ["https://example.com/redemption.json", "not-a-url"] } },
-      codes: ["invalid-redemption-source-urls"],
-    },
-    {
-      name: "invalid review date", adapter: "falcon",
-      metadata: { redemption: { capacityUsd: 1_000_000, capacityKind: "live-proxy-validated", routeStatusReviewedAt: "2026-02-31" } },
-      codes: ["invalid-redemption-route-reviewed-at"],
-    },
-    {
-      name: "missing live route source", adapter: "gho",
-      metadata: { redemption: { capacityUsd: 1_000_000, capacityKind: "live-direct-bounded", routeStatus: "open" } },
-      codes: ["missing-redemption-route-status-source"],
-    },
-  ])("rejects $name", ({ adapter, metadata, codes }) => {
+  const nestedCases: [name: string, adapter: AdapterKey, metadata: Record<string, unknown>, codes: string[]][] = [
+    [
+      "nested capacity overrides valid legacy capacity",
+      "gho",
+      { immediateRedeemableUsd: 1_000_000, immediateRedeemableRatio: 0.1, redemption: { capacityUsd: -1, capacityRatioOfSupply: 0.1 } },
+      ["invalid-redemption-capacity-usd"],
+    ],
+    [
+      "nested ratio overrides valid legacy ratio",
+      "gho",
+      { immediateRedeemableUsd: 1_000_000, immediateRedeemableRatio: 0.1, redemption: { capacityUsd: 1_000_000, capacityRatioOfSupply: 1.5 } },
+      ["invalid-redemption-capacity-ratio"],
+    ],
+    ["nested fees override valid legacy fees", "gho", { redemptionFeeBps: 10, redemption: { feeBps: -1 } }, ["invalid-redemption-fee-bps"]],
+    [
+      "stringified capacity and impossible fees",
+      "gho",
+      { redemptionFeeBps: 10, redemption: { capacityUsd: "1000000", feeBps: 20_000 } },
+      ["invalid-redemption-capacity-usd", "invalid-redemption-fee-bps"],
+    ],
+    [
+      "negative redemption constraints",
+      "falcon",
+      { redemption: { capacityUsd: 1_000_000, capacityKind: "live-queue", settlementDelaySec: -1, queueDepthUsd: -1, dailyLimitUsd: -1, minRedeemUsd: -1 } },
+      ["invalid-redemption-settlement-delay", "invalid-redemption-queue-depth", "invalid-redemption-daily-limit", "invalid-redemption-min-redeem"],
+    ],
+    [
+      "malformed source URLs",
+      "falcon",
+      { redemption: { capacityUsd: 1_000_000, capacityKind: "live-proxy-validated", sourceUrls: ["https://example.com/redemption.json", "not-a-url"] } },
+      ["invalid-redemption-source-urls"],
+    ],
+    [
+      "invalid review date",
+      "falcon",
+      { redemption: { capacityUsd: 1_000_000, capacityKind: "live-proxy-validated", routeStatusReviewedAt: "2026-02-31" } },
+      ["invalid-redemption-route-reviewed-at"],
+    ],
+    [
+      "missing live route source",
+      "gho",
+      { redemption: { capacityUsd: 1_000_000, capacityKind: "live-direct-bounded", routeStatus: "open" } },
+      ["missing-redemption-route-status-source"],
+    ],
+  ];
+
+  it.each(nestedCases.map(([name, adapter, metadata, codes]) => ({ name, adapter, metadata, codes })))("rejects $name", ({ adapter, metadata, codes }) => {
     const result = validateAdapterOutput({ slices, metadata }, { adapter: getReserveAdapter(adapter)! });
     expect(result.valid).toBe(false);
     for (const code of codes) {
@@ -592,74 +597,69 @@ describe("validateAdapterOutput", () => {
     expect(result.warnings.some((warning) => warning.code === "future-source-timestamp")).toBe(false);
   });
 
-  it.each([
-    {
-      label: "a source timestamp beyond the future skew window",
-      adapterKey: "ethena" as AdapterKey,
-      redemptionTelemetry: false,
-      metadata: { sourceTimestamp: 1_000 + 601, freshnessMode: "verified" },
-      now: 1_000,
-      code: "future-source-timestamp",
-    },
-    {
-      label: "a redemption source timestamp beyond the future skew window",
-      adapterKey: "cap-vault" as AdapterKey,
-      redemptionTelemetry: true,
-      metadata: { freshnessMode: "not-applicable", redemption: { sourceTimestamp: 1_000 + 601 } },
-      now: 1_000,
-      code: "future-source-timestamp",
-    },
-    {
-      label: "verified freshness without a source timestamp",
-      adapterKey: "coinbase-oned-por" as AdapterKey,
-      redemptionTelemetry: false,
-      metadata: { freshnessMode: "verified" },
-      now: undefined,
-      code: "verified-freshness-missing-source-timestamp",
-    },
-    {
-      label: "a redemption capacity ratio outside [0, 1]",
-      adapterKey: "ethena" as AdapterKey,
-      redemptionTelemetry: true,
-      metadata: { redemption: { capacityRatioOfSupply: 1.5 } },
-      now: undefined,
-      code: "invalid-redemption-capacity-ratio",
-    },
-    {
-      label: "redemption capacity from an adapter without capacity telemetry",
-      adapterKey: "circle-transparency" as AdapterKey,
-      redemptionTelemetry: true,
-      metadata: { redemption: { capacityUsd: 10_000, capacityRatioOfSupply: 0.1 } },
-      now: undefined,
-      code: "unsupported-redemption-capacity-telemetry",
-    },
-    {
-      label: "a direct redemption kind from a proxy adapter",
-      adapterKey: "falcon" as AdapterKey,
-      redemptionTelemetry: true,
-      metadata: {
+  const invalidTelemetry: [label: string, code: string, adapterKey: AdapterKey, redemptionTelemetry: boolean, metadata: Record<string, unknown>, now: number | undefined][] = [
+    [
+      "a source timestamp beyond the future skew window",
+      "future-source-timestamp",
+      "ethena",
+      false,
+      { sourceTimestamp: 1_000 + 601, freshnessMode: "verified" },
+      1_000,
+    ],
+    [
+      "a redemption source timestamp beyond the future skew window",
+      "future-source-timestamp",
+      "cap-vault",
+      true,
+      { freshnessMode: "not-applicable", redemption: { sourceTimestamp: 1_000 + 601 } },
+      1_000,
+    ],
+    [
+      "verified freshness without a source timestamp",
+      "verified-freshness-missing-source-timestamp",
+      "coinbase-oned-por",
+      false,
+      { freshnessMode: "verified" },
+      undefined,
+    ],
+    [
+      "a redemption capacity ratio outside [0, 1]",
+      "invalid-redemption-capacity-ratio",
+      "ethena",
+      true,
+      { redemption: { capacityRatioOfSupply: 1.5 } },
+      undefined,
+    ],
+    [
+      "redemption capacity from an adapter without capacity telemetry",
+      "unsupported-redemption-capacity-telemetry",
+      "circle-transparency",
+      true,
+      { redemption: { capacityUsd: 10_000, capacityRatioOfSupply: 0.1 } },
+      undefined,
+    ],
+    [
+      "a direct redemption kind from a proxy adapter",
+      "redemption-capacity-kind-mismatch",
+      "falcon",
+      true,
+      {
         redemption: { capacityUsd: 10_000, capacityRatioOfSupply: 0.1, capacityKind: "live-direct" },
       },
-      now: undefined,
-      code: "redemption-capacity-kind-mismatch",
-    },
-    {
-      label: "an unknown redemption route status",
-      adapterKey: "cap-vault" as AdapterKey,
-      redemptionTelemetry: true,
-      metadata: { redemption: { routeStatus: "halted" } },
-      now: undefined,
-      code: "invalid-redemption-route-status",
-    },
-    {
-      label: "an unknown redemption route status source",
-      adapterKey: "cap-vault" as AdapterKey,
-      redemptionTelemetry: true,
-      metadata: { redemption: { routeStatusSource: "spreadsheet" } },
-      now: undefined,
-      code: "invalid-redemption-route-status-source",
-    },
-  ])("rejects $label with a $code fatal", ({ adapterKey, redemptionTelemetry, metadata, now, code }) => {
+      undefined,
+    ],
+    ["an unknown redemption route status", "invalid-redemption-route-status", "cap-vault", true, { redemption: { routeStatus: "halted" } }, undefined],
+    [
+      "an unknown redemption route status source",
+      "invalid-redemption-route-status-source",
+      "cap-vault",
+      true,
+      { redemption: { routeStatusSource: "spreadsheet" } },
+      undefined,
+    ],
+  ];
+
+  it.each(invalidTelemetry.map(([label, code, adapterKey, redemptionTelemetry, metadata, now]) => ({ label, code, adapterKey, redemptionTelemetry, metadata, now })))("rejects $label with a $code fatal", ({ code, adapterKey, redemptionTelemetry, metadata, now }) => {
     const result = validateAdapterOutput(
       { slices: slices, metadata: metadata as never },
       {

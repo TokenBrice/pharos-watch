@@ -32,16 +32,23 @@ vi.mock("next/link", async () => {
 });
 vi.mock("@/lib/fonts/digest", () => ({ digestDisplay: { className: "digest-font" } }));
 
+function deathRecords(
+  rows: [id: string, name: string, symbol: string, causeOfDeath: CauseOfDeath, deathDate: string, peakMcap: number | null | undefined][],
+): CemeteryStatsInput[] {
+  return rows.map(([id, name, symbol, causeOfDeath, deathDate, peakMcap]) =>
+    ({ id, name, symbol, causeOfDeath, deathDate, peakMcap, pegCurrency: "USD" }));
+}
+
 describe("CemeteryCauses", () => {
   // Five records: abandoned leads (2), liquidity drain has none, regulatory has no recorded peak.
   // Recorded peak total $1.2B: abandoned $60M (5%), counterparty $60M (5%), algorithmic $1.08B (90%).
-  const ENTRIES: CemeteryStatsInput[] = [
-    { id: "abn-1", name: "Abandoned One", symbol: "ABN1", causeOfDeath: "abandoned", deathDate: "2026-08-27", peakMcap: 60e6, pegCurrency: "USD" },
-    { id: "abn-2", name: "Abandoned Two", symbol: "ABN2", causeOfDeath: "abandoned", deathDate: "2025-06", peakMcap: null, pegCurrency: "USD" },
-    { id: "cpf-1", name: "Counterparty One", symbol: "CPF1", causeOfDeath: "counterparty-failure", deathDate: "2024-01-15", peakMcap: 60e6, pegCurrency: "USD" },
-    { id: "alg-1", name: "Algorithmic One", symbol: "ALG1", causeOfDeath: "algorithmic-failure", deathDate: "2022-05-09", peakMcap: 1.08e9, pegCurrency: "USD" },
-    { id: "reg-1", name: "Regulatory One", symbol: "REG1", causeOfDeath: "regulatory", deathDate: "2023-02-13", peakMcap: null, pegCurrency: "USD" },
-  ];
+  const ENTRIES = deathRecords([
+    ["abn-1", "Abandoned One", "ABN1", "abandoned", "2026-08-27", 60e6],
+    ["abn-2", "Abandoned Two", "ABN2", "abandoned", "2025-06", null],
+    ["cpf-1", "Counterparty One", "CPF1", "counterparty-failure", "2024-01-15", 60e6],
+    ["alg-1", "Algorithmic One", "ALG1", "algorithmic-failure", "2022-05-09", 1.08e9],
+    ["reg-1", "Regulatory One", "REG1", "regulatory", "2023-02-13", null],
+  ]);
 
   function renderCauses() {
     return render(<CemeteryCauses stats={buildCemeteryStats(ENTRIES)} />);
@@ -200,11 +207,13 @@ describe("CemeteryHero", () => {
 describe("CemeteryKeyFacts", () => {
   const DATASET_META = { schemaVersion: "1.1", sourceChecksumShort: "55a1b478" };
 
+  const RECORDED_DEATHS = [
+    { id: "a", name: "Coin A", symbol: "AAA", causeOfDeath: "abandoned", deathDate: "2026-08-27", peakMcap: 1e6, pegCurrency: "USD" },
+    { id: "b", name: "Coin B", symbol: "BBB", causeOfDeath: "regulatory", deathDate: "2024-03", peakMcap: 2e6, pegCurrency: "USD" },
+  ] satisfies CemeteryStatsInput[];
+
   function makeStats(overrides: Partial<CemeteryStats> = {}, keyFacts: Partial<CemeteryStats["keyFacts"]> = {}): CemeteryStats {
-    const base = buildCemeteryStats([
-      { id: "a", name: "Coin A", symbol: "AAA", causeOfDeath: "abandoned", deathDate: "2026-08-27", peakMcap: 1e6, pegCurrency: "USD" },
-      { id: "b", name: "Coin B", symbol: "BBB", causeOfDeath: "regulatory", deathDate: "2024-03", peakMcap: 2e6, pegCurrency: "USD" },
-    ]);
+    const base = buildCemeteryStats(RECORDED_DEATHS);
     return {
       ...base,
       asOf: { date: "2026-08-27", year: 2026, month: 8, day: 27, precision: "day", label: "Aug 27, 2026", monthLabel: "Aug 2026" },
@@ -233,6 +242,8 @@ describe("CemeteryKeyFacts", () => {
     };
   }
 
+  const renderFacts = (stats = makeStats()) => render(<CemeteryKeyFacts stats={stats} datasetMeta={DATASET_META} />);
+
   function cellFor(label: string): HTMLElement {
     const cell = screen.getByText(label).parentElement;
     if (!cell) throw new Error(`no cell for ${label}`);
@@ -240,7 +251,7 @@ describe("CemeteryKeyFacts", () => {
   }
 
   it("renders the four figures and sub-lines from the stats", () => {
-    const { container } = render(<CemeteryKeyFacts stats={makeStats()} datasetMeta={DATASET_META} />);
+    const { container } = renderFacts();
 
     expect(screen.getByRole("heading", { level: 2, name: "Key facts" })).toBeTruthy();
     expect(Array.from(container.querySelectorAll("dt"), (dt) => dt.textContent)).toEqual([
@@ -273,24 +284,23 @@ describe("CemeteryKeyFacts", () => {
 
   it("names the recorded-peak cohort behind the median, not the whole death population", () => {
     const stats = buildCemeteryStats([
-      { id: "a", name: "Coin A", symbol: "AAA", causeOfDeath: "abandoned", deathDate: "2026-08-27", peakMcap: 1e6, pegCurrency: "USD" },
-      { id: "b", name: "Coin B", symbol: "BBB", causeOfDeath: "regulatory", deathDate: "2024-03", peakMcap: 2e6, pegCurrency: "USD" },
+      ...RECORDED_DEATHS,
       { id: "c", name: "Coin C", symbol: "CCC", causeOfDeath: "abandoned", deathDate: "2025-01", peakMcap: undefined, pegCurrency: "USD" },
     ]);
-    render(<CemeteryKeyFacts stats={stats} datasetMeta={DATASET_META} />);
+    renderFacts(stats);
     expect(screen.getByText("Half of the 2 records with a recorded peak peaked below this. 0 peaked at $1B or more.")).toBeTruthy();
     expect(screen.queryByText(/Half of the recorded deaths/)).toBeNull();
   });
 
   it("hides the top-two cell when fewer than two peaks are recorded", () => {
-    const { container } = render(<CemeteryKeyFacts stats={makeStats({}, { topTwo: null })} datasetMeta={DATASET_META} />);
+    const { container } = renderFacts(makeStats({}, { topTwo: null }));
 
     expect(screen.queryByText("Held by two coins")).toBeNull();
     expect(container.querySelectorAll("dt")).toHaveLength(3);
   });
 
   it("prints a missing median as not recorded, never as zero", () => {
-    render(<CemeteryKeyFacts stats={makeStats({}, { medianPeak: { value: null, knownCount: 0 } })} datasetMeta={DATASET_META} />);
+    renderFacts(makeStats({}, { medianPeak: { value: null, knownCount: 0 } }));
 
     const median = cellFor("Median peak");
     expect(median.textContent).toContain("not recorded");
@@ -298,7 +308,7 @@ describe("CemeteryKeyFacts", () => {
   });
 
   it("prints the freshness rail without a coverage claim", () => {
-    const { container } = render(<CemeteryKeyFacts stats={makeStats()} datasetMeta={DATASET_META} />);
+    const { container } = renderFacts();
 
     const rail = container.querySelector("#key-facts p");
     expect(rail?.textContent?.replace(/\u00a0/g, " ")).toBe(
@@ -308,7 +318,7 @@ describe("CemeteryKeyFacts", () => {
   });
 
   it("omits the latest-record-added clause when no record carries a recordedAt", () => {
-    const { container } = render(<CemeteryKeyFacts stats={makeStats({ updatedAt: null })} datasetMeta={DATASET_META} />);
+    const { container } = renderFacts(makeStats({ updatedAt: null }));
 
     const rail = container.querySelector("#key-facts p");
     expect(rail?.textContent?.replace(/\u00a0/g, " ")).toBe("Latest recorded death Aug 27, 2026 · Dataset schema 1.1 · source checksum 55a1b478");

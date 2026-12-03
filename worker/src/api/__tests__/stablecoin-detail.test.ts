@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { gunzipSync } from "node:zlib";
 import { makeExecutionContext as makeCtx, readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, it, expect, vi, beforeEach } from "vitest";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { type MockTableConfig, mockD1 } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
@@ -11,6 +11,8 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { claimDetailCacheGeneration, publishDetailCacheGeneration } from "../../lib/detail-cache-generation";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { createStaleCacheHitResponse } from "../stablecoin-detail/shared";
+
+const queryFirst = (match: string, first: MockTableConfig["first"]): MockTableConfig => ({ match, rows: [], first });
 
 const fixtures = createLatestSchemaFixtureTracker();
 const DETAIL_CIRCUIT_KEY = `circuit:${CIRCUIT_SOURCE.DL_STABLECOIN_DETAIL}`;
@@ -165,7 +167,7 @@ describe("handleStablecoinDetail", () => {
     queueFetch(Response.json({ prices: [], market_caps: [] }));
     const db = mockD1([
       { match: "cache", matchBinds: ["detail:vnxau-vnx"], rows: [], first: { value: cached, updated_at: now - 15 } },
-      { match: "cache", rows: [], first: null },
+      queryFirst("cache", null),
       { match: "FROM supply_history", matchBinds: ["vnxau-vnx"], rows: [] },
     ]);
     const { ctx } = makeCtx();
@@ -206,11 +208,7 @@ describe("handleStablecoinDetail", () => {
 
   it("serves an inactive record's retained cache without scheduling refresh", async () => {
     const now = Math.floor(Date.now() / 1000);
-    const db = mockD1([{
-      match: "cache",
-      rows: [],
-      first: { value: makeDLDetailBody(), updated_at: now - 3_600 },
-    }]);
+    const db = mockD1([queryFirst("cache", { value: makeDLDetailBody(), updated_at: now - 3_600 })]);
     const { ctx } = makeCtx();
 
     const res = await handleStablecoinDetail(db, "bfusd-binance", ctx);
@@ -258,11 +256,7 @@ describe("handleStablecoinDetail", () => {
     const now = Math.floor(Date.now() / 1000);
 
     const db = mockD1([
-      {
-        match: "cache",
-        rows: [],
-        first: { value: cachedValue, updated_at: now - 60 },
-      },
+      queryFirst("cache", { value: cachedValue, updated_at: now - 60 }),
     ]);
 
     const { ctx } = makeCtx();
@@ -278,11 +272,7 @@ describe("handleStablecoinDetail", () => {
     const now = Math.floor(Date.now() / 1000);
 
     const db = mockD1([
-      {
-        match: "cache",
-        rows: [],
-        first: { value: cachedValue, updated_at: now - 60 }, // 60s ago — well within 5min TTL
-      },
+      queryFirst("cache", { value: cachedValue, updated_at: now - 60 }),
     ]);
 
     const { ctx } = makeCtx();
@@ -534,7 +524,7 @@ describe("handleStablecoinDetail", () => {
     const now = Math.floor(Date.now() / 1000);
     const cachedValue = makeDLDetailBody();
     const db = mockD1([
-      { match: "cache", rows: [], first: { value: cachedValue, updated_at: now - 18_000 } },
+      queryFirst("cache", { value: cachedValue, updated_at: now - 18_000 }),
       { match: "supply_history", rows: [] },
     ]);
     queueFetch(new Response("Server Error", { status: 500 }));
@@ -556,7 +546,7 @@ describe("handleStablecoinDetail", () => {
     try {
       const cachedValue = makeDLDetailBody();
       const db = mockD1([
-        { match: "cache", rows: [], first: { value: cachedValue, updated_at: now - age } },
+        queryFirst("cache", { value: cachedValue, updated_at: now - age }),
         { match: "supply_history", rows: [] },
       ]);
       queueFetch(new Response("Server Error", { status: 500 }));
@@ -577,11 +567,7 @@ describe("handleStablecoinDetail", () => {
     const now = Math.floor(Date.now() / 1000);
 
     const db = mockD1([
-      {
-        match: "cache",
-        rows: [],
-        first: { value: cachedValue, updated_at: now - 600 }, // stale cache (10 min old)
-      },
+      queryFirst("cache", { value: cachedValue, updated_at: now - 600 }),
     ]);
 
     queueFetch(new Response("Server Error", { status: 500 }));
@@ -605,11 +591,7 @@ describe("handleStablecoinDetail", () => {
       // First boot: no circuit row, so the breaker admits the upstream attempt.
       // The stale-detail cache row must not answer a circuit-key read.
       { match: "FROM cache WHERE key = ?", matchBinds: [DETAIL_CIRCUIT_KEY], rows: [], first: null },
-      {
-        match: "cache",
-        rows: [],
-        first: { value: cachedValue, updated_at: now - 90_000 },
-      },
+      queryFirst("cache", { value: cachedValue, updated_at: now - 90_000 }),
       { match: "supply_history", rows: [] },
     ]);
 
@@ -629,11 +611,7 @@ describe("handleStablecoinDetail", () => {
     const db = mockD1([
       // First boot: no circuit row, so the breaker admits the upstream attempt.
       { match: "FROM cache WHERE key = ?", matchBinds: [DETAIL_CIRCUIT_KEY], rows: [], first: null },
-      {
-        match: "cache",
-        rows: [],
-        first: { value: cachedValue, updated_at: now - 900 },
-      },
+      queryFirst("cache", { value: cachedValue, updated_at: now - 900 }),
     ]);
     let resolveFetch!: (response: Response) => void;
     let entered!: () => void;
@@ -743,11 +721,7 @@ describe("handleStablecoinDetail", () => {
     const staleDb = mockD1([
       // First boot: no circuit row, so the breaker admits the upstream attempt.
       { match: "FROM cache WHERE key = ?", matchBinds: [DETAIL_CIRCUIT_KEY], rows: [], first: null },
-      {
-        match: "cache",
-        rows: [],
-        first: { value: staleCachedValue, updated_at: now - 900 },
-      },
+      queryFirst("cache", { value: staleCachedValue, updated_at: now - 900 }),
     ]);
     const coldDb = mockD1([{ match: "cache", rows: [] }]);
     let resolveFetch!: (response: Response) => void;

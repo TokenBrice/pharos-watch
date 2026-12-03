@@ -17,6 +17,10 @@ import * as rpcCredits from "../rpc-provider-budget";
 import * as evmRpc from "../evm-rpc";
 import { withRpcRequestObserver } from "../rpc-request-observer";
 
+function wideRangeError() {
+  return JSON.stringify({ jsonrpc: "2.0", id: 1, error: { code: -32005, message: "block range is too wide" } });
+}
+
 let fetchMock: ReturnType<typeof mockFetch>;
 const url = "https://eth-mainnet.g.alchemy.com/v2/key";
 
@@ -476,11 +480,7 @@ describe("fetchAlchemyLogs", () => {
     fetchMock.mockImplementation(
       async () =>
         new Response(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            error: { code: -32005, message: "block range is too wide" },
-          }),
+          wideRangeError(),
           { status: 400 },
         ),
     );
@@ -531,11 +531,7 @@ describe("fetchAlchemyLogs", () => {
     fetchMock
       .mockResolvedValueOnce(
         new Response(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            error: { code: -32005, message: "block range is too wide" },
-          }),
+          wideRangeError(),
           { status: 400 },
         ),
       )
@@ -579,11 +575,7 @@ describe("fetchAlchemyLogs", () => {
     fetchMock
       .mockResolvedValueOnce(
         new Response(
-          JSON.stringify({
-            jsonrpc: "2.0",
-            id: 1,
-            error: { code: -32005, message: "block range is too wide" },
-          }),
+          wideRangeError(),
           { status: 400 },
         ),
       )

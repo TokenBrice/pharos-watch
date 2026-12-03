@@ -1,8 +1,11 @@
+import failureScenarios from "@data/failure-scenarios.json";
 import { getMechanismExplainerPath } from "@shared/lib/classification";
+import { failureScenarioDossierPath, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
 import { METHODOLOGY_CHANGELOG_SITEMAP_PATHS } from "@shared/lib/methodology-versions/registry";
 import { METHODOLOGY_ARCHIVE_PATHS } from "@shared/lib/methodology-versions/archives";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { MECHANISM_ARCHETYPE_VALUES } from "@shared/types/stablecoin-taxonomy";
 import { BLOG_POSTS } from "@/data/blog";
 import { CASE_STUDY_EVENT_WINDOWS } from "@/lib/case-study-client-index";
@@ -13,7 +16,7 @@ import { INDEXABLE_DIGEST_ENTRIES } from "@/lib/digest-registry";
 import { PEG_HUB_PEGS, PEG_HUB_SLUGS } from "@/lib/peg-landing";
 import { ALL_STABLECOIN_TAXONOMY_PAGES } from "@/lib/stablecoin-taxonomy";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import { CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
+import { INDEXABLE_CHANGELOG_MONTH_ARCHIVES } from "@/lib/changelog-history";
 
 export type PublicRouteKind =
   | "primary"
@@ -24,6 +27,7 @@ export type PublicRouteKind =
   | "taxonomy"
   | "mechanism"
   | "case-study"
+  | "failure-scenario"
   | "blog"
   | "comparison"
   | "digest"
@@ -43,6 +47,9 @@ export const PUBLIC_PRIMARY_ROUTES = [
   ["/coverage/", "weekly", 0.6],
   ["/alt-pegs/", "daily", 0.7],
   ["/freezewatch/", "daily", 0.85],
+  ["/freezewatch/usdt/", "daily", 0.7],
+  ["/freezewatch/usdc/", "daily", 0.7],
+  ["/freezewatch/paxg/", "daily", 0.7],
   ["/depeg/", "daily", 0.8],
   ["/cemetery/", "monthly", 0.7],
   ["/compare/", "weekly", 0.7],
@@ -59,6 +66,8 @@ export const PUBLIC_PRIMARY_ROUTES = [
   ["/status/", "daily", 0.4],
   ["/flows/", "daily", 0.7],
   ["/compliance/", "weekly", 0.6],
+  ["/compliance/mica/", "weekly", 0.6],
+  ["/compliance/genius-act/", "weekly", 0.6],
   ["/pharoswatchbot/", "weekly", 0.7],
   ["/methodology/", "monthly", 0.6],
 ] as const;
@@ -75,6 +84,7 @@ export const PUBLIC_REFERENCE_ROUTES = [
   ["/stablecoins/backing/", "weekly", 0.6],
   ["/stablecoins/governance/", "weekly", 0.6],
   ["/stablecoins/infrastructure/", "weekly", 0.6],
+  ["/stablecoins/freeze-free/", "weekly", 0.65],
   ["/privacy/", "yearly", 0.3],
   ["/docs/", "monthly", 0.6],
   ["/learn/scenarios/", "monthly", 0.6],
@@ -86,6 +96,12 @@ export const PUBLIC_ROUTE_FAMILY_PATHS = {
   taxonomies: ALL_STABLECOIN_TAXONOMY_PAGES.map((page) => page.href),
   mechanisms: MECHANISM_ARCHETYPE_VALUES.map(getMechanismExplainerPath),
   blogPosts: BLOG_POSTS.map((post) => `/blog/${post.slug}/`),
+  // Published dossiers only; withdrawn records keep a noindex notice off the inventory.
+  failureScenarios: partitionFailureScenarioDossiers(
+    failureScenarios as FailureScenariosById,
+    CLIENT_TRACKED_STABLECOINS,
+    new Date(),
+  ).published.map(({ coin }) => failureScenarioDossierPath(coin.id)),
 };
 
 function entries(kind: PublicRouteKind, hrefs: readonly string[]): PublicRouteInventoryEntry[] {
@@ -97,7 +113,7 @@ const PUBLIC_ROUTE_CANDIDATES: readonly PublicRouteInventoryEntry[] = [
   ...entries("reference", PUBLIC_REFERENCE_ROUTES.map(([href]) => href)),
   ...entries("methodology", METHODOLOGY_CHANGELOG_SITEMAP_PATHS),
   ...entries("methodology", METHODOLOGY_ARCHIVE_PATHS),
-  ...entries("reference", CHANGELOG_MONTH_ARCHIVES.map((archive) => archive.path)),
+  ...entries("reference", INDEXABLE_CHANGELOG_MONTH_ARCHIVES.map((archive) => archive.path)),
   ...entries("stablecoin", CLIENT_TRACKED_STABLECOINS.map((coin) => buildStablecoinUrl(coin.id))),
   ...entries("chain", PUBLIC_ROUTE_FAMILY_PATHS.chains),
   ...entries("chain", ["/chains/"]),
@@ -111,6 +127,7 @@ const PUBLIC_ROUTE_CANDIDATES: readonly PublicRouteInventoryEntry[] = [
     "/learn/case-studies/",
     ...CASE_STUDY_EVENT_WINDOWS.map((study) => `/learn/case-studies/${study.slug}/`),
   ]),
+  ...entries("failure-scenario", PUBLIC_ROUTE_FAMILY_PATHS.failureScenarios),
   ...entries("blog", PUBLIC_ROUTE_FAMILY_PATHS.blogPosts),
   ...entries("comparison", STATIC_COMPARE_PAIRS.map(([leftId, rightId]) => `/compare/${buildStaticComparisonSlug(leftId, rightId)}/`)),
   ...entries("digest", INDEXABLE_DIGEST_ENTRIES.map((digest) => `/digest/${digest.date}/`)),

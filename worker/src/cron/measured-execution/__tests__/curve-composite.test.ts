@@ -148,30 +148,34 @@ function nxusdTarget(
   });
 }
 
+function reviewedMetapoolData(policy: CurveMetapoolPolicy) {
+  return {
+    poolAddress: policy.poolAddress,
+    registryId: policy.expectedRegistryId,
+    isMetaPool: true,
+    basePoolAddress: policy.metapool.basePoolAddress,
+    poolCoins: policy.poolTokens.map((token, index) => ({
+      address: token.address,
+      symbol: token.symbol,
+      decimals: token.decimals,
+      usdPrice: 1,
+      isBasePoolLpToken: index === 1,
+    })),
+    underlyingCoins: policy.executionTokens.map((token) => ({
+      address: token.address,
+      symbol: token.symbol,
+      decimals: token.decimals,
+      usdPrice: 1,
+    })),
+  };
+}
+
 function reviewedMetapoolTarget(
   policy: CurveMetapoolPolicy,
   references = makeCurveCompositeReferenceMaps(),
 ) {
   return buildCurveCompositeMeasuredExecutionTarget({
-    curveData: {
-      poolAddress: policy.poolAddress,
-      registryId: policy.expectedRegistryId,
-      isMetaPool: true,
-      basePoolAddress: policy.metapool.basePoolAddress,
-      poolCoins: policy.poolTokens.map((token, index) => ({
-        address: token.address,
-        symbol: token.symbol,
-        decimals: token.decimals,
-        usdPrice: 1,
-        isBasePoolLpToken: index === 1,
-      })),
-      underlyingCoins: policy.executionTokens.map((token) => ({
-        address: token.address,
-        symbol: token.symbol,
-        decimals: token.decimals,
-        usdPrice: 1,
-      })),
-    },
+    curveData: reviewedMetapoolData(policy),
     chain: policy.chain,
     stablecoinId: policy.stablecoinId,
     ...references,
@@ -297,25 +301,31 @@ function commonBindingCalls(
   ];
 }
 
+function compositeProof(policy: CurveCompositePoolPolicy, blockHash: `0x${string}`) {
+  return {
+    blockNumber: BLOCK_NUMBER,
+    blockHash,
+    blockCommitment: "finalized" as const,
+    factoryAddress: policy.factoryAddress,
+    factoryCodeHash: policy.expectedFactoryCodeHash,
+    poolIndex: policy.factoryPoolIndex,
+    registeredPoolAddress: policy.poolAddress,
+    poolCodeHash: policy.expectedPoolCodeHash,
+    implementationAddress: policy.implementationAddress,
+    implementationCodeHash: policy.expectedImplementationCodeHash,
+    quoteFunction: policy.quoteFunction,
+    poolTokenAddresses: policy.poolTokens.map((token) => token.address),
+    executionTokenAddresses: policy.executionTokens.map((token) => token.address),
+  };
+}
+
 function rateEvidence(): CurveCompositeRuntimeEvidence {
   const policy = CURVE_DOLA_SUSDE_RATE_BEARING_POLICY;
   const observedRate = 1_240_000_000_000_000_000n;
   return {
     blockTimestamp: BLOCK_TIMESTAMP,
     proof: {
-      blockNumber: BLOCK_NUMBER,
-      blockHash: `0x${"11".repeat(32)}`,
-      blockCommitment: "finalized",
-      factoryAddress: policy.factoryAddress,
-      factoryCodeHash: policy.expectedFactoryCodeHash,
-      poolIndex: policy.factoryPoolIndex,
-      registeredPoolAddress: policy.poolAddress,
-      poolCodeHash: policy.expectedPoolCodeHash,
-      implementationAddress: policy.implementationAddress,
-      implementationCodeHash: policy.expectedImplementationCodeHash,
-      quoteFunction: policy.quoteFunction,
-      poolTokenAddresses: policy.poolTokens.map((token) => token.address),
-      executionTokenAddresses: policy.executionTokens.map((token) => token.address),
+      ...compositeProof(policy, `0x${"11".repeat(32)}`),
       calls: [
         ...commonBindingCalls(policy),
         bindingCall(
@@ -416,19 +426,7 @@ function metapoolEvidence(
   return {
     blockTimestamp: BLOCK_TIMESTAMP,
     proof: {
-      blockNumber: BLOCK_NUMBER,
-      blockHash: `0x${"22".repeat(32)}`,
-      blockCommitment: "finalized",
-      factoryAddress: policy.factoryAddress,
-      factoryCodeHash: policy.expectedFactoryCodeHash,
-      poolIndex: policy.factoryPoolIndex,
-      registeredPoolAddress: policy.poolAddress,
-      poolCodeHash: policy.expectedPoolCodeHash,
-      implementationAddress: policy.implementationAddress,
-      implementationCodeHash: policy.expectedImplementationCodeHash,
-      quoteFunction: policy.quoteFunction,
-      poolTokenAddresses: policy.poolTokens.map((token) => token.address),
-      executionTokenAddresses: policy.executionTokens.map((token) => token.address),
+      ...compositeProof(policy, `0x${"22".repeat(32)}`),
       calls: [
         ...commonBindingCalls(policy),
         bindingCall(
@@ -643,25 +641,7 @@ describe("reviewed Curve rate-bearing and metapool targets", () => {
 
   it("fails every reviewed metapool target closed on registry, base, order, or decimals drift", () => {
     for (const policy of CURVE_R3_METAPOOL_POLICIES) {
-      const valid = {
-        poolAddress: policy.poolAddress,
-        registryId: policy.expectedRegistryId,
-        isMetaPool: true,
-        basePoolAddress: policy.metapool.basePoolAddress,
-        poolCoins: policy.poolTokens.map((token, index) => ({
-          address: token.address,
-          symbol: token.symbol,
-          decimals: token.decimals,
-          usdPrice: 1,
-          isBasePoolLpToken: index === 1,
-        })),
-        underlyingCoins: policy.executionTokens.map((token) => ({
-          address: token.address,
-          symbol: token.symbol,
-          decimals: token.decimals,
-          usdPrice: 1,
-        })),
-      };
+      const valid = reviewedMetapoolData(policy);
       const build = (
         curveData: Parameters<typeof buildCurveCompositeMeasuredExecutionTarget>[0]["curveData"],
       ) =>

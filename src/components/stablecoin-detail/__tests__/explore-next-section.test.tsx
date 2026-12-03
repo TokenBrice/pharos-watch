@@ -5,8 +5,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AnchorHTMLAttributes } from "react";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
-import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
-import { getRelatedStablecoins } from "@/lib/related-stablecoins";
+import { CLIENT_ACTIVE_STABLECOINS, CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import { isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { getPreLaunchSiblings, getRelatedStablecoins } from "@/lib/related-stablecoins";
 
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean | null }) => (
@@ -82,6 +83,8 @@ describe("ExploreNextSection", () => {
     expect(links[0].getAttribute("href")).toBe("/compare/#coins=test-cdp-dollar");
     expect(links[1].textContent).toBe("Set TCDP Telegram alerts");
     expect(links[1].getAttribute("href")).toBe("/pharoswatchbot/#getting-started");
+    // Upcoming same-peg launches default from the registry and join the peers block.
+    expect(screen.getByText("Upcoming launches")).toBeTruthy();
     // The generic destinations sit in their own column, not among the coin actions.
     expect(screen.getByText("More from Pharos")).toBeTruthy();
     rerender(<ExploreNextSection coin={{ ...coin, status: "frozen" }} related={[]} staticComparisonPages={[]} logos={{}} />);
@@ -200,101 +203,83 @@ describe("ExploreNextSection", () => {
 
 describe("Explore Next peer ranking", () => {
   const current = { ...coin, flags: { ...coin.flags, pegCurrency: "CHF" as const } };
-
+  const ids = (entries: readonly StablecoinClientListMeta[]) => entries.map((entry) => entry.id);
   function peer(
     id: string,
     pegCurrency: StablecoinMeta["flags"]["pegCurrency"],
     mechanismArchetype: StablecoinMeta["mechanismArchetype"],
     flags: Partial<StablecoinMeta["flags"]> = {},
-    status: StablecoinClientListMeta["status"] = "active",
+    variantOf?: string,
   ): StablecoinClientListMeta {
-    return {
-      ...CLIENT_ACTIVE_STABLECOINS[0],
-      id,
-      name: id,
-      symbol: id,
-      variantOf: undefined,
-      mechanismArchetype,
-      status,
-      flags: { ...coin.flags, pegCurrency, ...flags },
-    };
+    const base = { ...CLIENT_ACTIVE_STABLECOINS[0], id, name: id, symbol: id, mechanismArchetype, variantOf };
+    return { ...base, status: "active", flags: { ...coin.flags, pegCurrency, ...flags } };
   }
 
-  it("keeps the first five ranked peers and fills the sixth from its relevance tier", () => {
-    const candidates = [
-      ...Array.from({ length: 6 }, (_, index) => peer(`usd-vault-${index}`, "USD", "protocol-position")),
-      peer("chf-fiat", "CHF", "fiat-cash", { governance: "centralized", backing: "rwa-backed" }),
-    ];
-    const ids = getRelatedStablecoins(current, { candidates }).map((entry) => entry.id);
-
-    expect(ids.slice(0, 5)).toEqual([
-      "chf-fiat", "usd-vault-0", "usd-vault-1", "usd-vault-2", "usd-vault-3",
-    ]);
-    expect(ids).toHaveLength(6);
-    expect(new Set(ids).size).toBe(6);
-    // The treated slot stays inside the original sixth-place tuple (all six
-    // USD/CDP vaults tie), so it cannot fall back to a weaker peer.
-    expect(["usd-vault-4", "usd-vault-5"]).toContain(ids[5]);
-    expect(getRelatedStablecoins(current, { candidates: candidates.slice(0, 6) })).toHaveLength(6);
-  });
-
-  it("leaves the five leading peers in place and never promotes a weaker tier", () => {
-    const strong = Array.from({ length: 6 }, (_, index) => peer(`strong-${index}`, "CHF", "cdp"));
-    const weak = [
-      ...Array.from({ length: 5 }, (_, index) => peer(`weak-${index}`, "USD", "fiat-cash")),
-      peer("prelaunch-zzz", "USD", "fiat-cash", { governance: "centralized" }),
-    ];
-    const ids = getRelatedStablecoins(current, { candidates: [...strong, ...weak] }).map((entry) => entry.id);
-
-    expect(ids).toHaveLength(6);
-    expect(ids.every((id) => id.startsWith("strong-"))).toBe(true);
-    // The weaker record has a lower hash; tuple filtering still excludes it.
-    expect(ids).not.toContain("prelaunch-zzz");
-  });
-
-  it("keeps the sixth slot deterministic and free of the current coin or duplicates", () => {
+  it("returns a deterministic, deduplicated list whose any-limit result is a prefix of the full order", () => {
     const candidates = [
       peer("test-cdp-dollar", "CHF", "cdp"),
       ...Array.from({ length: 8 }, (_, index) => peer(`usd-vault-${index}`, "USD", "protocol-position")),
+      peer("chf-fiat", "CHF", "fiat-cash", { governance: "centralized", backing: "rwa-backed" }),
     ];
-    const runs = Array.from({ length: 5 }, () =>
-      getRelatedStablecoins(current, { candidates }).map((entry) => entry.id));
-    for (const ids of runs) expect(ids).toEqual(runs[0]);
-    expect(runs[0]).not.toContain("test-cdp-dollar");
-    expect(new Set(runs[0]).size).toBe(runs[0].length);
-  });
-
-  it("keeps caller-supplied pre-launch candidates eligible for the treated slot", () => {
-    const candidates = [
-      ...Array.from({ length: 6 }, (_, index) => peer(`peer-${index}`, "USD", "protocol-position")),
-      peer("prelaunch-zzz", "USD", "protocol-position", {}, "pre-launch"),
-    ];
-    const ids = getRelatedStablecoins(current, { candidates }).map((entry) => entry.id);
-
-    expect(ids.slice(0, 5)).toEqual(["peer-0", "peer-1", "peer-2", "peer-3", "peer-4"]);
-    // peer-5 held sixth place in registry order; the tie-break may promote the
-    // caller-supplied pre-launch record because its relevance tuple matches.
-    expect(ids[5]).toBe("prelaunch-zzz");
-  });
-
-  it("returns the ordinary bounded result for zero through five candidates", () => {
-    const candidates = Array.from({ length: 5 }, (_, index) => peer(`usd-vault-${index}`, "USD", "protocol-position"));
+    const full = ids(getRelatedStablecoins(current, { candidates, limit: 20 }));
+    expect(full).toHaveLength(9);
+    expect(new Set(full).size).toBe(9);
+    expect(full).not.toContain("test-cdp-dollar");
+    expect(full.slice(0, 6)).toContain("chf-fiat");
+    for (let limit = 0; limit <= 12; limit += 1) {
+      expect(ids(getRelatedStablecoins(current, { candidates, limit }))).toEqual(full.slice(0, limit));
+    }
     expect(getRelatedStablecoins(current, { candidates: [] })).toEqual([]);
-    for (let count = 1; count <= 5; count += 1) {
-      expect(getRelatedStablecoins(current, { candidates: candidates.slice(0, count) }).map((entry) => entry.id)).toEqual(
-        candidates.slice(0, count).map((entry) => entry.id),
-      );
+  });
+
+  it("never promotes a weaker tier while the strongest tier can fill the slots", () => {
+    const strong = Array.from({ length: 7 }, (_, index) => peer(`strong-${index}`, "CHF", "cdp"));
+    const weak = Array.from({ length: 5 }, (_, index) => peer(`weak-${index}`, "USD", "fiat-cash"));
+    expect(ids(getRelatedStablecoins(current, { candidates: [...weak, ...strong] })).every((id) => id.startsWith("strong-"))).toBe(true);
+    // Neighbors come from the exact tier; a pre-launch (non-candidate) profile takes leaders, not the tail.
+    const near = [peer("near", "CHF", "cdp", { backing: "rwa-backed" }), peer(current.id, "CHF", "cdp")];
+    expect(ids(getRelatedStablecoins(current, { candidates: [...near, ...strong], limit: 3 })).join()).not.toMatch("near");
+    expect(ids(getRelatedStablecoins(current, { candidates: strong, limit: 3 })).join()).toMatch(/^strong-[01],.*,strong-[01]$/);
+  });
+
+  it("never pairs two OTHER pegs", () => {
+    const other = { ...current, flags: { ...current.flags, pegCurrency: "OTHER" as const } };
+    const candidates = [peer("ils", "OTHER", "cdp", { governance: "centralized" }), peer("usd", "USD", "cdp")];
+    expect(ids(getRelatedStablecoins(other, { candidates }))).toEqual(["usd", "ils"]);
+    for (const launch of CLIENT_TRACKED_STABLECOINS.filter((entry) => entry.flags.pegCurrency === "OTHER")) {
+      expect(getPreLaunchSiblings(launch).map((entry) => entry.flags.pegCurrency)).not.toContain("OTHER");
     }
   });
 
-  it("keeps non-six limits in today's registry order", () => {
-    const candidates = Array.from({ length: 8 }, (_, index) => peer(`usd-vault-${index}`, "USD", "protocol-position"));
-    expect(getRelatedStablecoins(current, { candidates, limit: 4 }).map((entry) => entry.id)).toEqual([
-      "usd-vault-0", "usd-vault-1", "usd-vault-2", "usd-vault-3",
-    ]);
-    expect(getRelatedStablecoins(current, { candidates, limit: 7 }).map((entry) => entry.id)).toEqual([
-      "usd-vault-0", "usd-vault-1", "usd-vault-2", "usd-vault-3", "usd-vault-4", "usd-vault-5", "usd-vault-6",
-    ]);
-    expect(getRelatedStablecoins(current, { candidates, limit: 10 })).toHaveLength(8);
+  it("excludes unrelated wrappers and reserves family slots for wrappers and their parents", () => {
+    const candidates = [
+      peer("parent", "CHF", "cdp"),
+      ...["w1", "w2", "w3"].map((id) => peer(id, "CHF", "cdp", {}, "parent")),
+      peer("stranger", "CHF", "cdp", {}, "elsewhere"),
+      ...Array.from({ length: 8 }, (_, index) => peer(`chf-${index}`, "CHF", "cdp")),
+    ];
+    const forParent = ids(getRelatedStablecoins({ ...current, id: "parent" }, { candidates }));
+    const forWrapper = ids(getRelatedStablecoins({ ...current, id: "w2", variantOf: "parent" }, { candidates }));
+    expect(forParent.filter((id) => /^w\d$/.test(id))).toHaveLength(1);
+    expect(forWrapper[0]).toBe("parent");
+    expect(forWrapper).toEqual(expect.arrayContaining(["w1", "w3"]));
+    for (const list of [forParent, forWrapper]) expect(list).not.toContain("stranger");
+  });
+
+  it("spreads registry peer links: no unrelated wrapper, no hoarding leader, no unlinked USD/EUR coin", () => {
+    const inlinks = new Map<string, number>();
+    for (const source of [...CLIENT_ACTIVE_STABLECOINS, ...CLIENT_TRACKED_STABLECOINS.filter(isPreLaunchStablecoinMeta)]) {
+      const related = getRelatedStablecoins(source as StablecoinMeta, { limit: isPreLaunchStablecoinMeta(source) ? 3 : 6 });
+      expect(related.filter((entry) => entry.variantOf && entry.variantOf !== source.variantOf
+        && entry.variantOf !== source.id).map((entry) => entry.id)).toEqual([]);
+      if (source.variantOf && CLIENT_ACTIVE_STABLECOINS.some((entry) => entry.id === source.variantOf)) {
+        expect(related[0].id).toBe(source.variantOf);
+      }
+      // Pre-launch benchmarks count; a wrapper's structural parent link does not.
+      for (const entry of related) if (entry.id !== source.variantOf) inlinks.set(entry.id, (inlinks.get(entry.id) ?? 0) + 1);
+    }
+    expect(Math.max(...inlinks.values())).toBeLessThanOrEqual(25);
+    expect(CLIENT_ACTIVE_STABLECOINS.filter((entry) => ["USD", "EUR"].includes(entry.flags.pegCurrency)
+      && !inlinks.has(entry.id)).map((entry) => entry.id)).toEqual([]);
   });
 });

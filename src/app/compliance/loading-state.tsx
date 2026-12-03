@@ -1,7 +1,8 @@
 import { PageLoadingRowList } from "@/components/page-loading-skeleton";
 import { Skeleton } from "@/components/ui/skeleton";
 
-const COMPLIANCE_SKELETON_ROW_COUNT = 10;
+/** A short placeholder: every skeleton row ships twice (HTML and RSC) in the hub's HTML budget. */
+const COMPLIANCE_SKELETON_ROW_COUNT = 4;
 
 export function ComplianceContentLoadingState() {
   return (

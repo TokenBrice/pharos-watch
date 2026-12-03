@@ -65,6 +65,12 @@ function makeDeps(
   return deps as typeof deps & StalePoolRefreshDependencies;
 }
 
+function refreshFixturePools(db: Parameters<typeof refreshStaleRegistryPools>[0]["db"], deps: ReturnType<typeof makeDeps>) {
+  return refreshStaleRegistryPools({
+    db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
+  });
+}
+
 function registryRows(sqlite: { prepare(sql: string): { all(): unknown[] } }) {
   return sqlite.prepare(
     "SELECT pool_id, source, tvl_usd, volume_24h, refreshed_at FROM dex_pool_registry ORDER BY pool_id, source",
@@ -79,9 +85,7 @@ describe("refreshStaleRegistryPools", () => {
     const previous = JSON.stringify({ [`ethereum:${bad}`]: { misses: 1, at: NOW - 24 * HOUR, reason: "notReturned" } });
     sqlite.prepare("INSERT INTO kv_config (key, value) VALUES ('dex_stale_pool_refresh_backoff', ?)").run(previous);
     const deps = makeDeps(async () => ({ transportOk: true, schemaDegraded: false, rejectedAddresses: [bad], pools: mixed ? [usdcPool("ethereum", good)] : [] }));
-    const summary = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const summary = await refreshFixturePools(db, deps);
     expect(summary).toMatchObject({ requests: Number(mixed), refreshed: Number(mixed), failures: { unaddressableId: 1, invalidRow: 0 } });
     expect(deps.recordOutcome).toHaveBeenCalledTimes(Number(mixed));
     expect(sqlite.prepare("SELECT value FROM kv_config WHERE key = 'dex_stale_pool_refresh_backoff'").get()!.value).toBe(previous);
@@ -111,9 +115,7 @@ describe("refreshStaleRegistryPools", () => {
       pools: addresses.map((address) => usdcPool(chainByNetwork[network]!, address, { dex: "aerodrome-slipstream" })),
     }));
 
-    const summary = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const summary = await refreshFixturePools(db, deps);
 
     expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([network, addresses]) => [network, addresses])).toEqual([
       ["base", [b(1)]],
@@ -149,9 +151,7 @@ describe("refreshStaleRegistryPools", () => {
       pools: addresses.map((address) => usdcPool(network === "ink" ? "ink" : "base", address, { dex: `aero-slipstream-${network}` })),
     }));
 
-    await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    await refreshFixturePools(db, deps);
 
     expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([network, addresses]) => [network, addresses])).toEqual([
       ["base", [a(2), a(1)]],
@@ -255,9 +255,7 @@ describe("refreshStaleRegistryPools", () => {
     const notReturned = () => makeDeps(async () => ({ transportOk: true, schemaDegraded: false, pools: [] }));
 
     const deps = notReturned();
-    await expect(refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    })).resolves.toMatchObject({ backedOff: 1, failed: 3 });
+    await expect(refreshFixturePools(db, deps)).resolves.toMatchObject({ backedOff: 1, failed: 3 });
     expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls[0]![1]).toEqual([m(4), m(3), m(2)]);
     const rewritten = JSON.parse(readRow());
     expect(rewritten[`ethereum:${m(1)}`]).toEqual(valid);
@@ -313,9 +311,7 @@ describe("refreshStaleRegistryPools", () => {
         : addresses.map((address) => usdcPool("ethereum", address, address === u(3) ? { reserve: "20000000000" } : {})),
     }));
 
-    const summary = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const summary = await refreshFixturePools(db, deps);
 
     expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([network, addresses]) => [network, addresses])).toEqual([
       ["eth", [u(2), u(3)]],
@@ -342,9 +338,7 @@ describe("refreshStaleRegistryPools", () => {
       pools: addresses.map((address) => usdcPool("ethereum", address)),
     }));
 
-    const summary = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const summary = await refreshFixturePools(db, deps);
 
     expect(deps.fetchCgPoolsByAddressesWithStatus.mock.calls.map(([, addresses]) => addresses)).toEqual([[n(2)]]);
     expect(summary).toMatchObject({ poolsDue: 1, refreshed: 1, stalePoolsRemaining: 0, staleTvlRemaining: 0 });
@@ -371,9 +365,7 @@ describe("refreshStaleRegistryPools", () => {
       ],
     }));
 
-    await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    await refreshFixturePools(db, deps);
 
     expect(sqlite.prepare("SELECT pool_id, volume_24h, refreshed_at FROM dex_pool_registry ORDER BY pool_id").all()).toEqual([
       { pool_id: `ethereum:${z(1)}`, volume_24h: 0, refreshed_at: NOW },
@@ -427,9 +419,7 @@ describe("refreshStaleRegistryPools", () => {
       return { transportOk: false, schemaDegraded: false, pools: [] };
     });
 
-    const summary = await refreshStaleRegistryPools({
-      db, cgApiKey: "key", stablecoins: STABLECOINS, nowSec: NOW, deadlineMs: Date.now() + 60_000, dependencies: deps,
-    });
+    const summary = await refreshFixturePools(db, deps);
 
     expect(summary).toMatchObject({
       outcome: "stopped-provider-failures", requests: 3, refreshed: 0, failed: 3, deferred: 1, stalePoolsRemaining: 4,

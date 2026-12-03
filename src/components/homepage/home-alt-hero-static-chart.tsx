@@ -128,9 +128,7 @@ export function HomeAltHeroStaticChart({
                 stroke={CHART_SLATE}
                 strokeDasharray={CHART_REFERENCE_DASH}
                 strokeWidth={CHART_STROKE_WIDTH.guide}
-              >
-                <title>{marker.note}</title>
-              </line>
+              />
               <text
                 x={anchorEnd ? markerX - 6 : markerX + 6}
                 y={PLOT_Y0 + CHART_TICK_FONT_SIZE + 2}

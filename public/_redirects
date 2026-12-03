@@ -57,6 +57,8 @@
 # Static comparison slugs use the reviewed pair ordering.
 /compare/pyusd-paypal-vs-usdc-circle/ /compare/usdc-circle-vs-pyusd-paypal/ 301
 /compare/pyusd-paypal-vs-usdc-circle /compare/usdc-circle-vs-pyusd-paypal/ 301
+/compare/usde-ethena-usds-sky/ /compare/usde-ethena-vs-usds-sky/ 301
+/compare/usde-ethena-usds-sky /compare/usde-ethena-vs-usds-sky/ 301
 
 # Retired static comparison pages whose coin left active tracking.
 /compare/usdy-ondo-finance-vs-buidl-blackrock/ /compare/ 301
@@ -232,8 +234,8 @@
 /depeg/pusd-2026-03-19-down-87900 /stablecoin/pusd-plume/ 301
 
 # MiCA tracker moved to Compliance; /compliance/ is canonical.
-/mica/ /compliance/ 301
-/mica /compliance/ 301
+/mica/ /compliance/mica/ 301
+/mica /compliance/mica/ 301
 
 # Tape → Timeline rename; /timeline/ is canonical. Query string is preserved
 # by Cloudflare Pages, so existing `?event=`, `?coin=`, `?type=` permalinks
@@ -396,21 +398,21 @@
 /docs/design-tokens/* /docs/ 301
 
 # Stablecoin selector route was renamed to picker; preserve old snapshot links. (dynamic rules)
-/screener/selector/* /screener/picker/:splat 301
+/screener/selector/* /screener/picker/ 301
 
 # MiCA tracker moved to Compliance; /compliance/ is canonical. (dynamic rules)
-/mica/* /compliance/:splat 301
+/mica/* /compliance/mica/ 301
 
 # Tape → Timeline rename; /timeline/ is canonical. Query string is preserved (dynamic rules)
-/tape/* /timeline/:splat 301
+/tape/* /timeline/ 301
 
 # Methodology PDFs were deprecated in favor of canonical HTML methodology pages. (dynamic rules)
 /methodology/pdf/* /methodology/ 301
 
-/report-cards/* /safety-scores/:splat 301
-/risk-lab/* /safety-scores/:splat 301
-/blacklist/* /freezewatch/:splat 301
-/stability-index-alt/* /stability-index/:splat 301
+/report-cards/* /safety-scores/ 301
+/risk-lab/* /safety-scores/ 301
+/blacklist/* /freezewatch/ 301
+/stability-index-alt/* /stability-index/ 301
 
 # Infrastructure tagging — protocol → infrastructure rename (dynamic rules)
 /stablecoins/protocol/liquity-v1/* /stablecoins/infrastructure/liquity-v1/:splat 301

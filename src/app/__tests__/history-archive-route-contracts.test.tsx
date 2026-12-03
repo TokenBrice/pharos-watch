@@ -35,7 +35,9 @@ describe("registry-backed static history documents", () => {
   it("enrolls exactly the generated archive params in the public inventory", () => {
     expect(methodologyArchiveRoute.generateStaticParams()).toEqual(METHODOLOGY_HISTORY_ARCHIVES.map(({ slug, archive }) => ({ slug, archive })));
     expect(changelogArchiveRoute.generateStaticParams()).toEqual(CHANGELOG_MONTH_ARCHIVES.map(({ month }) => ({ month })));
-    for (const archive of [...METHODOLOGY_HISTORY_ARCHIVES, ...CHANGELOG_MONTH_ARCHIVES]) expect(PUBLIC_ROUTE_PATHS).toContain(archive.path);
+    for (const archive of METHODOLOGY_HISTORY_ARCHIVES) expect(PUBLIC_ROUTE_PATHS).toContain(archive.path);
+    // Only the newest three month shards are indexable inventory; older months stay exported but noindex.
+    expect(CHANGELOG_MONTH_ARCHIVES.map(({ path }) => PUBLIC_ROUTE_PATHS.includes(path))).toEqual(CHANGELOG_MONTH_ARCHIVES.map((_, index) => index < 3));
     expect(PUBLIC_ROUTE_PATHS).toContain("/api/reference/");
     for (const changelog of METHODOLOGY_CHANGELOG_REGISTRY) {
       expect(METHODOLOGY_HISTORY_ARCHIVES.filter((archive) => archive.changelog.key === changelog.key).flatMap((archive) => archive.entries)).toEqual(changelog.entries);
@@ -126,8 +128,9 @@ describe("registry-backed static history documents", () => {
     const archive = METHODOLOGY_HISTORY_ARCHIVES[0];
     const params = Promise.resolve({ slug: archive.slug, archive: archive.archive });
     expect((await methodologyArchiveRoute.generateMetadata({ params })).alternates?.canonical).toBe(archive.path);
-    const month = CHANGELOG_MONTH_ARCHIVES[0];
-    expect((await changelogArchiveRoute.generateMetadata({ params: Promise.resolve({ month: month.month }) })).alternates?.canonical).toBe(month.path);
+    const monthMetadata = (index: number) => changelogArchiveRoute.generateMetadata({ params: Promise.resolve({ month: CHANGELOG_MONTH_ARCHIVES[index].month }) });
+    expect((await monthMetadata(0)).alternates?.canonical).toBe(CHANGELOG_MONTH_ARCHIVES[0].path);
+    expect([(await monthMetadata(2)).robots, (await monthMetadata(3)).robots]).toMatchObject([{ index: true }, { index: false, follow: true }]);
     await expect(MethodologyArchivePage({ params: Promise.resolve({ slug: archive.slug, archive: "v999" }) })).rejects.toThrow("NEXT_NOT_FOUND");
     await expect(ChangelogArchivePage({ params: Promise.resolve({ month: "1900-01" }) })).rejects.toThrow("NEXT_NOT_FOUND");
   });

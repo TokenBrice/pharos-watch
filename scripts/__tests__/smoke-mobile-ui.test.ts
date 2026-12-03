@@ -36,7 +36,7 @@ describe("mobile route identity", () => {
     const routeUrl = "https://pharos.watch/stablecoin/usdc-circle/yield/";
     expect(assertRouteSummary({
       ...healthy, routeUrl,
-      finalUrl: "https://pharos.watch/yield/?compare=usdc-circle&from=detail-fallback&workbenchFallback=usdc-circle",
+      finalUrl: "https://pharos.watch/yield/coin/?id=usdc-circle",
     }, { strictTouchTargets: true })).toEqual([]);
     expect(assertRouteSummary({
       ...healthy, routeUrl, finalUrl: "https://pharos.watch/yield/",

@@ -138,6 +138,13 @@ function completeRuntimeEvidence() {
   } as const;
 }
 
+function alchemyOnlyRpcs() {
+  const chainRpcs = buildChainRpcs("alchemy-test-key");
+  const config = chainRpcs.get("ethereum")!;
+  config.endpoints = config.endpoints.filter((endpoint) => endpoint.operator === "alchemy").slice(0, 1);
+  return chainRpcs;
+}
+
 describe("Curve CryptoSwap policy", () => {
   it("pins the nineteen reviewed active Ethereum TwoCrypto pools", () => {
     expect(CURVE_CRYPTOSWAP_REVIEWED_COHORT).toHaveLength(19);
@@ -369,9 +376,7 @@ describe("Curve CryptoSwap hash-bound kill-proof acquisition", () => {
     ["malformed aggregate", null, "0x1234", false, "ng-kill-probe-unavailable"],
     ["missing member", null, "0x", false, "ng-kill-probe-unavailable"],
   ] as const)("%s never confuses outer failure with executed method absence", async (mode, success, data, ok, reason) => {
-    const chainRpcs = buildChainRpcs("alchemy-test-key");
-    const config = chainRpcs.get("ethereum")!;
-    config.endpoints = config.endpoints.filter((endpoint) => endpoint.operator === "alchemy").slice(0, 1);
+    const chainRpcs = alchemyOnlyRpcs();
     const rpcBudget = createDexMeasuredExecutionRpcBudget({
       maxRequests: mode === "admission denial" ? 9 : 20, deadlineMs: Date.now() + 60_000,
     });
@@ -416,9 +421,7 @@ describe("Curve CryptoSwap hash-bound kill-proof acquisition", () => {
   });
 
   it("refuses unsupported hash state without trying a numeric selector", async () => {
-    const chainRpcs = buildChainRpcs("alchemy-test-key");
-    const config = chainRpcs.get("ethereum")!;
-    config.endpoints = config.endpoints.filter((endpoint) => endpoint.operator === "alchemy").slice(0, 1);
+    const chainRpcs = alchemyOnlyRpcs();
     const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
       expect(JSON.parse(String(init?.body)).params[1]).toEqual({ blockHash: HASH_A, requireCanonical: true });
       return new Response(JSON.stringify({ error: { code: -32000, message: "hash not canonical" } }));
@@ -432,9 +435,7 @@ describe("Curve CryptoSwap hash-bound kill-proof acquisition", () => {
   });
 
   it("classifies an exact 0x pool runtime as semantic absence, not an operational read failure", async () => {
-    const chainRpcs = buildChainRpcs("alchemy-test-key");
-    const config = chainRpcs.get("ethereum")!;
-    config.endpoints = config.endpoints.filter((endpoint) => endpoint.operator === "alchemy").slice(0, 1);
+    const chainRpcs = alchemyOnlyRpcs();
     const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
       const request = JSON.parse(String(init?.body)) as {
         method: string;
@@ -462,9 +463,7 @@ describe("Curve CryptoSwap hash-bound kill-proof acquisition", () => {
   });
 
   it("keeps a dependency-address read outage operational", async () => {
-    const chainRpcs = buildChainRpcs("alchemy-test-key");
-    const config = chainRpcs.get("ethereum")!;
-    config.endpoints = config.endpoints.filter((endpoint) => endpoint.operator === "alchemy").slice(0, 1);
+    const chainRpcs = alchemyOnlyRpcs();
     const fetchMock = vi.fn<typeof fetch>(async (_url, init) => {
       const request = JSON.parse(String(init?.body)) as { method: string };
       if (request.method === "eth_getCode") return response("0x6000");

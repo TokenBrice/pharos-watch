@@ -1,22 +1,24 @@
 /**
- * Build-time, registry-only content for `/stablecoins/<peg>/` hubs: the static
- * "At a glance" table, the "Upcoming" list and the "Former" list. Server-only
- * (it reads the cemetery merge and the compliance sidecar); no live number,
- * price or freshness claim appears here, so nothing ages after the build.
+ * Server-side registry facts and dated dataset editions for peg hubs.
  */
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { CAUSE_META } from "@shared/lib/cause-of-death";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
-import { BACKING_LABELS, GOVERNANCE_LABELS } from "@shared/lib/classification";
+import { BACKING_LABELS, GOVERNANCE_LABELS, getProofOfReservesStyle, POR_NEUTRAL_REPORT_LABEL } from "@shared/lib/classification";
 import { LAUNCH_PHASE_LABELS, PRE_LAUNCH_UNPHASED_LABEL } from "@shared/lib/classification/pre-launch";
 import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
 import { sortCemeteryCoins } from "@shared/lib/cemetery";
 import type { StablecoinClientMeta } from "@shared/lib/stablecoins/client-registry";
+import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { classifySupplyAmountCoverage, parseSupplyObservationProvenance } from "@shared/lib/supply-provenance";
+import { numberValue } from "@shared/lib/type-guards";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import type { MicaProfile } from "@shared/types/stablecoin-meta-compliance-schemas";
 import type { PegCurrency } from "@shared/types/core";
 import { formatRegisterDeathDate } from "@/components/cemetery/cemetery-register-model";
+import { PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
+import { buildSafetyScoresPreview, SAFETY_SCORES_PREVIEW_MAX_ROWS } from "@/lib/safety-grade-snapshot";
 
 /** MiCA status is shown only where EU authorization is the cohort's live question. */
 const MICA_AT_A_GLANCE_PEGS: ReadonlySet<PegCurrency> = new Set<PegCurrency>(["EUR", "GBP", "CHF"]);
@@ -24,6 +26,8 @@ const MICA_AT_A_GLANCE_PEGS: ReadonlySet<PegCurrency> = new Set<PegCurrency>(["E
 const AT_A_GLANCE_ROW_LIMIT = 24;
 
 const NOT_RECORDED = "Not recorded";
+const SUPPLY_DATASET = PUBLIC_DATASET_CURRENT_EXPORTS["top-stablecoins"];
+const SUPPLY_BY_ID = new Map(SUPPLY_DATASET.rows.map((row) => [row.id, row]));
 
 const MICA_STATUS_BY_ID = new Map(
   (complianceAsset as { id: string; mica?: MicaProfile }[])
@@ -45,6 +49,10 @@ export interface PegAtAGlanceRow {
   governance: string;
   freeze: string;
   launchYear: string;
+  safetyScore: string;
+  reserveEvidence: string;
+  supplyRank: number | null;
+  supplyUnavailableReason: "partial-coverage" | "unavailable" | null;
   /** Deployment chains in the registry; "Not recorded" rather than 0 when none is listed (R1). */
   chains: string;
   /** Present only on MiCA hubs; "Not reviewed" when the sidecar has no entry. */
@@ -60,12 +68,75 @@ function describeFreezeCapability(status: AtAGlanceCoin["blacklistStatus"]): str
   return "Not reviewed";
 }
 
+export function readDatedSupplyRankObservation(source?: {
+  circulatingUsd?: unknown;
+  supplyProvenance?: unknown;
+  supplyUnavailableReason?: unknown;
+}) {
+  const { provenance, invalid } = parseSupplyObservationProvenance(source?.supplyProvenance);
+  const coverage = classifySupplyAmountCoverage(provenance);
+  const amount = numberValue(source?.circulatingUsd);
+  return {
+    coverage,
+    amount: !invalid && coverage === "complete" && amount !== null && amount >= 0
+      && source?.supplyUnavailableReason == null ? amount : null,
+  };
+}
+
+export function buildCurrentSafetyScoresPreview(...args: Parameters<typeof buildSafetyScoresPreview>) {
+  const preview = buildSafetyScoresPreview(...args);
+  return preview?.publicationHealth.status === "current"
+    && preview.publicationHealth.acceptedPublicationGenerationId === preview.identity.publicationGenerationId
+    ? preview : null;
+}
+
+function describeReserveEvidence(id: string): string {
+  const coin = TRACKED_META_BY_ID.get(id);
+  const proof = coin?.proofOfReserves;
+  if (proof) {
+    const label = getProofOfReservesStyle(proof)?.label ?? POR_NEUTRAL_REPORT_LABEL;
+    const periodEnd = proof.latestReport?.periodEnd;
+    return periodEnd ? `${label} · ${periodEnd}` : label;
+  }
+  if (coin?.liveReservesConfig) return "Live reserve feed";
+  if (coin?.reserveReview?.scope === "selected-slices") return "Reviewed reserve scope";
+  if (coin?.reserveReview || coin?.reserves?.length) return "Reviewed reserves";
+  return "—";
+}
+
 export function buildPegAtAGlanceRows(
   peg: PegCurrency,
+  /** Full active, non-fund cohort from the peg taxonomy. */
   coins: readonly AtAGlanceCoin[],
-): { rows: PegAtAGlanceRow[]; total: number; showMica: boolean } {
+) {
   const showMica = MICA_AT_A_GLANCE_PEGS.has(peg);
-  const rows = coins.slice(0, AT_A_GLANCE_ROW_LIMIT).map((coin): PegAtAGlanceRow => {
+  const cohort = coins.map((coin) => ({
+    coin,
+    ...readDatedSupplyRankObservation(SUPPLY_BY_ID.get(coin.id)),
+  })).sort((a, b) => (b.amount ?? -1) - (a.amount ?? -1));
+  const comparableCount = cohort.filter(({ amount }) => amount !== null).length;
+  const displayed = cohort.slice(0, AT_A_GLANCE_ROW_LIMIT);
+
+  const assessedAtSec = Math.floor(Date.now() / 1000);
+  const scoresById = new Map<string, string>();
+  let safetyPublishedAtSec: number | null = null;
+  // The existing preview caps results for the Safety Scores page. Admit the
+  // full publication against each bounded group of displayed identities.
+  for (let index = 0; index < displayed.length; index += SAFETY_SCORES_PREVIEW_MAX_ROWS) {
+    const preview = buildCurrentSafetyScoresPreview(
+      PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"],
+      displayed.slice(index, index + SAFETY_SCORES_PREVIEW_MAX_ROWS).map(({ coin }) => coin),
+      assessedAtSec,
+    );
+    if (!preview) continue;
+    safetyPublishedAtSec = preview.publishedAtSec;
+    for (const row of preview.rows) {
+      const status = `${row.provisional ? ", provisional" : ""}${row.gradeHoldRawGrade ? ", grade held" : ""}`;
+      scoresById.set(row.id, `${row.grade} (${row.score}${status})`);
+    }
+  }
+
+  const rows = displayed.map(({ coin, coverage, amount }, index): PegAtAGlanceRow => {
     const chainCount = coin.chainIds?.length ?? 0;
     const micaStatus = MICA_STATUS_BY_ID.get(coin.id);
     return {
@@ -77,11 +148,22 @@ export function buildPegAtAGlanceRows(
       governance: GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
       freeze: describeFreezeCapability(coin.blacklistStatus),
       launchYear: /^\d{4}/.test(coin.launchDate ?? "") ? coin.launchDate!.slice(0, 4) : NOT_RECORDED,
+      safetyScore: scoresById.get(coin.id) ?? "—",
+      reserveEvidence: describeReserveEvidence(coin.id),
+      supplyRank: amount === null ? null : index + 1,
+      supplyUnavailableReason: coverage === "partial" ? "partial-coverage" : amount === null ? "unavailable" : null,
       chains: chainCount > 0 ? String(chainCount) : NOT_RECORDED,
       ...(showMica ? { mica: micaStatus ? MICA_STATUS_BADGE_STYLES[micaStatus].label : "Not reviewed" } : {}),
     };
   });
-  return { rows, total: coins.length, showMica };
+  return {
+    rows,
+    total: coins.length,
+    showMica,
+    comparableCount,
+    supplyAsOfISO: SUPPLY_DATASET._meta.asOfISO,
+    safetyPublishedAtSec,
+  };
 }
 
 export interface UpcomingPegCoinEntry {

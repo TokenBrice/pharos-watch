@@ -27,6 +27,12 @@ import { makeStagedPoolRow as staged } from "./staging-merge.test-support";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import * as cronLogger from "../../../lib/cron-logger";
 
+function stagedUsdaiPool(pool_id: string, tvl_usd: number, volume_24h: number) {
+  return staged({ pool_id, stablecoin_id: "usdai-usd-ai", chain: "plasma", protocol: "balancer", dex_id: "balancer-v3-plasma",
+    symbol: "USDai/USDT0", tvl_usd, volume_24h, pool_type: "stable", fee_tier: null, quote_symbol: "USDT0",
+    base_token: "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef", quote_token: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb" });
+}
+
 const NOW = 1_710_000_000;
 const hex = (tail: string) => `0x${tail.padStart(40, "0")}`;
 const EXACT_ADDR = hex("abc");
@@ -588,12 +594,7 @@ describe("mergeStagedPools", () => {
 
   it("skips staged pools that claim an authoritative protocol without authoritative exact-id confirmation", async () => {
     const { result, metrics } = await runMerge([
-      staged({
-        pool_id: "plasma:0x4ba45fb7de134bcb24a6053bbe21c3a4be9f85ea", stablecoin_id: "usdai-usd-ai",
-        chain: "plasma", protocol: "balancer", dex_id: "balancer-v3-plasma", symbol: "USDai/USDT0",
-        tvl_usd: 2_250_000, volume_24h: 0, pool_type: "stable", fee_tier: null, quote_symbol: "USDT0",
-        base_token: "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef", quote_token: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
-      }),
+      stagedUsdaiPool("plasma:0x4ba45fb7de134bcb24a6053bbe21c3a4be9f85ea", 2_250_000, 0),
       staged({
         pool_id: "sonic:0x615a8330c9bd50d8ee73a8a9588915b135aba93c", stablecoin_id: "scusd-rings",
         source: "cg_onchain", chain: "sonic", protocol: "beets-v3-sonic", dex_id: "beets-v3-sonic", tvl_usd: 15_980.44, volume_24h: 0,
@@ -640,12 +641,7 @@ describe("mergeStagedPools", () => {
   });
 
   it("fails open for staged pools when authoritative confirmation is unavailable", async () => {
-    const { result, metrics } = await runMerge([staged({
-      pool_id: "plasma:0x01e2c7fcde2b8d5d1413732c4e274ba5b06b1e54", stablecoin_id: "usdai-usd-ai",
-      chain: "plasma", protocol: "balancer", dex_id: "balancer-v3-plasma", symbol: "USDai/USDT0",
-      tvl_usd: 547_760, volume_24h: 20_190, pool_type: "stable", fee_tier: null, quote_symbol: "USDT0",
-      base_token: "0x0a1a1a107e45b7ced86833863f482bc5f4ed82ef", quote_token: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb",
-    })]);
+    const { result, metrics } = await runMerge([stagedUsdaiPool("plasma:0x01e2c7fcde2b8d5d1413732c4e274ba5b06b1e54", 547_760, 20_190)]);
 
     expect(result.mergedCount).toBe(1);
     expect(result.skippedByAuthoritativeProtocolCount).toBe(0);

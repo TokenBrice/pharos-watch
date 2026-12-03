@@ -14,11 +14,11 @@ import type { NavItem } from "@/lib/nav-config";
 import { COMMAND_PALETTE_STABLECOINS } from "@/lib/command-palette-search-data";
 import { CASE_STUDY_CLIENT_LIST } from "@/lib/case-study-client-index";
 import { BLOG_POSTS } from "@/data/blog";
-import { buildStablecoinUrl } from "@shared/lib/urls";
+import { buildStablecoinUrl, buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import { getActiveChainIds } from "@shared/lib/chains";
 import { CHAIN_META } from "@shared/types/chain-identity";
-import { CLIENT_TRACKED_META_BY_ID, CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
-import { hasStaticYieldWorkbench } from "@shared/lib/yield-auto-lending";
+import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
+import { hasYieldWorkbenchCoverage } from "@/lib/yield-workbench-link";
 import { PEG_TAXONOMY_PAGES } from "@/lib/peg-taxonomy";
 import { buildStaticComparisonSlug, STATIC_COMPARE_PAIRS } from "@/lib/compare-links";
 import { DOSSIER_SECTION_INTENT_TOKENS } from "@/lib/command-palette-verbs";
@@ -220,15 +220,6 @@ const PALETTE_COMPARISONS: readonly PaletteComparison[] = STATIC_COMPARE_PAIRS.m
     href: `/compare/${buildStaticComparisonSlug(leftId, rightId)}/`,
   };
 });
-
-/**
- * Coins whose `/stablecoin/<id>/yield/` route actually exists in the static
- * export (mirrors the yield page's `generateStaticParams` gate). Yield rows
- * are only emitted for these ids so the palette never links a 404.
- */
-const YIELD_WORKBENCH_IDS: ReadonlySet<string> = new Set(
-  CLIENT_TRACKED_STABLECOINS.filter(hasStaticYieldWorkbench).map((coin) => coin.id),
-);
 
 const VERB_HINTS: ReadonlyArray<{ id: string; label: string; prefill: string }> = [
   { id: "verb-hint-compare", label: "compare USDT USDC USDe", prefill: "compare USDT USDC USDe" },
@@ -618,10 +609,10 @@ export function buildCommandPaletteResultDescriptors({
         hasYieldIntent
         && yieldRowsEmitted < 3
         && stablecoinRowsEmitted < SECTION_RESULT_CAP
-        && YIELD_WORKBENCH_IDS.has(id)
+        && hasYieldWorkbenchCoverage(id)
       ) {
         yieldRowsEmitted += 1;
-        const yieldHref = buildStablecoinUrl(id, "yield/");
+        const yieldHref = buildYieldWorkbenchUrl(id);
         items.push({
           id: `coin-yield-${id}`,
           label: `${name} · Yield`,

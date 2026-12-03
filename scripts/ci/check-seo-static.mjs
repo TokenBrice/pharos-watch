@@ -3,6 +3,7 @@ import { STABLECOIN_DETAIL_HISTORY_PILOT_IDS, CHAIN_CONTRACT_TABLE_PILOTS } from
 import { availableParallelism } from "node:os";
 import path from "node:path";
 import { isMainThread, parentPort, Worker, workerData } from "node:worker_threads";
+import { ACTIVE_PEG_CURRENCIES, PRE_LAUNCH_HUB_PEG_CURRENCIES } from "../../src/generated/stablecoin-static-data.ts";
 
 import {
   collectStructuredDataNodes,
@@ -14,6 +15,7 @@ import {
   getFaqEntries,
   getMetaContents,
   hasMeaningfulPathValue,
+  isHiddenElement,
   nodeHasSchemaType,
   normalizeTextForSearch,
   parseAttributes,
@@ -21,6 +23,7 @@ import {
 } from "../lib/seo-html-parse.mjs";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { findDuplicateSitemapLocs, parseSitemapLocs, walkOutFiles } from "../lib/seo-sitemap.mjs";
+import { isNegotiableMarkdownRoute } from "../../shared/lib/markdown-route-policy.ts";
 import { RETIRED_PUBLIC_ROUTES as RETIRED_INTERNAL_ROUTE_PREFIXES } from "../lib/retired-public-routes.mjs";
 
 const DEFAULT_OUT_DIR = path.resolve("out");
@@ -45,7 +48,27 @@ const RICHNESS_CHECKS = [
     pattern: /^\/chains\/[^/]+\/$/,
     minVisibleWords: 35,
   },
+  {
+    label: "failure scenario dossier",
+    pattern: /^\/learn\/scenarios\/[^/]+\/$/,
+    minVisibleWords: 300,
+  },
+  {
+    label: "FreezeWatch coin sub-hub",
+    pattern: /^\/freezewatch\/[^/]+\/$/,
+    minVisibleWords: 200,
+  },
+  {
+    label: "freeze-free stablecoins hub",
+    pattern: /^\/stablecoins\/freeze-free\/$/,
+    minVisibleWords: 200,
+  },
 ];
+const pegHubRoute = (peg) => `/stablecoins/${peg === "VAR" ? "cpi" : peg.toLowerCase()}/`;
+const ACTIVE_PEG_HUB_ROUTES = new Set(ACTIVE_PEG_CURRENCIES.map(pegHubRoute));
+const NON_USD_HUB_ROUTES = [...ACTIVE_PEG_CURRENCIES, ...PRE_LAUNCH_HUB_PEG_CURRENCIES]
+  .filter((peg) => peg !== "USD").map(pegHubRoute);
+const STATIC_PREVIEW_ROUTES = new Set(["/", "/alt-pegs/", "/dependency-map/", ...ACTIVE_PEG_HUB_ROUTES]);
 const LOADING_SHELL_PATTERN = /\b(?:loading|placeholder|skeleton|fetching|pending)\b/gi;
 const MAX_LOADING_WORD_RATIO = 0.15;
 const MAX_LOADING_WORD_COUNT = 4;
@@ -74,11 +97,10 @@ const METADATA_RULE_WARN_ONLY_PREFIXES = {
     "/privacy/", "/screener/", "/stability-index/", "/status/",
   ],
   titleDash: ["/depeg/"],
-  descriptionEllipsis: ["/compare/"],
 };
 
 function isWarnOnlyMetadataRoute(rule, route) {
-  return METADATA_RULE_WARN_ONLY_PREFIXES[rule].some((prefix) => route.startsWith(prefix));
+  return (METADATA_RULE_WARN_ONLY_PREFIXES[rule] ?? []).some((prefix) => route.startsWith(prefix));
 }
 
 function checkTitleAndDescriptionHygiene(record, errors, warnings, longTitles) {
@@ -104,8 +126,8 @@ function checkTitleAndDescriptionHygiene(record, errors, warnings, longTitles) {
 const REQUIRED_GOOGLE_PREVIEW_DIRECTIVES = ["max-snippet:-1", "max-image-preview:large", "max-video-preview:-1"];
 const REQUIRED_STATIC_HEADER_RULES = [
   { route: "/*.txt", header: "X-Robots-Tag", directives: ["noindex", "nofollow"], label: "raw .txt payloads" },
-  { route: "/stablecoin/*/yield/", header: "X-Robots-Tag", directives: ["noindex"], label: "yield detail pages" },
-  { route: "/stablecoin/*/yield/*", header: "X-Robots-Tag", directives: ["noindex"], label: "yield detail assets" },
+  { route: "/yield/coin/", header: "X-Robots-Tag", directives: ["noindex"], label: "yield workbench" },
+  { route: "/yield/coin/*", header: "X-Robots-Tag", directives: ["noindex"], label: "yield workbench assets" },
   { route: "/openapi.json", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "OpenAPI artifact" },
   { route: "/datasets/*.json", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "JSON datasets" },
   { route: "/datasets/*.csv", header: "X-Robots-Tag", directives: ["noindex", "follow"], label: "CSV datasets" },
@@ -280,13 +302,21 @@ const STRUCTURED_DATA_ROUTE_MATRIX = [
       { type: "FAQPage", requiredPaths: ["mainEntity.0.name", "mainEntity.0.acceptedAnswer.text"] },
     ],
   },
+  ...[["MiCA compliance hub", "/compliance/mica/"], ["GENIUS Act compliance hub", "/compliance/genius-act/"]].map(([label, route]) => ({
+    label,
+    route,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      { type: "Dataset", requiredPaths: [...DATASET_BASE_REQUIRED_PATHS, "sameAs", "variableMeasured.0.name"] },
+    ],
+  })),
   {
     label: "API page",
     route: "/api/reference/",
     nodes: [
       { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
       { type: "DataCatalog", requiredPaths: ["name", "url", "dataset.0.@id"] },
-      { type: "WebAPI", requiredPaths: ["name", "documentation", "endpointUrl"] },
+      { type: "WebAPI", requiredPaths: ["name", "documentation", "availableChannel.serviceUrl"] },
       { type: "CreativeWork", requiredPaths: ["name", "url", "encodingFormat"] },
     ],
   },
@@ -313,6 +343,25 @@ const STRUCTURED_DATA_ROUTE_MATRIX = [
     nodes: [
       { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
       { type: "Article", requiredPaths: ["headline", "datePublished", "dateModified", "mainEntityOfPage"] },
+    ],
+  },
+  {
+    label: "failure scenarios hub",
+    route: "/learn/scenarios/",
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      { type: "ItemList", requiredPaths: ["numberOfItems", "itemListElement.0.url"] },
+    ],
+  },
+  {
+    label: "failure scenario dossier",
+    pattern: /^\/learn\/scenarios\/[^/]+\/$/,
+    nodes: [
+      { type: "BreadcrumbList", requiredPaths: ["itemListElement.0.name", "itemListElement.0.item"] },
+      {
+        type: "Article",
+        requiredPaths: ["@id", "headline", "image", "datePublished", "dateModified", "mainEntityOfPage", "about.@id", "license"],
+      },
     ],
   },
   {
@@ -343,6 +392,57 @@ function routeFromFile(filePath, outDir) {
   const relDir = path.relative(outDir, path.dirname(filePath)).replace(/\\/g, "/");
   if (!relDir) return "/";
   return `/${relDir}/`;
+}
+
+/** The `<link rel="alternate" type="text/markdown">` destination, as a site path. */
+function getMarkdownAlternatePath(html) {
+  for (const [tag] of html.matchAll(/<link\b[^>]*>/gi)) {
+    const attrs = parseAttributes(tag);
+    if (attrs.get("rel")?.toLowerCase() !== "alternate" || attrs.get("type")?.toLowerCase() !== "text/markdown") continue;
+    const href = attrs.get("href") ?? "";
+    try {
+      const url = new URL(href, PHAROS_ORIGIN);
+      return url.origin === PHAROS_ORIGIN ? url.pathname : href;
+    } catch {
+      return href;
+    }
+  }
+  return null;
+}
+
+/**
+ * 1:1 Markdown twin parity over `out/`: every advertised alternate resolves to
+ * a non-empty `<route>index.md`, every generated twin is advertised by an
+ * exported HTML page, and every negotiable HTML route has its twin.
+ */
+export function findMarkdownTwinParityErrors(outDir, pageRecords) {
+  const errors = [];
+  const htmlRoutes = new Set(pageRecords.map((record) => record.route));
+  const twinRoute = (filePath) => routeFromFile(filePath, outDir);
+  const twins = new Map(
+    [...walkOutFiles(outDir, (name) => name === "index.md")].map((filePath) => [twinRoute(filePath), fs.statSync(filePath).size]),
+  );
+  for (const record of pageRecords) {
+    const expected = `${record.route}index.md`;
+    const twinBytes = twins.get(record.route);
+    if (record.markdownAlternate) {
+      if (record.markdownAlternate !== expected) {
+        errors.push(`${record.route}: Markdown alternate ${record.markdownAlternate} is not the route twin ${expected}`);
+      } else if (!twinBytes) {
+        errors.push(`${record.route}: advertises Markdown alternate ${expected} but out/ has no non-empty twin`);
+      } else if (!isNegotiableMarkdownRoute(record.route)) {
+        errors.push(`${record.route}: advertises a Markdown twin outside MARKDOWN_ROUTE_PREFIXES, so Accept negotiation skips it`);
+      }
+    } else if (twinBytes !== undefined) {
+      errors.push(`${record.route}: generated Markdown twin is not advertised with <link rel="alternate" type="text/markdown">`);
+    } else if (isNegotiableMarkdownRoute(record.route)) {
+      errors.push(`${record.route}: negotiable Markdown route has no generated twin`);
+    }
+  }
+  for (const route of twins.keys()) {
+    if (!htmlRoutes.has(route)) errors.push(`${route}index.md: Markdown twin has no exported HTML page`);
+  }
+  return errors;
 }
 
 function extractAttr(html, regex) {
@@ -437,7 +537,9 @@ function collectRedirectEntries(outDir) {
   return rules;
 }
 
-const DURABLE_ARCHIVE_ROUTE_PATTERN = /^\/(?:depeg|digest)\/[^/]+\/$/;
+// A withdrawn failure-scenario dossier stays as a noindex notice, so it leaves
+// the sitemap but keeps resolving like a noindexed digest.
+const DURABLE_ARCHIVE_ROUTE_PATTERN = /^\/(?:depeg|digest|learn\/scenarios)\/[^/]+\/$/;
 
 function normalizeSitemapUrl(value) {
   try {
@@ -483,6 +585,32 @@ export function findPublishedArchiveContinuityErrors(
   ];
 }
 
+/**
+ * Lastmod churn per first-segment route family against the previous sitemap,
+ * so a family-wide re-stamp (a shared template date or a build-time clock)
+ * is visible in release logs. Reported, never a failure.
+ */
+export function summarizeSitemapLastmodChurn(previousSitemapXml, currentSitemapXml) {
+  const lastmods = (xml) => new Map([...xml.matchAll(/<url>([\s\S]*?)<\/url>/g)].flatMap(([, body]) => {
+    const loc = normalizeSitemapUrl(/<loc>([^<]+)<\/loc>/.exec(body)?.[1]?.trim() ?? "");
+    return loc ? [[loc, /<lastmod>([^<]+)<\/lastmod>/.exec(body)?.[1]?.trim() ?? ""]] : [];
+  }));
+  const previous = lastmods(previousSitemapXml);
+  const families = new Map();
+  for (const [loc, lastmod] of lastmods(currentSitemapXml)) {
+    const segment = new URL(loc).pathname.split("/")[1];
+    const family = segment ? `/${segment}/` : "/";
+    const counts = families.get(family) ?? { changed: 0, total: 0 };
+    counts.total += 1;
+    if (previous.has(loc) && previous.get(loc) !== lastmod) counts.changed += 1;
+    families.set(family, counts);
+  }
+  return [...families]
+    .filter(([, counts]) => counts.changed > 0)
+    .sort(([, a], [, b]) => b.changed - a.changed)
+    .map(([family, { changed, total }]) => `${family} ${changed}/${total}`);
+}
+
 function redirectPathTemplate(value) {
   if (!value.startsWith("/")) return null;
   const pathname = value.split(/[?#]/)[0];
@@ -510,9 +638,10 @@ function isPublicDatasetRewrite(rule) {
   return sheet != null && sheet[1] === destination[1] && destination[2] === "csv";
 }
 
-// Cloudflare Pages caps dynamic (splat/placeholder) rules at 100 and counts every
-// rule after the first dynamic one as dynamic; rules past the cap are silently
-// ignored in production.
+// Cloudflare Pages caps static rules at 2,000 and dynamic (splat/placeholder)
+// rules at 100, counting every rule after the first dynamic one as dynamic;
+// rules past either cap are silently ignored in production.
+const MAX_STATIC_REDIRECTS = 2_000;
 const MAX_DYNAMIC_REDIRECTS = 100;
 
 function isDynamicRedirectSource(source) {
@@ -521,6 +650,10 @@ function isDynamicRedirectSource(source) {
 
 function validateRedirectOrdering(rules, errors) {
   const firstDynamic = rules.findIndex((rule) => isDynamicRedirectSource(rule.source));
+  const staticCount = firstDynamic === -1 ? rules.length : firstDynamic;
+  if (staticCount > MAX_STATIC_REDIRECTS) {
+    errors.push(`_redirects has ${staticCount} static rules; Cloudflare Pages ignores rules past ${MAX_STATIC_REDIRECTS}`);
+  }
   if (firstDynamic === -1) return;
   const lateStatic = rules.slice(firstDynamic).filter((rule) => !isDynamicRedirectSource(rule.source));
   for (const rule of lateStatic) {
@@ -548,15 +681,39 @@ function validateStaticRedirects(rules, errors) {
   }
 }
 
-// Retired coin IDs 301 to their peg hub only while that hub is built (hubs
-// exist only for currencies with an active coin); a hub that leaves the export
-// must not turn the redirect into a 404.
-function validateTaxonomyRedirectDestinations(rules, outDir, errors) {
+/** A concrete internal path the export serves: a directory index or a file with an extension. */
+function exportServesPath(outDir, destination) {
+  const pathname = destination.split(/[?#]/)[0];
+  if (!pathname.startsWith("/") || /[*:]/.test(pathname)) return true;
+  const relative = pathname.replace(/^\/+/, "");
+  return fs.existsSync(path.join(outDir, relative, "index.html"))
+    || (/\.[a-z0-9]+$/i.test(relative) && fs.existsSync(path.join(outDir, relative)));
+}
+
+// Every concrete internal 301 must land on an exported page; a retired coin's
+// peg hub exists only while that currency has an active coin, so its alias
+// falls back to /coverage/ rather than a 404. Placeholder destinations are
+// validated by their source pattern, not here.
+function validateRedirectDestinations(rules, outDir, errors) {
   for (const rule of rules) {
-    const destinationPath = redirectPathTemplate(rule.destination);
-    if (!destinationPath?.startsWith("/stablecoins/")) continue;
-    if (!fs.existsSync(path.join(outDir, destinationPath, "index.html"))) {
-      errors.push(`_redirects source ${rule.source} targets ${rule.destination}, which the build does not export; redirect it to /coverage/`);
+    if (rule.status !== "301" || exportServesPath(outDir, rule.destination)) continue;
+    const hint = rule.destination.startsWith("/stablecoins/") ? "; redirect it to /coverage/" : "";
+    errors.push(`_redirects source ${rule.source} targets ${rule.destination}, which the build does not export${hint}`);
+  }
+}
+
+// The generated legacy map is enforced by the /stablecoin/[[path]] Function,
+// so each of its destinations must also be exported.
+function validateLegacyRedirectMap(mapPath, outDir, errors, warnings) {
+  if (!mapPath) return;
+  const map = readJsonFile(mapPath);
+  if (!map || typeof map !== "object" || Array.isArray(map)) {
+    warnings.push(`legacy stablecoin redirect map unavailable at ${path.relative(process.cwd(), mapPath)}; Function redirect targets not checked`);
+    return;
+  }
+  for (const [alias, destination] of Object.entries(map)) {
+    if (typeof destination !== "string" || !exportServesPath(outDir, destination)) {
+      errors.push(`legacy Function redirect /stablecoin/${alias}/ targets ${String(destination)}, which the build does not export`);
     }
   }
 }
@@ -937,6 +1094,7 @@ export function buildSeoPageRecord(
     title: decodeHtml(extractAttr(html, /<title>([^<]*)<\/title>/i)),
     description: getMetaContents(html, "name", "description")[0] ?? "",
     canonical: getCanonical(html),
+    markdownAlternate: getMarkdownAlternatePath(html),
     ogTitle: getMetaContents(html, "property", "og:title")[0] ?? "",
     ogDescription: getMetaContents(html, "property", "og:description")[0] ?? "",
     ogType: getMetaContents(html, "property", "og:type")[0] ?? "",
@@ -951,9 +1109,14 @@ export function buildSeoPageRecord(
     indexable,
     googleBotTags: getMetaContents(html, "name", "googlebot"),
     h1Count: (html.match(/<h1\b/gi) ?? []).length,
+    h1Key: normalizeTextForSearch((/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(html)?.[1] ?? "").replace(/<[^>]*>/g, ""))
+      .replace(/[^a-z0-9]+/g, ""),
+    docRelatedRoute: extractAttr(html, /data-doc-related-route="([^"]+)"/i) || null,
     visibleMainH1Count: VISIBLE_MAIN_H1_ROUTE_PATTERN.test(route) ? countVisibleMainTags(html, "h1") : null,
     hasFatalCsrBailout: hasFatalCsrBailoutMarker(html),
     hrefs: getAnchorHrefs(html),
+    // Public dataset mirrors resolve to these API reference anchors.
+    datasetAnchorIds: route === "/api/reference/" ? [...html.matchAll(/\bid="(dataset-[a-z0-9-]+)"/g)].map((match) => match[1]) : [],
     structuredData,
     structuredDataNodes,
     structuredDataErrors,
@@ -966,15 +1129,58 @@ export function buildSeoPageRecord(
           loadingWordRatio: words > 0 ? loadingWords / words : 0,
         }
       : null,
+    staticPreviewErrors: STATIC_PREVIEW_ROUTES.has(route) ? collectStaticPreviewErrors(route, html) : [],
     profileRenderErrors: STABLECOIN_PROFILE_ROUTE_PATTERN.test(route)
-      ? collectStablecoinProfileRenderErrors(route, html)
+      ? collectStablecoinProfileRenderErrors(route, html, filePath)
       : [],
+    snippetTextErrors: indexable ? collectSnippetTextErrors(route, html) : [],
   };
+}
+
+const FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN = /^\/learn\/scenarios\/([^/]+)\/$/;
+
+/**
+ * An indexable dossier and its profile's `#how-it-breaks` section (which keeps
+ * the approved thesis, stages and figures) link each other, the dossier's
+ * Article is about the profile's `#stablecoin` node, and the hub links every
+ * indexable dossier.
+ */
+export function validateFailureScenarioDossiers(pageRecords, errors) {
+  const byRoute = new Map(pageRecords.map((record) => [record.route, record]));
+  const hub = byRoute.get("/learn/scenarios/");
+  for (const record of pageRecords) {
+    const coinId = FAILURE_SCENARIO_DOSSIER_ROUTE_PATTERN.exec(record.route)?.[1];
+    if (!coinId || !record.indexable) continue;
+    const profile = `/stablecoin/${coinId}/`;
+    if (byRoute.has(profile) && !byRoute.get(profile).hrefs.includes(record.route)) {
+      errors.push(`${profile}: How it breaks does not link its dossier ${record.route}`);
+    }
+    if (!record.hrefs.some((href) => href === `${profile}#how-it-breaks` || href === `${PHAROS_ORIGIN}${profile}#how-it-breaks`)) {
+      errors.push(`${record.route}: failure scenario dossier does not link back to ${profile}#how-it-breaks`);
+    }
+    const about = `${PHAROS_ORIGIN}${profile}#stablecoin`;
+    if (!record.structuredDataNodes.some((node) => nodeHasSchemaType(node, "Article") && node.about?.["@id"] === about)) {
+      errors.push(`${record.route}: failure scenario Article is not about ${about}`);
+    }
+    if (hub && !hub.hrefs.includes(record.route)) {
+      errors.push(`/learn/scenarios/: hub does not link indexable dossier ${record.route}`);
+    }
+  }
 }
 
 const STABLECOIN_PROFILE_ROUTE_PATTERN = /^\/stablecoin\/[^/]+\/$/;
 // An unresolved AI-summary claim rendered as "N/A" ("USDT carries a N/A overall grade").
 const UNRESOLVED_GRADE_CLAIM_PATTERN = /\bN\/A (?:overall grade|report card)\b/;
+const UNRESOLVED_MARKDOWN_CLAIM_PATTERN = /\b(?:N\/A (?:overall grade|report card|grade)\b|N\/A\s*\/\s*100\b|(?:grade|score) (?:of )?N\/A\b)/i;
+const UNRESOLVED_OVERVIEW_CLAIM_PATTERN = /\bN\/A\b|\{\{[^{}\r\n]*\}\}/i;
+const SNIPPET_LOADING_PATTERN = /\b(?:(?:PSI|Deviation|Active depegs|Loading(?: research dossier)?)\s*(?:…|&hellip;|\.{3})|Loading (?:cohort|research dossier)|Updated\s*—)/i;
+// Unprefixed hidden classes are hidden at mobile widths. The existing text
+// extractor also drops invisible content such as React's streamed scripts.
+const MOBILE_FINANCIAL_SNIPPET_TEXT = new Map([
+  ["/", /\bindependent safety grades, peg stress, freeze risk, and liquidity across [\d,]+ active stablecoins\b/i],
+  ["/stablecoin/usdt-tether/", /\bUSDT \(Tether\) is [^.]{1,120}\bbacked by short-term U\.S\. Treasuries\b[^.!?]*\./i],
+  ["/stablecoin/usdc-circle/", /\bUSDC is [^.]{1,120}\bbacked by U\.S\. Treasuries\b[^.!?]*\./i],
+]);
 const LOADING_DOSSIER_TEXT = "Loading research dossier";
 // The server-rendered static profile (StablecoinDetailSeoContent), outside the dossier's Suspense boundary.
 const STATIC_PROFILE_MARKER = 'id="stablecoin-static-profile-title"';
@@ -1091,6 +1297,54 @@ function elementOuterHtml(html, tags, index) {
   return html.slice(open.start);
 }
 
+function findVisiblePreview(main, name, attribute, value) {
+  const tags = collectElementTags(main);
+  let hiddenDepth = 0;
+  for (const [index, tag] of tags.entries()) {
+    if (tag.closing) {
+      if (hiddenDepth > 0) hiddenDepth -= 1;
+    } else if (!tag.selfClosing && !VOID_ELEMENT_NAMES.has(tag.name)) {
+      if (hiddenDepth === 0 && !isHiddenElement(tag.attrs)) {
+        if (tag.name === name && tag.attrs.get(attribute) === value) return elementOuterHtml(main, tags, index);
+      } else {
+        hiddenDepth += 1;
+      }
+    }
+  }
+  return "";
+}
+
+function collectStaticPreviewErrors(route, html) {
+  const main = /<main\b[^>]*>[\s\S]*?<\/main>/i.exec(stripNonElementMarkup(html))?.[0] ?? "";
+  if (route === "/alt-pegs/" || route === "/dependency-map/") {
+    const altPegs = route === "/alt-pegs/";
+    const preview = findVisiblePreview(main, "section", "aria-labelledby",
+      altPegs ? "alt-peg-regions-heading" : "dependency-upstream-summary-heading");
+    const minimumWords = altPegs ? 100 : 60;
+    const links = new Set(getAnchorHrefs(preview));
+    const hasLinks = altPegs
+      ? NON_USD_HUB_ROUTES.every((href) => links.has(href))
+      : [...links].filter((href) => href.startsWith("/stablecoin/")).length >= 8;
+    return wordCount(extractVisibleText(preview)) < minimumWords || !hasLinks
+      ? [`${route}: static preview needs at least ${minimumWords} visible words and its expected profile or peg links`] : [];
+  }
+
+  const home = route === "/";
+  const preview = home
+    ? findVisiblePreview(main, "div", "data-testid", "homepage-overview-static")
+    : findVisiblePreview(main, "table", "aria-labelledby", "peg-at-a-glance");
+  const body = /<tbody\b[^>]*>[\s\S]*?<\/tbody>/i.exec(preview)?.[0] ?? "";
+  const rows = countVisibleMainTags(`<main>${body}</main>`, "tr");
+  const linkedProfiles = new Set(getAnchorHrefs(body).filter((href) => href.startsWith("/stablecoin/"))).size;
+  if (home) {
+    return rows === 20 && linkedProfiles === 20 ? [] : ["/: static B3 overview needs 20 linked data rows"];
+  }
+  const errors = [];
+  if (wordCount(extractVisibleText(main)) < 150) errors.push(`${route}: active peg hub needs at least 150 visible words`);
+  if (rows === 0 || linkedProfiles === 0) errors.push(`${route}: static peg at-a-glance table needs linked data rows`);
+  return errors;
+}
+
 function formatIdList(values, max = 6) {
   return `${values.slice(0, max).join(", ")}${values.length > max ? ` (+${values.length - max} more)` : ""}`;
 }
@@ -1147,10 +1401,38 @@ function validateStablecoinProfileHistoryPreview(route, html, errors) {
   }
 }
 
-function collectStablecoinProfileRenderErrors(route, html) {
+function collectSnippetTextErrors(route, html) {
+  const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/i)?.[0] ?? "";
+  const eligibleMain = main.replace(
+    /<(?:div|span|section)(?=[\s>])[^>]*>/gi,
+    (tag) => parseAttributes(tag).has("data-nosnippet") ? tag.replace(/>$/, " hidden>") : tag,
+  );
+  const errors = [];
+  const visibleEligible = extractVisibleText(eligibleMain);
+  const loading = visibleEligible.match(SNIPPET_LOADING_PATTERN)?.[0];
+  if (loading) errors.push(`${route}: snippet-eligible <main> contains loading text ("${loading}")`);
+  if (/^\/compare\/[^/]+\/$/.test(route) && /\bno honest static answer\b/i.test(visibleEligible)) {
+    errors.push(`${route}: compare page contains retired "no honest static answer" boilerplate`);
+  }
+  const financialText = MOBILE_FINANCIAL_SNIPPET_TEXT.get(route);
+  if (financialText && !financialText.test(extractVisibleText(eligibleMain, { initiallyVisible: true }))) {
+    errors.push(`${route}: mobile snippet-eligible <main> is missing the financial text`);
+  }
+  return errors;
+}
+
+function collectStablecoinProfileRenderErrors(route, html, filePath) {
   const errors = [];
   const unresolved = html.match(UNRESOLVED_GRADE_CLAIM_PATTERN);
   if (unresolved) errors.push(`${route}: profile HTML renders an unresolved claim ("${unresolved[0]}")`);
+  const markdownPath = path.join(path.dirname(filePath), "index.md");
+  if (fs.existsSync(markdownPath)) {
+    const markdown = fs.readFileSync(markdownPath, "utf8");
+    const overview = markdown.split(/^#{1,2} /m).find((section) => /^Overview[ \t]*\r?\n/.test(section));
+    const unresolvedMarkdown = markdown.match(UNRESOLVED_MARKDOWN_CLAIM_PATTERN)
+      ?? overview?.match(UNRESOLVED_OVERVIEW_CLAIM_PATTERN);
+    if (unresolvedMarkdown) errors.push(`${route}: profile Markdown renders an unresolved claim ("${unresolvedMarkdown[0]}")`);
+  }
   if (html.includes(LOADING_DOSSIER_TEXT) && !html.includes(STATIC_PROFILE_MARKER)) {
     errors.push(`${route}: profile HTML is a "${LOADING_DOSSIER_TEXT}" shell without the static profile`);
   }
@@ -1158,7 +1440,34 @@ function collectStablecoinProfileRenderErrors(route, html) {
     errors.push(`${route}: profile HTML links to a /compare/?coins= facet URL (use buildComparePrefillUrl)`);
   }
   validateStablecoinProfileHistoryPreview(route, html, errors);
+  validateInactiveProfile(route, html, errors);
   return errors;
+}
+
+// Delisted and quarantined profiles have no dossier hero: the static profile's
+// visible <h1> is their page title, and review bookkeeping stays off the page.
+// The checked-in registry status decides which profiles are inactive; the
+// banner marker must agree with it, so dropping the banner cannot skip a check.
+const INACTIVE_PROFILE_MARKER = /\bdata-listing-state="(delisted|quarantined)"/;
+const INACTIVE_LISTING_STATES = new Set(["delisted", "quarantined"]);
+
+function validateInactiveProfile(route, html, errors) {
+  const status = readCheckedInCoin(route.split("/")[2])?.status;
+  const expected = INACTIVE_LISTING_STATES.has(status) ? status : null;
+  const marked = html.match(INACTIVE_PROFILE_MARKER)?.[1] ?? null;
+  if (!expected && !marked) return;
+  if (expected !== marked) {
+    errors.push(`${route}: inactive profile listing-state banner reads ${marked ?? "nothing"}, registry status is ${status ?? "unknown"}`);
+  }
+  const visibleH1Count = countVisibleMainTags(html, "h1");
+  if (visibleH1Count !== 1) {
+    errors.push(`${route}: inactive profile needs exactly one visible <h1> inside <main>, got ${visibleH1Count}`);
+  }
+  const mainText = extractVisibleText(html);
+  const repeated = mainText.match(/(?<![\w$-])([\w$.-]{2,}) \(\1\)/);
+  if (repeated) errors.push(`${route}: inactive profile repeats a name as its own symbol ("${repeated[0]}")`);
+  const trackerRef = mainText.match(/#\d{3,}\b/);
+  if (trackerRef) errors.push(`${route}: inactive profile shows an internal tracker reference (${trackerRef[0]})`);
 }
 
 /**
@@ -1166,6 +1475,17 @@ function collectStablecoinProfileRenderErrors(route, html) {
  * included: no unresolved grade claim, and a loading dossier never stands
  * alone without the static profile. The one-h1 rule covers profiles above.
  */
+/** SEO plan W3.4: a methodology doc never repeats the `<h1>` of the product route it governs. */
+function validateDocRelatedRouteHeadings(pageRecords, errors) {
+  const h1KeyByRoute = new Map(pageRecords.map((record) => [record.route, record.h1Key]));
+  for (const record of pageRecords) {
+    if (!record.docRelatedRoute || !/^\/docs\/[^/]+\/$/.test(record.route)) continue;
+    if (record.h1Key && record.h1Key === h1KeyByRoute.get(record.docRelatedRoute)) {
+      errors.push(`${record.route}: <h1> repeats ${record.docRelatedRoute}'s <h1>; set a distinct heading in shared/lib/public-docs.ts`);
+    }
+  }
+}
+
 function validateStablecoinProfileRender(pageRecords, errors) {
   for (const record of pageRecords) {
     if (!STABLECOIN_PROFILE_ROUTE_PATTERN.test(record.route)) continue;
@@ -1175,7 +1495,7 @@ function validateStablecoinProfileRender(pageRecords, errors) {
     }
     if (!record.filePath || !fs.existsSync(record.filePath)) continue;
     const html = fs.readFileSync(record.filePath, "utf8");
-    errors.push(...collectStablecoinProfileRenderErrors(record.route, html));
+    errors.push(...collectStablecoinProfileRenderErrors(record.route, html, record.filePath));
   }
 }
 
@@ -1388,6 +1708,7 @@ const PUBLIC_DATASETS_DIR = path.resolve("public/datasets");
 const PUBLIC_DATASET_CURRENT_MODULE_PATH = path.resolve("src/lib/datasets/public-dataset-current.ts");
 const COMPLIANCE_DATA_DIR = path.resolve("shared/data/stablecoins/domains/compliance");
 const DEFAULT_SOCIAL_PREVIEW_MAP_PATH = path.resolve("src/generated/social-preview-images.json");
+const DEFAULT_LEGACY_REDIRECT_MAP_PATH = path.resolve("shared/data/stablecoins/legacy-llama-redirects.generated.json");
 let safetyScoresPreviewExpectationCache;
 let compliancePanelExpectationCache;
 
@@ -1650,26 +1971,22 @@ function validateSafetyScoresPreview(pageRecords, errors, warnings, expectation)
   }
 }
 
-// B2: all three compliance regime panels mount once, only the selected panel is
-// exposed, and each regime's rows sit inside their own panel. Representative
-// rows come from the checked-in compliance sources, not an inventory.
+// B2 (moved to the regime hubs by PR-06b): `/compliance/` prerenders no
+// workbench panel rows; `/compliance/mica/` and `/compliance/genius-act/` own
+// the crawlable regime tables, visible without JS. Representative rows come
+// from the checked-in compliance sources, not an inventory.
 const COMPLIANCE_ROUTE = "/compliance/";
-const COMPLIANCE_REGIME_PANELS = [
-  { regime: "all", id: "compliance-overview-panel", hidden: false },
-  { regime: "mica", id: "compliance-mica-panel", hidden: true },
-  { regime: "genius", id: "compliance-genius-panel", hidden: true },
-];
-const COMPLIANCE_REGIME_HEADINGS = [
-  { regime: "mica", id: "mica", text: "MiCA authorization" },
-  { regime: "genius", id: "genius", text: "GENIUS Act status" },
-];
+const COMPLIANCE_MICA_ROUTE = "/compliance/mica/";
+const COMPLIANCE_GENIUS_ROUTE = "/compliance/genius-act/";
+const COMPLIANCE_ROUTES = new Set([COMPLIANCE_ROUTE, COMPLIANCE_MICA_ROUTE, COMPLIANCE_GENIUS_ROUTE]);
 const COMPLIANCE_EXPANDED_MICA_STATUSES = new Set(["authorized", "pending", "transitional", "non-compliant"]);
-const COMPLIANCE_COLLAPSED_GENIUS_STATUSES = new Set(["no-public-authorization-found", "not-applicable", "unknown"]);
+/** GENIUS outcomes the hub lists compactly, outside its signal table. */
+const COMPLIANCE_NEUTRAL_GENIUS_STATUSES = new Set(["no-public-authorization-found", "not-applicable"]);
 
 /**
- * One MiCA row absent from the GENIUS panel and one GENIUS row absent from the
- * MiCA panel, derived from the checked-in compliance sources and active
- * registry so the cross-panel assertion never hard-codes coin ids.
+ * One MiCA row absent from the GENIUS signal table and one GENIUS row absent
+ * from the MiCA in-scope table, derived from the checked-in compliance sources
+ * and active registry so the cross-hub assertion never hard-codes coin ids.
  *
  * @returns {{ status: "ok", mica: { id: string, href: string } | null, genius: { id: string, href: string, reviewedAt: string | null } | null } | { status: "unavailable", reason: string }}
  */
@@ -1696,7 +2013,7 @@ export function buildCompliancePanelExpectation({
     const geniusStatus = entry.genius?.authorizationStatus;
     if (mica === null
       && COMPLIANCE_EXPANDED_MICA_STATUSES.has(micaStatus)
-      && (geniusStatus === undefined || COMPLIANCE_COLLAPSED_GENIUS_STATUSES.has(geniusStatus))) {
+      && (geniusStatus === undefined || COMPLIANCE_NEUTRAL_GENIUS_STATUSES.has(geniusStatus))) {
       mica = { id: entry.id, href: buildStablecoinHref(entry.id) };
     }
     if (genius === null
@@ -1713,135 +2030,80 @@ export function buildCompliancePanelExpectation({
   return { status: "ok", mica, genius };
 }
 
-function validateComplianceRegimePanels(pageRecords, errors, warnings, expectation) {
-  const record = pageRecords.find((entry) =>
-    entry.route === COMPLIANCE_ROUTE && entry.filePath && fs.existsSync(entry.filePath));
-  if (!record) return;
-  const route = record.route;
+function readComplianceRoute(pageRecords, route) {
+  const record = pageRecords.find((entry) => entry.route === route && entry.filePath && fs.existsSync(entry.filePath));
+  if (!record) return null;
   const html = stripNonElementMarkup(fs.readFileSync(record.filePath, "utf8"));
-  const tags = collectElementTags(html);
+  return { route, html, tags: collectElementTags(html) };
+}
 
-  const idMatches = new Map();
-  for (const { tag, index } of openingElementTags(tags, (candidate) => candidate.attrs.has("id"))) {
-    const id = tag.attrs.get("id");
-    idMatches.set(id, [...(idMatches.get(id) ?? []), { tag, index }]);
+/** The table's outer HTML, or an error when it is missing, repeated or inside a `hidden` element. */
+function readComplianceHubTable(page, tableId, errors) {
+  const matches = openingElementTags(page.tags, (tag) => tag.attrs.get("data-table-id") === tableId);
+  if (matches.length !== 1) {
+    errors.push(`${page.route}: expected exactly one ${tableId} table, found ${matches.length}`);
+    return "";
   }
-  const panelHtmlByRegime = new Map();
-  for (const panel of COMPLIANCE_REGIME_PANELS) {
-    const matches = idMatches.get(panel.id) ?? [];
-    if (matches.length !== 1) {
-      errors.push(`${route}: expected exactly one #${panel.id} panel, found ${matches.length}`);
-      continue;
-    }
-    const { tag, index } = matches[0];
-    if (tag.attrs.get("role") !== "tabpanel") {
-      errors.push(`${route}: #${panel.id} is missing role="tabpanel"`);
-    }
-    const labelledBy = tag.attrs.get("aria-labelledby") ?? "";
-    if ((idMatches.get(labelledBy) ?? []).length !== 1) {
-      errors.push(`${route}: #${panel.id} aria-labelledby ${JSON.stringify(labelledBy)} does not resolve to exactly one tab`);
-    }
-    const hidden = tag.attrs.has("hidden");
-    if (panel.hidden && !hidden) {
-      errors.push(`${route}: #${panel.id} must stay hidden until its tab is selected`);
-    } else if (!panel.hidden && hidden) {
-      errors.push(`${route}: #${panel.id} must not be hidden; it is the initial panel`);
-    }
-    panelHtmlByRegime.set(panel.regime, elementOuterHtml(html, tags, index));
+  const tableHtml = elementOuterHtml(page.html, page.tags, matches[0].index);
+  const hiddenAncestor = openingElementTags(page.tags, (tag) => tag.attrs.has("hidden"))
+    .some(({ index }) => elementOuterHtml(page.html, page.tags, index).includes(tableHtml));
+  if (hiddenAncestor) errors.push(`${page.route}: ${tableId} sits inside a hidden element; rows must be visible without JavaScript`);
+  if (!(tableHtml.match(/href="\/stablecoin\/[^"#]*\/"/g) ?? []).length) {
+    errors.push(`${page.route}: ${tableId} renders no profile links`);
   }
+  return tableHtml;
+}
 
-  for (const heading of COMPLIANCE_REGIME_HEADINGS) {
-    const matches = idMatches.get(heading.id) ?? [];
-    if (matches.length !== 1) {
-      errors.push(`${route}: expected exactly one #${heading.id} regime heading, found ${matches.length}`);
-      continue;
+function validateComplianceRegimePanels(pageRecords, errors, warnings, expectation) {
+  const hub = readComplianceRoute(pageRecords, COMPLIANCE_ROUTE);
+  if (hub) {
+    if (/data-table-id="compliance-(?:overview|mica-authorization|genius-authorization|genius-watch)"/.test(hub.html)) {
+      errors.push(`${COMPLIANCE_ROUTE}: prerenders workbench panel rows; the regime hubs own the static tables`);
     }
-    const headingHtml = elementOuterHtml(html, tags, matches[0].index);
-    if (extractMarkupText(headingHtml) !== heading.text) {
-      errors.push(`${route}: #${heading.id} heading text is ${JSON.stringify(extractMarkupText(headingHtml))}, expected "${heading.text}"`);
-    }
-    const panelHtml = panelHtmlByRegime.get(heading.regime) ?? "";
-    if (!panelHtml.includes(headingHtml)) {
-      errors.push(`${route}: #${heading.id} heading is outside the ${heading.regime} panel`);
+    for (const href of [COMPLIANCE_MICA_ROUTE, COMPLIANCE_GENIUS_ROUTE]) {
+      if (!hub.html.includes(`href="${href}"`)) errors.push(`${COMPLIANCE_ROUTE}: missing a link to ${href}`);
     }
   }
 
-  const overviewHtml = panelHtmlByRegime.get("all") ?? "";
-  const micaHtml = panelHtmlByRegime.get("mica") ?? "";
-  const geniusHtml = panelHtmlByRegime.get("genius") ?? "";
-  const overviewText = extractMarkupText(overviewHtml);
-  const micaText = extractMarkupText(micaHtml);
-  const geniusText = extractMarkupText(geniusHtml);
-
-  if (!overviewHtml.includes('data-table-id="compliance-overview"')) {
-    errors.push(`${route}: Overview panel is missing the compliance-overview directory table`);
-  }
-  if (!overviewText.includes("Stablecoin directory")) {
-    errors.push(`${route}: Overview panel is missing its directory label`);
-  }
-  if (!(overviewHtml.match(/href="\/stablecoin\/[^"#]*\/"/g) ?? []).length) {
-    errors.push(`${route}: Overview panel renders no first-page profile links`);
-  }
-  if (overviewText.includes("MiCA authorization") || overviewText.includes("GENIUS Act status")) {
-    errors.push(`${route}: Overview panel carries a regime heading; regime panels must own them`);
+  const micaPage = readComplianceRoute(pageRecords, COMPLIANCE_MICA_ROUTE);
+  const micaHtml = micaPage ? readComplianceHubTable(micaPage, "compliance-mica-authorization", errors) : "";
+  if (micaPage && micaHtml && !/href="https?:\/\//.test(micaHtml)) {
+    errors.push(`${COMPLIANCE_MICA_ROUTE}: MiCA table carries no reviewed source destinations`);
   }
 
-  if (!micaHtml.includes('data-table-id="compliance-mica-authorization"')) {
-    errors.push(`${route}: MiCA panel is missing its authorization table`);
-  }
-  if (!micaText.includes("Sources")) {
-    errors.push(`${route}: MiCA panel mounts no source fold for its rows`);
-  }
-  if (!/href="https?:\/\//.test(micaHtml)) {
-    errors.push(`${route}: MiCA panel carries no reviewed source destinations`);
-  }
-  if (micaText.includes("GENIUS Act status") || micaText.includes("GENIUS implementation watch")) {
-    errors.push(`${route}: MiCA panel carries GENIUS content`);
-  }
-
-  if (!/data-table-id="compliance-genius-(?:authorization|watch)"/.test(geniusHtml)) {
-    errors.push(`${route}: GENIUS panel is missing its authorization or implementation-watch table`);
-  }
-  if (!/Reviewed \d{4}-\d{2}-\d{2}/.test(geniusText)) {
-    errors.push(`${route}: GENIUS panel carries no reviewed date for its mounted rows`);
-  }
-  if (!(geniusHtml.match(/href="\/stablecoin\/[^"#]*\/"/g) ?? []).length) {
-    errors.push(`${route}: GENIUS panel renders no profile links`);
-  }
-  if (geniusText.includes("MiCA authorization")) {
-    errors.push(`${route}: GENIUS panel carries MiCA content`);
-  }
-  const watchMatches = idMatches.get("implementation-watch") ?? [];
-  if (watchMatches.length !== 1) {
-    errors.push(`${route}: expected exactly one #implementation-watch block, found ${watchMatches.length}`);
-  } else if (!geniusHtml.includes(elementOuterHtml(html, tags, watchMatches[0].index))) {
-    errors.push(`${route}: #implementation-watch is outside the GENIUS panel`);
+  const geniusPage = readComplianceRoute(pageRecords, COMPLIANCE_GENIUS_ROUTE);
+  // The GENIUS hub omits its detail table when no row qualifies; it is required whenever a representative exists.
+  const geniusTableRequired = expectation?.status !== "ok" || expectation.genius !== null
+    || /data-table-id="compliance-genius-watch"/.test(geniusPage?.html ?? "");
+  const geniusHtml = geniusPage && geniusTableRequired ? readComplianceHubTable(geniusPage, "compliance-genius-watch", errors) : "";
+  if (geniusPage) {
+    if (geniusHtml && !/Reviewed \d{4}-\d{2}-\d{2}/.test(extractMarkupText(geniusHtml))) {
+      errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS table carries no reviewed date for its rows`);
+    }
+    const watchMatches = openingElementTags(geniusPage.tags, (tag) => tag.attrs.get("id") === "implementation-watch");
+    if (watchMatches.length !== 1) {
+      errors.push(`${COMPLIANCE_GENIUS_ROUTE}: expected exactly one #implementation-watch section, found ${watchMatches.length}`);
+    } else if (geniusHtml && !elementOuterHtml(geniusPage.html, geniusPage.tags, watchMatches[0].index).includes(geniusHtml)) {
+      errors.push(`${COMPLIANCE_GENIUS_ROUTE}: the GENIUS table is outside #implementation-watch`);
+    }
   }
 
+  // The workbench links both hubs; a hub missing from the export is a lost crawl surface, not a skipped check.
+  for (const [page, route] of [[micaPage, COMPLIANCE_MICA_ROUTE], [geniusPage, COMPLIANCE_GENIUS_ROUTE]]) {
+    if (!page) errors.push(`${route}: compliance regime hub is missing from the export`);
+  }
+  if (!micaPage && !geniusPage) return;
   if (expectation?.status !== "ok") {
-    warnings.push(`${route}: compliance panel representatives unavailable (${expectation?.reason ?? "not-provided"})`);
+    warnings.push(`${COMPLIANCE_ROUTE}*: compliance hub representatives unavailable (${expectation?.reason ?? "not-provided"})`);
     return;
   }
-  if (expectation.mica) {
-    if (!micaHtml.includes(`href="${expectation.mica.href}"`)) {
-      errors.push(`${route}: MiCA row ${expectation.mica.href} is missing from the MiCA panel`);
-    }
-    if (geniusHtml.includes(`href="${expectation.mica.href}"`)) {
-      errors.push(`${route}: MiCA row ${expectation.mica.href} leaked into the GENIUS panel`);
-    }
-  }
-  if (expectation.genius) {
-    if (!geniusHtml.includes(`href="${expectation.genius.href}"`)) {
-      errors.push(`${route}: GENIUS row ${expectation.genius.href} is missing from the GENIUS panel`);
-    }
-    if (micaHtml.includes(`href="${expectation.genius.href}"`)) {
-      errors.push(`${route}: GENIUS row ${expectation.genius.href} leaked into the MiCA panel`);
-    }
-    if (expectation.genius.reviewedAt && !geniusText.includes(`Reviewed ${expectation.genius.reviewedAt}`)) {
-      errors.push(
-        `${route}: GENIUS row ${expectation.genius.href} does not carry its recorded review date ${expectation.genius.reviewedAt}`,
-      );
-    }
+  const { mica, genius } = expectation;
+  if (mica && micaPage && !micaHtml.includes(`href="${mica.href}"`)) errors.push(`${COMPLIANCE_MICA_ROUTE}: MiCA row ${mica.href} is missing from the MiCA table`);
+  if (mica && geniusHtml.includes(`href="${mica.href}"`)) errors.push(`${COMPLIANCE_GENIUS_ROUTE}: MiCA row ${mica.href} leaked into the GENIUS table`);
+  if (genius && geniusPage && !geniusHtml.includes(`href="${genius.href}"`)) errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS row ${genius.href} is missing from the GENIUS table`);
+  if (genius && micaHtml.includes(`href="${genius.href}"`)) errors.push(`${COMPLIANCE_MICA_ROUTE}: GENIUS row ${genius.href} leaked into the MiCA table`);
+  if (genius?.reviewedAt && geniusHtml && !extractMarkupText(geniusHtml).includes(`Reviewed ${genius.reviewedAt}`)) {
+    errors.push(`${COMPLIANCE_GENIUS_ROUTE}: GENIUS row ${genius.href} does not carry its recorded review date ${genius.reviewedAt}`);
   }
 }
 
@@ -1850,10 +2112,13 @@ export function collectSeoStaticCheckResult({
   enforceGooglePreviewDirectives = true,
   enforceSnippetQuality = true,
   enforceStructuredDataMatrix = true,
+  enforceStaticPreviews = true,
+  enforceMarkdownTwinParity = true,
   structuredDataRouteMatrix = STRUCTURED_DATA_ROUTE_MATRIX,
   safetyScoresPreviewExpectation,
   compliancePanelExpectation,
   socialPreviewMapPath = DEFAULT_SOCIAL_PREVIEW_MAP_PATH,
+  legacyRedirectMapPath = /** @type {string | null} */ (null),
   pageRecords: suppliedPageRecords,
 } = {}) {
   const errors = [];
@@ -1871,15 +2136,37 @@ export function collectSeoStaticCheckResult({
   const pageRecords = suppliedPageRecords ?? [...walkOutFiles(outDir, (name) => name === "index.html")]
     .map((filePath) => buildSeoPageRecord(filePath, outDir, structuredDataRouteMatrix));
 
+  if (enforceStaticPreviews) {
+    const records = new Map(pageRecords.map((record) => [record.route, record]));
+    for (const route of STATIC_PREVIEW_ROUTES) {
+      errors.push(...(records.get(route)?.staticPreviewErrors ?? [`${route}: expected static preview page is missing`]));
+    }
+  }
+
   const redirectEntries = collectRedirectEntries(outDir);
   const redirectRules = redirectEntries.filter((entry) => entry.destination);
   validateStaticHeaders(outDir, errors);
   validateStaticRedirects(redirectRules, errors);
   const longTitleRoutes = [];
   const largeHtmlRecords = [];
-  validateTaxonomyRedirectDestinations(redirectRules, outDir, errors);
+  validateRedirectDestinations(redirectRules, outDir, errors);
+  validateLegacyRedirectMap(legacyRedirectMapPath, outDir, errors, warnings);
+
+  const digestDir = path.join(outDir, "digest");
+  if (fs.existsSync(digestDir)) {
+    for (const name of fs.readdirSync(digestDir)) {
+      const edition = path.join(digestDir, name);
+      if (fs.existsSync(path.join(edition, "index.md")) && !fs.existsSync(path.join(edition, "index.html"))) {
+        errors.push(`/digest/${name}/: Markdown has no standalone HTML edition`);
+      }
+    }
+  }
+  if (enforceMarkdownTwinParity) errors.push(...findMarkdownTwinParityErrors(outDir, pageRecords));
 
   for (const record of pageRecords) {
+    if (/^\/stablecoin\/[^/]+\/yield\/$/.test(record.route)) {
+      errors.push(`${record.route}: retired yield route still exports HTML`);
+    }
     if (record.hasFatalCsrBailout) {
       errors.push(`${record.route}: CSR bailout marker found in HTML`);
     }
@@ -1888,6 +2175,7 @@ export function collectSeoStaticCheckResult({
     if (!record.description) errors.push(`${record.route}: missing meta description`);
     const indexable = !record.retired && isIndexable(record.robotsTags);
     if (indexable && enforceSnippetQuality) {
+      errors.push(...(record.snippetTextErrors ?? []));
       if (record.title && record.title.length < INDEXABLE_SNIPPET_LENGTHS.title.min) {
         errors.push(
           `${record.route}: <title> is too short for search snippets (${record.title.length} chars, minimum ${INDEXABLE_SNIPPET_LENGTHS.title.min})`,
@@ -2032,6 +2320,69 @@ export function collectSeoStaticCheckResult({
 
   if (enforceStructuredDataMatrix) {
     validateStructuredDataRouteMatrix(pageRecords, errors, structuredDataRouteMatrix);
+    const apiReferenceAnchorIds = new Set(pageRecords.find((record) => record.route === "/api/reference/")?.datasetAnchorIds ?? []);
+    for (const record of pageRecords) {
+      if (/^\/learn\/mechanisms\/[^/]+\/$/.test(record.route)) {
+        const termIds = new Set(
+          record.structuredDataNodes
+            .filter((node) => nodeHasSchemaType(node, "DefinedTerm") && typeof node["@id"] === "string")
+            .map((node) => node["@id"]),
+        );
+        for (const article of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Article"))) {
+          if (typeof article["@id"] === "string" && termIds.has(article["@id"])) {
+            errors.push(`${record.route}: mechanism Article shares @id with DefinedTerm (${article["@id"]})`);
+          }
+          if (!hasMeaningfulPathValue(article, "image")) {
+            errors.push(`${record.route}: mechanism Article structured data missing image`);
+          }
+        }
+      }
+      if (record.route === "/api/reference/") {
+        const datasetIds = new Set(
+          record.structuredDataNodes
+            .filter((node) => nodeHasSchemaType(node, "Dataset") && typeof node["@id"] === "string")
+            .map((node) => node["@id"]),
+        );
+        for (const catalog of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "DataCatalog"))) {
+          const entries = Array.isArray(catalog.dataset) ? catalog.dataset : [];
+          for (const entry of entries) {
+            const id = typeof entry?.["@id"] === "string" ? entry["@id"] : null;
+            if (!id || !datasetIds.has(id)) {
+              errors.push(`/api/reference/: DataCatalog.dataset entry does not resolve to a Dataset node (${id ?? "missing @id"})`);
+            }
+          }
+        }
+      }
+      // Public dataset mirrors (`/datasets/<slug>/#dataset`) have no /datasets/
+      // page: each must resolve to its rendered /api/reference/ anchor.
+      for (const dataset of record.structuredDataNodes.filter((node) => nodeHasSchemaType(node, "Dataset"))) {
+        const slug = /^https:\/\/pharos\.watch\/datasets\/([a-z0-9-]+)\/#dataset$/.exec(String(dataset["@id"] ?? ""))?.[1];
+        if (!slug) continue;
+        if (dataset.url !== `https://pharos.watch/api/reference/#dataset-${slug}`) {
+          errors.push(`${record.route}: ${slug} mirror Dataset url must be https://pharos.watch/api/reference/#dataset-${slug} (got ${String(dataset.url ?? "")})`);
+        }
+        if (!apiReferenceAnchorIds.has(`dataset-${slug}`)) {
+          errors.push(`${record.route}: ${slug} mirror Dataset anchor id="dataset-${slug}" is missing from /api/reference/`);
+        }
+      }
+    }
+    const mcpCardPath = path.join(outDir, ".well-known", "mcp", "server-card.json");
+    if (fs.existsSync(mcpCardPath)) {
+      try {
+        const card = JSON.parse(fs.readFileSync(mcpCardPath, "utf8"));
+        if (!card.repository || typeof card.repository !== "object" || typeof card.repository.url !== "string") {
+          errors.push("/.well-known/mcp/server-card.json: repository must be an object with url");
+        }
+        const remotes = Array.isArray(card.remotes) ? card.remotes : [];
+        for (const remote of remotes) {
+          if (remote.headers !== undefined && (!Array.isArray(remote.headers) || remote.headers.some((h) => typeof h?.name !== "string" || typeof h?.isSecret !== "boolean"))) {
+            errors.push("/.well-known/mcp/server-card.json: remotes[].headers must be an array of { name, isSecret }");
+          }
+        }
+      } catch (error) {
+        errors.push(`/.well-known/mcp/server-card.json: invalid JSON (${error instanceof Error ? error.message : String(error)})`);
+      }
+    }
   }
 
   const routeSet = new Set(pageRecords.map((p) => p.route));
@@ -2225,14 +2576,16 @@ export function collectSeoStaticCheckResult({
       `${largeHtmlRecords.length} HTML pages exceed ${PREVIEW_HTML_WARN_BYTES} decoded bytes (Apple Messages' 1 MB preview limit), e.g. ${largest.map((record) => `${record.route} (${record.htmlBytes})`).join(", ")}`,
     );
   }
+  validateFailureScenarioDossiers(pageRecords, errors);
   validateStablecoinProfileRender(pageRecords, errors);
+  validateDocRelatedRouteHeadings(pageRecords, errors);
   validateContractDeploymentSurfaces(pageRecords, errors, warnings);
   if (pageRecords.some((record) => record.route === SAFETY_SCORES_ROUTE)) {
     const expectation = safetyScoresPreviewExpectation
       ?? (safetyScoresPreviewExpectationCache ??= buildSafetyScoresPreviewExpectation());
     validateSafetyScoresPreview(pageRecords, errors, warnings, expectation);
   }
-  if (pageRecords.some((record) => record.route === COMPLIANCE_ROUTE)) {
+  if (pageRecords.some((record) => COMPLIANCE_ROUTES.has(record.route))) {
     const expectation = compliancePanelExpectation
       ?? (compliancePanelExpectationCache ??= buildCompliancePanelExpectation());
     validateComplianceRegimePanels(pageRecords, errors, warnings, expectation);
@@ -2329,7 +2682,9 @@ async function fetchPreviousSitemapXml(previousSitemapUrl) {
 async function main() {
   const previousSitemapUrl = process.env.SEO_PREVIOUS_SITEMAP_URL?.trim();
   const previousSitemapPromise = previousSitemapUrl ? fetchPreviousSitemapXml(previousSitemapUrl) : null;
-  const { errors, warnings, pageRecords, redirectRules } = await collectSeoStaticCheckResultParallel();
+  const { errors, warnings, pageRecords, redirectRules } = await collectSeoStaticCheckResultParallel({
+    legacyRedirectMapPath: DEFAULT_LEGACY_REDIRECT_MAP_PATH,
+  });
 
   if (previousSitemapPromise) {
     try {
@@ -2344,6 +2699,8 @@ async function main() {
           new Set(pageRecords.map((record) => record.route)),
         ),
       );
+      const churn = summarizeSitemapLastmodChurn(previousSitemap.xml, currentSitemapXml);
+      warnings.push(`sitemap lastmod churn by family vs ${previousSitemapUrl}: ${churn.join(", ") || "none"}`);
     } catch (error) {
       errors.push(
         `failed to verify published archive continuity from ${previousSitemapUrl}: ${error instanceof Error ? error.message : String(error)}`,

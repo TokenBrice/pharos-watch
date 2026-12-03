@@ -50,10 +50,19 @@ function writeRepoFile(root: string, path: string, contents: string): void {
   writeFileSync(destination, contents);
 }
 
+const SCANNER = "scripts/ci/run-gitleaks.ts";
+const LEAF = "scripts/lib/scanner-leaf.mjs";
+const fixtureBinary = async () => "/fake/gitleaks";
+const gitRange = (base: string, head: string): NodeJS.ProcessEnv => ({ GITLEAKS_BASE_REF: base, GITLEAKS_HEAD_REF: head, NODE_ENV: "test" });
+const candidateArgs = (trusted: string) => ["--range", "--candidate-policy", `--trusted-root=${trusted}`];
+const stubBinary = (scanStatus: number | ((args: string[]) => number)) => vi.fn((_binary: string, args: string[], _options: Record<string, unknown>) => ({
+  status: args[0] === "dir" ? selfTestScanStatus(args) : typeof scanStatus === "number" ? scanStatus : scanStatus(args),
+}));
+
 function scannerRepo(root: string): void {
-  writeRepoFile(root, "scripts/ci/run-gitleaks.ts", 'import "../lib/scanner-helper.mjs";\n');
+  writeRepoFile(root, SCANNER, 'import "../lib/scanner-helper.mjs";\n');
   writeRepoFile(root, "scripts/lib/scanner-helper.mjs", 'export { value } from "./scanner-leaf.mjs";\n');
-  writeRepoFile(root, "scripts/lib/scanner-leaf.mjs", "export const value = 1;\n");
+  writeRepoFile(root, LEAF, "export const value = 1;\n");
   writeRepoFile(root, ".gitleaks.toml", "[extend]\nuseDefault = true\n");
   writeRepoFile(root, ".gitleaksignore", "# fingerprints\n");
 }
@@ -95,14 +104,12 @@ describe("run-gitleaks", () => {
   it("selects requested history ranges, zero-base full history, and worktree bytes", async () => {
     for (const mode of ["range", "full", "worktree"]) {
       const bytes = Buffer.from("new worktree bytes\n");
-      const runBinary = vi.fn((_binary: string, args: string[], _options: Record<string, unknown>): { status: number } => ({
-        status: args[0] === "dir" ? selfTestScanStatus(args) : 0,
-      }));
+      const runBinary = stubBinary(0);
       const buildWorktreeInput = vi.fn(() => bytes);
       expect(await runGitleaks({
         argv: [mode === "worktree" ? "--worktree" : "--range"],
-        env: { GITLEAKS_BASE_REF: mode === "full" ? "000000" : "base-sha", GITLEAKS_HEAD_REF: "head-sha", NODE_ENV: "test" },
-        platformKey: "linux-x64", ensureBinary: async () => "/fake/gitleaks", runBinary, buildWorktreeInput,
+        env: gitRange(mode === "full" ? "000000" : "base-sha", "head-sha"),
+        platformKey: "linux-x64", ensureBinary: fixtureBinary, runBinary, buildWorktreeInput,
       })).toEqual({ status: 0 });
       const scan = runBinary.mock.calls.at(-1)!;
       if (mode === "range") expect(scan[1]).toContain("--log-opts=--no-merges base-sha..head-sha");
@@ -122,13 +129,11 @@ describe("run-gitleaks", () => {
     async (rangeStatus, treeStatus, status) => {
       const resolution = Buffer.from("merge resolution bytes");
       const buildMergeResolutionInput = vi.fn(() => resolution);
-      const runBinary = vi.fn((_binary: string, args: string[], _options: Record<string, unknown>) => ({
-        status: args[0] === "dir" ? selfTestScanStatus(args) : args[0] === "git" ? rangeStatus : treeStatus,
-      }));
+      const runBinary = stubBinary((args) => args[0] === "git" ? rangeStatus : treeStatus);
       await expect(runGitleaks({
         argv: ["--range", "--tree", "--policy-root=/trusted"],
-        env: { GITLEAKS_BASE_REF: "frozen-base", GITLEAKS_HEAD_REF: "frozen-head", NODE_ENV: "test" },
-        ensureBinary: async () => "/fake/gitleaks", platformKey: "linux-x64",
+        env: gitRange("frozen-base", "frozen-head"),
+        ensureBinary: fixtureBinary, platformKey: "linux-x64",
         runBinary, buildMergeResolutionInput,
       })).resolves.toEqual({ status });
       expect(runBinary.mock.calls.map(([, args]) => args[0])).toEqual(["dir", "dir", "dir", "dir", "git", "stdin"]);
@@ -149,22 +154,20 @@ describe("run-gitleaks", () => {
         args[0] === "dir" ? { status: selfTestScanStatus(args) } : scanResult);
       await expect(runGitleaks({
         argv: ["--range"], env: { NODE_ENV: "test" }, platformKey: "linux-x64",
-        ensureBinary: async () => "/fake/gitleaks", runBinary,
+        ensureBinary: fixtureBinary, runBinary,
       })).resolves.toEqual({ status });
     }
   });
 
   it("scans only the bytes a merge resolution introduced and fails closed on them", async () => {
     const resolution = Buffer.from("api_key = \"introduced-by-resolution\"\n");
-    const runBinary = vi.fn((_binary: string, args: string[], _options: Record<string, unknown>): { status: number } => ({
-      status: args[0] === "dir" ? selfTestScanStatus(args) : 1,
-    }));
+    const runBinary = stubBinary(1);
     const buildWorktreeInput = vi.fn(() => Buffer.from("unused\n"));
     const buildMergeResolutionInput = vi.fn(() => resolution);
 
     await expect(runGitleaks({
       argv: ["--tree"], env: { NODE_ENV: "test" }, platformKey: "linux-x64",
-      ensureBinary: async () => "/fake/gitleaks", runBinary, buildWorktreeInput, buildMergeResolutionInput,
+      ensureBinary: fixtureBinary, runBinary, buildWorktreeInput, buildMergeResolutionInput,
     })).resolves.toEqual({ status: 1 });
 
     const scan = runBinary.mock.calls.at(-1)!;
@@ -404,13 +407,13 @@ describe("run-gitleaks", () => {
     try {
       await expect(runGitleaks({ argv: [`--snapshot-trusted=${destination}`], ensureBinary })).resolves.toEqual({ status: 0 });
       expect(ensureBinary).not.toHaveBeenCalled();
-      expect(readFileSync(join(destination, "scripts/ci/run-gitleaks.ts")))
-        .toEqual(readFileSync(resolve("scripts/ci/run-gitleaks.ts")));
+      expect(readFileSync(join(destination, SCANNER)))
+        .toEqual(readFileSync(resolve(SCANNER)));
       expect(readFileSync(join(destination, ".gitleaks.toml"))).toEqual(readFileSync(".gitleaks.toml"));
       expect(readFileSync(join(destination, ".gitleaksignore"))).toEqual(readFileSync(".gitleaksignore"));
       expect(JSON.parse(readFileSync(join(destination, "package.json"), "utf8"))).toEqual({ private: true, type: "module" });
       const output = execFileSync(process.execPath, [
-        join(destination, "scripts/ci/run-gitleaks.ts"), "--range", "--candidate-policy", `--trusted-root=${destination}`,
+        join(destination, SCANNER), "--range", "--candidate-policy", `--trusted-root=${destination}`,
       ], { cwd: process.cwd(), encoding: "utf8" });
       expect(output).toContain("[gitleaks] candidate policy identical to trusted base; skipping");
     } finally {
@@ -423,13 +426,13 @@ describe("run-gitleaks", () => {
     const destination = mkdtempSync(join(tmpdir(), "gitleaks-snapshot-"));
     try {
       scannerRepo(root);
-      writeRepoFile(root, "scripts/lib/scanner-leaf.mjs",
+      writeRepoFile(root, LEAF,
         'import { resolve } from "node:path";\nexport const value = /["\']/;\nvoid import("./dynamic.mjs");\n');
       writeRepoFile(root, "scripts/lib/dynamic.mjs", 'export const text = "import \\"./not-a-dependency.mjs\\"";\n');
       const files = collectGitleaksTrustedFiles(root);
       expect(files).toEqual([
-        ".gitleaks.toml", ".gitleaksignore", "scripts/ci/run-gitleaks.ts",
-        "scripts/lib/dynamic.mjs", "scripts/lib/scanner-helper.mjs", "scripts/lib/scanner-leaf.mjs",
+        ".gitleaks.toml", ".gitleaksignore", SCANNER,
+        "scripts/lib/dynamic.mjs", "scripts/lib/scanner-helper.mjs", LEAF,
       ]);
       snapshotGitleaksTrustedInputs(root, destination);
       for (const file of files) expect(readFileSync(join(destination, file))).toEqual(readFileSync(join(root, file)));
@@ -448,7 +451,7 @@ describe("run-gitleaks", () => {
     const root = mkdtempSync(join(tmpdir(), "gitleaks-closure-fail-"));
     try {
       scannerRepo(root);
-      writeRepoFile(root, "scripts/ci/run-gitleaks.ts", source);
+      writeRepoFile(root, SCANNER, source);
       expect(() => collectGitleaksTrustedFiles(root)).toThrow();
     } finally {
       rmSync(root, { recursive: true, force: true });
@@ -457,16 +460,14 @@ describe("run-gitleaks", () => {
 
   it.each(["range", "full", "tree", "worktree"])("uses trusted policy/cache but cwd git input for %s", async (mode) => {
     const policyRoot = resolve("/trusted/policy");
-    const ensureBinary = vi.fn(async () => "/fake/gitleaks");
+    const ensureBinary = vi.fn(fixtureBinary);
     const input = Buffer.from("cwd git bytes\n");
     const buildMergeResolutionInput = vi.fn(() => input);
     const buildWorktreeInput = vi.fn(() => input);
-    const runBinary = vi.fn((_binary: string, args: string[]) => ({
-      status: args[0] === "dir" ? selfTestScanStatus(args) : 0,
-    }));
+    const runBinary = stubBinary(0);
     await expect(runGitleaks({
       argv: [`--${mode === "full" ? "range" : mode}`, `--policy-root=${policyRoot}`],
-      env: { GITLEAKS_BASE_REF: mode === "full" ? "000000" : "base", GITLEAKS_HEAD_REF: "head", NODE_ENV: "test" },
+      env: gitRange(mode === "full" ? "000000" : "base", "head"),
       ensureBinary, runBinary, buildMergeResolutionInput, buildWorktreeInput, platformKey: "linux-x64",
     })).resolves.toEqual({ status: 0 });
     expect(ensureBinary).toHaveBeenCalledWith({ cacheRoot: resolve(policyRoot, ".cache/gitleaks"), platformKey: "linux-x64" });
@@ -487,22 +488,20 @@ describe("run-gitleaks", () => {
       scannerRepo(root);
       snapshotGitleaksTrustedInputs(root, trusted);
       const paths: Record<string, string> = {
-        config: ".gitleaks.toml", ignore: ".gitleaksignore", scanner: "scripts/ci/run-gitleaks.ts",
-        helper: "scripts/lib/scanner-leaf.mjs",
+        config: ".gitleaks.toml", ignore: ".gitleaksignore", scanner: SCANNER,
+        helper: LEAF,
       };
       if (paths[change]) writeFileSync(join(root, paths[change]), `${readFileSync(join(root, paths[change]), "utf8")}\n// changed\n`);
       if (change === "closure") {
-        writeRepoFile(root, "scripts/lib/scanner-leaf.mjs", 'import "./added.mjs";\n');
+        writeRepoFile(root, LEAF, 'import "./added.mjs";\n');
         writeRepoFile(root, "scripts/lib/added.mjs", "export const added = 1;\n");
       }
       vi.spyOn(process, "cwd").mockReturnValue(root);
-      const ensureBinary = vi.fn(async () => "/fake/gitleaks");
-      const runBinary = vi.fn((_binary: string, args: string[]) => ({
-        status: args[0] === "dir" ? selfTestScanStatus(args) : 1,
-      }));
+      const ensureBinary = vi.fn(fixtureBinary);
+      const runBinary = stubBinary(1);
       const result = await runGitleaks({
-        argv: ["--range", "--candidate-policy", `--trusted-root=${trusted}`],
-        env: { GITLEAKS_BASE_REF: "base", GITLEAKS_HEAD_REF: "head", NODE_ENV: "test" },
+        argv: candidateArgs(trusted),
+        env: gitRange("base", "head"),
         ensureBinary, runBinary, platformKey: "linux-x64",
       });
       if (change === "identical") {
@@ -535,8 +534,8 @@ describe("run-gitleaks", () => {
         status: selfTestScanStatus(args, (findings) => findings.slice(1)),
       }));
       await expect(runGitleaks({
-        argv: ["--range", "--candidate-policy", `--trusted-root=${trusted}`],
-        ensureBinary: async () => "/fake/gitleaks", runBinary, platformKey: "linux-x64",
+        argv: candidateArgs(trusted),
+        ensureBinary: fixtureBinary, runBinary, platformKey: "linux-x64",
       })).rejects.toThrow("aws control failed");
       expect(runBinary.mock.calls.every((call) => call[1][0] === "dir")).toBe(true);
     } finally {
@@ -612,7 +611,7 @@ beforeAll(() => {
   git("init", "--quiet");
   git("config", "user.name", "Scanner Test");
   git("config", "user.email", "scanner@example.invalid");
-  put("scripts/ci/run-gitleaks.ts", 'import "../lib/scanner-helper.mjs";\n');
+  put(SCANNER, 'import "../lib/scanner-helper.mjs";\n');
   put("scripts/lib/scanner-helper.mjs", "export const marker = 'trusted';\n");
   put(".gitleaks.toml", strongPolicy);
   put(".gitleaksignore", "# reviewed fingerprints\n");
@@ -630,8 +629,8 @@ beforeAll(() => {
   git("commit", "--quiet", "-m", "weak-policy head");
   const weakHeadSha = git("rev-parse", "HEAD");
   git("checkout", "--quiet", "--detach", baseSha);
-  put("scripts/ci/run-gitleaks.ts", 'export async function runGitleaks() { throw new Error("private scanner diagnostic"); }\n');
-  git("add", "scripts/ci/run-gitleaks.ts");
+  put(SCANNER, 'export async function runGitleaks() { throw new Error("private scanner diagnostic"); }\n');
+  git("add", SCANNER);
   git("commit", "--quiet", "-m", "scanner setup failure");
   const legacySetupSha = git("rev-parse", "HEAD");
   // Make the caller's checkout differ from every requested head, and its policy
@@ -800,7 +799,7 @@ describe("local trusted Gitleaks", () => {
   it("returns help and usage exit codes at the direct and symlinked CLI boundary", () => {
     const root = mkdtempSync(join(tmpdir(), "gitleaks-cli-symlink-"));
     try {
-      const scanner = resolve("scripts/ci/run-gitleaks.ts");
+      const scanner = resolve(SCANNER);
       const alias = join(root, "run-gitleaks.ts");
       symlinkSync(scanner, alias);
       for (const entry of [scanner, alias]) {

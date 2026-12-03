@@ -19,7 +19,7 @@ import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
-import { buildStablecoinUrl } from "@shared/lib/urls";
+import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import { useYieldHistory } from "@/hooks/api-hooks";
 import { getYieldWorkbenchLink } from "@/lib/yield-workbench-link";
 import { YieldSourceIdentity } from "@/components/yield/yield-row-metrics";
@@ -444,19 +444,19 @@ export default function YieldDetailSection({ stablecoinId }: YieldDetailSectionP
       >
         <span className="pharos-label">More on yield</span>
         <Link
-          href={buildStablecoinUrl(stablecoinId, "yield/#warning-signals")}
+          href={buildYieldWorkbenchUrl(stablecoinId, "", "#warning-signals")}
           className="pharos-focus-ring rounded-sm underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Warning timeline
         </Link>
         <Link
-          href={buildStablecoinUrl(stablecoinId, "yield/#source-switches")}
+          href={buildYieldWorkbenchUrl(stablecoinId, "", "#source-switches")}
           className="pharos-focus-ring rounded-sm underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Source switches
         </Link>
         <Link
-          href={buildStablecoinUrl(stablecoinId, "yield/#source-comparison")}
+          href={buildYieldWorkbenchUrl(stablecoinId, "", "#source-comparison")}
           className="pharos-focus-ring rounded-sm underline-offset-4 transition-colors hover:text-foreground hover:underline"
         >
           Source comparison

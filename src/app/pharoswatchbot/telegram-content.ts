@@ -1,6 +1,6 @@
 import type { FaqItem } from "@/lib/faq";
 import type { TelegramLiveAlertType } from "@shared/types/status";
-import { ACTIVE_STABLECOIN_COUNT } from "@/lib/stablecoin-static-data";
+import { HEADLINE_STABLECOIN_COUNT } from "@/lib/universe-vocabulary";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { TELEGRAM_ALERT_FAMILIES } from "@shared/lib/telegram-alert-families";
 import {
@@ -26,7 +26,7 @@ export const TELEGRAM_PAGE_DESCRIPTION =
   "PharosWatchBot sends stablecoin depeg and risk alerts to Telegram. Quiet by default, with one daily message for smaller changes.";
 
 export const TELEGRAM_COVERAGE_SENTENCE =
-  `Stablecoin risk alerts in your Telegram chat, free for all ${ACTIVE_STABLECOIN_COUNT.toLocaleString("en-US")} active stablecoins. Five alert types watch every peg. Urgent moves arrive live; smaller ones wait for one daily message.`;
+  `Stablecoin risk alerts in your Telegram chat, free for all ${HEADLINE_STABLECOIN_COUNT.toLocaleString("en-US")} active stablecoins. Five alert types watch every peg. Urgent moves arrive live; smaller ones wait for one daily message.`;
 
 export const TELEGRAM_ACTIONS = [
   {

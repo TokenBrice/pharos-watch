@@ -154,6 +154,8 @@ export const STABLECOIN_CLIENT_DETAIL_FIELDS = [
   "geckoId",
   "protocolSlug",
   "listingStatusReview",
+  "notices",
+  "pegReferenceId",
   "milestones",
   "dateHistory",
   "infrastructures",

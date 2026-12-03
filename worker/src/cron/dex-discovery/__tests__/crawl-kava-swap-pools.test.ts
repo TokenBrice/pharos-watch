@@ -44,6 +44,20 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const ukavaUsdx = pool("ukava:usdx", "ukava", "532718097661", "usdx", "33684838465");
+
+async function runRetryScenario() {
+  const stageContext = context();
+
+  const pending = crawlKavaSwapPoolsStage({
+    coinTargets: [target()],
+    context: stageContext.value,
+  });
+  await vi.runAllTimersAsync();
+  const result = await pending;
+  return { stageContext, result };
+}
+
 describe("Kava swap pool discovery", () => {
   it("stages healthy Kava rows beside unrelated malformed rows without certifying absence", async () => {
     mockFetch([
@@ -185,20 +199,12 @@ describe("Kava swap pool discovery", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
-      const ukavaUsdx = pool("ukava:usdx", "ukava", "532718097661", "usdx", "33684838465");
       const fetchMock = mockFetch([
         { match: KAVA_SWAP_PARAMS_URL, body: "Bad Gateway", status: 502 },
         { match: KAVA_SWAP_ARCHIVE_PARAMS_URL, body: params() },
         { match: KAVA_SWAP_ARCHIVE_POOLS_URL, body: { pools: [ukavaUsdx], pagination: { next_key: null, total: "1" } } },
       ], { requireMatch: true, strictUrl: true });
-      const stageContext = context();
-
-      const pending = crawlKavaSwapPoolsStage({
-        coinTargets: [target()],
-        context: stageContext.value,
-      });
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const { stageContext, result } = await runRetryScenario();
 
       expect(result.providerChecks).toEqual([
         {
@@ -225,7 +231,6 @@ describe("Kava swap pool discovery", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     try {
-      const ukavaUsdx = pool("ukava:usdx", "ukava", "532718097661", "usdx", "33684838465");
       const fetchMock = mockFetch([
         { match: KAVA_SWAP_PARAMS_URL, body: params([]) },
         { match: KAVA_SWAP_POOLS_URL, body: "Bad Gateway", status: 502 },
@@ -240,14 +245,7 @@ describe("Kava swap pool discovery", () => {
         },
         { match: KAVA_SWAP_ARCHIVE_POOLS_URL, body: { pools: [ukavaUsdx], pagination: { next_key: null, total: "1" } } },
       ], { requireMatch: true, strictUrl: true });
-      const stageContext = context();
-
-      const pending = crawlKavaSwapPoolsStage({
-        coinTargets: [target()],
-        context: stageContext.value,
-      });
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const { stageContext, result } = await runRetryScenario();
 
       expect(result.providerChecks).toEqual([
         {
@@ -280,14 +278,7 @@ describe("Kava swap pool discovery", () => {
         { match: KAVA_SWAP_PARAMS_URL, body: "Bad Gateway", status: 502 },
         { match: KAVA_SWAP_ARCHIVE_PARAMS_URL, body: "Bad Gateway", status: 502 },
       ], { requireMatch: true, strictUrl: true });
-      const stageContext = context();
-
-      const pending = crawlKavaSwapPoolsStage({
-        coinTargets: [target()],
-        context: stageContext.value,
-      });
-      await vi.runAllTimersAsync();
-      const result = await pending;
+      const { stageContext, result } = await runRetryScenario();
 
       expect(result.providerChecks).toEqual([
         {

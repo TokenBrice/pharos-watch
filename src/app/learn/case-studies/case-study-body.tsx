@@ -9,6 +9,7 @@ import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { LongformScrollspyNav } from "@/components/longform-scrollspy-nav";
 import { PreferredSourcePrompt } from "@/components/preferred-source-prompt";
+import { resolveDepegEventHref } from "@/lib/depeg-event-page-data";
 import { getLogoSrc, logosById } from "@/lib/logos";
 import { cn } from "@/lib/utils";
 import { RelatedCoinsList } from "../_shared/related-coins-list";
@@ -282,12 +283,13 @@ function EvidenceSnapshot({ study }: { study: CaseStudy }) {
   const retainedPct = showParTrack ? Math.max(0, Math.min(100, low * 100)) : 0;
   const drawdownPct = showParTrack ? Math.round((1 - low) * 100) : 0;
 
+  const depegEvent = study.depegEventSlug ? resolveDepegEventHref(study.depegEventSlug) : null;
   const recordLinks = [
     ...(study.primaryCoinId
       ? [{ href: buildStablecoinUrl(study.primaryCoinId), label: "Stablecoin profile" }]
       : []),
     ...(study.cemeteryId ? [{ href: `/cemetery/#${study.cemeteryId}`, label: "Cemetery record" }] : []),
-    ...(study.depegEventSlug ? [{ href: "/depeg/", label: "Depeg tracker" }] : []),
+    ...(depegEvent ? [{ href: depegEvent.href, label: depegEvent.permanent ? "Depeg event record" : "Depeg tracker" }] : []),
   ];
 
   return (
@@ -389,6 +391,8 @@ function HowPharosSawIt({
   widgets: readonly CaseStudyDataWidget[];
 }) {
   const hasLiveChart = widgets.length > 0;
+  // The archival snapshot carries its own record links; a live tape links the event page here, or the tracker without one.
+  const depegEvent = hasLiveChart && study.depegEventSlug ? resolveDepegEventHref(study.depegEventSlug) : null;
   return (
     <section id="peg-on-the-tape" className="scroll-mt-32 space-y-6">
       <div className="space-y-2">
@@ -412,6 +416,14 @@ function HowPharosSawIt({
               />
             );
           })}
+          {depegEvent ? (
+            <div>
+              <Link href={depegEvent.href} className="pharos-focus-ring pharos-control-pill min-h-11 gap-1.5 sm:min-h-9">
+                <span>{depegEvent.permanent ? "Depeg event record" : "Depeg tracker"}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          ) : null}
         </div>
       ) : (
         <EvidenceSnapshot study={study} />

@@ -371,6 +371,11 @@ export async function optimizeCriticalCssBatch(
   const processor = createProcessor(compiled.plans, {
     preload: "media",
     inlineFonts: false,
+    // `fonts: true` was measured a no-op (2026-12-03): utilities set
+    // `font-family: var(--font-*)`, which Beasties cannot resolve to a
+    // @font-face family, so nothing is inlined or preloaded beyond next/font's
+    // own preloads, while keeping @font-face rules would enable per-page
+    // unicode-range scanning.
     fonts: false,
     cache: { maxSize: 2000 },
     logger: logWarn ? { warn: (message) => logs.push({ level: "warn", message }) } : undefined,

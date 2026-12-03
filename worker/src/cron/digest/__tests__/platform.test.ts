@@ -33,6 +33,11 @@ import { fetchWithRetry } from "../../../lib/fetch-retry";
 import { CIRCUIT_SOURCE } from "../../../lib/constants";
 import { DIGEST_MAX_EDITION_OUTPUT_TOKENS, WEEKLY_RECAP_LLM_CONFIG } from "../llm-config";
 
+const requestWeeklyCopy = (db: Parameters<typeof requestDigestCopy>[0]["db"]) => requestDigestCopy({
+  db, anthropicApiKey: "key", systemPrompt: "system", userPrompt: "user",
+  llmConfig: WEEKLY_RECAP_LLM_CONFIG, logPrefix: "test",
+});
+
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
@@ -126,14 +131,7 @@ describe("requestDigestCopy refusals", () => {
       { event: "message_stop", data: { type: "message_stop" } },
     ]));
 
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "system",
-      userPrompt: "user",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db);
 
     expect(result.kind).toBe("refusal");
     expect(result.digestText).toBe("");
@@ -184,14 +182,7 @@ describe("requestDigestCopy refusals", () => {
         { event: "message_stop", data: { type: "message_stop" } },
       ]));
 
-    const pending = requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "system",
-      userPrompt: "user",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      logPrefix: "test",
-    });
+    const pending = requestWeeklyCopy(db);
     await vi.runAllTimersAsync();
     const result = await pending;
 
@@ -220,14 +211,7 @@ describe("requestDigestCopy refusals", () => {
       // budget must charge it conservatively rather than treating it as free.
       vi.mocked(fetchWithRetry).mockResolvedValue(null);
 
-      const pending = requestDigestCopy({
-        db,
-        anthropicApiKey: "key",
-        systemPrompt: "system",
-        userPrompt: "user",
-        llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-        logPrefix: "test",
-      });
+      const pending = requestWeeklyCopy(db);
       // Attach the rejection handler before advancing timers, otherwise the
       // promise rejects while unobserved and Vitest reports it as unhandled.
       const rejects = expect(pending).rejects.toThrow(/Claude API error/);
@@ -254,14 +238,7 @@ describe("requestDigestCopy refusals", () => {
       // Response per call keeps each error body readable.
       vi.mocked(fetchWithRetry).mockImplementation(async () => new Response("overloaded", { status: 529 }));
 
-      const pending = requestDigestCopy({
-        db,
-        anthropicApiKey: "key",
-        systemPrompt: "system",
-        userPrompt: "user",
-        llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-        logPrefix: "test",
-      });
+      const pending = requestWeeklyCopy(db);
       const rejects = expect(pending).rejects.toThrow(/Claude API error 529/);
       await vi.runAllTimersAsync();
       await rejects;
@@ -317,14 +294,7 @@ describe("requestDigestCopy refusals", () => {
         .mockResolvedValueOnce(droppedStreamResponse())
         .mockResolvedValueOnce(completedStreamResponse({ output_tokens: 50 }));
 
-      const pending = requestDigestCopy({
-        db,
-        anthropicApiKey: "key",
-        systemPrompt: "system",
-        userPrompt: "user",
-        llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-        logPrefix: "test",
-      });
+      const pending = requestWeeklyCopy(db);
       await vi.advanceTimersByTimeAsync(10_000);
       const result = await pending;
 
@@ -349,14 +319,7 @@ describe("requestDigestCopy refusals", () => {
       // run; charging the full max_tokens stops once the budget is spent.
       vi.mocked(fetchWithRetry).mockImplementation(async () => droppedStreamResponse());
 
-      const pending = requestDigestCopy({
-        db,
-        anthropicApiKey: "key",
-        systemPrompt: "system",
-        userPrompt: "user",
-        llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-        logPrefix: "test",
-      });
+      const pending = requestWeeklyCopy(db);
       const rejects = expect(pending).rejects.toThrow(/ended before message_stop/);
       await vi.advanceTimersByTimeAsync(60_000);
       await rejects;
@@ -379,14 +342,7 @@ describe("requestDigestCopy refusals", () => {
       ],
     }));
 
-    const result = await requestDigestCopy({
-      db,
-      anthropicApiKey: "key",
-      systemPrompt: "system",
-      userPrompt: "user",
-      llmConfig: WEEKLY_RECAP_LLM_CONFIG,
-      logPrefix: "test",
-    });
+    const result = await requestWeeklyCopy(db);
 
     // Opus 5.5 declined after 1,000 billed output tokens (4/20 per MTok);
     // Opus 4.8 served the message (5/25 per MTok). The top-level usage alone

@@ -285,23 +285,26 @@ describe("depeg-resolver public projection", () => {
     });
   });
 
+  function projectSealed(
+    row: DdrRow,
+    incident: DdrCanonicalIncident,
+    sealed: DdrSealedPublicPrediction,
+    publication = firstPublication(sealed),
+  ) {
+    return buildDdrResponse({
+      candidateRows: [row], incidentsByEventId: new Map([[row.eventId, incident]]),
+      sealed: [sealed], firstPublication: [publication], manifest: null, errata: [],
+      lineage: LINEAGE, nowSec: NOW_SEC,
+    });
+  }
+
   it("flags a frozen prediction whose median duration has been outlived as stale", () => {
     const row = resolverRow({ eventId: 9 });
     const incident = canonicalIncident(row);
     // lockedAt two hours ago with a one-hour median remaining duration means the
     // predicted median resolution is already in the past at NOW_SEC.
     const sealed = sealedPrediction(row, incident, 9, { lockedAt: NOW_SEC - 2 * 3600 });
-    const publication = firstPublication(sealed);
-    const response = buildDdrResponse({
-      candidateRows: [row],
-      incidentsByEventId: new Map([[row.eventId, incident]]),
-      sealed: [sealed],
-      firstPublication: [publication],
-      manifest: null,
-      errata: [],
-      lineage: LINEAGE,
-      nowSec: NOW_SEC,
-    });
+    const response = projectSealed(row, incident, sealed);
     const projected = response.rows[0];
     if (projected?.kind !== "prediction") {
       throw new Error("Expected projected prediction");
@@ -316,17 +319,7 @@ describe("depeg-resolver public projection", () => {
     const incident = canonicalIncident(row);
     // Default lock (NOW_SEC - 60) plus the one-hour median stays in the future.
     const sealed = sealedPrediction(row, incident, 10);
-    const publication = firstPublication(sealed);
-    const response = buildDdrResponse({
-      candidateRows: [row],
-      incidentsByEventId: new Map([[row.eventId, incident]]),
-      sealed: [sealed],
-      firstPublication: [publication],
-      manifest: null,
-      errata: [],
-      lineage: LINEAGE,
-      nowSec: NOW_SEC,
-    });
+    const response = projectSealed(row, incident, sealed);
     const projected = response.rows[0];
     if (projected?.kind !== "prediction") {
       throw new Error("Expected projected prediction");
@@ -342,16 +335,7 @@ describe("depeg-resolver public projection", () => {
     const sealed = sealedPrediction(row, incident, 6);
     if (sealed.outcomeKind !== "prediction") throw new Error("Expected prediction seal");
     const publication = firstPublication(sealed);
-    const fallback = buildDdrResponse({
-      candidateRows: [row],
-      incidentsByEventId: new Map([[row.eventId, incident]]),
-      sealed: [sealed],
-      firstPublication: [publication],
-      manifest: null,
-      errata: [],
-      lineage: LINEAGE,
-      nowSec: NOW_SEC,
-    }).rows[0];
+    const fallback = projectSealed(row, incident, sealed, publication).rows[0];
     if (fallback?.kind !== "prediction") {
       throw new Error("Expected sealed prediction fixture");
     }
@@ -388,16 +372,7 @@ describe("depeg-resolver public projection", () => {
       ),
     };
 
-    const response = buildDdrResponse({
-      candidateRows: [row],
-      incidentsByEventId: new Map([[row.eventId, incident]]),
-      sealed: [sealedWithRetiredContext],
-      firstPublication: [publication],
-      manifest: null,
-      errata: [],
-      lineage: LINEAGE,
-      nowSec: NOW_SEC,
-    });
+    const response = projectSealed(row, incident, sealedWithRetiredContext, publication);
     const projected = response.rows[0];
     if (projected?.kind !== "prediction") {
       throw new Error("Expected projected prediction");

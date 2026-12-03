@@ -204,7 +204,7 @@ describe("api endpoint registry", () => {
     });
     expect(findDynamicEndpointDescriptor("/api/og/stablecoin/usdt-tether")).toMatchObject({
       key: "og-image",
-      methods: ["GET"],
+      methods: ["GET", "HEAD"],
       publicApiAccess: "exempt",
       siteDataAccess: "denied",
       adminRequired: false,
@@ -213,7 +213,7 @@ describe("api endpoint registry", () => {
     expect(API_PATHS.ogScorecard("safety-scores")).toBe("/api/og/v2/scorecard/safety-scores");
     expect(API_PATHS.ogScorecard("coin/with space")).toBe("/api/og/v2/scorecard/coin%2Fwith%20space");
     expect(findDynamicEndpointDescriptor(API_PATHS.ogScorecard("usdt-tether"))).toMatchObject({
-      key: "og-image", methods: ["GET"], publicApiAccess: "exempt", siteDataAccess: "denied",
+      key: "og-image", methods: ["GET", "HEAD"], publicApiAccess: "exempt", siteDataAccess: "denied",
     });
     expect(getDynamicEndpointDescriptorByKey("api-key-rotate")).toMatchObject({
       methods: ["POST"],
@@ -242,6 +242,7 @@ describe("api endpoint registry", () => {
     ["/api/request-source-stats", "GET"],
     ["/api/stablecoin/1", "GET"],
     ["/api/stablecoin-summary/1", "GET"],
+    ["/api/og/stablecoin/usdt-tether", "HEAD"],
     ["/api/api-keys/1/update", "POST"],
     ["/api/api-keys/1/deactivate", "POST"],
     ["/api/api-keys/1/rotate", "POST"],
@@ -253,7 +254,7 @@ describe("api endpoint registry", () => {
   });
 
   it.each([
-    ["/api/og/stablecoin/usdt-tether", "HEAD", ["GET"]],
+    ["/api/og/stablecoin/usdt-tether", "POST", ["GET", "HEAD"]],
     ["/api/stablecoins", "POST", ["GET"]],
     ["/api/stablecoins", "HEAD", ["GET"]],
     ["/api/trigger-digest", "GET", ["POST"]],

@@ -1,8 +1,30 @@
 import Link from "next/link";
 import { LaunchPhaseBadge } from "@/components/upcoming/pre-launch-badge";
-import type { LaunchedUntrackedRow, LaunchNewsItem, UpcomingCurrencyGroup } from "@/lib/upcoming-static-content";
+import type {
+  LaunchedUntrackedRow,
+  LaunchNewsItem,
+  UpcomingCurrencyGroup,
+  UpcomingTargetGroup,
+} from "@/lib/upcoming-static-content";
 
 const LINK_CLASS = "pharos-focus-ring rounded-sm font-medium text-foreground underline-offset-2 hover:underline";
+const JUMP_LINK_CLASS =
+  "pharos-focus-ring inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+
+/** Same-page jump links to grouped sections; each `href` names a section `id` rendered below. */
+function JumpNav({ label, title, items }: { label: string; title: string; items: { href: string; text: string; count: number }[] }) {
+  return (
+    <nav aria-label={label} className="flex flex-wrap items-baseline gap-x-1 gap-y-1">
+      <span className="pharos-label mr-1">{title}</span>
+      {items.map((item) => (
+        <a key={item.href} href={item.href} className={JUMP_LINK_CLASS}>
+          {item.text}
+          <span className="pharos-numeric text-2xs">{item.count}</span>
+        </a>
+      ))}
+    </nav>
+  );
+}
 
 /**
  * "Launched – not yet tracked": live coins with no admitted price or supply
@@ -55,9 +77,11 @@ export function UpcomingLaunchedSection({ rows }: { rows: readonly LaunchedUntra
 export function UpcomingStaticSections({
   news,
   groups,
+  targetGroups,
 }: {
   news: readonly LaunchNewsItem[];
   groups: readonly UpcomingCurrencyGroup[];
+  targetGroups: readonly UpcomingTargetGroup[];
 }) {
   return (
     <>
@@ -85,9 +109,22 @@ export function UpcomingStaticSections({
         </section>
       ) : null}
 
+      <div className="space-y-2 border-y border-border/50 py-3">
+        <JumpNav
+          label="Jump to upcoming stablecoins by currency"
+          title="By currency"
+          items={groups.map((group) => ({ href: `#${group.anchorId}`, text: group.navLabel, count: group.coins.length }))}
+        />
+        <JumpNav
+          label="Jump to upcoming stablecoins by target quarter"
+          title="By target"
+          items={targetGroups.map((group) => ({ href: `#${group.anchorId}`, text: group.label, count: group.coins.length }))}
+        />
+      </div>
+
       <section aria-label="Upcoming stablecoins by currency" className="space-y-4">
         {groups.map((group) => (
-          <div key={group.peg} className="space-y-2">
+          <div key={group.peg} id={group.anchorId} className="scroll-mt-24 space-y-2">
             <h2 className="pharos-label">{group.heading}</h2>
             <ul className="flex flex-wrap gap-2">
               {group.coins.map((coin) => (
@@ -113,6 +150,24 @@ export function UpcomingStaticSections({
                 </li>
               ) : null}
             </ul>
+          </div>
+        ))}
+      </section>
+
+      <section aria-label="Upcoming stablecoins by target quarter" className="space-y-3">
+        {targetGroups.map((group) => (
+          <div key={group.anchorId} id={group.anchorId} className="scroll-mt-24 space-y-1">
+            <h2 className="pharos-label">{group.heading}</h2>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {group.coins.map((coin, index) => (
+                <span key={coin.id}>
+                  {index > 0 ? ", " : null}
+                  <Link href={coin.href} prefetch={false} className={LINK_CLASS}>
+                    {coin.name}
+                  </Link>
+                </span>
+              ))}
+            </p>
           </div>
         ))}
       </section>

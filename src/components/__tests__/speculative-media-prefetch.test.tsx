@@ -66,7 +66,7 @@ describe("speculative media prefetch", () => {
     for (const link of overflow) expect(prefetchOf(link)).toBe("default");
   });
 
-  it("does not prefetch launched, news or currency-row profile links, but keeps peg hubs", () => {
+  it("does not prefetch launched, news, currency or target profile links, but keeps peg hubs", () => {
     const launched: LaunchedUntrackedRow[] = [
       { id: "l1", name: "Launched One", symbol: "L1", href: "/stablecoin/l1/", launchDate: null, launchLabel: null, reason: null, reviewByLabel: null },
     ];
@@ -82,11 +82,15 @@ describe("speculative media prefetch", () => {
     render(
       <>
         <UpcomingLaunchedSection rows={launched} />
-        <UpcomingStaticSections news={news} groups={groups} />
+        <UpcomingStaticSections
+          news={news}
+          groups={groups}
+          targetGroups={[{ anchorId: "t", label: "Q4 2026", heading: "Q4", coins: [{ id: "t1", name: "Target One", symbol: "T1", href: "/stablecoin/t1/" }] }]}
+        />
       </>,
     );
     const profiles = profileLinks();
-    expect(profiles).toHaveLength(3);
+    expect(profiles).toHaveLength(4);
     for (const link of profiles) expect(prefetchOf(link)).toBe("false");
     expect(prefetchOf(screen.getByRole("link", { name: /All USD stablecoins/ }))).toBe("default");
   });

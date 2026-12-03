@@ -205,10 +205,13 @@ export function PlotMapLegend({ firstYear, lastYear }: { firstYear: number; last
         </ul>
         <p className={styles.note}>
           <span className={styles.onWide}>
-            Cypress height is deaths that year. Hover a stone to read it; select it to pin its record; toggle a legend mark to highlight matching stones. Keyboard:
-            Tab into the map, then the arrow keys move from stone to stone; Enter pins, Esc closes.
+            Cypress height is deaths that year.{" "}
+            <span data-nosnippet>
+              Hover a stone to read it; select it to pin its record; toggle a legend mark to highlight matching stones. Keyboard:
+              Tab into the map, then the arrow keys move from stone to stone; Enter pins, Esc closes.
+            </span>
           </span>
-          <span className={styles.onPhone}>
+          <span data-nosnippet className={styles.onPhone}>
             Tap a stone to open its record; tap a cause head or legend mark to highlight matching stones. Keyboard: the arrow keys move from stone to stone; Enter
             opens, Esc closes.
           </span>

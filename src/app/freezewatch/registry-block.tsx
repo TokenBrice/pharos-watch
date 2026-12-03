@@ -11,6 +11,18 @@ import {
   FREEZEWATCH_BUCKET_DESCRIPTIONS,
   FREEZEWATCH_BUCKET_LABELS,
 } from "@/components/freezewatch/bucket-display";
+import { FREEZEWATCH_SUBHUBS } from "@/lib/freezewatch-subhubs";
+
+export function FreezeWatchRelatedLinks({ current }: { current?: string }) {
+  return (
+    <nav aria-label="Related freeze research" className="flex flex-wrap gap-x-5 gap-y-2 text-sm">
+      {FREEZEWATCH_SUBHUBS.filter(({ slug }) => slug !== current).map(({ href, symbol }) => (
+        <Link key={href} href={href} className="pharos-prose-link">{symbol} freeze history</Link>
+      ))}
+      <Link href="/stablecoins/freeze-free/" className="pharos-prose-link">Freeze-free stablecoins</Link>
+    </nav>
+  );
+}
 
 /** Registry-only facts (no live data): reviewed exposure classes and event-tracked assets. */
 export function FreezeWatchRegistryBlock() {

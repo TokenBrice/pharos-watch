@@ -188,6 +188,14 @@ async function observe(overrides: ReturnType<typeof dependencies> = dependencies
   return attempt.status === "accepted" ? attempt.attribution : null;
 }
 
+function liveCapture() {
+  return { ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)) };
+}
+
+function lineaExecutionWindow() {
+  return { slotStartedAtSec: Math.floor(Date.now() / 1_000), deadlineMs: Date.now() + 180_000, minimumRemainingMs: 60_000 };
+}
+
 function lineaSkewFixture(repairedTimeSec: number, initialTimeSec = CLOCK_SEC - 154) {
   const metaById = ACTIVE_META_BY_ID as Map<string, StablecoinMeta>;
   const reviewed = metaById.get("wm-m0")!;
@@ -387,7 +395,7 @@ describe("wM reviewed deployment observer", () => {
     const f = lineaSkewFixture(CLOCK_SEC - 90), startedAtMs = Date.now();
     try {
       const pending = observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
+        ...liveCapture(),
         executionWindow: { slotStartedAtSec: Math.floor(startedAtMs / 1_000), deadlineMs: startedAtMs + 180_000, minimumRemainingMs: 60_000 },
         assetDeadlineMs: startedAtMs + 90_000,
       }, f.deps);
@@ -421,7 +429,7 @@ describe("wM reviewed deployment observer", () => {
         : code(chain, address, block));
     try {
       const attempt = await observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
+        ...liveCapture(),
       }, f.deps);
       expect(Date.now()).toBe(startedAtMs);
       expect(f.deps.fetchSolanaObservation).toHaveBeenCalledTimes(1);
@@ -449,8 +457,8 @@ describe("wM reviewed deployment observer", () => {
     const f = lineaSkewFixture(CLOCK_SEC - 154);
     try {
       const pending = observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
-        executionWindow: { slotStartedAtSec: Math.floor(Date.now() / 1_000), deadlineMs: Date.now() + 180_000, minimumRemainingMs: 60_000 },
+        ...liveCapture(),
+        executionWindow: lineaExecutionWindow(),
       }, f.deps);
       await vi.advanceTimersByTimeAsync(46_000);
       expect(await pending).toEqual({ status: "rejected", rejectionCode: "deployment-observation-skew",
@@ -466,8 +474,8 @@ describe("wM reviewed deployment observer", () => {
     const f = lineaSkewFixture(CLOCK_SEC - 90, CLOCK_SEC - 236);
     try {
       const pending = observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
-        executionWindow: { slotStartedAtSec: Math.floor(Date.now() / 1_000), deadlineMs: Date.now() + 180_000, minimumRemainingMs: 60_000 },
+        ...liveCapture(),
+        executionWindow: lineaExecutionWindow(),
       }, f.deps);
       await vi.advanceTimersByTimeAsync(120_000);
       expect(await pending).toMatchObject({ status: "accepted" });
@@ -477,8 +485,8 @@ describe("wM reviewed deployment observer", () => {
           ? { number, timestamp: CLOCK_SEC - 251, hash: `0x${"a".repeat(64)}` as const }
           : header(chain, number, options));
       expect(await observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
-        executionWindow: { slotStartedAtSec: Math.floor(Date.now() / 1_000), deadlineMs: Date.now() + 180_000, minimumRemainingMs: 60_000 },
+        ...liveCapture(),
+        executionWindow: lineaExecutionWindow(),
       }, { ...f.deps, fetchSolanaObservation: async () => ({ ...solanaObservation(), blockTimeSec: CLOCK_SEC - 9 }) }))
         .toEqual({ status: "rejected", rejectionCode: "deployment-observation-window-insufficient",
           failedRouteId: "linea:0x437cc33344a0b27a429f795ff6b469c72698b291" });
@@ -499,7 +507,7 @@ describe("wM reviewed deployment observer", () => {
     const f = lineaSkewFixture(CLOCK_SEC - 90), startedAtMs = Date.now();
     try {
       const attempt = await observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
+        ...liveCapture(),
         executionWindow: remainingMs === undefined ? undefined :
           { slotStartedAtSec: Math.floor(startedAtMs / 1_000), deadlineMs: startedAtMs + remainingMs, minimumRemainingMs: 60_000 },
         ...(assetBudgetMs === undefined ? {} : { assetDeadlineMs: startedAtMs + assetBudgetMs }),
@@ -523,7 +531,7 @@ describe("wM reviewed deployment observer", () => {
     });
     try {
       const attempt = await observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)),
+        ...liveCapture(),
         executionWindow: { slotStartedAtSec: Math.floor(startedAtMs / 1_000), deadlineMs: startedAtMs + 119_999, minimumRemainingMs: 60_000 },
       }, f.deps);
       expect(attempt).toMatchObject({ status: "rejected", rejectionCode: "deployment-observation-window-insufficient" });
@@ -539,8 +547,8 @@ describe("wM reviewed deployment observer", () => {
     const f = lineaSkewFixture(CLOCK_SEC - 90), controller = new AbortController();
     try {
       const pending = observeWmReviewedDeploymentUnitPartitionAttempt({
-        ...CAPTURE, chainRpcs: chainRpcs(Object.keys(RUNTIME_CODE_BY_CHAIN)), signal: controller.signal,
-        executionWindow: { slotStartedAtSec: Math.floor(Date.now() / 1_000), deadlineMs: Date.now() + 180_000, minimumRemainingMs: 60_000 },
+        ...liveCapture(), signal: controller.signal,
+        executionWindow: lineaExecutionWindow(),
       }, f.deps);
       const cancelled = expect(pending).rejects.toMatchObject({ name: "AbortError" });
       await vi.advanceTimersByTimeAsync(1);

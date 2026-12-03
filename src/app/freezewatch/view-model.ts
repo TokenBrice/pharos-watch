@@ -6,6 +6,7 @@ import { useBlacklistEventsPage, useBlacklistSummary } from "@/hooks/use-blackli
 import { useStablecoins } from "@/hooks/use-stablecoins";
 import { useUrlFilters } from "@/hooks/use-url-filters";
 import { trackEvent, trackSearch } from "@/lib/analytics";
+import type { ApiMeta } from "@/lib/api";
 import { blacklistSummaryCatchUp } from "@/lib/blacklist-api";
 import { buildBlacklistStatusBuckets, type BlacklistStatusBucket } from "@shared/lib/blacklist-status-buckets";
 import { buildV9SafetyTableMap } from "@/lib/safety-score-v9-consumers";
@@ -21,6 +22,7 @@ import type {
 } from "@shared/types/supply";
 import { BLACKLIST_STABLECOINS } from "@shared/types/blacklist";
 import { type BlacklistStatusBucketKey } from "@shared/lib/blacklist-status-buckets";
+import { canonicalTronAddress } from "@shared/lib/tron-address";
 
 const PAGE_SIZE = 50;
 
@@ -76,38 +78,41 @@ export function parseFreezeWatchPageFilters(search: string): FreezeWatchPageFilt
   };
 }
 
-// Complete address formats present in the ledger: EVM (0x + 40 hex) and Tron (T + 33 base58 characters).
-const COMPLETE_ADDRESS = /^(?:0x[0-9a-fA-F]{40}|T[1-9A-HJ-NP-Za-km-z]{33})$/;
-
 export function isCompleteAddress(value: string): boolean {
-  return COMPLETE_ADDRESS.test(value.trim());
+  const address = value.trim();
+  return /^0x[0-9a-f]{40}$/i.test(address)
+    || (address.startsWith("T") && canonicalTronAddress(address) !== null);
 }
 
 export type AddressCheck =
   | { kind: "found"; count: number; stablecoin: string; timestamp: number }
-  | { kind: "none" };
+  | { kind: "none" | "unverified" };
 
 /**
- * Result of the hero address check. Returns null (no sentence) unless the read
- * settled successfully for exactly this address with the ledger unfiltered;
- * loading, failed or inconsistent reads never produce a result.
+ * An address verdict requires a settled read for exactly this address across the
+ * route's scan scope. A missing producer clock leaves that read unverified.
  */
 export function resolveAddressCheck(input: {
   query: string;
   settled: boolean;
-  events: ReadonlyArray<{ address: string; stablecoin: string; timestamp: number }>;
+  meta: ApiMeta | null;
+  events: ReadonlyArray<{ address: string; chainId?: string; stablecoin: string; timestamp: number }>;
   total: number;
 }): AddressCheck | null {
   const query = input.query.trim();
-  if (!input.settled || !isCompleteAddress(query)) return null;
+  if (!input.settled || !isCompleteAddress(query) || input.meta?.status === "stale") return null;
+  if (input.meta?.updatedAt == null) return { kind: "unverified" };
   if (input.events.length === 0) return input.total === 0 ? { kind: "none" } : null;
-  const matches = input.events.filter((e) => e.address.toLowerCase() === query.toLowerCase());
+  const tronHex = query.startsWith("T") ? canonicalTronAddress(query) : null;
+  const matches = input.events.filter(({ address, chainId }) => tronHex
+    ? address === query || (chainId === "tron" && address === tronHex)
+    : !address.startsWith("T") && address.toLowerCase() === query.toLowerCase());
   if (matches.length !== input.events.length || input.total < matches.length) return null;
   const latest = matches.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
   return { kind: "found", count: input.total, stablecoin: latest.stablecoin, timestamp: latest.timestamp };
 }
 
-export function useFreezeWatchPageController() {
+export function useFreezeWatchPageController(initialCoin?: BlacklistStablecoin) {
   const {
     data: summary,
     isLoading: summaryLoading,
@@ -115,7 +120,7 @@ export function useFreezeWatchPageController() {
     dataUpdatedAt: summaryUpdatedAt,
     refetch: refetchSummary,
     meta: summaryMeta,
-  } = useBlacklistSummary();
+  } = useBlacklistSummary({ enabled: !initialCoin });
   const {
     data: stablecoinData,
     isLoading: supportStablecoinsLoading,
@@ -123,14 +128,18 @@ export function useFreezeWatchPageController() {
     dataUpdatedAt: stablecoinsUpdatedAt,
     refetch: refetchStablecoins,
     meta: stablecoinsMeta,
-  } = useStablecoins();
+  } = useStablecoins({ enabled: !initialCoin });
   const {
     data: reportCardsData,
     refetch: refetchReportCards,
     meta: reportCardsMeta,
-  } = useReportCardsV9Table();
+  } = useReportCardsV9Table({ enabled: !initialCoin });
   const { searchParams, replaceParams } = useUrlFilters();
-  const parsedFilters = useMemo(() => parseFreezeWatchPageFilters(searchParams.toString()), [searchParams]);
+  const parsedFilters = useMemo<FreezeWatchPageFilters>(() => {
+    const filters = parseFreezeWatchPageFilters(searchParams.toString());
+    if (!initialCoin) return filters;
+    return { ...filters, stablecoinFilter: initialCoin, chainFilter: "all", eventTypeFilter: "all", statusBucket: null };
+  }, [initialCoin, searchParams]);
   const reportCardMap = useMemo(
     () => {
       if (!reportCardsData) return undefined;
@@ -198,17 +207,18 @@ export function useFreezeWatchPageController() {
   });
   // Optional drilldown Safety Grades (`reportCards`) stay out of page-top error
   // and freshness notices so an optional drilldown column cannot trigger a red alarm.
-  const error = summaryError ?? pageError ?? supportStablecoinsError;
-  const freshnessQueries: StaleQuery[] = [
+  const error = initialCoin ? pageError : summaryError ?? pageError ?? supportStablecoinsError;
+  const ledgerFreshness: StaleQuery = {
+    preset: "blacklist", label: "Blacklist ledger", dataUpdatedAt: pageUpdatedAt,
+    error: pageError, hasData: pageData != null, isLoading: pageQueryLoading, meta: pageMeta,
+  };
+  const freshnessQueries: StaleQuery[] = initialCoin ? [ledgerFreshness] : [
     {
       preset: "blacklist", label: "Blacklist summary", dataUpdatedAt: summaryUpdatedAt,
       error: summaryError, hasData: summary != null, isLoading: summaryLoading, meta: summaryMeta,
       catchUp: summaryMeta ? blacklistSummaryCatchUp(summary?.refresh) : null,
     },
-    {
-      preset: "blacklist", label: "Blacklist ledger", dataUpdatedAt: pageUpdatedAt,
-      error: pageError, hasData: pageData != null, isLoading: pageQueryLoading, meta: pageMeta,
-    },
+    ledgerFreshness,
     {
       preset: "stablecoins", label: "Supply", dataUpdatedAt: stablecoinsUpdatedAt,
       error: supportStablecoinsError, hasData: stablecoinData != null,
@@ -223,8 +233,11 @@ export function useFreezeWatchPageController() {
         ...updates,
       };
       replaceParams((params) => {
-        if (next.stablecoinFilter !== "all") params.set("stablecoin", next.stablecoinFilter);
-        else params.delete("stablecoin");
+        if (!initialCoin && next.stablecoinFilter !== "all") params.set("stablecoin", next.stablecoinFilter);
+        else {
+          params.delete("stablecoin");
+          params.delete("coin");
+        }
 
         params.delete("chainId");
         if (next.chainFilter !== "all") params.set("chain", next.chainFilter);
@@ -249,7 +262,7 @@ export function useFreezeWatchPageController() {
         else params.delete("status");
       });
     },
-    [parsedFilters, replaceParams],
+    [initialCoin, parsedFilters, replaceParams],
   );
 
   const updateFiltersRef = useRef(updateFilters);
@@ -265,7 +278,7 @@ export function useFreezeWatchPageController() {
   }, [statusBucket]);
 
   const hasConflictingAddressFilters =
-    stablecoinFilter !== "all" ||
+    stablecoinFilter !== (initialCoin ?? "all") ||
     chainFilter !== "all" ||
     eventTypeFilter !== "all" ||
     sortKey !== "date" ||
@@ -480,9 +493,8 @@ export function useFreezeWatchPageController() {
     searchInput,
     searchQuery,
     pageLoading,
-    // A stale ledger or an inexact total must not back a "no event recorded" sentence.
-    pageSettled: pageData != null && !pageError && !pageQueryLoading
-      && pageMeta != null && pageMeta.status !== "stale" && pageData.totalExact !== false,
+    pageSettled: pageData != null && !pageError && !pageQueryLoading && pageData.totalExact !== false,
+    pageMeta,
     events,
     drilldownRef,
     hasActiveLedgerFilters,

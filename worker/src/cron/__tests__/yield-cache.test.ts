@@ -200,21 +200,18 @@ describe("parseYieldSupplementalSourcesCache", () => {
     });
   });
 
+  function supplementalYield(sourceKey: string, sourceObservedAt = nowSec, apy = 4.2) {
+    return {
+      currentApy: apy, apyBase: apy, apyReward: null, sourcePool: null, sourceTvlUsd: null,
+      dataSource: "protocol-api" as const, exchangeRate: null, sourceKey,
+      sourceObservedAt, comparisonAnchorObservedAt: null,
+    };
+  }
+
   it("rejects legacy array format", () => {
     const raw = JSON.stringify([{
       symbol: "sDAI",
-      yield: {
-        currentApy: 4.2,
-        apyBase: 4.2,
-        apyReward: null,
-        sourcePool: null,
-        sourceTvlUsd: null,
-        dataSource: "protocol-api",
-        exchangeRate: null,
-        sourceKey: "protocol-api:test:ethereum:0x1",
-        sourceObservedAt: nowSec,
-        comparisonAnchorObservedAt: null,
-      },
+      yield: supplementalYield("protocol-api:test:ethereum:0x1"),
     }]);
 
     expect(parseYieldSupplementalSourcesCache(raw, nowSec, nowSec)).toBeNull();
@@ -226,20 +223,7 @@ describe("parseYieldSupplementalSourcesCache", () => {
         symbol: "sDAI",
         chain: "ethereum",
         address: null,
-        yield: {
-          currentApy: 4.2,
-          apyBase: 4.2,
-          apyReward: null,
-          sourcePool: null,
-          sourceTvlUsd: null,
-          dataSource: "protocol-api",
-          exchangeRate: null,
-          sourceKey: "protocol-api:test:ethereum:0x1",
-          yieldSource: "Test Source",
-          yieldType: "lending-opportunity",
-          sourceObservedAt: nowSec,
-          comparisonAnchorObservedAt: null,
-        },
+        yield: { ...supplementalYield("protocol-api:test:ethereum:0x1"), yieldSource: "Test Source", yieldType: "lending-opportunity" },
       },
     ], nowSec);
 
@@ -257,18 +241,7 @@ describe("parseYieldSupplementalSourcesCache", () => {
       data: [
         {
           symbol: "sDAI",
-          yield: {
-            currentApy: 4.2,
-            apyBase: 4.2,
-            apyReward: null,
-            sourcePool: null,
-            sourceTvlUsd: null,
-            dataSource: "protocol-api",
-            exchangeRate: null,
-            sourceKey: "valid",
-            sourceObservedAt: nowSec,
-            comparisonAnchorObservedAt: null,
-          },
+          yield: supplementalYield("valid"),
         },
         {
           symbol: "sDAI",
@@ -279,33 +252,11 @@ describe("parseYieldSupplementalSourcesCache", () => {
         },
         {
           symbol: "sDAI",
-          yield: {
-            currentApy: 4.2,
-            apyBase: 4.2,
-            apyReward: null,
-            sourcePool: null,
-            sourceTvlUsd: null,
-            dataSource: "protocol-api",
-            exchangeRate: null,
-            sourceKey: "future",
-            sourceObservedAt: nowSec + 1,
-            comparisonAnchorObservedAt: null,
-          },
+          yield: supplementalYield("future", nowSec + 1),
         },
         {
           symbol: "sDAI",
-          yield: {
-            currentApy: 5000,
-            apyBase: 5000,
-            apyReward: null,
-            sourcePool: null,
-            sourceTvlUsd: null,
-            dataSource: "protocol-api",
-            exchangeRate: null,
-            sourceKey: "over-envelope",
-            sourceObservedAt: nowSec,
-            comparisonAnchorObservedAt: null,
-          },
+          yield: supplementalYield("over-envelope", nowSec, 5000),
         },
       ],
     });
@@ -320,18 +271,7 @@ describe("parseYieldSupplementalSourcesCache", () => {
     const raw = buildYieldSupplementalFamilyCache([
       {
         symbol: "sDAI",
-        yield: {
-          currentApy: 4.2,
-          apyBase: 4.2,
-          apyReward: null,
-          sourcePool: null,
-          sourceTvlUsd: null,
-          dataSource: "protocol-api",
-          exchangeRate: null,
-          sourceKey: "valid",
-          sourceObservedAt: nowSec,
-          comparisonAnchorObservedAt: null,
-        },
+        yield: supplementalYield("valid"),
       },
     ], nowSec + 1);
 

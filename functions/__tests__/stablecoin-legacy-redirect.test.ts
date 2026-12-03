@@ -25,6 +25,7 @@ describe("stablecoin legacy redirects", () => {
     ["usp-pareto-credit", "/stablecoins/usd/"],
     ["mmxn-moneta-digital", "/stablecoins/mxn/"],
     ["341", "/stablecoins/usd/"],
+    ["359", "/stablecoins/"],
     ["xai-silo-finance", "/cemetery/#xai-silo-finance"],
   ])("resolves reviewed legacy alias %s without depending on asset redirects", async (alias, destination) => {
     const ctx = makeContext(new Request(`https://pharos.watch/stablecoin/${alias}/?utm_source=google`, { method: "HEAD" }));
@@ -89,8 +90,8 @@ describe("stablecoin legacy redirects", () => {
     ).toBeNull();
   });
 
-  it("redirects a known missing yield workbench to the filtered yield surface", async () => {
-    const request = new Request("https://pharos.watch/stablecoin/usdc-circle/yield/?days=90");
+  it("redirects a known missing yield workbench to the shared workbench with its sources", async () => {
+    const request = new Request("https://pharos.watch/stablecoin/usdc-circle/yield/?sources=pool-a,pool-b");
     const assetsFetch = vi.fn(async () => new Response("missing", { status: 404 }));
     const response = await onRequest({
       request,
@@ -99,7 +100,7 @@ describe("stablecoin legacy redirects", () => {
 
     expect(response.status).toBe(302);
     expect(response.headers.get("Location")).toBe(
-      "https://pharos.watch/yield/?days=90&compare=usdc-circle&from=detail-fallback&workbenchFallback=usdc-circle",
+      "https://pharos.watch/yield/coin/?sources=pool-a%2Cpool-b&id=usdc-circle",
     );
   });
 
@@ -153,33 +154,22 @@ describe("stablecoin legacy redirects", () => {
     expect(response.headers.has("Location")).toBe(false);
   });
 
-  it("preserves existing yield state while binding the notice to the requested coin", () => {
-    const target = resolveMissingYieldWorkbenchRedirect(
-      new URL(
-        "https://pharos.watch/stablecoin/usdc-circle/yield/?compare=usdt-tether&from=watchlist&workbenchFallback=spoofed&days=30",
-      ),
-      404,
-      new Set(["usdc-circle"]),
-    );
-
-    expect(target).not.toBeNull();
-    const redirected = new URL(target!);
-    expect(redirected.pathname).toBe("/yield/");
-    expect(redirected.searchParams.get("compare")).toBe("usdt-tether");
-    expect(redirected.searchParams.get("from")).toBe("watchlist");
-    expect(redirected.searchParams.get("days")).toBe("30");
-    expect(redirected.searchParams.getAll("workbenchFallback")).toEqual(["usdc-circle"]);
+  it.each([
+    ["msUSD-metronome", 301, "/stablecoin/msusd-metronome/"],
+    ["Missing-coin", 404, null],
+  ])("canonicalizes only known mixed-case IDs (%s)", async (id, status, destination) => {
+    const ctx = makeContext(new Request(`https://pharos.watch/stablecoin/${id}/?ref=search`, { method: "HEAD" }));
+    ctx.assetsFetch.mockResolvedValueOnce(new Response(null, { status: 404 }));
+    const response = await onRequest(ctx);
+    expect(response.status).toBe(status);
+    expect(response.headers.get("Location")).toBe(destination ? `https://pharos.watch${destination}?ref=search` : null);
   });
 
-  it("rejects an oversized fallback id even if a supplied registry marks it known", () => {
-    const oversizedId = "a".repeat(65);
-    expect(
-      resolveMissingYieldWorkbenchRedirect(
-        new URL(`https://pharos.watch/stablecoin/${oversizedId}/yield/`),
-        404,
-        new Set([oversizedId]),
-      ),
-    ).toBeNull();
+  it("binds the workbench ID and preserves the section target", () => {
+    expect(resolveMissingYieldWorkbenchRedirect(
+      new URL("https://pharos.watch/stablecoin/usdc-circle/yield/?id=wrong#warning-signals"),
+      404,
+    )).toBe("https://pharos.watch/yield/coin/?id=usdc-circle#warning-signals");
   });
 
   it("keeps unknown or available yield routes on static asset handling", () => {

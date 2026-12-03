@@ -19,6 +19,10 @@ import {
 } from "./reserve-adapter.test-support";
 import { BALANCE_SHEET_ENDPOINT, BALANCE_SHEET_SAMPLE, FERRY_ROWS } from "./frax.test-support";
 
+function usdAssetRow(tokenSymbol: string, totalValueUsd: number) {
+  return { tokenSymbol, totalValueUsd, category: "asset:owned:usd" };
+}
+
 
 const FIXTURES_DIR = join(dirname(fileURLToPath(import.meta.url)), "fixtures");
 const FRAX_BALANCE_SHEET_FIXTURE = JSON.parse(
@@ -50,7 +54,7 @@ describe("adaptFraxBalanceSheet", () => {
     const tokenPriceUsd = priced && fault !== "missing-price" ? { FRAX: 0.98983889 } : undefined;
     const result = adaptFraxBalanceSheet({
       tokenPriceUsd, totalAssets: priced ? 100 + usd : 100, assets: [
-        { tokenSymbol: "USDC", totalValueUsd: 100, category: "asset:owned:usd" }, ...ferryRows,
+        usdAssetRow("USDC", 100), ...ferryRows,
       ],
     }, "frax-frax");
     if (failedChain) {
@@ -92,7 +96,7 @@ describe("adaptFraxBalanceSheet", () => {
     { tokenQuantity: -0.0001, totalValueUsd: 0 },
   ])("rejects an issuer error on a non-Ferry frxUSD row (%j)", (fault) => {
     const result = adaptFraxBalanceSheet({ totalAssets: 100, assets: [
-      { tokenSymbol: "USDC", totalValueUsd: 100, category: "asset:owned:usd" },
+      usdAssetRow("USDC", 100),
       { tokenSymbol: "frxUSD", chain: "ethereum", category: "asset:owned:usd", ...fault },
     ] }, "frxusd-frax");
     expect(result.warnings).toContainEqual(expect.objectContaining({
@@ -104,7 +108,7 @@ describe("adaptFraxBalanceSheet", () => {
     const result = adaptFraxBalanceSheet({
       totalAssets: 1_000_000, tokenPriceUsd: { FRAX: 0.98991932 }, assets: [
         ...FERRY_ROWS,
-        { tokenSymbol: "USDC", totalValueUsd: 10_080.68, category: "asset:owned:usd" },
+        usdAssetRow("USDC", 10_080.68),
         { chain: "ethereum", address: "0xb1748c79709f4ba2dd82834b8c82d4a505003f27",
           tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e", tokenSymbol: "FRAX",
           description: "Quantity of FRAX in UniV3 LP #548162 frxETH/FRAX", category: "asset:owned:frax_volatile",
@@ -200,7 +204,7 @@ describe("adaptFraxBalanceSheet", () => {
         totalAssets: 100,
         assets: [
           ...FERRY_ROWS,
-          { tokenSymbol: "USDC", totalValueUsd: 90, category: "asset:owned:usd" },
+          usdAssetRow("USDC", 90),
           { ...bad, totalValueUsd: 10, category: "asset:owned:frax" },
         ],
       }, "frax-frax", fraxContracts);
@@ -212,7 +216,7 @@ describe("adaptFraxBalanceSheet", () => {
       totalAssets: 100,
       assets: [
         ...FERRY_ROWS,
-        { tokenSymbol: "USDC", totalValueUsd: 90, category: "asset:owned:usd" },
+        usdAssetRow("USDC", 90),
         { chain: "fraxtal", tokenAddress: "0xfc00000000000000000000000000000000000001", tokenSymbol: "FRAX", totalValueUsd: 10, category: "asset:owned:frax" },
       ],
     }, "frax-frax", fraxContracts, { frxUSD: [] });
@@ -252,7 +256,7 @@ describe("adaptFraxBalanceSheet", () => {
     "withholds the retained Convex FRAX/USDe leg with %s", (_name, fault) => {
       const result = adaptFraxBalanceSheet({ totalAssets: 261_892_727.7221, tokenPriceUsd: { FRAX: 0.98977746 }, assets: [
         ...FERRY_ROWS,
-        { tokenSymbol: "USDC", totalValueUsd: 235_439_287.51179385, category: "asset:owned:usd" },
+        usdAssetRow("USDC", 235_439_287.51179385),
         { chain: "ethereum", address: "0xb1748c79709f4ba2dd82834b8c82d4a505003f27",
           tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e", tokenSymbol: "FRAX",
           description: "FRAX staked in Convex FRAX/USDe", category: "asset:owned:frax_usd",
@@ -277,7 +281,7 @@ describe("adaptFraxBalanceSheet", () => {
     }
     const tiny = structuredClone(payload);
     tiny.assets = tiny.assets!.filter((asset) => asset.tokenSymbol !== "USDC");
-    tiny.assets.push({ tokenSymbol: "USDC", totalValueUsd: 1e-6, category: "asset:owned:usd" });
+    tiny.assets.push(usdAssetRow("USDC", 1e-6));
     const tinySlice = adaptFraxBalanceSheet(tiny).slices.find((slice) => slice.sourceKey === "frax-balance-sheet:usdc");
     expect(tinySlice?.pct).toBe(1e-6 / tiny.totalAssets! * 100);
     expect(tinySlice?.depType).toBe("collateral");
@@ -319,7 +323,7 @@ describe("adaptFraxBalanceSheet", () => {
           { chain: "ethereum", tokenAddress: "0x853d955acef822db058eb8505911ed77f175b99e",
             tokenSymbol: "FRAX", tokenQuantity: 40, tokenQuantityE18: "40000000000000000000",
             totalValueUsd: 40, category: "asset:owned:usd" },
-          { tokenSymbol: "USDC", totalValueUsd: 60, category: "asset:owned:usd" },
+          usdAssetRow("USDC", 60),
         ],
       },
       "frax-frax",
@@ -339,10 +343,10 @@ describe("adaptFraxBalanceSheet", () => {
       {
         totalAssets: 100,
         assets: [
-          { tokenSymbol: "FRAX", totalValueUsd: 40, category: "asset:owned:usd" },
+          usdAssetRow("FRAX", 40),
           { tokenSymbol: "FRAX", totalValueUsd: 10, category: "asset:lent:frax" },
-          { tokenSymbol: "USDC", totalValueUsd: 30, category: "asset:owned:usd" },
-          { tokenSymbol: "USDS", totalValueUsd: 20, category: "asset:owned:usd" },
+          usdAssetRow("USDC", 30),
+          usdAssetRow("USDS", 20),
         ],
       },
       "frax-frax",
@@ -378,7 +382,7 @@ describe("adaptFraxBalanceSheet", () => {
       totalAssets: BALANCE_SHEET_SAMPLE.totalAssets! + 1_000_000,
       assets: [
         ...BALANCE_SHEET_SAMPLE.assets!,
-        { tokenSymbol: "XYZZY", totalValueUsd: 1_000_000, category: "asset:owned:usd" },
+        usdAssetRow("XYZZY", 1_000_000),
       ],
     };
     const result = adaptFraxBalanceSheet(withUnknown);
@@ -394,12 +398,12 @@ describe("adaptFraxBalanceSheet", () => {
       asOfTimestamp: "2026-08-11T12:04:11.000Z",
       totalAssets: 100,
       assets: [
-        { tokenSymbol: "EREBOR_USD", totalValueUsd: 40, category: "asset:owned:usd" },
-        { tokenSymbol: "VELO", totalValueUsd: 20, category: "asset:owned:usd" },
-        { tokenSymbol: "crvUSD", totalValueUsd: 15, category: "asset:owned:usd" },
-        { tokenSymbol: "USDT", totalValueUsd: 10, category: "asset:owned:usd" },
+        usdAssetRow("EREBOR_USD", 40),
+        usdAssetRow("VELO", 20),
+        usdAssetRow("crvUSD", 15),
+        usdAssetRow("USDT", 10),
         { tokenSymbol: "BNB", totalValueUsd: 10, category: "asset:owned:usd" },
-        { tokenSymbol: "MATIC", totalValueUsd: 5, category: "asset:owned:usd" },
+        usdAssetRow("MATIC", 5),
       ],
     });
 
@@ -501,7 +505,7 @@ describe("frax balance-sheet fetch boundary", () => {
         asOfTimestamp: BALANCE_SHEET_SAMPLE.asOfTimestamp,
         totalAssets: 110, tokenPriceUsd: { FRAX: 1 },
         assets: [
-          { tokenSymbol: "USDC", totalValueUsd: 120, category: "asset:owned:usd" },
+          usdAssetRow("USDC", 120),
           { tokenSymbol: "USDC", totalValueUsd: -20, category: "asset:contra" },
           { ...legacy, tokenQuantity: 30, tokenQuantityE18: "30000000000000000000", totalValueUsd: 30, category: "asset:owned:frax" },
           { ...legacy, tokenQuantity: -20, tokenQuantityE18: mismatch ? "20000000000000000000" : "-20000000000000000000",
@@ -523,7 +527,7 @@ describe("frax balance-sheet fetch boundary", () => {
   it("admits rounding tolerance without publishing capacity above the headline", () => {
     const result = adaptFraxBalanceSheet({
       totalAssets: 100,
-      assets: [{ tokenSymbol: "USDC", totalValueUsd: 100.5, category: "asset:owned:usd" }],
+      assets: [usdAssetRow("USDC", 100.5)],
     });
     expect(result.metadata?.totalCollateralUsd).toBe(100);
     expect(result.metadata?.redemption?.capacityUsd).toBeUndefined();
@@ -572,7 +576,7 @@ describe("frax balance-sheet fetch boundary", () => {
             : row.chain === "polygon_zkevm" && row.address === ZKEVM_FERRY ? "polygon_zkevm->ethereum" : null;
           return dir ? { ...row, tokenQuantity: -0.0001, tokenQuantityE18: "0", totalValueUsd: 0, description: `ERROR: FraxFerry - FRAX ${dir}` } : row;
         }),
-        { tokenSymbol: "USDC", totalValueUsd: totalAssets - extraAssets.reduce((s, a) => s + a.totalValueUsd, 0), category: "asset:owned:usd" },
+        usdAssetRow("USDC", totalAssets - extraAssets.reduce((s, a) => s + a.totalValueUsd, 0)),
         ...extraAssets,
       ],
     });

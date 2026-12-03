@@ -162,13 +162,18 @@ describe("syncLiveReserves", () => {
     recoverNoCandidateMock.mockClear();
   });
 
-  it("keeps recent prior reserve detail visible after a network failure while marking current sync error", async () => {
+  it.each([
+    ["keeps recent prior reserve detail visible after a network failure while marking current sync error",
+      60, "fetch failed: network unreachable", "network"],
+    ["keeps recent prior reserve detail visible after an upstream HTTP failure while marking current sync error",
+      90, "HTTP 503 from reserve source", "upstream-http"],
+  ] as const)("%s", async (_name, ageMinutes, lastError, failureCategory) => {
     const now = 1_900_000_000;
     const coin = getIndependentConfiguredCoin();
-    const lastSuccessAt = now - 60 * 60;
+    const lastSuccessAt = now - ageMinutes * 60;
     const db = await expectFailureAttemptDoesNotRewriteLastSuccess({
       coin,
-      error: new Error("fetch failed: network unreachable"),
+      error: new Error(lastError),
       previousLastSuccessAt: lastSuccessAt,
       previousLastSuccessAttemptId: `${coin.id}:previous-success`,
     });
@@ -182,33 +187,8 @@ describe("syncLiveReserves", () => {
       status: "error",
       stale: false,
       lastSuccessAt,
-      lastError: "fetch failed: network unreachable",
-      failureCategory: "network",
-    });
-  });
-
-  it("keeps recent prior reserve detail visible after an upstream HTTP failure while marking current sync error", async () => {
-    const now = 1_900_000_000;
-    const coin = getIndependentConfiguredCoin();
-    const lastSuccessAt = now - 90 * 60;
-    const db = await expectFailureAttemptDoesNotRewriteLastSuccess({
-      coin,
-      error: new Error("HTTP 503 from reserve source"),
-      previousLastSuccessAt: lastSuccessAt,
-      previousLastSuccessAttemptId: `${coin.id}:previous-success`,
-    });
-
-    const resolved = await resolveReserveResult(db, coin.id, now);
-
-    expect(resolved?.mode).toBe("live");
-    expect(resolved?.reserves).toEqual([{ name: "Prior verified reserves", pct: 100, risk: "low" }]);
-    expect(resolved?.sync).toMatchObject({
-      enabled: true,
-      status: "error",
-      stale: false,
-      lastSuccessAt,
-      lastError: "HTTP 503 from reserve source",
-      failureCategory: "upstream-http",
+      lastError,
+      failureCategory,
     });
   });
 

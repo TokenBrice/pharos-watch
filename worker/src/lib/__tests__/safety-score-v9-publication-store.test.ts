@@ -29,6 +29,10 @@ import {
 import { loadSafetyScoreV9AcceptedBaselineState, loadSafetyScoreV9LenderCollateralState } from "../safety-score-v9/accepted-projection-readers";
 import { SAFETY_SCORE_V9_COHORT_CHUNK_KEY_PREFIX, SAFETY_SCORE_V9_PUBLICATION_CHUNK_KEY_PREFIX } from "../safety-score-v9/publication-chunks";
 
+function publishedFixture(publicationGenerationId: string, publishedAtSec: number) {
+  return makeWorkerSafetyScoreV9Publication({ publicationGenerationId, publishedAtSec });
+}
+
 const databases: DatabaseSync[] = [];
 
 function database(): {
@@ -282,9 +286,7 @@ describe("Safety Score V9 publication store", () => {
       const before = sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
       sqlite.exec(`CREATE TRIGGER reject_projection BEFORE UPDATE ON cache
         WHEN NEW.key = '${SAFETY_SCORE_V9_CACHE_KEYS[field]}' BEGIN SELECT RAISE(ABORT, 'forced constraint failure'); END`);
-      const next = makeWorkerSafetyScoreV9Publication({
-        publicationGenerationId: "report-cards:v9:next", publishedAtSec: 120,
-      });
+      const next = publishedFixture("report-cards:v9:next", 120);
       await expect(persistSafetyScoreV9Publication(db, { ...currentInput(next),
         publicationReplayBaseValue: "next-base", publicationReplayCaptureValue: "next-delta" })).rejects.toThrow();
       expect(sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all()).toEqual(before);
@@ -320,12 +322,12 @@ describe("Safety Score V9 publication store", () => {
     const originalBatch = db.batch.bind(db);
     let concurrentRows: unknown;
     vi.spyOn(db, "batch").mockImplementationOnce(async statements => {
-      const concurrent = makeWorkerSafetyScoreV9Publication({ publicationGenerationId: "report-cards:v9:concurrent", publishedAtSec: 115 });
+      const concurrent = publishedFixture("report-cards:v9:concurrent", 115);
       await persistSafetyScoreV9Publication(db, { ...currentInput(concurrent), deferPublicMaterialization: true });
       concurrentRows = sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all();
       return originalBatch(statements);
     });
-    const next = makeWorkerSafetyScoreV9Publication({ publicationGenerationId: "report-cards:v9:next", publishedAtSec: 120 });
+    const next = publishedFixture("report-cards:v9:next", 120);
     await expect(persistSafetyScoreV9Publication(db, { ...currentInput(next), deferPublicMaterialization: true })).rejects.toThrow();
     expect(sqlite.prepare("SELECT key, value, updated_at FROM cache ORDER BY key").all()).toEqual(concurrentRows);
   });
@@ -368,18 +370,9 @@ describe("Safety Score V9 publication store", () => {
   });
   it("rejects a health advance when the publication row is already newer", async () => {
     const { sqlite, db } = database();
-    const older = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:older",
-      publishedAtSec: 100,
-    });
-    const newer = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:newer",
-      publishedAtSec: 200,
-    });
-    const incoming = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:incoming",
-      publishedAtSec: 150,
-    });
+    const older = publishedFixture("report-cards:v9:older", 100);
+    const newer = publishedFixture("report-cards:v9:newer", 200);
+    const incoming = publishedFixture("report-cards:v9:incoming", 150);
     const olderHealth = currentInput(older).publicationHealth;
     await persistSafetyScoreV9Publication(db, currentInput(older));
     const olderHealthRow = sqlite
@@ -471,10 +464,7 @@ describe("Safety Score V9 publication store", () => {
 
   it("replaces an older publication that the current reader cannot parse", async () => {
     const { sqlite, db } = database();
-    const older = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:older",
-      publishedAtSec: 100,
-    });
+    const older = publishedFixture("report-cards:v9:older", 100);
     await persistSafetyScoreV9Publication(db, currentInput(older));
     sqlite
       .prepare("UPDATE cache SET value = ? WHERE key = ?")
@@ -484,10 +474,7 @@ describe("Safety Score V9 publication store", () => {
       );
     await expect(loadSafetyScoreV9Publication(db)).rejects.toThrow();
 
-    const replacement = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:replacement",
-      publishedAtSec: 110,
-    });
+    const replacement = publishedFixture("report-cards:v9:replacement", 110);
     await persistSafetyScoreV9Publication(db, currentInput(replacement));
 
     await expect(loadSafetyScoreV9Publication(db)).resolves.toEqual(
@@ -604,14 +591,8 @@ describe("Safety Score V9 publication store", () => {
 
   it("conflicts when a current publication commits between a held read and final batch", async () => {
     const { sqlite, db } = database();
-    const older = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:older",
-      publishedAtSec: 100,
-    });
-    const newer = makeWorkerSafetyScoreV9Publication({
-      publicationGenerationId: "report-cards:v9:newer",
-      publishedAtSec: 200,
-    });
+    const older = publishedFixture("report-cards:v9:older", 100);
+    const newer = publishedFixture("report-cards:v9:newer", 200);
     await persistSafetyScoreV9Publication(db, currentInput(older));
     const olderRows = sqlite
       .prepare("SELECT key, value, updated_at FROM cache ORDER BY key")

@@ -5,6 +5,10 @@ import { getRedemptionBackstopConfig } from "@shared/lib/redemption-backstops";
 import { adaptCapVaultState } from "../../cron/reserve-adapters/cap-vault";
 import { makeCapAsset } from "../../cron/reserve-adapters/__tests__/cap-vault.test-support";
 
+function redemptionSnapshot(redemption: Record<string, unknown>) {
+  return baseSnapshot({ freshnessMode: "not-applicable", redemption });
+}
+
 const now = 1_780_000_000;
 const baseSnapshot = (metadata: Record<string, unknown>) => liveSnapshot("lusd-liquity", metadata, {
   fetchedAt: now - 60,
@@ -41,10 +45,7 @@ describe("resolveRedemptionCapacity — unquantified route", () => {
   it.each([null, 0, 100_000_000])("does not borrow supply or reserve balances as executable/eventual capacity (%j)", async (supplyUsd) => {
     const db = { prepare: () => { throw new Error("Unquantified route must not query capacity"); } } as unknown as D1Database;
     const result = await resolveRedemptionCapacity(db, "susdat-saturn", { kind: "unquantified" }, supplyUsd, now, {
-      reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: { capacityUsd: 50_000_000, capacityKind: "live-direct", freshnessKind: "same-run-onchain" },
-      }),
+      reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 50_000_000, capacityKind: "live-direct", freshnessKind: "same-run-onchain" }),
     });
     expect(result.immediateCapacityUsd).toBeNull();
     expect(result.immediateCapacityRatio).toBeNull();
@@ -167,10 +168,7 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
       supplyUsd,
       now,
       {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: { capacityRatioOfSupply: 1.5 },
-        }),
+        reserveSnapshotMetadata: redemptionSnapshot({ capacityRatioOfSupply: 1.5 }),
       },
     );
     expect(result.resolutionState).toBe("missing-capacity");
@@ -184,14 +182,11 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
   it("downgrades a direct-capacity claim when live settlement requires a cooldown", async () => {
     const result = await resolveRedemptionCapacity(
       {} as D1Database, "lusd-liquity", { kind: "reserve-sync-metadata" }, 1_000_000, now,
-      { reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: {
+      { reserveSnapshotMetadata: redemptionSnapshot({
           capacityUsd: 1_000_000, capacityRatioOfSupply: 1,
           capacityKind: "live-direct", freshnessKind: "same-run-onchain",
           settlementDelaySec: 86_400, routeStatus: "open", routeStatusSource: "onchain",
-        },
-      }) },
+        }) },
     );
     expect(result).toMatchObject({
       capacityKind: "documented-bound", capacityConfidence: "documented-bound",
@@ -235,16 +230,13 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
   ) => {
     const result = await resolveRedemptionCapacity(
       {} as D1Database, "lusd-liquity", { kind: "reserve-sync-metadata" }, supply!, now,
-      { reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: {
+      { reserveSnapshotMetadata: redemptionSnapshot({
           ...(amount != null ? { capacityUsd: amount } : {}),
           ...(ratio != null ? { capacityRatioOfSupply: ratio } : {}),
           ...(dailyLimit != null ? { dailyLimitUsd: dailyLimit } : {}),
           capacityKind: "live-direct-bounded",
           freshnessKind: "same-run-onchain",
-        },
-      }) },
+        }) },
     );
     expect(result.immediateCapacityUsd).toBe(immediate);
     expect(result.immediateCapacityRatio).toBe(immediate! / supply!);
@@ -260,9 +252,7 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
       1_000_000,
       now,
       {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: {
+        reserveSnapshotMetadata: redemptionSnapshot({
             capacityUsd: 0,
             capacityKind: "live-direct-bounded",
             freshnessKind: "same-run-onchain",
@@ -270,8 +260,7 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
             settlementDelaySec: 2_592_000,
             routeStatus: "open",
             routeStatusSource: "onchain",
-          },
-        }),
+          }),
       },
     );
 
@@ -305,14 +294,11 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
       1_000_000,
       now,
       {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: {
+        reserveSnapshotMetadata: redemptionSnapshot({
             capacityUsd: 800_000,
             capacityKind: "live-direct-bounded",
             freshnessKind: "unverified",
-          },
-        }),
+          }),
       },
     );
 
@@ -329,10 +315,7 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
       1_000_000,
       now,
       {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: { dailyLimitUsd: 250_000 },
-        }),
+        reserveSnapshotMetadata: redemptionSnapshot({ dailyLimitUsd: 250_000 }),
       },
     );
 
@@ -362,15 +345,12 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
         1_000_000,
         now,
         {
-          reserveSnapshotMetadata: baseSnapshot({
-            freshnessMode: "not-applicable",
-            redemption: {
+          reserveSnapshotMetadata: redemptionSnapshot({
               routeStatus,
               routeStatusSource,
               routeStatusReason,
               routeStatusReviewedAt: "2026-05-17",
-            },
-          }),
+            }),
         },
       );
 
@@ -395,12 +375,9 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
       1_000_000,
       now,
       {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: {
+        reserveSnapshotMetadata: redemptionSnapshot({
             dailyLimitUsd: 250_000,
-          },
-        }),
+          }),
       },
     );
 
@@ -437,17 +414,14 @@ describe("resolveRedemptionCapacity — reserve-sync over-provisioned clamp", ()
 
 describe("resolveRedemptionCapacity — reserve-sync live capacity confidence override", () => {
   const liveRedemptionSnapshot = () =>
-    baseSnapshot({
-      freshnessMode: "not-applicable",
-      redemption: {
+    redemptionSnapshot({
         capacityUsd: 800_000,
         capacityRatioOfSupply: 0.8,
         capacityKind: "live-direct",
         freshnessKind: "same-run-onchain",
         routeStatus: "unknown",
         routeStatusSource: "onchain",
-      },
-    });
+      });
 
   it("labels the adapter's live-direct capacity as live-direct with no override", async () => {
     const db = {} as D1Database;
@@ -542,10 +516,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
       { kind: "reserve-sync-metadata" },
     ] as const) {
       const result = await resolveRedemptionCapacity({} as D1Database, "lusd-liquity", model, 100, now, {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: { capacityUsd: 80, dailyLimitUsd, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" },
-        }),
+        reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 80, dailyLimitUsd, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }),
       });
       expect(result).toMatchObject({
         immediateCapacityUsd: 80, immediateCapacityRatio: 0.8,
@@ -566,10 +537,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
       { kind: "reserve-sync-metadata" },
     ] as const) {
       const result = await resolveRedemptionCapacity({} as D1Database, "lusd-liquity", model, supplyUsd, now, {
-        reserveSnapshotMetadata: baseSnapshot({
-          freshnessMode: "not-applicable",
-          redemption: { capacityUsd: 80, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" },
-        }),
+        reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 80, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }),
       });
       expect(result).toMatchObject({
         immediateCapacityUsd: immediateUsd, immediateCapacityRatio: ratio,
@@ -587,10 +555,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
     [100, 80, "queued"],
   ] as const)("preserves queue/day precedence at a %s day limit", async (dailyLimitUsd, scoringUsd, horizon) => {
     const result = await resolveRedemptionCapacity({} as D1Database, "lusd-liquity", { kind: "reserve-sync-metadata" }, 100, now, {
-      reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: { capacityUsd: 80, dailyLimitUsd, queueDepthUsd: 10, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" },
-      }),
+      reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 80, dailyLimitUsd, queueDepthUsd: 10, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }),
     });
     expect(result.capacityProfile).toMatchObject({ immediateUsd: 80, queuedUsd: 10, dailyLimitUsd, scoringUsd, scoringHorizon: horizon });
   });
@@ -598,10 +563,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
   it.each([null, 0, 100])("publishes eventual supply only when explicitly approved (%s)", async (supplyUsd) => {
     const result = await resolveRedemptionCapacity(
       {} as D1Database, "lusd-liquity", { kind: "reserve-sync-metadata", eventualCapacityModel: "supply-full" }, supplyUsd, now,
-      { reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: { capacityUsd: 80, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" },
-      }) },
+      { reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 80, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }) },
     );
     if (supplyUsd == null) {
       expect(result.eventualCapacityUsd).toBeUndefined();
@@ -616,10 +578,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
   it("keeps observed zero distinct from absent capacity and absent supply", async () => {
     const measuredZero = await resolveRedemptionCapacity(
       {} as D1Database, "lusd-liquity", { kind: "reserve-sync-metadata" }, 100, now,
-      { reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: { capacityUsd: 0, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" },
-      }) },
+      { reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 0, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }) },
     );
     expect(measuredZero).toMatchObject({
       resolutionState: "resolved", immediateCapacityUsd: 0, scoringCapacityUsd: 0,
@@ -644,10 +603,7 @@ describe("bounded capacity arithmetic across admitted models", () => {
   it("cannot admit a positive capacity from a quarantined malformed nested packet", async () => {
     const result = await resolveRedemptionCapacity(
       {} as D1Database, "lusd-liquity", { kind: "reserve-sync-metadata" }, 100, now,
-      { reserveSnapshotMetadata: baseSnapshot({
-        freshnessMode: "not-applicable",
-        redemption: { capacityUsd: 80, dailyLimitUsd: -1, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" },
-      }) },
+      { reserveSnapshotMetadata: redemptionSnapshot({ capacityUsd: 80, dailyLimitUsd: -1, capacityKind: "live-direct-bounded", freshnessKind: "same-run-onchain" }) },
     );
     expect(result).toMatchObject({ resolutionState: "missing-capacity", immediateCapacityUsd: null, scoringCapacityUsd: null });
   });
@@ -773,11 +729,9 @@ describe("async settlement flag survives every reserve capacity branch", () => {
     { status: "unknown", amount: undefined, model: { kind: "reserve-sync-metadata" as const, fallbackUsd: 50 }, state: "missing-capacity", capacity: null },
     { status: "unknown", amount: undefined, model: { kind: "reserve-sync-metadata" as const }, state: "missing-capacity", capacity: null },
   ])("retains settlement guard for $status/$amount/$capacity", async ({ status, amount, model, state, capacity }) => {
-    const input = baseSnapshot({ freshnessMode: "not-applicable",
-      redemption: { capacityUsd: amount, settlementBoundUnproven: true,
+    const input = redemptionSnapshot({ capacityUsd: amount, settlementBoundUnproven: true,
         capacityKind: "live-queue", freshnessKind: "same-run-onchain",
-        routeStatus: status, routeStatusSource: "onchain" },
-    });
+        routeStatus: status, routeStatusSource: "onchain" });
     const result = await resolveRedemptionCapacity({} as D1Database, "lusd-liquity", model, 1_000, now,
       { reserveSnapshotMetadata: input });
     expect(result.resolutionState).toBe(state);

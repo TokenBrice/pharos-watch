@@ -12,6 +12,10 @@ const ROUTE_FAMILY_MATCHERS = [
     match: (path: string) => /^api\/(reference)\//.exec(path),
   },
   {
+    family: "yield-workbench",
+    match: (path: string) => /^yield\/(coin)\//.exec(path),
+  },
+  {
     family: "stablecoin-yield",
     match: (path: string) => /^stablecoin\/([^/]+)\/yield\//.exec(path),
   },
@@ -24,8 +28,16 @@ const ROUTE_FAMILY_MATCHERS = [
     match: (path: string) => /^depeg\/([^/]+)\//.exec(path),
   },
   {
+    family: "failure-scenario",
+    match: (path: string) => /^learn\/scenarios\/([^/]+)\//.exec(path),
+  },
+  {
     family: "digest-detail",
-    match: (path: string) => /^digest\/([^/]+)\//.exec(path),
+    match: (path: string) => /^digest\/(\d{4}-\d{2}-\d{2}(?:-weekly)?)\//.exec(path),
+  },
+  {
+    family: "freezewatch-subhub",
+    match: (path: string) => /^freezewatch\/([^/]+)\//.exec(path),
   },
 ] as const;
 

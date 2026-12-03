@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
+import { STATIC_DIGEST_DATES } from "@/lib/digest-registry";
 import { DEPEG_CLOSURE_LABELS } from "@shared/lib/classification";
 
 interface RssRouteModule {
@@ -105,6 +106,12 @@ afterAll(() => {
 });
 
 describe("feed routes smoke", () => {
+  it("keeps a stable GUID for every standalone digest and omits retired dailies", async () => {
+    const { digest } = await loadRoutes();
+    const xml = await (await digest.GET()).text();
+    expect([...xml.matchAll(/pharos:digest:([^<]+)/g)].map((match) => match[1]).sort()).toEqual([...STATIC_DIGEST_DATES].sort());
+  });
+
   // Load the route graphs once outside the per-test timeout.
   beforeAll(async () => {
     await loadRoutes();

@@ -154,9 +154,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Audit indirect freeze inheritance from upstream issuers.",
     },
     {
-      href: "/compare/",
-      label: "Compare",
-      description: "Contrast wrapper and base-collateral pairs directly.",
+      href: "/learn/scenarios/",
+      label: "Failure Scenarios",
+      description: "Evidence-pinned paths by which a dependency could break a tracked coin.",
     },
   ],
   "/alt-pegs/": [
@@ -242,9 +242,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "Filter tracked stablecoins by mechanism archetype and grade.",
     },
     {
-      href: "/safety-scores/",
-      label: "Safety Scores",
-      description: "Live Backing, Exit, and Control grades across the market.",
+      href: "/learn/scenarios/",
+      label: "Failure Scenarios",
+      description: "How each design could fail next, step by step, with pinned evidence.",
     },
   ],
   "/learn/case-studies/": [
@@ -264,9 +264,9 @@ const SERVER_ROUTE_SEE_ALSO_GRAPH: Readonly<Record<string, ReadonlyArray<SeeAlso
       description: "How each stablecoin architecture holds or loses its peg.",
     },
     {
-      href: "/timeline/",
-      label: "Timeline",
-      description: "Chronological wire of depegs, freezes, and grade changes.",
+      href: "/learn/scenarios/",
+      label: "Failure Scenarios",
+      description: "Forward-looking failure paths for coins still in circulation.",
     },
   ],
   "/learn/scenarios/": [

@@ -16,6 +16,11 @@ const SOURCE_ROOTS = {
   domains: { path: "shared/data/stablecoins/domains", recursive: true },
   methodology: { path: "shared/data/methodology-changelogs", recursive: true },
   failureScenarios: { path: "data/failure-scenarios.json", recursive: false },
+  freezewatchSubhubs: { path: "src/lib/freezewatch-subhubs.ts", recursive: false },
+  blacklistSpecs: { path: "shared/lib/blacklist-contract-specs.ts", recursive: false },
+  blacklistStatus: { path: "shared/lib/blacklist-status.ts", recursive: false },
+  complianceRegime: { path: "shared/lib/compliance-regime-state.ts", recursive: false },
+  redemptionConfigs: { path: "shared/lib/redemption-backstop-configs", recursive: true },
 } as const;
 
 export const CASE_STUDY_DETAIL_SHARED_SOURCES = [
@@ -55,11 +60,39 @@ export const PEG_HUB_SOURCES = [
   SOURCE_ROOTS.pegLanding.path,
   SOURCE_ROOTS.pegTaxonomy.path,
 ];
+/** The compliance workbench and both regime hubs render every compliance sidecar and the reviewed GENIUS regime state. */
+export const COMPLIANCE_ROUTE_SOURCES = [
+  `${SOURCE_ROOTS.domains.path}/compliance`,
+  SOURCE_ROOTS.complianceRegime.path,
+];
+/** Shared by every FreezeWatch sub-hub; each also reads its own coin's records. */
+export const FREEZEWATCH_SUBHUB_SOURCES = [
+  `${SOURCE_ROOTS.app.path}/freezewatch/[coin]/page.tsx`,
+  SOURCE_ROOTS.freezewatchSubhubs.path,
+  SOURCE_ROOTS.blacklistSpecs.path,
+];
+/** Any risk-review verdict can add or remove a freeze-free member. */
+export const FREEZE_FREE_SOURCES = [
+  `${SOURCE_ROOTS.app.path}/stablecoins/freeze-free/page.tsx`,
+  SOURCE_ROOTS.freezewatchSubhubs.path,
+  SOURCE_ROOTS.blacklistStatus.path,
+  `${SOURCE_ROOTS.domains.path}/risk-review`,
+];
+/** Evidence-row pilot comparisons render reviewed redemption-backstop terms. */
+export const COMPARISON_EVIDENCE_PILOT_SOURCES = [SOURCE_ROOTS.redemptionConfigs.path];
 export const TAXONOMY_SOURCES = [
   `${SOURCE_ROOTS.app.path}/stablecoins/taxonomy-page.tsx`,
   SOURCE_ROOTS.taxonomyUrls.path,
   SOURCE_ROOTS.taxonomy.path,
 ];
+
+/**
+ * Tests and fixtures colocated under the scan roots never change what a page
+ * publishes, so their commits must not advance any route or chain date.
+ */
+export function isSitemapDateExcludedPath(gitPath: string): boolean {
+  return /(^|\/)(__tests__|__fixtures__)\//.test(gitPath) || /\.(test|spec|test-support)\.[cm]?[jt]sx?$/.test(gitPath);
+}
 
 export const GIT_DATE_SCAN_PATHS = Object.values(SOURCE_ROOTS).map((source) => source.path);
 

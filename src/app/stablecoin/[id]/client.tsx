@@ -53,6 +53,7 @@ function DetailLoadingShell({
   mechanismArchetype,
   exploreNextContent,
   depegHistoryPreview,
+  firstFoldContent,
 }: {
   id: string;
   coin: StablecoinStaticMeta;
@@ -62,17 +63,19 @@ function DetailLoadingShell({
   mechanismArchetype?: MechanismArchetype | null;
   exploreNextContent: ReactNode;
   depegHistoryPreview?: ReactNode;
+  firstFoldContent?: ReactNode;
 }) {
   return (
     <div className="space-y-6">
       <StablecoinDetailLoadingShell
         coin={coin}
         logoSrc={logoSrc}
-        description="Loading research dossier…"
-        statusLabel="Loading…"
+        description={<span data-nosnippet>Loading research dossier…</span>}
+        statusLabel={<span data-nosnippet>Loading…</span>}
         titleAs="h1"
         heading={heading}
       />
+      {firstFoldContent}
       <div className="mt-10 rounded-xl border border-border/60 p-4">
         <Skeleton className="mb-4 h-6 w-32" />
         <div className="grid gap-6 md:grid-cols-2">
@@ -154,6 +157,8 @@ interface StablecoinDetailClientProps {
   exploreNextContent?: ReactNode;
   /** C1: server-rendered retained-ledger preview for the History panel (pilot profiles only). */
   depegHistoryPreview?: ReactNode;
+  /** Server-rendered, snippet-eligible copy shown under the identity header in every dossier state. */
+  firstFoldContent?: ReactNode;
   snapshot?: StablecoinDetailSnapshot | null;
   /** Frozen coins only: archived list row used when the live detail row is unavailable. */
   archivedLiveSummary?: StablecoinLiveSummary | null;
@@ -222,6 +227,7 @@ function StablecoinDetailClientContent({
   failureScenario = null,
   exploreNextContent = null,
   depegHistoryPreview = null,
+  firstFoldContent = null,
   heading,
   snapshot = null,
   archivedLiveSummary = null,
@@ -271,6 +277,7 @@ function StablecoinDetailClientContent({
         mechanismArchetype={mechanismArchetype}
         exploreNextContent={exploreNextContent}
         depegHistoryPreview={depegHistoryPreview}
+        firstFoldContent={firstFoldContent}
       />
     );
   }
@@ -281,6 +288,8 @@ function StablecoinDetailClientContent({
           <Link href="/"><ArrowLeft className="mr-2 h-4 w-4" />Back to Dashboard</Link>
         </Button>
         <QueryErrorNotice error={viewModel.listError} hasData={false} onRetry={viewModel.handleRetryAll} />
+        {/* Registry-backed SSR answer and shared-ticker bar; a failed API read never erases them. */}
+        {firstFoldContent}
         {/* The list read failed, but the recorded depeg ledger is static: keep
             its dated facts at the History module's lower-page position, with
             Depeg selected because the Grade tab cannot resolve here. */}
@@ -307,6 +316,7 @@ function StablecoinDetailClientContent({
         depegHistoryPreview={depegHistoryPreview}
         exploreNextContent={exploreNextContent}
         feedbackOpen={feedbackOpen}
+        firstFoldContent={firstFoldContent}
         heading={heading}
         heroRef={heroRef}
         historyActive={historyActive}

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { failureScenarioDossierPath, failureScenarioDossierTitle } from "@shared/lib/failure-scenarios";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { JsonLdScript } from "@/components/json-ld-script";
@@ -42,17 +43,20 @@ function buildFailureScenarioListJsonLd(
       "Curated hypothetical stress analyses showing how selected stablecoins could break. Not Safety Score inputs.",
     url: `${SITE_ORIGIN}${HUB_PATH}`,
     numberOfItems: scenarios.length,
-    itemListElement: scenarios.map(({ id, scenario }, index) => {
-      const url = `${SITE_ORIGIN}${buildStablecoinUrl(id)}#how-it-breaks`;
+    itemListElement: scenarios.map(({ id, coin, scenario }, index) => {
+      const url = `${SITE_ORIGIN}${failureScenarioDossierPath(id)}`;
+      // The dossier Article's own headline, so both nodes name one entity alike.
+      const headline = failureScenarioDossierTitle(coin.symbol);
       return {
         "@type": "ListItem",
         position: index + 1,
         url,
-        name: scenario.title,
+        name: headline,
         item: {
-          "@type": "CreativeWork",
-          "@id": url,
-          name: scenario.title,
+          "@type": "Article",
+          "@id": `${url}#article`,
+          name: headline,
+          headline,
           description: scenario.thesis,
           url,
         },
@@ -111,8 +115,8 @@ export default function FailureScenariosHub() {
           <SectionHeading id="failure-scenarios-list-heading">
             Hypothetical failure paths
           </SectionHeading>
-          <p className="max-w-[68ch] text-sm leading-relaxed text-muted-foreground">
-            Every entry links to the coin&apos;s How it breaks section. A maintainer approves each scenario&apos;s
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Every entry opens its full dossier and links to the coin&apos;s How it breaks section. A maintainer approves each scenario&apos;s
             exact text, bound by a content hash, and each card shows that approval date. Policy calls for a monthly
             re-check of the recorded facts; a scenario is withdrawn if a condition that breaks its path is met. None is
             a prediction, an observed compromise, or a Safety Score input.
@@ -128,10 +132,9 @@ export default function FailureScenariosHub() {
               const logoSrc = getLogoSrc(logosById, id);
               const reviewedDate = formatReviewDate(reviewedAt);
               return (
-                <Link
+                <article
                   key={id}
-                  href={`${buildStablecoinUrl(id)}#how-it-breaks`}
-                  className="pharos-card-shell pharos-interactive-card pharos-focus-ring group flex h-full flex-col p-5"
+                  className="pharos-card-shell pharos-interactive-card group relative flex h-full flex-col p-5"
                 >
                   <div className="mb-2.5 flex items-center gap-2.5">
                     {logoSrc ? (
@@ -157,7 +160,12 @@ export default function FailureScenariosHub() {
                     <span className="pharos-label text-foreground">{coin.symbol}</span>
                   </div>
                   <h3 className="text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-brand-accent-text">
-                    {scenario.title}
+                    <Link
+                      href={failureScenarioDossierPath(id)}
+                      className="pharos-focus-ring rounded-sm after:absolute after:inset-0 after:content-['']"
+                    >
+                      {scenario.title}
+                    </Link>
                   </h3>
                   <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     {scenario.thesis}
@@ -181,14 +189,22 @@ export default function FailureScenariosHub() {
                       </time>
                     </span>
                   </div>
-                  <span className="mt-auto inline-flex items-center gap-1 pt-3 text-xs font-medium text-muted-foreground transition-colors group-hover:text-foreground">
-                    Read in dossier
-                    <ArrowUpRight
-                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-                      aria-hidden="true"
-                    />
+                  <span className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pt-3 text-xs font-medium text-muted-foreground">
+                    <span className="inline-flex items-center gap-1 transition-colors group-hover:text-foreground">
+                      Read the full dossier
+                      <ArrowUpRight
+                        className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
+                        aria-hidden="true"
+                      />
+                    </span>
+                    <Link
+                      href={`${buildStablecoinUrl(id)}#how-it-breaks`}
+                      className="pharos-focus-ring relative z-10 inline-flex min-h-8 items-center rounded-sm hover:text-foreground hover:underline hover:underline-offset-4"
+                    >
+                      On the {coin.symbol} profile
+                    </Link>
                   </span>
-                </Link>
+                </article>
               );
             })}
           </div>

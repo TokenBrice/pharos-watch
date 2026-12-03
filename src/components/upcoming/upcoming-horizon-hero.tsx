@@ -92,6 +92,9 @@ function HorizonLogoDot({ coin, drift }: { coin: HorizonCellCoin; drift?: DriftD
           src={logoSrc}
           alt=""
           loading="eager"
+          // Decorative 18px marks: low priority keeps React from hoisting a
+          // <link rel="preload"> per logo into the document head.
+          fetchPriority="low"
           decoding="async"
           draggable={false}
           className="rounded-full object-contain"

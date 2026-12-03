@@ -13,6 +13,17 @@ function admission(certificate: ExitExecutionCertificate, clockSec = executionCl
     request, reviews: [executionReview] });
 }
 
+function unfundedCanonicalAttempt(): NonNullable<ExitExecutionCertificate["points"][number]["canonicalAttempt"]> {
+  return {
+  outcome: "accepted-but-unfunded",
+  block: { number: 1, hash: `0x${"1".repeat(64)}`, timestamp: executionClockSec },
+  requestedRawInput: "100000000000", shareBalanceBefore: "100000000000", shareBalanceAfter: "0",
+  totalSupplyBefore: "200000000000", totalSupplyAfter: "100000000000",
+  returnedRawOutput: "0", receivedRawOutput: "0", revertData: null,
+  reason: "erc4626-canonical-accepted-but-unfunded",
+};
+}
+
 describe("exact-request execution certificate admission", () => {
   it("admits a full executable request and a separately proven partial execution, but not unavailable state", () => {
     expect(admission(makeExecutionCertificate())).toMatchObject({ state: "observed", point: { executableUsd: 100_000 } });
@@ -26,14 +37,7 @@ describe("exact-request execution certificate admission", () => {
   it("does not use canonical-attempt diagnostics to change admission, gates or capacity", () => {
     const certificate = makeExecutionCertificate();
     const baseline = admission(certificate);
-    certificate.points[0]!.canonicalAttempt = {
-      outcome: "accepted-but-unfunded",
-      block: { number: 1, hash: `0x${"1".repeat(64)}`, timestamp: executionClockSec },
-      requestedRawInput: "100000000000", shareBalanceBefore: "100000000000", shareBalanceAfter: "0",
-      totalSupplyBefore: "200000000000", totalSupplyAfter: "100000000000",
-      returnedRawOutput: "0", receivedRawOutput: "0", revertData: null,
-      reason: "erc4626-canonical-accepted-but-unfunded",
-    };
+    certificate.points[0]!.canonicalAttempt = unfundedCanonicalAttempt();
     for (const outcome of ["completed", "accepted-but-unfunded", "reverted", "inconsistent-receipt"] as const) {
       certificate.points[0]!.canonicalAttempt.outcome = outcome;
       const diagnostic = admission(certificate);
@@ -187,14 +191,7 @@ describe("exact-request execution certificate admission", () => {
   });
   it("projects optional canonical receipt diagnostics and fraction-scoped settlement without private data", () => {
     const certificate = makeExecutionCertificate();
-    certificate.points[0]!.canonicalAttempt = {
-      outcome: "accepted-but-unfunded",
-      block: { number: 1, hash: `0x${"1".repeat(64)}`, timestamp: executionClockSec },
-      requestedRawInput: "100000000000", shareBalanceBefore: "100000000000", shareBalanceAfter: "0",
-      totalSupplyBefore: "200000000000", totalSupplyAfter: "100000000000",
-      returnedRawOutput: "0", receivedRawOutput: "0", revertData: null,
-      reason: "erc4626-canonical-accepted-but-unfunded",
-    };
+    certificate.points[0]!.canonicalAttempt = unfundedCanonicalAttempt();
     certificate.settlement.scope = "executed-input-only";
     const projected = projectExitExecutionCertificate(certificate);
     expect(ExitExecutionPublicCertificateSchema.parse(projected)).toEqual(projected);
@@ -207,20 +204,40 @@ describe("exact-request execution certificate admission", () => {
     expect(legacy.settlement).not.toHaveProperty("scope");
   });
 
-  it.each([
-    { label: "weekday no-op", clock: "2026-11-24T12:16:00Z", capture: "2026-11-24T08:14:00Z", leg: "2026-11-24T07:04:00Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" },
-    { label: "weekend production 08:14/07:04 at 12:16", clock: "2026-11-21T12:16:00Z", capture: "2026-11-21T08:14:00Z", leg: "2026-11-21T07:04:00Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "observed", reason: null, budgetSec: 21_600, budgetBasis: "fx-closure-intraday" },
-    { label: "in-closure print at exact closure start (21,600s)", clock: "2026-11-21T04:00:00Z", capture: "2026-11-21T00:00:00Z", leg: "2026-11-20T22:00:00Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "observed", reason: null, budgetSec: 21_600, budgetBasis: "fx-closure-intraday" },
-    { label: "in-closure print 1s past 6h FX budget", clock: "2026-11-21T04:00:01Z", capture: "2026-11-21T00:00:00Z", leg: "2026-11-20T22:00:00Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-stale", budgetSec: 21_600, budgetBasis: "fx-closure-intraday" },
-    { label: "in-closure print predating closure start", clock: "2026-11-21T03:00:00Z", capture: "2026-11-20T23:00:00Z", leg: "2026-11-20T21:59:59Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" },
-    { label: "1s before Sunday FX reopen", clock: "2026-11-22T21:59:59Z", capture: "2026-11-22T18:00:00Z", leg: "2026-11-22T16:47:59Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "observed", reason: null, budgetSec: 21_600, budgetBasis: "fx-closure-intraday" },
-    { label: "post-reopen production 20:18:54/19:05:27 at 00:17:44", clock: "2026-11-23T00:17:44Z", capture: "2026-11-22T20:18:54Z", leg: "2026-11-22T19:05:27Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "observed", reason: null, budgetSec: 21_600, budgetBasis: "fx-closure-intraday" },
-    { label: "closure cert at nextOpen + cadence + 1s", clock: "2026-11-23T02:00:01Z", capture: "2026-11-22T21:59:59Z", leg: "2026-11-22T21:00:00Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" },
-    { label: "post-reopen cert with post-reopen print", clock: "2026-11-23T03:05:01Z", capture: "2026-11-22T22:15:00Z", leg: "2026-11-22T22:05:00Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" },
-    { label: "post-reopen cert inside grace with closure print", clock: "2026-11-23T01:00:00Z", capture: "2026-11-22T22:00:00Z", leg: "2026-11-22T19:59:59Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" },
-    { label: "non-FX leg during FX closure", clock: "2026-11-21T12:16:00Z", capture: "2026-11-21T08:14:00Z", leg: "2026-11-21T07:04:00Z", sourceId: "coingecko", state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" },
-    { label: "future FX leg during FX closure", clock: "2026-11-21T12:16:00Z", capture: "2026-11-21T08:14:00Z", leg: "2026-11-21T12:17:01Z", sourceId: "coingecko+fx-rates:peggedEUR", state: "unavailable", reason: "execution-price-future", budgetSec: 21_600, budgetBasis: "fx-closure-intraday" },
-  ])("applies FX-closure freshness to FX-valued certificate legs: $label", ({ clock, capture, leg, sourceId, state, reason, budgetSec, budgetBasis }) => {
+  const freshClosure = { state: "observed", reason: null, budgetSec: 21_600, budgetBasis: "fx-closure-intraday" };
+  const staleClosure = { state: "unavailable", reason: "execution-price-stale", budgetSec: 21_600, budgetBasis: "fx-closure-intraday" };
+  const futureClosure = { state: "unavailable", reason: "execution-price-future", budgetSec: 21_600, budgetBasis: "fx-closure-intraday" };
+  const stalePolicy = { state: "unavailable", reason: "execution-price-stale", budgetSec: 18_000, budgetBasis: "policy-price-max-age" };
+
+  it.each(([
+    ["weekday no-op",
+      "2026-11-24T12:16:00Z", "2026-11-24T08:14:00Z", "2026-11-24T07:04:00Z", stalePolicy],
+    ["weekend production 08:14/07:04 at 12:16",
+      "2026-11-21T12:16:00Z", "2026-11-21T08:14:00Z", "2026-11-21T07:04:00Z", freshClosure],
+    ["in-closure print at exact closure start (21,600s)",
+      "2026-11-21T04:00:00Z", "2026-11-21T00:00:00Z", "2026-11-20T22:00:00Z", freshClosure],
+    ["in-closure print 1s past 6h FX budget",
+      "2026-11-21T04:00:01Z", "2026-11-21T00:00:00Z", "2026-11-20T22:00:00Z", staleClosure],
+    ["in-closure print predating closure start",
+      "2026-11-21T03:00:00Z", "2026-11-20T23:00:00Z", "2026-11-20T21:59:59Z", stalePolicy],
+    ["1s before Sunday FX reopen",
+      "2026-11-22T21:59:59Z", "2026-11-22T18:00:00Z", "2026-11-22T16:47:59Z", freshClosure],
+    ["post-reopen production 20:18:54/19:05:27 at 00:17:44",
+      "2026-11-23T00:17:44Z", "2026-11-22T20:18:54Z", "2026-11-22T19:05:27Z", freshClosure],
+    ["closure cert at nextOpen + cadence + 1s",
+      "2026-11-23T02:00:01Z", "2026-11-22T21:59:59Z", "2026-11-22T21:00:00Z", stalePolicy],
+    ["post-reopen cert with post-reopen print",
+      "2026-11-23T03:05:01Z", "2026-11-22T22:15:00Z", "2026-11-22T22:05:00Z", stalePolicy],
+    ["post-reopen cert inside grace with closure print",
+      "2026-11-23T01:00:00Z", "2026-11-22T22:00:00Z", "2026-11-22T19:59:59Z", stalePolicy],
+    ["non-FX leg during FX closure",
+      "2026-11-21T12:16:00Z", "2026-11-21T08:14:00Z", "2026-11-21T07:04:00Z", stalePolicy, "coingecko"],
+    ["future FX leg during FX closure",
+      "2026-11-21T12:16:00Z", "2026-11-21T08:14:00Z", "2026-11-21T12:17:01Z", futureClosure],
+  ] as const).map(([label, ...args]) => ({ label, args })))("applies FX-closure freshness to FX-valued certificate legs: $label", ({
+    args: [clock, capture, leg, { state, reason, budgetSec, budgetBasis }, sourceOverride],
+  }) => {
+    const sourceId = sourceOverride ?? "coingecko+fx-rates:peggedEUR";
     const clockSec = Date.parse(clock) / 1000;
     const captureSec = Date.parse(capture) / 1000;
     const legSec = Date.parse(leg) / 1000;

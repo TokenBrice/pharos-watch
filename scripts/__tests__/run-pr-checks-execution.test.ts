@@ -321,6 +321,9 @@ describe("isolated V9 resource execution", () => {
   });
 });
 
+const staticLeaf = (id: string, status: "passed" | "failed", details: object = {}) =>
+  expect.objectContaining({ id: `pr-static:${id}`, status, ...details });
+
 describe("readiness execution", () => {
   it.each([
     ["executes mixed-PR docs as static leaves and propagates a docs failure", "check:verified-doc-links"],
@@ -331,13 +334,13 @@ describe("readiness execution", () => {
       commandResult(command.cmd, command.cmd.includes(failed === "doc-ownership-invariants" ? "pharos-change-contract.test.ts" : failed) ? 1 : 0));
     expect(await h.run()).toBe(1);
     expect(h.receipt.leaves).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: `pr-static:${failed}`, status: "failed" }),
+      staticLeaf(failed, "failed"),
     ]));
     if (failed === "check:verified-doc-links") {
       expect(h.receipt.leaves.filter((leaf) => leaf.id.startsWith("pr-static:"))).toEqual(expect.arrayContaining([
-        expect.objectContaining({ id: "pr-static:check:verified-doc-links", status: "failed" }),
-        expect.objectContaining({ id: "pr-static:check:doc-sync", status: "passed" }),
-        expect.objectContaining({ id: "pr-static:doc-ownership-invariants", status: "passed", command: "npm exec -- vitest run scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/pharos-change-contract.test.ts" }),
+        staticLeaf("check:verified-doc-links", "failed"),
+        staticLeaf("check:doc-sync", "passed"),
+        staticLeaf("doc-ownership-invariants", "passed", { command: "npm exec -- vitest run scripts/__tests__/doc-ownership-registry.test.ts scripts/__tests__/pharos-change-contract.test.ts" }),
       ]));
       expect(h.runCommandImpl.mock.calls.filter(([command]) => command.cmd === "npm run check:doc-sync")).toHaveLength(1);
     }
@@ -381,9 +384,9 @@ describe("readiness execution", () => {
     expect(await h.run()).toBe(1);
     expect(h.receipt.outcome).toBe("failed");
     expect(h.receipt.leaves).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id: "pr-static:lint:changed", status: "failed", firstError: "Error: lint violation" }),
-      expect.objectContaining({ id: "pr-static:check:env-contract", status: "failed", firstError: "spawn ENOENT" }),
-      expect.objectContaining({ id: "pr-static:check:critical-coverage-completeness", status: "passed" }),
+      staticLeaf("lint:changed", "failed", { firstError: "Error: lint violation" }),
+      staticLeaf("check:env-contract", "failed", { firstError: "spawn ENOENT" }),
+      staticLeaf("check:critical-coverage-completeness", "passed"),
       expect.objectContaining({ id: "pr-tests", status: "passed" }),
     ]));
     const output = outputOf(h.stdout);
@@ -539,22 +542,24 @@ describe("local prepare execution", () => {
 
 it("detects tracked and untracked dirt while respecting ignored files and overriding hidden-untracked configuration", () => {
   const directory = tempDirectory();
+  const put = (path: string, text: string) => writeFileSync(resolve(directory, path), text);
+  const isClean = () => inspectPrCheckout("HEAD", "HEAD", directory).treeClean;
   const git = (...args: string[]) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", ...args], {
     cwd: directory, encoding: "utf8",
     env: { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" },
   }).trim();
   git("init", "--quiet");
-  writeFileSync(resolve(directory, ".gitignore"), "ignored.txt\n");
-  writeFileSync(resolve(directory, "tracked.txt"), "committed\n");
+  put(".gitignore", "ignored.txt\n");
+  put("tracked.txt", "committed\n");
   git("add", ".gitignore", "tracked.txt");
   git("-c", "user.name=Pharos test", "-c", "user.email=test@pharos.invalid", "commit", "--quiet", "-m", "fixture");
   git("config", "status.showUntrackedFiles", "no");
-  expect(inspectPrCheckout("HEAD", "HEAD", directory).treeClean).toBe(true);
-  writeFileSync(resolve(directory, "ignored.txt"), "ignored author fixture\n");
-  expect(inspectPrCheckout("HEAD", "HEAD", directory).treeClean).toBe(true);
-  writeFileSync(resolve(directory, "untracked.txt"), "uncommitted\n");
-  expect(inspectPrCheckout("HEAD", "HEAD", directory).treeClean).toBe(false);
+  expect(isClean()).toBe(true);
+  put("ignored.txt", "ignored author fixture\n");
+  expect(isClean()).toBe(true);
+  put("untracked.txt", "uncommitted\n");
+  expect(isClean()).toBe(false);
   unlinkSync(resolve(directory, "untracked.txt"));
-  writeFileSync(resolve(directory, "tracked.txt"), "modified\n");
-  expect(inspectPrCheckout("HEAD", "HEAD", directory).treeClean).toBe(false);
+  put("tracked.txt", "modified\n");
+  expect(isClean()).toBe(false);
 });

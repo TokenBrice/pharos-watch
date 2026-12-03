@@ -373,94 +373,55 @@ describe("measured execution target inventory", () => {
     ).toBeNull();
   });
 
-  it("repairs an untracked output reference from the candidate spot price", () => {
-    // USDC(token0)/WETH(token1): token0Price is WETH's price in USDC units
-    // (~1862 USDC per WETH), the convention the Uni V3 price indexer consumes.
-    const candidate: UniV3ExecutionCandidate = {
-      chain: "ethereum",
-      poolAddress: POOL,
-      feePips: 100,
-      tvlUsd: 4_000_000,
-      token0Price: 1_862.48,
-      token1Price: 0.0005369182777454345,
+  function wethPool(token0Price: number, token1Price: number): UniV3ExecutionCandidate {
+    return {
+      chain: "ethereum", poolAddress: POOL, feePips: 100, tvlUsd: 4_000_000, token0Price, token1Price,
       tokens: [
         { address: USDC, symbol: "USDC", decimals: 6 },
         { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 },
       ],
     };
-    const chainAddressToId = addressMap([[USDC, "usdc-circle"]]);
+  }
 
-    const forward = buildUniV3MeasuredExecutionTarget({
-      stablecoinId: "usdc-circle",
-      candidate,
-      stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId,
-      retainedTvlUsd: 3_000_000,
-      capturedAt: 1_752_560_000,
+  function usdcOnlyTarget(candidate: UniV3ExecutionCandidate) {
+    return buildUniV3MeasuredExecutionTarget({
+      stablecoinId: "usdc-circle", candidate, stablecoinPriceById: new Map([["usdc-circle", 1]]),
+      chainAddressToId: addressMap([[USDC, "usdc-circle"]]), retainedTvlUsd: 3_000_000, capturedAt: 1_752_560_000,
     });
+  }
+
+  it("repairs an untracked output reference from the candidate spot price", () => {
+    // USDC(token0)/WETH(token1): token0Price is WETH's price in USDC units
+    // (~1862 USDC per WETH), the convention the Uni V3 price indexer consumes.
+    const candidate = wethPool(1_862.48, 0.0005369182777454345);
+
+    const forward = usdcOnlyTarget(candidate);
     // inputIndex = 0: implied output reference = inputRef × token0Price.
     expect(forward?.tokenOut.referencePriceUsd).toBeCloseTo(1_862.48, 6);
     expect(forward?.tokenOut.trackedAssetId).toBeUndefined();
-    expect(buildUniV3MeasuredExecutionTarget({
-      stablecoinId: "usdc-circle",
-      candidate: { ...candidate, carriedFromSnapshot: true },
-      stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId,
-      retainedTvlUsd: 3_000_000,
-      capturedAt: 1_752_560_000,
-    })).toBeNull();
+    expect(usdcOnlyTarget({ ...candidate, carriedFromSnapshot: true })).toBeNull();
 
     // Reverse direction (stablecoin is token1, prices swap with the legs):
     // implied = inputRef × token1Price.
-    const reversed = buildUniV3MeasuredExecutionTarget({
-      stablecoinId: "usdc-circle",
-      candidate: {
-        ...candidate,
-        token0Price: 0.0005369182777454345,
-        token1Price: 1_862.48,
-        tokens: [
-          { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 },
-          { address: USDC, symbol: "USDC", decimals: 6 },
-        ],
-      },
-      stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId,
-      retainedTvlUsd: 3_000_000,
-      capturedAt: 1_752_560_000,
+    const reversed = usdcOnlyTarget({
+      ...candidate,
+      token0Price: 0.0005369182777454345,
+      token1Price: 1_862.48,
+      tokens: [
+        { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 },
+        { address: USDC, symbol: "USDC", decimals: 6 },
+      ],
     });
     expect(reversed?.tokenOut.referencePriceUsd).toBeCloseTo(1_862.48, 6);
   });
 
   it("still fails closed when the output has neither a direct reference nor a usable spot", () => {
-    const candidate: UniV3ExecutionCandidate = {
-      chain: "ethereum",
-      poolAddress: POOL,
-      feePips: 100,
-      tvlUsd: 4_000_000,
-      token0Price: 1,
-      token1Price: 1,
-      tokens: [
-        { address: USDC, symbol: "USDC", decimals: 6 },
-        { address: "0x4444444444444444444444444444444444444444", symbol: "WETH", decimals: 18 },
-      ],
-    };
-    const base = {
-      stablecoinId: "usdc-circle",
-      stablecoinPriceById: new Map([["usdc-circle", 1]]),
-      chainAddressToId: addressMap([[USDC, "usdc-circle"]]),
-      retainedTvlUsd: 3_000_000,
-      capturedAt: 1_752_560_000,
-    };
+    const candidate = wethPool(1, 1);
     // Coherent 1:1 spot implies a usable output reference, so the target builds.
-    expect(buildUniV3MeasuredExecutionTarget({ ...base, candidate })).not.toBeNull();
+    expect(usdcOnlyTarget(candidate)).not.toBeNull();
     // Broken spot values must not manufacture a reference.
     for (const broken of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
-      expect(
-        buildUniV3MeasuredExecutionTarget({
-          ...base,
-          candidate: { ...candidate, token0Price: broken },
-        }),
-      ).toBeNull();
+      expect(usdcOnlyTarget({ ...candidate, token0Price: broken })).toBeNull();
     }
   });
 

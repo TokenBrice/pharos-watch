@@ -20,7 +20,7 @@ An explicit market-price refusal in the snapshot clears the exported price and o
 
 The runtime now uses three HTTP lanes:
 
-- `https://api.pharos.watch` is the external integration API. Protected public routes require `X-API-Key`.
+- `https://api.pharos.watch` is the external integration API. Protected public routes require `X-API-Key`. Its plain-text `/robots.txt` lets all crawlers fetch `/api/og/` and `/api/badge/` resources and disallows the rest of the host. The bare host redirects to `https://pharos.watch/api/`.
 - `https://site-api.pharos.watch` requires `X-Pharos-Site-Proxy-Secret` for allowlisted `GET` reads and internal `GET /api/stablecoin-detail-snapshot-inputs`. The build-input read is denied through browser `/_site-data/*` and the public API host. After those checks the Worker verifies `X-Pharos-Site-Session` using the current or previous signing key. `SITE_SESSION_ENFORCEMENT` enforces unless it is exactly `observe` (unset or any other value enforces): invalid sessions get `401` (`X-Pharos-Session: required`, `Cache-Control: no-store`) and a missing signing key `503`. Valid browser sessions have native per-session (`90/min`) and client-network (`600/min`) budgets; enforce returns `429` with `Retry-After: 60` over budget or `503` on binding failure, while observe logs and continues. Automation tokens skip these budgets.
 - `/_site-data/*` is the same-origin Pages Functions proxy used by browsers on `pharos.watch`, `ops.pharos.watch`, and subdomains of `stablecoin-dashboard.pages.dev`. Document requests to the bare `stablecoin-dashboard.pages.dev` host answer `301` to the same path and query on `pharos.watch`, except `/__pharos_release.json`; `/_site-data/*`, `/_next/*` and Functions-excluded assets such as `/sitemap.xml` are not redirected by the middleware. Its `Origin` / `Referer` gate is a caller-shape signal, not authentication, so admitted reads also carry a per-isolate, per-client-IP ceiling of `600` requests per `60` seconds (`429` with `Retry-After: 60`); see [Worker & API Limits](./worker-and-api-limits.md#worker-runtime).
 
@@ -63,7 +63,7 @@ Public, non-admin routes on `https://api.pharos.watch` that do not require `X-AP
 - `GET /api/dependency-scenarios/v1`
 - `GET /api/health`
 - `GET /api/badge/:id.svg` (embeddable SVG Safety Score badge; warm edge-cache hits bypass the rate limiter, misses use fail-open `OG_IMAGE_RATE_LIMIT` and return a neutral Unavailable SVG on refusal)
-- `GET /api/og/*`
+- `/api/og/*` accepts `GET` and `HEAD`. `HEAD` returns the status and representation headers, including any redirect `Location`, with an empty body. A fresh cached `GET` representation can answer a matching `HEAD If-None-Match` with `304`. A cold `HEAD` leaves the cache untouched.
 - `POST /api/feedback`
 - `POST /api/mcp` (optional `X-API-Key`: requests without `X-API-Key` are throttled per client network via `SAFETY_GRADES_RATE_LIMIT` and can run `initialize`, `ping`, `tools/list`, and `get_safety_grades`; supplying a non-empty invalid key still returns `401`)
 - `POST /api/donor-key-claims` (the supporter-key claim: a Sign-In-With-Ethereum signature from an eligible donor wallet, rate-limited per IP before the body is read)
@@ -304,7 +304,7 @@ Client best practices:
 
 ## Rate Limits
 
-Protected public API traffic is limited per key, both per minute and per calendar month; exemptions are listed in [Public API Auth](#public-api-auth) and owned by `publicApiAccess` in `shared/lib/api-endpoints/`. The free Safety Score grades, dependency graph, and dependency scenarios routes also use `SAFETY_GRADES_RATE_LIMIT`: `60` requests per `60` seconds per client network (IPv4 address or IPv6 /64), with `429` / `Retry-After: 60` on exhaustion and `503` if the limiter is unavailable. Anonymous `GET /api/og/*` renders on the public API host use `OG_IMAGE_RATE_LIMIT` (`120` per `60` seconds per client network); that lane never fails closed, so a missing or failing binding serves OG images normally. Anonymous `GET`/`HEAD` `/api/badge/:id.svg` reads serve warm edge-cache hits before the limiter so image proxies are not throttled on cached embeds; cache misses share fail-open `OG_IMAGE_RATE_LIMIT` and return a neutral `Unavailable` SVG (`200`, `Cache-Control: no-store`, `Retry-After: 60`, `X-Badge-Reason: rate-limited`) instead of a JSON `429`. Telegram ingress and supporter claims use separate limiters and authentication.
+Protected public API traffic is limited per key, both per minute and per calendar month; exemptions are listed in [Public API Auth](#public-api-auth) and owned by `publicApiAccess` in `shared/lib/api-endpoints/`. The free Safety Score grades, dependency graph, and dependency scenarios routes also use `SAFETY_GRADES_RATE_LIMIT`: `60` requests per `60` seconds per client network (IPv4 address or IPv6 /64), with `429` / `Retry-After: 60` on exhaustion and `503` if the limiter is unavailable. Anonymous `GET` and `HEAD` requests to `/api/og/*` on the public API host use `OG_IMAGE_RATE_LIMIT` (`120` per `60` seconds per client network); that lane never fails closed, so a missing or failing binding serves OG images normally. Anonymous `GET`/`HEAD` `/api/badge/:id.svg` reads serve warm edge-cache hits before the limiter so image proxies are not throttled on cached embeds; cache misses share fail-open `OG_IMAGE_RATE_LIMIT` and return a neutral `Unavailable` SVG (`200`, `Cache-Control: no-store`, `Retry-After: 60`, `X-Badge-Reason: rate-limited`) instead of a JSON `429`. Telegram ingress and supporter claims use separate limiters and authentication.
 
 Missing or invalid keys receive `401` with `Unauthorized: valid X-API-Key required. Safety grades are free at /api/safety-grades; see https://pharos.watch/api/ for supporter and partner keys.` Supporter claim throttling is separate from the issued key's quota; see [Public API Auth](#public-api-auth).
 
@@ -408,7 +408,7 @@ JSON API handlers use `{ "error": "message" }` JSON format; some errors add `rea
 HTTP method allowance is defined centrally in `shared/lib/api-endpoints/` and enforced by `worker/src/router.ts` via `validateRouteMatchMethod()` and `validateAllowedEndpointMethods()`.
 
 - `GET` is accepted for read endpoints (plus admin debug/status endpoints, `GET /api/backfill-dews`, and dry-run repair previews for `GET /api/backfill-dews?repair=...&dry-run=true`).
-- `HEAD` is not accepted as an implicit `GET`; known routes return `405` with the route's `Allow` methods.
+- `HEAD` is explicitly available on `/api/og/*` and `/api/badge/:id.svg`. Other known routes return `405` with their supported methods in `Allow`.
 - `POST` is accepted for mutating admin endpoints, `POST /api/feedback`, `POST /api/donor-key-claims`, `POST /api/key-pickup/redeem`, `POST /api/telegram-webhook`, `POST /api/telegram-mini-app/session`, and `POST /api/telegram-mini-app/mutate`.
 - `GET, POST` is accepted on `/api/api-keys` for listing and creating keys and on `/api/api-keys/email-deliveries` for listing and sending pickup deliveries.
 - `GET` is accepted on `/api/api-keys/lifecycle-summary` for counts-only Triage credential monitoring.
@@ -1430,6 +1430,8 @@ Optional signal diagnostics retain the input evidence. Divergence can include pe
 ## Pages Function endpoints
 
 These website-host routes are outside the public Worker API and OpenAPI catalogue. Their caller gate checks an allowlisted UI hostname from `Origin`, falling back to `Referer`, not strict same-origin equality; external integrations should use the Worker endpoints above.
+
+After host redirects, document middleware serves `/404`, `/404/`, `/_not-found` and `/_not-found/` as HTML `404` with nonce CSP and `Cache-Control: no-store`. These aliases return headers only on `HEAD`. Markdown negotiation gives specific media ranges priority over wildcards when determining the quality of HTML and Markdown. Direct generated Markdown assets retain `X-Robots-Tag: noindex, follow` and the canonical HTML `Link` on `304` revalidation. Negotiated Markdown echoes a twin's `robots` front matter as `X-Robots-Tag`, so `noindex` routes such as non-indexable chain profiles stay `noindex, follow`. `/safety-scores/map.json` serves uncached readiness metadata with `X-Robots-Tag: noindex, follow`.
 
 ### `GET /selector-snapshot/:sid`
 

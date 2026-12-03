@@ -29,17 +29,36 @@ import {
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); });
 
+function mockSuccessfulPublication(now: number) {
+  vi.spyOn(runtime, "checkStablecoinsPriceStaleness").mockResolvedValue({
+    state: "ok", stalenessWarning: false, stalenessSummary: { compared: 1, identical: 0, identicalRatio: 0 }, stalenessCheckFailed: false,
+  });
+  vi.spyOn(post, "runDepegPipeline").mockResolvedValue({ depegErrorCount: 0, depegErrors: [], providerDiagnostics: [], depegObservation: null });
+  vi.spyOn(notices, "queueTrackedAdditionsNotice").mockResolvedValue(undefined);
+  const circuitRecord = {
+    state: "closed", consecutiveFailures: 0, lastFailureAt: null, lastSuccessAt: now, openedAt: null,
+  } satisfies circuit.CircuitRecord;
+  vi.spyOn(circuit, "recordOutcome").mockResolvedValue({ before: circuitRecord, after: circuitRecord });
+}
+
+function mainPublicationMetadata(
+  assets: PeggedAsset[],
+  enrichStats: Extract<StablecoinsPostIntakePublicationContext["metadata"], { path: "main" }>["input"]["enrichStats"],
+) {
+  return {
+    rawAssetCount: assets.length, droppedMalformedAssets: 0,
+    canonicalDeduplication: { duplicateRows: 0, affectedIds: [] },
+    enrichStats, priceValidationStats: {}, rejectedCount: 0, gtProbe: { stats: createEmptyGtProbeStats() },
+  };
+}
+
 function publicationInput(path: "main" | "fallback", db: D1Database, assets: PeggedAsset[]): StablecoinsPostIntakePublicationContext {
   const base = {
     db, assets, syncStartSec: 1_800_000_000, previousAssetsById: new Map<string, PeggedAsset>(),
     previousCacheState: { state: "missing" as const }, previousActivePriceCoverage: null,
     priceCacheEntries: [], providerDiagnostics: [],
   };
-  return path === "main" ? { ...base, metadata: { path, input: {
-    rawAssetCount: assets.length, droppedMalformedAssets: 0,
-    canonicalDeduplication: { duplicateRows: 0, affectedIds: [] },
-    enrichStats: null, priceValidationStats: {}, rejectedCount: 0, gtProbe: { stats: createEmptyGtProbeStats() },
-  } } } : { ...base, metadata: { path, input: {
+  return path === "main" ? { ...base, metadata: { path, input: mainPublicationMetadata(assets, null) } } : { ...base, metadata: { path, input: {
     enrichStats: {}, authoritativeOverrideCount: 0, rejectedCount: 0,
     cachedFallbackCount: 0,
   } } };
@@ -175,26 +194,14 @@ async function publishSupplyPacket(asset: PeggedAsset, path: "main" | "fallback"
         .run(row.id, snapshotDate, quantity, quantity, JSON.stringify(provenance));
     }
   }
-  vi.spyOn(runtime, "checkStablecoinsPriceStaleness").mockResolvedValue({
-    state: "ok", stalenessWarning: false, stalenessSummary: { compared: 1, identical: 0, identicalRatio: 0 }, stalenessCheckFailed: false,
-  });
-  vi.spyOn(post, "runDepegPipeline").mockResolvedValue({ depegErrorCount: 0, depegErrors: [], providerDiagnostics: [], depegObservation: null });
-  vi.spyOn(notices, "queueTrackedAdditionsNotice").mockResolvedValue(undefined);
-  const circuitRecord = {
-    state: "closed", consecutiveFailures: 0, lastFailureAt: null, lastSuccessAt: now, openedAt: null,
-  } satisfies circuit.CircuitRecord;
-  vi.spyOn(circuit, "recordOutcome").mockResolvedValue({ before: circuitRecord, after: circuitRecord });
+  mockSuccessfulPublication(now);
   const base = {
     db, assets, syncStartSec: now, previousAssetsById: new Map<string, PeggedAsset>(),
     previousCacheState: { state: "ok" }, previousActivePriceCoverage: null, priceCacheEntries: [], providerDiagnostics: [],
   } satisfies Omit<StablecoinsPostIntakePublicationContext, "metadata">;
   const input: StablecoinsPostIntakePublicationContext = path === "main" ? {
     ...base,
-    metadata: { path: "main", input: {
-      rawAssetCount: assets.length, droppedMalformedAssets: 0,
-      canonicalDeduplication: { duplicateRows: 0, affectedIds: [] },
-      enrichStats: {}, priceValidationStats: {}, rejectedCount: 0, gtProbe: { stats: createEmptyGtProbeStats() },
-    } },
+    metadata: { path: "main", input: mainPublicationMetadata(assets, {}) },
   } : {
     ...base,
     metadata: { path: "fallback", input: { enrichStats: {}, authoritativeOverrideCount: 0, rejectedCount: 0,
@@ -333,15 +340,7 @@ describe("stablecoins publication cohort", () => {
       .run(rejectedId, 0.99, now - 900, now - 900);
     const priorReplay = (await getPriceCache(db)).get(rejectedId);
     vi.spyOn(phase, "fillMissingSupplyHistory").mockResolvedValue(0);
-    vi.spyOn(runtime, "checkStablecoinsPriceStaleness").mockResolvedValue({
-      state: "ok", stalenessWarning: false, stalenessSummary: { compared: 1, identical: 0, identicalRatio: 0 }, stalenessCheckFailed: false,
-    });
-    vi.spyOn(post, "runDepegPipeline").mockResolvedValue({ depegErrorCount: 0, depegErrors: [], providerDiagnostics: [], depegObservation: null });
-    vi.spyOn(notices, "queueTrackedAdditionsNotice").mockResolvedValue(undefined);
-    const circuitRecord = {
-      state: "closed", consecutiveFailures: 0, lastFailureAt: null, lastSuccessAt: now, openedAt: null,
-    } satisfies circuit.CircuitRecord;
-    vi.spyOn(circuit, "recordOutcome").mockResolvedValue({ before: circuitRecord, after: circuitRecord });
+    mockSuccessfulPublication(now);
     const base = {
       db, assets, syncStartSec: now, previousAssetsById: new Map([[rejectedId, previous]]),
       previousCacheState: { state: "ok" }, previousActivePriceCoverage: previousCoverage,
@@ -351,11 +350,7 @@ describe("stablecoins publication cohort", () => {
     } satisfies Omit<StablecoinsPostIntakePublicationContext, "metadata">;
     const input = path === "main" ? {
       ...base,
-      metadata: { path: "main", input: {
-        rawAssetCount: assets.length, droppedMalformedAssets: 0,
-        canonicalDeduplication: { duplicateRows: 0, affectedIds: [] },
-        enrichStats: {}, priceValidationStats: {}, rejectedCount: 0, gtProbe: { stats: createEmptyGtProbeStats() },
-      } },
+      metadata: { path: "main", input: mainPublicationMetadata(assets, {}) },
     } satisfies StablecoinsPostIntakePublicationContext : {
       ...base,
       metadata: { path: "fallback", input: { enrichStats: {}, authoritativeOverrideCount: 0, rejectedCount: 0,

@@ -1,8 +1,14 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, onTestFinished } from "vitest";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { createMockD1Preset } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { loadCronHealth } from "../cron-health";
+
+function openSqliteFixture() {
+  const fixture = createLatestSchemaSqlite();
+  onTestFinished(() => fixture.sqlite.close());
+  return fixture;
+}
 
 const mockD1 = createMockD1Preset([
   { match: "WITH finished_slots", rows: [] },
@@ -135,21 +141,19 @@ describe("loadCronHealth scheduled delivery lag", () => {
   const NOW = 1_775_890_000;
 
   it("counts slots that started in the trailing hour more than five minutes after their planned dispatch", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(`INSERT INTO cron_slot_executions
+    const { db, sqlite } = openSqliteFixture();
+    const insert = sqlite.prepare(`INSERT INTO cron_slot_executions
         (slot_key, slot_started_at, state, execution_owner, started_at, updated_at) VALUES (?, ?, 'finished', 'owner', ?, ?)`);
-      insert.run("quarterHourly", NOW - 3_000, NOW - 3_000 + 300, NOW);
-      insert.run("hourlyYieldSync", NOW - 2_400, NOW - 2_400 + 301, NOW);
-      insert.run("statusSelfCheckOffset", NOW - 6_000, NOW - 1_800, NOW);
-      insert.run("fiveMinuteTelegramAlerts", NOW - 7_000, NOW - 4_000, NOW);
-      // :00/:30 slots dispatched at :05/:35 by design: on time at +300s plus a
-      // 200s delivery delay; late only beyond the five-minute planned offset.
-      insert.run("halfHourlyMeasuredExecution", NOW - 1_800, NOW - 1_800 + 500, NOW);
-      insert.run("halfHourlyMeasuredExecutionSupplemental", NOW - 900, NOW - 900 + 601, NOW);
-      const snapshot = await loadCronHealth(db, NOW);
-      expect(snapshot.scheduledDeliveryLag).toEqual({ startedSlots: 5, lateSlots: 3, maxLagSec: 4_200, queryFailed: false });
-    } finally { sqlite.close(); }
+    insert.run("quarterHourly", NOW - 3_000, NOW - 3_000 + 300, NOW);
+    insert.run("hourlyYieldSync", NOW - 2_400, NOW - 2_400 + 301, NOW);
+    insert.run("statusSelfCheckOffset", NOW - 6_000, NOW - 1_800, NOW);
+    insert.run("fiveMinuteTelegramAlerts", NOW - 7_000, NOW - 4_000, NOW);
+    // :00/:30 slots dispatched at :05/:35 by design: on time at +300s plus a
+    // 200s delivery delay; late only beyond the five-minute planned offset.
+    insert.run("halfHourlyMeasuredExecution", NOW - 1_800, NOW - 1_800 + 500, NOW);
+    insert.run("halfHourlyMeasuredExecutionSupplemental", NOW - 900, NOW - 900 + 601, NOW);
+    const snapshot = await loadCronHealth(db, NOW);
+    expect(snapshot.scheduledDeliveryLag).toEqual({ startedSlots: 5, lateSlots: 3, maxLagSec: 4_200, queryFailed: false });
   });
 
   it("keeps an unreadable lag window unknown instead of zero", async () => {
@@ -211,75 +215,69 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     { older: "error", latest: "ok", proven: false, expected: 0 },
     { older: "error", latest: "error", proven: true, expected: 0 },
   ])("retains required-attempt streak behind neutral display eviction ($older/$latest, proven=$proven)", async ({ older, latest, proven, expected }) => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES (?, ?, 100, ?, ?)`);
-      insert.run("sync-stablecoins", NOW - 300, older, null);
-      insert.run("sync-stablecoins", NOW - 200, latest, null);
-      if (proven) insert.run("sync-stablecoins", NOW - 150, "skipped_neutral", JSON.stringify({ reason: "same_day_snapshot_exists" }));
-      for (let i = 0; i < 12; i++) insert.run("sync-stablecoins", NOW - 100 + i, "skipped_neutral", JSON.stringify({ reason: "cadence_bucket_completed" }));
-      const snapshot = await loadCronHealth(db, NOW);
-      expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(expected);
-      expect(snapshot.crons["sync-stablecoins"].runs.filter((run) => run.status !== "skipped_neutral")).toHaveLength(2);
-    } finally { sqlite.close(); }
+    const { db, sqlite } = openSqliteFixture();
+    const insert = sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES (?, ?, 100, ?, ?)`);
+    insert.run("sync-stablecoins", NOW - 300, older, null);
+    insert.run("sync-stablecoins", NOW - 200, latest, null);
+    if (proven) insert.run("sync-stablecoins", NOW - 150, "skipped_neutral", JSON.stringify({ reason: "same_day_snapshot_exists" }));
+    for (let i = 0; i < 12; i++) insert.run("sync-stablecoins", NOW - 100 + i, "skipped_neutral", JSON.stringify({ reason: "cadence_bucket_completed" }));
+    const snapshot = await loadCronHealth(db, NOW);
+    expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(expected);
+    expect(snapshot.crons["sync-stablecoins"].runs.filter((run) => run.status !== "skipped_neutral")).toHaveLength(2);
   });
 
   it.each([
     { freshOkOutput: false, healthy: false },
     { freshOkOutput: true, healthy: true },
   ])("keeps fresh errors countable behind a lease-locked skip (fresh ok output: $freshOkOutput)", async ({ freshOkOutput, healthy }) => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason)
+    const { db, sqlite } = openSqliteFixture();
+    const insert = sqlite.prepare(
+      `INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason)
          VALUES (?, ?, 100, ?, ?, ?, ?, ?)`,
-      );
-      const job = "sync-stablecoins";
-      if (freshOkOutput) insert.run(job, NOW - 1_800, "ok", null, 1, null, null);
-      insert.run(job, NOW - 1_200, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
-      insert.run(job, NOW - 600, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
-      // A contending invocation lost the lease; no progress row proves recovery.
-      insert.run(job, NOW - 60, "skipped_locked", null, 0, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
+    );
+    const job = "sync-stablecoins";
+    if (freshOkOutput) insert.run(job, NOW - 1_800, "ok", null, 1, null, null);
+    insert.run(job, NOW - 1_200, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
+    insert.run(job, NOW - 600, "error", "provider request failed", 0, JSON.stringify({ reason: "source-failure" }), "source-failure");
+    // A contending invocation lost the lease; no progress row proves recovery.
+    insert.run(job, NOW - 60, "skipped_locked", null, 0, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
 
-      const snapshot = await loadCronHealth(db, NOW);
+    const snapshot = await loadCronHealth(db, NOW);
 
-      expect(snapshot.cronErrorCount).toBe(1);
-      expect(snapshot.availabilityImpactingCronErrors).toBe(1);
-      expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(1);
-      expect(snapshot.cronFindingJobs.availabilityImpactingErrors).toContain(job);
-      expect(snapshot.cronFindingJobs.availabilityImpactingConsecutiveErrors).toContain(job);
-      expect(snapshot.crons[job].runs.map((run) => run.status)).toEqual([
-        "skipped_locked",
-        "error",
-        "error",
-        ...(freshOkOutput ? ["ok"] : []),
-      ]);
-      expect(snapshot.crons[job].healthy).toBe(healthy);
-    } finally { sqlite.close(); }
+    expect(snapshot.cronErrorCount).toBe(1);
+    expect(snapshot.availabilityImpactingCronErrors).toBe(1);
+    expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(1);
+    expect(snapshot.cronFindingJobs.availabilityImpactingErrors).toContain(job);
+    expect(snapshot.cronFindingJobs.availabilityImpactingConsecutiveErrors).toContain(job);
+    expect(snapshot.crons[job].runs.map((run) => run.status)).toEqual([
+      "skipped_locked",
+      "error",
+      "error",
+      ...(freshOkOutput ? ["ok"] : []),
+    ]);
+    expect(snapshot.crons[job].healthy).toBe(healthy);
   });
 
   it("recovers executed errors behind a locked-skip display window", async () => {
-    const { db, sqlite } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason)
+    const { db, sqlite } = openSqliteFixture();
+    const insert = sqlite.prepare(
+      `INSERT INTO cron_runs (job, started_at, duration_ms, status, error, item_count, metadata, degraded_reason)
          VALUES (?, ?, 100, ?, ?, 0, ?, ?)`,
-      );
-      const job = "sync-stablecoins";
-      insert.run(job, NOW - 1_200, "error", "provider request failed", JSON.stringify({ reason: "source-failure" }), "source-failure");
-      insert.run(job, NOW - 600, "error", "provider request failed", JSON.stringify({ reason: "source-failure" }), "source-failure");
-      for (let index = 0; index < 12; index++) {
-        insert.run(job, NOW - 400 + index, "skipped_locked", null, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
-      }
+    );
+    const job = "sync-stablecoins";
+    insert.run(job, NOW - 1_200, "error", "provider request failed", JSON.stringify({ reason: "source-failure" }), "source-failure");
+    insert.run(job, NOW - 600, "error", "provider request failed", JSON.stringify({ reason: "source-failure" }), "source-failure");
+    for (let index = 0; index < 12; index++) {
+      insert.run(job, NOW - 400 + index, "skipped_locked", null, JSON.stringify({ reason: "lease-locked" }), "lease-locked");
+    }
 
-      const snapshot = await loadCronHealth(db, NOW);
-      const runs = snapshot.crons[job].runs;
+    const snapshot = await loadCronHealth(db, NOW);
+    const runs = snapshot.crons[job].runs;
 
-      expect(runs.filter((run) => run.status === "skipped_locked")).toHaveLength(10);
-      expect(runs.filter((run) => run.status === "error")).toHaveLength(2);
-      expect(snapshot.cronErrorCount).toBe(1);
-      expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(1);
-    } finally { sqlite.close(); }
+    expect(runs.filter((run) => run.status === "skipped_locked")).toHaveLength(10);
+    expect(runs.filter((run) => run.status === "error")).toHaveLength(2);
+    expect(snapshot.cronErrorCount).toBe(1);
+    expect(snapshot.availabilityImpactingConsecutiveCronErrors).toBe(1);
   });
 
   it("excludes retired Workflow history from current health", async () => {
@@ -382,30 +380,28 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
   it.each(["snapshot-psi", "snapshot-public-dataset"])(
     "recovers %s from a parent admission readback without child or lease rows",
     async (job) => {
-      const { sqlite, db } = createLatestSchemaSqlite();
-      try {
-        const outputAt = NOW - 30_000;
-        const insert = sqlite.prepare(`INSERT INTO cron_runs
+      const { sqlite, db } = openSqliteFixture();
+      const outputAt = NOW - 30_000;
+      const insert = sqlite.prepare(`INSERT INTO cron_runs
           (job, started_at, duration_ms, status, item_count, metadata) VALUES (?, ?, 100, ?, ?, ?)`);
-        insert.run(job, outputAt, "ok", 1, JSON.stringify({ outputPublishedAt: outputAt }));
-        insert.run(job, NOW - 20_000, "error", 0, JSON.stringify({ reason: "precheck-read-failed" }));
-        sqlite.prepare(`INSERT INTO cron_slot_executions
+      insert.run(job, outputAt, "ok", 1, JSON.stringify({ outputPublishedAt: outputAt }));
+      insert.run(job, NOW - 20_000, "error", 0, JSON.stringify({ reason: "precheck-read-failed" }));
+      sqlite.prepare(`INSERT INTO cron_slot_executions
           (slot_key, slot_started_at, state, result_status, execution_owner, started_at, finished_at, updated_at, metadata)
           VALUES ('quarterHourly', ?, 'finished', 'ok', 'fixture', ?, ?, ?, ?)`)
-          .run(NOW - 600, NOW - 600, NOW - 100, NOW - 100, JSON.stringify({ jobs: [{
-            job, outcome: "skipped", status: "skipped_neutral", neutral: true,
-            reason: "same_day_snapshot_exists", observedAt: NOW - 300,
-          }] }));
+        .run(NOW - 600, NOW - 600, NOW - 100, NOW - 100, JSON.stringify({ jobs: [{
+          job, outcome: "skipped", status: "skipped_neutral", neutral: true,
+          reason: "same_day_snapshot_exists", observedAt: NOW - 300,
+        }] }));
 
-        const snapshot = await loadCronHealth(db, NOW);
-        expect(snapshot.crons[job].healthy).toBe(true);
-        expect(snapshot.cronErrorCount).toBe(0);
-        expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs WHERE job = ?").get(job)).toEqual({ count: 2 });
-        expect(sqlite.prepare("SELECT COUNT(*) AS count FROM scheduled_child_attempts").get()).toEqual({ count: 0 });
-        expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_leases").get()).toEqual({ count: 0 });
-        expect(sqlite.prepare(`SELECT json_extract(metadata, '$.outputPublishedAt') AS output_at
+      const snapshot = await loadCronHealth(db, NOW);
+      expect(snapshot.crons[job].healthy).toBe(true);
+      expect(snapshot.cronErrorCount).toBe(0);
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_runs WHERE job = ?").get(job)).toEqual({ count: 2 });
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM scheduled_child_attempts").get()).toEqual({ count: 0 });
+      expect(sqlite.prepare("SELECT COUNT(*) AS count FROM cron_leases").get()).toEqual({ count: 0 });
+      expect(sqlite.prepare(`SELECT json_extract(metadata, '$.outputPublishedAt') AS output_at
           FROM cron_runs WHERE job = ? AND status = 'ok'`).get(job)).toEqual({ output_at: outputAt });
-      } finally { sqlite.close(); }
     },
   );
 
@@ -454,28 +450,26 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     // run published; the evening catch-ups proved the artifact with
     // `same_day_snapshot_exists`, then post-midnight `before_daily_slot`
     // skips filled the ten-run display window.
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        "INSERT INTO cron_runs(job,started_at,duration_ms,status,item_count,metadata) VALUES ('snapshot-psi',?,0,?,0,?)",
-      );
-      insert.run(NOW - errorAgeSec, "error", JSON.stringify({ reason: "stale-slot-reconciled", childDisposition: "not_started" }));
-      insert.run(NOW - provenAgeSec, "skipped_neutral", JSON.stringify({ reason: "same_day_snapshot_exists" }));
-      for (let index = 0; index < 12; index++) {
-        insert.run(NOW - 300 - index * 900, "skipped_neutral", JSON.stringify({ reason: "before_daily_slot" }));
-      }
+    const { sqlite, db } = openSqliteFixture();
+    const insert = sqlite.prepare(
+      "INSERT INTO cron_runs(job,started_at,duration_ms,status,item_count,metadata) VALUES ('snapshot-psi',?,0,?,0,?)",
+    );
+    insert.run(NOW - errorAgeSec, "error", JSON.stringify({ reason: "stale-slot-reconciled", childDisposition: "not_started" }));
+    insert.run(NOW - provenAgeSec, "skipped_neutral", JSON.stringify({ reason: "same_day_snapshot_exists" }));
+    for (let index = 0; index < 12; index++) {
+      insert.run(NOW - 300 - index * 900, "skipped_neutral", JSON.stringify({ reason: "before_daily_slot" }));
+    }
 
-      const snapshot = await loadCronHealth(db, NOW);
-      const cron = snapshot.crons["snapshot-psi"];
+    const snapshot = await loadCronHealth(db, NOW);
+    const cron = snapshot.crons["snapshot-psi"];
 
-      expect(cron.healthy).toBe(healthy);
-      expect(snapshot.cronErrorCount).toBe(healthy ? 0 : 1);
-      // The served history carries whichever evidence decided the verdict so
-      // the admin lane resolves it the same way.
-      expect(cron.runs.slice(10).map((run) => [run.status, run.metadata?.reason])).toEqual(healthy
-        ? [["skipped_neutral", "same_day_snapshot_exists"], ["error", "stale-slot-reconciled"]]
-        : [["error", "stale-slot-reconciled"]]);
-    } finally { sqlite.close(); }
+    expect(cron.healthy).toBe(healthy);
+    expect(snapshot.cronErrorCount).toBe(healthy ? 0 : 1);
+    // The served history carries whichever evidence decided the verdict so
+    // the admin lane resolves it the same way.
+    expect(cron.runs.slice(10).map((run) => [run.status, run.metadata?.reason])).toEqual(healthy
+      ? [["skipped_neutral", "same_day_snapshot_exists"], ["error", "stale-slot-reconciled"]]
+      : [["error", "stale-slot-reconciled"]]);
   });
 
   it("does not let a generic same-day skip reason mask a fresh failed required run", async () => {
@@ -529,22 +523,20 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
     { status: "error", ageSec: 12 * 3600, healthy: false },
     { status: "ok", ageSec: 3 * 86400, healthy: false },
   ])("retains latest required evidence beyond ten neutral skips: %s", async ({ status, ageSec, healthy }) => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare("INSERT INTO cron_runs(job,started_at,duration_ms,status,item_count) VALUES ('fetch-tbill-rate',?,100,?,1)");
-      insert.run(NOW - ageSec, status);
-      for (let hour = 0; hour < 11; hour++) insert.run(NOW - 30 - hour * 3600, "skipped_neutral");
-      const snapshot = await loadCronHealth(db, NOW);
-      expect(snapshot.crons["fetch-tbill-rate"].healthy).toBe(healthy);
-      expect(snapshot.crons["fetch-tbill-rate"].runs[0]?.status).toBe("skipped_neutral");
-      // The required attempt beyond the display window is served as an
-      // eleventh run so the inherited outcome stays attributable in the
-      // admin cron table instead of counting silently in the summary.
-      expect(snapshot.crons["fetch-tbill-rate"].runs).toHaveLength(11);
-      expect(snapshot.crons["fetch-tbill-rate"].runs.slice(0, 10).every((run) => run.status === "skipped_neutral"))
-        .toBe(true);
-      expect(snapshot.crons["fetch-tbill-rate"].runs[10]?.status).toBe(status);
-    } finally { sqlite.close(); }
+    const { sqlite, db } = openSqliteFixture();
+    const insert = sqlite.prepare("INSERT INTO cron_runs(job,started_at,duration_ms,status,item_count) VALUES ('fetch-tbill-rate',?,100,?,1)");
+    insert.run(NOW - ageSec, status);
+    for (let hour = 0; hour < 11; hour++) insert.run(NOW - 30 - hour * 3600, "skipped_neutral");
+    const snapshot = await loadCronHealth(db, NOW);
+    expect(snapshot.crons["fetch-tbill-rate"].healthy).toBe(healthy);
+    expect(snapshot.crons["fetch-tbill-rate"].runs[0]?.status).toBe("skipped_neutral");
+    // The required attempt beyond the display window is served as an
+    // eleventh run so the inherited outcome stays attributable in the
+    // admin cron table instead of counting silently in the summary.
+    expect(snapshot.crons["fetch-tbill-rate"].runs).toHaveLength(11);
+    expect(snapshot.crons["fetch-tbill-rate"].runs.slice(0, 10).every((run) => run.status === "skipped_neutral"))
+      .toBe(true);
+    expect(snapshot.crons["fetch-tbill-rate"].runs[10]?.status).toBe(status);
   });
 
   it("serves inherited required runs so degradedCronRuns stays attributable to visible evidence", async () => {
@@ -600,109 +592,101 @@ describe("loadCronHealth — availabilityImpactingConsecutiveCronErrors", () => 
   });
 
   it("filters legacy idle-poll failures before the history limit without hiding a real forced run", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO cron_runs
+    const { sqlite, db } = openSqliteFixture();
+    const insert = sqlite.prepare(
+      `INSERT INTO cron_runs
            (job, started_at, duration_ms, status, error, item_count, metadata, schedule_key)
          VALUES (?, ?, 100, ?, ?, 1, ?, ?)`,
-      );
-      for (let offset = 1; offset <= 11; offset++) {
-        insert.run(
-          "daily-digest",
-          NOW - offset,
-          "error",
-          "scheduled slot abandoned before child job started",
-          JSON.stringify({
-            reason: "stale-slot-reconciled",
-            childDisposition: "not_started",
-            slotKey: "digestTriggerPoll",
-          }),
-          "digestTriggerPoll",
-        );
-      }
+    );
+    for (let offset = 1; offset <= 11; offset++) {
       insert.run(
         "daily-digest",
-        NOW - 20,
-        "degraded",
-        null,
-        JSON.stringify({ forced: true, requestId: "request-a" }),
-        "digestTriggerPoll",
-      );
-      insert.run(
-        "daily-digest",
-        NOW - 19,
-        "error",
-        "scheduled slot abandoned while daily-digest was running",
-        JSON.stringify({
-          reason: "stale-slot-reconciled",
-          failureCategory: "platform-abandoned",
-          progressStage: "generation",
-        }),
-        "digestTriggerPoll",
-      );
-      insert.run(
-        "daily-digest",
-        NOW - 30,
-        "ok",
-        null,
-        JSON.stringify({ edition: "daily" }),
-        "daily0805Utc",
-      );
-
-      const snapshot = await loadCronHealth(db, NOW);
-
-      expect(snapshot.crons["daily-digest"]?.runs[0]?.status).toBe("error");
-      expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual([
-        "error",
-        "degraded",
-        "ok",
-      ]);
-      expect(snapshot.crons["daily-digest"]?.healthy).toBe(false);
-    } finally {
-      sqlite.close();
-    }
-  });
-
-  it("preserves legacy daily-digest failures without a schedule key", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare(
-        `INSERT INTO cron_runs
-           (job, started_at, duration_ms, status, error, item_count, metadata, schedule_key)
-         VALUES (?, ?, 100, ?, ?, 1, ?, ?)`,
-      );
-      insert.run(
-        "daily-digest",
-        NOW - 10,
+        NOW - offset,
         "error",
         "scheduled slot abandoned before child job started",
         JSON.stringify({
           reason: "stale-slot-reconciled",
           childDisposition: "not_started",
+          slotKey: "digestTriggerPoll",
         }),
-        null,
+        "digestTriggerPoll",
       );
-      insert.run(
-        "daily-digest",
-        NOW - 30,
-        "ok",
-        null,
-        JSON.stringify({ edition: "daily" }),
-        "daily0805Utc",
-      );
-
-      const snapshot = await loadCronHealth(db, NOW);
-
-      expect(snapshot.crons["daily-digest"]?.runs[0]?.status).toBe("error");
-      expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual([
-        "error",
-        "ok",
-      ]);
-      expect(snapshot.crons["daily-digest"]?.healthy).toBe(false);
-    } finally {
-      sqlite.close();
     }
+    insert.run(
+      "daily-digest",
+      NOW - 20,
+      "degraded",
+      null,
+      JSON.stringify({ forced: true, requestId: "request-a" }),
+      "digestTriggerPoll",
+    );
+    insert.run(
+      "daily-digest",
+      NOW - 19,
+      "error",
+      "scheduled slot abandoned while daily-digest was running",
+      JSON.stringify({
+        reason: "stale-slot-reconciled",
+        failureCategory: "platform-abandoned",
+        progressStage: "generation",
+      }),
+      "digestTriggerPoll",
+    );
+    insert.run(
+      "daily-digest",
+      NOW - 30,
+      "ok",
+      null,
+      JSON.stringify({ edition: "daily" }),
+      "daily0805Utc",
+    );
+
+    const snapshot = await loadCronHealth(db, NOW);
+
+    expect(snapshot.crons["daily-digest"]?.runs[0]?.status).toBe("error");
+    expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual([
+      "error",
+      "degraded",
+      "ok",
+    ]);
+    expect(snapshot.crons["daily-digest"]?.healthy).toBe(false);
+  });
+
+  it("preserves legacy daily-digest failures without a schedule key", async () => {
+    const { sqlite, db } = openSqliteFixture();
+    const insert = sqlite.prepare(
+      `INSERT INTO cron_runs
+           (job, started_at, duration_ms, status, error, item_count, metadata, schedule_key)
+         VALUES (?, ?, 100, ?, ?, 1, ?, ?)`,
+    );
+    insert.run(
+      "daily-digest",
+      NOW - 10,
+      "error",
+      "scheduled slot abandoned before child job started",
+      JSON.stringify({
+        reason: "stale-slot-reconciled",
+        childDisposition: "not_started",
+      }),
+      null,
+    );
+    insert.run(
+      "daily-digest",
+      NOW - 30,
+      "ok",
+      null,
+      JSON.stringify({ edition: "daily" }),
+      "daily0805Utc",
+    );
+
+    const snapshot = await loadCronHealth(db, NOW);
+
+    expect(snapshot.crons["daily-digest"]?.runs[0]?.status).toBe("error");
+    expect(snapshot.crons["daily-digest"]?.runs.map((run) => run.status)).toEqual([
+      "error",
+      "ok",
+    ]);
+    expect(snapshot.crons["daily-digest"]?.healthy).toBe(false);
   });
 });
 

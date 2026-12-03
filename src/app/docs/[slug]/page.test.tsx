@@ -83,6 +83,8 @@ describe("DocPage", () => {
         expect(html).toContain('href="/methodology/"');
       }
 
+      if (doc.relatedRoute) expect(html).toContain(`data-doc-related-route="${doc.relatedRoute.href}"`);
+      expect(doc.heading ?? doc.title).not.toBe(doc.relatedRoute?.label);
       const articleMatch = /<article[^>]*>([\s\S]*?)<\/article>/.exec(html);
       expect(articleMatch, `${doc.slug} missing <article>`).not.toBeNull();
       const renderedH2s = Array.from(

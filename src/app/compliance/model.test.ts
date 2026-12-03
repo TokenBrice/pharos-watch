@@ -96,6 +96,7 @@ vi.mock("@shared/lib/compliance-regime-state", () => ({
 }));
 
 import {
+  buildComplianceLifecyclePartition,
   buildComplianceOverviewModel,
   buildComplianceStatusDistribution,
   buildComplianceSummary,
@@ -271,4 +272,13 @@ describe("Compliance model", () => {
     });
   });
 
+  it("partitions regime hubs by lifecycle without leaking inactive rows into active counts", () => {
+    const { mica, genius } = buildComplianceLifecyclePartition();
+    expect([ids(mica.active), ids(mica.preLaunch), ids(mica.inactive)]).toEqual([["euro-emt", "art-basket", "dollar-intent"], [], ["frozen-coin"]]);
+    expect([ids(genius.main), ids(genius.watch), genius.isGeniusEffective]).toEqual([[], ["future-coin", "dollar-intent", "dollar-review"], false]);
+    // Recorded disclosure findings stay tri-state: absent is unrecorded, never "not found".
+    expect(genius.watch.map((row) => [row.monthlyAttestationRecorded, row.redemptionPolicyRecorded])).toEqual([[undefined, undefined], [true, undefined], [undefined, undefined]]);
+    fixtures.isGeniusRegimeEffective.mockReturnValue(true);
+    expect(ids(buildComplianceLifecyclePartition().genius.main)).toEqual(["dollar-intent", "dollar-review"]);
+  });
 });

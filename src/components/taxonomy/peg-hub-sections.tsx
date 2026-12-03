@@ -1,11 +1,11 @@
 import Link from "next/link";
+import { Fragment } from "react";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 import { ContentTable, type ContentTableColumn, type ContentTableRow } from "@/components/table/content-table";
-import type { FormerPegCoinEntry, PegAtAGlanceRow, UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
+import type { buildPegAtAGlanceRows, FormerPegCoinEntry, UpcomingPegCoinEntry } from "@/lib/peg-hub-content";
 
 /**
- * Static, registry-only sections of a `/stablecoins/<peg>/` hub. Server
- * components: every row is in the prerendered HTML and none carries a live
- * figure, so crawlers and no-JS readers get the same facts as hydrated readers.
+ * Prerendered registry facts and dated observations for `/stablecoins/<peg>/` hubs.
  */
 
 const LINK_CLASS = "pharos-focus-ring rounded-sm font-medium text-foreground underline-offset-2 hover:underline";
@@ -24,15 +24,16 @@ export function PegAtAGlanceSection({
   rows,
   total,
   showMica,
-}: {
-  shortLabel: string;
-  rows: readonly PegAtAGlanceRow[];
-  total: number;
-  showMica: boolean;
-}) {
+  comparableCount,
+  supplyAsOfISO,
+  safetyPublishedAtSec,
+}: ReturnType<typeof buildPegAtAGlanceRows> & { shortLabel: string }) {
   if (rows.length === 0) return null;
   const columns: ContentTableColumn[] = [
     { id: "coin", header: "Stablecoin", rowHeader: true },
+    { id: "supply", header: "Dated supply rank" },
+    { id: "safety", header: "Safety Score" },
+    { id: "reserve", header: "Reserve evidence" },
     { id: "backing", header: "Backing" },
     { id: "governance", header: "Governance" },
     { id: "freeze", header: "Freeze capability" },
@@ -48,6 +49,16 @@ export function PegAtAGlanceSection({
           {row.name} ({row.symbol})
         </Link>
       ),
+      supply: row.supplyRank === null ? (
+        <span>
+          —
+          <span className="sr-only">
+            {row.supplyUnavailableReason === "partial-coverage" ? " Partial supply coverage" : " Comparable supply unavailable"}
+          </span>
+        </span>
+      ) : `#${row.supplyRank} of ${comparableCount}`,
+      safety: row.safetyScore,
+      reserve: row.reserveEvidence,
       backing: row.backing,
       governance: row.governance,
       freeze: row.freeze,
@@ -56,22 +67,61 @@ export function PegAtAGlanceSection({
       ...(showMica ? { mica: row.mica ?? "Not reviewed" } : {}),
     },
   }));
-  const bound = rows.length < total ? `the first ${rows.length} of ${total}` : `all ${total}`;
+  const safetyPublishedISO = safetyPublishedAtSec === null ? null : new Date(safetyPublishedAtSec * 1000).toISOString();
 
   return (
     <section aria-labelledby="peg-at-a-glance" className="space-y-3">
       <SectionHeading
         id="peg-at-a-glance"
         title={`${shortLabel} stablecoins at a glance`}
-        description={`Registry facts for ${bound} tracked ${shortLabel} stablecoins, in registry order. These are design facts, not live data; the live table above carries market and risk figures.`}
+        description={`Showing ${rows.length} of ${total} tracked ${shortLabel} stablecoins. Reserve evidence identifies a listed report, reserve review or configured live feed.`}
       />
+      <div id="peg-at-a-glance-editions" className="space-y-1 text-xs text-muted-foreground">
+        <p>
+          Supply edition as of <time dateTime={supplyAsOfISO}>{supplyAsOfISO.slice(0, 10)}</time> UTC.
+          {" "}{comparableCount} comparable observed (of {total} eligible). A dash marks unavailable or partial supply coverage.
+        </p>
+        <p>
+          {safetyPublishedISO
+            ? <>Safety Score edition published <time dateTime={safetyPublishedISO}>{safetyPublishedISO.slice(0, 10)}</time> UTC.</>
+            : "Safety Score edition unavailable for the displayed coins."}
+          {" "}A dash marks an unavailable or unrated score.
+        </p>
+        <p>A reserve evidence dash marks a profile with no listed report, review or feed.</p>
+      </div>
       <ContentTable
-        tableProps={{ "aria-labelledby": "peg-at-a-glance" }}
+        variant="lean"
+        tableProps={{ "aria-labelledby": "peg-at-a-glance", "aria-describedby": "peg-at-a-glance-editions" }}
         viewportProps={{ mobileScrollHint: "Swipe sideways for more columns" }}
         columns={columns}
         rows={tableRows}
       />
     </section>
+  );
+}
+
+/** Labelled footnote for tokenized funds on this peg: linked dossiers, outside the stablecoin cohort. */
+export function TrackedPegFundsNote({
+  shortLabel,
+  funds,
+}: {
+  shortLabel: string;
+  funds: readonly { id: string; symbol: string; name: string }[];
+}) {
+  if (funds.length === 0) return null;
+  return (
+    <p className="text-xs leading-relaxed text-muted-foreground">
+      Tracked tokenized funds on the {shortLabel} peg, excluded from this stablecoin cohort and its counts:{" "}
+      {funds.map((fund, index) => (
+        <Fragment key={fund.id}>
+          {index > 0 ? ", " : null}
+          <Link href={buildStablecoinUrl(fund.id)} title={fund.name} className={LINK_CLASS}>
+            {fund.symbol}
+          </Link>
+        </Fragment>
+      ))}
+      .
+    </p>
   );
 }
 
@@ -135,6 +185,64 @@ export function UpcomingPegCoinsSection({
             ))}
           </ul>
         </div>
+      ) : null}
+    </section>
+  );
+}
+
+const COMPARISON_PREVIEW_COUNT = 12;
+const COMPARISON_CHIP_CLASS =
+  "pharos-focus-ring inline-flex min-h-9 items-center rounded-full border border-border/60 bg-background px-3 py-1 text-xs font-medium transition-colors hover:bg-accent";
+
+function ComparisonChips({ pages }: { pages: readonly { href: string; shortTitle: string }[] }) {
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {pages.map((page) => (
+        <li key={page.href}>
+          <Link href={page.href} prefetch={false} className={COMPARISON_CHIP_CLASS}>
+            {page.shortTitle}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** Static head-to-head briefs whose two coins both belong to this peg cohort. */
+export function PegComparisonsSection({
+  shortLabel,
+  pages,
+}: {
+  shortLabel: string;
+  pages: readonly { href: string; shortTitle: string }[];
+}) {
+  if (pages.length === 0) return null;
+  return (
+    <section aria-labelledby="peg-comparisons" className="space-y-3">
+      <SectionHeading
+        id="peg-comparisons"
+        title="Head-to-head comparisons"
+        description={
+          <>
+            Static briefs comparing two tracked {shortLabel} stablecoins on reserves, control and exit. Browse every
+            pair on{" "}
+            <Link href="/compare/" className={LINK_CLASS}>
+              Compare
+            </Link>
+            .
+          </>
+        }
+      />
+      <ComparisonChips pages={pages.slice(0, COMPARISON_PREVIEW_COUNT)} />
+      {pages.length > COMPARISON_PREVIEW_COUNT ? (
+        <details className="rounded-lg border border-border/60 bg-muted/20">
+          <summary className="pharos-focus-ring cursor-pointer px-4 py-3 text-sm font-medium">
+            Show the remaining {pages.length - COMPARISON_PREVIEW_COUNT} {shortLabel} comparisons
+          </summary>
+          <div className="px-4 pb-4">
+            <ComparisonChips pages={pages.slice(COMPARISON_PREVIEW_COUNT)} />
+          </div>
+        </details>
       ) : null}
     </section>
   );

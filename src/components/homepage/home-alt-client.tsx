@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useContext, useEffect, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
+import { HomeOverviewPreviewContext, HomeOverviewStaticTable } from "@/components/homepage/home-overview-static-table";
 import { HomeSectionErrorBoundary } from "@/components/homepage/home-section-error-boundary";
 import { ShortcutsSection } from "@/components/homepage/shortcuts-section";
 import { LazySection } from "@/components/lazy-section";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StablecoinOverviewSkeleton } from "@/components/stablecoin-directory/stablecoin-overview-skeleton";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { HOMEPAGE_TOP_CORE_STABLECOINS } from "@/lib/stablecoin-static-data";
+import type { HomepageOverviewPreview } from "@/lib/homepage-static-snapshot";
 
 function MiniCardGridFallback() {
   return (
@@ -82,9 +84,11 @@ function HomepageStaticProfileDirectory(): React.JSX.Element {
   );
 }
 
-/* Mirrors the loaded section's order: header, crawlable core links, unified
- * StablecoinOverviewSkeleton, and peg browse strip beneath. */
+/* Mirrors the loaded section's order: header, crawlable core links, the dated
+ * build-time table (or the unified StablecoinOverviewSkeleton without one), and
+ * peg browse strip beneath. */
 function RankingsSectionFallback() {
+  const overviewPreview = useContext(HomeOverviewPreviewContext);
   return (
     <div className="space-y-4">
       <div className="space-y-1.5">
@@ -99,7 +103,7 @@ function RankingsSectionFallback() {
         </p>
       </div>
       <HomepageStaticProfileDirectory />
-      <StablecoinOverviewSkeleton showToolbar />
+      {overviewPreview ? <HomeOverviewStaticTable preview={overviewPreview} /> : <StablecoinOverviewSkeleton showToolbar />}
       <div className="flex flex-wrap gap-2">
         {Array.from({ length: 6 }).map((_, i) => (
           <Skeleton key={i} className="h-8 w-24 rounded-full" />
@@ -283,9 +287,12 @@ function BelowFold({
 
 export function HomeAltClient({
   blogBanner,
+  overviewPreview = null,
   children,
 }: {
   blogBanner?: ReactNode;
+  /** Build-time dated Overview rows; null keeps the neutral table skeleton. */
+  overviewPreview?: HomepageOverviewPreview | null;
   children?: ReactNode;
 }) {
   const hashTargetSection = useHashTargetForceMount();
@@ -311,14 +318,16 @@ export function HomeAltClient({
         aria-labelledby="home-alt-rankings-title"
         className="mt-5 space-y-4 sm:mt-6"
       >
-        <BelowFold
-          forced={hashTargetSection === "rankings"}
-          reserveClassName="min-h-[1230px] lg:min-h-[1015px]"
-          rootMargin="300px"
-          placeholder={<RankingsSectionFallback />}
-        >
-          <HomeAltRankingsSection titleId="home-alt-rankings-title" />
-        </BelowFold>
+        <HomeOverviewPreviewContext.Provider value={overviewPreview}>
+          <BelowFold
+            forced={hashTargetSection === "rankings"}
+            reserveClassName="min-h-[1230px] lg:min-h-[1015px]"
+            rootMargin="300px"
+            placeholder={<RankingsSectionFallback />}
+          >
+            <HomeAltRankingsSection titleId="home-alt-rankings-title" />
+          </BelowFold>
+        </HomeOverviewPreviewContext.Provider>
       </section>
 
       {/* Band 6: Full-width Cross-Device Daily Digest Editorial Strip. */}

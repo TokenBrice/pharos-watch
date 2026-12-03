@@ -20,11 +20,14 @@ const FOOTER_NAV: ReadonlyArray<{ href: string; label: string }> = [
   { href: "/chains/", label: "Chains" },
   { href: "/learn/mechanisms/", label: "Mechanisms" },
   { href: "/learn/case-studies/", label: "Case Studies" },
+  { href: "/learn/scenarios/", label: "Failure Scenarios" },
+  { href: "/compare/", label: "Compare" },
+  { href: "/upcoming/", label: "Upcoming" },
+  { href: "/compliance/", label: "Compliance" },
   { href: "/methodology/", label: "Methodology" },
   { href: "/docs/", label: "Docs" },
   { href: "/coverage/", label: "Coverage" },
   { href: "/api/", label: "API" },
-  { href: "/status/", label: "Status" },
   { href: "/digest/", label: "Daily Digest" },
 ];
 
@@ -33,6 +36,7 @@ const FOOTER_META: ReadonlyArray<{ href: string; label: string; external?: boole
   { href: "/funding/", label: "Funding" },
   { href: "/blog/", label: "Blog" },
   { href: "/changelog/", label: "Changelog" },
+  { href: "/status/", label: "Status" },
   { href: "https://pharosville.pharos.watch/", label: "PharosVille", external: true },
   { href: "https://github.com/TokenBrice/pharos-watch", label: "MIT", external: true },
   { href: "/privacy/", label: "Privacy Policy" },

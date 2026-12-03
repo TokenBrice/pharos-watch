@@ -58,6 +58,16 @@ function dbWithCoreSlot(
   };
 }
 
+function seedFinishedSlot(sqlite: ReturnType<typeof createLatestSchemaSqlite>["sqlite"], slot: string, startedAt: number) {
+  sqlite.prepare(`INSERT INTO cron_slot_executions
+    (slot_key,slot_started_at,state,result_status,execution_owner,started_at,updated_at,worker_version)
+    VALUES (?, ?, 'finished', 'ok', 'owner', ?, ?, 'worker-v2')`).run(slot, startedAt, startedAt, startedAt);
+}
+
+function dbWithFinishedCoreSlot() {
+  return dbWithCoreSlot({ state: "finished", result_status: "ok", worker_version: "worker-v2" });
+}
+
 function options(
   db: D1Database,
   scheduledTimeMs: number,
@@ -107,11 +117,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:14:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 2_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn(async (signal: AbortSignal, _window: V9ExecutionWindow) => ({
       status: signal.aborted
         ? ("error" as const)
@@ -243,12 +249,8 @@ describe("runV9AfterCoreWithinWindow", () => {
       vi.setSystemTime(scheduledTimeMs + 1_000);
       const { db, sqlite } = createLatestSchemaSqlite();
       try {
-        sqlite.prepare(`INSERT INTO cron_slot_executions
-          (slot_key,slot_started_at,state,result_status,execution_owner,started_at,updated_at,worker_version)
-          VALUES (?, ?, 'finished', 'ok', 'owner', ?, ?, 'worker-v2')`).run("quarterHourly", core, core, core);
-        sqlite.prepare(`INSERT INTO cron_slot_executions
-          (slot_key,slot_started_at,state,result_status,execution_owner,started_at,updated_at,worker_version)
-          VALUES (?, ?, 'finished', 'ok', 'owner', ?, ?, 'worker-v2')`).run("v9PublicationOffset", pubSlot, pubSlot, pubSlot);
+        seedFinishedSlot(sqlite, "quarterHourly", core);
+        seedFinishedSlot(sqlite, "v9PublicationOffset", pubSlot);
         sqlite.prepare(`INSERT INTO v9_eval_runs
           (run_id,schedule_key,slot_started_at,clock_sec,source_generation,base_input_generation_id,
            registry_fingerprint,evaluation_build_digest,plan_digest,policy_digest,chunk_count,
@@ -278,12 +280,8 @@ describe("runV9AfterCoreWithinWindow", () => {
       vi.setSystemTime(scheduledTimeMs + 1_000);
       const { db, sqlite } = createLatestSchemaSqlite();
       try {
-        sqlite.prepare(`INSERT INTO cron_slot_executions
-          (slot_key,slot_started_at,state,result_status,execution_owner,started_at,updated_at,worker_version)
-          VALUES (?, ?, 'finished', 'ok', 'owner', ?, ?, 'worker-v2')`).run("quarterHourly", core, core, core);
-        sqlite.prepare(`INSERT INTO cron_slot_executions
-          (slot_key,slot_started_at,state,result_status,execution_owner,started_at,updated_at,worker_version)
-          VALUES (?, ?, 'finished', 'ok', 'owner', ?, ?, 'worker-v2')`).run("v9PublicationOffset", resumeSlot, resumeSlot, resumeSlot);
+        seedFinishedSlot(sqlite, "quarterHourly", core);
+        seedFinishedSlot(sqlite, "v9PublicationOffset", resumeSlot);
         sqlite.prepare(`INSERT INTO v9_eval_runs
           (run_id,schedule_key,slot_started_at,clock_sec,source_generation,base_input_generation_id,
            registry_fingerprint,evaluation_build_digest,plan_digest,policy_digest,chunk_count,
@@ -523,7 +521,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:22:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({ state: "finished", result_status: "ok", worker_version: "worker-v2" });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn(async (_signal: AbortSignal, _window: V9ExecutionWindow) => ({ status: "ok" as const }));
     await runV9AfterCoreWithinWindow(options(fixture.db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.publication), run);
     expect(V9_EXECUTION_WINDOW_POLICY.publication).toEqual({ deadlineOffsetMs: 180_000, minimumRemainingMs: 25_000 });
@@ -545,7 +543,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:22:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 160_000);
-    const fixture = dbWithCoreSlot({ state: "finished", result_status: "ok", worker_version: "worker-v2" });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn();
     const result = await runV9AfterCoreWithinWindow(
       options(fixture.db, scheduledTimeMs, V9_EXECUTION_WINDOW_POLICY.publication), run,
@@ -562,11 +560,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:22:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn(async (signal: AbortSignal) => {
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(resolve, 70_000);
@@ -600,11 +594,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:14:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn(async (signal: AbortSignal) => {
       await new Promise<void>((resolve, reject) => {
         const timer = setTimeout(resolve, 70_000);
@@ -847,11 +837,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:14:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     fixture.first
       .mockReset()
       .mockResolvedValueOnce({
@@ -897,11 +883,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse(`2026-10-16T12:${minute}:00Z`);
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     leaseMocks.runCronWithLease.mockResolvedValueOnce({
       status: "skipped_locked",
     });
@@ -935,11 +917,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:14:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     leaseMocks.runCronWithLease.mockResolvedValueOnce({
       status: "ok",
     });
@@ -958,11 +936,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:14:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 25_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn();
 
     const result = await runV9AfterCoreWithinWindow(
@@ -982,11 +956,7 @@ describe("runV9AfterCoreWithinWindow", () => {
     const scheduledTimeMs = Date.parse("2026-07-26T12:14:00Z");
     vi.useFakeTimers();
     vi.setSystemTime(scheduledTimeMs + 1_000);
-    const fixture = dbWithCoreSlot({
-      state: "finished",
-      result_status: "ok",
-      worker_version: "worker-v2",
-    });
+    const fixture = dbWithFinishedCoreSlot();
     const run = vi.fn();
 
     const result = await runV9AfterCoreWithinWindow(

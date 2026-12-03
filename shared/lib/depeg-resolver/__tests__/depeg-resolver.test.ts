@@ -22,6 +22,10 @@ import {
   type DdrWindDownFingerprintContext,
 } from "../index";
 
+function belowPegStratum(depths: string[], structural: string, currency: string) {
+  return { direction: "below", depths, structural, currency };
+}
+
 const baseSupply = (over: Partial<DdrSupplyContext> = {}): DdrSupplyContext => ({
   covered: true,
   change7dPct: 0,
@@ -1252,35 +1256,25 @@ describe("computeDuration", () => {
 
   it("emits candidate strata in most-dependable-first order", () => {
     expect(candidateStrata({ ...key, depth: "severe" })).toEqual([
-      { direction: "below", depths: ["severe"], structural: "robust", currency: "USD" },
-      { direction: "below", depths: ["severe"], structural: "robust", currency: "__any__" },
-      { direction: "below", depths: ["severe", "catastrophic"], structural: "robust", currency: "__any__" },
-      { direction: "below", depths: ["moderate", "severe", "catastrophic"], structural: "robust", currency: "__any__" },
-      { direction: "below", depths: ["severe"], structural: "__any__", currency: "__any__" },
-      { direction: "below", depths: ["severe", "catastrophic"], structural: "__any__", currency: "__any__" },
-      {
-        direction: "below",
-        depths: ["moderate", "severe", "catastrophic"],
-        structural: "__any__",
-        currency: "__any__",
-      },
+      belowPegStratum(["severe"], "robust", "USD"),
+      belowPegStratum(["severe"], "robust", "__any__"),
+      belowPegStratum(["severe", "catastrophic"], "robust", "__any__"),
+      belowPegStratum(["moderate", "severe", "catastrophic"], "robust", "__any__"),
+      belowPegStratum(["severe"], "__any__", "__any__"),
+      belowPegStratum(["severe", "catastrophic"], "__any__", "__any__"),
+      belowPegStratum(["moderate", "severe", "catastrophic"], "__any__", "__any__"),
     ]);
   });
 
   it("keeps non-USD history before pooling currencies", () => {
     expect(candidateStrata({ ...key, depth: "severe", currency: "non-USD" })).toEqual([
-      { direction: "below", depths: ["severe"], structural: "robust", currency: "non-USD" },
-      { direction: "below", depths: ["severe"], structural: "__any__", currency: "non-USD" },
-      { direction: "below", depths: ["severe", "catastrophic"], structural: "__any__", currency: "non-USD" },
-      { direction: "below", depths: ["moderate", "severe", "catastrophic"], structural: "__any__", currency: "non-USD" },
-      { direction: "below", depths: ["severe"], structural: "__any__", currency: "__any__" },
-      { direction: "below", depths: ["severe", "catastrophic"], structural: "__any__", currency: "__any__" },
-      {
-        direction: "below",
-        depths: ["moderate", "severe", "catastrophic"],
-        structural: "__any__",
-        currency: "__any__",
-      },
+      belowPegStratum(["severe"], "robust", "non-USD"),
+      belowPegStratum(["severe"], "__any__", "non-USD"),
+      belowPegStratum(["severe", "catastrophic"], "__any__", "non-USD"),
+      belowPegStratum(["moderate", "severe", "catastrophic"], "__any__", "non-USD"),
+      belowPegStratum(["severe"], "__any__", "__any__"),
+      belowPegStratum(["severe", "catastrophic"], "__any__", "__any__"),
+      belowPegStratum(["moderate", "severe", "catastrophic"], "__any__", "__any__"),
     ]);
   });
 

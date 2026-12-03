@@ -6,8 +6,11 @@ import { TRACKED_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins
 import { CLIENT_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { FROZEN_SNAPSHOTS_BY_ID } from "@shared/lib/stablecoins/frozen-snapshots";
 import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
+import { CiteThisPage } from "@/components/cite-this-page";
 import { JsonLdScript } from "@/components/json-ld-script";
+import sitemapDates from "@/generated/sitemap-dates.json";
 import { getStaticComparisonPagesForCoin } from "@/lib/compare-pages";
+import { PUBLIC_DATASET_CURRENT_DATE, PUBLIC_DATASET_CURRENT_EXPORTS } from "@/lib/datasets/public-dataset-current";
 import { DEPEG_EVENT_ENTRIES, buildExploreDepegEventLinks } from "@/lib/depeg-event-page-data";
 import { buildStablecoinDetailHistorySnapshot } from "@/lib/stablecoin-detail-history-snapshot";
 import { DepegHistoryPreview } from "@/components/stablecoin-detail/depeg-history-preview";
@@ -26,7 +29,12 @@ import {
   buildStablecoinDatasetJsonLd,
 } from "@/lib/stablecoin-detail-json-ld";
 import { buildStablecoinStaticMeta } from "@/lib/stablecoin-static-meta";
-import { buildStablecoinFaqItems, StablecoinDetailSeoContent } from "@/components/stablecoin-detail/static-seo-content";
+import {
+  buildStablecoinFaqItems,
+  renderStablecoinFaqAnswer,
+  StablecoinDetailSeoContent,
+  StablecoinFirstFoldAnswer,
+} from "@/components/stablecoin-detail/static-seo-content";
 import { FaqSection } from "@/components/faq-section";
 import { buildStablecoinDetailClientCoin } from "@/lib/stablecoin-detail-client-coin";
 import { buildMechanismBackingView } from "@/lib/mechanism-backing";
@@ -37,6 +45,7 @@ import { projectOracleRiskClientSummary } from "@/lib/stablecoin-detail-oracle-c
 import type { BackingMetricsInput } from "@/components/stablecoin-detail/backing-metrics-card";
 import { deriveLiquidationEngine } from "@/components/stablecoin-detail/mechanism-diagrams/mechanism-template";
 import { readDetailSnapshot } from "@/lib/stablecoin-detail-snapshot-reader";
+import { getSnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { projectFrozenSnapshotLiveSummary } from "@/lib/frozen-snapshot-live-summary";
 import { getStablecoinDetailDataBootstrapScript } from "@/lib/data-bootstrap-script";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
@@ -49,6 +58,10 @@ import {
 import type { StablecoinAiSummariesById } from "@shared/types/editorial";
 import type { FailureScenariosById } from "@shared/types/failure-scenarios";
 import { selectFailureScenario } from "@shared/lib/failure-scenarios";
+import { formatPharosUrn } from "@shared/lib/citation/urn";
+import { formatCoinDisplayLabel } from "@shared/lib/metadata-copy";
+import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
+import { buildStablecoinUrl } from "@shared/lib/urls";
 
 const typedSummaries = aiSummaries as StablecoinAiSummariesById;
 const typedFailureScenarios = failureScenarios as FailureScenariosById;
@@ -157,11 +170,34 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
   }
 
   const summary = typedSummaries[id] ?? null;
+  const heading = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
+  const canonicalPath = buildStablecoinUrl(id);
+  const frozenSnapshot = coin.status === "frozen" ? FROZEN_SNAPSHOTS_BY_ID.get(id) : undefined;
+  const frozenDate = coin.status === "frozen" ? frozenSnapshot?.capturedAt.slice(0, 10) ?? coin.frozenAt : undefined;
+  const listingReviewDate = !isActiveStablecoinMeta(coin) ? coin.listingStatusReview?.changedAt : undefined;
+  const hasDatedGrade = isActiveStablecoinMeta(coin) && Boolean(getSnapshotSafetyAssessment(id));
+  const citation = (
+    <CiteThisPage
+      title={formatCoinDisplayLabel(coin)}
+      path={canonicalPath}
+      date={hasDatedGrade
+        ? PUBLIC_DATASET_CURRENT_DATE
+        : frozenDate ?? listingReviewDate ?? summary?.updatedAt ?? (sitemapDates as Record<string, string>)[canonicalPath]}
+      dateLabel={hasDatedGrade ? "Safety Score edition" : frozenSnapshot ? "Archive snapshot" : frozenDate ? "Frozen" : "Updated"}
+      methodologyVersion={hasDatedGrade
+        ? PUBLIC_DATASET_CURRENT_EXPORTS["scores-latest"]._meta.methodologyLabel?.match(/safety-score (v[\d.]+)/)?.[1]
+        : undefined}
+      urn={formatPharosUrn("coin", id, frozenDate)}
+    />
+  );
 
   if (coin.status === "pre-launch") {
     return (
       <>
+        {/* The pre-launch dossier has no first-fold slot; a shared ticker is disambiguated before it. */}
+        <StablecoinFirstFoldAnswer coin={coin} />
         <PreLaunchDetail coin={coin} logoSrc={getLogoSrc(logosById, coin.id)} summary={summary} />
+        {citation}
         <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
         <JsonLdScript json={safeJsonLd(buildPreLaunchStablecoinJsonLd(coin, { logoPath: getLogoSrc(logosById, coin.id) }))} />
       </>
@@ -172,9 +208,12 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
 
   if (coin.status === "quarantined" || coin.status === "delisted") {
     const faqItems = buildStablecoinFaqItems(coin);
-    const activePeers = coin.status === "quarantined"
-      ? getRelatedStablecoins(coin, { candidates: CLIENT_ACTIVE_STABLECOINS })
-      : [];
+    // A delisted record offers only same-peg active peers, so the off-ramp never swaps currency.
+    const activePeers = getRelatedStablecoins(coin, {
+      candidates: coin.status === "quarantined"
+        ? CLIENT_ACTIVE_STABLECOINS
+        : CLIENT_ACTIVE_STABLECOINS.filter((candidate) => candidate.flags.pegCurrency === coin.flags.pegCurrency),
+    });
     return (
       <>
         <div className="space-y-6">
@@ -184,7 +223,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
             activePeers={activePeers}
             logos={logosById}
           />
-          <FaqSection items={faqItems} title={`${coin.symbol} quick answers`} includeJsonLd />
+          <FaqSection items={faqItems} title={`${coin.symbol} quick answers`} includeJsonLd renderAnswer={renderStablecoinFaqAnswer} />
           <StablecoinResearchContext
             symbol={coin.symbol}
             staticComparisonLinks={staticComparisonPages.map((page) => ({
@@ -192,6 +231,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
               shortTitle: page.shortTitle,
             }))}
           />
+          {citation}
         </div>
         <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
         <JsonLdScript
@@ -228,7 +268,6 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
     : null;
   // Frozen coins never refresh provider detail, so their archived list row backs the hero
   // whenever the live detail row is unavailable.
-  const frozenSnapshot = coin.status === "frozen" ? FROZEN_SNAPSHOTS_BY_ID.get(id) : undefined;
   const archivedLiveSummary = frozenSnapshot ? projectFrozenSnapshotLiveSummary(frozenSnapshot) : null;
   const initialRedeemability = coin.status === "frozen" ? null : buildInitialRedeemability(id);
   // Only an approved, hash-bound, unexpired, unfalsified record publishes; a
@@ -239,8 +278,6 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
     now: new Date(),
   });
   const structuredDataDateModified = summary?.updatedAt ?? coin.frozenAt;
-  // The visible identity title is the page's only h1.
-  const heading = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
   // C1: the retained ledger is read once per build; only the bounded rendered
   // projection crosses into the client tree, never the ledger itself.
   const depegHistorySnapshot = buildStablecoinDetailHistorySnapshot({
@@ -274,6 +311,7 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
         transferReview={buildTransferReviewView(id)}
         failureScenario={failureScenario}
         depegHistoryPreview={depegHistoryPreview}
+        firstFoldContent={<StablecoinFirstFoldAnswer coin={coin} />}
         exploreNextContent={
           <ExploreNextSection
             coin={coin}
@@ -307,7 +345,14 @@ export default async function StablecoinDetailPage({ params }: { params: Promise
           below repeats the answer-first questions, so neither repeats here. */}
       <div className="mt-6">
         <StablecoinDetailSeoContent coin={coin} summary={null} includeHeading={false} afterDossier />
-        <FaqSection items={buildStablecoinFaqItems(coin)} title={`${coin.symbol} quick answers`} includeJsonLd collapsed />
+        <FaqSection
+          items={buildStablecoinFaqItems(coin)}
+          title={`${coin.symbol} quick answers`}
+          includeJsonLd
+          collapsed
+          renderAnswer={renderStablecoinFaqAnswer}
+        />
+        {citation}
       </div>
       <BreadcrumbJsonLd items={buildStablecoinBreadcrumbItems(coin)} />
       <JsonLdScript

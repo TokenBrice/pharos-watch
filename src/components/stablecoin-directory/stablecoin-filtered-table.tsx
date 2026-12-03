@@ -24,6 +24,11 @@ const COHORT_RISK_SORT = { key: "grade", direction: "desc" } as const;
 
 interface StablecoinFilteredTableProps {
   activeFilters: readonly FilterTag[];
+  /**
+   * Listing-class universe for rows and both share denominators. Peg hubs pass
+   * the stablecoin-only set so tokenized funds never join a currency cohort.
+   */
+  eligibleIds?: ReadonlySet<string>;
   renderNotice?: (context: { pegRateSources: Record<string, PegRateSource> }) => React.ReactNode;
 }
 
@@ -33,7 +38,11 @@ function formatSharePct(pct: number): string {
   return `${pct.toFixed(1)}%`;
 }
 
-export function StablecoinFilteredTable({ activeFilters, renderNotice }: StablecoinFilteredTableProps) {
+export function StablecoinFilteredTable({
+  activeFilters,
+  eligibleIds = CLIENT_ACTIVE_IDS,
+  renderNotice,
+}: StablecoinFilteredTableProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const { data, isLoading, dataUpdatedAt, error, refetch, meta } = useStablecoins();
   const logos = logosById;
@@ -63,27 +72,29 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
     const assets = data?.peggedAssets;
     if (!assets) return null;
 
-    const cohortIds = buildTrackedIdSet(activeFilters, tableInputs.reportCards);
+    const cohortIds = buildTrackedIdSet(activeFilters, tableInputs.reportCards, eligibleIds);
     const cohortRows = filterStablecoins(assets, cohortIds, "");
 
+    // Completeness is judged against the eligible registry IDs, not the rows the
+    // response happened to carry: an omitted row leaves a subtotal incomplete.
     let globalCapUsd = 0;
-    let globalObserved = 0;
-    let globalTotal = 0;
+    const globalObservedIds = new Set<string>();
     for (const asset of assets) {
-      if (!CLIENT_ACTIVE_IDS.has(asset.id)) continue;
-      globalTotal += 1;
+      if (!eligibleIds.has(asset.id)) continue;
       const cap = getCirculatingRawOrNull(asset);
-      if (cap != null) {
-        globalObserved += 1;
+      if (cap != null && !globalObservedIds.has(asset.id)) {
+        globalObservedIds.add(asset.id);
         globalCapUsd += cap;
       }
     }
 
     const observedMcaps: Array<{ symbol: string; cap: number }> = [];
+    const cohortObservedIds = new Set<string>();
     let cohortCapUsd = 0;
     for (const coin of cohortRows) {
       const cap = getCirculatingRawOrNull(coin);
-      if (cap != null) {
+      if (cap != null && !cohortObservedIds.has(coin.id)) {
+        cohortObservedIds.add(coin.id);
         cohortCapUsd += cap;
         observedMcaps.push({ symbol: coin.symbol, cap });
       }
@@ -91,11 +102,13 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
     observedMcaps.sort((left, right) => right.cap - left.cap);
 
     const cohortObservedCount = observedMcaps.length;
-    const cohortComplete = cohortObservedCount > 0 && cohortObservedCount === cohortRows.length;
-    const globalComplete = globalObserved > 0 && globalObserved === globalTotal;
+    const isComplete = (expected: ReadonlySet<string>, observed: ReadonlySet<string>) =>
+      observed.size > 0 && [...expected].every((id) => observed.has(id));
+    const cohortComplete = isComplete(cohortIds, cohortObservedIds);
+    const globalComplete = isComplete(eligibleIds, globalObservedIds);
 
     const globalSharePct =
-      cohortObservedCount > 0 && globalObserved > 0 && globalCapUsd > 0
+      cohortObservedCount > 0 && globalObservedIds.size > 0 && globalCapUsd > 0
         ? (cohortCapUsd / globalCapUsd) * 100
         : null;
 
@@ -125,7 +138,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
     }
 
     return {
-      cohortCount: cohortRows.length,
+      cohortCount: cohortIds.size,
       cohortCapUsd: cohortObservedCount > 0 ? cohortCapUsd : null,
       cohortObservedCount,
       cohortComplete,
@@ -137,7 +150,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
       top3Symbols,
       top3Count: topSlice.length,
     };
-  }, [activeFilters, data?.peggedAssets, tableInputs.reportCards]);
+  }, [activeFilters, data?.peggedAssets, eligibleIds, tableInputs.reportCards]);
 
   const showSkeleton = isLoading && !cohortSummary;
   const gradesLoading = reportCardsQuery.isLoading && !reportCardsData;
@@ -175,7 +188,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
             </dd>
             <dd className="pharos-meta">
               {showSkeleton
-                ? "Loading cohort supply"
+                ? <span data-nosnippet>Loading cohort supply</span>
                 : cohortSummary
                   ? cohortSummary.cohortComplete
                     ? `${cohortSummary.cohortCount} active ${cohortSummary.cohortCount === 1 ? "coin" : "coins"}`
@@ -199,7 +212,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
             </dd>
             <dd className="pharos-meta">
               {showSkeleton
-                ? "Comparing active total"
+                ? <span data-nosnippet>Comparing active total</span>
                 : cohortSummary?.globalSharePct != null
                   ? cohortSummary.cohortComplete && cohortSummary.globalComplete
                     ? "of active market cap"
@@ -226,7 +239,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
             </dd>
             <dd className="pharos-meta">
               {showSkeleton || gradesLoading
-                ? "Loading safety scores"
+                ? <span data-nosnippet>Loading safety scores</span>
                 : cohortSummary && reportCardsData
                   ? `${cohortSummary.ratedCount} of ${cohortSummary.cohortCount} rated`
                   : "Grades unavailable"}
@@ -246,7 +259,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
             </dd>
             <dd className="pharos-meta truncate" title={cohortSummary?.top3Symbols || undefined}>
               {showSkeleton
-                ? "Checking largest coins"
+                ? <span data-nosnippet>Checking largest coins</span>
                 : cohortSummary?.top3Pct != null
                   ? cohortSummary.top3Symbols
                   : "Concentration unavailable"}
@@ -279,6 +292,7 @@ export function StablecoinFilteredTable({ activeFilters, renderNotice }: Stablec
         data={data?.peggedAssets}
         isLoading={isLoading}
         activeFilters={activeFilters}
+        eligibleIds={eligibleIds}
         searchQuery={searchQuery}
         onClearSearch={() => setSearchQuery("")}
         unavailable={Boolean(error && !data?.peggedAssets)}

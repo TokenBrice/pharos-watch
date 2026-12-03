@@ -1,13 +1,16 @@
 import {
   BACKING_LABELS_SHORT,
   GOVERNANCE_LABELS,
+  GOVERNANCE_PROSE_LABELS,
   LIABILITY_RECONCILIATION_LABELS,
+  PEG_LABELS,
   PROOF_ASSURANCE_METHOD_LABELS,
   PROOF_ASSURANCE_SCOPE_LABELS,
   REDEMPTION_HOLDER_ELIGIBILITY_LABELS,
   getProfilePegLabel,
   getProofOfReservesStyle,
 } from "@shared/lib/classification";
+import { BACKING_DESCRIPTORS } from "@shared/lib/classification/descriptors";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { FROZEN_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop-configs/shared";
@@ -20,19 +23,16 @@ import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "@/lib/presentation-pilots.mjs";
 import { STATIC_COMPARE_PAIRS, buildComparePrefillUrl, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
-import { trimTextAtWordBoundary } from "@/lib/page-metadata";
+import { composeDescription, lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
+import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
 import { getSnapshotSafetyAssessment, type SnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
+import { projectCustodyClientSummary } from "@/lib/stablecoin-detail-custody-client";
+import { stripTermMarkup } from "@/lib/term-markup";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 
 export { STATIC_COMPARE_PAIRS };
-
-const BACKING_COPY = {
-  "rwa-backed": "real-world-asset-backed",
-  "crypto-backed": "crypto-backed",
-  algorithmic: "algorithmic",
-} as const;
 
 interface StaticComparisonPage {
   slug: string;
@@ -60,6 +60,126 @@ interface ComparisonEditorial {
 }
 
 const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
+  "usdc-circle-vs-usds-sky": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "Circle's USDC and Sky's USDS both target one US dollar. Circle issues USDC against cash and cash-equivalent reserves. USDS shares Sky's collateral system with DAI and uses onchain swaps to support its peg.",
+    answer: "Eligible USDC holders can redeem with Circle under the applicable issuer terms. USDS holders can use Sky's Peg Stability Module to swap into USDC, subject to liquidity. Holding USDS therefore adds exposure to Sky's collateral and swap contracts, even when the exit asset is USDC.",
+    sections: [
+      {
+        question: "Where does the USDS-to-USDC swap get its liquidity?",
+        answer: "Sky routes the swap through its LitePSM and DAI converter. The swap draws on the module's USDC balance, which USDS and DAI share. Redeeming the USDC received in the swap for bank dollars is a separate step under Circle's terms.",
+        sources: [
+          { label: "Sky: protocol token routes", href: "https://developers.skyeco.com/quick-start/protocol-token-routes/" },
+          { label: "Sky: LitePSM", href: "https://developers.skyeco.com/guides/psm/litepsm/" },
+          { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
+        ],
+      },
+    ],
+  },
+  "usdt-tether-vs-ausd-agora": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "Tether's USDT and Agora Dollar (AUSD) target one US dollar through separate issuer reserves. Tether reports a broader reserve mix, while Agora Bermuda issues AUSD through a segregated account.",
+    answer: "Tether reports Treasuries alongside holdings such as precious metals, Bitcoin and secured loans. Agora's disclosed reserve structure includes its interest in the Agora Reserve Fund LP, plus directly held cash and stablecoins. The reserve mix and legal structure differ even though both tokens quote in dollars.",
+    sections: [
+      {
+        question: "What do the reserve disclosures cover?",
+        answer: "Tether publishes quarterly reserve reports for its issuer. Agora publishes monthly AUSD reserve reports. Agora Bermuda's terms describe which assets are held through its segregated account and how eligible customers can redeem, including circumstances where settlement may be in kind.",
+        sources: [
+          { label: "Tether: reserve disclosures", href: "https://tether.to/en/transparency" },
+          { label: "Agora: AUSD reserve reports", href: "https://docs.agora.finance/developer/transparency" },
+          { label: "Agora Bermuda: terms of use", href: "https://static.agora.finance/termsofuse.pdf" },
+        ],
+      },
+    ],
+  },
+  "usdt-tether-vs-usdg-paxos": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "USDT and Global Dollar (USDG) target one US dollar. Tether publishes its own reserve disclosures, while USDG has Paxos issuance arrangements in Singapore and the EU.",
+    answer: "USDT's direct exit runs through Tether and its published redemption minimum. For USDG, the applicable Paxos entity and terms govern direct redemption. That distinction matters for a holder moving from tokens to a bank account.",
+    sections: [
+      {
+        question: "Which terms govern direct redemption?",
+        answer: "Tether publishes a US$100,000 minimum redemption amount. Paxos documents USDG redemption for verified customers subject to the applicable terms, and its EU whitepaper sets out the separate terms for EU issuance. An exchange trade is a separate exit route from direct redemption.",
+        sources: [
+          { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
+          { label: "Paxos: dollar stablecoin terms", href: "https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions" },
+          { label: "Paxos: USDG EU whitepaper", href: "https://www.paxos.com/terms-and-conditions/usdg-eu-whitepaper" },
+        ],
+      },
+    ],
+  },
+  "rlusd-ripple-vs-usdc-circle": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "Ripple USD (RLUSD) and Circle's USDC both target one US dollar. Their reserves sit under different arrangements, and each issuer sets its own direct redemption terms.",
+    answer: "Ripple describes RLUSD backing as dollar deposits, cash equivalents and short-term U.S. Treasuries held in segregated accounts. Circle holds USDC backing in the BlackRock-managed Circle Reserve Fund and in segregated bank accounts. Ripple and Circle each govern access to their own redemption routes.",
+    sections: [
+      {
+        question: "How does a holder access direct redemption?",
+        answer: "Ripple's user terms describe conditions for redeeming RLUSD with the issuer, including applicable customer agreements. Circle's USDC terms distinguish eligible Circle Mint account holders from other holders. In the EEA, Circle publishes separate terms and a MiCA redemption policy.",
+        sources: [
+          { label: "Ripple: RLUSD product and reserves", href: "https://ripple.com/products/stablecoin/" },
+          { label: "Ripple: RLUSD user terms", href: "https://ripple.com/legal/stablecoin/" },
+          { label: "Circle: USDC product and reserves", href: "https://www.circle.com/usdc" },
+          { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
+        ],
+      },
+    ],
+  },
+  "usdt-tether-vs-usdc-circle": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "Tether's USDT and Circle's USDC both target one US dollar. Their reserve assets, reporting schedules and direct redemption terms differ.",
+    answer: "Tether discloses Treasuries and cash equivalents alongside assets such as precious metals, Bitcoin and secured loans. Circle holds most USDC reserves in a government money market fund, with the remainder in cash at banks. Direct conversion into bank dollars depends on the issuer terms for each token.",
+    sections: [
+      {
+        question: "How do the reserve disclosures and redemption terms differ?",
+        answer: "Tether publishes quarterly reserve reports and lists a US$100,000 minimum for direct redemption. Circle publishes monthly USDC reserve reports. Its U.S. terms distinguish eligible Circle Mint customers from other holders, and Circle Europe sets out separate EEA terms.",
+        sources: [
+          { label: "Tether: reserve disclosures", href: "https://tether.to/en/transparency" },
+          { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
+          { label: "Circle: reserve disclosures", href: "https://www.circle.com/transparency" },
+          { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
+        ],
+      },
+    ],
+  },
+  "usdt-tether-vs-usds-sky": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "USDT targets one dollar through Tether's issuer reserves and redemption service. USDS targets the same dollar through Sky's protocol collateral, which it shares with DAI.",
+    answer: "Verified Tether customers can request direct fiat redemption under Tether's terms. Sky's onchain USDS exit into USDC relies on the liquidity in its Peg Stability Module. Users swapping USDS therefore depend on both Sky's contracts and the available USDC balance.",
+    sections: [
+      {
+        question: "What limits the two exit routes?",
+        answer: "Tether publishes a US$100,000 minimum direct redemption amount. Sky's USDS-to-USDC route uses the same LitePSM liquidity as DAI, so available USDC in the module constrains swap capacity. A swap into USDC leaves a separate step to obtain bank dollars.",
+        sources: [
+          { label: "Tether: redemption minimum and fees", href: "https://tether.to/en/fees/" },
+          { label: "Sky: protocol token routes", href: "https://developers.skyeco.com/quick-start/protocol-token-routes/" },
+          { label: "Sky: LitePSM", href: "https://developers.skyeco.com/guides/psm/litepsm/" },
+        ],
+      },
+    ],
+  },
+  "brla-brla-digital-vs-brz-transfero": {
+    updatedAt: "2026-12-03",
+    sourcesCheckedAt: "2026-12-03",
+    intro: "Avenia's BRLA and Transfero's BRZ both target one Brazilian real. Avenia documents payouts through PIX, while Transfero describes BRZ redemption through regulated partners.",
+    answer: "Avenia's terms describe verified-customer access and PIX payouts to matching account-holder details for BRLA. Transfero describes a partner-based redemption route for BRZ. The reviewed BRZ materials do not establish a current fee or a maximum end-to-end fiat payout time.",
+    sections: [
+      {
+        question: "What can a holder verify about cashing out to reais?",
+        answer: "Avenia's terms describe normal settlement within two business days, with exceptions for external delays. Transfero's BRZ page describes the redemption channel through partners. Pharos's October 14, 2026 review did not revalidate the historical BRZ tariff as current.",
+        sources: [
+          { label: "Avenia: platform terms and PIX payouts", href: "https://app.avenia.io/Avenia-TC.pdf" },
+          { label: "Transfero: BRZ backing and redemption", href: "https://transfero.com/brz-stablecoin" },
+        ],
+      },
+    ],
+  },
   "usdc-circle-vs-usdg-paxos": {
     updatedAt: "2026-09-06",
     sourcesCheckedAt: "2026-09-06",
@@ -188,7 +308,7 @@ function describeBlacklistability(coin: StablecoinMeta): string {
   const status = getResolvedBlacklistStatus(coin.id);
   if (status === true) return "Issuer blacklist controls";
   if (status === "inherited") return "Upstream freeze exposure";
-  if (status === "possible") return "Blacklist or freeze exposure possible";
+  if (status === "possible") return "Possible freeze or upstream-blacklist exposure";
   return "No clear blacklist signal";
 }
 
@@ -200,10 +320,6 @@ function describeReserveSignal(coin: StablecoinMeta): string {
   if (proofStyle) return proofStyle.label;
   if (coin.collateral) return coin.collateral.split(/[.;]/)[0]?.trim() ?? "Collateral profile disclosed";
   return "Collateral profile disclosed";
-}
-
-function describeStaticSafetyLens(coin: StablecoinMeta): string {
-  return `${coin.symbol}: ${GOVERNANCE_LABELS[coin.flags.governance]} governance, ${BACKING_LABELS_SHORT[coin.flags.backing]} backing, ${describeBlacklistability(coin)}, ${describeReserveSignal(coin)}.`;
 }
 
 // Dated grades come from the same scores-latest release mirror the profile
@@ -251,29 +367,38 @@ function comparisonPegLabel(coin: StablecoinMeta): string {
 }
 
 function buildComparisonIntro(left: StablecoinMeta, right: StablecoinMeta): string {
-  const leftPegLabel = comparisonPegLabel(left);
-  const rightPegLabel = comparisonPegLabel(right);
-  const pegSentence =
-    leftPegLabel === rightPegLabel
-      ? `Both target the ${leftPegLabel}.`
-      : `${left.symbol} targets ${leftPegLabel}, while ${right.symbol} targets ${rightPegLabel}.`;
-  const governanceSentence =
-    left.flags.governance === right.flags.governance
-      ? `They share a ${GOVERNANCE_LABELS[left.flags.governance].toLowerCase()} governance model.`
-      : `${left.symbol} is ${GOVERNANCE_LABELS[left.flags.governance].toLowerCase()}, while ${right.symbol} is ${GOVERNANCE_LABELS[right.flags.governance].toLowerCase()}.`;
-  const backingSentence =
-    left.flags.backing === right.flags.backing
-      ? `Both use ${BACKING_COPY[left.flags.backing]} designs.`
-      : `${left.symbol} uses a ${BACKING_COPY[left.flags.backing]} design, while ${right.symbol} uses a ${BACKING_COPY[right.flags.backing]} design.`;
+  const reference = (coin: StablecoinMeta, plural = false) => {
+    if (coin.flags.navToken) return `${plural ? "are" : "is"} valued at ${comparisonPegLabel(coin)}`;
+    const label = PEG_LABELS[coin.flags.pegCurrency].replace(/\b[A-Z][a-z]+$/, (word) => word.toLowerCase());
+    const commodity = coin.flags.pegCurrency === "GOLD" || coin.flags.pegCurrency === "SILVER";
+    return `${commodity ? (plural ? "track" : "tracks") : (plural ? "target" : "targets")} ${label}`;
+  };
+  const pegSentence = comparisonPegLabel(left) === comparisonPegLabel(right)
+    ? `Both ${reference(left, true)}.`
+    : `${left.symbol} ${reference(left)}, while ${right.symbol} ${reference(right)}.`;
+  const structure = (coin: StablecoinMeta) => {
+    const { backing, governance } = coin.flags;
+    const backingProse = BACKING_DESCRIPTORS[backing].sentenceLabel.replace(/^Crypto/, "crypto");
+    return `${backingProse} with ${GOVERNANCE_PROSE_LABELS[governance]} governance`;
+  };
+  if (left.flags.backing === right.flags.backing && left.flags.governance === right.flags.governance) {
+    const profileDetails = [left, right].map((coin) =>
+      coin.oneLiner
+        ? normalizeWhitespace(stripTermMarkup(coin.oneLiner))
+        : `${coin.symbol} has ${coin.contracts?.length ?? 0} tracked deployments in Pharos.`,
+    );
+    return [pegSentence, `Both ${left.symbol} and ${right.symbol} are ${structure(left)}.`, ...profileDetails].join(" ");
+  }
 
-  const yieldSentence =
-    left.flags.yieldBearing === right.flags.yieldBearing
-      ? left.flags.yieldBearing
-        ? "Both are yield-bearing or yield-forward designs, so raw APY needs to be weighed against issuer, collateral, and liquidity risk."
-        : "Neither token is primarily a yield-bearing wrapper, so the comparison centers on collateral, issuer controls, liquidity, and peg behavior."
-      : `${left.symbol} is ${left.flags.yieldBearing ? "yield-bearing" : "not yield-bearing"}, while ${right.symbol} is ${right.flags.yieldBearing ? "yield-bearing" : "not yield-bearing"}.`;
-
-  return `${left.name} and ${right.name} are two widely followed stablecoins. ${pegSentence} ${governanceSentence} ${backingSentence} ${yieldSentence} This static comparison highlights structural differences before you open the live Pharos compare tool.`;
+  const design = (coin: StablecoinMeta) => {
+    const { brand, jurisdiction } = coin;
+    const label = brand && !coin.name.toLowerCase().includes(brand.toLowerCase())
+      ? `${coin.symbol} (${brand})`
+      : coin.name;
+    const location = jurisdiction?.country ? ` Pharos lists ${jurisdiction.country} as its jurisdiction.` : "";
+    return `${label} is ${structure(coin)}.${location}`;
+  };
+  return `${pegSentence} ${design(left)} ${design(right)}`;
 }
 
 function buildComparisonSummary(left: StablecoinMeta, right: StablecoinMeta): string {
@@ -294,15 +419,14 @@ function buildComparisonSummary(left: StablecoinMeta, right: StablecoinMeta): st
 function buildComparisonDescription(left: StablecoinMeta, right: StablecoinMeta): string {
   const grades = getComparisonGrades(left, right);
   if (grades) {
-    return trimTextAtWordBoundary(
-      `${describeCoinWithGrade(left, grades.left)} vs ${describeCoinWithGrade(right, grades.right)}, Safety Scores as of ${grades.asOf}: reserves, redemption, freeze controls and chain reach.`,
-      160,
-    );
+    const scope = `Safety Scores as of ${grades.asOf}: reserves, redemption, freeze controls and chain reach.`;
+    return composeDescription([[
+      `${describeCoinWithGrade(left, grades.left)} vs ${describeCoinWithGrade(right, grades.right)}, ${scope}`,
+      `${left.symbol} (${formatGradeScore(grades.left)}) vs ${right.symbol} (${formatGradeScore(grades.right)}), ${scope}`,
+    ]]);
   }
-  return trimTextAtWordBoundary(
-    `${left.symbol} vs ${right.symbol} comparison: peg stability, liquidity, reserves, blacklist controls, chain reach, and live Pharos risk signals for ${left.name} and ${right.name}.`,
-    160,
-  );
+  const scope = `${left.symbol} vs ${right.symbol} comparison: peg stability, liquidity, reserves, blacklist controls, chain reach, and live Pharos risk signals`;
+  return composeDescription([[`${scope} for ${left.name} and ${right.name}.`, `${scope}.`]]);
 }
 
 // Fits about 60 characters once the root " | Pharos" suffix is added.
@@ -416,12 +540,8 @@ export function buildComparisonSnippetAnswer(page: StaticComparisonPage): Compar
       caveat: `Sources checked ${page.editorial.sourcesCheckedAt}; see the linked issuer documentation below. Open the live ${page.shortTitle} compare tool for current market data. This brief does not rank either token as categorically safer.`,
     };
   }
-  const sameBroadLabels =
-    left.flags.governance === right.flags.governance && left.flags.backing === right.flags.backing;
-
-  const structuralAnswer = sameBroadLabels
-    ? `There is no honest static answer that makes ${left.symbol} or ${right.symbol} categorically safer. They share the same broad Pharos governance and backing labels, so the useful read is in live peg behavior, liquidity depth, reserve freshness, issuer controls, and dependency exposure.`
-    : `The safer choice is context-dependent, not a ticker-level fact. Static metadata frames the tradeoff this way: ${describeStaticSafetyLens(left)} ${describeStaticSafetyLens(right)}`;
+  const nowSec = Math.floor(Date.now() / 1_000);
+  const structuralAnswer = [left, right].map((coin) => describeStaticSafetyLens(coin, nowSec)).join(" ");
 
   return {
     question: `Which is safer, ${left.symbol} or ${right.symbol}?`,
@@ -635,11 +755,24 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
   };
 }
 
+interface ComparisonMinimum {
+  amount: string;
+  unit: "usd" | "physical";
+  reviewedAt: string;
+  sources: ComparisonRowSource[];
+}
+
+function formatComparisonMinimum(minimum: ComparisonMinimum | null): string | null {
+  if (!minimum) return null;
+  const { amount, unit, reviewedAt } = minimum;
+  return withReviewedDate(unit === "usd" ? amount : `${amount} deposit for a full bar; excess tokens returned`, reviewedAt);
+}
+
 function resolveRedemptionMinimum(
   config: RedemptionBackstopConfig,
   coin: StablecoinMeta,
   today: string,
-): ComparisonFact | null {
+): ComparisonMinimum | null {
   const sources = mergeRowSources(
     docsSupporting(config.docs, "access"),
     docsSupporting(config.v9RouteReviewTerms?.docs, "access"),
@@ -649,15 +782,14 @@ function resolveRedemptionMinimum(
   if (reviewedMinimum !== undefined) {
     if (!Number.isFinite(reviewedMinimum)) return null;
     const reviewedAt = config.v9RouteReviewTerms?.reviewedAt ?? config.reviewedAt;
-    return reviewedAt ? { value: withReviewedDate(formatUsdAmount(reviewedMinimum), reviewedAt), sources } : null;
+    return reviewedAt ? { amount: formatUsdAmount(reviewedMinimum), unit: "usd", reviewedAt, sources } : null;
   }
   const physical = resolvePhysicalMinimumTokens(config, today);
   if (!physical) return null;
   return {
-    value: withReviewedDate(
-      `${formatTokenAmount(physical.tokens)} ${coin.symbol} deposit for a full bar; excess tokens returned`,
-      physical.reviewedAt,
-    ),
+    amount: `${formatTokenAmount(physical.tokens)} ${coin.symbol}`,
+    unit: "physical",
+    reviewedAt: physical.reviewedAt,
     sources,
   };
 }
@@ -704,7 +836,7 @@ function resolveRedemptionFeeBasis(
 interface ComparisonSideEvidence {
   report: ComparisonReportEvidence | null;
   eligibility: ComparisonFact | null;
-  minimum: ComparisonFact | null;
+  minimum: ComparisonMinimum | null;
   feeBasis: ComparisonFact | null;
 }
 
@@ -716,6 +848,38 @@ function buildComparisonSideEvidence(coin: StablecoinMeta, nowSec: number, today
     minimum: config ? resolveRedemptionMinimum(config, coin, today) : null,
     feeBasis: config ? resolveRedemptionFeeBasis(config, coin.id, today) : null,
   };
+}
+
+function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string {
+  const { symbol, proofOfReserves } = coin;
+  const proof = lacksVerifiedReserveReport(proofOfReserves) ? null : getProofOfReservesStyle(proofOfReserves);
+  const custody = projectCustodyClientSummary(coin);
+  const custodian = custody?.providers.find(({ roleLabel, name }) =>
+    (roleLabel === "Custodian" || roleLabel === "Bank") &&
+    !/\b(?:vault|smart contract|0x[\da-f]{6,})\b/i.test(name),
+  );
+  const config = getCurrentRedemptionConfig(coin.id, nowSec);
+  const today = todayFromSeconds(nowSec);
+  const eligibility = config ? resolveRedemptionEligibility(config, today) : null;
+  const minimum = config && config.routeStatus !== "suspended" ? resolveRedemptionMinimum(config, coin, today) : null;
+  const standing = buildRegulatoryStandingView(coin);
+  const minimumSentence = minimum && (minimum.unit === "usd"
+    ? `${symbol} has a ${minimum.amount} direct redemption minimum (last reviewed ${minimum.reviewedAt}).`
+    : `A full-bar redemption requires a ${minimum.amount} deposit (last reviewed ${minimum.reviewedAt}).`);
+
+  return [
+    proof ? `Pharos classifies ${symbol}'s reserve reporting as “${proof.label}”.` : null,
+    custody && custodian
+      ? `The ${custody.reviewedAt} custody review for ${symbol} lists ${custodian.shortName.replace(/\.+$/, "")}.`
+      : null,
+    getResolvedBlacklistStatus(coin.id) === null
+      ? `${symbol}'s freeze controls are unconfirmed in the registry.`
+      : `Pharos records ${describeBlacklistability(coin).toLowerCase()} for ${symbol}.`,
+    eligibility ? `Pharos lists direct redemption access for ${symbol} as “${eligibility.value}”.` : null,
+    minimumSentence,
+    standing ? `Pharos's compliance review reports that ${standing.summary}` : null,
+    standing?.reviewedAt ? `Pharos reviewed its GENIUS Act posture on ${standing.reviewedAt}.` : null,
+  ].filter(Boolean).join(" ");
 }
 
 function appendComparisonEvidenceRow(
@@ -778,8 +942,8 @@ export function buildComparisonEvidenceRows(
   appendComparisonEvidenceRow(
     rows,
     COMPARISON_EVIDENCE_ROW_LABELS.minimum,
-    left.minimum?.value ?? null,
-    right.minimum?.value ?? null,
+    formatComparisonMinimum(left.minimum),
+    formatComparisonMinimum(right.minimum),
     left.minimum?.sources,
     right.minimum?.sources,
   );
@@ -918,8 +1082,6 @@ export function buildStaticComparisonJsonLd(
 
 export function buildComparisonFaqItems(page: StaticComparisonPage): ComparisonFaqItem[] {
   const { left, right } = page;
-  const leftDescriptor = `${left.name} (${left.symbol})`;
-  const rightDescriptor = `${right.name} (${right.symbol})`;
   const grades = getComparisonGrades(left, right);
   const safetyAnswer = `Safety is not decided by ticker alone. Use this static page for the structural comparison, then open the live ${page.shortTitle} compare tool and Safety Scores page for current V10 Backing, Exit, and Economic Control pillars plus peg behavior, dependency exposure, evidence quality, and structural caps.`;
 
@@ -927,10 +1089,7 @@ export function buildComparisonFaqItems(page: StaticComparisonPage): ComparisonF
     {
       question: `What is the main difference between ${left.symbol} and ${right.symbol}?`,
       // Curated pairs keep the FAQ answer equal to the visible short answer.
-      answer: page.editorial ? buildComparisonSnippetAnswer(page).answer : (
-        left.flags.backing === right.flags.backing && left.flags.governance === right.flags.governance
-          ? `${leftDescriptor} and ${rightDescriptor} share the same broad governance and backing labels in Pharos, so the useful comparison is in the live details: peg history, liquidity depth, reserve signal, issuer controls, chain deployments, and dependency exposure.`
-          : `${leftDescriptor} and ${rightDescriptor} differ structurally: ${left.symbol} is ${GOVERNANCE_LABELS[left.flags.governance].toLowerCase()} and ${BACKING_LABELS_SHORT[left.flags.backing].toLowerCase()}, while ${right.symbol} is ${GOVERNANCE_LABELS[right.flags.governance].toLowerCase()} and ${BACKING_LABELS_SHORT[right.flags.backing].toLowerCase()}.`),
+      answer: page.editorial ? buildComparisonSnippetAnswer(page).answer : page.intro,
     },
     {
       question: `Which is safer: ${left.symbol} or ${right.symbol}?`,

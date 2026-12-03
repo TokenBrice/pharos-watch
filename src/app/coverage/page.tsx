@@ -9,10 +9,10 @@ import { RemovedStablecoinsSection } from "./removed-stablecoins-section";
 import { buildCoverageDatasetJsonLd } from "@/lib/analytics-dataset-json-ld";
 import { safeJsonLd } from "@/lib/json-ld";
 import {
-  ACTIVE_STABLECOIN_COUNT,
   PRE_LAUNCH_STABLECOIN_COUNT,
   TRACKED_STABLECOIN_COUNT,
 } from "@/lib/stablecoin-static-data";
+import { UNIVERSES } from "@/lib/universe-vocabulary";
 
 const coverageDescription =
   "See per-coin Pharos coverage for depeg tracking, DEX liquidity, reserves, redemption, yield, flows, FreezeWatch, compliance, dependency maps, and mint authority.";
@@ -34,7 +34,7 @@ const route = createClientFeaturePage({
     title: "Coverage Matrix",
     headerActions: <ShareButton label="Share" />,
     leadParagraphs: [
-      `What Pharos can show for each of the ${ACTIVE_STABLECOIN_COUNT} active stablecoins, and how much of the ${TRACKED_STABLECOIN_COUNT}-asset tracked market each feature reaches.`,
+      `What Pharos can show for each of the ${UNIVERSES.active.count} active stablecoins and ${UNIVERSES.tokenizedFunds.count} tokenized funds, and how much of the ${TRACKED_STABLECOIN_COUNT}-asset tracked market each feature reaches.`,
       "Coverage answers whether Pharos can show a feature for a specific asset today. A blank or unavailable state is a data boundary, not an implied risk grade.",
       <>
         Use the matrix before comparing{" "}

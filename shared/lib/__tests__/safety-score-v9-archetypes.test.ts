@@ -9,6 +9,10 @@ import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { asset as backingAsset, exposure, knownStatus, missingMechanism } from "./safety-score-v9-backing.test-support";
 import { createUnavailableV9BackingResult } from "../safety-score-v9/archetypes/evaluation";
 
+function unmeasuredMetric(state: "unavailable" | "not-applicable", rationale: string, evidenceRefIds: string[]) {
+  return { state, rationale, evidenceRefIds };
+}
+
 function exclusionGap(cause: "A" | "B"): V9FactGapV3 {
   const gap = missingMechanism("mechanism-risk-review", `gap:${cause}`, "mechanism.required", "Missing exact mechanism factor").gap;
   return {
@@ -859,16 +863,8 @@ describe("Safety Score v9 archetype backing adapters", () => {
       collateralizationRatio: null,
       liquidationCapacityRatio: null,
       metricApplicability: {
-        collateralizationRatio: {
-          state: "not-applicable",
-          rationale: "No independent per-token collateral system exists.",
-          evidenceRefIds: ["evidence:cr-na"],
-        },
-        liquidationCapacityRatio: {
-          state: "not-applicable",
-          rationale: "No committed debt-offset liquidation pool exists.",
-          evidenceRefIds: ["evidence:liquidation-na"],
-        },
+        collateralizationRatio: unmeasuredMetric("not-applicable", "No independent per-token collateral system exists.", ["evidence:cr-na"]),
+        liquidationCapacityRatio: unmeasuredMetric("not-applicable", "No committed debt-offset liquidation pool exists.", ["evidence:liquidation-na"]),
       },
     });
     if (notApplicable.archetype !== "cdp") throw new Error("unexpected archetype");
@@ -887,7 +883,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
         collateralizationRatio: null,
         metricApplicability: {
           ...base.metricApplicability,
-          collateralizationRatio: { state: "not-applicable", rationale: "No vault system.", evidenceRefIds: [] },
+          collateralizationRatio: unmeasuredMetric("not-applicable", "No vault system.", []),
         },
       }),
     ).toThrow();
@@ -896,10 +892,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
   it.each(["collateralizationRatio", "liquidationCapacityRatio"] as const)(
     "rejects malformed CDP unavailable applicability for %s",
     (metric) => {
-      const unavailable = {
-        state: "unavailable", rationale: "Current aggregate metric is unverified.",
-        evidenceRefIds: [`evidence:${metric}`],
-      };
+      const unavailable = unmeasuredMetric("unavailable", "Current aggregate metric is unverified.", [`evidence:${metric}`]);
       const review = {
         ...reviews.cdp,
         [metric]: null,
@@ -928,11 +921,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
       ...sdnBase,
       hedgeCoverageRatio: null,
       metricApplicability: {
-        hedgeCoverageRatio: {
-          state: "unavailable",
-          rationale: "No hedge-position or venue-notional dataset is published.",
-          evidenceRefIds: ["evidence:hedge-unavailable"],
-        },
+        hedgeCoverageRatio: unmeasuredMetric("unavailable", "No hedge-position or venue-notional dataset is published.", ["evidence:hedge-unavailable"]),
         marginBufferPct: { state: "measured" },
         lossAbsorptionShare: { state: "measured" },
       },
@@ -946,11 +935,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
       ...rwaBase,
       weightedAverageMaturityDays: null,
       metricApplicability: {
-        weightedAverageMaturityDays: {
-          state: "unavailable",
-          rationale: "Portfolio tenors are undisclosed and the dominant holding is perpetual.",
-          evidenceRefIds: ["evidence:wam-unavailable"],
-        },
+        weightedAverageMaturityDays: unmeasuredMetric("unavailable", "Portfolio tenors are undisclosed and the dominant holding is perpetual.", ["evidence:wam-unavailable"]),
         valuationCadenceDays: { state: "measured" },
       },
     });
@@ -963,11 +948,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
       ...rwaBase,
       weightedAverageMaturityDays: null,
       metricApplicability: {
-        weightedAverageMaturityDays: {
-          state: "not-applicable",
-          rationale: "Demand-deposit style claim with no maturity ladder.",
-          evidenceRefIds: ["evidence:wam-na"],
-        },
+        weightedAverageMaturityDays: unmeasuredMetric("not-applicable", "Demand-deposit style claim with no maturity ladder.", ["evidence:wam-na"]),
         valuationCadenceDays: { state: "measured" },
       },
     });
@@ -983,11 +964,7 @@ describe("Safety Score v9 archetype backing adapters", () => {
       V9MechanismRiskReviewSchema.parse({
         ...rwaBase,
         metricApplicability: {
-          weightedAverageMaturityDays: {
-            state: "unavailable",
-            rationale: "Tenors undisclosed.",
-            evidenceRefIds: ["evidence:wam-unavailable"],
-          },
+          weightedAverageMaturityDays: unmeasuredMetric("unavailable", "Tenors undisclosed.", ["evidence:wam-unavailable"]),
           valuationCadenceDays: { state: "measured" },
         },
       }),
@@ -1054,16 +1031,8 @@ describe("Safety Score v9 CDP collateralization bands (Lever 4)", () => {
       collateralizationRatio: null,
       liquidationCapacityRatio: null,
       metricApplicability: {
-        collateralizationRatio: {
-          state: "not-applicable",
-          rationale: "No per-token collateral vault exists; 1:1 aggregator.",
-          evidenceRefIds: ["evidence:cr-na"],
-        },
-        liquidationCapacityRatio: {
-          state: "not-applicable",
-          rationale: "No committed debt-offset liquidation pool exists.",
-          evidenceRefIds: ["evidence:liquidation-na"],
-        },
+        collateralizationRatio: unmeasuredMetric("not-applicable", "No per-token collateral vault exists; 1:1 aggregator.", ["evidence:cr-na"]),
+        liquidationCapacityRatio: unmeasuredMetric("not-applicable", "No committed debt-offset liquidation pool exists.", ["evidence:liquidation-na"]),
       },
     });
     if (psm.archetype !== "cdp") throw new Error("unexpected archetype");

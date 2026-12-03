@@ -2,6 +2,7 @@
 
 import { tsImport } from "tsx/esm/api";
 const { siteSessionCookie } = await tsImport("../lib/site-session.ts", import.meta.url);
+const { API_ORIGIN, SITE_ORIGIN } = await tsImport("../../shared/lib/runtime-origins.ts", import.meta.url);
 
 import { realpathSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -60,14 +61,14 @@ function hasImmutableCache(headers) {
   return /\bimmutable\b/i.test(headers.get("cache-control") ?? "");
 }
 
-async function fetchManual(url, init = {}) {
+async function fetchManual(url, { headers, ...init } = {}) {
   return fetch(url, {
     redirect: "manual",
     signal: AbortSignal.timeout(30_000),
     headers: {
       Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       "User-Agent": "PharosSeoLiveSmoke/1.0",
-      ...(init.headers ?? {}),
+      ...headers,
     },
     ...init,
   });
@@ -160,7 +161,102 @@ export async function checkSitemapUrls(locs, limit, errors) {
   });
 }
 
-async function checkHeaders(baseUrl, errors) {
+function matchesCrawlRule(value, path) {
+  const anchored = value.endsWith("$");
+  const [prefix, ...segments] = (anchored ? value.slice(0, -1) : value).split("*");
+  if (!path.startsWith(prefix)) return false;
+  if (anchored && segments.length === 0) return path === prefix;
+
+  const suffix = anchored ? segments.pop() : "";
+  if (!path.endsWith(suffix)) return false;
+  let offset = prefix.length;
+  for (const segment of segments) {
+    const next = path.indexOf(segment, offset);
+    if (next === -1) return false;
+    offset = next + segment.length;
+  }
+  return offset <= path.length - suffix.length;
+}
+
+async function readRobotsGroups(url, label, errors) {
+  const response = await fetchManual(url, { headers: { Accept: "text/plain" } });
+  if (response.status !== 200 || !hasContentType(response, "text/plain")) {
+    errors.push(`${label}: expected 200 text/plain, got ${response.status} ${response.headers.get("content-type")}`);
+    await cancelResponseBody(response);
+    return null;
+  }
+
+  const groups = [];
+  let group = { agents: [], rules: [] };
+  let hasRules = false;
+  for (const line of (await response.text()).split(/\r?\n/)) {
+    const [, directive, value] = line.split("#", 1)[0].trim().match(/^(user-agent|allow|disallow)\s*:\s*(.*?)$/i) ?? [];
+    if (!directive) continue;
+    if (directive.toLowerCase() === "user-agent") {
+      if (hasRules) {
+        groups.push(group);
+        group = { agents: [], rules: [] };
+        hasRules = false;
+      }
+      group.agents.push(value.toLowerCase());
+    } else if (group.agents.length > 0) {
+      hasRules = true;
+      if (!value.startsWith("/")) continue;
+      group.rules.push({ allow: directive.toLowerCase() === "allow", value });
+    }
+  }
+  groups.push(group);
+  return groups;
+}
+
+function crawlRulesFor(groups, agent) {
+  const selected = groups.some(({ agents }) => agents.includes(agent)) ? agent : "*";
+  return groups.filter(({ agents }) => agents.includes(selected)).flatMap(({ rules }) => rules)
+    .sort((a, b) => b.value.length - a.value.length || Number(b.allow) - Number(a.allow));
+}
+
+export async function checkSitemapCrawl(baseUrl, locs, errors) {
+  const groups = await readRobotsGroups(resolveRoute(baseUrl, "/robots.txt"), "robots.txt", errors);
+  if (!groups) return;
+  const rules = crawlRulesFor(groups, "googlebot");
+  const blocked = [resolveRoute(baseUrl, "/sitemap.xml"), ...locs].filter((loc) => {
+    const { pathname, search } = new URL(loc);
+    return rules.find(({ value }) => matchesCrawlRule(value, pathname + search))?.allow === false;
+  });
+  if (blocked.length > 0) {
+    errors.push(`robots.txt blocks Googlebot from ${blocked.length} sitemap resources: ${blocked.slice(0, 10).join(", ")}`);
+  }
+}
+
+const API_IMAGE_PATHS = ["/api/og/v2/dossier/usdt-tether", "/api/badge/usdt-tether.svg"];
+
+export async function checkApiImageCrawl(baseUrl, errors) {
+  const url = resolveRoute(baseUrl, "/robots.txt");
+  const groups = await readRobotsGroups(url, url, errors);
+  if (!groups) return;
+  for (const agent of ["googlebot-image", "twitterbot", "linkedinbot"]) {
+    const rules = crawlRulesFor(groups, agent);
+    for (const path of API_IMAGE_PATHS) {
+      if (rules.find(({ value }) => matchesCrawlRule(value, path))?.allow === false) {
+        errors.push(`${url} blocks ${agent} from ${path}`);
+      }
+    }
+  }
+}
+
+function hasContentType(response, expected) {
+  return response.headers.get("content-type")?.split(";")[0].trim().toLowerCase() === expected;
+}
+
+function checkDirectMarkdownHeaders(response, route, errors) {
+  const robots = response.headers.get("x-robots-tag") ?? "";
+  const link = response.headers.get("link") ?? "";
+  const canonical = `<${SITE_ORIGIN}${route.slice(0, -"index.md".length)}>; rel="canonical"`;
+  if (!/\bnoindex\b/i.test(robots)) errors.push(`${route} ${response.status}: missing X-Robots-Tag noindex`);
+  if (!link.includes(canonical)) errors.push(`${route} ${response.status}: missing ${canonical} Link header`);
+}
+
+async function checkResponsePolicies(baseUrl, errors) {
   for (const route of ["/chains/", "/chains/ethereum/"]) {
     const response = await fetchManual(resolveRoute(baseUrl, route));
     if (response.status !== 200) {
@@ -169,27 +265,82 @@ async function checkHeaders(baseUrl, errors) {
     if (hasImmutableCache(response.headers)) {
       errors.push(`${route}: HTML response has immutable cache-control`);
     }
+    const ogUrls = getMetaContents(await response.text(), "property", "og:url");
+    if (ogUrls.length !== 1 || ogUrls[0] !== resolveRoute(SITE_ORIGIN, route)) {
+      errors.push(`${route}: expected one canonical og:url, got ${ogUrls.join(", ") || "none"}`);
+    }
+  }
+
+  for (const route of ["/404", "/404/", "/_not-found", "/_not-found/"]) {
+    for (const method of ["GET", "HEAD"]) {
+      const response = await fetchManual(resolveRoute(baseUrl, route), { method });
+      if (response.status !== 404 || !hasContentType(response, "text/html")
+        || !/\bno-store\b/i.test(response.headers.get("cache-control") ?? "")
+        || !response.headers.get("content-security-policy")?.includes("'nonce-")
+        || (method === "HEAD" && response.body !== null)) {
+        errors.push(`${method} ${route}: expected 404 HTML with nonce CSP and no-store, got ${response.status}`);
+      }
+      await cancelResponseBody(response);
+    }
+  }
+
+  await checkApiImageCrawl(API_ORIGIN, errors);
+  const og = await fetchManual(resolveRoute(API_ORIGIN, API_IMAGE_PATHS[0]), { method: "HEAD" });
+  const fallback = og.headers.get("location") ?? "";
+  const validFallback = fallback.startsWith(`${SITE_ORIGIN}/og/v2/`) && /\/image-[a-f0-9]{64}\.png$/.test(fallback);
+  if (og.body !== null || !(og.status === 200 && hasContentType(og, "image/png") || og.status === 302 && validFallback)) {
+    errors.push(`HEAD /api/og/v2/dossier/usdt-tether: expected PNG headers or evergreen fallback, got ${og.status}`);
+  }
+  await cancelResponseBody(og);
+
+  const map = await fetchManual(resolveRoute(baseUrl, "/safety-scores/map.json"), { method: "HEAD" });
+  if (map.status !== 200 || !hasContentType(map, "application/json") || map.body !== null
+    || map.headers.get("x-robots-tag") !== "noindex, follow" || map.headers.get("cache-control") !== "no-store") {
+    errors.push(`HEAD /safety-scores/map.json: expected 200 JSON with noindex, follow and no-store, got ${map.status}`);
+  }
+  await cancelResponseBody(map);
+
+  const dossier = "/stablecoin/usdt-tether/";
+  for (const [method, accept, type] of [
+    ["GET", "text/html,text/markdown;q=0.2,*/*;q=1", "text/html"],
+    ["GET", "text/markdown;q=0.8,text/html;q=0.2,*/*;q=1", "text/markdown"],
+    ["HEAD", "text/*;q=0.2,text/markdown;q=0.8,*/*;q=1", "text/markdown"],
+  ]) {
+    const response = await fetchManual(resolveRoute(baseUrl, dossier), { method, headers: { Accept: accept } });
+    const vary = (response.headers.get("vary") ?? "").toLowerCase().split(",").map((value) => value.trim());
+    if (response.status !== 200 || !hasContentType(response, type) || !vary.includes("accept")
+      || (method === "HEAD" && response.body !== null)) {
+      errors.push(`${method} ${dossier} with Accept: ${accept}: expected 200 ${type} and Vary: Accept`);
+    }
     await cancelResponseBody(response);
   }
 
-  for (const route of ["/stablecoin/usdt-tether/index.md", "/methodology/index.md"]) {
-    const response = await fetchManual(resolveRoute(baseUrl, route), {
-      headers: { Accept: "text/markdown,*/*;q=0.8" },
-    });
-    if (response.status !== 200) {
+  for (const route of [`${dossier}index.md`, "/methodology/index.md"]) {
+    const url = resolveRoute(baseUrl, route);
+    const headers = { Accept: "text/markdown,*/*;q=0.8" };
+    const response = await fetchManual(url, { headers });
+    await cancelResponseBody(response);
+    if (response.status !== 200 || !hasContentType(response, "text/markdown")) {
       errors.push(`${route}: expected direct markdown asset 200, got ${response.status}`);
-      await cancelResponseBody(response);
       continue;
     }
-    const robots = response.headers.get("x-robots-tag") ?? "";
-    const link = response.headers.get("link") ?? "";
-    if (!/\bnoindex\b/i.test(robots)) {
-      errors.push(`${route}: missing X-Robots-Tag noindex`);
+    checkDirectMarkdownHeaders(response, route, errors);
+    const etag = response.headers.get("etag");
+    const modified = response.headers.get("last-modified");
+    if (!etag && !modified) {
+      errors.push(`${route}: missing validator for revalidation`);
+      continue;
     }
-    if (!/\brel="?canonical"?/i.test(link)) {
-      errors.push(`${route}: missing canonical Link header`);
+    const condition = etag ? { "If-None-Match": etag } : { "If-Modified-Since": modified };
+    for (const method of ["GET", "HEAD"]) {
+      const revalidated = await fetchManual(url, { method, headers: { ...headers, ...condition } });
+      if (revalidated.status !== 304 || revalidated.body !== null) {
+        errors.push(`${method} ${route}: expected bodyless 304, got ${revalidated.status}`);
+      } else {
+        checkDirectMarkdownHeaders(revalidated, route, errors);
+      }
+      await cancelResponseBody(revalidated);
     }
-    await cancelResponseBody(response);
   }
 }
 
@@ -223,7 +374,11 @@ async function checkJsDisabled(baseUrl, errors) {
       const h1Count = await page.locator("h1").count();
       const mainChars = await page
         .locator("main")
-        .evaluate((main) => main.textContent?.replace(/\s+/g, " ").trim().length ?? 0)
+        .evaluate((main) => {
+          const copy = main.cloneNode(true);
+          copy.querySelectorAll("script,style,template").forEach((element) => element.remove());
+          return copy.textContent?.replace(/\s+/g, " ").trim().length ?? 0;
+        })
         .catch(() => 0);
       const linkCount = await page
         .locator("main a[href]")
@@ -253,9 +408,10 @@ async function main() {
 
   const locs = args.skipSitemap ? [] : await checkSitemap(baseUrl, errors);
   if (!args.skipSitemap && locs.length > 0) {
+    await checkSitemapCrawl(baseUrl, locs, errors);
     await checkSitemapUrls(locs, args.sitemapLimit, errors);
   }
-  await checkHeaders(baseUrl, errors);
+  await checkResponsePolicies(baseUrl, errors);
   if (!args.skipBrowser) {
     await checkJsDisabled(baseUrl, errors);
   }

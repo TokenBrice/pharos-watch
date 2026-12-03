@@ -26,7 +26,11 @@ import {
   INSTITUTIONAL_API_KEY_USD_PER_MONTH,
   INSTITUTIONAL_API_KEY_USD_PER_YEAR,
 } from "@shared/lib/public-api-contract";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { FREEZEWATCH_SUBHUBS, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
+import { failureScenarioDossierPath, failureScenarioDossierTitle, partitionFailureScenarioDossiers } from "@shared/lib/failure-scenarios";
+import type { FailureScenariosById } from "@shared/types/failure-scenarios";
+import failureScenarios from "../../data/failure-scenarios.json";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { PUBLIC_DOCS } from "@shared/lib/public-docs";
 import { METHODOLOGY_CHANGELOG_REGISTRY } from "@shared/lib/methodology-versions/registry";
@@ -36,10 +40,18 @@ import {
   type DigestContentEntry,
 } from "@shared/types/digest";
 import { buildStablecoinUrl } from "@shared/lib/urls";
+import { MARKDOWN_ROUTE_PREFIXES } from "@shared/lib/markdown-route-policy";
+import { CHAIN_META } from "@shared/types/chain-identity";
+import { BLOG_POSTS } from "../../src/data/blog";
 import { CASE_STUDY_LIST } from "../../src/lib/case-studies";
+import { getIndexableChainIds } from "../../src/lib/chain-indexing";
+import { STATIC_COMPARE_PAIRS, buildStaticComparisonSlug } from "../../src/lib/compare-links";
+import { PUBLIC_DATASET_CURRENT_DATE } from "../../src/lib/datasets/public-dataset-current";
+import { PEG_HUB_PAGES } from "../../src/lib/peg-taxonomy";
+import { STABLECOIN_TAXONOMY_HUB_ROUTES } from "../../src/lib/stablecoin-taxonomy";
 import { DEFINITIONS_PATH, getListedDefinitions } from "../../src/lib/definitions";
 import { ARCHETYPE_CONTENT } from "../../src/lib/mechanism-explainers";
-import { formatSnapshotSafetyScoreLabel } from "../../src/lib/safety-grade-snapshot";
+import { formatSnapshotSafetyScoreLabel, getSnapshotSafetyAssessment } from "../../src/lib/safety-grade-snapshot";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { syncGeneratedArtifacts } from "../lib/generated-artifacts";
 
@@ -112,15 +124,42 @@ const coreDataLinks = [
     absolute("/alt-pegs/"),
     "Historical and current market structure for non-USD stablecoin cohorts.",
   ],
+  [
+    "Screener",
+    absolute("/screener/"),
+    "Filter active stablecoins by Safety Score grade, peg currency, backing, governance and chain.",
+  ],
+  [
+    "Safety Score Map",
+    absolute("/safety-scores/map/"),
+    "Every graded stablecoin placed by Safety Score grade band on one poster.",
+  ],
   ["Chains", absolute("/chains/"), "Per-chain stablecoin distribution and health."],
   ["Flows", absolute("/flows/"), "Mint/burn flow dashboards."],
   ["FreezeWatch", absolute("/freezewatch/"), "Issuer freeze events and exposure."],
+  ...FREEZEWATCH_SUBHUBS.map((subhub) => [
+    `${subhub.symbol} Freeze History & Address Checker`,
+    absolute(subhub.href),
+    `Scanned ${subhub.symbol} contracts, freeze mechanism, and recorded ${
+      subhub.contracts.some((contract) => contract.events.includes("destroy")) ? "freeze, release, or wipe" : "freeze or release"
+    } event lookup.`,
+  ] as const),
   ["Dependency Map", absolute("/dependency-map/"), "Inter-stablecoin dependency graph."],
   ["Coverage", absolute("/coverage/"), "What Pharos tracks and what it does not."],
   [
     "Compliance",
     absolute("/compliance/"),
     "MiCA and GENIUS Act status, applicability, pathway and disclosure evidence from reviewed records.",
+  ],
+  [
+    "MiCA-authorized stablecoins",
+    absolute("/compliance/mica/"),
+    "EU MiCA authorization status, EMT/ART type, issuer entity, competent authority and white paper per assessed stablecoin.",
+  ],
+  [
+    "GENIUS Act stablecoin tracker",
+    absolute("/compliance/genius-act/"),
+    "US GENIUS Act issuer pathways, regulators and disclosure findings; implementation signals, not legal approvals.",
   ],
   ["Cemetery", absolute("/cemetery/"), `${CEMETERY_ENTRIES.length} defunct stablecoins and their causes of death.`],
   [
@@ -193,6 +232,65 @@ const learnLinks = [
     absolute("/learn/scenarios/"),
     "Curated hypothetical failure paths for selected stablecoins: each step, missing safeguards, stop conditions, and falsifiers. Not Safety Score inputs.",
   ],
+  // Published dossiers only; a withdrawn record's noindex notice stays out.
+  ...partitionFailureScenarioDossiers(failureScenarios as FailureScenariosById, TRACKED_STABLECOINS, new Date())
+    .published.map(({ coin, scenario }) => [
+      failureScenarioDossierTitle(coin.symbol),
+      absolute(failureScenarioDossierPath(coin.id)),
+      `Hypothetical, not a prediction or Safety Score input. ${scenario.thesis}`,
+    ] as const),
+] as const;
+
+function formatGrade(id: string): string | null {
+  const assessment = getSnapshotSafetyAssessment(id);
+  if (!assessment) return null;
+  return assessment.score !== null ? `${assessment.grade} ${assessment.score}/100` : assessment.grade;
+}
+
+/** Grades come from one dated Safety Score release; a pair missing either grade stays structural. */
+const comparisonLinks = [
+  ["Compare stablecoins", absolute("/compare/"), "Live side-by-side tool for two to five tracked stablecoins, plus every static comparison brief."],
+  // `src/lib/compare-pages.ts` reaches post-build outputs through page metadata,
+  // so the brief list is rebuilt from its pair registry.
+  ...STATIC_COMPARE_PAIRS.map(([leftId, rightId]) => {
+    const [left, right] = [leftId, rightId].map((id) => {
+      const coin = TRACKED_META_BY_ID.get(id);
+      if (!coin) throw new Error(`Unknown comparison coin: ${id}`);
+      return { symbol: coin.symbol, grade: formatGrade(id) };
+    });
+    return [
+      `${left.symbol} vs ${right.symbol}`,
+      absolute(`/compare/${buildStaticComparisonSlug(leftId, rightId)}/`),
+      left.grade && right.grade
+        ? `${left.symbol} ${left.grade} vs ${right.symbol} ${right.grade} in the ${PUBLIC_DATASET_CURRENT_DATE} Safety Score release.`
+        : `Structural comparison; at least one coin has no grade in the ${PUBLIC_DATASET_CURRENT_DATE} Safety Score release.`,
+    ] as const;
+  }),
+] as const;
+
+const stablecoinHubLinks = [
+  ["Stablecoin directory", absolute("/stablecoins/"), "Every tracked profile, grouped by peg currency, backing, governance and shared infrastructure."],
+  [
+    "Freeze-free stablecoins",
+    absolute("/stablecoins/freeze-free/"),
+    `${getFreezeFreeStablecoins().length} active stablecoins with no direct holder-freeze control and no reserve-majority (>50%) upstream freeze exposure established in Pharos's review; some reviews remain low-confidence or unresolved, and sub-threshold exposure can exist.`,
+  ],
+  ...PEG_HUB_PAGES.map((page) => [page.title, absolute(page.href), page.description] as const),
+  ...Object.values(STABLECOIN_TAXONOMY_HUB_ROUTES).flatMap((route) => [
+    [route.title, absolute(route.path), route.leadParagraphs[0] ?? ""] as const,
+    ...route.pages.map((page) => [page.title, absolute(page.href), page.description] as const),
+  ]),
+] as const;
+
+const chainLinks = getIndexableChainIds().map((chainId) => [
+  `${CHAIN_META[chainId]?.name ?? chainId} stablecoins`,
+  absolute(`/chains/${chainId}/`),
+  "Tracked stablecoin deployments, supply and Chain Health on this network.",
+] as const);
+
+const blogLinks = [
+  ["Blog", absolute("/blog/"), "Product updates and research notes from Pharos."],
+  ...BLOG_POSTS.map((post) => [post.title, absolute(`/blog/${post.slug}/`), `${post.datePublished}. ${post.description}`] as const),
 ] as const;
 
 const formatQuota = (value: number): string => value.toLocaleString("en-US");
@@ -225,6 +323,7 @@ const feedLinks = [
   ["Depeg feed (RSS 2.0)", absolute("/feed/depeg.xml"), "Confirmed depeg events."],
   ["Methodology feed (RSS 2.0)", absolute("/feed/methodology.xml"), `Unified methodology changelog across ${METHODOLOGY_CHANGELOG_REGISTRY.length} datasets.`],
   ["Cemetery feed (RSS 2.0)", absolute("/feed/cemetery.xml"), "Newly archived defunct stablecoins."],
+  ["Blog feed (RSS 2.0)", absolute("/feed/blog.xml"), "Product updates and research notes."],
 ] as const;
 
 const changelogLinks = [
@@ -259,9 +358,25 @@ export function renderLlmsTxt(): string {
     "",
     ...renderLinkList(methodologyLinks),
     "",
+    "## Comparisons",
+    "",
+    ...renderLinkList(comparisonLinks),
+    "",
+    "## Stablecoin Hubs",
+    "",
+    ...renderLinkList(stablecoinHubLinks),
+    "",
+    "## Chains",
+    "",
+    ...renderLinkList(chainLinks),
+    "",
     "## Learn",
     "",
     ...renderLinkList(learnLinks),
+    "",
+    "## Blog",
+    "",
+    ...renderLinkList(blogLinks),
     "",
     "## API",
     "",
@@ -279,7 +394,7 @@ export function renderLlmsTxt(): string {
     "",
     ...renderLinkList(docsLinks),
     "",
-    "Docs support `Accept: text/markdown` content negotiation for agent consumption.",
+    `Pages under ${MARKDOWN_ROUTE_PREFIXES.map((prefix) => `\`${prefix}\``).join(", ")} support \`Accept: text/markdown\` content negotiation for agent consumption, falling back to HTML where a page has no Markdown twin; twins are also served directly at \`<page>index.md\`.`,
     "",
     "## Digest",
     "",

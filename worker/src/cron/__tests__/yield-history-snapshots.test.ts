@@ -785,71 +785,69 @@ describe("yield coordinator history", () => {
     expect(result.prevBestSourceKeyByCoin.get("coin-a")).toBe("source-a");
   });
 
-  it("counts selected-source switches across 30d history rows, collapsing one-publication gaps", async () => {
-    const switchesFor = async (rows: YieldHistorySnapshotRow[]) =>
-      (await buildYieldHistoryEvaluationInputsCooperative({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, { yieldToEventLoop: () => Promise.resolve() }))
-        .sourceSwitchCount30dByCoin.get("coin-a");
+  const switchesFor = async (rows: YieldHistorySnapshotRow[]) =>
+    (await buildYieldHistoryEvaluationInputsCooperative({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, { yieldToEventLoop: () => Promise.resolve() }))
+      .sourceSwitchCount30dByCoin.get("coin-a");
 
+  const selectedRow = (recorded_at: number, source_key = "source-a") => row({ source_key, recorded_at, is_best: 1 });
+
+  it("counts selected-source switches across 30d history rows, collapsing one-publication gaps", async () => {
     // Durable runs: A A B B A A -> two switches.
     expect(await switchesFor([
-      row({ is_best: 1, recorded_at: 100 }),
-      row({ is_best: 1, recorded_at: 200 }),
-      row({ source_key: "source-b", is_best: 1, recorded_at: 300 }),
-      row({ source_key: "source-b", is_best: 1, recorded_at: 400 }),
-      row({ is_best: 1, recorded_at: 500 }),
-      row({ is_best: 1, recorded_at: 600 }),
+      selectedRow(100),
+      selectedRow(200),
+      selectedRow(300, "source-b"),
+      selectedRow(400, "source-b"),
+      selectedRow(500),
+      selectedRow(600),
     ])).toBe(2);
 
     // B2: a one-publication out-and-back is a fetch gap, not two switches.
     expect(await switchesFor([
-      row({ is_best: 1, recorded_at: 100 }),
-      row({ is_best: 1, recorded_at: 200 }),
-      row({ source_key: "source-b", is_best: 1, recorded_at: 300 }),
-      row({ is_best: 1, recorded_at: 400 }),
-      row({ is_best: 1, recorded_at: 500 }),
+      selectedRow(100),
+      selectedRow(200),
+      selectedRow(300, "source-b"),
+      selectedRow(400),
+      selectedRow(500),
     ])).toBe(0);
 
     // Non-best rows never participate in the selected-source series.
     expect(await switchesFor([
-      row({ is_best: 1, recorded_at: 100 }),
+      selectedRow(100),
       row({ source_key: "source-b", recorded_at: 200 }),
-      row({ is_best: 1, recorded_at: 300 }),
+      selectedRow(300),
     ])).toBe(0);
   });
 
   it("skips the legacy-best sentinel in the durable selected-source series", async () => {
-    const switchesFor = async (rows: YieldHistorySnapshotRow[]) =>
-      (await buildYieldHistoryEvaluationInputsCooperative({ historyRows: rows, prevTvlRows: [], prevBestRows: [] }, { yieldToEventLoop: () => Promise.resolve() }))
-        .sourceSwitchCount30dByCoin.get("coin-a");
-
     // A coin that only ever published legacy rows and then gains source-aware
     // rows has not switched sources: `isRealSourceSwitch` never charges the
     // sentinel, so the 30d count must not charge it either.
     expect(await switchesFor([
-      row({ source_key: "legacy-best", is_best: 1, recorded_at: 100 }),
-      row({ source_key: "legacy-best", is_best: 1, recorded_at: 200 }),
-      row({ is_best: 1, recorded_at: 300 }),
-      row({ is_best: 1, recorded_at: 400 }),
+      selectedRow(100, "legacy-best"),
+      selectedRow(200, "legacy-best"),
+      selectedRow(300),
+      selectedRow(400),
     ])).toBe(0);
 
     // A durable legacy era between two runs of one real source is an unchanged
     // source, not two switches.
     expect(await switchesFor([
-      row({ is_best: 1, recorded_at: 100 }),
-      row({ is_best: 1, recorded_at: 200 }),
-      row({ source_key: "legacy-best", is_best: 1, recorded_at: 300 }),
-      row({ source_key: "legacy-best", is_best: 1, recorded_at: 400 }),
-      row({ is_best: 1, recorded_at: 500 }),
-      row({ is_best: 1, recorded_at: 600 }),
+      selectedRow(100),
+      selectedRow(200),
+      selectedRow(300, "legacy-best"),
+      selectedRow(400, "legacy-best"),
+      selectedRow(500),
+      selectedRow(600),
     ])).toBe(0);
 
     // A real switch still counts once when it straddles a legacy era.
     expect(await switchesFor([
-      row({ is_best: 1, recorded_at: 100 }),
-      row({ is_best: 1, recorded_at: 200 }),
-      row({ source_key: "legacy-best", is_best: 1, recorded_at: 300 }),
-      row({ source_key: "source-b", is_best: 1, recorded_at: 400 }),
-      row({ source_key: "source-b", is_best: 1, recorded_at: 500 }),
+      selectedRow(100),
+      selectedRow(200),
+      selectedRow(300, "legacy-best"),
+      selectedRow(400, "source-b"),
+      selectedRow(500, "source-b"),
     ])).toBe(1);
   });
 

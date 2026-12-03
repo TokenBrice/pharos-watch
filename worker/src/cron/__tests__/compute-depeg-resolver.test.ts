@@ -20,6 +20,8 @@ import {
   makeDdrSealedPublicPrediction,
 } from "./depeg-public-projection.test-support";
 
+const queryRows = (match: string, rows: MockTableConfig["rows"] = []): MockTableConfig => ({ match, rows });
+
 afterEach(() => {
   vi.useRealTimers();
 });
@@ -132,26 +134,26 @@ describe("computeDepegResolver", () => {
   /** The active-event read pair plus healthy DEWS, empty assessments and a writable cache. */
   function activeEventDb(event: DdrEventDbRow & Record<string, unknown>, extra: MockTableConfig[] = []): MockD1Database {
     return resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
       ...healthyDewsPublicationTables(),
-      { match: "FROM depeg_resolver_assessments", rows: [] },
+      queryRows("FROM depeg_resolver_assessments"),
       ...extra,
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("INSERT INTO cache"),
     ]);
   }
 
   function resolverDb(tables: MockTableConfig[]): MockD1Database {
     return mockD1([
       ...tables,
-      { match: "FROM depeg_events WHERE ended_at IS NOT NULL", rows: [] },
-      { match: "FROM supply_history", rows: [] },
-      { match: "FROM dex_liquidity", rows: [] },
-      { match: "FROM dex_liquidity_history", rows: [] },
-      { match: "FROM redemption_backstop_runs", rows: [] },
-      { match: "INSERT INTO cache", rows: [] },
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [] },
+      queryRows("FROM depeg_events WHERE ended_at IS NOT NULL"),
+      queryRows("FROM supply_history"),
+      queryRows("FROM dex_liquidity"),
+      queryRows("FROM dex_liquidity_history"),
+      queryRows("FROM redemption_backstop_runs"),
+      queryRows("INSERT INTO cache"),
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict"),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL"),
     ]);
   }
 
@@ -179,7 +181,7 @@ describe("computeDepegResolver", () => {
       updated_at: computedAt,
     };
     return [
-      { match: "FROM cache WHERE key = ?", rows: [stablecoinsCacheRow(), pointer] },
+      queryRows("FROM cache WHERE key = ?", [stablecoinsCacheRow(), pointer]),
       {
         match: "pharos:stress-signals:published-exact",
         matchBinds: [computedAt],
@@ -284,21 +286,21 @@ describe("computeDepegResolver", () => {
       return makeDdrPublicationManifest({ publishedAt: NOW_SEC });
     });
     const db = resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
       ...(mode === "degraded" ? [{
         match: "FROM depeg_resolver_incident_event_links", rows: [],
         throwError: new Error("D1_ERROR: lineage query unavailable"),
       }] : []),
-      { match: "INSERT OR IGNORE INTO depeg_resolver_assessments", rows: [] },
-      { match: "INSERT INTO depeg_resolver_assessments", rows: [] },
-      { match: "SELECT id, stablecoin_id, started_at, ended_at, recovery_price, close_reason", rows: [{ ...event, close_reason: null }] },
-      { match: "FROM depeg_resolver_incident_event_links", rows: [] },
-      { match: "FROM depeg_resolver_incident_lineage", rows: [] },
-      { match: "SELECT COUNT(*) as row_count, MAX(ts)", rows: [{ row_count: 0, max_ts: null, max_id: null }] },
-      { match: "FROM tape_events", rows: [] },
+      queryRows("INSERT OR IGNORE INTO depeg_resolver_assessments"),
+      queryRows("INSERT INTO depeg_resolver_assessments"),
+      queryRows("SELECT id, stablecoin_id, started_at, ended_at, recovery_price, close_reason", [{ ...event, close_reason: null }]),
+      queryRows("FROM depeg_resolver_incident_event_links"),
+      queryRows("FROM depeg_resolver_incident_lineage"),
+      queryRows("SELECT COUNT(*) as row_count, MAX(ts)", [{ row_count: 0, max_ts: null, max_id: null }]),
+      queryRows("FROM tape_events"),
       ...healthyDewsPublicationTables(),
-      { match: "FROM depeg_resolver_assessments", rows: [] },
+      queryRows("FROM depeg_resolver_assessments"),
     ]);
     const result = await runResolver(db, stores, { stablecoinsCacheSafe: primarySafe, signal: controller.signal });
     return {
@@ -369,23 +371,20 @@ describe("computeDepegResolver", () => {
     vi.useFakeTimers();
     vi.setSystemTime(Date.UTC(2026, 4, 26, 12, 0, 0));
     const db = resolverDb([
-      {
-        match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL",
-        rows: [
-          {
-            id: 88045,
-            stablecoin_id: "usr-resolv",
-            symbol: "USR",
-            peg_type: "peggedUSD",
-            direction: "below",
-            peak_deviation_bps: -9025,
-            started_at: 1774145097,
-            peg_reference: 0.99975,
-          },
-        ],
-      },
-      { match: "FROM depeg_resolver_assessments", rows: [] },
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [
+        {
+          id: 88045,
+          stablecoin_id: "usr-resolv",
+          symbol: "USR",
+          peg_type: "peggedUSD",
+          direction: "below",
+          peak_deviation_bps: -9025,
+          started_at: 1774145097,
+          peg_reference: 0.99975,
+        },
+      ]),
+      queryRows("FROM depeg_resolver_assessments"),
+      queryRows("INSERT INTO cache"),
     ]);
 
     const { stores } = storesFor();
@@ -433,8 +432,8 @@ describe("computeDepegResolver", () => {
     const { stores } = storesFor();
     stores.closeRecoveredPreLockIncidents = vi.fn(async () => 30);
     const db = resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
     ]);
 
     const result = await runResolver(db, stores, { ddrRunId: undefined, stablecoinsCacheSafe: cacheSafe, depegPipelineHealthy: pipelineHealthy });
@@ -489,23 +488,20 @@ describe("computeDepegResolver", () => {
       degradedReason: "previous-context-failure",
     };
     const db = resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
-      {
-        match: "FROM cache WHERE key = ?",
-        rows: [
-          {
-            key: "depeg-resolver:snapshot",
-            value: JSON.stringify({
-              generation: DDR_SNAPSHOT_CACHE_GENERATION,
-              methodologyVersion: DDR_METHODOLOGY_VERSION,
-              payload: previousSnapshot,
-            }),
-            updated_at: NOW_SEC - 600,
-          },
-        ],
-      },
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      queryRows("FROM cache WHERE key = ?", [
+        {
+          key: "depeg-resolver:snapshot",
+          value: JSON.stringify({
+            generation: DDR_SNAPSHOT_CACHE_GENERATION,
+            methodologyVersion: DDR_METHODOLOGY_VERSION,
+            payload: previousSnapshot,
+          }),
+          updated_at: NOW_SEC - 600,
+        },
+      ]),
+      queryRows("INSERT INTO cache"),
     ]);
 
     await runResolver(db, stores, { ddrRunId: undefined, stablecoinsCacheSafe: false });
@@ -530,10 +526,10 @@ describe("computeDepegResolver", () => {
     const event = activeEvent();
     const { stores } = storesFor();
     const db = resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
-      { match: "FROM cache WHERE key = ?", rows: [] },
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      queryRows("FROM cache WHERE key = ?"),
+      queryRows("INSERT INTO cache"),
     ]);
 
     const result = await runResolver(db, stores, { ddrRunId: undefined });
@@ -557,10 +553,10 @@ describe("computeDepegResolver", () => {
     const event = activeEvent();
     const { stores } = storesFor();
     const db = resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
       { match: "FROM cache WHERE key = ?", throwError: new Error("cache unavailable"), rows: [] },
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("INSERT INTO cache"),
     ]);
 
     await runResolver(db, stores, { ddrRunId: undefined, stablecoinsCacheSafe: false });
@@ -703,7 +699,7 @@ describe("computeDepegResolver", () => {
       id: index + 1, eventId: index + 1, incidentKey: `ddr2:accounting-${index}`,
     }));
     await writePublicationBeforeCache({
-      stores, db: resolverDb([{ match: "FROM depeg_resolver_prediction_lock_state", rows: [] }]), sealed, errata: [], ddrRunId: "ddr:accounting:bounded", nowSec,
+      stores, db: resolverDb([queryRows("FROM depeg_resolver_prediction_lock_state")]), sealed, errata: [], ddrRunId: "ddr:accounting:bounded", nowSec,
       snapshot: buildDiagnosticSnapshot({ rows: [], lineage: null, nowSec }),
       incidentsByEventId: new Map(sealed.map((row) => [row.eventId, canonicalIncident({
         incidentKey: row.incidentKey, lockState: { eligibleAt: row.eligibleAt, deferralCount: 0, lastDeferralReason: null, lastState: "frozen" },
@@ -870,23 +866,20 @@ describe("computeDepegResolver", () => {
     const confirmationAt = NOW_SEC - 1_200;
     const { stores } = storesFor();
     const db = resolverDb([
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
-      {
-        match: "FROM depeg_pending_outcomes",
-        rows: [
-          {
-            stablecoin_id: "lane-b-test",
-            peg_type: "peggedUSD",
-            direction: "below",
-            first_seen_at: event.started_at,
-            outcome_at: confirmationAt,
-          },
-        ],
-      },
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
+      queryRows("FROM depeg_pending_outcomes", [
+        {
+          stablecoin_id: "lane-b-test",
+          peg_type: "peggedUSD",
+          direction: "below",
+          first_seen_at: event.started_at,
+          outcome_at: confirmationAt,
+        },
+      ]),
       ...healthyDewsPublicationTables(),
-      { match: "FROM depeg_resolver_assessments", rows: [] },
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("FROM depeg_resolver_assessments"),
+      queryRows("INSERT INTO cache"),
     ]);
 
     await runResolver(db, stores);
@@ -928,9 +921,9 @@ describe("computeDepegResolver", () => {
     const db = resolverDb([
       // Training-history reads also join `depeg_pending_outcomes`; keep them on
       // their own empty fixture so only the promotion-clock read fails.
-      { match: "pharos:ddr-training-history", rows: [] },
-      { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [event] },
-      { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [event] },
+      queryRows("pharos:ddr-training-history"),
+      queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [event]),
+      queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [event]),
       {
         match: "FROM depeg_pending_outcomes",
         rows: [
@@ -945,8 +938,8 @@ describe("computeDepegResolver", () => {
         throwError: new Error("D1_ERROR: internal error"),
       },
       ...healthyDewsPublicationTables(),
-      { match: "FROM depeg_resolver_assessments", rows: [] },
-      { match: "INSERT INTO cache", rows: [] },
+      queryRows("FROM depeg_resolver_assessments"),
+      queryRows("INSERT INTO cache"),
     ]);
 
     const result = await runResolver(db, stores);
@@ -1250,8 +1243,8 @@ describe("computeDepegResolver", () => {
       { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: events },
       { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: events },
       ...healthyDewsPublicationTables(),
-      { match: "INSERT INTO worker_repair_tasks", rows: [] },
-      { match: "FROM depeg_resolver_assessments", rows: [] },
+      queryRows("INSERT INTO worker_repair_tasks"),
+      queryRows("FROM depeg_resolver_assessments"),
     ]);
     const outcomes: DdrSealedPublicPrediction[] = [];
     const { stores } = storesFor(good.incidentKey);
@@ -1294,8 +1287,8 @@ describe("computeDepegResolver", () => {
 
     const quarantineDb = (markerValue: string | null) =>
       resolverDb([
-        { match: "FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", rows: [activeEvent()] },
-        { match: "FROM depeg_events_with_provenance WHERE ended_at IS NULL", rows: [activeEvent()] },
+        queryRows("FROM depeg_events_with_provenance WHERE (provenance_audit_verdict", [activeEvent()]),
+        queryRows("FROM depeg_events_with_provenance WHERE ended_at IS NULL", [activeEvent()]),
         {
           match: "FROM cache WHERE key = ?",
           rows:
@@ -1303,7 +1296,7 @@ describe("computeDepegResolver", () => {
               ? []
               : [{ key: "ddr:quarantine-alerted-event-ids", value: markerValue, updated_at: NOW_SEC - 900 }],
         },
-        { match: "INSERT INTO cache", rows: [] },
+        queryRows("INSERT INTO cache"),
         {
           match: "INSERT INTO worker_repair_tasks",
           rows: [],

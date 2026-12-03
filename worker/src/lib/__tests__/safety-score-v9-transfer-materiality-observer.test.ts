@@ -24,6 +24,10 @@ vi.mock("../safety-score-v9/supply-attribution-contract", async (importOriginal)
 
 import { sleepWithSignal } from "../abort";
 import { SAFETY_SCORE_V9_PUBLICATION_REFRESH_INTERVAL_SEC } from "@shared/lib/cron-jobs";
+
+function blockHeader(timestamp: number) {
+  return { number: 100, timestamp, hash: `0x${"1".repeat(64)}` as `0x${string}` };
+}
 const ADDRESS = "USDai5XCUzNebYzUk6EuRiFCvnyoyEdj7VSyijYcz2A";
 const PROGRAM = "TokenzQdBNbLqP5VEhdkAS6EPFLC1PHnBqCXEpPxuEb";
 const CLOCK = 1790850000;
@@ -67,7 +71,7 @@ function censusDependencies(moveOverride: Partial<MoveFungibleAssetSupplyObserva
   return {
     fetchEvmBlockNumber: async () => 100,
     resolveClosestBlockAtOrBeforeTimestamp: async () => 100,
-    fetchEvmBlockHeader: async () => ({ number: 100, timestamp: CLOCK - 10, hash: `0x${"1".repeat(64)}` as `0x${string}` }),
+    fetchEvmBlockHeader: async () => (blockHeader(CLOCK - 10)),
     fetchEvmMulticall3Aggregate3AtBlock: async (_chain: string | undefined, calls: readonly { label: string }[]) =>
       calls.map(call => ({
         label: call.label, success: true,
@@ -261,10 +265,7 @@ describe("complete independent-liability censuses", () => {
     const dependencies = censusDependencies();
     const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(), {
       ...dependencies,
-      fetchEvmBlockHeader: async (chain) => ({
-        number: 100, timestamp: chain === "polygon-zkevm" ? CLOCK - 1801 : CLOCK - 10,
-        hash: `0x${"1".repeat(64)}` as `0x${string}`,
-      }),
+      fetchEvmBlockHeader: async (chain) => (blockHeader(chain === "polygon-zkevm" ? CLOCK - 1801 : CLOCK - 10)),
     });
     expect(packet("sfrxusd-frax", generation)).toBeNull();
     expect(packet("wsrusd-reservoir", generation)).not.toBeNull();
@@ -396,7 +397,7 @@ describe("bounded same-chain provider census", () => {
     }, {
       ...dependencies,
       resolveClosestBlockAtOrBeforeTimestamp: async chain => { chains.push(chain!); return 100; },
-      fetchEvmBlockHeader: async () => ({ number: 100, timestamp: clock - 10, hash: `0x${"1".repeat(64)}` as `0x${string}` }),
+      fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
       fetchEvmMulticall3Aggregate3AtBlock: async (_chain, calls, block, options) => {
         expect(block).toBe(100);
         expect(options?.stateBlockHash).toBe(`0x${"1".repeat(64)}`);
@@ -428,7 +429,7 @@ describe("bounded same-chain provider census", () => {
       registryFingerprint: FINGERPRINT, scoringClockSec: clock, chainRpcs: new Map(),
     }, {
       ...censusDependencies(),
-      fetchEvmBlockHeader: async () => ({ number: 100, timestamp: clock - 10, hash: `0x${"1".repeat(64)}` as `0x${string}` }),
+      fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
       fetchEvmMulticall3Aggregate3AtBlock: async (_chain, calls) => calls.map(call => ({
         label: call.label, success: !call.label.includes("b6ceceab"),
         returnData: `0x${(call.label.endsWith(":decimals") ? 6n : 100n).toString(16).padStart(64, "0")}` as `0x${string}`,
@@ -604,7 +605,7 @@ describe("transfer census admission and execution budgets", () => {
       const dependencies = censusDependencies();
       const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids, clock), {
         ...dependencies,
-        fetchEvmBlockHeader: async () => ({ number: 100, timestamp: clock - 10, hash: `0x${"1".repeat(64)}` as `0x${string}` }),
+        fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
         fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls, _block, options) => {
           expect(calls).toHaveLength(128); // Four complete 64-deployment assets, each on its own chain.
           expect(options).toMatchObject({ multicallBatchSize: 64, maxResponseBytes: 131072, maxRetries: 0 });
@@ -624,7 +625,7 @@ describe("transfer census admission and execution budgets", () => {
       })).toBeNull();
       const retry = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids, clock), {
         ...dependencies,
-        fetchEvmBlockHeader: async () => ({ number: 100, timestamp: clock - 10, hash: `0x${"1".repeat(64)}` as `0x${string}` }),
+        fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
       });
       expect(retry.generationId).toBe(generation.generationId);
     }
@@ -641,7 +642,7 @@ describe("transfer census admission and execution budgets", () => {
       const dependencies = censusDependencies();
       const generation = await observeSafetyScoreV9TransferMaterialityGeneration(input(ids, clock), {
         ...dependencies,
-        fetchEvmBlockHeader: async () => ({ number: 100, timestamp: clock - 10, hash: `0x${"1".repeat(64)}` as `0x${string}` }),
+        fetchEvmBlockHeader: async () => (blockHeader(clock - 10)),
         fetchEvmMulticall3Aggregate3AtBlock: async (chain, calls) => {
           expect(calls).toHaveLength(128);
           return dependencies.fetchEvmMulticall3Aggregate3AtBlock(chain, calls);

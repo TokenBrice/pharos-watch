@@ -20,6 +20,7 @@ import {
 } from "@shared/types/blacklist";
 import { isBlacklistStablecoin } from "@shared/lib/blacklist";
 import { blacklistCanonicalEventCountSql } from "@shared/lib/blacklist-event-order";
+import { canonicalTronAddress } from "@shared/lib/tron-address";
 import { mapBlacklistEventRow, type BlacklistEventRow } from "../lib/blacklist-api";
 import { BLACKLIST_PUBLIC_EVENT_SQL } from "../lib/blacklist/shared";
 
@@ -99,7 +100,7 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
   const chainId = params.get("chainId");
   const eventType = parseOptionalEnumParam(params.get("eventType"), VALID_EVENT_TYPES, "eventType");
   if (eventType instanceof Response) return eventType;
-  const query = params.get("q")?.trim().toLowerCase() ?? "";
+  const query = params.get("q")?.trim() ?? "";
   const sortBy = parseEnumParam(params.get("sortBy"), VALID_SORT_KEYS, "sortBy", "date");
   if (sortBy instanceof Response) return sortBy;
   const sortDirection = parseEnumParam(params.get("sortDirection"), VALID_SORT_DIRECTIONS, "sortDirection", "desc");
@@ -139,9 +140,18 @@ export const handleBlacklist = async (db: D1Database, url: URL): Promise<Respons
     conditions.push("event_type = ?");
     filterBindings.push(eventType);
   }
-  if (query) {
-    conditions.push("instr(LOWER(address), ?) > 0");
-    filterBindings.push(query);
+  if (/^t.{33}$/i.test(query)) {
+    const tronHex = canonicalTronAddress(query);
+    if (tronHex === null) return errorResponse(400, "Invalid Tron address checksum or format");
+    // Current Tron rows store canonical hex. Legacy Base58 rows are case-sensitive.
+    conditions.push("(address = ? COLLATE BINARY OR (chain_id = 'tron' AND address = ?))");
+    filterBindings.push(query, tronHex);
+  } else if (/^0x[0-9a-f]{40}$/i.test(query)) {
+    conditions.push("LOWER(address) = ?");
+    filterBindings.push(query.toLowerCase());
+  } else if (query) {
+    conditions.push("(CASE WHEN address GLOB 'T*' THEN instr(address, ?) ELSE instr(LOWER(address), ?) END) > 0");
+    filterBindings.push(query, query.toLowerCase());
   }
 
   return buildPaginatedEventResponse<BlacklistEventRow, BlacklistEvent>(db, {

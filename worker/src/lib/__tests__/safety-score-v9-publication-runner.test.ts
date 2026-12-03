@@ -79,6 +79,25 @@ vi.mock("../safety-score-v9/accepted-projection-readers", async (importOriginal)
 // The unmocked store: cases persist through it while asserting on the mocked wrappers.
 const store = await vi.importActual<typeof PublicationStore>("../safety-score-v9/publication-store");
 const fixedInput = makeV9FixedInput({ assetId: "usdc-circle" });
+
+const makeLargeCohortPublication = () => makeWorkerSafetyScoreV9Publication({
+  baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
+  publicationGenerationId: "report-cards:v9:large-cohort",
+  cards: Array.from({ length: 397 }, (_, index) => makeWorkerV9Card({
+    id: index === 0 ? "usdc-circle" : `v9-staging-coin-${String(index).padStart(3, "0")}`,
+    evidence: { level: "adequate", freshness: "current", reasons: [{
+      code: "unresolved-control-identity", message: "\u00e9".repeat(6_000), path: "control:incidentState",
+    }] },
+  })),
+});
+
+const makePriorPublication = () => makeWorkerSafetyScoreV9Publication({
+  publishedAtSec: fixedInput.clockSec - 100, publicationGenerationId: "report-cards:v9:prior",
+});
+
+const makeCurrentPublication = () => makeWorkerSafetyScoreV9Publication({
+  baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
+});
 // Building the production-scale registry snapshot is the expensive part of the
 // three full-registry cases; each takes a clone so no test observes another's
 // mutations.
@@ -348,10 +367,7 @@ describe("Safety Score V9 publication runner", () => {
     } finally { sqlite.close(); }
   });
   beforeEach(() => {
-    const publication = makeWorkerSafetyScoreV9Publication({
-      baseInputGenerationId: fixedInput.baseInputGenerationId,
-      publishedAtSec: fixedInput.clockSec,
-    });
+    const publication = makeCurrentPublication();
     mocks.assess.mockReset().mockReturnValue({
       decision: "publish",
       reasons: [],
@@ -585,10 +601,7 @@ describe("Safety Score V9 publication runner", () => {
     mocks.build.mockImplementation(() => {
       order.push("candidate-compiled");
       return {
-        candidate: makeWorkerSafetyScoreV9Publication({
-          baseInputGenerationId: fixedInput.baseInputGenerationId,
-          publishedAtSec: fixedInput.clockSec,
-        }),
+        candidate: makeCurrentPublication(),
         compilerFactSchemaDigest: "1".repeat(64),
         producerCapabilityDigest: "2".repeat(64),
         quarantines: [],
@@ -790,10 +803,7 @@ describe("Safety Score V9 publication runner", () => {
 
   it("publishes a bounded quarantine as a productive partial attempt", async () => {
     mocks.build.mockReturnValue({
-      candidate: makeWorkerSafetyScoreV9Publication({
-        baseInputGenerationId: fixedInput.baseInputGenerationId,
-        publishedAtSec: fixedInput.clockSec,
-      }),
+      candidate: makeCurrentPublication(),
       compilerFactSchemaDigest: "1".repeat(64),
       producerCapabilityDigest: "2".repeat(64),
       quarantines: [
@@ -1090,19 +1100,8 @@ describe("Safety Score V9 publication runner", () => {
     { latencyMs: 20_000, expected: "failed" },
   ] as const)("without deferral, keeps real 397-card staging $expected with $latencyMs ms D1 latency inside the inherited lane", async ({ latencyMs, expected }) => {
     const { sqlite, db } = createLatestSchemaSqlite();
-    const prior = makeWorkerSafetyScoreV9Publication({
-      publishedAtSec: fixedInput.clockSec - 100, publicationGenerationId: "report-cards:v9:prior",
-    });
-    const candidate = makeWorkerSafetyScoreV9Publication({
-      baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
-      publicationGenerationId: "report-cards:v9:large-cohort",
-      cards: Array.from({ length: 397 }, (_, index) => makeWorkerV9Card({
-        id: index === 0 ? "usdc-circle" : `v9-staging-coin-${String(index).padStart(3, "0")}`,
-        evidence: { level: "adequate", freshness: "current", reasons: [{
-          code: "unresolved-control-identity", message: "\u00e9".repeat(6_000), path: "control:incidentState",
-        }] },
-      })),
-    });
+    const prior = makePriorPublication();
+    const candidate = makeLargeCohortPublication();
     const start = Date.now();
     let elapsedMs = 0;
     let stagingCalls = 0;
@@ -1206,19 +1205,8 @@ describe("Safety Score V9 publication runner", () => {
     { latencyMs: 400, expected: "failed", buildMs: 119_599 },
   ] as const)("accepts before real 397-card staging, which is $expected with $latencyMs ms D1 latency after $buildMs ms", async ({ latencyMs, expected, buildMs }) => {
     const { sqlite, db } = createLatestSchemaSqlite();
-    const prior = makeWorkerSafetyScoreV9Publication({
-      publishedAtSec: fixedInput.clockSec - 100, publicationGenerationId: "report-cards:v9:prior",
-    });
-    const candidate = makeWorkerSafetyScoreV9Publication({
-      baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
-      publicationGenerationId: "report-cards:v9:large-cohort",
-      cards: Array.from({ length: 397 }, (_, index) => makeWorkerV9Card({
-        id: index === 0 ? "usdc-circle" : `v9-staging-coin-${String(index).padStart(3, "0")}`,
-        evidence: { level: "adequate", freshness: "current", reasons: [{
-          code: "unresolved-control-identity", message: "\u00e9".repeat(6_000), path: "control:incidentState",
-        }] },
-      })),
-    });
+    const prior = makePriorPublication();
+    const candidate = makeLargeCohortPublication();
     const start = Date.now();
     let elapsedMs = 0;
     let stagingCalls = 0;
@@ -1343,9 +1331,7 @@ describe("Safety Score V9 publication runner", () => {
     try {
       mocks.build.mockImplementationOnce(() => {
         clock.mockReturnValue(start + 125_000);
-        return { candidate: makeWorkerSafetyScoreV9Publication({
-          baseInputGenerationId: fixedInput.baseInputGenerationId, publishedAtSec: fixedInput.clockSec,
-        }), quarantines: [], quarantineAffectedAssetIds: [], bridgeJoinDiagnostics: [], measuredExitExpiry: noMeasuredExitExpiry };
+        return { candidate: makeCurrentPublication(), quarantines: [], quarantineAffectedAssetIds: [], bridgeJoinDiagnostics: [], measuredExitExpiry: noMeasuredExitExpiry };
       });
       const result = await runSafetyScoreV9Publication({
         db: {} as D1Database, fixedInput, publicationDeadlineMs: start + 240_000,
@@ -1518,9 +1504,7 @@ describe("Safety Score V9 publication runner", () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     const caller = new AbortController();
     try {
-      await store.persistSafetyScoreV9Publication(db, currentInput(makeWorkerSafetyScoreV9Publication({
-        publishedAtSec: fixedInput.clockSec - 100, publicationGenerationId: "report-cards:v9:prior",
-      })));
+      await store.persistSafetyScoreV9Publication(db, currentInput(makePriorPublication()));
       mocks.persist.mockImplementationOnce(async () => {
         caller.abort(new DOMException("cancelled before commit", "AbortError"));
         throw caller.signal.reason;

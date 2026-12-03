@@ -52,6 +52,10 @@ describe("case-study publication metadata", () => {
     const study = CASE_STUDY_LIST.find((entry) => entry.slug === "usde-oracle-2025")!;
     const html = renderToStaticMarkup(<CaseStudyBody study={study} />);
     expect(html).toContain("Scope: Binance order-book print");
+    // A live tape links the curated slug's permanent event page, and only when one was generated.
+    expect(html).not.toContain("Depeg event record");
+    const svb = renderToStaticMarkup(<CaseStudyBody study={CASE_STUDY_LIST.find((entry) => entry.slug === "usdc-svb-2023")!} />);
+    expect(svb).toMatch(/href="\/depeg\/usdc-2023-03-11\/?"[^>]*><span>Depeg event record/);
   });
 
   it("drops NAV-priced widgets so the archival snapshot renders instead of a $1 tape", () => {

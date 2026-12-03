@@ -8,6 +8,7 @@ import { BreadcrumbJsonLd } from "@/components/breadcrumb-json-ld";
 import { DisclosurePanel } from "@/components/disclosure-panel";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { markdownLinkComponent } from "@/components/markdown-link";
+import { SeeAlsoFooter, type SeeAlsoLink } from "@/components/see-also-footer";
 import { ShareButton } from "@/components/share-button";
 import {
   TableBody,
@@ -19,6 +20,7 @@ import {
 } from "@/components/table";
 import { digestDisplay } from "@/lib/fonts/digest";
 import { cn } from "@/lib/utils";
+import { rehypeCoinMentions } from "@/lib/coin-mentions";
 import { buildArticleJsonLd, safeJsonLd } from "@/lib/json-ld";
 import { buildPageMetadata, getPageSocialPreview } from "@/lib/page-metadata";
 import { createStaticSlugRoute } from "@/lib/static-slug-page";
@@ -29,6 +31,14 @@ import { estimateReadingMinutes, readBlogPostSource } from "../blog-reading-time
 import { formatPublishedDate } from "../format-published-date";
 
 const TOC_MIN_HEADINGS = 4;
+
+/** Research hubs a long-form post hands its readers to (Safety Scores is already in "Follow Pharos"). */
+const BLOG_POST_SEE_ALSO: ReadonlyArray<SeeAlsoLink> = [
+  { href: "/learn/case-studies/", label: "Case Studies", description: "How stablecoin designs behaved under real stress." },
+  { href: "/learn/scenarios/", label: "Failure Scenarios", description: "Evidence-pinned paths by which tracked coins could break." },
+  { href: "/depeg/", label: "Depeg & Recovery", description: "Live peg dislocations, alerts, and recovery windows." },
+  { href: "/compare/", label: "Compare", description: "Head-to-head briefs on reserves, control, and exit." },
+];
 
 type MarkdownComponentProps<T extends keyof React.JSX.IntrinsicElements> = React.ComponentPropsWithoutRef<T> & {
   node?: unknown;
@@ -161,7 +171,7 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
     children: source,
     components: mdxComponents,
     remarkPlugins: [remarkGfm],
-    rehypePlugins: [rehypeSlug, rehypeCollectH2Headings(headings)],
+    rehypePlugins: [rehypeSlug, rehypeCollectH2Headings(headings), rehypeCoinMentions],
   });
   const hasToc = headings.length >= TOC_MIN_HEADINGS;
 
@@ -207,6 +217,7 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
             dateModified: dateModified.length === 10 ? `${dateModified}T00:00:00Z` : dateModified,
             image: `${SITE_URL}${socialImage}`,
             mainEntityOfPage: canonical,
+            author: "person",
           }),
         )}
       />
@@ -232,6 +243,10 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-y border-border/50 py-3">
           <p className="pharos-meta">
             By{" "}
+            <Link href="/about/#team" className="pharos-prose-link">
+              TokenBrice
+            </Link>
+            {" for "}
             <Link href="/about/#editorial-ai-policy" className="pharos-prose-link">
               Pharos
             </Link>
@@ -334,6 +349,8 @@ function renderBlogPost(post: (typeof BLOG_POST_BY_SLUG extends ReadonlyMap<stri
           ) : null}
         </nav>
       ) : null}
+
+      <SeeAlsoFooter links={BLOG_POST_SEE_ALSO} />
 
       <aside
         aria-label="Follow Pharos"

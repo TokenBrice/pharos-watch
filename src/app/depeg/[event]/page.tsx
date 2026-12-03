@@ -29,6 +29,7 @@ import {
   COLLIDING_DEPEG_EVENT_SLUGS,
   DEPEG_COLLISION_CONTENT_REVISED_AT_SECONDS,
   DEPEG_EVENT_ENTRIES,
+  STATIC_DEPEG_EVENT_ENTRIES,
   eventBySlug,
   formatIncidentNumber,
   NOINDEX_DEPEG_EVENT_SLUGS,
@@ -57,7 +58,7 @@ import {
 } from "@/components/depeg/depeg-provenance-badges";
 
 export function generateStaticParams() {
-  return DEPEG_EVENT_ENTRIES.map((event) => ({ event: event.slug }));
+  return STATIC_DEPEG_EVENT_ENTRIES.map((event) => ({ event: event.slug }));
 }
 
 const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
@@ -65,7 +66,7 @@ const CURATED_MATCH_WINDOW_MS = 3 * 24 * 60 * 60 * 1000;
 interface CuratedMatch {
   label: string;
   href?: string;
-  severity?: ChartAnnotation["severity"];
+  ts: number;
 }
 
 function findCuratedAnnotation(event: DepegEventEntry): CuratedMatch | null {
@@ -88,7 +89,7 @@ function findCuratedAnnotation(event: DepegEventEntry): CuratedMatch | null {
     return Math.abs(a.ts - eventMs) - Math.abs(b.ts - eventMs);
   });
   const top = ranked[0];
-  return { label: top.label, href: top.href, severity: top.severity };
+  return { label: top.label, href: top.href, ts: top.ts };
 }
 
 export async function generateMetadata(
@@ -107,6 +108,8 @@ export async function generateMetadata(
     title,
     description,
     canonical: `/depeg/${event.slug}/`,
+    ogType: "article",
+    publishedTime: formatIsoTimestamp(event.startedAt),
     ...(hasUnverifiedDepegPeak(event) ? { socialPreview: { ...getPageSocialPreview("/depeg/"), title, description } } : {}),
     robots: NOINDEX_DEPEG_EVENT_SLUGS.has(event.slug) ? { index: false, follow: true } : undefined,
   });
@@ -355,9 +358,13 @@ export default async function DepegEventPage(
   const isCollision = COLLIDING_DEPEG_EVENT_SLUGS.has(event.slug);
   const { qualified } = getDepegEventOnset(event);
   const baseHeroTitle = buildDepegEventTitle(event, isCollision);
-  const heroTitle = curated?.label
-    ? `${curated.label}${isCollision ? ` · ${formatEventUtcTime(event.startedAt)}` : ""}`
-    : baseHeroTitle;
+  const { closure, label: closureLabel } = getDepegEventClosurePresentation(event);
+  const closedCurated = curated && closure !== "open";
+  const heroTitle = closedCurated
+    ? `${baseHeroTitle} · ${closureLabel}`
+    : curated
+      ? `${curated.label}${isCollision ? ` · ${formatEventUtcTime(event.startedAt)}` : ""}`
+      : baseHeroTitle;
   const heroDescription = buildDepegEventDescription(event, isCollision, coin?.name ?? null);
   const eventSynopsis = buildDepegEventSynopsis(event);
   const methodologyVersion = getMethodologyVersionAt("depeg-dews", event.startedAt);
@@ -394,6 +401,10 @@ export default async function DepegEventPage(
     image: [`${SITE_URL}${getPageSocialPreview(hasUnverifiedDepegPeak(event) ? "/depeg/" : canonicalUrl).url}`],
     mainEntityOfPage: canonicalUrl,
     identifier: [buildPharosUrnJsonLdIdentifier("depeg-event", event.slug)],
+    // The incident's subject is the coin entity its profile declares.
+    ...(coin
+      ? { extra: { about: { "@type": "Thing", "@id": `${SITE_URL}${buildStablecoinUrl(coin.id)}#stablecoin`, name: coin.name, alternateName: coin.symbol } } }
+      : {}),
   });
 
   return (
@@ -402,7 +413,7 @@ export default async function DepegEventPage(
         items={[
           { name: "Home", url: "/" },
           { name: "Depeg Tracker", url: "/depeg/" },
-          { name: heroTitle, url: `/depeg/${event.slug}/` },
+          { name: `${event.symbol} Depeg, ${formatEventTimestamp(event.startedAt, isCollision)}`, url: `/depeg/${event.slug}/` },
         ]}
       />
       <JsonLdScript json={safeJsonLd(newsArticleJsonLd)} />
@@ -440,6 +451,11 @@ export default async function DepegEventPage(
         <p className="pharos-label">
           {editorial && incidentKicker ? incidentKicker : "Depeg event"}
         </p>
+        {closedCurated ? (
+          <p className="text-sm text-muted-foreground">
+            Historical note · {formatEventTimestamp(curated.ts / 1000, false)} · {curated.label.replace(/,\s*unresolved$/i, "")}
+          </p>
+        ) : null}
         {editorial ? (
           <p
             className={`${digestDisplay.className} text-[clamp(1.15rem,2.1vw,1.5rem)] font-normal leading-snug text-foreground/92 [text-wrap:balance]`}
@@ -532,7 +548,9 @@ export default async function DepegEventPage(
             rel="noopener noreferrer"
             className="pharos-focus-ring text-brand-accent-text underline-offset-2 hover:underline"
           >
-            {curated.label} ↗
+            {closedCurated
+              ? `Coverage of the ${formatEventTimestamp(curated.ts / 1000, false)} event · ${new URL(curated.href).hostname.replace(/^www\./, "")}`
+              : curated.label} ↗
           </a>
         </section>
       ) : null}

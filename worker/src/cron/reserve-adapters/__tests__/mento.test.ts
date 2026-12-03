@@ -37,6 +37,25 @@ import { encodeBalanceOfCallData } from "../../../lib/evm-selectors";
 import { buildChainRpcs } from "../../../lib/chain-registry";
 import { brokerGuardFixture, brokerInventoryCalls, BROKER_FEED, BROKER_PRICING_MODULE, BROKER, BROKER_ORACLE } from "./mento-broker.test-support";
 
+function fixtureNetwork(
+  rejectedIdentities: string[],
+  identities?: Array<{ url: string; identity: string; referer: string | null }>,
+) {
+  const respond = <T>(url: string, ok: T) =>
+    (request: Request): T | { status: number; body: string } => {
+      const identity = request.headers.get("origin") !== null ? "browser" : "neutral";
+      identities?.push({ url, identity, referer: request.headers.get("referer") });
+      if (rejectedIdentities.includes(`${url}:${identity}`)) {
+        return { status: identity === "browser" ? 401 : 403, body: "denied" };
+      }
+      return ok;
+    };
+  return {
+    json: { [CATALOG_RESERVE_URL]: respond(CATALOG_RESERVE_URL, SAMPLE_PAYLOAD) },
+    html: { [MENTO_DASHBOARD_URL]: respond(MENTO_DASHBOARD_URL, MENTO_DASHBOARD_HTML_FIXTURE) },
+  };
+}
+
 const redemptionOverride = vi.hoisted(() => ({ error: null as Error | null }));
 vi.mock("../mento-redemption", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../mento-redemption")>();
@@ -543,21 +562,9 @@ describe("mento adapter", () => {
       ...(dashboardFails ? [`${MENTO_DASHBOARD_URL}:browser`] : []),
     ];
     const identities: Array<{ url: string; identity: string; referer: string | null }> = [];
-    const respond = <T>(url: string, ok: T) =>
-      (request: Request): T | { status: number; body: string } => {
-        const identity = request.headers.get("origin") !== null ? "browser" : "neutral";
-        identities.push({ url, identity, referer: request.headers.get("referer") });
-        if (rejectedIdentities.includes(`${url}:${identity}`)) {
-          return { status: identity === "browser" ? 401 : 403, body: "denied" };
-        }
-        return ok;
-      };
 
     const { result } = await runAdapter("mento", "cusd-celo", {
-      network: {
-        json: { [CATALOG_RESERVE_URL]: respond(CATALOG_RESERVE_URL, SAMPLE_PAYLOAD) },
-        html: { [MENTO_DASHBOARD_URL]: respond(MENTO_DASHBOARD_URL, MENTO_DASHBOARD_HTML_FIXTURE) },
-      },
+      network: fixtureNetwork(rejectedIdentities, identities),
       nowSec: DASHBOARD_FRAGMENT_TS_SEC + 120,
     });
 
@@ -575,20 +582,9 @@ describe("mento adapter", () => {
 
   it("retains both failed HTTP causes for reserve JSON", async () => {
     const rejectedIdentities = [`${CATALOG_RESERVE_URL}:browser`, `${CATALOG_RESERVE_URL}:neutral`];
-    const respond = <T>(url: string, ok: T) =>
-      (request: Request): T | { status: number; body: string } => {
-        const identity = request.headers.get("origin") !== null ? "browser" : "neutral";
-        if (rejectedIdentities.includes(`${url}:${identity}`)) {
-          return { status: identity === "browser" ? 401 : 403, body: "denied" };
-        }
-        return ok;
-      };
 
     const caught = await runAdapter("mento", "cusd-celo", {
-      network: {
-        json: { [CATALOG_RESERVE_URL]: respond(CATALOG_RESERVE_URL, SAMPLE_PAYLOAD) },
-        html: { [MENTO_DASHBOARD_URL]: respond(MENTO_DASHBOARD_URL, MENTO_DASHBOARD_HTML_FIXTURE) },
-      },
+      network: fixtureNetwork(rejectedIdentities),
       nowSec: DASHBOARD_FRAGMENT_TS_SEC + 120,
     }).catch((error: unknown) => error);
 
@@ -600,21 +596,10 @@ describe("mento adapter", () => {
 
   it("degrades freshness when both dashboard identities fail", async () => {
     const rejectedIdentities = [`${MENTO_DASHBOARD_URL}:browser`, `${MENTO_DASHBOARD_URL}:neutral`];
-    const respond = <T>(url: string, ok: T) =>
-      (request: Request): T | { status: number; body: string } => {
-        const identity = request.headers.get("origin") !== null ? "browser" : "neutral";
-        if (rejectedIdentities.includes(`${url}:${identity}`)) {
-          return { status: identity === "browser" ? 401 : 403, body: "denied" };
-        }
-        return ok;
-      };
 
     const { result } = await runAdapter("mento", "cusd-celo", {
       params: { redemption: undefined },
-      network: {
-        json: { [CATALOG_RESERVE_URL]: respond(CATALOG_RESERVE_URL, SAMPLE_PAYLOAD) },
-        html: { [MENTO_DASHBOARD_URL]: respond(MENTO_DASHBOARD_URL, MENTO_DASHBOARD_HTML_FIXTURE) },
-      },
+      network: fixtureNetwork(rejectedIdentities),
       nowSec: DASHBOARD_FRAGMENT_TS_SEC + 120,
     });
 

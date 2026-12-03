@@ -17,6 +17,16 @@ import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import { createReportCardsFixedInput, buildReportCardsFixedInputCacheEntry } from "../../test-helpers/report-cards-fixed-input";
 import type * as NativeInputModule from "../../lib/safety-score-v9/native-input";
 
+function publishedFixture(publicationGenerationId: string, outcome: "full" | "partial" | "clean", affectedAssetIds: string[]) {
+  return { status: "published" as const, attemptId: "attempt", publicationGenerationId, candidateId: "candidate",
+    outcome, quarantines: [], affectedAssetIds, bridgeJoinDiagnostics: [] };
+}
+
+function fixtureIdentity(baseInputGenerationId: Parameters<typeof buildSafetyScoreV9InputIdentity>[0]["baseInputGenerationId"]) {
+  return buildSafetyScoreV9InputIdentity({ methodologyVersion: fixedInput.methodologyVersion, baseInputGenerationId,
+    publicationGenerationId: fixedInput.sourceGeneration });
+}
+
 const mocks = vi.hoisted(() => ({
   getCaches: vi.fn(),
   getCacheUpdatedAt: vi.fn(),
@@ -116,10 +126,7 @@ afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
 
 function captureControlFixture() {
   return buildSafetyScoreV9CaptureControl({
-    safetyScoreIdentity: buildSafetyScoreV9InputIdentity({
-      methodologyVersion: fixedInput.methodologyVersion, baseInputGenerationId: fixedInput.baseInputGenerationId,
-      publicationGenerationId: fixedInput.sourceGeneration,
-    }),
+    safetyScoreIdentity: fixtureIdentity(fixedInput.baseInputGenerationId),
     baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
     clockSec: fixedInput.clockSec, registryFingerprint: fixedInput.registryFingerprint,
     workerVersion: "worker-old", workerUploadedAtSec: fixedInput.clockSec - 60,
@@ -141,8 +148,7 @@ function mockPublishedPreparation() {
   }) => {
     const prepared = await input.capturedInput.enrich(input.capturedInput.owner.value, new AbortController().signal);
     expect(prepared.baseInputGenerationId).toBe(fixedInput.baseInputGenerationId);
-    return { status: "published", attemptId: "attempt", publicationGenerationId: fixedInput.sourceGeneration,
-      candidateId: "candidate", outcome: "full", quarantines: [], affectedAssetIds: [], bridgeJoinDiagnostics: [] };
+    return publishedFixture(fixedInput.sourceGeneration, "full", []);
   });
 }
 describe("computeSafetyScoreV9", () => {
@@ -151,11 +157,7 @@ describe("computeSafetyScoreV9", () => {
       ...validNativeInput,
       pegDataById: {},
     };
-    const safetyScoreIdentity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: fixedInput.methodologyVersion,
-      baseInputGenerationId: fixedInput.baseInputGenerationId,
-      publicationGenerationId: fixedInput.sourceGeneration,
-    });
+    const safetyScoreIdentity = fixtureIdentity(fixedInput.baseInputGenerationId);
     const generation = {
       generationId:
         `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`,
@@ -422,10 +424,7 @@ describe("computeSafetyScoreV9", () => {
       pipelineGapByAssetId: { "usdc-circle": [failure] } });
     mocks.applySupplyGeneration.mockReturnValue({ status: "applied", generationId: "fixture-supply-generation",
       fixedInput, acceptedAssetIds: [], rejectedAssetIds: [], invalidAssetIds: [] });
-    const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: fixedInput.methodologyVersion, baseInputGenerationId: fixedInput.baseInputGenerationId,
-      publicationGenerationId: fixedInput.sourceGeneration,
-    });
+    const identity = fixtureIdentity(fixedInput.baseInputGenerationId);
     mocks.parseFixedInput.mockResolvedValue({ input: fixedInput, safetyScoreIdentity: identity });
     mocks.parsePegSeed.mockReturnValue({ sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec,
       safetyScoreIdentity: identity, pegProvenanceById: {} });
@@ -440,8 +439,7 @@ describe("computeSafetyScoreV9", () => {
       const substituted = structuredClone(prepared);
       substituted.pipelineGapByAssetId!["usdc-circle"]![0]!.evidence.rejection!.reason = "Uncaptured current-store failure";
       expect(() => normalizeNativeV9Input(substituted)).toThrow(/does not match payload/);
-      return { status: "published", attemptId: "attempt", publicationGenerationId: fixedInput.sourceGeneration,
-        candidateId: "candidate", outcome: "full", quarantines: [], affectedAssetIds: [], bridgeJoinDiagnostics: [] };
+      return publishedFixture(fixedInput.sourceGeneration, "full", []);
     });
     const result = await runCompute();
     expect(result.status).toBe("ok");
@@ -451,10 +449,7 @@ describe("computeSafetyScoreV9", () => {
     vi.useFakeTimers();
     vi.setSystemTime(fixedInput.clockSec * 1_000);
     const control = buildSafetyScoreV9CaptureControl({
-      safetyScoreIdentity: buildSafetyScoreV9InputIdentity({
-        methodologyVersion: fixedInput.methodologyVersion, baseInputGenerationId: fixedInput.baseInputGenerationId,
-        publicationGenerationId: fixedInput.sourceGeneration,
-      }),
+      safetyScoreIdentity: fixtureIdentity(fixedInput.baseInputGenerationId),
       baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
       clockSec: fixedInput.clockSec, registryFingerprint: fixedInput.registryFingerprint,
       workerVersion: "capture-worker", workerUploadedAtSec: fixedInput.clockSec - 60,
@@ -646,16 +641,7 @@ describe("computeSafetyScoreV9", () => {
         input.capturedInput.owner.value,
         new AbortController().signal,
       );
-      return {
-        status: "published",
-        attemptId: "attempt",
-        publicationGenerationId: "report-cards:v9:test",
-        candidateId: "candidate",
-        outcome: "partial",
-        quarantines: [],
-        affectedAssetIds: ["wm-m0"],
-        bridgeJoinDiagnostics: [],
-      };
+      return publishedFixture("report-cards:v9:test", "partial", ["wm-m0"]);
     });
 
     const result = await runCompute();
@@ -767,16 +753,7 @@ describe("computeSafetyScoreV9", () => {
         input.capturedInput.owner.value,
         new AbortController().signal,
       );
-      return {
-        status: "published",
-        attemptId: "attempt",
-        publicationGenerationId: "report-cards:v9:test",
-        candidateId: "candidate",
-        outcome: "clean",
-        quarantines: [],
-        affectedAssetIds: [],
-        bridgeJoinDiagnostics: [],
-      };
+      return publishedFixture("report-cards:v9:test", "clean", []);
     });
 
     const result = await runCompute();
@@ -859,8 +836,7 @@ describe("computeSafetyScoreV9", () => {
         };
       }) => {
         prepared = await run.capturedInput.enrich(run.capturedInput.owner.value, new AbortController().signal);
-        return { status: "published", attemptId: "attempt", publicationGenerationId: input.sourceGeneration,
-          candidateId: "candidate", outcome: "full", quarantines: [], affectedAssetIds: [], bridgeJoinDiagnostics: [] };
+        return publishedFixture(input.sourceGeneration, "full", []);
       });
 
       const result = await runCompute();
@@ -976,11 +952,7 @@ describe("computeSafetyScoreV9", () => {
   });
 
   it.each(["base", "seed"] as const)("rejects mismatched %s identity independently", async (owner) => {
-    const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: fixedInput.methodologyVersion,
-      baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`,
-      publicationGenerationId: fixedInput.sourceGeneration,
-    });
+    const identity = fixtureIdentity(`report-cards-input:v1:${"b".repeat(64)}`);
     if (owner === "base") mocks.parseFixedInput.mockResolvedValueOnce({ input: fixedInput, safetyScoreIdentity: identity });
     else mocks.parsePegSeed.mockReturnValueOnce({
       sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec,

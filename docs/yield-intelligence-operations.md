@@ -264,7 +264,7 @@ The `/yield/` coin index groups the complete active yield-bearing compact regist
 | Rankings and history APIs | `worker/src/api/cache-handlers.ts`, `worker/src/api/yield-history.ts` |
 | Shared wire types | `shared/types/yield.ts`, `shared/types/yield-summary.ts` |
 | Frontend queries and formatting | `src/hooks/api-hooks.ts`, `src/lib/yield-constants.ts` |
-| Yield workbench and per-coin analysis | `src/app/yield/`, `src/app/stablecoin/[id]/yield/` |
+| Yield workbench and per-coin analysis | `src/app/yield/`, `src/app/yield/coin/` |
 
 
 ## Publication Storage Appendix

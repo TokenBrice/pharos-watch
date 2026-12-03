@@ -88,6 +88,29 @@ const bulkEntry = (id: string, updatedAt: number, overrides: Partial<Extract<Det
 });
 const silence = (method: "warn" | "log" = "warn") => vi.spyOn(console, method).mockImplementation(() => undefined);
 
+const SITE_SECRET = "fixture-site-secret";
+const BUILD_CLOCK = 1_800_000_000_000;
+const freezeBuildClock = () => {
+  vi.spyOn(Date, "now").mockReturnValue(BUILD_CLOCK);
+  return BUILD_CLOCK;
+};
+const isBulk = (url: URL) => url.pathname.endsWith("/stablecoin-detail-snapshot-inputs");
+const stubFetch = (handler: (url: string, init: RequestInit) => Promise<Response>) =>
+  vi.stubGlobal("fetch", vi.fn(handler));
+const withSourceClock = (body: unknown, clock: string) =>
+  Response.json(body, { headers: { "X-Data-Updated-At": clock } });
+const generateBulk = (generatedAt: number, staleRefreshLimit?: number) =>
+  generateSnapshots(false, { source: "bulk", generatedAt, ...(staleRefreshLimit === undefined ? {} : { staleRefreshLimit }) });
+const acquisitionAt = (log: ReturnType<typeof silence>, index = -1) =>
+  JSON.parse(log.mock.calls.at(index)![0] as string).detailSnapshotAcquisition;
+const missingDetail = (id: string): DetailSnapshotInputEntry =>
+  ({ id, status: "unavailable", reason: "detail-cache-missing", sources: EMPTY_SOURCES });
+const emptyHistory = (id: string) => ({
+  id, status: "history-only" as const, reason: "detail-cache-missing" as const, supplyHistory: [], updatedAt: {},
+  freshness: { supplyHistory: { status: "unknown" as const, reason: "empty-supply-history" as const, maxAgeSec: 86_400 } },
+  sources: EMPTY_SOURCES,
+});
+
 describe("stablecoin detail snapshot generator", () => {
   it("bootstraps checkable empty envelopes without credentials or network and reconciles catalog membership", async () => {
     const fetch = vi.fn(() => { throw new Error("Network forbidden during bootstrap"); });
@@ -141,7 +164,7 @@ describe("stablecoin detail snapshot generator", () => {
 
   it("prefers origin clocks over rewritten Date/ages and preserves body provenance first", async () => {
     credentials();
-    const headers = { "X-Data-Updated-At": "1700000000.125", Date: new Date(1_800_000_000_000).toUTCString(), Age: "500", "X-Data-Age": "100" };
+    const headers = { "X-Data-Updated-At": "1700000000.125", Date: new Date(BUILD_CLOCK).toUTCString(), Age: "500", "X-Data-Age": "100" };
     vi.stubGlobal("fetch", vi.fn()
       .mockResolvedValueOnce(Response.json([], { headers }))
       .mockResolvedValueOnce(Response.json({ price: 1, _meta: { updatedAt: 1_600_000_000 } }, { headers })));
@@ -337,7 +360,7 @@ describe("stablecoin detail snapshot generator", () => {
     clearApiUrls();
     const requested = new Set<string>();
     let open = 0, peak = 0;
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { history, id } = coinRequest(raw);
       requested.add(id);
       open++; peak = Math.max(peak, open);
@@ -345,7 +368,7 @@ describe("stablecoin detail snapshot generator", () => {
       const consume = res.json.bind(res);
       vi.spyOn(res, "json").mockImplementation(async () => { await Promise.resolve(); const d = await consume(); open--; return d; });
       return res;
-    }));
+    });
     const snapshots = await generateSnapshots(false);
     const nonLive = COINS.filter((c) => c.status != null && c.status !== "active" && c.status !== "frozen");
     expect(nonLive.length).toBeGreaterThan(0);
@@ -362,10 +385,10 @@ describe("stablecoin detail snapshot generator", () => {
   it("publishes healthy and unproven lanes without using the artifact clock as source provenance", async () => {
     credentials();
     clearApiUrls();
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { history, id } = coinRequest(raw);
       return Response.json(history ? [] : { price: 1 }, { headers: id === USDT && !history ? {} : { "X-Data-Updated-At": "1700000000" } });
-    }));
+    });
     const snapshots = await generateSnapshots(false, { source: "per-coin", generatedAt: 1_700_000_100_000 });
     const unproven = snapshotFor(snapshots);
     expect(unproven.lanes).toMatchObject({ liveSummary: { price: 1 }, supplyHistory: [] });
@@ -376,10 +399,10 @@ describe("stablecoin detail snapshot generator", () => {
 
   it.each([false, true])("produces identical bulk bytes and falls back only for unavailable coins (originClock=%s)", async (originClock) => {
     const log = silence("log");
-    credentials("fixture-key", "fixture-site-secret");
+    credentials("fixture-key", SITE_SECRET);
     vi.stubEnv("PHAROS_DETAIL_SNAPSHOT_SOURCE", "per-coin");
     clearApiUrls();
-    const now = 1_800_000_000_000;
+    const now = BUILD_CLOCK;
     const sourceClock = 1_799_999_900;
     const day = 86_400;
     const detail = { price: 1, priceSource: "coingecko",
@@ -405,9 +428,9 @@ describe("stablecoin detail snapshot generator", () => {
     let sawConcurrentLanes = false;
     const expectedBatches = Math.ceil(LIVE_IDS.length / BATCH_SIZE);
     silence();
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { url, history: isHistory, id } = coinRequest(raw);
-      if (url.pathname.endsWith("/stablecoin-detail-snapshot-inputs")) {
+      if (isBulk(url)) {
         expect(url.hostname).toBe("site-api.pharos.watch");
         const ids = url.searchParams.get("ids")!.split(",");
         batches.push(ids);
@@ -459,7 +482,7 @@ describe("stablecoin detail snapshot generator", () => {
         return body;
       });
       return response;
-    }));
+    });
     const baseline = await generateSnapshots(false, { generatedAt: now });
     perCoinIds.length = 0;
     vi.stubEnv("PHAROS_DETAIL_SNAPSHOT_SOURCE", "bulk");
@@ -467,7 +490,7 @@ describe("stablecoin detail snapshot generator", () => {
     const [bulk] = await Promise.all([generateSnapshots(false, { generatedAt: now }), vi.runAllTimersAsync()]);
     expect(bulk.map((snapshot) => `${JSON.stringify(snapshot)}\n`))
       .toEqual(baseline.map((snapshot) => `${JSON.stringify(snapshot)}\n`));
-    const acquisition = JSON.parse(log.mock.calls.at(-1)![0] as string).detailSnapshotAcquisition;
+    const acquisition = acquisitionAt(log);
     expect(entryFor(acquisition.entries, unavailableId)).toMatchObject({
       source: "bulk-unavailable-fallback", reason: "detail-cache-missing",
       updatedAt: { liveSummary: sourceClock * 1000 }, bulkSources: { detailCacheUpdatedAt: sourceClock },
@@ -497,14 +520,14 @@ describe("stablecoin detail snapshot generator", () => {
   });
 
   it("splits bulk batches to legacy size 10 on HTTP 400 and remembers the cap", async () => {
-    credentials("fixture-key", "fixture-site-secret");
+    credentials("fixture-key", SITE_SECRET);
     clearApiUrls();
     silence("log");
     const warn = silence();
-    const now = 1_800_000_000_000;
+    const now = BUILD_CLOCK;
     const requestedSizes: number[] = [];
     const rejected: number[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const url = new URL(raw);
       const ids = url.searchParams.get("ids")!.split(",");
       requestedSizes.push(ids.length);
@@ -513,15 +536,15 @@ describe("stablecoin detail snapshot generator", () => {
         return new Response("max 10", { status: 400 });
       }
       return bulkResponse(url, (id) => bulkEntry(id, now - 60_000));
-    }));
-    const snapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now });
+    });
+    const snapshots = await generateBulk(now);
     expect(snapshots).toHaveLength(COINS.length);
     expect(rejected.length).toBeGreaterThan(0);
     expect(rejected.length).toBeLessThanOrEqual(6);
     expect(requestedSizes.filter((size) => size <= LEGACY_BATCH_SIZE).reduce((a, b) => a + b, 0)).toBe(LIVE_IDS.length);
     expect(warn).toHaveBeenCalledTimes(1);
     vi.stubGlobal("fetch", vi.fn(async () => new Response("bad id", { status: 400 })));
-    await expect(generateSnapshots(false, { source: "bulk", generatedAt: now })).rejects.toThrow(/HTTP 400/);
+    await expect(generateBulk(now)).rejects.toThrow(/HTTP 400/);
   });
 
   it("keeps credentialless bulk-configured Pages releases on per-coin acquisition", async () => {
@@ -542,7 +565,7 @@ describe("stablecoin detail snapshot generator", () => {
   });
 
   it("rejects malformed or incomplete bulk accounting without silently falling back", async () => {
-    credentials("fixture-key", "fixture-site-secret");
+    credentials("fixture-key", SITE_SECRET);
     clearApiUrls();
     const fetch = vi.fn(async () => Response.json({ version: 1, entries: [{
       id: "not-requested", status: "unavailable", reason: "detail-cache-missing",
@@ -554,19 +577,18 @@ describe("stablecoin detail snapshot generator", () => {
   });
 
   it.each(["detail-cache-missing", "supply-marker-missing", "source-clock-unavailable"] as const)("reads only the history lane for cache-absent inactive %s rows and inlines history-only bulk entries", async (reason) => {
-    credentials("fixture-key", "fixture-site-secret");
+    credentials("fixture-key", SITE_SECRET);
     clearApiUrls();
     const log = silence("log");
     silence();
-    const now = 1_800_000_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(now);
+    const now = freezeBuildClock();
     const [frozenId, inlineFrozenId, cachedFrozenId] = COINS.filter((coin) => coin.status === "frozen").map((coin) => coin.id);
     const activeId = COINS.find((coin) => coin.status == null || coin.status === "active")!.id;
     const sources = EMPTY_SOURCES, perCoin: string[] = [];
     let historyAvailable = true;
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { url, history, id } = coinRequest(raw);
-      if (url.pathname.endsWith("/stablecoin-detail-snapshot-inputs")) {
+      if (isBulk(url)) {
         return bulkResponse(url, (id) => id === inlineFrozenId
           ? { id, status: "history-only", reason: "detail-cache-missing", supplyHistory: [], updatedAt: { supplyHistory: 1_799_999_900_000 },
             freshness: { supplyHistory: { status: "fresh", maxAgeSec: 86_400 } }, sources }
@@ -577,9 +599,9 @@ describe("stablecoin detail snapshot generator", () => {
       }
       perCoin.push(`${history ? "history" : "detail"}:${id}`);
       if (!historyAvailable) return new Response("", { status: 404 });
-      return Response.json(history ? [] : { price: 1 }, { headers: { "X-Data-Updated-At": "1799999900" } });
-    }));
-    const snapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now });
+      return withSourceClock(history ? [] : { price: 1 }, "1799999900");
+    });
+    const snapshots = await generateBulk(now);
     expect(perCoin).not.toContain(`detail:${frozenId}`);
     expect(perCoin).not.toContain(`detail:${inlineFrozenId}`);
     expect(perCoin).not.toContain(`history:${inlineFrozenId}`);
@@ -589,32 +611,23 @@ describe("stablecoin detail snapshot generator", () => {
     for (const id of [frozenId, inlineFrozenId]) {
       expect(snapshotFor(snapshots, id)).toEqual({ version: 1, stablecoinId: id, generatedAt: now, updatedAt: { supplyHistory: 1_799_999_900_000 }, lanes: { supplyHistory: [] } });
     }
-    const evidence = JSON.parse(log.mock.calls[0][0] as string).detailSnapshotAcquisition;
+    const evidence = acquisitionAt(log, 0);
     expect(entryFor(evidence.entries, inlineFrozenId)).toMatchObject({ source: "bulk-history-only", reason: "detail-cache-missing", updatedAt: { supplyHistory: 1_799_999_900_000 } });
     expect(entryFor(evidence.entries, frozenId)).toMatchObject({ source: "bulk-unavailable-history-only", reason, updatedAt: { supplyHistory: 1_799_999_900_000 } });
     expect(entryFor(evidence.entries, activeId)).toMatchObject({ source: "bulk-unavailable-fallback" });
     expect(entryFor(evidence.entries, cachedFrozenId)).toMatchObject({ source: "bulk-unavailable-fallback" });
     historyAvailable = false;
-    await expect(generateSnapshots(false, { source: "bulk", generatedAt: now })).rejects.toThrow(/No detail snapshot lanes were available/);
+    await expect(generateBulk(now)).rejects.toThrow(/No detail snapshot lanes were available/);
   });
 
   it("matches empty inline history-only snapshots byte-for-byte with history-only per-coin fallback on unknown clock", async () => {
-    credentials("fixture-key", "fixture-site-secret");
+    credentials("fixture-key", SITE_SECRET);
     clearApiUrls();
     const log = silence("log");
     silence();
-    const now = 1_800_000_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(now);
+    const now = freezeBuildClock();
     const frozenId = COINS.find((coin) => coin.status === "frozen")!.id;
-    const inlineEmptyEntry: DetailSnapshotInputEntry = {
-      id: frozenId,
-      status: "history-only",
-      reason: "detail-cache-missing",
-      supplyHistory: [],
-      updatedAt: {},
-      freshness: { supplyHistory: { status: "unknown", reason: "empty-supply-history", maxAgeSec: 86_400 } },
-      sources: EMPTY_SOURCES,
-    };
+    const inlineEmptyEntry: DetailSnapshotInputEntry = emptyHistory(frozenId);
     expect(DetailSnapshotInputsResponseSchema.safeParse({ version: 1, entries: [inlineEmptyEntry] }).success).toBe(true);
     expect(DetailSnapshotInputsResponseSchema.safeParse({
       version: 1,
@@ -627,25 +640,25 @@ describe("stablecoin detail snapshot generator", () => {
 
     let mode: "fallback" | "inline" = "fallback";
     const perCoin: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { url, history, id } = coinRequest(raw);
-      if (url.pathname.endsWith("/stablecoin-detail-snapshot-inputs")) {
+      if (isBulk(url)) {
         return bulkResponse(url, (entryId) => entryId === frozenId
           ? (mode === "inline"
             ? inlineEmptyEntry
-            : { id: entryId, status: "unavailable", reason: "detail-cache-missing", sources: EMPTY_SOURCES })
+            : missingDetail(entryId))
           : bulkEntry(entryId, now - 60_000));
       }
       perCoin.push(`${history ? "history" : "detail"}:${id}`);
-      return Response.json([], { headers: { "X-Data-Updated-At": "unknown" } });
-    }));
+      return withSourceClock([], "unknown");
+    });
 
-    const fallbackSnapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now });
+    const fallbackSnapshots = await generateBulk(now);
     expect(perCoin).toEqual([`history:${frozenId}`]);
     perCoin.length = 0;
 
     mode = "inline";
-    const inlineSnapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now });
+    const inlineSnapshots = await generateBulk(now);
     expect(perCoin).toEqual([]);
 
     const fallbackSnapshot = snapshotFor(fallbackSnapshots, frozenId);
@@ -660,7 +673,7 @@ describe("stablecoin detail snapshot generator", () => {
     });
     expect("supplyHistory" in inlineSnapshot.updatedAt).toBe(false);
     expect(validateSnapshot(inlineSnapshot)).toEqual(inlineSnapshot);
-    const evidence = JSON.parse(log.mock.calls.at(-1)![0] as string).detailSnapshotAcquisition;
+    const evidence = acquisitionAt(log);
     expect(entryFor(evidence.entries, frozenId)).toMatchObject({
       source: "bulk-history-only",
       reason: "detail-cache-missing",
@@ -679,7 +692,7 @@ describe("bounded stale bulk refresh", () => {
   });
 
   it("selects only producer ages strictly above the UI stale band, oldest first with a deterministic cap", () => {
-    const now = 1_800_000_000_000, boundary = now - UI_STALE_MS;
+    const now = BUILD_CLOCK, boundary = now - UI_STALE_MS;
     const entries: DetailSnapshotInputEntry[] = [
       bulkEntry("fresh", now - 600_001), bulkEntry("at-boundary", boundary), bulkEntry("old-b", boundary - 1),
       bulkEntry("oldest", boundary - 1000), bulkEntry("old-a", boundary - 1),
@@ -693,18 +706,18 @@ describe("bounded stale bulk refresh", () => {
   });
 
   it("refreshes the selected rows after bulk bodies finish and records actual paths and clocks without re-stamping old rows", async () => {
-    credentials("", "fixture-site-secret"); clearApiUrls();
+    credentials("", SITE_SECRET); clearApiUrls();
     const log = silence("log"); silence();
-    const now = 1_800_000_000_000, [refreshedId, retainedId, cappedId] = LIVE_IDS;
+    const now = BUILD_CLOCK, [refreshedId, retainedId, cappedId] = LIVE_IDS;
     const sourceClocks: Record<string, number> = { [refreshedId]: now - UI_STALE_MS - 3000, [retainedId]: now - UI_STALE_MS - 2000, [cappedId]: now - UI_STALE_MS - 1000 };
     const perCoinIds: string[] = [];
     let pendingBodies = 0, peakBodies = 0, bulkCompleted = 0, failRefresh = false;
     const expectedBatches = Math.ceil(LIVE_IDS.length / BATCH_SIZE);
-    vi.stubGlobal("fetch", vi.fn(async (raw: string, init: RequestInit) => {
+    stubFetch(async (raw: string, init: RequestInit) => {
       const { url, history, id } = coinRequest(raw);
       expect(url.hostname).toBe("site-api.pharos.watch");
-      expect(new Headers(init.headers).get("X-Pharos-Site-Proxy-Secret")).toBe("fixture-site-secret");
-      const bulk = url.pathname.endsWith("/stablecoin-detail-snapshot-inputs");
+      expect(new Headers(init.headers).get("X-Pharos-Site-Proxy-Secret")).toBe(SITE_SECRET);
+      const bulk = isBulk(url);
       pendingBodies++; peakBodies = Math.max(peakBodies, pendingBodies);
       expect(pendingBodies).toBeLessThanOrEqual(6);
       let response: Response;
@@ -719,8 +732,8 @@ describe("bounded stale bulk refresh", () => {
       const consume = response.json.bind(response);
       vi.spyOn(response, "json").mockImplementation(async () => { await Promise.resolve(); const data = await consume(); pendingBodies--; if (bulk) bulkCompleted++; return data; });
       return response;
-    }));
-    const snapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now, staleRefreshLimit: 2 });
+    });
+    const snapshots = await generateBulk(now, 2);
     const snapshot = (id: string) => snapshotFor(snapshots, id);
     expect(snapshot(refreshedId).updatedAt).toEqual({ liveSummary: now - 30_000, supplyHistory: sourceClocks[refreshedId] });
     expect(snapshot(refreshedId).lanes.liveSummary?.price).toBe(2);
@@ -731,7 +744,7 @@ describe("bounded stale bulk refresh", () => {
     expect(perCoinIds.sort()).toEqual([refreshedId, retainedId].sort());
     expect(pendingBodies).toBe(0);
     expect(peakBodies).toBe(6);
-    const evidence = JSON.parse(log.mock.calls[0][0] as string).detailSnapshotAcquisition;
+    const evidence = acquisitionAt(log, 0);
     expect(evidence).toMatchObject({ assessedAt: now, staleCandidateCount: 3, staleRefreshLimit: 2, staleRefreshBudgetMs: UI_STALE_MS });
     expect(entryFor(evidence.entries, refreshedId)).toMatchObject({
       source: "bulk-stale-refresh", bulkUpdatedAt: { liveSummary: sourceClocks[refreshedId] },
@@ -741,25 +754,24 @@ describe("bounded stale bulk refresh", () => {
     expect(entryFor(evidence.entries, cappedId)).toMatchObject({ source: "bulk-cache-only", updatedAt: { liveSummary: sourceClocks[cappedId] } });
     expect(snapshot(refreshedId)).not.toHaveProperty("acquisition");
     failRefresh = true;
-    await expect(generateSnapshots(false, { source: "bulk", generatedAt: now, staleRefreshLimit: 2 })).rejects.toThrow();
+    await expect(generateBulk(now, 2)).rejects.toThrow();
   });
 
   it("spends the stale-refresh cap on refreshable records, never on a non-active row", async () => {
-    credentials("", "fixture-site-secret"); clearApiUrls();
+    credentials("", SITE_SECRET); clearApiUrls();
     const log = silence("log"); silence();
-    const now = 1_800_000_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(now);
+    const now = freezeBuildClock();
     const frozenId = COINS.find((c) => c.status === "frozen")!.id;
     const activeIds = COINS.filter((c) => c.status == null || c.status === "active").slice(0, 3).map((c) => c.id);
     const staleClocks = new Map<string, number>([[frozenId, now - UI_STALE_MS - 4000], ...activeIds.map((id, i) => [id, now - UI_STALE_MS - 3000 + i * 1000] as const)]);
     const perCoin: string[] = [];
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { url, history, id } = coinRequest(raw);
-      if (url.pathname.endsWith("/stablecoin-detail-snapshot-inputs")) return bulkResponse(url, (id) => bulkEntry(id, staleClocks.get(id) ?? now - 60_000));
+      if (isBulk(url)) return bulkResponse(url, (id) => bulkEntry(id, staleClocks.get(id) ?? now - 60_000));
       perCoin.push(`${history ? "history" : "detail"}:${id}`);
-      return Response.json(history ? [] : { price: 2 }, { headers: { "X-Data-Updated-At": String((now - 30_000) / 1000) } });
-    }));
-    const snapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now, staleRefreshLimit: 2 });
+      return withSourceClock(history ? [] : { price: 2 }, String((now - 30_000) / 1000));
+    });
+    const snapshots = await generateBulk(now, 2);
     const snapshot = (id: string) => snapshotFor(snapshots, id);
     expect(perCoin.sort()).toEqual(activeIds.slice(0, 2).map((id) => `detail:${id}`).sort());
     expect(snapshot(frozenId).updatedAt.liveSummary).toBe(staleClocks.get(frozenId));
@@ -769,7 +781,7 @@ describe("bounded stale bulk refresh", () => {
       expect(snapshot(id).lanes.liveSummary?.price).toBe(2);
     }
     expect(snapshot(activeIds[2]).updatedAt.liveSummary).toBe(staleClocks.get(activeIds[2]));
-    const evidence = JSON.parse(log.mock.calls[0][0] as string).detailSnapshotAcquisition;
+    const evidence = acquisitionAt(log, 0);
     expect(evidence).toMatchObject({ staleCandidateCount: 4, staleRefreshLimit: 2 });
     expect(entryFor(evidence.entries, frozenId)).toMatchObject({ source: "bulk-cache-only", updatedAt: { liveSummary: staleClocks.get(frozenId) } });
     expect(entryFor(evidence.entries, activeIds[2])).toMatchObject({ source: "bulk-cache-only" });
@@ -777,12 +789,11 @@ describe("bounded stale bulk refresh", () => {
   });
 
   it("allows 6 concurrent 1-socket stale refreshes and bounds mixed 1- and 2-socket fallbacks to <= 6 sockets in FIFO order", async () => {
-    credentials("", "fixture-site-secret");
+    credentials("", SITE_SECRET);
     clearApiUrls();
     const log = silence("log");
     silence();
-    const now = 1_800_000_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(now);
+    const now = freezeBuildClock();
     const activeIds = COINS.filter((c) => c.status == null || c.status === "active").slice(0, 8).map((c) => c.id);
     const [frozenFallbackId, frozenInlineId] = COINS.filter((c) => c.status === "frozen").map((c) => c.id);
     const delayTick = () => new Promise<void>((resolve) => { setTimeout(resolve, 0); });
@@ -790,16 +801,10 @@ describe("bounded stale bulk refresh", () => {
     // Part 1: 8 single-socket stale refreshes fill all 6 semaphore permits concurrently.
     const staleOnlyClocks = new Map(activeIds.map((id, i) => [id, now - UI_STALE_MS - (8 - i) * 1000]));
     let openSockets = 0, peakSockets = 0;
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
-      const { url, history } = coinRequest(raw);
-      if (url.pathname.endsWith("/stablecoin-detail-snapshot-inputs")) {
-        return bulkResponse(url, (id) => bulkEntry(id, staleOnlyClocks.get(id) ?? now - 60_000));
-      }
-      expect(history).toBe(false);
+    const trackResponse = (response: Response) => {
       openSockets++;
       peakSockets = Math.max(peakSockets, openSockets);
       expect(openSockets).toBeLessThanOrEqual(6);
-      const response = Response.json({ price: 2 }, { headers: { "X-Data-Updated-At": String((now - 30_000) / 1000) } });
       const consume = response.json.bind(response);
       vi.spyOn(response, "json").mockImplementation(async () => {
         await delayTick();
@@ -808,8 +813,16 @@ describe("bounded stale bulk refresh", () => {
         return body;
       });
       return response;
-    }));
-    const refreshOnlySnapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now, staleRefreshLimit: 8 });
+    };
+    stubFetch(async (raw: string) => {
+      const { url, history } = coinRequest(raw);
+      if (isBulk(url)) {
+        return bulkResponse(url, (id) => bulkEntry(id, staleOnlyClocks.get(id) ?? now - 60_000));
+      }
+      expect(history).toBe(false);
+      return trackResponse(withSourceClock({ price: 2 }, String((now - 30_000) / 1000)));
+    });
+    const refreshOnlySnapshots = await generateBulk(now, 8);
     expect(peakSockets).toBe(6);
     expect(openSockets).toBe(0);
     expect(refreshOnlySnapshots.map((s) => s.stablecoinId)).toEqual(COINS.map((c) => c.id));
@@ -823,9 +836,9 @@ describe("bounded stale bulk refresh", () => {
     peakSockets = 0;
     const startOrder: string[] = [];
     const seenStart = new Set<string>();
-    vi.stubGlobal("fetch", vi.fn(async (raw: string) => {
+    stubFetch(async (raw: string) => {
       const { url, history, id } = coinRequest(raw);
-      if (url.pathname.endsWith("/stablecoin-detail-snapshot-inputs")) {
+      if (isBulk(url)) {
         return bulkResponse(url, (entryId) => {
           if (entryId === frozenInlineId) {
             return {
@@ -835,7 +848,7 @@ describe("bounded stale bulk refresh", () => {
             };
           }
           if (entryId === frozenFallbackId || twoSocketIds.has(entryId)) {
-            return { id: entryId, status: "unavailable", reason: "detail-cache-missing", sources: EMPTY_SOURCES };
+            return missingDetail(entryId);
           }
           return bulkEntry(entryId, mixedStaleIds.has(entryId) ? now - UI_STALE_MS - 5000 : now - 60_000);
         });
@@ -844,20 +857,9 @@ describe("bounded stale bulk refresh", () => {
         seenStart.add(id);
         startOrder.push(id);
       }
-      openSockets++;
-      peakSockets = Math.max(peakSockets, openSockets);
-      expect(openSockets).toBeLessThanOrEqual(6);
-      const response = Response.json(history ? [] : { price: 2 }, { headers: { "X-Data-Updated-At": String((now - 30_000) / 1000) } });
-      const consume = response.json.bind(response);
-      vi.spyOn(response, "json").mockImplementation(async () => {
-        await delayTick();
-        const body = await consume();
-        openSockets--;
-        return body;
-      });
-      return response;
-    }));
-    const mixedSnapshots = await generateSnapshots(false, { source: "bulk", generatedAt: now, staleRefreshLimit: 8 });
+      return trackResponse(withSourceClock(history ? [] : { price: 2 }, String((now - 30_000) / 1000)));
+    });
+    const mixedSnapshots = await generateBulk(now, 8);
     expect(peakSockets).toBe(6);
     expect(openSockets).toBe(0);
     // FIFO anti-starvation: 2-socket activeIds[4] is queued ahead of 1-socket activeIds[5] and must start first.
@@ -867,12 +869,12 @@ describe("bounded stale bulk refresh", () => {
     expect(startOrder).not.toContain(frozenInlineId);
     expect(startOrder).toContain(frozenFallbackId);
     expect(mixedSnapshots.map((s) => s.stablecoinId)).toEqual(COINS.map((c) => c.id));
-    const mixedEvidence = JSON.parse(log.mock.calls.at(-1)![0] as string).detailSnapshotAcquisition;
+    const mixedEvidence = acquisitionAt(log);
     expect(mixedEvidence.entries.map((e: { id: string }) => e.id)).toEqual(LIVE_IDS);
   });
 
   it("reports producer-age percentiles and the UI budget without substituting artifact time or unavailable clocks", () => {
-    const now = 1_800_000_000_000;
+    const now = BUILD_CLOCK;
     const snapshots = buildSnapshots({
       generatedAt: now, liveSummariesById: new Map(COINS.slice(0, 4).map((c) => [c.id, liveSummary()])),
       updatedAtById: new Map(COINS.slice(0, 3).map((c, i) => [c.id, { liveSummary: now - [60_000, UI_STALE_MS, UI_STALE_MS + 60_000][i] }])),

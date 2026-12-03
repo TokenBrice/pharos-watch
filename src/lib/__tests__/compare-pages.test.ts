@@ -199,6 +199,11 @@ describe("static comparison metadata", () => {
     for (const page of STATIC_COMPARISON_PAGES) {
       expect(page.title).not.toMatch(/[‒-―]/);
       expect(`${page.title} | Pharos`.length).toBeLessThanOrEqual(62);
+      expect(page.description.length, page.slug).toBeGreaterThanOrEqual(110);
+      expect(page.description.length, page.slug).toBeLessThanOrEqual(160);
+      expect(page.description, page.slug).not.toContain("…");
+      expect(JSON.stringify([page.intro, buildComparisonSnippetAnswer(page), buildComparisonFaqItems(page)]))
+        .not.toMatch(/widely followed stablecoins|no honest static answer|centralized \(cefi\)|\.\.|targets? (?:the Gold|US Dollar)|lists (?:Custodian\(s\) not publicly named|Aave sGHO Ethereum vault)|AVENIA SOCIEDADE|\(Sky Protocol governance\)/i);
     }
   });
 
@@ -225,11 +230,23 @@ describe("static comparison metadata", () => {
 
 describe("static comparison brief", () => {
   it("cites both dated grades in the short answer and keeps the caveat", () => {
-    const answer = buildComparisonSnippetAnswer(getPage("usdt-tether-vs-usdc-circle"));
+    const answer = buildComparisonSnippetAnswer({ ...getPage("usdt-tether-vs-usdc-circle"), editorial: undefined });
     expect(answer.answer).toMatch(
-      /^In the Pharos Safety Score release of 2026-10-19, USDT held an A- Safety Score grade \(81\/100\) and USDC held an A\+ Safety Score grade \(88\/100\)\. There is no honest static answer/,
+      /^In the Pharos Safety Score release of 2026-10-19, USDT held an A- Safety Score grade \(81\/100\) and USDC held an A\+ Safety Score grade \(88\/100\)\./,
     );
+    expect(answer.answer).toContain("USDT has a $100,000 direct redemption minimum (last reviewed 2026-04-16).");
+    expect(answer.answer).toContain("MiCA-authorized for the EU");
     expect(answer.caveat).toContain("can change after this static brief is generated");
+  });
+
+  it("contrasts shared designs and names the relevant evidence", () => {
+    expect(getPage("dai-makerdao-vs-crvusd-curve").intro)
+      .toMatch(/Both DAI and crvUSD are crypto-backed with CeFi-dependent governance\. DAI.*PSM.*crvUSD.*LLAMMA/);
+    expect(getPage("xaut-tether-vs-xaum-matrixdock").intro).toContain("Both track gold.");
+    expect(buildComparisonSnippetAnswer(getPage("gho-aave-vs-usds-sky")).answer)
+      .toContain("Pharos records possible freeze or upstream-blacklist exposure for USDS.");
+    expect(getPage("rlusd-ripple-vs-usdc-circle").editorial!.sections[0].sources[0].href)
+      .toBe("https://ripple.com/products/stablecoin/");
   });
 
   it("appends the grades to curated editorial answers", () => {
@@ -239,6 +256,17 @@ describe("static comparison brief", () => {
     expect(answer.answer).toContain("USDG held a B Safety Score grade (73/100)");
     expect(answer.caveat).toContain("does not rank either token as categorically safer");
     expect(buildComparisonFaqItems(page)[0].answer).toBe(answer.answer);
+  });
+
+  it.each([
+    "usdc-circle-vs-usds-sky", "usdt-tether-vs-ausd-agora", "usdt-tether-vs-usdg-paxos",
+    "rlusd-ripple-vs-usdc-circle", "usdt-tether-vs-usdc-circle", "usdt-tether-vs-usds-sky",
+    "brla-brla-digital-vs-brz-transfero",
+  ])("publishes sourced copy for %s", (slug) => {
+    const page = getPage(slug);
+    expect(page.editorial?.sections[0]?.sources.length).toBeGreaterThan(1);
+    expect(page.editorial!.sections[0].sources.every(({ href }) => href.startsWith("https://"))).toBe(true);
+    expect(buildComparisonFaqItems(page)[0].answer).toBe(buildComparisonSnippetAnswer(page).answer);
   });
 
   it("adds a dated Safety Score row only when both grades exist", () => {
@@ -637,7 +665,8 @@ describe("comparison rows and JSON-LD parity", () => {
       left: "DAI-denominated NAV",
       right: "USDe-denominated NAV",
     });
-    expect(navPage.intro).toContain("sDAI targets DAI-denominated NAV, while sUSDe targets USDe-denominated NAV.");
+    expect(navPage.intro).toContain("sDAI is valued at DAI-denominated NAV, while sUSDe is valued at USDe-denominated NAV.");
+    expect(getPage("apxusd-apyx-vs-apyusd-apyx").intro).toContain("apxUSD targets the US dollar");
     expect(navPage.intro).not.toContain("Both target the US Dollar");
 
     expect(findRow(buildComparisonAtAGlanceRows(getPage("gho-aave-vs-sgho-aave"), NOW_SEC), "Peg target")).toEqual({
@@ -653,7 +682,7 @@ describe("comparison rows and JSON-LD parity", () => {
       left: "US Dollar",
       right: "US Dollar",
     });
-    expect(getPage("usdt-tether-vs-usdc-circle").intro).toContain("Both target the US Dollar.");
+    expect(getPage("usdt-tether-vs-usdc-circle").intro).toContain("both target one US dollar.");
   });
 
   it("never publishes an arbitrary first reserve asset as the reserve signal", () => {

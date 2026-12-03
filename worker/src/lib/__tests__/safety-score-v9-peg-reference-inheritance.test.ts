@@ -136,6 +136,11 @@ function directionalParentDepegPeg(
   });
 }
 
+function compileParent(fixed: ReturnType<typeof createReportCardsFixedInput>) {
+  const extension = buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() });
+  return compileSafetyScoreV9FactSetFromFixedInput(fixed, extension).assets.find((asset) => asset.assetId === PARENT_ID)!;
+}
+
 describe("Safety Score V9 peg-reference inheritance", () => {
   it.each([
     { priceSource: "protocol-par" },
@@ -148,10 +153,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
         [PARENT_ID]: { ...template.pegDataById[PARENT_ID]!, ...provenance },
       },
     });
-    const parent = compileSafetyScoreV9FactSetFromFixedInput(
-      fixed,
-      buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() }),
-    ).assets.find((asset) => asset.assetId === PARENT_ID)!.peg;
+    const parent = compileParent(fixed).peg;
     expect(parent.pegScore).toBeNull();
     expect(parent.currentDeviationBps).toBeNull();
     expect(parent.activeDepegBps).toBeNull();
@@ -172,9 +174,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
           currentDeviationBps: null, eventCount: 2, worstDeviationBps: -189 },
       },
     });
-    const parent = compileSafetyScoreV9FactSetFromFixedInput(
-      fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() }),
-    ).assets.find((asset) => asset.assetId === PARENT_ID)!;
+    const parent = compileParent(fixed);
     const gap = parent.gaps.find((entry) => entry.gapId === `${PARENT_ID}:gap:peg`)!;
     expect(gap.causeProof).toMatchObject({ cause: "A", producerState, rejectionCode });
     expect(parent.evidence.find((entry) => entry.evidenceId === gap.causeProof.evidenceRefIds[0]))
@@ -193,9 +193,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
         currentPriceUnavailable, currentDeviationBps: null, activeDepeg: false,
         eventCount: 0, lastEventAt: null, worstDeviationBps: null },
     }, activeDepegPeakBpsById: {} });
-    const parent = compileSafetyScoreV9FactSetFromFixedInput(
-      fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() }),
-    ).assets.find((asset) => asset.assetId === PARENT_ID)!;
+    const parent = compileParent(fixed);
     if (currentPriceUnavailable) {
       expect(parent.peg.status.observationState).not.toBe("known");
       expect(parent.peg.currentDeviationBps).toBeNull();
@@ -216,9 +214,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
         priceObservedAtMode: "upstream", priceObservedAt: CLOCK_SEC - 86400,
       } },
     });
-    const parent = compileSafetyScoreV9FactSetFromFixedInput(
-      fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() }),
-    ).assets.find((asset) => asset.assetId === PARENT_ID)!;
+    const parent = compileParent(fixed);
     expect(parent.gaps.find((entry) => entry.gapId === `${PARENT_ID}:gap:peg`)!.causeProof)
       .toMatchObject({ cause: "A", producerState: "stale-producer", rejectionCode: "peg-observation-stale" });
     expect(parent.peg.status.observationState).toBe("stale");
@@ -231,9 +227,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
     const pegDataById = { ...template.pegDataById };
     delete pegDataById[PARENT_ID];
     const fixed = reseal(template, { pegDataById });
-    const parent = compileSafetyScoreV9FactSetFromFixedInput(
-      fixed, buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() }),
-    ).assets.find((asset) => asset.assetId === PARENT_ID)!;
+    const parent = compileParent(fixed);
     expect(parent.gaps.find((entry) => entry.gapId === `${PARENT_ID}:gap:peg`)!.causeProof)
       .toMatchObject({ cause: "U", reason: "not-yet-researched" });
   });
@@ -298,10 +292,7 @@ describe("Safety Score V9 peg-reference inheritance", () => {
 
   it("leaves an asset without pegReferenceId on its own peg data", () => {
     const fixed = parentDepegPeg(twoAssetInput(), 700);
-    const parent = compileSafetyScoreV9FactSetFromFixedInput(
-      fixed,
-      buildSafetyScoreV9BaselineExtension(fixed, { metaById: metadata() }),
-    ).assets.find((asset) => asset.assetId === PARENT_ID)!.peg;
+    const parent = compileParent(fixed).peg;
 
     expect(parent.referenceKind).toBe("fiat");
     expect(parent.activeDepegBps).toBe(700);
