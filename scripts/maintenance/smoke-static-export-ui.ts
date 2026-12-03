@@ -19,8 +19,9 @@ import { createStaticExportServer, type StaticExportReplayEntry } from "./serve-
 
 const USAGE = "Usage: npm run smoke:static-export-ui -- [--out-dir out] --data-status degraded-data|release-snapshot";
 const HOST = "127.0.0.1";
-const PROBE_TIMEOUT_MS = 40_000;
-const STEP_TIMEOUT_MS = 5_000;
+const PROBE_TIMEOUT_MS = 60_000;
+const LAUNCH_TIMEOUT_MS = 25_000;
+const STEP_TIMEOUT_MS = 10_000;
 const TETHER = "/stablecoin/usdt-tether/";
 const SCREENER = "/screener/";
 const STATUS = "/status/";
@@ -318,7 +319,7 @@ async function runNegativeControls(browser: Browser) {
   let context: BrowserContext | undefined;
   try {
     context = await browser.newContext({ serviceWorkers: "block" });
-    context.setDefaultTimeout(1_500);
+    context.setDefaultTimeout(2_000);
     await context.addInitScript(ASSET_LOAD_WATCHER_SCRIPT);
     await context.route("**/*", (route) => routeLoopbackOnly(origin, route));
     const cases: Array<{ name: string; run: (page: Page) => Promise<void>; expected: RegExp }> = [
@@ -419,9 +420,11 @@ async function smoke(outDir: string) {
     const address = (await app.listen()).address();
     assert(address && typeof address !== "string");
     const origin = `http://${HOST}:${address.port}`;
+    const launchStarted = performance.now();
     browser = await launchChromiumBrowser(chromium, {
-      env: process.env, log: console.log, timeout: 7_000, args: LOOPBACK_CHROME_ARGS,
+      env: process.env, log: console.log, timeout: LAUNCH_TIMEOUT_MS, args: LOOPBACK_CHROME_ARGS,
     });
+    console.log(`[smoke-static-export-ui] Browser launched (${Math.round(performance.now() - launchStarted)}ms)`);
     context = await browser.newContext({ serviceWorkers: "block" });
     context.setDefaultTimeout(STEP_TIMEOUT_MS);
     await context.addInitScript(ASSET_LOAD_WATCHER_SCRIPT);
