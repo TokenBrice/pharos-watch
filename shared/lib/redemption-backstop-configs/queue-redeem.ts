@@ -416,20 +416,17 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         settlementModel: "queued",
         // Transmuter.createRedemption fixes each position's maturity at block.number +
         // timeToTransmute (no pause switch on createRedemption/claimRedemption). Pinned at
-        // Base block 65076908 (0x3619…9206, 2026-12-02T10:02:37Z) and independently
-        // reproduced 2026-12-03 via Dwellir RPC at Base blocks 65552317 (0x2d3d…e438,
-        // 12:27:19Z) and 65558149 (0xf069…26fa, 12:46:45Z): timeToTransmute is 12,096,000
-        // Base blocks. Base has produced 200 ms blocks since about block 53,556,125
-        // (2026-11-05), so the nominal new-position term is 2,419,200 s (28 days); all
-        // 148 open positions enumerated at the 2026-12-03 pins also had under 12,096,000
-        // blocks remaining (max 12,062,564 at 65552317). Block times are nominal; the
-        // 3-of-7 Safe admin can change timeToTransmute for new positions via
-        // setTransmutationTime.
+        // Base block 65076908 (0x3619…9206, 2026-12-02T10:02:37Z): timeToTransmute is
+        // 12,096,000 Base blocks. Base has produced 200 ms blocks since about block
+        // 53,556,125 (2026-11-05), so the nominal new-position term is 2,419,200 s (28
+        // days). Block times are nominal; the 3-of-7 Safe admin can change timeToTransmute
+        // for new positions via setTransmutationTime. Re-review on setTransmutationTime or
+        // a Base block-time change.
         settlementDelaySec: 2_419_200,
         scoringDisposition: "bounded-terms-gap",
         missingScoringFields: ["capacity", "cost"],
         rationale:
-          "createRedemption is permissionless with no pause switch and fixes each position's maturationBlock at deposit, so nominal new-position settlement is bounded (all 148 open positions at Base block 65552317 also had under 12,096,000 blocks remaining). Capacity is not: at Base block 65076908 the Transmuter held 523,083.75 alUSDb locked against 1,870,545.76 alUSDb issued (526,063.44 locked / 522,940.10 active against 1,873,412.60 issued at block 65552317) with depositCap at int256.max, so the binding entry limit moves with locked stakes and issuance, and no exact-route reader measures claimable MYT or the separate MYT-to-USDC exit. Cost is not: transmutationFee (0 bps at review) and exitFee (100 bps) are admin-mutable up to 10,000 bps and read live at claim, and bad debt scales vested payouts down pro rata, so the values read at the pins are not an all-in bound.",
+          "createRedemption is permissionless with no pause switch and fixes each position's maturationBlock at deposit, so the nominal new-position vesting term is bounded (consistent with alusd-alchemix v4.59; MYT delivery shortfalls sit in the capacity and cost gaps below). Capacity is not: at Base block 65076908 the Transmuter held 523,083.75 alUSDb locked against 1,870,545.76 alUSDb issued with depositCap at int256.max, so the binding entry limit moves with locked stakes and issuance, and no exact-route reader measures claimable MYT or the separate MYT-to-USDC exit. Cost is not: transmutationFee (0 bps at review) and exitFee (100 bps) are admin-mutable up to 10,000 bps and read live at claim, and bad debt scales vested payouts down pro rata, so the values read at the pin are not an all-in bound.",
         reviewedAt: "2026-12-02",
         docs: [
           sourceRef(
@@ -474,8 +471,8 @@ const RAW_QUEUE_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopConfig
         ]),
       ],
       notes: [
-        "On-chain state pinned 2026-12-02 at Base block 65076908 (0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206 / 10:02:37Z; PR #2496, t0rbik, issue #2495) and independently reproduced 2026-12-03 via Dwellir RPC at Base blocks 65552317 (0x2d3d82d67abb42b95ce6c0b99dadceb630dabfd1cf9ca5296be30089c34ee438 / 12:27:19Z) and 65558149 (0xf069f85668b2e2f8c7893b275824544d9a154a58a7035e85a0970c435de226fa / 12:46:45Z).",
-        "Verified Base Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba (exact Sourcify match, solc 0.8.28, runtime Keccak 0xbe4a…42b08 — distinct compiler build from Eth/OP/Arb 0xa18f…889f with identical verified Transmuter.sol source; 3-of-7 Safe admin 0x24E9cbB9DdDa1247ae4b4eEEE3C569A2190ac401, no pause switch on createRedemption/claimRedemption). Nominal new-position term is 28 days (12,096,000 Base blocks at 200 ms); all 148 open positions enumerated at block 65552317 had under 12,096,000 blocks remaining (max 12,062,564).",
+        "On-chain state pinned 2026-12-02 at Base block 65076908 (0x36199e45530418b718ec679b3b57c47f8a81c8cda39da5a645afd83701d19206 / 10:02:37Z), independently reproducing an issuer-affiliated Alchemix contributor submission (t0rbik, issue #2495, PR #2496).",
+        "Verified Base Transmuter 0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba (exact Sourcify match, solc 0.8.28, runtime Keccak 0xbe4a…42b08 — distinct compiler build from Eth/OP/Arb 0xa18f…889f with identical verified Transmuter.sol source; 3-of-7 Safe admin 0x24E9cbB9DdDa1247ae4b4eEEE3C569A2190ac401, no pause switch on createRedemption/claimRedemption). Nominal new-position term is 28 days (12,096,000 Base blocks at 200 ms).",
         "Payout is in Base mixUSDC MYT shares from Morpho VaultV2 0xb8befe5a6941ca4022a52042075ff269c3c67467 (recorded as chain-qualified untracked receipt asset:base:mixusdc), not USDC. The MYT-to-USDC vault exit is a separate hop that this route does not model.",
         "transmutationFee (0 bps at review) and exitFee (100 bps on unvested alUSDb) are both admin-mutable up to 10,000 bps and read live at claim. Bad debt in the Alchemist scales the transmuted amount down pro rata at claim; if a non-reverting Alchemist redemption supplies fewer MYT shares than the post-haircut claim, the unpaid remainder is returned as alUSDb (a reverting downstream call reverts the entire claim).",
       ],

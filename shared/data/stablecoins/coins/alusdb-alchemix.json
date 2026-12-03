@@ -88,18 +88,14 @@
               "targetGetter": "vault()",
               "targetAddress": "0xbeeff7ae5e00aae3db302e4b0d8c883810a58100",
               "name": "USDC-denominated Steakhouse High Yield Morpho lending claim (Base MYT)",
-              "risk": "high",
-              "coinId": "usdc-circle",
-              "depType": "collateral"
+              "risk": "high"
             },
             {
               "address": "0x6733aa6b2a622e43e8ff61945e8fbe5f1b6b00fd",
               "targetGetter": "vault()",
               "targetAddress": "0x1deefabee758aabdc29a542b24ca3b75afd56765",
               "name": "USDC-denominated Gauntlet Frontier Morpho lending claim (Base MYT)",
-              "risk": "high",
-              "coinId": "usdc-circle",
-              "depType": "collateral"
+              "risk": "high"
             },
             {
               "address": "0xf62416f76e4b7d6110f5a8712dd6f5b9d89547dc",
@@ -115,9 +111,7 @@
               "targetGetter": "vault()",
               "targetAddress": "0xe7d0dbe3493830e2ab62619211a2bff0fc60db42",
               "name": "USDC-denominated Yearn OG Morpho lending claim (Base MYT)",
-              "risk": "high",
-              "coinId": "usdc-circle",
-              "depType": "collateral"
+              "risk": "high"
             },
             {
               "address": "0x4e7fb7bad62d105ee2c4856d45f8fbfadeefa896",

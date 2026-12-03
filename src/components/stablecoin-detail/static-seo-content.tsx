@@ -256,6 +256,9 @@ function describeReserveEvidence(coin: StablecoinMeta): string {
     const label = getProofOfReservesStyle(proof)?.label ?? proof.type.replace(/-/g, " ");
     return proof.provider ? `${label} from ${proof.provider}` : label;
   }
+  if (coin.liveReservesConfig?.adapter === "alchemix-myt") {
+    return "a dated reserve review of gross V3 MYT vault assets alongside a display-only on-chain vault probe";
+  }
   if (coin.liveReservesConfig) {
     return "a live reserve feed";
   }
@@ -565,12 +568,13 @@ const REDEMPTION_DISPLAY_QUALIFICATIONS: Readonly<Record<string, RedemptionDispl
     ],
   },
   "alusdb-alchemix": {
-    route: "any holder on Base can queue alUSDb in the V3 Transmuter for Base mixUSDC MYT vault shares (subject to V3 issuance and depositCap); unwrapping MYT shares to USDC is a separate vault withdrawal",
+    route: "any holder on Base can queue alUSDb in the V3 Transmuter for Base mixUSDC MYT vault shares (subject to V3 issuance and deposit cap); unwrapping MYT shares to USDC is a separate vault withdrawal",
     settlement: "Requests vest over a fixed block term set at deposit: nominally 28 days (12,096,000 Base blocks at 200 ms) at the reviewed block.",
     fee: "Vested claims carried 0% transmutationFee at review, but both transmutationFee and the 1% early-exit fee on unvested alUSDb are admin-mutable up to 100% and read live at claim, and bad debt scales payouts down pro rata.",
     sources: [
       { label: "Alchemix V3 Transmuter docs", url: "https://docs.alchemix.fi/user/concepts/transmuter" },
-      { label: "verified Base Transmuter bytecode on Sourcify", url: "https://sourcify.dev/server/v2/contract/8453/0x5B1c7180C630d3B2b6782Df70f43aE5Ea80425ba?fields=all" },
+      { label: "Base Transmuter contract", url: "https://basescan.org/address/0x5b1c7180c630d3b2b6782df70f43ae5ea80425ba" },
+      { label: "pinned Transmuter.sol", url: "https://github.com/alchemix-finance/v3/blob/356aba99fc35f6475c8006fab1b2bffd21d008ca/src/Transmuter.sol" },
     ],
   },
 };
@@ -701,6 +705,8 @@ function buildBackingAnswer(coin: StablecoinMeta): string {
         ? SCOPED_RESERVE_DENOMINATORS[coin.id]
           ? `these shares of ${SCOPED_RESERVE_DENOMINATORS[coin.id]} for ${coin.symbol}`
           : `these shares of ${coin.symbol}'s scoped reserve report`
+      : coin.id === "alusdb-alchemix"
+        ? `these shares of gross Base MYT vault assets for ${coin.symbol}`
         : `${coin.symbol}'s reserves`;
     lead = `${recorder} ${subject}${dated} as ${composition}${composition.endsWith(".") ? "" : "."}`;
   } else if (coin.collateral) {

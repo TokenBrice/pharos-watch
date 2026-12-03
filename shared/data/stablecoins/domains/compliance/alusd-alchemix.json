@@ -12,7 +12,7 @@
         "url": "https://docs.alchemix.fi/user/concepts/alAssets"
       },
       {
-        "label": "Alchemix Transmuter docs: vested alUSD claims settle in USDC-denominated MYT vault shares (not USDC) after a fixed term, reduced pro rata for bad debt",
+        "label": "Alchemix Transmuter docs: vested alUSD claims settle in USDC-denominated MYT vault shares (normally unwrapped to USDC in a separate vault step) after a fixed term, reduced pro rata for bad debt",
         "url": "https://docs.alchemix.fi/user/concepts/transmuter"
       },
       {
