@@ -4,7 +4,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { formatCoinDisplayLabel, getPublicListingStatusReason } from "@shared/lib/metadata-copy";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
+import { getListingClass, isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
 import { buildPharosOrganizationSummaryNode } from "@/lib/json-ld";
@@ -46,9 +46,51 @@ function buildStablecoinSameAs(coin: StablecoinMeta): string[] {
   ]);
 }
 
-/** The Wikidata stablecoin class applies to stablecoins only: never to tokenized funds or out-of-scope records. */
+/**
+ * The Wikidata stablecoin class applies only to active core stablecoins and
+ * variants: never to tokenized funds, review-hold or excluded listings, nor to
+ * frozen, pre-launch, quarantined or delisted records.
+ */
 function isStablecoinClassEligible(coin: StablecoinMeta): boolean {
-  return !isTokenizedFundId(coin.id) && coin.status !== "quarantined" && coin.status !== "delisted";
+  const listingClass = getListingClass(coin.id);
+  return isActiveStablecoinMeta(coin) && (listingClass === "core-stablecoin" || listingClass === "stablecoin-variant");
+}
+
+/** A reviewed `issuerEntity` kept only as a protocol, DAO or governance descriptor, not a legal entity. */
+const NON_LEGAL_ISSUER_DESCRIPTOR = /\b(?:DAO|protocol|governance)\b/i;
+const LEGAL_FORM_SUFFIX = /\b(?:LLC|Ltd|Limited|Inc|GmbH|S\.A\.)(?:\W|$)/i;
+
+function issuerNameKey(name: string): string {
+  return name
+    .normalize("NFKD")
+    .toLowerCase()
+    .replace(/[^a-z0-9 ]/g, "")
+    .replace(/\s+(?:sas|sa|ehf|hf)$/, "")
+    .replace(/\s+/g, "");
+}
+
+/**
+ * Reviewed legal issuers of record: the GENIUS issuer, unless the sidecar keeps
+ * it only as a protocol/DAO/governance descriptor, plus the MiCA-authorized EMT
+ * or ART issuer (USDG's Paxos Issuance Europe Oy beside Paxos Digital Singapore).
+ */
+function getReviewedIssuerEntities(coin: StablecoinMeta): string[] {
+  const genius = coin.genius?.issuerEntity;
+  const candidates = [
+    genius && (!NON_LEGAL_ISSUER_DESCRIPTOR.test(genius) || LEGAL_FORM_SUFFIX.test(genius)) ? genius : null,
+    coin.mica?.status === "authorized" ? coin.mica.authorizedEntity : null,
+  ];
+  const seen = new Set<string>();
+  return compactStrings(candidates).filter((name) => {
+    const key = issuerNameKey(name);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+function formatNameList(names: readonly string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }
 
 function buildStablecoinIdentifierProperties(coin: StablecoinMeta): Array<Record<string, unknown>> {
@@ -77,7 +119,7 @@ function buildStablecoinThingJsonLd({
   sameAs: readonly string[];
   image?: string;
 }): Record<string, unknown> {
-  const issuer = coin.genius?.issuerEntity;
+  const issuers = getReviewedIssuerEntities(coin);
   return {
     "@type": "Thing",
     "@id": `${detailUrl}#stablecoin`,
@@ -86,8 +128,10 @@ function buildStablecoinThingJsonLd({
     alternateName: coin.symbol,
     // The coin's own snippet copy; the Dataset node keeps its dataset description.
     description: buildStablecoinDetailDescription(coin),
-    // Reviewed issuer of record: separates same-ticker assets (USDP, USDG, ...).
-    ...(issuer ? { disambiguatingDescription: `${coin.symbol} issued by ${issuer.replace(/\.$/, "")}.` } : {}),
+    // Reviewed issuers of record: separates same-ticker assets (USDP, USDG, ...).
+    ...(issuers.length > 0
+      ? { disambiguatingDescription: `${coin.symbol} issued by ${formatNameList(issuers).replace(/\.$/, "")}.` }
+      : {}),
     url: detailUrl,
     ...(image ? { image } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
@@ -105,10 +149,13 @@ function buildStablecoinThingJsonLd({
   };
 }
 
-/** Reviewed GENIUS issuer of record as an Organization the profile mentions; absent when unreviewed. */
-function buildIssuerOrganizationNode(coin: StablecoinMeta): Record<string, unknown> | null {
-  const issuer = coin.genius?.issuerEntity;
-  return issuer ? { "@type": "Organization", name: issuer, description: `Issuer of record for ${coin.symbol}.` } : null;
+/** Reviewed legal issuers of record as Organizations the profile mentions; empty when unreviewed. */
+function buildIssuerOrganizationNodes(coin: StablecoinMeta): Array<Record<string, unknown>> {
+  return getReviewedIssuerEntities(coin).map((name) => ({
+    "@type": "Organization",
+    name,
+    description: `Issuer of record for ${coin.symbol}.`,
+  }));
 }
 
 function absoluteSiteUrl(pathOrUrl: string | undefined): string | undefined {
@@ -177,7 +224,7 @@ export function buildStablecoinDatasetJsonLd(
   // Dataset would claim those sites host copies of the Pharos dataset.
   const stablecoinIdentityUrls = buildStablecoinSameAs(coin);
   const organization = buildPharosOrganizationSummaryNode();
-  const issuerOrganization = buildIssuerOrganizationNode(coin);
+  const issuerOrganizations = buildIssuerOrganizationNodes(coin);
 
   // Active tokenized fund shares are tracked beside stablecoins, never as one.
   const tokenizedFund = isActiveStablecoinMeta(coin) && isTokenizedFundId(coin.id);
@@ -258,7 +305,7 @@ export function buildStablecoinDatasetJsonLd(
     // Pharos page — not the third-party pages that describe the coin itself.
     sameAs: [detailUrl],
     about: stablecoinThing,
-    ...(issuerOrganization ? { mentions: [issuerOrganization] } : {}),
+    ...(issuerOrganizations.length > 0 ? { mentions: issuerOrganizations } : {}),
     ...(image ? { image } : {}),
     creator: organization,
     ...(coin.proofOfReserves?.url ? { citation: [coin.proofOfReserves.url] } : {}),

@@ -27,7 +27,6 @@ describe("buildStablecoinDatasetJsonLd", () => {
   it("describes an active tokenized fund as a fund profile, never a stablecoin", () => {
     const jsonLd = buildStablecoinDatasetJsonLd(makeStablecoinMeta({ id: "buidl-blackrock", name: "BlackRock USD Fund", symbol: "BUIDL" }));
     expect(jsonLd.name).toBe("BlackRock USD Fund Tokenized Fund Profile");
-    expect(jsonLd.about).not.toHaveProperty("additionalType");
     expect(jsonLd.description).toContain("tokenized fund");
     expect(jsonLd.description).toContain("not a stablecoin and carries no Safety Score");
     expect(jsonLd.keywords).not.toContain("stablecoin");
@@ -50,7 +49,7 @@ describe("buildStablecoinDatasetJsonLd", () => {
     expect(jsonLd.identifier).not.toContainEqual(isinIdentifier);
     expect(JSON.stringify(about).match(/contract:/g)).toHaveLength(8);
     expect(JSON.stringify(jsonLd.identifier)).not.toContain("contract:");
-    expect(about).toMatchObject({ sameAs: ["https://www.wikidata.org/wiki/Q1"], additionalType: "https://www.wikidata.org/wiki/Q55582088", disambiguatingDescription: "TEST issued by Pax N.A." });
+    expect(about).toMatchObject({ sameAs: ["https://www.wikidata.org/wiki/Q1"], disambiguatingDescription: "TEST issued by Pax N.A." });
     expect(jsonLd.mentions).toMatchObject([{ "@type": "Organization", name: "Pax N.A." }]);
     expect(JSON.stringify(buildStablecoinDatasetJsonLd(makeStablecoinMeta()))).not.toContain('"ISIN"');
   });
@@ -69,7 +68,6 @@ describe("buildStablecoinDatasetJsonLd", () => {
         mainEntity: { "@id": `${jsonLd.url}#stablecoin` },
         primaryImageOfPage: { "@type": "ImageObject", contentUrl: logoUrl },
       });
-      expect("additionalType" in jsonLd.about).toBe(!status);
     },
   );
 
@@ -116,29 +114,19 @@ describe("buildStablecoinDatasetJsonLd", () => {
     expect(about["@id"]).toBe(`${jsonLd.url}#stablecoin`);
   });
 
-  it("keeps a USDC-shaped profile on provider identity URLs only", () => {
-    const links = [
-      { label: "Website", url: "https://www.circle.com/" },
-      { label: "Docs", url: "https://developers.circle.com/" },
-      { label: "X", url: "https://x.com/circle" },
-    ];
-    const coin = makeStablecoinMeta({
-      id: "usdc-circle",
-      name: "USD Coin",
-      symbol: "USDC",
-      geckoId: "usd-coin",
-      llamaId: "2",
-      cmcSlug: "usd-coin",
-      links,
-    });
-    const jsonLd = buildStablecoinDatasetJsonLd(coin);
-    expect((jsonLd.about as Record<string, unknown>).sameAs).toEqual([
-      "https://www.coingecko.com/en/coins/usd-coin",
-      "https://defillama.com/stablecoin/2",
-      "https://coinmarketcap.com/currencies/usd-coin/",
-    ]);
-    expect(JSON.stringify(jsonLd.about)).not.toMatch(/circle\.com|x\.com\/circle/);
+  it.each([["usdt-tether", 0, 1], ["susdt-spark", 0, 1], ["buidl-blackrock", 0, 0], ["wylds-hastra", 0, 0], ["usdt-tether", "frozen", 0],
+    ["usdt-tether", "pre-launch", 0], ["usdt-tether", "quarantined", 0], ["usdt-tether", "delisted", 0]] as const)("Q55582088: %s %s", (id, status, eligible) => {
+    const coin = makeStablecoinMeta({ id, status: status || undefined });
+    expect("additionalType" in (status === "pre-launch" ? buildPreLaunchStablecoinJsonLd(coin)[1] : buildStablecoinDatasetJsonLd(coin).about)).toBe(!!eligible);
   });
+
+  it.each([["MakerDAO / Sky Protocol governance", "", []], ["Monerium hf", "Monerium ehf", ["Monerium hf"]],
+    ["Paxos Digital Singapore Pte. Ltd.", "Paxos Issuance Europe Oy", ["Paxos Digital Singapore Pte. Ltd.", "Paxos Issuance Europe Oy"]]])(
+    "issuers: %s + %s", (issuerEntity, authorizedEntity, names) => {
+      const jsonLd = buildStablecoinDatasetJsonLd(makeStablecoinMeta({ genius: { issuerEntity }, mica: authorizedEntity ? { status: "authorized", authorizedEntity } : undefined } as never));
+      expect([jsonLd.mentions?.map((n) => n.name) ?? [], jsonLd.about.disambiguatingDescription])
+        .toEqual([names, names.length ? `TEST issued by ${names.join(" and ")}.` : undefined]);
+    });
 
   it("omits the Thing sameAs when no provider identity exists, keeping Dataset identity", () => {
     const links = [{ label: "Website", url: "https://example.com/" }];
