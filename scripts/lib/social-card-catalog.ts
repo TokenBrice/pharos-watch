@@ -369,9 +369,9 @@ const HUBS: Readonly<Record<string, HubEntry>> = {
     subject: () => ({ kind: "grade-shield" }),
   },
   "/safety-scores/map/": {
-    label: "Safety Score map", headline: "A map of stablecoin risk",
-    deck: "Every graded stablecoin in its A-to-F band, sized by circulating supply.",
-    description: "A downloadable poster of every stablecoin Pharos grades, placed in five A-to-F grade bands with bubble area scaled to circulating supply.",
+    label: "Safety Score map", headline: "Stablecoin Safety Map by Grade Band",
+    deck: "Every graded stablecoin by grade band, with larger bubbles sized by circulating supply.",
+    description: "A downloadable poster with five A-to-F grade bands. Bubble area tracks circulating supply above the size floors.",
     subject: () => ({ kind: "grade-shield" }),
   },
   "/depeg/": {

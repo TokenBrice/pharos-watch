@@ -1,8 +1,17 @@
 import { describe, expect, it } from "vitest";
+import { renderToStaticMarkup } from "react-dom/server";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
 import { buildDetailSharedModules } from "./detail-shared-modules";
 import { makeReadyViewModel } from "./client-test-support";
+import StablecoinDetailPage from "./page";
+
+it.each(["aedz-zand", "mtbill-midas", "gramg-token-teknoloji"])("cites %s", async (id) => {
+  const html = renderToStaticMarkup(await StablecoinDetailPage({ params: Promise.resolve({ id }) }));
+  expect(html).toMatch(/<details class="mt-3[^>]*><summary[^>]*>Cite this page/);
+  expect(html).not.toContain("mTBILL (mTBILL)&quot;");
+  expect(html).toContain(`Updated ${TRACKED_META_BY_ID.get(id)!.listingStatusReview!.changedAt}. urn:pharos:coin:${id}. https://pharos.watch/stablecoin/${id}/`);
+});
 
 function sharedModulesFor(coinId: string) {
   return buildDetailSharedModules({

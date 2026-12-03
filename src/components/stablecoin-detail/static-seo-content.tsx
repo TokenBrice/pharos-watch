@@ -17,6 +17,13 @@ import { getReserves } from "@shared/lib/reserve-templates";
 import { isActiveStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { formatProseList, formatUtcDayLabel } from "@shared/lib/format";
 import {
+  GENIUS_APPLICABILITY_LABELS,
+  GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS,
+  GENIUS_DASP_OFFER_SALE_STATUS_LABELS,
+  GENIUS_ENFORCEMENT_STATUS_LABELS,
+} from "@shared/lib/genius";
+import { MICA_STATUS_BADGE_STYLES } from "@shared/lib/mica";
+import {
   resolveDefaultHolderEligibility,
   resolveReviewedRedemptionSettlement,
   type RedemptionBackstopConfig,
@@ -49,7 +56,6 @@ import type { FaqItem } from "@/lib/faq";
 import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
-import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
 import { STABLECOIN_HISTORICAL_CONTEXT } from "@/lib/stablecoin-detail-historical-context";
 import { buildPegLandingUrl } from "@/lib/peg-landing";
 import {
@@ -691,15 +697,42 @@ function buildAlertCommand(coin: StablecoinMeta): string | null {
  */
 function buildRegulatoryAnswer(coin: StablecoinMeta): string | null {
   if (!isActiveStablecoinMeta(coin) || isTokenizedFundId(coin.id)) return null;
-  const standing = buildRegulatoryStandingView(coin);
-  const outOfScope = coin.genius?.authorizationStatus === "not-applicable" &&
-    !standing?.regimes.some(({ key }) => key === "genius");
-  const reviewedAt = standing?.reviewedAt ?? (outOfScope ? coin.genius?.reviewedAt : null);
-  return [
-    standing?.summary,
-    outOfScope ? `${coin.symbol} sits outside the GENIUS Act's scope in Pharos's review.` : null,
-    reviewedAt ? `The GENIUS Act review is dated ${formatIsoDayLabel(reviewedAt)}.` : null,
-  ].filter(Boolean).join(" ") || null;
+  const { genius, jurisdiction, mica, symbol } = coin;
+  const regulator = genius?.licensingRegulator ?? jurisdiction?.regulator ??
+    genius?.primaryFederalRegulator ?? genius?.stateRegulator;
+  const country = jurisdiction?.country ?? genius?.issuerDomicile;
+  if (!genius && !mica && !regulator && !country) return null;
+
+  const answers: string[] = [];
+  if (genius) {
+    const date = formatIsoDayLabel(genius.reviewedAt);
+    const enforcement = genius.enforcementStatus === "prohibited-or-revoked"
+      ? `“${GENIUS_ENFORCEMENT_STATUS_LABELS[genius.enforcementStatus]}” enforcement status`
+      : null;
+    const offerSale = genius.daspOfferSaleStatus === "restricted" ||
+      genius.daspOfferSaleStatus === "foreign-lawful-order-condition-active"
+      ? `“${GENIUS_DASP_OFFER_SALE_STATUS_LABELS[genius.daspOfferSaleStatus]}” offer and sale status for digital asset service providers`
+      : null;
+    const restrictions = [enforcement, offerSale].filter((item): item is string => item !== null);
+    if (restrictions.length) {
+      answers.push(`Pharos's ${date} review records ${formatProseList(restrictions)} for ${symbol}.`);
+      if (coin.id === "a7a5-old-vector") answers.push("The review attributes those restrictions to U.S. sanctions.");
+    }
+    const description = GENIUS_AUTHORIZATION_STATUS_DESCRIPTIONS[genius.authorizationStatus]
+      .replace(/^[A-Z]/, (initial) => initial.toLowerCase());
+    answers.push(genius.authorizationStatus === "not-applicable"
+      ? `Pharos's ${date} GENIUS Act review classifies ${symbol} as “${GENIUS_APPLICABILITY_LABELS[genius.applicability]}” and marks GENIUS authorization as not applicable.`
+      : `According to Pharos's ${date} GENIUS Act review of ${symbol}, ${description}`);
+  }
+  if (regulator) {
+    answers.push(`Pharos's licensing record for ${symbol} cites “${regulator.replace(/\.+$/, "")}”.`);
+  }
+  if (country) answers.push(`Pharos lists ${country} as the issuer's jurisdiction.`);
+  if (mica) {
+    answers.push(`Pharos's MiCA review classifies ${symbol} as “${MICA_STATUS_BADGE_STYLES[mica.status].label}”.`);
+  }
+  if (!genius && !mica) answers.push(`Pharos has no GENIUS Act or MiCA review on file for ${symbol}.`);
+  return [...answers, "See [Pharos's compliance tracker](/compliance/) for evidence and regime details."].join(" ");
 }
 
 export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: SnapshotReleasePin): FaqItem[] {
@@ -755,21 +788,26 @@ export function buildStablecoinFaqItems(coin: StablecoinMeta, release?: Snapshot
     ...(regulatoryAnswer ? [{ question: `Is ${coin.symbol} regulated?`, answer: regulatoryAnswer }] : []),
     ...(coin.id === "usdp-paxos" && isActiveStablecoinMeta(coin) ? [{
       question: "How does USDP maintain its dollar peg?",
-      answer: "Paxos backs USDP with cash deposits and U.S. Treasury-collateralized repos held in segregated accounts. Under the [Paxos redemption terms](https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions), eligible verified customers can redeem one USDP for one U.S. dollar on the Paxos platform. That conversion supports the dollar peg. Paxos previously operated under NYDFS oversight and now issues USDP under OCC oversight following its [national trust charter conversion](https://www.occ.gov/news-issuances/news-releases/2025/nr-occ-2025-125e.pdf).",
+      answer: "Paxos backs USDP with cash deposits and U.S. Treasury-collateralized repos held in segregated accounts. Under the [Paxos redemption terms](https://www.paxos.com/terms-and-conditions/stablecoin-terms-conditions), eligible verified customers can redeem one USDP for one U.S. dollar on the Paxos platform. That conversion supports the dollar peg. Paxos previously operated under NYDFS oversight and now issues USDP under OCC oversight. The [OCC active national trust bank directory](https://www.occ.gov/topics/charters-and-licensing/financial-institution-lists/trust-by-name.pdf) lists Paxos Trust Company, N.A. under charter 25379.",
     }] : []),
     ...(historicalContext ? [historicalContext.faq] : []),
   ];
 }
 
-/** HTML for an FAQ answer: its `[label](https://…)` source links become anchors (JSON-LD strips them to labels). */
+/** FAQ source links become anchors in HTML and plain labels in JSON-LD. */
 export function renderStablecoinFaqAnswer(answer: string): ReactNode {
-  const parts = answer.split(/\[([^\]]+)\]\((https:\/\/[^)\s]+)\)/);
+  const parts = answer.split(/\[([^\]]+)\]\((https:\/\/[^)\s]+|\/compliance\/)\)/);
   if (parts.length === 1) return answer;
-  return parts.map((part, index) => index % 3 === 1 ? (
-    <a key={index} href={parts[index + 1]} target="_blank" rel="noopener noreferrer" className={INLINE_LINK_CLASS}>
-      {part}
-    </a>
-  ) : index % 3 === 2 ? null : part);
+  return parts.map((part, index) => {
+    if (index % 3 === 2) return null;
+    if (index % 3 === 0) return part;
+    const href = parts[index + 1];
+    return href.startsWith("/") ? (
+      <IntentLink key={index} href={href} className={INLINE_LINK_CLASS}>{part}</IntentLink>
+    ) : (
+      <a key={index} href={href} target="_blank" rel="noopener noreferrer" className={INLINE_LINK_CLASS}>{part}</a>
+    );
+  });
 }
 
 /**

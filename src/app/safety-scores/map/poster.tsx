@@ -39,7 +39,7 @@ const POSTER_PATH = "/safety-scores/map.png";
 const POSTER_FILENAME = "pharos-safety-score-map.png";
 const MAP_URL = `${SITE_ORIGIN}/safety-scores/map/`;
 const POSTER_URL = SITE_ORIGIN + POSTER_PATH;
-const EMBED_ALT = "Pharos Stablecoin Safety Score Map";
+const EMBED_ALT = "Pharos Stablecoin Safety Map by Grade Band";
 const MAP_EMBEDS = [
   ["Markdown", `[![${EMBED_ALT}](${POSTER_URL})](${MAP_URL})`],
   ["HTML", `<a href="${MAP_URL}"><img src="${POSTER_URL}" alt="${EMBED_ALT}" /></a>`],
@@ -57,7 +57,7 @@ const POSTER_WIDTH = 3200;
 const POSTER_HEIGHT = 1800;
 
 const POSTER_ALT =
-  "The Pharos Stablecoin Safety Map: five discrete grade bands from A at the center outward to B, C, D, and F; orbit indicates grade band rather than a continuous score; bubble area tracks circulating supply above a per-tier minimum marker while smaller assets share a fixed presence marker. Corner notes record render thresholds, methodology version, data date, graded count, and mapped supply. The same figures are available as a sortable table on the Safety Scores page.";
+  "The Pharos Stablecoin Safety Map places each coin in one of five grade bands from A at the center outward to B, C, D, and F. Bubble area tracks circulating supply above each grade band's minimum threshold. Smaller assets use a fixed presence marker. Corner notes record size thresholds, methodology version, data date, graded count, and mapped supply. The same figures are available as a sortable table on the Safety Scores page.";
 
 function PosterUnavailable() {
   return (
@@ -179,8 +179,8 @@ export function SafetyMapPoster() {
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-3xl text-xs text-muted-foreground">
-          Pipeline gap assets have no score or grade and are not placed in A–F bands. Rated partial cards remain mapped;
-          see each card&apos;s evidence labels on the Safety Scores page for excluded inputs and priced unknowns.
+          The grade bands include rated partial cards. See each card&apos;s evidence labels on the Safety Scores page
+          for excluded inputs and priced unknowns, and look there for assets with a pipeline gap and no grade.
         </p>
         <a
           href={POSTER_PATH}

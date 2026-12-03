@@ -182,21 +182,31 @@ describe("StablecoinDetailSeoContent", () => {
     expect(screen.getByText(/This record preserves static and historical context/)).toBeTruthy();
   });
 
-  it.each(["usdc-circle", "eurc-circle", "pyusd-paypal", "rlusd-ripple"])("renders reviewed standing for %s", (id) => {
-    const reviewed = TRACKED_META_BY_ID.get(id)!;
-    render(<FaqSection items={buildStablecoinFaqItems(reviewed)} collapsed />);
-    expect(screen.getByText(`Is ${reviewed.symbol} regulated?`)).toBeTruthy();
-    expect(screen.getByText(/GENIUS Act review is dated/).textContent).toMatch(/MiCA/);
+  it.each([
+    ["a7a5-old-vector", /Prohibited or revoked.*Restricted.*U\.S\. sanctions/],
+    ["xsgd-straitsx", /Monetary Authority of Singapore Major Payment Institution.*jurisdiction.*MiCA review/],
+    ["gusd-gemini", /NYDFS.*United States/],
+    ["jpyc-jpyc", /Japan Financial Services Agency.*MiCA review.*Out of Scope/],
+    ["usdp-paxos", /“OCC”.*United States/],
+    ["susde-ethena", /Non-payment token.*MiCA review.*Out of Scope/],
+  ])("renders reviewed standing for %s", (id, expected) => {
+    const { answer } = buildStablecoinFaqItems(TRACKED_META_BY_ID.get(id)!).find((item) => item.question.endsWith("regulated?"))!;
+    expect(answer).toMatch(expected);
+    expect(answer).toContain("Pharos's Oct 7, 2026 GENIUS Act review");
+    render(<p>{renderStablecoinFaqAnswer(answer)}</p>);
+    expect(screen.getByRole("link").getAttribute("href")).toBe("/compliance/");
   });
 
   it("dates Paxos oversight and explains the peg", () => {
     const items = buildStablecoinFaqItems(TRACKED_META_BY_ID.get("usdp-paxos")!);
-    expect(items.find(({ question }) => question.includes("dollar peg"))?.answer).toMatch(/one USDP for one U.S. dollar.*previously.*NYDFS.*now.*OCC/);
+    expect(items.find(({ question }) => question.includes("dollar peg"))?.answer)
+      .toMatch(/one USDP for one U.S. dollar.*NYDFS.*OCC.*trust-by-name\.pdf.*25379/);
   });
 
-  it("derives the 4-question FAQ from static profile fields and renders FAQPage JSON-LD", () => {
+  it("builds the FAQ and FAQPage JSON-LD", () => {
     const items = buildStablecoinFaqItems(coin);
-    expect(items.map((i) => i.question)).toEqual(["What is Test Dollar (TSTD)?", "Is TSTD safe?", "What backs TSTD?", "Can TSTD be frozen or blacklisted?"]);
+    expect(items[0].question).toBe("What is Test Dollar (TSTD)?");
+    expect(items[4].answer).toContain("no GENIUS Act or MiCA review");
     expect(items[0].answer).toContain("Primary market mint and redeem arbitrage");
     expect(items[1].answer).toContain("Pharos had not published a Safety Score grade for TSTD");
     expect(items[1].answer).toContain("makes no overall safety call");

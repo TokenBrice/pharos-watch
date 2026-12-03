@@ -112,6 +112,8 @@ The workflow keeps one daily schedule, 07:20 UTC (about 45 minutes before the di
 
 ## Serving
 
+The page and its social preview describe the poster's five A-to-F grade bands. **Embed the map** provides copyable Markdown and HTML snippets. Both display the latest PNG at `/safety-scores/map.png` and link back to the poster page at `/safety-scores/map/`.
+
 `functions/safety-scores/map.png.ts` and `map.webp.ts` serve the PNG and latest WebP teasers from KV. Both allow GET/HEAD only; HEAD returns GET headers without a body. `map.webp.ts` accepts an optional `?w=400` query parameter for the mobile `400×225` derivative (`safety-map:latest-400.webp`), gracefully falling back to `safety-map:latest.webp` if the mobile key has not been populated yet, and rejecting any other `w` value with `400 no-store` without touching KV. [Teaser presentation](#teaser-presentation) owns generation and fallback.
 
 `functions/safety-scores/map.json.ts` serves the manifest commit marker at `/safety-scores/map.json` with `no-store`. The daily digest reads this bounded endpoint to validate publication date and data freshness without adding the Pages KV namespace to the API Worker. A same-day manifest is current; when publication is late, the newest manifest up to two whole UTC days old may be carried forward. Missing, malformed, unreachable, or older state makes the map attachment unavailable, but never withholds the digest itself (see the bounded carry-forward pairing below).

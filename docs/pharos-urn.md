@@ -35,9 +35,11 @@ The colon `:` separates the prefix and entity-class fields; `@` separates the id
 | `dataset` | A static dataset export | `urn:pharos:dataset:stablecoin-cemetery` |
 | `snapshot` | A daily public-data snapshot row | `urn:pharos:snapshot:2026-05-16` |
 | `depeg-report` | A per-event depeg report (post-mortem) | `urn:pharos:depeg-report:usdc-2023-03` |
-| `page` | A first-class editorial or policy page | `urn:pharos:page:principles` |
+| `page` | An editorial or policy page, comparison brief, or case study | `urn:pharos:page:principles` |
 
 Adding a new entity class is an explicit, deliberate event recorded here. The `page` class was added in 2026-05 for About / Principles / Editorial AI policy identifiers. Existing classes remain stable; do not rename, remove, or repurpose any entry once it has shipped.
+
+Comparison briefs use `urn:pharos:page:compare-<pair-slug>` (for example, `urn:pharos:page:compare-usdt-tether-vs-usdc-circle`). Case studies use `urn:pharos:page:case-study-<study-slug>`. Both appear in the page's **Cite this page** disclosure and use the canonical route slug.
 
 ---
 
@@ -60,6 +62,8 @@ Pages with permanently immutable URLs (digests, depeg events, cemetery entries) 
 ## JSON-LD integration
 
 Coin-detail JSON-LD adds the URN as an `identifier` `PropertyValue` via `src/lib/pharos-urn-json-ld.ts` (`buildPharosUrnJsonLdIdentifier`): `src/lib/stablecoin-detail-json-ld.ts` wires it into both the `Thing` and `Dataset` nodes for regular active, frozen, quarantined, and delisted profiles; `buildPreLaunchStablecoinJsonLd` emits no identifier. Dataset mirrors, coverage, cemetery datasets, and static comparison coin nodes also use this helper. URL-valued `@id` fields may include node fragments; the URN remains an `identifier`, never an `@id`.
+
+The visible **Cite this page** disclosure includes the coin URN on every profile, including pre-launch profiles.
 
 ```jsonc
 {

@@ -1,15 +1,16 @@
 import {
   BACKING_LABELS_SHORT,
-  BACKING_PROSE_LABELS,
   GOVERNANCE_LABELS,
   GOVERNANCE_PROSE_LABELS,
   LIABILITY_RECONCILIATION_LABELS,
+  PEG_LABELS,
   PROOF_ASSURANCE_METHOD_LABELS,
   PROOF_ASSURANCE_SCOPE_LABELS,
   REDEMPTION_HOLDER_ELIGIBILITY_LABELS,
   getProfilePegLabel,
   getProofOfReservesStyle,
 } from "@shared/lib/classification";
+import { BACKING_DESCRIPTORS } from "@shared/lib/classification/descriptors";
 import { SITE_ORIGIN as SITE_URL } from "@shared/lib/runtime-origins";
 import { FROZEN_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { resolveDefaultHolderEligibility } from "@shared/lib/redemption-backstop-configs/shared";
@@ -22,11 +23,13 @@ import { getResolvedBlacklistStatus } from "@shared/lib/blacklist-status";
 import { COMPARISON_EVIDENCE_PILOT_SLUGS } from "@/lib/presentation-pilots.mjs";
 import { STATIC_COMPARE_PAIRS, buildComparePrefillUrl, buildStaticComparisonSlug } from "@/lib/compare-links";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
-import { composeDescription, lacksVerifiedReserveReport } from "@/lib/page-metadata";
+import { composeDescription, lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getCurrentRedemptionConfig } from "@/lib/redemption-review-currency";
 import { buildRegulatoryStandingView } from "@/lib/regulatory-standing";
 import { getSnapshotSafetyAssessment, type SnapshotSafetyAssessment } from "@/lib/safety-grade-snapshot";
 import { buildPharosUrnJsonLdIdentifier } from "@/lib/pharos-urn-json-ld";
+import { projectCustodyClientSummary } from "@/lib/stablecoin-detail-custody-client";
+import { stripTermMarkup } from "@/lib/term-markup";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 
 export { STATIC_COMPARE_PAIRS };
@@ -118,7 +121,7 @@ const COMPARISON_EDITORIAL: Record<string, ComparisonEditorial> = {
         question: "How does a holder access direct redemption?",
         answer: "Ripple's user terms describe conditions for redeeming RLUSD with the issuer, including applicable customer agreements. Circle's USDC terms distinguish eligible Circle Mint account holders from other holders. In the EEA, Circle publishes separate terms and a MiCA redemption policy.",
         sources: [
-          { label: "Ripple: RLUSD product and reserves", href: "https://ripple.com/solutions/stablecoin/" },
+          { label: "Ripple: RLUSD product and reserves", href: "https://ripple.com/products/stablecoin/" },
           { label: "Ripple: RLUSD user terms", href: "https://ripple.com/legal/stablecoin/" },
           { label: "Circle: USDC product and reserves", href: "https://www.circle.com/usdc" },
           { label: "Circle: USDC terms", href: "https://www.circle.com/legal/usdc-terms" },
@@ -305,7 +308,7 @@ function describeBlacklistability(coin: StablecoinMeta): string {
   const status = getResolvedBlacklistStatus(coin.id);
   if (status === true) return "Issuer blacklist controls";
   if (status === "inherited") return "Upstream freeze exposure";
-  if (status === "possible") return "Blacklist or freeze exposure possible";
+  if (status === "possible") return "Possible freeze or upstream-blacklist exposure";
   return "No clear blacklist signal";
 }
 
@@ -364,22 +367,36 @@ function comparisonPegLabel(coin: StablecoinMeta): string {
 }
 
 function buildComparisonIntro(left: StablecoinMeta, right: StablecoinMeta): string {
-  const leftPegLabel = comparisonPegLabel(left);
-  const rightPegLabel = comparisonPegLabel(right);
-  const pegSentence =
-    leftPegLabel === rightPegLabel
-      ? `Both target the ${leftPegLabel}.`
-      : `${left.symbol} targets ${leftPegLabel}, while ${right.symbol} targets ${rightPegLabel}.`;
+  const reference = (coin: StablecoinMeta, plural = false) => {
+    if (coin.flags.navToken) return `${plural ? "are" : "is"} valued at ${comparisonPegLabel(coin)}`;
+    const label = PEG_LABELS[coin.flags.pegCurrency].replace(/\b[A-Z][a-z]+$/, (word) => word.toLowerCase());
+    const commodity = coin.flags.pegCurrency === "GOLD" || coin.flags.pegCurrency === "SILVER";
+    return `${commodity ? (plural ? "track" : "tracks") : (plural ? "target" : "targets")} ${label}`;
+  };
+  const pegSentence = comparisonPegLabel(left) === comparisonPegLabel(right)
+    ? `Both ${reference(left, true)}.`
+    : `${left.symbol} ${reference(left)}, while ${right.symbol} ${reference(right)}.`;
+  const structure = (coin: StablecoinMeta) => {
+    const { backing, governance } = coin.flags;
+    const backingProse = BACKING_DESCRIPTORS[backing].sentenceLabel.replace(/^Crypto/, "crypto");
+    return `${backingProse} with ${GOVERNANCE_PROSE_LABELS[governance]} governance`;
+  };
+  if (left.flags.backing === right.flags.backing && left.flags.governance === right.flags.governance) {
+    const profileDetails = [left, right].map((coin) =>
+      coin.oneLiner
+        ? normalizeWhitespace(stripTermMarkup(coin.oneLiner))
+        : `${coin.symbol} has ${coin.contracts?.length ?? 0} tracked deployments in Pharos.`,
+    );
+    return [pegSentence, `Both ${left.symbol} and ${right.symbol} are ${structure(left)}.`, ...profileDetails].join(" ");
+  }
+
   const design = (coin: StablecoinMeta) => {
-    const { brand, genius, jurisdiction, flags } = coin;
-    const entity = brand ?? genius?.issuerEntity;
-    const label = entity && !coin.name.toLowerCase().includes(entity.toLowerCase())
-      ? `${coin.symbol} (${entity})`
+    const { brand, jurisdiction } = coin;
+    const label = brand && !coin.name.toLowerCase().includes(brand.toLowerCase())
+      ? `${coin.symbol} (${brand})`
       : coin.name;
-    const governance = `${GOVERNANCE_PROSE_LABELS[flags.governance]} governance`;
-    const backing = flags.backing === "algorithmic" ? "an algorithmic token" : BACKING_PROSE_LABELS[flags.backing];
     const location = jurisdiction?.country ? ` Pharos lists ${jurisdiction.country} as its jurisdiction.` : "";
-    return `${label} is ${backing} and has ${governance}.${location}`;
+    return `${label} is ${structure(coin)}.${location}`;
   };
   return `${pegSentence} ${design(left)} ${design(right)}`;
 }
@@ -738,11 +755,24 @@ function resolveRedemptionEligibility(config: RedemptionBackstopConfig, today: s
   };
 }
 
+interface ComparisonMinimum {
+  amount: string;
+  unit: "usd" | "physical";
+  reviewedAt: string;
+  sources: ComparisonRowSource[];
+}
+
+function formatComparisonMinimum(minimum: ComparisonMinimum | null): string | null {
+  if (!minimum) return null;
+  const { amount, unit, reviewedAt } = minimum;
+  return withReviewedDate(unit === "usd" ? amount : `${amount} deposit for a full bar; excess tokens returned`, reviewedAt);
+}
+
 function resolveRedemptionMinimum(
   config: RedemptionBackstopConfig,
   coin: StablecoinMeta,
   today: string,
-): ComparisonFact | null {
+): ComparisonMinimum | null {
   const sources = mergeRowSources(
     docsSupporting(config.docs, "access"),
     docsSupporting(config.v9RouteReviewTerms?.docs, "access"),
@@ -752,15 +782,14 @@ function resolveRedemptionMinimum(
   if (reviewedMinimum !== undefined) {
     if (!Number.isFinite(reviewedMinimum)) return null;
     const reviewedAt = config.v9RouteReviewTerms?.reviewedAt ?? config.reviewedAt;
-    return reviewedAt ? { value: withReviewedDate(formatUsdAmount(reviewedMinimum), reviewedAt), sources } : null;
+    return reviewedAt ? { amount: formatUsdAmount(reviewedMinimum), unit: "usd", reviewedAt, sources } : null;
   }
   const physical = resolvePhysicalMinimumTokens(config, today);
   if (!physical) return null;
   return {
-    value: withReviewedDate(
-      `${formatTokenAmount(physical.tokens)} ${coin.symbol} deposit for a full bar; excess tokens returned`,
-      physical.reviewedAt,
-    ),
+    amount: `${formatTokenAmount(physical.tokens)} ${coin.symbol}`,
+    unit: "physical",
+    reviewedAt: physical.reviewedAt,
     sources,
   };
 }
@@ -807,7 +836,7 @@ function resolveRedemptionFeeBasis(
 interface ComparisonSideEvidence {
   report: ComparisonReportEvidence | null;
   eligibility: ComparisonFact | null;
-  minimum: ComparisonFact | null;
+  minimum: ComparisonMinimum | null;
   feeBasis: ComparisonFact | null;
 }
 
@@ -822,25 +851,34 @@ function buildComparisonSideEvidence(coin: StablecoinMeta, nowSec: number, today
 }
 
 function describeStaticSafetyLens(coin: StablecoinMeta, nowSec: number): string {
-  const { symbol, proofOfReserves, custodyProfile } = coin;
+  const { symbol, proofOfReserves } = coin;
   const proof = lacksVerifiedReserveReport(proofOfReserves) ? null : getProofOfReservesStyle(proofOfReserves);
-  const custody = custodyProfile?.providers.find(({ role }) => role === "custodian" || role === "bank");
+  const custody = projectCustodyClientSummary(coin);
+  const custodian = custody?.providers.find(({ roleLabel, name }) =>
+    (roleLabel === "Custodian" || roleLabel === "Bank") &&
+    !/\b(?:vault|smart contract|0x[\da-f]{6,})\b/i.test(name),
+  );
   const config = getCurrentRedemptionConfig(coin.id, nowSec);
   const today = todayFromSeconds(nowSec);
   const eligibility = config ? resolveRedemptionEligibility(config, today) : null;
   const minimum = config && config.routeStatus !== "suspended" ? resolveRedemptionMinimum(config, coin, today) : null;
   const standing = buildRegulatoryStandingView(coin);
+  const minimumSentence = minimum && (minimum.unit === "usd"
+    ? `${symbol} has a ${minimum.amount} direct redemption minimum (last reviewed ${minimum.reviewedAt}).`
+    : `A full-bar redemption requires a ${minimum.amount} deposit (last reviewed ${minimum.reviewedAt}).`);
 
   return [
     proof ? `Pharos classifies ${symbol}'s reserve reporting as “${proof.label}”.` : null,
-    custodyProfile && custody ? `The ${custodyProfile.reviewedAt} custody review for ${symbol} lists ${custody.name}.` : null,
+    custody && custodian
+      ? `The ${custody.reviewedAt} custody review for ${symbol} lists ${custodian.shortName.replace(/\.+$/, "")}.`
+      : null,
     getResolvedBlacklistStatus(coin.id) === null
       ? `${symbol}'s freeze controls are unconfirmed in the registry.`
       : `Pharos records ${describeBlacklistability(coin).toLowerCase()} for ${symbol}.`,
     eligibility ? `Pharos lists direct redemption access for ${symbol} as “${eligibility.value}”.` : null,
-    minimum ? `The reviewed redemption minimum for ${symbol} is ${minimum.value.replace(/\.$/, "")}.` : null,
-    standing?.summary,
-    standing?.reviewedAt ? `The GENIUS Act review for ${symbol} is dated ${standing.reviewedAt}.` : null,
+    minimumSentence,
+    standing ? `Pharos's compliance review reports that ${standing.summary}` : null,
+    standing?.reviewedAt ? `Pharos reviewed its GENIUS Act posture on ${standing.reviewedAt}.` : null,
   ].filter(Boolean).join(" ");
 }
 
@@ -904,8 +942,8 @@ export function buildComparisonEvidenceRows(
   appendComparisonEvidenceRow(
     rows,
     COMPARISON_EVIDENCE_ROW_LABELS.minimum,
-    left.minimum?.value ?? null,
-    right.minimum?.value ?? null,
+    formatComparisonMinimum(left.minimum),
+    formatComparisonMinimum(right.minimum),
     left.minimum?.sources,
     right.minimum?.sources,
   );

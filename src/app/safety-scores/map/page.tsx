@@ -8,10 +8,12 @@ import {
 } from "@shared/lib/methodology-versions/constants";
 import { SafetyMapPoster } from "./poster";
 
+const title = "Stablecoin Safety Map by Grade Band";
+
 export const metadata: Metadata = buildPageMetadata({
-  title: "Stablecoin Safety Map: Every Graded Coin by Grade Band",
+  title,
   description:
-    "A downloadable poster of every stablecoin Pharos grades, arranged across five A-to-F bands with bubble area tracking circulating supply and fixed markers for smaller assets.",
+    "A downloadable poster of every stablecoin Pharos grades, arranged in five A-to-F grade bands with bubble area tracking circulating supply above the size floors.",
   canonical: "/safety-scores/map/",
 });
 
@@ -27,23 +29,23 @@ const HOW_TO_READ = [
   {
     term: "Bubble area and size floors",
     bullets: [
-      "Bubble area scales with circulating supply above a per-tier minimum threshold.",
-      "Smaller assets below their tier threshold share a fixed presence marker so thin-supply coins stay visible.",
+      "Bubble area scales with circulating supply above the size threshold for each grade band.",
+      "Smaller assets use a fixed presence marker so thin-supply coins stay visible.",
       "The bottom-left key lists the exact threshold for each render, and the largest coins display their names and scores.",
     ],
   },
   {
     term: "Orbit position",
     bullets: [
-      "Orbit encodes discrete grade band, never a continuous numeric score.",
-      "Bands carry both letter labels and distinct colors so classification never relies on color alone.",
+      "Orbit position shows the grade band.",
+      "Grade bands carry letter labels and distinct colors.",
     ],
   },
   {
     term: "Corner annotations",
     bullets: [
       "Top right: share of known supply held by A-grade coins.",
-      "Bottom left: known supply split by grade band and the per-tier bubble size thresholds.",
+      "Bottom left: known supply by grade band and the bubble size thresholds.",
       "Bottom right: Pharos Stability Index at render time, methodology version, capture timestamp, graded count, and any held-publication notice.",
     ],
   },
@@ -59,7 +61,7 @@ export default function SafetyScoreMapPage() {
         { name: "Safety Map", url: "/safety-scores/map/" },
       ]}
       path="/safety-scores/map/"
-      title="Safety Score Map"
+      title={title}
       variant="standard"
       methodology={{
         version: SAFETY_SCORE_METHODOLOGY_VERSION_LABEL,
@@ -67,7 +69,7 @@ export default function SafetyScoreMapPage() {
         docsPath: "/docs/report-cards/",
       }}
       leadParagraphs={[
-        "Every graded stablecoin on one canvas: five discrete grade bands from A at the center outward to F, with bubble area scaled to circulating supply.",
+        "The map places every graded stablecoin in one of five grade bands, from A at the center to F at the edge. Bubble area tracks circulating supply above the size thresholds.",
       ]}
     >
       <div className="space-y-10">

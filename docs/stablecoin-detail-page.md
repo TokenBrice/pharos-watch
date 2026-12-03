@@ -32,6 +32,7 @@ Frozen archived-row projection lives in `src/lib/frozen-snapshot-live-summary.ts
 
 `generateStaticParams()` prebuilds one page per tracked stablecoin ID from `TRACKED_STABLECOINS`. The server route also:
 
+- renders a collapsed **Cite this page** disclosure (`CiteThisPage`) on every profile. Plain text and BibTeX use the profile's canonical URL and [coin URN](./pharos-urn.md). The date comes from the cited Safety Score edition, archive snapshot or freeze date, or inactive listing review. Otherwise the citation uses the summary or sitemap update date.
 - builds metadata through `buildStablecoinDetailMetadata(...)` (see [Metadata](#metadata))
 - injects static logo data from `data/logos.json`
 - injects static AI summaries from `data/ai-summaries.json`
