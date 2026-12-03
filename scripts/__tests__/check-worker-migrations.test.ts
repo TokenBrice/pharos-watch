@@ -29,6 +29,14 @@ vi.mock("node:fs", async (importOriginal) => {
   return { ...fs, mkdtempSync: vi.fn(fs.mkdtempSync) };
 });
 
+const baselineSql = "0000_baseline.sql";
+const launchSql = "0072_telegram_launch_alerts.sql";
+const provenanceSql = "0073_price_cache_provenance.sql";
+const activeFiles = [baselineSql, launchSql, provenanceSql];
+const retiredHeader = "## Retired Individual Migrations";
+const requiredHeader = `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`;
+const withSafety = (sql: string) => `${requiredHeader}\n${sql}`;
+
 const manifestText = `
 ## Individual Migrations (current active files)
 
@@ -73,19 +81,19 @@ None. The next migration starts at sequence 0228.
 
 ## Known Anomalies
 `;
-    expect(validateManifestMigrationParity(["0000_baseline.sql"], squashedManifest)).toEqual({
+    expect(validateManifestMigrationParity([baselineSql], squashedManifest)).toEqual({
       activeManifestCount: 0,
       retiredManifestCount: 1,
     });
     expect(() =>
-      validateManifestMigrationParity(["0000_baseline.sql", "0072_telegram_launch_alerts.sql"], squashedManifest),
+      validateManifestMigrationParity([baselineSql, launchSql], squashedManifest),
     ).toThrow(/squashed manifest rows still have checked-in migration files|missing from the active manifest table/);
   });
 
   it("accepts one active manifest row per checked-in post-baseline migration", () => {
     expect(
       validateManifestMigrationParity(
-        ["0000_baseline.sql", "0072_telegram_launch_alerts.sql", "0073_price_cache_provenance.sql"],
+        activeFiles,
         manifestText,
       ),
     ).toEqual({
@@ -97,12 +105,7 @@ None. The next migration starts at sequence 0228.
   it("fails when a checked-in migration is missing from the active manifest table", () => {
     expect(() =>
       validateManifestMigrationParity(
-        [
-          "0000_baseline.sql",
-          "0072_telegram_launch_alerts.sql",
-          "0073_price_cache_provenance.sql",
-          "0074_cron_slot_executions.sql",
-        ],
+        [...activeFiles, "0074_cron_slot_executions.sql"],
         manifestText,
       ),
     ).toThrow("migration files missing from active manifest table: 0074_cron_slot_executions.sql");
@@ -110,19 +113,14 @@ None. The next migration starts at sequence 0228.
 
   it("fails when an active manifest row has no checked-in migration file", () => {
     expect(() =>
-      validateManifestMigrationParity(["0000_baseline.sql", "0072_telegram_launch_alerts.sql"], manifestText),
+      validateManifestMigrationParity([baselineSql, launchSql], manifestText),
     ).toThrow("active manifest rows without migration files: 0073_price_cache_provenance.sql");
   });
 
   it("fails when a retired migration file remains checked in", () => {
     expect(() =>
       validateManifestMigrationParity(
-        [
-          "0000_baseline.sql",
-          "0072_telegram_launch_alerts.sql",
-          "0073_price_cache_provenance.sql",
-          "0086_treasury_stable_exposure_history.sql",
-        ],
+        [...activeFiles, "0086_treasury_stable_exposure_history.sql"],
         manifestText,
       ),
     ).toThrow("retired manifest rows still have checked-in migration files");
@@ -130,33 +128,33 @@ None. The next migration starts at sequence 0228.
 
   it("requires the baseline independently of post-baseline parity", () => {
     expect(() => validateManifestMigrationParity(
-      ["0072_telegram_launch_alerts.sql", "0073_price_cache_provenance.sql"],
+      [launchSql, provenanceSql],
       manifestText,
     )).toThrow("must include 0000_baseline.sql");
   });
 
   it("rejects a duplicate active row even when the filename sets match", () => {
     const duplicate = manifestText.replace(
-      "## Retired Individual Migrations",
+      retiredHeader,
       "| 0072 | `0072_telegram_launch_alerts.sql` | Duplicate |\n\n## Retired Individual Migrations",
     );
     expect(() => validateManifestMigrationParity(
-      ["0000_baseline.sql", "0072_telegram_launch_alerts.sql", "0073_price_cache_provenance.sql"],
+      activeFiles,
       duplicate,
     )).toThrow("duplicate active manifest rows: 0072_telegram_launch_alerts.sql");
   });
 
   it("rejects sequence mismatches independently in every manifest section", () => {
     const withSquashed = manifestText.replace(
-      "## Retired Individual Migrations",
+      retiredHeader,
       "## Squashed Individual Migrations\n\n| 0060 | `0060_old.sql` | Squashed |\n\n## Retired Individual Migrations",
     );
-    const files = ["0000_baseline.sql", "0072_telegram_launch_alerts.sql", "0073_price_cache_provenance.sql"];
+    const files = activeFiles;
     expect(validateManifestMigrationParity(files, withSquashed)).toEqual({
       activeManifestCount: 2, retiredManifestCount: 1,
     });
     for (const [section, sequence, filename] of [
-      ["active", "0072", "0072_telegram_launch_alerts.sql"],
+      ["active", "0072", launchSql],
       ["retired", "0086", "0086_treasury_stable_exposure_history.sql"],
       ["squashed", "0060", "0060_old.sql"],
     ]) {
@@ -169,7 +167,7 @@ None. The next migration starts at sequence 0228.
 
   it("identifies an active migration also listed as retired", () => {
     expect(() => validateManifestMigrationParity(
-      ["0000_baseline.sql", "0072_telegram_launch_alerts.sql", "0073_price_cache_provenance.sql"],
+      activeFiles,
       manifestText.replace(
         "## Reviewed Data Migrations",
         "| 0072 | `0072_telegram_launch_alerts.sql` | Retired |\n\n## Reviewed Data Migrations",
@@ -240,7 +238,7 @@ describe("validateNoSqliteDotCommands", () => {
       validateNoSqliteDotCommands(
         "0071_shell_command.sql",
         [
-          `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`,
+          requiredHeader,
           "CREATE TABLE example (id INTEGER PRIMARY KEY);",
           ".shell echo migration-rce",
         ].join("\n"),
@@ -253,7 +251,7 @@ describe("validateNoSqliteDotCommands", () => {
       validateNoSqliteDotCommands(
         "0071_safe.sql",
         [
-          `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`,
+          requiredHeader,
           "-- .shell in a comment is documentation, not a sqlite3 metacommand",
           "CREATE TABLE example (id INTEGER PRIMARY KEY);",
         ].join("\n"),
@@ -290,7 +288,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     expect(() =>
       validateRolloutSafetyAnnotation(
         "0071_replace_table.sql",
-        `-- rollout-safety: backward-compatible\n${sql}`,
+        withSafety(sql),
       ),
     ).toThrow(operation);
   });
@@ -299,7 +297,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     expect(() =>
       validateRolloutSafetyAnnotation(
         "0231_drop_index.sql",
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\nDROP INDEX IF EXISTS idx_old_path;`,
+        withSafety("DROP INDEX IF EXISTS idx_old_path;"),
       ),
     ).toThrow("separate rollout path and coordinated cleanup process");
   });
@@ -308,7 +306,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     expect(() =>
       validateRolloutSafetyAnnotation(
         `${String(DROP_INDEX_GRANDFATHER_THROUGH_SEQUENCE).padStart(4, "0")}_existing_drop_index.sql`,
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\nDROP INDEX IF EXISTS idx_old_path;`,
+        withSafety("DROP INDEX IF EXISTS idx_old_path;"),
       ),
     ).not.toThrow();
   });
@@ -322,7 +320,7 @@ describe("validateRolloutSafetyAnnotation", () => {
       expect(() =>
         validateRolloutSafetyAnnotation(
           "0071_add_required_column.sql",
-          [`-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`, addColumnStatement].join("\n"),
+          [requiredHeader, addColumnStatement].join("\n"),
         ),
       ).toThrow(UNSAFE_ROLLOUT_ADD_COLUMN_LABEL);
     }
@@ -348,7 +346,7 @@ describe("validateRolloutSafetyAnnotation", () => {
     expect(() =>
       validateRolloutSafetyAnnotation(
         "0244_data_change.sql",
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${statement}`,
+        withSafety(statement),
       ),
     ).toThrow(operation);
   });
@@ -407,7 +405,7 @@ describe("validateRolloutSafetyAnnotation", () => {
         "0071_new_table.sql",
         [
           "-- cleanup later: DROP TABLE old_table",
-          `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`,
+          requiredHeader,
           "CREATE TABLE example (id INTEGER PRIMARY KEY, value TEXT);",
           "ALTER TABLE example ADD COLUMN display_name TEXT NOT NULL DEFAULT '';",
           "CREATE INDEX idx_example_value ON example(value);",
@@ -440,24 +438,71 @@ describe("findDataMigrationTargets", () => {
 });
 
 describe("seeded data-migration replay", () => {
-  it("rejects an unannotated DELETE and accepts its reviewed manifest entry against existing rows", async () => {
+  it.each<[
+    name: string, manifest: {
+      sequence: string; filename: string; description: string; predicate: string; compatibility: string; bounds: string;
+    }, sql: string, additionalSchema?: string,
+  ]>([
+    [
+      "rejects an unannotated DELETE and accepts its reviewed manifest entry against existing rows",
+      {
+        sequence: "0071",
+        filename: "0071_delete_cron_runs.sql",
+        description: "Reviewed fixture cleanup",
+        predicate: "fixture job only",
+        compatibility: "old Worker does not require fixture rows",
+        bounds: "zero or one fixture row",
+      },
+      "DELETE FROM cron_runs WHERE job = 'migration-gate-fixture';",
+    ],
+    [
+      "gates REPLACE INTO through reviewed metadata and the seeded cron_runs fixture",
+      {
+        sequence: "0071",
+        filename: "0071_replace_cron_runs.sql",
+        description: "Reviewed fixture replacement",
+        predicate: "fixture job only",
+        compatibility: "old Worker does not require fixture rows",
+        bounds: "zero or one fixture row",
+      },
+      "REPLACE INTO cron_runs (id, job, started_at, duration_ms, status) VALUES (1, 'migration-gate-fixture', 1, 0, 'ok');",
+    ],
+    [
+      "gates INSERT ... ON CONFLICT ... DO UPDATE and skips fixtures for tables the migration creates",
+      {
+        sequence: "0072",
+        filename: "0072_upsert_lifecycle_daily.sql",
+        description: "Reviewed self-created upsert target",
+        predicate: "no existing rows; the table is created by this migration",
+        compatibility: "old Worker ignores the new table",
+        bounds: "no pre-existing rows affected",
+      },
+      [
+        "CREATE TABLE watcher_lifecycle_daily (day TEXT PRIMARY KEY, events INTEGER NOT NULL DEFAULT 0);",
+        "INSERT INTO watcher_lifecycle_daily (day, events) VALUES ('1970-01-01', 1)",
+        "  ON CONFLICT (day) DO UPDATE SET events = events + 1;",
+      ].join("\n"),
+      "table\twatcher_lifecycle_daily\n",
+    ],
+  ])("%s", async (_name, manifest, sql, additionalSchema = "") => {
+    const { sequence, filename, description, predicate, compatibility, bounds } = manifest;
     const tempDir = mkdtempSync(join(tmpdir(), "pharos-migration-gate-test-"));
     const migrationsDir = join(tempDir, "migrations");
     const manifestPath = join(tempDir, "MANIFEST.md");
     const expectedSchemaPath = join(tempDir, "EXPECTED_SCHEMA.txt");
     mkdirSync(migrationsDir);
     writeFileSync(
-      join(migrationsDir, "0000_baseline.sql"),
+      join(migrationsDir, baselineSql),
       "CREATE TABLE cron_runs (id INTEGER PRIMARY KEY, job TEXT NOT NULL, started_at INTEGER NOT NULL, duration_ms INTEGER NOT NULL, status TEXT NOT NULL);",
     );
-    writeFileSync(expectedSchemaPath, "table\tcron_runs\n");
+    writeFileSync(expectedSchemaPath, `table\tcron_runs\n${additionalSchema}`);
     writeFileSync(
       manifestPath,
       `
 ## Individual Migrations
 | Sequence | Filename | Description |
 | --- | --- | --- |
-| 0071 | \`0071_delete_cron_runs.sql\` | Reviewed fixture cleanup |
+| ${sequence} | \`${filename}\` | ${description} |
 ## Retired Individual Migrations
 | Sequence | Former Filename | Retirement Note |
 | --- | --- | --- |
@@ -465,20 +510,19 @@ describe("seeded data-migration replay", () => {
 ## Reviewed Data Migrations
 | Sequence | Filename | Predicate | Old-Worker compatibility | Rollback / bookmark | Expected row bounds |
 | --- | --- | --- | --- | --- | --- |
-| 0071 | \`0071_delete_cron_runs.sql\` | fixture job only | old Worker does not require fixture rows | capture a Time Travel bookmark | zero or one fixture row |
+| ${sequence} | \`${filename}\` | ${predicate} | ${compatibility} | capture a Time Travel bookmark | ${bounds} |
 ## Known Anomalies
 ## Rollout Safety
 - Rollout-safety enforcement starts at: \`0071\`
 - Required rollout-safety header: \`-- rollout-safety: backward-compatible\`
 `,
     );
-    const migrationPath = join(migrationsDir, "0071_delete_cron_runs.sql");
-    const deleteStatement = "DELETE FROM cron_runs WHERE job = 'migration-gate-fixture';";
+    const migrationPath = join(migrationsDir, filename);
 
     try {
       writeFileSync(
         migrationPath,
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${deleteStatement}\n`,
+        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${sql}\n`,
       );
       await expect(
         validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
@@ -487,133 +531,11 @@ describe("seeded data-migration replay", () => {
       writeFileSync(
         migrationPath,
         [
-          `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`,
+          requiredHeader,
           `-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`,
-          deleteStatement,
+          sql,
           "",
         ].join("\n"),
-      );
-      await expect(
-        validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
-      ).resolves.toMatchObject({ dataMigrationFixtureCheckedCount: 1 });
-    } finally {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
-  });
-
-  it("gates REPLACE INTO through reviewed metadata and the seeded cron_runs fixture", async () => {
-    const tempDir = mkdtempSync(join(tmpdir(), "pharos-migration-gate-test-"));
-    const migrationsDir = join(tempDir, "migrations");
-    const manifestPath = join(tempDir, "MANIFEST.md");
-    const expectedSchemaPath = join(tempDir, "EXPECTED_SCHEMA.txt");
-    mkdirSync(migrationsDir);
-    writeFileSync(
-      join(migrationsDir, "0000_baseline.sql"),
-      "CREATE TABLE cron_runs (id INTEGER PRIMARY KEY, job TEXT NOT NULL, started_at INTEGER NOT NULL, duration_ms INTEGER NOT NULL, status TEXT NOT NULL);",
-    );
-    writeFileSync(expectedSchemaPath, "table\tcron_runs\n");
-    writeFileSync(
-      manifestPath,
-      `
-## Individual Migrations
-| Sequence | Filename | Description |
-| --- | --- | --- |
-| 0071 | \`0071_replace_cron_runs.sql\` | Reviewed fixture replacement |
-## Retired Individual Migrations
-| Sequence | Former Filename | Retirement Note |
-| --- | --- | --- |
-| 0086 | \`0086_retired.sql\` | Retired |
-## Reviewed Data Migrations
-| Sequence | Filename | Predicate | Old-Worker compatibility | Rollback / bookmark | Expected row bounds |
-| --- | --- | --- | --- | --- | --- |
-| 0071 | \`0071_replace_cron_runs.sql\` | fixture job only | old Worker does not require fixture rows | capture a Time Travel bookmark | zero or one fixture row |
-## Known Anomalies
-## Rollout Safety
-- Rollout-safety enforcement starts at: \`0071\`
-- Required rollout-safety header: \`-- rollout-safety: backward-compatible\`
-`,
-    );
-    const migrationPath = join(migrationsDir, "0071_replace_cron_runs.sql");
-    const replaceStatement =
-      "REPLACE INTO cron_runs (id, job, started_at, duration_ms, status) VALUES (1, 'migration-gate-fixture', 1, 0, 'ok');";
-
-    try {
-      writeFileSync(
-        migrationPath,
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${replaceStatement}\n`,
-      );
-      await expect(
-        validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
-      ).rejects.toThrow(`-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`);
-
-      writeFileSync(
-        migrationPath,
-        [
-          `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`,
-          `-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`,
-          replaceStatement,
-          "",
-        ].join("\n"),
-      );
-      await expect(
-        validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
-      ).resolves.toMatchObject({ dataMigrationFixtureCheckedCount: 1 });
-    } finally {
-      rmSync(tempDir, { recursive: true, force: true });
-    }
-  });
-
-  it("gates INSERT ... ON CONFLICT ... DO UPDATE and skips fixtures for tables the migration creates", async () => {
-    const tempDir = mkdtempSync(join(tmpdir(), "pharos-migration-gate-test-"));
-    const migrationsDir = join(tempDir, "migrations");
-    const manifestPath = join(tempDir, "MANIFEST.md");
-    const expectedSchemaPath = join(tempDir, "EXPECTED_SCHEMA.txt");
-    mkdirSync(migrationsDir);
-    writeFileSync(
-      join(migrationsDir, "0000_baseline.sql"),
-      "CREATE TABLE cron_runs (id INTEGER PRIMARY KEY, job TEXT NOT NULL, started_at INTEGER NOT NULL, duration_ms INTEGER NOT NULL, status TEXT NOT NULL);",
-    );
-    writeFileSync(expectedSchemaPath, "table\tcron_runs\ntable\twatcher_lifecycle_daily\n");
-    writeFileSync(
-      manifestPath,
-      `
-## Individual Migrations
-| Sequence | Filename | Description |
-| --- | --- | --- |
-| 0072 | \`0072_upsert_lifecycle_daily.sql\` | Reviewed self-created upsert target |
-## Retired Individual Migrations
-| Sequence | Former Filename | Retirement Note |
-| --- | --- | --- |
-| 0086 | \`0086_retired.sql\` | Retired |
-## Reviewed Data Migrations
-| Sequence | Filename | Predicate | Old-Worker compatibility | Rollback / bookmark | Expected row bounds |
-| --- | --- | --- | --- | --- | --- |
-| 0072 | \`0072_upsert_lifecycle_daily.sql\` | no existing rows; the table is created by this migration | old Worker ignores the new table | capture a Time Travel bookmark | no pre-existing rows affected |
-## Known Anomalies
-## Rollout Safety
-- Rollout-safety enforcement starts at: \`0071\`
-- Required rollout-safety header: \`-- rollout-safety: backward-compatible\`
-`,
-    );
-    const migrationPath = join(migrationsDir, "0072_upsert_lifecycle_daily.sql");
-    const migrationBody = [
-      "CREATE TABLE watcher_lifecycle_daily (day TEXT PRIMARY KEY, events INTEGER NOT NULL DEFAULT 0);",
-      "INSERT INTO watcher_lifecycle_daily (day, events) VALUES ('1970-01-01', 1)",
-      "  ON CONFLICT (day) DO UPDATE SET events = events + 1;",
-    ].join("\n");
-
-    try {
-      writeFileSync(
-        migrationPath,
-        `-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}\n${migrationBody}\n`,
-      );
-      await expect(
-        validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),
-      ).rejects.toThrow(`-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`);
-
-      writeFileSync(
-        migrationPath,
-        [`-- rollout-safety: ${REQUIRED_ROLLOUT_SAFETY_MODE}`, `-- data-migration: ${REQUIRED_DATA_MIGRATION_MODE}`, migrationBody, ""].join("\n"),
       );
       await expect(
         validateWorkerMigrations({ migrationsDir, manifestPath, expectedSchemaPath }),

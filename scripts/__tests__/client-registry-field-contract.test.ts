@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, type TestContext } from "vitest";
 
 import {
   buildClientRegistryOutput,
@@ -34,6 +34,16 @@ import {
 } from "@shared/types/stablecoin-client-meta";
 import type { StablecoinClientDetailMeta, StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
 import type { MintAuthorityCoverageSummary } from "@shared/types/stablecoin-client-meta";
+
+function canonicalOrder(onTestFinished: TestContext["onTestFinished"], prefix: string, ids: readonly string[]) {
+  const fixtureDir = mkdtempSync(join(tmpdir(), prefix));
+  onTestFinished(() => rmSync(fixtureDir, { recursive: true, force: true }));
+  const file = join(fixtureDir, "canonical-order.json");
+  writeFileSync(file, JSON.stringify(ids));
+  return file;
+}
+
+const fiatFlags = { pegCurrency: "USD", backing: "fiat", governance: "centralized" } as const;
 
 describe("client registry field contract", () => {
   it("keeps compact yield taxonomy identical to every source and generated detail sidecar", () => {
@@ -169,8 +179,6 @@ describe("client registry field contract", () => {
   });
 
   it("rejects a length-preserving duplicate canonical ID before projecting either ordered output", ({ onTestFinished }) => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), "pharos-client-registry-order-"));
-    onTestFinished(() => rmSync(fixtureDir, { recursive: true, force: true }));
     let projectionReads = 0;
     const sourceCoins = [
       {
@@ -188,8 +196,7 @@ describe("client registry field contract", () => {
         },
       },
     ];
-    const canonicalOrderJsonPath = join(fixtureDir, "canonical-order.json");
-    writeFileSync(canonicalOrderJsonPath, JSON.stringify(["kept", "kept"]));
+    const canonicalOrderJsonPath = canonicalOrder(onTestFinished, "pharos-client-registry-order-", ["kept", "kept"]);
 
     for (const build of [buildClientRegistryOutput, buildWorkerRuntimeRegistryOutput]) {
       expect(() => build({ sourceCoins, canonicalOrderJsonPath })).toThrow(
@@ -200,11 +207,8 @@ describe("client registry field contract", () => {
   });
 
   it("ranks the Mini App catalog by canonical market-cap order and skips frozen coins", ({ onTestFinished }) => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), "pharos-mini-app-catalog-order-"));
-    onTestFinished(() => rmSync(fixtureDir, { recursive: true, force: true }));
     const coin = (id: string, status?: string) => ({ id, symbol: id.toUpperCase(), name: id, status, flags: { pegCurrency: "USD" } });
-    const canonicalOrderJsonPath = join(fixtureDir, "canonical-order.json");
-    writeFileSync(canonicalOrderJsonPath, JSON.stringify(["big", "gone", "small"]));
+    const canonicalOrderJsonPath = canonicalOrder(onTestFinished, "pharos-mini-app-catalog-order-", ["big", "gone", "small"]);
 
     const { searchableCoins } = buildTelegramMiniAppCatalogOutput({
       sourceCoins: [coin("small"), coin("gone", "frozen"), coin("big")],
@@ -215,10 +219,7 @@ describe("client registry field contract", () => {
   });
 
   it("projects variant, yieldBearing, liveReserves, and freezeTracked flags in the Mini App catalog", ({ onTestFinished }) => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), "pharos-mini-app-catalog-variant-"));
-    onTestFinished(() => rmSync(fixtureDir, { recursive: true, force: true }));
-    const canonicalOrderJsonPath = join(fixtureDir, "canonical-order.json");
-    writeFileSync(canonicalOrderJsonPath, JSON.stringify(["usdc-circle", "wrapper", "yield", "suspended"]));
+    const canonicalOrderJsonPath = canonicalOrder(onTestFinished, "pharos-mini-app-catalog-variant-", ["usdc-circle", "wrapper", "yield", "suspended"]);
 
     const { searchableCoins } = buildTelegramMiniAppCatalogOutput({
       sourceCoins: [
@@ -241,10 +242,7 @@ describe("client registry field contract", () => {
   });
 
   it("labels NAV-token catalog entries with the site hero peg label", ({ onTestFinished }) => {
-    const fixtureDir = mkdtempSync(join(tmpdir(), "pharos-mini-app-catalog-nav-"));
-    onTestFinished(() => rmSync(fixtureDir, { recursive: true, force: true }));
-    const canonicalOrderJsonPath = join(fixtureDir, "canonical-order.json");
-    writeFileSync(canonicalOrderJsonPath, JSON.stringify(["usde", "susde", "fpi", "usdc"]));
+    const canonicalOrderJsonPath = canonicalOrder(onTestFinished, "pharos-mini-app-catalog-nav-", ["usde", "susde", "fpi", "usdc"]);
 
     const { searchableCoins } = buildTelegramMiniAppCatalogOutput({
       sourceCoins: [
@@ -266,11 +264,7 @@ describe("client registry field contract", () => {
       id: "minted-usd",
       name: "Minted USD",
       symbol: "MUSD",
-      flags: {
-        pegCurrency: "USD",
-        backing: "fiat",
-        governance: "centralized",
-      },
+      flags: { ...fiatFlags },
       mintAuthority: {
         mintPath: "issuer-direct-mint",
         authorityPosture: "concentrated-admin",
@@ -439,11 +433,7 @@ describe("client registry field contract", () => {
       id: "freezable-usd",
       name: "Freezable USD",
       symbol: "FUSD",
-      flags: {
-        pegCurrency: "USD",
-        backing: "fiat",
-        governance: "centralized",
-      },
+      flags: { ...fiatFlags },
       blacklistabilityReview: {
         reviewedStatus: "inherited",
         sources: [{ label: "Docs", url: "https://example.com/blacklist" }],
@@ -463,61 +453,6 @@ describe("client registry field contract", () => {
   });
 
   it("keeps full GENIUS evidence in per-coin detail and omits it from the compliance summary", () => {
-    const coin = {
-      id: "genius-usd",
-      name: "GENIUS USD",
-      symbol: "GUSD",
-      flags: {
-        pegCurrency: "USD",
-        backing: "fiat",
-        governance: "centralized",
-      },
-      genius: {
-        applicability: "apparent-payment-stablecoin",
-        applicabilityBasis: {
-          summary: "Long applicability basis loads with per-coin detail.",
-        },
-        authorizationStatus: "no-public-authorization-found",
-        issuerPathway: "unknown",
-        issuerEntity: "Fixture Issuer",
-        issuerDomicile: "United States",
-        licensingRegulator: "OCC",
-        primaryFederalRegulator: "OCC",
-        stateRegulator: "NYDFS",
-        foreignExceptionStatus: "not-applicable",
-        foreignExceptionEvidence: {
-          summary: "Foreign exception posture is not applicable for a domestic issuer.",
-          references: [
-            {
-              label: "Foreign exception source",
-              url: "https://example.com/foreign-exception",
-              sourceKind: "federal-regulator",
-            },
-          ],
-        },
-        enforcementStatus: "no-public-action-found",
-        daspOfferSaleStatus: "not-yet-restricted",
-        reserveDisclosurePresent: true,
-        reserveDisclosureUrl: "https://example.com/reserves",
-        redemptionPolicyPresent: true,
-        monthlyAttestationPresent: true,
-        notes: "Rendered compliance note.",
-        references: [{ label: "Disclosure", url: "https://example.com/genius", sourceKind: "issuer-disclosure" }],
-        negativeEvidenceReview: {
-          sourcesChecked: ["OCC public releases"],
-          summary: "Long negative evidence review loads with per-coin detail.",
-          reviewer: "pharos",
-          reviewedAt: "2026-05-27",
-        },
-        reviewer: "pharos",
-        reviewedAt: "2026-05-27",
-      },
-    };
-
-    const projected = projectDetailCoin(coin, STABLECOIN_CLIENT_DETAIL_FIELDS);
-    const complianceProfile = projectGeniusProfile(coin.genius, GENIUS_COMPLIANCE_PROFILE_FIELDS);
-    const { complianceEntries } = buildComplianceRegistryOutput({ sourceCoins: [coin] });
-    const summary = complianceEntries[0].genius;
     const expectedSummary = {
       applicability: "apparent-payment-stablecoin",
       authorizationStatus: "no-public-authorization-found",
@@ -541,6 +476,29 @@ describe("client registry field contract", () => {
       reviewer: "pharos",
       reviewedAt: "2026-05-27",
     };
+    const detailEvidence = {
+      applicabilityBasis: {
+        summary: "Long applicability basis loads with per-coin detail.",
+      },
+      notes: "Rendered compliance note.",
+      references: [{ label: "Disclosure", url: "https://example.com/genius", sourceKind: "issuer-disclosure" }],
+      negativeEvidenceReview: {
+        sourcesChecked: ["OCC public releases"],
+        summary: "Long negative evidence review loads with per-coin detail.",
+        reviewer: "pharos",
+        reviewedAt: "2026-05-27",
+      },
+    };
+    const coin = {
+      id: "genius-usd", name: "GENIUS USD", symbol: "GUSD", flags: { ...fiatFlags },
+      genius: structuredClone({ ...expectedSummary, ...detailEvidence }),
+    };
+
+    const projected = projectDetailCoin(coin, STABLECOIN_CLIENT_DETAIL_FIELDS);
+    const complianceProfile = projectGeniusProfile(coin.genius, GENIUS_COMPLIANCE_PROFILE_FIELDS);
+    const { complianceEntries } = buildComplianceRegistryOutput({ sourceCoins: [coin] });
+    const summary = complianceEntries[0].genius;
+
     expect(summary).toEqual(expectedSummary);
     for (const field of ["references", "negativeEvidenceReview", "applicabilityBasis", "notes"]) {
       expect(summary).not.toHaveProperty(field);
@@ -553,19 +511,6 @@ describe("client registry field contract", () => {
 
     expect(projectGeniusProfile(null)).toBeNull();
     expect(projected.genius).toEqual(complianceProfile);
-    expect(complianceProfile).toEqual({
-      ...expectedSummary,
-      applicabilityBasis: {
-        summary: "Long applicability basis loads with per-coin detail.",
-      },
-      notes: "Rendered compliance note.",
-      references: [{ label: "Disclosure", url: "https://example.com/genius", sourceKind: "issuer-disclosure" }],
-      negativeEvidenceReview: {
-        sourcesChecked: ["OCC public releases"],
-        summary: "Long negative evidence review loads with per-coin detail.",
-        reviewer: "pharos",
-        reviewedAt: "2026-05-27",
-      },
-    });
+    expect(complianceProfile).toEqual({ ...expectedSummary, ...detailEvidence });
   });
 });

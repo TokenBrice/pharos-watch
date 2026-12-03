@@ -138,6 +138,11 @@ function mockRankings(rankings: YieldRanking[], meta: ApiMeta | null = null): vo
   mockRankingsQuery({ data: makeYieldDetailResponse(rankings, { riskFreeRate: 0.03, scalingFactor: 1 }), meta });
 }
 
+const mockRanking = (overrides?: Partial<YieldRanking>) => mockRankings([makeRanking(overrides)]);
+const usdn = () => <YieldDetailSection stablecoinId="usdn-smardex" />;
+const renderUsdn = () => render(usdn());
+const altTable = () => screen.getByTestId("yield-detail-alt-sources-table");
+
 describe("YieldDetailSection", () => {
   beforeEach(() => {
     useYieldRankingsMock.mockReset();
@@ -157,14 +162,14 @@ describe("YieldDetailSection", () => {
     ["fallback-proxy", "estimated", "Estimated"],
     [undefined, "rated", null],
   ] as const)("exposes published identity with disclosures closed for %s", (sourceRole, scoreQualification, prefix) => {
-    mockRankings([makeRanking({
+    mockRanking({
       sourceRole,
       yieldSource: "Published venue",
       yieldSourceUrl: "https://example.com/instrument",
       sourceRisk: { venueProtocol: "Venue", venueChain: "ethereum" },
       provenance: makeYieldProvenance({ scoreQualification, sourceSwitch: true }),
-    })]);
-    const { container } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    });
+    const { container } = renderUsdn();
     const link = screen.getByRole("link", { name: "Published venue" });
     expect(link.getAttribute("href")).toBe("https://example.com/instrument");
     expect(link.closest("details")).toBeNull();
@@ -188,7 +193,7 @@ describe("YieldDetailSection", () => {
   });
 
   it("keeps a retained ranking visible on a frozen archive", () => {
-    mockRankings([makeRanking({ id: "buck-buck-assets", symbol: "BUCK", name: "BUCK" })]);
+    mockRanking({ id: "buck-buck-assets", symbol: "BUCK", name: "BUCK" });
     render(<YieldDetailSection stablecoinId="buck-buck-assets" />);
     expect(screen.queryByText(/Pharos no longer collects new metrics/)).toBeNull();
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
@@ -196,16 +201,16 @@ describe("YieldDetailSection", () => {
 
   it("keeps active loading and error states for a live coin", () => {
     mockRankingsQuery({ error: new Error("down") });
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
     expect(useYieldRankingsMock.mock.calls.at(-1)?.[1]).toEqual({ enabled: true });
   });
 
   it("never calls a ZCHF deposit holder yield and omits the leaderboard fallback link", () => {
-    mockRankings([makeRanking({
+    mockRanking({
       id: "zchf-frankencoin", symbol: "ZCHF", sourceRole: "external-opportunity",
       yieldSource: "Frankencoin Savings", yieldSourceUrl: "https://app.frankencoin.com/savings?chain=ethereum",
       sourceRisk: { venueProtocol: "Frankencoin", venueChain: "ethereum" },
-    })]);
+    });
     const { container } = render(<YieldDetailSection stablecoinId="zchf-frankencoin" />);
     expect(container.textContent).not.toContain("Holder yield");
     // The external-opportunity caveat leads the module, outside any fold.
@@ -222,18 +227,18 @@ describe("YieldDetailSection", () => {
   });
 
   it("names a third-party venue as an external opportunity", () => {
-    mockRankings([makeRanking({
+    mockRanking({
       id: "usdc-circle", symbol: "USDC", sourceRole: "external-opportunity", yieldSource: "3Jane senior credit tranche",
       sourceRisk: { venueProtocol: "3jane-lending", deploymentPlace: "strategy-vault" },
-    })]);
+    });
     const { container } = render(<YieldDetailSection stablecoinId="usdc-circle" />);
     expect(screen.getAllByText("External opportunity").some((node) => !node.closest("details"))).toBe(true);
     expect(container.textContent).toContain("third-party venue");
   });
 
   it("does not invent a destination or missing venue facts", () => {
-    mockRankings([makeRanking({ yieldSource: "No published URL", yieldSourceUrl: null, sourceRole: "external-opportunity", sourceRisk: null })]);
-    const { container } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    mockRanking({ yieldSource: "No published URL", yieldSourceUrl: null, sourceRole: "external-opportunity", sourceRisk: null });
+    const { container } = renderUsdn();
     expect(screen.queryByRole("link", { name: "No published URL" })).toBeNull();
     const identity = screen.getAllByText("No published URL").find((node) => !node.closest("details"));
     expect(identity?.closest("a")).toBeNull();
@@ -242,7 +247,7 @@ describe("YieldDetailSection", () => {
 
   it("keeps retained ranking visible without a reader notice after a failed refresh (ADR-42)", () => {
     mockRankingsQuery({ data: makeYieldDetailResponse([makeRanking()]), error: new Error("refresh failed") });
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
     expect(screen.queryByRole("status")).toBeNull();
     expect(screen.getByTestId("yield-history-chart")).toBeTruthy();
   });
@@ -259,7 +264,7 @@ describe("YieldDetailSection", () => {
     }],
   ])("keeps %s out of the reader notice (ADR-42)", (_label, meta) => {
     mockRankings([makeRanking()], meta as ApiMeta);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
     expect(screen.queryByRole("status")).toBeNull();
     expect(document.body.textContent).not.toContain("safety-identity-missing");
   });
@@ -270,22 +275,22 @@ describe("YieldDetailSection", () => {
       updatedAt: Math.floor(Date.now() / 1000) - 100_000,
       ageSeconds: 100_000,
     });
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
     expect(screen.getByRole("status").textContent).toContain("Showing an older snapshot");
   });
 
   it("does not call an unread history insufficient data", () => {
-    mockRankings([makeRanking()]);
+    mockRanking();
     useYieldHistoryMock.mockReturnValue({
       data: undefined, meta: null, error: null, isLoading: true, dataUpdatedAt: 0, refetch: vi.fn(),
     });
-    const { rerender } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    const { rerender } = renderUsdn();
     expect(screen.queryByText(/Not enough data to attribute/)).toBeNull();
 
     useYieldHistoryMock.mockReturnValue({
       data: undefined, meta: null, error: new Error("history failed"), isLoading: false, dataUpdatedAt: 0, refetch: vi.fn(),
     });
-    rerender(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    rerender(usdn());
     expect(screen.queryByText(/Not enough data to attribute/)).toBeNull();
     expect(screen.queryByText("history failed")).toBeNull();
   });
@@ -293,20 +298,20 @@ describe("YieldDetailSection", () => {
   it("gates price appreciation explanation on the published calculation mode", () => {
     const row = makeRanking({ sourceRole: "fallback-proxy", provenance: makeYieldProvenance({ calculationMode: "benchmark-model", scoreQualification: "estimated" }) });
     mockRankings([row]);
-    const { rerender } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    const { rerender } = renderUsdn();
     expect(screen.queryByText(/not a quoted deposit rate/)).toBeNull();
     mockRankings([{ ...row, provenance: makeYieldProvenance({ calculationMode: "price-return", scoreQualification: "estimated" }) }]);
-    rerender(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    rerender(usdn());
     expect(screen.getByText(/not a quoted deposit rate/).closest("details")).toBeNull();
   });
 
   it("disambiguates duplicate source labels in the visible selected identity", () => {
-    mockRankings([makeRanking({
+    mockRanking({
       yieldSource: "Shared venue",
       provenance: makeYieldProvenance({ sourceKey: "selected-key" }),
       altSources: [altSource("alternate-key", "Shared venue", 3, 3, 1_000_000)],
-    })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    });
+    renderUsdn();
     expect(screen.getByRole("link", { name: "Shared venue (selected-key)" }).closest("details")).toBeNull();
   });
 
@@ -317,8 +322,8 @@ describe("YieldDetailSection", () => {
       altSource("small", "Small TVL", 7, 7, 1_000_000),
       altSource("large", "Large TVL", 6, 6, 2_000_000),
     ] })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
-    const table = screen.getByTestId("yield-detail-alt-sources-table");
+    renderUsdn();
+    const table = altTable();
     const labels = () => Array.from(table.querySelectorAll("tbody tr")).map((row) => row.querySelector("a")?.textContent);
     expect(labels()).toEqual(["Unknown TVL", "Zero TVL", "Small TVL"]);
     fireEvent.click(screen.getByRole("button", { name: "Show 1 more source" }));
@@ -340,8 +345,8 @@ describe("YieldDetailSection", () => {
     mockRankings([makeRanking({
       altSources: [altSource("native-holder", "Native holder", 3, 3, null)],
     })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
-    const table = screen.getByTestId("yield-detail-alt-sources-table");
+    renderUsdn();
+    const table = altTable();
     const row = within(table).getByRole("link", { name: "Native holder" }).closest("tr")!;
     expect(within(row).getByText("Native · depth n/a")).toBeTruthy();
     // The lending-vault badge and the TVL cell both read Native; neither is a dash.
@@ -369,8 +374,8 @@ describe("YieldDetailSection", () => {
         sourceTvlUsd: null,
       }),
     ] })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
-    const table = screen.getByTestId("yield-detail-alt-sources-table");
+    renderUsdn();
+    const table = altTable();
     const nativeRow = within(table).getByRole("link", { name: "Native role source" }).closest("tr")!;
     expect(within(nativeRow).getByText("Native · depth n/a")).toBeTruthy();
     expect(within(nativeRow).getByText("Native", { exact: true })).toBeTruthy();
@@ -389,16 +394,16 @@ describe("YieldDetailSection", () => {
   });
 
   it("does not infer a missing chain for a published venue", () => {
-    mockRankings([makeRanking({ sourceRole: "external-opportunity", sourceRisk: { venueProtocol: "Published venue" } })]);
-    const { container } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    mockRanking({ sourceRole: "external-opportunity", sourceRisk: { venueProtocol: "Published venue" } });
+    const { container } = renderUsdn();
     expect(screen.getByText("Not yield from simply holding USDN.").closest("details")).toBeNull();
     expect(container.textContent).not.toMatch(/· (Ethereum|ethereum)/);
     expect(screen.queryByText(/APY from depositing/)).toBeNull();
   });
 
   it("separates a benchmark spread from its negative reference level", () => {
-    mockRankings([makeRanking({ excessYield: 3.55, benchmarkLabel: "CHF 3M compounded SARON", benchmarkRate: -0.05 })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    mockRanking({ excessYield: 3.55, benchmarkLabel: "CHF 3M compounded SARON", benchmarkRate: -0.05 });
+    renderUsdn();
     expect(screen.getByLabelText(/3.55 pp above CHF 3M compounded SARON \(-0.05%\)/).textContent?.replace(/\s+/g, " ")).toContain("+3.55 pp");
     // The lead sentence spells the spread unit out; a move up carries the glyph and the up tone.
     expect(screen.getByText(/APY over 30 days, 3\.55 percentage points above CHF 3M compounded SARON \(-0\.05%\)\./)).toBeTruthy();
@@ -414,7 +419,7 @@ describe("YieldDetailSection", () => {
       benchmarkSelectionMode: "native",
       excessYield: 3.55,
     })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
     const chart = screen.getByTestId("yield-history-chart");
     expect(chart.getAttribute("data-benchmark-rate")).toBe("0.03");
     expect(chart.getAttribute("data-benchmark-label")).toBe("USD benchmark (display fallback)");
@@ -423,8 +428,8 @@ describe("YieldDetailSection", () => {
   });
 
   it("exposes the published reason when PYS is unavailable", () => {
-    mockRankings([makeRanking({ pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing" })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    mockRanking({ pharosYieldScore: null, pysNullReason: "opportunity-evidence-missing" });
+    renderUsdn();
     const unavailableScore = screen.getByLabelText(/Pharos Yield Score unavailable:.*opportunity.*missing/i);
     expect(unavailableScore.closest("details")).toBeNull();
     expect(screen.queryByRole("group", { name: "PYS breakdown" })).toBeNull();
@@ -447,7 +452,7 @@ describe("YieldDetailSection", () => {
         dlPools: { mode: "dex-cache", updatedAt: now - budget + 2, ageSeconds: budget - 2, poolCount: 1, fallbackMode: null },
         safetySnapshot: { kind: "ok", coverageRatio: 1, coveredCount: 1, trackedCount: 1, reason: null },
       } }) });
-      render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+      renderUsdn();
       act(() => vi.advanceTimersByTime(1999));
       expect(screen.getByLabelText(/Pharos Yield Score 64 out of 100/)).toBeTruthy();
       expect(screen.getByText("Partial evidence")).toBeTruthy();
@@ -461,8 +466,8 @@ describe("YieldDetailSection", () => {
   });
 
   it("normalizes sub-precision benchmark spreads without claiming a negative gap", () => {
-    mockRankings([makeRanking({ excessYield: -0.0000596 })]);
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    mockRanking({ excessYield: -0.0000596 });
+    renderUsdn();
     expect(screen.getByText("+0.00 pp vs benchmark").className).toContain("text-muted-foreground");
     expect(screen.queryByText("-0.00 pp vs benchmark")).toBeNull();
   });
@@ -470,7 +475,7 @@ describe("YieldDetailSection", () => {
   it("shows the unavailable-yet state when a yield-bearing asset has no ranking and no fetch error", () => {
     mockRankings([]);
 
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
 
     expect(
       screen.getByText(
@@ -483,20 +488,18 @@ describe("YieldDetailSection", () => {
   it("shows the error notice when the ranking fetch fails for a tracked yield-bearing asset", () => {
     mockRankingsQuery({ error: new Error("yield rankings failed") });
 
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
 
     expect(screen.getByRole("status")).toBeTruthy();
     expect(screen.getByText("yield rankings failed")).toBeTruthy();
   });
 
   it("renders source-risk penalty in the PYS breakdown", () => {
-    mockRankings([
-      makeRanking({
+    mockRanking({
         sourceRisk: buildSourceRiskGoldenFixture("reward-heavy", { sourceRiskPenalty: 2 }),
-      }),
-    ]);
+      });
 
-    const { container } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    const { container } = renderUsdn();
 
     expect(screen.getByText(/source-risk penalty/i)).toBeTruthy();
     expect(container.textContent ?? "").toContain("2.00×");
@@ -505,12 +508,12 @@ describe("YieldDetailSection", () => {
   it.each(["opportunity-evidence-missing", "safety-unrated"] as const)(
     "does not claim an estimated score for withheld %s evidence",
     (reason) => {
-      mockRankings([makeRanking({
+      mockRanking({
         pharosYieldScore: null, pysNullReason: reason, warningSignals: [reason],
         safetyScore: null, safetyGrade: "NR",
         provenance: makeYieldProvenance({ scoreQualification: "NR" }),
-      })]);
-      const { container } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+      });
+      const { container } = renderUsdn();
       expect(screen.getAllByText("Not rated").length).toBeGreaterThan(0);
       expect(container.textContent).not.toMatch(/This estimated PYS|uses the conservative 40-point/);
       expect(screen.getByLabelText(/Pharos Yield Score unavailable/)).toBeTruthy();
@@ -518,12 +521,12 @@ describe("YieldDetailSection", () => {
   );
 
   it("renders Not graded without Safety Unrated or Default safety inputs for tokenized funds", () => {
-    mockRankings([makeRanking({
+    mockRanking({
       id: "buidl-blackrock", symbol: "BUIDL", name: "BlackRock BUIDL",
       pharosYieldScore: null, pysNullReason: "safety-unrated", warningSignals: ["safety-unrated"],
       safetyScore: null, safetyGrade: "NR",
       provenance: makeYieldProvenance({ scoreQualification: "NR", usedDefaultSafety: true }),
-    })]);
+    });
     const { container } = render(<YieldDetailSection stablecoinId="buidl-blackrock" />);
     expect(screen.getByText("Not graded")).toBeTruthy();
     expect(screen.getByText("Not graded · tokenized fund")).toBeTruthy();
@@ -532,9 +535,9 @@ describe("YieldDetailSection", () => {
   });
 
   it("distinguishes an absent comparison from measured unchanged", () => {
-    mockRankings([makeRanking({ rankChangeAttribution: undefined })]);
+    mockRanking({ rankChangeAttribution: undefined });
 
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
 
     expect(screen.getByText("Movement vs last publication")).toBeTruthy();
     expect(screen.getByText("Current movement unavailable")).toBeTruthy();
@@ -542,13 +545,11 @@ describe("YieldDetailSection", () => {
   });
 
   it("renders stable for an explicitly unchanged publication comparison", () => {
-    mockRankings([
-      makeRanking({
+    mockRanking({
         rankChangeAttribution: null,
-      }),
-    ]);
+      });
 
-    render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    renderUsdn();
 
     expect(screen.getByText("Stable: no movement since last publication.")).toBeTruthy();
   });
@@ -563,7 +564,7 @@ describe("YieldDetailSection", () => {
         cohortValidUntil: now + 2,
       };
       mockRankingsQuery({ data });
-      render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+      renderUsdn();
       act(() => vi.advanceTimersByTime(1999));
       expect(screen.getByText("Stable: no movement since last publication.")).toBeTruthy();
       act(() => vi.advanceTimersByTime(1));
@@ -576,8 +577,7 @@ describe("YieldDetailSection", () => {
   });
 
   it("renders rank delta and PYS delta when rankChangeAttribution carries movement", () => {
-    mockRankings([
-      makeRanking({
+    mockRanking({
         rankChangeAttribution: {
           previousRank: 12,
           rankDelta: 3,
@@ -595,10 +595,9 @@ describe("YieldDetailSection", () => {
             tvlDepth: null,
           },
         },
-      }),
-    ]);
+      });
 
-    const { container } = render(<YieldDetailSection stablecoinId="usdn-smardex" />);
+    const { container } = renderUsdn();
 
     expect(screen.getByText("Movement vs last publication")).toBeTruthy();
     // Arrow + signed delta together: "▲ +3 places"

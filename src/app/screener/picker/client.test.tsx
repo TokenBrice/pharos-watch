@@ -127,6 +127,20 @@ afterEach(() => {
 
 // Tests
 
+const treasuryResult = "p=treasury&h=6mplus&d=zero&v=custody&step=result";
+const tradingResult = "p=trading&h=1to7d&d=tight&v=cex&u=24h&step=result";
+const savedSnapshot = "sid=00112233445566778899aabbccddeeff";
+const renderPicker = () => render(<SelectorClient />);
+
+function renderTrading(perInputStaleness: NonNullable<ReturnType<typeof mockSelectorOutput>["recommended"][number]["perInputStaleness"]>) {
+  runSelectorMock.mockImplementation((input: SelectorInput) => mockSelectorOutput({
+    profile: "trading", input,
+    recommended: [{ ...baseRecommendation, profile: "trading", recommendedSource: null, perInputStaleness }],
+  }));
+  setUrlSearch(tradingResult);
+  return renderPicker();
+}
+
 describe("SelectorClient — state machine", () => {
 
   it.each(["aborted", "superseded"] as const)("preserves %s share POST cancellation", async (kind) => {
@@ -134,8 +148,8 @@ describe("SelectorClient — state machine", () => {
     const post = vi.spyOn(request, "requestJson").mockRejectedValue(error);
     const pane = vi.spyOn(resultPane, "ResultPane").mockReturnValue(<></>);
     try {
-      setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result");
-      render(<SelectorClient />);
+      setUrlSearch(treasuryResult);
+      renderPicker();
       await act(async () => { await expect(pane.mock.lastCall![0].onCopyShareLink()).rejects.toBe(error); });
     } finally {
       post.mockRestore();
@@ -151,7 +165,7 @@ describe("SelectorClient — state machine", () => {
     installSnapshotFetch({ sid: "a".repeat(32) });
     const search = "p=treasury&h=6mplus&d=zero&v=custody&u=any&step=result";
     setUrlSearch(search);
-    render(<SelectorClient />);
+    renderPicker();
     let pending!: Promise<void>;
     try {
       await act(async () => { pending = pane.mock.lastCall![0].onCopyShareLink().catch(() => {}); });
@@ -189,7 +203,7 @@ describe("SelectorClient — state machine", () => {
     Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
     try {
       setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&u=any&step=result");
-      render(<SelectorClient />);
+      renderPicker();
       fireEvent.click(await screen.findByRole("button", { name: /Copy share link/i }));
       act(() => pane.mock.lastCall![0].onRelax("depegTolerance"));
       await act(async () => { finish(); await response; });
@@ -203,13 +217,13 @@ describe("SelectorClient — state machine", () => {
 
   it("rehydrates down when URL claims a step beyond what's answerable", () => {
     setUrlSearch("p=treasury&step=5");
-    render(<SelectorClient />);
+    renderPicker();
     // p=treasury only; USD peg is the default, so it lands on horizon post-rehydrate.
     expect(screen.getAllByText(/How long do you plan to hold this position/i).length).toBeGreaterThan(0);
   });
 
   it("records a selected peg in the URL before moving to horizon", async () => {
-    render(<SelectorClient />);
+    renderPicker();
 
     fireEvent.click(screen.getByLabelText(/Hold under Treasury constraints/i));
     fireEvent.click(screen.getByRole("button", { name: /Next/i }));
@@ -248,8 +262,8 @@ describe("SelectorClient — state machine", () => {
         ],
       }),
     );
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result");
-    render(<SelectorClient />);
+    setUrlSearch(treasuryResult);
+    renderPicker();
     expect(await screen.findByText("/subscribe dews, depeg, safety safe-fallback")).toBeTruthy();
     expect(screen.queryByText(/all depeg-step 100 usd-top25/)).toBeNull();
   });
@@ -263,8 +277,8 @@ describe("SelectorClient — state machine", () => {
         profile: "treasury", recommendedSource: null, perInputStaleness: null,
       })),
     }));
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result");
-    render(<SelectorClient />);
+    setUrlSearch(treasuryResult);
+    renderPicker();
     const command = await screen.findByText("/subscribe dews, depeg, safety dusd-alto, dusd-standx");
     const targets = command.textContent!.replace("/subscribe dews, depeg, safety ", "").split(", ");
     expect(targets).toEqual(ids);
@@ -292,8 +306,8 @@ describe("SelectorClient — state machine", () => {
       }),
     );
 
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result");
-    render(<SelectorClient />);
+    setUrlSearch(treasuryResult);
+    renderPicker();
 
     expect(await screen.findByText(/Near misses \/ why not shown/i)).toBeTruthy();
     expect(screen.getByText(/NEAR/)).toBeTruthy();
@@ -303,7 +317,7 @@ describe("SelectorClient — state machine", () => {
 
   it("does not advance desktop depeg, venue, or exit choices until Next", async () => {
     setUrlSearch("p=treasury&h=1to6m&d=tight&v=custody&u=24h&step=4");
-    render(<SelectorClient />);
+    renderPicker();
 
     fireEvent.click(await screen.findByLabelText(/Moderate/i));
     expect(window.location.search).toContain("step=4");
@@ -340,7 +354,7 @@ describe("SelectorClient — state machine", () => {
     }));
 
     setUrlSearch("p=trading&step=2");
-    render(<SelectorClient />);
+    renderPicker();
 
     fireEvent.click(await screen.findByLabelText(/1 – 7 days/i));
     fireEvent.click(screen.getByLabelText(/Within 1%/i));
@@ -355,24 +369,7 @@ describe("SelectorClient — state machine", () => {
   });
 
   it("keeps Trading share links enabled at the ADR-42 stale band", async () => {
-    const mod = await import("@shared/lib/selector");
-    (mod.runSelector as ReturnType<typeof vi.fn>).mockImplementation((input: SelectorInput) =>
-      mockSelectorOutput({
-        profile: "trading",
-        input,
-        recommended: [
-          {
-            ...baseRecommendation,
-            profile: "trading",
-            recommendedSource: null,
-            perInputStaleness: { pegSummary: 10_800, dexTvl: 43_200, dews: 21_600 },
-          },
-        ],
-      }),
-    );
-
-    setUrlSearch("p=trading&h=1to7d&d=tight&v=cex&u=24h&step=result");
-    render(<SelectorClient />);
+    renderTrading({ pegSummary: 10_800, dexTvl: 43_200, dews: 21_600 });
 
     const copy = await screen.findByRole("button", { name: /Copy share link/i });
     expect(copy.hasAttribute("disabled")).toBe(false);
@@ -383,26 +380,8 @@ describe("SelectorClient — state machine", () => {
     ["dexTvl", 43_201],
     ["dews", 21_601],
   ])("blocks Trading share links when %s crosses the ADR-42 stale band", async (key, ageSeconds) => {
-    const mod = await import("@shared/lib/selector");
-    (mod.runSelector as ReturnType<typeof vi.fn>).mockImplementation((input: SelectorInput) =>
-      mockSelectorOutput({
-        profile: "trading",
-        input,
-        recommended: [
-          {
-            ...baseRecommendation,
-            profile: "trading",
-            recommendedSource: null,
-            // All USD-trading keys are required, so the other two must sit just
-            // under their own band or the missing-key guard blocks vacuously.
-            perInputStaleness: { pegSummary: 10_799, dexTvl: 43_199, dews: 21_599, [key]: ageSeconds },
-          },
-        ],
-      }),
-    );
-
-    setUrlSearch("p=trading&h=1to7d&d=tight&v=cex&u=24h&step=result");
-    render(<SelectorClient />);
+    // The other two required clocks stay under their own bands.
+    renderTrading({ pegSummary: 10_799, dexTvl: 43_199, dews: 21_599, [key]: ageSeconds });
 
     const copy = await screen.findByRole("button", { name: /Copy share link/i });
     expect(copy.hasAttribute("disabled")).toBe(true);
@@ -410,24 +389,7 @@ describe("SelectorClient — state machine", () => {
   });
 
   it("blocks Trading share links when required freshness timestamps are missing", async () => {
-    const mod = await import("@shared/lib/selector");
-    (mod.runSelector as ReturnType<typeof vi.fn>).mockImplementation((input: SelectorInput) =>
-      mockSelectorOutput({
-        profile: "trading",
-        input,
-        recommended: [
-          {
-            ...baseRecommendation,
-            profile: "trading",
-            recommendedSource: null,
-            perInputStaleness: {},
-          },
-        ],
-      }),
-    );
-
-    setUrlSearch("p=trading&h=1to7d&d=tight&v=cex&u=24h&step=result");
-    render(<SelectorClient />);
+    renderTrading({});
 
     const copy = await screen.findByRole("button", { name: /Copy share link/i });
     expect(copy.hasAttribute("disabled")).toBe(true);
@@ -436,8 +398,8 @@ describe("SelectorClient — state machine", () => {
   it("jumps directly to an answer step from result edit chips and clears snapshot state", async () => {
     installSnapshotFetch(mockSelectorOutput());
 
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result&sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(`${treasuryResult}&${savedSnapshot}`);
+    renderPicker();
 
     const pegEdit = await screen.findByRole("button", { name: /Edit peg:/i });
     fireEvent.click(pegEdit);
@@ -449,8 +411,8 @@ describe("SelectorClient — state machine", () => {
   });
 
   it.each([false, true])("restores live answers and reevaluates current data with legacy output=%s", async (legacyOutput) => {
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result");
-    render(<SelectorClient />);
+    setUrlSearch(treasuryResult);
+    renderPicker();
     expect(await screen.findByText("USDC")).toBeTruthy();
 
     await act(async () => {
@@ -466,7 +428,7 @@ describe("SelectorClient — state machine", () => {
     cleanup();
     runSelectorMock.mockClear();
     setUrlSearch("");
-    render(<SelectorClient />);
+    renderPicker();
 
     const restore = await screen.findByRole("button", { name: /Restore previous result/i });
     expect(runSelectorMock).not.toHaveBeenCalled();
@@ -494,34 +456,21 @@ describe("selector-state input adapter", () => {
     ).toEqual(["dex"]);
   });
 
-  it("maps Treasury DeFi-native rail preference to stronger selector intent", () => {
+  it.each([
+    ["maps Treasury DeFi-native rail preference to stronger selector intent", "active", "onchain-only", "required"],
+    ["maps Treasury regulated custody rail preference to regulated custody intent", "custody", "regulated-only", "any"],
+  ] as const)("%s", (_name, venue, custody, decentralization) => {
     const input = toSelectorInput({
       ...SELECTOR_STATE_DEFAULTS,
       profile: "treasury",
       pegCurrency: "USD",
       horizon: "1to6m",
       depegTolerance: "tight",
-      venue: ["active"],
+      venue: [venue],
       exitSpeed: "any",
     });
-
-    expect(input?.custodyOk).toBe("onchain-only");
-    expect(input?.decentralization).toBe("required");
-  });
-
-  it("maps Treasury regulated custody rail preference to regulated custody intent", () => {
-    const input = toSelectorInput({
-      ...SELECTOR_STATE_DEFAULTS,
-      profile: "treasury",
-      pegCurrency: "USD",
-      horizon: "1to6m",
-      depegTolerance: "tight",
-      venue: ["custody"],
-      exitSpeed: "any",
-    });
-
-    expect(input?.custodyOk).toBe("regulated-only");
-    expect(input?.decentralization).toBe("any");
+    expect(input?.custodyOk).toBe(custody);
+    expect(input?.decentralization).toBe(decentralization);
   });
 });
 
@@ -529,8 +478,8 @@ describe("SelectorClient — snapshot recall", () => {
   it("renders sid-only share links from the frozen snapshot output", async () => {
     const fetchMock = installSnapshotFetch(mockSelectorOutput());
 
-    setUrlSearch("sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(savedSnapshot);
+    renderPicker();
 
     expect((await screen.findAllByText(/Shortlist/i)).length).toBeGreaterThan(0);
     expect(screen.getByText("USDC")).toBeTruthy();
@@ -546,8 +495,8 @@ describe("SelectorClient — snapshot recall", () => {
   it("renders server-recomputed replay output as Pharos-verified", async () => {
     installSnapshotFetch(createVerifiedSelectorSnapshot(mockSelectorOutput()));
 
-    setUrlSearch("sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(savedSnapshot);
+    renderPicker();
 
     expect(await screen.findByText("Pharos-verified snapshot")).toBeTruthy();
     expect(screen.getByText(/recomputed this snapshot from canonical source data/i)).toBeTruthy();
@@ -560,7 +509,7 @@ describe("SelectorClient — snapshot recall", () => {
     installSnapshotFetch({}, 404);
 
     setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result&sid=ffffffffffffffffffffffffffffffff");
-    render(<SelectorClient />);
+    renderPicker();
 
     await act(async () => {
       // Allow the async snapshot fetch to settle.
@@ -576,8 +525,8 @@ describe("SelectorClient — snapshot recall", () => {
 
   it.each(["timestamp", "recommended"])("rejects a corrupt required snapshot field: %s", async (field) => {
     installSnapshotFetch({ ...mockSelectorOutput(), [field]: "invalid" });
-    setUrlSearch("sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(savedSnapshot);
+    renderPicker();
 
     expect(await screen.findByText(/snapshot data is corrupt/i)).toBeTruthy();
 
@@ -588,7 +537,7 @@ describe("SelectorClient — snapshot recall", () => {
     const fetchMock = mockFetch([], { requireMatch: true });
 
     setUrlSearch("sid=not-a-valid-sid");
-    render(<SelectorClient />);
+    renderPicker();
 
     await act(async () => {
       await Promise.resolve();
@@ -603,8 +552,8 @@ describe("SelectorClient — snapshot recall", () => {
   it("keeps a frozen snapshot visible and compares it to current data", async () => {
     installSnapshotFetch(mockSelectorOutput());
 
-    setUrlSearch("sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(savedSnapshot);
+    renderPicker();
 
     const compare = await screen.findByRole("button", { name: /Compare to today/i });
     fireEvent.click(compare);
@@ -618,8 +567,8 @@ describe("SelectorClient — snapshot recall", () => {
   it("clears the snapshot id when adjusting a frozen result", async () => {
     installSnapshotFetch(mockSelectorOutput());
 
-    setUrlSearch("sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(savedSnapshot);
+    renderPicker();
 
     const adjust = await screen.findByText(/Adjust answers/i);
     fireEvent.click(adjust);
@@ -633,7 +582,7 @@ describe("SelectorClient — snapshot recall", () => {
   it("keeps progress trail steps disabled on error snapshots and derives profile/steps from loaded ?sid= output", async () => {
     // Error snapshot: renderResult is true and output is null — steps must not be clickable.
     setUrlSearch("sid=not-a-valid-sid");
-    const { unmount } = render(<SelectorClient />);
+    const { unmount } = renderPicker();
     expect(await screen.findByText(/snapshot id is invalid/i)).toBeTruthy();
     const errorTrail = screen.getByRole("navigation", { name: "Picker progress" });
     expect(errorTrail.querySelectorAll("button")).toHaveLength(0);
@@ -652,8 +601,8 @@ describe("SelectorClient — snapshot recall", () => {
         },
       }),
     );
-    setUrlSearch("sid=00112233445566778899aabbccddeeff");
-    render(<SelectorClient />);
+    setUrlSearch(savedSnapshot);
+    renderPicker();
 
     expect(await screen.findByText("USDC")).toBeTruthy();
     const trail = screen.getByRole("navigation", { name: "Picker progress" });
@@ -672,8 +621,8 @@ describe("SelectorClient — snapshot recall", () => {
 
 describe("SelectorClient — adjust flow", () => {
   it("Adjust answers returns to Q1 with answers preserved in URL", async () => {
-    setUrlSearch("p=treasury&h=6mplus&d=zero&v=custody&step=result");
-    render(<SelectorClient />);
+    setUrlSearch(treasuryResult);
+    renderPicker();
 
     const adjust = await screen.findByText(/Adjust answers/i);
     fireEvent.click(adjust);
@@ -689,7 +638,7 @@ describe("SelectorClient — Q4 multi-select", () => {
   // `answer-venue`) keeps the user on venue step until they press Next.
   it("does not advance to exit when ticking a Yield venue checkbox", async () => {
     setUrlSearch("p=yield&h=1to4w&d=tight&step=5");
-    render(<SelectorClient />);
+    renderPicker();
 
     // Venue prompt visible (text appears both in the legend and the aria-live
     // announcement region; either presence proves the step rendered).
@@ -705,7 +654,7 @@ describe("SelectorClient — Q4 multi-select", () => {
 
   it("renders a compact progress trail reflecting 5-step vs 6-step flow and jumps back on completed steps", async () => {
     setUrlSearch("p=treasury&h=6mplus&d=zero&step=5");
-    render(<SelectorClient />);
+    renderPicker();
 
     const progress = screen.getByRole("navigation", { name: "Picker progress" });
     const items = progress.querySelectorAll("li");

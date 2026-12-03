@@ -79,6 +79,12 @@ async function render(ui: Parameters<typeof rtlRender>[0]) {
   return result;
 }
 
+const renderClient = (initialPreview?: SafetyScoresPreview) =>
+  initialPreview === undefined ? render(<ReportCardsV9Client />) : render(<ReportCardsV9Client initialPreview={initialPreview} />);
+const usdcCard = () => makeV9Card({ id: "usdc-circle", grade: "A", score: 90 });
+const usdtCard = () => makeV9Card({ id: "usdt-tether", grade: "B", score: 75 });
+const noSupply = () => mocks.useStablecoins.mockReturnValue(query(undefined));
+
 function mockCards(cards: ReturnType<typeof makeV9Card>[], respOverrides: Parameters<typeof makeReportCardsV9Response>[0] = {}, queryOverrides: Record<string, unknown> = {}) {
   const response = makeReportCardsV9Response({ ...respOverrides, cards });
   mocks.useReportCardsV9.mockReturnValue(query(response, queryOverrides));
@@ -90,7 +96,7 @@ async function renderWithCards(cards: ReturnType<typeof makeV9Card>[], respOverr
   return render(<ReportCardsV9Client initialPreview={initialPreview} />);
 }
 
-const renderPreview = () => render(<ReportCardsV9Client initialPreview={makePreview()} />);
+const renderPreview = () => renderClient(makePreview());
 const holdPreviewClock = () => vi.useFakeTimers({ toFake: ["Date"], now: (PREVIEW_PUBLISHED_AT_SEC + 600) * 1000 });
 const getMatrixRows = () => within(screen.getByTestId("safety-scores-matrix-table")).getAllByTestId("safety-matrix-row");
 
@@ -123,7 +129,7 @@ describe("ReportCardsV9Client", () => {
   });
 
   it("defaults to the sortable Matrix Table with all columns and toggles to Grid view", async () => {
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     const table = screen.getByTestId("safety-scores-matrix-table");
     expect(within(table).getAllByTestId("safety-matrix-row")).toHaveLength(2);
     for (const col of [/Coin/, /Grade \/ Score/, /Backing/, /Exit/, /Control/, /Top Driver \/ Cap/, /MCap/, /Peg/]) {
@@ -143,8 +149,8 @@ describe("ReportCardsV9Client", () => {
 
   it("supports inline search, URL filter sync, column sorting, and compare selection", async () => {
     await renderWithCards([
-      makeV9Card({ id: "usdc-circle", grade: "A", score: 90 }),
-      makeV9Card({ id: "usdt-tether", grade: "B", score: 75 }),
+      usdcCard(),
+      usdtCard(),
       makeV9Card({ id: "eurs-stasis", grade: "C", score: 60 }),
     ]);
 
@@ -170,14 +176,14 @@ describe("ReportCardsV9Client", () => {
 
   it("hydrates active grade, peg, sort, search, and view state from URL query params", async () => {
     window.history.replaceState(null, "", "/safety-scores/?grade=B&peg=usd&sort=backing&dir=asc&view=grid&q=usdt");
-    await renderWithCards([makeV9Card({ id: "usdc-circle", grade: "A", score: 90 }), makeV9Card({ id: "usdt-tether", grade: "B", score: 75 })]);
+    await renderWithCards([usdcCard(), usdtCard()]);
     expect(await screen.findAllByTestId("v9-card")).toHaveLength(1);
     expect(screen.getByTestId("v9-card").textContent).toBe("usdt-tether");
     expect((screen.getByLabelText(/Search safety scores/) as HTMLInputElement).value).toBe("usdt");
   });
 
   it("filters the matrix when clicking a grade segment in SafetyGradeDistributionBar", async () => {
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
     fireEvent.click(screen.getAllByRole("button", { name: /Filter by grade B/ })[0]);
     expect(window.location.search).toContain("grade=B");
@@ -200,7 +206,7 @@ describe("ReportCardsV9Client", () => {
   });
 
   it("never leaks raw (A) or (B) cause codes in the scoring note and uses Control for compact pillar sort", async () => {
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     expect(document.body.textContent).not.toMatch(/\(A\)|\(B\)/);
     expect(document.body.textContent).toContain("Unavailable data feeds and public data awaiting curation do not score.");
     expect(screen.getAllByRole("button", { name: "Control" })).toHaveLength(2);
@@ -212,7 +218,7 @@ describe("ReportCardsV9Client", () => {
     const html = renderToStaticMarkup(<ReportCardsV9Client />);
     expectMediaScopedMapPreloads(html);
     expect(html.match(/<img\b[^>]*src="\/safety-scores\/map\.webp"/g)).toHaveLength(1);
-    const { container } = await render(<ReportCardsV9Client />);
+    const { container } = await renderClient();
     const hero = screen.getByRole("group", { name: "Ecosystem safety overview" });
     const image = hero.querySelector("img")!;
     expect([image.getAttribute("src"), image.getAttribute("fetchPriority"), image.getAttribute("loading")]).toEqual(["/safety-scores/map.webp", "high", "eager"]);
@@ -240,7 +246,7 @@ describe("ReportCardsV9Client", () => {
   });
 
   it("keeps the high-priority PNG preview when the WebP derivative is missing or fails", async () => {
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     const preview = screen.getByRole("link", { name: "Open the Safety Score Map" });
     const image = preview.querySelector("img")!;
     expect([image.getAttribute("src"), image.getAttribute("fetchPriority")]).toEqual(["/safety-scores/map.webp", "high"]);
@@ -266,7 +272,7 @@ describe("ReportCardsV9Client", () => {
       reasons: [{ code: "assessment-failed", detail: "internal assessment detail" }],
     };
     mocks.useReportCardsV9.mockReturnValue(query(response, { dataUpdatedAt: nowSec * 1000 }));
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     expect(screen.queryByText(/Ratings are held at the last verified snapshot/)).toBeNull();
     expect(document.body.textContent).not.toMatch(/assessment-failed|internal assessment detail/);
     expect(getMatrixRows()).toHaveLength(1);
@@ -287,15 +293,15 @@ describe("ReportCardsV9Client", () => {
   });
 
   it("labels non-USD non-commodity pegs as other pegs and keeps peg filter usable without supply", async () => {
-    const { unmount } = await renderWithCards([makeV9Card({ id: "usdc-circle", grade: "A", score: 90 }), makeV9Card({ id: "eurs-stasis", grade: "B", score: 75 })]);
+    const { unmount } = await renderWithCards([usdcCard(), makeV9Card({ id: "eurs-stasis", grade: "B", score: 75 })]);
     fireEvent.click(screen.getAllByRole("button", { name: "Other pegs" })[0]);
     expect(getMatrixRows()).toHaveLength(1);
     expect(getMatrixRows()[0].textContent).toContain("EURS");
     expect(screen.getByText(/· other peg/)).toBeTruthy();
     unmount();
 
-    mocks.useStablecoins.mockReturnValue(query(undefined));
-    await renderWithCards([makeV9Card({ id: "usdc-circle", grade: "A", score: 90 }), makeV9Card({ id: "usdt-tether", grade: "B", score: 75 })]);
+    noSupply();
+    await renderWithCards([usdcCard(), usdtCard()]);
     fireEvent.click(screen.getAllByRole("button", { name: "USD" })[0]);
     expect(getMatrixRows()).toHaveLength(2);
     expect(screen.queryByText(/No coins match this filter/)).toBeNull();
@@ -303,7 +309,7 @@ describe("ReportCardsV9Client", () => {
 
   it("shows Safety Score unavailable without legacy engine fallback or V9/V10 labels", async () => {
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { error: new Error("Ratings unavailable") }));
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     const alertText = screen.getByRole("alert").textContent ?? "";
     expect(alertText).toContain("Safety Score ratings are temporarily unavailable");
     expect(alertText).toContain("Legacy ratings are not used as a fallback");
@@ -314,7 +320,7 @@ describe("ReportCardsV9Client", () => {
     mocks.useStablecoins.mockReturnValue(query(undefined, {
       isLoading: state === "loading", isPending: state === "loading", error: state === "failed" ? new Error("Supply unavailable") : null,
     }));
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
     expect(screen.getAllByText("Supply unavailable")).toHaveLength(2);
     expect(screen.queryByRole("img", { name: /by supply/ })).toBeNull();
@@ -327,7 +333,7 @@ describe("ReportCardsV9Client", () => {
       { id: "asset-a", pegType: "peggedUSD", circulating: { peggedUSD: 100 } },
       { id: "asset-b", pegType: "peggedEUR", circulating: {} },
     ] }));
-    const { unmount } = await render(<ReportCardsV9Client />);
+    const { unmount } = await renderClient();
     expect(getMatrixRows()).toHaveLength(2);
     expect(screen.getByText("Known supply in A/B")).toBeTruthy();
     expect(screen.getByText(/1\/2 rated assets observed/)).toBeTruthy();
@@ -338,7 +344,7 @@ describe("ReportCardsV9Client", () => {
     unmount();
 
     mocks.useStablecoins.mockReturnValue(query({ peggedAssets: [{ id: "asset-a", circulating: { peggedUSD: 0 } }, { id: "asset-b", circulating: { peggedUSD: 0 } }] }));
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     expect(screen.getByText("$0.00")).toBeTruthy();
     expect(screen.queryByText("0%")).toBeNull();
     expect(getMatrixRows()).toHaveLength(2);
@@ -347,7 +353,7 @@ describe("ReportCardsV9Client", () => {
   it("preserves focus and map fallback through live handoff", async () => {
     holdPreviewClock();
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { isLoading: true }));
-    mocks.useStablecoins.mockReturnValue(query(undefined));
+    noSupply();
     const preview = makePreview();
     const page = () => <Island initialPreview={preview}><Loading preview={preview} /></Island>;
 
@@ -383,7 +389,7 @@ describe("ReportCardsV9Client", () => {
     holdPreviewClock();
     const preview = makePreview();
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { isPending: true, fetchStatus: "paused" }));
-    const { rerender } = await render(<ReportCardsV9Client initialPreview={preview} />);
+    const { rerender } = await renderClient(preview);
     const link = screen.getByText("Asset A").closest("a")!;
     link.focus();
     mocks.useReportCardsV9.mockReturnValue(query(undefined, { isPending: true, isLoading: true, fetchStatus: "fetching" }));
@@ -438,8 +444,8 @@ describe("ReportCardsV9Client", () => {
     mocks.useReportCardsV9.mockReturnValue(query(undefined, {
       isLoading: state === "loading", isPending: state !== "failed", error: state === "failed" ? new Error("Ratings unavailable") : null,
     }));
-    mocks.useStablecoins.mockReturnValue(query(undefined));
-    await render(<ReportCardsV9Client initialPreview={preview} />);
+    noSupply();
+    await renderClient(preview);
     act(() => vi.advanceTimersByTime(0));
     expect(timeout).toHaveBeenCalledWith(expect.any(Function), Math.min(delay, 2_147_483_647));
     act(() => vi.advanceTimersByTime(delay - 1));
@@ -454,7 +460,7 @@ describe("ReportCardsV9Client", () => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-10-31T00:00:00Z"));
     mocks.useReportCardsV9.mockReturnValue(query(undefined));
-    mocks.useStablecoins.mockReturnValue(query(undefined));
+    noSupply();
     await renderPreview();
     act(() => { vi.advanceTimersByTime(0); });
     expect(screen.queryByText(/Grades as of 2026-10-27/)).toBeNull();
@@ -464,14 +470,14 @@ describe("ReportCardsV9Client", () => {
 
   it("gates the Compact/Spacious density toggle to desktop table view (>= 1024px)", async () => {
     installMatchMediaMock(false);
-    const { unmount } = await render(<ReportCardsV9Client />);
+    const { unmount } = await renderClient();
     for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
       expect(screen.getAllByRole(role, { name }).length).toBeGreaterThan(0);
     }
     unmount();
 
     installMatchMediaMock(true);
-    await render(<ReportCardsV9Client />);
+    await renderClient();
     for (const [role, name] of [["radiogroup", "Table density"], ["radio", "Compact rows"], ["radio", "Spacious rows"]] as const) {
       expect(screen.queryByRole(role, { name })).toBeNull();
     }
