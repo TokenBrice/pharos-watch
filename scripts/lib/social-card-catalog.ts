@@ -817,16 +817,29 @@ function mechanismCard(archetype: (typeof MECHANISM_ARCHETYPE_VALUES)[number]): 
   }, { title: content.headline, description: clip(B.copy.description, content.subtitle, firstSentence(content.subtitle)) });
 }
 
-function caseStudyCard(study: (typeof CASE_STUDY_LIST)[number]): SocialCardSpec {
+export function stripOngoingMarker(label: string): { dateline: string; ongoing: boolean } {
+  let dateline = label;
+  let ongoing = false;
+  for (let match = /\(ongoing\)/i.exec(dateline); match; match = /\(ongoing\)/i.exec(dateline)) {
+    const before = dateline.slice(0, match.index).trimEnd();
+    const afterRaw = dateline.slice(match.index + match[0].length);
+    const after = afterRaw.trimStart();
+    dateline = before && after && after !== afterRaw ? `${before} ${after}` : `${before}${after}`;
+    ongoing = true;
+  }
+  return { dateline: ongoing ? dateline.trim() : dateline, ongoing };
+}
+
+export function caseStudyCard(study: (typeof CASE_STUDY_LIST)[number]): SocialCardSpec {
   const coin = study.primaryCoinId ? TRACKED_META_BY_ID.get(study.primaryCoinId) : undefined;
   const dead = study.cemeteryId ? DEAD_BY_ID.get(study.cemeteryId) : undefined;
   const subject = coin ? coinIdentity(coin) : dead ? identity(dead.symbol, dead.name, undefined) : undefined;
-  const ongoing = /\(ongoing\)/i.test(study.eventDateLabel);
+  const { dateline, ongoing } = stripOngoingMarker(study.eventDateLabel);
   const tone = study.outcome === "survived" ? "positive" : study.outcome === "died" ? "severity" : "neutral";
   const low = study.eventWindow.lowPrice;
   return record(`/learn/case-studies/${study.slug}/`, {
     label: "Historical case study", accent: "ink", ...(subject ? { identity: subject } : {}),
-    dateline: mustFit(`case-study dateline for ${study.slug}`, B.record.dateline, study.eventDateLabel.replace(/\s*\(ongoing\)/i, "")),
+    dateline: mustFit(`case-study dateline for ${study.slug}`, B.record.dateline, dateline),
     title: mustFit(`case-study title for ${study.slug}`, B.record.title, study.title),
     dek: fit(B.record.dek, study.eyebrow),
     pill: ongoing ? { text: "Ongoing", tone: "neutral" } : { text: CASE_STUDY_OUTCOME_LABELS[study.outcome], tone },

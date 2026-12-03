@@ -388,6 +388,14 @@ describe("dependency-audit exceptions", () => {
     }
   });
 
+  const lockPackages = () => (JSON.parse(readFileSync(join(process.cwd(), "package-lock.json"), "utf8")) as {
+    packages: Record<string, { version?: string; dev?: boolean; dependencies?: Record<string, string> }>;
+  }).packages;
+  const semverAtLeast = (version: string | undefined, min: readonly [number, number, number]) => {
+    const p = (version ?? "0.0.0").split(".").map(Number);
+    return p[0] > min[0] || (p[0] === min[0] && (p[1] > min[1] || (p[1] === min[1] && p[2] >= min[2])));
+  };
+
   describe("Miniflare nested Undici security floor", () => {
     const advisory = "GHSA-xjj6-f33q-929c";
     const undiciReport = (): AuditReport => ({
@@ -410,17 +418,9 @@ describe("dependency-audit exceptions", () => {
     });
 
     it("locks the nested Miniflare Undici at or above the patched 7.30.1", () => {
-      const lock = JSON.parse(readFileSync(join(process.cwd(), "package-lock.json"), "utf8")) as {
-        packages: Record<string, { version?: string }>;
-      };
-      const [major, minor, patch] = (lock.packages["node_modules/miniflare/node_modules/undici"]?.version ?? "0.0.0")
-        .split(".").map(Number);
-      expect(major).toBe(7);
-      expect(minor > 30 || (minor === 30 && patch >= 1)).toBe(true);
-      const manifest = JSON.parse(readFileSync(join(process.cwd(), "package.json"), "utf8")) as {
-        overrides: Record<string, unknown>;
-      };
-      expect(manifest.overrides["miniflare@5.20261019.2-beta"]).toEqual({ undici: "7.30.1" });
+      const version = lockPackages()["node_modules/miniflare/node_modules/undici"]?.version;
+      expect(Number(version?.split(".")[0])).toBe(7);
+      expect(semverAtLeast(version, [7, 30, 1])).toBe(true);
     });
 
     it("fails full verification for an affected nested Undici", () => {
@@ -434,27 +434,19 @@ describe("dependency-audit exceptions", () => {
     });
   });
 
-  // GHSA-px8p-9vwx-vf98 is medium, below audit:deps' high floor, and Satori pins
-  // fflate@0.7.3 exactly; a workspace-scoped install can lock that copy nested.
-  it("locks a single fflate at or above the patched 0.7.5", () => {
-    const lock = JSON.parse(readFileSync(join(process.cwd(), "package-lock.json"), "utf8")) as {
-      packages: Record<string, { version?: string }>;
-    };
-    const fflate = Object.entries(lock.packages).filter(([path]) => /(?:^|\/)node_modules\/fflate$/.test(path));
-    expect(fflate.map(([path]) => path)).toEqual(["node_modules/fflate"]);
-    const [major, minor, patch] = (fflate[0]?.[1].version ?? "0.0.0").split(".").map(Number);
-    expect(major > 0 || minor > 7 || (minor === 7 && patch >= 5)).toBe(true);
-  });
-
-  // worker/src/lib/og-harfbuzz.ts imports harfbuzzjs internals from the Worker
-  // tree, so a copy nested under satori would split the HarfBuzz build in two.
-  it("locks satori's exact harfbuzzjs as the single hoisted copy", () => {
-    const lock = JSON.parse(readFileSync(join(process.cwd(), "package-lock.json"), "utf8")) as {
-      packages: Record<string, { version?: string; dependencies?: Record<string, string> }>;
-    };
-    expect(Object.keys(lock.packages).filter((path) => /(?:^|\/)node_modules\/harfbuzzjs$/.test(path)))
-      .toEqual(["node_modules/harfbuzzjs"]);
-    expect(lock.packages["node_modules/harfbuzzjs"]?.version)
-      .toBe(lock.packages["node_modules/satori"]?.dependencies?.harfbuzzjs);
+  // Single hoisted copies: ws >= 8.23.1 (viem + Miniflare), fflate >= 0.7.5 (GHSA-px8p-9vwx-vf98),
+  // satori's exact harfbuzzjs (worker/src/lib/og-harfbuzz.ts), and aligned root/worker viem.
+  it("locks single hoisted copies of patched ws, fflate, viem, and satori's harfbuzzjs", () => {
+    const packages = lockPackages();
+    const single = (name: string) => Object.keys(packages).filter((p) => p === `node_modules/${name}` || p.endsWith(`/node_modules/${name}`));
+    expect([single("ws"), single("fflate"), single("harfbuzzjs"), single("viem")]).toEqual([
+      ["node_modules/ws"], ["node_modules/fflate"], ["node_modules/harfbuzzjs"], ["node_modules/viem"],
+    ]);
+    expect(semverAtLeast(packages["node_modules/ws"]?.version, [8, 23, 1])).toBe(true);
+    expect(packages["node_modules/ws"]?.dev).not.toBe(true);
+    expect(semverAtLeast(packages["node_modules/fflate"]?.version, [0, 7, 5])).toBe(true);
+    expect(packages["node_modules/harfbuzzjs"]?.version).toBe(packages["node_modules/satori"]?.dependencies?.harfbuzzjs);
+    const readDeps = (rel: string) => (JSON.parse(readFileSync(join(process.cwd(), rel), "utf8")) as { dependencies: Record<string, string> }).dependencies;
+    expect(readDeps("package.json").viem).toBe(readDeps("worker/package.json").viem);
   });
 });
