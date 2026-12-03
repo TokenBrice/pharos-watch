@@ -1031,4 +1031,49 @@ describe("captured local-fiat output and cost references", () => {
     expect(compiled.gaps.some((g) => g.gapId.endsWith(":settlement"))).toBe(false);
     expect(compiled.gaps.some((g) => g.gapId.endsWith(":capacity"))).toBe(true);
   });
+
+  it("admits alUSD V3 Transmuter queued settlement while retaining capacity, cost and MYT output gaps", () => {
+    const clk = utc(2026, 11, 3, 12, 0, 0), id = "alusd-alchemix", routeId = `redemption:${id}:queue-redeem`;
+    const keys = ["asset:ethereum:mixusdc", "asset:optimism:mixusdc", "asset:arbitrum:mixusdc"];
+    const baseRow = mkFull({ stablecoinId: id, routeFamily: "queue-redeem", settlementModel: "queued", updatedAt: clk });
+    const row = mkFull({
+      stablecoinId: id, routeFamily: "queue-redeem", settlementModel: "queued", settlementDelaySec: undefined,
+      outputAssetType: "nav", capacitySemantics: "eventual-only", capacityConfidence: "heuristic",
+      feeConfidence: "undisclosed-reviewed", feeModelKind: "documented-variable", feeBps: null, updatedAt: clk,
+    });
+    setObs(row, [{
+      ...obs0(baseRow, clk), routeId, routeFamily: "eventual-redemption",
+      output: { kind: "unresolved-asset", assetKeys: keys },
+      scoreEligible: false, observedAt: clk, freshnessSeconds: 0,
+    }]);
+    expect(rev0(stub(row, clk), id)).toMatchObject({
+      lane: "redemption", routeId, settlementModel: "queued", settlementSlaSec: 13_149_000,
+      settlementBoundUnproven: false, settlementHorizonSec: 13_149_000, coverageClass: "diagnostic",
+      unresolvedOutputResponsibility: "producer-failed",
+    });
+    expect(buildRedObs({
+      stablecoinId: id, config: getCfg(id)!, capacityProfile: { ...row.capacityProfile!, scoringUsd: null, scoringHorizon: "unknown" },
+      scoringCapacityUsd: null, supplyUsd: 7_800_000, routeStatus: "open", resolutionState: "missing-capacity",
+      sourceMode: "static", capacityConfidence: "heuristic", resolvedFeeBps: null, now: clk,
+    })).toBeNull();
+
+    const fixed = mkFixed({ assetId: id, clockSec: clk });
+    Object.assign(fixed, { redemptionBackstopMap: { [id]: row }, redemptionGenerationId: "redemption:alusd-v3-test", redemptionStale: false });
+    fixed.inputFreshness.redemptionBackstops = { updatedAt: clk, ageSeconds: 0, stale: false };
+    const rebuilt = rebuildFixed(fixed), reviewed = mkExt({ assetId: id, clockSec: clk, registryFingerprint: rebuilt.registryFingerprint });
+    reviewed.assets[0]!.routeReviews = routeRevs(rebuilt, id);
+    reviewed.assets[0]!.retainedRoutes = retRed(rebuilt, id);
+    const compiled = compileFacts(rebuilt, reviewed).assets[0]!;
+    expect(compiled.exitRoutes.find((r) => r.routeId === routeId)).toMatchObject({
+      settlementModel: "queued", settlementSlaSec: 13_149_000,
+      factorStatuses: {
+        settlement: { observationState: "known", gapIds: [] },
+        capacity: { observationState: "missing" },
+        cost: { observationState: "missing" },
+        output: { observationState: "missing" },
+      },
+    });
+    expect(compiled.gaps.some((g) => g.gapId.endsWith(":settlement"))).toBe(false);
+    expect(compiled.gaps.find((g) => g.gapId.endsWith(":cost"))?.policyRuleId).toBe("v9.exit.reviewed-terms");
+  });
 });

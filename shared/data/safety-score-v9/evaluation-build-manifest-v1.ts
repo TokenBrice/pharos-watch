@@ -22,7 +22,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/evidence-gap-classifications-v1.json",
-      "sha256": "72b6945f5cd1d1899e954ab232b0c5d0a5be0164913804f1634c771727228fc3"
+      "sha256": "f3980af64ebfcbdafe1bdd24457244984b6ee31363524169927aab47f806c649"
     },
     {
       "path": "shared/data/safety-score-v9/exit-execution-model-reviews-v1.json",
@@ -370,7 +370,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/queue-redeem.ts",
-      "sha256": "f8bc7634e36c4382d7be6e86c80b61d199912f1cb5f50f2e8dbe4ad196eced23"
+      "sha256": "ceccdeb3e3f26b12dae3e15e902b4dd3112b6c84d7ae03d5f00295def7ae9a53"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/review-dates.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-03-block-26546729-shock-coverage.json.gz"
     }
   ],
-  "digest": "0efaca4399ffc6e77b0b6a1d8f4049dc85d7229fd01d5ecea1002c6bf809b5cb"
+  "digest": "6a784751a7c012e5860bb0c7a72fefe5fe125748170ab6039f6fdacff6445f95"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

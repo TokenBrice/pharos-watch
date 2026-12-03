@@ -2226,33 +2226,6 @@
       "rationale": "Re-reviewed native ONED, Gennius and Coinbase terms and current reserve disclosure on 2026-10-15. No whole-slice USDC realization or withdrawal maximum is published. CCS redemption may be delayed, paused or refused and Coinbase disclaims liquidity backstopping. A 1:1 conversion and transferable USDC do not prove immediate availability of the entire custodied reserve. Rebind this same researched non-disclosure to the current stable source-key identity; the old exposure key encoded depType collateral, whereas the reviewed dependency is a wrapper and the authored slice now matches the adapter sourceKey."
     },
     {
-      "id": "uw-alusd-alchemix-e3803bc4636cd11f",
-      "assetId": "alusd-alchemix",
-      "scope": {
-        "componentKey": "exit-route",
-        "exposureId": null,
-        "factorKey": "settlement",
-        "pillar": "exit",
-        "requiredDatum": "settlement",
-        "routeKey": "redemption:redemption:ef133b3f-d928-4538-91a2-afbec72172c6:redemption:alusd-alchemix:queue-redeem"
-      },
-      "cause": "C",
-      "assertion": "researched-nondisclosure",
-      "reviewedAt": "2026-10-03T23:09:09Z",
-      "reviewer": "Unknown-resolver wave 2026-10-04 (W1R86)",
-      "sourcesRefs": [
-        "source:c8d2c7c792cefc7c00fe028f"
-      ],
-      "searchedSurfacesRefs": [
-        "surface:e27a006581c6412de4cf1503",
-        "surface:297cd4ddc99164f07d4aa9fa",
-        "surface:440cda7c2ed5f722443e6e3c",
-        "surface:e68779903e5697a23c8cb978",
-        "surface:2c656fae5bf9e854047101bf"
-      ],
-      "rationale": "The captured legacy alUSD-to-DAI queue route has no published final maximum: governance flow rate is a maximum on funds entering the Transmuter, conditional on actual buffered funds, harvest and repayment. It is not a guaranteed completion minimum/SLA. Current V3 fixed-term MYT payout is a different route and cannot establish a maximum for the retained DAI route."
-    },
-    {
       "id": "uw-reusd-resupply-9e42f91c4cab374d",
       "assetId": "reusd-resupply",
       "scope": {
