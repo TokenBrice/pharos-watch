@@ -40,7 +40,7 @@ export type ChangelogMonthArchive = (typeof CHANGELOG_MONTH_ARCHIVES)[number];
  * and sitemap. The window counts editorial archive order, never the wall
  * clock, so one source tree always yields the same index set.
  */
-export const INDEXABLE_CHANGELOG_MONTH_COUNT = 3;
+const INDEXABLE_CHANGELOG_MONTH_COUNT = 3;
 export const INDEXABLE_CHANGELOG_MONTH_ARCHIVES = CHANGELOG_MONTH_ARCHIVES.slice(0, INDEXABLE_CHANGELOG_MONTH_COUNT);
 
 export function isIndexableChangelogMonth(month: string): boolean {

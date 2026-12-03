@@ -190,7 +190,7 @@ const SEARCH_IMPRESSION_DEPEG_EVENT_SLUGS: ReadonlySet<string> = new Set([
  * their peak is unverified (and those are noindexed), so this floor removes no
  * current page; it keeps small events out of search if the page floor drops.
  */
-export const MIN_INDEXABLE_DEPEG_DEVIATION_BPS = 200;
+const MIN_INDEXABLE_DEPEG_DEVIATION_BPS = 200;
 
 /**
  * The search-eligible event set: an absolute peak of at least 200 bps in
