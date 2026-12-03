@@ -10,11 +10,43 @@ import { KeyLinksCard } from "@/components/stablecoin-detail/key-links-card";
 import { StablecoinDetailIdentityProvider } from "@/components/stablecoin-detail/module-title";
 import { SameTickerStablecoins } from "@/components/stablecoin-detail/same-ticker-stablecoins";
 import { isLaunchedAwaitingData } from "@/lib/pre-launch";
+import { CHAIN_META } from "@shared/types/chain-identity";
 import type { StablecoinAiSummary } from "@shared/types/editorial";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 
 /** Live surfaces a pre-launch dossier gains at its first post-launch data sync. */
 const LIVE_SURFACES = "Price & peg · Supply & flows · Liquidity · Safety Score · DEWS";
+
+/**
+ * Recorded identifiers in full: the primary contract address (never a
+ * truncated `0x1234…5678` form) and any ISIN. Absent fields are omitted.
+ */
+function RecordedIdentifiers({ coin }: { coin: StablecoinMeta }) {
+  const primary = coin.contracts?.[0];
+  const isin = coin.identifiers?.isin ?? [];
+  if (!primary && isin.length === 0) return null;
+  return (
+    <section aria-label={`${coin.symbol} recorded identifiers`} className="pharos-card-shell px-4 py-3 sm:px-5">
+      <dl className="grid gap-x-8 gap-y-3 text-sm sm:grid-cols-2">
+        {primary ? (
+          <div className="min-w-0">
+            <dt className="pharos-label">Primary contract</dt>
+            <dd className="mt-1 text-foreground">
+              {CHAIN_META[primary.chain]?.name ?? primary.chain}:{" "}
+              <code className="break-all font-mono text-xs">{primary.address}</code>
+            </dd>
+          </div>
+        ) : null}
+        {isin.length > 0 ? (
+          <div>
+            <dt className="pharos-label">ISIN</dt>
+            <dd className="mt-1 text-foreground">{isin.join(", ")}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </section>
+  );
+}
 
 interface PreLaunchDetailProps {
   coin: StablecoinMeta;
@@ -57,6 +89,7 @@ export function PreLaunchDetail({ coin, logoSrc, summary }: PreLaunchDetailProps
           {summary ? <AiSummary {...summary} /> : null}
           <LaunchPathModule coin={coin} />
           <LaunchQuickAnswers coin={coin} />
+          <RecordedIdentifiers coin={coin} />
           <ActivityModule coin={coin} />
           {coin.featuredContent && coin.featuredContent.length > 0 ? (
             <FeaturedCoverage items={coin.featuredContent} />

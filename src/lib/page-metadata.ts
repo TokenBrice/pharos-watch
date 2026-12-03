@@ -33,7 +33,8 @@ import { isStaticDigestEdition } from "@/lib/digest-registry";
 import { buildStablecoinUrl } from "@shared/lib/urls";
 import { buildArticleJsonLd } from "@/lib/json-ld";
 import { formatDeathDate, formatUtcDayLabel } from "@shared/lib/format";
-import { formatFuzzyDate, isLaunchedAwaitingData } from "@/lib/pre-launch";
+import { formatFuzzyDate, isLaunchedAwaitingData, isWithinPostLaunchRetentionWindow } from "@/lib/pre-launch";
+import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
 import { SITE_OPEN_GRAPH_IDENTITY, SITE_TWITTER_IDENTITY } from "@/lib/site-identity";
 import { isStablecoinTitleTreatment } from "@/lib/stablecoin-title-cohort";
 import { stripTermMarkup } from "@/lib/term-markup";
@@ -574,9 +575,9 @@ function trimOneLinerToClause(text: string): string | null {
  * that fits the tighter hook, so a backing or wind-down fact is not chopped
  * just to name freeze risk.
  */
-function buildActiveLead(coin: StablecoinMeta, body: string): string {
+function buildActiveLead(coin: StablecoinMeta, body: string, maxLength = ACTIVE_DESCRIPTION_MAX_LENGTH): string {
   const firstSentence = body.match(FIRST_SENTENCE)?.[1];
-  const room = (hook: string) => ACTIVE_DESCRIPTION_MAX_LENGTH - hook.length - 1;
+  const room = (hook: string) => maxLength - hook.length - 1;
   const bodies = [...new Set([
     body,
     ...(firstSentence ? clauseCutsOf(firstSentence, room(ACTIVE_DESCRIPTION_SHORT_HOOK), ACTIVE_BODY_CLAUSE_MIN_LENGTH, opensActiveModifier, ACTIVE_BODY_SUBSTANTIVE_LENGTH) : []),
@@ -613,7 +614,22 @@ export function getLatestDatedMilestoneDate(coin: Pick<StablecoinMeta, "mileston
   );
 }
 
-export function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
+/**
+ * "Launched Oct 2026." for a promoted coin inside its post-launch retention
+ * window (exact launch day, pinned dataset-edition clock); otherwise null.
+ */
+export function buildPostLaunchSentence(
+  coin: Pick<StablecoinMeta, "status" | "launchDate">,
+  referenceDateIso: string = PUBLIC_DATASET_CURRENT_DATE,
+): string | null {
+  if (!coin.launchDate || !isWithinPostLaunchRetentionWindow(coin, referenceDateIso)) return null;
+  return `Launched ${formatFuzzyDate(coin.launchDate.slice(0, 7))}.`;
+}
+
+export function buildStablecoinDetailDescription(
+  coin: StablecoinMeta,
+  referenceDateIso: string = PUBLIC_DATASET_CURRENT_DATE,
+): string {
   if (coin.status === "frozen") {
     // The obituary's death date can predate Pharos's tracking window.
     const identity = hasRedundantName(coin) ? coin.name : `${coin.name} (${coin.symbol})`;
@@ -651,8 +667,24 @@ export function buildStablecoinDetailDescription(coin: StablecoinMeta): string {
   }
 
   const differentiator = getMetadataDifferentiator(coin, body);
+  const launched = buildPostLaunchSentence(coin, referenceDateIso);
   if (isTokenizedFundId(coin.id)) {
-    return composeDescription([body, differentiator], PROFILE_DESCRIPTION_MAX_LENGTH);
+    return composeDescription([body, launched, differentiator], PROFILE_DESCRIPTION_MAX_LENGTH);
+  }
+
+  // A freshly promoted coin keeps its launch month: the hooked lead is cut to
+  // leave room for it, and the standard description stands whenever no lead
+  // fits beside it within the 110-158c budget.
+  if (launched) {
+    const room = ACTIVE_DESCRIPTION_MAX_LENGTH - launched.length - 1;
+    for (const lead of [
+      buildActiveLead(coin, body, room),
+      `${buildStructureSentence(coin)} ${ACTIVE_DESCRIPTION_SHORT_HOOK}`,
+    ]) {
+      if (lead.length > room) continue;
+      const withLaunch = composeDescription([lead, launched, differentiator], ACTIVE_DESCRIPTION_MAX_LENGTH);
+      if (withLaunch.length >= ACTIVE_DESCRIPTION_MIN_LENGTH) return withLaunch;
+    }
   }
 
   // Canonical snippets can outlive both the deploy and a scoring generation,

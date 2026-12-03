@@ -52,6 +52,7 @@ import { isReserveDriftAlertEligible } from "@/lib/stablecoin-detail-client-coin
 import { buildStaticCompareHref } from "@/lib/compare-links";
 import { buildContractDeploymentParts } from "@/lib/contract-deployment-summary";
 import { PUBLIC_DATASET_CURRENT_DATE } from "@/lib/datasets/public-dataset-current";
+import { dateScore, formatFuzzyDate, isWithinPostLaunchRetentionWindow } from "@/lib/pre-launch";
 import type { FaqItem } from "@/lib/faq";
 import { lacksVerifiedReserveReport, normalizeWhitespace } from "@/lib/page-metadata";
 import { getSnapshotSafetyAssessment, type SnapshotReleasePin } from "@/lib/safety-grade-snapshot";
@@ -161,6 +162,37 @@ function ContractSummary({ coin }: { coin: StablecoinMeta }) {
       {count} {deploymentLabel} tracked across {renderInlineList(sampleChains)}
       {remaining}.
     </span>
+  );
+}
+
+/**
+ * The launch timeline a freshly promoted coin keeps from its pre-launch
+ * dossier, oldest first, through its post-launch retention window. Rendered
+ * only inside that window; sources link where the record carries one.
+ */
+function PostLaunchTimeline({ milestones }: { milestones: NonNullable<StablecoinMeta["milestones"]> }) {
+  const ordered = [...milestones].sort((left, right) => dateScore(left.date) - dateScore(right.date));
+  return (
+    <div className="pharos-inset px-3 py-3">
+      <p className="pharos-label">Launch timeline</p>
+      <ol className="mt-2 space-y-1.5 text-sm leading-relaxed text-foreground">
+        {ordered.map((milestone) => (
+          <li key={`${milestone.date}-${milestone.title}`}>
+            <time dateTime={milestone.date} className="pharos-numeric text-xs text-muted-foreground">
+              {formatFuzzyDate(milestone.date)}
+            </time>
+            <span aria-hidden="true" className="text-muted-foreground"> · </span>
+            {milestone.sourceUrl ? (
+              <a href={milestone.sourceUrl} rel="noopener noreferrer" className={INLINE_LINK_CLASS}>
+                {milestone.title}
+              </a>
+            ) : (
+              milestone.title
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 
@@ -889,6 +921,10 @@ export function StablecoinDetailSeoContent({
   const historicalContext = STABLECOIN_HISTORICAL_CONTEXT[coin.id];
   const jurisdiction = formatJurisdiction(coin);
   const hasContracts = (coin.contracts?.length ?? 0) > 0;
+  // Profiles with a dossier list every address in its contract module.
+  const primaryContract = afterDossier ? undefined : coin.contracts?.[0];
+  // Pinned to the dataset edition, never the wall clock, so a build is reproducible.
+  const retainedLaunchDate = isWithinPostLaunchRetentionWindow(coin, PUBLIC_DATASET_CURRENT_DATE) ? coin.launchDate : undefined;
 
   // Below the dossier the folded profile is one more module in the page's
   // run, so its title takes the module scale ("Explore next" above it), not
@@ -994,13 +1030,34 @@ export function StablecoinDetailSeoContent({
             </dd>
           </div>
         ) : null}
+        {primaryContract ? (
+          // Inactive records have no dossier contract module, so the primary
+          // address is printed here in full, never truncated.
+          <div className="col-span-full">
+            <dt className={FACT_LABEL_CLASS}>Primary contract</dt>
+            <dd className={FACT_VALUE_CLASS}>
+              {CHAIN_META[primaryContract.chain]?.name ?? primaryContract.chain}:{" "}
+              <code className="break-all font-mono text-xs">{primaryContract.address}</code>
+            </dd>
+          </div>
+        ) : null}
         {coin.identifiers?.isin ? (
           <div>
             <dt className={FACT_LABEL_CLASS}>ISIN</dt>
             <dd className={FACT_VALUE_CLASS}>{coin.identifiers.isin.join(", ")}</dd>
           </div>
         ) : null}
+        {retainedLaunchDate ? (
+          <div>
+            <dt className={FACT_LABEL_CLASS}>Launched</dt>
+            <dd className={FACT_VALUE_CLASS}>
+              <time dateTime={retainedLaunchDate}>{formatFuzzyDate(retainedLaunchDate)}</time>
+            </dd>
+          </div>
+        ) : null}
       </dl>
+
+      {retainedLaunchDate && coin.milestones?.length ? <PostLaunchTimeline milestones={coin.milestones} /> : null}
 
       <VariantRelationshipSummary coin={coin} />
 

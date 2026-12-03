@@ -5,6 +5,7 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import {
   ACTIVE_DESCRIPTION_HOOK,
   buildPageMetadata,
+  buildStablecoinDetailDescription,
   buildStablecoinDetailMetadata,
   composeDescription,
   getLatestDatedMilestoneDate,
@@ -279,6 +280,15 @@ describe("tracked profile metadata invariants", () => {
       const inner = /^\S+ \(([^)]*)\)/.exec(titleOf(coin))?.[1];
       if (inner && inner !== coin.brand && inner !== coin.name) expect(stripSymbolFromQualifier(inner, coin.symbol), coin.id).toBe(inner);
     }
+  });
+});
+
+describe("post-launch retention metadata", () => {
+  it("names the launch month through day 60", () => {
+    const coin = testCoin({ launchDate: "2026-09-08" });
+    const retained = buildStablecoinDetailDescription(coin, "2026-11-07");
+    expect(retained.length >= 110 && retained.length <= 158 && retained.includes("Launched Sep 2026.")).toBe(true);
+    expect(buildStablecoinDetailDescription(coin, "2026-11-08")).not.toContain("Launched");
   });
 });
 
