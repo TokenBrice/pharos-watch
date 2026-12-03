@@ -5,6 +5,7 @@ import {
   buildSocialCardCatalog,
   caseStudyCard,
   socialCardViolations,
+  stripOngoingMarker,
   volatileTitleReason,
 } from "../lib/social-card-catalog";
 import { discoverSocialPreviewPages } from "../lib/social-preview-build";
@@ -78,8 +79,9 @@ describe("social card catalog", () => {
   });
 
   it("uses one ongoing pill and removes repeated markers from the case-study dateline", () => {
-    expect(caseStudyCard({ ...CASE_STUDIES["apxusd-dat-collateral"]!, eventDateLabel: "June (ongoing) \t2026\t (OnGoInG) (ONGOING) " }))
+    expect(caseStudyCard({ ...CASE_STUDIES["apxusd-dat-collateral"]!, eventDateLabel: "June (ongoing) \t2026\t (OnGoInG) ((ONGOING)ongoing) " }))
       .toMatchObject({ dateline: "June 2026", pill: { text: "Ongoing", tone: "neutral" }, facts: [] });
+    expect(stripOngoingMarker("İzmir 2026 (ongoing)")).toEqual({ dateline: "İzmir 2026", ongoing: true });
   });
 
   it("draws only real, closed, undisputed USD lows on the depeg hub ruler", () => {

@@ -817,13 +817,12 @@ function mechanismCard(archetype: (typeof MECHANISM_ARCHETYPE_VALUES)[number]): 
   }, { title: content.headline, description: clip(B.copy.description, content.subtitle, firstSentence(content.subtitle)) });
 }
 
-function stripOngoingMarker(label: string): { dateline: string; ongoing: boolean } {
-  const token = "(ongoing)";
+export function stripOngoingMarker(label: string): { dateline: string; ongoing: boolean } {
   let dateline = label;
   let ongoing = false;
-  for (let idx = dateline.toLowerCase().indexOf(token); idx >= 0; idx = dateline.toLowerCase().indexOf(token)) {
-    const before = dateline.slice(0, idx).trimEnd();
-    const afterRaw = dateline.slice(idx + token.length);
+  for (let match = /\(ongoing\)/i.exec(dateline); match; match = /\(ongoing\)/i.exec(dateline)) {
+    const before = dateline.slice(0, match.index).trimEnd();
+    const afterRaw = dateline.slice(match.index + match[0].length);
     const after = afterRaw.trimStart();
     dateline = before && after && after !== afterRaw ? `${before} ${after}` : `${before}${after}`;
     ongoing = true;

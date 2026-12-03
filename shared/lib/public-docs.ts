@@ -228,28 +228,134 @@ function redactRunbookText(text: string): string {
   );
 }
 
+function skipFencePrefix(line: string, allowListMarker: boolean): number {
+  let i = 0;
+  while (i < line.length) {
+    while (line[i] === " " || line[i] === "\t") i += 1;
+    if (line[i] === ">") {
+      i += 1;
+      continue;
+    }
+    if (!allowListMarker) break;
+    if ((line[i] === "-" || line[i] === "+" || line[i] === "*") && (line[i + 1] === " " || line[i + 1] === "\t")) {
+      i += 2;
+      continue;
+    }
+    let digits = i;
+    while (digits < line.length && line[digits]! >= "0" && line[digits]! <= "9") digits += 1;
+    if (digits > i && (line[digits] === "." || line[digits] === ")") && (line[digits + 1] === " " || line[digits + 1] === "\t")) {
+      i = digits + 2;
+      continue;
+    }
+    break;
+  }
+  return i;
+}
+
+function matchOpeningFence(text: string, lineStart: number): { char: "`" | "~"; len: number; lineEnd: number } | null {
+  const nl = text.indexOf("\n", lineStart);
+  const lineEnd = nl === -1 ? text.length : nl + 1;
+  const line = text.slice(lineStart, nl === -1 ? text.length : nl).replace(/\r$/, "");
+  const start = skipFencePrefix(line, true);
+  const char = line[start];
+  if (char !== "`" && char !== "~") return null;
+  let end = start + 1;
+  while (line[end] === char) end += 1;
+  const len = end - start;
+  if (len < 3) return null;
+  if (char === "`" && line.slice(end).includes("`")) return null;
+  return { char, len, lineEnd };
+}
+
+function findClosingFenceEnd(text: string, from: number, char: "`" | "~", minLen: number): number {
+  let pos = from;
+  while (pos < text.length) {
+    const nl = text.indexOf("\n", pos);
+    const lineEnd = nl === -1 ? text.length : nl + 1;
+    const line = text.slice(pos, nl === -1 ? text.length : nl).replace(/\r$/, "");
+    const start = skipFencePrefix(line, false);
+    let end = start;
+    while (line[end] === char) end += 1;
+    if (end - start >= minLen && line.slice(end).trim() === "") return lineEnd;
+    pos = lineEnd;
+  }
+  return text.length;
+}
+
+function findClosingBacktickRun(text: string, from: number, count: number): number {
+  let i = from;
+  while (i < text.length && text[i] !== "\n") {
+    if (text[i] === "`") {
+      let end = i + 1;
+      while (text[end] === "`") end += 1;
+      if (end - i === count) return end;
+      i = end;
+      continue;
+    }
+    i += 1;
+  }
+  return -1;
+}
+
+function stripMarkdownCommentsPass(markdown: string): string {
+  let output = "";
+  let cursor = 0;
+  let chunkStart = 0;
+  while (cursor < markdown.length) {
+    if (cursor === 0 || markdown[cursor - 1] === "\n") {
+      const fence = matchOpeningFence(markdown, cursor);
+      if (fence) {
+        cursor = findClosingFenceEnd(markdown, fence.lineEnd, fence.char, fence.len);
+        continue;
+      }
+    }
+    if (markdown[cursor] === "\\" && (markdown[cursor + 1] === "\\" || markdown[cursor + 1] === "`")) {
+      cursor += 2;
+      continue;
+    }
+    if (markdown[cursor] === "`") {
+      let runEnd = cursor + 1;
+      while (markdown[runEnd] === "`") runEnd += 1;
+      const close = findClosingBacktickRun(markdown, runEnd, runEnd - cursor);
+      cursor = close !== -1 ? close : runEnd;
+      continue;
+    }
+    if (markdown.startsWith("<!--", cursor)) {
+      output += markdown.slice(chunkStart, cursor);
+      const close = markdown.indexOf("-->", cursor + 4);
+      if (close === -1) return output;
+      cursor = close + 3;
+      chunkStart = cursor;
+      continue;
+    }
+    cursor += 1;
+  }
+  return output + markdown.slice(chunkStart);
+}
+
 /**
  * HTML comments are authoring metadata (generated-block markers, generator
  * banners). The public renderers print one that sits inside a sentence or a
  * table cell as literal text, so published pages never receive them.
  */
 export function stripMarkdownComments(markdown: string): string {
-  // Removing a comment can join fragments into another opener.
+  // Removing a comment can join fragments into another opener; preserve code spans/fences outside comments.
   let previous: string;
   do {
     previous = markdown;
-    markdown = markdown.replace(/<!--[\s\S]*?(?:-->|$)/g, "");
+    markdown = stripMarkdownCommentsPass(markdown);
   } while (markdown !== previous);
   return markdown;
 }
 
 function redactPublicDocSource(markdown: string): string {
-  const withoutRunbookLinks = markdown.replace(
+  const withoutComments = stripMarkdownComments(markdown);
+  const withoutRunbookLinks = withoutComments.replace(
     /\[([^\]]+)\]\((?:\.\/)?runbooks\/[^)]+\)/gi,
     (_full, label: string) => redactRunbookText(label),
   );
   return replaceOutsideProtectedSegments(redactRunbookText(withoutRunbookLinks), (segment) =>
-    stripMarkdownComments(segment)
+    segment
       .replace(/agents\/[^\s)`]+/g, "internal working notes")
       .replace(/AGENTS\.md/g, "agent instructions"),
   );

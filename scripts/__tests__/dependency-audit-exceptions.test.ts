@@ -435,16 +435,18 @@ describe("dependency-audit exceptions", () => {
   });
 
   // Single hoisted copies: ws >= 8.23.1 (viem + Miniflare), fflate >= 0.7.5 (GHSA-px8p-9vwx-vf98),
-  // and satori's exact harfbuzzjs (worker/src/lib/og-harfbuzz.ts).
-  it("locks single hoisted copies of patched ws, fflate, and satori's harfbuzzjs", () => {
+  // satori's exact harfbuzzjs (worker/src/lib/og-harfbuzz.ts), and aligned root/worker viem.
+  it("locks single hoisted copies of patched ws, fflate, viem, and satori's harfbuzzjs", () => {
     const packages = lockPackages();
     const single = (name: string) => Object.keys(packages).filter((p) => p === `node_modules/${name}` || p.endsWith(`/node_modules/${name}`));
-    expect([single("ws"), single("fflate"), single("harfbuzzjs")]).toEqual([
-      ["node_modules/ws"], ["node_modules/fflate"], ["node_modules/harfbuzzjs"],
+    expect([single("ws"), single("fflate"), single("harfbuzzjs"), single("viem")]).toEqual([
+      ["node_modules/ws"], ["node_modules/fflate"], ["node_modules/harfbuzzjs"], ["node_modules/viem"],
     ]);
     expect(semverAtLeast(packages["node_modules/ws"]?.version, [8, 23, 1])).toBe(true);
     expect(packages["node_modules/ws"]?.dev).not.toBe(true);
     expect(semverAtLeast(packages["node_modules/fflate"]?.version, [0, 7, 5])).toBe(true);
     expect(packages["node_modules/harfbuzzjs"]?.version).toBe(packages["node_modules/satori"]?.dependencies?.harfbuzzjs);
+    const readDeps = (rel: string) => (JSON.parse(readFileSync(join(process.cwd(), rel), "utf8")) as { dependencies: Record<string, string> }).dependencies;
+    expect(readDeps("package.json").viem).toBe(readDeps("worker/package.json").viem);
   });
 });
