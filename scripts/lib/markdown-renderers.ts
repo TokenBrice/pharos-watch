@@ -119,7 +119,7 @@ import {
 import { buildCurrentSafetyScoresPreview } from "../../src/lib/peg-hub-content";
 import { buildFreezeControlDescriptor, describeFreezeControl } from "../../src/lib/stablecoin-detail-blacklistability-client";
 import { buildStablecoinFaqItems } from "../../src/components/stablecoin-detail/static-seo-content";
-import { getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
+import { getFreezeExposureQualification, getFreezeFreeStablecoins } from "../../src/lib/freezewatch-subhubs";
 import { isActiveStablecoinMeta, isQuarantinedStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type {
   DigestContentEntry,
@@ -743,12 +743,6 @@ function renderPegHubMarkdown(page: (typeof PEG_HUB_PAGES)[number]): string {
 }
 
 /**
- * A reviewed-negative verdict whose own evidence says the exposure question is
- * still open (low-confidence, unresolved, or unknown full-book exposure).
- */
-const OPEN_FREEZE_REVIEW = /\blow-confidence\b|\bunresolved\b|exposure remains unknown/i;
-
-/**
  * Safety cells for the freeze-free cohort through the peg hubs' current
  * publication admission: provisional and held grades keep their qualifier, and
  * a publication that fails admission withholds both the grade and its date.
@@ -775,13 +769,15 @@ function admitFreezeFreeSafetyScores(coins: readonly StablecoinMeta[], assessedA
 function renderFreezeFreeStablecoinsMarkdown(nowSec = Math.floor(Date.now() / 1_000)): string {
   const coins = getFreezeFreeStablecoins().sort((left, right) => left.name.localeCompare(right.name));
   const safety = admitFreezeFreeSafetyScores(coins, nowSec);
-  const openReviews = coins.filter((coin) => OPEN_FREEZE_REVIEW.test(coin.blacklistabilityReview?.evidence ?? ""));
+  const openReviews = coins.filter((coin) => getFreezeExposureQualification(coin) !== null);
   const rows = coins.map((coin) => [
     coinLink(coin),
     PEG_LABELS_SHORT[coin.flags.pegCurrency] ?? coin.flags.pegCurrency,
     GOVERNANCE_LABELS[coin.flags.governance] ?? coin.flags.governance,
     BACKING_LABELS[coin.flags.backing] ?? coin.flags.backing,
-    openReviews.includes(coin) ? "No exposure established; low-confidence or unresolved" : "No exposure established",
+    getFreezeExposureQualification(coin)
+      ? "No exposure established; low-confidence or unresolved"
+      : "No exposure established",
     safety.cells.get(coin.id) ?? "Unavailable",
     `${coin.collateral ?? "Reserve composition not recorded"} · Custody: ${coin.custodyModel ? CUSTODY_MODEL_LABELS[coin.custodyModel] : "not recorded"}`,
   ]);
