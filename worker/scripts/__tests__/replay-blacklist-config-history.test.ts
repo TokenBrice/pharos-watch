@@ -52,6 +52,20 @@ function setup(logs: AlchemyLogEntry[] = [log()]) {
   return { sqlite, d1, imports, rpc, dependencies, options, execute, insert };
 }
 
+function setupEthereumFreeze(target: typeof config, topicHash: string, currentBalance: number) {
+  const fixture = setup();
+  fixture.sqlite.prepare("INSERT OR REPLACE INTO blacklist_sync_state(config_key,last_block,cursor_kind,cursor_value) VALUES (?,200,'evm_block',200)").run(target.configKey);
+  const entry = log();
+  const freeze = { ...entry, address: target.contractAddress, topics: [topicHash, entry.topics[1]] };
+  fixture.dependencies.loadLogs = async () => ({ logs: [freeze], timestamps: new Map([[110, NOW - 100]]) });
+  fixture.dependencies.rpc = async (method, params) => {
+    if (method === "eth_chainId") return "0x1";
+    if (method === "eth_call") return `0x${(BigInt(currentBalance) * 1_000_000n).toString(16).padStart(64, "0")}`;
+    return fixture.rpc(method, params);
+  };
+  return fixture;
+}
+
 describe("configured blacklist history replay", () => {
   it("defaults to read-only and requires execution confirmation without an operator bookmark", () => {
     expect(parseReplayArgs(args)).toMatchObject({ apply: false, configKey: config.configKey, fromBlock: 100, toBlock: 200 });
@@ -205,17 +219,8 @@ describe("configured blacklist history replay", () => {
     ]);
   });
   it("does not substitute an unproved pre-freeze PAXG amount after an observed frozen zero", async () => {
-    const fixture = setup();
     const paxg = getBlacklistConfigsForSymbolAndChain("PAXG", "ethereum")[0]!;
-    fixture.sqlite.prepare("INSERT OR REPLACE INTO blacklist_sync_state(config_key,last_block,cursor_kind,cursor_value) VALUES (?,200,'evm_block',200)").run(paxg.configKey);
-    const freeze = { ...log(), address: paxg.contractAddress,
-      topics: [paxg.events.find((event) => event.signature === "FreezeAddress(address)")!.topicHash, log().topics[1]] };
-    fixture.dependencies.loadLogs = async () => ({ logs: [freeze], timestamps: new Map([[110, NOW - 100]]) });
-    fixture.dependencies.rpc = async (method, params) => {
-      if (method === "eth_chainId") return "0x1";
-      if (method === "eth_call") return `0x${"0".repeat(64)}`;
-      return fixture.rpc(method, params);
-    };
+    const fixture = setupEthereumFreeze(paxg, paxg.events.find((event) => event.signature === "FreezeAddress(address)")!.topicHash, 0);
     await runConfigHistoryReplay({ ...fixture.options, configKey: paxg.configKey, apply: true }, fixture.dependencies);
     expect(fixture.sqlite.prepare("SELECT amount_native,amount_usd_at_event,amount_source FROM blacklist_events").get())
       .toEqual({ amount_native: null, amount_usd_at_event: null, amount_source: "unavailable" });
@@ -230,17 +235,8 @@ describe("configured blacklist history replay", () => {
       .toEqual({ amount_native: 12.5, source: "destroy_event" });
   });
   it.each([0, 42])("retains EURC freezes when only a current balance of %s is observed", async (currentBalance) => {
-    const fixture = setup();
     const eurc = getBlacklistConfigsForSymbolAndChain("EURC", "ethereum")[0]!;
-    fixture.sqlite.prepare("INSERT OR REPLACE INTO blacklist_sync_state(config_key,last_block,cursor_kind,cursor_value) VALUES (?,200,'evm_block',200)").run(eurc.configKey);
-    const freeze = { ...log(), address: eurc.contractAddress,
-      topics: [eurc.events.find((event) => event.eventType === "blacklist")!.topicHash, log().topics[1]] };
-    fixture.dependencies.loadLogs = async () => ({ logs: [freeze], timestamps: new Map([[110, NOW - 100]]) });
-    fixture.dependencies.rpc = async (method, params) => {
-      if (method === "eth_chainId") return "0x1";
-      if (method === "eth_call") return `0x${(BigInt(currentBalance) * 1_000_000n).toString(16).padStart(64, "0")}`;
-      return fixture.rpc(method, params);
-    };
+    const fixture = setupEthereumFreeze(eurc, eurc.events.find((event) => event.eventType === "blacklist")!.topicHash, currentBalance);
     const result = await runConfigHistoryReplay({ ...fixture.options, configKey: eurc.configKey, apply: true }, fixture.dependencies);
     expect(result).toMatchObject({ insertedEventCount: 1, affectedBalanceCount: 1 });
     expect(fixture.sqlite.prepare("SELECT amount_native,suppression_reason FROM blacklist_events").get())
@@ -330,11 +326,10 @@ describe("configured blacklist history replay", () => {
     }));
     const result = await fetchReplayLogs(config, { ...parseReplayArgs(args), chunkBlocks: 40 }, "https://rpc.example.invalid");
     expect(result.logs).toEqual([]);
+    const topics = [config.events.map((event) => event.topicHash)];
     expect(requests.map((request) => request.params[0])).toEqual([
-      { address: config.contractAddress, topics: [config.events.map((event) => event.topicHash)], fromBlock: "0x64", toBlock: "0x8b" },
-      { address: config.contractAddress, topics: [config.events.map((event) => event.topicHash)], fromBlock: "0x8c", toBlock: "0xb3" },
-      { address: config.contractAddress, topics: [config.events.map((event) => event.topicHash)], fromBlock: "0xb4", toBlock: "0xc8" },
-    ]);
+      ["0x64", "0x8b"], ["0x8c", "0xb3"], ["0xb4", "0xc8"],
+    ].map(([fromBlock, toBlock]) => ({ address: config.contractAddress, topics, fromBlock, toBlock })));
   });
   it("refuses incomplete RPC pages instead of publishing a partial replay", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_url: string, init: RequestInit) => {

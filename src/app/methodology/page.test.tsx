@@ -55,14 +55,16 @@ function methodologyDocument() {
   return cachedRoot;
 }
 
-function tableCells(root: HTMLElement, testId: string) {
-  return [...root.querySelectorAll(`[data-testid="${testId}"] tbody tr`)].map((row) =>
+function tableCells(testId: string) {
+  return [...methodologyDocument().querySelectorAll(`[data-testid="${testId}-table"] tbody tr`)].map((row) =>
     [...row.querySelectorAll("td")].map((cell) => cell.textContent?.replace(/\s+/g, " ").trim()),
   );
 }
 
 const renderedSection = (id: string) => methodologyDocument().querySelector(`#${id}`)!;
 const sectionText = (id: string) => renderedSection(id).textContent!.replace(/\s+/g, " ");
+const jsonLd = () => [...methodologyDocument().querySelectorAll('script[type="application/ld+json"]')]
+  .map((script) => JSON.parse(script.textContent!));
 
 describe("MethodologyPage", () => {
   it("activates the eleven coordinated methodology releases at the same timed boundary", () => {
@@ -145,9 +147,7 @@ describe("MethodologyPage", () => {
       `How Pharos grades stablecoins A+ to F: Backing 40%, Exit 35%, Economic Control 25%, with peg, liquidity and dependency inputs. Safety Score ${SAFETY_SCORE_METHODOLOGY_VERSION_LABEL}.`,
     );
     const root = methodologyDocument();
-    const article = [...root.querySelectorAll('script[type="application/ld+json"]')]
-      .map((script) => JSON.parse(script.textContent!))
-      .find((entry) => entry.headline === metadata.title);
+    const article = jsonLd().find((entry) => entry.headline === metadata.title);
     expect(article).toMatchObject({
       datePublished: `${SAFETY_SCORE_METHODOLOGY_CHANGELOG.at(-1)!.date}T00:00:00Z`,
       dateModified: `${latest.date}T00:00:00Z`,
@@ -190,14 +190,14 @@ describe("MethodologyPage", () => {
 
   it("derives PSI caps, cadence and fractional condition boundaries from the scoring policy", () => {
     const root = methodologyDocument();
-    const rows = tableCells(root, "methodology-stability-index-condition-bands-table");
+    const rows = tableCells("methodology-stability-index-condition-bands");
     expect(rows.map((row) => row.slice(0, 2))).toEqual(PSI_CONDITION_BANDS.map(({ min, band }, index) =>
       [`[${min}, ${index === 0 ? "100]" : `${PSI_CONDITION_BANDS[index - 1].min})`}`, band],
     ));
     expect(getConditionBand(89.9)).toBe("STEADY");
     expect(rows.find((row) => row[1] === "STEADY")?.[0]).toBe("[75, 90)");
     expect(rows[0][0]).toBe("[90, 100]");
-    expect(tableCells(root, "methodology-stability-index-components-table").map((row) => row[1])).toEqual([
+    expect(tableCells("methodology-stability-index-components").map((row) => row[1])).toEqual([
       `0–${PSI_COMPONENT_LIMITS.severity}`, `0–${PSI_COMPONENT_LIMITS.breadth}`,
       `0–${PSI_COMPONENT_LIMITS.stressBreadth}`, `−${PSI_COMPONENT_LIMITS.trend} to +${PSI_COMPONENT_LIMITS.trend}`,
     ]);
@@ -206,7 +206,7 @@ describe("MethodologyPage", () => {
 
   it("prints non-overlapping gauge bands and includes exact +10 in improving pressure", () => {
     const root = methodologyDocument();
-    expect(tableCells(root, "methodology-mint-burn-bank-run-gauge-table").map((row) => row.slice(0, 2))).toEqual(
+    expect(tableCells("methodology-mint-burn-bank-run-gauge").map((row) => row.slice(0, 2))).toEqual(
       GAUGE_BAND_RANGES.map(({ band, min, max }, index) =>
         [band, `[${min}, ${max}${index === GAUGE_BAND_RANGES.length - 1 ? "]" : ")"}`]),
     );
@@ -216,7 +216,7 @@ describe("MethodologyPage", () => {
     expect(root.textContent).not.toContain("scores above +10");
     expect(getPressureShiftState(10)).toBe("stable");
     expect(root.textContent).toContain("Per-coin pressure-state labels are separate: exactly +10 is stable.");
-    expect(tableCells(root, "methodology-mint-burn-bank-run-gauge-table").at(-1)?.[1]).toBe("[70, 100]");
+    expect(tableCells("methodology-mint-burn-bank-run-gauge").at(-1)?.[1]).toBe("[70, 100]");
   });
 
   it("derives active PYS constants and publication cadence without rewriting worked examples", () => {
@@ -240,23 +240,22 @@ describe("MethodologyPage", () => {
     const table = root.querySelector(`[data-testid="${id}-table"] table`)!;
     expect(table.getAttribute("aria-label")).toBe(label);
     expect([...table.querySelectorAll("thead th")].map((cell) => cell.textContent)).toEqual(headers);
-    expect(tableCells(root, `${id}-table`).map((row) => row[0])).toEqual(labels);
+    expect(tableCells(id).map((row) => row[0])).toEqual(labels);
     expect(table.querySelectorAll("tbody tr")).toHaveLength(labels.length);
     expect([...table.querySelectorAll("thead th")].every((cell) => cell.getAttribute("scope") === "col")).toBe(true);
   });
 
   it("keeps chain weights, fallback scores, mappings and band ranges intact", () => {
-    const root = methodologyDocument();
-    expect(tableCells(root, "chain-health-factor-weights-table").map((row) => row[1])).toEqual(
+    expect(tableCells("chain-health-factor-weights").map((row) => row[1])).toEqual(
       [QUALITY_WEIGHT, CHAIN_ENVIRONMENT_WEIGHT, CONCENTRATION_WEIGHT, PEG_STABILITY_WEIGHT, BACKING_DIVERSITY_WEIGHT].map((weight) => `${weight * 100}%`),
     );
-    expect(tableCells(root, "chain-health-resilience-tiers-table").map((row) => row.slice(1))).toEqual([
+    expect(tableCells("chain-health-resilience-tiers").map((row) => row.slice(1))).toEqual([
       ["100", "Highly decentralized, battle-tested, censorship-resistant L1", "Ethereum"],
       ["60", "Established chains with moderate centralization (default for unlisted chains)", "Solana, BSC, Tron, Avalanche"],
       ["20", "Unproven, known centralization issues, or compromised security", "PulseChain, Harmony, BitTorrent"],
     ]);
-    expect(tableCells(root, "chain-health-bands-table").map((row) => row[1])).toEqual(["80–100", "60–79", "40–59", "20–39", "0–19"]);
-    expect(tableCells(root, "chain-health-l2beat-risk-fields-table").map((row) => row[1])).toEqual([
+    expect(tableCells("chain-health-bands").map((row) => row[1])).toEqual(["80–100", "60–79", "40–59", "20–39", "0–19"]);
+    expect(tableCells("chain-health-l2beat-risk-fields").map((row) => row[1])).toEqual([
       "Stage 2 = 100, Stage 1 = 80, Stage 0 = 55, not applicable or under review = 50",
       "Sequencer Failure, State Validation, Data Availability, Exit Window, Proposer Failure",
       "Good = 100, warning = 60, bad = 20, neutral or under review = 50",
@@ -370,9 +369,7 @@ describe("MethodologyPage", () => {
   });
 
   it("states the PegScore tracking gate without a retired early-score label", () => {
-    const root = methodologyDocument();
-    const faq = [...root.querySelectorAll('script[type="application/ld+json"]')]
-      .map((script) => JSON.parse(script.textContent!))
+    const faq = jsonLd()
       .flatMap((value) => (Array.isArray(value) ? value : [value]))
       .find((value) => value["@type"] === "FAQPage");
     const entry = faq?.mainEntity.find((item: { name: string }) => item.name === "How is the Pharos peg score calculated?");
@@ -380,7 +377,7 @@ describe("MethodologyPage", () => {
     expect(entry?.acceptedAnswer.text).not.toContain("historyCoverage");
     expect(DEFINITIONS.pegScore.detail).not.toMatch(/early/i);
     expect(DEFINITIONS.pegScore.long).not.toMatch(/early/i);
-    const technical = root.querySelector("#pegscore-dews-methodology")!.textContent!.replace(/\s+/g, " ");
+    const technical = sectionText("pegscore-dews-methodology");
     expect(technical).not.toMatch(/Early score/);
     expect(technical).not.toContain("historyCoverage");
   });

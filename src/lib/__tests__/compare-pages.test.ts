@@ -39,9 +39,8 @@ mockGetSnapshotSafetyAssessment.mockImplementation((id) => {
   if (id === "usdg-paxos") return { grade: "B", score: 73, bucket: "middle" };
   return null;
 });
-mockGetCurrentRedemptionConfig.mockImplementation(
-  (stablecoinId) => REDEMPTION_BACKSTOP_CONFIGS[stablecoinId] ?? null,
-);
+const registryRedemption = (id: string) => REDEMPTION_BACKSTOP_CONFIGS[id] ?? null;
+mockGetCurrentRedemptionConfig.mockImplementation(registryRedemption);
 
 const {
   STATIC_COMPARISON_PAGE_BY_SLUG,
@@ -58,6 +57,8 @@ const {
 const NOW_SEC = Date.parse("2026-10-28T00:00:00Z") / 1_000;
 const PHYSICAL_EXPIRY_DAY_SEC = Date.parse("2026-12-30T00:00:00Z") / 1_000;
 const DAY_SEC = 24 * 60 * 60;
+const USDC_USDG = "usdc-circle-vs-usdg-paxos";
+const USDT_USDC = "usdt-tether-vs-usdc-circle";
 
 type ComparisonPage = NonNullable<ReturnType<typeof STATIC_COMPARISON_PAGE_BY_SLUG.get>>;
 type Proof = NonNullable<StablecoinMeta["proofOfReserves"]>;
@@ -106,6 +107,14 @@ function pageWithProofs(slug: string, leftProof: Proof | undefined, rightProof: 
 
 function findRow(rows: readonly ComparisonRow[], label: string): ComparisonRow | undefined {
   return rows.find((row) => row.label === label);
+}
+
+function comparisonRows(slug: string) {
+  return buildComparisonAtAGlanceRows(getPage(slug), NOW_SEC);
+}
+
+function mockRedemption(id: string, config: RedemptionBackstopConfig | null) {
+  mockGetCurrentRedemptionConfig.mockImplementation((coinId) => coinId === id ? config : registryRedemption(coinId));
 }
 
 /** The reviewed report projection: the coin's verified latestReport, never a storage type. */
@@ -186,15 +195,12 @@ function expectRedemptionRows(page: ComparisonPage, nowSec = NOW_SEC) {
 }
 
 beforeEach(() => {
-  mockGetCurrentRedemptionConfig.mockReset();
-  mockGetCurrentRedemptionConfig.mockImplementation(
-    (stablecoinId) => REDEMPTION_BACKSTOP_CONFIGS[stablecoinId] ?? null,
-  );
+  mockGetCurrentRedemptionConfig.mockReset().mockImplementation(registryRedemption);
 });
 
 describe("static comparison metadata", () => {
   it("uses the Safety Score title and a shorter fallback past the budget", () => {
-    expect(getPage("usdt-tether-vs-usdc-circle").title).toBe("USDT vs USDC: Safety Scores, Reserves & Risk");
+    expect(getPage(USDT_USDC).title).toBe("USDT vs USDC: Safety Scores, Reserves & Risk");
     expect(buildComparisonTitle("LONGSYMBOL vs OTHERLONGSYM")).toBe("LONGSYMBOL vs OTHERLONGSYM: Safety Scores & Risk");
     for (const page of STATIC_COMPARISON_PAGES) {
       expect(page.title).not.toMatch(/[‒-―]/);
@@ -208,7 +214,7 @@ describe("static comparison metadata", () => {
   });
 
   it("puts both dated grades in the description", () => {
-    expect(getPage("usdt-tether-vs-usdc-circle").description).toBe(
+    expect(getPage(USDT_USDC).description).toBe(
       "Tether (USDT, A- 81/100) vs USD Coin (USDC, A+ 88/100), Safety Scores as of 2026-10-19: reserves, redemption, freeze controls and chain reach.",
     );
   });
@@ -221,7 +227,7 @@ describe("static comparison metadata", () => {
   });
 
   it("names each coin and ticker as a profile destination in the research list", () => {
-    expect(buildComparisonResearchLinks(getPage("usdt-tether-vs-usdc-circle")).slice(0, 2)).toEqual([
+    expect(buildComparisonResearchLinks(getPage(USDT_USDC)).slice(0, 2)).toEqual([
       { href: "/stablecoin/usdt-tether/", label: "Tether (USDT) profile" },
       { href: "/stablecoin/usdc-circle/", label: "USD Coin (USDC) profile" },
     ]);
@@ -230,7 +236,7 @@ describe("static comparison metadata", () => {
 
 describe("static comparison brief", () => {
   it("cites both dated grades in the short answer and keeps the caveat", () => {
-    const answer = buildComparisonSnippetAnswer({ ...getPage("usdt-tether-vs-usdc-circle"), editorial: undefined });
+    const answer = buildComparisonSnippetAnswer({ ...getPage(USDT_USDC), editorial: undefined });
     expect(answer.answer).toMatch(
       /^In the Pharos Safety Score release of 2026-10-19, USDT held an A- Safety Score grade \(81\/100\) and USDC held an A\+ Safety Score grade \(88\/100\)\./,
     );
@@ -250,7 +256,7 @@ describe("static comparison brief", () => {
   });
 
   it("appends the grades to curated editorial answers", () => {
-    const page = getPage("usdc-circle-vs-usdg-paxos");
+    const page = getPage(USDC_USDG);
     const answer = buildComparisonSnippetAnswer(page);
     expect(answer.answer.startsWith(page.editorial!.answer)).toBe(true);
     expect(answer.answer).toContain("USDG held a B Safety Score grade (73/100)");
@@ -270,20 +276,20 @@ describe("static comparison brief", () => {
   });
 
   it("adds a dated Safety Score row only when both grades exist", () => {
-    expect(buildComparisonAtAGlanceRows(getPage("usdt-tether-vs-usdc-circle"), NOW_SEC)[0]).toEqual({
+    expect(comparisonRows(USDT_USDC)[0]).toEqual({
       label: "Safety Score (as of 2026-10-19)",
       left: "A- 81/100",
       right: "A+ 88/100",
     });
     expect(
-      buildComparisonAtAGlanceRows(getPage("usdt-tether-vs-usde-ethena"), NOW_SEC).some((row) =>
+      comparisonRows("usdt-tether-vs-usde-ethena").some((row) =>
         row.label.startsWith("Safety Score"),
       ),
     ).toBe(false);
   });
 
   it("mirrors the grades in the safety FAQ answer", () => {
-    const safetyFaq = buildComparisonFaqItems(getPage("usdt-tether-vs-usdc-circle"))[1];
+    const safetyFaq = buildComparisonFaqItems(getPage(USDT_USDC))[1];
     expect(safetyFaq.question).toBe("Which is safer: USDT or USDC?");
     expect(safetyFaq.answer).toMatch(/^In the Pharos Safety Score release of 2026-10-19, USDT held an A- /);
     expect(safetyFaq.answer).toContain("Safety is not decided by ticker alone.");
@@ -353,11 +359,11 @@ describe("reviewed report evidence", () => {
   });
 
   it("keeps USDT partial and USDe unknown instead of promoting either", () => {
-    const usdtRows = buildComparisonAtAGlanceRows(getPage("usdt-tether-vs-usdc-circle"), NOW_SEC);
+    const usdtRows = comparisonRows(USDT_USDC);
     expect(findRow(usdtRows, "Assurance scope")?.left).toBe(ATTESTATION_PARTIAL_SCOPE);
     expect(findRow(usdtRows, "Assurance scope")?.left).toContain("partial liability reconciliation");
 
-    const usdeRows = buildComparisonAtAGlanceRows(getPage("usde-ethena-vs-usds-sky"), NOW_SEC);
+    const usdeRows = comparisonRows("usde-ethena-vs-usds-sky");
     expect(findRow(usdeRows, "Assurance scope")?.left).toBe(USDE_SCOPE);
     expect(findRow(usdeRows, "Assurance scope")?.left).toContain("Method not established");
     expect(findRow(usdeRows, "Assurance scope")?.left).toContain("assets only");
@@ -382,7 +388,7 @@ describe("reviewed report evidence", () => {
 
   it("shows every recorded report source, including USDe's September source", () => {
     const usdeRow = findRow(
-      buildComparisonAtAGlanceRows(getPage("usde-ethena-vs-usds-sky"), NOW_SEC),
+      comparisonRows("usde-ethena-vs-usds-sky"),
       "Latest reviewed report period",
     );
     expect(usdeRow?.leftSources?.map((source) => source.href)).toEqual([
@@ -395,7 +401,7 @@ describe("reviewed report evidence", () => {
 
   it("never leaks reviewer notes or the long USDe provider note into a fact", () => {
     for (const slug of COMPARISON_EVIDENCE_PILOT_SLUGS) {
-      const rows = buildComparisonAtAGlanceRows(getPage(slug), NOW_SEC);
+      const rows = comparisonRows(slug);
       const serialized = JSON.stringify(rows);
       expect(serialized).not.toContain("Synthetic reviewer note");
       expect(serialized).not.toContain("real-time dashboard and monthly custodian reporting");
@@ -404,15 +410,13 @@ describe("reviewed report evidence", () => {
 });
 
 describe("report evidence admission", () => {
-  const slug = "usdc-circle-vs-usdg-paxos";
-
   it("omits both report rows when neither side has a verified structured report", () => {
     for (const leftProof of [
       undefined,
       proofWith(report({ confidence: "probable" })),
       proofWith(report({ sources: [{ label: "FTP report", url: "ftp://example.com/report.pdf" }] })),
     ]) {
-      const page = pageWithProofs(slug, leftProof, undefined);
+      const page = pageWithProofs(USDC_USDG, leftProof, undefined);
       const labels = buildComparisonEvidenceRows(page, NOW_SEC).map((row) => row.label);
       expect(labels).not.toContain("Latest reviewed report period");
       expect(labels).not.toContain("Assurance scope");
@@ -422,7 +426,7 @@ describe("report evidence admission", () => {
   });
 
   it("keeps one-sided absence explicit as Not recorded", () => {
-    const page = pageWithProofs(slug, proofWith(report()), undefined);
+    const page = pageWithProofs(USDC_USDG, proofWith(report()), undefined);
     const rows = buildComparisonAtAGlanceRows(page, NOW_SEC);
     const period = findRow(rows, "Latest reviewed report period");
     const scope = findRow(rows, "Assurance scope");
@@ -435,7 +439,7 @@ describe("report evidence admission", () => {
 
   it("retains an explicitly unknown scope instead of inventing one", () => {
     const page = pageWithProofs(
-      slug,
+      USDC_USDG,
       proofWith(report({ assuranceMethod: "unknown", scope: "unknown", liabilityReconciliation: "unknown" })),
       undefined,
     );
@@ -443,21 +447,15 @@ describe("report evidence admission", () => {
     expect(scope?.left).toBe("Method not established; scope unknown; liability reconciliation unknown");
   });
 
-  it("does not substitute a publication date or an invalid date for a missing period", () => {
-    const withoutPeriod = pageWithProofs(slug, proofWith(report({ periodEnd: undefined })), proofWith(report()));
-    expect(findRow(buildComparisonAtAGlanceRows(withoutPeriod, NOW_SEC), "Latest reviewed report period")).toEqual(
-      expect.objectContaining({ left: "Not recorded", right: "2026-09-30" }),
-    );
-
-    const invalidPeriod = pageWithProofs(slug, proofWith(report({ periodEnd: "2026-13-40" })), proofWith(report()));
-    expect(
-      findRow(buildComparisonAtAGlanceRows(invalidPeriod, NOW_SEC), "Latest reviewed report period"),
-    ).toEqual(expect.objectContaining({ left: "Not recorded", right: "2026-09-30" }));
+  it.each([undefined, "2026-13-40"])("withholds a missing or invalid report period (%s) without substituting its publication date", (periodEnd) => {
+    const page = pageWithProofs(USDC_USDG, proofWith(report({ periodEnd })), proofWith(report()));
+    const period = findRow(buildComparisonAtAGlanceRows(page, NOW_SEC), "Latest reviewed report period");
+    expect(period).toEqual(expect.objectContaining({ left: "Not recorded", right: "2026-09-30" }));
   });
 
   it("never cites a machine JSON endpoint in place of a readable report", () => {
     const apiOnly = pageWithProofs(
-      slug,
+      USDC_USDG,
       proofWith(report({
         sources: [{
           label: "Circle published KB0010644 direct Knowledge API",
@@ -494,17 +492,15 @@ describe("reviewed redemption evidence", () => {
     expect(actual.getCurrentRedemptionConfig("usdc-circle", Date.parse("2028-01-01T00:00:00Z") / 1_000)).toBeNull();
 
     mockGetCurrentRedemptionConfig.mockReturnValue(null);
-    const absent = buildComparisonAtAGlanceRows(getPage("usdt-tether-vs-usdc-circle"), NOW_SEC);
+    const absent = comparisonRows(USDT_USDC);
     expect(findRow(absent, "Direct redemption eligibility")).toBeUndefined();
     expect(findRow(absent, "Redemption minimum")).toBeUndefined();
     expect(findRow(absent, "Redemption fee basis")).toBeUndefined();
     // Report evidence is server-owned and survives the config omission.
     expect(findRow(absent, "Latest reviewed report period")?.left).toBe("2026-09-30");
 
-    mockGetCurrentRedemptionConfig.mockImplementation((id) =>
-      id === "usdt-tether" ? null : (REDEMPTION_BACKSTOP_CONFIGS[id] ?? null),
-    );
-    const oneSided = buildComparisonAtAGlanceRows(getPage("usdt-tether-vs-usdc-circle"), NOW_SEC);
+    mockRedemption("usdt-tether", null);
+    const oneSided = comparisonRows(USDT_USDC);
     expect(findRow(oneSided, "Direct redemption eligibility")?.left).toBe("Not recorded");
     expect(findRow(oneSided, "Direct redemption eligibility")?.right).toBe(
       "Verified customers (reviewed 2026-05-17)",
@@ -545,11 +541,9 @@ describe("reviewed redemption evidence", () => {
         sources: [{ url: "https://www.circle.com/legal/usdc-terms", quote: "Synthetic suspension notice" }],
       },
     };
-    mockGetCurrentRedemptionConfig.mockImplementation((id) =>
-      id === "usdc-circle" ? suspended : (REDEMPTION_BACKSTOP_CONFIGS[id] ?? null),
-    );
+    mockRedemption("usdc-circle", suspended);
     const eligibility = findRow(
-      buildComparisonAtAGlanceRows(getPage("usdc-circle-vs-usdg-paxos"), NOW_SEC),
+      comparisonRows(USDC_USDG),
       "Direct redemption eligibility",
     );
     expect(eligibility?.left).toBe("Route suspended (reviewed 2026-09-02)");
@@ -563,10 +557,8 @@ describe("reviewed redemption evidence", () => {
     const capacityOnly: RedemptionDocSourceSupport[] = ["capacity"];
     const docs = usdc.docs?.map((doc) => ({ ...doc, supports: capacityOnly }));
     const config: RedemptionBackstopConfig = { ...structuredClone(usdc), docs };
-    mockGetCurrentRedemptionConfig.mockImplementation((id) =>
-      id === "usdc-circle" ? config : (REDEMPTION_BACKSTOP_CONFIGS[id] ?? null),
-    );
-    const rows = buildComparisonAtAGlanceRows(getPage("usdc-circle-vs-usdg-paxos"), NOW_SEC);
+    mockRedemption("usdc-circle", config);
+    const rows = comparisonRows(USDC_USDG);
     expect(findRow(rows, "Direct redemption eligibility")?.left).toBe("Not recorded");
     expect(findRow(rows, "Redemption fee basis")?.left).toBe("Not recorded");
     expect(findRow(rows, "Direct redemption eligibility")?.right).toBe(
@@ -575,7 +567,7 @@ describe("reviewed redemption evidence", () => {
   });
 
   it("keeps only human-readable source pages, never raw API endpoints", () => {
-    const rows = buildComparisonAtAGlanceRows(getPage("usdc-circle-vs-usdg-paxos"), NOW_SEC);
+    const rows = comparisonRows(USDC_USDG);
     const hrefs = findRow(rows, "Redemption fee basis")?.leftSources?.map((source) => source.href) ?? [];
     expect(hrefs).toContain("https://www.circle.com/legal/usdc-terms");
     expect(hrefs).toContain("https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644");
@@ -593,10 +585,8 @@ describe("reviewed redemption evidence", () => {
         : { ...doc, supports: doc.supports?.filter((support) => support !== "fees") }
     ));
     const apiOnly: RedemptionBackstopConfig = { ...structuredClone(usdc), docs: apiOnlyDocs };
-    mockGetCurrentRedemptionConfig.mockImplementation((id) =>
-      id === "usdc-circle" ? apiOnly : (REDEMPTION_BACKSTOP_CONFIGS[id] ?? null),
-    );
-    const withheld = buildComparisonAtAGlanceRows(getPage("usdc-circle-vs-usdg-paxos"), NOW_SEC);
+    mockRedemption("usdc-circle", apiOnly);
+    const withheld = comparisonRows(USDC_USDG);
     expect(findRow(withheld, "Redemption fee basis")?.left).toBe("Not recorded");
     expect(findRow(withheld, "Redemption fee basis")?.right).toBe(
       "Paxos states it does not charge a USDG redemption fee (reviewed 2026-06-10)",
@@ -613,10 +603,8 @@ describe("reviewed redemption evidence", () => {
         docs: [{ label: "Circle USDC terms", url: "https://www.circle.com/legal/usdc-terms", supports: ["access"] }],
       },
     };
-    mockGetCurrentRedemptionConfig.mockImplementation((id) =>
-      id === "usdc-circle" ? withZeroMinimum : (REDEMPTION_BACKSTOP_CONFIGS[id] ?? null),
-    );
-    const rows = buildComparisonAtAGlanceRows(getPage("usdc-circle-vs-usdg-paxos"), NOW_SEC);
+    mockRedemption("usdc-circle", withZeroMinimum);
+    const rows = comparisonRows(USDC_USDG);
     expect(findRow(rows, "Redemption minimum")?.left).toBe("$0 (reviewed 2026-10-01)");
     expect(findRow(rows, "Redemption minimum")?.right).toBe("Not recorded");
   });
@@ -669,7 +657,7 @@ describe("comparison rows and JSON-LD parity", () => {
     expect(getPage("apxusd-apyx-vs-apyusd-apyx").intro).toContain("apxUSD targets the US dollar");
     expect(navPage.intro).not.toContain("Both target the US Dollar");
 
-    expect(findRow(buildComparisonAtAGlanceRows(getPage("gho-aave-vs-sgho-aave"), NOW_SEC), "Peg target")).toEqual({
+    expect(findRow(comparisonRows("gho-aave-vs-sgho-aave"), "Peg target")).toEqual({
       label: "Peg target",
       left: "US Dollar",
       right: "GHO-denominated NAV",
@@ -677,12 +665,12 @@ describe("comparison rows and JSON-LD parity", () => {
   });
 
   it("keeps the plain peg label for non-NAV dollar tokens", () => {
-    expect(findRow(buildComparisonAtAGlanceRows(getPage("usdt-tether-vs-usdc-circle"), NOW_SEC), "Peg target")).toEqual({
+    expect(findRow(comparisonRows(USDT_USDC), "Peg target")).toEqual({
       label: "Peg target",
       left: "US Dollar",
       right: "US Dollar",
     });
-    expect(getPage("usdt-tether-vs-usdc-circle").intro).toContain("both target one US dollar.");
+    expect(getPage(USDT_USDC).intro).toContain("both target one US dollar.");
   });
 
   it("never publishes an arbitrary first reserve asset as the reserve signal", () => {
@@ -694,11 +682,11 @@ describe("comparison rows and JSON-LD parity", () => {
       ["dai-makerdao-vs-gho-aave", "right", "GhoDirectFacilitator GSMs Mainnet"],
     ] as const;
     for (const [slug, side, firstReserve] of cases) {
-      const value = findRow(buildComparisonAtAGlanceRows(getPage(slug), NOW_SEC), "Reserve signal")?.[side];
+      const value = findRow(comparisonRows(slug), "Reserve signal")?.[side];
       expect(value, `${slug}:${side}`).not.toBe(firstReserve);
     }
 
-    const base = getPage("usdc-circle-vs-usdg-paxos");
+    const base = getPage(USDC_USDG);
     const withoutProof = {
       ...base,
       left: {

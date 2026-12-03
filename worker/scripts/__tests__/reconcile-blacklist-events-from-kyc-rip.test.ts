@@ -1,3 +1,4 @@
+import type { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { parseEventArgs, runEventReconciliation } from "../reconcile-blacklist-events-from-kyc-rip";
 import { createRemoteD1Mock } from "../../../scripts/test-utils/d1";
@@ -12,9 +13,7 @@ afterEach(() => databases.closeAll());
 
 const SCRIPT_NAME = "worker/scripts/reconcile-blacklist-events-from-kyc-rip.ts";
 
-function okPayload(data: unknown[]): Response {
-  return new Response(JSON.stringify({ data }), { status: 200 });
-}
+const applyOptions = { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 } as const;
 
 const eventRows = [
   {
@@ -24,6 +23,18 @@ const eventRows = [
     tx_hash: "0x1111111111111111111111111111111111111111111111111111111111111111",
   },
 ];
+
+function sqliteD1(sqlite: DatabaseSync): RemoteD1Client {
+  return {
+    query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[],
+    queryRaw: () => "[]",
+    executeStatements: (statements) => { for (const sql of statements) sqlite.exec(sql); },
+  };
+}
+
+function mockFeed(data: unknown[]) {
+  return vi.fn().mockResolvedValue(new Response(JSON.stringify({ data }), { status: 200 }));
+}
 
 describe("event kyc.rip reconciliation", () => {
   it.each(["matching", "address", "transaction", "event", "contract", "partial-failure"])(
@@ -53,14 +64,10 @@ describe("event kyc.rip reconciliation", () => {
         rows.unshift({ ...candidate, address: "0x0000000000000000000000000000000000000002", tx_hash: `0x${"2".repeat(64)}` });
         getTransactionReceipt.mockRejectedValueOnce(new Error("receipt unavailable"));
       }
-      const d1: RemoteD1Client = {
-        query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[],
-        queryRaw: () => "[]",
-        executeStatements: (statements) => { for (const sql of statements) sqlite.exec(sql); },
-      };
+      const d1 = sqliteD1(sqlite);
       const summary = await runEventReconciliation(
-        { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
-        { d1, fetchImpl: vi.fn().mockResolvedValue(okPayload(rows)),
+        applyOptions,
+        { d1, fetchImpl: mockFeed(rows),
           client: { getTransactionReceipt, getBlock: vi.fn().mockResolvedValue({ timestamp: 1_700_000_000n }) } },
       );
       const stored = sqlite.prepare("SELECT id, address, tx_hash, event_type, timestamp, block_number, contract_address, stablecoin, chain_id, amount_native, amount_usd_at_event FROM blacklist_events").all();
@@ -109,7 +116,7 @@ describe("event kyc.rip reconciliation", () => {
   });
 
   it("does not query or execute D1 in dry-run mode", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload(eventRows));
+    const fetchImpl = mockFeed(eventRows);
     const d1 = createRemoteD1Mock([
       {
         stablecoin: "USDT",
@@ -119,7 +126,7 @@ describe("event kyc.rip reconciliation", () => {
     ]);
 
     const summary = await runEventReconciliation(
-      { apply: false, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
+      { ...applyOptions, apply: false },
       { fetchImpl, d1 },
     );
 
@@ -131,7 +138,7 @@ describe("event kyc.rip reconciliation", () => {
   });
 
   it("skips a candidate (and logs) when its receipt fetch fails instead of aborting the run", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload(eventRows));
+    const fetchImpl = mockFeed(eventRows);
     const d1 = createRemoteD1Mock([]);
     const client = {
       getTransactionReceipt: vi.fn().mockRejectedValue(new Error("rate limited")),
@@ -140,7 +147,7 @@ describe("event kyc.rip reconciliation", () => {
     const log = vi.fn();
 
     const summary = await runEventReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
+      applyOptions,
       { fetchImpl, d1, client, log },
     );
 
@@ -152,7 +159,7 @@ describe("event kyc.rip reconciliation", () => {
   });
 
   it("redacts secret-bearing RPC URLs from receipt fetch errors", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload(eventRows));
+    const fetchImpl = mockFeed(eventRows);
     const d1 = createRemoteD1Mock([]);
     const client = {
       getTransactionReceipt: vi.fn().mockRejectedValue(
@@ -165,7 +172,7 @@ describe("event kyc.rip reconciliation", () => {
     const log = vi.fn();
 
     await runEventReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
+      applyOptions,
       { fetchImpl, d1, client, log },
     );
 
@@ -180,7 +187,7 @@ describe("event kyc.rip reconciliation", () => {
   });
 
   it("queries D1 in apply mode and skips the exact known contract/transaction/address freeze", async () => {
-    const fetchImpl = vi.fn().mockResolvedValue(okPayload(eventRows));
+    const fetchImpl = mockFeed(eventRows);
     const d1 = createRemoteD1Mock([
       {
         stablecoin: "USDT",
@@ -193,7 +200,7 @@ describe("event kyc.rip reconciliation", () => {
     const client = { getTransactionReceipt: vi.fn(), getBlock: vi.fn() };
 
     const summary = await runEventReconciliation(
-      { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 },
+      applyOptions,
       { fetchImpl, d1, client },
     );
 
@@ -222,11 +229,7 @@ describe("event kyc.rip reconciliation", () => {
     const history = () => (sqlite.prepare("SELECT * FROM blacklist_events").all() as BlacklistEventRow[]).map(mapBlacklistEventRow);
     expect(buildBlacklistActiveRecords(history()).filter((row) => row.key.includes(config.configKey))).toEqual([]);
     const retained = sqlite.prepare("SELECT * FROM blacklist_events ORDER BY id").all();
-    const d1: RemoteD1Client = {
-      query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[],
-      queryRaw: () => "[]",
-      executeStatements: (statements) => { for (const sql of statements) sqlite.exec(sql); },
-    };
+    const d1 = sqliteD1(sqlite);
     const client = {
       getTransactionReceipt: vi.fn().mockResolvedValue({
         blockNumber: 300n,
@@ -239,9 +242,8 @@ describe("event kyc.rip reconciliation", () => {
       }),
       getBlock: vi.fn().mockResolvedValue({ timestamp: 300n }),
     };
-    const options = { apply: true, remote: true, database: "stablecoin-db", timeoutMs: 1000, minRows: 1 } as const;
-    const run = () => runEventReconciliation(options, {
-      d1, client, fetchImpl: vi.fn().mockResolvedValue(okPayload([candidate, candidate])),
+    const run = () => runEventReconciliation(applyOptions, {
+      d1, client, fetchImpl: mockFeed([candidate, candidate]),
     });
     expect(await run()).toMatchObject({ candidates: 2, inserted: 2 });
     const addedId = `ethereum-${candidate.tx_hash}-0x7`;

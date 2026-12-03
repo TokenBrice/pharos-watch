@@ -49,6 +49,9 @@ const TELEGRAM_MIGRATION = "worker/migrations/0268_telegram_planning_lookup_inde
 const REPORT_APPENDIX = "docs/process/report-cards-appendix.md";
 const OPAQUE_DENIAL = "opaque shell construct around a guarded command; run it directly";
 const CI_PIPELINE_DOC = "docs/testing.md#ci-pipeline";
+const INTEGRITY_DOCS = Array.from({ length: 8 }, (_, index) => `docs/architecture.md#adr-${index + 28}`);
+const focusedCommands = (files: string[]) => buildFocusedCheckPlan(files).checks.map(({ command }) => command);
+const mappingIds = (contract: ChangeContract) => contract.mappings.map(({ id }) => id);
 
 function requireBlockingReason(output: unknown): string {
   if (typeof output !== "object" || output === null || !("reason" in output) || typeof output.reason !== "string") {
@@ -152,9 +155,7 @@ function expectDocs(contract: Pick<ChangeContract, "docs">, keys: readonly strin
 }
 
 function expectIntegrityObligations(contract: Pick<ChangeContract, "docs">, methodology: boolean) {
-  const keys = Array.from({ length: 8 }, (_, index) => `docs/architecture.md#adr-${index + 28}`);
-  if (methodology) keys.push("docs/architecture.md#adr-3");
-  expectDocs(contract, keys);
+  expectDocs(contract, methodology ? [...INTEGRITY_DOCS, "docs/architecture.md#adr-3"] : INTEGRITY_DOCS);
 }
 
 // Measured fixture ratchets are separate from advisory class ceilings.
@@ -185,6 +186,11 @@ function withSqlFixture<T>(sql: string, callback: (path: string) => T): T {
 }
 
 describe("route context accounting", () => {
+  type ContextInput = Parameters<typeof buildRouteContext>[0];
+  const guide = (anchor: string) => ({ path: "guide.md", anchor });
+  const contextInput = (docs: ContextInput["docs"], overrides: Partial<ContextInput> = {}): ContextInput =>
+    ({ docs, scopedContext: [], background: [], ...overrides });
+
   function withContextFixture(callback: (repoRoot: string) => void) {
     const repoRoot = realpathSync(mkdtempSync(join(tmpdir(), "pharos-route-context-")));
     writeFileSync(join(repoRoot, "AGENTS.md"), "# Root\né😀\n");
@@ -200,17 +206,12 @@ describe("route context accounting", () => {
 
   it("counts UTF-8 bytes, physical lines and character-based tokens over the range union", () => {
     withContextFixture((repoRoot) => {
-      const context = buildRouteContext({
-        docs: [
-          { path: "guide.md", anchor: "one" },
-          { path: "guide.md", anchor: "child" },
-          { path: "guide.md", anchor: "two" },
-          { path: "./guide.md", anchor: "one" },
-        ],
+      const input = contextInput([guide("one"), guide("child"), guide("two"), { path: "./guide.md", anchor: "one" }], {
         scopedContext: ["scope.md"],
         // Conditional references must not be opened or charged.
         background: [{ path: "not-preloaded.md", anchor: "conditional" }],
-      }, { repoRoot });
+      });
+      const context = buildRouteContext(input, { repoRoot });
       expect(context.total).toEqual({ bytes: 65, characters: 59, lines: 9, approximateTokens: 15 });
       expect(context.files.find((file) => file.path === "guide.md")).toEqual({
         path: "guide.md", bytes: 43, characters: 40, lines: 6, approximateTokens: 10,
@@ -246,17 +247,14 @@ describe("route context accounting", () => {
     withContextFixture((repoRoot) => {
       const alias = join(repoRoot, "repo-alias");
       symlinkSync(repoRoot, alias, "dir");
-      const contract = { docs: [{ path: "guide.md", anchor: "one" }], scopedContext: ["scope.md"], background: [] };
+      const contract = contextInput([guide("one")], { scopedContext: ["scope.md"] });
       expect(buildRouteContext(contract, { repoRoot: alias })).toEqual(buildRouteContext(contract, { repoRoot }));
     });
   });
 
   it("lets whole-file reads subsume sections and merges adjacent selected ranges", () => {
     withContextFixture((repoRoot) => {
-      const contract = {
-        docs: [{ path: "guide.md", anchor: "child" }, { path: "guide.md", anchor: "two" }],
-        scopedContext: [], background: [],
-      };
+      const contract = contextInput([guide("child"), guide("two")]);
       const adjacent = buildRouteContext(contract, { repoRoot });
       expect(adjacent.files.find((file) => file.path === "guide.md")?.ranges).toHaveLength(1);
       // Child and Two are adjacent. One omitted preceding section is not charged.
@@ -272,10 +270,7 @@ describe("route context accounting", () => {
   it("does not charge gaps and counts the final physical line without a trailing newline", () => {
     withContextFixture((repoRoot) => {
       writeFileSync(join(repoRoot, "guide.md"), "# Guide\n## One\none\n## Gap\nskip\n## Two\ntwo");
-      const context = buildRouteContext({
-        docs: [{ path: "guide.md", anchor: "one" }, { path: "guide.md", anchor: "two" }],
-        scopedContext: [], background: [],
-      }, { repoRoot });
+      const context = buildRouteContext(contextInput([guide("one"), guide("two")]), { repoRoot });
       expect(context.total).toEqual({ bytes: 35, characters: 32, lines: 6, approximateTokens: 8 });
       expect(context.files.find((file) => file.path === "guide.md")?.ranges).toEqual([
         { startLine: 2, endLine: 3, bytes: 11, characters: 11, lines: 2, approximateTokens: 3 },
@@ -287,8 +282,8 @@ describe("route context accounting", () => {
   it("shares parsed document snapshots without sharing selected ranges between routes", () => {
     withContextFixture((repoRoot) => {
       const documents: RouteContextDocumentCache = new Map();
-      const first = { docs: [{ path: "guide.md", anchor: "one" }], scopedContext: [], background: [] };
-      const second = { docs: [{ path: "guide.md", anchor: "two" }], scopedContext: [], background: [] };
+      const first = contextInput([guide("one")]);
+      const second = contextInput([guide("two")]);
       const firstContext = buildRouteContext(first, { repoRoot, documents });
       const parsed = documents.get(join(repoRoot, "guide.md"))?.document;
       expect(parsed).toBeDefined();
@@ -301,17 +296,13 @@ describe("route context accounting", () => {
     });
   });
 
-  it("fails on missing required files and anchors without changing classification", () => {
+  it.each([
+    ["missing required file", contextInput([{ path: "missing.md" }]), "Cannot account for missing.md"],
+    ["missing anchor", contextInput([guide("missing")]), "Cannot account for guide.md#missing: Missing Markdown anchor: #missing"],
+    ["missing scoped instructions", contextInput([], { scopedContext: ["missing/AGENTS.md"] }), "Cannot account for missing/AGENTS.md"],
+  ] as const)("fails on a %s without changing classification", (_name, input, message) => {
     withContextFixture((repoRoot) => {
-      expect(() => buildRouteContext({
-        docs: [{ path: "missing.md" }], scopedContext: [], background: [],
-      }, { repoRoot })).toThrow("Cannot account for missing.md");
-      expect(() => buildRouteContext({
-        docs: [{ path: "guide.md", anchor: "missing" }], scopedContext: [], background: [],
-      }, { repoRoot })).toThrow("Cannot account for guide.md#missing: Missing Markdown anchor: #missing");
-      expect(() => buildRouteContext({
-        docs: [], scopedContext: ["missing/AGENTS.md"], background: [],
-      }, { repoRoot })).toThrow("Cannot account for missing/AGENTS.md");
+      expect(() => buildRouteContext(input, { repoRoot })).toThrow(message);
     });
   });
 
@@ -353,7 +344,7 @@ describe("reading selectors and context modes", () => {
   ] as const)("keeps integrity ADRs primary and undemoted for %s", (file, methodology) => {
     for (const mode of ["auto", "contract"] as const) {
       const contract = classifyChangedFiles([file], mode);
-      const keys = Array.from({ length: 8 }, (_, index) => `docs/architecture.md#adr-${index + 28}`);
+      const keys = [...INTEGRITY_DOCS];
       if (methodology) keys.push("docs/architecture.md#adr-3");
       if (file.startsWith("shared/")) keys.push("docs/architecture.md#typescript-target-constraints");
       expectDocs(contract, keys);
@@ -415,7 +406,7 @@ describe("reading selectors and context modes", () => {
       });
       const local = classifyChangedFiles(["reading-fixture/selected.ts"]);
       const contract = classifyChangedFiles(["reading-fixture/selected.ts"], "contract");
-      expect(local.mappings.map((mapping) => mapping.id)).toEqual(["generic-reading-fixture", "reading-fixture"]);
+      expect(mappingIds(local)).toEqual(["generic-reading-fixture", "reading-fixture"]);
       expect(docKeys(local).slice(0, 2)).toEqual(["local.md", "generic.md"]);
       expect(contract.checks).toEqual(local.checks);
       expect(contract.checks).toEqual(["generic-check", "fixture-check"]);
@@ -484,7 +475,7 @@ describe("reading selectors and context modes", () => {
       outputs.push(JSON.parse(result.stdout));
     }
     expect(JSON.stringify(outputs[0].checks)).toBe(JSON.stringify(outputs[1].checks));
-    expect(outputs[0].checks).toEqual(buildFocusedCheckPlan([file]).checks.map((check) => check.command));
+    expect(outputs[0].checks).toEqual(focusedCommands([file]));
     expect(outputs[0].mappings).toEqual(outputs[1].mappings);
     expect(outputs[0].contextMode.requested).toBe("auto");
     expect(outputs[1].contextMode).toEqual({ requested: "contract", effective: "contract", reasons: ["Explicit contract context"] });
@@ -501,7 +492,7 @@ describe("reading selectors and context modes", () => {
       [loader, "status-and-runbooks", "docs/status-dashboard.md", ["backend-contract-get-apistatus", "timestamp-admission", "mintburn-reconciliation-card"], ["public-status-projection"]],
     ] as const) {
       const contract = route([file]);
-      expect(contract.mappings.map((mapping) => mapping.id)).toContain(id);
+      expect(mappingIds(contract)).toContain(id);
       expect(contract.docs.filter((doc) => doc.path === path).map((doc) => doc.anchor)).toEqual([...local, ...(mode === "contract" ? extra : [])]);
     }
     for (const [id, files] of [
@@ -527,7 +518,7 @@ describe("reading selectors and context modes", () => {
     expect(docKeys(route([catalog]))).not.toContain(failure);
     const file = "worker/src/cron/sync-stablecoins.ts", stage = "worker/src/cron/sync-stablecoins/stages.ts";
     const contract = route([file]), peer = route([stage]);
-    expect(contract.mappings.map((mapping) => mapping.id)).toEqual(["pricing-pipeline", "worker-cron", "worker-runtime"]);
+    expect(mappingIds(contract)).toEqual(["pricing-pipeline", "worker-cron", "worker-runtime"]);
     for (const field of ["docs", "requiredDocs", "background", "hardRules", "deploy"] as const) expect(contract[field]).toEqual(peer[field]);
     const plan = buildFocusedCheckPlan([file]);
     expect(plan.checks.map((check) => check.command.replaceAll(file, stage))).toEqual(buildFocusedCheckPlan([stage]).checks.map((check) => check.command));
@@ -543,7 +534,7 @@ describe("reading selectors and context modes", () => {
     for (const file of ["public/og-editorial-about.png", "public/og-cemetery.png", "scripts/maintenance/state/og-cemetery-signature.json"]) {
       const contract = route([file]);
       expect(contract.unmappedPaths).toEqual([]);
-      expect(contract.mappings.map((mapping) => mapping.id)).toEqual([file.startsWith("public/") ? "frontend-routes" : "scripts-tooling"]);
+      expect(mappingIds(contract)).toEqual([file.startsWith("public/") ? "frontend-routes" : "scripts-tooling"]);
       expect(buildFocusedCheckPlan([file]).checks.length).toBeGreaterThan(0);
     }
   });
@@ -589,12 +580,12 @@ describe("reading selectors and context modes", () => {
   ] as const)("routes %s to its domain docs and declared tests", (file, owner, docs, exact, tests) => {
     const contract = classifyChangedFiles([file]);
     expect(contract.unmappedPaths).toEqual([]);
-    if (owner) expect(contract.mappings.map((mapping) => mapping.id)).toEqual(exact ? [owner] : expect.arrayContaining([owner]));
+    if (owner) expect(mappingIds(contract)).toEqual(exact ? [owner] : expect.arrayContaining([owner]));
     expect(docKeys(contract)).toEqual(exact ? docs : expect.arrayContaining([...docs]));
     if (tests.length) expect(DECLARED_TEST_OWNERSHIP.find((entry) => entry.sources.includes(file))?.tests).toEqual(expect.arrayContaining([...tests]));
     if (file === "data/ai-summaries.json") {
       expectIntegrityObligations(contract, false);
-      expect(buildFocusedCheckPlan([file]).checks.map((check) => check.command).join("\n")).toContain("shared/lib/__tests__/ai-summary-claims.test.ts");
+      expect(focusedCommands([file]).join("\n")).toContain("shared/lib/__tests__/ai-summary-claims.test.ts");
     }
     if (file === "public/llms.txt" || docs === datasetDocs) warnIfOverBudget(file, measuredContext(contract));
   });
@@ -619,8 +610,8 @@ describe("reading selectors and context modes", () => {
       "docs/worker-infrastructure.md#http-request-handling-entry",
       "docs/safety-score-map.md#serving",
     ]);
-    expect(contract.mappings.map((mapping) => mapping.id)).toEqual(["validation-ci-policy", "safety-score-v9"]);
-    expectDocs(contract, Array.from({ length: 8 }, (_, index) => `docs/architecture.md#adr-${index + 28}`));
+    expect(mappingIds(contract)).toEqual(["validation-ci-policy", "safety-score-v9"]);
+    expectDocs(contract, INTEGRITY_DOCS);
     expect(docKeys(contract)).not.toContain(CI_PIPELINE_DOC);
     expectDocs({ docs: contract.background }, ["docs/deployment-process.md#ci-deploy-sequence"]);
     warnIfOverBudget(`Functions map.${extension}`, measuredContext(contract));
@@ -822,7 +813,7 @@ describe("route context budget warnings and fixture ratchets", () => {
       expect(output.context).toEqual(context);
       expect(output.requiredDocs).toEqual(contract.requiredDocs);
       expect(output.hardRules).toEqual(contract.hardRules);
-      expect(output.checks).toEqual(buildFocusedCheckPlan(files).checks.map((check) => check.command));
+      expect(output.checks).toEqual(focusedCommands(files));
       expect(output.context.remediation).toContain("smaller explicit path groups");
     } else {
       expect(result.stdout).toContain("multi-domain-batch — over-budget (ceiling 160000 B)");
@@ -864,7 +855,7 @@ describe("route context budget warnings and fixture ratchets", () => {
     expect(output.context.references).toEqual(expect.arrayContaining([
       expect.objectContaining({ path: "docs/architecture.md", anchor: "adr-28", requiredReason: expect.stringContaining("Required") }),
     ]));
-    expect(output.checks).toEqual(buildFocusedCheckPlan(output.changedFiles).checks.map((check) => check.command));
+    expect(output.checks).toEqual(focusedCommands(output.changedFiles));
   });
 
   it("catches a removed required obligation independently of its smaller byte total", () => {
@@ -912,7 +903,7 @@ describe("representative --file routing", () => {
     expect(output.background).toEqual(contract.background);
     expect(output.scopedContext).toEqual(contract.scopedContext);
     expect(output.context).toEqual(measuredContext(contract));
-    expect(output.checks).toEqual(buildFocusedCheckPlan([file]).checks.map((check) => check.command));
+    expect(output.checks).toEqual(focusedCommands([file]));
   });
 
   it("caps single-path guidance while preserving ranked overflow in background", () => {
@@ -940,10 +931,10 @@ describe("representative --file routing", () => {
     const file = "worker/src/cron/sync-yield-data.ts";
     const result = await runContractCli(["--file", file, "--json"]);
     expect(result.status).toBe(0);
-    expect(JSON.parse(result.stdout).checks).toEqual(buildFocusedCheckPlan([file]).checks.map((check) => check.command));
-    expect(JSON.parse(result.stdout).checks).not.toContain("npm run check:structural");
-    const contract = classifyChangedFiles([file]);
-    expect(JSON.parse(result.stdout).context).toEqual(measuredContext(contract));
+    const output = JSON.parse(result.stdout);
+    expect(output.checks).toEqual(focusedCommands([file]));
+    expect(output.checks).not.toContain("npm run check:structural");
+    expect(output.context).toEqual(measuredContext(route(file)));
   });
 
   it.each([
@@ -955,7 +946,7 @@ describe("representative --file routing", () => {
     const contract = route(file);
 
     expect(contract.unmappedPaths).toEqual([]);
-    expect(contract.mappings.map((mapping) => mapping.id)).toContain("methodology-scoring");
+    expect(mappingIds(contract)).toContain("methodology-scoring");
     expect([...contract.docs, ...contract.background].map((doc) => doc.path)).toContain(ownerDoc);
   });
 

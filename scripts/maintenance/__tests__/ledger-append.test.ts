@@ -38,14 +38,20 @@ function fixtureDecision(overrides: Record<string, unknown> = {}): Record<string
   };
 }
 
-function makeLedger(decisions: unknown[]): CurationLedger {
-  return parseCurationLedger({
+function ledgerEnvelope(decisions: unknown[]) {
+  return {
     schemaVersion: 1,
     description: "Fixture curation ledger",
     decisionFields: [...CURATION_LEDGER_DECISION_FIELDS],
     allowedDecisions: ["promote", "reject", "defer"],
     decisions,
-  });
+  };
+}
+
+const makeLedger = (decisions: unknown[]): CurationLedger => parseCurationLedger(ledgerEnvelope(decisions));
+
+function datedDecision(day: number, overrides: Record<string, unknown> = {}) {
+  return fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [`source ${day}`], ...overrides });
 }
 
 function duplicate(decision: Record<string, unknown>): Record<string, unknown> {
@@ -65,10 +71,10 @@ function expectAppendReason(run: () => unknown, reason: LedgerAppendFailureReaso
 
 const temporaryDirectories: string[] = [];
 
-function temporaryFile(name: string): string {
+function temporaryDirectory(): string {
   const directory = mkdtempSync(join(tmpdir(), "pharos-ledger-append-"));
   temporaryDirectories.push(directory);
-  return join(directory, name);
+  return directory;
 }
 
 afterEach(() => {
@@ -119,24 +125,21 @@ describe("curation ledger append", () => {
   it("rejects schema drift, unknown vocabulary and blank provenance", () => {
     const ledger = makeLedger([fixtureDecision()]);
     const invalid: [Record<string, unknown>, LedgerAppendFailureReason][] = [
-      [{ ...fixtureDecision(), extraField: true }, "decision-schema-invalid"],
-      [{ ...fixtureDecision(), rationale: "" }, "decision-schema-invalid"],
-      [{ ...fixtureDecision(), evidence: [] }, "decision-schema-invalid"],
-      [{ ...fixtureDecision(), factsClosed: -1 }, "decision-schema-invalid"],
-      [{ ...fixtureDecision(), reviewedAt: "not-a-date" }, "decision-schema-invalid"],
-      [{ ...fixtureDecision(), workType: "WRAPPER_EXIT_FACTS" }, "unknown-work-type"],
-      [{ ...fixtureDecision(), resolutionMode: "legacy-mode" }, "unknown-resolution-mode"],
-      [{ ...fixtureDecision(), claimGroupId: "MINT_AUTHORITY:fixture" }, "claim-group-work-type-mismatch"],
+      [{ extraField: true }, "decision-schema-invalid"],
+      [{ rationale: "" }, "decision-schema-invalid"],
+      [{ evidence: [] }, "decision-schema-invalid"],
+      [{ factsClosed: -1 }, "decision-schema-invalid"],
+      [{ reviewedAt: "not-a-date" }, "decision-schema-invalid"],
+      [{ workType: "WRAPPER_EXIT_FACTS" }, "unknown-work-type"],
+      [{ resolutionMode: "legacy-mode" }, "unknown-resolution-mode"],
+      [{ claimGroupId: "MINT_AUTHORITY:fixture" }, "claim-group-work-type-mismatch"],
     ];
-    for (const [candidate, reason] of invalid) {
-      expectAppendReason(() => appendCurationLedgerDecisions({ ledger, decisions: [candidate] }), reason);
+    for (const [overrides, reason] of invalid) {
+      expectAppendReason(() => appendCurationLedgerDecisions({ ledger, decisions: [fixtureDecision(overrides)] }), reason);
     }
     const drifted = {
-      schemaVersion: 1,
-      description: "Fixture curation ledger",
+      ...ledgerEnvelope([]),
       decisionFields: CURATION_LEDGER_DECISION_FIELDS.filter((field) => field !== "factsClosed"),
-      allowedDecisions: ["promote", "reject", "defer"],
-      decisions: [],
     };
     expectAppendReason(() => parseCurationLedger(drifted), "ledger-envelope-invalid");
   });
@@ -162,11 +165,9 @@ describe("curation ledger append", () => {
   });
 
   it("parks a fourth identical outcome unless unpark evidence or a fired trigger is recorded", () => {
-    const history = [1, 2, 3].map((day) =>
-      fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [`source ${day}`] }),
-    );
+    const history = [1, 2, 3].map((day) => datedDecision(day));
     const ledger = makeLedger(history);
-    const fourth = fixtureDecision({ reviewedAt: "2026-10-04", evidence: ["source 4"] });
+    const fourth = datedDecision(4);
 
     expectAppendReason(
       () => appendCurationLedgerDecisions({ ledger, decisions: [fourth] }),
@@ -183,9 +184,7 @@ describe("curation ledger append", () => {
     const unparked = appendCurationLedgerDecisions({
       ledger,
       decisions: [
-        fixtureDecision({
-          reviewedAt: "2026-10-04",
-          evidence: ["source 4"],
+        datedDecision(4, {
           unpark: { rationale: "New issuer disclosure", evidence: ["issuer filing 2026-10-03"] },
         }),
       ],
@@ -194,24 +193,20 @@ describe("curation ledger append", () => {
 
     const changedOutcome = appendCurationLedgerDecisions({
       ledger,
-      decisions: [fixtureDecision({ reviewedAt: "2026-10-04", evidence: ["source 4"], decision: "promote", factsClosed: 1 })],
+      decisions: [datedDecision(4, { decision: "promote", factsClosed: 1 })],
     });
     expect(changedOutcome.appended).toHaveLength(1);
   });
 
   it("refuses unpark evidence that the group already cited", () => {
-    const history = [1, 2, 3].map((day) =>
-      fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [`source ${day}`] }),
-    );
+    const history = [1, 2, 3].map((day) => datedDecision(day));
     const ledger = makeLedger(history);
     expectAppendReason(
       () =>
         appendCurationLedgerDecisions({
           ledger,
           decisions: [
-            fixtureDecision({
-              reviewedAt: "2026-10-04",
-              evidence: ["source 4"],
+            datedDecision(4, {
               unpark: { rationale: "Repeat", evidence: ["source 1"] },
             }),
           ],
@@ -222,58 +217,46 @@ describe("curation ledger append", () => {
 
   it("refuses to modify, reorder or shrink history", () => {
     const first = fixtureDecision();
-    const second = fixtureDecision({ reviewedAt: "2026-10-02", evidence: ["source 2"] });
+    const second = datedDecision(2);
     const previous = makeLedger([first, second]);
 
-    expectAppendReason(
-      () => assertCurationLedgerAppendOnly(previous, makeLedger([first])),
-      "append-only-violation",
-    );
-    expectAppendReason(
-      () => assertCurationLedgerAppendOnly(previous, makeLedger([second, first])),
-      "append-only-violation",
-    );
-    expectAppendReason(
-      () => assertCurationLedgerAppendOnly(previous, makeLedger([first, { ...second, rationale: "edited" }])),
-      "append-only-violation",
-    );
+    for (const decisions of [[first], [second, first], [first, { ...second, rationale: "edited" }]]) {
+      expectAppendReason(
+        () => assertCurationLedgerAppendOnly(previous, makeLedger(decisions)),
+        "append-only-violation",
+      );
+    }
     expect(
       assertCurationLedgerAppendOnly(previous, makeLedger([first, second, fixtureDecision({ reviewedAt: "2026-10-03" })])),
     ).toBeUndefined();
   });
 
   it("preserves historical key order and unknown fields across a read/write cycle", () => {
-    const raw = {
-      schemaVersion: 1,
-      description: "Fixture curation ledger",
-      decisionFields: [...CURATION_LEDGER_DECISION_FIELDS],
-      allowedDecisions: ["promote", "reject", "defer"],
-      decisions: [
-        {
-          decision: "defer",
-          deferState: "structured-pending-production",
-          evidence: ["source"],
-          rationale: "Historical row order.",
-          nextReviewTrigger: "Later.",
-          claimGroupId: FIXTURE_GROUP,
-          taskIds: ["V9G-aaaaaaaaaaaaaaaa"],
-          workType: "RESERVE_SLICE",
-          resolutionMode: "agent-curation",
-          reviewedAt: "2026-10-01",
-          reviewer: "fixture/reviewer",
-          changeRefs: [],
-          sentinels: ["prose sentinel"],
-          factsClosed: 0,
-          family: "legacy-family",
-        },
-      ],
-    };
+    const raw = ledgerEnvelope([
+      {
+        decision: "defer",
+        deferState: "structured-pending-production",
+        evidence: ["source"],
+        rationale: "Historical row order.",
+        nextReviewTrigger: "Later.",
+        claimGroupId: FIXTURE_GROUP,
+        taskIds: ["V9G-aaaaaaaaaaaaaaaa"],
+        workType: "RESERVE_SLICE",
+        resolutionMode: "agent-curation",
+        reviewedAt: "2026-10-01",
+        reviewer: "fixture/reviewer",
+        changeRefs: [],
+        sentinels: ["prose sentinel"],
+        factsClosed: 0,
+        family: "legacy-family",
+      },
+    ]);
     const text = `${JSON.stringify(raw, null, 2)}\n`;
     expect(serializeCurationLedger(parseCurationLedger(JSON.parse(text)))).toBe(text);
   });
 
   it("writes atomically, refuses concurrent or rewriting writes, and is idempotent", () => {
-    const path = temporaryFile("ledger.json");
+    const path = join(temporaryDirectory(), "ledger.json");
     const ledger = makeLedger([fixtureDecision()]);
     writeCurationLedger({ path, ledger });
     const bytes = readFileSync(path, "utf8");
@@ -282,7 +265,7 @@ describe("curation ledger append", () => {
 
     const appended = appendCurationLedgerDecisions({
       ledger,
-      decisions: [fixtureDecision({ reviewedAt: "2026-10-02", evidence: ["source 2"] })],
+      decisions: [datedDecision(2)],
     }).ledger;
     writeCurationLedger({ path, ledger: appended, expectedSha256: undefined });
     expect(parseCurationLedger(JSON.parse(readFileSync(path, "utf8"))).decisions).toHaveLength(2);
@@ -298,17 +281,13 @@ describe("curation ledger append", () => {
   });
 
   it("reports parked state for the worklist without file I/O", () => {
-    const history = [1, 2, 3].map((day) =>
-      fixtureDecision({ reviewedAt: `2026-10-0${day}`, evidence: [`source ${day}`] }),
-    );
+    const history = [1, 2, 3].map((day) => datedDecision(day));
     const parked = makeLedger(history);
     expect(curationLedgerParkState(parked.decisions).get(FIXTURE_GROUP)).toBe("parked");
 
     const unparked = makeLedger([
       ...history.slice(0, 2),
-      fixtureDecision({
-        reviewedAt: "2026-10-03",
-        evidence: ["source 3"],
+      datedDecision(3, {
         unpark: { rationale: "Fresh evidence", evidence: ["filing 2026-10-03"] },
       }),
     ]);
@@ -316,34 +295,32 @@ describe("curation ledger append", () => {
   });
 
   it("previews without writing and appends only with an explicit --write", () => {
-    const ledgerPath = temporaryFile("ledger.json");
-    const decisionsPath = temporaryFile("decisions.json");
+    const directory = temporaryDirectory();
+    const ledgerPath = join(directory, "ledger.json");
+    const decisionsPath = join(directory, "decisions.json");
     writeFileSync(ledgerPath, serializeCurationLedger(makeLedger([fixtureDecision()])));
-    writeFileSync(decisionsPath, JSON.stringify([
-      fixtureDecision({ reviewedAt: "2026-10-02", evidence: ["source 2"] }),
-    ]));
+    writeFileSync(decisionsPath, JSON.stringify([datedDecision(2)]));
 
     const output = { lines: [] as string[], write(text: string) { this.lines.push(text); return true; } };
-    expect(runLedgerAppendCli(["--decisions", decisionsPath, "--ledger", ledgerPath], { stdout: output })).toBe(1);
-    expect(parseCurationLedger(JSON.parse(readFileSync(ledgerPath, "utf8"))).decisions).toHaveLength(1);
+    const argv = ["--decisions", decisionsPath, "--ledger", ledgerPath];
+    const run = (...flags: string[]) => runLedgerAppendCli([...argv, ...flags], { stdout: output });
+    const decisionCount = () => parseCurationLedger(JSON.parse(readFileSync(ledgerPath, "utf8"))).decisions.length;
+
+    expect(run()).toBe(1);
+    expect(decisionCount()).toBe(1);
     expect(output.lines.join("")).toContain("pass --write to append");
 
-    expect(runLedgerAppendCli(["--decisions", decisionsPath, "--ledger", ledgerPath, "--dry-run"], { stdout: output })).toBe(1);
-    expect(parseCurationLedger(JSON.parse(readFileSync(ledgerPath, "utf8"))).decisions).toHaveLength(1);
+    expect(run("--dry-run")).toBe(1);
+    expect(decisionCount()).toBe(1);
 
-    expect(() =>
-      runLedgerAppendCli(["--decisions", decisionsPath, "--ledger", ledgerPath, "--write", "--dry-run"], { stdout: output }),
-    ).toThrow(/cannot be used together/);
-    expect(parseCurationLedger(JSON.parse(readFileSync(ledgerPath, "utf8"))).decisions).toHaveLength(1);
+    expect(() => run("--write", "--dry-run")).toThrow(/cannot be used together/);
+    expect(decisionCount()).toBe(1);
 
-    expect(runLedgerAppendCli(["--decisions", decisionsPath, "--ledger", ledgerPath, "--write"], { stdout: output })).toBe(1);
-    expect(parseCurationLedger(JSON.parse(readFileSync(ledgerPath, "utf8"))).decisions).toHaveLength(2);
+    expect(run("--write")).toBe(1);
+    expect(decisionCount()).toBe(2);
 
     writeFileSync(decisionsPath, readFileSync(ledgerPath, "utf8"));
-    expectAppendReason(
-      () => runLedgerAppendCli(["--decisions", decisionsPath, "--ledger", ledgerPath, "--write"], { stdout: output }),
-      "decision-input-invalid",
-    );
+    expectAppendReason(() => run("--write"), "decision-input-invalid");
   });
 
   it("selects each group's latest decision by reviewedAt, ties to the later append", () => {

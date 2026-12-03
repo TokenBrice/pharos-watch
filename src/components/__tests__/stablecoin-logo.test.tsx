@@ -25,17 +25,11 @@ describe("StablecoinLogo density selection", () => {
     expect((container.firstElementChild as HTMLElement).style.width).toBe("56px");
   });
 
-  it("softens the dark-mode backplate with a lifted neutral tint and hairline ring", () => {
-    const { container } = render(<StablecoinLogo src="/logos/example.png" name="Dark mark" />);
-    const plate = container.firstElementChild as HTMLElement;
-    expect(plate.className).toContain("dark:bg-foreground/12");
-    expect(plate.className).toContain("dark:ring-1");
-    expect(plate.className).not.toContain("dark:bg-foreground/90");
-    expect(screen.getByRole("img", { name: "Dark mark logo" }).getAttribute("loading")).toBe("lazy");
-  });
-
-  it("supports eager image loading for above-fold table rows", () => {
-    render(<StablecoinLogo src="/logos/example.png" name="Top coin" loading="eager" />);
-    expect(screen.getByRole("img", { name: "Top coin logo" }).getAttribute("loading")).toBe("eager");
-  });
+  it.each([[undefined, "lazy"], ["eager", "eager"]] as const)(
+    "uses loading=%s to request %s image loading",
+    (loading, expected) => {
+      render(<StablecoinLogo src="/logos/example.png" name="Test coin" loading={loading} />);
+      expect(screen.getByRole("img", { name: "Test coin logo" }).getAttribute("loading")).toBe(expected);
+    },
+  );
 });

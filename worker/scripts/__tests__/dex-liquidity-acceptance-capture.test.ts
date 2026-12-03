@@ -19,9 +19,11 @@ function query(rows: Record<string, unknown>[] = [], overrides: Partial<QueryCap
   return { sql: "SELECT retained_evidence;", queriedAt: "2026-10-08T00:00:00Z", rows, rowCount: rows.length,
     limit: null, truncated: false, raw: [{ success: true, results: rows }], error: null, ...overrides };
 }
-function capture(queries: AcceptanceCapture["queries"], overrides: Partial<AcceptanceCapture> = {}): AcceptanceCapture {
-  return { kind: "dex-liquidity-acceptance", schemaVersion: 1, capturedAt: "2026-10-08T00:00:00Z", capturedUnix: TO,
-    database: "stablecoin-db", window: { from: FROM, to: TO }, queries, ...overrides };
+function reportFor(queries: AcceptanceCapture["queries"]) {
+  return buildAcceptanceReport([{
+    kind: "dex-liquidity-acceptance", schemaVersion: 1, capturedAt: "2026-10-08T00:00:00Z", capturedUnix: TO,
+    database: "stablecoin-db", window: { from: FROM, to: TO }, queries,
+  }], FROM, TO);
 }
 function run(id: number, at: number, version = "build-a", overrides: Partial<CronRow> = {}): CronRow {
   return { id, job: "sync-dex-liquidity", started_at: at, productive: 1, worker_version: version,
@@ -76,30 +78,30 @@ describe("DEX acceptance aggregation", () => {
   });
 
   it("never passes missing counters, guards, version anchors or a truncated read", () => {
-    const missing = buildAcceptanceReport([capture({ crons: query([run(1, FROM, "build-a", { metadata: {} })]), cron_errors: query() })], FROM, TO);
+    const missing = reportFor({ crons: query([run(1, FROM, "build-a", { metadata: {} })]), cron_errors: query() });
     expect(missing.legacy.find((entry) => entry.target === "s150 median=0 excluding deploys")?.verdict).toBe("UNMEASURABLE");
     expect(missing.legacy.find((entry) => entry.target === "Zero guard hits")?.verdict).toBe("UNMEASURABLE");
     expect(missing.prospective.stepped[0].coinTvlStepIds150).toBeNull();
-    const truncated = buildAcceptanceReport([capture({ crons: query([run(2, FROM)], { truncated: true }), previous_versions: query([run(1, FROM - 3600)]), cron_errors: query() })], FROM, TO);
+    const truncated = reportFor({ crons: query([run(2, FROM)], { truncated: true }), previous_versions: query([run(1, FROM - 3600)]), cron_errors: query() });
     expect(truncated.prospective.queryWindowComplete.crons).toBe(false);
     expect(truncated.legacy.find((entry) => entry.target === "s150 median=0 excluding deploys")?.verdict).toBe("UNMEASURABLE");
   });
 
   it("does not call a failed baseline's zero step counter a stability pass", () => {
-    const report = buildAcceptanceReport([capture({ previous_versions: query([run(1, FROM - 3600)]), crons: query([run(2, FROM, "build-a", { metadata: { sourceCoverage: { coinTvlStepCount150: 0, coinTvlStepCount25: 0, coinTvlStepBaselineUnavailable: true } } })]), cron_errors: query() })], FROM, TO);
+    const report = reportFor({ previous_versions: query([run(1, FROM - 3600)]), crons: query([run(2, FROM, "build-a", { metadata: { sourceCoverage: { coinTvlStepCount150: 0, coinTvlStepCount25: 0, coinTvlStepBaselineUnavailable: true } } })]), cron_errors: query() });
     expect(report.legacy.find((entry) => entry.target === "s150 median=0 excluding deploys")).toMatchObject({ verdict: "UNMEASURABLE", evidence: { n: 0, unavailable: 1 } });
   });
 
   it("includes terminal guard errors even when every productive slot reports false guards", () => {
     const failed = run(3, FROM + 1800, "build-a", { productive: 0, status: "error", error: "DEX hard coverage guard rejected generation" });
-    const report = buildAcceptanceReport([capture({ previous_versions: query([run(1, FROM - 3600)]), crons: query([run(2, FROM)]), cron_errors: query([failed]) })], FROM, TO);
+    const report = reportFor({ previous_versions: query([run(1, FROM - 3600)]), crons: query([run(2, FROM)]), cron_errors: query([failed]) });
     expect(report.legacy.find((entry) => entry.target === "Zero guard hits")).toMatchObject({ verdict: "FAIL", evidence: { terminalGuardErrors: 1 } });
     expect(report.prospective.terminalErrors.map((r) => r.id)).toEqual([3]);
   });
 
   it("reports partial actual D1 cost as unavailable and never substitutes provider rowsRead", () => {
     const entry = run(2, FROM, "build-a", { metadata: { rowsRead: 999999, d1Cost: { queries: 3, rowsRead: 12, rowsWritten: 2, coverage: "partial", reasons: ["first-meta-unavailable"] } } });
-    const report = buildAcceptanceReport([capture({ previous_versions: query([run(1, FROM - 3600)]), crons: query([entry]), cron_errors: query() })], FROM, TO);
+    const report = reportFor({ previous_versions: query([run(1, FROM - 3600)]), crons: query([entry]), cron_errors: query() });
     expect(report.prospective.laneDistributions["sync-dex-liquidity"]).toMatchObject({ d1RowsRead: { n: 0, unavailable: 1, median: null }, d1CostEvidence: [{ runId: 2, d1Cost: { rowsRead: 12, coverage: "partial" } }] });
     expect(report.legacy.find((entry) => entry.target === "Total D1 rows_read within +25% prior trailing-week median")?.verdict).toBe("UNMEASURABLE");
   });
@@ -130,15 +132,15 @@ describe("DEX acceptance aggregation", () => {
       { generation_id: "complete", stablecoin_id: "nr", updated_at: FROM, liquidity_score: null, coverage_class: "primary", score_eligible_routes: 0 },
       { generation_id: "complete", stablecoin_id: "__global__", updated_at: FROM, liquidity_score: null, coverage_class: null, score_eligible_routes: null },
     ];
-    const report = buildAcceptanceReport([capture({ generations: query(generations), generation_rows: query(rows) })], FROM, TO);
+    const report = reportFor({ generations: query(generations), generation_rows: query(rows) });
     expect(report.prospective.coverageGenerations[0]).toMatchObject({
       complete: true, capturedRows: 3, activeCatalog: 2, observed: 2, rated: 1, routeBearing: 1,
       observedCatalogFraction: 1, ratedCatalogFraction: 0.5, routeBearingCatalogFraction: 0.5,
     });
-    const missingRoute = buildAcceptanceReport([capture({ generations: query(generations),
-      generation_rows: query(rows.map((row) => row.stablecoin_id === "nr" ? { ...row, score_eligible_routes: null } : row)) })], FROM, TO);
+    const missingRoute = reportFor({ generations: query(generations),
+      generation_rows: query(rows.map((row) => row.stablecoin_id === "nr" ? { ...row, score_eligible_routes: null } : row)) });
     expect(missingRoute.prospective.coverageGenerations[0]).toMatchObject({ complete: true, rated: 1, routeBearing: null });
-    const incomplete = buildAcceptanceReport([capture({ generations: query(generations), generation_rows: query(rows.slice(0, 2)) })], FROM, TO);
+    const incomplete = reportFor({ generations: query(generations), generation_rows: query(rows.slice(0, 2)) });
     expect(incomplete.prospective.coverageGenerations[0]).toMatchObject({ complete: false, capturedRows: 2, rated: null, routeBearing: null });
   });
 
@@ -147,8 +149,7 @@ describe("DEX acceptance aggregation", () => {
     const generations = observations.map(({ at }, i) => ({ generation_id: `boundary-${i}`, started_at: at, state: "published", expected_row_count: 1 }));
     const rows = observations.map(({ at, tvl }, i) => ({ generation_id: `boundary-${i}`, stablecoin_id: "small-coin",
       updated_at: at, total_tvl_usd: tvl, liquidity_score: 50, coverage_class: "primary", methodology_version: "6.93", score_eligible_routes: 1 }));
-    const packet = capture({ generations: query(generations), generation_rows: query(rows, { truncated: true }) });
-    const report = buildAcceptanceReport([packet], FROM, TO);
+    const report = reportFor({ generations: query(generations), generation_rows: query(rows, { truncated: true }) });
     expect(report.prospective.hourlyMaterialMoves).toHaveLength(1);
     expect(report.prospective.hourlyReturns).toHaveLength(1);
     expect(report.prospective.hourlyReturns[0]).toMatchObject({

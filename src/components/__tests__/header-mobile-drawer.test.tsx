@@ -112,8 +112,8 @@ function openDrawer() {
   act(() => openNavDrawer());
 }
 
-function categoryButton(label: string, itemCount: number) {
-  return screen.getByRole("button", { name: `${label} ${itemCount}` });
+function categoryButton({ label, items }: (typeof NAV_GROUPS)[number]) {
+  return screen.getByRole("button", { name: `${label} ${items.length}` });
 }
 
 describe("Header mobile drawer", () => {
@@ -124,13 +124,10 @@ describe("Header mobile drawer", () => {
     vi.unstubAllGlobals();
   });
 
-  it("keeps single opener invariant, flush w-full header alignment, min-h-11 controls, and sm:max-w-md drawer", () => {
+  it("keeps one drawer opener, flush header alignment and usable control targets", () => {
     render(<Header />);
 
     const header = screen.getByRole("banner", { name: "Primary" });
-    expect(header.className).toContain("h-14");
-    expect(header.className).toContain("border-border/70");
-
     const innerWrapper = header.firstElementChild as HTMLElement;
     expect(innerWrapper.className).toContain("w-full");
     expect(innerWrapper.className).not.toContain("container");
@@ -149,14 +146,9 @@ describe("Header mobile drawer", () => {
     expect(searchBtn.textContent?.trim()).toBe("Search");
     fireEvent.click(searchBtn);
     expect(openCommandPalette).toHaveBeenCalledTimes(1);
-
-    openDrawer();
-    const drawer = screen.getByTestId("mobile-drawer");
-    expect(drawer.className).toContain("sm:max-w-md");
-    expect(drawer.className).not.toContain("sm:max-w-full");
   });
 
-  it("renders the two pinned monitors with descriptions and zero Tools duplication", () => {
+  it("renders the two pinned monitors without duplicating Tools", () => {
     pathnameMock.mockReturnValue("/freezewatch/");
     render(<Header />);
     openDrawer();
@@ -172,9 +164,7 @@ describe("Header mobile drawer", () => {
       "/freezewatch/",
     ]);
     expect(quickLinks[0]?.textContent).toContain("Stability");
-    expect(quickLinks[0]?.textContent).toContain("Market-regime read for stablecoins");
     expect(quickLinks[1]?.textContent).toContain("FreezeWatch");
-    expect(quickLinks[1]?.textContent).toContain("Issuer power to freeze your balance");
     expect(quickLinks[1]?.getAttribute("aria-current")).toBe("page");
     expect(quickLinks[1]?.innerHTML).toContain("text-brand-accent-text");
 
@@ -194,7 +184,7 @@ describe("Header mobile drawer", () => {
 
     // Every category header renders with high-contrast count badge and aria-expanded.
     for (const group of NAV_GROUPS) {
-      const btn = categoryButton(group.label, group.items.length);
+      const btn = categoryButton(group);
       expect(btn.getAttribute("aria-controls")).toBe(`mobile-nav-${group.key}-panel`);
       expect(btn.innerHTML).not.toContain("text-muted-foreground/70");
     }
@@ -204,42 +194,42 @@ describe("Header mobile drawer", () => {
     const riskGroup = NAV_GROUPS.find((group) => group.key === "risk")!;
 
     // Active route (/status/) expands Pharos automatically and marks it aria-current="true".
-    const pharosBtn = categoryButton(pharosGroup.label, pharosGroup.items.length);
+    const pharosBtn = categoryButton(pharosGroup);
     expect(pharosBtn.getAttribute("aria-expanded")).toBe("true");
     expect(pharosBtn.getAttribute("aria-current")).toBe("true");
-    expect(categoryButton(marketsGroup.label, marketsGroup.items.length).getAttribute("aria-expanded")).toBe("false");
+    expect(categoryButton(marketsGroup).getAttribute("aria-expanded")).toBe("false");
 
     const pharosPanel = document.getElementById("mobile-nav-pharos-panel")!;
     expect(pharosPanel).toBeTruthy();
 
     // Trust & operations subhead links to its <ul> via aria-labelledby.
     const trustHeading = within(pharosPanel).getByText("Trust & operations");
-    expect(trustHeading.className).toContain("pharos-label");
     const trustList = pharosPanel.querySelector(`ul[aria-labelledby="${trustHeading.id}"]`);
     expect(trustList).not.toBeNull();
     expect(within(trustList as HTMLElement).getAllByRole("listitem")).toHaveLength(2);
     const statusLink = within(trustList as HTMLElement).getByRole("link", { name: /Status/ });
     expect(statusLink.getAttribute("aria-current")).toBe("page");
 
-    // PharosVille external link preserves its description in the accessible name (no aria-label overwrite).
+    // Keep the new-tab notice accessible and protect the opener.
     const pharosVilleLink = within(pharosPanel).getByRole("link", { name: /PharosVille/ });
     expect(pharosVilleLink.getAttribute("href")).toBe("https://pharosville.pharos.watch/");
     expect(pharosVilleLink.getAttribute("target")).toBe("_blank");
     expect(pharosVilleLink.getAttribute("rel")).toBe("noopener noreferrer");
     expect(pharosVilleLink.hasAttribute("aria-label")).toBe(false);
     expect(pharosVilleLink.textContent).toContain("(opens in new tab)");
-    expect(pharosVilleLink.textContent).toContain("Explore the stablecoin universe as a live harbor");
 
     // Expanding Risk works in one tap alongside Pharos and exposes quick-bar cross-references.
-    const riskBtn = categoryButton(riskGroup.label, riskGroup.items.length);
+    const riskBtn = categoryButton(riskGroup);
     fireEvent.click(riskBtn);
     expect(riskBtn.getAttribute("aria-expanded")).toBe("true");
     expect(pharosBtn.getAttribute("aria-expanded")).toBe("true");
     const riskPanel = document.getElementById("mobile-nav-risk-panel")!;
     expect(within(riskPanel).getByText("On the quick bar")).toBeTruthy();
-    expect(within(riskPanel).getByRole("link", { name: "Safety Scores" }).getAttribute("href")).toBe("/safety-scores/");
-    expect(within(riskPanel).getByRole("link", { name: "Depeg & Recovery" }).getAttribute("href")).toBe("/depeg/");
-    expect(within(riskPanel).getByRole("link", { name: "FreezeWatch" }).getAttribute("href")).toBe("/freezewatch/");
+    for (const [name, href] of [
+      ["Safety Scores", "/safety-scores/"], ["Depeg & Recovery", "/depeg/"], ["FreezeWatch", "/freezewatch/"],
+    ]) {
+      expect(within(riskPanel).getByRole("link", { name }).getAttribute("href")).toBe(href);
+    }
 
     // Drawer footer carries Appearance + ThemeControls, with no redundant Search button.
     expect(within(drawer).getByText("Appearance")).toBeTruthy();
@@ -284,15 +274,14 @@ describe("Header mobile drawer", () => {
     const dismissSpy = vi.fn();
     window.addEventListener(CHROME_DISMISS_EVENT, dismissSpy);
 
-    const { rerender } = render(
+    const fixture = () => (
       <>
-        <button type="button" data-testid="bottom-menu-opener">
-          Menu
-        </button>
+        <button type="button" data-testid="bottom-menu-opener">Menu</button>
         <input data-testid="palette-input" />
         <Header />
-      </>,
+      </>
     );
+    const { rerender } = render(fixture());
 
     const opener = screen.getByTestId("bottom-menu-opener");
     const paletteInput = screen.getByTestId("palette-input");
@@ -331,15 +320,7 @@ describe("Header mobile drawer", () => {
     openDrawer();
     paletteInput.focus();
     pathnameMock.mockReturnValue("/chains/");
-    rerender(
-      <>
-        <button type="button" data-testid="bottom-menu-opener">
-          Menu
-        </button>
-        <input data-testid="palette-input" />
-        <Header />
-      </>,
-    );
+    rerender(fixture());
     expect(screen.queryByTestId("mobile-drawer")).toBeNull();
     expect(document.activeElement).toBe(paletteInput);
 

@@ -34,6 +34,20 @@ function fixture() {
   }] };
 }
 
+function createRepairDb() {
+  const db = new DatabaseSync(":memory:");
+  db.exec(`CREATE TABLE admin_action_audit(created_at,actor,action,target,result CHECK(result IN ('ok','error')),details_json,intent_key UNIQUE);
+    CREATE TABLE blacklist_events(id PRIMARY KEY,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount_native,amount_usd_at_event,amount_status,suppression_reason,amount_source,amount_last_error_class,amount_last_provider,amount_last_attempted_at,amount_attempt_count DEFAULT 0,provenance_source,provenance_observed_at);
+    CREATE TABLE cache(key PRIMARY KEY,value,updated_at);`);
+  return db;
+}
+
+function seedPendingRepair(event: ReturnType<typeof fixture>["entries"][number]["event"]) {
+  const db = createRepairDb();
+  db.prepare("INSERT INTO blacklist_events(id,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount_status) VALUES (?,'tron','USDT','blacklist',?,?,?,?,?,?,'provider_failed')").run(event.id, token, event.address, event.tx_hash, event.block_number, event.timestamp, event.configKey);
+  return db;
+}
+
 describe("Tron event-balance replay", () => {
   function zeroFixture() {
     const evidence = fixture();
@@ -152,12 +166,7 @@ describe("Tron event-balance replay", () => {
   });
   it("guards the mutation and audit in the same transaction", async () => {
     const [repair] = await validateTronReplayEvidence(fixture(), now);
-    const db = new DatabaseSync(":memory:");
-    db.exec(`CREATE TABLE admin_action_audit(created_at,actor,action,target,result CHECK(result IN ('ok','error')),details_json,intent_key UNIQUE);
-      CREATE TABLE blacklist_events(id PRIMARY KEY,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount_native,amount_usd_at_event,amount_status,suppression_reason,amount_source,amount_last_error_class,amount_last_provider,amount_last_attempted_at,amount_attempt_count DEFAULT 0,provenance_source,provenance_observed_at);
-      CREATE TABLE cache(key PRIMARY KEY,value,updated_at);`);
-    const e = repair.event;
-    db.prepare("INSERT INTO blacklist_events(id,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount_status) VALUES (?,'tron','USDT','blacklist',?,?,?,?,?,?,'provider_failed')").run(e.id,token,e.address,e.tx_hash,e.block_number,e.timestamp,e.configKey);
+    const db = seedPendingRepair(repair.event);
     const sql = buildTronReplayRepairSql([repair], "e".repeat(64), "bookmark", now / 1000 + 120).join("\n");
     db.exec(`BEGIN;${sql}COMMIT;`);
     expect(db.prepare("SELECT amount_native,amount_source,provenance_observed_at,amount_last_attempted_at FROM blacklist_events").get()).toMatchObject({ amount_native: 14591.2, amount_source: "derived", provenance_observed_at: now / 1000, amount_last_attempted_at: now / 1000 + 120 });
@@ -179,11 +188,9 @@ describe("Tron event-balance replay", () => {
     ["identity changed", null, null, "provider_failed", null, "0x" + "0".repeat(40), false],
   ] as const)("pins legacy-populated eligibility: %s", async (_name, nativeAmount, usdAmount, status, suppression, rowAddress, eligible) => {
     const [repair] = await validateTronReplayEvidence(fixture(), now);
-    const db = new DatabaseSync(":memory:");
+    const db = createRepairDb();
     try {
-      db.exec(`CREATE TABLE admin_action_audit(created_at,actor,action,target,result CHECK(result IN ('ok','error')),details_json,intent_key UNIQUE);
-        CREATE TABLE blacklist_events(id PRIMARY KEY,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount,amount_native,amount_usd_at_event,amount_status,suppression_reason,amount_source,amount_last_error_class,amount_last_provider,amount_last_attempted_at,amount_attempt_count DEFAULT 0,provenance_source,provenance_observed_at);
-        CREATE TABLE cache(key PRIMARY KEY,value,updated_at);`);
+      db.exec("ALTER TABLE blacklist_events ADD COLUMN amount");
       const e = repair.event;
       const legacyAmount = 987654321;
       db.prepare("INSERT INTO blacklist_events(id,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount,amount_native,amount_usd_at_event,amount_status,suppression_reason) VALUES (?,'tron','USDT','blacklist',?,?,?,?,?,?,?,?,?,?,?)")
@@ -212,12 +219,7 @@ describe("Tron event-balance replay", () => {
   });
   it("audits the zero destroy observation alongside the evidence hash", async () => {
     const [repair] = await validateTronReplayEvidence(zeroFixture(), now);
-    const db = new DatabaseSync(":memory:");
-    db.exec(`CREATE TABLE admin_action_audit(created_at,actor,action,target,result CHECK(result IN ('ok','error')),details_json,intent_key UNIQUE);
-      CREATE TABLE blacklist_events(id PRIMARY KEY,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount_native,amount_usd_at_event,amount_status,suppression_reason,amount_source,amount_last_error_class,amount_last_provider,amount_last_attempted_at,amount_attempt_count DEFAULT 0,provenance_source,provenance_observed_at);
-      CREATE TABLE cache(key PRIMARY KEY,value,updated_at);`);
-    const e = repair.event;
-    db.prepare("INSERT INTO blacklist_events(id,chain_id,stablecoin,event_type,contract_address,address,tx_hash,block_number,timestamp,config_key,amount_status) VALUES (?,'tron','USDT','blacklist',?,?,?,?,?,?,'provider_failed')").run(e.id,token,e.address,e.tx_hash,e.block_number,e.timestamp,e.configKey);
+    const db = seedPendingRepair(repair.event);
     const hash = "e".repeat(64);
     db.exec(`BEGIN;${buildTronReplayRepairSql([repair], hash, "bookmark", now / 1000 + 120).join("\n")}COMMIT;`);
     const audit = db.prepare("SELECT details_json FROM admin_action_audit").get() as { details_json: string };

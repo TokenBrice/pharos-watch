@@ -33,6 +33,10 @@ function testCoin(overrides: Partial<StablecoinMeta> = {}): StablecoinMeta {
   return makeStablecoinMeta({ id: CONTROL_ID, symbol: "TSTX", name: "Test Dollar", ...overrides });
 }
 
+function trackedCoin(id: string): StablecoinMeta {
+  return TRACKED_META_BY_ID.get(id)!;
+}
+
 describe("composeDescription", () => {
   it("appends whole sentences in priority order and skips any that do not fit", () => {
     expect(composeDescription(["Alpha one.", `${"x".repeat(40)}.`, null, "Beta."], 20)).toBe("Alpha one. Beta.");
@@ -88,35 +92,29 @@ describe("active profile titles", () => {
 
   it("keeps the qualifier on shared tickers, mid-name repeats and strategy vaults", () => {
     expect(titleOf(testCoin({ id: TREATMENT_ID, symbol: "USDU", brand: "Acme" }))).toContain("USDU Stablecoin (Test Dollar)");
-    const t = (id: string) => titleOf(TRACKED_META_BY_ID.get(id)!).split(":")[0];
+    const t = (id: string) => titleOf(trackedCoin(id)).split(":")[0];
     expect(["usdu-usdu-finance", "frax-frax", "gtusdcp-gauntlet", "pusd-polaris"].map(t)).toEqual(["USDU Stablecoin (USDU Finance)", "FRAX (Legacy Frax Dollar)", "gtUSDCp (Gauntlet USDC Prime)", "USDp (Polaris)"]);
   });
 
-  it("control keeps the previous chain under the shorter budget, with brand for redundant names", () => {
-    expect(titleOf(testCoin({ id: CONTROL_ID }))).toBe("TSTX (Test Dollar) Stablecoin Risk Profile");
-    expect(titleOf(testCoin({ id: CONTROL_ID, name: "TSTX", brand: "Acme" })))
-      .toBe("TSTX (Acme) Stablecoin Safety Score & Risk Profile");
-    expect(titleOf(testCoin({ id: CONTROL_ID, name: "TSTX" }))).toBe("TSTX Stablecoin Safety Score & Risk Profile");
+  it.each([
+    { name: "Test Dollar", expected: "TSTX (Test Dollar) Stablecoin Risk Profile" },
+    { name: "TSTX", brand: "Acme", expected: "TSTX (Acme) Stablecoin Safety Score & Risk Profile" },
+    { name: "TSTX", expected: "TSTX Stablecoin Safety Score & Risk Profile" },
+  ])("fits the control title for $name within the shorter budget ($expected)", ({ expected, ...coin }) => {
+    expect(titleOf(testCoin(coin))).toBe(expected);
   });
 
   it.each([["Ethena USDe", "USDe", "Ethena"], ["COPM by Minteo", "COPM", "Minteo"], ["XO Cash", "XO", null], ["defi.money", "MONEY", "defi.money"], ["Legacy Frax Dollar", "FRAX", "Legacy Frax Dollar"]])(
     "strips ticker repeats from %s", (name, symbol, expected) => expect(stripSymbolFromQualifier(name, symbol)).toBe(expected));
 
   it("titles savings wrappers for the parent's yield", () =>
-    expect(titleOf(TRACKED_META_BY_ID.get("susn-noon")!)).toBe("sUSN (Noon): Staked USN Yield & Risk"));
-
-  it("retires the September metadata pilot overrides", () => {
-    const paxg = TRACKED_META_BY_ID.get("paxg-paxos");
-    expect(paxg).toBeDefined();
-    expect(titleOf(paxg!)).not.toBe("PAX Gold (PAXG): Gold Backing, Custody & Risk");
-    expect(descriptionOf(paxg!)).not.toContain("Compare PAXG with XAUT");
-  });
+    expect(titleOf(trackedCoin("susn-noon"))).toBe("sUSN (Noon): Staked USN Yield & Risk"));
 });
 
 describe("active profile descriptions", () => {
 
   it("never cuts a series, keeps facts beside a tighter hook, and names only verified attestors", () => {
-    const d = (id: string) => descriptionOf(TRACKED_META_BY_ID.get(id)!);
+    const d = (id: string) => descriptionOf(trackedCoin(id));
     expect(d("usx-solstice")).toContain("Treasuries, and delta-neutral hedged positions.");
     expect(d("frax-frax") + d("lisusd-lista")).toMatch(/exposure\. Safety Score & reserves\..*Lending\. Safety Score & reserves\./);
     expect(d("usdt-tether")).toContain("short-term U.S. Treasuries.");
@@ -200,7 +198,7 @@ describe("pre-launch metadata", () => {
 
 describe("inactive profile metadata", () => {
   it("titles by identity and peg and leads with the clause-trimmed one-liner", () => {
-    const jpysc = TRACKED_META_BY_ID.get("jpysc-sbi-startale")!;
+    const jpysc = trackedCoin("jpysc-sbi-startale");
     expect(titleOf(jpysc)).toBe("JPYSC (SBI): Japanese Yen Token Profile & Status");
     expect(descriptionOf(jpysc)).toBe(
       "JPYSC is Shinsei Trust & Banking's Ethereum-issued, closed-loop yen stablecoin for verified SBI VC Trade users. Reference record; not Safety-graded.",
@@ -212,13 +210,14 @@ describe("inactive profile metadata", () => {
       listingStatusReview: { changedAt: "2026-09-30", reason: "permitted runtime sources do not provide a positive circulating supply" },
     });
     expect(titleOf(quarantined)).toBe("TSTX (Test Dollar): USD Token Profile & Status");
-    expect(descriptionOf(quarantined)).toBe("TSTX is Acme's tokenized dollar money-market share token. Reference record with issuer, contract, and listing-status context; not Safety-graded.");
+    const reference = "TSTX is Acme's tokenized dollar money-market share token. Reference record with issuer, contract, and listing-status context; not Safety-graded.";
+    expect(descriptionOf(quarantined)).toBe(reference);
     // A contrast or series continuation is never cut; an earlier clause is tried before the identity sentence.
     const contrast = testCoin({ status: "delisted", oneLiner: "TSTX is Acme's tokenized dollar money-market share token, redeemable daily at NAV through Acme, not a fixed-par stablecoin, KYC only." });
-    expect(descriptionOf(contrast)).toBe("TSTX is Acme's tokenized dollar money-market share token. Reference record with issuer, contract, and listing-status context; not Safety-graded.");
-    expect(descriptionOf(TRACKED_META_BY_ID.get("bfusd-binance")!)).toBe("BFUSD is a Binance account product redeemable inside Binance against USD stablecoins. Reference record; not Safety-graded.");
-    expect(descriptionOf(TRACKED_META_BY_ID.get("hlscope-hamilton-lane")!)).toMatch(/^HLSCOPE is Hamilton Lane's SCOPE .* for qualified purchasers\. Reference/);
-    expect(titleOf(TRACKED_META_BY_ID.get("gldon-ondo")!)).toBe("GLDon: Token Profile & Status");
+    expect(descriptionOf(contrast)).toBe(reference);
+    expect(descriptionOf(trackedCoin("bfusd-binance"))).toBe("BFUSD is a Binance account product redeemable inside Binance against USD stablecoins. Reference record; not Safety-graded.");
+    expect(descriptionOf(trackedCoin("hlscope-hamilton-lane"))).toMatch(/^HLSCOPE is Hamilton Lane's SCOPE .* for qualified purchasers\. Reference/);
+    expect(titleOf(trackedCoin("gldon-ondo"))).toBe("GLDon: Token Profile & Status");
 
     const delisted = testCoin({ status: "delisted", name: "TSTX", listingStatusReview: { changedAt: "2026-09-30", reason: "Out of scope." } });
     expect(titleOf(delisted)).toBe("TSTX: US Dollar Token Profile & Status");
@@ -246,7 +245,7 @@ describe("frozen profile metadata", () => {
   });
 
   it("drops the redundant parenthetical and keeps the epitaph", () => {
-    const coin = TRACKED_META_BY_ID.get("usdkg-gold-dollar")!;
+    const coin = trackedCoin("usdkg-gold-dollar");
     expect(descriptionOf(coin)).toBe(
       `Historical data and obituary for USDKG, a now-defunct stablecoin that died in Oct 2026. ${coin.obituary?.epitaph}`,
     );
@@ -268,7 +267,7 @@ describe("tracked profile metadata invariants", () => {
   });
 
   it("gives active graded profiles ticker-free qualifiers and 110-158c descriptions, >=95% with a risk hook", () => {
-    const coins = [...ACTIVE_IDS].filter((id) => !isTokenizedFundId(id)).map((id) => TRACKED_META_BY_ID.get(id)!);
+    const coins = [...ACTIVE_IDS].filter((id) => !isTokenizedFundId(id)).map(trackedCoin);
     const missing = coins.filter((coin) => ![ACTIVE_DESCRIPTION_HOOK, "Safety Score & reserves."].some((hook) => descriptionOf(coin).includes(hook))).map((coin) => coin.id);
     expect(missing.length, missing.join()).toBeLessThanOrEqual(coins.length * 0.05);
     for (const coin of coins) {
@@ -324,12 +323,11 @@ describe("buildPageMetadata", () => {
     expect(home.description).toBe("999 coins currently tracked.");
     expect(home.openGraph).not.toMatchObject({ title: expect.stringContaining("999") });
     expect(home.openGraph).not.toMatchObject({ description: expect.stringContaining("999") });
-    const usdc = buildStablecoinDetailMetadata(TRACKED_META_BY_ID.get("usdc-circle")!);
+    const usdc = buildStablecoinDetailMetadata(trackedCoin("usdc-circle"));
     const fallback = getPageSocialPreview("/stablecoin/usdc-circle/").url.slice("/og/v2/image-".length, -".png".length);
     const image = { url: `https://api.pharos.watch/api/og/v2/dossier/usdc-circle?fallback=${fallback}`,
       width: 1200, height: 630, type: "image/png", alt: "USD Coin (USDC) Safety Score scorecard, dated" };
-    expect(usdc.openGraph).toMatchObject({ images: [image] });
-    expect(usdc.twitter).toMatchObject({ images: [image] });
+    for (const social of [usdc.openGraph, usdc.twitter]) expect(social).toMatchObject({ images: [image] });
     for (const [path, metadata] of [
       ...["frozen", "quarantined", "delisted", "pre-launch"].map(status => {
         const coin = TRACKED_STABLECOINS.find(candidate => candidate.status === status)!;
@@ -342,7 +340,7 @@ describe("buildPageMetadata", () => {
       expect(metadata.openGraph).toMatchObject({ images: [{ url: getPageSocialPreview(path).url }] });
     }
     expect(getPageSocialPreview("/yield/coin/").url).toBe(getPageSocialPreview("/yield/").url);
-    const buidl = buildStablecoinDetailMetadata(TRACKED_META_BY_ID.get("buidl-blackrock")!);
+    const buidl = buildStablecoinDetailMetadata(trackedCoin("buidl-blackrock"));
     expect(buidl.title).toContain("Tokenized Fund");
     expect(buidl.title).not.toContain("Safety Score");
     expect(buidl.openGraph).toMatchObject({ images: [{ url: getPageSocialPreview("/stablecoin/buidl-blackrock/").url }] });

@@ -21,6 +21,13 @@ function callBackfillStabilityIndex(context: Omit<BackfillStabilityIndexRouteCon
   return handleBackfillStabilityIndex({ ...context, url });
 }
 
+function rebuildDayRequest(day: number): Request {
+  return makeApiRequest(`/api/backfill-stability-index?startDay=${day}&endDay=${day}`, {
+    method: "POST",
+    adminKey: "secret",
+  });
+}
+
 vi.mock("../../../src/lib/stability-index", () => ({
   computeStabilityIndex: vi.fn(() => ({
     score: 73.2,
@@ -201,7 +208,7 @@ describe("handleBackfillStabilityIndex", () => {
     seedPsiDews(db.sqlite, [{ stablecoin_id: "eurc-circle", snapshot_date: day, band: "ALERT" }]);
     const response = await callBackfillStabilityIndex({
       db, trustedAdmin: true,
-      request: makeApiRequest(`/api/backfill-stability-index?startDay=${day}&endDay=${day}`, { method: "POST", adminKey: "secret" }),
+      request: rebuildDayRequest(day),
     });
     expect(await readJsonResponse(response, 200)).toMatchObject({
       daysBackfilled: 0, unavailableDays: [{ day, reason: "open-depeg-inputs-unavailable", openDepegsWithoutPrice: 1 }],
@@ -237,7 +244,7 @@ describe("handleBackfillStabilityIndex", () => {
           observation: { pegKey: "peggedEUR", usdPerUnit: 1.1, observedAtSec: at - 60, source: "openExchangeRates",
             cadence: "intraday", repricing: { source: "openExchangeRates", preCloseUsdPerUnit: 1.12,
               sessionOpenedAtSec: getReferenceSessionState("fx", at).sessionOpenedAtSec! } } } : null },
-      request: makeApiRequest(`/api/backfill-stability-index?startDay=${day}&endDay=${day}`, { method: "POST", adminKey: "secret" }),
+      request: rebuildDayRequest(day),
     });
     expect(await readJsonResponse(response, 200)).toMatchObject({ daysBackfilled: available ? 1 : 0 });
     const stored = db.sqlite.prepare("SELECT score, input_snapshot FROM stability_index WHERE computed_at = ?").get(day);
@@ -262,7 +269,7 @@ describe("handleBackfillStabilityIndex", () => {
     const db = makeDb({ earliest: day, supplyRows, stabilityRows: [preserved], dewsRows: reason === "dews-archive-unavailable"
       ? [] : [{ stablecoin_id: "usdt-tether", snapshot_date: day, band: "CALM" }] });
     const response = await callBackfillStabilityIndex({
-      db, request: makeApiRequest(`/api/backfill-stability-index?startDay=${day}&endDay=${day}`, { method: "POST", adminKey: "secret" }),
+      db, request: rebuildDayRequest(day),
     });
     expect(await readJsonResponse(response, 200)).toMatchObject({
       daysBackfilled: 0, skippedInsufficientData: 1,
@@ -281,15 +288,6 @@ describe("handleBackfillStabilityIndex", () => {
 
     const res = await callBackfillStabilityIndex({ db: makeDb({
         earliest: start,
-        depegRows: [
-          {
-            stablecoin_id: "usdt-tether",
-            peak_deviation_bps: -120,
-            peg_reference: 1,
-            started_at: start,
-            ended_at: null,
-          },
-        ],
         supplyRows: [
           { stablecoin_id: "usdt-tether", snapshot_date: day0 - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
           { stablecoin_id: "usdt-tether", snapshot_date: day1 - 7 * 86400, circulating_usd: 100_000_000, price: 0.9975 },
@@ -315,15 +313,6 @@ describe("handleBackfillStabilityIndex", () => {
 
     const db = makeDb({
       earliest: targetDay,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: targetDay,
-          ended_at: null,
-        },
-      ],
       supplyRows: [
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.996 },
@@ -336,10 +325,7 @@ describe("handleBackfillStabilityIndex", () => {
       captureState: state,
     });
 
-    const res = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: makeApiRequest(`/api/backfill-stability-index?startDay=${targetDay}&endDay=${targetDay}`, {
-        method: "POST",
-        adminKey: "secret",
-      }) });
+    const res = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: rebuildDayRequest(targetDay) });
 
     expect(res.status).toBe(200);
     expect(state.stabilityRows).toEqual([
@@ -369,23 +355,11 @@ describe("handleBackfillStabilityIndex", () => {
 
     const db = makeDb({
       earliest: targetDay,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: targetDay,
-          ended_at: null,
-        },
-      ],
       stabilityRows: [preservedRow],
       captureState: state,
     });
 
-    const res = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: makeApiRequest(`/api/backfill-stability-index?startDay=${targetDay}&endDay=${targetDay}`, {
-        method: "POST",
-        adminKey: "secret",
-      }) });
+    const res = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: rebuildDayRequest(targetDay) });
 
     expect(res.status).toBe(200);
     expect(state.stabilityRows).toEqual([preservedRow]);
@@ -403,15 +377,6 @@ describe("handleBackfillStabilityIndex", () => {
     const start = nowSec - 86400;
     const db = makeDb({
       earliest: start,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: start,
-          ended_at: null,
-        },
-      ],
     });
 
     // Make only the cron_leases acquire INSERT report no change (lock held).
@@ -447,15 +412,6 @@ describe("handleBackfillStabilityIndex", () => {
     });
     const db = makeDb({
       earliest: start,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: start,
-          ended_at: null,
-        },
-      ],
       supplyRows: [
         { stablecoin_id: "usdt-tether", snapshot_date: start - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
         { stablecoin_id: "usdt-tether", snapshot_date: start, circulating_usd: 100_000_000, price: 0.998 },
@@ -519,15 +475,6 @@ describe("handleBackfillStabilityIndex", () => {
     };
     const db = makeDb({
       earliest: targetDay,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: targetDay,
-          ended_at: null,
-        },
-      ],
       supplyRows: [
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.998 },
@@ -551,10 +498,7 @@ describe("handleBackfillStabilityIndex", () => {
       } as unknown as typeof stmt;
     }) as typeof db.prepare;
 
-    const response = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: makeApiRequest(`/api/backfill-stability-index?startDay=${targetDay}&endDay=${targetDay}`, {
-        method: "POST",
-        adminKey: "secret",
-      }) });
+    const response = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: rebuildDayRequest(targetDay) });
 
     expect(response.status).toBe(409);
     expect(state.stabilityRows).toEqual([expect.objectContaining(originalRow)]);
@@ -571,15 +515,6 @@ describe("handleBackfillStabilityIndex", () => {
     const execCalls: string[] = [];
     const db = makeDb({
       earliest: targetDay,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: targetDay,
-          ended_at: null,
-        },
-      ],
       supplyRows: [
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.998 },
@@ -594,10 +529,7 @@ describe("handleBackfillStabilityIndex", () => {
       return origBatch(statements);
     }) as typeof db.batch;
 
-    await expect(callBackfillStabilityIndex({ db, trustedAdmin: true, request: makeApiRequest(`/api/backfill-stability-index?startDay=${targetDay}&endDay=${targetDay}`, {
-        method: "POST",
-        adminKey: "secret",
-      }) })).rejects.toThrow("scratch fill failed");
+    await expect(callBackfillStabilityIndex({ db, trustedAdmin: true, request: rebuildDayRequest(targetDay) })).rejects.toThrow("scratch fill failed");
 
     expect(execCalls).toEqual(["DROP TABLE IF EXISTS stability_index_rebuild"]);
   });
@@ -608,15 +540,6 @@ describe("handleBackfillStabilityIndex", () => {
     const targetDay = Math.floor((nowSec - 86400) / 86400) * 86400;
     const db = makeDb({
       earliest: targetDay,
-      depegRows: [
-        {
-          stablecoin_id: "usdt-tether",
-          peak_deviation_bps: -120,
-          peg_reference: 1,
-          started_at: targetDay,
-          ended_at: null,
-        },
-      ],
       supplyRows: [
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay - 7 * 86400, circulating_usd: 99_000_000, price: 1 },
         { stablecoin_id: "usdt-tether", snapshot_date: targetDay, circulating_usd: 100_000_000, price: 0.998 },
@@ -641,10 +564,7 @@ describe("handleBackfillStabilityIndex", () => {
       } as unknown as typeof stmt;
     }) as typeof db.prepare;
 
-    const response = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: makeApiRequest(`/api/backfill-stability-index?startDay=${targetDay}&endDay=${targetDay}`, {
-        method: "POST",
-        adminKey: "secret",
-      }) });
+    const response = await callBackfillStabilityIndex({ db, trustedAdmin: true, request: rebuildDayRequest(targetDay) });
 
     expect(response.status).toBe(200);
     expect(warnSpy.mock.calls.flat().join(" ")).toContain("backfill_stability_index_lease_release_failed");
