@@ -82,14 +82,13 @@ export function computeSupplySignal(input: Pick<DEWSInput,
     };
   }
 
-  // An observed zero anchor remains admitted with no contraction stress; an
-  // absent anchor has no delta and contributes neither weight nor calm.
+  // An observed zero anchor remains admitted with no contraction stress, but a
+  // change from $0 has no defined percentage, so its delta is unavailable (null);
+  // an absent anchor has no delta and contributes neither weight nor calm.
   const currentDay = legacySupplyUsd?.day != null ? mcapUsd : circulatingCurrent;
   const currentWeek = legacySupplyUsd?.week != null ? mcapUsd : circulatingCurrent;
-  const delta1d = !prevDayAvailable ? null
-    : circulatingPrevDay > 0 ? (currentDay - circulatingPrevDay) / circulatingPrevDay : 0;
-  const delta7d = !prevWeekAvailable ? null
-    : circulatingPrevWeek > 0 ? (currentWeek - circulatingPrevWeek) / circulatingPrevWeek : 0;
+  const delta1d = prevDayAvailable && circulatingPrevDay > 0 ? (currentDay - circulatingPrevDay) / circulatingPrevDay : null;
+  const delta7d = prevWeekAvailable && circulatingPrevWeek > 0 ? (currentWeek - circulatingPrevWeek) / circulatingPrevWeek : null;
 
   // Only contraction contributes stress
   const norm1d =

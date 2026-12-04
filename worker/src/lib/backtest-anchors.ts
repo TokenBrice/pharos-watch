@@ -40,6 +40,11 @@ export interface BacktestNegativeControl {
  * USDT stress) remain relevant history but cannot score precision/recall
  * without DEWS coverage.
  *
+ * Since DEWS v6.60 a stored row counts only with a recorded generation clock
+ * (`observed_at`, migration 0325) at or before the onset. Rows sealed before
+ * 0325 keep an unknown clock, so these pre-0325 anchors are reported partial or
+ * unavailable rather than scored.
+ *
  * Keep the list small (< 15). Only include events with a clear onset,
  * resolution, and >= 200 bps peak magnitude — noisy micro-depegs belong in
  * the live pipeline, not the backtest fixture.

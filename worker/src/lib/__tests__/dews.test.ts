@@ -123,7 +123,7 @@ describe("computeDEWS", () => {
     expect(result.availableWeight).toBeCloseTo(0.5);
   });
 
-  it("keeps explicit zero prior supply anchors available", () => {
+  it("keeps explicit zero prior supply anchors available without a percentage delta", () => {
     const result = computeDews(
       makeDewsInput({
         circulatingPrevDay: 0,
@@ -135,8 +135,8 @@ describe("computeDEWS", () => {
     expect(result.signals.supply).toMatchObject({
       available: true,
       value: 0,
-      delta1d: 0,
-      delta7d: 0,
+      delta1d: null,
+      delta7d: null,
       componentCoverage: 1,
     });
     expect(result.effectiveWeights.supply).toBeGreaterThan(0);

@@ -211,7 +211,8 @@ async function readDailyStressHistoryIds(
 /**
  * Seal the admitted portion of one daily snapshot to the exact computed identity
  * set. Frozen and quarantined rows remain historical evidence outside this run's
- * ownership boundary.
+ * ownership boundary. `observedAt` is the generation clock written to rows whose
+ * payload this call inserts or materially changes; omitted, it stays unknown (NULL).
  */
 export async function reconcileDailyDewsHistorySnapshot(
   db: D1Database,
@@ -219,6 +220,7 @@ export async function reconcileDailyDewsHistorySnapshot(
   snapshotDate: number,
   signal?: AbortSignal,
   quarantinedStablecoinIds?: ReadonlySet<string>,
+  observedAt: number | null = null,
 ): Promise<{ rewritten: boolean; previousOwnedRowCount: number; sealedRowCount: number }> {
   if (results.length === 0) {
     return { rewritten: false, previousOwnedRowCount: 0, sealedRowCount: 0 };
@@ -257,17 +259,22 @@ export async function reconcileDailyDewsHistorySnapshot(
     result.score,
     result.band,
     buildStressSignalsEnvelope(result),
+    observedAt,
   ]);
-  // A daily row has no advancing run clock. Retained identical rows can stay
-  // untouched when another member joins/leaves the exact admitted identity set.
-  const insertStatements = chunkArray(insertRows, Math.floor(D1_MAX_BOUND_PARAMETERS / 5)).map((rows) =>
+  // Retained identical rows stay untouched (keeping their original clock) when
+  // another member joins/leaves the exact admitted identity set; a material
+  // change carries this generation's clock. A same-second rewrite (the
+  // publication pointer accepts equal `updated_at`) keeps the old clock value, so
+  // the 0325 trigger conservatively resets it to NULL (unknown).
+  const insertStatements = chunkArray(insertRows, Math.floor(D1_MAX_BOUND_PARAMETERS / 6)).map((rows) =>
     db.prepare(
       `/* pharos:dews:stress-history-daily-seal */
        INSERT INTO stress_signal_history
-         (stablecoin_id, snapshot_date, score, band, signals_json)
-       VALUES ${rows.map(() => "(?, ?, ?, ?, ?)").join(", ")}
+         (stablecoin_id, snapshot_date, score, band, signals_json, observed_at)
+       VALUES ${rows.map(() => "(?, ?, ?, ?, ?, ?)").join(", ")}
        ON CONFLICT(stablecoin_id, snapshot_date) DO UPDATE SET
-         score = excluded.score, band = excluded.band, signals_json = excluded.signals_json
+         score = excluded.score, band = excluded.band, signals_json = excluded.signals_json,
+         observed_at = excluded.observed_at
        WHERE stress_signal_history.score IS NOT excluded.score
           OR stress_signal_history.band IS NOT excluded.band
           OR stress_signal_history.signals_json IS NOT excluded.signals_json`,
@@ -591,13 +598,14 @@ export async function persistDewsResults(params: {
     await writeFreshnessSentinel(params.db, "dews", params.nowSec, `dews:${params.nowSec}`, params.signal);
     // History failure is visible to the caller, but cannot undo or invalidate
     // the already accepted current generation, ledger proof or freshness.
-    const todayMidnight = startOfUtcDaySec(new Date());
+    const todayMidnight = startOfUtcDaySec(new Date(params.nowSec * 1000));
     const dailySnapshot = await reconcileDailyDewsHistorySnapshot(
       params.db,
       params.results,
       todayMidnight,
       params.signal,
       quarantinedStablecoinIds,
+      params.nowSec,
     );
     if (dailySnapshot.rewritten) {
       logWorkerEventArgs("lib", "info",

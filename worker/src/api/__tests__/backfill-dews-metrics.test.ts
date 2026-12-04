@@ -54,9 +54,9 @@ type Metrics = {
 };
 
 function seedWindow(sqlite: DatabaseSync, stablecoinId: string, start: number, end: number, alertDay?: number) {
-  const insert = sqlite.prepare("INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json) VALUES (?, ?, ?, ?, '{}')");
+  const insert = sqlite.prepare("INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json, observed_at) VALUES (?, ?, ?, ?, '{}', ?)");
   for (let day = Math.ceil(start / DAY) * DAY; day <= end; day += DAY) {
-    insert.run(stablecoinId, day, day === alertDay ? 67 : 0, day === alertDay ? "WARNING" : "CALM");
+    insert.run(stablecoinId, day, day === alertDay ? 67 : 0, day === alertDay ? "WARNING" : "CALM", day);
   }
 }
 
@@ -112,6 +112,24 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     } finally { sqlite.close(); }
   });
 
+  it("uses recorded generation clocks for cutoff eligibility and lead time, leaving legacy clocks unknown", async () => {
+    const { sqlite, db } = createLatestSchemaSqlite();
+    const anchor = BACKTEST_ANCHORS[0];
+    const alertDay = Math.floor(anchor.onsetAt / DAY) * DAY - 3 * DAY;
+    try {
+      seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, alertDay);
+      sqlite.prepare("UPDATE stress_signal_history SET observed_at = ? WHERE snapshot_date = ?").run(alertDay + 7_200, alertDay);
+      expect((await readMetrics(db)).perAnchor[0]).toMatchObject({ detected: true, leadTimeDays: (anchor.onsetAt - alertDay - 7_200) / DAY });
+      const onsetDay = Math.floor(anchor.onsetAt / DAY) * DAY;
+      sqlite.prepare("UPDATE stress_signal_history SET observed_at = ? WHERE snapshot_date = ?").run(anchor.onsetAt + 1, onsetDay);
+      sqlite.prepare("UPDATE stress_signal_history SET observed_at = NULL WHERE snapshot_date = ?").run(alertDay);
+      expect((await readMetrics(db)).perAnchor[0]).toMatchObject({
+        detected: null, leadTimeDays: null, alertDays: 0,
+        evaluation: { availability: "partial", observedDays: 12, reasons: ["observation-clock-unavailable", "observed-after-cutoff"] },
+      });
+    } finally { sqlite.close(); }
+  });
+
   it("leaves empty history unavailable rather than counting missing anchors as false negatives", async () => {
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
@@ -137,8 +155,8 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     const anchor = BACKTEST_ANCHORS[0];
     try {
       const day = Math.floor(anchor.onsetAt / DAY) * DAY;
-      sqlite.prepare("INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json) VALUES (?, ?, 40, ?, '{}')")
-        .run(anchor.stablecoinId, day, band);
+      sqlite.prepare("INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json, observed_at) VALUES (?, ?, 40, ?, '{}', ?)")
+        .run(anchor.stablecoinId, day, band, day);
       const body = await readMetrics(db);
       expect(body).toMatchObject({ recall: null, evaluableAnchors: 0, partialAnchors: 1, falseNegativeIncidents: 0 });
       expect(body.perAnchor[0]).toMatchObject({
@@ -173,6 +191,8 @@ describe("GET /api/backfill-dews?mode=backtest-metrics", () => {
     controls.push({ stablecoinId: anchor.stablecoinId, windowStart: start, windowEnd: start + 2 * DAY,
       description: "Test-only control", verificationNote: "Synthetic fixture", sourceUrls: [] });
     try {
+      // In-place band edits below stand in for same-clock rewrites; keep their recorded clocks.
+      sqlite.exec("DROP TRIGGER trg_stress_signal_history_observed_at_rollback_guard");
       seedWindow(sqlite, anchor.stablecoinId, anchor.onsetAt - 14 * DAY, anchor.onsetAt, start - 31 * DAY);
       for (const observed of [0, 1, 3]) {
         if (observed === 1) seedWindow(sqlite, anchor.stablecoinId, start, start);
