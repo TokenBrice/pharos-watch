@@ -457,12 +457,12 @@ describe("stablecoins pricing metadata", () => {
     const attempt: PricingAssetAttemptRecord = { assetId: review.stablecoinId, adapter: "coinmarketcap", source: "coinmarketcap", target: "slug:x", state: "attempted", result: "rejected", rejectionClass: "stale", candidateAt: syncStartSec, observedAt: syncStartSec, replaySafe: false };
     const activePriceCoverage = evaluateStablecoinActivePriceCoverage(assets, undefined, { nowSec: syncStartSec });
     expect(activePriceCoverage.missingActiveAssets[0]!.acknowledgedGap).toBeTruthy();
-    const input = pathInput(assets, { syncStartSec, activePriceCoverage,
-      providerDiagnostics: [{ source: "coinmarketcap" as const, stage: "fallback" as const, endpoint: "cmc", status: 200, ok: true, success: false, assetAttempts: [attempt] }],
-      authoritativeOverrideStats: { assetAttempts: [attempt] } as never });
-    const metadata = JSON.parse(buildPath(path, input).metadata!);
-    expect(metadata.providerDiagnostics[0]).not.toHaveProperty("assetAttempts");
-    expect(metadata.authoritativeOverrideStats).not.toHaveProperty("assetAttempts");
+    const providerDiagnostics = [{ source: "coinmarketcap" as const, stage: "fallback" as const, endpoint: "cmc", status: 200, ok: true, success: false, assetAttempts: [attempt] }];
+    const input = pathInput(assets, { syncStartSec, activePriceCoverage, providerDiagnostics,
+      enrichStats: { providerDiagnostics }, authoritativeOverrideStats: { assetAttempts: [attempt] } as never });
+    const serialized = buildPath(path, input).metadata!, metadata = JSON.parse(serialized);
+    expect(serialized).not.toContain("assetAttempts");
+    expect(metadata.providerDiagnostics[0]).toHaveProperty("endpoint", "cmc");
     expect(metadata.priceSourceAttemptLedger.records).toHaveLength(2);
     expect(metadata.activePriceCoverage.pricedActiveIds).toHaveLength(ACTIVE_IDS.size - 1);
     expect(metadata.activePriceCoverage.missingActiveAssets[0]).not.toHaveProperty("acknowledgedGap");

@@ -452,11 +452,13 @@ export async function refreshD1TableGrowthSnapshot(
     version: D1_TABLE_GROWTH_SNAPSHOT_VERSION,
     snapshot,
   };
+  // A zero-length idle skips the pacing check, so a cancelled final read must not publish the day.
   await setCacheIfNewer(
     db,
     D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY,
     JSON.stringify(envelope),
     observedAt,
+    signal,
   );
   return snapshot;
 }

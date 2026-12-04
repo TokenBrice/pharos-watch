@@ -70,7 +70,7 @@ describe("reportCacheRowSize", () => {
 
   it("bounds key prefixes as half-open ranges", () => {
     expect(keyPrefixRange("detail:")).toEqual(["detail:", "detail;"]);
-    expect(() => keyPrefixRange("")).toThrow(RangeError);
+    for (const prefix of ["", "a\uffff"]) expect(() => keyPrefixRange(prefix)).toThrow(RangeError);
   });
 });
 

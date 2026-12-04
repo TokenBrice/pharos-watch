@@ -20,7 +20,7 @@ import { executeAtomicBatch } from "../../lib/db";
 import { getLatestSuccessfulReserveSnapshotMetadata } from "../../lib/live-reserves/store";
 import { recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
 import { getFxReferenceTypeFromState, hasVerifiedLegacyRate } from "../../lib/fx-rate-state";
-import { prepareStablecoinsGenerationCompanion, STABLECOINS_GENERATION_CACHE_KEY } from "../../lib/stablecoins-cache";
+import { prepareStablecoinsGenerationCompanion } from "../../lib/stablecoins-cache";
 import { savePriceCache, type PriceCacheWriteEntry } from "../../lib/price-cache";
 import type { PeggedAsset } from "./enrich-prices";
 import { returnIfAborted } from "./runtime";
@@ -285,6 +285,7 @@ export async function validateAndWriteStablecoinsCache(
     admission.payload.selectedPegReferences = selectedPegReferences(pegRates, generation, legacyFxPegSet);
   }
   const coverageGeneration = crypto.randomUUID();
+  // Assigned last, so the body ends with it: the generation fence's parse-free suffix match.
   admission.payload.fxAdmissionCoverageGeneration = coverageGeneration;
   const dexRows = await runWithOverloadRetry(() => db.prepare(
     "SELECT stablecoin_id, dex_price_usd, deviation_from_primary_bps, source_pool_count, source_total_tvl, updated_at, price_sources_json FROM dex_prices",
@@ -335,11 +336,6 @@ export async function validateAndWriteStablecoinsCache(
   const [prior, committed] = await executeAtomicBatch(db, [
     db.prepare(`SELECT updated_at, CASE WHEN json_valid(value) THEN json_extract(value, '$.fxAdmissionCoverageGeneration') END AS generation
                 FROM cache WHERE key = 'stablecoins'`), write,
-    // Name the accepted cohort beside the body only when the write landed. Placed before the
-    // DELETE, its own changes() equals the write's, so the DELETE's fence stays intact.
-    db.prepare(`INSERT INTO cache (key, value, updated_at) SELECT ?, ?, ? WHERE changes() = 1
-                ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`)
-      .bind(STABLECOINS_GENERATION_CACHE_KEY, coverageGeneration, syncStartSec),
     // The fast reader uses the source clock. Invalidate a replaced equal-clock body in the same transaction.
     db.prepare("DELETE FROM cache WHERE key = ? AND updated_at = ? AND changes() = 1").bind(responseReadyKey, syncStartSec),
   ], { returnResults: true, signal });

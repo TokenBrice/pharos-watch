@@ -8,19 +8,17 @@ const StablecoinsReferenceEnvelopeSchema = StablecoinListResponseSchema.pick({
   fxReferenceObservations: true, selectedPegReferences: true, fxAdmissionCoverageGeneration: true,
 });
 
-/** Raw `fxAdmissionCoverageGeneration` of the `stablecoins` row it shares a clock with. */
-export const STABLECOINS_GENERATION_CACHE_KEY = "stablecoins:generation:v1";
-
 /**
- * Whether the `stablecoins` row `alias` carries `generationSql` (evaluated twice).
- * The sibling key avoids parsing the multi-MB body but is trusted only at the
- * row's exact clock; a missing or differently clocked sibling (pre-sibling or
- * rollback writer) falls back to the body.
+ * Whether the `stablecoins` row `alias` carries `generationSql` (evaluated three times).
+ * Only the canonical body is authoritative: no sibling row can see a rollback
+ * writer's equal-clock replacement. Publication serializes the generation as the
+ * body's last key, so a byte-suffix match proves it without parsing the multi-MB
+ * JSON; any other layout falls back to `json_extract`.
  */
 export function stablecoinsGenerationMatchesSql(alias: string, generationSql: string): string {
-  return `COALESCE((SELECT sibling.value = ${generationSql} FROM cache AS sibling
-      WHERE sibling.key = '${STABLECOINS_GENERATION_CACHE_KEY}' AND sibling.updated_at = ${alias}.updated_at),
-    json_extract(${alias}.value, '$.fxAdmissionCoverageGeneration') = ${generationSql})`;
+  const suffix = `(',"fxAdmissionCoverageGeneration":"' || ${generationSql} || '"}')`;
+  return `(substr(${alias}.value, -length(${suffix})) = ${suffix}
+    OR json_extract(${alias}.value, '$.fxAdmissionCoverageGeneration') = ${generationSql})`;
 }
 
 /** A delayed publisher cannot install a companion for a superseded equal-clock cohort. */
@@ -33,7 +31,7 @@ export function prepareStablecoinsGenerationCompanion(
     WHERE EXISTS (SELECT 1 FROM cache AS base WHERE base.key = 'stablecoins' AND base.updated_at = ?
       AND ${stablecoinsGenerationMatchesSql("base", "?")})
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).bind(key, value, updatedAt, updatedAt, generation, generation);
+  `).bind(key, value, updatedAt, updatedAt, generation, generation, generation);
 }
 
 // Validate critical fields only -- passthrough preserves all upstream data

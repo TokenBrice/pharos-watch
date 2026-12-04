@@ -7,6 +7,7 @@ import type {
 } from "../depeg-detection/types";
 import { HiveMarketDiagnosticSchema } from "@shared/types/hive-market-price";
 import { ACTIVE_IDS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { readRecord } from "@shared/lib/type-guards";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { getOnchainSupplyHoldReason, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
 import { hasMissingPrice, type PeggedAsset } from "./enrich-prices";
@@ -122,6 +123,16 @@ function compactPriceSourceAttemptLedger(ledger: PriceSourceAttemptLedger): Omit
 function withoutAssetAttempts<T extends { assetAttempts?: unknown }>(value: T): Omit<T, "assetAttempts"> {
   const { assetAttempts: _assetAttempts, ...rest } = value;
   return rest;
+}
+
+/** Enrichment stats embed the same provider diagnostics; strip that copy as well. */
+function enrichmentWithoutAssetAttempts(value: unknown): unknown {
+  const record = readRecord(value);
+  if (!record || !Array.isArray(record.providerDiagnostics)) return value;
+  return { ...record, providerDiagnostics: record.providerDiagnostics.map((diagnostic: unknown) => {
+    const row = readRecord(diagnostic);
+    return row ? withoutAssetAttempts(row) : diagnostic;
+  }) };
 }
 
 // Readers re-hydrate acknowledgedGap from registry review truth
@@ -659,7 +670,7 @@ export function buildStablecoinsSyncResult(input: {
       ),
     },
     assetCount: input.assets.length,
-    enrichment: compactDiagnosticValue(input.enrichStats),
+    enrichment: compactDiagnosticValue(enrichmentWithoutAssetAttempts(input.enrichStats)),
     enrichmentDisabled: input.enrichStats == null,
     authoritativeOverrides: input.authoritativeOverrideCount ?? 0,
     authoritativeOverrideStats: compactDiagnosticValue(
@@ -868,7 +879,7 @@ export function buildFallbackStablecoinsSyncResult(input: {
       ...(trackedCoverage ? { trackedCoverage } : {}),
       fallbackMode: "coingecko-supply-fallback",
       validationFailures: 0,
-      enrichment: input.enrichStats,
+      enrichment: enrichmentWithoutAssetAttempts(input.enrichStats),
       providerDiagnostics: input.providerDiagnostics.map(withoutAssetAttempts),
       nativeMarket: input.providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
       rejectedPrices: input.rejectedCount,

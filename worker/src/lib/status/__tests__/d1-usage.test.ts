@@ -610,15 +610,16 @@ describe("refreshD1TableGrowthSnapshot census resilience", () => {
   }
 
 
-  it("stops between table reads once the run is cancelled, publishing nothing", async () => {
+  it.each([false, true])("stops once the run is cancelled, publishing nothing (final table %s)", async (final) => {
     const { db, sqlite } = fixtures.open();
     const controller = new AbortController();
     const reads: string[] = [];
+    vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     const cancelling = new Proxy(db, { get: (target, property, receiver) => property !== "prepare"
       ? Reflect.get(target, property, receiver)
       : (sql: string) => {
         if (sql.startsWith("SELECT COUNT(*)")) { reads.push(sql); controller.abort(); }
-        return target.prepare(sql);
+        return target.prepare(final && sql.includes("FROM sqlite_master") ? `${sql} LIMIT 1` : sql);
       } }) as D1Database;
     await expect(refreshD1TableGrowthSnapshot(cancelling, 1_800_000_000, { signal: controller.signal }))
       .rejects.toMatchObject({ name: "AbortError" });

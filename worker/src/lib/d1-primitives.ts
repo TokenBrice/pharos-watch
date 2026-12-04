@@ -46,6 +46,9 @@ export function buildInClause(values: readonly unknown[]): { sql: string; binds:
  * `key >= ? AND key < ?` primary-key range seek; a bound LIKE/GLOB pattern scans
  * the whole table instead. Bumping the last code unit preserves SQLite BINARY
  * (UTF-8 byte) order for any prefix ending below the surrogate range.
+ * Throws `RangeError` for an empty prefix (it would match every key) and for a
+ * last code unit at or above U+D7FF (including a trailing `\uffff`), whose bump
+ * would not be a valid upper bound.
  */
 export function keyPrefixRange(prefix: string): [low: string, high: string] {
   const last = prefix.charCodeAt(prefix.length - 1);
