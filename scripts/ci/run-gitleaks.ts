@@ -731,7 +731,11 @@ export function runGitleaksConfigSelfTest(
       `bridge-meta:eurot-token-teknoloji:${["c4d94e69af", "7b57c052ce"].join("")}`,
       `bridge-meta:tgbp-tokenised:${["8564a2ec79", "9484aab123"].join("")}`,
     ];
-    const ledgerPath = ".github/artifacts/safety-score-missing-data-reviewed-ledger.json";
+    // The legacy single-file ledger and one immutable append segment share every ledger allowlist.
+    const ledgerPaths = [
+      ".github/artifacts/safety-score-missing-data-reviewed-ledger.json",
+      ".github/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
+    ];
     const publicControls = [
       // Keep unrelated credentials detectable in every scheduleKey owner.
       ...[
@@ -791,16 +795,16 @@ export function runGitleaksConfigSelfTest(
         "shared/data/stablecoins/coins/mhyper-midas.json",
         "shared/data/stablecoins/domains/compliance/mtbill-midas.json",
         evidenceGapPath,
-        ledgerPath,
+        ...ledgerPaths,
       ].map((path) => ({
         path,
         value: { url: `https://3475141875-files.gitbook.io/a.pdf?alt=media&token=${midasProspectusUuid}` },
       })),
-      ...[evidenceGapPath, ledgerPath].map((path) => ({
+      ...[evidenceGapPath, ...ledgerPaths].map((path) => ({
         path,
         value: { url: `https://3475141875-files.gitbook.io/a.pdf?alt=media&token=${midasMtbillFinalTermsUuid}` },
       })),
-      ...["shared/data/safety-score-v9/reserve-bound-facts-v1.json", ledgerPath].map((path) => ({
+      ...["shared/data/safety-score-v9/reserve-bound-facts-v1.json", ...ledgerPaths].map((path) => ({
         path,
         value: { url: `https://www.dropbox.com/scl/fo/a/b?rlkey=${ondoUsdyDailyArchiveRlkey}` },
       })),
@@ -824,10 +828,10 @@ export function runGitleaksConfigSelfTest(
         path: "shared/lib/redemption-backstop-configs/offchain-issuer/commodity.ts",
         value: { leg: gldtLeg },
       },
-      {
-        path: ledgerPath,
+      ...ledgerPaths.map((path) => ({
+        path,
         value: { evidence: `token0/token1 -> ${uniXautPair}; getReserves0x0902f1ac` },
-      },
+      })),
       ...researchUuids.map((uuid) => ({
         path: evidenceGapPath,
         value: { url: `https://files.gitbook.com/a.pdf?alt=media&token=${uuid}` },
@@ -873,18 +877,14 @@ export function runGitleaksConfigSelfTest(
         ["Official guide names exact EURC.e tok", "en, StargateOFT7753 and TokenMessaging19ff."],
         ["systemf1 calls transfer on linked FEUSD tok", "en, releasing154.05452047 feUSD to recipient."],
       ].map((parts) => ({ path: incidentPaths[0], value: { finding: parts.join("") } })),
-      {
-        path: ledgerPath,
-        value: { rationale: `Residual keys: bridge-meta:idrt-rupiah-token:${["f8213d7cc2", "61751b055f"].join("")}. Proposed fragment only.` },
-      },
-      {
-        path: ledgerPath,
-        value: { rationale: `Residual U keys: ${["1ef645130f", "da84cf9841"].join("")}; no confirmed incident.` },
-      },
-      ...["senpyusdprimev2-sentora", "senrlusdv2-sentora"].map((id) => ({
-        path: ledgerPath,
-        value: { claimGroupId: `ACCESS_REVIEW:${id}` },
-      })),
+      ...ledgerPaths.flatMap((path) => [
+        { path, value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${gitbookUuid}` } },
+        { path, value: { url: `https://3131394583-files.gitbook.io/a.pdf?alt=media&token=${researchUuids[1]}` } },
+        { path, value: { rationale: ["Token ", "Terms: funding/basis/leverage"].join("") } },
+        { path, value: { rationale: `Residual keys: bridge-meta:idrt-rupiah-token:${["f8213d7cc2", "61751b055f"].join("")}. Proposed fragment only.` } },
+        { path, value: { rationale: `Residual U keys: ${["1ef645130f", "da84cf9841"].join("")}; no confirmed incident.` } },
+        ...["senpyusdprimev2-sentora", "senrlusdv2-sentora"].map((id) => ({ path, value: { claimGroupId: `ACCESS_REVIEW:${id}` } })),
+      ]),
       {
         path: "worker/src/cron/dex-discovery/__tests__/crawl-soroban-pools.test.ts",
         value: { CHFSAFO_TOKEN: chfsafoContract },

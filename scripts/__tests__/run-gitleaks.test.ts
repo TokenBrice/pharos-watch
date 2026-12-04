@@ -433,6 +433,7 @@ describe("run-gitleaks", () => {
       expect(reports[2]).toContainEqual({ File: path, StartLine: 1, RuleID: "generic-api-key" });
     }
     expect(reports.flat().some((finding) => finding.File.endsWith("meteora-dlmm-pinned.json"))).toBe(false);
+    expect(fixtures[0].some(({ File }) => File.endsWith("reviewed-ledger/0001.json"))).toBe(true);
     for (const fixture of ["raydium-wave4-simulation", "solana-clmm-wave4-pinned"]) {
       const File = `worker/src/cron/dex-liquidity/__tests__/fixtures/${fixture}.json`;
       expect(reports[1]).toContainEqual({ File, StartLine: 1, RuleID: "aws-access-token" });

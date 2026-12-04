@@ -336,6 +336,8 @@ describe("script entrypoint validation", () => {
   it("checks unreferenced .mts scripts and command targets inside .mts consumers", () => {
     const root = fixtureRoot();
     writeFileSync(join(root, "scripts/maintenance/orphan.mts"), "export {};");
+    mkdirSync(join(root, ".github/artifacts"));
+    writeFileSync(join(root, ".github/artifacts/l.json"), '"scripts/maintenance/orphan.mts"');
     writeFileSync(join(root, "scripts/ci/runner.mts"), 'const command = "node ' + 'scripts/maintenance/missing.mts";');
     writeFileSync(join(root, "package.json"), JSON.stringify({ scripts: { run: "node " + "scripts/ci/runner.mts" } }));
     expect(collectScriptEntrypointErrors({ root }).errors).toEqual([
