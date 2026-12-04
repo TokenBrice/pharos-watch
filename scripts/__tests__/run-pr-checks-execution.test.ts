@@ -117,8 +117,14 @@ describe("isolated V9 resource execution", () => {
       "hard-cap": { status: 0, signal: null, reasons: [], correctness: { publicationBytes } } }],
   });
 
-  const resourceChild = (directory: string, cycles: number, commands: string[][] = []) => async (command: { args: readonly string[] }) => {
+  const resourceChild = (
+    directory: string,
+    cycles: number,
+    commands: string[][] = [],
+    envs: Array<Record<string, string> | undefined> = [],
+  ) => async (command: { args: readonly string[] }, extraEnv?: Record<string, string>) => {
     commands.push([...command.args]);
+    envs.push(extraEnv);
     if (command.args.includes("worker/scripts/measure-v9-resource.ts")) {
       const id = command.args.find((arg) => arg.startsWith("--invocation-id="))!.split("=")[1];
       writeFileSync(resolve(directory, "report.json"), JSON.stringify(guardReport(id, cycles)));
@@ -142,6 +148,8 @@ describe("isolated V9 resource execution", () => {
     expect(() => assertRequiredResourceCases(report(prPassed), true, false)).not.toThrow();
     expect(() => assertRequiredResourceCases(report(prPassed))).toThrow(QUEUE_CASES.at(-1));
     expect(() => assertRequiredResourceCases(report([...passed, passed[0]]))).toThrow(contagion);
+    expect(() => assertRequiredResourceCases(report([{ title: contagion, status: "passed" }]), true, false, false)).not.toThrow();
+    expect(() => assertRequiredResourceCases(report(passed), false, false, false)).toThrow("No required V9 resource cases selected");
   });
 
   it("removes stale evidence and fails closed when a launch produces no JSON", async () => {
@@ -198,8 +206,12 @@ describe("isolated V9 resource execution", () => {
   });
 
   it("runs contagion only for a PR diff that reaches a contagion input and fails closed otherwise", () => {
-    expect(decideV9Contagion(undefined, () => { throw new Error("must not read"); }))
-      .toEqual({ required: true, reason: "no-pr-base", changedFiles: [] });
+    const noDiff = () => { throw new Error("must not read"); };
+    expect(decideV9Contagion(undefined, noDiff)).toEqual({ required: true, reason: "no-pr-base", changedFiles: [] });
+    expect(decideV9Contagion(undefined, noDiff, "false")).toEqual({ required: true, reason: "no-pr-base", changedFiles: [] });
+    expect(decideV9Contagion(baseSha, noDiff, "false")).toEqual({ required: false, reason: "no-contagion-inputs", changedFiles: [] });
+    expect(decideV9Contagion(baseSha, noDiff, "true")).toEqual({ required: true, reason: "contagion-inputs", changedFiles: [] });
+    expect(decideV9Contagion(baseSha, () => ["README.md"], "invalid")).toEqual({ required: false, reason: "no-contagion-inputs", changedFiles: ["README.md"] });
     expect(decideV9Contagion(baseSha, () => { throw new Error("git failed"); }))
       .toMatchObject({ required: true, reason: "diff-unavailable" });
     expect(decideV9Contagion(baseSha, () => [])).toMatchObject({ required: true, reason: "diff-unavailable" });
@@ -269,6 +281,96 @@ describe("isolated V9 resource execution", () => {
     const summary = readText(directory, "summary.md");
     expect(summary).toContain(`Contagion: **passed** (nine-scenario matrix; ${label}).`);
     expect(summary).not.toContain("non-PR context");
+  });
+
+  it.each([
+    { flag: "true", env: { PHAROS_V9_QUEUE_CONCURRENCY: "3" }, fail: false, pruned: true },
+    { flag: "false", env: {}, fail: false, pruned: true },
+    { flag: "true", env: { PHAROS_V9_RESOURCE_KEEP_BLOBS: "1" }, fail: false, pruned: false },
+    { flag: "true", env: {}, fail: true, pruned: false },
+  ] as const)("--part=guard flag=$flag fail=$fail pruned=$pruned", async ({ flag, env, fail, pruned }) => {
+    const dir = tempDirectory();
+    const cmds: string[][] = [];
+    const envs: Array<Record<string, string> | undefined> = [];
+    const listChangedFiles = vi.fn(() => { throw new Error("no git"); });
+    const req = flag === "true";
+    const baseRun = resourceChild(dir, 1, cmds, envs);
+    const p = runResource(dir, {
+      argv: ["--part=guard"], listChangedFiles,
+      env: { PR_BASE_SHA: baseSha, V9_CONTAGION_REQUIRED: flag, ...env },
+      runCommand: async (c, e) => {
+        if (c.args.includes("worker/scripts/measure-v9-resource.ts")) {
+          const r = await baseRun(c, e);
+          for (const f of ["live-1.sqlite", "live.mjs", "live-1.ndjson"]) writeFileSync(resolve(dir, f), "x");
+          return r;
+        }
+        cmds.push([...c.args]); envs.push(e);
+        if (fail) throw new Error("vitest crash");
+        writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report([{ title: contagion, status: "passed" }])));
+        return 0;
+      },
+    });
+    if (fail) await expect(p).rejects.toThrow("vitest crash");
+    else expect(await p).toBe(0);
+    expect(listChangedFiles).not.toHaveBeenCalled();
+    expect(cmds).toHaveLength(req ? 2 : 1);
+    expect(cmds[0]).toContain("--deadline-seconds=240");
+    if (req && !fail && "PHAROS_V9_QUEUE_CONCURRENCY" in env) {
+      expect(envs[1]).toMatchObject({ PHAROS_V9_RESOURCE_PART: "guard", PHAROS_V9_RESOURCE_FAILURE_DIR: dir, PHAROS_V9_RESOURCE_SKIP_CONTAGION: "0", PHAROS_V9_QUEUE_CONCURRENCY: "3" });
+    }
+    expect(readJson(dir, "report.json").lane).toMatchObject({ part: "guard", vitestDurationMs: req ? expect.any(Number) : null });
+    expect(readJson(dir, "contagion.json")).toMatchObject({ part: "guard", required: req, status: fail ? "failed" : req ? "passed" : "skipped" });
+    const summary = readText(dir, "summary.md");
+    expect(summary).not.toContain("Queue probes");
+    expect(summary).toContain(req ? "nine-scenario contagion matrix" : "skipped (no contagion input changed)");
+    if (req && !fail) expect(summary).toContain("nine-scenario matrix; preclassified by prepare");
+    for (const f of ["live-1.sqlite", "live.mjs"]) expect(existsSync(resolve(dir, f)), f).toBe(!pruned);
+    for (const f of ["report.json", "summary.md", "live-1.ndjson", "contagion.json"]) expect(existsSync(resolve(dir, f)), f).toBe(true);
+  });
+
+  it.each([false, true])("--part=queue throwRun=%s preserves guard files and writes queue evidence", async (throwRun) => {
+    const dir = tempDirectory();
+    for (const [f, v] of [["report.json", '{"guard":1}'], ["live-1.sqlite", "db"], ["live.mjs", "m"]] as const) writeFileSync(resolve(dir, f), v);
+    const cmds: string[][] = [];
+    const envs: Array<Record<string, string> | undefined> = [];
+    const p = runResource(dir, {
+      argv: ["--part=queue"], env: { PR_BASE_SHA: baseSha, PHAROS_V9_QUEUE_CONCURRENCY: "4" },
+      runCommand: async (c, e) => {
+        cmds.push([...c.args]); envs.push(e);
+        if (throwRun) throw new Error("queue crash");
+        writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report(PR_QUEUE_CASES.map((title) => ({ title, status: "passed" })))));
+        writeFileSync(resolve(dir, "queue-telemetry.jsonl"), `${JSON.stringify({ cohort: "343-none-default", queueMs: 1200, parityMs: 600, shaMatch: true, peaks: { seed: { combined: 100 * 1048576, sampleCount: 12 } } })}\n{bad`);
+        return 0;
+      },
+    });
+    if (throwRun) await expect(p).rejects.toThrow("queue crash");
+    else expect(await p).toBe(0);
+    expect(cmds).toHaveLength(1);
+    expect(cmds[0]).toContain("-t");
+    expect(cmds[0].join(" ")).not.toContain("measure-v9-resource.ts");
+    expect(envs[0]).toMatchObject({ PHAROS_V9_RESOURCE_PART: "queue", PHAROS_V9_RESOURCE_EXTENDED: "0", PHAROS_V9_RESOURCE_SKIP_CONTAGION: "1", PHAROS_V9_RESOURCE_FAILURE_DIR: dir, PHAROS_V9_QUEUE_CONCURRENCY: "4" });
+    expect(existsSync(resolve(dir, "contagion.json"))).toBe(false);
+    expect(readText(dir, "report.json")).toBe('{"guard":1}');
+    for (const f of ["live-1.sqlite", "live.mjs"]) expect(existsSync(resolve(dir, f))).toBe(true);
+    const ql = readJson(dir, "queue-lane.json");
+    expect(ql).toMatchObject({ part: "queue", prContext: true, status: throwRun ? 1 : 0, observedCohorts: throwRun ? [] : ["343-none-default"], failure: throwRun ? "Error: queue crash" : null });
+    expect(ql.missingCohorts).toContain("missing-telemetry:560-none-default");
+    const summary = readText(dir, "summary.md");
+    expect(summary).toContain("missing-telemetry:560-none-default");
+    if (!throwRun) expect(summary).toContain("100.0 MiB");
+  });
+
+  it("scopes V9_CONTAGION_REQUIRED and rejects invalid --part", async () => {
+    for (const [argv, env, cycles, req] of [
+      [["--part=guard"], { V9_CONTAGION_REQUIRED: "false" }, 2, true],
+      [[], { PR_BASE_SHA: baseSha, V9_CONTAGION_REQUIRED: "false" }, 1, true],
+      [[], { PR_BASE_SHA: baseSha, V9_CONTAGION_REQUIRED: "false", GITHUB_ACTIONS: "true" }, 1, false],
+    ] as const) {
+      const dir = tempDirectory();
+      expect(await runResource(dir, { argv, env, listChangedFiles: () => ["shared/lib/safety-score-v9/contagion.ts"], runCommand: resourceChild(dir, cycles) })).toBe(0);
+      expect(readJson(dir, "contagion.json").required).toBe(req);
+    }
+    await expect(runResource(tempDirectory(), { argv: ["--part=bogus"], env: {} })).rejects.toThrow("--part must be one of");
   });
 
   it("keeps admission covered without probes under npm test despite ambient opt-in", () => {
