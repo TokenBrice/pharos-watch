@@ -886,6 +886,9 @@ describe("authenticated CCIP pending quantities", () => {
     const deployments = [{ chainId: "ethereum", deploymentKey: `ethereum:${addr(10)}` }, { chainId: "base", deploymentKey: `base:${addr(20)}` }];
     const holdings = deployments.map(row => ({ ...observation, id: row.deploymentKey, deploymentKey: row.deploymentKey }));
     expect(authenticateCcipPendingObservation(read, observation, holdings, deployments)).toBe(true);
+    const strayLockBoxes = { ...observation, ccipPendingProof: { ...observation.ccipPendingProof!, lockBoxes: [] } };
+    strayLockBoxes.responseSha256 = sha256Hex(stableJsonStringifyV1({ proof: strayLockBoxes.ccipPendingProof, amount: observation.amount }));
+    expect(authenticateCcipPendingObservation(read, strayLockBoxes, holdings, deployments)).toBe(false);
     holdings[1]!.anchorHash = word(106);
     expect(authenticateCcipPendingObservation(read, observation, holdings, deployments)).toBe(false);
     observation.amount = "20";

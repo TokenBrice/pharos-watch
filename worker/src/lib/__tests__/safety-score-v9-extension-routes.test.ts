@@ -827,6 +827,11 @@ describe("buildSafetyScoreV9RetainedRoutes composed DEX exits", () => {
         physicalResourceKeys: ["pool:ethereum:0x970a7749ecaa4394c8b2bf5f2471f41fd6b79288", "wrapper:ethereum:0x437cc33344a0b27a429f795ff6b469c72698b291"],
         failureDomains: [{ kind: "redemption-rail", key: "wrapper:ethereum:0x437cc33344a0b27a429f795ff6b469c72698b291" }],
       })]);
+      const protocolScoped: RouteObs = { ...src, routeId: "dex:wm-m0:curve:wm-usdc", scope: { kind: "protocol", protocol: "curve", chain: "ethereum" } };
+      setDex(f, { "wm-m0": { exitRouteObservations: [src, protocolScoped] } });
+      const ids = [protocolScoped, src].map((obs) => `composed:m-m0:${obs.routeId}`);
+      expect(retRoutes(f, "m-m0").map((route) => route.observation.routeId)).toEqual(ids);
+      expect(routeRevs(f, "m-m0").find((review) => review.routeId === ids[0])?.physicalResourceKeys).toContain("protocol:curve:ethereum");
     });
   });
 });

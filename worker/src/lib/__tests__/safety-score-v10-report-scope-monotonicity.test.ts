@@ -298,5 +298,9 @@ describe("diagnostic report scope monotonicity", () => {
     expect(() => buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: 1790972280,
       liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservation: conflicting } } }))
       .toThrow("overlapping-reserve-scope-identities");
+    const reserveObservationFailure = { code: "producer-failed", reason: "malformed-reserve-observation", sourceSha256: "a".repeat(64) } as const;
+    expect(() => buildSafetyScoreV10ScopedReserveAdmissions(parsed, { ...input(), clockSec: 1790972280,
+      liveReserveProvenanceMap: { [parsed.id]: { source: "xdai-bridge", fetchedAt: 1790972022, reserveObservationFailure } } }))
+      .toThrow("malformed-reserve-observation (producer-failed)");
   });
 });

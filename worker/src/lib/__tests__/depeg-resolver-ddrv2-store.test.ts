@@ -251,6 +251,10 @@ describe("DDRv2 storage contract cases", () => {
     const incident = await ensureIncident(db, 1, 100500);
     if (caseName === "exact-key collision") insertLiveEvent(db, { eventId: 2, startedAt: 100000, peakDeviationBps: -300 });
     await expect(ensureCanonicalIncidents(db, [eventInput(2, caseName === "exact-key collision" ? 100000 : 100900, caseName === "exact-key collision" ? -300 : -350)], incidentClock(101000))).rejects.toThrow(caseName === "exact-key collision" ? `Unlinked depeg event 2 maps to existing incident ${incident.incidentKey}` : "lacks matching canonical live provenance");
+    if (caseName !== "exact-key collision") return;
+    const quarantined: number[] = [];
+    await expect(ensureCanonicalIncidents(db, [eventInput(2, 100000, -300)], { ...incidentClock(101000), onRepairRequired: (eventId) => quarantined.push(eventId) })).resolves.toEqual([]);
+    expect(quarantined).toEqual([2]);
   }));
 
   it.each(["pre-lock", "recovered"] as const)("adopts a nearby %s live event only with ordered provenance", async (kind) => withSqliteD1(async (db) => {

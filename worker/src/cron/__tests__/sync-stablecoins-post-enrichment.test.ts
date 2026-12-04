@@ -104,17 +104,20 @@ describe("runDepegPipeline capacity holds", () => {
     }
   });
 
-  it("keeps a late detector hold's completed census and names detector errors", async () => {
+  it("keeps a late detector hold's completed census and names detector and confirmation errors", async () => {
     const detect = vi.spyOn(detection, "detectDepegEvents")
       .mockResolvedValueOnce({ status: "held", reason: "depeg-open-event-limit-reached", census: depegCensus })
       .mockRejectedValueOnce(new Error("boom"));
-    const confirm = vi.spyOn(confirmation, "confirmPendingDepegs").mockResolvedValue({ status: "completed", providerDiagnostics: [] });
+    const confirm = vi.spyOn(confirmation, "confirmPendingDepegs")
+      .mockResolvedValueOnce({ status: "completed", providerDiagnostics: [] })
+      .mockRejectedValueOnce(new Error("confirm boom"));
     try {
       const late = await runDepegPipeline(mockD1(), [], undefined, undefined, undefined, "", "");
       expect(late).toMatchObject({ depegHeldReason: "depeg-open-event-limit-reached", depegObservation: depegCensus });
       expect(late).not.toHaveProperty("depegObservationUnavailableReason");
       await expect(runDepegPipeline(mockD1(), [], undefined, undefined, undefined, "", "")).resolves.toMatchObject({
-        depegErrorCount: 1, depegObservation: null, depegObservationUnavailableReason: "depeg-detection-error",
+        depegErrorCount: 2, depegErrors: ["detection: Error: boom", "confirmation: Error: confirm boom"],
+        depegObservation: null, depegObservationUnavailableReason: "depeg-detection-error",
       });
     } finally {
       detect.mockRestore();

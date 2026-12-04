@@ -213,6 +213,9 @@ describe("reviewed deployment supply attribution contract", () => {
       code: "future-clock",
       failedRouteId: "base:0x437cc33344a0b27a429f795ff6b469c72698b291",
     });
+    expect(reviewedDeploymentObservationTimingIssue({
+      clockSec: CLOCK_SEC, captureStartedAtSec: CLOCK_SEC, captureEndedAtSec: CLOCK_SEC, observedAtSec: CLOCK_SEC, deployments: [],
+    })).toEqual({ code: "invalid-envelope", failedRouteId: null });
 
     const allFuture = observations().map((row, index) => ({
       ...row,
