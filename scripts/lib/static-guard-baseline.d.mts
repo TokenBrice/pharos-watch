@@ -1,13 +1,20 @@
 export type StaticGuardId =
   | "g1-fail-open-reads"
   | "g2-freshness-clock-hygiene"
-  | "g3-sql-d1-safety";
+  | "g3-sql-d1-safety"
+  | "g4-unvalidated-json-generics";
 
 export type GuardBaselineMap = Record<string, Record<string, number>>;
 
 export interface StaticGuardBaselineDocument {
   schemaVersion: 1;
   guards: Record<StaticGuardId, GuardBaselineMap>;
+}
+
+/** A base revision may predate a guard; the ratchet skips sections it lacks. */
+export interface RatchetBaselineDocument {
+  schemaVersion: 1;
+  guards: Partial<Record<StaticGuardId, GuardBaselineMap>>;
 }
 
 export interface StaleBaselineViolation {
@@ -24,6 +31,11 @@ export function normalizeBaselineFilePath(filePath: string): string;
 export function getStaticGuardBaselineDigest(cwd?: string): string;
 export function hasStaticGuardBaselineEntry(filePath: string, cwd?: string): boolean;
 export function validateStaticGuardBaselineDocument(raw: unknown, label?: string): StaticGuardBaselineDocument;
+export function validateStaticGuardBaselineDocument(
+  raw: unknown,
+  label: string | undefined,
+  options: { allowMissingGuards: true },
+): RatchetBaselineDocument;
 export function loadStaticGuardBaselines(
   cwd?: string,
   options?: { required?: boolean },
@@ -46,8 +58,8 @@ export function applyGuardBaselineToViolations<T extends { file: string; line: n
   },
 ): { violations: T[]; stale: StaleBaselineViolation[] };
 export function compareBaselineRatchet(
-  baseDoc: StaticGuardBaselineDocument,
-  currentDoc: StaticGuardBaselineDocument,
+  baseDoc: RatchetBaselineDocument,
+  currentDoc: RatchetBaselineDocument,
 ): string[];
 export function verifyStaticGuardBaselineRatchet(options?: {
   cwd?: string;

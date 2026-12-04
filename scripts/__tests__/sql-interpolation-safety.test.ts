@@ -127,7 +127,7 @@ describe("scanSqlInterpolationSafety", () => {
   });
 
   it("enforces baseline and stale check", () => {
-    const b = '{"schemaVersion":1,"guards":{"g1-fail-open-reads":{},"g2-freshness-clock-hygiene":{},"g3-sql-d1-safety":{"worker/src/a.ts":{"d1-heavy-table-scan":1}}}}';
+    const b = '{"schemaVersion":1,"guards":{"g1-fail-open-reads":{},"g2-freshness-clock-hygiene":{},"g3-sql-d1-safety":{"worker/src/a.ts":{"d1-heavy-table-scan":1}},"g4-unvalidated-json-generics":{}}}';
     for (const [pred, exp] of [["LIKE 'x:%'", []], ["GLOB 'x:*'", ["stale-baseline"]]] as const) {
       withTempRepo("sql-b", { ".ci/static-guard-baselines.json": b, "worker/src/a.ts": `const q = "SELECT key FROM cache WHERE key ${pred}";` }, (cwd) => {
         expect(scanSqlInterpolationSafety(["worker/src"], cwd, { checkRatchet: false }).violations.map((v) => v.rule)).toEqual(exp);

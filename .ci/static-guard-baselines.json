@@ -327,6 +327,188 @@
       "worker/src/lib/status/d1-capacity-store.ts": {
         "d1-heavy-table-scan": 1
       }
+    },
+    "g4-unvalidated-json-generics": {
+      "worker/src/api/stablecoin-detail/coingecko-only.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/api/stablecoin-detail/commodity.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/dex-discovery/crawl-coingecko-tickers.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/dex-discovery/crawl-curve-pools.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/dex-liquidity/fetch-primary.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/dex-liquidity/geckoterminal-shared.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/dex-liquidity/subgraph-helpers.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/accountable.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/anzen-usdz.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/bridge-transparency.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/brla-independent-assurance.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/reserve-adapters/btcfi.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/reserve-adapters/collateral-positions-api.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/reserve-adapters/crvusd.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/custody-inventory.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/dola-inverse.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/reserve-adapters/ethena-whitelabel.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/ethena.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/reserve-adapters/falcon.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/flying-tulip-ftusd.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/frax.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/icp.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/infinifi.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/initia-wrapper-vault.ts": {
+        "concrete-json-generic": 7
+      },
+      "worker/src/cron/reserve-adapters/kerne-signed-por.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/krwq-custodian.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/m0.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/matrixdock-frs.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/megausd-custody-onchain.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/mento.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/onchain.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/reservoir.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/river-protocol-info.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/single-asset.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/sky-makercore.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/sodax-sonic.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/solstice-attestation.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/starknet.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/superstate-liquidity.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/tether-transparency.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/united-por.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/usdd-data-platform.ts": {
+        "concrete-json-generic": 3
+      },
+      "worker/src/cron/reserve-adapters/usdgo-transparency.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/reserve-adapters/xpr-account-balances.ts": {
+        "concrete-json-generic": 3
+      },
+      "worker/src/cron/reserve-adapters/zephyr-scanner.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/sync-stablecoins/supplemental-assets/sui-vault-supply.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/yield-sync/sources-dl.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/yield-sync/sources-optional-nav.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/yield-sync/sources-optional-onchain.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/cron/yield-sync/sources-optional-royco.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/cron/yield-sync/sources-optional-vaults.ts": {
+        "concrete-json-generic": 6
+      },
+      "worker/src/lib/authoritative-price-sources/susd-solayer.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/lib/blacklist/amount-recovery.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/lib/blacklist/balance-providers.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/lib/evm-logs.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/lib/evm-rpc.ts": {
+        "concrete-json-generic": 7
+      },
+      "worker/src/lib/historical-market-prices.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/lib/mint-burn-historical-price-repair.ts": {
+        "concrete-json-generic": 2
+      },
+      "worker/src/lib/safety-score-v9/supply-observation-primitives.ts": {
+        "concrete-json-generic": 1
+      },
+      "worker/src/lib/yield-source-adapters/zephyr.ts": {
+        "concrete-json-generic": 1
+      }
     }
   }
 }
