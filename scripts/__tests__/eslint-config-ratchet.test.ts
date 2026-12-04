@@ -20,45 +20,15 @@ const secret = process.env.PROBE_TOKEN ?? "";
 if (secret === content) console.log("match");
 console.log(unsafe, dynamic);
 `;
-const RETAINED_SECURITY_RULES = [
-  "security/detect-unsafe-regex",
-  "security/detect-non-literal-regexp",
-  "security/detect-possible-timing-attacks",
-];
-const UNSAFE_RULES = [
-  "@typescript-eslint/no-unsafe-assignment",
-  "@typescript-eslint/no-unsafe-member-access",
-  "@typescript-eslint/no-unsafe-call",
-  "@typescript-eslint/no-unsafe-argument",
-  "@typescript-eslint/no-unsafe-return",
-];
-const UNSAFE_EXTERNAL_DATA = `
-function consume(value: string): number {
-  return value.length;
-}
-
-export function decode(raw: string) {
-  const payload = JSON.parse(raw);
-  consume(payload);
-  payload.value;
-  payload.run();
-  return payload;
-}
-`;
-const REVIEWED_UNKNOWN_DECODER = `
-export function decode(raw: string): string {
+const RETAINED_SECURITY_RULES = ["unsafe-regex", "non-literal-regexp", "possible-timing-attacks"].map((r) => `security/detect-${r}`);
+const UNSAFE_RULES = ["assignment", "member-access", "call", "argument", "return"].map((r) => `@typescript-eslint/no-unsafe-${r}`);
+const UNSAFE_EXTERNAL_DATA = `const consume = (value: string): number => value.length;
+export function decode(raw: string) { const payload = JSON.parse(raw); consume(payload); payload.value; payload.run(); return payload; }`;
+const REVIEWED_UNKNOWN_DECODER = `export function decode(raw: string): string {
   const payload: unknown = JSON.parse(raw);
-  if (
-    typeof payload !== "object" ||
-    payload === null ||
-    !("value" in payload) ||
-    typeof payload.value !== "string"
-  ) {
-    throw new TypeError("Expected an object with a string value");
-  }
+  if (typeof payload !== "object" || payload === null || !("value" in payload) || typeof payload.value !== "string") throw new TypeError("bad");
   return payload.value;
-}
-`;
+}`;
 
 describe("ESLint config ratchets", () => {
 
@@ -83,12 +53,8 @@ describe("ESLint config ratchets", () => {
   ])("disables fs-filename while retaining regex and timing rules: %s", async (filePath) => {
     const [result] = await eslint.lintText(SECURITY_PROBE, { filePath });
     const ruleIds = result.messages.map((message) => message.ruleId);
-    expect(ruleIds, `${filePath} must not report the fs-filename rule`).not.toContain(
-      "security/detect-non-literal-fs-filename",
-    );
-    for (const ruleId of RETAINED_SECURITY_RULES) {
-      expect(ruleIds, `${filePath} must still report ${ruleId}`).toContain(ruleId);
-    }
+    expect(ruleIds).not.toContain("security/detect-non-literal-fs-filename");
+    expect(ruleIds).toEqual(expect.arrayContaining(RETAINED_SECURITY_RULES));
   });
 
   // Type-aware parsing only needs the probe member's own type graph. The full
@@ -112,20 +78,10 @@ describe("ESLint config ratchets", () => {
     });
     // Reuse an existing project member for scope/type information without changing the source tree.
     const filePath = "src/lib/utils.ts";
-    const [unsafeResult] = await typedEslint.lintText(UNSAFE_EXTERNAL_DATA, { filePath });
-    const [safeResult] = await typedEslint.lintText(REVIEWED_UNKNOWN_DECODER, { filePath });
-
-    expect(unsafeResult).toBeDefined();
-    expect(safeResult).toBeDefined();
-
-    const unsafeMessages = unsafeResult?.messages ?? [];
-    for (const ruleId of UNSAFE_RULES) {
-      expect(
-        unsafeMessages.some((message) => message.ruleId === ruleId && message.severity === 2),
-        `${ruleId} must reject its unsafe operation`,
-      ).toBe(true);
-    }
-    expect(safeResult?.messages.filter((message) => message.severity === 2)).toEqual([]);
+    const errors = async (code: string) => (await typedEslint.lintText(code, { filePath }))[0]!.messages
+      .filter((message) => message.severity === 2).map((message) => message.ruleId);
+    expect(await errors(UNSAFE_EXTERNAL_DATA)).toEqual(expect.arrayContaining(UNSAFE_RULES));
+    expect(await errors(REVIEWED_UNKNOWN_DECODER)).toEqual([]);
   }, 60_000);
 
   const guard = 'typeof p === "object" && p !== null && !Array.isArray(p)';
@@ -246,8 +202,16 @@ describe("ESLint config ratchets", () => {
 RuleTester.describe = describe;
 RuleTester.it = it;
 const plugin = eslintConfig.find((config) => config.plugins?.pharos)?.plugins?.pharos;
-const rule = plugin?.rules?.["contracts-imports"];
-if (!rule) throw new Error("ESLint configuration must register pharos/contracts-imports");
+const pharos = (name: string) => plugin?.rules?.[name] ?? expect.fail(`ESLint configuration must register pharos/${name}`);
+const at = (filename: string, ...codes: string[]) => codes.map((code) => ({ code, filename: resolve(filename) }));
+const bad = (messageId: string, filename: string, ...codes: string[]) =>
+  at(filename, ...codes).map((c) => ({ ...c, errors: [{ messageId }] }));
+const forms = (specifiers: string[], ...templates: string[]) =>
+  specifiers.flatMap((s) => templates.map((t) => t.replace("$", JSON.stringify(s))));
+const [IMPORT, TYPE, EXPORT, STAR, DYNAMIC, REQUIRE, EQUALS, TYPEOF] = [
+  "import { Value } from $;", "import type { Value } from $;", "export { Value } from $;", "export * from $;",
+  "const value = import($);", "const value = require($);", "import Value = require($);", "type Value = import($).Value;",
+];
 const tester = new RuleTester({ languageOptions: { parser: tsParser } });
 const consumer = resolve("src/consumer.ts");
 const contract = resolve("shared/contracts/value.ts");
@@ -255,29 +219,23 @@ const fixtureRoot = mkdtempSync(join(tmpdir(), "pharos-eslint-contracts-"));
 const contractsLink = join(fixtureRoot, "wire-contracts");
 symlinkSync(resolve("shared/contracts"), contractsLink, "dir");
 afterAll(() => rmSync(fixtureRoot, { recursive: true, force: true }));
+const contractFiles = ["api-meta.ts", "api-meta", "private/missing.ts"];
 
-tester.run("pharos/contracts-imports", rule, {
+tester.run("pharos/contracts-imports", pharos("contracts-imports"), {
   valid: [
-    ...["api-meta", "api-keys", "request-source"].flatMap((subpath) => [
-      { code: `import { Value } from "@pharos/contracts/${subpath}";`, filename: consumer },
-      { code: `import type { Value } from "@pharos/contracts/${subpath}";`, filename: consumer },
-      { code: `export { Value } from "@pharos/contracts/${subpath}";`, filename: resolve("scripts/consumer.ts") },
-      { code: `const value = import("@pharos/contracts/${subpath}");`, filename: resolve("worker/src/consumer.ts") },
-      { code: `const value = require("@pharos/contracts/${subpath}");`, filename: resolve("functions/consumer.ts") },
-      { code: `import Value = require("@pharos/contracts/${subpath}");`, filename: consumer },
-      { code: `type Value = import("@pharos/contracts/${subpath}").Value;`, filename: consumer },
-    ]),
-    { code: 'import { z } from "zod";', filename: contract },
-    { code: 'import { Value } from "./api-keys";', filename: contract },
-    { code: 'export { Value } from "./api-meta";', filename: contract },
-    { code: 'const value = import(`./api-meta`);', filename: contract },
-    { code: 'const value = require("./api-meta");', filename: contract },
-    { code: 'import { Value } from "../api-meta";', filename: resolve("shared/contracts/internal/value.ts") },
-    { code: 'import { Value } from "../contracts-other/value";', filename: consumer },
-    { code: 'import { describe } from "vitest"; import { Value } from "@pharos/contracts/api-meta";', filename: resolve("shared/contracts/__tests__/public-api.test.ts") },
+    ...["api-meta", "api-keys", "request-source"].flatMap((subpath) => {
+      const s = [`@pharos/contracts/${subpath}`];
+      return [...at(consumer, ...forms(s, IMPORT, TYPE, EQUALS, TYPEOF)), ...at("scripts/consumer.ts", ...forms(s, EXPORT)),
+        ...at("worker/src/consumer.ts", ...forms(s, DYNAMIC)), ...at("functions/consumer.ts", ...forms(s, REQUIRE))];
+    }),
+    ...at(contract, 'import { z } from "zod";', 'import { Value } from "./api-keys";', 'export { Value } from "./api-meta";',
+      "const value = import(`./api-meta`);", 'const value = require("./api-meta");'),
+    ...at("shared/contracts/internal/value.ts", 'import { Value } from "../api-meta";'),
+    ...at(consumer, 'import { Value } from "../contracts-other/value";'),
+    ...at("shared/contracts/__tests__/public-api.test.ts", 'import { describe } from "vitest"; import { Value } from "@pharos/contracts/api-meta";'),
   ],
   invalid: [
-    ...[
+    ...bad("public", consumer, ...forms([
       "@pharos/contracts",
       "@pharos/contracts/private",
       "@pharos/contracts/api-meta/private",
@@ -290,90 +248,79 @@ tester.run("pharos/contracts-imports", rule, {
       "shared/contracts/api-meta",
       resolve("shared/contracts/api-meta.ts"),
       new URL("../../shared/contracts/api-meta.ts", import.meta.url).href,
-    ].flatMap((specifier) => [
-      `import type { Value } from ${JSON.stringify(specifier)};`,
-      `export { Value } from ${JSON.stringify(specifier)};`,
-      `export * from ${JSON.stringify(specifier)};`,
-      `const value = import(${JSON.stringify(specifier)});`,
-      `const value = require(${JSON.stringify(specifier)});`,
-      `import Value = require(${JSON.stringify(specifier)});`,
-      `type Value = import(${JSON.stringify(specifier)}).Value;`,
-    ]).map((code) => ({ code, filename: consumer, errors: [{ messageId: "public" }] })),
-    ...["src/consumer.ts", "worker/src/consumer.ts", "functions/consumer.ts"].flatMap((filename) =>
-      ["api-meta.ts", "api-meta", "private/missing.ts"].flatMap((subpath) => {
-        const specifier = `${filename.startsWith("worker/") ? "../../" : "../"}node_modules/@pharos/contracts/${subpath}`;
-        return [
-          `import { Value } from ${JSON.stringify(specifier)};`,
-          `export * from ${JSON.stringify(specifier)};`,
-          `const value = import(${JSON.stringify(specifier)});`,
-          `const value = require(${JSON.stringify(specifier)});`,
-          `import Value = require(${JSON.stringify(specifier)});`,
-        ].map((code) => ({ code, filename: resolve(filename), errors: [{ messageId: "public" }] }));
-      })),
-    ...["api-meta.ts", "api-meta", "private/missing.ts"].map((subpath) => ({
-      code: `import { Value } from ${JSON.stringify(join(contractsLink, subpath))};`,
-      filename: consumer,
-      errors: [{ messageId: "public" }],
-    })),
-    { code: 'const value = import(`@shared/contracts/api-meta`);', filename: consumer, errors: [{ messageId: "public" }] },
-    {
-      code: 'import { Value } from "../../node_modules/@pharos/contracts/api-meta.ts";',
-      filename: contract,
-      errors: [{ messageId: "dependency" }],
-    },
-    { code: 'const value = require(`@pharos/contracts/private`);', filename: consumer, errors: [{ messageId: "public" }] },
-    ...[
+    ], TYPE, EXPORT, STAR, DYNAMIC, REQUIRE, EQUALS, TYPEOF)),
+    ...["src/consumer.ts", "worker/src/consumer.ts", "functions/consumer.ts"].flatMap((filename) => bad("public", filename, ...forms(
+      contractFiles.map((subpath) => `${filename.startsWith("worker/") ? "../../" : "../"}node_modules/@pharos/contracts/${subpath}`),
+      IMPORT, STAR, DYNAMIC, REQUIRE, EQUALS))),
+    ...bad("public", consumer, ...forms(contractFiles.map((subpath) => join(contractsLink, subpath)), IMPORT),
+      "const value = import(`@shared/contracts/api-meta`);", "const value = require(`@pharos/contracts/private`);"),
+    ...bad("dependency", contract, 'import { Value } from "../../node_modules/@pharos/contracts/api-meta.ts";', ...forms([
       "../lib/value", "../types/value", "../data/value", "../../src/value", "../../worker/src/value",
       "@shared/lib/value", "@pharos/contracts/api-meta", "zod/v4", "node:fs", "react",
-    ].flatMap((specifier) => [
-      `import { Value } from ${JSON.stringify(specifier)};`,
-      `export * from ${JSON.stringify(specifier)};`,
-      `const value = import(${JSON.stringify(specifier)});`,
-      `const value = require(${JSON.stringify(specifier)});`,
-    ]).map((code) => ({ code, filename: contract, errors: [{ messageId: "dependency" }] })),
-    ...[
-      "const value = import(path);",
-      "const value = import(`./${name}`);",
-      "const value = require(path);",
-      "const value = require(`./${name}`);",
-    ].map((code) => ({ code, filename: contract, errors: [{ messageId: "dynamic" }] })),
+    ], IMPORT, STAR, DYNAMIC, REQUIRE)),
+    ...bad("dynamic", contract, "const value = import(path);", "const value = import(`./${name}`);",
+      "const value = require(path);", "const value = require(`./${name}`);"),
   ],
 });
 
-const sharedTypesRule = plugin?.rules?.["shared-types-imports"];
-if (!sharedTypesRule) throw new Error("ESLint configuration must register pharos/shared-types-imports");
-const sharedTypesFilename = resolve("shared/types/value.ts");
-
-tester.run("pharos/shared-types-imports", sharedTypesRule, {
+tester.run("pharos/shared-types-imports", pharos("shared-types-imports"), {
   valid: [
-    { code: 'import { StablecoinListResponseSchema } from "@shared/types/core";', filename: resolve("src/allowed.ts") },
-    { code: 'import type { Value } from "@shared/lib/value";', filename: resolve("shared/types/__tests__/value.ts") },
-    { code: 'import type { Value } from "../lib/value";', filename: resolve("shared/types/value.test.ts") },
-    { code: 'import type { Value } from "./value";', filename: sharedTypesFilename },
-    { code: 'import type { Value } from "../../lib-other/value";', filename: sharedTypesFilename },
-    { code: 'import { z } from "zod";', filename: resolve("shared/contracts/api-meta.ts") },
-    { code: 'import { Value } from "./api-keys";', filename: resolve("shared/contracts/request-source.ts") },
+    ...at("src/allowed.ts", 'import { StablecoinListResponseSchema } from "@shared/types/core";'),
+    ...at("shared/types/__tests__/value.ts", 'import type { Value } from "@shared/lib/value";'),
+    ...at("shared/types/value.test.ts", 'import type { Value } from "../lib/value";'),
+    ...at("shared/types/value.ts", 'import type { Value } from "./value";', 'import type { Value } from "../../lib-other/value";'),
+    ...at("shared/contracts/api-meta.ts", 'import { z } from "zod";'),
+    ...at("shared/contracts/request-source.ts", 'import { Value } from "./api-keys";'),
   ],
   invalid: [
-    ...[
-      'import { StablecoinListResponseSchema, type StablecoinData } from "@shared/types";',
-      'import type { StablecoinData } from "@shared/types";',
-      'export * from "@shared/types";',
-    ].map((code) => ({ code, filename: resolve("src/rejected.ts"), errors: [{ messageId: "broad" }] })),
-    ...[
+    ...bad("broad", "src/rejected.ts", 'import { StablecoinListResponseSchema, type StablecoinData } from "@shared/types";',
+      'import type { StablecoinData } from "@shared/types";', 'export * from "@shared/types";'),
+    ...bad("dependency", "shared/types/value.ts",
       'import type { PricingSourceKey } from "../lib/pricing-source-registry";',
       'import type { Value } from "@shared/lib/value";',
       'import { Value } from "@shared/lib";',
       'export { Value } from "@shared/lib/value";',
       'export type { Value } from "../lib/value";',
-      'export * from "../lib/value";',
-    ].map((code) => ({ code, filename: sharedTypesFilename, errors: [{ messageId: "dependency" }] })),
-    ...[
-      'import type { Value } from "../lib/value";',
-      'export { Value } from "@shared/lib/value";',
-      'export * from "../lib/value";',
-    ].map((code) => ({ code, filename: resolve("shared/contracts/api-meta.ts"), errors: [{ messageId: "dependency" }] })),
+      'export * from "../lib/value";'),
+    ...bad("dependency", "shared/contracts/api-meta.ts",
+      'import type { Value } from "../lib/value";', 'export { Value } from "@shared/lib/value";', 'export * from "../lib/value";'),
   ],
+});
+
+// ADR-2 boundary rules (scripts/lib/eslint-architecture-rules.mjs).
+tester.run("pharos/require-shared-alias", pharos("require-shared-alias"), {
+  valid: at("src/a/b.ts", 'import x from "@shared/lib/x";', 'import x from "../lib/x";'),
+  invalid: [
+    ...bad("alias", "src/a.ts", 'import x from "../shared/lib/x";', 'const x = import("../shared/types/x");'),
+    ...bad("alias", "worker/src/a.ts", 'export * from "../../shared/lib/x";'),
+  ],
+});
+tester.run("pharos/frontend-dynamic-import-boundaries", pharos("frontend-dynamic-import-boundaries"), {
+  valid: at("src/a.ts", 'const x = import("./x");', 'import x from "../worker/src/x";'),
+  invalid: bad("worker", "scripts/a.ts", 'const x = import("../worker/src/x");', 'const x = import("worker/src/lib/x");'),
+});
+const lib = "worker/src/lib/a.ts";
+const capped = <T extends object>(cases: T[]) => cases.map((c) => ({ ...c, options: [{ libCronValueImportBaseline: { [lib]: 1 } }] }));
+tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries"), {
+  valid: [
+    ...at(lib, 'import type { X } from "../cron/x";', 'import { type X } from "../cron/x";', 'export type { X } from "../cron/x";'),
+    ...at("worker/src/lib/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
+    ...at("worker/src/api/__tests__/a.test.ts", 'import { x } from "../../cron/x";'),
+    ...capped(at(lib, 'import { x } from "../cron/x";')),
+  ],
+  invalid: [
+    ...bad("workerFrontend", lib, 'import x from "@/lib/x";'),
+    ...bad("apiCron", "worker/src/api/a.ts", 'import { x } from "../cron/x";'),
+    ...bad("apiCron", "worker/src/cron/a.ts", 'import type { X } from "../api/x";'),
+    ...bad("libCron", lib, 'import { x, type Y } from "../cron/x";', 'export { x } from "../cron/x";',
+      'export * from "../cron/x";', 'const x = import("../cron/x");', 'import "../cron/x";'),
+    ...capped([...bad("libCron", lib, 'import { x } from "../cron/x"; import { y } from "../cron/y";'),
+      ...bad("staleLibCron", lib, 'import type { X } from "../cron/x";')]),
+  ],
+});
+it("keeps the lib -> cron value-import baseline shrink-only", async () => {
+  const [, options] = (await eslint.calculateConfigForFile(lib)).rules["pharos/worker-import-boundaries"];
+  expect(Object.values<number>(options.libCronValueImportBaseline).reduce((a, b) => a + b)).toBeLessThanOrEqual(32);
 });
 
 const root = resolve(".");
