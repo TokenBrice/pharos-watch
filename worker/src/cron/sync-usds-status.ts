@@ -18,7 +18,8 @@ const USDS_PROXY = "0xdC035D45d973E3EC169d2276DDab16f1e407384F";
 const IMPL_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 // Known implementations without freeze functionality.
 // Each address was verified by calling isBlocked(address(0)) on the proxy and
-// confirming the call reverts (no freeze capability). Add future safe
+// confirming a bare revert with empty data `0x` (no freeze capability;
+// re-confirmed 2026-12-04 via the Etherscan proxy). Add future safe
 // implementations here to avoid an unnecessary probe call per cron cycle.
 // Verified at block 22642000 (2025-06-10) via Etherscan:
 //   https://etherscan.io/address/0x1923dfee706a8e78157416c29cbccfde7cdf4102
@@ -61,12 +62,24 @@ async function readImplementationSlot(apiKey: string, signal?: AbortSignal): Pro
   }
 }
 
-async function probeFreezeCapability(apiKey: string, signal?: AbortSignal): Promise<boolean | null> {
-  // Call isBlocked(address(0)) on the proxy. A 32-byte response proves the
-  // implementation exposes blacklist/freeze capability; it does not mean any
-  // specific account is currently frozen. A proven EVM revert proves the
-  // function is absent; transport, HTTP, RPC-error and malformed results stay
-  // unavailable (null) and never become a capability verdict.
+type FreezeProbeResult =
+  | { status: "verdict"; freezeCapabilityPresent: boolean }
+  // The provider answered, but the contract's answer proves neither presence
+  // nor absence (non-bool word, reasoned/custom-error revert): withhold the
+  // verdict without charging the provider circuit.
+  | { status: "inconclusive" }
+  | { status: "unavailable" };
+
+async function probeFreezeCapability(apiKey: string, signal?: AbortSignal): Promise<FreezeProbeResult> {
+  // Call isBlocked(address(0)) on the proxy. Only a canonical ABI `bool` word
+  // (0 or 1) proves the implementation exposes blacklist/freeze capability; it
+  // does not mean any specific account is currently frozen. Only a bare revert
+  // with explicitly empty revert data (`0x`, the Solidity no-selector/no-fallback
+  // revert forwarded by the ERC-1967 proxy, as observed for USDS on mainnet)
+  // proves the function is absent. A reasoned or custom-error revert, or a revert
+  // whose data the provider omitted, may come from an implementation that has
+  // isBlocked and rejects address(0), so it is inconclusive. Transport, HTTP,
+  // RPC-error and malformed results stay unavailable; neither becomes a verdict.
   const data = IS_BLOCKED_SELECTOR + "0".repeat(64);
   try {
     const outcome = await fetchEtherscanProxyOutcome({
@@ -78,9 +91,17 @@ async function probeFreezeCapability(apiKey: string, signal?: AbortSignal): Prom
       apiKey,
       signal,
     });
-    if (outcome.status === "reverted") return false;
-    if (outcome.status !== "data") return null;
-    return THIRTY_TWO_BYTE_HEX_RE.test(outcome.value) ? true : null;
+    if (outcome.status === "reverted") {
+      return outcome.revertData === "0x"
+        ? { status: "verdict", freezeCapabilityPresent: false }
+        : { status: "inconclusive" };
+    }
+    if (outcome.status !== "data") return { status: "unavailable" };
+    if (!THIRTY_TWO_BYTE_HEX_RE.test(outcome.value)) return { status: "unavailable" };
+    const word = BigInt(outcome.value);
+    return word === 0n || word === 1n
+      ? { status: "verdict", freezeCapabilityPresent: true }
+      : { status: "inconclusive" };
   } catch (e) {
     logWorkerEvent({
       scope: "lib",
@@ -90,7 +111,7 @@ async function probeFreezeCapability(apiKey: string, signal?: AbortSignal): Prom
       message: "probeFreezeCapability failed",
       error: e,
     });
-    return null;
+    return { status: "unavailable" };
   }
 }
 
@@ -149,22 +170,25 @@ export async function syncUsdsStatus(
   let freezeCapabilityPresent = false;
   if (!NO_FREEZE_IMPLS.has(implementationAddress)) {
     const probeResult = await probeFreezeCapability(etherscanApiKey, signal);
-    if (probeResult === null) {
-      await recordOutcomeSafe(db, CIRCUIT_SOURCE.ETHERSCAN, false);
+    if (probeResult.status !== "verdict") {
+      const inconclusive = probeResult.status === "inconclusive";
+      if (!inconclusive) await recordOutcomeSafe(db, CIRCUIT_SOURCE.ETHERSCAN, false);
       logWorkerEvent({
         scope: "lib",
         job: "sync-usds-status",
         level: "warn",
-        event: "freeze-probe-unavailable",
-        message: "Probe failed; preserving cached status",
+        event: inconclusive ? "freeze-probe-inconclusive" : "freeze-probe-unavailable",
+        message: inconclusive
+          ? "Probe answer proves neither presence nor absence; preserving cached status"
+          : "Probe failed; preserving cached status",
       });
       return createCronResult({
         status: "degraded",
         itemCount: 0,
-        metadata: { reason: "freeze-probe-failed", implementationAddress },
+        metadata: { reason: inconclusive ? "freeze-probe-inconclusive" : "freeze-probe-failed", implementationAddress },
       });
     }
-    freezeCapabilityPresent = probeResult;
+    freezeCapabilityPresent = probeResult.freezeCapabilityPresent;
     logWorkerEvent({
       scope: "lib",
       job: "sync-usds-status",

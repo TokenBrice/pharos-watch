@@ -132,17 +132,36 @@ describe("syncUsdsStatus", () => {
     expect(outcome).not.toHaveBeenCalledWith(db, "etherscan", false);
   });
 
-  it("publishes no freeze capability when the isBlocked probe reverts", async () => {
+  it("publishes no freeze capability only for a bare empty-data isBlocked revert", async () => {
     const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
     mockFetch([
       { match: "action=eth_getStorageAt", body: { result: `0x${"0".repeat(24)}${"a".repeat(40)}` } },
-      { match: "action=eth_call", body: { jsonrpc: "2.0", id: 1, error: { code: 3, message: "execution reverted" } } },
+      { match: "action=eth_call", body: { jsonrpc: "2.0", id: 1, error: { code: 3, message: "execution reverted", data: "0x" } } },
     ]);
     const db = mockD1();
     const result = await syncUsdsStatus(db, "etherscan-key");
     expect(result.itemCount).toBe(1);
     expect(JSON.parse(String(getCacheInsert(db)!.binds[1]))).toMatchObject({ freezeCapabilityPresent: false });
     expect(outcome).not.toHaveBeenCalledWith(db, "etherscan", false);
+  });
+
+  it.each([
+    ["non-bool word 2", { result: `0x${"0".repeat(63)}2` }],
+    ["reasoned revert", { error: { code: 3, message: "execution reverted: zero address forbidden", data: `0x08c379a0${"0".repeat(64)}` } }],
+    ["custom-error revert", { error: { code: 3, message: "execution reverted", data: "0xd92e233d" } }],
+    ["revert without data", { error: { code: 3, message: "execution reverted" } }],
+  ])("withholds a verdict without charging the circuit for %s", async (_label, body) => {
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
+    mockFetch([
+      { match: "action=eth_getStorageAt", body: { result: `0x${"0".repeat(24)}${"a".repeat(40)}` } },
+      { match: "action=eth_call", body: { jsonrpc: "2.0", id: 1, ...body } },
+    ]);
+    const db = mockD1();
+    const result = await syncUsdsStatus(db, "etherscan-key");
+    expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
+    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "freeze-probe-inconclusive" });
+    expect(outcome).not.toHaveBeenCalled();
+    expect(getCacheInsert(db)).toBeUndefined();
   });
 
   it("does not charge a missing API key to the Etherscan circuit", async () => {
@@ -159,7 +178,8 @@ describe("syncUsdsStatus", () => {
     expect(getCacheInsert(db)).toBeUndefined();
   });
 
-  it("returns degraded when upstream probe call fails", async () => {
+  it("returns degraded and charges the circuit when upstream probe call fails", async () => {
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
     mockFetch([
       {
         match: "action=eth_getStorageAt",
@@ -186,6 +206,7 @@ describe("syncUsdsStatus", () => {
     expect(metadata.reason).toBe("freeze-probe-failed");
     expect(metadata.implementationAddress).toBe("0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     expect(getCacheInsert(db as MockD1Database)).toBeUndefined();
+    expect(outcome).toHaveBeenCalledWith(db, "etherscan", false);
   });
 
   it("returns degraded when the upstream probe payload is malformed", async () => {

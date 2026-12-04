@@ -241,24 +241,33 @@ export async function buildTelegramDispatchEvents(
   );
   const previousActiveIds = new Set(Object.keys(safeDepegSnapshot));
 
+  // A baseline is comparable when it tracks the same event (or a same-family
+  // transfer of it) in the same direction on the same peak basis.
+  const comparableBaseline = (row: DispatchSourceData["activeDepegRows"][number]) => {
+    const previous = safeDepegSnapshot[row.stablecoin_id];
+    if (
+      !previous ||
+      (previous.eventId != null && previous.eventId !== row.event_id) ||
+      previous.direction !== row.direction
+    ) {
+      return null;
+    }
+    const peak = projectDepegPeakPrice(row);
+    // Main-era snapshots omitted both basis and currency even for a native event.
+    const legacyNativePeak = previous.peakBasis == null && previous.priceCurrency == null &&
+      previous.eventId != null && previous.pegReference === 1 &&
+      peak.peakBasis === "native-peg" && peak.priceCurrency != null && peak.priceCurrency !== "USD" &&
+      isNativePegEvent(row);
+    // The regular snapshot write keeps this peak as the next baseline even when comparison is skipped.
+    if (previous.peakBasis !== peak.peakBasis && !legacyNativePeak) return null;
+    return { previous, peak };
+  };
+
   const depegWorsening: DepegWorsening[] = activeDepegRows
     .flatMap((row) => {
-      const previous = safeDepegSnapshot[row.stablecoin_id];
-      if (
-        !previous ||
-        (previous.eventId != null && previous.eventId !== row.event_id) ||
-        previous.direction !== row.direction
-      ) {
-        return [];
-      }
-      const peak = projectDepegPeakPrice(row);
-      // Main-era snapshots omitted both basis and currency even for a native event.
-      const legacyNativePeak = previous.peakBasis == null && previous.priceCurrency == null &&
-        previous.eventId != null && previous.pegReference === 1 &&
-        peak.peakBasis === "native-peg" && peak.priceCurrency != null && peak.priceCurrency !== "USD" &&
-        isNativePegEvent(row);
-      // The regular snapshot write keeps this peak as the next baseline even when comparison is skipped.
-      if (previous.peakBasis !== peak.peakBasis && !legacyNativePeak) return [];
+      const comparable = comparableBaseline(row);
+      if (!comparable) return [];
+      const { previous, peak } = comparable;
       const currentDeviationBps = Math.abs(Number(row.peak_deviation_bps ?? 0));
       if (currentDeviationBps <= previous.deviationBps) return [];
       const crossesSupportedStep = TELEGRAM_DEPEG_STEPS.some((step) =>
@@ -276,6 +285,16 @@ export async function buildTelegramDispatchEvents(
     });
 
   const nextDepegSnapshot = { ...snapshotState.currentSnapshots.depeg };
+  // A same-family successor fragment restarts its own peak below the incident's
+  // alerted severity; keep the higher watermark so a later drift between the two
+  // is not announced as worsening.
+  for (const row of activeDepegRows) {
+    const previous = comparableBaseline(row)?.previous;
+    const next = nextDepegSnapshot[row.stablecoin_id];
+    if (previous && next && previous.deviationBps > next.deviationBps) {
+      nextDepegSnapshot[row.stablecoin_id] = { ...next, deviationBps: previous.deviationBps };
+    }
+  }
   const depegResolved: DepegResolved[] = [];
   const reopenedAfterMinutesByStablecoinId = new Map<string, number>();
   const resolvedCandidateIds = [...previousActiveIds].filter((stablecoinId) => {

@@ -91,7 +91,7 @@ describe("runDaily0805Slot", () => {
     const signal = new AbortController().signal;
     const rt = makeScheduledRuntime({
       scheduleKey: "daily0805Utc",
-      cron: "5 8 * * *",
+      cron: "29 8 * * *",
       runLeasedCron: vi.fn(async (_job, fn) => {
         return fn(signal, vi.fn());
       }),

@@ -1070,8 +1070,10 @@ describe("evm-rpc helpers", () => {
 
   it("separates Etherscan eth_call reverts from provider and local failures", async () => {
     const call = { evmChainId: 1, action: "eth_call" as const, to: "0xToken", data: "0x18160ddd", apiKey: "etherscan-key" };
-    fetchWithRetryMock.mockResolvedValueOnce(rpcResponse({ error: { code: 3, message: "execution reverted" } }));
-    await expect(fetchEtherscanProxyOutcome(call)).resolves.toEqual({ status: "reverted" });
+    for (const [data, revertData] of [["0x", "0x"], ["0x08c379a0", "0x08c379a0"], [undefined, null], ["0xzz", null]] as const) {
+      fetchWithRetryMock.mockResolvedValueOnce(rpcResponse({ error: { code: 3, message: "execution reverted", data } }));
+      await expect(fetchEtherscanProxyOutcome(call)).resolves.toEqual({ status: "reverted", revertData });
+    }
     fetchWithRetryMock.mockResolvedValueOnce(rpcResponse({ error: { code: -32000, message: "header not found" } }));
     await expect(fetchEtherscanProxyOutcome(call)).resolves.toEqual({ status: "unavailable", reason: "rpc-error" });
     fetchWithRetryMock.mockResolvedValueOnce(new Response("{}", { status: 502 }));

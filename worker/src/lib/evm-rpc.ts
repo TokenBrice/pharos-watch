@@ -20,7 +20,7 @@ import { supportsEvmRpcBlockSelectors } from "@shared/lib/evm-rpc-capabilities";
 
 export interface JsonRpcEnvelope<T> {
   result?: T;
-  error?: { code?: number; message?: string };
+  error?: { code?: number; message?: string; data?: unknown };
 }
 
 interface JsonRpcResultPolicy<T> {
@@ -1127,13 +1127,16 @@ export async function fetchEvmUint256AtBlock(
 
 /**
  * Discriminated Etherscan proxy read. `reverted` is a proven EVM execution
- * revert of an `eth_call`; every other non-data result is `unavailable` with a
- * reason, so callers can keep caller-side misconfiguration (`missing-api-key`,
- * `invalid-request`) out of provider circuit accounting.
+ * revert of an `eth_call`; `revertData` is the returned revert payload (`0x`
+ * for a bare revert, e.g. an unknown selector without a fallback) or null when
+ * the provider omitted or garbled it. Every other non-data result is
+ * `unavailable` with a reason, so callers can keep caller-side
+ * misconfiguration (`missing-api-key`, `invalid-request`) out of provider
+ * circuit accounting.
  */
 export type EtherscanProxyOutcome =
   | { status: "data"; value: `0x${string}` }
-  | { status: "reverted" }
+  | { status: "reverted"; revertData: `0x${string}` | null }
   | {
     status: "unavailable";
     reason: "missing-api-key" | "invalid-request" | "transport" | "http" | "rpc-error" | "invalid-result";
@@ -1175,7 +1178,8 @@ export async function fetchEtherscanProxyOutcome(request: EtherscanProxyRequest)
   if (body.error) {
     if (request.action === "eth_call" &&
         (body.error.code === 3 || /\bexecution reverted\b/i.test(body.error.message ?? ""))) {
-      return { status: "reverted" };
+      const revertData = isHexBytes(body.error.data) ? body.error.data : null;
+      return { status: "reverted", revertData };
     }
     return { status: "unavailable", reason: "rpc-error" };
   }

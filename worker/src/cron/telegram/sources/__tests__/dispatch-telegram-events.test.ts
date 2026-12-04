@@ -237,8 +237,10 @@ describe("buildTelegramDispatchEvents", () => {
             VALUES (1, 'live', 'false_positive', 1600, 1600)`);
         }
         // A reviewed false positive's family never reaches the active rows.
-        const rows = transition === "reviewed false positive" ? [] : [activeDepeg()];
-        const state = eventSnapshots({ safeDepegSnapshot: priorDepeg() });
+        const rows = transition === "reviewed false positive" ? [] : [activeDepeg(150)];
+        const prior = priorDepeg();
+        prior["coin-depeg"].deviationBps = 400;
+        const state = eventSnapshots({ safeDepegSnapshot: prior });
         state.currentSnapshots.depeg = buildDepegSnapshot(rows);
         const { events, nextDepegSnapshot } = await buildTelegramDispatchEvents(
           db, eventSources({ activeDepegRows: rows }), state, () => "DPG",
@@ -248,7 +250,19 @@ describe("buildTelegramDispatchEvents", () => {
         expect(events.depegTriggered).toEqual(transition === "distinct closed episode"
           ? [expect.objectContaining({ stablecoinId: "coin-depeg", reopenedAfterMinutes: 5 })]
           : []);
-        expect(nextDepegSnapshot).toEqual(state.currentSnapshots.depeg);
+        // The successor fragment's lower own peak keeps the incident's alerted watermark.
+        expect(nextDepegSnapshot).toEqual(superseded
+          ? { "coin-depeg": { ...state.currentSnapshots.depeg["coin-depeg"], deviationBps: 400 } }
+          : state.currentSnapshots.depeg);
+        if (superseded) {
+          const tick3 = eventSnapshots({ safeDepegSnapshot: nextDepegSnapshot });
+          tick3.currentSnapshots.depeg = buildDepegSnapshot([activeDepeg(260)]);
+          const next = await buildTelegramDispatchEvents(
+            preparingD1(), eventSources({ activeDepegRows: [activeDepeg(260)] }), tick3, () => "DPG",
+          );
+          expect(next.events.depegWorsening).toEqual([]);
+          expect(next.nextDepegSnapshot["coin-depeg"].deviationBps).toBe(400);
+        }
       } finally {
         sqlite.close();
       }
