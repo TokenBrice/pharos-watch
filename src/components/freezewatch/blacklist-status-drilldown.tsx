@@ -5,7 +5,7 @@ import { X } from "lucide-react";
 import { useDexLiquidityTable, usePegSummary } from "@/hooks/api-hooks";
 import { logosById } from "@/lib/logos";
 import { StablecoinTable } from "@/components/stablecoin-directory/stablecoin-table";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { Button } from "@/components/ui/button";
 import { buildStablecoinTableInputs } from "@/lib/stablecoin-table-inputs";
 import { resolveQueryViewState } from "@/lib/query-view-state";
@@ -93,7 +93,7 @@ export function BlacklistStatusDrilldown({
         </Button>
       </div>
       {dataState === "unavailable" ? (
-        <QueryStateNotice state="unavailable" label="Freeze status data" onRetry={onRetry} />
+        <QueryStateNotice label="Freeze status data" onRetry={onRetry} />
       ) : (
         <StablecoinTable
           data={filteredStablecoins}

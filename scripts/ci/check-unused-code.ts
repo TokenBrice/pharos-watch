@@ -15,6 +15,7 @@ import {
   DEBT_MODULES,
   SCANNER_BLIND_SPOT_EXPORTS,
   SCANNER_BLIND_SPOT_MODULES,
+  TEST_ONLY_EXPORT_BASELINE,
 } from "../lib/unused-code-allowlist.mts";
 
 type DependencyKind = "default" | "named" | "namespace" | "side-effect" | "re-export-named" | "re-export-all";
@@ -74,6 +75,10 @@ let moduleInfo = new Map<string, ModuleInfo>();
 let runtimeInbound = new Map<string, Set<string>>();
 let namedExportUsage = new Map<string, Set<string>>();
 let ambiguousUsage = new Set<string>();
+// The same usage, credited only by production consumers (tests and test
+// fixtures excluded), so test-only exports can be measured separately.
+let productionExportUsage = new Map<string, Set<string>>();
+let productionAmbiguousUsage = new Set<string>();
 let stringReferencedEntrypoints = new Set<string>();
 let productionReachable = new Set<string>();
 let deadModules: DeadModule[] = [];
@@ -86,6 +91,8 @@ export interface UnusedCodeScanOptions {
   root?: string;
   /** CLI arguments; defaults to `process.argv.slice(2)`. */
   argv?: readonly string[];
+  /** Shrink-only test-only export baseline; defaults to `TEST_ONLY_EXPORT_BASELINE`. */
+  testOnlyExportBaseline?: number;
   /** Output sinks; default to the process streams. */
   io?: {
     out: (text: string) => void;
@@ -209,6 +216,8 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   ROOT = options.root ?? process.cwd();
   const argv = options.argv ?? process.argv.slice(2);
   const AUDIT_ALLOWLIST = !argv.includes("--skip-allowlist-audit");
+  const LIST_TEST_ONLY_EXPORTS = argv.includes("--list-test-only-exports");
+  const testOnlyExportBaseline = options.testOnlyExportBaseline ?? TEST_ONLY_EXPORT_BASELINE;
   let output = "";
   const out = (text: string) => {
     output += text;
@@ -241,10 +250,14 @@ export function scanForUnusedCode(options: UnusedCodeScanOptions = {}): UnusedCo
   runtimeInbound = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
   namedExportUsage = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
   ambiguousUsage = new Set<string>();
+  productionExportUsage = new Map<string, Set<string>>(files.map((file) => [file, new Set<string>()]));
+  productionAmbiguousUsage = new Set<string>();
   const opaqueImportCounts = new Map<string, number>();
 
 
 for (const [file, info] of moduleInfo.entries()) {
+  const fileRel = relPathByFile.get(file) ?? "";
+  const fromProduction = !isTestFile(fileRel) && !isTestSupportFile(fileRel);
   for (const dependency of info.dependencies) {
     if (!runtimeInbound.has(dependency.resolved)) continue;
     runtimeInbound.get(dependency.resolved)?.add(file);
@@ -256,12 +269,12 @@ for (const [file, info] of moduleInfo.entries()) {
         opaqueImportCounts.set(dependency.opaqueReason, (opaqueImportCounts.get(dependency.opaqueReason) ?? 0) + 1);
       }
       ambiguousUsage.add(dependency.resolved);
+      if (fromProduction) productionAmbiguousUsage.add(dependency.resolved);
       continue;
     }
-    const usedNames = namedExportUsage.get(dependency.resolved);
-    if (!usedNames) continue;
     for (const name of dependency.names) {
-      usedNames.add(name);
+      namedExportUsage.get(dependency.resolved)?.add(name);
+      if (fromProduction) productionExportUsage.get(dependency.resolved)?.add(name);
     }
   }
 }
@@ -272,35 +285,8 @@ for (const [reason, count] of opaqueImportCounts) {
 // Re-exports are routing edges, not genuine uses. Propagate actual consumer use
 // through barrels so the defining module gets credit only when something imports
 // the re-exported name. This also keeps `export *` from masking unused exports.
-let usageChanged = true;
-while (usageChanged) {
-  usageChanged = false;
-  for (const [file, info] of moduleInfo.entries()) {
-    const usedNames = namedExportUsage.get(file) ?? new Set<string>();
-    for (const dependency of info.dependencies) {
-      if (dependency.kind !== "re-export-named" && dependency.kind !== "re-export-all") continue;
-      const targetUsage = namedExportUsage.get(dependency.resolved);
-      if (!targetUsage) continue;
-
-      if (ambiguousUsage.has(file) && !ambiguousUsage.has(dependency.resolved)) {
-        ambiguousUsage.add(dependency.resolved);
-        usageChanged = true;
-      }
-
-      const propagatedNames =
-        dependency.kind === "re-export-all"
-          ? usedNames
-          : (dependency.reExports ?? [])
-              .filter(({ exported }) => usedNames.has(exported))
-              .map(({ imported }) => imported);
-      for (const name of propagatedNames) {
-        if (targetUsage.has(name)) continue;
-        targetUsage.add(name);
-        usageChanged = true;
-      }
-    }
-  }
-}
+propagateReExportUsage(namedExportUsage, ambiguousUsage);
+propagateReExportUsage(productionExportUsage, productionAmbiguousUsage);
 
 stringReferencedEntrypoints = collectStringReferencedEntrypoints();
 
@@ -336,6 +322,7 @@ while (reachableQueue.length > 0) {
 
 deadModules = [];
 unusedExports = [];
+const testOnlyExports: string[] = [];
 unusedModuleKeys = new Set<string>();
 unusedExportKeys = new Set<string>();
 
@@ -349,12 +336,13 @@ for (const file of files) {
     isTestSupportFile(rel) ||
     isRootEntrypoint(rel) ||
     isScriptConsumerDir(rel) ||
-    isStringReferencedEntrypoint(rel) ||
-    isVendoredUiPrimitive(rel)
+    isStringReferencedEntrypoint(rel)
   ) {
     continue;
   }
 
+  // Whole-module reachability runs before the vendored UI exemption: upstream
+  // primitives keep their export surface, but an unreachable one is still dead.
   if (!productionReachable.has(file)) {
     unusedModuleKeys.add(rel);
     if (!MODULE_ALLOWLIST.has(rel)) {
@@ -365,15 +353,21 @@ for (const file of files) {
     continue;
   }
 
-  if (!isUnusedExportReportable(rel) || ambiguousUsage.has(file) || info.hasWildcardExports) continue;
+  if (!isUnusedExportReportable(rel) || isVendoredUiPrimitive(rel) || info.hasWildcardExports) continue;
 
   const usedNames = namedExportUsage.get(file) ?? new Set();
+  const productionNames = productionExportUsage.get(file) ?? new Set();
   for (const name of new Set([...info.exports, ...info.typeExports])) {
     const exportKey = `${rel}::${name}`;
-    if (usedNames.has(name) || info.localTypeUsage.has(name)) continue;
+    if (productionNames.has(name) || productionAmbiguousUsage.has(file) || info.localTypeUsage.has(name)) continue;
+    const waived = EXPORT_ALLOWLIST.has(exportKey) || isCoveredByDefinitionSiteWaiver(file, name);
+    if (usedNames.has(name) || ambiguousUsage.has(file)) {
+      // Report-only: credited by tests or test fixtures, never by production.
+      if (!waived) testOnlyExports.push(exportKey);
+      continue;
+    }
     unusedExportKeys.add(exportKey);
-    if (EXPORT_ALLOWLIST.has(exportKey) || isCoveredByDefinitionSiteWaiver(file, name)) continue;
-    unusedExports.push({ file: rel, name });
+    if (!waived) unusedExports.push({ file: rel, name });
   }
 }
 
@@ -389,6 +383,22 @@ if (unusedExports.length > 0) {
   for (const item of unusedExports) {
     err(`  ${item.file} :: ${item.name}\n`);
   }
+}
+
+// Test-import separation runs report-only against a shrink-only count
+// baseline: only growth fails, so new test-only exports cannot accumulate.
+out(`Test-only exports (report-only): ${testOnlyExports.length} (shrink-only baseline ${testOnlyExportBaseline}).\n`);
+if (LIST_TEST_ONLY_EXPORTS) {
+  for (const key of testOnlyExports) out(`  ${key.replace("::", " :: ")}\n`);
+}
+const testOnlyGrowth = testOnlyExports.length > testOnlyExportBaseline;
+if (testOnlyGrowth) {
+  err(
+    `Test-only exports grew above the shrink-only baseline (${testOnlyExports.length} > ${testOnlyExportBaseline}): ` +
+    "drop the export or give it a production consumer (list with --list-test-only-exports).\n",
+  );
+} else if (testOnlyExports.length < testOnlyExportBaseline) {
+  out(`Lower TEST_ONLY_EXPORT_BASELINE in scripts/lib/unused-code-allowlist.mts to ${testOnlyExports.length}.\n`);
 }
 
 if (AUDIT_ALLOWLIST) {
@@ -440,12 +450,7 @@ if (AUDIT_ALLOWLIST) {
       continue;
     }
     if (!unusedModuleKeys.has(mod)) {
-      stale.push({
-        entry: mod,
-        reason: isVendoredUiPrimitive(mod)
-          ? `covered by structural exemption (${VENDORED_UI_EXEMPTION_REASON}); delete this allowlist entry`
-          : "no longer reported as unused; delete this allowlist entry",
-      });
+      stale.push({ entry: mod, reason: "no longer reported as unused; delete this allowlist entry" });
     }
   }
   if (stale.length > 0) {
@@ -465,7 +470,7 @@ if (AUDIT_ALLOWLIST) {
 
 if (deadModules.length === 0 && unusedExports.length === 0) {
   out("No dead internal modules or unused named exports found.\n");
-  return { status: 0, output };
+  return { status: testOnlyGrowth ? 1 : 0, output };
 }
 
 return { status: 1, output };
@@ -647,6 +652,41 @@ function analyzeModule(file: string): ModuleInfo {
     hasWildcardExports,
     hasSideEffectsOnly,
   };
+}
+
+function propagateReExportUsage(usage: Map<string, Set<string>>, ambiguous: Set<string>): void {
+  let usageChanged = true;
+  while (usageChanged) {
+    usageChanged = false;
+    for (const [file, info] of moduleInfo.entries()) {
+      const usedNames = usage.get(file) ?? new Set<string>();
+      const opaque = ambiguous.has(file);
+      for (const dependency of info.dependencies) {
+        if (dependency.kind !== "re-export-named" && dependency.kind !== "re-export-all") continue;
+        const targetUsage = usage.get(dependency.resolved);
+        if (!targetUsage) continue;
+
+        // An opaque consumer of a barrel reaches only what the barrel exposes:
+        // `export *` exposes the whole target, a named re-export only its names.
+        if (opaque && dependency.kind === "re-export-all" && !ambiguous.has(dependency.resolved)) {
+          ambiguous.add(dependency.resolved);
+          usageChanged = true;
+        }
+
+        const propagatedNames =
+          dependency.kind === "re-export-all"
+            ? usedNames
+            : (dependency.reExports ?? [])
+                .filter(({ exported }) => opaque || usedNames.has(exported))
+                .map(({ imported }) => imported);
+        for (const name of propagatedNames) {
+          if (targetUsage.has(name)) continue;
+          targetUsage.add(name);
+          usageChanged = true;
+        }
+      }
+    }
+  }
 }
 
 function findExportDefinition(file: string, symbol: string, visited = new Set<string>()): string | null {

@@ -44,9 +44,6 @@ export async function runPruneCronHistory(db: D1Database, signal?: AbortSignal):
   }
   const deleted = (key: keyof typeof policies) => results[key]?.pruned ?? null;
   const truncated = (key: keyof typeof policies) => results[key]?.cappedAtLimit ?? null;
-  const requests = results.selfServeRequestRateLimits, issuance = results.selfServeIssuanceRateLimits;
-  const selfServeRateLimitsDeleted = requests && issuance ? requests.pruned + issuance.pruned : null;
-  const selfServeRateLimitsTruncated = requests && issuance ? requests.cappedAtLimit || issuance.cappedAtLimit : null;
   const cutoff = (key: keyof typeof policies) => now - policies[key].windowSec;
   const selectorSnapshotDailyQuotaCutoffDate = new Date(cutoff("selectorSnapshotDailyQuota") * 1000).toISOString().slice(0, 10);
 
@@ -66,11 +63,7 @@ export async function runPruneCronHistory(db: D1Database, signal?: AbortSignal):
       repairTasksDeleted: deleted("repairTasks"),
       canaryRunsDeleted: deleted("canaryRuns"),
       recoveryCheckpointsDeleted: deleted("recoveryCheckpoints"),
-      selfServeRateLimitsDeleted,
-      retentionTruncated: {
-        ...Object.fromEntries((Object.keys(policies) as (keyof typeof policies)[]).map((key) => [key, truncated(key)])),
-        selfServeRateLimits: selfServeRateLimitsTruncated,
-      },
+      retentionTruncated: Object.fromEntries((Object.keys(policies) as (keyof typeof policies)[]).map((key) => [key, truncated(key)])),
       selectorSnapshotDailyQuotaDeleted: deleted("selectorSnapshotDailyQuota"),
       blockTimestampCacheDeleted: deleted("blockTimestampCache"),
       mintBurnSupplyReconciliationDeleted: deleted("mintBurnSupplyReconciliation"),
@@ -92,7 +85,6 @@ export async function runPruneCronHistory(db: D1Database, signal?: AbortSignal):
       cutoffRepairTasksSec: cutoff("repairTasks"),
       cutoffCanaryRunsSec: cutoff("canaryRuns"),
       cutoffRecoveryCheckpointsSec: cutoff("recoveryCheckpoints"),
-      cutoffSelfServeRateLimitsSec: cutoff("selfServeRequestRateLimits"),
       cutoffSelectorSnapshotDailyQuotaDate: selectorSnapshotDailyQuotaCutoffDate,
       cutoffBlockTimestampCacheSec: cutoff("blockTimestampCache"),
       cutoffMintBurnSupplyReconciliationSec: cutoff("mintBurnSupplyReconciliation"),

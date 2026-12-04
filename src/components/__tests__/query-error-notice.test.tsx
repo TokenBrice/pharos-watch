@@ -3,9 +3,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 
-import { QueryErrorNotice } from "@/components/query-error-notice";
+import { QueryErrorNotice, QueryStateNotice } from "@/components/query-error-notice";
 import { QueryFreshnessNotices } from "@/components/query-freshness-notices";
-import { QueryStateNotice } from "@/components/query-state-notice";
 import { ApiFetchError } from "@/lib/api";
 
 vi.mock("@/hooks/use-freshness-boundary", () => ({ useFreshnessBoundary: () => Date.now() }));
@@ -109,7 +108,7 @@ describe("QueryFreshnessNotices", () => {
 
 describe("QueryStateNotice", () => {
   it("renders with an explicit border class for unavailable states", () => {
-    render(<QueryStateNotice state="unavailable" label="DEX liquidity data" />);
+    render(<QueryStateNotice label="DEX liquidity data" />);
     const alert = screen.getByRole("alert");
     expect(alert.className.split(/\s+/)).toContain("border");
   });

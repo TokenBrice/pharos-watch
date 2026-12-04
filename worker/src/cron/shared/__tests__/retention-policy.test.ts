@@ -79,7 +79,10 @@ describe("retention policy registry", () => {
     for (const table of ["api_key_donor_credits", "api_key_donor_transfer_credits"]) {
       expect(registered(table)).toMatchObject({ permanent: true, timestampColumn: "credited_at", windowSec: null });
     }
-    for (const table of ["mint_burn_writer_epoch_coverage", "telegram_reference_alert_plans", "v9_eval_chunks"]) {
+    for (const table of [
+      "mint_burn_writer_epoch_coverage", "telegram_reference_alert_plans", "v9_eval_chunks",
+      "api_key_request_rate_limit_v2", "api_key_self_serve_issuance_limits",
+    ]) {
       expect(RETENTION_NON_APPEND_TABLES[table]).toBeTruthy();
     }
     expect(registered("mint_burn_writer_epoch_hours")).toMatchObject({

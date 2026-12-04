@@ -24,6 +24,8 @@ export interface RuntimeReachabilityPolicy {
   entrypoints: EntrypointSelector;
   forbidden: ForbiddenSelector;
   directImports?: DirectImportPolicy;
+  /** Bundle whose `#` package-private aliases apply: Worker roles read the Wrangler `[alias]` table first. */
+  runtime: "worker" | "pages";
   /** Check initialization through static edges, excluding deferred invocation imports. */
   staticImportsOnly?: boolean;
   failureHeading: string;
@@ -34,6 +36,7 @@ export interface RuntimeReachabilityPolicy {
 export const RUNTIME_REACHABILITY_POLICIES = [
   {
     id: "public-safety-projections",
+    runtime: "worker",
     // Public HTTP initialization, not deferred scheduled/admin invocation graphs.
     entrypoints: { kind: "paths", paths: [
       "worker/src/index.ts",
@@ -54,6 +57,7 @@ export const RUNTIME_REACHABILITY_POLICIES = [
   },
   {
     id: "scheduled",
+    runtime: "worker",
     entrypoints: { kind: "scheduled-loaders", source: "worker/src/handlers/scheduled.ts", loaderSources: [
       "worker/src/handlers/scheduled/public-runners.ts",
       "worker/src/handlers/scheduled/heavy-runners.ts",
@@ -65,6 +69,7 @@ export const RUNTIME_REACHABILITY_POLICIES = [
   },
   {
     id: "mint-burn",
+    runtime: "worker",
     entrypoints: {
       kind: "paths",
       paths: [
@@ -97,6 +102,7 @@ export const RUNTIME_REACHABILITY_POLICIES = [
   },
   {
     id: "memory-constrained-cron",
+    runtime: "worker",
     entrypoints: {
       kind: "paths",
       paths: [
@@ -121,6 +127,7 @@ export const RUNTIME_REACHABILITY_POLICIES = [
   },
   {
     id: "pages-functions",
+    runtime: "pages",
     entrypoints: { kind: "source-files", root: "functions" },
     forbidden: { kind: "prefixes", prefixes: ["worker/src/"] },
     failureHeading: "Pages Functions runtime reachability failed",
@@ -129,6 +136,7 @@ export const RUNTIME_REACHABILITY_POLICIES = [
   },
   {
     id: "client-registry",
+    runtime: "pages",
     entrypoints: { kind: "use-client", root: "src" },
     forbidden: {
       kind: "paths",

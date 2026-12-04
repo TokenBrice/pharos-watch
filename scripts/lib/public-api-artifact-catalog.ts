@@ -880,7 +880,7 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
     referenceOrder: 35,
     summary: "Safety score history (identity-aware)",
     description:
-      "Boundary-aware safety-score history with full score-model identity and transition kinds; the legacy endpoint remains the V8 compatibility projection.",
+      "Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. The legacy endpoint remains the V8 compatibility projection.",
     tags: ["Risk", "History"],
     responseSchema: "SafetyScoreHistoryV2Response",
     parameters: [REQUIRED_STABLECOIN_QUERY_PARAM, SAFETY_SCORE_HISTORY_DAYS_PARAM],

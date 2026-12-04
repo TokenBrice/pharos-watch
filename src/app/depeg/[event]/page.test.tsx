@@ -91,7 +91,7 @@ import { installMatchMediaMock } from "@/test-utils/frontend";
 import { COLLIDING_DEPEG_EVENT_SLUGS, DEPEG_EVENT_ENTRIES } from "@/lib/depeg-event-page-data";
 import { buildDepegEventDescription, buildDepegEventSynopsis } from "@/lib/depeg-event-display";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { DDR_TEST_META, makeDdrSourceRow, makeFrozenDdrV2Row } from "@/components/depeg-resolver-test-support";
+import { DDR_TEST_META, makeDdrSourceRow, makeFrozenDdrV2Row } from "@/components/__tests__/depeg-resolver.test-support";
 
 async function renderPage(slug: string) {
   const tree = await DepegEventPage({ params: Promise.resolve({ event: slug }) });

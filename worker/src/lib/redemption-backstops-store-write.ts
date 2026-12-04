@@ -385,7 +385,9 @@ function prunableRedemptionBackstopRunsSubquery(): string {
 /** Delete run rows whose snapshot manifest no longer exists. Bounded per
  * distinct orphan run id (not per scanned row): the candidate set comes from a
  * covering-index DISTINCT scan instead of a full table walk with a correlated
- * manifest probe per row, so an empty pass no longer reads ~28k rows. */
+ * manifest probe per row, so an empty pass no longer reads ~28k rows. No
+ * INDEXED BY: the shadowed run-id index is queued for an operated drop and
+ * the planner falls back to the (snapshot_run_id, stablecoin_id) primary key. */
 async function deleteOrphanRedemptionBackstopRunRowsBatch(
   db: D1Database,
   args: { batchSize: number },
@@ -399,7 +401,6 @@ async function deleteOrphanRedemptionBackstopRunRowsBatch(
               FROM (
                 SELECT DISTINCT snapshot_run_id
                   FROM redemption_backstop_run_rows
-                 INDEXED BY idx_redemption_backstop_run_rows_run_id
               ) AS rr
              WHERE NOT EXISTS (
                SELECT 1

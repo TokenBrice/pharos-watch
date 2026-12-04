@@ -13,7 +13,7 @@ import { formatCurrency } from "@shared/lib/format";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { normalizeChain, prettifyProtocol, protocolLogo } from "@/lib/dex-display-constants";
 import { resolveCompactLogoSrc } from "@/lib/logo-variants";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { DataHealthBanner } from "@/components/data-health-banner";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
@@ -175,7 +175,7 @@ function DistributionUnavailableCard({
 }) {
   return (
     <DetailModuleCard title={title}>
-        <QueryStateNotice state="unavailable" label={label} onRetry={onRetry} />
+        <QueryStateNotice label={label} onRetry={onRetry} />
     </DetailModuleCard>
   );
 }

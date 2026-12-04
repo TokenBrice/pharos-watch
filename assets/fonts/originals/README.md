@@ -1,7 +1,7 @@
 # Font Originals
 
-Source TTFs kept here for the `subset:fonts` maintenance script. These files are
-not loaded by the app at runtime — `src/lib/fonts/{geist,digest}.ts` reference
+Source TTFs for the `subset:fonts` maintenance script. They live outside `src/`
+because the app never loads them: `src/lib/fonts/{geist,digest}.ts` reference
 the generated `.woff2` files in `src/assets/fonts/`.
 
 Do not delete. Regenerate woff2 with `npm run subset:fonts`.

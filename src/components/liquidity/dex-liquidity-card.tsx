@@ -43,7 +43,7 @@ import {
 import { ShowYourWorkPanel } from "@/components/show-your-work-panel";
 import { cn } from "@/lib/utils";
 import { buildLiquidityVerdictLine, getAggregateOrganicFractionTier, resolveScoreTier4, SCORE_TIER_4_CLASSES } from "@shared/lib/classification";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 
@@ -101,7 +101,7 @@ export function DexLiquidityCard({ stablecoinId }: { stablecoinId: string }) {
           </StablecoinModuleTitle>
         </CardHeader>
         <CardContent className={DETAIL_MODULE_BODY_CLASS}>
-          <QueryStateNotice state="unavailable" label="DEX liquidity data" onRetry={() => void query.refetch()} />
+          <QueryStateNotice label="DEX liquidity data" onRetry={() => void query.refetch()} />
         </CardContent>
       </Card>
     );

@@ -14,7 +14,6 @@ function policy(id: string) {
   return found;
 }
 
-
 function writePublicInitializationFixture(root: string): void {
   const selector = policy("public-safety-projections").entrypoints;
   if (selector.kind !== "paths") throw new Error("Public initialization roots must be explicit");
@@ -78,7 +77,6 @@ describe("runtime reachability policies", () => {
       entrypoint, forbidden, kind: "reachable",
     });
   });
-
 
   function writeScheduledFixture(root: string): void {
     writeText(root, "worker/src/handlers/scheduled.ts", "export const dispatch = true;\n");
@@ -206,17 +204,6 @@ describe("runtime reachability policies", () => {
     expect(result.violations).toEqual([]);
   });
 
-  it("rejects Worker implementation reachability from Pages Functions", async () => {
-    const root = makeRoot();
-    writeText(root, "functions/example.ts", 'import { secret } from "../worker/src/secret";\nexport { secret };\n');
-    writeText(root, "worker/src/secret.ts", 'export const secret = "no";\n');
-
-    const result = await checkRuntimeReachabilityPolicy(policy("pages-functions"), root);
-    expect(result.violations).toEqual([
-      { entrypoint: "functions/example.ts", forbidden: "worker/src/secret.ts", kind: "reachable" },
-    ]);
-  });
-
   it.each(["static", "dynamic"])("traverses a %s workspace export to a forbidden dependency", async (kind) => {
     const root = makeRoot();
     writeText(root, "package.json", JSON.stringify({ workspaces: ["shared/local", "worker"] }));
@@ -280,14 +267,16 @@ describe("runtime reachability policies", () => {
     expect(result.violations).toEqual([]);
   });
 
-  it("preserves package-private imports as external leaves in runtime reachability", async () => {
+  it("resolves package-private aliases for each checked runtime", async () => {
     const root = makeRoot();
-    writeText(root, "package.json", JSON.stringify({ imports: { "#private": "./worker/src/secret.ts" } }));
-    writeText(root, "functions/example.ts", 'export { secret } from "#private";\n');
-    writeText(root, "worker/src/secret.ts", "export const secret = true;\n");
-    const result = await checkRuntimeReachabilityPolicy(policy("pages-functions"), root);
-    expect(result.configurationErrors).toEqual([]);
-    expect(result.violations).toEqual([]);
+    const source = "worker/src/lib/safety-score-active-source.ts";
+    writeText(root, "package.json", '{"imports":{"#p":"./worker/src/secret.ts"}}');
+    writeText(root, "worker/wrangler.toml", `[alias]\n"#p" = "./${source.slice(7)}"\n`);
+    for (const path of ["functions/x.ts", "worker/src/handlers/scheduled/five-minute-telegram.ts"]) writeText(root, path, 'export * from "#p";\n');
+    for (const path of ["worker/src/secret.ts", source]) writeText(root, path, "export const s = 1;\n");
+    for (const [id, forbidden] of [["pages-functions", "worker/src/secret.ts"], ["mint-burn", source]]) {
+      expect((await checkRuntimeReachabilityPolicy(policy(id), root)).violations.map((v) => v.forbidden)).toEqual([forbidden]);
+    }
   });
 
   it("rejects the full registry from memory-constrained cron lanes", async () => {

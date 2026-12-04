@@ -2,7 +2,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { cn } from "@/lib/utils";
 import {
   BLACKLIST_STATUS_BUCKET_COLORS,
@@ -40,7 +40,7 @@ export function FreezableSupplyMeter({
   if (isUnavailable) {
     return (
       <div className="p-5 sm:p-6">
-        <QueryStateNotice state="unavailable" label="Freezable supply data" onRetry={onRetry} />
+        <QueryStateNotice label="Freezable supply data" onRetry={onRetry} />
       </div>
     );
   }

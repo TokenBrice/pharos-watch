@@ -7,7 +7,7 @@ import { ExternalLink } from "lucide-react";
 import { useMintBurnEvents } from "@/hooks/use-mint-burn-flows";
 import { ShowAllToggle } from "@/components/stablecoin-detail/disclosure-toggles";
 import { EventFeedSkeleton } from "@/components/event-feed-state";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import {
   formatCurrency,
   formatAddress,
@@ -91,7 +91,7 @@ export function FlowEventFeed({ stablecoinId, limit, scope = "all" }: FlowEventF
   });
 
   if (isLoading) return <EventFeedSkeleton variant="flow" />;
-  if (isError) return <QueryStateNotice state="unavailable" label="Mint and burn event data" onRetry={refetch ? () => void refetch() : undefined} />;
+  if (isError) return <QueryStateNotice label="Mint and burn event data" onRetry={refetch ? () => void refetch() : undefined} />;
   if ((!data || data.events.length === 0) && page === 0) {
     // The ledger keeps individual events only for a short recent window, while
     // window nets come from longer-retained hourly totals, so an empty ledger

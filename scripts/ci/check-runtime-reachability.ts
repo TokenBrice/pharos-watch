@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-import { existsSync, statSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { argv as processArgv } from "node:process";
 import { build, type Metafile, type Plugin } from "esbuild";
@@ -17,6 +17,7 @@ import { isDirectRun } from "../lib/smoke-runtime.mjs";
 import { collectSourceFilesUnderRoots } from "../lib/source-files.mts";
 import { parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
+import { parseAssignments, unquote } from "../lib/wrangler-toml.mjs";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 const SOURCE_EXTENSIONS = new Set([".ts", ".tsx", ".js", ".jsx"]);
@@ -248,16 +249,44 @@ function resolveForbidden(root: string, selector: ForbiddenSelector): ResolvedFo
   return { allowedImporters: [], paths: new Set(paths), prefixes: [] };
 }
 
-function externalPackagesPlugin(root: string, staticImportsOnly = false): Plugin {
+/** `#` keys of the Worker Wrangler `[alias]` tables, which replace package.json imports in Worker bundles. */
+function loadWorkerPrivateAliases(root: string): Map<string, string> {
+  const aliases = new Map<string, string>();
+  for (const config of ["worker/wrangler.toml", "worker/wrangler.heavy.toml"]) {
+    const configPath = resolve(root, config);
+    if (!existsSync(configPath)) continue;
+    for (const assignment of parseAssignments(readFileSync(configPath, "utf8"))) {
+      if (assignment.section !== "alias" || !assignment.key.startsWith("#")) continue;
+      const value = unquote(assignment.value);
+      if (!value?.startsWith("./")) throw new Error(`Unable to resolve local Wrangler alias ${assignment.key}`);
+      const target = resolve(dirname(configPath), value);
+      if (aliases.has(assignment.key) && aliases.get(assignment.key) !== target) {
+        throw new Error(`Worker Wrangler configs disagree on alias ${assignment.key}`);
+      }
+      aliases.set(assignment.key, target);
+    }
+  }
+  return aliases;
+}
+
+function externalPackagesPlugin(root: string, policy: RuntimeReachabilityPolicy): Plugin {
+  const workerAliases = policy.runtime === "worker" ? loadWorkerPrivateAliases(root) : new Map<string, string>();
   return {
     name: "external-packages",
     setup(buildContext) {
       buildContext.onResolve({ filter: /.*/ }, (args) => {
-        if (staticImportsOnly && args.kind === "dynamic-import") {
+        if (policy.staticImportsOnly && args.kind === "dynamic-import") {
           return { path: args.path, external: true };
         }
-        // Preserve the existing package-private import policy; only declared
-        // workspace packages gain source traversal here.
+        // Package-private `#` aliases resolve to the module the checked runtime
+        // bundles (the Wrangler alias for Worker roles, package.json imports
+        // otherwise) and fail closed; declared workspace exports traverse source.
+        // CSS `url(#fragment)` tokens are not module specifiers.
+        if (args.path.startsWith("#") && args.kind !== "url-token") {
+          const target = workerAliases.get(args.path) ?? resolveLocalPackageImport(args.path, root);
+          if (!target) throw new Error(`Unresolved package-private import ${args.path}`);
+          return { path: target };
+        }
         const localPackage = args.path.startsWith("#") ? null : resolveLocalPackageImport(args.path, root);
         if (localPackage) return { path: localPackage };
         if (
@@ -318,7 +347,7 @@ async function buildReachability(root: string, entrypoints: string[], policy: Ru
     metafile: true,
     outdir: "runtime-reachability-out",
     platform: "neutral",
-    plugins: [externalPackagesPlugin(root, policy.staticImportsOnly)],
+    plugins: [externalPackagesPlugin(root, policy)],
     tsconfig,
     write: false,
   });

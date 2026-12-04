@@ -14,7 +14,7 @@ import { EvidenceFooter } from "../evidence-footer";
 import { ModuleDisclosure } from "../module-disclosure";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import {
   DETAIL_MODULE_BODY_CLASS, DETAIL_MODULE_HEADER_CLASS,
   DETAIL_MODULE_SHELL_CLASS, DETAIL_MODULE_TITLE_CLASS,
@@ -310,7 +310,7 @@ describe("StablecoinModuleTitle", () => {
 describe("DetailModuleCard", () => {
   it.each([
     <Skeleton key="loading" className="h-[200px] sm:h-[250px] rounded-xl" />,
-    <QueryStateNotice key="unavailable" state="unavailable" label="Distribution" onRetry={() => undefined} />,
+    <QueryStateNotice key="unavailable" label="Distribution" onRetry={() => undefined} />,
     <p key="ready">Observed evidence</p>,
   ])("preserves the plain shell markup for %s", (children) => {
     const title = <span>Evidence <span aria-hidden="true">·</span></span>;

@@ -1,7 +1,7 @@
 "use client";
 
 import { forwardRef, type ReactNode } from "react";
-import { SelectorEmblem } from "@/components/home-alt-callouts/selector-emblem";
+import { SelectorEmblem } from "@/components/selector/selector-emblem";
 import { cn } from "@/lib/utils";
 
 export interface SelectorOption<TValue extends string> {

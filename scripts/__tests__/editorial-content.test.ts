@@ -262,7 +262,6 @@ describe("homepage health copy guard", () => {
       "src/components/homepage/homepage-title.tsx",
       "src/components/homepage/homepage-client-view-model.ts",
       "src/components/home-alt-mini-cards/peg-health-card.tsx",
-      "src/components/home-alt-callouts/selector-emblem.tsx",
       "scripts/ci/check-homepage-health-copy.ts",
       "scripts/lib/homepage-copy-policy.mjs",
     ]) expect(isHomepageCopyPath(file), file).toBe(true);
@@ -270,7 +269,7 @@ describe("homepage health copy guard", () => {
       "src/components/stablecoin-directory/stablecoin-table.tsx",
       "src/components/homepage/home-section-error-boundary.tsx",
       "src/components/home-alt-mini-cards/fixture.json",
-      "src/components/home-alt-callouts/__tests__/emblem.tsx",
+      "src/components/home-alt-mini-cards/__tests__/emblem.tsx",
       "src/components/homepage/home-hero.test.tsx",
       "src/components/home-alt-hero.tsx",
       "src/components/homepage/nested/home-alt-hero.tsx",
@@ -279,7 +278,7 @@ describe("homepage health copy guard", () => {
   });
 
   it("scans warning copy in callouts and TypeScript view models", () => {
-    const added = ["src/components/home-alt-callouts/selector-emblem.tsx", "src/components/homepage/homepage-client-view-model.ts"];
+    const added = ["src/components/home-alt-mini-cards/callout.tsx", "src/components/homepage/homepage-client-view-model.ts"];
     withTempRepo("pharos-homepage-copy", {
       ...CALM_HOMEPAGE,
       ...Object.fromEntries(added.map((file) => [file, "export const warning = 'Data quality warning';"])),

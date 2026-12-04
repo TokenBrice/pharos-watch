@@ -8,7 +8,7 @@ import { rankOpenIncidents, type OpenIncidentRow } from "../depeg/depeg-resolver
 import type { DepegEvent, OpenIncidentSnapshot, PegSummaryStats } from "@shared/types/peg";
 import { makePegSummaryCoin } from "@/test-utils/peg-summary-fixtures";
 import { FX_REOPEN_QUOTE_AT, makeFxCurrentPeg } from "@shared/test-utils/boundary-contract-vectors.test-support";
-import { makeDdrSourceRow, makeFrozenDdrV2Row } from "../depeg-resolver-test-support";
+import { makeDdrSourceRow, makeFrozenDdrV2Row } from "./depeg-resolver.test-support";
 import { DdrV2ResponseRowSchema } from "@shared/types/depeg-resolver";
 
 vi.mock("@/components/dews/dews-summary", () => ({ DEWSRadarPanel: () => null }));

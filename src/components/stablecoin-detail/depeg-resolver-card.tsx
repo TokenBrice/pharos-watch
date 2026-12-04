@@ -26,7 +26,7 @@ import {
 } from "@/components/depeg/depeg-resolver-row-card-model";
 import { StablecoinDepegResolverRows } from "@/components/depeg/depeg-resolver-row-card-parts";
 import { describeDdrVerdict } from "@/components/depeg/depeg-resolver-row-card-state";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { useDepegResolver } from "@/hooks/api-hooks";
 import { isDepegResolverEnabled } from "@/lib/feature-flags";
@@ -228,7 +228,6 @@ export function StablecoinDepegResolverCard({ stablecoinId, logoSrc }: Stablecoi
       {unavailable ? (
         <section aria-label="Depeg Duration Resolver availability" className="space-y-2">
           <QueryStateNotice
-            state="unavailable"
             label="Depeg Duration Resolver"
             onRetry={() => void resolver.refetch()}
           />

@@ -3,7 +3,7 @@
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { BlacklistMetricCardSkeletonGrid } from "@/components/freezewatch/blacklist-metric-card-skeleton-grid";
 import { MetricStatCard } from "@/components/metric-stat-card";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { resolveQueryViewState } from "@/lib/query-view-state";
 import { formatCurrency } from "@shared/lib/format";
 import type { BlacklistSummaryResponse } from "@shared/types/blacklist";
@@ -47,7 +47,7 @@ export function BlacklistStats({
     >
       {summaryUnavailable ? (
         <div className="sm:col-span-2">
-          <QueryStateNotice state="unavailable" label="Freeze ledger data" onRetry={onRetry} />
+          <QueryStateNotice label="Freeze ledger data" onRetry={onRetry} />
         </div>
       ) : null}
       {hasFreezeLedgerWarnings ? (

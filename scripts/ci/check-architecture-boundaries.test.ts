@@ -397,5 +397,12 @@ describe("Telegram public surface", () => {
     writeText(root, "src/app/page.tsx",
       'export { value } from "../components/chain-0";\nexport { Boundary } from "../components/homepage/home-section-error-boundary";');
     expect(checkArchitectureBoundaries(root, ["homepage-warning-free"])).toEqual([]);
+
+    // Homepage-policy files mounted outside the page tree (the layout tape) are entries too.
+    writeText(root, "src/components/stale-data-banner.tsx", "export const Stale = 1;");
+    writeText(root, "src/components/homepage/homepage-tape.tsx", 'export { Stale } from "../stale-data-banner";');
+    expect(checkArchitectureBoundaries(root, ["homepage-warning-free"])).toEqual([
+      "homepage-warning-free: src/components/homepage/homepage-tape.tsx -> src/components/stale-data-banner.tsx: forbidden dependency",
+    ]);
   });
 });

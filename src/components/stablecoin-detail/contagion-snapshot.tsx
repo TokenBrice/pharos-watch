@@ -20,7 +20,7 @@ import {
   DETAIL_MODULE_SHELL_CLASS,
   DETAIL_MODULE_TITLE_CLASS,
 } from "@/components/stablecoin-detail/section-title-class";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 
 interface ContagionSnapshotProps {
   stablecoinId: string;
@@ -153,7 +153,6 @@ export function ContagionSnapshot({
       <div className={`${DETAIL_MODULE_BODY_CLASS} space-y-5`}>
         {sourceUnavailable ? (
           <QueryStateNotice
-            state="unavailable"
             label="Dependency graph data"
             onRetry={() => {
               void reportCardsQuery.refetch();

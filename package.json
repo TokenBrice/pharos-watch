@@ -242,6 +242,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "eslint-plugin-security": "^4.2.1",
+    "fflate": "0.7.5",
     "jsdom": "^31.0.1",
     "lossless-json": "4.3.4",
     "playwright": "1.65.1",
@@ -260,7 +261,6 @@
   },
   "overrides": {
     "nanoid": "3.3.18",
-    "postcss": "8.5.23",
     "sharp": "0.35.5",
     "fflate": "0.7.5",
     "ws": "8.23.1"

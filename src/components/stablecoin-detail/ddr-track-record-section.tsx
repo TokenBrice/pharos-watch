@@ -2,7 +2,7 @@
 
 import { IntentLink } from "@/components/intent-link";
 import { Badge } from "@/components/ui/badge";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
 import { FactGrid, type FactGridItem } from "@/components/stablecoin-detail/fact-grid";
@@ -64,7 +64,7 @@ export function DdrTrackRecordSection({ stablecoinId }: { stablecoinId: string }
     if (!unavailable) return null;
     return (
       <section aria-label="DDR track record" className={SECTION_SCROLL_MT}>
-        <QueryStateNotice state="unavailable" label="DDR track record" onRetry={() => void query.refetch()} />
+        <QueryStateNotice label="DDR track record" onRetry={() => void query.refetch()} />
         {rejected || summaryUnavailable ? (
           <p className="mt-2 text-xs text-muted-foreground">
             Snapshot reason: {data?._meta?.degradedReason ?? "coin-summary-unavailable"}

@@ -40,7 +40,7 @@ import { describeUnpricedEvents, type MintBurnSignedNetView } from "@shared/lib/
 import { FlowSignedNetValue, FlowVolumeValue } from "@/components/mint-burn/flow-valuation-value";
 import { MethodologyHint, MethodologyLabel } from "@/components/methodology-hint";
 import { EvidenceFooter } from "@/components/stablecoin-detail/evidence-footer";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { StaleDataBanner } from "@/components/stale-data-banner";
@@ -382,7 +382,7 @@ export function FlowSummaryCard({ stablecoinId }: FlowSummaryCardProps) {
           </StablecoinModuleTitle>
         </CardHeader>
         <CardContent>
-          <QueryStateNotice state="unavailable" label="Mint and burn flow data" onRetry={() => void query.refetch()} />
+          <QueryStateNotice label="Mint and burn flow data" onRetry={() => void query.refetch()} />
         </CardContent>
       </Card>
     );

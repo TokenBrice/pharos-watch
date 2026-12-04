@@ -1571,6 +1571,16 @@ export const PUBLIC_API_RESPONSE_EXAMPLES: Record<
             safetyScoreIdentity: SAMPLE_SAFETY_IDENTITY,
           },
         ],
+        legacyHistory: [
+          {
+            date: SAMPLE_DAY_TS - 86_400,
+            grade: "A-",
+            score: 87,
+            prevGrade: "B+",
+            prevScore: 79,
+            methodologyVersion: "8.17",
+          },
+        ],
       },
     },
   },

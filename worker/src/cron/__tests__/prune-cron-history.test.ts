@@ -50,7 +50,6 @@ describe("runPruneCronHistory", () => {
       "apiRequestConsumerStats", "siteDataRequestStats", "apiKeyRequestStats",
       "apiRequestSourceSamples", "siteDataRequestSamples",
       "safetyScoreJournal", "safetyScoreAttempts", "safetyScoreCaptureArchive",
-      "selfServeRequestRateLimits", "selfServeIssuanceRateLimits",
     ]));
     expect(Object.values(metadata.retentionTruncated).every((flag) => flag === false)).toBe(true);
   });
@@ -226,38 +225,6 @@ describe("runPruneCronHistory", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS count FROM worker_repair_tasks").get()).toEqual({ count: 30_001 });
   });
 
-  it.each([
-    { requestRows: 25_001, issuanceRows: 0, deleted: 25_001, requestsLeft: 0, issuanceLeft: 0, truncated: false },
-    { requestRows: 30_000, issuanceRows: 70_001, deleted: 100_000, requestsLeft: 0, issuanceLeft: 1, truncated: true },
-    { requestRows: 100_001, issuanceRows: 1, deleted: 100_000, requestsLeft: 1, issuanceLeft: 1, truncated: true },
-  ])("preserves the 100k shared self-serve ceiling and request-table priority ($requestRows/$issuanceRows)", async ({
-    requestRows, issuanceRows, deleted, requestsLeft, issuanceLeft, truncated,
-  }) => {
-    const { db, sqlite } = createTestDb();
-    const now = nowSec();
-    const cutoff = now - TWO_DAYS_SEC;
-    const tables = [
-      ["api_key_request_rate_limit_v2", "submission_ip", "last_seen_at", requestRows, requestsLeft],
-      ["api_key_self_serve_issuance_limits", "submission_ip_daily", "updated_at", issuanceRows, issuanceLeft],
-    ] as const;
-    for (const [table, scope, clock, count] of tables) {
-      if (count > 0) sqlite.prepare(`WITH RECURSIVE n(id) AS (SELECT 1 UNION ALL SELECT id + 1 FROM n WHERE id < ?)
-        INSERT INTO ${table} (scope, subject_hash, bucket_start, ${clock})
-        SELECT ?, printf('subject-%06d', id), ?, ? FROM n`).run(count, scope, cutoff - 1, now);
-      insert(sqlite, `INSERT INTO ${table} (scope, subject_hash, bucket_start, ${clock}) VALUES (?, 'boundary', ?, ?)`, scope, cutoff, now);
-    }
-
-    const result = await runPruneCronHistory(db);
-    expect(JSON.parse(result.metadata!)).toMatchObject({
-      selfServeRateLimitsDeleted: deleted,
-      retentionTruncated: { selfServeRateLimits: truncated },
-    });
-    for (const [table, , , , count] of tables) {
-      expect(sqlite.prepare(`SELECT COUNT(*) AS count FROM ${table} WHERE bucket_start < ?`).get(cutoff)).toEqual({ count });
-      expect(sqlite.prepare(`SELECT subject_hash FROM ${table} WHERE bucket_start = ?`).all(cutoff)).toEqual([{ subject_hash: "boundary" }]);
-    }
-  });
-
   it("throws before D1 work when the cron signal is already aborted", async () => {
     const { db } = createTestDb();
     const controller = new AbortController();
@@ -338,7 +305,7 @@ describe("runPruneCronHistory", () => {
     expect(JSON.parse(result.metadata!)).toMatchObject({
       cronRunsDeleted: 100_000,
       retentionTruncated: { cronRuns: true, blockTimestampCache: false, slotExecutions: false, producerHistory: false,
-        repairTasks: false, canaryRuns: false, recoveryCheckpoints: false, selfServeRateLimits: false },
+        repairTasks: false, canaryRuns: false, recoveryCheckpoints: false },
     });
   });
 
