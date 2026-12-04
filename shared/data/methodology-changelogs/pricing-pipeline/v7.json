@@ -1,5 +1,18 @@
 [
   {
+    "version": "7.61",
+    "title": "Confirm upward chain-dropout baselines on a second observation",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "A one-run upward spike in a DefiLlama chain row can no longer become the chain-dropout guard's vetted baseline and make the next honest observation read as a collapse.",
+    "impact": [
+      "`chain-dropout-guard.ts` holds a chain's first observation above its baseline as `pendingIncreaseUsd` / `pendingIncreaseAt` instead of raising `baselineUsd`. A later run within two `sync-stablecoins` intervals that again observes the chain above the baseline raises it to the lower of the two observations and holds any remaining rise as the next pending step; decreases still apply at once and clear the pending value. This addresses fUSD's 2026-12-02 Ethereum spike to $1.454M, which became the baseline and quarantined the honest $502.6K read ([#2519](https://github.com/TokenBrice/pharos-watch/issues/2519)).",
+      "Neither provider history (`prevDay`) nor aggregate conservation releases a quarantine or confirms a rise; conservation remains an operator review signal under ADR-8(c). Rolling back to an older Worker first strips only the two pending keys from the strict persisted guard state (`docs/supply-snapshot.md#chain-dropout-guard`)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.6",
     "title": "Tighten Wrapped M own-market precedence and add guarded HOLLAR Hydration Stableswap recovery",
     "date": "2026-12-02",

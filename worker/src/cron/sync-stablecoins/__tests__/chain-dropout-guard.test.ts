@@ -1152,6 +1152,30 @@ describe("chain dropout guard", () => {
     expect(reconciled.state.pairs[key]).toMatchObject({ ambiguousSince: baselineObservedAt + 898, heldTotalUsd: 2_000_000 });
   });
 
+  it("confirms an upward baseline move only on a second distinct run (fUSD spike, #2519)", async () => {
+    const FUSD = "fusd-finchain", key = pairKey(FUSD, "ethereum"), spike = 1_454_436.03, prevDay = 502_597.71;
+    const run = async (ethereum: number, now: number, state = emptyState()) =>
+      runGuard(usdAsset(ethereum + 512_717.81, { Ethereum: leg(ethereum, prevDay), Avalanche: leg(512_717.81) }, FUSD), { now, state });
+    const armed = () => run(spike, NOW).then((result) => result.state);
+    const spiked = await run(spike, NOW);
+    expect(spiked.state.pairs[key]).toMatchObject({ baselineUsd: prevDay, baselineSource: "list-prev-day", pendingIncreaseUsd: spike, pendingIncreaseAt: NOW });
+    // The pending rise survives the strict state round trip; the honest lower read neither flags nor keeps it.
+    const back = await run(502_693.22, NOW + 900, await persistForReload(spiked));
+    expect([back.flagged, back.quarantinedAssetIds, back.state.pairs[key]]).toEqual([0, [], undefined]);
+    // A second distinct run raises the baseline to the lower observation (with its clock) and holds the rest.
+    const confirmed = await run(spike + 1, NOW + 900, await armed());
+    expect(confirmed.state.pairs[key]).toMatchObject({ baselineUsd: spike, baselineObservedAt: NOW, baselineSource: "state",
+      pendingIncreaseUsd: spike + 1, pendingIncreaseAt: NOW + 900 });
+    // A decrease applies at once and clears the pending rise.
+    const lower = await run(1.2e6, NOW + 1800, confirmed.state);
+    expect(lower.state.pairs[key]).toEqual({ assetId: FUSD, chainLabel: "Ethereum", chainId: "ethereum", baselineUsd: 1.2e6,
+      baselineObservedAt: NOW + 1800, baselineSource: "state", quarantinedSince: null });
+    // The same run clock or a pending rise older than two sync intervals re-arms instead of confirming.
+    for (const now of [NOW, NOW + 1801]) {
+      expect((await run(spike, now, await armed())).state.pairs[key]).toMatchObject({ baselineUsd: prevDay, pendingIncreaseAt: now });
+    }
+  });
+
   it("drops a stale pair when the current chain row is unobserved", async () => {
     const asset = { ...usdg(), id: SOFID, chainCirculating: { Ethereum: { current: null } } };
     const state = savedState(asset.id, baseline("ethereum", 9e8, NOW - 8 * DAY), baseline("ink", 1, NOW));
