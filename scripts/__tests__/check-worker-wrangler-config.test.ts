@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it, afterEach, beforeEach, vi } from "vitest";
 import { checkWorkerWranglerConfig, evaluateWorkerWranglerConfig } from "../ci/check-worker-wrangler-config";
 import { randomBytes } from "node:crypto";
-import { checkHeavyReachability, checkSourceMapSizes, checkWorkerPackage, WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES } from "../ci/check-worker-package";
+import { checkHeavyReachability, checkSourceMapSizes, checkWorkerPackage, WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES, WORKER_UPLOAD_GZIP_BUDGET_BYTES } from "../ci/check-worker-package";
 import {
   collectRuntimeEnvReads,
   collectSourceEnvKeys,
@@ -432,21 +432,17 @@ describe("check-worker-package", () => {
     expect(error).toHaveBeenCalledWith(expect.stringContaining("never emit source maps into Pages assets"));
   });
 
-  it.each(["wrangler.toml", "wrangler.heavy.toml"])("rejects an oversized nested source map in %s", (config) => {
+  it.each([["wrangler.toml", ".js.map"], ["wrangler.heavy.toml", ".js.map"], ["wrangler.heavy.toml", ".bin"]])("rejects an oversized nested %s %s output", (config, extension) => {
+    const budget = extension === ".bin" ? WORKER_UPLOAD_GZIP_BUDGET_BYTES : WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES;
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const run = vi.fn((_command: string, args: string[]) => {
       const result = emit(args);
-      if (args.includes(config)) {
-        writeFileSync(join(args.at(-1)!, "chunks", "oversized.js.map"),
-          randomBytes(WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES + 1));
-      }
+      if (args.includes(config)) writeFileSync(join(args.at(-1)!, "chunks", `oversized${extension}`), randomBytes(budget + 1));
       return result;
     });
     expect(checkWorkerPackage({ run })).toEqual({ status: 1 });
     expect(run).toHaveBeenCalledTimes(config === "wrangler.toml" ? 1 : 2);
-    expect(error).toHaveBeenCalledWith(expect.stringContaining(
-      `exceeds the ${WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES}-byte gzip budget`,
-    ));
+    expect(error).toHaveBeenCalledWith(expect.stringContaining(`exceeds the ${budget}-byte gzip`));
   });
 
   it("reports every map's gzip bytes, not its uncompressed size", () => {

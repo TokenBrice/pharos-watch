@@ -10,6 +10,12 @@ const PAGES_ARTIFACT_DIRECTORY = "out";
 // Local gzip 14.32e6 bytes passed, but 14.87e6 was rejected as 15275KB:
 // Cloudflare's effective limit lies between those observations. Leave headroom.
 export const WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES = 13.5e6;
+// Mirrors Wrangler's "Total Upload ... gzip" figure: one gzip stream over every
+// emitted module except private source maps. Calibrated on 2026-12-04 at
+// 12,861,710 B public (Wrangler: 12,554.29 KiB, ~4.24 MB of it JS) and
+// 12,697,279 B heavy (~3.4% headroom): catalog or bundle growth past it needs
+// a reviewed budget change.
+export const WORKER_UPLOAD_GZIP_BUDGET_BYTES = 13.3e6;
 
 interface WorkerPackageRunResult {
   status?: number | null;
@@ -20,17 +26,30 @@ interface WorkerPackageOptions {
   run?: (command: string, args: string[], options: { cwd: string; stdio: "inherit" }) => WorkerPackageRunResult;
 }
 
-function findSourceMaps(directory: string): string[] {
-  const maps: string[] = [];
+function findFiles(directory: string, accept: (name: string) => boolean): string[] {
+  const files: string[] = [];
   for (const entry of readdirSync(directory, { withFileTypes: true })) {
     const path = join(directory, entry.name);
     if (entry.isDirectory()) {
-      maps.push(...findSourceMaps(path));
-    } else if (entry.isFile() && entry.name.endsWith(".map")) {
-      maps.push(path);
+      files.push(...findFiles(path, accept));
+    } else if (entry.isFile() && accept(entry.name)) {
+      files.push(path);
     }
   }
-  return maps;
+  return files;
+}
+
+function findSourceMaps(directory: string): string[] {
+  return findFiles(directory, (name) => name.endsWith(".map"));
+}
+
+export function checkUploadSize(directory: string): boolean {
+  const modules = findFiles(directory, (name) => !name.endsWith(".map") && name !== "README.md").sort();
+  const bytes = gzipSync(Buffer.concat(modules.map((path) => readFileSync(path)))).byteLength;
+  console.log(`Worker upload ${directory}: ${bytes} gzip bytes (budget ${WORKER_UPLOAD_GZIP_BUDGET_BYTES}).`);
+  if (bytes <= WORKER_UPLOAD_GZIP_BUDGET_BYTES) return true;
+  console.error(`Worker upload ${directory} exceeds the ${WORKER_UPLOAD_GZIP_BUDGET_BYTES}-byte gzip upload budget.`);
+  return false;
 }
 
 export function checkSourceMapSizes(directory: string): boolean {
@@ -166,6 +185,7 @@ export function checkWorkerPackage({ run = spawnSync }: WorkerPackageOptions = {
     );
     if (result.error || result.status !== 0) return { status: result.status ?? 1 };
     if (!checkSourceMapSizes(outputDirectory)) return { status: 1 };
+    if (!checkUploadSize(outputDirectory)) return { status: 1 };
     if (!checkLatin1Scripts(outputDirectory)) return { status: 1 };
     if (role === "heavy" && !checkHeavyReachability(outputDirectory)) return { status: 1 };
   }
