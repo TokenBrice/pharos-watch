@@ -86,6 +86,22 @@
           "url": "https://x.com/AlchemixFi/status/2115812408329667014"
         }
       ]
+    },
+    {
+      "type": "warning",
+      "title": "Par exit runs through the Transmuter term",
+      "message": "Absent bad debt, the Transmuter settles vested alUSD at par in MYT collateral. On Ethereum it vests deposits over 870,000 blocks (about 121 days) and charges 1% on unvested alUSD withdrawn early, so the market price can stay below par. Governance has reset the term at least five times since May.",
+      "asOf": "2026-12-04",
+      "sources": [
+        {
+          "label": "Alchemix: Transmuter docs",
+          "url": "https://docs.alchemix.fi/user/concepts/transmuter"
+        },
+        {
+          "label": "Etherscan: Transmuter",
+          "url": "https://etherscan.io/address/0x2584E8b0616b3E750492c9629a3b27679C410cb9#readContract"
+        }
+      ]
     }
   ],
   "liveReservesConfig": {
