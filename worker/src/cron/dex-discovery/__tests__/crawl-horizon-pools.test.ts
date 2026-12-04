@@ -51,6 +51,8 @@ function context(options?: { deadlineMs?: number; stablecoinId?: string }) {
   });
 }
 
+const check = (extra: Record<string, unknown>) => ({ chain: "stellar", address: EURC_ADDRESS, provider: "horizon", ...extra });
+
 describe("Horizon pool discovery", () => {
   beforeEach(() => {
     resetHorizonDiscoveryStateForTests();
@@ -64,47 +66,17 @@ describe("Horizon pool discovery", () => {
 
   it("queries the canonical CODE:ISSUER filter and preserves Stellar identities", async () => {
     const expectedUrl = "https://horizon.stellar.org/liquidity_pools?reserves=EURC%3AGDHU6WRG4IEQXM5NZ4BMPKOXHW76MZM4Y2IEMFDVXBSDP6SJY4ITNPP2&limit=200";
-    const fetchMock = mockFetch([{
-      match: expectedUrl,
-      body: payload([poolRow()]),
-    }], { requireMatch: true, strictUrl: true });
+    const fetchMock = mockFetch([{ match: expectedUrl, body: payload([poolRow()]) }], { requireMatch: true, strictUrl: true });
     const stageContext = context();
-
-    const result = await crawlHorizonPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
-
+    const result = await crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(fetchMock.getHistory()[0]?.url).toBe(expectedUrl);
-    expect(result).toEqual({
-      providerChecks: [
-        {
-          chain: "stellar",
-          address: EURC_ADDRESS,
-          provider: "horizon",
-          status: "success",
-          observedPoolCount: 1,
-          paginationComplete: true,
-        },
-      ],
-    });
+    expect(result).toEqual({ providerChecks: [check({ status: "success", observedPoolCount: 1, paginationComplete: true })] });
     expect(stageContext.pools).toHaveLength(1);
     expect(stageContext.pools[0]).toMatchObject({
-      poolId: `stellar:${POOL_ID}`,
-      stablecoinId: "eurc-circle",
-      source: "horizon",
-      chain: "stellar",
-      protocol: "stellar-sdex",
-      dexId: "stellar-sdex",
-      symbol: "EURC / USDC",
-      tvlUsd: null,
-      priceUsd: null,
-      poolType: "stellar-constant-product",
-      feeTier: 30,
-      baseToken: EURC_ADDRESS,
-      quoteToken: USDC_ADDRESS,
-      quoteSymbol: "USDC",
+      poolId: `stellar:${POOL_ID}`, stablecoinId: "eurc-circle", source: "horizon", chain: "stellar",
+      protocol: "stellar-sdex", dexId: "stellar-sdex", symbol: "EURC / USDC", tvlUsd: null, priceUsd: null,
+      poolType: "stellar-constant-product", feeTier: 30, baseToken: EURC_ADDRESS, quoteToken: USDC_ADDRESS, quoteSymbol: "USDC",
     });
     expect(JSON.parse(stageContext.pools[0]!.rawJson!).valuation).toEqual({
       kind: "estimated", tvlUsd: 220, reason: "counterparty-market-mark-unavailable",
@@ -141,31 +113,20 @@ describe("Horizon pool discovery", () => {
   });
 
   it("withholds the tracked leg's price when the counter-leg is a NAV token", async () => {
-    // USDY is USD-pegged but a NAV token: its USD value comes only from a
-    // guarded NAV reference, never a nominal $1 peg print.
     const USDY_ASSET = "USDY:GAJMPX5NBOG6TQFPQGRABJEEB2YE7RFRLUKJDZAZGAD5GFX4J7TADAZ6";
     const USDC_HORIZON_ASSET = `USDC:${USDC_ADDRESS.slice(USDC_ADDRESS.indexOf("-") + 1)}`;
     const fetchMock = mockFetch([{
       match: "reserves=USDC%3AGA5Z",
-      body: payload([{
-        id: POOL_ID,
-        fee_bp: 10,
-        type: "constant_product",
-        reserves: [
-          { asset: USDC_HORIZON_ASSET, amount: "100000.0000000" },
-          { asset: USDY_ASSET, amount: "90909.0909090" },
-        ],
-      }]),
+      body: payload([{ id: POOL_ID, fee_bp: 10, type: "constant_product", reserves: [
+        { asset: USDC_HORIZON_ASSET, amount: "100000.0000000" }, { asset: USDY_ASSET, amount: "90909.0909090" },
+      ] }]),
     }], { requireMatch: true });
     const stageContext = discoveryContext("usdc-circle", {
       references: { rates: { peggedEUR: 1.08 }, type: "fresh", updatedAt: 1_800_000_000 },
     });
-
     const result = await crawlHorizonPoolsStage({
-      coinTargets: [{ chain: "stellar", address: USDC_ADDRESS, decimals: 7 }],
-      context: stageContext.value,
+      coinTargets: [target("stellar", USDC_ADDRESS)], context: stageContext.value,
     });
-
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.providerChecks[0]?.status).toBe("success");
     expect(stageContext.pools).toEqual([
@@ -174,36 +135,18 @@ describe("Horizon pool discovery", () => {
   });
 
   it("follows the Horizon cursor until a short page proves the query ended", async () => {
-    // Drive pacing locally so shared-process RPC retries cannot enter this mock.
     vi.useFakeTimers();
     const nextHref = "https://horizon.stellar.org/liquidity_pools?cursor=page2&limit=200";
     const fetchMock = mockFetch([
-      {
-        match: "reserves=EURC%3AGDHU",
-        body: { ...payload(poolRows(200)), _links: { next: { href: nextHref } } },
-      },
+      { match: "reserves=EURC%3AGDHU", body: { ...payload(poolRows(200)), _links: { next: { href: nextHref } } } },
       { match: "cursor=page2", body: payload(poolRows(5, 200)) },
     ], { requireMatch: true });
     const stageContext = context();
-
-    const pending = crawlHorizonPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
+    const pending = crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
     await vi.runAllTimersAsync();
     const result = await pending;
-
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(result.providerChecks).toEqual([
-      {
-        chain: "stellar",
-        address: EURC_ADDRESS,
-        provider: "horizon",
-        status: "success",
-        observedPoolCount: 205,
-        paginationComplete: true,
-      },
-    ]);
+    expect(result.providerChecks).toEqual([check({ status: "success", observedPoolCount: 205, paginationComplete: true })]);
     expect(stageContext.pools).toHaveLength(205);
   });
 
@@ -213,64 +156,27 @@ describe("Horizon pool discovery", () => {
       body: { ...payload(poolRows(200)), _links: { next: { href: "https://evil.example/liquidity_pools" } } },
     }], { requireMatch: true });
     const stageContext = context();
-
-    const result = await crawlHorizonPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
-
+    const result = await crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(result.providerChecks).toEqual([
-      {
-        chain: "stellar",
-        address: EURC_ADDRESS,
-        provider: "horizon",
-        status: "degraded",
-        observedPoolCount: 200,
-        paginationComplete: false,
-      },
-    ]);
+    expect(result.providerChecks).toEqual([check({ status: "degraded", observedPoolCount: 200, paginationComplete: false })]);
     expect(stageContext.pools).toHaveLength(200);
   });
 
   it("fails every queried target closed when Horizon returns a malformed payload", async () => {
-    mockFetch([{
-      match: "horizon.stellar.org/liquidity_pools",
-      body: { _embedded: { records: null } },
-    }], { requireMatch: true });
+    mockFetch([{ match: "horizon.stellar.org/liquidity_pools", body: { _embedded: { records: null } } }], { requireMatch: true });
     const stageContext = context();
-
-    const result = await crawlHorizonPoolsStage({
-      coinTargets: [target()],
-      context: stageContext.value,
-    });
-
-    expect(result.providerChecks).toEqual([
-      {
-        chain: "stellar",
-        address: EURC_ADDRESS,
-        provider: "horizon",
-        status: "failure",
-        retryable: true,
-      },
-    ]);
+    const result = await crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
+    expect(result.providerChecks).toEqual([check({ status: "failure", retryable: true })]);
     expect(stageContext.pools).toEqual([]);
   });
 
   it("quarantines a malformed record, keeps healthy pools and counts only identifiable ones", async () => {
-    mockFetch([{
-      match: "horizon.stellar.org/liquidity_pools",
-      body: payload([poolRow(), { ...poolRow(), id: "not-a-pool-id" }, null]),
-    }], { requireMatch: true });
+    mockFetch([{ match: "horizon.stellar.org/liquidity_pools", body: payload([poolRow(), { ...poolRow(), id: "not-a-pool-id" }, null]) }], { requireMatch: true });
     const stageContext = context();
     const result = await crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
-    expect(result.providerChecks).toEqual([{
-      chain: "stellar", address: EURC_ADDRESS, provider: "horizon", status: "degraded",
-      observedPoolCount: 1, paginationComplete: true,
-    }]);
+    expect(result.providerChecks).toEqual([check({ status: "degraded", observedPoolCount: 1, paginationComplete: true })]);
     expect(stageContext.pools.map((pool) => pool.poolId)).toEqual([`stellar:${POOL_ID}`]);
 
-    // Unidentifiable counterparties or bad StrKey checksums are quarantined before counting.
     resetHorizonDiscoveryStateForTests();
     vi.unstubAllGlobals();
     const unknown = poolRow();
@@ -290,9 +196,7 @@ describe("Horizon pool discovery", () => {
     const stageContext = context({ deadlineMs: 1_800_000_000_010 });
     const result = await crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
     expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(result.providerChecks).toEqual([{
-      chain: "stellar", address: EURC_ADDRESS, provider: "horizon", status: "failure", retryable: true,
-    }]);
+    expect(result.providerChecks).toEqual([check({ status: "failure", retryable: true })]);
   });
 
   it("keeps Soroban contract-token ids outside Horizon's registered crawl scope", async () => {

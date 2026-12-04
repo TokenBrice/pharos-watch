@@ -43,39 +43,11 @@ describe("loadDlStablecoinPools", () => {
     vi.mocked(getCache).mockResolvedValue({
       updatedAt: nowSec - 60,
       value: buildDlStablecoinPoolsCache([
-        {
-          pool: "relevant",
-          chain: "Ethereum",
-          project: "maker",
-          symbol: "sDAI",
-          tvlUsd: 100_000_000,
-          apy: 5,
-          apyBase: 5,
-          apyReward: null,
-          apyMean30d: 5,
-          stablecoin: true,
-          exposure: "single",
-          underlyingTokens: null,
-        },
-        {
-          pool: "irrelevant",
-          chain: "Ethereum",
-          project: "curve",
-          symbol: "ETH",
-          tvlUsd: 100_000_000,
-          apy: 2,
-          apyBase: 2,
-          apyReward: null,
-          apyMean30d: 2,
-          stablecoin: false,
-          exposure: "multi",
-          underlyingTokens: null,
-        },
+        makeDlYieldPool({ pool: "relevant", project: "maker", symbol: "sDAI", tvlUsd: 100_000_000, apy: 5, apyBase: 5, apyMean30d: 5 }),
+        makeDlYieldPool({ pool: "irrelevant", project: "curve", symbol: "ETH", tvlUsd: 100_000_000, apy: 2, apyBase: 2, apyMean30d: 2, stablecoin: false, exposure: "multi" }),
       ], nowSec - 60),
     });
-
     const result = await loadDlStablecoinPools({} as D1Database);
-
     expect(result.pools.map((pool) => pool.pool)).toEqual(["relevant"]);
     expect(result.meta.poolCount).toBe(1);
     expect(shouldAttemptFetch).not.toHaveBeenCalled();
