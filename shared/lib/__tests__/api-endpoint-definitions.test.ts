@@ -56,6 +56,15 @@ describe("endpoint definition factory parity", () => {
     )).toEqual([]);
   });
 
+  // Full-query identity lets any junk or duplicate parameter mint a fresh cache key.
+  it("bounds the edge-cache query identity of every cacheable public GET", () => {
+    const cacheable = ENDPOINT_DEFINITIONS.filter((endpoint) =>
+      !endpoint.adminRequired && !endpoint.cacheBypass && endpoint.methods.includes("GET"));
+    expect(cacheable.filter((endpoint) => (endpoint.cacheKeyIgnoresQuery === true) === (endpoint.cacheKeyQueryParams != null))
+      .map(({ key }) => key)).toEqual([]);
+    expect(cacheable.filter((endpoint) => endpoint.cacheKeyQueryParams != null).length).toBe(26);
+  });
+
   it("registers email pickup and its operator routes", () => {
     expect(ENDPOINT_DEFINITIONS.find(({ key }) => key === "key-pickup-redeem")).toMatchObject({
       methods: ["POST"], publicApiAccess: "exempt", siteDataAccess: "denied", cacheBypass: true,
