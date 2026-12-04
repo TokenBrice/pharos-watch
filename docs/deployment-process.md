@@ -470,7 +470,7 @@ Public API `/api/*` POST requests are not production Pages proxy routes. On `pha
 
 ## Self-Serve Key Incident Rollback
 
-The self-serve lane is retired: its request/verification and admin-decision routes are unregistered, and the last `tier="self-serve"` keys expired around 2026-11-06, so no self-serve key still authenticates. Leaked or compromised keys — including partner and commercial keys — are handled by the [Partner API key issuance runbook](./runbooks/partner-key-issuance.md) (re-issue, rotation, revocation). The [immutable removal/drain record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/deployment-process.md#self-serve-key-incident-rollback) preserves the original incident and the drain SQL.
+The self-serve lane is retired: its request/verification and admin-decision routes are unregistered, and the last `tier="self-serve"` keys expired around 2026-11-06, so no self-serve key still authenticates. Leaked or compromised keys — including partner and commercial keys — are handled by the [Partner API key issuance runbook](./runbooks/partner-key-issuance.md) (re-issue, rotation, revocation). The [immutable removal/drain record](https://github.com/TokenBrice/pharos-watch/blob/e4e09b34e3b43baadd656471b973c686b34c1c27/docs/deployment-process.md#self-serve-key-incident-rollback) preserves the original incident and the drain SQL. No supported operator or rollback SQL against the lane's D1 tables remains; they await the class (i) operated drop in the [deferred cleanup queue](../worker/migrations/MANIFEST.md#deferred-destructive-cleanup-queue).
 
 ## Failure Policy
 

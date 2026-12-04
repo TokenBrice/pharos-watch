@@ -111,14 +111,6 @@ export function cronHistoryRetentionPolicies(
     safetyScoreCaptureArchive: policy("safety_score_capture_archive", "published_at", SAFETY_SCORE_CAPTURE_ARCHIVE_RETENTION_SEC, {
       orderBy: "published_at ASC, generation_id ASC",
     }),
-    // Keep the historical 100k shared run ceiling; only statements use the
-    // smaller 5k batch size. These are not 20k small-run retention families.
-    selfServeRequestRateLimits: policy("api_key_request_rate_limit_v2", "bucket_start", 2 * DAY, {
-      batchLimit: limits.smallBatchLimit, runLimit: limits.runLimit, budgetGroup: "selfServeRateLimits",
-    }),
-    selfServeIssuanceRateLimits: policy("api_key_self_serve_issuance_limits", "bucket_start", 2 * DAY, {
-      batchLimit: limits.smallBatchLimit, runLimit: limits.runLimit, budgetGroup: "selfServeRateLimits",
-    }),
     apiRequestSourceSamples: policy("api_request_source_samples", "bucket_start", REQUEST_ATTRIBUTION_RETENTION_DAYS * DAY, {
       batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
     }),
@@ -305,7 +297,9 @@ export const RETENTION_NON_APPEND_TABLES: Readonly<Record<string, string>> = {
   admin_idempotency_keys: "mutable request reservations",
   api_key_rate_limit: "request-owned rolling rate buckets",
   api_key_requests: "retired mutable request workflow; separately gated cleanup",
+  api_key_request_rate_limit_v2: "retired self-serve limiter; no writer, class (i) operated drop",
   api_key_self_serve_email_claims: "retired keyed claims; separately gated cleanup",
+  api_key_self_serve_issuance_limits: "retired self-serve limiter; no writer, class (i) operated drop",
   api_key_self_serve_revocations: "credential revocation state",
   api_keys: "mutable credential state",
   authoritative_vault_rates: "last-good per-asset state",
