@@ -59,7 +59,7 @@ export async function crawlCurvePoolsStage(input: {
   context: CrawlStageContext;
   censusCache?: CurveCensusRunCache;
 }): Promise<CurvePoolsStageResult> {
-  const censusCache = input.censusCache ?? new Map();
+  const censusCache: CurveCensusRunCache = input.censusCache ?? new Map<string, ReadonlyMap<string, CurveTokenCensus>>();
   const targetsByChain = new Map<string, ContractDeployment[]>();
   for (const target of input.coinTargets) {
     // Only chains where Curve is a registered discovery provider. This set is

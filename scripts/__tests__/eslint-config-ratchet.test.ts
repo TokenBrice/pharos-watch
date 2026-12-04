@@ -320,7 +320,7 @@ tester.run("pharos/worker-import-boundaries", pharos("worker-import-boundaries")
 });
 it("keeps the lib -> cron value-import baseline shrink-only", async () => {
   const [, options] = (await eslint.calculateConfigForFile(lib)).rules["pharos/worker-import-boundaries"];
-  expect(Object.values<number>(options.libCronValueImportBaseline).reduce((a, b) => a + b)).toBeLessThanOrEqual(32);
+  expect(Object.values<number>(options.libCronValueImportBaseline).reduce((a, b) => a + b)).toBeLessThanOrEqual(31);
 });
 
 const root = resolve(".");
