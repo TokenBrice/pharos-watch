@@ -615,43 +615,39 @@ describe("handleBackfillSupplyHistory", () => {
     expect(evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp).toHaveBeenCalledTimes(1);
   });
 
-  it("fails closed instead of replaying one EVM lane for multi-deployment supply fallback", async () => {
-    const db = writeDb();
-    const ts = 1_775_692_800_000;
-    vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+  const plan = ["ethereum", "arbitrum", "xlayer"];
+  it.each([
+    ["rejects an unreviewed roster", "acred-apollo-securitize", ["ethereum", "avalanche"], {}, null],
+    ["rejects a non-EVM leg", "susdt-spark", ["ethereum", "solana"], {}, null],
+    ["sums past an unstarted chain", "susdt-spark", plan, { firstBlock: 2e9 }, 1_500],
+    ["sums past a codeless contract", "susdt-spark", plan, { code: "0x" }, 1_500],
+    ["skips an unreadable leg", "susdt-spark", plan, { code: "0x60" }, 0],
+  ] as const)("totalSupply fallback %s", async (_, id, chains, arb: { firstBlock?: number; code?: string }, usd) => {
+    const source = psiEligibleMocks.metaById.get(id)!;
+    const fixture = { ...source, contracts: chains.map((chain) => ({ ...source.contracts![0], chain, decimals: chain === "xlayer" ? 18 : 6 })) } as PsiEligibleCoin;
+    psiEligibleMocks.stablecoins.splice(0, psiEligibleMocks.stablecoins.length, fixture);
+    const ts = Date.parse("2026-04-09");
+    evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp.mockResolvedValue(77);
+    const spy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
       const url = reqUrl(input);
-      if (url.includes("/coins/apollo-diversified-credit-securitize-fund/market_chart")) return Response.json({ market_caps: [[ts, 0]], prices: [[ts, 1.01]] });
-      if (url.includes("/coins/apollo-diversified-credit-securitize-fund?")) return Response.json({ market_data: { circulating_supply: 0 } });
-      throw new Error(`Unexpected fetch: ${url}`);
+      if (url.includes("/market_chart")) return Response.json({ market_caps: [[ts, 0]], prices: [[ts, 1]] });
+      if (url.includes("/coins/")) return Response.json({});
+      const chain = /fake-(\w+)-rpc/.exec(url)?.[1];
+      const { id: rpcId, method } = JSON.parse(String(init?.body)) as { id: number; method: string };
+      const first = (chain === "arbitrum" && arb.firstBlock) || 1;
+      const result = method === "eth_getBlockByNumber" ? { number: "0x1", hash: `0x${"1".repeat(64)}`, timestamp: `0x${first.toString(16)}` }
+        : method === "eth_getCode" ? arb.code ?? "0x60"
+        : chain === "ethereum" ? formatUint256Hex(1_000_000_000n) : chain === "xlayer" ? formatUint256Hex(5n * 10n ** 20n) : "0x";
+      return Response.json({ jsonrpc: "2.0", id: rpcId, result });
     });
-    const chainRpcs = evmRpc("avalanche", "Avalanche", "https://fake-avax-rpc.test", "https://snowtrace.io");
-    const res = await backfill(db, "stablecoin=acred-apollo-securitize&startDay=2026-04-09&endDay=2026-04-09", { coingeckoApiKey: null, chainRpcs });
-    const body = await readJsonResponse<{ coinsProcessed: number; rowsInserted: number; errors?: string[] }>(res, 200);
-    expect(body.coinsProcessed).toBe(1);
-    expect(body.rowsInserted).toBe(0);
-    expect(body.errors?.[0]).toContain("unsupported-complete-roster");
-    expect(evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp).not.toHaveBeenCalled();
-    expect(insertsOf(db)).toHaveLength(0);
-  });
-
-  it("rejects an Ethereum plus Solana complete roster when a commodity cap is missing", async () => {
-    const fixtureId = useSingleDeploymentSparkSupplyFixture();
-    const fixture = psiEligibleMocks.metaById.get(fixtureId)!;
-    fixture.contracts = [...fixture.contracts!, { chain: "solana", address: "So11111111111111111111111111111111111111112", decimals: 9 }];
-    const ts = Date.parse("2026-04-09T00:00:00Z");
-    const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
-      const url = String(input);
-      if (url.includes("/market_chart")) return Response.json({ market_caps: [[ts, 0]], prices: [[ts, 1.01]] });
-      if (url.includes(`/coins/${fixture.geckoId}?`)) return Response.json({ market_data: { circulating_supply: 0 } });
-      throw new Error(`Unexpected fetch: ${url}`);
-    });
+    const chainRpcs = new Map(chains.flatMap((chain) => [...evmRpc(chain, chain, `https://fake-${chain}-rpc.test`, "https://x.test")]));
     const db = writeDb();
-    const body = await readJsonResponse<{ rowsInserted: number; errors?: string[] }>(await backfill(db, `stablecoin=${fixtureId}&startDay=2026-04-09&endDay=2026-04-09`, { chainRpcs: ethereumSupplyRpc() }), 200);
-    expect(body.rowsInserted).toBe(0);
+    const body = await readJsonResponse<{ rowsInserted: number; errors?: string[] }>(await backfill(db, `stablecoin=${id}&startDay=2026-04-09&endDay=2026-04-09`, { chainRpcs }), 200);
+    expect([body.rowsInserted, ...insertsOf(db).map((stmt) => stmt.binds[2])]).toEqual(usd ? [1, usd] : [0]);
+    if (usd != null) return;
     expect(body.errors?.[0]).toContain("unsupported-complete-roster");
     expect(evmRpcMocks.resolveClosestBlockAtOrBeforeTimestamp).not.toHaveBeenCalled();
-    expect(fetchSpy.mock.calls.every(([url]) => !String(url).includes("rpc"))).toBe(true);
-    expect(insertsOf(db)).toEqual([]);
+    expect(spy.mock.calls.every(([url]) => !reqUrl(url).includes("rpc"))).toBe(true);
   });
 
   it.each([
