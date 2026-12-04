@@ -6,10 +6,7 @@ import {
 } from "@shared/lib/methodology-versions/depeg-resolver";
 import { DdrrResponseSchema } from "@shared/types/depeg-resolver-review";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
-import {
-  buildDepegResolverReviewSnapshot,
-  computeAndStoreDepegResolverReview,
-} from "../compute-depeg-resolver-review";
+import { buildDepegResolverReviewSnapshot, computeAndStoreDepegResolverReview } from "../compute-depeg-resolver-review";
 import { buildEmptyDdrrSummary } from "../../lib/depeg-resolver-review-response";
 import type { DdrV2StoreContracts } from "../compute-depeg-resolver";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
@@ -86,11 +83,7 @@ function reviewDb(eventRows: Record<string, unknown>[], extra: MockTableConfig[]
   return mockD1([
     { match: "FROM depeg_events", rows: eventRows },
     ...extra,
-    {
-      match: "FROM tape_events",
-      rows: [],
-      first: null,
-    },
+    { match: "FROM tape_events", rows: [], first: null },
   ]);
 }
 
@@ -191,11 +184,7 @@ function chunkAbortDb(input: {
           input.controller.abort(input.abortReason);
         }
         const ids = new Set(boundValues);
-        return {
-          results: input.eventRows.filter((row) => ids.has(row.id)) as T[],
-          success: true,
-          meta: {},
-        };
+        return { results: input.eventRows.filter((row) => ids.has(row.id)) as T[], success: true, meta: {} };
       }
       if (sql.includes("SELECT coin_id, type, ts, payload_json")) {
         tapeEventQueryCount += 1;
@@ -232,7 +221,12 @@ function chunkAbortDb(input: {
   };
 }
 
-const storesWithIncident = (incident: Awaited<ReturnType<DdrV2StoreContracts["loadCanonicalIncidents"]>>[number]) => durableStores({ loadCanonicalIncidents: vi.fn(async () => [incident]) });
+type ReviewIncident = Awaited<ReturnType<DdrV2StoreContracts["loadCanonicalIncidents"]>>[number];
+const storesFor = (incidents: ReviewIncident[]) => durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
+const storesWithIncident = (incident: ReviewIncident) => storesFor([incident]);
+/** Review snapshot at `at` with only durable store contracts (no signal, no v2 builder). */
+const review = (db: Parameters<typeof buildDepegResolverReviewSnapshot>[0], at: number, stores: DdrV2StoreContracts) =>
+  buildDepegResolverReviewSnapshot(db, at, undefined, { storeContracts: stores });
 
 describe("buildDepegResolverReviewSnapshot", () => {
   it("can build DDRR from durable first-publication exposure when the v2 scorer is provided", async () => {
@@ -308,10 +302,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       },
     }));
 
-    await buildDepegResolverReviewSnapshot(db, ASSESSED_AT, undefined, {
-      storeContracts: stores,
-      v2ReviewBuilder,
-    });
+    await buildDepegResolverReviewSnapshot(db, ASSESSED_AT, undefined, { storeContracts: stores, v2ReviewBuilder });
 
     expect(stores.loadCanonicalIncidents).toHaveBeenCalledWith(
       db,
@@ -341,9 +332,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     });
 
     await expect(
-      buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, controller.signal, {
-        storeContracts: stores,
-      }),
+      buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, controller.signal, { storeContracts: stores }),
     ).rejects.toThrow("ddrr store abort");
 
     expect(stores.loadCanonicalIncidents).toHaveBeenCalledTimes(1);
@@ -367,12 +356,10 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eventRows,
       abortReason: "ddrr actual-event chunk abort",
     });
-    const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
+    const stores = storesFor(incidents);
 
     await expect(
-      buildDepegResolverReviewSnapshot(db.db, ELIGIBLE_AT + 3600, controller.signal, {
-        storeContracts: stores,
-      }),
+      buildDepegResolverReviewSnapshot(db.db, ELIGIBLE_AT + 3600, controller.signal, { storeContracts: stores }),
     ).rejects.toThrow("ddrr actual-event chunk abort");
 
     expect(db.actualEventQueryCount()).toBe(1);
@@ -395,12 +382,10 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eventRows,
       abortReason: "ddrr tape-evidence chunk abort",
     });
-    const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
+    const stores = storesFor(incidents);
 
     await expect(
-      buildDepegResolverReviewSnapshot(db.db, ELIGIBLE_AT + 3600, controller.signal, {
-        storeContracts: stores,
-      }),
+      buildDepegResolverReviewSnapshot(db.db, ELIGIBLE_AT + 3600, controller.signal, { storeContracts: stores }),
     ).rejects.toThrow("ddrr tape-evidence chunk abort");
 
     expect(db.actualEventQueryCount()).toBe(2);
@@ -410,16 +395,11 @@ describe("buildDepegResolverReviewSnapshot", () => {
   it("caps unfiltered durable v2 incident review loads and marks the envelope truncated", async () => {
     const incidents = coverageIncidents(20_001);
     const db = reviewDb([]);
-    const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
+    const stores = storesFor(incidents);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
 
-    expect(stores.loadCanonicalIncidents).toHaveBeenCalledWith(
-      db,
-      expect.objectContaining({ limit: 20_001 }),
-    );
+    expect(stores.loadCanonicalIncidents).toHaveBeenCalledWith(db, expect.objectContaining({ limit: 20_001 }));
     expect(snapshot._meta.assessedEventCount).toBe(20_000);
     expect(snapshot._meta.incidentRowLimit).toBe(20_000);
     expect(snapshot._meta.incidentRowsTruncated).toBe(true);
@@ -431,18 +411,14 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("reviews published durable v2 prediction payloads", async () => {
     const reviewIncident = makeReviewIncident({ incidentKey: "ddr2:published-prediction" });
-    const db = reviewDb([
-      eventRow({ ended_at: ELIGIBLE_AT + 3_600, recovery_price: 1 }),
-    ]);
+    const db = reviewDb([eventRow({ ended_at: ELIGIBLE_AT + 3_600, recovery_price: 1 })]);
     const stores = durableStores({
       loadCanonicalIncidents: vi.fn(async () => [reviewIncident]),
       loadSealedPublicPredictions: vi.fn(async () => [sealedPrediction({ incidentKey: reviewIncident.incidentKey })]),
       loadFirstPublicationMembership: vi.fn(async () => [firstPublication({ incidentKey: reviewIncident.incidentKey })]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 7_200, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 7_200, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "prediction_review",
@@ -456,9 +432,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("classifies an unparseable sealed prediction payload as a data-quality coverage gap", async () => {
     const reviewIncident = makeReviewIncident({ incidentKey: "ddr2:malformed-sealed-prediction" });
-    const db = reviewDb([
-      eventRow({ ended_at: ELIGIBLE_AT + 3_600, recovery_price: 1 }),
-    ]);
+    const db = reviewDb([eventRow({ ended_at: ELIGIBLE_AT + 3_600, recovery_price: 1 })]);
     const stores = durableStores({
       loadCanonicalIncidents: vi.fn(async () => [reviewIncident]),
       loadSealedPublicPredictions: vi.fn(async () => [
@@ -472,9 +446,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       loadFirstPublicationMembership: vi.fn(async () => [firstPublication({ incidentKey: reviewIncident.incidentKey })]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 7_200, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 7_200, stores);
 
     expect(snapshot.rows).toHaveLength(1);
     expect(snapshot.rows[0]).toMatchObject({
@@ -493,9 +465,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   });
 
   it("annotates auto-repaired and split incident lineage from one bounded D1 batch", async () => {
-    const autoRepairedIncident = makeReviewIncident({
-      incidentKey: "ddr2:auto-repaired-lineage",
-    });
+    const autoRepairedIncident = makeReviewIncident({ incidentKey: "ddr2:auto-repaired-lineage" });
     const splitIncident = makeReviewIncident({
       incidentKey: "ddr2:split-child-lineage",
       eventId: 43,
@@ -516,10 +486,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     },
       {
       match: "FROM depeg_resolver_incident_lineage",
-      rows: [{
-        incident_key: splitIncident.incidentKey,
-        parent_incident_key: "ddr2:split-parent-lineage",
-      }],
+      rows: [{ incident_key: splitIncident.incidentKey, parent_incident_key: "ddr2:split-parent-lineage" }],
     },
     ]);
     const batch = vi.spyOn(db, "batch");
@@ -533,9 +500,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 7_200, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 7_200, stores);
 
     expect(batch).toHaveBeenCalledTimes(1);
     expect(batch.mock.calls[0]?.[0]).toHaveLength(2);
@@ -562,13 +527,9 @@ describe("buildDepegResolverReviewSnapshot", () => {
       throwError: new Error("D1_ERROR: lineage query unavailable"),
     },
     ]);
-    const stores = durableStores({
-      loadCanonicalIncidents: vi.fn(async () => [lineageIncident]),
-    });
+    const stores = storesFor([lineageIncident]);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3_600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3_600, stores);
 
     expect(snapshot._meta.degraded).toBe(true);
     expect(snapshot._meta.degradedReason).toContain("incident-lineage-read-failed");
@@ -610,9 +571,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       })]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, recoveredAt + 1, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, recoveredAt + 1, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "prediction_review",
@@ -666,9 +625,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       })]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, tailStartedAt + 3_600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, tailStartedAt + 3_600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "prediction_review",
@@ -734,9 +691,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       })]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, tailStartedAt + 3_600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, tailStartedAt + 3_600, stores);
 
     expect(snapshot.rows).toHaveLength(1);
     expect(snapshot.rows[0]).toMatchObject({
@@ -806,12 +761,8 @@ describe("buildDepegResolverReviewSnapshot", () => {
       [olderAlias, lateIdAlias, tiedAlias, newestAlias, canonical],
       [canonical, tiedAlias, olderAlias, newestAlias, lateIdAlias],
     ]) {
-      const stores = durableStores({
-        loadCanonicalIncidents: vi.fn(async () => order),
-      });
-      const snapshot = await buildDepegResolverReviewSnapshot(db, newestTailStartedAt + 3_600, undefined, {
-        storeContracts: stores,
-      });
+      const stores = storesFor(order);
+      const snapshot = await review(db, newestTailStartedAt + 3_600, stores);
       const row = snapshot.rows.find((entry) => entry.incidentKey === canonical.incidentKey);
 
       expect(row).toMatchObject({
@@ -847,11 +798,9 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eventRow({ id: 2, ended_at: ELIGIBLE_AT + 1, recovery_price: 1 }),
       eventRow({ id: 3, stablecoin_id: "usr-resolv" }),
     ]);
-    const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
+    const stores = storesFor(incidents);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
     const states = Object.fromEntries(snapshot.rows.map((row) => [row.incidentKey, row.predictionState]));
 
     expect(states["ddr2:eq-recovered"]).toBe("missed_lock_recovered");
@@ -867,13 +816,9 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eventRow({ id: 11 }),
       eventRow({ id: 12, ended_at: STARTED_AT + 48 * 3600, recovery_price: 1 }),
     ]);
-    const stores = durableStores({
-      loadCanonicalIncidents: vi.fn(async () => [activeIncident, recoveredIncident]),
-    });
+    const stores = storesFor([activeIncident, recoveredIncident]);
 
-    const pendingSnapshot = await buildDepegResolverReviewSnapshot(db, STARTED_AT + 24 * 3600, undefined, {
-      storeContracts: stores,
-    });
+    const pendingSnapshot = await review(db, STARTED_AT + 24 * 3600, stores);
     const pendingRow = pendingSnapshot.rows.find((row) => row.incidentKey === activeIncident.incidentKey);
     expect(pendingRow).toMatchObject({
       kind: "coverage",
@@ -882,9 +827,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       coverageCause: "active_pending_lock",
     });
 
-    const recoveredSnapshot = await buildDepegResolverReviewSnapshot(db, dynamicEligibleAt + 1, undefined, {
-      storeContracts: stores,
-    });
+    const recoveredSnapshot = await review(db, dynamicEligibleAt + 1, stores);
     const recoveredRow = recoveredSnapshot.rows.find((row) => row.incidentKey === recoveredIncident.incidentKey);
     expect(recoveredRow).toMatchObject({
       kind: "coverage",
@@ -921,16 +864,12 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("does not retroactively turn a recovered episode terminal after a later tracked freeze", async () => {
     const startedAt = USR_FROZEN_AT - 10 * 86400;
-    const incident = makeReviewIncident({
-      stablecoinId: "usr-resolv", startedAt, eligibleAt: startedAt + 86400,
-    });
+    const incident = makeReviewIncident({ stablecoinId: "usr-resolv", startedAt, eligibleAt: startedAt + 86400 });
     const db = reviewDb([eventRow({
       stablecoin_id: "usr-resolv", started_at: startedAt,
       ended_at: USR_FROZEN_AT - 2 * 86400, recovery_price: 1, close_reason: "recovered-primary",
     })]);
-    const snapshot = await buildDepegResolverReviewSnapshot(db, USR_FROZEN_AT + 2 * 86400, undefined, {
-      storeContracts: storesWithIncident(incident),
-    });
+    const snapshot = await review(db, USR_FROZEN_AT + 2 * 86400, storesWithIncident(incident));
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage", sourceEventState: "recovered", actualOutcome: "recovered",
       predictionState: "missed_lock_recovered", actualEndedAt: USR_FROZEN_AT - 2 * 86400,
@@ -997,11 +936,9 @@ describe("buildDepegResolverReviewSnapshot", () => {
         ],
       },
     ]);
-    const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => incidents) });
+    const stores = storesFor(incidents);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, nowSec, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, nowSec, stores);
     const rowsByIncident = new Map(snapshot.rows.map((row) => [row.incidentKey, row]));
 
     expect(rowsByIncident.get("ddr2:matrix-missing-source")).toMatchObject({
@@ -1101,14 +1038,10 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eligibleAt: USR_FROZEN_ELIGIBLE_AT,
 
     });
-    const db = reviewDb([
-      unfinishedEvent(91, "usr-resolv", USR_FROZEN_EVENT_STARTED_AT),
-    ]);
+    const db = reviewDb([unfinishedEvent(91, "usr-resolv", USR_FROZEN_EVENT_STARTED_AT)]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, USR_FROZEN_ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, USR_FROZEN_ELIGIBLE_AT + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1139,14 +1072,10 @@ describe("buildDepegResolverReviewSnapshot", () => {
       eligibleAt: rawEligibleAt,
       rolloutActiveAtEnablement: true,
     });
-    const db = reviewDb([
-      unfinishedEvent(88045, "usr-resolv", rolloutStartedAt),
-    ]);
+    const db = reviewDb([unfinishedEvent(88045, "usr-resolv", rolloutStartedAt)]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, DDR_V2_EFFECTIVE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, DDR_V2_EFFECTIVE_AT + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1168,9 +1097,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   it("uses tape lifecycle rows as terminal evidence when registry evidence is absent", async () => {
     const incident = makeReviewIncident({ incidentKey: "ddr2:tape-terminal-before-lock", eventId: 92 });
     const terminalTs = STARTED_AT + 3600;
-    const db = reviewDb([
-      eventRow({ id: 92 }),
-    ], [
+    const db = reviewDb([eventRow({ id: 92 })], [
       {
       match: "FROM tape_events",
       rows: [
@@ -1185,9 +1112,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1205,9 +1130,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const incident = makeReviewIncident({ incidentKey: "ddr2:tape-terminal-cache-hit", eventId: 96 });
     const terminalTs = STARTED_AT + 3600;
     const token = { rowCount: 1, maxTs: terminalTs * 1000, maxId: 7 };
-    const db = reviewDb([
-      eventRow({ id: 96 }),
-    ], [
+    const db = reviewDb([eventRow({ id: 96 })], [
       {
       match: "COUNT(*) as row_count",
       rows: [{ row_count: token.rowCount, max_ts: token.maxTs, max_id: token.maxId }],
@@ -1241,9 +1164,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1258,9 +1179,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   it("rejects YYYY-MM source date with year 0000 and falls back to tape timestamp (ddr-5 regression)", async () => {
     const incident = makeReviewIncident({ incidentKey: "ddr2:year-zero-month-regression", eventId: 93 });
     const terminalTs = STARTED_AT + 3600;
-    const db = reviewDb([
-      eventRow({ id: 93 }),
-    ], [
+    const db = reviewDb([eventRow({ id: 93 })], [
       {
       match: "FROM tape_events",
       rows: [
@@ -1277,9 +1196,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     ]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1298,9 +1215,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]);
       const stores = storesWithIncident(incident);
 
-      await expect(
-        buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, { storeContracts: stores }),
-      ).rejects.toThrow(message);
+      await expect(review(db, ELIGIBLE_AT + 3600, stores)).rejects.toThrow(message);
     },
   );
 
@@ -1321,9 +1236,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const db = reviewDb([unfinishedEvent(93, "usr-resolv", startedAt)]);
     const stores = storesWithIncident(incident);
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, eligibleAt + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, eligibleAt + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1370,9 +1283,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, endedAt + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, endedAt + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1389,9 +1300,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
   it("marks sealed unpublished rows as publication failed once the source closes", async () => {
     const incident = makeReviewIncident({ incidentKey: "ddr2:sealed-unpublished", eventId: 42 });
-    const db = reviewDb([
-      eventRow({ ended_at: ELIGIBLE_AT + 10, recovery_price: 1 }),
-    ]);
+    const db = reviewDb([eventRow({ ended_at: ELIGIBLE_AT + 10, recovery_price: 1 })]);
     const stores = durableStores({
       loadCanonicalIncidents: vi.fn(async () => [incident]),
       loadSealedPublicPredictions: vi.fn(async () => [
@@ -1402,9 +1311,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
 
     expect(snapshot.rows[0]).toMatchObject({
       kind: "coverage",
@@ -1478,10 +1385,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       replacementAssessmentId: null, replacementRowHash: null, rowHashBefore: "d".repeat(64),
       createdBy: "test",
     };
-    const db = reviewDb([
-      eventRow({ id: 44 }),
-      eventRow({ id: 43 }),
-    ]);
+    const db = reviewDb([eventRow({ id: 44 }), eventRow({ id: 43 })]);
     const stores = durableStores({
       loadCanonicalIncidents: vi.fn(async () => [incident, otherIncident]),
       loadSealedPublicPredictions: vi.fn(async () => [
@@ -1528,9 +1432,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
       ]),
     });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
     const row = snapshot.rows.find((entry) => entry.kind === "invalidated_prediction");
 
     expect(row).toMatchObject({
@@ -1555,9 +1457,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     const db = reviewDb([]);
     const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => coverageIncidents(401)) });
 
-    const snapshot = await buildDepegResolverReviewSnapshot(db, ELIGIBLE_AT + 3600, undefined, {
-      storeContracts: stores,
-    });
+    const snapshot = await review(db, ELIGIBLE_AT + 3600, stores);
 
     expect(snapshot._meta.reviewedEventCount).toBe(401);
     expect(snapshot._meta.publicRowLimit).toBe(400);
@@ -1568,9 +1468,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
   it("stores a cache snapshot with headline DDRR stats", async () => {
     vi.useFakeTimers();
     vi.setSystemTime((ELIGIBLE_AT + 3600) * 1000);
-    const db = reviewDb([], [
-      { match: "INSERT INTO cache", rows: [] },
-    ]);
+    const db = reviewDb([], [{ match: "INSERT INTO cache", rows: [] }]);
     const stores = durableStores({ loadCanonicalIncidents: vi.fn(async () => coverageIncidents(1)) });
 
     const result = await computeAndStoreDepegResolverReview(db, undefined, { storeContracts: stores });
@@ -1585,8 +1483,6 @@ describe("buildDepegResolverReviewSnapshot", () => {
       sourceEventState: "missing",
       actualOutcome: "source_missing",
     });
-    expect(payload.summary.headline).toMatchObject({
-      recoveryLikelihoodScoredCount: 0,
-    });
+    expect(payload.summary.headline).toMatchObject({ recoveryLikelihoodScoredCount: 0 });
   });
 });

@@ -49,29 +49,74 @@ import * as evmRpcModule from "../../lib/evm-rpc";
 import type * as YieldHelpers from "../yield-helpers";
 import { getPublishableNonOnchainCoverageIds } from "../yield-sync/health-policy";
 import type { EvaluatedYieldSource } from "../yield-sync/evaluation";
+import type { ResolvedYieldCandidate } from "../yield-sync/types";
 
-const retainedUsdBenchmark = (nowSec: number) => cacheRow({
-        rate: 4.0,
-        source: "fred-dgs3mo",
-        fetchedAt: nowSec - 3600,
-        recordDate: "2025-06-15",
-        isFallback: false,
-        fallbackMode: null,
-  }, nowSec - 3600);
+const nowSecs = () => Math.floor(Date.now() / 1000);
+const readCaches = (rows: Parameters<typeof installYieldCacheReader>[1]) => installYieldCacheReader(vi.mocked(getCache), rows);
+const breakersOpen = () => vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+const retainedUsdBenchmark = (nowSec: number, source = "fred-dgs3mo") => cacheRow({
+  rate: 4, source, fetchedAt: nowSec - 3600, recordDate: "2025-06-15", isFallback: false, fallbackMode: null,
+}, nowSec - 3600);
+const morphoFamily = (nowSec: number) =>
+  supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec);
+const cooldownHealth = (nowSec: number) => cacheRow({
+  version: 1, consecutiveAllFailRuns: 2, consecutiveMaskedAllFailRuns: 2, cooldownUntil: nowSec + 3600,
+  lastAttemptedAt: nowSec - 3600, lastAllFailedAt: nowSec - 3600, lastSuccessAt: null, lastSkippedAt: null,
+  lastFailureMissingIds: [],
+}, nowSec - 60);
+const lendingCandidate = (
+  symbol: string, apy: number, sourcePool: string | null, sourceTvlUsd: number | null, sourceKey: string,
+  yieldSource: string, observedAt: number,
+): ResolvedYieldCandidate => ({
+  symbol, chain: "ethereum", address: null,
+  yield: { currentApy: apy, apyBase: apy, apyReward: null, sourcePool, sourceTvlUsd, dataSource: "protocol-api",
+    exchangeRate: null, sourceKey, yieldSource, yieldType: "lending-opportunity", sourceObservedAt: observedAt,
+    comparisonAnchorObservedAt: null },
+});
+/** One tracked score per extra entry on top of the four fixture coins. */
+function mockPublishedSafetyScores(...extra: Array<[string, { score: number; grade: string }]>) {
+  vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(testSafetyScoresSnapshot({
+    trackedCount: 4 + extra.length,
+    safetyScoreIdentity: testSafetyScoreIdentity({
+      methodologyVersion: "vTEST", policyDigest: "c".repeat(64), evaluationBuildDigest: "a".repeat(64),
+      baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`, publicationGenerationId: "report-cards-test",
+    }),
+    publishedAt: nowSecs(),
+    scores: new Map([
+      ["100", { score: 80, grade: "B+" }], ["usdc-circle", { score: 78, grade: "B+" }],
+      ["u-united-stables", { score: 55, grade: "C" }], ["lusd-liquity", { score: 86, grade: "A-" }], ...extra,
+    ]),
+  }));
+}
+const rateDerivedConfigs = () => yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
+/** Registers a generic exchangeRate read for id 100; callers empty the list again. */
+function addExchangeRateConfig() {
+  const onChainConfigs = yieldRateSources.ON_CHAIN_RATE_CONFIGS as typeof yieldRateSources.ON_CHAIN_RATE_CONFIGS;
+  onChainConfigs.push({
+    stablecoinId: "100", chain: "ethereum", contract: "0x0000000000000000000000000000000000000001",
+    method: "exchangeRate", scale: 1e18,
+  } as never);
+  return onChainConfigs;
+}
+/** Superset of the run-metadata fields these cases read. */
+interface RunMeta {
+  [field: string]: unknown;
+  quality: { degraded: boolean; reasons: string[] };
+  sourceCoverage?: Record<string, unknown>;
+  inputDiagnostics?: Record<string, unknown>;
+}
+const runMeta = (result: { metadata?: string | null }) => JSON.parse(result.metadata ?? "{}") as RunMeta;
+function useEthereumRpcs(urls?: Parameters<typeof makeEthereumRpcMap>[0]) {
+  const rpcs = makeEthereumRpcMap(urls);
+  vi.mocked(getChainRpc).mockReturnValue(rpcs.get("ethereum"));
+  return rpcs;
+}
 
 const mockSdaiYieldPool = () => mockFetch([
   {
     match: "yields.llama.fi",
     body: {
-      data: [
-        makeDlYieldPool({
-          pool: "pool-sdai-1",
-          tvlUsd: 1_000_000_000,
-          apy: 5.2,
-          apyBase: 5.2,
-          apyMean30d: 5.1,
-        }),
-      ],
+      data: [makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 })],
     },
   },
 ]);
@@ -84,12 +129,10 @@ describe("syncYieldData", () => {
   afterEach(cleanupSyncYieldDataTest);
   it("uses cached supplemental sources on the post-V9 publication path", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches({ "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec) });
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -109,13 +152,13 @@ describe("syncYieldData", () => {
 
   it("loads valid supplemental family caches even when another family cache is malformed", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec),
+    readCaches({
+      "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec),
       "yield:supplemental-sources:v1:beefy": cacheRow("{bad json", nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -131,10 +174,10 @@ describe("syncYieldData", () => {
 
   it("ignores the legacy aggregate supplemental cache when a family cache is missing", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec),
+    readCaches({
+      "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec),
       "yield:supplemental-sources:v1": cacheRow({
             version: 1,
             updatedAt: nowSec,
@@ -146,17 +189,14 @@ describe("syncYieldData", () => {
             ],
           }, nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
 
     expect(result.itemCount).toBe(1);
     expect(result.status).toBe("ok");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      quality: { degraded: boolean; reasons: string[] };
-      sourceCoverage?: { supplementalFallbackMode?: string | null };
-    };
+    const metadata = runMeta(result);
     expect(metadata.quality.reasons).toContain("yield-supplemental:partial-family-cache");
     expect(metadata.sourceCoverage?.supplementalFallbackMode).toBe("partial-family-cache");
     const rows = getPublishedYieldRows(db);
@@ -168,17 +208,15 @@ describe("syncYieldData", () => {
     expect(
       rows.some((row) => row.stablecoin_id === "100" && row.source_key === "protocol-api:beefy:ethereum:beefy-sdai"),
     ).toBe(false);
-    expect(
-      vi.mocked(getCache).mock.calls.some((call) => call[1] === "yield:supplemental-sources:v1"),
-    ).toBe(false);
+    expect(vi.mocked(getCache).mock.calls.some((call) => call[1] === "yield:supplemental-sources:v1")).toBe(false);
   });
 
   it("classifies mixed fresh, stale, missing, and empty families from valid family presence", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const freshCandidate = supplementalCandidate("protocol-api:morpho:fixture", nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       [getYieldSupplementalFamilyCacheKey("morpho")]: supplementalFamilyCacheRow([freshCandidate], nowSec),
       [getYieldSupplementalFamilyCacheKey("pendle")]: supplementalFamilyCacheRow([], nowSec),
       [getYieldSupplementalFamilyCacheKey("yearnKong")]: supplementalFamilyCacheRow(
@@ -189,7 +227,7 @@ describe("syncYieldData", () => {
       [getYieldSupplementalFamilyCacheKey("aaveV3")]: supplementalFamilyCacheRow([], nowSec),
       [getYieldSupplementalFamilyCacheKey("roycoDawn")]: supplementalFamilyCacheRow([], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
 
     const state = await loadYieldSyncState({ db, startSec: nowSec, chainRpcs: new Map() });
 
@@ -205,15 +243,15 @@ describe("syncYieldData", () => {
 
   it("treats an all-empty current family snapshot as valid supplemental cache state", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const emptyFamilyCaches = Object.fromEntries(
       SUPPLEMENTAL_SOURCE_FAMILY_KEYS.map((family) => [
         getYieldSupplementalFamilyCacheKey(family),
         supplementalFamilyCacheRow([], nowSec),
       ]),
     );
-    installYieldCacheReader(vi.mocked(getCache), emptyFamilyCaches);
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches(emptyFamilyCaches);
+    breakersOpen();
 
     const state = await loadYieldSyncState({ db, startSec: nowSec, chainRpcs: new Map() });
 
@@ -229,45 +267,23 @@ describe("syncYieldData", () => {
 
   it("keeps a higher native wrapper APY ahead of a lower supplemental lending source that clears size gates", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const poolMap = yieldPools.YIELD_POOL_MAP as typeof yieldPools.YIELD_POOL_MAP;
     poolMap["100"] = "pool-sdai-native";
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              tvlUsd: 84_819_532,
-              apy: 4.45953,
-              apyBase: 4.45953,
-              apyMean30d: 4.43603,
-            }),
+            makeDlYieldPool({ tvlUsd: 84_819_532, apy: 4.45953, apyBase: 4.45953, apyMean30d: 4.43603 }),
           ], nowSec),
       // Benchmark freshness is scoring evidence: without the registry row the
       // resolve falls back to the hardcoded USD constant (ageSeconds null) and
       // every candidate is a stale-benchmark NR row.
       risk_free_rate: retainedUsdBenchmark(nowSec),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{
-        symbol: "sDAI",
-        chain: "ethereum",
-        address: null,
-        yield: {
-          currentApy: 2.23864,
-          apyBase: 2.23864,
-          apyReward: null,
-          sourcePool: "vault-sdai-prime",
-          sourceTvlUsd: 25_000_000,
-          dataSource: "protocol-api",
-          exchangeRate: null,
-          sourceKey: "protocol-api:morpho-vault:ethereum:0xsdai",
-          yieldSource: "Morpho: sDAI Prime",
-          yieldType: "lending-opportunity",
-          sourceObservedAt: nowSec,
-          comparisonAnchorObservedAt: null,
-        },
-      }], nowSec),
+      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([lendingCandidate("sDAI", 2.23864, "vault-sdai-prime", 25_000_000, "protocol-api:morpho-vault:ethereum:0xsdai",
+          "Morpho: sDAI Prime", nowSec)], nowSec),
       stablecoins: cacheRow([{ id: "100", circulating: { peggedUSD: 5_000_000_000 } }], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     try {
@@ -294,58 +310,24 @@ describe("syncYieldData", () => {
 
   it("filters blocked USR-linked supplemental lending suggestions", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "yield:supplemental-sources:v1:morpho": cacheRow({
-            version: 1,
-            updatedAt: nowSec,
-            source: "sync-yield-supplemental",
-            sourceCount: 2,
-            data: [
-              {
-                symbol: "USDC",
-                chain: "ethereum",
-                address: null,
-                yield: {
-                  currentApy: 8.5,
-                  apyBase: 8.5,
-                  apyReward: null,
-                  sourcePool: "vault-resolv-usdc",
-                  sourceTvlUsd: 25_000_000,
-                  dataSource: "protocol-api",
-                  exchangeRate: null,
-                  sourceKey: "protocol-api:morpho-vault:ethereum:0xresolv",
-                  yieldSource: "Morpho: Resolv USDC",
-                  yieldType: "lending-opportunity",
-                  sourceObservedAt: nowSec,
-                  comparisonAnchorObservedAt: null,
-                },
-              },
-              {
-                symbol: "USDC",
-                chain: "ethereum",
-                address: null,
-                yield: {
-                  currentApy: 3.2,
-                  apyBase: 3.2,
-                  apyReward: null,
-                  sourcePool: "vault-usdc-prime",
-                  sourceTvlUsd: 30_000_000,
-                  dataSource: "protocol-api",
-                  exchangeRate: null,
-                  sourceKey: "protocol-api:morpho-vault:ethereum:0xusdc-prime",
-                  yieldSource: "Morpho: USDC Prime",
-                  yieldType: "lending-opportunity",
-                  sourceObservedAt: nowSec,
-                  comparisonAnchorObservedAt: null,
-                },
-              },
-            ],
+        version: 1,
+        updatedAt: nowSec,
+        source: "sync-yield-supplemental",
+        sourceCount: 2,
+        data: [
+          lendingCandidate("USDC", 8.5, "vault-resolv-usdc", 25_000_000, "protocol-api:morpho-vault:ethereum:0xresolv",
+              "Morpho: Resolv USDC", nowSec),
+          lendingCandidate("USDC", 3.2, "vault-usdc-prime", 30_000_000, "protocol-api:morpho-vault:ethereum:0xusdc-prime",
+              "Morpho: USDC Prime", nowSec),
+        ],
       }, nowSec),
       stablecoins: cacheRow([{ id: "usdc-circle", circulating: { peggedUSD: 10_000_000_000 } }], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     await syncYieldData(db);
@@ -367,30 +349,13 @@ describe("syncYieldData", () => {
 
   it("drops supplemental lending suggestions when venue TVL is unavailable", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield:supplemental-sources:v1:aaveV3": supplementalFamilyCacheRow([{
-        symbol: "USDC",
-        chain: "ethereum",
-        address: null,
-        yield: {
-          currentApy: 3.2,
-          apyBase: 3.2,
-          apyReward: null,
-          sourcePool: null,
-          sourceTvlUsd: null,
-          dataSource: "protocol-api",
-          exchangeRate: null,
-          sourceKey: "aave-v3-onchain:ethereum:0xusdc",
-          yieldSource: "Aave v3 (ethereum)",
-          yieldType: "lending-opportunity",
-          sourceObservedAt: nowSec,
-          comparisonAnchorObservedAt: null,
-        },
-      }], nowSec),
+    readCaches({
+      "yield:supplemental-sources:v1:aaveV3": supplementalFamilyCacheRow([lendingCandidate("USDC", 3.2, null, null, "aave-v3-onchain:ethereum:0xusdc",
+          "Aave v3 (ethereum)", nowSec)], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     await syncYieldData(db);
@@ -406,41 +371,18 @@ describe("syncYieldData", () => {
 
   it("drops lending suggestions smaller than 0.1% of tracked stablecoin supply", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       stablecoins: cacheRow({
-            peggedAssets: [
-              {
-                id: "usdc-circle",
-                symbol: "USDC",
-                name: "USD Coin",
-                price: 1,
-                circulating: { peggedUSD: 20_000_000_000 },
-              },
-            ],
+        peggedAssets: [
+          { id: "usdc-circle", symbol: "USDC", name: "USD Coin", price: 1, circulating: { peggedUSD: 20_000_000_000 } },
+        ],
       }, nowSec),
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{
-        symbol: "USDC",
-        chain: "ethereum",
-        address: null,
-        yield: {
-          currentApy: 4.1,
-          apyBase: 4.1,
-          apyReward: null,
-          sourcePool: "vault-usdc-small",
-          sourceTvlUsd: 5_000_000,
-          dataSource: "protocol-api",
-          exchangeRate: null,
-          sourceKey: "protocol-api:morpho-vault:ethereum:0xusdc-small",
-          yieldSource: "Morpho: USDC Small",
-          yieldType: "lending-opportunity",
-          sourceObservedAt: nowSec,
-          comparisonAnchorObservedAt: null,
-        },
-      }], nowSec),
+      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([lendingCandidate("USDC", 4.1, "vault-usdc-small", 5_000_000, "protocol-api:morpho-vault:ethereum:0xusdc-small",
+          "Morpho: USDC Small", nowSec)], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     await syncYieldData(db);
@@ -456,42 +398,19 @@ describe("syncYieldData", () => {
 
   it("skips deterministic on-chain reads while cooldown is active", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
-    const onChainConfigs =
-      yieldRateSources.ON_CHAIN_RATE_CONFIGS as typeof yieldRateSources.ON_CHAIN_RATE_CONFIGS;
-    onChainConfigs.push({
-      stablecoinId: "100",
-      chain: "ethereum",
-      contract: "0x0000000000000000000000000000000000000001",
-      method: "exchangeRate",
-      scale: 1e18,
-    } as never);
+    const nowSec = nowSecs();
+    const onChainConfigs = addExchangeRateConfig();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield:supplemental-sources:v1:morpho": supplementalFamilyCacheRow([{ ...morphoCandidate(nowSec), stablecoinId: undefined }], nowSec),
-      "yield:onchain-health:v1": cacheRow({
-            version: 1,
-            consecutiveAllFailRuns: 2,
-            consecutiveMaskedAllFailRuns: 2,
-            cooldownUntil: nowSec + 3600,
-            lastAttemptedAt: nowSec - 3600,
-            lastAllFailedAt: nowSec - 3600,
-            lastSuccessAt: null,
-            lastSkippedAt: null,
-            lastFailureMissingIds: [],
-      }, nowSec - 60),
+    readCaches({
+      "yield:supplemental-sources:v1:morpho": morphoFamily(nowSec),
+      "yield:onchain-health:v1": cooldownHealth(nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     const fetchSpy = mockFetch([]);
 
     try {
       const result = await syncYieldData(db);
-      const metadata = JSON.parse(result.metadata ?? "{}") as {
-        sourceCoverage?: {
-          onChainSkippedDueToCooldown?: boolean;
-          onChainCooldownActive?: boolean;
-        };
-      };
+      const metadata = runMeta(result);
 
       expect(result.itemCount).toBe(1);
       expect(metadata.sourceCoverage?.onChainSkippedDueToCooldown).toBe(true);
@@ -504,60 +423,29 @@ describe("syncYieldData", () => {
 
   it("marks the run degraded when deterministic cooldown leaves a coverage gap", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
-    const onChainConfigs =
-      yieldRateSources.ON_CHAIN_RATE_CONFIGS as typeof yieldRateSources.ON_CHAIN_RATE_CONFIGS;
-    onChainConfigs.push({
-      stablecoinId: "100",
-      chain: "ethereum",
-      contract: "0x0000000000000000000000000000000000000001",
-      method: "exchangeRate",
-      scale: 1e18,
-    } as never);
+    const nowSec = nowSecs();
+    const onChainConfigs = addExchangeRateConfig();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              pool: "pool-u-venus",
-              project: "venus-core-pool",
-              symbol: "U",
-              tvlUsd: 5_000_000,
-              apy: 3.25,
-              apyBase: 3.25,
-            }),
+        makeDlYieldPool({
+          pool: "pool-u-venus",
+          project: "venus-core-pool",
+          symbol: "U",
+          tvlUsd: 5_000_000,
+          apy: 3.25,
+          apyBase: 3.25,
+        }),
       ], nowSec - 60),
-      risk_free_rate: cacheRow({
-            rate: 4.0,
-            source: "fred",
-            fetchedAt: nowSec - 3600,
-            recordDate: "2025-06-15",
-            isFallback: false,
-            fallbackMode: null,
-      }, nowSec - 3600),
-      "yield:onchain-health:v1": cacheRow({
-            version: 1,
-            consecutiveAllFailRuns: 2,
-            consecutiveMaskedAllFailRuns: 2,
-            cooldownUntil: nowSec + 3600,
-            lastAttemptedAt: nowSec - 3600,
-            lastAllFailedAt: nowSec - 3600,
-            lastSuccessAt: null,
-            lastSkippedAt: null,
-            lastFailureMissingIds: [],
-      }, nowSec - 60),
+      risk_free_rate: retainedUsdBenchmark(nowSec, "fred"),
+      "yield:onchain-health:v1": cooldownHealth(nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     const fetchSpy = mockFetch([]);
 
     try {
       const result = await syncYieldData(db);
-      const metadata = JSON.parse(result.metadata ?? "{}") as {
-        quality: { degraded: boolean; reasons: string[] };
-        sourceCoverage?: {
-          onChainSkippedDueToCooldown?: boolean;
-          onChainAlternativeCoverageMissingIds?: string[];
-        };
-      };
+      const metadata = runMeta(result);
 
       expect(result.status).toBe("ok");
       expect(metadata.quality.reasons).toContain("onchain-rates:cooldown-coverage-gap");
@@ -572,21 +460,21 @@ describe("syncYieldData", () => {
   it("applies deterministic auto-discovery override for U (id 336)", async () => {
     const db = makeDb();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              pool: "pool-u-venus",
-              chain: "BSC",
-              project: "venus-core-pool",
-              symbol: "U",
-              tvlUsd: 15_000_000,
-              apy: 2.4,
-              apyBase: 2.4,
-              apyMean30d: 2.3,
-            }),
-      ], Math.floor(Date.now() / 1000)),
+        makeDlYieldPool({
+          pool: "pool-u-venus",
+          chain: "BSC",
+          project: "venus-core-pool",
+          symbol: "U",
+          tvlUsd: 15_000_000,
+          apy: 2.4,
+          apyBase: 2.4,
+          apyMean30d: 2.3,
+        }),
+      ], nowSecs()),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -597,7 +485,7 @@ describe("syncYieldData", () => {
 
   it("publishes curated exact-pool coverage for XAUT without enabling generic gold auto-discovery", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const xautMeta = {
       id: "xaut-tether",
       name: "Tether Gold",
@@ -630,45 +518,28 @@ describe("syncYieldData", () => {
       },
     ];
 
-    vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(testSafetyScoresSnapshot({
-      trackedCount: 5,
-      safetyScoreIdentity: testSafetyScoreIdentity({
-        methodologyVersion: "vTEST",
-        policyDigest: "c".repeat(64),
-        evaluationBuildDigest: "a".repeat(64),
-        baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`,
-        publicationGenerationId: "report-cards-test",
-      }),
-      publishedAt: Math.floor(Date.now() / 1000),
-      scores: new Map([
-        ["100", { score: 80, grade: "B+" }],
-        ["usdc-circle", { score: 78, grade: "B+" }],
-        ["u-united-stables", { score: 55, grade: "C" }],
-        ["lusd-liquity", { score: 86, grade: "A-" }],
-        ["xaut-tether", { score: 82, grade: "B+" }],
-      ]),
-    }));
+    mockPublishedSafetyScores(["xaut-tether", { score: 82, grade: "B+" }]);
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              pool: "pool-xaut-yo",
-              project: "yo-protocol",
-              symbol: "XAUT",
-              tvlUsd: 3_200_000,
-              apy: 11.4,
-              apyBase: 11.4,
-              apyMean30d: 11.1,
-              stablecoin: false,
-              underlyingTokens: ["0x68749665ff8d2d112fa859aa293f07a622782f38"],
-            }),
+        makeDlYieldPool({
+          pool: "pool-xaut-yo",
+          project: "yo-protocol",
+          symbol: "XAUT",
+          tvlUsd: 3_200_000,
+          apy: 11.4,
+          apyBase: 11.4,
+          apyMean30d: 11.1,
+          stablecoin: false,
+          underlyingTokens: ["0x68749665ff8d2d112fa859aa293f07a622782f38"],
+        }),
       ], nowSec),
       // GOLD pegs select USD as a documented proxy, so the row is only
       // scoreable while the USD benchmark entry itself is healthy.
       risk_free_rate: retainedUsdBenchmark(nowSec),
       stablecoins: cacheRow([{ id: "xaut-tether", circulating: { peggedGOLD: 1_000_000_000 } }], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     try {
@@ -690,21 +561,21 @@ describe("syncYieldData", () => {
   it("keeps deterministic override quality-gated (min TVL/APY/allowlist still apply)", async () => {
     const db = makeDb();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              pool: "pool-u-venus",
-              chain: "BSC",
-              project: "venus-core-pool",
-              symbol: "U",
-              tvlUsd: 250_000, // below min TVL threshold
-              apy: 2.4,
-              apyBase: 2.4,
-              apyMean30d: 2.3,
-            }),
-      ], Math.floor(Date.now() / 1000)),
+        makeDlYieldPool({
+          pool: "pool-u-venus",
+          chain: "BSC",
+          project: "venus-core-pool",
+          symbol: "U",
+          tvlUsd: 250_000, // below min TVL threshold
+          apy: 2.4,
+          apyBase: 2.4,
+          apyMean30d: 2.3,
+        }),
+      ], nowSecs()),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -715,22 +586,16 @@ describe("syncYieldData", () => {
 
   it.each([
     ["missing", null],
-    ["malformed", cacheRow({ unexpected: [] }, Math.floor(Date.now() / 1000))],
+    ["malformed", cacheRow({ unexpected: [] }, nowSecs())],
   ] as const)("degrades and blocks auto-lending when the stablecoin supply map is %s", async (state, stablecoins) => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const poolMap = yieldPools.YIELD_POOL_MAP as Record<string, string>;
     poolMap["100"] = "pool-sdai-native";
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({
-          pool: "pool-sdai-native",
-          symbol: "sDAI",
-          tvlUsd: 10_000_000,
-          apy: 4,
-          apyBase: 4,
-        }),
+        makeDlYieldPool({ pool: "pool-sdai-native", symbol: "sDAI", tvlUsd: 10_000_000, apy: 4, apyBase: 4 }),
         makeDlYieldPool({
           pool: "pool-u-venus",
           chain: "BSC",
@@ -741,29 +606,19 @@ describe("syncYieldData", () => {
           apyBase: 2.4,
         }),
       ], nowSec),
-      risk_free_rate: cacheRow({
-        rate: 4,
-        source: "fred",
-        fetchedAt: nowSec - 3600,
-        recordDate: "2025-06-15",
-        isFallback: false,
-        fallbackMode: null,
-      }, nowSec - 3600),
+      risk_free_rate: retainedUsdBenchmark(nowSec, "fred"),
       stablecoins,
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     try {
       const result = await syncYieldData(db);
-      const metadata = JSON.parse(result.metadata ?? "{}") as {
-        quality: { degraded: boolean; reasons: string[] };
-        sourceCoverage: { stablecoinSupplyMapState: string };
-      };
+      const metadata = runMeta(result);
 
       expect(result.status).toBe("ok");
       expect(metadata.quality.reasons).toContain(`yield-supply-map:${state}`);
-      expect(metadata.sourceCoverage.stablecoinSupplyMapState).toBe(state);
+      expect(metadata.sourceCoverage?.stablecoinSupplyMapState).toBe(state);
       expect(findPublishedYieldRow(db, "u-united-stables", (row) => row.source_key === "pool-u-venus")).toBeUndefined();
     } finally {
       delete poolMap["100"];
@@ -776,35 +631,13 @@ describe("syncYieldData", () => {
 
     vi.mocked(getChainRpc).mockReturnValue(makeEthereumRpcMap().get("ethereum"));
 
-    vi.spyOn(safetyScoresModule, "computeSafetyScoresSnapshot").mockResolvedValue(testSafetyScoresSnapshot({
-      trackedCount: 4,
-      safetyScoreIdentity: testSafetyScoreIdentity({
-        methodologyVersion: "vTEST",
-        policyDigest: "c".repeat(64),
-        evaluationBuildDigest: "a".repeat(64),
-        baseInputGenerationId: `report-cards-input:v1:${"b".repeat(64)}`,
-        publicationGenerationId: "report-cards-test",
-      }),
-      publishedAt: Math.floor(Date.now() / 1000),
-      scores: new Map([
-        ["100", { score: 80, grade: "B+" }],
-        ["usdc-circle", { score: 78, grade: "B+" }],
-        ["u-united-stables", { score: 55, grade: "C" }],
-        ["lusd-liquity", { score: 86, grade: "A-" }],
-      ]),
-    }));
+    mockPublishedSafetyScores();
 
     let activeRpcCalls = 0;
     let maxActiveRpcCalls = 0;
     const rpcHandler = makeEthereumRpcHandler([
-      {
-        selector: "0x9bf2f1ac",
-        value: "0x0000000000000000000000000000000000000000000a88622849a78584de759b",
-      },
-      {
-        selector: "0xb140384b",
-        value: "0x0000000000000000000000000000000000000000001998cb5c5ea77bc8dc9000",
-      },
+      { selector: "0x9bf2f1ac", value: "0x0000000000000000000000000000000000000000000a88622849a78584de759b" },
+      { selector: "0xb140384b", value: "0x0000000000000000000000000000000000000000001998cb5c5ea77bc8dc9000" },
     ]);
     mockFetch([
       {
@@ -824,10 +657,7 @@ describe("syncYieldData", () => {
           ],
         },
       },
-      {
-        match: "/simple/price?ids=liquity&vs_currencies=usd",
-        body: { liquity: { usd: 0.280527 } },
-      },
+      { match: "/simple/price?ids=liquity&vs_currencies=usd", body: { liquity: { usd: 0.280527 } } },
       {
         match: "rpc.example/eth",
         respond: async (request) => {
@@ -842,8 +672,7 @@ describe("syncYieldData", () => {
       },
     ]);
 
-    const testChainRpcs = makeEthereumRpcMap();
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    const testChainRpcs = useEthereumRpcs();
     const result = await syncYieldData(db, undefined, testChainRpcs);
 
     expect(result.itemCount).toBe(2);
@@ -875,7 +704,7 @@ describe("syncYieldData", () => {
   it("handles DL yields API failure gracefully — no cached pools, API down", async () => {
     const db = makeDb();
 
-    installYieldCacheReader(vi.mocked(getCache), {});
+    readCaches({});
 
     // DL yields API returns 500
     mockFetch([{ match: "yields.llama.fi", body: { error: "Internal Server Error" }, status: 500 }]);
@@ -891,15 +720,15 @@ describe("syncYieldData", () => {
   it("marks the run degraded when the direct DL yields fetch returns an invalid payload", async () => {
     const db = makeDb();
 
-    installYieldCacheReader(vi.mocked(getCache), {});
+    readCaches({});
     mockFetch([{ match: "yields.llama.fi", body: { nope: [] }, status: 200 }]);
 
     const result = await syncYieldData(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as { reason: string; inputDiagnostics: { dlPoolFallbackMode: string } };
+    const metadata = runMeta(result);
     expect(metadata.reason).toBe("rankings-payload-shrunk");
-    expect(metadata.inputDiagnostics.dlPoolFallbackMode).toBe("direct-fetch-invalid-payload");
+    expect(metadata.inputDiagnostics?.dlPoolFallbackMode).toBe("direct-fetch-invalid-payload");
     expect(getYieldRankingsCachePayload(db)).toBeUndefined();
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), "defillama-yields", false);
   });
@@ -907,7 +736,7 @@ describe("syncYieldData", () => {
   it("skips DL yields fetch when circuit breaker is open", async () => {
     const db = makeDb();
 
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
 
     const fetchSpy = mockFetch([]);
 
@@ -947,24 +776,16 @@ describe("syncYieldData", () => {
 
   it("returns degraded when published yield-bearing coverage regresses against the previous rankings snapshot", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield-rankings": cacheRow({
-        rankings: Array.from({ length: 10 }, () => ({ id: "100" })),
-      }, nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches({ "yield-rankings": cacheRow({ rankings: Array.from({ length: 10 }, () => ({ id: "100" })) }, nowSec) });
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      reason: string | null;
-      previousPublishedYieldBearingCount: number;
-      currentPublishedYieldBearingCount: number;
-    };
+    const metadata = runMeta(result);
     expect(metadata.reason).toBe("rankings-payload-shrunk");
     expect(metadata.previousPublishedYieldBearingCount).toBe(10);
     expect(metadata.currentPublishedYieldBearingCount).toBe(0);
@@ -973,9 +794,9 @@ describe("syncYieldData", () => {
 
   it("returns degraded when published lending-opportunity coverage regresses against the previous snapshot", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "yield-rankings": cacheRow({
         rankings: [{ id: "100" }, ...Array.from({ length: 10 }, () => ({ id: "usdc-circle" }))],
       }, nowSec),
@@ -986,13 +807,7 @@ describe("syncYieldData", () => {
     const result = await syncYieldData(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      reason: string | null;
-      previousPublishedOpportunityCount: number;
-      currentPublishedOpportunityCount: number;
-      previousPublishedRankingCount: number;
-      currentPublishedRankingCount: number;
-    };
+    const metadata = runMeta(result);
     expect(metadata.reason).toBe("rankings-payload-shrunk");
     expect(metadata.previousPublishedOpportunityCount).toBe(10);
     expect(metadata.currentPublishedOpportunityCount).toBe(0);
@@ -1003,9 +818,9 @@ describe("syncYieldData", () => {
 
   it("returns degraded when total published ranking count regresses against the previous snapshot", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "yield-rankings": cacheRow({
         rankings: Array.from({ length: 10 }, (_, index) => ({ id: `legacy-opportunity-${index}` })),
       }, nowSec),
@@ -1016,11 +831,7 @@ describe("syncYieldData", () => {
     const result = await syncYieldData(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      reason: string | null;
-      previousPublishedRankingCount: number;
-      currentPublishedRankingCount: number;
-    };
+    const metadata = runMeta(result);
     expect(metadata.reason).toBe("rankings-payload-shrunk");
     expect(metadata.previousPublishedRankingCount).toBe(10);
     expect(metadata.currentPublishedRankingCount).toBe(1);
@@ -1029,26 +840,16 @@ describe("syncYieldData", () => {
 
   it("recovers a malformed previous yield-rankings cache when the new payload passes guards", async () => {
     const db = makeDb();
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      "yield-rankings": cacheRow("{not-json", nowSec),
-      risk_free_rate: retainedUsdBenchmark(nowSec),
-    });
+    readCaches({ "yield-rankings": cacheRow("{not-json", nowSec), risk_free_rate: retainedUsdBenchmark(nowSec) });
     mockSdaiYieldPool();
 
     const result = await syncYieldData(db);
 
     expect(result.itemCount).toBe(1);
     expect(getYieldRankingsCachePayload(db)).toBeDefined();
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      previousPublishedRankingCount?: number | null;
-      publishedRankingCountDelta?: number | null;
-      sourceCoverage?: {
-        previousPublishedRankingCount?: number | null;
-        publishedRankingCountDelta?: number | null;
-      };
-    };
+    const metadata = runMeta(result);
     // The valid replacement recovers the cache, but the unreadable prior
     // generation stays unavailable: never "previously 0, now +1" (R1/R2).
     expect(metadata.sourceCoverage?.previousPublishedRankingCount).toBeNull();
@@ -1079,27 +880,23 @@ describe("syncYieldData", () => {
       mockSdaiYieldPool();
 
       const result = await syncYieldData(db);
-      const metadata = JSON.parse(result.metadata ?? "{}") as { quality: { reasons: string[] } };
+      const metadata = runMeta(result);
       expect(result.status).toBe("ok");
       expect(metadata.quality.reasons).toContain("yield-publication:coverage-regression:tracked");
       expect(getYieldRankingsCachePayload(db)).toBeDefined();
     } finally {
-      ACTIVE_YIELD_BEARING_STABLECOINS.splice(
-        0,
-        ACTIVE_YIELD_BEARING_STABLECOINS.length,
-        ...originalYieldCoins,
-      );
+      ACTIVE_YIELD_BEARING_STABLECOINS.splice(0, ACTIVE_YIELD_BEARING_STABLECOINS.length, ...originalYieldCoins);
     }
   });
 
   it("skips yield-rankings cache write when response payload fails schema validation", async () => {
     const db = mockD1WithYieldPruneTables(yieldFallbackTableMatches());
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
         makeDlYieldPool({ pool: "pool-sdai", project: "maker", symbol: "sDAI", apy: 5, apyBase: 5 }),
-      ], Math.floor(Date.now() / 1000)),
+      ], nowSecs()),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     vi.spyOn(apiSchemaModule, "validatePayloadWithSchema").mockReturnValue({
       ok: false,
       issues: "fixture schema-validation-failed",
@@ -1109,11 +906,7 @@ describe("syncYieldData", () => {
     const result = await syncYieldData(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      reason: string | null;
-      publishFailure: string | null;
-      validationFailures: number;
-    };
+    const metadata = runMeta(result);
     expect(metadata.reason).toBe("yield-rankings-preflight-failed");
     expect(metadata.publishFailure).toBe("schema-validation-failed");
     expect(metadata.validationFailures).toBe(1);
@@ -1140,10 +933,7 @@ describe("syncYieldData", () => {
     const result = await syncYieldData(db);
 
     expect(result.status).toBe("degraded");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      reason: string | null;
-      publishFailure: string | null;
-    };
+    const metadata = runMeta(result);
     expect(metadata.reason).toBe("yield-publication-transaction-failed");
     expect(metadata.publishFailure ?? "").toContain("cache unavailable");
     expect(sqlite.prepare("SELECT * FROM cache WHERE key = 'freshness:yield-data'").get()).toEqual(previousSentinel);
@@ -1231,7 +1021,7 @@ describe("syncYieldData", () => {
   it("tries price-derived as additional source when DL returns 0% APY for navToken", async () => {
     // sDAI (navToken: true) gets a DL pool with 0% APY.
     // The resolve logic should also try price-derived and pick the non-zero source.
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const latestQuoteAt = nowSec - 3600;
     const db = makeYieldHistoryDb([], {
       createDb: yieldMockD1,
@@ -1251,21 +1041,15 @@ describe("syncYieldData", () => {
       ],
     });
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              pool: "pool-sdai-zero",
-              tvlUsd: 500_000_000,
-              apy: 0,
-              apyBase: 0,
-              apyMean30d: 0,
-            }),
-      ], Math.floor(Date.now() / 1000)),
+        makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 }),
+      ], nowSecs()),
       // Scoring evidence: bounded USD benchmark freshness requires both a
       // current fetch timestamp and a parseable observation date.
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -1290,7 +1074,7 @@ describe("syncYieldData", () => {
   });
 
   it("uses the oldest available 7-45 day price anchor for young navToken coverage", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const { db, sqlite } = sqliteFixtures.open();
     const actual = await vi.importActual<typeof YieldHelpers>("../yield-helpers");
     vi.spyOn(yieldHelpersModule, "computeApyFromPrice").mockImplementation(actual.computeApyFromPrice);
@@ -1300,13 +1084,13 @@ describe("syncYieldData", () => {
       insert.run("100", snapshotDate, 1_000_000, price, snapshotDate);
     }
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([], nowSec),
       // Scoring evidence: bounded USD benchmark freshness requires both a
       // current fetch timestamp and a parseable observation date.
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     await syncYieldData(db);
@@ -1321,7 +1105,7 @@ describe("syncYieldData", () => {
   });
 
   it("computes trailing APY from source-specific history instead of mixed coin-level history", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const latestQuoteAt = nowSec - 3600;
     const db = makeYieldHistoryDb([
       makeYieldHistoryRow({
@@ -1369,18 +1153,12 @@ describe("syncYieldData", () => {
       ],
     });
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-            makeDlYieldPool({
-              pool: "pool-sdai-zero",
-              tvlUsd: 500_000_000,
-              apy: 0,
-              apyBase: 0,
-              apyMean30d: 0,
-            }),
+        makeDlYieldPool({ pool: "pool-sdai-zero", tvlUsd: 500_000_000, apy: 0, apyBase: 0, apyMean30d: 0 }),
       ], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     await syncYieldData(db);
@@ -1392,9 +1170,8 @@ describe("syncYieldData", () => {
   });
 
   it("does not carry forward legacy history when the current source family changed", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
-    const configs =
-      yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
+    const nowSec = nowSecs();
+    const configs = rateDerivedConfigs();
     configs.push({ stablecoinId: "100", spreadBps: 25, label: "T-bill proxy (net of 0.25% fee)" });
 
     const db = makeYieldHistoryDb([
@@ -1408,10 +1185,8 @@ describe("syncYieldData", () => {
       }),
     ], { createDb: yieldMockD1 });
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
+    breakersOpen();
     mockFetch([]);
 
     await syncYieldData(db);
@@ -1426,17 +1201,14 @@ describe("syncYieldData", () => {
 
   it("resolves rate-derived yield from cached T-bill rate for configured tokens", async () => {
     // Temporarily inject a rate-derived config for sDAI (id "100")
-    const configs =
-      yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
+    const configs = rateDerivedConfigs();
     configs.push({ stablecoinId: "100", spreadBps: 25, label: "T-bill proxy (net of 0.25% fee)" });
 
     const db = makeYieldHistoryDb([], { createDb: yieldMockD1 });
 
     // Return a risk_free_rate of 4.0% from cache
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, Math.floor(Date.now() / 1000)),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSecs()) });
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -1455,16 +1227,13 @@ describe("syncYieldData", () => {
   });
 
   it("resolves OUSG rate-derived yield with 50bps spread", async () => {
-    const configs =
-      yieldRateSources.RATE_DERIVED_CONFIGS as typeof yieldRateSources.RATE_DERIVED_CONFIGS;
+    const configs = rateDerivedConfigs();
     configs.push({ stablecoinId: "100", spreadBps: 50, label: "T-bill proxy (net of 0.50% fee)" });
 
     const db = makeYieldHistoryDb([], { createDb: yieldMockD1 });
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4.25, Math.floor(Date.now() / 1000)),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4.25, nowSecs()) });
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
@@ -1481,18 +1250,15 @@ describe("syncYieldData", () => {
   });
 
   it("produces valid APY entry from expanded ON_CHAIN_RATE_CONFIGS", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const onChainConfigs = addSdaiOnChainRate();
 
     const db = makeSdaiHistoryDb(nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, Math.floor(Date.now() / 1000)),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSecs()) });
+    breakersOpen();
 
-    const testChainRpcs = makeEthereumRpcMap();
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    const testChainRpcs = useEthereumRpcs();
 
     mockSdaiRate();
     await syncYieldData(db, undefined, testChainRpcs);
@@ -1515,23 +1281,16 @@ describe("syncYieldData", () => {
     const onChainConfigs = addSdaiOnChainRate();
 
     const db = makeRatesDb();
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
         makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U", apy: 5, apyBase: 5 }),
-      ], Math.floor(Date.now() / 1000)),
+      ], nowSecs()),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
+    breakersOpen();
     mockFetch([]);
 
     const result = await syncYieldData(db);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      quality: { degraded: boolean; reasons: string[] };
-      sourceCoverage?: {
-        onChainAttempted?: number;
-        onChainAllDeterministicFailed?: boolean;
-        onChainFailures?: Record<string, number> | null;
-      };
-    };
+    const metadata = runMeta(result);
 
     expect(result.status).toBe("ok");
     expect(metadata.quality.reasons).toContain("onchain-rates:all-deterministic-failed");
@@ -1556,28 +1315,14 @@ describe("syncYieldData", () => {
         match: "yields.llama.fi",
         body: {
           data: [
-            makeDlYieldPool({
-              pool: "pool-sdai-1",
-              tvlUsd: 1_000_000_000,
-              apy: 5.2,
-              apyBase: 5.2,
-              apyMean30d: 5.1,
-            }),
+            makeDlYieldPool({ pool: "pool-sdai-1", tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
           ],
         },
       },
     ]);
 
     const result = await syncYieldData(db);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      quality: { degraded: boolean; reasons: string[] };
-      sourceCoverage?: {
-        onChainAllDeterministicFailed?: boolean;
-        onChainFailureMaskedByAlternativeCoverage?: boolean;
-        onChainAlternativeCoverageMissingIds?: string[];
-        onChainFailures?: Record<string, number> | null;
-      };
-    };
+    const metadata = runMeta(result);
 
     expect(result.status).toBe("ok");
     expect(metadata.quality).toEqual({
@@ -1595,20 +1340,14 @@ describe("syncYieldData", () => {
   });
 
   it("falls back to the secondary RPC URL before degrading the deterministic lane", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const onChainConfigs = addSdaiOnChainRate();
 
     const db = makeSdaiHistoryDb(nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const testChainRpcs = makeEthereumRpcMap([
-      "https://rpc.example/primary",
-      "https://rpc.example/fallback",
-    ]);
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs(["https://rpc.example/primary", "https://rpc.example/fallback"]);
 
     mockFetch([
       {
@@ -1620,20 +1359,11 @@ describe("syncYieldData", () => {
       },
       {
         match: "rpc.example/primary",
-        respond: makeEthereumRpcHandler({
-          selector: "0x07a2d13a",
-          upstreamError: "upstream unhealthy",
-        }),
+        respond: makeEthereumRpcHandler({ selector: "0x07a2d13a", upstreamError: "upstream unhealthy" }),
       },
     ]);
     const result = await syncYieldData(db, undefined, testChainRpcs);
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      quality: { degraded: boolean; reasons: string[] };
-      sourceCoverage?: {
-        onChainRatesResolved?: number;
-        onChainAllDeterministicFailed?: boolean;
-      };
-    };
+    const metadata = runMeta(result);
 
     expect(metadata.quality.reasons).not.toContain("onchain-rates:all-deterministic-failed");
     expect(metadata.sourceCoverage?.onChainRatesResolved).toBe(1);
@@ -1643,36 +1373,21 @@ describe("syncYieldData", () => {
   });
 
   it("falls back to the Etherscan proxy when Worker RPC reads all fail", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const onChainConfigs = addSdaiOnChainRate();
 
     const db = makeSdaiHistoryDb(nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const testChainRpcs = makeEthereumRpcMap([
-      "https://rpc.example/primary",
-      "https://rpc.example/fallback",
-    ]);
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs(["https://rpc.example/primary", "https://rpc.example/fallback"]);
     mockFetch([]);
     const rawRpcSpy = vi.spyOn(evmRpcModule, "fetchEvmUint256AtBlock").mockResolvedValue(null);
     const etherscanSpy = vi
       .spyOn(evmRpcModule, "fetchEtherscanUint256AtBlock")
       .mockResolvedValue(BigInt("1050000000000000000"));
     const result = await syncYieldData(db, undefined, testChainRpcs, undefined, "etherscan-key");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      quality: { degraded: boolean; reasons: string[] };
-      sourceCoverage?: {
-        onChainRatesResolved?: number;
-        onChainAllDeterministicFailed?: boolean;
-        onChainExplorerAttempted?: number;
-        onChainExplorerResolved?: number;
-        onChainFailures?: Record<string, number> | null;
-      };
-    };
+    const metadata = runMeta(result);
 
     expect(metadata.quality.reasons).not.toContain("onchain-rates:all-deterministic-failed");
     expect(metadata.sourceCoverage?.onChainRatesResolved).toBe(1);
@@ -1699,38 +1414,25 @@ describe("syncYieldData", () => {
   });
 
   it("records explorer fallback failures when deterministic RPC and explorer reads both return empty", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const onChainConfigs = addSdaiOnChainRate();
 
     const db = makeSdaiHistoryDb(nowSec);
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
       "dl-stablecoin-pools": dlPoolsCacheRow([
         makeDlYieldPool({ pool: "pool-u-venus", project: "venus-core-pool", symbol: "U", apy: 5, apyBase: 5 }),
       ], nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const testChainRpcs = makeEthereumRpcMap([
-      "https://rpc.example/primary",
-      "https://rpc.example/fallback",
-    ]);
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs(["https://rpc.example/primary", "https://rpc.example/fallback"]);
     mockFetch([]);
     vi.spyOn(evmRpcModule, "fetchEvmUint256AtBlock").mockResolvedValue(null);
     vi.spyOn(evmRpcModule, "fetchEtherscanUint256AtBlock").mockResolvedValue(null);
 
     const result = await syncYieldData(db, undefined, testChainRpcs, undefined, "etherscan-key");
-    const metadata = JSON.parse(result.metadata ?? "{}") as {
-      quality: { degraded: boolean; reasons: string[] };
-      sourceCoverage?: {
-        onChainAttempted?: number;
-        onChainAllDeterministicFailed?: boolean;
-        onChainExplorerAttempted?: number;
-        onChainExplorerResolved?: number;
-        onChainFailures?: Record<string, number> | null;
-      };
-    };
+    const metadata = runMeta(result);
 
     expect(result.status).toBe("ok");
     expect(metadata.quality.reasons).toContain("onchain-rates:all-deterministic-failed");
@@ -1744,7 +1446,7 @@ describe("syncYieldData", () => {
   });
 
   it("reuses legacy rate history without aliasing its source identity", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     addSdaiOnChainRate();
 
     const db = makeYieldHistoryDb([
@@ -1759,12 +1461,9 @@ describe("syncYieldData", () => {
       }),
     ], { createDb: yieldMockD1 });
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const testChainRpcs = makeEthereumRpcMap();
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs();
     mockSdaiRate();
     const result = await syncYieldData(db, undefined, testChainRpcs);
 
@@ -1774,7 +1473,7 @@ describe("syncYieldData", () => {
     expect(Number(onChainRow?.apy_30d)).toBeCloseTo(7, 6);
     expect(onChainRow?.exchange_rate_prev).toBe(1.0);
 
-    const metadata = JSON.parse(result.metadata ?? "{}") as { sourceSwitches?: number };
+    const metadata = runMeta(result);
     // B2: the legacy history's best source (`pool-sdai-native`) is not resolved in
     // this run at all — a source that is absent is a fetch gap, not a switch, so
     // the counter stays put and the winner records `previous-source-transiently-missing`.
@@ -1782,7 +1481,7 @@ describe("syncYieldData", () => {
   });
 
   it("reuses legacy B.Protocol history after normalizing the LUSD deterministic source key", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const db = makeYieldHistoryDb([
       makeYieldHistoryRow({
         stablecoin_id: "lusd-liquity",
@@ -1797,28 +1496,16 @@ describe("syncYieldData", () => {
       }),
     ], { createDb: yieldMockD1 });
 
-    installYieldCacheReader(vi.mocked(getCache), {
-      risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
-    });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const testChainRpcs = makeEthereumRpcMap();
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    readCaches({ risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec) });
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs();
     mockFetch([
-      {
-        match: "/simple/price?ids=liquity&vs_currencies=usd",
-        body: { liquity: { usd: 0.280527 } },
-      },
+      { match: "/simple/price?ids=liquity&vs_currencies=usd", body: { liquity: { usd: 0.280527 } } },
       {
         match: "rpc.example/eth",
         respond: makeEthereumRpcHandler([
-          {
-            selector: "0x9bf2f1ac",
-            value: "0x0000000000000000000000000000000000000000000a88622849a78584de759b",
-          },
-          {
-            selector: "0xb140384b",
-            value: "0x0000000000000000000000000000000000000000001998cb5c5ea77bc8dc9000",
-          },
+          { selector: "0x9bf2f1ac", value: "0x0000000000000000000000000000000000000000000a88622849a78584de759b" },
+          { selector: "0xb140384b", value: "0x0000000000000000000000000000000000000000001998cb5c5ea77bc8dc9000" },
         ]),
       },
     ]);
@@ -1836,12 +1523,12 @@ describe("syncYieldData", () => {
     expect(onChainRow?.is_best).toBe(1);
     expect(onChainRow?.pharos_yield_score).toBeGreaterThan(0);
 
-    const metadata = JSON.parse(result.metadata ?? "{}") as { sourceSwitches?: number };
+    const metadata = runMeta(result);
     expect(metadata.sourceSwitches).toBe(0);
   });
 
   it("retains both on-chain and curated rows when the native pool overlaps with ON_CHAIN_RATE_CONFIGS", async () => {
-    const nowSec = Math.floor(Date.now() / 1000);
+    const nowSec = nowSecs();
     const poolMap = yieldPools.YIELD_POOL_MAP as Record<string, string>;
     const onChainConfigs = addSdaiOnChainRate();
     poolMap["100"] = "pool-sdai-native";
@@ -1869,20 +1556,14 @@ describe("syncYieldData", () => {
       }),
     ], { createDb: yieldMockD1 });
 
-    installYieldCacheReader(vi.mocked(getCache), {
+    readCaches({
       "dl-stablecoin-pools": dlPoolsCacheRow([
-        makeDlYieldPool({
-          tvlUsd: 1_000_000_000,
-          apy: 5.2,
-          apyBase: 5.2,
-          apyMean30d: 5.1,
-        }),
+        makeDlYieldPool({ tvlUsd: 1_000_000_000, apy: 5.2, apyBase: 5.2, apyMean30d: 5.1 }),
       ], nowSec - 60),
       risk_free_rate: healthyRiskFreeRateCacheRow(4, nowSec),
     });
-    vi.mocked(shouldAttemptFetch).mockResolvedValue(false);
-    const testChainRpcs = makeEthereumRpcMap();
-    vi.mocked(getChainRpc).mockReturnValue(testChainRpcs.get("ethereum"));
+    breakersOpen();
+    const testChainRpcs = useEthereumRpcs();
     mockSdaiRate();
     await syncYieldData(db, undefined, testChainRpcs);
 

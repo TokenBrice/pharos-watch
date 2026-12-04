@@ -290,6 +290,8 @@ function client(args: {
   blockSkew?: boolean;
   codeDriftAddress?: string;
   implementationDriftAddress?: string;
+  /** Proxy → unpinned implementation, served with drifted runtime code. */
+  upgradedImplementations?: Record<string, string>;
   stateUnavailable?: boolean;
   resultFault?: { label: string; kind: "malformed" | "missing" | "reverted" };
 } = {}): SfrxusdCrosschainRouteReadClient {
@@ -324,16 +326,17 @@ function client(args: {
     code: vi.fn().mockImplementation((_chain: string, address: string) =>
       Promise.resolve(
         address.toLowerCase() === args.codeDriftAddress?.toLowerCase()
+          || Object.values(args.upgradedImplementations ?? {}).includes(address.toLowerCase())
           ? DRIFT_CODE
           : CODE,
       ),
     ),
     storage: vi.fn().mockImplementation((_chain: string, address: string) => {
       const implementation =
-        address.toLowerCase() ===
+        args.upgradedImplementations?.[address.toLowerCase()] ?? (address.toLowerCase() ===
         args.implementationDriftAddress?.toLowerCase()
           ? ZERO_ADDRESS
-          : proxyImplementations[address.toLowerCase()];
+          : proxyImplementations[address.toLowerCase()]);
       return Promise.resolve(
         implementation ? asBytes32(implementation) : null,
       );
@@ -713,6 +716,20 @@ describe("observeSfrxusdCrosschainRedemptionRoute", () => {
         status: "rejected", rejectionCode,
       });
     }
+  });
+
+  // #2480 (owner decision D8, 2026-12-04): Fraxtal block 44546267 moved both
+  // lockboxes to unpinned v1.2.0 implementations; the route stays withheld.
+  it("withholds the route after the Fraxtal lockbox v1.2.0 upgrade", async () => {
+    const attempt = await observe(client({ upgradedImplementations: {
+      [params.expectedFrxUsdLockboxAddress.toLowerCase()]: `0x${"12".repeat(20)}`,
+      [params.expectedSfrxUsdLockboxAddress.toLowerCase()]: `0x${"13".repeat(20)}`,
+    } }));
+    expect(attempt).toMatchObject({ status: "rejected", rejectionCode: "implementation-drift" });
+    const { metadata } = await runProducerWithAttempt(attempt);
+    expect(metadata?.redemption).toMatchObject({ routeStatus: "unknown", v9RouteAttempt: attempt });
+    expect(metadata?.redemption).not.toHaveProperty("capacityUsd");
+    expect(metadata).not.toHaveProperty("redemptionCapacityRaw");
   });
 
   it("preserves a rejected onchain pause without laundering idle into measured zero or open capacity", async () => {

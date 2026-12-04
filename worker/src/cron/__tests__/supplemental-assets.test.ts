@@ -439,6 +439,7 @@ describe("fetchGoldTokens", () => {
     { reconciles: true, price: 100_000, ageSec: 900, scoped: false },
   ])("admits clocked XAUT liability only with reconciled scope, age<=7d and price ($reconciles, $price, $ageSec)", async ({ reconciles, price, ageSec, scoped }) => {
     const now = Math.floor(Date.now() / 1000);
+    vi.setSystemTime(now * 1000);
     const hash = `0x${"1".repeat(64)}` as const;
     const header = vi.spyOn(evmRpc, "fetchEvmBlockHeader").mockResolvedValue({ number: 50, hash, timestamp: now - 300 });
     const supply = vi.spyOn(evmRpc, "fetchEvmUint256AtBlock").mockImplementation(async (_chain, _address, call) =>
