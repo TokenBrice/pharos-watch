@@ -1,4 +1,5 @@
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
+import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { setCache } from "../../lib/db-cache";
@@ -12,6 +13,7 @@ import type {
   LlamaPool,
   CurveApiPayload,
   CurveIdentityAttachment,
+  CurvePool,
   CurvePoolEntry,
   DexPriceObs,
   DataSources,
@@ -548,6 +550,19 @@ export async function fetchDataSources(
   };
 }
 
+function isMalformedCurveApiRow(pool: unknown): boolean {
+  const isObjectArray = (value: unknown) =>
+    Array.isArray(value) && value.every((entry) => entry != null && typeof entry === "object");
+  if (pool == null || typeof pool !== "object") return true;
+  const row = pool as Partial<Record<keyof CurvePool, unknown>>;
+  return (
+    typeof row.address !== "string" ||
+    row.address.trim().length === 0 ||
+    (row.coins != null && !isObjectArray(row.coins)) ||
+    (row.underlyingCoins != null && !isObjectArray(row.underlyingCoins))
+  );
+}
+
 /** Parse Curve API responses into pool lookup maps and per-token price observations. */
 export async function buildCurveLookups(
   curvePayloads: (CurveApiPayload | null)[],
@@ -568,13 +583,44 @@ export async function buildCurveLookups(
   const aboveFloorAddressesByFp = new Map<string, Set<string>>();
   const belowFloorAddressesByFp = new Map<string, Set<string>>();
 
+  // A chain whose census lost a row cannot prove a coin-set fingerprint is
+  // unique, so consumers must not infer a physical pool from it.
+  const curveIncompleteCensusChains = new Set<string>();
+  const quarantinedRowsByChain: Record<string, number> = {};
+  const parseErrorLoggedChains = new Set<string>();
+  const quarantineRow = (chain: string, error?: unknown) => {
+    curveIncompleteCensusChains.add(canonicalExitRouteChain(chain));
+    quarantinedRowsByChain[chain] = (quarantinedRowsByChain[chain] ?? 0) + 1;
+    // One sample error per chain; the census summary below carries the counts.
+    if (error !== undefined && !parseErrorLoggedChains.has(chain)) {
+      parseErrorLoggedChains.add(chain);
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-dex-liquidity",
+        level: "warn",
+        event: "curve-pool-row-parse-failed",
+        message: "Quarantined a Curve pool row that failed to parse",
+        metadata: { chain },
+        error,
+      });
+    }
+  };
+
   for (let i = 0; i < CURVE_CHAINS.length; i++) {
     const json = curvePayloads[i];
     if (!json) continue;
-    try {
-      const curvePools = json.data?.poolData ?? [];
-      for (const pool of curvePools) {
-        const chain = CURVE_CHAINS[i];
+    const chain = CURVE_CHAINS[i];
+    const curvePools: unknown = json.data?.poolData;
+    if (!Array.isArray(curvePools)) {
+      quarantineRow(chain);
+      continue;
+    }
+    for (const pool of curvePools as CurvePool[]) {
+      if (isMalformedCurveApiRow(pool)) {
+        quarantineRow(chain);
+        continue;
+      }
+      try {
         if (!pool.coins || pool.coins.length < 2) continue;
         // v2: skip broken/deprecated pools
         if (pool.isBroken) continue;
@@ -844,18 +890,20 @@ export async function buildCurveLookups(
             priceObservations.set(resolved.stablecoinId, obs);
           }
         }
+      } catch (err) {
+        quarantineRow(chain, err);
       }
-    } catch (err) {
-      logWorkerEvent({
-        scope: "lib",
-        job: "sync-dex-liquidity",
-        level: "warn",
-        event: "curve-payload-parse-failed",
-        message: "Failed to parse Curve payload",
-        metadata: { chain: CURVE_CHAINS[i] },
-        error: err,
-      });
     }
+  }
+  if (curveIncompleteCensusChains.size > 0) {
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-dex-liquidity",
+      level: "warn",
+      event: "curve-census-incomplete",
+      message: "Quarantined malformed Curve rows; coin-set fingerprint joins are suppressed on these chains",
+      metadata: { quarantinedRowsByChain },
+    });
   }
   const curveBelowFloorTwinFingerprints = new Set<string>();
   for (const [fingerprintKey, belowAddresses] of belowFloorAddressesByFp) {
@@ -881,6 +929,7 @@ export async function buildCurveLookups(
     curvePoolMap,
     curvePoolCandidatesByFingerprint,
     curveBelowFloorTwinFingerprints,
+    curveIncompleteCensusChains,
     priceObservations,
   };
 }

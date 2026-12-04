@@ -189,6 +189,7 @@ async function crawlHorizonAssetPages(
 
   let nextUrl: string | null = url.toString();
   let observedPoolCount = 0;
+  let quarantinedRecordCount = 0;
   let pagesRead = 0;
   let paginationComplete = false;
 
@@ -222,12 +223,15 @@ async function crawlHorizonAssetPages(
       if (!Array.isArray(records)) {
         return makeDexDeploymentProviderCheck(target, "horizon", "failure", { retryable: true });
       }
-      const pools = records.map((record) => parseHorizonPool(record, horizonAsset));
-      if (pools.some((pool) => pool == null)) {
-        return makeDexDeploymentProviderCheck(target, "horizon", "failure", { retryable: true });
-      }
+      // One malformed record quarantines itself, not the page: healthy pools
+      // stay observed while the check can no longer certify the inventory.
+      const pools = records.flatMap((record) => {
+        const pool = parseHorizonPool(record, horizonAsset);
+        if (pool == null) quarantinedRecordCount++;
+        return pool == null ? [] : [pool];
+      });
 
-      for (const pool of pools as HorizonLiquidityPool[]) {
+      for (const pool of pools) {
         const poolId = canonicalExitRouteScopedKey(target.chain, pool.id);
         if (context.hasKnownPool(poolId)) continue;
         const trackedIndex = pool.reserves.findIndex((reserve) => reserve.asset === horizonAsset);
@@ -262,7 +266,7 @@ async function crawlHorizonAssetPages(
           }),
         );
       }
-      observedPoolCount += records.length;
+      observedPoolCount += pools.length;
       pagesRead++;
 
       if (records.length < HORIZON_PAGE_LIMIT) {
@@ -283,7 +287,7 @@ async function crawlHorizonAssetPages(
   return makeDexDeploymentProviderCheck(
     target,
     "horizon",
-    paginationComplete ? "success" : "degraded",
+    paginationComplete && quarantinedRecordCount === 0 ? "success" : "degraded",
     { observedPoolCount, paginationComplete },
   );
 }

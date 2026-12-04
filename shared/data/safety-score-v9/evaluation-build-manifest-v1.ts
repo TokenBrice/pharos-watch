@@ -198,7 +198,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/exit-route-capacity-point.ts",
-      "sha256": "d4df487aeeedc429c2614ff79ca52cf8a7e8d0e7e256de35f5082d7e0cddf542"
+      "sha256": "5e7d54666fd5a200393b9649e4813faef799ade3428888c9ce5692c28ae2c4f0"
     },
     {
       "path": "shared/lib/exit-route-output.ts",
@@ -250,7 +250,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/p4-exit-route-measured-profile-validation.ts",
-      "sha256": "47aef1d2c3d29c3c576dd5f5f1e7a09d148dcacc64dc6eda5165ecb9399c3e61"
+      "sha256": "9d66f8b1a764edeb5f448cb4409c2d029a0edc06fb9c44e9f4d073d00db6710b"
     },
     {
       "path": "shared/lib/p4-exit-route-observation-assembly.ts",
@@ -870,7 +870,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/exit-route.ts",
-      "sha256": "ae0ad5a8e00e4f5cde2e9c3843595bdd277716563e323374a153db5c2e97eb6f"
+      "sha256": "404102c8a37014694d166f4c1f9b72849fbae3164c615c6e2b400559c48ed6b8"
     },
     {
       "path": "shared/types/fx-reference.ts",
@@ -890,7 +890,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/measured-execution.ts",
-      "sha256": "d761e8367b88b2a26d3ea3fe6ff71298f8c13cd7c346c8e30889a73dad93ea09"
+      "sha256": "93dfb349f5c5f33a7ab994cb2c0c541638d56a810edf47fee341de5a6f3f464d"
     },
     {
       "path": "shared/types/methodology-envelope.ts",
@@ -1042,7 +1042,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-operational-resilience-primitives.ts",
-      "sha256": "9423a15be874eefa020f6c18a1f99a163c9385dd3638527c782453c97b2b18f1"
+      "sha256": "e3c62381c3d88e036df02ab779bf950ef6364fc4734bd3f95e08e0db1cc49d0d"
     },
     {
       "path": "shared/types/safety-score-v9-public-attribution.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "cf68fa820c37ab2252fabdda8f5549c5540c4dda608a7c4ddb730401c4c7980b"
+  "digest": "830bddd93a87dad5b598c9980fa908c1a71256171ed83b24ef42f6dd86f31bf5"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

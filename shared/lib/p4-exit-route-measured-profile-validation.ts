@@ -1,4 +1,5 @@
 import { validateExitRouteCapacityCurve } from "./exit-route-capacity-point";
+import { acceptedExitRouteCostVerdict } from "../types/exit-route";
 import {
   canonicalExitRouteAssetKey,
   canonicalExitRouteChain,
@@ -281,7 +282,12 @@ export function validateMeasuredExecutionProfile(
   if (profile.capacityCurve.some((point) => point.executableUsd > context.pool.tvlUsd * 1.5 + 0.01)) {
     issues.push("capacity-above-retained-tvl-bound");
   }
-  if (profile.marginalOutputRatio < 0.98 && profile.capacityCurve.some((point) => point.executableUsd > 0)) {
+  // The marginal quote's own fixed-point verdict, with prior generations'
+  // recorded admission accepted inside the legacy band.
+  if (
+    !acceptedExitRouteCostVerdict(true, (1 - profile.marginalOutputRatio) * 10_000, profile.maxCostBps) &&
+    profile.capacityCurve.some((point) => point.executableUsd > 0)
+  ) {
     issues.push("marginal-failure-with-positive-capacity");
   }
   issues.push(...validateExitRouteCapacityCurve(profile.capacityCurve));

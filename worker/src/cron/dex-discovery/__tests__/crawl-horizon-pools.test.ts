@@ -257,6 +257,20 @@ describe("Horizon pool discovery", () => {
     expect(stageContext.pools).toEqual([]);
   });
 
+  it("quarantines a malformed record, keeps healthy pools and counts only identifiable ones", async () => {
+    mockFetch([{
+      match: "horizon.stellar.org/liquidity_pools",
+      body: payload([poolRow(), { ...poolRow(), id: "not-a-pool-id" }, null]),
+    }], { requireMatch: true });
+    const stageContext = context();
+    const result = await crawlHorizonPoolsStage({ coinTargets: [target()], context: stageContext.value });
+    expect(result.providerChecks).toEqual([{
+      chain: "stellar", address: EURC_ADDRESS, provider: "horizon", status: "degraded",
+      observedPoolCount: 1, paginationComplete: true,
+    }]);
+    expect(stageContext.pools.map((pool) => pool.poolId)).toEqual([`stellar:${POOL_ID}`]);
+  });
+
   it("contains the stage timeout as a provider failure", async () => {
     vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_000);
     const fetchMock = mockFetch([{ match: "horizon.stellar.org/liquidity_pools", outcomes: [{ stall: true }] }], { requireMatch: true });

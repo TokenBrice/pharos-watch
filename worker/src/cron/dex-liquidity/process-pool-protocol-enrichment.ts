@@ -10,7 +10,10 @@ import {
   getQualityMultiplier,
   isCryptoSwap,
 } from "./pool-helpers";
-import { resolveActiveCurveCryptoSwapCandidateByTvl } from "./process-pool-execution-capability";
+import {
+  isCurveFingerprintCensusIncomplete,
+  resolveActiveCurveCryptoSwapCandidateByTvl,
+} from "./process-pool-execution-capability";
 import { getReviewedQuoterV2SourcePoolPolicy } from "./pool-identity";
 import type { CurvePool, CurvePoolEntry } from "./types";
 import type {
@@ -97,7 +100,11 @@ export function enrichPoolProtocol(
       Math.max(rawFpCurveData.tvl / pool.tvlUsd, pool.tvlUsd / rawFpCurveData.tvl) <=
         CURVE_TWIN_FINGERPRINT_MAX_TVL_RATIO
     );
-  const fpSuppressed = fpBlockedByClaimed || fpBlockedByMultiRowTwin || fpBlockedByTvlDivergence;
+  // Guard 2D: an incomplete chain census cannot prove the fingerprint unique.
+  const fpBlockedByIncompleteCensus =
+    rawFpCurveData != null && isCurveFingerprintCensusIncomplete(context, chainNorm);
+  const fpSuppressed =
+    fpBlockedByClaimed || fpBlockedByMultiRowTwin || fpBlockedByTvlDivergence || fpBlockedByIncompleteCensus;
   const fpCurveData = fpSuppressed ? undefined : rawFpCurveData;
   const rawSymCurveData =
     protocol === "curve" &&
@@ -115,7 +122,8 @@ export function enrichPoolProtocol(
   const activeCryptoSwapTvlMatch =
     protocol === "curve" &&
     identity.fpCurveKey != null &&
-    !curveAddressMatch
+    !curveAddressMatch &&
+    !isCurveFingerprintCensusIncomplete(context, chainNorm)
       ? resolveActiveCurveCryptoSwapCandidateByTvl(
           (context.curvePoolCandidatesByFingerprint.get(identity.fpCurveKey) ?? []).filter(
             (candidate) => !isClaimedExactCurveAddress(context, chainNorm, candidate),
@@ -188,7 +196,7 @@ export function enrichPoolProtocol(
     Number.isFinite(pool.apyBase) &&
     pool.apy != null &&
     Number.isFinite(pool.apy) &&
-    pool.apy > 0.01
+    pool.apy > 0
   ) {
     organicFraction = Math.min(1, Math.max(0, pool.apyBase / pool.apy));
     hasMeasuredOrganicFraction = true;

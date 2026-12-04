@@ -106,6 +106,32 @@ describe("DEX measured execution contract", () => {
     expect(ExitRouteCapacityPointSchema.safeParse(point).success).toBe(true);
     expect(ExitRouteCapacityPointSchema.safeParse({ ...point, executionCostBps: 37 }).success).toBe(true);
     expect(ExitRouteCapacityPointSchema.safeParse({ ...point, executionCostBps: 201 }).success).toBe(false);
+    // Fixed point: float noise on the exact bound is admitted, a micro-bps excess is not.
+    expect(ExitRouteCapacityPointSchema.safeParse({ ...point, executionCostBps: 200.00000000000017 }).success).toBe(true);
+    expect(ExitRouteCapacityPointSchema.safeParse({ ...point, executionCostBps: 200.000001 }).success).toBe(false);
+  });
+
+  it("admits an exact 200 bps quote at fixed point and keeps both legacy boundary verdicts valid", () => {
+    const nowSec = 10_000;
+    const boundary = proofPoint(100_000, 98_000);
+    // Floating cost reads 200.00000000000017, so prior generations recorded a fail.
+    expect([boundary.costBps > 200, boundary.passesCostBound]).toEqual([true, false]);
+    const build = (passesCostBound: boolean) => {
+      const quoteProof = passesCostBound
+        ? [proofPoint(1_000, 999), { ...boundary, passesCostBound }, proofPoint(1_000_000, 970_000)]
+        : [proofPoint(1_000, 999), boundary];
+      return profile(nowSec, target(nowSec), { quoteProof, capacityCurve: buildDexMeasuredCapacityCurve(quoteProof, 1_000_000) });
+    };
+    const exact = build(true);
+    expect(exact.capacityCurve.map((point) => [point.executableUsd, point.executionCostBps]))
+      .toEqual([[100_000, 200], [100_000, 200], [100_000, 200], [100_000, 200]]);
+    for (const candidate of [exact, build(false)]) {
+      expect(validateDexMeasuredExecutionProfile(validationInput(candidate, nowSec))).toEqual([]);
+    }
+    // Outside the ±1e-6 band the recorded verdict must equal the fixed-point one.
+    const outside = build(false);
+    outside.quoteProof[1] = { ...proofPoint(100_000, 97_999.99), passesCostBound: true };
+    expect(validateDexMeasuredExecutionProfile(validationInput(outside, nowSec))).toContain("invalid-quote-proof");
   });
 
   it("validates legacy points without cost but rejects a false realized cost", () => {

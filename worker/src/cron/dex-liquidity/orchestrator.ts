@@ -508,6 +508,9 @@ interface DexLiquiditySourceState {
   curveBelowFloorTwinFingerprints: Awaited<
     ReturnType<typeof buildCurveLookups>
   >["curveBelowFloorTwinFingerprints"];
+  curveIncompleteCensusChains: Awaited<
+    ReturnType<typeof buildCurveLookups>
+  >["curveIncompleteCensusChains"];
   priceObservations: Awaited<ReturnType<typeof buildCurveLookups>>["priceObservations"];
   subgraphEnrichment: DexLiquiditySubgraphEnrichment;
   directApiPhase: DexLiquidityDirectApiPhase;
@@ -768,6 +771,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     curvePoolMap,
     curvePoolCandidatesByFingerprint,
     curveBelowFloorTwinFingerprints,
+    curveIncompleteCensusChains,
     priceObservations,
   } = await buildCurveLookups(
     dataSources.curvePayloads,
@@ -858,6 +862,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
     curvePoolMap,
     curvePoolCandidatesByFingerprint,
     curveBelowFloorTwinFingerprints,
+    curveIncompleteCensusChains,
     priceObservations,
     subgraphEnrichment,
     directApiPhase,
@@ -933,6 +938,7 @@ async function buildDexLiquidityPoolState(
       sourceState.curvePoolCandidatesByFingerprint,
     curveBelowFloorTwinFingerprints:
       sourceState.curveBelowFloorTwinFingerprints,
+    curveIncompleteCensusChains: sourceState.curveIncompleteCensusChains,
     uniswapV4ExecutionCandidates:
       sourceState.subgraphEnrichment.uniswapV4ExecutionCandidates,
     fallbackCounters: ctx.fallbackCounters,
@@ -953,6 +959,7 @@ async function buildDexLiquidityPoolState(
   sourceState.curvePoolMap = new Map();
   sourceState.curvePoolCandidatesByFingerprint = new Map();
   sourceState.curveBelowFloorTwinFingerprints = new Set();
+  sourceState.curveIncompleteCensusChains = new Set();
   sourceState.subgraphEnrichment.uniV3PoolFees = new Map();
   sourceState.subgraphEnrichment.uniV3SymbolFees = new Map();
   sourceState.subgraphEnrichment.uniV3PriceObs = new Map();

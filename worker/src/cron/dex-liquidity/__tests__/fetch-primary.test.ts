@@ -673,6 +673,21 @@ describe("buildCurveLookups", () => {
     );
   });
 
+  it("quarantines malformed Curve rows individually and marks the chain census incomplete", async () => {
+    const x = (c: string) => `0x${c.repeat(40)}`;
+    const good = makeApiPool(x("1"), [{ symbol: "USDC", address: x("a") }, { symbol: "USDT", address: x("b") }]);
+    const later = makeApiPool(x("2"), [{ symbol: "USDC", address: x("a") }, { symbol: "DAI", address: x("c") }]);
+    const throwing = makeApiPool(x("3"), [{ symbol: "A", address: 5 }, { symbol: "B", address: 6 }]);
+    const { curvePoolMap, curveIncompleteCensusChains } = await buildCurveLookups(
+      [{ data: { poolData: [good, null, { ...good, address: 42 }, { ...good, coins: "bad" }, throwing, later] } }] as never,
+      new Map(), new Map(), new Map(),
+    );
+    expect([x("1"), x("2"), x("3")].map((address) => curvePoolMap.has(`ethereum:${address}`))).toEqual([true, true, false]);
+    expect([...curveIncompleteCensusChains]).toEqual(["ethereum"]);
+    const clean = await buildCurveLookups([{ data: { poolData: [good] } }] as never, new Map(), new Map(), new Map());
+    expect(clean.curveIncompleteCensusChains.size).toBe(0);
+  });
+
   it("indexes pools by coin-set fingerprint and fails closed on duplicates", async () => {
     const x = (c: string) => `0x${c.repeat(40)}`, USDC = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7", FRAX = "0x853d955acef822db058eb8505911ed77f175b99e";
     const ab = [{ symbol: "USDC", address: USDC }, { symbol: "USDT", address: USDT }], af = [{ symbol: "USDC", address: USDC }, { symbol: "FRAX", address: FRAX }];

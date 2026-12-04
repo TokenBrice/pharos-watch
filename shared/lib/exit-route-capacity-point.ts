@@ -1,4 +1,4 @@
-import type { ExitRouteCapacityPoint } from "../types/exit-route";
+import { exitRouteCostBpsWithinBound, type ExitRouteCapacityPoint } from "../types/exit-route";
 
 export interface ExitRouteCapacityPointOptions {
   /** Clamp negative capacity to zero. When false, negative capacity is rejected. */
@@ -62,7 +62,7 @@ export function buildExitRouteCapacityPoint(
     1,
     Math.max(0, roundDecimal(executableUsd / requestedNotionalUsd, options.ratioDecimals, "ratio")),
   );
-  if (executionCostBps != null && executableUsd > 0 && executionCostBps > maxCostBps) {
+  if (executionCostBps != null && executableUsd > 0 && !exitRouteCostBpsWithinBound(executionCostBps, maxCostBps)) {
     throw new RangeError("executionCostBps cannot exceed maxCostBps for admitted capacity");
   }
 

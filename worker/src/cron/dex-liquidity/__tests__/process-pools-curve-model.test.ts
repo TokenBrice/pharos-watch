@@ -25,7 +25,8 @@ import type {
 } from "../process-pool-types";
 import type { CurvePoolEntry, LlamaPool } from "../types";
 import { processPoolMetrics } from "../process-pools";
-import { resolveCurveBasePoolOverlap } from "../process-pool-protocol-enrichment";
+import { enrichPoolProtocol, resolveCurveBasePoolOverlap } from "../process-pool-protocol-enrichment";
+import { buildPoolFingerprint } from "../pool-normalization";
 import { computeLiquidityScore } from "../pool-helpers";
 import { summarizeRetainedPoolVolume } from "../scoring-helpers";
 import { DEX_VOLUME_OBSERVATION_MAX_AGE_SEC } from "@shared/lib/dex-volume-availability";
@@ -690,6 +691,38 @@ describe("buildCurveStableswapExecutionModel", () => {
       resolveCurveStableswapCandidateByTvl([{ ...stableTwin, executionCoins: undefined }], 51_630),
     ).toBeNull();
     expect(resolveCurveStableswapCandidateByTvl(candidates, 0)).toBeNull();
+  });
+
+  it("suppresses inferred Curve coin-set joins on an incomplete chain census and keeps sub-1% organic APY measured", () => {
+    const fp = buildPoolFingerprint("ethereum", "curve", [USDC, USDT])!;
+    const exact = entry({ poolAddress: "0x1111111111111111111111111111111111111111" });
+    const crypto = entry({ poolAddress: "0x313698667d7fdd6789a9bc70821309ff891e729a", apiIsBroken: false, registryId: "factory-twocrypto", tvl: 46_403_371 });
+    const run = (tvlUsd: number, incomplete: boolean, mapped: CurvePoolEntry | null, candidates: CurvePoolEntry[]) => {
+      const pool = {
+        pool: "9f3b2c1d-curve-uuid", chain: "Ethereum", project: "curve", symbol: "USDC-USDT", tvlUsd,
+        underlyingTokens: [USDC, USDT], apyBase: 0.002, apyReward: 0.003, apy: 0.005, count: 10,
+      } as LlamaPool;
+      const context = {
+        curvePoolMap: new Map(mapped ? [[fp, mapped]] : []), chainAddressToId,
+        curvePoolCandidatesByFingerprint: new Map([[fp, candidates]]),
+        curveBelowFloorTwinFingerprints: new Set(), curveIncompleteCensusChains: new Set(incomplete ? ["ethereum"] : []),
+        uniV3PoolFees: new Map(), uniV3ExecutionCandidates: new Map(), uniswapV4ExecutionCandidates: new Map(),
+        stablecoinPriceById: new Map([["usdc-circle", 1], ["usdt-tether", 1]]), measuredTargetCapturedAt: 1_000,
+      } as unknown as PoolProcessingContext;
+      const identity = {
+        pool, protocol: "curve", chainNorm: "ethereum", poolSymbols: ["USDC", "USDT"], poolType: "curve",
+        matchedIds: new Set(["usdc-circle"]), addrCurveKey: "ethereum:9f3b2c1d-curve-uuid", fpCurveKey: fp, symCurveKey: null,
+      } as ResolvedPoolIdentity;
+      const enrichment = enrichPoolProtocol(context, identity);
+      return { enrichment, capability: buildPoolExecutionCapability(context, identity, enrichment, "usdc-circle") };
+    };
+    for (const incomplete of [false, true]) {
+      const viaMap = run(exact.tvl, incomplete, exact, [exact]);
+      expect([viaMap.enrichment.curveAddressMatch, viaMap.enrichment.hasMeasuredBalance]).toEqual([!incomplete, !incomplete]);
+      expect(viaMap.enrichment).toMatchObject({ organicFraction: 0.4, hasMeasuredOrganicFraction: true });
+      expect(run(crypto.tvl, incomplete, null, [crypto]).enrichment.curveMeasuredRouteData).toBe(incomplete ? undefined : crypto);
+      expect(run(exact.tvl, incomplete, null, [exact]).capability.ammExecutionModel != null).toBe(!incomplete);
+    }
   });
 
   it("fails closed on rate-bearing pools via the coin price spread gate", () => {

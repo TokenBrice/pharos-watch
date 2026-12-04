@@ -5,7 +5,7 @@
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-liquidity-score -->`v7.58`<!-- GENERATED-END: methodology-version-liquidity-score -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-liquidity-score -->`v7.59`<!-- GENERATED-END: methodology-version-liquidity-score -->
 - **TVL-basis breaks:** a liquidity release that changes how retained TVL is measured (not just weighting or volume admission) must also append its version to `LIQUIDITY_TVL_BASIS_BREAK_VERSIONS` in `shared/lib/dex-liquidity-evidence.ts`, which is append-only. The 30-day stability series never mix epochs across a listed break (see Basis homogeneity under Durability Sub-Component Weights); the source owns the current break list.
 - **TVL trend comparability:** public 24-hour/7-day changes and DEWS/DDR TVL evidence compare the stored current and historical `methodology_version` through `liquidityTvlBasisEpoch`. Cross-epoch baselines are skipped, not interpreted as market moves; same-epoch minor releases remain comparable. Explicit legacy identities belong to epoch 0, but an omitted version projection cannot establish comparability. This is TVL-measurement identity, not exact liquidity-score formula identity, and does not suppress independently available scores or volume.
 
@@ -161,7 +161,7 @@ Missing measured balance/organic TVL weights stay `null` through storage, API an
 - **35%** TVL stability — `1 - min(1, CV)` over 30-day snapshots (CV = coefficient of variation)
 - **25%** Volume consistency — same CV formula over 30-day daily 24h turnover (volume / TVL). Since v6.9 a recorded day counts when its window is complete (measured volume / retained TVL) or its admitted pools cover at least `DEX_VOLUME_COVERAGE_MIN` of retained TVL (`admittedTvlUsd / retainedTvlUsd`, with a qualifying partial day's turnover taken as `partialGrossUsd / admittedTvlUsd`); below the floor the day is skipped, never estimated. Legacy days without a record keep their stored volume over stored TVL. Fewer than 7 qualifying days in 30 still falls back to the neutral 50 (`durabilityVolumeConsistencyDefault`).
 - **25%** Maturity — oldest pool age, capped at 365 days: `min(1, oldestDays / 365) × 100`
-- **15%** Organic fraction — `sqrt(organicFraction) × 100` (diminishing returns past 50%; 25% organic → 50 score, 50% → 71 score, 100% → 100 score)
+- **15%** Organic fraction — `sqrt(organicFraction) × 100` (diminishing returns past 50%; 25% organic → 50 score, 50% → 71 score, 100% → 100 score). A pool's fraction is `apyBase / apy` clamped to 0..1 for any positive total APY (v7.59 removed the former 1% floor); without a positive total, a finite `apyBase` resolves to 1 when positive and 0 otherwise.
 - **Basis homogeneity:** each 30-day TVL/turnover series uses one retained-TVL measurement epoch, selected as the latest epoch with at least seven qualifying samples. It never mixes epochs; without seven it falls back to neutral 50. Seven calendar days need not supply seven admitted turnover samples. `liquidityTvlBasisEpoch` compares stored versions numerically (missing means earliest), and the append-only `LIQUIDITY_TVL_BASIS_BREAK_VERSIONS` registry owns breaks. Retained-TVL remeasurement must append a break in the same version-bump change; reweighting, volume admission and discovery-admission changes are not automatically breaks. The [structured changelog](https://pharos.watch/methodology/liquidity-score-changelog/) owns past cutover effects.
 
 ### Permanent liquidity
