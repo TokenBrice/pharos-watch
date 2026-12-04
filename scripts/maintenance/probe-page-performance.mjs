@@ -262,6 +262,21 @@ function installObservers() {
   }, 50);
 }
 
+// Chromium aborts its background stale-while-revalidate refetch once a cached
+// same-URL response has been served, so that abort has no consumer. Ignore only a
+// 200 + net::ERR_ABORTED after an earlier completed, non-error, < 400 same-URL
+// request in the same visit; bytes may differ when a generation rolls.
+export function countFailedJsonRequests(json) {
+  let failedRequests = 0, ignoredAbortedRequests = 0;
+  json.forEach((r, i) => {
+    if (!r.error && !(r.status >= 400) && r.end !== undefined) return;
+    if (r.error === "net::ERR_ABORTED" && r.status === 200 && json.slice(0, i)
+      .some((p) => p.url === r.url && p.end !== undefined && !p.error && p.status < 400)) ignoredAbortedRequests += 1;
+    else failedRequests += 1;
+  });
+  return { failedRequests, ignoredAbortedRequests };
+}
+
 export function violations(row) {
   const failures = [];
   for (const [key, budget] of Object.entries(BUDGETS)) {
@@ -357,7 +372,7 @@ export async function capture(browser, origin, route, viewport, dwellMs, confirm
       const waits = v9.filter((row) => row.responseAt !== undefined).map((row) => (row.responseAt - row.start) * 1000);
       const visitRow = { route, viewport, dwellMs, capturedAt, release, visit,
         jsonBytes: json.reduce((sum, r) => sum + r.decoded, 0), requests: records.size,
-        failedRequests: json.filter((r) => r.error || r.status >= 400 || r.end === undefined).length,
+        ...countFailedJsonRequests(json),
         v9Requests: v9.length, v9WaitMs: waits.length ? Math.max(...waits) : null,
         bannerClearMs: state.bannerClearAt, bannerSeenMs: state.bannerSeenAt, bannerVisible: state.bannerVisible,
         cls: sessionCls(state.shifts), topLayoutShifts: state.topLayoutShifts, heapBytes: heapSamples.at(-1)?.bytes ?? null, heapSamples, resources: requests,
@@ -413,11 +428,11 @@ runDirectCli(import.meta.url, async () => {
   const summary = ["## Production page performance", "Decoded JSON is browser-delivered CDP body bytes (not heap); V9 wait is request→headers. Missing V9/banner timings mean not observed, never zero/fresh. Banner disappearance is not proof all data is fresh. CLS is the maximum 5-second session window.",
     `Regression budgets: ${JSON.stringify(BUDGETS)}. ${values.advisory ? "Advisory" : "Blocking"}.`,
     "Dwell captures over 60 seconds omit only cumulative JSON-byte/request-count ceilings; failed JSON, banner, CLS and per-request timing checks remain blocking.",
-    `Both mobile homepage visits must meet CLS < ${BUDGETS.clsMobile}; the canary target is < ${HOME_MOBILE_CLS_TARGET}. Other mobile routes confirm breaches in a fresh context. A visible data-health banner fails producer health; re-capture correctness failures remain blocking.`,
+    `Both mobile homepage visits must meet CLS < ${BUDGETS.clsMobile}; the canary target is < ${HOME_MOBILE_CLS_TARGET}. Other mobile routes confirm breaches in a fresh context. A visible data-health banner fails producer health; re-capture correctness failures remain blocking. A 200 net::ERR_ABORTED after an earlier completed same-URL request in the visit is a background revalidation: it is counted as ignored, not failed.`,
     `Failed same-origin scoped responses retain endpoint, validated registry coin ID, status, whitelisted JSON reason, Retry-After, served generation/clock headers and response time (at most ${MAX_DIAGNOSTIC_ERRORS} per capture, error bodies only, at most ${MAX_DIAGNOSTIC_BODY_BYTES} bytes). Missing evidence is not an empty result; omitted/truncated/read-failed diagnostics are recorded explicitly.`,
     "| Route | Viewport @ DPR | Visit | Served Pages commit | Dwell s | JSON bytes | Requests | V9 wait ms | Banner clear ms | CLS | CLS re-capture | JS heap bytes | Result |",
     "| --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |",
-    ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.visit} | ${r.servedPagesCommit ?? r.releaseTransition} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)}${r.route === "/" && r.viewport.width < 500 && !r.bannerVisible && r.cls >= HOME_MOBILE_CLS_TARGET ? " (missed target)" : ""} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
+    ...rows.map((r) => `| ${r.route} | ${r.viewport.width}×${r.viewport.height}@${r.viewport.dpr} | ${r.visit} | ${r.servedPagesCommit ?? r.releaseTransition} | ${r.dwellMs / 1000} | ${r.jsonBytes} | ${r.requests}${r.ignoredAbortedRequests ? ` (${r.ignoredAbortedRequests} aborted revalidations ignored)` : ""} | ${r.v9WaitMs?.toFixed(0) ?? "not observed"} | ${r.bannerClearMs?.toFixed(0) ?? "not observed"} | ${r.cls.toFixed(4)}${r.route === "/" && r.viewport.width < 500 && !r.bannerVisible && r.cls >= HOME_MOBILE_CLS_TARGET ? " (missed target)" : ""} | ${r.clsConfirmation?.cls.toFixed(4) ?? "not needed"} | ${r.heapBytes ?? "unknown"} | ${r.violations.join("; ") || "within observed budgets"} |`), ""].join("\n");
   console.log(summary);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, summary);
   if (!values.advisory && rows.some((r) => r.violations.length)) throw new Error("Production performance budgets exceeded; inspect JSON artifact and producer health.");
