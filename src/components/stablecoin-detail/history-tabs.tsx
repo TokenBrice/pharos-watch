@@ -124,9 +124,10 @@ function HistoryTabAvailabilityProbe({
   const ddrData = ddrQuery.data;
 
   const grade = grades.isLoading
-    || grades.error != null
+    || (grades.error != null && gradeData == null)
     || (gradeData != null && (
       gradeData.legacyHistory === undefined
+      || (gradeData.malformedRows ?? 0) > 0
       || gradeData.legacyHistory.length > 0
       || gradeData.history.length > 0
     ));

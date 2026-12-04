@@ -10,6 +10,7 @@ vi.mock("@/hooks/api-hooks", () => ({
 }));
 
 import { SafetyScoreHistorySection } from "@/components/stablecoin-detail/safety-score-history-section";
+import { SafetyScoreHistoryV2ResponseSchema } from "@shared/types/safety-score-history";
 
 // Stable "now" so streak calculations are deterministic
 const NOW_SEC = 1_742_000_000; // ~2025-03-15
@@ -23,7 +24,7 @@ function makeV9Identity(methodologyVersion: string, publicationGenerationId: str
     policyId: "v9-test-policy",
     policyDigest: TEST_DIGEST,
     evaluationBuildDigest: TEST_DIGEST,
-    baseInputGenerationId: "report-cards-input:v1:test",
+    baseInputGenerationId: `report-cards-input:v1:${TEST_DIGEST}`,
     publicationGenerationId,
   };
 }
@@ -41,7 +42,7 @@ const renderUsdtHistory = () => renderToStaticMarkup(<SafetyScoreHistorySection 
 const FRESH = { updatedAt: NOW_SEC - 3_600, ageSeconds: 3_600, status: "fresh" };
 
 /** One identity-aware read; `data: undefined` is a missing read, `legacyHistory: undefined` an older body. */
-function mockRead(data: { history?: unknown[]; legacyHistory?: unknown[] } | undefined, lane: Record<string, unknown> = {}) {
+function mockRead(data: { history?: unknown[]; legacyHistory?: unknown[]; malformedRows?: number } | undefined, lane: Record<string, unknown> = {}) {
   useSafetyScoreHistoryV2Mock.mockReturnValue({
     data: data && { schemaVersion: 2, history: [], legacyHistory: [], ...data },
     meta: FRESH,
@@ -208,7 +209,7 @@ describe("SafetyScoreHistorySection", () => {
   const LEGACY_B = [{ date: 1_741_000_000, grade: "B", score: 74, prevGrade: null, prevScore: null, methodologyVersion: "6.0" }];
   const V2_ROWS = [{
     date: 1_741_500_000, grade: "B+", score: 78, prevGrade: "B", prevScore: 74,
-    transitionKind: "grade-change", safetyScoreIdentity: makeV9Identity("9.30", "v2"),
+    transitionKind: "organic-grade-change", safetyScoreIdentity: makeV9Identity("9.30", "v2"),
   }];
 
   it("omits provenance and the streak when the read's generation is unknown", () => {
@@ -217,22 +218,37 @@ describe("SafetyScoreHistorySection", () => {
     expect(html).not.toContain(" as of ");
     expect(html).not.toContain("Streak");
     expect(html).toContain("Best grade");
+    mockRead({ legacyHistory: LEGACY_B }, { meta: { updatedAt: null } });
+    expect(renderUsdtHistory()).not.toContain("Streak");
   });
 
-  it("treats a body without legacyHistory as unavailable pre-V2 history, never as none", () => {
+  it("treats missing legacyHistory or malformedRows > 0 as incomplete history (R1)", () => {
+    const validFixture = SafetyScoreHistoryV2ResponseSchema.parse({ schemaVersion: 2, history: V2_ROWS, legacyHistory: LEGACY_B, malformedRows: 1 });
     mockRead({ history: V2_ROWS, legacyHistory: undefined });
-    const html = renderUsdtHistory();
-    expect(html).toContain("data-grade-history-legacy-unavailable");
-    expect(html).toContain("Upgraded </span>from B");
-    // No all-time extreme or dated streak over an incomplete series.
-    expect(html).not.toContain("Best grade");
-    expect(html).not.toContain("Streak");
+    const noLegacy = renderUsdtHistory();
+    expect(noLegacy).toContain("data-grade-history-legacy-unavailable");
+    expect(noLegacy).toContain("Upgraded </span>from B");
+    expect(noLegacy).not.toContain("Best grade");
+    expect(noLegacy).not.toContain("Lowest grade");
+    expect(noLegacy).not.toContain("Streak");
+    expect(noLegacy).not.toContain('aria-label="Timeline legend"');
 
-    // An empty identity-aware series is not "no history" while the legacy series is unknown.
+    // Empty V2 without legacyHistory stays visible with its producer header stamp.
     mockRead({ legacyHistory: undefined });
     const empty = renderUsdtHistory();
     expect(empty).toContain("Grade History");
     expect(empty).toContain("data-grade-history-legacy-unavailable");
+    expect(empty).toContain("Safety Score history as of ");
+
+    // Schema-valid body with malformedRows > 0 keeps valid rows visible but suppresses extremes/streak/open segment.
+    mockRead({ history: validFixture.history, legacyHistory: [], malformedRows: validFixture.malformedRows });
+    const malformed = renderUsdtHistory();
+    expect(malformed).toContain('data-grade-history-malformed-rows="1"');
+    expect(malformed).toContain("Upgraded </span>from B");
+    expect(malformed).not.toContain("Best grade");
+    expect(malformed).not.toContain("Lowest grade");
+    expect(malformed).not.toContain("Streak");
+    expect(malformed).not.toContain('aria-label="Timeline legend"');
   });
 
   it("caps a stale retained timeline and streak at its fixed as-of, not now", () => {
