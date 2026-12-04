@@ -8,6 +8,9 @@ import { unknownQuality, V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/polic
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { asset as backingAsset, exposure, knownStatus, missingMechanism } from "./safety-score-v9-backing.test-support";
 import { createUnavailableV9BackingResult } from "../safety-score-v9/archetypes/evaluation";
+import { evaluateV9AlgorithmicBacking as algorithmic } from "../safety-score-v9/archetypes/algorithmic";
+import { evaluateV9RwaCreditFundBacking as rwa } from "../safety-score-v9/archetypes/rwa-credit-fund";
+import { evaluateV9SyntheticDeltaNeutralBacking as synthetic } from "../safety-score-v9/archetypes/synthetic-delta-neutral";
 
 function unmeasuredMetric(state: "unavailable" | "not-applicable", rationale: string, evidenceRefIds: string[]) {
   return { state, rationale, evidenceRefIds };
@@ -434,6 +437,10 @@ describe("Safety Score v9 archetype backing adapters", () => {
     expect(() =>
       V9MechanismRiskReviewSchema.parse({ ...reviews.algorithmic, reflexiveBackingShare: 0.5, exogenousBackingShare: 0.6 }),
     ).toThrow();
+  });
+
+  it.each([["algorithmic", algorithmic], ["rwa-credit-fund", rwa], ["synthetic-delta-neutral", synthetic]] as const)("dispatches %s to its archetype evaluator", (key, evaluate) => {
+    expect(evaluateV9Backing(asset(), reviews[key], V9_CANDIDATE_POLICY_V1)).toEqual(evaluate(asset(), reviews[key] as never, V9_CANDIDATE_POLICY_V1));
   });
 
   it.each(Object.keys(reviews) as V9MechanismRiskReview["archetype"][])(

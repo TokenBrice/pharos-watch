@@ -4,6 +4,7 @@ import {
   DDR_FORECAST_READINESS_STRICT_EARLY_LOCK_THRESHOLD,
   DDR_FORECAST_READINESS_VERSION,
 } from "../../methodology-versions/depeg-resolver";
+import { isDdrBookUsable, selectCurrentDdrVerdicts } from "../current-verdict";
 import { DDR_HASH_DOMAINS, stableJsonHashV1, stableJsonStringifyV1 } from "../hash";
 import {
   attachDdrPublicRowHash,
@@ -320,5 +321,15 @@ describe("validateDdrPublicCacheContract", () => {
   ])("reports %s", (reason, buildResponse) => {
     expect(validateDdrPublicCacheContract(buildResponse() as Parameters<typeof validateDdrPublicCacheContract>[0]))
       .toEqual({ ok: false, reason });
+  });
+});
+
+describe("selectCurrentDdrVerdicts", () => {
+  it("prefers the active frozen forecast; fails closed on an unusable book", () => {
+    const row = (eventState: string, tier: string, state = "frozen") => ({ ...basePublicRow("v", { state } as never), live: { eventState }, frozen: { resolution: { tier } } });
+    const rows = [row("ended", "at_risk"), row("active", "recovery_likely"), row("active", "x", "pending"), row("ended", "y")] as never[];
+    expect(selectCurrentDdrVerdicts(rows)).toEqual(new Map([["lusd-liquity", { tier: "recovery_likely", methodologyVersion: "2.0" }]]));
+    const _meta = { degraded: true, degradedReason: "stale-cache" };
+    expect([{ _meta, rows }, { _meta, rows: [] }, null].map(isDdrBookUsable)).toEqual([true, false, false]);
   });
 });

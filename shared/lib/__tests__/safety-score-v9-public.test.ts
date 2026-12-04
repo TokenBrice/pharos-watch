@@ -23,6 +23,8 @@ import { ReviewedProviderRowExclusionSchema as ExclSchema } from "../../types/sa
 import { isV9OperationallyGovernedIssuanceQualified as isGovQual } from "../safety-score-v9/control-primitives";
 import type { V1005ProcessDiagnostic } from "../../types/safety-score-v9-facts";
 import { evaluateV9Exit as evalExit } from "../safety-score-v9/exit";
+import { finalizeV9PublicCauseGapCard as finCard, finalizeV9PublicCauseGaps as finGaps } from "../safety-score-v9/public-cause-interning";
+import { internEvidenceFactPathPrefixes as internPaths } from "../safety-score-v9/public-evidence-path-interning";
 import { makeExitGap, makeExitRoute } from "./safety-score-v9-exit.test-support";
 import { previousReader } from "../../types/__tests__/safety-score-v9-public.test-support";
 import { scoreV9EvaluatedAsset as scoreAsset } from "../safety-score-v9/score";
@@ -946,6 +948,13 @@ describe("Safety Score v9 public projection", () => {
     mix.trace.evaluationBuildDigest = "f".repeat(64); expect(() => publish([base, mix])).toThrow(/mixes evaluation build/);
   });
 
+  it("interns repeated fact-path prefixes and publication-scope foreign cause gaps", () => {
+    const rows = [..."abcd"].map((leaf) => [0, `mechanism:collateral:${leaf}`]);
+    expect([internPaths(rows.slice(0, 1) as never), internPaths(rows as never), rows[3][1]]).toEqual([undefined, ["mechanism:collateral:"], [0, "d"]]);
+    const { cards, foreignCauseGaps } = finGaps([{ foreignCauseGaps: ["z", "a"] }, { foreignCauseGaps: ["a"] }] as never);
+    expect([foreignCauseGaps, cards.map((card) => card.foreignCauseGapRefs)]).toEqual([["a", "z"], [[1, 0], [0]]]);
+    expect(() => finCard({ foreignCauseGaps: ["x"] } as never, new Map())).toThrow("not interned");
+  });
 });
 
 describe("Safety Score v9 public NR cap suppression", () => {

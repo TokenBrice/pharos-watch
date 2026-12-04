@@ -27,6 +27,9 @@ const HIGH_STAKES_COVERAGE_CANDIDATE_PREFIXES = [
   "worker/src/lib/authoritative-price-sources/",
   "worker/src/lib/depeg-resolver-",
   "worker/src/lib/dews/",
+  "shared/lib/safety-score-v9/",
+  "shared/lib/depeg-resolver/",
+  "shared/lib/depeg-resolver-review/",
 ];
 const HIGH_STAKES_COVERAGE_CANDIDATE_FILES = new Set([
   "worker/src/cron/sync-stablecoins.ts",
@@ -149,6 +152,14 @@ export const CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS = Object.freeze({
   },
   "worker/src/cron/depeg-resolver/mint-burn-coverage.ts": {
     reason: "Set derived directly from configured mint/burn coin IDs.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/depeg-resolver/inputs.ts": {
+    reason: "Type-only resolver engine input interfaces with no executable statements.",
+    reviewAfter: "2027-03-03",
+  },
+  "shared/lib/safety-score-v9/stress.ts": {
+    reason: "Diagnostic retained-stress record constructor; nothing it builds feeds a score, cap or published field.",
     reviewAfter: "2027-03-03",
   },
   "shared/lib/status-dataset-freshness.ts": {
@@ -284,6 +295,11 @@ export function findCoverageFor(file, map) {
  */
 export function validateCriticalCoverageBaseline(baseline, criticalFiles, thresholdForFile) {
   const errors = [];
+  const enrolled = new Set(criticalFiles);
+  for (const file of Object.keys(baseline)) {
+    // A deleted or unenrolled source drops its key in the same change.
+    if (!enrolled.has(file)) errors.push(`${file}: orphan baseline key; source is deleted or no longer enrolled`);
+  }
   for (const file of criticalFiles) {
     const value = baseline[file];
     const threshold = thresholdForFile(file);

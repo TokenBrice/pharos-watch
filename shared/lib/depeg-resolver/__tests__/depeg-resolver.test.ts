@@ -9,7 +9,6 @@ import {
   groupIncidents,
   quarantinedCoins,
   resolveDepeg,
-  resolveOutlook,
   structuralClass,
   type DdrActiveEventInput,
   type DdrCoinStructural,
@@ -21,6 +20,7 @@ import {
   type DdrV9ExitContext,
   type DdrWindDownFingerprintContext,
 } from "../index";
+import { resolveOutlook } from "../resolution";
 
 function belowPegStratum(depths: string[], structural: string, currency: string) {
   return { direction: "below", depths, structural, currency };

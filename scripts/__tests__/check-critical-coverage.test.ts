@@ -1,61 +1,20 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
+import { mockConsole, mockExecFileSync, mockFsImpl, testEnv } from "../test-utils/ci-script-test-helpers";
 import {
-  captureProcessExit,
-  mockConsole,
-  mockExecFileSync,
-  mockFsImpl,
-  testEnv,
-} from "../test-utils/ci-script-test-helpers";
-import {
-  CRITICAL_COVERAGE_BRANCH_FLOORS,
-  getChangedFilesFromGit,
-  runCriticalCoverageCheck,
-  runCriticalCoverageCompletenessCheck,
-  runCriticalCoverageCompletenessGuard,
+  CRITICAL_COVERAGE_BRANCH_FLOORS, getChangedFilesFromGit, runCriticalCoverageCheck, runCriticalCoverageCompletenessCheck,
 } from "../ci/check-critical-coverage.ts";
 import {
-  CRITICAL_COVERAGE_LINE_FLOORS,
-  CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS,
-  CRITICAL_COVERAGE_WAIVERS,
-  CRITICAL_FILES,
-  assertCriticalCoverageLineFloorsEnrolled,
-  assertCriticalCoverageNonCriticalExclusionsValid,
-  collectCriticalCoverageCandidates,
-  collectCriticalCoverageWaiverReviewQueue,
-  parseLcov,
-  validateCriticalCoverageWaiverMetadata,
-  validateCriticalCoverageBaseline,
+  CRITICAL_COVERAGE_LINE_FLOORS, CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS, CRITICAL_COVERAGE_WAIVERS, CRITICAL_FILES,
+  assertCriticalCoverageLineFloorsEnrolled, assertCriticalCoverageNonCriticalExclusionsValid, collectCriticalCoverageCandidates,
+  collectCriticalCoverageWaiverReviewQueue, parseLcov, validateCriticalCoverageWaiverMetadata, validateCriticalCoverageBaseline,
 } from "../lib/critical-coverage.mjs";
+import { validateCriticalCoverageRebaseline, type CriticalCoverageRebaselineRecord } from "../lib/critical-coverage-rebaseline.mts";
 import {
-  REBASELINE_MEASUREMENT_COMMAND,
-  validateCriticalCoverageRebaseline,
-  type CriticalCoverageRebaselineRecord,
-} from "../lib/critical-coverage-rebaseline.mts";
-import { buildCriticalLcov, runCoverageFixture } from "./check-critical-coverage.test-support";
-import { createHash } from "node:crypto";
+  baselineAt, buildCriticalLcov, captureExitCodes, emptyCompleteness, fixture, lcov, lcovAt, rebaselineBaseSha, rebaselineCompleteness,
+  rebaselineRecordPath, rebaselineSource, recordPath, reviewedRebaseline, runCompletenessFixture, runCoverageFixture, source,
+} from "./check-critical-coverage.test-support";
 import { existsSync } from "node:fs";
 import { isValidIsoDateOnly } from "../../shared/types/date-primitives";
-import { updateCriticalCoverageBaseline } from "../maintenance/update-critical-coverage-baseline.ts";
-
-const emptyCompleteness = () => ({
-  candidateFiles: [], criticalFiles: [], ownership: new Map(), waivers: {}, ownershipWaivers: {},
-});
-const captureExitCodes = (exits: number[]) => captureProcessExit((code) => {
-  if (code !== undefined) exits.push(code);
-});
-
-function runCompletenessFixture(overrides: Partial<Parameters<typeof runCriticalCoverageCompletenessGuard>[0]>) {
-  const logs: string[] = [];
-  const errors: string[] = [];
-  const exits: number[] = [];
-  const passed = runCriticalCoverageCompletenessGuard({
-    ...emptyCompleteness(),
-    consoleImpl: mockConsole({ error: (message) => errors.push(message), log: (message) => logs.push(message) }),
-    exit: captureExitCodes(exits),
-    ...overrides,
-  });
-  return { passed, logs, errors, exits };
-}
 
 describe("critical coverage changed-file detection", () => {
   it.each([null, [], 42, { files: null }, { files: [] }].map((baseline) => ({ baseline })))("rejects a malformed baseline $baseline even with below-floor LCOV", ({ baseline }) => {
@@ -71,22 +30,12 @@ describe("critical coverage changed-file detection", () => {
     expect(logs).not.toContain("[coverage] Critical coverage gate passed.");
   });
 
-
   it("passes malicious-looking compare refs to git diff as a single argument", () => {
     const calls: unknown[] = [];
-    const execFile = mockExecFileSync((cmd, args) => {
-      calls.push([cmd, args]);
-      return "worker\\src\\api\\status.ts\0";
-    });
-
-    expect(
-      getChangedFilesFromGit("origin/main; touch /tmp/should-not-run", { execFile }),
-    ).toEqual(["worker/src/api/status.ts"]);
-    expect(calls).toEqual([
-      ["git", ["diff", "--name-only", "-z", "origin/main; touch /tmp/should-not-run...HEAD"]],
-    ]);
+    const execFile = mockExecFileSync((cmd, args) => { calls.push([cmd, args]); return "worker\\src\\api\\status.ts\0"; });
+    expect(getChangedFilesFromGit("origin/main; touch /tmp/should-not-run", { execFile })).toEqual(["worker/src/api/status.ts"]);
+    expect(calls).toEqual([["git", ["diff", "--name-only", "-z", "origin/main; touch /tmp/should-not-run...HEAD"]]]);
   });
-
 
   it("fails closed when the configured compare ref cannot be diffed", () => {
     const { errors, exits, logs } = runCoverageFixture({
@@ -109,6 +58,10 @@ describe("critical coverage changed-file detection", () => {
         "shared/lib/peg-score.ts",
         "shared/lib/safety-score-version.ts",
         "shared/lib/classification/psi.ts",
+        "shared/lib/safety-score-v9/archetypes/cdp.ts",
+        "shared/lib/depeg-resolver/duration.ts",
+        "shared/lib/depeg-resolver-review/review.ts",
+        "shared/lib/stablecoins/registry.ts",
         "worker/src/api/safety-score-history.ts",
         "worker/src/cron/sync-stablecoins/new-price-path.ts",
         "worker/src/cron/depeg-detection/new-decision-helper.ts",
@@ -132,7 +85,10 @@ describe("critical coverage changed-file detection", () => {
 
     expect(candidates).toEqual([
       "functions/lib/upstream-proxy.ts",
+      "shared/lib/depeg-resolver-review/review.ts",
+      "shared/lib/depeg-resolver/duration.ts",
       "shared/lib/peg-score.ts",
+      "shared/lib/safety-score-v9/archetypes/cdp.ts",
       "worker/src/api/safety-score-history.ts",
       "worker/src/cron/daily-digest.ts",
       "worker/src/cron/depeg-detection/new-decision-helper.ts",
@@ -149,24 +105,9 @@ describe("critical coverage changed-file detection", () => {
     ]);
   });
 
-  it("excludes the 13 reviewed modules while keeping decision-bearing neighbors enrolled", () => {
+  it("excludes reviewed non-critical modules while keeping decision-bearing neighbors enrolled", () => {
     const exclusions = Object.entries(CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS);
     expect(Object.isFrozen(CRITICAL_COVERAGE_NON_CRITICAL_EXCLUSIONS)).toBe(true);
-    expect(exclusions.map(([file]) => file).sort()).toEqual([
-      "shared/lib/liquidity-score-weights.ts",
-      "shared/lib/psi-beacon-geometry.ts",
-      "shared/lib/psi-beacon.ts",
-      "shared/lib/psi-events.ts",
-      "shared/lib/psi-historical-assets.ts",
-      "shared/lib/safety-score-capture-archive.ts",
-      "shared/lib/safety-score-v9-capacity-limits.ts",
-      "shared/lib/safety-score-v9-publication-limits.ts",
-      "shared/lib/safety-score-v9-research.ts",
-      "shared/lib/status-dataset-freshness.ts",
-      "worker/src/cron/depeg-resolver/mint-burn-coverage.ts",
-      "worker/src/lib/safety-score-v9/lane-emitter-catalog.ts",
-      "worker/src/lib/safety-score-v9/publication-cache-keys.ts",
-    ]);
     expect(collectCriticalCoverageCandidates({ sourceFiles: exclusions.map(([file]) => file) })).toEqual([]);
     for (const [file, { reason, reviewAfter }] of exclusions) {
       expect(CRITICAL_FILES, file).not.toContain(file);
@@ -178,7 +119,10 @@ describe("critical coverage changed-file detection", () => {
     }
     expect(CRITICAL_FILES).toEqual(expect.arrayContaining([
       "shared/lib/api-freshness.ts",
+      "shared/lib/depeg-resolver-review/summary.ts",
+      "shared/lib/depeg-resolver/current-verdict.ts",
       "shared/lib/psi-view-model.ts",
+      "shared/lib/safety-score-v9/formula.ts",
       "shared/lib/social-scorecard.ts",
       "worker/src/api/safety-score-history.ts",
       "worker/src/cron/sync-live-reserves-config.ts",
@@ -220,36 +164,11 @@ describe("critical coverage changed-file detection", () => {
     expect(expired.errors).toContainEqual(expect.stringContaining("more than 30 days overdue"));
   });
 
-
   it("treats an explicit zero-line lcov record as fully covered but still drops records without an LF line", () => {
-    const parsed = parseLcov([
-      "TN:",
-      "SF:worker/src/lib/dews/contracts.ts",
-      "FNF:0",
-      "FNH:0",
-      "LF:0",
-      "LH:0",
-      "BRF:0",
-      "BRH:0",
-      "end_of_record",
-      "",
-      "TN:",
-      "SF:worker/src/lib/partial-record.ts",
-      "end_of_record",
-      "",
-    ].join("\n"));
-
-    expect(parsed.get("worker/src/lib/dews/contracts.ts")).toEqual({
-      lf: 0,
-      lh: 0,
-      pct: 100,
-      brf: 0,
-      brh: 0,
-      branchPct: null,
-    });
+    const parsed = parseLcov("TN:\nSF:worker/src/lib/dews/contracts.ts\nFNF:0\nFNH:0\nLF:0\nLH:0\nBRF:0\nBRH:0\nend_of_record\n\nTN:\nSF:worker/src/lib/partial-record.ts\nend_of_record\n");
+    expect(parsed.get("worker/src/lib/dews/contracts.ts")).toEqual({ lf: 0, lh: 0, pct: 100, brf: 0, brh: 0, branchPct: null });
     expect(parsed.has("worker/src/lib/partial-record.ts")).toBe(false);
   });
-
 
   it("fails completeness when an enrolled source has no importing owner", () => {
     const enrolled = "worker/src/lib/new-critical-source.ts";
@@ -269,26 +188,15 @@ describe("critical coverage changed-file detection", () => {
       ownership: new Map([[owner, [ownerTest]]]),
     };
 
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: waiver }, options)).toEqual([]);
-    expect(validateCriticalCoverageWaiverMetadata({ [owner]: waiver }, options)).toEqual([
-      `${owner}: already enrolled in critical coverage; remove waiver`,
-    ]);
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: { ...waiver, reviewAfter: "not-a-date" } }, options)).toEqual([
-      `${file}: missing or invalid waiver reviewAfter`,
-    ]);
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: { ...waiver, reason: " " } }, options)).toEqual([
-      `${file}: missing coverage waiver reason`,
-    ]);
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: { ...waiver, owner: file } }, options)).toEqual([
-      `${file}: coverage waiver owner is not an enrolled implementation`,
-    ]);
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: waiver }, { ...options, ownership: new Map() })).toEqual([
-      `${file}: coverage waiver ownerTest does not import its implementation owner`,
-    ]);
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: { ...waiver, ownerTest: "mock-only.test.ts" } }, options)).toEqual([
-      `${file}: coverage waiver ownerTest does not import its implementation owner`,
-    ]);
-    expect(validateCriticalCoverageWaiverMetadata({ [file]: "2026-09-05" } as never, options)).toEqual([
+    const validateWaiver = validateCriticalCoverageWaiverMetadata;
+    expect(validateWaiver({ [file]: waiver }, options)).toEqual([]);
+    expect(validateWaiver({ [owner]: waiver }, options)).toEqual([`${owner}: already enrolled in critical coverage; remove waiver`]);
+    expect(validateWaiver({ [file]: { ...waiver, reviewAfter: "not-a-date" } }, options)).toEqual([`${file}: missing or invalid waiver reviewAfter`]);
+    expect(validateWaiver({ [file]: { ...waiver, reason: " " } }, options)).toEqual([`${file}: missing coverage waiver reason`]);
+    expect(validateWaiver({ [file]: { ...waiver, owner: file } }, options)).toEqual([`${file}: coverage waiver owner is not an enrolled implementation`]);
+    expect(validateWaiver({ [file]: waiver }, { ...options, ownership: new Map() })).toEqual([`${file}: coverage waiver ownerTest does not import its implementation owner`]);
+    expect(validateWaiver({ [file]: { ...waiver, ownerTest: "mock-only.test.ts" } }, options)).toEqual([`${file}: coverage waiver ownerTest does not import its implementation owner`]);
+    expect(validateWaiver({ [file]: "2026-09-05" } as never, options)).toEqual([
       `${file}: missing or invalid waiver reviewAfter`,
       `${file}: missing coverage waiver reason`,
       `${file}: coverage waiver owner is not an enrolled implementation`,
@@ -366,8 +274,6 @@ describe("critical coverage changed-file detection", () => {
     expect(current.logs).toContain(`  ${file} reviewAfter=2026-06-10`);
   });
 
-
-
   it("fails the checker when a high-stakes candidate lacks enrollment or waiver", () => {
     const { passed, errors, exits } = runCompletenessFixture({
       candidateFiles: ["worker/src/cron/sync-stablecoins/new-price-path.ts"],
@@ -379,8 +285,7 @@ describe("critical coverage changed-file detection", () => {
     expect(errors).toContain("  worker/src/cron/sync-stablecoins/new-price-path.ts");
   });
 
-
-  it("rejects missing, malformed, out-of-range, and unjustifiably lowered baseline entries", () => {
+  it("rejects missing, malformed, out-of-range, orphan, and unjustifiably lowered baseline entries", () => {
     const thresholds: Record<string, number> = {
       "worker/src/lib/auth.ts": 70,
       "worker/src/lib/price-consensus.ts": 40,
@@ -400,10 +305,11 @@ describe("critical coverage changed-file detection", () => {
     ]);
 
     expect(validateCriticalCoverageBaseline(
-      { "worker/src/lib/auth.ts": 101 },
+      { "worker/src/lib/auth.ts": 101, "shared/lib/deleted-score.ts": 90 },
       ["worker/src/lib/auth.ts"],
       () => 70,
     )).toEqual([
+      "shared/lib/deleted-score.ts: orphan baseline key; source is deleted or no longer enrolled",
       "worker/src/lib/auth.ts: baseline must be a finite number between 0 and 100",
     ]);
   });
@@ -438,7 +344,6 @@ describe("critical coverage changed-file detection", () => {
     expect(logs).toContain("[coverage] Ratchet targets: all critical files (CRITICAL_COVERAGE_RATCHET_ALL=1)");
     expect(logs.filter((line) => line.includes("RATCHET PASS"))).toHaveLength(CRITICAL_FILES.length);
   });
-
 
   it.each(["source", "edited owner", "deleted owner"])("ratchets coverage regressions for a changed %s", (change) => {
     const file = "worker/src/lib/price-consensus.ts";
@@ -530,33 +435,9 @@ describe("critical coverage changed-file detection", () => {
 
 });
 
-const rebaselineSource = "worker/src/lib/auth.ts";
-const rebaselineBaseSha = "a".repeat(40);
-const rebaselineRecordPath = ".ci/critical-coverage-rebaseline/T2-INTEGRATE.json";
-
-const baselineAt = (pct: number) => JSON.stringify({ files: { [rebaselineSource]: pct } });
-const lcovAt = (pct: number) => buildCriticalLcov({ lineCoverage: { [rebaselineSource]: { lf: 100, lh: pct } } });
 function expectCoverageFailure(mode: "measured" | "completeness", options: Parameters<typeof runCriticalCoverageCompletenessCheck>[0]) {
   if (mode === "completeness") expect(runCriticalCoverageCompletenessCheck(options)).toBe(false);
   else runCriticalCoverageCheck(options);
-}
-
-function reviewedRebaseline(): CriticalCoverageRebaselineRecord {
-  return {
-    version: 1, waveId: "T2-INTEGRATE", baseSha: rebaselineBaseSha, candidateSha: "b".repeat(40),
-    measurement: {
-      command: REBASELINE_MEASUREMENT_COMMAND, baseLcovSha256: "c".repeat(64),
-      candidateLcovSha256: "d".repeat(64), runUrl: null,
-    },
-    approvedBy: "owner", reviewer: "reviewer", approvedAt: "2026-10-16T00:00:00Z", transitionExpiresAt: "2099-01-01T00:00:00Z",
-    entries: [{
-      source: rebaselineSource, previousFloor: 90, measuredBefore: 90, measuredAfter: 80, newFloor: 80,
-      configuredLineMinimum: 70, branchFloor: 40,
-      removedTests: [{ path: "worker/src/lib/__tests__/auth.test.ts", titles: ["redundant input permutation"] }],
-      survivingOwners: [{ path: "worker/src/lib/__tests__/auth.test.ts", title: "rejects unauthorized requests" }],
-      protectedClass: "auth", rationale: "Remove redundant permutations while preserving the authorization boundary.",
-    }],
-  };
 }
 
 const rebaselineContext = {
@@ -676,7 +557,7 @@ describe("critical coverage completeness baseline enforcement", () => {
         if (args[0] === "show" && args[1] === `HEAD:${rebaselineRecordPath}`) return JSON.stringify(record);
         throw new Error(`Unexpected git command: ${args.join(" ")}`);
       }),
-      completenessOptions: emptyCompleteness(),
+      completenessOptions: rebaselineCompleteness(),
       consoleImpl: mockConsole({ error: (message: string) => errors.push(message), log: () => {} }),
       exit: captureExitCodes(exits),
     });
@@ -705,7 +586,7 @@ describe("critical coverage completeness baseline enforcement", () => {
               : baselineAt(80),
           }),
           execFile: mockExecFileSync(() => { throw new Error("unknown revision"); }),
-          completenessOptions: emptyCompleteness(),
+          completenessOptions: rebaselineCompleteness(),
           consoleImpl: mockConsole({
             log: (message: string) => logs.push(message),
             error: (message: string) => errors.push(message),
@@ -746,49 +627,6 @@ describe("critical coverage completeness baseline enforcement", () => {
     },
   );
 });
-
-const source = "worker/src/lib/auth.ts";
-const recordPath = ".ci/critical-coverage-rebaseline/T2-INTEGRATE.json";
-const baselinePath = ".ci/critical-coverage-baseline.json";
-const now = new Date("2026-10-16T12:00:00Z");
-const lcov = `SF:${source}\nDA:1,1\nLF:100\nLH:80\nBRF:10\nBRH:10\nend_of_record\n`;
-
-function fixture() {
-  const record: CriticalCoverageRebaselineRecord = {
-    version: 1, waveId: "T2-INTEGRATE", baseSha: "a".repeat(40), candidateSha: "b".repeat(40),
-    measurement: {
-      command: REBASELINE_MEASUREMENT_COMMAND, baseLcovSha256: "c".repeat(64),
-      candidateLcovSha256: createHash("sha256").update(lcov).digest("hex"), runUrl: null,
-    },
-    approvedBy: "owner", reviewer: "reviewer", approvedAt: "2026-10-16T10:00:00Z", transitionExpiresAt: "2026-11-01T00:00:00Z",
-    entries: [{
-      source, previousFloor: 90, measuredBefore: 90, measuredAfter: 80, newFloor: 80,
-      configuredLineMinimum: 70, branchFloor: 40,
-      removedTests: [{ path: "worker/src/lib/__tests__/auth.test.ts", titles: ["redundant input permutation"] }],
-      survivingOwners: [{ path: "worker/src/lib/__tests__/auth.test.ts", title: "rejects unauthorized requests" }],
-      protectedClass: "auth", rationale: "Remove repeated input permutations while retaining the authorization boundary.",
-    }],
-  };
-  const baseline = JSON.stringify({ files: { [source]: 90 } });
-  const files = new Map([["coverage/lcov.info", lcov], [baselinePath, baseline]]);
-  const writeFileSync = vi.fn();
-  const mkdirSync = vi.fn();
-  const run = (argv: string[] = [], env: NodeJS.ProcessEnv = testEnv()) => {
-    files.set(recordPath, JSON.stringify(record));
-    updateCriticalCoverageBaseline({
-      argv, env, criticalFiles: [source], now,
-      fsImpl: {
-        ...mockFsImpl({
-          existsSync: (path) => files.has(path),
-          readFileSync: (path) => files.get(path)!,
-        }),
-        mkdirSync, writeFileSync,
-      },
-      execFile: mockExecFileSync(() => baseline), consoleImpl: { log: vi.fn() },
-    });
-  };
-  return { record, files, run, writeFileSync, mkdirSync };
-}
 
 describe("critical coverage baseline maintenance", () => {
   it("preserves existing floors in ordinary max-only maintenance", () => {

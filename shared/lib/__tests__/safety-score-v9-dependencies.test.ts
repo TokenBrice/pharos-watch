@@ -13,6 +13,7 @@ import {
   type V9CommonModeContext,
   resolveV9WrapperStrategyTier,
 } from "../safety-score-v9/evaluate-set";
+import { resolveUnavailabilityRoots } from "../safety-score-v9/unavailability-roots";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { evaluateV9ReserveExposures } from "../safety-score-v9/backing";
 import { asset as reserveAsset, exposure as reserveExposure } from "./safety-score-v9-backing.test-support";
@@ -1283,6 +1284,12 @@ describe("VERITAS-II finding VER2-001: transitive wrapper splits evade aggregate
     }
     expect(split.backing.score).toBe(direct.backing.score);
     expect(split.trace.finalScore).toBe(direct.trace.finalScore);
+  });
+
+  it("propagates unavailable upstream terminal roots only while the asset is unscored", () => {
+    const resolved = { basket: [{ upstreamAssetId: "mid", score: null }], serial: [{ upstreamAssetId: "leaf", score: null }, { upstreamAssetId: "ok", score: 80 }] } as never;
+    expect([null, 70].map((finalScore) => resolveUnavailabilityRoots({ assetId: "self" }, resolved, { finalScore } as never, new Map([["mid", ["b", "a"]]]))))
+      .toEqual([["a", "b", "leaf"], ["self"]]);
   });
 });
 
