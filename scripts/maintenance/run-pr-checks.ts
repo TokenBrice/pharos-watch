@@ -22,7 +22,7 @@ import {
   reportGateResult,
   type OutputWriter,
 } from "../lib/report-violations.mts";
-import { PR_DOC_COMMANDS, PR_PREPARE_COMMANDS, buildPrLaneCommandArgs, getPrLane } from "../lib/pr-lanes.mts";
+import { PR_DOC_COMMANDS, PR_LOCAL_V9_RESOURCE_COMMAND, PR_PREPARE_COMMANDS, buildPrLaneCommandArgs, getPrLane } from "../lib/pr-lanes.mts";
 import { parseStrictCliArgs, runDirectCli } from "../lib/cli-args.mjs";
 
 const DOC_CHECK_LANES = PR_DOC_COMMANDS.map((command) => command.id as PrCheckLane);
@@ -190,18 +190,18 @@ export function createLaneCommand(
     lane,
   });
 
-  // Local check:pr runs the ungrouped static command, preserving its full plan.
+  // Local check:pr runs the ungrouped static and combined V9 resource commands, preserving their full plans.
   const manifestCommand = PR_PREPARE_COMMANDS.find((command) => command.id === lane) ?? (lane === "pr-static"
     ? { ...getPrLane("static-compile").commands[0], id: "pr-static", args: ["run", "check:pr:static", "--"] }
-    : (DOC_CHECK_LANES.includes(lane) ? PR_DOC_COMMANDS : getPrLane(
-        ["classifier-smoke", "gitleaks"].includes(lane)
-          ? "preflight"
-          : lane === "pr-tests"
-            ? "tests"
-            : lane === "v9-resource"
-              ? "v9-resource"
+    : lane === "v9-resource"
+      ? PR_LOCAL_V9_RESOURCE_COMMAND
+      : (DOC_CHECK_LANES.includes(lane) ? PR_DOC_COMMANDS : getPrLane(
+          ["classifier-smoke", "gitleaks"].includes(lane)
+            ? "preflight"
+            : lane === "pr-tests"
+              ? "tests"
               : "pages-artifact",
-      ).commands).find((command) => command.id === lane));
+        ).commands).find((command) => command.id === lane));
   if (!manifestCommand) throw new Error(`Missing PR lane command: ${lane}`);
   const command = manifestCommand.program === "npm"
     ? createSpawnCommand("npm", buildPrLaneCommandArgs(manifestCommand, {

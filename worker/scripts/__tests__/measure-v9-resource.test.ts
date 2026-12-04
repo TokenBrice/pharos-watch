@@ -1,66 +1,40 @@
-import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildSafetyScoreV9ContagionProbe, measureV9Resource, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
+import { buildSafetyScoreV9ContagionProbe, createPriorityConcurrencyGate, createV9PolicyTestFixtures, EXPECTED_CONTAGION_INPUTS, measureV9Resource, resolveQueueConcurrency, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
 import { calibrateV9Resource } from "../calibrate-v9-resource";
 // Static edge so any change in the contagion closure selects this tripwire.
 import { evaluateV9ContagionScenario } from "@shared/lib/safety-score-v9/contagion";
-import { GLOBAL_HEAP_BYTES, hasV9ContagionInput, RESOURCE_HARNESS_REVISION, RESOURCE_PHASES, ResourcePolicySchema, loadResourcePolicy, validateResourcePolicy, type ResourceIdentity } from "../lib/v9-resource-policy";
+import { hasV9ContagionInput, V9_CONTAGION_BUNDLED_PREFIXES, V9_CONTAGION_HARNESS_PREFIXES, ResourcePolicySchema, loadResourcePolicy, validateResourcePolicy, type ResourceIdentity } from "../lib/v9-resource-policy";
 
-// The lane selector lives with the deploy classifier, whose registry graph the
-// Worker type program does not compile (ADR-2). Resolve it by path at runtime so
-// this tripwire stays in the suite that owns the bundles it proves.
+// Resolved by dynamic variable (ADR-2) so Worker tsc does not traverse scripts/.
 const CLASSIFIER_MODULE = "../../../scripts/ci/classify-deploy-changes";
-const { hasV9ResourceImpact } = await import(CLASSIFIER_MODULE) as {
-  hasV9ResourceImpact(files: readonly string[]): boolean;
-};
+const { hasV9ResourceImpact } = await import(CLASSIFIER_MODULE) as { hasV9ResourceImpact(files: readonly string[]): boolean };
 
 const directories: string[] = [];
-afterEach(() => { for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
-function temporary() {
-  const directory = mkdtempSync(join(tmpdir(), "v9-resource-protocol-"));
-  directories.push(directory);
-  return directory;
-}
+afterEach(() => { for (const d of directories.splice(0)) rmSync(d, { recursive: true, force: true }); });
+const temporary = () => directories[directories.push(mkdtempSync(join(tmpdir(), "v9-resource-protocol-"))) - 1]!;
 
 describe("V9 resource diagnostic failure modes", () => {
-  it("rejects a retained test allocation against a supplied tiny phase policy", () => {
+  it("rejects a retained test allocation and checks configured publication cycles", () => {
     const retained = new Array(100_000).fill("retention-probe");
-    const memory = process.memoryUsage();
-    const samples = [{ type: "phase" as const, cycle: 0, phase: "module-initialized", before: memory, after: memory }];
-    expect(validateResourceSamples(samples, ["module-initialized"], { phaseLimitsBytes: { "module-initialized": 1 }, globalPostGcHeapBytes: Number.MAX_SAFE_INTEGER })).toContainEqual(expect.objectContaining({ reason: "phase-budget-exceeded" }));
+    const m = process.memoryUsage();
+    expect(validateResourceSamples([{ type: "phase", cycle: 0, phase: "module-initialized", before: m, after: m }], ["module-initialized"], { phaseLimitsBytes: { "module-initialized": 1 }, globalPostGcHeapBytes: Number.MAX_SAFE_INTEGER })).toContainEqual(expect.objectContaining({ reason: "phase-budget-exceeded" }));
     expect(retained).toHaveLength(100_000);
-    expect(validateResourceSamples([], ["facts-compiled"])).toEqual([
-      { reason: "missing-phase", phase: "facts-compiled", cycle: 1 },
-      { reason: "missing-phase", phase: "facts-compiled", cycle: 2 },
-    ]);
+    expect(validateResourceSamples([], ["facts-compiled"])).toEqual([{ reason: "missing-phase", phase: "facts-compiled", cycle: 1 }, { reason: "missing-phase", phase: "facts-compiled", cycle: 2 }]);
+    const s = { type: "phase" as const, cycle: 1, phase: "facts-compiled", before: m, after: m };
+    expect(validateResourceSamples([s], ["facts-compiled"], undefined, [1])).toEqual([]);
+    expect(validateResourceSamples([s], ["facts-compiled"])).toEqual([{ reason: "missing-phase", phase: "facts-compiled", cycle: 2 }]);
   });
 
-  it("requires only the configured publication cycles", () => {
-    const memory = process.memoryUsage();
-    const sample = { type: "phase" as const, cycle: 1, phase: "facts-compiled", before: memory, after: memory };
-    expect(validateResourceSamples([sample], ["facts-compiled"], undefined, [1])).toEqual([]);
-    expect(validateResourceSamples([sample], ["facts-compiled"])).toEqual([{ reason: "missing-phase", phase: "facts-compiled", cycle: 2 }]);
-  });
-
-  it("retains a readable report on construction failure and classifies a crashing child", async () => {
+  it("retains a readable report on construction failure, classifies crashes and denies network", async () => {
     const root = temporary();
-    const report = await measureV9Resource(root, "compute", 1, "post-p2");
-    expect(report.violations).toContainEqual(expect.objectContaining({ reason: "harness-error" }));
+    expect((await measureV9Resource(root, "compute", 1, "post-p2")).violations).toContainEqual(expect.objectContaining({ reason: "harness-error" }));
     expect(JSON.parse(readFileSync(join(root, ".tmp/safety-score-v9-resource/report.json"), "utf8"))).toMatchObject({ complete: false });
-    const script = join(root, "crash.mjs");
-    writeFileSync(script, "process.exit(7)");
-    expect(runResourceChild(root, script, {}, [], root, "crash")).toMatchObject({ status: 7, reasons: [{ reason: "child-failed", status: 7 }] });
-  });
-
-  it("preloads network denial independently of the workload root", () => {
-    const root = temporary();
-    const script = join(root, "network.mjs");
-    writeFileSync(script, "await fetch('https://example.invalid');");
-    expect(runResourceChild(root, script, {}, [], root, "network")).toMatchObject({
-      status: 1, reasons: [{ reason: "child-failed", status: 1 }],
-    });
+    const run = (name: string, code: string) => { const s = join(root, `${name}.mjs`); writeFileSync(s, code); return runResourceChild(root, s, {}, [], root, name); };
+    expect(run("crash", "process.exit(7)")).toMatchObject({ status: 7, reasons: [{ reason: "child-failed", status: 7 }] });
+    expect(run("network", "await fetch('https://example.invalid');")).toMatchObject({ status: 1, reasons: [{ reason: "child-failed", status: 1 }] });
     const stderr = readFileSync(join(root, "network.stderr"), "utf8");
     expect(stderr).toContain("worker-memory-network-denied");
     expect(stderr).not.toContain("ERR_MODULE_NOT_FOUND");
@@ -71,11 +45,9 @@ describe("V9 resource diagnostic failure modes", () => {
     const pending = measureV9Resource(root, "compute", 1, "post-p2", { deadlineMs: 0 });
     const path = join(root, ".tmp/safety-score-v9-resource/report.json");
     expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({ complete: false, runs: [] });
-    const report = await pending;
-    expect(report.violations).toContainEqual(expect.objectContaining({ reason: "wall-timeout" }));
+    expect((await pending).violations).toContainEqual(expect.objectContaining({ reason: "wall-timeout" }));
     expect(JSON.parse(readFileSync(path, "utf8"))).toMatchObject({ complete: false, violations: [expect.objectContaining({ reason: "wall-timeout" })] });
     const script = join(root, "hang.mjs");
-    // Exercise the real OS spawn timeout/kill path; fake timers cannot interrupt a child.
     writeFileSync(script, 'process.on("SIGTERM", () => {}); while (true) {}');
     const deadline = Date.now() + 100;
     expect(runResourceChild(root, script, {}, [], root, "hang", deadline).reasons).toEqual([{ reason: "wall-timeout" }]);
@@ -84,95 +56,77 @@ describe("V9 resource diagnostic failure modes", () => {
     expect(runResourceChild(root, script, {}, [], root, "expired", deadline).reasons).toEqual([{ reason: "wall-timeout" }]);
     expect(() => readFileSync(marker)).toThrow();
   });
+});
 
+describe("V9 Queue lane scheduling", () => {
+  it("ranks gate work by priority then FIFO, closes on dispose and validates width", async () => {
+    const started: string[] = [];
+    const task = (label: string) => async () => { started.push(label); if (label === "top") throw new Error(label); };
+    const gate = createPriorityConcurrencyGate(1, 1);
+    const results = await Promise.allSettled([gate(1, task("low")), gate(3, task("top")), gate(2, task("mid")), gate(3, task("tie"))]);
+    expect([started, results.map((r) => r.status)]).toEqual([["top", "tie", "mid", "low"], ["fulfilled", "rejected", "fulfilled", "fulfilled"]]);
+    // Disposing before dispatch rejects waiting & future calls; disposing with an active task prevents queued work from starting.
+    const idle = createPriorityConcurrencyGate(1, 20);
+    const pendingIdle = idle(1, task("never-idle"));
+    idle.dispose();
+    await expect(pendingIdle).rejects.toThrow("v9-queue-gate-disposed");
+    await expect(idle(1, task("after-dispose"))).rejects.toThrow("v9-queue-gate-disposed");
+    let release!: () => void;
+    const busy = createPriorityConcurrencyGate(1, 1);
+    const first = busy(2, () => new Promise<void>((r) => { started.push("active"); release = r; }));
+    await new Promise((r) => setTimeout(r, 15));
+    const queued = busy(1, task("never-queued"));
+    busy.dispose();
+    await expect(queued).rejects.toThrow("v9-queue-gate-disposed");
+    release();
+    await first;
+    await busy.drain();
+    expect(started.filter((s) => s.startsWith("never") || s === "after-dispose")).toEqual([]);
+    expect([undefined, "", "1", "8"].map((raw) => resolveQueueConcurrency(raw))).toEqual([4, 4, 1, 8]);
+    for (const raw of ["0", "9", "2.5", " 3", "four"]) expect(() => resolveQueueConcurrency(raw), raw).toThrow("invalid-queue-concurrency");
+  });
 });
 
 describe("V9 contagion input decision", () => {
-  it("covers every input the nine-scenario probe bundles", () => {
+  it("covers every input the nine-scenario probe bundles and matches harness/toolchain", () => {
     expect(typeof evaluateV9ContagionScenario).toBe("function");
     const root = resolve(import.meta.dirname, "../../..");
-    const { inputs: bundled } = buildSafetyScoreV9ContagionProbe(root, temporary());
-    // Third-party modules are pinned by the lockfiles, themselves contagion
-    // inputs; CI checks out node_modules inside the repo, local worktrees may not.
-    const inputs = bundled
-      .map((input) => relative(root, input).replaceAll("\\", "/"))
-      .filter((input) => !input.startsWith("..") && !/(^|\/)node_modules\//.test(input));
-    expect(hasV9ContagionInput(["package-lock.json"]) && hasV9ContagionInput(["worker/package-lock.json"])).toBe(true);
-    for (const expected of [
-      "shared/lib/safety-score-v9/contagion.ts",
-      "shared/lib/peg-score.ts",
-      "shared/lib/report-card-evidence-journal.ts",
-      "shared/data/stablecoins/coins.generated.json",
-      "worker/src/test-helpers/v9-fixed-input.ts",
-      "worker/src/lib/safety-score-v9/candidate.ts",
-    ]) expect(inputs, expected).toContain(expected);
-    expect(inputs.filter((input) => !hasV9ContagionInput([input]))).toEqual([]);
-  });
-
-  it("matches the probe harness and toolchain while unrelated diffs skip contagion", () => {
-    for (const file of ["worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts",
-      "worker/scripts/lib/v9-resource-policy.ts", "worker/scripts/measure-v9-resource.ts",
-      "shared/lib/peg-score.ts", "shared/lib/report-card-evidence-journal.ts",
-      "shared/data/stablecoins/coins.generated.json", "worker/src/test-helpers/v9-fixed-input.ts",
-      "package.json", "package-lock.json", "worker/wrangler.heavy.toml", "tsconfig.base.json", ".nvmrc"]) {
-      expect(hasV9ContagionInput([file]), file).toBe(true);
-    }
-    expect(hasV9ContagionInput(["README.md", "src/app/page.tsx", "shared/lib/blacklist.ts"])).toBe(false);
-  });
-
-  it("runs contagion for an isolated change to the physical reference calendar", () => {
-    expect(hasV9ContagionInput(["shared/data/business-calendars/physical.ts"])).toBe(true);
+    const inputs = buildSafetyScoreV9ContagionProbe(root, temporary()).inputs
+      .map((i) => relative(root, i).replaceAll("\\", "/")).filter((i) => !i.startsWith("..") && !/(^|\/)node_modules\//.test(i));
+    for (const expected of EXPECTED_CONTAGION_INPUTS) expect(inputs, expected).toContain(expected);
+    expect(inputs.filter((i) => !hasV9ContagionInput([i]))).toEqual([]);
+    expect(V9_CONTAGION_BUNDLED_PREFIXES.filter((p) => !inputs.some((i) => i.startsWith(p)))).toEqual([]);
+    expect(V9_CONTAGION_HARNESS_PREFIXES.filter((p) => !/[/-]$/u.test(p) && !existsSync(resolve(root, p)))).toEqual([]);
+    for (const f of ["worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts", "worker/scripts/lib/v9-resource-policy.ts",
+      "worker/scripts/measure-v9-resource.ts", "shared/lib/peg-score.ts", "shared/lib/report-card-evidence-journal.ts",
+      "shared/data/stablecoins/coins.generated.json", "worker/src/test-helpers/v9-fixed-input.ts", "shared/lib/methodology-versions/safety-score.ts",
+      "shared/data/business-calendars/physical.ts", "package.json", "package-lock.json", "worker/package-lock.json",
+      "worker/wrangler.heavy.toml", "tsconfig.base.json", ".nvmrc"]) expect(hasV9ContagionInput([f]), f).toBe(true);
+    expect(hasV9ContagionInput(["README.md", "src/app/page.tsx", "shared/lib/blacklist.ts",
+      "shared/lib/methodology-versions/constants.ts", "worker/scripts/lib/v9-resource-heavy-warm-probe.ts"])).toBe(false);
   });
 });
 
 describe("V9 resource lane selection", () => {
   it("selects the harness that builds and drives those children", () => {
-    for (const file of [
-      "worker/scripts/measure-v9-resource.ts",
-      "scripts/maintenance/run-v9-resource-lane.ts",
-      "worker/src/lib/__tests__/safety-score-v9-resource-fixture.test-support.ts",
-      "worker/src/lib/__tests__/safety-score-v9-resource-probe.test-support.ts",
-      "worker/src/lib/__tests__/safety-score-v9-resource-queue-probe.test-support.ts",
-      "worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts",
-    ]) expect(hasV9ResourceImpact([file]), file).toBe(true);
+    for (const f of ["worker/scripts/measure-v9-resource.ts", "scripts/maintenance/run-v9-resource-lane.ts",
+      "worker/src/lib/__tests__/safety-score-v9-resource-fixture.test-support.ts", "worker/src/lib/__tests__/safety-score-v9-resource-probe.test-support.ts",
+      "worker/src/lib/__tests__/safety-score-v9-resource-queue-probe.test-support.ts", "worker/src/lib/__tests__/safety-score-v9-resource-budget.test.ts"]) {
+      expect(hasV9ResourceImpact([f]), f).toBe(true);
+    }
   });
 });
 
-const policyIdentity: ResourceIdentity = {
-  harnessRevision: RESOURCE_HARNESS_REVISION, phaseManifest: "post-p2", node: "v24.0.0", v8: "13.0",
-  esbuild: "0.25.0", wrangler: "4.0.0", platform: "linux", arch: "x64",
-  runner: { kind: "local", description: "test host", image: "linux", version: "test-kernel" },
-  fixture: { kind: "current-full-registry-native", sourceSha256: "a".repeat(64), manifestSha256: "b".repeat(64) },
-  protocolSha256: "c".repeat(64),
-  configSha256: "d".repeat(64),
-};
-function validPolicy() {
-  return { schemaVersion: 1, identity: policyIdentity, globalPostGcHeapBytes: GLOBAL_HEAP_BYTES,
-    hardCapOldSpaceMiB: 128, measurementOldSpaceMiB: 256, toleranceBytes: 2097152, roundingBytes: 262144,
-    phaseLimitsBytes: Object.fromEntries(RESOURCE_PHASES.map((phase) => [phase, 12 * 1024 * 1024])),
-    calibration: { revision: "test-revision", reportSha256s: [1, 2, 3, 4, 5].map((n) => n.toString().repeat(64)),
-      natural128MiBSuccesses: 5, phaseMaximaBytes: Object.fromEntries(RESOURCE_PHASES.map((phase) => [phase, 10 * 1024 * 1024])) } };
-}
-
 describe("V9 resource reviewed policy", () => {
+  const { policyIdentity, validPolicy, invalidPolicies } = createV9PolicyTestFixtures();
   it("accepts only complete matching five-run evidence and never normalizes invalid ceilings", () => {
     expect(() => validateResourcePolicy(validPolicy(), policyIdentity)).not.toThrow();
-    for (const invalid of [undefined, null, {}, { ...validPolicy(), schemaVersion: 2 },
-      { ...validPolicy(), globalPostGcHeapBytes: GLOBAL_HEAP_BYTES + 1 },
-      { ...validPolicy(), phaseLimitsBytes: {} },
-      { ...validPolicy(), phaseLimitsBytes: { ...validPolicy().phaseLimitsBytes, "facts-compiled": NaN } },
-      { ...validPolicy(), phaseLimitsBytes: { ...validPolicy().phaseLimitsBytes, "facts-compiled": GLOBAL_HEAP_BYTES + 1 } },
-      { ...validPolicy(), calibration: { ...validPolicy().calibration, natural128MiBSuccesses: 4 } },
-      { ...validPolicy(), calibration: { ...validPolicy().calibration, reportSha256s: Array(5).fill("a".repeat(64)) } },
-      { ...validPolicy(), calibration: { ...validPolicy().calibration, phaseMaximaBytes: { ...validPolicy().calibration.phaseMaximaBytes, "facts-compiled": 110 * 1024 * 1024 + 1 } } },
-      { ...validPolicy(), phaseLimitsBytes: { ...validPolicy().phaseLimitsBytes, "facts-compiled": 13 * 1024 * 1024 } },
-    ]) expect(() => validateResourcePolicy(invalid, policyIdentity)).toThrow();
+    for (const invalid of invalidPolicies()) expect(() => validateResourcePolicy(invalid, policyIdentity)).toThrow();
     for (const key of ["node", "v8", "esbuild", "wrangler", "harnessRevision", "phaseManifest", "platform", "arch", "configSha256"] as const) {
       expect(() => validateResourcePolicy(validPolicy(), { ...policyIdentity, [key]: "mismatch" } as ResourceIdentity)).toThrow();
     }
     expect(() => validateResourcePolicy(validPolicy(), { ...policyIdentity, fixture: { ...policyIdentity.fixture, manifestSha256: "d".repeat(64) } })).toThrow("fixture");
   });
-
 
   it("allows only explicitly unqualified absence and automatically enforces a subsequently installed policy", () => {
     const path = join(temporary(), "policy.json");
@@ -191,27 +145,13 @@ describe("V9 resource reviewed policy", () => {
     const checkedIn = join(root, ".ci/safety-score-v9-resource-budget.json");
     const original = `${JSON.stringify(validPolicy())}\n`;
     writeFileSync(checkedIn, original);
-    let invocation = 0;
-    const measure: typeof measureV9Resource = async (_root, _profile, _runs, _manifest, options) => {
-      invocation += 1;
-      const report = { identity: { ...policyIdentity, protocolSha256: String(invocation).repeat(64),
-        runner: { kind: "github" as const, description: "unknown", image: "unknown", version: `rollover-${invocation}` } },
-        sourceHashes: { "package-lock.json": String(invocation).repeat(64) },
-        testedSha: "test-revision", invocationId: invocation, complete: true, violations: [],
-        runs: [{ run: 1, violations: [],
-          live: { status: 0, signal: null, error: null, reasons: [], cycles: [], archives: [],
-            phaseMaxima: Object.fromEntries(RESOURCE_PHASES.map((phase) => [phase, { samples: 2, postGcHeapBytes: 10 * 1024 * 1024, beforeGcHeapBytes: 11 * 1024 * 1024 }])) },
-          "hard-cap": { status: 0, signal: null, error: null, reasons: [], cycles: [], archives: [], phaseMaxima: {} } }] };
-      mkdirSync(options!.directory!, { recursive: true });
-      writeFileSync(join(options!.directory!, "report.json"), JSON.stringify(report));
-      return report;
-    };
-    const qualified = await calibrateV9Resource(root, 5, measure);
+    const { fakeMeasure } = createV9PolicyTestFixtures();
+    const qualified = await calibrateV9Resource(root, 5, fakeMeasure);
     expect(qualified.qualified).toBe(true);
     expect(() => ResourcePolicySchema.parse(qualified.policy)).not.toThrow();
     expect(readFileSync(checkedIn, "utf8")).toBe(original);
     expect(JSON.parse(readFileSync(join(root, ".tmp/safety-score-v9-resource/proposed-policy.json"), "utf8"))).toEqual(qualified.policy);
-    const smoke = await calibrateV9Resource(root, 1, measure);
+    const smoke = await calibrateV9Resource(root, 1, fakeMeasure);
     expect(smoke.qualified).toBe(false);
     expect(() => ResourcePolicySchema.parse(smoke.policy)).toThrow();
     expect(readFileSync(checkedIn, "utf8")).toBe(original);

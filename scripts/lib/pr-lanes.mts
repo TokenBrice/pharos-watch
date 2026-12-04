@@ -23,7 +23,8 @@ export type PrLaneId =
   | "static-guards"
   | "og-render-check"
   | "tests"
-  | "v9-resource"
+  | "v9-resource-guard"
+  | "v9-resource-queue"
   | "pages-artifact"
   | "gate";
 
@@ -90,11 +91,18 @@ export const PR_DOC_COMMANDS: readonly PrLaneCommandDefinition[] = [
   { id: "doc-ownership-invariants", program: "npm", args: ["exec", "--", "vitest", "run", "scripts/__tests__/doc-ownership-registry.test.ts", "scripts/__tests__/pharos-change-contract.test.ts"] },
 ];
 
+/** Local check:pr runs the single combined V9 resource leaf. */
+export const PR_LOCAL_V9_RESOURCE_COMMAND: PrLaneCommandDefinition = {
+  id: "v9-resource",
+  program: "npm",
+  args: ["run", "test:v9-resource"],
+};
+
 /**
  * Lane budgets are the owner's measured PR targets (test shard 200 s, Pages
- * 250 s, V9 220 s, guards 120 s, OG render 120 s, compile 150 s), not
- * timeouts. `preflight` and `gate` are seconds-long bookkeeping jobs and carry
- * none.
+ * 250 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, OG render 120 s,
+ * compile 150 s), not timeouts. `preflight` and `gate` are seconds-long
+ * bookkeeping jobs and carry none.
  */
 export const PR_LANES: readonly PrLaneDefinition[] = [
   {
@@ -107,18 +115,26 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
     ],
   },
   // buildPrWorkflowMatrix emits lanes in declaration order and the workflow
-  // caps validation concurrency. Keep v9-resource ahead of the test shards and
-  // static-compile last, so a queued job is the shortest lane rather than the
-  // slow resource lane.
+  // caps validation concurrency. Keep v9-resource-guard and v9-resource-queue
+  // ahead of the test shards and static-compile last, so a queued job is the
+  // shortest lane rather than either resource lane.
   {
-    id: "v9-resource",
+    id: "v9-resource-guard",
     selector: "v9-resource",
-    budgetSeconds: 220,
-    // Faithful setup/live/natural/correctness smoke with one PR publication cycle;
-    // contagion (90s wall policy) runs only when the PR diff reaches a contagion input.
-    // Eight minutes allows CI setup, bundling and scheduling headroom without a 35-minute hang.
+    budgetSeconds: 180,
+    // Faithful compute guard (1 PR warm cycle, 240s deadline: setup + live || natural 128 MiB
+    // + parallel post-exit correctness) plus solo 256 MiB contagion (130s kill guard) when required.
     timeoutMinutes: 8,
-    commands: [{ id: "v9-resource", program: "npm", args: ["run", "test:v9-resource"] }],
+    commands: [{ id: "v9-resource-guard", program: "npm", args: ["run", "test:v9-resource", "--", "--part=guard"] }],
+  },
+  {
+    id: "v9-resource-queue",
+    selector: "v9-resource",
+    budgetSeconds: 200,
+    // Four PR Queue+Parity cohorts (343/commit-expiry, 560/none, 343/eval, 343/none)
+    // with decoupled queue || parity LPT scheduling (330s PR describe timeout inside 8m cap).
+    timeoutMinutes: 8,
+    commands: [{ id: "v9-resource-queue", program: "npm", args: ["run", "test:v9-resource", "--", "--part=queue"] }],
   },
   {
     id: "static-guards",

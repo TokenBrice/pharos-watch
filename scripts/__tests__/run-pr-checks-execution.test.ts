@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dirname, resolve } from "node:path";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { createTempRepoTracker } from "./helpers/test-state.ts";
 import { inspectPrCheckout, runPrChecks, type RunPrChecksOptions } from "../maintenance/run-pr-checks.ts";
 import { writePrCheckReceipt, type PrCheckReceipt } from "../lib/pr-check-receipt.mts";
 import { assertFaithfulResourceReport, assertRequiredResourceCases, decideV9Contagion, PR_QUEUE_CASES, QUEUE_CASES, RESOURCE_TEST_FILE, runV9ResourceLane } from "../maintenance/run-v9-resource-lane.ts";
@@ -25,13 +25,9 @@ const baseSha = "b".repeat(40);
 const headSha = "a".repeat(40);
 const testEnv: NodeJS.ProcessEnv = { NODE_ENV: "test" };
 const repoRoot = resolve(import.meta.dirname, "../..");
-const directories: string[] = [];
-const tempDirectory = () => {
-  const directory = mkdtempSync(resolve(tmpdir(), "pharos-pr-checks-"));
-  directories.push(directory);
-  return directory;
-};
-afterEach(() => { vi.restoreAllMocks(); for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true }); });
+const temp = createTempRepoTracker("pharos-pr-checks");
+const tempDirectory = () => temp.makeRoot();
+afterEach(() => { vi.restoreAllMocks(); temp.cleanup(); });
 const outputOf = (writer: { write: { mock: { calls: [string][] } } }) => writer.write.mock.calls.map(([chunk]) => chunk).join("");
 const readText = (directory: string, name: string) => readFileSync(resolve(directory, name), "utf8");
 const readJson = (directory: string, name: string) => JSON.parse(readText(directory, name));
@@ -98,226 +94,245 @@ describe("receipt explanation dispatch", () => {
 
 describe("isolated V9 resource execution", () => {
   const contagion = "evaluates a bounded nine-scenario matrix within 256 MiB of old-space";
-  const report = (cases: Array<{ title: string; status: string }>) => ({
-    testResults: [{ name: resolve(repoRoot, RESOURCE_TEST_FILE), assertionResults: cases }],
-  });
-
-  const publicationBytes = { unit: "card", units: 396, largestUnitBytes: 85_123,
-    unitLimitBytes: 106_404, streamedTotalBytes: 8_158_138, streamedTotalRegressionLimitBytes: 8_250_000, streamedTotalLimitBytes: 14_000_000 };
+  const report = (cases: Array<{ title: string; status: string }>) => ({ testResults: [{ name: resolve(repoRoot, RESOURCE_TEST_FILE), assertionResults: cases }] });
+  const pubBytes = { unit: "card", units: 396, largestUnitBytes: 85_123, unitLimitBytes: 106_404, streamedTotalBytes: 8_158_138, streamedTotalRegressionLimitBytes: 8_250_000, streamedTotalLimitBytes: 14_000_000 };
   const guardReport = (invocationId: string, publicationCycles: number) => ({
-    schemaVersion: 1, invocationId, complete: true, diagnosticOnly: false,
-    harnessRevision: RESOURCE_HARNESS_REVISION, profile: "compute", phaseManifest: "post-p2",
-    violations: [], publicationCycles, policy: "unqualified", declaredPhases: [...RESOURCE_PHASES],
-    stages: { bundle: { durationMs: 1000, builds: 2 }, setup: { durationMs: 2000, children: 1, failed: 0 },
-      live: { durationMs: 3000, children: 1, failed: 0 }, natural: { durationMs: 2500, children: 1, failed: 0 },
-      correctness: { durationMs: 1500, children: 2, failed: 0 } },
-    runs: [{ violations: [], live: { status: 0, signal: null, reasons: [],
-      phaseMaxima: Object.fromEntries(RESOURCE_PHASES.map((phase) => [phase, { postGcHeapBytes: 90 }])),
-      correctness: { publicationBytes } },
-      "hard-cap": { status: 0, signal: null, reasons: [], correctness: { publicationBytes } } }],
+    schemaVersion: 1, invocationId, complete: true, diagnosticOnly: false, harnessRevision: RESOURCE_HARNESS_REVISION,
+    profile: "compute", phaseManifest: "post-p2", violations: [], publicationCycles, policy: "unqualified", declaredPhases: [...RESOURCE_PHASES],
+    stages: { bundle: { durationMs: 1000, builds: 2 }, setup: { durationMs: 2000, children: 1, failed: 0 }, live: { durationMs: 3000, children: 1, failed: 0 }, natural: { durationMs: 2500, children: 1, failed: 0 }, correctness: { durationMs: 1500, children: 2, failed: 0 } },
+    runs: [{ violations: [],
+      live: { status: 0, signal: null, reasons: [], phaseMaxima: Object.fromEntries(RESOURCE_PHASES.map((p) => [p, { postGcHeapBytes: 90 }])), correctness: { publicationBytes: pubBytes } },
+      "hard-cap": { status: 0, signal: null, reasons: [], correctness: { publicationBytes: pubBytes } } }],
   });
-
-  const resourceChild = (directory: string, cycles: number, commands: string[][] = []) => async (command: { args: readonly string[] }) => {
-    commands.push([...command.args]);
-    if (command.args.includes("worker/scripts/measure-v9-resource.ts")) {
-      const id = command.args.find((arg) => arg.startsWith("--invocation-id="))!.split("=")[1];
-      writeFileSync(resolve(directory, "report.json"), JSON.stringify(guardReport(id, cycles)));
-    } else writeFileSync(resolve(directory, "vitest.json"), JSON.stringify(report([{ title: contagion, status: "passed" }, ...QUEUE_CASES.map(title => ({ title, status: "passed" }))])));
-    return 0;
-  };
-  const runResource = (directory: string, options: Parameters<typeof runV9ResourceLane>[0]) =>
-    runV9ResourceLane({ argv: [], outputDirectory: directory, resourceDirectory: directory, ...options });
+  const pass = (titles: readonly string[]) => titles.map((title) => ({ title, status: "passed" }));
+  const resourceChild = (dir: string, cycles: number, cmds: string[][] = [], envs: Array<Record<string, string> | undefined> = []) =>
+    async (cmd: { args: readonly string[] }, extraEnv?: Record<string, string>) => {
+      cmds.push([...cmd.args]); envs.push(extraEnv);
+      if (cmd.args.includes("worker/scripts/measure-v9-resource.ts")) {
+        writeFileSync(resolve(dir, "report.json"), JSON.stringify(guardReport(cmd.args.find((a) => a.startsWith("--invocation-id="))!.split("=")[1], cycles)));
+      } else writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report(pass([contagion, ...QUEUE_CASES]))));
+      return 0;
+    };
+  const runResource = (dir: string, options: Parameters<typeof runV9ResourceLane>[0]) =>
+    runV9ResourceLane({ argv: [], outputDirectory: dir, resourceDirectory: dir, ...options });
 
   it("requires the independent named contagion pass, never an arbitrary pass count or optional capture", () => {
-    const passed = [{ title: contagion, status: "passed" }, ...QUEUE_CASES.map(title => ({ title, status: "passed" }))];
-    expect(() => assertRequiredResourceCases(report([
-      ...passed, { title: "keeps the frozen same-capture production envelope within both byte budgets", status: "pending" },
-    ]))).not.toThrow();
-    for (const status of ["pending", "skipped", "failed", "todo"]) {
-      expect(() => assertRequiredResourceCases(report([{ title: contagion, status }]))).toThrow(contagion);
-    }
+    const passed = pass([contagion, ...QUEUE_CASES]);
+    expect(() => assertRequiredResourceCases(report([...passed, { title: "keeps the frozen same-capture production envelope within both byte budgets", status: "pending" }]))).not.toThrow();
+    for (const status of ["pending", "skipped", "failed", "todo"]) expect(() => assertRequiredResourceCases(report([{ title: contagion, status }]))).toThrow(contagion);
     expect(() => assertRequiredResourceCases(report([{ title: "unrelated", status: "passed" }]))).toThrow(contagion);
     expect(() => assertRequiredResourceCases({ testResults: [] })).toThrow(contagion);
-    const prPassed = [{ title: contagion, status: "passed" }, ...PR_QUEUE_CASES.map(title => ({ title, status: "passed" }))];
+    const prPassed = pass([contagion, ...PR_QUEUE_CASES]);
     expect(() => assertRequiredResourceCases(report(prPassed), true, false)).not.toThrow();
     expect(() => assertRequiredResourceCases(report(prPassed))).toThrow(QUEUE_CASES.at(-1));
     expect(() => assertRequiredResourceCases(report([...passed, passed[0]]))).toThrow(contagion);
+    expect(() => assertRequiredResourceCases(report(pass([contagion])), true, false, false)).not.toThrow();
+    expect(() => assertRequiredResourceCases(report(passed), false, false, false)).toThrow("No required V9 resource cases selected");
   });
 
   it("removes stale evidence and fails closed when a launch produces no JSON", async () => {
-    const directory = tempDirectory();
-    writeFileSync(resolve(directory, "vitest.json"), JSON.stringify(report(
-      [{ title: contagion, status: "passed" }],
-    )));
-    await expect(runResource(directory, { runCommand: async () => 0, env: {} })).rejects.toThrow();
+    const dir = tempDirectory();
+    writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report(pass([contagion]))));
+    await expect(runResource(dir, { runCommand: async () => 0, env: {} })).rejects.toThrow();
   });
 
   it("rejects stale faithful reports and violations even when child statuses pass", () => {
     const faithful = { ...guardReport("previous-run", 2), policy: "qualified",
-      appliedPolicy: { globalPostGcHeapBytes: 117440512, phaseLimitsBytes: Object.fromEntries(RESOURCE_PHASES.map(phase => [phase, 100])) } };
-    const check = (value: unknown = faithful, cycles = 2, id = "previous-run") =>
-      () => assertFaithfulResourceReport(value, id, cycles);
+      appliedPolicy: { globalPostGcHeapBytes: 117440512, phaseLimitsBytes: Object.fromEntries(RESOURCE_PHASES.map((p) => [p, 100])) } };
+    const check = (value: unknown = faithful, cycles = 2, id = "previous-run") => () => assertFaithfulResourceReport(value, id, cycles);
     expect(check(faithful, 2, "current-run")).toThrow("stale-resource-report");
-    expect(() => assertFaithfulResourceReport(faithful, "previous-run")).not.toThrow();
+    expect(check()).not.toThrow();
     expect(check(faithful, 1)).toThrow("resource-cycle-count-mismatch");
     expect(check({ ...faithful, publicationCycles: 1 }, 1)).not.toThrow();
     expect(check({ ...faithful, publicationCycles: 1 }, 2)).toThrow("resource-cycle-count-mismatch");
-    expect(check({ ...faithful, violations: [{ reason: "phase-budget-exceeded" }] })).toThrow();
-    expect(check({ ...faithful, runs: [] })).toThrow();
-    for (const declaredPhases of [[], ["phase"], RESOURCE_PHASES.slice(1), [...RESOURCE_PHASES].reverse(), [...RESOURCE_PHASES, "extra"]]) {
-      expect(check({ ...faithful, declaredPhases })).toThrow();
+    for (const bad of [{ violations: [{ reason: "phase-budget-exceeded" }] }, { runs: [] }, { harnessRevision: "obsolete" },
+      ...[[], ["phase"], RESOURCE_PHASES.slice(1), [...RESOURCE_PHASES].reverse(), [...RESOURCE_PHASES, "extra"]].map((declaredPhases) => ({ declaredPhases }))]) {
+      expect(check({ ...faithful, ...bad })).toThrow();
     }
-    expect(check({ ...faithful, harnessRevision: "obsolete" })).toThrow();
     expect(check({ ...faithful, runs: [{ ...faithful.runs[0], live: { ...faithful.runs[0].live, phaseMaxima: {} } }] })).toThrow("missing-resource-phase");
     const { appliedPolicy: _applied, ...unqualified } = faithful;
     expect(check({ ...unqualified, policy: "unqualified" })).not.toThrow();
     expect(check({ ...unqualified, policy: "qualified" })).toThrow("missing-applied-resource-policy");
     expect(check({ ...faithful, policy: "unqualified" })).toThrow("unqualified-resource-policy-applied");
     for (const mode of ["live", "hard-cap"] as const) {
-      for (const invalid of [undefined, { publicationBytes: { ...publicationBytes, largestUnitBytes: 106_405 } },
-        { publicationBytes: { ...publicationBytes, streamedTotalBytes: 8_250_001 } },
-        { publicationBytes: { ...publicationBytes, streamedTotalBytes: 9_200_001 } }]) {
-        expect(check({ ...faithful, runs: [{ ...faithful.runs[0],
-          [mode]: { ...faithful.runs[0][mode], correctness: invalid } }] })).toThrow();
+      for (const invalid of [undefined, { publicationBytes: { ...pubBytes, largestUnitBytes: 106_405 } },
+        { publicationBytes: { ...pubBytes, streamedTotalBytes: 8_250_001 } }, { publicationBytes: { ...pubBytes, streamedTotalBytes: 9_200_001 } }]) {
+        expect(check({ ...faithful, runs: [{ ...faithful.runs[0], [mode]: { ...faithful.runs[0][mode], correctness: invalid } }] })).toThrow();
       }
-      expect(check({ ...faithful, runs: [{ ...faithful.runs[0],
-        [mode]: { ...faithful.runs[0][mode], status: null, signal: "SIGABRT" } }] })).toThrow();
+      expect(check({ ...faithful, runs: [{ ...faithful.runs[0], [mode]: { ...faithful.runs[0][mode], status: null, signal: "SIGABRT" } }] })).toThrow();
     }
   });
 
   it("reports separate card-unit and streamed-total metrics without replacing natural memory status", async () => {
-    const directory = tempDirectory();
-    expect(await runResource(directory, { env: {},
-      runCommand: resourceChild(directory, 2) })).toBe(0);
-    const summary = readText(directory, "summary.md");
-    for (const text of [
-      "| live | 396 | 85123 | 106404 | 8158138 | 8250000 | 14000000 |",
+    const dir = tempDirectory();
+    expect(await runResource(dir, { env: {}, runCommand: resourceChild(dir, 2) })).toBe(0);
+    const summary = readText(dir, "summary.md");
+    for (const t of ["| live | 396 | 85123 | 106404 | 8158138 | 8250000 | 14000000 |",
       "| hard-cap | 396 | 85123 | 106404 | 8158138 | 8250000 | 14000000 |",
-      "Natural 128 MiB exit status: 0", 'policy: **"unqualified"**', "2 publication cycles", "Contagion: **passed**",
-    ]) expect(summary).toContain(text);
+      "Natural 128 MiB exit status: 0", 'policy: **"unqualified"**', "2 publication cycles", "Contagion: **passed**"]) expect(summary).toContain(t);
   });
 
   it("runs contagion only for a PR diff that reaches a contagion input and fails closed otherwise", () => {
-    expect(decideV9Contagion(undefined, () => { throw new Error("must not read"); }))
-      .toEqual({ required: true, reason: "no-pr-base", changedFiles: [] });
-    expect(decideV9Contagion(baseSha, () => { throw new Error("git failed"); }))
-      .toMatchObject({ required: true, reason: "diff-unavailable" });
-    expect(decideV9Contagion(baseSha, () => [])).toMatchObject({ required: true, reason: "diff-unavailable" });
-    expect(decideV9Contagion(baseSha, () => ["README.md", "src/app/page.tsx"]))
-      .toEqual({ required: false, reason: "no-contagion-inputs", changedFiles: ["README.md", "src/app/page.tsx"] });
-    for (const file of [
-      "shared/lib/safety-score-v9/contagion.ts", "shared/lib/safety-score-v9/evaluate-set.ts",
-      "shared/lib/dependency-graph.ts", "shared/lib/strongly-connected-components.ts",
-      "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
-      "shared/types/safety-score-v9-facts.ts", "worker/src/lib/safety-score-v9/fact-set.ts",
-      "worker/src/lib/__tests__/safety-score-v9-resource-budget.test-support.ts",
-      "worker/scripts/lib/v9-resource-policy.ts", "package-lock.json", "worker/wrangler.heavy.toml",
-    ]) expect(decideV9Contagion(baseSha, () => [file]), file).toMatchObject({ required: true, reason: "contagion-inputs" });
-  });
-
-  it("skips the contagion step after a failed guard and records it as skipped", async () => {
-    const directory = tempDirectory();
-    const commands: string[] = [];
-    await expect(runResource(directory, { env: {},
-      runCommand: async (command) => { commands.push(command.cmd); return 1; },
-    })).rejects.toThrow();
-    expect(commands).toHaveLength(1);
-    const lane = readJson(directory, "report.json").lane;
-    expect(lane).toMatchObject({ prContext: false, publicationCycles: 2,
-      contagion: { required: false, reason: "skipped-after-failure", status: "skipped" } });
-    expect(readJson(directory, "contagion.json"))
-      .toMatchObject({ required: false, reason: "skipped-after-failure", status: "skipped" });
-    expect(readText(directory, "summary.md"))
-      .toContain("Contagion: **skipped** (the guard measurement failed first)");
-  });
-
-  it.each([
-    ["uses one publication cycle and runs no contagion when a PR diff has no contagion input", "README.md", false],
-    ["runs the named contagion pass when a PR diff reaches a contagion input", "shared/lib/safety-score-v9/evaluate-set.ts", true],
-  ] as const)("%s", async (_name, file, required) => {
-    const directory = tempDirectory();
-    const commands: string[][] = [];
-    expect(await runResource(directory, {
-      env: { PR_BASE_SHA: baseSha }, listChangedFiles: () => [file],
-      runCommand: resourceChild(directory, 1, commands),
-    })).toBe(0);
-    expect(commands).toHaveLength(2);
-    expect(commands[1].includes("-t")).toBe(!required);
-    expect(commands[0]).toContain("--publication-cycles=1");
-    const lane = readJson(directory, "report.json").lane;
-    const contagion = { required, reason: required ? "contagion-inputs" : "no-contagion-inputs",
-      status: required ? "passed" : "skipped", changedFiles: [file] };
-    expect(lane.contagion).toMatchObject(contagion);
-    const summary = readText(directory, "summary.md");
-    if (required) expect(summary).toContain("Contagion: **passed**");
-    else {
-      expect(lane).toMatchObject({ prContext: true, publicationCycles: 1, contagion });
-      expect(summary).toContain("1 publication cycle");
-      expect(summary).toContain("Contagion: **skipped** (no contagion input changed)");
+    const noDiff = () => { throw new Error("must not read"); };
+    for (const [base, list, pre, exp] of [
+      [undefined, noDiff, undefined, { required: true, reason: "no-pr-base", changedFiles: [] }],
+      [undefined, noDiff, "false", { required: true, reason: "no-pr-base", changedFiles: [] }],
+      [baseSha, noDiff, "false", { required: false, reason: "no-contagion-inputs", changedFiles: [] }],
+      [baseSha, noDiff, "true", { required: true, reason: "contagion-inputs", changedFiles: [] }],
+      [baseSha, () => ["README.md"], "invalid", { required: false, reason: "no-contagion-inputs", changedFiles: ["README.md"] }],
+      [baseSha, () => { throw new Error("git failed"); }, undefined, { required: true, reason: "diff-unavailable", changedFiles: [] }],
+      [baseSha, () => [], undefined, { required: true, reason: "diff-unavailable", changedFiles: [] }],
+      [baseSha, () => ["README.md", "src/app/page.tsx"], undefined, { required: false, reason: "no-contagion-inputs", changedFiles: ["README.md", "src/app/page.tsx"] }],
+    ] as const) expect(decideV9Contagion(base, list, pre)).toEqual(exp);
+    for (const f of ["shared/lib/safety-score-v9/contagion.ts", "shared/lib/safety-score-v9/evaluate-set.ts", "shared/lib/dependency-graph.ts",
+      "shared/lib/strongly-connected-components.ts", "shared/data/safety-score-v9/methodology-policy-candidate-v1.json", "shared/types/safety-score-v9-facts.ts",
+      "worker/src/lib/safety-score-v9/fact-set.ts", "worker/src/lib/__tests__/safety-score-v9-resource-budget.test-support.ts",
+      "worker/scripts/lib/v9-resource-policy.ts", "package-lock.json", "worker/wrangler.heavy.toml"]) {
+      expect(decideV9Contagion(baseSha, () => [f]), f).toMatchObject({ required: true, reason: "contagion-inputs" });
     }
   });
 
+  it("skips the contagion step after a failed guard and records it as skipped", async () => {
+    const dir = tempDirectory();
+    const cmds: string[] = [];
+    await expect(runResource(dir, { env: {}, runCommand: async (c) => { cmds.push(c.cmd); return 1; } })).rejects.toThrow();
+    expect(cmds).toHaveLength(1);
+    const skip = { required: false, reason: "skipped-after-failure", status: "skipped" };
+    expect(readJson(dir, "report.json").lane).toMatchObject({ prContext: false, publicationCycles: 2, contagion: skip });
+    expect(readJson(dir, "contagion.json")).toMatchObject(skip);
+    expect(readText(dir, "summary.md")).toContain("Contagion: **skipped** (the guard measurement failed first)");
+  });
+
+  it.each([["README.md", false], ["shared/lib/safety-score-v9/evaluate-set.ts", true]] as const)("PR diff %s sets contagion=%s on 1 cycle", async (file, required) => {
+    const dir = tempDirectory();
+    const cmds: string[][] = [];
+    expect(await runResource(dir, { env: { PR_BASE_SHA: baseSha }, listChangedFiles: () => [file], runCommand: resourceChild(dir, 1, cmds) })).toBe(0);
+    expect([cmds.length, cmds[1].includes("-t"), cmds[0].includes("--publication-cycles=1")]).toEqual([2, !required, true]);
+    const exp = { required, reason: required ? "contagion-inputs" : "no-contagion-inputs", status: required ? "passed" : "skipped", changedFiles: [file] };
+    expect(readJson(dir, "report.json").lane).toMatchObject({ prContext: true, publicationCycles: 1, contagion: exp });
+    const summary = readText(dir, "summary.md");
+    expect(summary).toContain(required ? "Contagion: **passed**" : "Contagion: **skipped** (no contagion input changed)");
+    if (!required) expect(summary).toContain("1 publication cycle");
+  });
+
   it.each([
-    { name: "a non-PR context", env: {}, cycles: 2, label: "no PR base (nightly/manual/local context)" },
-    { name: "an unreadable PR diff", env: { PR_BASE_SHA: baseSha }, cycles: 1, label: "PR diff unavailable, so it fails closed" },
-  ])("labels a passed contagion matrix for $name instead of calling it non-PR context", async ({ env, cycles, label }) => {
-    const directory = tempDirectory();
-    expect(await runResource(directory, {
-      env, listChangedFiles: () => { throw new Error("must not read a diff"); },
-      runCommand: resourceChild(directory, cycles),
-    })).toBe(0);
-    const summary = readText(directory, "summary.md");
-    expect(summary).toContain(`Contagion: **passed** (nine-scenario matrix; ${label}).`);
-    expect(summary).not.toContain("non-PR context");
+    [{}, 2, "no PR base (nightly/manual/local context)"],
+    [{ PR_BASE_SHA: baseSha }, 1, "PR diff unavailable, so it fails closed"],
+  ] as const)("labels passed contagion matrix (%j)", async (env, cycles, label) => {
+    const dir = tempDirectory();
+    expect(await runResource(dir, { env, listChangedFiles: () => { throw new Error("no diff"); }, runCommand: resourceChild(dir, cycles) })).toBe(0);
+    const s = readText(dir, "summary.md");
+    expect(s).toContain(`Contagion: **passed** (nine-scenario matrix; ${label}).`);
+    expect(s).not.toContain("non-PR context");
+  });
+
+  it.each([["true", { PHAROS_V9_QUEUE_CONCURRENCY: "3" }, 0, true], ["false", {}, 0, true], ["true", { PHAROS_V9_RESOURCE_KEEP_BLOBS: "1" }, 0, false], ["true", {}, "crash", false], ["true", {}, 2, false]] as const)(
+    "--part=guard flag=%s env=%j exit=%s pruned=%s", async (flag, extraEnv, exit, pruned) => {
+      const dir = tempDirectory();
+      const cmds: string[][] = [];
+      const envs: Array<Record<string, string> | undefined> = [];
+      const listChangedFiles = vi.fn(() => { throw new Error("no git"); });
+      const req = flag === "true";
+      const baseRun = resourceChild(dir, 1, cmds, envs);
+      const p = runResource(dir, {
+        argv: ["--part=guard"], listChangedFiles, env: { PR_BASE_SHA: baseSha, V9_CONTAGION_REQUIRED: flag, ...extraEnv },
+        runCommand: async (c, e) => {
+          if (c.args.includes("worker/scripts/measure-v9-resource.ts")) {
+            const r = await baseRun(c, e);
+            for (const f of ["live-1.sqlite", "live.mjs", "live-1.ndjson"]) writeFileSync(resolve(dir, f), "x");
+            return r;
+          }
+          cmds.push([...c.args]); envs.push(e);
+          if (exit === "crash") throw new Error("vitest crash");
+          writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report(pass([contagion]))));
+          return exit;
+        },
+      });
+      if (exit === "crash") await expect(p).rejects.toThrow("vitest crash"); else expect(await p).toBe(exit);
+      expect(listChangedFiles).not.toHaveBeenCalled();
+      expect([cmds.length, cmds[0].includes("--deadline-seconds=240")]).toEqual([req ? 2 : 1, true]);
+      if (req && exit === 0 && "PHAROS_V9_QUEUE_CONCURRENCY" in extraEnv) expect(envs[1]).toMatchObject({ PHAROS_V9_RESOURCE_PART: "guard", PHAROS_V9_RESOURCE_FAILURE_DIR: dir, PHAROS_V9_RESOURCE_SKIP_CONTAGION: "0", PHAROS_V9_QUEUE_CONCURRENCY: "3" });
+      expect(readJson(dir, "report.json").lane).toMatchObject({ part: "guard", vitestDurationMs: req ? expect.any(Number) : null });
+      expect(readJson(dir, "contagion.json")).toMatchObject({ part: "guard", required: req, status: exit === "crash" ? "failed" : req ? "passed" : "skipped" });
+      const s = readText(dir, "summary.md");
+      expect(s).not.toContain("Queue probes");
+      expect(s).toContain(req ? "nine-scenario contagion matrix" : "skipped (no contagion input changed)");
+      if (req && exit === 0) expect(s).toContain("nine-scenario matrix; preclassified by V9_CONTAGION_REQUIRED");
+      if (exit === 2) expect(s).toContain("V9 resource lane failed: exit status 2");
+      for (const f of ["live-1.sqlite", "live.mjs"]) expect(existsSync(resolve(dir, f)), f).toBe(!pruned);
+      for (const f of ["report.json", "summary.md", "live-1.ndjson", "contagion.json"]) expect(existsSync(resolve(dir, f)), f).toBe(true);
+    });
+
+  it.each(["ok", "missing", "crash"] as const)("--part=queue mode=%s", async (mode) => {
+    const dir = tempDirectory();
+    for (const [f, v] of [["report.json", '{"guard":1}'], ["summary.md", "guard"], ["live-1.sqlite", "db"], ["live.mjs", "m"]] as const) writeFileSync(resolve(dir, f), v);
+    const cmds: string[][] = [];
+    const envs: Array<Record<string, string> | undefined> = [];
+    const p = runResource(dir, {
+      argv: ["--part=queue"], env: { PR_BASE_SHA: baseSha, PHAROS_V9_QUEUE_CONCURRENCY: "4" },
+      runCommand: async (c, e) => {
+        cmds.push([...c.args]); envs.push(e);
+        if (mode === "crash") throw new Error("queue crash");
+        writeFileSync(resolve(dir, "vitest.json"), JSON.stringify(report(pass(PR_QUEUE_CASES))));
+        const cs = mode === "ok" ? ["343-none-default", "560-none-default", "343-eval-default", "343-commit-expiry-default"] : ["343-none-default"];
+        const lines = cs.map((cohort) => JSON.stringify({ cohort, queueMs: 1200, parityMs: 600, shaMatch: true, peaks: { seed: { combined: 100 * 1048576, sampleCount: 12 } } }));
+        if (mode === "missing") lines.push(JSON.stringify({ cohort: "560-none-default", shaMatch: false, missingTelemetry: true }), "{bad");
+        writeFileSync(resolve(dir, "queue-telemetry.jsonl"), lines.join("\n"));
+        return 0;
+      },
+    });
+    if (mode === "ok") expect(await p).toBe(0);
+    else await expect(p).rejects.toThrow(mode === "crash" ? "queue crash" : "Missing Queue telemetry: missing-telemetry:560-none-default");
+    expect([cmds.length, cmds[0].includes("-t"), cmds[0].join(" ").includes("measure-v9-resource.ts")]).toEqual([1, true, false]);
+    expect(envs[0]).toMatchObject({ PHAROS_V9_RESOURCE_PART: "queue", PHAROS_V9_RESOURCE_EXTENDED: "0", PHAROS_V9_RESOURCE_SKIP_CONTAGION: "1", PHAROS_V9_RESOURCE_FAILURE_DIR: dir, PHAROS_V9_QUEUE_CONCURRENCY: "4" });
+    expect([existsSync(resolve(dir, "contagion.json")), readText(dir, "report.json"), readText(dir, "summary.md")]).toEqual([false, '{"guard":1}', "guard"]);
+    for (const f of ["live-1.sqlite", "live.mjs"]) expect(existsSync(resolve(dir, f))).toBe(true);
+    const ql = readJson(dir, "queue-lane.json");
+    expect(ql).toMatchObject({ part: "queue", prContext: true, status: mode === "ok" ? 0 : 1 });
+    const qs = readText(dir, "queue-summary.md");
+    if (mode === "ok") { expect(ql.missingCohorts).toEqual([]); expect(qs).toContain("100.0 MiB"); }
+    if (mode === "missing") { expect(ql.missingCohorts).toContain("missing-telemetry:560-none-default"); expect(qs).toContain("| 560-none-default | unavailable | unavailable | unavailable | unavailable | missing-telemetry |"); }
+  });
+
+  it("scopes V9_CONTAGION_REQUIRED, local guard deadline and invalid --part", async () => {
+    for (const [argv, env, cycles, req] of [[["--part=guard"], { V9_CONTAGION_REQUIRED: "false" }, 2, true], [[], { PR_BASE_SHA: baseSha, V9_CONTAGION_REQUIRED: "false" }, 1, true], [[], { PR_BASE_SHA: baseSha, V9_CONTAGION_REQUIRED: "false", GITHUB_ACTIONS: "true" }, 1, false]] as const) {
+      const dir = tempDirectory();
+      const cmds: string[][] = [];
+      expect(await runResource(dir, { argv, env, listChangedFiles: () => ["shared/lib/safety-score-v9/contagion.ts"], runCommand: resourceChild(dir, cycles, cmds) })).toBe(0);
+      expect([cmds[0].includes("--deadline-seconds=300"), readJson(dir, "contagion.json").required]).toEqual([true, req]);
+    }
+    await expect(runResource(tempDirectory(), { argv: ["--part=bogus"], env: {} })).rejects.toThrow("--part must be one of");
   });
 
   it("keeps admission covered without probes under npm test despite ambient opt-in", () => {
-    const directory = tempDirectory();
-    execFileSync("npm", ["test", "--", RESOURCE_TEST_FILE,
-      "--maxWorkers=1", "--no-file-parallelism", "--reporter=json", `--outputFile=${resolve(directory, "vitest.json")}`,
-      "--coverage.enabled", "--coverage.include=worker/src/lib/safety-score-v9/resource-budget.ts",
-      "--coverage.reporter=json", `--coverage.reportsDirectory=${directory}`,
-    ], {
-      cwd: repoRoot, encoding: "utf8", timeout: 60_000,
-      env: { ...process.env, PHAROS_V9_RESOURCE_LANE: "1", CONTAGION_MATRIX: "poison",
-        SAFETY_SCORE_V9_RESOURCE_CAPTURE: "/missing/poison-capture.json" },
-      stdio: "pipe",
+    const dir = tempDirectory();
+    execFileSync("npm", ["test", "--", RESOURCE_TEST_FILE, "--maxWorkers=1", "--no-file-parallelism", "--reporter=json", `--outputFile=${resolve(dir, "vitest.json")}`,
+      "--coverage.enabled", "--coverage.include=worker/src/lib/safety-score-v9/resource-budget.ts", "--coverage.reporter=json", `--coverage.reportsDirectory=${dir}`], {
+      cwd: repoRoot, encoding: "utf8", timeout: 60_000, stdio: "pipe",
+      env: { ...process.env, PHAROS_V9_RESOURCE_LANE: "1", CONTAGION_MATRIX: "poison", SAFETY_SCORE_V9_RESOURCE_CAPTURE: "/missing/poison-capture.json" },
     });
-    const result = readJson(directory, "vitest.json");
-    const coverage = readJson(directory, "coverage-final.json") as Record<string, { s: Record<string, number> }>;
-    const admission = coverage[resolve(repoRoot, "worker/src/lib/safety-score-v9/resource-budget.ts")];
-    expect(admission).toBeDefined();
-    expect(Object.values(admission.s).some((hits) => hits > 0)).toBe(true);
-    const cases = result.testResults.flatMap((file: { assertionResults: Array<{ title: string; status: string }> }) => file.assertionResults);
-    expect(cases.find((test: { title: string }) => test.title === "uses the codec expanded-byte ceiling and preserves unknown measurement")?.status).toBe("passed");
+    const cov = (readJson(dir, "coverage-final.json") as Record<string, { s: Record<string, number> }>)[resolve(repoRoot, "worker/src/lib/safety-score-v9/resource-budget.ts")];
+    expect(cov && Object.values(cov.s).some((hits) => hits > 0)).toBe(true);
+    const cases = readJson(dir, "vitest.json").testResults.flatMap((f: { assertionResults: Array<{ title: string; status: string }> }) => f.assertionResults);
+    expect(cases.find((t: { title: string }) => t.title === "uses the codec expanded-byte ceiling and preserves unknown measurement")?.status).toBe("passed");
     for (const title of [contagion, "keeps the frozen same-capture production envelope within both byte budgets"]) {
-      expect(["skipped", "pending"]).toContain(cases.find((test: { title: string }) => test.title === title)?.status);
+      expect(["skipped", "pending"]).toContain(cases.find((t: { title: string }) => t.title === title)?.status);
     }
   }, 65_000);
 
   it("runs the resource lane once after ordinary tests settle and records its outcome", async () => {
     fixture.changedFiles = ["worker/src/lib/safety-score-v9/resource-budget.ts"];
     let testing = false;
-    const resourceCalls: string[] = [];
-    h.runCommandImpl.mockImplementation(async (command) => {
-      if (command.cmd.startsWith("git ")) return commandResult(command.cmd);
-      if (command.cmd.includes("npm run test:pr")) {
-        testing = true;
-        await Promise.resolve();
-        testing = false;
-      }
-      if (command.cmd === "npm run test:v9-resource") {
-        expect(testing).toBe(false);
-        resourceCalls.push(command.cmd);
-        return commandResult(command.cmd, 1, "resource probe failed");
-      }
-      return commandResult(command.cmd);
+    const calls: string[] = [];
+    h.runCommandImpl.mockImplementation(async (c) => {
+      if (c.cmd.startsWith("git ")) return commandResult(c.cmd);
+      if (c.cmd.includes("npm run test:pr")) { testing = true; await Promise.resolve(); testing = false; }
+      if (c.cmd === "npm run test:v9-resource") { expect(testing).toBe(false); calls.push(c.cmd); return commandResult(c.cmd, 1, "resource probe failed"); }
+      return commandResult(c.cmd);
     });
     expect(await h.run()).toBe(1);
-    expect(resourceCalls).toHaveLength(1);
-    expect(h.receipt.leaves.filter((leaf) => leaf.id === "v9-resource")).toEqual([
-      expect.objectContaining({ status: "failed", command: "npm run test:v9-resource" }),
-    ]);
+    expect(calls).toHaveLength(1);
+    expect(h.receipt.leaves.filter((l) => l.id === "v9-resource")).toEqual([expect.objectContaining({ status: "failed", command: "npm run test:v9-resource" })]);
   });
 });
 

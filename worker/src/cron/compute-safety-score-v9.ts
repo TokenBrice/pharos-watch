@@ -49,7 +49,7 @@ import type { V9PublicationHoldReason } from "@shared/types/report-cards-v9";
 import type { V9ContinuationMessage } from "@shared/types/v9-continuation";
 import type { V9PublicationCoverageFloor } from "../lib/safety-score-v9/publication-assessment";
 import { computeReportCardsRegistryFingerprint } from "@shared/lib/report-cards-fixed-input-identity";
-import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
+import { SAFETY_SCORE_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/safety-score";
 import {
   captureTupleMatchesSource, hasPendingAttribution, parseSafetyScoreV9CaptureControl,
   requestRecapture, SAFETY_SCORE_V9_CAPTURE_CONTROL_CACHE_KEY, v9WorkerProvenance, type V9WorkerProvenance,

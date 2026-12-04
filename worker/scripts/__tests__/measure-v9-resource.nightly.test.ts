@@ -54,7 +54,10 @@ describe("V9 resource lane selection", () => {
     const root = resolve(import.meta.dirname, "../../..");
     const directory = temporary();
     const modes = ["setup", "live", "queue"] as const;
-    const built = await Promise.all(modes.map((mode) => buildResourceProbe(root, directory, mode)));
+    const [heavyWarm, ...built] = await Promise.all([
+      buildResourceProbe(root, temporary(), "live", "heavy-warm"),
+      ...modes.map((mode) => buildResourceProbe(root, directory, mode)),
+    ]);
     for (const [index, mode] of modes.entries()) {
       const bundled = built[index].inputs
         .map((input) => relative(root, input).replaceAll("\\", "/"))
@@ -63,5 +66,9 @@ describe("V9 resource lane selection", () => {
       expect(bundled.length, mode).toBeGreaterThan(100);
       expect(bundled.filter((input) => !hasV9ResourceImpact([input])), mode).toEqual([]);
     }
+    const has = (inputs: string[], suffix: string) => inputs.some((input) => input.replaceAll("\\", "/").endsWith(suffix));
+    expect(["v9-resource-heavy-warm-probe.ts", "safety-score-v9-capture.test-support.ts", "native-token-supply.ts"]
+      .map((suffix) => [has(built[1].inputs, suffix), has(heavyWarm.inputs, suffix)]))
+      .toEqual([[false, true], [false, true], [false, true]]);
   });
 });

@@ -70,6 +70,7 @@ jobs:
       playwright_firefox_required: ${{ steps.classify.outputs.playwright_firefox_required }}
       pages_artifact_required: ${{ steps.classify.outputs.pages_artifact_required }}
       test_corpus_budget: ${{ steps.test-corpus-budget.outputs.exit-code }}
+      v9_contagion_required: ${{ steps.classify.outputs.v9_contagion_required }}
       workspace_artifact_name: ${{ steps.publish-workspace.outputs.workspace-artifact-name }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -255,14 +256,14 @@ jobs:
     timeout-minutes: ${{ matrix.timeout }}
     strategy:
       fail-fast: false
-      max-parallel: 14
+      max-parallel: 15
       matrix: ${{ fromJSON(needs.prepare.outputs.matrix) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          fetch-depth: 0
-          filter: blob:none
+          fetch-depth: ${{ startsWith(matrix.lane, 'v9-resource') && 1 || 0 }}
+          filter: ${{ !startsWith(matrix.lane, 'v9-resource') && 'blob:none' || '' }}
       - uses: ./.github/actions/setup-workspace # zizmor: ignore[self-repository] see the note above `jobs:`
         with:
           browser-cache: ${{ matrix.lane == 'static-guards' && needs.prepare.outputs.playwright_firefox_required || 'false' }}
@@ -280,12 +281,13 @@ jobs:
           PR_LANE_SHARD: ${{ matrix.shard }}
           PR_LANE_SHARD_COUNT: ${{ matrix.shardCount }}
           PR_TEST_PLAN_FILE: ${{ matrix.lane == 'tests' && '.tmp/pr-test-plan.json' || '' }}
+          V9_CONTAGION_REQUIRED: ${{ needs.prepare.outputs.v9_contagion_required }}
         run: node --experimental-strip-types scripts/maintenance/generate-pr-workflow-matrix.ts --run
       - name: Upload V9 resource results
-        if: ${{ always() && matrix.lane == 'v9-resource' }}
+        if: ${{ always() && startsWith(matrix.lane, 'v9-resource') }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: safety-score-v9-resource-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: safety-score-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           overwrite: true
           path: |
             .tmp/safety-score-v9-resource/
@@ -294,9 +296,10 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  # Peak fan-out: validation 14 + Pages 1 + secrets 1 = 16, inside the 20-job
-  # public-repo concurrency ceiling. Matrix order still puts v9-resource first
-  # and static-compile last.
+  # Peak fan-out: validation 15 + Pages 1 + secrets 1 = 17 (16 typical without
+  # og-render-check), inside the 20-job public-repo concurrency ceiling. Matrix
+  # order still puts v9-resource-guard and v9-resource-queue first and
+  # static-compile last.
   pages-artifact:
     name: Pages artifact
     needs: prepare
