@@ -90,6 +90,32 @@ jobs:
           done
           [[ "$mode" == roll || "$mode" == baseline ]] || { echo "::error::Invalid mode input (expected roll or baseline)."; exit 1; }
           [[ "$dry_run" == true || "$dry_run" == false ]] || { echo "::error::Invalid dry_run input (expected true or false)."; exit 1; }
+          # Validate calendar dates, ordering, span, grace, and retention up front before any write.
+          node -e '
+            const [mode, from, to] = process.argv.slice(1);
+            const parseDay = (s) => {
+              const [y, m, d] = s.split("-").map(Number);
+              const dt = new Date(Date.UTC(y, m - 1, d));
+              if (dt.toISOString().slice(0, 10) !== s) throw new Error(`Invalid calendar date: ${s}`);
+              return Math.floor(dt.getTime() / 1000);
+            };
+            const fromSec = parseDay(from);
+            const toSec = parseDay(to);
+            if (mode === "roll") {
+              if (toSec < fromSec) throw new Error("roll to must be on or after from");
+              const span = Math.floor((toSec - fromSec) / 86400) + 1;
+              if (span > 180) throw new Error(`roll range exceeds 180 days (${span})`);
+              const now = new Date();
+              const nowSec = Math.floor(now.getTime() / 1000);
+              const todayUtc = now.toISOString().slice(0, 10);
+              for (let sec = fromSec; sec <= toSec; sec += 86400) {
+                const day = new Date(sec * 1000).toISOString().slice(0, 10);
+                if (day >= todayUtc) throw new Error(`roll day has not ended: ${day}`);
+                if (nowSec < sec + 86400 + 900) throw new Error(`roll day inside 15m grace window: ${day}`);
+                if (nowSec - sec > 30 * 86400) throw new Error(`roll day outside 30d D1 retention: ${day}`);
+              }
+            }
+          ' "$mode" "$from" "$to"
           {
             echo "run=true"
             echo "mode=$mode"
@@ -112,51 +138,39 @@ jobs:
         run: |
           set -euo pipefail
           cli=(npx --no-install tsx scripts/maintenance/freeze-validation-archive.ts)
-          # Range mode even for one day: an already-sealed day is skipped, not a collision.
-          args=(roll --from "$FROM_DAY" --to "$TO_DAY")
-          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
-          out="$RUNNER_TEMP/roll.json"
-          status=0
-          "${cli[@]}" "${args[@]}" | tee "$out" || status=$?
-          { echo '### roll'; echo '```json'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$DRY_RUN" == true ]]; then
-            if [[ "$status" == 0 && -s "$out" ]]; then
-              node -e '
-                const fs = require("node:fs");
-                const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-                const days = Array.isArray(p.days) ? p.days : [p];
-                const roles = new Set(days.flatMap((d) => (d.objects || []).map((o) => o.role)));
-                const required = ["regional-eligibility:kraken-eea-offerings", "regional-eligibility:coinbase-eea-mica"];
-                const missing = required.filter((r) => !roles.has(r));
-                if (missing.length > 0) console.log(`::warning::Dry-run missing live eligibility roles: ${missing.join(", ")}`);
-                else console.log("::notice::Dry-run captured both Kraken and Coinbase regional-eligibility payloads.");
-              ' "$out" || true
+          # Roll and verify each day independently (with --from D --to D so an already-sealed
+          # day is skipped, not a collision). Verifying each day immediately ensures a later
+          # day's uncaught transport error never leaves an earlier sealed manifest unverified.
+          overall_status=0
+          day="$FROM_DAY"
+          while [[ ! "$day" > "$TO_DAY" ]]; do
+            args=(roll --from "$day" --to "$day")
+            if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+            out="$RUNNER_TEMP/roll-$day.json"
+            day_status=0
+            "${cli[@]}" "${args[@]}" | tee "$out" || day_status=$?
+            { echo "### roll $day"; echo '```json'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$day_status" != 0 ]]; then
+              overall_status="$day_status"
+            elif [[ "$DRY_RUN" == true ]]; then
+              if [[ -s "$out" ]]; then
+                node -e '
+                  const fs = require("node:fs");
+                  const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                  const days = Array.isArray(p.days) ? p.days : [p];
+                  const roles = new Set(days.flatMap((d) => (d.objects || []).map((o) => o.role)));
+                  const required = ["regional-eligibility:kraken-eea-offerings", "regional-eligibility:coinbase-eea-mica"];
+                  const missing = required.filter((r) => !roles.has(r));
+                  if (missing.length > 0) console.log(`::warning::Dry-run missing live eligibility roles: ${missing.join(", ")}`);
+                  else console.log("::notice::Dry-run captured both Kraken and Coinbase regional-eligibility payloads.");
+                ' "$out" || true
+              fi
+            else
+              "${cli[@]}" verify --manifest "pinned/validation/rolling/manifests/$day.json" || overall_status=1
             fi
-            exit "$status"
-          fi
-          verify_keys=()
-          if [[ -s "$out" ]]; then
-            mapfile -t verify_keys < <(node -e '
-              const fs = require("node:fs");
-              try {
-                const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
-                const days = Array.isArray(p.days) ? p.days : [p];
-                for (const d of days) {
-                  if ((d.sealed || d.alreadySealed) && typeof d.manifestKey === "string") console.log(d.manifestKey);
-                }
-              } catch {}
-            ' "$out")
-          fi
-          if [[ "$status" == 0 && "${#verify_keys[@]}" == 0 ]]; then
-            echo "::error::Roll exited 0 without emitting any verifiable manifest keys."
-            exit 1
-          fi
-          verify_status=0
-          for manifest_key in "${verify_keys[@]}"; do
-            "${cli[@]}" verify --manifest "$manifest_key" || verify_status=1
+            day="$(date -u -d "$day + 1 day" +%F)"
           done
-          if [[ "$status" != 0 ]]; then exit "$status"; fi
-          exit "$verify_status"
+          exit "$overall_status"
       - name: Seal and verify the pre-cliff baseline
         if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'baseline' }}
         env:
