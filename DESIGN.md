@@ -167,7 +167,7 @@ Use `.pharos-page-title` for route titles, `.pharos-display` / `.pharos-section-
 
 ### Shadow Vocabulary
 
-`semantic.css` owns the elevation values: `--elevation-rest` is a card-hover response, `--elevation-raised` serves overlays/chart tooltips, and `--elevation-featured` is for a deliberately promoted surface. Sticky table columns use their dedicated shadow, not the overlay token.
+`semantic.css` owns the elevation values: `--elevation-rest` is a card-hover response and `--elevation-raised` serves overlays/chart tooltips. A deliberately promoted surface gets its own token when one ships; there is no unused featured shadow. Sticky table columns use their dedicated shadow, not the overlay token.
 
 ### Named Rules
 

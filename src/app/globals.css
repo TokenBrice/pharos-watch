@@ -660,7 +660,6 @@
     --mini-control: var(--telegram-control-bg, color-mix(in oklab, var(--mini-card) 88%, var(--mini-text) 12%));
     --mini-accent: var(--telegram-accent-text, var(--telegram-button, var(--brand-accent)));
     --mini-accent-fill: color-mix(in oklab, var(--mini-accent) 12%, transparent);
-    --mini-accent-border: color-mix(in oklab, var(--mini-accent) 34%, transparent);
     --background: var(--mini-bg);
     --foreground: var(--mini-text);
     --card: var(--mini-card);

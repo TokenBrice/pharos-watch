@@ -18,16 +18,16 @@ Pharos uses a 3-layer design token architecture that separates raw values from m
 
 Raw values with no semantic meaning. Do not reference directly in components unless a documented local visualization intentionally needs a primitive ramp before a semantic token exists.
 
-- **Values:** `primitives.css` owns color ramps, the frost-blue brand accent, the 4px-based spacing scale (including tight half steps), and typography primitives. Read that file for exact stops and names rather than extending a copied catalog. See [Type scale](#type-scale) for selection.
-- **Radius** — `--p-radius-none` to `--p-radius-full`. Usage rule: chips, pills, avatars and dots `rounded-full`; buttons, inputs, selects and other controls `rounded-md`; top-level cards, panels, shells and dialogs `rounded-xl`; surfaces nested inside a card or panel (callouts, inner tiles, notices, stat boxes) `rounded-lg`, one step below their parent; inline tags, badges, `kbd` and inline code `rounded-sm`; table, image and chart wrappers inherit their container. Use the named steps only: ESLint `pharos/no-arbitrary-radius` bans `rounded-[…]` and the bare `rounded` (write `rounded-sm`) in `src/components/`, `src/app/` and `src/lib/`, with the type-scale rule's editorial carve-outs and the shadcn `src/components/ui/` primitives exempt. Nested tiles use `.pharos-inset`.
+- **Values:** `primitives.css` owns the color-ramp stops that semantic tokens consume, the frost-blue brand accent, and the type-scale and eyebrow-tracking primitives. It defines only stops with a consumer: add one alongside the semantic token that needs it. Read that file for exact stops and names rather than extending a copied catalog. See [Type scale](#type-scale) for selection.
+- **Radius** — Tailwind's named `rounded-*` steps; there is no radius primitive. Usage rule: chips, pills, avatars and dots `rounded-full`; buttons, inputs, selects and other controls `rounded-md`; top-level cards, panels, shells and dialogs `rounded-xl`; surfaces nested inside a card or panel (callouts, inner tiles, notices, stat boxes) `rounded-lg`, one step below their parent; inline tags, badges, `kbd` and inline code `rounded-sm`; table, image and chart wrappers inherit their container. Use the named steps only: ESLint `pharos/no-arbitrary-radius` bans `rounded-[…]` and the bare `rounded` (write `rounded-sm`) in `src/components/`, `src/app/` and `src/lib/`, with the type-scale rule's editorial carve-outs and the shadcn `src/components/ui/` primitives exempt. Nested tiles use `.pharos-inset`.
 
-Naming: `--p-{category}-{value}` (e.g., `--p-blue-500`, `--p-space-4`)
+Naming: `--p-{category}-{value}` (e.g., `--p-blue-500`, `--p-text-xs`)
 
 ### Layer 2: Semantic Tokens (`src/styles/tokens/semantic.css`)
 
 Purpose-driven aliases that map primitives to meaning. These switch between light and dark mode.
 
-Choose semantic roles by meaning: surfaces/text/borders for hierarchy; [UI state utilities](#ui-state-utilities) for operational status; published severity, PSI, DEWS and score scales for data classification. `semantic.css` also owns brand, risk alerts, mechanism accents, interactive states, chart stages, motion and elevation. Read its definitions for exact families and theme values.
+Choose semantic roles by meaning: surfaces/text/borders for hierarchy; [UI state utilities](#ui-state-utilities) for operational status; the `--severity-*` peg-deviation scale for CSS consumers. PSI, DEWS and score bands have no CSS colour tokens: their colours come from `shared/lib/classification.ts`. `semantic.css` also owns brand, mechanism accents, interactive states, chart series and stages, motion and elevation. Read its definitions for exact families and theme values.
 
 #### Contrast and interaction baseline
 
@@ -71,14 +71,9 @@ UI/operational status (jobs, stale/degraded pills, notices, validation and toast
 
 #### Hex Companion Variables
 
-DOM SVG and Recharts paths rendered by the browser can use CSS variables. Literal values remain necessary for JS/runtime or external-renderer paths that cannot resolve the CSS cascade. Selected semantic status/chart colors have `-hex` companions when CSS and those non-CSS consumers both need the same token:
+DOM SVG and Recharts paths rendered by the browser can use CSS variables. Literal values remain necessary for JS/runtime or external-renderer paths that cannot resolve the CSS cascade; those read the runtime maps under [JS Token Maps](#js-token-maps). No `-hex` companion token is currently defined: add one to `semantic.css` only when a CSS consumer and a non-CSS consumer both need the same colour, and pair it with a CSS reader in the same change.
 
-```css
---psi-bedrock: var(--p-green-500); /* CSS usage */
---psi-bedrock-hex: #22c55e; /* JS/Recharts usage */
-```
-
-Primary chart series colors in `src/lib/chart-colors.ts` (`CHART_BLUE`, `CHART_GREEN`, `CHART_AMBER`, `CHART_CYAN`, `CHART_SLATE`, `USDT_GREEN`, `USDC_BLUE`) resolve through theme-paired `light-dark()` tokens (`--chart-series-blue`, `--chart-series-green`, `--chart-series-amber`, `--chart-series-cyan`, `--chart-series-slate` in `semantic.css`) so series maintain at least 3:1 contrast on both light `#fff` cards and dark `L=0.20` cards. Remaining literal hex slots in `chart-colors.ts` serve multi-series categorical palettes, while `THREAT_BAND_HEX` re-exports the shared classification palette rather than theme-switched `--dews-*-hex`. `severity-colors.ts` emits Tailwind classes; severity colours are consumed through the `--severity-*` CSS variables (no `-hex` companion is read). Runtime exports do not each have a CSS companion.
+Primary chart series colors in `src/lib/chart-colors.ts` (`CHART_BLUE`, `CHART_GREEN`, `CHART_AMBER`, `CHART_CYAN`, `CHART_SLATE`, `USDT_GREEN`, `USDC_BLUE`) resolve through theme-paired `light-dark()` tokens (`--chart-series-blue`, `--chart-series-green`, `--chart-series-amber`, `--chart-series-cyan`, `--chart-series-slate` in `semantic.css`) so series maintain at least 3:1 contrast on both light `#fff` cards and dark `L=0.20` cards. Remaining literal hex slots in `chart-colors.ts` serve multi-series categorical palettes, while `THREAT_BAND_HEX` re-exports the shared classification palette. `severity-colors.ts` emits Tailwind classes; severity colours are consumed through the `--severity-*` CSS variables (no `-hex` companion is read). Runtime exports do not each have a CSS companion.
 
 ### Layer 3: Component Tokens (in `semantic.css`)
 
