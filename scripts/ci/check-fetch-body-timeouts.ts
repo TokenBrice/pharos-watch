@@ -33,6 +33,7 @@ const UNVALIDATED_JSON_CALLEE = /^fetchJson(?!WithSchema$)\w*$/;
 const JSON_EXECUTOR_VALUE_NAMES = new Set(["jsonRequestExecutor"]);
 const JSON_EXECUTOR_FACTORY_NAMES = new Set(["getChainObservationRequests", "createAdapterJsonRequestExecutor"]);
 const JSON_EXECUTOR_TYPE_NAMES = new Set(["JsonRequestExecutor"]);
+const JSON_EXECUTOR_WRAPPER_TYPES = new Set(["Readonly", "Required", "Partial", "NonNullable", "Pick", "Omit"]);
 const JSON_EXECUTOR_METHODS = new Set(["get", "post"]);
 const UNVALIDATED_JSON_PREFILTER = /fetchJson|JsonRequestExecutor|jsonRequestExecutor|getChainObservationRequests|createAdapterJsonRequestExecutor|\\u/i;
 
@@ -263,9 +264,27 @@ function typeReferencesNames(typeNode: ts.TypeNode | undefined, names: ReadonlyS
   if (ts.isTypeReferenceNode(typeNode)) {
     const rightName = ts.isIdentifier(typeNode.typeName) ? typeNode.typeName.text : typeNode.typeName.right.text;
     if (names.has(rightName)) return true;
-    return typeNode.typeArguments?.some((arg) => typeReferencesNames(arg, names)) ?? false;
+    if (JSON_EXECUTOR_WRAPPER_TYPES.has(rightName)) {
+      return typeReferencesNames(typeNode.typeArguments?.[0], names);
+    }
   }
   return false;
+}
+
+function propertyTypeInTypeNode(typeNode: ts.TypeNode | undefined, prop: string): ts.TypeNode | undefined {
+  if (!typeNode) return undefined;
+  if (ts.isParenthesizedTypeNode(typeNode) || ts.isOptionalTypeNode(typeNode)) {
+    return propertyTypeInTypeNode(typeNode.type, prop);
+  }
+  if (ts.isTypeLiteralNode(typeNode)) {
+    for (const member of typeNode.members) {
+      if (ts.isPropertySignature(member) && member.name) {
+        const name = ts.isIdentifier(member.name) || ts.isStringLiteral(member.name) ? member.name.text : null;
+        if (name === prop) return member.type;
+      }
+    }
+  }
+  return undefined;
 }
 
 function collectUnvalidatedJsonGenericSites(
@@ -356,33 +375,51 @@ function collectUnvalidatedJsonGenericSites(
   }
   collectImportsAndTypes(sourceFile);
 
+  function bindObjectPattern(
+    pattern: ts.ObjectBindingPattern,
+    fromExecutor: boolean,
+    containerType?: ts.TypeNode,
+  ): boolean {
+    let added = false;
+    for (const binding of pattern.elements) {
+      const prop = binding.propertyName
+        ? (ts.isIdentifier(binding.propertyName) || ts.isStringLiteral(binding.propertyName) ? binding.propertyName.text : null)
+        : (ts.isIdentifier(binding.name) ? binding.name.text : null);
+      if (!prop) continue;
+      const memberType = propertyTypeInTypeNode(containerType, prop);
+      if (ts.isIdentifier(binding.name)) {
+        if (UNVALIDATED_JSON_CALLEE.test(prop) && addSymbol(helperSymbols, binding.name)) added = true;
+        if ((JSON_EXECUTOR_VALUE_NAMES.has(prop) || typeReferencesNames(memberType, executorTypeNames))
+          && addSymbol(executorSymbols, binding.name)) added = true;
+        if (JSON_EXECUTOR_FACTORY_NAMES.has(prop) && addSymbol(executorFactorySymbols, binding.name)) added = true;
+        if (fromExecutor && JSON_EXECUTOR_METHODS.has(prop) && addSymbol(helperSymbols, binding.name)) added = true;
+      } else if (ts.isObjectBindingPattern(binding.name)) {
+        const nestedExecutor = JSON_EXECUTOR_VALUE_NAMES.has(prop) || typeReferencesNames(memberType, executorTypeNames);
+        if (bindObjectPattern(binding.name, nestedExecutor, memberType)) added = true;
+      }
+    }
+    return added;
+  }
+
   let changed = true;
   for (let pass = 0; pass < 4 && changed; pass++) {
     changed = false;
     const collectAliases = (node: ts.Node): void => {
-      if ((ts.isParameter(node) || ts.isVariableDeclaration(node))
-        && ts.isIdentifier(node.name) && typeReferencesNames(node.type, executorTypeNames)) {
-        if (addSymbol(executorSymbols, node.name)) changed = true;
-      }
-      if (ts.isVariableDeclaration(node) && node.initializer) {
-        if (ts.isIdentifier(node.name)) {
-          if (calleeLabel(node.initializer) && addSymbol(helperSymbols, node.name)) changed = true;
-          if (isExecutorFactoryExpr(node.initializer) && addSymbol(executorFactorySymbols, node.name)) changed = true;
-          if (isExecutorExpr(node.initializer) && addSymbol(executorSymbols, node.name)) changed = true;
+      if (ts.isParameter(node) || ts.isVariableDeclaration(node)) {
+        const typedAsExecutor = typeReferencesNames(node.type, executorTypeNames);
+        if (ts.isIdentifier(node.name) && typedAsExecutor) {
+          if (addSymbol(executorSymbols, node.name)) changed = true;
         } else if (ts.isObjectBindingPattern(node.name)) {
-          const fromExecutor = isExecutorExpr(node.initializer);
-          for (const binding of node.name.elements) {
-            if (!ts.isIdentifier(binding.name)) continue;
-            const prop = binding.propertyName
-              ? (ts.isIdentifier(binding.propertyName) || ts.isStringLiteral(binding.propertyName) ? binding.propertyName.text : null)
-              : binding.name.text;
-            if (!prop) continue;
-            if (UNVALIDATED_JSON_CALLEE.test(prop) && addSymbol(helperSymbols, binding.name)) changed = true;
-            if (JSON_EXECUTOR_VALUE_NAMES.has(prop) && addSymbol(executorSymbols, binding.name)) changed = true;
-            if (JSON_EXECUTOR_FACTORY_NAMES.has(prop) && addSymbol(executorFactorySymbols, binding.name)) changed = true;
-            if (fromExecutor && JSON_EXECUTOR_METHODS.has(prop) && addSymbol(helperSymbols, binding.name)) changed = true;
-          }
+          const initExecutor = ts.isVariableDeclaration(node) && node.initializer
+            ? isExecutorExpr(node.initializer)
+            : false;
+          if (bindObjectPattern(node.name, typedAsExecutor || initExecutor, node.type)) changed = true;
         }
+      }
+      if (ts.isVariableDeclaration(node) && node.initializer && ts.isIdentifier(node.name)) {
+        if (calleeLabel(node.initializer) && addSymbol(helperSymbols, node.name)) changed = true;
+        if (isExecutorFactoryExpr(node.initializer) && addSymbol(executorFactorySymbols, node.name)) changed = true;
+        if (isExecutorExpr(node.initializer) && addSymbol(executorSymbols, node.name)) changed = true;
       } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
         && ts.isIdentifier(node.left)) {
         if (calleeLabel(node.right) && addSymbol(helperSymbols, node.left)) changed = true;
