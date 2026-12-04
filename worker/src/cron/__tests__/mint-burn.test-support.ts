@@ -181,6 +181,7 @@ export function makeMintBurnDb(options: MintBurnDbOptions = {}): D1Database {
     { match: "pharos:mint-burn-writer-epoch:compact", rows: [] },
     { match: "pharos:mint-burn-writer-epoch:certify-hours", rows: [] },
     { match: "pharos:mint-burn-coverage-gaps", rows: [] },
+    { match: "pharos:mint-burn-decode-quarantine-receipts", rows: [] },
     {
       match: "price_cache",
       rows: options.priceRows ?? [

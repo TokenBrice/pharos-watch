@@ -108,6 +108,8 @@ export async function runMintBurnConfigPhase(input: {
   lastBlocksAfterRun: Map<string, number>;
   pendingCursorUpdates: Map<string, number>;
   pendingScanCoverage?: Map<string, MintBurnScanCoverage>;
+  /** Keys whose staged cursor advances past durable decode receipts without scan proof. */
+  pendingDecodeQuarantineAdvances?: Set<string>;
   maxScanRange: number;
   criticalConfigBudgetLimit: number;
   criticalBridgeConfigBudgetLimit?: number;
@@ -466,6 +468,12 @@ export async function runMintBurnConfigPhase(input: {
     if (result.newLastBlock != null && result.scanCoverage?.toBlock === result.newLastBlock) {
       input.pendingCursorUpdates.set(key, result.newLastBlock);
       input.pendingScanCoverage?.set(key, result.scanCoverage);
+    } else if (result.newLastBlock != null && summary.advanceReason === "decode-quarantine-advance"
+      && input.pendingDecodeQuarantineAdvances) {
+      // Cursor-only commit: the receipted range is never staged as scan proof.
+      input.pendingCursorUpdates.set(key, result.newLastBlock);
+      input.pendingScanCoverage?.delete(key);
+      input.pendingDecodeQuarantineAdvances.add(key);
     } else if (result.newLastBlock != null) {
       summary.advancedTo = null;
       summary.advanceReason = "scan-coverage-unproven";
@@ -499,6 +507,7 @@ export async function runMintBurnConfigPhase(input: {
 
     finalizeSummary(
       summary.advanceReason === "full-success-events" || summary.advanceReason === "full-success-empty"
+        || (summary.advanceReason === "decode-quarantine-advance" && summary.advancedTo != null)
         ? "satisfied"
         : "unsatisfied",
     );

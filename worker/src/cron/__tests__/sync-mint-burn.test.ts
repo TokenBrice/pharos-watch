@@ -356,7 +356,7 @@ describe("syncMintBurn", () => {
     expect(result.summary.advanceReason).not.toBe("full-success-empty");
   });
 
-  it("keeps an undecodable quarantined log unproved and retryable", async () => {
+  it.each(["receipt", "same-observation", "write-failure"])("advances past a durable decode receipt without scan proof (%s)", async (kind) => {
     const config = MINT_BURN_CONFIGS[0]!;
     const failedBlock = 21_910_000;
     const failedLog = makeMintLog({ blockNumber: failedBlock });
@@ -364,10 +364,19 @@ describe("syncMintBurn", () => {
     const db = makeDb({
       cacheRows: [{
         key: retryKey,
-        value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }),
+        // A retry inside the same scan observation is not new evidence.
+        value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry",
+          ...(kind === "same-observation" ? { observation: 1_718_650_752 } : {}) }),
         updated_at: 1_718_650_000,
       }],
-    });
+    }) as ReturnType<typeof makeDb> & { getHistory(): Array<{ sql: string; binds: unknown[] }> };
+    if (kind === "write-failure") {
+      const prepare = db.prepare.bind(db);
+      vi.spyOn(db, "prepare").mockImplementation((sql: string) => {
+        if (sql.includes("INSERT INTO cache")) throw new Error("D1 write failed");
+        return prepare(sql);
+      });
+    }
     vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(null);
     vi.mocked(fetchAlchemyLogs)
       .mockResolvedValueOnce(mintBurnScanResult(21_960_000, [failedLog]))
@@ -375,16 +384,47 @@ describe("syncMintBurn", () => {
 
     const result = await scanConfig({ db, config, fromBlock: failedBlock, scanTo: 21_960_000 });
 
-    expect(result.newLastBlock).toBeNull();
-    expect(result.summary.rowsDroppedDecode).toBe(1);
-    expect(result.summary.rowsQuarantinedDecode).toBe(1);
+    expect(result.scanCoverage).toBeUndefined();
     expect(result.rpcEvidenceIncomplete).toBe(false);
+    if (kind !== "receipt") {
+      // Fail closed: without a new durable receipt the log stays an unproved retry frontier.
+      expect(result.newLastBlock).toBeNull();
+      expect(result.summary.rowsQuarantinedDecode).toBe(0);
+      expect(result.summary.advanceReason).not.toBe("decode-quarantine-advance");
+      return;
+    }
+    expect(result.newLastBlock).toBe(21_960_000);
+    expect(result.summary).toMatchObject({ advancedTo: 21_960_000, advanceReason: "decode-quarantine-advance",
+      rowsDroppedDecode: 1, rowsQuarantinedDecode: 1 });
     expect(result.summary.decodeQuarantines).toEqual([expect.objectContaining({
-      blockNumber: failedBlock,
-      reason: "amount-decode-retry-exhausted",
-      attempts: 3,
+      blockNumber: failedBlock, reason: "amount-decode-retry-exhausted", attempts: 3,
+      disposition: "decode-retry-exhausted", blockTimestamp: 1_718_650_752,
     })]);
-    expect(result.summary.advanceReason).toBe("scan-coverage-unproven");
+    const write = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === retryKey);
+    expect(JSON.parse(write!.binds[1] as string)).toMatchObject({ attempts: 3, observation: 1_718_650_752, quarantined: true,
+      disposition: "decode-retry-exhausted", blockNumber: failedBlock, blockTimestamp: 1_718_650_752,
+      evidence: { transactionHash: failedLog.transactionHash, logIndex: failedLog.logIndex }, evidenceTruncated: false });
+  });
+
+  it("commits a receipted run cursor without scan proof and reports the advance", async () => {
+    const failedLog = makeMintLog({ blockNumber: 21_960_000 });
+    const retryKey = `mint-burn:decode-retry:${USDT_CONFIG_KEY}:${failedLog.blockNumber}:${failedLog.transactionHash}:${failedLog.logIndex}`;
+    const db = makeDb({ cacheRows: [{ key: retryKey, updated_at: 0,
+      value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry" }) }] }) as
+      ReturnType<typeof makeDb> & { getHistory(): Array<{ sql: string; binds: unknown[] }> };
+    vi.mocked(decodeUint256AtSlotOrNull).mockReturnValue(null);
+    vi.mocked(fetchAlchemyLogs).mockImplementation(async (_url, address, topics, from, to) =>
+      mintBurnScanResult(to, address.toLowerCase() === USDT_CONTRACT && topics.some((topic) => topic.index === 1)
+        && from <= 21_960_000 && to >= 21_960_000 ? [failedLog] : []));
+
+    const metadata = JSON.parse((await syncMintBurn(db, "alchemy-key")).metadata);
+
+    expect(metadata).toMatchObject({ decodeQuarantineAdvances: 1,
+      quality: { reasons: expect.arrayContaining(["mint-burn-decode-quarantine-advanced"]) } });
+    const usdtWrites = db.getHistory().filter((entry) => entry.binds[0] === USDT_CONFIG_KEY);
+    expect(usdtWrites.some((entry) => entry.sql.includes("INSERT INTO mint_burn_sync_state")
+      && entry.binds[1] === 22_000_000)).toBe(true);
+    expect(usdtWrites.some((entry) => entry.sql.includes("pharos:mint-burn-scan-coverage:merge"))).toBe(false);
   });
 
   it("holds the durable sync-state frontier through a config-phase rejection and advances it on the retry run", async () => {

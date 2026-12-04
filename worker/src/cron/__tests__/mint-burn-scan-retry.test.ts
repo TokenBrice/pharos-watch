@@ -78,7 +78,7 @@ describe("certified adaptive scan prefixes", () => {
     const result = await syncMintBurnConfigWithRetries({ ...input(), deadlineMs: Date.now() + 1000 });
     expect(result.summary.scanAttempts).toBe(1);
   });
-  it.each(["timestamp", "decode", "partial-topic", "quarantine"])("re-scans exactly before a known %s failure near the range start", async (failure) => {
+  it.each(["timestamp", "decode", "partial-topic", "quarantine", "receipt"])("re-scans exactly before a known %s failure near the range start", async (failure) => {
     const request = { ...input(), scanTo: 50_000, chainHead: 50_000 };
     vi.mocked(syncMintBurnConfig).mockImplementation(async (scan) => {
       const summary = createMintBurnConfigSummary(config, scan.key, scan.tier);
@@ -88,16 +88,27 @@ describe("certified adaptive scan prefixes", () => {
         if (failure === "timestamp") summary.earliestMissingTimestampBlock = 103;
         if (failure === "decode") summary.earliestDecodeFailureBlock = 103;
         if (failure === "partial-topic") summary.coverageFrontier = 102;
-        if (failure === "quarantine") summary.decodeQuarantines = [{
+        // Without its block hour the receipt is not durable and still pins the retry.
+        if (failure === "quarantine" || failure === "receipt") summary.decodeQuarantines = [{
           blockNumber: 103, transactionHash: "0xfailed", logIndex: "0x0", reason: "amount-decode-retry-exhausted", attempts: 3,
+          disposition: "decode-retry-exhausted", blockTimestamp: failure === "receipt" ? 1050 : null,
         }];
+        if (failure === "receipt") summary.advanceReason = "decode-quarantine-advance";
       }
       return { summary, apiErrors: 0, effectiveBurns: 0, bridgeBurns: 0, reviewBurns: 0, atomicRoundtripsDetected: 0,
-        newLastBlock: scan.scanTo > 102 ? null : scan.scanTo,
+        newLastBlock: scan.scanTo > 102 ? failure === "receipt" ? scan.scanTo : null : scan.scanTo,
         ...(scan.scanTo > 102 ? {} : { scanCoverage: { configKey: scan.key, configFingerprint: "test", chainId: "ethereum",
           fromBlock: scan.fromBlock, toBlock: scan.scanTo, fromTimestamp: 1000, toTimestamp: 1100, finalizedBlock: 50_000, acceptedAt: 1200 } }) };
     });
     const result = await syncMintBurnConfigWithRetries(request);
+    if (failure === "receipt") {
+      // A durable receipt no longer pins the frontier: one cursor-only advance, no proof.
+      expect(syncMintBurnConfig).toHaveBeenCalledTimes(1);
+      expect(result).toMatchObject({ newLastBlock: 50_000, rpcEvidenceIncomplete: false,
+        summary: { advanceReason: "decode-quarantine-advance", scanAttempts: 1 } });
+      expect(result.scanCoverage).toBeUndefined();
+      return;
+    }
     expect(vi.mocked(syncMintBurnConfig).mock.calls.map(([scan]) => [scan.fromBlock, scan.scanTo])).toEqual([[100, 50_000], [100, 102]]);
     expect(result.newLastBlock).toBe(102);
     expect(result.scanCoverage?.toBlock).toBe(102);

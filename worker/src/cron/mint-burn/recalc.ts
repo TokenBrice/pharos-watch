@@ -8,7 +8,8 @@ import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state
 import type { MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { mintBurnConfigKey as configKey } from "../../lib/mint-burn-contract-identity";
-import { isD1ResourceWindowError } from "../../lib/d1-overload-retry";
+import { isD1ResourceWindowError, runWithOverloadRetry } from "../../lib/d1-overload-retry";
+import { loadMintBurnDecodeQuarantineReceipts } from "../../lib/mint-burn-pipeline/scan-policy";
 import { idleMintBurnRepairD1 } from "./repair-coverage";
 import { commitMintBurnSupplyProofRepair } from "./repair-supply-proofs";
 import type { runMintBurnConfigPhase, MintBurnRunConfigPhaseResult } from "./run-configs";
@@ -83,11 +84,29 @@ export async function publishMintBurnScan(
     pendingHours.set(bucket, hours);
   }
   const revision = crypto.randomUUID();
+  // An hour holding a durably quarantined log is never certified, by this run or any later proof.
+  // An unreadable receipt set holds every commit (R2): rows stay durable and the next run replays.
+  const receiptHours = new Set<string>();
+  let receiptError: string | null = null;
+  if (input.pendingCursorUpdates.size > 0 || repairProofs.length > 0) {
+    const bucketByKey = new Map(input.configs.map((config) => [configKey(config), `${config.stablecoinId}:${config.chain.chainId}`]));
+    try {
+      const receipts = await runWithOverloadRetry(() =>
+        loadMintBurnDecodeQuarantineReceipts(db, new Set(bucketByKey.keys())), 3, input.signal);
+      for (const receipt of receipts) {
+        receiptHours.add(`${bucketByKey.get(receipt.configKey)}:${receipt.blockTimestamp - receipt.blockTimestamp % 3600}`);
+      }
+    } catch (error) {
+      rethrowIfAborted(error, input.signal);
+      receiptError = `decode-quarantine-receipts-unavailable: ${toErrorMessage(error)}`;
+    }
+  }
   const withMaterialization = (proof: MintBurnScanCoverage): MintBurnScanCoverage => ({
     ...proof,
     materialization: { revision, hours: [...input.affectedHours.values()]
       .filter((hour) => hour.stablecoinId === proof.materializedStablecoinId && hour.chainId === proof.chainId
-        && hour.hourTs <= proof.toTimestamp && hour.hourTs + 3600 > proof.fromTimestamp)
+        && hour.hourTs <= proof.toTimestamp && hour.hourTs + 3600 > proof.fromTimestamp
+        && !receiptHours.has(`${hour.stablecoinId}:${hour.chainId}:${hour.hourTs}`))
       .map((hour) => hour.hourTs) },
   });
   const commitProofs = async (includesKey: (key: string) => boolean) => {
@@ -95,8 +114,12 @@ export async function publishMintBurnScan(
       if (!includesKey(key)) continue;
       throwIfAborted(input.signal);
       const proof = input.pendingScanCoverage.get(key);
-      if (proof?.toBlock !== nextLastBlock) continue;
-      await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", withMaterialization(proof));
+      if (proof?.toBlock === nextLastBlock) {
+        await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", withMaterialization(proof));
+      } else if (input.pendingDecodeQuarantineAdvances?.has(key)) {
+        // Cursor only: no scan coverage and no writer-epoch hours for the receipted range.
+        await upsertMintBurnSyncState(db, key, nextLastBlock, "monotonic-max", undefined);
+      } else continue;
       input.lastBlocksAfterRun.set(key, nextLastBlock);
     }
     for (const proof of repairProofs) {
@@ -141,8 +164,8 @@ export async function publishMintBurnScan(
   const isolatedPendingKeys = new Set([...pendingBuckets.values()].flatMap((keys) => [...keys]));
   const isAdmitted = (key: string) => !isolatedPendingKeys.has(key);
   const recalcResult = await recalcMintBurnAffectedHours(db, admittedHours, revision, input.signal);
-  const recalcFailed = recalcResult.failed;
-  const recalcError = recalcResult.error;
+  const recalcFailed = recalcResult.failed || receiptError != null;
+  const recalcError = recalcResult.error ?? receiptError;
   if (recalcFailed) holdRepairProofs(isAdmitted);
   else await commitProofs(isAdmitted);
 
@@ -151,10 +174,10 @@ export async function publishMintBurnScan(
   for (const [bucket, keys] of pendingBuckets) {
     const includesKey = (key: string) => keys.has(key);
     const result = await recalcMintBurnAffectedHours(db, pendingHours.get(bucket) ?? new Map(), revision, input.signal);
-    if (result.failed) {
+    if (result.failed || receiptError != null) {
       holdRepairProofs(includesKey);
       for (const key of keys) pendingMaterializationFailures.push({
-        key, reason: "pending-hourly-recalc-failed", error: result.error?.slice(0, 200) ?? null,
+        key, reason: "pending-hourly-recalc-failed", error: (result.error ?? receiptError)?.slice(0, 200) ?? null,
       });
       continue;
     }

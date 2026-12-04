@@ -1,5 +1,5 @@
 import { readJsonResponse } from "../../../src/test-helpers/__shared/auth";
-import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi, beforeEach } from "vitest";
 import type { DatabaseSync } from "node:sqlite";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
@@ -345,12 +345,18 @@ describe("admin mint/burn safe retry frontiers", () => {
   it("refuses incomplete ranges even after decode quarantine", async () => {
     const { db, sqlite } = fixtures.open();
     visibleLogs = [log(100), log(101, true)];
+    // Each admin request is a distinct observation; retries within one second are deduplicated.
+    let clock = Date.now();
+    const now = vi.spyOn(Date, "now").mockImplementation(() => clock);
+    onTestFinished(() => now.mockRestore());
     const first = await backfill(db, { fromBlock: 100, toBlock: 102 });
     expect(first).toMatchObject({ rowsParsed: 1, rowsInserted: 0, rowsDropped: 1, rowsDroppedDecode: 1,
       rowsQuarantinedDecode: 0, earliestDecodeFailureBlock: 101, nextFromBlock: 100, done: false });
     expect(lastBlock(sqlite)).toBeUndefined();
+    clock += 1000;
     expect(await backfill(db, { fromBlock: 100, toBlock: 102 })).toMatchObject({ rowsDroppedDecode: 1, nextFromBlock: 100, done: false });
     expect(lastBlock(sqlite)).toBeUndefined();
+    clock += 1000;
     const third = await backfill(db, { fromBlock: 100, toBlock: 102 });
     expect(third).toMatchObject({ done: false, incompleteRange: true, rowsDropped: 1, rowsDroppedDecode: 1, rowsQuarantinedDecode: 1,
       decodeQuarantines: [{ blockNumber: 101, reason: "amount-decode-retry-exhausted", attempts: 3 }] });

@@ -305,7 +305,8 @@ export async function handleBackfillMintBurn({
           if (decodeUint256AtSlotOrNull(log.data, slot, config.decimals) == null) {
             collectAffectedHours([{ stablecoin_id: config.stablecoinId, chain_id: config.chain.chainId,
               timestamp: blockTimestamps.get(parseInt(log.blockNumber, 16))! }], affectedHours);
-            const retry = await shouldQuarantineDecodeFailure(db, mintBurnConfigKey(config), log, Math.floor(Date.now() / 1000));
+            const retry = await shouldQuarantineDecodeFailure(db, mintBurnConfigKey(config), log, Math.floor(Date.now() / 1000),
+              blockTimestamps.get(parseInt(log.blockNumber, 16)) ?? null);
             if (retry.quarantined) {
               chunkDecodeFailureBlock = Math.min(chunkDecodeFailureBlock ?? Infinity, parseInt(log.blockNumber, 16));
               earliestDecodeFailureBlock = Math.min(earliestDecodeFailureBlock ?? Infinity, chunkDecodeFailureBlock);

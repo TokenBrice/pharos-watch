@@ -272,6 +272,9 @@ export function MintBurnFlowMethodologySection() {
                   activity value is not proof of quiet. Quiet-zero days need affirmative scan coverage.
                   Earlier fingerprint evidence does not establish current long-window coverage, and sealed
                   historical bytes keep their original identity.
+                  A log whose amount stays undecodable across three separate scans is quarantined with a durable
+                  receipt. Ingestion moves past it, but that range gets no scan proof and the hour holding the log is
+                  never certified, so windows spanning it stay unavailable while repair proves the blocks around it.
                   Hourly totals and repair debt are read atomically; readers using scan proof include it in that
                   same batch. Dirty hours withhold exact affected windows until their materialization debt drains,
                   even when current-fingerprint scan proof was already issued.

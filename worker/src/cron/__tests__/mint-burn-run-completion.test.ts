@@ -443,6 +443,16 @@ describe("completeMintBurnRun", () => {
     }
   });
 
+  it("reports a receipted decode-quarantine advance as an ok quality finding, not unproven coverage", async () => {
+    const input = buildRunInput();
+    input.phase.configBreakdown = [{ ...createMintBurnConfigSummary(makeMintBurnConfig(), "live", "critical"),
+      attempted: true, scanFrom: 1, advancedTo: 2, advanceReason: "decode-quarantine-advance" }];
+    const { status, metadata } = await completeMintBurnRun(input);
+    expect(status).toBe("ok");
+    expect(metadata).toMatchObject({ quality: { reasons: ["mint-burn-decode-quarantine-advanced"] },
+      decodeQuarantineAdvances: 1, admittedScanCoverageUnproven: 0, degradedSignal: false });
+  });
+
   it("holds unknown backlog metadata without degrading completed maintenance", async () => {
     vi.useFakeTimers();
     vi.mocked(getNullPriceBacklog).mockRejectedValue(

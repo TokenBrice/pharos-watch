@@ -6,7 +6,8 @@ import { makeMintBurnConfig } from "../../test-helpers/__shared/mint-burn-config
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import { upsertMintBurnSyncState } from "../../lib/mint-burn-pipeline/sync-state";
 import { hasMintBurnScanCoverage, mintBurnScanFingerprint, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
-import { loadMintBurnCoverageGaps as loadGaps, repairMintBurnCoverage } from "../mint-burn/repair-coverage";
+import { isMintBurnCapacityOnlyRepairDebt, loadMintBurnCoverageGaps as loadGaps, repairMintBurnCoverage } from "../mint-burn/repair-coverage";
+import { publishMintBurnScan } from "../mint-burn/recalc";
 import { createMintBurnConfigSummary as configSummary, syncMintBurnConfig } from "../mint-burn/sync-config";
 import type { runMintBurnConfigPhase } from "../mint-burn/run-configs";
 import { MINT_BURN_CONFIGS } from "../../lib/mint-burn-contracts";
@@ -45,6 +46,10 @@ function proof(fromBlock: number, toBlock: number, overrides: Partial<MintBurnSc
   return { configKey: key, configFingerprint: mintBurnScanFingerprint(config), chainId: config.chain.chainId,
     fromBlock, toBlock, fromTimestamp: now - 3600, toTimestamp: now - 60, finalizedBlock: 100_000,
     acceptedAt: now, ...overrides };
+}
+function receipt(db: D1Database, block: number, blockTimestamp: number | null) {
+  return db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").bind(`mint-burn:decode-retry:${key}:0x${block.toString(16)}:0x1:0x0`,
+    JSON.stringify({ quarantined: true, disposition: "decode-retry-exhausted", blockNumber: block, blockTimestamp }), now).run();
 }
 async function commit(db: D1Database, p: MintBurnScanCoverage) {
   await upsertMintBurnSyncState(db, p.configKey, p.toBlock, "monotonic-max", p);
@@ -160,6 +165,37 @@ describe("bounded scanner coverage repair", () => {
     expect(await load()).toEqual([{ config, fromBlock: 111, toBlock: 120 }]);
     await commit(db, proof(111, 120));
     expect(await load()).toEqual([{ config, fromBlock: 201, toBlock: 300 }]);
+    // A durable decode receipt bounds the gap like coverage; one without its block hour does not.
+    await receipt(db, 201, now - 600);
+    await receipt(db, 250, null);
+    expect(await load()).toEqual([{ config, fromBlock: 202, toBlock: 300 }]);
+  });
+  it("advances receipted cursors and repairs around the hole without certifying its hour or adding repair debt", async () => {
+    const { db, sqlite } = fixtures.open();
+    const hour = Math.floor(now / 3600) * 3600 - 7200;
+    await receipt(db, 149, hour + 50);
+    sync.mockImplementationOnce(async (request) => ({ ...empty, newLastBlock: request.scanTo,
+      summary: { ...configSummary(request.config, request.key, request.tier), advanceReason: "decode-quarantine-advance",
+        rowsDroppedDecode: 1, rowsQuarantinedDecode: 1, decodeQuarantines: [{ blockNumber: 149, transactionHash: "0x1",
+          logIndex: "0x0", reason: "amount-decode-retry-exhausted", attempts: 3, disposition: "decode-retry-exhausted",
+          blockTimestamp: hour + 50 }] } }));
+    const pending: MintBurnScanCoverage[] = [];
+    const [repair] = await repairMintBurnCoverage(input(db), [{ config, fromBlock: 140, toBlock: 160 }], pending, new Map());
+    expect(pending).toEqual([]);
+    expect(repair).toMatchObject({ repairReason: "decode-quarantined", errors: 0 });
+    expect(isMintBurnCapacityOnlyRepairDebt({ ...repair!, repairReason: "scan-coverage-unproven" })).toBe(true);
+    expect(isMintBurnCapacityOnlyRepairDebt({ ...repair!, repairReason: "scan-coverage-unproven", rowsDroppedDecode: 2 })).toBe(false);
+    const request = { ...input(db), pendingScanCoverage: new Map(), pendingDecodeQuarantineAdvances: new Set([key]),
+      affectedHours: new Map([hour, hour + 3600].map((hourTs) =>
+        [String(hourTs), { stablecoinId: config.stablecoinId, chainId: config.chain.chainId, hourTs }])) };
+    request.pendingCursorUpdates.set(key, 400);
+    await publishMintBurnScan(db, request, { repairProofs: [proof(150, 160, { fromTimestamp: hour + 100,
+      toTimestamp: hour + 3700, materializedStablecoinId: config.stablecoinId })], supplyRepairRanges: new Map(),
+      coverageRepairs: [], deadlineMs: Date.now() + 60_000 });
+    expect(sqlite.prepare("SELECT last_block FROM mint_burn_sync_state WHERE config_key = ?").get(key)).toEqual({ last_block: 400 });
+    expect(sqlite.prepare("SELECT from_block, to_block FROM mint_burn_scan_coverage").all()).toEqual([{ from_block: 150, to_block: 160 }]);
+    expect(sqlite.prepare("SELECT hour_ts, writer_epoch FROM mint_burn_writer_epoch_hours ORDER BY hour_ts").all()).toEqual([
+      { hour_ts: hour, writer_epoch: null }, { hour_ts: hour + 3600, writer_epoch: "holder-accounting-v2" }]);
   });
   it("joins recent repairs through the real 24h reader", async () => {
     const { db, sqlite } = fixtures.open();

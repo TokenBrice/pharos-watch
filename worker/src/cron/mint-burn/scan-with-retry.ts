@@ -3,6 +3,7 @@ import { withRpcRequestScope } from "../../lib/rpc-request-observer";
 import { conservationOnlyEventDefsFor, fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
 import { syncMintBurnConfig, type SyncMintBurnConfigInput, type SyncMintBurnConfigResult } from "./sync-config";
 import { TRON_RPC_MAX_BLOCK_SPAN } from "@shared/lib/tron-jsonrpc";
+import { isDurableMintBurnDecodeReceipt } from "../../lib/mint-burn-pipeline/scan-policy";
 
 export const MINT_BURN_MAX_SCAN_ATTEMPTS = 4;
 // Header, pinned supply/state, then header recheck: three healthy batch requests.
@@ -73,11 +74,13 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
     if (result.summary.earliestDecodeFailureBlock != null) {
       earliestDecodeFailureBlock = Math.min(earliestDecodeFailureBlock ?? Infinity, result.summary.earliestDecodeFailureBlock);
     }
-    const accepted = result.newLastBlock != null && result.scanCoverage?.toBlock === result.newLastBlock;
-    if (accepted) {
+    const proven = result.newLastBlock != null && result.scanCoverage?.toBlock === result.newLastBlock;
+    // A durable decode receipt is a final disposition: carry its cursor-only advance unchanged.
+    const receiptAdvance = result.newLastBlock != null && result.summary.advanceReason === "decode-quarantine-advance";
+    if (proven || receiptAdvance) {
       result.rpcEvidenceIncomplete = false;
       // A smaller certified range is real progress, not full catch-up health.
-      if (attempt > 0) result.summary.advanceReason = "partial-frontier";
+      if (attempt > 0 && proven) result.summary.advanceReason = "partial-frontier";
       result.summary.coverageFrontier = result.newLastBlock;
       break;
     }
@@ -89,8 +92,9 @@ export async function syncMintBurnConfigWithRetries(input: SyncMintBurnConfigInp
     for (const block of [result.summary.earliestMissingTimestampBlock, result.summary.earliestDecodeFailureBlock]) {
       if (block != null) knownFrontier = Math.min(knownFrontier, block - 1);
     }
+    // Only a quarantine without a durable receipt (no block hour yet) still pins the retry below it.
     for (const quarantine of result.summary.decodeQuarantines ?? []) {
-      knownFrontier = Math.min(knownFrontier, quarantine.blockNumber - 1);
+      if (!isDurableMintBurnDecodeReceipt(quarantine)) knownFrontier = Math.min(knownFrontier, quarantine.blockNumber - 1);
     }
     const nextScanTo = knownFrontier < scanTo ? knownFrontier : halfTo;
     if (result.summary.conservationFailure || result.summary.headFailureReason || scanTo <= input.fromBlock || nextScanTo < input.fromBlock
