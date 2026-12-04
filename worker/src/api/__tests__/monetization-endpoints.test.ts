@@ -30,6 +30,8 @@ import { handleSafetyBadge } from "../badge";
 import { handleMcp } from "../mcp";
 import { handleResolve, resolveContractDeployment } from "../resolve";
 import { handleRiskCheck } from "../risk-check";
+import { buildDdrBlock, buildLiquidityBlock } from "../risk-check-assembly";
+import { summarizeRiskCheckFreshness } from "../risk-check-dependencies";
 import { resolveRoute } from "../../router";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { makeClockedCurveNavPayload } from "./p4-route-response.test-support";
@@ -646,6 +648,15 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(body.assets["usdt-tether"].liquidity)
       .toMatchObject({ totalTvlUsd: 5_200_000_000, volume24hUsd: null, dexPriceUsd: null, unavailableReason: "volume-24h-availability-record-unreadable" });
     expect(body.assets["usdc-circle"].liquidity.dexPriceUsd).toBe(0.9999);
+  });
+
+  it("unit-tests risk-check runway binding and block assembly", () => {
+    const dep = (updatedAt: number) =>
+      ({ meta: { updatedAt, ageSeconds: 0, freshBudgetSec: 600, generationId: null, status: "fresh" as const, reason: null }, degradedBudgetSec: null });
+    expect(summarizeRiskCheckFreshness({ a: dep(500), b: dep(100), compliance: dep(0) }, "held"))
+      .toMatchObject({ binding: { validUntilSec: 700 }, allD1Fresh: false, overallStatus: "degraded" });
+    expect(buildDdrBlock(undefined, null, new Set()).unavailableReason).toBe("no-ddr-row");
+    expect(buildLiquidityBlock("x", false, undefined, 0).validUntilSec).toBe(Infinity);
   });
 
   it("canonicalizes sorted comma-separated cache keys for /api/risk-check and /api/resolve", () => {
