@@ -8,7 +8,6 @@ import {
 } from "@shared/lib/stablecoins/registry";
 import {
   buildInClause,
-  D1_MAX_BOUND_PARAMETERS,
 } from "../../lib/db";
 import {
   chunkArray,
@@ -34,32 +33,20 @@ import {
   cleanupFalseLinkedVariantSourceSwitches,
 } from "./history-repair";
 
-const STALE_YIELD_DELETE_FIXED_BIND_COUNT = 1;
-
-function getStaleYieldDeleteChunkSize(frozenIdCount: number): number {
-  return Math.max(
-    1,
-    Math.min(
-      D1_SAFE_SQL_IN_CHUNK_SIZE,
-      D1_MAX_BOUND_PARAMETERS - STALE_YIELD_DELETE_FIXED_BIND_COUNT - frozenIdCount,
-    ),
-  );
-}
+/** One JSON bind, so a growing frozen roster can never reach D1's 100-bind ceiling. */
+const FROZEN_ID_EXCLUSION_SQL = "AND stablecoin_id NOT IN (SELECT value FROM json_each(?))";
 
 async function deleteStaleYieldRows(db: D1Database, managedYieldIds: string[], startSec: number): Promise<void> {
-  const frozenIdsList = [...FROZEN_IDS];
-  const frozenClause =
-    frozenIdsList.length > 0 ? `AND stablecoin_id NOT IN (${frozenIdsList.map(() => "?").join(",")})` : "";
-  const chunkSize = getStaleYieldDeleteChunkSize(frozenIdsList.length);
-  for (const idChunk of chunkArray(managedYieldIds, chunkSize)) {
+  const frozenIdsJson = JSON.stringify([...FROZEN_IDS]);
+  for (const idChunk of chunkArray(managedYieldIds, D1_SAFE_SQL_IN_CHUNK_SIZE)) {
     const staleRowInClause = buildInClause(idChunk);
     await db
       .prepare(
         `/* pharos:yield-sync:stale-yield-data-delete */
          DELETE FROM yield_data
-         WHERE stablecoin_id IN (${staleRowInClause.sql}) AND updated_at < ? ${frozenClause}`,
+         WHERE stablecoin_id IN (${staleRowInClause.sql}) AND updated_at < ? ${FROZEN_ID_EXCLUSION_SQL}`,
       )
-      .bind(...staleRowInClause.binds, startSec, ...frozenIdsList)
+      .bind(...staleRowInClause.binds, startSec, frozenIdsJson)
       .run();
   }
 }
@@ -229,8 +216,7 @@ export async function drainRowsBeforeCutoff(params: {
   statementTag: string;
   timeColumn: "recorded_at" | "snapshot_date";
   cutoffSec: number;
-  frozenIdsList: number[] | string[];
-  frozenClause: string;
+  excludeFrozenIds: boolean;
   eligibilityClause?: string;
   maxRows?: number;
 }): Promise<{ deleted: number; budgetExhausted: boolean }> {
@@ -240,10 +226,11 @@ export async function drainRowsBeforeCutoff(params: {
     statementTag,
     timeColumn,
     cutoffSec,
-    frozenIdsList,
-    frozenClause,
+    excludeFrozenIds,
     eligibilityClause = "",
   } = params;
+  const frozenClause = excludeFrozenIds ? FROZEN_ID_EXCLUSION_SQL : "";
+  const frozenBinds = excludeFrozenIds ? [JSON.stringify([...FROZEN_IDS])] : [];
   const perRunBudget = Math.max(
     RETENTION_DELETE_CHUNK_ROWS,
     params.maxRows ?? RETENTION_DELETE_MAX_ROWS_PER_RUN,
@@ -264,7 +251,7 @@ export async function drainRowsBeforeCutoff(params: {
              LIMIT ?
           )`,
       )
-      .bind(cutoffSec, ...frozenIdsList, chunkRows)
+      .bind(cutoffSec, ...frozenBinds, chunkRows)
       .run();
     const changed = Number(result.meta?.changes ?? 0);
     if (!Number.isFinite(changed) || changed <= 0) break;
@@ -420,19 +407,13 @@ async function pruneYieldTablesOnce(
   );
   const rawPruneCutoff = desiredRawPruneCutoff;
   const pruneCutoff = startSec - YIELD_HISTORY_MAX_DAYS * DAY_SECONDS;
-  const frozenIdsList = [...FROZEN_IDS];
-  const frozenClause =
-    frozenIdsList.length > 0
-      ? `AND stablecoin_id NOT IN (${frozenIdsList.map(() => "?").join(",")})`
-      : "";
   await drainRowsBeforeCutoff({
     db,
     table: "yield_history",
     statementTag: "history-retention-delete",
     timeColumn: "recorded_at",
     cutoffSec: rawPruneCutoff,
-    frozenIdsList,
-    frozenClause,
+    excludeFrozenIds: true,
     eligibilityClause: `AND EXISTS (
       SELECT 1 FROM yield_history_daily d
        WHERE d.stablecoin_id = yield_history.stablecoin_id
@@ -447,8 +428,7 @@ async function pruneYieldTablesOnce(
     statementTag: "daily-history-retention-delete",
     timeColumn: "snapshot_date",
     cutoffSec: pruneCutoff,
-    frozenIdsList,
-    frozenClause,
+    excludeFrozenIds: true,
   });
 
   if (allowDestructiveCleanup) {
@@ -461,8 +441,7 @@ async function pruneYieldTablesOnce(
       statementTag: "decision-alternatives-retention-delete",
       timeColumn: "recorded_at",
       cutoffSec: auditCutoffSec,
-      frozenIdsList: [],
-      frozenClause: "",
+      excludeFrozenIds: false,
       eligibilityClause: `
         AND NOT EXISTS (
           SELECT 1 FROM yield_source_decisions d

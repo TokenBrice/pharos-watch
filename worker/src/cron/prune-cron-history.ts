@@ -1,5 +1,6 @@
 import { cronHistoryRetentionPolicies } from "@shared/lib/retention-policy";
 import { SAFETY_SCORE_CAPTURE_ARCHIVE_RETENTION_SEC } from "@shared/lib/safety-score-capture-archive";
+import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { CronResult } from "../lib/cron-logger";
 import { throwIfAborted } from "../lib/abort";
 import { createCronResult } from "../lib/cron-result";
@@ -32,6 +33,8 @@ export async function runPruneCronHistory(db: D1Database, signal?: AbortSignal):
   try {
     results = await runRetentionPolicies(db, policies, now, signal, {
       deadlineMs: Date.now() + PRUNE_CRON_HISTORY_SOFT_DEADLINE_MS,
+      // Rotate daily so a deadline-deferred tail is first in line on a later day.
+      rotation: Math.floor(now / DAY_SECONDS),
     });
   } catch (error) {
     // Aborts and unattributed failures propagate verbatim, as before the group envelope.

@@ -6,6 +6,8 @@ import { fetchTextWithRetry } from "../fetch-retry";
 import { isRecord } from "@shared/lib/type-guards";
 import { logWorkerEvent } from "../structured-log";
 import { getCache, setCacheIfNewer } from "../db-cache";
+import { rethrowIfAborted, sleepWithSignal, throwIfAborted } from "../abort";
+import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindowError } from "../d1-overload-retry";
 import { parseJsonObjectWithSchema } from "../json-parse";
 import { z } from "zod";
 import {
@@ -46,7 +48,6 @@ const D1_TABLE_GROWTH_RULES: D1TableGrowthRule[] = [
   // Yield and DEX history/staging include the main market-data append paths.
   { prefix: "yield_" },
   { prefix: "dex_" },
-  { prefix: "measured_execution_" },
   // Telegram activity and the remaining append-only analytical histories.
   { prefix: "telegram_" },
   { name: "mint_burn_events" },
@@ -89,7 +90,6 @@ const D1_TABLE_GROWTH_TIMESTAMP_COLUMNS: Record<string, string> = {
   reserve_composition_history: "fetched_at",
   reserve_sync_attempt_history: "attempted_at",
   stability_index_samples: "stored_at",
-  stability_index: "computed_at",
   stress_signal_history: "snapshot_date",
   stress_signals: "computed_at",
   supply_history: "snapshot_date",
@@ -377,7 +377,9 @@ async function loadCachedD1TableGrowthSnapshot(
 export async function refreshD1TableGrowthSnapshot(
   db: D1Database,
   observedAt: number,
+  options: { signal?: AbortSignal } = {},
 ): Promise<D1TableGrowthSnapshot | null> {
+  const { signal } = options;
   const utcDay = Math.floor(observedAt / D1_TABLE_GROWTH_SNAPSHOT_INTERVAL_SEC)
     * D1_TABLE_GROWTH_SNAPSHOT_INTERVAL_SEC;
   const previous = await loadCachedD1TableGrowthSnapshot(db);
@@ -395,9 +397,13 @@ export async function refreshD1TableGrowthSnapshot(
   const failedTables: string[] = [];
 
   // Keep these reads serial: the Worker cron lanes share a small D1 connection pool.
+  // Full-table COUNT(*) reads are heavy, so idle in proportion to each one (the
+  // shared D1 convention) and stop between tables once the run is cancelled.
   for (const discoveredRow of discovered.results ?? []) {
     const tableName = discoveredRow.name;
     if (typeof tableName !== "string") continue;
+    throwIfAborted(signal);
+    const startedAtMs = Date.now();
     try {
       const measurement = await readD1TableGrowthMeasurement(db, tableName);
       const rowCount = measurement?.row_count;
@@ -414,9 +420,15 @@ export async function refreshD1TableGrowthSnapshot(
         oldestTimestamp: toNumber(measurement?.oldest_timestamp),
         newestTimestamp: toNumber(measurement?.newest_timestamp),
       });
-    } catch {
+    } catch (error) {
+      rethrowIfAborted(error, signal);
       failedTables.push(tableName);
+      if (isD1ResourceWindowError(error)) {
+        await sleepWithSignal(D1_RESOURCE_WINDOW_MS, signal);
+        continue;
+      }
     }
+    await sleepWithSignal((Date.now() - startedAtMs) * D1_HEAVY_STATEMENT_IDLE_RATIO, signal);
   }
 
   const topGrowers = tables

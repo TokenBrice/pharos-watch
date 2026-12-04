@@ -304,6 +304,24 @@ describe("mint/burn retention", () => {
     expect(sqlite.prepare("SELECT COUNT(*) AS n FROM mint_burn_supply_proofs").get()).toEqual({ n: 0 });
   });
 
+  it("prunes writer epoch receipts past the hourly horizon only once no sibling remains", async () => {
+    const old = hourFor(NOW_SEC - MINT_BURN_HOURLY_RETENTION_SEC) - HOUR_SEC;
+    const at = (coin: string, hour: number, table = "mint_burn_writer_epoch_hours") => sqlite
+      .prepare(`INSERT INTO ${table} (stablecoin_id, chain_id, hour_ts) VALUES (?, 'ethereum', ?)`).run(coin, hour);
+    at("orphan", old);
+    at("fresh", old + 2 * HOUR_SEC);
+    at("drained-hourly", old, "mint_burn_hourly");
+    at("dirty", old, "mint_burn_dirty_hours");
+    insertEvent("unpriced", old + 1, { amountUsd: null, withHourly: false });
+    at("usdc-circle", old);
+    const result = await pruneMintBurnRetention(db, NOW_SEC, undefined, { repairRunLimit: 0 });
+    expect(result.error).toBeNull();
+    // The hourly drain re-inserts its receipt by trigger; the same pass clears it.
+    expect(result.epochHourRows).toMatchObject({ deletedRows: 2, oldestEligibleAt: null, cappedAtLimit: false });
+    expect(sqlite.prepare("SELECT stablecoin_id FROM mint_burn_writer_epoch_hours ORDER BY 1").all().map((row) => row.stablecoin_id))
+      .toEqual(["dirty", "fresh", "usdc-circle"]);
+  });
+
   it.each([
     ["drain", 1], ["drain", 2], ["historical", 1], ["historical", 2],
   ] as const)("preserves settled history when stale %s resumes after retention deletes %i siblings", async (caller, deleted) => {

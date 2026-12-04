@@ -8,6 +8,7 @@ import {
   runCappedPruneFamily,
 } from "../../shared/capped-delete";
 import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "../../../lib/bounded-prune";
+import { keyPrefixRange } from "../../../lib/db";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { TELEGRAM_RETENTION_WINDOWS } from "@shared/lib/retention-policy";
 import {
@@ -110,12 +111,12 @@ function deleteCachePrefixOlderThanCapped(
             WHERE key IN (
               SELECT key
                 FROM cache
-               WHERE key LIKE ?
+               WHERE key >= ? AND key < ?
                  AND updated_at < ?
                ORDER BY updated_at ASC, key ASC
                LIMIT ?
             )`,
-    (limit) => [`${prefix}%`, cutoff, limit],
+    (limit) => [...keyPrefixRange(prefix), cutoff, limit],
     RETENTION_DELETE_BATCH_LIMIT,
     RETENTION_DELETE_BATCH_LIMIT,
     signal,
@@ -186,10 +187,10 @@ function telegramRetentionStatement(step: TelegramRetentionDeleteStep): CappedPr
   if ("cachePrefix" in step) {
     return {
       sql: `DELETE FROM cache WHERE key IN (
-        SELECT key FROM cache WHERE key LIKE ? AND updated_at < ?
+        SELECT key FROM cache WHERE key >= ? AND key < ? AND updated_at < ?
         ORDER BY updated_at ASC, key ASC LIMIT ?
       )`,
-      bindsForLimit: (limit) => [`${step.cachePrefix}%`, step.cutoff, limit],
+      bindsForLimit: (limit) => [...keyPrefixRange(step.cachePrefix), step.cutoff, limit],
       batchLimit: RETENTION_DELETE_BATCH_LIMIT,
       runLimit: RETENTION_DELETE_BATCH_LIMIT,
     };

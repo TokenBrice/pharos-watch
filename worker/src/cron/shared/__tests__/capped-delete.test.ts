@@ -158,6 +158,15 @@ describe("batched registry retention", () => {
     expect(batch).not.toHaveBeenCalled();
   });
 
+  it.each([
+    [undefined, ["a", "g1", "b", "g2"]], [1, ["g1", "g2", "b", "a"]], [-1, ["b", "a", "g1", "g2"]],
+  ])("opts into rotating whole budget groups by %s", async (rotation, order) => {
+    const { db } = fixture();
+    const grouped = (table: string) => ({ ...policy(table), budgetGroup: "g" });
+    await expect(runRetentionPolicies(db, { a: policy("alpha"), g1: grouped("alpha"), b: policy("beta"), g2: grouped("beta") },
+      100, undefined, { deadlineMs: 0, rotation })).rejects.toMatchObject({ deferredKeys: order });
+  });
+
   it.each([false, true, "windows"])("reports retention and bounded costs (%s)", async (mode) => {
     const costs = mode === true, windowed = mode === "windows";
     const { sqlite, db, batch, execute } = fixture();

@@ -614,7 +614,7 @@ describe("cleanupStaleLiveReserveArtifacts", () => {
         rows: staleIds.map((stablecoin_id) => ({ stablecoin_id })),
       },
       {
-        match: "SELECT key FROM cache WHERE key LIKE 'circuit:live-reserves:%'",
+        match: "SELECT key FROM cache WHERE key >= 'circuit:live-reserves:'",
         rows: staleBreakerKeys.map((key) => ({ key })),
       },
       ...deletes,
@@ -639,7 +639,7 @@ describe("cleanupStaleLiveReserveArtifacts", () => {
     const db = mockSharedD1([
       { match: "SELECT stablecoin_id FROM reserve_sync_state", rows: [{ stablecoin_id: "active" }, { stablecoin_id: "stale" }] },
       { match: "SELECT stablecoin_id FROM reserve_composition", rows: [{ stablecoin_id: "active" }, { stablecoin_id: "stale" }] },
-      { match: "SELECT key FROM cache WHERE key LIKE", rows: [
+      { match: "SELECT key FROM cache WHERE key >=", rows: [
         { key: "circuit:live-reserves:active" }, { key: "circuit:live-reserves:stale" },
       ] },
       ...deletes,

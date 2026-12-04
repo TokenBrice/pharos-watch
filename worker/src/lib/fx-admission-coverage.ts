@@ -9,7 +9,7 @@ import { getCache } from "./db-cache";
 import { parseJson } from "./json-parse";
 import { getFxReferenceTypeFromState, type FxRateState } from "./fx-rate-state";
 import { REALTIME_FX_CURRENCY_TO_PEG } from "./fx-config";
-import { prepareStablecoinsGenerationCompanion } from "./stablecoins-cache";
+import { prepareStablecoinsGenerationCompanion, stablecoinsGenerationMatchesSql } from "./stablecoins-cache";
 
 const CACHE_KEY = "fx-reference-admission-coverage:v1";
 const second = z.number().int().positive();
@@ -90,10 +90,11 @@ export async function recordFxAdmissionCoverage(
 }
 
 export async function loadFxAdmissionCoverage(db: D1Database, now: number) {
+  // SAFETY: the interpolated predicate is static SQL from stablecoins-cache; every value is bound.
   const row = await db.prepare(`
     SELECT coverage.value FROM cache AS coverage JOIN cache AS assets
       ON assets.key = 'stablecoins' AND assets.updated_at = coverage.updated_at
-      AND json_extract(assets.value, '$.fxAdmissionCoverageGeneration') = json_extract(coverage.value, '$.generation')
+      AND ${stablecoinsGenerationMatchesSql("assets", "json_extract(coverage.value, '$.generation')")}
     WHERE coverage.key = ? AND coverage.updated_at BETWEEN ? AND ?
   `).bind(CACHE_KEY, now - STABLECOINS_GENERATION_CONSUMER_MAX_AGE_SEC, now).first<{ value: string }>();
   return parseCoverage(row?.value);

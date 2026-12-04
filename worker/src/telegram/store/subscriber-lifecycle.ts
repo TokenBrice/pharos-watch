@@ -1,4 +1,4 @@
-import { executeAtomicBatch } from "../../lib/db";
+import { executeAtomicBatch, keyPrefixRange } from "../../lib/db";
 import { unixNowSec as unixNow } from "@shared/lib/time-constants";
 import {
   TELEGRAM_CHAT_BACKOFF_CACHE_PREFIX,
@@ -188,8 +188,8 @@ export function prepareDeleteTelegramChatCacheStatements(
         .bind(buildKey(chatId), ...(guard?.binds ?? [])),
     ),
     ...CHAT_CACHE_PREFIX_BUILDERS.map((buildPrefix) =>
-      db.prepare(`DELETE FROM cache WHERE key LIKE ?${guard ? ` AND ${guard.sql}` : ""}`)
-        .bind(`${buildPrefix(chatId)}%`, ...(guard?.binds ?? [])),
+      db.prepare(`DELETE FROM cache WHERE key >= ? AND key < ?${guard ? ` AND ${guard.sql}` : ""}`)
+        .bind(...keyPrefixRange(buildPrefix(chatId)), ...(guard?.binds ?? [])),
     ),
   ];
 }

@@ -40,3 +40,15 @@ export function buildInClause(values: readonly unknown[]): { sql: string; binds:
   }
   return { sql: new Array(values.length).fill("?").join(","), binds: [...values] };
 }
+
+/**
+ * Half-open `[low, high)` bounds of every key starting with `prefix`, for a
+ * `key >= ? AND key < ?` primary-key range seek; a bound LIKE/GLOB pattern scans
+ * the whole table instead. Bumping the last code unit preserves SQLite BINARY
+ * (UTF-8 byte) order for any prefix ending below the surrogate range.
+ */
+export function keyPrefixRange(prefix: string): [low: string, high: string] {
+  const last = prefix.charCodeAt(prefix.length - 1);
+  if (!(last < 0xd7ff)) throw new RangeError(`keyPrefixRange: unsupported prefix ${JSON.stringify(prefix)}`);
+  return [prefix, `${prefix.slice(0, -1)}${String.fromCharCode(last + 1)}`];
+}

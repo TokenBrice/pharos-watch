@@ -110,6 +110,7 @@ export async function setCacheIfAbsent(
   signal?: AbortSignal,
 ): Promise<boolean> {
   throwIfAborted(signal);
+  reportCacheRowSize(key, value);
   const result = await runWithOverloadRetry(
     () =>
       db
@@ -131,11 +132,31 @@ export interface CacheEntryWrite {
   value: string;
 }
 
+/** D1's documented ceiling for one string or row; a larger cache value fails its write. */
+const D1_MAX_ROW_BYTES = 2_000_000;
+const CACHE_ROW_WARN_BYTES = Math.floor(D1_MAX_ROW_BYTES * 0.9);
+const utf8 = new TextEncoder();
+
+/** Warn before a growing cache value reaches the D1 row ceiling; only near-limit values are measured. */
+export function reportCacheRowSize(key: string, value: string): void {
+  // UTF-8 needs at most 3 bytes per UTF-16 code unit, so shorter values cannot reach the threshold.
+  if (value.length * 3 < CACHE_ROW_WARN_BYTES) return;
+  const bytes = utf8.encode(value).byteLength;
+  if (bytes < CACHE_ROW_WARN_BYTES) return;
+  const exceeded = bytes + utf8.encode(key).byteLength >= D1_MAX_ROW_BYTES;
+  logWorkerEvent({
+    scope: "lib", level: exceeded ? "error" : "warn", event: "cache_row_size_near_limit",
+    message: `Cache value ${exceeded ? "exceeds" : "approaches"} the D1 row size ceiling`,
+    metadata: { key, bytes, limitBytes: D1_MAX_ROW_BYTES },
+  });
+}
+
 type CacheUpsertMode = "replace" | "if-newer";
 export function prepareCacheUpsert(
   db: D1Database,
   entry: CacheEntryWrite & { updatedAt: number }, mode: CacheUpsertMode = "replace",
 ): D1PreparedStatement {
+  reportCacheRowSize(entry.key, entry.value);
   return db.prepare(`INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
          ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
          ${mode === "if-newer" ? "WHERE cache.updated_at <= excluded.updated_at" : ""}`

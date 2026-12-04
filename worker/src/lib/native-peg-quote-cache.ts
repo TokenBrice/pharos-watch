@@ -4,7 +4,7 @@ import { normalizePegType } from "@shared/lib/peg-rates";
 import { PersistedNativePegQuoteSchema, type PersistedNativePegQuote } from "@shared/types/native-peg-quote";
 import { throwIfAborted } from "./abort";
 import { prepareCacheUpsert } from "./db-cache";
-import { batchExecute } from "./d1-primitives";
+import { batchExecute, keyPrefixRange } from "./d1-primitives";
 import type { NativePegQuote } from "./native-peg-quotes";
 
 export const NATIVE_EVENT_QUOTE_CACHE_PREFIX = "depeg-native-quote:";
@@ -59,9 +59,9 @@ export async function persistActiveNativeEventQuotes(
   // Event-specific quotes are live inputs, not a historical archive.
   for (const prefix of [NATIVE_EVENT_QUOTE_CACHE_PREFIX, INDICATIVE_NATIVE_QUOTE_PREFIX]) {
     statements.push(db.prepare(
-      `DELETE FROM cache WHERE key GLOB ?
+      `DELETE FROM cache WHERE key >= ? AND key < ?
        AND key NOT IN (SELECT ? || id FROM depeg_events WHERE ended_at IS NULL)`,
-    ).bind(`${prefix}*`, prefix));
+    ).bind(...keyPrefixRange(prefix), prefix));
   }
   await batchExecute(db, statements, { signal });
 }

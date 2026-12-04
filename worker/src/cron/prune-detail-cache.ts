@@ -5,7 +5,7 @@ import { throwIfAborted } from "../lib/abort";
 import { WEEK_SECONDS } from "@shared/lib/time-constants";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { createCronResult } from "../lib/cron-result";
-import { batchExecute } from "../lib/db";
+import { batchExecute, keyPrefixRange } from "../lib/db";
 import { RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT } from "../lib/bounded-prune";
 import { deleteCappedGroup } from "./shared/capped-delete";
 
@@ -38,8 +38,8 @@ export async function runPruneDetailCache(db: D1Database, signal?: AbortSignal):
     throwIfAborted(signal);
     const rows = await runWithOverloadRetry(() =>
       db
-        .prepare("SELECT key, updated_at FROM cache WHERE key LIKE ? AND key > ? ORDER BY key LIMIT ?")
-        .bind(`${DETAIL_KEY_PREFIX}%`, lastKey, DETAIL_CACHE_PAGE_SIZE)
+        .prepare("SELECT key, updated_at FROM cache WHERE key >= ? AND key < ? AND key > ? ORDER BY key LIMIT ?")
+        .bind(...keyPrefixRange(DETAIL_KEY_PREFIX), lastKey, DETAIL_CACHE_PAGE_SIZE)
         .all<{ key: string; updated_at: number }>(),
       3,
       signal,
@@ -91,12 +91,12 @@ export async function runPruneDetailCache(db: D1Database, signal?: AbortSignal):
   const hygiene = await deleteCappedGroup(db, CACHE_RETENTION_POLICIES.map((policy) => ({
     key: policy.name,
     sql: `DELETE FROM cache WHERE rowid IN (
-      SELECT rowid FROM cache WHERE key ${policy.match === "prefix" ? "GLOB" : "="} ?
+      SELECT rowid FROM cache WHERE ${policy.match === "prefix" ? "key >= ? AND key < ?" : "key = ?"}
       ${policy.windowSec == null ? "" : "AND updated_at < ?"}
       ORDER BY updated_at ASC, key ASC LIMIT ?
     )`,
     bindsForLimit: (limit: number) => [
-      policy.match === "prefix" ? `${policy.key}*` : policy.key,
+      ...(policy.match === "prefix" ? keyPrefixRange(policy.key) : [policy.key]),
       ...(policy.windowSec == null ? [] : [now - policy.windowSec]),
       limit,
     ],

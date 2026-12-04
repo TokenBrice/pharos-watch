@@ -740,7 +740,7 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
   let d1TableGrowthMonitoring: Record<string, unknown> | null = null;
   await options.reportProgress?.({ stage: "d1-table-growth" });
   try {
-    const snapshot = await refreshD1TableGrowthSnapshot(db, now);
+    const snapshot = await refreshD1TableGrowthSnapshot(db, now, { signal: options.signal });
     d1TableGrowthMonitoring = snapshot
       ? {
           checkedAt: snapshot.checkedAt,
@@ -752,6 +752,7 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
         }
       : null;
   } catch (error) {
+    // A cancelled census publishes as an error here; the probe phase owns abort handling.
     d1TableGrowthMonitoring = {
       checkedAt: null,
       error: toErrorMessage(error),

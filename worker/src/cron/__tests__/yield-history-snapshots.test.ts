@@ -559,8 +559,7 @@ describe("pruneYieldTables retention", () => {
         statementTag: "history-retention-delete",
         timeColumn: "recorded_at",
         cutoffSec,
-        frozenIdsList: [],
-        frozenClause: "",
+        excludeFrozenIds: false,
         maxRows: 5_000,
       });
 

@@ -18,7 +18,7 @@ import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-sche
 import { getCache } from "../../../lib/db-cache";
 import { isValidFxRate } from "../../../lib/fx-config";
 import { loadFxRateState, persistFxRateState } from "../../../lib/fx-rate-state";
-import { loadStablecoinsCache, prepareStablecoinsGenerationCompanion } from "../../../lib/stablecoins-cache";
+import { loadStablecoinsCache, prepareStablecoinsGenerationCompanion, STABLECOINS_GENERATION_CACHE_KEY } from "../../../lib/stablecoins-cache";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
@@ -215,10 +215,18 @@ describe("validateAndWriteStablecoinsCache", () => {
       BEGIN SELECT RAISE(FAIL, 'companion failed'); END`);
     expect(await publish({ ...input, assets: [{ ...asset, price: 0.98 }] })).toMatchObject({ written: true, responseReadyCacheError: "Error" });
     sqlite.exec("DROP TRIGGER reject_companion");
-    expect(JSON.parse((await getCache(db, "stablecoins"))!.value).fxAdmissionCoverageGeneration).not.toBe(firstGeneration);
+    const current = JSON.parse((await getCache(db, "stablecoins"))!.value).fxAdmissionCoverageGeneration;
+    expect(current).not.toBe(firstGeneration);
+    expect(await getCache(db, STABLECOINS_GENERATION_CACHE_KEY)).toEqual({ value: current, updatedAt: syncStartSec });
     await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, firstGeneration).run();
     expect(await getCache(db, key)).toBeNull();
     expect(await (await handleStablecoins(db)).json()).toMatchObject({ peggedAssets: [{ price: 0.98 }] });
+    // Without a same-clock sibling the companion fence falls back to the body.
+    sqlite.exec(`UPDATE cache SET updated_at = 1 WHERE key = '${STABLECOINS_GENERATION_CACHE_KEY}'`);
+    for (const [generation, installed] of [[firstGeneration, false], [current, true]]) {
+      await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, generation).run();
+      expect(!!(await getCache(db, key)), generation).toBe(installed);
+    }
   });
   it.each(["main", "fallback"] as const)("round trips the accepted prices, denominator, clocks and dated supply through %s", async (validationContext) => {
     const { db } = fixtures.open();
@@ -314,6 +322,7 @@ describe("validateAndWriteStablecoinsCache", () => {
     const result = await publish({ db, assets: [row], syncStartSec: 300, validationContext: "main" });
     expect(result).toMatchObject({ written: source === "defillama", skippedBecauseNewer: source === "newer" });
     const cached = await getCache(db, "stablecoins");
+    expect((await getCache(db, STABLECOINS_GENERATION_CACHE_KEY))?.updatedAt ?? null).toBe(source === "defillama" ? 300 : null);
     if (source === "defillama") expect(cached?.updatedAt).toBe(300);
     else {
       expect(cached?.value).toBe(source === "missing" ? undefined : prior);

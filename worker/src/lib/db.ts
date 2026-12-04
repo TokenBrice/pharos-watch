@@ -5,7 +5,7 @@ import { buildInClause, D1_MAX_BOUND_PARAMETERS } from "./d1-primitives";
 import { toErrorMessage } from "@shared/lib/error-utils";
 
 export { D1_SAFE_IN_CLAUSE_BIND_LIMIT, chunkArray } from "./collections";
-export { batchExecute, buildInClause, D1_MAX_BOUND_PARAMETERS, type BatchExecuteOptions } from "./d1-primitives";
+export { batchExecute, buildInClause, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, type BatchExecuteOptions } from "./d1-primitives";
 
 export interface AtomicBatchExecuteOptions {
   signal?: AbortSignal;

@@ -8,16 +8,32 @@ const StablecoinsReferenceEnvelopeSchema = StablecoinListResponseSchema.pick({
   fxReferenceObservations: true, selectedPegReferences: true, fxAdmissionCoverageGeneration: true,
 });
 
+/** Raw `fxAdmissionCoverageGeneration` of the `stablecoins` row it shares a clock with. */
+export const STABLECOINS_GENERATION_CACHE_KEY = "stablecoins:generation:v1";
+
+/**
+ * Whether the `stablecoins` row `alias` carries `generationSql` (evaluated twice).
+ * The sibling key avoids parsing the multi-MB body but is trusted only at the
+ * row's exact clock; a missing or differently clocked sibling (pre-sibling or
+ * rollback writer) falls back to the body.
+ */
+export function stablecoinsGenerationMatchesSql(alias: string, generationSql: string): string {
+  return `COALESCE((SELECT sibling.value = ${generationSql} FROM cache AS sibling
+      WHERE sibling.key = '${STABLECOINS_GENERATION_CACHE_KEY}' AND sibling.updated_at = ${alias}.updated_at),
+    json_extract(${alias}.value, '$.fxAdmissionCoverageGeneration') = ${generationSql})`;
+}
+
 /** A delayed publisher cannot install a companion for a superseded equal-clock cohort. */
 export function prepareStablecoinsGenerationCompanion(
   db: D1Database, key: string, value: string, updatedAt: number, generation: string,
 ): D1PreparedStatement {
+  // SAFETY: the interpolated predicate is static SQL from this module; every value is bound.
   return db.prepare(`
     INSERT INTO cache (key, value, updated_at) SELECT ?, ?, ?
-    WHERE EXISTS (SELECT 1 FROM cache WHERE key = 'stablecoins' AND updated_at = ?
-      AND json_extract(value, '$.fxAdmissionCoverageGeneration') = ?)
+    WHERE EXISTS (SELECT 1 FROM cache AS base WHERE base.key = 'stablecoins' AND base.updated_at = ?
+      AND ${stablecoinsGenerationMatchesSql("base", "?")})
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).bind(key, value, updatedAt, updatedAt, generation);
+  `).bind(key, value, updatedAt, updatedAt, generation, generation);
 }
 
 // Validate critical fields only -- passthrough preserves all upstream data

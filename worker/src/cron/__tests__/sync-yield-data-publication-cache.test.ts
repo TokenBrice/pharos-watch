@@ -352,7 +352,7 @@ describe("syncYieldData", () => {
       );
 
     expect(staleDeleteCalls.length).toBeGreaterThan(1);
-    expect(Math.max(...staleDeleteCalls.map((entry) => entry.binds.length))).toBeLessThanOrEqual(91);
+    expect(Math.max(...staleDeleteCalls.map((entry) => entry.binds.length))).toBeLessThanOrEqual(92);
   });
 
   it("uses cached DL pools from DEX sync when available", async () => {

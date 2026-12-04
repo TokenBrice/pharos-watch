@@ -158,20 +158,44 @@ export async function deleteCappedGroup(
   return results;
 }
 
+/**
+ * Declaration order, optionally rotated so a soft deadline cannot defer the same
+ * tail every run. A budget group rotates as one unit, so its members stay
+ * contiguous and keep their declared priority over the shared ceiling.
+ */
+function retentionPolicyOrder<Key extends string>(policies: Record<Key, WindowedRetentionPolicy>, rotation?: number): Key[] {
+  const keys = Object.keys(policies) as Key[];
+  if (rotation == null || keys.length === 0) return keys;
+  const units: Key[][] = [];
+  const groupUnits = new Map<string, Key[]>();
+  for (const key of keys) {
+    const group = policies[key].budgetGroup;
+    const unit = group ? groupUnits.get(group) : undefined;
+    if (unit) unit.push(key);
+    else {
+      units.push([key]);
+      if (group) groupUnits.set(group, units[units.length - 1]!);
+    }
+  }
+  const start = ((Math.trunc(rotation) % units.length) + units.length) % units.length;
+  return [...units.slice(start), ...units.slice(0, start)].flat();
+}
+
 /** Drain policies serially; isolate failures while preserving shared-budget priority. */
 export async function runRetentionPolicies<Key extends string>(
   db: D1Database,
   policies: Record<Key, WindowedRetentionPolicy>,
   nowSec: number,
   signal?: AbortSignal,
-  options: { deadlineMs?: number } = {},
+  /** `rotation` opts into a rotated start unit, e.g. the UTC day index. */
+  options: { deadlineMs?: number; rotation?: number } = {},
 ): Promise<Record<Key, CappedDeleteResult>> {
   const results = {} as Record<Key, CappedDeleteResult>;
   const used = new Map<string, number>();
   const failures: RetentionGroupError[] = [];
   const failedBudgets = new Set<string>();
   const deferredKeys: Key[] = [];
-  for (const key of Object.keys(policies) as Key[]) {
+  for (const key of retentionPolicyOrder(policies, options.rotation)) {
     throwIfAborted(signal);
     // Past the soft deadline, leave the remaining backlog to the next run.
     if (options.deadlineMs != null && Date.now() >= options.deadlineMs) {

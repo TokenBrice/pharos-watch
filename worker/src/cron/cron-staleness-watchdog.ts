@@ -11,7 +11,7 @@ import type { CacheStatus } from "@shared/types/status";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { DETAIL_WRITE_FAILURE_KEY_PREFIX } from "../lib/detail-cache-generation";
 import type { CronResult } from "../lib/cron-logger";
-import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS, runChunkedInFilter } from "../lib/db";
+import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, runChunkedInFilter } from "../lib/db";
 import { buildCacheStatuses } from "../lib/status/cache-freshness";
 import { getCache, setCache } from "../lib/db-cache";
 import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
@@ -124,18 +124,19 @@ export async function loadDetailWriteFailures(
   db: D1Database,
   nowSec: number,
 ): Promise<DetailWriteFailureObservation[]> {
+  const markerRange = keyPrefixRange(DETAIL_WRITE_FAILURE_KEY_PREFIX);
   // Retain unresolved evidence for active coins, bounded to one row per ID.
   // Non-active and orphan markers expire; cap that cleanup independently of recovery.
   await runWithOverloadRetry(() =>
     db
       .prepare(
         `DELETE FROM cache WHERE rowid IN (
-           SELECT rowid FROM cache WHERE key LIKE ? AND updated_at < ?
+           SELECT rowid FROM cache WHERE key >= ? AND key < ? AND updated_at < ?
              AND key NOT IN (SELECT ? || value FROM json_each(?)) LIMIT ?
          )`,
       )
       .bind(
-        `${DETAIL_WRITE_FAILURE_KEY_PREFIX}%`,
+        ...markerRange,
         nowSec - DETAIL_WRITE_FAILURE_RETENTION_SEC,
         DETAIL_WRITE_FAILURE_KEY_PREFIX,
         JSON.stringify([...WORKER_ACTIVE_IDS]),
@@ -146,8 +147,8 @@ export async function loadDetailWriteFailures(
 
   const rows = await runWithOverloadRetry(() =>
     db
-      .prepare("SELECT key, value, updated_at FROM cache WHERE key LIKE ?")
-      .bind(`${DETAIL_WRITE_FAILURE_KEY_PREFIX}%`)
+      .prepare("SELECT key, value, updated_at FROM cache WHERE key >= ? AND key < ?")
+      .bind(...markerRange)
       .all<{ key: string; value: string; updated_at: number }>(),
   );
 
@@ -578,7 +579,9 @@ async function alertOnFreshnessTransitions(params: {
   }
 
   if (stale.length === 0 && recovered.length === 0) {
-    await setCache(params.db, WATCHDOG_STATE_KEY, JSON.stringify(next), params.signal);
+    // No reader keys on this row's clock, so an unchanged state needs no write.
+    const serialized = JSON.stringify(next);
+    if (serialized !== stateCache?.value) await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal);
     return { stale, recovered, sent: false, cooldown: false };
   }
   const lastAlertAt = Number(alertCache?.value);
@@ -638,7 +641,9 @@ async function alertOnDepegNoticeTransitions(params: {
     const ids = new Set(active.map((notice) => notice.id));
     const next = Object.fromEntries(Object.entries(previous).filter(([id]) => ids.has(id)));
     // Persist known exits even when delivery is blocked; new entries wait for successful delivery.
-    await setCache(params.db, stateKey, JSON.stringify(next), params.signal);
+    if (Object.keys(next).length !== Object.keys(previous).length || !state) {
+      await setCache(params.db, stateKey, JSON.stringify(next), params.signal);
+    }
     const entered = active.filter((notice) => !next[notice.id]);
     if (entered.length === 0) return { sent: false, pending: false, reason: null };
     if (params.defer) return held("operator-notice-deferred");
