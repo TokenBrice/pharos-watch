@@ -641,4 +641,13 @@ describe("syncViaCoingeckoFallback orchestrator", () => {
     expect(stale.supplyObservedAt).toBe(NOW_SEC);
     nowSpy.mockRestore();
   });
+
+  it("keeps current rows when the stale-cache restore itself throws", async () => {
+    const previousAssetsById = { get: () => { throw new Error("corrupt previous row"); } } as unknown as Map<string, PeggedAsset>;
+    subPhaseMocks.loadPreviousStablecoinsById.mockResolvedValueOnce({ previousAssetsById, cacheState: { state: "ok" } });
+    const current = { id: "fixture-usd", name: "Fixture", symbol: "FIX", circulating: { peggedUSD: 120 }, chainCirculating: {} } as PeggedAsset;
+    await expect(restoreFallbackCacheState({ db: mockD1([]), assets: [current] })).resolves.toMatchObject({ previousAssetsById });
+    expect(current).toMatchObject({ circulating: { peggedUSD: 120 }, chainCirculating: {} });
+    expect(current.supplyRestored).toBeUndefined();
+  });
 });

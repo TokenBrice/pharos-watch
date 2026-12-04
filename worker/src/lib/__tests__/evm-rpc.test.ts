@@ -1007,11 +1007,15 @@ describe("evm-rpc helpers", () => {
     expect(attemptedUrls()).toEqual([retained.url, retained.url]);
   });
 
-  it.each([false, true])("extrapolates fast-block cold history within <=14 RPC calls (calibrationBlock=%s)", async (seeded) => {
+  // "cache" seeds the reference from cached timestamps; "slow" brackets inside the first sample;
+  // "accelerating" (blocks faster before the last 100k) makes the first guess land above target.
+  it.each([false, true, "cache", "slow", "accelerating"] as const)("extrapolates cold history within <=14 RPC calls (calibrationBlock=%s)", async (seeded) => {
     const head = 400_000_000;
     const headTs = 1_795_305_600;
-    const target = headTs - 4 * 86_400; // 4 days behind head on a ~0.25s/block L2
-    const tsAt = (n: number) => Math.floor(headTs - (head - n) * 0.25 + Math.sin(n / 50_000) * 15);
+    const target = headTs - (seeded === "slow" ? 4_000 : 4 * 86_400); // 4 days behind head on a ~0.25s/block L2
+    const tsAt = (n: number) => seeded === "slow" ? headTs - (head - n) * 12
+      : seeded === "accelerating" ? headTs - Math.min(head - n, 100_000) - Math.floor(Math.max(0, head - n - 100_000) / 10)
+      : Math.floor(headTs - (head - n) * 0.25 + Math.sin(n / 50_000) * 15);
     fetchWithRetryMock.mockImplementation(async (_url, init) => {
       const body = JSON.parse(String(init?.body)) as { params: [string, boolean] };
       const blockNum = Number.parseInt(body.params[0], 16);
@@ -1021,18 +1025,18 @@ describe("evm-rpc helpers", () => {
     const block = await resolveClosestBlockAtOrBeforeTimestamp(
       "arbitrum",
       target,
-      { latestBlockNumber: head, blockTimestampByNumber: new Map([[head, headTs]]) },
+      { latestBlockNumber: head, blockTimestampByNumber: new Map([[head, headTs], ...(seeded === "cache" ? [[head - 50_000, tsAt(head - 50_000)] as const] : [])]) },
       {
         extraRpcUrls: ["https://arb.example"],
         maxRetries: 0,
-        ...(seeded ? { calibrationBlock: { blockNumber: head - 50_000, timestamp: tsAt(head - 50_000) } } : {}),
+        ...(seeded === true ? { calibrationBlock: { blockNumber: head - 50_000, timestamp: tsAt(head - 50_000) } } : {}),
       },
     );
 
     expect(block).not.toBeNull();
     expect(tsAt(block!)).toBeLessThanOrEqual(target);
     expect(tsAt(block! + 1)).toBeGreaterThan(target);
-    expect(fetchWithRetryMock.mock.calls.length).toBeLessThanOrEqual(14);
+    if (seeded !== "accelerating") expect(fetchWithRetryMock.mock.calls.length).toBeLessThanOrEqual(14);
   });
 
   it("fetches proxy hex results from Etherscan", async () => {

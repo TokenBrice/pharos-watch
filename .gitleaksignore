@@ -232,6 +232,13 @@ f22fff401e2d5dfeb1efd4e6d988685826e41313:worker/src/cron/measured-execution/sola
 6dbbaea96aa22a5126f59482c95c46372a9e9617:shared/lib/redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit.ts:generic-api-key:54
 6dbbaea96aa22a5126f59482c95c46372a9e9617:shared/lib/redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit.ts:generic-api-key:60
 6dbbaea96aa22a5126f59482c95c46372a9e9617:shared/lib/redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit.ts:generic-api-key:414
+# Same public Midas GitBook (Firebase Storage `alt=media&token=`) PDF links:
+# mTBILL/mHYPER final terms and the 2025/2026 base prospectus, cited as
+# redemption-route evidence. Weekly full-history run 46490956821.
+638c53253b6383f03148d98fefcb6f5cef55e43b:shared/lib/redemption-backstop-configs/offchain-issuer/non-usd-and-tokenized.ts:generic-api-key:396
+638c53253b6383f03148d98fefcb6f5cef55e43b:shared/lib/redemption-backstop-configs/offchain-issuer/non-usd-and-tokenized.ts:generic-api-key:407
+c3dbf05a6c8245de18a9f7a3bcfdd94a437e9f67:shared/lib/redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit.ts:generic-api-key:37
+c3dbf05a6c8245de18a9f7a3bcfdd94a437e9f67:shared/lib/redemption-backstop-configs/offchain-issuer/coverage-and-stablecoin-audit.ts:generic-api-key:38
 
 # Public BSC bridge contract identifier in the reviewed transfer evidence,
 # not a credential.

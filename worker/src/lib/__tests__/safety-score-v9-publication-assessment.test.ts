@@ -699,6 +699,14 @@ describe("Safety Score V9 publication assessment", () => {
     expect(baseline1.verifiedEmptyExitByAssetId).toEqual({
       alpha: { verifiedAtSec: t0, dexGenerationId: "dex-liquidity-1700000000", publicationGenerationId: "report-cards:v9:v1:pub0" },
     });
+    // An included alternative is a positive route even without a primary, so nothing is carried.
+    const alternativeCard = unavailableExitCard("alpha");
+    alternativeCard.breakdowns!.exit.alternatives = [{
+      key: "dex:alt", routeId: "alt", lane: "dex", label: "Backup", routeFamily: "dex-amm", score: 40, included: true, exclusionReason: null,
+    }] as never;
+    expect(buildSafetyScoreV9AcceptedPublicationBaseline({ ...pub1, cards: [alternativeCard] }, {}, {
+      priorVerifiedEmptyExitByAssetId: baseline0.verifiedEmptyExitByAssetId,
+    }).verifiedEmptyExitByAssetId).toBeUndefined();
 
     // Past 48h window, carried witness expires.
     const pubExpired = {

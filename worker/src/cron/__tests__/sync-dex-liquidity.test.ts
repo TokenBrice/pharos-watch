@@ -93,7 +93,7 @@ import { MissingDexLiquidityScoringStageError as MissingStageErr, loadDexLiquidi
 import { loadStablecoinsCache as loadCache } from "../../lib/stablecoins-cache";
 import { convertToGtNewPools as convGt, extractPriceObservations as extObs } from "../../lib/dex-api-common";
 import { buildCurveLookups as buildCurve, fetchDataSources as fetchSrcs, buildKnownPoolAddresses as buildKnown } from "../dex-liquidity/fetch-primary";
-import { fetchUniV3Data as fetchV3 } from "../dex-liquidity/subgraph-source-families";
+import { fetchUniV3Data as fetchV3, fetchUniswapV4Data } from "../dex-liquidity/subgraph-source-families";
 import { fetchFluidPools as fetchFluid } from "../dex-liquidity/fetch-fluid";
 import { fetchBalancerPools as fetchBal } from "../dex-liquidity/fetch-balancer";
 import { fetchRaydiumPools as fetchRay } from "../dex-liquidity/fetch-raydium";
@@ -226,6 +226,13 @@ describe("dex liquidity scoring stage cycle", () => {
     const held = await consumeStageFn(db);
     expect([held.status, readMeta(held).reason, readMeta(held).poolRejections[0].scope]).toEqual(["degraded", "pool-rejection-scope-unavailable", "unknown-project"]);
     expect(persistScores).not.toHaveBeenCalled();
+  });
+
+  it("forwards each exact Uniswap v4 pool id once per chain to the v4 subgraph", async () => {
+    const id = `0x${"ab".repeat(32)}`, pool = llamaPool({ pool: id, project: "uniswap-v4", chain: "Ethereum", symbol: "USDC-USDT", tvlUsd: 1e6, underlyingTokens: [] });
+    Object.assign(fx.current.primary, { pools: [pool, { ...pool }, { ...pool, pool: "not-an-exact-id" }, { ...pool, project: "uniswap-v3" }] });
+    await stageSrc();
+    expect(vm(fetchUniswapV4Data).mock.lastCall?.[1]).toEqual(new Map([["ethereum", [id]]]));
   });
 
   it("throws on catastrophic source failure instead of silently returning", async () => {

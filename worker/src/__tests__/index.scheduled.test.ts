@@ -446,6 +446,15 @@ describe("worker.scheduled", () => {
     expect(cronMocks.syncStablecoins).not.toHaveBeenCalled();
   });
 
+  it("wraps a thrown slot fence and rejects an owned trigger with no runner loader", async () => {
+    const cause = new Error("slot fence unavailable");
+    cronMocks.runScheduledSlotWithFence.mockRejectedValueOnce(cause);
+    await expect(worker.scheduled({ cron: "0 * * * *", scheduledTime: 1_777_777_800_000 } as ScheduledEvent,
+      makeScheduledEnv(), makeExecutionContext().ctx)).rejects.toMatchObject({ name: "ScheduledSlotAggregateError", cause });
+    await expect(handleScheduledEvent({ cron: "11 */4 * * *" } as ScheduledEvent, makeScheduledEnv(), makeExecutionContext().ctx,
+      "public", {}, Date.now())).rejects.toThrow("[cron-slot] Unknown scheduled trigger: 11 */4 * * *");
+  });
+
   it("imports both Worker entrypoints without cron side effects", () => {
     expect(indexImportCronCalls).toEqual([]);
   });

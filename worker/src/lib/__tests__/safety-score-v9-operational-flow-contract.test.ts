@@ -469,6 +469,15 @@ describe("v10.05 source-bound operational and voting compilation", () => {
     expect(rows.some((row) => row.capSemantics.kind === "unbounded" && row.claimImpairment === "unbounded")).toBe(true);
   });
 
+  it.each(["review-future", "governor-control-missing"] as const)("fails governed issuance closed on %s", (code) => {
+    const profile = modeledProfile(), governed = profile.governedIssuance!;
+    if (code === "review-future") governed.reviewedAt = "2099-01-01";
+    else governed.governorControlRef = "ethereum:0x000000000000000000000000000000000000dead";
+    const { governance } = compile(profile);
+    expect(governance.coverage).toBe("incomplete");
+    expect(governance.diagnostics).toContainEqual(expect.objectContaining({ code }));
+  });
+
   it("keeps below-threshold unknown ownership admissible and reconciles all three row lists", () => {
     const profile = modeledProfile();
     const voting = profile.governedIssuance!.votingControl;

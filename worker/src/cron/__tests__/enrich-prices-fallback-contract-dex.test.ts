@@ -706,6 +706,22 @@ describe("enrichMissingPrices", () => {
     }));
   });
 
+  it("withholds a pass-1 quote once pass 1b reveals the same price as a fill default", async () => {
+    const now = Math.floor(Date.now() / 1000), placeholder = 0.99987355779;
+    const assets: PeggedAsset[] = [
+      makePeggedAsset({ id: "nusd-nexus", symbol: "NUSD", price: null, chains: [], address: "0x1111111111111111111111111111111111111111" }),
+      makePeggedAsset({ id: "usdt-tether", symbol: "USDT", price: null, address: "ethereum:0x0000000000000000000000000000000000000001" }),
+    ];
+    mockFetch([{ match: "coins.llama.fi/prices", body: { coins: {
+      "ethereum:0x1111111111111111111111111111111111111111": dlQuote(placeholder, "NUSD", { timestamp: now - 60 }),
+      "ethereum:0xdac17f958d2ee523a2206206994597c13d831ec7": dlQuote(placeholder, "USDT", { timestamp: now - 60 }),
+    } } }]);
+    const result = await runDlContractPasses(assets, undefined);
+    expect(assets.map((asset) => asset.price)).toEqual([null, null]);
+    expect(result).toMatchObject({ resolved: 0, pass1: 0, pass1b: 0 });
+    expect(result.diagnostics).toContainEqual(expect.objectContaining({ rejectionReasonCounts: { "contract-fill-default": 2 } }));
+  });
+
   it("records a defillama-coins breaker failure when DL /coins OK response is malformed", async () => {
     const db = makeEnrichPricesDb([
       {

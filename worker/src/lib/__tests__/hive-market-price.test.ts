@@ -74,6 +74,12 @@ describe("Hive native market admission", () => {
     expect(result.diagnostic.vetoMidPrice).toBe(result.vetoMid?.price);
     expect(HiveMarketDiagnosticSchema.safeParse(result.diagnostic).success).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(2);
+    // A parent that ages out while the book is sampled cannot back a veto mid.
+    const inner = mockSample({ ...data, book: samples.priorBook });
+    vi.stubGlobal("fetch", async (url: string, init: RequestInit) => { vi.setSystemTime((NOW + 2) * 1000); return inner(url, init); });
+    const agedParent = await fetchHiveNativeHbdPrice({ ...parent(), observedAt: NOW - 299 });
+    expect(agedParent.diagnostic.rejectionReason).toBe("insufficient_depth");
+    expect(agedParent.vetoMid).toBeNull();
   });
   it.each([499_999, 500_000])("enforces milliunit depth boundary %i", async (depth) => {
     const data = sample(); data.book.bids[0].hbd = depth;
@@ -200,16 +206,17 @@ describe("bounded serial transport", () => {
     }));
     const result = await fetchHiveNativeHbdPrice(parent()); expect(result.quote?.price).toBe(1); expect(seen).toHaveLength(6); expect(result.diagnostic.node).toBe("api.deathwing.me"); expect(healthy).not.toHaveBeenCalled();
   });
-  it.each(["id", "error", "json", "429", "oversize"])("bounds failure %s to two nodes and cleans bodies", async (kind) => {
+  it.each(["id", "error", "network", "json", "429", "oversize"])("bounds failure %s to two nodes and cleans bodies", async (kind) => {
     const cancel = vi.fn();
     const fetcher = vi.fn(async () => {
+      if (kind === "network") throw new TypeError("network connection lost");
       if (kind === "oversize" || kind === "429") return new Response(new ReadableStream({ cancel }), { status: kind === "429" ? 429 : 200, headers: { "Content-Length": String(HIVE_MARKET_POLICY.maxResponseBytes + 1) } });
       return new Response(kind === "json" ? "{" : JSON.stringify(kind === "id" ? { jsonrpc: "2.0", id: 0, result: sample().head } : { jsonrpc: "2.0", id: fetcher.mock.calls.length, error: { code: -1 } }));
     });
     vi.stubGlobal("fetch", fetcher);
     const result = await fetchHiveNativeHbdPrice(parent());
     expect(fetcher).toHaveBeenCalledTimes(2); expect(result.quote).toBeNull();
-    expect(result.diagnostic.rejectionReason).toBe(kind === "429" ? "rate_limited" : kind === "error" ? "rpc_error" : "invalid_response");
+    expect(result.diagnostic.rejectionReason).toBe(kind === "429" ? "rate_limited" : kind === "error" || kind === "network" ? "rpc_error" : "invalid_response");
     if (kind === "oversize" || kind === "429") expect(cancel).toHaveBeenCalledTimes(2);
   });
   it("times out stalled bodies and never requests a third node", async () => {

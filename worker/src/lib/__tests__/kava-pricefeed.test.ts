@@ -215,6 +215,10 @@ describe("Kava USDX pricefeed", () => {
     ["aggregate disagreement", () => ({
       aggregate: { price: { market_id: "usdx:usd", price: "0.800000000000000000" } },
     })],
+    ["markets schema drift", () => ({ markets: { markets: "unavailable" } })],
+    ["non-positive aggregate price", () => ({
+      aggregate: { price: { market_id: "usdx:usd", price: "0.000000000000000000" } },
+    })],
   ])("fails closed for %s", async (_scenario, makeOverrides) => {
     vi.spyOn(console, "warn").mockImplementation(() => undefined);
     installFixtureResponses(makeOverrides());

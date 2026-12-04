@@ -568,11 +568,14 @@ describe("generation-bound Safety Score index", () => {
     ["generation", "safety-score-index-publication-mismatch"],
     ["digest", "safety-score-index-publication-mismatch"],
     ["health", "safety-score-index-health-mismatch"],
+    ["health-clock", "safety-score-index-health-unavailable"],
     ["missing", "safety-score-index-missing"],
     ["invalid", "safety-score-index-invalid"],
   ] as const)("rejects %s mismatch without ratings or a positive identity", async (failure, reason) => {
     const { sqlite, db } = await accepted();
     if (failure === "missing") sqlite.prepare("DELETE FROM cache WHERE key = ?").run(SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex);
+    else if (failure === "health-clock") sqlite.prepare("UPDATE cache SET updated_at = updated_at + 1 WHERE key = ?")
+      .run(SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth);
     else if (failure === "health") mutateRow(sqlite, SAFETY_SCORE_V9_CACHE_KEYS.publicationHealth, V9PublicationHealthSchema,
       health => { health.acceptedPublicationGenerationId = "report-cards:v9:other"; });
     else mutateRow(sqlite, SAFETY_SCORE_V9_CACHE_KEYS.scoreIndex, SafetyScoreIndexSchema, index => {
