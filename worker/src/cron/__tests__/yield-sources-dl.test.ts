@@ -20,6 +20,8 @@ import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
 import { buildDlStablecoinPoolsCache, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
+import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
+import { identifyDeadCuratedPins } from "../yield-coverage-audit/detectors";
 
 describe("loadDlStablecoinPools", () => {
   const nowSec = 1_710_500_000;
@@ -124,6 +126,29 @@ describe("loadDlStablecoinPools", () => {
     expect(parsed?.pools.map((pool) => pool.pool)).toEqual(["plausible"]);
     expect(parsed?.envelopeRejectedCount).toBe(1);
   });
+
+  it.each(["dex-cache", "direct-fetch"] as const)(
+    "names a malformed pinned row as unavailable, not a dead pin, via %s",
+    async (mode) => {
+      const pinnedPool = YIELD_POOL_MAP["susde-ethena"]!;
+      // The DEX producer keeps a relevant row whose symbol is missing (and TVL
+      // null); either ingestion path then rejects it with its id named.
+      const { symbol: _symbol, ...malformed } = makeDlYieldPool({ pool: pinnedPool, stablecoin: false });
+      const rows = [makeDlYieldPool({ pool: "valid" }), { ...malformed, tvlUsd: null }, { symbol: "anonymous" }];
+      if (mode === "dex-cache") {
+        vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data: rows }), updatedAt: nowSec });
+      } else {
+        vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data: rows } });
+      }
+
+      const result = await loadDlStablecoinPools({} as D1Database);
+      expect(result.meta.mode).toBe(mode);
+      expect(result.pools.map((pool) => pool.pool)).toEqual(["valid"]);
+      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
+      const pins = identifyDeadCuratedPins(result.pools, { unavailablePoolIds: new Set(result.rejectedPoolIds) });
+      expect(pins.some((pin) => pin.missingPoolIds.includes(pinnedPool))).toBe(false);
+    },
+  );
 
   it("recovers malformed and irrelevant-only caches through direct fetch", async () => {
     for (const [value, fallbackMode] of [

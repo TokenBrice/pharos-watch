@@ -325,7 +325,10 @@ describe("runYieldCoverageAudit", () => {
     expect(report.queueTotals.byKind["ranking-missing"]).toBe(1);
   });
 
-  it("does not report an envelope-rejected curated pin as a missing pool", async () => {
+  it.each([
+    { label: "envelope-rejected", envelopeRejectedCount: 1, rejection: "envelopeRejectedPoolIds" },
+    { label: "malformed (missing symbol)", envelopeRejectedCount: 0, rejection: "rejectedPoolIds" },
+  ] as const)("does not report a $label curated pin as a missing pool", async ({ envelopeRejectedCount, rejection }) => {
     const pinnedCoin = "susde-ethena";
     const pinnedPool = YIELD_POOL_MAP[pinnedCoin]!;
     const pools: DlPool[] = [];
@@ -345,9 +348,9 @@ describe("runYieldCoverageAudit", () => {
     }
     mockLoadDlStablecoinPools.mockResolvedValue({
       pools,
-      envelopeRejectedCount: 1,
-      // The sUSDe pin was read but rejected above the 300% APY envelope.
-      envelopeRejectedPoolIds: [pinnedPool],
+      envelopeRejectedCount,
+      // The sUSDe pin was read but rejected by validation this run.
+      [rejection]: [pinnedPool],
       meta: dexCacheMeta(pools.length),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
@@ -374,9 +377,9 @@ describe("runYieldCoverageAudit", () => {
         reasons: string[];
       }>;
     };
-    // A row read but rejected by the APY envelope is unavailable evidence, not
-    // proof that the curated pin disappeared (R2/R6).
-    expect(report.dlApyEnvelopeRejectedCount).toBe(1);
+    // A row read but rejected by validation is unavailable evidence, not proof
+    // that the curated pin disappeared (R2/R6); the envelope count stays separate.
+    expect(report.dlApyEnvelopeRejectedCount).toBe(envelopeRejectedCount);
     expect(report.deadCuratedPins.find(
       (pin) => pin.registry === "native-pool"
         && pin.stablecoinId === pinnedCoin

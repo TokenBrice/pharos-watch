@@ -470,12 +470,15 @@ function buildSupplementalCandidate(
   yieldType: NonNullable<ResolvedYield["yieldType"]>,
   sourceFetchedAt: number,
   sourceObservedAt: number | null = null,
+  // A total-only provider APY carries no base/reward split: pass `null` so the
+  // decomposition stays unknown instead of claiming a zero reward share.
+  apyBase: number | null = currentApy,
 ): ResolvedYieldCandidate {
   return {
     ...identity,
     yield: {
       currentApy,
-      apyBase: currentApy,
+      apyBase,
       apyReward: null,
       sourcePool,
       sourceTvlUsd,
@@ -859,10 +862,17 @@ export async function fetchPendleMarketSources(signal?: AbortSignal): Promise<Su
 
   try {
     for (const chainId of [1, 42161, 8453]) {
-      if (budget.budgetController.signal.aborted) break;
+      if (budget.budgetController.signal.aborted) {
+        degraded = true;
+        break;
+      }
       try {
         let skip = 0;
         const limit = 100;
+        // A chain is complete only when pagination reaches the provider's
+        // `total` (or, without one, a short/empty final page).
+        let reportedTotal: number | null = null;
+        let paginationComplete = false;
         while (!budget.budgetController.signal.aborted) {
           throwIfAborted(budget.budgetController.signal);
           const url = `https://api-v2.pendle.finance/core/v1/${chainId}/markets?limit=${limit}&skip=${skip}&is_active=true`;
@@ -899,7 +909,11 @@ export async function fetchPendleMarketSources(signal?: AbortSignal): Promise<Su
             degraded = true;
             break;
           }
-          if (body.results.length === 0) break;
+          if (typeof body.total === "number" && Number.isFinite(body.total)) reportedTotal = body.total;
+          if (body.results.length === 0) {
+            paginationComplete = reportedTotal == null || skip >= reportedTotal;
+            break;
+          }
 
           for (const market of body.results) {
             if (!market.categoryIds?.includes("stables")) continue;
@@ -933,10 +947,18 @@ export async function fetchPendleMarketSources(signal?: AbortSignal): Promise<Su
           }
 
           skip += body.results.length;
-          if (body.results.length < limit || (typeof body.total === "number" && skip >= body.total)) {
+          if (reportedTotal != null && skip >= reportedTotal) {
+            paginationComplete = true;
+            break;
+          }
+          if (body.results.length < limit) {
+            paginationComplete = reportedTotal == null;
             break;
           }
         }
+        // Pages stopping before `total`, or a budget exit between pages, leave
+        // the chain's market list incomplete.
+        if (!paginationComplete) degraded = true;
       } catch (error) {
         if (signal?.aborted) throw error instanceof Error ? error : new Error(String(error));
         if (budget.budgetController.signal.aborted) {
@@ -969,6 +991,15 @@ export async function fetchPendleMarketSources(signal?: AbortSignal): Promise<Su
   }
 }
 
+function hasGraphqlErrorTouchingField(errors: unknown, field: string): boolean {
+  if (errors == null) return false;
+  if (!Array.isArray(errors)) return true;
+  return errors.some((error) => {
+    const path = isRecord(error) ? error.path : undefined;
+    return !Array.isArray(path) || path.length === 0 || path[0] === field;
+  });
+}
+
 export async function fetchYearnKongSources(signal?: AbortSignal): Promise<SupplementalFamilyFetchResult> {
   const results: ResolvedYieldCandidate[] = [];
   const budget = createOptionalSourceBudget("Yearn Kong sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
@@ -979,7 +1010,7 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
       const seenAddresses = new Set<string>();
       if (budget.budgetController.signal.aborted) break;
       try {
-        const result = await fetchJsonWithRetry<{ data?: { vaults?: KongVault[] } }>(
+        const result = await fetchJsonWithRetry<{ data?: { vaults?: KongVault[] }; errors?: unknown }>(
           "https://kong.yearn.fi/api/gql",
           {
             method: "POST",
@@ -1013,6 +1044,9 @@ export async function fetchYearnKongSources(signal?: AbortSignal): Promise<Suppl
           degraded = true;
           continue;
         }
+        // GraphQL returns partial data beside field errors: an error on (or
+        // without a path into) `vaults` means the list may be missing vaults.
+        if (hasGraphqlErrorTouchingField(body.errors, "vaults")) degraded = true;
 
         for (const vault of vaults) {
           if (
@@ -1141,11 +1175,13 @@ export async function fetchBeefySources(signal?: AbortSignal): Promise<Supplemen
       const tvl = resolveBeefyTvl(tvlMap, chain, vault.id);
       if (typeof tvl !== "number" || !Number.isFinite(tvl) || tvl < BEEFY_MIN_TVL_USD) continue;
 
+      // `/apy` is a total (compounded) APY with no base/reward breakdown, so
+      // both components stay unknown rather than asserting a zero reward share.
       results.push(buildSupplementalCandidate(
         { symbol: vault.assets[0], chain, address: vault.tokenAddress },
         apy * 100, vault.id, tvl,
         `protocol-api:beefy:${chain}:${vault.id}`,
-        `Beefy: ${vault.name || vault.id}`, "lending-opportunity", sourceFetchedAt,
+        `Beefy: ${vault.name || vault.id}`, "lending-opportunity", sourceFetchedAt, null, null,
       ));
     }
     return { candidates: results, degraded: false };

@@ -8,7 +8,7 @@ Risk-adjusted yield tracking and ranking for yield-bearing stablecoins and curat
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-yield-methodology -->`v8.63`<!-- GENERATED-END: methodology-version-yield-methodology -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-yield-methodology -->`v8.64`<!-- GENERATED-END: methodology-version-yield-methodology -->
 - **Public changelog page:** `/methodology/yield-changelog/`
 - **Canonical source:** `shared/lib/methodology-versions/registry.ts`
 
@@ -620,7 +620,7 @@ Snapshot loading separates selected history from requested-source history using 
 
 History input construction and source evaluation expose only awaited cooperative APIs. Their row/coin cadence, per-iteration cancellation checks, and progress-before-yield ordering are shared by runtime and tests; deterministic tests may inject an immediately resolved `yieldToEventLoop` callback without selecting a separate execution mode.
 
-Morpho, Pendle, Yearn Kong and Beefy share only a local candidate-envelope constructor in `sources-optional-vaults.ts`: providers pass explicit identity, percent APY, pool, source key, label, yield type and per-row observation time. Optional identity-field presence and provider-specific source-key casing remain intact. Fetch/parser boundaries, budgets, exception handling and cleanup stay provider-owned; `SUPPLEMENTAL_SOURCE_FAMILY_RUNNERS` owns family dispatch, with Morpho and Pendle sharing the persisted 429 backoff runner while Yearn Kong, Beefy and Royco Dawn use `SIMPLE_SUPPLEMENTAL_FAMILIES`.
+Morpho, Pendle, Yearn Kong and Beefy share only a local candidate-envelope constructor in `sources-optional-vaults.ts`: providers pass explicit identity, percent APY, pool, source key, label, yield type and per-row observation time. Beefy's `/apy` is total-only, so its rows keep `apyBase`/`apyReward` null (unknown reward share, no decomposition evidence) rather than asserting a base-only payload (v8.64). A Pendle chain whose pagination stops before the provider's `total`, or a Yearn Kong response with GraphQL `errors` on (or without a path into) `vaults`, marks its family degraded, so the previous complete snapshot is retained (v8.64). Optional identity-field presence and provider-specific source-key casing remain intact. Fetch/parser boundaries, budgets, exception handling and cleanup stay provider-owned; `SUPPLEMENTAL_SOURCE_FAMILY_RUNNERS` owns family dispatch, with Morpho and Pendle sharing the persisted 429 backoff runner while Yearn Kong, Beefy and Royco Dawn use `SIMPLE_SUPPLEMENTAL_FAMILIES`.
 
 ### Failure Semantics
 

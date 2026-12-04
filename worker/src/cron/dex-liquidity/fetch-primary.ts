@@ -216,10 +216,13 @@ export async function fetchDataSources(
             metadata: { rawPoolCount },
           });
 
-          // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch)
+          // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch).
+          // Relevant rows with a malformed symbol or TVL stay in the payload: the reader's
+          // `filterValidDlPools` rejects them and names their ids as unavailable pin
+          // evidence, instead of the pin vanishing here and reading as dead (R2/R6).
           try {
             const minimalPools = rawPools.filter((pool) =>
-              pool != null && typeof pool.symbol === "string" && isYieldRelevantDlPool(pool),
+              pool != null && isYieldRelevantDlPool(pool),
             ).map((p) => ({
               pool: p.pool,
               chain: p.chain,

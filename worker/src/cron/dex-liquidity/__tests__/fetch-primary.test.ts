@@ -267,11 +267,15 @@ describe("fetchDataSources", () => {
       project: "fallback-only-project",
       exposure: "multi",
     });
+    // A relevant row with a malformed symbol stays in the yield cache so the
+    // reader names its id as unavailable instead of the pin reading as dead.
+    const symbolLessPool = { ...makePool({ pool: "symbol-less", stablecoin: true }), symbol: undefined } as unknown as LlamaPool;
     const rawPools = [
       trackedPool,
       yieldCacheOnlyPool,
       fallbackOnlyPool,
-      ...Array.from({ length: 998 }, (_, index) => makePool({ pool: `untracked-${index}` })),
+      symbolLessPool,
+      ...Array.from({ length: 997 }, (_, index) => makePool({ pool: `untracked-${index}` })),
     ];
     const chainAddressToId = new Map([[`ethereum:${trackedAddress}`, "tracked-coin"]]);
     const lookupGetSpy = vi.spyOn(chainAddressToId, "get");
@@ -294,6 +298,7 @@ describe("fetchDataSources", () => {
     expect(result!.dexProjects).toContain("fallback-only-project");
     expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith([
       expect.objectContaining({ pool: "yield-cache-only" }),
+      expect.objectContaining({ pool: "symbol-less", symbol: undefined }),
     ]);
   });
 

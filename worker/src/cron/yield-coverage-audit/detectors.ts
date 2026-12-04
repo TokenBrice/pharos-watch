@@ -141,9 +141,10 @@ export interface IdentifyDeadCuratedPinsOptions {
   /** Stablecoin ids present in the latest published yield rankings cache. */
   publishedStablecoinIds?: ReadonlySet<string>;
   /**
-   * Curated pools whose provider row was read this run but rejected by the APY
-   * envelope. Their absence from the accepted snapshot is unavailable evidence,
-   * not proof that the pin is dead (R2/R6).
+   * Curated pools whose provider row was read this run but rejected by
+   * validation (APY envelope, missing symbol, null TVL, ...). Their absence from
+   * the accepted snapshot is unavailable evidence, not proof that the pin is
+   * dead (R2/R6).
    */
   unavailablePoolIds?: ReadonlySet<string>;
 }
@@ -982,7 +983,7 @@ export function identifyDeadCuratedPins(
   const pins: DeadCuratedPin[] = [];
 
   for (const [stablecoinId, poolId] of Object.entries(YIELD_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
-    // A pin whose provider row was read but rejected by the APY envelope is
+    // A pin whose provider row was read but rejected by validation is
     // unavailable this run, not absent from the provider (R2/R6).
     if (snapshotPoolIds.has(poolId) || unavailablePoolIds?.has(poolId)) continue;
     pins.push({

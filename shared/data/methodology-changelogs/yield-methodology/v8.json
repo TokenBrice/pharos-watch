@@ -1,5 +1,21 @@
 [
   {
+    "version": "8.64",
+    "title": "Supplemental Family Completeness, Total-Only Beefy APY and Unavailable Curated Pins",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "Pendle and Yearn Kong supplemental families no longer publish a partial market list as complete, Beefy's total-only APY leaves its base/reward split unknown instead of asserting a zero reward share, and the coverage audit treats every identifiable validator-rejected DeFiLlama pin row as unavailable rather than dead.",
+    "impact": [
+      "`fetchPendleMarketSources` marks the family degraded when a chain's pagination stops before the provider's `total` (an empty or short page, or a budget exit between pages), so the run retains the previous complete Pendle snapshot instead of publishing an incomplete one.",
+      "`fetchYearnKongSources` marks the family degraded when a GraphQL response carries `errors` on (or without a path into) the `vaults` field, keeping the previous complete snapshot rather than publishing partial vault data as complete.",
+      "Beefy rows keep `apyBase` and `apyReward` null because `/apy` reports a total compounded APY with no breakdown; reward share is unknown (neutral in the source-risk penalty) rather than a measured zero, and yield decomposition no longer counts toward the row's seven-field evidence completeness, so an otherwise fully evidenced Beefy row qualifies `partial` instead of `rated`.",
+      "`filterValidDlPools` names every identifiable rejected DeFiLlama row (`rejectedPoolIds`) on both the DEX cache and direct-fetch paths, and the DEX cache producer keeps relevant rows with a malformed symbol for that validator to reject; the monthly coverage audit passes those ids to `identifyDeadCuratedPins` as unavailable, so a pinned pool with a missing symbol or null TVL is no longer reported as a `missing-pool` dead pin. `dlApyEnvelopeRejectedCount` still counts only APY-envelope rejections.",
+      "PYS weights, benchmarks, source keys, family budgets and every other yield source are unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "8.63",
     "title": "CETES Banxico 28-Day Rate-Derived Source on Wave 0 Re-Admission",
     "date": "2026-11-27",
