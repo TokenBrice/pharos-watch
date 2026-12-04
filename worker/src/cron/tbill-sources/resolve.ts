@@ -88,7 +88,9 @@ function buildResolvedBenchmark(params: {
   key: YieldBenchmarkKey;
   rate: number;
   recordDate: string;
+  /** When the evidence was read; earlier than `nowSec` only for relayed evidence. */
   fetchedAt: number;
+  nowSec?: number;
   source: string;
   isFallback?: boolean;
   fallbackMode?: string | null;
@@ -98,7 +100,7 @@ function buildResolvedBenchmark(params: {
     rate: params.rate,
     recordDate: params.recordDate,
     fetchedAt: params.fetchedAt,
-    ageSeconds: 0,
+    ageSeconds: Math.max(0, (params.nowSec ?? params.fetchedAt) - params.fetchedAt),
     source: params.source,
     isFallback: params.isFallback ?? false,
     fallbackMode: params.fallbackMode ?? null,
@@ -177,7 +179,7 @@ export async function resolveBenchmarkProvider(params: {
   if (allowed && hasCredentials) {
     for (const provider of policy.orderedProviders) {
       const outcome = await provider.fetch({
-        signal, credential,
+        db, signal, credential,
         onDiagnostic: diagnostic => responseDiagnostics.push({ provider: provider.source, ...diagnostic }),
       });
       const fetched = outcome && "result" in outcome ? outcome.result : outcome;
@@ -226,7 +228,7 @@ export async function resolveBenchmarkProvider(params: {
     await recordOutcome(db, circuitSource, parsed != null);
   }
   const meta = parsed
-    ? buildResolvedBenchmark({ key, rate: parsed.rate, recordDate: parsed.recordDate, fetchedAt, source: source! })
+    ? buildResolvedBenchmark({ key, rate: parsed.rate, recordDate: parsed.recordDate, fetchedAt: parsed.fetchedAt ?? fetchedAt, nowSec: fetchedAt, source: source! })
     : buildRetainedBenchmark(previousBenchmark, fallbackMode, rejected)
       ?? (policy.terminalFallback === "hardcoded-usd" ? buildHardcodedUsdBenchmark(fallbackMode) : null);
   if (recordThisOutcome && policy.outcomeTiming === "after-meta") {

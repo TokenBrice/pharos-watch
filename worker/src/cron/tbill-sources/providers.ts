@@ -1,4 +1,4 @@
-import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, benchmarkRecordAgeSeconds, classifyYieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
+import { YIELD_BENCHMARK_RECORD_MAX_AGE_SEC, benchmarkRecordAgeSeconds } from "@shared/lib/yield-benchmark-freshness";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import type { YieldBenchmarkKey } from "@shared/types/yield";
 import { YIELD_BENCHMARK_DEFINITIONS, YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
@@ -20,7 +20,7 @@ import { tryBojCallRate } from "./boj";
 import { tryRbaCashRateTarget } from "./rba";
 import { trySixSar3mcCsv } from "./six";
 import { tryBanxicoCetes } from "./banxico";
-import { tryBcbSelic, tryBcbSelicAnnualized } from "./bcb";
+import { classifyBcbSelicObservation, tryBcbSelic, tryBcbSelicAnnualized, tryBcbSelicRelay } from "./bcb";
 import { tryBocCorra } from "./boc";
 import { tryCbrtTlref } from "./cbrt";
 import { tryCbrKeyRate } from "./cbr";
@@ -60,7 +60,7 @@ async function tryGbpBenchmark({ signal }: { signal?: AbortSignal }) {
     : { result: null, responseDiagnostics };
 }
 
-async function tryBrlBenchmark({ signal }: { signal?: AbortSignal }) {
+async function tryBrlBenchmark({ db, signal }: { db: D1Database; signal?: AbortSignal }) {
   const responseDiagnostics: BenchmarkProviderAttemptDiagnostic[] = [];
   // Same authority and instrument, different authored units. Never parallelize
   // these or let a reachable but stale SGS11 observation suppress SGS1178.
@@ -74,18 +74,17 @@ async function tryBrlBenchmark({ signal }: { signal?: AbortSignal }) {
     });
     throwIfAborted(signal);
     if (!parsed) continue;
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (classifyYieldBenchmarkFreshness(
-      { ageSeconds: 0, isFallback: false, fallbackMode: null },
-      { recordDate: parsed.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL, nowSec },
-    ) === "healthy") {
-      return { ...parsed, source, responseDiagnostics };
-    }
-    const diagnostic = responseDiagnostics[responseDiagnostics.length - 1];
-    diagnostic.failure = (benchmarkRecordAgeSeconds(parsed.recordDate, nowSec) ?? -1) < 0
-      ? "future-record" : "stale-record";
+    const failure = classifyBcbSelicObservation(parsed.recordDate, Math.floor(Date.now() / 1000));
+    if (!failure) return { ...parsed, source, responseDiagnostics };
+    responseDiagnostics[responseDiagnostics.length - 1].failure = failure;
   }
-  return { result: null, responseDiagnostics };
+  // Worker egress can be refused by the SGS host; the relay carries the same
+  // official series read from GitHub Actions, never a substitute rate.
+  const relayed = await tryBcbSelicRelay(db, signal, diagnostic => {
+    responseDiagnostics.push({ provider: "bcb-selic-relay", ...diagnostic });
+  });
+  throwIfAborted(signal);
+  return relayed ? { ...relayed, responseDiagnostics } : { result: null, responseDiagnostics };
 }
 
 export interface BenchmarkResolutionPolicy {
@@ -96,6 +95,7 @@ export interface BenchmarkResolutionPolicy {
   };
   orderedProviders: readonly {
     fetch: (params: {
+      db: D1Database;
       signal?: AbortSignal;
       credential: string | null;
       onDiagnostic: (diagnostic: BenchmarkResponseDiagnostic & { provider?: string }) => void;

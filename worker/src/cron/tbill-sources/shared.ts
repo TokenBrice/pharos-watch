@@ -73,8 +73,12 @@ export interface BenchmarkResponseDiagnostic {
   parsed: boolean;
   recordDate: string | null;
   failure: "transport-failed" | "http-status" | "empty-body" | "parse-failed" | "upstream-error"
-    | "html-body" | "stale-record" | "future-record" | null;
+    | "html-body" | "stale-record" | "future-record" | "relay-missing" | null;
   upstreamStatus?: number;
+  /** Relay-only provenance: the SGS series and the relay's own fetch/run identity. */
+  upstreamSeries?: string;
+  relayFetchedAt?: number;
+  relayWorkflowRunId?: string;
 }
 export interface BenchmarkProviderAttemptDiagnostic extends BenchmarkResponseDiagnostic {
   provider: string;
@@ -83,6 +87,8 @@ export type BenchmarkFetchResult = {
   rate: number;
   recordDate: string;
   source?: string;
+  /** When the evidence was read, if not by this run (relay transport). */
+  fetchedAt?: number;
   responseDiagnostics?: BenchmarkProviderAttemptDiagnostic[];
 };
 export interface BenchmarkFetchFailure {

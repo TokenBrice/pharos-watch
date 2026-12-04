@@ -1,0 +1,43 @@
+name: BCB SELIC Relay
+
+# api.bcb.gov.br refuses Cloudflare Worker egress with HTML 403s. This job reads the
+# same official SGS11/SGS1178 series with the Worker's parsers and upserts one D1
+# cache row that fetch-tbill-rate admits only when fresh. No other rate is relayed.
+on:
+  schedule:
+    - cron: "17 11 * * *"
+    - cron: "17 22 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bcb-selic-relay
+  cancel-in-progress: false
+
+jobs:
+  relay:
+    if: ${{ github.ref == 'refs/heads/main' }}
+    # The protected environment confines the D1 write credential to main.
+    environment: production
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      WRANGLER_SEND_METRICS: "false"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+      - uses: $/.github/actions/setup-workspace
+        with:
+          browser-cache: "false"
+          bootstrap-generated: "false"
+          install-playwright-firefox: "false"
+      - name: Relay official SGS SELIC into D1 with readback verification
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_D1_WRITE_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          RUN_ID: ${{ github.run_id }}
+        run: node --import tsx worker/scripts/relay-bcb-selic.ts --workflow-run-id "${RUN_ID}"
