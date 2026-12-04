@@ -60,18 +60,23 @@ import {
   writeCliHelpIfRequested,
   writeFileResolved,
 } from "../../scripts/lib/cli-args.mjs";
+import {
+  CURATION_LEDGER_PATH,
+  readCurationLedger,
+  type CurationLedgerReadOptions,
+} from "../../scripts/maintenance/ledger-append";
 
 const USAGE = `Usage: npx tsx worker/scripts/check-safety-score-v9-ledger-sentinels.ts --registry <path> [options]
 
 Options:
   --registry <path>  Missing-data registry regenerated from one fresh replay (required)
-  --ledger <path>    Reviewed missing-data ledger (default: ${".github/artifacts/safety-score-missing-data-reviewed-ledger.json"})
+  --ledger <path>    Reviewed missing-data ledger file or segment directory (default: ${CURATION_LEDGER_PATH})
   --replay <path>    Exact v9 replay the registry must have been generated from; a mismatch fails closed
   --output <path>    Machine-readable verdict report JSON (default: stdout)
   --markdown <path>  Operator and issue-excerpt Markdown
   -h, --help         Show this help`;
 
-export const DEFAULT_LEDGER_PATH = ".github/artifacts/safety-score-missing-data-reviewed-ledger.json";
+export const DEFAULT_LEDGER_PATH = CURATION_LEDGER_PATH;
 
 const STRUCTURED_PENDING_PRODUCTION = "structured-pending-production";
 const MEASURED_ADVERSE_CAUSE = "D";
@@ -1118,6 +1123,8 @@ export function renderSentinelResolutionMarkdown(report: SentinelResolutionRepor
 export interface SentinelCheckIo {
   /** Parse one JSON artifact and return the SHA-256 of the exact bytes parsed. */
   readJson(path: string): { value: unknown; sha256: string };
+  /** Segment `0000` pin override for fixture ledgers; production reads use the pinned digest. */
+  ledgerReadOptions?: CurationLedgerReadOptions;
   writeText(path: string, contents: string): void;
   stdout: { write(text: string): unknown };
   stderr: { write(text: string): unknown };
@@ -1158,7 +1165,9 @@ export function runV9LedgerSentinelCheckCli(
   const report = buildSentinelResolutionReport({
     registry: registryInput.value,
     registrySha256: registryInput.sha256,
-    ledger: io.readJson(ledgerPath).value,
+    // The applier's reader: segmented ledgers concatenate in segment order, a
+    // modified segment 0000 or a `--ledger <segment>` path fails closed.
+    ledger: readCurationLedger(ledgerPath, io.ledgerReadOptions).ledger,
     registryPath,
     ledgerPath,
     ...(typeof values.replay === "string"

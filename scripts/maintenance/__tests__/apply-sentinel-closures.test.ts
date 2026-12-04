@@ -1,15 +1,17 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
   buildSentinelResolutionReport,
+  runV9LedgerSentinelCheckCli,
   stringifySentinelResolutionReport,
 } from "../../../worker/scripts/check-safety-score-v9-ledger-sentinels";
 import {
   CURATION_LEDGER_DECISION_FIELDS,
   parseCurationLedger,
   serializeCurationLedger,
+  serializeCurationLedgerSegment,
   sha256Hex,
   type CurationLedger,
 } from "../ledger-append";
@@ -97,11 +99,7 @@ function makeRegistry(
 ): Record<string, unknown> {
   return {
     schemaVersion,
-    snapshot: {
-      asOfSec: CLOCK,
-      candidateId: "safety-score-v9:v1:fixture",
-      publicationGenerationId: "generation:fixture",
-    },
+    snapshot: { asOfSec: CLOCK, candidateId: "safety-score-v9:v1:fixture", publicationGenerationId: "generation:fixture" },
     workTypeDefinitions: { RESERVE_SLICE: { description: "Fixture work type" } },
     stablecoins: assets.map(({ assetId, ratingStatus = "rated", items = [], projectionGaps = [] }) => ({
       assetId,
@@ -114,13 +112,7 @@ function makeRegistry(
 
 function fixtureReplay(): unknown {
   return {
-    pipeline: {
-      candidate: {
-        candidateId: "safety-score-v9:v1:fixture",
-        asOfSec: CLOCK,
-        publicationGenerationId: "generation:fixture",
-      },
-    },
+    pipeline: { candidate: { candidateId: "safety-score-v9:v1:fixture", asOfSec: CLOCK, publicationGenerationId: "generation:fixture" } },
   };
 }
 
@@ -210,11 +202,7 @@ describe("sentinel closure applier", () => {
     expect((artifact.inputs as Record<string, unknown>).closureEvidence).toBe("replay-verified");
 
     const parsed = parseSentinelResolutions(artifact);
-    expect(parsed).toMatchObject({
-      registrySha256,
-      captureClockSec: CLOCK,
-      ledgerDecisionCount: 1,
-    });
+    expect(parsed).toMatchObject({ registrySha256, captureClockSec: CLOCK, ledgerDecisionCount: 1 });
 
     const result = apply(ledger, registry, artifact);
     expect(result.skipped).toEqual([]);
@@ -286,17 +274,10 @@ describe("sentinel closure applier", () => {
     // failure, so it must wait rather than book a partial promote.
     const splitSpp = fixtureLedger({
         deferState: "structured-pending-production",
-        sentinels: [
-          GAP_ONE,
-          { doneWhenGapIdAbsent: "fixture:gap:2" },
-        ],
+        sentinels: [GAP_ONE, { doneWhenGapIdAbsent: "fixture:gap:2" }],
       });
     const splitArtifact = check(splitSpp, openRegistry);
-    expect(checkerRow(splitArtifact)).toMatchObject({
-      verdict: "still-open",
-      reason: "sentinels-partially-absent",
-      admission: "failed",
-    });
+    expect(checkerRow(splitArtifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent", admission: "failed" });
     const splitBlocked = apply(splitSpp, openRegistry, splitArtifact);
     expect(splitBlocked.booked).toEqual([]);
     expect(splitBlocked.skipped[0]!.reason).toBe("spp-admission-failed");
@@ -311,12 +292,7 @@ describe("sentinel closure applier", () => {
   });
 
   it("books a still-open split as a partial promote that carries the outstanding sentinels", () => {
-    const ledger = fixtureLedger({
-        sentinels: [
-          GAP_ONE,
-          { doneWhenGapIdAbsent: "fixture:gap:2" },
-        ],
-      });
+    const ledger = fixtureLedger({ sentinels: [GAP_ONE, { doneWhenGapIdAbsent: "fixture:gap:2" }] });
     const registry = fixtureRegistry({ items: [fixtureItem()] });
     const artifact = check(ledger, registry);
     expect(checkerRow(artifact)).toMatchObject({
@@ -358,20 +334,13 @@ describe("sentinel closure applier", () => {
     // rows and the next sweep dead-ends on no-derived-closure.
     const compiled = { taskId: TERTIARY_TASK, gapId: "fixture:gap:compiled", reasonCode: "compiled-cause" };
     const ledger = fixtureLedger({ sentinels: [GAP_ONE, RESERVE_PROJECTION] });
-    const registry = fixtureRegistry({
-          items: [fixtureItem(compiled)],
-          projectionGaps: [reserveProjection([TERTIARY_TASK])],
-        }, 3);
+    const registry = fixtureRegistry({ items: [fixtureItem(compiled)], projectionGaps: [reserveProjection([TERTIARY_TASK])] }, 3);
     const artifact = check(ledger, registry);
     expect(checkerRow(artifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
 
     const result = apply(ledger, registry, artifact);
     expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      taskIds: [TERTIARY_TASK],
-      sentinels: [RESERVE_PROJECTION],
-    });
+    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [TERTIARY_TASK], sentinels: [RESERVE_PROJECTION] });
 
     const cleared = fixtureRegistry({}, 3);
     const second = check(result.ledger, cleared);
@@ -391,9 +360,7 @@ describe("sentinel closure applier", () => {
 
     // A successor reason that moved paths maps through the successor
     // projection's single covering task, not the retired path.
-    const movedSentinel = {
-      doneWhenScoreReasonAbsent: { reasonCode: RESERVE_REASON, path: "reserveCompositionRetired" },
-    };
+    const movedSentinel = { doneWhenScoreReasonAbsent: { reasonCode: RESERVE_REASON, path: "reserveCompositionRetired" } };
     const movedLedger = fixtureLedger({ taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK], sentinels: [GAP_ONE, GAP_TWO, movedSentinel] });
     const movedRegistry = fixtureRegistry({
           items: [fixtureItem(compiled), fixtureItem()],
@@ -416,20 +383,10 @@ describe("sentinel closure applier", () => {
     const childOne = "fixture:gap:route:a:field";
     const childTwo = "fixture:gap:route:b:field";
     const reasonRow = (taskId: string, scorePath: string) =>
-      fixtureItem({
-        taskId,
-        gapId: null,
-        reasonCode: "shared-reason-code",
-        path: { kind: "score-projection", scorePath },
-      });
+      fixtureItem({ taskId, gapId: null, reasonCode: "shared-reason-code", path: { kind: "score-projection", scorePath } });
     const ledger = fixtureLedger({
         taskIds: [PRIMARY_TASK, SECONDARY_TASK, TERTIARY_TASK, "V9G-dddddddddddddddd"],
-        sentinels: [
-          gapSentinel(childOne),
-          gapSentinel(childTwo),
-          { doneWhenScoreReasonAbsent: "shared-reason-code" },
-          GAP_ONE,
-        ],
+        sentinels: [gapSentinel(childOne), gapSentinel(childTwo), { doneWhenScoreReasonAbsent: "shared-reason-code" }, GAP_ONE],
       });
     const registry = fixtureRegistry({
         items: [
@@ -465,11 +422,7 @@ describe("sentinel closure applier", () => {
 
     const result = apply(ledger, registry, artifact);
     expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      taskIds: [TERTIARY_TASK],
-      sentinels: [RESERVE_PROJECTION],
-    });
+    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [TERTIARY_TASK], sentinels: [RESERVE_PROJECTION] });
   });
 
   it("resolves a projection's covering task across work types and carries it on later sweeps", () => {
@@ -534,23 +487,14 @@ describe("sentinel closure applier", () => {
 
     const result = apply(ledger, registry, artifact);
     expect(result.skipped).toEqual([]);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      taskIds: ["V9G-rotated"],
-      sentinels: [GAP_TWO],
-    });
-    expect(result.booked[0]!.decisionRecord.evidence[0]).toContain(
-      "1 of 2 recorded task rows map to verified-absent sentinels",
-    );
+    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: ["V9G-rotated"], sentinels: [GAP_TWO] });
+    expect(result.booked[0]!.decisionRecord.evidence[0]).toContain("1 of 2 recorded task rows map to verified-absent sentinels");
   });
 
   it("matches the checker's path-agnostic identity for a reason object without a path", () => {
     // The checker emits `reason|*` for `{reasonCode, path: null}`; the applier
     // must look up the same identity or a valid closure skips as still-open.
-    const ledger = fixtureLedger({
-        taskIds: [SECONDARY_TASK],
-        sentinels: [PATHLESS_RESERVE],
-      });
+    const ledger = fixtureLedger({ taskIds: [SECONDARY_TASK], sentinels: [PATHLESS_RESERVE] });
     const registry = fixtureRegistry();
     const artifact = check(ledger, registry);
     expect(checkerRow(artifact)).toMatchObject({ verdict: "closed" });
@@ -577,11 +521,7 @@ describe("sentinel closure applier", () => {
       });
     const open = sweep(openLedger, openRegistry);
     expect(open.skipped).toEqual([]);
-    expect(open.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 1,
-      taskIds: [SECONDARY_TASK],
-      sentinels: [PATHLESS_RESERVE],
-    });
+    expect(open.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 1, taskIds: [SECONDARY_TASK], sentinels: [PATHLESS_RESERVE] });
   });
 
   it("skips scoped closures whose task rows cannot be mapped one-to-one to sentinels", () => {
@@ -631,10 +571,7 @@ describe("sentinel closure applier", () => {
       // The successor obligation's current task id rides along, keeping the
       // booked split at one task row per carried sentinel.
       taskIds: [SECONDARY_TASK, "V9G-successor"],
-      sentinels: [
-        gapSentinel(concentrationGap),
-        GAP_TWO,
-      ],
+      sentinels: [gapSentinel(concentrationGap), GAP_TWO],
     });
 
     // Second sweep: both carried gaps clear, so the split must close instead of
@@ -645,23 +582,14 @@ describe("sentinel closure applier", () => {
     const closed = apply(result.ledger, clearedRegistry, secondSweep);
     expect(closed.skipped).toEqual([]);
     expect(closed.booked).toHaveLength(1);
-    expect(closed.booked[0]!.decisionRecord).toMatchObject({
-      decision: "promote",
-      factsClosed: 2,
-      taskIds: [],
-    });
+    expect(closed.booked[0]!.decisionRecord).toMatchObject({ decision: "promote", factsClosed: 2, taskIds: [] });
 
     // Infinifi shape: no checker-confirmed absent match, only successors and
     // present sentinels, never books.
-    const noAbsent = fixtureLedger({
-        sentinels: [gapSentinel(concentrationGap), GAP_TWO],
-      });
+    const noAbsent = fixtureLedger({ sentinels: [gapSentinel(concentrationGap), GAP_TWO] });
     const noAbsentRegistry = fixtureRegistry({ items: [fixtureItem({ taskId: "V9G-successor", gapId: "fixture:gap:reserve:slice" }), fixtureItem()] });
     const noAbsentArtifact = check(noAbsent, noAbsentRegistry);
-    expect(checkerRow(noAbsentArtifact)).toMatchObject({
-      verdict: "still-open",
-      reason: "sentinels-partially-absent",
-    });
+    expect(checkerRow(noAbsentArtifact)).toMatchObject({ verdict: "still-open", reason: "sentinels-partially-absent" });
     const refused = apply(noAbsent, noAbsentRegistry, noAbsentArtifact);
     expect(refused.booked).toEqual([]);
     expect(refused.skipped[0]!.reason).toBe("sentinel-still-open");
@@ -681,10 +609,7 @@ describe("sentinel closure applier", () => {
     const result = apply(ledger, registry, artifact);
     expect(result.skipped).toEqual([]);
     expect(result.booked).toHaveLength(1);
-    expect(result.booked[0]!.decisionRecord).toMatchObject({
-      factsClosed: 2,
-      reviewer: `sentinel-sweep/${CLOCK}`,
-    });
+    expect(result.booked[0]!.decisionRecord).toMatchObject({ factsClosed: 2, reviewer: `sentinel-sweep/${CLOCK}` });
   });
 
   it("is idempotent across repeat runs and refuses a stale ledger basis", () => {
@@ -758,9 +683,7 @@ describe("sentinel closure applier", () => {
     ];
     for (const { sentinel, projectionPath, openVerdict, openReason } of cases) {
       const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [sentinel] });
-      const registry = fixtureRegistry({
-            projectionGaps: [reserveProjection([TERTIARY_TASK], projectionPath)],
-          }, 3);
+      const registry = fixtureRegistry({ projectionGaps: [reserveProjection([TERTIARY_TASK], projectionPath)] }, 3);
       const artifact = check(ledger, registry);
       expect(checkerRow(artifact)).toMatchObject({ verdict: openVerdict, reason: openReason });
       const tampered = markArtifactClosed(artifact, true);
@@ -777,16 +700,10 @@ describe("sentinel closure applier", () => {
     // and an artifact claiming absent must not book.
     const parent = "fixture:gap:route:redemption:11111111-1111-4111-8111-111111111111:output";
     const child = "fixture:gap:route:redemption:22222222-2222-4222-8222-222222222222:output:refined";
-    const ledger = fixtureLedger({
-        taskIds: [PRIMARY_TASK],
-        sentinels: [gapSentinel(parent)],
-      });
+    const ledger = fixtureLedger({ taskIds: [PRIMARY_TASK], sentinels: [gapSentinel(parent)] });
     const registry = fixtureRegistry({ items: [fixtureItem({ taskId: SECONDARY_TASK, gapId: child, reasonCode: "route-cause" })] });
     const artifact = check(ledger, registry);
-    expect(checkerRow(artifact)).toMatchObject({
-      verdict: "replaced-adversely",
-      reason: "sibling-sentinel-successor",
-    });
+    expect(checkerRow(artifact)).toMatchObject({ verdict: "replaced-adversely", reason: "sibling-sentinel-successor" });
 
     const tampered = markArtifactClosed(artifact, true);
     const refused = apply(ledger, registry, tampered);
@@ -807,10 +724,7 @@ describe("sentinel closure applier", () => {
       ...artifact,
       inputs: { ...inputs, registry: { ...registryBinding, ...overrides } },
     });
-    const shiftedClock = {
-      ...withRegistryBinding({ binding: { asOfSec: CLOCK - 1 } }),
-      groups: [shiftedGroup],
-    };
+    const shiftedClock = { ...withRegistryBinding({ binding: { asOfSec: CLOCK - 1 } }), groups: [shiftedGroup] };
     const invalid: [() => unknown, SentinelApplyFailureReason][] = [
       [() => apply(ledger, registry, artifact, "b".repeat(64)), "registry-fingerprint-mismatch"],
       [() => parseSentinelResolutions({ ...artifact, groups: [shiftedGroup] }), "resolutions-schema-invalid"],
@@ -822,40 +736,27 @@ describe("sentinel closure applier", () => {
     // Replaced-adverse and narrative-only verdicts are reported, never booked.
     const adverseRegistry = fixtureRegistry({ items: [fixtureItem({ gapId: "fixture:gap:1", taskId: PRIMARY_TASK, cause: "D" })] });
     const adverse = check(ledger, adverseRegistry);
-    expect(checkerRow(adverse)).toMatchObject({
-      verdict: "replaced-adversely",
-      reason: "measured-adverse-successor",
-    });
+    expect(checkerRow(adverse)).toMatchObject({ verdict: "replaced-adversely", reason: "measured-adverse-successor" });
     const adverseResult = apply(ledger, adverseRegistry, adverse);
     expect(adverseResult.booked).toEqual([]);
     expect(adverseResult.skipped[0]!.reason).toBe("verdict-not-bookable");
 
     const narrative = fixtureLedger({ sentinels: ["watch the next filing"] });
     const narrativeArtifact = check(narrative, registry);
-    expect(checkerRow(narrativeArtifact)).toMatchObject({
-      verdict: "unverifiable",
-      reason: "narrative-only-sentinels",
-    });
+    expect(checkerRow(narrativeArtifact)).toMatchObject({ verdict: "unverifiable", reason: "narrative-only-sentinels" });
     expect(apply(narrative, registry, narrativeArtifact).skipped[0]!.reason).toBe("verdict-not-bookable");
 
     // Quarantine, a missing asset and an admission axis that disagrees with the
     // ledger are all fail-closed skips.
     const quarantined = fixtureRegistry({ ratingStatus: "pipeline-gap" });
     const quarantinedArtifact = check(ledger, quarantined);
-    expect(apply(ledger, quarantined, quarantinedArtifact).skipped[0]!.reason).toBe(
-      "quarantined-or-missing-asset",
-    );
+    expect(apply(ledger, quarantined, quarantinedArtifact).skipped[0]!.reason).toBe("quarantined-or-missing-asset");
 
     const foreignLedger = fixtureLedger({ claimGroupId: "RESERVE_SLICE:another", reviewedAt: "2026-10-01" });
     const foreignArtifact = check(foreignLedger, registry);
-    expect(apply(foreignLedger, registry, foreignArtifact).skipped[0]!.reason).toBe(
-      "quarantined-or-missing-asset",
-    );
+    expect(apply(foreignLedger, registry, foreignArtifact).skipped[0]!.reason).toBe("quarantined-or-missing-asset");
 
-    const mismatchedAdmission = {
-      ...artifact,
-      groups: [{ ...checkerRow(artifact), admission: "verified" }],
-    };
+    const mismatchedAdmission = { ...artifact, groups: [{ ...checkerRow(artifact), admission: "verified" }] };
     expect(apply(ledger, registry, mismatchedAdmission).skipped[0]!.reason).toBe("spp-state-mismatch");
 
     const emptyTasks = fixtureLedger({ taskIds: [] });
@@ -865,34 +766,48 @@ describe("sentinel closure applier", () => {
     expect(noClosure.skipped[0]!.reason).toBe("no-derived-closure");
   });
 
-  it("previews without writing, then appends once even across repeated writes", () => {
-    const directory = mkdtempSync(join(tmpdir(), "pharos-sentinel-apply-"));
+  it("applies once through the checker's reader for single-file and segmented ledgers", () => {
+    const dir = mkdtempSync(join(tmpdir(), "pharos-sentinel-"));
+    const at = (name: string) => join(dir, name);
+    const read = (path: string) => readFileSync(path, "utf8");
     try {
-      const ledgerPath = join(directory, "ledger.json");
-      const registryPath = join(directory, "registry.json");
-      const resolutionsPath = join(directory, "resolutions.json");
-      const ledger = fixtureLedger();
-      const registry = fixtureRegistry();
-      writeFileSync(ledgerPath, serializeCurationLedger(ledger));
-      writeFileSync(registryPath, registryBytes(registry));
-      const artifact = check(ledger, registry);
-      writeFileSync(resolutionsPath, JSON.stringify(artifact));
-
+      mkdirSync(at("l"));
+      const head = makeLedger([fixtureDecision({ reviewedAt: "2026-09-01" })]);
+      const segs = [serializeCurationLedger(head), serializeCurationLedgerSegment(1, head, [fixtureDecision()])];
+      segs.forEach((bytes, i) => writeFileSync(at(`l/000${i}.json`), bytes));
+      writeFileSync(at("f.json"), segs[0]!);
+      writeFileSync(at("reg.json"), registryBytes(fixtureRegistry()));
+      writeFileSync(at("replay.json"), JSON.stringify(fixtureReplay()));
       const output = { lines: [] as string[], write(text: string) { this.lines.push(text); return true; } };
-      const argv = ["--resolutions", resolutionsPath, "--registry", registryPath, "--ledger", ledgerPath];
-      const run = (...flags: string[]) => runApplySentinelClosuresCli([...argv, ...flags], { stdout: output });
-      expect(run()).toMatchObject({ booked: 1, dryRun: true });
+      const ledgerReadOptions = { segment0000Sha256: sha256Hex(segs[0]!) };
+      const reg = ["--registry", at("reg.json"), "--ledger"];
+      const runBoth = (ledger: string, ...flags: string[]) => {
+        runV9LedgerSentinelCheckCli([...reg, ledger, "--replay", at("replay.json"), "--output", at("out.json")], {
+          readJson: (path) => ({ value: JSON.parse(read(path)), sha256: sha256Hex(read(path)) }),
+          writeText: writeFileSync, stdout: output, stderr: output, ledgerReadOptions,
+        });
+        return runApplySentinelClosuresCli(["--resolutions", at("out.json"), ...reg, ledger, ...flags], { stdout: output, ledgerReadOptions });
+      };
+      expect(runBoth(at("f.json"))).toMatchObject({ booked: 1, dryRun: true });
       expect(output.lines.join("")).toContain("pass --write to append");
-      expect(parseCurationLedger(JSON.parse(readFileSync(ledgerPath, "utf8"))).decisions).toHaveLength(1);
-
-      expect(run("--write")).toMatchObject({ booked: 1, dryRun: false });
-      const afterFirst = readFileSync(ledgerPath, "utf8");
-      expect(parseCurationLedger(JSON.parse(afterFirst)).decisions).toHaveLength(2);
-
-      expect(run("--write").booked).toBe(0);
-      expect(readFileSync(ledgerPath, "utf8")).toBe(afterFirst);
+      expect(read(at("f.json"))).toBe(segs[0]);
+      expect(runBoth(at("f.json"), "--write")).toMatchObject({ booked: 1, ledgerDecisions: 2, dryRun: false });
+      const afterFirst = read(at("f.json"));
+      expect(runBoth(at("f.json"), "--write").booked).toBe(0);
+      expect(read(at("f.json"))).toBe(afterFirst);
+      // A missing `l.json` reads `l/`.
+      expect(runBoth(at("l.json"), "--write")).toMatchObject({ booked: 1, ledgerDecisions: 3 });
+      expect(checkerRow(JSON.parse(read(at("out.json")))).ledgerDecisionIndex).toBe(1);
+      expect(runBoth(at("l"), "--write").booked).toBe(0);
+      expect(readdirSync(at("l"))).toEqual(["0000.json", "0001.json", "0002.json"]);
+      segs.forEach((bytes, i) => expect(read(at(`l/000${i}.json`))).toBe(bytes));
+      expect(() => runBoth(at("l/0000.json"))).toThrow("ledger-segment-invalid");
+      writeFileSync(at("l/0000.json"), `${segs[0]} `);
+      expect(() => runBoth(at("l"))).toThrow("does not match the pinned");
+      writeFileSync(at("l.json"), segs[0]!);
+      expect(() => runBoth(at("l.json"))).toThrow("both exist");
     } finally {
-      rmSync(directory, { recursive: true, force: true });
+      rmSync(dir, { recursive: true, force: true });
     }
   });
 });

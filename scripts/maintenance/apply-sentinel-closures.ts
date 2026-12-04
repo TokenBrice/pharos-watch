@@ -28,6 +28,7 @@ import {
   writeCurationLedger,
   type CurationLedger,
   type CurationLedgerDecision,
+  type CurationLedgerReadOptions,
   type LedgerSentinel,
   type NewCurationLedgerDecision,
 } from "./ledger-append";
@@ -1207,7 +1208,7 @@ Apply sentinel-sweep verdicts as append-only curation-ledger decisions.
 Options:
   --resolutions <path>  sentinel-resolutions.json from the sweep checker (required)
   --registry <path>     The same missing-data registry JSON the checker read (required)
-  --ledger <path>       Ledger path (default ${CURATION_LEDGER_PATH})
+  --ledger <path>       Ledger file or segment directory (default ${CURATION_LEDGER_PATH})
   --run-id <id>         Reviewer suffix (default: the registry capture clock -> sentinel-sweep/<id>)
   --write               Append to the ledger; without it the run is a preview
   --dry-run             Explicit preview; conflicts with --write
@@ -1242,7 +1243,7 @@ export interface ApplySentinelClosuresCliResult {
 
 export function runApplySentinelClosuresCli(
   argv: readonly string[],
-  io: { stdout: ApplierCliOutput } = { stdout: process.stdout },
+  io: { stdout: ApplierCliOutput; ledgerReadOptions?: CurationLedgerReadOptions } = { stdout: process.stdout },
 ): ApplySentinelClosuresCliResult {
   const { values } = parseStrictCliArgs(argv, {
     conflicts: [["write", "dry-run"]],
@@ -1284,7 +1285,9 @@ export function runApplySentinelClosuresCli(
       `${resolutionsPath} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  const existing = readCurationLedger(ledgerPath);
+  // Segment-aware: a segmented ledger is read in segment order (the same reader
+  // the sentinel checker uses) and a write only creates its next segment.
+  const existing = readCurationLedger(ledgerPath, io.ledgerReadOptions);
   let result: ApplySentinelClosuresResult;
   try {
     result = applySentinelClosures({
@@ -1301,7 +1304,12 @@ export function runApplySentinelClosuresCli(
     throw error;
   }
   if (write && result.booked.length > 0) {
-    writeCurationLedger({ path: ledgerPath, ledger: result.ledger, expectedSha256: existing.sha256 });
+    writeCurationLedger({
+      ...io.ledgerReadOptions,
+      path: ledgerPath,
+      ledger: result.ledger,
+      expectedSha256: existing.sha256,
+    });
   }
   const skippedByReason = new Map<string, number>();
   for (const entry of result.skipped) {

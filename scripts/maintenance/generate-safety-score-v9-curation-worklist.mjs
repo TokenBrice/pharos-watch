@@ -17,7 +17,7 @@
 // Usage:
 //   npm run safety-score-v9:curation-worklist -- \
 //     --replay <replay-v9.json> [--output <worklist.md>] \
-//     [--ledger <reviewed-ledger.json>] [--include-documentation]
+//     [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation]
 // (The .ts imports resolve through tsconfig paths, so run via the npm script's
 // `node --import tsx` — bare `node` cannot resolve @shared/lib.)
 import { readFileSync, writeFileSync } from "node:fs";
@@ -39,7 +39,6 @@ const POLICY_PATH = new URL(
   "../../shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
   import.meta.url,
 );
-const DEFAULT_LEDGER_PATH = ".github/artifacts/safety-score-missing-data-reviewed-ledger.json";
 
 const STREAMS = [
   {
@@ -445,7 +444,9 @@ async function collectParkedClaimGroups(ledgerPath) {
       `Rebase before regenerating worklists. Cause: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  const { ledger } = ledgerTooling.readCurationLedger(ledgerPath);
+  // Segment-aware: the default path resolves to the segment directory after the
+  // cutover, and a `--ledger` pointing at one segment fails closed.
+  const { ledger } = ledgerTooling.readCurationLedger(ledgerPath ?? ledgerTooling.CURATION_LEDGER_PATH);
   const parked = new Set();
   for (const [claimGroupId, state] of ledgerTooling.curationLedgerParkState(ledger.decisions)) {
     if (state === "parked") parked.add(claimGroupId);
@@ -463,7 +464,7 @@ const replayPath = arg("--replay");
 if (!replayPath) {
   console.error(
     "Usage: npm run safety-score-v9:curation-worklist -- --replay <replay.json> " +
-    "[--output <md>] [--ledger <reviewed-ledger.json>] [--include-documentation]",
+    "[--output <md>] [--ledger <reviewed-ledger.json|segment-dir>] [--include-documentation]",
   );
   process.exit(2);
 }
@@ -477,7 +478,7 @@ const registry = generateV9MissingDataRegistry({
 const output = renderCurationWorklist(replay, registry, replayPath, {
   includeDocumentation: process.argv.includes("--include-documentation"),
   documentationGaps: collectDocumentationGaps(replay, policy),
-  parkedClaimGroups: await collectParkedClaimGroups(arg("--ledger") ?? DEFAULT_LEDGER_PATH),
+  parkedClaimGroups: await collectParkedClaimGroups(arg("--ledger")),
 });
 const outputPath = arg("--output");
 if (outputPath) {

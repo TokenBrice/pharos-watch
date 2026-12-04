@@ -509,7 +509,14 @@ reviewer's `factsClosed`; the applier derives it.
 All ledger writes go through the same `ledger-append.ts` rules: append-only history,
 duplicate rejection, atomic write, optimistic SHA concurrency and the churn park rule.
 The latest decision per group is the greatest `reviewedAt`, ties to the later append (the
-checker uses the same selection). A fourth identical trailing outcome is rejected without
+checker uses the same selection). The ledger tooling (`ledger-append`, the sentinel
+checker, the applier and the worklist) also reads the segmented layout: a sibling
+`safety-score-missing-data-reviewed-ledger/` directory whose `0000.json` is the frozen
+single-file history (SHA-256 pinned in `ledger-append.ts`) and whose later `NNNN.json`
+v2 segments each hold one write's appends, read in segment order. The default path
+resolves to that directory once the single file is gone; a write only creates the next
+segment (exclusive create), and a modified `0000`, a `--ledger` naming one segment, or a
+file and directory side by side fail closed. A fourth identical trailing outcome is rejected without
 `unpark`, and `unpark` is not part of the decision-field roster. Parked groups leave the
 default worklist streams but stay in the registry and in the sentinel check; list them
 with the ledger's park state instead of deleting or re-opening them.
