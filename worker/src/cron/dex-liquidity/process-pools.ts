@@ -317,7 +317,7 @@ export function processPoolMetrics(
     const { pool } = identity;
     const enrichment = enrichPoolProtocol(context, identity);
     const key = buildPrimaryPoolKey(identity.chainNorm, pool.pool, pool.project,
-      identity.reviewedCurveAddress ?? (enrichment.curveAddressMatch ? enrichment.curveData?.poolAddress : undefined));
+      enrichment.curveAddressMatch ? enrichment.curveData?.poolAddress : undefined);
     const providerKey = `${identity.chainNorm}:defillama:${pool.pool.trim()}`;
     for (const observationKey of [key, providerKey]) {
       const previous = firstByKey.get(observationKey);
