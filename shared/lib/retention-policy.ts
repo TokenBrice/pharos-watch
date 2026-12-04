@@ -75,8 +75,10 @@ export function cronHistoryRetentionPolicies(
   return {
     cronRuns: policy("cron_runs", "started_at", CRON_RUNS_RETENTION_SEC),
     producerHistory: producerHistoryRetentionPolicy(limits),
+    // The redundant IN names the partial terminal index's WHERE so SQLite can seek it;
+    // the equality keeps 'closed'-only semantics ('cancelled' rows stay forensic evidence).
     repairTasks: policy("worker_repair_tasks", "updated_at", 7 * DAY, {
-      predicate: "state = 'closed'", batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
+      predicate: "state = 'closed' AND state IN ('closed', 'cancelled')", batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
     }),
     canaryRuns: policy("worker_canary_runs", "observed_at", WORKER_CANARY_RUN_RETENTION_SEC, { batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit }),
     recoveryCheckpoints: policy("worker_scheduled_checkpoints", "updated_at", 14 * DAY, {
