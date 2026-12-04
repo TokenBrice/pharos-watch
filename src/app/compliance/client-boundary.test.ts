@@ -59,7 +59,12 @@ describe("Compliance client boundary", () => {
     expect(["#mica", "#genius", "#implementation-watch"].map((id) => document.querySelectorAll(id).length)).toEqual([0, 0, 0]);
 
     fireEvent.click(tab("MiCA"));
-    const micaHeading = await waitFor(() => panel("compliance-mica-panel").querySelector("h2#mica")!);
+    // `!` is erased at runtime: waitFor retries only while the callback throws.
+    const micaHeading = await waitFor(() => {
+      const heading = panel("compliance-mica-panel").querySelector("h2#mica");
+      expect(heading).not.toBeNull();
+      return heading!;
+    });
     expect(micaHeading.textContent).toBe("MiCA authorization");
     expect(micaHeading.querySelector("a")?.getAttribute("href")).toBe("/compliance/?regime=mica#mica");
     expect(panel("compliance-overview-panel").childElementCount).toBe(0);
