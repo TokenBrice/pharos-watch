@@ -632,11 +632,13 @@ async function readBacktestWindow(db: D1Database, stablecoinId: string, windowSt
     )
     .bind(stablecoinId, windowStart, windowEnd)
     .all<{ snapshot_date: number; score: number; band: string; observed_at: number | null }>();
-  // Daily history is keyed by UTC midnight; only midnights inside the exact
-  // inclusive window are required (an intraday onset does not add a prior day).
+  // Daily history is keyed by UTC midnight. The cutoff's own UTC day is still open
+  // at the cutoff and its row is resealed by later runs that day, so only strictly
+  // prior full days are required; the cutoff-day row is scored only when its known
+  // clock is at or before the cutoff and never makes the window incomplete.
   const firstDay = Math.ceil(windowStart / DAY_SECONDS) * DAY_SECONDS;
-  const lastDay = bucketUnixSecondsToUtcDay(windowEnd);
-  const expectedDays = Math.max(0, (lastDay - firstDay) / DAY_SECONDS + 1);
+  const cutoffDay = bucketUnixSecondsToUtcDay(windowEnd);
+  const expectedDays = Math.max(0, (cutoffDay - firstDay) / DAY_SECONDS);
   const wellFormed = rows.results.filter((row) =>
     row.snapshot_date % DAY_SECONDS === 0 &&
     Number.isFinite(row.score) && row.score >= 0 && row.score <= 100 &&
@@ -648,16 +650,18 @@ async function readBacktestWindow(db: D1Database, stablecoinId: string, windowSt
   const clockKnown = (row: typeof wellFormed[number]): row is typeof row & { observed_at: number } =>
     row.observed_at != null && row.observed_at >= row.snapshot_date;
   const observations = wellFormed.filter(clockKnown).filter((row) => row.observed_at <= windowEnd);
-  const observedDays = observations.length; // Primary key guarantees one row per coin/day.
-  const complete = expectedDays > 0 && observedDays === expectedDays;
+  const required = wellFormed.filter((row) => row.snapshot_date < cutoffDay);
+  // Primary key guarantees one row per coin/day.
+  const complete = expectedDays > 0 &&
+    observations.filter((row) => row.snapshot_date < cutoffDay).length === expectedDays;
   const evaluation: BacktestWindowEvaluation = {
-    availability: complete ? "available" : observedDays > 0 ? "partial" : "unavailable",
+    availability: complete ? "available" : observations.length > 0 ? "partial" : "unavailable",
     reasons: complete ? [] : rows.results.length === 0 ? ["history-unavailable"] : [
-      ...(wellFormed.some((row) => !clockKnown(row)) ? ["observation-clock-unavailable"] : []),
-      ...(wellFormed.some((row) => clockKnown(row) && row.observed_at > windowEnd) ? ["observed-after-cutoff"] : []),
-      ...(wellFormed.length < expectedDays ? ["incomplete-daily-history"] : []),
+      ...(required.some((row) => !clockKnown(row)) ? ["observation-clock-unavailable"] : []),
+      ...(required.some((row) => clockKnown(row) && row.observed_at > windowEnd) ? ["observed-after-cutoff"] : []),
+      ...(required.length < expectedDays ? ["incomplete-daily-history"] : []),
     ],
-    observedDays,
+    observedDays: observations.length,
     expectedDays,
   };
   return { alertRows: observations.filter((row) => isDewsAlertBand(row.band)), evaluation };

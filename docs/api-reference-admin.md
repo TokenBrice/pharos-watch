@@ -428,7 +428,7 @@ Read-only calibration harness over curated historical depeg onsets (`BACKTEST_AN
 
 **Authentication:** admin only (same Cloudflare Access gate as the rest of `/api/backfill-dews`).
 
-**Granularity and coverage:** `"daily"`. The inclusive interval `[onsetAt - 14 days, onsetAt]` requires a valid observation at every UTC midnight inside its exact bounds. Intraday onsets require 14 daily observations; midnight onsets include both endpoints (15 observations). A valid observation has a finite score in `[0, 100]`, a recognized threat band, and a recorded generation clock (`observed_at`, since DEWS v6.60) at or after its UTC day and at or before the window's end (`onsetAt`). Pre-0325 rows keep an unknown clock and add `observation-clock-unavailable`; rows sealed after the cutoff add `observed-after-cutoff`; missing days add `incomplete-daily-history`. Windows that rely on legacy history, including the curated April anchors, therefore stay partial or unavailable until their days carry recorded clocks. Only fully observed windows are scored: `detected=true` means at least one `ALERT` / `WARNING` / `DANGER`, `false` means a fully observed non-alert window, and `null` means missing/partial coverage, even if a partial window contains an alert. Lead time is `onsetAt - observed_at` of the first alert row, in days.
+**Granularity and coverage:** `"daily"`. The inclusive interval `[onsetAt - 14 days, onsetAt]` requires a valid observation at every UTC midnight inside its bounds that falls on a strictly prior full UTC day (`expectedDays`: 13 for intraday onsets, 14 for midnight onsets). The cutoff's own UTC day is still open at `onsetAt` and later runs reseal its row, so that row is scored (alerts and lead time) only when sealed at or before the cutoff and is otherwise neither scored nor counted as missing; `observedDays` counts every scored row, so it can exceed `expectedDays` by one. A valid observation has a finite score in `[0, 100]`, a recognized threat band, and a recorded generation clock (`observed_at`, since DEWS v6.60) at or after its UTC day and at or before the window's end (`onsetAt`). On a required day, a pre-0325 row keeps an unknown clock and adds `observation-clock-unavailable`, a row sealed after the cutoff adds `observed-after-cutoff`, and a missing day adds `incomplete-daily-history`. Windows that rely on legacy history, including the curated April anchors, therefore stay partial or unavailable until their days carry recorded clocks. Only fully observed windows are scored: `detected=true` means at least one `ALERT` / `WARNING` / `DANGER`, `false` means a fully observed non-alert window, and `null` means missing/partial coverage, even if a partial window contains an alert. Lead time is `onsetAt - observed_at` of the first alert row, in days.
 
 **Denominators:** `evaluableAnchors` excludes all null outcomes; `excludedAnchors` includes absent and partial windows, with `partialAnchors` disclosed separately. Overall and peg-cohort recall use only evaluable anchors and are `null` when none are evaluable. `falseNegativeIncidents` counts only fully observed misses (zero when no anchors are evaluable). Lead-time percentiles and aggregate churn use scored anchors only; churn is `null` without evaluable anchors.
 
@@ -460,7 +460,7 @@ With controls, the legacy diagnostic precision ratio is detected incident anchor
         "availability": "available",
         "reasons": [],
         "observedDays": 14,
-        "expectedDays": 14
+        "expectedDays": 13
       }
     }
   ]
