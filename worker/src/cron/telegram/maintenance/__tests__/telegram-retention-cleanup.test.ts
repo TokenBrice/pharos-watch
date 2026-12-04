@@ -272,14 +272,12 @@ describe("runTelegramRetentionCleanup", () => {
       { key: "telegram:command-cooldown:42:/status", value: "1", updated_at: staleShortLived },
       { key: "telegram:mini-app-mutation-burst:42", value: "12", updated_at: staleShortLived },
       { key: "telegram:command-flood:42", value: "1", updated_at: staleShortLived },
-      { key: "telegram:chat-member:42:99", value: "1", updated_at: staleShortLived },
       { key: "telegram:chat-admins:-42", value: "1", updated_at: staleShortLived },
       { key: "telegram:group-welcome:-42", value: "1", updated_at: staleShortLived },
       { key: "telegram:re-engagement-warned:42", value: "1", updated_at: staleWarning },
       { key: "telegram:command-cooldown:43:/status", value: "1", updated_at: freshShortLived },
       { key: "telegram:mini-app-mutation-burst:43", value: "6", updated_at: freshShortLived },
       { key: "telegram:command-flood:43", value: "1", updated_at: freshShortLived },
-      { key: "telegram:chat-member:43:99", value: "1", updated_at: freshShortLived },
       { key: "telegram:chat-admins:-43", value: "1", updated_at: freshShortLived },
       { key: "telegram:group-welcome:-43", value: "1", updated_at: freshShortLived },
       { key: "telegram:re-engagement-warned:43", value: "1", updated_at: freshWarning },
@@ -295,7 +293,6 @@ describe("runTelegramRetentionCleanup", () => {
         "telegram:mini-app-mutation-burst:43",
         "telegram:command-flood:43",
         "telegram:chat-admins:-43",
-        "telegram:chat-member:43:99",
         "telegram:group-welcome:-43",
         "telegram:re-engagement-warned:43",
       ].sort(),
@@ -304,7 +301,6 @@ describe("runTelegramRetentionCleanup", () => {
       commandCooldownCachePruned: number;
       miniAppMutationBurstCachePruned: number;
       commandFloodCachePruned: number;
-      chatMemberCachePruned: number;
       chatAdminsCachePruned: number;
       groupWelcomeCachePruned: number;
       reEngagementWarningCachePruned: number;
@@ -316,7 +312,6 @@ describe("runTelegramRetentionCleanup", () => {
     expect(metadata.commandCooldownCachePruned).toBe(1);
     expect(metadata.miniAppMutationBurstCachePruned).toBe(1);
     expect(metadata.commandFloodCachePruned).toBe(1);
-    expect(metadata.chatMemberCachePruned).toBe(1);
     expect(metadata.chatAdminsCachePruned).toBe(1);
     expect(metadata.groupWelcomeCachePruned).toBe(1);
     expect(metadata.reEngagementWarningCachePruned).toBe(1);

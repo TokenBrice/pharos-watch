@@ -311,7 +311,11 @@ export const SUPPLY_PERIMETER_CHANGES = [
   },
 ] as const;
 
-/** A reviewed perimeter record enables the Kinesis wrapper publication and snapshot together. */
+/**
+ * A reviewed perimeter record enables the Kinesis wrapper publication and snapshot together.
+ * Dormant cutover (no KAU/KAG record since the 2026-11-19 owner decision, #2118): review by
+ * 2027-03-04 and either record the first accepted wrapper generations or retire this branch.
+ */
 export function isKinesisWrapperSupplyCutoverActive(stablecoinId: string, nowSec: number): boolean {
   return isKinesisWrapperSupplyId(stablecoinId) &&
     SUPPLY_PERIMETER_CHANGES.some((change) => change.stablecoinId === stablecoinId && change.changedAt <= nowSec &&

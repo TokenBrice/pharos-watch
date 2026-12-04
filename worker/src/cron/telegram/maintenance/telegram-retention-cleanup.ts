@@ -285,11 +285,6 @@ export async function runTelegramRetentionCleanup(
       cutoff: nowSec - SHORT_LIVED_CHAT_CACHE_RETENTION_SEC,
     },
     {
-      name: "chatMemberCache",
-      cachePrefix: "telegram:chat-member:",
-      cutoff: nowSec - SHORT_LIVED_CHAT_CACHE_RETENTION_SEC,
-    },
-    {
       name: "chatAdminsCache",
       cachePrefix: "telegram:chat-admins:",
       cutoff: nowSec - SHORT_LIVED_CHAT_CACHE_RETENTION_SEC,

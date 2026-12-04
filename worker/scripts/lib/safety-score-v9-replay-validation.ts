@@ -2,7 +2,7 @@ import { z } from "zod";
 import { execFileSync } from "node:child_process";
 import { V9GradeSchema } from "@shared/types/safety-score-v9";
 import { V9RatingStatusSchema } from "@shared/types/safety-score-v9-causes";
-import { CompiledV9FactSetV2Schema, CompiledV9FactSetV3Schema } from "@shared/types/safety-score-v9-facts";
+import { CompiledV9FactSetV3Schema } from "@shared/types/safety-score-v9-facts";
 import { deriveReportCardsBaseInputGenerationId } from "@shared/lib/report-cards-base-input-identity";
 import { computeV9FactSetDigest } from "@shared/lib/safety-score-v9/facts";
 import { computeV9ResultDigest, projectCompactV9ScoreTrace } from "@shared/lib/safety-score-v9/trace";
@@ -106,7 +106,7 @@ export function validateSafetyScoreV9ReplayIntegrity(value: unknown): asserts va
         activeAssetIds: z.array(z.string()), clockSec: z.number().int().nonnegative(),
       }).loose(),
       extension: z.object({ schemaVersion: z.number().int() }).loose(),
-      compiledFacts: z.union([CompiledV9FactSetV2Schema, CompiledV9FactSetV3Schema]),
+      compiledFacts: CompiledV9FactSetV3Schema,
       evaluatedSet: z.object({
         assets: z.array(z.object({
           assetId: z.string(), trace: z.object({ assetId: z.string() }).loose(),

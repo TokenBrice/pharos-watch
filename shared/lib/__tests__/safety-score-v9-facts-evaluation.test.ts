@@ -5,7 +5,6 @@ import {
   V9_CANDIDATE_POLICY_V1,
   canonicalV9DependencyEdgeKey,
   compileNativeV3FactSet,
-  compileV9FactSetV2,
   compileV9FactSetV3,
   createV9EvidenceReference,
   createV9FactStatus,
@@ -1008,7 +1007,7 @@ describe("Safety Score v9 fact evaluation", () => {
       status: knownStatus("evidence:base", "control.bridge.review"),
       routes: [{ controlKey: "control:missing-bridge", tier: "external-validated-network" }],
     };
-    expect(() => compileV9FactSetV2(input)).toThrow(/review references unknown control control:missing-bridge/);
+    expect(() => compileNativeV3FactSet(input)).toThrow(/review references unknown control control:missing-bridge/);
   });
 
   it("does not turn pillar or diagnostic reasons into a global limited-evidence cap", () => {
@@ -1214,8 +1213,11 @@ describe("known Exit correlation publication", () => {
     expect(() => evaluateCorrelation("dex-protocol", "unsourced")).toThrow(/evidenceRefIds/);
   });
 
-  it("rejects physical-resource reuse before any diversification fact can publish", () => {
-    expect(() => evaluateCorrelation("resource")).toThrow(/Physical resource .* reused/);
+  it("withholds diversification credit from routes that reuse a physical resource", () => {
+    const evaluated = evaluateCorrelation("resource");
+    expect(evaluated.exit.diversificationBonus).toBe(0);
+    expect(evaluated.exit.diversificationRouteKey).toBeNull();
+    expect(evaluated.scoreInput.pillars.exit.reasons).toContainEqual(expect.objectContaining({ code: "correlated-exit-routes" }));
   });
 
   it("keeps independent route credit and emits no correlation fact", () => {

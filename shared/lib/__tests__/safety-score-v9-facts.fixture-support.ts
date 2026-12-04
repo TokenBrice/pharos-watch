@@ -1,5 +1,4 @@
 import {
-  compileV9FactSetV2,
   compileV9FactSetV3,
   assertExactV9ActiveAssetSet,
 } from "../safety-score-v9/compile";
@@ -9,9 +8,7 @@ import {
   canonicalV9DependencyEdgeKey,
   canonicalV9RouteKey,
   computeV9FactSetDigest,
-  parseCompiledV9FactSetV2,
   readCompiledV9FactSetForEvaluation,
-  upgradeV9FactGapV2,
 } from "../safety-score-v9/facts";
 import {
   createV9EvidenceReference,
@@ -22,6 +19,7 @@ import {
 import { createV9FactGap, createV9FactGapV3, optionalExitV9Path } from "../safety-score-v9/reasons";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { stableJsonStringifyV1 } from "../stable-json";
+import { V9_UNRESEARCHED_CAUSE_PROOF } from "../../types/safety-score-v9-causes";
 import type {
   V9AssetFactsV2,
   V9AssetFactsV3,
@@ -33,7 +31,6 @@ export {
   assertExactV9ActiveAssetSet,
   canonicalV9DependencyEdgeKey,
   canonicalV9RouteKey,
-  compileV9FactSetV2,
   compileV9FactSetV3,
   computeV9FactSetDigest,
   createV9EvidenceReference,
@@ -43,13 +40,11 @@ export {
   evaluateV9FactSet,
   notApplicableV9Fact,
   optionalExitV9Path,
-  parseCompiledV9FactSetV2,
   projectV9ExitEvaluationRoute,
   readCompiledV9FactSetForEvaluation,
   requiredV9Applicability,
   resolveV9DistinctExitCapacity,
   stableJsonStringifyV1,
-  upgradeV9FactGapV2,
   V9_CANDIDATE_POLICY_V1,
 };
 export type { V9AssetFactsV2, V9AssetFactsV3 };
@@ -684,13 +679,13 @@ export function nativeWrapperLocalFactsForFixture(asset: V9AssetFactsV2) {
   };
 }
 
-// Author current test inputs explicitly; historical labels never certify a cause.
+// Author current test inputs explicitly; fixture gap labels never certify a cause.
 export function compileNativeV3FactSet(input: unknown) {
-  const { v9FactSetDigest: _digest, ...core } = compileV9FactSetV2(input);
+  const core = input as { assets: V9AssetFactsV2[] };
   return compileV9FactSetV3({
     ...core, schemaVersion: 4,
     assets: core.assets.map((asset) => {
-      const gaps: V9FactGapV3[] = asset.gaps.map(upgradeV9FactGapV2);
+      const gaps: V9FactGapV3[] = asset.gaps.map((gap) => ({ ...gap, responsibility: "unresearched", causeProof: V9_UNRESEARCHED_CAUSE_PROOF }));
       const unresolved = (componentKey: string, ownerDomain: "backing" | "exit" | "control") => {
         const gap = createV9FactGapV3({
           gapId: `fixture:${componentKey}`, reasonCode: ownerDomain === "exit" ? "missing-runtime-route-evidence" : ownerDomain === "control" ? "scoped-control-question" : "bounded-mechanism-review",
@@ -724,7 +719,7 @@ export function compileNativeV3FactSet(input: unknown) {
         economicControlReview: {
           mint: { ...asset.economicControlReview.mint, factorStatuses: asset.economicControlReview.mint.status.applicability.state !== "required" ? {} : {
             ...(asset.economicControlReview.mint.reconciliation === "unknown" ? { reconciliation: unresolved("mint:reconciliation", "control") } : {}),
-            ...(asset.economicControlReview.mint.supervision === "unknown" ? { supervision: unresolved("mint:supervision", "control") } : {}),
+            ...((asset.economicControlReview.mint.supervision ?? "unknown") === "unknown" ? { supervision: unresolved("mint:supervision", "control") } : {}),
             ...(asset.economicControlReview.mint.upgrade.state === "unknown" ? { upgrade: unresolved("mint:upgrade", "control") } : {}),
           } },
           oracle: { ...asset.economicControlReview.oracle, factorStatuses:

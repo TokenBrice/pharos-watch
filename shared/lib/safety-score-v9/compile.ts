@@ -1,14 +1,11 @@
 import { z } from "zod";
 import {
-  V9FactSetCoreV2Schema,
   V9AssetFactsV3Schema,
   createV9FactSetCoreV3Schema,
   V9FactSetHeaderV3Schema,
   validateFactSetAsset,
   type V9AssetFactsV3,
-  type CompiledV9FactSetV2,
   type CompiledV9FactSetV3,
-  type V9FactSetCoreV2,
   type V9FactSetCoreV3,
 } from "../../types/safety-score-v9-facts";
 import { isV9AdmittedControlExecutionScope } from "../../types/safety-score-v9-control-scope";
@@ -183,30 +180,16 @@ export function createV9PublicationResearchHashRebinder(previousHash: string, fi
   };
 }
 
-function sealValidatedFactSet<T extends CompiledV9FactSetV2 | CompiledV9FactSetV3>(
-  factSet: T,
-): Readonly<T> {
+function sealValidatedFactSet(factSet: CompiledV9FactSetV3): Readonly<CompiledV9FactSetV3> {
   const sealed = deepFreeze(factSet);
   validatedCompiledFactSets.add(sealed);
   return sealed;
 }
 
-export function assertV9FactSetCompiledInProcess(
-  factSet: CompiledV9FactSetV2 | CompiledV9FactSetV3,
-): void {
+export function assertV9FactSetCompiledInProcess(factSet: CompiledV9FactSetV3): void {
   if (!validatedCompiledFactSets.has(factSet)) {
     throw new Error("Trusted Safety Score v9 evaluation requires an in-process compiled fact set");
   }
-}
-
-/** Compile every exact active asset once into a canonical, policy-independent fact set. */
-export function compileV9FactSetV2(input: unknown): Readonly<CompiledV9FactSetV2> {
-  const core: V9FactSetCoreV2 = V9FactSetCoreV2Schema.parse(input);
-  const compiled: CompiledV9FactSetV2 = {
-    ...core,
-    v9FactSetDigest: computeValidatedV9FactSetDigest(core),
-  };
-  return sealValidatedFactSet(compiled);
 }
 
 /** Compile the proof-bearing current family into a schema-4 envelope. */
@@ -225,7 +208,7 @@ export function compileV9FactSetV3(
 }
 
 export function assertExactV9ActiveAssetSet(
-  factSet: Pick<CompiledV9FactSetV2 | CompiledV9FactSetV3, "activeAssetIds" | "assets">,
+  factSet: Pick<CompiledV9FactSetV3, "activeAssetIds" | "assets">,
   expectedActiveAssetIds: readonly string[],
 ): void {
   const expected = [...new Set(expectedActiveAssetIds)].sort();

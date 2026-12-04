@@ -1,27 +1,20 @@
 import {
-  CompiledV9FactSetV2Schema,
   CompiledV9FactSetV3Schema,
-  V9FactSetCoreV2Schema,
   V9FactSetCoreV3Schema,
-  type CompiledV9FactSetV2,
   type CompiledV9FactSetV3,
   type V9EvidenceResponsibility,
-  type V9FactGapV2,
   type V9AssetFactsV3,
-  type V9FactSetCoreV2,
   type V9FactSetCoreV3,
 } from "../../types/safety-score-v9-facts";
 import type { DependencyType, V9DependencyEconomicRole } from "../../types/dependency-types";
 import { V9_REASON_CODES, type V9ReasonCode } from "../../types/safety-score-v9";
 import { sha256HexFromUtf8Chunks } from "../sha256";
 import { stableJsonStringifyChunksV1, stableJsonStringifyV1 } from "../stable-json";
-import { V9_UNRESEARCHED_CAUSE_PROOF } from "../../types/safety-score-v9-causes";
 
 import { findV9CauseEvidenceBindingIssues } from "./evidence";
 import { findV9ReserveBoundFactorStatusIssues } from "./reserve-bound-facts";
 import { V9_CANDIDATE_RESERVE_BOUND_POLICY } from "./reserve-bound-policy";
 const V9_FACT_SET_DIGEST_DOMAINS = {
-  2: "safety-score-v9.normalized-facts.v2",
   4: "safety-score-v9.normalized-facts.v4",
 } as const;
 
@@ -79,8 +72,8 @@ export function canonicalV9RouteKey(lane: "dex" | "redemption", sourceGeneration
   return `${lane}:${sourceGenerationId}:${routeId}`;
 }
 
-type V9FactSetCore = V9FactSetCoreV2 | V9FactSetCoreV3;
-type CompiledV9FactSet = CompiledV9FactSetV2 | CompiledV9FactSetV3;
+type V9FactSetCore = V9FactSetCoreV3;
+type CompiledV9FactSet = CompiledV9FactSetV3;
 
 function assertV9ReserveBoundFactorStatuses(factSet: V9FactSetCoreV3): void {
   for (const asset of factSet.assets) {
@@ -90,16 +83,10 @@ function assertV9ReserveBoundFactorStatuses(factSet: V9FactSetCoreV3): void {
 }
 
 function parseV9FactSetDigestInput(input: V9FactSetCore | CompiledV9FactSet): V9FactSetCore | CompiledV9FactSet {
-  const parsed = (
-    input.schemaVersion === 2
-      ? "v9FactSetDigest" in input
-        ? CompiledV9FactSetV2Schema.parse(input)
-        : V9FactSetCoreV2Schema.parse(input)
-      : "v9FactSetDigest" in input
-        ? CompiledV9FactSetV3Schema.parse(input)
-        : V9FactSetCoreV3Schema.parse(input)
-  );
-  if (parsed.schemaVersion === 4) assertV9ReserveBoundFactorStatuses(parsed);
+  const parsed = "v9FactSetDigest" in input
+    ? CompiledV9FactSetV3Schema.parse(input)
+    : V9FactSetCoreV3Schema.parse(input);
+  assertV9ReserveBoundFactorStatuses(parsed);
   return parsed;
 }
 
@@ -161,14 +148,7 @@ function assertV9FactSetDigest(factSet: CompiledV9FactSet): void {
   }
 }
 
-/** Explicit historical V2 reader; never upgrades old bytes into current proof-bearing facts. */
-export function parseCompiledV9FactSetV2(input: unknown): CompiledV9FactSetV2 {
-  const factSet = CompiledV9FactSetV2Schema.parse(input);
-  assertV9FactSetDigest(factSet);
-  return factSet;
-}
-
-// Test seam (keep exported): V3 digest-tamper refusal, paired with the V2 form.
+// Test seam (keep exported): V3 digest-tamper refusal.
 export function parseCompiledV9FactSetV3(input: unknown): CompiledV9FactSetV3 {
   const factSet = CompiledV9FactSetV3Schema.parse(input);
   assertV9ReserveBoundFactorStatuses(factSet);
@@ -264,11 +244,6 @@ export const V9_LEGACY_RESPONSIBILITY_BY_REASON = {
 
 if (Object.keys(V9_LEGACY_RESPONSIBILITY_BY_REASON).length !== V9_REASON_CODES.length) {
   throw new Error("Safety Score v9 legacy responsibility map is not exhaustive");
-}
-
-/** Explicit historical normalization: legacy labels never certify A/B/C relief. */
-export function upgradeV9FactGapV2(gap: V9FactGapV2) {
-  return { ...gap, responsibility: "unresearched" as const, causeProof: V9_UNRESEARCHED_CAUSE_PROOF };
 }
 
 export interface V9EvaluationFactSetRead {

@@ -6,7 +6,6 @@ import {
   assertExactV9ActiveAssetSet,
   canonicalV9DependencyEdgeKey,
   canonicalV9RouteKey,
-  compileV9FactSetV2,
   compileV9FactSetV3,
   compileNativeV3FactSet,
   computeV9FactSetDigest,
@@ -19,7 +18,6 @@ import {
   coreFixture,
   knownStatus,
   optionalExitV9Path,
-  parseCompiledV9FactSetV2,
   readCompiledV9FactSetForEvaluation,
   requiredV9Applicability,
   stableJsonStringifyV1,
@@ -29,6 +27,7 @@ import type { V9AssetFactsV2 } from "./safety-score-v9-facts.fixture-support";
 import { unresolvedArchetype } from "./safety-score-v9-facts.test-support";
 import { safeParseV9AssetFactsV3 } from "../safety-score-v9/compile";
 import { resolveV9EvidenceCause } from "../safety-score-v9/evidence";
+import { parseCompiledV9FactSetV3 } from "../safety-score-v9/facts";
 import type { V9EvidenceCauseScope, V9EvidenceGapClassification } from "../../types/safety-score-v9-causes";
 import type { CompiledV9FactSetV3, V9FactSetCoreV3, V9EconomicControlReviewV2 } from "../../types/safety-score-v9-facts";
 import { V9FactSetCoreV3Schema } from "../../types/safety-score-v9-facts";
@@ -403,42 +402,24 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
   it("requires every active asset exactly once and keeps dependencies inside the active set", () => {
     const missing = coreFixture();
     missing.assets.pop();
-    expect(() => compileV9FactSetV2(missing)).toThrow("Assets must match the exact active asset set");
+    expect(() => compileNativeV3FactSet(missing)).toThrow("Assets must match the exact active asset set");
 
     const duplicate = coreFixture();
     duplicate.activeAssetIds.push("alpha");
-    expect(() => compileV9FactSetV2(duplicate)).toThrow("Duplicate canonical key: alpha");
+    expect(() => compileNativeV3FactSet(duplicate)).toThrow("Duplicate canonical key: alpha");
 
     const external = coreFixture();
     external.assets[0]!.dependencies.edges[0]!.upstreamAssetId = "outside";
     external.assets[0]!.dependencies.edges[0]!.edgeKey = "collateral:outside";
-    expect(() => compileV9FactSetV2(external)).toThrow("Dependency is outside active set");
+    expect(() => compileNativeV3FactSet(external)).toThrow("Dependency is outside active set");
 
-    const compiled = compileV9FactSetV2(coreFixture());
+    const compiled = compileNativeV3FactSet(coreFixture());
     expect(() => assertExactV9ActiveAssetSet(compiled, ["gamma", "alpha", "beta"])).not.toThrow();
     expect(() => assertExactV9ActiveAssetSet(compiled, ["alpha", "beta"])).toThrow("exact active asset set");
   });
-  it("parses retained V2 facts without injecting the additive chain distribution field", () => {
-    const retainedCore = coreFixture();
-    for (const asset of retainedCore.assets) {
-      delete (asset.supply as { chainDistribution?: unknown }).chainDistribution;
-    }
-    const retained = compileV9FactSetV2(retainedCore);
-    expect(
-      retained.assets.every((asset) => !Object.prototype.hasOwnProperty.call(asset.supply, "chainDistribution")),
-    ).toBe(true);
-    expect(
-      retained.assets.every((asset) => !Object.prototype.hasOwnProperty.call(asset, "operationalResilience")),
-    ).toBe(true);
-
-    const retainedBytes = stableJsonStringifyV1(retained);
-    const reparsed = parseCompiledV9FactSetV2(JSON.parse(retainedBytes));
-    expect(stableJsonStringifyV1(reparsed)).toBe(retainedBytes);
-    expect(reparsed.v9FactSetDigest).toBe(retained.v9FactSetDigest);
-  });
-  it("rejects retained V2 fact sets closed", () => {
-    const retained = compileV9FactSetV2(coreFixture());
-    expect(() => readCompiledV9FactSetForEvaluation(retained)).toThrow();
+  it("rejects non-V3 fact-set schema versions closed", () => {
+    const retained = { ...compileNativeV3FactSet(coreFixture()), schemaVersion: 2 };
+    expect(() => readCompiledV9FactSetForEvaluation(retained)).toThrow("expected 4");
   });
 
   it("keeps an authored chain failure unresolved when distribution is unavailable or supply is bounded", () => {
@@ -497,7 +478,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     const input = coreFixture();
     const beta = input.assets[1]! as unknown as V9AssetFactsV2;
     unresolvedArchetype(beta, "gap:missing-archetype");
-    const compiled = compileV9FactSetV2(input);
+    const compiled = compileNativeV3FactSet(input);
     expect(compiled.assets.find((asset) => asset.assetId === "beta")?.archetype).toBe("unresolved");
   });
   it("retains last-known stale and rejected route observations instead of erasing their facts", () => {
@@ -555,7 +536,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
       },
     ];
 
-    const compiledAlpha = compileV9FactSetV2(input).assets[0]!;
+    const compiledAlpha = compileNativeV3FactSet(input).assets[0]!;
     const compiledStaleRoute = compiledAlpha.exitRoutes.find((candidate) => candidate.routeId === "amm-main")!;
     expect(compiledStaleRoute).toMatchObject({
       status: { observationState: "stale" },
@@ -581,7 +562,10 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     ],
     [
       "evidence clock",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.evidence[0]!.observedAtSec = AS_OF_SEC + 1),
+      (input: ReturnType<typeof coreFixture>) => {
+        const evidence = input.assets[0]!.evidence.find((row) => row.evidenceId === "evidence:base")!;
+        evidence.observedAtSec = evidence.publishedAtSec = AS_OF_SEC + 1;
+      },
       "Evidence is later",
     ],
     [
@@ -603,7 +587,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
   ])("rejects an invalid %s", (_label, mutate, message) => {
     const input = coreFixture();
     mutate(input);
-    expect(() => compileV9FactSetV2(input)).toThrow(message);
+    expect(() => compileNativeV3FactSet(input)).toThrow(message);
   });
 
   it.each([
@@ -615,11 +599,6 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
         edge.edgeKey = "collateral:alpha";
       },
       "Self dependency is invalid",
-    ],
-    [
-      "dependency key",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.dependencies.edges[0]!.edgeKey = "wrong"),
-      "Expected collateral:beta",
     ],
     [
       "route key",
@@ -660,7 +639,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
   ])("rejects an invalid %s identity", (_label, mutate, message) => {
     const input = coreFixture();
     mutate(input);
-    expect(() => compileV9FactSetV2(input)).toThrow(message);
+    expect(() => compileNativeV3FactSet(input)).toThrow(message);
   });
   it("requires native V3 dependency identities to include their economic role", () => {
     const { v9FactSetDigest: _digest, ...core } = structuredClone(compileNativeV3FactSet(coreFixture()));
@@ -680,14 +659,14 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     exposure.sourceGenerationId = SOURCE_FINGERPRINTS.researchOverlays.generationId;
     delete exposure.evidenceClass;
 
-    expect(() => compileV9FactSetV2(input)).toThrow("Curated reserve exposure requires an evidence class");
+    expect(() => compileNativeV3FactSet(input)).toThrow("Curated reserve exposure requires an evidence class");
   });
   it("rejects static evidence classes on live reserve rows", () => {
     const input = coreFixture();
     const exposure = input.assets[0]!.reserveExposures[0]! as V9AssetFactsV2["reserveExposures"][number];
     exposure.evidenceClass = "independent";
 
-    expect(() => compileV9FactSetV2(input)).toThrow("Live reserve exposure must not carry a static evidence class");
+    expect(() => compileNativeV3FactSet(input)).toThrow("Live reserve exposure must not carry a static evidence class");
   });
 
   it.each([
@@ -706,7 +685,7 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
     [
       "holder access",
       (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.exitRoutes[0]!.holderAccess = "unknown"),
-      "explicit access, execution",
+      "Unknown route subfields require",
     ],
     [
       "coverage class",
@@ -719,20 +698,9 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
       "lacks resource identity or settlement evidence",
     ],
     [
-      "physical resource reuse",
-      (input: ReturnType<typeof coreFixture>) =>
-        (input.assets[0]!.exitRoutes[1]!.physicalResourceKeys = ["pool:fixture-main"]),
-      "Physical resource pool:fixture-main is reused",
-    ],
-    [
       "bounded control without bound",
       (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.controls[1]!.capSemantics.bound = null),
       "Bounded control requires a bound",
-    ],
-    [
-      "unknown control cap",
-      (input: ReturnType<typeof coreFixture>) => (input.assets[0]!.controls[0]!.capSemantics.kind = "unknown"),
-      "reviewed cap and economic-loss semantics",
     ],
     [
       "freeze-only loss scope",
@@ -745,12 +713,12 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
   ])("rejects incomplete score-bearing %s facts", (_label, mutate, message) => {
     const input = coreFixture();
     mutate(input);
-    expect(() => compileV9FactSetV2(input)).toThrow(message);
+    expect(() => compileNativeV3FactSet(input)).toThrow(message);
   });
   it("rejects v8 report-card fields at the independent fact boundary", () => {
     const input = coreFixture();
     expect(() =>
-      compileV9FactSetV2({
+      compileNativeV3FactSet({
         ...input,
         overallScore: 90,
         dimensions: {},
@@ -762,8 +730,8 @@ describe("Safety Score v9 fact compilation and upgrades", () => {
 
 describe("Safety Score v9 fact digest canonicalization", () => {
   it("canonicalizes every ordered identity surface and produces a permutation-stable digest", () => {
-    const ordered = compileV9FactSetV2(coreFixture(false));
-    const reversed = compileV9FactSetV2(coreFixture(true));
+    const ordered = compileNativeV3FactSet(coreFixture(false));
+    const reversed = compileNativeV3FactSet(coreFixture(true));
 
     expect(reversed).toEqual(ordered);
     expect(ordered.activeAssetIds).toEqual(["alpha", "beta", "gamma"]);
@@ -774,7 +742,7 @@ describe("Safety Score v9 fact digest canonicalization", () => {
       "evidence:rejected-route",
       "evidence:route",
     ]);
-    expect(alpha.dependencies.edges.map((edge) => edge.edgeKey)).toEqual(["collateral:beta", "mechanism:gamma"]);
+    expect(alpha.dependencies.edges.map((edge) => edge.edgeKey)).toEqual(["basket-exposure:collateral:beta", "serial-claim:mechanism:gamma"]);
     expect(alpha.reserveExposures.map((exposure) => exposure.exposureKey)).toEqual(["exposure:beta", "exposure:cash"]);
     expect(alpha.controls.map((control) => control.controlKey)).toEqual([
       "control:admin",
@@ -803,7 +771,7 @@ describe("Safety Score v9 fact digest canonicalization", () => {
       unattributedSupplyUsd: 1_000_000,
       unattributedSupplyShare: 0.1,
     };
-    expect(compileV9FactSetV2(attributed).assets[0]!.supply.chainDistribution).toEqual({
+    expect(compileNativeV3FactSet(attributed).assets[0]!.supply.chainDistribution).toEqual({
       chains: [
         { chainId: "ethereum", supplyUsd: 8_501_000, supplyShare: 0.8501 },
         { chainId: "fantom", supplyUsd: 499_000, supplyShare: 0.0499 },
@@ -814,15 +782,15 @@ describe("Safety Score v9 fact digest canonicalization", () => {
 
     const duplicate = structuredClone(attributed);
     duplicate.assets[0]!.supply.chainDistribution!.chains[1]!.chainId = "fantom";
-    expect(() => compileV9FactSetV2(duplicate)).toThrow("Duplicate canonical key: fantom");
+    expect(() => compileNativeV3FactSet(duplicate)).toThrow("Duplicate canonical key: fantom");
 
     const usdMismatch = structuredClone(attributed);
     usdMismatch.assets[0]!.supply.chainDistribution!.chains[0]!.supplyUsd -= 1_000;
-    expect(() => compileV9FactSetV2(usdMismatch)).toThrow("Chain supply USD must reconcile");
+    expect(() => compileNativeV3FactSet(usdMismatch)).toThrow("Chain supply USD must reconcile");
 
     const shareMismatch = structuredClone(attributed);
     shareMismatch.assets[0]!.supply.chainDistribution!.unattributedSupplyShare = 0.2;
-    expect(() => compileV9FactSetV2(shareMismatch)).toThrow("Chain supply shares must reconcile");
+    expect(() => compileNativeV3FactSet(shareMismatch)).toThrow("Chain supply shares must reconcile");
 
     const zeroSupply = coreFixture();
     zeroSupply.assets[1]!.supply.circulatingUsd = 0;
@@ -831,11 +799,11 @@ describe("Safety Score v9 fact digest canonicalization", () => {
       unattributedSupplyUsd: 0,
       unattributedSupplyShare: 0,
     };
-    expect(compileV9FactSetV2(zeroSupply).assets[1]!.supply.chainDistribution).toEqual(
+    expect(compileNativeV3FactSet(zeroSupply).assets[1]!.supply.chainDistribution).toEqual(
       zeroSupply.assets[1]!.supply.chainDistribution,
     );
     zeroSupply.assets[1]!.supply.chainDistribution.chains[0]!.supplyShare = 0.01;
-    expect(() => compileV9FactSetV2(zeroSupply)).toThrow("Chain supply shares must reconcile");
+    expect(() => compileNativeV3FactSet(zeroSupply)).toThrow("Chain supply shares must reconcile");
   });
   it("canonicalizes Hyperliquid exposure and rejects ambiguous alias shares without pricing missing reviews", () => {
     const configure = (
@@ -874,32 +842,32 @@ describe("Safety Score v9 fact digest canonicalization", () => {
     expect(ambiguous).not.toHaveProperty("materialSharePct");
   });
   it("binds semantic facts and source identities but excludes compilation time and all policy fields", () => {
-    const first = compileV9FactSetV2(coreFixture());
+    const first = compileNativeV3FactSet(coreFixture());
     const laterInput = coreFixture();
     laterInput.compiledAtSec += 500;
-    const later = compileV9FactSetV2(laterInput);
+    const later = compileNativeV3FactSet(laterInput);
     expect(later.v9FactSetDigest).toBe(first.v9FactSetDigest);
 
     const factChanged = coreFixture();
     factChanged.assets[0]!.supply.circulatingUsd += 1;
     factChanged.assets[0]!.supply.chainDistribution!.chains[0]!.supplyUsd += 1;
-    expect(compileV9FactSetV2(factChanged).v9FactSetDigest).not.toBe(first.v9FactSetDigest);
+    expect(compileNativeV3FactSet(factChanged).v9FactSetDigest).not.toBe(first.v9FactSetDigest);
 
     const mechanismChanged = coreFixture();
     const mechanismReviewChanged = mechanismChanged.assets[0]!.mechanismRiskReview.review!;
     if (mechanismReviewChanged.archetype !== "fiat-cash") throw new Error("Fixture archetype changed");
     mechanismReviewChanged.claimAndSegregation.failureDomains[0]!.key = "mechanism:changed";
-    expect(compileV9FactSetV2(mechanismChanged).v9FactSetDigest).not.toBe(first.v9FactSetDigest);
+    expect(compileNativeV3FactSet(mechanismChanged).v9FactSetDigest).not.toBe(first.v9FactSetDigest);
 
     const sourceChanged = coreFixture();
     sourceChanged.sourceFingerprints.chainSupply.payloadSha256 = "f".repeat(64);
-    expect(compileV9FactSetV2(sourceChanged).v9FactSetDigest).not.toBe(first.v9FactSetDigest);
+    expect(compileNativeV3FactSet(sourceChanged).v9FactSetDigest).not.toBe(first.v9FactSetDigest);
 
-    expect(() => compileV9FactSetV2({ ...coreFixture(), policyDigest: "f".repeat(64) })).toThrow("Unrecognized key");
+    expect(() => compileNativeV3FactSet({ ...coreFixture(), policyDigest: "f".repeat(64) })).toThrow("Unrecognized key");
     expect(computeV9FactSetDigest(first)).toBe(first.v9FactSetDigest);
 
     const tampered = { ...first, v9FactSetDigest: "0".repeat(64) };
-    expect(() => parseCompiledV9FactSetV2(tampered)).toThrow("does not match");
+    expect(() => parseCompiledV9FactSetV3(tampered)).toThrow("does not match");
   });
   it("binds native V3 semantics and responsibility while excluding compilation time", () => {
     const first = compileNativeV3FactSet(coreFixture());
