@@ -1,7 +1,7 @@
 import { logWorkerEventArgs } from "../structured-log";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { formatUtcDateOnly } from "@shared/lib/format";
-import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { throwIfAborted } from "../abort";
 import {
   batchExecute,
@@ -43,7 +43,7 @@ const DEWS_GENERATION_ROW_TARGETS = {
 export function computeStressSignalPruneIds(
   allDbIds: Set<string>,
   eligibleIds: Set<string>,
-  frozenIds: ReadonlySet<string> = FROZEN_IDS,
+  frozenIds: ReadonlySet<string> = WORKER_FROZEN_IDS,
 ): Set<string> {
   const prune = new Set<string>();
   for (const id of allDbIds) {
@@ -233,7 +233,7 @@ export async function reconcileDailyDewsHistorySnapshot(
 
   const existingIds = await readDailyStressHistoryIds(db, snapshotDate, signal);
   const existingOwnedIds = new Set([...existingIds].filter(
-    (stablecoinId) => !FROZEN_IDS.has(stablecoinId) && !quarantinedStablecoinIds?.has(stablecoinId),
+    (stablecoinId) => !WORKER_FROZEN_IDS.has(stablecoinId) && !quarantinedStablecoinIds?.has(stablecoinId),
   ));
   if (hasExactStablecoinIds(existingOwnedIds, expectedIds)) {
     return {
@@ -284,7 +284,7 @@ export async function reconcileDailyDewsHistorySnapshot(
 
   const sealedIds = await readDailyStressHistoryIds(db, snapshotDate, signal);
   const sealedOwnedIds = new Set([...sealedIds].filter(
-    (stablecoinId) => !FROZEN_IDS.has(stablecoinId) && !quarantinedStablecoinIds?.has(stablecoinId),
+    (stablecoinId) => !WORKER_FROZEN_IDS.has(stablecoinId) && !quarantinedStablecoinIds?.has(stablecoinId),
   ));
   if (!hasExactStablecoinIds(sealedOwnedIds, expectedIds)) {
     throw new Error(
@@ -485,7 +485,7 @@ export async function persistDewsResults(params: {
   }
 
   // One JSON bind keeps a growing frozen roster clear of D1's 100-bind ceiling.
-  const frozenIdsJson = JSON.stringify([...FROZEN_IDS]);
+  const frozenIdsJson = JSON.stringify([...WORKER_FROZEN_IDS]);
   const frozenClause = "AND stablecoin_id NOT IN (SELECT value FROM json_each(?))";
 
   const oldSignals = await runWithOverloadRetry(() =>

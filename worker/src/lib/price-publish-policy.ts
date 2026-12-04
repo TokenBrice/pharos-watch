@@ -1,5 +1,5 @@
 import { isSolomonPriceIdentityAllowed } from "./solomon-usdv-identity";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   getPricingSourceRegistryEntry,
   isPricingSourceSoftGuardrailExempt,
@@ -54,7 +54,7 @@ function buildContractFillLineageById(): Map<string, string> {
     rightSet.add(left);
   };
 
-  for (const meta of TRACKED_META_BY_ID.values()) {
+  for (const meta of WORKER_TRACKED_META_BY_ID.values()) {
     link(meta.id, meta.variantOf);
     link(meta.id, meta.pegReferenceId);
   }

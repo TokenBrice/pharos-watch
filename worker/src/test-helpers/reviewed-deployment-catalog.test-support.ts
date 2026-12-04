@@ -1,6 +1,7 @@
 import { vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type * as StablecoinRegistry from "@shared/lib/stablecoins/registry";
+import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 import { readGzipJsonFixture } from "@shared/lib/__tests__/gzip-fixture.test-support";
 
 type ReviewedDeploymentCatalog = Record<string, Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">>;
@@ -12,26 +13,20 @@ export const REVIEWED_DEPLOYMENT_CATALOG = readGzipJsonFixture<ReviewedDeploymen
   new URL("./fixtures/reviewed-deployment-catalog-e11c86961.json.gz", import.meta.url),
 );
 
-vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
-  const actual = await importOriginal<typeof StablecoinRegistry>();
-  // Mock factories are hoisted before static value imports initialize.
+// Mock factories are hoisted before static value imports initialize.
+async function pinReviewed<T extends Record<string, unknown>>(actual: T): Promise<T> {
   const { readGzipJsonFixture } = await import("@shared/lib/__tests__/gzip-fixture.test-support");
   const reviewed = readGzipJsonFixture<ReviewedDeploymentCatalog>(
     new URL("./fixtures/reviewed-deployment-catalog-e11c86961.json.gz", import.meta.url),
   );
-  const pin = (coins: readonly StablecoinMeta[]) => coins.map((coin) =>
-    reviewed[coin.id] ? { ...coin, ...structuredClone(reviewed[coin.id]) } : coin,
-  );
-  const active = pin(actual.ACTIVE_STABLECOINS);
-  const tracked = pin(actual.TRACKED_STABLECOINS);
-  const readable = pin(actual.READABLE_STABLECOINS);
-  return {
-    ...actual,
-    ACTIVE_STABLECOINS: active,
-    ACTIVE_META_BY_ID: new Map(active.map((coin) => [coin.id, coin])),
-    TRACKED_STABLECOINS: tracked,
-    TRACKED_META_BY_ID: new Map(tracked.map((coin) => [coin.id, coin])),
-    READABLE_STABLECOINS: readable,
-    READABLE_META_BY_ID: new Map(readable.map((coin) => [coin.id, coin])),
-  };
-});
+  const pin = (coin: StablecoinMeta) => reviewed[coin.id] ? { ...coin, ...structuredClone(reviewed[coin.id]) } : coin;
+  const pinned: Record<string, unknown> = { ...actual };
+  for (const [key, value] of Object.entries(actual)) {
+    if (key.endsWith("_STABLECOINS")) pinned[key] = (value as StablecoinMeta[]).map(pin);
+    if (key.endsWith("_META_BY_ID")) pinned[key] = new Map([...(value as Map<string, StablecoinMeta>)].map(([id, coin]) => [id, pin(coin)]));
+  }
+  return pinned as T;
+}
+
+vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => pinReviewed(await importOriginal<typeof StablecoinRegistry>()));
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => pinReviewed(await importOriginal<typeof WorkerRuntimeRegistry>()));

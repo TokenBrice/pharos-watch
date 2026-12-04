@@ -35,8 +35,8 @@ import {
   ACTIVE_YIELD_BEARING_STABLECOINS,
 } from "@shared/lib/tracked-stablecoin-utils";
 import {
-  ACTIVE_STABLECOINS,
-} from "@shared/lib/stablecoins/registry";
+  WORKER_ACTIVE_STABLECOINS,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   DAY_SECONDS,
 } from "@shared/lib/time-constants";
@@ -298,7 +298,7 @@ export async function runYieldCoordinatorFetchStage(params: YieldCoordinatorFetc
   const yieldCoins = ACTIVE_YIELD_BEARING_STABLECOINS;
   const yieldCoinIdSet = new Set(yieldCoins.map((coin) => coin.id));
   const opportunityCoinIdSet = new Set(
-    ACTIVE_STABLECOINS.map((coin) => coin.id).filter((id) => !yieldCoinIdSet.has(id)),
+    WORKER_ACTIVE_STABLECOINS.map((coin) => coin.id).filter((id) => !yieldCoinIdSet.has(id)),
   );
   const { progressTotal, reportYieldProgress } = createYieldProgressReporter(params.reportProgress, {
     yieldBearingCoins: yieldCoins.length,

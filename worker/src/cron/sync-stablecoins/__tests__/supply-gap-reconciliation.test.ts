@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { PeggedAsset } from "../enrich-prices";
-import type * as StablecoinRegistry from "@shared/lib/stablecoins/registry";
+import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 import type * as OnchainSupplyProbe from "@shared/lib/onchain-supply-probe";
 import type * as SupplyPerimeterChanges from "@shared/lib/supply-perimeter-changes";
 import type * as OnchainSupply from "../supplemental-assets/onchain-supply";
@@ -26,9 +26,9 @@ vi.mock("../../../lib/structured-log", async (importOriginal) => ({
   logWorkerEvent: logWorkerEventMock,
 }));
 
-vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
-  const actual = await importOriginal<typeof StablecoinRegistry>();
-  const ACTIVE_META_BY_ID = new Map(actual.ACTIVE_META_BY_ID);
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof WorkerRuntimeRegistry>();
+  const ACTIVE_META_BY_ID = new Map(actual.WORKER_ACTIVE_META_BY_ID);
   const zarm = ACTIVE_META_BY_ID.get("zarm-mento");
   if (!zarm) throw new Error("missing ZARm test metadata");
   ACTIVE_META_BY_ID.set("zarm-mento", { ...zarm, detailProvider: "defillama" });
@@ -37,7 +37,7 @@ vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
     const id = `gap-cap-fixture-${index}`;
     ACTIVE_META_BY_ID.set(id, { ...eurcv, id });
   }
-  return { ...actual, ACTIVE_META_BY_ID };
+  return { ...actual, WORKER_ACTIVE_META_BY_ID: ACTIVE_META_BY_ID };
 });
 
 vi.mock("@shared/lib/onchain-supply-probe", async (importOriginal) => {

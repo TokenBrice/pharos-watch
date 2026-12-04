@@ -20,7 +20,7 @@ import {
 import { measureCoingeckoMicroVolumeDeviation } from "../../lib/coingecko-simple-price";
 import { HIVE_MARKET_POLICY } from "../../lib/hive-market-price";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   type AuthoritativeLivePriceOverrideStats,
   fetchAuthoritativeLivePriceOverrides,
@@ -378,7 +378,7 @@ export async function runPostEnrichmentPricePipeline(
       if ((cached.source === "defillama" || cached.source === "defillama-list" || cached.source === "defillama-contract") &&
         (cached.observedAtMode !== "upstream" || cached.hasExplicitClocks === false || observedAt == null)) continue;
       // The cached USD value of a foreign NAV also contains the FX rate from that run.
-      const navAge = cached.source === "chainlink-nav" && ACTIVE_META_BY_ID.get(asset.id)?.flags.pegCurrency === "USD"
+      const navAge = cached.source === "chainlink-nav" && WORKER_ACTIVE_META_BY_ID.get(asset.id)?.flags.pegCurrency === "USD"
         ? chainlinkNavAgeForAsset(asset.id) : undefined;
       if (navAge !== undefined) {
         if (observedAt == null || observedAt > now || cached.hasExplicitClocks === false || !validateAssetPricingSourceFreshness(asset.id, {

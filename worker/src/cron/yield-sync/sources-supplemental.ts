@@ -5,9 +5,9 @@ import {
   isFixedDecimalDeployment,
 } from "@shared/lib/deployment-amounts";
 import {
-  ACTIVE_STABLECOINS,
-  TRACKED_META_BY_ID,
-} from "@shared/lib/stablecoins/registry";
+  WORKER_ACTIVE_STABLECOINS,
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   PYS_APY_SANITY_MAX,
 } from "@shared/lib/yield-scoring";
@@ -357,7 +357,7 @@ function buildSourceFamilySummaries(
 }
 
 function getTrackedContractAddress(stablecoinId: string, chain: string): string | null {
-  const meta = TRACKED_META_BY_ID.get(stablecoinId);
+  const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const contract = meta?.contracts?.find((entry) => entry.chain === chain && entry.address);
   return contract?.address ?? null;
 }
@@ -365,7 +365,7 @@ function getTrackedContractAddress(stablecoinId: string, chain: string): string 
 function buildAaveTargets(startSec: number): AaveV3RateTarget[] {
   const targets: AaveV3RateTarget[] = [];
 
-  for (const meta of ACTIVE_STABLECOINS) {
+  for (const meta of WORKER_ACTIVE_STABLECOINS) {
     for (const contract of meta.contracts ?? []) {
       if (
         AAVE_SUPPORTED_CHAINS.has(contract.chain) &&

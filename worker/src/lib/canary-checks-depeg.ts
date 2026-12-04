@@ -7,7 +7,7 @@ import {
 } from "@shared/lib/depeg-config";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import { PSI_ELIGIBLE_META_BY_ID, PSI_HISTORICAL_IDS } from "@shared/lib/psi-eligible";
-import { ACTIVE_IDS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEPEG_BLIND_EVENT_STRUCTURAL_REVIEW_MAX_AGE_SEC, STATUS_DEPEG_DETECTION_THRESHOLDS } from "@shared/lib/status-thresholds";
 import { OperationalReviewDurabilitySchema } from "@shared/types/live-reserves";
 import { getReferenceMarket, getReferenceMarketClosureStart, isMetalMarketClosed, type ReferenceMarket } from "@shared/lib/reference-market-hours";
@@ -139,7 +139,7 @@ export function assessDepegObservationGaps(census: DepegObservationCensus, obser
   const ids = assets.map((asset) => asset.id);
   const marketHours = resolveStablecoinMarketHours(ids, census.evaluatedAt);
   const reviews = resolveStablecoinPriceGapReviews(ids, observedAt, [
-    ...STABLECOIN_PRICE_GAP_REVIEWS.filter((review) => ACTIVE_IDS.has(review.stablecoinId)),
+    ...STABLECOIN_PRICE_GAP_REVIEWS.filter((review) => WORKER_ACTIVE_IDS.has(review.stablecoinId)),
     ...PSI_HISTORICAL_PRICE_GAP_REVIEWS.filter((review) => PSI_HISTORICAL_IDS.has(review.stablecoinId)),
   ]);
   const noParityQuoteReviews = resolveStablecoinPriceGapReviews(ids, observedAt, DEPEG_NO_PARITY_QUOTE_REVIEWS.filter(
@@ -425,7 +425,7 @@ const DEPEG_BLIND_EVENT_REVIEW_MAX_AGE_SEC = 14 * 86_400;
 const reviewClockSchema = z.number().int().positive().max(8_640_000_000_000);
 export const DepegBlindEventReviewSchema = z.object({
   eventId: z.number().int().positive(),
-  stablecoinId: z.string().refine((id) => ACTIVE_IDS.has(id)),
+  stablecoinId: z.string().refine((id) => WORKER_ACTIVE_IDS.has(id)),
   owner: z.literal("ops"),
   reason: z.string().trim().min(1),
   durability: OperationalReviewDurabilitySchema.optional(),
@@ -589,7 +589,7 @@ export async function checkDepegOpenCoverage(db: D1Database, observedAt: number)
            LIMIT 25`,
         )
         .bind(JSON.stringify([...reviews.values()].map(({ eventId, stablecoinId }) => ({ eventId, stablecoinId }))),
-          JSON.stringify(notices), JSON.stringify([...FROZEN_IDS]), JSON.stringify([...held].map(([id, since]) =>
+          JSON.stringify(notices), JSON.stringify([...WORKER_FROZEN_IDS]), JSON.stringify([...held].map(([id, since]) =>
             ({ id, since, after: since - STATUS_DEPEG_DETECTION_THRESHOLDS.openEventBlindMaxAgeSec }))), blindBefore)
         .all<BlindOpenEventRow>(),
     );

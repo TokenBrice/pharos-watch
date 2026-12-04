@@ -2,7 +2,7 @@ import type { DepegDeadBandReceipt } from "@shared/types/depeg-notice";
 import type { PegRateSource } from "@shared/lib/peg-rates";
 import type { DepegQuoteDomain } from "@shared/lib/depeg-quote-domain";
 import type { PegAssetBase } from "@shared/types/price";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinData } from "@shared/types/supply";
 import type { DepegEventCloseReason, DepegEventQuoteDomain } from "@shared/types/peg";
 import type { DepegAdmittedCoverage, DepegPriceCoverage } from "@shared/types/peg";
@@ -128,7 +128,7 @@ export interface DepegDetectionRow extends DepegRow {
 export interface DepegAssetDecisionInput {
   now: number;
   asset: DepegPricingAsset;
-  meta?: StablecoinMeta;
+  meta?: WorkerStablecoinMetaView;
   existing?: DepegDetectionRow;
   pegRates: Record<string, number>;
   pegRateSources: Record<string, PegRateSource>;

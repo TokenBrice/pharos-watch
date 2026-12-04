@@ -1,4 +1,4 @@
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getDexMeasuredExecutionProbeNotionals } from "@shared/types/measured-execution";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { SolanaDexShadowTarget, SolanaDexBankCaptureSink, SolanaDexBankCapture, SolanaDexNativeQuote } from "@shared/types/solana-dex-bank";
@@ -103,7 +103,7 @@ async function collectSolanaShadowQuotes(input: CollectorInput, family: Family):
     if (summary.attempted >= MAX_POOLS) break;
     if (signal.aborted || Date.now() - startedAt >= RUNTIME_MS) { summary.budgetExhausted = true; break; }
     examined++;
-    if (!ACTIVE_META_BY_ID.has(row.stablecoin_id)) { skip("inactive-tracked-asset"); continue; }
+    if (!WORKER_ACTIVE_META_BY_ID.has(row.stablecoin_id)) { skip("inactive-tracked-asset"); continue; }
     if (!/^solana:[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(row.pool_id)) { skip("invalid-retained-pool-identity"); continue; }
     if (!Number.isFinite(row.tvl_usd) || row.tvl_usd <= 0) { skip("invalid-retained-tvl"); continue; }
     let quoteAttempted = false;
@@ -121,7 +121,7 @@ async function collectSolanaShadowQuotes(input: CollectorInput, family: Family):
         if (view.getUint16(41, true) !== view.getUint16(43, true)) { skip("adaptive-fee-whirlpool"); continue; }
       }
       const pool = orca ? decodeWhirlpool(account.data, discovery.slot) : decodeRaydiumPool(account.data, discovery.slot);
-      const contracts = ACTIVE_META_BY_ID.get(row.stablecoin_id)?.contracts ?? [];
+      const contracts = WORKER_ACTIVE_META_BY_ID.get(row.stablecoin_id)?.contracts ?? [];
       const mints = contracts.filter((contract) => contract.chain === "solana" && (contract.address === pool.tokenMintA || contract.address === pool.tokenMintB));
       if (mints.length !== 1) { skip("tracked-input-mint-unresolved"); continue; }
       const tokenMintIn = mints[0].address;

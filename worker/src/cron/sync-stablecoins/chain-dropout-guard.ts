@@ -1,6 +1,6 @@
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { z } from "zod";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalizeChainCirculating, normalizeChainSupplyValue } from "@shared/lib/chains/circulating";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
@@ -192,7 +192,7 @@ async function readOnchain(candidate: Candidate, chainRpcs: Map<string, ChainRpc
   const { assetId, chainId } = candidate.state;
   if (!CHAIN_DROPOUT_ONCHAIN_ROSTER.some((entry) => entry.assetId === assetId && entry.chainId === chainId)) return null;
   if (!chainId || !CHAIN_META[chainId]) return null;
-  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
   const contracts = meta?.contracts?.filter((contract) => contract.chain === chainId) ?? [];
   const config = chainRpcs.get(chainId);
   const endpoints = registryRpcEndpoints(config);
@@ -224,7 +224,7 @@ async function readOnchain(candidate: Candidate, chainRpcs: Map<string, ChainRpc
 }
 
 async function readChart(candidate: Candidate, now: number, signal?: AbortSignal): Promise<void> {
-  const llamaId = ACTIVE_META_BY_ID.get(candidate.state.assetId)?.llamaId;
+  const llamaId = WORKER_ACTIVE_META_BY_ID.get(candidate.state.assetId)?.llamaId;
   if (!llamaId) return;
   candidate.state.chartAttemptedAt = now;
   try {
@@ -395,7 +395,7 @@ export async function guardChainDropouts(input: {
   const stateClock = Math.max(...Object.values(state.pairs).map((pair) => pair.baselineObservedAt)
     .filter((clock) => clock <= now + SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC));
   const newlyGuarded = (assetId: string) => {
-    const meta = ACTIVE_META_BY_ID.get(assetId);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
     return meta != null && meta.detailProvider !== "defillama";
   };
   const staleKeys = new Set(Object.keys(state.pairs).filter((key) => state.pairs[key].quarantinedSince == null
@@ -424,7 +424,7 @@ export async function guardChainDropouts(input: {
     knownPairsByAssetId.set(pair.assetId, pairs);
   }
   for (const asset of input.assets) {
-    const meta = ACTIVE_META_BY_ID.get(String(asset.id));
+    const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     // Scope is list-supplied supply, whatever the detail provider: a `llamaId` plus a DefiLlama (or not yet
     // defaulted) source. The llamaId excludes supplemental rows that carry `defillama` from another endpoint.
     if (!meta || !meta.llamaId || asset.frozen || asset.supplyRestored || input.skipAssetIds?.has(meta.id) || (asset.supplySource && asset.supplySource !== "defillama")) continue;
@@ -546,7 +546,7 @@ export async function guardChainDropouts(input: {
   for (const candidate of candidates) {
     if (candidate.resolved) continue;
     if (nativeAttempted.has(candidate.asset)) continue;
-    const meta = ACTIVE_META_BY_ID.get(candidate.state.assetId);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(candidate.state.assetId);
     const selected = meta ? selectCuratedAggregateOnchainSupplyProbeContracts(meta) : null;
     const priceUsd = getPegReferencePriceUsd(candidate.state.assetId, candidate.pegKey);
     if (!meta || !selected || priceUsd == null) continue;
@@ -857,7 +857,7 @@ export async function guardChainDropouts(input: {
     // A reviewed census may lose a small leg; publish only its native remainder, never the rescaled list residue.
     const native = affected.filter((candidate) => candidate.evidence.resolution === "onchain-total-supply");
     const missing = affected.filter((candidate) => !candidate.resolved);
-    const meta = ACTIVE_META_BY_ID.get(String(asset.id));
+    const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     const selected = meta && selectCuratedAggregateOnchainSupplyProbeContracts(meta);
     const nativeTotal = native.reduce((sum, candidate) => sum + candidate.evidence.repairedCurrentUsd!, 0);
     const missingBaseline = missing.reduce((sum, candidate) => sum + candidate.evidence.baselineUsd, 0);

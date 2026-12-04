@@ -3,7 +3,7 @@ import { cloneResponse } from "@shared/lib/http-response";
 import { handleDepegBriefingOg } from "./og-depeg";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { isEvergreenImageHash } from "@shared/lib/social-preview-asset";
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { handleScorecardOg } from "./og-scorecard";
 // Frozen once from the evergreen map in effect when the numerical families were
 // retired (scripts/maintenance/state/social-preview-images.json at dfa0f3cf70).
@@ -54,7 +54,7 @@ async function resolveOgRepresentation(db: D1Database, path: string, fallback: s
   const id = decodeOgCapture(dated[2]);
   if (id instanceof Response) return id;
   if (dated[1] === "scorecard") return handleScorecardOg(db, id);
-  if (ACTIVE_IDS.has(id)) {
+  if (WORKER_ACTIVE_IDS.has(id)) {
     const scorecard = await handleScorecardOg(db, id);
     if (scorecard.ok) return scorecard;
   }

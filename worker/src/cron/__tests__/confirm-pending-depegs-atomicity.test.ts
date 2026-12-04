@@ -1,6 +1,6 @@
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockFetchRetry, mockRegistry } from "../../test-helpers/cron";
+import { mockFetchRetry, mockWorkerRuntimeRegistry } from "../../test-helpers/cron";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
 import {
@@ -13,7 +13,7 @@ import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { buildUpsertPendingDepegStmt, normalizePendingDepegRow, type PendingDepegRow } from "../../lib/depeg-pending";
 import { buildOutcomeAndDeleteStmts } from "../pending-depeg-confirmation";
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerRuntimeRegistry({
   stablecoins: Array.from({ length: 51 }, (_, index) => ({
     id: `atomic-confirm-${index}`, symbol: `atomic-confirm-${index}`, flags: { pegCurrency: "USD" },
   })),

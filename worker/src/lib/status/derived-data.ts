@@ -1,6 +1,5 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { canonicalTronAddress } from "@shared/lib/tron-address";
-import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { MintBurnConservationRecordSchema, type MintBurnConservationRecord, type MintBurnReconciliationRow, type MintBurnReconciliationSummary, type MintBurnSupplyReconciliationLeg, type StatusResponse } from "@shared/types/status";
 import { buildInClause } from "../db";
 import { buildCoinCoverageMap, readMintBurnCronSnapshot, readMintBurnWindowContext, withExtendedLaneHeads, type MintBurnCronSnapshot } from "../mint-burn-flows-service";
@@ -375,7 +374,7 @@ export async function getMintBurnReconciliation(
 
       return {
         stablecoinId,
-        symbol: TRACKED_META_BY_ID.get(stablecoinId)?.symbol ?? stablecoinId,
+        symbol: WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol ?? stablecoinId,
         status,
         coverageStatus,
         conservationIssue,

@@ -1401,7 +1401,7 @@ export function buildRoutes(context: AssetBuildContext, supply: V9AssetFactsV3["
     // Economic plans need their reviewed census/accounting admission; matching
     // raw balances alone cannot establish disjoint liabilities.
     const economicCensusAdmitted = !REVIEWED_ECONOMIC_SUPPLY_PLANS.has(context.asset.assetId) ||
-      hasCompleteEligibleProviderSupply(context.fixedInput, context.asset.assetId);
+      hasCompleteEligibleProviderSupply(context.fixedInput, context.asset.assetId, ACTIVE_META_BY_ID.get(context.asset.assetId));
     const fullSupplyVerifiedEmpty =
       aggregateSupplyUsd !== null && aggregateSupplyUsd > 0 &&
       Math.abs(capturedChainSupplyUsd - aggregateSupplyUsd) <= supplyToleranceUsd &&

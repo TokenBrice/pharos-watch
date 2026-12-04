@@ -23,7 +23,7 @@ import { NATIVE_EVENT_QUOTE_CACHE_PREFIX as NATIVE_PFX } from "../../lib/native-
 import { PSI_CONDITION_BAND_VALUES } from "@shared/types/stability-constants";
 import { CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC } from "@shared/lib/stablecoins/aggregate-universe";
 
-vi.mock("@shared/lib/stablecoins/registry", async () => (await import("./daily-digest.test-support")).mockDailyDigestRegistryModule());
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async () => (await import("./daily-digest.test-support")).mockDailyDigestRegistryModule());
 vi.mock("../../lib/stablecoins-cache", async () => (await import("./daily-digest.test-support")).mockDailyDigestStablecoinsCacheModule());
 vi.mock("../../lib/safety-score-active-source", async () => (await import("./daily-digest.test-support")).mockDailyDigestSafetySourceModule());
 vi.mock("../../lib/safety-score-index", async () => ({ loadActiveSafetyScoreIndex: (await import("../../lib/safety-score-active-source")).loadActiveSafetyScoreCohort }));

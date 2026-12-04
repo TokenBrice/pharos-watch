@@ -1,7 +1,7 @@
 import { YIELD_BENCHMARK_DEFINITIONS, YIELD_BENCHMARK_KEY_VALUES } from "@shared/types/yield-vocabulary";
 import {
-  TRACKED_META_BY_ID,
-} from "@shared/lib/stablecoins/registry";
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   YIELD_BENCHMARK_SCORE_TTL_SEC,
 } from "@shared/lib/status-thresholds";
@@ -108,7 +108,7 @@ export function resolveBenchmarkForStablecoin(params: {
   selectionMode: YieldBenchmarkSelectionMode;
 } {
   const { stablecoinId, benchmarks, benchmarkCurrency } = params;
-  const pegCurrency = TRACKED_META_BY_ID.get(stablecoinId)?.flags.pegCurrency ?? null;
+  const pegCurrency = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.flags.pegCurrency ?? null;
   const pegBenchmarkKey = getBenchmarkKeyForPegCurrency(pegCurrency);
 
   if (benchmarkCurrency) {

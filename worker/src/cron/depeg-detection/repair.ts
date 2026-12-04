@@ -1,5 +1,5 @@
 import { readPendingObservationReceipt } from "../../lib/depeg-pending";
-import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
 import { isPairedDepegPeak, parsePendingReason, readDepegCoverageLedger, rowPriceCoverage, serializeDepegPriceCoverage, type DepegRow } from "../../lib/depeg-helpers";
 import { mergeDepegIntervals } from "@shared/lib/peg-utils";
@@ -32,7 +32,7 @@ export interface OrphanRepairResult {
 export function shouldCloseOrphanedDepeg(
   coinId: string,
   iteratedTrackedIds: Set<string>,
-  frozenIds: ReadonlySet<string> = FROZEN_IDS,
+  frozenIds: ReadonlySet<string> = WORKER_FROZEN_IDS,
 ): boolean {
   if (iteratedTrackedIds.has(coinId)) return false;
   if (frozenIds.has(coinId)) return false;

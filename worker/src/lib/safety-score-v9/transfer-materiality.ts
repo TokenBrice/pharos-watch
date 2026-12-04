@@ -8,6 +8,7 @@ import { BaseInputGenerationIdSchema, Sha256Schema, UnixSecondsSchema } from "@s
 import { z } from "zod";
 import { createCanonicalGenerationCodec } from "../canonical-generation-codec";
 import type { V9ExtensionRegistryMeta } from "./extension-shared";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { SafetyScoreV9TransferMaterialScope } from "./extension-transfer";
 import { reviewedDeploymentObservationTimingIssue } from "./supply-attribution-contract";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -261,7 +262,7 @@ export function transferMaterialScopeFromEconomicDeploymentPartition(input: {
   if (aggregateSupplyUsd === null) return rejected;
   if (!packet.quantitativeCompleteness || packet.aggregate.supplyUsd <= 0 ||
     packet.unattributedSupplyUsd > 0 || reviewedEconomicDeploymentAttributionValidationError({
-      assetId: input.assetId, attribution: packet, aggregateSupplyUsd,
+      assetId: input.assetId, attribution: packet, aggregateSupplyUsd, meta: ACTIVE_META_BY_ID.get(input.assetId),
       clockSec: input.fixedInput.clockSec, registryFingerprint: input.fixedInput.registryFingerprint,
       baseInputGenerationId: input.fixedInput.baseInputGenerationId, sourceGeneration: input.fixedInput.sourceGeneration,
       aggregateObservedAtSec: aggregate?.observedAtSec ?? null, referencePrice: input.fixedInput.navPriceById?.[input.assetId] ?? null,

@@ -1,5 +1,10 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_IDS, ACTIVE_STABLECOINS, TRACKED_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_ACTIVE_IDS,
+  WORKER_ACTIVE_STABLECOINS,
+  WORKER_TRACKED_IDS,
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
@@ -226,7 +231,7 @@ const dexLiquidityGenerationStore = createDexGenerationStore({
   },
 });
 
-type ActiveStablecoinMeta = (typeof ACTIVE_STABLECOINS)[number];
+type ActiveStablecoinMeta = (typeof WORKER_ACTIVE_STABLECOINS)[number];
 
 type P4aFullScoreResult = FullScoreResult & {
   exitRouteObservations?: ExitRouteObservation[];
@@ -255,7 +260,7 @@ interface DexRouteClosureValuation {
 function affectedClosureStarts(route: ExitRouteObservation, valuation: DexRouteClosureValuation, nowSec: number, poolReason?: string): number[] {
   return [valuation.stablecoinId, ...(route.output.trackedAssetIds ?? [])]
     .filter((id) => poolReason === DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE || valuation.rejectedAssetIds.has(id))
-    .map((id) => getReferenceMarketClosureStart(getReferenceMarket(TRACKED_META_BY_ID.get(id)?.flags.pegCurrency), nowSec))
+    .map((id) => getReferenceMarketClosureStart(getReferenceMarket(WORKER_TRACKED_META_BY_ID.get(id)?.flags.pegCurrency), nowSec))
     .filter((clock): clock is number => clock !== null);
 }
 
@@ -600,7 +605,7 @@ export function buildDexScoreDetailsJson(
  * `__global__` aggregate sentinel. Only orphaned ids that no longer
  * exist in the registry get pruned.
  */
-export function computeDexPruneSet(allDbIds: Set<string>, trackedIds: ReadonlySet<string> = TRACKED_IDS): Set<string> {
+export function computeDexPruneSet(allDbIds: Set<string>, trackedIds: ReadonlySet<string> = WORKER_TRACKED_IDS): Set<string> {
   const prune = new Set<string>();
   for (const id of allDbIds) {
     if (trackedIds.has(id)) continue;
@@ -712,7 +717,7 @@ function buildDexExitRouteHistoryJson(scoreResult: FullScoreResult): string | nu
 }
 
 const activeMetaById = new Map<string, ActiveStablecoinMeta>(
-  ACTIVE_STABLECOINS.map((meta) => [meta.id, meta]),
+  WORKER_ACTIVE_STABLECOINS.map((meta) => [meta.id, meta]),
 );
 
 function censusDeployments(meta: ActiveStablecoinMeta | undefined): ContractDeployment[] {
@@ -816,7 +821,7 @@ async function stageDexLiquidityPublicationGeneration(
           params.expectedRowCount,
           JSON.stringify({
             methodologyVersion: LIQUIDITY_METHODOLOGY_VERSION,
-            activeStablecoinCount: ACTIVE_STABLECOINS.length,
+            activeStablecoinCount: WORKER_ACTIVE_STABLECOINS.length,
             metricsCount: params.metricsCount,
             scoredCount: params.scoredCount,
             activeMetricsCount: params.activeMetricsCount,
@@ -870,11 +875,11 @@ async function loadCandidateGenerationCoverage(
 function assertCandidateGenerationComplete(coverage: CandidateGenerationCoverage, expectedRowCount: number): void {
   if (
     coverage.rowCount !== expectedRowCount ||
-    coverage.activeAssetRows !== ACTIVE_STABLECOINS.length ||
+    coverage.activeAssetRows !== WORKER_ACTIVE_STABLECOINS.length ||
     coverage.globalRows !== 1
   ) {
     throw new Error(
-      `Incomplete DEX liquidity generation: rows=${coverage.rowCount}/${expectedRowCount}, active=${coverage.activeAssetRows}/${ACTIVE_STABLECOINS.length}, global=${coverage.globalRows}`,
+      `Incomplete DEX liquidity generation: rows=${coverage.rowCount}/${expectedRowCount}, active=${coverage.activeAssetRows}/${WORKER_ACTIVE_STABLECOINS.length}, global=${coverage.globalRows}`,
     );
   }
 }
@@ -898,7 +903,7 @@ export async function commitDexLiquidityPublication(
   params: { generationId: string; nowSec: number; priceRowCount: number; signal?: AbortSignal },
 ): Promise<DexPublicationCommitResult> {
   const { generationId: g, nowSec, priceRowCount, signal } = params;
-  const expectedRowCount = ACTIVE_STABLECOINS.length + 1;
+  const expectedRowCount = WORKER_ACTIVE_STABLECOINS.length + 1;
   const attemptId = crypto.randomUUID();
   const sentinel = buildFreshnessSentinelEntry("dex-liquidity", nowSec, g);
   throwIfAborted(signal);
@@ -1038,15 +1043,15 @@ export async function persistScores(
   let orphanCleanupFailed = false;
   const generationId = buildDexLiquidityPublicationGenerationId(nowSec);
   const challengerNowSec = Math.max(nowSec, Math.floor(Date.now() / 1000));
-  const expectedRowCount = ACTIVE_STABLECOINS.length + 1;
-  const inactiveMetricIdsSkipped = [...metrics.keys()].filter((id) => !ACTIVE_IDS.has(id)).sort();
+  const expectedRowCount = WORKER_ACTIVE_STABLECOINS.length + 1;
+  const inactiveMetricIdsSkipped = [...metrics.keys()].filter((id) => !WORKER_ACTIVE_IDS.has(id)).sort();
   let activeMetricsCount = 0;
   let activeScoredCount = 0;
   for (const id of metrics.keys()) {
-    if (ACTIVE_IDS.has(id)) activeMetricsCount++;
+    if (WORKER_ACTIVE_IDS.has(id)) activeMetricsCount++;
   }
   for (const id of scoreResults.keys()) {
-    if (ACTIVE_IDS.has(id)) activeScoredCount++;
+    if (WORKER_ACTIVE_IDS.has(id)) activeScoredCount++;
   }
   const currentRouteSets = new Map<string, string | null>();
   const exitRouteSelection: ExitRouteSelection = {
@@ -1195,7 +1200,7 @@ export async function persistScores(
   try {
     for (const [id, m] of metrics) {
       throwIfAborted(signal);
-      if (!ACTIVE_IDS.has(id)) continue;
+      if (!WORKER_ACTIVE_IDS.has(id)) continue;
       const sr = scoreResults.get(id);
       if (!sr) continue;
       const removal = routeRemovalEvidence?.get(id);
@@ -1314,7 +1319,7 @@ export async function persistScores(
       placeholderVolume.totalVolume7dUsd,
       placeholderVolume.volumeAvailability,
     );
-    for (const meta of ACTIVE_STABLECOINS) {
+    for (const meta of WORKER_ACTIVE_STABLECOINS) {
       throwIfAborted(signal);
       if (!metrics.has(meta.id)) {
         placeholderCount++;
@@ -1474,7 +1479,7 @@ export async function writeHistoricalSnapshots(
   nowSec = Math.floor(Date.now() / 1000),
 ): Promise<HistoricalSnapshotWriteResult> {
   const todayMidnight = bucketUnixSecondsToUtcDay(nowSec);
-  const expectedActiveIds = new Set(ACTIVE_STABLECOINS.map((coin) => coin.id));
+  const expectedActiveIds = new Set(WORKER_ACTIVE_STABLECOINS.map((coin) => coin.id));
   const activeScoreMap = new Map([...scoreMap].filter(([id]) => expectedActiveIds.has(id)));
   // Match the predicate used on stored rows. Counting an empty scored result
   // here makes the reuse target impossible to satisfy after writing it.
@@ -1554,7 +1559,7 @@ export async function writeHistoricalSnapshots(
         .volumeAvailability,
     );
     const snapshotRows: unknown[][] = [];
-    for (const meta of ACTIVE_STABLECOINS) {
+    for (const meta of WORKER_ACTIVE_STABLECOINS) {
       const data = activeScoreMap.get(meta.id);
       const existingData = existingObservedRows.get(meta.id);
       const incomingExitRouteHistoryJson = data ? buildDexExitRouteHistoryJson(data) : null;

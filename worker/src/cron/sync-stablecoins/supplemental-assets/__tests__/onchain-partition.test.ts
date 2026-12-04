@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockRegistry } from "../../../../test-helpers/cron";
+import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import type * as FetchRetry from "../../../../lib/fetch-retry";
 import type * as EvmRpc from "../../../../lib/evm-rpc";
 import type * as OnchainSupply from "../onchain-supply";
@@ -21,7 +21,7 @@ import gtusdcp from "@shared/data/stablecoins/coins/gtusdcp-gauntlet.json";
 
 const mocks = vi.hoisted(() => ({ read: vi.fn(), escrow: vi.fn(), partitionRead: vi.fn() }));
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerFixture({
   stablecoins: [ftusd, { ...aa, geckoId: "fixture-aa" }, susde,
     { ...aa, id: "backlog-fixture", geckoId: "backlog-fixture" }, ustb, gtusdcp].map((meta) => ({
     ...meta, detailProvider: "coingecko", flags: { ...meta.flags, pegCurrency: "USD" },

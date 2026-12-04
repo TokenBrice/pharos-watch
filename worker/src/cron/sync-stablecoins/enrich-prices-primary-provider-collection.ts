@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { CURVE_ORACLE_MAX_STALENESS_SEC } from "../../lib/curve-onchain";
 import { fetchCoingeckoSimplePrices, type CoingeckoSimplePriceEntry } from "../../lib/coingecko-simple-price";
@@ -137,7 +137,7 @@ export function createEmptyPrimaryConsensusQuoteMaps(): PrimaryConsensusQuoteMap
 
 function isNavTelemetryPriceEligible(
   assetId: string,
-  metaById: Map<string, (typeof ACTIVE_STABLECOINS)[number]>,
+  metaById: Map<string, (typeof WORKER_ACTIVE_STABLECOINS)[number]>,
 ): boolean {
   const adapter = metaById.get(assetId)?.liveReservesConfig?.adapter;
   return isReserveNavPriceSource(adapter);
@@ -147,7 +147,7 @@ function isNavTelemetryPriceEligible(
 function resolveNavUsdRate(params: {
   asset: PeggedAsset;
   references?: PriceValidationReferences;
-  metaById: Map<string, (typeof ACTIVE_STABLECOINS)[number]>;
+  metaById: Map<string, (typeof WORKER_ACTIVE_STABLECOINS)[number]>;
 }): number | null {
   const meta = params.metaById.get(params.asset.id);
   const pegType = pegTypeFromCurrency(meta?.flags?.pegCurrency) ?? params.asset.pegType;
@@ -165,9 +165,9 @@ async function loadReserveNavPriceQuotes(params: {
   candidates: PeggedAsset[];
   navPriceIds: string[];
   references?: PriceValidationReferences;
-  metaById?: Map<string, (typeof ACTIVE_STABLECOINS)[number]>;
+  metaById?: Map<string, (typeof WORKER_ACTIVE_STABLECOINS)[number]>;
 }): Promise<Map<string, NavTelemetryQuote>> {
-  const metaById = params.metaById ?? new Map(ACTIVE_STABLECOINS.map((meta) => [meta.id, meta]));
+  const metaById = params.metaById ?? new Map(WORKER_ACTIVE_STABLECOINS.map((meta) => [meta.id, meta]));
   // NAV-eligible IDs were collected during the plan's candidate pass; every
   // eligible asset is a candidate by construction, so no re-filtering here.
   const eligibleIds = new Set(params.navPriceIds);
@@ -252,7 +252,7 @@ export async function buildPrimaryPricePlan(
   db: D1Database,
   dlListPrices?: Map<string, DlListQuote>,
 ): Promise<PrimaryPricePlan> {
-  const metaById = new Map(ACTIVE_STABLECOINS.map((meta) => [meta.id, meta]));
+  const metaById = new Map(WORKER_ACTIVE_STABLECOINS.map((meta) => [meta.id, meta]));
   const nowSec = Math.floor(Date.now() / 1000);
   const dexPriceSourceTelemetry = createDexPriceSourceLoadTelemetry();
   const { dexPriceRows: dexRows, dexPriceSources } = await loadDexPrices(db, nowSec, undefined, dexPriceSourceTelemetry);

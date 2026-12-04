@@ -1,6 +1,6 @@
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { getComparisonAnchorStaleThresholdMs } from "../../lib/yield-ranking-helpers";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DlPool, ResolvedYieldEntry, SafetyScoreSnapshot, YieldResolutionResult } from "./types";
 import { resolveYieldTypeLabel } from "./source-risk";
 import { YIELD_VARIANT_CHILD_VENUE_PROTOCOLS } from "@shared/lib/yield-source-risk-registry";
@@ -359,7 +359,7 @@ export async function resolveTrackedYieldSources(params: {
 
   for (const entry of STANDALONE_TRACKED_OPTIONAL_SOURCE_REGISTRY) {
     throwIfAborted(params.signal);
-    const matchingTrackedEntry = TRACKED_META_BY_ID.get(entry.stablecoinId);
+    const matchingTrackedEntry = WORKER_TRACKED_META_BY_ID.get(entry.stablecoinId);
     if (!matchingTrackedEntry) continue;
     if (resolved.some((resolvedEntry) => resolvedEntry.id === entry.stablecoinId && resolvedEntry.yield?.sourceKey === entry.sourceKey)) {
       continue;

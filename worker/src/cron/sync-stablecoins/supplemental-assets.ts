@@ -1,6 +1,6 @@
 import type { PriceCacheEntry } from "../../lib/price-cache";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { fetchTextWithRetry } from "../../lib/fetch-retry";
 import { CIRCUIT_SOURCE, USER_AGENT } from "../../lib/constants";
 import { cgHeaders, cgSimplePricePath, cgUrl } from "../../lib/coingecko";
@@ -27,7 +27,7 @@ export {
 
 import type { CoinGeckoMcapData, CommodityValuationEvidence } from "./supplemental-assets/shared";
 
-const COMMODITY_TOKENS = ACTIVE_STABLECOINS.filter(
+const COMMODITY_TOKENS = WORKER_ACTIVE_STABLECOINS.filter(
   (stablecoin) => stablecoin.flags.pegCurrency === "GOLD" || stablecoin.flags.pegCurrency === "SILVER",
 );
 

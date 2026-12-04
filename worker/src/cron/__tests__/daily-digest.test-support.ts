@@ -2,7 +2,7 @@ import { deriveDepegSignal } from "@shared/lib/depeg-signals";
 import { vi } from "vitest";
 import { mockD1, type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeAsset } from "../../test-helpers/__shared/fixtures";
-import { mockCircuitBreaker, mockRegistry } from "../../test-helpers/cron";
+import { mockCircuitBreaker, mockWorkerFixture } from "../../test-helpers/cron";
 import type { ActiveSafetyScoreCohort } from "../../lib/safety-score-active-source";
 import type { StablecoinData } from "@shared/types/supply";
 import type { StablecoinsCacheLoadResult } from "../../lib/stablecoins-cache";
@@ -40,7 +40,7 @@ export const ANTHROPIC_OK_TEXT = JSON.stringify({
   },
 });
 
-export function mockDailyDigestRegistryModule() {
+export async function mockDailyDigestRegistryModule() {
   type Contract = readonly [string, string, number];
   const toContract = ([chain, address, decimals]: Contract) => ({ chain, address, decimals });
   const asset = (id: string, symbol: string, contracts: Contract[], tradedContracts?: Contract[], pegCurrency?: string) => ({
@@ -68,12 +68,12 @@ export function mockDailyDigestRegistryModule() {
   const ids = new Set(["usdt-tether", "usdc-circle"]);
   const activeStablecoins = stablecoins.filter((coin) => ids.has(coin.id));
   return {
-    ...mockRegistry({ stablecoins }),
-    TRACKED_IDS: ids,
-    ACTIVE_STABLECOINS: activeStablecoins,
-    ACTIVE_META_BY_ID: new Map(activeStablecoins.map((coin) => [coin.id, coin])),
-    ACTIVE_IDS: ids,
-    FROZEN_IDS: new Set<string>(["usr-resolv"]),
+    ...(await mockWorkerFixture({ stablecoins })),
+    WORKER_TRACKED_IDS: ids,
+    WORKER_ACTIVE_STABLECOINS: activeStablecoins,
+    WORKER_ACTIVE_META_BY_ID: new Map(activeStablecoins.map((coin) => [coin.id, coin])),
+    WORKER_ACTIVE_IDS: ids,
+    WORKER_FROZEN_IDS: new Set<string>(["usr-resolv"]),
   };
 }
 

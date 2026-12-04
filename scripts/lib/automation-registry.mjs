@@ -565,7 +565,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "maintenance-only",
     checkCommand: "tsx scripts/maintenance/generate-cemetery-dataset.ts --check",
     command: "tsx scripts/maintenance/generate-cemetery-dataset.ts",
-    dependsOn: ["report-card-registry-fingerprint"],
+    dependsOn: ["report-card-registry-fingerprint", "stablecoin-client-registry"],
     outputPaths: ["public/datasets/stablecoin-cemetery.csv", "public/datasets/stablecoin-cemetery.json"],
     phase: 2,
     script: "scripts/maintenance/generate-cemetery-dataset.ts",
@@ -582,7 +582,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     checkCommand: "node --import tsx scripts/maintenance/build-cemetery-logo-atlas.ts --check",
     command: "node --import tsx scripts/maintenance/build-cemetery-logo-atlas.ts",
     // Frozen cemetery rows come from the generated catalog projection.
-    dependsOn: ["stablecoin-catalog"],
+    dependsOn: ["stablecoin-catalog", "stablecoin-client-registry"],
     outputPaths: [
       "public/logos/atlas/cemetery-atlas.webp",
       "scripts/maintenance/state/cemetery-logo-atlas-signature.json",
@@ -710,7 +710,7 @@ export const GENERATED_ARTIFACT_REGISTRY = [
     buildLifecycle: "maintenance-only",
     checkCommand: "node --import tsx scripts/maintenance/generate-doc-contracts.ts --check",
     command: "node --import tsx scripts/maintenance/generate-doc-contracts.ts",
-    dependsOn: ["stablecoin-catalog", "api-reference", "cron-doc-view"],
+    dependsOn: ["stablecoin-catalog", "stablecoin-client-registry", "api-reference", "cron-doc-view"],
     outputPaths: [
       "docs/api-reference.md",
       "docs/blacklist-tracker.md",

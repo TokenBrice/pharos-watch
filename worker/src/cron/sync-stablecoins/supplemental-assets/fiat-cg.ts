@@ -1,6 +1,10 @@
 import type { PriceCacheEntry } from "../../../lib/price-cache";
 import { logWorkerEvent, logWorkerEventArgs } from "../../../lib/structured-log";
-import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_ACTIVE_META_BY_ID,
+  WORKER_ACTIVE_STABLECOINS,
+  type WorkerStablecoinMetaView,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { detectDefiLlamaContractFillDefaultPrices } from "@shared/lib/pricing-source-policy";
 import { REVIEWED_ONCHAIN_SUPPLY_PLANS, getOnchainSupplyHoldReason, isOnchainSupplyPartitionExcluded, prefersReviewedNativeFiatSupply, selectCuratedAggregateOnchainSupplyProbeContracts, selectSupplementalOnchainSupplyProbeContract } from "@shared/lib/onchain-supply-probe";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -40,7 +44,7 @@ import {
 
 // BUIDL and reviewed non-commodity preferred-native assets retain DefiLlama detail/history
 // identity where configured, while reviewed native stock owns live supply.
-export const FIAT_CG_METAS = ACTIVE_STABLECOINS.filter(
+export const FIAT_CG_METAS: WorkerStablecoinMetaView[] = WORKER_ACTIVE_STABLECOINS.filter(
   (stablecoin) => stablecoin.detailProvider === "coingecko" || prefersReviewedNativeFiatSupply(stablecoin),
 );
 const FIAT_CG_TOKEN_CONCURRENCY = 2;
@@ -50,7 +54,7 @@ export const ONCHAIN_PARTITION_STAGE_BUDGET_MS = 30_000;
 // before this run's parent prices exist, so their direct CG quote rides the batch.
 export const FIAT_CG_NAV_PARENT_METAS = [...new Map(FIAT_CG_METAS.flatMap((meta) => {
   const parentId = getFreshSingleSourceNavParentId(meta.id);
-  const parent = parentId ? ACTIVE_META_BY_ID.get(parentId) : undefined;
+  const parent = parentId ? WORKER_ACTIVE_META_BY_ID.get(parentId) : undefined;
   return parent?.geckoId ? [[parent.id, parent] as const] : [];
 })).values()];
 const YUZU_NAV_PARENT = FIAT_CG_NAV_PARENT_METAS.find(({ id }) => id === "yzusd-yuzu");

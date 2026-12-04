@@ -5,7 +5,7 @@ import { selectSupplementalOnchainSupplyProbeContract } from "@shared/lib/onchai
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import type { StablecoinData } from "@shared/types/supply";
 import type { PriceObservedAtMode } from "@shared/types/price";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { fetchTextWithRetry } from "../../../lib/fetch-retry";
 import type { ChainRpcConfig } from "../../../lib/chain-registry";
 import type { DwellirNativeCapability } from "../../../lib/dwellir-native";
@@ -44,7 +44,7 @@ export interface CommodityValuationEvidence {
 }
 
 export function admitCommodityValuation(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   quote: SupplementalPriceResolution | null,
   evidence?: CommodityValuationEvidence,
 ): SupplementalPriceResolution | null {
@@ -195,7 +195,7 @@ export function resolveSupplementalCoinGeckoPrice(cgData: CoinGeckoMcapData, gec
 }
 
 export function getSupplementalDefiLlamaContractPriceKey(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   reviewedChain = meta.id === "dusd-dialectic" ? "ethereum" : undefined,
 ): string | null {
   if ((meta.geckoId && !reviewedChain) || !isSolomonPriceIdentityAllowed(meta.id, "defillama-contract")) return null;
@@ -211,7 +211,7 @@ export function getSupplementalDefiLlamaContractPriceKey(
 
 export function resolveSupplementalContractPrice(
   priceData: SupplementalDefiLlamaPriceData,
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   fxRates?: Record<string, number>,
   contractFillDefaultPrices?: ReadonlySet<number>,
   reviewedChain?: string,
@@ -263,7 +263,7 @@ type SupplementalAssetMeta = {
   geckoId?: string;
   commodityOunces?: number;
   flags: { pegCurrency: string; backing: string };
-  contracts?: StablecoinMeta["contracts"];
+  contracts?: WorkerStablecoinMetaView["contracts"];
 };
 
 export function getSupplementalChainLabels(meta: Pick<SupplementalAssetMeta, "contracts">): string[] {
@@ -336,7 +336,7 @@ export function buildSupplementalAsset(input: {
  * unreadable chain can never silently undercount.
  */
 export async function resolveCuratedAggregateSupplementalSupply(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   priceData: SupplementalDefiLlamaPriceData,
   cgData: CoinGeckoMcapData,
   chainRpcs?: Map<string, ChainRpcConfig>,
@@ -373,12 +373,12 @@ export async function resolveCuratedAggregateSupplementalSupply(
  * curated aggregate nor a trusted upstream source provides supply.
  */
 export async function fetchCommodityTokens(
-  metas: readonly StablecoinMeta[],
+  metas: readonly WorkerStablecoinMetaView[],
   options: {
     logPrefix: string;
     priceData: SupplementalDefiLlamaPriceData;
     cgData: CoinGeckoMcapData;
-    resolveSupply: (meta: StablecoinMeta) => Promise<{
+    resolveSupply: (meta: WorkerStablecoinMetaView) => Promise<{
       mcap: number | null;
       supplySource: string;
       supplyObservedAt?: number | null;
@@ -405,7 +405,7 @@ export async function fetchCommodityTokens(
 }
 
 export async function fetchSupplementalPriceData(
-  metas: StablecoinMeta[],
+  metas: WorkerStablecoinMetaView[],
   logPrefix: string,
   signal?: AbortSignal,
   db?: D1Database,

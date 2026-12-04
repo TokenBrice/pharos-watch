@@ -10,7 +10,7 @@ import {
 import { isCanonicalPricePoolKey } from "@shared/lib/pricing-source-pool-provenance";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { getReferenceMarketClosureStart } from "@shared/lib/reference-market-hours";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DexMeasuredExecutionTarget, DexMeasuredExecutionProfile, DexMeasuredExecutionObservationHistory } from "@shared/types/measured-execution";
 import { getClosedReferenceDexValuation, isClosureValuationMark, type DexMarketMark } from "../../lib/dex-api-token-pricing";
 import { canonicalExitRouteAssetKey as buildChainAddressKey } from "@shared/types/exit-route-identity";
@@ -63,7 +63,7 @@ export function hasIndependentCurveFiatMarkProvenance(
     const keys = [...(mark.upstreamKeys ?? []), ...(mark.pricePoolKeys ?? [])];
     return keys.length > 0 && !keys.includes(poolKey);
   }
-  const symbol = TRACKED_META_BY_ID.get(stablecoinId)?.symbol;
+  const symbol = WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.symbol;
   const sources = mark.source.split("+").map((source) => source.trim()).filter(Boolean);
   return sources.length > 0 && sources.every((source) => {
     const keys = directHardMarketUsdVenueKeys(source, symbol, stablecoinId);
@@ -118,7 +118,7 @@ export function createDexMeasuredValuationAdmission(
   const closedAssets = new Map<string, NonNullable<ReturnType<typeof getClosedReferenceDexValuation>>>();
   const rejectedQuoteAssetIds = new Set(sourceRejectedAssetIds);
   // A stage built while open can reach scoring after the market closes.
-  for (const id of marketMarks ? TRACKED_META_BY_ID.keys() : []) {
+  for (const id of marketMarks ? WORKER_TRACKED_META_BY_ID.keys() : []) {
     const valuation = getClosedReferenceDexValuation(prices, id, nowSec);
     if (valuation) {
       closedAssets.set(id, valuation);
@@ -127,7 +127,7 @@ export function createDexMeasuredValuationAdmission(
   }
   const affectedContracts = new Map<string, string[]>();
   for (const id of new Set([...rejectedQuoteAssetIds, ...closedAssets.keys()])) {
-    const meta = TRACKED_META_BY_ID.get(id);
+    const meta = WORKER_TRACKED_META_BY_ID.get(id);
     for (const { chain, address } of [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])]) {
       const key = buildChainAddressKey(chain, address);
       const ids = affectedContracts.get(key) ?? [];

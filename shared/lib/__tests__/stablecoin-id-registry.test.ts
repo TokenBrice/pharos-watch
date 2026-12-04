@@ -35,7 +35,7 @@ const HISTORICAL_ID = PSI_HISTORICAL_ASSETS[0]?.id;
 describe("REGISTRY_BY_ID", () => {
   it("contains all tracked stablecoins", () => {
     for (const metadata of TRACKED_STABLECOINS) {
-      expect(REGISTRY_BY_ID.get(metadata.id), metadata.id).toEqual(metadata);
+      expect(REGISTRY_BY_ID.get(metadata.id), metadata.id).toBe(TRACKED_REGISTRY_BY_ID.get(metadata.id));
     }
   });
 

@@ -12,7 +12,7 @@ import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter } from "@shared
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
 import { PSI_ELIGIBLE_META_BY_ID } from "@shared/lib/psi-eligible";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPegTaxonomyByType } from "@shared/lib/peg-taxonomy";
 import { getPegReference } from "@shared/lib/peg-rates";
 import { getCommodityOuncesAtQuote } from "@shared/lib/commodity-median";
@@ -119,7 +119,7 @@ function historicalEventMarks(
   }
 
   const coinId = canonicalizePsiStablecoinId(event.stablecoin_id);
-  const meta = TRACKED_META_BY_ID.get(coinId) ?? PSI_ELIGIBLE_META_BY_ID.get(coinId);
+  const meta = WORKER_TRACKED_META_BY_ID.get(coinId) ?? PSI_ELIGIBLE_META_BY_ID.get(coinId);
   const currency = getPegTaxonomyByType(event.peg_type)?.currency ?? meta?.flags.pegCurrency;
   if (currency == null) return () => null;
   // Live bullion rows use 1 for native parity and a token-specific USD reference for USD quotes.

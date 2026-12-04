@@ -7,7 +7,7 @@ import { CHAIN_META } from "@shared/types/chain-identity";
 import { pegTypeFromCurrency } from "@shared/lib/peg-taxonomy";
 import { getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevMonthRawOrNull, getPrevWeekRawOrNull, SUPPLEMENTAL_RESTORE_MAX_FUTURE_SKEW_SEC, type SupplyChangeBaselines } from "@shared/lib/supply";
 import type { SupplyGapFillProvenance } from "@shared/types/supply";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { cgHeaders, cgSimplePricePath, cgUrl } from "../../lib/coingecko";
@@ -195,7 +195,7 @@ function createEmptyReasonCounts(): Record<SupplyGapReconciliationReason, number
 }
 
 function buildMetadataChainIds(assetId: string): string[] {
-  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
   if (!meta?.contracts?.length) return [];
 
   const seen = new Set<string>();
@@ -497,7 +497,7 @@ function buildSupplyGapCandidates(
 
   for (const asset of assets) {
     const assetId = String(asset.id);
-    const meta = ACTIVE_META_BY_ID.get(assetId);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
     if (!meta || meta.detailProvider !== "defillama" || (asset.supplySource != null && asset.supplySource !== "defillama")) continue;
 
     const pegKey = pegTypeFromCurrency(meta.flags.pegCurrency);
@@ -739,7 +739,7 @@ export function getPegReferencePriceUsd(
   pegKey: string,
   fxFallbackRates?: Record<string, number>,
 ): number | null {
-  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
   if (meta?.flags.navToken || meta?.flags.yieldBearing) return null;
   if (meta?.flags.pegCurrency === "USD") return 1;
 
@@ -754,7 +754,7 @@ async function applyCuratedOnChainSupplyGap(input: {
   fxFallbackRates?: Record<string, number>;
   signal?: AbortSignal;
 }): Promise<{ mcap: number; observedAt: number } | null> {
-  const meta = ACTIVE_META_BY_ID.get(String(input.candidate.asset.id));
+  const meta = WORKER_ACTIVE_META_BY_ID.get(String(input.candidate.asset.id));
   if (!meta) return null;
 
   const priceUsd = getPegReferencePriceUsd(String(input.candidate.asset.id), input.candidate.pegKey, input.fxFallbackRates);
@@ -814,7 +814,7 @@ export async function reconcileTrackedSupplyGaps(
   const candidateGeckoIds = [...new Set(
     assets.flatMap((asset) => {
       const assetId = String(asset.id);
-      const meta = ACTIVE_META_BY_ID.get(assetId);
+      const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
       if (!meta || meta.detailProvider !== "defillama" || !meta.geckoId) return [];
 
       const supply = getCirculatingRawOrNull(asset);

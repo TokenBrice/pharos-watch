@@ -1,6 +1,6 @@
 import type { DepegEventDisposition, DepegEventQuoteDomain } from "@shared/types/peg";
 import type { D1Database } from "@cloudflare/workers-types";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { HistoricalMarketSourceDiagnostics } from "../../src/lib/historical-market-prices";
 import type { BackfillEvent } from "../../src/lib/historical-depeg-extraction";
 import { existingRowOverlapsReplayWindow, REPLAY_PROTECTED_SQL, REPLAY_ROW_PREIMAGE_SQL } from "./backfill-depegs-window";
@@ -203,7 +203,7 @@ export function buildBackfillReplayPreview({
   existingRows,
   events,
 }: {
-  meta: StablecoinMeta;
+  meta: WorkerStablecoinMetaView;
   sourceKind: "market" | "authoritative" | "preserve-existing";
   degradedReason?: string | null;
   authoritativeSource: string | null;

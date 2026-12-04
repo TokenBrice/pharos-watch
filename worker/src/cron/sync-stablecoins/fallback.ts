@@ -1,5 +1,5 @@
 import type { ChainRpcConfig } from "../../lib/chain-registry";
-import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { SUPPLEMENTAL_RESTORE_MAX_AGE_SEC } from "@shared/lib/supply";
 import type { DwellirNativeCapability } from "../../lib/dwellir-native";
 import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
@@ -56,7 +56,7 @@ export async function restoreFallbackCacheState({
     for (const asset of assets) {
       // Frozen rows are archive captures, not this run's provider rows. Their
       // captured chain supply and clocks must survive an outage untouched.
-      if (FROZEN_IDS.has(String(asset.id))) continue;
+      if (WORKER_FROZEN_IDS.has(String(asset.id))) continue;
       const prev = previousAssetsById.get(String(asset.id));
       if (prev?.supplySource === "coingecko-gap-fill") {
         carryForwardSupplyGapFill(asset, prev);
@@ -181,7 +181,7 @@ export async function syncViaCoingeckoFallback(
     // serve their supply this run. Where the archive names no source, label it
     // as the primary intake does, never as CoinGecko-served (R6).
     if (!asset.supplySource) {
-      asset.supplySource = FROZEN_IDS.has(String(asset.id)) ? "defillama" : "coingecko-fallback";
+      asset.supplySource = WORKER_FROZEN_IDS.has(String(asset.id)) ? "defillama" : "coingecko-fallback";
     }
   }
   // Same restore-or-degrade backstop as the primary intake: a coin CoinGecko cannot serve keeps its
@@ -197,7 +197,7 @@ export async function syncViaCoingeckoFallback(
   // Every carried row in this publication came from the outage fallback. Tag
   // it so PSI/digest flag it, while routine main-path carries stay unmarked.
   for (const asset of assets) {
-    if (FROZEN_IDS.has(String(asset.id))) continue;
+    if (WORKER_FROZEN_IDS.has(String(asset.id))) continue;
     if (asset.supplyRestored === true) asset.supplyRestoreMode = "outage-fallback";
     else delete asset.supplyRestoreMode;
   }

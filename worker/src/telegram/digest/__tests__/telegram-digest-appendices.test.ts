@@ -1,6 +1,6 @@
 import { buildTelegramMessage } from "../../../telegram/delivery/telegram";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { mockRegistry } from "../../../test-helpers/cron/index";
+import { mockWorkerRuntimeRegistry } from "../../../test-helpers/cron/index";
 
 const mockGetCache = vi.fn();
 const mockSetCache = vi.fn();
@@ -85,7 +85,7 @@ const FROZEN_STABLECOINS_MOCK = [
   },
 ];
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({ stablecoins: TRACKED_STABLECOINS_MOCK, frozenStablecoins: FROZEN_STABLECOINS_MOCK }));
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerRuntimeRegistry({ stablecoins: TRACKED_STABLECOINS_MOCK, frozenStablecoins: FROZEN_STABLECOINS_MOCK }));
 
 vi.mock("../../../lib/db-cache", () => ({
   getCache: mockGetCache,

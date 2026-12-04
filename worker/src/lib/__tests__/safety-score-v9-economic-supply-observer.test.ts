@@ -1050,7 +1050,7 @@ describe("identity-bound non-EVM economic supply", () => {
     if (result.status !== "accepted") throw new Error("Expected accepted partition");
     const validate = () => reviewedEconomicDeploymentAttributionValidationError({
       assetId: "alpha", attribution: result.attribution, aggregateSupplyUsd: 100,
-      registryFingerprint: f.fixedInput.registryFingerprint, clockSec: CLOCK,
+      registryFingerprint: f.fixedInput.registryFingerprint, clockSec: CLOCK, meta: ACTIVE_META_BY_ID.get("alpha"),
     });
     expect(validate()).toBeNull();
     const observation = result.attribution.observations[0]!;

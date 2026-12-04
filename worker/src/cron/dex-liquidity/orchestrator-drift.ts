@@ -1,5 +1,5 @@
 import { round4 } from "@shared/lib/math";
-import { ACTIVE_IDS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { LiquiditySourceMix } from "@shared/types/dex-liquidity";
 import type { DexLiquidityCronMetadata } from "../../lib/schemas";
 import type { DexPriceObs, FullScoreResult } from "./types";
@@ -433,7 +433,7 @@ export function computeDexLiquidityDriftSummary(params: {
   const majorTvlCliffs: DexLiquidityMajorTvlCliff[] = [];
   for (const [stablecoinId, naturalBaseline] of cliffBaselines) {
     // Archived rows and carried candidates outlive their eligibility for live scoring.
-    if (!ACTIVE_IDS.has(stablecoinId)) continue;
+    if (!WORKER_ACTIVE_IDS.has(stablecoinId)) continue;
     const currentTvlUsd = params.scoreResults.get(stablecoinId)?.tvl ?? 0;
     const candidate = confirmCondition(
       `${MAJOR_TVL_CLIFF_FLAG_PREFIX}${stablecoinId}`,
@@ -522,7 +522,7 @@ export function computeDexLiquidityDriftSummary(params: {
       const candidate = candidates.find((entry) => entry.flag === flag);
       const review = (params.chainTvlDispositions ?? REVIEWED_CHAIN_TVL_DISPOSITIONS).find((entry) => entry.flag === flag
         && entry.baselineValue === candidate?.baselineValue
-        && (entry.retiredStablecoinId == null || FROZEN_IDS.has(entry.retiredStablecoinId))
+        && (entry.retiredStablecoinId == null || WORKER_FROZEN_IDS.has(entry.retiredStablecoinId))
         && nowSec >= Date.parse(entry.reviewedAt) / 1000 && nowSec < Date.parse(entry.expiresAt) / 1000
         // The sparse aggregate omits a wound-down chain with no remaining pools.
         && (hasCurrentTvl || (!hasChain && entry.retiredStablecoinId != null && entry.acceptsLevel && entry.observedValue === 0))

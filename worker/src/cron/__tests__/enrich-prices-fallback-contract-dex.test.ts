@@ -8,7 +8,7 @@ vi.mock("../../lib/fetch-retry", () => mockFetchRetry({ notOkAsNull: true }));
 
 import * as circuitBreaker from "../../lib/circuit-breaker";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   maturePairCreatedAt,
   dlQuote,
@@ -125,11 +125,11 @@ describe("enrichMissingPrices", () => {
   });
 
   it("keeps a native-only asset unpriced without sending a synthetic contract request", async ({ onTestFinished }) => {
-    const meta = ACTIVE_META_BY_ID.get("usdx-kava")!;
+    const meta = WORKER_ACTIVE_META_BY_ID.get("usdx-kava")!;
     // Guard the precondition the zero-request assertion needs: without a
     // native-denom deployment the fixture would be silently vacuous.
     expect(meta.contracts!.some(deployment => deployment.kind === "native-denom")).toBe(true);
-    const lookup = vi.spyOn(ACTIVE_META_BY_ID, "get").mockReturnValue({
+    const lookup = vi.spyOn(WORKER_ACTIVE_META_BY_ID, "get").mockReturnValue({
       ...meta, contracts: meta.contracts!.filter(deployment => deployment.kind === "native-denom"), tradedContracts: [],
     });
     onTestFinished(() => lookup.mockRestore());

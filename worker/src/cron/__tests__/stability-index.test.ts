@@ -19,7 +19,7 @@ import type { NativePegQuote } from "../../lib/native-peg-quotes";
 import { PSI_NATIVE_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/depeg-quote-domain";
 import { computeStabilityIndex, getDepreciationFactor } from "../../lib/stability-index";
 import { computePsiDepegContribution } from "@shared/lib/psi-contribution";
-import { CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/aggregate-registry";
+import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-aggregate-registry";
 import { PSI_HISTORICAL_IDS } from "@shared/lib/psi-historical-assets";
 import { getReferenceSessionState } from "@shared/lib/reference-market-hours";
 
@@ -1091,7 +1091,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("classifies universe coverage without netting PSI-historical assets against missing core members", async () => {
-    const coreIds = [...CORE_AGGREGATE_ACTIVE_IDS];
+    const coreIds = [...WORKER_CORE_AGGREGATE_ACTIVE_IDS];
     const missing = new Set(coreIds.slice(0, 4));
     const peggedAssets = coreIds
       .filter((id) => !missing.has(id))
@@ -1112,7 +1112,7 @@ describe("computeAndStoreStabilityIndex", () => {
   });
 
   it("keeps an unreadable core supply out of the universe-coverage finding", async () => {
-    const coreIds = [...CORE_AGGREGATE_ACTIVE_IDS];
+    const coreIds = [...WORKER_CORE_AGGREGATE_ACTIVE_IDS];
     const noSupply = new Set(coreIds.filter((id) => id !== "usdt-tether").slice(0, 4));
     vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk(coreIds.map((id) => makeStabilityAsset({
       id,

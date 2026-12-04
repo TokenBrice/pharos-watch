@@ -1,5 +1,5 @@
 import { chunkArray } from "@shared/lib/collections";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { throwIfAborted } from "../../lib/abort";
 import { batchExecute, executeAtomicBatch } from "../../lib/db";
 import { isBlockedDexId } from "../../lib/dex-cron-constants";
@@ -399,7 +399,7 @@ export async function publishDexPriceChallengerSnapshots(
     if (pending.length === 0) return;
     await batchExecute(db, pending.splice(0), { chunkSize: DEX_PRICE_CHALLENGER_BATCH_SIZE, signal });
   };
-  for (const meta of ACTIVE_STABLECOINS) {
+  for (const meta of WORKER_ACTIVE_STABLECOINS) {
     throwIfAborted(signal);
     const pools = input.retainedPoolsByStablecoin.get(meta.id) ?? [];
     const rows = selectDexPriceChallengerRowsFromPools(
@@ -492,7 +492,7 @@ export async function publishDexPriceChallengerSnapshots(
                WHERE publication_id = dex_price_challenger_heads_v2.publication_id)
              <= (SELECT snapshot_at FROM dex_price_challenger_publications_v2
                   WHERE publication_id = excluded.publication_id)`,
-    ).bind(JSON.stringify(ACTIVE_STABLECOINS.map((meta) => meta.id)), publicationId),
+    ).bind(JSON.stringify(WORKER_ACTIVE_STABLECOINS.map((meta) => meta.id)), publicationId),
     // Accepted heads protect current membership. Recent unsealed publications
     // protect concurrent writers; abandoned staging drains child-before-parent.
     db.prepare(
@@ -528,5 +528,5 @@ export async function publishDexPriceChallengerSnapshots(
     ).bind(publicationId, abandonedBefore, publicationId, DEX_PRICE_CHALLENGER_BATCH_SIZE),
   ], { signal, returnResults: true });
   const publishedStablecoins = Number(results[1]?.meta?.changes ?? 0);
-  return { publishedStablecoins, skippedStablecoins: ACTIVE_STABLECOINS.length - publishedStablecoins };
+  return { publishedStablecoins, skippedStablecoins: WORKER_ACTIVE_STABLECOINS.length - publishedStablecoins };
 }

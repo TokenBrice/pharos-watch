@@ -17,7 +17,7 @@ import {
   testSafetyScoresSnapshot,
 } from "./sync-yield-data.test-support";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
-import { ACTIVE_STABLECOINS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { syncYieldData } from "../sync-yield-data";
 import * as yieldHelpersModule from "../yield-helpers";
 import * as publicationModule from "../yield-sync/publication-generation";
@@ -48,10 +48,10 @@ function makePublicationCacheDb() {
 }
 
 const fixtures = createLatestSchemaFixtureTracker();
-afterEach(() => { fixtures.closeAll(); (FROZEN_IDS as Set<string>).delete("usr-resolv"); });
+afterEach(() => { fixtures.closeAll(); (WORKER_FROZEN_IDS as Set<string>).delete("usr-resolv"); });
 function pruneDb(rows: [string, string, number][]) {
   const fixture = fixtures.open();
-  (FROZEN_IDS as Set<string>).add("usr-resolv");
+  (WORKER_FROZEN_IDS as Set<string>).add("usr-resolv");
   const insert = fixture.sqlite.prepare(`INSERT INTO yield_data
     (stablecoin_id, source_key, symbol, current_apy, apy_7d, apy_30d, yield_source, yield_type, data_source, updated_at)
     VALUES (?, ?, 'T', 5, 5, 5, 'T', 'lending-vault', 'defillama', ?)`);
@@ -314,7 +314,7 @@ describe("syncYieldData", () => {
 
   it("chunks stale-yield cleanup under the D1 bind limit", async () => {
     const db = makePublicationCacheDb();
-    const originalLength = ACTIVE_STABLECOINS.length;
+    const originalLength = WORKER_ACTIVE_STABLECOINS.length;
     mockHealthyRiskFreeRateCache();
 
     for (let i = 0; i < 120; i++) {
@@ -325,13 +325,13 @@ describe("syncYieldData", () => {
         geckoId: `extra-${i}`,
         flags: {
           pegCurrency: "USD",
-          backing: ACTIVE_STABLECOINS[1]!.flags.backing,
+          backing: WORKER_ACTIVE_STABLECOINS[1]!.flags.backing,
           yieldBearing: false,
           rwa: false,
           navToken: false,
           governance: "centralized",
         },
-      });
+      } as never);
     }
 
     try {

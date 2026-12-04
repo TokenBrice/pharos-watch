@@ -10,6 +10,8 @@ import type { SupplyAttributionJournalV1 } from "@shared/lib/safety-score-v9-sup
 import { SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { CENTRIFUGE_BURN_MINT_ASSET_IDS, REVIEWED_ECONOMIC_SUPPLY_PLANS, hasCompleteEligibleProviderSupply } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_RUNTIME_ROUTE_ASSET_IDS } from "@shared/lib/stablecoins/worker-runtime-projection";
 
 // Replay reads only the captured partition; observers live in supply-attribution-capture.ts.
 type V9CurrentChainRows = Record<string, { current: number }>;
@@ -23,6 +25,10 @@ export const SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS = Object.freeze([
 if (SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS.length > SUPPLY_ATTRIBUTION_JOURNAL_FIXED_INPUT_MAX_ASSETS ||
   new Set(SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS).size !== SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_ASSET_IDS.length) {
   throw new Error("Supply attribution reviewed registry exceeds the bounded cohort or overlaps an existing proof lane");
+}
+// Route inventories read the Worker runtime projection, which carries routes only for these assets.
+if (!["wm-m0", XAUT_ASSET_ID, ...CENTRIFUGE_BURN_MINT_ASSET_IDS].every((id) => WORKER_RUNTIME_ROUTE_ASSET_IDS.has(id))) {
+  throw new Error("Supply attribution route inventory asset is missing from WORKER_RUNTIME_ROUTE_ASSET_IDS");
 }
 
 export function safetyScoreV9ChainRows(
@@ -204,7 +210,7 @@ function hasUpstreamChainSupply(
   // A positive provider subtotal cannot suppress an exhaustive deployment
   // census. Complete, current, aggregate-reconciled provider inventories still
   // win; ambiguous same-chain rows and omitted zero legs do not.
-  return hasCompleteEligibleProviderSupply(fixedInput, assetId);
+  return hasCompleteEligibleProviderSupply(fixedInput, assetId, ACTIVE_META_BY_ID.get(assetId));
 }
 
 export function safetyScoreV9SupplyAttributionExpectedAssetIds(

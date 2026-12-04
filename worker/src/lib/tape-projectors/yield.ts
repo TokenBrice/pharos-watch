@@ -20,7 +20,7 @@
  * which is unique per generation/coin, so re-runs are absorbed by the
  * tape_events (source_table, source_row_id, transition) unique index.
  */
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { buildYieldWorkbenchUrl } from "@shared/lib/urls";
 import type { TapeEventSeverity } from "@shared/types/tape-event";
@@ -63,7 +63,7 @@ const PYS_DROP_THRESHOLD = 10;
 const MAX_PRIOR_WARNING_SEEK_STEPS = 10;
 
 function symbolFor(coinId: string): string {
-  return TRACKED_META_BY_ID.get(coinId)?.symbol ?? coinId;
+  return WORKER_TRACKED_META_BY_ID.get(coinId)?.symbol ?? coinId;
 }
 
 function yieldMethodologyVersionAt(rawInputs: string | null | undefined, timestamp: number): string {

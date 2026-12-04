@@ -1,7 +1,7 @@
 import { logWorkerEvent, logWorkerEventArgs } from "../../../lib/structured-log";
 import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isDedicatedSingleTokenGoldProtocolSlug } from "@shared/lib/commodity-protocols";
 import { fetchJsonWithRetry, fetchTextWithRetry } from "../../../lib/fetch-retry";
 import { CIRCUIT_SOURCE, DEFILLAMA_API, USER_AGENT } from "../../../lib/constants";
@@ -32,7 +32,7 @@ import {
   type SupplementalPriceResolution,
 } from "./shared";
 
-const GOLD_METAS = ACTIVE_STABLECOINS.filter((stablecoin) => stablecoin.flags.pegCurrency === "GOLD");
+const GOLD_METAS = WORKER_ACTIVE_STABLECOINS.filter((stablecoin) => stablecoin.flags.pegCurrency === "GOLD");
 
 function logXautWithheld(reason: string, metadata: Record<string, unknown> = {}): null {
   logWorkerEvent({

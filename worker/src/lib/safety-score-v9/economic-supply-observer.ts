@@ -16,6 +16,7 @@ import { getPublicRpcUrl } from "../public-rpc-registry";
 import { decodeEvmUint256, fetchSafetyScoreV9SolanaRpc, findEvmBlockHeaderInTimestampWindow, rewindEvmBlockHeaderToScoringClock, type SafetyScoreV9SolanaRpcFetcher } from "./supply-observation-primitives";
 import { buildReviewedEconomicDeploymentInventory, deriveReviewedEconomicDeploymentPartition, economicProviderSupplyContradictionChain, economicSupplyInputDeploymentObservation, economicSupplyInputReferencePrice, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { observeL2MessengerPending } from "./l2-messenger-pending-observer";
 import { observeLayerZeroOftPending } from "./layerzero-oft-pending-observer";
 import { observeEconomicCosmosBank, pinEconomicCosmosBank, type CosmosBankPin } from "./cosmos-bank-observer";
@@ -489,8 +490,9 @@ async function observeReviewedEconomicDeploymentPartitionInternal(input: {
     if (!Number.isSafeInteger(input.scoringClockSec) || input.scoringClockSec < input.fixedInput.clockSec) {
       return { status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: null };
     }
-    const inventory = buildReviewedEconomicDeploymentInventory(input.assetId);
     const plan = REVIEWED_ECONOMIC_SUPPLY_PLANS.get(input.assetId);
+    const meta = ACTIVE_META_BY_ID.get(input.assetId);
+    const inventory = buildReviewedEconomicDeploymentInventory(input.assetId, plan, meta);
     if (!inventory || !plan) return { status: "rejected", rejectionCode: "route-inventory-unavailable", failedRouteId: null };
     const pinMaxAgeSec = supplyAttributionPinMaxAgeSec(plan.deployments.map(row => row.chainId));
     const aggregate = input.fixedInput.aggregateCirculatingById[input.assetId];
@@ -851,7 +853,7 @@ async function observeReviewedEconomicDeploymentPartitionInternal(input: {
       return { status: "rejected", rejectionCode: "deployment-observation-skew",
         failedRouteId: stale?.id ?? plan.sourceId };
     }
-    const attribution = deriveReviewedEconomicDeploymentPartition({ plan, baseInputGenerationId: input.fixedInput.baseInputGenerationId, sourceGeneration: input.fixedInput.sourceGeneration, registryFingerprint: input.fixedInput.registryFingerprint, clockSec: input.scoringClockSec, aggregate: { supplyUsd: aggregateUsd, observedAtSec: aggregate.observedAtSec, sourceGeneration: input.fixedInput.sourceGeneration }, referencePrice, conversions, observations, inFlight, onDiagnostic: input.onDiagnostic });
+    const attribution = deriveReviewedEconomicDeploymentPartition({ plan, meta, baseInputGenerationId: input.fixedInput.baseInputGenerationId, sourceGeneration: input.fixedInput.sourceGeneration, registryFingerprint: input.fixedInput.registryFingerprint, clockSec: input.scoringClockSec, aggregate: { supplyUsd: aggregateUsd, observedAtSec: aggregate.observedAtSec, sourceGeneration: input.fixedInput.sourceGeneration }, referencePrice, conversions, observations, inFlight, onDiagnostic: input.onDiagnostic });
     if (attribution) {
       const contradiction = economicProviderSupplyContradictionChain(attribution, input.fixedInput.chainCirculatingById[input.assetId] ?? {});
       if (contradiction !== null) return { status: "rejected", rejectionCode: "packet-reconciliation-failed", failedRouteId: `provider:${contradiction}` };

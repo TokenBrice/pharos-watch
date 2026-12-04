@@ -1,4 +1,4 @@
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { evaluateCoingeckoMicroVolumeOutlier, fetchCoingeckoSimplePrices } from "../../lib/coingecko-simple-price";
@@ -23,7 +23,7 @@ const COINGECKO_LOW_VOLUME_SOURCE = "coingecko-low-volume";
 // including CG-only rows whose fresh price outlives supplemental supply admission.
 // This avoids turning every stale CoinGecko row into a fallback price.
 // Membership is guarded by enrich-prices-coingecko-low-volume-pass.test.ts, which
-// fails if any ID here is no longer present in the active registry (ACTIVE_META_BY_ID).
+// fails if any ID here is no longer present in the active registry (WORKER_ACTIVE_META_BY_ID).
 export const LOW_VOLUME_CG_FALLBACK_IDS = new Set([
   "deuro-deuro",
   "usdn-smardex",
@@ -84,7 +84,7 @@ export async function runCoingeckoLowVolumePass(
     .filter(({ asset }) => {
       if (!hasMissingPrice(asset)) return false;
       if (!LOW_VOLUME_CG_FALLBACK_IDS.has(asset.id)) return false;
-      const meta = ACTIVE_META_BY_ID.get(asset.id);
+      const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
       return typeof meta?.geckoId === "string" && meta.geckoId.length > 0;
     });
 
@@ -97,7 +97,7 @@ export async function runCoingeckoLowVolumePass(
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
-  const geckoIds = [...new Set(candidates.map(({ asset }) => ACTIVE_META_BY_ID.get(asset.id)!.geckoId!))];
+  const geckoIds = [...new Set(candidates.map(({ asset }) => WORKER_ACTIVE_META_BY_ID.get(asset.id)!.geckoId!))];
   const outcome = await fetchCoingeckoSimplePrices(
     geckoIds,
     coingeckoApiKey ?? null,
@@ -124,7 +124,7 @@ export async function runCoingeckoLowVolumePass(
     : undefined;
 
   for (const { asset, index } of candidates) {
-    const geckoId = ACTIVE_META_BY_ID.get(asset.id)?.geckoId;
+    const geckoId = WORKER_ACTIVE_META_BY_ID.get(asset.id)?.geckoId;
     const quote = geckoId ? outcome.value.get(geckoId) : undefined;
     if (!quote) continue;
     if (!isUsableFallbackPrice(asset, quote.price, fxRates)) continue;

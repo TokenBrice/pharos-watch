@@ -3,7 +3,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { CronProgressReporter, CronResult } from "../../lib/cron-logger";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
-import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
 import { isDailyDexShadowTargetPublicationSlot } from "@shared/lib/cron-cadences";
 import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
@@ -217,7 +217,7 @@ export async function stageDexLiquidityScoring(
   const fallbackCounters = initLiquidityFallbackCounters();
   const phaseTimingsMs = { sourceLoading: 0, poolConstruction: 0, stagePersistence: 0 };
   const reportDexProgress = createDexProgressReporter(reportProgress, {
-    totalStablecoins: ACTIVE_STABLECOINS.length,
+    totalStablecoins: WORKER_ACTIVE_STABLECOINS.length,
   });
   const ctx: DexLiquidityRunContext = {
     db,
@@ -413,7 +413,7 @@ async function consumeLoadedDexLiquidityScoringStage(
     signal,
     reportProgress,
     reportDexProgress: createDexProgressReporter(reportProgress, {
-      totalStablecoins: ACTIVE_STABLECOINS.length,
+      totalStablecoins: WORKER_ACTIVE_STABLECOINS.length,
     }),
     syncStartSec: staged.syncStartSec,
     deadline: options.deadline,
@@ -622,7 +622,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   throwIfAborted(ctx.signal);
   await ctx.reportDexProgress("source-loading", {
     message: "Loading DEX liquidity source references", providerFamily: "dex-liquidity",
-    counts: { activeStablecoins: ACTIVE_STABLECOINS.length },
+    counts: { activeStablecoins: WORKER_ACTIVE_STABLECOINS.length },
   });
 
   const [validationReferences, trackedMaps] = await Promise.all([
@@ -632,7 +632,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   const { stablecoinPriceById, primaryPriceById, stablecoinMcapById, stablecoinPriceProvenanceById } = trackedMaps;
   // Closed-session basis for assets measured against their FX reference in open sessions (Liquidity v7.53).
   const fxClosureMarks = buildFxReferenceClosureMarks(
-    stablecoinPriceById, validationReferences, ctx.syncStartSec, ACTIVE_STABLECOINS.map(({ id }) => id),
+    stablecoinPriceById, validationReferences, ctx.syncStartSec, WORKER_ACTIVE_STABLECOINS.map(({ id }) => id),
   );
   Object.assign(stablecoinPriceById, {
     closureValuationRejectedAssetIds: new Set<string>(),
@@ -723,7 +723,7 @@ async function loadDexLiquiditySourceState(ctx: DexLiquidityRunContext): Promise
   }
   await ctx.reportDexProgress("primary-sources-loaded", {
     message: "Loaded DefiLlama and Curve liquidity sources", providerFamily: "defillama",
-    done: dataSources.rawPoolCount, total: Math.max(dataSources.rawPoolCount, ACTIVE_STABLECOINS.length),
+    done: dataSources.rawPoolCount, total: Math.max(dataSources.rawPoolCount, WORKER_ACTIVE_STABLECOINS.length),
     metadata: {
       dlYieldsAvailable: dataSources.dlYieldsAvailable,
       dlProtocolsAvailable: dataSources.dlProtocolsAvailable,
@@ -1184,7 +1184,7 @@ async function buildDexLiquidityPoolState(
 
   const valuationTimes = [ctx.syncStartSec, Math.floor(Date.now() / 1000)];
   const closureValuationRejectedAssetIds = new Set(sourceState.stablecoinPriceById.closureValuationRejectedAssetIds);
-  for (const { id } of ACTIVE_STABLECOINS) {
+  for (const { id } of WORKER_ACTIVE_STABLECOINS) {
     if (valuationTimes.some((at) => getClosedReferenceDexValuation(sourceState.stablecoinPriceById, id, at)?.mark === null)) {
       closureValuationRejectedAssetIds.add(id);
     }
@@ -1192,7 +1192,7 @@ async function buildDexLiquidityPoolState(
   const poolState: DexLiquidityPoolState = {
     closureValuationRejectedAssetIds: [...closureValuationRejectedAssetIds],
     closureValuationMarketMarks: sourceState.stablecoinPriceById.marketMarks && [...sourceState.stablecoinPriceById.marketMarks]
-      .filter(([id]) => getReferenceMarket(TRACKED_META_BY_ID.get(id)?.flags.pegCurrency) != null),
+      .filter(([id]) => getReferenceMarket(WORKER_TRACKED_META_BY_ID.get(id)?.flags.pegCurrency) != null),
     priceRefresh,
     registryEvaluatedAtSec: staged.registryEvaluatedAtSec,
     targetEnrichment: [...(quoterEnrichment?.telemetry ?? []), ...(v4Enrichment ?? [])],
@@ -1229,7 +1229,7 @@ async function scoreDexLiquidityPoolState(
   await ctx.reportDexProgress("scoring", {
     message: "Scoring DEX liquidity coverage", providerFamily: "internal",
     counts: {
-      metricRows: poolState.metrics.size, activeStablecoins: ACTIVE_STABLECOINS.length,
+      metricRows: poolState.metrics.size, activeStablecoins: WORKER_ACTIVE_STABLECOINS.length,
     },
   });
   const {

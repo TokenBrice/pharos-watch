@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { jsonResponse } from "@shared/test-utils/mock-fetch";
-import { mockRegistry } from "../../../../test-helpers/cron";
+import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import type { MockRegistryStablecoin } from "../../../../test-helpers/cron/mock-registry";
 import * as evmRpc from "../../../../lib/evm-rpc";
 import type * as FetchRetry from "../../../../lib/fetch-retry";
@@ -24,12 +24,12 @@ const fetchErc20TotalSupplyMock = vi.fn();
 const resolveVaultNavSupplyPriceMock = vi.fn();
 const fetchHiveHbdProtocolSupplyMock = vi.fn();
 
-vi.mock("@shared/lib/stablecoins/registry", () => {
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
   const coin = (m: MockRegistryStablecoin) => ({ id: m.id, name: m.name, symbol: m.symbol,
     geckoId: m.geckoId, detailProvider: m.detailProvider, contracts: m.contracts,
     flags: { pegCurrency: "USD", backing: m.flags!.backing, governance: m.flags!.governance,
       yieldBearing: m.flags!.yieldBearing === true, navToken: m.flags!.navToken === true } });
-  return mockRegistry({
+  return mockWorkerFixture({
     stablecoins: [
     { ...coin(ftusd), detailProvider: "coingecko" },
     { id: "susds-sky", name: "Savings USDS", symbol: "sUSDS", geckoId: "susds", detailProvider: "coingecko",

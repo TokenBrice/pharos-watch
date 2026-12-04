@@ -9,14 +9,6 @@ import {
 export const CORE_AGGREGATE_ACTIVE_STABLECOINS: readonly StablecoinMeta[] =
   filterCoreAggregateStablecoins(ACTIVE_STABLECOINS);
 
-export const CORE_AGGREGATE_ACTIVE_IDS: ReadonlySet<string> = new Set(
-  CORE_AGGREGATE_ACTIVE_STABLECOINS.map((stablecoin) => stablecoin.id),
-);
-
-export const CORE_AGGREGATE_ACTIVE_META_BY_ID: ReadonlyMap<string, StablecoinMeta> = new Map(
-  CORE_AGGREGATE_ACTIVE_STABLECOINS.map((stablecoin) => [stablecoin.id, stablecoin]),
-);
-
 export const ACTIVE_VARIANT_STABLECOINS: readonly StablecoinMeta[] = filterStablecoinsByListingClass(
   ACTIVE_STABLECOINS,
   "stablecoin-variant",

@@ -2,7 +2,7 @@ import { assessPoolRejectionCoverage, getDexPoolRejectionCandidates } from "./pr
 import type { PoolProcessingRejection } from "./process-pool-types";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_IDS, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DexLiquidityCronMetadata, DexLiquidityProtocolTvlQuarantine } from "../../lib/schemas";
 import { DEX_LIQUIDITY_PUBLISHED_ROW_FILTER } from "../../lib/dex-liquidity";
 import type { DexPriceObs, FullScoreResult, GlobalAgg, LiquidityMetrics } from "./types";
@@ -331,7 +331,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
   criticalSourceFailures: string[];
 }): Promise<DexLiquidityPostScoreAnalysis> {
   const currentCoverage = params.scoreResults.size;
-  const activeIdsJson = JSON.stringify([...ACTIVE_IDS]);
+  const activeIdsJson = JSON.stringify([...WORKER_ACTIVE_IDS]);
   const [
     coverageRead,
     globalRead,
@@ -449,7 +449,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
   const previousCoinIds = new Set((previousCoinTvlRows ?? []).map((row) => row.stablecoin_id));
   let previousSourceMixById: Map<string, LiquiditySourceMix> | null =
     coinTvlRead.status === "fulfilled" && coinTvlRead.value.success &&
-    previousCoinIds.size === ACTIVE_IDS.size && [...ACTIVE_IDS].every((id) => previousCoinIds.has(id))
+    previousCoinIds.size === WORKER_ACTIVE_IDS.size && [...WORKER_ACTIVE_IDS].every((id) => previousCoinIds.has(id))
       ? new Map() : null;
   for (const row of previousCoinTvlRows ?? []) {
     if (previousSourceMixById == null) break;
@@ -482,7 +482,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
     && Object.keys(previousRejectionCoverage.baselineTvlUsdByCoin).length === 0) ? undefined : {
     ...previousRejectionCoverage,
     baselineTvlUsdByCoin: Object.fromEntries(Object.entries(previousRejectionCoverage.baselineTvlUsdByCoin)
-      .filter(([id]) => ACTIVE_IDS.has(id))),
+      .filter(([id]) => WORKER_ACTIVE_IDS.has(id))),
   };
   const rejectionBaselineBeforeSec = carriedRejectionCoverage?.baselineBeforeSec ?? Math.floor(nowMs / 1000);
   let isBootstrapBaseline = coinTvlRead.status === "fulfilled" && coinTvlRead.value.success
@@ -679,7 +679,7 @@ export async function analyzeDexLiquidityPostScoring(params: {
 
   const currentCoverageClasses: CoverageClasses = {
     ...emptyCoverageClasses(),
-    unobserved: ACTIVE_STABLECOINS.length - currentCoverage,
+    unobserved: WORKER_ACTIVE_STABLECOINS.length - currentCoverage,
   };
   for (const row of params.scoreResults.values()) {
     currentCoverageClasses[row.coverageClass] += 1;

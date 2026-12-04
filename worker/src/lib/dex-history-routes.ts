@@ -7,7 +7,7 @@ import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { DAY_SECONDS, WEEK_SECONDS } from "@shared/lib/time-constants";
 import { DEX_MEASURED_FRESHNESS_MAX_SEC } from "@shared/types/measured-execution";
 import { isDexExitPayoutConversion } from "@shared/lib/exit-route-output";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { normalizeDexLiquidityEvidence } from "./dex-liquidity";
 import { safeJsonParse } from "./api-cache-read";
 import type { DexHistoryRow, NormalizedDexScoreDetails } from "./dex-liquidity-response";
@@ -115,7 +115,7 @@ export function comparableWeeklyExitBaselines(
   const currentDay = bucketUnixSecondsToUtcDay(currentUpdatedAt);
   const until = Math.min(now, currentUpdatedAt + DEX_MEASURED_FRESHNESS_MAX_SEC);
   return currentRoutes.flatMap((route) => {
-    if (isDexExitPayoutConversion(assetId, route.output.trackedAssetIds ?? [], ACTIVE_META_BY_ID) ||
+    if (isDexExitPayoutConversion(assetId, route.output.trackedAssetIds ?? [], WORKER_ACTIVE_META_BY_ID) ||
         !inPublicationWindow(route, currentDay, currentUpdatedAt - DEX_MEASURED_FRESHNESS_MAX_SEC, until)) return [];
     const key = comparisonKey(route, currentVersion, matrix);
     const prior = key && baselineByKey.get(key);

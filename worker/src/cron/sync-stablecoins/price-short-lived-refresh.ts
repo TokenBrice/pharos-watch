@@ -1,6 +1,6 @@
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { normalizePricingSourceKeys, splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { hasPublishableCurrentPrice } from "../../lib/price-publication-state";
@@ -58,7 +58,7 @@ export async function runShortLivedPriceRefresh(params: {
     run: (assets: PeggedAsset[], signal: AbortSignal) => Promise<EnrichPassResult>,
   ): Promise<ShortLivedRefreshSummary> => {
     const assets = params.assets.filter((asset) => {
-      if (!ACTIVE_META_BY_ID.has(asset.id)) return false;
+      if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) return false;
       const hasCurrentPrice = hasPublishableCurrentPrice(asset);
       const sourceOwned = splitCompositePriceSource(asset.priceSource ?? "").includes(source);
       const laneActive = isShortLivedLaneActiveForAsset(asset, source);

@@ -5,7 +5,11 @@ import {
 } from "@shared/lib/status-thresholds";
 import { PriceSourceHealthSchema } from "@shared/types/pricing-source-health";
 import { LiquidityHealthSchema } from "@shared/types/status/yield-liquidity";
-import { ACTIVE_IDS, ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_ACTIVE_IDS,
+  WORKER_ACTIVE_META_BY_ID,
+  WORKER_ACTIVE_STABLECOINS,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import type {
   CanaryStatus,
   CoinGeckoPriceDiff,
@@ -195,7 +199,7 @@ async function loadCoinGeckoPriceDiff(
   }
 
   const trackedWithGeckoId = stablecoinsCache.payload.peggedAssets.filter(
-    (asset) => ACTIVE_IDS.has(asset.id) && typeof asset.geckoId === "string" && asset.geckoId.length > 0,
+    (asset) => WORKER_ACTIVE_IDS.has(asset.id) && typeof asset.geckoId === "string" && asset.geckoId.length > 0,
   );
   if (trackedWithGeckoId.length === 0) {
     return {
@@ -213,7 +217,7 @@ async function loadCoinGeckoPriceDiff(
 
   let comparedCoins = 0;
   const rows = trackedWithGeckoId.flatMap((asset) => {
-    const meta = ACTIVE_META_BY_ID.get(asset.id);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
     const ourPrice = isObservedPrice(asset) && typeof asset.price === "number" && Number.isFinite(asset.price) && asset.price > 0
       ? asset.price
       : null;
@@ -493,7 +497,7 @@ export async function loadStatusSupplements(
   let reserveDrift: ReserveDriftEntry[] | undefined;
   try {
     const liveReserveMap = await loadFreshIndependentLiveReserveMap(db, now);
-    const { driftCoins } = summarizeCollateralDriftFromLiveReserveMap(liveReserveMap, ACTIVE_STABLECOINS);
+    const { driftCoins } = summarizeCollateralDriftFromLiveReserveMap(liveReserveMap, WORKER_ACTIVE_STABLECOINS);
     const driftEntries: ReserveDriftEntry[] = driftCoins.map((entry) => ({
       coinId: entry.id,
       liveCollateralScore: entry.liveScore,

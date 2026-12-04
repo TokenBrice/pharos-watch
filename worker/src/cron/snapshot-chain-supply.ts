@@ -9,7 +9,7 @@ import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimete
 import { isKinesisWrapperSupplyId, requiresOnchainSupplyStateClock } from "@shared/lib/onchain-supply-probe";
 import { formatIsoDate } from "@shared/lib/format";
 import { CACHE_FRESHNESS_LANES } from "@shared/lib/api-freshness";
-import { CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/aggregate-registry";
+import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-aggregate-registry";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   STABLECOIN_PUBLICATION_WAIVERS,
@@ -55,7 +55,7 @@ export async function snapshotChainSupply(
 
   const preflight = await preflightSupplySnapshot(db, {
     nowSec: options.nowSec,
-    requiredActiveIds: options.requiredActiveIds ?? [...CORE_AGGREGATE_ACTIVE_IDS],
+    requiredActiveIds: options.requiredActiveIds ?? [...WORKER_CORE_AGGREGATE_ACTIVE_IDS],
     publicationWaivers: options.publicationWaivers ?? STABLECOIN_PUBLICATION_WAIVERS,
     completionCacheKey: SNAPSHOT_CHAIN_SUPPLY_LAST_WRITE_KEY,
     maxCacheAgeSec: CACHE_MAX_AGE_SEC,

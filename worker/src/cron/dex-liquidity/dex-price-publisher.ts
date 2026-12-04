@@ -1,4 +1,4 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { weightedMedian } from "@shared/lib/stats";
 import { relativeBps } from "@shared/lib/depeg-signals";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
@@ -517,7 +517,7 @@ async function stageAndCommitDexPrices({
     const protocolSources = aggregateProtocolSources(sanePriceObs);
     const lineage = getDexGroupLineage(medianInputObs);
     const countedLineage = publishedObservations === medianInputObs ? lineage : getDexGroupLineage(publishedObservations);
-    const meta = TRACKED_META_BY_ID.get(id);
+    const meta = WORKER_TRACKED_META_BY_ID.get(id);
     const primaryKeys = configuredPrimaryUpstreamKeys(id);
     // The old fallback reads protocol prices even when their voting clock is withheld.
     const { displaySources, votingSources, lineageSources } = projectProtocolSources(protocolSources, aggregateObservedAt, primaryKeys, admittedAtSec);

@@ -1,4 +1,4 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { LENDING_PROTOCOLS } from "./yield-config/yield-config-lending-venues";
 import { YIELD_POOL_MAP } from "./yield-config/yield-config-pools";
 
@@ -47,7 +47,7 @@ const VENUE_PROTOCOL_SOURCE_URLS: Record<string, string> = {
 };
 
 function pickMetaYieldUrl(stablecoinId: string): string | null {
-  const meta = TRACKED_META_BY_ID.get(stablecoinId);
+  const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   if (!meta) return null;
 
   const linkByLabel = new Map<string, string>();
@@ -85,7 +85,7 @@ export function resolveLinkedVariantSourceOwnerId(stablecoinId: string, sourceKe
 
   const ownerId = sourceKey.slice(prefix.length).split(":", 1)[0]?.trim();
   if (!ownerId) return null;
-  const ownerMeta = TRACKED_META_BY_ID.get(ownerId);
+  const ownerMeta = WORKER_TRACKED_META_BY_ID.get(ownerId);
   return ownerMeta?.variantOf === stablecoinId ? ownerId : null;
 }
 

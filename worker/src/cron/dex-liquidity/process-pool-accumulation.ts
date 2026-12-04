@@ -1,5 +1,5 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   buildPoolFingerprint,
   computePoolPairQuality,
@@ -24,7 +24,7 @@ export function accumulatePoolMetrics(
   stablecoinId: string,
   fallbackCounters?: LiquidityFallbackCounters,
 ): void {
-  const meta = TRACKED_META_BY_ID.get(stablecoinId);
+  const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   if (!meta) return;
   const { pool, poolSymbols, protocol, chainNorm } = identity;
   const curveData: (CurvePoolEntry & CurveBasePoolOverlapEvidence) | undefined = enrichment.curveData;

@@ -1,4 +1,4 @@
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { SourcePoolGraph, DexPriceObs } from "./types";
 import { getTrackedContracts } from "./pool-helpers";
 
@@ -57,8 +57,8 @@ export function getFallbackTargets(
     requireGeckoId?: boolean;
     requireTrackedContracts?: boolean;
   } = {},
-): typeof ACTIVE_STABLECOINS {
-  return ACTIVE_STABLECOINS.filter((meta) => {
+): typeof WORKER_ACTIVE_STABLECOINS {
+  return WORKER_ACTIVE_STABLECOINS.filter((meta) => {
     if (options.requireGeckoId && !meta.geckoId) return false;
     if (options.requireTrackedContracts && getTrackedContracts(meta).length === 0) return false;
     const metric = metrics.get(meta.id);

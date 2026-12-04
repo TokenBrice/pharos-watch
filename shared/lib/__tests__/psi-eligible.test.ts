@@ -12,7 +12,6 @@ import {
   ACTIVE_REVIEW_HOLD_IDS,
   ACTIVE_TOKENIZED_FUND_IDS,
   ACTIVE_VARIANT_IDS,
-  CORE_AGGREGATE_ACTIVE_IDS,
   CORE_AGGREGATE_ACTIVE_STABLECOINS,
 } from "../stablecoins/aggregate-registry";
 import { ACTIVE_IDS, ACTIVE_STABLECOINS, FROZEN_IDS, PRE_LAUNCH_STABLECOINS } from "../stablecoins/registry";
@@ -40,11 +39,11 @@ describe("PSI eligibility", () => {
   });
 
   it("defines the core PSI calculation universe separately", () => {
-    expect(CORE_PSI_ELIGIBLE_IDS.size).toBe(CORE_AGGREGATE_ACTIVE_IDS.size + PSI_HISTORICAL_IDS.size);
+    expect(CORE_PSI_ELIGIBLE_IDS.size).toBe(CORE_AGGREGATE_ACTIVE_STABLECOINS.length + PSI_HISTORICAL_IDS.size);
     expect(CORE_PSI_ELIGIBLE_STABLECOINS).toHaveLength(
       CORE_AGGREGATE_ACTIVE_STABLECOINS.length + PSI_HISTORICAL_ASSETS.length,
     );
-    for (const id of [...CORE_AGGREGATE_ACTIVE_IDS, ...PSI_HISTORICAL_IDS]) {
+    for (const id of [...CORE_AGGREGATE_ACTIVE_STABLECOINS.map((coin) => coin.id), ...PSI_HISTORICAL_IDS]) {
       expect(CORE_PSI_ELIGIBLE_IDS.has(id)).toBe(true);
     }
   });

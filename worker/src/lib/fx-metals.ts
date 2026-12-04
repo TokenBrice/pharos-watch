@@ -1,7 +1,7 @@
 import { logWorkerEventArgs } from "./structured-log";
 import { derivePegRates, normalizePegType } from "@shared/lib/peg-rates";
 import { MIN_PEER_MEDIAN_CONTRIBUTORS } from "@shared/lib/peg-reference-trust";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { validatePayloadWithSchema } from "./api-schema";
 import { USER_AGENT } from "./constants";
 import { MAX_FX_RATE_DELTA_PCT } from "./fx-config";
@@ -75,7 +75,7 @@ export async function loadCommodityPeerMedianReference(
     quoteClocks.set(asset.id, freshness.observedAt);
     return true;
   });
-  const selected = derivePegRates(peers, TRACKED_META_BY_ID);
+  const selected = derivePegRates(peers, WORKER_TRACKED_META_BY_ID);
   const result: CommodityPeerMedianReference = { rates: {}, counts: {}, contributorsByPeg: {} };
   for (const peg of ["peggedGOLD", "peggedSILVER"] as const) {
     const members = selected.contributors?.[peg];

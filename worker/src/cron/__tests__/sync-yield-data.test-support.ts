@@ -10,7 +10,7 @@ import {
   mockCircuitOutcomeRecord,
   mockDbCache,
   mockFetchRetry,
-  mockRegistry,
+  mockWorkerFixture,
 } from "../../test-helpers/cron";
 
 
@@ -48,8 +48,8 @@ export function makeYieldTestRegistry(
 }
 
 
-vi.mock("@shared/lib/stablecoins/registry", () =>
-  mockRegistry(makeYieldTestRegistry([
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () =>
+  mockWorkerFixture(makeYieldTestRegistry([
     {
       id: "100",
       name: "sDAI",
@@ -210,7 +210,7 @@ import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
 import { getChainRpc, type ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
 import type { CronProgressUpdate } from "../../lib/cron-logger";
-import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import * as safetyScoreActiveSourceModule from "../../lib/safety-score-active-source";
 import * as safetyScoresModule from "../../lib/safety-scores";
 import * as yieldRateSources from "../../lib/yield-config/yield-config-rate-sources";
@@ -222,10 +222,10 @@ import {
   installYieldCacheReader,
 } from "./yield-cache.test-support";
 
-const mutableActiveStablecoins = ACTIVE_STABLECOINS as typeof ACTIVE_STABLECOINS extends readonly (infer T)[]
+const mutableActiveStablecoins = WORKER_ACTIVE_STABLECOINS as typeof WORKER_ACTIVE_STABLECOINS extends readonly (infer T)[]
   ? T[]
   : never;
-const mutableTrackedMetaById = TRACKED_META_BY_ID as Map<string, (typeof ACTIVE_STABLECOINS)[number]>;
+const mutableTrackedMetaById = WORKER_TRACKED_META_BY_ID as Map<string, (typeof WORKER_ACTIVE_STABLECOINS)[number]>;
 
 
 export type YieldHistoryFixtureRow = {

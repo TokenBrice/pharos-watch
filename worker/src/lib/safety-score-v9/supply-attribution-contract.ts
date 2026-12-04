@@ -4,7 +4,7 @@ import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import { WM_SUPPLY_ATTRIBUTION_MAX_POST_CLOCK_SEC } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { supplyAttributionPinMaxAgeSec, V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import reviewedEconomicSupplyPlans from "@shared/data/safety-score-v9/supply-attribution-reviews-v1.json";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
@@ -397,7 +397,7 @@ function routeAddress(routeId: string): string | null {
 export function buildReviewedDeploymentRouteInventory(
   assetId: string,
 ): ReviewedDeploymentRouteInventory | null {
-  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
   const routes = meta?.bridgeRouteRisk?.routes ?? [];
   const contracts = meta?.contracts ?? [];
   if (routes.length === 0 || routes.length !== contracts.length) return null;
@@ -524,7 +524,7 @@ function reviewedDeploymentInventoryValidationError(
 ): string | null {
   if (assetId === "wm-m0") return null;
   const identities = CENTRIFUGE_BURN_MINT_DEPLOYMENT_IDENTITIES[assetId];
-  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
   const routes = meta?.bridgeRouteRisk?.routes ?? [];
   if (!identities || routes.length !== inventory.routes.length) {
     return `unsupported reviewed deployment attribution asset ${assetId}`;
@@ -1013,8 +1013,9 @@ export function reviewedSupplyRouteKind(route: NonNullable<BridgeRouteRiskProfil
 
 export function buildReviewedEconomicDeploymentInventory(
   assetId: string,
-  plan = REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId),
-  meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined = ACTIVE_META_BY_ID.get(assetId),
+  // Callers inject their catalog: economic digests hash complete authored routes.
+  plan: ReviewedEconomicSupplyPlan | undefined,
+  meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined,
 ): { plan: ReviewedEconomicSupplyPlan; planDigest: string; digest: string } | null {
   if (!plan || !meta || plan.assetId !== assetId || !ReviewedEconomicSupplyPlanSchema.safeParse(plan).success) return null;
   const keys = new Set(plan.deployments.map(row => row.deploymentKey));
@@ -1119,7 +1120,7 @@ export function economicSupplyInputDeploymentObservation(input: {
 
 /** Recomputes every USD row; a conserved caller-supplied array alone is never proof. */
 export function deriveReviewedEconomicDeploymentPartition(input: {
-  plan: ReviewedEconomicSupplyPlan; meta?: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk">;
+  plan: ReviewedEconomicSupplyPlan; meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined;
   baseInputGenerationId: string; sourceGeneration: string; registryFingerprint: string; clockSec: number;
   aggregate: ReviewedEconomicDeploymentPartition["aggregate"];
   referencePrice: EconomicSupplyReference; conversions: EconomicSupplyReference[];
@@ -1429,7 +1430,7 @@ export function reviewedEconomicDeploymentAttributionValidationError(input: {
   assetId: string; attribution: ReviewedEconomicDeploymentPartition; aggregateSupplyUsd: number;
   registryFingerprint: string; clockSec: number; baseInputGenerationId?: string; sourceGeneration?: string;
   aggregateObservedAtSec?: number | null; referencePrice?: { priceUsd: number; sourceId: string; observedAtSec: number } | null;
-  chainRows?: Record<string, { current: number }>;
+  chainRows?: Record<string, { current: number }>; meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined;
 }): string | null {
   const packet = input.attribution;
   const plan = REVIEWED_ECONOMIC_SUPPLY_PLANS.get(input.assetId);
@@ -1441,7 +1442,7 @@ export function reviewedEconomicDeploymentAttributionValidationError(input: {
     (plan.referencePriceSource === null && input.referencePrice !== undefined && (!input.referencePrice || packet.referencePrice.sourceId !== input.referencePrice.sourceId ||
       Number(packet.referencePrice.value) !== input.referencePrice.priceUsd || packet.referencePrice.observedAtSec !== input.referencePrice.observedAtSec))) return "Economic supply attribution identity/source binding mismatch";
   if (economicProviderSupplyContradictionChain(packet, input.chainRows ?? {}) !== null) return "Economic supply attribution contradicts eligible provider chain";
-  const recomputed = deriveReviewedEconomicDeploymentPartition({ plan, baseInputGenerationId: packet.baseInputGenerationId,
+  const recomputed = deriveReviewedEconomicDeploymentPartition({ plan, meta: input.meta, baseInputGenerationId: packet.baseInputGenerationId,
     sourceGeneration: packet.sourceGeneration, registryFingerprint: packet.registryFingerprint, clockSec: input.clockSec,
     aggregate: packet.aggregate, referencePrice: packet.referencePrice, conversions: packet.conversions,
     observations: packet.observations, inFlight: packet.inFlight });
@@ -1453,7 +1454,7 @@ export function reviewedEconomicDeploymentAttributionValidationError(input: {
 export function hasCompleteEligibleProviderSupply(input: {
   clockSec: number; aggregateCirculatingById: Record<string, { circulating: Record<string, number>; observedAtSec: number | null }>;
   chainCirculatingById: Record<string, Record<string, { current: number }>>;
-}, assetId: string, meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined = ACTIVE_META_BY_ID.get(assetId)): boolean {
+}, assetId: string, meta: Pick<StablecoinMeta, "contracts" | "bridgeRouteRisk"> | undefined): boolean {
   const aggregate = input.aggregateCirculatingById[assetId];
   const amount = getCirculatingRawOrNull(aggregate ?? {});
   const policy = V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution;

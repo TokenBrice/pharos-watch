@@ -4,7 +4,7 @@ import { fetchAptosSupply } from "./usdy-aptos-supply";
 import { fetchStellarSupply, observeStellarSupply } from "./stellar-supply";
 import { fetchXrplSupply, XrplSupplyValidationError } from "./xrpl-supply";
 import { logWorkerEventArgs } from "../../../lib/structured-log";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { LiveReserveInput } from "@shared/types/live-reserves";
 import {
   JLTXX_ETHEREUM_CONTRACT,
@@ -140,7 +140,7 @@ export interface SingleContractOnChainMcapResult extends OnChainMcapResult {
 
 /** JLTXX native shares are read at finalized chain-pinned state, never recovered from market cap. */
 export async function fetchPinnedNativeShares(
-  meta: Pick<StablecoinMeta, "id" | "symbol" | "contracts">,
+  meta: Pick<WorkerStablecoinMetaView, "id" | "symbol" | "contracts">,
   chainRpcs?: Map<string, ChainRpcConfig>,
   signal?: AbortSignal,
 ): Promise<PinnedNativeShareObservation | null> {
@@ -148,8 +148,8 @@ export async function fetchPinnedNativeShares(
   const contracts = meta.contracts;
   if (!contracts || (contracts.length !== 1 && contracts.length !== 2)) return null;
 
-  let ethereumContract: NonNullable<StablecoinMeta["contracts"]>[number] | null = null;
-  let solanaContract: NonNullable<StablecoinMeta["contracts"]>[number] | null = null;
+  let ethereumContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number] | null = null;
+  let solanaContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number] | null = null;
   for (const contract of contracts) {
     if (contract.chain === "ethereum") {
       if (
@@ -283,8 +283,8 @@ function buildProbeInput(chain: string): LiveReserveInput {
  * Solana because that probe treats a zero read as an adapter failure.
  */
 async function readContractSupplyRaw(input: {
-  meta: StablecoinMeta;
-  supplyContract: NonNullable<StablecoinMeta["contracts"]>[number] & { decimals: number };
+  meta: WorkerStablecoinMetaView;
+  supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number] & { decimals: number };
   family: OnchainSupplyProbeFamily;
   allowZeroSupply: boolean;
   preserveObservedZero?: boolean;
@@ -394,13 +394,13 @@ async function readContractSupplyRaw(input: {
   );
 }
 
-function contractChainLabel(contract: NonNullable<StablecoinMeta["contracts"]>[number]): string {
+function contractChainLabel(contract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number]): string {
   return CHAIN_META[contract.chain]?.name ?? contract.chain;
 }
 
 async function adjustOnChainSupplyForExcludedBalances(input: {
-  meta: StablecoinMeta;
-  supplyContract: NonNullable<StablecoinMeta["contracts"]>[number];
+  meta: WorkerStablecoinMetaView;
+  supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
   totalSupplyRaw: bigint;
   signal: AbortSignal;
   observedBlock?: EvmBlockHeader;
@@ -494,8 +494,8 @@ interface ContractOnChainMcapResult {
 }
 
 async function fetchOnChainSupplyForContract(input: {
-  meta: StablecoinMeta;
-  supplyContract: NonNullable<StablecoinMeta["contracts"]>[number];
+  meta: WorkerStablecoinMetaView;
+  supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
   priceUsd: number;
   chainRpcs?: Map<string, ChainRpcConfig>;
   dwellirNative?: DwellirNativeCapability;
@@ -686,9 +686,9 @@ async function fetchOnChainSupplyForContract(input: {
  * Read canonical-chain lockboxes against the same pinned state as total supply.
  */
 async function fetchEscrowBalances(input: {
-  meta: StablecoinMeta;
+  meta: WorkerStablecoinMetaView;
   escrowAddresses: readonly string[];
-  supplyContract: NonNullable<StablecoinMeta["contracts"]>[number];
+  supplyContract: NonNullable<WorkerStablecoinMetaView["contracts"]>[number];
   chainRpcs?: Map<string, ChainRpcConfig>;
   signal?: AbortSignal;
   curated?: { rpcUrl?: string; fallbackRpcUrl?: string };
@@ -735,7 +735,7 @@ async function fetchEscrowBalances(input: {
 
 /** Fetch supply from one unambiguous on-chain contract and return mcap = supply × price. */
 export async function fetchOnChainMcap(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   priceUsd: number,
   chainRpcs?: Map<string, ChainRpcConfig>,
   signal?: AbortSignal,
@@ -788,7 +788,7 @@ export async function fetchOnChainMcap(
 }
 
 export async function fetchCuratedAggregateOnChainMcap(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   priceUsd: number,
   chainRpcs?: Map<string, ChainRpcConfig>,
   signal?: AbortSignal,
@@ -987,7 +987,7 @@ export async function fetchCuratedAggregateOnChainMcap(
 
 /** The existing readers value token units at one admitted price; only their shares attach to CG. */
 export async function fetchOnChainSupplyPartition(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   total: number,
   priceUsd: number,
   previous: PeggedAsset | undefined,

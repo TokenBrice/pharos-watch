@@ -10,7 +10,7 @@ import {
 } from "@shared/lib/stablecoins/aggregate-universe-v1";
 import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { findAsOfSnapshot, MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/rate-series";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinChartPoint } from "@shared/types/supply";
 
 export interface StructuralSupplementalChartConfig {
@@ -46,7 +46,7 @@ function pegTypeFromCurrency(pegCurrency: string): string | null {
   return canonicalPegTypeFromCurrency(pegCurrency) ?? null;
 }
 
-function isStructuralSupplementalCandidate(meta: StablecoinMeta): boolean {
+function isStructuralSupplementalCandidate(meta: WorkerStablecoinMetaView): boolean {
   return Boolean(
     meta.detailProvider
     && meta.detailProvider !== "defillama"
@@ -55,7 +55,7 @@ function isStructuralSupplementalCandidate(meta: StablecoinMeta): boolean {
   );
 }
 
-function toStructuralSupplementalConfig(meta: StablecoinMeta): StructuralSupplementalChartConfig | null {
+function toStructuralSupplementalConfig(meta: WorkerStablecoinMetaView): StructuralSupplementalChartConfig | null {
   if (!isStructuralSupplementalCandidate(meta)) return null;
   const pegType = pegTypeFromCurrency(meta.flags.pegCurrency);
   if (!pegType) {
@@ -76,8 +76,8 @@ function toStructuralSupplementalConfig(meta: StablecoinMeta): StructuralSupplem
  */
 export function buildDateFencedSupplementalChartConfigs(
   v1ActiveIds: ReadonlySet<string> = CORE_AGGREGATE_V1_MEMBER_IDS,
-  v2ActiveCoins: readonly StablecoinMeta[] = CORE_AGGREGATE_ACTIVE_STABLECOINS,
-  trackedMetaById: ReadonlyMap<string, StablecoinMeta> = TRACKED_META_BY_ID,
+  v2ActiveCoins: readonly WorkerStablecoinMetaView[] = CORE_AGGREGATE_ACTIVE_STABLECOINS,
+  trackedMetaById: ReadonlyMap<string, WorkerStablecoinMetaView> = TRACKED_META_BY_ID,
   cutoverSec: number = CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC,
 ): StructuralSupplementalChartConfig[] {
   const v2Ids = new Set(v2ActiveCoins.map((meta) => meta.id));

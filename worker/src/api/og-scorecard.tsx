@@ -1,6 +1,6 @@
 import { bytesToBase64 } from "@shared/lib/base64";
 import { SITE_ORIGIN } from "@shared/lib/runtime-origins";
-import { ACTIVE_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import type { SocialCardElement, SocialCardLogo } from "@shared/lib/social-card/parts";
@@ -97,7 +97,7 @@ function admitSubject(snapshot: SafetyScoreGradeSnapshot, id: string): SocialSco
       averageScore: ratedCount === 0 ? null : totalScore / ratedCount,
     };
   }
-  const coin = TRACKED_META_BY_ID.get(id);
+  const coin = WORKER_TRACKED_META_BY_ID.get(id);
   const card = snapshot.cards.find((candidate) => candidate.id === id);
   if (!coin || !card || card.ratingStatus === "pipeline-gap" || card.grade === null) return null;
   if (isTokenizedFundId(id)) {
@@ -119,7 +119,7 @@ function admitSubject(snapshot: SafetyScoreGradeSnapshot, id: string): SocialSco
 
 /** No live fallback: only the admitted accepted index can produce a retained edition. */
 export async function handleScorecardOg(db: D1Database, id: string): Promise<Response> {
-  if (id !== SOCIAL_SCORECARD_OVERVIEW_ID && !ACTIVE_IDS.has(id)) return unavailable("unknown-subject", 404);
+  if (id !== SOCIAL_SCORECARD_OVERVIEW_ID && !WORKER_ACTIVE_IDS.has(id)) return unavailable("unknown-subject", 404);
   try {
     const pillarSubjectId = id === SOCIAL_SCORECARD_OVERVIEW_ID ? undefined : id;
     const active = await loadActiveSafetyScoreIndex(db, undefined, pillarSubjectId);

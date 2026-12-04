@@ -1,32 +1,36 @@
 import { DEAD_STABLECOINS } from "./dead-stablecoins";
 import { PSI_ELIGIBLE_META_BY_ID, PSI_ELIGIBLE_STABLECOINS } from "./psi-eligible";
 import { PSI_HISTORICAL_ASSETS } from "./psi-historical-assets";
-import { READABLE_META_BY_ID, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "./stablecoins/registry";
-import type { StablecoinMeta } from "../types/stablecoin-meta-schemas";
+import {
+  WORKER_READABLE_META_BY_ID,
+  WORKER_TRACKED_META_BY_ID,
+  WORKER_TRACKED_STABLECOINS,
+} from "./stablecoins/worker-runtime-registry";
+import type { WorkerStablecoinMetaView } from "./stablecoins/worker-runtime-registry";
 
 /** Cross-provider metadata seed: every tracked lifecycle plus PSI historical assets. Excludes cemetery assets. */
-const ALL_LIVE_COINS: readonly StablecoinMeta[] = [...TRACKED_STABLECOINS, ...PSI_HISTORICAL_ASSETS];
+const ALL_LIVE_COINS: readonly WorkerStablecoinMetaView[] = [...WORKER_TRACKED_STABLECOINS, ...PSI_HISTORICAL_ASSETS];
 
 /** Lookup of tracked and PSI historical metadata by canonical ID, including off-catalog assets excluded from public readback. */
-const registryById = new Map<string, StablecoinMeta>();
+const registryById = new Map<string, WorkerStablecoinMetaView>();
 /** Tracked-only registry: every catalog lifecycle, no PSI historical assets. */
-export const TRACKED_REGISTRY_BY_ID: ReadonlyMap<string, StablecoinMeta> = TRACKED_META_BY_ID;
+export const TRACKED_REGISTRY_BY_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = WORKER_TRACKED_META_BY_ID;
 /** Public-readback registry: all post-launch tracked records; excludes pre-launch and historical off-catalog IDs. */
-export const READABLE_REGISTRY_BY_ID: ReadonlyMap<string, StablecoinMeta> = READABLE_META_BY_ID;
+export const READABLE_REGISTRY_BY_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = WORKER_READABLE_META_BY_ID;
 /** PSI universe: active tracked coins plus historical assets used for systemic-importance calculations. */
-export const PSI_INCLUSIVE_REGISTRY_BY_ID: ReadonlyMap<string, StablecoinMeta> = PSI_ELIGIBLE_META_BY_ID;
+export const PSI_INCLUSIVE_REGISTRY_BY_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = PSI_ELIGIBLE_META_BY_ID;
 /** Reverse index: DefiLlama numeric id → meta. Guaranteed unique (throws at module load on collision). */
-const registryByLlamaId = new Map<string, StablecoinMeta>();
+const registryByLlamaId = new Map<string, WorkerStablecoinMetaView>();
 /** Reverse index: CoinGecko id → meta. Guaranteed unique (throws at module load on collision). */
-const registryByGeckoId = new Map<string, StablecoinMeta>();
+const registryByGeckoId = new Map<string, WorkerStablecoinMetaView>();
 /** Reverse index: CoinMarketCap slug → meta. Guaranteed unique (throws at module load on collision). */
-const registryByCmcSlug = new Map<string, StablecoinMeta>();
+const registryByCmcSlug = new Map<string, WorkerStablecoinMetaView>();
 
 function setUniqueExternalId(
-  registry: Map<string, StablecoinMeta>,
+  registry: Map<string, WorkerStablecoinMetaView>,
   provider: "llamaId" | "geckoId" | "cmcSlug",
   externalId: string,
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
 ): void {
   const existing = registry.get(externalId);
   if (existing) {
@@ -92,15 +96,15 @@ if (PSI_INCLUSIVE_REGISTRY_BY_ID.size !== PSI_ELIGIBLE_STABLECOINS.length) {
 
 assertUniqueDeadLlamaIds();
 
-export const REGISTRY_BY_ID: ReadonlyMap<string, StablecoinMeta> = registryById;
-export const REGISTRY_BY_LLAMA_ID: ReadonlyMap<string, StablecoinMeta> = registryByLlamaId;
-export const REGISTRY_BY_GECKO_ID: ReadonlyMap<string, StablecoinMeta> = registryByGeckoId;
-export const REGISTRY_BY_CMC_SLUG: ReadonlyMap<string, StablecoinMeta> = registryByCmcSlug;
+export const REGISTRY_BY_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = registryById;
+export const REGISTRY_BY_LLAMA_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = registryByLlamaId;
+export const REGISTRY_BY_GECKO_ID: ReadonlyMap<string, WorkerStablecoinMetaView> = registryByGeckoId;
+export const REGISTRY_BY_CMC_SLUG: ReadonlyMap<string, WorkerStablecoinMetaView> = registryByCmcSlug;
 
 export type StablecoinIdResolution = { canonicalId: string };
 
 function resolveFromRegistry(
-  registry: ReadonlyMap<string, StablecoinMeta>,
+  registry: ReadonlyMap<string, WorkerStablecoinMetaView>,
   input: string,
 ): StablecoinIdResolution | null {
   if (registry.has(input)) {

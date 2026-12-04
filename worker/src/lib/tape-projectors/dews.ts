@@ -19,7 +19,7 @@
  * `tape_events` unique index on `(source_table, source_row_id, transition)`
  * absorbs duplicates. Watermark advancement keeps the scan cheap on re-runs.
  */
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { THREAT_BAND_ORDER, isThreatBand, type ThreatBand } from "@shared/lib/classification";
 
@@ -176,7 +176,7 @@ function buildEvent(t: BandTransition): TapeEventInsert {
     t.direction === "escalated" ? BAND_SEVERITY[t.newBand] : "info";
   const transition = "updated";
   const sourceRowId = `${t.coinId}:${t.computedAt}:${t.newBand}`;
-  const symbol = TRACKED_META_BY_ID.get(t.coinId)?.symbol ?? t.coinId;
+  const symbol = WORKER_TRACKED_META_BY_ID.get(t.coinId)?.symbol ?? t.coinId;
   const verb = t.direction === "escalated" ? "escalated" : "deescalated";
 
   return {

@@ -215,7 +215,7 @@ export async function resolveReserveResult(
   // historical snapshot can be displayed, preserving that legacy contract.
   const fallbackMeta = hasWorkerLiveReserves(meta)
     ? meta
-    : (await import("@shared/lib/stablecoins/registry")).TRACKED_META_BY_ID.get(stablecoinId);
+    : WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   // The curated baseline authors the same dated reviewed mix, so it is judged
   // by the same budget on its own composition date: an expired mix must not
   // resurface through it (with or without a stored row), while a newer curated

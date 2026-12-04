@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "../../src/lib/structured-log";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import { getReferenceMarket, isReferenceMarketClosed } from "@shared/lib/reference-market-hours";
@@ -36,7 +36,7 @@ export interface BackfillCoinReplayResult {
 }
 
 export async function backfillCoin(opts: {
-  meta: StablecoinMeta;
+  meta: WorkerStablecoinMetaView;
   geckoId: string;
   getPegRef: (timestamp: number) => number | null;
   supplyByDate: SupplySnapshot[];

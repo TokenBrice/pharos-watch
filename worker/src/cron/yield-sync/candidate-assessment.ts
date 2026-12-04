@@ -18,7 +18,7 @@ import {
   YIELD_BENCHMARK_RECORD_MAX_AGE_SEC,
   type YieldBenchmarkFreshness,
 } from "@shared/lib/yield-benchmark-freshness";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   qualifyYieldEvidence,
   classifyYieldSourceAgeTier,
@@ -278,7 +278,7 @@ export function assessYieldSourceGroup(
     });
     const returnDenomination = vaultQuote ? vaultQuote.returnDenomination
       : y.returnDenomination ?? (y.dataSource === "price-derived"
-        ? "USD" : TRACKED_META_BY_ID.get(stablecoinId)?.flags.pegCurrency ?? null);
+        ? "USD" : WORKER_TRACKED_META_BY_ID.get(stablecoinId)?.flags.pegCurrency ?? null);
     const prevExchangeRate = vaultQuote ? vaultQuote.prevExchangeRate
       : sourceKey === buildOnChainSourceKey(stablecoinId) ? input.tier1PrevRates.get(stablecoinId) ?? null : null;
     const sourceDepthRatio = computeSourceDepthRatio(y.sourceTvlUsd, input.stablecoinSupplyById?.get(stablecoinId));

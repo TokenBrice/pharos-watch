@@ -1,6 +1,6 @@
 import { DIVERGENCE_THRESHOLD_BPS } from "@shared/lib/pricing-pipeline-constants";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { shouldAttemptFetch, recordOutcomeDecision } from "../../lib/circuit-breaker";
 import { savePriceCache, type PriceCacheWriteEntry } from "../../lib/price-cache";
@@ -84,7 +84,7 @@ function sourceList(asset: PeggedAsset): string[] {
  * every 15 minutes and cannot consume staged fallback observations.
  */
 function isPriceCorroborationCandidate(asset: PeggedAsset): boolean {
-  if (!ACTIVE_META_BY_ID.has(asset.id)) return false;
+  if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) return false;
   return (
     !hasPublishableCurrentPrice(asset) ||
     asset.priceConfidence === "fallback" ||

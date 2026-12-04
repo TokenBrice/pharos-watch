@@ -25,6 +25,7 @@ import {
   buildReviewedDeploymentRouteInventory,
 } from "./supply-attribution-contract";
 import { REVIEWED_ECONOMIC_SUPPLY_PLANS, buildReviewedEconomicDeploymentInventory, economicSupplyInputReferencePrice } from "./supply-attribution-contract";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import { observeReviewedEconomicDeploymentPartitionAttempt } from "./economic-supply-observer";
 import type { BodyReadObserver } from "../response-body";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -216,7 +217,9 @@ function supplyAttributionAssetDescriptors():
     ...[...REVIEWED_ECONOMIC_SUPPLY_PLANS.keys()].map((assetId): SupplyAttributionAssetDescriptor => ({
       assetId, executionPriority: 1, sourceId: V9_CANDIDATE_POLICY_V1.policy.semantic.supplyAttribution.journalSourceId,
       sourceOriginClass: "issuer-disclosure-plus-onchain",
-      routeInventoryDigest: () => buildReviewedEconomicDeploymentInventory(assetId)?.digest ?? null,
+      routeInventoryDigest: () => buildReviewedEconomicDeploymentInventory(
+        assetId, REVIEWED_ECONOMIC_SUPPLY_PLANS.get(assetId), ACTIVE_META_BY_ID.get(assetId),
+      )?.digest ?? null,
       observe: ({ fixedInput, scoringClockSec, chainRpcs, dwellirNative, signal, db, assetDeadlineMs, onDiagnostic, onBodyRead, onPhase }) => observeReviewedEconomicDeploymentPartitionAttempt({ assetId, fixedInput, scoringClockSec, chainRpcs, dwellirNative, signal, db, assetDeadlineMs, onDiagnostic, onBodyRead, onPhase }),
     })),
     {

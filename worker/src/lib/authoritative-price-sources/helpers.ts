@@ -6,7 +6,7 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import type { NominalPriceReference, PriceConfidence, PriceObservedAtMode } from "@shared/types/price";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import { PriceDerivationSchema, type PriceDerivation } from "@shared/types/price";
 import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fetchEvmRpcBatch, isHexResult, resolveClosestBlockAtOrBeforeTimestamp, type EvmBlockSearchCache } from "../evm-rpc";
@@ -315,7 +315,7 @@ export interface PriceSourceProvider {
     context: LivePriceContext,
     signal?: AbortSignal,
   ): Promise<LivePriceFetchResult>;
-  fetchHistoricalPrices?(meta: StablecoinMeta, context: HistoricalPriceContext): Promise<HistoricalPricePoint[] | null>;
+  fetchHistoricalPrices?(meta: WorkerStablecoinMetaView, context: HistoricalPriceContext): Promise<HistoricalPricePoint[] | null>;
 }
 
 export interface ValidatedLivePriceNoQuote {

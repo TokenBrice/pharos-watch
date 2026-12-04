@@ -28,11 +28,11 @@ import { loadStablecoinsCache } from "../lib/stablecoins-cache";
 import { loadPublishedStressSignalGeneration } from "../lib/stress-signals-current-rows";
 import { canonicalizePsiStablecoinId } from "@shared/lib/stablecoin-id-registry";
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
-import { CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/aggregate-registry";
+import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-aggregate-registry";
 import { classifyPsiUniverseCoverage } from "@shared/lib/psi-policy";
 import { throwIfAborted } from "../lib/abort";
 import { isNativePegEvent, type NativeEventPriceEvidence } from "@shared/lib/depeg-quote-domain";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { hasPeerDeviationReceipt, readPeerDeviationMarks } from "../lib/depeg-observation-marks";
 import { loadDexPoolChallengers, readDepegCoverageLedger } from "../lib/depeg-helpers";
 import { auditVerdictNotInSql } from "../lib/depeg-audit";
@@ -181,23 +181,23 @@ export async function computeAndStoreStabilityIndex(
   }
 
   const coreTrackedIds = new Set(
-    tracked.filter((coin) => CORE_AGGREGATE_ACTIVE_IDS.has(coin.id)).map((coin) => coin.id),
+    tracked.filter((coin) => WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(coin.id)).map((coin) => coin.id),
   );
   const coreSupplyUnavailableCount = supplyUnavailableIds
-    .filter((id) => CORE_AGGREGATE_ACTIVE_IDS.has(id))
+    .filter((id) => WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(id))
     .length;
   const coreCarriedSupplyCount = carriedSupplyIds
-    .filter((id) => CORE_AGGREGATE_ACTIVE_IDS.has(id))
+    .filter((id) => WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(id))
     .length;
   const universeCoverage = {
-    expected: CORE_AGGREGATE_ACTIVE_IDS.size,
+    expected: WORKER_CORE_AGGREGATE_ACTIVE_IDS.size,
     // Coverage measures the core aggregate cohort only; PSI-historical assets
     // are outside the denominator and supply availability is its own component.
     // Carried supply remains a published weight but is not admitted as an
     // observation this generation.
     present: coreTrackedIds.size,
     admittedSupply: coreTrackedIds.size - coreSupplyUnavailableCount - coreCarriedSupplyCount,
-    missingFromCacheIds: [...CORE_AGGREGATE_ACTIVE_IDS]
+    missingFromCacheIds: [...WORKER_CORE_AGGREGATE_ACTIVE_IDS]
       .filter((id) => !coreTrackedIds.has(id))
       .sort(),
     supplyUnavailableIds,
@@ -445,13 +445,13 @@ export async function computeAndStoreStabilityIndex(
     }
   }
   const peerAssets = peerSubjectIds.size
-    ? stablecoinsCache.payload.peggedAssets.filter((asset) => !TRACKED_META_BY_ID.get(asset.id)?.flags.navToken)
+    ? stablecoinsCache.payload.peggedAssets.filter((asset) => !WORKER_TRACKED_META_BY_ID.get(asset.id)?.flags.navToken)
     : [];
   const peerAssetById = new Map(peerAssets.filter((asset) => peerSubjectIds.has(asset.id)).map((asset) => [asset.id, asset]));
-  const peerRates = derivePegRates(peerAssets, TRACKED_META_BY_ID, undefined);
+  const peerRates = derivePegRates(peerAssets, WORKER_TRACKED_META_BY_ID, undefined);
   let peerPools: Awaited<ReturnType<typeof loadDexPoolChallengers>> | undefined;
   if (peerAssetById.size > 0) {
-    attachDetectionReferenceContext(peerRates.rates, peerAssets, TRACKED_META_BY_ID,
+    attachDetectionReferenceContext(peerRates.rates, peerAssets, WORKER_TRACKED_META_BY_ID,
       new Set((activeDepegs.results ?? []).map(({ stablecoin_id }) => stablecoin_id)), null);
     try {
       peerPools = await loadDexPoolChallengers(db, POOL_CHALLENGE_MIN_TVL, DEX_PROTOCOL_SOURCE_FRESHNESS_SEC, now);
@@ -507,7 +507,7 @@ export async function computeAndStoreStabilityIndex(
         const price = native ? nativeQuote?.value : usdQuote?.price;
         let deviation;
         if (!native && pegKey !== "peggedUSD") {
-          legacyPegRates ??= derivePegRates(stablecoinsCache.payload.peggedAssets, TRACKED_META_BY_ID,
+          legacyPegRates ??= derivePegRates(stablecoinsCache.payload.peggedAssets, WORKER_TRACKED_META_BY_ID,
             stablecoinsCache.payload.fxFallbackRates);
           const current = deriveAuthoritativePegSignal({
             price, pegCurrency: meta?.flags.pegCurrency, pegType: event.peg_type, ...quoteUnit,

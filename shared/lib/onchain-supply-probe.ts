@@ -113,7 +113,7 @@ export const SFRAX_STOCK_PERIMETER = {
   solanaProgram: "DBQQ2NrApPx8uarKmBtZGTg6jsPk4ya2Mi2hRKZvV2tY",
 } as const;
 
-export function isSfraxStockContractRoster(meta: StablecoinMeta): boolean {
+export function isSfraxStockContractRoster(meta: Pick<StablecoinMeta, "id" | "contracts">): boolean {
   return meta.id === SFRAX_STOCK_PERIMETER.assetId
     && meta.contracts?.length === SFRAX_STOCK_PERIMETER.contracts.length
     && SFRAX_STOCK_PERIMETER.contracts.every((expected) => meta.contracts?.some((actual) =>
@@ -1880,7 +1880,7 @@ export function supportsOnchainSupplyProbe(contract: OnchainSupplyContract): boo
   return onchainSupplyProbeFamily(contract) !== null;
 }
 
-export function selectSingleOnchainSupplyProbeContract(meta: StablecoinMeta): OnchainSupplyContract | null {
+export function selectSingleOnchainSupplyProbeContract(meta: Pick<StablecoinMeta, "id" | "contracts">): OnchainSupplyContract | null {
   if (getOnchainSupplyHoldReason(meta.id)) return null;
   const contracts = meta.contracts ?? [];
   if (contracts.length !== 1) return null;
@@ -1888,7 +1888,7 @@ export function selectSingleOnchainSupplyProbeContract(meta: StablecoinMeta): On
   return contract && supportsOnchainSupplyProbe(contract) ? contract : null;
 }
 
-export function selectSupplementalOnchainSupplyProbeContract(meta: StablecoinMeta): OnchainSupplyContract | null {
+export function selectSupplementalOnchainSupplyProbeContract(meta: Pick<StablecoinMeta, "id" | "contracts">): OnchainSupplyContract | null {
   return selectSingleOnchainSupplyProbeContract(meta);
 }
 

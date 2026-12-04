@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, it, expect, vi } from "vitest";
 import { type MockD1Database, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { CEMETERY_ENTRIES } from "@shared/lib/cemetery-merged";
 import { YIELD_METHODOLOGY_CHANGELOG } from "@shared/lib/methodology-versions/registry";
-import { FROZEN_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { PlacedProjectTapeResultSchema as TapeResult } from "@shared/types/placed-executor";
 import { projectTape } from "../project-tape";
 import { TAPE_PROJECTOR_JOBS } from "../../lib/tape-projectors/registry";
@@ -413,7 +413,7 @@ describe("projectTape", () => {
 
   it("logs and skips frozen lifecycle entries with invalid curated dates", async () => {
     const id = "fixture-invalid-frozen-date";
-    const entries = FROZEN_STABLECOINS as Array<(typeof FROZEN_STABLECOINS)[number]>;
+    const entries = WORKER_FROZEN_STABLECOINS as Array<(typeof WORKER_FROZEN_STABLECOINS)[number]>;
     entries.push({
       ...entries[0]!,
       id,

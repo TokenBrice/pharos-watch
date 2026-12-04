@@ -5,8 +5,8 @@ import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type * as FetchRetry from "../../lib/fetch-retry";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import { prefersReviewedNativeFiatSupply } from "@shared/lib/onchain-supply-probe";
-import { mockCircuitBreaker, mockCircuitOutcomeRecord, mockFetchRetry, mockRegistry } from "../../test-helpers/cron";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { mockCircuitBreaker, mockCircuitOutcomeRecord, mockFetchRetry, mockWorkerFixture } from "../../test-helpers/cron";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   defaultSyncRoutes,
   makeDlResponse,
@@ -47,7 +47,7 @@ function mockFetchWithRetry(routes: Parameters<typeof mockFetch>[0]): ReturnType
   return spy;
 }
 
-vi.mock("@shared/lib/stablecoins/registry", () => {
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
   const fiat: StablecoinMeta["flags"] = { pegCurrency: "USD", backing: "rwa-backed", yieldBearing: false, rwa: false, navToken: false, governance: "centralized" };
   const fallback: StablecoinMeta[] = Array.from({ length: 50 }, (_, i) => (
     makeStablecoinMeta({ id: `fb-${i}`, name: `Fallback Coin ${i}`, symbol: `FC${i}`, geckoId: `fallback-coin-${i}`, detailProvider: "coingecko", flags: fiat })
@@ -61,7 +61,7 @@ vi.mock("@shared/lib/stablecoins/registry", () => {
   ];
   const trackedMetaById = new Map<string, StablecoinMeta>(stablecoins.map((coin) => [coin.id, { ...coin, cmcSlug: undefined }]));
   trackedMetaById.set("ggbr-goldfish-gold", makeStablecoinMeta({ id: "ggbr-goldfish-gold", name: "Goldfish Gold", symbol: "GGBR", geckoId: "goldfish-gold", commodityOunces: 0.001, flags: { ...fiat, navToken: false } }));
-  return mockRegistry({
+  return mockWorkerFixture({
     stablecoins: stablecoins.map((coin) => ({
       ...coin,
       contracts: coin.contracts?.map((contract) => {
@@ -116,7 +116,7 @@ vi.mock("../../lib/stablecoin-publication-coverage", async (importOriginal) => {
 // Mocked active coins enrolled in REVIEWED_ONCHAIN_SUPPLY_PLANS (preferMcap: true)
 // are absent from the synthetic DefiLlama/CoinGecko fixtures with no mocked RPCs,
 // so intake and fallback legitimately emit one onchain-supply-withheld row each.
-const WITHHELD_PREFERRED_NATIVE_COUNT = ACTIVE_STABLECOINS.filter(prefersReviewedNativeFiatSupply).length;
+const WITHHELD_PREFERRED_NATIVE_COUNT = WORKER_ACTIVE_STABLECOINS.filter(prefersReviewedNativeFiatSupply).length;
 
 function publishedAssets(writes: Array<{ key: string; value: string }>): PeggedAsset[] {
   const write = writes.find((candidate) => candidate.key === "stablecoins");
