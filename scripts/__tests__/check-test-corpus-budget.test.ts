@@ -80,6 +80,17 @@ describe("test corpus metric classification", () => {
     ["src/app/stablecoin/[id]/client-test-support.tsx", "testSupportFiles"],
     ["src/app/stablecoin/[id]/test-support.ts", "testSupportFiles"],
     ["scripts/__tests__/helpers/test-state.ts", "testSupportFiles"],
+    // Any other JS/TS module under __tests__/ is support, whatever it is named.
+    ["worker/src/cron/sync-stablecoins/__tests__/_fixtures.ts", "testSupportFiles"],
+    ["shared/lib/__tests__/safety-score-v9-facts.fixture-support.ts", "testSupportFiles"],
+    ["worker/src/cron/dex-liquidity/__tests__/scoring-test-builders.ts", "testSupportFiles"],
+    ["src/components/status/__tests__/api-keys-panel-harness.tsx", "testSupportFiles"],
+    ["worker/src/api/__tests__/api-keys.test-helpers.ts", "testSupportFiles"],
+    ["scripts/__tests__/jsdom.d.ts", "testSupportFiles"],
+    ["scripts/maintenance/__tests__/test_verify_coingecko_ids.py", "testFiles"],
+    ["scripts/maintenance/__tests__/nested/test_case.py", "testFiles"],
+    ["scripts/maintenance/test_runner.py", null],
+    ["scripts/maintenance/__tests__/fixtures/freeze-validation-archive-fixtures.ts", "fixtureBytes"],
     ["worker/src/cron/reserve-adapters/__tests__/fixtures/usde.html", "fixtureBytes"],
     ["shared/lib/selector/__fixtures__/active-universe.json", "fixtureBytes"],
     ["worker/src/lib/score.ts", null],
@@ -244,15 +255,16 @@ describe("test corpus budget CLI", () => {
     const base = headOf(root);
     write(testFile("one"), "1");
     write(testFile("two"), "2");
-    write(testFile("three"), "3");
+    write("scripts/__tests__/test_three.py", "3");
+    write("shared/lib/__tests__/builders.ts", "support, not a test file");
     rmSync(join(root, testFile("retired")));
     commit("add three test files, delete one");
     seedBudget(root, metrics({ testFiles: 10, testBytes: 1000, testSupportFiles: 10, testSupportBytes: 1000, fixtureBytes: 1000 }));
 
     const delta = collectNetNewTestFiles({ root, base });
     expect(delta.added).toEqual([
+      "scripts/__tests__/test_three.py",
       testFile("one"),
-      testFile("three"),
       testFile("two"),
     ]);
     expect(delta.removed).toEqual([testFile("retired")]);

@@ -30,10 +30,12 @@
  * before pushing, because GitHub does not re-run checks on `labeled`.
  *
  * The globs below are the single definition for both the metrics and the cap.
- * Test files mirror the executable-test pattern in `critical-ownership.mts`;
- * support modules mirror its `SUPPORT_MODULE_PATH` vocabulary. A path belongs
- * to the first bucket it matches (a test file inside a fixture tree is a test
- * file).
+ * Test files mirror the executable-test pattern in `critical-ownership.mts`,
+ * plus Python `unittest` modules under `__tests__/`; support modules are a
+ * superset of its `SUPPORT_MODULE_PATH` vocabulary. A path belongs to the first
+ * bucket it matches (a test file inside a fixture tree is a test file), and any
+ * other JS/TS module under `__tests__/` — local fixtures, builders, harnesses,
+ * ambient `.d.ts` — is test support, so no test-only module goes unbudgeted.
  */
 
 import { execFileSync } from "node:child_process";
@@ -54,6 +56,13 @@ export const TEST_BUDGET_OVERRIDE_LABEL = "test-budget-override";
 /** Executable test files: the same pattern `critical-ownership.mts` selects with. */
 export const TEST_FILE_PATTERN = /\.(?:test|spec)\.[cm]?[jt]sx?$/u;
 /**
+ * Python `unittest` modules under `__tests__/` (`test_*.py`). Vitest never runs
+ * them, so they stay out of `TEST_FILE_PATTERN` and the ownership/tier
+ * selectors, but they are executable tests and count toward the test metrics
+ * and the net new-file cap.
+ */
+export const PYTHON_TEST_FILE_PATTERN = /(?:^|\/)__tests__\/(?:|.*\/)test_[^/]+\.py$/u;
+/**
  * Test-only support modules: the `SUPPORT_MODULE_PATH` vocabulary in
  * `critical-ownership.mts` (shared helpers, frontend helpers, `__mocks__`), plus
  * the dash-named and bare `test-support` modules and `__tests__/helpers/` that
@@ -66,6 +75,14 @@ export const TEST_SUPPORT_PATTERNS: readonly RegExp[] = [
 ];
 /** Test fixture corpora: every `fixtures`/`__fixtures__` directory. */
 export const TEST_FIXTURE_PATTERNS: readonly RegExp[] = [/(?:^|\/)(?:fixtures|__fixtures__)\//u];
+/**
+ * The catch-all support rule, checked after the fixture directories so a module
+ * under `__tests__/fixtures/` stays fixture bytes: any other JS/TS module under
+ * `__tests__/` (including an ambient `.d.ts`) is test-only support, whatever it
+ * is named. It stays out of `SUPPORT_MODULE_PATH`, which selects the modules the
+ * worker-shared isolation and ownership scans read, not the budgeted corpus.
+ */
+export const TEST_TREE_SUPPORT_PATTERN = /(?:^|\/)__tests__\/.+\.[cm]?[jt]sx?$/u;
 
 const METRIC_KEYS = [
   "testFiles",
@@ -232,9 +249,10 @@ function collectGitTree(ref: string, root: string = ROOT): GitTreeSnapshot {
 
 /** The metric bucket a tracked path contributes to, or null when it is production/test-neutral. */
 export function classifyTestCorpusPath(path: string): TestCorpusMetricKey | null {
-  if (TEST_FILE_PATTERN.test(path)) return "testFiles";
+  if (TEST_FILE_PATTERN.test(path) || PYTHON_TEST_FILE_PATTERN.test(path)) return "testFiles";
   if (TEST_SUPPORT_PATTERNS.some((pattern) => pattern.test(path))) return "testSupportFiles";
   if (TEST_FIXTURE_PATTERNS.some((pattern) => pattern.test(path))) return "fixtureBytes";
+  if (TEST_TREE_SUPPORT_PATTERN.test(path)) return "testSupportFiles";
   return null;
 }
 
@@ -300,7 +318,7 @@ export function collectNetNewTestFiles({
 }: { root?: string; base: string; head?: string }): TestFileDelta {
   const collect = (diffFilter: "A" | "D") =>
     collectGitPaths({ kind: "range", base, head, noRenames: true, diffFilter }, { cwd: root })
-      .filter((file) => TEST_FILE_PATTERN.test(file));
+      .filter((file) => classifyTestCorpusPath(file) === "testFiles");
   return { added: collect("A"), removed: collect("D") };
 }
 
