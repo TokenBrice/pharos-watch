@@ -242,6 +242,7 @@
     "eslint": "^9.39.5",
     "eslint-config-next": "16.4.6",
     "eslint-plugin-security": "^4.2.1",
+    "fflate": "0.7.5",
     "jsdom": "^31.0.1",
     "lossless-json": "4.3.4",
     "playwright": "1.65.1",
