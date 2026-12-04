@@ -1,4 +1,5 @@
 import { DWELLIR_CHAINS } from "@shared/lib/dwellir-chains";
+import { getNominalBlockIntervalSec } from "@shared/types/chain-identity";
 import {
   getChainRpc,
   getRpcAuth,
@@ -26,7 +27,9 @@ import type {
  * head-lag/served-block freshness budget
  * (`max(3, ceil(6 / blockTimeSec))` blocks ≈ six seconds of chain time). It is
  * deliberately coarse — a chain's real block time drifts, and the gate tolerates
- * that by never dropping below three blocks.
+ * that by never dropping below three blocks. Chains with a reviewed
+ * `CHAIN_META` `nominalBlockIntervalSec` read it from there; the rest keep a
+ * target-local literal.
  */
 export interface RpcParityTarget {
   readonly chainId: string;
@@ -68,6 +71,13 @@ export const RPC_PARITY_ARBSYS_BLOCK_SELECTOR = "0xa3b1b31d";
  */
 const HIGH_VOLUME_LOG_WINDOW_BLOCKS = 2;
 
+/** Reviewed `CHAIN_META` interval; a missing review is a static-table defect. */
+function reviewedBlockIntervalSec(chainId: string): number {
+  const interval = getNominalBlockIntervalSec(chainId);
+  if (interval == null) throw new Error(`rpc-parity target ${chainId} lacks a reviewed nominalBlockIntervalSec`);
+  return interval;
+}
+
 /**
  * Address provenance: `shared/data/stablecoins/coins/usdc-circle.json`,
  * `usdt-tether.json` (plasma, megaeth), and `usde-ethena.json` (blast,
@@ -82,14 +92,14 @@ const HIGH_VOLUME_LOG_WINDOW_BLOCKS = 2;
  * XDC returned 0x. New chains require explicit reviewed sentinel selection.
  */
 export const RPC_PARITY_TARGETS: readonly RpcParityTarget[] = [
-  { chainId: "ethereum", latestStateProbe: "multicall3-block-number", logWindowBlocks: HIGH_VOLUME_LOG_WINDOW_BLOCKS, coinId: "usdc-circle", contract: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", blockTimeSec: 12, comparator: { source: "registry" } },
-  { chainId: "arbitrum", latestStateProbe: "arbsys-block-number", coinId: "usdc-circle", contract: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", blockTimeSec: 0.25, comparator: { source: "registry" } },
-  { chainId: "base", latestStateProbe: "multicall3-block-number", logWindowBlocks: HIGH_VOLUME_LOG_WINDOW_BLOCKS, coinId: "usdc-circle", contract: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", blockTimeSec: 2, comparator: { source: "registry" } },
-  { chainId: "optimism", latestStateProbe: "multicall3-block-number", logWindowBlocks: HIGH_VOLUME_LOG_WINDOW_BLOCKS, coinId: "usdc-circle", contract: "0x0b2c639c533813f4aa9d7837caf62653d097ff85", blockTimeSec: 2, comparator: { source: "registry" } },
-  { chainId: "polygon", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", blockTimeSec: 2, comparator: { source: "registry" } },
-  { chainId: "avalanche", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e", blockTimeSec: 2, comparator: { source: "registry" } },
-  { chainId: "bsc", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", blockTimeSec: 0.75, comparator: { source: "registry" } },
-  { chainId: "gnosis", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xddafbb505ad214d7b80b1f830fccc89b60fb7a83", blockTimeSec: 5, comparator: { source: "registry" } },
+  { chainId: "ethereum", latestStateProbe: "multicall3-block-number", logWindowBlocks: HIGH_VOLUME_LOG_WINDOW_BLOCKS, coinId: "usdc-circle", contract: "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48", blockTimeSec: reviewedBlockIntervalSec("ethereum"), comparator: { source: "registry" } },
+  { chainId: "arbitrum", latestStateProbe: "arbsys-block-number", coinId: "usdc-circle", contract: "0xaf88d065e77c8cc2239327c5edb3a432268e5831", blockTimeSec: reviewedBlockIntervalSec("arbitrum"), comparator: { source: "registry" } },
+  { chainId: "base", latestStateProbe: "multicall3-block-number", logWindowBlocks: HIGH_VOLUME_LOG_WINDOW_BLOCKS, coinId: "usdc-circle", contract: "0x833589fcd6edb6e08f4c7c32d4f71b54bda02913", blockTimeSec: reviewedBlockIntervalSec("base"), comparator: { source: "registry" } },
+  { chainId: "optimism", latestStateProbe: "multicall3-block-number", logWindowBlocks: HIGH_VOLUME_LOG_WINDOW_BLOCKS, coinId: "usdc-circle", contract: "0x0b2c639c533813f4aa9d7837caf62653d097ff85", blockTimeSec: reviewedBlockIntervalSec("optimism"), comparator: { source: "registry" } },
+  { chainId: "polygon", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x3c499c542cef5e3811e1192ce70d8cc03d5c3359", blockTimeSec: reviewedBlockIntervalSec("polygon"), comparator: { source: "registry" } },
+  { chainId: "avalanche", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xb97ef9ef8734c71904d8002f8b6bc66dd9c48a6e", blockTimeSec: reviewedBlockIntervalSec("avalanche"), comparator: { source: "registry" } },
+  { chainId: "bsc", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x8ac76a51cc950d9822d68b83fe1ad97b32cd580d", blockTimeSec: reviewedBlockIntervalSec("bsc"), comparator: { source: "registry" } },
+  { chainId: "gnosis", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xddafbb505ad214d7b80b1f830fccc89b60fb7a83", blockTimeSec: reviewedBlockIntervalSec("gnosis"), comparator: { source: "registry" } },
   { chainId: "celo", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0xceba9300f2b948710d2653dd7b07f33a8b32118c", blockTimeSec: 1, comparator: { source: "pin", url: "https://forno.celo.org" } },
   { chainId: "tempo", latestStateProbe: "multicall3-block-number", coinId: "usdc-circle", contract: "0x20c000000000000000000000b9537d11c60e8b50", blockTimeSec: 1, comparator: { source: "registry" } },
   { chainId: "plasma", latestStateProbe: "multicall3-block-number", coinId: "usdt-tether", contract: "0xb8ce59fc3717ada4c02eadf9682a9e934f625ebb", blockTimeSec: 1, comparator: { source: "registry" } },

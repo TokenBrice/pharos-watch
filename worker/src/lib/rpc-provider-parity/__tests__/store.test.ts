@@ -612,7 +612,7 @@ describe("rpc parity store wire form", () => {
     // Sequential pruning re-encodes the whole row per drop; size the fixture
     // just over the raw ceiling instead of a full week so the prune starts from
     // the budget violation it targets.
-    const fixtureRuns = 69;
+    const fixtureRuns = 70;
     const supply = ((1n << 256n) - 1n).toString();
     const previousSupply = ((1n << 256n) - 2n).toString();
     const runs = Array.from({ length: fixtureRuns }, (_, index) => fullParityRun(

@@ -132,6 +132,33 @@ describe("syncUsdsStatus", () => {
     expect(outcome).not.toHaveBeenCalledWith(db, "etherscan", false);
   });
 
+  it("publishes no freeze capability when the isBlocked probe reverts", async () => {
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
+    mockFetch([
+      { match: "action=eth_getStorageAt", body: { result: `0x${"0".repeat(24)}${"a".repeat(40)}` } },
+      { match: "action=eth_call", body: { jsonrpc: "2.0", id: 1, error: { code: 3, message: "execution reverted" } } },
+    ]);
+    const db = mockD1();
+    const result = await syncUsdsStatus(db, "etherscan-key");
+    expect(result.itemCount).toBe(1);
+    expect(JSON.parse(String(getCacheInsert(db)!.binds[1]))).toMatchObject({ freezeCapabilityPresent: false });
+    expect(outcome).not.toHaveBeenCalledWith(db, "etherscan", false);
+  });
+
+  it("does not charge a missing API key to the Etherscan circuit", async () => {
+    const attempt = vi.spyOn(circuitBreaker, "shouldAttemptFetch");
+    const outcome = vi.spyOn(circuitBreaker, "recordOutcomeSafe");
+    const fetch = mockFetch([]);
+    const db = mockD1();
+    const result = await syncUsdsStatus(db, null);
+    expect(result).toMatchObject({ status: "degraded", itemCount: 0 });
+    expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "missing-api-key" });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(attempt).not.toHaveBeenCalled();
+    expect(outcome).not.toHaveBeenCalled();
+    expect(getCacheInsert(db)).toBeUndefined();
+  });
+
   it("returns degraded when upstream probe call fails", async () => {
     mockFetch([
       {

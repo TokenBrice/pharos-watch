@@ -4,6 +4,7 @@ import usdtTetherCoin from "@shared/data/stablecoins/coins/usdt-tether.json";
 import usdeEthenaCoin from "@shared/data/stablecoins/coins/usde-ethena.json";
 import brzTransferoCoin from "@shared/data/stablecoins/coins/brz-transfero.json";
 import { DWELLIR_CHAINS, dwellirRpcUrl } from "@shared/lib/dwellir-chains";
+import { getNominalBlockIntervalSec } from "@shared/types/chain-identity";
 import { buildAlchemyRpcUrl, buildChainRpcs } from "../../chain-registry";
 import { getPublicRpcUrl } from "../../public-rpc-registry";
 import {
@@ -28,6 +29,15 @@ function target(chainId: string): RpcParityTarget {
 }
 
 describe("rpc parity targets", () => {
+  it("reads reviewed nominal block intervals from CHAIN_META", () => {
+    expect(target("bsc").blockTimeSec).toBe(0.45);
+    for (const entry of RPC_PARITY_TARGETS) {
+      const reviewed = getNominalBlockIntervalSec(entry.chainId);
+      if (reviewed != null) expect(entry.blockTimeSec).toBe(reviewed);
+      expect(entry.blockTimeSec).toBeGreaterThan(0);
+    }
+  });
+
   it("covers every Dwellir chain exactly once, in the registry's own order", () => {
     const targetChains = RPC_PARITY_TARGETS.map((entry) => entry.chainId);
     expect(targetChains).toEqual(DWELLIR_CHAINS.map((entry) => entry.chainId));

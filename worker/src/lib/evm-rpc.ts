@@ -1125,8 +1125,22 @@ export async function fetchEvmUint256AtBlock(
   return outcome.status === "data" ? parseUint256Hex(outcome.value) : null;
 }
 
-export async function fetchEtherscanProxyHex(request: EtherscanProxyRequest): Promise<`0x${string}` | null> {
-  if (!request.apiKey) return null;
+/**
+ * Discriminated Etherscan proxy read. `reverted` is a proven EVM execution
+ * revert of an `eth_call`; every other non-data result is `unavailable` with a
+ * reason, so callers can keep caller-side misconfiguration (`missing-api-key`,
+ * `invalid-request`) out of provider circuit accounting.
+ */
+export type EtherscanProxyOutcome =
+  | { status: "data"; value: `0x${string}` }
+  | { status: "reverted" }
+  | {
+    status: "unavailable";
+    reason: "missing-api-key" | "invalid-request" | "transport" | "http" | "rpc-error" | "invalid-result";
+  };
+
+export async function fetchEtherscanProxyOutcome(request: EtherscanProxyRequest): Promise<EtherscanProxyOutcome> {
+  if (!request.apiKey) return { status: "unavailable", reason: "missing-api-key" };
 
   const params = new URLSearchParams({
     chainid: request.evmChainId.toString(),
@@ -1137,12 +1151,12 @@ export async function fetchEtherscanProxyHex(request: EtherscanProxyRequest): Pr
   const blockTag = toBlockTag(request.blockNumberOrTag ?? "latest");
 
   if (request.action === "eth_call") {
-    if (!request.to || !request.data) return null;
+    if (!request.to || !request.data) return { status: "unavailable", reason: "invalid-request" };
     params.set("to", request.to);
     params.set("data", request.data);
     params.set("tag", blockTag);
   } else {
-    if (!request.address || !request.position) return null;
+    if (!request.address || !request.position) return { status: "unavailable", reason: "invalid-request" };
     params.set("address", request.address);
     params.set("position", request.position);
     params.set("tag", blockTag);
@@ -1154,12 +1168,26 @@ export async function fetchEtherscanProxyHex(request: EtherscanProxyRequest): Pr
     request.maxRetries ?? 1,
     { timeoutMs: request.timeoutMs ?? 10_000, deadlineMs: request.deadlineMs },
   );
-  if (!result?.response.ok) return null;
+  if (!result) return { status: "unavailable", reason: "transport" };
+  if (!result.response.ok) return { status: "unavailable", reason: "http" };
 
   const body = result.body;
-  if (body.error) return null;
-  if (!isHexResult(body.result ?? undefined) || body.result === "0x") return null;
-  return body.result as `0x${string}`;
+  if (body.error) {
+    if (request.action === "eth_call" &&
+        (body.error.code === 3 || /\bexecution reverted\b/i.test(body.error.message ?? ""))) {
+      return { status: "reverted" };
+    }
+    return { status: "unavailable", reason: "rpc-error" };
+  }
+  if (!isHexResult(body.result ?? undefined) || body.result === "0x") {
+    return { status: "unavailable", reason: "invalid-result" };
+  }
+  return { status: "data", value: body.result as `0x${string}` };
+}
+
+export async function fetchEtherscanProxyHex(request: EtherscanProxyRequest): Promise<`0x${string}` | null> {
+  const outcome = await fetchEtherscanProxyOutcome(request);
+  return outcome.status === "data" ? outcome.value : null;
 }
 
 export async function fetchEtherscanUint256AtBlock(

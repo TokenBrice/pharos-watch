@@ -16,6 +16,7 @@ import {
   type ContractEventConfig,
 } from "../../lib/blacklist-contracts";
 import type { BlacklistEventType } from "@shared/types/blacklist";
+import { getNominalBlockIntervalSec, resolveChainId } from "@shared/types/chain-identity";
 import { getChainRpc, logScanRpcEndpoints, type ChainRpcConfig, type RpcEndpoint } from "../../lib/chain-registry";
 import {
   fetchEvmLogsForTopicWithCompleteness,
@@ -27,16 +28,8 @@ import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type B
 
 const RPC_LOG_SCAN_CHAIN_IDS = new Set(["base", "optimism", "avalanche", "bsc", "gnosis"]);
 const INDEXING_SAFETY_SEC = 15 * 60;
-const EVM_BLOCK_TIME_SEC: Record<number, number> = {
-  1: 12,
-  42161: 0.25,
-  8453: 2,
-  10: 2,
-  137: 2,
-  43114: 2,
-  56: 3,
-  100: 5,
-};
+/** Unreviewed chains keep the historical 2 s assumption for the safe-head margin. */
+const UNKNOWN_CHAIN_BLOCK_INTERVAL_SEC = 2;
 
 /** Explorer scans are normally cursor-to-safe-head. Arbitrum is explicitly
  * bounded because its high block height makes an accidental genesis-to-head
@@ -135,7 +128,8 @@ export function shouldPreferRpcLogScan(chainId: string): boolean {
 }
 
 export function getEvmSafeHead(evmChainId: number, chainHead: number): number {
-  const blockTime = EVM_BLOCK_TIME_SEC[evmChainId] ?? 2;
+  const chainId = resolveChainId(evmChainId);
+  const blockTime = (chainId ? getNominalBlockIntervalSec(chainId) : null) ?? UNKNOWN_CHAIN_BLOCK_INTERVAL_SEC;
   return Math.max(0, chainHead - Math.ceil(INDEXING_SAFETY_SEC / blockTime));
 }
 

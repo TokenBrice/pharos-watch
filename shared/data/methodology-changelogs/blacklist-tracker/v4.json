@@ -1,5 +1,19 @@
 [
   {
+    "version": "4.66",
+    "title": "Reviewed block intervals and USDS revert verdicts",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "EVM safe heads now read reviewed nominal block intervals from the canonical chain registry, moving BSC to its 0.45-second post-Fermi interval, and the USDS freeze probe treats a proven isBlocked revert as no freeze capability.",
+    "impact": [
+      "The 15-minute EVM indexing margin converts to blocks with the reviewed nominal interval in CHAIN_META. BSC moves from 3 s to 0.45 s, so its safe head trails the chain head by 2,000 blocks instead of 300. Base stays at its 2 s canonical block; other reviewed chains keep their prior intervals, and unreviewed chains keep the 2 s fallback.",
+      "USDS status publishes freezeCapabilityPresent false when Etherscan reports an execution revert for isBlocked(address(0)) on a new implementation. Transport, HTTP, RPC-error and malformed responses remain unavailable and preserve the cached status.",
+      "A missing Etherscan API key reports missing-api-key without reading or charging the Etherscan circuit."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.65",
     "title": "Receipt-proven Paxos wipe amounts",
     "date": "2026-11-28",

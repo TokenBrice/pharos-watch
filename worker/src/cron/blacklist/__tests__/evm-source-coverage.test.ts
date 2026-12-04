@@ -97,6 +97,14 @@ describe("EVM blacklist contiguous coverage", () => {
     vi.mocked(getChainRpc).mockReturnValue(undefined);
   });
 
+  it("derives the 15-minute safe head from reviewed nominal block intervals", () => {
+    expect(getEvmSafeHead(56, 10_000)).toBe(8_000); // BSC 0.45 s after Fermi: 2,000 blocks.
+    expect(getEvmSafeHead(1, 10_000)).toBe(9_925);
+    expect(getEvmSafeHead(8453, 10_000)).toBe(9_550); // Base keeps its 2 s canonical block.
+    expect(getEvmSafeHead(999_999_999, 10_000)).toBe(9_550); // Unreviewed chains keep 2 s.
+    expect(getEvmSafeHead(56, 1_000)).toBe(0);
+  });
+
   it.each([{ data: "malformed" }, { transactionHash: "malformed" }, { topics: ["malformed"] }])(
     "holds malformed explorer intake until durable exhaustion and recovers a transient peer: %j", async (defect) => {
       const sqlite = new DatabaseSync(":memory:");

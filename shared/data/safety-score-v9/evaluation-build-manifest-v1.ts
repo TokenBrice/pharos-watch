@@ -802,7 +802,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/chain-identity.ts",
-      "sha256": "9b1d1c1b6aefdb0703ed3e339a379c4f4a9890f84e2ede87f6735382b92a62f5"
+      "sha256": "aef980157620d1ce6bbfe1cf741288ea31421f2bc7bad3485b54ba224d7c6453"
     },
     {
       "path": "shared/types/coin-projection.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "57726b33482d2d729bd5cfb54695bc21fcf5462c57709899d39851dcdc51c8a9"
+  "digest": "63f0f9dae43bbaecbe35a40b7f6257ca4b68ba7256a2a3db5fbf3ad5a24746be"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =
