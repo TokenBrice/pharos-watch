@@ -1,6 +1,6 @@
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CURATION_LEDGER_DECISION_FIELDS,
@@ -21,17 +21,25 @@ import {
   type LedgerAppendFailureReason,
 } from "../ledger-append";
 
-// Fails the next write after a partial flush, like EFBIG on a full disk.
-const fault = vi.hoisted(() => ({ armed: false }));
+const fault = vi.hoisted(() => ({ armed: false, afterStage: null as ((p: string) => void) | null, exdevOnce: false }));
 vi.mock("node:fs", async (importOriginal) => {
   const fs = await importOriginal<typeof import("node:fs")>();
   const writeFileSync: typeof fs.writeFileSync = (path, data, options) => {
-    if (!fault.armed) return fs.writeFileSync(path, data, options);
-    fault.armed = false;
-    fs.writeFileSync(path, String(data).slice(0, 8), options);
-    throw Object.assign(new Error("EFBIG: file too large"), { code: "EFBIG" });
+    if (fault.armed) {
+      fault.armed = false;
+      fs.writeFileSync(path, String(data).slice(0, 8), options);
+      throw Object.assign(new Error("EFBIG: file too large"), { code: "EFBIG" });
+    }
+    const res = fs.writeFileSync(path, data, options);
+    const hook = fault.afterStage;
+    if (hook) { fault.afterStage = null; hook(String(path)); }
+    return res;
   };
-  return { ...fs, writeFileSync };
+  const linkSync: typeof fs.linkSync = (src, dst) => {
+    if (fault.exdevOnce) { fault.exdevOnce = false; throw Object.assign(new Error("EXDEV"), { code: "EXDEV" }); }
+    return fs.linkSync(src, dst);
+  };
+  return { ...fs, linkSync, writeFileSync };
 });
 
 const FIXTURE_GROUP = "RESERVE_SLICE:fixture";
@@ -246,8 +254,21 @@ describe("curation ledger append", () => {
     fault.armed = true;
     expect(write).toThrow("EFBIG");
     expect(readdirSync(dir)).toEqual(["0000.json"]);
+    fault.afterStage = (p) => { expect(dirname(p)).toBe(dirname(dir)); expect(readCurationLedger(dir, options).ledger.decisions).toHaveLength(1); };
     write();
     expect(readCurationLedger(dir, options).ledger.decisions).toHaveLength(2);
+    // Same-device bind mount (EXDEV on link): retries staged inside dir under strict UUID temp name.
+    const mountDir = join(temporaryDirectory(), "bind-mount");
+    mkdirSync(mountDir);
+    writeFileSync(join(mountDir, "0000.json"), bytes);
+    fault.exdevOnce = true;
+    fault.afterStage = () => {
+      fault.afterStage = (p) => { expect(dirname(p)).toBe(mountDir); expect(readCurationLedger(mountDir, options).ledger.decisions).toHaveLength(1); };
+    };
+    writeCurationLedger({ ...options, path: mountDir, ledger, expectedSha256: read.sha256 });
+    expect(readCurationLedger(mountDir, options).ledger.decisions).toHaveLength(2);
+    writeFileSync(join(mountDir, ".ledger-append-0001-123-a.tmp"), "");
+    expectAppendReason(() => readCurationLedger(mountDir, options), "ledger-segment-invalid");
     rmSync(join(dir, "0001.json"));
     writeFileSync(join(dir, "0001.json"), serializeCurationLedgerSegment(1, head, [datedDecision(3)]));
     expectAppendReason(write, "ledger-changed");

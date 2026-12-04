@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
 import { linkSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import {
@@ -538,11 +538,14 @@ function parseLedgerJson(text: string, path: string): unknown {
   }
 }
 
+const CURATION_LEDGER_STAGE_FILE =
+  /^\.ledger-append-[0-9]{4}-[0-9]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
+
 function readSegmentedCurationLedger(
   directory: string,
   options: CurationLedgerReadOptions,
 ): ReadCurationLedgerResult {
-  const names = readdirSync(directory).sort();
+  const names = readdirSync(directory).filter((name) => !CURATION_LEDGER_STAGE_FILE.test(name)).sort();
   const stray = names.find((name, index) =>
     CURATION_LEDGER_SEGMENT_FILE.exec(name)?.[1] !== String(index).padStart(4, "0"));
   if (names.length === 0 || stray !== undefined) {
@@ -828,23 +831,34 @@ export function writeCurationLedger(input: WriteCurationLedgerInput): void {
     if (appended.length === 0) return;
     const index = existing.segments.length;
     if (index > 9999) throw new LedgerAppendError("ledger-segment-invalid", "segment index space exhausted");
-    const path = join(source.directory, `${String(index).padStart(4, "0")}.json`);
-    const temporary = join(source.directory, `.tmp-${basename(path, ".json")}-${process.pid}-${randomUUID()}`);
-    try {
-      writeFileSync(temporary, serializeCurationLedgerSegment(index, existing.ledger, appended), {
-        flag: "wx",
-        flush: true,
-      });
-      // link(2) never replaces: a racing append that published first wins.
-      linkSync(temporary, path);
-    } catch (error) {
-      if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
-      throw new LedgerAppendError("ledger-changed", `${path} was created concurrently; re-read and retry`);
-    } finally {
+    const dir = resolve(source.directory);
+    const parent = dirname(dir);
+    const path = join(dir, `${String(index).padStart(4, "0")}.json`);
+    const payload = serializeCurationLedgerSegment(index, existing.ledger, appended);
+    const stageName = `.ledger-append-${basename(path, ".json")}-${process.pid}-${randomUUID()}.tmp`;
+    // Prefer parent on the same device so dir stays spotless; fall back inside
+    // dir for separate mounts or Linux same-device bind mounts (EXDEV on link).
+    const stageDirs = statSync(dir).dev === statSync(parent).dev ? [parent, dir] : [dir];
+    for (let i = 0; i < stageDirs.length; i++) {
+      const temporary = join(stageDirs[i]!, stageName);
       try {
-        unlinkSync(temporary);
+        writeFileSync(temporary, payload, { flag: "wx", flush: true });
+        // link(2) never replaces: a racing append that published first wins.
+        linkSync(temporary, path);
+        return;
       } catch (error) {
-        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+        const code = (error as NodeJS.ErrnoException)?.code;
+        if (code === "EXDEV" && i + 1 < stageDirs.length) continue;
+        if (code === "EEXIST") {
+          throw new LedgerAppendError("ledger-changed", `${path} was created concurrently; re-read and retry`);
+        }
+        throw error;
+      } finally {
+        try {
+          unlinkSync(temporary);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+        }
       }
     }
     return;
