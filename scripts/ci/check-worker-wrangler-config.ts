@@ -20,7 +20,6 @@ const PAIRED_RUNTIME_FIELDS = [
   { section: "root", key: "minify" },
   { section: "root", key: "keep_names" },
   { section: "root", key: "upload_source_maps" },
-  { section: "alias", key: "#pharos-full-catalog" },
   { section: "limits", key: "cpu_ms" },
   { section: "observability", key: "enabled" },
   { section: "observability.logs", key: "enabled" },
@@ -159,9 +158,14 @@ export function evaluateWorkerWranglerConfig(
     section === "r2_buckets" && key === "binding" && unquote(value) === "SAFETY_CAPTURE_ARCHIVE")) {
     issues.push("Public must not own the accepted Safety capture archive bucket binding.");
   }
+  // Only heavy may load the lossless catalog; public reachability is proven absent
+  // by check:worker-package, so an alias there could only mask a regression.
   const catalogAliases = assignments.filter(({ section, key }) => section === "alias" && key === "#pharos-full-catalog");
-  if (catalogAliases.length !== 1 || unquote(catalogAliases[0]?.value) !== "./src/lib/full-stablecoin-catalog.ts") {
-    issues.push("Worker full catalog alias must resolve to ./src/lib/full-stablecoin-catalog.ts.");
+  if (role === "public" && catalogAliases.length > 0) {
+    issues.push("Public Worker must not alias #pharos-full-catalog.");
+  } else if (role === "heavy" && (catalogAliases.length !== 1
+    || unquote(catalogAliases[0]?.value) !== "./src/lib/full-stablecoin-catalog.ts")) {
+    issues.push("Heavy Worker full catalog alias must resolve to ./src/lib/full-stablecoin-catalog.ts.");
   }
   const routes = assignments.filter(({ key }) => key === "routes");
   const rootRoutes = routes.filter(({ section }) => section === "root");

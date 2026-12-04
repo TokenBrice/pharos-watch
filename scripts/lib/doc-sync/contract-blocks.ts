@@ -283,7 +283,7 @@ function renderWorkerRuntimeSnippet(toml: string): string {
   const field = (section: string, key: string) => {
     const value = config.get(assignmentKey(section, key));
     if (value === undefined) throw new Error(`worker/wrangler.toml: missing runtime configuration ${section}.${key}`);
-    return `${key.startsWith("#") ? JSON.stringify(key) : key} = ${value}`;
+    return `${key} = ${value}`;
   };
   const rules = assignments.filter(({ section }) => section === "rules");
   const textStart = rules.findIndex(({ key, value }) => key === "type" && value === '"Text"');
@@ -293,7 +293,6 @@ function renderWorkerRuntimeSnippet(toml: string): string {
   return [
     "\n```toml",
     ...["compatibility_date", "compatibility_flags", "workers_dev", "preview_urls", "minify", "keep_names", "upload_source_maps"].map((key) => field("root", key)),
-    "", "[alias]", field("alias", "#pharos-full-catalog"),
     "", "[[rules]]", ...textRule.map(({ key, value }) => `${key} = ${value}`),
     "", "[limits]", field("limits", "cpu_ms"),
     "", "[observability]", field("observability", "enabled"), field("observability", "head_sampling_rate"),

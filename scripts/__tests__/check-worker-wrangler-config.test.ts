@@ -32,9 +32,6 @@ routes = [
   { pattern = "ops-api.pharos.watch", custom_domain = true }
 ]
 
-[alias]
-"#pharos-full-catalog" = "./src/lib/full-stablecoin-catalog.ts"
-
 [version_metadata]
 binding = "CF_VERSION_METADATA"
 
@@ -250,11 +247,10 @@ describe("check-worker-wrangler-config", () => {
       expect(report.issues).toContain(`${workerRole} [root].upload_source_maps must be true.`);
     }
   });
-  it("rejects a missing lossless Worker catalog alias", () => {
-    const report = evaluateWorkerWranglerConfig(VALID_CONFIG.replace(
-      '"#pharos-full-catalog" = "./src/lib/full-stablecoin-catalog.ts"', "",
-    ));
-    expect(report.issues).toContain("Worker full catalog alias must resolve to ./src/lib/full-stablecoin-catalog.ts.");
+  it("keeps the lossless catalog alias heavy-only", () => {
+    expect(evaluateWorkerWranglerConfig(`${VALID_CONFIG}\n[alias]\n"#pharos-full-catalog" = "x"\n`).issues).toContain("Public Worker must not alias #pharos-full-catalog.");
+    expect(evaluateWorkerWranglerConfig(VALID_CONFIG, { workerRole: "heavy" }).issues)
+      .toContain("Heavy Worker full catalog alias must resolve to ./src/lib/full-stablecoin-catalog.ts.");
   });
   it("accepts root-owned custom domains and fallthrough asset rules", () => {
     expect(evaluateWorkerWranglerConfig(VALID_CONFIG)).toEqual({ failed: false, issues: [] });

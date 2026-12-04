@@ -266,7 +266,7 @@ describe("Safety Score v9 evaluation-build manifest", () => {
   });
 
   it("binds the configured Worker full-catalog decoder and its transported complete bytes", () => {
-    const configPath = resolve(REPO_ROOT, "worker/wrangler.toml");
+    const configPath = resolve(REPO_ROOT, "worker/wrangler.heavy.toml");
     const alias = parseAssignments(readFileSync(configPath, "utf8"))
       .find((assignment) => assignment.section === "alias" && assignment.key === "#pharos-full-catalog");
     expect(alias).toBeDefined();
