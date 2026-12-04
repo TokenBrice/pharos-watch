@@ -117,6 +117,26 @@ function compactPriceSourceAttemptLedger(ledger: PriceSourceAttemptLedger): Omit
   };
 }
 
+// The price-source attempt ledger is the persisted per-asset view, so run
+// metadata drops the raw attempt arrays it was built from.
+function withoutAssetAttempts<T extends { assetAttempts?: unknown }>(value: T): Omit<T, "assetAttempts"> {
+  const { assetAttempts: _assetAttempts, ...rest } = value;
+  return rest;
+}
+
+// Readers re-hydrate acknowledgedGap from registry review truth
+// (parseMissingActivePriceDetail), so persisting it only costs bytes. Omit the
+// optional key entirely: stripping only its fields would fail
+// ActivePriceCoverageHealthSchema on read-back.
+function omitPersistedAcknowledgedGaps<T extends { missingActiveAssets: readonly { acknowledgedGap?: unknown }[] }>(
+  coverage: T,
+): T {
+  return {
+    ...coverage,
+    missingActiveAssets: coverage.missingActiveAssets.map(({ acknowledgedGap: _acknowledgedGap, ...detail }) => detail),
+  };
+}
+
 function compactDiagnosticValue(value: unknown, depth = 0): unknown {
   if (value == null || typeof value === "number" || typeof value === "boolean") return value;
   if (typeof value === "string") {
@@ -613,6 +633,7 @@ export function buildStablecoinsSyncResult(input: {
     providerDiagnostics: input.providerDiagnostics ?? [],
     authoritativeOverrideStats: input.authoritativeOverrideStats,
   });
+  const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(activePriceCoverage);
   const supplyQuarantined = (input.supplyChainGuard?.quarantinedAssetIds.length ?? 0) > 0
     || (input.supplyChainGuard?.unavailableAssetIds.length ?? 0) > 0;
   const degradedReason = resolveSyncDegradedReason({
@@ -641,10 +662,12 @@ export function buildStablecoinsSyncResult(input: {
     enrichment: compactDiagnosticValue(input.enrichStats),
     enrichmentDisabled: input.enrichStats == null,
     authoritativeOverrides: input.authoritativeOverrideCount ?? 0,
-    authoritativeOverrideStats: compactDiagnosticValue(input.authoritativeOverrideStats),
+    authoritativeOverrideStats: compactDiagnosticValue(
+      input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
+    ),
     gtProbe: compactDiagnosticValue(input.gtProbe.stats),
     priceValidation: compactDiagnosticValue(input.priceValidationStats),
-    providerDiagnostics: compactDiagnosticValue(input.providerDiagnostics ?? []),
+    providerDiagnostics: compactDiagnosticValue((input.providerDiagnostics ?? []).map(withoutAssetAttempts)),
     nativeMarket: input.providerDiagnostics?.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
     rejectedPrices: input.rejectedCount,
     priceObservationEffectiveness: input.priceObservationEffectiveness,
@@ -660,7 +683,7 @@ export function buildStablecoinsSyncResult(input: {
     activePublicationCoverage: publicationCoverage,
     ...(degradedReason ? { reason: degradedReason } : {}),
     ...(input.depegHeldReason ? { depegHeldReason: input.depegHeldReason } : {}),
-    activePriceCoverage,
+    activePriceCoverage: persistedActivePriceCoverage,
     priceSourceAttemptLedger,
     upstreamFetchOk: input.upstreamFetchOk ?? true,
     payloadAccepted: input.payloadAccepted ?? true,
@@ -759,7 +782,7 @@ export function buildStablecoinsSyncResult(input: {
       metadata,
       priceSourceHealth,
       publicationCoverage,
-      activePriceCoverage,
+      activePriceCoverage: persistedActivePriceCoverage,
       priceSourceAttemptLedger,
       capabilities,
       originalMetadataBytes: serializedByteLength(serializedMetadata),
@@ -812,9 +835,9 @@ export function buildFallbackStablecoinsSyncResult(input: {
       input.assets.map((asset) => String(asset.id)).filter((id) => !restoredIds.has(id)),
       input.syncStartSec,
     ));
-  const persistedActivePriceCoverage = input.activePriceCoverage.missingActiveAssets.length > 20
+  const persistedActivePriceCoverage = omitPersistedAcknowledgedGaps(input.activePriceCoverage.missingActiveAssets.length > 20
     ? compactStablecoinActivePriceCoverage(input.activePriceCoverage, 20)
-    : input.activePriceCoverage;
+    : input.activePriceCoverage);
   const priceSourceAttemptLedger = compactPriceSourceAttemptLedger(buildPriceSourceAttemptLedger({
     missingActiveIds: input.activePriceCoverage.missingActiveIds,
     providerDiagnostics: input.providerDiagnostics,
@@ -846,14 +869,14 @@ export function buildFallbackStablecoinsSyncResult(input: {
       fallbackMode: "coingecko-supply-fallback",
       validationFailures: 0,
       enrichment: input.enrichStats,
-      providerDiagnostics: input.providerDiagnostics,
+      providerDiagnostics: input.providerDiagnostics.map(withoutAssetAttempts),
       nativeMarket: input.providerDiagnostics.find((diagnostic) => diagnostic.nativeMarket)?.nativeMarket,
       rejectedPrices: input.rejectedCount,
       priceObservationEffectiveness: input.priceObservationEffectiveness,
       ...(input.openDepegContinuity ? { openDepegContinuity: input.openDepegContinuity } : {}),
       cachedFallbackPrices: input.cachedFallbackCount,
       authoritativeOverrides: input.authoritativeOverrideCount,
-      authoritativeOverrideStats: input.authoritativeOverrideStats,
+      authoritativeOverrideStats: input.authoritativeOverrideStats && withoutAssetAttempts(input.authoritativeOverrideStats),
       stalenessWarning: input.stalenessWarning,
       priceStaleness: input.stalenessSummary,
       stalenessCheckFailed: input.stalenessCheckFailed,

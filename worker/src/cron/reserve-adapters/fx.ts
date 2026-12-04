@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
@@ -115,29 +116,27 @@ export async function fetchFxReserves(
 ): Promise<AdapterResult> {
   const input = requireOnchainInput(config.inputs.primary, "fx");
   const params = parseLiveReserveAdapterParams("fx", config.params);
-  const balances = await Promise.all(
-    (Object.keys(TOKEN_META) as Array<keyof typeof TOKEN_META>).map(async (key): Promise<FxBalance> => {
-      const meta = TOKEN_META[key];
-      const onchain = makeOnchainCallers(input, {
-        signal,
-        ctx,
-        rpcUrl: params.rpcUrl,
-        fallbackRpcUrl: params.fallbackRpcUrl,
-        timeoutMs: 12_000,
-      });
-      const [amountRaw, debtRaw] = await Promise.all([
-        onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_COLLATERALS_SELECTOR),
-        onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_DEBTS_SELECTOR),
-      ]);
-      if (amountRaw == null) {
-        throw new Error(`fx on-chain collateral read failed for ${key}`);
-      }
-      if (debtRaw == null) {
-        throw new Error(`fx on-chain debt read failed for ${key}`);
-      }
-      return { key, amountRaw, debtRaw };
-    }),
-  );
+  const balances = await mapWithConcurrency(Object.keys(TOKEN_META) as Array<keyof typeof TOKEN_META>, 4, async (key): Promise<FxBalance> => {
+    const meta = TOKEN_META[key];
+    const onchain = makeOnchainCallers(input, {
+      signal,
+      ctx,
+      rpcUrl: params.rpcUrl,
+      fallbackRpcUrl: params.fallbackRpcUrl,
+      timeoutMs: 12_000,
+    });
+    const [amountRaw, debtRaw] = await Promise.all([
+      onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_COLLATERALS_SELECTOR),
+      onchain.uint256(meta.poolAddress, GET_TOTAL_RAW_DEBTS_SELECTOR),
+    ]);
+    if (amountRaw == null) {
+      throw new Error(`fx on-chain collateral read failed for ${key}`);
+    }
+    if (debtRaw == null) {
+      throw new Error(`fx on-chain debt read failed for ${key}`);
+    }
+    return { key, amountRaw, debtRaw };
+  });
 
   return buildFxResult(
     balances.filter((entry) => entry.amountRaw > 0n),

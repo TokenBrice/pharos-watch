@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ContractDeployment } from "@shared/types/stablecoin-meta-primitives";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
@@ -113,37 +114,35 @@ export async function aggregateMultichainErc20Supply(options: {
     throw new Error(`${adapterKey}: no EVM or Tron contracts available for ${coin.id}`);
   }
 
-  const supplyReads = await Promise.all(
-    readableContracts.map(async (contract): Promise<SupplyRead> => {
-      if (contract.decimals == null) {
-        logWorkerEventArgs(
-          "handler",
-          "warn",
-          `[${adapterKey}] ${contract.chain} supply probe skipped for ${coin.symbol}: contract decimals are missing`,
-        );
-        return { contract, raw: null, noRpc: false };
+  const supplyReads = await mapWithConcurrency(readableContracts, 4, async (contract): Promise<SupplyRead> => {
+    if (contract.decimals == null) {
+      logWorkerEventArgs(
+        "handler",
+        "warn",
+        `[${adapterKey}] ${contract.chain} supply probe skipped for ${coin.symbol}: contract decimals are missing`,
+      );
+      return { contract, raw: null, noRpc: false };
+    }
+    if (!isTronContract(contract) && !chainHasRpc(contract.chain, ctx)) {
+      return { contract, raw: null, noRpc: true };
+    }
+    if (!isTronContract(contract) && ctx?.chainRpcs
+      && registryRpcEndpoints(ctx.chainRpcs.get(contract.chain)).length === 0) {
+      return { contract, raw: null, noRpc: false };
+    }
+    let raw: bigint | null;
+    if (isTronContract(contract)) {
+      raw = await fetchTronErc20TotalSupply(contract.address, signal, tronCtx ?? ctx);
+    } else {
+      try {
+        raw = await readEvmSupply(contract);
+      } catch (error) {
+        rethrowIfAborted(error, signal);
+        raw = null;
       }
-      if (!isTronContract(contract) && !chainHasRpc(contract.chain, ctx)) {
-        return { contract, raw: null, noRpc: true };
-      }
-      if (!isTronContract(contract) && ctx?.chainRpcs
-        && registryRpcEndpoints(ctx.chainRpcs.get(contract.chain)).length === 0) {
-        return { contract, raw: null, noRpc: false };
-      }
-      let raw: bigint | null;
-      if (isTronContract(contract)) {
-        raw = await fetchTronErc20TotalSupply(contract.address, signal, tronCtx ?? ctx);
-      } else {
-        try {
-          raw = await readEvmSupply(contract);
-        } catch (error) {
-          rethrowIfAborted(error, signal);
-          raw = null;
-        }
-      }
-      return { contract, raw, noRpc: false };
-    }),
-  );
+    }
+    return { contract, raw, noRpc: false };
+  });
 
   const successful = supplyReads.filter(
     (entry): entry is { contract: ContractDeployment & { decimals: number }; raw: bigint; noRpc: boolean } =>
@@ -363,7 +362,7 @@ export async function aggregateScopedLiabilitySupply(options: {
     seenIncluded.add(entry.chain);
     return true;
   });
-  const reads = await Promise.all(uniqueIncluded.map(async (entry): Promise<IncludedRead> => {
+  const reads = await mapWithConcurrency(uniqueIncluded, 4, async (entry): Promise<IncludedRead> => {
     const deployments = contracts.filter((contract) => contract.chain === entry.chain);
     if (deployments.length !== 1) {
       return {
@@ -382,7 +381,7 @@ export async function aggregateScopedLiabilitySupply(options: {
       rethrowIfAborted(error, signal);
       return { ok: false, chain: entry.chain, reason: redactProviderUrls(toErrorMessage(error)) };
     }
-  }));
+  });
 
   const contributions = reads.flatMap((read) => (read.ok ? [read.contribution] : []));
   const failedChains = reads.flatMap((read) => (read.ok ? [] : [{ chain: read.chain, reason: read.reason }]));

@@ -142,6 +142,18 @@ describe("fetchWithRetry", () => {
   });
 
 
+  it.each([200, 429])("cancels the body when validateResponse rejects a %s before retrying", async (status) => {
+    const cancel = vi.fn();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new ReadableStream<Uint8Array>({ cancel }), {
+      status, headers: { "Retry-After": "1" },
+    })));
+    const validateResponse = () => { throw new Error("bad content-type"); };
+    await expect(fetchJsonWithRetry("https://example.test", undefined, 1, {
+      passthroughStatuses: [429], validateResponse, throwOnFinalNetworkError: true,
+    })).rejects.toThrow("bad content-type");
+    expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
   it("passes through configured non-ok statuses", async () => {
     const fetchMock = mockFetch([{ match: () => true, body: { error: "unprocessable" }, status: 422 }]);
 

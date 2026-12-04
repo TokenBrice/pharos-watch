@@ -8,10 +8,21 @@ import { REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES } from "../report-cards
 
 const SAFETY_SCORE_V9_INPUT_WARNING_RATIO = 0.75;
 
+/**
+ * Off (monolithic) mode evaluates every active asset in one invocation, so it
+ * stays capped at the reviewed 397 active assets (Decision A6). The chunked
+ * queue bounds per-invocation work by chunk, so only the reviewed full-catalog
+ * ceiling applies there.
+ */
+function getSafetyScoreV9ActiveAssetCap(queueMode: "on" | "off" = "off"): number {
+  return queueMode === "on" ? SAFETY_SCORE_V9_CATALOG_MAX_ASSETS : SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS;
+}
+
 export function assessSafetyScoreV9ResourceBudget(input: {
   catalogAssets: number;
   activeAssets: number;
   inputBytes: number | null;
+  queueMode?: "on" | "off";
 }): {
   admitted: boolean;
   reason: "resource-budget-exceeded" | null;
@@ -20,7 +31,7 @@ export function assessSafetyScoreV9ResourceBudget(input: {
   const admitted = Number.isSafeInteger(input.catalogAssets) && input.catalogAssets >= 0 &&
     input.catalogAssets <= SAFETY_SCORE_V9_CATALOG_MAX_ASSETS &&
     Number.isSafeInteger(input.activeAssets) && input.activeAssets >= 0 &&
-    input.activeAssets <= SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS &&
+    input.activeAssets <= getSafetyScoreV9ActiveAssetCap(input.queueMode) &&
     (input.inputBytes === null || (Number.isSafeInteger(input.inputBytes) && input.inputBytes >= 0 &&
       input.inputBytes <= REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES));
   return {

@@ -299,6 +299,17 @@ describe("computeSafetyScoreV9", () => {
     expect(mocks.runPublication.mock.calls[0]![0]).toMatchObject({ publicationDeadlineMs: deadlineMs });
   });
 
+  it("records present-but-malformed carry and transfer-materiality caches in metadata", async () => {
+    const keys = ["safety-score-v9:supply-attribution-last-admitted:v1", "safety-score-v9:transfer-materiality-generation:v1"];
+    const caches = await mocks.getCaches();
+    for (const key of keys) caches.set(key, { value: "{malformed" });
+    mocks.getCaches.mockImplementation(async () => new Map(caches));
+    mockPublishedPreparation();
+    const metadata = JSON.parse((await runCompute()).metadata!);
+    expect(mocks.applySupplyGeneration.mock.calls[0]![2]).toBeNull();
+    expect(metadata.malformedCaches).toEqual(keys);
+  });
+
   it("passes the last admitted supply packets to application and records carried assets (10.26)", async () => {
     const lastAdmitted = {
       schemaVersion: 1, generationId: `safety-score-v9-supply-attribution:v1:${"b".repeat(64)}`, attributionById: {},

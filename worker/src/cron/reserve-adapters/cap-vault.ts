@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { formatAddress } from "@shared/lib/format";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -365,7 +366,7 @@ export async function fetchCapVaultReserves(
   const supplyUsd = tokenSupplyRaw != null ? decimalNumberFromBigInt(tokenSupplyRaw, 18) : null;
   const redemptionFeeBps = redeemFeeRaw != null ? redeemFeeBpsFromRay(redeemFeeRaw) : null;
 
-  const assetStates = await Promise.all(assetAddresses.map(async (address) => {
+  const assetStates = await mapWithConcurrency(assetAddresses, 4, async (address) => {
     const encodedAddress = encodeAddress(address);
     const assetMetadataReads = Promise.all([
       onchain.uint256(address, DECIMALS_SELECTOR),
@@ -416,11 +417,13 @@ export async function fetchCapVaultReserves(
       pausedStatusUnavailable,
       ...(assetConfig.priceUsd != null ? { priceUsd: assetConfig.priceUsd } : {}),
     } satisfies CapVaultAssetState;
-  }));
+  });
 
   const now = ctx?.nowSec ?? Math.floor(Date.now() / 1000);
-  const sourceBoundAssetStates = await Promise.all(
-    assetStates.map((asset) => resolveSourceBoundOutputPrice(asset, onchain, now)),
+  const sourceBoundAssetStates = await mapWithConcurrency(
+    assetStates,
+    4,
+    (asset) => resolveSourceBoundOutputPrice(asset, onchain, now),
   );
 
   const result = adaptCapVaultState({

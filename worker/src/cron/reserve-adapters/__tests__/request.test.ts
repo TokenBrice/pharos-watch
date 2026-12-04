@@ -348,8 +348,10 @@ describe("adapter request cache", () => {
     expect((error as Error).message).not.toContain("request-secret");
   });
 
-  it("rejects an unreviewed response URL before its body is consumed", async () => {
-    const response = new Response(new TextEncoder().encode("private upstream body"), { status: 200 });
+  it("rejects an unreviewed response URL and cancels its body unread", async () => {
+    const pull = vi.fn();
+    const cancel = vi.fn();
+    const response = new Response(new ReadableStream({ pull, cancel }, { highWaterMark: 0 }), { status: 200 });
     Object.defineProperty(response, "url", { value: "https://unreviewed.example/index" });
     vi.stubGlobal("fetch", vi.fn(async () => response));
 
@@ -362,7 +364,8 @@ describe("adapter request cache", () => {
         },
       },
     )).rejects.toThrow("unreviewed response host");
-    expect(response.bodyUsed).toBe(false);
+    expect(pull).not.toHaveBeenCalled();
+    expect(cancel).toHaveBeenCalledOnce();
   });
 
   it("lets text readers opt into manual redirects", async () => {

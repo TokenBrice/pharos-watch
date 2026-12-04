@@ -2,6 +2,7 @@ import { sampleDepegDeadBandNotices } from "../../detect-depegs";
 import { describe, expect, it } from "vitest";
 import { ACTIVE_STABLECOINS, ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
 import { PriceSourceHealthSchema } from "@shared/types/pricing-source-health";
+import { ActivePriceCoverageHealthSchema } from "@shared/types/status";
 import {
   buildFallbackStablecoinsSyncResult,
   buildSizeGuardedStablecoinsSyncMetadata,
@@ -443,6 +444,25 @@ describe("stablecoins pricing metadata", () => {
     expect(metadata.activePriceCoverage.missingActiveIds).toContain(missingId);
     expect(metadata.priceSourceAttemptLedger.missingActiveIdCount).toBe(ACTIVE_STABLECOINS.length);
     expect(metadata.priceSourceAttemptLedger.records).toContainEqual([missingId, "coinmarketcap", "coinmarketcap", null, "slug:missing", "rejected", "stale", 1_777_000_000, 1_776_900_000, false]);
+  });
+
+  it.each(["main", "fallback"] as const)("drops raw attempts and persisted acknowledgedGap keys on the %s path", (path) => {
+    const review = STABLECOIN_PRICE_GAP_REVIEWS.find((e) => e.stablecoinId === "dllr-sovryn")!;
+    const assets = ACTIVE_STABLECOINS.map((a): PeggedAsset => ({ ...identity(a), price: a.id === review.stablecoinId ? null : 1, priceSource: a.id === review.stablecoinId ? "missing" : "coingecko", circulating: { peggedUSD: 1 } }));
+    const syncStartSec = review.reviewedAt + Math.floor((review.expiresAt - review.reviewedAt) / 2);
+    const attempt: PricingAssetAttemptRecord = { assetId: review.stablecoinId, adapter: "coinmarketcap", source: "coinmarketcap", target: "slug:x", state: "attempted", result: "rejected", rejectionClass: "stale", candidateAt: syncStartSec, observedAt: syncStartSec, replaySafe: false };
+    const activePriceCoverage = evaluateStablecoinActivePriceCoverage(assets, undefined, { nowSec: syncStartSec });
+    expect(activePriceCoverage.missingActiveAssets[0]!.acknowledgedGap).toBeTruthy();
+    const input = { ...syncInput(assets), syncStartSec, activePriceCoverage, cacheKey: "stablecoins", authoritativeOverrideCount: 0, cachedFallbackCount: 0,
+      providerDiagnostics: [{ source: "coinmarketcap" as const, stage: "fallback" as const, endpoint: "cmc", status: 200, ok: true, success: false, assetAttempts: [attempt] }],
+      authoritativeOverrideStats: { assetAttempts: [attempt] } as never };
+    const metadata = JSON.parse((path === "main" ? buildStablecoinsSyncResult(input) : buildFallbackStablecoinsSyncResult(input)).metadata!);
+    expect(metadata.providerDiagnostics[0]).not.toHaveProperty("assetAttempts");
+    expect(metadata.authoritativeOverrideStats).not.toHaveProperty("assetAttempts");
+    expect(metadata.priceSourceAttemptLedger.records).toHaveLength(2);
+    expect(metadata.activePriceCoverage.pricedActiveIds).toHaveLength(ACTIVE_IDS.size - 1);
+    expect(metadata.activePriceCoverage.missingActiveAssets[0]).not.toHaveProperty("acknowledgedGap");
+    expect(ActivePriceCoverageHealthSchema.safeParse({ ...metadata.activePriceCoverage, status: "incomplete", observedAt: null }).success).toBe(true);
   });
 
   it("degrades size-guarded metadata through bounded rungs and fails closed when no rung fits", () => {

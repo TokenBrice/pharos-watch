@@ -261,16 +261,16 @@ describe("independent-assurance manifest framework", () => {
         .rejects.toThrow(/PDF response host .* is not in the reviewed allowlist/);
     },
   );
-  it("rejects an unreviewed index redirect before reading its body", async () => {
+  it("rejects an unreviewed index redirect and releases its body unread", async () => {
     const fetchMock = installFetch({ indexFinalUrl: "https://unreviewed.example/index" });
     await expect(verify()).rejects.toThrow(/index response host .* is not in the reviewed allowlist/);
-    expect(((await fetchMock.mock.results[0]!.value) as Response).bodyUsed).toBe(false);
+    expect(((await fetchMock.mock.results[0]!.value) as Response).bodyUsed).toBe(true);
   });
 
-  it("rejects an unreviewed PDF redirect before reading its body", async () => {
+  it("rejects an unreviewed PDF redirect and releases its body unread", async () => {
     const fetchMock = installFetch({ pdfFinalUrl: "https://unreviewed.example/report.pdf" });
     await expect(verify()).rejects.toThrow(/PDF response host .* is not in the reviewed allowlist/);
-    expect(((await fetchMock.mock.results[1]!.value) as Response).bodyUsed).toBe(false);
+    expect(((await fetchMock.mock.results[1]!.value) as Response).bodyUsed).toBe(true);
   });
 
   it("rejects an oversized index page before parsing it", async () => {

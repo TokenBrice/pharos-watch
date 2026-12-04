@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -175,7 +176,7 @@ export async function fetchBranchBalances(
       : encodeBalanceOfCallData(branch.holder),
   });
   const convertReceipts = async (entries: BranchBalanceEntry[]): Promise<BranchBalanceEntry[]> =>
-    Promise.all(entries.map(async (entry) => {
+    mapWithConcurrency(entries, 4, async (entry) => {
       const { branch } = entry;
       if (!branch.receipt || entry.balanceRaw == null || entry.balanceRaw === 0n) return entry;
       if (!branch.priceToken || branch.priceToken.chain !== input.chain) {
@@ -224,26 +225,24 @@ export async function fetchBranchBalances(
       // cToken human units × rate / 10^(18 + underlyingDecimals - cTokenDecimals).
       // In raw units the token decimal factors cancel; floor to whole underlying units.
       return { ...entry, balanceRaw: entry.balanceRaw * rate / 10n ** 18n, balanceDecimals: Number(decimals) };
-    }));
-  const fetchIndividually = () => Promise.all(
-    params.branches.map(async (branch) => {
-      const raw = branch.balanceRead
-        ? await fetchOnchainUint256({
-            ...balanceCall(branch), chain: input.chain, signal, ctx,
-            rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
-          })
-        : await fetchErc20Balance(
-            input, branch.token.address, branch.holder, signal, ctx, params.rpcUrl, params.fallbackRpcUrl,
-          );
-      const observedDecimals = branch.balanceRead || branch.receipt
-        ? await fetchOnchainUint256({
-            contract: branch.token.address, data: DECIMALS_SELECTOR, chain: input.chain, signal, ctx,
-            rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
-          })
-        : undefined;
-      return { branch, balanceRaw: raw, ...(observedDecimals !== undefined ? { observedDecimals } : {}) };
-    }),
-  );
+    });
+  const fetchIndividually = () => mapWithConcurrency(params.branches, 4, async (branch) => {
+    const raw = branch.balanceRead
+      ? await fetchOnchainUint256({
+          ...balanceCall(branch), chain: input.chain, signal, ctx,
+          rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+        })
+      : await fetchErc20Balance(
+          input, branch.token.address, branch.holder, signal, ctx, params.rpcUrl, params.fallbackRpcUrl,
+        );
+    const observedDecimals = branch.balanceRead || branch.receipt
+      ? await fetchOnchainUint256({
+          contract: branch.token.address, data: DECIMALS_SELECTOR, chain: input.chain, signal, ctx,
+          rpcUrl: params.rpcUrl, fallbackRpcUrl: params.fallbackRpcUrl,
+        })
+      : undefined;
+    return { branch, balanceRaw: raw, ...(observedDecimals !== undefined ? { observedDecimals } : {}) };
+  });
   const isSingleChainEvmConfig = params.branches.every((branch) =>
     (branch.chain ?? branch.token.chain) === input.chain
     && canonicalEvmAddress(branch.token.address) !== null

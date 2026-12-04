@@ -226,6 +226,16 @@ describe("ESLint config ratchets", () => {
     ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
       rule: "pharos/no-fail-open-reads", name, source, count, filePath: filePath ?? "worker/src/lib/__f.ts",
     })),
+    ...([
+      ["dynamic map and spread fan-outs", "export const f = (xs: number[]) => [Promise.all(xs.map(async (x) => x)), Promise.all([g(), ...xs.map(async (x) => x)])];", 2],
+      ["fixed tuple and bounded map pass", "export const f = (xs: number[]) => [Promise.all([g(), h()]), mapWithConcurrency(xs, 4, async (x) => x)];", 0],
+      ["/api/ literal guard retained", 'export const r = fetch("/api/stablecoins");', 1],
+      ["checkpoint passes", "export const f = (xs: number[]) => Promise.all(xs.map(async (x) => x));", 0, "worker/src/cron/reserve-adapters/reserve-checkpoint.ts"],
+      ["other cron passes", "export const f = (xs: number[]) => Promise.all(xs.map(async (x) => x));", 0, "worker/src/cron/__fan-out-fixture.ts"],
+    ] satisfies Array<[string, string, number, string?]>).map(([name, source, count, filePath]) => ({
+      rule: "no-restricted-syntax", name, source, count,
+      filePath: filePath ?? "worker/src/cron/reserve-adapters/__fan-out-fixture.ts",
+    })),
   ];
 
   it.each(styleProbes)("$rule rejects $name", async ({ rule, source, count, filePath }) => {

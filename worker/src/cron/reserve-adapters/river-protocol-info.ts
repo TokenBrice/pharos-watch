@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import type { AdapterContext, AdapterResult } from "./types";
@@ -296,8 +297,10 @@ async function probeRiverRedemption(
   const probeable = (coin.contracts ?? []).filter((contract) => SATOSHI_APP_BY_CHAIN[contract.chain]);
   if (probeable.length === 0) return null;
 
-  const results = await Promise.all(
-    probeable.map((contract) => probeRiverChain(contract.chain, contract.address, signal, ctx)),
+  const results = await mapWithConcurrency(
+    probeable,
+    4,
+    (contract) => probeRiverChain(contract.chain, contract.address, signal, ctx),
   );
   const chains = results.filter((entry): entry is RiverChainRedemption => entry != null);
   if (chains.length === 0) return null;

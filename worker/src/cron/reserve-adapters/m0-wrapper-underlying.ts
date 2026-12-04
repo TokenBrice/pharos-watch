@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   parseLiveReserveAdapterParams,
 } from "@shared/lib/live-reserve-adapters";
@@ -142,34 +143,32 @@ export async function fetchM0WrapperUnderlyingReserves(
     // failure, decimals mismatch) throws rather than computing coverage from
     // whichever deployments happened to succeed — a partial-chain aggregate is
     // exactly the false-snapshot failure mode this aggregation exists to fix.
-    const additionalReads = await Promise.all(
-      additionalDeployments.map(async (deployment) => {
-        const deploymentRpcUrl = deployment.rpcUrl ?? getPublicRpcUrl(deployment.chain);
-        if (!deploymentRpcUrl) {
-          throw new Error(
-            `${ADAPTER_KEY} no RPC URL available for additional deployment ${deployment.chain} on ${coin.id} (refusing partial aggregate)`,
-          );
-        }
-        const deploymentOnchain = makeOnchainCallers(
-          { chain: deployment.chain, rpcMode: "public-rpc" },
-          { signal, ctx, rpcUrl: deploymentRpcUrl, timeoutMs },
+    const additionalReads = await mapWithConcurrency(additionalDeployments, 4, async (deployment) => {
+      const deploymentRpcUrl = deployment.rpcUrl ?? getPublicRpcUrl(deployment.chain);
+      if (!deploymentRpcUrl) {
+        throw new Error(
+          `${ADAPTER_KEY} no RPC URL available for additional deployment ${deployment.chain} on ${coin.id} (refusing partial aggregate)`,
         );
-        const reads = await readWrapperUnderlyingBalances(
-          deploymentOnchain,
-          wrapperAddress,
-          params.mTokenSelector ?? DEFAULT_M_TOKEN_SELECTOR,
-          mTokenAddress,
-          coin.id,
-          ` on additional deployment ${deployment.chain} (refusing partial aggregate)`,
+      }
+      const deploymentOnchain = makeOnchainCallers(
+        { chain: deployment.chain, rpcMode: "public-rpc" },
+        { signal, ctx, rpcUrl: deploymentRpcUrl, timeoutMs },
+      );
+      const reads = await readWrapperUnderlyingBalances(
+        deploymentOnchain,
+        wrapperAddress,
+        params.mTokenSelector ?? DEFAULT_M_TOKEN_SELECTOR,
+        mTokenAddress,
+        coin.id,
+        ` on additional deployment ${deployment.chain} (refusing partial aggregate)`,
+      );
+      if (reads.wrapperDecimals !== wrapperDecimals || reads.underlyingDecimals !== underlyingDecimals) {
+        throw new Error(
+          `${ADAPTER_KEY} decimals mismatch on additional deployment ${deployment.chain} for ${coin.id} (refusing partial aggregate)`,
         );
-        if (reads.wrapperDecimals !== wrapperDecimals || reads.underlyingDecimals !== underlyingDecimals) {
-          throw new Error(
-            `${ADAPTER_KEY} decimals mismatch on additional deployment ${deployment.chain} for ${coin.id} (refusing partial aggregate)`,
-          );
-        }
-        return { chain: deployment.chain, ...reads };
-      }),
-    );
+      }
+      return { chain: deployment.chain, ...reads };
+    });
 
     for (const reads of additionalReads) {
       totalSupplyRaw += reads.totalSupplyRaw;
