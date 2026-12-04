@@ -1,6 +1,5 @@
 import { projectCurrentPegDeviation } from "../current-peg-projection";
-import { CLIENT_ACTIVE_META_BY_ID, CLIENT_TRACKED_STABLECOINS } from "../stablecoins/client-registry";
-import { resolveMechanismArchetype } from "../classification";
+import { CLIENT_TRACKED_STABLECOINS } from "../stablecoins/client-registry";
 import { resolveCoinStates } from "../coin-state";
 import { getCirculatingRawOrNull } from "../supply";
 import { canonicalizeForSid } from "./canonicalize";
@@ -141,7 +140,9 @@ export function buildSelectorRows(args: BuildSelectorRowsArgs): BuildSelectorRow
       pegCurrency: meta.flags.pegCurrency,
       governance: meta.flags.governance,
       canBeBlacklisted: meta.blacklistStatus ?? null,
-      mechanismArchetype: resolveMechanismArchetype(meta, CLIENT_ACTIVE_META_BY_ID),
+      // Compact list entries carry the build-resolved archetype; re-resolving
+      // re-inherits the parent's and drops archetypeOverride variants.
+      mechanismArchetype: meta.mechanismArchetype ?? null,
 
       supplyUsd: supplyById.get(id) ?? null,
 

@@ -27,12 +27,10 @@ import {
   type ScreenerRow,
   type ScreenerSortKey,
 } from "@/lib/screener-filters";
-import {
-  CLIENT_ACTIVE_META_BY_ID,
-  CLIENT_TRACKED_STABLECOINS,
-} from "@shared/lib/stablecoins/client-registry";
+import { CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
+import { listMechanismArchetype } from "@/lib/list-mechanism-archetype";
 import { isTokenizedFundListingClass } from "@shared/lib/stablecoins/listing-class";
-import { isThreatBand, resolveMechanismArchetype } from "@shared/lib/classification";
+import { isThreatBand } from "@shared/lib/classification";
 import { getResolvedBlacklistStatusLabel } from "@shared/lib/blacklist-status";
 import { isIncludedInArchetype } from "@shared/lib/stablecoins/mechanism-membership";
 import { resolveCustodyModel } from "@shared/lib/report-card-policy";
@@ -58,7 +56,7 @@ import { describePartialEvidence, formatPartialEvidenceGap } from "@/lib/safety-
 const SCREENABLE_COINS = CLIENT_TRACKED_STABLECOINS
   .filter((meta) => meta.status !== "quarantined" && meta.status !== "delisted")
   .map((meta) => {
-    const mechanism = resolveMechanismArchetype(meta, CLIENT_ACTIVE_META_BY_ID);
+    const mechanism = listMechanismArchetype(meta);
     return {
       meta,
       mechanism,

@@ -8,6 +8,7 @@ import type { StablecoinClientListMeta } from "@shared/types/stablecoin-client-m
 import { CLIENT_ACTIVE_STABLECOINS, CLIENT_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/client-registry";
 import { isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
 import { getPreLaunchSiblings, getRelatedStablecoins } from "@/lib/related-stablecoins";
+import { listMechanismArchetype } from "@/lib/list-mechanism-archetype";
 
 vi.mock("next/link", () => ({
   default: ({ prefetch, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & { prefetch?: boolean | null }) => (
@@ -246,6 +247,14 @@ describe("Explore Next peer ranking", () => {
     expect(ids(getRelatedStablecoins(other, { candidates }))).toEqual(["usd", "ils"]);
     for (const launch of CLIENT_TRACKED_STABLECOINS.filter((entry) => entry.flags.pegCurrency === "OTHER")) {
       expect(getPreLaunchSiblings(launch).map((entry) => entry.flags.pegCurrency)).not.toContain("OTHER");
+    }
+  });
+
+  it("reads a compact candidate's build-resolved archetype, never its parent's", () => {
+    // syrupUSDC/syrupUSDG override their fiat-cash parents; re-resolving a list entry re-inherits them.
+    for (const id of ["syrupusdc-maple", "syrupusdg-maple"]) {
+      const entry = CLIENT_TRACKED_STABLECOINS.find((candidate) => candidate.id === id)!;
+      expect(listMechanismArchetype(entry)).toBe("rwa-credit-fund");
     }
   });
 

@@ -378,6 +378,7 @@ describe("DepegResolverReviewerModule", () => {
       "medianLog2DurationRatio", "within2xCount", "overdueOpenCount", "horizonSkill"] as const) {
       delete retained.headline[key];
     }
+    retained.headline.meanAbsoluteDurationErrorSec = null;
     render(<DepegResolverReviewerModule data={response({ summary: retained })} />);
     expandAudit();
 
@@ -387,6 +388,7 @@ describe("DepegResolverReviewerModule", () => {
     expect(screen.queryByText("Horizon odds skill")).toBeNull();
     expect(screen.queryByText(/within 2×/)).toBeNull();
     expect(screen.getAllByText("+1h").length).toBeGreaterThan(0);
+    expect(screen.getByText(/^mean miss/).textContent).toBe("mean miss");
   });
 
   it("labels terminal-at-lock rows as unscored curation debt", () => {

@@ -215,6 +215,15 @@ describe("ScreenerClient freshness notices", () => {
     expect(exported.data.at(-1)?.id).toBe(table.rows.at(-1)?.id);
   });
 
+  it("filters mechanisms by each list entry's build-resolved archetype, override variants included", () => {
+    mockStablecoinList();
+    setUrlFilters("mechanisms=rwa-credit-fund");
+    render(<ScreenerClient />);
+    const rows = (tableProps() as { rows: ScreenerRow[] }).rows;
+    expect(rows.map((row) => row.id)).toEqual(expect.arrayContaining(["syrupusdc-maple", "syrupusdg-maple"]));
+    expect(rows.every((row) => row.mechanism === "rwa-credit-fund")).toBe(true);
+  });
+
   it("exports the reviewed blacklistable label, inherited upstream exposure included", () => {
     mockStablecoinList();
     render(<ScreenerClient />);

@@ -96,8 +96,12 @@ function DigestSafetyMapCard({ inputData }: { inputData: DigestSnapshotInputData
   if (!aTier || outerTiers.length !== 3) return null;
   const outerCount = outerTiers.reduce((sum, tier) => sum + tier.count, 0);
   const outerMcapUsd = outerTiers.reduce((sum, tier) => sum + tier.mcapUsd, 0);
-  const aSharePct = ((aTier.mcapUsd / summary.totalMcapUsd) * 100).toFixed(1);
-  const outerSharePct = ((outerMcapUsd / summary.totalMcapUsd) * 100).toFixed(1);
+  // The archive reader admits only a positive total; never divide by a zero or invalid one (NaN%/Infinity%).
+  const hasShareDenominator = Number.isFinite(summary.totalMcapUsd) && summary.totalMcapUsd > 0;
+  const formatTierShare = (mcapUsd: number) =>
+    hasShareDenominator ? `${((mcapUsd / summary.totalMcapUsd) * 100).toFixed(1)}%` : "—";
+  const aSharePct = formatTierShare(aTier.mcapUsd);
+  const outerSharePct = formatTierShare(outerMcapUsd);
   const mapDateLabel = formatDigestDateLabel(map.manifest.date, "long");
   const freshnessLabel = map.freshness === "current"
     ? `Dated ${mapDateLabel} map`
@@ -135,8 +139,8 @@ function DigestSafetyMapCard({ inputData }: { inputData: DigestSnapshotInputData
           </p>
           <div className="space-y-1.5 text-sm text-foreground/90">
             <p>Graded supply: <span className="font-medium">{formatCurrency(summary.totalMcapUsd, 1)}</span> across {summary.gradedCount} coins (incl. tracked variants)</p>
-            <p>A tier: <span className="font-medium">{aTier.count} coins</span> · {aSharePct}%</p>
-            <p>C/D/F tiers: <span className="font-medium">{outerCount} coins</span> · {outerSharePct}%</p>
+            <p>A tier: <span className="font-medium">{aTier.count} coins</span> · {aSharePct}</p>
+            <p>C/D/F tiers: <span className="font-medium">{outerCount} coins</span> · {outerSharePct}</p>
           </div>
           <a
             href={map.imageUrl}
