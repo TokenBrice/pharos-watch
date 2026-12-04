@@ -1,5 +1,18 @@
 [
   {
+    "version": "5.3",
+    "title": "Reviewer follows the canonical effective duplicate tail",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "When a canonical incident has superseded duplicate aliases, the reviewer now selects the effective current source event strictly by latest current start, then highest current event ID, matching the public event projection. A higher event ID can no longer outrank a later current start.",
+    "impact": [
+      "The previous pairwise rule kept an alias whose current start was earlier but whose event ID was higher, so the reviewer could classify a canonical prediction against an older recovered fragment while the public projection showed a newer open one. Affected review rows now classify against the same effective fragment as the public projection; same-start ties resolve to the higher current event ID.",
+      "Forecast generation, the resolution rubric, incident grouping and sealed predictions are unchanged; sealed predictions keep their original contents, hashes and version stamps."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "5.2",
     "title": "Clocked forecast and native supply evidence",
     "date": "2026-11-19",
