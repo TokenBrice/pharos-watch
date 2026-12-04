@@ -1,5 +1,3 @@
-import currentSafetyScoreVersion from "./current-version.json";
-
 function methodologyLabel(version: string): string {
   return `v${version}`;
 }
@@ -41,9 +39,11 @@ export const REDEMPTION_BACKSTOP_METHODOLOGY_VERSION_LABEL = methodologyLabel(RE
 export const REDEMPTION_BACKSTOP_METHODOLOGY_PATH = "/methodology/#redemption-backstop-methodology";
 export const REDEMPTION_BACKSTOP_METHODOLOGY_CHANGELOG_PATH = "/methodology/redemption-backstop-changelog/";
 
-export const SAFETY_SCORE_METHODOLOGY_VERSION = currentSafetyScoreVersion.currentVersion;
-export const SAFETY_SCORE_METHODOLOGY_VERSION_LABEL = methodologyLabel(SAFETY_SCORE_METHODOLOGY_VERSION);
-export const SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH = "/methodology/scoring-changelog/";
+export {
+  SAFETY_SCORE_METHODOLOGY_CHANGELOG_PATH,
+  SAFETY_SCORE_METHODOLOGY_VERSION,
+  SAFETY_SCORE_METHODOLOGY_VERSION_LABEL,
+} from "./safety-score";
 
 export const PSI_METHODOLOGY_VERSION = "3.72";
 export const PSI_METHODOLOGY_VERSION_LABEL = methodologyLabel(PSI_METHODOLOGY_VERSION);

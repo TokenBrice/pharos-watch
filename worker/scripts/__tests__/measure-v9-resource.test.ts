@@ -6,7 +6,7 @@ import { buildSafetyScoreV9ContagionProbe, measureV9Resource, runResourceChild, 
 import { calibrateV9Resource } from "../calibrate-v9-resource";
 // Static edge so any change in the contagion closure selects this tripwire.
 import { evaluateV9ContagionScenario } from "@shared/lib/safety-score-v9/contagion";
-import { GLOBAL_HEAP_BYTES, hasV9ContagionInput, RESOURCE_HARNESS_REVISION, RESOURCE_PHASES, ResourcePolicySchema, loadResourcePolicy, validateResourcePolicy, type ResourceIdentity } from "../lib/v9-resource-policy";
+import { GLOBAL_HEAP_BYTES, hasV9ContagionInput, V9_CONTAGION_BUNDLED_PREFIXES, RESOURCE_HARNESS_REVISION, RESOURCE_PHASES, ResourcePolicySchema, loadResourcePolicy, validateResourcePolicy, type ResourceIdentity } from "../lib/v9-resource-policy";
 
 // The lane selector lives with the deploy classifier, whose registry graph the
 // Worker type program does not compile (ADR-2). Resolve it by path at runtime so
@@ -107,6 +107,10 @@ describe("V9 contagion input decision", () => {
       "worker/src/lib/safety-score-v9/candidate.ts",
     ]) expect(inputs, expected).toContain(expected);
     expect(inputs.filter((input) => !hasV9ContagionInput([input]))).toEqual([]);
+    // Reverse closure: a bundled prefix nothing matches is stale and widens PR selection.
+    expect(V9_CONTAGION_BUNDLED_PREFIXES.filter((prefix) => !inputs.some((input) => input.startsWith(prefix)))).toEqual([]);
+    expect([hasV9ContagionInput(["shared/lib/methodology-versions/constants.ts"]), hasV9ContagionInput(["shared/lib/methodology-versions/safety-score.ts"]),
+      hasV9ContagionInput(["worker/scripts/lib/v9-resource-heavy-warm-probe.ts"])]).toEqual([false, true, false]);
   });
 
   it("matches the probe harness and toolchain while unrelated diffs skip contagion", () => {

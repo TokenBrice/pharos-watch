@@ -315,7 +315,8 @@ describe("V9 resource selection", () => {
   it.each([
     "shared/lib/safety-score-v9/compile.ts", "shared/lib/safety-score-v9/new-module.ts", "worker/src/lib/safety-score-v9/publication-store.ts",
     "worker/src/lib/safety-score-v9/native-input.ts", "worker/src/lib/db-cache.ts", "worker/src/lib/report-cards-snapshot.ts",
-    "worker/src/cron/compute-safety-score-v9.ts", "worker/src/lib/native-token-supply.ts", "worker/src/test-helpers/v9-fixed-input.ts",
+    "worker/src/cron/compute-safety-score-v9.ts", "worker/src/test-helpers/v9-fixed-input.ts",
+    "shared/lib/methodology-versions/safety-score.ts", "shared/lib/methodology-versions/current-version.json",
     "worker/migrations/0263_safety_score_capture_archive.sql", "shared/test-utils/sqlite-d1.ts", "shared/lib/supply.ts",
     "shared/lib/stablecoins/full-catalog.ts", "shared/lib/classification.ts", "shared/data/dead-stablecoins.json",
     "shared/types/core.ts", "shared/data/stablecoins/coins/usdc-circle.json", "shared/data/safety-score-v9/methodology-policy-candidate-v1.json",
@@ -332,6 +333,8 @@ describe("V9 resource selection", () => {
     "src/components/header.tsx", "worker/src/api/health.ts", "worker/src/cron/sync-blacklist.ts",
     "worker/src/cron/dex-liquidity/persistence.ts", "worker/src/cron/sync-stablecoins/enrich-prices-shared.ts",
     "worker/scripts/list-curation-expiry-queue.ts", "scripts/build-data/build-stablecoin-detail-snapshots.ts", "docs/testing.md",
+    "worker/src/lib/native-token-supply.ts", "shared/lib/methodology-versions/constants.ts", "shared/lib/request-attribution.ts",
+    "shared/lib/api-endpoints/definitions.ts", "worker/scripts/lib/v9-resource-heavy-warm-probe.ts",
   ])("does not select the resource lane for unrelated input %s", (file) => {
     expect(classifyChangedFiles([file]).v9ResourceRequired).toBe(false);
   });

@@ -183,15 +183,19 @@ export function assertResourceProbeCatalog(metafile: Esbuild.Metafile, packedLoa
   }
 }
 
-export async function buildResourceProbe(root: string, directory: string, mode: "live" | "hard-cap" | "setup" | "queue") {
+export async function buildResourceProbe(root: string, directory: string, mode: "live" | "hard-cap" | "setup" | "queue", profile: ResourceProfile = "compute") {
   const require = createRequire(resolve(root, "package.json"));
   const wranglerRequire = createRequire(require.resolve("wrangler"));
   const esbuild = wranglerRequire("esbuild") as typeof Esbuild;
   const settings = readHeavyProbeBuildSettings(root);
   const { configSha256: _configSha256, ...buildSettings } = settings;
   const outfile = resolve(directory, `${mode}.mjs`);
+  // Diagnostic heavy-warm prep lives outside the measured compute closure.
+  const entry = mode !== "setup" && mode !== "queue" && profile === "heavy-warm"
+    ? "worker/scripts/lib/v9-resource-heavy-warm-probe.ts"
+    : `worker/src/lib/__tests__/safety-score-v9-resource-${mode === "setup" ? "fixture" : mode === "queue" ? "queue-probe" : "probe"}.test-support.ts`;
   const result = await esbuild.build({
-    absWorkingDir: root, entryPoints: [resolve(root, `worker/src/lib/__tests__/safety-score-v9-resource-${mode === "setup" ? "fixture" : mode === "queue" ? "queue-probe" : "probe"}.test-support.ts`)],
+    absWorkingDir: root, entryPoints: [resolve(root, entry)],
     outfile, bundle: true, metafile: true, format: "esm", ...buildSettings,
     external: ["node:*"], tsconfig: resolve(root, "tsconfig.json"), logLevel: "silent",
     banner: { js: `globalThis.__zod_globalConfig = { jitless: true };\n${mode === "live" ? OBSERVER_BANNER : ""}` },
@@ -353,7 +357,7 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
     let timer: NodeJS.Timeout | undefined;
     try {
       const built = await Promise.race([
-        buildResourceProbe(root, directory, mode),
+        buildResourceProbe(root, directory, mode, profile),
         new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new ResourceWallTimeout()), remaining); }),
       ]);
       stages.bundle.durationMs += Date.now() - started;
@@ -388,6 +392,7 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
     "shared/lib/safety-score-v9-publication-limits.ts",
     "worker/scripts/lib/v9-resource-offline.mjs",
     "shared/test-utils/v9-resource-offline.ts",
+    ...(profile === "heavy-warm" ? ["worker/scripts/lib/v9-resource-heavy-warm-probe.ts"] : []),
   ].map((file) => {
     try { return [file, createHash("sha256").update(readFileSync(resolve(root, file))).digest("hex")]; }
     catch { return [file, null]; }

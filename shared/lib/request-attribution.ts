@@ -8,7 +8,7 @@ import {
   type SiteDataRequestDeliveryPath,
 } from "@pharos/contracts/request-source";
 
-export const REQUEST_ATTRIBUTION_RETENTION_DAYS = 35;
+export { REQUEST_ATTRIBUTION_RETENTION_DAYS } from "./retention-policy";
 export const REQUEST_ATTRIBUTION_BUCKET_SEC = 60;
 
 // Select each eligible event before buffer merging. This is statistical

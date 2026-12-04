@@ -1,11 +1,12 @@
 import { SELECTOR_SNAPSHOT_DAILY_QUOTA, SITE_DATA_REQUEST_SAMPLES } from "./pages-storage";
 import { CRON_EVENT_CACHE_PREFIX, BUDGET_SURFACE_CACHE_PREFIX, D1_CAPACITY_CACHE_KEY, D1_TABLE_GROWTH_SNAPSHOT_CACHE_KEY } from "./operational-cache-keys";
-import { REQUEST_ATTRIBUTION_RETENTION_DAYS } from "./request-attribution";
 import { SAFETY_SCORE_CAPTURE_ARCHIVE_RETENTION_SEC } from "./safety-score-capture-archive";
 import { MINT_BURN_RECONCILIATION_POLICY } from "./mint-burn-reconciliation-policy";
 import { API_KEY_EMAIL_DELIVERY_RETENTION_DAYS } from "./ops-limits";
 
 const DAY = 86_400;
+/** Owned here (re-exported by request-attribution) so retention consumers avoid the API endpoint graph. */
+export const REQUEST_ATTRIBUTION_RETENTION_DAYS = 35;
 export const WORKER_CANARY_RUN_RETENTION_SEC = 14 * DAY;
 /** Oldest cron run clock retained by housekeeping and offline gap diagnostics. */
 export const CRON_RUNS_RETENTION_SEC = 7 * DAY;
