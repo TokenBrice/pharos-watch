@@ -288,6 +288,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "The D1 cache payload is authoritative; counters are diagnostic only.",
   },
   {
+    sourcePath: "worker/src/lib/cache-json.ts",
+    stateNames: ["SHARED_JSON_PARSES"],
+    owner: "Request-local shared cache-row JSON parse",
+    kind: "cache",
+    resetOrTtl: "WeakMap keyed by a cache-row object opted in with shareCachedJsonParse(); entries are garbage-collectable with that request-local row and reset with the isolate.",
+    durableTruth: "The D1 cache row is authoritative; each decoder still applies its own normalizer and admission to the shared parsed value.",
+  },
+  {
     sourcePath: "worker/src/lib/api-key-core.ts",
     stateNames: ["_ak"],
     owner: "API-key authentication and fallback limiting",
@@ -302,6 +310,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     kind: "key",
     resetOrTtl: "One non-extractable HMAC key per isolate, regenerated after isolate recycle.",
     durableTruth: "The compared request values remain authoritative; the key is only a local comparison primitive.",
+  },
+  {
+    sourcePath: "worker/src/lib/auth.ts",
+    stateNames: ["VERIFIED_OPS_API_ACCESS"],
+    owner: "Ops-api Access verdict forwarding",
+    kind: "coordination",
+    resetOrTtl: "WeakMap keyed by the routed Request that applyOpsApiAccessActor() constructs; entries are garbage-collectable with that request and reset with the isolate.",
+    durableTruth: "The presented Access JWT and current Access env are authoritative; host, header and env preconditions are rechecked on every read and any other request object is verified from scratch.",
   },
   {
     sourcePath: "worker/src/lib/circuit-breaker.ts",

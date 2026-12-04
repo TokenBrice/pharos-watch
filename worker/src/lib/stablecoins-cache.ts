@@ -81,6 +81,8 @@ export interface LoadStablecoinsCacheOptions {
   mode?: "strict" | "lenient";
   contract?: StablecoinsCacheContract;
   preloadedCache?: Awaited<ReturnType<typeof getCache>>;
+  /** Request-local canonical row read, used in place of `getCache` when nothing is preloaded. */
+  readCache?: (db: D1Database, cacheKey: "stablecoins") => ReturnType<typeof getCache>;
 }
 
 interface StablecoinsCacheDecodePayload {
@@ -208,7 +210,7 @@ export async function loadStablecoinsCache(
   const contract = options.contract ?? "critical-fields";
   let cacheRow = options.preloadedCache;
   try {
-    if (cacheRow === undefined) cacheRow = await getCache(db, "stablecoins");
+    if (cacheRow === undefined) cacheRow = await (options.readCache ?? getCache)(db, "stablecoins");
   } catch {
     return toFailure("cache-read-failed", null);
   }

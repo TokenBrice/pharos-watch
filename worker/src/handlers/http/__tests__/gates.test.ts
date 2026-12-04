@@ -111,7 +111,7 @@ function evaluateWithApiKeyDb(request: Request) {
   } as never);
 }
 
-const gate = (request: Request) => evaluateAccessGate(request, new URL(request.url), makeEnv());
+const gate = (request: Request, env = makeEnv()) => evaluateAccessGate(request, new URL(request.url), env);
 
 describe("evaluateAccessGate", () => {
   beforeEach(() => {
@@ -167,7 +167,7 @@ describe("evaluateAccessGate", () => {
         if (new URL(request.url).hostname === "challenges.cloudflare.com") {
           return Response.json({ success: true, hostname: "pharos.watch", action: "site-data" });
         }
-        return (await evaluateAccessGate(request, new URL(request.url), env)).response ?? Response.json({ admitted: true });
+        return (await gate(request, env)).response ?? Response.json({ admitted: true });
       }));
       try {
         const issued = await issueSession({ env: pagesEnv, request: new Request("https://pharos.watch/_site-data/session", {
@@ -208,7 +208,7 @@ describe("evaluateAccessGate", () => {
         vi.spyOn(Math, "random").mockReturnValue(0);
         for (const host of ["site-api.pharos.watch", "preview.workers.dev"]) {
           const request = requestFor(token, host);
-          const result = await evaluateAccessGate(request, new URL(request.url), env);
+          const result = await gate(request, env);
           expect(result.response?.status ?? 200).toBe(mode === "observe" || outcome === "valid" ? 200 : 401);
           if (result.response) {
             expect(result.response.headers.get("X-Pharos-Session")).toBe("required");
@@ -229,13 +229,13 @@ describe("evaluateAccessGate", () => {
       const env = sessionEnv(mode);
       env.SITE_SESSION_SIGNING_KEY_PREVIOUS = "old-key";
       const browser = requestFor(await mint({ key: "old-key" }));
-      expect((await evaluateAccessGate(browser, new URL(browser.url), env)).response).toBeNull();
+      expect((await gate(browser, env)).response).toBeNull();
       expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledWith({ key: "test-session" });
       expect(env.SITE_SOURCE_RATE_LIMIT.limit).toHaveBeenCalledWith({ key: "2001:db8:1:2::/64" });
       env.SITE_SESSION_RATE_LIMIT.limit.mockRejectedValue(new Error("offline"));
       env.SITE_SOURCE_RATE_LIMIT.limit.mockResolvedValue({ success: false });
       const automation = requestFor(await mint({ kind: "automation", key: "old-key" }));
-      expect((await evaluateAccessGate(automation, new URL(automation.url), env)).response).toBeNull();
+      expect((await gate(automation, env)).response).toBeNull();
       expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledOnce();
       expect(env.SITE_SOURCE_RATE_LIMIT.limit).toHaveBeenCalledOnce();
     });
@@ -243,7 +243,7 @@ describe("evaluateAccessGate", () => {
     it.each([undefined, "observe", "OBSERVE", " observe ", "unknown", "enforce"])("fails closed for mode %j unless exactly observe, including a missing current key", async (mode) => {
       const env = { ...sessionEnv(mode), SITE_SESSION_SIGNING_KEY: undefined, SITE_SESSION_SIGNING_KEY_PREVIOUS: "old-key" };
       const request = requestFor(await mint({ key: "old-key" }));
-      const response = (await evaluateAccessGate(request, new URL(request.url), env)).response;
+      const response = (await gate(request, env)).response;
       expect(response?.status ?? 200).toBe(mode === "observe" ? 200 : 503);
       if (response) expect(response.headers.get("Retry-After")).toBe("60");
       expect(env.SITE_SESSION_RATE_LIMIT.limit).not.toHaveBeenCalled();
@@ -259,14 +259,14 @@ describe("evaluateAccessGate", () => {
         ["/api/stablecoins", "POST", "site-secret", 405],
       ] as const) {
         const request = new Request(`https://site-api.pharos.watch${path}`, { method, headers: { "X-Pharos-Site-Proxy-Secret": secret } });
-        expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(status);
+        expect((await gate(request, env)).response?.status).toBe(status);
       }
       expect(console.warn).not.toHaveBeenCalled();
       const path = "/api/stablecoin-detail-snapshot-inputs";
       const missing = requestFor(undefined, undefined, path);
-      expect((await evaluateAccessGate(missing, new URL(missing.url), env)).response?.status).toBe(401);
+      expect((await gate(missing, env)).response?.status).toBe(401);
       const valid = requestFor(await mint({ kind: "automation" }), undefined, path);
-      expect((await evaluateAccessGate(valid, new URL(valid.url), env)).response).toBeNull();
+      expect((await gate(valid, env)).response).toBeNull();
     });
 
     it.each(["observe", "enforce"])("handles each browser budget failure in %s", async (mode) => {
@@ -277,7 +277,7 @@ describe("evaluateAccessGate", () => {
           else if (failure === "throws") env[binding].limit.mockRejectedValue(new Error("offline"));
           else env[binding].limit.mockResolvedValue({ success: false });
           const request = requestFor(await mint());
-          const response = (await evaluateAccessGate(request, new URL(request.url), env)).response;
+          const response = (await gate(request, env)).response;
           expect(response?.status ?? 200).toBe(mode === "observe" ? 200 : failure === "exceeded" ? 429 : 503);
           if (response) expect(response.headers.get("Retry-After")).toBe("60");
           expect(JSON.parse(String(vi.mocked(console.warn).mock.lastCall?.[0]))).toMatchObject({
@@ -292,30 +292,30 @@ describe("evaluateAccessGate", () => {
       env.SAFETY_GRADES_RATE_LIMIT = { limit: vi.fn().mockResolvedValue({ success: false }) };
       for (const kind of ["browser", "automation"] as const) {
         const request = requestFor(await mint({ kind }), undefined, "/api/dependency-scenarios/v1");
-        expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(429);
+        expect((await gate(request, env)).response?.status).toBe(429);
       }
       const noKeyEnv = { ...env, SITE_SESSION_SIGNING_KEY: undefined };
       apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "valid", key: validKey });
       for (const path of ["/api/stablecoins", "/api/health"]) {
         const request = requestFor(undefined, "api.pharos.watch", path);
-        expect((await evaluateAccessGate(request, new URL(request.url), noKeyEnv)).response).toBeNull();
+        expect((await gate(request, noKeyEnv)).response).toBeNull();
       }
       expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledOnce();
       verifyAccessJwt.mockResolvedValueOnce(true);
       const admin = new Request("https://ops-api.pharos.watch/api/status", { headers: { "Cf-Access-Jwt-Assertion": "jwt" } });
-      expect((await evaluateAccessGate(admin, new URL(admin.url), noKeyEnv)).isAdmin).toBe(true);
+      expect((await gate(admin, noKeyEnv)).isAdmin).toBe(true);
       expect(env.SITE_SESSION_RATE_LIMIT.limit).toHaveBeenCalledOnce();
     });
 
     it("caps all sampled details and summarizes exact outcomes per mode without exposing token or network", async () => {
       const env = sessionEnv("observe");
       const request = requestFor();
-      for (let i = 0; i < 65; i++) await evaluateAccessGate(request, new URL(request.url), env);
+      for (let i = 0; i < 65; i++) await gate(request, env);
       expect(console.warn).toHaveBeenCalledTimes(60);
       vi.mocked(console.info).mockClear();
       const minute = Math.floor(Date.now() / 60_000);
       vi.setSystemTime(Date.now() + 60_000);
-      await evaluateAccessGate(request, new URL(request.url), env);
+      await gate(request, env);
       expect(console.warn).toHaveBeenCalledTimes(61);
       expect(console.info).toHaveBeenCalledOnce();
       expect(JSON.parse(String(vi.mocked(console.info).mock.lastCall?.[0]))).toMatchObject({
@@ -325,17 +325,17 @@ describe("evaluateAccessGate", () => {
       const token = await mint();
       const valid = requestFor(token);
       vi.spyOn(Math, "random").mockReturnValue(1 / 16);
-      await evaluateAccessGate(valid, new URL(valid.url), env);
+      await gate(valid, env);
       expect(console.info).not.toHaveBeenCalled();
       vi.mocked(Math.random).mockReturnValue(0);
-      await evaluateAccessGate(valid, new URL(valid.url), env);
+      await gate(valid, env);
       expect(console.info).toHaveBeenCalledOnce();
-      for (let i = 0; i < 100; i++) await evaluateAccessGate(valid, new URL(valid.url), env);
+      for (let i = 0; i < 100; i++) await gate(valid, env);
       for (let i = 0; i < 3; i++) await evaluateAccessGate(request, new URL(request.url), sessionEnv("enforce"));
       expect(console.info).toHaveBeenCalledTimes(59);
       expect(console.warn).toHaveBeenCalledTimes(61);
       vi.setSystemTime(Date.now() + 60_000);
-      await evaluateAccessGate(request, new URL(request.url), env);
+      await gate(request, env);
       expect(console.info).toHaveBeenCalledTimes(60);
       expect(JSON.parse(String(vi.mocked(console.info).mock.lastCall?.[0]))).toMatchObject({
         event: "site_session_gate_summary", metadata: { minute: minute + 1,
@@ -351,17 +351,17 @@ describe("evaluateAccessGate", () => {
     const limit = vi.fn().mockResolvedValue({ success: true });
     env.SAFETY_GRADES_RATE_LIMIT = { limit };
     const request = new Request(`https://api.pharos.watch${path}`, { headers: { "CF-Connecting-IP": "192.0.2.1" } });
-    expect((await evaluateAccessGate(request, new URL(request.url), env)).response).toBeNull();
+    expect((await gate(request, env)).response).toBeNull();
     expect(limit).toHaveBeenCalledWith({ key: "192.0.2.1" });
     expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
     limit.mockResolvedValueOnce({ success: false });
-    const throttled = (await evaluateAccessGate(request, new URL(request.url), env)).response;
+    const throttled = (await gate(request, env)).response;
     expect(throttled?.status).toBe(429);
     expect(throttled?.headers.get("Cache-Control")).toBe("no-store");
     limit.mockRejectedValueOnce(new Error("unavailable"));
-    expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(503);
+    expect((await gate(request, env)).response?.status).toBe(503);
     env.SAFETY_GRADES_RATE_LIMIT = undefined as never;
-    expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(503);
+    expect((await gate(request, env)).response?.status).toBe(503);
   });
 
   it.each([false, true])("shares IPv6 /64 anonymous buckets (Pages=%s)", async (siteProxy) => {
@@ -373,7 +373,7 @@ describe("evaluateAccessGate", () => {
         headers: { "CF-Connecting-IP": siteProxy ? "192.0.2.1" : ip,
           ...(siteProxy ? { "X-Pharos-Site-Proxy-Secret": "site-secret", "X-Pharos-Client-IP": ip } : {}) },
       });
-      expect((await evaluateAccessGate(request, new URL(request.url), env)).response).toBeNull();
+      expect((await gate(request, env)).response).toBeNull();
     }
     expect(limit.mock.calls).toEqual([[{ key: "2001:db8:1:2::/64" }], [{ key: "2001:db8:1:2::/64" }]]);
   });
@@ -392,27 +392,27 @@ describe("evaluateAccessGate", () => {
       headers: { "CF-Connecting-IP": ip, "X-API-Key": `ph_live_${prefix}_abcdefghijklmnopqrstuvwxyzABCDEF` },
     });
     const first = request("0123456789abcdef");
-    expect((await evaluateAccessGate(first, new URL(first.url), env)).response?.status).toBe(401);
+    expect((await gate(first, env)).response?.status).toBe(401);
     const rotated = request("fedcba9876543210", "2001:0db8:1:0002::ffff");
-    const denied = (await evaluateAccessGate(rotated, new URL(rotated.url), env)).response;
+    const denied = (await gate(rotated, env)).response;
     expect(denied?.status).toBe(429);
     expect(denied?.headers.get("Retry-After")).toBe("60");
     const reads = () => (env.DB as ReturnType<typeof mockD1>).getHistory().length;
     expect(reads()).toBe(2);
-    expect((await evaluateAccessGate(first, new URL(first.url), env)).response?.status).toBe(429);
+    expect((await gate(first, env)).response?.status).toBe(429);
     expect(reads()).toBe(2);
     expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledTimes(2);
     expect(limit.mock.calls).toEqual([[{ key: "2001:db8:1:2::/64" }], [{ key: "2001:db8:1:2::/64" }]]);
     env.DB = mockD1([makeApiKeyPrefixLookup({ row: await makeAuthenticatedApiKeyRow() }),
       makeApiKeyPrefixLookup({ prefix: "fedcba9876543210" })]);
     await lookupApiKeyByPrefix(env.DB, "0123456789abcdef");
-    expect((await evaluateAccessGate(first, new URL(first.url), env)).response).toBeNull();
+    expect((await gate(first, env)).response).toBeNull();
     const malformed = request("bad");
-    expect((await evaluateAccessGate(malformed, new URL(malformed.url), env)).response?.status).toBe(401);
+    expect((await gate(malformed, env)).response?.status).toBe(401);
     expect(limit).toHaveBeenCalledTimes(2);
     vi.setSystemTime(120_000);
     limit.mockResolvedValue({ success: true });
-    expect((await evaluateAccessGate(rotated, new URL(rotated.url), env)).response?.status).toBe(401);
+    expect((await gate(rotated, env)).response?.status).toBe(401);
     expect(limit).toHaveBeenCalledTimes(3);
   });
 
@@ -430,7 +430,7 @@ describe("evaluateAccessGate", () => {
       headers: { "X-API-Key": `ph_live_0123456789abcdef_${secret}` },
     });
     const wrong = request("_".repeat(32));
-    for (let i = 0; i < 10; i++) expect((await evaluateAccessGate(wrong, new URL(wrong.url), env)).response?.status).toBe(401);
+    for (let i = 0; i < 10; i++) expect((await gate(wrong, env)).response?.status).toBe(401);
     const reads = () => db.getHistory().filter(({ sql }) => sql.includes("FROM api_keys")).length;
     expect(reads()).toBe(1);
     expect(limit).toHaveBeenCalledTimes(10);
@@ -438,7 +438,7 @@ describe("evaluateAccessGate", () => {
     const valid = request("abcdefghijklmnopqrstuvwxyzABCDEF");
     for (let i = 0; i < 2; i++) {
       clearApiKeyCache("0123456789abcdef");
-      expect((await evaluateAccessGate(valid, new URL(valid.url), env)).response).toBeNull();
+      expect((await gate(valid, env)).response).toBeNull();
     }
     expect(reads()).toBe(3);
     expect(limit).toHaveBeenCalledTimes(10);
@@ -453,10 +453,10 @@ describe("evaluateAccessGate", () => {
     const request = new Request("https://api.pharos.watch/api/stablecoins", {
       headers: { "X-API-Key": "ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF" },
     });
-    expect((await evaluateAccessGate(request, new URL(request.url), env)).response).toBeNull();
+    expect((await gate(request, env)).response).toBeNull();
     expect(apiKeyMocks.authenticateApiKey).toHaveBeenCalledOnce();
     apiKeyMocks.authenticateApiKey.mockResolvedValue({ kind: "invalid" });
-    expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(401);
+    expect((await gate(request, env)).response?.status).toBe(401);
     expect(parseWarnEvents(warn)).toContainEqual(expect.objectContaining({ event: "api_key_lookup_rate_limit_unavailable" }));
     warn.mockRestore();
   });
@@ -469,17 +469,17 @@ describe("evaluateAccessGate", () => {
       const request = new Request(`https://${hostname}/api/dependency-scenarios/v1`, {
         headers: { "X-Pharos-Site-Proxy-Secret": "site-secret", "CF-Connecting-IP": "192.0.2.2" },
       });
-      const denied = await evaluateAccessGate(request, new URL(request.url), env);
+      const denied = await gate(request, env);
       expect(denied.response?.status).toBe(429);
       expect(denied.response?.headers.get("Retry-After")).toBe("60");
       expect(limit).toHaveBeenCalledWith({ key: "192.0.2.2" });
       expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
       limit.mockResolvedValueOnce({ success: true });
-      expect((await evaluateAccessGate(request, new URL(request.url), env)).response).toBeNull();
+      expect((await gate(request, env)).response).toBeNull();
       limit.mockRejectedValueOnce(new Error("unavailable"));
-      expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(503);
+      expect((await gate(request, env)).response?.status).toBe(503);
       env.SAFETY_GRADES_RATE_LIMIT = undefined as never;
-      expect((await evaluateAccessGate(request, new URL(request.url), env)).response?.status).toBe(503);
+      expect((await gate(request, env)).response?.status).toBe(503);
     },
   );
 
@@ -495,7 +495,7 @@ describe("evaluateAccessGate", () => {
       },
     });
 
-    const denied = await evaluateAccessGate(request, new URL(request.url), env);
+    const denied = await gate(request, env);
 
     expect(denied.response?.status).toBe(429);
     expect(denied.response?.headers.get("Retry-After")).toBe("60");
@@ -664,11 +664,7 @@ describe("evaluateAccessGate", () => {
       headers: { "X-API-Key": "ph_live_0123456789abcdef_abcdefghijklmnopqrstuvwxyzABCDEF" },
     });
 
-    const result = await evaluateAccessGate(request, new URL(request.url), {
-      ...makeEnv(),
-      DB: db,
-      API_KEY_HASH_PEPPER: "pepper",
-    } as never);
+    const result = await gate(request, { ...makeEnv(), DB: db, API_KEY_HASH_PEPPER: "pepper" } as never);
 
     expect(result.response).toBe(quotaResponse);
     expect(result.apiKey).toBe(validKey);
@@ -785,22 +781,14 @@ describe("evaluateAccessGate", () => {
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "unavailable" });
     const unavailableRequest = new Request("https://api.pharos.watch/api/stablecoins");
 
-    const unavailable = await evaluateAccessGate(
-      unavailableRequest,
-      new URL(unavailableRequest.url),
-      { ...makeEnv(), DB: {} as D1Database } as never,
-    );
+    const unavailable = await gate(unavailableRequest, { ...makeEnv(), DB: {} as D1Database } as never);
 
     apiKeyMocks.authenticateApiKey.mockResolvedValueOnce({ kind: "invalid" });
     const invalidRequest = new Request("https://api.pharos.watch/api/stablecoins", {
       headers: { "X-API-Key": "bad" },
     });
 
-    const invalid = await evaluateAccessGate(
-      invalidRequest,
-      new URL(invalidRequest.url),
-      { ...makeEnv(), DB: {} as D1Database } as never,
-    );
+    const invalid = await gate(invalidRequest, { ...makeEnv(), DB: {} as D1Database } as never);
 
     expect(unavailable.response?.status).toBe(503);
     expect(unavailable.response?.headers.get("Retry-After")).toBeTruthy();
@@ -811,20 +799,12 @@ describe("evaluateAccessGate", () => {
     apiKeyMocks.authenticateApiKeyFromFreshCache.mockResolvedValueOnce({ kind: "valid", key: validKey });
     const request = validApiKeyRequest();
 
-    const accepted = await evaluateCachedPublicApiReadFastGate(
-      request,
-      new URL(request.url),
-      { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never,
-    );
+    const accepted = await evaluateCachedPublicApiReadFastGate(request, new URL(request.url), { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never);
 
     const adminRequest = new Request("https://ops-api.pharos.watch/api/stablecoins", {
       headers: { "X-API-Key": "pharos_test_valid" },
     });
-    const bypassed = await evaluateCachedPublicApiReadFastGate(
-      adminRequest,
-      new URL(adminRequest.url),
-      { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never,
-    );
+    const bypassed = await evaluateCachedPublicApiReadFastGate(adminRequest, new URL(adminRequest.url), { ...makeEnv(), API_KEY_HASH_PEPPER: "pepper" } as never);
 
     expect(accepted?.apiKey).toBe(validKey);
     expect(accepted?.requestLane).toBe("public-api");
@@ -866,7 +846,7 @@ describe("evaluateAccessGate", () => {
       headers: { "CF-Connecting-IP": "192.0.2.7" },
     });
 
-    const result = await evaluateAccessGate(request, new URL(request.url), env);
+    const result = await gate(request, env);
 
     if (mode === "exceeded") {
       expect(result.response?.status).toBe(429);
@@ -878,7 +858,16 @@ describe("evaluateAccessGate", () => {
     expect(apiKeyMocks.authenticateApiKey).not.toHaveBeenCalled();
   });
 
-  it("does not apply the OG image limiter to other hosts or methods", async () => {
+  it.each(["ops-api.pharos.watch", "x.workers.dev", "other.example"])("applies the OG and badge limiters on host %s", async (host) => {
+    const env = makeEnv();
+    env.OG_IMAGE_RATE_LIMIT = { limit: vi.fn().mockResolvedValue({ success: false }) };
+    for (const path of ["og/stablecoin/usdc-usd-coin", "badge/usdc-circle.svg"]) {
+      const request = new Request(`https://${host}/api/${path}`);
+      expect((await gate(request, env)).response?.headers.get("Retry-After")).toBe("60");
+    }
+  });
+
+  it("does not apply the OG image limiter to the site-api lane or other methods", async () => {
     const env = makeEnv();
     const limit = vi.fn().mockResolvedValue({ success: true });
     env.OG_IMAGE_RATE_LIMIT = { limit };
@@ -890,7 +879,7 @@ describe("evaluateAccessGate", () => {
         headers: { "X-Pharos-Site-Proxy-Secret": "site-secret" },
       }),
     ]) {
-      await evaluateAccessGate(request, new URL(request.url), env);
+      await gate(request, env);
     }
     expect(limit).not.toHaveBeenCalled();
   });
@@ -904,7 +893,7 @@ describe("evaluateAccessGate", () => {
         "CF-Connecting-IP": "192.0.2.7", "X-Pharos-Client-IP": "2001:db8:1:2::abcd",
         ...(secret ? { "X-Pharos-Site-Proxy-Secret": secret } : {}),
       } });
-      expect((await evaluateAccessGate(request, new URL(request.url), env)).response).toBeNull();
+      expect((await gate(request, env)).response).toBeNull();
     }
     expect(limit.mock.calls.map(([input]) => input.key)).toEqual(["2001:db8:1:2::/64", "2001:db8:1:2::/64", "192.0.2.7", "192.0.2.7"]);
   });
@@ -931,11 +920,7 @@ describe("evaluateAccessGate", () => {
         headers: { "X-API-Key": "pharos_test_valid" },
       });
 
-      const result = await evaluateAccessGate(request, new URL(request.url), {
-        ...makeEnv(),
-        DB: {} as D1Database,
-        API_KEY_HASH_PEPPER: "pepper",
-      } as never);
+      const result = await evaluateWithApiKeyDb(request);
 
       expect(apiKeyMocks.checkApiKeyRateLimit).toHaveBeenCalledOnce();
       expect(result.apiKey).toBe(key);
@@ -965,11 +950,7 @@ describe("evaluateAccessGate", () => {
         headers: { "X-API-Key": "pharos_test_valid" },
       });
 
-      const result = await evaluateAccessGate(request, new URL(request.url), {
-        ...makeEnv(),
-        DB: {} as D1Database,
-        API_KEY_HASH_PEPPER: "pepper",
-      } as never);
+      const result = await evaluateWithApiKeyDb(request);
 
       expect(result.response).toBe(rateLimit429);
       expect(apiKeyMocks.recordApiKeyUsage).not.toHaveBeenCalled();
@@ -1004,7 +985,7 @@ describe("evaluateAccessGate", () => {
       const req = new Request("https://api.pharos.watch/api/badge/usdc-circle.svg?style=flat", {
         headers: { "CF-Connecting-IP": "192.0.2.9" },
       });
-      const refused = await evaluateAccessGate(req, new URL(req.url), env);
+      const refused = await gate(req, env);
       expect(refused.response?.status).toBe(200);
       expect(refused.response?.headers.get("Content-Type")).toBe("image/svg+xml; charset=utf-8");
       expect(refused.response?.headers.get("Cache-Control")).toBe("no-store");
@@ -1015,7 +996,7 @@ describe("evaluateAccessGate", () => {
       expect(svg).toContain("USDC");
 
       limit.mockRejectedValueOnce(new Error("binding offline"));
-      const failOpen = await evaluateAccessGate(req, new URL(req.url), env);
+      const failOpen = await gate(req, env);
       expect(failOpen.response).toBeNull();
     });
   });

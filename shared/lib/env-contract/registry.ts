@@ -227,7 +227,7 @@ const ENV_BINDING_DEFINITIONS = [
   {
     key: "OG_IMAGE_RATE_LIMIT",
     valueType: "RateLimit",
-    description: "Cloudflare per-client-network rate limiter for anonymous GET /api/og/* renders on the public API host (120 per 60 seconds); a missing or failing binding serves OG images normally and logs once per isolate.",
+    description: "Cloudflare per-client-network rate limiter for anonymous GET/HEAD /api/og/* renders and badge cache misses on every non-site-lane host (120 per 60 seconds); a missing or failing binding serves OG images normally and logs once per isolate.",
     runtimes: { worker: { status: "required", optionalAtIngress: true } },
   },
   {

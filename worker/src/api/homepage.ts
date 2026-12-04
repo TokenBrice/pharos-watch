@@ -12,6 +12,8 @@ import { HomepageHistorySchema, HomepageSnapshotSchema, type HomepageLaneMeta, t
 import { addFreshnessHeaders, buildFreshnessMeta } from "../lib/api-freshness";
 import { assessFreshnessTimestamp } from "../lib/api-freshness-age";
 import { jsonResponse } from "../lib/api-response";
+import { shareCachedJsonParse } from "../lib/cache-json";
+import { getCache } from "../lib/db-cache";
 import { handleStablecoins, handleStablecoinCharts } from "./cache-handlers";
 import { handleSupplyHistory } from "./supply-history";
 import { handlePegSummary } from "./peg-summary";
@@ -105,11 +107,24 @@ function responseHeaders(metas: HomepageLaneMeta[]): Record<string, string> {
   return { "Cache-Control": headers["Cache-Control"]!, Date: headers.Date! };
 }
 
+/**
+ * One request-local read and JSON parse of the multi-MB canonical `stablecoins`
+ * row, shared by the market fallback and peg summary. Each owner still applies
+ * its own admission (market: response-ready companion, published schema and
+ * listing-class backfill; peg: critical-field admission and retained-analytics
+ * clock), so a row one lane rejects never changes the other lane's verdict.
+ */
+function shareCanonicalStablecoinsRead(db: D1Database): (db: D1Database) => ReturnType<typeof getCache> {
+  let pending: ReturnType<typeof getCache> | null = null;
+  return () => pending ??= getCache(db, "stablecoins").then((row) => row && shareCachedJsonParse(row));
+}
+
 export async function handleHomepageSnapshot(db: D1Database): Promise<Response> {
+  const readCache = shareCanonicalStablecoinsRead(db);
   const [market, psi, incidents] = await Promise.all([
-    readLane("stablecoins", API_FRESHNESS_MAX_AGE_SEC.stablecoins, StablecoinListResponseSchema, () => handleStablecoins(db)),
+    readLane("stablecoins", API_FRESHNESS_MAX_AGE_SEC.stablecoins, StablecoinListResponseSchema, () => handleStablecoins(db, { readCache })),
     readLane("stability-index", API_FRESHNESS_MAX_AGE_SEC.stabilityIndex, StabilityIndexResponseSchema, () => handleStabilityIndex(db, new URL(API_PATHS.stabilityIndex(), "https://internal.invalid"))),
-    readLane("peg-summary", API_FRESHNESS_MAX_AGE_SEC.pegSummary, HomepagePegSummaryLaneSchema, () => handlePegSummary(db)),
+    readLane("peg-summary", API_FRESHNESS_MAX_AGE_SEC.pegSummary, HomepagePegSummaryLaneSchema, () => handlePegSummary(db, { readCache })),
   ]);
   // The PSI sample clock can precede the response clock; never renew it.
   if (psi.data?.current && psi.meta.updatedAt !== null) {

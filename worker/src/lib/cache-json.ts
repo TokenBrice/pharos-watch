@@ -1,4 +1,4 @@
-import { parseJson } from "./json-parse";
+import { parseJson, type JsonParseResult } from "./json-parse";
 
 export interface CachedJsonRow {
   value: string;
@@ -102,10 +102,31 @@ interface DecodeCachedJsonOptions<T, R extends string> {
   onParseFailure?: (failure: JsonDecodeParseFailure<R>) => void;
 }
 
+const SHARED_JSON_PARSES = new WeakMap<CachedJsonRow, JsonParseResult | null>();
+
+/**
+ * Opts one request-local cache row into a single shared `JSON.parse`. Every
+ * decoder of that row object reuses the parsed value but still runs its own
+ * normalizer, so independent admission decisions stay independent; such
+ * normalizers must not mutate their input.
+ */
+export function shareCachedJsonParse<T extends CachedJsonRow>(row: T): T {
+  if (!SHARED_JSON_PARSES.has(row)) SHARED_JSON_PARSES.set(row, null);
+  return row;
+}
+
 export function decodeCachedJson<T, R extends string>(
   cached: CachedJsonRow | null,
   options: DecodeCachedJsonOptions<T, R>,
 ): JsonDecodeResult<T, R> {
+  if (cached && SHARED_JSON_PARSES.has(cached)) {
+    const parsed = SHARED_JSON_PARSES.get(cached) ?? parseJson(cached.value);
+    SHARED_JSON_PARSES.set(cached, parsed);
+    const updatedAt = cached.updatedAt ?? null;
+    if (parsed.ok) return finalizeJsonDecode(updatedAt, options.normalize(parsed.value));
+    options.onParseFailure?.({ reason: options.parseErrorReason, message: parsed.message });
+    return { ok: false, reason: options.parseErrorReason, payload: null, updatedAt };
+  }
   return decodeJsonString(cached?.value, {
     updatedAt: cached?.updatedAt ?? null,
     missingReason: options.missingReason,

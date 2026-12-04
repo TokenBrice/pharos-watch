@@ -73,6 +73,15 @@ function getOpsApiAccessJwtOptions(request: Request | undefined, env?: AdminAuth
 }
 
 /**
+ * Request-local Access verdicts, keyed by the routed request that
+ * `applyOpsApiAccessActor` itself constructs (a caller cannot supply that
+ * object), so the admin gate reuses the verified claims instead of verifying
+ * the same JWT twice. The host, header and env preconditions still apply on
+ * every read; a request without an entry is verified from scratch.
+ */
+const VERIFIED_OPS_API_ACCESS = new WeakMap<Request, VerifiedAccessJwtClaims | null>();
+
+/**
  * Validates ops-api admin requests via CF Access JWT verification.
  *
  * When CF Access is in the request path, it authenticates the caller
@@ -88,7 +97,10 @@ async function hasOpsApiAccessSignal(
   env?: AdminAuthEnv,
 ): Promise<boolean> {
   const options = getOpsApiAccessJwtOptions(request, env);
-  return options ? verifyAccessJwt(options) : false;
+  if (!options || !request) return false;
+  return VERIFIED_OPS_API_ACCESS.has(request)
+    ? VERIFIED_OPS_API_ACCESS.get(request) != null
+    : verifyAccessJwt(options);
 }
 
 /**
@@ -115,7 +127,8 @@ function deriveOpsApiActor(
  * Pins the audit actor header of an ops-api request to its verified Access
  * identity (removing it when no valid JWT is present), so every audit writer
  * reads a trusted value, and refuses mutations from read-only service tokens
- * before routing. Other hosts pass through unchanged.
+ * before routing. The verified claims travel with the returned request so the
+ * admin gate does not re-verify the JWT. Other hosts pass through unchanged.
  */
 export async function applyOpsApiAccessActor(request: Request, env: OpsApiAccessEnv): Promise<Request | Response> {
   if (!isOpsApiRequest(request)) return request;
@@ -136,7 +149,9 @@ export async function applyOpsApiAccessActor(request: Request, env: OpsApiAccess
   const headers = new Headers(request.headers);
   if (actor) headers.set(ACCESS_ACTOR_HEADER, actor);
   else headers.delete(ACCESS_ACTOR_HEADER);
-  return new Request(request, { headers });
+  const routed = new Request(request, { headers });
+  VERIFIED_OPS_API_ACCESS.set(routed, claims);
+  return routed;
 }
 
 export async function hasValidAdminCredential(

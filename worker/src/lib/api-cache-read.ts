@@ -187,6 +187,11 @@ function injectMetaIntoJsonObject(rawBody: string, freshness: FreshnessMeta): st
   return `${prefix}${emptyObject ? "" : ","}"_meta":${meta}${suffix}`;
 }
 
+/** A composite caller's request-local canonical row read; admission stays the handler's own. */
+export interface CacheHandlerReadOverrides {
+  readCache?: (db: D1Database, cacheKey: string) => Promise<{ value: string; updatedAt: number } | null>;
+}
+
 export function createCacheHandler(
   endpoint: string,
   cacheKey: string,
@@ -207,8 +212,8 @@ export function createCacheHandler(
     responseReadySchemaId?: string;
     malformedMessage?: string;
   },
-): (db: D1Database) => Promise<Response> {
-  return withErrorHandler(endpoint, async (db: D1Database): Promise<Response> => {
+): (db: D1Database, overrides?: CacheHandlerReadOverrides) => Promise<Response> {
+  return withErrorHandler(endpoint, async (db: D1Database, overrides?: CacheHandlerReadOverrides): Promise<Response> => {
     if (options?.responseReadyCache) {
       // Probe updated_at only first so a fresh companion hit never transfers
       // the (potentially multi-megabyte) canonical value column.
@@ -238,7 +243,7 @@ export function createCacheHandler(
       }
     }
 
-    const cached = await (options?.readCache ?? getCache)(db, cacheKey);
+    const cached = await (overrides?.readCache ?? options?.readCache ?? getCache)(db, cacheKey);
     if (!cached) {
       return errorResponse(503, "Data not yet available");
     }

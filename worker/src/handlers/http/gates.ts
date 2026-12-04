@@ -6,7 +6,7 @@ import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime
 import { isAnonymousThrottlePath } from "@shared/lib/api-endpoints/definitions";
 import { API_KEY_DEPENDENCY_RETRY_AFTER_SEC } from "@shared/lib/ops-limits";
 import { API_PARTNER_ACCESS_URL } from "@shared/lib/public-api-contract";
-import { API_HOSTNAME, OPS_API_HOSTNAME, SITE_API_HOSTNAME } from "@shared/lib/runtime-origins";
+import { OPS_API_HOSTNAME, SITE_API_HOSTNAME } from "@shared/lib/runtime-origins";
 import { clientAddressLimiterSubject, hashClientIp } from "@shared/lib/client-ip-hash";
 import { isEnvFlagEnabled, resolveApiRequestRouteMetric } from "@shared/lib/request-attribution";
 import { hasSiteSessionSigningKey, SITE_SESSION_HEADER, SITE_SESSION_HINT_HEADER, verifySiteSessionToken } from "@shared/lib/site-session-token";
@@ -415,16 +415,14 @@ export async function evaluateAccessGate(
     if (limited) return gateResult("public-api", limited);
   }
 
-  if ((request.method === "GET" || request.method === "HEAD")
-    && url.hostname === API_HOSTNAME && url.pathname.startsWith("/api/og/")) {
+  // Host-agnostic: every non-admin, non-site-lane host that routes OG images or
+  // badges shares the same per-network budget, so no alternate hostname skips it.
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/api/og/")) {
     const limited = await limitAnonymousOgImageRead(request, env);
     if (limited) return gateResult("public-api", limited);
   }
 
-  if ((request.method === "GET" || request.method === "HEAD")
-    && url.hostname === API_HOSTNAME
-    && url.pathname.startsWith("/api/badge/")
-  ) {
+  if ((request.method === "GET" || request.method === "HEAD") && url.pathname.startsWith("/api/badge/")) {
     const limited = await limitAnonymousBadgeRead(request, url, env);
     if (limited) return gateResult("public-api", limited);
   }

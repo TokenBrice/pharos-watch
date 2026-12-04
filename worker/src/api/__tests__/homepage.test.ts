@@ -114,6 +114,20 @@ describe("compact homepage snapshot", () => {
     owners.peg.mockImplementation(async () => response({ ...pegBody(), summary: null }));
     expect(HomepageSnapshotSchema.parse(await (await handleHomepageSnapshot(mockD1())).json()).incidents).toMatchObject({ data: null, meta: { status: "degraded", reason: "incident-summary-unavailable" } });
   });
+
+  it("reads and parses canonical stablecoins once while market and peg keep separate admission", async () => {
+    const [cache, peg] = await Promise.all([vi.importActual<typeof import("../cache-handlers")>("../cache-handlers"), vi.importActual<typeof import("../peg-summary")>("../peg-summary")]);
+    owners.stablecoins.mockImplementation(cache.handleStablecoins);
+    owners.peg.mockImplementation(peg.handlePegSummary);
+    // Peg admits the critical fields; the malformed FX map fails the published market schema.
+    const row = { value: JSON.stringify({ ...data, fxFallbackRates: { EUR: "x" } }), updated_at: now };
+    const db = mockD1([{ match: "cache", matchBinds: ["stablecoins"], rows: [row], first: row }, ...["cache", "depeg", "dex_prices", "supply_history"].map((match) => ({ match, rows: [], first: null }))]);
+    const parse = vi.spyOn(JSON, "parse");
+    const body = HomepageSnapshotSchema.parse(await (await handleHomepageSnapshot(db)).json());
+    expect(body).toMatchObject({ market: { data: null, meta: { reason: "source-http-503" } }, incidents: { data: { activeDepegCount: 0 }, meta: { reason: null } } });
+    expect(db.getHistory().filter(({ sql, binds }) => sql.startsWith("SELECT value") && binds[0] === "stablecoins")).toHaveLength(1);
+    expect(parse.mock.calls.filter(([text]) => text === row.value)).toHaveLength(1);
+  });
 });
 
 describe("composed homepage cache deadlines", () => {
