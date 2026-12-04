@@ -715,7 +715,7 @@ describe("adaptOnReSchedule", () => {
     const result = adaptOnReSchedule(parseOnReSchedule(csv));
 
     expect(result.slices.some((slice) => slice.sourceKey === "onre-holdings-csv:unmapped-schedule-rows")).toBe(false);
-    expect(result.metadata?.unknownExposurePct).toBeUndefined();
+    expect(result.metadata?.unknownExposurePct).toBe(0);
     for (const key of [
       "usdg-kamino-lending",
       "usdg-kamino-fixed-rate-lending",

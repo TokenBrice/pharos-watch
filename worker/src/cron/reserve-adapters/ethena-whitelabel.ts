@@ -211,7 +211,7 @@ export function adaptEthenaWhitelabel(
       totalReserveUsd,
       supplyUsd,
       collateralizationRatio,
-      ...(unmappedUsd > 0 ? { unknownExposurePct } : {}),
+      unknownExposurePct,
       details: { lastUpdated: entry.lastUpdated, sourceTotalBackingUsd, sourceCollateralizationRatio },
     },
   };

@@ -971,7 +971,7 @@ describe("fetchXprAccountBalancesReserves", () => {
 
     expect(result.slices).toHaveLength(2);
     expect(result.slices.every(slice => !slice.name.startsWith("Unmeasured"))).toBe(true);
-    expect(result.metadata?.unknownExposurePct).toBeUndefined();
+    expect(result.metadata?.unknownExposurePct).toBe(0);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(1.0033, 4);
     expectWarnings(result, ["bridge-wrapper-unverified"]);
   });

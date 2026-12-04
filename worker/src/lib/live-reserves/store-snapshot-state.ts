@@ -9,7 +9,11 @@ import type {
   ReserveFreshnessView,
 } from "@shared/types/live-reserves";
 import { hasFatalReserveWarnings, selectScoringDegradedWarnings, type ReserveCompositionRecord, type ReserveSyncStateRecord } from "./store-shared";
-import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC, resolveLiveReserveSourceAgeBudget } from "@shared/lib/live-reserve-freshness";
+import {
+  getExpiredReviewedCompositionAgeSec,
+  MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC,
+  resolveLiveReserveSourceAgeBudget,
+} from "@shared/lib/live-reserve-freshness";
 
 export function hasConsistentSnapshotState(
   syncState: Pick<ReserveSyncStateRecord, "lastSuccessAt" | "lastSuccessAttemptId"> | null | undefined,
@@ -183,8 +187,11 @@ export function evaluateLiveReserveAdmission(
   if (freshness?.stale) reasons.push("stale");
   if (freshness?.staleReasons.includes("invalid-fetch-clock")
     || !hasScoringEligibleLiveReserveFreshness(record.metadata, now)) reasons.push("invalid-freshness");
+  // An expired reviewed mix degrades the snapshot at read time too, before the
+  // next attempt stamps its `stale-source-data` warning.
   if (hasFatalReserveWarnings(record.warnings)
-    || selectScoringDegradedWarnings(record.warnings, config).length > 0) reasons.push("degraded-snapshot");
+    || selectScoringDegradedWarnings(record.warnings, config).length > 0
+    || getExpiredReviewedCompositionAgeSec(record.metadata.details, now) != null) reasons.push("degraded-snapshot");
   if (("sliceCount" in record ? record.sliceCount : record.slices.length) < minSlices) reasons.push("insufficient-slices");
   return { eligible: reasons.length === 0, reasons, freshness };
 }

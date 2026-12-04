@@ -5,6 +5,7 @@ import {
   hasReserveDisplayBadgeForAdapter,
 } from "@shared/lib/live-reserve-display";
 import { inferReserveDisplayBadgeKindFromEvidenceClass } from "@shared/lib/live-reserve-adapter-descriptors";
+import { getExpiredReviewedCompositionAgeSec } from "@shared/lib/live-reserve-freshness";
 import { getReserves, type ReserveResult } from "@shared/lib/reserve-templates";
 import { WORKER_TRACKED_META_BY_ID, hasWorkerLiveReserves } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type {
@@ -158,7 +159,13 @@ export async function resolveReserveResult(
     : { record: null, issue: null };
   const admission = evaluateLiveReserveAdmission(consistentSnapshot.record, syncState, meta, now, freshnessSec);
   const fatalSnapshot = consistentSnapshot.record != null && hasFatalReserveWarnings(consistentSnapshot.record.warnings);
-  const liveSnapshot = admission.reasons.includes("config-mismatch") || fatalSnapshot ? null : consistentSnapshot.record;
+  // A reviewed mix past its attestation budget stays stored but is never
+  // projected as the current composition, not even as `live-stale`.
+  const expiredComposition = consistentSnapshot.record != null
+    && getExpiredReviewedCompositionAgeSec(consistentSnapshot.record.metadata.details, now) != null;
+  const liveSnapshot = admission.reasons.includes("config-mismatch") || fatalSnapshot || expiredComposition
+    ? null
+    : consistentSnapshot.record;
   // The served live snapshot is judged by admission's own assessment (same
   // record, clock, and budgets); every other path judges the newest known
   // generation by fetch age alone.
@@ -209,11 +216,14 @@ export async function resolveReserveResult(
   const fallbackMeta = hasWorkerLiveReserves(meta)
     ? meta
     : (await import("@shared/lib/stablecoins/registry")).TRACKED_META_BY_ID.get(stablecoinId);
-  const staticFallback = fallbackMeta ? getReserves(fallbackMeta) : null;
+  // The curated baseline authors the same dated reviewed mix, so an expired
+  // composition must not resurface through it either.
+  const staticFallback = fallbackMeta && !expiredComposition ? getReserves(fallbackMeta) : null;
 
   const snapshotIntegrityWarning = consistentSnapshot.issue
     ? describeSnapshotIssue(consistentSnapshot.issue)
-    : fatalSnapshot ? "Stored live reserve snapshot contains fatal warnings" : null;
+    : fatalSnapshot ? "Stored live reserve snapshot contains fatal warnings"
+      : expiredComposition ? "Stored live reserve composition is past its reviewed attestation budget" : null;
   const statusOverride = snapshotIntegrityWarning
     ? (syncState?.lastStatus === "error" ? "error" : "degraded")
     : undefined;

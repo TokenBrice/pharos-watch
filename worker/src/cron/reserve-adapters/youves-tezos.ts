@@ -200,6 +200,8 @@ export function adaptYouvesTezosState(state: YouvesTezosState): AdapterResult {
       totalLiabilitiesUsd,
       supplyTokens: state.supplyTokens,
       supplyUsd: totalLiabilitiesUsd,
+      // Closed set: all four engine collaterals are valued or the attempt fails.
+      unknownExposurePct: 0,
       ...(collateralizationRatio !== undefined ? { collateralizationRatio } : {}),
     },
   };

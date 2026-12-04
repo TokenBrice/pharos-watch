@@ -303,6 +303,8 @@ export function adaptKrwqCustodian(
     metadata: {
       ...verifiedFreshnessMetadata(sourceTimestamp),
       totalReserveUsd,
+      // Closed set: every reviewed custodian leg is required above.
+      unknownExposurePct: 0,
       // Gross cross-chain KRWQ is neither USD nor reconciled circulating
       // liabilities. Keep it diagnostic until FX and bridge exclusions agree.
       details: {

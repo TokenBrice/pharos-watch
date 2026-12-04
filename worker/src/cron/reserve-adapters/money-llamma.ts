@@ -506,6 +506,8 @@ function adaptMoneyCensuses(
       totalLiabilitiesTokens: totalDebtTokens,
       supplyTokens,
       marketCount,
+      // Closed set: every market's collateral is priced or the attempt fails.
+      unknownExposurePct: 0,
       ...(collateralizationRatio !== undefined
         ? { collateralizationRatio }
         : { ratioUnavailableReason: softLiquidatedMoneyTokens > 0 ? "not-comparable" : "zero-liability-denominator" }),

@@ -359,6 +359,17 @@ export function validateAdapterOutput(input: ValidationInput, options?: Validati
 
   const maxUnknownExposurePct = options?.adapter?.validation?.maxUnknownExposurePct;
   const unknownExposurePct = getFiniteMetadataNumber(input.metadata, "unknownExposurePct");
+  // A declared exposure budget needs a measurement to judge: an omitted share
+  // is unavailable, never an implicit zero (R1). Closed-collateral adapters
+  // report an explicit 0.
+  if (maxUnknownExposurePct != null && unknownExposurePct == null) {
+    warnings.push(
+      reserveDegradedWarning(
+        "unknown-exposure-undeterminable",
+        `Unknown reserve exposure was not reported${adapterLabel}; declared exposure policy (max ${maxUnknownExposurePct.toFixed(2)}%) cannot be evaluated`,
+      ),
+    );
+  }
   if (maxUnknownExposurePct != null && unknownExposurePct != null && unknownExposurePct > maxUnknownExposurePct) {
     warnings.push(
       reserveDegradedWarning(

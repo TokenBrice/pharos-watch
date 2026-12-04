@@ -902,7 +902,7 @@ describe("adaptEthenaWhitelabel", () => {
     });
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(TOTAL_RESERVE_USD, 3);
     expect(result.metadata?.collateralizationRatio).toBeCloseTo(TOTAL_RESERVE_USD / SUPPLY_USD, 9);
-    expect(result.metadata?.unknownExposurePct).toBeUndefined();
+    expect(result.metadata?.unknownExposurePct).toBe(0);
   });
 
   it("is valid under validateAdapterOutput and the off-chain info warning does not degrade the snapshot", () => {

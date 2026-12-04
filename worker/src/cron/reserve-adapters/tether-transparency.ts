@@ -1,12 +1,15 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
+import { getExpiredReviewedCompositionAgeSec } from "@shared/lib/live-reserve-freshness";
+import { LAGGED_QUARTERLY_ATTESTATION_VALIDATION } from "@shared/types/live-reserve-adapter-policy";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   calculateRawPercentageSumDeviation,
   fetchJsonAdapterInput,
   parseFiniteNumber,
   parseTimestampLikeToUnixSeconds,
+  reserveDegradedWarning,
   reserveInfoWarning,
   assertFiniteNonNegativeReserveRows,
   verifiedFreshnessMetadata,
@@ -118,6 +121,7 @@ export type TetherTransparencyParams = LiveReserveAdapterParamsByKey["tether-tra
 export function adaptTetherTransparency(
   payload: TetherTransparencyResponse,
   paramsInput: Record<string, unknown> | undefined,
+  now = Math.floor(Date.now() / 1000),
 ): AdapterResult {
   // Validate direct calls as well as the fetch path before any favorable
   // composition claim. USDT never falls back to rounded percentage params.
@@ -180,6 +184,25 @@ export function adaptTetherTransparency(
       ),
     );
   }
+  // The daily chain feed never renews the quarterly reviewed mix. Past the
+  // lagged-quarterly budget the dated mix is retained (empty slices are
+  // invalid) but degrades the snapshot, so it is neither scored nor published
+  // as the current composition (store-views withholds it on the same rule).
+  if (params.currencyIso === "usdt") {
+    const expiredAgeSec = getExpiredReviewedCompositionAgeSec({
+      compositionSource: "reviewed-report-dollars",
+      compositionAsOf: params.reviewedComposition.asOf,
+    }, now);
+    if (expiredAgeSec != null) {
+      warnings.push(
+        reserveDegradedWarning(
+          "stale-source-data",
+          `Reviewed USDT reserve composition as of ${params.reviewedComposition.asOf} is ${expiredAgeSec}s old ` +
+            `(max ${LAGGED_QUARTERLY_ATTESTATION_VALIDATION.maxSourceAgeSec}s); renew reviewedComposition from the latest BDO report`,
+        ),
+      );
+    }
+  }
   // Canonical keyed order makes emission independent of report-row ordering.
   const slices = params.currencyIso === "usdt"
     ? params.reviewedComposition.rows.map(({ dollars, ...slice }) => ({
@@ -232,5 +255,5 @@ export async function fetchTetherTransparencyReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const payload = await fetchJsonAdapterInput<TetherTransparencyResponse>(config, ADAPTER_NAME, signal, 12_000, ctx);
-  return adaptTetherTransparency(payload, config.params);
+  return adaptTetherTransparency(payload, config.params, ctx?.nowSec);
 }

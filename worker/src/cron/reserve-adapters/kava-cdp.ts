@@ -322,6 +322,8 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
       totalLiabilitiesUsd,
       supplyTokens,
       supplyUsd: supplyTokens * usdxPrice,
+      // Closed set: an unpriced collateral type fails the attempt above.
+      unknownExposurePct: 0,
       ...(collateralizationRatio !== undefined ? { collateralizationRatio } : {}),
     },
   };
