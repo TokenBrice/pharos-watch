@@ -1071,23 +1071,27 @@ describe("chain dropout guard", () => {
     ["tryb-bilira", "plasma", 1_419_521, 267_810, "2026-11-04T00:05:26Z"],
     ["usdq-quantoz", "ethereum", 7e6, 2e6, "2026-11-04T09:03:51Z"],
     ["usdglo-glo", "base", 1_018_000, 91_319.484821, "2026-11-04T09:03:51Z"],
+    ["xusd-straitsx", "ethereum", 12_144_969.806298984, 2_148_027.40, "2026-12-04T10:45:00Z"],
+    ["m-m0", "ethereum", 248_092_006.84381402, 113_885_228.02, "2026-12-04T10:45:00Z"],
   ] as const)("accepts only dated reviewed %s / %s reductions, not omitted or later incidents", async (assetId, chainId, baselineUsd, current, reviewDate) => {
     const chainLabel = CHAIN_META[chainId].name;
     const pegKey = pegTypeFromCurrency(ACTIVE_META_BY_ID.get(assetId)!.flags.pegCurrency)!;
     const reviewedAt = Date.parse(reviewDate) / 1000;
     expect(REVIEWED_CHAIN_SUPPLY_COLLAPSES).toContainEqual(expect.objectContaining({ assetId, chainId, reviewedAt }));
+    const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === assetId && r.chainId === chainId);
+    const range = entry?.policy === "accept-observed-collapse" ? entry.reviewedChainUsdRange : undefined;
     const key = pairKey(assetId, chainId);
     const makeState = (since = reviewedAt - DAY) => savedState(assetId, {
       ...baseline(chainId, baselineUsd, since - 900, since), ambiguousSince: since, heldTotalUsd: 20e6,
     });
     const companionLabel = chainLabel === "Ethereum" ? "Avalanche" : "Ethereum";
-    const makeAsset = (includeChain = true): PeggedAsset => ({
+    const makeAsset = (includeChain = true, chainUsd: number = current): PeggedAsset => ({
       id: assetId, name: assetId, symbol: assetId, pegType: pegKey, supplySource: "defillama",
-      circulating: { [pegKey]: 4e6 + (includeChain ? current : 0) },
+      circulating: { [pegKey]: 4e6 + (includeChain ? chainUsd : 0) },
       circulatingPrevDay: { [pegKey]: 4e6 + baselineUsd },
       chainCirculating: {
         [companionLabel]: leg(4e6, 3e6),
-        ...(includeChain ? { [chainLabel]: leg(current) } : {}),
+        ...(includeChain ? { [chainLabel]: leg(chainUsd) } : {}),
       },
     });
     const asset = makeAsset();
@@ -1103,12 +1107,49 @@ describe("chain dropout guard", () => {
       { now: reviewedAt - 1, state: makeState(), asset: makeAsset() },
       { now: reviewedAt + 900, state: makeState(reviewedAt + 1), asset: makeAsset() },
       { now: reviewedAt, state: makeState(), asset: makeAsset(false) },
+      // A reviewed USD range admits only the reviewed level, not a deeper collapse.
+      ...(range ? [{ now: reviewedAt, state: makeState(), asset: makeAsset(true, range[0] - 1) }] : []),
     ]) {
       const held = await runGuard(scenario.asset, { now: scenario.now, state: scenario.state });
       expect(held.quarantinedAssetIds).toEqual([assetId]);
       expect(scenario.asset.chainCirculating![chainLabel].current).toBeNull();
       expect(held.state.pairs[key].releasedAt).toBeUndefined();
     }
+  });
+
+  it("retires only fUSD's exact reviewed Ethereum baseline and publishes the provider total", async () => {
+    const entry = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((r) => r.assetId === "fusd-finchain" && r.chainId === "ethereum")!;
+    if (entry.policy !== "retire-baseline") throw new Error("expected fUSD retire-baseline review");
+    const { reviewedAt, baselineObservedAt, baselineUsd } = entry, key = pairKey(entry.assetId, "ethereum");
+    const total = 1_454_436.03;
+    const fresh = () => usdAsset(total, { Ethereum: leg(502_693.22, 502_597.71), Avalanche: leg(512_717.81),
+      Monad: leg(436_968.36), Sonic: leg(2_056.65) }, entry.assetId);
+    for (const [stored, now, retired] of [[baselineUsd, reviewedAt, true], [baselineUsd, reviewedAt - 1, false],
+      [baselineUsd + 1e-6, reviewedAt, false]] as const) {
+      const asset = fresh();
+      const state = savedState(entry.assetId, { ...baseline("ethereum", stored, baselineObservedAt, baselineObservedAt + 898),
+        ambiguousSince: baselineObservedAt + 898, heldTotalUsd: 2_405_607.6190240216 });
+      const result = await runGuard(asset, { now, state });
+      expect([currentSupply(asset), asset.supplyChainGuard, result.quarantinedAssetIds]).toEqual(retired
+        ? [total, undefined, []] : [2_405_607.6190240216, expect.anything(), [entry.assetId]]);
+      // Re-bootstrapped from the list's sub-$1M prev-day, the pair is not retained.
+      if (retired) expect(result.state.pairs[key]).toBeUndefined();
+    }
+    const published: PeggedAsset = {
+      ...usdAsset(2_000_000, { Ethereum: { current: null }, Avalanche: leg(512_717.81) }, entry.assetId),
+      supplyChainGuard: {
+        reason: "supply-chain-dropout", status: "quarantined", quarantinedSince: baselineObservedAt + 898, concurrentGainUsd: 500_000,
+        chains: [{ chainLabel: "Ethereum", chainId: "ethereum", baselineUsd, baselineObservedAt, listCurrentUsd: 502_693.22,
+          baselineSource: "state", resolution: "unavailable" }],
+      },
+    };
+    const reconciled = await runGuard(fresh(), {
+      now: reviewedAt - 1,
+      ...fromPublication(published),
+      state: savedState(entry.assetId, { ...baseline("ethereum", baselineUsd, baselineObservedAt, baselineObservedAt + 1800),
+        ambiguousSince: baselineObservedAt + 1800, heldTotalUsd: 2_405_607.6190240216 }),
+    });
+    expect(reconciled.state.pairs[key]).toMatchObject({ ambiguousSince: baselineObservedAt + 898, heldTotalUsd: 2_000_000 });
   });
 
   it("drops a stale pair when the current chain row is unobserved", async () => {
