@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import { linkSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import fs, { readdirSync, readFileSync, statSync, unlinkSync } from "node:fs";
 import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -842,9 +842,9 @@ export function writeCurationLedger(input: WriteCurationLedgerInput): void {
     for (let i = 0; i < stageDirs.length; i++) {
       const temporary = join(stageDirs[i]!, stageName);
       try {
-        writeFileSync(temporary, payload, { flag: "wx", flush: true });
+        fs.writeFileSync(temporary, payload, { flag: "wx", flush: true });
         // link(2) never replaces: a racing append that published first wins.
-        linkSync(temporary, path);
+        fs.linkSync(temporary, path);
         return;
       } catch (error) {
         const code = (error as NodeJS.ErrnoException)?.code;
