@@ -54,7 +54,7 @@ import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
  */
 export function hasMeaningfulDexData(liq: DexLiquidityData | undefined): liq is DexLiquidityData {
   if (!liq) return false;
-  return liq.poolCount > 0 || liq.totalTvlUsd > 0;
+  return liq.poolCount > 0 || (liq.totalTvlUsd != null && liq.totalTvlUsd > 0);
 }
 
 /** A TVL move is a flow, not a verdict: neutral ink with an explicit arrow. */
@@ -216,7 +216,7 @@ export function DexLiquidityCard({ stablecoinId }: { stablecoinId: string }) {
                   <span className="sm:hidden">AMM TVL</span>
                   <span className="hidden sm:inline">Total AMM TVL</span>
                   {": "}
-                  <span className="font-mono tabular-nums text-foreground/90">{formatCurrency(liq.totalTvlUsd)}</span>
+                  <span className="font-mono tabular-nums text-foreground/90">{liq.totalTvlUsd == null ? "N/A" : formatCurrency(liq.totalTvlUsd)}</span>
                 </span>
                 {(hasTvlChange24h || hasTvlChange7d) && (
                   <span className="flex flex-wrap gap-x-2 gap-y-0.5">

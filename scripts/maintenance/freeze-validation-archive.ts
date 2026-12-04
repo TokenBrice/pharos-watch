@@ -1442,8 +1442,9 @@ const BaselinePegSummaryPayloadSchema = z.object({
 }).passthrough();
 
 const BaselineDexLiquidityRowSchema = z.object({
-  totalTvlUsd: z.number().finite().nonnegative(),
-  effectiveTvlUsd: z.number().finite().nonnegative(),
+  // Null once a quarantined row withholds its depth (announced keyed-route change).
+  totalTvlUsd: z.number().finite().nonnegative().nullable(),
+  effectiveTvlUsd: z.number().finite().nonnegative().nullable(),
   totalVolume24hUsd: z.number().finite().nonnegative().nullable(),
   poolCount: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),

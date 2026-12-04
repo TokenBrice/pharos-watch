@@ -412,7 +412,7 @@ export function TvlTrendChart({ stablecoinId }: { stablecoinId: string }) {
       date: formatChartDate(p.date * 1000, "short"),
       // History has no positively known-empty TVL marker: zero placeholders
       // and unknown evidence are gaps, while weak observed liquidity stays visible.
-      tvl: p.tvl > 0 && p.coverageClass != null && p.coverageClass !== "unobserved" &&
+      tvl: p.tvl != null && p.tvl > 0 && p.coverageClass != null && p.coverageClass !== "unobserved" &&
         p.liquidityEvidenceClass != null && p.liquidityEvidenceClass !== "unobserved" ? p.tvl : null,
       coverageClass: p.coverageClass,
       liquidityEvidenceClass: p.liquidityEvidenceClass,

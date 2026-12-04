@@ -76,7 +76,7 @@ const LIQUIDITY_EXPORT_COLUMNS: CsvColumn<LiquidityRow>[] = [
   { header: "Symbol", accessor: (row) => row.meta.symbol },
   { header: "Name", accessor: (row) => row.meta.name },
   { header: "Liquidity Score", accessor: (row) => row.liq.liquidityScore },
-  { header: "DEX TVL (USD)", accessor: (row) => Math.round(row.liq.totalTvlUsd) },
+  { header: "DEX TVL (USD)", accessor: (row) => row.liq.totalTvlUsd == null ? null : Math.round(row.liq.totalTvlUsd) },
   {
     header: "Depth/MCap (%)",
     accessor: (row) => {

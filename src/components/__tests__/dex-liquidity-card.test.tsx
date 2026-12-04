@@ -185,8 +185,9 @@ describe("TvlTrendChart", () => {
       makeHistoryPoint({ tvl: 100, coverageClass: "primary", liquidityEvidenceClass: "measured" }),
       makeHistoryPoint({ date: 1_775_779_200, coverageClass: null, liquidityEvidenceClass: null }),
       makeHistoryPoint({ tvl: 900, date: 1_775_865_600, coverageClass: null, liquidityEvidenceClass: null }),
+      makeHistoryPoint({ tvl: null, date: 1_775_952_000, coverageClass: "primary", liquidityEvidenceClass: "measured" }),
     ]);
-    expect(chartTvl()).toEqual([100, null, null]);
+    expect(chartTvl()).toEqual([100, null, null, null]);
   });
 });
 
@@ -290,6 +291,11 @@ describe("DexLiquidityCard", () => {
     rerender(<DexLiquidityCard stablecoinId="usdc-circle" />);
     expect(screen.getByText("Effective liquidity").nextElementSibling?.textContent).toBe("—");
     expectText(/Liquidity Score is unrated because swap availability/);
+    // Withheld (null) depth reads as unavailable, never as $0.
+    mockCoin({ poolCount: 2, totalTvlUsd: null, effectiveTvlUsd: null });
+    rerender(<DexLiquidityCard stablecoinId="usdc-circle" />);
+    expect(screen.getByText("Effective liquidity").nextElementSibling?.textContent).toBe("—");
+    expectText("N/A");
   });
 
   it("renders unavailable 7d volume as an em dash", () => {

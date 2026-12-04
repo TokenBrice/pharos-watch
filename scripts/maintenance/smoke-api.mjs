@@ -364,8 +364,11 @@ export const ENDPOINT_ASSERTIONS = {
     assert(entries.length > 0, "/api/dex-liquidity returned empty map");
     const [, sample] = entries[0];
     assert(sample && typeof sample === "object", "/api/dex-liquidity sample item is invalid");
-    assert(isFiniteNumber(sample.totalTvlUsd), "/api/dex-liquidity sample missing finite totalTvlUsd");
-    assert(sample.totalTvlUsd >= 0, "/api/dex-liquidity sample totalTvlUsd is negative");
+    // A quarantined row may withhold its depth as null, always with its reason.
+    if (sample.totalTvlUsd !== null || sample.unavailableReason !== "invalid-coverage-evidence") {
+      assert(isFiniteNumber(sample.totalTvlUsd), "/api/dex-liquidity sample missing finite totalTvlUsd");
+      assert(sample.totalTvlUsd >= 0, "/api/dex-liquidity sample totalTvlUsd is negative");
+    }
     return `${entries.length} coins with liquidity`;
   },
   "/api/redemption-backstops": (result) => {
