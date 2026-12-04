@@ -9,16 +9,15 @@ const StablecoinsReferenceEnvelopeSchema = StablecoinListResponseSchema.pick({
 });
 
 /**
- * Whether the `stablecoins` row `alias` carries `generationSql` (evaluated three times).
+ * Whether the `stablecoins` row `alias` holds valid JSON carrying `generationSql`.
  * Only the canonical body is authoritative: no sibling row can see a rollback
- * writer's equal-clock replacement. Publication serializes the generation as the
- * body's last key, so a byte-suffix match proves it without parsing the multi-MB
- * JSON; any other layout falls back to `json_extract`.
+ * writer's equal-clock replacement, and `json_valid` prevents malformed JSON
+ * from matching or raising a SQLite parse error while keeping the multi-MB
+ * payload out of Worker JS memory.
  */
 export function stablecoinsGenerationMatchesSql(alias: string, generationSql: string): string {
-  const suffix = `(',"fxAdmissionCoverageGeneration":"' || ${generationSql} || '"}')`;
-  return `(substr(${alias}.value, -length(${suffix})) = ${suffix}
-    OR json_extract(${alias}.value, '$.fxAdmissionCoverageGeneration') = ${generationSql})`;
+  return `(json_valid(${alias}.value)
+    AND json_extract(${alias}.value, '$.fxAdmissionCoverageGeneration') = ${generationSql})`;
 }
 
 /** A delayed publisher cannot install a companion for a superseded equal-clock cohort. */
@@ -31,7 +30,7 @@ export function prepareStablecoinsGenerationCompanion(
     WHERE EXISTS (SELECT 1 FROM cache AS base WHERE base.key = 'stablecoins' AND base.updated_at = ?
       AND ${stablecoinsGenerationMatchesSql("base", "?")})
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
-  `).bind(key, value, updatedAt, updatedAt, generation, generation, generation);
+  `).bind(key, value, updatedAt, updatedAt, generation);
 }
 
 // Validate critical fields only -- passthrough preserves all upstream data

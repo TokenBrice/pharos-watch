@@ -232,6 +232,14 @@ describe("validateAndWriteStablecoinsCache", () => {
       await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, generation).run();
       expect(!!(await getCache(db, key)), generation).toBe(installed);
     }
+    // Malformed canonical JSON with a surviving generation suffix must fail closed on both paths.
+    sqlite.prepare("DELETE FROM cache WHERE key = ?").run(key);
+    sqlite.prepare("UPDATE cache SET value = ? WHERE key = 'stablecoins'")
+      .run(`{malformed,"fxAdmissionCoverageGeneration":"${current}"}`);
+    expect((await loadStablecoinsCache(db)).kind).toBe("error");
+    expect(await loadFxAdmissionCoverage(db, syncStartSec)).toBeNull();
+    await prepareStablecoinsGenerationCompanion(db, key, companion.value, syncStartSec, current).run();
+    expect(await getCache(db, key)).toBeNull();
   });
   it.each(["main", "fallback"] as const)("round trips the accepted prices, denominator, clocks and dated supply through %s", async (validationContext) => {
     const { db } = fixtures.open();
