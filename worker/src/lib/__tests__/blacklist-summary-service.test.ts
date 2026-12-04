@@ -28,11 +28,31 @@ import { BLACKLIST_PROOF_CATCHUP_WINDOW_SEC, BLACKLIST_RECENT_WINDOW_SEC, getBla
 import { makeBlacklistReconciliationStatusRow } from "../../test-helpers/__shared/fixtures";
 import { loadBlacklistReconciliationStatus } from "../blacklist-reconciliation-status";
 import { readFileSync } from "node:fs";
+import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 import { blacklistCanonicalEventCountSql, blacklistCanonicalEventFilterSql, blacklistEventIdentitySql } from "@shared/lib/blacklist-event-order";
 import { insertBlacklistRows } from "../../cron/blacklist/persistence";
 import { makePendingBlacklistRow } from "../../cron/blacklist/__tests__/blacklist.test-support";
 
 const sqliteFixtures = createLatestSchemaFixtureTracker();
+
+function insertRow(sqlite: DatabaseSync, table: string, values: Record<string, SQLInputValue>) {
+  const columns = Object.keys(values);
+  sqlite.prepare(`INSERT INTO ${table} (${columns.join(", ")}) VALUES (${columns.map(() => "?").join(", ")})`)
+    .run(...Object.values(values));
+}
+
+/** Insert one blacklist_events row; omitted required columns take inert USDC/Ethereum defaults. */
+const insertEvent = (sqlite: DatabaseSync, row: { id: string } & Record<string, SQLInputValue>) => insertRow(sqlite, "blacklist_events", {
+  stablecoin: "USDC", chain_id: "ethereum", chain_name: "Ethereum", event_type: "blacklist", address: "0xabc",
+  tx_hash: row.id, block_number: 1, explorer_tx_url: "", explorer_address_url: "", ...row,
+});
+
+/** A sync-blacklist cron row whose metadata claims fresh output at `now`. */
+const insertCronRun = (sqlite: DatabaseSync, now: number, status: string) => insertRow(sqlite, "cron_runs", {
+  job: "sync-blacklist", started_at: now, duration_ms: 100, status, metadata: JSON.stringify({ outputPublishedAt: now }),
+});
+
+const cacheRow = (sqlite: DatabaseSync, key: string) => sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(key);
 
 function pauseSummaryWrite(db: D1Database) {
   let resume!: () => void;
@@ -76,12 +96,10 @@ describe("blacklist summary freeze aggregates", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = Math.floor(Date.now() / 1000);
     if (pinDatabaseClock) sqlite.function("unixepoch", () => now);
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_usd_at_event, explorer_tx_url, explorer_address_url)
-      VALUES (?, 'USDC', 'ethereum', 'Ethereum', ?, '0xabc', ?, ?, ?, 125, '', '')`);
-    insert.run("freeze", "blacklist", "tx-freeze", 1, now - 150);
-    const release = () => insert.run("release", "unblacklist", "tx-release", 2, now - 20);
+    const insert = (id: string, event_type: string, block_number: number, timestamp: number) =>
+      insertEvent(sqlite, { id, event_type, tx_hash: `tx-${id}`, block_number, timestamp, amount_usd_at_event: 125 });
+    insert("freeze", "blacklist", 1, now - 150);
+    const release = () => insert("release", "unblacklist", 2, now - 20);
     const read = async () => (await handleBlacklistSummary(db)).json() as Promise<BlacklistSummaryResponse>;
     return { sqlite, db, now, release, read };
   }
@@ -89,7 +107,7 @@ describe("blacklist summary freeze aggregates", () => {
   it("rebuilds after an equal-clock rollback unfreeze and only retires v5 on a winning v6 write", async () => {
     const { sqlite, db, now, release, read } = setupFreezeRace();
     const legacyWrite = sqlite.prepare("INSERT OR REPLACE INTO cache (key, value, updated_at) VALUES (?, ?, ?)");
-    const readLegacy = () => sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY);
+    const readLegacy = () => cacheRow(sqlite, BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY);
     legacyWrite.run(BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY, "old-freeze-summary", now);
     expect(await materializeBlacklistSummarySnapshot(db, now, now)).toEqual({ written: true });
     expect(readLegacy()).toBeUndefined();
@@ -146,11 +164,11 @@ describe("blacklist summary freeze aggregates", () => {
     const now = 2_000_000_000;
     const observedAt = now - 100_000;
     const address = "0x1111111111111111111111111111111111111111";
-    sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_usd_at_event, config_key, contract_address, explorer_tx_url, explorer_address_url)
-      VALUES ('active', 'USDT', ?, ?, 'blacklist', ?, 'tx-active', 1, ?, 999, ?, ?, '', '')`)
-      .run(chainId, config.chain.chainName, address, observedAt - 1, config.configKey, config.contractAddress);
+    const event = {
+      stablecoin: "USDT", chain_id: chainId, chain_name: config.chain.chainName, address,
+      config_key: config.configKey, contract_address: config.contractAddress,
+    };
+    insertEvent(sqlite, { ...event, id: "active", tx_hash: "tx-active", timestamp: observedAt - 1, amount_usd_at_event: 999 });
     const snapshot = {
       stablecoin: "USDT" as const, chainId, address, configKey: config.configKey,
       contractAddress: config.contractAddress, amountNative: amount, amountUsd: amount,
@@ -177,11 +195,7 @@ describe("blacklist summary freeze aggregates", () => {
       amountNative: amount, amountUsd: amount, observedAt, lastSuccessfulObservedAt: observedAt,
       status: "provider_failed", lastAttemptedAt: now, consecutiveFailures: 1,
     }]);
-    sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, config_key, contract_address, explorer_tx_url, explorer_address_url)
-      VALUES ('released', 'USDT', ?, ?, 'unblacklist', ?, 'tx-release', 2, ?, ?, ?, '', '')`)
-      .run(chainId, config.chain.chainName, address, now - 1, config.configKey, config.contractAddress);
+    insertEvent(sqlite, { ...event, id: "released", event_type: "unblacklist", tx_hash: "tx-release", block_number: 2, timestamp: now - 1 });
     await materializeBlacklistSummarySnapshot(db, now + 1, now);
     const released = await (await handleBlacklistSummary(db)).json() as BlacklistSummaryResponse;
     expect(released.stats).toMatchObject({ activeAddressCount: 0, activeFrozenTotal: 0, trackedFrozenTotal: amount,
@@ -191,19 +205,12 @@ describe("blacklist summary freeze aggregates", () => {
   it("serves observed events with missing coverage freshness even when cron history has fresh output", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = Math.floor(Date.now() / 1000);
-    sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
-      VALUES ('sync-blacklist', ?, 100, 'ok', ?)`)
-      .run(now, JSON.stringify({ outputPublishedAt: now }));
-    sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, explorer_tx_url, explorer_address_url)
-      VALUES ('fresh-event', 'USDC', 'ethereum', 'Ethereum', 'blacklist', '0xabc', '0xtx', 1, ?, '', '')`)
-      .run(now);
+    insertCronRun(sqlite, now, "ok");
+    insertEvent(sqlite, { id: "fresh-event", tx_hash: "0xtx", timestamp: now });
 
     await materializeBlacklistSummarySnapshot(db, now, null);
     const response = await handleBlacklistSummary(db);
     const summary = await response.json() as BlacklistSummaryResponse;
-
     expect(summary.totalEvents).toBe(1);
     expect(summary.coverage?.supported.find((c) => c.stablecoinId === "usdf-falcon")?.eventTypes).toEqual(["blacklist", "unblacklist"]);
     expect(response.headers.get("X-Data-Updated-At")).toBe("unknown");
@@ -231,12 +238,8 @@ describe("blacklist summary freeze aggregates", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = Math.floor(Date.now() / 1000);
     const oldestSuccessAt = now - 3 * 86400;
-    sqlite.prepare(`INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata)
-      VALUES ('sync-blacklist', ?, 100, 'degraded', ?)`)
-      .run(now, JSON.stringify({ outputPublishedAt: now }));
-    const insertState = sqlite.prepare(
-      "INSERT OR REPLACE INTO blacklist_sync_state (config_key, last_succeeded_at) VALUES (?, ?)",
-    );
+    insertCronRun(sqlite, now, "degraded");
+    const insertState = sqlite.prepare("INSERT OR REPLACE INTO blacklist_sync_state (config_key, last_succeeded_at) VALUES (?, ?)");
     let eligibleConfigs = 0;
     for (const config of CONTRACT_CONFIGS) {
       if (!WORKER_ACTIVE_IDS.has(config.stablecoinId)) continue;
@@ -244,15 +247,9 @@ describe("blacklist summary freeze aggregates", () => {
       eligibleConfigs++;
     }
     expect(eligibleConfigs).toBeGreaterThan(0);
-    sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, explorer_tx_url, explorer_address_url)
-      VALUES ('fresh-event', 'USDC', 'ethereum', 'Ethereum', 'blacklist', '0xabc', '0xtx', 1, ?, '', '')`)
-      .run(now);
-
+    insertEvent(sqlite, { id: "fresh-event", tx_hash: "0xtx", timestamp: now });
     const response = await handleBlacklistSummary(db);
     const summary = await response.json() as BlacklistSummaryResponse;
-
     expect(summary.totalEvents).toBe(1);
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(oldestSuccessAt));
     expect(Number(response.headers.get("X-Data-Age"))).toBeGreaterThanOrEqual(3 * 86400);
@@ -263,23 +260,14 @@ describe("blacklist summary freeze aggregates", () => {
   it("does not count a failed first balance read as fresh ledger evidence", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = 2_000_000_000;
-    sqlite.prepare(`INSERT INTO blacklist_current_balances
-      (id, stablecoin, chain_id, address, amount_native, amount_usd, source, status, observed_at,
-       last_successful_observed_at)
-      VALUES ('failed-first', 'USDC', 'ethereum', '0xfailed', NULL, NULL, 'current_balance',
-              'provider_failed', ?, NULL)`)
-      .run(now);
-
+    insertRow(sqlite, "blacklist_current_balances", {
+      id: "failed-first", stablecoin: "USDC", chain_id: "ethereum", address: "0xfailed", amount_native: null, amount_usd: null,
+      source: "current_balance", status: "provider_failed", observed_at: now, last_successful_observed_at: null,
+    });
     await materializeBlacklistSummarySnapshot(db, now, now);
     const summary = await (await handleBlacklistSummary(db)).json() as BlacklistSummaryResponse;
-
     expect(summary.freezeLedgerMeta).toMatchObject({
-      totalRows: 1,
-      providerFailedCount: 1,
-      oldestObservedAt: null,
-      newestObservedAt: null,
-      oldestAgeSec: null,
-      newestAgeSec: null,
+      totalRows: 1, providerFailedCount: 1, oldestObservedAt: null, newestObservedAt: null, oldestAgeSec: null, newestAgeSec: null,
       freshnessDistribution: { fresh: 0, degraded: 0, stale: 1 },
       currentFreshnessDistribution: { fresh: 0, degraded: 0, stale: 1 },
       statusDistribution: { provider_failed: 1 },
@@ -289,14 +277,10 @@ describe("blacklist summary freeze aggregates", () => {
   it("sums every canonical gold cohort without including non-gold events", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = 2_000_000_000;
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, explorer_tx_url, explorer_address_url)
-      VALUES (?, ?, 'ethereum', 'Ethereum', 'blacklist', ?, ?, 1, ?, '', '')`);
     for (const [symbol, count] of [["PAXG", 1], ["XAUT", 2], ["XAUM", 3], ["USDC", 4]] as const) {
       for (let index = 0; index < count; index++) {
         const id = `${symbol}-${index}`;
-        insert.run(id, symbol, id, id, now - 10);
+        insertEvent(sqlite, { id, stablecoin: symbol, address: id, timestamp: now - 10 });
       }
     }
     await materializeBlacklistSummarySnapshot(db, now, now);
@@ -314,16 +298,15 @@ describe("blacklist summary freeze aggregates", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = 2_000_000_000;
     for (const [index, usd] of values.entries()) {
-      sqlite.prepare(`INSERT INTO blacklist_events
-        (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-         timestamp, amount_usd_at_event, amount_status, explorer_tx_url, explorer_address_url)
-        VALUES (?, 'USDC', 'ethereum', 'Ethereum', 'destroy', ?, ?, ?, ?, ?, ?, '', '')`)
-        .run(`destroy-${index}`, `address-${index}`, `tx-${index}`, index + 1, now - 10,
-          usd, usd == null ? "permanently_unavailable" : "resolved");
-      sqlite.prepare(`INSERT INTO blacklist_current_balances
-        (id, stablecoin, chain_id, address, amount_native, amount_usd, source, status, observed_at)
-        VALUES (?, 'USDC', 'ethereum', ?, ?, ?, 'current_balance', 'resolved', ?)`)
-        .run(`ledger-${index}`, `address-${index}`, usd, usd, now - 10);
+      const address = `address-${index}`;
+      insertEvent(sqlite, {
+        id: `destroy-${index}`, event_type: "destroy", address, tx_hash: `tx-${index}`, block_number: index + 1, timestamp: now - 10,
+        amount_usd_at_event: usd, amount_status: usd == null ? "permanently_unavailable" : "resolved",
+      });
+      insertRow(sqlite, "blacklist_current_balances", {
+        id: `ledger-${index}`, stablecoin: "USDC", chain_id: "ethereum", address, amount_native: usd, amount_usd: usd,
+        source: "current_balance", status: "resolved", observed_at: now - 10,
+      });
     }
     await materializeBlacklistSummarySnapshot(db, now, now);
     const response = await handleBlacklistSummary(db);
@@ -343,35 +326,18 @@ describe("blacklist summary freeze aggregates", () => {
   it("counts freeze-only windows beyond the 200-row page without including releases", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = 2_000_000_000;
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_usd_at_event, explorer_tx_url, explorer_address_url, suppression_reason)
-      VALUES (?, 'USDC', 'ethereum', 'Ethereum', ?, ?, ?, ?, ?, ?, '', '', ?)`);
-
+    const insert = (id: string, event_type: string, suffix: string, block_number: number, timestamp: number, amount_usd_at_event: number, suppression_reason: string | null = null) =>
+      insertEvent(sqlite, { id, event_type, address: `0x${suffix}`, tx_hash: `0xtx${suffix}`, block_number, timestamp, amount_usd_at_event, suppression_reason });
     for (let index = 0; index < 201; index += 1) {
-      insert.run(
-        `freeze-${index}`,
-        index % 2 === 0 ? "blacklist" : "destroy",
-        `0x${index}`,
-        `0xtx${index}`,
-        index + 1,
-        now - index - 10,
-        index + 1,
-        null,
-      );
+      insert(`freeze-${index}`, index % 2 === 0 ? "blacklist" : "destroy", String(index), index + 1, now - index - 10, index + 1);
     }
-    insert.run("release", "unblacklist", "0xrelease", "0xtx-release", 500, now - 1, 50_000, null);
-    insert.run("freeze-7d", "blacklist", "0x7d", "0xtx-7d", 501, now - 2 * 86400, 700, null);
-    insert.run("suppressed", "blacklist", "0xsuppressed", "0xtx-suppressed", 502, now - 2, 90_000, "duplicate");
+    insert("release", "unblacklist", "release", 500, now - 1, 50_000);
+    insert("freeze-7d", "blacklist", "7d", 501, now - 2 * 86400, 700);
+    insert("suppressed", "blacklist", "suppressed", 502, now - 2, 90_000, "duplicate");
 
-    const cappedRows = sqlite.prepare(`SELECT event_type
-      FROM blacklist_events
-      WHERE suppression_reason IS NULL
-      ORDER BY timestamp DESC
-      LIMIT 200`).all() as Array<{ event_type: string }>;
-    const cappedFreezeCount = cappedRows.filter(
-      ({ event_type }) => event_type === "blacklist" || event_type === "destroy",
-    ).length;
+    const cappedRows = sqlite.prepare(`SELECT event_type FROM blacklist_events
+      WHERE suppression_reason IS NULL ORDER BY timestamp DESC LIMIT 200`).all() as Array<{ event_type: string }>;
+    const cappedFreezeCount = cappedRows.filter(({ event_type }) => event_type === "blacklist" || event_type === "destroy").length;
     const direct = sqlite.prepare(`SELECT
       SUM(CASE WHEN event_type IN ('blacklist', 'destroy') AND timestamp >= ? THEN 1 ELSE 0 END) AS count_24h,
       SUM(CASE WHEN event_type IN ('blacklist', 'destroy') AND timestamp >= ? THEN 1 ELSE 0 END) AS count_7d,
@@ -379,26 +345,12 @@ describe("blacklist summary freeze aggregates", () => {
       SUM(CASE WHEN event_type IN ('blacklist', 'destroy') AND timestamp >= ? THEN COALESCE(amount_usd_at_event, 0) ELSE 0 END) AS amount_7d,
       SUM(CASE WHEN timestamp >= ? THEN 1 ELSE 0 END) AS all_events_24h
       FROM blacklist_events
-      WHERE suppression_reason IS NULL`).get(
-        now - 86400,
-        now - 7 * 86400,
-        now - 86400,
-        now - 7 * 86400,
-        now - 86400,
-      ) as {
-        count_24h: number;
-        count_7d: number;
-        amount_24h: number;
-        amount_7d: number;
-        all_events_24h: number;
-      };
-
+      WHERE suppression_reason IS NULL`).get(now - 86400, now - 7 * 86400, now - 86400, now - 7 * 86400, now - 86400) as
+      Record<"count_24h" | "count_7d" | "amount_24h" | "amount_7d" | "all_events_24h", number>;
     expect(cappedFreezeCount).toBeLessThan(direct.count_24h);
 
     await materializeBlacklistSummarySnapshot(db, now, now);
-    const response = await handleBlacklistSummary(db);
-    const summary = await response.json() as BlacklistSummaryResponse;
-
+    const summary = await (await handleBlacklistSummary(db)).json() as BlacklistSummaryResponse;
     expect(summary.stats.recentFreezeCount24h).toBe(direct.count_24h);
     expect(summary.stats.recentFreezeCount7d).toBe(direct.count_7d);
     expect(summary.stats.recentFreezeAmount24hUsd).toBe(direct.amount_24h);
@@ -423,11 +375,7 @@ describe("blacklist summary freeze aggregates", () => {
       },
     });
 
-    const [first, second] = await Promise.all([
-      handleBlacklistSummary(countedDb),
-      handleBlacklistSummary(countedDb),
-    ]);
-
+    const [first, second] = await Promise.all([handleBlacklistSummary(countedDb), handleBlacklistSummary(countedDb)]);
     expect(aggregateBuilds).toBe(1);
     expect(await first.json()).toEqual(await second.json());
   });
@@ -435,11 +383,8 @@ describe("blacklist summary freeze aggregates", () => {
   it("lets cron replace request-only evidence, then rejects a paused request after cron publication", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = Math.floor(Date.now() / 1000);
-    const insert = (id: string) => sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, explorer_tx_url, explorer_address_url)
-      VALUES (?, 'USDC', 'ethereum', 'Ethereum', 'blacklist', ?, ?, 1, ?, '', '')`).run(id, id, id, now);
-    const raw = () => sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)?.value;
+    const insert = (id: string) => insertEvent(sqlite, { id, address: id, timestamp: now });
+    const raw = () => cacheRow(sqlite, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)?.value;
     await handleBlacklistSummary(db);
     insert("one");
     expect(await materializeBlacklistSummarySnapshot(db, now, now)).toMatchObject({ written: true });
@@ -468,26 +413,22 @@ describe("blacklist summary freeze aggregates", () => {
     if (race === "invalidation") await invalidateBlacklistDerivedCaches(db);
     else if (race === "expiry") clock += BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC;
     else sqlite.prepare(`UPDATE cache SET value = json_set(value, '$.claimedAt', unixepoch() - ?),
-      updated_at = unixepoch() - ? WHERE key = ?`).run(
-      BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC,
-      BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC,
-      claimKey,
-    );
+      updated_at = unixepoch() - ? WHERE key = ?`).run(BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC, BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC, claimKey);
     if (race === "takeover") {
       const gate = pauseSummaryWrite(db);
       successor = { gate, pending: handleBlacklistSummary(db) };
       await gate.paused;
     }
-    const winner = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
-    const claim = sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(claimKey);
+    const winner = cacheRow(sqlite, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
+    const claim = cacheRow(sqlite, claimKey);
     gate.resume();
     const response = await pending;
     expect(response.status).toBe(503);
     expect(await response.json()).toMatchObject({ error: "blacklist-summary-superseded" });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Retry-After")).toBe("5");
-    if (race === "takeover") expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(claimKey)).toEqual(claim);
-    expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)).toEqual(winner);
+    if (race === "takeover") expect(cacheRow(sqlite, claimKey)).toEqual(claim);
+    expect(cacheRow(sqlite, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)).toEqual(winner);
     successor?.gate.resume();
     if (successor) expect((await successor.pending).status).toBe(200);
   });
@@ -495,10 +436,7 @@ describe("blacklist summary freeze aggregates", () => {
   it.each(["producer", "request"])("ignores a delayed pre-invalidation %s gap upsert", async (kind) => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = Math.floor(Date.now() / 1000);
-    sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, amount_status, explorer_tx_url, explorer_address_url)
-      VALUES ('gap', 'USDC', 'ethereum', 'Ethereum', 'blacklist', 'a', 't', 1, ?, 'recoverable_pending', '', '')`).run(now);
+    insertEvent(sqlite, { id: "gap", address: "a", tx_hash: "t", timestamp: now, amount_status: "recoverable_pending" });
     await materializeBlacklistGapMetrics(db, now);
     const old = sqlite.prepare("SELECT key, value, updated_at FROM cache WHERE key LIKE '%gap-metrics%full'").get()!;
     await invalidateBlacklistDerivedCaches(db);
@@ -605,11 +543,11 @@ describe("blacklist summary freeze aggregates", () => {
     const { sqlite, db } = sqliteFixtures.open();
     const now = Math.floor(Date.now() / 1000);
     expect(BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC).toBe(45);
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-      "blacklist-summary:request-materialization-claim",
-      JSON.stringify({ version: 1, bucket: 0, state: "claimed", generation: `0:${now}:active`, claimedAt: now }),
-      now,
-    );
+    insertRow(sqlite, "cache", {
+      key: "blacklist-summary:request-materialization-claim",
+      value: JSON.stringify({ version: 1, bucket: 0, state: "claimed", generation: `0:${now}:active`, claimedAt: now }),
+      updated_at: now,
+    });
     const pending = handleBlacklistSummary(db);
     await vi.runAllTimersAsync();
     const response = await pending;
@@ -645,9 +583,7 @@ describe("blacklist summary freeze aggregates", () => {
     const gate = pauseSummaryWrite(db);
     const waitUntilPromises: Promise<unknown>[] = [];
     const execCtx = {
-      waitUntil: vi.fn((promise: Promise<unknown>) => { waitUntilPromises.push(promise); }),
-      passThroughOnException: vi.fn(),
-      props: {},
+      waitUntil: vi.fn((promise: Promise<unknown>) => { waitUntilPromises.push(promise); }), passThroughOnException: vi.fn(), props: {},
     } as unknown as ExecutionContext;
     const pending = handleBlacklistSummary(db, execCtx);
     await gate.paused;
@@ -655,8 +591,7 @@ describe("blacklist summary freeze aggregates", () => {
     gate.resume();
     await Promise.all(waitUntilPromises);
     expect((await pending).status).toBe(200);
-    const claimRow = sqlite.prepare("SELECT value FROM cache WHERE key = ?")
-      .get("blacklist-summary:request-materialization-claim") as { value: string };
+    const claimRow = cacheRow(sqlite, "blacklist-summary:request-materialization-claim") as { value: string };
     expect(JSON.parse(claimRow.value)).toMatchObject({ state: "failed" });
     expect((await handleBlacklistSummary(db)).status).toBe(200);
   });
@@ -668,46 +603,20 @@ const gapTables = [
   {
     match: "blacklist-gap-aggregate",
     rows: [],
-    first: {
-      total: 100,
-      missing: 4,
-      missing_recent: 1,
-      oldest_gap_age_sec: 86400,
-      never_attempted: 2,
-      repeated_failures: 1,
-      unrecoverable: 3,
-    },
+    first: { total: 100, missing: 4, missing_recent: 1, oldest_gap_age_sec: 86400, never_attempted: 2, repeated_failures: 1, unrecoverable: 3 },
   },
   {
     match: "blacklist-gap-status-distribution",
     rows: [
-      { amount_status: "resolved", n: 93 },
-      { amount_status: "recoverable_pending", n: 4 },
-      { amount_status: "permanently_unavailable", n: 3 },
+      { amount_status: "resolved", n: 93 }, { amount_status: "recoverable_pending", n: 4 }, { amount_status: "permanently_unavailable", n: 3 },
     ],
   },
-  {
-    match: "blacklist-gap-source-distribution",
-    rows: [
-      { amount_source: "event", n: 93 },
-      { amount_source: "unavailable", n: 7 },
-    ],
-  },
+  { match: "blacklist-gap-source-distribution", rows: [{ amount_source: "event", n: 93 }, { amount_source: "unavailable", n: 7 }] },
 ];
 const coreMetrics = {
-  totalEvents: 100,
-  missingAmounts: 4,
-  recentMissingAmounts: 1,
-  recentWindowSec: 86_400,
-  missingRatio: 0.04,
-  classificationMissingAmounts: 4,
-  classificationWatchCount: 1,
-  unrecoverableMissingAmounts: 3,
-  oldestRecoverableAgeSec: 86_400,
-  neverAttemptedCount: 2,
-  repeatedFailureCount: 1,
-  statusDistribution: {},
-  sourceDistribution: {},
+  totalEvents: 100, missingAmounts: 4, recentMissingAmounts: 1, recentWindowSec: 86_400, missingRatio: 0.04,
+  classificationMissingAmounts: 4, classificationWatchCount: 1, unrecoverableMissingAmounts: 3, oldestRecoverableAgeSec: 86_400,
+  neverAttemptedCount: 2, repeatedFailureCount: 1, statusDistribution: {}, sourceDistribution: {},
 };
 const producerMetrics = { ...coreMetrics, totalEvents: 20, missingAmounts: 2, missingRatio: 0.1,
   classificationMissingAmounts: 2, unrecoverableMissingAmounts: 0, oldestRecoverableAgeSec: 3600,
@@ -722,11 +631,11 @@ describe("queryBlacklistGapMetrics", () => {
     const metrics = await queryBlacklistGapMetrics(db, now, { includeDistributions: false });
     const cached: Record<string, unknown> = { ...metrics, missingAmounts: 5, missingRatio: 1 };
     delete cached[field];
-    sqlite.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)").run(
-      getBlacklistGapMetricsCacheKey({ recentWindowSec: BLACKLIST_RECENT_WINDOW_SEC, includeDistributions: false }, "request"),
-      JSON.stringify({ version: 3, recentWindowSec: BLACKLIST_RECENT_WINDOW_SEC, includeDistributions: false, metrics: cached }),
-      now,
-    );
+    insertRow(sqlite, "cache", {
+      key: getBlacklistGapMetricsCacheKey({ recentWindowSec: BLACKLIST_RECENT_WINDOW_SEC, includeDistributions: false }, "request"),
+      value: JSON.stringify({ version: 3, recentWindowSec: BLACKLIST_RECENT_WINDOW_SEC, includeDistributions: false, metrics: cached }),
+      updated_at: now,
+    });
     expect(await queryBlacklistGapMetrics(db, now, { includeDistributions: false, cacheTtlSec: 300 })).toEqual(metrics);
   });
 
@@ -745,21 +654,15 @@ describe("queryBlacklistGapMetrics", () => {
   ] as const)("classifies %s while retaining raw gap counts", async (_name, chainId, eventType, status, age, missing, recent) => {
     const now = 1_800_000_000;
     const { sqlite, db } = fixtures.open();
-    sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number,
-       timestamp, explorer_tx_url, explorer_address_url, amount_status)
-      VALUES ('event', 'USDT', ?, ?, ?, 'address', 'tx', 1, ?, '', '', ?)`)
-      .run(chainId, chainId, eventType, now - age, status);
-
+    insertEvent(sqlite, {
+      id: "event", stablecoin: "USDT", chain_id: chainId, chain_name: chainId, event_type: eventType,
+      address: "address", tx_hash: "tx", timestamp: now - age, amount_status: status,
+    });
     const metrics = await queryBlacklistGapMetrics(db, now, { includeDistributions: false });
     const rawMissing = status === "permanently_unavailable" ? 0 : 1;
     expect(metrics).toMatchObject({
-      totalEvents: 1,
-      missingAmounts: rawMissing,
-      recentMissingAmounts: age <= BLACKLIST_RECENT_WINDOW_SEC ? rawMissing : 0,
-      missingRatio: rawMissing,
-      classificationMissingAmounts: missing,
-      classificationWatchCount: recent,
+      totalEvents: 1, missingAmounts: rawMissing, recentMissingAmounts: age <= BLACKLIST_RECENT_WINDOW_SEC ? rawMissing : 0,
+      missingRatio: rawMissing, classificationMissingAmounts: missing, classificationWatchCount: recent,
     });
     expect(getBlacklistGapStatus({ missingRatio: metrics.classificationMissingAmounts })).toBe(missing ? "stale" : "healthy");
   });
@@ -769,10 +672,7 @@ describe("queryBlacklistGapMetrics", () => {
       { match: "blacklist-gap-metrics-cache-read", rows: [], first: null },
       { match: "blacklist-gap-aggregate", rows: [], first: null },
     ]);
-    await expect(queryBlacklistGapMetrics(db, 1_700_000_000, {
-      includeDistributions: false,
-      cacheTtlSec: 300,
-    })).rejects.toThrow("blacklist-gap-aggregate-missing");
+    await expect(queryBlacklistGapMetrics(db, 1_700_000_000, { includeDistributions: false, cacheTtlSec: 300 })).rejects.toThrow("blacklist-gap-aggregate-missing");
     expect(db.getHistory().some((entry) => entry.sql.includes("INSERT"))).toBe(false);
   });
 
@@ -820,19 +720,14 @@ describe("queryBlacklistGapMetrics", () => {
     }
 
     const result = await queryBlacklistGapMetrics(db, now, {
-      ...options,
-      producerSnapshotTtlSec: BLACKLIST_GAP_METRICS_PRODUCER_SNAPSHOT_TTL_SEC,
-      cacheTtlSec: 300,
+      ...options, producerSnapshotTtlSec: BLACKLIST_GAP_METRICS_PRODUCER_SNAPSHOT_TTL_SEC, cacheTtlSec: 300,
     });
-
     expect(result.totalEvents).toBe(20);
   });
 
   it("materializes full and core producer snapshots from one live full query", async () => {
     const db = mockD1([...gapTables, { match: "blacklist-gap-metrics-cache-write", rows: [] }]);
-
     const result = await materializeBlacklistGapMetrics(db, 1_700_000_000, 86_400, 1_699_999_000);
-
     expect(result).toEqual({ written: 2 });
     const writes = db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-metrics-cache-write"));
     expect(writes.map((entry) => entry.binds[0]).sort()).toEqual([
@@ -840,40 +735,27 @@ describe("queryBlacklistGapMetrics", () => {
       "blacklist:gap-metrics:producer:v3:86400:full",
     ]);
     expect(writes.every((entry) => entry.binds[2] === 1_699_999_000)).toBe(true);
-    expect(writes.every((entry) => {
-      const payload = JSON.parse(String(entry.binds[1])) as { materializedAt?: number };
-      return payload.materializedAt === 1_700_000_000;
-    })).toBe(true);
-    expect(db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-aggregate"))).toHaveLength(1);
-    expect(db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-status-distribution"))).toHaveLength(1);
-    expect(db.getHistory().filter((entry) => entry.sql.includes("blacklist-gap-source-distribution"))).toHaveLength(1);
+    expect(writes.every((entry) => (JSON.parse(String(entry.binds[1])) as { materializedAt?: number }).materializedAt === 1_700_000_000))
+      .toBe(true);
+    for (const scan of ["blacklist-gap-aggregate", "blacklist-gap-status-distribution", "blacklist-gap-source-distribution"]) {
+      expect(db.getHistory().filter((entry) => entry.sql.includes(scan)), scan).toHaveLength(1);
+    }
   });
 });
 
 describe("loadBlacklistReconciliationStatus", () => {
+  const loadStatus = (row?: Record<string, unknown>) => loadBlacklistReconciliationStatus(mockD1([
+    row ? { match: "blacklist-reconciliation-status-latest", rows: [row] } : { match: "blacklist-reconciliation-status-latest", rows: [], first: null },
+  ]));
+
   it("returns a neutral not-run status before the guarded action", async () => {
-    const status = await loadBlacklistReconciliationStatus(mockD1([
-      { match: "blacklist-reconciliation-status-latest", rows: [], first: null },
-    ]));
-    expect(status).toMatchObject({
-      status: "not-run",
-      expectedEventCount: 0,
-      unresolvedManifestGapCount: 0,
-      tronAtSafeHead: false,
-      arbitrumAtSafeHead: false,
+    expect(await loadStatus()).toMatchObject({
+      status: "not-run", expectedEventCount: 0, unresolvedManifestGapCount: 0, tronAtSafeHead: false, arbitrumAtSafeHead: false,
     });
   });
 
   it("returns recorded event parity and safe-head status for a verified run", async () => {
-    const db = mockD1([
-      {
-        match: "blacklist-reconciliation-status-latest",
-        rows: [makeBlacklistReconciliationStatusRow()],
-      },
-    ]);
-
-    const status = await loadBlacklistReconciliationStatus(db);
-    expect(status).toMatchObject({
+    expect(await loadStatus(makeBlacklistReconciliationStatusRow())).toMatchObject({
       status: "verified",
       bookmarkRecorded: true,
       runId: "run-1",
@@ -887,62 +769,34 @@ describe("loadBlacklistReconciliationStatus", () => {
   });
 
   it("requires each safe-head conjunct independently", async () => {
-    const cases = [
-      { cursor: null, head: 100, expected: false },
-      { cursor: 100, head: null, expected: false },
-      { cursor: 99, head: 100, expected: false },
-      { cursor: 100, head: 100, expected: true },
-    ];
-    for (const { cursor, head, expected } of cases) {
-      const row = {
+    for (const [cursor, head, expected] of [[null, 100, false], [100, null, false], [99, 100, false], [100, 100, true]] as const) {
+      const status = await loadStatus({
         ...makeBlacklistReconciliationStatusRow(),
         tron_cursor_after: cursor, tron_safe_head: head,
         arbitrum_min_cursor: cursor, arbitrum_min_safe_head: head,
         arbitrum_expected_config_count: 2, arbitrum_at_safe_head_count: 2,
-      };
-      const status = await loadBlacklistReconciliationStatus(mockD1([
-        { match: "blacklist-reconciliation-status-latest", rows: [row] },
-      ]));
+      });
       expect([status.tronAtSafeHead, status.arbitrumAtSafeHead]).toEqual([expected, expected]);
     }
     for (const [expectedCount, actualCount] of [[0, 0], [2, 1]]) {
-      const row = {
+      const status = await loadStatus({
         ...makeBlacklistReconciliationStatusRow(),
         arbitrum_min_cursor: 100, arbitrum_min_safe_head: 100,
         arbitrum_expected_config_count: expectedCount, arbitrum_at_safe_head_count: actualCount,
-      };
-      const status = await loadBlacklistReconciliationStatus(mockD1([
-        { match: "blacklist-reconciliation-status-latest", rows: [row] },
-      ]));
+      });
       expect(status.arbitrumAtSafeHead).toBe(false);
     }
   });
 
   it("does not publish a verified status that contradicts its derived safe-head state", async () => {
-    const row = makeBlacklistReconciliationStatusRow({
-      arbitrum_min_cursor: 500,
-      arbitrum_min_safe_head: 600,
-    });
-    const status = await loadBlacklistReconciliationStatus(mockD1([
-      { match: "blacklist-reconciliation-status-latest", rows: [row] },
-    ]));
+    const status = await loadStatus(makeBlacklistReconciliationStatusRow({ arbitrum_min_cursor: 500, arbitrum_min_safe_head: 600 }));
     expect(status.arbitrumAtSafeHead).toBe(false);
     expect(status.status).toBe("unknown");
   });
 
   it("redacts legacy run IDs that embedded the D1 Time Travel bookmark", async () => {
     const bookmark = "sensitive-d1-time-travel-bookmark";
-    const db = mockD1([
-      {
-        match: "blacklist-reconciliation-status-latest",
-        rows: [makeBlacklistReconciliationStatusRow({
-          run_id: `night-watch-usdt-tron-2026-07-09:${bookmark}`,
-          bookmark,
-        })],
-      },
-    ]);
-
-    const status = await loadBlacklistReconciliationStatus(db);
+    const status = await loadStatus(makeBlacklistReconciliationStatusRow({ run_id: `night-watch-usdt-tron-2026-07-09:${bookmark}`, bookmark }));
     expect(status.runId).toBe("night-watch-usdt-tron-2026-07-09:bookmark-redacted");
     expect(status.bookmarkRecorded).toBe(true);
     expect(JSON.stringify(status)).not.toContain(bookmark);
@@ -1005,10 +859,6 @@ describe("indexed canonical blacklist exclusion", () => {
 
   it("preserves unindexed row membership, fallback identities, suppression and lexical id ties", () => {
     const { sqlite } = fixtures.open();
-    const insert = sqlite.prepare(`INSERT INTO blacklist_events
-      (id, stablecoin, chain_id, chain_name, event_type, address, tx_hash, block_number, timestamp,
-       suppression_reason, explorer_tx_url, explorer_address_url)
-      VALUES (?, 'USDC', ?, 'Ethereum', 'blacklist', '0x1', ?, 1, 1800000000, ?, '', '')`);
     const rows: Array<[string, string, string, string | null]> = [
       ["ethereum-0xabc-0xa", "ethereum", "0xabc", null],
       ["ethereum-0xabc-10", "ethereum", "0xabc", null],
@@ -1029,7 +879,9 @@ describe("indexed canonical blacklist exclusion", () => {
       ["ethereum-0xonly-00", "ethereum", "0xonly", "mirror"],
       ["ethereum-0xonly-0", "ethereum", "0xonly", null],
     ];
-    for (const row of rows) insert.run(...row);
+    for (const [id, chain_id, tx_hash, suppression_reason] of rows) {
+      insertEvent(sqlite, { id, chain_id, address: "0x1", tx_hash, timestamp: 1800000000, suppression_reason });
+    }
 
     const referencePredicate = `blacklist_events.suppression_reason IS NULL AND NOT EXISTS (
       SELECT 1 FROM blacklist_events AS peer NOT INDEXED
