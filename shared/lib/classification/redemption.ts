@@ -8,8 +8,10 @@ import type {
   RedemptionRouteFamily,
   RedemptionRouteStatus,
 } from "../../types/redemption";
-import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "../../types/redemption";
 import type { PhysicalToUsdRoute } from "../redemption-backstop-configs/schema";
+
+/** Machine-readable `routeStatusReason` for a retained pause/impairment whose evidence expired. */
+export const ADVERSE_ROUTE_STATUS_STALE_REASON = "adverse-status-stale";
 
 const REDEMPTION_ROUTE_FAMILY_LABELS: Record<RedemptionRouteFamily, string> = {
   "stablecoin-redeem": "Stablecoin redeem",

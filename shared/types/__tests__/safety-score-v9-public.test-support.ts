@@ -511,7 +511,7 @@ function assertPreviousReaderSource() {
     reasonCodes: policy.reasonRegistry.filter(reason => reason.defaultTreatment !== "diagnostic" && PRE_DUST_REASON_CODES.includes(reason.code)).map(reason => reason.code),
   }));
   // The digest pins the reviewed reader closure. Git history records the schema changes behind each refresh.
-  if (hash.digest("hex") !== "eb828c8348521d7c1f150c14bbe1371bafaaf43d7fee5bc41f2c5aea7132f6ff") throw new Error("Pre-dust reader source/refinement inputs changed");
+  if (hash.digest("hex") !== "cb4a839b178b8a17d0f0d368f7b5f88a800e652a003c43efd4ea0c657f108d27") throw new Error("Pre-dust reader source/refinement inputs changed");
 }
 
 export async function previousReader() {

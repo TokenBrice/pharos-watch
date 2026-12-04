@@ -16,7 +16,7 @@ import type {
   RedemptionRouteStatus,
   RedemptionRouteStatusSource,
 } from "@shared/types/redemption";
-import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "@shared/types/redemption";
+import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "@shared/lib/classification/redemption";
 import { decodeLiveReserveRedemptionTelemetry, type LiveReserveRedemptionTelemetry, type LiveReserveRedemptionTelemetryKnownFields } from "@shared/types/live-reserves";
 import type { LiveReserveRedemptionOutputValuation, LiveReserveWarning } from "@shared/types/live-reserves";
 import {

@@ -126,8 +126,6 @@ export const RedemptionResolutionStateSchema = z.enum([
 export type RedemptionResolutionState = z.infer<typeof RedemptionResolutionStateSchema>;
 
 export const RedemptionRouteStatusSchema = z.enum(["open", "degraded", "paused", "suspended", "cohort-limited", "unknown"]);
-/** Machine-readable `routeStatusReason` for a retained pause/impairment whose evidence expired. */
-export const ADVERSE_ROUTE_STATUS_STALE_REASON = "adverse-status-stale";
 export type RedemptionRouteStatus = z.infer<typeof RedemptionRouteStatusSchema>;
 
 const SuspensionDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(isValidIsoDateOnly);

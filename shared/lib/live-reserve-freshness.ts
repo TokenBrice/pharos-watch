@@ -1,5 +1,5 @@
 import type { ReserveFreshnessView } from "../types/reserve-input";
-import { LAGGED_QUARTERLY_ATTESTATION_VALIDATION } from "../types/live-reserve-adapter-policy";
+import { LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC } from "../types/date-primitives";
 
 /** Upstream clocks may lead Worker time; Worker fetch clocks have no allowance. */
 export const MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC = 10 * 60;
@@ -32,7 +32,7 @@ export function getExpiredReviewedCompositionAgeSec(
   // An unreadable reviewed date cannot vouch for the mix (R2): treat it as expired.
   if (!Number.isFinite(asOfMs)) return Number.POSITIVE_INFINITY;
   const ageSec = now - Math.floor(asOfMs / 1000);
-  return ageSec > LAGGED_QUARTERLY_ATTESTATION_VALIDATION.maxSourceAgeSec ? ageSec : null;
+  return ageSec > LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC ? ageSec : null;
 }
 
 /**

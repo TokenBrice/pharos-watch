@@ -36,3 +36,6 @@ export function parseIsoDateOrUtcInstantSec(value: unknown): number {
 export function reviewAdmissionSec(value: string): number {
   return parseIsoDateOrUtcInstantSec(value) + (value.length === 10 ? 86_400 : 0);
 }
+
+/** 150-day quarter-end attestation budget shared by adapter policy and client fallback (Decision 2026-10-24). */
+export const LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC = 150 * 86_400;
