@@ -1092,6 +1092,20 @@ describe("adaptYamatoStates", () => {
       redeemableCapEth: 100,
       redemption: { capacityUsd: 300_000 },
     });
+    // A 60m JPY cap over 20m JPY debt is a 3x share the unit-ratio field cannot carry.
+    expect(result.metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
+  });
+
+  it("publishes an exact full-debt redeemable cap as a unit capacity share", () => {
+    const result = adaptYamatoStates(
+      { totalCollateralRaw: 100n * YAMATO_WAD, totalDebtRaw: 20_000_000n * YAMATO_WAD, mcrPct: 130, rrrPct: 80, srrPct: 20, grrPct: 1 },
+      {
+        ethJpyPriceRaw: 400_000n * YAMATO_WAD,
+        ethPriceUsd: 3_000,
+        redemption: { paused: false, priorityRegistryAddress: PRIORITY_REGISTRY_ADDRESS, redeemableCapJpyRaw: 20_000_000n * YAMATO_WAD },
+      },
+    );
+    expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 150_000, capacityRatioOfSupply: 1, routeStatusSource: "onchain" });
   });
 
   it("fails closed when getStates() reports zero collateral or debt", () => {
@@ -1365,6 +1379,16 @@ describe("GHO parent-local exposure", () => {
     expect(result.slices.find((slice) => slice.coinId === "usdc-circle")?.pct).toBeGreaterThan(0);
     expect(result.slices.some((slice) => slice.coinId === "usdt-tether")).toBe(false);
     expect(result.slices.reduce((sum, slice) => sum + slice.pct, 0)).toBeCloseTo(100, 10);
+  });
+
+  it("omits an immediate-redeemable share above 1 while keeping capacityUsd; exact 1 publishes", () => {
+    const over = sample();
+    over.trackedModules[0].currentBackingGho = 300n * UNIT;
+    expect(adaptGhoFacilitators(over).metadata?.redemption).toMatchObject({ capacityUsd: 300, routeStatusSource: "onchain", feeBps: 7 });
+    expect(adaptGhoFacilitators(over).metadata?.redemption).not.toHaveProperty("capacityRatioOfSupply");
+    const exact = sample();
+    exact.trackedModules[0].currentBackingGho = 200n * UNIT;
+    expect(adaptGhoFacilitators(exact).metadata?.redemption).toMatchObject({ capacityUsd: 200, capacityRatioOfSupply: 1 });
   });
 
   it("preserves measured issuance but degrades when it exceeds the supply observation", () => {

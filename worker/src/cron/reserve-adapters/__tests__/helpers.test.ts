@@ -81,6 +81,19 @@ describe("buildRedemptionSnapshotMetadata", () => {
     });
   });
 
+  it("omits a finite capacity share above 1 while keeping capacityUsd, and leaves malformed shares to validation", () => {
+    const over = buildRedemptionSnapshotMetadata({ capacityUsd: 300, capacityRatioOfSupply: 1.5 });
+    expect(over).toEqual({ redemption: { capacityUsd: 300 } });
+    expect(decodeLiveReserveRedemptionTelemetry(over).status).toBe("valid");
+    expect(buildRedemptionSnapshotMetadata({ capacityUsd: 200, capacityRatioOfSupply: 1 }))
+      .toEqual({ redemption: { capacityUsd: 200, capacityRatioOfSupply: 1 } });
+    for (const malformed of [-0.5, Number.POSITIVE_INFINITY, Number.NaN]) {
+      const metadata = buildRedemptionSnapshotMetadata({ capacityUsd: 1, capacityRatioOfSupply: malformed });
+      expect(metadata.redemption?.capacityRatioOfSupply).toBe(malformed);
+      expect(decodeLiveReserveRedemptionTelemetry(metadata).status).toBe("invalid");
+    }
+  });
+
   it("canonicalizes and deduplicates valid producer URLs before they are persisted", () => {
     const sourceUrls = ["https://issuer.example", "https://issuer.example/", "https://issuer.example/redeem"];
     const metadata = buildRedemptionSnapshotMetadata({ capacityUsd: 100, sourceUrls });

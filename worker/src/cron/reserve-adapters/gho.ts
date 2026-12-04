@@ -7,6 +7,7 @@ import { TOTAL_SUPPLY_SELECTOR, encodeAddress, encodeUint256 } from "../../lib/e
 import { mapWithConcurrency } from "../../lib/concurrency";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
+  buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   makeOnchainCallers,
   notApplicableFreshnessMetadata,
@@ -508,18 +509,19 @@ export function adaptGhoFacilitators(data: GhoFacilitatorData): AdapterResult {
           }
         : {}),
       /** Route state is observed from flags independently of available liquidity. */
-      redemption: {
+      ...buildRedemptionSnapshotMetadata({
         ...(immediateRedeemableUsd != null ? { capacityUsd: immediateRedeemableUsd } : {}),
         ...(immediateRedeemableRatio != null ? { capacityRatioOfSupply: immediateRedeemableRatio } : {}),
-        capacityKind: "live-direct" as const,
-        freshnessKind: "same-run-onchain" as const,
+        capacityKind: "live-direct",
+        freshnessKind: "same-run-onchain",
         routeStatus,
-        routeStatusSource: "onchain" as const,
-        holderEligibility: "any-holder" as const,
+        routeStatusSource: "onchain",
+        routeObserved: true,
+        holderEligibility: "any-holder",
         settlementDelaySec: 0,
-        ...(redemptionFeeBps != null ? { feeBps: redemptionFeeBps } : {}),
+        feeBps: redemptionFeeBps,
         sourceUrls: ["https://aave.com/help/gho-stablecoin/stability-module"],
-      },
+      }),
       facilitatorLabels: activeFacilitators.map((facilitator) => facilitator.label),
       trackedGsmLabels: data.trackedModules.map((trackedModule) => trackedModule.label),
     },
