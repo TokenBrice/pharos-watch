@@ -180,7 +180,7 @@ export function makeChainSupplySnapshotDb(input: MockTableConfig[] | SnapshotDbO
     { match: "SELECT value, updated_at FROM cache WHERE key = ?", rows: [], first: null },
     { match: "INSERT INTO cache", rows: [] },
     { match: "DELETE FROM chain_supply_history", rows: [] },
-    { match: "INSERT OR REPLACE INTO chain_supply_history", rows: [] },
+    { match: "INTO chain_supply_history", rows: [] },
   ]);
 }
 

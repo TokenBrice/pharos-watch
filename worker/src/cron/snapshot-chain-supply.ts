@@ -27,6 +27,8 @@ import {
 // (`sync-stablecoins` cadence via the shared lane descriptor), matching the
 // snapshot-supply admission gate.
 const CACHE_MAX_AGE_SEC = 2 * CACHE_FRESHNESS_LANES.stablecoins.producerIntervalSec;
+const CHAIN_SUPPLY_HISTORY_COLUMNS =
+  "chain_id, snapshot_date, total_usd, stablecoin_count, coverage_status, missing_contributors_json";
 
 interface SnapshotChainSupplyOptions {
   nowSec?: number;
@@ -203,11 +205,21 @@ export async function snapshotChainSupply(
     ),
   };
 
-  const chainRows: Array<readonly [string, number, number, number]> = [];
+  type ChainSupplyRow = readonly [string, number, number, number, "complete" | "partial", string | null];
+  const chainRows: ChainSupplyRow[] = [];
+  // Partial rows are labeled internal evidence, never admitted observations:
+  // they stay out of ownedRowIds so a later same-day slot replaces them, and
+  // they never overwrite an admitted, complete or legacy (NULL) row.
+  const partialRows: ChainSupplyRow[] = [];
   for (const [chainId, { totalUsd, coinCount }] of chainTotals) {
-    // Never publish a subtotal that subtracts an unavailable contributor.
-    if (deferredChains.has(chainId) || admittedChainIds.has(chainId)) continue;
-    chainRows.push([chainId, snapshotDate, totalUsd, coinCount]);
+    if (admittedChainIds.has(chainId)) continue;
+    const missing = deferredChains.get(chainId);
+    // Never admit a subtotal that subtracts an unavailable contributor.
+    if (missing) {
+      partialRows.push([chainId, snapshotDate, totalUsd, coinCount, "partial", JSON.stringify([...missing].sort())]);
+      continue;
+    }
+    chainRows.push([chainId, snapshotDate, totalUsd, coinCount, "complete", null]);
   }
 
   const recoveredSinceLastWrite = sameDayCoverageVerified
@@ -265,13 +277,25 @@ export async function snapshotChainSupply(
     const replacementStatements = [
       // Keep first observations from this coverage generation and preserve
       // deferred legacy rows until they can be replaced by an admitted value.
+      // Prior partial rows of unadmitted chains are always replaced.
       db.prepare(
-        "DELETE FROM chain_supply_history WHERE snapshot_date = ? AND chain_id NOT IN (SELECT value FROM json_each(?))",
-      ).bind(snapshotDate, JSON.stringify([...admittedChainIds, ...deferredChainIds])),
+        "DELETE FROM chain_supply_history WHERE snapshot_date = ? AND (chain_id NOT IN (SELECT value FROM json_each(?))"
+          + " OR (coverage_status = 'partial' AND chain_id NOT IN (SELECT value FROM json_each(?))))",
+      ).bind(
+        snapshotDate,
+        JSON.stringify([...admittedChainIds, ...deferredChainIds]),
+        JSON.stringify([...admittedChainIds]),
+      ),
       ...prepareMultiRowInsertStatements(
         db,
-        "INSERT OR REPLACE INTO chain_supply_history (chain_id, snapshot_date, total_usd, stablecoin_count)",
+        `INSERT OR REPLACE INTO chain_supply_history (${CHAIN_SUPPLY_HISTORY_COLUMNS})`,
         chainRows,
+      ),
+      // IGNORE keeps a surviving complete or legacy (NULL) row: no downgrade.
+      ...prepareMultiRowInsertStatements(
+        db,
+        `INSERT OR IGNORE INTO chain_supply_history (${CHAIN_SUPPLY_HISTORY_COLUMNS})`,
+        partialRows,
       ),
       prepareCacheUpsert(db, { key: SNAPSHOT_CHAIN_SUPPLY_LAST_WRITE_KEY, value: markerValue, updatedAt: nowSec }),
     ];
@@ -293,6 +317,7 @@ export async function snapshotChainSupply(
     metadata: {
       quality,
       ...(deferredChainIds.length > 0 ? { reason: "chain_observations_partially_deferred" } : {}),
+      ...(partialRows.length > 0 ? { partialChainIds: partialRows.map(([chainId]) => chainId).sort() } : {}),
       ...publicationGap,
       ...observationMetadata,
     },

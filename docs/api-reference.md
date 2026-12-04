@@ -703,7 +703,7 @@ Chain-level stablecoin aggregates with Chain Health Scores; pass `chain` for ful
 
 ```json
 {
-  "healthMethodologyVersion": "1.91"
+  "healthMethodologyVersion": "1.92"
 }
 ```
 

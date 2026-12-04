@@ -1,5 +1,19 @@
 [
   {
+    "version": "1.92",
+    "title": "Labeled partial chain supply history rows",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "The internal daily chain supply history now retains a chain's observed subtotal as an explicitly labeled partial row, naming the unavailable contributors, instead of dropping the chain for that day. A later same-day snapshot replaces it with a complete row once every contributor is admitted.",
+    "impact": [
+      "Partial rows carry coverage_status 'partial' and the missing contributor IDs; they are not admitted observations, never replace an admitted, complete, or legacy row, and are upgraded in place by the existing quarter-hourly retry.",
+      "Rows written before this release have a NULL coverage status and remain legacy complete rows. Any future history reader admits only complete or legacy rows.",
+      "Live Chain Health scores, factor weights, gates, and bands are unchanged: /api/chains does not read this history. Activation is 2026-12-04 00:00 UTC (1796342400); re-date effectiveAt if deploy slips."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "1.91",
     "title": "Listing policy v2 core aggregate cutover",
     "date": "2026-11-25",
