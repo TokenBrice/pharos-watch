@@ -58,7 +58,8 @@ const jobs: WeeklyJob[] = [
   job(2, "static-guards", "2026-10-28T00:03:20Z", "2026-10-28T00:05:30Z", "failure"),
   job(3, "prepare", "2026-10-29T00:00:10Z", "2026-10-29T00:01:00Z", "cancelled"),
   job(4, "prepare", "2026-10-30T00:00:10Z", null, "cancelled"),
-  job(4, "v9-resource", "2026-10-30T00:03:20Z", "2026-10-30T00:07:20Z", "timed_out"),
+  job(4, "v9-resource-guard", "2026-10-30T00:03:20Z", "2026-10-30T00:07:20Z", "timed_out"),
+  job(4, "v9-resource-queue", "2026-10-30T00:03:20Z", "2026-10-30T00:07:00Z", "timed_out"),
 ];
 
 const addedLog = [
@@ -116,7 +117,9 @@ describe("weekly CI report", () => {
     expect(laneOfJobName("tests (1/4)")).toBe("tests");
     expect(laneOfJobName("Pages artifact")).toBe("pages-artifact");
     expect(laneOfJobName("PR gate")).toBe("pr-gate");
-    expect(laneOfJobName("v9-resource")).toBe("v9-resource");
+    expect(laneOfJobName("v9-resource-guard")).toBe("v9-resource-guard");
+    expect(laneOfJobName("v9-resource-queue")).toBe("v9-resource-queue");
+    expect([budgetSecondsForLane("v9-resource-guard"), budgetSecondsForLane("v9-resource-queue")]).toEqual([180, 200]);
     expect(budgetSecondsForLane("prepare")).toBe(PR_PREPARE_BUDGET_SECONDS);
     expect(budgetSecondsForLane("tests")).toBe(200);
     // Every manifest budget is the registry's, never a second copy in the report.
@@ -139,13 +142,14 @@ describe("weekly CI report", () => {
     const { rows, excludedLaneJobs } = buildLaneBudgets(runs, jobs);
     const byLane = Object.fromEntries(rows.map((row) => [row.lane, row]));
     expect(rows.map((row) => row.lane)).toEqual([
-      "prepare", "v9-resource", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact",
+      "prepare", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact",
     ]);
     expect(byLane.prepare).toEqual({ lane: "prepare", budgetSeconds: 90, samples: 2, p50Seconds: 90, p90Seconds: 90, overBudget: 0 });
     expect(byLane.tests).toEqual({ lane: "tests", budgetSeconds: 200, samples: 3, p50Seconds: 240, p90Seconds: 280, overBudget: 2 });
     expect(byLane["pages-artifact"].overBudget).toBe(1);
     expect(byLane["static-guards"].overBudget).toBe(1);
-    expect(byLane["v9-resource"].p50Seconds).toBe(240);
+    expect(byLane["v9-resource-guard"].p50Seconds).toBe(240);
+    expect(byLane["v9-resource-queue"].p50Seconds).toBe(220);
     expect(byLane["static-compile"].p50Seconds).toBeNull();
     // The cancelled run and the run without a completion time are not latencies.
     expect(excludedLaneJobs).toBe(2);
@@ -158,7 +162,8 @@ describe("weekly CI report", () => {
     expect(census.byLane).toEqual([
       { lane: "static-guards", runs: 1 },
       { lane: "tests", runs: 1 },
-      { lane: "v9-resource", runs: 1 },
+      { lane: "v9-resource-guard", runs: 1 },
+      { lane: "v9-resource-queue", runs: 1 },
     ]);
     expect(buildFailureCensus([{ id: 9, createdAt: "2026-10-30T00:00:00Z", conclusion: "cancelled" }], []).failureRate)
       .toBeNull();
@@ -253,7 +258,7 @@ describe("weekly CI report", () => {
       ],
     }));
     expect(markdown).toContain("| tests | 200 | 240 | 280 | 3 | 2 |");
-    expect(markdown).toContain("Over budget at p50: v9-resource (240s vs 220s), static-guards (130s vs 120s), tests (240s vs 200s), pages-artifact (360s vs 250s)");
+    expect(markdown).toContain("Over budget at p50: v9-resource-guard (240s vs 180s), v9-resource-queue (220s vs 200s), static-guards (130s vs 120s), tests (240s vs 200s), pages-artifact (360s vs 250s)");
     expect(markdown).toContain("failure rate 66.7 %");
     expect(markdown).toContain("Unavailable — no nightly test-timings artifact");
     expect(markdown).toContain("Unavailable — the added-file log");

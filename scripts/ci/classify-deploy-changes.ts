@@ -11,6 +11,7 @@ import {
   hasPagesPublishImpact,
   hasWorkerDeployImpact,
   hasWorkerReleaseImpact,
+  isMalformedRepoPath,
   normalizeRepoPath,
 } from "../lib/deploy-impact.mts";
 import { collectGitPaths } from "../lib/changed-files.mts";
@@ -44,6 +45,7 @@ export interface DeployClassification {
   pagesOgRenderCheck: boolean;
   playwrightFirefoxRequired: boolean;
   reason: string;
+  v9ContagionRequired: boolean;
   v9ResourceRequired: boolean;
   workerChanged: boolean;
   /** One selected Worker release always deploys the public/heavy pair. */
@@ -164,6 +166,13 @@ function v9ResourceLaneSpec({ cwd, fs }: { cwd: string; fs?: PrImportGraphFs }):
   };
 }
 
+export function hasV9ContagionImpact(files: readonly string[]): boolean {
+  if (files.length === 0) return true;
+  const normalized = files.map((raw) => normalizeRepoPath(raw));
+  if (normalized.some((file) => isMalformedRepoPath(file))) return true;
+  return hasV9ContagionInput(normalized);
+}
+
 export function hasV9ResourceImpact(
   files: readonly string[],
   generatedArtifactIds: readonly string[] = selectChangedGeneratedArtifactIds(files),
@@ -204,6 +213,7 @@ export function classifyChangedFiles(
     playwrightFirefoxRequired: GENERATED_ARTIFACT_REGISTRY.some(
       (artifact) => generatedArtifactIds.includes(artifact.id) && artifact.requiredBrowsers?.includes("firefox"),
     ),
+    v9ContagionRequired: hasV9ContagionImpact(normalizedFiles),
     v9ResourceRequired: hasV9ResourceImpact(normalizedFiles, generatedArtifactIds),
     reason:
       reason ??
@@ -233,6 +243,7 @@ export function classifyDeployChanges({
     pagesOgRenderCheck: true,
     playwrightFirefoxRequired: true,
     reason,
+    v9ContagionRequired: true,
     v9ResourceRequired: true,
     workerChanged: true,
     workerDeployRequired: true,
@@ -277,6 +288,7 @@ export function emitGithubOutputs(classification: DeployClassification): void {
     "playwright_firefox_required",
     classification.playwrightFirefoxRequired ? "true" : "false",
   );
+  writeGithubOutputLine("v9_contagion_required", classification.v9ContagionRequired ? "true" : "false");
   writeGithubOutputLine("v9_resource_required", classification.v9ResourceRequired ? "true" : "false");
   writeGithubOutputLine("worker_deploy_required", classification.workerDeployRequired ? "true" : "false");
 }
@@ -305,6 +317,7 @@ export function runCli(env: NodeJS.ProcessEnv = process.env): void {
   console.error(`[deploy-changes] deploy_required=${classification.deployRequired}`);
   console.error(`[deploy-changes] docs_changed=${classification.docsChanged}`);
   console.error(`[deploy-changes] docs_only=${classification.docsOnly}`);
+  console.error(`[deploy-changes] v9_contagion_required=${classification.v9ContagionRequired}`);
   console.error(`[deploy-changes] v9_resource_required=${classification.v9ResourceRequired}`);
 
   emitGithubOutputs(classification);

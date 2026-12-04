@@ -36,7 +36,9 @@ const missingWorkspaceTools = [
 
 describe("PR lane manifest", () => {
   it("is the workflow matrix source of truth", () => {
-    expect(PR_LANES.map((lane) => lane.id)).toEqual(["preflight", "v9-resource", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate"]);
+    expect(PR_LANES.map((lane) => lane.id)).toEqual([
+      "preflight", "v9-resource-guard", "v9-resource-queue", "static-guards", "og-render-check", "tests", "static-compile", "pages-artifact", "gate",
+    ]);
     const prepare = WORKFLOW.jobs.prepare;
     const validation = WORKFLOW.jobs.validation;
     const generator = prepare.steps.find((step) => step.id === "matrix");
@@ -48,7 +50,7 @@ describe("PR lane manifest", () => {
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
       "docs_only", "docs_inline_succeeded", "matrix", "pages_critical_css_full_pass",
-      "playwright_firefox_required", "pages_artifact_required", "test_corpus_budget", "workspace_artifact_name",
+      "playwright_firefox_required", "pages_artifact_required", "test_corpus_budget", "v9_contagion_required", "workspace_artifact_name",
     ]);
     expect(validation.needs).toBe("prepare");
     expect(validation.strategy?.matrix).toBe("${{ fromJSON(needs.prepare.outputs.matrix) }}");
@@ -56,6 +58,7 @@ describe("PR lane manifest", () => {
     expect(runner?.run).toMatch(/^node [^\n]*generate-pr-workflow-matrix\.ts --run$/);
     expect(runner?.env.PR_LANE_SHARD).toBe("${{ matrix.shard }}");
     expect(runner?.env.PR_LANE_SHARD_COUNT).toBe("${{ matrix.shardCount }}");
+    expect(runner?.env.V9_CONTAGION_REQUIRED).toBe("${{ needs.prepare.outputs.v9_contagion_required }}");
   });
 
   it("keeps docs-only checks inline without scheduling validation jobs", () => {
@@ -84,15 +87,16 @@ describe("PR lane manifest", () => {
         lane: "tests", shard: index + 1, shardCount: testShards, timeout: 15,
       })),
     );
-    expect(matrix.filter((entry) => entry.lane === "v9-resource")).toEqual([
-      { lane: "v9-resource", timeout: 8 },
+    expect(matrix.filter((entry) => entry.lane.startsWith("v9-resource"))).toEqual([
+      { lane: "v9-resource-guard", timeout: 7 },
+      { lane: "v9-resource-queue", timeout: 7 },
     ]);
-    // max-parallel: 14 starts matrix jobs in order. The resource lane must be
-    // inside the first fourteen; the shortest lane absorbs any queued slot.
-    expect(matrix.slice(0, 2).map((entry) => entry.lane)).toEqual(["v9-resource", "static-guards"]);
+    // max-parallel: 15 starts matrix jobs in order. Both resource lanes must be
+    // inside the first fifteen; the shortest lane absorbs any queued slot.
+    expect(matrix.slice(0, 3).map((entry) => entry.lane)).toEqual(["v9-resource-guard", "v9-resource-queue", "static-guards"]);
     expect(matrix.at(-1)).toEqual({ lane: "static-compile", timeout: 20 });
     expect(matrix.map((entry) => entry.lane)).not.toContain("docs");
-    expect(matrix).toHaveLength(testShards + 3);
+    expect(matrix).toHaveLength(testShards + 4);
     expect(buildPrWorkflowMatrix({ ...classifyChangedFiles(["README.md", "src/app/page.tsx"]), testShards }).include
       .map((entry) => entry.lane)).not.toContain("docs");
     const outputs = Object.fromEntries(formatPrWorkflowOutputs(selection).trim().split("\n").map((line) => {
@@ -109,14 +113,16 @@ describe("PR lane manifest", () => {
   ])("selects conditional lanes for $name changes through the classifier", ({ files, v9, og }) => {
     const classification = classifyChangedFiles(files);
     const matrix = buildPrWorkflowMatrix({ ...classification, ogRenderCheckRequired: classification.pagesOgRenderCheck, testShards: 4 }).include;
-    expect(matrix.some((entry) => entry.lane === "v9-resource")).toBe(v9);
+    expect(matrix.filter((entry) => entry.lane.startsWith("v9-resource")).map((entry) => entry.lane))
+      .toEqual(v9 ? ["v9-resource-guard", "v9-resource-queue"] : []);
     expect(matrix.filter((entry) => entry.lane === "og-render-check")).toEqual(og ? [{ lane: "og-render-check", timeout: 10 }] : []);
   });
 
   it("declares report-only lane budgets below each job timeout", () => {
     expect(Object.fromEntries(PR_LANES.map((lane) => [lane.id, lane.budgetSeconds ?? null]))).toEqual({
       preflight: null,
-      "v9-resource": 220,
+      "v9-resource-guard": 180,
+      "v9-resource-queue": 200,
       "static-guards": 120,
       "og-render-check": 120,
       tests: 200,
@@ -124,7 +130,7 @@ describe("PR lane manifest", () => {
       "pages-artifact": 250,
       gate: null,
     });
-    expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 8, 20, 10, 15, 20, 20, 5]);
+    expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 7, 7, 20, 10, 15, 20, 20, 5]);
     for (const [lane, job] of [["preflight", "secrets"], ["pages-artifact", "pages-artifact"], ["gate", "pr-gate"]] as const) {
       expect(getPrLane(lane).timeoutMinutes).toBe(WORKFLOW.jobs[job]["timeout-minutes"]);
     }
@@ -153,6 +159,8 @@ describe("PR lane manifest", () => {
     expect(buildPrLaneCommandArgs(getPrLane("static-compile").commands[0], { base: "base", head: "HEAD" })).toEqual([
       "run", "check:pr:static", "--", "--group=compile", "--base=base", "--head=HEAD",
     ]);
+    expect(buildPrLaneCommandArgs(getPrLane("v9-resource-guard").commands[0])).toEqual(["run", "test:v9-resource", "--", "--part=guard"]);
+    expect(buildPrLaneCommandArgs(getPrLane("v9-resource-queue").commands[0])).toEqual(["run", "test:v9-resource", "--", "--part=queue"]);
   });
 
   it("rejects invalid test fan-out instead of dropping selected tests", () => {

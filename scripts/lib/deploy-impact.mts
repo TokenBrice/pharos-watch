@@ -37,7 +37,7 @@ const CRITICAL_CSS_PIPELINE_EXACT_PATHS = new Set<string>([
   "package-lock.json",
 ]);
 
-function isMalformedRepoPath(file: string): boolean {
+export function isMalformedRepoPath(file: string): boolean {
   return !file || file.startsWith("/") || file.split("/").some((part) => part === "." || part === ".." || part === "");
 }
 

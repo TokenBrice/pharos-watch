@@ -15,6 +15,7 @@ import {
   hasPagesPublishImpact,
   hasWorkerDeployImpact,
   hasWorkerReleaseImpact,
+  hasV9ContagionImpact,
   hasV9ResourceImpact,
 } from "../ci/classify-deploy-changes.ts";
 import { DEPLOY_IMPACT_REGISTRY } from "../lib/automation-registry.mjs";
@@ -358,16 +359,27 @@ describe("V9 resource selection", () => {
     { eventName: "push", headSha: "head" },
     { eventName: "push", baseSha: "base", headSha: "head", execFile: () => { throw new Error("diff failed"); } },
   ])("fails closed when change collection is unavailable: %j", (options) => {
-    expect(classifyDeployChanges(options).v9ResourceRequired).toBe(true);
+    expect(classifyDeployChanges(options)).toMatchObject({ v9ContagionRequired: true, v9ResourceRequired: true });
+  });
+
+  it.each([
+    { files: [], expected: true }, { files: [""], expected: true },
+    { files: ["./shared/lib/safety-score-v9/contagion.ts"], expected: true },
+    { files: ["foo/.."], expected: true }, { files: [".."], expected: true }, { files: ["..\\outside.ts"], expected: true },
+    { files: ["shared/lib/safety-score-v9/contagion.ts"], expected: true }, { files: ["README.md"], expected: false },
+  ])("classifies contagion impact fail-closed for $files", ({ files, expected }) => {
+    expect(hasV9ContagionImpact(files)).toBe(expected);
   });
 
   it("emits the resource selection for workflow matrix transport", () => {
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
       emitGithubOutputs(classifyChangedFiles(["package-lock.json"]));
+      expect(write).toHaveBeenCalledWith("v9_contagion_required=true\n");
       expect(write).toHaveBeenCalledWith("v9_resource_required=true\n");
       write.mockClear();
       emitGithubOutputs(classifyChangedFiles(["src/components/header.tsx"]));
+      expect(write).toHaveBeenCalledWith("v9_contagion_required=false\n");
       expect(write).toHaveBeenCalledWith("v9_resource_required=false\n");
     } finally {
       write.mockRestore();
@@ -376,7 +388,7 @@ describe("V9 resource selection", () => {
 });
 
 describe("emitGithubOutputs", () => {
-  it("emits only the eight consumed workflow outputs while retaining classification fields", () => {
+  it("emits only the nine consumed workflow outputs while retaining classification fields", () => {
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);
     try {
       const classification = classifyChangedFiles(["package-lock.json"]);
@@ -388,6 +400,7 @@ describe("emitGithubOutputs", () => {
         "pages_deploy_required=true\n",
         "pages_og_render_check=true\n",
         "playwright_firefox_required=false\n",
+        "v9_contagion_required=true\n",
         "v9_resource_required=true\n",
         "worker_deploy_required=true\n",
       ]);

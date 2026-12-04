@@ -677,8 +677,14 @@ describe("CI workflow scope", () => {
     const pr = prWorkflow() as Workflow;
     const checkoutOf = (job: WorkflowJob) => actionStep(job.steps, "actions/checkout@");
     const pages = pr.jobs["pages-artifact"].steps;
-    expect(pr.jobs.validation.strategy?.["max-parallel"]).toBe(14);
-    expect(checkoutOf(pr.jobs.validation)?.with?.["fetch-depth"]).toBe(0);
+    expect(pr.jobs.validation.strategy?.["max-parallel"]).toBe(15);
+    expect(checkoutOf(pr.jobs.validation)?.with).toMatchObject({
+      "fetch-depth": "${{ startsWith(matrix.lane, 'v9-resource') && 1 || 0 }}",
+      filter: "${{ !startsWith(matrix.lane, 'v9-resource') && 'blob:none' || '' }}",
+    });
+    const v9Upload = namedStep(pr.jobs.validation.steps, "Upload V9 resource results");
+    expect(v9Upload?.if).toBe("${{ always() && startsWith(matrix.lane, 'v9-resource') }}");
+    expect(v9Upload?.with?.name).toBe("safety-score-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}");
     expect(checkoutOf(pr.jobs["pages-artifact"])?.with?.["fetch-depth"]).toBe(1);
     expect(namedStep(pages, "Acquire release data with the trusted base helper")?.run)
       .toContain('git fetch --no-tags --depth=1 --filter=blob:none origin "${TRUSTED_PAGES_BASE_SHA}"');
