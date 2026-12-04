@@ -64,6 +64,12 @@ export interface RedemptionBackstopLiveMetadata {
   v9SfrxusdCrosschainRouteState: SfrxusdCrosschainV9RouteState | null;
   v9OutputValuation?: LiveReserveRedemptionOutputValuation | null;
   outputAssetKeys?: string[] | null;
+  /**
+   * The evidence names payout output(s) that omit the route's required output.
+   * Tracked independently of freshness: a stale contradiction is still known
+   * adverse evidence, so it can never be replaced by configured fallback capacity.
+   */
+  routeOutputContradicted?: boolean;
   sharedResourceKey?: string | null;
 }
 
@@ -531,6 +537,8 @@ export function readRedemptionBackstopLiveMetadata(
     ? model.requiredOutputAssetKeys : undefined;
   const outputIdentityMissing = !!requiredOutputs?.length &&
     !requiredOutputs.every((key) => redemptionTelemetry.outputAssetKeys?.includes(key));
+  // Missing output identity is absent evidence; a named different output is a contradiction.
+  const routeOutputContradicted = outputIdentityMissing && (redemptionTelemetry.outputAssetKeys?.length ?? 0) > 0;
   const settlementBoundCapacityUnavailable = settlementBoundUnproven &&
     !(resolvedRouteStatus.routeStatus === "paused" && (nestedCapacityUsd ?? nestedCapacityRatio) === 0);
   const capacityRejectionReason: RedemptionCapacityRejectionReason | null = admission.rejectionReason ??
@@ -600,6 +608,7 @@ export function readRedemptionBackstopLiveMetadata(
     hasBlockingWarnings,
     capacityNotes: [...telemetryWarnings, ...capacityNotes],
     outputAssetKeys,
+    ...(routeOutputContradicted ? { routeOutputContradicted: true } : {}),
     capacityConfidence:
       capacityTelemetryInvalid
         ? null

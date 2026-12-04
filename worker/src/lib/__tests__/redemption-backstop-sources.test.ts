@@ -280,6 +280,14 @@ describe("buildRedemptionBackstopEntry", () => {
     expect(e.routeStatusReason).toBeUndefined();
   });
 
+  it.each([[[USDT], null], [undefined, 2_500]] as const)("never replaces a stale srUSD payout contradiction with fallback capacity (%j)", async (keys, cap) => {
+    const s = snapNA("srusd-reservoir", { outputAssetKeys: keys, capacityUsd: 9e5, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 1 });
+    s.fetchedAt = now - 72 * 3600;
+    const e = await runCfg("srusd-reservoir", 1e6, { reserveSnapshotMetadata: s });
+    expect(e).toMatchObject({ immediateCapacityUsd: cap, capacityRejectionReason: "stale" });
+    expect(e.provider === "reserve-sync-fallback").toBe(cap != null);
+  });
+
   it("names an unavailable fiat cost reference in capsApplied", async () => {
     const costModel: Cfg["costModel"] = { kind: "dynamic-or-unclear", confidence: "formula", feeBpsMin: 5, feeBpsMax: 10, feeComponents: [{ currency: "EUR", terms: { flatAmount: 1 } }] };
     const e = await build("synthetic-fiat-issuer", { routeFamily: "offchain-issuer", accessModel: "issuer-api", settlementModel: "atomic", executionModel: "rules-based-nav", outputAssetType: "stable-single", capacityModel: { kind: "fixed-usd", amountUsd: 1e7, confidence: "documented-bound" }, costModel, docs: [{ label: "Synthetic terms", url: "https://example.com/terms", supports: ["fees"] }], reviewedAt: "2023-11-01" });

@@ -266,9 +266,11 @@ export async function resolveReserveSyncCapacity(
   }
 
   // A configured fallback stands in for missing evidence, never for a payout
-  // identity the evidence rejected.
+  // identity the evidence rejected or contradicted (even when the displayed
+  // rejection is only its staleness).
   const canUseConfiguredFallback = !mentoFpmm &&
     liveMetadata.capacityRejectionReason !== "route-output-identity-unobserved" &&
+    !liveMetadata.routeOutputContradicted && !suppliedMetadata?.routeOutputContradicted &&
     (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
   if (canUseConfiguredFallback && model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0) {
     const capacityFields = buildBoundedCapacityFields({
