@@ -77,8 +77,6 @@ function makeDb(options: {
     active_asset_rows: number;
     global_rows: number;
   };
-  currentGenerationRows?: number;
-  newerCurrentRows?: number;
   deploymentOutcomeRows?: DexDeploymentCensusRow[];
   onCensusRead?: () => void;
   currentRouteRows?: Array<{ stablecoin_id: string; score_components_json: string | null }>;
@@ -135,12 +133,6 @@ function makeDb(options: {
             active_asset_rows: ACTIVE_STABLECOINS.length,
             global_rows: 1,
           }) as T;
-        }
-        if (sql.includes("updated_at > ?") && sql.includes("FROM dex_liquidity")) {
-          return { cnt: options.newerCurrentRows ?? 0 } as T;
-        }
-        if (sql.includes("current_row_count") && sql.includes("dex_liquidity_publication_generations")) {
-          return { current_row_count: options.currentGenerationRows ?? ACTIVE_STABLECOINS.length + 1 } as T;
         }
         return null as T | null;
       },
@@ -277,7 +269,6 @@ describe("dex-liquidity persistence", () => {
       generationId: buildDexLiquidityPublicationGenerationId(1_700_000_000),
       expectedRowCount: ACTIVE_STABLECOINS.length + 1,
       candidateRowsWritten: ACTIVE_STABLECOINS.length + 1,
-      currentGenerationRows: ACTIVE_STABLECOINS.length + 1,
       inactiveMetricRowsSkipped: 0,
       inactiveMetricIdsSkipped: [],
       exitRouteContinuity: {
@@ -475,7 +466,8 @@ describe("dex-liquidity persistence", () => {
       1_700_000_000,
     ]);
 
-    expect(getPreparedBatchStatements("INSERT INTO dex_liquidity").length).toBeGreaterThan(0);
+    // Staging changes nothing live; commitDexLiquidityPublication() owns the cutover.
+    expect(getPreparedBatchStatements("INSERT INTO dex_liquidity")).toHaveLength(0);
   });
 
   it("binds complete reviewed-empty placeholder coverage to the publication generation", async () => {
@@ -848,7 +840,6 @@ describe("dex-liquidity persistence", () => {
     expect(result).toMatchObject({
       expectedRowCount: ACTIVE_STABLECOINS.length + 1,
       candidateRowsWritten: ACTIVE_STABLECOINS.length + 1,
-      currentGenerationRows: ACTIVE_STABLECOINS.length + 1,
       placeholderCount: ACTIVE_STABLECOINS.length - 1,
       inactiveMetricRowsSkipped: 1,
       inactiveMetricIdsSkipped: [INACTIVE_TRACKED_STABLECOIN.id],
@@ -875,7 +866,7 @@ describe("dex-liquidity persistence", () => {
     });
   });
 
-  it("publishes the generation when the orphan-cleanup tail flush fails", async () => {
+  it("stages the generation when the orphan-cleanup tail flush fails", async () => {
     const metrics = initMetrics("usdt-tether", "USDT");
     vi.mocked(batchExecute).mockImplementation(async (_db, statements) => {
       if ((statements as PreparedStatementWithMeta[]).some((statement) =>
@@ -896,7 +887,7 @@ describe("dex-liquidity persistence", () => {
     );
 
     expect(result.orphanCleanupFailed).toBe(true);
-    expect(result.currentGenerationRows).toBe(ACTIVE_STABLECOINS.length + 1);
+    expect(result.candidateRowsWritten).toBe(ACTIVE_STABLECOINS.length + 1);
   });
 
   it("uses a held route set for both current and daily history rows", async () => {
@@ -1021,27 +1012,6 @@ describe("dex-liquidity persistence", () => {
     expect(db.getHistory().some((entry) => entry.binds.includes("freshness:dex-liquidity"))).toBe(false);
   });
 
-  it("does not advance freshness when the atomic current-generation batch fails", async () => {
-    const db = makeDb();
-    vi.mocked(batchExecute).mockImplementation(async (_db, statements) => {
-      if ((statements as PreparedStatementWithMeta[]).some((statement) =>
-        statement.sql.includes("INSERT INTO dex_liquidity"),
-      )) {
-        throw new Error("atomic generation publish failed");
-      }
-      return statements.length;
-    });
-    await expect(persistMinimalUsdt(db)).rejects.toThrow("atomic generation publish failed");
-    const publishCall = vi.mocked(batchExecute).mock.calls.find(([, statements]) =>
-      (statements as PreparedStatementWithMeta[]).some((statement) =>
-        statement.sql.includes("INSERT INTO dex_liquidity"),
-      ),
-    );
-    expect(publishCall?.[1]).toHaveLength(2);
-    expect(db.getHistory().some((entry) => entry.sql.includes("state = 'failed'"))).toBe(true);
-    expect(db.getHistory().some((entry) => entry.binds.includes("freshness:dex-liquidity"))).toBe(false);
-  });
-
   it("preserves published counters and timestamps when retry staging fails", async () => {
     const { sqlite, db } = openDexFixture();
     const actual = await vi.importActual<typeof import("../../lib/db")>("../../lib/db");
@@ -1109,7 +1079,7 @@ describe("dex-liquidity persistence", () => {
     );
 
     const row = sqlite.prepare(`SELECT top_pools_json, challenger_pools_json
-        FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'`).get() as {
+        FROM dex_liquidity_run_rows WHERE stablecoin_id = 'usdt-tether'`).get() as {
       top_pools_json: string;
       challenger_pools_json: string;
     };
@@ -1143,14 +1113,14 @@ describe("dex-liquidity persistence", () => {
     await persistScores(db, result.scoredMetrics, result.scores, result.globalAgg, now, result.tvlStabilityMap);
 
     const row = sqlite.prepare(`SELECT total_tvl_usd, total_volume_24h_usd, protocol_tvl_json,
-        chain_tvl_json, volume_availability_json, methodology_version, publication_state
-        FROM dex_liquidity WHERE stablecoin_id = '__global__'`).get() as {
+        chain_tvl_json, volume_availability_json, methodology_version
+        FROM dex_liquidity_run_rows WHERE stablecoin_id = '__global__'`).get() as {
         total_tvl_usd: number; total_volume_24h_usd: number; protocol_tvl_json: string;
-        chain_tvl_json: string; volume_availability_json: string; methodology_version: string; publication_state: string;
+        chain_tvl_json: string; volume_availability_json: string; methodology_version: string;
       };
     expect(row).toMatchObject({
       total_tvl_usd: 160_000_000, total_volume_24h_usd: 2_000_000,
-      methodology_version: LIQUIDITY_METHODOLOGY_VERSION, publication_state: "published",
+      methodology_version: LIQUIDITY_METHODOLOGY_VERSION,
     });
     expect(JSON.parse(row.protocol_tvl_json)).toEqual({ curve: 160_000_000 });
     expect(JSON.parse(row.chain_tvl_json)).toEqual({ ethereum: 80_000_000, base: 80_000_000 });
@@ -1186,7 +1156,7 @@ describe("dex-liquidity persistence", () => {
     await persistScores(db, result.scoredMetrics, result.scores, result.globalAgg, now, result.tvlStabilityMap);
     for (const id of ["usdc-circle", "__global__"]) {
       const row = sqlite.prepare(`SELECT total_tvl_usd, total_volume_24h_usd, protocol_tvl_json,
-          chain_tvl_json, volume_availability_json FROM dex_liquidity WHERE stablecoin_id = ?`).get(id) as {
+          chain_tvl_json, volume_availability_json FROM dex_liquidity_run_rows WHERE stablecoin_id = ?`).get(id) as {
         total_tvl_usd: number; total_volume_24h_usd: number; protocol_tvl_json: string;
         chain_tvl_json: string; volume_availability_json: string;
       };
@@ -1199,12 +1169,12 @@ describe("dex-liquidity persistence", () => {
       });
     }
     const row = sqlite.prepare(`SELECT total_tvl_usd, effective_tvl_usd, top_pools_json
-        FROM dex_liquidity WHERE stablecoin_id = 'usdc-circle'`).get() as {
+        FROM dex_liquidity_run_rows WHERE stablecoin_id = 'usdc-circle'`).get() as {
       total_tvl_usd: number; effective_tvl_usd: number; top_pools_json: string;
     };
     expect(row.effective_tvl_usd).toBe(90_000);
     expect(JSON.parse(row.top_pools_json)).toEqual([expect.objectContaining({ poolId: "ethereum:trusted", tvlUsd: 150_000 })]);
-    expect(sqlite.prepare("SELECT total_tvl_usd FROM dex_liquidity WHERE stablecoin_id = 'usdt-tether'").get())
+    expect(sqlite.prepare("SELECT total_tvl_usd FROM dex_liquidity_run_rows WHERE stablecoin_id = 'usdt-tether'").get())
       .toEqual({ total_tvl_usd: 0 });
     expect(fallback.tvlUsd).toBe(80_000);
     expect(fallback.extra?.effectiveTvl).toBe(30_000);
@@ -1236,7 +1206,7 @@ describe("dex-liquidity persistence", () => {
     expect(await writeHistoricalSnapshots(db, scores, undefined, now)).toMatchObject({ writeFailed: false });
     expect((await loadConfidentHistoryStability(db)).tvlStabilityMap.get("usdt-tether")).toBe(0);
     expect(sqlite.prepare(
-      "SELECT stablecoin_id, depth_stability FROM dex_liquidity ORDER BY stablecoin_id",
+      "SELECT stablecoin_id, depth_stability FROM dex_liquidity_run_rows ORDER BY stablecoin_id",
     ).all()).toEqual(
       [...ACTIVE_STABLECOINS.map((coin) => ({
         stablecoin_id: coin.id,

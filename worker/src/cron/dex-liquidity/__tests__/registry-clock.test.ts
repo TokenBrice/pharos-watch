@@ -15,7 +15,7 @@ import { CURVE_NAV_SPOT_QUOTE_POLICY, CURVE_NAV_SPOT_QUOTE_POLICY_ID, type Sourc
 import { seedGeneration } from "../../measured-execution/__tests__/persistence.test-support";
 import { makeV3Target } from "../../measured-execution/__tests__/measured-execution.test-support";
 import { computeDexPrices } from "../dex-price-publisher";
-import { readPublicPriceRows, seedPublishedDexGeneration } from "./scoring-test-support";
+import { readPublicPriceRows, seedPublishedDexGeneration, seedStagedDexGeneration } from "./scoring-test-support";
 import { makePool, makePricePoolMap } from "./scoring-test-builders";
 import { loadDexPrices } from "../../../lib/depeg-helpers";
 import { handleDexLiquidity } from "../../../api/dex-liquidity";
@@ -133,7 +133,7 @@ function score(db: D1Database, metrics: Map<string, SourcePoolGraph>, registryEv
 
 describe("registry read-consumption clock", () => {
   it("expires the API price at the original 24h bound, not the publication bound", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const pool = makePool({ poolId: "base:old", project: "orca", price: 1, tvlUsd: 5e6, priceObservedAt: READ_CLOCK - 86_100 });
     await computeDexPrices({
@@ -177,7 +177,7 @@ describe("registry read-consumption clock", () => {
     [0.4, 60, true],
     [0.4, 21_600, true],
   ] as const)("dates subset %s / %s / %s", async (oldPrice, age, aggregateOnly) => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: SOURCE_CLOCK });
     openDatabases.push(h.sqlite);
     const pools = [
       makePool({ poolId: "base:old", project: "orca", price: oldPrice, tvlUsd: aggregateOnly ? 5e6 : 5e7, priceObservedAt: READ_CLOCK - age }),
@@ -219,7 +219,7 @@ describe("registry read-consumption clock", () => {
   });
 
   it.each([60, DEX_FRESHNESS_SEC, 21_600, null, -1, NaN, Infinity])("ages ticker %s", async (age) => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     await computeDexPrices({
       db: h.db,
@@ -253,7 +253,7 @@ describe("registry read-consumption clock", () => {
       registryRow(2, { source: "dl", tvl_usd: 200_000, volume_24h: 25_000, price_usd: null, refreshed_at: READ_CLOCK }),
       registryRow(2, { tvl_usd: 100_000, volume_24h: 25_000, price_usd: 0.998, refreshed_at: quoteClock }),
     ]);
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const source = sourceState();
     source.priceObservations = result.priceObservations;
@@ -442,7 +442,9 @@ describe("registry read-consumption clock", () => {
   });
 });
 
-function publishStusdsPrice(h: ReturnType<typeof seedPublishedDexGeneration>, pools: SourcePoolGraph["pools"]) {
+function publishStusdsPrice(h: ReturnType<typeof seedStagedDexGeneration>, pools: SourcePoolGraph["pools"]) {
+  // Each call is a fresh candidate cutover for the same staged generation.
+  h.sqlite.prepare("UPDATE dex_liquidity_publication_generations SET state = 'staged'").run();
   return computeDexPrices({
     db: h.db, nowSec: READ_CLOCK, generationId: h.generationId,
     primaryPrices: new Map([["stusds-sky", 1.09]]),
@@ -454,7 +456,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   it("keeps low-unit medians and deviations consistent", async () => {
     const nowSec = 1_800_000_000;
     const primaryPrice = 0.0000615;
-    const h = seedPublishedDexGeneration({ nowSec });
+    const h = seedStagedDexGeneration({ nowSec });
     openDatabases.push(h.sqlite);
     await computeDexPrices({
       db: h.db,
@@ -480,7 +482,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("enforces R8 split: full isolation on admission/integrity rejection, per-pool quarantine on eligibility/staleness rejection", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const addr = "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae";
     const staleCurveAddr = "ethereum:0xf292eb6c5dcb693eaaf392d0562a01c3710e5978";
@@ -614,7 +616,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
     [CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec, true],
     [CURVE_NAV_SPOT_QUOTE_POLICY.captureMaxAgeSec + 1, false],
   ] as const)("enforces 600s/601s capture-to-scoring boundary even with frozen captureEvaluatedAtSec (%i)", async (ageSec, admitted) => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const ratioAt = READ_CLOCK - ageSec;
     const pool = makeClockedCurveNavPool(READ_CLOCK, {
@@ -630,7 +632,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("preserves clocked Curve NAV across duplicate collapse and quarantines conflicting price or counter-mark provenance", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const addr = "ethereum:0x2c7c98a3b1582d83c43987202aeff638312478ae";
     const clocked = makeClockedCurveNavPool(READ_CLOCK, { poolId: addr, tvlUsd: 2_500_000, price: 1.07, generationId: h.generationId });
@@ -663,7 +665,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("defensively quarantines malformed staged/persisted Curve NAV quotes without aborting sibling assets", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const malformed = makeClockedCurveNavPool(READ_CLOCK, {
       generationId: h.generationId,
@@ -698,7 +700,7 @@ describe("DEX price publication precision and clocked Curve NAV isolation", () =
   });
 
   it("re-verifies corroborators after plausibility filtering and retains corroboratorPoolIds in quoteCaptures", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: READ_CLOCK });
+    const h = seedStagedDexGeneration({ nowSec: READ_CLOCK });
     openDatabases.push(h.sqlite);
     const corrPool = makeVerifiedMeasuredNonCurvePool(READ_CLOCK, { price: 1.07, tvlUsd: 300_000 });
     const corrCurve = makeClockedCurveNavPool(READ_CLOCK, {

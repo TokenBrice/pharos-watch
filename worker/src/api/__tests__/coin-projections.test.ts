@@ -172,7 +172,8 @@ describe("site-only coin projections", () => {
     freezeClock();
     let switched = false;
     const { sqlite, db } = openDatabase({ onAll: (sql) => {
-      if (switched || !sql.includes("projection_total_count")) return;
+      // Batched liquidity/history/price reads are one snapshot; roll over before the producer-clock read.
+      if (switched || !sql.includes("FROM dex_deployment_outcomes")) return;
       switched = true;
       sqlite.prepare("UPDATE dex_liquidity SET updated_at = ?, publication_generation_id = ?").run(now, legacy ? null : "G2");
     } });

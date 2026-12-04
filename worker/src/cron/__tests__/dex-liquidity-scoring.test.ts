@@ -1,11 +1,11 @@
-import { afterEach, assert, describe, expect, it, onTestFinished, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import * as database from "../../lib/db";
 import {
   makeUsdPricePools,
-  seedPublishedDexGeneration,
+  seedStagedDexGeneration,
   DEX_PRICE_SCENARIOS,
   insertPublicPrice,
   readPublicPriceRows,
@@ -35,9 +35,9 @@ import {
 } from "../dex-liquidity/scoring";
 import type { PoolEntry, SourcePoolGraph, DexPriceObs } from "../dex-liquidity/types";
 import type { DatabaseSync } from "node:sqlite";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_IDS, ACTIVE_STABLECOINS, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { isTrustedDexPriceRow } from "../../lib/depeg-trust-policy";
-import { persistScores, writeHistoricalSnapshots } from "../dex-liquidity/persistence";
+import { persistScores } from "../dex-liquidity/persistence";
 import { makeCompleteVolumeAvailability, makeFullScoreResult } from "./dex-liquidity-persistence.test-support";
 
 const SCORING_CLOCK_SEC = 1_800_000_000;
@@ -516,7 +516,7 @@ describe("dex-liquidity scoring", () => {
   it("stops constructing DEX prices after a bounded write aborts", async () => {
     const controller = new AbortController();
     const abortReason = new Error("DEX price publication timed out");
-    const { db, sqlite } = seedPublishedDexGeneration();
+    const { db, sqlite } = seedStagedDexGeneration();
     onTestFinished(() => sqlite.close());
     const retainedPools = makeUsdPricePools(30);
     const primaryPrices = new Map([...retainedPools.keys()].map((id) => [id, 1]));
@@ -575,7 +575,7 @@ function openPublishedDexGeneration(options: SeedGenerationOptions = {}): {
   db: D1Database;
   generationId: string;
 } {
-  const fixture = seedPublishedDexGeneration(options);
+  const fixture = seedStagedDexGeneration(options);
   openSqlite.push(fixture.sqlite);
   return fixture;
 }
@@ -594,6 +594,9 @@ function failAfterSuccessfulBatches(db: D1Database, successfulBatchLimit: number
     },
   });
 }
+
+const liveDexObjects = (sqlite: DatabaseSync) =>
+  ["dex_liquidity", "dex_prices", "cache"].map((table) => sqlite.prepare(`SELECT * FROM ${table} ORDER BY 1`).all());
 
 function atPublication(
   db: D1Database,
@@ -615,7 +618,7 @@ function atPublication(
       batch: async <T = unknown>(statements: D1PreparedStatement[]) => {
         const publication = statements.some((statement) => {
           const sql = statementsBySql.get(statement) ?? "";
-          return sql.includes("pharos:dex-scoring:price-publication-fence");
+          return sql.includes("pharos:dex-liquidity:publication-fence");
         });
         const fire = () => {
           if (!publication || injections.length > 0) return;
@@ -629,44 +632,6 @@ function atPublication(
       },
     }),
   };
-}
-
-function supersedeBeforePublication(
-  db: D1Database,
-  sqlite: DatabaseSync,
-) {
-  return atPublication(db, "before", () => {
-        const nextGenerationId = `${GENERATION_ID}-superseding`;
-        sqlite.exec("BEGIN IMMEDIATE");
-        try {
-          sqlite
-            .prepare(
-              `INSERT INTO dex_liquidity_publication_generations
-                (generation_id, started_at, state, expected_row_count, written_row_count,
-                 current_row_count, created_at, published_at)
-               VALUES (?, ?, 'published', ?, ?, ?, ?, ?)`,
-            )
-            .run(
-              nextGenerationId,
-              NOW_SEC + 1,
-              EXPECTED_GENERATION_ROWS,
-              EXPECTED_GENERATION_ROWS,
-              EXPECTED_GENERATION_ROWS,
-              NOW_SEC + 1,
-              NOW_SEC + 1,
-            );
-          sqlite
-            .prepare("UPDATE dex_liquidity_run_rows SET generation_id = ? WHERE generation_id = ?")
-            .run(nextGenerationId, GENERATION_ID);
-          sqlite
-            .prepare("UPDATE dex_liquidity SET publication_generation_id = ?")
-            .run(nextGenerationId);
-          sqlite.exec("COMMIT");
-        } catch (error) {
-          sqlite.exec("ROLLBACK");
-          throw error;
-        }
-  });
 }
 
 function computePriceGeneration(
@@ -687,15 +652,18 @@ function computePriceGeneration(
   });
 }
 
-function publishLiquidity(db: D1Database, stability: ReadonlyMap<string, number>) {
+/** Stage liquidity at NOW_SEC + 1, then cut it over with `pools`' prices (`stageOnly` skips the cutover). */
+async function publishLiquidity(db: D1Database, stability: ReadonlyMap<string, number>, pools = new Map<string, PoolEntry[]>(), stageOnly = false) {
   const metrics = initMetrics("usdt-tether", "USDT");
   metrics.totalTvlUsd = 1_000_000;
-  return persistScores(db, new Map([["usdt-tether", metrics]]),
+  const staged = await persistScores(db, new Map([["usdt-tether", metrics]]),
     new Map([["usdt-tether", makeFullScoreResult({ score: 78 })]]), {
       totalTvl: 1_000_000, totalVol24h: 0, totalVol7d: 0,
       volumeAvailability: makeCompleteVolumeAvailability(0, 0),
       poolCount: 0, chainCount: 0, protocolTvl: {}, chainTvl: {},
     }, NOW_SEC + 1, stability);
+  if (!stageOnly) await computePriceGeneration(db, pools, NOW_SEC + 1, staged.generationId!, USD_POOL_PRIMARY_PRICES);
+  return staged;
 }
 
 function expectPriceStageEmpty(sqlite: import("node:sqlite").DatabaseSync, generationId: string): void {
@@ -806,9 +774,9 @@ describe("DEX scoring publication atomicity", () => {
     ).toEqual({ count: 25 });
   });
 
-  it("keeps the previous dex_prices generation when the final atomic batch fails", async () => {
+  it("keeps every live DEX object when the final atomic batch fails", async () => {
     const { sqlite, db } = openPublishedDexGeneration();
-    const before = readPublicPrices(sqlite);
+    const before = liveDexObjects(sqlite);
     const fault = atPublication(db, "before", () => {
       throw new Error("injected publication failure");
     });
@@ -817,8 +785,7 @@ describe("DEX scoring publication atomicity", () => {
       computePriceGeneration(fault.db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES),
     ).rejects.toThrow("injected publication failure");
     expect(fault.injections).toEqual(["price:before"]);
-
-    expect(readPublicPrices(sqlite)).toEqual(before);
+    expect(liveDexObjects(sqlite)).toEqual(before);
     expect(
       sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
     ).toEqual({ count: 30 });
@@ -840,72 +807,6 @@ describe("DEX scoring publication atomicity", () => {
     expect(
       sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
     ).toEqual({ count: 0 });
-  });
-
-  it("rejects publication when a newer generation becomes current before the atomic write", async () => {
-    const { sqlite, db } = openPublishedDexGeneration();
-    const before = readPublicPrices(sqlite);
-    const fault = supersedeBeforePublication(db, sqlite);
-
-    await expect(
-      computePriceGeneration(fault.db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES),
-    ).rejects.toThrow("price publication fence/replacement changed 0 rows");
-    expect(fault.injections).toEqual(["price:before"]);
-
-    expect(readPublicPrices(sqlite)).toEqual(before);
-    expect(
-      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_price_run_rows WHERE generation_id = ?").get(GENERATION_ID),
-    ).toEqual({ count: 30 });
-  });
-
-  it("republishes prices against a complete generation from a pre-roster-change deploy", async () => {
-    // Regression: 2026-08-18 23:16Z — a coin quarantine deployed between the
-    // even-hour publication and the odd-hour reuse slot shrank the active
-    // roster by one, and the completeness guard compared the (internally
-    // consistent) published generation against the new bundle's roster count
-    // and threw "is not the complete current publication". The guard must
-    // compare the generation against its own recorded expectation instead.
-    const { sqlite, db } = openPublishedDexGeneration();
-    const retiredCoinId = "roster-drift-retired-coin";
-    sqlite.exec("BEGIN IMMEDIATE");
-    try {
-      sqlite
-        .prepare(
-          `INSERT INTO dex_liquidity_run_rows
-            (generation_id, stablecoin_id, symbol, depth_stability, updated_at)
-           VALUES (?, ?, 'RETD', 0.25, ?)`,
-        )
-        .run(GENERATION_ID, retiredCoinId, NOW_SEC);
-      sqlite
-        .prepare(
-          `INSERT INTO dex_liquidity
-            (stablecoin_id, symbol, depth_stability, updated_at, publication_generation_id, publication_state)
-           VALUES (?, 'RETD', 0.25, ?, ?, 'published')`,
-        )
-        .run(retiredCoinId, NOW_SEC, GENERATION_ID);
-      sqlite
-        .prepare(
-          `UPDATE dex_liquidity_publication_generations
-           SET expected_row_count = ?, written_row_count = ?, current_row_count = ?
-           WHERE generation_id = ?`,
-        )
-        .run(
-          EXPECTED_GENERATION_ROWS + 1,
-          EXPECTED_GENERATION_ROWS + 1,
-          EXPECTED_GENERATION_ROWS + 1,
-          GENERATION_ID,
-        );
-      sqlite.exec("COMMIT");
-    } catch (error) {
-      sqlite.exec("ROLLBACK");
-      throw error;
-    }
-
-    await computePriceGeneration(db, makeUsdPricePools(30), NOW_SEC, undefined, USD_POOL_PRIMARY_PRICES);
-
-    expect(
-      sqlite.prepare("SELECT COUNT(*) AS count FROM dex_prices WHERE updated_at = ?").get(NOW_SEC),
-    ).toEqual({ count: 30 });
   });
 
   it("publishes liquidity and available depth together, clearing missing history", async () => {
@@ -940,7 +841,8 @@ describe("DEX scoring publication atomicity", () => {
     const cacheReads: string[] = [];
     const guarded = makeNoopD1({
       prepare: (sql: string) => {
-        if (/\bFROM cache\b/i.test(sql)) cacheReads.push(sql);
+        // The cutover fence reads only the freshness sentinel's clock.
+        if (/\bFROM cache\b/i.test(sql) && !sql.includes("publication-fence")) cacheReads.push(sql);
         return db.prepare(sql);
       },
       batch: <T = unknown>(statements: D1PreparedStatement[]) => db.batch<T>(statements),
@@ -1055,31 +957,61 @@ describe("DEX scoring publication atomicity", () => {
     expect(sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(before);
   });
 
-  it("keeps prior liquidity and depth together when generation acceptance fails", async () => {
+  it("cuts liquidity, prices and freshness over together, and a failed price stage moves none of them", async () => {
     const { sqlite, db } = openPublishedDexGeneration();
-    const before = sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all();
-    sqlite.exec(`CREATE TRIGGER fail_generation_acceptance BEFORE UPDATE ON dex_liquidity_publication_generations
-      WHEN NEW.generation_id = 'dex-liquidity-${NOW_SEC + 1}' AND NEW.state = 'published'
-      BEGIN SELECT RAISE(ABORT, 'injected generation acceptance failure'); END`);
-    await expect(publishLiquidity(db, new Map([["usdt-tether", 0.9]])))
-      .rejects.toThrow("injected generation acceptance failure");
-    expect(sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(before);
+    sqlite.prepare("UPDATE dex_liquidity_publication_generations SET state = 'published'").run();
+    const frozen = TRACKED_STABLECOINS.find((coin) => !ACTIVE_IDS.has(coin.id))!;
+    sqlite.prepare("INSERT INTO dex_liquidity (stablecoin_id, symbol, updated_at) VALUES (?, ?, ?)").run(frozen.id, frozen.symbol, NOW_SEC - 9);
+    const live = () => [
+      sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all(),
+      readPublicPrices(sqlite),
+      sqlite.prepare("SELECT * FROM cache WHERE key LIKE 'freshness:%'").all(),
+    ];
+    const before = live();
+    const { generationId } = await publishLiquidity(db, new Map([["usdt-tether", 0.9]]), undefined, true);
+    expect(live()).toEqual(before);
+    await expect(computePriceGeneration(failAfterSuccessfulBatches(db, 0), makeUsdPricePools(30),
+      NOW_SEC + 1, generationId!, USD_POOL_PRIMARY_PRICES)).rejects.toThrow("injected D1 batch failure");
+    expect(live()).toEqual(before);
+    expect(sqlite.prepare("SELECT state FROM dex_liquidity_publication_generations WHERE generation_id = ?").get(generationId!))
+      .toEqual({ state: "failed" });
+
+    const retry = await publishLiquidity(db, new Map([["usdt-tether", 0.9]]), makeUsdPricePools(30));
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_liquidity WHERE publication_generation_id = ?")
+      .get(retry.generationId!)).toEqual({ count: EXPECTED_GENERATION_ROWS });
+    expect(sqlite.prepare("SELECT COUNT(*) AS count FROM dex_prices WHERE updated_at = ?").get(NOW_SEC + 1)).toEqual({ count: 30 });
+    expect(JSON.parse(String((sqlite.prepare("SELECT value FROM cache WHERE key = 'freshness:dex-liquidity'").get() as { value: string }).value)))
+      .toMatchObject({ updatedAt: NOW_SEC + 1, generationId: retry.generationId, publishStatus: "ok" });
+    expect(sqlite.prepare("SELECT updated_at FROM dex_liquidity WHERE stablecoin_id = ?").get(frozen.id)).toEqual({ updated_at: NOW_SEC - 9 });
   });
 
-  it("retains complete new liquidity and depth when later prices and history fail", async () => {
+  it.each([
+    ["newer live liquidity", "UPDATE dex_liquidity SET updated_at = updated_at + 5 WHERE stablecoin_id = 'usdt-tether'"],
+    ["newer live price", `INSERT INTO dex_prices (stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl, updated_at)
+      VALUES ('usdt-tether', 'USDT', 1, 1, 1, ${NOW_SEC + 5})`],
+    ["newer freshness sentinel", `INSERT INTO cache (key, value, updated_at) VALUES ('freshness:dex-liquidity', '{}', ${NOW_SEC + 5})`],
+    ["missing staged global row", "DELETE FROM dex_liquidity_run_rows WHERE stablecoin_id = '__global__'"],
+    ["extra staged price row", `INSERT INTO dex_price_run_rows (generation_id, stablecoin_id, symbol, dex_price_usd, source_pool_count,
+      source_total_tvl, updated_at) VALUES ('${GENERATION_ID}', 'stray', 'X', 1, 1, 1, ${NOW_SEC})`],
+  ])("leaves every live object unchanged when the fence rejects a %s", async (_case, sql) => {
     const { sqlite, db } = openPublishedDexGeneration();
-    const { generationId } = await publishLiquidity(db, new Map([["usdt-tether", 0.9]]));
-    assert(typeof generationId === "string", "liquidity publication must return its accepted generation");
-    const accepted = sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all();
-    await expect(computePriceGeneration(failAfterSuccessfulBatches(db, 0), makeUsdPricePools(30),
-      NOW_SEC + 1, generationId, USD_POOL_PRIMARY_PRICES)).rejects.toThrow("injected D1 batch failure");
-    sqlite.exec(`CREATE TRIGGER fail_history BEFORE INSERT ON dex_liquidity_history
-      BEGIN SELECT RAISE(ABORT, 'injected history failure'); END`);
-    expect(await writeHistoricalSnapshots(db, new Map(), undefined, NOW_SEC + 1))
-      .toMatchObject({ writeFailed: true });
-    expect(sqlite.prepare("SELECT * FROM dex_liquidity ORDER BY stablecoin_id").all()).toEqual(accepted);
-    expect(sqlite.prepare(
-      "SELECT COUNT(*) AS count FROM dex_liquidity WHERE publication_generation_id = ?",
-    ).get(generationId)).toEqual({ count: EXPECTED_GENERATION_ROWS });
+    let before: unknown[] = [];
+    const fault = atPublication(db, "before", () => { sqlite.exec(sql); before = liveDexObjects(sqlite); });
+    await expect(computePriceGeneration(fault.db, makeUsdPricePools(30), NOW_SEC, GENERATION_ID, USD_POOL_PRIMARY_PRICES))
+      .rejects.toThrow("DEX publication fence rejected generation");
+    expect(liveDexObjects(sqlite)).toEqual(before);
+    expect(sqlite.prepare("SELECT state FROM dex_liquidity_publication_generations").get()).toEqual({ state: "failed" });
+  });
+
+  it("publishes an empty price cohort and leaves it in place on a same-generation retry", async () => {
+    const { sqlite, db } = openPublishedDexGeneration();
+    await computePriceGeneration(db, new Map(), NOW_SEC);
+    const published = liveDexObjects(sqlite);
+    expect(published[1]).toEqual([]);
+    expect(sqlite.prepare("SELECT state, current_row_count FROM dex_liquidity_publication_generations").get())
+      .toEqual({ state: "published", current_row_count: EXPECTED_GENERATION_ROWS });
+    await computePriceGeneration(db, makeUsdPricePools(30), NOW_SEC, GENERATION_ID, USD_POOL_PRIMARY_PRICES);
+    expect(liveDexObjects(sqlite)).toEqual(published);
+    expectPriceStageEmpty(sqlite, GENERATION_ID);
   });
 });

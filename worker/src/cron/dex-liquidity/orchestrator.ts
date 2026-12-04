@@ -1404,7 +1404,7 @@ async function persistDexLiquidityScoreState(
   }
 
   await ctx.reportDexProgress("persistence", {
-    message: "Publishing DEX liquidity generation",
+    message: "Staging DEX liquidity generation",
     providerFamily: "d1", total: scoreState.scoreResults.size, counts: { candidateRows: scoreState.scoreResults.size },
   });
   const persistence: DexLiquidityPersistence =
@@ -1447,7 +1447,7 @@ async function persistDexLiquidityScoreState(
     ctx.signal,
   );
   await ctx.reportDexProgress("persistence-generation-complete", {
-    message: "Published bounded DEX liquidity generation batches",
+    message: "Staged bounded DEX liquidity generation batches",
     providerFamily: "d1", done: persistence.candidateRowsWritten ?? 0, total: persistence.expectedRowCount ?? scoreState.scoreResults.size,
     metadata: { generationId: persistence.generationId },
   });
@@ -1463,11 +1463,13 @@ async function persistDexLiquidityScoreState(
     generationId: publicationGenerationId,
     curveNavRejectionsByStablecoin: scoreState.diagnostics.curveNavRejectionsByStablecoin,
   });
+  // The cutover publishes every staged row or nothing, so the candidate count is now live.
+  persistence.currentGenerationRows = persistence.candidateRowsWritten;
   sourceState.stablecoinPriceById.clear();
   sourceState.primaryPriceById?.clear();
   sourceState.priceObservations.clear();
   await ctx.reportDexProgress("persistence-prices-complete", {
-    message: "Atomically published the staged DEX price generation", providerFamily: "d1",
+    message: "Atomically published the staged DEX liquidity and price generation", providerFamily: "d1",
     done: scoreState.scoreResults.size, total: scoreState.scoreResults.size,
   });
 

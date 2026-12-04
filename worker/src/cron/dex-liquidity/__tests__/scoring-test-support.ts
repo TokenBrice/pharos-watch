@@ -37,29 +37,31 @@ export interface PublishedDexGenerationFixture {
   generationId: string;
 }
 
-export function seedPublishedDexGeneration(
-  options: SeedGenerationOptions = {},
-): PublishedDexGenerationFixture {
+/** A generation whose liquidity rows are live (the challenger publication precondition). */
+export function seedPublishedDexGeneration(options: SeedGenerationOptions = {}): PublishedDexGenerationFixture {
+  return seedDexGeneration(options, true);
+}
+
+/** A complete staged candidate awaiting `computeDexPrices()`'s atomic liquidity and price cutover. */
+export function seedStagedDexGeneration(options: SeedGenerationOptions = {}): PublishedDexGenerationFixture {
+  return seedDexGeneration(options, false);
+}
+
+function seedDexGeneration(options: SeedGenerationOptions, published: boolean): PublishedDexGenerationFixture {
   const nowSec = options.nowSec ?? DEFAULT_DEX_SCORING_NOW_SEC;
   const generationId = options.generationId ?? `dex-liquidity-${nowSec}`;
   const expectedRowCount = ACTIVE_STABLECOINS.length + 1;
   const fixture = createLatestSchemaSqlite();
+  const published_ = published ? [expectedRowCount, expectedRowCount, nowSec] : [0, null, null];
   fixture.sqlite
     .prepare(
       `INSERT INTO dex_liquidity_publication_generations
         (generation_id, started_at, state, expected_row_count, written_row_count,
          current_row_count, created_at, published_at)
-       VALUES (?, ?, 'published', ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     )
-    .run(
-      generationId,
-      nowSec,
-      expectedRowCount,
-      expectedRowCount,
-      expectedRowCount,
-      nowSec,
-      nowSec,
-    );
+    .run(generationId, nowSec, published ? "published" : "staged", expectedRowCount,
+      published_[0], published_[1], nowSec, published_[2]);
 
   const insertStaged = fixture.sqlite.prepare(
     `INSERT INTO dex_liquidity_run_rows
@@ -166,10 +168,9 @@ function unprovenPriceEnvelope(sources: Array<Record<string, unknown>>): string 
 
 export const DEX_PRICE_SCENARIOS: readonly PriceScenario[] = [
   {
-    label: "atomically publishes an empty or weighted-median DEX price generation",
+    label: "atomically publishes a weighted-median DEX price generation",
     nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
     steps: [
-      { nowSec: DEFAULT_DEX_SCORING_NOW_SEC, expectedRows: [] },
       {
         retainedPools: [
           { stablecoinId: "usdt-tether", poolId: "ethereum:curve-1", project: "curve", chain: "Ethereum", tvlUsd: 400_000, price: 0.98, source: "dl" },

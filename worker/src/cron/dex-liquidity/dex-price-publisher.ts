@@ -3,7 +3,6 @@ import { weightedMedian } from "@shared/lib/stats";
 import { relativeBps } from "@shared/lib/depeg-signals";
 import { DEX_FRESHNESS_SEC } from "@shared/lib/depeg-config";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
-import { executeAtomicBatch } from "../../lib/db";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD, DEX_PROTOCOL_SOURCE_MIN_TVL_USD, isBlockedDexId } from "../../lib/dex-cron-constants";
 import { isFreshDexPoolObservation } from "../../lib/depeg-trust-policy";
 import { validatePricingSourceFreshness } from "../../lib/pricing-source-freshness";
@@ -38,7 +37,8 @@ import {
   type CurveNavQuoteRejectionRecord,
   type CurveNavQuoteScoringRejectionReason,
 } from "./scoring-helpers";
-import { DEX_LIQUIDITY_SCORING_BATCH_SIZE, assertCurrentDexScoringGeneration, flushScoringStatements, pruneExpiredDexPriceStages, type DexPriceStageRetentionResult } from "./dex-scoring-stage-store";
+import { DEX_LIQUIDITY_SCORING_BATCH_SIZE, flushScoringStatements, pruneExpiredDexPriceStages, type DexPriceStageRetentionResult } from "./dex-scoring-stage-store";
+import { commitDexLiquidityPublication, markDexLiquidityGenerationFailed } from "./persistence";
 
 const PRIMARY_PRICE_OUTLIER_MAX_DEVIATION_RATIO = 2.5;
 const DISPLAY_PRICE_RATIO_MIN = 0.5,
@@ -70,43 +70,6 @@ function projectProtocolSources(
     (selected.has(source) || (current.has(source) && !admissible.has(source))))
     .map((source) => clock == null ? source : { ...source, aggregateObservedAt: clock });
   return { displaySources, votingSources: displaySources.filter((_, index) => selected.has(sources[index]!)), lineageSources };
-}
-
-// The completeness fence compares the generation's row counts against the
-// generation's own recorded expectation, not the running bundle's active
-// roster. A published generation stays internally complete after a roster
-// change deploys (coin added/quarantined); the next publication slot mints a
-// generation under the new roster. Comparing against the build-time constant
-// here made every odd-hour reuse slot inside a roster-change window fail
-// with "not the complete current publication" while all counts were equal
-// (observed 2026-08-18 23:16Z after the SILK quarantine shipped).
-const DEX_PRICE_EXACT_CURRENT_GENERATION_SQL = `
-  SELECT generation.generation_id
-  FROM dex_liquidity_publication_generations generation
-  WHERE generation.generation_id = ?
-    AND generation.state = 'published'
-    AND generation.expected_row_count > 0
-    AND generation.current_row_count = generation.expected_row_count
-    AND (SELECT COUNT(*)
-         FROM dex_liquidity_run_rows staged
-         WHERE staged.generation_id = generation.generation_id) = generation.expected_row_count
-    AND (SELECT COUNT(*)
-         FROM dex_liquidity current
-         WHERE current.publication_generation_id = generation.generation_id
-           AND current.publication_state = 'published') = generation.expected_row_count
-    AND EXISTS (
-      SELECT 1
-      FROM dex_liquidity current_global
-      WHERE current_global.stablecoin_id = '__global__'
-        AND current_global.publication_generation_id = generation.generation_id
-        AND current_global.publication_state = 'published'
-    )
-    AND (SELECT COUNT(*)
-         FROM dex_price_run_rows price_stage
-         WHERE price_stage.generation_id = generation.generation_id) = ?`;
-
-function dexPriceExactCurrentGenerationBinds(generationId: string, priceRowCount: number): unknown[] {
-  return [generationId, priceRowCount];
 }
 
 /** Publish retained-pool prices plus independent, zero-TVL exchange price evidence. */
@@ -187,8 +150,46 @@ export async function computeDexPrices({
   curveNavRejectionsByStablecoin?: ReadonlyMap<string, ReadonlyArray<CurveNavQuoteRejectionRecord>>;
 }): Promise<DexPricePersistenceDiagnostics> {
   if (!generationId.trim()) throw new Error("DEX price publication requires a generation id");
+  try {
+    return await stageAndCommitDexPrices({
+      db, retainedPoolsByStablecoin, nowSec, primaryPrices, references, signal,
+      exactPriceEvidenceByStablecoin, generationId, admissionNowSec, curveNavRejectionsByStablecoin,
+    });
+  } catch (error) {
+    if (!signal?.aborted) await markDexLiquidityGenerationFailed(db, generationId, error, nowSec);
+    throw error;
+  }
+}
+
+/**
+ * Stage this generation's price rows beside its staged liquidity rows, then
+ * commit both through the shared atomic cutover. The generation is a staged
+ * candidate here, not an already-published one.
+ */
+async function stageAndCommitDexPrices({
+  db,
+  retainedPoolsByStablecoin,
+  nowSec,
+  primaryPrices,
+  references,
+  signal,
+  exactPriceEvidenceByStablecoin,
+  generationId,
+  admissionNowSec,
+  curveNavRejectionsByStablecoin,
+}: {
+  db: D1Database;
+  retainedPoolsByStablecoin: Map<string, LiquidityMetrics["topPools"]>;
+  nowSec: number;
+  admissionNowSec: number;
+  primaryPrices: ReadonlyMap<string, number>;
+  references?: PriceValidationReferences;
+  signal?: AbortSignal;
+  exactPriceEvidenceByStablecoin?: Map<string, DexPriceObs[]>;
+  generationId: string;
+  curveNavRejectionsByStablecoin?: ReadonlyMap<string, ReadonlyArray<CurveNavQuoteRejectionRecord>>;
+}): Promise<DexPricePersistenceDiagnostics> {
   throwIfAborted(signal);
-  await assertCurrentDexScoringGeneration(db, generationId, signal);
   const retention = await pruneExpiredDexPriceStages(db, generationId, nowSec, signal);
   if (retention.error) {
     logWorkerEvent({
@@ -629,68 +630,12 @@ export async function computeDexPrices({
     );
   }
 
-  await assertCurrentDexScoringGeneration(db, generationId, signal);
-  const exactGenerationBinds = dexPriceExactCurrentGenerationBinds(generationId, observedIds.size);
-  const publishedChanges = await executeAtomicBatch(
-    db,
-    [
-      db
-        .prepare(
-          `/* pharos:dex-scoring:price-publication-fence */
-           UPDATE dex_liquidity_publication_generations
-           SET written_row_count = written_row_count
-           WHERE generation_id = (${DEX_PRICE_EXACT_CURRENT_GENERATION_SQL})`,
-        )
-        .bind(...exactGenerationBinds),
-      db
-        .prepare(
-          `DELETE FROM dex_prices
-           WHERE EXISTS (${DEX_PRICE_EXACT_CURRENT_GENERATION_SQL})`,
-        )
-        .bind(...exactGenerationBinds),
-      db
-        .prepare(
-          `INSERT INTO dex_prices
-            (stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl,
-             deviation_from_primary_bps, primary_price_at_calc, price_sources_json, updated_at)
-           SELECT stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl,
-                  deviation_from_primary_bps, primary_price_at_calc, price_sources_json, updated_at
-           FROM dex_price_run_rows staged_price
-           WHERE staged_price.generation_id = ?
-             AND EXISTS (${DEX_PRICE_EXACT_CURRENT_GENERATION_SQL})
-           ORDER BY staged_price.stablecoin_id`,
-        )
-        .bind(generationId, ...exactGenerationBinds),
-    ],
-    { signal },
-  );
-  const allowedPublishedChanges = new Set([1 + existingIds.size + observedIds.size, 1 + observedIds.size * 2]);
-  if (!allowedPublishedChanges.has(publishedChanges)) {
-    throw new Error(
-      `DEX price publication fence/replacement changed ${publishedChanges} rows for ${generationId}` +
-        ` (expected one of ${[...allowedPublishedChanges].join(", ")})`,
-    );
-  }
-
-  const published = await db
-    .prepare(
-      `/* pharos:dex-scoring:price-publication-coverage */
-       SELECT (SELECT COUNT(*) FROM dex_prices) AS public_row_count,
-              (SELECT COUNT(*) FROM dex_prices WHERE updated_at = ?) AS generation_row_count,
-              (SELECT COUNT(*) FROM dex_price_run_rows WHERE generation_id = ?) AS staged_row_count`,
-    )
-    .bind(nowSec, generationId)
-    .first<{ public_row_count: number; generation_row_count: number; staged_row_count: number }>();
-  if (
-    published?.public_row_count !== observedIds.size ||
-    published.generation_row_count !== observedIds.size ||
-    published.staged_row_count !== observedIds.size
-  ) {
-    throw new Error(
-      `Incomplete DEX price publication for ${generationId}` +
-        ` (public=${published?.public_row_count ?? 0}/${observedIds.size},` +
-        ` generation=${published?.generation_row_count ?? 0}/${observedIds.size},` +
-        ` staged=${published?.staged_row_count ?? 0}/${observedIds.size})`,
+  const publication = await commitDexLiquidityPublication(db, {
+    generationId, nowSec, priceRowCount: observedIds.size, signal,
+  });
+  if (publication.outcome === "already-published") {
+    logWorkerEventArgs("handler", "warn",
+      `[dex-liquidity] ${generationId} was already published; this attempt left live DEX liquidity and prices unchanged`,
     );
   }
 
@@ -707,7 +652,7 @@ export async function computeDexPrices({
     logWorkerEventArgs("handler", "warn", `[dex-liquidity] Failed to clean published DEX price stage ${generationId}: ${String(error)}`);
   }
 
-  if (observedIds.size > 0 || retiredCount > 0 || withheldStablecoinCount > 0) {
+  if (publication.outcome === "published" && (observedIds.size > 0 || retiredCount > 0 || withheldStablecoinCount > 0)) {
     const withheldReasons = [...new Set(withheldByStablecoin.map((entry) => entry.reason))];
     const withheldDetail = withheldReasons.length === 1 && withheldReasons[0] === "primary-missing"
       ? `; withheld ${withheldStablecoinCount} asset(s) with no admitted primary comparison price (reason: primary-missing)`

@@ -272,18 +272,25 @@ export async function writeFreshnessSentinel(
   signal?: AbortSignal,
 ): Promise<void> {
   throwIfAborted(signal);
+  const entry = buildFreshnessSentinelEntry(key, syncStartSec, generationId);
+  await setCacheIfNewer(db, entry.key, entry.value, syncStartSec, signal);
+  throwIfAborted(signal);
+}
+
+/** The `ok` sentinel row a producer publishes, for callers that write it inside their own atomic batch. */
+export function buildFreshnessSentinelEntry(
+  key: FreshnessSentinelBackedCacheKey,
+  syncStartSec: number,
+  generationId: string,
+): CacheEntryWrite {
   if (!generationId.trim()) throw new Error("Freshness sentinel generation identity is required");
-  await setCacheIfNewer(
-    db,
-    getFreshnessSentinelCacheKey(key),
-    JSON.stringify({
+  return {
+    key: getFreshnessSentinelCacheKey(key),
+    value: JSON.stringify({
       updatedAt: syncStartSec,
       source: getFreshnessSentinelProducerJob(key),
       publishStatus: "ok",
       generationId,
     }),
-    syncStartSec,
-    signal,
-  );
-  throwIfAborted(signal);
+  };
 }

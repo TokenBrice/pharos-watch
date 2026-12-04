@@ -550,6 +550,14 @@ describe("handleDexLiquidity", () => {
     }
   });
 
+  it("reads live liquidity, its history and live prices as one D1 batch snapshot", async () => {
+    const db = mockDexD1([queryRows("dex_liquidity_history"), queryRows("dex_prices"), queryRows("dex_liquidity", [row])]);
+    const batch = vi.spyOn(db, "batch");
+    await readJsonResponse(await handleDexLiquidity(db), 200);
+    expect(batch.mock.calls.map(([reads]) => reads.map((read) => /FROM (dex_\w+)/.exec((read as unknown as { sql: string }).sql)?.[1])))
+      .toEqual([["dex_liquidity", "dex_liquidity_history", "dex_prices"]]);
+  });
+
   it("falls back to row timestamps when cron freshness lookups fail", async () => {
     const staleRow = makeDexLiquidityRow({ updated_at: 1_700_000_000 });
     const db = mockDexD1([

@@ -156,7 +156,7 @@ describe("processPoolMetrics", () => {
       });
       await persistScores(db, scored.scoredMetrics, scored.scores, scored.globalAgg, nowSec, scored.tvlStabilityMap);
       const stored = sqlite.prepare(
-        "SELECT top_pools_json, weighted_balance_ratio, balance_measured_tvl_usd FROM dex_liquidity WHERE stablecoin_id = ?",
+        "SELECT top_pools_json, weighted_balance_ratio, balance_measured_tvl_usd FROM dex_liquidity_run_rows WHERE stablecoin_id = ?",
       ).get("usdc-circle") as {
         top_pools_json: string; weighted_balance_ratio: number | null; balance_measured_tvl_usd: number;
       };
