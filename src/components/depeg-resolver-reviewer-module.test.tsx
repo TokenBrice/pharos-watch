@@ -9,7 +9,7 @@ import {
   coverageRow,
   makePredictionPolicySegment,
   predictionRow as row,
-} from "@/components/depeg-resolver-review-test-support";
+} from "./__tests__/depeg-resolver-review.test-support";
 import { summarizeDdrrRows } from "@shared/lib/depeg-resolver-review";
 import type { DdrrResponse, DdrrResponseRow, DdrrSummary } from "@shared/types/depeg-resolver-review";
 import { RatioSchema } from "@shared/types/ratio";

@@ -14,7 +14,7 @@ import {
   selectorExclusionReasonLabel,
   selectorProfileLabel,
 } from "@shared/lib/selector/selector-labels";
-import { SelectorEmblem } from "@/components/home-alt-callouts/selector-emblem";
+import { SelectorEmblem } from "@/components/selector/selector-emblem";
 import { cn } from "@/lib/utils";
 import { isRequestCancellation } from "@/lib/request";
 

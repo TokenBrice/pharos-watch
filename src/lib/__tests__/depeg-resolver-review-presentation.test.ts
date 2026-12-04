@@ -13,7 +13,7 @@ import {
   coverageRow,
   makePredictionPolicySegment,
   predictionRow,
-} from "@/components/depeg-resolver-review-test-support";
+} from "@/components/__tests__/depeg-resolver-review.test-support";
 import {
   buildDdrReviewerRows,
   buildDdrTimelineModel,

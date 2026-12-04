@@ -9,7 +9,7 @@ import { summarizeDdrrRows } from "@shared/lib/depeg-resolver-review";
 import { mockFetch, type MockFetchSpy } from "@shared/test-utils/mock-fetch";
 import type { DdrResponse } from "@shared/types/depeg-resolver";
 import type { DdrrResponse } from "@shared/types/depeg-resolver-review";
-import { DDR_TEST_META } from "@/components/depeg-resolver-test-support";
+import { DDR_TEST_META } from "@/components/__tests__/depeg-resolver.test-support";
 import type * as FeatureFlags from "@/lib/feature-flags";
 import { useDepegResolverSurfaces } from "@/hooks/use-depeg-resolver-surfaces";
 

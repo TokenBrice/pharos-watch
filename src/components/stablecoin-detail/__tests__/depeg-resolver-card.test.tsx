@@ -4,7 +4,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveDepegOutlook, StablecoinDepegResolverCard } from "../depeg-resolver-card";
 import { getResolution, getTierMeta, getTierVocabulary } from "@/components/depeg/depeg-resolver-row-card-model";
-import { DDR_TEST_META, makeFrozenDdrV2Row } from "@/components/depeg-resolver-test-support";
+import { DDR_TEST_META, makeFrozenDdrV2Row } from "@/components/__tests__/depeg-resolver.test-support";
 import { cleanupFrontendTest } from "@/test-utils/frontend";
 
 const { queryMock, enabledMock } = vi.hoisted(() => ({ queryMock: vi.fn(), enabledMock: vi.fn(() => true) }));
