@@ -105,6 +105,8 @@ interface RedemptionBackstopRunRow {
 
 export interface RedemptionBackstopRunMetadata {
   registryHash?: string;
+  /** Encoding behind `registryHash`/`v4ScoringParametersHash`; absent on pre-V1 runs. */
+  manifestHashEncoding?: string;
   familyCounts?: Record<string, number>;
   strongProxyCount?: number;
   heuristicCount?: number;
@@ -238,6 +240,7 @@ export function normalizeRedemptionBackstopRunMetadata(
           ...raw,
           ...(stablecoinsInput ? { stablecoinsInput } : {}),
           ...(typeof raw.registryHash === "string" ? { registryHash: raw.registryHash } : {}),
+          ...(typeof raw.manifestHashEncoding === "string" ? { manifestHashEncoding: raw.manifestHashEncoding } : {}),
           ...(familyCounts ? { familyCounts } : {}),
           ...(typeof raw.strongProxyCount === "number" ? { strongProxyCount: raw.strongProxyCount } : {}),
           ...(typeof raw.heuristicCount === "number" ? { heuristicCount: raw.heuristicCount } : {}),

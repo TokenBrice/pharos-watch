@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { canonicalizeForSid } from "../canonicalize";
+import { stableJsonStringifyV1 } from "../../stable-json";
+import verified from "../__fixtures__/selector-v2.15-treasury-verified.json";
 
 describe("canonicalizeForSid — name-pattern strip", () => {
   it("strips fields named *ageSeconds at any depth", () => {
@@ -87,6 +89,12 @@ describe("canonicalizeForSid — content preservation", () => {
 
   it("strips undefined keys", () => {
     expect(canonicalizeForSid({ a: 1, b: undefined })).toBe('{"a":1}');
+  });
+
+  it("matches V1 on a verified snapshot, not on integer-like keys", () => {
+    const sid = canonicalizeForSid(verified);
+    expect(stableJsonStringifyV1(JSON.parse(sid))).toBe(sid);
+    expect(stableJsonStringifyV1({ 10: 1, 9: 2 })).not.toBe(canonicalizeForSid({ 10: 1, 9: 2 }));
   });
 });
 

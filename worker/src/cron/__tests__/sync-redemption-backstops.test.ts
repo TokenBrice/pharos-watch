@@ -520,7 +520,8 @@ describe("syncRedemptionBackstops", () => {
     expect(meta.providerMissingCapacityBy).toBeUndefined();
     expect(meta.currentMirroredCount).toBeUndefined();
     expect(typeof meta.registryHash).toBe("string");
-    expect(typeof meta.v4ScoringParametersHash).toBe("string");
+    // Pre-V1 production value: the encoder switch left this digest's bytes unchanged.
+    expect(meta).toMatchObject({ manifestHashEncoding: "stable-json-v1", v4ScoringParametersHash: "5e1ad540" });
   });
 
   it("hashes registry config content independently of row order without changing producer order", async () => {
