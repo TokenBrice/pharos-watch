@@ -166,35 +166,42 @@ function unprovenPriceEnvelope(sources: Array<Record<string, unknown>>): string 
   });
 }
 
+const T0 = DEFAULT_DEX_SCORING_NOW_SEC;
+const pool = (stablecoinId: string, poolId: string, project: string, chain: string, tvlUsd: number, price: number,
+  source?: PricePoolSpec["source"]): PricePoolSpec =>
+  ({ stablecoinId, poolId, project, chain, tvlUsd, price, ...(source === undefined ? {} : { source }) });
+const src = (protocol: string, chain: string, price: number, tvl: number, sourceFamily: string) =>
+  ({ protocol, chain, price, tvl, sourceFamily });
+const priceRow = (stablecoin_id: string, symbol: string, dex_price_usd: number, source_pool_count: number,
+  source_total_tvl: number, deviation_from_primary_bps: number, primary_price_at_calc: number,
+  sources: Array<Record<string, unknown>>, updated_at: number) => makeExpectedPublicPriceRow({
+  stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl, deviation_from_primary_bps,
+  primary_price_at_calc, price_sources_json: unprovenPriceEnvelope(sources), updated_at,
+});
+const emptyRetention = (nowSec: number) =>
+  ({ cutoff: nowSec - 3 * 60 * 60, deletedRows: 0, oldestRemainingAt: null, durationMs: null, error: null });
+const KRW_POOL = ["krwq-iq", "bsc:pancakeswap-krwq-usdt", "pancakeswap", "BSC", 82_806] as const;
+const STALE_PRICES = [
+  { stablecoinId: "usdt-tether", symbol: "USDT", price: 0.91 },
+  { stablecoinId: "usdc-circle", symbol: "USDC", price: 1.09 },
+];
+
 export const DEX_PRICE_SCENARIOS: readonly PriceScenario[] = [
   {
     label: "atomically publishes a weighted-median DEX price generation",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
-    steps: [
-      {
-        retainedPools: [
-          { stablecoinId: "usdt-tether", poolId: "ethereum:curve-1", project: "curve", chain: "Ethereum", tvlUsd: 400_000, price: 0.98, source: "dl" },
-          { stablecoinId: "usdt-tether", poolId: "ethereum:curve-2", project: "curve", chain: "Ethereum", tvlUsd: 350_000, price: 1, source: "dl" },
-          { stablecoinId: "usdt-tether", poolId: "base:uni-1", project: "uniswap-v3", chain: "Base", tvlUsd: 250_000, price: 1.02, source: "direct_api" },
-          { stablecoinId: "usdc-circle", poolId: "base:alien-1", project: "alien-base", chain: "Base", tvlUsd: 100_000, price: 1.2 },
-        ],
-        primaryPrices: [["usdt-tether", 1.01]],
-        expectedRows: [makeExpectedPublicPriceRow({
-          stablecoin_id: "usdt-tether",
-          symbol: "USDT",
-          dex_price_usd: 1,
-          source_pool_count: 3,
-          source_total_tvl: 1_000_000,
-          deviation_from_primary_bps: -99,
-          primary_price_at_calc: 1.01,
-          price_sources_json: unprovenPriceEnvelope([
-            { protocol: "curve", chain: "Ethereum", price: 0.98, tvl: 750_000, sourceFamily: "dl" },
-            { protocol: "uniswap-v3", chain: "Base", price: 1.02, tvl: 250_000, sourceFamily: "direct_api" },
-          ]),
-          updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 1,
-        })],
-      },
-    ],
+    nowSec: T0 + 1,
+    steps: [{
+      retainedPools: [
+        pool("usdt-tether", "ethereum:curve-1", "curve", "Ethereum", 400_000, 0.98, "dl"),
+        pool("usdt-tether", "ethereum:curve-2", "curve", "Ethereum", 350_000, 1, "dl"),
+        pool("usdt-tether", "base:uni-1", "uniswap-v3", "Base", 250_000, 1.02, "direct_api"),
+        pool("usdc-circle", "base:alien-1", "alien-base", "Base", 100_000, 1.2),
+      ],
+      primaryPrices: [["usdt-tether", 1.01]],
+      expectedRows: [priceRow("usdt-tether", "USDT", 1, 3, 1_000_000, -99, 1.01, [
+        src("curve", "Ethereum", 0.98, 750_000, "dl"), src("uniswap-v3", "Base", 1.02, 250_000, "direct_api"),
+      ], T0 + 1)],
+    }],
     expectedGeneration: {
       state: "published",
       expected_row_count: ACTIVE_STABLECOINS.length + 1,
@@ -203,131 +210,66 @@ export const DEX_PRICE_SCENARIOS: readonly PriceScenario[] = [
   },
   {
     label: "clears stale dex price rows when the latest sync has no observations",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 4,
-    existingPrices: [
-      { stablecoinId: "usdt-tether", symbol: "USDT", price: 0.91 },
-      { stablecoinId: "usdc-circle", symbol: "USDC", price: 1.09 },
-    ],
+    nowSec: T0 + 4,
+    existingPrices: STALE_PRICES,
     steps: [{ expectedRows: [] }],
   },
   {
     label: "rejects a peg-impossible KRW price before replacing dex_prices",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
+    nowSec: T0 + 1,
     existingPrices: [{ stablecoinId: "krwq-iq", symbol: "KRWQ", price: 0.0007 }],
     steps: [{
-      retainedPools: [{
-        stablecoinId: "krwq-iq",
-        poolId: "bsc:pancakeswap-krwq-usdt",
-        project: "pancakeswap",
-        chain: "BSC",
-        tvlUsd: 82_806,
-        price: 1349.284,
-        source: "direct_api",
-      }],
+      retainedPools: [pool(...KRW_POOL, 1349.284, "direct_api")],
       expectedRows: [],
       expectedDiagnostics: {
         rejectedObservationCount: 1,
         rejectedByStablecoin: [{
           stablecoinId: "krwq-iq",
           reason: "peg-impossible",
-          observations: [{
-            chain: "BSC",
-            protocol: "pancakeswap",
-            poolKey: "bsc:pancakeswap-krwq-usdt",
-            price: 1349.284,
-            tvl: 82_806,
-            sourceFamily: "direct_api",
-          }],
+          observations: [{ chain: "BSC", protocol: "pancakeswap", poolKey: "bsc:pancakeswap-krwq-usdt",
+            price: 1349.284, tvl: 82_806, sourceFamily: "direct_api" }],
           truncated: 0,
         }],
         truncatedStablecoins: 0,
-        retention: {
-          cutoff: DEFAULT_DEX_SCORING_NOW_SEC + 1 - 3 * 60 * 60,
-          deletedRows: 0,
-          oldestRemainingAt: null,
-          durationMs: null,
-          error: null,
-        },
+        retention: emptyRetention(T0 + 1),
       },
     }],
   },
   {
     label: "persists a correctly oriented KRW price inside the KRW peg band",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 2,
+    nowSec: T0 + 2,
     steps: [{
-      retainedPools: [{
-        stablecoinId: "krwq-iq",
-        poolId: "bsc:pancakeswap-krwq-usdt",
-        project: "pancakeswap",
-        chain: "BSC",
-        tvlUsd: 82_806,
-        price: 0.00074113379,
-        source: "direct_api",
-      }],
+      retainedPools: [pool(...KRW_POOL, 0.00074113379, "direct_api")],
       primaryPrices: [["krwq-iq", 0.00074113379]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "krwq-iq",
-        symbol: "KRWQ",
-        dex_price_usd: 0.00074113379,
-        source_pool_count: 1,
-        source_total_tvl: 82_806,
-        deviation_from_primary_bps: 0,
-        primary_price_at_calc: 0.00074113379,
-        price_sources_json: unprovenPriceEnvelope([{
-          protocol: "pancakeswap",
-          chain: "BSC",
-          price: 0.00074113379,
-          tvl: 82_806,
-          sourceFamily: "direct_api",
-        }]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 2,
-      })],
+      expectedRows: [priceRow("krwq-iq", "KRWQ", 0.00074113379, 1, 82_806, 0, 0.00074113379,
+        [src("pancakeswap", "BSC", 0.00074113379, 82_806, "direct_api")], T0 + 2)],
     }],
   },
   {
     label: "does not publish retained priced pools below the DEX price observation floor",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
+    nowSec: T0 + 1,
     steps: [{
-      retainedPools: [{
-        stablecoinId: "usdt-tether",
-        poolId: "ethereum:curve-1",
-        project: "curve",
-        chain: "Ethereum",
-        tvlUsd: DEX_PRICE_OBSERVATION_MIN_TVL_USD - 1,
-        price: 0.9999,
-        source: "dl",
-      }],
+      retainedPools: [pool("usdt-tether", "ethereum:curve-1", "curve", "Ethereum", DEX_PRICE_OBSERVATION_MIN_TVL_USD - 1, 0.9999, "dl")],
       expectedRows: [],
     }],
   },
   {
     label: "weights DEX price medians by source family rather than claimed protocol",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
+    nowSec: T0 + 1,
     steps: [{
       retainedPools: [
-        { stablecoinId: "usdt-tether", poolId: "ethereum:curve-1", project: "curve", chain: "Ethereum", tvlUsd: 100_000, price: 1, source: "dl" },
-        { stablecoinId: "usdt-tether", poolId: "solana:raydium-fallback-1", project: "raydium", chain: "Solana", tvlUsd: 180_000, price: 1.18, source: "dexscreener" },
+        pool("usdt-tether", "ethereum:curve-1", "curve", "Ethereum", 100_000, 1, "dl"),
+        pool("usdt-tether", "solana:raydium-fallback-1", "raydium", "Solana", 180_000, 1.18, "dexscreener"),
       ],
       primaryPrices: [["usdt-tether", 1]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "usdt-tether",
-        symbol: "USDT",
-        dex_price_usd: 1,
-        source_pool_count: 2,
-        source_total_tvl: 280_000,
-        deviation_from_primary_bps: 0,
-        primary_price_at_calc: 1,
-        price_sources_json: unprovenPriceEnvelope([
-          { protocol: "raydium", chain: "Solana", price: 1.18, tvl: 180_000, sourceFamily: "dexscreener" },
-          { protocol: "curve", chain: "Ethereum", price: 1, tvl: 100_000, sourceFamily: "dl" },
-        ]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 1,
-      })],
+      expectedRows: [priceRow("usdt-tether", "USDT", 1, 2, 280_000, 0, 1, [
+        src("raydium", "Solana", 1.18, 180_000, "dexscreener"), src("curve", "Ethereum", 1, 100_000, "dl"),
+      ], T0 + 1)],
     }],
   },
   {
     label: "withholds the DEX price row when the preloaded map omits the primary as untrusted",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
+    nowSec: T0 + 1,
     steps: [{
       retainedPools: DEPEG_USDT_POOLS,
       primaryPrices: [["usdc-circle", 1]],
@@ -336,167 +278,70 @@ export const DEX_PRICE_SCENARIOS: readonly PriceScenario[] = [
         rejectedObservationCount: 0,
         rejectedByStablecoin: [],
         truncatedStablecoins: 0,
-        withheldByStablecoin: [{
-          stablecoinId: "usdt-tether",
-          reason: "primary-missing",
-          observationCount: 3,
-          totalTvlUsd: 1_200_000,
-        }],
+        withheldByStablecoin: [{ stablecoinId: "usdt-tether", reason: "primary-missing", observationCount: 3, totalTvlUsd: 1_200_000 }],
         truncatedWithheldStablecoins: 0,
-        retention: {
-          cutoff: DEFAULT_DEX_SCORING_NOW_SEC + 1 - 3 * 60 * 60,
-          deletedRows: 0,
-          oldestRemainingAt: null,
-          durationMs: null,
-          error: null,
-        },
+        retention: emptyRetention(T0 + 1),
       },
     }],
   },
   {
     label: "filters high-TVL contaminated DEX prices when most observations agree with the primary price",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 1,
+    nowSec: T0 + 1,
     steps: [{
       retainedPools: DEPEG_USDT_POOLS,
       primaryPrices: [["usdt-tether", 0.3]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "usdt-tether",
-        symbol: "USDT",
-        dex_price_usd: 0.3,
-        source_pool_count: 3,
-        source_total_tvl: 1_200_000,
-        deviation_from_primary_bps: 0,
-        primary_price_at_calc: 0.3,
-        price_sources_json: unprovenPriceEnvelope([
-          { protocol: "curve", chain: "Ethereum", price: 0.3, tvl: 100_000, sourceFamily: "dl" },
-          { protocol: "uniswap-v3", chain: "Base", price: 0.31, tvl: 100_000, sourceFamily: "direct_api" },
-        ]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 1,
-      })],
+      expectedRows: [priceRow("usdt-tether", "USDT", 0.3, 3, 1_200_000, 0, 0.3, [
+        src("curve", "Ethereum", 0.3, 100_000, "dl"), src("uniswap-v3", "Base", 0.31, 100_000, "direct_api"),
+      ], T0 + 1)],
     }],
   },
   {
     label: "ignores malformed cache JSON when computing DEX prices",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 2,
+    nowSec: T0 + 2,
     cacheValue: "{bad-json",
     steps: [{
-      retainedPools: [{
-        stablecoinId: "usdt-tether",
-        poolId: "ethereum:curve-1",
-        project: "curve",
-        chain: "Ethereum",
-        tvlUsd: DEX_PRICE_OBSERVATION_MIN_TVL_USD,
-        price: 0.99,
-        source: "dl",
-      }],
+      retainedPools: [pool("usdt-tether", "ethereum:curve-1", "curve", "Ethereum", DEX_PRICE_OBSERVATION_MIN_TVL_USD, 0.99, "dl")],
       primaryPrices: [["usdt-tether", 1]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "usdt-tether",
-        symbol: "USDT",
-        dex_price_usd: 0.99,
-        source_pool_count: 1,
-        source_total_tvl: DEX_PRICE_OBSERVATION_MIN_TVL_USD,
-        deviation_from_primary_bps: -100,
-        primary_price_at_calc: 1,
-        price_sources_json: unprovenPriceEnvelope([{
-          protocol: "curve",
-          chain: "Ethereum",
-          price: 0.99,
-          tvl: DEX_PRICE_OBSERVATION_MIN_TVL_USD,
-          sourceFamily: "dl",
-        }]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 2,
-      })],
+      expectedRows: [priceRow("usdt-tether", "USDT", 0.99, 1, DEX_PRICE_OBSERVATION_MIN_TVL_USD, -100, 1,
+        [src("curve", "Ethereum", 0.99, DEX_PRICE_OBSERVATION_MIN_TVL_USD, "dl")], T0 + 2)],
     }],
   },
   {
     label: "retires dex price rows that are missing from the latest observation set",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 3,
-    existingPrices: [
-      { stablecoinId: "usdt-tether", symbol: "USDT", price: 0.91 },
-      { stablecoinId: "usdc-circle", symbol: "USDC", price: 1.09 },
-    ],
+    nowSec: T0 + 3,
+    existingPrices: STALE_PRICES,
     steps: [{
-      retainedPools: [{
-        stablecoinId: "usdt-tether",
-        poolId: "ethereum:curve-1",
-        project: "curve",
-        chain: "Ethereum",
-        tvlUsd: 100_000,
-        price: 0.9999,
-        source: "dl",
-      }],
+      retainedPools: [pool("usdt-tether", "ethereum:curve-1", "curve", "Ethereum", 100_000, 0.9999, "dl")],
       primaryPrices: [["usdt-tether", 1]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "usdt-tether",
-        symbol: "USDT",
-        dex_price_usd: 0.9999,
-        source_pool_count: 1,
-        source_total_tvl: 100_000,
-        deviation_from_primary_bps: -1,
-        primary_price_at_calc: 1,
-        price_sources_json: unprovenPriceEnvelope([{
-          protocol: "curve",
-          chain: "Ethereum",
-          price: 0.9999,
-          tvl: 100_000,
-          sourceFamily: "dl",
-        }]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 3,
-      })],
+      expectedRows: [priceRow("usdt-tether", "USDT", 0.9999, 1, 100_000, -1, 1,
+        [src("curve", "Ethereum", 0.9999, 100_000, "dl")], T0 + 3)],
     }],
   },
   {
     label: "publishes dex prices from retained priced pools instead of pre-retention discovery observations",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 5,
+    nowSec: T0 + 5,
     steps: [{
       retainedPools: [
-        { stablecoinId: "usr-resolv", poolId: "ethereum:curve-1", project: "curve", chain: "Ethereum", tvlUsd: 64_711, price: 0.1152, source: "dl" },
-        { stablecoinId: "usr-resolv", poolId: "ethereum:uniswap-1", project: "uniswap", chain: "Ethereum", tvlUsd: 627_528, price: 0.115, source: "gecko_terminal" },
+        pool("usr-resolv", "ethereum:curve-1", "curve", "Ethereum", 64_711, 0.1152, "dl"),
+        pool("usr-resolv", "ethereum:uniswap-1", "uniswap", "Ethereum", 627_528, 0.115, "gecko_terminal"),
       ],
       primaryPrices: [["usr-resolv", 0.1129]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "usr-resolv",
-        symbol: "USR",
-        dex_price_usd: 0.115,
-        source_pool_count: 2,
-        source_total_tvl: 692_239,
-        deviation_from_primary_bps: 186,
-        primary_price_at_calc: 0.1129,
-        price_sources_json: unprovenPriceEnvelope([
-          { protocol: "uniswap", chain: "Ethereum", price: 0.115, tvl: 627_528, sourceFamily: "gecko_terminal" },
-          { protocol: "curve", chain: "Ethereum", price: 0.1152, tvl: 64_711, sourceFamily: "dl" },
-        ]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 5,
-      })],
+      expectedRows: [priceRow("usr-resolv", "USR", 0.115, 2, 692_239, 186, 0.1129, [
+        src("uniswap", "Ethereum", 0.115, 627_528, "gecko_terminal"), src("curve", "Ethereum", 0.1152, 64_711, "dl"),
+      ], T0 + 5)],
     }],
   },
   {
     label: "ignores blocked dead DEX protocols when publishing dex prices",
-    nowSec: DEFAULT_DEX_SCORING_NOW_SEC + 6,
+    nowSec: T0 + 6,
     steps: [{
       retainedPools: [
-        { stablecoinId: "usr-resolv", poolId: "ethereum:bunni-1", project: "bunni-ethereum", chain: "Ethereum", tvlUsd: 1_451_774, price: 0.9993, source: "gecko_terminal" },
-        { stablecoinId: "usr-resolv", poolId: "ethereum:curve-1", project: "curve", chain: "Ethereum", tvlUsd: 64_711, price: 0.1152, source: "dl" },
+        pool("usr-resolv", "ethereum:bunni-1", "bunni-ethereum", "Ethereum", 1_451_774, 0.9993, "gecko_terminal"),
+        pool("usr-resolv", "ethereum:curve-1", "curve", "Ethereum", 64_711, 0.1152, "dl"),
       ],
       primaryPrices: [["usr-resolv", 0.1129]],
-      expectedRows: [makeExpectedPublicPriceRow({
-        stablecoin_id: "usr-resolv",
-        symbol: "USR",
-        dex_price_usd: 0.1152,
-        source_pool_count: 1,
-        source_total_tvl: 64_711,
-        deviation_from_primary_bps: 204,
-        primary_price_at_calc: 0.1129,
-        price_sources_json: unprovenPriceEnvelope([{
-          protocol: "curve",
-          chain: "Ethereum",
-          price: 0.1152,
-          tvl: 64_711,
-          sourceFamily: "dl",
-        }]),
-        updated_at: DEFAULT_DEX_SCORING_NOW_SEC + 6,
-      })],
+      expectedRows: [priceRow("usr-resolv", "USR", 0.1152, 1, 64_711, 204, 0.1129,
+        [src("curve", "Ethereum", 0.1152, 64_711, "dl")], T0 + 6)],
     }],
   },
 ];
