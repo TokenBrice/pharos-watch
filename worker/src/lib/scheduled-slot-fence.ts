@@ -119,6 +119,8 @@ export interface ScheduledSlotSweepOptions {
   nowSec?: number;
   slotKey?: string;
   excludeSlotStartedAt?: number;
+  /** Reconcile only this exact slot (requires `slotKey`); older stale rows are left alone. */
+  slotStartedAt?: number;
   signal?: AbortSignal;
 }
 
@@ -166,7 +168,7 @@ async function listStaleScheduledSlotExecutions(
   nowSec: number,
   wallDeadBefore: number,
   limit: number,
-  excludeSlotStartedAt?: number,
+  slotStarted: { exclude?: number; exact?: number } = {},
 ): Promise<StaleSlotExecutionRow[]> {
   const predicates: string[] = [];
   const bindArgs: Array<string | number> = [];
@@ -175,9 +177,13 @@ async function listStaleScheduledSlotExecutions(
     predicates.push("slot_key = ?");
     bindArgs.push(slotKey);
   }
-  if (excludeSlotStartedAt != null) {
+  if (slotStarted.exclude != null) {
     predicates.push("slot_started_at != ?");
-    bindArgs.push(excludeSlotStartedAt);
+    bindArgs.push(slotStarted.exclude);
+  }
+  if (slotStarted.exact != null) {
+    predicates.push("slot_started_at = ?");
+    bindArgs.push(slotStarted.exact);
   }
   // The wall-clock backstop applies only to 'running' rows: started_at dates
   // the original (provably dead) invocation there, while a 'reconciling' row
@@ -324,7 +330,7 @@ export async function sweepStaleScheduledSlotExecutions(
     nowSec,
     nowSec - policy.hardDeadSec,
     limit,
-    options.excludeSlotStartedAt,
+    { exclude: options.excludeSlotStartedAt, exact: options.slotStartedAt },
   );
   options.signal?.throwIfAborted();
   const summary: ScheduledSlotSweepSummary = {

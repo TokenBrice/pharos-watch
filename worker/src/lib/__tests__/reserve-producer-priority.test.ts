@@ -25,6 +25,13 @@ beforeEach(() => {
 });
 afterEach(() => { fixtures.closeAll(); vi.restoreAllMocks(); vi.useRealTimers(); });
 
+const publishWork = () => vi.fn(async () => "published");
+
+function admittedCount(fixture: { sqlite: ReturnType<typeof fixtures.open>["sqlite"] }) {
+  const admission = reserveRecoveryAdmissionSql();
+  return (fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds) as { admitted: number }).admitted;
+}
+
 function admittedFixture() {
   const fixture = fixtures.open();
   fixture.sqlite.function("unixepoch", () => Math.floor(Date.now() / 1000));
@@ -69,8 +76,7 @@ describe("reserve recovery admission", () => {
     expect(await getReserveProducerPriority(fixture.db)).toMatchObject({
       reason: "producer-slot-priority", condition: "current-slot-unfinished", slotStartedAt: fixture.current,
     });
-    const admission = reserveRecoveryAdmissionSql();
-    expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 0 });
+    expect(admittedCount(fixture)).toBe(0);
   });
 
   it.each([
@@ -92,8 +98,7 @@ describe("reserve recovery admission", () => {
       reason: "producer-slot-priority", condition: live ? "producer-slot-live" : "current-slot-unfinished",
       scheduleKey: "fourHourlyReserveSync", slotStartedAt: fixture.current,
     });
-    const admission = reserveRecoveryAdmissionSql();
-    expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 0 });
+    expect(admittedCount(fixture)).toBe(0);
   });
 
   it.each(["reconciling", "abandoned", "interrupted", "finished", "running"])(
@@ -134,24 +139,20 @@ describe("reserve recovery admission", () => {
     expect(await getReserveProducerPriority(fixture.db)).toMatchObject({
       reason: "producer-slot-priority", condition: "current-slot-unfinished", slotStartedAt: 1791907860,
     });
-    const admission = reserveRecoveryAdmissionSql();
-    expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 0 });
+    expect(admittedCount(fixture)).toBe(0);
     vi.setSystemTime((fixture.current + resolveScheduledSlotPolicy("fourHourlyReserveSync").hardDeadSec) * 1000);
     await expect(resolveReserveProducerAdmission(fixture.db)).resolves.toEqual({
       priority: null,
       currentSlot: { reason: "current-slot-never-delivered", slotStartedAt: 1791907860, graceSec: RESERVE_SLOT_NEVER_DELIVERED_GRACE_SEC },
     });
-    expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 1 });
+    expect(admittedCount(fixture)).toBe(1);
   });
 
   it("proceeds past a never-delivered current slot only after its cadence-derived grace, and yields to a late original", async () => {
     const fixture = admittedFixture();
     expect(RESERVE_SLOT_NEVER_DELIVERED_GRACE_SEC).toBe(10 * 60);
     fixture.sqlite.prepare("DELETE FROM cron_slot_executions").run();
-    const admitted = () => {
-      const admission = reserveRecoveryAdmissionSql();
-      return (fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds) as { admitted: number }).admitted;
-    };
+    const admitted = () => admittedCount(fixture);
 
     // Within grace: delivery may still be in flight.
     vi.setSystemTime((fixture.current + RESERVE_SLOT_NEVER_DELIVERED_GRACE_SEC - 1) * 1000);
@@ -196,12 +197,11 @@ describe("reserve recovery admission", () => {
     expect(await getReserveProducerPriority(fixture.db)).toMatchObject({
       reason: "same-role-slot-co-tenancy", scheduleKey, condition: "same-role-slot-running",
     });
-    const admission = reserveRecoveryAdmissionSql();
-    expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 0 });
+    expect(admittedCount(fixture)).toBe(0);
     fixture.sqlite.prepare("UPDATE cron_slot_executions SET started_at = ? WHERE execution_owner = 'heavy'")
       .run(fixture.now - SCHEDULED_SLOT_JOB_BUDGET_MS / 1000);
     expect(await getReserveProducerPriority(fixture.db)).toBeNull();
-    expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 1 });
+    expect(admittedCount(fixture)).toBe(1);
   });
 
   it("projects conflicts from Worker ownership, including future role migrations", () => {
@@ -224,13 +224,12 @@ describe("reserve recovery admission", () => {
         (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
         VALUES (?, ?, 'running', 'heavy', 1, ?, ?)`).run(scheduleKey, fixture.now, fixture.now, fixture.now);
       expect(await getReserveProducerPriority(fixture.db)).toBeNull();
-      const admission = reserveRecoveryAdmissionSql();
-      expect(fixture.sqlite.prepare(`SELECT (${admission.sql}) AS admitted`).get(...admission.binds)).toEqual({ admitted: 1 });
+      expect(admittedCount(fixture)).toBe(1);
       await beginLiveReserveCheckpoint(fixture.db, { slotStartedAt: fixture.current - 14400, invocationId: "old" });
       fixture.sqlite.prepare("UPDATE worker_scheduled_checkpoints SET state = 'ready'").run();
       expect(await claimNextLiveReserveCheckpointRecovery(fixture.db, { owner: "new", leaseSec: 900 }))
         .toMatchObject({ disposition: "claimed" });
-      const work = vi.fn(async () => "published");
+      const work = publishWork();
       expect(await runCronWithLease(fixture.db, "sync-live-reserves", work, { admissionPolicy: reserveRecoveryLeaseAdmission }))
         .toMatchObject({ status: "ok", result: "published" });
       expect(work).toHaveBeenCalledTimes(1);
@@ -245,7 +244,7 @@ describe("reserve recovery admission", () => {
           (slot_key, slot_started_at, state, execution_owner, execution_generation, started_at, updated_at)
           VALUES (?, ?, 'running', 'late-slot', 1, ?, ?)`).run(scheduleKey, fixture.now, fixture.now, fixture.now);
       } });
-      const work = vi.fn(async () => "published");
+      const work = publishWork();
       const result = await runCronWithLease(db, "sync-live-reserves", work, { admissionPolicy: reserveRecoveryLeaseAdmission });
       expect(result.status).toBe(scheduleKey === "fourHourlyReserveSync" ? "skipped_neutral" : "ok");
       expect(work).toHaveBeenCalledTimes(scheduleKey === "fourHourlyReserveSync" ? 0 : 1);
@@ -281,7 +280,7 @@ describe("reserve recovery admission", () => {
     const db = createSqliteD1(fixture.sqlite, { onRun: (sql) => {
       if (sql.includes("INSERT INTO cron_leases")) fixture.sqlite.prepare("UPDATE cron_slot_executions SET state = 'running'").run();
     } });
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const result = await runCronWithLease(db, "sync-live-reserves", work, { admissionPolicy: reserveRecoveryLeaseAdmission });
     expect(result).toMatchObject({ status: "skipped_neutral", producerPriority: { reason: "producer-slot-priority" } });
     expect(work).not.toHaveBeenCalled();
@@ -325,7 +324,7 @@ describe("bounded reserve producer lease waiting", () => {
   it("acquires at the strict-expiry next second with one requester and one execution", async () => {
     const fixture = admittedFixture();
     seedBlocker(fixture);
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const waiting = vi.fn();
     const pending = runCronWithLease(fixture.db, "sync-live-reserves", work, {
       owner: "requester", acquisitionWait: { deadlineMs: Date.now() + 145000, onWait: waiting },
@@ -348,7 +347,7 @@ describe("bounded reserve producer lease waiting", () => {
     );
     const callback = vi.fn();
     setTimeout(callback, 1, "parser timer argument");
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const pending = runCronWithLease(fixture.db, "sync-live-reserves", work, {
       owner: "requester", acquisitionWait: { deadlineMs: Date.now() + 145000 },
     });
@@ -358,24 +357,25 @@ describe("bounded reserve producer lease waiting", () => {
     expect(callback).toHaveBeenCalledWith("parser timer argument");
   });
 
-  it("acquires on the next poll when a live blocker releases early", async () => {
+  it.each([[undefined, 15000, 2], [2500, 7500, 4]] as const)(
+    "acquires on the next poll when a live blocker releases early (poll %sms)", async (pollIntervalMs, waitMs, attempts) => {
     const fixture = admittedFixture();
     seedBlocker(fixture, "live-blocker", 900);
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const pending = runCronWithLease(fixture.db, "sync-live-reserves", work, {
-      owner: "requester", acquisitionWait: { deadlineMs: Date.now() + 145000 },
+      owner: "requester", acquisitionWait: { deadlineMs: Date.now() + 145000, pollIntervalMs },
     });
     await vi.advanceTimersByTimeAsync(5000);
     fixture.sqlite.prepare("DELETE FROM cron_leases WHERE lease_owner = 'live-blocker'").run();
     await vi.advanceTimersByTimeAsync(10000);
-    expect(await pending).toMatchObject({ status: "ok", leaseWaitDurationMs: 15000, leaseAcquisitionAttempts: 2 });
+    expect(await pending).toMatchObject({ status: "ok", leaseWaitDurationMs: waitMs, leaseAcquisitionAttempts: attempts });
     expect(work).toHaveBeenCalledTimes(1);
   });
 
   it("never admits after a slow wait observer consumes the fixed admission budget", async () => {
     const fixture = admittedFixture();
     seedBlocker(fixture, "live-blocker", 900);
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const result = await runCronWithLease(fixture.db, "sync-live-reserves", work, {
       acquisitionWait: {
         deadlineMs: Date.now() + 10000,
@@ -392,7 +392,7 @@ describe("bounded reserve producer lease waiting", () => {
   it("does not extend its captured deadline when the blocker renews", async () => {
     const fixture = admittedFixture();
     seedBlocker(fixture);
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const pending = runCronWithLease(fixture.db, "sync-live-reserves", work, {
       owner: "requester", acquisitionWait: { deadlineMs: Date.now() + 145000 },
     });
@@ -407,7 +407,7 @@ describe("bounded reserve producer lease waiting", () => {
     const fixture = admittedFixture();
     seedBlocker(fixture);
     const controller = new AbortController();
-    const work = vi.fn(async () => "published");
+    const work = publishWork();
     const pending = runCronWithLease(fixture.db, "sync-live-reserves", work, {
       abortSignal: controller.signal, acquisitionWait: { deadlineMs: Date.now() + 145000 },
     });

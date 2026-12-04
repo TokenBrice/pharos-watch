@@ -9,8 +9,12 @@ export interface CanaryOperatorWatchEvidence {
   conditions: OperatorWatchEvidenceCondition[];
   notices?: OperatorWatchEvidenceCondition[];
   noticesUnknown?: boolean;
-  /** The canary status could not be read this run: keep prior transition state. */
+  /** No canary evidence was evaluated this run: keep prior transition state. */
   unknown: boolean;
+  /** Canary mode `off`/`shadow` (or unset): deliberate configuration, not a failed read. */
+  disabled?: boolean;
+  /** The enabled canary status could not be read: a failed evidence read (ADR-31). */
+  readFailed?: boolean;
 }
 
 /**
@@ -49,7 +53,7 @@ export async function loadCanaryOperatorWatch(
   if (!mode || mode === "off" || mode === "shadow") {
     // A disabled detector evaluated nothing this run: hold any prior canary
     // finding instead of reporting it as recovered (R2).
-    return { conditions: [], unknown: true };
+    return { conditions: [], unknown: true, disabled: true };
   }
   try {
     const status = await loadCanaryStatus(db, now, mode);
@@ -76,8 +80,11 @@ export async function loadCanaryOperatorWatch(
       });
     }
     const coverage = status.checks["depeg-open-coverage"];
-    const notices = coverage?.executionStatus === "completed" && coverage.observedAt <= now &&
-      now - coverage.observedAt <= status.maxAgeSec
+    // A stale coverage row measured nothing this run: its empty notice set must
+    // hold prior notice membership rather than read as every notice exiting (R2).
+    const coverageFresh = coverage?.executionStatus === "completed" && coverage.observedAt <= now &&
+      now - coverage.observedAt <= status.maxAgeSec;
+    const notices = coverageFresh
       ? freshDepegDeadBandNotices(coverage.metadata?.unresolvedBlindEvents, now).flatMap((receipt) => {
         const meta = PSI_ELIGIBLE_META_BY_ID.get(receipt.stablecoinId);
         if (!meta) return [];
@@ -88,8 +95,8 @@ export async function loadCanaryOperatorWatch(
             `aggregate $${receipt.price} (${receipt.deviationBps.toFixed(2)} bps); recovery band <=${recovery} bps; trigger >=${trigger} bps; ` +
             receipt.contributors.map((source) => `${source.family}/${source.protocol}: $${source.price} (${source.deviationBps.toFixed(2)} bps)`).join(", ") }];
       }) : [];
-    return { conditions, notices, noticesUnknown: !coverage || coverage.executionStatus !== "completed", unknown: false };
+    return { conditions, notices, noticesUnknown: !coverageFresh, unknown: false };
   } catch {
-    return { conditions: [], unknown: true };
+    return { conditions: [], unknown: true, readFailed: true };
   }
 }

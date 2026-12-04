@@ -125,6 +125,13 @@ describe("projectTape", () => {
       const failed = await projectTape(db);
       expect(Object.keys(JSON.parse(failed.metadata).classFailures)).toHaveLength(originalJobs.length);
       expect(new TextEncoder().encode(failed.metadata).length).toBeLessThan(8192);
+      // Cancellation in the last class propagates instead of settling as a class failure.
+      const controller = new AbortController();
+      jobs.splice(0, jobs.length, { name: "test.abort", run: async () => {
+        controller.abort(new Error("slot deadline"));
+        throw new Error("fetch aborted");
+      } });
+      await expect(projectTape(db, controller.signal)).rejects.toThrow();
     } finally {
       jobs.splice(0, jobs.length, ...originalJobs);
     }

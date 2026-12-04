@@ -26,6 +26,11 @@ export type CronSentinelRuleSource =
  *   `safety-publication-held` (the Safety Score publication is held),
  *   `fx-source-stale` (the FX cache's worst per-peg source is stale),
  *   `fx-cached-fallback` (FX rates are republished from cache),
+ *   `openexchange-rates-quota-limited` (OXR returned HTTP 429/403 and no
+ *   later success has recovered it), `fx-regime-shift-confirmed` and
+ *   `fx-reference-regression` (published FX generation events),
+ *   `reference-admission-outage` (a real-time FX currency has had no admitted
+ *   reference for two open-session hours),
  *   `daily-lane-completion` (a daily cache lane missed its slot) and the
  *   supply-integrity family: `supply-value-drift`,
  *   `supply-availability`, `supply-carry`, `supply-snapshot-overdue`,
@@ -73,30 +78,43 @@ export type CronSentinelRuleSource =
  * - `supply-reconciliation`: `mint-burn-unexplained-residual` and
  *   `mint-burn-review-suppression` (daily exact supply/ledger receipts).
  */
+export const CRON_SENTINEL_FRESHNESS_RULE_IDS = [
+  "producer-stale",
+  "detail-write-failure",
+  "dependency-recovery-lag",
+  "safety-publication-held",
+  "fx-source-stale",
+  "fx-cached-fallback",
+  "openexchange-rates-quota-limited",
+  "fx-regime-shift-confirmed",
+  "fx-reference-regression",
+  "reference-admission-outage",
+  "daily-lane-completion",
+  "supply-value-drift",
+  "supply-availability",
+  "supply-carry",
+  "supply-snapshot-overdue",
+  "supply-snapshot-partial",
+  "supply-charts-history",
+  "blacklist-config-stale",
+  "mint-burn-config-stuck",
+  "yield-data-coverage",
+  "yield-supplemental-family-degraded",
+  "measured-execution-chain-coverage",
+  "canary-finding",
+  "psi-daily-coverage",
+  "probe-path-persistent-failure",
+] as const;
+
+/**
+ * A freshness-source fired rule. The freshness watchdog types `firedRuleIds`
+ * with it, so an emitted id missing from the registry fails typecheck instead
+ * of being silently dropped by the sentinel's registry filter.
+ */
+export type CronSentinelFreshnessRuleId = (typeof CRON_SENTINEL_FRESHNESS_RULE_IDS)[number];
+
 export const CRON_SENTINEL_RULE_IDS: Record<CronSentinelRuleSource, readonly string[]> = {
-  freshness: [
-    "producer-stale",
-    "detail-write-failure",
-    "dependency-recovery-lag",
-    "safety-publication-held",
-    "fx-source-stale",
-    "fx-cached-fallback",
-    "daily-lane-completion",
-    "supply-value-drift",
-    "supply-availability",
-    "supply-carry",
-    "supply-snapshot-overdue",
-    "supply-snapshot-partial",
-    "supply-charts-history",
-    "blacklist-config-stale",
-    "mint-burn-config-stuck",
-    "yield-data-coverage",
-    "yield-supplemental-family-degraded",
-    "measured-execution-chain-coverage",
-    "canary-finding",
-    "psi-daily-coverage",
-    "probe-path-persistent-failure",
-  ],
+  freshness: CRON_SENTINEL_FRESHNESS_RULE_IDS,
   "digest-publication": [
     "daily-row",
     "daily-telegram",

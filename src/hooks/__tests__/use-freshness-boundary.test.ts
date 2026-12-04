@@ -95,7 +95,7 @@ describe("useFreshnessBoundary", () => {
   it("expires catch-up totals at their own producer boundary", () => {
     vi.useFakeTimers();
     vi.setSystemTime(savedAt);
-    const catchingUp = { ...input, meta: { ...input.meta, updatedAt: (savedAt - 5000) / 1000 }, catchUp: { observedAt: savedAt / 1000, sources: [{ label: "Backfill", lastSucceededAt: null }] } };
+    const catchingUp = { ...input, meta: { ...input.meta, updatedAt: (savedAt - 3000) / 1000 }, catchUp: { observedAt: savedAt / 1000, sources: [{ label: "Backfill", lastSucceededAt: null }] } };
     const { result, unmount } = renderHook(() => deriveDataHealth(catchingUp, useFreshnessBoundary([catchingUp])));
     expect(result.current.degradationReason).toBe("catch-up");
     act(() => vi.advanceTimersByTime(1001));

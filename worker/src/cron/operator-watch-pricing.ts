@@ -9,6 +9,7 @@ import { cronEventCacheKey } from "../lib/cron-logger";
 import { loadFxAdmissionCoverage } from "../lib/fx-admission-coverage";
 import { OXR_LAST_SUCCESS_KEY, REALTIME_FX_CURRENCY_TO_PEG } from "../lib/fx-config";
 import { parseJsonObject } from "../lib/json-parse";
+import type { CronSentinelFreshnessRuleId } from "./cron-sentinel-rules";
 import type { OperatorWatchCondition } from "./operator-watch-types";
 
 /**
@@ -56,9 +57,33 @@ function fxConditions(fx: CachedStatus | undefined): OperatorWatchCondition[] {
 const publicationAlerts = ["fx-regime-shift-confirmed", "fx-reference-regression"] as const;
 const quotaAlert = "openexchange-rates-quota-limited";
 
+/**
+ * Marker condition for an unreadable FX event/success read. It is unknown (so
+ * it never transitions) and tells the sentinel to hold every prior `fx-rates`
+ * key it could not re-evaluate instead of reporting them recovered (R2).
+ */
+export const FX_EVIDENCE_UNAVAILABLE_ID = "evidence-unavailable";
+
+/** Sections whose pricing evidence could not be read this run. */
+export function pricingOperatorUnknownSections(
+  conditions: readonly OperatorWatchCondition[],
+): Array<"fx-rates"> {
+  return conditions.some((condition) => condition.section === "fx-rates" && condition.id === FX_EVIDENCE_UNAVAILABLE_ID)
+    ? ["fx-rates"]
+    : [];
+}
+
 async function fxEvidenceConditions(db: D1Database, now: number): Promise<OperatorWatchCondition[]> {
   const eventKey = (type: string) => cronEventCacheKey("sync-fx-rates", type);
-  const rows = await getCaches(db, [OXR_LAST_SUCCESS_KEY, eventKey(quotaAlert), ...publicationAlerts.map(eventKey)]);
+  let rows: Awaited<ReturnType<typeof getCaches>>;
+  try {
+    rows = await getCaches(db, [OXR_LAST_SUCCESS_KEY, eventKey(quotaAlert), ...publicationAlerts.map(eventKey)]);
+  } catch {
+    return [{
+      section: "fx-rates", id: FX_EVIDENCE_UNAVAILABLE_ID, active: false, unknown: true,
+      label: "FX operator evidence unavailable",
+    }];
+  }
   const metadata = (type: string) => {
     const event = parseJsonObject(rows.get(eventKey(type))?.value);
     return event?.job === "sync-fx-rates" && event.eventType === type &&
@@ -128,14 +153,26 @@ function dailyLaneConditions(input: PricingOperatorWatchInput): OperatorWatchCon
   return conditions;
 }
 
+/** Sentinel rule raised by each `fx-rates` condition id prefix (before any `:`). */
+export const FX_OPERATOR_RULE_BY_CONDITION = {
+  "source-stale": "fx-source-stale",
+  "cached-fallback": "fx-cached-fallback",
+  [quotaAlert]: quotaAlert,
+  "fx-regime-shift-confirmed": "fx-regime-shift-confirmed",
+  "fx-reference-regression": "fx-reference-regression",
+  "reference-admission-outage": "reference-admission-outage",
+} as const satisfies Record<string, CronSentinelFreshnessRuleId>;
+
 /** Freshness rule ids this module can raise, for the sentinel's `firedRuleIds`. */
-export function pricingOperatorRuleIds(conditions: readonly OperatorWatchCondition[]): string[] {
-  const fired = new Set<string>();
+export function pricingOperatorRuleIds(conditions: readonly OperatorWatchCondition[]): CronSentinelFreshnessRuleId[] {
+  const fired = new Set<CronSentinelFreshnessRuleId>();
   for (const condition of conditions) {
     if (!condition.active || condition.unknown) continue;
     if (condition.section === "fx-rates") {
-      const [rule] = condition.id.split(":");
-      fired.add(rule === "source-stale" || rule === "cached-fallback" ? `fx-${rule}` : rule);
+      const [prefix] = condition.id.split(":");
+      if (Object.prototype.hasOwnProperty.call(FX_OPERATOR_RULE_BY_CONDITION, prefix)) {
+        fired.add(FX_OPERATOR_RULE_BY_CONDITION[prefix as keyof typeof FX_OPERATOR_RULE_BY_CONDITION]);
+      }
     } else if (condition.section === "daily-lane") {
       fired.add("daily-lane-completion");
     }

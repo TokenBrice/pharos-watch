@@ -56,10 +56,12 @@ function openWithLanes(...lanes: SlotCatchUpScheduleKey[]) {
   return fixture;
 }
 
-function arm(db: D1Database, queue: Queue<SlotCatchUpMessage>, nowSec: number, mode = "on") {
+const openBoth = () => openWithLanes("quarterHourly", "hourlyYieldSync");
+
+function arm(db: D1Database, queue: Queue<SlotCatchUpMessage>, nowSec: number, mode = "on", reconcileStale = false) {
   return armDueSlotCatchUps(
     { DB: db, RESERVE_CONTINUATION_QUEUE: queue, WORKER_SLOT_CATCH_UP_MODE: mode } as never,
-    { invocationId: "digest-poll", nowSec },
+    reconcileStale ? { invocationId: "minute-lane", nowSec, reconcileStale } : { invocationId: "digest-poll", nowSec },
   );
 }
 
@@ -184,7 +186,7 @@ describe("one-shot scheduled slot catch-up", () => {
   );
 
   it("arms one catch-up for a never-delivered slot after its grace, and only once", async () => {
-    const { sqlite, db } = openWithLanes("quarterHourly", "hourlyYieldSync");
+    const { sqlite, db } = openBoth();
     const { queue, sent } = createQueue();
     seedFinishedSlot(sqlite, "hourlyYieldSync", YIELD_SLOT);
 
@@ -200,7 +202,7 @@ describe("one-shot scheduled slot catch-up", () => {
   });
 
   it("never arms when disabled, live, or finished by the original", async () => {
-    const { sqlite, db } = openWithLanes("quarterHourly", "hourlyYieldSync");
+    const { sqlite, db } = openBoth();
     const { queue, sent } = createQueue();
     await expect(arm(db, queue, QUARTER_SLOT + 600, "off")).resolves.toEqual([]);
 
@@ -217,7 +219,7 @@ describe("one-shot scheduled slot catch-up", () => {
   });
 
   it("arms an abandoned slot in the same poll that reconciles it", async () => {
-    const { sqlite, db } = openWithLanes("quarterHourly", "hourlyYieldSync");
+    const { sqlite, db } = openBoth();
     const { queue, sent } = createQueue();
     seedStaleRunningSlot(sqlite, "hourlyYieldSync", YIELD_SLOT);
     seedFinishedSlot(sqlite, "quarterHourly", QUARTER_SLOT);
@@ -231,10 +233,12 @@ describe("one-shot scheduled slot catch-up", () => {
   });
 
   it("lets the minute lane reconcile and arm a stale due slot before a late digest poll", async () => {
-    const { sqlite, db } = openWithLanes("quarterHourly", "hourlyYieldSync");
+    const { sqlite, db } = openBoth();
     const { queue, sent } = createQueue();
     // 2026-10-23 12:30 shape: sync-stablecoins died; the poll that would sweep it ran late.
     seedStaleRunningSlot(sqlite, "quarterHourly", QUARTER_SLOT);
+    // An older stale row of the same key sorts first; the targeted sweep must not consume it.
+    seedStaleRunningSlot(sqlite, "quarterHourly", QUARTER_SLOT - 900);
     seedFinishedSlot(sqlite, "hourlyYieldSync", YIELD_SLOT);
     const nowSec = QUARTER_SLOT + 420;
 
@@ -242,18 +246,16 @@ describe("one-shot scheduled slot catch-up", () => {
     await expect(arm(db, queue, nowSec)).resolves.toEqual([]);
     expect(slotRow(sqlite, "quarterHourly", QUARTER_SLOT)?.state).toBe("running");
 
-    await expect(armDueSlotCatchUps(
-      { DB: db, RESERVE_CONTINUATION_QUEUE: queue, WORKER_SLOT_CATCH_UP_MODE: "on" } as never,
-      { invocationId: "minute-lane", nowSec, reconcileStale: true },
-    )).resolves.toEqual([{ scheduleKey: "quarterHourly", slotStartedAt: QUARTER_SLOT,
+    await expect(arm(db, queue, nowSec, "on", true)).resolves.toEqual([{ scheduleKey: "quarterHourly", slotStartedAt: QUARTER_SLOT,
       trigger: "abandoned", disposition: "sent" }]);
     expect(slotRow(sqlite, "quarterHourly", QUARTER_SLOT)).toMatchObject({
       state: "finished", result_status: "error", metadata: { error: STALE_SLOT_ERROR } });
+    expect(slotRow(sqlite, "quarterHourly", QUARTER_SLOT - 900)?.state).toBe("running");
     expect(sent).toHaveLength(1);
   });
 
   it("arms once when the minute lane and the digest poll detect concurrently", async () => {
-    const { sqlite, db } = openWithLanes("quarterHourly", "hourlyYieldSync");
+    const { sqlite, db } = openBoth();
     const { queue, sent } = createQueue();
     // quarterHourly@10:00 never delivered; hourlyYieldSync@09:55 died and is still running.
     seedStaleRunningSlot(sqlite, "hourlyYieldSync", YIELD_SLOT);
@@ -310,10 +312,7 @@ describe("one-shot scheduled slot catch-up", () => {
     const nowSec = claimedAt + policy.slotSilenceSec + 5;
 
     expect(resolveSlotCatchUpCandidate("quarterHourly", nowSec)).toBe(QUARTER_SLOT);
-    await expect(armDueSlotCatchUps(
-      { DB: db, RESERVE_CONTINUATION_QUEUE: queue, WORKER_SLOT_CATCH_UP_MODE: "on" } as never,
-      { invocationId: "minute-lane", nowSec, reconcileStale: true },
-    )).resolves.toEqual([{ scheduleKey: "quarterHourly", slotStartedAt: QUARTER_SLOT,
+    await expect(arm(db, queue, nowSec, "on", true)).resolves.toEqual([{ scheduleKey: "quarterHourly", slotStartedAt: QUARTER_SLOT,
       trigger: "abandoned", disposition: "sent" }]);
     expect(slotRow(sqlite, "quarterHourly", QUARTER_SLOT)).toMatchObject({
       state: "finished", result_status: "error", metadata: { error: STALE_SLOT_ERROR } });
@@ -419,7 +418,7 @@ describe("one-shot scheduled slot catch-up", () => {
   });
 
   it("keeps the catch-up marker when the catch-up itself is abandoned, so it is never re-armed", async () => {
-    const { sqlite, db } = openWithLanes("quarterHourly", "hourlyYieldSync");
+    const { sqlite, db } = openBoth();
     const { queue, sent } = createQueue();
     sqlite.prepare(
       `INSERT INTO cron_slot_executions (

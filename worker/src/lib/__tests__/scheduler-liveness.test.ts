@@ -34,7 +34,7 @@ describe("live scheduled delivery", () => {
       for (const p of Object.values(SCHEDULED_SLOT_PLANS).filter(p => p.worker === "heavy"))
         expect(CRON_SCHEDULE_CADENCES[heavyLane].intervalSec).toBeLessThanOrEqual(CRON_SCHEDULE_CADENCES[p.scheduleKey].intervalSec);
       expect(observation.lanes.map(l => l.lastStartedAt)).toEqual([observedAt - 90, observedAt - 60, observedAt - 30]);
-      expect(observation).toMatchObject({ status: "healthy", ageSeconds: 30, lastAnyStartedAt: observedAt - 1,
+      expect(observation).toMatchObject({ status: "healthy", ageSeconds: 90, lastAnyStartedAt: observedAt - 1,
         heavy: { scheduleKey: heavyLane, lastStartedAt: observedAt - 40, ageSeconds: 40, status: "healthy" } });
     } finally { sqlite.close(); }
   });
@@ -59,19 +59,17 @@ describe("live scheduled delivery", () => {
       status: "unavailable", unavailableReason: "lane-slot-start-evidence-missing",
     });
   });
-  it("reports a lone stalled public lane the aggregate cannot see", async () => {
+  it("pages a lone stalled canonical lane instead of masking it with the others", async () => {
     const laneStarts = Object.fromEntries(
       Object.keys(SCHEDULED_SLOT_PLANS).map((scheduleKey) => [scheduleKey, observedAt - 1]),
     );
     laneStarts.fiveMinuteTelegramAlerts = observedAt - 3_600;
     const observation = await loadSchedulerLiveness(
       slotDb(30, { telegram: observedAt - 3_600, lanes: JSON.stringify(laneStarts) }), now);
-    // The aggregate follows the most recent start, so one dead lane leaves it healthy.
-    expect(observation.status).toBe("healthy");
+    // Every canonical lane must deliver: the gate follows the oldest lane's start.
+    expect(observation).toMatchObject({ status: "stale", ageSeconds: 3_600, lastFiveMinuteStartedAt: observedAt - 3_600 });
     expect(evaluateSchedulerLiveness(observation).causes).toEqual([
-      expect.objectContaining({
-        code: "expected_scheduled_lane_unhealthy", severity: "info", value: 1, threshold: 1,
-      }),
+      expect.objectContaining({ code: "scheduled_delivery_stalled", severity: "critical", value: 3_600 }),
     ]);
   });
   it("grades every registry-derived lane against its cadence budget and omits retention-bound months", async () => {
@@ -114,14 +112,9 @@ describe("live scheduled delivery", () => {
   it("does not let hourly delivery mask five-minute loss", async () => {
     expect(await loadSchedulerLiveness(slotDb(1201, { last_any: observedAt - 1 }), now)).toMatchObject({ status: "stale", lastAnyStartedAt: observedAt - 1 });
   });
-  it("retains partial lane loss as diagnostic while a canonical lane delivers", async () => {
-    const observation = await loadSchedulerLiveness(slotDb(1201, { last_any: observedAt - 1, digest: observedAt - 1, telegram: null }), now);
-    expect(observation.status).toBe("healthy");
-    expect(observation.lanes[1].lastStartedAt).toBeNull();
-  });
   it.each([
     { last_any: null, reserve: null, telegram: null, digest: null },
-    { reserve: null, telegram: null, digest: null },
+    { reserve: null, telegram: null, digest: null }, { telegram: null },
     { reserve: observedAt + 1 }, { last_any: observedAt + 1 }, { reserve: 0 }, { reserve: Number.NaN },
   ])("fails closed on missing/invalid clocks %j", async (overrides) => {
     const observation = await loadSchedulerLiveness(slotDb(30, overrides), now);
@@ -201,6 +194,7 @@ describe("live scheduled delivery", () => {
       const start = (key: string, at: number) => seed.run(key, at, at, at);
       start("fiveMinuteReserveRecovery", 1_792_282_963);
       start("digestTriggerPoll", 1_792_282_843);
+      start("fiveMinuteTelegramAlerts", 1_792_283_000);
       start("v9SupplyAttributionOffset", 1_792_283_080);
       start("quarterHourly", 1_792_283_084);
       const raw = await loadSchedulerLiveness(db, 1_792_283_090);
@@ -208,11 +202,11 @@ describe("live scheduled delivery", () => {
       start("digestTriggerPoll", 1_792_283_143);
       start("quarterHourly", 1_792_283_144);
       const publicRead = await loadSchedulerLiveness(db, 1_792_283_090);
-      expect(raw).toMatchObject({ status: "healthy", observedAt: 1_792_283_090, ageSeconds: 127 });
+      expect(raw).toMatchObject({ status: "healthy", observedAt: 1_792_283_090, ageSeconds: 247 });
       expect(publicRead).toMatchObject({
         status: "healthy", observedAt: 1_792_283_145,
-        lastAnyStartedAt: 1_792_283_144, lastFiveMinuteStartedAt: 1_792_283_143,
-        ageSeconds: 2, unavailableReason: null,
+        lastAnyStartedAt: 1_792_283_144, lastFiveMinuteStartedAt: 1_792_282_963,
+        ageSeconds: 182, unavailableReason: null,
         heavy: { status: "healthy", ageSeconds: 65 },
       });
       expect(evaluateSchedulerLiveness(raw).status).toBe("healthy");

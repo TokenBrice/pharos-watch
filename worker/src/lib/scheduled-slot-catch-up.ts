@@ -145,7 +145,9 @@ export async function armDueSlotCatchUps(
     let trigger = classifyMissedSlot(row);
     if (!trigger && input.reconcileStale && isStaleScheduledSlot(row, nowSec)) {
       const sweep = await sweepStaleScheduledSlotExecutions(env.DB, {
-        slotKey: scheduleKey, limit: 1, nowSec, signal: input.signal,
+        // Target the probed due slot: an older stale row of the same key must
+        // not consume the single sweep and leave this slot unclassified.
+        slotKey: scheduleKey, slotStartedAt, limit: 1, nowSec, signal: input.signal,
       });
       trigger = sweep.abandonedSlots.some((slot) =>
         slot.slotKey === scheduleKey && slot.slotStartedAt === slotStartedAt) ? "abandoned" : null;

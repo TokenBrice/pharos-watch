@@ -607,7 +607,7 @@ export function evaluateSchedulerLiveness(scheduler: PublicHealthAssessment["sch
       "availability", unavailable ? "scheduler_liveness_unavailable" : "scheduled_delivery_stalled",
       readFailed(scheduler) ? "info" : status === "stale" ? "critical" : "warning",
       unavailable ? `Scheduler delivery evidence unavailable (${scheduler.unavailableReason}; warning >${scheduler.warningAfterSec}s; stale >${scheduler.staleAfterSec}s).`
-        : `No five-minute lane has started for ${scheduler.ageSeconds}s (warning >${scheduler.warningAfterSec}s; stale >${scheduler.staleAfterSec}s).`,
+        : `A required five-minute lane has not started for ${scheduler.ageSeconds}s (all three must start; warning >${scheduler.warningAfterSec}s; stale >${scheduler.staleAfterSec}s).`,
       { metric: "schedulerDeliveryAgeSeconds", value: scheduler.ageSeconds ?? undefined, threshold: scheduler.warningAfterSec },
     ));
   }

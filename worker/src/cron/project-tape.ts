@@ -18,7 +18,7 @@
 import type { PlacedProjectTapeResult } from "@shared/types/placed-executor";
 import { recordCronFailure, type CronProgressReporter } from "../lib/cron-logger";
 import { TAPE_PROJECTOR_JOBS } from "../lib/tape-projectors/registry";
-import { throwIfAborted } from "../lib/abort";
+import { rethrowIfAborted, throwIfAborted } from "../lib/abort";
 import { createD1CostTracker } from "../lib/d1-cost";
 
 export async function projectTape(
@@ -68,6 +68,8 @@ export async function projectTape(
       if (result.advanced != null) advancedAny = true;
       await publishProgress("projected-class", job.name, index + 1, result.projected);
     } catch (err) {
+      // Cancellation is not a per-class failure: stop instead of projecting the rest.
+      rethrowIfAborted(err, signal);
       const failure = recordCronFailure("project-tape", err, { metadata: { class: job.name } });
       const diagnostic = { name: failure.errorName.slice(0, 32), message: failure.errorMessage.slice(0, 200) };
       // Leave room in the 8 KiB metadata budget even when every class fails with escaped or multibyte text.
