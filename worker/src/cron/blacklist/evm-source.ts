@@ -318,17 +318,25 @@ function mergeBootstrapWindow(
     maxSplitDepth: Math.max(prev.maxSplitDepth, next.maxSplitDepth),
     failureSamples: [...prev.failureSamples, ...next.failureSamples].slice(0, 4),
   };
-  if (next.coveredTopicCount === next.topicCount) return merged;
-  // Every topic still covers the completed windows; keep that frontier as the cursor.
+  if (next.coveredTopicCount === next.topicCount) {
+    // Match single-range semantics: a successful scan that returned rows is complete, not quiet.
+    return next.coverageOutcome === "quiet" && merged.rows.length > 0
+      ? { ...merged, coverageOutcome: "complete" } : merged;
+  }
+  // Every topic still covers the completed windows; keep that frontier as the cursor. A runtime or
+  // subrequest budget stop mid-topics stays "incomplete"; only a provider gap is "partial".
   return { ...merged, rows: prev.rows, maxBlock: prev.maxBlock, coveredTopicCount: next.topicCount,
-    scannedToBlock: prev.scannedToBlock, coverageOutcome: "partial" };
+    scannedToBlock: prev.scannedToBlock, coverageOutcome: next.incomplete && !next.apiError ? "incomplete" : "partial" };
 }
 
 /**
  * Scan from `fromBlock` to the safe head. Configs with bootstrap windows scan
- * one window at a time; the returned frontier names the last completed window,
- * so a budget stop or provider gap checkpoints the cursor and the next run
- * resumes at the following window instead of rescanning the dense range.
+ * one window at a time; the returned frontier is the last contiguous block
+ * proven for every topic. The caller persists it only at config finalization:
+ * a hard crash before finalization replays from the prior durable cursor, while
+ * a handled provider gap or budget stop (`minimumConfigWindowMs` reserve or
+ * subrequest budget, checked between windows) checkpoints that frontier, so the
+ * next run resumes there instead of rescanning the dense range.
  */
 export async function fetchEvmEventsIncremental(
   db: D1Database,

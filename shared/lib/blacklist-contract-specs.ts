@@ -60,7 +60,8 @@ export interface BlacklistContractSpec {
   /**
    * Inclusive contiguous `[from, to]` block windows starting at `startBlock`.
    * Bootstrap scans stop at each window end so dense ranges stay under the
-   * explorer's per-call cap; the config cursor checkpoints completed windows.
+   * explorer's per-call cap; config finalization persists the last contiguous
+   * block proven for every topic as the resumable cursor.
    */
   bootstrapWindows?: readonly (readonly [number, number])[];
   eventFamily: BlacklistEventFamilyId;

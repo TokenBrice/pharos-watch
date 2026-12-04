@@ -514,6 +514,18 @@ describe("EVM blacklist contiguous coverage", () => {
       .mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 199, calls: 9, maxDepth: 9, failureReason: "max-recursion-depth" });
     expect(await scan(100)).toMatchObject({ scannedToBlock: 199, coverageOutcome: "partial", apiError: true,
       coveredTopicCount: 2, failureSamples: ["max-recursion-depth"] });
+
+    const log = { address: "0x" + "44".repeat(20), topics: [TOPIC_A, ADDRESS_WORD], data: "0x", blockNumber: "0x96",
+      timeStamp: "0x3e8", transactionHash: "0x" + "55".repeat(32), logIndex: "0x0" };
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockResolvedValueOnce({ logs: [log], complete: true,
+      scannedToBlock: 199, calls: 1, maxDepth: 0 });
+    expect(await scan(100)).toMatchObject({ rows: [{ block_number: 150 }], scannedToBlock: 9_550, coverageOutcome: "complete" });
+    const budget = makeBudget();
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockImplementation(async (...a) => {
+      if (a[4] === 200) budget.deadlineMs = 0;
+      return { logs: [], complete: true, scannedToBlock: a[5], calls: 1, maxDepth: 0 };
+    });
+    expect(await scan(100, budget)).toMatchObject({ scannedToBlock: 199, coverageOutcome: "incomplete", apiError: false });
   });
 
   it("keeps covered rows without advancing and recovers a missed topic on the next run", async () => {
