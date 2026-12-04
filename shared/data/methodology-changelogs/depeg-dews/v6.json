@@ -1,5 +1,18 @@
 [
   {
+    "version": "6.59",
+    "title": "Duplicate repair keeps admitted coverage and the keeper's reference hold",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "Duplicate open-event repair now merges admitted-coverage ledgers on their own comparison, independently of trusted price coverage, and its coverage write no longer clears the keeper's reference-closure hold. Event opening, confirmation and recovery rules and the PegScore, Safety Score V10, PSI, DEWS and DDR/DDRR core formulas are unchanged, but repaired admitted coverage can change an affected asset's PegScore duration and active-depeg eligibility.",
+    "impact": [
+      "Duplicate open-event repair (`worker/src/cron/depeg-detection/repair.ts`): a readable keeper ledger absorbs the readable admitted-coverage ledgers of verified-clean duplicates with the same disposition. A legacy, unreadable or differently disposed ledger on either side is not verified evidence and leaves the keeper's ledger unchanged. A change to admitted coverage alone is written even when trusted price coverage is unchanged, updates the in-memory keeper and counts as changed evidence for an armed re-escalation candidate.",
+      "The dedicated `repair-coverage` write (`worker/src/cron/depeg-detection/persistence.ts`) updates price coverage and admitted coverage only. It never binds the keeper's `reference_hold_json` to `NULL`; an admitted-only change touches only `admitted_coverage_json`. Gap ordering, peak absorption and the incident-reference deletion guard are unchanged. Provisional activation is 2026-12-04 00:00 UTC (1796342400)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.58",
     "title": "Use the assessment clock for liquidity erosion inputs",
     "date": "2026-11-28",

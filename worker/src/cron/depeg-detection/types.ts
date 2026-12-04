@@ -167,6 +167,10 @@ export type DepegPersistenceCommand =
       peakEscalationCandidateSeenAt: number | null;
     }
   | { type: "record-price-coverage"; id: number; coverage: DepegPriceCoverage; referenceHold?: StoredReferenceHold; admittedCoverage?: DepegAdmittedCoverage }
+  /** Duplicate-repair write: never touches the keeper's reference hold. */
+  | ({ type: "repair-coverage"; id: number } & (
+      | { coverage: DepegPriceCoverage; admittedCoverage?: DepegAdmittedCoverage }
+      | { coverage?: undefined; admittedCoverage: DepegAdmittedCoverage }))
   | { type: "begin-recovery"; id: number; firstSeenAt: number; lastSeenAt: number; source?: "dex" | "native"; usdObservedAt?: number }
   | { type: "continue-recovery"; id: number; lastSeenAt: number; usdObservedAt?: number }
   | { type: "clear-recovery"; id: number }
