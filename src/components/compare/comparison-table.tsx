@@ -522,7 +522,7 @@ function buildSections(): ComparisonSection[] {
         { key: "event-count", label: "Recorded incidents", numeric: true, render: (coin) => coin.pegDetails ? formatCount(coin.pegDetails.eventCount, "incident") : NULL_VALUE, compareValue: (coin) => coin.pegDetails ? formatCountText(coin.pegDetails.eventCount, "incident") ?? NULL_KEY : NULL_KEY },
         { key: "tracking-span", label: "Tracking span", numeric: true, render: (coin) => formatDays(coin.pegDetails?.trackingSpanDays), compareValue: (coin) => formatDaysText(coin.pegDetails?.trackingSpanDays) ?? NULL_KEY },
         { key: "price-confidence", label: "Price confidence", render: (coin) => humanize(resolveCurrentPeg(coin.data, coin.pegDetails)?.priceConfidence), compareValue: (coin) => humanizeText(resolveCurrentPeg(coin.data, coin.pegDetails)?.priceConfidence) ?? NULL_KEY },
-        { key: "price-sources", label: "Price sources", numeric: true, render: (coin) => resolveCurrentPeg(coin.data, coin.pegDetails) ? formatCount(resolveCurrentPeg(coin.data, coin.pegDetails)?.consensusSources?.length ?? 0, "source") : NULL_VALUE, compareValue: (coin) => resolveCurrentPeg(coin.data, coin.pegDetails) ? formatCountText(resolveCurrentPeg(coin.data, coin.pegDetails)?.consensusSources?.length ?? 0, "source") ?? NULL_KEY : NULL_KEY },
+        { key: "price-sources", label: "Price sources", numeric: true, render: (coin) => { const sources = resolveCurrentPeg(coin.data, coin.pegDetails)?.consensusSources; return sources ? formatCount(sources.length, "source") : NULL_VALUE; }, compareValue: (coin) => { const sources = resolveCurrentPeg(coin.data, coin.pegDetails)?.consensusSources; return sources ? formatCountText(sources.length, "source") ?? NULL_KEY : NULL_KEY; } },
       ],
     },
     {

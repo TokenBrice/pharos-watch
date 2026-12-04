@@ -8,6 +8,7 @@ import {
 import { isPreLaunchStablecoinMeta } from "@shared/lib/stablecoins/status";
 import type { StablecoinClientListMeta } from "@shared/types/stablecoin-client-meta";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { listMechanismArchetype } from "@/lib/list-mechanism-archetype";
 
 type RelatedCurrent = Pick<StablecoinMeta, "id" | "flags" | "mechanismArchetype" | "archetypeOverride" | "variantOf">;
 
@@ -136,6 +137,8 @@ export function getRelatedStablecoins(
   const { limit = 6, candidates = CLIENT_ACTIVE_STABLECOINS } = options;
   const parent = current.variantOf ? CLIENT_TRACKED_META_BY_ID.get(current.variantOf) : undefined;
   const basis: RelatedCurrent = parent ?? current;
+  // Full metadata (the profile and its parent basis) resolves inheritance; compact
+  // candidates already carry their build-resolved archetype.
   const archetypeOf = (coin: Parameters<typeof resolveMechanismArchetype>[0]) =>
     resolveMechanismArchetype(coin, CLIENT_TRACKED_META_BY_ID);
   const basisArchetype = archetypeOf(basis);
@@ -146,7 +149,7 @@ export function getRelatedStablecoins(
   const eligible: (RankedRelatedCoin & { cohortKey: string })[] = candidates
     .filter((candidate) => candidate.id !== current.id && (!candidate.variantOf || isVariantFamily(current, candidate)))
     .map((candidate) => {
-      const archetype = archetypeOf(candidate);
+      const archetype = listMechanismArchetype(candidate);
       return {
         coin: candidate,
         score: scoreRelatedStablecoin(candidate, basis),

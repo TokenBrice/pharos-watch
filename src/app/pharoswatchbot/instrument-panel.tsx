@@ -236,6 +236,7 @@ export function InstrumentPanel() {
   const rankingUnavailable = data?.quality?.unavailableFields.includes("topCoins") ?? false;
   const historyUnavailable = data?.quality?.unavailableFields.includes("watcherHistory") ?? false;
   const live = available && data ? data : null;
+  const latestWatcherPoint = historyUnavailable ? undefined : live?.watcherHistory.at(-1);
   const todayDeltas = live
     ? [
         { label: "New today", value: live.newWatchersToday },
@@ -390,11 +391,11 @@ export function InstrumentPanel() {
             ) : null}
             <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
               <p className="text-sm font-medium text-muted-foreground">Telegram chat lifecycle</p>
-              {!historyUnavailable && live.watcherHistory.length > 0 ? (
+              {latestWatcherPoint ? (
                 <p className="font-mono text-xs text-muted-foreground">
                   latest daily snapshot{" "}
                   <span className="font-semibold text-foreground">
-                    {formatCount(live.watcherHistory.at(-1)?.activeWatchers ?? 0)}
+                    {formatCount(latestWatcherPoint.activeWatchers)}
                   </span>
                   {formatSnapshotAt(live.lifecycleHistoryUpdatedAt) ? (
                     <span> · {formatSnapshotAt(live.lifecycleHistoryUpdatedAt)}</span>

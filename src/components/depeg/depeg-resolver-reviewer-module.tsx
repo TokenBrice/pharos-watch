@@ -209,9 +209,11 @@ function VersionAccuracyStrip({ summary }: { summary: DdrrSummary }) {
               }
             >
               {segment.meanSignedDurationErrorSec != null
-                ? `${formatDdrSignedDuration(segment.meanSignedDurationErrorSec)} ±${formatElapsedSeconds(
-                    Math.round(segment.meanAbsoluteDurationErrorSec ?? 0),
-                  )} miss`
+                ? `${formatDdrSignedDuration(segment.meanSignedDurationErrorSec)}${
+                    segment.meanAbsoluteDurationErrorSec != null
+                      ? ` ±${formatElapsedSeconds(Math.round(segment.meanAbsoluteDurationErrorSec))}`
+                      : ""
+                  } miss`
                 : "— miss"}
             </span>
           </div>
@@ -343,8 +345,10 @@ function CalibrationLedger({ summary }: { summary: DdrrSummary }) {
                   {formatDdrSignedDuration(metrics.meanSignedDurationErrorSec)}
                 </span>
                 <span className="text-xs text-muted-foreground">
-                  mean miss · ±
-                  {formatElapsedSeconds(metrics.meanAbsoluteDurationErrorSec ?? 0)}
+                  mean miss
+                  {metrics.meanAbsoluteDurationErrorSec != null
+                    ? ` · ±${formatElapsedSeconds(metrics.meanAbsoluteDurationErrorSec)}`
+                    : null}
                 </span>
               </>
             ) : (
@@ -361,9 +365,11 @@ function CalibrationLedger({ summary }: { summary: DdrrSummary }) {
               {[
                 within2x != null ? `${within2x} / ${durationScored} within 2×` : null,
                 metrics.meanSignedDurationErrorSec != null
-                  ? `mean miss ${formatDdrSignedDuration(metrics.meanSignedDurationErrorSec)} ±${formatElapsedSeconds(
-                      metrics.meanAbsoluteDurationErrorSec ?? 0,
-                    )}`
+                  ? `mean miss ${formatDdrSignedDuration(metrics.meanSignedDurationErrorSec)}${
+                      metrics.meanAbsoluteDurationErrorSec != null
+                        ? ` ±${formatElapsedSeconds(metrics.meanAbsoluteDurationErrorSec)}`
+                        : ""
+                    }`
                   : null,
               ]
                 .filter((part) => part != null)
