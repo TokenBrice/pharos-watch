@@ -892,7 +892,8 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     const initLatest = await postMcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28" } }, null);
     expect(initLatest.status).toBe(200);
     expect(initLatest.headers.get("Cache-Control")).toBe("no-store");
-    await expect(initLatest.json()).resolves.toMatchObject({ jsonrpc: "2.0", id: 1, result: { protocolVersion: "2026-07-28", serverInfo: { name: "pharos", version: PUBLIC_API_CONTRACT_VERSION } } });
+    await expect(initLatest.json()).resolves.toMatchObject({ jsonrpc: "2.0", id: 1, result: { protocolVersion: "2026-07-28", serverInfo: { name: "pharos", version: PUBLIC_API_CONTRACT_VERSION },
+      instructions: expect.stringMatching(/only get_safety_grades is available\. Pass.*, get_safety_report_card,.*Commercial or institutional keys also unlock get_risk_check and get_compliance\.$/) } });
 
     // Headerless request exercises the documented default MCP-Protocol-Version: 2025-03-26 fallback.
     const notif = await postMcp({ jsonrpc: "2.0", method: "notifications/initialized" }, null);
@@ -902,11 +903,17 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(batch.status).toBe(400); await expect(batch.json()).resolves.toMatchObject({ error: { code: -32600 } });
     expect((await postMcp("x".repeat(17 * 1024))).status).toBe(413);
 
+    let tools: Array<{ name: string; description: string; inputSchema: Record<string, unknown>; annotations: { readOnlyHint: boolean } }> = [];
     for (const [key, expected, admin] of [[commercial, allTools, false], [institutional, allTools, false], [freePartner, openTools, false], [donor, openTools, false], [null, anonTools, false], [null, allTools, true]] as const) {
-      const list = (await (await postMcp({ jsonrpc: "2.0", id: 3, method: "tools/list" }, key, {}, admin)).json()) as { result: { tools: Array<{ name: string; annotations: { readOnlyHint: boolean } }> } };
-      expect(list.result.tools.map((t) => t.name)).toEqual(expected);
-      expect(list.result.tools.every((t) => t.annotations.readOnlyHint)).toBe(true);
+      tools = ((await (await postMcp({ jsonrpc: "2.0", id: 3, method: "tools/list" }, key, {}, admin)).json()) as { result: { tools: typeof tools } }).result.tools;
+      expect(tools.map((t) => t.name)).toEqual(expected);
+      expect(tools.every((t) => t.annotations.readOnlyHint && t.inputSchema.additionalProperties === false && !("$schema" in t.inputSchema))).toBe(true);
     }
+    // Zod-derived inputSchema; access notes derive from route policy.
+    const tool = (name: string) => tools.find((t) => t.name === name)!;
+    expect(tool("get_safety_report_card").inputSchema).toMatchObject({ required: ["stablecoin"], properties: { payout: { enum: ["assets"] } } });
+    expect(["get_safety_grades", "get_safety_report_card", "get_compliance"].map((n) => tool(n).description.split(". ").pop()))
+      .toEqual(["Available without an X-API-Key.", "Requires an X-API-Key.", "Requires a commercial or institutional X-API-Key."]);
 
     // Anonymous caller can invoke get_safety_grades (all or filtered by stablecoin) via the shared /api/safety-grades edge cache.
     const gradesAllRes = await postMcp(toolCall(31, { name: "get_safety_grades", arguments: {} }), null);

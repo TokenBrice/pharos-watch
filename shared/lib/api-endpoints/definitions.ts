@@ -626,9 +626,10 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "report-cards-v9-detail",
     path: API_PATHS.reportCardsV9Detail(),
-    publicApiAccess: "site-only",
     cacheBypass: true,
     strictContract: true,
+    probeGroup: "public",
+    probePath: API_PATHS.reportCardsV9Detail("usdt-tether"),
   }),
   // Free lane: grade-only projection of the V9 publication, no X-API-Key.
   publicGet({

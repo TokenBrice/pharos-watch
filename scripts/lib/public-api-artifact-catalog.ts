@@ -499,6 +499,24 @@ const PUBLIC_API_ARTIFACT_INPUTS = {
       description: "Opt into reserveCompositionAdmission on cards whose accepted publication records a local missing-composition diagnostic.",
     }],
   },
+  "report-cards-v9-detail": {
+    referenceOrder: 29.5,
+    summary: "Safety Score V9 report card detail",
+    description: "Projection-1 detail for one canonical stablecoin from the accepted V9 publication: the selected full resolved card, compact neighborhood cards for its incident and dependent-input dependency closure and common-mode groups, the matching dependency edges, and the original foreign-gap context. Envelope identity, completeness and publicationHealth match `/api/report-cards/v9`. Exactly one `stablecoin` is required (400 otherwise); unknown IDs return 404, and a tracked coin absent from the accepted publication returns 503 `v9-coin-not-in-accepted-publication`. See [Safety Score availability](https://pharos.watch/api/reference/#safety-score-availability).",
+    tags: ["Risk"],
+    responseSchema: "ReportCardsV9DetailResponse",
+    parameters: [{ ...REQUIRED_STABLECOIN_QUERY_PARAM, example: "usdt-tether" }, {
+      name: "freshness", in: "query", schema: { type: "string", enum: ["operands"] },
+      description: "Opt into pillarFreshness operands for the selected card: dexMaxAgeSec and a one-element dexObservedAtSec array. Omitted or unrecognized values preserve the categorical-only wire.",
+    }, {
+      name: "payout", in: "query", schema: { type: "string", enum: ["assets"] },
+      description: "Opt into payoutAssets and costEvidence on the accepted primary Exit capacity. Omitted or unrecognized values return the original strict card breakdown.",
+    }, {
+      name: "reserveAdmission", in: "query", schema: { type: "string", enum: ["diagnostics"] },
+      description: "Opt into reserveCompositionAdmission when the selected card records a local missing-composition diagnostic.",
+    }],
+    postman: { query: { stablecoin: "{{stablecoinId}}" } },
+  },
   "safety-grades": {
     referenceOrder: 30,
     summary: "Safety Score grades (no key)",

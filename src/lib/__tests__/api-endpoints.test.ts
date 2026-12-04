@@ -365,7 +365,7 @@ describe("api endpoint registry", () => {
   it("keeps public smoke assertions aligned with externally reachable strict paths", () => {
     const publicStrictPaths = ENDPOINT_DEFINITIONS
       .filter((endpoint) => endpoint.strictContract && endpoint.publicApiAccess !== "site-only")
-      .map((endpoint) => endpoint.path);
+      .map((endpoint) => endpoint.probePath ?? endpoint.path);
     expect(resolveContractSmokePaths("full")).toEqual(publicStrictPaths);
     expect(() => assertPathCoverage(publicStrictPaths, ENDPOINT_ASSERTIONS)).not.toThrow();
   });

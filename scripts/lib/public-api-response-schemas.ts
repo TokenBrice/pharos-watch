@@ -82,6 +82,7 @@ import {
   V9PublicationHealthSchema,
 } from "@shared/types/report-cards-v9";
 import { ReportCardsV9ResponseSchema } from "@shared/types/report-cards-v9-current";
+import { ReportCardsV9DetailResponseSchema } from "@shared/types/report-cards-v9-projections";
 import { SafetyScorePublicationIdentitySchema } from "@shared/types/safety-score-publication";
 import {
   SafetyScoreHistoryResponseSchema,
@@ -274,6 +275,7 @@ export const PUBLIC_API_RESPONSE_SCHEMAS = {
   UsdsStatusResponse: UsdsStatusResponseOutputSchema.extend(FreshnessEnvelopeShape),
   DexLiquidityHistoryResponse: DexLiquidityHistoryResponseSchema,
   ReportCardsV9Response: ReportCardsV9ResponseSchema,
+  ReportCardsV9DetailResponse: ReportCardsV9DetailResponseSchema,
   SafetyGradesResponse: SafetyGradesResponseSchema,
   DependencyGraphResponse: DependencyGraphResponseSchema,
   DependencyScenariosResponse: DependencyScenariosResponseSchema,

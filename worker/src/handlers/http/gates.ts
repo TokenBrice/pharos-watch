@@ -570,7 +570,7 @@ export async function evaluateAccessGate(
   return gateResult("public-api", null, apiKeyAuth.key);
 }
 
-function formatRequiredKeyPlansLabel(plans: readonly ApiKeyPlan[]): string {
+export function formatRequiredKeyPlansLabel(plans: readonly ApiKeyPlan[]): string {
   const labels = plans.map((plan) => plan.replaceAll("_", " "));
   if (labels.length === 1) return labels[0]!;
   if (labels.length === 2) return `${labels[0]} or ${labels[1]}`;

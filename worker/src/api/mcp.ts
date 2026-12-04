@@ -1,9 +1,11 @@
 import { z } from "zod";
+import { API_KEY_PLAN_VALUES, type ApiKeyPlan } from "@pharos/contracts/api-keys";
 import { API_PATHS, getEndpointRequiredKeyPlans, getPublicApiAccess } from "@shared/lib/api-endpoints";
+import { RESOLVE_MAX_CONTRACTS, RISK_CHECK_MAX_ASSETS } from "@shared/lib/api-endpoints/queries";
 import { PUBLIC_API_CONTRACT_VERSION } from "@shared/lib/public-api-contract";
 import { API_ORIGIN, SITE_ORIGIN } from "@shared/lib/runtime-origins";
 import { createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../handlers/http/edge-cache";
-import { checkApiKeyEndpointEntitlement, isApiKeyEntitledToPlans, markMcpPlanDeniedResponse } from "../handlers/http/gates";
+import { checkApiKeyEndpointEntitlement, formatRequiredKeyPlansLabel, isApiKeyEntitledToPlans, markMcpPlanDeniedResponse } from "../handlers/http/gates";
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import { readRequestTextBounded } from "../lib/api-json-body";
 import { finalizeProducerClockResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
@@ -20,9 +22,6 @@ const DEFAULT_NEGOTIATED_PROTOCOL_VERSION = "2025-11-25";
 const DEFAULT_ASSUMED_HEADER_VERSION = "2025-03-26";
 const SUPPORTED_VERSION_SET = new Set<string>(SUPPORTED_MCP_PROTOCOL_VERSIONS);
 
-const MCP_INSTRUCTIONS =
-  "Pharos stablecoin risk, compliance, and contract-resolution server. All tools are read-only and preserve response freshness metadata (_meta and _transport headers). Without an X-API-Key, get_safety_grades serves current Safety Score grades for all tracked stablecoins. Pass an X-API-Key header (supporter, free partner, commercial, or institutional from https://pharos.watch/api/) to unlock resolve_stablecoin, get_safety_report_card, get_depeg_events, get_stress_signals, and get_stablecoin_reserves; Commercial and Institutional keys also unlock get_risk_check and get_compliance.";
-
 const NO_STORE_JSON_HEADERS = {
   "Cache-Control": "no-store",
 };
@@ -33,203 +32,197 @@ const READ_ONLY_TOOL_ANNOTATIONS = {
   openWorldHint: false,
 } as const;
 
-interface McpToolManifestEntry {
-  name: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
-  annotations: typeof READ_ONLY_TOOL_ANNOTATIONS;
-}
+const stablecoinIdArg = (description: string) => z.string().trim().min(1).describe(description);
 
-const MCP_TOOLS: readonly McpToolManifestEntry[] = [
+const SafetyGradesToolArgsSchema = z.object({
+  stablecoin: stablecoinIdArg("Optional canonical Pharos stablecoin ID (for example usdc-circle) to return a single coin's grade entry.").optional(),
+}).strict();
+
+const ResolveToolArgsSchema = z.object({
+  chain: z.string().trim().min(1).describe("Canonical chain ID, alias, numeric EVM ID, or CAIP-2 eip155:<id>.").optional(),
+  address: z.string().trim().min(1).describe("On-chain contract address.").optional(),
+  id: stablecoinIdArg("Canonical Pharos stablecoin ID (for example usdc-circle).").optional(),
+  geckoId: z.string().trim().min(1).describe("CoinGecko ID (for example usd-coin).").optional(),
+  contracts: z.array(z.string().trim().min(1)).max(RESOLVE_MAX_CONTRACTS)
+    .describe(`Batch of chain:address tuples (up to ${RESOLVE_MAX_CONTRACTS}).`).optional(),
+}).strict();
+
+const RiskCheckToolArgsSchema = z.object({
+  ids: z.array(z.string().trim().min(1)).max(RISK_CHECK_MAX_ASSETS)
+    .describe("Canonical Pharos stablecoin IDs (for example ['usdc-circle', 'usdt-tether']).").optional(),
+  contracts: z.array(z.string().trim().min(1)).max(RISK_CHECK_MAX_ASSETS)
+    .describe("Chain:address tuples (for example ['ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']).").optional(),
+}).strict();
+
+const ComplianceToolArgsSchema = z.object({
+  id: stablecoinIdArg("Optional canonical Pharos stablecoin ID for a single-coin dossier.").optional(),
+  regime: z.enum(["mica", "genius", "all"]).optional(),
+  micaStatus: z.string().trim().min(1).optional(),
+  geniusStatus: z.string().trim().min(1).optional(),
+  tokenType: z.enum(["EMT", "ART"]).optional(),
+  peg: z.string().trim().min(1).describe("Peg currency code (for example USD or EUR).").optional(),
+  includePreLaunch: z.boolean().optional(),
+}).strict();
+
+// Mirrors the keyed /api/report-cards/v9-detail query contract and its opt-ins.
+const SafetyReportCardToolArgsSchema = z.object({
+  stablecoin: stablecoinIdArg("Canonical Pharos stablecoin ID (for example usdc-circle)."),
+  freshness: z.enum(["operands"]).describe("Opt into the selected card's pillarFreshness operands.").optional(),
+  payout: z.enum(["assets"]).describe("Opt into payoutAssets and costEvidence on the accepted primary Exit capacity.").optional(),
+  reserveAdmission: z.enum(["diagnostics"]).describe("Opt into reserveCompositionAdmission diagnostics.").optional(),
+}).strict();
+
+const DepegEventsToolArgsSchema = z.object({
+  stablecoin: stablecoinIdArg("Optional canonical Pharos stablecoin ID filter.").optional(),
+  active: z.boolean().describe("When true, return only currently active depeg incidents.").optional(),
+  limit: z.number().int().min(1).max(50).describe("Max rows to return (default 20, max 50).").optional(),
+  cursor: z.string().trim().min(1).describe("Opaque pagination cursor from a previous call.").optional(),
+  includePending: z.boolean().describe("Include pending unconfirmed incidents.").optional(),
+}).strict();
+
+const StressSignalsToolArgsSchema = z.object({
+  stablecoin: stablecoinIdArg("Optional canonical Pharos stablecoin ID.").optional(),
+  days: z.number().int().min(1).max(90).describe("History window in days when stablecoin is set (default 7, max 90).").optional(),
+}).strict();
+
+const StablecoinReservesToolArgsSchema = z.object({
+  stablecoin: stablecoinIdArg("Canonical Pharos stablecoin ID."),
+}).strict();
+
+/**
+ * Single tool authority: name, Zod argument contract (the published JSON
+ * Schema is derived from it) and the REST path whose route policy gates it.
+ */
+const MCP_TOOL_DEFINITIONS = [
   {
     name: "get_safety_grades",
     description:
-      "Fetch current Safety Score grades, scores, and rating status for all tracked stablecoins or one canonical Pharos stablecoin ID. Available without an X-API-Key.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        stablecoin: {
-          type: "string",
-          description: "Optional canonical Pharos stablecoin ID (for example usdc-circle) to return a single coin's grade entry.",
-        },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+      "Fetch current Safety Score grades, scores, and rating status for all tracked stablecoins or one canonical Pharos stablecoin ID.",
+    args: SafetyGradesToolArgsSchema,
+    restPath: API_PATHS.safetyGrades(),
   },
   {
     name: "resolve_stablecoin",
     description:
       "Resolve a contract address (with or without chain), a batch of chain:address tuples, a canonical Pharos ID, or a CoinGecko ID to Pharos stablecoin identities and deployments.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        chain: { type: "string", description: "Canonical chain ID, alias, numeric EVM ID, or CAIP-2 eip155:<id>." },
-        address: { type: "string", description: "On-chain contract address." },
-        id: { type: "string", description: "Canonical Pharos stablecoin ID (for example usdc-circle)." },
-        geckoId: { type: "string", description: "CoinGecko ID (for example usd-coin)." },
-        contracts: {
-          type: "array",
-          items: { type: "string" },
-          maxItems: 50,
-          description: "Batch of chain:address tuples (up to 50).",
-        },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    args: ResolveToolArgsSchema,
+    restPath: API_PATHS.resolve(),
   },
   {
     name: "get_risk_check",
     description:
-      "Fetch a unified risk-gate snapshot for up to 25 stablecoins by canonical ID or chain:address contract: Safety Score and pillars, DEWS, peg/depeg state, DDR outlook, DEX liquidity, redemption backstop, freeze controls, and MiCA/GENIUS compliance.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        ids: {
-          type: "array",
-          items: { type: "string" },
-          maxItems: 25,
-          description: "Canonical Pharos stablecoin IDs (for example ['usdc-circle', 'usdt-tether']).",
-        },
-        contracts: {
-          type: "array",
-          items: { type: "string" },
-          maxItems: 25,
-          description: "Chain:address tuples (for example ['ethereum:0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48']).",
-        },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+      `Fetch a unified risk-gate snapshot for up to ${RISK_CHECK_MAX_ASSETS} stablecoins by canonical ID or chain:address contract: Safety Score and pillars, DEWS, peg/depeg state, DDR outlook, DEX liquidity, redemption backstop, freeze controls, and MiCA/GENIUS compliance.`,
+    args: RiskCheckToolArgsSchema,
+    restPath: API_PATHS.riskCheck(),
   },
   {
     name: "get_compliance",
     description:
       "Read structured EU MiCA and U.S. GENIUS Act compliance assessments for one canonical stablecoin ID or across the tracked stablecoin registry with optional filters.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        id: { type: "string", description: "Optional canonical Pharos stablecoin ID for a single-coin dossier." },
-        regime: { type: "string", enum: ["mica", "genius", "all"] },
-        micaStatus: { type: "string" },
-        geniusStatus: { type: "string" },
-        tokenType: { type: "string", enum: ["EMT", "ART"] },
-        peg: { type: "string", description: "Peg currency code (for example USD or EUR)." },
-        includePreLaunch: { type: "boolean" },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    args: ComplianceToolArgsSchema,
+    restPath: API_PATHS.compliance(),
   },
   {
     name: "get_safety_report_card",
     description:
       "Fetch the compact Safety Score V9 report card detail for one canonical stablecoin ID, including pillar scores, evidence, and publication freshness.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      required: ["stablecoin"],
-      properties: {
-        stablecoin: { type: "string", description: "Canonical Pharos stablecoin ID (for example usdc-circle)." },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    args: SafetyReportCardToolArgsSchema,
+    restPath: new URL(API_PATHS.reportCardsV9Detail("usdc-circle"), API_ORIGIN).pathname,
   },
   {
     name: "get_depeg_events",
     description:
       "Fetch active or historical depeg incidents with bounded pagination (default 20, max 50 rows per call).",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        stablecoin: { type: "string", description: "Optional canonical Pharos stablecoin ID filter." },
-        active: { type: "boolean", description: "When true, return only currently active depeg incidents." },
-        limit: { type: "integer", minimum: 1, maximum: 50, description: "Max rows to return (default 20, max 50)." },
-        cursor: { type: "string", description: "Opaque pagination cursor from a previous call." },
-        includePending: { type: "boolean", description: "Include pending unconfirmed incidents." },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    args: DepegEventsToolArgsSchema,
+    restPath: API_PATHS.depegEvents(),
   },
   {
     name: "get_stress_signals",
     description:
       "Fetch DEWS early-warning stress signals for the stablecoin universe or one stablecoin with bounded history.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      properties: {
-        stablecoin: { type: "string", description: "Optional canonical Pharos stablecoin ID." },
-        days: { type: "integer", minimum: 1, maximum: 90, description: "History window in days when stablecoin is set (default 7, max 90)." },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    args: StressSignalsToolArgsSchema,
+    restPath: API_PATHS.stressSignals(),
   },
   {
     name: "get_stablecoin_reserves",
     description:
       "Fetch live or reviewed reserve composition and provenance for a live-reserve-enabled stablecoin.",
-    inputSchema: {
-      type: "object",
-      additionalProperties: false,
-      required: ["stablecoin"],
-      properties: {
-        stablecoin: { type: "string", description: "Canonical Pharos stablecoin ID." },
-      },
-    },
-    annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    args: StablecoinReservesToolArgsSchema,
+    restPath: API_PATHS.stablecoinReserves("usdc-circle"),
   },
-];
+] as const satisfies readonly { name: string; description: string; args: z.ZodObject; restPath: string }[];
 
-const SafetyGradesToolArgsSchema = z.object({
-  stablecoin: z.string().trim().min(1).optional(),
-}).strict();
+type McpToolName = (typeof MCP_TOOL_DEFINITIONS)[number]["name"];
+type McpToolAccess = { kind: "keyless" } | { kind: "any-key" } | { kind: "plans"; plans: readonly ApiKeyPlan[] };
 
-const ResolveToolArgsSchema = z.object({
-  chain: z.string().trim().min(1).optional(),
-  address: z.string().trim().min(1).optional(),
-  id: z.string().trim().min(1).optional(),
-  geckoId: z.string().trim().min(1).optional(),
-  contracts: z.array(z.string().trim().min(1)).max(50).optional(),
-}).strict();
+const MCP_TOOL_REST_PATH: Record<string, string> = Object.fromEntries(
+  MCP_TOOL_DEFINITIONS.map((tool) => [tool.name, tool.restPath]),
+);
 
-const RiskCheckToolArgsSchema = z.object({
-  ids: z.array(z.string().trim().min(1)).max(25).optional(),
-  contracts: z.array(z.string().trim().min(1)).max(25).optional(),
-}).strict();
+/** Route policy (publicApiAccess + requiredKeyPlans) is the only access authority. */
+function getMcpToolAccess(restPath: string): McpToolAccess {
+  const plans = getEndpointRequiredKeyPlans(restPath);
+  if (plans && plans.length > 0) return { kind: "plans", plans };
+  return getPublicApiAccess(restPath) === "exempt" ? { kind: "keyless" } : { kind: "any-key" };
+}
 
-const ComplianceToolArgsSchema = z.object({
-  id: z.string().trim().min(1).optional(),
-  regime: z.enum(["mica", "genius", "all"]).optional(),
-  micaStatus: z.string().trim().min(1).optional(),
-  geniusStatus: z.string().trim().min(1).optional(),
-  tokenType: z.enum(["EMT", "ART"]).optional(),
-  peg: z.string().trim().min(1).optional(),
-  includePreLaunch: z.boolean().optional(),
-}).strict();
+function describeMcpToolAccess(access: McpToolAccess): string {
+  if (access.kind === "keyless") return "Available without an X-API-Key.";
+  if (access.kind === "any-key") return "Requires an X-API-Key.";
+  return `Requires a ${formatRequiredKeyPlansLabel(access.plans)} X-API-Key.`;
+}
 
-const SafetyReportCardToolArgsSchema = z.object({
-  stablecoin: z.string().trim().min(1),
-}).strict();
+function joinToolNames(names: readonly string[]): string {
+  if (names.length <= 2) return names.join(" and ");
+  return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+}
 
-const DepegEventsToolArgsSchema = z.object({
-  stablecoin: z.string().trim().min(1).optional(),
-  active: z.boolean().optional(),
-  limit: z.number().int().min(1).max(50).optional(),
-  cursor: z.string().trim().min(1).optional(),
-  includePending: z.boolean().optional(),
-}).strict();
+function buildMcpInstructions(): string {
+  const keyless: string[] = [];
+  const anyKey: string[] = [];
+  const planGated = new Map<string, string[]>();
+  for (const tool of MCP_TOOL_DEFINITIONS) {
+    const access = getMcpToolAccess(tool.restPath);
+    if (access.kind === "keyless") keyless.push(tool.name);
+    else if (access.kind === "any-key") anyKey.push(tool.name);
+    else {
+      const label = formatRequiredKeyPlansLabel(access.plans);
+      planGated.set(label, [...(planGated.get(label) ?? []), tool.name]);
+    }
+  }
+  const keyLabel = `supporter, ${formatRequiredKeyPlansLabel(API_KEY_PLAN_VALUES)}`;
+  const parts = [
+    "Pharos stablecoin risk, compliance, and contract-resolution server. All tools are read-only and preserve response freshness metadata (_meta and _transport headers).",
+    `Without an X-API-Key, only ${joinToolNames(keyless)} ${keyless.length === 1 ? "is" : "are"} available.`,
+    `Pass an X-API-Key header (${keyLabel} from ${SITE_ORIGIN}/api/) to unlock ${joinToolNames(anyKey)}.`,
+    ...[...planGated].map(([label, names]) =>
+      `${label.charAt(0).toUpperCase()}${label.slice(1)} keys also unlock ${joinToolNames(names)}.`),
+  ];
+  return parts.join(" ");
+}
 
-const StressSignalsToolArgsSchema = z.object({
-  stablecoin: z.string().trim().min(1).optional(),
-  days: z.number().int().min(1).max(90).optional(),
-}).strict();
+interface McpToolManifestEntry {
+  name: McpToolName;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  annotations: typeof READ_ONLY_TOOL_ANNOTATIONS;
+}
 
-const StablecoinReservesToolArgsSchema = z.object({
-  stablecoin: z.string().trim().min(1),
-}).strict();
+let mcpToolManifest: readonly McpToolManifestEntry[] | null = null;
+
+/** Built lazily on first use; `inputSchema` is the JSON Schema of the parser that admits the call. */
+function getMcpToolManifest(): readonly McpToolManifestEntry[] {
+  mcpToolManifest ??= MCP_TOOL_DEFINITIONS.map((tool) => {
+    const { $schema: _dialect, ...inputSchema } = z.toJSONSchema(tool.args, { io: "input" });
+    return {
+      name: tool.name,
+      description: `${tool.description} ${describeMcpToolAccess(getMcpToolAccess(tool.restPath))}`,
+      inputSchema,
+      annotations: READ_ONLY_TOOL_ANNOTATIONS,
+    };
+  });
+  return mcpToolManifest;
+}
 
 const JsonRpcRequestSchema = z.object({
   jsonrpc: z.literal("2.0"),
@@ -372,17 +365,6 @@ function invalidToolArgsResponse(id: string | number | null, detail: string): Re
   });
 }
 
-const MCP_TOOL_REST_PATH: Record<string, string> = {
-  get_safety_grades: API_PATHS.safetyGrades(),
-  resolve_stablecoin: API_PATHS.resolve(),
-  get_risk_check: API_PATHS.riskCheck(),
-  get_compliance: API_PATHS.compliance(),
-  get_safety_report_card: API_PATHS.reportCardsV9Detail("usdc-circle").split("?")[0]!,
-  get_depeg_events: API_PATHS.depegEvents(),
-  get_stress_signals: API_PATHS.stressSignals(),
-  get_stablecoin_reserves: API_PATHS.stablecoinReserves("usdc-circle"),
-};
-
 function resolveMcpToolRestPath(toolName: string): string | null {
   return Object.prototype.hasOwnProperty.call(MCP_TOOL_REST_PATH, toolName)
     ? MCP_TOOL_REST_PATH[toolName]!
@@ -397,11 +379,9 @@ function isMcpToolEntitled(
   if (trustedAdmin) return true;
   const restPath = resolveMcpToolRestPath(toolName);
   if (!restPath) return false;
-  const requiredPlans = getEndpointRequiredKeyPlans(restPath);
-  if (requiredPlans && requiredPlans.length > 0) {
-    return isApiKeyEntitledToPlans(apiKey, requiredPlans);
-  }
-  return getPublicApiAccess(restPath) === "exempt" || apiKey != null;
+  const access = getMcpToolAccess(restPath);
+  if (access.kind === "plans") return isApiKeyEntitledToPlans(apiKey, access.plans);
+  return access.kind === "keyless" || apiKey != null;
 }
 
 async function filterSafetyGradesResponse(restResponse: Response, stablecoinId: string): Promise<Response> {
@@ -535,7 +515,9 @@ async function executeToolCall(
     case "get_safety_report_card": {
       const parsed = SafetyReportCardToolArgsSchema.safeParse(argsInput);
       if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
-      const query = API_PATHS.reportCardsV9Detail(parsed.data.stablecoin);
+      const { stablecoin, ...optIns } = parsed.data;
+      const query = `${API_PATHS.reportCardsV9Detail(stablecoin)}${
+        Object.entries(optIns).map(([name, value]) => `&${name}=${encodeURIComponent(value)}`).join("")}`;
       return formatRestToolResult(await runCachedRestTool(query, execCtx, auth, async (url) => {
         const { handleReportCardsV9Detail } = await import("./report-cards-v9-projections");
         return handleReportCardsV9Detail(db, url);
@@ -656,7 +638,7 @@ export async function handleMcp(
           name: "pharos",
           version: PUBLIC_API_CONTRACT_VERSION,
         },
-        instructions: MCP_INSTRUCTIONS,
+        instructions: buildMcpInstructions(),
       });
     }
 
@@ -665,7 +647,7 @@ export async function handleMcp(
 
     case "tools/list":
       return jsonRpcResult(requestId, {
-        tools: MCP_TOOLS.filter((tool) => isMcpToolEntitled(apiKey, tool.name, trustedAdmin)),
+        tools: getMcpToolManifest().filter((tool) => isMcpToolEntitled(apiKey, tool.name, trustedAdmin)),
       });
 
     case "tools/call": {

@@ -331,7 +331,7 @@ Mechanism overlay components may carry `review: { reviewedAt, reviewer, rational
 
 ## Compact website representations
 
-`shared/types/report-cards-v9-projections.ts` owns projection schema 1. `/api/report-cards/v9-table` and `/api/report-cards/v9-detail?stablecoin=<id>` are strict, site-only and response-cache-bypassed. Their descriptors have distinct full/table/per-coin keys and retain the report producer polling cadence; compact objects never enter the full-report cache.
+`shared/types/report-cards-v9-projections.ts` owns projection schema 1. `/api/report-cards/v9-table` and `/api/report-cards/v9-detail?stablecoin=<id>` are strict and response-cache-bypassed. The table is site-only; the per-coin detail is also a keyed public route (`X-API-Key`), probed with `usdt-tether`. Their descriptors have distinct full/table/per-coin keys and retain the report producer polling cadence; compact objects never enter the full-report cache.
 
 Both representations retain accepted generation, global completeness, null/NR/partial/pipeline-gap semantics and live held health. Browsers validate them before admission to their independent query keys; the public full report and free grades remain unchanged.
 
