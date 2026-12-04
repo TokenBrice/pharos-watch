@@ -1,7 +1,6 @@
 "use client";
 
 import type { ReactNode } from "react";
-// eslint-disable-next-line no-restricted-imports -- this wrapper supplies the homepage's neutral fallback.
 import { SectionErrorBoundary } from "@/components/section-error-boundary";
 import { cn } from "@/lib/utils";
 

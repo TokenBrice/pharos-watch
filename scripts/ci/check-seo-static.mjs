@@ -715,11 +715,13 @@ function checkLegacyOgRules(mapPath, rules, errors) {
     return owned;
   }
   for (const [file, hash] of Object.entries(map)) {
-    const target = `/og/v2/image-${hash}.png`;
-    const matches = [...owned].filter((candidate) => candidate.source === `/${file}`);
     if (!/^og-[a-z0-9-]+\.png$/.test(file) || typeof hash !== "string" || !isEvergreenImageHash(hash)) {
       errors.push(`legacy OG map entry ${file} is not an /og-*.png to /og/v2/ identity`);
-    } else if (matches.length !== 1 || matches[0].destination !== target || matches[0].status !== "301") {
+      continue;
+    }
+    const target = `/og/v2/image-${hash}.png`;
+    const matches = [...owned].filter((candidate) => candidate.source === `/${file}`);
+    if (matches.length !== 1 || matches[0].destination !== target || matches[0].status !== "301") {
       errors.push(`legacy OG map entry /${file} needs the _redirects rule /${file} ${target} 301`);
     }
   }
