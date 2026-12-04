@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { linkSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import {
@@ -26,11 +27,35 @@ import {
  * vocabulary drift they accumulated (legacy work types, prose sentinels,
  * `family`); newly appended rows must satisfy the current roster, the current
  * work-type/resolution-mode vocabularies and the churn rules.
+ *
+ * Two on-disk layouts are read through one path. The legacy layout is the
+ * single file. The segmented layout is the sibling directory
+ * (`<ledger>/NNNN.json`): segment `0000` is the frozen single-file ledger (a v1
+ * envelope whose SHA-256 is pinned below) and each later segment is a v2
+ * envelope holding only the decisions appended by one write. Readers see the
+ * ordered concatenation; writers only ever create the next segment.
  */
 
 export const CURATION_LEDGER_PATH =
   ".github/artifacts/safety-score-missing-data-reviewed-ledger.json";
 export const CURATION_LEDGER_SCHEMA_VERSION = 1;
+export const CURATION_LEDGER_SEGMENT_SCHEMA_VERSION = 2;
+/**
+ * SHA-256 of segment `0000`: the 19,672,026-byte single-file ledger at
+ * `da10af6d6`, frozen verbatim at the segment cutover. The cutover re-pins it
+ * only if the single file advanced before then; afterwards a change rewrites history.
+ */
+export const CURATION_LEDGER_SEGMENT_0000_SHA256 =
+  "afcae0f569ae1f255aaf4ab15b106ee9cfed9ed6654b4a9e2f152704ef7d16bc";
+/**
+ * Historical work-type spellings frozen in segment `0000` (decisions 6007/6008
+ * record `DEPLOYMENT_CONTROL` on `DEPLOYMENT_CONTROLS:` groups). Documented in
+ * every v2 envelope; such rows are never rewritten or re-appended.
+ */
+export const CURATION_LEDGER_HISTORICAL_WORK_TYPE_ALIASES: Readonly<Record<string, WorkType>> = {
+  DEPLOYMENT_CONTROL: "DEPLOYMENT_CONTROLS",
+};
+const CURATION_LEDGER_SEGMENT_FILE = /^(\d{4})\.json$/;
 
 /** Canonical field roster and order. New decisions are serialized in this order. */
 export const CURATION_LEDGER_DECISION_FIELDS = [
@@ -139,6 +164,7 @@ export type LedgerAppendFailureReason =
   | "unpark-evidence-not-new"
   | "append-only-violation"
   | "ledger-changed"
+  | "ledger-segment-invalid"
   | "decision-input-invalid";
 
 /** Machine-readable refusal. Never converted into a partial append. */
@@ -287,6 +313,18 @@ const EnvelopeSchema = z
   })
   .strict();
 
+const SegmentEnvelopeSchema = z
+  .object({
+    schemaVersion: z.literal(CURATION_LEDGER_SEGMENT_SCHEMA_VERSION),
+    segment: z.number().int().positive(),
+    description: nonEmptyText,
+    decisionFields: z.array(nonEmptyText).min(1),
+    allowedDecisions: z.array(z.enum(CURATION_DECISIONS)).min(1),
+    historicalWorkTypeAliases: z.record(z.string(), z.string()),
+    decisions: z.array(z.unknown()).min(1),
+  })
+  .strict();
+
 function describeIssues(error: z.ZodError): string {
   return error.issues
     .slice(0, 6)
@@ -298,26 +336,25 @@ function sameTextArray(left: readonly string[], right: readonly string[]): boole
   return left.length === right.length && left.every((value, index) => value === right[index]);
 }
 
-/**
- * Parse and validate a ledger envelope without normalizing stored decisions.
- * The returned objects are the parsed source objects, so serialization keeps
- * historical field order and unknown keys intact.
- */
-export function parseCurationLedger(value: unknown): CurationLedger {
-  const envelope = EnvelopeSchema.safeParse(value);
+function parseEnvelope<T extends z.infer<typeof EnvelopeSchema> | z.infer<typeof SegmentEnvelopeSchema>>(
+  schema: z.ZodType<T>,
+  value: unknown,
+  location: string,
+): T {
+  const envelope = schema.safeParse(value);
   if (!envelope.success) {
-    throw new LedgerAppendError("ledger-envelope-invalid", describeIssues(envelope.error));
+    throw new LedgerAppendError("ledger-envelope-invalid", `${location}${describeIssues(envelope.error)}`);
   }
   if (!sameTextArray(envelope.data.decisionFields, CURATION_LEDGER_DECISION_FIELDS)) {
     throw new LedgerAppendError(
       "ledger-envelope-invalid",
-      `decisionFields roster drifted; expected ${CURATION_LEDGER_DECISION_FIELDS.join(", ")}`,
+      `${location}decisionFields roster drifted; expected ${CURATION_LEDGER_DECISION_FIELDS.join(", ")}`,
     );
   }
   if (!sameTextArray(envelope.data.allowedDecisions, CURATION_DECISIONS)) {
     throw new LedgerAppendError(
       "ledger-envelope-invalid",
-      `allowedDecisions drifted; expected ${CURATION_DECISIONS.join(", ")}`,
+      `${location}allowedDecisions drifted; expected ${CURATION_DECISIONS.join(", ")}`,
     );
   }
   for (const [index, decision] of envelope.data.decisions.entries()) {
@@ -325,19 +362,68 @@ export function parseCurationLedger(value: unknown): CurationLedger {
     if (!parsed.success) {
       throw new LedgerAppendError(
         "ledger-envelope-invalid",
-        `decisions.${index}: ${describeIssues(parsed.error)}`,
+        `${location}decisions.${index}: ${describeIssues(parsed.error)}`,
       );
     }
   }
+  return envelope.data;
+}
+
+/**
+ * Parse and validate a ledger without normalizing stored decisions. The
+ * returned objects are the parsed source objects, so serialization keeps
+ * historical field order and unknown keys intact.
+ *
+ * `value` is one v1 envelope (the single-file layout) or the ordered segment
+ * envelopes of the segmented layout: segment 0 is the v1 envelope, every later
+ * segment a v2 envelope naming its own index. Segmented decisions are returned
+ * as their ordered concatenation under segment 0's envelope metadata.
+ */
+export function parseCurationLedger(value: unknown): CurationLedger {
+  const segments = Array.isArray(value) ? value : [value];
+  if (segments.length === 0) {
+    throw new LedgerAppendError("ledger-segment-invalid", "a segmented ledger needs segment 0000");
+  }
+  const location = (index: number) => (Array.isArray(value) ? `segments.${index}.` : "");
+  const head = parseEnvelope(EnvelopeSchema, segments[0], location(0));
+  const decisions = [...head.decisions];
+  for (let index = 1; index < segments.length; index += 1) {
+    const segment = parseEnvelope(SegmentEnvelopeSchema, segments[index], location(index));
+    if (segment.segment !== index) {
+      throw new LedgerAppendError(
+        "ledger-segment-invalid",
+        `${location(index)}segment names index ${segment.segment}; segments must be contiguous`,
+      );
+    }
+    if (canonicalLedgerJson(segment.historicalWorkTypeAliases) !==
+      canonicalLedgerJson(CURATION_LEDGER_HISTORICAL_WORK_TYPE_ALIASES)) {
+      throw new LedgerAppendError(
+        "ledger-envelope-invalid",
+        `${location(index)}historicalWorkTypeAliases drifted from the frozen alias set`,
+      );
+    }
+    // v2 rows were written through the current-vocabulary append path; the
+    // historical aliases stay readable only in the frozen v1 segment 0000.
+    for (const [row, decision] of segment.decisions.entries()) {
+      const { workType, resolutionMode } = decision as CurationLedgerDecision;
+      if (!CURATION_WORK_TYPES.has(workType as WorkType) ||
+        !CURATION_RESOLUTION_MODES.has(resolutionMode as ResolutionMode)) {
+        throw new LedgerAppendError(
+          "ledger-envelope-invalid",
+          `${location(index)}decisions.${row}: ${workType}/${resolutionMode} is outside the current vocabulary`,
+        );
+      }
+    }
+    decisions.push(...segment.decisions);
+  }
   // `decisions` stays the parsed source objects (validated above) so historical
   // key order and unknown fields survive an append/write cycle unchanged.
-  const decisions = envelope.data.decisions as CurationLedgerDecision[];
   return {
     schemaVersion: CURATION_LEDGER_SCHEMA_VERSION,
-    description: envelope.data.description,
-    decisionFields: envelope.data.decisionFields,
-    allowedDecisions: envelope.data.allowedDecisions,
-    decisions,
+    description: head.description,
+    decisionFields: head.decisionFields,
+    allowedDecisions: head.allowedDecisions,
+    decisions: decisions as CurationLedgerDecision[],
   };
 }
 
@@ -349,24 +435,158 @@ export function sha256Hex(contents: string | Uint8Array): string {
   return createHash("sha256").update(contents).digest("hex");
 }
 
-export interface ReadCurationLedgerResult {
-  ledger: CurationLedger;
-  sha256: string;
-  text: string;
+/** Serialize the decisions appended by one write as segment `index` (v2 envelope). */
+export function serializeCurationLedgerSegment(
+  index: number,
+  head: CurationLedger,
+  decisions: readonly unknown[],
+): string {
+  return `${JSON.stringify({
+    schemaVersion: CURATION_LEDGER_SEGMENT_SCHEMA_VERSION,
+    segment: index,
+    description: `${head.description} Append segment ${index}; segment 0000 holds the frozen v1 history.`,
+    decisionFields: head.decisionFields,
+    allowedDecisions: head.allowedDecisions,
+    historicalWorkTypeAliases: CURATION_LEDGER_HISTORICAL_WORK_TYPE_ALIASES,
+    decisions,
+  }, null, 2)}\n`;
 }
 
-export function readCurationLedger(path: string = CURATION_LEDGER_PATH): ReadCurationLedgerResult {
-  const text = readFileSync(path, "utf8");
-  let parsed: unknown;
+export interface CurationLedgerReadOptions {
+  /** Pinned segment `0000` digest; tests pass their fixture's. */
+  segment0000Sha256?: string;
+}
+
+export interface CurationLedgerSegmentRef {
+  path: string;
+  sha256: string;
+}
+
+export interface ReadCurationLedgerResult {
+  ledger: CurationLedger;
+  /**
+   * Single file: SHA-256 of its bytes. Segmented: SHA-256 over the ordered
+   * `name<TAB>sha256` segment list, so any segment edit, removal or concurrent
+   * append changes it.
+   */
+  sha256: string;
+  /** Single-file bytes; segmented reads leave it empty. */
+  text: string;
+  /** Ordered segments of a segmented ledger; absent for the single file. */
+  segments?: readonly CurationLedgerSegmentRef[];
+}
+
+function statOrNull(path: string): ReturnType<typeof statSync> | null {
   try {
-    parsed = JSON.parse(text) as unknown;
+    return statSync(path);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException)?.code === "ENOENT") return null;
+    throw error;
+  }
+}
+
+/**
+ * Resolve a ledger path to its layout. A directory is a segmented ledger; a
+ * missing `<ledger>.json` whose sibling `<ledger>/` exists resolves to that
+ * directory, so the default path and legacy `--ledger <file>` flags keep
+ * working after the cutover. A segment file is refused (it would read only
+ * part of history), as is a file and directory present side by side, whichever
+ * of the two paths is passed.
+ */
+export function resolveCurationLedgerLayout(
+  path: string,
+): { layout: "file"; path: string } | { layout: "segmented"; directory: string } {
+  const stat = statOrNull(path);
+  if (stat?.isDirectory()) {
+    const legacy = `${path.replace(/[\\/]+$/, "")}.json`;
+    if (statOrNull(legacy) !== null) {
+      throw new LedgerAppendError(
+        "ledger-segment-invalid",
+        `${legacy} and the segmented ledger ${path} both exist; refusing to pick one history`,
+      );
+    }
+    return { layout: "segmented", directory: path };
+  }
+  if (stat !== null && CURATION_LEDGER_SEGMENT_FILE.test(basename(path)) &&
+    statOrNull(join(dirname(path), "0000.json"))?.isFile()) {
+    throw new LedgerAppendError(
+      "ledger-segment-invalid",
+      `${path} is one segment of the segmented ledger ${dirname(path)}; pass the ledger path or directory instead`,
+    );
+  }
+  const sibling = path.endsWith(".json") ? path.slice(0, -".json".length) : null;
+  if (sibling !== null && statOrNull(sibling)?.isDirectory()) {
+    if (stat !== null) {
+      throw new LedgerAppendError(
+        "ledger-segment-invalid",
+        `${path} and the segmented ledger ${sibling} both exist; refusing to pick one history`,
+      );
+    }
+    return { layout: "segmented", directory: sibling };
+  }
+  return { layout: "file", path };
+}
+
+function parseLedgerJson(text: string, path: string): unknown {
+  try {
+    return JSON.parse(text) as unknown;
   } catch (error) {
     throw new LedgerAppendError(
       "ledger-envelope-invalid",
       `${path} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  return { ledger: parseCurationLedger(parsed), sha256: sha256Hex(text), text };
+}
+
+const CURATION_LEDGER_STAGE_FILE =
+  /^\.ledger-append-[0-9]{4}-[0-9]+-[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.tmp$/;
+
+function readSegmentedCurationLedger(
+  directory: string,
+  options: CurationLedgerReadOptions,
+): ReadCurationLedgerResult {
+  const names = readdirSync(directory).filter((name) => !CURATION_LEDGER_STAGE_FILE.test(name)).sort();
+  const stray = names.find((name, index) =>
+    CURATION_LEDGER_SEGMENT_FILE.exec(name)?.[1] !== String(index).padStart(4, "0"));
+  if (names.length === 0 || stray !== undefined) {
+    throw new LedgerAppendError(
+      "ledger-segment-invalid",
+      `${directory} must hold only contiguous NNNN.json segments from 0000 (found ${stray ?? "none"})`,
+    );
+  }
+  const segments: CurationLedgerSegmentRef[] = [];
+  const values: unknown[] = [];
+  for (const name of names) {
+    const path = join(directory, name);
+    const bytes = readFileSync(path);
+    segments.push({ path, sha256: sha256Hex(bytes) });
+    values.push(parseLedgerJson(bytes.toString("utf8"), path));
+  }
+  const pinned = options.segment0000Sha256 ?? CURATION_LEDGER_SEGMENT_0000_SHA256;
+  if (segments[0]!.sha256 !== pinned) {
+    throw new LedgerAppendError(
+      "ledger-segment-invalid",
+      `${segments[0]!.path} is immutable: SHA-256 ${segments[0]!.sha256} does not match the pinned ${pinned}`,
+    );
+  }
+  const list = segments.map((segment) => `${basename(segment.path)}\t${segment.sha256}\n`).join("");
+  return { ledger: parseCurationLedger(values), sha256: sha256Hex(list), text: "", segments };
+}
+
+export function readCurationLedger(
+  path: string = CURATION_LEDGER_PATH,
+  options: CurationLedgerReadOptions = {},
+): ReadCurationLedgerResult {
+  const source = resolveCurationLedgerLayout(path);
+  if (source.layout === "segmented") return readSegmentedCurationLedger(source.directory, options);
+  const text = readFileSync(source.path, "utf8");
+  const value = parseLedgerJson(text, source.path);
+  // A single file is exactly one v1 envelope object; a top-level array would
+  // otherwise be read as a segment list (and `[]` must never pass as empty).
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new LedgerAppendError("ledger-envelope-invalid", `${source.path} must hold one v1 envelope object`);
+  }
+  return { ledger: parseCurationLedger(value), sha256: sha256Hex(text), text };
 }
 
 /** Deterministic JSON for comparison only; historical evidence may hold unsafe numbers. */
@@ -538,7 +758,9 @@ export function appendCurationLedgerDecisions(
 
 /**
  * Reject any write that would edit, reorder or drop an existing decision.
- * Appends are the only allowed mutation.
+ * Appends are the only allowed mutation. A segmented ledger is compared as the
+ * ordered concatenation of its segments (what `readCurationLedger` returns), so
+ * a row moved across a segment boundary is a modification too.
  */
 export function assertCurationLedgerAppendOnly(
   previous: CurationLedger,
@@ -566,21 +788,25 @@ export function assertCurationLedgerAppendOnly(
   }
 }
 
-export interface WriteCurationLedgerInput {
+export interface WriteCurationLedgerInput extends CurationLedgerReadOptions {
   path: string;
   ledger: CurationLedger;
-  /** SHA-256 of the bytes read before the append (optimistic concurrency). */
+  /** `sha256` from the read before the append (optimistic concurrency). */
   expectedSha256?: string;
 }
 
 /**
- * Persist an appended ledger atomically. The on-disk ledger is re-read to
- * prove history is preserved and to detect a concurrent append.
+ * Persist an appended ledger. The on-disk ledger is re-read to prove history is
+ * preserved and to detect a concurrent append. A single file is rewritten
+ * atomically; a segmented ledger only gains its next segment, written in full
+ * to a sibling temporary and hard-linked into place, so a failed write never
+ * leaves a truncated segment and an existing segment is never overwritten.
  */
 export function writeCurationLedger(input: WriteCurationLedgerInput): void {
+  const source = resolveCurationLedgerLayout(input.path);
   let existing: ReadCurationLedgerResult | null = null;
   try {
-    existing = readCurationLedger(input.path);
+    existing = readCurationLedger(input.path, input);
   } catch (error) {
     if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
   }
@@ -596,6 +822,46 @@ export function writeCurationLedger(input: WriteCurationLedgerInput): void {
       );
     }
     assertCurationLedgerAppendOnly(existing.ledger, input.ledger);
+  }
+  if (source.layout === "segmented") {
+    if (existing?.segments === undefined) {
+      throw new LedgerAppendError("ledger-changed", `${source.directory} disappeared after it was read`);
+    }
+    const appended = input.ledger.decisions.slice(existing.ledger.decisions.length);
+    if (appended.length === 0) return;
+    const index = existing.segments.length;
+    if (index > 9999) throw new LedgerAppendError("ledger-segment-invalid", "segment index space exhausted");
+    const dir = resolve(source.directory);
+    const parent = dirname(dir);
+    const path = join(dir, `${String(index).padStart(4, "0")}.json`);
+    const payload = serializeCurationLedgerSegment(index, existing.ledger, appended);
+    const stageName = `.ledger-append-${basename(path, ".json")}-${process.pid}-${randomUUID()}.tmp`;
+    // Prefer parent on the same device so dir stays spotless; fall back inside
+    // dir for separate mounts or Linux same-device bind mounts (EXDEV on link).
+    const stageDirs = statSync(dir).dev === statSync(parent).dev ? [parent, dir] : [dir];
+    for (let i = 0; i < stageDirs.length; i++) {
+      const temporary = join(stageDirs[i]!, stageName);
+      try {
+        writeFileSync(temporary, payload, { flag: "wx", flush: true });
+        // link(2) never replaces: a racing append that published first wins.
+        linkSync(temporary, path);
+        return;
+      } catch (error) {
+        const code = (error as NodeJS.ErrnoException)?.code;
+        if (code === "EXDEV" && i + 1 < stageDirs.length) continue;
+        if (code === "EEXIST") {
+          throw new LedgerAppendError("ledger-changed", `${path} was created concurrently; re-read and retry`);
+        }
+        throw error;
+      } finally {
+        try {
+          unlinkSync(temporary);
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+        }
+      }
+    }
+    return;
   }
   const serialized = serializeCurationLedger(input.ledger);
   if (existing?.text === serialized) return;
@@ -682,8 +948,11 @@ export function parseLedgerSentinel(sentinel: unknown): ParsedLedgerSentinel {
     return result;
   }
   const record = sentinel as Record<string, unknown>;
-  const hasGapCondition = Object.hasOwn(record, "doneWhenGapIdAbsent");
-  const hasReasonCondition = Object.hasOwn(record, "doneWhenScoreReasonAbsent");
+  // `hasOwnProperty.call`, not ES2022 `Object.hasOwn`: the Worker-scoped
+  // sentinel checker typechecks this module against an ES2021 lib.
+  const hasOwn = (key: string) => Object.prototype.hasOwnProperty.call(record, key);
+  const hasGapCondition = hasOwn("doneWhenGapIdAbsent");
+  const hasReasonCondition = hasOwn("doneWhenScoreReasonAbsent");
   if (!hasGapCondition && !hasReasonCondition) return result;
   let conditions = 0;
   const gap = record.doneWhenGapIdAbsent;
@@ -720,7 +989,8 @@ append-only reviewed ledger.
 
 Options:
   --decisions <path>       JSON file holding one decision object or an array (required)
-  --ledger <path>          Ledger path (default ${CURATION_LEDGER_PATH})
+  --ledger <path>          Ledger file or segment directory (default ${CURATION_LEDGER_PATH},
+                           which resolves to its sibling segment directory after the cutover)
   --trigger-fired <group>  Claim group whose recorded trigger demonstrably fired;
                            repeatable. Without it a 4th identical outcome needs unpark evidence.
   --write                  Append to the ledger; without it the run is a preview

@@ -35,8 +35,13 @@ function selfTestScanStatus(args: string[], transform = (findings: SelfTestFindi
     const lines = readFileSync(file, "utf8").trimEnd().split("\n");
     for (const [index, line] of lines.entries()) {
       const value = JSON.parse(line);
+      const count = findings.length;
       for (const [key, rule] of [["api_key", "generic-api-key"], ["aws_access_key_id", "aws-access-token"], ["pharos_api_key", "pharos-api-key"]]) {
         if (key in value) findings.push({ File: relative(root, file), StartLine: index + 1, RuleID: rule });
+      }
+      // The unpinned workflows/ ledger segment keeps its reviewed value detectable.
+      if (count === findings.length && /workflows\/artifacts\/[^/]+\/\d{4}\.json$/.test(file)) {
+        findings.push({ File: relative(root, file), StartLine: index + 1, RuleID: "generic-api-key" });
       }
     }
   }
@@ -415,7 +420,9 @@ describe("run-gitleaks", () => {
     expect(fixtures[2]).toEqual(fixtures[0]);
     expect(fixtures[3]).toEqual(fixtures[0]);
     expect(fixtures[0]).toEqual(expect.arrayContaining(fixtures[1]));
-    expect(reports[0]).toEqual([]);
+    expect(reports[0]).toEqual([{
+      File: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json", StartLine: 1, RuleID: "generic-api-key",
+    }]);
     for (const [index, RuleID] of [[1, "aws-access-token"], [2, "generic-api-key"], [3, "pharos-api-key"]] as const) {
       expect(reports[index]).toHaveLength(fixtures[index].length);
       expect(reports[index]).toEqual(expect.arrayContaining(
@@ -433,6 +440,7 @@ describe("run-gitleaks", () => {
       expect(reports[2]).toContainEqual({ File: path, StartLine: 1, RuleID: "generic-api-key" });
     }
     expect(reports.flat().some((finding) => finding.File.endsWith("meteora-dlmm-pinned.json"))).toBe(false);
+    expect(fixtures[0].some(({ File }) => File.endsWith("ledger/0001.json"))).toBe(true);
     for (const fixture of ["raydium-wave4-simulation", "solana-clmm-wave4-pinned"]) {
       const File = `worker/src/cron/dex-liquidity/__tests__/fixtures/${fixture}.json`;
       expect(reports[1]).toContainEqual({ File, StartLine: 1, RuleID: "aws-access-token" });
@@ -597,7 +605,7 @@ describe("run-gitleaks", () => {
       await expect(runGitleaks({
         argv: candidateArgs(trusted),
         ensureBinary: fixtureBinary, runBinary, platformKey: "linux-x64",
-      })).rejects.toThrow("aws control failed");
+      })).rejects.toThrow("public control failed");
       expect(runBinary.mock.calls.every((call) => call[1][0] === "dir")).toBe(true);
     } finally {
       rmSync(root, { recursive: true, force: true });

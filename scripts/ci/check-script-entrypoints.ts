@@ -40,6 +40,10 @@ const NODE_FLAGS_WITH_VALUE = [
 const REVERSE_ENTRYPOINT_DIRS = ["scripts/maintenance", "scripts/ci", "scripts/build-data", ".github/scripts"];
 const REVERSE_ENTRYPOINT_EXTENSIONS = new Set([".mjs", ".js", ".ts", ".mts"]);
 const REVERSE_REFERENCE_ROOTS = ["scripts", "package.json", ".github"];
+// Reviewed data artifacts (the multi-MB curation ledger and its segments) cite
+// script paths as evidence; that never makes a script runnable, and reading them
+// is the bulk of this check's I/O.
+const REVERSE_REFERENCE_EXCLUDED_PREFIXES = [".github/artifacts/"];
 const REVERSE_REFERENCE_EXTENSIONS = new Set([".mjs", ".js", ".ts", ".mts", ".tsx", ".json", ".yml", ".yaml"]);
 
 
@@ -158,7 +162,7 @@ export function collectScriptEntrypointErrors({ root = process.cwd() }: { root?:
     excludedDirs: SKIP_DIRS,
   });
   const referenceContents = referenceFiles
-    .filter((file) => !isTestPath(file))
+    .filter((file) => !isTestPath(file) && !REVERSE_REFERENCE_EXCLUDED_PREFIXES.some((prefix) => file.startsWith(prefix)))
     .map((file) => ({ file, content: readFileSync(resolve(root, file), "utf8") }));
 
   for (const relPath of reverseCandidates) {

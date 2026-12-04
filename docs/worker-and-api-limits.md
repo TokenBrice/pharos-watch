@@ -87,7 +87,7 @@ Conservative scheduler rules:
 - shared slots bundle only related work
 - the quarter-hourly handler sequences jobs instead of fanning them out blindly, with D1-only DDR work on the independent `depegResolverOffset` lane
 - `npm run check:cron-connections` fails any trigger at or above `6/6` and reports `5/6` triggers as **headroom full**
-- the connection check includes budget-only scheduled surfaces that create no separate `cron_runs` rows: `telegram-registration-reconciliation`, `telegram-digest-outbox-drain`, `safety-map-producer-kick`, and `digest-trigger-poll`
+- the connection check includes budget-only scheduled surfaces that create no separate `cron_runs` rows: `telegram-registration-reconciliation`, `telegram-digest-outbox-drain`, `safety-map-producer-kick`, `cron-liveness-kick` (public and heavy), and `digest-trigger-poll`
 
 New fetch-heavy work in an existing trigger slot competes for the same trigger-wide outbound budget. A `5/6` trigger is full for new fetch-heavy work unless the change also reduces existing peak usage or moves work to another slot.
 

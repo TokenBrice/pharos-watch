@@ -8,6 +8,7 @@ import {
   projectReserveQualityClientSummary,
 } from "../stablecoin-detail-reserve-quality-client";
 import { projectReserveAdmissionClientSummary } from "../stablecoin-detail-reserve-admission-client";
+import { resolveNamedFirmReserveReportMaxAgeSec } from "@shared/lib/safety-score-v9/reserve-admission";
 import { describeReserveScoreAdmission, resolveReviewedReserveScoreAttribution } from "../reserve-score-admission";
 import {
   formatCustodySharePct,
@@ -394,6 +395,8 @@ describe("reserve score admission", () => {
       .toMatch(/within 135 days; this one is dated 2026-09-30, 136 days before scoring\.$/);
     expect(review({ ...filedBase, reviewedAt: "2026-10-15" })).toMatchObject({ maxAgeSec: 38 * day });
     expect(review({ ...filedBase, sources: [{ label: "Other", url: "https://example.com/other" }] })).toMatchObject({ maxAgeSec: 38 * day });
+    const tenK = { ...USDC_LIKE_REVIEW, ...filedBase, compositionFiling: { ...compositionFiling, form: "10-K" as const } };
+    expect(["2026-09-30", "2026-06-30"].map((end) => resolveNamedFirmReserveReportMaxAgeSec(tenK, end, null))).toEqual([135 * day, 120 * day]);
 
     const rated = (patch: object, components: object[] = [{ key: "reserve:reserve:x", source: "reserve-exposure", effectiveScoringWeight: 1 }]) =>
       ({ ratingStatus: "rated", breakdowns: { backing: { components } }, ...patch }) as never;

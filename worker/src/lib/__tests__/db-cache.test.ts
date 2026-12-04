@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi, beforeEach } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import {
+  claimCacheWindow,
   getCache,
   prepareCacheUpsert,
   readCacheWithPolicy,
@@ -52,6 +53,17 @@ describe("setCacheIfAbsent", () => {
     expect(sqlite.prepare(
       "SELECT value, updated_at FROM cache WHERE key = 'write-once'",
     ).get()).toEqual({ value: "first", updated_at: 100 });
+  });
+});
+
+describe("claimCacheWindow", () => {
+  it("grants one concurrent claim per window and rejects pre-window timestamps", async () => {
+    const { sqlite, db } = fixtures.open();
+    const claim = (value: string, updatedAt: number) => claimCacheWindow(db, "claim", value, { updatedAt, windowStartSec: 3_600 });
+    expect(await Promise.all([claim("a", 3_700), claim("b", 3_701)])).toEqual([true, false]);
+    expect(sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'claim'").get()).toEqual({ value: "a", updated_at: 3_700 });
+    await expect(claim("c", 3_599)).rejects.toThrow(RangeError);
+    expect(await claimCacheWindow(db, "claim", "d", { updatedAt: 7_200, windowStartSec: 7_200 })).toBe(true);
   });
 });
 

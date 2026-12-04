@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
-import {
-  SAFETY_MAP_KICK_MAX_DISPATCHES,
-  runSafetyMapProducerKick,
-} from "../safety-map-producer-kick";
+import { runCronLivenessKickSurface } from "../cron-liveness-kick";
+import { SAFETY_MAP_KICK_MAX_DISPATCHES, runSafetyMapProducerKick } from "../safety-map-producer-kick";
 
 const DATE = "2026-09-29";
 const MANIFEST_URL = "https://pharos.watch/safety-scores/map.json";
-const DISPATCH_URL =
-  "https://api.github.com/repos/TokenBrice/pharos-watch/actions/workflows/safety-map-refresh.yml/dispatches";
+const [DISPATCH_URL, LIVENESS_URL] = ["safety-map-refresh", "cron-liveness"]
+  .map((name) => `https://api.github.com/repos/TokenBrice/pharos-watch/actions/workflows/${name}.yml/dispatches`);
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => {
@@ -20,30 +18,19 @@ function at(time: string, date = DATE): number {
   return Math.floor(Date.parse(`${date}T${time}Z`) / 1_000);
 }
 
-interface FetchScript {
-  manifest: () => Response;
-  dispatch?: () => Response;
-}
-
-function stubFetch(script: FetchScript) {
+function stubFetch(script: { manifest: () => Response; dispatch?: () => Response }) {
   const calls: Array<{ url: string; init?: RequestInit }> = [];
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
     const url = String(input);
     calls.push({ url, init });
     if (url === MANIFEST_URL) return script.manifest();
-    if (url === DISPATCH_URL && script.dispatch) return script.dispatch();
+    if ((url === DISPATCH_URL || url === LIVENESS_URL) && script.dispatch) return script.dispatch();
     throw new Error(`unexpected fetch ${url}`);
   }));
-  return {
-    calls,
-    dispatches: () => calls.filter((call) => call.url === DISPATCH_URL),
-  };
+  return { calls, dispatches: () => calls.filter((call) => call.url.endsWith("/dispatches")) };
 }
 
-const manifestFor = (date: string) => () => new Response(JSON.stringify({ date }), {
-  status: 200,
-  headers: { "Content-Type": "application/json" },
-});
+const manifestFor = (date: string) => () => Response.json({ date });
 const accepted = () => new Response(null, { status: 204 });
 
 describe("safety map producer kick", () => {
@@ -76,6 +63,7 @@ describe("safety map producer kick", () => {
 
     expect(result).toMatchObject({ action: "dispatched", outcome: "ok", manifestDate: "2026-09-28", dispatches: 1 });
     const [dispatch] = fetchLog.dispatches();
+    expect(dispatch?.url).toBe(DISPATCH_URL);
     expect(dispatch?.init?.method).toBe("POST");
     expect(JSON.parse(String(dispatch?.init?.body))).toEqual({ ref: "main", inputs: { mode: "ensure" } });
     expect(new Headers(dispatch?.init?.headers).get("Authorization")).toBe("Bearer token");
@@ -106,11 +94,7 @@ describe("safety map producer kick", () => {
       "dispatched", "awaiting-render", "awaiting-render",
       "dispatched", "attempts-exhausted",
     ]);
-    expect(exhausted).toMatchObject({
-      action: "attempts-exhausted",
-      outcome: "degraded",
-      dispatches: SAFETY_MAP_KICK_MAX_DISPATCHES,
-    });
+    expect(exhausted).toMatchObject({ action: "attempts-exhausted", outcome: "degraded", dispatches: SAFETY_MAP_KICK_MAX_DISPATCHES });
     expect(fetchLog.dispatches()).toHaveLength(SAFETY_MAP_KICK_MAX_DISPATCHES);
   });
 
@@ -150,5 +134,43 @@ describe("safety map producer kick", () => {
 
     expect(result).toMatchObject({ action: "token-missing", outcome: "degraded" });
     expect(fetchLog.dispatches()).toEqual([]);
+  });
+});
+
+describe("cron liveness kick", () => {
+  afterEach(() => vi.useRealTimers());
+
+  const kick = (db: D1Database, worker: "public" | "heavy", time: string, githubToken?: string) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(at(`${time}:00`) * 1_000);
+    return runCronLivenessKickSurface({
+      db,
+      scheduleKey: worker === "heavy" ? ("v9Supply" + "AttributionOffset") : "digestTriggerPoll",
+      env: { GITHUB_PAT: githubToken },
+    } as never);
+  };
+
+  it("dispatches once per UTC hour from whichever Worker claims it", async () => {
+    const { db } = fixtures.open();
+    const fetchLog = stubFetch({ manifest: accepted, dispatch: accepted });
+    const polls = [["heavy", "10:08"], ["public", "10:10", "t"], ["heavy", "10:23", "t"], ["heavy", "10:53"],
+      ["heavy", "11:08", "t"], ["public", "11:10", "t"]] as const;
+    const seen: string[] = [];
+    for (const [worker, time, githubToken] of polls) {
+      const result = await kick(db, worker, time, githubToken);
+      seen.push(`${result?.action}:${result?.outcome}`);
+    }
+    expect(seen).toEqual(["token-missing:degraded", "dispatched:ok", "claimed:null", "claimed:null", "dispatched:ok", "claimed:null"]);
+    expect(fetchLog.dispatches().map((call) => [call.url, String(call.init?.body)]))
+      .toEqual(Array(2).fill([LIVENESS_URL, '{"ref":"main"}']));
+  });
+
+  it("reports a rejected dispatch and never fails its slot", async () => {
+    const { db } = fixtures.open();
+    stubFetch({ manifest: accepted, dispatch: () => new Response("nope", { status: 500 }) });
+    expect(await kick(db, "public", "10:00", "t"))
+      .toMatchObject({ action: "dispatch-failed", outcome: "degraded", error: "dispatch-http-500: nope" });
+    // Resolves despite a D1 outage, so the slot is never failed.
+    expect(await kick({ prepare: () => { throw new Error("D1 down"); } } as never, "heavy", "10:00", "t")).toBeNull();
   });
 });

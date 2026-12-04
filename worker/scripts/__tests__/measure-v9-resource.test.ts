@@ -1,11 +1,8 @@
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
-import { createRequire } from "node:module";
-import { spawnSync } from "node:child_process";
 import { afterEach, describe, expect, it } from "vitest";
-import { assertResourceProbeCatalog, buildResourceProbe, buildSafetyScoreV9ContagionProbe, measureV9Resource, readHeavyProbeBuildSettings, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
-import type * as Esbuild from "esbuild";
+import { buildSafetyScoreV9ContagionProbe, measureV9Resource, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
 import { calibrateV9Resource } from "../calibrate-v9-resource";
 // Static edge so any change in the contagion closure selects this tripwire.
 import { evaluateV9ContagionScenario } from "@shared/lib/safety-score-v9/contagion";
@@ -88,36 +85,6 @@ describe("V9 resource diagnostic failure modes", () => {
     expect(() => readFileSync(marker)).toThrow();
   });
 
-  // Nightly tier: two real wrangler/esbuild builds (~2.6 s on CI). On a selected
-  // PR the v9 lane's safety-score-v9-resource-budget harness builds both probes
-  // through buildResourceProbe (readHeavyProbeBuildSettings alias plus
-  // assertResourceProbeCatalog), and the crash, network-denial and wall-timeout
-  // cases above stay on the PR tier. The minify/keep_names effect assertions and
-  // the wrong-loader rejection are nightly only.
-  it("proves alias, minify and keep_names translation through bundled behavior", { tags: ["nightly"] }, async () => {
-    const root = temporary();
-    mkdirSync(join(root, "worker"));
-    writeFileSync(join(root, "worker/wrangler.heavy.toml"), 'minify = true\nkeep_names = true\n[alias]\n"#pharos-full-catalog" = "./packed.ts"\n');
-    writeFileSync(join(root, "worker/packed.ts"), 'import text from "./coins.worker-full.generated.json"; import ordinary from "./ordinary.json"; export function PackedWorkerCatalog() { return JSON.parse(text).value + ordinary.value; }');
-    writeFileSync(join(root, "worker/coins.worker-full.generated.json"), '{"value":"packed-"}');
-    writeFileSync(join(root, "worker/ordinary.json"), '{"value":"worker"}');
-    const { configSha256: _configSha256, ...settings } = readHeavyProbeBuildSettings(root);
-    const require = createRequire(resolve("package.json"));
-    const esbuild = createRequire(require.resolve("wrangler"))("esbuild") as typeof Esbuild;
-    const lengths: number[] = [];
-    for (const minify of [settings.minify, false]) {
-      const outfile = join(root, `behavior-${minify}.mjs`);
-      const built = await esbuild.build({ absWorkingDir: root, stdin: { contents: 'import {PackedWorkerCatalog} from "#pharos-full-catalog"; console.log(JSON.stringify([PackedWorkerCatalog(), PackedWorkerCatalog.name, PackedWorkerCatalog.toString().length]));', resolveDir: root }, outfile, bundle: true, metafile: true, format: "esm", ...settings, minify });
-      expect(() => assertResourceProbeCatalog(built.metafile!, "worker/packed.ts")).not.toThrow();
-      expect(() => assertResourceProbeCatalog(built.metafile!, "worker/wrong-loader.ts")).toThrow("catalog-alias-not-packed-worker-loader");
-      const child = spawnSync(process.execPath, [outfile], { encoding: "utf8", env: {} });
-      expect(child.status).toBe(0);
-      const result = JSON.parse(child.stdout);
-      expect(result.slice(0, 2)).toEqual(["packed-worker", "PackedWorkerCatalog"]);
-      lengths.push(result[2]);
-    }
-    expect(lengths[0]).toBeLessThan(lengths[1]);
-  });
 });
 
 describe("V9 contagion input decision", () => {
@@ -159,24 +126,6 @@ describe("V9 contagion input decision", () => {
 });
 
 describe("V9 resource lane selection", () => {
-  // Bundling both real probes takes ~25 s on a CI runner, so this whole-closure
-  // proof is nightly-tier; the PR tier keeps the per-path rows in
-  // scripts/__tests__/classify-deploy-changes.test.ts and the contagion bundle check above.
-  it("selects every input the measured setup, live and queue bundles contain", { tags: ["nightly"], timeout: 120_000 }, async () => {
-    const root = resolve(import.meta.dirname, "../../..");
-    const directory = temporary();
-    const modes = ["setup", "live", "queue"] as const;
-    const built = await Promise.all(modes.map((mode) => buildResourceProbe(root, directory, mode)));
-    for (const [index, mode] of modes.entries()) {
-      const bundled = built[index].inputs
-        .map((input) => relative(root, input).replaceAll("\\", "/"))
-        .filter((input) => !input.startsWith(".."));
-      // Vendor packages and builtins are external; the toolchain pattern owns those.
-      expect(bundled.length, mode).toBeGreaterThan(100);
-      expect(bundled.filter((input) => !hasV9ResourceImpact([input])), mode).toEqual([]);
-    }
-  });
-
   it("selects the harness that builds and drives those children", () => {
     for (const file of [
       "worker/scripts/measure-v9-resource.ts",

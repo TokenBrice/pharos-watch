@@ -7,16 +7,12 @@ import {
   type DdrrAssessmentInput,
   type DdrrV2CoverageInput,
   type DdrrV2InvalidatedPredictionInput,
-} from "../index";
-import {
-  buildDdrrCoverageRow,
-  deriveActualOutcome,
-  classifyActualEpisode,
   reviewDdrrV2Rows,
-  reviewDepegResolverAssessment,
-  reviewDepegResolverNoCall,
-  summarizeDdrrRows,
 } from "../index";
+import { lookupActualEvent } from "../inputs";
+import { classifyActualEpisode, deriveActualOutcome } from "../outcomes";
+import { buildDdrrCoverageRow, reviewDepegResolverAssessment, reviewDepegResolverNoCall } from "../review";
+import { summarizeDdrrRows } from "../summary";
 
 const STARTED_AT = 90_000;
 const LOCKED_AT = STARTED_AT + 24 * 3_600;
@@ -608,6 +604,8 @@ describe("DDRR coverage metrics", () => {
     expect(summary.headline.recoveryLikelihoodScoredCount).toBe(2);
     expect(summary.headline.recoveryLikelihoodAccuracyPct).toBe(0.5);
     expect(summary.headline.predictionRatePct).toBe(2 / 3);
+    const event = actualEvent();
+    expect([new Map([[4, event]]), { 4: event }, {}].map((lookup) => lookupActualEvent(lookup, 4))).toEqual([event, event, null]);
   });
 
   it("uses denominator-safe percentages for empty policy universes", () => {

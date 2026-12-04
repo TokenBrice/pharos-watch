@@ -37,9 +37,23 @@ For numeric memory and OOM attribution, use [`npm run ops:worker-memory`](./cron
 3. Correlate platform scheduled invocations, deployed Worker version, recent rollout and Cloudflare incident evidence. Separate delivery absence from a delivered slot whose child crashed or held publication.
 4. Inspect producer generations and dependent publication clocks. Missed triggers are lost opportunities, not proof that a later run replayed them. Historical gap repair requires the lane's existing generation-bound procedure; never invent completed rows.
 
+## Monitor kick and blind spot
+
+GitHub's `schedule` start is best-effort (30-day review: median gap ~4.7 h), so both Workers also dispatch `cron-liveness.yml` through the GitHub API. The budget-only `cron-liveness-kick` (`worker/src/cron/cron-liveness-kick.ts`) runs serially on the public five-minute `digestTriggerPoll` and ahead of attribution on heavy's fastest lane, `v9SupplyAttributionOffset`. The first poll of each UTC hour claims the D1 `cache` row `cron-liveness:kick-claim:v1` with a conditional upsert that only replaces a claim older than the hour (no migration), then sends one dispatch. The two roles therefore dispatch at most once per hour together, a lost response costs only that hour, and later polls in a claimed hour read the row and record nothing. Because either role can claim, one role's stall still starts the monitor that reports it.
+
+Each role reads its own `GITHUB_PAT` Worker secret (fine-grained, this repository, Actions read and write). The owner sets the heavy copy separately; from `worker/`:
+
+```bash
+npx wrangler secret put GITHUB_PAT --config wrangler.heavy.toml
+```
+
+Without it the heavy kick reports degraded `token-missing` budget-only telemetry, and only in hours the public Worker has not claimed; it never claims the hour and never fails the attribution slot. A rejected or failed request is reported as `dispatch-failed` and waits for the next hour, never an in-line retry.
+
+**Blind spot:** a full Cloudflare outage (or both roles' delivery stalling together) silences both kicks. The monitor then runs only on GitHub's best-effort schedule, so detection can lag by hours: corroborate with Cloudflare status and the platform evidence above. A GitHub API outage degrades the kick's telemetry, not scheduled delivery.
+
 ## Recovery
 
-No automatic schedule PUT/reset is permitted. Do not reset leases, checkpoints or cron rows. The external GitHub monitor declares `43 * * * *` UTC (hourly) plus manual dispatch, but delivery is best-effort (30-day review: median gap ~4.7 h), not a ten-minute external SLA. It upserts one open incident issue before failing on stall/unavailability or transport/schema failure, and closes that issue on the next passing run.
+No automatic schedule PUT/reset is permitted. Do not reset leases, checkpoints or cron rows. The external GitHub monitor declares `43 * * * *` UTC (hourly) plus manual dispatch and the [Worker kick](#monitor-kick-and-blind-spot), but GitHub's own schedule is best-effort, not a ten-minute external SLA. It upserts one open incident issue before failing on stall/unavailability or transport/schema failure, and closes that issue on the next passing run.
 
 A platform delivery stall may recover without a configuration change. Keep observing platform events and successive live requests. The passing run closes the incident only after actual starts resume for the affected role and the lane/receipt evidence is current; other independent blockers may remain. An operator-directed schedule change requires a reviewed Cloudflare/deployment procedure and preserved before/after evidence, never an in-dashboard repair button.
 

@@ -1262,6 +1262,7 @@ describe("handleStatus telegram and cron surfaces", () => {
         "cron:budget-surface:telegram-registration-reconciliation",
         "cron:budget-surface:telegram-digest-outbox-drain",
         "cron:budget-surface:safety-map-producer-kick",
+        "cron:budget-surface:cron-liveness-kick",
         "cron:budget-surface:digest-trigger-poll",
       ], [
         {
@@ -1310,6 +1311,7 @@ describe("handleStatus telegram and cron surfaces", () => {
         telemetryStatus: "missing",
         outcome: "unknown",
       }),
+      expect.objectContaining({ job: "cron-liveness-kick", telemetryStatus: "missing" }),
       expect.objectContaining({
         job: "digest-trigger-poll",
         telemetryStatus: "fresh",
@@ -1317,8 +1319,8 @@ describe("handleStatus telegram and cron surfaces", () => {
         skippedReason: "no-pending-request",
       }),
     ]);
-    expect(body.summary.budgetOnlySurfaceCount).toBe(5);
-    expect(body.summary.budgetOnlySurfaceMissingTelemetry).toBe(4);
+    expect(body.summary.budgetOnlySurfaceCount).toBe(6);
+    expect(body.summary.budgetOnlySurfaceMissingTelemetry).toBe(5);
   });
 
   it("includes in-flight cron progress when a leased job is still running", async () => {

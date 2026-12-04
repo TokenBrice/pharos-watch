@@ -731,7 +731,12 @@ export function runGitleaksConfigSelfTest(
       `bridge-meta:eurot-token-teknoloji:${["c4d94e69af", "7b57c052ce"].join("")}`,
       `bridge-meta:tgbp-tokenised:${["8564a2ec79", "9484aab123"].join("")}`,
     ];
-    const ledgerPath = ".github/artifacts/safety-score-missing-data-reviewed-ledger.json";
+    // The legacy single-file ledger (both locations) and one immutable append segment share every ledger allowlist.
+    const ledgerPaths = [
+      ".github/artifacts/safety-score-missing-data-reviewed-ledger.json",
+      ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger.json",
+      ".github/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
+    ];
     const publicControls = [
       // Keep unrelated credentials detectable in every scheduleKey owner.
       ...[
@@ -791,16 +796,16 @@ export function runGitleaksConfigSelfTest(
         "shared/data/stablecoins/coins/mhyper-midas.json",
         "shared/data/stablecoins/domains/compliance/mtbill-midas.json",
         evidenceGapPath,
-        ledgerPath,
+        ...ledgerPaths,
       ].map((path) => ({
         path,
         value: { url: `https://3475141875-files.gitbook.io/a.pdf?alt=media&token=${midasProspectusUuid}` },
       })),
-      ...[evidenceGapPath, ledgerPath].map((path) => ({
+      ...[evidenceGapPath, ...ledgerPaths].map((path) => ({
         path,
         value: { url: `https://3475141875-files.gitbook.io/a.pdf?alt=media&token=${midasMtbillFinalTermsUuid}` },
       })),
-      ...["shared/data/safety-score-v9/reserve-bound-facts-v1.json", ledgerPath].map((path) => ({
+      ...["shared/data/safety-score-v9/reserve-bound-facts-v1.json", ...ledgerPaths].map((path) => ({
         path,
         value: { url: `https://www.dropbox.com/scl/fo/a/b?rlkey=${ondoUsdyDailyArchiveRlkey}` },
       })),
@@ -824,10 +829,10 @@ export function runGitleaksConfigSelfTest(
         path: "shared/lib/redemption-backstop-configs/offchain-issuer/commodity.ts",
         value: { leg: gldtLeg },
       },
-      {
-        path: ledgerPath,
+      ...ledgerPaths.map((path) => ({
+        path,
         value: { evidence: `token0/token1 -> ${uniXautPair}; getReserves0x0902f1ac` },
-      },
+      })),
       ...researchUuids.map((uuid) => ({
         path: evidenceGapPath,
         value: { url: `https://files.gitbook.com/a.pdf?alt=media&token=${uuid}` },
@@ -873,18 +878,14 @@ export function runGitleaksConfigSelfTest(
         ["Official guide names exact EURC.e tok", "en, StargateOFT7753 and TokenMessaging19ff."],
         ["systemf1 calls transfer on linked FEUSD tok", "en, releasing154.05452047 feUSD to recipient."],
       ].map((parts) => ({ path: incidentPaths[0], value: { finding: parts.join("") } })),
-      {
-        path: ledgerPath,
-        value: { rationale: `Residual keys: bridge-meta:idrt-rupiah-token:${["f8213d7cc2", "61751b055f"].join("")}. Proposed fragment only.` },
-      },
-      {
-        path: ledgerPath,
-        value: { rationale: `Residual U keys: ${["1ef645130f", "da84cf9841"].join("")}; no confirmed incident.` },
-      },
-      ...["senpyusdprimev2-sentora", "senrlusdv2-sentora"].map((id) => ({
-        path: ledgerPath,
-        value: { claimGroupId: `ACCESS_REVIEW:${id}` },
-      })),
+      ...ledgerPaths.flatMap((path) => [
+        { path, value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${gitbookUuid}` } },
+        { path, value: { url: `https://3131394583-files.gitbook.io/a.pdf?alt=media&token=${researchUuids[1]}` } },
+        { path, value: { rationale: ["Token ", "Terms: funding/basis/leverage"].join("") } },
+        { path, value: { rationale: `Residual keys: bridge-meta:idrt-rupiah-token:${["f8213d7cc2", "61751b055f"].join("")}. Proposed fragment only.` } },
+        { path, value: { rationale: `Residual U keys: ${["1ef645130f", "da84cf9841"].join("")}; no confirmed incident.` } },
+        ...["senpyusdprimev2-sentora", "senrlusdv2-sentora"].map((id) => ({ path, value: { claimGroupId: `ACCESS_REVIEW:${id}` } })),
+      ]),
       {
         path: "worker/src/cron/dex-discovery/__tests__/crawl-soroban-pools.test.ts",
         value: { CHFSAFO_TOKEN: chfsafoContract },
@@ -894,15 +895,21 @@ export function runGitleaksConfigSelfTest(
         value: { token: syntheticApiKey },
       },
     ];
+    // Reviewed values stay detectable off their pinned paths: the historical
+    // workflows/ location admits only the legacy single file, never a segment.
+    const unpinnedControls = new Set<{ path: string; value: Record<string, unknown> }>([{
+      path: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
+      value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${gitbookUuid}` },
+    }]);
     const awsKey = ["AKIA", "Q7M2V3N4P6R2S3T5"].join("");
     // Multiple controls share a path. Keep each on its own line so report
     // assertions address every original fixture, not merely the file as a whole.
     const falconControl = { path: FALCON_SELF_TEST_PATH, value: { key: falconLabel } };
     for (const group of ["public", "aws", "generic", "pharos"] as const) {
-      const controls = group === "aws" ? publicControls : [falconControl, ...publicControls];
+      const controls = [...(group === "aws" ? publicControls : [falconControl, ...publicControls]), ...unpinnedControls];
       const scanRoot = resolve(root, group);
       const linesByPath = new Map<string, string[]>();
-      const assertions: { path: string; line: number }[] = [];
+      const assertions: { path: string; line: number; leaks: boolean }[] = [];
       for (const control of controls) {
         const lines = linesByPath.get(control.path) ?? [];
         const value = group === "aws"
@@ -914,7 +921,7 @@ export function runGitleaksConfigSelfTest(
               : control.value;
         lines.push(JSON.stringify(value));
         linesByPath.set(control.path, lines);
-        assertions.push({ path: control.path, line: lines.length });
+        assertions.push({ path: control.path, line: lines.length, leaks: group !== "public" || unpinnedControls.has(control) });
       }
       for (const [path, lines] of linesByPath) {
         const fixture = resolve(scanRoot, path);
@@ -927,7 +934,8 @@ export function runGitleaksConfigSelfTest(
         `--config=${configPath}`, "--gitleaks-ignore-path=/dev/null",
         "--report-format=json", `--report-path=${report}`, scanRoot,
       ], { encoding: "utf8", stdio: "pipe" });
-      if (result.error || result.status !== (group === "public" ? 0 : 1)) {
+      // Every group, public included, carries an unpinned control that must leak.
+      if (result.error || result.status !== 1) {
         throw new Error(`Gitleaks ${group} self-test failed with status ${result.status ?? "unknown"}`);
       }
       // Go's JSON encoder can represent an empty findings slice as null.
@@ -936,17 +944,19 @@ export function runGitleaksConfigSelfTest(
         finding == null || typeof finding.File !== "string" || !Number.isInteger(finding.StartLine) || typeof finding.RuleID !== "string")) {
         throw new Error(`Invalid Gitleaks ${group} self-test report`);
       }
-      for (const { path, line } of assertions) {
-        const matches = findings.filter((finding) =>
-          resolve(scanRoot, finding.File) === resolve(scanRoot, path) && finding.StartLine === line);
+      const at = (finding: { File: string; StartLine: number }, path: string, line: number) =>
+        resolve(scanRoot, finding.File) === resolve(scanRoot, path) && finding.StartLine === line;
+      for (const { path, line, leaks } of assertions) {
+        const matches = findings.filter((finding) => at(finding, path, line));
         const expectedRule = group === "aws"
           ? "aws-access-token"
           : group === "pharos" ? "pharos-api-key" : "generic-api-key";
-        if (group === "public" ? matches.length !== 0 : !matches.some((finding) => finding.RuleID === expectedRule)) {
+        if (leaks ? !matches.some((finding) => finding.RuleID === expectedRule) : matches.length !== 0) {
           throw new Error(`Gitleaks ${group} control failed: ${path}:${line} (${expectedRule})`);
         }
       }
-      if (group === "public" && findings.length !== 0) {
+      if (group === "public" && findings.some((finding) =>
+        !assertions.some(({ path, line, leaks }) => leaks && at(finding, path, line)))) {
         throw new Error("Unexpected finding in public Gitleaks controls");
       }
     }

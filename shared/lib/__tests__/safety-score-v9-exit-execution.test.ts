@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { admitExitExecutionCertificate, exitExecutionInKindReviewDigest, exitExecutionInputGenerationId, exitExecutionReviewDigest, projectExitExecutionCertificate, resolveExitExecutionRequestPoint } from "../safety-score-v9/exit-execution";
 import { V9_CANDIDATE_POLICY_V1 } from "../safety-score-v9/policy";
 import { evaluateV9Exit, selectV9ExitStressRequest } from "../safety-score-v9/exit";
+import { exitRawUsd, exitUsdBoundary, requestedExitRawInput } from "../safety-score-v9/exit-execution-units";
 import { makeExitRoute } from "./safety-score-v9-exit.test-support";
 import { executionClockSec, executionReview, makeExecutionCertificate } from "./safety-score-v9-exit-execution.test-support";
 import { ExitExecutionPublicCertificateSchema, type ExitExecutionCertificate, type ExitExecutionModelReview } from "../../types/exit-route";
@@ -25,6 +26,11 @@ function unfundedCanonicalAttempt(): NonNullable<ExitExecutionCertificate["point
 }
 
 describe("exact-request execution certificate admission", () => {
+  it("rounds fixed-point request units up and USD boundaries down", () => {
+    expect([requestedExitRawInput(1, 0.5, 6), requestedExitRawInput(1e-7, 1, 6), exitUsdBoundary(exitRawUsd(1_500_000n, 6, 1))]).toEqual([2_000_000n, 1n, 1.5]);
+    expect(() => requestedExitRawInput(1, 0, 6)).toThrow("execution-input-price-unavailable");
+  });
+
   it("admits a full executable request and a separately proven partial execution, but not unavailable state", () => {
     expect(admission(makeExecutionCertificate())).toMatchObject({ state: "observed", point: { executableUsd: 100_000 } });
     const partial = makeExecutionCertificate();

@@ -64,6 +64,7 @@ describe("budget-only surface telemetry", () => {
         telemetryUnknown: true,
         outcome: "unknown",
       }),
+      expect.objectContaining({ job: "cron-liveness-kick", scheduleKey: "digestTriggerPoll", expectedIntervalSec: 3600 }),
       expect.objectContaining({
         job: "digest-trigger-poll",
         telemetryStatus: "fresh",

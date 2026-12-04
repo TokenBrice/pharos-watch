@@ -311,7 +311,7 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     id: "safety-map-producer-dispatch",
     family: "provider-transport",
     description: "Pre-digest GitHub workflow_dispatch of the Safety Score map producer.",
-    files: ["worker/src/cron/safety-map-producer-kick.ts"],
+    files: ["worker/src/cron/safety-map-producer-kick.ts", "worker/src/lib/github-workflow-dispatch.ts"],
     tests: ["worker/src/cron/__tests__/safety-map-producer-kick.test.ts"],
     allowBareFetch: true,
     directFetchJustification:
@@ -329,6 +329,23 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "readSafetyMapManifestDate",
       "SAFETY_MAP_KICK_MAX_DISPATCHES",
     ],
+  },
+  {
+    id: "cron-liveness-dispatch",
+    family: "provider-transport",
+    description: "Hourly GitHub workflow_dispatch of the cron-liveness monitor from both Workers.",
+    files: ["worker/src/cron/cron-liveness-kick.ts", "worker/src/lib/github-workflow-dispatch.ts"],
+    tests: ["worker/src/cron/__tests__/safety-map-producer-kick.test.ts"],
+    allowBareFetch: true,
+    directFetchJustification:
+      "One D1-claimed dispatch per UTC hour across the public and heavy Workers; a failed dispatch is reported and left to the next hour or the workflow's own schedule, never retried in-line.",
+    resilience: {
+      transport: "direct-fetch",
+      timeout: "Uses a ten-second AbortSignal.timeout() composed with the slot signal.",
+      body: "Cancels accepted bodies and reads a bounded snippet from rejected responses before cancelling.",
+      circuitSources: [],
+    },
+    requiredMarkers: ["AbortSignal.timeout", "X-GitHub-Api-Version", "cancelResponseBodyQuietly", "claimCacheWindow"],
   },
   {
     id: "twitter-digest-delivery",

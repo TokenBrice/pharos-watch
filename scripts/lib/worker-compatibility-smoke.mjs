@@ -65,12 +65,28 @@ export function isolatedEntrySource(entryPath, heavy) {
   return `import worker from ${JSON.stringify(entryPath)};
 const allowedWrites = new Set(["cron_leases", "cron_runs", "cron_run_progress", "cron_slot_executions", "scheduled_child_attempts", "worker_producer_history", "worker_producer_heads"]);
 globalThis.fetch = async () => { console.error("WORKER_SMOKE_BLOCKED_EGRESS"); throw new Error("Isolated smoke forbids outbound fetch"); };
+function blockBusinessWrite() { console.error("WORKER_SMOKE_BLOCKED_BUSINESS_WRITE"); throw new Error("Isolated smoke forbids business writes"); }
+// Operational budget-surface telemetry is the only cache write: a single-row
+// INSERT whose first bound value (the key) carries the reserved prefix.
+const budgetSurfaceCacheInsert = /^INSERT(?: OR \\w+)? INTO\\s+["\\x60]?cache["\\x60]?\\s*\\(\\s*key\\s*,\\s*value\\s*,\\s*updated_at\\s*\\)\\s*VALUES\\s*\\(\\s*\\?\\s*,\\s*\\?\\s*,\\s*\\?\\s*\\)(?!\\s*,)[^;]*$/i;
+function budgetSurfaceCacheStatement(statement) {
+  return new Proxy(statement, { get(target, key) {
+    if (key === "bind") return (...args) => {
+      if (args.length !== 3 || typeof args[0] !== "string" || !args[0].startsWith("cron:budget-surface:")) blockBusinessWrite();
+      return target.bind(...args);
+    };
+    if (["run", "all", "first", "raw"].includes(key)) return blockBusinessWrite;
+    const value = Reflect.get(target, key); return typeof value === "function" ? value.bind(target) : value;
+  } });
+}
 function isolatedEnv(env) {
   const db = env.DB;
   return { ...env, DB: new Proxy(db, { get(target, key) {
     if (key === "prepare") return (sql) => {
-      const mutation = sql.trim().match(/^(?:INSERT(?: OR \\w+)? INTO|UPDATE|DELETE FROM)\\s+["\\x60]?([A-Za-z_][A-Za-z0-9_]*)/i);
-      if (mutation && !allowedWrites.has(mutation[1])) { console.error("WORKER_SMOKE_BLOCKED_BUSINESS_WRITE"); throw new Error("Isolated smoke forbids business writes"); }
+      const text = sql.trim();
+      const mutation = text.match(/^(?:INSERT(?: OR \\w+)? INTO|UPDATE|DELETE FROM)\\s+["\\x60]?([A-Za-z_][A-Za-z0-9_]*)/i);
+      if (mutation && mutation[1].toLowerCase() === "cache" && budgetSurfaceCacheInsert.test(text)) return budgetSurfaceCacheStatement(target.prepare(sql));
+      if (mutation && !allowedWrites.has(mutation[1])) blockBusinessWrite();
       return target.prepare(sql);
     };
     if (key === "exec") return () => { throw new Error("Isolated smoke forbids exec"); };
