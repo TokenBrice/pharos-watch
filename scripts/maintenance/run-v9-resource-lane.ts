@@ -237,11 +237,12 @@ function formatQueueSummary({
     const queueMs = rec?.queueMs !== undefined ? `${rec.queueMs} ms` : "unavailable";
     const parityMs = rec?.parityMs !== undefined ? `${rec.parityMs} ms` : "unavailable";
     const density = rec?.sampleTotal !== undefined ? `${rec.sampleTotal} (min ${rec.sampleMin ?? 0})` : "unavailable";
-    const shaMatch = rec?.shaMatch !== undefined ? String(rec.shaMatch) : rec?.missingTelemetry ? "missing-telemetry" : "unavailable";
+    const shaMatch = rec?.missingTelemetry ? "missing-telemetry" : rec?.shaMatch !== undefined ? String(rec.shaMatch) : "unavailable";
     return `| ${cohort} | ${peak} | ${queueMs} | ${parityMs} | ${density} | ${shaMatch} |`;
   }).join("\n");
   const missingNote = missingCohorts.length > 0 ? `\n\nMissing telemetry: ${missingCohorts.join(", ")}.` : "";
-  const failureNote = failure ? `\n\nV9 Queue resource lane failed: ${String(failure)}. See resource report artifact.` : "";
+  const failureDetail = failure ? String(failure) : status !== 0 ? `exit status ${status}` : null;
+  const failureNote = failureDetail ? `\n\nV9 Queue resource lane failed: ${failureDetail}. See resource report artifact.` : "";
   return `## Safety Score V9 Queue resource lane\n\nPR context: **${prContext}**; Vitest wall: **${vitestDurationMs === null ? "—" : seconds(vitestDurationMs)}**; status: **${status}**.\n\n| Cohort | Queue peak MiB | Queue ms | Parity ms | Sample density | SHA match |\n|---|---:|---:|---:|---:|---|\n${rows}${missingNote}\n\nNode-only regression evidence, not Workers capacity. [Full evidence](${artifactLink}).${failureNote}\n`;
 }
 
@@ -268,7 +269,7 @@ function contagionLine(contagion: LaneReport["contagion"]) {
   if (contagion.status === "passed") {
     const trigger = contagion.reason === "contagion-inputs"
       ? contagion.changedFiles.length === 0
-        ? "nine-scenario matrix; preclassified by prepare"
+        ? "nine-scenario matrix; preclassified by V9_CONTAGION_REQUIRED"
         : `nine-scenario matrix; ${contagion.changedFiles.length} changed file${contagion.changedFiles.length === 1 ? "" : "s"} matched a contagion input`
       : contagion.reason === "no-pr-base" ? "nine-scenario matrix; no PR base (nightly/manual/local context)"
         : contagion.reason === "diff-unavailable" ? "nine-scenario matrix; PR diff unavailable, so it fails closed"
@@ -296,7 +297,7 @@ export async function runV9ResourceLane({
   if (values.help) {
     console.log(
       "Usage: npm run test:v9-resource -- [--part=all|guard|queue]\n"
-      + "Runs the V9 resource validation lane: --part=all (default) runs the faithful compute policy guard (live + natural 128 MiB), the independent 256 MiB contagion matrix (when required), and the Queue stage resource/parity gates; --part=guard runs only the compute guard and contagion matrix; --part=queue runs only the Queue stage resource/parity gates.",
+      + "Runs the V9 resource validation lane: --part=all (default) runs the faithful compute policy guard (live + natural 128 MiB), the independent 256 MiB contagion matrix (when required), and the Queue stage resource/parity gates; --part=guard runs only the compute guard and (when required) the contagion matrix; --part=queue runs only the Queue stage resource/parity gates.",
     );
     return 0;
   }
@@ -314,11 +315,14 @@ export async function runV9ResourceLane({
   const contagionPath = join(outputDirectory, "contagion.json");
   const reportPath = join(resourceDirectory, "report.json");
   const summaryPath = join(resourceDirectory, "summary.md");
+  const queueSummaryPath = join(resourceDirectory, "queue-summary.md");
   rmSync(vitestPath, { force: true });
   rmSync(queueTelemetryPath, { force: true });
   rmSync(queueLanePath, { force: true });
-  rmSync(summaryPath, { force: true });
-  if (part !== "queue") {
+  if (part === "queue") {
+    rmSync(queueSummaryPath, { force: true });
+  } else {
+    rmSync(summaryPath, { force: true });
     rmSync(reportPath, { force: true });
     rmSync(contagionPath, { force: true });
   }
@@ -374,6 +378,10 @@ export async function runV9ResourceLane({
     const missingCohorts = expectedCohorts
       .filter((cohort) => !observedSet.has(cohort))
       .map((cohort) => `missing-telemetry:${cohort}`);
+    if (!failure && status === 0 && missingCohorts.length > 0) {
+      failure = new Error(`Missing Queue telemetry: ${missingCohorts.join(", ")}`);
+      status = 1;
+    }
     const queueLaneReport = {
       part: "queue" as const,
       prContext,
@@ -382,13 +390,13 @@ export async function runV9ResourceLane({
       expectedCohorts,
       observedCohorts,
       missingCohorts,
-      failure: failure ? String(failure) : null,
+      failure: failure ? String(failure) : status !== 0 ? `exit status ${status}` : null,
     };
     writeFileSync(queueLanePath, `${JSON.stringify(queueLaneReport, null, 2)}\n`);
     const summary = formatQueueSummary({
       prContext, vitestDurationMs, status, expectedCohorts, recordByCohort, missingCohorts, failure, artifactLink,
     });
-    writeFileSync(summaryPath, summary);
+    writeFileSync(queueSummaryPath, summary);
     if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
     if (failure) throw failure;
     return status;
@@ -397,7 +405,7 @@ export async function runV9ResourceLane({
   const invocationId = randomUUID();
   // Owner decision: PR validation collects one warm cycle; nightly/manual/local keep two.
   const publicationCycles = prContext ? 1 : 2;
-  const deadlineSeconds = part === "guard" ? 240 : 300;
+  const deadlineSeconds = part === "guard" && prContext ? 240 : 300;
   const args = ["--import", "tsx", "worker/scripts/measure-v9-resource.ts", "--profile=compute", "--runs=1", "--guard", `--publication-cycles=${publicationCycles}`, `--deadline-seconds=${deadlineSeconds}`, `--directory=${resourceDirectory}`, `--invocation-id=${invocationId}`];
   let failure: unknown;
   let status = 0;
@@ -492,7 +500,8 @@ export async function runV9ResourceLane({
   const qualification = summaryReport?.policy === "unqualified"
     ? ` Phase limits are NOT enforced without a qualified policy. facts-compiled: ${factsMiB} MiB; qualification requires every phase <=110 MiB over five successful live+natural runs. Complete phases, correctness/bytes and natural 128 MiB remain required. Further remediation (P3/P4) is needed when the ceiling is exceeded.`
     : "";
-  const summary = `## Safety Score V9 resource guard\n\npolicy: **"${summaryReport?.policy ?? "unavailable"}"**.${qualification}\n\n| Phase | Post-GC bytes | Limit bytes | Margin bytes |\n|---|---:|---:|---:|\n${phaseRows}\n\nCanonical byte metrics (one admitted card per unit; streamed total includes envelope metadata):\n\n| Run mode | Card units | Largest unit bytes | Calibrated unit cap bytes | Streamed total bytes | Aggregate regression cap bytes | Hard total cap bytes |\n|---|---:|---:|---:|---:|---:|---:|\n${byteRows.length ? byteRows.join("\n") : "| unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |"}\n\nCalibrated byte regression guards do not replace the natural memory gate or the independent compressed/stored transport caps.\n\nStage timings (live and natural children run concurrently after setup; ${publicationCycles} publication cycle${publicationCycles === 1 ? "" : "s"}):\n\n| Stage | Wall time | Note |\n|---|---:|---|\n${stageRows(summaryReport, lane)}\n\n${contagionLine(contagion)}\n\nNatural 128 MiB exit status: ${summaryReport?.runs[0]?.["hard-cap"]?.status ?? "unavailable"}; signal: ${summaryReport?.runs[0]?.["hard-cap"]?.signal ?? "none observed"}. Node-only regression evidence, not Workers capacity. [Full evidence](${artifactLink}).${failure ? `\n\nV9 resource lane failed: ${String(failure)}. See resource report artifact.\n` : ""}\n`;
+  const failureDetail = failure ? String(failure) : status !== 0 ? `exit status ${status}` : null;
+  const summary = `## Safety Score V9 resource guard\n\npolicy: **"${summaryReport?.policy ?? "unavailable"}"**.${qualification}\n\n| Phase | Post-GC bytes | Limit bytes | Margin bytes |\n|---|---:|---:|---:|\n${phaseRows}\n\nCanonical byte metrics (one admitted card per unit; streamed total includes envelope metadata):\n\n| Run mode | Card units | Largest unit bytes | Calibrated unit cap bytes | Streamed total bytes | Aggregate regression cap bytes | Hard total cap bytes |\n|---|---:|---:|---:|---:|---:|---:|\n${byteRows.length ? byteRows.join("\n") : "| unavailable | unavailable | unavailable | unavailable | unavailable | unavailable | unavailable |"}\n\nCalibrated byte regression guards do not replace the natural memory gate or the independent compressed/stored transport caps.\n\nStage timings (live and natural children run concurrently after setup; ${publicationCycles} publication cycle${publicationCycles === 1 ? "" : "s"}):\n\n| Stage | Wall time | Note |\n|---|---:|---|\n${stageRows(summaryReport, lane)}\n\n${contagionLine(contagion)}\n\nNatural 128 MiB exit status: ${summaryReport?.runs[0]?.["hard-cap"]?.status ?? "unavailable"}; signal: ${summaryReport?.runs[0]?.["hard-cap"]?.signal ?? "none observed"}. Node-only regression evidence, not Workers capacity. [Full evidence](${artifactLink}).${failureDetail ? `\n\nV9 resource lane failed: ${failureDetail}. See resource report artifact.\n` : ""}\n`;
   writeFileSync(summaryPath, summary);
   if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, summary);
   if (!failure && status === 0 && env.PHAROS_V9_RESOURCE_KEEP_BLOBS !== "1") {

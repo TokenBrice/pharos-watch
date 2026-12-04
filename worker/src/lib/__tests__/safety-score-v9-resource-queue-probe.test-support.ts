@@ -123,6 +123,7 @@ if (mode === "parity") {
   let monoSqlite: DatabaseSync | undefined;
   try {
     await seedInputsOnDisk(monoDbPath);
+    const computeStartedAt = performance.now();
     monoSqlite = openFastSqlite(monoDbPath);
     const mono = createSqliteD1(monoSqlite);
     const monoRes = await computeSafetyScoreV9(mono, undefined, undefined, { ...options, queueMode: "off" });
@@ -131,7 +132,9 @@ if (mode === "parity") {
     assert.match(sha, /^[0-9a-f]{64}$/u);
     assert.equal(injected, escalation === "eval");
     console.info(`parity-telemetry: ${JSON.stringify({
-      count, catalog: TRACKED_SOURCE_COINS.length, escalation, parityMs: Math.round(performance.now() - startedAt), sha,
+      count, catalog: TRACKED_SOURCE_COINS.length, escalation,
+      paritySeedMs: Math.round(computeStartedAt - startedAt),
+      parityMs: Math.round(performance.now() - computeStartedAt), sha,
     })}`);
   } finally {
     if (monoSqlite?.isOpen) monoSqlite.close();

@@ -46,6 +46,7 @@ describe("PR lane manifest", () => {
     expect(generator?.env.PAGES_OG_RENDER_CHECK).toBe("${{ steps.classify.outputs.pages_og_render_check }}");
     expect(generator?.env.V9_RESOURCE_REQUIRED).toBe("${{ steps.classify.outputs.v9_resource_required }}");
     expect(prepare.outputs?.matrix).toBe("${{ steps.matrix.outputs.matrix }}");
+    expect(prepare.outputs?.v9_contagion_required).toBe("${{ steps.classify.outputs.v9_contagion_required }}");
     expect(Object.keys(WORKFLOW.jobs)).toEqual(["secrets", "prepare", "validation", "pages-artifact", "pr-gate"]);
     expect(WORKFLOW.jobs["pr-gate"].needs).toEqual(["secrets", "prepare", "validation", "pages-artifact"]);
     expect(Object.keys(prepare.outputs ?? {})).toEqual([
@@ -88,8 +89,8 @@ describe("PR lane manifest", () => {
       })),
     );
     expect(matrix.filter((entry) => entry.lane.startsWith("v9-resource"))).toEqual([
-      { lane: "v9-resource-guard", timeout: 7 },
-      { lane: "v9-resource-queue", timeout: 7 },
+      { lane: "v9-resource-guard", timeout: 8 },
+      { lane: "v9-resource-queue", timeout: 8 },
     ]);
     // max-parallel: 15 starts matrix jobs in order. Both resource lanes must be
     // inside the first fifteen; the shortest lane absorbs any queued slot.
@@ -130,7 +131,7 @@ describe("PR lane manifest", () => {
       "pages-artifact": 250,
       gate: null,
     });
-    expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 7, 7, 20, 10, 15, 20, 20, 5]);
+    expect(PR_LANES.map((lane) => lane.timeoutMinutes)).toEqual([15, 8, 8, 20, 10, 15, 20, 20, 5]);
     for (const [lane, job] of [["preflight", "secrets"], ["pages-artifact", "pages-artifact"], ["gate", "pr-gate"]] as const) {
       expect(getPrLane(lane).timeoutMinutes).toBe(WORKFLOW.jobs[job]["timeout-minutes"]);
     }

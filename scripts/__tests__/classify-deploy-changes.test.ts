@@ -362,14 +362,9 @@ describe("V9 resource selection", () => {
     expect(classifyDeployChanges(options)).toMatchObject({ v9ContagionRequired: true, v9ResourceRequired: true });
   });
 
-  it.each([
-    { files: [], expected: true }, { files: [""], expected: true },
-    { files: ["./shared/lib/safety-score-v9/contagion.ts"], expected: true },
-    { files: ["foo/.."], expected: true }, { files: [".."], expected: true }, { files: ["..\\outside.ts"], expected: true },
-    { files: ["shared/lib/safety-score-v9/contagion.ts"], expected: true }, { files: ["README.md"], expected: false },
-  ])("classifies contagion impact fail-closed for $files", ({ files, expected }) => {
-    expect(hasV9ContagionImpact(files)).toBe(expected);
-  });
+  it.each([[[], true], [[""], true], [["./shared/lib/safety-score-v9/contagion.ts"], true], [["foo/.."], true],
+    [[".."], true], [["..\\outside.ts"], true], [["shared/lib/safety-score-v9/contagion.ts"], true], [["README.md"], false]] as const)(
+    "classifies contagion impact fail-closed for %j", (files, expected) => { expect(hasV9ContagionImpact(files)).toBe(expected); });
 
   it("emits the resource selection for workflow matrix transport", () => {
     const write = vi.spyOn(process.stdout, "write").mockReturnValue(true);

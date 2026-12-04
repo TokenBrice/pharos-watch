@@ -124,7 +124,7 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
     budgetSeconds: 180,
     // Faithful compute guard (1 PR warm cycle, 240s deadline: setup + live || natural 128 MiB
     // + parallel post-exit correctness) plus solo 256 MiB contagion (130s kill guard) when required.
-    timeoutMinutes: 7,
+    timeoutMinutes: 8,
     commands: [{ id: "v9-resource-guard", program: "npm", args: ["run", "test:v9-resource", "--", "--part=guard"] }],
   },
   {
@@ -132,8 +132,8 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
     selector: "v9-resource",
     budgetSeconds: 200,
     // Four PR Queue+Parity cohorts (343/commit-expiry, 560/none, 343/eval, 343/none)
-    // with decoupled queue || parity LPT scheduling (330s PR describe timeout inside 7m cap).
-    timeoutMinutes: 7,
+    // with decoupled queue || parity LPT scheduling (330s PR describe timeout inside 8m cap).
+    timeoutMinutes: 8,
     commands: [{ id: "v9-resource-queue", program: "npm", args: ["run", "test:v9-resource", "--", "--part=queue"] }],
   },
   {
