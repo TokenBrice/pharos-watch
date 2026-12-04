@@ -272,6 +272,9 @@ export const CRON_GROWTH_HEADROOM_POLICY = {
   // 2026-10-20: move due Aave work into the stablecoins serial tail; shared
   // supplemental identity deduplicates the added schedule-bound reservation.
   // No new fetch surface, triggers or peak pressure (quarterHourly stays 4/6).
+  // 2026-12-04: the one-connection serial cron-liveness kick (one claimed GitHub
+  // dispatch per hour across both roles) takes the last reviewed entry (35/35)
+  // without raising any trigger's peak or adding expressions.
   maxFetchCapableEntriesBeforeRebalance: 35,
   maxHeadroomFullTriggersBeforeRebalance: 2,
   queuesOrWorkflowsReview: {
@@ -937,6 +940,17 @@ const CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS: readonly CronConnectionBudgetDefi
     notes:
       "Between 06:20 and 08:00 UTC, serially reads the Safety Score map manifest and, when it is not today's, dispatches the map workflow in ensure mode (at most three times a day, 15 minutes apart) so the map lands before the 08:29 digest.",
   },
+  ...(["digestTriggerPoll", "v9SupplyAttributionOffset"] as const).map((scheduleKey) => ({
+    job: "cron-liveness-kick",
+    label: "Cron liveness monitor kick",
+    intervalSec: 3_600,
+    scheduleKey,
+    maxConnections: 1,
+    connectionGroup: "cron-liveness-kick",
+    statusTracked: false,
+    notes:
+      "Both Workers' fastest owned lanes claim one D1 cache slot per UTC hour and dispatch the cron-liveness workflow once, so either role stalling is still reported; only the claimant records telemetry.",
+  })),
   {
     job: "digest-trigger-poll",
     label: "Manual digest trigger poll",

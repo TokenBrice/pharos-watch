@@ -45,6 +45,7 @@ import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { SCHEDULED_EVENT_WALL_CLOCK_LIMIT_MS, SCHEDULED_SLOT_CONTROLLED_ERROR_RESERVE_MS } from "../../lib/cron-timeouts";
 import { runSafetyMapProducerKick } from "../../cron/safety-map-producer-kick";
+import { runCronLivenessKickSurface } from "../../cron/cron-liveness-kick";
 import { sweepStaleScheduledSlotExecutions } from "../../lib/scheduled-slot-fence";
 import { runSlotCatchUpDetection } from "../../lib/scheduled-slot-catch-up";
 import { retainUntilDeadline, settleAfterAbort } from "../../lib/cron-abort-settlement";
@@ -493,6 +494,7 @@ export async function runDigestTriggerPollSlot(runtime: ScheduledRuntimeContext)
   runtime.slotSignal?.throwIfAborted();
   await runTelegramDigestOutboxDrain(runtime);
   await runSafetyMapProducerKickSurface(runtime);
+  await runCronLivenessKickSurface(runtime);
   const pending = await getCache(runtime.db, DIGEST_FORCE_RUN_CACHE_KEY);
   if (!pending) {
     return finishSkippedDigestTriggerPoll(

@@ -10,6 +10,7 @@ import type { SafetyScoreV9LaneScreeningShadowReason } from "../../cron/sync-v9-
 import { isRecord } from "@shared/lib/type-guards";
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
+import { runCronLivenessKickSurface } from "../../cron/cron-liveness-kick";
 
 const V9_PUBLIC_MATERIALIZATION_PIGGYBACK_MINUTE = 38;
 const V9_PUBLIC_MATERIALIZATION_PIGGYBACK_MAX_BUDGET_MS = 60_000;
@@ -195,9 +196,13 @@ export function buildV9SupplyAttributionSlotGroups(runtime: ScheduledRuntimeCont
 export async function runV9SupplyAttributionSlot(
   runtime: ScheduledRuntimeContext,
 ) {
-  return runScheduledSlotGroups(
+  // Heavy's fastest lane is its cron-liveness kicker: a serial, never-throwing
+  // budget-only stage ahead of attribution, so a public stall is still reported.
+  await runCronLivenessKickSurface(runtime);
+  const summary = await runScheduledSlotGroups(
     runtime,
     "fenced V9 supply-attribution slot",
     buildV9SupplyAttributionSlotGroups(runtime),
   );
+  return { ...summary, budgetOnlyJobs: summary.budgetOnlyJobs + 1 };
 }

@@ -1,11 +1,8 @@
 import { formatIsoDate } from "@shared/lib/format";
-import { toErrorMessage } from "@shared/lib/error-utils";
-import { throwIfAborted } from "../lib/abort";
 import type { BudgetSurfaceOutcome } from "../lib/budget-surface-telemetry";
 import { getCache, setCache } from "../lib/db-cache";
 import { readSafetyMapManifestDate } from "../lib/digest-safety-map";
-import { GITHUB_OWNER, GITHUB_REPO } from "../lib/github-repo";
-import { cancelResponseBodyQuietly, readResponseSnippetWithTimeout } from "../lib/response-body";
+import { dispatchGithubWorkflow } from "../lib/github-workflow-dispatch";
 
 /**
  * Pre-digest producer kick for the Safety Score map.
@@ -39,11 +36,6 @@ export const SAFETY_MAP_READY_AFTER_SEC = SAFETY_MAP_KICK_WINDOW_START_SEC
 
 const KICK_STATE_KEY = "safety-map:producer-kick:v1";
 const WORKFLOW_FILE = "safety-map-refresh.yml";
-const WORKFLOW_REF = "main";
-const DISPATCH_URL =
-  `https://api.github.com/repos/${GITHUB_OWNER}/${GITHUB_REPO}/actions/workflows/${WORKFLOW_FILE}/dispatches`;
-const DISPATCH_TIMEOUT_MS = 10_000;
-const DISPATCH_ERROR_SNIPPET = { timeoutMs: 2_000, maxBytes: 1_024, maxChars: 160 } as const;
 
 export type SafetyMapProducerKickAction =
   | "outside-window"
@@ -87,39 +79,6 @@ function parseKickState(value: string | null | undefined): KickState | null {
   if (typeof dispatches !== "number" || !Number.isSafeInteger(dispatches) || dispatches < 0) return null;
   if (typeof lastDispatchAt !== "number" || !Number.isFinite(lastDispatchAt)) return null;
   return { date, dispatches, lastDispatchAt };
-}
-
-async function dispatchSafetyMapWorkflow(
-  token: string,
-  signal?: AbortSignal,
-): Promise<{ ok: true } | { ok: false; reason: string }> {
-  const timeoutSignal = AbortSignal.timeout(DISPATCH_TIMEOUT_MS);
-  const requestSignal = signal ? AbortSignal.any([signal, timeoutSignal]) : timeoutSignal;
-  let response: Response;
-  try {
-    response = await fetch(DISPATCH_URL, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-        "Content-Type": "application/json",
-        Accept: "application/vnd.github+json",
-        "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "pharos-worker-safety-map-kick/1.0",
-      },
-      body: JSON.stringify({ ref: WORKFLOW_REF, inputs: { mode: "ensure" } }),
-      signal: requestSignal,
-    });
-  } catch (error) {
-    throwIfAborted(signal);
-    return { ok: false, reason: `dispatch-failed:${toErrorMessage(error).slice(0, 80)}` };
-  }
-  if (response.ok) {
-    await cancelResponseBodyQuietly(response);
-    return { ok: true };
-  }
-  const snippet = await readResponseSnippetWithTimeout(response, DISPATCH_ERROR_SNIPPET, signal);
-  await cancelResponseBodyQuietly(response);
-  return { ok: false, reason: `dispatch-http-${response.status}${snippet ? `: ${snippet}` : ""}` };
 }
 
 /**
@@ -174,7 +133,13 @@ export async function runSafetyMapProducerKick({
 
   const claimed: KickState = { date, dispatches: dispatches + 1, lastDispatchAt: nowSec };
   await setCache(db, KICK_STATE_KEY, JSON.stringify(claimed), signal);
-  const dispatch = await dispatchSafetyMapWorkflow(token, signal);
+  const dispatch = await dispatchGithubWorkflow({
+    token,
+    workflowFile: WORKFLOW_FILE,
+    inputs: { mode: "ensure" },
+    userAgent: "pharos-worker-safety-map-kick/1.0",
+    signal,
+  });
   if (!dispatch.ok) {
     return {
       ...observed,

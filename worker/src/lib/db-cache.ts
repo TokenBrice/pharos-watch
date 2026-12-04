@@ -127,6 +127,35 @@ export async function setCacheIfAbsent(
   return (result.meta.changes ?? 0) > 0;
 }
 
+/**
+ * Claims `key` for the window opening at `windowStartSec`: writes only when the
+ * row is absent or predates the window, so D1 grants at most one writer per
+ * window. A retried claim whose first response was lost reads as not granted.
+ */
+export async function claimCacheWindow(
+  db: D1Database,
+  key: string,
+  value: string,
+  { updatedAt, windowStartSec, signal }: { updatedAt: number; windowStartSec: number; signal?: AbortSignal },
+): Promise<boolean> {
+  throwIfAborted(signal);
+  const result = await runWithOverloadRetry(
+    () =>
+      db
+        .prepare(
+          `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+           ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+           WHERE cache.updated_at < ?`,
+        )
+        .bind(key, value, updatedAt, windowStartSec)
+        .run(),
+    3,
+    signal,
+  );
+  throwIfAborted(signal);
+  return (result.meta.changes ?? 0) > 0;
+}
+
 export interface CacheEntryWrite {
   key: string;
   value: string;

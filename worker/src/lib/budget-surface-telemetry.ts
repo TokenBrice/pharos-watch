@@ -45,7 +45,10 @@ interface BudgetSurfaceTelemetryRow {
   updated_at: number;
 }
 
-const BUDGET_ONLY_DEFINITIONS = CRON_CONNECTION_BUDGET_ENTRIES.filter((entry) => !entry.statusTracked);
+// A job on several lanes (the dual-Worker cron-liveness kick) writes one
+// cross-role telemetry key, so it is reported once, under its first lane.
+const BUDGET_ONLY_DEFINITIONS = CRON_CONNECTION_BUDGET_ENTRIES.filter((entry, index, entries) =>
+  !entry.statusTracked && entries.findIndex((other) => !other.statusTracked && other.job === entry.job) === index);
 const BUDGET_ONLY_BY_KEY = new Map(
   BUDGET_ONLY_DEFINITIONS.map((entry) => [budgetSurfaceTelemetryCacheKey(entry.job), entry]),
 );

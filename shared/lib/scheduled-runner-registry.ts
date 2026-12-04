@@ -95,6 +95,7 @@ const SCHEDULED_SLOT_PLAN_INPUTS = {
   v9SupplyAttributionOffset: {
     worker: "heavy",
     jobChains: [["sync-v9-supply-attribution"]],
+    budgetOnlyJobs: ["cron-liveness-kick"],
     taskPolicies: { "sync-v9-supply-attribution": { leaseOptions: LONG_RUNNING_LEASE_OPTIONS } },
   },
   depegResolverOffset: {
@@ -248,7 +249,7 @@ const SCHEDULED_SLOT_PLAN_INPUTS = {
   digestTriggerPoll: {
     worker: "public",
     jobChains: [["daily-digest", "weekly-recap"]],
-    budgetOnlyJobs: ["telegram-digest-outbox-drain", "safety-map-producer-kick", "digest-trigger-poll"],
+    budgetOnlyJobs: ["telegram-digest-outbox-drain", "safety-map-producer-kick", "cron-liveness-kick", "digest-trigger-poll"],
     taskPolicies: {
       "daily-digest": { ...DIGEST_TASK_POLICY, due: "conditional-admission" },
       "weekly-recap": { ...DIGEST_TASK_POLICY, due: "conditional-admission" },

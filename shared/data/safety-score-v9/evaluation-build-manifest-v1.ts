@@ -142,7 +142,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/cron-jobs.ts",
-      "sha256": "38c2961ad64256413428e78254111fb56bf70596a6d506d8b5d4af8bf03671f1"
+      "sha256": "1b99da64cc52ec5e4c0c6abb3f746aeacdaf436038bcac53de8b61715be5b4ad"
     },
     {
       "path": "shared/lib/curve-composite-identities.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "41710e338520c272683a25f37ff5e84e1206578b0a180578b77dfb5bbb1bc03d"
+  "digest": "55c48b4dc5b79b42fe34724c5b38af55f387fade0f0f73d45589df066b32b4f3"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

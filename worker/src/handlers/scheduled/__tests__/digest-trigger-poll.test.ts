@@ -177,7 +177,7 @@ describe("runDigestTriggerPollSlot", () => {
       jobsNeutralSkipped: 1,
       jobsDegraded: 0,
       jobsErrored: 0,
-      budgetOnlyJobs: 3,
+      budgetOnlyJobs: 4,
       jobs: [
         {
           job: "digest-trigger-poll",
@@ -613,7 +613,8 @@ describe("runDigestTriggerPollSlot", () => {
   it("does not dead-letter a newer intent after reading a replaced malformed payload", async () => {
     const newIntent = buildIntent("manual-digest-new");
     seedIntent(newIntent);
-    vi.mocked(getCache).mockResolvedValueOnce({ value: "not-json", updatedAt: 0 });
+    // First read: the cron-liveness kick's claim.
+    vi.mocked(getCache).mockResolvedValueOnce(null).mockResolvedValueOnce({ value: "not-json", updatedAt: 0 });
 
     await runDigestTriggerPollSlot(buildRuntime());
 
