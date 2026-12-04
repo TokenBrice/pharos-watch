@@ -170,6 +170,17 @@ describe("bounded scanner coverage repair", () => {
     await receipt(db, 250, null);
     expect(await load()).toEqual([{ config, fromBlock: 202, toBlock: 300 }]);
   });
+  it("bounds backward and bootstrap gaps by receipts below current coverage", async () => {
+    const { db } = fixtures.open();
+    const load = () => loadGaps(db, [config], new Map([[key, 300]]), now);
+    await commit(db, proof(100, 300, { configFingerprint: "old" }));
+    await receipt(db, 200, now - 600);
+    expect(await load()).toEqual([{ config, fromBlock: 201, toBlock: 300 }]);
+    await commit(db, proof(250, 300));
+    expect(await load()).toEqual([{ config, fromBlock: 201, toBlock: 249, backward: true }]);
+    await commit(db, proof(201, 249));
+    expect(await load()).toEqual([{ config, fromBlock: 100, toBlock: 199 }]);
+  });
   it("advances receipted cursors and repairs around the hole without certifying its hour or adding repair debt", async () => {
     const { db, sqlite } = fixtures.open();
     const hour = Math.floor(now / 3600) * 3600 - 7200;

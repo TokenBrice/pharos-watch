@@ -103,10 +103,12 @@ export async function loadMintBurnCoverageGaps(
     const fingerprint = mintBurnScanFingerprint(config);
     const proven: Array<Pick<CoverageRow, "from_block" | "to_block">> = segments
       .filter((segment) => segment.config_fingerprint === fingerprint);
-    const current = proven.length ? [...proven, ...(receiptBlocks.get(key) ?? [])
-      .filter((block) => block >= proven[0]!.from_block && block <= lastBlock)
+    // Receipts bound gaps anywhere in the retained range, including below current
+    // coverage, or a backward gap would keep re-scanning the receipted block.
+    const current = [...proven, ...(receiptBlocks.get(key) ?? [])
+      .filter((block) => block >= retainedFloor && block <= lastBlock)
       .map((block) => ({ from_block: block, to_block: block }))]
-      .sort((a, b) => a.from_block - b.from_block) : proven;
+      .sort((a, b) => a.from_block - b.from_block);
     const liveIndex = current.findIndex((segment) => segment.from_block <= lastBlock && segment.to_block >= lastBlock);
     if (liveIndex >= 0) {
       const end = current[liveIndex]!.from_block - 1;

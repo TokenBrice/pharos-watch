@@ -356,7 +356,7 @@ describe("syncMintBurn", () => {
     expect(result.summary.advanceReason).not.toBe("full-success-empty");
   });
 
-  it.each(["receipt", "same-observation", "write-failure"])("advances past a durable decode receipt without scan proof (%s)", async (kind) => {
+  it.each(["receipt", "stored", "same-observation", "write-failure"])("advances past a durable decode receipt without scan proof (%s)", async (kind) => {
     const config = MINT_BURN_CONFIGS[0]!;
     const failedBlock = 21_910_000;
     const failedLog = makeMintLog({ blockNumber: failedBlock });
@@ -365,7 +365,8 @@ describe("syncMintBurn", () => {
       cacheRows: [{
         key: retryKey,
         // A retry inside the same scan observation is not new evidence.
-        value: JSON.stringify({ attempts: 2, quarantined: false, reason: "amount-decode-retry",
+        value: JSON.stringify(kind === "stored" ? { attempts: 3, quarantined: true, disposition: "decode-retry-exhausted",
+          blockTimestamp: 1_718_650_752 } : { attempts: 2, quarantined: false, reason: "amount-decode-retry",
           ...(kind === "same-observation" ? { observation: 1_718_650_752 } : {}) }),
         updated_at: 1_718_650_000,
       }],
@@ -386,7 +387,7 @@ describe("syncMintBurn", () => {
 
     expect(result.scanCoverage).toBeUndefined();
     expect(result.rpcEvidenceIncomplete).toBe(false);
-    if (kind !== "receipt") {
+    if (kind !== "receipt" && kind !== "stored") {
       // Fail closed: without a new durable receipt the log stays an unproved retry frontier.
       expect(result.newLastBlock).toBeNull();
       expect(result.summary.rowsQuarantinedDecode).toBe(0);
@@ -401,6 +402,8 @@ describe("syncMintBurn", () => {
       disposition: "decode-retry-exhausted", blockTimestamp: 1_718_650_752,
     })]);
     const write = db.getHistory().find((entry) => entry.sql.includes("INSERT INTO cache") && entry.binds[0] === retryKey);
+    // A stored durable receipt is reused as-is on rescan, never rewritten.
+    if (kind === "stored") return expect(write).toBeUndefined();
     expect(JSON.parse(write!.binds[1] as string)).toMatchObject({ attempts: 3, observation: 1_718_650_752, quarantined: true,
       disposition: "decode-retry-exhausted", blockNumber: failedBlock, blockTimestamp: 1_718_650_752,
       evidence: { transactionHash: failedLog.transactionHash, logIndex: failedLog.logIndex }, evidenceTruncated: false });
