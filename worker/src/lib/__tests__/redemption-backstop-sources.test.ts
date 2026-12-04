@@ -271,6 +271,27 @@ describe("buildRedemptionBackstopEntry", () => {
     }
   });
 
+  it.each([false, true])("keeps USDR's rejected-payout mask when admission re-reads the snapshot (stale=%s)", async (stale) => {
+    const s = snapNA(USDR, { outputAssetKeys: ["m-m0"], capacityUsd: 2e6, capacityKind: "live-direct", freshnessKind: "same-run-onchain", sourceTimestamp: now, blockNumber: 1, dailyLimitUsd: 5, routeStatus: "cohort-limited", routeStatusSource: "onchain", routeStatusReason: "Approved M swappers only" });
+    if (stale) s.fetchedAt = now - 72 * 3600;
+    const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: s });
+    expect(e).toMatchObject({ routeStatus: "unknown", routeStatusSource: "static-config", immediateCapacityUsd: null, capacityScore: null, capacityRejectionReason: stale ? "stale" : "route-output-identity-unobserved" });
+    expect(e.dailyLimitUsd).toBeUndefined();
+    expect(e.routeStatusReason).toBeUndefined();
+  });
+
+  it("names an unavailable fiat cost reference in capsApplied", async () => {
+    const costModel: Cfg["costModel"] = { kind: "dynamic-or-unclear", confidence: "formula", feeBpsMin: 5, feeBpsMax: 10, feeComponents: [{ currency: "EUR", terms: { flatAmount: 1 } }] };
+    const e = await build("synthetic-fiat-issuer", { routeFamily: "offchain-issuer", accessModel: "issuer-api", settlementModel: "atomic", executionModel: "rules-based-nav", outputAssetType: "stable-single", capacityModel: { kind: "fixed-usd", amountUsd: 1e7, confidence: "documented-bound" }, costModel, docs: [{ label: "Synthetic terms", url: "https://example.com/terms", supports: ["fees"] }], reviewedAt: "2023-11-01" });
+    expect(e).toMatchObject({ costScore: 40, notes: expect.arrayContaining(["redemption-cost-fiat-reference-unavailable"]) });
+    expect(e.capsApplied).toContain("cost-reference-unavailable");
+  });
+
+  it("keeps the unquantified alUSDb control's fee-only evidence path unchanged", async () => {
+    expect(cfg("alusdb-alchemix").capacityModel).toEqual({ kind: "unquantified" });
+    expect(await runCfg("alusdb-alchemix", 1e6)).toMatchObject({ immediateCapacityUsd: null, capacityScore: null, routeStatus: "unknown" });
+  });
+
   it("retains independently source-owned adverse USDR status while rejecting payout terms", async () => {
     const e = await runCfg(USDR, 1e6, { reserveSnapshotMetadata: snapNA(USDR, { outputAssetKeys: ["m-m0"], feeBps: 25, routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "Same wrapper's redemption pause observed onchain" }) });
     expect(e).toMatchObject({ routeStatus: "paused", routeStatusSource: "onchain", resolutionState: "impaired", score: null, feeBps: 0, immediateCapacityUsd: null, routeStatusReason: "Same wrapper's redemption pause observed onchain" });

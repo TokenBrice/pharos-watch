@@ -8,6 +8,7 @@ import type {
   RedemptionRouteFamily,
   RedemptionRouteStatus,
 } from "../../types/redemption";
+import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "../../types/redemption";
 import type { PhysicalToUsdRoute } from "../redemption-backstop-configs/schema";
 
 const REDEMPTION_ROUTE_FAMILY_LABELS: Record<RedemptionRouteFamily, string> = {
@@ -180,6 +181,16 @@ export function formatRedemptionRouteFamily(value: RedemptionRouteFamily): strin
 
 export function formatRedemptionRouteStatus(value: RedemptionRouteStatus): string {
   return REDEMPTION_ROUTE_STATUS_LABELS[value];
+}
+
+const REDEMPTION_ROUTE_STATUS_REASON_LABELS: Readonly<Record<string, string>> = {
+  [ADVERSE_ROUTE_STATUS_STALE_REASON]:
+    "The last observed pause or impairment has not been re-confirmed by fresh evidence. Pharos keeps the route impaired, with capacity unavailable, until a current read returns.",
+};
+
+/** Machine-readable route-status reasons get readable copy; sourced free text passes through. */
+export function formatRedemptionRouteStatusReason(reason: string | undefined): string | undefined {
+  return reason == null ? undefined : REDEMPTION_ROUTE_STATUS_REASON_LABELS[reason] ?? reason;
 }
 
 export function formatRedemptionModelConfidence(value: RedemptionModelConfidence): string {

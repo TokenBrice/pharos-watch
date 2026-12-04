@@ -9,7 +9,8 @@ REDEMPTION_SETTLEMENT_LABELS,
 formatRedemptionDocsProvenance,
 formatRedemptionModelConfidence,
 formatRedemptionRouteFamily,
-formatRedemptionRouteStatus, } from "@shared/lib/classification";
+formatRedemptionRouteStatus,
+formatRedemptionRouteStatusReason, } from "@shared/lib/classification";
 
 type DocSource = NonNullable<NonNullable<RedemptionBackstopEntry["docs"]>["sources"]>[number];
 
@@ -75,7 +76,7 @@ function getResolutionSummary(entry: RedemptionBackstopEntry): string | null {
       // request/claim rail with an on-chain waiting period), so the card must
       // never assert operator batching the producer did not report.
       const modality =
-        entry.routeStatusReason ??
+        formatRedemptionRouteStatusReason(entry.routeStatusReason) ??
         "Redemption proceeds through a request-and-claim (queued withdrawal) process, and no settlement completion bound is proven for it.";
       return `${modality} No executable capacity can be established for scoring, so the route is unrated rather than scored zero.`;
     }
@@ -83,7 +84,7 @@ function getResolutionSummary(entry: RedemptionBackstopEntry): string | null {
   }
   if (entry.resolutionState === "impaired") {
     return (
-      entry.routeStatusReason ??
+      formatRedemptionRouteStatusReason(entry.routeStatusReason) ??
       "This route is configured, but current market or route-availability evidence contradicts broad par redemption. Pharos excludes it from current redemption scoring until live-open evidence returns."
     );
   }
@@ -355,7 +356,8 @@ function buildDocSources(entry: RedemptionBackstopEntry): DocSourceViewModel[] {
 const REDUNDANT_EVENTUAL_SUPPLY_NOTE = /modeled as eventual redeemability of current supply/i;
 
 function buildFilteredNotes(entry: RedemptionBackstopEntry): string[] {
-  const notes = entry.notes ?? [];
+  // Route-status reasons also reach notes; machine-readable ones get their label.
+  const notes = (entry.notes ?? []).map((note) => formatRedemptionRouteStatusReason(note) ?? note);
   if (entry.capacitySemantics !== "eventual-only") return notes;
   return notes.filter((note) => !REDUNDANT_EVENTUAL_SUPPLY_NOTE.test(note));
 }

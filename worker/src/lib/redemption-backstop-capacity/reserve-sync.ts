@@ -8,6 +8,7 @@ import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import { getLatestSuccessfulReserveSnapshotMetadata } from "../live-reserves/store";
 import { mentoFpmmIds, resolveMentoFpmmDelay } from "./mento-phase";
 import {
+  maskUnboundRouteOutput,
   readRedemptionBackstopLiveMetadata,
   evaluateRedemptionCapacityEvidenceAdmission,
   type RedemptionBackstopLiveMetadata,
@@ -92,9 +93,21 @@ export async function resolveReserveSyncCapacity(
       ? options.reserveSnapshotMetadata
       : await getLatestSuccessfulReserveSnapshotMetadata(db, stablecoinId, now);
   const admission = evaluateRedemptionCapacityEvidenceAdmission(stablecoinId, retainedSnapshot, now);
-  let liveMetadata =
-    (admission.eligible ? options.redemptionLiveMetadata : undefined)
-    ?? readRedemptionBackstopLiveMetadata(stablecoinId, retainedSnapshot, now);
+  const suppliedMetadata = options.redemptionLiveMetadata;
+  let liveMetadata = admission.eligible && suppliedMetadata
+    ? suppliedMetadata
+    : readRedemptionBackstopLiveMetadata(stablecoinId, retainedSnapshot, now);
+  // Re-reading rejected evidence only adds restrictions: a caller's rejected
+  // payout identity must still withhold that output's terms and cohort status,
+  // while the snapshot's own rejection stays the published cause.
+  if (liveMetadata !== suppliedMetadata && suppliedMetadata?.capacityRejectionReason === "route-output-identity-unobserved") {
+    const masked = maskUnboundRouteOutput(liveMetadata);
+    liveMetadata = {
+      ...masked,
+      capacityReason: liveMetadata.capacityReason ?? masked.capacityReason,
+      capacityRejectionReason: liveMetadata.capacityRejectionReason ?? masked.capacityRejectionReason,
+    };
+  }
   const mentoFpmm = mentoFpmmIds.has(stablecoinId);
   if (mentoFpmm && liveMetadata.canUseCapacity) {
     const delay = resolveMentoFpmmDelay(stablecoinId, liveMetadata, liveMetadata.sourceTimestamp, now, liveMetadata.immediateRedeemableUsd);
@@ -161,9 +174,11 @@ export async function resolveReserveSyncCapacity(
     };
   }
 
+  // Positive capacity requires admitted evidence: a rejection cause always wins.
   if (
     !capacityBasisUnverified &&
     liveMetadata.canUseCapacity &&
+    liveMetadata.capacityRejectionReason == null &&
     liveMetadata.capacityConfidence != null &&
     (liveMetadata.immediateRedeemableUsd != null ||
       (liveMetadata.immediateRedeemableRatio != null && supplyUsd != null))
@@ -250,7 +265,11 @@ export async function resolveReserveSyncCapacity(
     };
   }
 
-  const canUseConfiguredFallback = !mentoFpmm && (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
+  // A configured fallback stands in for missing evidence, never for a payout
+  // identity the evidence rejected.
+  const canUseConfiguredFallback = !mentoFpmm &&
+    liveMetadata.capacityRejectionReason !== "route-output-identity-unobserved" &&
+    (liveMetadata.routeStatus == null || liveMetadata.routeStatus === "open");
   if (canUseConfiguredFallback && model.fallbackRatio != null && supplyUsd != null && supplyUsd > 0) {
     const capacityFields = buildBoundedCapacityFields({
       rawCapacityUsd: supplyUsd * model.fallbackRatio,

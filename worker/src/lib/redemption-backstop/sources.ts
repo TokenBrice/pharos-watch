@@ -42,8 +42,9 @@ import {
   type RedemptionBackstopBuildOptions,
 } from "./capacity";
 import { mergeRedemptionRouteStatus, type DirectObserverExecutionEvent, type RedemptionRouteStatusEvidence } from "./route-status";
-import { resolveRedemptionStaticFields } from "./cost";
+import { REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE, resolveRedemptionStaticFields } from "./cost";
 import {
+  maskUnboundRouteOutput,
   readRedemptionBackstopLiveMetadata,
   type RedemptionBackstopLiveMetadata,
 } from "./live-metadata";
@@ -249,35 +250,7 @@ export async function buildRedemptionBackstopEntry(
     observedOutputKeys.length === requiredOutputKeys.length &&
     requiredOutputKeys.every((key) => observedOutputKeys.includes(key))
   );
-  // A shared input-token/facility pause remains adverse independently of payout
-  // terms. Cohort restrictions belong to the exact output path and cannot cross
-  // a rejected payout identity (for example, approved M output versus public wM).
-  const preserveAdverseStatus = observedLiveMetadata.routeStatus === "paused" &&
-    observedLiveMetadata.routeStatusSource != null;
-  const liveMetadata = outputBound ? observedLiveMetadata : {
-    ...observedLiveMetadata,
-    canUseCapacity: false,
-    canUseFee: false,
-    capacityReason: "route-output-identity-unobserved",
-    capacityRejectionReason: "route-output-identity-unobserved" as const,
-    feeReason: "route-output-identity-unobserved",
-    immediateRedeemableUsd: null,
-    immediateRedeemableRatio: null,
-    settlementDelaySec: null,
-    dailyLimitUsd: null,
-    queueDepthUsd: null,
-    minRedeemUsd: null,
-    redemptionFeeBps: null,
-    buyFeeBpsMin: null,
-    buyFeeBpsMax: null,
-    routeStatus: preserveAdverseStatus ? observedLiveMetadata.routeStatus : null,
-    routeStatusSource: preserveAdverseStatus ? observedLiveMetadata.routeStatusSource : null,
-    routeStatusReason: preserveAdverseStatus ? observedLiveMetadata.routeStatusReason : null,
-    routeStatusReviewedAt: preserveAdverseStatus ? observedLiveMetadata.routeStatusReviewedAt : null,
-    liveHolderEligibility: null,
-    v9SfrxusdCrosschainRouteState: null,
-    v9OutputValuation: null,
-  };
+  const liveMetadata = outputBound ? observedLiveMetadata : maskUnboundRouteOutput(observedLiveMetadata);
   const capacity = await resolveRedemptionCapacity(db, stablecoinId, config.capacityModel, supplyUsd, now, {
     ...options,
     reserveSnapshotMetadata,
@@ -355,6 +328,8 @@ export async function buildRedemptionBackstopEntry(
         : capacity.resolutionState;
   let score = scored.score;
   let capsApplied = [...constrainedCapacityScoring.capsApplied, ...scored.capsApplied];
+  // The fallback cost score stands in for an unavailable fiat reference; name it (R4).
+  if (staticFields.notes.includes(REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE)) capsApplied.push("cost-reference-unavailable");
   const holderEligibility = config.holderEligibility ?? resolveDefaultHolderEligibility(config);
   const hasStrongLiveDirectRoute = capacity.immediateCapacityUsd != null && isStrongLiveDirectRoute({
     capacityConfidence: capacity.capacityConfidence,

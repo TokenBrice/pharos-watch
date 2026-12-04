@@ -97,6 +97,7 @@ const STANDALONE_CAP_LABELS: Record<string, string> = {
   "queue-route-cap": `Queue-redeem cap at ${REDEMPTION_ROUTE_FAMILY_CAPS.queueRedeem}`,
   "offchain-route-cap": `Offchain-issuer cap at ${REDEMPTION_ROUTE_FAMILY_CAPS.offchainIssuer}`,
   "config-cap": "Reviewed route cap",
+  "cost-reference-unavailable": "Fiat cost reference unavailable: fallback cost score",
 };
 
 /** Why the Exit pillar evaluated this route but did not credit it, in at most eight words. */

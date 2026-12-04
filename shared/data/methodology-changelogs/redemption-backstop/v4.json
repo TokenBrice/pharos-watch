@@ -1,5 +1,20 @@
 [
   {
+    "version": "4.61",
+    "title": "Stale adverse route status, re-read output masks and cost-reference caps",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342401,
+    "summary": "An expired live `paused` or `degraded` route status stays adverse with the machine-readable `routeStatusReason: \"adverse-status-stale\"` and unavailable capacity. Reserve-sync capacity keeps a caller's rejected-payout mask when it re-reads a snapshot that failed admission, and rejected evidence never yields positive or configured-fallback capacity. A non-USD fee schedule without a fresh fiat reference adds `capsApplied: \"cost-reference-unavailable\"`.",
+    "impact": [
+      "`readRedemptionBackstopLiveMetadata` replaces the reason of a retained `paused`/`degraded` status with `adverse-status-stale` when its evidence is `stale`, `stale-source-timestamp` or past the live fetch budget. A failed refresh never becomes an open claim (R2), and the old observation is no longer presented as current. The detail card and coverage view render a readable label; other statuses and fresh adverse evidence are unchanged.",
+      "`resolveReserveSyncCapacity` previously discarded `options.redemptionLiveMetadata` whenever capacity admission failed and re-read the raw snapshot, which dropped the exact-output mask: a rejected payout's cohort restriction, daily limit and reason resurfaced (USDR's approved-M route versus public wM). The shared `maskUnboundRouteOutput()` is now re-applied while the snapshot's own rejection stays the published cause. Positive live capacity also requires a null `capacityRejectionReason`, and a configured fallback is never used for a rejected payout identity. The unquantified alUSDb route is unaffected.",
+      "The existing `redemption-cost-fiat-reference-unavailable` cost note now also adds `capsApplied: \"cost-reference-unavailable\"`, naming the fallback cost score (R4). The score itself is unchanged.",
+      "Component weights, score ladders and freshness budgets are unchanged. Provisional activation is 2026-12-04 00:00:01 UTC (1796342401), one second after v4.60."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.60",
     "title": "Unclamped live capacity shares above supply omitted",
     "date": "2026-12-04",

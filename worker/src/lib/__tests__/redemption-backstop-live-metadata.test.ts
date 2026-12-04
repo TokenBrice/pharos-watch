@@ -720,6 +720,19 @@ describe("adverse evidence cannot be erased by rejected capacity", () => {
     expect(result.evidenceObservedAt).toBeNull();
   });
 
+  it.each([
+    ["paused", 3 * 86_400, "adverse-status-stale"], ["degraded", 3 * 86_400, "adverse-status-stale"],
+    ["paused", 60, "Observed impairment"], ["cohort-limited", 3 * 86_400, "Observed impairment"],
+  ] as const)("keeps expired adverse %s (age %is) with a machine-readable stale reason", (routeStatus, age, reason) => {
+    const result = readRedemptionBackstopLiveMetadata("lusd-liquity", liveSnapshot("lusd-liquity", {
+      freshnessMode: "not-applicable",
+      redemption: { capacityUsd: 0, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
+        routeStatus, routeStatusSource: "onchain", routeStatusReason: "Observed impairment" },
+    }, { fetchedAt: now - age, syncStatus: "degraded" }), now);
+    expect(result).toMatchObject({ routeStatus, routeStatusSource: "onchain", routeStatusReason: reason, canUseCapacity: false, immediateRedeemableUsd: null });
+    if (age > 60) expect(result.capacityRejectionReason).toBe("stale");
+  });
+
   it("does not honour producer-authored suspended without authored routeSuspension", () => {
     const result = readMetadata("lusd-liquity", { freshnessMode: "not-applicable",
       redemption: { capacityUsd: 100, capacityKind: "live-direct", freshnessKind: "same-run-onchain",
