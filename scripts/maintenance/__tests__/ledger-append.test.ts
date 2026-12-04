@@ -1,7 +1,7 @@
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   CURATION_LEDGER_DECISION_FIELDS,
   CURATION_LEDGER_PATH,
@@ -20,6 +20,19 @@ import {
   type CurationLedger,
   type LedgerAppendFailureReason,
 } from "../ledger-append";
+
+// Fails the next write after a partial flush, like EFBIG on a full disk.
+const fault = vi.hoisted(() => ({ armed: false }));
+vi.mock("node:fs", async (importOriginal) => {
+  const fs = await importOriginal<typeof import("node:fs")>();
+  const writeFileSync: typeof fs.writeFileSync = (path, data, options) => {
+    if (!fault.armed) return fs.writeFileSync(path, data, options);
+    fault.armed = false;
+    fs.writeFileSync(path, String(data).slice(0, 8), options);
+    throw Object.assign(new Error("EFBIG: file too large"), { code: "EFBIG" });
+  };
+  return { ...fs, writeFileSync };
+});
 
 const FIXTURE_GROUP = "RESERVE_SLICE:fixture";
 
@@ -216,7 +229,10 @@ describe("curation ledger append", () => {
     expect(parseCurationLedger([ledgerEnvelope([fixtureDecision()]), segment(1), segment(2)]).decisions
       .map((d) => d.reviewedAt)).toEqual(["2026-10-01", "2026-10-02", "2026-10-03"]);
     expectAppendReason(() => parseCurationLedger([ledgerEnvelope([]), segment(2)]), "ledger-segment-invalid");
-    for (const bad of [ledgerEnvelope([fixtureDecision()]), segment(1, { historicalWorkTypeAliases: {} }), segment(1, { decisions: [] })]) {
+    const typo = fixtureDecision({ claimGroupId: "DEPLOYMENT_CONTROLS:x", workType: "DEPLOYMENT_CONTROL" });
+    expect(parseCurationLedger([ledgerEnvelope([typo])]).decisions[0]!.workType).toBe("DEPLOYMENT_CONTROL");
+    for (const bad of [ledgerEnvelope([fixtureDecision()]), segment(1, { historicalWorkTypeAliases: {} }), segment(1, { decisions: [] }),
+      segment(1, { decisions: [typo] })]) {
       expectAppendReason(() => parseCurationLedger([ledgerEnvelope([]), bad]), "ledger-envelope-invalid");
     }
 
@@ -226,10 +242,21 @@ describe("curation ledger append", () => {
     const options = { segment0000Sha256: sha256Hex(bytes) };
     const read = readCurationLedger(dir, options);
     const ledger = appendCurationLedgerDecisions({ ledger: read.ledger, decisions: [datedDecision(2)] }).ledger;
+    const write = () => writeCurationLedger({ ...options, path: dir, ledger, expectedSha256: read.sha256 });
+    fault.armed = true;
+    expect(write).toThrow("EFBIG");
+    expect(readdirSync(dir)).toEqual(["0000.json"]);
+    write();
+    expect(readCurationLedger(dir, options).ledger.decisions).toHaveLength(2);
+    rmSync(join(dir, "0001.json"));
     writeFileSync(join(dir, "0001.json"), serializeCurationLedgerSegment(1, head, [datedDecision(3)]));
-    expectAppendReason(() => writeCurationLedger({ ...options, path: dir, ledger, expectedSha256: read.sha256 }), "ledger-changed");
+    expectAppendReason(write, "ledger-changed");
     writeFileSync(join(dir, "notes.md"), "");
     expectAppendReason(() => readCurationLedger(dir, options), "ledger-segment-invalid");
+    for (const text of ["[]", `[${bytes}]`]) {
+      writeFileSync(join(dir, "legacy.json"), text);
+      expectAppendReason(() => readCurationLedger(join(dir, "legacy.json")), "ledger-envelope-invalid");
+    }
   });
 
   it("reports parked state for the worklist without file I/O", () => {

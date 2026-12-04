@@ -731,9 +731,10 @@ export function runGitleaksConfigSelfTest(
       `bridge-meta:eurot-token-teknoloji:${["c4d94e69af", "7b57c052ce"].join("")}`,
       `bridge-meta:tgbp-tokenised:${["8564a2ec79", "9484aab123"].join("")}`,
     ];
-    // The legacy single-file ledger and one immutable append segment share every ledger allowlist.
+    // The legacy single-file ledger (both locations) and one immutable append segment share every ledger allowlist.
     const ledgerPaths = [
       ".github/artifacts/safety-score-missing-data-reviewed-ledger.json",
+      ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger.json",
       ".github/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
     ];
     const publicControls = [
@@ -894,15 +895,21 @@ export function runGitleaksConfigSelfTest(
         value: { token: syntheticApiKey },
       },
     ];
+    // Reviewed values stay detectable off their pinned paths: the historical
+    // workflows/ location admits only the legacy single file, never a segment.
+    const unpinnedControls = new Set<{ path: string; value: Record<string, unknown> }>([{
+      path: ".github/workflows/artifacts/safety-score-missing-data-reviewed-ledger/0001.json",
+      value: { url: `https://2505056629-files.gitbook.io/a.pdf?alt=media&token=${gitbookUuid}` },
+    }]);
     const awsKey = ["AKIA", "Q7M2V3N4P6R2S3T5"].join("");
     // Multiple controls share a path. Keep each on its own line so report
     // assertions address every original fixture, not merely the file as a whole.
     const falconControl = { path: FALCON_SELF_TEST_PATH, value: { key: falconLabel } };
     for (const group of ["public", "aws", "generic", "pharos"] as const) {
-      const controls = group === "aws" ? publicControls : [falconControl, ...publicControls];
+      const controls = [...(group === "aws" ? publicControls : [falconControl, ...publicControls]), ...unpinnedControls];
       const scanRoot = resolve(root, group);
       const linesByPath = new Map<string, string[]>();
-      const assertions: { path: string; line: number }[] = [];
+      const assertions: { path: string; line: number; leaks: boolean }[] = [];
       for (const control of controls) {
         const lines = linesByPath.get(control.path) ?? [];
         const value = group === "aws"
@@ -914,7 +921,7 @@ export function runGitleaksConfigSelfTest(
               : control.value;
         lines.push(JSON.stringify(value));
         linesByPath.set(control.path, lines);
-        assertions.push({ path: control.path, line: lines.length });
+        assertions.push({ path: control.path, line: lines.length, leaks: group !== "public" || unpinnedControls.has(control) });
       }
       for (const [path, lines] of linesByPath) {
         const fixture = resolve(scanRoot, path);
@@ -927,7 +934,8 @@ export function runGitleaksConfigSelfTest(
         `--config=${configPath}`, "--gitleaks-ignore-path=/dev/null",
         "--report-format=json", `--report-path=${report}`, scanRoot,
       ], { encoding: "utf8", stdio: "pipe" });
-      if (result.error || result.status !== (group === "public" ? 0 : 1)) {
+      // Every group, public included, carries an unpinned control that must leak.
+      if (result.error || result.status !== 1) {
         throw new Error(`Gitleaks ${group} self-test failed with status ${result.status ?? "unknown"}`);
       }
       // Go's JSON encoder can represent an empty findings slice as null.
@@ -936,17 +944,19 @@ export function runGitleaksConfigSelfTest(
         finding == null || typeof finding.File !== "string" || !Number.isInteger(finding.StartLine) || typeof finding.RuleID !== "string")) {
         throw new Error(`Invalid Gitleaks ${group} self-test report`);
       }
-      for (const { path, line } of assertions) {
-        const matches = findings.filter((finding) =>
-          resolve(scanRoot, finding.File) === resolve(scanRoot, path) && finding.StartLine === line);
+      const at = (finding: { File: string; StartLine: number }, path: string, line: number) =>
+        resolve(scanRoot, finding.File) === resolve(scanRoot, path) && finding.StartLine === line;
+      for (const { path, line, leaks } of assertions) {
+        const matches = findings.filter((finding) => at(finding, path, line));
         const expectedRule = group === "aws"
           ? "aws-access-token"
           : group === "pharos" ? "pharos-api-key" : "generic-api-key";
-        if (group === "public" ? matches.length !== 0 : !matches.some((finding) => finding.RuleID === expectedRule)) {
+        if (leaks ? !matches.some((finding) => finding.RuleID === expectedRule) : matches.length !== 0) {
           throw new Error(`Gitleaks ${group} control failed: ${path}:${line} (${expectedRule})`);
         }
       }
-      if (group === "public" && findings.length !== 0) {
+      if (group === "public" && findings.some((finding) =>
+        !assertions.some(({ path, line, leaks }) => leaks && at(finding, path, line)))) {
         throw new Error("Unexpected finding in public Gitleaks controls");
       }
     }

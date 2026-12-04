@@ -806,6 +806,7 @@ describe("sentinel closure applier", () => {
       expect(() => runBoth(at("l"))).toThrow("does not match the pinned");
       writeFileSync(at("l.json"), segs[0]!);
       expect(() => runBoth(at("l.json"))).toThrow("both exist");
+      expect(() => runBoth(at("l"))).toThrow("both exist");
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

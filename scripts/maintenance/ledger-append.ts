@@ -1,5 +1,5 @@
-import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { createHash, randomUUID } from "node:crypto";
+import { linkSync, readdirSync, readFileSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { z } from "zod";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
@@ -402,6 +402,18 @@ export function parseCurationLedger(value: unknown): CurationLedger {
         `${location(index)}historicalWorkTypeAliases drifted from the frozen alias set`,
       );
     }
+    // v2 rows were written through the current-vocabulary append path; the
+    // historical aliases stay readable only in the frozen v1 segment 0000.
+    for (const [row, decision] of segment.decisions.entries()) {
+      const { workType, resolutionMode } = decision as CurationLedgerDecision;
+      if (!CURATION_WORK_TYPES.has(workType as WorkType) ||
+        !CURATION_RESOLUTION_MODES.has(resolutionMode as ResolutionMode)) {
+        throw new LedgerAppendError(
+          "ledger-envelope-invalid",
+          `${location(index)}decisions.${row}: ${workType}/${resolutionMode} is outside the current vocabulary`,
+        );
+      }
+    }
     decisions.push(...segment.decisions);
   }
   // `decisions` stays the parsed source objects (validated above) so historical
@@ -478,13 +490,23 @@ function statOrNull(path: string): ReturnType<typeof statSync> | null {
  * missing `<ledger>.json` whose sibling `<ledger>/` exists resolves to that
  * directory, so the default path and legacy `--ledger <file>` flags keep
  * working after the cutover. A segment file is refused (it would read only
- * part of history), as is a file and directory present side by side.
+ * part of history), as is a file and directory present side by side, whichever
+ * of the two paths is passed.
  */
 export function resolveCurationLedgerLayout(
   path: string,
 ): { layout: "file"; path: string } | { layout: "segmented"; directory: string } {
   const stat = statOrNull(path);
-  if (stat?.isDirectory()) return { layout: "segmented", directory: path };
+  if (stat?.isDirectory()) {
+    const legacy = `${path.replace(/[\\/]+$/, "")}.json`;
+    if (statOrNull(legacy) !== null) {
+      throw new LedgerAppendError(
+        "ledger-segment-invalid",
+        `${legacy} and the segmented ledger ${path} both exist; refusing to pick one history`,
+      );
+    }
+    return { layout: "segmented", directory: path };
+  }
   if (stat !== null && CURATION_LEDGER_SEGMENT_FILE.test(basename(path)) &&
     statOrNull(join(dirname(path), "0000.json"))?.isFile()) {
     throw new LedgerAppendError(
@@ -555,7 +577,13 @@ export function readCurationLedger(
   const source = resolveCurationLedgerLayout(path);
   if (source.layout === "segmented") return readSegmentedCurationLedger(source.directory, options);
   const text = readFileSync(source.path, "utf8");
-  return { ledger: parseCurationLedger(parseLedgerJson(text, source.path)), sha256: sha256Hex(text), text };
+  const value = parseLedgerJson(text, source.path);
+  // A single file is exactly one v1 envelope object; a top-level array would
+  // otherwise be read as a segment list (and `[]` must never pass as empty).
+  if (typeof value !== "object" || value === null || Array.isArray(value)) {
+    throw new LedgerAppendError("ledger-envelope-invalid", `${source.path} must hold one v1 envelope object`);
+  }
+  return { ledger: parseCurationLedger(value), sha256: sha256Hex(text), text };
 }
 
 /** Deterministic JSON for comparison only; historical evidence may hold unsafe numbers. */
@@ -767,8 +795,9 @@ export interface WriteCurationLedgerInput extends CurationLedgerReadOptions {
 /**
  * Persist an appended ledger. The on-disk ledger is re-read to prove history is
  * preserved and to detect a concurrent append. A single file is rewritten
- * atomically; a segmented ledger only gains its next segment, created
- * exclusively so an existing segment is never overwritten.
+ * atomically; a segmented ledger only gains its next segment, written in full
+ * to a sibling temporary and hard-linked into place, so a failed write never
+ * leaves a truncated segment and an existing segment is never overwritten.
  */
 export function writeCurationLedger(input: WriteCurationLedgerInput): void {
   const source = resolveCurationLedgerLayout(input.path);
@@ -800,11 +829,23 @@ export function writeCurationLedger(input: WriteCurationLedgerInput): void {
     const index = existing.segments.length;
     if (index > 9999) throw new LedgerAppendError("ledger-segment-invalid", "segment index space exhausted");
     const path = join(source.directory, `${String(index).padStart(4, "0")}.json`);
+    const temporary = join(source.directory, `.tmp-${basename(path, ".json")}-${process.pid}-${randomUUID()}`);
     try {
-      writeFileSync(path, serializeCurationLedgerSegment(index, existing.ledger, appended), { flag: "wx" });
+      writeFileSync(temporary, serializeCurationLedgerSegment(index, existing.ledger, appended), {
+        flag: "wx",
+        flush: true,
+      });
+      // link(2) never replaces: a racing append that published first wins.
+      linkSync(temporary, path);
     } catch (error) {
       if ((error as NodeJS.ErrnoException)?.code !== "EEXIST") throw error;
       throw new LedgerAppendError("ledger-changed", `${path} was created concurrently; re-read and retry`);
+    } finally {
+      try {
+        unlinkSync(temporary);
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException)?.code !== "ENOENT") throw error;
+      }
     }
     return;
   }
