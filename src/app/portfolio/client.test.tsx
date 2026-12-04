@@ -18,7 +18,7 @@ import { mutateWatchlist } from "@/lib/watchlist-storage";
 
 type Holding = { coinId: string; amount: number };
 let portfolioState: {
-  holdings: Holding[]; initialized: boolean; totalUsd: number;
+  holdings: Holding[]; initialized: boolean; totalUsd: number; isFromUrl: boolean;
   addCoin: ReturnType<typeof vi.fn>; clearAll: ReturnType<typeof vi.fn>;
   removeCoin: ReturnType<typeof vi.fn>; setAmount: ReturnType<typeof vi.fn>;
   shareUrl: ReturnType<typeof vi.fn>;
@@ -67,9 +67,9 @@ vi.mock("@/components/stale-data-banner", () => ({ StaleDataBanner: () => null }
 vi.mock("@/components/query-error-notice", () => ({ QueryErrorNotice: () => null }));
 vi.mock("@/components/portfolio/portfolio-empty-state", () => ({ PortfolioEmptyState: () => <div>portfolio-empty-state</div> }));
 
-function basePortfolioState(holdings: Holding[] = [], initialized = true): typeof portfolioState {
+function basePortfolioState(holdings: Holding[] = [], initialized = true, isFromUrl = false): typeof portfolioState {
   return {
-    holdings, initialized, totalUsd: holdings.reduce((sum, h) => sum + h.amount, 0),
+    holdings, initialized, isFromUrl, totalUsd: holdings.reduce((sum, h) => sum + h.amount, 0),
     addCoin: vi.fn(), clearAll: vi.fn(), removeCoin: vi.fn(), setAmount: vi.fn(),
     shareUrl: vi.fn(() => "https://pharos.watch/portfolio/?p=usdc-circle:100"),
   };
@@ -78,9 +78,9 @@ function basePortfolioState(holdings: Holding[] = [], initialized = true): typeo
 function renderPortfolio(
   holdings: Holding[] = [],
   data?: ReportCardsV9Response | ReportCardsV9TableResponse,
-  opts: { isLoading?: boolean; initialized?: boolean; scenarioCoinIds?: readonly string[] } = {},
+  opts: { isLoading?: boolean; initialized?: boolean; isFromUrl?: boolean; scenarioCoinIds?: readonly string[] } = {},
 ) {
-  portfolioState = basePortfolioState(holdings, opts.initialized ?? true);
+  portfolioState = basePortfolioState(holdings, opts.initialized ?? true, opts.isFromUrl ?? false);
   reportCardsState.data = data;
   reportCardsState.isLoading = opts.isLoading ?? false;
   return render(<PortfolioClient scenarioCoinIds={opts.scenarioCoinIds} />);
@@ -149,6 +149,16 @@ describe("PortfolioClient URL sync and risk workspace", () => {
     expect(portfolioState.setAmount).not.toHaveBeenCalled();
     act(() => { vi.advanceTimersByTime(260); });
     expect(portfolioState.setAmount).toHaveBeenCalledWith(USDC, 1250);
+
+    // Invalid numeric text is rejected on both the debounce and blur paths.
+    portfolioState.setAmount.mockClear();
+    fireEvent.change(usdcInput, { target: { value: "12abc" } });
+    act(() => { vi.advanceTimersByTime(260); });
+    fireEvent.change(usdcInput, { target: { value: "1.2.3" } });
+    fireEvent.blur(usdcInput);
+    act(() => { vi.advanceTimersByTime(260); });
+    expect(portfolioState.setAmount).not.toHaveBeenCalled();
+    expect((usdcInput as HTMLInputElement).value).toBe("750.00");
   });
 
   it("renders grouped dependencyExposure[], concentration strips, and outbound Compare / Dependency / Telegram links", () => {
@@ -266,13 +276,13 @@ describe("PortfolioClient URL sync and risk workspace", () => {
 
   it.each([false, true])("normalizes legacy URL holdings (retained %s)", async (retained) => {
     setPath("/portfolio/?p=1:25");
-    renderPortfolio(retained ? [h(USDT, 25)] : []);
+    renderPortfolio(retained ? [h(USDT, 25)] : [], undefined, { isFromUrl: true });
     await waitFor(() => expect(window.location.search).toBe(retained ? "?p=usdt-tether%3A25" : ""));
   });
 
   it("consumes ?coins= handoff into ?p= and clears ?coins= when holdings are removed or cleared", async () => {
     setPath("/portfolio/?coins=usdc-circle,usdt-tether");
-    const { rerender } = renderPortfolio([h(USDC, 0), h(USDT, 0)]);
+    const { rerender } = renderPortfolio([h(USDC, 0), h(USDT, 0)], undefined, { isFromUrl: true });
 
     for (const [next, expectedP] of [
       [null, "usdc-circle:0,usdt-tether:0"],
@@ -280,7 +290,7 @@ describe("PortfolioClient URL sync and risk workspace", () => {
       [[], null],
     ] as const) {
       if (next !== null) {
-        portfolioState = basePortfolioState([...next]);
+        portfolioState = basePortfolioState([...next], true, true);
         rerender(<PortfolioClient />);
       }
       await waitFor(() => {
@@ -292,6 +302,16 @@ describe("PortfolioClient URL sync and risk workspace", () => {
         }
       });
     }
+  });
+
+  it("keeps locally owned holdings on plain /portfolio and builds ?p= only on Share", async () => {
+    const { rerender } = renderPortfolio([h(USDC, 100)]);
+    portfolioState = basePortfolioState([h(USDC, 100), h(USDT, 50)]);
+    rerender(<PortfolioClient />);
+    expect(window.location.search).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: /Share/i }));
+    await waitFor(() => expect(copyTextMock).toHaveBeenCalledWith("https://pharos.watch/portfolio/?p=usdc-circle:100"));
+    expect(window.location.search).toBe("");
   });
 
   it("labels partial score and pillar averages by their own known-only holding coverage", () => {

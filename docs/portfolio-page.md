@@ -24,7 +24,7 @@ Coin options derive from `CLIENT_ACTIVE_STABLECOINS`, excluding every other life
 
 ## Persistence And Sharing
 
-Priority: URL `?p=<encoded-holdings>` → localStorage `pharos:portfolio` → empty. Validate canonical IDs, discard unknown/noncanonical IDs and merge duplicates. Normalize/write back only after a successful storage-backed read. URL holdings normalize in the URL but never overwrite localStorage.
+Priority: URL `?p=<encoded-holdings>` → localStorage `pharos:portfolio` → empty. Validate canonical IDs, discard unknown/noncanonical IDs and merge duplicates. Normalize/write back only after a successful storage-backed read. URL holdings normalize in the URL but never overwrite localStorage. Only URL-owned holdings live in the address bar: edits keep their normalized `?p=` current and consume the `?coins=` handoff, while locally owned portfolios stay on plain `/portfolio/` and Share builds `?p=` on demand via `shareUrl()`. A mounted `popstate` listener in `usePortfolio` re-reads the location on back/forward, switching holdings and ownership together between a shared entry and the stored local portfolio. Amount inputs reject invalid numeric text on both the debounce and blur paths, keeping the last accepted amount; empty input clears to 0.
 
 The temporary query-free hydration snapshot cannot erase an incoming link. Bootstrap uses actual browser URL until shared URL readiness; rendered holdings and all persistence/writeback wait for initialization. Preserve this barrier when refactoring state ownership. Shared `?p=` holdings stay in the browser URL but are never sent to analytics: GA page-view URLs and referrers are origin+path only ([Privacy](./privacy-page.md#website-analytics)).
 

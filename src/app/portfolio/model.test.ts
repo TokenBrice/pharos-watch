@@ -18,7 +18,8 @@ describe("portfolio page model", () => {
   it("parses supported USD input formats", () => {
     expect(parseUsdInput("$1,234.50")).toBe(1234.5);
     expect(parseUsdInput("2500")).toBe(2500);
-    expect(parseUsdInput("12abc")).toBe(0);
+    expect(parseUsdInput("12abc")).toBeNull();
+    expect(parseUsdInput("")).toBe(0);
   });
 
   it("merges the shared coins param as zero-amount holdings without overriding amounts", () => {
