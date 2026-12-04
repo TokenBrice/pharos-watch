@@ -39,7 +39,7 @@ import {
   summarizeSkippedScheduledJob,
   summarizeThrownScheduledJob,
 } from "./slot-summary";
-import { NON_BLOCKED_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
+import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
 import { runWeeklyRecapForRuntime } from "./weekly-recap-invocation";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -365,7 +365,7 @@ async function runWeeklyResumeIfDue(
          FROM daily_digest
         WHERE generated_at >= ?
           AND generated_at < ?
-          AND json_extract(digest_meta, '$.type') = 'weekly'
+          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
           AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
         LIMIT 1`,
     )

@@ -23,7 +23,7 @@ import {
 } from "./digest/platform";
 import { requestDigestCopy, resolveDigestLlmConfig } from "./digest/llm-request";
 import { reportCronProgress } from "../lib/cron-progress";
-import { NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
+import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER, NON_INTERNAL_DIGEST_SQL_FILTER, NON_WEEKLY_DIGEST_SQL_FILTER } from "../lib/digest-sql-filters";
 import { REGIME_CRITICAL_DIGEST_DEGRADED_SOURCES } from "./digest-input-quality";
 import { buildRecentDigestMeta } from "./daily-digest/runtime-helpers";
 import { buildWeeklyInputData } from "./weekly-recap/input-data";
@@ -126,7 +126,7 @@ export async function generateWeeklyRecap(
          FROM daily_digest
         WHERE generated_at >= ?
           AND generated_at < ?
-          AND json_extract(digest_meta, '$.type') = 'weekly'
+          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
           AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
           AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
         ORDER BY generated_at DESC
@@ -269,7 +269,7 @@ export async function generateWeeklyRecap(
     .prepare(
       `SELECT digest_title, digest_text, digest_meta
        FROM daily_digest
-       WHERE json_extract(digest_meta, '$.type') = 'weekly'
+       WHERE ${DIGEST_META_TYPE_SQL} = 'weekly'
          AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
          AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
        ORDER BY generated_at DESC LIMIT 4`,

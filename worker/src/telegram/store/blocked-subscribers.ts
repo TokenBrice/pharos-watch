@@ -12,8 +12,11 @@ import { buildInClause, chunkArray, executeAtomicBatch } from "../../lib/db";
  * - Subsequent strike within `BLOCK_STRIKE_WINDOW_SEC` of first strike: count >= 2, return true.
  * - Stale first strike (older than window): reset to fresh first strike, return false.
  *
- * On D1 error this returns false so we never call `disableBlockedSubscriber`
- * with stale strike state.
+ * One UPDATE ... RETURNING evaluates the window against the stored row, so two
+ * concurrent strikes for one chat cannot both read the same prior count. A
+ * missing subscriber returns no row and never disables. On D1 error this
+ * returns false so we never call `disableBlockedSubscriber` with stale strike
+ * state.
  */
 async function registerSubscriberBlockAndShouldDisable(
   db: D1Database,
@@ -23,27 +26,23 @@ async function registerSubscriberBlockAndShouldDisable(
   try {
     const row = await db
       .prepare(
-        `SELECT consecutive_block_count, consecutive_block_first_at
-           FROM telegram_subscribers
-          WHERE chat_id = ?`,
-      )
-      .bind(chatId)
-      .first<{ consecutive_block_count: number | null; consecutive_block_first_at: number | null }>();
-    const priorCount = row?.consecutive_block_count ?? 0;
-    const priorFirstAt = row?.consecutive_block_first_at ?? null;
-    const withinWindow = priorFirstAt != null && nowSec - priorFirstAt <= BLOCK_STRIKE_WINDOW_SEC;
-    const nextCount = withinWindow ? priorCount + 1 : 1;
-    const nextFirstAt = withinWindow ? priorFirstAt : nowSec;
-    await db
-      .prepare(
         `UPDATE telegram_subscribers
-            SET consecutive_block_count = ?,
-                consecutive_block_first_at = ?
-          WHERE chat_id = ?`,
+            SET consecutive_block_count = CASE
+                  WHEN consecutive_block_first_at IS NOT NULL AND ? - consecutive_block_first_at <= ?
+                    THEN COALESCE(consecutive_block_count, 0) + 1
+                  ELSE 1
+                END,
+                consecutive_block_first_at = CASE
+                  WHEN consecutive_block_first_at IS NOT NULL AND ? - consecutive_block_first_at <= ?
+                    THEN consecutive_block_first_at
+                  ELSE ?
+                END
+          WHERE chat_id = ?
+          RETURNING consecutive_block_count`,
       )
-      .bind(nextCount, nextFirstAt, chatId)
-      .run();
-    return nextCount >= 2;
+      .bind(nowSec, BLOCK_STRIKE_WINDOW_SEC, nowSec, BLOCK_STRIKE_WINDOW_SEC, nowSec, chatId)
+      .first<{ consecutive_block_count: number }>();
+    return (row?.consecutive_block_count ?? 0) >= 2;
   } catch {
     logTelegramEvent({
       message: "Failed to register block strike",

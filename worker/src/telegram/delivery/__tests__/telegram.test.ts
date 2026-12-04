@@ -81,6 +81,17 @@ describe("sendToChat", () => {
       errorClass: "timeout",
       statusCode: null,
     });
+    // An in-flight abort may already have reached Telegram.
+    expect(await pending).not.toHaveProperty("definitelyUnsent");
+  });
+
+  it("reports a send aborted before dispatch as definitely unsent without fetching", async () => {
+    const controller = new AbortController();
+    controller.abort();
+    await expect(sendToChat("12345", "test", "bot-token", { signal: controller.signal })).resolves.toMatchObject({
+      ok: false, errorClass: "timeout", statusCode: null, definitelyUnsent: true,
+    });
+    expect(fetchSpy).not.toHaveBeenCalled();
   });
 
   it("keeps ambiguous long retry-after 429s chat-local", async () => {

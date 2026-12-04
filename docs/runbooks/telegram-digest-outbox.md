@@ -24,6 +24,8 @@ Payload composition is owned by [Digest Telegram delivery](../digest-pipeline.md
 
 An expired `sending` claim becomes `execution_unknown`. It is never returned to `pending` automatically.
 
+A status-less send failure is `execution_unknown` unless the transport positively proves it never left the Worker (`SendToChatResult.definitelyUnsent`: the caller had already aborted or the request could not be built). Only that pre-connect case follows the ordinary retryable path back to `pending`.
+
 Stored payload validation runs before a claim opens: an unreadable payload chunk, success-action or safety-context payload becomes `failed_permanent` with an `invalid_stored_payload:` class and never enters `sending` or `execution_unknown`.
 
 Finalization commits the stored appendix cache writes and terminal `sent`

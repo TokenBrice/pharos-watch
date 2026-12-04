@@ -137,6 +137,57 @@ export function countSuppressedSafetyChangesAtSeed(
     : 0;
 }
 
+/**
+ * Same-family supersession: when the incident's effective fragment moves to a
+ * new event, the baseline follows it silently (no new-depeg, no recovery). The
+ * family is the canonical incident key, read through the append-only link
+ * table. A failed read throws so the run retries instead of announcing a new
+ * episode (R2). Distinct families keep the closed-episode recovery path, and a
+ * reviewed false positive never reaches the active rows, so it retires without
+ * a recovery notice.
+ */
+async function transferSameFamilyDepegBaselines(
+  db: D1Database,
+  previousSnapshot: DepegSnapshot,
+  currentRowByStablecoinId: ReadonlyMap<string, DispatchSourceData["activeDepegRows"][number]>,
+  signal?: AbortSignal,
+): Promise<DepegSnapshot> {
+  const transfers = Object.entries(previousSnapshot).flatMap(([stablecoinId, previous]) => {
+    const current = currentRowByStablecoinId.get(stablecoinId);
+    return previous.eventId != null && current && current.event_id !== previous.eventId
+      ? [{ stablecoinId, previousEventId: previous.eventId, currentEventId: current.event_id }]
+      : [];
+  });
+  if (transfers.length === 0) return previousSnapshot;
+  const familyKeysByEventId = new Map<number, Set<string>>();
+  const eventIds = [...new Set(transfers.flatMap((transfer) => [transfer.previousEventId, transfer.currentEventId]))];
+  for (const eventIdChunk of chunkArray(eventIds)) {
+    throwIfAborted(signal);
+    const inClause = buildInClause(eventIdChunk);
+    const rows = await db.prepare(
+      `SELECT /* pharos:telegram-dispatch:depeg-incident-families */
+         links.event_id, COALESCE(owner.superseded_by_incident_key, owner.incident_key) AS family_key
+         FROM depeg_resolver_incident_event_links links
+         JOIN depeg_resolver_incidents owner ON owner.incident_key = links.incident_key
+        WHERE links.event_id IN (${inClause.sql})`,
+    ).bind(...inClause.binds).all<{ event_id: number; family_key: string }>();
+    for (const row of rows.results ?? []) {
+      const keys = familyKeysByEventId.get(row.event_id) ?? new Set<string>();
+      keys.add(row.family_key);
+      familyKeysByEventId.set(row.event_id, keys);
+    }
+  }
+  const nextSnapshot = { ...previousSnapshot };
+  for (const { stablecoinId, previousEventId, currentEventId } of transfers) {
+    const previousFamilies = familyKeysByEventId.get(previousEventId);
+    const currentFamilies = familyKeysByEventId.get(currentEventId);
+    if (!previousFamilies || !currentFamilies || ![...previousFamilies].some((key) => currentFamilies.has(key))) continue;
+    const { recoveryPending: _recoveryPending, ...previous } = previousSnapshot[stablecoinId];
+    nextSnapshot[stablecoinId] = { ...previous, eventId: currentEventId };
+  }
+  return nextSnapshot;
+}
+
 export async function buildTelegramDispatchEvents(
   db: D1Database,
   sourceData: DispatchSourceData,
@@ -150,7 +201,6 @@ export async function buildTelegramDispatchEvents(
   } = sourceData;
   const {
     currentSafetySnapshot,
-    safeDepegSnapshot,
     safeDewsAlertable,
     safeDewsCandidates,
     safeDewsSnapshot,
@@ -183,11 +233,13 @@ export async function buildTelegramDispatchEvents(
     });
   }
 
-  const previousActiveIds = new Set(Object.keys(safeDepegSnapshot));
-
   const currentRowByStablecoinId = new Map(
     activeDepegRows.map((row) => [row.stablecoin_id, row] as const),
   );
+  const safeDepegSnapshot = await transferSameFamilyDepegBaselines(
+    db, snapshotState.safeDepegSnapshot, currentRowByStablecoinId, signal,
+  );
+  const previousActiveIds = new Set(Object.keys(safeDepegSnapshot));
 
   const depegWorsening: DepegWorsening[] = activeDepegRows
     .flatMap((row) => {

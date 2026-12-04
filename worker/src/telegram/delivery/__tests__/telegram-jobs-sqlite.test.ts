@@ -12,6 +12,8 @@ import { fanOutPlanningTelegramJobs } from "../../../cron/telegram/jobs/run-jobs
 import { getTelegramJobKindHandler } from "../../../cron/telegram/jobs/registry";
 import { sweepTelegramJobs } from "../job-sweep";
 import { forgetSubscriber } from "../../store/subscriber-lifecycle";
+import { handleBlockedChat } from "../../store/blocked-subscribers";
+import { BLOCK_STRIKE_WINDOW_SEC } from "../../common/constants";
 
 const NOW = 1_800_000_000;
 const open: DatabaseSync[] = [];
@@ -304,6 +306,17 @@ describe("telegram delivery v2 queue", () => {
     expect(second.blockedChatsDisabled).toBe(1);
     expect(rows(sqlite).map((row) => row.state)).toEqual(["blocked", "blocked"]);
     expect(sqlite.prepare("SELECT alert_depeg FROM telegram_subscribers").get()).toEqual({ alert_depeg: 0 });
+  });
+
+  it("counts concurrent strikes atomically and restarts a stale first strike", async () => {
+    const { sqlite, db } = setup();
+    addSubscriber(sqlite, "1", { consecutive_block_count: 1, consecutive_block_first_at: NOW - BLOCK_STRIKE_WINDOW_SEC - 1 });
+    expect(await handleBlockedChat(db, "1", NOW, new Set())).toEqual({ disabled: false, failed: false });
+    expect(sqlite.prepare("SELECT consecutive_block_count AS n, consecutive_block_first_at AS at FROM telegram_subscribers").get())
+      .toEqual({ n: 1, at: NOW });
+    addSubscriber(sqlite, "2");
+    const strikes = await Promise.all([1, 2].map(() => handleBlockedChat(db, "2", NOW, new Set())));
+    expect(strikes.filter((strike) => strike.disabled)).toHaveLength(1);
   });
 
   it("honours chat Retry-After for the whole chat and infers a global flood from two chats", async () => {

@@ -13,6 +13,7 @@ vi.mock("../../telegram/delivery/telegram", async (importOriginal) => ({
 import {
   runDigestPublicationWatchdog,
 } from "../digest-publication-watchdog";
+import { DIGEST_META_TYPE_SQL } from "../../lib/digest-sql-filters";
 
 const DATE = "2026-08-31";
 const fixtures = createLatestSchemaFixtureTracker();
@@ -76,7 +77,7 @@ function fakeDb(options: FixtureOptions = {}): D1Database & {
           return {
             async first<T>() {
               if (sql.includes("FROM daily_digest")) {
-                const isWeekly = sql.includes("json_extract(digest_meta, '$.type') = 'weekly'");
+                const isWeekly = sql.includes(`${DIGEST_META_TYPE_SQL} = 'weekly'`);
                 const present = isWeekly ? fixture.weeklyRow : fixture.dailyRow;
                 if (!present) return null;
                 if (sql.includes("sources_json")) {
@@ -567,6 +568,11 @@ describe("digest publication watchdog", () => {
     expect(await conditions()).toMatchObject({ "daily-row": { state: "stale" }, "weekly-row": { state: "ok" } });
     insert.run(now, null);
     expect(await conditions()).toMatchObject({ "daily-row": { state: "ok" }, "weekly-row": { state: "ok" } });
+    // Unconstrained TEXT: a malformed row must not abort the weekly reads.
+    insert.run(now, "{");
+    expect(await conditions()).toMatchObject({
+      "daily-row": { state: "ok" }, "weekly-row": { state: "ok" }, "weekly-inputs": { state: "ok" },
+    });
   });
 
   it("leaves a transition pending when operator credentials are null", async () => {

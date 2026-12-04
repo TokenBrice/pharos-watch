@@ -863,7 +863,9 @@ async function transitionFailedDigestSend(
   const transportErrorClass = result.errorClass ?? "unknown";
   let state: "execution_unknown" | "pending" | "failed_permanent";
   let errorClass: string = transportErrorClass;
-  if (result.statusCode == null) {
+  // Only a positively unsent request may retry; any other status-less failure
+  // may have been accepted and stays fenced for operator review.
+  if (result.statusCode == null && !result.definitelyUnsent) {
     await markExecutionUnknown(db, claim, completedAt, transportErrorClass, null);
     state = "execution_unknown";
   } else if (result.retryable) {

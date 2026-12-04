@@ -38,21 +38,31 @@ export interface TelegramBotApiPostOptions {
   timeoutMs?: number;
 }
 
+/** Everything before `fetch`: a throw here proves the request never left the Worker. */
+function buildTelegramBotApiRequest(
+  botToken: string,
+  method: string,
+  payload: unknown,
+  options: TelegramBotApiPostOptions,
+): [string, RequestInit] {
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs ?? 10_000)])
+    : AbortSignal.timeout(options.timeoutMs ?? 10_000);
+  return [`https://api.telegram.org/bot${botToken}/${method}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    signal,
+  }];
+}
+
 export async function postTelegramBotApi(
   botToken: string,
   method: string,
   payload: unknown,
   options: TelegramBotApiPostOptions = {},
 ): Promise<Response> {
-  const signal = options.signal
-    ? AbortSignal.any([options.signal, AbortSignal.timeout(options.timeoutMs ?? 10_000)])
-    : AbortSignal.timeout(options.timeoutMs ?? 10_000);
-  return fetch(`https://api.telegram.org/bot${botToken}/${method}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-    signal,
-  });
+  return fetch(...buildTelegramBotApiRequest(botToken, method, payload, options));
 }
 
 export { escapeHtml } from "../common/html";
@@ -152,6 +162,12 @@ export interface SendToChatResult {
   retryAfterSec: number | null;
   rateLimitScope?: "chat" | "global";
   migrateToChatId?: string;
+  /**
+   * Positive pre-connect evidence: the caller had already aborted or the
+   * request could not be built, so nothing reached Telegram. Absent on every
+   * other status-less failure, which may have been accepted.
+   */
+  definitelyUnsent?: true;
 }
 
 async function sendTelegramPayload(
@@ -160,11 +176,18 @@ async function sendTelegramPayload(
   botToken: string,
   callerSignal?: AbortSignal,
 ): Promise<SendToChatResult> {
+  let request: [string, RequestInit];
   try {
-    // `postTelegramBotApi` owns the request timeout (its own default when none
-    // is supplied); composing a second timeout here would race two independent
+    // The request builder owns the timeout (its own default when none is
+    // supplied); composing a second timeout here would race two independent
     // deadlines against the same fetch.
-    const res = await postTelegramBotApi(botToken, method, payload, { signal: callerSignal });
+    callerSignal?.throwIfAborted();
+    request = buildTelegramBotApiRequest(botToken, method, payload, { signal: callerSignal });
+  } catch (error) {
+    return { ok: false, ...classifyTelegramCaughtFailure(error), statusCode: null, definitelyUnsent: true };
+  }
+  try {
+    const res = await fetch(...request);
 
     if (!res.ok) {
       const retryAfterSec = parseRetryAfterSeconds(res.headers.get("Retry-After"), {

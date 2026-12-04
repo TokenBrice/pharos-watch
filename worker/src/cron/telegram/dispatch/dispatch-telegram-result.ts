@@ -21,7 +21,8 @@ export interface DispatchCapacityMetadata {
   oldestDuePendingAgeSec: number | null;
   estimatedDrainTimeSec: number;
   pendingDrainBudgetPerRun: number;
-  pendingCapacityBefore: PendingCapacitySnapshot;
+  /** Null when the queue was not read before the drain this run (never a copy of the after read). */
+  pendingCapacityBefore: PendingCapacitySnapshot | null;
   pendingCapacityAfter: PendingCapacitySnapshot;
   fanoutQueryMs: number;
   fanoutBuildMs: number;
@@ -181,7 +182,7 @@ function emptyResult(snapshotSeeded: boolean, sourcesLoaded: boolean, chatsWithA
     pendingExpired: 0,
     pendingSent: 0,
     ...pendingCapacityProgressFields(emptyCapacity),
-    pendingCapacityBefore: emptyCapacity,
+    pendingCapacityBefore: null,
     pendingCapacityAfter: emptyCapacity,
     freezeTargetCount: 0,
     chatsWithActiveSnooze,
@@ -244,7 +245,7 @@ export function buildDispatchResult(args: {
     pendingEnqueued?: number;
   };
   capacity?: {
-    before: PendingCapacitySnapshot;
+    before: PendingCapacitySnapshot | null;
     after: PendingCapacitySnapshot;
   };
   reserve?: {

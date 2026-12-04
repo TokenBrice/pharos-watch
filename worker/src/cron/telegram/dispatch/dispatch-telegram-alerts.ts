@@ -272,7 +272,8 @@ export async function dispatchTelegramAlerts(
     chatsWithActiveSnooze: source?.sourceData.chatsWithActiveSnooze,
     eventOverrides: { ...eventOverrides, freeze: freeze.observed },
     pendingLifecycle: { drainResult, expiredCount: sweep.expired, pendingEnqueued: fanout.deliveriesPlanned },
-    capacity: { before: capacityAfter, after: capacityAfter },
+    // The queue is read once, after the drain: there is no observed "before".
+    capacity: { before: null, after: capacityAfter },
     reserve: source ? {
       assessment: source.snapshotState.reserveSourceAssessment,
       unavailable: source.snapshotState.reserveSourceUnavailable,

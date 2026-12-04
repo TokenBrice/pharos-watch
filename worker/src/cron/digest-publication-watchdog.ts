@@ -6,6 +6,7 @@ import { isSafetyMapManifestDataCurrent, readSafetyMapManifestDate, type SafetyM
 import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
 import type { CronResult } from "../lib/cron-logger";
 import {
+  DIGEST_META_TYPE_SQL,
   NON_BLOCKED_DIGEST_SQL_FILTER,
   NON_INTERNAL_DIGEST_SQL_FILTER,
   NON_WEEKLY_DIGEST_SQL_FILTER,
@@ -331,7 +332,7 @@ async function readPublicationObservations(
       `SELECT 1 AS present
          FROM daily_digest
         WHERE generated_at >= ? AND generated_at <= ?
-          AND json_extract(digest_meta, '$.type') = 'weekly'
+          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
           AND (${NON_INTERNAL_DIGEST_SQL_FILTER})
           AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
         LIMIT 1`,
@@ -352,7 +353,7 @@ async function readPublicationObservations(
     const weeklyCriticalInputs = await readCriticalDegradedSources(
       db,
       "$.degradedSourcesThisWeek",
-      `json_extract(digest_meta, '$.type') = 'weekly' AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
+      `${DIGEST_META_TYPE_SQL} = 'weekly' AND (${NON_INTERNAL_DIGEST_SQL_FILTER}) AND (${NON_BLOCKED_DIGEST_SQL_FILTER})`,
       weekStartSec,
       nowSec,
       signal,
