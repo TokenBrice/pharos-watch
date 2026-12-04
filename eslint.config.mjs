@@ -1219,7 +1219,7 @@ const eslintConfig = defineConfig([
     // Fixed 2-4 element tuples stay allowed. Flat config replaces duplicate
     // rule keys, so the /api/ literal selectors are re-applied here.
     files: ["worker/src/cron/reserve-adapters/**/*.ts"],
-    ignores: ["**/__tests__/**", "**/*.test.ts", "worker/src/cron/reserve-adapters/reserve-checkpoint.ts"],
+    ignores: ["**/__tests__/**", "**/*.test.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",

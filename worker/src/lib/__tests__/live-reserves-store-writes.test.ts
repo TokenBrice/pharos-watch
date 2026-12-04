@@ -20,7 +20,7 @@ import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlit
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { createD1CostTracker } from "../d1-cost";
-import { beginLiveReserveCheckpoint, loadLiveReserveCheckpoint } from "../../cron/reserve-adapters/reserve-checkpoint";
+import { beginLiveReserveCheckpoint, loadLiveReserveCheckpoint } from "../reserve-checkpoint";
 import { mockD1 as mockSharedD1 } from "@shared/test-utils/mock-d1";
 import { D1_SAFE_IN_CLAUSE_BIND_LIMIT } from "../collections";
 import {

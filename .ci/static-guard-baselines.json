@@ -38,9 +38,6 @@
       "worker/src/cron/dex-liquidity/fetch-slipstream.ts": {
         "catchFailOpenReturn": 2
       },
-      "worker/src/cron/reserve-adapters/reserve-checkpoint.ts": {
-        "jsonEmptyFallback": 1
-      },
       "worker/src/cron/sync-live-reserves-finalize.ts": {
         "catchFailOpenReturn": 1
       },

@@ -43,7 +43,7 @@ import {
 import {
   advanceLiveReserveCheckpoint,
   loadLiveReserveCheckpoint,
-} from "./reserve-adapters/reserve-checkpoint";
+} from "../lib/reserve-checkpoint";
 import type { ScheduledCheckpointIdentity } from "../lib/scheduled-checkpoint-primitives";
 import {
   didReserveSyncAttemptBecomeAuthoritative,
