@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 
-import { existsSync, realpathSync } from "node:fs";
+import { existsSync, globSync, realpathSync } from "node:fs";
 import { builtinModules, createRequire } from "node:module";
-import { dirname, extname, relative, resolve } from "node:path";
+import { dirname, extname, matchesGlob, relative, resolve } from "node:path";
 import ts from "typescript";
 import { collectSourceFiles } from "../lib/source-files.mts";
 import { runDirectCli } from "../lib/cli-args.mjs";
 import { getScriptKind, parseSourceFile } from "../lib/ts-ast.mts";
 import { resolveLocalPackageImport } from "../lib/package-imports.mts";
+import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "../lib/homepage-copy-policy.mjs";
 
 const ROOT = resolve(import.meta.dirname, "../..");
 const ADAPTERS = "worker/src/cron/reserve-adapters/";
@@ -415,7 +416,11 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
           visit(dependency, path);
         }
       };
-      visit("src/app/page.tsx", []);
+      // Homepage surfaces mounted outside the page tree (the layout's tape)
+      // share the homepage copy policy's file set, so they are entries too.
+      const entries = globSync(HOMEPAGE_COPY_GLOBS, { cwd: root })
+        .filter((file) => !HOMEPAGE_COPY_IGNORES.some((glob) => matchesGlob(file, glob))).sort();
+      for (const entry of new Set(["src/app/page.tsx", ...entries])) visit(entry, []);
       if (visited.size <= HOMEPAGE_MIN_REACHABLE_MODULES) {
         violations.add(
           `${rule}: homepage closure has ${visited.size} modules, expected more than ${HOMEPAGE_MIN_REACHABLE_MODULES}`,

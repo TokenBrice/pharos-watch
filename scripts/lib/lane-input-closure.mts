@@ -223,6 +223,8 @@ const PAGES_ARTIFACT_EXACT_PATHS = [
   ".github/workflows/rebuild-pages.yml",
   "package.json",
   "package-lock.json",
+  // Read from disk by the real-export `seo:check` legacy OG parity gate.
+  "scripts/ci/legacy-og-redirects.json",
   "scripts/lib/automation-registry.mjs",
   // The selector is its own input: a change here redefines what the lane builds.
   "scripts/lib/lane-input-closure.mts",
