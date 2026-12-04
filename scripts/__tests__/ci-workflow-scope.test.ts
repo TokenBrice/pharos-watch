@@ -632,6 +632,16 @@ describe("CI workflow scope", () => {
     expect(stepById(steps, "snapshots")!.with?.path).toBe("agents/sweep/");
   });
 
+  it("rolls the validation archive with a retry slot, dry-run dispatch and step-scoped secrets", () => {
+    const workflow = readWorkflow("validation-archive-roll.yml"), job = workflow.jobs.archive as WorkflowJob;
+    const steps = job.steps!, r2 = "CLOUDFLARE_ACCOUNT_ID,R2_MEASUREMENTS_ACCESS_KEY_ID,R2_MEASUREMENTS_SECRET_ACCESS_KEY";
+    expect([workflow.on.schedule, workflow.on.workflow_dispatch.inputs.dry_run.default, steps[0].with, job.env]).toEqual([
+      [{ cron: "30 0 * * *" }, { cron: "30 2 * * *" }], true, { "fetch-depth": 0, "persist-credentials": false }, undefined]);
+    const secretKeys = (step: WorkflowStep) => Object.keys(step.env ?? {}).filter((key) => step.env![key].includes("secrets.")).join();
+    expect(steps.map(secretKeys).filter(Boolean)).toEqual([`CLOUDFLARE_API_TOKEN,${r2}`, `PHAROS_API_KEY,${r2}`]);
+    expect(steps.some((step) => step.run?.includes("${{"))).toBe(false);
+  });
+
   it("resolves local action references only where the checkout is the workflow commit", () => {
     let localJobs = 0;
     for (const name of workflowNames()) {
