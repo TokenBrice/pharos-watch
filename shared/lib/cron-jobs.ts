@@ -200,8 +200,10 @@ export const CRON_SCHEDULE_DEFINITIONS = {
     ...CRON_SCHEDULE_CADENCES.daily0300Utc,
   },
   daily0800Utc: { cpuPlacement: "sub-hourly-allowed", schedule: "0 8 * * *", ...CRON_SCHEDULE_CADENCES.daily0800Utc },
-  daily0805Utc: { cpuPlacement: "sub-hourly-allowed", schedule: "5 8 * * *", ...CRON_SCHEDULE_CADENCES.daily0805Utc },
-  daily0810Utc: { cpuPlacement: "sub-hourly-allowed", schedule: "10 8 * * *", ...CRON_SCHEDULE_CADENCES.daily0810Utc },
+  // Slot keys stay `daily0805Utc` / `daily0810Utc` (durable lease, liveness and
+  // trigger identity); the digest window itself runs at 08:29 / 08:33 UTC.
+  daily0805Utc: { cpuPlacement: "sub-hourly-allowed", schedule: "29 8 * * *", ...CRON_SCHEDULE_CADENCES.daily0805Utc },
+  daily0810Utc: { cpuPlacement: "sub-hourly-allowed", schedule: "33 8 * * *", ...CRON_SCHEDULE_CADENCES.daily0810Utc },
   monthlyYieldAudit: {
     cpuPlacement: "sub-hourly-allowed", schedule: "0 6 1 * *", calendarIdentity: "utc-month",
     ...CRON_SCHEDULE_CADENCES.monthlyYieldAudit,
@@ -419,7 +421,7 @@ export const CRON_GROUPS: readonly CronGroupDefinition[] = [
     title: "Daily slot",
     badge: "daily",
     description:
-      "03:00 retention pruning plus 08:00 snapshots/monitors, 08:05 digest, and 08:10 weekly recap lanes.",
+      "03:00 retention pruning plus 08:00 snapshots/monitors, 08:29 digest, and 08:33 weekly recap lanes.",
   },
   {
     key: "other",
@@ -933,7 +935,7 @@ const CRON_CONNECTION_BUDGET_ONLY_DEFINITIONS: readonly CronConnectionBudgetDefi
     connectionGroup: "digest-trigger-poll-chain",
     statusTracked: false,
     notes:
-      "Between 06:20 and 08:00 UTC, serially reads the Safety Score map manifest and, when it is not today's, dispatches the map workflow in ensure mode (at most three times a day, 15 minutes apart) so the map lands before the 08:05 digest.",
+      "Between 06:20 and 08:00 UTC, serially reads the Safety Score map manifest and, when it is not today's, dispatches the map workflow in ensure mode (at most three times a day, 15 minutes apart) so the map lands before the 08:29 digest.",
   },
   {
     job: "digest-trigger-poll",

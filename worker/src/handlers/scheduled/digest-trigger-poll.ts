@@ -62,7 +62,7 @@ export const MAX_ATTEMPTS = 3;
  */
 const DIGEST_FORCE_RUN_RUNNING_DEADLINE_SEC = 15 * 60;
 /**
- * Weekly recap generations per edition day, counting the 08:10 slot. A failed
+ * Weekly recap generations per edition day, counting the 08:33 slot. A failed
  * weekly (refusal, truncation, blocked quality gate) leaves no non-blocked row,
  * so without a cap every five-minute poll would regenerate and re-bill it for
  * the rest of Monday. Matches the three-attempt bound on forced daily runs.

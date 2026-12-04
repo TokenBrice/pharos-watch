@@ -501,7 +501,7 @@ describe("cron operator verdict", () => {
     ["snapshot-psi", "2026-10-14T07:17:00Z", "2026-10-14T08:00:00Z"],
     ["snapshot-public-dataset", "2026-10-14T08:17:00Z", "2026-10-15T08:00:00Z"],
     ["snapshot-chain-supply", "2026-10-14T07:17:00Z", "2026-10-14T07:30:00Z"],
-    ["weekly-recap", "2026-10-14T07:17:00Z", "2026-10-14T08:10:00Z"],
+    ["weekly-recap", "2026-10-14T07:17:00Z", "2026-10-14T08:33:00Z"],
     ["sync-v9-supply-attribution", "2026-10-14T07:17:00Z", "2026-10-14T07:23:00Z"],
     ["sync-cl-exit-depth", "2026-10-14T07:01:00Z", "2026-10-14T07:05:00Z"],
     ["sync-cl-exit-depth", "2026-10-14T07:05:00Z", "2026-10-14T07:35:00Z"],

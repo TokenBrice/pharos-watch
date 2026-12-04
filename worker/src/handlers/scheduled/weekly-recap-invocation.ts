@@ -13,8 +13,8 @@ import { resolveDigestLlmConfig } from "../../cron/digest/llm-request";
 /**
  * Single binding of the weekly recap to a scheduled runtime.
  *
- * Two slots reach the same job: the Monday 08:10 trigger and the five-minute
- * poll's Monday resume path, which regenerates a weekly edition the 08:10 slot
+ * Two slots reach the same job: the Monday 08:33 trigger and the five-minute
+ * poll's Monday resume path, which regenerates a weekly edition the 08:33 slot
  * never produced. Both must resolve credentials, missing-credential
  * diagnostics, and the edition date identically, so the wiring lives here once
  * rather than being copied into each caller.

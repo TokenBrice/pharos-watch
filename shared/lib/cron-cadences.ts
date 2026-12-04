@@ -42,8 +42,10 @@ export const CRON_SCHEDULE_CADENCES = {
   digestTriggerPoll: { intervalSec: 300, offsetSec: 0 },
   daily0300Utc: { intervalSec: DAY_SECONDS, offsetSec: 3 * 3600 },
   daily0800Utc: { intervalSec: DAY_SECONDS, offsetSec: 8 * 3600 },
-  daily0805Utc: { intervalSec: DAY_SECONDS, offsetSec: 8 * 3600 + 5 * 60 },
-  daily0810Utc: { intervalSec: DAY_SECONDS, offsetSec: 8 * 3600 + 10 * 60 },
+  // Durable slot keys keep their historical names; the physical digest window
+  // is 08:29 / 08:33 UTC.
+  daily0805Utc: { intervalSec: DAY_SECONDS, offsetSec: 8 * 3600 + 29 * 60 },
+  daily0810Utc: { intervalSec: DAY_SECONDS, offsetSec: 8 * 3600 + 33 * 60 },
   monthlyYieldAudit: { intervalSec: 30 * 86400, offsetSec: 6 * 3600 },
 } as const;
 

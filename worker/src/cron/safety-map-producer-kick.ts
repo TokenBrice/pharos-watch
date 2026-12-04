@@ -12,7 +12,7 @@ import { cancelResponseBodyQuietly, readResponseSnippetWithTimeout } from "../li
  *
  * The map is rendered by `.github/workflows/safety-map-refresh.yml`, whose
  * `schedule` triggers GitHub starts five to eight hours late — routinely after
- * the 08:05 UTC digest. Inside a bounded pre-digest window this asks GitHub
+ * the 08:29 UTC digest. Inside a bounded pre-digest window this asks GitHub
  * for an on-demand `workflow_dispatch` in `ensure` mode whenever the live
  * manifest is not today's. `ensure` makes the workflow skip when today's map
  * is already live, so a dispatch racing a late scheduled run cannot re-render
@@ -20,7 +20,7 @@ import { cancelResponseBodyQuietly, readResponseSnippetWithTimeout } from "../li
  */
 
 const DAY_SEC = 86_400;
-/** First poll allowed to dispatch: 1h45m ahead of the 08:05 UTC digest. */
+/** First poll allowed to dispatch: about two hours ahead of the 08:29 UTC digest. */
 const SAFETY_MAP_KICK_WINDOW_START_SEC = 6 * 3600 + 20 * 60;
 /** No dispatch at or after this time: a render could no longer beat the digest. */
 const SAFETY_MAP_KICK_WINDOW_END_SEC = 8 * 3600;

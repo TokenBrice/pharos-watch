@@ -181,7 +181,7 @@ function expectNoTelegramEdition(): void {
 function buildDailyRows() {
   // Start at Tuesday 2026-03-24 12:00 UTC so all 5 rows fall within the
   // "current week" window (weekBoundary = todayTs - 6d = Tue 00:00 UTC
-  // given the cron runs Monday 03-30 08:05 UTC).
+  // given the cron runs Monday 03-30 08:33 UTC).
   const baseTs = Math.floor(Date.UTC(2026, 2, 24, 12, 0, 0) / 1000);
   return Array.from({ length: 5 }).map((_, index) => ({
     generated_at: baseTs + index * 86_400,
@@ -570,7 +570,7 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("skips a manual Monday run before the weekly event cutoff", async () => {
-    const cutoff = Date.parse("2026-03-30T08:10:00Z") / 1000;
+    const cutoff = Date.parse("2026-03-30T08:33:00Z") / 1000;
     const db = mockD1Strict([]);
     const result = await generateWeeklyRecap(db, "anthropic-key", null, null, undefined, undefined, cutoff - 1);
     expect(result.status).toBe("skipped_neutral");
@@ -583,7 +583,7 @@ describe("generateWeeklyRecap", () => {
     vi.setSystemTime(new Date("2026-03-31T00:01:00.000Z"));
     mockWeeklyClaude();
     const db = mockD1(makeTables());
-    const mondaySlotSec = Math.floor(Date.parse("2026-03-30T08:10:00Z") / 1000);
+    const mondaySlotSec = Math.floor(Date.parse("2026-03-30T08:33:00Z") / 1000);
 
     const result = await generateWeeklyRecap(
       db,
@@ -1025,12 +1025,12 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("bounds current and prior recap windows to seven UTC edition dates in SQLite", async () => {
-    vi.setSystemTime(new Date("2026-03-30T08:10:00Z"));
+    vi.setSystemTime(new Date("2026-03-30T08:33:00Z"));
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       const insert = sqlite.prepare("INSERT INTO daily_digest (generated_at, digest_title, digest_text, input_data) VALUES (?, ?, ?, ?)");
       const template = buildDailyRows()[0]!;
-      const base = Math.floor(Date.parse("2026-03-16T08:05:00Z") / 1000);
+      const base = Math.floor(Date.parse("2026-03-16T08:29:00Z") / 1000);
       for (let index = 0; index < 15; index++) {
         const input = JSON.parse(template.input_data);
         input.stabilityIndex.score = 80 + index;
@@ -1055,8 +1055,8 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("generates the public recap when only an internal weekly sentinel exists on the edition day", async () => {
-    vi.setSystemTime(new Date("2026-03-30T08:10:00Z"));
-    const scheduledAtSec = Math.floor(Date.parse("2026-03-30T08:10:00Z") / 1000);
+    vi.setSystemTime(new Date("2026-03-30T08:33:00Z"));
+    const scheduledAtSec = Math.floor(Date.parse("2026-03-30T08:33:00Z") / 1000);
     const { sqlite, db } = createLatestSchemaSqlite();
     try {
       const insert = sqlite.prepare(
@@ -1112,11 +1112,11 @@ describe("generateWeeklyRecap", () => {
   });
 
   it("keys carried-over depegs to the declared window when the first edition is missing", async () => {
-    // Monday 2026-03-30 08:10 slot: the declared current window is
-    // [Mon 2026-03-23 08:10, scheduledAt]. Tuesday's edition failed, so the six
+    // Monday 2026-03-30 08:33 slot: the declared current window is
+    // [Mon 2026-03-23 08:33, scheduledAt]. Tuesday's edition failed, so the six
     // readable editions start Wednesday and are still above the five-row floor.
-    const scheduledAtSec = Math.floor(Date.UTC(2026, 2, 30, 8, 10, 0) / 1000);
-    const editionBaseSec = Math.floor(Date.UTC(2026, 2, 25, 8, 5, 0) / 1000);
+    const scheduledAtSec = Math.floor(Date.UTC(2026, 2, 30, 8, 33, 0) / 1000);
+    const editionBaseSec = Math.floor(Date.UTC(2026, 2, 25, 8, 29, 0) / 1000);
     const depegStartedAt = Math.floor(Date.UTC(2026, 2, 23, 14) / 1000);
     const leadSignalId = `weekly:depeg:pmusd-protocol:${depegStartedAt}`;
     const template = buildDailyRows()[0]!;
@@ -1145,7 +1145,7 @@ describe("generateWeeklyRecap", () => {
         title: "PMUSD Depeg Leads",
         text: "PMUSD spent the week 5284 bps below peg on $65M while PSI stayed in BEDROCK.",
         extended: [
-          "PMUSD opened the trailing edition window 5284 bps below its peg on $65M of supply and never recovered, so the weekly recap should treat it as the fresh critical event inside the declared window rather than a standing condition inherited from a prior recap. Tuesday's daily edition is missing, but the declared window still opened on Monday at 08:10 UTC, and the readable Wednesday to Monday editions all show the same open event. That read gap must not demote a genuinely new critical.",
+          "PMUSD opened the trailing edition window 5284 bps below its peg on $65M of supply and never recovered, so the weekly recap should treat it as the fresh critical event inside the declared window rather than a standing condition inherited from a prior recap. Tuesday's daily edition is missing, but the declared window still opened on Monday at 08:33 UTC, and the readable Wednesday to Monday editions all show the same open event. That read gap must not demote a genuinely new critical.",
           VALID_WEEKLY_EXTENDED,
         ].join("\n\n"),
         meta: {

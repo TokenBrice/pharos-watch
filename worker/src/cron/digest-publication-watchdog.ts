@@ -1,3 +1,4 @@
+import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { formatIsoDate } from "@shared/lib/format";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { throwIfAborted } from "../lib/abort";
@@ -20,8 +21,10 @@ const DIGEST_WATCHDOG_STATE_KEY = "digest-publication-watchdog:state:v1";
 const DIGEST_WATCHDOG_ALERT_KEY = "digest-publication-watchdog:alert:v1";
 const DIGEST_PUBLICATION_ALERT_COOLDOWN_SEC = 30 * 60;
 
-const DAILY_DIGEST_DUE_AFTER_SEC = 8 * 3600 + 30 * 60;
-const WEEKLY_DIGEST_DUE_AFTER_SEC = 8 * 3600 + 35 * 60;
+// A missing edition is late this long after its own slot starts.
+const DIGEST_DUE_GRACE_SEC = 25 * 60;
+const DAILY_DIGEST_DUE_AFTER_SEC = CRON_SCHEDULE_CADENCES.daily0805Utc.offsetSec + DIGEST_DUE_GRACE_SEC;
+const WEEKLY_DIGEST_DUE_AFTER_SEC = CRON_SCHEDULE_CADENCES.daily0810Utc.offsetSec + DIGEST_DUE_GRACE_SEC;
 
 /**
  * Single source for the condition set. The union is derived from it and every
@@ -492,7 +495,7 @@ export async function runDigestPublicationWatchdog(
   if (stale.length > 0 || recovered.length > 0) {
     // The map check is deliberately advisory. It must not consume the shared
     // publication-alert cooldown, otherwise a 07:45 map notice could hide a
-    // genuinely late daily edition at 08:30.
+    // genuinely late daily edition at its due time.
     const hasBlockingTransition = [...stale, ...recovered].some((observation) => !observation.advisory);
     const lastAlertAt = Number(alertCache?.value);
     const cooldown = hasBlockingTransition && Number.isFinite(lastAlertAt)
