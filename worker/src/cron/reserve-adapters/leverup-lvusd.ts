@@ -1,12 +1,13 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
-import { decodeStrictAddressWord } from "./abi-decode";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
 import { createAdapterIoLimiter } from "./concurrency";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import { fetchEvmBranchBalancesReserves } from "./evm-branch-balances";
 import { makeOnchainCallers, requireOnchainInput } from "./helpers";
 import type { AdapterContext, AdapterResult } from "./types";
+import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const ADAPTER_KEY = "leverup-lvusd";
 const TOKEN = "0xfd44b35139ae53fff7d8f2a9869c503d987f00d1";
@@ -35,7 +36,7 @@ const BRANCH_PARAMS = {
     depType: "collateral",
   }],
   debtContract: TOKEN,
-  debtSelector: "0x18160ddd",
+  debtSelector: TOTAL_SUPPLY_SELECTOR,
   debtDecimals: 18,
 };
 
@@ -68,8 +69,8 @@ export async function fetchLeverupLvusdReserves(
       throw new Error(`${ADAPTER_KEY}: ${label} identity mismatch or unreadable`);
     }
   }
-  if (await calls.uint256(USDC, "0x313ce567") !== 6n ||
-      await calls.uint256(TOKEN, "0x313ce567") !== 18n) {
+  if (await calls.uint256(USDC, DECIMALS_SELECTOR) !== 6n ||
+      await calls.uint256(TOKEN, DECIMALS_SELECTOR) !== 18n) {
     throw new Error(`${ADAPTER_KEY}: reserve or liability decimals changed or unreadable`);
   }
   // Shared branch accounting retains current market valuation and the real

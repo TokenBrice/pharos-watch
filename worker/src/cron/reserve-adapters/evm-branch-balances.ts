@@ -22,7 +22,7 @@ import {
   fetchBranchPriceMap,
   readBranchBalanceParams,
 } from "./branch-balances";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { addressFromWord, decodeWords, decodeUintArray } from "./evm-branch-observation";
 import { observeHoneyFactoryRedemptionCapacity, type RedemptionCapacityObservation } from "./honey-factory";
 import { applyBabelFishAccounting } from "./babelfish";

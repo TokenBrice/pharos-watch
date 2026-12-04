@@ -9,6 +9,7 @@ import { throwIfAborted } from "../../../lib/abort";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../../../lib/circuit-breaker";
 import { hasRegistryRpc, type ChainRpcConfig } from "../../../lib/chain-registry";
 import { fetchEvmBlockHeader, fetchEvmUint256AtBlock } from "../../../lib/evm-rpc";
+import { readFreshPinnedHead } from "../../../lib/evm-pinned-head";
 import { DECIMALS_SELECTOR, encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../../lib/evm-selectors";
 import { parseXautTransparencyDisclosure } from "../../../lib/safety-score-v9/xaut-supply-observer";
 import {
@@ -66,12 +67,11 @@ async function readXautSupply(price: SupplementalPriceResolution | null, chainRp
     }
     if (BigInt(disclosure.quarantinedRaw) !== 0n) return logXautWithheld("quarantined-supply-nonzero", { quarantinedRaw: disclosure.quarantinedRaw });
     if (price.observedAt > now) return logXautWithheld("price-future-dated", { priceObservedAt: price.observedAt, now });
-    const block = await fetchEvmBlockHeader(XAUT_CANONICAL_CHAIN_ID, "finalized", options);
-    if (!block || block.timestamp > now || now - block.timestamp > XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC ||
-        Math.abs(block.timestamp - price.observedAt) > XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC) {
-      return logXautWithheld("block-unavailable-or-stale", { blockTimestampSec: block?.timestamp ?? null, priceObservedAt: price.observedAt });
+    const head = await readFreshPinnedHead(XAUT_CANONICAL_CHAIN_ID, options, { maxAgeSec: XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC, nowSec: now });
+    if (!head.ok || Math.abs(head.header.timestamp - price.observedAt) > XAUT_SUPPLY_ATTRIBUTION_MAX_AGE_SEC) {
+      return logXautWithheld("block-unavailable-or-stale", { blockTimestampSec: head.header?.timestamp ?? null, priceObservedAt: price.observedAt });
     }
-    const pinned = { ...options, stateBlockHash: block.hash };
+    const { header: block, pinnedOptions: pinned } = head;
     const decimals = await fetchEvmUint256AtBlock(XAUT_CANONICAL_CHAIN_ID, XAUT_CANONICAL_TOKEN_ADDRESS, DECIMALS_SELECTOR, block.number, pinned);
     if (decimals !== 6n) return logXautWithheld("decimals-mismatch", { decimals: decimals?.toString() ?? null });
     const total = await fetchEvmUint256AtBlock(XAUT_CANONICAL_CHAIN_ID, XAUT_CANONICAL_TOKEN_ADDRESS, TOTAL_SUPPLY_SELECTOR, block.number, pinned);

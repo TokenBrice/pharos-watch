@@ -21,6 +21,7 @@ import type { SfraxStockPerimeterObservation } from "@shared/types/sfrax-supply"
 import type { SupplyObservedAtKind } from "@shared/types/supply";
 import { fetchSfraxStockSupply } from "./sfrax-supply";
 import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmUint256AtBlock, type EvmBlockHeader, type EvmRpcOptions } from "../../../lib/evm-rpc";
+import { readFreshPinnedHead } from "../../../lib/evm-pinned-head";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
@@ -179,10 +180,9 @@ export async function fetchPinnedNativeShares(
   const options = { chainRpcs, signal: effectiveSignal, timeoutMs: 10_000 };
   try {
     throwIfAborted(signal);
-    const block = await fetchEvmBlockHeader("ethereum", "finalized", options);
-    const ethNowSec = Math.floor(Date.now() / 1000);
-    if (!block || block.timestamp <= 0 || block.timestamp > ethNowSec || ethNowSec - block.timestamp > LIVE_RESERVE_FRESHNESS_SEC) return null;
-    const pinnedOptions = { ...options, stateBlockHash: block.hash };
+    const head = await readFreshPinnedHead("ethereum", options, { maxAgeSec: LIVE_RESERVE_FRESHNESS_SEC });
+    if (!head.ok) return null;
+    const { header: block, pinnedOptions } = head;
     const raw = await fetchEvmUint256AtBlock("ethereum", ethereumContract.address, TOTAL_SUPPLY_SELECTOR, block.number, pinnedOptions);
     const decimals = await fetchEvmUint256AtBlock("ethereum", ethereumContract.address, DECIMALS_SELECTOR, block.number, pinnedOptions);
     throwIfAborted(signal);

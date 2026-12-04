@@ -3,12 +3,12 @@ import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { requestedExitRawInput, exitRawUsd } from "@shared/lib/safety-score-v9/exit-execution-units";
 import { sha256Hex } from "@shared/lib/sha256";
 import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmStorageAtBlock, fetchEvmRpcBatchDetailed, type EvmRpcOptions } from "../evm-rpc";
-import { encodeAddress, encodeUint256 } from "../evm-selectors";
+import { encodeAddress, encodeUint256, BALANCE_OF_SELECTOR, PAUSED_SELECTOR } from "../evm-selectors";
 
 const IMPLEMENTATION_SLOT = "0x360894a13ba1a3210667c828492db98dca3e2076cc3735a920a3ca505d382bbc";
 const BEACON_SLOT = "0xa3f0ad74e5423aebfd80d3ef4346578335a9a72aeaee59ff6cb3582b35133d50";
 // Selectors from the verified SecuritizeOffRamp implementation ABI (R2F5).
-const SELECTORS = { asset: "0x1ba46cfd", provider: "0x5b8bec55", liquidityToken: "0x43cd8f7e", paused: "0x5c975abb", liquidity: "0x74375359", twoStep: "0x571a06ff", burn: "0xbfbd008e", quote: "0x5e345e73", beforeFee: "0xa18d74b0", redeem: "0x7cbc2373" };
+const SELECTORS = { asset: "0x1ba46cfd", provider: "0x5b8bec55", liquidityToken: "0x43cd8f7e", paused: PAUSED_SELECTOR, liquidity: "0x74375359", twoStep: "0x571a06ff", burn: "0xbfbd008e", quote: "0x5e345e73", beforeFee: "0xa18d74b0", redeem: "0x7cbc2373" };
 
 /** No signing, submissions, KYC overrides or synthetic token funding. */
 export async function observeSecuritizeOffRampExit(args: {
@@ -86,7 +86,7 @@ export async function observeSecuritizeOffRampExit(args: {
     // Inventory is a bound, not proof; the passing amount still needs its own quote and holder execution.
     const amount = quoted > inventory && quoted > 0n ? requested * inventory / quoted : requested;
     if (amount === 0n) { points.push(diagnostic("offramp-inventory-zero-holder-scenario-unproven")); continue; }
-    const balance = BigInt(await call(config.inputToken, "0x70a08231" + encodeAddress(args.holderAddress)));
+    const balance = BigInt(await call(config.inputToken, BALANCE_OF_SELECTOR + encodeAddress(args.holderAddress)));
     const allowance = BigInt(await call(config.inputToken, "0xdd62ed3e" + encodeAddress(args.holderAddress) + encodeAddress(config.contract)));
     if (balance < amount || allowance < amount) { points.push(diagnostic("holder-balance-or-approval-unavailable")); continue; }
     const actualOutput = BigInt(await call(config.contract, SELECTORS.quote + encodeUint256(amount)));

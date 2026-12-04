@@ -6,7 +6,7 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { decodeAbiParameters } from "viem/utils";
 import { throwIfAborted } from "../../lib/abort";
 import type { AdapterContext, AdapterResult } from "./types";
-import { encodeAddressCallData, encodeUint256 } from "../../lib/evm-selectors";
+import { encodeAddressCallData, encodeUint256, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -16,7 +16,7 @@ import {
   reserveDegradedWarning,
   slicesFromValues,
 } from "./helpers";
-import { decodeAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { normalizeEvmAddress } from "./evm";
 import {
   ERC4626_ASSET_SELECTOR as ASSET_SELECTOR,
@@ -46,7 +46,6 @@ const GET_MAX_REDEEMABLE_DEBT_SELECTOR = "0x43bad45b";
 const GUARD_ENABLED_SELECTOR = "0x901654fc";
 const PERMISSIONLESS_PRICE_THRESHOLD_SELECTOR = "0x0e3d9f3c";
 const REUSD_ORACLE_PRICE_SELECTOR = "0xc6af1dda";
-const DECIMALS_SELECTOR = "0x313ce567";
 const REDEMPTION_GUARD_DECIMALS = 18;
 
 interface RedemptionGuardSnapshot {
@@ -61,7 +60,7 @@ interface RedemptionTelemetryInput {
 }
 
 function parseAddressResult(raw: string | null, context: string): `0x${string}` {
-  const address = decodeAddressWord(raw);
+  const address = decodeNonZeroAddressWord(raw);
   if (!address) {
     throw new Error(`resupply-pairs ${context} returned an invalid address`);
   }

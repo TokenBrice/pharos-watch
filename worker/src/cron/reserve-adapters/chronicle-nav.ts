@@ -5,7 +5,7 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   aggregateMultichainErc20Supply,
   decimalStringFromBigInt,

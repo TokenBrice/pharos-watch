@@ -14,7 +14,7 @@ import { LIVE_RESERVE_ADAPTER_DESCRIPTOR_DECLARATIONS } from "@shared/types/live
 import { DECIMALS_SELECTOR, LATEST_ROUND_DATA_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { requireChainlinkLatestRoundData } from "../../lib/chainlink-round-data";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import {
   buildCoverageShortfallWarnings,

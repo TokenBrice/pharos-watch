@@ -22,6 +22,7 @@ import type { MintBurnRow } from "./mint-burn-pipeline/types";
 import type { RpcEndpoint } from "./chain-registry";
 import type { SubrequestBudget } from "./evm-logs";
 import { MINT_BURN_EVENT_RETENTION_SEC } from "../cron/mint-burn/retention";
+import { TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 
 const STATE_KEY = "mint-burn:daily-reconciliation-state";
 const MAX_CONFIGS = 8;
@@ -308,7 +309,7 @@ async function boundary(input: PassInput, config: MintBurnContractConfig, day: n
       .bind(chainId, block.number, block.timestamp, input.now, block.hash)));
   }
   if (previous) return previous;
-  const supply = await fetchEvmUint256AtBlock(chainId, config.contractAddress, "0x18160ddd", number,
+  const supply = await fetchEvmUint256AtBlock(chainId, config.contractAddress, TOTAL_SUPPLY_SELECTOR, number,
     { ...options, stateBlockHash: pin.hash as `0x${string}` });
   const recheck = await fetchEvmBlockHeader(chainId, number, options);
   if (supply == null || !recheck || recheck.hash !== pin.hash || recheck.timestamp !== pin.timestamp) return null;

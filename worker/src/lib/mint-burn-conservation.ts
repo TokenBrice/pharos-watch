@@ -17,11 +17,11 @@ import { runWithOverloadRetry } from "./d1-overload-retry";
 import conservationRuntimeLookup from "./mint-burn-conservation-runtime.generated.json";
 import type { RpcEndpoint } from "./chain-registry";
 import type { MintBurnSupplyProofEvidence } from "./mint-burn-supply-proofs";
+import { TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 
 const ZERO = `0x${"0".repeat(64)}`;
 const WORD = /^0x[0-9a-fA-F]{64}$/;
 const SELECTOR = /^0x[0-9a-f]{8}$/;
-const TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 // TetherToken.deprecated() — when true the configured address forwards totalSupply() to upgradedAddress.
 const DEPRECATED_SELECTOR = "0x0e136b19";
 const UINT128_MAX = (1n << 128n) - 1n;

@@ -12,7 +12,7 @@ import {
   notApplicableFreshnessMetadata,
   requireOnchainInput,
 } from "./helpers";
-import { decodeStrictBoolWord } from "./abi-decode";
+import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
 import {
   readImplementationSlotAddress,
   requireExpectedAddress,

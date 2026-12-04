@@ -10,6 +10,7 @@ import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-ru
 import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
 import { PriceDerivationSchema, type PriceDerivation } from "@shared/types/price";
 import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fetchEvmRpcBatch, isHexResult, resolveClosestBlockAtOrBeforeTimestamp, type EvmBlockSearchCache } from "../evm-rpc";
+import { decodeTruncatingAddressWord } from "../evm-abi-codec";
 import { encodeUint256 } from "../evm-selectors";
 export { encodeAddress, encodeUint256 } from "../evm-selectors";
 import { throwIfAborted } from "../abort";
@@ -342,11 +343,6 @@ export type HistoricalBlockPriceResolver = (
   signal?: AbortSignal,
 ) => Promise<number | null>;
 
-export function decodeAddressWord(value: `0x${string}` | null): string | null {
-  if (!value || value.length < 66) return null;
-  return `0x${value.slice(26, 66)}`.toLowerCase();
-}
-
 export function decimalFromRaw(value: bigint, decimals: number): number {
   const scale = 10n ** BigInt(decimals);
   return Number(value / scale) + Number(value % scale) / Number(scale);
@@ -452,8 +448,8 @@ export async function fetchGuardedCurvePoolPrice(
     return reject("state-unavailable");
   }
 
-  const coin0 = decodeAddressWord(coin0Raw);
-  const coin1 = decodeAddressWord(coin1Raw);
+  const coin0 = decodeTruncatingAddressWord(coin0Raw);
+  const coin1 = decodeTruncatingAddressWord(coin1Raw);
   if (coin0 == null || coin1 == null) return reject("state-malformed");
   if (coin0 !== config.tokens[0].address || coin1 !== config.tokens[1].address) return reject("identity");
   const balance0 = decodeUint256WordBigInt(balance0Raw);

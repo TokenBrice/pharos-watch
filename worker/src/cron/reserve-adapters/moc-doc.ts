@@ -6,6 +6,7 @@ import { decimalNumberFromBigInt, notApplicableFreshnessMetadata, requireOnchain
 import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "./onchain-identity";
 import { runAdapterIo } from "./concurrency";
 import type { AdapterContext, AdapterResult } from "./types";
+import { PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const KEY = "moc-doc";
 const WAD = 10n ** 18n;
@@ -85,14 +86,14 @@ export async function fetchMocDocReserves(
     call(STATE, "0x8bd11355"), // rbtcInSystem(): protocol accounting, not raw wallet balance
     { method: "eth_getBalance", params: [MOC, block.number] },
     call(STATE, "0xdf3d90b3"), // docTotalSupply()
-    call(DOC, "0x18160ddd"), // totalSupply()
+    call(DOC, TOTAL_SUPPLY_SELECTOR), // totalSupply()
     call(STATE, "0x8300df49"), // getBitcoinPrice(): reverts if oracle invalid
     call(ORACLE, "0x330227bf"), // getPriceInfo(): price, validity, publication block
     call(STATE, "0x118fe752"), // globalLockedBitcoin(): senior DOC claim in rBTC
     call(STATE, "0xc94750a8"), // getRbtcRemainder(): residual junior BPRO buffer
     call(STATE, "0xc4ee19ea"), // globalCoverage()
     call(STATE, "0xc19d93fb"), // state(): Liquidated=0
-    call(MOC, "0x5c975abb"), // paused()
+    call(MOC, PAUSED_SELECTOR), // paused()
     call(STATE, "0xa8ba1d18"), // freeDoc(): current fee-bearing redemption bound
     call(STATE, "0x7f19c56f"), // getLiq(): liquidation threshold
     call(STATE, "0x9214fa4d"), // getPeg()

@@ -15,7 +15,6 @@ import {
   type EvmBlockHeader,
 } from "../evm-rpc";
 import {
-  decodeEvmAddressHex,
   decodeEvmHexBytes,
   decodeEvmUint256,
   fetchReviewedDeploymentSolanaObservation,
@@ -117,9 +116,6 @@ describe("supply observations", () => {
         success: false,
         returnData: `0x${"2a".padStart(64, "0")}`,
       }),
-    ).toBeNull();
-    expect(
-      decodeEvmAddressHex(`0x${"0".repeat(64)}`),
     ).toBeNull();
     expect(decodeEvmHexBytes("0x0")).toBeNull();
   });

@@ -32,6 +32,7 @@ import {
 } from "../../lib/rpc-provider-parity/types";
 // Sentinel tolerance shares the head-lag gate's chain-time policy.
 import { headLagThresholdBlocks } from "../../lib/rpc-provider-parity/report";
+import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 /**
  * The trial probe: one strictly serial pass over every Dwellir chain, reading
@@ -86,8 +87,6 @@ const RPC_PARITY_LOGS_MAX_RESPONSE_BYTES = 1024 * 1024;
 export const RPC_PARITY_LOG_WINDOW_BLOCKS = 10;
 /** How far below the common block the pruned-history probe reads on `logsHistory: "none"` chains. */
 export const RPC_PARITY_PRUNED_LOG_DEPTH_BLOCKS = 1_000_000;
-/** ERC-20 `totalSupply()` selector. */
-const RPC_PARITY_TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 
 const CAPABILITY_BODY_PATTERN = /does not support|not supported|not allowed|unsupported|not enabled on your plan/i;
 const RANGE_LIMIT_BODY_PATTERN = /block limit|block range|out of range|range (?:is )?(?:too|exceed)|exceeds? (?:the )?range/i;
@@ -605,7 +604,7 @@ async function probeLatestFreshness(
     verdict: "indeterminate", reason: "step-failed", method: "state-bracket", discriminating: false,
     headBefore, headAfter: null, matchedBlock: null, latestValue: null,
     numericValues: [], toleranceBlocks: tolerance,
-    call: { to: input.target.contract, data: RPC_PARITY_TOTAL_SUPPLY_SELECTOR },
+    call: { to: input.target.contract, data: TOTAL_SUPPLY_SELECTOR },
   };
   sample.sentinelFreshness = sentinel;
   sample.tokenFreshness = token;
@@ -787,7 +786,7 @@ async function probeStateParity(
   commonBlock: number,
   comparatorHeaders: Record<string, string>,
 ): Promise<ParityStepProbe> {
-  const callParams = [{ to: input.target.contract, data: RPC_PARITY_TOTAL_SUPPLY_SELECTOR }, toHexQuantity(commonBlock)];
+  const callParams = [{ to: input.target.contract, data: TOTAL_SUPPLY_SELECTOR }, toHexQuantity(commonBlock)];
   const comparatorCall = await callRpcEndpoint({
     url: input.comparator.url,
     method: "eth_call",

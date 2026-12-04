@@ -7,7 +7,7 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import type { RedemptionRouteStatus } from "@shared/types/redemption";
 import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
-import { decodeAbiWordAt, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { validateDecimals } from "./slice-math";
 import {
   buildCoverageShortfallWarnings,

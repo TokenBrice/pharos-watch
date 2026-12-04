@@ -44,7 +44,7 @@ import {
   decodeStrictBoolWord,
   decodeUint8Word,
   decodeUint256Word,
-} from "./abi-decode";
+} from "../../lib/evm-abi-codec";
 
 const ADAPTER_KEY = "liquity-v2-branches";
 const DEFAULT_DEBT_SELECTOR = "0x45507998"; // getBoldDebt()

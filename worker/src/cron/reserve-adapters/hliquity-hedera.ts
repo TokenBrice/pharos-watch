@@ -2,7 +2,7 @@ import { z } from "zod";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { callHederaContractAtBlock, fetchHederaLatestBlock } from "./hedera-mirror";
 import {
   buildRedemptionSnapshotMetadata,
@@ -16,6 +16,7 @@ import {
   slicesFromValues,
 } from "./helpers";
 import type { AdapterContext, AdapterResult } from "./types";
+import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const ADAPTER_KEY = "hliquity-hedera";
 
@@ -35,7 +36,6 @@ const GET_TCR_SELECTOR = "0xb82f263d"; // getTCR(uint256 _price)
 const MCR_SELECTOR = "0x794e5724";
 const FETCH_PRICE_SELECTOR = "0x0fdb11cf"; // priceFeed.fetchPrice() -> HBAR/USD oracle word
 const STABILITY_POOL_GET_ETH_SELECTOR = "0x14f6c3be";
-const TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 
 // HBAR collateral and HCHF debt are both tracked in Hedera-native 8-decimal
 // units (tinybar / HCHF base units); ratio words share the same scale, so

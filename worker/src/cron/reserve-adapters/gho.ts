@@ -16,7 +16,7 @@ import {
   requireOnchainInput,
   slicesFromValues,
 } from "./helpers";
-import { decodeAddressArrayWord, decodeStrictAddressWord, decodeStrictBoolWord } from "./abi-decode";
+import { decodeAddressArrayWord, decodeStrictAddressWord, decodeStrictBoolWord } from "../../lib/evm-abi-codec";
 
 const GHO_TOKEN = "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f";
 const GET_FACILITATORS_LIST_SELECTOR = "0x1ec90f2e";

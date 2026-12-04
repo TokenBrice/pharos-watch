@@ -18,7 +18,7 @@ import {
   fetchEvmMulticall3Aggregate3AtBlock,
   type EvmMulticall3Result,
 } from "../../lib/evm-rpc";
-import { DECIMALS_SELECTOR, encodeAddress } from "../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, encodeAddress, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 import {
   asEvmCaptureAddress,
   decodeEvmCaptureAddress,
@@ -83,9 +83,6 @@ export function refreshUsdaV2Price(input: {
 }
 
 const GET_PAIR_SELECTOR = "0xe6a43905";
-const TOKEN_0_SELECTOR = "0x0dfe1681";
-const TOKEN_1_SELECTOR = "0xd21220a7";
-const GET_RESERVES_SELECTOR = "0x0902f1ac";
 const MAX_PROBES_PER_MULTICALL = 4;
 
 type EvmV2Source = EvmV2ExecutionCandidate["source"];
@@ -486,8 +483,8 @@ async function enrichDeployment(input: {
           const pairCallData = `${GET_PAIR_SELECTOR}${encodeAddress(token0)}${encodeAddress(token1)}`;
           return [
             { label: `${prefix}-pair`, target: input.deployment.factoryAddress, callData: pairCallData },
-            { label: `${prefix}-token0`, target: probe.candidate.poolAddress, callData: TOKEN_0_SELECTOR },
-            { label: `${prefix}-token1`, target: probe.candidate.poolAddress, callData: TOKEN_1_SELECTOR },
+            { label: `${prefix}-token0`, target: probe.candidate.poolAddress, callData: TOKEN0_SELECTOR },
+            { label: `${prefix}-token1`, target: probe.candidate.poolAddress, callData: TOKEN1_SELECTOR },
             { label: `${prefix}-reserves`, target: probe.candidate.poolAddress, callData: GET_RESERVES_SELECTOR },
             { label: `${prefix}-decimals0`, target: token0, callData: DECIMALS_SELECTOR },
             { label: `${prefix}-decimals1`, target: token1, callData: DECIMALS_SELECTOR },

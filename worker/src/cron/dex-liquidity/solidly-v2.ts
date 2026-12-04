@@ -10,7 +10,7 @@ import { decodeAbiParameters, encodeFunctionData, keccak256, parseAbi } from "vi
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { fetchEvmBlockNumber, fetchEvmBlockHeader, fetchEvmCodeAtBlock, fetchEvmMulticall3Aggregate3AtBlock } from "../../lib/evm-rpc";
-import { DECIMALS_SELECTOR } from "../../lib/evm-selectors";
+import { DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 import {
   asEvmCaptureAddress, decodeEvmCaptureAddress, decodeEvmCaptureBool, decodeEvmCaptureUint256,
   mapEvmCaptureResults, resolveTrackedReferencePrices, runPinnedBlockCapture,
@@ -146,9 +146,9 @@ export async function enrichSolidlyV2ExecutionModels(input: {
               return [
                 { label: `${index}-stable`, target, callData: "0x22be3de1" },
                 { label: `${index}-factory`, target, callData: "0xc45a0155" },
-                { label: `${index}-token0`, target, callData: "0x0dfe1681" },
-                { label: `${index}-token1`, target, callData: "0xd21220a7" },
-                { label: `${index}-reserves`, target, callData: "0x0902f1ac" },
+                { label: `${index}-token0`, target, callData: TOKEN0_SELECTOR },
+                { label: `${index}-token1`, target, callData: TOKEN1_SELECTOR },
+                { label: `${index}-reserves`, target, callData: GET_RESERVES_SELECTOR },
                 { label: `${index}-metadata`, target, callData: encodeFunctionData({ abi: SOLIDLY_V2_ABI, functionName: "metadata" }) },
                 { label: `${index}-decimals0`, target: token0, callData: DECIMALS_SELECTOR },
                 { label: `${index}-decimals1`, target: token1, callData: DECIMALS_SELECTOR },

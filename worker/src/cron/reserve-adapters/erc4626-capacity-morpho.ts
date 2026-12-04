@@ -14,7 +14,7 @@ import {
 } from "../../lib/morpho-rate-limit";
 import { cancelResponseBodyQuietly, readResponseJsonWithinLimitWithSignal } from "../../lib/response-body";
 import { redactProviderUrls } from "../../lib/safe-error-message";
-import { decodeStrictAddressWord } from "./abi-decode";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
 import { runAdapterIo } from "./concurrency";
 import { createRequestBodyObserver, fetchAdapterResponseWithRetry, getCachedRequest } from "./request";
 import { parseBoundedDecimals } from "./slice-math";

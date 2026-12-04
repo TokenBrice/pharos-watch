@@ -28,6 +28,7 @@ import {
 import {
   encodeAddress,
   encodeUint256,
+  TOTAL_SUPPLY_SELECTOR,
 } from "../../lib/evm-selectors";
 import { ON_CHAIN_RATE_CONFIGS } from "../../lib/yield-config/yield-config-rate-sources";
 import type {
@@ -624,7 +625,6 @@ export async function fetchOnChainRates(
 
 const COMPOUND_V3_GET_UTILIZATION = "0x7eb71131";
 const COMPOUND_V3_GET_SUPPLY_RATE = "0xd955759d";
-const ERC20_TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 const SECONDS_PER_YEAR = 31_536_000;
 
 function inferStablecoinDecimals(symbol: string): number {
@@ -716,7 +716,7 @@ export async function fetchCompoundV3SupplyRates(
           continue;
         }
 
-        const totalSupplyRaw = await fetchCompoundWord(ERC20_TOTAL_SUPPLY_SELECTOR);
+        const totalSupplyRaw = await fetchCompoundWord(TOTAL_SUPPLY_SELECTOR);
         if (totalSupplyRaw == null || totalSupplyRaw === 0n) {
           recordOptionalRpcMiss(
             telemetry,
@@ -978,7 +978,7 @@ export async function fetchAaveV3SupplyRates(
                 fetchEvmUint256AtBlock(
                   target.chain,
                   aTokenAddress,
-                  ERC20_TOTAL_SUPPLY_SELECTOR,
+                  TOTAL_SUPPLY_SELECTOR,
                   "latest",
                   {
                     extraRpcUrls: rpcUrls,

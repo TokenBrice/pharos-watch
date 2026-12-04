@@ -1,10 +1,10 @@
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
-import { encodeAddressCallData, encodeUint256 } from "../../lib/evm-selectors";
+import { encodeAddressCallData, encodeUint256, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, PAUSED_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterContext } from "./types";
 import { buildRedemptionSnapshotMetadata, decimalNumberFromBigInt, fetchOnchainMulticall3, requireOnchainInput, reserveDegradedWarning } from "./helpers";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { requireUint, addressFromWord, decodeWords, decodeUintArray } from "./evm-branch-observation";
 
 const ADAPTER_KEY = "evm-branch-balances";
@@ -15,7 +15,7 @@ const SELECTORS = {
   numRegisteredAssets: "0xbb85d15b",
   registeredAssets: "0xa083bd3c",
   vaults: "0xa622ee7c",
-  paused: "0x5c975abb",
+  paused: PAUSED_SELECTOR,
   forcedBasketMode: "0x7b34b5d8",
   isBasketModeEnabled: "0xde4bc640",
   getWeights: "0x22acb867",
@@ -26,10 +26,10 @@ const SELECTORS = {
   relativeCap: "0xbdb912f3",
   asset: "0x38d52e0f",
   custodyInfo: "0x72d4b21a",
-  balanceOf: "0x70a08231",
+  balanceOf: BALANCE_OF_SELECTOR,
   convertToAssets: "0x07a2d13a",
   allowance: "0xdd62ed3e",
-  decimals: "0x313ce567",
+  decimals: DECIMALS_SELECTOR,
 } as const;
 
 type HoneyFactoryRedemptionCapacityParams = NonNullable<

@@ -1,4 +1,4 @@
-import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { fetchOnchainMulticall3 } from "./helpers";
 import { multicallResultOrNull } from "./erc4626";
 import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";

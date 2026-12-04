@@ -2,7 +2,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import {
   decodeAddress,
-  decodeAddressWord,
   decodeUint256,
   decodeUint256Word,
   createBudget,
@@ -30,20 +29,6 @@ describe("decodeAddress", () => {
   it("handles zero address (mint from)", () => {
     const topic = "0x0000000000000000000000000000000000000000000000000000000000000000";
     expect(decodeAddress(topic)).toBe("0x0000000000000000000000000000000000000000");
-  });
-});
-
-describe("decodeAddressWord", () => {
-  it("returns null for malformed or short words", () => {
-    expect(decodeAddressWord(null)).toBeNull();
-    expect(decodeAddressWord("0xdeadbeef")).toBeNull();
-    expect(decodeAddressWord("0x" + "z".repeat(64))).toBeNull();
-  });
-
-  it("extracts a lowercase address from a strict 32-byte word", () => {
-    expect(
-      decodeAddressWord("0x000000000000000000000000DAC17F958D2EE523A2206206994597C13D831EC7"),
-    ).toBe("0xdac17f958d2ee523a2206206994597c13d831ec7");
   });
 });
 

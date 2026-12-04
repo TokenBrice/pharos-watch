@@ -7,7 +7,7 @@ import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters
 import { rethrowIfAborted } from "../../lib/abort";
 import { MULTICALL3_ADDRESS } from "../../lib/evm-rpc";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR, encodeBalanceOfCallData } from "../../lib/evm-selectors";
-import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { ERC4626_ASSET_SELECTOR, ERC4626_TOTAL_ASSETS_SELECTOR } from "./erc4626";
 import { multicallResultByLabel } from "./onchain-identity";
 import {

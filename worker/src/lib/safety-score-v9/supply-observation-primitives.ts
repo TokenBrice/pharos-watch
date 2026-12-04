@@ -18,6 +18,7 @@ import type {
   fetchEvmMulticall3Aggregate3AtBlock,
   fetchEvmStorageAtBlock,
 } from "../evm-rpc";
+import { decodeNonZeroAddressWord, decodeUint256Word } from "../evm-abi-codec";
 import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../evm-selectors";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import {
@@ -460,28 +461,14 @@ export type SafetyScoreV9SolanaRpcFetcher = <T>(
 export function decodeEvmUint256(
   result: EvmMulticall3Result | undefined,
 ): bigint | null {
-  if (!result?.success || !/^0x[0-9a-fA-F]{64}$/.test(result.returnData)) {
-    return null;
-  }
-  return BigInt(result.returnData);
-}
-
-export function decodeEvmAddressHex(
-  value: string | undefined,
-): string | null {
-  if (!value || !/^0x[0-9a-fA-F]{64}$/.test(value)) return null;
-  const address = `0x${value.slice(-40).toLowerCase()}`;
-  return /^0x[0-9a-f]{40}$/.test(address) &&
-    address !== "0x0000000000000000000000000000000000000000"
-    ? address
-    : null;
+  return result?.success ? decodeUint256Word(result.returnData) : null;
 }
 
 export function decodeEvmAddress(
   result: EvmMulticall3Result | undefined,
 ): string | null {
   return result?.success
-    ? decodeEvmAddressHex(result.returnData)
+    ? decodeNonZeroAddressWord(result.returnData)
     : null;
 }
 

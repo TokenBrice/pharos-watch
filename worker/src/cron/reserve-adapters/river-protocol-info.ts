@@ -18,7 +18,7 @@ import {
   verifiedFreshnessMetadata,
   type OnchainMulticall3Call,
 } from "./helpers";
-import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { executeEvmObservationPlan, pinnedBlockPlan, rawObservation } from "./evm-observation-plan";
 
 interface RiverTimeseriesPoint {

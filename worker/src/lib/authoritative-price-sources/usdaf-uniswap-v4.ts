@@ -6,6 +6,7 @@ import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { fetchPinnedEthereumRuntime } from "./pinned-ethereum-runtime";
 import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
+import { DECIMALS_SELECTOR } from "../evm-selectors";
 
 const USDAF = "0x9cf12ccd6020b6888e4d4c4e4c7aca33c1eb91f8";
 const USDT = "0xdac17f958d2ee523a2206206994597c13d831ec7";
@@ -48,7 +49,7 @@ export async function fetchUsdafUniswapV4Price(context: LivePriceContext, signal
     encodeAbiParameters(parseAbiParameters("address,(address,address,uint24,int24,address)"), [MANAGER, KEY]).slice(2);
   const rows = await fetchEvmRpcBatch("ethereum", [
     [LENS, tvlCalldata], [QUOTER, encodeQuoteCalldata(UNIT)], [QUOTER, encodeQuoteCalldata(1_000n * UNIT)],
-    [USDAF, "0x313ce567"], [USDT, "0x313ce567"],
+    [USDAF, DECIMALS_SELECTOR], [USDT, DECIMALS_SELECTOR],
     [USDT, toFunctionSelector("paused()")],
     [USDT, toFunctionSelector("isBlackListed(address)") + MANAGER.slice(2).padStart(64, "0")],
   ].map(([to, data]) => ({ method: "eth_call", params: [{ to, data }, tag] })), options);

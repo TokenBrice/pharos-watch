@@ -10,6 +10,7 @@ import { logWorkerEvent } from "../../lib/structured-log";
 import { buildOnChainSourceKey } from "../../lib/yield-utils";
 import { resolveRpcUrls } from "./sources-rpc";
 import type { ResolvedYield } from "./types";
+import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 const LIQUITY_STABILITY_POOL_TOTAL_LQTY_REWARD = 32_000_000;
 const LIQUITY_DAILY_LQTY_ISSUANCE_FACTOR = 1 - Math.pow(0.5, 1 / 365);
@@ -62,7 +63,6 @@ export const LIQUITY_V2_SP_CONFIG: LiquityV2SpSourceConfig = {
 const SCRVUSD_VAULT = "0x0655977FEb2f289A4aB78af67BAB0d17aAb84367";
 const SCRVUSD_SOURCE_POOL = "5fd328af-4203-471b-bd16-1705c726d926";
 const SCRVUSD_TOTAL_ASSETS_SELECTOR = "0x01e1d114";
-const SCRVUSD_TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 const SCRVUSD_PROFIT_UNLOCKING_RATE_SELECTOR = "0x5141eebb";
 const SCRVUSD_FULL_PROFIT_UNLOCK_DATE_SELECTOR = "0x2d632692";
 const YEARN_V3_MAX_BPS_EXTENDED = 1_000_000_000_000;
@@ -382,7 +382,7 @@ export async function fetchCurveScrvusdCurrentRateSource(
       rpcUrl,
       "ethereum",
       SCRVUSD_VAULT,
-      SCRVUSD_TOTAL_SUPPLY_SELECTOR,
+      TOTAL_SUPPLY_SELECTOR,
       signal,
     );
     const profitUnlockingRateRaw = await fetchEthCallUint256(

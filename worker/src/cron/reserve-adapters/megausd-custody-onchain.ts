@@ -5,7 +5,7 @@ import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseIsoDateOrUtcInstantSec } from "@shared/types/date-primitives";
 import { fetchEvmBlockHeader } from "../../lib/evm-rpc";
-import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
+import { encodeBalanceOfCallData, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
 import type { BackingAndSupplyPayload } from "./custody-inventory";
 import { runAdapterIo } from "./concurrency";
@@ -44,7 +44,6 @@ export const MEGAUSD_CUSTODY_DISCOVERY_URL =
 export const MEGAUSD_CUSTODY_ROSTER_MAX_AGE_SEC = 30 * 24 * 60 * 60;
 
 const MAX_FUTURE_ROSTER_REVIEW_SKEW_SEC = 600;
-const DECIMALS_SELECTOR = "0x313ce567";
 const DISCOVERY_TIMEOUT_MS = 4_000;
 const DISCOVERY_MAX_BYTES = 64 * 1024;
 const SELF_TOKEN_ASSET_KEY = "USDM";

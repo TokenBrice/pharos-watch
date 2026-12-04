@@ -11,7 +11,7 @@ import type { ChainRpcConfig } from "../chain-registry";
 import type { DwellirNativeCapability } from "../dwellir-native";
 import { getCache, setCache } from "../db-cache";
 import { fetchEvmBlockHeader, fetchEvmBlockNumber, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmRpcBatch, type EvmBlockHeader, type EvmMulticall3Call, type EvmMulticall3Result, type EvmRpcOptions, type RecentFinalizedRpcPin } from "../evm-rpc";
-import { DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../evm-selectors";
+import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../evm-selectors";
 import { getPublicRpcUrl } from "../public-rpc-registry";
 import { decodeEvmUint256, fetchSafetyScoreV9SolanaRpc, findEvmBlockHeaderInTimestampWindow, rewindEvmBlockHeaderToScoringClock, type SafetyScoreV9SolanaRpcFetcher } from "./supply-observation-primitives";
 import { buildReviewedEconomicDeploymentInventory, deriveReviewedEconomicDeploymentPartition, economicProviderSupplyContradictionChain, economicSupplyInputDeploymentObservation, economicSupplyInputReferencePrice, REVIEWED_ECONOMIC_SUPPLY_PLANS } from "./supply-attribution-contract";
@@ -549,7 +549,7 @@ async function observeReviewedEconomicDeploymentPartitionInternal(input: {
         (account !== undefined && !/^0x[0-9a-f]{40}$/.test(account))) return;
       const calls = evmCallsByChain.get(row.chainId) ?? [];
       const pair = [
-        { label: id, target: row.address, callData: account === undefined ? TOTAL_SUPPLY_SELECTOR : `0x70a08231${account.slice(2).padStart(64, "0")}`, allowFailure: true },
+        { label: id, target: row.address, callData: account === undefined ? TOTAL_SUPPLY_SELECTOR : `${BALANCE_OF_SELECTOR}${account.slice(2).padStart(64, "0")}`, allowFailure: true },
         { label: `${id}:decimals`, target: row.address, callData: DECIMALS_SELECTOR, allowFailure: true },
       ];
       calls.push(...pair);

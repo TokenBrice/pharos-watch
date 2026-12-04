@@ -1,4 +1,4 @@
-import { decodeAbiWordAt, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { reserveInfoWarning } from "./helpers";
 import { probeFailure, routeForSource, type CapacityProbeResult, type ObserveConfiguredErc4626CapacityInput } from "./erc4626-capacity-observation";
 
