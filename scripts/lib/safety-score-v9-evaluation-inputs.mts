@@ -174,6 +174,7 @@ export const V9_SCORE_EVALUATOR_SOURCE_PATHS = [
   "shared/lib/stablecoins/registry-indexes.ts",
   "shared/lib/stablecoins/registry.ts",
   "shared/lib/stablecoins/status.ts",
+  "shared/lib/stablecoins/worker-runtime-projection.ts",
   "shared/lib/stablecoins/worker-runtime-registry.ts",
   "shared/lib/stats.ts",
   "shared/lib/strongly-connected-components.ts",

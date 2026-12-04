@@ -50,14 +50,21 @@ type UniV3SubgraphPool = {
   token1Price: string;
 };
 
-type UniV3MessariSubgraphPool = {
-  id: string;
-  inputTokens?: { id: string; symbol: string; decimals: number | string }[] | null;
-  inputTokenBalances?: string[] | null;
-  fees?: { feeType: string; feePercentage: string | null }[] | null;
-  tick?: string | null;
-  totalValueLockedUSD: string;
-};
+const UniV3MessariSubgraphPoolSchema = z.object({
+  id: z.string().min(1),
+  inputTokens: z.array(z.object({
+    id: z.string().min(1),
+    symbol: z.string(),
+    decimals: z.union([z.number(), z.string()]),
+  })).nullable().optional(),
+  inputTokenBalances: z.array(z.unknown()).nullable().optional(),
+  fees: z.array(z.object({
+    feeType: z.string(),
+    feePercentage: z.union([z.string(), z.number()]).nullable().optional(),
+  })).nullable().optional(),
+  tick: z.union([z.string(), z.number()]).nullable().optional(),
+  totalValueLockedUSD: z.union([z.string(), z.number()]).nullable().optional(),
+});
 
 const UniswapV4SubgraphPoolSchema = z.object({
   id: z.string(),
@@ -85,8 +92,8 @@ function parseSubgraphInteger(value: unknown): number {
   return Number.isSafeInteger(parsed) ? parsed : Number.NaN;
 }
 
-function parseRawTokenAmount(raw: string | undefined, decimals: number): number {
-  if (raw == null || !/^[0-9]+$/.test(raw.trim())) return Number.NaN;
+function parseRawTokenAmount(raw: unknown, decimals: number): number {
+  if (typeof raw !== "string" || !/^[0-9]+$/.test(raw.trim())) return Number.NaN;
   return Number(raw.trim()) / Math.pow(10, decimals);
 }
 
@@ -108,7 +115,10 @@ function parseRawTokenAmount(raw: string | undefined, decimals: number): number 
  * which then only gates fee enrichment and the execution candidate (Uni V3
  * targets never read the candidate TVL magnitude).
  */
-function normalizeMessariUniV3Pool(pool: UniV3MessariSubgraphPool): UniV3SubgraphPool | null {
+function normalizeMessariUniV3Pool(raw: unknown): UniV3SubgraphPool | null {
+  const parsed = UniV3MessariSubgraphPoolSchema.safeParse(raw);
+  if (!parsed.success) return null;
+  const pool = parsed.data;
   const inputTokens = pool.inputTokens;
   if (!inputTokens || inputTokens.length !== 2) return null;
   const [token0, token1] = inputTokens;
@@ -138,7 +148,7 @@ function normalizeMessariUniV3Pool(pool: UniV3MessariSubgraphPool): UniV3Subgrap
       ? balance0 + balance1 / token1PerToken0
       : balance1 + balance0 * token1PerToken0;
   } else {
-    tvl = Number(pool.totalValueLockedUSD);
+    tvl = pool.totalValueLockedUSD == null ? Number.NaN : Number(pool.totalValueLockedUSD);
   }
   if (!Number.isFinite(tvl) || tvl < UNIV3_POOL_MIN_TVL_USD) return null;
 
@@ -203,7 +213,7 @@ export async function fetchUniV3Data(
         extractEntities: (data) => {
           if (!messariSchema) return (data as { pools?: UniV3SubgraphPool[] } | undefined)?.pools;
           const pools = (data as { liquidityPools?: unknown } | undefined)?.liquidityPools;
-          return Array.isArray(pools) ? (pools as UniV3MessariSubgraphPool[]).map((pool) => normalizeMessariUniV3Pool(pool)) : undefined;
+          return Array.isArray(pools) ? pools.map((pool: unknown) => normalizeMessariUniV3Pool(pool)) : undefined;
         },
         mapEntity: (pool) => {
           if (!pool) return [];

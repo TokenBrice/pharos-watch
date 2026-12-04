@@ -22,13 +22,19 @@ const FETCH_WITH_RETRY_TOKEN = "fetchWithRetry";
 const UNICODE_ESCAPE = /\\u(?:[0-9a-f]{4}|\{[0-9a-f]{1,6}\})/i;
 
 // G4: unvalidated upstream JSON. Every `fetchJson*` helper except the
-// schema-validating `fetchJsonWithSchema` returns the parsed body unchecked,
-// so an explicit concrete type argument is an unverified cast. Legacy sites
-// burn down through the shrink-only G4 entries of the static guard baseline.
+// schema-validating `fetchJsonWithSchema` (and `JsonRequestExecutor.get/post`)
+// returns the parsed body unchecked, so an explicit concrete type argument is
+// an unverified cast. Legacy sites burn down through the shrink-only G4 entries
+// of the static guard baseline.
 const UNVALIDATED_JSON_GUARD = "g4-unvalidated-json-generics";
 const UNVALIDATED_JSON_RULE = "concrete-json-generic";
 const UNVALIDATED_JSON_ROOTS = ["worker/src"];
 const UNVALIDATED_JSON_CALLEE = /^fetchJson(?!WithSchema$)\w*$/;
+const JSON_EXECUTOR_VALUE_NAMES = new Set(["jsonRequestExecutor"]);
+const JSON_EXECUTOR_FACTORY_NAMES = new Set(["getChainObservationRequests", "createAdapterJsonRequestExecutor"]);
+const JSON_EXECUTOR_TYPE_NAMES = new Set(["JsonRequestExecutor"]);
+const JSON_EXECUTOR_METHODS = new Set(["get", "post"]);
+const UNVALIDATED_JSON_PREFILTER = /fetchJson|JsonRequestExecutor|jsonRequestExecutor|getChainObservationRequests|createAdapterJsonRequestExecutor|\\u/i;
 
 interface UnvalidatedJsonGenericSite {
   file: string;
@@ -225,19 +231,180 @@ function isPassThroughTypeArgument(node: ts.TypeNode): boolean {
   return false;
 }
 
-function collectUnvalidatedJsonGenericSites(sourceFile: ts.SourceFile, file: string): UnvalidatedJsonGenericSite[] {
+function unwrapExpression(expr: ts.Expression): ts.Expression {
+  let current = expr;
+  while (
+    ts.isParenthesizedExpression(current)
+    || ts.isNonNullExpression(current)
+    || ts.isAsExpression(current)
+    || ts.isSatisfiesExpression(current)
+    || ts.isTypeAssertionExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
+
+function staticMemberName(expr: ts.PropertyAccessExpression | ts.ElementAccessExpression): string | null {
+  if (ts.isPropertyAccessExpression(expr)) return expr.name.text;
+  const arg = expr.argumentExpression;
+  if (ts.isStringLiteral(arg) || ts.isNoSubstitutionTemplateLiteral(arg)) return arg.text;
+  return null;
+}
+
+function typeReferencesNames(typeNode: ts.TypeNode | undefined, names: ReadonlySet<string>): boolean {
+  if (!typeNode) return false;
+  if (ts.isParenthesizedTypeNode(typeNode) || ts.isOptionalTypeNode(typeNode)) {
+    return typeReferencesNames(typeNode.type, names);
+  }
+  if (ts.isUnionTypeNode(typeNode) || ts.isIntersectionTypeNode(typeNode)) {
+    return typeNode.types.some((member) => typeReferencesNames(member, names));
+  }
+  if (ts.isTypeReferenceNode(typeNode)) {
+    const rightName = ts.isIdentifier(typeNode.typeName) ? typeNode.typeName.text : typeNode.typeName.right.text;
+    if (names.has(rightName)) return true;
+    return typeNode.typeArguments?.some((arg) => typeReferencesNames(arg, names)) ?? false;
+  }
+  return false;
+}
+
+function collectUnvalidatedJsonGenericSites(
+  sourceFile: ts.SourceFile,
+  checker: ts.TypeChecker,
+  file: string,
+): UnvalidatedJsonGenericSite[] {
+  const helperSymbols = new Set<ts.Symbol>();
+  const executorSymbols = new Set<ts.Symbol>();
+  const executorFactorySymbols = new Set<ts.Symbol>();
+  const executorTypeNames = new Set(JSON_EXECUTOR_TYPE_NAMES);
+
+  function addSymbol(target: Set<ts.Symbol>, name: ts.Identifier): boolean {
+    const symbol = checker.getSymbolAtLocation(name);
+    if (!symbol || target.has(symbol)) return false;
+    target.add(symbol);
+    return true;
+  }
+
+  function isExecutorFactoryExpr(raw: ts.Expression): boolean {
+    const expr = unwrapExpression(raw);
+    if (ts.isIdentifier(expr)) {
+      const symbol = checker.getSymbolAtLocation(expr);
+      return JSON_EXECUTOR_FACTORY_NAMES.has(expr.text) || (symbol !== undefined && executorFactorySymbols.has(symbol));
+    }
+    if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
+      const prop = staticMemberName(expr);
+      return prop !== null && JSON_EXECUTOR_FACTORY_NAMES.has(prop);
+    }
+    return false;
+  }
+
+  function isExecutorExpr(raw: ts.Expression): boolean {
+    const expr = unwrapExpression(raw);
+    if (ts.isBinaryExpression(expr) && (
+      expr.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken
+      || expr.operatorToken.kind === ts.SyntaxKind.BarBarToken
+      || expr.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    )) {
+      return isExecutorExpr(expr.left) || isExecutorExpr(expr.right);
+    }
+    if (ts.isConditionalExpression(expr)) {
+      return isExecutorExpr(expr.whenTrue) || isExecutorExpr(expr.whenFalse);
+    }
+    if (ts.isIdentifier(expr)) {
+      const symbol = checker.getSymbolAtLocation(expr);
+      return JSON_EXECUTOR_VALUE_NAMES.has(expr.text) || (symbol !== undefined && executorSymbols.has(symbol));
+    }
+    if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
+      const prop = staticMemberName(expr);
+      return prop !== null && JSON_EXECUTOR_VALUE_NAMES.has(prop);
+    }
+    if (ts.isCallExpression(expr)) {
+      return isExecutorFactoryExpr(expr.expression);
+    }
+    return false;
+  }
+
+  function calleeLabel(raw: ts.Expression): string | null {
+    const expr = unwrapExpression(raw);
+    if (ts.isIdentifier(expr)) {
+      const symbol = checker.getSymbolAtLocation(expr);
+      if (UNVALIDATED_JSON_CALLEE.test(expr.text) || (symbol !== undefined && helperSymbols.has(symbol))) {
+        return expr.text;
+      }
+      return null;
+    }
+    if (ts.isPropertyAccessExpression(expr) || ts.isElementAccessExpression(expr)) {
+      const prop = staticMemberName(expr);
+      if (!prop) return null;
+      if (UNVALIDATED_JSON_CALLEE.test(prop)) return prop;
+      if (JSON_EXECUTOR_METHODS.has(prop) && isExecutorExpr(expr.expression)) return `jsonRequestExecutor.${prop}`;
+    }
+    return null;
+  }
+
+  function collectImportsAndTypes(node: ts.Node): void {
+    if (ts.isImportSpecifier(node)) {
+      const imported = (node.propertyName ?? node.name).text;
+      if (UNVALIDATED_JSON_CALLEE.test(imported)) addSymbol(helperSymbols, node.name);
+      if (JSON_EXECUTOR_VALUE_NAMES.has(imported)) addSymbol(executorSymbols, node.name);
+      if (JSON_EXECUTOR_FACTORY_NAMES.has(imported)) addSymbol(executorFactorySymbols, node.name);
+      if (JSON_EXECUTOR_TYPE_NAMES.has(imported)) executorTypeNames.add(node.name.text);
+    } else if (ts.isTypeAliasDeclaration(node) && typeReferencesNames(node.type, executorTypeNames)) {
+      executorTypeNames.add(node.name.text);
+    }
+    ts.forEachChild(node, collectImportsAndTypes);
+  }
+  collectImportsAndTypes(sourceFile);
+
+  let changed = true;
+  for (let pass = 0; pass < 4 && changed; pass++) {
+    changed = false;
+    const collectAliases = (node: ts.Node): void => {
+      if ((ts.isParameter(node) || ts.isVariableDeclaration(node))
+        && ts.isIdentifier(node.name) && typeReferencesNames(node.type, executorTypeNames)) {
+        if (addSymbol(executorSymbols, node.name)) changed = true;
+      }
+      if (ts.isVariableDeclaration(node) && node.initializer) {
+        if (ts.isIdentifier(node.name)) {
+          if (calleeLabel(node.initializer) && addSymbol(helperSymbols, node.name)) changed = true;
+          if (isExecutorFactoryExpr(node.initializer) && addSymbol(executorFactorySymbols, node.name)) changed = true;
+          if (isExecutorExpr(node.initializer) && addSymbol(executorSymbols, node.name)) changed = true;
+        } else if (ts.isObjectBindingPattern(node.name)) {
+          const fromExecutor = isExecutorExpr(node.initializer);
+          for (const binding of node.name.elements) {
+            if (!ts.isIdentifier(binding.name)) continue;
+            const prop = binding.propertyName
+              ? (ts.isIdentifier(binding.propertyName) || ts.isStringLiteral(binding.propertyName) ? binding.propertyName.text : null)
+              : binding.name.text;
+            if (!prop) continue;
+            if (UNVALIDATED_JSON_CALLEE.test(prop) && addSymbol(helperSymbols, binding.name)) changed = true;
+            if (JSON_EXECUTOR_VALUE_NAMES.has(prop) && addSymbol(executorSymbols, binding.name)) changed = true;
+            if (JSON_EXECUTOR_FACTORY_NAMES.has(prop) && addSymbol(executorFactorySymbols, binding.name)) changed = true;
+            if (fromExecutor && JSON_EXECUTOR_METHODS.has(prop) && addSymbol(helperSymbols, binding.name)) changed = true;
+          }
+        }
+      } else if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.EqualsToken
+        && ts.isIdentifier(node.left)) {
+        if (calleeLabel(node.right) && addSymbol(helperSymbols, node.left)) changed = true;
+        if (isExecutorFactoryExpr(node.right) && addSymbol(executorFactorySymbols, node.left)) changed = true;
+        if (isExecutorExpr(node.right) && addSymbol(executorSymbols, node.left)) changed = true;
+      }
+      ts.forEachChild(node, collectAliases);
+    };
+    collectAliases(sourceFile);
+  }
+
   const sites: UnvalidatedJsonGenericSite[] = [];
   function visit(node: ts.Node): void {
     if (ts.isCallExpression(node) && node.typeArguments?.length) {
-      const callee = ts.isPropertyAccessExpression(node.expression) ? node.expression.name : node.expression;
-      if (ts.isIdentifier(callee) && UNVALIDATED_JSON_CALLEE.test(callee.text)
-        && !isPassThroughTypeArgument(node.typeArguments[0])) {
+      const label = calleeLabel(node.expression);
+      if (label && !isPassThroughTypeArgument(node.typeArguments[0])) {
         const typeText = node.typeArguments[0].getText(sourceFile).replace(/\s+/g, " ");
         sites.push({
           file,
           line: sourceFile.getLineAndCharacterOfPosition(node.getStart(sourceFile)).line + 1,
           rule: UNVALIDATED_JSON_RULE,
-          text: `${callee.text}<${typeText.length > 60 ? `${typeText.slice(0, 57)}...` : typeText}>`,
+          text: `${label}<${typeText.length > 60 ? `${typeText.slice(0, 57)}...` : typeText}>`,
         });
       }
     }
@@ -249,14 +416,35 @@ function collectUnvalidatedJsonGenericSites(sourceFile: ts.SourceFile, file: str
 
 function scanUnvalidatedJsonGenerics(cwd = process.cwd()): UnvalidatedJsonGenericSite[] {
   const sites: UnvalidatedJsonGenericSite[] = [];
+  const candidates: Array<{ file: string; sourceFile: ts.SourceFile }> = [];
   for (const file of collectSourceFilesUnderRoots(UNVALIDATED_JSON_ROOTS, cwd, {
     extensions: SOURCE_EXTENSIONS,
     excludedDirs: EXCLUDED_DIRS,
   })) {
     if (/\.test\.tsx?$/.test(file)) continue;
     const source = readFileSync(resolve(cwd, file), "utf8");
-    if (!source.includes("fetchJson") && !UNICODE_ESCAPE.test(source)) continue;
-    sites.push(...collectUnvalidatedJsonGenericSites(ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true), file));
+    if (!UNVALIDATED_JSON_PREFILTER.test(source)) continue;
+    candidates.push({ file, sourceFile: ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true) });
+  }
+  const moduleCandidates = candidates.filter((candidate) => ts.isExternalModule(candidate.sourceFile));
+  const moduleChecker = moduleCandidates.length > 0
+    ? createSourceChecker(moduleCandidates.map((candidate) => candidate.sourceFile))
+    : undefined;
+  const sitesByFile = new Map<string, UnvalidatedJsonGenericSite[]>();
+  for (const candidate of moduleCandidates) {
+    sitesByFile.set(
+      candidate.file,
+      collectUnvalidatedJsonGenericSites(candidate.sourceFile, moduleChecker!, candidate.file),
+    );
+  }
+  for (const candidate of candidates.filter((entry) => !ts.isExternalModule(entry.sourceFile))) {
+    sitesByFile.set(
+      candidate.file,
+      collectUnvalidatedJsonGenericSites(candidate.sourceFile, createSourceChecker([candidate.sourceFile]), candidate.file),
+    );
+  }
+  for (const candidate of candidates) {
+    sites.push(...(sitesByFile.get(candidate.file) ?? []));
   }
   return sites;
 }

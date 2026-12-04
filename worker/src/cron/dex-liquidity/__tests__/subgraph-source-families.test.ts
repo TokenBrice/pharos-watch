@@ -717,10 +717,14 @@ describe("subgraph source families", () => {
         tick: "0",
         totalValueLockedUSD: "9000000",
       },
+      null,
+      { id: "0x66", inputTokens: [null] },
     ];
+    const page1 = [...celoPools, ...Array.from({ length: 1000 - celoPools.length }, () => null)];
+    let celoCalls = 0;
     const fetchMock = mockFetch([{
       match: (request) => request.url.endsWith(UNIV3_SUBGRAPHS.celo),
-      respond: () => ({ body: { data: { liquidityPools: celoPools } } }),
+      respond: () => ({ body: { data: { liquidityPools: celoCalls++ === 0 ? page1 : [] } } }),
     }, graphResponse(() => ({ body: { data: { pools: [] } } }))], { requireMatch: true });
 
     const result = await fetchUniV3Data(
@@ -731,8 +735,9 @@ describe("subgraph source families", () => {
 
     expect(result.failedChains).toEqual([]);
     const celoRequests = fetchMock.getHistory().filter(({ url }) => url.endsWith(UNIV3_SUBGRAPHS.celo));
-    expect(celoRequests).toHaveLength(1);
+    expect(celoRequests).toHaveLength(2);
     expect(JSON.parse(celoRequests[0]!.body ?? "{}").query).toBe(buildUniV3MessariPoolQuery(0, [usdt, cusd, wars]));
+    expect(JSON.parse(celoRequests[1]!.body ?? "{}").query).toBe(buildUniV3MessariPoolQuery(1000, [usdt, cusd, wars]));
 
     // FIXED_TRADING_FEE 0.01% -> 100 pips; the unordered and sub-floor rows are dropped.
     expect(result.uniV3PoolFees.get(`celo:${usdtUsdcPool}`)).toBe(100);

@@ -310,7 +310,9 @@ describe("fetch body timeout guardrail", () => {
           return await res.text();
         }
       `,
-      "worker/src/g.ts": "function f<T>(){fetchJsonX<T>();fetchJsonX<unknown>();fetchJsonWithSchema<S>();x.fetchJsonY<A>()}",
+      "worker/src/g.ts": `import { fetchJsonWithRetry as getBody, type JsonRequestExecutor } from "./lib/json-request";
+import { getChainObservationRequests as reqs } from "./lib/chain-observation-context";
+function f<T>(e: JsonRequestExecutor){fetchJsonX<T>();fetchJsonX<unknown>();fetchJsonWithSchema<S>();x.fetchJsonY<A>();getBody<{\n  balance: number;\n}>();reqs(c).get<A>();reqs(c).post<unknown>();e.post<B>();}`,
     }, (cwd) => {
       expect(scanFetchBodyTimeouts({ cwd })).toEqual([
         expect.objectContaining({
@@ -326,7 +328,12 @@ describe("fetch body timeout guardrail", () => {
         expect(errorSpy).toHaveBeenCalledWith(
           expect.stringContaining("worker/src/cron/provider.ts:6 res.text() after fetchWithRetry at line 4"),
         );
-        expect(errorSpy.mock.calls.flat().filter((l) => String(l).includes("g.ts"))).toEqual(["  - worker/src/g.ts:1 fetchJsonY<A>"]);
+        expect(errorSpy.mock.calls.flat().filter((l) => String(l).includes("g.ts"))).toEqual([
+          "  - worker/src/g.ts:3 fetchJsonY<A>",
+          "  - worker/src/g.ts:3 getBody<{ balance: number; }>",
+          "  - worker/src/g.ts:5 jsonRequestExecutor.get<A>",
+          "  - worker/src/g.ts:5 jsonRequestExecutor.post<B>",
+        ]);
       } finally {
         cwdSpy.mockRestore();
         errorSpy.mockRestore();

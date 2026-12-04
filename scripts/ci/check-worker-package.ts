@@ -12,9 +12,8 @@ const PAGES_ARTIFACT_DIRECTORY = "out";
 export const WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES = 13.5e6;
 // Mirrors Wrangler's "Total Upload ... gzip" figure: one gzip stream over every
 // emitted module except private source maps. Calibrated on 2026-12-04 at
-// 12,861,710 B public (Wrangler: 12,554.29 KiB, ~4.24 MB of it JS) and
-// 12,697,279 B heavy (~3.4% headroom): catalog or bundle growth past it needs
-// a reviewed budget change.
+// ~5.50 MB public (runtime catalog only) and ~12.74 MB heavy (~4.2% headroom):
+// catalog or bundle growth past it needs a reviewed budget change.
 export const WORKER_UPLOAD_GZIP_BUDGET_BYTES = 13.3e6;
 
 interface WorkerPackageRunResult {

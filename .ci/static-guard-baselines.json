@@ -503,6 +503,9 @@
       "worker/src/lib/mint-burn-historical-price-repair.ts": {
         "concrete-json-generic": 2
       },
+      "worker/src/lib/native-token-supply.ts": {
+        "concrete-json-generic": 9
+      },
       "worker/src/lib/safety-score-v9/supply-observation-primitives.ts": {
         "concrete-json-generic": 1
       },

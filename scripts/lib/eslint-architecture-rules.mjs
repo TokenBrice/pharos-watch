@@ -8,6 +8,40 @@ export function isWithinPath(parentDir, candidatePath) {
   return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
 }
 
+function staticStringExpression(expr) {
+  if (!expr) return null;
+  if (expr.type === "Literal") return typeof expr.value === "string" ? expr.value : null;
+  if (expr.type === "TemplateLiteral") {
+    let result = "";
+    for (let index = 0; index < expr.quasis.length; index++) {
+      const cooked = expr.quasis[index].value.cooked;
+      if (typeof cooked !== "string") return null;
+      result += cooked;
+      if (index < expr.expressions.length) {
+        const part = staticStringExpression(expr.expressions[index]);
+        if (part === null) return null;
+        result += part;
+      }
+    }
+    return result;
+  }
+  if (expr.type === "BinaryExpression" && expr.operator === "+") {
+    const left = staticStringExpression(expr.left);
+    const right = staticStringExpression(expr.right);
+    return left !== null && right !== null ? left + right : null;
+  }
+  if (
+    expr.type === "ParenthesizedExpression"
+    || expr.type === "TSAsExpression"
+    || expr.type === "TSTypeAssertion"
+    || expr.type === "TSSatisfiesExpression"
+    || expr.type === "TSNonNullExpression"
+  ) {
+    return staticStringExpression(expr.expression);
+  }
+  return null;
+}
+
 export function staticImportSpecifier(node) {
   if (node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") {
     return typeof node.source?.value === "string" ? node.source.value : null;
@@ -19,17 +53,10 @@ export function staticImportSpecifier(node) {
     return typeof node.expression?.value === "string" ? node.expression.value : null;
   }
   if (node.type === "ImportExpression") {
-    if (node.source.type === "TemplateLiteral" && node.source.expressions.length === 0) {
-      return node.source.quasis[0].value.cooked;
-    }
-    return node.source.type === "Literal" && typeof node.source.value === "string" ? node.source.value : null;
+    return staticStringExpression(node.source);
   }
   if (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "require") {
-    const argument = node.arguments[0];
-    if (argument?.type === "TemplateLiteral" && argument.expressions.length === 0) {
-      return argument.quasis[0].value.cooked;
-    }
-    return argument?.type === "Literal" && typeof argument.value === "string" ? argument.value : null;
+    return staticStringExpression(node.arguments[0]);
   }
   return null;
 }
