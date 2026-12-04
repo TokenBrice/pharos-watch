@@ -10,6 +10,7 @@ import {
   noStoreResponse,
   withResponseHeaders,
   conditionalGetResponse,
+  finalizeProducerClockResponse,
   scopeResponseEtag,
   withRepresentationEtag,
 } from "../api-response";
@@ -29,7 +30,6 @@ describe("conditional GET representations", () => {
         "X-Safety-Score-Status": overlay,
         "X-Data-Updated-At": String(now - 30),
         "X-Data-Freshness-Budget": "120",
-        "X-Data-Assessed-At": String(now - 5),
       },
     }), { version: 1, generation, overlay, attemptedAt }), "/api/report-cards/v9", false, { cacheable: overlay !== "held", identity: overlay });
   }
@@ -48,7 +48,6 @@ describe("conditional GET representations", () => {
     expect(response.headers.get("Age")).toBe("5");
     expect(response.headers.get("Date")).toBe(new Date((now - 5) * 1000).toUTCString());
     expect(response.headers.get("X-Data-Updated-At")).toBe(String(now - 30));
-    expect(response.headers.get("X-Data-Assessed-At")).toBe(String(now - 5));
     expect(response.headers.get("X-Data-Freshness-Budget")).toBe("120");
     expect(response.headers.get("Cache-Control")).toBe("public, s-maxage=60, max-age=10");
     expect(response.headers.get("Content-Length")).toBeNull();
@@ -121,86 +120,37 @@ describe("errorResponse", () => {
 
 });
 
-describe("jsonResponse", () => {
-  it("returns JSON with default headers", async () => {
+describe("JSON and header helpers", () => {
+  it("builds JSON responses from options or an explicit header record", async () => {
     const res = jsonResponse({ ok: true });
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/json");
-    const body = await res.json();
-    expect(body).toEqual({ ok: true });
-  });
-
-  it("merges custom headers through the explicit headers form", async () => {
-    const res = jsonResponseWithHeaders({ ok: true }, { "Cache-Control": "no-store" });
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(res.headers.get("Content-Type")).toBe("application/json");
-  });
-
-  it("does not mistake a header record key for an option", async () => {
-    // The retired options-sniffing signature read this record as options and
-    // dropped every header while setting status 503.
-    const res = jsonResponseWithHeaders({ ok: true }, { status: "503", headers: "x", noStore: "1" });
-    expect(res.status).toBe(200);
-    expect(res.headers.get("status")).toBe("503");
-    expect(res.headers.get("headers")).toBe("x");
-    expect(res.headers.get("noStore")).toBe("1");
-  });
-
-  it("supports status, no-store, and Retry-After options", async () => {
-    const res = jsonResponse({ ok: true }, {
-      status: 202,
-      noStore: true,
-      retryAfterSec: 3,
-    });
-
-    expect(res.status).toBe(202);
-    expect(res.headers.get("Cache-Control")).toBe("no-store");
-    expect(res.headers.get("Retry-After")).toBe("3");
-  });
-});
-
-describe("response header helpers", () => {
-  it("adds or replaces response headers without changing status", async () => {
-    const res = withResponseHeaders(jsonResponse({ ok: true }, { status: 202, headers: { "X-Test": "old" } }), {
-      "X-Test": "new",
-      "X-Extra": "1",
-    });
-
-    expect(res.status).toBe(202);
-    expect(res.headers.get("X-Test")).toBe("new");
-    expect(res.headers.get("X-Extra")).toBe("1");
+    expect([res.status, res.headers.get("Content-Type")]).toEqual([200, "application/json"]);
     await expect(res.json()).resolves.toEqual({ ok: true });
+    const opts = jsonResponse({ ok: true }, { status: 202, noStore: true, retryAfterSec: 3 });
+    expect([opts.status, opts.headers.get("Cache-Control"), opts.headers.get("Retry-After")]).toEqual([202, "no-store", "3"]);
+    const merged = jsonResponseWithHeaders({ ok: true }, { "Cache-Control": "no-store" });
+    expect([merged.headers.get("Cache-Control"), merged.headers.get("Content-Type")]).toEqual(["no-store", "application/json"]);
+    // The retired options-sniffing signature read this record as options and dropped every header.
+    const sniffed = jsonResponseWithHeaders({ ok: true }, { status: "503", headers: "x", noStore: "1" });
+    expect([sniffed.status, sniffed.headers.get("status"), sniffed.headers.get("headers"), sniffed.headers.get("noStore")])
+      .toEqual([200, "503", "x", "1"]);
   });
 
-  it("adds no-store only when it is missing", () => {
-    const cached = jsonResponse({ ok: true });
-    expect(noStoreResponse(cached).headers.get("Cache-Control")).toBe("no-store");
-
+  it("replaces headers, adds no-store once, and advertises Allow on 405", async () => {
+    const res = withResponseHeaders(jsonResponse({ ok: true }, { status: 202, headers: { "X-Test": "old" } }), { "X-Test": "new", "X-Extra": "1" });
+    expect([res.status, res.headers.get("X-Test"), res.headers.get("X-Extra")]).toEqual([202, "new", "1"]);
+    await expect(res.json()).resolves.toEqual({ ok: true });
+    expect(noStoreResponse(jsonResponse({ ok: true })).headers.get("Cache-Control")).toBe("no-store");
     const alreadyNoStore = jsonResponse({ ok: true }, { noStore: true });
     expect(noStoreResponse(alreadyNoStore)).toBe(alreadyNoStore);
+    const notAllowed = methodNotAllowedResponse("Use GET", ["GET", "HEAD"]);
+    expect([notAllowed.status, notAllowed.headers.get("Allow")]).toEqual([405, "GET, HEAD"]);
+    await expect(notAllowed.json()).resolves.toEqual({ error: "Use GET" });
   });
 
-  it("returns 405 responses with an Allow header", async () => {
-    const res = methodNotAllowedResponse("Use GET", ["GET", "HEAD"]);
-
-    expect(res.status).toBe(405);
-    expect(res.headers.get("Allow")).toBe("GET, HEAD");
-    await expect(res.json()).resolves.toEqual({ error: "Use GET" });
-  });
-});
-
-describe("jsonFreshResponse", () => {
-  it("returns plain JSON when freshness metadata is not provided", async () => {
-    const res = jsonFreshResponse({ ok: true }, {
-      cacheControl: "public, max-age=60",
-      headers: { "X-Test": "1" },
-    });
-
-    expect(res.status).toBe(200);
-    expect(res.headers.get("Content-Type")).toBe("application/json");
-    expect(res.headers.get("Cache-Control")).toBe("public, max-age=60");
-    expect(res.headers.get("X-Test")).toBe("1");
-    expect(res.headers.get("X-Data-Age")).toBeNull();
+  it("returns plain JSON from jsonFreshResponse without freshness metadata", () => {
+    const res = jsonFreshResponse({ ok: true }, { cacheControl: "public, max-age=60", headers: { "X-Test": "1" } });
+    expect([res.status, res.headers.get("Content-Type"), res.headers.get("Cache-Control"), res.headers.get("X-Test"), res.headers.get("X-Data-Age")])
+      .toEqual([200, "application/json", "public, max-age=60", "1", null]);
   });
 });
 
@@ -221,5 +171,34 @@ describe("jsonFreshDegradedResponse", () => {
     expect(res.headers.get("Cache-Control")).toBe(cacheControl);
     expect(res.headers.get("X-Data-Age")).toBe("5");
     await expect(res.json()).resolves.toEqual(payload);
+  });
+});
+
+describe("finalizeProducerClockResponse", () => {
+  const N = 1_800_000_000;
+  const PB = "public, s-maxage=300, max-age=60, stale-while-revalidate=300";
+  const W199 = '199 - "advisory"';
+  const finalize = (headers: Record<string, string>, status = 200) =>
+    finalizeProducerClockResponse(new Response("{}", { status, headers: { ETag: 'W/"x"', ...headers } }), N + 0.5);
+  it.each<[string, Record<string, string>, string]>([
+    ["clock-free policies", { "Cache-Control": "public, max-age=31536000, immutable" }, "public, max-age=31536000, immutable"],
+    ["runway bounds every TTL", { "Cache-Control": PB, "X-Data-Updated-At": String(N - 100), "X-Data-Freshness-Budget": "400" },
+      "public, s-maxage=299, max-age=60, stale-while-revalidate=0"],
+    ["199 caps the shared TTL", { "Cache-Control": PB, Warning: W199 }, "public, s-maxage=15, max-age=60, stale-while-revalidate=300"],
+    ["199 within a shorter runway", { "Cache-Control": PB, Warning: `110 - "x", ${W199}`, "X-Data-Updated-At": String(N),
+      "X-Data-Freshness-Budget": "40" }, "public, s-maxage=15, max-age=39, stale-while-revalidate=0"],
+    ["199 adds a shared ceiling", { "Cache-Control": "public, max-age=60", Warning: W199 }, "public, max-age=60, s-maxage=15"],
+    ["missing clock", { "Cache-Control": PB, "X-Data-Freshness-Budget": "60" }, "no-store"],
+    ["invalid clock", { "Cache-Control": PB, "X-Data-Updated-At": "unknown" }, "no-store"],
+    ["invalid budget", { "Cache-Control": PB, "X-Data-Updated-At": String(N), "X-Data-Freshness-Budget": "0" }, "no-store"],
+    ["spent runway", { "Cache-Control": PB, "X-Data-Updated-At": String(N - 60), "X-Data-Freshness-Budget": "60" }, "no-store"],
+    ["explicit private", { "Cache-Control": "private, max-age=60", Warning: W199 }, "private, max-age=60"],
+  ])("finalizes %s", (_label, headers, expected) => {
+    const response = finalize(headers);
+    expect(response.headers.get("Cache-Control")).toBe(expected);
+    expect(response.headers.get("ETag")).toBe(expected === "no-store" ? null : 'W/"x"');
+  });
+  it("leaves non-200 responses to their own policy", () => {
+    expect(finalize({ "Cache-Control": PB, "X-Data-Updated-At": "unknown" }, 404).headers.get("Cache-Control")).toBe(PB);
   });
 });

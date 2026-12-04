@@ -155,8 +155,11 @@ Endpoints backed by the cron cache include these additional headers:
 | `X-Data-Age` | Seconds elapsed since the authoritative producer observation; `unavailable` when that clock cannot be established |
 | `X-Data-Updated-At` | Absolute source update time in Unix seconds, when known; `unknown` when authority is unavailable. Unaffected by edge residence or rewritten HTTP `Date`. Detail enrichment retains the older detail/publication clock. |
 | `Warning`    | Freshness warning (`110`) when cached data is older than the generic freshness runway, plus endpoint-specific advisory warnings (`199`) on a few compute-on-read routes |
-| `X-Data-Freshness` | `stale` when retained confirmed producer history is absent, `unknown` when its lookup or timestamp admission failed, or `degraded` when a served generation clock is beyond the future-skew allowance |
-| `X-Data-Freshness-Reason` | Machine-readable reason, including `producer-history-missing`, `freshness-lookup-failed`, and timestamp-admission reasons |
+| `X-Data-Freshness` | Header verdict against `X-Data-Freshness-Budget`: `fresh` inside it, `degraded` past it (or for a generation clock beyond the future-skew allowance), `stale` past the degraded band or when retained confirmed producer history is absent, `unknown` when its lookup or timestamp admission failed. A route's own non-fresh verdict is never upgraded |
+| `X-Data-Freshness-Budget` | Fresh budget in seconds the verdict was judged against; with `X-Data-Updated-At` it bounds every edge/browser lifetime |
+| `X-Data-Freshness-Reason` | Machine-readable reason, including `producer-history-missing`, `freshness-lookup-failed`, timestamp-admission reasons, and `degraded-generation` / `stale-generation` for an aged generation |
+
+Producer-clock responses are finalized after route warnings and before validators, conditional GET and edge-cache admission (including MCP tool calls). A cacheable `200` naming a producer budget without a valid `X-Data-Updated-At`, or whose runway is spent, becomes `Cache-Control: no-store`; otherwise `s-maxage`, `max-age` and `stale-while-revalidate` stay inside the floored remaining runway. A cacheable `200` carrying a `199` advisory keeps at most `s-maxage=15`. Clock-free composite and immutable lifetimes and explicit `no-store`/`private` policies are unchanged.
 
 Detail snapshot acquisition preserves body or absolute-header source clocks. Its legacy reconstruction requires a valid `Date` plus explicit nonnegative decimal `X-Data-Age` and `Age`; missing or malformed evidence stays unknown, never zero-age freshness from HTTP receipt or artifact creation. Missing provenance does not discard an otherwise valid per-coin lane payload.
 
@@ -241,7 +244,7 @@ Yield history may include a top-level `warning` explaining publication-cutoff fa
 
 The resolver and resolver-review routes instead use domain `_meta` (`computedAt`, `expiresAt`, `degraded`, and diagnostics), not the generic shape above. Their HTTP freshness headers are assessed from the served snapshot's `computedAt`.
 
-Array-typed responses (e.g., endpoints returning a JSON array at the top level) do not include `_meta`. They receive `X-Data-Age` / `Warning` only when their handler wires freshness metadata explicitly. Supply history, safety score history, and non-USD share are explicit history-endpoint exceptions that emit freshness headers; DEX liquidity history currently exposes cache headers but no freshness headers.
+Array-typed responses (e.g., endpoints returning a JSON array at the top level) do not include `_meta`. They receive `X-Data-Age` / `Warning` only when their handler wires freshness metadata explicitly. Supply history, safety score history, DEX liquidity history (dated by confirmed `sync-dex-liquidity` output) and non-USD share are explicit history-endpoint exceptions that emit freshness headers.
 
 The frontend `apiFetchWithMeta()` helper (`src/lib/api.ts`) reads generic `_meta` when present. For header-only responses it prefers `X-Data-Updated-At`, then falls back to `X-Data-Age`; unavailable or invalid clocks remain explicit.
 
@@ -269,7 +272,7 @@ Profile strings below come from `API_CACHE_PROFILES` (`shared/lib/api-cache-prof
 | immutable-snapshot | `public, s-maxage=31536000, max-age=31536000, immutable`       | snapshots/:date.json, snapshot/:date/stablecoin/:id                                                                                                                                                                                                                                                                                                                                                 |
 | public-status      | `public, max-age=60`                                           | public-status-history                                                                                                                                                                                                                                                                                                                                                                               |
 | reserve-live | `public, s-maxage=3600, max-age=300` | stablecoin-reserves live mode with healthy, certain sync |
-| reserve-live-stale | `public, s-maxage=1800, max-age=120`                           | stablecoin-reserves live-stale mode                                                                                                                                                                                                                                                                                                                                                                 |
+| reserve-live-stale | `public, s-maxage=1800, max-age=120`                           | stablecoin-reserves live-stale mode before freshness: live modes are dated by the fetch clock against the route fetch budget (bounded by any source-age deadline), so a stale live generation is served `no-store` with `X-Data-Freshness: stale` and its `staleReasons[0]` reason |
 | reserve-fallback | `public, s-maxage=300, max-age=60` | stablecoin-reserves curated/template/unavailable modes and live mode with non-`ok` or uncertain sync |
 | no-store           | `no-store`                                                     | admin GET routes via the router override or admin route wrapper (`status`, `status-history`, `request-source-stats`, API key inventory/audit routes, `admin-action-log`, `debug-sync-state`, `rpc-provider-trial`, `backfill-dews`, `backfill-dews?repair=...&dry-run=true`) |
 
@@ -472,7 +475,7 @@ The site-only `/api/dex-liquidity-coin` detail projection adds `weeklyExitRouteB
 
 ## Reserve Availability
 
-For `GET /api/stablecoin-reserves/{stablecoinId}`, optional `sync.collectionEligibility` is `{ scheduled, reason }` with successful-response reasons `active`, `quarantined`, `frozen`, or `delisted`; only active is scheduled. Suspended, unconfigured and pre-launch assets return `404`, not additional eligibility values. Readable inactive configurations may serve retained historical evidence without refreshing its clocks or admitting it to active collection. See the [reserve API contract](./live-reserves.md#api-contract).
+For `GET /api/stablecoin-reserves/{stablecoinId}`, optional `sync.collectionEligibility` is `{ scheduled, reason }` with successful-response reasons `active`, `quarantined`, `frozen`, or `delisted`; only active is scheduled. Suspended, unconfigured and pre-launch assets return `404`, not additional eligibility values. Readable inactive configurations may serve retained historical evidence without refreshing its clocks or admitting it to active collection. Live and live-stale responses carry `X-Data-Updated-At` (the admitted fetch clock) and `X-Data-Freshness-Budget` (the route fetch budget); a live mode without a fetch clock is `no-store` with `X-Data-Freshness-Reason: invalid-fetch-clock`. Curated and template fallbacks carry no producer clock. See the [reserve API contract](./live-reserves.md#api-contract).
 
 ## Blacklist Valuation Availability
 

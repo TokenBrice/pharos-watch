@@ -22,7 +22,16 @@ describe("handleDexLiquidityHistory", () => {
     expect(db.getHistory()[0]!.sql).toContain("NULL AS exit_route_summary_json");
     expect(db.getHistory()[0]!.sql).toContain("stablecoin_id = ? AND snapshot_date >= ?");
     expect(db.getHistory()[0]!.binds[0]).toBe("usdt-tether");
-    expect(response.headers.get("Cache-Control")).toBeTruthy();
+    // Without a confirmed producer lookup the history is undated: never edge-cached as fresh.
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
+    expect(response.headers.get("X-Data-Freshness")).toBe("unknown");
+    const nowSec = Math.floor(Date.now() / 1000);
+    const dated = await handleDexLiquidityHistory(mockD1([
+      { match: "as started_at FROM cron_runs", rows: [], first: { started_at: nowSec } },
+      { match: "dex_liquidity_history", rows: [row] },
+    ]), new URL("https://x/api/dex-liquidity-history?stablecoin=usdt-tether"));
+    expect(dated.headers.get("X-Data-Updated-At")).toBe(String(nowSec));
+    expect(dated.headers.get("Cache-Control")).toBe("public, s-maxage=3600, max-age=300");
   });
   it.each([
     { coverage_class: "primary", coverage_confidence: null },

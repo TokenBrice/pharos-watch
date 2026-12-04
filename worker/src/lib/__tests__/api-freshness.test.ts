@@ -60,7 +60,7 @@ describe("public freshness clock skew", () => {
     withNow(N, () => {
       expect(measureAge(N, updatedAt, SKEW)).toEqual({ ageSeconds: 0, futureSkewSeconds: SKEW + 1 });
       expect(buildMeta(updatedAt, 60, "test-generic")).toMatchObject({ updatedAt, ageSeconds: 0, status: "degraded" });
-      expect(addHeaders({ "Cache-Control": "public, max-age=60" }, updatedAt, 60)).toEqual({ "Cache-Control": "no-store", "X-Data-Age": "0", "X-Data-Updated-At": String(updatedAt), "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "future-timestamp", Warning: `199 - "Response timestamp is ${SKEW + 1}s in the future"` });
+      expect(addHeaders({ "Cache-Control": "public, max-age=60" }, updatedAt, 60)).toEqual({ "Cache-Control": "no-store", "X-Data-Age": "0", "X-Data-Freshness-Budget": "480", "X-Data-Updated-At": String(updatedAt), "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "future-timestamp", Warning: `199 - "Response timestamp is ${SKEW + 1}s in the future"` });
     });
   });
 
@@ -68,14 +68,18 @@ describe("public freshness clock skew", () => {
     const updatedAt = N + SKEW;
     withNow(N, () => {
       expect(buildMeta(updatedAt, 60, "test-generic")).toMatchObject({ ageSeconds: 0, status: "fresh" });
-      expect(addHeaders({}, updatedAt, 60)).toEqual({ "X-Data-Age": "0", "X-Data-Updated-At": String(updatedAt) });
+      expect(addHeaders({}, updatedAt, 60)).toEqual({ "X-Data-Age": "0", "X-Data-Freshness-Budget": "480", "X-Data-Freshness": "fresh", "X-Data-Updated-At": String(updatedAt) });
     });
   });
 
   it("keeps a caller-supplied 110 verdict instead of relabelling it as stale", () => {
     const warning = '110 - "Response is degraded (2500s old, max 1800s)"; safety-score dependency publication held (600s old)';
     withNow(N, () => {
-      expect(addHeaders({ Warning: warning, "Cache-Control": "public, max-age=60" }, N - 2500, 1800, { freshBudgetSec: 1800 })).toEqual({ Warning: warning, "Cache-Control": "no-store", "X-Data-Age": "2500", "X-Data-Updated-At": String(N - 2500) });
+      expect(addHeaders({ Warning: warning, "Cache-Control": "public, max-age=60" }, N - 2500, 1800, { freshBudgetSec: 1800 })).toEqual({ Warning: warning, "Cache-Control": "no-store", "X-Data-Age": "2500", "X-Data-Updated-At": String(N - 2500),
+        "X-Data-Freshness-Budget": "1800", "X-Data-Freshness": "degraded", "X-Data-Freshness-Reason": "degraded-generation" });
+      // Beyond the degraded band the verdict is stale; a caller's own non-fresh verdict is never upgraded.
+      expect(addHeaders({}, N - 30_000, 1800, { freshBudgetSec: 1800 })["X-Data-Freshness"]).toBe("stale");
+      expect(addHeaders({ "X-Data-Freshness": "unknown" }, N, 1800)["X-Data-Freshness"]).toBe("unknown");
     });
   });
 });

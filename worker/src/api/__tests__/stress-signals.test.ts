@@ -808,7 +808,11 @@ describe("handleStressSignals contract tests", () => {
       signals: Record<string, { ageClassification?: string }>;
     };
     expect(Number(res.headers.get("X-Data-Age"))).toBeGreaterThanOrEqual(7_400);
-    expect(res.headers.get("Warning")).toBeNull();
+    // The header verdict uses the same endpoint budget as the body's `lagging` class.
+    expect(res.headers.get("Warning")).toMatch(/^110 - /);
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("X-Data-Freshness")).toBe("degraded");
+    expect(res.headers.get("X-Data-Freshness-Budget")).toBe(String(API_FRESHNESS_MAX_AGE_SEC.stressSignals));
     expect(body.signals["usdt-tether"].ageClassification).toBe("lagging");
   });
 

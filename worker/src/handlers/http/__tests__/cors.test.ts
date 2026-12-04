@@ -1,26 +1,38 @@
 import { describe, expect, it } from "vitest";
 import { addCorsHeaders, handleCorsPreflight, resolveCorsOrigin } from "../cors";
+import { addFreshnessHeaders } from "../../../lib/api-freshness-headers";
+import { safetyScoreSnapshotHeaders } from "../../../lib/safety-score-v9/http-response";
+import type { V9PublicationHealth } from "@shared/types/report-cards-v9";
 
 const ALLOWED_ORIGINS = "https://pharos.watch,https://ops.pharos.watch";
 
 describe("cors helpers", () => {
-  it("echoes an allowed origin", () => {
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      headers: { Origin: "https://ops.pharos.watch" },
-    });
-
+  it.each([
+    ["https://ops.pharos.watch", "https://ops.pharos.watch"],
+    [null, "https://pharos.watch"],
+    ["https://evil.example", null],
+  ])("resolves Origin %s to ACAO %s with Vary: Origin", (requestOrigin, expected) => {
+    const request = new Request("https://api.pharos.watch/api/stablecoins", requestOrigin ? { headers: { Origin: requestOrigin } } : {});
     const origin = resolveCorsOrigin(request, ALLOWED_ORIGINS);
-    expect(origin).toBe("https://ops.pharos.watch");
-
+    expect(origin).toBe(expected);
     const response = addCorsHeaders(new Response("ok"), origin);
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://ops.pharos.watch");
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(expected);
     expect(response.headers.get("Vary")).toBe("Origin");
-    const exposed = response.headers.get("Access-Control-Expose-Headers")?.split(", ");
-    expect(exposed).toEqual(expect.arrayContaining([
-      "X-Data-Updated-At", "X-Data-Freshness", "X-Data-Freshness-Reason", "X-Safety-Score-Status",
-      "X-Data-Assessed-At", "X-Data-Freshness-Budget", "X-Safety-Score-Updated-At",
-      "X-Safety-Score-Generation", "X-Safety-Score-Assessed-At", "X-Safety-Score-Freshness-Budget",
-    ]));
+  });
+
+  it("exposes exactly the freshness and Safety Score headers real emitters produce", () => {
+    const now = 1_800_000_000;
+    const emitted = new Set([
+      addFreshnessHeaders({}, now, 60, { assessedAt: now }),
+      addFreshnessHeaders({}, now - 10_000, 60, { assessedAt: now }),
+      addFreshnessHeaders({}, now + 3_600, 60, { assessedAt: now }),
+      safetyScoreSnapshotHeaders({ updatedAt: now, publicationHealth: { status: "current" } as V9PublicationHealth }, "g"),
+    ].flatMap(Object.keys).filter((name) => /^X-(?:Data|Safety-Score)-/.test(name)));
+    const exposedBy = (response: Response) => new Set(response.headers.get("Access-Control-Expose-Headers")!
+      .split(", ").filter((name) => /^X-(?:Data|Safety-Score)-/.test(name)));
+    expect(exposedBy(addCorsHeaders(new Response("ok"), "https://pharos.watch"))).toEqual(emitted);
+    const badge = exposedBy(addCorsHeaders(new Response("ok"), null, "/api/badge/usdt-tether.svg"));
+    expect([...badge].filter((name) => !emitted.has(name))).toEqual([]);
   });
 
   it("returns 403 without ACAO for a disallowed OPTIONS preflight", () => {
@@ -37,31 +49,6 @@ describe("cors helpers", () => {
     expect(response?.status).toBe(403);
     expect(response?.headers.get("Access-Control-Allow-Origin")).toBeNull();
     expect(response?.headers.get("Vary")).toBe("Origin");
-  });
-
-  it("omits ACAO for a disallowed non-OPTIONS foreign-origin request", () => {
-    const request = new Request("https://api.pharos.watch/api/stablecoins", {
-      method: "GET",
-      headers: { Origin: "https://evil.example" },
-    });
-
-    const origin = resolveCorsOrigin(request, ALLOWED_ORIGINS);
-    expect(origin).toBeNull();
-
-    const response = addCorsHeaders(new Response("ok"), origin);
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBeNull();
-    expect(response.headers.get("Vary")).toBe("Origin");
-  });
-
-  it("keeps the no-Origin fallback behavior", () => {
-    const request = new Request("https://api.pharos.watch/api/stablecoins");
-
-    const origin = resolveCorsOrigin(request, ALLOWED_ORIGINS);
-    expect(origin).toBe("https://pharos.watch");
-
-    const response = addCorsHeaders(new Response("ok"), origin);
-    expect(response.headers.get("Access-Control-Allow-Origin")).toBe("https://pharos.watch");
-    expect(response.headers.get("Vary")).toBe("Origin");
   });
 
   it("applies wildcard cross-origin resource headers without Vary: Origin on /api/badge/ embeds", () => {

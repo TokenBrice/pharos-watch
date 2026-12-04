@@ -472,6 +472,7 @@ describe("materialized V9 response", () => {
       "Content-Type": "application/json",
       "X-Safety-Score-Generation": "generation-1",
       "X-Safety-Score-Freshness-Budget": "7200",
+      "X-Data-Freshness-Budget": "7200",
     };
     const staleHeaders = {
       ...baseHeaders,
@@ -484,6 +485,7 @@ describe("materialized V9 response", () => {
         ...baseHeaders,
         "Cache-Control": "public, s-maxage=300, max-age=60",
         "X-Safety-Score-Status": "current",
+        "X-Data-Freshness": "fresh",
         "X-Data-Age": "5",
         "X-Data-Updated-At": "1799999995",
         "Date": "Fri, 15 Jan 2027 08:00:00 GMT"
@@ -492,6 +494,7 @@ describe("materialized V9 response", () => {
         ...baseHeaders,
         "Cache-Control": "no-store",
         "X-Safety-Score-Status": "held",
+        "X-Data-Freshness": "fresh",
         "X-Data-Age": "5",
         "X-Data-Updated-At": "1799999995"
       },

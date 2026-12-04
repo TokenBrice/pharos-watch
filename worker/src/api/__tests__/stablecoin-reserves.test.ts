@@ -189,8 +189,11 @@ describe("handleStablecoinReserves", () => {
         if (mode === "live-stale") expect(body.provenance?.scoringRejectionReasons).toContain("stale");
         if (composition) expect(body.reserves).toEqual(JSON.parse(composition.slices));
         expect(res.headers.get("Cache-Control")).toBe(
-          mode === "live-stale" ? "public, s-maxage=1800, max-age=120" : "public, s-maxage=300, max-age=60",
+          mode === "live-stale" ? "no-store" : "public, s-maxage=300, max-age=60",
         );
+        // Live modes name the fetch generation and route budget; curated fallbacks carry no clock.
+        expect(res.headers.get("X-Data-Freshness")).toBe(mode === "live-stale" ? "stale" : mode === "live" ? "fresh" : null);
+        expect(res.headers.get("X-Data-Freshness-Budget")).toBe(composition ? String(LIVE_RESERVE_FRESHNESS_SEC) : null);
       } finally {
         prepareSpy.mockRestore();
         vi.useRealTimers();
@@ -573,7 +576,9 @@ describe("handleStablecoinReserves", () => {
     const res = await handleStablecoinReserves(db, "iusd-infinifi");
     const body = await parseReserves(res);
     expect(body.mode).toBe("live-stale");
-    expect(res.headers.get("Cache-Control")).toBe("public, s-maxage=1800, max-age=120");
+    // A stale fetch generation is served for display but never admitted to shared caches.
+    expect(res.headers.get("Cache-Control")).toBe("no-store");
+    expect(res.headers.get("X-Data-Freshness-Reason")).toBe("fetch-age");
     // The route's own fetch budget and the judged generation travel with the verdict.
     const freshness = body.sync?.freshness;
     expect(freshness).toMatchObject({

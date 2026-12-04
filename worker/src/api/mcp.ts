@@ -6,7 +6,7 @@ import { createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../handle
 import { checkApiKeyEndpointEntitlement, isApiKeyEntitledToPlans, markMcpPlanDeniedResponse } from "../handlers/http/gates";
 import type { AuthenticatedApiKey } from "../lib/api-key-core";
 import { readRequestTextBounded } from "../lib/api-json-body";
-import { jsonResponse, scopeResponseEtag } from "../lib/api-response";
+import { finalizeProducerClockResponse, jsonResponse, scopeResponseEtag } from "../lib/api-response";
 import { safetyScoreResponsePolicy } from "../lib/safety-score-v9/http-response";
 
 const MCP_MAX_BODY_BYTES = 16 * 1024;
@@ -310,7 +310,8 @@ async function runCachedRestTool(
     }
   }
 
-  const response = await invokeHandler(syntheticUrl);
+  // Same producer-clock finalization as the REST dispatcher, on both return paths.
+  const response = finalizeProducerClockResponse(await invokeHandler(syntheticUrl));
   if (!edgeCache) return { response, planDenied: false };
 
   // Same representation scoping as the REST dispatcher, so REST hits on an
