@@ -578,6 +578,21 @@ describe("blacklist summary freeze aggregates", () => {
     expect(await (await handleBlacklistSummary(db, ctx)).json()).toMatchObject({ totalEvents: 2 });
   });
 
+  it("rejects a post-wipe snapshot whose expiry passes while its read is in flight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    const { sqlite, db } = sqliteFixtures.open();
+    const now = Math.floor(Date.now() / 1000);
+    await materializeBlacklistSummarySnapshot(db, now, now);
+    sqlite.prepare("UPDATE cache SET value = json_set(value, '$.postWipeValidThrough', ?, '$.payload.totalEvents', 999) WHERE key = ?")
+      .run(now, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
+    const prepare = db.prepare.bind(db);
+    db.prepare = (sql) => {
+      if (sql.includes("blacklist-summary-snapshot-read")) vi.setSystemTime((now + 1) * 1000);
+      return prepare(sql);
+    };
+    expect(await (await handleBlacklistSummary(db)).json()).toMatchObject({ totalEvents: 0 });
+  });
+
   it("registers the winning request build and claim release on execCtx.waitUntil", async () => {
     const { sqlite, db } = sqliteFixtures.open();
     const gate = pauseSummaryWrite(db);

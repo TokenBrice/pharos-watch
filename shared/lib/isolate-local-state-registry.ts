@@ -468,6 +468,22 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     resetOrTtl: "WeakMaps keyed by each reserve-sync run's requestCache or AdapterContext; entries live only for that run and reset with the isolate.",
     durableTruth: "D1 cache row morpho:rate-limited and live Morpho Read API responses are authoritative; these WeakMaps only short-circuit repeat Morpho calls within one run.",
   },
+  {
+    sourcePath: "worker/src/api/mcp.ts",
+    stateNames: ["mcpToolManifest"],
+    owner: "MCP tools/list manifest",
+    kind: "cache",
+    resetOrTtl: "Built lazily once per isolate from the static MCP_TOOL_DEFINITIONS JSON Schemas; resets on isolate recycle or deploy.",
+    durableTruth: "The deployed MCP_TOOL_DEFINITIONS and their zod argument parsers are authoritative; the manifest only memoizes their JSON Schema rendering.",
+  },
+  {
+    sourcePath: "worker/src/lib/blacklist-summary-service.ts",
+    stateNames: ["backgroundBlacklistSummaryRebuilds"],
+    owner: "Blacklist summary stale-while-rebuild coalescer",
+    kind: "coordination",
+    resetOrTtl: "WeakMap keyed by D1 binding holding at most one in-flight background stale-generation rebuild; the entry is removed when that rebuild settles and resets with the isolate.",
+    durableTruth: "The D1 blacklist summary snapshot and its rebuild claim are authoritative; this map only coalesces duplicate background rebuilds within one isolate.",
+  },
 ] as const satisfies readonly IsolateLocalStateRegistryEntry[];
 
 export const ISOLATE_LOCAL_STATE_DOC_START = "<!-- ISOLATE-LOCAL-STATE:START -->";

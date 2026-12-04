@@ -100,7 +100,11 @@ const BLACKLIST_SUMMARY_RETRYABLE_ERRORS = new Set([
   "blacklist-gap-aggregate-missing",
   "blacklist-summary-superseded",
   "blacklist-summary-rebuilding",
+  "blacklist-summary-post-wipe-expired",
 ]);
+
+/** Serving clock, never earlier than the request's captured `now`; re-read after every await. */
+const blacklistServingClock = (now: number): number => Math.max(now, Math.floor(Date.now() / 1000));
 
 function quarterToSortKey(timestamp: number): number {
   const d = new Date(timestamp * 1000);
@@ -590,6 +594,7 @@ interface BlacklistSummarySnapshotRead {
 
 // Rollback-superseded rows never match the SQL, and post-wipe-expired or invalid
 // rows fail parsing, so only a pure generation mismatch can be served stale.
+// Expiry is judged on the clock after the awaited read, not the caller's `now`.
 async function readBlacklistSummarySnapshotState(db: D1Database, now: number): Promise<BlacklistSummarySnapshotRead | null> {
   const row = await db
     .prepare(`/* blacklist-summary-snapshot-read */ SELECT snapshot.value, generation.value AS generation
@@ -600,7 +605,7 @@ async function readBlacklistSummarySnapshotState(db: D1Database, now: number): P
     .bind(BLACKLIST_DERIVED_GENERATION_KEY, BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)
     .first<{ value: string; generation: string | null }>();
   if (!row) return null;
-  const snapshot = parseBlacklistSummarySnapshot(row.value, now);
+  const snapshot = parseBlacklistSummarySnapshot(row.value, blacklistServingClock(now));
   return snapshot ? { snapshot, current: snapshot.generation === row.generation } : null;
 }
 
@@ -1016,19 +1021,24 @@ export const handleBlacklistSummary = async (
   execCtx?: ExecutionContext,
 ): Promise<Response> => {
   const now = Math.floor(Date.now() / 1000);
+  // Post-wipe evidence must still be valid on the clock at serve time, not at request start.
+  const serve = (snapshot: CachedBlacklistSummarySnapshot, staleGeneration = false): Response => {
+    const servedAt = blacklistServingClock(now);
+    if (snapshot.postWipeValidThrough != null && snapshot.postWipeValidThrough < servedAt) {
+      throw new Error("blacklist-summary-post-wipe-expired");
+    }
+    return jsonResponseWithHeaders(snapshot.payload, blacklistSummaryHeaders(snapshot, servedAt, staleGeneration));
+  };
   try {
     const read = await readBlacklistSummarySnapshotState(db, now);
-    if (read?.current) {
-      return jsonResponseWithHeaders(read.snapshot.payload, blacklistSummaryHeaders(read.snapshot, now));
-    }
+    if (read?.current) return serve(read.snapshot);
     // Without waitUntil a background rebuild could be dropped, so callers lacking
     // an execution context keep the synchronous rebuild.
     if (read && execCtx) {
       scheduleBlacklistSummaryRebuild(db, now, execCtx);
-      return jsonResponseWithHeaders(read.snapshot.payload, blacklistSummaryHeaders(read.snapshot, now, true));
+      return serve(read.snapshot, true);
     }
-    const snapshot = await materializeBlacklistSummaryForRequest(db, now, execCtx);
-    return jsonResponseWithHeaders(snapshot.payload, blacklistSummaryHeaders(snapshot, now));
+    return serve(await materializeBlacklistSummaryForRequest(db, now, execCtx));
   } catch (error) {
     if (error instanceof Error && BLACKLIST_SUMMARY_RETRYABLE_ERRORS.has(error.message)) {
       return errorResponse(503, error.message, {

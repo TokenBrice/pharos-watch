@@ -216,4 +216,18 @@ describe("createCappedReadableStream", () => {
     expect(onTerminate).toHaveBeenCalledOnce();
     expect(cancel).toHaveBeenCalledTimes(event === "eof" ? 0 : 1);
   });
+
+  it.each(["overflow", "abort"] as const)("errors downstream on %s without awaiting a stalled upstream cancel", async (event) => {
+    const cancel = vi.fn(() => new Promise<void>(() => {}));
+    const controller = new AbortController();
+    const source = new ReadableStream<Uint8Array>({
+      start(c) { if (event === "overflow") c.enqueue(new Uint8Array(4)); },
+      cancel,
+    });
+    const reader = createCappedReadableStream(source, { maxBytes: 3, signal: controller.signal }).getReader();
+    const read = reader.read();
+    if (event === "abort") controller.abort(new Error("gone"));
+    await expect(read).rejects.toThrow(event === "overflow" ? BoundedStreamOverflowError : Error);
+    expect(cancel).toHaveBeenCalledOnce();
+  }, 1_000);
 });

@@ -517,7 +517,8 @@ async function executeToolCall(
       if (!parsed.success) return invalidToolArgsResponse(id, parsed.error.issues[0]?.message ?? "Invalid arguments");
       const { stablecoin, ...optIns } = parsed.data;
       const query = `${API_PATHS.reportCardsV9Detail(stablecoin)}${
-        Object.entries(optIns).map(([name, value]) => `&${name}=${encodeURIComponent(value)}`).join("")}`;
+        Object.entries(optIns).filter(([, value]) => value !== undefined)
+          .map(([name, value]) => `&${name}=${encodeURIComponent(value)}`).join("")}`;
       return formatRestToolResult(await runCachedRestTool(query, execCtx, auth, async (url) => {
         const { handleReportCardsV9Detail } = await import("./report-cards-v9-projections");
         return handleReportCardsV9Detail(db, url);

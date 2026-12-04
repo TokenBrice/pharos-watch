@@ -318,6 +318,9 @@ export async function sweepStaleScheduledSlotExecutions(
   db: D1Database,
   options: ScheduledSlotSweepOptions = {},
 ): Promise<ScheduledSlotSweepSummary> {
+  if (options.slotStartedAt != null && !options.slotKey) {
+    throw new TypeError("sweepStaleScheduledSlotExecutions: slotStartedAt requires slotKey");
+  }
   const nowSec = options.nowSec ?? Math.floor(Date.now() / 1000);
   const policy = resolveScheduledSlotPolicy(options.slotKey ?? "");
   const staleAfterSec = policy.slotSilenceSec;

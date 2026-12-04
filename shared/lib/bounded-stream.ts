@@ -209,8 +209,9 @@ export function createCappedReadableStream(
           const error = options.createOverflowError?.(options.maxBytes, totalBytes)
             ?? new BoundedStreamOverflowError(options.maxBytes, totalBytes);
           options.onOverflow?.(error);
-          await cancelReaderQuietly(reader, options.overflowCancelReason?.(error));
+          // Error downstream first: a stalled upstream cancel must not hang the consumer.
           controller.error(error);
+          void cancelReaderQuietly(reader, options.overflowCancelReason?.(error));
           return;
         }
         controller.enqueue(result.value);
