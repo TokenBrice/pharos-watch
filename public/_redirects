@@ -68,6 +68,73 @@
 /compare/usdy-ondo-finance-vs-usyc-hashnote/ /compare/ 301
 /compare/usdy-ondo-finance-vs-usyc-hashnote /compare/ 301
 
+# Legacy /og-*.png compatibility cards are permanent R2 evergreen identities
+# (normalized to 1200x630 where needed); scripts/ci/legacy-og-redirects.json is the map.
+/og-alt-pegs.png /og/v2/image-e0dce79544d059762e74d9141439d85a5984d2f13cc7d09e28a7619fc9e3976b.png 301
+/og-blacklist.png /og/v2/image-9a9a9afeeff3cb5bdf7eec61639755c9b8f0911bed6d8507fff06f3543f13564.png 301
+/og-blog.png /og/v2/image-383cdf8ecebd4ba93845c4247b71ba968b75e54f531a5e7cf76e3c4e5e73485d.png 301
+/og-card.png /og/v2/image-ba5462f67eeed59513d80474286854de6ac70fe926ce442057cfb1dd30372477.png 301
+/og-chains.png /og/v2/image-65ef78ab44c34b651dacf628ea702c914492484bd70069d9cceb54b4b05a35d4.png 301
+/og-changelog.png /og/v2/image-db246e6917b3bcbb828cf28b45e49d6eee908758222fd57dcd2791be6f70fa2d.png 301
+/og-compare.png /og/v2/image-dba0d437cbf023e3e1fff872eafbb1e3e08b13b36b402c59172558557d306dbf.png 301
+/og-coverage.png /og/v2/image-680e88b29fc9ea173a6ac61c66810088944c875f049685fde15893ed89711e76.png 301
+/og-default.png /og/v2/image-3675f1e022b1fb102408877b5efd7ad266b630a948caceff855d76ca794ac70b.png 301
+/og-dependency-map.png /og/v2/image-e5cc9fd4765542953c592b211312fd10f4d8d468a290a394db678181d21be618.png 301
+/og-editorial-about.png /og/v2/image-e347073afc49f3965960e85decf3899711134dbddbc7cb94fb44e6671d0bb9ab.png 301
+/og-editorial-depeg.png /og/v2/image-bf3b707ec9717b1df67ad10e3210de7771041171b54571d516065d66a09832a4.png 301
+/og-editorial-digest.png /og/v2/image-f4df79726595b21491b5bc5d9d4c0960c3f9769ffe440354e02d027f09fcb36e.png 301
+/og-editorial-learn.png /og/v2/image-3f151d2fa12f16bc3ad4ae67a49df9a4e3d221625b2f0aa7411183b3ebce80f8.png 301
+/og-editorial-methodology.png /og/v2/image-6125feed186ada95b3b9bb6f0886cdf3f3c0db8636aae9e2871f8036123d60ba.png 301
+/og-flows.png /og/v2/image-8adf9926c735224f35b9e2ccc68e5defb986e4bdaed6675d7e1b77948bf27ae6.png 301
+/og-funding.png /og/v2/image-02f02078bc7e722e5522edfb8a7e024db616f3163937d527c10beee58181b9e4.png 301
+/og-image.png /og/v2/image-6da63ed58fd194d4394088a84b5a8d087bfd705375c142bc5a41726239d8e086.png 301
+/og-learn-algorithmic.png /og/v2/image-011dc15128dcdde944ed3830d3a5ea31f6269cbf95ab41ec099fa5dc1d3fd66f.png 301
+/og-learn-case-apxusd-dat-collateral.png /og/v2/image-1db6d79b51a22f2c4a5e5edd34180dc831cb3a786e28d4f1478ad86c6a12f57c.png 301
+/og-learn-case-buidl-tokenized-tbill-2025.png /og/v2/image-079a2468170f8470ee699a66450e746c372fc9fab81192cd8f2546965be5baba.png 301
+/og-learn-case-busd-paxos-2023.png /og/v2/image-014176821e1be90945c79125759e5573598d78d48e38509cb0c4439683fde4bd.png 301
+/og-learn-case-crvusd-exploit-trilogy.png /og/v2/image-93a687d616b52c7627e0ca5c9e5e67600d1327e757f6236b356bcea205a427b9.png 301
+/og-learn-case-dai-black-thursday.png /og/v2/image-77530ff971f644c7c0a7e922bc1ca5ed6a100fc904d4eee7b5517506801489bf.png 301
+/og-learn-case-eurt-mica-exit-2024.png /og/v2/image-331b12d092422e2acf0ff9b408f05f8c1addb534f27e6fe672ff9d0338b2babb.png 301
+/og-learn-case-fdusd-sun-fdt-2025.png /og/v2/image-f3dfecf7846356e990eb951fc8a32b57d2cc537408761f50be5ab850c23a6cb6.png 301
+/og-learn-case-fei-protocol.png /og/v2/image-b2a85b96f23a733de336f3abe7c1b42b2fb2a073225078f858e6f2758c198e0d.png 301
+/og-learn-case-ftx-contagion-2022.png /og/v2/image-129879ffd8a297537d334c99d5fba67a132f231b503d0d992f26eae46f80b154.png 301
+/og-learn-case-iron-titan-2021.png /og/v2/image-4c4275bdd32c8697a2d6c4a34702d92fe4b702c832606c633808722bf00f447b.png 301
+/og-learn-case-lusd-flight-to-safety-2023.png /og/v2/image-13e1979d00c7b3eb8db93c91b789aec6088ed28977da15257f67264269236851.png 301
+/og-learn-case-mai-qidao-bridge-2023.png /og/v2/image-d2d13512e49987b4788fef354abe1ce540cae911af30130789afbf851b87fc20.png 301
+/og-learn-case-multichain-usdc-2023.png /og/v2/image-a78bcd5104f07281fe54ab87963feffd91b58ac9d73a4ef3f7ff5e8909bf653c.png 301
+/og-learn-case-pmusd-precious-metals.png /og/v2/image-50d04279c837b741d44ca58625b2084bd741001bb8984e7d623ec25afd5aa4a4.png 301
+/og-learn-case-stream-elixir-contagion-2025.png /og/v2/image-571b6e9faa79e2b8c76345746ce4d97f169529020353321829391854a3025b68.png 301
+/og-learn-case-susd-sip420-2025.png /og/v2/image-5e5051ae40b07c378f9c5917a759220ea89f67a13fc21d9af80402ec2a6b2b24.png 301
+/og-learn-case-terra-ust-2022.png /og/v2/image-e059808c9e6ba0e7fcf6ace74d8b10366ccdd0aebbfc513daaa23ec9cf981cc9.png 301
+/og-learn-case-usd0pp-usual-2025.png /og/v2/image-743b5c43718e6ac874aca030d234365e4daa2b70a405d35edef073e42f037c2b.png 301
+/og-learn-case-usdc-svb-2023.png /og/v2/image-49b9eaa4c49cd5bd5808311984e95144f3830ff8f0c08278b116b73892050adb.png 301
+/og-learn-case-usdd-tron-reserve-2024.png /og/v2/image-98b5aab9ff0a75dc59fccc9c179a9e1685d7bf71b7061ec2b9ce7e4ae75043db.png 301
+/og-learn-case-usde-oracle-2025.png /og/v2/image-e82da5f1ac7714f396e53c641beea60573a475d35652c74b5411ea568965877e.png 301
+/og-learn-case-usdf-falcon-2025.png /og/v2/image-ef4dd9c8c67ce8b943fc33f9597cceb7650c1817213106a030576ccb472194aa.png 301
+/og-learn-case-usdn-neutrino-2022.png /og/v2/image-e58f88597bbbcabee8903ef1466c0e97e27137a70d57780e49c2ee1562ea33f9.png 301
+/og-learn-case-usdr-real-usd-2023.png /og/v2/image-81a897ee1932d69e883a62dd4499f9f8d87f15d5176c007ee87404b5c3e9e451.png 301
+/og-learn-case-usdx-kava-2022.png /og/v2/image-ad76624a845aa344c88a58cdd814979ad60332b820dbe29dee33a40b2f356d21.png 301
+/og-learn-case-usr-resolv-2026.png /og/v2/image-29067f6641e95787588dac880ea955e8150a69fd14080a0a44d9e27d7bb0b259.png 301
+/og-learn-case-usyc-nav-pricing-2025.png /og/v2/image-e65d05edc813b7fdc22a8544f656ab5447a4b95041d6bf81a86cdc21d1ea2f36.png 301
+/og-learn-cdp.png /og/v2/image-e68d414fd1e7264486f9d9b37a2ae0bc18a0909bc91d16bd904ce4d9cfb901e5.png 301
+/og-learn-commodity-claim.png /og/v2/image-f38ce0a9b287ebbc37052897f78eca7596a70843193fdb73482168001ec19fb5.png 301
+/og-learn-fiat-cash.png /og/v2/image-89599a22e85610917ee48ed2a21fd8f398159129d0b7d3c42838101514a0247a.png 301
+/og-learn-protocol-position.png /og/v2/image-4e81dfc8fb0cddf9f9591e7c00c30dbddac0f13df14cdd6f0750581b5476f095.png 301
+/og-learn-rwa-credit-fund.png /og/v2/image-aac937601b0b1235f2b924e8ac9b0e7fd83deac454e2b6501a6149cd42d54930.png 301
+/og-learn-shared-reserve.png /og/v2/image-3c8cd61282d6e6119eebc4301059c7e3f0cbc77d092f7e9a58a6fbef082a8519.png 301
+/og-learn-synthetic-delta-neutral.png /og/v2/image-28629491fb32e93c2cf3eeb59868279973c0d3f75bfe391911f865206ce78906.png 301
+/og-learn-tbill.png /og/v2/image-7e8dd51c85729452f99f56933437f0696038cdce2bb8b4ac064eaa576c3ff21b.png 301
+/og-learn-ucits-trs-fund.png /og/v2/image-33c1ccf7f4e3afcd4ab33865418fd9565b9751edf7393e63410b3af5f81e98b5.png 301
+/og-liquidity.png /og/v2/image-701360ab1988181d314e8b46ce2f2c66fdedfaa3a33b51943cb178007a71987e.png 301
+/og-pharosville.png /og/v2/image-896c4c370261f9ae02179b2b02a4e3d9b978b9ad57b9360e0fa046c881409954.png 301
+/og-pharoswatchbot.png /og/v2/image-2bf8bf8b198c2398553b7e6a343552413b62f131d2761eeaa9f372e19d11e3af.png 301
+/og-portfolio.png /og/v2/image-e0881cd530fc0daf092f9ff0d05716a3175872e9eb1c28c3536a502cd1f0a402.png 301
+/og-selector-default.png /og/v2/image-ff04ce76f9682667a3b5eed89bd9675e808ef4985333862bf366509bb0de1e91.png 301
+/og-stablecoins.png /og/v2/image-0fc6288881a9ed9dc0359214f259d3c86031d213b552944e24f5704d3533af16.png 301
+/og-timeline.png /og/v2/image-cecb640ea778870936951dbd223fa5e2c0115fde502fae4556552c49ba26151d.png 301
+/og-upcoming.png /og/v2/image-e0b154cc26f3f85ca479cfd7966b6acdb3ff92d471a2655b5b68cfbe3c943d0b.png 301
+/og-yield.png /og/v2/image-e5ba146f84beb6627820a8499044c13551991269f47a31c3133a4d40d741342a.png 301
+
 # The resolver consolidated these transient apxUSD fragments into the durable
 # June 2 incident. Preserve already-crawled event URLs as one-hop canonicals.
 /depeg/apxusd-2026-06-03/ /depeg/apxusd-2026-06-02/ 301

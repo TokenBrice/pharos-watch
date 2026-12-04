@@ -123,6 +123,7 @@ function collectFixtureSeoResult(
     safetyScoresPreviewExpectation?: unknown;
     compliancePanelExpectation?: unknown;
     legacyRedirectMapPath?: string;
+    legacyOgRedirectMapPath?: string;
   } = {},
 ) {
   return collectSeoStaticCheckResult({
@@ -782,4 +783,15 @@ it("fails unexported legacy Function targets", async () => {
   await writeFile(legacyRedirectMapPath, '{"a":"/stability-index/#x","b":"/stablecoin/gone/"}');
   expect(collectFixtureSeoResult(root, { legacyRedirectMapPath }).errors.filter((e) => e.startsWith("legacy")))
     .toEqual(["legacy Function redirect /stablecoin/b/ targets /stablecoin/gone/, which the build does not export"]);
+});
+
+it("admits only checked-in legacy OG R2 targets", async () => {
+  const root = await makeOutDir(), map = path.join(root, "o.json"), h = "a".repeat(64), t = `/og/v2/image-${h}.png`;
+  const og = async (rules: string, p: string) => (await writeFile(path.join(root, "_redirects"), rules),
+    collectFixtureSeoResult(root, { legacyOgRedirectMapPath: p }).errors.filter((e) => /\/og[-/]/.test(e)));
+  await writeBaselinePages(root);
+  await writeFile(map, `{"og-a.png":"${h}","og-b.png":"${h}"}`);
+  expect(await og(await readFile("public/_redirects", "utf8"), "scripts/ci/legacy-og-redirects.json")).toEqual([]);
+  expect(await og(`/og-a.png ${t} 301\n/og-c.png ${t.replace(h, "b".repeat(64))} 301`, map))
+    .toEqual([expect.stringContaining("/og-b.png needs"), expect.stringContaining("/og-c.png targets")]);
 });

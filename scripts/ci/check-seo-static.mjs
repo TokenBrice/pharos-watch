@@ -681,10 +681,13 @@ function validateStaticRedirects(rules, errors) {
   }
 }
 
-/** A concrete internal path the export serves: a directory index or a file with an extension. */
-function exportServesPath(outDir, destination) {
+/**
+ * A concrete internal path the export serves: a directory index, a file with an
+ * extension, or a checked-in legacy-OG R2 identity that the export never bundles.
+ */
+function exportServesPath(outDir, destination, legacyOgTargets = new Set()) {
   const pathname = destination.split(/[?#]/)[0];
-  if (!pathname.startsWith("/") || /[*:]/.test(pathname)) return true;
+  if (!pathname.startsWith("/") || /[*:]/.test(pathname) || legacyOgTargets.has(pathname)) return true;
   const relative = pathname.replace(/^\/+/, "");
   return fs.existsSync(path.join(outDir, relative, "index.html"))
     || (/\.[a-z0-9]+$/i.test(relative) && fs.existsSync(path.join(outDir, relative)));
@@ -694,12 +697,33 @@ function exportServesPath(outDir, destination) {
 // peg hub exists only while that currency has an active coin, so its alias
 // falls back to /coverage/ rather than a 404. Placeholder destinations are
 // validated by their source pattern, not here.
-function validateRedirectDestinations(rules, outDir, errors) {
+function validateRedirectDestinations(rules, outDir, errors, legacyOgTargets) {
   for (const rule of rules) {
-    if (rule.status !== "301" || exportServesPath(outDir, rule.destination)) continue;
+    if (rule.status !== "301" || exportServesPath(outDir, rule.destination, legacyOgTargets)) continue;
     const hint = rule.destination.startsWith("/stablecoins/") ? "; redirect it to /coverage/" : "";
     errors.push(`_redirects source ${rule.source} targets ${rule.destination}, which the build does not export${hint}`);
   }
+}
+
+// Legacy /og-*.png cards 301 to permanent R2 evergreen identities (D2). Only a
+// target named by the checked-in map is admitted, and each entry needs its rule.
+function readLegacyOgTargets(mapPath, rules, errors) {
+  const targets = new Set();
+  const map = mapPath ? readJsonFile(mapPath) : {};
+  if (!map || typeof map !== "object" || Array.isArray(map)) {
+    errors.push(`legacy OG redirect map unreadable at ${path.relative(process.cwd(), mapPath)}`);
+    return targets;
+  }
+  for (const [file, hash] of Object.entries(map)) {
+    const target = `/og/v2/image-${hash}.png`;
+    const rule = rules.find((candidate) => candidate.source === `/${file}`);
+    if (!/^og-[a-z0-9-]+\.png$/.test(file) || !socialPreviewAssetIdentity(target)) {
+      errors.push(`legacy OG map entry ${file} is not an /og-*.png to /og/v2/ identity`);
+    } else if (rule?.destination !== target || rule.status !== "301") {
+      errors.push(`legacy OG map entry /${file} needs the _redirects rule /${file} ${target} 301`);
+    } else targets.add(target);
+  }
+  return targets;
 }
 
 // The generated legacy map is enforced by the /stablecoin/[[path]] Function,
@@ -1709,6 +1733,7 @@ const PUBLIC_DATASET_CURRENT_MODULE_PATH = path.resolve("src/lib/datasets/public
 const COMPLIANCE_DATA_DIR = path.resolve("shared/data/stablecoins/domains/compliance");
 const DEFAULT_SOCIAL_PREVIEW_MAP_PATH = path.resolve("src/generated/social-preview-images.json");
 const DEFAULT_LEGACY_REDIRECT_MAP_PATH = path.resolve("shared/data/stablecoins/legacy-llama-redirects.generated.json");
+const DEFAULT_LEGACY_OG_REDIRECT_MAP_PATH = path.resolve("scripts/ci/legacy-og-redirects.json");
 let safetyScoresPreviewExpectationCache;
 let compliancePanelExpectationCache;
 
@@ -2119,6 +2144,7 @@ export function collectSeoStaticCheckResult({
   compliancePanelExpectation,
   socialPreviewMapPath = DEFAULT_SOCIAL_PREVIEW_MAP_PATH,
   legacyRedirectMapPath = /** @type {string | null} */ (null),
+  legacyOgRedirectMapPath = /** @type {string | null} */ (null),
   pageRecords: suppliedPageRecords,
 } = {}) {
   const errors = [];
@@ -2149,7 +2175,7 @@ export function collectSeoStaticCheckResult({
   validateStaticRedirects(redirectRules, errors);
   const longTitleRoutes = [];
   const largeHtmlRecords = [];
-  validateRedirectDestinations(redirectRules, outDir, errors);
+  validateRedirectDestinations(redirectRules, outDir, errors, readLegacyOgTargets(legacyOgRedirectMapPath, redirectRules, errors));
   validateLegacyRedirectMap(legacyRedirectMapPath, outDir, errors, warnings);
 
   const digestDir = path.join(outDir, "digest");
@@ -2684,6 +2710,7 @@ async function main() {
   const previousSitemapPromise = previousSitemapUrl ? fetchPreviousSitemapXml(previousSitemapUrl) : null;
   const { errors, warnings, pageRecords, redirectRules } = await collectSeoStaticCheckResultParallel({
     legacyRedirectMapPath: DEFAULT_LEGACY_REDIRECT_MAP_PATH,
+    legacyOgRedirectMapPath: DEFAULT_LEGACY_OG_REDIRECT_MAP_PATH,
   });
 
   if (previousSitemapPromise) {
