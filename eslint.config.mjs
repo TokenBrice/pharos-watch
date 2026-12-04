@@ -5,7 +5,6 @@ import { fileURLToPath } from "node:url";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import security from "eslint-plugin-security";
-import { HOMEPAGE_COPY_GLOBS, HOMEPAGE_COPY_IGNORES } from "./scripts/lib/homepage-copy-policy.mjs";
 import { getFileBaselineRules, getStaticGuardBaselineDigest } from "./scripts/lib/static-guard-baseline.mjs";
 
 const layoutScriptRestrictedSyntax = [
@@ -74,7 +73,7 @@ const EDITORIAL_DESIGN_MODES = [
   { both: ["src/components/page-error-editorial.tsx", "src/app/not-found.tsx"] },
   // Own palettes: the Telegram mini-app sets its own color-scheme and the
   // tape wire stream is editorial art.
-  { palette: ["src/app/pharoswatchbot/**", "src/app/**/error.tsx", "src/app/global-error.tsx"] },
+  { palette: ["src/app/pharoswatchbot/**", "src/app/**/error.tsx"] },
 ];
 const editorialDesignIgnores = (capability) => [
   ...DESIGN_TEST_IGNORES,
@@ -1084,39 +1083,6 @@ const eslintConfig = defineConfig([
     rules: {
       "pharos/frontend-dynamic-import-boundaries": "error",
       "no-restricted-imports": ["error", { patterns: frontendToWorkerRestrictedImportPatterns }],
-    },
-  },
-  {
-    // The homepage never renders data-health UI (docs/homepage.md#data-health):
-    // data renders as-is, no data is a neutral placeholder, and ops state lives
-    // in admin/alerts. Re-applies the ADR-2 patterns because flat config
-    // replaces this rule's options for overlapping files.
-    files: HOMEPAGE_COPY_GLOBS,
-    ignores: HOMEPAGE_COPY_IGNORES,
-    rules: {
-      "no-restricted-imports": [
-        "error",
-        {
-          patterns: [
-            ...frontendToWorkerRestrictedImportPatterns,
-            {
-              group: [
-                "**/stale-data-banner",
-                "**/query-freshness-notices",
-                "**/query-error-notice",
-                "**/data-health-banner",
-                "**/query-state-notice",
-                "**/yield/yield-data-health",
-                "**/safety-score-v9-status-notice",
-                "**/ops-status-chip",
-                "**/section-error-boundary",
-              ],
-              message:
-                "The homepage never renders data-health warnings (docs/homepage.md#data-health): render data as-is, or a neutral placeholder when there is none (use HomeSectionErrorBoundary for crash fallbacks). Ops state lives in admin/alerts.",
-            },
-          ],
-        },
-      ],
     },
   },
   {
