@@ -148,8 +148,10 @@ describe("check-worker-wrangler-config", () => {
       VALID_CONFIG.replace("[vars]", '[vars]\nWORKER_V9_QUEUE_MODE = "off"'),
     ).failed).toBe(true);
     const heavy = readFileSync("worker/wrangler.heavy.toml", "utf8");
-    expect(evaluateWorkerWranglerConfig(
-      heavy.replace('WORKER_V9_QUEUE_MODE = "on"', 'WORKER_V9_QUEUE_MODE = "off"'),
+    // Mode-agnostic: the checked-in heavy config may be "on" or a rehearsed "off".
+    const v9Mode = heavy.match(/WORKER_V9_QUEUE_MODE = "(?:on|off)"/)?.[0] ?? "missing WORKER_V9_QUEUE_MODE";
+    for (const mode of ["on", "off"]) expect(evaluateWorkerWranglerConfig(
+      heavy.replace(v9Mode, `WORKER_V9_QUEUE_MODE = "${mode}"`),
       { workerRole: "heavy" },
     ).failed).toBe(false);
     for (const [before, after] of [
@@ -158,7 +160,7 @@ describe("check-worker-wrangler-config", () => {
       ["max_concurrency = 1", "max_concurrency = 2"],
       ["max_retries = 3", "max_retries = 100"],
       ["retry_delay = 60", "retry_delay = 0"],
-      ['WORKER_V9_QUEUE_MODE = "on"', 'WORKER_V9_QUEUE_MODE = "maybe"'],
+      [v9Mode, 'WORKER_V9_QUEUE_MODE = "maybe"'],
       ['binding = "V9_CONTINUATION_QUEUE"', 'binding = "OTHER"'],
       ['dead_letter_queue = "pharos-v9-continuation-dlq"', 'dead_letter_queue = "other"'],
     ]) expect(evaluateWorkerWranglerConfig(heavy.replace(before, after), { workerRole: "heavy" }).failed).toBe(true);
