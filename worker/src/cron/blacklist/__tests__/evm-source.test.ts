@@ -189,7 +189,7 @@ describe("parseEvmLogs", () => {
     expect(rows[0].event_type).toBe("destroy");
   });
 
-  it("decodes usdf-falcon AddressRestrictionSet, quarantines missing topic[1], and decodes usdgo-osl batch logs", () => {
+  it("decodes usdf-falcon AddressRestrictionSet, quarantines missing topic[1], and decodes usdgo-osl batch and usd0-usual data-word logs", () => {
     const usdf = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "usdf-falcon")!;
     const usdgo = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "usdgo-osl")!;
     const a1 = `0x${"1".repeat(40)}` as const;
@@ -208,6 +208,12 @@ describe("parseEvmLogs", () => {
       { ...makeEtherscanLog(26_000_500, 0), topics: [usdgo.events[0]!.topicHash], data: encodeAbiParameters([{ type: "address[]" }], [[a1, a2]]) },
     ]);
     expect([batch.failures, batch.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USDGO", "blacklist", a1], ["USDGO", "blacklist", a2]]]);
+
+    const usd0 = CONTRACT_CONFIGS.find((c) => c.stablecoinId === "usd0-usual")!;
+    const usual = parseEvmLogsWithCoverage(usd0, usd0.events.map((e, i) => (
+      { ...makeEtherscanLog(24_641_012, i), topics: [e.topicHash], data: encodeAbiParameters([{ type: "address" }], [a1]) }
+    )));
+    expect([usual.failures, usual.rows.map((r) => [r.stablecoin, r.event_type, r.address])]).toEqual([[], [["USD0", "blacklist", a1], ["USD0", "unblacklist", a1]]]);
   });
 });
 

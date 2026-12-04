@@ -494,6 +494,28 @@ describe("EVM blacklist contiguous coverage", () => {
     });
   });
 
+  it("checkpoints bootstrap windows across budget stops and provider gaps", async () => {
+    const config = { ...makeConfig("ethereum", [TOPIC_A, TOPIC_B]), bootstrapWindows: [[100, 199], [200, 299]] as const };
+    const scan = (fromBlock: number, budget = makeBudget()) =>
+      fetchEvmEventsIncremental(mockD1(), config, "key", fromBlock, new Map(), budget, limiter, undefined, undefined, 10_000);
+    const ranges = () => vi.mocked(fetchEvmLogsForTopicWithCompleteness).mock.calls.map((call) => `${call[4]}-${call[5]}`);
+    expect(await scan(150)).toMatchObject({ scannedToBlock: 9_550, coverageOutcome: "quiet", incomplete: false, providerCalls: 6 });
+    expect(ranges()).toEqual(["150-199", "150-199", "200-299", "200-299", "300-9550", "300-9550"]);
+
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockClear();
+    const tight = { ...makeBudget(), minimumConfigWindowMs: 600_000 };
+    expect(await scan(100, tight)).toMatchObject({ scannedToBlock: 199, coverageOutcome: "incomplete", incomplete: true, apiError: false });
+    expect(ranges()).toEqual(["100-199", "100-199"]);
+
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness).mockClear();
+    vi.mocked(fetchEvmLogsForTopicWithCompleteness)
+      .mockResolvedValueOnce({ logs: [], complete: true, scannedToBlock: 199, calls: 1, maxDepth: 0 })
+      .mockResolvedValueOnce({ logs: [], complete: true, scannedToBlock: 199, calls: 1, maxDepth: 0 })
+      .mockResolvedValueOnce({ logs: [], complete: false, scannedToBlock: 199, calls: 9, maxDepth: 9, failureReason: "max-recursion-depth" });
+    expect(await scan(100)).toMatchObject({ scannedToBlock: 199, coverageOutcome: "partial", apiError: true,
+      coveredTopicCount: 2, failureSamples: ["max-recursion-depth"] });
+  });
+
   it("keeps covered rows without advancing and recovers a missed topic on the next run", async () => {
     vi.mocked(fetchEvmLogsForTopicWithCompleteness)
       .mockResolvedValueOnce({

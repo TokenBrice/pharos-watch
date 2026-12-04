@@ -181,7 +181,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
     }
 
     const deferred = getDeferredBlacklistCoverage();
-    expect(deferred).toHaveLength(17);
+    expect(deferred).toHaveLength(20);
     const deferredEntries = manifest.filter((entry) => entry.status === "deferred");
     expect(deferredEntries).toHaveLength(deferred.length);
     const wave1 = deferredEntries.filter((e) => e.stablecoinId === "usdf-falcon" || e.stablecoinId === "usdgo-osl");
@@ -261,7 +261,7 @@ describe("blacklist-contracts shared metadata alignment", () => {
       "usdx-hex-trust:ethereum", "aid-gaib:ethereum",
       "tgbp-tokenised:ethereum", "tgbp-tokenised:avalanche",
       "eurc-circle:ethereum", "buidl-blackrock:ethereum",
-      "usdf-falcon:ethereum", "usdgo-osl:ethereum",
+      "usdf-falcon:ethereum", "usdgo-osl:ethereum", "usd0-usual:ethereum",
     ]));
     const byId = (id: string) => CONTRACT_CONFIGS.find((c) => c.stablecoinId === id)!;
     expect(byId("usdf-falcon")).toMatchObject({
@@ -269,6 +269,14 @@ describe("blacklist-contracts shared metadata alignment", () => {
       events: [{ signature: "AddressRestrictionSet(address,bool)", addressTopicIndex: 1, eventTypeFromDataBoolIndex: 0, hasAmount: false }],
     });
     expect(byId("usdgo-osl")).toMatchObject({ stablecoin: "USDGO", startBlock: 26_000_413, decimals: 6, events: byId("usdtb-ethena").events });
+    const usd0 = byId("usd0-usual");
+    expect(usd0).toMatchObject({ stablecoin: "USD0", startBlock: 19_932_960, decimals: 18, events: [
+      { signature: "Blacklist(address)", eventType: "blacklist", addressDataIndex: 0, hasAmount: false },
+      { signature: "UnBlacklist(address)", eventType: "unblacklist", addressDataIndex: 0, hasAmount: false },
+    ] });
+    expect(usd0.bootstrapWindows!.flat()).toEqual([19_932_960, 24_641_011, 24_641_012, 24_641_525, 24_641_526,
+      24_642_026, 24_642_027, 24_642_775, 24_642_776, 26_499_592]);
+    expect(getDeferredBlacklistCoverage().filter((e) => e.symbol === "USD0").map((e) => e.chainId)).toEqual(["arbitrum", "base", "bsc"]);
   });
 
   it("resolves first-wave topics, Arbitrum startBlocks, USDP, topic lookups, and RPC bootstrap blocks", () => {

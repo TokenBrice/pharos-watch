@@ -506,7 +506,7 @@ Cron metadata also retains `coverageFailureConfigs`: at most six current-run sou
 Each run performs these phases under one scan deadline, one separately capped maintenance tail, and one shared subrequest budget:
 
 1. **Fair admission:** load typed config states, order cohorts by oldest attempt, alternate equal-age EVM and Tron work, and claim the generation-fenced attempt.
-2. **Safe scan:** resolve the safe head using the 15-minute indexing margin (EVM blocks from the reviewed `CHAIN_META` `nominalBlockIntervalSec`, 2-second fallback) and, for Tron RPC, the observed solidified head; scan bounded windows, validate provider coverage, and parse rows.
+2. **Safe scan:** resolve the safe head using the 15-minute indexing margin (EVM blocks from the reviewed `CHAIN_META` `nominalBlockIntervalSec`, 2-second fallback) and, for Tron RPC, the observed solidified head; scan bounded windows, validate provider coverage, and parse rows. A config's reviewed `bootstrapWindows` cap each EVM scan at the current window end; completed windows checkpoint the cursor before the next window starts, and the scan stops between windows once the per-config reserve (`minimumConfigWindowMs`) is reached.
 3. **Historical enrichment:** enrich only defensible event amounts before insertion. Duplicate event IDs skip unnecessary enrichment and cache work.
 4. **Persistence and cursor finalization:** insert event rows before advancing the claimed cursor; incomplete coverage never advances beyond its proven contiguous frontier.
 5. **Freeze-ledger refresh:** snapshot newly blocked addresses and preserve last-known values across provider failures. The snapshot is current-state ledger data only; it never supplies an event-time Tron amount.
