@@ -1,6 +1,7 @@
 import complianceAsset from "@shared/data/stablecoins/coins.compliance.generated.json";
 import { isPricingSourceProtocolOverride } from "@shared/lib/pricing-source-registry";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { buildSupplyObservationProvenance, classifySupplyAmountCoverage } from "@shared/lib/supply-provenance";
 import {
   CLIENT_ACTIVE_STABLECOINS as ACTIVE_STABLECOINS,
   type StablecoinClientMeta,
@@ -176,7 +177,11 @@ export function buildCoverageMatrixModel(input: CoverageMatrixModelInput) {
     const pegCoin = pegCoinById.get(coin.id);
     const asset = assetById.get(coin.id);
     const reportCard = reportCardById.get(coin.id);
-    const mcap = getCirculatingRawOrNull(asset);
+    // Only a complete amount (`classifySupplyAmountCoverage`) enters cap numerators and denominators;
+    // a partial-chain remainder leaves the row's cap unobserved, so shares read "known market cap".
+    const rawMcap = getCirculatingRawOrNull(asset);
+    const mcap = rawMcap != null && asset != null
+      && classifySupplyAmountCoverage(buildSupplyObservationProvenance(asset)) === "complete" ? rawMcap : null;
     const publishedFlowStatus = flowById.get(coin.id)?.coverage?.status;
     const unpublishedFlowLegs = publishedFlowStatus == null ? flowLegsById.get(coin.id) : undefined;
     const unpublishedFlowConfigured = unpublishedFlowLegs != null && unpublishedFlowLegs.length > 0;

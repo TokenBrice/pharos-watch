@@ -47,7 +47,12 @@ import {
 import type { MintBurnSignedNetView } from "@shared/lib/mint-burn-valuation-display";
 import { CLIENT_TRACKED_META_BY_ID as TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import type { CoinState } from "@shared/lib/coin-state";
-import { classifySupplyCoverage } from "@shared/lib/supply-provenance";
+import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import {
+  buildSupplyObservationProvenance,
+  classifySupplyAmountCoverage,
+  classifySupplyCoverage,
+} from "@shared/lib/supply-provenance";
 import { SUPPLY_PERIMETER_CHANGES, isAmbiguousSupplyPerimeterDay } from "@shared/lib/supply-perimeter-changes";
 
 export type ComparisonMeta = Pick<
@@ -95,8 +100,24 @@ export interface ComparisonCoinEntry {
 export interface SupplySeriesEntry {
   id: string;
   label: string;
+  /** Days whose amount is not a recorded partial-chain remainder (amount completeness). */
   data: { ts: number; value: number }[];
   color: string;
+  /**
+   * Plotted days (ms) whose amount stands but whose sub-materiality chain gap leaves a change across them
+   * unproven (change completeness): normalized mode omits them and never anchors on them.
+   */
+  changeIncompleteTs?: ReadonlySet<number>;
+}
+
+/**
+ * Current market cap for Compare and its share image: only a complete amount (`classifySupplyAmountCoverage`)
+ * is the whole asset. A recorded partial-chain remainder or unreadable coverage is unavailable, never a total.
+ */
+export function getComparisonSupplyAmount(data: StablecoinData): number | null {
+  return classifySupplyAmountCoverage(buildSupplyObservationProvenance(data)) === "complete"
+    ? getCirculatingRawOrNull(data)
+    : null;
 }
 
 export interface FlowSeriesEntry {
@@ -260,11 +281,16 @@ export function deriveSupplySeries({
     .map((id, index) => {
       const history = histories[index] ?? [];
       if (history.length === 0) return null;
-      // A recorded partial-chain remainder is not a whole-asset market cap:
-      // omit the day instead of plotting a bounded subtotal or anchoring normalization on it.
-      const data = history
-        .filter((point) => classifySupplyCoverage(point.supplyProvenance) !== "partial")
-        .map((point) => ({ ts: point.date * 1000, value: point.circulatingUsd }));
+      // A recorded partial-chain remainder is not a whole-asset market cap: omit the day instead of
+      // plotting a bounded subtotal. A gap below the materiality bound keeps the amount but not the change.
+      const data: SupplySeriesEntry["data"] = [];
+      const changeIncompleteTs = new Set<number>();
+      for (const point of history) {
+        if (classifySupplyAmountCoverage(point.supplyProvenance) === "partial") continue;
+        const ts = point.date * 1000;
+        data.push({ ts, value: point.circulatingUsd });
+        if (classifySupplyCoverage(point.supplyProvenance) === "partial") changeIncompleteTs.add(ts);
+      }
       if (data.length === 0) return null;
       const meta = metaMap.get(id);
       return {
@@ -272,28 +298,33 @@ export function deriveSupplySeries({
         label: meta?.name ?? id,
         data,
         color: COMPARE_COLORS[index % COMPARE_COLORS.length],
+        ...(changeIncompleteTs.size > 0 ? { changeIncompleteTs } : {}),
       };
     })
     .filter((series): series is NonNullable<typeof series> => series != null);
 }
 
 /** Normalize within the latest quantity represented in the displayed window. */
-export function normalizeSupplyComparisonData(data: Record<string, number>[], series: Pick<SupplySeriesEntry, "id">[]) {
+export function normalizeSupplyComparisonData(
+  data: Record<string, number>[],
+  series: Pick<SupplySeriesEntry, "id" | "changeIncompleteTs">[],
+) {
   if (data.length === 0) return [];
   const anchors: Record<string, { ts: number; value: number; changed: boolean }> = {};
-  for (const { id } of series) {
+  for (const { id, changeIncompleteTs } of series) {
     const changes = SUPPLY_PERIMETER_CHANGES.filter((change) => change.stablecoinId === id && change.changedAt > data[0].ts / 1000
       && Math.floor(change.changedAt / 86_400) * 86_400 <= data[data.length - 1].ts / 1000);
     const cutoff = changes.length ? Math.max(...changes.map((change) => change.changedAt)) * 1000 : null;
-    const first = data.find((row) => typeof row[id] === "number" && row[id] > 0
+    const first = data.find((row) => typeof row[id] === "number" && row[id] > 0 && changeIncompleteTs?.has(row.ts) !== true
       && (cutoff == null || row.ts >= cutoff) && !isAmbiguousSupplyPerimeterDay(id, row.ts / 1000));
     if (first) anchors[id] = { ts: first.ts, value: first[id], changed: cutoff != null };
   }
   return data.map((row) => {
     const norm: { ts: number; [id: string]: number | null } = { ts: row.ts };
-    for (const { id } of series) {
+    for (const { id, changeIncompleteTs } of series) {
       const anchor = anchors[id];
       norm[id] = typeof row[id] === "number" && anchor && (!anchor.changed || row.ts >= anchor.ts)
+        && changeIncompleteTs?.has(row.ts) !== true
         ? ((row[id] / anchor.value) - 1) * 100 : null;
     }
     return norm;

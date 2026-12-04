@@ -95,7 +95,8 @@ describe("useCompareShareActions", () => {
       1_700_000_000,
     );
     const [coins] = shareImageMocks.renderCompareShareImage.mock.calls.at(-1) as [Array<{ symbol: string; marketCap: string; weeklyChange: string }>];
-    expect(coins.find((coin) => coin.symbol === "USDC")).toMatchObject({ marketCap: coverage === "unavailable" ? "—" : "$1.00M", weeklyChange: "—" });
+    // A partial-chain remainder is not the asset's market cap (amount coverage), so it is withheld like a missing one.
+    expect(coins.find((coin) => coin.symbol === "USDC")).toMatchObject({ marketCap: "—", weeklyChange: "—" });
     expect(coins.find((coin) => coin.symbol === "USDT")).toMatchObject({ marketCap: "$0.00", weeklyChange: "-100.00%" });
     expect(coins.find((coin) => coin.symbol === "DAI")?.weeklyChange).toBe("+25.00%");
   });

@@ -9,6 +9,7 @@ import {
 } from "@/lib/coverage-matrix-model";
 import { makeReportCardsV9Response, makeV9Card } from "@/test/fixtures/safety-score-v9";
 import { makeReportCardsV9PipelineGapCard } from "@shared/test-utils/report-cards-v9";
+import { makeChainGapGuard } from "@shared/test-utils/stablecoin";
 
 /**
  * Field-checked partial: a renamed or reshaped production field fails to
@@ -381,6 +382,37 @@ describe("buildCoverageMatrixModel", () => {
       marketCapUsd: 0,
       marketCapAvailable: false,
     });
+  });
+
+  it("admits only complete supply amounts into cap numerators, denominators and source depth", () => {
+    const sources = (id: string) => ({ id, consensusSources: ["a", "b", "c"] });
+    const model = matrix({
+      activeStablecoins: tracked("usdc-circle", "dai-makerdao", "usdt-tether"),
+      stablecoins: assets(
+        usdAsset("usdc-circle", 500),
+        // Sub-materiality gap: the amount is complete even though changes across it are withheld.
+        { ...usdAsset("dai-makerdao", 300), supplyChainGuard: makeChainGapGuard() },
+        // Published partial-chain remainder: a bounded subtotal, not the asset's cap.
+        { ...usdAsset("usdt-tether", 1_000), supplyChainGuard: makeChainGapGuard(true) },
+      ),
+      pegSummary: { coins: [sources("usdc-circle"), sources("dai-makerdao"), sources("usdt-tether")] },
+    });
+
+    expect(model.rows.map(({ id, marketCapUsd, marketCapAvailable }) => ({ id, marketCapUsd, marketCapAvailable }))).toEqual([
+      { id: "usdc-circle", marketCapUsd: 500, marketCapAvailable: true },
+      { id: "dai-makerdao", marketCapUsd: 300, marketCapAvailable: true },
+      { id: "usdt-tether", marketCapUsd: 0, marketCapAvailable: false },
+    ]);
+    expect(featureSummary(model, "price")).toMatchObject({
+      availableCount: 3,
+      totalCount: 3,
+      coveredMcapUsd: 800,
+      marketCapObservedCount: 2,
+      marketCapComplete: false,
+      mcapSharePct: 100,
+    });
+    expect(featureSummary(model, "price")?.shareLabel).toContain("(known market cap)");
+    expect(model.sourceDepthProgress).toMatchObject({ totalCount: 3, atTargetCount: 3, marketCapComplete: false, atTargetMcapPct: 100 });
   });
 
   it("marks redemption coverage as Data n/a when the redemption feed is unavailable", () => {

@@ -83,7 +83,7 @@ export interface CoverageRow {
   symbol: string;
   name: string;
   marketCapUsd: number;
-  /** False when the stablecoins payload carried no row for this coin, so `marketCapUsd` is a 0 placeholder, not a measurement. */
+  /** False when the stablecoins payload carried no row for this coin or only a partial-chain remainder (`classifySupplyAmountCoverage`), so `marketCapUsd` is a 0 placeholder, not a measurement. */
   marketCapAvailable: boolean;
   pegLabel: string;
   backingLabel: string;
