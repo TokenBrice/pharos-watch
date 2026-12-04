@@ -203,7 +203,7 @@ export async function fetchUniV3Data(
         extractEntities: (data) => {
           if (!messariSchema) return (data as { pools?: UniV3SubgraphPool[] } | undefined)?.pools;
           const pools = (data as { liquidityPools?: unknown } | undefined)?.liquidityPools;
-          return Array.isArray(pools) ? pools.map((pool) => normalizeMessariUniV3Pool(pool)) : undefined;
+          return Array.isArray(pools) ? (pools as UniV3MessariSubgraphPool[]).map((pool) => normalizeMessariUniV3Pool(pool)) : undefined;
         },
         mapEntity: (pool) => {
           if (!pool) return [];

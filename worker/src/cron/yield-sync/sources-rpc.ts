@@ -659,7 +659,7 @@ export async function fetchCompoundV3SupplyRates(
         break;
       }
       try {
-        const rpc = getChainRpc(chainRpcs ?? new Map(), target.chain);
+        const rpc = getChainRpc(chainRpcs ?? new Map<string, ChainRpcConfig>(), target.chain);
         const extraRpcUrls = buildOptionalRpcUrls(rpc, index);
         if (extraRpcUrls.length === 0) {
           recordOptionalRpcMiss(telemetry, target.chain, targetLabel, "no-rpc-config");

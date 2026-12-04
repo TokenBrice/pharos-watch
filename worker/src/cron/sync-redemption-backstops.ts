@@ -49,12 +49,13 @@ import { EvmCodeIdentityError } from "../lib/evm-code-identity-error";
 
 const MISSING_CAPACITY_OK_RATIO = 0.01;
 
-interface RouteFailureReason {
+// A type alias (not an interface) so the reason stays assignable to cron metadata records.
+type RouteFailureReason = {
   code: string;
   message: string;
   schemaPath?: string;
   schemaReason?: string;
-}
+};
 
 function describeRouteFailure(error: unknown): RouteFailureReason {
   const issue = error instanceof ZodError ? error.issues[0] : undefined;
@@ -502,7 +503,7 @@ export async function syncRedemptionBackstops(
     ...registryMetadata,
     ...(failedIds.length > 0 ? { failedIds: capStringList(failedIds), failedIdsTruncated: failedIds.length > 25 } : {}),
     ...(failedIds.length > 0 ? {
-      sourceFailureReasons: Object.fromEntries(results.flatMap(({ failureReason }, index) =>
+      sourceFailureReasons: Object.fromEntries(results.flatMap(({ failureReason }, index): Array<[string, RouteFailureReason]> =>
         failureReason ? [[configuredIds[index], failureReason]] : [],
       ).slice(0, 25)),
       sourceFailureReasonsTruncated: failedIds.length > 25,

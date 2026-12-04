@@ -910,7 +910,7 @@ export function identifyStaleAutoLendingOverrides(
 ): StaleAutoLendingOverride[] {
   const poolById = new Map(dlPools.map((pool) => [pool.pool, pool] as const));
   const staleOverrides: StaleAutoLendingOverride[] = [];
-  const stablecoinSupplyById = options.stablecoinSupplyById ?? new Map();
+  const stablecoinSupplyById = options.stablecoinSupplyById ?? new Map<string, number>();
   const safetyScores = options.safetyScores;
   const rejectedPoolIds = options.rejectedPoolIds;
 

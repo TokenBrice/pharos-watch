@@ -265,7 +265,7 @@ export function decodeEvmCaptureUint256Array(
   if (!result?.success) return null;
   try {
     const [values] = decodeAbiParameters([{ type: "uint256[]" }], result.returnData);
-    return Array.isArray(values) ? [...values] : null;
+    return Array.isArray(values) ? [...(values as readonly bigint[])] : null;
   } catch {
     return null;
   }

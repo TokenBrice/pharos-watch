@@ -48,7 +48,7 @@ function readStreakRecord<T>(
 ): T {
   if (!value) return empty();
   try {
-    const parsed = JSON.parse(value);
+    const parsed: unknown = JSON.parse(value);
     return isRecord(parsed) ? parse(parsed) : empty();
   } catch {
     return empty();

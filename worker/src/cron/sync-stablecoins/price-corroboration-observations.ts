@@ -1,3 +1,4 @@
+import { readRecord } from "@shared/lib/type-guards";
 import { z } from "zod";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
@@ -147,8 +148,8 @@ async function loadObservationCache(
       return result;
     }
     summary.stagingStatus = "invalid";
-    const payload = JSON.parse(cached.value);
-    const parsed = ObservationsSchema.safeParse(key === DEX_REFRESH_CACHE_KEY ? payload?.observations : payload);
+    const payload: unknown = JSON.parse(cached.value);
+    const parsed = ObservationsSchema.safeParse(key === DEX_REFRESH_CACHE_KEY ? readRecord(payload)?.observations : payload);
     if (!parsed.success) return result;
     summary.stagingStatus = "ok";
     summary.loadedObservationCount = parsed.data.length;

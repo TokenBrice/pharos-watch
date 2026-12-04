@@ -450,7 +450,7 @@ function appendWarnings(
   warning: LiveReserveWarning | readonly LiveReserveWarning[] | null | undefined,
 ): void {
   if (warning == null) return;
-  if (Array.isArray(warning)) target.push(...warning);
+  if (Array.isArray(warning)) target.push(...(warning as readonly LiveReserveWarning[]));
   else target.push(warning as LiveReserveWarning);
 }
 

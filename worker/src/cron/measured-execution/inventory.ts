@@ -339,7 +339,7 @@ function buildClMeasuredExecutionTarget(
   const outputIndex = inputIndex === 0 ? 1 : 0;
   const tokenIn = candidate.tokens[inputIndex]!;
   const tokenOut = candidate.tokens[outputIndex]!;
-  const symbolToChainScopedIds = input.symbolToChainScopedIds ?? new Map();
+  const symbolToChainScopedIds = input.symbolToChainScopedIds ?? new Map<string, Map<string, string[]>>();
   const inputPrice = getMeasuredTokenReferenceUsdPrice(
     input.capturedAt,
     tokenIn,
@@ -485,7 +485,7 @@ export function buildUniswapV4MeasuredExecutionTarget(input: {
   const outputIndex = inputIndex === 0 ? 1 : 0;
   const tokenIn = input.candidate.tokens[inputIndex]!;
   const tokenOut = input.candidate.tokens[outputIndex]!;
-  const symbolToChainScopedIds = input.symbolToChainScopedIds ?? new Map();
+  const symbolToChainScopedIds = input.symbolToChainScopedIds ?? new Map<string, Map<string, string[]>>();
   const inputPrice = getMeasuredTokenReferenceUsdPrice(
     input.capturedAt,
     tokenIn,

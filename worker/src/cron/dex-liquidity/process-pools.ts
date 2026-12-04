@@ -7,6 +7,7 @@ import type { DexLiquidityCronMetadata } from "../../lib/schemas";
 import { DEX_LIQUIDITY_POOL_MIN_TVL_USD } from "./constants";
 import { buildPoolFingerprint } from "./pool-helpers";
 import type { SourcePoolGraph } from "./types";
+import type { UniV3ExecutionCandidate } from "../measured-execution/candidate-types";
 import { accumulatePoolMetrics } from "./process-pool-accumulation";
 import { admitAndResolvePoolIdentity } from "./process-pool-admission-identity";
 import { buildPoolExecutionCapability } from "./process-pool-execution-capability";
@@ -178,7 +179,7 @@ function buildProcessingContext(
 ): PoolProcessingContext {
   return {
     ...input,
-    uniV3ExecutionCandidates: input.uniV3ExecutionCandidates ?? new Map(),
+    uniV3ExecutionCandidates: input.uniV3ExecutionCandidates ?? new Map<string, UniV3ExecutionCandidate[]>(),
     measuredTargetCapturedAt:
       input.measuredTargetCapturedAt ?? Math.floor(Date.now() / 1000),
     curvePoolCandidatesByFingerprint:

@@ -25,7 +25,7 @@ interface StarknetCallResponse {
 /** Recombine a Cairo `u256` returned as `[low, high]` 128-bit felts. */
 function parseU256Felts(result: unknown): bigint | null {
   if (!Array.isArray(result) || result.length < 2) return null;
-  const [low, high] = result;
+  const [low, high] = result as unknown[];
   if (typeof low !== "string" || typeof high !== "string") return null;
   if (!FELT_RE.test(low) || !FELT_RE.test(high)) return null;
 

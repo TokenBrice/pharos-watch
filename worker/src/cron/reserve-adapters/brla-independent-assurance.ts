@@ -63,7 +63,7 @@ interface NotionBlock {
 
 function firstTitlePart(value: unknown): string | undefined {
   if (!Array.isArray(value)) return undefined;
-  const first = value[0];
+  const first: unknown = value[0];
   if (Array.isArray(first) && typeof first[0] === "string") return first[0];
   return undefined;
 }

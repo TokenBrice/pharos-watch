@@ -160,7 +160,7 @@ export function resolveInfiniFiFreshness(
   | { sourceTimestamp: number; freshnessMode: "verified" }
   | { freshnessMode: "unverified"; details: { freshnessSource: string; freshnessReason: string } } {
   const points = rateHistory?.code === "OK" && Array.isArray(rateHistory.data?.dataPoints)
-    ? rateHistory.data.dataPoints
+    ? rateHistory.data.dataPoints as unknown[]
     : [];
   let latest: { time: number; value: number } | null = null;
   let conflictingLatest = false;

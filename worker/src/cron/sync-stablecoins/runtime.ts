@@ -76,7 +76,7 @@ export async function reportStablecoinsStage(
 }
 
 function readAbortDetail(signal: AbortSignal | undefined): string {
-  const reason = signal?.reason;
+  const reason: unknown = signal?.reason;
   if (reason instanceof Error) return reason.message;
   if (typeof reason === "string" && reason.length > 0) return reason;
   return "aborted";

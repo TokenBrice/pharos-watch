@@ -1,3 +1,4 @@
+import { readRecord } from "@shared/lib/type-guards";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
@@ -130,7 +131,7 @@ async function readState(db: D1Database, signal?: AbortSignal): Promise<RefreshS
         result.addressTargets.push(...state.addressTargets.map(exactTarget).filter((x): x is ExactTarget => x !== null));
       }
     } else if (Array.isArray(payload)) {
-      result.targets.push(...payload.filter((x) => x?.source === "dexscreener-exact")
+      result.targets.push(...(payload as unknown[]).filter((x) => readRecord(x)?.source === "dexscreener-exact")
         .map(exactTarget).filter((x): x is ExactTarget => x !== null));
     } else { throw new Error("Invalid DEX routing state"); }
   }

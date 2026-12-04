@@ -421,7 +421,7 @@ async function fetchRecentDefiLlamaMarketCaps(
   }
 
   try {
-    const payload = JSON.parse(result.body);
+    const payload: unknown = JSON.parse(result.body);
     if (!Array.isArray(payload)) return [];
 
     let malformedCount = 0;

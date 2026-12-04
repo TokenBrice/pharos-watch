@@ -86,7 +86,7 @@ function candidField(record: unknown, label: string): unknown {
   if (!(record instanceof Map)) {
     throw new Error(`${ADAPTER_KEY}: swap config field ${label} is not inside a candid record`);
   }
-  const value = record.get(icpLabelId(label));
+  const value: unknown = record.get(icpLabelId(label));
   if (value === undefined) {
     throw new Error(`${ADAPTER_KEY}: swap config record is missing its ${label} field`);
   }
@@ -110,7 +110,7 @@ export function parseIcpGldtSwapConfigs(decoded: unknown[]): IcpGldtSwapConfig[]
     if (!(fractionalization instanceof Map)) {
       throw new Error(`${ADAPTER_KEY}: malformed fractionalization config`);
     }
-    const general = fractionalization.get(icpLabelId(GENERAL_FRACTIONALIZATION_CASE));
+    const general: unknown = fractionalization.get(icpLabelId(GENERAL_FRACTIONALIZATION_CASE));
     if (general === undefined) {
       throw new Error(`${ADAPTER_KEY}: custom (per-token) fractionalization config is not supported`);
     }

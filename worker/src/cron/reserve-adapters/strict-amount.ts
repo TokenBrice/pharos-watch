@@ -109,7 +109,8 @@ export function sumBackingAssetAmounts(
     throw new Error(`${adapterKey} backing asset ${assetKey} entry list is not an array`);
   }
   const parseAmount = strictAmountParser(adapterKey);
-  return entries.reduce((total, entry, index) => {
+  // `Array.isArray` widens a readonly array to `any[]`; restore the declared element type.
+  return (entries as readonly StrictAmountEntry[]).reduce((total, entry, index) => {
     const amount = parseAmount(entry?.amount, `backing asset ${assetKey} entry ${index} amount`);
     if (amount < 0) {
       throw new Error(`${adapterKey} backing asset ${assetKey} entry ${index} has a negative amount`);

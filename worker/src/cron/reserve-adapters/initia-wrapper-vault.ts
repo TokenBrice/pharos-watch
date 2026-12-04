@@ -192,7 +192,7 @@ function parseViewBalance(response: InitiaViewResponse): bigint {
 
   let value: unknown = response.data;
   try {
-    const decoded = JSON.parse(response.data);
+    const decoded: unknown = JSON.parse(response.data);
     if (typeof decoded === "string") {
       value = decoded;
     }

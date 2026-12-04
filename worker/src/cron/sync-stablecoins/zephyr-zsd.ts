@@ -285,7 +285,7 @@ export async function fetchZephyrProtocolStats(signal?: AbortSignal): Promise<Ze
   }
 
   try {
-    const payload = JSON.parse(result.body);
+    const payload: unknown = JSON.parse(result.body);
     const stats = parseZephyrProtocolStats(payload);
     if (!stats) logWorkerEventArgs("handler", "warn", "[zephyr-scanner] Live stats payload missing ZSD circulation");
     if (stats && !stats.zys) logWorkerEventArgs("handler", "warn", "[zephyr-scanner] Live stats payload missing positive ZYS circulation or price");

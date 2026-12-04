@@ -1,3 +1,4 @@
+import { readRecord } from "@shared/lib/type-guards";
 import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { z } from "zod";
 import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
@@ -88,6 +89,10 @@ export interface SupplyChainGuardResult {
 
 function pairKey(assetId: string, identity: string): string {
   return JSON.stringify([assetId, identity]);
+}
+
+function pairIdentity(key: string): string {
+  return (JSON.parse(key) as [string, string])[1];
 }
 function warn(event: string, message: string, metadata: Record<string, unknown>, error?: unknown): void {
   logWorkerEvent({ scope: "lib", job: "sync-stablecoins", level: "warn", event, message, metadata, ...(error ? { error } : {}) });
@@ -234,8 +239,9 @@ async function readChart(candidate: Candidate, now: number, signal?: AbortSignal
     if (!Array.isArray(payload)) return;
     // The latest dated point must itself be valid: never walk back past a bad latest observation.
     let latest: { date: number; buckets: unknown } | undefined;
-    for (const point of payload) {
-      if (!point || typeof point !== "object" || Array.isArray(point)) continue;
+    for (const entry of payload as unknown[]) {
+      const point = readRecord(entry);
+      if (!point) continue;
       const date = Number(point.date);
       const seconds = date > 1e12 ? date / 1000 : date;
       if (!Number.isInteger(seconds) || seconds < 0) continue;
@@ -457,7 +463,7 @@ export async function guardChainDropouts(input: {
     }
     // A stale pair (see `staleKeys`) is no baseline: relearn it from this row before any comparison,
     // or drop it when the row is absent or unobserved.
-    for (const key of staleKeys) if (state.pairs[key]?.assetId === meta.id && !groups.has(JSON.parse(key)[1])) {
+    for (const key of staleKeys) if (state.pairs[key]?.assetId === meta.id && !groups.has(pairIdentity(key))) {
       delete state.pairs[key];
       if (fillDefaultAssets.has(asset)) conservation.get(asset)!.vettedComplete = false;
     }

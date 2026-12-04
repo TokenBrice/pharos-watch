@@ -123,7 +123,7 @@ export async function loadCurrentNativeDexGeneration(
     schemaVersion: "solana-dex-generation-v1", generationId: first.generation_id,
     profileId: first.profile_id, sourceGenerationId: first.source_generation_id,
     startedAt: first.started_at, publishedAt: first.published_at, scoreEligible: false,
-    quotes: quoteRows.map((row) => JSON.parse(row.quote_json!)),
+    quotes: quoteRows.map((row): unknown => JSON.parse(row.quote_json!)),
   });
   if (generation.quotes.some((quote, index) => quote.target.targetId !== quoteRows[index]!.target_id)) {
     throw new Error("native-target-identity-mismatch");

@@ -253,7 +253,7 @@ function toRegistryAsset(id: unknown): string | null {
 /** Fee fractions arrive as `[numerator, denominator]`; a pool's tier is the higher of bid and ask. */
 function parseFeeBps(value: unknown): number | null {
   if (!Array.isArray(value) || value.length !== 2) return null;
-  const [numerator, denominator]: unknown[] = value;
+  const [numerator, denominator] = value as unknown[];
   if (typeof numerator !== "number" || typeof denominator !== "number") return null;
   return Number.isSafeInteger(numerator) && Number.isSafeInteger(denominator) && numerator >= 0 && denominator > numerator
     ? (numerator * BPS_PER_UNIT) / denominator
@@ -309,8 +309,8 @@ function parsePool(value: unknown): SundaePool | null {
       ? invariant.replaceAll("_", "-")
       : "unknown");
   const configuredRates: unknown[] = [
-    ...(Array.isArray(row.prices) ? row.prices : []),
-    ...(Array.isArray(row.rates) ? row.rates : []),
+    ...(Array.isArray(row.prices) ? row.prices as unknown[] : []),
+    ...(Array.isArray(row.rates) ? row.rates as unknown[] : []),
   ];
   const bidBps = parseFeeBps(row.bidFee);
   const askBps = parseFeeBps(row.askFee);

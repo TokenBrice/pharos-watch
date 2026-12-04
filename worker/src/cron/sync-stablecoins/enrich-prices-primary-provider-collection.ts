@@ -627,7 +627,7 @@ export async function collectPrimaryProviderQuotes(params: {
           "ethereum",
           CRVUSD_PRICE_AGGREGATOR,
           CRVUSD_PRICE_SELECTOR,
-          chainRpcs ?? new Map(),
+          chainRpcs ?? new Map<string, ChainRpcConfig>(),
           signal,
         );
         if (!quote) return false;

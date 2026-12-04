@@ -62,7 +62,7 @@ async function loadChainlinkFailingRuns(db: D1Database): Promise<Record<string, 
   const cached = await getCache(db, CHAINLINK_FAILING_RUNS_CACHE_KEY);
   if (!cached) return undefined;
   try {
-    const parsed = JSON.parse(cached.value);
+    const parsed: unknown = JSON.parse(cached.value);
     return typeof parsed === "object" && parsed != null && !Array.isArray(parsed)
       ? (parsed as Record<string, number>)
       : undefined;

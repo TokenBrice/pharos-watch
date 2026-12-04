@@ -1,4 +1,5 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { isRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { CURVE_API_CHAIN_PATHS } from "./constants";
 import type { LlamaPool } from "./types";
@@ -27,8 +28,8 @@ export function attachDefiLlamaCurvePoolIdentities(pools: LlamaPool[], payload: 
   const byUuid = new Map<string, { poolAddress: string; tokens: string; chain: string } | null>();
   const uuidsByPhysicalKey = new Map<string, Set<string>>();
 
-  for (const row of rows) {
-    if (!row || typeof row !== "object" || typeof row.pool !== "string" || row.pool.trim().length === 0) {
+  for (const row of rows as unknown[]) {
+    if (!isRecord(row) || typeof row.pool !== "string" || row.pool.trim().length === 0) {
       continue;
     }
     const uuid = row.pool;

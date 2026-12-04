@@ -154,7 +154,7 @@ async function readXagmEntitlement(db: D1Database, now: number, quoteObservedAtS
 }
 
 function selectedPegReferences(pegRates: PegRatesResult, generation: string, legacyFxPegs: ReadonlySet<string>): Record<string, SelectedPegReference> {
-  const selected: Record<string, SelectedPegReference> = Object.create(null);
+  const selected = Object.create(null) as Record<string, SelectedPegReference>;
   for (const [pegKey, kind] of Object.entries(pegRates.sources)) {
     if (normalizePegType(pegKey) !== pegKey || pegKey === "peggedUSD" || legacyFxPegs.has(pegKey)) continue;
     if (kind === "median") {

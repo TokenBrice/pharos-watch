@@ -1,4 +1,5 @@
 import { decodeEventLog, decodeFunctionResult, encodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters, toBytes } from "viem/utils";
+import { isRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import type { DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
@@ -55,17 +56,20 @@ export function resolveUniswapV4InitializePoolKey(input: {
   blockNumber: number;
 }): PoolKey | null {
   if (!Array.isArray(input.logs) || input.logs.length !== 1) return null;
-  const log = input.logs[0];
-  if (!log || typeof log !== "object" || log.removed === true ||
+  const log: unknown = input.logs[0];
+  if (!isRecord(log) || log.removed === true ||
     typeof log.address !== "string" || log.address.toLowerCase() !== input.poolManagerAddress ||
     typeof log.blockNumber !== "string" || !/^0x[0-9a-f]+$/i.test(log.blockNumber) ||
     BigInt(log.blockNumber) > BigInt(input.blockNumber) ||
     typeof log.blockHash !== "string" || !/^0x[0-9a-f]{64}$/i.test(log.blockHash) ||
     typeof log.data !== "string" || !/^0x[0-9a-f]{320}$/i.test(log.data) ||
     !Array.isArray(log.topics) || log.topics.length !== 4 ||
-    log.topics.some((topic: unknown) => typeof topic !== "string" || !/^0x[0-9a-f]{64}$/i.test(topic))) return null;
+    (log.topics as unknown[]).some((topic) => typeof topic !== "string" || !/^0x[0-9a-f]{64}$/i.test(topic))) return null;
+  // Both shapes were validated above: a 320-hex-char data word and four 32-byte topics.
+  const data = log.data as `0x${string}`;
+  const topics = log.topics as [`0x${string}`, ...`0x${string}`[]];
   try {
-    const { args } = decodeEventLog({ abi: INITIALIZE_ABI, eventName: "Initialize", data: log.data, topics: log.topics, strict: true });
+    const { args } = decodeEventLog({ abi: INITIALIZE_ABI, eventName: "Initialize", data, topics, strict: true });
     const key: PoolKey = {
       currency0: args.currency0.toLowerCase() as `0x${string}`,
       currency1: args.currency1.toLowerCase() as `0x${string}`,

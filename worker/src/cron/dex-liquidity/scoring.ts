@@ -200,7 +200,7 @@ export async function computeStablecoinScores(
   const valuation = createDexMeasuredValuationAdmission(routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks);
   const valuationRejections = new Map<string, Map<string, string>>();
   function rememberValuationRejection(target: DexMeasuredExecutionTarget, reason = DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE): true {
-    const pools = valuationRejections.get(target.stablecoinId) ?? new Map();
+    const pools = valuationRejections.get(target.stablecoinId) ?? new Map<string, string>();
     pools.set(canonicalExitRouteScopedKey(target.chain, target.poolId), reason);
     valuationRejections.set(target.stablecoinId, pools);
     return true;

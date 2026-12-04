@@ -10,6 +10,7 @@ import { DEX_LIQUIDITY_STAGE_LEAD_SEC } from "@shared/lib/cron-jobs";
 import { LIQUIDITY_METHODOLOGY_VERSION } from "@shared/lib/methodology-versions/constants";
 import { getReferenceMarket } from "@shared/lib/reference-market-hours";
 import type { LiquidityFallbackCounters, LiquidityMetrics, LlamaPool } from "./types";
+import type { CurveNavQuoteRejectionRecord } from "./scoring-helpers";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { createD1CostTracker } from "../../lib/d1-cost";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
@@ -1257,7 +1258,7 @@ async function scoreDexLiquidityPoolState(
     poolState.closureValuationMarketMarks && new Map(poolState.closureValuationMarketMarks),
   );
   if (sourceState.curveNavStageRejections?.length) {
-    const merged = diagnostics.curveNavRejectionsByStablecoin ?? new Map();
+    const merged = diagnostics.curveNavRejectionsByStablecoin ?? new Map<string, CurveNavQuoteRejectionRecord[]>();
     for (const entry of sourceState.curveNavStageRejections) {
       const list = merged.get(entry.stablecoinId) ?? [];
       list.push({

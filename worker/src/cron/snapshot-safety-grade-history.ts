@@ -34,7 +34,7 @@ function parseOperationallyAffectedAssetIds(value: string): string[] {
       "Safety Score history operational state is malformed",
     );
   }
-  return [...new Set(assetIds)].sort();
+  return [...new Set(assetIds as string[])].sort();
 }
 
 interface LegacySafetyGradeRow {

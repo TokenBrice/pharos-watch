@@ -1,4 +1,5 @@
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { isRecord } from "@shared/lib/type-guards";
 import type { LlamaPool } from "./types";
 
 export const DEFILLAMA_V4_IDENTITIES_URL =
@@ -18,8 +19,8 @@ export function attachDefiLlamaV4PoolIdentities(pools: LlamaPool[], payload: unk
   const rows = payload.data;
   if (!Array.isArray(rows) || rows.length > 2_000) return 0;
   const byUuid = new Map<string, { poolId: string; tokens: string; chain: string } | null>();
-  for (const row of rows) {
-    if (!row || typeof row !== "object" || typeof row.pool !== "string") continue;
+  for (const row of rows as unknown[]) {
+    if (!isRecord(row) || typeof row.pool !== "string") continue;
     if (byUuid.has(row.pool)) {
       byUuid.set(row.pool, null);
       continue;
