@@ -153,6 +153,7 @@ describe("handleSafetyScoreHistoryV2", () => {
 
   it("returns non-comparable V9 boundary rows with full identity", async () => {
     const db = mockD1([
+      matchMarker("safety-score-history-v2:legacy-unmatched", []),
       {
         match: "FROM safety_score_history_v2",
         rows: [v9BoundaryRow()],
@@ -166,6 +167,7 @@ describe("handleSafetyScoreHistoryV2", () => {
     );
 
     const body = SafetyScoreHistoryV2ResponseSchema.parse(await readJsonResponse(response, 200));
+    expect(body.legacyHistory).toEqual([]);
     expect(body).toMatchObject({
       schemaVersion: 2,
       history: [
@@ -188,6 +190,7 @@ describe("handleSafetyScoreHistoryV2", () => {
 
   it("maps V8 identities without V9 policy fields and preserves organic predecessors", async () => {
     const db = mockD1([
+      matchMarker("safety-score-history-v2:legacy-unmatched", []),
       {
         match: "FROM safety_score_history_v2",
         rows: [{
@@ -216,6 +219,7 @@ describe("handleSafetyScoreHistoryV2", () => {
     );
 
     const body = SafetyScoreHistoryV2ResponseSchema.parse(await readJsonResponse(response, 200));
+    expect(body.legacyHistory).toEqual([]);
     expect(body.history).toEqual([
       {
         date: 200,
@@ -238,6 +242,7 @@ describe("handleSafetyScoreHistoryV2", () => {
 
   it("omits a malformed row while returning valid rows and the malformed count", async () => {
     const db = mockD1([
+      matchMarker("safety-score-history-v2:legacy-unmatched", []),
       {
         match: "FROM safety_score_history_v2",
         rows: [
@@ -257,6 +262,7 @@ describe("handleSafetyScoreHistoryV2", () => {
     expect(body.history).toHaveLength(1);
     expect(body.history[0]?.safetyScoreIdentity.model).toBe("v9");
     expect(body.malformedRows).toBe(1);
+    expect(body.legacyHistory).toEqual([]);
   });
 
   it("adds unmatched legacy rows as legacyHistory, counting a malformed one", async () => {
@@ -288,6 +294,16 @@ describe("handleSafetyScoreHistoryV2", () => {
     await expect(readJsonResponse(response, 503)).resolves.toMatchObject({
       error: "Safety score history is temporarily unavailable",
     });
+  });
+
+  it("returns 503 when no V2 rows exist and every unmatched legacy row is malformed", async () => {
+    const db = mockD1([
+      matchMarker("safety-score-history-v2:legacy-unmatched", [makeHistoryRow({ grade: "Z" })]),
+      { match: "FROM safety_score_history_v2", rows: [] },
+      { match: "cron_runs", rows: [] },
+    ]);
+    const response = await handleSafetyScoreHistoryV2(db, new URL("https://x/api/safety-score-history-v2?stablecoin=usdc-circle"));
+    await expect(readJsonResponse(response, 503)).resolves.toMatchObject({ error: "Safety score history is temporarily unavailable" });
   });
 
   it("does not disguise an unrelated read failure as the all-malformed 503", async () => {

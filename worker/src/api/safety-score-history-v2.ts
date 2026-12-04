@@ -68,6 +68,9 @@ export const handleSafetyScoreHistoryV2 = async (db: D1Database, url: URL): Prom
           });
           return parsed.success ? [parsed.data] : [];
         });
+        if (rows.length === 0 && legacyRows.length > 0 && legacyHistory.length === 0) {
+          throw new AllSafetyScoreHistoryRowsMalformedError();
+        }
         return SafetyScoreHistoryV2ResponseSchema.parse({
           schemaVersion: 2,
           history: validHistory,
