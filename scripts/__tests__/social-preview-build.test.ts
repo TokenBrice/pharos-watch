@@ -38,7 +38,7 @@ vi.mock("../lib/social-card-catalog", async (importOriginal) => {
 const { makeRoot: makeTempDir, cleanup } = createTempRepoTracker("pharos-social-preview-build");
 afterEach(() => { vi.restoreAllMocks(); cleanup(); });
 
-const fontBuffers = [readFileSync(new URL("../../src/assets/fonts/originals/Geist-Regular.ttf", import.meta.url))];
+const fontBuffers = [readFileSync(new URL("../../assets/fonts/originals/Geist-Regular.ttf", import.meta.url))];
 
 describe("evergreen destination previews", () => {
   it("discovers public static destinations and skips private chrome", () => {
@@ -84,7 +84,7 @@ describe("evergreen destination previews", () => {
     const admitted = await sharp(cover).png({ palette: true, quality: 90, effort: 10 }).toBuffer();
     expect(first["/cover/"].url).toBe(`/og/v2/image-${createHash("sha256").update(admitted).digest("hex")}.png`);
     expect(existsSync(join(root, "public/og/v2"))).toBe(false);
-    writeFileSync(join(root, "font.ttf"), readFileSync(new URL("../../src/assets/fonts/originals/GeistMono-Regular.ttf", import.meta.url)));
+    writeFileSync(join(root, "font.ttf"), readFileSync(new URL("../../assets/fonts/originals/GeistMono-Regular.ttf", import.meta.url)));
     await build("map");
     expect(map()["/a/"].url).not.toBe(first["/a/"].url);
     expect(map()["/cover/"].url).toBe(first["/cover/"].url);

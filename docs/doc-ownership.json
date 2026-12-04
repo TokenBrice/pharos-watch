@@ -1591,6 +1591,7 @@
       "risk": "medium",
       "sources": [
         "scripts/**",
+        "assets/fonts/**",
         "public/critical-css-loader.js",
         "public/datasets/top-stablecoins/**",
         "public/datasets/depeg-history/**",
@@ -1603,6 +1604,10 @@
         { "path": "docs/testing.md", "anchor": "smallest-adequate-check-per-area" }
       ],
       "reading": [
+        {
+          "sources": ["assets/fonts/**", "scripts/maintenance/subset-fonts.mjs"],
+          "local": ["docs/process/font-assets.md"]
+        },
         {
           "sources": [
             "public/datasets/top-stablecoins/**",

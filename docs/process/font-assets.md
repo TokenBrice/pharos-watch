@@ -1,13 +1,13 @@
 # Font Assets
 
-How the self-hosted webfonts under `src/assets/fonts/` are produced and staged. Which faces Pharos uses, and why, is design intent and lives in [Design Language: Context](../design-language.md#context); this page owns the production, licensing, and drift constraints.
+How the self-hosted webfonts under `src/assets/fonts/` are produced and staged. Their source TTFs live in the top-level `assets/fonts/originals/`, outside `src/`, so the app tree and the content-derived build ID never carry them. Which faces Pharos uses, and why, is design intent and lives in [Design Language: Context](../design-language.md#context); this page owns the production, licensing, and drift constraints.
 
 ## Tracked Faces
 
 | Face | Source | Produced by |
 | --- | --- | --- |
-| Geist, Geist Mono | TTFs in `src/assets/fonts/originals/` | `npm run subset:fonts` — TTF→woff2 conversion, all glyphs retained, hinting removed |
-| Newsreader (roman + italic variable) | TTFs in `src/assets/fonts/originals/` | `npm run subset:fonts` — subsetted against `data/fonts/glyphs-allowlist.txt`, `wght 200..800` preserved |
+| Geist, Geist Mono | TTFs in `assets/fonts/originals/` | `npm run subset:fonts` — TTF→woff2 conversion, all glyphs retained, hinting removed |
+| Newsreader (roman + italic variable) | TTFs in `assets/fonts/originals/` | `npm run subset:fonts` — subsetted against `data/fonts/glyphs-allowlist.txt`, `wght 200..800` preserved |
 | Bricolage Grotesque, JetBrains Mono | committed woff2, no tracked original | none — there is no regeneration path; replace the woff2 by hand |
 | Social-card instances (static TTF) | the four faces above | `npm run subset:fonts -- --social-card` — see [Social-card instances](#social-card-instances) |
 
@@ -21,8 +21,8 @@ Social previews and the dated scorecard (`shared/lib/social-card/`, [OG Images](
 | --- | --- | --- |
 | `BricolageGrotesque-800.ttf`, `-600.ttf`, `-400.ttf` | `src/assets/fonts/BricolageGrotesque-Variable.woff2` (the 96pt optical cut) | `wght` 800 / 600 / 400 |
 | `JetBrainsMono-500.ttf`, `-700.ttf` | `src/assets/fonts/JetBrainsMono-Variable.woff2` | `wght` 500 / 700; `calt` removed so code ligatures never fuse tickers such as `USD0++` |
-| `Newsreader-72pt-500.ttf` | `originals/Newsreader-Variable.ttf` | `wght` 500, `opsz` 72 |
-| `Newsreader-72pt-Italic-400.ttf` | `originals/Newsreader-Italic-Variable.ttf` | `wght` 400, `opsz` 72 |
+| `Newsreader-72pt-500.ttf` | `assets/fonts/originals/Newsreader-Variable.ttf` | `wght` 500, `opsz` 72 |
+| `Newsreader-72pt-Italic-400.ttf` | `assets/fonts/originals/Newsreader-Italic-Variable.ttf` | `wght` 400, `opsz` 72 |
 
 Each instance is subset to the drawable range — ASCII, Latin-1, `– ‘ ’ “ ” …` and `€` — with hinting removed and every other layout feature kept. The range must stay equal to the renderer's glyph check (`drawable()` in `shared/lib/social-card/tokens.ts`), which rejects any character outside it before Satori could substitute a fallback glyph; Bricolage has no `¤` or soft hyphen, so the check excludes both.
 

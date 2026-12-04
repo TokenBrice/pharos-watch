@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * subset-fonts.mjs — convert tracked TTFs to woff2 and subset Newsreader.
+ * subset-fonts.mjs — convert tracked TTFs (assets/fonts/originals/) to woff2
+ * and subset Newsreader.
  *
  * Output:
  *   src/assets/fonts/Geist-Regular.woff2
@@ -38,7 +39,8 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = resolve(__dirname, "../..");
 
 const SRC_DIR = resolve(REPO_ROOT, "src/assets/fonts");
-const ORIGINALS_DIR = resolve(SRC_DIR, "originals");
+// Source TTFs live outside src/ so they never enter the build-ID hash or app tree.
+const ORIGINALS_DIR = resolve(REPO_ROOT, "assets/fonts/originals");
 const ALLOWLIST_PATH = resolve(REPO_ROOT, "data/fonts/glyphs-allowlist.txt");
 
 const CHECK_MODE = process.argv.includes("--check");
@@ -56,8 +58,8 @@ const SOCIAL_CARD_JOBS = [
   { source: "BricolageGrotesque-Variable.woff2", axes: { wght: 400 }, family: "Bricolage Grotesque 96pt", style: "Regular", output: "BricolageGrotesque-400.ttf" },
   { source: "JetBrainsMono-Variable.woff2", axes: { wght: 500 }, family: "JetBrains Mono", style: "Medium", output: "JetBrainsMono-500.ttf", dropFeatures: ["calt"] },
   { source: "JetBrainsMono-Variable.woff2", axes: { wght: 700 }, family: "JetBrains Mono", style: "Bold", output: "JetBrainsMono-700.ttf", dropFeatures: ["calt"] },
-  { source: "originals/Newsreader-Variable.ttf", axes: { wght: 500, opsz: 72 }, family: "Newsreader 72pt", style: "Medium", output: "Newsreader-72pt-500.ttf" },
-  { source: "originals/Newsreader-Italic-Variable.ttf", axes: { wght: 400, opsz: 72 }, family: "Newsreader 72pt", style: "Italic", output: "Newsreader-72pt-Italic-400.ttf" },
+  { source: "Newsreader-Variable.ttf", original: true, axes: { wght: 500, opsz: 72 }, family: "Newsreader 72pt", style: "Medium", output: "Newsreader-72pt-500.ttf" },
+  { source: "Newsreader-Italic-Variable.ttf", original: true, axes: { wght: 400, opsz: 72 }, family: "Newsreader 72pt", style: "Italic", output: "Newsreader-72pt-Italic-400.ttf" },
 ];
 /** The drawable range; keep it equal to SOCIAL_CARD_TEXT in shared/lib/social-card/tokens.ts. */
 const SOCIAL_CARD_UNICODES = "U+0020-007E,U+00A0-00FF,U+2013,U+2018,U+2019,U+201C,U+201D,U+2026,U+20AC";
@@ -197,7 +199,7 @@ function buildSocialCardInstances() {
   mkdirSync(SOCIAL_CARD_DIR, { recursive: true });
   const jobs = SOCIAL_CARD_JOBS.map((job) => ({
     ...job,
-    source: join(SRC_DIR, job.source),
+    source: join(job.original ? ORIGINALS_DIR : SRC_DIR, job.source),
     output: join(SOCIAL_CARD_DIR, job.output),
   }));
   const result = spawnSync("python3", ["-c", SOCIAL_CARD_PYTHON, JSON.stringify(jobs), SOCIAL_CARD_UNICODES], {
