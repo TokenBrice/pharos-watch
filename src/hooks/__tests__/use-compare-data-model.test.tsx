@@ -150,7 +150,7 @@ describe("useCompareDataModel", () => {
       ? [CLIENT_TRACKED_META_BY_ID.get(ids[0])]
       : [detail, CLIENT_TRACKED_META_BY_ID.get(ids[1])]);
   });
-  it("keeps only the selector list active until comparisons are selected", () => {
+  it("keeps the seven result reads off until two coins are selected", () => {
     const { result, rerender } = renderHook(
       ({ selectedIds }) => useCompareDataModel({ selectedIds, flowHours: 24, radarCohort: "peg", range: "all" }),
       { initialProps: { selectedIds: [] as string[] } },
@@ -159,22 +159,16 @@ describe("useCompareDataModel", () => {
       usePegSummaryMock, useDexLiquidityMock, useReportCardsV9Mock,
       useRedemptionBackstopsMock, useYieldRankingsMock, useStressSignalsMock,
     ];
-    for (const hook of metricHooks) expect(hook).toHaveBeenLastCalledWith({ enabled: false });
-    expect(useMintBurnFlowsMock).toHaveBeenLastCalledWith(24, { enabled: false });
-    expect(result.current.freshnessQueries.map((query) => query.preset)).toEqual(["stablecoins"]);
     expect(useQueriesMock).toHaveBeenCalledWith({ queries: [] });
-
-    rerender({ selectedIds: ["usdc-circle"] });
-    for (const hook of metricHooks) expect(hook).toHaveBeenLastCalledWith({ enabled: true });
-    expect(useMintBurnFlowsMock).toHaveBeenLastCalledWith(24, { enabled: true });
+    for (const selectedIds of [[], ["usdc-circle"], ["usdc-circle", "usdt-tether"]]) {
+      rerender({ selectedIds });
+      const enabled = selectedIds.length >= 2;
+      for (const hook of metricHooks) expect(hook).toHaveBeenLastCalledWith({ enabled });
+      expect(useMintBurnFlowsMock).toHaveBeenLastCalledWith(24, { enabled });
+      expect(useCoinStatesMock).toHaveBeenLastCalledWith({ enabled: selectedIds.length > 0 });
+      expect(result.current.freshnessQueries).toHaveLength(enabled ? 8 : 1);
+    }
   });
-
-  it("enables metrics immediately for an initial URL-provided selection", () => {
-    renderHook(() => useCompareDataModel({ selectedIds: ["usdc-circle"], flowHours: 24, radarCohort: "peg", range: "all" }));
-    expect(useReportCardsV9Mock).toHaveBeenCalledWith({ enabled: true });
-    expect(usePegSummaryMock).toHaveBeenCalledWith({ enabled: true });
-  });
-
 
   it("carries coin states, claiming calm only once the peg summary loads", () => {
     const selectedIds = ["iusd-initia", "usdc-circle"];

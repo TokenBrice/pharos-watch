@@ -105,7 +105,8 @@ export function useCompareDataModel({
     [clientDetailsById],
   );
   const listQuery = useStablecoins();
-  const metricsEnabled = selectedIds.length > 0;
+  // The seven result-only reads feed the matrix, which renders from two coins.
+  const metricsEnabled = selectedIds.length >= 2;
   const pegQuery = usePegSummary({ enabled: metricsEnabled });
   const dexQuery = useDexLiquidity({ enabled: metricsEnabled });
   const reportCardsQuery = useReportCardsV9({ enabled: metricsEnabled });
@@ -114,7 +115,8 @@ export function useCompareDataModel({
   const stressQuery = useStressSignals({ enabled: metricsEnabled });
   const flowQuery = useMintBurnFlows(24, { enabled: metricsEnabled });
   // Shares the peg-summary and stress entries above; adds the published DDR verdicts.
-  const coinStates = useCoinStates({ enabled: metricsEnabled });
+  // The selector badges read it from the first pick, before the matrix opens.
+  const coinStates = useCoinStates({ enabled: selectedIds.length > 0 });
 
   const list = useQuerySlice(listQuery);
   const peg = useQuerySlice(pegQuery);
