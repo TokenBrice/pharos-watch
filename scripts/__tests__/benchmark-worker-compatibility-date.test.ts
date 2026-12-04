@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { commandPlan, pairedBaselineDate, parseArgs, qualificationComplete, WORKER_CONFIGS } from "../maintenance/benchmark-worker-compatibility-date";
 import { assertHeavyNeutralProof, assertHeavySmokeWindow, isolatedEntrySource, isolatedSmokeConfig, nextHeavySmokeWindow, selectSmokeConfig } from "../lib/worker-compatibility-smoke.mjs";
 
@@ -48,6 +50,38 @@ describe("isolated Heavy compatibility smoke", () => {
     expect(entry).toContain("WORKER_SMOKE_BLOCKED_EGRESS");
     expect(entry).toContain("WORKER_SMOKE_BLOCKED_BUSINESS_WRITE");
     expect(entry).not.toContain("worker.fetch(");
+  });
+
+  it("admits only budget-surface cache telemetry among cache writes", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "isolated-smoke-"));
+    const fetchBefore = globalThis.fetch;
+    try {
+      writeFileSync(join(dir, "worker.mjs"), "export default { scheduled: (controller, env) => env };");
+      writeFileSync(join(dir, "entry.mjs"), isolatedEntrySource(join(dir, "worker.mjs"), true));
+      const entry = (await import(/* @vite-ignore */ join(dir, "entry.mjs"))).default;
+      const written: unknown[][] = [];
+      const raw = { prepare: () => ({ bind: (...args: unknown[]) => ({ run: async () => written.push(args) }), run: async () => written.push([]) }) };
+      const db = entry.scheduled({}, { DB: raw }, {}).DB;
+      const upsert = `INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?)
+         ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`;
+      await db.prepare(upsert).bind("cron:budget-surface:cron-liveness-kick", "{}", 1).run();
+      expect(written).toEqual([["cron:budget-surface:cron-liveness-kick", "{}", 1]]);
+      const blocked = [
+        () => db.prepare(upsert).bind("stablecoins", "{}", 1),
+        () => db.prepare(upsert).bind("cron-liveness:kick-claim:v1", "{}", 1),
+        () => db.prepare(upsert).bind("x:cron:budget-surface:a", "{}", 1),
+        () => db.prepare(upsert).run(),
+        () => db.prepare(`${upsert} WHERE cache.updated_at < ?`).bind("cron:budget-surface:a", "{}", 1, 0),
+        () => db.prepare("INSERT INTO cache (key, value, updated_at) VALUES (?, ?, ?), (?, ?, ?)"),
+        () => db.prepare("UPDATE cache SET value = ? WHERE key = ?"),
+        () => db.prepare("INSERT INTO stablecoins (key) VALUES (?)"),
+      ];
+      for (const attempt of blocked) expect(attempt).toThrow(/business writes/);
+      expect(written).toHaveLength(1);
+    } finally {
+      globalThis.fetch = fetchBefore;
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("uses a real UTC :08 window and rejects stale or premature invocations", () => {

@@ -131,6 +131,8 @@ export async function setCacheIfAbsent(
  * Claims `key` for the window opening at `windowStartSec`: writes only when the
  * row is absent or predates the window, so D1 grants at most one writer per
  * window. A retried claim whose first response was lost reads as not granted.
+ * `updatedAt` must fall inside the window, or a granted row would leave the
+ * window claimable again.
  */
 export async function claimCacheWindow(
   db: D1Database,
@@ -138,7 +140,11 @@ export async function claimCacheWindow(
   value: string,
   { updatedAt, windowStartSec, signal }: { updatedAt: number; windowStartSec: number; signal?: AbortSignal },
 ): Promise<boolean> {
+  if (!(updatedAt >= windowStartSec)) {
+    throw new RangeError(`claimCacheWindow updatedAt ${updatedAt} precedes window start ${windowStartSec}`);
+  }
   throwIfAborted(signal);
+  reportCacheRowSize(key, value);
   const result = await runWithOverloadRetry(
     () =>
       db
