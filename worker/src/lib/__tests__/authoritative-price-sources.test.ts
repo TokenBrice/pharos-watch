@@ -96,11 +96,11 @@ describe("authoritative-price-sources", () => {
     resetAuthoritativePriceSourceMocks();
   });
 
-  it("does not enqueue a missing-only AZND fallback over a usable incumbent price", async () => {
+  it("does not enqueue a missing-only STBT fallback over a usable incumbent price", async () => {
     const nowSec = Math.floor(Date.now() / 1_000);
     const stats = createAuthoritativeLivePriceOverrideStats();
     const overrides = await fetchLiveOverrides(
-      [freshParent("aznd-mu-digital", 0.31, "coingecko", { nowSec })],
+      [freshParent("stbt-matrixdock", 0.99, "coingecko", { nowSec })],
       { stats },
     );
 
@@ -111,13 +111,13 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmCallHexAtBlockMock).not.toHaveBeenCalled();
   });
 
-  it("enqueues a missing-only AZND fallback when a numeric incumbent lacks publishable provenance", async () => {
+  it("enqueues a missing-only STBT fallback when a numeric incumbent lacks publishable provenance", async () => {
     const nowSec = Math.floor(Date.now() / 1_000);
     const stats = createAuthoritativeLivePriceOverrideStats();
     const db = mockD1([
       {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.AZND_CURVE_POOL}`],
+        matchBinds: [`circuit:${CIRCUIT_SOURCE.STBT_CURVE_POOL}`],
         rows: [],
         first: null,
       },
@@ -125,15 +125,15 @@ describe("authoritative-price-sources", () => {
     const addressWord = (address: string) => `0x${address.slice(2).toLowerCase().padStart(64, "0")}`;
     const uintWord = (value: bigint) => `0x${value.toString(16).padStart(64, "0")}`;
     fetchEvmCallHexAtBlockMock
-      .mockResolvedValueOnce(addressWord("0x52c66b5e7f8fde20843de900c5c8b4b0f23708a0"))
-      .mockResolvedValueOnce(addressWord("0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48"))
+      .mockResolvedValueOnce(addressWord("0x530824da86689c9c17cdc2871ff29b058345b44a"))
+      .mockResolvedValueOnce(addressWord("0x6c3f90f043a72fa612cbac8115ee7e52bde6e490"))
       .mockResolvedValueOnce(uintWord(22_000n * 10n ** 18n))
-      .mockResolvedValueOnce(uintWord(99n * 10n ** 6n))
-      .mockResolvedValueOnce(uintWord(220_000n))
-      .mockResolvedValueOnce(uintWord(2_180_000n));
+      .mockResolvedValueOnce(uintWord(999n * 10n ** 18n))
+      .mockResolvedValueOnce(uintWord(994_390n))
+      .mockResolvedValueOnce(uintWord(9_941_196n));
     const overrides = await fetchLiveOverrides(
       [
-        asset("aznd-mu-digital", { price: 0.31 }),
+        asset("stbt-matrixdock", { price: 0.99 }),
         freshParent("usdc-circle", 1, "coingecko", { nowSec }),
       ],
       { db, stats },
@@ -147,7 +147,7 @@ describe("authoritative-price-sources", () => {
     });
     expect(stats.assetAttempts).toEqual([
       expect.objectContaining({
-        assetId: "aznd-mu-digital",
+        assetId: "stbt-matrixdock",
         state: "attempted",
         result: "empty",
       }),
@@ -155,17 +155,17 @@ describe("authoritative-price-sources", () => {
     expect(fetchEvmBlockNumberMock).toHaveBeenCalledTimes(1);
     expect(db.getHistory().some(
       (entry) => entry.sql.includes("INSERT INTO cache")
-        && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.AZND_CURVE_POOL}`,
+        && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.STBT_CURVE_POOL}`,
     )).toBe(false);
   });
 
-  it("still records thrown AZND pool requests as circuit failures", async () => {
+  it("still records thrown STBT pool requests as circuit failures", async () => {
     fetchEvmBlockNumberMock.mockRejectedValue(new Error("rpc down"));
     const nowSec = Math.floor(Date.now() / 1_000);
     const db = mockD1([
       {
         match: "SELECT value, updated_at FROM cache WHERE key = ?",
-        matchBinds: [`circuit:${CIRCUIT_SOURCE.AZND_CURVE_POOL}`],
+        matchBinds: [`circuit:${CIRCUIT_SOURCE.STBT_CURVE_POOL}`],
         rows: [],
         first: null,
       },
@@ -174,7 +174,7 @@ describe("authoritative-price-sources", () => {
 
     const overrides = await fetchLiveOverrides(
       [
-        unpricedChild("aznd-mu-digital"),
+        unpricedChild("stbt-matrixdock"),
         freshParent("usdc-circle", 1, "coingecko", { nowSec }),
       ],
       { db, stats },
@@ -184,7 +184,7 @@ describe("authoritative-price-sources", () => {
     expect(stats).toMatchObject({ attemptedCount: 1, failedCount: 1 });
     const circuitWrite = db.getHistory().find(
       (entry) => entry.sql.includes("INSERT INTO cache")
-        && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.AZND_CURVE_POOL}`,
+        && entry.binds[0] === `circuit:${CIRCUIT_SOURCE.STBT_CURVE_POOL}`,
     );
     expect(JSON.parse(String(circuitWrite?.binds[1]))).toMatchObject({
       consecutiveFailures: 1,
@@ -1135,8 +1135,6 @@ describe("authoritative-price-sources", () => {
       ordinaryPrice: 0.988425988054, nowMs: 1_790_117_350 * 1000, observationAge: 20 },
     { assetFields: { id: "usdu-universal", symbol: "USDU" }, source: "uniswap-v3-exact",
       ordinaryPrice: 1.000298588359182, nowMs: 1_790_981_071 * 1000, observationAge: 20 },
-    { assetFields: { id: "usdv-solomon", symbol: "USDv" }, source: "jupiter-exact",
-      ordinaryPrice: 0.998882, nowMs: 1_790_102_400 * 1000, observationAge: 30 },
   ])("keeps $source severe-downside publication guarded while admitting the fresh ordinary quote", ({
     assetFields, source, ordinaryPrice, nowMs, observationAge,
   }) => {

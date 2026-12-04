@@ -15,7 +15,6 @@ import {
   type PricingAssetAttemptRecord,
 } from "../pricing-provider-diagnostics";
 import type { PriceValidationReferences } from "../price-validation";
-import { usdvJupiterProvider } from "./usdv-jupiter";
 import { susdSolayerNavProvider } from "./susd-solayer";
 import { usdafUniswapV4Provider } from "./usdaf-uniswap-v4";
 import { usduFinanceCurvePoolProvider } from "./usdu-finance-curve-pool";
@@ -23,7 +22,6 @@ import { usduUniswapV3Provider } from "./usdu-uniswap-v3";
 import { hollarHydrationStableswapProvider } from "./hollar-hydration-stableswap";
 import { a7a5UniswapV2Provider } from "./a7a5-uniswap-v2";
 import { moveusdOrcaProvider } from "./moveusd-orca";
-import { azndCurvePoolProvider } from "./aznd-curve-pool";
 import { swanusdCurvePoolProvider } from "./swanusd-curve-pool";
 import { stbtCurvePoolProvider } from "./stbt-curve-pool";
 import { mentoFpmmProvider } from "./mento-fpmm";
@@ -73,12 +71,10 @@ const AUTHORITATIVE_PRICE_PROVIDERS: PriceSourceProvider[] = [
   inheritedTrackedPriceProvider,
   mentoBrokerProvider,
   protocolParProvider,
-  azndCurvePoolProvider,
   swanusdCurvePoolProvider,
   stbtCurvePoolProvider,
   usduFinanceCurvePoolProvider,
   moveusdOrcaProvider,
-  usdvJupiterProvider,
   susdSolayerNavProvider,
   usdafUniswapV4Provider,
   usduUniswapV3Provider,
