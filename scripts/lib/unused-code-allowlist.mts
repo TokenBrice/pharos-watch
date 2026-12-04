@@ -42,4 +42,42 @@ export const SCANNER_BLIND_SPOT_EXPORTS: Record<string, string> = {};
 export const DEBT_MODULES: Record<string, string> = {};
 
 /** Unreferenced exports kept on purpose; deletion is a separate pass. */
-export const DEBT_EXPORTS: Record<string, string> = {};
+export const DEBT_EXPORTS: Record<string, string> = {
+  "shared/lib/selector/engine.ts::scoreIgnoringExclusion":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/selector/types.ts::TreasuryRecommendation":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/selector/types.ts::TradingRecommendation":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/selector/types.ts::SelectorCoverageWarnings":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/selector/types.ts::SelectorSnapshotVerification":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/selector/what-to-watch-templates.ts::TEMPLATES":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/selector/what-to-watch-templates.ts::labelForSelectorReason":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/telegram-delivery-policy.ts::TELEGRAM_LOAD_GUARD_ASSUMPTIONS":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/lib/yield-scoring.ts::PYS_VENUE_PENALTY_SLOPE":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "shared/types/mint-burn-signals.ts::CoinFlowCompositeState":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "worker/src/cron/measured-execution/evidence-reader.ts::getDexMeasuredHistoryFreshnessSec":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "worker/src/cron/reserve-adapters/request.ts::NEUTRAL_ADAPTER_HEADERS":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "worker/src/cron/reserve-adapters/request.ts::fetchBinaryWithRetry":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "worker/src/cron/reserve-adapters/slice-math.ts::ratioFromTokenAmounts":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+  "worker/src/cron/telegram/dispatch/dispatch-telegram-state.ts::parseSnapshotIds":
+    "Unimported; masked by opaque-barrel propagation until the scanner narrowed it to exposed names. Delete in the Phase 3.2 dead-code pass.",
+};
+
+/**
+ * Shrink-only ceiling for exports of production modules that only tests or
+ * test fixtures import. The count is report-only: the scan fails only when it
+ * grows past this number; lower it when deletions shrink the count.
+ */
+export const TEST_ONLY_EXPORT_BASELINE = 1252;

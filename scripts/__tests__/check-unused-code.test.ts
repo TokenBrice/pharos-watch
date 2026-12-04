@@ -15,12 +15,7 @@ const TSX_LOADER = resolve(process.cwd(), "node_modules/tsx/dist/loader.mjs");
 
 let workspace: string | undefined;
 
-/**
- * The checker reads `process.cwd()` as its scan root, so a fixture tree plus a
- * subprocess exercises the real scanner rather than a reimplementation of it.
- * It resolves aliases from `vitest.config.ts` and audits the shared allowlist,
- * so the fixture must supply both to reach the scan itself.
- */
+/** The scanner resolves aliases from `vitest.config.ts` and audits the allowlist, so fixtures supply both. */
 const SCAFFOLD: Record<string, string> = {
   "vitest.config.ts":
     'import path from "node:path";\n' +
@@ -51,17 +46,13 @@ function writeFixture(
   return workspace;
 }
 
-/**
- * Scan a fixture workspace in-process. This is the same pipeline the CLI
- * executes, without paying a child-process startup per case; the real-process
- * exit contract is owned by the single `runCheckerCli` case below.
- */
+/** Scan a fixture in-process: the CLI's pipeline, without a child process per case. */
 function runChecker(
   files: Record<string, string>,
   args: string[] = [],
   scaffold: Record<string, string> = SCAFFOLD,
 ): { status: number; output: string } {
-  return scanForUnusedCode({ root: writeFixture(files, scaffold), argv: args });
+  return scanForUnusedCode({ root: writeFixture(files, scaffold), argv: args, testOnlyExportBaseline: 0 });
 }
 
 /** The suite's single real-process invocation: it spawns the actual CLI. */
@@ -84,14 +75,11 @@ function runCheckerCli(
   }
 }
 
-
 describe("check-unused-code export resolution", () => {
   it("credits a named use that reaches the declaring module through a wildcard re-export", () => {
     // `used` is imported from the barrel, never from its declaring module. The
     // scan must follow `export *` back to the owner, while the sibling export
     // that nothing imports is still reported.
-    // This case is the suite's single real-process invocation: it pins the
-    // checker's exit code and output through an actual child process.
     const { status, output } = runCheckerCli({
       "shared/owner.ts": "export const used = 1;\nexport const neverImported = 2;\n",
       "shared/barrel.ts": 'export * from "./owner";\n',
@@ -138,7 +126,7 @@ describe("check-unused-code production reachability", () => {
   const minimalScaffold = { "vitest.config.ts": SCAFFOLD["vitest.config.ts"] };
   const skipAudit = ["--skip-allowlist-audit"];
 
-  it("reports a production helper only tests import as dead, including through test-only re-exports", () => {
+  it("reports test-only modules and exports, narrowed opaque barrels and dead vendored UI", () => {
     // Tests are not consumers: a module whose only importers are test files is
     // dead product code, and a non-test barrel that only tests import must not
     // transitively vouch for what it re-exports.
@@ -151,6 +139,11 @@ describe("check-unused-code production reachability", () => {
         "src/lib/__tests__/barrel.test.ts":
           'import { victimValue } from "../test-only-barrel";\n\ntest("victim", () => victimValue);\n',
         "shared/victim.ts": "export const victimValue = 1;\n",
+        "src/app/page.tsx": 'export const load = () => import("@/lib/barrel");\n',
+        "src/lib/barrel.ts": 'export { exposed } from "./owner";\n',
+        "src/lib/owner.ts": "export const exposed = 1, hidden = 2, testOnly = 3;\n",
+        "src/lib/__tests__/owner.test.ts": 'import { testOnly } from "../owner";\n',
+        "src/components/ui/orphan.tsx": "export const Orphan = 1;\n",
       },
       skipAudit,
       minimalScaffold,
@@ -161,6 +154,8 @@ describe("check-unused-code production reachability", () => {
     expect(output).toContain(
       "shared/victim.ts (only referenced from modules that are not production-reachable)",
     );
+    expect(output).toMatch(/orphan\.tsx \(unreferenced[^]*owner\.ts :: hidden\n[^]*: 1 \(shrink-only baseline 0\)\.\n[^]*grew above/);
+    expect(output).not.toMatch(/:: (exposed|testOnly)/);
     expect(status).toBe(1);
   });
 
@@ -184,7 +179,6 @@ describe("check-unused-code production reachability", () => {
     expect(output).toContain("No dead internal modules or unused named exports found.");
     expect(status).toBe(0);
   });
-
 });
 
 const checker = resolve(process.cwd(), "scripts/ci/check-phishing-signatures.ts");
