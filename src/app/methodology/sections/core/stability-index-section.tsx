@@ -147,7 +147,7 @@ export function StabilityIndexMethodologySection() {
             {
               label: "Failure behavior",
               value:
-                "The cron preserves the last sample when aggregate market cap, paired trend denominator, active-depeg reads or DEWS inputs are unavailable. Assets without usable supply leave denominators, stressed weights and contributors; unpriced open events are omitted, never assigned synthetic calm. Successful partial publication is ok with quality and disclosed supply/trend omission IDs. Native quotes are not inferred from USD prices or FX; PSI adds no network requests",
+                "The cron preserves the last sample when aggregate market cap, paired trend denominator, active-depeg reads or DEWS inputs are unavailable. Assets without usable supply leave denominators, stressed weights and contributors; unpriced open events, including events outside their admitted coverage, are omitted, never assigned synthetic calm, and disclosed once per asset as unpriced. Successful partial publication is ok with quality and disclosed supply/trend omission IDs. Native quotes are not inferred from USD prices or FX; PSI adds no network requests",
             },
             {
               label: "Historical replay",

@@ -1,5 +1,19 @@
 [
   {
+    "version": "3.72",
+    "title": "Unpriced open depegs outside admitted coverage are disclosed",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "A scheduled PSI sample now discloses an open core depeg whose explicit admitted-coverage ledger omits the sample time as unpriced, instead of dropping it silently. The count resolves once per canonical asset after sibling events and admitted fallbacks are adjudicated.",
+    "impact": [
+      "An eligible open event whose admitted coverage omits the sample time, and that the continuity-quote fallback does not admit, adds its canonical asset to `openDepegsWithoutPrice` and the `open-depeg-no-price` degraded component. A sample can no longer read 100 / BEDROCK with `openDepegsWithoutPrice: 0` while such an event is open.",
+      "`openDepegsWithoutPrice` counts canonical assets, not rows: an asset with both an out-of-coverage event and an unpriced grouped sibling counts once. Reviewed disputes remain outside the universe and are not counted.",
+      "Score, severity, breadth, stress breadth, trend and condition bands are unchanged; the excluded event still contributes no synthetic deviation. Historical replay keeps treating time outside admitted coverage as no event activity, so this disclosure is live-only. Published history is not restated."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "3.71",
     "title": "Listing policy v2 core aggregate cutover",
     "date": "2026-11-25",

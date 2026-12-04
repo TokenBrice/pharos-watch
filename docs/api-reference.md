@@ -1002,8 +1002,8 @@ PSI and history, with optional `current.aggregateUniverse` (`core-stablecoins-v1
 
 ```json
 {
-  "currentVersion": "3.71",
-  "methodologyVersion": "3.71"
+  "currentVersion": "3.72",
+  "methodologyVersion": "3.72"
 }
 ```
 

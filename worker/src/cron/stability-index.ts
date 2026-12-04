@@ -370,6 +370,9 @@ export async function computeAndStoreStabilityIndex(
       (options?.referenceMode !== "per-observation" && pegKey === "peggedUSD"));
   };
   const grouped = new Map<string, DepegRow[]>();
+  // Open events outside admitted coverage stay disclosed as unpriced; the count resolves per canonical
+  // asset after grouped siblings and their fallbacks are adjudicated, so one asset is never counted twice.
+  const unpricedOpenDepegIds = new Set<string>();
   for (const r of activeDepegs.results ?? []) {
     const canonicalId = canonicalizePsiStablecoinId(r.stablecoin_id);
     if (!CORE_PSI_ELIGIBLE_IDS.has(canonicalId)) continue;
@@ -378,14 +381,20 @@ export async function computeAndStoreStabilityIndex(
       const latest = coverage ? coverage[coverage.length - 1] : undefined;
       // A fresh direct quote can reach the next PSI slot without extending the stored event history.
       if (!latest || now < latest.toSec || r.last_trusted_price_at !== latest.toSec - 1 ||
-          r.price_coverage_gap_started_at != null || hasPeerDeviationReceipt(r)) continue;
+          r.price_coverage_gap_started_at != null || hasPeerDeviationReceipt(r)) {
+        unpricedOpenDepegIds.add(canonicalId);
+        continue;
+      }
       const current = priceById.get(canonicalId);
       const observedAt = isNativePegEvent(r)
         ? readAdmittedNativeEventObservation(r, now, usesLegacyScoring(canonicalId, r) &&
           getReferenceMarket(PSI_ELIGIBLE_META_BY_ID.get(canonicalId)?.flags.pegCurrency) != null)?.observedAt
         : current ? current.upstreamObservedAt : replayPriceById.get(canonicalId)?.observedAt;
       if (observedAt == null || !Number.isSafeInteger(observedAt) || now - observedAt > DEPEG_MAX_CONTINUOUS_OBSERVATION_GAP_SEC ||
-          observedAt < latest.fromSec || observedAt >= latest.toSec) continue;
+          observedAt < latest.fromSec || observedAt >= latest.toSec) {
+        unpricedOpenDepegIds.add(canonicalId);
+        continue;
+      }
     }
     const list = grouped.get(canonicalId) ?? [];
     list.push(r);
@@ -402,7 +411,6 @@ export async function computeAndStoreStabilityIndex(
     factor: number;
   }[] = [];
   let replayPriceFallbackCount = 0;
-  let openDepegsWithoutPrice = 0;
   const hasScheduledEvent = [...grouped].some(([id, events]) =>
     getReferenceMarket(PSI_ELIGIBLE_META_BY_ID.get(id)?.flags.pegCurrency) != null &&
     events.some((event) => !legacyFxPegById.has(id) || legacyFxPegById.get(id) !== normalizePegType(event.peg_type)));
@@ -631,7 +639,7 @@ export async function computeAndStoreStabilityIndex(
     if (legacyAggregate.earliestStart !== Infinity) {
       includePsiEventDeviation(aggregate, legacyAggregate.worstBps, legacyAggregate.earliestStart);
     }
-    if (missingPrice) openDepegsWithoutPrice++;
+    if (missingPrice) unpricedOpenDepegIds.add(coinId);
     const { worstBps, earliestStart } = aggregate;
     if (mcapUsd == null || earliestStart === Infinity) continue;
     const ageDays = Math.max(0, (now - earliestStart) / DAY_SECONDS);
@@ -649,6 +657,7 @@ export async function computeAndStoreStabilityIndex(
   }
 
   throwIfAborted(signal);
+  const openDepegsWithoutPrice = unpricedOpenDepegIds.size;
   const degradedComponents: string[] = [
     ...(openDepegsWithoutPrice > 0 ? ["open-depeg-no-price"] : []),
     ...(supplyUnavailableIds.length > 0 ? ["supply-unavailable"] : []),

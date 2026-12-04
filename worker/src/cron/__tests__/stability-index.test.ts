@@ -600,10 +600,11 @@ describe("computeAndStoreStabilityIndex", () => {
     return { db, now, startedAt, asset };
   }
 
-  async function expectDewsScore(db: TestDb, count: number, stress: number, score: number) {
+  async function expectDewsScore(db: TestDb, count: number, stress: number, score: number, unpriced: number) {
     expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
     const snapshot = readInsertedInputSnapshot(db);
     expect(snapshot.contributors).toHaveLength(count);
+    expect(snapshot.openDepegsWithoutPrice).toBe(unpriced);
     expect(snapshot.dewsStressBreadth).toBeCloseTo(stress, 4);
     expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score });
   }
@@ -611,13 +612,13 @@ describe("computeAndStoreStabilityIndex", () => {
   it("counts DEWS stress while an open event is unpriced and deduplicates it once priced", async () => {
     const { db, now, startedAt, asset } = eurcWithDews();
     const update = db.sqlite.prepare("UPDATE depeg_events SET last_trusted_price_at = ?, admitted_coverage_json = ?");
-    for (const [lastTrusted, price, stress, count, score] of [
-      [now - 3 * 3600, null, 1.5 * Math.sqrt(5), 0, 96.6],
-      [now, 1.078, 0, 1, 25.3],
+    for (const [lastTrusted, price, stress, count, score, unpriced] of [
+      [now - 3 * 3600, null, 1.5 * Math.sqrt(5), 0, 96.6, 1],
+      [now, 1.078, 0, 1, 25.3, 0],
     ] as const) {
       update.run(lastTrusted, JSON.stringify([{ fromSec: startedAt, toSec: lastTrusted + 1 }]));
       asset.price = price;
-      await expectDewsScore(db, count, stress, score);
+      await expectDewsScore(db, count, stress, score, unpriced);
     }
   });
 
@@ -634,7 +635,24 @@ describe("computeAndStoreStabilityIndex", () => {
         db.sqlite.prepare(`INSERT INTO depeg_event_provenance (event_id, source_kind, quote_mode, public_json, created_at, updated_at)
           VALUES (1, 'live', 'usd', '{"auditVerdict":"disputed"}', ?, ?)`).run(now, now);
       }
-      await expectDewsScore(db, 0, 3.3541, 96.6);
+      // An open event outside its admitted coverage is unpriced, not calm; a reviewed dispute leaves the universe.
+      await expectDewsScore(db, 0, 3.3541, 96.6, disputed ? 0 : 1);
+    }
+  });
+
+  it("counts an unpriced open depeg once per canonical asset after its siblings are adjudicated", async () => {
+    const now = Math.floor(Date.now() / 1000);
+    const db = makeDb({ depegRows: [depegRow("usdt-tether", now - 7200), depegRow("usdt-tether", now - 3600)] });
+    // The older row lapsed out of its admitted coverage and never reaches the grouped siblings.
+    db.sqlite.prepare("UPDATE depeg_events SET last_trusted_price_at = ?, admitted_coverage_json = ? WHERE id = 1")
+      .run(now - 5400, JSON.stringify([{ fromSec: now - 7200, toSec: now - 5399 }]));
+    for (const [price, contributors] of [[0.98, 1], [null, 0]] as const) {
+      vi.mocked(loadStablecoinsCache).mockResolvedValueOnce(cacheOk([makeStabilityAsset({ price })], now));
+      expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
+      const snapshot = readInsertedInputSnapshot(db);
+      expect(snapshot.contributors).toHaveLength(contributors);
+      expect(snapshot.openDepegsWithoutPrice).toBe(1);
+      expect(snapshot.degradedComponents).toContain("open-depeg-no-price");
     }
   });
 
@@ -665,6 +683,8 @@ describe("computeAndStoreStabilityIndex", () => {
       expect((await computeAndStoreStabilityIndex(db)).status).toBe("ok");
       expect(db.sqlite.prepare("SELECT score FROM stability_index_samples").get()).toMatchObject({ score });
       expect(readInsertedInputSnapshot(db).contributors.map(({ bps }) => bps)).toEqual(score === 90.9 ? [-3000] : []);
+      // Only the admitted continuity quote prices the out-of-ledger event.
+      expect(readInsertedInputSnapshot(db).openDepegsWithoutPrice).toBe(score === 90.9 ? 0 : 1);
     }
   });
 
