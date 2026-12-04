@@ -247,6 +247,37 @@ export async function fetchSafetyScoreHistoryCompatibilityRows(
 }
 
 /**
+ * Read-only pre-V2 rows that no V2 row supersedes, for the versioned
+ * contract's `legacyHistory`. Same predicate as the compatibility projection's
+ * legacy branch; the NOT EXISTS probe seeks `idx_safety_score_history_v2_legacy_row`.
+ */
+export async function fetchUnmatchedSafetyScoreLegacyRows(
+  db: D1Database,
+  stablecoinId: string,
+  cutoff: number,
+): Promise<SafetyScoreHistoryCompatibilityRow[]> {
+  const result = await db
+    .prepare(
+      `SELECT /* pharos:safety-score-history-v2:legacy-unmatched */
+              legacy.recorded_at, legacy.grade, legacy.score, legacy.prev_grade,
+              legacy.prev_score, legacy.methodology_version
+         FROM safety_grade_history legacy
+        WHERE legacy.stablecoin_id = ?
+          AND legacy.recorded_at >= ?
+          AND NOT EXISTS (
+            SELECT 1
+              FROM safety_score_history_v2 v2
+             WHERE v2.stablecoin_id = legacy.stablecoin_id
+               AND v2.legacy_recorded_at = legacy.recorded_at
+          )
+        ORDER BY legacy.recorded_at ASC`,
+    )
+    .bind(stablecoinId, cutoff)
+    .all<SafetyScoreHistoryCompatibilityRow>();
+  return result.results ?? [];
+}
+
+/**
  * Rows for the versioned history contract. Unlike the V8 compatibility
  * projection, this deliberately includes non-comparable boundary baselines.
  */

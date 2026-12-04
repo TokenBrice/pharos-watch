@@ -1,7 +1,7 @@
 import { readJsonResponse } from "../../test-helpers/__shared/auth";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SafetyScoreHistoryV2ResponseSchema } from "@shared/types/safety-score-history";
-import { mockD1 } from "@shared/test-utils/mock-d1";
+import { matchMarker, mockD1 } from "@shared/test-utils/mock-d1";
 import { registerStablecoinParameterContract } from "../../test-helpers/__shared/endpoint-contracts";
 import { handleSafetyScoreHistory } from "../safety-score-history";
 import { handleSafetyScoreHistoryV2 } from "../safety-score-history-v2";
@@ -256,6 +256,19 @@ describe("handleSafetyScoreHistoryV2", () => {
 
     expect(body.history).toHaveLength(1);
     expect(body.history[0]?.safetyScoreIdentity.model).toBe("v9");
+    expect(body.malformedRows).toBe(1);
+  });
+
+  it("adds unmatched legacy rows as legacyHistory, counting a malformed one", async () => {
+    const db = mockD1([
+      matchMarker("safety-score-history-v2:legacy-unmatched", [makeHistoryRow({ recorded_at: 100 }), makeHistoryRow({ grade: "Z" })]),
+      { match: "FROM safety_score_history_v2", rows: [v9BoundaryRow()] },
+      { match: "cron_runs", rows: [] },
+    ]);
+    const response = await handleSafetyScoreHistoryV2(db, new URL("https://x/api/safety-score-history-v2?stablecoin=usdc-circle"));
+    const body = SafetyScoreHistoryV2ResponseSchema.parse(await readJsonResponse(response, 200));
+    expect(body.history[0]?.safetyScoreIdentity.model).toBe("v9");
+    expect(body.legacyHistory).toEqual([{ date: 100, grade: "B+", score: 78, prevGrade: "B", prevScore: 74, methodologyVersion: "5.5" }]);
     expect(body.malformedRows).toBe(1);
   });
 

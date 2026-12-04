@@ -1135,7 +1135,7 @@ Legacy bounded long-range safety-score history for a stablecoin. [Full endpoint 
 
 ### `GET /api/safety-score-history-v2`
 
-Boundary-aware safety-score history with full score-model identity and transition kinds; the legacy endpoint remains the V8 compatibility projection. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
+Boundary-aware safety-score history with full score-model identity and transition kinds, plus optional `legacyHistory`: pre-V2 rows that no V2 row supersedes, in the legacy point shape. [Full endpoint contract](https://pharos.watch/openapi.json#/paths/~1api~1safety-score-history-v2/get).
 
 - **Operation ID:** `safetyScoreHistoryV2`
 - **Path:** `/api/safety-score-history-v2`

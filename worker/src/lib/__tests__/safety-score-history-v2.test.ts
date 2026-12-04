@@ -16,6 +16,7 @@ import {
   fetchSafetyScoreHistoryCompatibilityRows,
   fetchSafetyScoreHistoryV2Rows,
   fetchLatestSafetyScoreHistoryV2Rows,
+  fetchUnmatchedSafetyScoreLegacyRows,
   prepareSafetyScoreHistoryBoundaryWrite,
   prepareSafetyScoreHistoryV2Write,
   safetyScoreHistoryIdentitiesAreComparable,
@@ -389,6 +390,8 @@ describe("Safety Score history V2", () => {
       [200, "A"],
       [300, "A+"],
     ]);
+    expect((await fetchUnmatchedSafetyScoreLegacyRows(db, "usdc-circle", 0)).map((row) => [row.recorded_at, row.grade]))
+      .toEqual([[100, "B"]]);
 
     const tapeRows = await db
       .prepare(

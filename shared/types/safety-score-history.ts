@@ -2,7 +2,7 @@ import { z } from "zod";
 import { ReportCardGradeSchema } from "./report-card-grade";
 import { SafetyScorePublicationIdentitySchema } from "./safety-score-publication";
 
-const SafetyScoreHistoryPointSchema = z.object({
+export const SafetyScoreHistoryPointSchema = z.object({
   date: z.number(),
   grade: ReportCardGradeSchema,
   score: z.number().nullable(),
@@ -35,10 +35,16 @@ const SafetyScoreHistoryV2PointSchema = z.object({
 });
 export type SafetyScoreHistoryV2Point = z.infer<typeof SafetyScoreHistoryV2PointSchema>;
 
-/** Versioned, boundary-aware history. The legacy array remains V8-compatible. */
+/**
+ * Versioned, boundary-aware history. The legacy array remains V8-compatible.
+ * `legacyHistory` carries pre-V2 `safety_grade_history` rows that no V2 row
+ * supersedes, so one read covers the full series; it is optional because
+ * older Workers and edge-cached bodies omit it.
+ */
 export const SafetyScoreHistoryV2ResponseSchema = z.object({
   schemaVersion: z.literal(2),
   history: z.array(SafetyScoreHistoryV2PointSchema),
+  legacyHistory: z.array(SafetyScoreHistoryPointSchema).optional(),
   malformedRows: z.number().int().nonnegative().optional(),
 });
 export type SafetyScoreHistoryV2Response = z.infer<typeof SafetyScoreHistoryV2ResponseSchema>;
