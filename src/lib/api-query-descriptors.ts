@@ -36,7 +36,6 @@ import type { RedemptionBackstopsResponse } from "@shared/types/redemption";
 import type { RedemptionBackstopCoinResponse } from "@shared/types/redemption";
 import type { YieldRanking, YieldRankingsCoinResponse } from "@shared/types/yield";
 import type {
-  SafetyScoreHistoryResponse,
   SafetyScoreHistoryV2Response,
 } from "@shared/types/safety-score-history";
 import type { ReportCardsV9CurrentResponse, SafetyGradesResponse } from "@shared/types/report-cards-v9";
@@ -506,17 +505,6 @@ export const FRONTEND_API_QUERY_DESCRIPTORS = {
     createLazySchema<RedemptionBackstopsResponse>(
       async () => (await import("@shared/types/redemption")).RedemptionBackstopsResponseSchema,
     ),
-  ),
-  safetyScoreHistory: defineParameterizedApiQuery(
-    "meta",
-    createLazySchema<SafetyScoreHistoryResponse>(
-      async () => (await import("@shared/types/safety-score-history")).SafetyScoreHistoryResponseSchema,
-    ),
-    (stablecoinId: string, days: number = 3650) => ({
-      queryKey: ["safety-score-history", stablecoinId, days] as const,
-      path: API_PATHS.safetyScoreHistory(stablecoinId, days),
-      producerIntervalMs: CRON_SAFETY_GRADE_HISTORY,
-    }),
   ),
   safetyScoreHistoryV2: defineParameterizedApiQuery(
     "meta",

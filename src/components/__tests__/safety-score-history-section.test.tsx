@@ -1,13 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 
-const { useSafetyScoreHistoryMock, useSafetyScoreHistoryV2Mock } = vi.hoisted(() => ({
-  useSafetyScoreHistoryMock: vi.fn(),
+const { useSafetyScoreHistoryV2Mock } = vi.hoisted(() => ({
   useSafetyScoreHistoryV2Mock: vi.fn(),
 }));
 
 vi.mock("@/hooks/api-hooks", () => ({
-  useSafetyScoreHistory: useSafetyScoreHistoryMock,
   useSafetyScoreHistoryV2: useSafetyScoreHistoryV2Mock,
 }));
 
@@ -40,22 +38,28 @@ afterEach(() => {
 import { afterEach } from "vitest";
 
 const renderUsdtHistory = () => renderToStaticMarkup(<SafetyScoreHistorySection stablecoinId="usdt-tether" />);
+const FRESH = { updatedAt: NOW_SEC - 3_600, ageSeconds: 3_600, status: "fresh" };
+
+/** One identity-aware read; `data: undefined` is a missing read, `legacyHistory: undefined` an older body. */
+function mockRead(data: { history?: unknown[]; legacyHistory?: unknown[] } | undefined, lane: Record<string, unknown> = {}) {
+  useSafetyScoreHistoryV2Mock.mockReturnValue({
+    data: data && { schemaVersion: 2, history: [], legacyHistory: [], ...data },
+    meta: FRESH,
+    isLoading: false,
+    error: null,
+    ...lane,
+  });
+}
 
 describe("SafetyScoreHistorySection", () => {
   beforeEach(() => {
-    useSafetyScoreHistoryMock.mockReset();
     useSafetyScoreHistoryV2Mock.mockReset();
-    useSafetyScoreHistoryV2Mock.mockReturnValue({
-      data: { schemaVersion: 2, history: [] },
-      meta: { updatedAt: NOW_SEC - 3_600, ageSeconds: 3_600, status: "fresh" },
-      isLoading: false,
-      error: null,
-    });
+    mockRead({});
   });
 
   it("renders summary stats, timeline bar, and transition list", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({
-      data: [
+    mockRead({
+      legacyHistory: [
         {
           date: 1_741_000_000,
           grade: "B",
@@ -73,17 +77,14 @@ describe("SafetyScoreHistorySection", () => {
           methodologyVersion: "5.5",
         },
       ],
-      meta: { updatedAt: NOW_SEC - 7_200, ageSeconds: 7_200, status: "fresh" },
-      isLoading: false,
-      error: null,
     });
 
     const html = renderUsdtHistory();
 
     expect(html).toContain("Best grade");
     expect(html).toContain("Lowest grade");
-    // The oldest required lane (legacy, 2h old) bounds the dated streak.
-    expect(html).toContain(`Streak as of ${new Date((NOW_SEC - 7_200) * 1000).toISOString().slice(0, 10)}`);
+    // The read's producer generation bounds the dated streak.
+    expect(html).toContain(`Streak as of ${new Date((NOW_SEC - 3_600) * 1000).toISOString().slice(0, 10)}`);
     expect(html).not.toContain("Current streak");
     // The dated streak spans both mobile columns so its label fits on one line at 390px.
     expect(html).toContain('class="pharos-inset px-3 py-1.5 col-span-2 sm:col-span-1"><p class="pharos-label">Streak as of');
@@ -96,7 +97,8 @@ describe("SafetyScoreHistorySection", () => {
     // Initial grade still present
     expect(html).toContain("Initial grade");
     expect(html).toContain(`Safety Score history as of ${new Date((NOW_SEC - 3_600) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`);
-    expect(html).toContain(`Legacy history as of ${new Date((NOW_SEC - 7_200) * 1000).toISOString().slice(0, 16).replace("T", " ")} UTC`);
+    expect(html).not.toContain("Legacy history");
+    expect(html).not.toContain("data-grade-history-legacy-unavailable");
     // The header chip is the age chip every module carries, dated at the
     // lane's producer generation, never a bare calendar date.
     expect(html).toContain(`dateTime="${new Date((NOW_SEC - 3_600) * 1000).toISOString()}"`);
@@ -105,50 +107,39 @@ describe("SafetyScoreHistorySection", () => {
   });
 
   it("merges identity-aware grade changes and collapses repeated baselines", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({
-      data: [
+    mockRead({
+      legacyHistory: [
         { date: 1_740_000_000, grade: "C+", score: 61, prevGrade: "B-", prevScore: 65, methodologyVersion: "8.17" },
       ],
-      meta: { updatedAt: NOW_SEC - 10_000, ageSeconds: 10_000, status: "fresh" },
-      isLoading: false,
-      error: null,
-    });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({
-      data: {
-        schemaVersion: 2,
-        history: [
-          {
-            date: 1_740_100_000,
-            grade: "C+",
-            score: 64,
-            prevGrade: null,
-            prevScore: null,
-            transitionKind: "methodology-boundary-baseline",
-            safetyScoreIdentity: makeV9Identity("9.1", "test"),
-          },
-          {
-            date: 1_740_200_000,
-            grade: "D",
-            score: 49,
-            prevGrade: null,
-            prevScore: null,
-            transitionKind: "methodology-boundary-baseline",
-            safetyScoreIdentity: makeV9Identity("9.2", "test-2"),
-          },
-          {
-            date: 1_740_300_000,
-            grade: "D",
-            score: 48,
-            prevGrade: null,
-            prevScore: null,
-            transitionKind: "methodology-boundary-baseline",
-            safetyScoreIdentity: makeV9Identity("9.21", "test-3"),
-          },
-        ],
-      },
-      meta: { updatedAt: NOW_SEC - 1_000, ageSeconds: 1_000, status: "fresh" },
-      isLoading: false,
-      error: null,
+      history: [
+        {
+          date: 1_740_100_000,
+          grade: "C+",
+          score: 64,
+          prevGrade: null,
+          prevScore: null,
+          transitionKind: "methodology-boundary-baseline",
+          safetyScoreIdentity: makeV9Identity("9.1", "test"),
+        },
+        {
+          date: 1_740_200_000,
+          grade: "D",
+          score: 49,
+          prevGrade: null,
+          prevScore: null,
+          transitionKind: "methodology-boundary-baseline",
+          safetyScoreIdentity: makeV9Identity("9.2", "test-2"),
+        },
+        {
+          date: 1_740_300_000,
+          grade: "D",
+          score: 48,
+          prevGrade: null,
+          prevScore: null,
+          transitionKind: "methodology-boundary-baseline",
+          safetyScoreIdentity: makeV9Identity("9.21", "test-3"),
+        },
+      ],
     });
 
     const html = renderToStaticMarkup(<SafetyScoreHistorySection stablecoinId="nusd-neutrl" />);
@@ -169,18 +160,12 @@ describe("SafetyScoreHistorySection", () => {
       transitionKind: "methodology-boundary-baseline", safetyScoreIdentity: makeV9Identity(version, `g-${version}`),
     });
     beforeEach(() => {
-      useSafetyScoreHistoryMock.mockReturnValue({ data: [], meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" }, isLoading: false, error: null });
-      useSafetyScoreHistoryV2Mock.mockReturnValue({
-        data: { schemaVersion: 2, history: [
-          baseline(NOW_SEC - 3 * DAY, "A+", 90, "9.90"),
-          baseline(NOW_SEC - 2 * DAY, "C", 55, "9.92"),
-          baseline(NOW_SEC - DAY, "A+", 90, "9.94"),
-          baseline(NOW_SEC - 600, "B", 72, "9.95"),
-        ] },
-        meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" },
-        isLoading: false,
-        error: null,
-      });
+      mockRead({ history: [
+        baseline(NOW_SEC - 3 * DAY, "A+", 90, "9.90"),
+        baseline(NOW_SEC - 2 * DAY, "C", 55, "9.92"),
+        baseline(NOW_SEC - DAY, "A+", 90, "9.94"),
+        baseline(NOW_SEC - 600, "B", 72, "9.95"),
+      ] }, { meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" } });
     });
 
     it("keeps a reverted one-day methodology blip out of the lowest grade and names it", () => {
@@ -220,70 +205,40 @@ describe("SafetyScoreHistorySection", () => {
     });
   });
 
-  it("omits lane provenance and the streak when history meta is unavailable", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({
-      data: [
-        { date: 1_741_000_000, grade: "B", score: 74, prevGrade: null, prevScore: null, methodologyVersion: "6.0" },
-      ],
-      meta: null,
-      isLoading: false,
-      error: null,
-    });
+  const LEGACY_B = [{ date: 1_741_000_000, grade: "B", score: 74, prevGrade: null, prevScore: null, methodologyVersion: "6.0" }];
+  const V2_ROWS = [{
+    date: 1_741_500_000, grade: "B+", score: 78, prevGrade: "B", prevScore: 74,
+    transitionKind: "grade-change", safetyScoreIdentity: makeV9Identity("9.30", "v2"),
+  }];
 
-    useSafetyScoreHistoryV2Mock.mockReturnValue({ data: { schemaVersion: 2, history: [] }, meta: null, isLoading: false, error: null });
-
+  it("omits provenance and the streak when the read's generation is unknown", () => {
+    mockRead({ legacyHistory: LEGACY_B }, { meta: null });
     const html = renderUsdtHistory();
     expect(html).not.toContain(" as of ");
     expect(html).not.toContain("Streak");
     expect(html).toContain("Best grade");
   });
 
-  const LEGACY_B = {
-    data: [{ date: 1_741_000_000, grade: "B", score: 74, prevGrade: null, prevScore: null, methodologyVersion: "6.0" }],
-    meta: { updatedAt: NOW_SEC - 7_200, ageSeconds: 7_200, status: "fresh" },
-    isLoading: false,
-    error: null,
-  };
-  const V2_ROWS = {
-    schemaVersion: 2,
-    history: [{
-      date: 1_741_500_000, grade: "B+", score: 78, prevGrade: "B", prevScore: 74,
-      transitionKind: "grade-change", safetyScoreIdentity: makeV9Identity("9.30", "v2"),
-    }],
-  };
-
-  it.each([
-    ["errored", { data: undefined, meta: null, isLoading: false, error: new Error("v2 down") }],
-    ["loading", { data: undefined, meta: null, isLoading: true, error: null }],
-  ])("retains legacy B with %s V2 but claims no current B or B-to-now", (_name, v2) => {
-    useSafetyScoreHistoryMock.mockReturnValue(LEGACY_B);
-    useSafetyScoreHistoryV2Mock.mockReturnValue(v2);
+  it("treats a body without legacyHistory as unavailable pre-V2 history, never as none", () => {
+    mockRead({ history: V2_ROWS, legacyHistory: undefined });
     const html = renderUsdtHistory();
-    expect(html).toContain("Grade History");
-    expect(html).toContain("Initial grade");
+    expect(html).toContain("data-grade-history-legacy-unavailable");
+    expect(html).toContain("Upgraded </span>from B");
+    // No all-time extreme or dated streak over an incomplete series.
+    expect(html).not.toContain("Best grade");
     expect(html).not.toContain("Streak");
-    expect(html).not.toContain("Current streak");
-    expect(html).not.toContain('role="img"');
-    expect(html).not.toMatch(/\bnow\b/i);
-    expect(html).toContain(`Legacy history as of`);
-    expect(html).not.toContain("Safety Score history as of");
+
+    // An empty identity-aware series is not "no history" while the legacy series is unknown.
+    mockRead({ legacyHistory: undefined });
+    const empty = renderUsdtHistory();
+    expect(empty).toContain("Grade History");
+    expect(empty).toContain("data-grade-history-legacy-unavailable");
   });
 
-  it("names a failed V2 lane with nothing retained while keeping legacy rows", () => {
-    useSafetyScoreHistoryMock.mockReturnValue(LEGACY_B);
-    useSafetyScoreHistoryV2Mock.mockReturnValue({ data: undefined, meta: null, isLoading: false, error: new Error("v2 down") });
-    const html = renderUsdtHistory();
-    expect(html).toContain("Could not refresh Safety Score history");
-    expect(html).toContain("Initial grade");
-  });
-
-  it("caps a stale retained V2 timeline and streak at its fixed as-of, not now", () => {
+  it("caps a stale retained timeline and streak at its fixed as-of, not now", () => {
     const v2Generation = 1_741_600_000; // ~4.6 days before NOW_SEC
-    useSafetyScoreHistoryMock.mockReturnValue({ ...LEGACY_B, meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" } });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({
-      data: V2_ROWS,
+    mockRead({ history: V2_ROWS, legacyHistory: LEGACY_B }, {
       meta: { updatedAt: v2Generation, ageSeconds: NOW_SEC - v2Generation, status: "stale" },
-      isLoading: false,
       error: new Error("refresh failed"),
     });
     const html = renderUsdtHistory();
@@ -298,51 +253,34 @@ describe("SafetyScoreHistorySection", () => {
     expect(html).toMatch(/width:16\.6/);
   });
 
-  it("never merges unequal or null lane clocks into one freshness claim", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({ ...LEGACY_B, meta: { updatedAt: null, ageSeconds: null, status: "unknown" } });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({ data: V2_ROWS, meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" }, isLoading: false, error: null });
-    const html = renderUsdtHistory();
-    expect(html).toContain("Safety Score history as of");
-    expect(html).not.toContain("Legacy history as of");
-    // A retained lane with an unknown clock leaves no defensible endpoint.
-    expect(html).not.toContain("Streak");
-  });
-
-  it("renders retained rows while a sibling lane is loading, and nothing when both are unavailable", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({ data: undefined, meta: null, isLoading: true, error: null });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({ data: V2_ROWS, meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" }, isLoading: false, error: null });
-    expect(renderUsdtHistory()).toContain("Upgraded </span>from B");
-
-    useSafetyScoreHistoryMock.mockReturnValue({ data: undefined, meta: null, isLoading: false, error: new Error("legacy down") });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({ data: undefined, meta: null, isLoading: false, error: new Error("v2 down") });
+  it("names a failed read with nothing retained, and omits a loading or successful empty one", () => {
+    mockRead(undefined, { meta: null, error: new Error("v2 down") });
     const failed = renderUsdtHistory();
-    expect(failed).toContain("Could not refresh");
+    expect(failed).toContain("Could not refresh Safety Score history");
     expect(failed).not.toContain("Failed to load this dataset");
 
-    useSafetyScoreHistoryMock.mockReturnValue({ data: [], meta: { updatedAt: NOW_SEC, ageSeconds: 0, status: "fresh" }, isLoading: false, error: null });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({ data: { schemaVersion: 2, history: [] }, meta: { updatedAt: NOW_SEC, ageSeconds: 0, status: "fresh" }, isLoading: false, error: null });
+    mockRead(undefined, { meta: null, isLoading: true });
+    expect(renderUsdtHistory()).toBe("");
+    mockRead({});
     expect(renderUsdtHistory()).toBe("");
   });
 
-  it("keeps a retained refresh failure silent and warns only on material lane age", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({ ...LEGACY_B, error: new Error("refetch failed") });
+  it("keeps a retained refresh failure silent and warns only on material age", () => {
+    mockRead({ legacyHistory: LEGACY_B }, { error: new Error("refetch failed") });
     const silent = renderUsdtHistory();
     // The age chip's live region stays empty; no notice is drawn.
     expect(silent).not.toMatch(/role="status"[^>]*>[^<]/);
     expect(silent).not.toContain("Showing an older snapshot");
 
-    useSafetyScoreHistoryMock.mockReturnValue({ ...LEGACY_B, meta: { updatedAt: NOW_SEC - 30 * 86_400, ageSeconds: 30 * 86_400, status: "stale" } });
+    mockRead({ legacyHistory: LEGACY_B }, { meta: { updatedAt: NOW_SEC - 30 * 86_400, ageSeconds: 30 * 86_400, status: "stale" } });
     const stale = renderUsdtHistory();
     expect(stale).toContain("Showing an older snapshot");
-    expect(stale).toContain("Legacy history");
+    expect(stale).toContain("Safety Score history");
   });
 
   it("names no best or lowest grade when every observation is NR", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({
-      data: [{ date: 1_741_000_000, grade: "NR", score: null, prevGrade: null, prevScore: null, methodologyVersion: "6.0" }],
-      meta: { updatedAt: NOW_SEC - 7_200, ageSeconds: 7_200, status: "fresh" },
-      isLoading: false,
-      error: null,
+    mockRead({
+      legacyHistory: [{ date: 1_741_000_000, grade: "NR", score: null, prevGrade: null, prevScore: null, methodologyVersion: "6.0" }],
     });
     const html = renderUsdtHistory();
     expect(html).not.toContain("Best grade");
@@ -350,13 +288,7 @@ describe("SafetyScoreHistorySection", () => {
   });
 
   it("ends the streak and the open segment at the last observation when the asset has no current grade", () => {
-    useSafetyScoreHistoryMock.mockReturnValue({ ...LEGACY_B, meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" } });
-    useSafetyScoreHistoryV2Mock.mockReturnValue({
-      data: V2_ROWS,
-      meta: { updatedAt: NOW_SEC - 60, ageSeconds: 60, status: "fresh" },
-      isLoading: false,
-      error: null,
-    });
+    mockRead({ history: V2_ROWS, legacyHistory: LEGACY_B });
     const html = renderToStaticMarkup(
       <SafetyScoreHistorySection stablecoinId="xmd-metal-dollar" currentlyRated={false} />,
     );

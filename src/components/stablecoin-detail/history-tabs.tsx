@@ -16,7 +16,7 @@ import { flushSync } from "react-dom";
 import type { DepegHistory as DepegHistoryComponent } from "@/components/depeg/depeg-history";
 import type { LiveGrade } from "@/components/stablecoin-detail/safety-score-history-section";
 import { Skeleton } from "@/components/ui/skeleton";
-import { useDepegResolverReview, useSafetyScoreHistory, useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
+import { useDepegResolverReview, useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
 import { TAB_PANEL_REVEAL_EVENT } from "@/lib/anchor-reveal";
 import { isDepegResolverEnabled, isDepegResolverReviewerEnabled } from "@/lib/feature-flags";
 import { projectDdrTrackRecordSummary } from "@/lib/stablecoin-detail-ddr-track-record-client";
@@ -103,8 +103,10 @@ const LiveDdrTrackRecordSection = dynamic(
 /**
  * Availability reads live behind the History viewport gate, not in the shell.
  * The initial grade tab is therefore a deterministic loading state instead of
- * an eager `useSafetyScoreHistory` query, and no DDR tab is speculated before
- * its source answers.
+ * an eager grade-history query, and no DDR tab is speculated before its source
+ * answers. One identity-aware read covers both series: a body that omits
+ * `legacyHistory` (an older Worker or edge-cached copy) leaves pre-V2 history
+ * unknown, never empty, so the tab stays.
  */
 function HistoryTabAvailabilityProbe({
   stablecoinId,
@@ -115,18 +117,19 @@ function HistoryTabAvailabilityProbe({
   isNavToken: boolean;
   onAvailabilityChange: (availability: HistoryTabAvailability) => void;
 }) {
-  const legacyGrades = useSafetyScoreHistory(stablecoinId);
-  const identityGrades = useSafetyScoreHistoryV2(stablecoinId);
+  const grades = useSafetyScoreHistoryV2(stablecoinId);
+  const gradeData = grades.data;
   const ddrEnabled = !isNavToken && isDepegResolverEnabled() && isDepegResolverReviewerEnabled();
   const ddrQuery = useDepegResolverReview({ enabled: ddrEnabled });
   const ddrData = ddrQuery.data;
 
-  const grade = legacyGrades.isLoading
-    || identityGrades.isLoading
-    || legacyGrades.error != null
-    || identityGrades.error != null
-    || (legacyGrades.data?.length ?? 0) > 0
-    || (identityGrades.data?.history.length ?? 0) > 0;
+  const grade = grades.isLoading
+    || grades.error != null
+    || (gradeData != null && (
+      gradeData.legacyHistory === undefined
+      || gradeData.legacyHistory.length > 0
+      || gradeData.history.length > 0
+    ));
   const ddr = ddrEnabled && (
     projectDdrTrackRecordSummary(ddrData, stablecoinId) != null
     || ddrQuery.error != null
