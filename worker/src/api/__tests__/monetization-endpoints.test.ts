@@ -90,7 +90,7 @@ function makeSafetyScoreCacheRows(nowSec: number, overrides?: { held?: boolean; 
   };
 }
 
-function makeValidRedemptionRow(stablecoinId: string, updatedAt: number) {
+function makeValidRedemptionRow(stablecoinId: string, updatedAt: number, details: Record<string, unknown> = {}) {
   return {
     stablecoin_id: stablecoinId, score: 92, dex_liquidity_score: 95, access_score: 90, settlement_score: 95,
     execution_certainty_score: 90, capacity_score: 95, output_asset_quality_score: 95, cost_score: 90,
@@ -101,7 +101,7 @@ function makeValidRedemptionRow(stablecoinId: string, updatedAt: number) {
     details_json: JSON.stringify({
       resolutionState: "resolved", capacityConfidence: "documented-bound", capacitySemantics: "immediate-bounded",
       feeConfidence: "fixed", feeModelKind: "fixed-bps", modelConfidence: "high", routeStatus: "open",
-      routeStatusSource: "static-config", holderEligibility: "verified-customer",
+      routeStatusSource: "static-config", holderEligibility: "verified-customer", ...details,
     }),
   };
 }
@@ -235,26 +235,15 @@ function buildRiskCheckMockDb(nowSec: number, options?: {
   // The public cache contract recomputes the manifest base hash; the fixture must carry the real one.
   ddrPayload._meta.basePayloadHash = computeDdrManifestBasePayloadHash(DdrResponseSchema.parse(ddrPayload));
 
-  const ddrEnvelope = {
-    generation: DDR_SNAPSHOT_CACHE_GENERATION,
-    methodologyVersion: DDR_METHODOLOGY_VERSION,
-    payload: ddrPayload,
-  };
-
+  const ddrEnvelope = { generation: DDR_SNAPSHOT_CACHE_GENERATION, methodologyVersion: DDR_METHODOLOGY_VERSION, payload: ddrPayload };
   const dewsPointer = {
-    updatedAt: dewsAt,
-    source: "compute-dews",
-    publishStatus: "published",
-    coverageVersion: 2,
-    expectedRowCount: 2,
+    updatedAt: dewsAt, source: "compute-dews", publishStatus: "published", coverageVersion: 2, expectedRowCount: 2,
     stablecoinIdsDigest: "d".repeat(64),
   };
 
   const cacheRows = [
     { key: "stablecoins", value: JSON.stringify(stablecoinsPayload), updated_at: stablecoinsAt },
-    ...(options?.missingPegAnalytics
-      ? []
-      : [{ key: "peg-analytics", value: JSON.stringify(pegAnalyticsPayload), updated_at: freshAt }]),
+    ...(options?.missingPegAnalytics ? [] : [{ key: "peg-analytics", value: JSON.stringify(pegAnalyticsPayload), updated_at: freshAt }]),
     { key: "depeg-resolver:snapshot", value: JSON.stringify(ddrEnvelope), updated_at: freshAt },
     { key: "dews:published-generation", value: JSON.stringify(dewsPointer), updated_at: dewsAt },
   ];
@@ -262,49 +251,21 @@ function buildRiskCheckMockDb(nowSec: number, options?: {
   const redemptionRows = [
     options?.eventualOnlyRedemptionCoinId === "usdc-circle"
       ? {
-          ...makeValidRedemptionRow("usdc-circle", redemptionAt),
-          score: null,
-          capacity_score: null,
-          immediate_capacity_usd: null,
-          immediate_capacity_ratio: null,
-          details_json: JSON.stringify({
-            resolutionState: "resolved",
-            capacityConfidence: "documented-bound",
-            capacitySemantics: "eventual-only",
-            eventualRedeemabilityScore: 72,
-            feeConfidence: "fixed",
-            feeModelKind: "fixed-bps",
-            modelConfidence: "high",
-            routeStatus: "open",
-            routeStatusSource: "static-config",
-            holderEligibility: "verified-customer",
-          }),
+          ...makeValidRedemptionRow("usdc-circle", redemptionAt, { capacitySemantics: "eventual-only", eventualRedeemabilityScore: 72 }),
+          score: null, capacity_score: null, immediate_capacity_usd: null, immediate_capacity_ratio: null,
         }
       : makeValidRedemptionRow("usdc-circle", redemptionAt),
     options?.malformedRedemptionCoinId === "usdt-tether"
-      ? {
-          ...makeValidRedemptionRow("usdt-tether", redemptionAt),
-          details_json: "{not-json",
-        }
+      ? { ...makeValidRedemptionRow("usdt-tether", redemptionAt), details_json: "{not-json" }
       : makeValidRedemptionRow("usdt-tether", redemptionAt),
   ];
   // The previous complete generation: the store falls back to it when the latest
   // run's row census does not match.
   const previousRunAt = nowSec - 3 * 3600;
-  const previousRedemptionRows = ["usdc-circle", "usdt-tether"].map((id) => ({
-    ...makeValidRedemptionRow(id, previousRunAt),
-    snapshot_run_id: "run-0",
-  }));
+  const previousRedemptionRows = ["usdc-circle", "usdt-tether"].map((id) => ({ ...makeValidRedemptionRow(id, previousRunAt), snapshot_run_id: "run-0" }));
   const makeRedemptionRun = (runId: string, at: number) => ({
-    run_id: runId,
-    completed_at: at,
-    status: "completed",
-    expected_count: 2,
-    written_count: 2,
-    min_updated_at: at,
-    max_updated_at: at,
-    methodology_version: "4.0",
-    metadata_json: null,
+    run_id: runId, completed_at: at, status: "completed", expected_count: 2, written_count: 2,
+    min_updated_at: at, max_updated_at: at, methodology_version: "4.0", metadata_json: null,
   });
   const redemptionRuns = [
     makeRedemptionRun("run-1", redemptionAt),
@@ -354,10 +315,7 @@ function buildRiskCheckMockDb(nowSec: number, options?: {
   ]);
 
   const origPrepare = db.prepare.bind(db);
-  db.prepare = ((sql: string) => {
-    executedSqls.push(sql);
-    return origPrepare(sql);
-  }) as typeof db.prepare;
+  db.prepare = ((sql: string) => (executedSqls.push(sql), origPrepare(sql))) as typeof db.prepare;
 
   return { db, executedSqls, safetyRow };
 }
@@ -405,6 +363,16 @@ describe("deployment-resolver", () => {
   });
 });
 
+const NOW_SEC = 1_795_300_000;
+function freezeNow(nowSec = NOW_SEC) {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(nowSec * 1000);
+  return nowSec;
+}
+const riskUrl = (query = "") => new URL(`https://api.pharos.watch/api/risk-check${query && "?"}${query}`);
+const hasSql = (sqls: string[], fragment: string) => sqls.some((sql) => sql.includes(fragment));
+const ERRATA_SQL = "SELECT *\n         FROM depeg_resolver_prediction_errata";
+
 describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
   afterEach(() => vi.useRealTimers());
 
@@ -417,14 +385,12 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(listRes.headers.get("Cache-Control")).toContain("s-maxage=");
     const listBody = ComplianceListResponseSchema.parse(await listRes.json());
     expect(listBody.regimes.genius.isEffective).toBe(false);
-    expect(listBody.regimes.genius.effectiveDate).toBe("2027-01-18");    expect(listBody.summary.totalCoins).toBe(listBody.coins.length);
+    expect(listBody.regimes.genius.effectiveDate).toBe("2027-01-18");
+    expect(listBody.summary.totalCoins).toBe(listBody.coins.length);
     expect(listBody.summary.unassessedCoins).toBeGreaterThan(0);
 
     const unreviewed = listBody.coins.find((coin) => coin.mica === null && coin.genius === null);
-    expect(unreviewed).toMatchObject({
-      micaUnavailableReason: "not-reviewed",
-      geniusUnavailableReason: "not-reviewed",
-    });
+    expect(unreviewed).toMatchObject({ micaUnavailableReason: "not-reviewed", geniusUnavailableReason: "not-reviewed" });
 
     const alusdRes = await handleComplianceCoin("alusd-alchemix");
     expect(alusdRes.status).toBe(200);
@@ -433,11 +399,8 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(alusdBody.coin.genius?.reserveDisclosurePresent).toBeNull();
     expect(alusdBody.coin.genius?.redemptionPolicyPresent).toBe(true);
 
-    const invalidFilter = await handleCompliance(new URL("https://api.pharos.watch/api/compliance?regime=bogus"));
-    expect(invalidFilter.status).toBe(400);
-
-    const missingCoin = await handleComplianceCoin("does-not-exist");
-    expect(missingCoin.status).toBe(404);
+    expect((await handleCompliance(new URL("https://api.pharos.watch/api/compliance?regime=bogus"))).status).toBe(400);
+    expect((await handleComplianceCoin("does-not-exist")).status).toBe(404);
   });
 
   it("serves GET /api/resolve across all 4 query modes, cross-chain collisions, and batch partial misses", async () => {
@@ -489,11 +452,9 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
 
   it("serves GET /api/risk-check healthy path with bounded cache headers, pillars, and zero calm-market DDR reads", async () => {
     expect(getEndpointRequiredKeyPlans("/api/risk-check")).toEqual(["commercial", "institutional"]);
-    const nowSec = 1_795_300_000;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
+    const nowSec = freezeNow();
     const { db, executedSqls } = buildRiskCheckMockDb(nowSec);
-    const res = await handleRiskCheck(db, new URL(`https://api.pharos.watch/api/risk-check?ids=usdc-circle,unknown-coin&contracts=ethereum:${USDT_ETH}`));
+    const res = await handleRiskCheck(db, riskUrl(`ids=usdc-circle,unknown-coin&contracts=ethereum:${USDT_ETH}`));
     expect([res.status, res.headers.get("X-Safety-Score-Status"), res.headers.get("X-Safety-Score-Generation")]).toEqual([200, "current", "v9:test-gen-1"]);
     expect(res.headers.get("Cache-Control")).toContain("s-maxage=");
     expect(res.headers.get("Cache-Control")).not.toBe("no-store");
@@ -504,113 +465,60 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(body.assets["usdt-tether"].safety).toMatchObject({ ratingStatus: "pipeline-gap", score: null, grade: null, pillars: null, unavailableReason: "pipeline-gap" });
     expect(body.assets["usdc-circle"].ddr).toMatchObject({ outlook: null, unavailableReason: "no-ddr-row" });
     expect(body.assets["usdc-circle"].controls.liveFreezeTrackerCovered).toBe(true);
-    expect(body.assets["usdc-circle"].peg).toMatchObject({
-      price: 0.9999,
-      priceSource: "coingecko",
-      priceObservedAt: nowSec - 60,
-      pegScore: 98,
-      unavailableReason: null,
-    });
-    expect(body.assets["usdc-circle"].liquidity).toMatchObject({
-      volume24hUsd: 1_200_000_000,
-      dexPriceUsd: 0.9999,
-      unavailableReason: null,
-    });
+    expect(body.assets["usdc-circle"].peg).toMatchObject({ price: 0.9999, priceSource: "coingecko", priceObservedAt: nowSec - 60, pegScore: 98, unavailableReason: null });
+    expect(body.assets["usdc-circle"].liquidity).toMatchObject({ volume24hUsd: 1_200_000_000, dexPriceUsd: 0.9999, unavailableReason: null });
     expect(body._meta.dependencies?.dexLiquidity?.generationId).toBe("dex:gen-1");
     expect(body._meta.dependencies?.activeDepegs).toMatchObject({ status: "fresh", updatedAt: nowSec - 60 });
     expect(body._meta.status).toBe("fresh");
 
     // Canonicalized like the edge-cache key: reordering and duplication give one body.
-    const reordered = await handleRiskCheck(
-      db,
-      new URL(`https://api.pharos.watch/api/risk-check?contracts=ethereum:${USDT_ETH},ethereum:${USDT_ETH}&ids=zz-unknown,unknown-coin,usdc-circle,unknown-coin`),
-    );
+    const reordered = await handleRiskCheck(db, riskUrl(`contracts=ethereum:${USDT_ETH},ethereum:${USDT_ETH}&ids=zz-unknown,unknown-coin,usdc-circle,unknown-coin`));
     const reorderedBody = RiskCheckResponseSchema.parse(await reordered.json());
     expect(reorderedBody.requestedCount).toBe(4);
     expect(reorderedBody.unresolved.map((entry) => entry.input)).toEqual(["unknown-coin", "zz-unknown"]);
-    const canonical = await handleRiskCheck(
-      db,
-      new URL(`https://api.pharos.watch/api/risk-check?ids=unknown-coin,usdc-circle,zz-unknown&contracts=ethereum:${USDT_ETH}`),
-    );
+    const canonical = await handleRiskCheck(db, riskUrl(`ids=unknown-coin,usdc-circle,zz-unknown&contracts=ethereum:${USDT_ETH}`));
     expect(JSON.stringify(RiskCheckResponseSchema.parse(await canonical.json()))).toBe(JSON.stringify(reorderedBody));
-    const duplicatesOnly = await handleRiskCheck(
-      db,
-      new URL(`https://api.pharos.watch/api/risk-check?ids=${Array.from({ length: 30 }, () => "usdc-circle").join(",")}`),
-    );
+    const duplicatesOnly = await handleRiskCheck(db, riskUrl(`ids=${Array.from({ length: 30 }, () => "usdc-circle").join(",")}`));
     expect(duplicatesOnly.status).toBe(200);
     expect(RiskCheckResponseSchema.parse(await duplicatesOnly.json()).requestedCount).toBe(1);
 
     // Zero DDR manifest/errata D1 reads when no requested coin has an active DDR row
-    expect(executedSqls.some((sql) => sql.includes("depeg_resolver_publication_snapshots"))).toBe(false);
-    expect(executedSqls.some((sql) => sql.includes("SELECT *\n         FROM depeg_resolver_prediction_errata"))).toBe(false);
-    expect(executedSqls.some((sql) => sql.includes(SAFETY_SCORE_V9_CACHE_KEYS.publication))).toBe(false);
+    for (const fragment of ["depeg_resolver_publication_snapshots", ERRATA_SQL, SAFETY_SCORE_V9_CACHE_KEYS.publication]) {
+      expect(hasSql(executedSqls, fragment)).toBe(false);
+    }
   });
 
   it.each(["post-cutover", "pre-cutover-rated"] as const)(
     "reports tokenized-fund-not-graded on /api/risk-check and MCP get_risk_check (%s snapshot)",
     async (buidlMode) => {
-      const nowSec = 1_795_300_000;
-      vi.useFakeTimers({ toFake: ["Date"] });
-      vi.setSystemTime(nowSec * 1000);
+      const nowSec = freezeNow();
       const { db } = buildRiskCheckMockDb(nowSec, { buidlMode });
-      const res = await handleRiskCheck(db, new URL("https://api.pharos.watch/api/risk-check?ids=buidl-blackrock,dai-makerdao"));
+      const res = await handleRiskCheck(db, riskUrl("ids=buidl-blackrock,dai-makerdao"));
       expect(res.status).toBe(200);
       const body = RiskCheckResponseSchema.parse(await res.json());
-      expect(body.assets["buidl-blackrock"].safety).toMatchObject({
-        ratingStatus: "not-rated",
-        score: null,
-        grade: "NR",
-        pillars: null,
-        publicationStatus: "current",
-        unavailableReason: "tokenized-fund-not-graded",
-      });
-      expect(body.assets["dai-makerdao"].safety).toMatchObject({
-        ratingStatus: "not-rated",
-        score: null,
-        grade: "NR",
-        pillars: null,
-        unavailableReason: "not-rated",
-      });
+      const notRated = { ratingStatus: "not-rated", score: null, grade: "NR", pillars: null };
+      expect(body.assets["buidl-blackrock"].safety).toMatchObject({ ...notRated, publicationStatus: "current", unavailableReason: "tokenized-fund-not-graded" });
+      expect(body.assets["dai-makerdao"].safety).toMatchObject({ ...notRated, unavailableReason: "not-rated" });
       // MCP get_risk_check passes tokenized-fund-not-graded through verbatim.
-      const mcpRes = await handleMcp(
-        db,
-        new Request("https://api.pharos.watch/api/mcp", {
-          method: "POST",
-          headers: { "Content-Type": "application/json", "MCP-Protocol-Version": "2025-11-25" },
-          body: JSON.stringify(toolCall(99, { name: "get_risk_check", arguments: { ids: ["buidl-blackrock"] } })),
-        }),
-        undefined,
-        makeMcpKey(),
-      );
+      const mcpRes = await handleMcp(db, new Request("https://api.pharos.watch/api/mcp", {
+        method: "POST", headers: { "Content-Type": "application/json", "MCP-Protocol-Version": "2025-11-25" },
+        body: JSON.stringify(toolCall(99, { name: "get_risk_check", arguments: { ids: ["buidl-blackrock"] } })),
+      }), undefined, makeMcpKey());
       expect(mcpRes.status).toBe(200);
       const mcpBody = (await mcpRes.json()) as {
         result: { isError: boolean; structuredContent: { assets: Record<string, { safety: { unavailableReason: string | null; grade: string | null; score: number | null; pillars: unknown } }> } };
       };
       expect(mcpBody.result.isError).toBe(false);
-      expect(mcpBody.result.structuredContent.assets["buidl-blackrock"].safety).toMatchObject({
-        grade: "NR",
-        score: null,
-        pillars: null,
-        unavailableReason: "tokenized-fund-not-graded",
-      });
+      expect(mcpBody.result.structuredContent.assets["buidl-blackrock"].safety)
+        .toMatchObject({ grade: "NR", score: null, pillars: null, unavailableReason: "tokenized-fund-not-graded" });
     },
   );
 
   it("enforces R1-R8 on /api/risk-check: held safety, missing peg-analytics cache, redemption run fallback, and DDR errata", async () => {
-    const nowSec = 1_795_300_000;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
-
+    const nowSec = freezeNow();
     // Held safety + missing peg-analytics cache + malformed redemption on usdt-tether
-    const { db } = buildRiskCheckMockDb(nowSec, {
-      heldSafety: true,
-      missingPegAnalytics: true,
-      malformedRedemptionCoinId: "usdt-tether",
-    });
-    const res = await handleRiskCheck(
-      db,
-      new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle,usdt-tether"),
-    );
+    const { db } = buildRiskCheckMockDb(nowSec, { heldSafety: true, missingPegAnalytics: true, malformedRedemptionCoinId: "usdt-tether" });
+    const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle,usdt-tether"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     expect(res.headers.get("X-Safety-Score-Status")).toBe("held");
@@ -622,53 +530,27 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     // The store's run admission: a row-census mismatch rejects run-1 and falls back to run-0.
     expect(body.assets["usdc-circle"].redemption.score).toBe(92);
     expect(body.assets["usdt-tether"].redemption.score).toBe(92);
-    expect(body._meta.dependencies?.redemptionBackstops).toMatchObject({
-      status: "fresh",
-      generationId: "run-0",
-      updatedAt: nowSec - 3 * 3600,
-    });
-    expect(body._meta.dependencies?.pegAnalytics).toMatchObject({
-      status: "unavailable",
-      reason: "missing-cache",
-    });
+    expect(body._meta.dependencies?.redemptionBackstops).toMatchObject({ status: "fresh", generationId: "run-0", updatedAt: nowSec - 3 * 3600 });
+    expect(body._meta.dependencies?.pegAnalytics).toMatchObject({ status: "unavailable", reason: "missing-cache" });
 
     // Active DDR row triggers conditional manifest+errata lookup; erratum invalidates prediction
     const ddrCase = buildRiskCheckMockDb(nowSec, { activeDdrCoinId: "usdc-circle", ddrErratum: true });
-    const ddrRes = await handleRiskCheck(
-      ddrCase.db,
-      new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle"),
-    );
-    const ddrBody = RiskCheckResponseSchema.parse(await ddrRes.json());
-    expect(ddrCase.executedSqls.some((sql) => sql.includes("depeg_resolver_publication_snapshots"))).toBe(true);
-    expect(ddrCase.executedSqls.some((sql) => sql.includes("SELECT *\n         FROM depeg_resolver_prediction_errata"))).toBe(true);
-    expect(ddrBody.assets["usdc-circle"].ddr).toMatchObject({
-      outlook: null,
-      unavailableReason: "prediction-invalidated",
-    });
+    const ddrBody = RiskCheckResponseSchema.parse(await (await handleRiskCheck(ddrCase.db, riskUrl("ids=usdc-circle"))).json());
+    expect(hasSql(ddrCase.executedSqls, "depeg_resolver_publication_snapshots")).toBe(true);
+    expect(hasSql(ddrCase.executedSqls, ERRATA_SQL)).toBe(true);
+    expect(ddrBody.assets["usdc-circle"].ddr).toMatchObject({ outlook: null, unavailableReason: "prediction-invalidated" });
 
     // Unresolved-only returns 404; empty or >25 returns 400
-    const allUnresolved = await handleRiskCheck(
-      db,
-      new URL("https://api.pharos.watch/api/risk-check?ids=totally-fake-coin"),
-    );
-    expect(allUnresolved.status).toBe(404);
-    const empty = await handleRiskCheck(db, new URL("https://api.pharos.watch/api/risk-check"));
-    expect(empty.status).toBe(400);
-    const tooMany = await handleRiskCheck(
-      db,
-      new URL(`https://api.pharos.watch/api/risk-check?ids=${Array.from({ length: 26 }, (_, i) => `c${i}`).join(",")}`),
-    );
-    expect(tooMany.status).toBe(400);
+    expect((await handleRiskCheck(db, riskUrl("ids=totally-fake-coin"))).status).toBe(404);
+    expect((await handleRiskCheck(db, riskUrl())).status).toBe(400);
+    expect((await handleRiskCheck(db, riskUrl(`ids=${Array.from({ length: 26 }, (_, i) => `c${i}`).join(",")}`))).status).toBe(400);
   });
 
   it("grades each /api/risk-check dependency against its own budget and clamps the cache to the earliest runway", async () => {
-    const nowSec = 1_795_300_000;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
-
+    const nowSec = freezeNow();
     // Redemption 3 h old is inside its own budget; stablecoins is 5 min old.
     const { db } = buildRiskCheckMockDb(nowSec, { redemptionAgeSec: 3 * 3600, stablecoinsAgeSec: 300 });
-    const res = await handleRiskCheck(db, new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle"));
+    const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle"));
     const body = RiskCheckResponseSchema.parse(await res.json());
     const dependencies = body._meta.dependencies ?? {};
     expect(dependencies.redemptionBackstops).toMatchObject({ status: "fresh", ageSeconds: 3 * 3600 });
@@ -683,100 +565,60 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(body._meta).toMatchObject({ updatedAt: binding.updatedAt, freshBudgetSec: binding.budget });
     expect(binding.updatedAt).not.toBe(nowSec - 3 * 3600);
     expect(res.headers.get("X-Data-Updated-At")).toBe(String(binding.updatedAt));
-    const cacheControl = res.headers.get("Cache-Control") ?? "";
-    expect(cacheControl).toContain("s-maxage=");
-    const sMaxAge = Number(/s-maxage=(\d+)/.exec(cacheControl)?.[1]);
-    expect(sMaxAge).toBeGreaterThan(0);
-    expect(sMaxAge).toBeLessThanOrEqual(binding.updatedAt + binding.budget - nowSec);
+    const expectSMaxAgeWithin = (response: Response, max: number) => {
+      const cacheControl = response.headers.get("Cache-Control") ?? "";
+      expect(cacheControl).toContain("s-maxage=");
+      const sMaxAge = Number(/s-maxage=(\d+)/.exec(cacheControl)?.[1]);
+      expect(sMaxAge).toBeGreaterThan(0);
+      expect(sMaxAge).toBeLessThanOrEqual(max);
+    };
+    expectSMaxAgeWithin(res, binding.updatedAt + binding.budget - nowSec);
 
     // Near the end of the binding runway the TTL is clamped to what remains.
     vi.setSystemTime((binding.updatedAt + binding.budget - 30) * 1000);
-    const late = await handleRiskCheck(db, new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle"));
-    const lateCacheControl = late.headers.get("Cache-Control") ?? "";
-    expect(lateCacheControl).toContain("s-maxage=");
-    const lateSMaxAge = Number(/s-maxage=(\d+)/.exec(lateCacheControl)?.[1]);
-    expect(lateSMaxAge).toBeGreaterThan(0);
-    expect(lateSMaxAge).toBeLessThanOrEqual(30);
+    expectSMaxAgeWithin(await handleRiskCheck(db, riskUrl("ids=usdc-circle")), 30);
 
     // An admitted clocked Curve NAV DEX price bounds Cache-Control / cacheValidUntil by the NAV quote expiry.
     const navPubAt = nowSec - 60;
     const navMarkAt = nowSec - DEX_FRESHNESS_SEC + 15;
     const navPayload = makeClockedCurveNavPayload({
-      poolRatioObservedAt: navPubAt - 120,
-      quoteMarkObservedAt: navMarkAt,
-      captureEvaluatedAtSec: navPubAt - 60,
-      quotePublishedAtSec: navPubAt,
+      poolRatioObservedAt: navPubAt - 120, quoteMarkObservedAt: navMarkAt, captureEvaluatedAtSec: navPubAt - 60, quotePublishedAtSec: navPubAt,
     });
-    const navCase = buildRiskCheckMockDb(nowSec, {
-      dexRowOverrides: {
-        "usdc-circle": {
-          dex_price_usd: 1.07,
-          dex_price_updated_at: navPubAt,
-          dex_price_sources_json: JSON.stringify(navPayload),
-        },
-      },
-    });
+    const navCase = buildRiskCheckMockDb(nowSec, { dexRowOverrides: {
+      "usdc-circle": { dex_price_usd: 1.07, dex_price_updated_at: navPubAt, dex_price_sources_json: JSON.stringify(navPayload) },
+    } });
     vi.setSystemTime(nowSec * 1000);
-    const navRes = await handleRiskCheck(navCase.db, new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle"));
+    const navRes = await handleRiskCheck(navCase.db, riskUrl("ids=usdc-circle"));
     expect(navRes.status).toBe(200);
-    const navCc = navRes.headers.get("Cache-Control") ?? "";
-    const navSMaxAge = Number(/s-maxage=(\d+)/.exec(navCc)?.[1]);
-    expect(navSMaxAge).toBeGreaterThan(0);
-    expect(navSMaxAge).toBeLessThanOrEqual(15);
+    expectSMaxAgeWithin(navRes, 15);
     const navBody = RiskCheckResponseSchema.parse(await navRes.json());
     expect(navBody.assets["usdc-circle"].liquidity.dexPriceUsd).toBe(1.07);
 
     // Once the NAV quote crosses the <4,500 s boundary, /api/risk-check withholds the DEX price.
     vi.setSystemTime((navMarkAt + DEX_FRESHNESS_SEC) * 1000);
-    const expiredNavRes = await handleRiskCheck(navCase.db, new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle"));
+    const expiredNavRes = await handleRiskCheck(navCase.db, riskUrl("ids=usdc-circle"));
     expect(RiskCheckResponseSchema.parse(await expiredNavRes.json()).assets["usdc-circle"].liquidity.dexPriceUsd).toBeNull();
   });
 
   it("discloses eventual-only redemption semantics and keeps /api/risk-check fresh past 30m DEWS cadence", async () => {
-    const nowSec = 1_795_300_000;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
-
-    const { db } = buildRiskCheckMockDb(nowSec, {
-      eventualOnlyRedemptionCoinId: "usdc-circle",
-      dewsAgeSec: 1900,
-    });
-    const res = await handleRiskCheck(db, new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle"));
+    const { db } = buildRiskCheckMockDb(freezeNow(), { eventualOnlyRedemptionCoinId: "usdc-circle", dewsAgeSec: 1900 });
+    const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toContain("s-maxage=");
     const body = RiskCheckResponseSchema.parse(await res.json());
     expect(body._meta.status).toBe("fresh");
     expect(body._meta.dependencies?.dews).toMatchObject({ status: "fresh", ageSeconds: 1900, freshBudgetSec: 3600 });
-    expect(body.assets["usdc-circle"].redemption).toMatchObject({
-      score: null,
-      capacitySemantics: "eventual-only",
-      eventualRedeemabilityScore: 72,
-      unavailableReason: "eventual-only",
-    });
+    expect(body.assets["usdc-circle"].redemption)
+      .toMatchObject({ score: null, capacitySemantics: "eventual-only", eventualRedeemabilityScore: 72, unavailableReason: "eventual-only" });
   });
 
   it("quarantines per asset on /api/risk-check: degraded stablecoins, one price producer, unreadable depeg rows, DEX admission", async () => {
-    const nowSec = 1_795_300_000;
+    const nowSec = freezeNow();
     const freshAt = nowSec - 60;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
-
     const depegRow = {
-      id: 801,
-      stablecoin_id: "usdc-circle",
-      symbol: "USDC",
-      peg_type: "peggedUSD",
-      direction: "below",
-      peak_deviation_bps: -250,
-      started_at: freshAt - 7200,
-      ended_at: null,
-      start_price: 0.985,
-      peak_price: 0.975,
-      recovery_price: null,
-      peg_reference: 1,
-      source: "live",
-      confirmation_sources: null,
-      pending_reason: null,
+      id: 801, stablecoin_id: "usdc-circle", symbol: "USDC", peg_type: "peggedUSD", direction: "below", peak_deviation_bps: -250,
+      started_at: freshAt - 7200, ended_at: null, start_price: 0.985, peak_price: 0.975, recovery_price: null, peg_reference: 1,
+      source: "live", confirmation_sources: null, pending_reason: null,
     };
     const { db, executedSqls } = buildRiskCheckMockDb(nowSec, {
       malformedStablecoinEntry: true,
@@ -784,7 +626,7 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
       activeDepegRows: [depegRow, { ...depegRow, id: 802, stablecoin_id: "usdt-tether", symbol: "USDT", direction: "sideways" }],
       dexRowOverrides: { "usdt-tether": { volume_availability_json: "{}", dex_price_updated_at: freshAt - 120 } },
     });
-    const res = await handleRiskCheck(db, new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle,usdt-tether"));
+    const res = await handleRiskCheck(db, riskUrl("ids=usdc-circle,usdt-tether"));
     expect(res.status).toBe(200);
     expect(res.headers.get("Cache-Control")).toBe("no-store");
     const body = RiskCheckResponseSchema.parse(await res.json());
@@ -793,51 +635,34 @@ describe("Wave 2 endpoints: compliance, resolve, risk-check", () => {
     expect(body._meta.dependencies?.stablecoins).toMatchObject({ status: "degraded", reason: "filtered-malformed-entries" });
     expect(body.assets["usdt-tether"].peg.price).toBe(1);
     // The stablecoins producer published an explicit null price: never backfilled from peg analytics.
-    expect(body.assets["usdc-circle"].peg).toMatchObject({
-      price: null,
-      priceSource: "coingecko",
-      priceObservedAt: freshAt,
-      unavailableReason: "price-unavailable",
-    });
+    expect(body.assets["usdc-circle"].peg).toMatchObject({ price: null, priceSource: "coingecko", priceObservedAt: freshAt, unavailableReason: "price-unavailable" });
     // A readable active depeg without a DDR row reads "no-ddr-row", never "no active depeg".
     expect(body.assets["usdc-circle"].peg.activeDepeg).toMatchObject({ eventId: 801, direction: "below" });
     expect(body.assets["usdc-circle"].ddr.unavailableReason).toBe("no-ddr-row");
-    expect(executedSqls.some((sql) => sql.includes("FROM depeg_resolver_prediction_lock_state ls"))).toBe(true);
+    expect(hasSql(executedSqls, "FROM depeg_resolver_prediction_lock_state ls")).toBe(true);
     // One unreadable row quarantines its own coin only.
     expect(body.assets["usdt-tether"].peg).toMatchObject({ activeDepeg: null, unavailableReason: "active-depeg-row-unreadable" });
     // DEX: an unreadable volume record and a price from another publication are withheld.
-    expect(body.assets["usdt-tether"].liquidity).toMatchObject({
-      totalTvlUsd: 5_200_000_000,
-      volume24hUsd: null,
-      dexPriceUsd: null,
-      unavailableReason: "volume-24h-availability-record-unreadable",
-    });
+    expect(body.assets["usdt-tether"].liquidity)
+      .toMatchObject({ totalTvlUsd: 5_200_000_000, volume24hUsd: null, dexPriceUsd: null, unavailableReason: "volume-24h-availability-record-unreadable" });
     expect(body.assets["usdc-circle"].liquidity.dexPriceUsd).toBe(0.9999);
   });
 
   it("canonicalizes sorted comma-separated cache keys for /api/risk-check and /api/resolve", () => {
-    const rcA = new URL("https://api.pharos.watch/api/risk-check?ids=usdt-tether,usdc-circle&utm=foo");
-    const rcB = new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle,usdt-tether");
-    expect(createEdgeCacheContext(new Request(rcA), rcA).cacheKey.url)
-      .toBe(createEdgeCacheContext(new Request(rcB), rcB).cacheKey.url);
-
-    const rcDup = new URL("https://api.pharos.watch/api/risk-check?ids=usdc-circle,usdt-tether,usdc-circle");
-    expect(createEdgeCacheContext(new Request(rcDup), rcDup).cacheKey.url)
-      .toBe(createEdgeCacheContext(new Request(rcB), rcB).cacheKey.url);
-
+    const cacheKey = (url: URL) => createEdgeCacheContext(new Request(url), url).cacheKey.url;
+    const rcB = cacheKey(riskUrl("ids=usdc-circle,usdt-tether"));
+    expect(cacheKey(riskUrl("ids=usdt-tether,usdc-circle&utm=foo"))).toBe(rcB);
+    expect(cacheKey(riskUrl("ids=usdc-circle,usdt-tether,usdc-circle"))).toBe(rcB);
     // /api/resolve answers in input order, so a reordering keeps its own key.
-    const resA = new URL("https://api.pharos.watch/api/resolve?contracts=b:0x2,a:0x1");
-    const resB = new URL("https://api.pharos.watch/api/resolve?contracts=a:0x1,b:0x2&ignored=1");
-    expect(createEdgeCacheContext(new Request(resA), resA).cacheKey.url)
-      .not.toBe(createEdgeCacheContext(new Request(resB), resB).cacheKey.url);
+    expect(cacheKey(new URL("https://api.pharos.watch/api/resolve?contracts=b:0x2,a:0x1")))
+      .not.toBe(cacheKey(new URL("https://api.pharos.watch/api/resolve?contracts=a:0x1,b:0x2&ignored=1")));
   });
 });
 
+type McpContent = { grades: Array<{ id: string; grade: string | null; score: number | null }>; assets: Record<string, unknown> };
+
 describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
-  afterEach(() => {
-    vi.useRealTimers();
-    vi.unstubAllGlobals();
-  });
+  afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
   it("enforces MCP optional-auth/per-tool gating, 405 on GET, protocol version, no-batch, 413 cap, and JSON-RPC lifecycle", async () => {
     expect(getPublicApiAccess("/api/mcp")).toBe("optional");
@@ -855,15 +680,10 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     expect(anonAllowed.apiKey).toBeNull();
     expect(anonLimit).toHaveBeenCalledWith({ key: "192.0.2.10" });
     expect((await evaluateAccessGate(unauthReq, new URL(unauthReq.url), anonEnv)).response?.status).toBe(429);
-    const badKeyReq = new Request("https://api.pharos.watch/api/mcp", {
-      method: "POST",
-      headers: { "CF-Connecting-IP": "192.0.2.10", "X-API-Key": "ph_live_invalid" },
-    });
+    const badKeyReq = new Request("https://api.pharos.watch/api/mcp", { method: "POST", headers: { "CF-Connecting-IP": "192.0.2.10", "X-API-Key": "ph_live_invalid" } });
     expect((await evaluateAccessGate(badKeyReq, new URL(badKeyReq.url), anonEnv)).response?.status).toBe(401);
 
-    const nowSec = 1_795_300_000;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
+    const nowSec = freezeNow();
     const { db } = buildRiskCheckMockDb(nowSec);
     const commercial = makeMcpKey({ plan: "commercial" });
     const institutional = makeMcpKey({ plan: "institutional" });
@@ -877,17 +697,11 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     const put = vi.fn(async (req: Request, res: Response) => { cacheStore.set(req.url, res.clone()); });
     vi.stubGlobal("caches", { default: { match, put } });
     const execCtx = { waitUntil: vi.fn((p: Promise<unknown>) => void p) } as unknown as ExecutionContext;
-    const postMcp = (
-      body: unknown,
-      apiKey: AuthenticatedApiKey | null | undefined = commercial,
-      headers: Record<string, string> = {},
-      trustedAdmin = false,
-    ) =>
+    const postMcp = (body: unknown, apiKey: AuthenticatedApiKey | null | undefined = commercial, headers: Record<string, string> = {}, trustedAdmin = false) =>
       handleMcp(db, new Request("https://api.pharos.watch/api/mcp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", ...headers },
-        body: typeof body === "string" ? body : JSON.stringify(body),
+        method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: typeof body === "string" ? body : JSON.stringify(body),
       }), execCtx, apiKey, trustedAdmin);
+    const mcpResult = async (res: Response) => ((await res.json()) as { result: { isError: boolean; structuredContent: McpContent } }).result;
 
     const initLatest = await postMcp({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2026-07-28" } }, null);
     expect(initLatest.status).toBe(200);
@@ -918,33 +732,28 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     // Anonymous caller can invoke get_safety_grades (all or filtered by stablecoin) via the shared /api/safety-grades edge cache.
     const gradesAllRes = await postMcp(toolCall(31, { name: "get_safety_grades", arguments: {} }), null);
     expect(isMcpPlanDeniedResponse(gradesAllRes)).toBe(false);
-    const gradesAll = (await gradesAllRes.json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null }> } } };
-    expect(gradesAll.result.isError).toBe(false);
-    expect(gradesAll.result._meta.safetyScoreStatus).toBe("current");
+    const gradesAll = (await gradesAllRes.json()) as { result: { structuredContent: { grades: Array<{ id: string }> } } };
+    expect(gradesAll.result).toMatchObject({ isError: false, _meta: { safetyScoreStatus: "current" } });
     expect(gradesAll.result.structuredContent.grades.map((g) => g.id)).toEqual(["dai-makerdao", "usdc-circle", "usdt-tether"]);
     expect(put).toHaveBeenCalledTimes(1);
 
-    const gradesFiltered = (await (await postMcp(toolCall(32, { name: "get_safety_grades", arguments: { stablecoin: "usdc-circle" } }), null)).json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { grades: Array<{ id: string; grade: string | null; score: number | null }> } } };
-    expect(gradesFiltered.result.isError).toBe(false);
-    expect(gradesFiltered.result._meta.safetyScoreStatus).toBe("current");
-    expect(gradesFiltered.result.structuredContent.grades).toEqual([expect.objectContaining({ id: "usdc-circle", grade: "A-", score: 88 })]);
+    const gradesFiltered = await mcpResult(await postMcp(toolCall(32, { name: "get_safety_grades", arguments: { stablecoin: "usdc-circle" } }), null));
+    expect(gradesFiltered).toMatchObject({ isError: false, _meta: { safetyScoreStatus: "current" } });
+    expect(gradesFiltered.structuredContent.grades).toEqual([expect.objectContaining({ id: "usdc-circle", grade: "A-", score: 88 })]);
     expect(put).toHaveBeenCalledTimes(1);
 
-    const gradesMissing = (await (await postMcp(toolCall(33, { name: "get_safety_grades", arguments: { stablecoin: "unknown-coin" } }), null)).json()) as { result: { isError: boolean; _meta: { httpStatus: number } } };
-    expect(gradesMissing.result.isError).toBe(true);
-    expect(gradesMissing.result._meta.httpStatus).toBe(404);
+    expect(await mcpResult(await postMcp(toolCall(33, { name: "get_safety_grades", arguments: { stablecoin: "unknown-coin" } }), null)))
+      .toMatchObject({ isError: true, _meta: { httpStatus: 404 } });
 
     // Commercial warms edge cache for both paid tools; institutional and trustedAdmin also succeed.
     const rcRes = await postMcp(toolCall(4, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } }), commercial, { "MCP-Protocol-Version": "2025-11-25" });
     expect(isMcpPlanDeniedResponse(rcRes)).toBe(false);
-    const rc = (await rcRes.json()) as { result: { isError: boolean; _meta: { safetyScoreStatus: string }; structuredContent: { assets: Record<string, unknown> } } };
-    expect(rc.result.isError).toBe(false);
-    expect(rc.result._meta.safetyScoreStatus).toBe("current");
-    expect(rc.result.structuredContent.assets["usdc-circle"]).toBeDefined();
-    const comp = (await (await postMcp(toolCall(5, { name: "get_compliance", arguments: { id: "usdc-circle" } }), institutional)).json()) as { result: { isError: boolean; structuredContent: { coin: { id: string } } } };
-    expect(comp.result.isError).toBe(false);
-    expect(comp.result.structuredContent.coin.id).toBe("usdc-circle");
-    expect(((await (await postMcp(toolCall(50, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } }), null, {}, true)).json()) as { result: { isError: boolean } }).result.isError).toBe(false);
+    const rc = await mcpResult(rcRes);
+    expect(rc).toMatchObject({ isError: false, _meta: { safetyScoreStatus: "current" } });
+    expect(rc.structuredContent.assets["usdc-circle"]).toBeDefined();
+    expect(await mcpResult(await postMcp(toolCall(5, { name: "get_compliance", arguments: { id: "usdc-circle" } }), institutional)))
+      .toMatchObject({ isError: false, structuredContent: { coin: { id: "usdc-circle" } } });
+    expect((await mcpResult(await postMcp(toolCall(50, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } }), null, {}, true))).isError).toBe(false);
     expect(put).toHaveBeenCalledTimes(3);
     expect(cacheStore.size).toBe(3);
 
@@ -952,10 +761,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     match.mockClear();
     const anonCoreDeniedRes = await postMcp(toolCall(60, { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } }), null);
     expect(isMcpPlanDeniedResponse(anonCoreDeniedRes)).toBe(false);
-    const anonCoreDenied = (await anonCoreDeniedRes.json()) as { result: { isError: boolean; _meta: { httpStatus: number }; structuredContent: { reason: string; accessUrl: string } } };
-    expect(anonCoreDenied.result.isError).toBe(true);
-    expect(anonCoreDenied.result._meta.httpStatus).toBe(401);
-    expect(anonCoreDenied.result.structuredContent).toMatchObject({ reason: "api_key_required", accessUrl: "https://pharos.watch/api/" });
+    expect(await mcpResult(anonCoreDeniedRes)).toMatchObject({
+      isError: true, _meta: { httpStatus: 401 }, structuredContent: { reason: "api_key_required", accessUrl: "https://pharos.watch/api/" },
+    });
     expect(match).not.toHaveBeenCalled();
 
     // Non-entitled keys succeed on open tools, but are rejected on paid tools BEFORE edge-cache reads and marked non-billable.
@@ -963,8 +771,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
       if (key) {
         const openRes = await postMcp(toolCall(6, { name: "resolve_stablecoin", arguments: { id: "usdc-circle" } }), key);
         expect(isMcpPlanDeniedResponse(openRes)).toBe(false);
-        const open = (await openRes.json()) as { result: { isError: boolean } };
-        expect(open.result.isError).toBe(false);
+        expect((await mcpResult(openRes)).isError).toBe(false);
       }
       match.mockClear();
       for (const [name, args, restPath] of [
@@ -974,12 +781,9 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
       ] as const) {
         const deniedRes = await postMcp(toolCall(7, { name, arguments: args }), key);
         expect(isMcpPlanDeniedResponse(deniedRes)).toBe(true);
-        const denied = (await deniedRes.json()) as { result: { isError: boolean; _meta: { httpStatus: number }; structuredContent: { reason: string; requiredPlans: string[] } } };
-        expect(denied.result.isError).toBe(true);
-        expect(denied.result._meta.httpStatus).toBe(403);
-        expect(denied.result.structuredContent).toMatchObject({
-          reason: "plan_upgrade_required",
-          requiredPlans: getEndpointRequiredKeyPlans(restPath),
+        expect(await mcpResult(deniedRes)).toMatchObject({
+          isError: true, _meta: { httpStatus: 403 },
+          structuredContent: { reason: "plan_upgrade_required", requiredPlans: getEndpointRequiredKeyPlans(restPath) },
         });
       }
       expect(match).not.toHaveBeenCalled();
@@ -990,16 +794,11 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
     // Unmocked router preserves the WeakSet plan-denied marker on POST /api/mcp.
     const { route: realRoute } = await import("../../router");
     const routedDenied = await realRoute({
-      url: new URL("https://api.pharos.watch/api/mcp"),
-      db,
-      execCtx,
+      url: new URL("https://api.pharos.watch/api/mcp"), db, execCtx, trustedAdmin: false, apiKey: freePartner,
       request: new Request("https://api.pharos.watch/api/mcp", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
+        method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify(toolCall(9, { name: "get_risk_check", arguments: { ids: ["usdc-circle"] } })),
       }),
-      trustedAdmin: false,
-      apiKey: freePartner,
     });
     expect(routedDenied?.status).toBe(200);
     expect(routedDenied && isMcpPlanDeniedResponse(routedDenied)).toBe(true);
@@ -1021,9 +820,7 @@ describe("Wave 3 endpoints: MCP server & SVG safety badge", () => {
   });
 
   it("renders GET /api/badge/:id.svg across styles, themes, NR, held, stale, pipeline-gap, and 404 states without <style> blocks", async () => {
-    const nowSec = 1_795_300_000;
-    vi.useFakeTimers({ toFake: ["Date"] });
-    vi.setSystemTime(nowSec * 1000);
+    const nowSec = freezeNow();
     const badge = (d: D1Database, id: string, q = "") => handleSafetyBadge(d, id, new URL(`https://api.pharos.watch/api/badge/${id}.svg${q}`));
     const escaped = renderSafetyBadgeSvg({ kind: "rated", symbol: "A<B>&", name: 'Test "Coin"', grade: "A-", score: 88 }, { style: "card", theme: "light" });
     expect(escaped).not.toContain("<style");
