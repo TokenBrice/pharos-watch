@@ -46,7 +46,9 @@ type YieldHistoryEvaluationMaps = ReturnType<typeof createEmptyYieldHistoryEvalu
 /** Route a single history row into the source/legacy/on-chain/best families. */
 function classifyHistoryRow(maps: YieldHistoryEvaluationMaps, row: YieldHistorySnapshotRow): void {
   const sourceKey = row.source_key ?? "legacy-best";
-  const normalizedRow = { ...row, source_key: sourceKey };
+  // Modern rows already carry their key and are never mutated downstream:
+  // reuse them; only a null legacy key is copied to its normalized form.
+  const normalizedRow = row.source_key === sourceKey ? row : { ...row, source_key: sourceKey };
   if (sourceKey === "legacy-best") {
     appendHistoryRow(maps.legacyHistoryById, row.stablecoin_id, normalizedRow);
   } else {
