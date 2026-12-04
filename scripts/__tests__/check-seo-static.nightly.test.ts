@@ -790,13 +790,13 @@ it("admits only checked-in legacy OG R2 targets", async () => {
   const og = async (rules: string, p: string) => (await writeFile(path.join(root, "_redirects"), rules),
     collectFixtureSeoResult(root, { legacyOgRedirectMapPath: p }).errors.filter((e) => /\/og[-/]/.test(e)));
   await writeBaselinePages(root);
-  await writeFile(map, `{"og-a.png":"${h}","og-b.png":"${h}"}`);
+  await writeFile(map, `{"og-a.png":{"sha256":"${h}"},"og-b.png":{"sha256":"${h}"}}`);
   expect(await og(await readFile("public/_redirects", "utf8"), "scripts/ci/legacy-og-redirects.json")).toEqual([]);
   expect(await og(`/og-a.png ${t} 301\n/og-c.png ${t.replace(h, "b".repeat(64))} 301`, map))
     .toEqual([expect.stringContaining("/og-b.png needs"), expect.stringContaining("rule /og-c.png")]);
   // An unlisted rule fails even when it targets a mapped identity.
   expect(await og(`/og-a.png ${t} 301\n/og-b.png ${t} 301\n/og-cemetery.png ${t} 301`, map))
     .toEqual([expect.stringContaining("rule /og-cemetery.png")]);
-  await writeFile(map, `{"og-a.png":"typo-${h}"}`);
+  await writeFile(map, `{"og-a.png":{"sha256":"typo-${h}"}}`);
   expect(await og(`/og-a.png /og/v2/image-typo-${h}.png 301`, map)).toEqual(["legacy OG map entry og-a.png is not an /og-*.png to /og/v2/ identity"]);
 });

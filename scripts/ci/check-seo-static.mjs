@@ -714,7 +714,8 @@ function checkLegacyOgRules(mapPath, rules, errors) {
     errors.push(`legacy OG redirect map unreadable at ${path.relative(process.cwd(), mapPath)}`);
     return owned;
   }
-  for (const [file, hash] of Object.entries(map)) {
+  for (const [file, entry] of Object.entries(map)) {
+    const hash = entry && typeof entry === "object" && !Array.isArray(entry) ? entry.sha256 : null;
     if (!/^og-[a-z0-9-]+\.png$/.test(file) || typeof hash !== "string" || !isEvergreenImageHash(hash)) {
       errors.push(`legacy OG map entry ${file} is not an /og-*.png to /og/v2/ identity`);
       continue;
