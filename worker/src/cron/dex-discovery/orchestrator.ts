@@ -22,6 +22,7 @@ import {
   isCurrentDexCensusStateComplete,
 } from "./census-state-machine";
 import { crawlCoin } from "./crawl-sources";
+import type { CurveCensusRunCache } from "./crawl-curve-pools";
 import { createSundaeSwapAdaUsdLoader } from "./crawl-sundaeswap-pools";
 import {
   createDexScreenerDiscoveryRunState,
@@ -485,6 +486,8 @@ export async function syncDexDiscovery(
   };
   let stalePoolRefresh: StalePoolRefreshSummary | null = null;
   const dexScreenerRunState = createDexScreenerDiscoveryRunState();
+  // Run-scoped: one Curve census read per chain serves every coin in this run.
+  const curveCensusCache: CurveCensusRunCache = new Map();
   const sundaeSwapAdaUsdLoader = createSundaeSwapAdaUsdLoader({
     db,
     cgApiKey,
@@ -813,6 +816,7 @@ export async function syncDexDiscovery(
           } : undefined,
           loadMarketPrices,
           sundaeSwapAdaUsdLoader.load,
+          curveCensusCache,
         );
         const discoveredPools = result.pools.filter((pool) => pool.source !== "cg_tickers");
         const discoveredPoolCount = discoveredPools.length;

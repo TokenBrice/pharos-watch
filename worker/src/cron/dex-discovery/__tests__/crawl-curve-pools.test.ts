@@ -77,12 +77,15 @@ describe("Curve discovery pool fetching", () => {
         { usdTotal: 0, coins: [{ address: unpriced.address }] },
       ] } },
     } as never);
-    const result = await crawlCurvePoolsStage({
-      coinTargets: [first, second, unpriced],
+    const censusCache = new Map();
+    const crawl = (coinTargets: ContractDeployment[]) => crawlCurvePoolsStage({
+      coinTargets, censusCache,
       context: createCrawlStageContext({
         stablecoinId: "test", knownPoolIds: new Set(), nowSec: 1_800_000_000, pools: [],
       }),
     });
+    const result = await crawl([first, second, unpriced]);
+    expect((await crawl([second])).providerChecks).toEqual([result.providerChecks[1]]);
     expect(fetchJsonWithRetry).toHaveBeenCalledTimes(1);
     expect(String(vi.mocked(fetchJsonWithRetry).mock.calls[0]?.[0])).toContain(chain === "gnosis" ? "/xdai" : "/monad");
     const status = chain === "monad" ? "degraded" : "success";
@@ -98,10 +101,11 @@ describe("Curve discovery pool fetching", () => {
     ["transport failure", async () => { throw new Error("timeout"); }],
   ])("keeps a %s retryable instead of recording a provider outage", async (_label, fetchResult) => {
     const deployment = target("ethereum", 1);
-    vi.mocked(fetchJsonWithRetry).mockImplementation(fetchResult as never);
-
-    const result = await crawlCurvePoolsStage({
-      coinTargets: [deployment],
+    vi.mocked(fetchJsonWithRetry).mockReset().mockImplementationOnce(fetchResult as never)
+      .mockResolvedValue({ body: { data: { poolData: [] } } } as never);
+    const censusCache = new Map();
+    const crawl = () => crawlCurvePoolsStage({
+      coinTargets: [deployment], censusCache,
       context: createCrawlStageContext({
         stablecoinId: "test",
         knownPoolIds: new Set(),
@@ -110,6 +114,10 @@ describe("Curve discovery pool fetching", () => {
       }),
     });
 
+    const result = await crawl();
+    // The failed census is not cached: the next coin re-reads it.
+    expect((await crawl()).providerChecks[0]).toMatchObject({ status: "success", observedPoolCount: 0 });
+    expect(fetchJsonWithRetry).toHaveBeenCalledTimes(2);
     expect(result.providerChecks).toEqual([{
       chain: deployment.chain,
       address: deployment.address,
