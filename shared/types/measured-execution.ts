@@ -1,9 +1,8 @@
 import { z } from "zod";
 
 import {
+  acceptedExitRouteCostBpsAtBound,
   acceptedExitRouteCostVerdict,
-  exitRouteCostBpsAtBound,
-  exitRouteCostBpsWithinBound,
   ExitRouteCapacityPointSchema,
   ExitRouteObservationHistorySchema,
 } from "./exit-route";
@@ -617,8 +616,12 @@ function rawAmountToUsd(rawAmount: string, decimals: number, referencePriceUsd: 
  */
 export function dexMeasuredQuoteCost(inputUsd: number, outputUsd: number): { costBps: number; passesCostBound: boolean } | null {
   if (!Number.isFinite(inputUsd) || !Number.isFinite(outputUsd) || inputUsd <= 0 || outputUsd < 0) return null;
-  const input = BigInt(Math.round(inputUsd * 1_000_000));
-  const output = BigInt(Math.round(outputUsd * 1_000_000));
+  const inputMicroUsd = Math.round(inputUsd * 1_000_000);
+  const outputMicroUsd = Math.round(outputUsd * 1_000_000);
+  // Extreme finite legs overflow the micro-USD scale; that is not a quote.
+  if (!Number.isFinite(inputMicroUsd) || !Number.isFinite(outputMicroUsd)) return null;
+  const input = BigInt(inputMicroUsd);
+  const output = BigInt(outputMicroUsd);
   if (input <= 0n) return null;
   return {
     costBps: Math.max(0, (1 - outputUsd / inputUsd) * 10_000),
@@ -640,7 +643,9 @@ export function buildDexMeasuredCapacityCurve(
         point.inputUsd > 0 &&
         Number.isFinite(point.costBps) &&
         point.costBps >= 0 &&
-        exitRouteCostBpsWithinBound(point.costBps, DEX_MEASURED_MAX_COST_BPS),
+        // A recorded legacy pass inside the tolerance band stays a pass here,
+        // exactly as the quote-proof check accepted it.
+        acceptedExitRouteCostVerdict(point.passesCostBound, point.costBps, DEX_MEASURED_MAX_COST_BPS),
     )
     .sort((left, right) => left.inputUsd - right.inputUsd || right.costBps - left.costBps);
 
@@ -661,7 +666,7 @@ export function buildDexMeasuredCapacityCurve(
       maxCostBps: DEX_MEASURED_MAX_COST_BPS,
       executableUsd,
       completionRatio: roundRatio(executableUsd / requestedNotionalUsd),
-      ...(definingQuote ? { executionCostBps: exitRouteCostBpsAtBound(definingQuote.costBps, DEX_MEASURED_MAX_COST_BPS) } : {}),
+      ...(definingQuote ? { executionCostBps: acceptedExitRouteCostBpsAtBound(definingQuote.costBps, DEX_MEASURED_MAX_COST_BPS) } : {}),
     };
   });
 }

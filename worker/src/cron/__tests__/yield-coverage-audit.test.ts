@@ -331,10 +331,12 @@ describe("runYieldCoverageAudit", () => {
   ] as const)("does not report a $label curated pin as a missing pool", async ({ envelopeRejectedCount, rejection }) => {
     const pinnedCoin = "susde-ethena";
     const pinnedPool = YIELD_POOL_MAP[pinnedCoin]!;
+    // The u-united-stables auto-lending override was likewise read but rejected.
+    const overridePool = AUTO_LENDING_POOL_MAP["u-united-stables"]!;
     const pools: DlPool[] = [];
     const seenPoolIds = new Set<string>();
     for (const poolId of [...Object.values(YIELD_POOL_MAP), ...Object.values(AUTO_LENDING_POOL_MAP)]) {
-      if (poolId === pinnedPool || seenPoolIds.has(poolId)) continue;
+      if (poolId === pinnedPool || poolId === overridePool || seenPoolIds.has(poolId)) continue;
       seenPoolIds.add(poolId);
       pools.push(lendingPool({ pool: poolId, project: "curated-lending", symbol: "PINNED", tvlUsd: 1_000_000 }));
     }
@@ -350,7 +352,7 @@ describe("runYieldCoverageAudit", () => {
       pools,
       envelopeRejectedCount,
       // The sUSDe pin was read but rejected by validation this run.
-      [rejection]: [pinnedPool],
+      [rejection]: [pinnedPool, overridePool],
       meta: dexCacheMeta(pools.length),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
@@ -371,6 +373,7 @@ describe("runYieldCoverageAudit", () => {
     const cacheCall = mockSetCache.mock.calls.find((call) => call[1] === "yield-coverage-audit");
     const report = JSON.parse(String(cacheCall?.[2])) as {
       dlApyEnvelopeRejectedCount: number;
+      staleAutoLendingOverrides: Array<{ stablecoinId: string; reasons: string[] }>;
       deadCuratedPins: Array<{
         stablecoinId: string;
         registry: string;
@@ -385,6 +388,7 @@ describe("runYieldCoverageAudit", () => {
         && pin.stablecoinId === pinnedCoin
         && pin.reasons.includes("missing-pool"),
     )).toBeUndefined();
+    expect(report.staleAutoLendingOverrides.find((row) => row.stablecoinId === "u-united-stables")).toBeUndefined();
   });
 
   it("names the yield-rankings generation behind dead-pin coverage verdicts", async () => {

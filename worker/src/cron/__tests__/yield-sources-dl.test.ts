@@ -17,7 +17,7 @@ import { getCache } from "../../lib/db-cache";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
-import { buildDlStablecoinPoolsCache, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, isDlStablecoinPoolsCacheRow, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
 import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
@@ -132,11 +132,14 @@ describe("loadDlStablecoinPools", () => {
     async (mode) => {
       const pinnedPool = YIELD_POOL_MAP["susde-ethena"]!;
       // The DEX producer keeps a relevant row whose symbol is missing (and TVL
-      // null); either ingestion path then rejects it with its id named.
+      // null) and an identifiable row without `exposure`; either ingestion path
+      // then rejects both with their ids named.
       const { symbol: _symbol, ...malformed } = makeDlYieldPool({ pool: pinnedPool, stablecoin: false });
-      const rows = [makeDlYieldPool({ pool: "valid" }), { ...malformed, tvlUsd: null }, { symbol: "anonymous" }];
+      const { exposure: _exposure, ...noExposure } = makeDlYieldPool({ pool: "no-exposure" });
+      const rows = [makeDlYieldPool({ pool: "valid" }), { ...malformed, tvlUsd: null }, noExposure, { symbol: "anonymous" }];
       if (mode === "dex-cache") {
-        vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data: rows }), updatedAt: nowSec });
+        const data = rows.filter(isDlStablecoinPoolsCacheRow);
+        vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data }), updatedAt: nowSec });
       } else {
         vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data: rows } });
       }
@@ -144,7 +147,7 @@ describe("loadDlStablecoinPools", () => {
       const result = await loadDlStablecoinPools({} as D1Database);
       expect(result.meta.mode).toBe(mode);
       expect(result.pools.map((pool) => pool.pool)).toEqual(["valid"]);
-      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
+      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool, "no-exposure"], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
       const pins = identifyDeadCuratedPins(result.pools, { unavailablePoolIds: new Set(result.rejectedPoolIds) });
       expect(pins.some((pin) => pin.missingPoolIds.includes(pinnedPool))).toBe(false);
     },

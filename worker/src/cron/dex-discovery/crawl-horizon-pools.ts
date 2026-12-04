@@ -106,6 +106,12 @@ function parseHorizonPool(value: unknown, trackedAsset: string): HorizonLiquidit
   if (reserves.some((reserve) => reserve == null)) return null;
   const parsedReserves = reserves as [HorizonReserve, HorizonReserve];
   if (parsedReserves.filter((reserve) => reserve.asset === trackedAsset).length !== 1) return null;
+  // Both Stellar asset identifiers must be valid before the row is counted as
+  // observed: an unidentifiable counterparty is a quarantined record, never a
+  // silently skipped pool inside a certified-complete inventory.
+  if (parsedReserves.some((reserve) => reserve.asset !== trackedAsset && toRepoStellarAsset(reserve.asset) == null)) {
+    return null;
+  }
   return { id: row.id, feeBp, type: row.type, reserves: parsedReserves };
 }
 

@@ -198,7 +198,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/exit-route-capacity-point.ts",
-      "sha256": "5e7d54666fd5a200393b9649e4813faef799ade3428888c9ce5692c28ae2c4f0"
+      "sha256": "ea95e0bb349c279d315f46eaa239fa25c5a44e2061319f7118e83fb5635ff816"
     },
     {
       "path": "shared/lib/exit-route-output.ts",
@@ -870,7 +870,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/exit-route.ts",
-      "sha256": "404102c8a37014694d166f4c1f9b72849fbae3164c615c6e2b400559c48ed6b8"
+      "sha256": "0531468ea4cc41cd2a9e62c1c01a219d76d08b22b3919557134c69fecd95f61f"
     },
     {
       "path": "shared/types/fx-reference.ts",
@@ -890,7 +890,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/measured-execution.ts",
-      "sha256": "93dfb349f5c5f33a7ab994cb2c0c541638d56a810edf47fee341de5a6f3f464d"
+      "sha256": "aac86ec9f6a110ff120f704c3f143da99663a7ecbaf8e86f415a3b01b48ca8a3"
     },
     {
       "path": "shared/types/methodology-envelope.ts",
@@ -1266,7 +1266,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
-      "sha256": "ceb2421bc6909ba4a9d62e5566e1cf73ca22a5788615981c86253bb373c3637d"
+      "sha256": "e13cd600149cf9b13efd34896ef854461017264a4ed05d5cc876650010340e64"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-shared.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "93d65262e84f83fa8dd62751f2f00d7ea3d525de6af69011ac992df5fe008dbd"
+  "digest": "6bc3f171ef92b7c58c01c89ccc7784952a21884fd6d49315ef1dfb878162cb2c"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

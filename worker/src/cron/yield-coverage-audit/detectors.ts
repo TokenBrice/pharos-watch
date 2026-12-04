@@ -107,8 +107,11 @@ interface IdentifyStaleAutoLendingOverrideOptions {
   stablecoinSupplyById?: Map<string, number>;
   stablecoinSupplyMapState?: "ok" | "missing" | "malformed";
   safetyScores?: Map<string, { score: number }>;
-  /** Provider rows read this run but rejected by the APY envelope. */
-  envelopeRejectedPoolIds?: ReadonlySet<string>;
+  /**
+   * Identifiable provider rows read this run but rejected by validation (APY
+   * envelope, missing symbol, exposure, ...): their pin is unavailable, not missing.
+   */
+  rejectedPoolIds?: ReadonlySet<string>;
 }
 
 /** Registry that pins a curated DeFiLlama yield surface for one asset (B20). */
@@ -909,12 +912,12 @@ export function identifyStaleAutoLendingOverrides(
   const staleOverrides: StaleAutoLendingOverride[] = [];
   const stablecoinSupplyById = options.stablecoinSupplyById ?? new Map();
   const safetyScores = options.safetyScores;
-  const envelopeRejectedPoolIds = options.envelopeRejectedPoolIds;
+  const rejectedPoolIds = options.rejectedPoolIds;
 
   for (const [stablecoinId, poolId] of Object.entries(AUTO_LENDING_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
     const pool = poolById.get(poolId);
     if (!pool) {
-      if (envelopeRejectedPoolIds?.has(poolId)) continue;
+      if (rejectedPoolIds?.has(poolId)) continue;
       staleOverrides.push({
         stablecoinId,
         pool: poolId,

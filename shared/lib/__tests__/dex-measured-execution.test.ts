@@ -6,12 +6,14 @@ import {
   DexMeasuredExecutionTargetSchema,
   buildDexMeasuredCapacityCurve,
   buildDexMeasuredExecutionTargetId,
+  dexMeasuredQuoteCost,
   getDexMeasuredExecutionFreshnessMaxSec,
   getDexMeasuredExecutionProbeNotionals,
   toDexMeasuredExecutionPublicProfile,
   validateDexMeasuredExecutionProfile,
 } from "../../types/measured-execution";
 import { ExitRouteCapacityPointSchema, ExitRouteObservationHistorySchema } from "../../types/exit-route";
+import { buildExitRouteCapacityPoint } from "../exit-route-capacity-point";
 import { canonicalExitRouteScopedId } from "../../types/exit-route-identity";
 import { SolanaDexShadowTargetSchema } from "../../types/solana-dex-bank";
 
@@ -109,6 +111,9 @@ describe("DEX measured execution contract", () => {
     // Fixed point: float noise on the exact bound is admitted, a micro-bps excess is not.
     expect(ExitRouteCapacityPointSchema.safeParse({ ...point, executionCostBps: 200.00000000000017 }).success).toBe(true);
     expect(ExitRouteCapacityPointSchema.safeParse({ ...point, executionCostBps: 200.000001 }).success).toBe(false);
+    // The admitted residue is published as the bound so strict V9 checks accept it.
+    expect(buildExitRouteCapacityPoint({ ...point, capacityUsd: 100_000, executionCostBps: 200.00000000000017 },
+      { clampNegativeCapacity: false, usdDecimals: null, ratioDecimals: null }).executionCostBps).toBe(200);
   });
 
   it("admits an exact 200 bps quote at fixed point and keeps both legacy boundary verdicts valid", () => {
@@ -132,6 +137,15 @@ describe("DEX measured execution contract", () => {
     const outside = build(false);
     outside.quoteProof[1] = { ...proofPoint(100_000, 97_999.99), passesCostBound: true };
     expect(validateDexMeasuredExecutionProfile(validationInput(outside, nowSec))).toContain("invalid-quote-proof");
+    // A recorded legacy pass at 200.0000007 bps (inside the band) survives the
+    // curve rebuild too, published at the bound rather than raw residue.
+    const legacy = build(true);
+    legacy.quoteProof[1] = { ...proofPoint(100_000, 97_999.999993), passesCostBound: true };
+    legacy.capacityCurve = exact.capacityCurve.map(({ executionCostBps: _cost, ...point }) => point);
+    expect(validateDexMeasuredExecutionProfile(validationInput(legacy, nowSec))).toEqual([]);
+    expect(buildDexMeasuredCapacityCurve(legacy.quoteProof, 1_000_000)[0]).toMatchObject({ executableUsd: 100_000, executionCostBps: 200 });
+    // Extreme finite legs overflow the micro-USD scale and are not a quote.
+    expect([dexMeasuredQuoteCost(1_000, 1e303), dexMeasuredQuoteCost(1_000, 980)?.passesCostBound]).toEqual([null, true]);
   });
 
   it("validates legacy points without cost but rejects a false realized cost", () => {

@@ -403,18 +403,18 @@ export async function runYieldCoverageAudit(
       metadata: { reason, stablecoinSupplyMapState: supplySnapshot.state },
     });
   }
-  const envelopeRejectedPoolIdSet = new Set(envelopeRejectedPoolIds);
+  // Every identifiable row the validator rejected (envelope, missing symbol,
+  // null TVL, ...) was read this run, so its pin is unavailable rather than dead.
+  const unavailablePoolIds = new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]);
   const staleAutoLendingOverrides = identifyStaleAutoLendingOverrides(dlPools, {
     stablecoinSupplyById,
     stablecoinSupplyMapState: supplySnapshot.state,
     safetyScores: safetySnapshot.scores,
-    envelopeRejectedPoolIds: envelopeRejectedPoolIdSet,
+    rejectedPoolIds: unavailablePoolIds,
   });
-  // Every identifiable row the validator rejected (envelope, missing symbol,
-  // null TVL, ...) was read this run, so its pin is unavailable rather than dead.
   const deadCuratedPins = identifyDeadCuratedPins(dlPools, {
     publishedStablecoinIds: publishedYieldIds,
-    unavailablePoolIds: new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]),
+    unavailablePoolIds,
   });
   const manifestById = new Map(YIELD_ADAPTER_MANIFEST.map((entry) => [entry.stablecoinId, entry]));
   const manifestMissingIds = ACTIVE_YIELD_BEARING_STABLECOINS

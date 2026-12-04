@@ -132,6 +132,16 @@ export function acceptedExitRouteCostVerdict(recordedPasses: boolean, costBps: n
     : exitRouteCostBpsWithinBound(costBps, maxCostBps);
 }
 
+/**
+ * Publication form of a cost whose passing verdict was already accepted (fixed
+ * point or a recorded legacy pass): residue above the bound becomes the bound,
+ * so strict `<= maxCostBps` consumers never see an admitted cost as a breach.
+ * It never admits anything; new quotes stay on the fixed-point rule.
+ */
+export function acceptedExitRouteCostBpsAtBound(costBps: number, maxCostBps: number): number {
+  return costBps > maxCostBps && acceptedExitRouteCostVerdict(true, costBps, maxCostBps) ? maxCostBps : costBps;
+}
+
 export const ExitRouteCapacityPointSchema = z
   .object({
     requestedNotionalUsd: z.number().finite().positive(),
