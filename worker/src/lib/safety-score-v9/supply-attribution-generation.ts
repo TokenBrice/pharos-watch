@@ -253,10 +253,6 @@ const SupplyAttributionGenerationPayloadSchema = z
     }
   });
 
-export type SafetyScoreV9SupplyAttributionGenerationPayload = z.infer<
-  typeof SupplyAttributionGenerationPayloadSchema
->;
-
 const supplyAttributionGenerationCodec = createCanonicalGenerationCodec({
   payloadSchema: SupplyAttributionGenerationPayloadSchema,
   generationIdSchema: GenerationIdSchema,

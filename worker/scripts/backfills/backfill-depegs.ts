@@ -1,4 +1,4 @@
-import { logWorkerEvent, logWorkerEventArgs } from "../../src/lib/structured-log";
+import { logWorkerEventArgs } from "../../src/lib/structured-log";
 import { PSI_ELIGIBLE_STABLECOINS } from "@shared/lib/psi-eligible";
 import { jsonResponse } from "../../src/lib/api-response";
 import { serializeDepegPriceCoverage } from "../../src/lib/depeg-helpers";
@@ -34,7 +34,7 @@ export async function applyBackfillEvents(
   meta: { id: string; symbol: string },
   events: PersistedBackfillEvent[],
   replayWindow: BackfillReplayWindow | null,
-  run?: BackfillRunInput,
+  run: BackfillRunInput,
 ): Promise<BackfillApplyResult> {
   const ddrConflicts = await loadDdrBackfillReplayConflicts(db, meta.id, replayWindow);
   const sealedConflicts = ddrConflicts.filter((conflict) => conflict.publicPredictionId != null);
@@ -54,12 +54,9 @@ export async function applyBackfillEvents(
     );
   }
 
-  const preimages = run?.replacePreimages;
-  const deleteStmt = buildBackfillDeleteStmt(db, meta.id, replayWindow, preimages?.map(({ id }) => id));
-  const nowSec = Math.floor(Date.now() / 1000);
-  if (run) {
-    await buildUpsertBackfillRunStmt(db, meta, run, "started", nowSec, 0, null).run();
-  }
+  const preimages = run.replacePreimages;
+  const deleteStmt = buildBackfillDeleteStmt(db, meta.id, replayWindow, preimages.map(({ id }) => id));
+  await buildUpsertBackfillRunStmt(db, meta, run, "started", Math.floor(Date.now() / 1000), 0, null).run();
   let insertedCount = 0;
   try {
     const insertStmts = events.map((e) => {
@@ -103,99 +100,38 @@ export async function applyBackfillEvents(
     const provenanceStmts = events
       .filter((event): event is typeof event & { provenance: BackfillEventProvenanceInput } => event.provenance != null)
       .map((event) => buildInsertProvenanceStmt(db, meta, event, event.provenance, Math.floor(Date.now() / 1000)));
-    if (preimages != null) {
-      const guards = [
-        buildReplayPreimageGuard(db, meta.id, preimages, events),
-        deleteStmt,
-        db.prepare(`INSERT INTO depeg_events (stablecoin_id) SELECT NULL WHERE EXISTS (
-          SELECT 1 FROM json_each(?) expected JOIN depeg_events e ON e.id = expected.value)`)
-          .bind(JSON.stringify(preimages.map(({ id }) => id))),
-      ];
-      const provenanceGuard = db.prepare(`INSERT INTO depeg_events (stablecoin_id) SELECT NULL WHERE
-        (SELECT COUNT(*) FROM depeg_event_provenance p JOIN depeg_events e ON e.id = p.event_id
-          WHERE p.replay_run_id = ? AND e.stablecoin_id = ?) != ?`)
-        .bind(run?.runId ?? null, meta.id, provenanceStmts.length);
-      if (guards.length + insertStmts.length + provenanceStmts.length + 1 > BATCH_CHUNK_SIZE) {
-        throw new Error("Replay exceeds the atomic statement limit. Narrow the replay window.");
-      }
-      await db.batch([...guards, ...insertStmts, ...provenanceStmts, provenanceGuard]);
-      insertedCount = insertStmts.length;
-      if (run) await buildUpsertBackfillRunStmt(db, meta, run, "complete",
-        Math.floor(Date.now() / 1000), insertedCount, null).run();
-      return { provenanceMismatchCount: 0 };
+    const guards = [
+      buildReplayPreimageGuard(db, meta.id, preimages, events),
+      deleteStmt,
+      db.prepare(`INSERT INTO depeg_events (stablecoin_id) SELECT NULL WHERE EXISTS (
+        SELECT 1 FROM json_each(?) expected JOIN depeg_events e ON e.id = expected.value)`)
+        .bind(JSON.stringify(preimages.map(({ id }) => id))),
+    ];
+    const provenanceGuard = db.prepare(`INSERT INTO depeg_events (stablecoin_id) SELECT NULL WHERE
+      (SELECT COUNT(*) FROM depeg_event_provenance p JOIN depeg_events e ON e.id = p.event_id
+        WHERE p.replay_run_id = ? AND e.stablecoin_id = ?) != ?`)
+      .bind(run.runId, meta.id, provenanceStmts.length);
+    if (guards.length + insertStmts.length + provenanceStmts.length + 1 > BATCH_CHUNK_SIZE) {
+      throw new Error("Replay exceeds the atomic statement limit. Narrow the replay window.");
     }
-    // Direct fixture callers retain the legacy chunking path. Operator replays carry pre-images.
-    const firstChunkSize = Math.min(insertStmts.length, BATCH_CHUNK_SIZE - 1);
-    await db.batch([deleteStmt, ...insertStmts.slice(0, firstChunkSize)]);
-    insertedCount += firstChunkSize;
-    for (let i = firstChunkSize; i < insertStmts.length; i += BATCH_CHUNK_SIZE) {
-      const chunk = insertStmts.slice(i, i + BATCH_CHUNK_SIZE);
-      await db.batch(chunk);
-      insertedCount += chunk.length;
-    }
-    let provenanceChanges = 0;
-    for (let i = 0; i < provenanceStmts.length; i += BATCH_CHUNK_SIZE) {
-      const results = await db.batch(provenanceStmts.slice(i, i + BATCH_CHUNK_SIZE));
-      provenanceChanges += results.reduce((sum, result) => sum + (result.meta.changes ?? 0), 0);
-    }
-    const provenanceMismatchCount = Math.abs(provenanceStmts.length - provenanceChanges);
-    if (provenanceMismatchCount > 0) {
-      const mismatchError =
-        `provenance writes changed ${provenanceChanges} row(s) for ${provenanceStmts.length} event(s)`;
-      logWorkerEvent({
-        scope: "api",
-        level: "error",
-        event: "backfill_depegs_provenance_mismatch",
-        runId: run?.runId,
-        status: "incomplete",
-        message: `[backfill-depegs] ${meta.symbol}: ${mismatchError}`,
-        metadata: {
-          stablecoinId: meta.id,
-          expectedProvenanceCount: provenanceStmts.length,
-          provenanceChanges,
-          provenanceMismatchCount,
-        },
-      });
-      if (run) {
-        await buildUpsertBackfillRunStmt(
-          db,
-          meta,
-          run,
-          "incomplete",
-          Math.floor(Date.now() / 1000),
-          insertedCount,
-          mismatchError,
-        ).run();
-      }
-      return { provenanceMismatchCount };
-    }
-    if (run) {
+    await db.batch([...guards, ...insertStmts, ...provenanceStmts, provenanceGuard]);
+    insertedCount = insertStmts.length;
+    await buildUpsertBackfillRunStmt(db, meta, run, "complete",
+      Math.floor(Date.now() / 1000), insertedCount, null).run();
+    return { provenanceMismatchCount: 0 };
+  } catch (error) {
+    try {
       await buildUpsertBackfillRunStmt(
         db,
         meta,
         run,
-        "complete",
+        "incomplete",
         Math.floor(Date.now() / 1000),
         insertedCount,
-        null,
+        toErrorMessage(error),
       ).run();
-    }
-    return { provenanceMismatchCount: 0 };
-  } catch (error) {
-    if (run) {
-      try {
-        await buildUpsertBackfillRunStmt(
-          db,
-          meta,
-          run,
-          "incomplete",
-          Math.floor(Date.now() / 1000),
-          insertedCount,
-          toErrorMessage(error),
-        ).run();
-      } catch (markError) {
-        logWorkerEventArgs("api", "error", `[backfill-depegs] failed to mark incomplete run ${run.runId}:`, markError);
-      }
+    } catch (markError) {
+      logWorkerEventArgs("api", "error", `[backfill-depegs] failed to mark incomplete run ${run.runId}:`, markError);
     }
     throw error;
   }

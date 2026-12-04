@@ -276,7 +276,19 @@ describe("Telegram public surface", () => {
     writeText(root, "worker/src/telegram/store/private.ts", "export const value = 1;");
     writeText(root, "worker/src/lib/consumer.ts", 'export { value } from "@shared/lib/infrastructure";');
     writeText(root, "shared/lib/infrastructure.ts", "export const value = 1; export type Value = number;");
+    writeText(root, "worker/src/routes/messaging-routes.ts", 'export { value } from "../telegram/webhook/telegram-webhook";');
     expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([]);
+  });
+
+  it("rejects a registered grant whose importer no longer imports an existing entry", () => {
+    const root = fixture();
+    const entry = "worker/src/telegram/outbox/digest-outbox.ts";
+    writeText(root, entry, "export const value = 1;");
+    writeText(root, "worker/src/cron/digest/publish.ts", 'export { value } from "../../telegram/outbox/digest-outbox";');
+    writeText(root, "worker/src/handlers/scheduled/digest-trigger-poll.ts", "export const value = 1;");
+    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([
+      `telegram-public-surface: worker/src/handlers/scheduled/digest-trigger-poll.ts -> ${entry}: stale public grant`,
+    ]);
   });
 
   it("checks external re-export bridges without treating public entries as transitive bans", () => {
@@ -306,13 +318,17 @@ describe("Telegram public surface", () => {
     ]);
   });
 
-  it.each([
-    "worker/src/telegram/delivery/telegram.ts",
-  ])("permits the retained type-only transport integration with %s", (target) => {
+  it("counts registered type-only edges and rejects the retired admin-actions transport grant", () => {
     const root = fixture();
-    writeText(root, "worker/src/api/admin-actions.ts", `import type { Value } from "repo/${target}"; export type Result = Value;`);
-    writeText(root, target, "export type Value = number;");
+    const entry = "worker/src/telegram/delivery/delivery-sli.ts";
+    writeText(root, "worker/src/lib/status/telegram-bot-stats.ts", `import type { Value } from "repo/${entry}"; export type Result = Value;`);
+    writeText(root, entry, "export type Value = number;");
     expect(checkArchitectureBoundaries(root, ["telegram-public-surface"])).toEqual([]);
+    const transport = "worker/src/telegram/delivery/telegram.ts";
+    writeText(root, "worker/src/api/admin-actions.ts", `import type { Value } from "repo/${transport}"; export type Result = Value;`);
+    writeText(root, transport, "export type Value = number;");
+    expect(checkArchitectureBoundaries(root, ["telegram-public-surface"]))
+      .toContain(`telegram-public-surface: worker/src/api/admin-actions.ts -> ${transport}: forbidden dependency`);
   });
 
   it("fails closed when a registered entry is missing", () => {

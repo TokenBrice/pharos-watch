@@ -3,10 +3,7 @@ import {
   SELECTOR_ELIGIBLE_PEG_CURRENCIES,
   HORIZON_VALUES,
   DEPEG_TOLERANCE_VALUES,
-  COMPOSABILITY_VALUES,
   EXIT_SPEED_VALUES,
-  DECENTRALIZATION_VALUES,
-  CUSTODY_OK_VALUES,
   TREASURY_VENUE_VALUES,
   YIELD_VENUE_VALUES,
   TRADING_VENUE_VALUES,
@@ -14,7 +11,6 @@ import {
   LOWEST_SUB_DIMENSION_KEYS,
   CONTEXT_KEYS,
   WHY_KEYS,
-  BASE_CONFIDENCE_REASON_KEYS,
   EXCLUSION_REASONS,
   SelectorCanonicalSourceEvidenceSchema,
 } from "./vocabulary";
@@ -109,13 +105,7 @@ export type SelectorHorizon = (typeof HORIZON_VALUES)[number];
 
 export type SelectorDepegTolerance = (typeof DEPEG_TOLERANCE_VALUES)[number];
 
-export type SelectorComposability = (typeof COMPOSABILITY_VALUES)[number];
-
 export type SelectorExitSpeed = (typeof EXIT_SPEED_VALUES)[number];
-
-export type SelectorDecentralization = (typeof DECENTRALIZATION_VALUES)[number];
-
-export type SelectorCustodyOk = (typeof CUSTODY_OK_VALUES)[number];
 
 export type SelectorTreasuryVenue = (typeof TREASURY_VENUE_VALUES)[number];
 
@@ -175,10 +165,7 @@ export type WhyKey = (typeof WHY_KEYS)[number];
 export type RecommendedSource = z.output<typeof RecommendedSourceSchema>;
 export type SelectorChainHints = z.output<typeof SelectorChainHintsSchema>;
 export type SelectorRankRobustness = z.output<typeof SelectorRankRobustnessSchema>;
-export type SelectorRankRobustnessLabel = SelectorRankRobustness["label"];
 
-export type BaseConfidenceReasonKey = (typeof BASE_CONFIDENCE_REASON_KEYS)[number];
-export type MissingCriticalConfidenceReason = `missing-critical-${WeightKey}`;
 export type SelectorConfidenceReason = z.output<typeof SelectorConfidenceReasonSchema>;
 export type TreasuryRecommendation = z.output<typeof TreasuryRecommendationSchema>;
 export type YieldRecommendation = z.output<typeof YieldRecommendationSchema>;

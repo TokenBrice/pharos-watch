@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { mockD1, type MockTableConfig } from "@shared/test-utils/mock-d1";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { buildTelegramMiniAppUrl, TELEGRAM_MINI_APP_URL } from "../../common/mini-app-url";
-import { COMMAND_HANDLERS, LEGACY_COMMAND_HANDLERS } from "../../commands";
+import { COMMAND_HANDLERS } from "../../commands";
 import { PRIVATE_HELP_MESSAGE, GROUP_HELP_MESSAGE } from "../../commands/help";
 import { TELEGRAM_BOT_DESCRIPTION, TELEGRAM_COMMAND_NAMES } from "@shared/lib/telegram-bot-registration";
 import { TELEGRAM_COMMAND_POLICIES } from "../../commands/definitions";
@@ -99,8 +99,10 @@ function expectedMenuCacheValue(url = TELEGRAM_MINI_APP_URL): string {
 describe("command set", () => {
   it("dispatches every registered command and keeps retired ones out of menus and help", () => {
     for (const command of TELEGRAM_COMMAND_NAMES) expect(COMMAND_HANDLERS[`/${command}`]).toBeDefined();
+    const liveHandlers = TELEGRAM_COMMAND_NAMES.map((command) => COMMAND_HANDLERS[`/${command}`]);
     for (const command of ["import", "export", "set", "mute", "unmutehours", "timezone", "top", "brief", "presets", "recap", "cancel"]) {
-      expect(COMMAND_HANDLERS[`/${command}`]).toBe(LEGACY_COMMAND_HANDLERS[`/${command}`]);
+      expect(COMMAND_HANDLERS[`/${command}`]).toBeDefined();
+      expect(liveHandlers).not.toContain(COMMAND_HANDLERS[`/${command}`]);
       expect(TELEGRAM_COMMAND_POLICIES[`/${command}`]?.mutation ?? "none").toBe("none");
       expect(TELEGRAM_BOT_COMMANDS.some((entry) => entry.command === command)).toBe(false);
       expect(TELEGRAM_BOT_GROUP_COMMANDS.some((entry) => entry.command === command)).toBe(false);

@@ -31,7 +31,7 @@ export interface BackfillRunInput {
   removedCount: number;
   addedCount: number;
   replayWindow: BackfillReplayWindow | null;
-  replacePreimages?: { id: number; preimage: string }[];
+  replacePreimages: { id: number; preimage: string }[];
 }
 
 export type PersistedBackfillEvent = BackfillEvent & {

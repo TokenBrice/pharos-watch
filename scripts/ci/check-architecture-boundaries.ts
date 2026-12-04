@@ -38,6 +38,8 @@ const SCENARIO_CONTEXT_IMPORTS = ["viem", "../../types/failure-scenarios"];
 const SCENARIO_REGISTRY_EXPORTS = ["FAILURE_SCENARIO_CHECKS"];
 
 // Exact public entries and importer pairs, derived from production referrers.
+// The gate is bidirectional: once an entry module exists, every listed importer
+// must still import it directly, so a grant cannot outlive its edge.
 const TELEGRAM_PUBLIC_ENTRIES: readonly (readonly [string, readonly string[]])[] = [
   ["worker/src/telegram/admin/admin-telegram-broadcast.ts", [
     "worker/src/routes/admin-routes.ts",
@@ -55,13 +57,12 @@ const TELEGRAM_PUBLIC_ENTRIES: readonly (readonly [string, readonly string[]])[]
     "worker/src/handlers/http/request-dispatch.ts",
   ]],
   ["worker/src/telegram/delivery/telegram.ts", [
-    "worker/src/api/admin-actions.ts",
-    "worker/src/cron/cron-sentinel-rules.ts", "worker/src/cron/cron-sentinel.ts",
+    "worker/src/cron/cron-sentinel-rules.ts",
     "worker/src/cron/cron-staleness-watchdog.ts", "worker/src/cron/daily-digest.ts",
     "worker/src/cron/dex-exit-route-turnover-watchdog.ts",
     "worker/src/cron/digest-publication-watchdog.ts", "worker/src/cron/digest/publish.ts",
     "worker/src/cron/digest/telegram-transport.ts", "worker/src/cron/digest/wrapper-style-gate.ts",
-    "worker/src/cron/weekly-recap.ts", "worker/src/lib/runtime-credentials.ts", "worker/src/routes/shared.ts",
+    "worker/src/cron/weekly-recap.ts", "worker/src/lib/runtime-credentials.ts",
   ]],
   ["worker/src/telegram/delivery/delivery-sli.ts", [
     "worker/src/lib/status/telegram-bot-stats.ts",
@@ -360,6 +361,7 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
     } else if (rule === "telegram-public-surface") {
       const entries = sources("worker/src").filter((file) => !file.startsWith("worker/src/test-helpers/"));
       if (entries.length === 0) violations.add(`${rule}: no entrypoints`);
+      const observed = new Set<string>();
       for (const file of entries) {
         if (TELEGRAM_IMPLEMENTATION.test(file)) continue;
         // This is a direct authored-edge rule, not a transitive ban: legitimate
@@ -367,8 +369,19 @@ export function checkArchitectureBoundaries(root = ROOT, rules: readonly Rule[] 
         const resolved = graph.module(file, true);
         for (const error of resolved.errors) violations.add(`${rule}: ${file}: ${error}`);
         for (const dependency of resolved.dependencies) {
-          if (TELEGRAM_IMPLEMENTATION.test(dependency) && !TELEGRAM_PUBLIC_PAIRS[`${file} -> ${dependency}`]) {
+          if (!TELEGRAM_IMPLEMENTATION.test(dependency)) continue;
+          observed.add(`${file} -> ${dependency}`);
+          if (!TELEGRAM_PUBLIC_PAIRS[`${file} -> ${dependency}`]) {
             violations.add(`${rule}: ${file} -> ${dependency}: forbidden dependency`);
+          }
+        }
+      }
+      const present = new Set(entries);
+      for (const [entry, importers] of TELEGRAM_PUBLIC_ENTRIES) {
+        if (!present.has(entry)) continue;
+        for (const importer of importers) {
+          if (!observed.has(`${importer} -> ${entry}`)) {
+            violations.add(`${rule}: ${importer} -> ${entry}: stale public grant`);
           }
         }
       }

@@ -372,14 +372,6 @@ function toEntry(row: RedemptionBackstopRow, runId: string, rejectionReasons: st
   return parsed.data;
 }
 
-export function decodeRedemptionBackstopRow(
-  row: RedemptionBackstopRow,
-  runId: string,
-  rejectionReasons: string[],
-): RedemptionBackstopEntry | null {
-  return toEntry(row, runId, rejectionReasons);
-}
-
 function decodeBackstopRows(
   rows: readonly RedemptionBackstopRow[],
   errorMessage: string,
