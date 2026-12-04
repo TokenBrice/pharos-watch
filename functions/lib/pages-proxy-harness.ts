@@ -18,6 +18,7 @@ export interface PagesProxyUpstreamRequest {
   timeoutReason: DOMException;
   timeoutMessage: string;
   fetchFailedMessage: string;
+  streamBody?: boolean;
 }
 
 export interface CreateProxyRequestOptions {
@@ -31,6 +32,8 @@ export interface CreateProxyRequestOptions {
   serviceBinding?: ProxyServiceBinding;
   timeoutMs?: number;
   label: string;
+  /** Stream the upstream body (two-phase errors); omit to keep the buffered default. */
+  streamBody?: boolean;
 }
 
 export function createProxyRequest({
@@ -44,6 +47,7 @@ export function createProxyRequest({
   serviceBinding,
   timeoutMs = DEFAULT_PROXY_TIMEOUT_MS,
   label,
+  streamBody,
 }: CreateProxyRequestOptions): PagesProxyUpstreamRequest {
   const timeoutMessage = `${label} upstream timed out`;
   return {
@@ -56,6 +60,7 @@ export function createProxyRequest({
     timeoutReason: new DOMException(timeoutMessage, "TimeoutError"),
     timeoutMessage,
     fetchFailedMessage: `${label} upstream fetch failed`,
+    ...(streamBody ? { streamBody } : {}),
   };
 }
 
@@ -171,6 +176,7 @@ export async function runPagesProxy<Env, Params>(
     logPrefix: harness.logPrefix,
     timeoutMessage: upstreamRequest.timeoutMessage,
     fetchFailedMessage: upstreamRequest.fetchFailedMessage,
+    streamBody: upstreamRequest.streamBody,
   });
   if (!upstreamResult.ok) {
     const response = harness.onFetchError

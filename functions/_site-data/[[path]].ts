@@ -159,6 +159,9 @@ export const onRequest = async (context: SiteDataProxyContext): Promise<Response
         headers: upstreamHeaders,
         label: "Site API",
         serviceBinding: env.SITE_API,
+        // Stream large reads (e.g. /api/report-cards/v9) instead of holding up to
+        // 24 MiB per request inside the 128 MiB Pages isolate.
+        streamBody: true,
       });
     },
     onFetchError: async (proxyContext, upstreamPath, errorKind, response) => {

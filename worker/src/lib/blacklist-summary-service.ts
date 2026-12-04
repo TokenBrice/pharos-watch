@@ -54,6 +54,7 @@ import { BLACKLIST_PUBLIC_EVENT_SQL } from "./blacklist/shared";
 import { loadBlacklistConfigStates } from "../cron/blacklist/sync-support";
 import { getOldestBlacklistSuccessAt } from "../cron/blacklist/state";
 import { parseJsonObject } from "./json-parse";
+import { logWorkerEventArgs } from "./structured-log";
 
 type BlacklistSummaryPayload = BlacklistSummaryResponse &
   Required<Pick<BlacklistSummaryResponse, "coverage" | "freezeLedgerMeta" | "dataQuality" | "methodology">> & {
@@ -88,8 +89,11 @@ interface CachedBlacklistSummarySnapshot {
 
 const BLACKLIST_SUMMARY_REQUEST_CLAIM_KEY = "blacklist-summary:request-materialization-claim";
 export const BLACKLIST_SUMMARY_REQUEST_CLAIM_STALE_SEC = 45;
-const BLACKLIST_SUMMARY_REQUEST_WAIT_ATTEMPTS = 100;
-const BLACKLIST_SUMMARY_REQUEST_WAIT_MS = 20;
+// Waiters poll with jittered exponential backoff inside the same ~2s budget the
+// fixed 100 x 20ms loop used, so a stampede does not re-read D1 in lockstep.
+const BLACKLIST_SUMMARY_REQUEST_WAIT_BUDGET_MS = 2_000;
+const BLACKLIST_SUMMARY_REQUEST_WAIT_BASE_MS = 20;
+const BLACKLIST_SUMMARY_REQUEST_WAIT_CAP_MS = 250;
 const BLACKLIST_SUMMARY_RETRY_AFTER_SEC = 5;
 const BLACKLIST_SUMMARY_RETRYABLE_ERRORS = new Set([
   "blacklist-summary-aggregate-missing",
@@ -578,7 +582,15 @@ function parseBlacklistSummarySnapshot(value: string, now = Math.floor(Date.now(
   }
 }
 
-async function readBlacklistSummarySnapshot(db: D1Database): Promise<CachedBlacklistSummarySnapshot | null> {
+interface BlacklistSummarySnapshotRead {
+  snapshot: CachedBlacklistSummarySnapshot;
+  /** False only when a valid, unexpired, non-rolled-back snapshot names a superseded generation. */
+  current: boolean;
+}
+
+// Rollback-superseded rows never match the SQL, and post-wipe-expired or invalid
+// rows fail parsing, so only a pure generation mismatch can be served stale.
+async function readBlacklistSummarySnapshotState(db: D1Database, now: number): Promise<BlacklistSummarySnapshotRead | null> {
   const row = await db
     .prepare(`/* blacklist-summary-snapshot-read */ SELECT snapshot.value, generation.value AS generation
       FROM cache AS snapshot
@@ -588,8 +600,13 @@ async function readBlacklistSummarySnapshot(db: D1Database): Promise<CachedBlack
     .bind(BLACKLIST_DERIVED_GENERATION_KEY, BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY)
     .first<{ value: string; generation: string | null }>();
   if (!row) return null;
-  const snapshot = parseBlacklistSummarySnapshot(row.value);
-  return snapshot?.generation === row.generation ? snapshot : null;
+  const snapshot = parseBlacklistSummarySnapshot(row.value, now);
+  return snapshot ? { snapshot, current: snapshot.generation === row.generation } : null;
+}
+
+async function readBlacklistSummarySnapshot(db: D1Database, now: number): Promise<CachedBlacklistSummarySnapshot | null> {
+  const read = await readBlacklistSummarySnapshotState(db, now);
+  return read?.current ? read.snapshot : null;
 }
 
 async function writeBlacklistSummarySnapshot(
@@ -928,13 +945,13 @@ async function materializeBlacklistSummaryForRequest(
       const buildPromise = (async () => {
         try {
           const fence = await captureBlacklistSummaryFence(db);
-          const incumbent = await readBlacklistSummarySnapshot(db);
+          const incumbent = await readBlacklistSummarySnapshot(db, now);
           if (incumbent) return incumbent;
           const { configStates } = await loadBlacklistConfigStates(db);
           const { oldestSuccessAt } = getOldestBlacklistSuccessAt(configStates);
           const result = await buildAndWriteBlacklistSummarySnapshot(db, now, fence, oldestSuccessAt, undefined, claim.claim);
           if (result.written) return result.snapshot;
-          const winner = await readBlacklistSummarySnapshot(db);
+          const winner = await readBlacklistSummarySnapshot(db, now);
           if (winner) return winner;
           throw new Error("blacklist-summary-superseded");
         } finally {
@@ -947,9 +964,12 @@ async function materializeBlacklistSummaryForRequest(
       return await buildPromise;
     }
 
-    for (let waitAttempt = 0; waitAttempt < BLACKLIST_SUMMARY_REQUEST_WAIT_ATTEMPTS; waitAttempt++) {
-      await new Promise<void>((resolve) => setTimeout(resolve, BLACKLIST_SUMMARY_REQUEST_WAIT_MS));
-      const snapshot = await readBlacklistSummarySnapshot(db);
+    for (let waitedMs = 0, waitAttempt = 0; waitedMs < BLACKLIST_SUMMARY_REQUEST_WAIT_BUDGET_MS; waitAttempt++) {
+      const ceilingMs = Math.min(BLACKLIST_SUMMARY_REQUEST_WAIT_CAP_MS, BLACKLIST_SUMMARY_REQUEST_WAIT_BASE_MS * 2 ** waitAttempt);
+      const delayMs = Math.ceil(ceilingMs * (0.5 + Math.random() / 2));
+      waitedMs += delayMs;
+      await new Promise<void>((resolve) => setTimeout(resolve, delayMs));
+      const snapshot = await readBlacklistSummarySnapshot(db, now);
       if (snapshot) return snapshot;
     }
   }
@@ -957,7 +977,28 @@ async function materializeBlacklistSummaryForRequest(
 }
 
 
-function blacklistSummaryHeaders(snapshot: CachedBlacklistSummarySnapshot, now: number): Record<string, string> {
+// Coalesces this isolate's background stale-generation rebuilds per database;
+// cold misses keep the D1 claim protocol so a stale claim can still be taken over.
+const backgroundBlacklistSummaryRebuilds = new WeakMap<D1Database, Promise<unknown>>();
+
+function scheduleBlacklistSummaryRebuild(db: D1Database, now: number, execCtx: ExecutionContext): void {
+  if (backgroundBlacklistSummaryRebuilds.has(db)) return;
+  const rebuild: Promise<unknown> = materializeBlacklistSummaryForRequest(db, now, execCtx)
+    .catch((error: unknown) => {
+      logWorkerEventArgs("lib", "warn", "[blacklist-summary] Background stale-generation rebuild failed:", error);
+    })
+    .finally(() => {
+      if (backgroundBlacklistSummaryRebuilds.get(db) === rebuild) backgroundBlacklistSummaryRebuilds.delete(db);
+    });
+  backgroundBlacklistSummaryRebuilds.set(db, rebuild);
+  execCtx.waitUntil(rebuild);
+}
+
+function blacklistSummaryHeaders(
+  snapshot: CachedBlacklistSummarySnapshot,
+  now: number,
+  staleGeneration = false,
+): Record<string, string> {
   // Leave room for the producer-backed browser cache's freshness and revalidation horizons.
   const expiresSoon = snapshot.postWipeValidThrough != null && snapshot.postWipeValidThrough - now < 360;
   return buildCronFreshnessHeaders(
@@ -966,7 +1007,7 @@ function blacklistSummaryHeaders(snapshot: CachedBlacklistSummarySnapshot, now: 
       status: snapshot.freshnessStatus ?? (snapshot.freshnessTs == null ? "missing" : "ok"),
     },
     API_FRESHNESS_MAX_AGE_SEC.blacklistSummary,
-    expiresSoon ? CACHE_PROFILES.noStore : CACHE_PROFILES.producerBacked,
+    expiresSoon || staleGeneration ? CACHE_PROFILES.noStore : CACHE_PROFILES.producerBacked,
   );
 }
 
@@ -976,8 +1017,17 @@ export const handleBlacklistSummary = async (
 ): Promise<Response> => {
   const now = Math.floor(Date.now() / 1000);
   try {
-    const snapshot = await readBlacklistSummarySnapshot(db)
-      ?? await materializeBlacklistSummaryForRequest(db, now, execCtx);
+    const read = await readBlacklistSummarySnapshotState(db, now);
+    if (read?.current) {
+      return jsonResponseWithHeaders(read.snapshot.payload, blacklistSummaryHeaders(read.snapshot, now));
+    }
+    // Without waitUntil a background rebuild could be dropped, so callers lacking
+    // an execution context keep the synchronous rebuild.
+    if (read && execCtx) {
+      scheduleBlacklistSummaryRebuild(db, now, execCtx);
+      return jsonResponseWithHeaders(read.snapshot.payload, blacklistSummaryHeaders(read.snapshot, now, true));
+    }
+    const snapshot = await materializeBlacklistSummaryForRequest(db, now, execCtx);
     return jsonResponseWithHeaders(snapshot.payload, blacklistSummaryHeaders(snapshot, now));
   } catch (error) {
     if (error instanceof Error && BLACKLIST_SUMMARY_RETRYABLE_ERRORS.has(error.message)) {

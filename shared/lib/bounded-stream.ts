@@ -161,23 +161,51 @@ export function createCappedReadableStream(
     createOverflowError?: (maxBytes: number, observedBytes: number) => unknown;
     onOverflow?: (error: unknown) => void;
     overflowCancelReason?: (error: unknown) => unknown;
+    /** Aborting errors the capped stream with the signal reason and cancels the source. */
+    signal?: AbortSignal;
+    /** Runs exactly once on EOF, source error, overflow, downstream cancel, or signal abort. */
+    onTerminate?: () => void;
   },
 ): ReadableStream<Uint8Array> {
   assertValidMaxBytes(options.maxBytes);
 
   const reader = source.getReader();
+  const { signal } = options;
   let totalBytes = 0;
+  let terminated = false;
+  let onAbort: (() => void) | undefined;
+  const terminate = (): boolean => {
+    if (terminated) return false;
+    terminated = true;
+    if (signal && onAbort) signal.removeEventListener("abort", onAbort);
+    options.onTerminate?.();
+    return true;
+  };
   return new ReadableStream<Uint8Array>({
+    start(controller) {
+      if (!signal) return;
+      onAbort = () => {
+        if (!terminate()) return;
+        const reason = defaultAbortReason(signal);
+        controller.error(reason);
+        void cancelReaderQuietly(reader, reason);
+      };
+      if (signal.aborted) onAbort();
+      else signal.addEventListener("abort", onAbort, { once: true });
+    },
     async pull(controller) {
       try {
         const result = await reader.read();
+        if (terminated) return;
         if (result.done) {
+          terminate();
           controller.close();
           return;
         }
 
         totalBytes += result.value.byteLength;
         if (totalBytes > options.maxBytes) {
+          terminate();
           const error = options.createOverflowError?.(options.maxBytes, totalBytes)
             ?? new BoundedStreamOverflowError(options.maxBytes, totalBytes);
           options.onOverflow?.(error);
@@ -187,10 +215,11 @@ export function createCappedReadableStream(
         }
         controller.enqueue(result.value);
       } catch (error) {
-        controller.error(error);
+        if (terminate()) controller.error(error);
       }
     },
     cancel(reason) {
+      terminate();
       return reader.cancel(reason);
     },
   });

@@ -12,6 +12,7 @@ import { CONTRACT_CONFIGS, getBlacklistConfigsForSymbolAndChain } from "../black
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { captureBlacklistSummaryFence, invalidateBlacklistDerivedCaches } from "../blacklist-cache-invalidation";
 import {
+  BLACKLIST_DERIVED_GENERATION_ROTATION_SQL,
   BLACKLIST_SUMMARY_ROLLBACK_CACHE_KEY,
   BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY,
   getBlacklistDerivedCacheKeys,
@@ -616,6 +617,27 @@ describe("blacklist summary freeze aggregates", () => {
     expect(await response.json()).toEqual({ error: "blacklist-summary-rebuilding" });
     expect(response.headers.get("Cache-Control")).toBe("no-store");
     expect(response.headers.get("Retry-After")).toBe("5");
+  });
+
+  it.each(["generation", "post-wipe", "no-execCtx"] as const)("serves stale-while-rebuild only on a %s mismatch with waitUntil", async (kind) => {
+    const { sqlite, db, now, release } = setupFreezeRace();
+    await materializeBlacklistSummarySnapshot(db, now, now);
+    release();
+    sqlite.exec(BLACKLIST_DERIVED_GENERATION_ROTATION_SQL);
+    if (kind === "post-wipe") sqlite.prepare("UPDATE cache SET value = json_set(value, '$.postWipeValidThrough', ?) WHERE key = ?").run(now - 1, BLACKLIST_SUMMARY_SNAPSHOT_CACHE_KEY);
+    const pending: Promise<unknown>[] = [];
+    const execCtx = { waitUntil: vi.fn((p: Promise<unknown>) => { pending.push(p); }) } as unknown as ExecutionContext;
+    const ctx = kind === "no-execCtx" ? undefined : execCtx;
+    const responses = await Promise.all([handleBlacklistSummary(db, ctx), handleBlacklistSummary(db, ctx)]);
+    await Promise.all(pending);
+    const stale = kind === "generation";
+    for (const response of responses) {
+      if (stale) expect(response.headers.get("Cache-Control")).toBe("no-store");
+      expect(await response.json()).toMatchObject({ totalEvents: stale ? 1 : 2 });
+    }
+    // One coalesced background rebuild (its own claim build registers a second waitUntil).
+    if (stale) expect(execCtx.waitUntil).toHaveBeenCalledTimes(2);
+    expect(await (await handleBlacklistSummary(db, ctx)).json()).toMatchObject({ totalEvents: 2 });
   });
 
   it("registers the winning request build and claim release on execCtx.waitUntil", async () => {

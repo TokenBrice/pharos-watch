@@ -600,33 +600,27 @@ describe("site-data proxy", () => {
     );
   });
 
-  it.each(["fetch", "binding"])("attributes a stalled %s body to timeout only after the deadline and cancels it", async (transport) => {
+  it.each(["fetch", "binding"])("commits headers for a stalled %s body, then errors the stream at the deadline", async (transport) => {
     vi.mocked(Math.random).mockReturnValue(0.9);
     vi.useFakeTimers();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
     const cancel = vi.fn();
     const upstream = new Response(new ReadableStream<Uint8Array>({ cancel }));
     const binding = { fetch: vi.fn(async (_request: Request) => upstream) };
     if (transport === "fetch") siteApi.response("/api/stablecoins", upstream);
     const db = makeTestD1Database();
     const ctx = makeWaitUntil();
-    let settled = false;
-    const pending = onRequest(siteDataContext(stablecoinsRequest(), makeEnv(db, transport === "binding" ? { SITE_API: binding } : {}), ctx.waitUntil)).then((response) => {
-      settled = true;
-      return response;
-    });
-
+    const response = await onRequest(siteDataContext(stablecoinsRequest(), makeEnv(db, transport === "binding" ? { SITE_API: binding } : {}), ctx.waitUntil));
+    expect(response.status).toBe(200);
+    expectNoindex(response);
+    const body = expect(response.text()).rejects.toMatchObject({ name: "TimeoutError" });
     await vi.advanceTimersByTimeAsync(9_999);
-    expect(settled).toBe(false);
     expect(cancel).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
-    const response = await pending;
-    expect(response.status).toBe(504);
-    expectNoindex(response);
+    await body;
     expect(cancel).toHaveBeenCalledOnce();
-    await vi.runAllTimersAsync();
     await ctx.flush();
-    expectAttribution(db, "stablecoins", "/api/stablecoins", "pages-upstream-timeout");
+    // A committed response is an ordinary (sampled-out) fetch, never a timeout attribution.
+    expect(db.getHistory()).toEqual([]);
   });
 
   it("returns 500 when the site-proxy secret is missing", async () => {

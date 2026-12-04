@@ -192,4 +192,28 @@ describe("createCappedReadableStream", () => {
     expect(onOverflow).toHaveBeenCalledOnce();
     expect(cancel).toHaveBeenCalledOnce();
   });
+  it.each(["eof", "cancel", "abort", "pre-aborted"] as const)("runs onTerminate exactly once on %s", async (event) => {
+    const cancel = vi.fn();
+    const onTerminate = vi.fn();
+    const controller = new AbortController();
+    if (event === "pre-aborted") controller.abort(new Error("gone"));
+    const source = new ReadableStream<Uint8Array>({
+      start(c) { if (event === "eof") c.close(); },
+      cancel,
+    });
+    const capped = createCappedReadableStream(source, { maxBytes: 3, signal: controller.signal, onTerminate });
+    const reader = capped.getReader();
+    if (event === "eof") await expect(reader.read()).resolves.toEqual({ done: true, value: undefined });
+    if (event === "cancel") await reader.cancel("stop");
+    if (event === "abort") {
+      const read = reader.read();
+      controller.abort(new Error("gone"));
+      await expect(read).rejects.toThrow("gone");
+    }
+    if (event === "pre-aborted") await expect(reader.read()).rejects.toThrow("gone");
+    controller.abort();
+    await Promise.resolve();
+    expect(onTerminate).toHaveBeenCalledOnce();
+    expect(cancel).toHaveBeenCalledTimes(event === "eof" ? 0 : 1);
+  });
 });
