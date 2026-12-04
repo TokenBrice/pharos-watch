@@ -689,12 +689,18 @@ describe("buildCurveLookups", () => {
     );
     expect([x("1"), x("2"), x("3")].map((address) => curvePoolMap.has(`ethereum:${address}`))).toEqual([true, true, false]);
     expect([...curveIncompleteCensusChains]).toEqual(["ethereum"]);
-    const clean = await buildCurveLookups([{ data: { poolData: [good] } }] as never, new Map(), new Map(), new Map());
-    expect(clean.curveIncompleteCensusChains.size).toBe(0);
-    // A null A on a same-pair twin, or a numeric registryId, is quarantined
-    // before any map mutation and marks the census incomplete.
     const twin = makeApiPool(x("4"), good.coins), fp = `fp:ethereum:curve:${x("a")}:${x("b")}`;
-    for (const bad of [{ ...twin, amplificationCoefficient: null }, { ...twin, registryId: 42 }]) {
+    const clean = await buildCurveLookups(
+      [{ data: { poolData: [good, { ...twin, isBroken: true, amplificationCoefficient: null }] } }] as never,
+      new Map(), new Map(), new Map(),
+    );
+    expect(clean.curveIncompleteCensusChains.size).toBe(0);
+    // Malformed A (null or trailing junk) or numeric registryId is quarantined before any map mutation.
+    for (const bad of [
+      { ...twin, amplificationCoefficient: null },
+      { ...twin, amplificationCoefficient: "100oops" },
+      { ...twin, registryId: 42 },
+    ]) {
       const out = await buildCurveLookups([{ data: { poolData: [good, bad] } }] as never, new Map(), new Map(), new Map());
       expect([[...out.curvePoolMap.keys()].filter((key) => key.includes(x("4")) || key.startsWith("fp:")), [...out.curveIncompleteCensusChains],
         out.curvePoolCandidatesByFingerprint.get(fp)?.map((c) => c.poolAddress)]).toEqual([[fp], ["ethereum"], [x("1")]]);

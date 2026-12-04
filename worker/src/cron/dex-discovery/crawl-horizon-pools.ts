@@ -69,6 +69,29 @@ export function resetHorizonDiscoveryStateForTests(): void {
   horizonRequestState.reset();
 }
 
+function isValidStellarAccountStrKey(address: string): boolean {
+  if (!/^G[A-Z2-7]{55}$/.test(address)) return false;
+  const bytes: number[] = [];
+  let bits = 0;
+  let value = 0;
+  for (const char of address) {
+    value = (value << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 255);
+    }
+  }
+  let crc = 0;
+  for (const byte of bytes.slice(0, 33)) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+    }
+  }
+  return bytes.length === 35 && bytes[0] === 48 && bytes[33] === (crc & 255) && bytes[34] === (crc >>> 8);
+}
+
 function toRepoStellarAsset(asset: string): string | null {
   if (asset === "native") return "native";
   const tracked = trackedClassicAssets.get(asset);
@@ -77,7 +100,7 @@ function toRepoStellarAsset(asset: string): string | null {
   if (separator <= 0) return null;
   const code = asset.slice(0, separator);
   const issuer = asset.slice(separator + 1);
-  if (!/^[A-Za-z0-9]{1,12}$/.test(code) || !/^G[A-Z2-7]{55}$/.test(issuer)) return null;
+  if (!/^[A-Za-z0-9]{1,12}$/.test(code) || !isValidStellarAccountStrKey(issuer)) return null;
   return `${code}-${issuer}`;
 }
 

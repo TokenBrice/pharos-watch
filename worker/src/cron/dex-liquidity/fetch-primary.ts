@@ -551,6 +551,11 @@ export async function fetchDataSources(
   };
 }
 
+function parseCurveAmplification(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  return parseStrictFiniteDecimal(value);
+}
+
 /**
  * Full row validation that runs before any lookup map is touched: a row that
  * could change pool identity or coin-set uniqueness is quarantined whole and
@@ -563,7 +568,6 @@ function isMalformedCurveApiRow(pool: unknown): boolean {
     value == null || typeof value === type;
   if (pool == null || typeof pool !== "object") return true;
   const row = pool as Partial<Record<keyof CurvePool, unknown>>;
-  const amplification = row.amplificationCoefficient;
   return (
     typeof row.address !== "string" ||
     row.address.trim().length === 0 ||
@@ -573,8 +577,7 @@ function isMalformedCurveApiRow(pool: unknown): boolean {
       (coin) => typeof coin.symbol !== "string" || !optional(coin.address, "string"),
     ) ||
     (row.underlyingCoins != null && !isObjectArray(row.underlyingCoins)) ||
-    (typeof amplification !== "string" && typeof amplification !== "number") ||
-    Number.isNaN(parseInt(String(amplification), 10)) ||
+    parseCurveAmplification(row.amplificationCoefficient) == null ||
     typeof row.usdTotal !== "number" ||
     !Number.isFinite(row.usdTotal) ||
     !optional(row.registryId, "string") ||
@@ -638,12 +641,12 @@ export async function buildCurveLookups(
       continue;
     }
     for (const pool of curvePools as CurvePool[]) {
+      // v2: skip broken/deprecated pools before active-pool field validation.
+      if (pool != null && typeof pool === "object" && (pool as { isBroken?: unknown }).isBroken === true) continue;
       if (isMalformedCurveApiRow(pool)) {
         quarantineRow(chain);
         continue;
       }
-      // v2: skip broken/deprecated pools
-      if (pool.isBroken) continue;
       // Everything is derived before any lookup map is mutated, so a row that
       // throws mid-way never leaves a partial address/symbol/fingerprint trace.
       let prepared: {
@@ -654,7 +657,11 @@ export async function buildCurveLookups(
         observations: [string, DexPriceObs][];
       };
       try {
-        const A = parseInt(String(pool.amplificationCoefficient), 10);
+        const A = parseCurveAmplification(pool.amplificationCoefficient);
+        if (A == null) {
+          quarantineRow(chain);
+          continue;
+        }
 
         const lite = CURVE_LITE_DEPLOYMENTS.has(chain);
         const coinBalances = pool.coins.map(curveApiCoinBalance);

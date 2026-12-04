@@ -270,12 +270,14 @@ describe("Horizon pool discovery", () => {
     }]);
     expect(stageContext.pools.map((pool) => pool.poolId)).toEqual([`stellar:${POOL_ID}`]);
 
-    // An unidentifiable counterparty asset is quarantined before it is counted.
+    // Unidentifiable counterparties or bad StrKey checksums are quarantined before counting.
     resetHorizonDiscoveryStateForTests();
     vi.unstubAllGlobals();
     const unknown = poolRow();
     unknown.reserves[1]!.asset = "?";
-    mockFetch([{ match: "horizon.stellar.org/liquidity_pools", body: payload([unknown]) }], { requireMatch: true });
+    const badChecksum = poolRow();
+    badChecksum.reserves[1]!.asset = badChecksum.reserves[1]!.asset.slice(0, -1) + "A";
+    mockFetch([{ match: "horizon.stellar.org/liquidity_pools", body: payload([unknown, badChecksum]) }], { requireMatch: true });
     const malformedOnly = context();
     const degraded = await crawlHorizonPoolsStage({ coinTargets: [target()], context: malformedOnly.value });
     expect(degraded.providerChecks[0]).toMatchObject({ status: "degraded", observedPoolCount: 0, paginationComplete: true });
