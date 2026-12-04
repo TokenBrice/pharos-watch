@@ -176,6 +176,8 @@ async function handlePerCoin(db: D1Database, stablecoinId: string, hours: number
     const updatedAt = resolveFlowUpdatedAt(rows, nowSec);
     const valuation = summarizeMintBurnValuation(totalValuation);
     const classification = summarizeMintBurnClassification(totalClassification);
+    // A coin that lost an established leg has no full-coin signed net (v6.49).
+    const partialScope = context.partialCoinIds.has(stablecoinId);
 
     const body = {
       stablecoinId,
@@ -184,14 +186,14 @@ async function handlePerCoin(db: D1Database, stablecoinId: string, hours: number
         legs: context.publication.legs.filter((leg) => leg.stablecoinId === stablecoinId) }),
       mintVolumeUsd: totalMint,
       burnVolumeUsd: totalBurn,
-      netFlowUsd: !scanCoverage.complete || classification.completeness !== "complete" || valuation.completeness === "partial" ? null : totalMint - totalBurn,
+      netFlowUsd: partialScope || !scanCoverage.complete || classification.completeness !== "complete" || valuation.completeness === "partial" ? null : totalMint - totalBurn,
       mintCount: totalMintCount,
       burnCount: totalBurnCount,
       chains,
       hourly,
       valuation,
       classification,
-      scanCoverage: context.partialCoinIds.has(stablecoinId) ? mintBurnScanWindow(false) : scanCoverage,
+      scanCoverage: partialScope ? mintBurnScanWindow(false) : scanCoverage,
       totalsSemantics: "observed-subtotals",
       updatedAt,
       windowHours: hours,
