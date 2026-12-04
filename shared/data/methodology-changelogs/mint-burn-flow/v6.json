@@ -1,5 +1,18 @@
 [
   {
+    "version": "6.49",
+    "title": "Partial-scope per-coin signed net withheld",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "A per-coin flow response no longer publishes a whole-coin signed net while the coin has lost an established leg; its requested total already reports incomplete scan coverage.",
+    "impact": [
+      "The per-coin total netFlowUsd is null for partial-scope coins. Mint and burn volumes and counts stay observed admitted-leg subtotals, and admitted chain rows keep their own scan-gated nets.",
+      "Aggregate coin rows, hourly series, direction, pressure, gauge and flight-to-quality rules are unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.48",
     "title": "Receipt-proven Ethereum USYC bridge and fee flows",
     "date": "2026-11-28",

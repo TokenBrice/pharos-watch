@@ -509,7 +509,9 @@ VALUES ('usdp-paxos', 'ethereum', ${baselineHour}, 1, 0, 0, 0, 5000000, 0, 50000
     for (const window of ["24h", "7d", "30d", "90d"] as const) expect(resolveCoinNetFlow(coin, window, true).valueUsd).toBe(net);
     expect(aggregateCoinFlows24h([coin, complete]).net.valueUsd).toBeNull();
     const detail = MintBurnPerCoinResponseSchema.parse(await (await flowResponse(db, `?stablecoin=${id}`)).json());
-    expect(detail).toMatchObject({ netFlowUsd: net, scanCoverage: incomplete });
+    // v6.49: the per-coin total withholds its signed net; admitted chain rows keep theirs.
+    expect(detail).toMatchObject({ mintVolumeUsd: net, netFlowUsd: null, scanCoverage: incomplete });
+    expect(detail.chains).toMatchObject([{ netFlowUsd: net }]);
     expect(detail.scope?.chainIds).not.toContain(chain);
     expect(detail.hourlyScope?.chainIds).toEqual(expect.arrayContaining(["ethereum", "tron"]));
     seedSupply(sqlite, 100, id);
