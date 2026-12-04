@@ -11,7 +11,7 @@ import { InteractiveTableRow } from "@/components/interactive-table-row";
 import { createPortal } from "react-dom";
 import { JsonLdScript } from "@/components/json-ld-script";
 import { MobileSortPills } from "@/components/mobile-sort-pills";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { RowSparkline } from "@/components/row-sparkline";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
 import { DeviationIcon } from "@/components/severity-icon";
@@ -110,7 +110,7 @@ describe("DeviationIcon", () => {
 
 describe("QueryStateNotice", () => {
   it("uses the classified unavailable tone while preserving its message API", () => {
-    const { container } = render(<QueryStateNotice state="unavailable" label="Liquidity data" />);
+    const { container } = render(<QueryStateNotice label="Liquidity data" />);
 
     expect(screen.getByText("Liquidity data is temporarily unavailable. No status claim is being made.")).toBeTruthy();
     const className = container.firstElementChild?.getAttribute("class") ?? "";

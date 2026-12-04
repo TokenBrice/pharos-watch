@@ -1,7 +1,7 @@
 "use client";
 
 import { Skeleton } from "@/components/ui/skeleton";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { resolveQueryViewState } from "@/lib/query-view-state";
 import { cn } from "@/lib/utils";
 import { formatCurrency, formatDecimal } from "@shared/lib/format";
@@ -79,7 +79,7 @@ export function SovereigntyLattice({ coverage, stats, chains, isLoading, error, 
   if (!hasData) {
     return (
       <section className="pharos-card-shell p-4 sm:p-5">
-        <QueryStateNotice state="unavailable" label="Watched contract coverage" onRetry={onRetry} />
+        <QueryStateNotice label="Watched contract coverage" onRetry={onRetry} />
       </section>
     );
   }

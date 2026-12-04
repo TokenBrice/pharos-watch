@@ -10,7 +10,7 @@ import { BlacklistDetailEventFeed } from "./blacklist-detail-event-feed";
 import { useBlacklistSummary } from "@/hooks/use-blacklist-events";
 import type { BlacklistStablecoin } from "@shared/types/blacklist";
 import { getBlacklistLedgerStablecoinById } from "@shared/lib/blacklist-contract-specs";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { DataHealthBanner } from "@/components/data-health-banner";
 import { useFreshnessBoundary } from "@/hooks/use-freshness-boundary";
@@ -79,7 +79,6 @@ export function BlacklistSection({ stablecoinId, symbol }: BlacklistSectionProps
           {(state.state === "ready" || state.state === "stale-with-data") && (summary || !isLoading) ? <DataHealthBanner entries={[state.health]} /> : null}
           {state.state === "unavailable" ? (
             <QueryStateNotice
-              state="unavailable"
               label="Blacklist activity data"
               onRetry={() => void state.refetch()}
             />

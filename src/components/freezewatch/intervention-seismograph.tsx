@@ -4,7 +4,7 @@ import { useId, useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartSkeleton } from "@/components/chart-skeleton";
 import { ChartTooltipSurface, TooltipLabel, TooltipRow } from "@/components/pharos-chart-tooltip";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { resolveQueryViewState } from "@/lib/query-view-state";
 import { EVENT_CHART_COLORS, EVENT_LABELS } from "@shared/lib/classification";
 import { formatCompactCount } from "@shared/lib/format";
@@ -160,7 +160,7 @@ export function InterventionSeismograph({
   if (!hasData) {
     return (
       <section className="pharos-card-shell p-4 sm:p-5">
-        <QueryStateNotice state="unavailable" label="Intervention seismograph" onRetry={onRetry} />
+        <QueryStateNotice label="Intervention seismograph" onRetry={onRetry} />
       </section>
     );
   }

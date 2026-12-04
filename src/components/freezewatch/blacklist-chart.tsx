@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ChartSkeleton } from "@/components/chart-skeleton";
-import { QueryStateNotice } from "@/components/query-state-notice";
+import { QueryStateNotice } from "@/components/query-error-notice";
 import { formatCurrency } from "@shared/lib/format";
 import { formatCurrencyTick } from "@/lib/chart-ticks";
 import { resolveQueryViewState } from "@/lib/query-view-state";
@@ -185,7 +185,7 @@ export function BlacklistChart({ chart, isLoading, error, onRetry }: BlacklistCh
       </div>
       <div className="p-5 sm:p-6">
         {unavailable ? (
-          <QueryStateNotice state="unavailable" label="Freeze ledger chart" onRetry={onRetry} />
+          <QueryStateNotice label="Freeze ledger chart" onRetry={onRetry} />
         ) : chartData.length > 0 ? (
           <>
             <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1.5" data-testid="blacklist-chart-legend">

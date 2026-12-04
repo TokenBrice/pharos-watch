@@ -24,7 +24,7 @@ const MATERIALIZATION_READER = "worker/src/lib/report-cards-v9-materialization.t
 const FULL_PUBLICATION_PARSER = "parseSafetyScoreV9Publication";
 /** Warning/notice components the homepage must not render. */
 const HOMEPAGE_BANNED_COMPONENTS =
-  /^src\/components\/(?:stale-data-banner|query-freshness-notices|query-error-notice|data-health-banner|query-state-notice|yield\/yield-data-health|safety-score-v9-status-notice|ops-status-chip|section-error-boundary)\.tsx$/;
+  /^src\/components\/(?:stale-data-banner|query-freshness-notices|query-error-notice|data-health-banner|yield\/yield-data-health|safety-score-v9-status-notice|ops-status-chip|section-error-boundary)\.tsx$/;
 /** Reviewed importers reachable from the homepage: importer -> banned targets it may import. */
 const HOMEPAGE_REVIEWED_IMPORTS: Readonly<Record<string, ReadonlySet<string>>> = {
   // The homepage wrapper that supplies the neutral crash fallback.
