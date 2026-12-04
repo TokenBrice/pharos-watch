@@ -86,10 +86,10 @@ jobs:
             fi
           fi
           for value in "$from" "$to"; do
-            [[ "$value" =~ $ymd ]] || { echo "::error::Invalid date: $value"; exit 1; }
+            [[ "$value" =~ $ymd ]] || { echo "::error::Invalid date input (expected YYYY-MM-DD)."; exit 1; }
           done
-          [[ "$mode" == roll || "$mode" == baseline ]] || { echo "::error::Invalid mode: $mode"; exit 1; }
-          [[ "$dry_run" == true || "$dry_run" == false ]] || { echo "::error::Invalid dry_run: $dry_run"; exit 1; }
+          [[ "$mode" == roll || "$mode" == baseline ]] || { echo "::error::Invalid mode input (expected roll or baseline)."; exit 1; }
+          [[ "$dry_run" == true || "$dry_run" == false ]] || { echo "::error::Invalid dry_run input (expected true or false)."; exit 1; }
           {
             echo "run=true"
             echo "mode=$mode"
@@ -119,12 +119,44 @@ jobs:
           status=0
           "${cli[@]}" "${args[@]}" | tee "$out" || status=$?
           { echo '### roll'; echo '```json'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$status" != 0 || "$DRY_RUN" == true ]]; then exit "$status"; fi
-          day="$FROM_DAY"
-          while [[ ! "$day" > "$TO_DAY" ]]; do
-            "${cli[@]}" verify --manifest "pinned/validation/rolling/manifests/$day.json"
-            day="$(date -u -d "$day + 1 day" +%F)"
+          if [[ "$DRY_RUN" == true ]]; then
+            if [[ "$status" == 0 && -s "$out" ]]; then
+              node -e '
+                const fs = require("node:fs");
+                const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                const days = Array.isArray(p.days) ? p.days : [p];
+                const roles = new Set(days.flatMap((d) => (d.objects || []).map((o) => o.role)));
+                const required = ["regional-eligibility:kraken-eea-offerings", "regional-eligibility:coinbase-eea-mica"];
+                const missing = required.filter((r) => !roles.has(r));
+                if (missing.length > 0) console.log(`::warning::Dry-run missing live eligibility roles: ${missing.join(", ")}`);
+                else console.log("::notice::Dry-run captured both Kraken and Coinbase regional-eligibility payloads.");
+              ' "$out" || true
+            fi
+            exit "$status"
+          fi
+          verify_keys=()
+          if [[ -s "$out" ]]; then
+            mapfile -t verify_keys < <(node -e '
+              const fs = require("node:fs");
+              try {
+                const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                const days = Array.isArray(p.days) ? p.days : [p];
+                for (const d of days) {
+                  if ((d.sealed || d.alreadySealed) && typeof d.manifestKey === "string") console.log(d.manifestKey);
+                }
+              } catch {}
+            ' "$out")
+          fi
+          if [[ "$status" == 0 && "${#verify_keys[@]}" == 0 ]]; then
+            echo "::error::Roll exited 0 without emitting any verifiable manifest keys."
+            exit 1
+          fi
+          verify_status=0
+          for manifest_key in "${verify_keys[@]}"; do
+            "${cli[@]}" verify --manifest "$manifest_key" || verify_status=1
           done
+          if [[ "$status" != 0 ]]; then exit "$status"; fi
+          exit "$verify_status"
       - name: Seal and verify the pre-cliff baseline
         if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'baseline' }}
         env:

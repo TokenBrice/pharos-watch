@@ -21,9 +21,9 @@ Unhashed operational log for recording immutable validation archive seals produc
 
 ## Scheduled Rolling Archive
 
-[`validation-archive-roll.yml`](../../.github/workflows/validation-archive-roll.yml) rolls the previous UTC day at `00:30 UTC` and retries at `02:30 UTC`. The retry skips a day that is already sealed. Each sealed day is verified. Scheduled rolls cover archived days `2026-12-08..2027-04-18`. Check the first runs on `2026-12-10`, `2026-12-11` and `2026-12-13`. A red run means that day's live markets and eligibility capture was lost unless the `02:30 UTC` retry sealed it.
+[`validation-archive-roll.yml`](../../.github/workflows/validation-archive-roll.yml) rolls the previous UTC day at `00:30 UTC` and retries at `02:30 UTC`. The retry skips a day that is already sealed. Every sealed or already-sealed day in a run is verified even if another day in a catch-up range fails. Scheduled rolls cover archived days `2026-12-08..2027-04-18`. Check the first runs on `2026-12-10`, `2026-12-11` and `2026-12-13`. On a red run, inspect the manifest and verify output before assuming data loss: a verify read can fail after a successful manifest PUT, a fresh manual one-day dispatch can still collect live evidence before the next UTC midnight, and after midnight the CLI can recover a previously uploaded complete markets/eligibility bundle.
 
-Before the first scheduled run, dispatch it on `main` with the default `dry_run: true`. That runs `roll --dry-run` with the GitHub credentials and does not authenticate through a local wrangler login:
+Before the first scheduled run, dispatch it on `main` with the default `dry_run: true`. That runs `roll --dry-run` with the GitHub credentials and does not authenticate through a local wrangler login (confirm the dry-run JSON includes both `regional-eligibility:kraken-eea-offerings` and `regional-eligibility:coinbase-eea-mica` object roles):
 
 ```bash
 gh workflow run validation-archive-roll.yml --ref main -f mode=roll -f dry_run=true
