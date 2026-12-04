@@ -55,7 +55,7 @@ When the weekly job fails:
 
 Use the `dependency-coverage-drain` skill monthly and after coverage drops or weekly alerts. Use the `reserve-research` skill for source identity, backing, custody and provenance evidence. Drain adapter gaps, target dispositions, material unlinked slices, symbol leads, duplicate/split groups and unverifiable published edges in dependent market-cap order. Unknown market cap remains unavailable, never zero; report those items separately.
 
-The durable ledger is [`artifacts/dependency-coverage-reviewed-ledger.json`](./artifacts/dependency-coverage-reviewed-ledger.json). It mirrors the reviewed-history envelope used by `.github/artifacts/safety-score-missing-data-reviewed-ledger.json`: `schemaVersion`, decision-field inventory, allowed decisions and a `decisions` array. Dependency entries add status and explicit dependent/upstream identity. Audit regeneration must not overwrite or prune it.
+The durable ledger is [`artifacts/dependency-coverage-reviewed-ledger.json`](./artifacts/dependency-coverage-reviewed-ledger.json). It mirrors the v1 reviewed-history envelope of the frozen Safety Score ledger segment `.github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json`: `schemaVersion`, decision-field inventory, allowed decisions and a `decisions` array. Dependency entries add status and explicit dependent/upstream identity. Audit regeneration must not overwrite or prune it.
 
 The ledger retains open seed rows as append-only history alongside subsequent dated review decisions. Derive current queue status from each claim's latest decision, not the seed inventory. Seed rows are an investigation index, not independently verified evidence, and author no edge or weight.
 

@@ -229,7 +229,7 @@ describe("stablecoin source-data regressions", () => {
   it("scopes STAC's ledger maturity rationale to the public sources actually reviewed", () => {
     const ledgerPath = resolve(
       dirname(fileURLToPath(import.meta.url)),
-      "../../../.github/artifacts/safety-score-missing-data-reviewed-ledger.json",
+      "../../../.github/artifacts/safety-score-missing-data-reviewed-ledger/0000.json",
     );
     const row = JSON.parse(readFileSync(ledgerPath, "utf8")).decisions.find(
       (decision: { claimGroupId: string; evidence?: string[] }) =>

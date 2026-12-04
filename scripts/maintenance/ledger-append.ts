@@ -19,7 +19,7 @@ import {
 
 /**
  * The single append path for the Safety Score v9 curation ledger
- * (`.github/artifacts/safety-score-missing-data-reviewed-ledger.json`).
+ * (`.github/artifacts/safety-score-missing-data-reviewed-ledger/`).
  *
  * The ledger is an append-only review artifact: campaign fragments and the
  * sentinel applier both add decisions here, and nothing may rewrite history.
@@ -28,22 +28,22 @@ import {
  * `family`); newly appended rows must satisfy the current roster, the current
  * work-type/resolution-mode vocabularies and the churn rules.
  *
- * Two on-disk layouts are read through one path. The legacy layout is the
- * single file. The segmented layout is the sibling directory
- * (`<ledger>/NNNN.json`): segment `0000` is the frozen single-file ledger (a v1
- * envelope whose SHA-256 is pinned below) and each later segment is a v2
- * envelope holding only the decisions appended by one write. Readers see the
- * ordered concatenation; writers only ever create the next segment.
+ * The committed ledger uses the segmented layout (`<ledger>/NNNN.json`):
+ * segment `0000` is the former single-file ledger moved verbatim (a v1 envelope
+ * whose SHA-256 is pinned below) and each later segment is a v2 envelope
+ * holding only the decisions appended by one write. Readers see the ordered
+ * concatenation; writers only ever create the next segment. The legacy
+ * single-file layout stays readable for fixtures and old `--ledger` flags.
  */
 
 export const CURATION_LEDGER_PATH =
-  ".github/artifacts/safety-score-missing-data-reviewed-ledger.json";
+  ".github/artifacts/safety-score-missing-data-reviewed-ledger";
 export const CURATION_LEDGER_SCHEMA_VERSION = 1;
 export const CURATION_LEDGER_SEGMENT_SCHEMA_VERSION = 2;
 /**
  * SHA-256 of segment `0000`: the 19,672,026-byte single-file ledger at
- * `da10af6d6`, frozen verbatim at the segment cutover. The cutover re-pins it
- * only if the single file advanced before then; afterwards a change rewrites history.
+ * `da10af6d6`, moved verbatim to `0000.json` at the segment cutover; any change
+ * to it rewrites history.
  */
 export const CURATION_LEDGER_SEGMENT_0000_SHA256 =
   "afcae0f569ae1f255aaf4ab15b106ee9cfed9ed6654b4a9e2f152704ef7d16bc";
@@ -488,8 +488,8 @@ function statOrNull(path: string): ReturnType<typeof statSync> | null {
 /**
  * Resolve a ledger path to its layout. A directory is a segmented ledger; a
  * missing `<ledger>.json` whose sibling `<ledger>/` exists resolves to that
- * directory, so the default path and legacy `--ledger <file>` flags keep
- * working after the cutover. A segment file is refused (it would read only
+ * directory, so legacy `--ledger <file>` flags keep working after the
+ * cutover. A segment file is refused (it would read only
  * part of history), as is a file and directory present side by side, whichever
  * of the two paths is passed.
  */
@@ -989,8 +989,7 @@ append-only reviewed ledger.
 
 Options:
   --decisions <path>       JSON file holding one decision object or an array (required)
-  --ledger <path>          Ledger file or segment directory (default ${CURATION_LEDGER_PATH},
-                           which resolves to its sibling segment directory after the cutover)
+  --ledger <path>          Ledger segment directory or legacy file (default ${CURATION_LEDGER_PATH})
   --trigger-fired <group>  Claim group whose recorded trigger demonstrably fired;
                            repeatable. Without it a 4th identical outcome needs unpark evidence.
   --write                  Append to the ledger; without it the run is a preview
