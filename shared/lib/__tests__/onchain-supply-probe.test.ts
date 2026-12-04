@@ -526,14 +526,14 @@ describe("curated on-chain supply paths", () => {
     const susnMeta = TRACKED_META_BY_ID.get("susn-noon")!;
     const susn = selectCuratedAggregateOnchainSupplyProbeContracts(susnMeta);
 
-    expect(susn?.map((entry) => entry.config.chain)).toEqual(["ethereum", "zksync", "sophon", "starknet", "hyperevm", "base", "citrea", "berachain", "tac", "solana", "bsc"]);
+    expect(susn?.map((entry) => entry.config.chain)).toEqual(["ethereum", "zksync", "starknet", "hyperevm", "base", "citrea", "berachain", "tac", "solana", "bsc"]);
     expect(susn?.filter(({ config }) => config.allowZeroSupply).map(({ config }) => config.chain)).toEqual(["bsc"]);
     expect(REVIEWED_ONCHAIN_SUPPLY_PLANS["susn-noon"]?.unreadableDeployments).toEqual([
+      { chain: "sophon", address: "0xb87dbe27db932bacaaa96478443b6519d52c5004" },
       { chain: "sui", address: "0x0a672389b7b73df60d40666ac9545433d59d3128086b9e3a425a66bbffdf4dc5::susn::SUSN" },
     ]);
     expect((susn?.length ?? 0) + (REVIEWED_ONCHAIN_SUPPLY_PLANS["susn-noon"]?.unreadableDeployments?.length ?? 0)).toBe(susnMeta.contracts!.length);
     expect(CURATED_AGGREGATE_CANONICAL_SUPPLY_CHAINS["susn-noon"]).toBe("ethereum");
-    expect(susn?.find((entry) => entry.config.chain === "sophon")?.config.rpcUrl).toBe("https://rpc.sophon.xyz");
   });
 
   it("keeps sUSDe's unattributed escrow label outside the canonical chain registry", () => {
