@@ -1634,7 +1634,7 @@
           ]
         },
         {
-          "sources": ["scripts/maintenance/freeze-validation-archive.ts", "scripts/maintenance/__tests__/freeze-validation-archive.test.ts"],
+          "sources": ["scripts/maintenance/freeze-validation-archive.ts", "scripts/maintenance/__tests__/freeze-validation-archive.test.ts", ".github/workflows/validation-archive-roll.yml"],
           "local": [
             { "path": "docs/process/pre-cliff-baseline.md" },
             { "path": "docs/process/pre-cliff-baseline-log.md" },
@@ -1710,6 +1710,10 @@
         {
           "sources": ["scripts/maintenance/freeze-validation-archive.ts"],
           "tests": ["scripts/maintenance/__tests__/freeze-validation-archive.test.ts"]
+        },
+        {
+          "sources": [".github/workflows/validation-archive-roll.yml"],
+          "tests": ["scripts/__tests__/ci-workflow-scope.test.ts"]
         }
       ]
     },
