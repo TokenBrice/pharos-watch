@@ -98,6 +98,35 @@ const FRONTEND_TO_WORKER_WAIVED_FILES = [
   "scripts/maintenance/weekly-curation-digest.mjs", // Reads Worker-resident dated review registries for the offline expiry lookahead.
 ];
 
+// ADR-2 lib -> cron inversion (PR 5.2a): reviewed shrink-only baseline of
+// remaining worker/src/lib -> worker/src/cron value-import declarations per
+// file (32 total). New edges fail; lower or delete an entry when a site moves
+// into worker/src/lib or shared/ (stale allowances fail too). Type-only imports
+// are exempt. Documented in docs/process/boundary-waivers.md.
+const WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE = {
+  "worker/src/lib/authoritative-price-sources/moveusd-orca.ts": 1,
+  "worker/src/lib/blacklist-summary-service.ts": 2,
+  "worker/src/lib/canary-checks.ts": 2,
+  "worker/src/lib/coingecko-onchain.ts": 1,
+  "worker/src/lib/depeg-helpers.ts": 3,
+  "worker/src/lib/depeg-ledger-clock.ts": 1,
+  "worker/src/lib/depeg-trust-policy.ts": 1,
+  "worker/src/lib/dex-api-pool-shaping.ts": 2,
+  "worker/src/lib/dex-api-token-pricing.ts": 1,
+  "worker/src/lib/dex-liquidity-response.ts": 1,
+  "worker/src/lib/mint-burn-flows-service.ts": 1,
+  "worker/src/lib/primary-price-collector.ts": 1,
+  "worker/src/lib/producer-history.ts": 1,
+  "worker/src/lib/redemption-backstop-capacity/executable-observer.ts": 2,
+  "worker/src/lib/redemption-backstop/sources.ts": 2,
+  "worker/src/lib/report-cards-snapshot-inputs.ts": 2,
+  "worker/src/lib/reserve-continuation-fence.ts": 2,
+  "worker/src/lib/reserve-continuation-send.ts": 1,
+  "worker/src/lib/reserve-producer-priority.ts": 1,
+  "worker/src/lib/status/yield-health.ts": 3,
+  "worker/src/lib/yield-config/yield-benchmark-dependencies.ts": 1,
+};
+
 function isWithinPath(parentDir, candidatePath) {
   const relativePath = relative(parentDir, candidatePath);
   return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
@@ -562,10 +591,20 @@ const pharosBoundaryPlugin = {
     "worker-import-boundaries": {
       meta: {
         type: "problem",
-        schema: [],
+        schema: [
+          {
+            type: "object",
+            properties: {
+              libCronValueImportBaseline: { type: "object", additionalProperties: { type: "integer", minimum: 1 } },
+            },
+            additionalProperties: false,
+          },
+        ],
         messages: {
           workerFrontend: "ADR-2: worker code must not import frontend src/** modules; promote runtime-neutral logic into shared/**.",
           apiCron: "Worker API and cron modules must not import each other; move shared logic into worker/src/lib or shared/**.",
+          libCron: "ADR-2: worker/src/lib must not value-import worker/src/cron; move the helper into worker/src/lib or shared/** (type-only imports are allowed).",
+          staleLibCron: "Shrink-only lib -> cron baseline allows {{allowed}} value import(s) here, but only {{actual}} remain; lower or remove the entry in eslint.config.mjs.",
         },
       },
       create(context) {
@@ -575,6 +614,17 @@ const pharosBoundaryPlugin = {
         const apiRoot = resolve(workerRoot, "api");
         const cronRoot = resolve(workerRoot, "cron");
         const inTests = normalizedFilename.includes("/__tests__/");
+        const inLib = !inTests && isWithinPath(resolve(workerRoot, "lib"), filename);
+        const relPath = relative(process.cwd(), filename).replaceAll("\\", "/");
+        const allowedLibCron = context.options[0]?.libCronValueImportBaseline?.[relPath] ?? 0;
+        const libCronNodes = [];
+
+        function isTypeOnly(node) {
+          if (node.importKind === "type" || node.exportKind === "type") return true;
+          const specifiers = node.specifiers ?? [];
+          return specifiers.length > 0
+            && specifiers.every((specifier) => specifier.importKind === "type" || specifier.exportKind === "type");
+        }
 
         function check(node) {
           const specifier = staticImportSpecifier(node);
@@ -587,6 +637,7 @@ const pharosBoundaryPlugin = {
           const apiToCron = isWithinPath(apiRoot, filename) && isWithinPath(cronRoot, target);
           const cronToApi = isWithinPath(cronRoot, filename) && isWithinPath(apiRoot, target);
           if (apiToCron || cronToApi) context.report({ node, messageId: "apiCron" });
+          if (inLib && isWithinPath(cronRoot, target) && !isTypeOnly(node)) libCronNodes.push(node);
         }
 
         return {
@@ -594,6 +645,17 @@ const pharosBoundaryPlugin = {
           ExportNamedDeclaration: check,
           ExportAllDeclaration: check,
           ImportExpression: check,
+          "Program:exit"(programNode) {
+            for (const node of libCronNodes.slice(allowedLibCron)) context.report({ node, messageId: "libCron" });
+            if (libCronNodes.length < allowedLibCron) {
+              context.report({
+                node: programNode,
+                loc: { line: 1, column: 0 },
+                messageId: "staleLibCron",
+                data: { allowed: String(allowedLibCron), actual: String(libCronNodes.length) },
+              });
+            }
+          },
         };
       },
     },
@@ -993,7 +1055,10 @@ const eslintConfig = defineConfig([
     files: ["worker/src/**/*.{ts,tsx}"],
     plugins: { pharos: pharosBoundaryPlugin },
     rules: {
-      "pharos/worker-import-boundaries": "error",
+      "pharos/worker-import-boundaries": [
+        "error",
+        { libCronValueImportBaseline: WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE },
+      ],
       "no-restricted-imports": [
         "error",
         { paths: workerRestrictedImportPaths, patterns: workerRestrictedImportPatterns },

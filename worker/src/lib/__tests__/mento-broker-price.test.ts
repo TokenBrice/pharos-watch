@@ -3,7 +3,7 @@ import { encodeAbiParameters, parseAbiParameters } from "viem/utils";
 import { sha256Hex } from "@shared/lib/sha256";
 import { loadFreshFxRates } from "../../cron/sync-stablecoins/shared";
 import { MENTO_POOL_EXCHANGE_ABI_PARAMETERS, MENTO_POOL_SPREAD_FIXIDITY_SCALE } from "@shared/lib/mento-contracts";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 import { buildChainRpcs } from "../chain-registry";
 import { fetchMentoBrokerPrice as fetchPrice, mentoBrokerProvider } from "../authoritative-price-sources/mento-broker";

@@ -8,7 +8,7 @@ import { logWorkerEventArgs } from "./structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { chainlinkNavMaxOracleAgeSec } from "../cron/reserve-adapters/chainlink-nav-freshness";
+import { chainlinkNavMaxOracleAgeSec } from "./chainlink-nav-freshness";
 import { PinnedNativeShareObservationSchema, ReserveNavSupplyAdmissionReviewSchema, type PinnedNativeShareObservation, type ReserveNavSupplyScopeReason } from "@shared/types/reserve-nav-supply";
 import { hasConsistentSnapshotState } from "./live-reserves/store-snapshot-state";
 

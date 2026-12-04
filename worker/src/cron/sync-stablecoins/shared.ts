@@ -33,7 +33,7 @@ import { projectFxReferenceEvidence, type PriceValidationReferences } from "../.
 import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
 import { type FxRateState, loadFxRateState, getFxReferenceTypeFromState } from "../../lib/fx-rate-state";
 import { validateCompositePricingSourceFreshness, validatePricingSourceFreshness, type ValidatePricingSourceFreshnessInput } from "../../lib/pricing-source-freshness";
-import { chainlinkNavMaxOracleAgeSec } from "../reserve-adapters/chainlink-nav-freshness";
+import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
 
 const INVALID_STABLECOINS_CACHE_KEY = "stablecoins:invalid-last";
 const VALIDATION_ISSUES_MAX_CHARS = 400;

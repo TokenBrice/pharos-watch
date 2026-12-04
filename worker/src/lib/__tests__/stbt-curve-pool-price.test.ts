@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import {
   fetchStbtCurvePoolPrice,
   stbtCurvePoolProvider,

@@ -2,7 +2,7 @@ import { decodeAbiParameters, encodeFunctionData, parseAbi, parseAbiParameters, 
 import { decodeMentoPoolExchange, MENTO_POOL_SPREAD_FIXIDITY_SCALE } from "@shared/lib/mento-contracts";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock } from "../evm-rpc";
 import { throwIfAborted } from "../abort";

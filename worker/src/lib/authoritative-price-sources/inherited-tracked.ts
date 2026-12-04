@@ -6,7 +6,7 @@ import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-ru
 import { fetchMarketBackfillPriceSeries } from "../historical-market-prices";
 import { validateCompositePricingSourceFreshness } from "../pricing-source-freshness";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import {
   buildParentDerivedLiveOverride,
   PROTOCOL_REDEEM_SOURCE,

@@ -1,5 +1,5 @@
 import { decodeAbiParameters, encodeFunctionData, keccak256, parseAbi, parseAbiParameters } from "viem/utils";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { throwIfAborted } from "../abort";
 import { CIRCUIT_SOURCE } from "../constants";
 import { fetchEvmRpcBatch, type EvmRpcBatchCall } from "../evm-rpc";

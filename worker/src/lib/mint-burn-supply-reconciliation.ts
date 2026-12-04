@@ -21,7 +21,7 @@ import { resolveMintBurnEventPrice, type loadMintBurnPriceContextBatch } from ".
 import type { MintBurnRow } from "./mint-burn-pipeline/types";
 import type { RpcEndpoint } from "./chain-registry";
 import type { SubrequestBudget } from "./evm-logs";
-import { MINT_BURN_EVENT_RETENTION_SEC } from "../cron/mint-burn/retention";
+import { MINT_BURN_EVENT_RETENTION_SEC } from "./mint-burn-retention-config";
 import { TOTAL_SUPPLY_SELECTOR } from "./evm-selectors";
 
 const STATE_KEY = "mint-burn:daily-reconciliation-state";

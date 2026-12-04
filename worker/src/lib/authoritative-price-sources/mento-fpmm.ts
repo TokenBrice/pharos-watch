@@ -1,7 +1,7 @@
 import { decodeAbiParameters, parseAbiParameters } from "viem/utils";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmStorageAtBlock } from "../evm-rpc";
 import { throwIfAborted } from "../abort";

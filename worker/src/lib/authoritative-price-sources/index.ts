@@ -3,7 +3,7 @@ import { logWorkerEventArgs } from "../structured-log";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { rethrowIfAborted } from "../abort";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../circuit-breaker";
 import { hasPublishableCurrentPrice } from "../price-publication-state";

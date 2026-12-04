@@ -32,7 +32,7 @@ import {
 } from "../authoritative-price-sources";
 import { m0ExtensionProvider } from "../authoritative-price-sources/m0-extension";
 import { applyProtocolPriceOverrides, createValidationContextResolver } from "../../cron/sync-stablecoins/pricing";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import {

@@ -19,7 +19,7 @@ import { fetchErc20TotalSupply } from "../reserve-adapters/onchain";
 import { fetchSolanaTokenSupply } from "../../lib/chain-observation";
 import { getPegReferencePriceUsd } from "./supply-gap-reconciliation";
 import { supplyObservationClock } from "./shared";
-import { pendingCarriedSupplyBaselines, type PeggedAsset } from "./enrich-prices-shared";
+import { pendingCarriedSupplyBaselines, type PeggedAsset } from "../../lib/pegged-asset";
 import { REVIEWED_CHAIN_SUPPLY_COLLAPSES } from "./chain-dropout-seed";
 import { fetchCuratedAggregateOnChainMcap, toPublicChainCirculating } from "./supplemental-assets/onchain-supply";
 

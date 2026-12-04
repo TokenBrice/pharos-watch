@@ -1,4 +1,4 @@
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import type { PriceValidationReferences } from "../price-validation";
 import type {
   CurrentPriceOverride,
