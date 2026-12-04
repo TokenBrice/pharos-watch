@@ -21,6 +21,7 @@ import type {
 } from "@/lib/stablecoin-detail-view-model-types";
 import { isThreatBand, resolveMechanismArchetype } from "@shared/lib/classification";
 import { resolveCoinStates } from "@shared/lib/coin-state";
+import { isExpiredCuratedReviewedComposition } from "@shared/lib/live-reserve-freshness";
 import { getReserves } from "@shared/lib/reserve-templates";
 import { CLIENT_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/client-registry";
 import { deriveStablecoinVerdict } from "@shared/lib/stablecoin-verdict";
@@ -208,7 +209,11 @@ export function buildStablecoinDetailViewModel({
     supplyUpdatedAt: supplyHistory.meta
       ? (supplyHistory.meta.updatedAt ?? 0) * 1000
       : supplyHistory.dataUpdatedAt,
-    reserves: supplemental.reserves.live ?? getReserves(coin),
+    // Without an API result, the curated mix is judged on its own composition
+    // date by the Worker's fallback rule (an expired USDT packet is unavailable).
+    reserves: supplemental.reserves.live ?? (isExpiredCuratedReviewedComposition(
+      coin, coin.reserveAdmissionSummary?.compositionAsOf, Math.floor((supplemental.nowMs ?? Date.now()) / 1000),
+    ) ? { reserves: [], estimated: false, mode: "unavailable" } : getReserves(coin)),
     reserveFetchError: supplemental.reserves.error ?? null,
     supplyError: supplyHistory.error,
     staleQueries: buildDetailStaleQueries(queries, supplemental, id),

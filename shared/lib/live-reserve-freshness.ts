@@ -34,3 +34,22 @@ export function getExpiredReviewedCompositionAgeSec(
   const ageSec = now - Math.floor(asOfMs / 1000);
   return ageSec > LAGGED_QUARTERLY_ATTESTATION_VALIDATION.maxSourceAgeSec ? ageSec : null;
 }
+
+/**
+ * The curated `reserves` baseline of a coin whose live feed carries a reviewed
+ * report-dollar packet (USDT's `params.reviewedComposition`) authors that same
+ * dated mix, so every fallback that serves it must apply the same budget, on
+ * the curated composition's own `reserveReview.compositionAsOf`: a newer,
+ * independently dated curated mix qualifies on its own date, and an undated or
+ * expired one is withheld (R2). Other coins, XAUT included, are not gated here.
+ */
+export function isExpiredCuratedReviewedComposition(
+  coin: { liveReservesConfig?: { adapter: string; params?: unknown } | null },
+  compositionAsOf: string | null | undefined,
+  now: number,
+): boolean {
+  const config = coin.liveReservesConfig;
+  const params = config?.adapter === "tether-transparency" ? config.params : null;
+  if (params == null || typeof params !== "object" || !("reviewedComposition" in params)) return false;
+  return getExpiredReviewedCompositionAgeSec({ compositionSource: "reviewed-report-dollars", compositionAsOf }, now) != null;
+}

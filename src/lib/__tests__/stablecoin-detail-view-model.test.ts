@@ -411,6 +411,9 @@ describe("stablecoin detail view-model builder", () => {
     expect(buildVM(vmParams({ core: { id: USDT, coin: coinOf(USDT) }, queries: { liveSummary: { data: undefined, dataUpdatedAt: 1 } } }))).toMatchObject({ status: "list-error", listError: new Error("Stablecoin list data unavailable") });
     const fb = ready({ id: "iusd-infinifi", asset: { price: 1, ...caps(USD, 100, 90, 80, 70) }, queries: { supplyHistory: hist(null) }, supplemental: { reserves: { error: new Error("reserve api failed") }, nowMs: T0 * 1000 } });
     expect([fb.reserves?.mode, fb.reserveFetchError instanceof Error]).toEqual(["curated-fallback", true]);
+    const curated = (id: string, day: string) => ready({ id, coin: buildStablecoinDetailClientCoin(coinOf(id)), supplemental: { reserves: { error: offline() }, nowMs: Date.parse(`${day}T00:00:00Z`) } }).reserves;
+    expect([curated(USDT, "2027-03-01"), curated(USDT, "2027-02-15")?.reserves.length, curated("xaut-tether", "2027-03-01")?.mode])
+      .toEqual([{ reserves: [], estimated: false, mode: "unavailable" }, 11, "curated-fallback"]);
   });
 });
 

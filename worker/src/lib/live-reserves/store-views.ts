@@ -5,7 +5,7 @@ import {
   hasReserveDisplayBadgeForAdapter,
 } from "@shared/lib/live-reserve-display";
 import { inferReserveDisplayBadgeKindFromEvidenceClass } from "@shared/lib/live-reserve-adapter-descriptors";
-import { getExpiredReviewedCompositionAgeSec } from "@shared/lib/live-reserve-freshness";
+import { getExpiredReviewedCompositionAgeSec, isExpiredCuratedReviewedComposition } from "@shared/lib/live-reserve-freshness";
 import { getReserves, type ReserveResult } from "@shared/lib/reserve-templates";
 import { WORKER_TRACKED_META_BY_ID, hasWorkerLiveReserves } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type {
@@ -216,9 +216,17 @@ export async function resolveReserveResult(
   const fallbackMeta = hasWorkerLiveReserves(meta)
     ? meta
     : (await import("@shared/lib/stablecoins/registry")).TRACKED_META_BY_ID.get(stablecoinId);
-  // The curated baseline authors the same dated reviewed mix, so an expired
-  // composition must not resurface through it either.
-  const staticFallback = fallbackMeta && !expiredComposition ? getReserves(fallbackMeta) : null;
+  // The curated baseline authors the same dated reviewed mix, so it is judged
+  // by the same budget on its own composition date: an expired mix must not
+  // resurface through it (with or without a stored row), while a newer curated
+  // mix qualifies on its own evidence.
+  const expiredCuratedComposition = fallbackMeta != null && isExpiredCuratedReviewedComposition(
+    fallbackMeta, fallbackMeta.reserveReview?.compositionAsOf, now,
+  );
+  const staticFallback = fallbackMeta && !expiredCuratedComposition ? getReserves(fallbackMeta) : null;
+  const curatedExpiryWarning = expiredCuratedComposition
+    ? "Curated reserve composition is past its reviewed attestation budget"
+    : null;
 
   const snapshotIntegrityWarning = consistentSnapshot.issue
     ? describeSnapshotIssue(consistentSnapshot.issue)
@@ -260,7 +268,7 @@ export async function resolveReserveResult(
           defaultStatus: "skipped",
           bootstrap: !syncState?.lastSuccessAt,
           statusOverride,
-          extraWarnings: snapshotIntegrityWarning ? [snapshotIntegrityWarning] : undefined,
+          extraWarnings: [snapshotIntegrityWarning, curatedExpiryWarning].filter((warning) => warning != null),
           lastErrorOverride,
           acknowledgedFeed,
         }),

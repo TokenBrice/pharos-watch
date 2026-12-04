@@ -130,6 +130,15 @@ describe("live-reserves-store", () => {
     },
   );
 
+  it("gates the curated USDT mix on its own date when D1 holds no row, leaving XAUT's curated fallback alone", async () => {
+    const at = (day: string) => Math.floor(Date.parse(`${day}T00:00:00Z`) / 1000);
+    const empty = mockD1([{ match: "FROM reserve_composition", rows: [] }, { match: "FROM reserve_sync_state", rows: [] }]);
+    const expired = await resolveReserveResult(empty, "usdt-tether", at("2027-03-01"));
+    expect([expired?.mode, expired?.reserves, expired?.sync?.warnings]).toEqual(["unavailable", [], [expect.stringContaining("attestation budget")]]);
+    expect((await resolveReserveResult(empty, "usdt-tether", at("2027-02-15")))?.reserves).toHaveLength(11);
+    expect((await resolveReserveResult(empty, "xaut-tether", at("2027-03-01")))?.mode).toBe("curated-fallback");
+  });
+
   it.each([
     ["not-json", 1], ["{}", 0], ["null", 0], ['[{"code":"material-unknown-exposure","effect":"degraded"}]', 1],
     ['[{"code":"gap","message":"gap","severity":"broken"}]', 1], ["[]", 1],
