@@ -6,7 +6,7 @@
  * (`safety-score-v9-capture.ts`) and the compute cron rely on to prove that the
  * DEX and redemption lanes each contribute exactly one published generation.
  */
-import { ACTIVE_STABLECOINS, ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinData } from "@shared/types/supply";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
@@ -37,7 +37,7 @@ export function buildNavPriceById(
 ): NonNullable<ReportCardsFixedInput["navPriceById"]> {
   const entries: Array<[string, NonNullable<ReportCardsFixedInput["navPriceById"]>[string]]> = [];
   for (const asset of peggedAssets) {
-    if (!ACTIVE_META_BY_ID.get(asset.id)?.flags.navToken) continue;
+    if (!WORKER_ACTIVE_META_BY_ID.get(asset.id)?.flags.navToken) continue;
     if (!isObservedPrice(asset)) continue;
     if (typeof asset.price !== "number" || !Number.isFinite(asset.price) || asset.price <= 0) continue;
     if (!asset.priceSource || asset.priceSource === "missing") continue;
@@ -67,7 +67,7 @@ export function buildExitOutputPriceById(
 ): Record<string, ExitOutputPriceObservation> {
   const prices: Record<string, ExitOutputPriceObservation> = {};
   for (const asset of peggedAssets) {
-    const meta = ACTIVE_META_BY_ID.get(asset.id);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
     const observedAtSec = asset.priceObservedAt ?? asset.priceUpdatedAt;
     if (!meta || !isObservedPrice(asset) || !asset.priceSource ||
         typeof asset.price !== "number" || !Number.isFinite(asset.price) || asset.price <= 0 ||
@@ -94,7 +94,7 @@ export function buildExitOutputPriceById(
 
 export function resolveExactDexPublicationGeneration(
   rows: readonly DexPublicationRow[],
-  activeIds: readonly string[] = ACTIVE_STABLECOINS.map((coin) => coin.id),
+  activeIds: readonly string[] = WORKER_ACTIVE_STABLECOINS.map((coin) => coin.id),
 ): { generationId: string; updatedAt: number } {
   const byId = new Map(rows.map((row) => [row.stablecoin_id, row]));
   const missingIds = activeIds.filter((id) => !byId.has(id));

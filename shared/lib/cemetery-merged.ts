@@ -3,14 +3,13 @@ import { isValidIsoDateOnly } from "../types/date-primitives";
 import logosByStablecoinId from "../../data/logos.json";
 import { DEAD_STABLECOINS } from "./dead-stablecoins";
 // Cemetery rendering needs obituary prose, contracts, and peak market cap —
-// fields that intentionally live outside the slim client projection. Stay on
-// the fat registry submodule; client cemetery surfaces that import this
-// module accept the size cost in exchange for a single-import call site.
-import { FROZEN_STABLECOINS } from "./stablecoins/registry";
+// fields outside the slim client projection but inside the Worker runtime one.
+// Client cemetery surfaces import only this module's types and pure helpers.
+import { WORKER_FROZEN_STABLECOINS } from "./stablecoins/worker-runtime-registry";
 
 export type CemeteryEntry = DeadStablecoin & { archivedDataAvailable?: boolean };
 
-type FrozenStablecoin = (typeof FROZEN_STABLECOINS)[number];
+type FrozenStablecoin = (typeof WORKER_FROZEN_STABLECOINS)[number];
 export const CEMETERY_RECORDED_AT_DESCRIPTION =
   "UTC cemetery-entry/documentation date (YYYY-MM-DD); tracked rows default to frozenAt "
   + "unless obituary.recordedAt explicitly overrides it. Distinct from deathDate; null when not recorded.";
@@ -81,7 +80,7 @@ export function frozenToDeadShape(coin: FrozenStablecoin): CemeteryEntry {
  * checksum when no cemetery row moves.
  */
 export function buildFrozenCemeteryProjection(): CemeteryEntry[] {
-  return FROZEN_STABLECOINS.map(frozenToDeadShape).sort((left, right) => left.id.localeCompare(right.id));
+  return WORKER_FROZEN_STABLECOINS.map(frozenToDeadShape).sort((left, right) => left.id.localeCompare(right.id));
 }
 
 function buildMergedCemetery(): CemeteryEntry[] {
@@ -96,7 +95,7 @@ function buildMergedCemetery(): CemeteryEntry[] {
     seenIds.add(dead.id);
     merged.push(dead);
   }
-  for (const frozen of FROZEN_STABLECOINS) {
+  for (const frozen of WORKER_FROZEN_STABLECOINS) {
     if (seenIds.has(frozen.id)) {
       throw new Error(
         `Cemetery id collision: ${frozen.id} is in both dead-stablecoins.json and FROZEN_STABLECOINS`,

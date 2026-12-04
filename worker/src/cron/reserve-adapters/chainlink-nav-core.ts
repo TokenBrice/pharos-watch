@@ -19,9 +19,9 @@ import {
 } from "./helpers";
 import { buildDocumentedRedemptionTelemetry } from "./redemption";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { validateDecimals } from "./slice-math";
-import { chainlinkNavMaxOracleAgeSec } from "./chainlink-nav-freshness";
+import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
 
 export type ChainlinkNavParams = LiveReserveAdapterParamsByKey["chainlink-nav"];
 

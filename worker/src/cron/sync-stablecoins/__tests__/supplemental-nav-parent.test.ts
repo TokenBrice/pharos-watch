@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockRegistry } from "../../../test-helpers/cron";
+import { mockWorkerFixture } from "../../../test-helpers/cron";
 import type * as FetchRetry from "../../../lib/fetch-retry";
 import type * as OnchainSupply from "../supplemental-assets/onchain-supply";
 import type * as EvmRpc from "../../../lib/evm-rpc";
@@ -18,7 +18,7 @@ import usdc from "@shared/data/stablecoins/coins/usdc-circle.json";
 
 const mocks = vi.hoisted(() => ({ resolveNav: vi.fn(), onChainMcap: vi.fn(), evmCall: vi.fn(), fetchPrices: vi.fn() }));
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerFixture({
   stablecoins: [syzusd, yzusd, ybold, bold, susdc, armusdcs, krusdc, { ...usdc, contracts: [] }, dusd].map((meta) => ({ ...meta, flags: { ...meta.flags, pegCurrency: "USD" } })),
 }));
 vi.mock("../../../lib/fetch-retry", async (importOriginal) => ({

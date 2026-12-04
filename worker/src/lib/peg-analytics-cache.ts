@@ -2,7 +2,7 @@ import { logWorkerEventArgs } from "./structured-log";
 import { getCache, setCacheIfNewer, type CacheWriteResult } from "./db-cache";
 import { runWithOverloadRetry } from "./d1-overload-retry";
 import { assessFreshnessTimestamp } from "./api-freshness-age";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { isDisputedAuditVerdict } from "@shared/lib/depeg-audit";
@@ -45,7 +45,7 @@ export function countPegEventDays(
   let today = 0;
   let yesterday = 0;
   for (const event of events) {
-    if (TRACKED_META_BY_ID.get(event.stablecoinId)?.flags.navToken === true) continue;
+    if (WORKER_TRACKED_META_BY_ID.get(event.stablecoinId)?.flags.navToken === true) continue;
     if (isDisputedAuditVerdict(event.provenance?.auditVerdict)) continue;
     if (event.startedAt >= todayStartSec) today += 1;
     else if (event.startedAt >= yesterdayStartSec) yesterday += 1;

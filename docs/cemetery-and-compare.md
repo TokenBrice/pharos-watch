@@ -196,7 +196,7 @@ Initial load normalizes the `coins` URL param to the accepted canonical ID list.
 
 ### Data dependencies
 
-Compare composes stablecoins, peg summary, DEX, report cards, redemption, yield, stress and aggregate mint/burn queries plus per-coin supply/flow histories, and the coin exceptional-state ladder (`useCoinStates`, which shares the peg-summary and stress reads and adds published DDR verdicts; [design rule](./design-language.md#coin-exceptional-state)). `useCompareDataModel` owns query/window construction; successful aggregate evidence is required to claim tracking coverage.
+Compare composes stablecoins, peg summary, DEX, report cards, redemption, yield, stress and aggregate mint/burn queries plus per-coin supply/flow histories, and the coin exceptional-state ladder (`useCoinStates`, which shares the peg-summary and stress reads and adds published DDR verdicts; [design rule](./design-language.md#coin-exceptional-state)). `useCompareDataModel` owns query/window construction; successful aggregate evidence is required to claim tracking coverage. The seven aggregate result reads (peg summary, DEX, report cards, redemption, yield, stress, mint/burn) stay disabled until two coins are selected and the matrix renders; `useCoinStates` enables from the first pick because the selector reads it.
 
 Per-coin detail imports settle independently: a failed import keeps that coin's list metadata without inventing evidence or suppressing successful enrichment for other coins. A superseded selection's batch cannot publish late results.
 

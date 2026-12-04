@@ -1,5 +1,6 @@
 import { FLUID_SWAP_STATUS_MAX_AGE_SEC, unknownFluidSwapStatus } from "@shared/lib/fluid-swap-status";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
+import { readRecord } from "@shared/lib/type-guards";
 import { canonicalExitRouteAssetKey, canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import type { FluidSwapStatus } from "@shared/types/dex-liquidity";
 import type { DexApiFetchResult } from "../../lib/dex-api-types";
@@ -25,12 +26,13 @@ export function indexFluidSwapStatuses(
   index: FluidSwapStatusIndex, chain: string, payload: unknown, checkedAtSec: number,
 ): void {
   if (!Array.isArray(payload)) throw new Error("Fluid swap state index was not an array");
-  for (const row of payload) {
+  for (const value of payload as unknown[]) {
+    const row = readRecord(value);
     const poolAddress = addressOf(row?.address);
-    if (!poolAddress) continue;
+    if (!row || !poolAddress) continue;
     const key = canonicalExitRouteAssetKey(chain, poolAddress);
     const fingerprint = tokenFingerprint(chain, [row.token0Address, row.token1Address]);
-    const paused = row.state?.isSwapAndArbitragePaused;
+    const paused = readRecord(row.state)?.isSwapAndArbitragePaused;
     const clock = { checkedAtSec, maxAgeSec: FLUID_SWAP_STATUS_MAX_AGE_SEC, poolAddress };
     const observation: FluidSwapStatus = index.has(key)
       ? unknownFluidSwapStatus("fluid-swap-state-conflicting", poolAddress, checkedAtSec)
@@ -49,8 +51,9 @@ export function indexFluidDefiLlamaAliases(index: FluidSwapStatusIndex, payload:
   const uuids = new Set<string>();
   const physicalKeys = new Set<string>();
   const ambiguous = new Set<string>();
-  for (const row of payload.data) {
-    if (typeof row?.pool !== "string" || row.project !== "fluid-dex" || typeof row.chain !== "string") continue;
+  for (const value of payload.data as unknown[]) {
+    const row = readRecord(value);
+    if (!row || typeof row.pool !== "string" || row.project !== "fluid-dex" || typeof row.chain !== "string") continue;
     const chain = canonicalExitRouteChain(row.chain);
     const key = `${chain}:defillama:${row.pool}`;
     if (uuids.has(row.pool)) ambiguous.add(row.pool);

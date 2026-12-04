@@ -1,7 +1,7 @@
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { logWorkerEventArgs } from "./structured-log";
 
-const TRACKED_CASHTAG_SYMBOLS = [...new Set(ACTIVE_STABLECOINS.map((stablecoin) => stablecoin.symbol))]
+const TRACKED_CASHTAG_SYMBOLS = [...new Set(WORKER_ACTIVE_STABLECOINS.map((stablecoin) => stablecoin.symbol))]
   .sort((left, right) => right.length - left.length);
 // Symbols that are ordinary prose unless the edition metadata names them:
 // single letters match abbreviations ("U.S.") and dictionary words match

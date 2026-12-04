@@ -21,7 +21,7 @@ import {
   slicesFromValues,
   valueUsdFromBigIntPrice,
 } from "./helpers";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import { decodeWords } from "./evm-branch-observation";
 
 export interface BranchPriceObservation {

@@ -31,7 +31,7 @@ import {
   makeA7a5ParentContext as a7a5Ctx,
   mockA7a5UniswapV2Rpc as setA7a5Rpc,
 } from "./authoritative-price-sources.test-support";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { a7a5UniswapV2Provider, fetchA7a5UniswapV2Price, quoteUniswapV2ExactIn } from "../authoritative-price-sources/a7a5-uniswap-v2";
 import { aidUsdcRedeemerProvider, fetchAidUsdcRedeemerPrice } from "../authoritative-price-sources/aid-usdc-redeemer";
 import { fetchHollarHydrationPrice as hollar, hollarHydrationStableswapProvider as hollarProvider } from "../authoritative-price-sources/hollar-hydration-stableswap";

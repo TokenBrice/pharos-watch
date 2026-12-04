@@ -1,6 +1,7 @@
 import { sha256HexFromBytes } from "@shared/lib/sha256";
 import type { XautLockMintObservation, XautRepresentationGroupSupplyAttributionV2 } from "@shared/types/safety-score-v9-supply-attribution";
 import { throwIfAborted } from "../abort";
+import { decodeNonZeroAddressWord } from "../evm-abi-codec";
 import { getChainRpc, hasRegistryRpc, type ChainRpcConfig } from "../chain-registry";
 import { fetchTextWithRetry } from "../fetch-retry";
 import {
@@ -34,7 +35,6 @@ import {
 } from "./xaut-supply-attribution-contract";
 import {
   decodeEvmAddress,
-  decodeEvmAddressHex,
   decodeEvmHexBytes,
   decodeEvmUint256,
   rewindEvmBlockHeaderToScoringClock,
@@ -463,10 +463,10 @@ export async function observeXautRepresentationGroupSupplyAttributionAttempt(
   const adapterLockedSupplyRaw = decodeEvmUint256(results[3]);
   const adapterTokenAddress = decodeEvmAddress(results[4]);
   const adapterEndpointAddress = decodeEvmAddress(results[5]);
-  const canonicalImplementationAddress = decodeEvmAddressHex(
+  const canonicalImplementationAddress = decodeNonZeroAddressWord(
     canonicalImplementationSlot,
   );
-  const adapterImplementationAddress = decodeEvmAddressHex(
+  const adapterImplementationAddress = decodeNonZeroAddressWord(
     adapterImplementationSlot,
   );
   const canonicalRuntimeBytes = decodeEvmHexBytes(canonicalRuntimeCode);

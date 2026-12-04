@@ -551,7 +551,7 @@ export async function runV9LaneScreeningShadowPhase(input: {
   }
   const run = input.options?.run ?? syncV9LaneAdminEvents;
   try {
-    const result = await run(input.db, input.chainRpcs ?? new Map(), input.signal, {
+    const result = await run(input.db, input.chainRpcs ?? new Map<string, ChainRpcConfig>(), input.signal, {
       descriptors,
       deadlineMs: input.executionWindow.deadlineMs - LANE_SCREENING_SETTLE_RESERVE_MS,
     });

@@ -8,12 +8,14 @@ import { ACTIVE_STABLECOINS, TRACKED_SOURCE_COINS } from "@shared/lib/stablecoin
 import { getReserveAdapter, LIVE_RESERVE_ADAPTER_FETCHERS } from "../index";
 import {
   decodeAbiWordAt,
+  decodeNonZeroAddressWord,
   decodeStrictAddressArrayWord,
   decodeStrictAddressWord,
+  decodeTruncatingAddressWord,
   strictAddressDecoder,
   strictBoolDecoder,
   strictUint256Decoder,
-} from "../abi-decode";
+} from "../../../lib/evm-abi-codec";
 import {
   CANONICAL_RESERVE_ASSET_RISK_BY_SYMBOL,
   getCanonicalReserveAssetRisk,
@@ -184,21 +186,13 @@ describe("decodeAbiWordAt", () => {
   });
 });
 
-describe("decodeStrictAddressWord", () => {
-  it("decodes the zero address instead of rejecting it", () => {
-    expect(decodeStrictAddressWord(`0x${addressWord(ZERO_ADDRESS)}`)).toBe(ZERO_ADDRESS);
-  });
-
-  it("rejects words whose upper 12 bytes carry dirty padding", () => {
-    const dirty = `0x${"00".repeat(11)}de${STRATEGY_A.slice(2)}`;
-    expect(dirty).toHaveLength(66);
-    expect(decodeStrictAddressWord(dirty)).toBeNull();
-  });
-
-  it("lowercases alphabetic address digits", () => {
-    expect(decodeStrictAddressWord(`0x${addressWord("0xaBcDeF1234567890aBCdEf1234567890AbCdEf12")}`)).toBe(
-      "0xabcdef1234567890abcdef1234567890abcdef12",
-    );
+describe("address-word decoders", () => {
+  it("keep each contract's zero-address, dirty-padding and case semantics", () => {
+    const mixed = `0x${addressWord(`0x${"aB".repeat(20)}`)}`, lower = `0x${"ab".repeat(20)}`;
+    const words = [`0x${addressWord(ZERO_ADDRESS)}`, `0x${"00".repeat(11)}de${STRATEGY_A.slice(2)}`, mixed];
+    expect(words.map((raw) => decodeTruncatingAddressWord(raw))).toEqual([ZERO_ADDRESS, STRATEGY_A, lower]);
+    expect(words.map((raw) => decodeNonZeroAddressWord(raw))).toEqual([null, STRATEGY_A, lower]);
+    expect(words.map((raw) => decodeStrictAddressWord(raw))).toEqual([ZERO_ADDRESS, null, lower]);
   });
 
   it("rejects non-word input", () => {

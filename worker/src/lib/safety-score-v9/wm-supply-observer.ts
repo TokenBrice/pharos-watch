@@ -4,6 +4,7 @@ import { HYPEREVM_HISTORY_RPC_URL } from "@shared/lib/evm-rpc-capabilities";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import type { ReviewedDeploymentSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import { sleepWithSignal, throwIfAborted } from "../abort";
+import { decodeNonZeroAddressWord } from "../evm-abi-codec";
 import type { SupplyAttributionRejectionCode } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import type { V9ExecutionWindow } from "../v9-slot-window";
 import type { ChainRpcConfig } from "../chain-registry";
@@ -21,7 +22,6 @@ import {
 } from "./supply-attribution-contract";
 import {
   decodeEvmAddress,
-  decodeEvmAddressHex,
   fetchReviewedDeploymentSolanaObservation,
   observeReviewedEvmDeployment,
   observeReviewedDeploymentUnitPartitionAttempt,
@@ -141,7 +141,7 @@ async function observeWmEvmDeployment(
     decodeProtocolObservation: ({ results, implementationSlot }) => {
       const underlyingTokenAddress = decodeEvmAddress(results[2]);
       const controllerAddress = decodeEvmAddress(results[3]);
-      const implementationAddress = decodeEvmAddressHex(implementationSlot);
+      const implementationAddress = decodeNonZeroAddressWord(implementationSlot);
       if (
         underlyingTokenAddress === null || controllerAddress === null ||
         implementationAddress === null

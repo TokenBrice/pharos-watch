@@ -1,4 +1,4 @@
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
 import {
   STATUS_SUPPLY_VALUE_THRESHOLDS,
@@ -343,7 +343,7 @@ function unknownValueIntegrity(reason: string): SupplyValueIntegrityReport {
     unacknowledgedCarryIds: [],
     unacknowledgedCarryOldestAgeSec: null,
     unacknowledgedCarryUnclockedCount: 0,
-    expectedActiveCount: ACTIVE_IDS.size,
+    expectedActiveCount: WORKER_ACTIVE_IDS.size,
     cacheUpdatedAt: null,
     historyFromDate: null,
   };
@@ -438,7 +438,7 @@ async function loadSupplyValueIntegrity(
   let previousSum = 0;
 
   for (const asset of cache.payload.peggedAssets) {
-    if (!ACTIVE_IDS.has(asset.id)) continue;
+    if (!WORKER_ACTIVE_IDS.has(asset.id)) continue;
 
     const currentUsd = getCirculatingRawOrNull(asset);
     if (currentUsd === null && asset.supplyUnavailableReason != null) quarantinedIds.add(asset.id);
@@ -528,7 +528,7 @@ async function loadSupplyValueIntegrity(
     const freshIds = new Set(driftFindings.map((finding) => finding.stablecoinId));
     const unresolvedIds: string[] = [];
     for (const [stablecoinId, baselineUsd] of Object.entries(held)) {
-      if (!ACTIVE_IDS.has(stablecoinId)) continue;
+      if (!WORKER_ACTIVE_IDS.has(stablecoinId)) continue;
       const currentUsd = currentValues[stablecoinId];
       if (currentUsd == null) {
         heldDriftBaselines[stablecoinId] = baselineUsd;
@@ -593,7 +593,7 @@ async function loadSupplyValueIntegrity(
   // A whole-feed freeze is only meaningful when most of the active cohort is
   // comparable; a small static remainder can legitimately repeat.
   report.frozen = checkedCount >= Math.ceil(
-    ACTIVE_IDS.size * STATUS_SUPPLY_VALUE_THRESHOLDS.frozenMinComparableShare,
+    WORKER_ACTIVE_IDS.size * STATUS_SUPPLY_VALUE_THRESHOLDS.frozenMinComparableShare,
   ) && Math.abs(currentSum - previousSum)
     <= previousSum * STATUS_SUPPLY_VALUE_THRESHOLDS.aggregateFrozenTolerance;
   return report;

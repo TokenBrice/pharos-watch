@@ -162,7 +162,7 @@ function parseMorphoRestLatestApyPoint(
 
   let latestPoint: Record<string, unknown> | null = null;
   let sourceObservedAt = -Infinity;
-  const lastHistoryItem = historyBody.data[historyBody.data.length - 1];
+  const lastHistoryItem: unknown = historyBody.data[historyBody.data.length - 1];
   for (const point of historyBody.data) {
     if (!isRecord(point) || point.timestamp === undefined || point.apy === undefined) {
       throw new Error("Incomplete Morpho V1 vault APY history");

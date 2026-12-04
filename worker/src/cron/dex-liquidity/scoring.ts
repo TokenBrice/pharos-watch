@@ -1,6 +1,6 @@
 import { admitFluidSwapStatus } from "@shared/lib/fluid-swap-status";
 import { poolSwapsUsable } from "./fluid-swap-status";
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { roundTo } from "@shared/lib/math";
 import { buildP4DexExitRouteObservations } from "@shared/lib/p4-exit-route-capacity";
 import type { ExitRouteObservation, ExitRouteObservationCoverage } from "@shared/types/exit-route";
@@ -200,7 +200,7 @@ export async function computeStablecoinScores(
   const valuation = createDexMeasuredValuationAdmission(routeObservedAt, closureValuationRejectedAssetIds, closureValuationMarketMarks);
   const valuationRejections = new Map<string, Map<string, string>>();
   function rememberValuationRejection(target: DexMeasuredExecutionTarget, reason = DEX_MEASURED_CLOSURE_VALUATION_UNAVAILABLE): true {
-    const pools = valuationRejections.get(target.stablecoinId) ?? new Map();
+    const pools = valuationRejections.get(target.stablecoinId) ?? new Map<string, string>();
     pools.set(canonicalExitRouteScopedKey(target.chain, target.poolId), reason);
     valuationRejections.set(target.stablecoinId, pools);
     return true;
@@ -244,7 +244,7 @@ export async function computeStablecoinScores(
   // Nothing mutates metrics' key set across either pass (value-level updates
   // only), so direct iteration visits identical entries in insertion order.
   for (const [id, m] of metrics) {
-    if (!ACTIVE_IDS.has(id)) continue;
+    if (!WORKER_ACTIVE_IDS.has(id)) continue;
     throwIfAborted(signal);
     // Eligibility first: retention filters and every later consumer see only
     // in-window volume (aged/absent readings are null, never decayed or zero).
@@ -547,7 +547,7 @@ export async function computeStablecoinScores(
   }
 
   for (const [id, graph] of metrics) {
-    if (!ACTIVE_IDS.has(id)) continue;
+    if (!WORKER_ACTIVE_IDS.has(id)) continue;
     throwIfAborted(signal);
     const retainedPools = preparedRetainedPools.get(id) ?? [];
     const rebuilt = rebuildMetricsFromPools(retainedPools, fallbackCounters);

@@ -1,3 +1,4 @@
+import { readRecord } from "@shared/lib/type-guards";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { recordOutcome } from "../../lib/circuit-breaker";
@@ -371,16 +372,18 @@ export async function runStablecoinsPostIntakePublication(
     interrupted = abortResult(input.signal, "post-publication"), depegResult: DepegPipelineResult | null = null,
   ): CronResult => {
     const result = publishedResult(depegResult);
-    const metadata = JSON.parse(result.metadata!);
-    const { stage, detail } = JSON.parse(interrupted.metadata ?? "{}");
+    const metadata = readRecord(JSON.parse(result.metadata!));
+    const capabilities = readRecord(metadata?.capabilities);
+    if (!metadata || !capabilities) throw new Error("sync-stablecoins published result metadata is malformed");
+    const interruptedMetadata = readRecord(JSON.parse(interrupted.metadata ?? "{}"));
     return {
       ...result, aborted: true, status: "degraded",
       metadata: JSON.stringify({
         ...metadata,
         ...(metadata.reason ? { preAbortReason: metadata.reason } : {}),
-        reason: COMMITTED_PUBLICATION_ABORT_REASON, stage, detail,
+        reason: COMMITTED_PUBLICATION_ABORT_REASON, stage: interruptedMetadata?.stage, detail: interruptedMetadata?.detail,
         depegPipelineSucceeded: depegResult != null && metadata.depegPipelineSucceeded,
-        capabilities: { ...metadata.capabilities, depegPipeline: depegResult != null && metadata.capabilities.depegPipeline },
+        capabilities: { ...capabilities, depegPipeline: depegResult != null && capabilities.depegPipeline },
       }),
     };
   };

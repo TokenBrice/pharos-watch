@@ -117,7 +117,7 @@ describe("client registry field contract", () => {
     expect(projected.tradedContracts).toEqual([native]);
   });
 
-  it("retains full reserve inputs only for configured, non-suspended feeds", () => {
+  it("retains full reserve inputs and feed configs only for configured, non-suspended feeds", () => {
     const coin = {
       id: "reserve-test", symbol: "RES", name: "Reserve Test",
       flags: { pegCurrency: "USD", governance: "centralized", backing: "rwa", navToken: true },
@@ -132,9 +132,8 @@ describe("client registry field contract", () => {
     for (const config of [undefined, { ...coin.liveReservesConfig, suspended: true }]) {
       const unconfigured = projectWorkerRuntimeCoin({ ...coin, liveReservesConfig: config }, 0);
       expect(unconfigured).not.toHaveProperty("liveReservesConfig");
-      expect(unconfigured).not.toHaveProperty("reserveReview");
-      expect(unconfigured.flags).toEqual({ pegCurrency: "USD", governance: "centralized", navToken: true });
-      expect(unconfigured.reserves).toEqual([{ risk: "low", pct: 100, coinId: "usdc-circle" }]);
+      expect(unconfigured.reserveReview).toEqual(config && coin.reserveReview);
+      expect([unconfigured.flags, unconfigured.reserves]).toEqual([coin.flags, coin.reserves]);
     }
   });
 

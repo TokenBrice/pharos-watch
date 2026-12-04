@@ -1,6 +1,6 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import type { PriceObservedAtMode } from "@shared/types/price";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   isZephyrScannerSupplyId,
   ZEPHYR_ZSD_ASSET_ID,
@@ -183,7 +183,7 @@ function resolveZephyrPrice(
 }
 
 function buildZephyrPeggedAsset(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   stats: ZephyrScannerAssetStats,
   priceResolution: ZephyrZsdPriceResolution | null,
   nowSec = Math.floor(Date.now() / 1000),
@@ -235,7 +235,7 @@ function buildZephyrPeggedAsset(
 }
 
 export function buildZephyrZsdPeggedAsset(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   stats: ZephyrScannerAssetStats,
   priceResolution: ZephyrZsdPriceResolution | null,
   nowSec = Math.floor(Date.now() / 1000),
@@ -245,7 +245,7 @@ export function buildZephyrZsdPeggedAsset(
 }
 
 export function buildZephyrZysPeggedAsset(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   stats: ZephyrScannerAssetStats,
   nowSec = Math.floor(Date.now() / 1000),
 ): PeggedAsset | null {
@@ -254,7 +254,7 @@ export function buildZephyrZysPeggedAsset(
 }
 
 export function buildZephyrProtocolPeggedAsset(
-  meta: StablecoinMeta,
+  meta: WorkerStablecoinMetaView,
   stats: ZephyrProtocolStats,
   priceResolution: ZephyrZsdPriceResolution | null,
   nowSec = Math.floor(Date.now() / 1000),
@@ -285,7 +285,7 @@ export async function fetchZephyrProtocolStats(signal?: AbortSignal): Promise<Ze
   }
 
   try {
-    const payload = JSON.parse(result.body);
+    const payload: unknown = JSON.parse(result.body);
     const stats = parseZephyrProtocolStats(payload);
     if (!stats) logWorkerEventArgs("handler", "warn", "[zephyr-scanner] Live stats payload missing ZSD circulation");
     if (stats && !stats.zys) logWorkerEventArgs("handler", "warn", "[zephyr-scanner] Live stats payload missing positive ZYS circulation or price");

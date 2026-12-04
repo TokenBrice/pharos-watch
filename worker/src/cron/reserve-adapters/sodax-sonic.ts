@@ -15,7 +15,7 @@ import {
   decodeStrictAddressWord,
   strictAddressDecoder,
   strictUint256Decoder,
-} from "./abi-decode";
+} from "../../lib/evm-abi-codec";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import type { AdapterContext, AdapterResult } from "./types";
 import {

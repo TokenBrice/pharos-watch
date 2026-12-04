@@ -22,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   configRecoveryInitialized: false,
 }));
 
-vi.mock("../../../cron/reserve-adapters/reserve-checkpoint", () => ({
+vi.mock("../../../lib/reserve-checkpoint", () => ({
   claimNextLiveReserveCheckpointRecovery: mocks.claim,
   prepareEligibleLiveReserveCheckpointRecoveries: mocks.prepare,
   retireSupersededLiveReserveCheckpoints: mocks.retire,

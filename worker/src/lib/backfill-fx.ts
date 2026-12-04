@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "./structured-log";
-import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { COMMODITY_MEDIAN_EXCLUDES } from "@shared/lib/peg-rates";
 import { isCommodityPeg } from "@shared/lib/filter-tags";
 import { findCommodityPeerMedian, type CommodityMedianSource, type CommodityPeg } from "@shared/lib/commodity-median";
@@ -398,13 +398,13 @@ export async function fetchHistoricalCommodityPeers(
       }
     }
   }
-  const allCommodityCoins = ACTIVE_STABLECOINS.filter(
+  const allCommodityCoins = WORKER_ACTIVE_STABLECOINS.filter(
     (m) => pegSet.has(m.flags.pegCurrency) && isCommodityPeg(m.flags.pegCurrency) && !m.flags.navToken
       && !COMMODITY_MEDIAN_EXCLUDES.has(m.id) && (hasHistoricalCommodityWeight(m) || (m.id === "xagm-matrixdock" && xagmEntitlement)),
   );
   const sources: HistoricalCommoditySources = {};
   const fetched = await mapWithConcurrency(allCommodityCoins, COMMODITY_MEDIAN_FETCH_CONCURRENCY, async (meta) => {
-    const geckoId = TRACKED_META_BY_ID.get(meta.id)?.geckoId;
+    const geckoId = WORKER_TRACKED_META_BY_ID.get(meta.id)?.geckoId;
     if (!geckoId) return null;
     const prices = await fetchCgPriceHistoryHourly(geckoId, range, "usd", coingeckoApiKey, undefined, true);
     return {

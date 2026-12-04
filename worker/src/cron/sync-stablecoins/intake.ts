@@ -1,5 +1,5 @@
 import { REGISTRY_BY_LLAMA_ID } from "@shared/lib/stablecoin-id-registry";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { FROZEN_SNAPSHOTS } from "@shared/lib/stablecoins/frozen-snapshots";
 import type { FrozenSnapshot } from "@shared/lib/stablecoins/frozen-snapshots";
 import { detectDefiLlamaListFillDefaultPrices, isObservedPrice } from "@shared/lib/pricing-source-policy";
@@ -506,7 +506,7 @@ export async function loadStablecoinsIntake(
   // (zarm-mento; usyc-hashnote if DefiLlama relists 237): a retained list row would otherwise
   // discard the clocked native packet as a duplicate. Skipped/failed reads follow restore/withhold.
   assets = assets.filter((asset) => {
-    const meta = ACTIVE_META_BY_ID.get(asset.id);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
     if (meta && prefersReviewedNativeFiatSupply(meta)) return false;
     return !isKinesisWrapperSupplyCutoverActive(asset.id, input.syncStartSec);
   });

@@ -7,7 +7,7 @@ import { LiveReserveSnapshotProvenanceSchema } from "@shared/lib/safety-score-v9
 import { sortedRecord } from "@shared/lib/compare";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { ReportCardEvidenceJournalByIdV1Schema } from "@shared/lib/report-card-evidence-journal";
 import { SupplyAttributionJournalByIdV1Schema } from "@shared/lib/safety-score-v9-supply-attribution-journal";
 import { ReviewedDeploymentUnitPartitionSchema, ReviewedEconomicDeploymentPartitionSchema, XautRepresentationGroupSupplyAttributionV2Schema } from "@shared/types/safety-score-v9-supply-attribution";
@@ -337,7 +337,7 @@ export function assertCommonFixedInputConsistency(
       if (attribution.model === "reviewed-economic-deployment-partition-v1") {
         const price = NavPriceObservationSchema.safeParse(input.navPriceById?.[assetId]);
         const validationError = reviewedEconomicDeploymentAttributionValidationError({
-          assetId, attribution, aggregateSupplyUsd,
+          assetId, attribution, aggregateSupplyUsd, meta: ACTIVE_META_BY_ID.get(assetId),
           registryFingerprint: input.registryFingerprint, clockSec: input.clockSec,
           baseInputGenerationId: input.baseInputGenerationId, sourceGeneration: input.sourceGeneration,
           aggregateObservedAtSec: input.aggregateCirculatingById[assetId]?.observedAtSec ?? null,

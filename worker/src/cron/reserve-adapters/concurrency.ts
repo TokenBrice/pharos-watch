@@ -13,7 +13,7 @@ interface AdapterIoQueueEntry {
 }
 
 function buildAbortError(signal: AbortSignal | undefined, label: string): Error | DOMException {
-  const reason = signal?.reason;
+  const reason: unknown = signal?.reason;
   if (reason instanceof Error || reason instanceof DOMException) return reason;
   if (typeof reason === "string") return new Error(reason);
   return new Error(`Reserve adapter I/O aborted: ${label}`);

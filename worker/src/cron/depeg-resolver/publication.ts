@@ -231,7 +231,7 @@ export async function writePublicationBeforeCache(input: {
   });
   const publicPredictionIds = input.sealed.map((sealed) => sealed.id).sort((a, b) => a - b);
   const publicPredictionRowHashes = Object.fromEntries(
-    input.sealed.map((sealed) => [String(sealed.id), sealed.rowHash]).sort(([a], [b]) => a.localeCompare(b)),
+    input.sealed.map((sealed): [string, string] => [String(sealed.id), sealed.rowHash]).sort(([a], [b]) => a.localeCompare(b)),
   );
   try {
     const manifest = await input.stores.writePublicationManifest(input.db, {

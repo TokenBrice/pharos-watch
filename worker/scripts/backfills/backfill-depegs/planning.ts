@@ -4,7 +4,7 @@ import { isCommodityPeg } from "@shared/lib/filter-tags";
 import { DAY_SECONDS, HOUR_SECONDS } from "@shared/lib/time-constants";
 import { MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/rate-series";
 import type { D1Database } from "@cloudflare/workers-types";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEFILLAMA_BASE, USER_AGENT } from "../../../src/lib/constants";
 import { fetchJsonWithRetry } from "../../../src/lib/fetch-retry";
 import {
@@ -33,7 +33,7 @@ interface CoinDetail {
 }
 
 export interface PreparedBackfillCoin {
-  meta: StablecoinMeta;
+  meta: WorkerStablecoinMetaView;
   geckoId?: string;
   supplyTokens: SupplyPoint[];
 }
@@ -47,7 +47,7 @@ export interface BackfillPlan {
 
 export async function buildBackfillPlan(opts: {
   db: D1Database;
-  coins: StablecoinMeta[];
+  coins: WorkerStablecoinMetaView[];
   replayWindow: BackfillReplayWindow | null;
   coingeckoApiKey: string | null;
   dryRun?: boolean;

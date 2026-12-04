@@ -80,15 +80,30 @@ export function decodeUint8Word(raw: string | null | undefined): number | null {
   return Number(value);
 }
 
-export function decodeAddressWord(raw: string | null | undefined): `0x${string}` | null {
+/**
+ * Address word with Solidity `address(uint160(word))` truncation: exactly one
+ * ABI word, the upper 12 bytes are discarded unchecked, and the zero address
+ * is a valid decode. Output is lowercase.
+ */
+export function decodeTruncatingAddressWord(
+  raw: string | null | undefined,
+): `0x${string}` | null {
   if (typeof raw !== "string" || !ABI_WORD_HEX_PATTERN.test(raw)) return null;
-  const address = `0x${raw.slice(-40)}` as `0x${string}`;
-  return ZERO_ADDRESS_PATTERN.test(address) ? null : address;
+  return `0x${raw.slice(-40).toLowerCase()}` as `0x${string}`;
 }
 
 /**
- * Strict counterpart of `decodeAddressWord`: the upper 12 bytes must be zero
- * padding, and the zero address is a valid decode rather than a rejection.
+ * `decodeTruncatingAddressWord` that rejects the zero address: dirty upper
+ * bytes are tolerated, an unset (zero) address reads as unavailable.
+ */
+export function decodeNonZeroAddressWord(raw: string | null | undefined): `0x${string}` | null {
+  const address = decodeTruncatingAddressWord(raw);
+  return address == null || ZERO_ADDRESS_PATTERN.test(address) ? null : address;
+}
+
+/**
+ * Strict address word: the upper 12 bytes must be zero padding, and the zero
+ * address is a valid decode rather than a rejection.
  */
 export function decodeStrictAddressWord(
   raw: string | null | undefined,

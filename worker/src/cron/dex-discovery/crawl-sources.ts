@@ -11,7 +11,7 @@ import {
   type DexScreenerDiscoveryRunState,
 } from "./crawl-dexscreener-pools";
 import { crawlCoinGeckoTickersStage } from "./crawl-coingecko-tickers";
-import { crawlCurvePoolsStage } from "./crawl-curve-pools";
+import { crawlCurvePoolsStage, type CurveCensusRunCache } from "./crawl-curve-pools";
 import { crawlHorizonPoolsStage } from "./crawl-horizon-pools";
 import type { DexValuationPrices } from "../../lib/dex-api-token-pricing";
 import { crawlSorobanPoolsStage } from "./crawl-soroban-pools";
@@ -87,6 +87,7 @@ export async function crawlCoin(
   onProviderStage?: (provider: DexDiscoveryCrawlerLeafId | "cg-tickers") => Promise<void>,
   loadMarketPrices?: () => Promise<DexValuationPrices | undefined>,
   loadAdaUsdReference?: SundaeSwapAdaUsdLoader,
+  curveCensusCache?: CurveCensusRunCache,
 ): Promise<CrawlResult> {
   const dexScreenerRunState = sharedDexScreenerRunState ?? createDexScreenerDiscoveryRunState();
   const finalizeOwnRun = async (result: CrawlResult): Promise<CrawlResult> => {
@@ -128,7 +129,7 @@ export async function crawlCoin(
       context,
       runState: dexScreenerRunState,
     }),
-    curve: () => crawlCurvePoolsStage({ coinTargets, context }),
+    curve: () => crawlCurvePoolsStage({ coinTargets, context, censusCache: curveCensusCache }),
     horizon: async () => crawlHorizonPoolsStage({
       coinTargets, context,
       trackedStablecoinPrices: coinTargets.some((target) => target.chain === "stellar") ? await loadMarketPrices?.() : undefined,

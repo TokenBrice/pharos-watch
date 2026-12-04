@@ -1,8 +1,8 @@
 import { logWorkerEventArgs } from "../../../lib/structured-log";
 import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { fetchTextWithRetry } from "../../../lib/fetch-retry";
 import { USER_AGENT } from "../../../lib/constants";
 import { cgHeaders, cgUrl } from "../../../lib/coingecko";
@@ -24,10 +24,10 @@ import {
   type CommodityValuationEvidence,
 } from "./shared";
 
-const SILVER_METAS = ACTIVE_STABLECOINS.filter((stablecoin) => stablecoin.flags.pegCurrency === "SILVER");
+const SILVER_METAS = WORKER_ACTIVE_STABLECOINS.filter((stablecoin) => stablecoin.flags.pegCurrency === "SILVER");
 
 async function fetchCoinGeckoCirculatingSupplyMap(
-  metas: StablecoinMeta[],
+  metas: WorkerStablecoinMetaView[],
   logPrefix: string,
   signal?: AbortSignal,
   coingeckoApiKey?: string | null,

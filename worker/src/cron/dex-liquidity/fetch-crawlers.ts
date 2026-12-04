@@ -1,4 +1,4 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { logCronEvent, type CronEventInput } from "../../lib/cron-logger";
 import type { LiquidityFallbackCounters, SourcePoolGraph, PoolEntry, GtNewPool, CgNewPool } from "./types";
 import { addSecondaryPoolContribution } from "./pool-contribution";
@@ -21,7 +21,7 @@ function mergeSecondaryPools<TPool extends GtNewPool | CgNewPool>(
   let merged = 0;
 
   for (const [stablecoinId, pools] of discoveredPools) {
-    const meta = TRACKED_META_BY_ID.get(stablecoinId);
+    const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
     if (!meta) continue;
     const poolIndex = new Map<string, PoolEntry>();
     for (const pool of metrics.get(stablecoinId)?.pools ?? []) {

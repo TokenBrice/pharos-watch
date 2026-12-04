@@ -11,7 +11,11 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { DAY_SECONDS, SECONDS_PER_MINUTE } from "@shared/lib/time-constants";
 import { currentAdmissionUnavailableReason } from "@shared/lib/reference-admission";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
-import { ACTIVE_IDS, FROZEN_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_ACTIVE_IDS,
+  WORKER_FROZEN_IDS,
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { buildSocialDepegBriefingElement } from "@shared/lib/social-card/templates";
 import { loadStablecoinsCache } from "../lib/stablecoins-cache";
 import { renderPng, socialCardMeasurer } from "../lib/og-render";
@@ -156,7 +160,7 @@ async function renderDepegBriefing(db: D1Database): Promise<Response> {
   let legacyObservations: Map<string, CurrentPegObservation> | undefined;
   let expiresAt = Math.min(now + SECONDS_PER_MINUTE, marketFreshUntil ?? Infinity);
   const eligibleEvents = openEvents.results
-    .filter((row) => ACTIVE_IDS.has(row.stablecoin_id) && !FROZEN_IDS.has(row.stablecoin_id))
+    .filter((row) => WORKER_ACTIVE_IDS.has(row.stablecoin_id) && !WORKER_FROZEN_IDS.has(row.stablecoin_id))
     .map((row) => ({ ...row, incidentPeak: readProjectedDepegPeak(row.incident_peak_json) }));
   const openRowCountByCoin = new Map<string, number>();
   for (const row of eligibleEvents) {
@@ -172,7 +176,7 @@ async function renderDepegBriefing(db: D1Database): Promise<Response> {
     const nativeObservation = nativeEvent
       ? readAdmittedNativeEventObservation(row, now)
       : null;
-    const pegCurrency = TRACKED_META_BY_ID.get(row.stablecoin_id)?.flags.pegCurrency;
+    const pegCurrency = WORKER_TRACKED_META_BY_ID.get(row.stablecoin_id)?.flags.pegCurrency;
     const market = getReferenceMarket(pegCurrency);
     const closed = isReferenceMarketClosed(market, now);
     // Calendar edges occur on whole minutes. Never cache a reading across the next close or reopen.

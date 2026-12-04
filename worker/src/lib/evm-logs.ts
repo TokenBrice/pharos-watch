@@ -57,13 +57,6 @@ export function decodeAddress(topicOrData: string): string {
   return "0x" + cleaned.slice(24).toLowerCase();
 }
 
-export function decodeAddressWord(topicOrData: string | null | undefined): string | null {
-  if (typeof topicOrData !== "string") return null;
-  const cleaned = topicOrData.startsWith("0x") ? topicOrData.slice(2) : topicOrData;
-  if (!/^[0-9a-fA-F]{64}$/.test(cleaned)) return null;
-  return "0x" + cleaned.slice(24).toLowerCase();
-}
-
 export function decodeUint256(hexData: string, decimals: number): number {
   const cleaned = hexData.startsWith("0x") ? hexData.slice(2) : hexData;
   return decimalNumberFromBigInt(BigInt("0x" + cleaned), decimals);

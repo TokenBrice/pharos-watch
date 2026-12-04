@@ -73,6 +73,11 @@ function canonicalize(value: unknown): unknown {
  *   2. Lex-sort object keys recursively.
  *   3. NFC-normalize strings.
  *   4. `JSON.stringify` the result.
+ *
+ * Deliberately not `stableJsonStringifyV1`: sids are persisted KV addresses
+ * re-derived on every read, and V1 orders integer-like keys by code unit and
+ * rejects values (unsafe integers, undefined array entries) that historical
+ * client-unverified bodies may carry. Switching needs a dual-sid migration.
  */
 export function canonicalizeForSid(value: unknown): string {
   return JSON.stringify(canonicalize(value));

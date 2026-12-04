@@ -217,17 +217,16 @@ describe("fetch body timeout guardrail", () => {
 
   it("detects qualified and aliased fetchWithRetry calls", () => {
     const violations = findFetchBodyTimeoutViolations(`
-      export async function run(dependencies) {
+      export async function run(deps) {
         const retryFetch = fetchWithRetry;
-        const first = await dependencies.fetchWithRetry("https://example.test/first");
-        const second = await retryFetch("https://example.test/second");
+        const first = await deps.fetchWithRetry("https://example.test/1");
+        const second = await retryFetch("https://example.test/2");
         await first.text();
         return await second.json();
       }
     `);
-
-    expect(violations.map((violation) => violation.variable)).toEqual(["first", "second"]);
-    expect(violations.map((violation) => violation.method)).toEqual(["text", "json"]);
+    expect(violations.map((v) => v.variable)).toEqual(["first", "second"]);
+    expect(violations.map((v) => v.method)).toEqual(["text", "json"]);
   });
 
   it("detects later same-line body reads after unrelated json/text calls", () => {
@@ -240,12 +239,7 @@ describe("fetch body timeout guardrail", () => {
     `);
 
     expect(violations).toHaveLength(1);
-    expect(violations[0]).toMatchObject({
-      variable: "res",
-      method: "text",
-      fetchLine: 4,
-      bodyLine: 5,
-    });
+    expect(violations[0]).toMatchObject({ variable: "res", method: "text", fetchLine: 4, bodyLine: 5 });
   });
 
   it("detects body reads from destructured Promise.all fetchWithRetry responses", () => {
@@ -263,8 +257,8 @@ describe("fetch body timeout guardrail", () => {
     `);
 
     expect(violations).toHaveLength(2);
-    expect(violations.map((violation) => violation.variable)).toEqual(["marketChartRes", "coinRes"]);
-    expect(violations.map((violation) => violation.method)).toEqual(["json", "text"]);
+    expect(violations.map((v) => v.variable)).toEqual(["marketChartRes", "coinRes"]);
+    expect(violations.map((v) => v.method)).toEqual(["json", "text"]);
   });
 
   it("preserves omitted Promise.all slots", () => {
@@ -310,36 +304,33 @@ describe("fetch body timeout guardrail", () => {
           return await res.text();
         }
       `,
+      "worker/src/g.ts": `import {\n  fetchJsonWithRetry as getBody,\n  type JsonRequestExecutor,\n} from "./lib/json-request";
+import { getChainObservationRequests as reqs } from "./lib/chain-observation-context";
+function f<T>(e: JsonRequestExecutor, { get: load, post: save }: JsonRequestExecutor, cache: LocalCache<JsonRequestExecutor>){fetchJsonX<T>();fetchJsonX<unknown>();fetchJsonWithSchema<S>();x.fetchJsonY<A>();getBody<{\n  balance: number;\n}>();reqs(c).get<A>();reqs(c).post<unknown>();e.post<B>();load<C>();save<D>();cache.get<"get">();}`,
     }, (cwd) => {
       expect(scanFetchBodyTimeouts({ cwd })).toEqual([
-        expect.objectContaining({
-          file: "worker/src/cron/provider.ts",
-          variable: "res",
-          method: "text",
-        }),
+        expect.objectContaining({ file: "worker/src/cron/provider.ts", variable: "res", method: "text" }),
       ]);
       const cwdSpy = vi.spyOn(process, "cwd").mockReturnValue(cwd);
       const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
       try {
         expect(main()).toBe(1);
-        expect(errorSpy).toHaveBeenCalledWith(
-          expect.stringContaining("worker/src/cron/provider.ts:6 res.text() after fetchWithRetry at line 4"),
-        );
-      } finally {
-        cwdSpy.mockRestore();
-        errorSpy.mockRestore();
-      }
+        expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining("worker/src/cron/provider.ts:6 res.text() after fetchWithRetry at line 4"));
+        expect(errorSpy.mock.calls.flat().filter((l) => String(l).includes("g.ts"))).toEqual([
+          "  - worker/src/g.ts:6 fetchJsonY<A>",
+          "  - worker/src/g.ts:6 getBody<{ balance: number; }>",
+          "  - worker/src/g.ts:8 jsonRequestExecutor.get<A>",
+          "  - worker/src/g.ts:8 jsonRequestExecutor.post<B>",
+          "  - worker/src/g.ts:8 load<C>",
+          "  - worker/src/g.ts:8 save<D>",
+        ]);
+      } finally { cwdSpy.mockRestore(); errorSpy.mockRestore(); }
     });
   });
 
   it("still scans a fetchWithRetry alias spelled with a unicode escape", () => {
     withTempRepo("pharos-fetch-body-timeouts", {
-      "worker/src/cron/provider.ts": [
-        "export async function run() {",
-        "  const res = await \\u0066etchWithRetry(url);",
-        "  return res.text();",
-        "}",
-      ].join("\n"),
+      "worker/src/cron/provider.ts": "export async function run() {\n  const res = await \\u0066etchWithRetry(url);\n  return res.text();\n}\n",
     }, (cwd) => {
       expect(scanFetchBodyTimeouts({ cwd })).toEqual([
         expect.objectContaining({ file: "worker/src/cron/provider.ts", variable: "res", method: "text" }),

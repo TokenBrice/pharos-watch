@@ -1,5 +1,5 @@
 import { encodeAddress } from "../../lib/evm-selectors";
-import { decodeAbiWordAt, decodeStrictAddressArrayWord, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeStrictAddressArrayWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { fetchOnchainMulticall3 } from "./helpers";
 import { multicallResultOrNull } from "./erc4626";
 import { probeFailure, type CapacityProbeResult, type ObserveConfiguredErc4626CapacityInput } from "./erc4626-capacity-observation";

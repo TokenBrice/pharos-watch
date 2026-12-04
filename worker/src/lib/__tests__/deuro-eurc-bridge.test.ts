@@ -9,7 +9,7 @@ import {
   fetchEvmRpcBatchMock as batch,
   fetchLiveOverrides,
 } from "./authoritative-price-sources.test-support";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { createAuthoritativeLivePriceOverrideStats } from "../authoritative-price-sources";
 import { deuroEurcBridgeProvider, fetchDeuroEurcBridgePrice as fetchBridge } from "../authoritative-price-sources/deuro-eurc-bridge";
 

@@ -1,3 +1,4 @@
+import { readRecord } from "@shared/lib/type-guards";
 import { z } from "zod";
 
 import {
@@ -436,7 +437,8 @@ export async function runDexExitRouteTurnoverWatchdog(
       alertState = { active: false, generationId: null, sentAtSec: null };
       await persistDeliveryState(alertState);
     }
-    const metadata = JSON.parse(String(result.metadata));
+    const metadata = readRecord(JSON.parse(String(result.metadata)));
+    if (!metadata) throw new Error("dex-exit-route turnover watchdog result metadata is not a JSON object");
     metadata.operatorAlert = {
       episodeActive: pendingAlert != null || alertState.active,
       sent: alertSent,

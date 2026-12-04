@@ -5,6 +5,7 @@ import type { LiveReserveEvidenceClass } from "@shared/types/live-reserves";
 import type { ReserveAdapterDefinition } from "./reserve-adapters/index";
 import type { ReserveSyncStateRecord } from "../lib/live-reserves/store";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { fnv1aHash } from "../lib/hash";
 
 export const CONFIGURED_COINS = WORKER_ACTIVE_STABLECOINS.filter(hasWorkerLiveReserves);
@@ -152,19 +153,6 @@ export function breakerKeyForConfig(config: LiveReserveConfig): string {
   return `live-reserves:${config.breakerScope ?? config.adapter}`;
 }
 
-function canonicalStringify(value: unknown): string {
-  if (value === null || typeof value !== "object") {
-    return JSON.stringify(value);
-  }
-  if (Array.isArray(value)) {
-    return `[${value.map((item) => canonicalStringify(item)).join(",")}]`;
-  }
-  const entries = Object.keys(value as Record<string, unknown>)
-    .sort()
-    .map((key) => `${JSON.stringify(key)}:${canonicalStringify((value as Record<string, unknown>)[key])}`);
-  return `{${entries.join(",")}}`;
-}
-
 export function buildSharedSourceCacheKey(
   config: LiveReserveConfig,
   adapter: Pick<ReserveAdapterDefinition, "sharedSourceMode">,
@@ -178,7 +166,7 @@ export function buildSharedSourceCacheKey(
     return null;
   }
 
-  return canonicalStringify({
+  return stableJsonStringifyV1({
     adapter: config.adapter,
     version: config.version,
     semantics: config.semantics,

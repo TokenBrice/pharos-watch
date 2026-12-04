@@ -3,9 +3,9 @@ import {
   HOUR_SECONDS,
 } from "@shared/lib/time-constants";
 import {
-  FROZEN_IDS,
-  ACTIVE_STABLECOINS,
-} from "@shared/lib/stablecoins/registry";
+  WORKER_FROZEN_IDS,
+  WORKER_ACTIVE_STABLECOINS,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   buildInClause,
 } from "../../lib/db";
@@ -37,7 +37,7 @@ import {
 const FROZEN_ID_EXCLUSION_SQL = "AND stablecoin_id NOT IN (SELECT value FROM json_each(?))";
 
 async function deleteStaleYieldRows(db: D1Database, managedYieldIds: string[], startSec: number): Promise<void> {
-  const frozenIdsJson = JSON.stringify([...FROZEN_IDS]);
+  const frozenIdsJson = JSON.stringify([...WORKER_FROZEN_IDS]);
   for (const idChunk of chunkArray(managedYieldIds, D1_SAFE_SQL_IN_CHUNK_SIZE)) {
     const staleRowInClause = buildInClause(idChunk);
     await db
@@ -58,7 +58,7 @@ async function deleteOrphanYieldRows(db: D1Database, managedYieldIds: string[]):
     .all<{ stablecoin_id: string }>();
   const orphanIds = (existingIds.results ?? [])
     .map((row) => row.stablecoin_id)
-    .filter((id) => !managedYieldIdSet.has(id) && !FROZEN_IDS.has(id));
+    .filter((id) => !managedYieldIdSet.has(id) && !WORKER_FROZEN_IDS.has(id));
 
   for (const idChunk of chunkArray(orphanIds, D1_SAFE_SQL_IN_CHUNK_SIZE)) {
     const orphanInClause = buildInClause(idChunk);
@@ -230,7 +230,7 @@ export async function drainRowsBeforeCutoff(params: {
     eligibilityClause = "",
   } = params;
   const frozenClause = excludeFrozenIds ? FROZEN_ID_EXCLUSION_SQL : "";
-  const frozenBinds = excludeFrozenIds ? [JSON.stringify([...FROZEN_IDS])] : [];
+  const frozenBinds = excludeFrozenIds ? [JSON.stringify([...WORKER_FROZEN_IDS])] : [];
   const perRunBudget = Math.max(
     RETENTION_DELETE_CHUNK_ROWS,
     params.maxRows ?? RETENTION_DELETE_MAX_ROWS_PER_RUN,
@@ -369,7 +369,7 @@ async function pruneYieldTablesOnce(
   options?: { allowDestructiveCleanup?: boolean },
 ): Promise<void> {
   const allowDestructiveCleanup = options?.allowDestructiveCleanup ?? true;
-  const managedYieldIds = ACTIVE_STABLECOINS.map((meta) => meta.id);
+  const managedYieldIds = WORKER_ACTIVE_STABLECOINS.map((meta) => meta.id);
   if (allowDestructiveCleanup && managedYieldIds.length > 0) {
     await deleteStaleYieldRows(db, managedYieldIds, startSec);
     await deleteOrphanYieldRows(db, managedYieldIds);

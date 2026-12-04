@@ -157,7 +157,8 @@ export async function accumulateAnthropicStream(response: Response): Promise<Ant
     throw new Error("Anthropic stream: response has no body");
   }
 
-  const reader = body.getReader();
+  // Fetch response bodies are byte streams; Workers types leave the chunk type open.
+  const reader = (body as ReadableStream<Uint8Array>).getReader();
   const decoder = new TextDecoder();
   let buffer = "";
   let accumulated = "";

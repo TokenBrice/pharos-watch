@@ -3,7 +3,7 @@ import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { FullReserveCompositionSchema } from "@shared/types/reserves";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { parseAbi, encodeFunctionData } from "viem/utils";
-import { encodeAddressCallData, encodeBalanceOfCallData } from "../../lib/evm-selectors";
+import { encodeAddressCallData, encodeBalanceOfCallData, DECIMALS_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
 import { addressObservation, boolObservation, executeEvmObservationPlan, pinnedBlockPlan, uint256Observation } from "./evm-observation-plan";
 import { buildRedemptionSnapshotMetadata, decimalNumberFromBigInt, fetchOnchainMulticall3, requireOnchainInput, reserveDegradedWarning } from "./helpers";
@@ -59,13 +59,13 @@ export async function fetchTheoThusdRedemptionReserves(
     uint256Observation({ label: "redeemed", contract: MINTER, data: encodeFunctionData({ abi: ABI, functionName: "redeemedPerBlock", args: [BigInt(observedBlock.number)] }) }),
     uint256Observation({ label: "fee", contract: MINTER, data: call("redeemFeeBps") }),
     uint256Observation({ label: "maxFee", contract: MINTER, data: call("MAX_FEE_BPS") }),
-    uint256Observation({ label: "thusdDecimals", contract: THUSD, data: "0x313ce567", verify: sixDecimals }),
-    uint256Observation({ label: "supply", contract: THUSD, data: "0x18160ddd" }),
+    uint256Observation({ label: "thusdDecimals", contract: THUSD, data: DECIMALS_SELECTOR, verify: sixDecimals }),
+    uint256Observation({ label: "supply", contract: THUSD, data: TOTAL_SUPPLY_SELECTOR }),
     ...ASSETS.flatMap((asset) => [
       boolObservation({ label: `${asset.label}:supported` as const, contract: MINTER, data: encodeFunctionData({ abi: ABI, functionName: "supportedAssets", args: [asset.address] }) }),
       uint256Observation({ label: `${asset.label}:balance` as const, contract: asset.address, data: encodeBalanceOfCallData(CASH_WALLET) }),
       uint256Observation({ label: `${asset.label}:allowance` as const, contract: asset.address, data: encodeAddressCallData("0xdd62ed3e", CASH_WALLET, MINTER) }),
-      uint256Observation({ label: `${asset.label}:decimals` as const, contract: asset.address, data: "0x313ce567", verify: sixDecimals }),
+      uint256Observation({ label: `${asset.label}:decimals` as const, contract: asset.address, data: DECIMALS_SELECTOR, verify: sixDecimals }),
     ]),
   ] as const;
   const { values } = await executeEvmObservationPlan({

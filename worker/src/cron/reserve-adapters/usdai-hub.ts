@@ -4,7 +4,7 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { REDEMPTION_BACKSTOP_CONFIGS } from "@shared/lib/redemption-backstop-configs";
-import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
+import { encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR, PAUSED_SELECTOR } from "../../lib/evm-selectors";
 import {
   decimalNumberFromBigInt,
   makeOnchainCallers,
@@ -33,7 +33,7 @@ const PYUSD_TO_USDAI_SCALE = 10n ** BigInt(USDAI_DECIMALS - PYUSD_DECIMALS);
 const SELECTORS = {
   baseToken: "0xc55dae63",
   bridgedSupply: "0x11c301e0",
-  paused: "0x5c975abb",
+  paused: PAUSED_SELECTOR,
 } as const;
 
 /**

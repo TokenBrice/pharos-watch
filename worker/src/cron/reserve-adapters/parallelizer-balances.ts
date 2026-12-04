@@ -5,7 +5,7 @@ import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { decodeAbiParameters } from "viem/utils";
-import { encodeAddressCallData, encodeUint256 } from "../../lib/evm-selectors";
+import { encodeAddressCallData, encodeUint256, BALANCE_OF_SELECTOR } from "../../lib/evm-selectors";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -17,7 +17,7 @@ import {
   valueUsdFromBigIntPrice,
 } from "./helpers";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { addressObservation, customObservation, executeEvmObservationPlan, pinnedBlockPlan } from "./evm-observation-plan";
 
 const ADAPTER_KEY = "parallelizer-balances";
@@ -29,7 +29,6 @@ const SELECTORS = {
   isPaused: "0x0d126627",
   quoteRedemptionCurve: "0xd703a0cd",
 } as const;
-const ERC20_BALANCE_OF_SELECTOR = "0x70a08231";
 const REDEEM_ACTION = 2n;
 const MAX_COLLATERALS_PER_DEPLOYMENT = 32;
 const WAD = 10n ** 18n;
@@ -206,7 +205,7 @@ async function readDeployment(
       }),
       customObservation({
         label: `asset:${index}:balance`, contract: address,
-        data: encodeAddressCallData(ERC20_BALANCE_OF_SELECTOR, deployment.vaultAddress),
+        data: encodeAddressCallData(BALANCE_OF_SELECTOR, deployment.vaultAddress),
         optional: true, decode: decodeUint256Word,
       }),
       customObservation({

@@ -91,9 +91,9 @@ export async function loadDewsRows(db: D1Database, nowSec: number): Promise<Dews
 export function parseSnapshotIds(cached: CachedValue): string[] | null {
   if (!cached) return null;
   try {
-    const parsed = JSON.parse(cached.value);
+    const parsed: unknown = JSON.parse(cached.value);
     if (!Array.isArray(parsed)) return null;
-    return parsed.filter((id): id is string => typeof id === "string");
+    return (parsed as unknown[]).filter((id): id is string => typeof id === "string");
   } catch {
     /* expected: corrupted snapshot json */
     return null;

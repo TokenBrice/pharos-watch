@@ -1,7 +1,8 @@
 import { decodeAbiParameters } from "viem/utils";
 import type { BlacklistEventType } from "@shared/types/blacklist";
 import type { BlacklistEventDef } from "../blacklist-contracts";
-import { decodeAddressWord, decodeUint256Word, readDataWord } from "../evm-logs";
+import { decodeStrictAddressWord } from "../evm-abi-codec";
+import { decodeUint256Word, readDataWord } from "../evm-logs";
 import { BlacklistDecodeError } from "./decode-quarantine";
 
 export interface BlacklistEvmPayload {
@@ -51,7 +52,7 @@ export function decodeBlacklistEvmPayload(
     ? readDataWord(log.data, event.addressDataIndex)
     : addressFromTopic ? log.topics[topicIndex] : readDataWord(log.data, 0);
   const address = typeof addressWord === "string" && /^(0x)?0{24}[0-9a-f]{40}$/i.test(addressWord)
-    ? decodeAddressWord(addressWord) : null;
+    ? decodeStrictAddressWord(`0x${addressWord.slice(-64)}`) : null;
   if (!address) throw new BlacklistDecodeError("invalid-address");
 
   const amountWord = !event.hasAmount ? null

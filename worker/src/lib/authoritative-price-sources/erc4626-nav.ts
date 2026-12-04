@@ -1,5 +1,5 @@
 import { SUPPLY_RPC_DEFAULTS } from "@shared/lib/chain-rpc-registry";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import type { ChainRpcConfig } from "../chain-registry";
 import { logWorkerEventArgs } from "../structured-log";
 import { recordOutcomeSafe, shouldAttemptFetch } from "../circuit-breaker";

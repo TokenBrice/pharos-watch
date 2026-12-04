@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { clamp, clampScore } from "@shared/lib/math";
 import {
   DURABILITY_COMPONENT_WEIGHTS,
@@ -338,7 +338,7 @@ export function buildSymbolLookups(): SymbolLookups {
   const symbolToIds = new Map<string, string[]>();
   const symbolToChainScopedIds = new Map<string, Map<string, string[]>>();
   const collidingSymbols = new Set<string>();
-  for (const meta of ACTIVE_STABLECOINS) {
+  for (const meta of WORKER_ACTIVE_STABLECOINS) {
     const key = normalizeDexSymbol(meta.symbol);
     const existing = symbolToIds.get(key) ?? [];
     existing.push(meta.id);
@@ -370,7 +370,7 @@ export function buildSymbolLookups(): SymbolLookups {
       source: "contract" | "tradedContract";
     }
   >();
-  for (const meta of ACTIVE_STABLECOINS) {
+  for (const meta of WORKER_ACTIVE_STABLECOINS) {
     for (const contract of meta.contracts ?? []) {
       const key = buildChainAddressKey(contract.chain, contract.address);
       chainAddressToId.set(key, meta.id);

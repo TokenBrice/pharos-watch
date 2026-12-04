@@ -12,7 +12,7 @@ import {
   encodeAddress,
   encodeBalanceOfCallData,
 } from "../../lib/evm-selectors";
-import { decodeAddressWord, decodeStrictBoolWord, decodeUint8Word } from "./abi-decode";
+import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint8Word } from "../../lib/evm-abi-codec";
 import { normalizeEvmAddress, resolveCoinContractAddress } from "./evm";
 import {
   makeOnchainCallers,
@@ -68,7 +68,7 @@ async function readWrapperUnderlyingBalances(
   deploymentLabel: string,
 ): Promise<WrapperUnderlyingBalances> {
   const mTokenRaw = await onchain.raw(wrapperAddress, mTokenSelector);
-  const mTokenAddress = decodeAddressWord(mTokenRaw)?.toLowerCase() as `0x${string}` | undefined;
+  const mTokenAddress = decodeNonZeroAddressWord(mTokenRaw)?.toLowerCase() as `0x${string}` | undefined;
   if (!mTokenAddress) {
     throw new Error(`${ADAPTER_KEY} could not read mToken() for ${coinId}${deploymentLabel}`);
   }
@@ -195,7 +195,7 @@ export async function fetchM0WrapperUnderlyingReserves(
       wrapperAddress,
       params.swapFacilitySelector ?? DEFAULT_SWAP_FACILITY_SELECTOR,
     );
-    swapFacilityAddress = decodeAddressWord(swapFacilityRaw)?.toLowerCase() as `0x${string}` | undefined;
+    swapFacilityAddress = decodeNonZeroAddressWord(swapFacilityRaw)?.toLowerCase() as `0x${string}` | undefined;
     if (!swapFacilityAddress) {
       throw new Error(`${ADAPTER_KEY} could not read swapFacility() for ${coin.id}`);
     }

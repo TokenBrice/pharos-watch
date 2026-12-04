@@ -13,11 +13,11 @@ import { redactProviderUrls } from "../../lib/safe-error-message";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   decodeAbiWordAt,
-  decodeAddressWord,
+  decodeNonZeroAddressWord,
   decodeStrictBoolWord,
   decodeUint256Word,
   decodeUint8Word,
-} from "./abi-decode";
+} from "../../lib/evm-abi-codec";
 import {
   buildBucketSlices,
   buildRedemptionSnapshotMetadata,
@@ -338,7 +338,7 @@ function ethenaBalanceLabel(asset: string): string {
 export function buildEthenaRedemptionTelemetry(
   reads: EthenaMintRedeemReads,
 ): (LiveReserveRedemptionTelemetry & { routeStatusSource: "onchain"; routeObserved: true }) | null {
-  if (decodeAddressWord(reads.usde ?? null)?.toLowerCase() !== ETHENA_USDE_ADDRESS) return null;
+  if (decodeNonZeroAddressWord(reads.usde ?? null)?.toLowerCase() !== ETHENA_USDE_ADDRESS) return null;
 
   // globalConfig() -> (uint128 globalMaxMintPerBlock, uint128 globalMaxRedeemPerBlock)
   const globalMaxRedeemPerBlockRaw = decodeUint256Word(decodeAbiWordAt(reads.globalConfig ?? null, 1));

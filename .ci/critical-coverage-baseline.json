@@ -227,6 +227,7 @@
     "worker/src/lib/authoritative-price-sources/usdu-finance-curve-pool.ts": 100,
     "worker/src/lib/authoritative-price-sources/usdu-uniswap-v3.ts": 100,
     "worker/src/lib/canary-checks-pricing.ts": 97.1,
+    "worker/src/lib/chainlink-nav-freshness.ts": 100,
     "worker/src/lib/coingecko-simple-price.ts": 83.9,
     "worker/src/lib/depeg-resolver-assessment-store.ts": 94,
     "worker/src/lib/depeg-resolver-errata-store.ts": 100,

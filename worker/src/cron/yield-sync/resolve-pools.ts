@@ -1,6 +1,6 @@
 import { EXTERNAL_OPPORTUNITY_YIELD_TYPES } from "@shared/lib/yield-opportunity-risk";
 import { MORPHO_NET_YIELD_SOURCES } from "@shared/lib/yield-source-cadence";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { CHAIN_META, normalizeChainId } from "@shared/types/chain-identity";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { YieldType } from "@shared/types/yield-vocabulary";
@@ -157,7 +157,7 @@ const CHAIN_LENDING_TVL_FLOOR_USD: Record<string, number> = {
 };
 
 export function getActiveStablecoinMeta(stablecoinId: string) {
-  return ACTIVE_STABLECOINS.find((meta) => meta.id === stablecoinId);
+  return WORKER_ACTIVE_STABLECOINS.find((meta) => meta.id === stablecoinId);
 }
 
 export function buildReservedYieldPoolIds(): Set<string> {
@@ -665,7 +665,7 @@ function appendDynamicAutoLending(params: {
 }): number {
   let dynamicCount = 0;
 
-  const lendingCandidates = ACTIVE_STABLECOINS.filter(
+  const lendingCandidates = WORKER_ACTIVE_STABLECOINS.filter(
     (meta) =>
       !params.autoDiscoveredIds.has(meta.id)
       && meta.flags.pegCurrency !== "GOLD"
@@ -735,7 +735,7 @@ function appendDynamicAutoLending(params: {
 }
 
 function logNewVariantScan(dlPools: DlPool[]): void {
-  const trackedSymbols = new Set(ACTIVE_STABLECOINS.map((meta) => meta.symbol.toUpperCase()));
+  const trackedSymbols = new Set(WORKER_ACTIVE_STABLECOINS.map((meta) => meta.symbol.toUpperCase()));
   const knownVariantSymbols = new Set(
     Object.values(YIELD_VARIANT_MAP).map((variant) => variant.variantSymbol.toUpperCase()),
   );

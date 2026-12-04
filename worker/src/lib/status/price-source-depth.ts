@@ -1,4 +1,4 @@
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import {
   hasUsableStablecoinsPayload,
@@ -44,7 +44,7 @@ export function buildSourceDepthDistribution(
   const distribution = createEmptySourceDepthDistribution();
 
   for (const asset of assets) {
-    if (!ACTIVE_IDS.has(asset.id)) continue;
+    if (!WORKER_ACTIVE_IDS.has(asset.id)) continue;
     distribution[bucketSourceDepth(isObservedPrice(asset) ? normalizeSourceCount(asset.consensusSources) : 0)] += 1;
   }
 

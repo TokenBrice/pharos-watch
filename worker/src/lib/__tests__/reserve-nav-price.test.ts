@@ -1,3 +1,4 @@
+import { chainlinkNavMaxOracleAgeSec } from "../chainlink-nav-freshness";
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import { describe, expect, it } from "vitest";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
@@ -124,5 +125,7 @@ describe("reserve NAV admission", () => {
     expect(reason(q, twoLegFull(now - 60, now + 1), now)).toBe("native-share-observation-stale");
     expect(reason(qBound, twoLegFull(bound, bound + 1), bound + 1)).toBe("nav-supply-time-skew");
     expect(reason(qBound, twoLegFull(bound + 1, bound), bound + 1)).toBe("nav-supply-time-skew");
+    expect(chainlinkNavMaxOracleAgeSec({})).toBe(172_800);
+    expect(chainlinkNavMaxOracleAgeSec({ maxOracleAgeSec: 3600 })).toBe(3600);
   });
 });

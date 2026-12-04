@@ -14,8 +14,8 @@ export interface JsonRetryOptions {
 
 
 export interface JsonRequestExecutor {
-  get<T>(url: string, signal: AbortSignal, timeoutMs: number, options?: JsonRetryOptions): Promise<T>;
-  post<T>(url: string, body: unknown, signal: AbortSignal, timeoutMs: number, options?: JsonRetryOptions): Promise<T>;
+  get<T = unknown>(url: string, signal: AbortSignal, timeoutMs: number, options?: JsonRetryOptions): Promise<T>;
+  post<T = unknown>(url: string, body: unknown, signal: AbortSignal, timeoutMs: number, options?: JsonRetryOptions): Promise<T>;
 }
 
 function buildJsonParseError(url: string, res: Response, error: unknown): Error {
@@ -113,7 +113,7 @@ export const jsonRequestExecutor: JsonRequestExecutor = {
   post: <T>(url: string, body: unknown, signal: AbortSignal, timeoutMs: number, options?: JsonRetryOptions) => prepareJsonPost(url, body, signal, timeoutMs, options).execute<T>(() => {}),
 };
 
-export async function fetchJsonWithRetry<T>(
+export async function fetchJsonWithRetry<T = unknown>(
   url: string,
   signal: AbortSignal,
   timeoutMs = 10_000,
@@ -123,7 +123,7 @@ export async function fetchJsonWithRetry<T>(
   return jsonRequestExecutor.get<T>(url, signal, timeoutMs, options);
 }
 
-export async function fetchJsonPostWithRetry<T>(
+export async function fetchJsonPostWithRetry<T = unknown>(
   url: string,
   body: unknown,
   signal: AbortSignal,

@@ -9,7 +9,7 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import type { EvmMulticall3Result } from "../../lib/evm-rpc";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
-import { decodeStrictAddressWord, decodeUint256Word } from "./abi-decode";
+import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,

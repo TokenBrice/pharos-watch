@@ -8,6 +8,7 @@ export const STATIC_GUARD_IDS = [
   "g1-fail-open-reads",
   "g2-freshness-clock-hygiene",
   "g3-sql-d1-safety",
+  "g4-unvalidated-json-generics",
 ];
 
 const ZERO_SHA_PATTERN = /^0+$/;
@@ -40,7 +41,7 @@ export function hasStaticGuardBaselineEntry(filePath, cwd = process.cwd()) {
   return STATIC_GUARD_IDS.some((guardId) => Object.prototype.hasOwnProperty.call(doc.guards[guardId], normalized));
 }
 
-export function validateStaticGuardBaselineDocument(raw, label = STATIC_GUARD_BASELINE_PATH) {
+export function validateStaticGuardBaselineDocument(raw, label = STATIC_GUARD_BASELINE_PATH, { allowMissingGuards = false } = {}) {
   if (!isJsonMap(raw)) {
     throw new Error(`${label}: expected a JSON object`);
   }
@@ -59,6 +60,8 @@ export function validateStaticGuardBaselineDocument(raw, label = STATIC_GUARD_BA
   const guards = {};
   for (const guardId of STATIC_GUARD_IDS) {
     const guardEntries = raw.guards[guardId];
+    // A base revision predating a guard has no section for it; the ratchet skips that guard.
+    if (allowMissingGuards && guardEntries === undefined) continue;
     if (!isJsonMap(guardEntries)) {
       throw new Error(`${label}: missing or invalid guards["${guardId}"] object`);
     }
@@ -187,7 +190,9 @@ function defaultExecGit(args, cwd) {
 export function compareBaselineRatchet(baseDoc, currentDoc) {
   const errors = [];
   for (const guardId of STATIC_GUARD_IDS) {
-    const baseGuard = baseDoc.guards[guardId] ?? {};
+    const baseGuard = baseDoc.guards[guardId];
+    // A guard introduced by this change seeds its section; later changes may only shrink it.
+    if (baseGuard === undefined) continue;
     const currentGuard = currentDoc.guards[guardId] ?? {};
     for (const [file, rules] of Object.entries(currentGuard)) {
       const baseRules = baseGuard[file] ?? {};
@@ -247,6 +252,7 @@ export function verifyStaticGuardBaselineRatchet({
         const baseDoc = validateStaticGuardBaselineDocument(
           JSON.parse(rawBase),
           `${trimmedBase}:${STATIC_GUARD_BASELINE_PATH}`,
+          { allowMissingGuards: true },
         );
         errors.push(...compareBaselineRatchet(baseDoc, currentDoc));
       } catch (error) {

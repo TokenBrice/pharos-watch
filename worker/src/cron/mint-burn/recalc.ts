@@ -173,7 +173,7 @@ export async function publishMintBurnScan(
   // pending cursor replays its raw rows and existing materialization debt.
   for (const [bucket, keys] of pendingBuckets) {
     const includesKey = (key: string) => keys.has(key);
-    const result = await recalcMintBurnAffectedHours(db, pendingHours.get(bucket) ?? new Map(), revision, input.signal);
+    const result = await recalcMintBurnAffectedHours(db, pendingHours.get(bucket) ?? new Map<string, MintBurnAffectedHour>(), revision, input.signal);
     if (result.failed || receiptError != null) {
       holdRepairProofs(includesKey);
       for (const key of keys) pendingMaterializationFailures.push({

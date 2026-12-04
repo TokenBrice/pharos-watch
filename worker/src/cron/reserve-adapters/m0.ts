@@ -5,7 +5,7 @@ import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter
 import { redactProviderUrls } from "../../lib/safe-error-message";
 import { fetchEvmBlockTimestamp } from "../../lib/evm-rpc";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeAbiWordAt, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeAbiWordAt, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { runAdapterIo } from "./concurrency";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import { fetchOnchainLogs, fetchOnchainMulticall3, fetchOnchainUint256 } from "./onchain";

@@ -2,7 +2,12 @@ import { logWorkerEventArgs } from "../../lib/structured-log";
 import { DEAD_STABLECOINS } from "@shared/lib/dead-stablecoins";
 import { CAUSE_META } from "@shared/lib/cause-of-death";
 import { formatCurrency } from "@shared/lib/format";
-import { FROZEN_IDS, FROZEN_META_BY_ID, TRACKED_META_BY_ID, TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_FROZEN_IDS,
+  WORKER_FROZEN_META_BY_ID,
+  WORKER_TRACKED_META_BY_ID,
+  WORKER_TRACKED_STABLECOINS,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { DeadStablecoin } from "@shared/types/cemetery";
 import { getCache, setCache } from "../../lib/db-cache";
 import { escapeHtml } from "../delivery/telegram";
@@ -28,7 +33,7 @@ export const CEMETERY_FOOTERS = [
   "Another headstone for the stablecoin experiment.",
 ] as const;
 
-type TrackedStablecoinMeta = (typeof TRACKED_STABLECOINS)[number];
+type TrackedStablecoinMeta = (typeof WORKER_TRACKED_STABLECOINS)[number];
 
 function isTrackedAnnouncementCoin(coin: TrackedStablecoinMeta): boolean {
   return coin.status == null || coin.status === "active" || coin.status === "pre-launch";
@@ -89,7 +94,7 @@ function buildCemeterySnapshotPayload(): string {
 }
 
 function buildFrozenSnapshotPayload(): string {
-  return JSON.stringify([...FROZEN_IDS]);
+  return JSON.stringify([...WORKER_FROZEN_IDS]);
 }
 
 export function diffFrozenIds(current: ReadonlySet<string>, previous: ReadonlySet<string>): Set<string> {
@@ -116,7 +121,7 @@ function escapeAppendixText(value: string): string {
 function buildFrozenAppendix(ids: Iterable<string>): string {
   const lines: string[] = ["<b>Newly Frozen Stablecoins</b>"];
   for (const id of ids) {
-    const meta = FROZEN_META_BY_ID.get(id);
+    const meta = WORKER_FROZEN_META_BY_ID.get(id);
     if (!meta?.obituary) continue;
     lines.push(
       `<code>${escapeAppendixText(meta.symbol)}</code> ${escapeAppendixText(meta.name)}: <i>${escapeAppendixText(meta.obituary.epitaph)}</i>`,
@@ -126,18 +131,18 @@ function buildFrozenAppendix(ids: Iterable<string>): string {
 }
 
 function buildTrackedSnapshotPayload(): string {
-  return JSON.stringify(TRACKED_STABLECOINS.filter(isTrackedAnnouncementCoin).map((coin) => coin.id));
+  return JSON.stringify(WORKER_TRACKED_STABLECOINS.filter(isTrackedAnnouncementCoin).map((coin) => coin.id));
 }
 
 function buildPreLaunchSnapshotPayload(): string {
-  return JSON.stringify(TRACKED_STABLECOINS.filter((coin) => coin.status === "pre-launch").map((coin) => coin.id));
+  return JSON.stringify(WORKER_TRACKED_STABLECOINS.filter((coin) => coin.status === "pre-launch").map((coin) => coin.id));
 }
 
 /** Pre-launch ids from the previous snapshot that are now live (pre-launch to active promotion). */
 function diffLaunchedIds(previousPreLaunchIds: ReadonlySet<string>): Set<string> {
   const launched = new Set<string>();
   for (const id of previousPreLaunchIds) {
-    const coin = TRACKED_META_BY_ID.get(id);
+    const coin = WORKER_TRACKED_META_BY_ID.get(id);
     if (coin && (coin.status == null || coin.status === "active")) launched.add(id);
   }
   return launched;
@@ -295,11 +300,11 @@ export async function queuePendingTrackedStablecoinAdditions(
   const cachedPending = await getCache(db, TRACKED_PENDING_CACHE_KEY);
   const parsedPending = cachedPending ? parseSnapshotKeys(cachedPending.value) : null;
   const pendingIds = new Set(
-    Array.from(parsedPending ?? [], String).filter((id) => TRACKED_META_BY_ID.has(id)),
+    Array.from(parsedPending ?? [], String).filter((id) => WORKER_TRACKED_META_BY_ID.has(id)),
   );
 
   const queuedIds = Array.from(new Set(Array.from(currentAssetIds, String)))
-    .filter((id) => TRACKED_META_BY_ID.has(id))
+    .filter((id) => WORKER_TRACKED_META_BY_ID.has(id))
     .filter((id) => !previousIds.has(id))
     .filter((id) => !pendingIds.has(id));
 
@@ -396,7 +401,7 @@ export async function prepareTelegramDigestAppendices(
         launchedIds = ids;
         return {
           appendixHtml: buildLaunchedAppendix(
-            [...ids].map((id) => TRACKED_META_BY_ID.get(id)).filter((coin): coin is TrackedStablecoinMeta => coin != null),
+            [...ids].map((id) => WORKER_TRACKED_META_BY_ID.get(id)).filter((coin): coin is TrackedStablecoinMeta => coin != null),
           ),
           successActions: [{ key: TRACKED_CONSUMED_CACHE_KEY, value: JSON.stringify([...ids]) }],
         };
@@ -404,7 +409,7 @@ export async function prepareTelegramDigestAppendices(
       applyMetadata: (ids) => {
         metadata.launchedDetected = ids.size;
         metadata.launchedSymbols = [...ids]
-          .map((id) => TRACKED_META_BY_ID.get(id)?.symbol)
+          .map((id) => WORKER_TRACKED_META_BY_ID.get(id)?.symbol)
           .filter((symbol): symbol is string => typeof symbol === "string");
       },
     },
@@ -420,7 +425,7 @@ export async function prepareTelegramDigestAppendices(
       snapshotPayload: trackedSnapshotPayload,
       seedReasons: ["tracked:first-run", "tracked:invalid-reseeded"],
       diff: (previousKeys) => new Set(
-        TRACKED_STABLECOINS
+        WORKER_TRACKED_STABLECOINS
           .filter(isTrackedAnnouncementCoin)
           .filter((coin) => !previousKeys.has(coin.id))
           .map((coin) => coin.id),
@@ -430,10 +435,10 @@ export async function prepareTelegramDigestAppendices(
         const parsedPending = cachedPending ? parseSnapshotKeys(cachedPending.value) : null;
         evaluatedTrackedIds = new Set([
           ...(additions ?? []),
-          ...Array.from(parsedPending ?? []).filter((id) => TRACKED_META_BY_ID.has(id)),
+          ...Array.from(parsedPending ?? []).filter((id) => WORKER_TRACKED_META_BY_ID.has(id)),
         ].filter((id) => !launchedIds.has(id)));
         return new Set([...evaluatedTrackedIds].filter((id) => {
-          const coin = TRACKED_META_BY_ID.get(id);
+          const coin = WORKER_TRACKED_META_BY_ID.get(id);
           return coin != null && isTrackedAnnouncementCoin(coin);
         }));
       },
@@ -442,7 +447,7 @@ export async function prepareTelegramDigestAppendices(
         const trackedCoins: TrackedStablecoinMeta[] = [];
         const preLaunchCoins: TrackedStablecoinMeta[] = [];
         for (const id of ids) {
-          const coin = TRACKED_META_BY_ID.get(id);
+          const coin = WORKER_TRACKED_META_BY_ID.get(id);
           if (!coin || !isTrackedAnnouncementCoin(coin)) continue;
           if (coin.status === "pre-launch") preLaunchCoins.push(coin);
           else trackedCoins.push(coin);
@@ -453,7 +458,7 @@ export async function prepareTelegramDigestAppendices(
       },
       applyMetadata: (ids) => {
         const coins = [...ids]
-          .map((id) => TRACKED_META_BY_ID.get(id))
+          .map((id) => WORKER_TRACKED_META_BY_ID.get(id))
           .filter((coin): coin is TrackedStablecoinMeta =>
             coin != null && isTrackedAnnouncementCoin(coin));
         const trackedCoins = coins.filter((coin) => coin.status !== "pre-launch");
@@ -476,13 +481,13 @@ export async function prepareTelegramDigestAppendices(
       cacheKey: FROZEN_SNAPSHOT_CACHE_KEY,
       snapshotPayload: buildFrozenSnapshotPayload(),
       seedReasons: ["frozen:first-run", "frozen:invalid-reseeded"],
-      diff: (previousKeys) => diffFrozenIds(FROZEN_IDS, previousKeys),
+      diff: (previousKeys) => diffFrozenIds(WORKER_FROZEN_IDS, previousKeys),
       hasAdditions: (ids) => ids.size > 0,
       render: (ids) => ({ appendixHtml: buildFrozenAppendix(ids) }),
       applyMetadata: (ids) => {
         metadata.frozenDetected = ids.size;
         metadata.frozenSymbols = [...ids]
-          .map((id) => FROZEN_META_BY_ID.get(id)?.symbol)
+          .map((id) => WORKER_FROZEN_META_BY_ID.get(id)?.symbol)
           .filter((symbol): symbol is string => typeof symbol === "string");
       },
     },

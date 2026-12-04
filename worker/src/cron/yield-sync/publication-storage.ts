@@ -137,7 +137,8 @@ export async function publishYieldRowsAtomically(
   // The previous formatter re-scores positive APYs even without a same-unit benchmark.
   let legacyValue = cacheValue;
   if (isRecord(payload) && Array.isArray(payload.rankings)) {
-    const publishedRankings = payload.rankings;
+    // Rows are the rankings this run built; only their benchmark and provenance fields are read here.
+    const publishedRankings = payload.rankings as Array<Parameters<typeof hasYieldBenchmarkUnitMismatch>[0] & Record<string, unknown>>;
     const rankings = publishedRankings.filter((row) => !hasYieldBenchmarkUnitMismatch(row)).map((row) => {
       if (!isRecord(row.provenance)) return row;
       if (row.dataSource !== "rate-derived" || !("sourceFetchedAt" in row.provenance)) return row;

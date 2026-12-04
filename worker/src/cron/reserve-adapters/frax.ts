@@ -8,7 +8,8 @@ import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { sha256Hex } from "@shared/lib/sha256";
 import { throwIfAborted } from "../../lib/abort";
-import { DECIMALS_SELECTOR, encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
+import { decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
+import { DECIMALS_SELECTOR, encodeBalanceOfCallData, TOTAL_SUPPLY_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 import { fetchEvmMulticall3Aggregate3AtBlock, fetchEvmUint256AtBlock, parseUint256Hex } from "../../lib/evm-rpc";
 import type { AdapterContext, AdapterResult } from "./types";
 import { runAdapterIo } from "./concurrency";
@@ -226,10 +227,6 @@ const REVIEWED_FRAX_LP_POSITIONS: readonly ReviewedFraxLpPosition[] = [
   },
 ] as const;
 
-const TOKEN0_SELECTOR = "0x0dfe1681";
-const TOKEN1_SELECTOR = "0xd21220a7";
-const GET_RESERVES_SELECTOR = "0x0902f1ac";
-
 // Bounded combined immateriality ceiling for Pharos on-chain recovery (% of
 // reconciled total assets). Any material balance-sheet failure still fails closed.
 const MAX_RECOVERED_EXPOSURE_PCT = 1;
@@ -263,11 +260,6 @@ function isIssuerAssetReadError(asset: BalanceSheetAsset): boolean {
   return (typeof asset.description === "string" && /^ERROR:/i.test(asset.description.trimStart())) ||
     (asset.tokenQuantity === -0.0001 && asset.totalValueUsd === 0) ||
     (asset.tokenQuantity === -0.001 && asset.category !== "asset:contra" && asset.totalValueUsd <= 0);
-}
-
-function decodeAbiAddressWord(hex: string): string | null {
-  if (!/^0x[0-9a-f]{64}$/i.test(hex)) return null;
-  return canonicalEvmAddress(`0x${hex.slice(26)}`, { allowZero: false });
 }
 
 function decodePairReserves(hex: string): { reserve0: bigint; reserve1: bigint } | null {
@@ -555,8 +547,8 @@ async function recoverErroredReviewedRows(
         if (!results || results.length !== 7 || results.some((entry) => !entry.success)) {
           throw new FraxRecoveryError("rpc-unavailable", `Multicall3 pair read failed at block ${blockNumber}`);
         }
-        const observedToken0 = decodeAbiAddressWord(results[2]!.returnData);
-        const observedToken1 = decodeAbiAddressWord(results[3]!.returnData);
+        const observedToken0 = decodeNonZeroAddressWord(results[2]!.returnData);
+        const observedToken1 = decodeNonZeroAddressWord(results[3]!.returnData);
         if (observedToken0 !== position.token0 || observedToken1 !== position.token1) {
           throw new FraxRecoveryError("pair-token-mismatch", `pair tokens do not match reviewed ${position.symbol0}/${position.symbol1} contracts`);
         }

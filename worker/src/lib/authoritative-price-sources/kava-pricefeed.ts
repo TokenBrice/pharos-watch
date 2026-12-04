@@ -1,7 +1,7 @@
 import { logWorkerEvent, logWorkerEventArgs } from "../structured-log";
 import { z } from "zod";
 import { median } from "@shared/lib/stats";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE, USER_AGENT } from "../constants";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { KavaBlockSchema, parseFinitePositiveDecimal, parseTimestampSec, validateKavaBlockHeader } from "../kava-lcd";

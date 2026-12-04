@@ -1,7 +1,7 @@
 import type { YieldType } from "@shared/types/yield-vocabulary";
 import type { YieldSourceRisk, YieldDeploymentPlace } from "@shared/types/yield";
 import { computePysRewardShare, computeSourceRiskScoreFromPenalty } from "@shared/lib/yield-scoring";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { LENDING_PROTOCOL_LABELS } from "../../lib/yield-config/yield-config-lending-protocols";
 import {
   resolveReviewedYieldRiskConfig,
@@ -19,7 +19,7 @@ export function resolveYieldSourceLabel(params: {
   project?: string;
   explicitSource?: string;
 }): string {
-  const meta = TRACKED_META_BY_ID.get(params.id);
+  const meta = WORKER_TRACKED_META_BY_ID.get(params.id);
   const yieldConfig = meta?.yieldConfig;
   return (
     params.explicitSource ??
@@ -36,7 +36,7 @@ export function resolveYieldTypeLabel(params: {
   explicitType?: YieldType;
   pool?: { symbol: string; chain?: string | null };
 }): YieldType {
-  const meta = TRACKED_META_BY_ID.get(params.id);
+  const meta = WORKER_TRACKED_META_BY_ID.get(params.id);
   const yieldConfig = meta?.yieldConfig;
   // A pool's symbol and deposit addresses do not establish receipt ownership.
   // Native holder typing requires a curated source or an explicit type.

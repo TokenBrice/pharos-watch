@@ -13,7 +13,7 @@ import {
   slicesFromValues,
 } from "./helpers";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeStrictAddressWord, decodeUint256Word } from "./abi-decode";
+import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 
 const ADAPTER_KEY = "alchemix-myt";

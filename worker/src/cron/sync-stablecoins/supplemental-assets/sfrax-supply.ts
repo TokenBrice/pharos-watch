@@ -1,4 +1,4 @@
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   SFRAX_STOCK_PERIMETER,
   isSfraxStockContractRoster,
@@ -71,7 +71,7 @@ function ferryReads(label: string, ferry: string, token: string, targetToken: st
 
 /** Current minted token stocks, not a certificate that pending or migrated-holder claims are extinguished. */
 export async function fetchSfraxStockSupply(
-  meta: StablecoinMeta, priceUsd: number, chainRpcs?: Map<string, ChainRpcConfig>, signal?: AbortSignal,
+  meta: WorkerStablecoinMetaView, priceUsd: number, chainRpcs?: Map<string, ChainRpcConfig>, signal?: AbortSignal,
 ): Promise<OnChainMcapResult | null> {
   const readStartedAt = Math.floor(Date.now() / 1000);
   const supplySignal = signal ?? AbortSignal.timeout(120_000);

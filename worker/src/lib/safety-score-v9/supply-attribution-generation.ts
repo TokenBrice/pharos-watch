@@ -40,6 +40,7 @@ import {
 } from "./supply-attribution";
 import type { SafetyScoreV9SupplyAttributionInput } from "./supply-attribution-source-contract";
 import { parseJson, parseJsonObject } from "../json-parse";
+import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
 
 export const SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_GENERATION_CACHE_KEY =
   "safety-score-v9:supply-attribution-generation:v1";
@@ -395,7 +396,7 @@ function assertCaptureBindings(input: {
       const supplyUsd = aggregateSupplyUsd(input.fixedInput, assetId);
       if (supplyUsd === null) throw new Error(`Supply attribution for ${assetId} has unavailable aggregate supply`);
       const error = reviewedEconomicDeploymentAttributionValidationError({
-        assetId, attribution, aggregateSupplyUsd: supplyUsd,
+        assetId, attribution, aggregateSupplyUsd: supplyUsd, meta: ACTIVE_META_BY_ID.get(assetId),
         registryFingerprint: input.fixedInput.registryFingerprint, clockSec: record.scoringClockSec,
         baseInputGenerationId: input.fixedInput.baseInputGenerationId, sourceGeneration: input.fixedInput.sourceGeneration,
         aggregateObservedAtSec: input.fixedInput.aggregateCirculatingById[assetId]?.observedAtSec ?? null,
@@ -693,7 +694,7 @@ function rederiveEconomicSupplyAttribution(
   if (!plan || stored.scoringClockSec < generation.sourceClockSec ||
     stored.scoringClockSec > generation.captureClockSec ||
     reviewedEconomicDeploymentAttributionValidationError({
-      assetId, attribution: stored, aggregateSupplyUsd: stored.aggregate.supplyUsd,
+      assetId, attribution: stored, aggregateSupplyUsd: stored.aggregate.supplyUsd, meta: ACTIVE_META_BY_ID.get(assetId),
       registryFingerprint: generation.registryFingerprint, clockSec: stored.scoringClockSec,
       baseInputGenerationId: generation.sourceBaseInputGenerationId, sourceGeneration: generation.sourceGeneration,
     }) !== null) return null;
@@ -716,7 +717,7 @@ function rederiveEconomicSupplyAttribution(
   const supplyUsd = aggregateSupplyUsd(fixedInput, assetId);
   if (supplyUsd === null) return null;
   const attribution = deriveReviewedEconomicDeploymentPartition({
-    plan, baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
+    plan, meta: ACTIVE_META_BY_ID.get(assetId), baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
     registryFingerprint: fixedInput.registryFingerprint, clockSec: fixedInput.clockSec,
     aggregate: { supplyUsd, observedAtSec: aggregate.observedAtSec,
       sourceGeneration: fixedInput.sourceGeneration },

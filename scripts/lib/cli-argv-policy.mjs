@@ -30,6 +30,7 @@ export const CLI_ARGV_POLICY = Object.freeze({
     strict("scripts/ci/check-dex-census-provider-drift.ts"),
     strict("scripts/ci/check-editorial-content.ts"),
     strict("scripts/ci/check-failure-scenarios.ts"),
+    strict("scripts/ci/check-fetch-body-timeouts.ts"),
     strict("scripts/ci/check-html-fixture-age.ts"),
     strict("scripts/ci/check-live-api-cache-policy.mjs"),
     strict("scripts/ci/check-new-asset-evidence-packet.ts"),

@@ -1,7 +1,7 @@
 import { LEGACY_SOLOMON_USDV_ID } from "../../lib/solomon-usdv-identity";
 import { isDefiLlamaContractQuoteExcluded } from "../../lib/defillama-contract-quote-exclusions";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { detectDefiLlamaContractFillDefaultPrices } from "@shared/lib/pricing-source-policy";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { CHAIN_META, resolveChainId } from "@shared/types/chain-identity";
@@ -227,7 +227,7 @@ function buildDefiLlamaCoinIdForChainAddress(chain: string, address: string): st
 }
 
 function buildTrackedDeploymentCoinIds(asset: PeggedAsset): string[] {
-  const meta = ACTIVE_META_BY_ID.get(asset.id);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
   if (!meta) return [];
 
   const ids = new Set<string>();
@@ -245,7 +245,7 @@ function buildTrackedDeploymentCoinIds(asset: PeggedAsset): string[] {
 function buildPrimaryContractCoinIds(asset: PeggedAsset): string[] {
   const rawAddress = (asset.address?.trim() || TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id])?.trim();
   if (!rawAddress) return buildTrackedDeploymentCoinIds(asset);
-  const meta = ACTIVE_META_BY_ID.get(asset.id);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id);
   const deployments = [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])];
   const separatorIndex = rawAddress.indexOf(":");
   const explicitChain = separatorIndex >= 0 ? resolveChainId(rawAddress.slice(0, separatorIndex)) : null;

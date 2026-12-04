@@ -1,4 +1,4 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { handleCommodityDetail } from "./commodity";
 import { handleCoinGeckoOnlyDetail } from "./coingecko-only";
 import { handleCacheBackedDetail } from "./cache-fallback";
@@ -14,7 +14,7 @@ export function routeStablecoinDetail(
   },
   detail: DetailResponseHelpers,
 ): Promise<Response> {
-  const meta = TRACKED_META_BY_ID.get(config.stablecoinId);
+  const meta = WORKER_TRACKED_META_BY_ID.get(config.stablecoinId);
   const geckoId = meta?.geckoId;
 
   if (isCommodityDetailMeta(meta)) {

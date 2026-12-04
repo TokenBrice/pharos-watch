@@ -1,5 +1,5 @@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "./live-reserve-policy";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { NavTelemetryQuote } from "./primary-price-collector";
 import { parsePositiveNumber } from "./number-utils";
 import { validatePricingSourceFreshness } from "./pricing-source-freshness";
@@ -8,7 +8,7 @@ import { logWorkerEventArgs } from "./structured-log";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { computeLiveReserveConfigFingerprint, parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
-import { chainlinkNavMaxOracleAgeSec } from "../cron/reserve-adapters/chainlink-nav-freshness";
+import { chainlinkNavMaxOracleAgeSec } from "./chainlink-nav-freshness";
 import { PinnedNativeShareObservationSchema, ReserveNavSupplyAdmissionReviewSchema, type PinnedNativeShareObservation, type ReserveNavSupplyScopeReason } from "@shared/types/reserve-nav-supply";
 import { hasConsistentSnapshotState } from "./live-reserves/store-snapshot-state";
 
@@ -38,7 +38,7 @@ type ReserveNavPriceQuote = NavTelemetryQuote & { maxAgeSec?: number };
 
 export function decodeCurrentReserveNavPrice(
   row: ReserveNavSnapshotRow,
-  meta: Pick<StablecoinMeta, "liveReservesConfig">,
+  meta: Pick<WorkerStablecoinMetaView, "liveReservesConfig">,
   nowSec = Math.floor(Date.now() / 1000),
 ): ReserveNavPriceQuote | null {
   const config = meta.liveReservesConfig;
@@ -150,7 +150,7 @@ export function reserveNavSupplyScopeReason(
 }
 
 /** Supply admission can use reserve NAV before the new asset is in the cache. */
-export async function loadReserveNavSupplyPrice(meta: StablecoinMeta, db?: D1Database, nowSec = Math.floor(Date.now() / 1000)): Promise<NavTelemetryQuote | null> {
+export async function loadReserveNavSupplyPrice(meta: WorkerStablecoinMetaView, db?: D1Database, nowSec = Math.floor(Date.now() / 1000)): Promise<NavTelemetryQuote | null> {
   const adapter = meta.liveReservesConfig?.adapter;
   if (!db || !meta.flags.navToken || !isReserveNavPriceSource(adapter)) return null;
   try {

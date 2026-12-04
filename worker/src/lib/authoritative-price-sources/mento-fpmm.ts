@@ -1,13 +1,14 @@
 import { decodeAbiParameters, parseAbiParameters } from "viem/utils";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
 import { STATUS_ALLOWED_FUTURE_SKEW_SEC } from "@shared/lib/status-thresholds";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { fetchEvmBlockHeaderAtTag, fetchEvmBlockHeader, fetchEvmMulticall3Aggregate3AtBlock, fetchEvmStorageAtBlock } from "../evm-rpc";
 import { throwIfAborted } from "../abort";
 import { hasPublishableCurrentPrice } from "../price-publication-state";
 import { getPublicFallbackRpcUrls } from "../public-rpc-registry";
 import { resolveTrustedOverrideParent, type CurrentPriceOverride, type LivePriceContext, type PriceSourceProvider } from "./helpers";
+import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../evm-selectors";
 
 const USDM = "0x765de816845861e75a25fca122bb6898b8b1282a";
 // All reviewed proxies use StableTokenV3's standard ERC20 transfers, without pause/blacklist hooks.
@@ -60,10 +61,10 @@ export async function fetchMentoFpmmPrice(id: string, context: LivePriceContext,
 
   // All pool state and both quotes share one block and one bounded multicall.
   const calls = [
-    ["token0", route.pool, "0x0dfe1681"], ["token1", route.pool, "0xd21220a7"],
-    ["reserves", route.pool, "0x0902f1ac"],
-    ["inputBalance", route.token, `0x70a08231${word(route.pool)}`], ["outputBalance", USDM, `0x70a08231${word(route.pool)}`],
-    ["inputDecimals", route.token, "0x313ce567"], ["outputDecimals", USDM, "0x313ce567"],
+    ["token0", route.pool, TOKEN0_SELECTOR], ["token1", route.pool, TOKEN1_SELECTOR],
+    ["reserves", route.pool, GET_RESERVES_SELECTOR],
+    ["inputBalance", route.token, `${BALANCE_OF_SELECTOR}${word(route.pool)}`], ["outputBalance", USDM, `${BALANCE_OF_SELECTOR}${word(route.pool)}`],
+    ["inputDecimals", route.token, DECIMALS_SELECTOR], ["outputDecimals", USDM, DECIMALS_SELECTOR],
     ["inputImplementation", route.token, "0x42404e07"], ["outputImplementation", USDM, "0x42404e07"],
     ["lpFee", route.pool, "0x704ce43e"], ["protocolFee", route.pool, "0xb0e21e8a"],
     ["feeRecipient", route.pool, "0x64df049e"],

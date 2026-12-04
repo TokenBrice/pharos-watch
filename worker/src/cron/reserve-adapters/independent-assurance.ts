@@ -90,7 +90,7 @@ function verifyEuropMediaIndex(json: string, manifest: IndependentAssuranceManif
   if (!Array.isArray(parsed)) {
     throw new Error("europ-independent-assurance: official media index is not an array");
   }
-  const candidates = parsed.flatMap((entry): Array<{ url: string; date: string }> => {
+  const candidates = (parsed as unknown[]).flatMap((entry): Array<{ url: string; date: string }> => {
     if (!entry || typeof entry !== "object" || !("source_url" in entry)) return [];
     const sourceUrl = entry.source_url;
     if (typeof sourceUrl !== "string" || !/(?:SALVUS.*Attestation.*(?:EUROP|Letter)|Attestation.*(?:number|nombre).*EUROP)/i.test(decodeURIComponent(sourceUrl))) return [];

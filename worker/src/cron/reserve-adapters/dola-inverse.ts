@@ -21,10 +21,10 @@ import {
   unverifiedFreshnessMetadata,
 } from "./helpers";
 import { accumulateBucketedExposure } from "./classification";
-import { decodeStrictAddressWord } from "./abi-decode";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
 import { rethrowIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
-import { encodeAddressCallData } from "../../lib/evm-selectors";
+import { encodeAddressCallData, encodeBalanceOfCallData } from "../../lib/evm-selectors";
 
 export interface FirmMarket {
   name: string;
@@ -468,7 +468,7 @@ async function readFirmInventory(
         // Sequential after the existing FiRM/PSM requests have consumed bodies.
         const debt = await onchain.uint256(market.address, "0xfc7b9c18");
         const idle = await onchain.uint256(
-          INVERSE_PSM_DOLA_ADDRESS, encodeAddressCallData("0x70a08231", market.address),
+          INVERSE_PSM_DOLA_ADDRESS, encodeBalanceOfCallData(market.address),
         );
         if (debt != null && idle != null && debt >= 0n && idle >= 0n) {
           const totalDebt = decimalNumberFromBigInt(debt, 18);

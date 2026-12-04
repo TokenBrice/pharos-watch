@@ -1,6 +1,9 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { FROZEN_IDS, FROZEN_META_BY_ID } from "@shared/lib/stablecoins/registry";
-import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import {
+  WORKER_FROZEN_IDS,
+  WORKER_FROZEN_META_BY_ID,
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { formatSchemaLikeIssues } from "@shared/lib/schema-like";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { derivePegRates, normalizePegType, type PegRatesResult } from "@shared/lib/peg-rates";
@@ -151,7 +154,7 @@ async function readXagmEntitlement(db: D1Database, now: number, quoteObservedAtS
 }
 
 function selectedPegReferences(pegRates: PegRatesResult, generation: string, legacyFxPegs: ReadonlySet<string>): Record<string, SelectedPegReference> {
-  const selected: Record<string, SelectedPegReference> = Object.create(null);
+  const selected = Object.create(null) as Record<string, SelectedPegReference>;
   for (const [pegKey, kind] of Object.entries(pegRates.sources)) {
     if (normalizePegType(pegKey) !== pegKey || pegKey === "peggedUSD" || legacyFxPegs.has(pegKey)) continue;
     if (kind === "median") {
@@ -190,8 +193,8 @@ export async function validateAndWriteStablecoinsCache(
   for (const asset of assets) {
     const hold = reviewedOnchainSupplyHoldFields(asset, syncStartSec);
     if (hold) Object.assign(asset, hold);
-    const frozenMeta = FROZEN_META_BY_ID.get(asset.id);
-    if (FROZEN_IDS.has(asset.id)) {
+    const frozenMeta = WORKER_FROZEN_META_BY_ID.get(asset.id);
+    if (WORKER_FROZEN_IDS.has(asset.id)) {
       asset.frozen = true;
       if (frozenMeta?.frozenAt != null) {
         asset.frozenAt = frozenMeta.frozenAt;

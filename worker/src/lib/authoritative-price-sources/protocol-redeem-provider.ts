@@ -1,4 +1,4 @@
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { fetchMarketBackfillPriceSeries } from "../historical-market-prices";

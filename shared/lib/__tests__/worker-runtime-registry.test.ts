@@ -17,9 +17,10 @@ import {
   WORKER_READABLE_IDS,
   WORKER_TRACKED_META_BY_ID,
 } from "../stablecoins/worker-runtime-registry";
+import { WORKER_RUNTIME_LINK_LABELS } from "../stablecoins/worker-runtime-projection";
 
-import { CORE_AGGREGATE_ACTIVE_IDS } from "../stablecoins/aggregate-registry";
-import { filterCoreAggregateStablecoins } from "../stablecoins/aggregate-universe";
+import { CORE_AGGREGATE_ACTIVE_STABLECOINS } from "../stablecoins/aggregate-registry";
+import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "../stablecoins/worker-aggregate-registry";
 
 describe("Worker runtime stablecoin registry", () => {
   it("preserves HTTP identity, peg, lifecycle and core-aggregate field contracts", () => {
@@ -28,26 +29,19 @@ describe("Worker runtime stablecoin registry", () => {
       for (const field of ["id", "name", "symbol", "geckoId", "status", "commodityOunces"] as const) {
         expect(projected[field], `${coin.id}.${field}`).toEqual(coin[field]);
       }
-      for (const flag of ["pegCurrency", "governance", "navToken"] as const) {
-        expect(projected.flags[flag], `${coin.id}.flags.${flag}`).toEqual(coin.flags[flag]);
-      }
     }
-    const projectedActive = [...WORKER_ACTIVE_META_BY_ID.values()];
-    expect(new Set(filterCoreAggregateStablecoins(projectedActive).map((coin) => coin.id)))
-      .toEqual(CORE_AGGREGATE_ACTIVE_IDS);
+    expect(WORKER_CORE_AGGREGATE_ACTIVE_IDS)
+      .toEqual(new Set(CORE_AGGREGATE_ACTIVE_STABLECOINS.map((coin) => coin.id)));
   });
 
-  it("preserves every configured feed's complete reserve adapter inputs", () => {
+  it("preserves complete reserve, classification and public-Worker inputs", () => {
     for (const coin of TRACKED_STABLECOINS) {
       const projected = WORKER_TRACKED_META_BY_ID.get(coin.id);
       expect(projected, coin.id).toBeDefined();
-      expect(projected?.liveReservesConfig, coin.id).toEqual(coin.liveReservesConfig);
-      // Underlying assets without a live feed still participate in branch peg checks.
-      expect(projected?.flags.yieldBearing, coin.id).toEqual(coin.flags.yieldBearing);
-      if (!coin.liveReservesConfig) continue;
-      for (const field of ["flags", "reserves", "reserveReview"] as const) {
+      for (const field of ["liveReservesConfig", "flags", "reserves", "obituary", "variantKind", "yieldConfig", "llamaId", "cmcSlug"] as const) {
         expect(projected?.[field], `${coin.id}.${field}`).toEqual(coin[field]);
       }
+      if (coin.liveReservesConfig) expect(projected?.reserveReview, coin.id).toEqual(coin.reserveReview);
     }
   });
 
@@ -63,11 +57,8 @@ describe("Worker runtime stablecoin registry", () => {
         url: coin.proofOfReserves.url, provider: coin.proofOfReserves.provider,
       } : undefined);
       expect(projected.links, coin.id).toEqual(coin.links
-        ?.filter(({ label }) => ["Docs", "Proof of Reserve", "Transparency", "Website"].includes(label))
+        ?.filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))
         .map(({ label, url }) => ({ label, url })));
-      expect(projected.reserves?.map(({ pct, risk, coinId }) => ({ pct, risk, coinId })), coin.id).toEqual(
-        coin.reserves?.map(({ pct, risk, coinId }) => ({ pct, risk, coinId })),
-      );
       expect(projected.dependencies, coin.id).toEqual(
         coin.dependencies?.map(({ id, weight }) => ({ id, weight })),
       );

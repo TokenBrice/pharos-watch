@@ -15,7 +15,7 @@ import {
   requireJsonInputFromConfig,
 } from "./helpers";
 import { classifyBucketedValues, type ValueBucketRule } from "./classification";
-import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { PAUSED_SELECTOR } from "../../lib/evm-selectors";
 import { wrapperAssetMeta } from "./wrapper-assets";
 import { fetchWithBrowserFallback } from "./request";

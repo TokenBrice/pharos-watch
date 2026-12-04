@@ -20,7 +20,7 @@ import {
   type MentoPoolExchange,
 } from "@shared/lib/mento-contracts";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeBytes32ArrayWord, decodeUint256Word } from "./abi-decode";
+import { decodeBytes32ArrayWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import {
   buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
@@ -34,6 +34,7 @@ import { throwIfAborted } from "../../lib/abort";
 import type { EvmRpcOptions } from "../../lib/evm-rpc";
 import { resolveMentoFxMarketReopen, resolveStablecoinScheduledPriceClosures } from "../../lib/stablecoin-publication-coverage";
 import { getCachedRequest } from "./request";
+import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 
 // --- Redemption telemetry ---------------------------------------------------
 //
@@ -135,8 +136,8 @@ async function observeBrokerCapacity(
       addressObservation({ label: "oracle", contract: MENTO_BIPOOL_MANAGER_ADDRESS, data: brokerCall("function sortedOracles() view returns(address)") }),
       addressObservation({ label: "breaker", contract: MENTO_BIPOOL_MANAGER_ADDRESS, data: brokerCall("function breakerBox() view returns(address)") }),
       boolObservation({ label: "provider", contract: MENTO_BROKER, data: brokerCall("function isExchangeProvider(address) view returns(bool)", [MENTO_BIPOOL_MANAGER_ADDRESS]) }),
-      uint256Observation({ label: "inputDecimals", contract: self, data: "0x313ce567" }),
-      uint256Observation({ label: "outputDecimals", contract: output, data: "0x313ce567" }),
+      uint256Observation({ label: "inputDecimals", contract: self, data: DECIMALS_SELECTOR }),
+      uint256Observation({ label: "outputDecimals", contract: output, data: DECIMALS_SELECTOR }),
       addressObservation({ label: "inputBroker", contract: self, data: brokerCall("function broker() view returns(address)") }),
     ],
     read,
@@ -602,13 +603,13 @@ async function fetchMentoFpmmPoolsRedemption(
     const observation = await executeEvmObservationPlan({
       adapterKey: "mento fpmm-pools",
       fields: [
-        addressObservation({ label: "token0", contract: pool.poolAddress, data: "0x0dfe1681" }),
-        addressObservation({ label: "token1", contract: pool.poolAddress, data: "0xd21220a7" }),
-        customObservation({ label: "reserves", contract: pool.poolAddress, data: "0x0902f1ac", decode: decodeFpmmReserves }),
-        uint256Observation({ label: "balance", contract: output, data: `0x70a08231${word(pool.poolAddress)}` }),
-        uint256Observation({ label: "inputBalance", contract: self, data: `0x70a08231${word(pool.poolAddress)}` }),
-        uint256Observation({ label: "decimals", contract: output, data: "0x313ce567" }),
-        uint256Observation({ label: "inputDecimals", contract: self, data: "0x313ce567" }),
+        addressObservation({ label: "token0", contract: pool.poolAddress, data: TOKEN0_SELECTOR }),
+        addressObservation({ label: "token1", contract: pool.poolAddress, data: TOKEN1_SELECTOR }),
+        customObservation({ label: "reserves", contract: pool.poolAddress, data: GET_RESERVES_SELECTOR, decode: decodeFpmmReserves }),
+        uint256Observation({ label: "balance", contract: output, data: `${BALANCE_OF_SELECTOR}${word(pool.poolAddress)}` }),
+        uint256Observation({ label: "inputBalance", contract: self, data: `${BALANCE_OF_SELECTOR}${word(pool.poolAddress)}` }),
+        uint256Observation({ label: "decimals", contract: output, data: DECIMALS_SELECTOR }),
+        uint256Observation({ label: "inputDecimals", contract: self, data: DECIMALS_SELECTOR }),
         uint256Observation({ label: "lp", contract: pool.poolAddress, data: FPMM_LP_FEE_SELECTOR }),
         uint256Observation({ label: "protocol", contract: pool.poolAddress, data: FPMM_PROTOCOL_FEE_SELECTOR }),
         customObservation({ label: "inputLimits", contract: pool.poolAddress, data: `0x6391f7db${word(self)}`, decode: decodeFpmmTradingLimits }),

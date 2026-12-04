@@ -1,3 +1,4 @@
+import { readRecord } from "@shared/lib/type-guards";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
@@ -84,9 +85,8 @@ function buildChainDetails(blockChains: unknown): {
   }
 
   const chains: TetherChainDetail[] = [];
-  for (const raw of blockChains) {
-    const row: TetherBlockChainEntry =
-      raw != null && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+  for (const raw of blockChains as unknown[]) {
+    const row: TetherBlockChainEntry = readRecord(raw) ?? {};
     const name = typeof row.name === "string" ? row.name.trim() : "";
     const totalAuthorized = parseChainAmount(row.totalAuthorized);
     const notIssued = parseChainAmount(row.notIssued);

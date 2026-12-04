@@ -220,7 +220,7 @@ export function createSuiClmmGrpc(input: {
       return repeated(response, 1).map((result, index) => {
         if (result.has(2)) {
           if (uint(child(result, 2), 1) !== 5n) throw new Error("sui-grpc-transaction-read-failed");
-          return { digest: digests[index] }; // Explicit NOT_FOUND alone may use archival ancestry.
+          return { digest: (digests as unknown[])[index] }; // Explicit NOT_FOUND alone may use archival ancestry.
         }
         const transaction = child(result, 1);
         return { digest: text(transaction, 1), ...(transaction.has(6) ? { checkpoint: uint(transaction, 6).toString() } : {}) };

@@ -5,7 +5,11 @@ export const TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 export const PAUSED_SELECTOR = "0x5c975abb";
 export const TOTAL_VALUE_SELECTOR = "0xd4c3eea0";
 export const LATEST_ROUND_DATA_SELECTOR = "0xfeaf968c";
-const BALANCE_OF_SELECTOR = "0x70a08231";
+export const BALANCE_OF_SELECTOR = "0x70a08231";
+/** Uniswap V2-style pair views (`token0()`, `token1()`, `getReserves()`). */
+export const TOKEN0_SELECTOR = "0x0dfe1681";
+export const TOKEN1_SELECTOR = "0xd21220a7";
+export const GET_RESERVES_SELECTOR = "0x0902f1ac";
 const UINT256_MAX = (1n << 256n) - 1n;
 
 export function normalizeEvmAddress(value: string | null | undefined): `0x${string}` | null {

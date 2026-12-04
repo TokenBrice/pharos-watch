@@ -854,24 +854,27 @@ function resolveModule(fromFile: string, specifier: string): string | null {
 
 function loadWranglerPrivateTargets(): Map<string, string[]> {
   const targets = new Map<string, string[]>();
-  const configPath = resolve(ROOT, "worker/wrangler.toml");
-  if (!existsSync(configPath)) return targets;
-  for (const assignment of parseAssignments(readFileSync(configPath, "utf8"))) {
-    if (assignment.section !== "alias" || !assignment.key.startsWith("#")) continue;
-    const canonical = resolveLocalPackageImport(assignment.key, ROOT);
-    const target = unquote(assignment.value);
-    if (!canonical || !target || !target.startsWith("./")) {
-      throw new Error(`Unable to resolve local Wrangler alias ${assignment.key}`);
+  // Each Worker role carries its own aliases (the full catalog is heavy-only).
+  for (const configPath of ["wrangler.toml", "wrangler.heavy.toml"].map((name) => resolve(ROOT, "worker", name))) {
+    if (!existsSync(configPath)) continue;
+    for (const assignment of parseAssignments(readFileSync(configPath, "utf8"))) {
+      if (assignment.section !== "alias" || !assignment.key.startsWith("#")) continue;
+      const canonical = resolveLocalPackageImport(assignment.key, ROOT);
+      const target = unquote(assignment.value);
+      if (!canonical || !target || !target.startsWith("./")) {
+        throw new Error(`Unable to resolve local Wrangler alias ${assignment.key}`);
+      }
+      const absolute = resolve(dirname(configPath), target);
+      const local = relative(ROOT, absolute);
+      if (local === ".." || local.startsWith("../") || target.split("/").includes("node_modules")) {
+        throw new Error(`Wrangler alias ${assignment.key} escapes the repository source tree`);
+      }
+      if (!existsSync(absolute) || !statSync(absolute).isFile()) {
+        throw new Error(`Wrangler alias ${assignment.key} does not resolve to a local file`);
+      }
+      const existing = targets.get(canonical) ?? [];
+      if (!existing.includes(absolute)) targets.set(canonical, [...existing, absolute]);
     }
-    const absolute = resolve(dirname(configPath), target);
-    const local = relative(ROOT, absolute);
-    if (local === ".." || local.startsWith("../") || target.split("/").includes("node_modules")) {
-      throw new Error(`Wrangler alias ${assignment.key} escapes the repository source tree`);
-    }
-    if (!existsSync(absolute) || !statSync(absolute).isFile()) {
-      throw new Error(`Wrangler alias ${assignment.key} does not resolve to a local file`);
-    }
-    targets.set(canonical, [...(targets.get(canonical) ?? []), absolute]);
   }
   return targets;
 }

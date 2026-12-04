@@ -27,8 +27,8 @@ import {
   buildHistoryKey,
 } from "./history-evidence";
 import {
-  TRACKED_META_BY_ID,
-} from "@shared/lib/stablecoins/registry";
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
 import {
   EVIDENCE_FIELD_COUNT,
@@ -132,7 +132,7 @@ function evaluatedSourceToRanking(
   publishedRank?: number,
   decisionLedger?: YieldPublicDecisionLedger | null,
 ) {
-  const meta = TRACKED_META_BY_ID.get(source.id);
+  const meta = WORKER_TRACKED_META_BY_ID.get(source.id);
   const benchmarkRate = finiteBaseValue(source.benchmarkRate, "benchmarkRate", source.id);
   const { benchmarkFreshness: _benchmarkFreshness, ...sourceProvenance } = provenance ?? {};
   const sourceRisk = buildYieldSourceRisk({ source, provenance, isBest: true });

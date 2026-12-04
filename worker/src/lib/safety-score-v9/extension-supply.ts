@@ -169,7 +169,7 @@ export function diagnoseSafetyScoreV9NullSupplyReviewOutcome(input: {
   const expectsRuntimeAttribution =
     safetyScoreV9SupplyAttributionExpectedAssetIds(input.fixedInput).includes(input.assetId) ||
     (INDEPENDENT_LIABILITY_SUPPLY_ASSET_ID_SET.has(input.assetId) &&
-      !hasCompleteEligibleProviderSupply(input.fixedInput, input.assetId));
+      !hasCompleteEligibleProviderSupply(input.fixedInput, input.assetId, ACTIVE_META_BY_ID.get(input.assetId)));
   if (attributionRejectionCode !== null) {
     return {
       state: "attribution-rpc-rejection",
@@ -974,7 +974,7 @@ function buildSupplyReview(
     : chains.reduce((sum, chain) => sum + chainRows[chain]!.current, 0);
   if (chains.length === 0 || totalUsd === null || totalUsd <= 0 ||
     (!censusAdmitted && requiresExhaustiveProviderSupply && !hasCompleteEligibleProviderSupply(fixedInput, assetId, options.meta ?
-      { contracts: options.meta.contracts, bridgeRouteRisk: profile } : undefined))) return null;
+      { contracts: options.meta.contracts, bridgeRouteRisk: profile } : ACTIVE_META_BY_ID.get(assetId)))) return null;
 
   const routes = profile?.routes ?? [];
   if (chains.length > 1 && profile === undefined) return null;
@@ -1215,6 +1215,7 @@ function buildReviewedEconomicDeploymentSupplyReview(
   if (packet?.model !== "reviewed-economic-deployment-partition-v1" || !profile || !packet.quantitativeCompleteness ||
     packet.aggregate.supplyUsd <= 0 || reviewedEconomicDeploymentAttributionValidationError({
       assetId, attribution: packet, aggregateSupplyUsd: getCirculatingRawOrNull(fixedInput.aggregateCirculatingById[assetId] ?? {}) ?? NaN,
+      meta: ACTIVE_META_BY_ID.get(assetId),
       clockSec: fixedInput.clockSec, registryFingerprint: fixedInput.registryFingerprint,
       baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
       aggregateObservedAtSec: fixedInput.aggregateCirculatingById[assetId]?.observedAtSec ?? null,

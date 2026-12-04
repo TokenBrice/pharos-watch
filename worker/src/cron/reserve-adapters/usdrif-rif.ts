@@ -2,7 +2,7 @@ import { parseLiveReserveAdapterParams, type LiveReserveAdapterParamsByKey } fro
 import { toTokenUnits } from "@shared/lib/math";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
-import { encodeAddress, encodeUint256 } from "../../lib/evm-selectors";
+import { encodeAddress, encodeUint256, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import {
   fetchEvmRpcBatch,
   fetchEvmRpcBatchDetailed,
@@ -13,7 +13,7 @@ import {
   strictAddressDecoder,
   strictBoolDecoder,
   strictUint256Decoder,
-} from "./abi-decode";
+} from "../../lib/evm-abi-codec";
 import {
   EIP1967_IMPLEMENTATION_SLOT,
   implementationAddressFromSlot,
@@ -43,11 +43,11 @@ const SELECTORS = {
   pegContainer: "0x4b746001",
   getCglb: "0x826fcd58",
   getPACtp: "0xfadda424",
-  totalSupply: "0x18160ddd",
-  balanceOf: "0x70a08231",
-  decimals: "0x313ce567",
+  totalSupply: TOTAL_SUPPLY_SELECTOR,
+  balanceOf: BALANCE_OF_SELECTOR,
+  decimals: DECIMALS_SELECTOR,
   liquidated: "0x23b98cde",
-  paused: "0x5c975abb",
+  paused: PAUSED_SELECTOR,
 } as const;
 
 type MocV3Params = LiveReserveAdapterParamsByKey["moc-v3-buckets"];

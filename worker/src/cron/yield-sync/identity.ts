@@ -1,6 +1,6 @@
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { normalizeChainId } from "@shared/types/chain-identity";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { normalizeDexSymbol } from "../../lib/dex-cron-constants";
 import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
 import type { YieldVariant } from "../../lib/yield-config/yield-config-registry";
@@ -23,7 +23,7 @@ export interface YieldIdentityResolution {
   matchType?: "chain-address" | "unique-chain-symbol" | "unique-symbol";
 }
 
-export function getTrackedContracts(meta: Pick<StablecoinMeta, "contracts" | "tradedContracts">) {
+export function getTrackedContracts(meta: Pick<WorkerStablecoinMetaView, "contracts" | "tradedContracts">) {
   const result = [];
   const seen = new Set<string>();
 
@@ -42,7 +42,7 @@ function normalizeYieldSymbol(symbol: string | null | undefined): string {
 }
 
 export function buildYieldIdentityLookups(
-  stablecoins: readonly StablecoinMeta[] = ACTIVE_STABLECOINS,
+  stablecoins: readonly WorkerStablecoinMetaView[] = WORKER_ACTIVE_STABLECOINS,
   options: { omitEmptyAddresses?: boolean } = {},
 ): YieldIdentityLookups {
   const symbolToIds = new Map<string, string[]>();
@@ -136,7 +136,7 @@ export function resolveYieldCandidateStablecoinId(
 }
 
 export function canUseSymbolOnlyYieldMatch(
-  meta: Pick<StablecoinMeta, "id" | "symbol" | "contracts" | "tradedContracts">,
+  meta: Pick<WorkerStablecoinMetaView, "id" | "symbol" | "contracts" | "tradedContracts">,
   lookups: YieldIdentityLookups,
   chain: string | null | undefined,
 ): boolean {
@@ -160,7 +160,7 @@ export interface TrackedYieldAsset {
 }
 
 export function buildTrackedYieldAssetIndex(
-  stablecoins: readonly StablecoinMeta[],
+  stablecoins: readonly WorkerStablecoinMetaView[],
   variants: Readonly<Record<string, YieldVariant>> = {},
 ): Map<string, TrackedYieldAsset> {
   const lookups = buildYieldIdentityLookups(stablecoins, { omitEmptyAddresses: true });

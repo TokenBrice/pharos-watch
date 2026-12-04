@@ -1,20 +1,20 @@
 /**
  * lifecycle.tracked.frozen projector.
  *
- * Source: `FROZEN_STABLECOINS` from `shared/lib/stablecoins` (the canonical
+ * Source: `WORKER_FROZEN_STABLECOINS` from `shared/lib/stablecoins` (the canonical
  * accessor consumed by `cemetery-merged.ts`). Each frozen entry exposes a
  * `frozenAt` date ("YYYY-MM-DD"); we emit one event per id on first
  * observation.
  */
-import { FROZEN_STABLECOINS } from "@shared/lib/stablecoins/registry";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { WORKER_FROZEN_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 
 import { buildTapeEventId, parseDateStringToEpochSec, truncateSummary } from "../tape-event-helpers";
 import type { TapeEventInsert } from "../tape-event-types";
 import { projectStaticCatalogEntries, type ProjectorOptions, type ProjectorResult } from "./types";
 
 interface DatedFrozenCoin {
-  coin: StablecoinMeta;
+  coin: WorkerStablecoinMetaView;
   tsSec: number;
 }
 
@@ -67,7 +67,7 @@ export async function projectLifecycleFrozen(
   options?: ProjectorOptions,
 ): Promise<ProjectorResult> {
   const entries: DatedFrozenCoin[] = [];
-  for (const coin of FROZEN_STABLECOINS) {
+  for (const coin of WORKER_FROZEN_STABLECOINS) {
     const tsSec = parseDateStringToEpochSec(coin.frozenAt);
     if (tsSec == null) {
       console.warn(`[tape-projector] Skipping frozen stablecoin ${coin.id}: invalid frozenAt ${JSON.stringify(coin.frozenAt)}`);

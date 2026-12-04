@@ -1,4 +1,5 @@
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { readRecord } from "@shared/lib/type-guards";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { splitCompositePriceSource } from "@shared/lib/pricing-sources";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { throwIfAborted, rethrowIfAborted } from "../../lib/abort";
@@ -130,7 +131,7 @@ async function readState(db: D1Database, signal?: AbortSignal): Promise<RefreshS
         result.addressTargets.push(...state.addressTargets.map(exactTarget).filter((x): x is ExactTarget => x !== null));
       }
     } else if (Array.isArray(payload)) {
-      result.targets.push(...payload.filter((x) => x?.source === "dexscreener-exact")
+      result.targets.push(...(payload as unknown[]).filter((x) => readRecord(x)?.source === "dexscreener-exact")
         .map(exactTarget).filter((x): x is ExactTarget => x !== null));
     } else { throw new Error("Invalid DEX routing state"); }
   }
@@ -172,7 +173,7 @@ export function planDexRefresh(
 ) {
   const targetsById = new Map<string, ExactTarget>();
   for (const hint of [...hints].sort((a, b) => (b.observedAt ?? 0) - (a.observedAt ?? 0))) {
-    const meta = ACTIVE_META_BY_ID.get(hint.id);
+    const meta = WORKER_ACTIVE_META_BY_ID.get(hint.id);
     if (!meta || targetsById.has(hint.id)) continue;
     const reviewed = buildDexScreenerTargets({ id: meta.id, symbol: meta.symbol } as PeggedAsset);
     if (reviewed.some((target) => target.chain === hint.chain && target.address === hint.target)) {
@@ -183,7 +184,7 @@ export function planDexRefresh(
   const refresh: PeggedAsset[] = [];
   let acknowledgedGapsSkipped = 0;
   for (const asset of assets) {
-    if (!ACTIVE_META_BY_ID.has(asset.id)) continue;
+    if (!WORKER_ACTIVE_META_BY_ID.has(asset.id)) continue;
     if (splitCompositePriceSource(asset.priceSource ?? "").includes("dexscreener-exact")) {
       refresh.push({ ...asset });
       continue;
@@ -202,7 +203,7 @@ export function planDexRefresh(
   const entriesByTier: Record<DexRefreshRotationTier, DexScreenerBatchTarget[]> = { missing: [], refresh: [] };
   for (const [index, asset] of cohort.entries()) {
     // Only reviewed active deployments may validate a persisted hint.
-    const meta = ACTIVE_META_BY_ID.get(asset.id)!;
+    const meta = WORKER_ACTIVE_META_BY_ID.get(asset.id)!;
     const reviewed = buildDexScreenerTargets({ ...asset, address: undefined, contracts: meta.contracts ?? [] });
     const hint = targetsById.get(asset.id);
     const target = hint ? reviewed.find((target) => target.chain === hint.chain && target.address === hint.target)! : reviewed[0];
@@ -289,7 +290,7 @@ async function runAddressRefresh(params: {
   const deploymentHints = new Map(params.hints.map((hint) => [hint.id, { chain: hint.chain, address: hint.target }] as const));
   const targets = buildAddressPriceTargets({
     assets: [...params.previousAssetsById.values()]
-      .filter((asset) => ACTIVE_META_BY_ID.has(asset.id) &&
+      .filter((asset) => WORKER_ACTIVE_META_BY_ID.has(asset.id) &&
         (!params.reviewedGapIds.has(asset.id) ||
           (hasPublishableCurrentPrice(asset) &&
             splitCompositePriceSource(asset.priceSource ?? "").includes("coingecko-onchain-address")))),
@@ -367,7 +368,7 @@ export async function runPriceDexRefresh(params: {
   const previous = await readState(params.db, params.signal);
   const fxRates = await loadFxRatesForPriceBounds(params.db);
   const reviewedGapIds = new Set(
-    resolveStablecoinPriceGapReviews([...ACTIVE_META_BY_ID.keys()], params.syncStartSec).activeById.keys(),
+    resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_META_BY_ID.keys()], params.syncStartSec).activeById.keys(),
   );
   const plan = planDexRefresh([...previousAssetsById.values()], previous.targets, previous.cursor, reviewedGapIds);
   // Coverage first: the address lane is the only live source for rows with no

@@ -12,9 +12,8 @@ const PAGES_ARTIFACT_DIRECTORY = "out";
 export const WORKER_SOURCE_MAP_GZIP_BUDGET_BYTES = 13.5e6;
 // Mirrors Wrangler's "Total Upload ... gzip" figure: one gzip stream over every
 // emitted module except private source maps. Calibrated on 2026-12-04 at
-// 12,861,710 B public (Wrangler: 12,554.29 KiB, ~4.24 MB of it JS) and
-// 12,697,279 B heavy (~3.4% headroom): catalog or bundle growth past it needs
-// a reviewed budget change.
+// ~5.50 MB public (runtime catalog only) and ~12.74 MB heavy (~4.2% headroom):
+// catalog or bundle growth past it needs a reviewed budget change.
 export const WORKER_UPLOAD_GZIP_BUDGET_BYTES = 13.3e6;
 
 interface WorkerPackageRunResult {
@@ -115,11 +114,17 @@ function checkLatin1Scripts(directory: string): boolean {
 
 // Inspect emitted reachability, not source import spelling: Wrangler resolves aliases
 // and dynamic imports before writing the map. Missing evidence must fail closed.
-export function checkHeavyReachability(directory: string): boolean {
+function checkBundleSources(
+  directory: string,
+  label: string,
+  forbidden: string,
+  rejectFile: (name: string) => boolean,
+  rejectSource: (normalized: string) => boolean,
+): boolean {
   let sourceCount = 0;
   let valid = true;
   function reject(path: string): void {
-    console.error(`Heavy Worker reaches forbidden HTTP/rendering source or asset: ${path}`);
+    console.error(`${label} Worker reaches forbidden ${forbidden} source or asset: ${path}`);
     valid = false;
   }
   function visit(current: string): void {
@@ -130,7 +135,7 @@ export function checkHeavyReachability(directory: string): boolean {
         continue;
       }
       if (!entry.isFile()) continue;
-      if (/\.(?:wasm|ttf|otf|woff2?)$/i.test(entry.name)) reject(path);
+      if (rejectFile(entry.name)) reject(path);
       if (!entry.name.endsWith(".map")) continue;
       try {
         const map: unknown = JSON.parse(readFileSync(path, "utf8"));
@@ -148,28 +153,57 @@ export function checkHeavyReachability(directory: string): boolean {
             else if (slashed.startsWith("../", offset)) offset += 3;
             else break;
           }
-          const normalized = slashed.slice(offset);
-          if (
-            /(?:(?:^|\/)worker\/|^)src\/(?:api\/|routes\/|handlers\/http\/|router\.[cm]?[jt]sx?$|handlers\/scheduled\/public-runners\.[cm]?[jt]s$)/.test(normalized) ||
-            // Telegram HTTP seams include the HTTP-bearing telegram-pulse.ts.
-            /(?:(?:^|\/)worker\/|^)src\/telegram\/(?:webhook|commands|callbacks|mini-app|admin)\//.test(normalized) ||
-            /(?:^|\/)fonts?\//.test(normalized) ||
-            /\.(?:wasm|ttf|otf|woff2?)(?:$|\?)/i.test(normalized) ||
-            /(?:^|\/)(?:@resvg|satori|yoga-wasm-web)(?:\/|$)/.test(normalized)
-          ) reject(source);
+          if (rejectSource(slashed.slice(offset))) reject(source);
         }
       } catch (error) {
-        console.error(`Cannot inspect heavy Worker source map ${path}: ${String(error)}`);
+        console.error(`Cannot inspect ${label.toLowerCase()} Worker source map ${path}: ${String(error)}`);
         valid = false;
       }
     }
   }
   visit(directory);
   if (sourceCount === 0) {
-    console.error("Heavy Worker reachability evidence is missing: no nonempty source map sources.");
+    console.error(`${label} Worker reachability evidence is missing: no nonempty source map sources.`);
     return false;
   }
   return valid;
+}
+
+export function checkHeavyReachability(directory: string): boolean {
+  return checkBundleSources(
+    directory,
+    "Heavy",
+    "HTTP/rendering",
+    (name) => /\.(?:wasm|ttf|otf|woff2?)$/i.test(name),
+    (normalized) =>
+      /(?:(?:^|\/)worker\/|^)src\/(?:api\/|routes\/|handlers\/http\/|router\.[cm]?[jt]sx?$|handlers\/scheduled\/public-runners\.[cm]?[jt]s$)/.test(normalized) ||
+      // Telegram HTTP seams include the HTTP-bearing telegram-pulse.ts.
+      /(?:(?:^|\/)worker\/|^)src\/telegram\/(?:webhook|commands|callbacks|mini-app|admin)\//.test(normalized) ||
+      /(?:^|\/)fonts?\//.test(normalized) ||
+      /\.(?:wasm|ttf|otf|woff2?)(?:$|\?)/i.test(normalized) ||
+      /(?:^|\/)(?:@resvg|satori|yoga-wasm-web)(?:\/|$)/.test(normalized),
+  );
+}
+
+const FULL_CATALOG_ASSET = /(?:^|[-/])coins\.(?:worker\.|worker-full\.)?generated\.json$/;
+
+/**
+ * The public Worker runs on the bounded runtime registry. Without its
+ * `#pharos-full-catalog` alias, a reachable full registry would silently fall
+ * back to the 37 MB `coins.generated.json`, so any path to it fails the package.
+ */
+function checkPublicCatalogIsolation(directory: string): boolean {
+  return checkBundleSources(
+    directory,
+    "Public",
+    "full-catalog",
+    (name) => FULL_CATALOG_ASSET.test(name),
+    (normalized) =>
+      normalized.includes("#pharos-full-catalog") ||
+      /(?:(?:^|\/)worker\/|^)src\/lib\/full-stablecoin-catalog\.[cm]?[jt]s$/.test(normalized) ||
+      /(?:^|\/)shared\/lib\/stablecoins\/(?:registry|full-catalog)\.[cm]?[jt]s$/.test(normalized) ||
+      FULL_CATALOG_ASSET.test(normalized),
+  );
 }
 
 export function checkWorkerPackage({ run = spawnSync }: WorkerPackageOptions = {}): WorkerPackageRunResult {
@@ -188,6 +222,7 @@ export function checkWorkerPackage({ run = spawnSync }: WorkerPackageOptions = {
     if (!checkUploadSize(outputDirectory)) return { status: 1 };
     if (!checkLatin1Scripts(outputDirectory)) return { status: 1 };
     if (role === "heavy" && !checkHeavyReachability(outputDirectory)) return { status: 1 };
+    if (role === "public" && !checkPublicCatalogIsolation(outputDirectory)) return { status: 1 };
   }
   return { status: 0 };
 }

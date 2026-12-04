@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { mockRegistry } from "../../../../test-helpers/cron";
+import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 
 // One home for the supplemental commodity freshness policy: gold and silver both
@@ -9,7 +9,7 @@ import { mockFetch } from "@shared/test-utils/mock-fetch";
 const GOLD_PRICE = 4_042.62;
 const SILVER_PRICE = 32;
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerFixture({
   stablecoins: [
     {
       id: "pgold-pleasing",

@@ -1,5 +1,5 @@
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { normalizeChainId } from "@shared/types/chain-identity";
 import { buildChainAddressKey } from "../dex-liquidity/token-resolution";
 import { getTrackedContracts } from "./identity";
@@ -18,7 +18,7 @@ interface TrackedMorphoFilters {
 }
 
 export function buildMorphoFilters(): TrackedMorphoFilters {
-  const stablecoins = ACTIVE_STABLECOINS.filter(
+  const stablecoins = WORKER_ACTIVE_STABLECOINS.filter(
     (meta) => meta.flags.pegCurrency !== "GOLD" && meta.flags.pegCurrency !== "SILVER",
   );
   const assetsByChainAddress = new Map<string, TrackedMorphoAsset>();

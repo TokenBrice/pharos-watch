@@ -11,7 +11,7 @@
  * time (`worker/src/api/mint-burn-flows.ts`) and have no persistent history
  * table today, so gauge-band-changed events are left for a follow-up.
  */
-import { ACTIVE_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getMethodologyVersionAt } from "@shared/lib/methodology-versions/registry";
 import { formatCompactUsd } from "@shared/lib/format";
 import { FLOW_CLAIM_RETRACTED_REASON } from "@shared/types/tape-event-constants";
@@ -116,7 +116,7 @@ function buildFlowEvent(row: MintBurnSourceRow): TapeEventInsert | null {
   const severity = severityForFlow(row.amount_usd);
   const transition = "updated";
   const sourceRowId = row.id;
-  const symbol = TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.symbol;
+  const symbol = WORKER_TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.symbol;
   const compactUsd = formatCompactUsd(row.amount_usd);
   const verb = row.direction === "mint" ? "minted" : "burned";
 
@@ -160,7 +160,7 @@ async function projectLargeFlows(
 ): Promise<ProjectorResult> {
   const { since, until, limit } = await resolveProjectorOptions(db, CURSOR_KEY, options);
   const scope = await readMintBurnWindowContext(db, Math.floor(Date.now() / 1000),
-    MINT_BURN_CONFIGS.filter((config) => ACTIVE_IDS.has(config.stablecoinId)));
+    MINT_BURN_CONFIGS.filter((config) => WORKER_ACTIVE_IDS.has(config.stablecoinId)));
   const admittedPairs = new Set(scope.configs.map((config) => `${config.stablecoinId}|${config.chain.chainId}`));
   // Scheduled admission must not announce the pending leg's historical baseline.
   // Explicit operator bounds retain historical repair; grandfathered legs have no floor.

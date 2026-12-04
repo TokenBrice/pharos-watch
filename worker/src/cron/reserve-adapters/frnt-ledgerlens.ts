@@ -34,8 +34,8 @@ function fields(node: unknown): Record<string, unknown> {
     || props.k.some((key) => typeof key !== "string") || new Set(props.k).size !== props.k.length) {
     throw new Error(`${KEY}: malformed serialized object`);
   }
-  const values = props.v;
-  return Object.fromEntries(props.k.map((key, index) => [key, values[index]]));
+  const values = props.v as unknown[];
+  return Object.fromEntries((props.k as string[]).map((key, index) => [key, values[index]]));
 }
 
 function decodeData(node: unknown, depth = 0, budget = { remaining: 4096 }): unknown {

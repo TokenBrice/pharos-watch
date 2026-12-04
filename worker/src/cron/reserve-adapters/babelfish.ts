@@ -1,6 +1,7 @@
 import type { AdapterResult } from "./types";
 import type { BranchBalanceEntry } from "./branch-balances";
 import { decimalNumberFromBigInt } from "./helpers";
+import { TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 
 export function applyBabelFishAccounting({ coinId, debtSelector, debtRaw, debtDecimals, balances, censusComplete, result, totalDebtUsd }: {
   coinId: string;
@@ -12,7 +13,7 @@ export function applyBabelFishAccounting({ coinId, debtSelector, debtRaw, debtDe
   result: AdapterResult;
   totalDebtUsd: number | undefined;
 }): void {
-  if (coinId === "xusd-babelfish" && debtSelector === "0x18160ddd" && debtRaw != null) {
+  if (coinId === "xusd-babelfish" && debtSelector === TOTAL_SUPPLY_SELECTOR && debtRaw != null) {
     const details = result.metadata!.details as Record<string, unknown>;
     details.valuationBasis = "mixed-nominal-market";
     details.liabilityBasis = "totalSupply-at-par";

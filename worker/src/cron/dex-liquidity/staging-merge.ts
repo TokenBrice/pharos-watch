@@ -16,7 +16,7 @@ import {
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { DIRECT_API_POOL_MIN_TVL_USD } from "../../lib/dex-api-pool-shaping";
 import { QUALITY_MULTIPLIERS, STAGED_POOL_PRICE_MAX_AGE_HOURS } from "../../lib/dex-cron-constants";
-import { coerceFiniteNumber } from "@shared/lib/type-guards";
+import { coerceFiniteNumber, readRecord } from "@shared/lib/type-guards";
 import type { PriceValidationReferences } from "../../lib/price-validation";
 import { mergeCgPools, mergeGtPools } from "./fetch-crawlers";
 import { buildCgTickerPriceObservations } from "./coingecko-tickers-shared";
@@ -383,7 +383,7 @@ function hasUnreviewedPoolIdentity(pool: StagedPool): boolean {
       : null;
   if (!expectedVersion) return false;
   try {
-    return JSON.parse(pool.rawJson ?? "null")?.identityReviewVersion !== expectedVersion;
+    return readRecord(JSON.parse(pool.rawJson ?? "null"))?.identityReviewVersion !== expectedVersion;
   } catch {
     return true;
   }

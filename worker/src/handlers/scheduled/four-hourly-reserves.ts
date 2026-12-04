@@ -30,7 +30,7 @@ import {
   releaseUnstartedLiveReserveRecoveryClaim,
   setLiveReserveCheckpointChildDisposition,
   type ScheduledRecoveryCheckpoint,
-} from "../../cron/reserve-adapters/reserve-checkpoint";
+} from "../../lib/reserve-checkpoint";
 import type { ScheduledCheckpointIdentity } from "../../lib/scheduled-checkpoint-primitives";
 import { createLeaseOwner } from "../../lib/cron-lease-primitives";
 import { getReserveProducerPriority } from "../../lib/reserve-producer-priority";

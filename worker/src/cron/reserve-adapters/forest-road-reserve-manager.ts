@@ -2,8 +2,8 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import { fetchEvmStorageAtBlock } from "../../lib/evm-rpc";
-import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
-import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { encodeBalanceOfCallData, DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
+import { decodeAbiWordAt, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { runAdapterIo } from "./concurrency";
 import {
   addressObservation,
@@ -69,11 +69,11 @@ function decodeAccruedUnissued(raw: `0x${string}`): bigint {
 const STATE_FIELDS = [
     addressObservation({ label: "usdc", contract: MANAGER, data: "0x3e413bee",
       verify: (value) => value === USDC ? null : "USDC identity drift" }),
-    uint256Observation({ label: "usdcDecimals", contract: USDC, data: "0x313ce567",
+    uint256Observation({ label: "usdcDecimals", contract: USDC, data: DECIMALS_SELECTOR,
       verify: (value) => value === 6n ? null : "USDC decimals drift" }),
-    uint256Observation({ label: "tokenDecimals", contract: TOKEN, data: "0x313ce567",
+    uint256Observation({ label: "tokenDecimals", contract: TOKEN, data: DECIMALS_SELECTOR,
       verify: (value) => value === 18n ? null : "USDfr decimals drift" }),
-    boolObservation({ label: "paused", contract: MANAGER, data: "0x5c975abb" }),
+    boolObservation({ label: "paused", contract: MANAGER, data: PAUSED_SELECTOR }),
     customObservation({ label: "deliveryActive", contract: MANAGER, data: "0xe2d252ad", decode: decodeDeliveryActive,
       verify: (value) => value ? "active accrual delivery requires a complete frozen-snapshot model" : null }),
     uint256Observation({ label: "idleReserve", contract: MANAGER, data: "0x11af8243" }),
@@ -83,7 +83,7 @@ const STATE_FIELDS = [
     uint256Observation({ label: "totalBacking", contract: MANAGER, data: "0x02df9274" }),
     uint256Observation({ label: "recognizedBacking", contract: MANAGER, data: "0xd0a6c794" }),
     customObservation({ label: "accruedUnissued", contract: MANAGER, data: "0x79a50278", decode: decodeAccruedUnissued }),
-    uint256Observation({ label: "supply", contract: TOKEN, data: "0x18160ddd" }),
+    uint256Observation({ label: "supply", contract: TOKEN, data: TOTAL_SUPPLY_SELECTOR }),
     uint256Observation({ label: "actualUSDC", contract: USDC, data: encodeBalanceOfCallData(MANAGER) }),
   ] as const;
 

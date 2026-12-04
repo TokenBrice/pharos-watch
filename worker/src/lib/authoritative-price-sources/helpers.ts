@@ -6,10 +6,11 @@ import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-regist
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isFixedDecimalDeployment } from "@shared/lib/deployment-amounts";
 import type { NominalPriceReference, PriceConfidence, PriceObservedAtMode } from "@shared/types/price";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
+import type { PeggedAsset } from "../pegged-asset";
 import { PriceDerivationSchema, type PriceDerivation } from "@shared/types/price";
 import { fetchEvmBlockNumber, fetchEvmBlockTimestamp, fetchEvmCallHexAtBlock, fetchEvmRpcBatch, isHexResult, resolveClosestBlockAtOrBeforeTimestamp, type EvmBlockSearchCache } from "../evm-rpc";
+import { decodeTruncatingAddressWord } from "../evm-abi-codec";
 import { encodeUint256 } from "../evm-selectors";
 export { encodeAddress, encodeUint256 } from "../evm-selectors";
 import { throwIfAborted } from "../abort";
@@ -315,7 +316,7 @@ export interface PriceSourceProvider {
     context: LivePriceContext,
     signal?: AbortSignal,
   ): Promise<LivePriceFetchResult>;
-  fetchHistoricalPrices?(meta: StablecoinMeta, context: HistoricalPriceContext): Promise<HistoricalPricePoint[] | null>;
+  fetchHistoricalPrices?(meta: WorkerStablecoinMetaView, context: HistoricalPriceContext): Promise<HistoricalPricePoint[] | null>;
 }
 
 export interface ValidatedLivePriceNoQuote {
@@ -341,11 +342,6 @@ export type HistoricalBlockPriceResolver = (
   timestamp: number,
   signal?: AbortSignal,
 ) => Promise<number | null>;
-
-export function decodeAddressWord(value: `0x${string}` | null): string | null {
-  if (!value || value.length < 66) return null;
-  return `0x${value.slice(26, 66)}`.toLowerCase();
-}
 
 export function decimalFromRaw(value: bigint, decimals: number): number {
   const scale = 10n ** BigInt(decimals);
@@ -452,8 +448,8 @@ export async function fetchGuardedCurvePoolPrice(
     return reject("state-unavailable");
   }
 
-  const coin0 = decodeAddressWord(coin0Raw);
-  const coin1 = decodeAddressWord(coin1Raw);
+  const coin0 = decodeTruncatingAddressWord(coin0Raw);
+  const coin1 = decodeTruncatingAddressWord(coin1Raw);
   if (coin0 == null || coin1 == null) return reject("state-malformed");
   if (coin0 !== config.tokens[0].address || coin1 !== config.tokens[1].address) return reject("identity");
   const balance0 = decodeUint256WordBigInt(balance0Raw);

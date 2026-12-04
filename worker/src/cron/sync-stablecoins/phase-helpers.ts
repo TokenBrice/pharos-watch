@@ -2,7 +2,11 @@ import { isAmbiguousSupplyPerimeterDay, isEarlierSupplyPerimeter, isKinesisWrapp
 import { CURATED_AGGREGATE_ESCROW_RESIDUALS, isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { LEGACY_SOLOMON_USDV_ID } from "../../lib/solomon-usdv-identity";
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_META_BY_ID, FROZEN_IDS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import {
+  WORKER_ACTIVE_META_BY_ID,
+  WORKER_FROZEN_IDS,
+  WORKER_TRACKED_META_BY_ID,
+} from "@shared/lib/stablecoins/worker-runtime-registry";
 import { admitSupplyBuckets, getCirculatingRawOrNull, getPrevDayRawOrNull, getPrevWeekRawOrNull, getPrevMonthRawOrNull, hasDatedUsdValuation, matchesSupplySnapshotDay, type SupplyBucketInvalidReason, type SupplyChangeBaselines } from "@shared/lib/supply";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getPricingSourceRegistryEntry } from "@shared/lib/pricing-source-registry";
@@ -20,7 +24,7 @@ import { buildSupplyObservationProvenance, classifySupplyAmountCoverage, classif
 import type { SupplyChainGuardProvenance } from "@shared/types/supply";
 import type { PeggedAsset } from "./enrich-prices";
 import { CHAIN_DROPOUT_POLICY } from "./chain-dropout-guard";
-import { pendingCarriedSupplyBaselines, producerSupplyBaselines } from "./enrich-prices-shared";
+import { pendingCarriedSupplyBaselines, producerSupplyBaselines } from "../../lib/pegged-asset";
 import { isSupplyObservationWithinRestoreCeiling, reviewedOnchainSupplyHoldFields, type PreviousStablecoinsCacheState } from "./shared";
 import { TRACKED_ASSET_ADDRESS_OVERRIDES } from "./tracked-asset-overrides";
 
@@ -212,12 +216,12 @@ export function normalizeChainCirculating(assets: PeggedAsset[]): void {
 
 export function applyTrackedAssetOverrides(assets: PeggedAsset[]): void {
   for (const asset of assets) {
-    const meta = ACTIVE_META_BY_ID.get(String(asset.id));
+    const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
 
     if (asset.id === LEGACY_SOLOMON_USDV_ID) {
       // `usdv-solomon` froze on 2026-10-29: `meta` is active-only, so read the curated
       // name from the tracked catalog and keep the archived row's identity.
-      asset.name = TRACKED_META_BY_ID.get(String(asset.id))?.name ?? asset.name;
+      asset.name = WORKER_TRACKED_META_BY_ID.get(String(asset.id))?.name ?? asset.name;
       delete asset.geckoId;
       delete asset.gecko_id;
       asset.price = null; // On-chain supplemental supply since 2026-09-27 (no llamaId); every DefiLlama price lane — list row 261 and the supplemental solana:Ex5Da… contract quote — aliases the replacement mint, so the price must come from an identity-safe source (jupiter-exact).
@@ -233,9 +237,9 @@ export function applyTrackedAssetOverrides(assets: PeggedAsset[]): void {
     if (!asset.address && TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id]) {
       asset.address = TRACKED_ASSET_ADDRESS_OVERRIDES[asset.id];
     }
-    // Contracts come from the complete curated catalog. ACTIVE_META_BY_ID alone
+    // Contracts come from the complete curated catalog. WORKER_ACTIVE_META_BY_ID alone
     // would skip frozen rows injected by mergeFrozenSnapshots.
-    const trackedMeta = meta ?? TRACKED_META_BY_ID.get(String(asset.id));
+    const trackedMeta = meta ?? WORKER_TRACKED_META_BY_ID.get(String(asset.id));
     if (trackedMeta?.contracts && trackedMeta.contracts.length > 0) {
       asset.contracts = trackedMeta.contracts;
     }
@@ -412,7 +416,7 @@ export async function fillMissingSupplyHistory(
   const skylinkLabel = CURATED_AGGREGATE_ESCROW_RESIDUALS["susds-sky"]?.unattributedChainLabel;
   const chartPackets = new Set<PeggedAsset>();
   for (const asset of assets) {
-    if (FROZEN_IDS.has(asset.id)) asset.frozen = true;
+    if (WORKER_FROZEN_IDS.has(asset.id)) asset.frozen = true;
     if (isKinesisWrapperSupplyId(asset.id)) {
       const wrapper = isKinesisWrapperSupplyCutoverActive(asset.id, perimeterAt);
       if (wrapper !== (asset.supplySource === "onchain-total-supply")) {

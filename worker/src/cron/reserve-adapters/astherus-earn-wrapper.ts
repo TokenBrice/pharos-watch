@@ -4,7 +4,7 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-reserves";
 import { encodeBalanceOfCallData, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import type { AdapterContext, AdapterResult } from "./types";
-import { decodeStrictBoolWord } from "./abi-decode";
+import { decodeStrictBoolWord } from "../../lib/evm-abi-codec";
 import { addressObservation, customObservation, executeEvmObservationPlan, uint256Observation } from "./evm-observation-plan";
 import {
   buildCoverageShortfallWarnings,

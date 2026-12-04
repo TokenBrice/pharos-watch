@@ -2,7 +2,7 @@ import { logWorkerEvent, logWorkerEventArgs } from "../../lib/structured-log";
 import { ChainPartitionProvenanceSchema, decodePublishedPegType, StablecoinListResponseSchema, SupplyChainGuardProvenanceSchema, SupplyObservedAtKindSchema } from "@shared/types/supply";
 import { PriceDerivationSchema, PricePublicationReasonSchema } from "@shared/types/price";
 import type { PriceSourceHealth } from "@shared/types/status";
-import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getListingClass } from "@shared/lib/stablecoins/listing-governance";
 import { CHAIN_META } from "@shared/types/chain-identity";
 import { REFERENCE_INTRADAY_BUDGET_SEC } from "@shared/lib/reference-admission";
@@ -33,13 +33,13 @@ import { projectFxReferenceEvidence, type PriceValidationReferences } from "../.
 import type { FxReferenceEvidenceMap } from "@shared/types/fx-reference";
 import { type FxRateState, loadFxRateState, getFxReferenceTypeFromState } from "../../lib/fx-rate-state";
 import { validateCompositePricingSourceFreshness, validatePricingSourceFreshness, type ValidatePricingSourceFreshnessInput } from "../../lib/pricing-source-freshness";
-import { chainlinkNavMaxOracleAgeSec } from "../reserve-adapters/chainlink-nav-freshness";
+import { chainlinkNavMaxOracleAgeSec } from "../../lib/chainlink-nav-freshness";
 
 const INVALID_STABLECOINS_CACHE_KEY = "stablecoins:invalid-last";
 const VALIDATION_ISSUES_MAX_CHARS = 400;
 const MISSING_PRICE_SOURCE = "missing";
 const CURATED_AGGREGATE_SUPPLY_CHAIN_LABELS_BY_ID = new Map(
-  ACTIVE_STABLECOINS.flatMap((meta) => {
+  WORKER_ACTIVE_STABLECOINS.flatMap((meta) => {
     const selected = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
     if (selected === null) return [];
     return [[
@@ -141,7 +141,7 @@ export function reviewedOnchainSupplyHoldFields(asset: Pick<PeggedAsset,
   const assetId = String(asset.id);
   const reason = getOnchainSupplyHoldReason(assetId);
   if (!reason && !((prefersOnChainSupplyMcap(asset) || isPinnedNativeSharesWorkflow(asset)) && asset.supplySource === "onchain-supply-withheld")) return null;
-  const meta = ACTIVE_META_BY_ID.get(assetId);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(assetId);
   if (meta && runStartedAt != null && asset.supplyPerimeter && !asset.supplyRestored && !asset.supplyUnavailableReason
     && asset.supplySource === "onchain-circulating-supply" && isSfraxStockContractRoster(meta)) {
     const derived = deriveSfraxStockPerimeter(asset.supplyPerimeter);
@@ -191,7 +191,7 @@ export function assetPriceObservationClock(asset: PeggedAsset): number | null {
 }
 
 export function chainlinkNavAgeForAsset(assetId: string): number | undefined {
-  const config = ACTIVE_META_BY_ID.get(assetId)?.liveReservesConfig;
+  const config = WORKER_ACTIVE_META_BY_ID.get(assetId)?.liveReservesConfig;
   if (config?.adapter !== "chainlink-nav" || config.suspended) return undefined;
   return chainlinkNavMaxOracleAgeSec(parseLiveReserveAdapterParams("chainlink-nav", config.params));
 }
@@ -552,7 +552,7 @@ function isWithinRestoreCeiling(previous: PeggedAsset, nowSec: number): boolean 
   }
   if (previous.id === "xaut-tether" && previous.supplySource !== "onchain-circulating-supply") return false;
   if (requiresOriginalSupplyObservedAt(previous)) {
-    const meta = ACTIVE_META_BY_ID.get(String(previous.id));
+    const meta = WORKER_ACTIVE_META_BY_ID.get(String(previous.id));
     if (!hasReconciledStrictNativeSupplyPacket(previous, meta, nowSec)
       || !isSupplyObservationWithinRestoreCeiling(previous.supplyObservedAt!, nowSec)) return false;
     // Strict and pinned packets reconciled their roster above; state-clocked aggregates still check it below.
@@ -565,7 +565,7 @@ function isWithinRestoreCeiling(previous: PeggedAsset, nowSec: number): boolean 
   // circulating packets that are not a preferred native read (HBD) keep the
   // generic seven-day carry contract below.
   if (previous.supplySource === "onchain-total-supply" || previous.supplySource === "onchain-circulating-supply") {
-    const meta = ACTIVE_STABLECOINS.find((entry) => entry.id === String(previous.id));
+    const meta = WORKER_ACTIVE_STABLECOINS.find((entry) => entry.id === String(previous.id));
     if (!meta) return false;
     if (previous.supplySource === "onchain-total-supply" || prefersOnChainSupplyMcap(meta)) {
       if (getOnchainSupplyHoldReason(meta.id)) return false;
@@ -741,7 +741,7 @@ export function restoreCuratedAggregateChainPartition(
   if (isOnchainSupplyPartitionExcluded(String(current.id))) return null;
   let expectedChainLabels = CURATED_AGGREGATE_SUPPLY_CHAIN_LABELS_BY_ID.get(String(current.id));
   if (rescaleShares && !expectedChainLabels) {
-    const meta = ACTIVE_META_BY_ID.get(String(current.id));
+    const meta = WORKER_ACTIVE_META_BY_ID.get(String(current.id));
     const single = meta && selectSupplementalOnchainSupplyProbeContract(meta);
     if (single) expectedChainLabels = [CHAIN_META[single.chain]?.name ?? single.chain];
   }
@@ -827,7 +827,7 @@ export function mergeSupplementalLastKnownGood(
 
     const previous = previousAssetsById.get(id);
     // CG-detail partitions now restore only after this run attempted an unreadable leg.
-    const curatedPartitionRestore = ACTIVE_META_BY_ID.get(id)?.detailProvider === "coingecko" ? null
+    const curatedPartitionRestore = WORKER_ACTIVE_META_BY_ID.get(id)?.detailProvider === "coingecko" ? null
       : restoreCuratedAggregateChainPartition(asset, previous, nowSec);
     if (curatedPartitionRestore) {
       if (curatedPartitionRestore.expired) expiredRestoreIds.push(id);
@@ -907,7 +907,7 @@ export function pegMechanismFromBacking(backing: BackingType, pegCurrency: PegCu
   return isCommodityPeg(pegCurrency) ? backing : PUBLISHED_PEG_MECHANISM_BY_BACKING[backing];
 }
 
-const ACTIVE_TRACKED_IDS = new Set(ACTIVE_STABLECOINS.map((meta) => meta.id));
+const ACTIVE_TRACKED_IDS = new Set(WORKER_ACTIVE_STABLECOINS.map((meta) => meta.id));
 
 export interface TrackedCoverageRestoreResult {
   assets: PeggedAsset[];
@@ -939,7 +939,7 @@ export function restoreMissingTrackedAssets(
   for (const id of ACTIVE_TRACKED_IDS) {
     if (presentIds.has(id)) continue;
     const previous = previousAssetsById.get(id);
-    const meta = ACTIVE_META_BY_ID.get(id)!;
+    const meta = WORKER_ACTIVE_META_BY_ID.get(id)!;
     const pegMechanism = pegMechanismFromBacking(meta.flags.backing, meta.flags.pegCurrency);
     if (getOnchainSupplyHoldReason(id)) {
       // Publication withholds a reviewed hold whatever is carried, so its prior row has no supply to

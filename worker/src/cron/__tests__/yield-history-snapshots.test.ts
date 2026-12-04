@@ -750,21 +750,22 @@ describe("yield coordinator history", () => {
   });
 
   it("normalizes source, legacy, on-chain, TVL, and previous-best history inputs", async () => {
+    const historyRows = [
+      row({}),
+      row({
+        source_key: null,
+        data_source: "onchain",
+        exchange_rate: 1.01,
+      }),
+      row({
+        stablecoin_id: "lusd-liquity",
+        source_key: "bprotocol-lqty-only",
+        data_source: "onchain",
+        exchange_rate: 1.02,
+      }),
+    ];
     const result = await buildYieldHistoryEvaluationInputsCooperative({
-      historyRows: [
-        row({}),
-        row({
-          source_key: null,
-          data_source: "onchain",
-          exchange_rate: 1.01,
-        }),
-        row({
-          stablecoin_id: "lusd-liquity",
-          source_key: "bprotocol-lqty-only",
-          data_source: "onchain",
-          exchange_rate: 1.02,
-        }),
-      ],
+      historyRows,
       prevTvlRows: [
         row({ source_tvl_usd: 9_000 }),
         row({ source_key: null, source_tvl_usd: 7_000 }),
@@ -775,8 +776,10 @@ describe("yield coordinator history", () => {
       ],
     }, { yieldToEventLoop: () => Promise.resolve() });
 
-    expect(result.sourceHistory.get("coin-a::source-a")).toHaveLength(1);
+    expect(result.sourceHistory.get("coin-a::source-a")).toEqual([historyRows[0]]);
+    expect(result.sourceHistory.get("coin-a::source-a")?.[0]).toBe(historyRows[0]);
     expect(result.legacyHistoryById.get("coin-a")?.[0]?.source_key).toBe("legacy-best");
+    expect(historyRows[1]?.source_key).toBeNull();
     expect(result.onChainCompatibilityHistoryById.get("coin-a")).toHaveLength(1);
     expect(result.legacyDeterministicOnChainHistoryById.get("lusd-liquity")).toHaveLength(1);
     expect(result.prevTvlBySource.get("coin-a::source-a")).toBe(9_000);

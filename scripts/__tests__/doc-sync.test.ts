@@ -50,7 +50,6 @@ describe("doc-sync Worker runtime documentation", () => {
     ["preview_urls", /^preview_urls\s*=.*$/gm, "true"],
     ["minify", /^minify\s*=.*$/gm, "false"],
     ["keep_names", /^keep_names\s*=.*$/gm, "false"],
-    ['"#pharos-full-catalog"', /^"#pharos-full-catalog"\s*=.*$/gm, '"./wrong-catalog.ts"'],
     ["cpu_ms", /^cpu_ms\s*=.*$/gm, "1"],
     ["enabled", /^enabled\s*=.*$/gm, "false"],
     ["head_sampling_rate", /^head_sampling_rate\s*=.*$/gm, "1"],

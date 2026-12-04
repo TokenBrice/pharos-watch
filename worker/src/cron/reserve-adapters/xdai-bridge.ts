@@ -17,8 +17,8 @@ import {
   type EvmBlockHeader,
   type RecentFinalizedRpcPin,
 } from "../../lib/evm-rpc";
-import { encodeAddressCallData, encodeUint256 } from "../../lib/evm-selectors";
-import { decodeStrictAddressWord } from "./abi-decode";
+import { encodeAddressCallData, encodeUint256, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
 import { runAdapterIo } from "./concurrency";
 import {
   addressObservation,
@@ -66,11 +66,11 @@ const SELECTORS = {
   erc20token: "0x1dcea427",
   isInterestEnabled: "0xd2ef8660",
   investedAmount: "0xcff77444",
-  balanceOf: "0x70a08231",
+  balanceOf: BALANCE_OF_SELECTOR,
   asset: "0x38d52e0f",
   convertToAssets: "0x07a2d13a",
   maxWithdraw: "0xce96cb77",
-  decimals: "0x313ce567",
+  decimals: DECIMALS_SELECTOR,
   mintedTotallyByBridge: "0xb4a523e8",
   totalBurntCoins: "0x0e8162ba",
   blockRewardContract: "0x56b54bae",

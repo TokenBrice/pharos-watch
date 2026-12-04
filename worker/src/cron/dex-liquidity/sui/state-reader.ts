@@ -189,7 +189,7 @@ export async function fetchSuiClmmCapture(rpc: SuiRpc, family: SuiClmmFamily, po
       const requested = ids.slice(i, i + 50);
       const batch = await rpc("sui_multiGetObjects", [requested, OBJECT_OPTIONS]);
       if (!Array.isArray(batch) || batch.length !== requested.length || batch.some((object, index) => suiObject(object).objectId !== requested[index])) throw new Error("sui-object-batch-incomplete");
-      objects.push(...batch);
+      objects.push(...(batch as unknown[]));
     }
   }
   const pin = checkpoint ?? String(await rpc("sui_getLatestCheckpointSequenceNumber", []));
@@ -201,20 +201,22 @@ export async function fetchSuiClmmCapture(rpc: SuiRpc, family: SuiClmmFamily, po
     const requested = digests.slice(i, i + 50);
     const batch = await rpc("sui_multiGetTransactionBlocks", [requested, {}]);
     if (!Array.isArray(batch) || batch.length !== requested.length || batch.some((transaction, index) => !isRecord(transaction) || transaction.digest !== requested[index])) throw new Error("sui-transaction-batch-incomplete");
-    const missing = batch.filter((transaction) => !isRecord(transaction) || transaction.checkpoint == null).map((transaction) => String(transaction.digest));
+    // Every entry was checked above to be a record carrying its requested digest.
+    const records = batch as Record<string, unknown>[];
+    const missing = records.filter((transaction) => transaction.checkpoint == null).map((transaction) => String(transaction.digest));
     const archived = missing.length && resolvePrunedTransactions ? await resolvePrunedTransactions(missing) : [];
     const archiveByDigest = new Map(archived.map((transaction) => {
       if (!isRecord(transaction) || typeof transaction.digest !== "string") throw new Error("sui-archive-transaction-invalid");
       return [transaction.digest, transaction] as const;
     }));
-    transactions.push(...batch.map((transaction) => transaction.checkpoint != null ? transaction : (archiveByDigest.get(transaction.digest) ?? transaction)));
+    transactions.push(...records.map((transaction) => transaction.checkpoint != null ? transaction : (archiveByDigest.get(String(transaction.digest)) ?? transaction)));
   }
   const finalObjects: unknown[] = [];
   for (let i = 0; i < objects.length; i += 50) {
     const requested = objects.slice(i, i + 50).map((object) => suiObject(object).objectId);
     const batch = await rpc("sui_multiGetObjects", [requested, OBJECT_OPTIONS]);
     if (!Array.isArray(batch) || batch.length !== requested.length || batch.some((object, index) => suiObject(object).objectId !== requested[index])) throw new Error("sui-object-batch-incomplete");
-    finalObjects.push(...batch);
+    finalObjects.push(...(batch as unknown[]));
   }
   return { family, checkpoint: pinnedCheckpoint, objects, transactions, finalObjects };
 }

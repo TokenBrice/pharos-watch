@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { mockRegistry } from "../../../../test-helpers/cron";
+import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import { BUSINESS_DAY_NAV_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import {
   JLTXX_ETHEREUM_CONTRACT, JLTXX_SOLANA_MINT, JLTXX_SOLANA_TOKEN_PROGRAM,
@@ -7,7 +7,7 @@ import {
 } from "@shared/types/reserve-nav-supply";
 import type * as FetchRetry from "../../../../lib/fetch-retry";
 import type * as OnchainSupply from "../onchain-supply";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { computeLiveReserveConfigFingerprint } from "@shared/lib/live-reserve-adapters";
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import type { ReserveNavSnapshotRow } from "../../../../lib/reserve-nav-price";
@@ -15,7 +15,7 @@ import type { ReserveNavSnapshotRow } from "../../../../lib/reserve-nav-price";
 const nowSec = () => Math.floor(Date.now() / 1000);
 const supply = vi.fn();
 const pinnedObservation = vi.fn<() => Promise<PinnedNativeShareObservation | null | undefined>>();
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({ stablecoins: [{
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerFixture({ stablecoins: [{
   id: "jltxx-jpmorgan", name: "JPMorgan OnChain Liquidity-Token Money Market Fund", symbol: "JLTXX",
   geckoId: "jpmorgan-onchain-liquidity-token-money-market-fund", detailProvider: "coingecko",
   flags: { backing: "rwa-backed", governance: "centralized", pegCurrency: "USD", navToken: true, yieldBearing: true, rwa: true },
@@ -58,7 +58,7 @@ const expectWithheld = (metadata: Record<string, unknown>, event?: string) =>
 
 function snapshotDb(metadata: unknown, source = "jpmorgan-nav", overrides: Partial<ReserveNavSnapshotRow> = {}): D1Database {
   const now = nowSec();
-  const fp = computeLiveReserveConfigFingerprint(ACTIVE_STABLECOINS[0].liveReservesConfig!);
+  const fp = computeLiveReserveConfigFingerprint(WORKER_ACTIVE_STABLECOINS[0].liveReservesConfig!);
   const row: ReserveNavSnapshotRow = {
     source, fetched_at: now, metadata: JSON.stringify(metadata), config_fingerprint: fp, state_config_fingerprint: fp,
     attempt_id: "success", last_success_attempt_id: "success", last_success_at: now, last_attempt_id: "success", pending_attempt_id: null,

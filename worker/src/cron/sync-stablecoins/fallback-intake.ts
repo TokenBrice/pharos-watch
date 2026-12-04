@@ -1,5 +1,5 @@
 import { logWorkerEventArgs } from "../../lib/structured-log";
-import { ACTIVE_META_BY_ID, ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID, WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { FROZEN_SNAPSHOTS } from "@shared/lib/stablecoins/frozen-snapshots";
 import { getOnchainSupplyHoldReason, isKinesisWrapperSupplyId, isOnchainSupplyPartitionExcluded, isPinnedNativeSharesWorkflow, prefersOnChainSupplyMcap, selectCuratedAggregateOnchainSupplyProbeContracts, SFRAX_STOCK_PERIMETER } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
@@ -76,7 +76,7 @@ export function buildFallbackAssetsFromCoinGecko(
     stablecoins?: readonly FallbackStablecoinMetadata[];
   },
 ): PeggedAsset[] {
-  const stablecoins = input.stablecoins ?? ACTIVE_STABLECOINS;
+  const stablecoins = input.stablecoins ?? WORKER_ACTIVE_STABLECOINS;
   const assets: PeggedAsset[] = [];
 
   for (const meta of stablecoins) {
@@ -168,7 +168,7 @@ export async function overlayFallbackCuratedAggregateSupply(
   for (const asset of assets) {
     throwIfAborted(signal);
     if (isKinesisWrapperSupplyId(asset.id) && !isKinesisWrapperSupplyCutoverActive(asset.id, Math.floor(Date.now() / 1000))) continue;
-    const meta = ACTIVE_META_BY_ID.get(String(asset.id));
+    const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
     if (!meta) continue;
     if (isPinnedNativeSharesWorkflow(meta)) {
       // Pinned-native-shares workflows never inherit a CoinGecko outage cap; restore an eligible native packet or withhold.

@@ -1,4 +1,4 @@
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { DEPEG_PRIMARY_PRICE_MAX_AGE_SEC } from "@shared/lib/depeg-config";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
 import { getDexMeasuredExecutionProbeNotionals, type DexRequestBudget } from "@shared/types/measured-execution";
@@ -26,7 +26,7 @@ export function selectSuiShadowPools(rows: readonly RetainedSuiPool[], cursor: s
   const unique = new Map<string, RetainedSuiPool>();
   for (const row of rows) {
     const poolId = suiClmmPoolId(row.pool_id);
-    if (!poolId || suiClmmFamily(row.project) !== "cetus" || !Number.isFinite(row.tvl_usd) || row.tvl_usd <= 0 || !ACTIVE_META_BY_ID.has(row.stablecoin_id)) continue;
+    if (!poolId || suiClmmFamily(row.project) !== "cetus" || !Number.isFinite(row.tvl_usd) || row.tvl_usd <= 0 || !WORKER_ACTIVE_META_BY_ID.has(row.stablecoin_id)) continue;
     const key = `${poolId}:${row.stablecoin_id}`;
     const prior = unique.get(key);
     if (!prior || prior.tvl_usd < row.tvl_usd) unique.set(key, { ...row, pool_id: poolId });
@@ -171,7 +171,7 @@ export async function collectSuiClmmShadowQuotes(input: { db: D1Database; env: D
       const family = suiClmmFamily(row.project)!;
       const capture = await fetchSuiClmmCapture(rpc, family, row.pool_id, undefined, archive);
       const snapshot = decodeSuiClmmSnapshot(capture, Math.floor(Date.now() / 1000), { poolId: row.pool_id });
-      const contracts = (ACTIVE_META_BY_ID.get(row.stablecoin_id)?.contracts ?? []).filter((contract) => contract.chain === "sui" && [snapshot.pool.coinA, snapshot.pool.coinB].includes(suiCoinType(contract.address) ?? ""));
+      const contracts = (WORKER_ACTIVE_META_BY_ID.get(row.stablecoin_id)?.contracts ?? []).filter((contract) => contract.chain === "sui" && [snapshot.pool.coinA, snapshot.pool.coinB].includes(suiCoinType(contract.address) ?? ""));
       if (contracts.length !== 1 || contracts[0].decimals == null) throw new Error("sui-tracked-input-identity-unresolved");
       const sample = await observeSuiClmmShadowPool({ rpc: null, snapshot, stablecoinId: row.stablecoin_id,
         coinTypeIn: contracts[0].address, inputDecimals: contracts[0].decimals, inputPriceUsd: price.price, inputPriceReference: price.reference,

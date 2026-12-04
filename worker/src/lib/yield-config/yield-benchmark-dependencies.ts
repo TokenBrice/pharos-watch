@@ -1,4 +1,4 @@
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { YieldBenchmarkKey, YieldBenchmarkMeta } from "@shared/types/yield";
 import { classifyYieldBenchmarkFreshness, getYieldBenchmarkRecordMaxAgeSeconds, type YieldBenchmarkFreshness } from "@shared/lib/yield-benchmark-freshness";
 import { getBenchmarkKeyForPegCurrency } from "../../cron/yield-sync/benchmarks";
@@ -18,7 +18,7 @@ export function resolveYieldBenchmarkDependencies<Meta extends YieldBenchmarkMet
   const config = params.dataSource === "rate-derived"
     ? RATE_DERIVED_CONFIGS.find(({ stablecoinId }) => stablecoinId === ownerId) : undefined;
   const productKey = config
-    ? config.benchmarkCurrency ?? getBenchmarkKeyForPegCurrency(TRACKED_META_BY_ID.get(ownerId)?.flags.pegCurrency) ?? "USD"
+    ? config.benchmarkCurrency ?? getBenchmarkKeyForPegCurrency(WORKER_TRACKED_META_BY_ID.get(ownerId)?.flags.pegCurrency) ?? "USD"
     : null;
   const productMeta = productKey == null ? null : params.benchmarks[productKey] ?? null;
   const classify = (key: YieldBenchmarkKey): YieldBenchmarkFreshness => {

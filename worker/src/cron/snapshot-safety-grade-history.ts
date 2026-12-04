@@ -4,7 +4,7 @@ import { recordCronFailure, type CronResult } from "../lib/cron-logger";
 import { createCronResult } from "../lib/cron-result";
 import { throwIfAborted } from "../lib/abort";
 import type { ReportCardGrade } from "@shared/types/report-card-grade";
-import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isTokenizedFundId } from "@shared/lib/stablecoins/listing-governance";
 import type { SafetyScorePublicationIdentity } from "@shared/types/safety-score-publication";
 import {
@@ -34,7 +34,7 @@ function parseOperationallyAffectedAssetIds(value: string): string[] {
       "Safety Score history operational state is malformed",
     );
   }
-  return [...new Set(assetIds)].sort();
+  return [...new Set(assetIds as string[])].sort();
 }
 
 interface LegacySafetyGradeRow {
@@ -109,7 +109,7 @@ export async function snapshotSafetyGradeHistory(db: D1Database, signal?: AbortS
     );
     const currentAttemptPublished = attempt?.outcome === "published-clean" || attempt?.outcome === "published-partial";
     liveCards = active.snapshot.cards
-      .filter((card) => !FROZEN_IDS.has(card.id) && !isTokenizedFundId(card.id))
+      .filter((card) => !WORKER_FROZEN_IDS.has(card.id) && !isTokenizedFundId(card.id))
       .flatMap((card) => card.ratingStatus === "pipeline-gap" || card.grade === null ? [] : [{
         id: card.id,
         grade: card.grade,

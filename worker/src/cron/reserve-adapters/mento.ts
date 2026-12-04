@@ -28,7 +28,7 @@ import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { extractEscapedJsonValueAfterKey } from "./html";
 import { fetchMentoRedemptionMetadata, MentoFxMarketClosedError } from "./mento-redemption";
 import { pinnedBlockPlan } from "./evm-observation-plan";
-import { decodeStrictAddressWord, decodeUint256Word } from "./abi-decode";
+import { decodeStrictAddressWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { parseDecimalNumber } from "./strict-amount";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";

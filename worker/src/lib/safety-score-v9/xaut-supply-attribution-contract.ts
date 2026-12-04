@@ -2,7 +2,7 @@ import { v9RepresentationGroupRouteKey } from "@shared/lib/safety-score-v9/facts
 import { compareText } from "@shared/lib/safety-score-v9/primitives";
 import { sha256Hex } from "@shared/lib/sha256";
 import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { BridgeRouteRiskTier } from "@shared/types/bridge-risk";
 import type { XautLockMintObservation, XautRepresentationGroupSupplyAttributionV2 } from "@shared/types/safety-score-v9-supply-attribution";
 
@@ -105,7 +105,7 @@ function exactStrings(left: readonly string[], right: readonly string[]): boolea
 }
 
 export function buildXautTransparencySource(): XautTransparencySource | null {
-  const config = ACTIVE_META_BY_ID.get(XAUT_ASSET_ID)?.liveReservesConfig;
+  const config = WORKER_ACTIVE_META_BY_ID.get(XAUT_ASSET_ID)?.liveReservesConfig;
   const primary = config?.inputs.primary;
   if (
     config?.adapter !== "tether-transparency" ||
@@ -153,7 +153,7 @@ export function buildXautTransparencySource(): XautTransparencySource | null {
 export function buildXautRepresentationGroupInventory():
   | XautRepresentationGroupInventory
   | null {
-  const meta = ACTIVE_META_BY_ID.get(XAUT_ASSET_ID);
+  const meta = WORKER_ACTIVE_META_BY_ID.get(XAUT_ASSET_ID);
   const routes = meta?.bridgeRouteRisk?.routes ?? [];
   const canonical = routes.filter(
     (route) =>

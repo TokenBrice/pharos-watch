@@ -18,14 +18,13 @@ import {
   reserveDegradedWarning,
   valueUsdFromBigIntPrice,
 } from "./helpers";
-import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
-import { encodeAddress, encodeBalanceOfCallData } from "../../lib/evm-selectors";
+import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
+import { encodeAddress, encodeBalanceOfCallData, DECIMALS_SELECTOR } from "../../lib/evm-selectors";
 import { rethrowIfAborted } from "../../lib/abort";
 import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
 
 const BRIDGE_EUR_SELECTOR = "0x7439ae59";
 const BRIDGE_DEURO_SELECTOR = "0xd395d24b";
-const ERC20_DECIMALS_SELECTOR = "0x313ce567";
 const DEURO_IS_MINTER_SELECTOR = "0xaa271e1a";
 const DEURO_OUTPUT_ASSET_KEY_BY_LABEL: Readonly<Record<string, string>> = {
   EURT: "asset:eurt",
@@ -472,7 +471,7 @@ async function fetchBridgeBasketImmediateRedeemableUsd(
     return [
       { label: `${label}:underlying`, contract: bridge.bridgeAddress, data: BRIDGE_EUR_SELECTOR },
       { label: `${label}:deuro`, contract: bridge.bridgeAddress, data: BRIDGE_DEURO_SELECTOR },
-      { label: `${label}:decimals`, contract: bridge.tokenAddress, data: ERC20_DECIMALS_SELECTOR },
+      { label: `${label}:decimals`, contract: bridge.tokenAddress, data: DECIMALS_SELECTOR },
       {
         label: `${label}:inventory`,
         contract: bridge.tokenAddress,

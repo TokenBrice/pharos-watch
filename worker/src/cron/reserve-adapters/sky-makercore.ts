@@ -1,5 +1,6 @@
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
+import { decodeNonZeroAddressWord } from "../../lib/evm-abi-codec";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import { parseFiniteNumber } from "./strict-amount";
 import { rethrowIfAborted } from "../../lib/abort";
@@ -258,12 +259,6 @@ function resolveParsedSkyTimestampSummary(groups: ParsedSkyGroup[]) {
   );
 }
 
-function decodeAddressResult(raw: string | null): string | null {
-  if (typeof raw !== "string" || !/^0x[0-9a-fA-F]{64}$/.test(raw)) return null;
-  const address = `0x${raw.slice(-40)}`.toLowerCase();
-  return /^0x0{40}$/.test(address) ? null : address;
-}
-
 async function fetchSkyLitePsmUsdcCapacity(
   signal: AbortSignal,
   ctx?: AdapterContext,
@@ -300,8 +295,8 @@ async function fetchSkyLitePsmUsdcCapacity(
       onchain.uint256(SKY_LITE_PSM_ADDRESS, TIN_SELECTOR),
       onchain.uint256(SKY_LITE_PSM_ADDRESS, TOUT_SELECTOR),
     ]);
-    const gem = decodeAddressResult(gemRaw);
-    const pocket = decodeAddressResult(pocketRaw);
+    const gem = decodeNonZeroAddressWord(gemRaw);
+    const pocket = decodeNonZeroAddressWord(pocketRaw);
     if (gem !== SKY_LITE_PSM_USDC_ADDRESS || pocket !== SKY_LITE_PSM_USDC_POCKET) {
       return null;
     }

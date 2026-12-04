@@ -80,4 +80,4 @@ export const DEBT_EXPORTS: Record<string, string> = {
  * test fixtures import. The count is report-only: the scan fails only when it
  * grows past this number; lower it when deletions shrink the count.
  */
-export const TEST_ONLY_EXPORT_BASELINE = 1257;
+export const TEST_ONLY_EXPORT_BASELINE = 1256;

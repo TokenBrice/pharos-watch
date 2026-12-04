@@ -11,7 +11,7 @@ import {
   getCoreAggregatePostCutoverEntrySec,
   getCoreAggregatePostCutoverExitSec,
 } from "@shared/lib/stablecoins/aggregate-universe-v1";
-import { TRACKED_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import { findAsOfSnapshot, MAX_SUPPLY_SNAPSHOT_DISTANCE_SEC } from "@shared/lib/rate-series";
 import { DAY_SECONDS } from "@shared/lib/time-constants";
@@ -40,11 +40,11 @@ export function buildPsiHistoricalMembership(options: {
   currentCorePsiEligibleIds?: ReadonlySet<string>;
   cutoverSec?: number;
 } = {}): Map<string, PsiHistoricalMembershipEntry> {
-  const coins = options.coins ?? [...TRACKED_STABLECOINS, ...PSI_HISTORICAL_ASSETS];
+  const coins = options.coins ?? [...WORKER_TRACKED_STABLECOINS, ...PSI_HISTORICAL_ASSETS];
   const v1ActiveIds = options.v1ActiveIds ?? CORE_AGGREGATE_V1_MEMBER_IDS;
   const v1NonActiveIds = options.v1NonActiveIds ?? CORE_AGGREGATE_V1_NON_ACTIVE_MEMBER_IDS;
   const currentCoreIds = options.currentCoreIds
-    ?? new Set(filterCoreAggregateStablecoins(TRACKED_STABLECOINS).map((coin) => coin.id));
+    ?? new Set(filterCoreAggregateStablecoins(WORKER_TRACKED_STABLECOINS).map((coin) => coin.id));
   const currentCorePsiEligibleIds = options.currentCorePsiEligibleIds ?? CORE_PSI_ELIGIBLE_IDS;
   const cutoverSec = options.cutoverSec ?? CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC;
 

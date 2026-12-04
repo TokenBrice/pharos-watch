@@ -31,7 +31,7 @@ import {
   reserveInfoWarning,
   verifiedFreshnessMetadata,
 } from "./helpers";
-import { decodeAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeNonZeroAddressWord, decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { runAdapterIo } from "./concurrency";
 import { normalizeEvmAddress, resolveCoinContractAddress } from "./evm";
 import { fetchOnchainMulticall3, fetchOnchainUint256 } from "./onchain";
@@ -459,7 +459,7 @@ async function fetchMakinaRedemptionState(
       () => fetchEvmStorageAtBlock(ETHEREUM_CHAIN, asyncRedeemerAddress, EIP1967_BEACON_SLOT, blockNumber, rpcOptions),
       { signal },
     );
-    const beaconAddress = decodeAddressWord(beaconSlot);
+    const beaconAddress = decodeNonZeroAddressWord(beaconSlot);
     if (!beaconAddress) {
       return redemptionTelemetryUnavailable("Makina AsyncRedeemer telemetry withheld: AsyncRedeemer proxy beacon was not resolved", machineAccounting);
     }
@@ -475,7 +475,7 @@ async function fetchMakinaRedemptionState(
       ),
       { signal },
     );
-    const implementationAddress = decodeAddressWord(implementationRaw);
+    const implementationAddress = decodeNonZeroAddressWord(implementationRaw);
     if (implementationAddress !== REVIEWED_ASYNC_REDEEMER_IMPLEMENTATION) {
       return redemptionTelemetryUnavailable(
         "Makina AsyncRedeemer telemetry withheld: proxy implementation changed from the reviewed standard AsyncRedeemer",

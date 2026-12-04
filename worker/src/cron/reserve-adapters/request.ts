@@ -247,7 +247,7 @@ export function getCachedRequest<T>(
   return promise;
 }
 
-export async function fetchJsonWithRetry<T>(
+export async function fetchJsonWithRetry<T = unknown>(
   url: string,
   signal: AbortSignal,
   timeoutMs = 10_000,
@@ -272,7 +272,7 @@ export async function fetchJsonWithRetry<T>(
   );
 }
 
-export async function fetchJsonPostWithRetry<T>(
+export async function fetchJsonPostWithRetry<T = unknown>(
   url: string,
   body: unknown,
   signal: AbortSignal,
@@ -298,7 +298,7 @@ export async function fetchJsonPostWithRetry<T>(
   );
 }
 
-export async function fetchJsonAdapterInput<T>(
+export async function fetchJsonAdapterInput<T = unknown>(
   config: LiveReservesConfig,
   adapterName: string,
   signal: AbortSignal,

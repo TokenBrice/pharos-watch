@@ -15,7 +15,7 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { FxReferenceObservationSchema } from "@shared/types/fx-reference";
 import { asRawDeviationBps, type ReferenceAdmission, type ReferenceContributor } from "@shared/types/reference-admission";
 import type { PegAssetBase } from "@shared/types/price";
-import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import type { WorkerStablecoinMetaView } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { getDepegRecoveryThresholdBps } from "../../lib/depeg-threshold-policy";
 import { hasVerifiedLegacyRate, loadFxRateState, type FxRateState, type LegacyFxRepricingByPeg } from "../../lib/fx-rate-state";
 import type { NativePegQuote } from "../../lib/native-peg-quotes";
@@ -59,7 +59,7 @@ export function sourceObservationClock(asset: PegAssetBase | undefined): number 
     asset.priceSource !== "cached" ? clock! : null;
 }
 
-export function observationPegMeta(asset: DepegPricingAsset, meta: StablecoinMeta | undefined) {
+export function observationPegMeta(asset: DepegPricingAsset, meta: WorkerStablecoinMetaView | undefined) {
   if (!meta || asset.id !== "xagm-matrixdock") return meta;
   const receipt = asset.commodityEntitlement;
   const quoteObservedAtSec = sourceObservationClock(asset);
@@ -169,7 +169,7 @@ function restoreDirectClosureReferences(
 export async function deriveDetectionPegRates(
   db: D1Database,
   assets: PegAssetBase[],
-  metaById: ReadonlyMap<string, StablecoinMeta>,
+  metaById: ReadonlyMap<string, WorkerStablecoinMetaView>,
   openIds: ReadonlySet<string>,
   fallbackRates?: Record<string, number>,
   detectionFxState?: FxRateState | null,
@@ -212,7 +212,7 @@ export async function deriveDetectionPegRates(
 export function attachDetectionReferenceContext(
   rates: DetectionRates,
   assets: PegAssetBase[],
-  metaById: ReadonlyMap<string, StablecoinMeta>,
+  metaById: ReadonlyMap<string, WorkerStablecoinMetaView>,
   openIds: ReadonlySet<string>,
   fxState: FxRateState | null,
   repricing?: RepricingByPeg,
@@ -277,7 +277,7 @@ function isSameOpenLegacySession(market: ReferenceMarket, discoveredAt: number, 
 
 export function assessDetectionReference(input: {
   asset?: PegAssetBase;
-  meta: StablecoinMeta;
+  meta: WorkerStablecoinMetaView;
   pegRates: DetectionRates;
   pegRateSources: Record<string, PegRateSource>;
   now: number;

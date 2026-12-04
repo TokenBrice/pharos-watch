@@ -1,7 +1,7 @@
 import "../../test-helpers/reviewed-deployment-catalog.test-support";
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { sha256HexFromBytes } from "@shared/lib/sha256";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
 import type { ReviewedDeploymentSupplyObservation } from "@shared/types/safety-score-v9-supply-attribution";
 import currentWm from "@shared/data/stablecoins/coins/wm-m0.json";
@@ -208,7 +208,7 @@ function lineaExecutionWindow() {
 }
 
 function lineaSkewFixture(repairedTimeSec: number, initialTimeSec = CLOCK_SEC - 154) {
-  const metaById = ACTIVE_META_BY_ID as Map<string, StablecoinMeta>;
+  const metaById = WORKER_ACTIVE_META_BY_ID as unknown as Map<string, StablecoinMeta>;
   const reviewed = metaById.get("wm-m0")!;
   const extraChains = ["linea", "monad"];
   metaById.set("wm-m0", { ...reviewed,
@@ -243,7 +243,7 @@ describe("wM reviewed deployment observer", () => {
   it.each([2, 19, 0, null])("captures every deployment with %ss Linea blocks (null = unreadable header)", async interval => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(CLOCK_SEC * 1_000);
-    const metaById = ACTIVE_META_BY_ID as Map<string, StablecoinMeta>;
+    const metaById = WORKER_ACTIVE_META_BY_ID as unknown as Map<string, StablecoinMeta>;
     const reviewed = metaById.get("wm-m0")!;
     const deps = dependencies();
     metaById.set("wm-m0", {
@@ -1065,7 +1065,7 @@ describe("Centrifuge reviewed deployment observer", () => {
     return attempt.status === "accepted" ? attempt.attribution : null;
   }
 
-  const metaById = ACTIVE_META_BY_ID as Map<string, StablecoinMeta>;
+  const metaById = WORKER_ACTIVE_META_BY_ID as unknown as Map<string, StablecoinMeta>;
   const historical = metaById.get(ASSET_ID)!;
   beforeEach(() => metaById.set(ASSET_ID, {
     ...historical, contracts: currentJtrsyCoin.contracts, bridgeRouteRisk: structuredClone(currentJtrsyRisk.bridgeRouteRisk),
@@ -1093,7 +1093,7 @@ describe("Centrifuge reviewed deployment observer", () => {
   });
   it("accepts the current JTRSY packet with positive Pharos supply on its reviewed provider route", async () => {
     const pharos = routeForChain("pharos");
-    const review = ACTIVE_META_BY_ID.get(ASSET_ID)!.bridgeRouteRisk!.routes!.find(row => row.id === pharos.routeId)!;
+    const review = metaById.get(ASSET_ID)!.bridgeRouteRisk!.routes!.find(row => row.id === pharos.routeId)!;
     expect(review).toMatchObject({
       reviewDisposition: "reviewed", semantics: "burn-mint", issuanceModel: "bridge-representation",
       routeClass: "third-party", providerKeys: ["layerzero", "chainlink-ccip"], controllerChain: "pharos",

@@ -20,7 +20,6 @@ routes = [
 ]
 
 [alias]
-"#pharos-full-catalog" = "./src/lib/full-stablecoin-catalog.ts"
 # satori's HarfBuzz loader cannot start in workerd; see src/lib/og-harfbuzz.ts.
 "harfbuzzjs" = "./src/lib/og-harfbuzz.ts"
 

@@ -14,8 +14,7 @@ import { normalizePricingSourceKeys } from "@shared/lib/pricing-sources";
 import { normalizePegType } from "@shared/lib/peg-rates";
 import { readAdmittedNativeEventObservation } from "../../lib/psi-reference";
 import { NATIVE_EVENT_QUOTE_CACHE_PREFIX } from "../../lib/native-peg-quote-cache";
-import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
-import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
+import { WORKER_FROZEN_IDS, WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { hasUsableCurrentPrice } from "../../lib/current-peg-observations";
 import { classifyDepegLifecycle } from "../../lib/depeg-lifecycle";
 import { admittedDepegRecoveryAt } from "../../lib/tape-projectors/depeg";
@@ -145,7 +144,7 @@ export async function collectActiveDepegs(
     const lifecycleUnavailable: DigestLifecycleIncident[] = [];
 
     const withImpact = rows.flatMap((row) => {
-      if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || FROZEN_IDS.has(row.stablecoin_id)) {
+      if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || WORKER_FROZEN_IDS.has(row.stablecoin_id)) {
         return [];
       }
       // Reviewed disputes stay in the evidence rows but are not public event counts.
@@ -546,7 +545,7 @@ export async function collectResolvedDepegs(
     let supplyUnavailable = false;
 
     const recoveredRows = resolvedRows.results.flatMap((row) => {
-      if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || FROZEN_IDS.has(row.stablecoin_id)) return [];
+      if (!ctx.trackedStablecoinIds.has(row.stablecoin_id) || WORKER_FROZEN_IDS.has(row.stablecoin_id)) return [];
       const recoveryAt = admittedDepegRecoveryAt(row, { inferLegacyClose: true });
       return recoveryAt != null && recoveryAt >= cutoff24h && recoveryAt <= ctx.nowSec
         ? [{ ...row, recoveryAt }] : [];

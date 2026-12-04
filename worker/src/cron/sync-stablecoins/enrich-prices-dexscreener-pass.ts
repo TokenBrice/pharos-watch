@@ -2,7 +2,7 @@ import type { PriceCorroborationObservation } from "./price-corroboration-observ
 import { DS_CHAIN_MAP } from "@shared/lib/chains";
 import { resolveChainId } from "@shared/types/chain-identity";
 import { median } from "@shared/lib/stats";
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { abortError, throwIfAborted } from "../../lib/abort";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
@@ -137,7 +137,7 @@ export function buildDexScreenerTargets(asset: PeggedAsset): DexScreenerTarget[]
     return targets;
   }
 
-  const meta = ACTIVE_META_BY_ID.get(String(asset.id));
+  const meta = WORKER_ACTIVE_META_BY_ID.get(String(asset.id));
   const deployments = [...(meta?.contracts ?? []), ...(meta?.tradedContracts ?? [])];
   for (const deployment of deployments) {
     const address = deployment.address?.trim();

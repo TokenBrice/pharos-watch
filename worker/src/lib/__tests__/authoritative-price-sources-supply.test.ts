@@ -9,7 +9,7 @@ import {
 
 import { mockD1 } from "@shared/test-utils/mock-d1";
 import { resolveVaultNavSupplyPrice } from "../authoritative-price-sources/erc4626-nav";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import { CIRCUIT_SOURCE } from "../constants";
 

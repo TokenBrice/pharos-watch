@@ -43,7 +43,9 @@ const REVIEWED_DEPENDENCY_AUDIT_PATHS: Record<string, true> = {
   "scripts/ci/dependency-audit-exceptions.json": true,
 };
 const RESERVE_FIXTURE_PREFIX = "worker/src/cron/reserve-adapters/__tests__/fixtures/";
-const STRUCTURAL_CHECK_EXACT_PATHS = new Set(["package.json", "package-lock.json"]);
+// The static guard baseline carries G4 (`check:fetch-body-timeouts`) counts, so
+// a baseline-only edit still re-runs the structural guard that consumes them.
+const STRUCTURAL_CHECK_EXACT_PATHS = new Set(["package.json", "package-lock.json", ".ci/static-guard-baselines.json"]);
 const STRUCTURAL_CHECK_PREFIXES = [".github/", "functions/", "scripts/", "shared/", "src/", "worker/"];
 const AGENT_SKILL_PREFIXES = [".agents/", ".claude/", ".codex/"];
 const STRUCTURAL_TEST_PATH_PATTERNS = [

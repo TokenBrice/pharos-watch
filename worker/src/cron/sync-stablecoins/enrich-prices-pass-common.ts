@@ -1,4 +1,4 @@
-import { ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   buildPriceReasonablenessOptions,
   isReasonablePrice,
@@ -117,7 +117,7 @@ export function isUsableFallbackPrice(
 }
 
 export const SOLANA_MINT_BY_ID = new Map<string, string>();
-for (const [id, meta] of ACTIVE_META_BY_ID) {
+for (const [id, meta] of WORKER_ACTIVE_META_BY_ID) {
   const deployments = [...(meta.contracts ?? []), ...(meta.tradedContracts ?? [])];
   const solanaDeployment = deployments.find((deployment) => deployment.chain === "solana");
   if (solanaDeployment?.address) {
@@ -126,7 +126,7 @@ for (const [id, meta] of ACTIVE_META_BY_ID) {
 }
 
 const activeSymbolCounts = new Map<string, number>();
-for (const meta of ACTIVE_META_BY_ID.values()) {
+for (const meta of WORKER_ACTIVE_META_BY_ID.values()) {
   const symbol = meta.symbol.trim().toUpperCase();
   activeSymbolCounts.set(symbol, (activeSymbolCounts.get(symbol) ?? 0) + 1);
 }

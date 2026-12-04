@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
-import { mockRegistry } from "../../../../test-helpers/cron";
+import { mockWorkerFixture } from "../../../../test-helpers/cron";
 import { mockFetch } from "@shared/test-utils/mock-fetch";
 
 // Live supplies observed 2026-07-29. Arbitrum is the conserved global total:
@@ -17,7 +17,7 @@ const PGOLD_PRICE = 4_042.62;
 const selectCuratedAggregateContractsMock = vi.hoisted(() => vi.fn().mockReturnValue(null));
 const probeTrackedTokenSupplyMock = vi.fn();
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => mockWorkerFixture({
   stablecoins: [
     {
       id: "pgold-pleasing",

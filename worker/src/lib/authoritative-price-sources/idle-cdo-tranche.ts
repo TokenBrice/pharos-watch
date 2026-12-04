@@ -1,5 +1,5 @@
 import type { ChainRpcConfig } from "../chain-registry";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import {
   buildCachedRateLiveOverride,

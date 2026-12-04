@@ -22,7 +22,7 @@ import {
   reserveDegradedWarning,
   slicesFromValues,
 } from "./helpers";
-import { decodeAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeNonZeroAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { normalizeEvmAddress } from "./evm";
 import { validateDecimals } from "./slice-math";
 import { pinnedBlockPlan } from "./evm-observation-plan";
@@ -74,7 +74,7 @@ function buildDescriptorMap(
 
 
 function parseAddressResult(raw: string | null, context: string): `0x${string}` {
-  const address = decodeAddressWord(raw);
+  const address = decodeNonZeroAddressWord(raw);
   if (!address) {
     throw new Error(`reserve-protocol-dtf ${context} returned an invalid address`);
   }
@@ -177,7 +177,7 @@ async function readOutputLegValuesUsd(
   readWave: DtfReadWave,
 ): Promise<Array<number | null>> {
   const comets = legs.map((leg) => COMET_EXCHANGE_RATE_WRAPPERS.has(leg.address.toLowerCase()));
-  const addresses = identities.map((raw) => decodeAddressWord(raw));
+  const addresses = identities.map((raw) => decodeNonZeroAddressWord(raw));
   const raw = await readWave(legs.flatMap((leg, index) => [
     [leg.address, comets[index] ? EXCHANGE_RATE_SELECTOR : `${CONVERT_TO_ASSETS_SELECTOR}${encodeUint256(leg.quantity)}`] as const,
     ...(addresses[index] ? [[addresses[index], comets[index] ? COMET_BASE_TOKEN_SELECTOR : DECIMALS_SELECTOR] as const] : []),
@@ -188,7 +188,7 @@ async function readOutputLegValuesUsd(
     const underlying = addresses[index] ? raw[cursor++] : null;
     return { value, underlying };
   });
-  const cometTokens = rates.map((rate, index) => comets[index] ? decodeAddressWord(rate.underlying) : null);
+  const cometTokens = rates.map((rate, index) => comets[index] ? decodeNonZeroAddressWord(rate.underlying) : null);
   const decimalsRaw = await readWave(cometTokens.flatMap((address) => address ? [[address, DECIMALS_SELECTOR] as const] : []));
   cursor = 0;
   return legs.map((leg, index) => {

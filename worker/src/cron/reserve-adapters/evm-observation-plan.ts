@@ -7,7 +7,7 @@ import { decodeFunctionResult, encodeFunctionData } from "viem/utils";
 import { fetchEvmBlockHeader, fetchEvmBlockHeaderAtTag, type EvmRpcOptions } from "../../lib/evm-rpc";
 import type { AdapterContext } from "./types";
 import { runAdapterIo } from "./concurrency";
-import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "./abi-decode";
+import { decodeStrictAddressWord, decodeStrictBoolWord, decodeUint256Word } from "../../lib/evm-abi-codec";
 import { EIP1967_IMPLEMENTATION_SLOT, implementationAddressFromSlot } from "./onchain-identity";
 import { normalizeEvmAddress } from "./evm";
 
@@ -450,7 +450,7 @@ function appendWarnings(
   warning: LiveReserveWarning | readonly LiveReserveWarning[] | null | undefined,
 ): void {
   if (warning == null) return;
-  if (Array.isArray(warning)) target.push(...warning);
+  if (Array.isArray(warning)) target.push(...(warning as readonly LiveReserveWarning[]));
   else target.push(warning as LiveReserveWarning);
 }
 

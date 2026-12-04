@@ -12,6 +12,7 @@ import { REDEMPTION_BACKSTOP_PROVIDER_IDS } from "@shared/lib/redemption-backsto
 import { getLiveReserveAdapterDefinition } from "@shared/lib/live-reserve-adapters";
 import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { stableJsonStringifyV1 } from "@shared/lib/stable-json";
 import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/policy";
 import { validateExitExecutionModelReviews } from "@shared/lib/safety-score-v9/exit-execution";
 import exitExecutionModelReviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
@@ -48,12 +49,13 @@ import { EvmCodeIdentityError } from "../lib/evm-code-identity-error";
 
 const MISSING_CAPACITY_OK_RATIO = 0.01;
 
-interface RouteFailureReason {
+// A type alias (not an interface) so the reason stays assignable to cron metadata records.
+type RouteFailureReason = {
   code: string;
   message: string;
   schemaPath?: string;
   schemaReason?: string;
-}
+};
 
 function describeRouteFailure(error: unknown): RouteFailureReason {
   const issue = error instanceof ZodError ? error.issues[0] : undefined;
@@ -121,19 +123,15 @@ function getAllowedMissingCapacityCount(configuredCount: number): number {
   return Math.max(1, Math.ceil(configuredCount * MISSING_CAPACITY_OK_RATIO));
 }
 
-function stableStringify(value: unknown): string {
-  if (Array.isArray(value)) return `[${value.map((item) => stableStringify(item)).join(",")}]`;
-  if (value && typeof value === "object") {
-    const entries = Object.entries(value as Record<string, unknown>).sort(([left], [right]) =>
-      left.localeCompare(right),
-    );
-    return `{${entries.map(([key, item]) => `${JSON.stringify(key)}:${stableStringify(item)}`).join(",")}}`;
-  }
-  return JSON.stringify(value) ?? "undefined";
-}
+/**
+ * Run-manifest digests hash `stableJsonStringifyV1` bytes. The retired
+ * locale-ordered encoder sorted keys differently, so the marker below tells
+ * readers which encoding produced a stored hash.
+ */
+const MANIFEST_HASH_ENCODING = "stable-json-v1";
 
 function stableHash(value: unknown): string {
-  return fnv1aHash(stableStringify(value));
+  return fnv1aHash(stableJsonStringifyV1(value));
 }
 
 function capStringList(values: readonly string[], limit = 25): string[] {
@@ -165,6 +163,7 @@ function buildRegistryMetadata(
   });
 
   return {
+    manifestHashEncoding: MANIFEST_HASH_ENCODING,
     registryHash: stableHash(registryDigest),
     familyCounts,
     strongProxyCount,
@@ -504,7 +503,7 @@ export async function syncRedemptionBackstops(
     ...registryMetadata,
     ...(failedIds.length > 0 ? { failedIds: capStringList(failedIds), failedIdsTruncated: failedIds.length > 25 } : {}),
     ...(failedIds.length > 0 ? {
-      sourceFailureReasons: Object.fromEntries(results.flatMap(({ failureReason }, index) =>
+      sourceFailureReasons: Object.fromEntries(results.flatMap(({ failureReason }, index): Array<[string, RouteFailureReason]> =>
         failureReason ? [[configuredIds[index], failureReason]] : [],
       ).slice(0, 25)),
       sourceFailureReasonsTruncated: failedIds.length > 25,

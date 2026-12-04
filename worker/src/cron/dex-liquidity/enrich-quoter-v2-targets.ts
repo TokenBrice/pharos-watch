@@ -58,6 +58,8 @@ function isExcludedNonClQuoterCandidate(protocol: string, pool: PoolEntry): bool
 }
 
 /** Address-bound recovery only; fingerprints continue through the unique-source candidate resolver. */
+type QuoterTargetReferences = Array<{ stablecoinId: string; pool: PoolEntry }>;
+
 export async function enrichQuoterV2ExecutionTargets(input: {
   metrics: Map<string, SourcePoolGraph>;
   chainAddressToId: SymbolLookups["chainAddressToId"];
@@ -73,7 +75,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
   /** When false, skip score-ineligible shadow deployments whose targets are discarded outside the daily shadow slot. */
   includeShadowDeployments?: boolean;
 }): Promise<{ exactPoolCount: number; exactCapableAssets: string[]; telemetry: TargetEnrichmentTelemetry }> {
-  const groups = new Map<string, { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, Array<{ stablecoinId: string; pool: PoolEntry }>> }>();
+  const groups = new Map<string, { chain: string; adapterProfileId: DexMeasuredExecutionDeployment["adapterProfileId"]; pools: Map<`0x${string}`, QuoterTargetReferences> }>();
   for (const [stablecoinId, metric] of input.metrics) {
     for (const pool of metric.pools) {
       if (pool.extra?.measuredExecutionTarget || pool.extra?.ammExecutionModel || pool.extra?.measurement?.synthetic) continue;
@@ -100,7 +102,7 @@ export async function enrichQuoterV2ExecutionTargets(input: {
         input.untrackedCounterpartyPoolKeys?.has(canonicalExitRouteAssetKey(chain, address))
       ) continue;
       const key = `${adapterProfileId}:${chain}`;
-      const group = groups.get(key) ?? { chain, adapterProfileId, pools: new Map() };
+      const group = groups.get(key) ?? { chain, adapterProfileId, pools: new Map<`0x${string}`, QuoterTargetReferences>() };
       const references = group.pools.get(address) ?? [];
       references.push({ stablecoinId, pool });
       group.pools.set(address, references);

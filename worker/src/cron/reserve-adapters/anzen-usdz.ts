@@ -2,7 +2,7 @@ import { decodeAbiParameters, keccak256 } from "viem/utils";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import type { AdapterContext, AdapterResult } from "./types";
-import { encodeAddressCallData } from "../../lib/evm-selectors";
+import { encodeAddressCallData, BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, PAUSED_SELECTOR, TOTAL_SUPPLY_SELECTOR } from "../../lib/evm-selectors";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { fetchJsonWithRetry } from "./request";
 import {
@@ -84,21 +84,17 @@ const RPC_ATTEMPT_BUDGET_MS = 20_000;
 const RPC_DEADLINE_HEADROOM_MS = 2_000;
 const RPC_REQUEST_TIMEOUT_MS = 4_000;
 
-const TOTAL_SUPPLY_SELECTOR = "0x18160ddd";
 const SYMBOL_SELECTOR = "0x95d89b41";
-const DECIMALS_SELECTOR = "0x313ce567";
 const USDZ_USDC_SELECTOR = "0x3e413bee";
 const USDZ_SPCT_SELECTOR = "0x090a1cc8";
 const USDZ_ORACLE_SELECTOR = "0x7dc0d1d0";
 const USDZ_ENDPOINT_SELECTOR = "0x5e280f11";
 const USDZ_COLLATERAL_RATE_SELECTOR = "0x58a6be1c";
 const USDZ_MODE_SELECTOR = "0x295a5212";
-const PAUSED_SELECTOR = "0x5c975abb";
 const REDEEM_FEE_RATE_SELECTOR = "0x5872e6fa";
 const FEE_COEFFICIENT_SELECTOR = "0xf05a6b6d";
 const SPCT_RESERVE_USD_SELECTOR = "0x664692f2";
 const SPCT_IS_WHITELIST_SELECTOR = "0xc683630d";
-const BALANCE_OF_SELECTOR = "0x70a08231";
 const ORACLE_GET_PRICE_SELECTOR = "0x98d5fdca";
 
 interface AnzenRedemptionProbe {

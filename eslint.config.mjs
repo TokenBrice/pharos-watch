@@ -6,6 +6,7 @@ import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import security from "eslint-plugin-security";
 import { getFileBaselineRules, getStaticGuardBaselineDigest } from "./scripts/lib/static-guard-baseline.mjs";
+import { architectureBoundaryRules, isWithinPath, staticImportSpecifier } from "./scripts/lib/eslint-architecture-rules.mjs";
 
 const layoutScriptRestrictedSyntax = [
   {
@@ -98,10 +99,34 @@ const FRONTEND_TO_WORKER_WAIVED_FILES = [
   "scripts/maintenance/weekly-curation-digest.mjs", // Reads Worker-resident dated review registries for the offline expiry lookahead.
 ];
 
-function isWithinPath(parentDir, candidatePath) {
-  const relativePath = relative(parentDir, candidatePath);
-  return relativePath === "" || (!relativePath.startsWith("..") && !isAbsolute(relativePath));
-}
+// ADR-2 lib -> cron inversion (PR 5.2a): reviewed shrink-only baseline of
+// remaining worker/src/lib -> worker/src/cron value-import declarations per
+// file (32 total). New edges fail; lower or delete an entry when a site moves
+// into worker/src/lib or shared/ (stale allowances fail too). Type-only imports
+// are exempt. Documented in docs/process/boundary-waivers.md.
+const WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE = {
+  "worker/src/lib/authoritative-price-sources/moveusd-orca.ts": 1,
+  "worker/src/lib/blacklist-summary-service.ts": 2,
+  "worker/src/lib/canary-checks.ts": 2,
+  "worker/src/lib/coingecko-onchain.ts": 1,
+  "worker/src/lib/depeg-helpers.ts": 3,
+  "worker/src/lib/depeg-ledger-clock.ts": 1,
+  "worker/src/lib/depeg-trust-policy.ts": 1,
+  "worker/src/lib/dex-api-pool-shaping.ts": 2,
+  "worker/src/lib/dex-api-token-pricing.ts": 1,
+  "worker/src/lib/dex-liquidity-response.ts": 1,
+  "worker/src/lib/mint-burn-flows-service.ts": 1,
+  "worker/src/lib/primary-price-collector.ts": 1,
+  "worker/src/lib/producer-history.ts": 1,
+  "worker/src/lib/redemption-backstop-capacity/executable-observer.ts": 2,
+  "worker/src/lib/redemption-backstop/sources.ts": 2,
+  "worker/src/lib/report-cards-snapshot-inputs.ts": 2,
+  "worker/src/lib/reserve-checkpoint.ts": 1,
+  "worker/src/lib/reserve-continuation-fence.ts": 1,
+  "worker/src/lib/reserve-producer-priority.ts": 1,
+  "worker/src/lib/status/yield-health.ts": 3,
+  "worker/src/lib/yield-config/yield-benchmark-dependencies.ts": 1,
+};
 
 const repoRoot = dirname(fileURLToPath(import.meta.url));
 const contractsRoot = realpathSync(resolve(repoRoot, "shared/contracts"));
@@ -131,32 +156,6 @@ function physicalImportTarget(filename, specifier) {
   else if (specifier.startsWith("file:")) target = fileURLToPath(specifier);
   else return null;
   return canonicalImportTarget(target);
-}
-
-function staticImportSpecifier(node) {
-  if (node.type === "ImportDeclaration" || node.type === "ExportNamedDeclaration" || node.type === "ExportAllDeclaration") {
-    return typeof node.source?.value === "string" ? node.source.value : null;
-  }
-  if (node.type === "TSImportType") {
-    return typeof node.source?.value === "string" ? node.source.value : null;
-  }
-  if (node.type === "TSExternalModuleReference") {
-    return typeof node.expression?.value === "string" ? node.expression.value : null;
-  }
-  if (node.type === "ImportExpression") {
-    if (node.source.type === "TemplateLiteral" && node.source.expressions.length === 0) {
-      return node.source.quasis[0].value.cooked;
-    }
-    return node.source.type === "Literal" && typeof node.source.value === "string" ? node.source.value : null;
-  }
-  if (node.type === "CallExpression" && node.callee.type === "Identifier" && node.callee.name === "require") {
-    const argument = node.arguments[0];
-    if (argument?.type === "TemplateLiteral" && argument.expressions.length === 0) {
-      return argument.quasis[0].value.cooked;
-    }
-    return argument?.type === "Literal" && typeof argument.value === "string" ? argument.value : null;
-  }
-  return null;
 }
 
 const retiredSupplyHelperNames = {
@@ -232,6 +231,7 @@ function isRecordGuardCopy(fn) {
 
 const pharosBoundaryPlugin = {
   rules: {
+    ...architectureBoundaryRules,
     "shared-types-imports": {
       meta: {
         type: "problem",
@@ -513,87 +513,6 @@ const pharosBoundaryPlugin = {
         return {
           Literal: (node) => check(node, node.value),
           TemplateElement: (node) => check(node, node.value.cooked),
-        };
-      },
-    },
-    "require-shared-alias": {
-      meta: {
-        type: "problem",
-        schema: [],
-        messages: {
-          alias: "ADR-2: imports into root shared/ from src/, worker/ or functions/ must use @shared/*, not relative paths.",
-        },
-      },
-      create(context) {
-        const sharedRoot = resolve(process.cwd(), "shared");
-
-        function check(node) {
-          const specifier = staticImportSpecifier(node);
-          if (!specifier || (!specifier.startsWith("./") && !specifier.startsWith("../"))) return;
-          const target = resolve(dirname(context.filename), specifier);
-          if (isWithinPath(sharedRoot, target)) context.report({ node, messageId: "alias" });
-        }
-
-        return {
-          ImportDeclaration: check,
-          ExportNamedDeclaration: check,
-          ExportAllDeclaration: check,
-          ImportExpression: check,
-        };
-      },
-    },
-    "frontend-dynamic-import-boundaries": {
-      meta: { type: "problem", schema: [], messages: { worker: "ADR-2: non-Worker code must not import worker/src/**." } },
-      create(context) {
-        return {
-          ImportExpression(node) {
-            const specifier = staticImportSpecifier(node);
-            if (!specifier) return;
-            const target = specifier.startsWith(".")
-              ? resolve(dirname(context.filename), specifier)
-              : resolve(process.cwd(), specifier);
-            if (isWithinPath(resolve(process.cwd(), "worker/src"), target)) {
-              context.report({ node, messageId: "worker" });
-            }
-          },
-        };
-      },
-    },
-    "worker-import-boundaries": {
-      meta: {
-        type: "problem",
-        schema: [],
-        messages: {
-          workerFrontend: "ADR-2: worker code must not import frontend src/** modules; promote runtime-neutral logic into shared/**.",
-          apiCron: "Worker API and cron modules must not import each other; move shared logic into worker/src/lib or shared/**.",
-        },
-      },
-      create(context) {
-        const filename = context.filename;
-        const normalizedFilename = filename.replaceAll("\\\\", "/");
-        const workerRoot = resolve(process.cwd(), "worker/src");
-        const apiRoot = resolve(workerRoot, "api");
-        const cronRoot = resolve(workerRoot, "cron");
-        const inTests = normalizedFilename.includes("/__tests__/");
-
-        function check(node) {
-          const specifier = staticImportSpecifier(node);
-          if (!specifier) return;
-          if (specifier.includes("@/") || specifier.includes("src/")) {
-            context.report({ node, messageId: "workerFrontend" });
-          }
-          if (inTests || !specifier.startsWith(".")) return;
-          const target = resolve(dirname(filename), specifier);
-          const apiToCron = isWithinPath(apiRoot, filename) && isWithinPath(cronRoot, target);
-          const cronToApi = isWithinPath(cronRoot, filename) && isWithinPath(apiRoot, target);
-          if (apiToCron || cronToApi) context.report({ node, messageId: "apiCron" });
-        }
-
-        return {
-          ImportDeclaration: check,
-          ExportNamedDeclaration: check,
-          ExportAllDeclaration: check,
-          ImportExpression: check,
         };
       },
     },
@@ -993,7 +912,10 @@ const eslintConfig = defineConfig([
     files: ["worker/src/**/*.{ts,tsx}"],
     plugins: { pharos: pharosBoundaryPlugin },
     rules: {
-      "pharos/worker-import-boundaries": "error",
+      "pharos/worker-import-boundaries": [
+        "error",
+        { libCronValueImportBaseline: WORKER_LIB_TO_CRON_VALUE_IMPORT_BASELINE },
+      ],
       "no-restricted-imports": [
         "error",
         { paths: workerRestrictedImportPaths, patterns: workerRestrictedImportPatterns },
@@ -1219,7 +1141,7 @@ const eslintConfig = defineConfig([
     // Fixed 2-4 element tuples stay allowed. Flat config replaces duplicate
     // rule keys, so the /api/ literal selectors are re-applied here.
     files: ["worker/src/cron/reserve-adapters/**/*.ts"],
-    ignores: ["**/__tests__/**", "**/*.test.ts", "worker/src/cron/reserve-adapters/reserve-checkpoint.ts"],
+    ignores: ["**/__tests__/**", "**/*.test.ts"],
     rules: {
       "no-restricted-syntax": [
         "error",

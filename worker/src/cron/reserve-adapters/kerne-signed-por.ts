@@ -10,7 +10,7 @@ import { hexToBytes, keccak256, recoverAddress } from "viem/utils";
 import { encodeBalanceOfCallData } from "../../lib/evm-selectors";
 import type { EvmMulticall3Result } from "../../lib/evm-rpc";
 import { sha256Hex } from "../../lib/hash";
-import { decodeUint256Word } from "./abi-decode";
+import { decodeUint256Word } from "../../lib/evm-abi-codec";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
   decimalNumberFromBigInt,

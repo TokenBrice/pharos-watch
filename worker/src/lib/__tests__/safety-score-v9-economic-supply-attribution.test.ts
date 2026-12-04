@@ -362,7 +362,7 @@ describe("reviewed economic supply accounting", () => {
     const input = fixture(), attribution = derivePartition(input)!;
     spyPlanAndMeta(input);
     const validate = (chainRows: Record<string, { current: number }>) => reviewedEconomicDeploymentAttributionValidationError({
-      assetId: "alpha", attribution, aggregateSupplyUsd: 100, registryFingerprint: input.registryFingerprint, clockSec: CLOCK, chainRows,
+      assetId: "alpha", attribution, aggregateSupplyUsd: 100, registryFingerprint: input.registryFingerprint, clockSec: CLOCK, chainRows, meta: input.meta,
     });
     expect(validate({ Ethereum: { current: 60 }, ethereum: { current: 20 }, Base: { current: 20 } })).toBeNull();
     expect(validate({ Ethereum: { current: 60 }, ethereum: { current: 10 }, Base: { current: 20 } })).toBe("Economic supply attribution contradicts eligible provider chain");
@@ -893,7 +893,8 @@ describe("reviewed CCIP vault-share plans", () => {
   );
 
   it("keeps syrupusdt on D02 state and admits susdat's X Layer catalog", () => {
-    expect(buildReviewedEconomicDeploymentInventory("susdat-saturn")?.plan.deployments.some(row => row.chainId === "xlayer")).toBe(true);
+    const id = "susdat-saturn";
+    expect(buildReviewedEconomicDeploymentInventory(id, REVIEWED_ECONOMIC_SUPPLY_PLANS.get(id), ACTIVE_META_BY_ID.get(id))?.plan.deployments.some(row => row.chainId === "xlayer")).toBe(true);
     const p = REVIEWED_ECONOMIC_SUPPLY_PLANS.get("syrupusdt-maple")!;
     expect(p.reviewer).toContain("D02 evidence lane");
     expect([p.reviewedAtSec, p.expiresAtSec]).toEqual([1793120053, 1795712053]);

@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { benchmarkRecordAgeSeconds, classifyYieldBenchmarkFreshness, YIELD_BENCHMARK_RECORD_MAX_AGE_SEC } from "@shared/lib/yield-benchmark-freshness";
 import { isValidIsoDateOnly } from "@shared/types/date-primitives";
+import { readRecord } from "@shared/lib/type-guards";
 import { throwIfAborted } from "../../lib/abort";
 import { getCache } from "../../lib/db-cache";
 import { assessFreshnessTimestamp } from "../../lib/api-freshness-age";
@@ -44,7 +45,7 @@ function parseSelicSeries(
     }
     if (parsed.length === 0) return null;
     for (let i = parsed.length - 1; i >= 0; i--) {
-      const row = parsed[i];
+      const row = readRecord(parsed[i]);
       const value = typeof row?.valor === "string" ? row.valor.trim() : "";
       // SGS uses decimal percentages, never fractions, exponents or numeric prefixes.
       let validDecimal = value.length > 0;

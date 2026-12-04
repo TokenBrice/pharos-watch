@@ -9,22 +9,22 @@ import {
   LIVE_RESERVE_QUEUE_HASH,
   SYNC_ORDERED_CONFIGURED_COINS,
   type LiveReserveCohortGrading,
-} from "../sync-live-reserves-shared";
-import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
-import { hasActiveChildLeaseForScheduledSlot } from "../../lib/scheduled-slot-reconciliation";
-import { parseJsonObject } from "../../lib/json-parse";
+} from "../cron/sync-live-reserves-shared";
+import { runWithOverloadRetry } from "./d1-overload-retry";
+import { hasActiveChildLeaseForScheduledSlot } from "./scheduled-slot-reconciliation";
+import { parseJsonObject } from "./json-parse";
 import {
   getReserveProducerPriority,
   reserveRecoveryAdmissionSql,
   type ReserveProducerPriority,
-} from "../../lib/reserve-producer-priority";
+} from "./reserve-producer-priority";
 import {
   buildLiveReserveCheckpointItemStartedStatement,
   identityBinds,
   identityWhereSql,
   ScheduledCheckpointOwnershipLostError,
   type ScheduledCheckpointIdentity,
-} from "../../lib/scheduled-checkpoint-primitives";
+} from "./scheduled-checkpoint-primitives";
 
 export type ScheduledCheckpointState =
   | "running"
@@ -181,6 +181,7 @@ const PLATFORM_ABANDONED_ERROR = "scheduled invocation ended before terminal che
 
 
 function parseChildDispositions(value: string): Record<string, ScheduledChildDisposition> {
+  // pharos-allow-fail-open: unreadable dispositions mark no child completed, so recovery reruns them
   const parsed = parseJsonObject(value) ?? {};
   return Object.fromEntries(
     Object.entries(parsed).filter((entry): entry is [string, ScheduledChildDisposition] =>

@@ -1,4 +1,4 @@
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { isRecord } from "@shared/lib/type-guards";
 import { ActivePriceCoverageHealthSchema } from "@shared/types/status/core";
 import type { ActivePriceCoverageHealth, StablecoinPublicationHealth } from "@shared/types/status";
@@ -15,7 +15,7 @@ export function unknownStablecoinPublicationHealth(
 ): StablecoinPublicationHealth {
   return {
     status: "unknown",
-    expectedActiveCount: ACTIVE_IDS.size,
+    expectedActiveCount: WORKER_ACTIVE_IDS.size,
     presentActiveCount: 0,
     waivedActiveCount: 0,
     missingActiveIds: [],
@@ -89,7 +89,7 @@ function parseStablecoinPublicationHealth(
   const ownCatalogComplete = coverage.complete === true
     && presentActiveCount + waivedActiveCount === expectedActiveCount
     && missingActiveIds.length === 0;
-  if (ownCatalogComplete && expectedActiveCount !== ACTIVE_IDS.size) {
+  if (ownCatalogComplete && expectedActiveCount !== WORKER_ACTIVE_IDS.size) {
     // A lifecycle deploy landed after this publication: reconcile it against the
     // deployed catalog. Price coverage partitions every published-catalog ID into
     // priced, nominal or missing, so retired IDs drop out and newly listed IDs are
@@ -100,7 +100,7 @@ function parseStablecoinPublicationHealth(
     ]);
     if (publishedCatalog.size === expectedActiveCount) {
       const waived = new Set(waivedActiveIds);
-      const current = [...ACTIVE_IDS];
+      const current = [...WORKER_ACTIVE_IDS];
       const reconciledMissing = current.filter((id) => !publishedCatalog.has(id));
       const reconciledWaived = current.filter((id) => waived.has(id));
       return {
@@ -115,7 +115,7 @@ function parseStablecoinPublicationHealth(
       };
     }
   }
-  const complete = ownCatalogComplete && expectedActiveCount === ACTIVE_IDS.size;
+  const complete = ownCatalogComplete && expectedActiveCount === WORKER_ACTIVE_IDS.size;
   return {
     status: complete ? "complete" : "incomplete",
     expectedActiveCount,
@@ -153,8 +153,8 @@ function parseActivePriceCoverageHealth(
   const nominalReferenceCount = parsed.data.nominalReferenceCount ?? 0;
   const accountedIds = [...pricedActiveIds, ...nominalReferenceIds];
   const accountedIdSet = new Set(accountedIds);
-  const reviews = resolveStablecoinPriceGapReviews([...ACTIVE_IDS], nowSec);
-  const marketHours = resolveStablecoinMarketHours([...ACTIVE_IDS], nowSec);
+  const reviews = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_IDS], nowSec);
+  const marketHours = resolveStablecoinMarketHours([...WORKER_ACTIVE_IDS], nowSec);
   const parseOptions = { nowSec, observedAt, reviewsById: reviews.activeById, marketHours };
   const missingDetailsById = parseMissingActivePriceDetailsById(coverage, parseOptions);
   const missingActiveAssets = (missingActiveIds.length > 0
@@ -187,13 +187,13 @@ function parseActivePriceCoverageHealth(
   ])].filter((id) => !acknowledgedIds.has(id) && !accountedIdSet.has(id)
     && !isScheduledClosureGap(marketHours, id, missingDetailsById.get(id)?.firstMissingAt));
   const complete = coverage.complete === true
-    && expectedActiveCount === ACTIVE_IDS.size
-    && presentActiveCount === ACTIVE_IDS.size
-    && pricedActiveCount != null && pricedActiveCount + nominalReferenceCount === ACTIVE_IDS.size
+    && expectedActiveCount === WORKER_ACTIVE_IDS.size
+    && presentActiveCount === WORKER_ACTIVE_IDS.size
+    && pricedActiveCount != null && pricedActiveCount + nominalReferenceCount === WORKER_ACTIVE_IDS.size
     && nominalReferenceCount === nominalReferenceIds.length
-    && accountedIds.length === ACTIVE_IDS.size
-    && accountedIdSet.size === ACTIVE_IDS.size
-    && accountedIds.every((stablecoinId) => ACTIVE_IDS.has(stablecoinId))
+    && accountedIds.length === WORKER_ACTIVE_IDS.size
+    && accountedIdSet.size === WORKER_ACTIVE_IDS.size
+    && accountedIds.every((stablecoinId) => WORKER_ACTIVE_IDS.has(stablecoinId))
     && missingPriceCount === 0
     && missingActiveIds.length === 0;
 

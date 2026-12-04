@@ -33,6 +33,11 @@ import { resolveMechanismArchetype } from "../../shared/lib/classification/resol
 import { BLACKLIST_TRACKED_STABLECOIN_IDS } from "../../shared/lib/blacklist-contract-specs.ts";
 import { getHeroPegLabel } from "../../shared/lib/classification.ts";
 import { getReserves } from "../../shared/lib/reserve-templates.ts";
+import {
+  WORKER_RUNTIME_LINK_LABELS,
+  WORKER_RUNTIME_ROUTE_ASSET_IDS,
+  WORKER_RUNTIME_ROUTE_FIELDS,
+} from "../../shared/lib/stablecoins/worker-runtime-projection.ts";
 import { isRecord as isPlainObject } from "../../shared/lib/type-guards.ts";
 import { atomicWriteFileSync } from "../lib/atomic-artifact-write.mts";
 import { isDirectRun } from "../lib/smoke-runtime.mjs";
@@ -775,15 +780,11 @@ export function projectWorkerRuntimeCoin(coin, index) {
     name: coin.name,
     pegCurrency: coin.flags.pegCurrency,
     governance: coin.flags.governance,
-    flags: {
-      pegCurrency: coin.flags.pegCurrency,
-      governance: coin.flags.governance,
-      ...(coin.flags.navToken == null ? {} : { navToken: coin.flags.navToken }),
-      ...(coin.flags.yieldBearing == null ? {} : { yieldBearing: coin.flags.yieldBearing }),
-    },
+    flags: coin.flags,
   };
-  if (typeof coin.geckoId === "string" && coin.geckoId.length > 0) {
-    projected.geckoId = coin.geckoId;
+  // Provider identities seed the Worker's cross-provider id indexes and fetches.
+  for (const key of ["llamaId", "geckoId", "cmcSlug"]) {
+    if (typeof coin[key] === "string" && coin[key].length > 0) projected[key] = coin[key];
   }
   if (typeof coin.detailProvider === "string" && coin.detailProvider.length > 0) {
     projected.detailProvider = coin.detailProvider;
@@ -820,6 +821,9 @@ export function projectWorkerRuntimeCoin(coin, index) {
   for (const key of ["mechanismArchetype", "windDownAnnouncedAt", "collateralQuality", "custodyModel", "frozenAt"]) {
     if (Object.prototype.hasOwnProperty.call(coin, key)) projected[key] = coin[key];
   }
+  // Cemetery, digest, and tape readers publish the complete authored obituary.
+  if (coin.obituary) projected.obituary = coin.obituary;
+  if (coin.listingStatusReview) projected.listingStatusReview = { changedAt: coin.listingStatusReview.changedAt };
   if (coin.mintAuthority) {
     projected.mintAuthority = {
       mintPath: coin.mintAuthority.mintPath,
@@ -831,17 +835,22 @@ export function projectWorkerRuntimeCoin(coin, index) {
       }),
     };
   }
-  if (coin.reserves) projected.reserves = coin.reserves.map(({ risk, pct, coinId }) => ({
-    risk, pct, ...(coinId == null ? {} : { coinId }),
-  }));
+  // Curated reserve fallbacks publish complete slices, not only DDR's risk mix.
+  if (coin.reserves) projected.reserves = coin.reserves;
   if (coin.blacklistabilityReview) {
     projected.blacklistabilityReview = { reviewedStatus: coin.blacklistabilityReview.reviewedStatus };
   }
   if (coin.dependencies) projected.dependencies = coin.dependencies.map(({ id, weight }) => ({ id, weight }));
-  if (coin.obituary) projected.obituary = { deathDate: coin.obituary.deathDate };
+  if (WORKER_RUNTIME_ROUTE_ASSET_IDS.has(coin.id) && coin.bridgeRouteRisk?.routes) {
+    projected.bridgeRouteRisk = {
+      routes: coin.bridgeRouteRisk.routes.map((route) => Object.fromEntries(
+        WORKER_RUNTIME_ROUTE_FIELDS.filter((field) => route[field] !== undefined).map((field) => [field, route[field]]),
+      )),
+    };
+  }
   // Recovery's redemption/peg sidecars need identity and documentation, not
   // the full issuer/research trees or unrelated link categories.
-  for (const key of ["variantOf", "pegReferenceId", "protocolSlug", "launchDate"]) {
+  for (const key of ["variantOf", "variantKind", "yieldConfig", "pegReferenceId", "protocolSlug", "launchDate"]) {
     if (Object.prototype.hasOwnProperty.call(coin, key)) projected[key] = coin[key];
   }
   if (coin.pegScoreCoverage) projected.pegScoreCoverage = { startDate: coin.pegScoreCoverage.startDate };
@@ -850,14 +859,12 @@ export function projectWorkerRuntimeCoin(coin, index) {
     ...(coin.proofOfReserves.provider == null ? {} : { provider: coin.proofOfReserves.provider }),
   };
   if (coin.links) projected.links = coin.links
-    .filter(({ label }) => ["Docs", "Proof of Reserve", "Transparency", "Website"].includes(label))
+    .filter(({ label }, index) => index === 0 || WORKER_RUNTIME_LINK_LABELS.has(label))
     .map(({ label, url }) => ({ label, url }));
-  // Only configured, non-suspended feeds need complete adapter inputs. Keep
-  // DDR's smaller flags/reserve slice for the rest of the catalog.
-  if (isPlainObject(coin.liveReservesConfig) && !coin.liveReservesConfig.suspended) {
-    projected.liveReservesConfig = coin.liveReservesConfig;
-    projected.flags = coin.flags;
-    if (coin.reserves) projected.reserves = coin.reserves;
+  // Only configured, non-suspended feeds need complete adapter inputs; a
+  // suspended feed keeps its review so the curated fallback stays complete.
+  if (isPlainObject(coin.liveReservesConfig)) {
+    if (!coin.liveReservesConfig.suspended) projected.liveReservesConfig = coin.liveReservesConfig;
     if (coin.reserveReview) projected.reserveReview = coin.reserveReview;
   }
   if (

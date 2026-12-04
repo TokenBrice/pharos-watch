@@ -3,7 +3,7 @@
  * Safety Score history plus legacy rows that have not been dual-written.
  * Methodology-boundary baselines are never projected as organic movements.
  */
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
   ScoreTapeEventPayloadSchema,
   type SafetyScoreTapeProvenance,
@@ -179,7 +179,7 @@ async function projectScoreByVariant(
       issuerId: deriveIssuerId(row.stablecoin_id),
       pegCurrency: null,
       chain: null,
-      title: `${TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.stablecoin_id} grade ${row.prev_grade} → ${row.grade}`,
+      title: `${WORKER_TRACKED_META_BY_ID.get(row.stablecoin_id)?.symbol ?? row.stablecoin_id} grade ${row.prev_grade} → ${row.grade}`,
       summary: `Safety grade ${isUpgrade ? "upgraded" : "downgraded"} from ${row.prev_grade} to ${row.grade}.`,
       payload: ScoreTapeEventPayloadSchema.parse({
         prevGrade: row.prev_grade,

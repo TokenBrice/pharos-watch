@@ -163,7 +163,7 @@ import type {
   CurrentPriceOverride,
 } from "../authoritative-price-sources";
 import { fetchAuthoritativeLivePriceOverrides } from "../authoritative-price-sources";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 
 type HistoricalMetaOverrides = Omit<Partial<StablecoinMeta>, "flags"> & {
   flags?: Partial<StablecoinMeta["flags"]>;

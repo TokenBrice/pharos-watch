@@ -6,7 +6,6 @@ import {
   ACTIVE_REVIEW_HOLD_STABLECOINS,
   ACTIVE_TOKENIZED_FUNDS,
   ACTIVE_VARIANT_STABLECOINS,
-  CORE_AGGREGATE_ACTIVE_IDS,
   CORE_AGGREGATE_ACTIVE_STABLECOINS,
 } from "../aggregate-registry";
 import {
@@ -49,7 +48,6 @@ describe("core stablecoin aggregate universe", () => {
 
     for (const stablecoin of CORE_AGGREGATE_ACTIVE_STABLECOINS) {
       expect(getListingClass(stablecoin.id)).toBe("core-stablecoin");
-      expect(CORE_AGGREGATE_ACTIVE_IDS.has(stablecoin.id)).toBe(true);
       expect(CLIENT_CORE_AGGREGATE_ACTIVE_IDS.has(stablecoin.id)).toBe(true);
       expect(isCoreAggregateStablecoinId(stablecoin.id)).toBe(true);
       expect(isTokenizedFundId(stablecoin.id)).toBe(false);
@@ -66,7 +64,7 @@ describe("core stablecoin aggregate universe", () => {
       ...ACTIVE_TOKENIZED_FUNDS,
       ...ACTIVE_REVIEW_HOLD_STABLECOINS,
     ]) {
-      expect(CORE_AGGREGATE_ACTIVE_IDS.has(stablecoin.id)).toBe(false);
+      expect(CORE_AGGREGATE_ACTIVE_STABLECOINS).not.toContain(stablecoin);
     }
 
     expect(CLIENT_ACTIVE_VARIANT_IDS.size).toBe(ACTIVE_VARIANT_STABLECOINS.length);

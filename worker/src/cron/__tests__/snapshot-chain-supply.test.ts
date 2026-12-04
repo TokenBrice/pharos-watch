@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach, onTestFinished } from "vitest";
-import { mockRegistry } from "../../test-helpers/cron";
+import { mockWorkerFixture } from "../../test-helpers/cron";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 import {
@@ -10,26 +10,13 @@ import {
 
 const mockD1 = makeChainSupplySnapshotDb;
 
-vi.mock("@shared/lib/stablecoins/registry", () => mockRegistry({
-  stablecoins: [
-    { id: "usdt-tether", symbol: "USDT", flags: { pegCurrency: "USD" } },
-    { id: "usdc-circle", symbol: "USDC", flags: { pegCurrency: "USD" } },
-  ],
-}));
-
 vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => {
   const actual = await importOriginal<typeof WorkerRuntimeRegistry>();
-  const metaById = new Map(actual.WORKER_ACTIVE_META_BY_ID);
-  const usdc = metaById.get("usdc-circle")!;
-  metaById.set("usdc-circle", {
-    ...usdc, contracts: [{ chain: "Ethereum", address: "0x1", decimals: 6 }], tradedContracts: [],
-  });
-  metaById.set("missing-coin", {
-    ...usdc, id: "missing-coin",
-    contracts: [{ chain: "Ethereum", address: "0x1", decimals: 6 }],
-    tradedContracts: [{ chain: "BSC", address: "0x2", decimals: 6 }],
-  });
-  return { ...actual, WORKER_ACTIVE_META_BY_ID: metaById };
+  const usdt = actual.WORKER_ACTIVE_META_BY_ID.get("usdt-tether") as never;
+  const usdc = actual.WORKER_ACTIVE_META_BY_ID.get("usdc-circle")!;
+  const contracts = [{ chain: "Ethereum", address: "0x1", decimals: 6 }];
+  return mockWorkerFixture({ stablecoins: [usdt, { ...usdc, contracts, tradedContracts: [] },
+    { id: "missing-coin", symbol: "MISS", flags: usdc.flags, contracts, tradedContracts: [{ chain: "BSC", address: "0x2", decimals: 6 }] }] });
 });
 
 

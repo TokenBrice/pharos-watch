@@ -6,7 +6,7 @@ import type {
   DepegObservationUnavailableReason,
 } from "../depeg-detection/types";
 import { HiveMarketDiagnosticSchema } from "@shared/types/hive-market-price";
-import { ACTIVE_IDS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS, WORKER_FROZEN_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { readRecord } from "@shared/lib/type-guards";
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { getOnchainSupplyHoldReason, prefersOnChainSupplyMcap } from "@shared/lib/onchain-supply-probe";
@@ -208,7 +208,7 @@ export function countFallbackCoingeckoAssets(
   const coverageIds = new Set((trackedCoverage?.assets ?? []).map((asset) => String(asset.id)));
   // Frozen snapshots are injected from the archive, never served by CoinGecko.
   return assets.filter((asset) =>
-    !coverageIds.has(String(asset.id)) && !FROZEN_IDS.has(String(asset.id))
+    !coverageIds.has(String(asset.id)) && !WORKER_FROZEN_IDS.has(String(asset.id))
   ).length;
 }
 
@@ -598,11 +598,11 @@ export function buildStablecoinsSyncResult(input: {
   const finalMissing = input.assets.filter(hasMissingPrice).length;
   const nowSec = input.syncStartSec ?? Math.floor(Date.now() / 1000);
   const priceSourceHealth = buildPriceSourceHealth(input.assets);
-  const activeAssets = input.assets.filter((asset) => ACTIVE_IDS.has(asset.id));
+  const activeAssets = input.assets.filter((asset) => WORKER_ACTIVE_IDS.has(asset.id));
   const activeHealth = buildPriceSourceHealth(activeAssets);
   // Missing catalog rows are also missing prices, not a smaller denominator.
   const presentActiveIds = new Set(activeAssets.map((asset) => asset.id));
-  const absentActiveCount = ACTIVE_IDS.size - presentActiveIds.size;
+  const absentActiveCount = WORKER_ACTIVE_IDS.size - presentActiveIds.size;
   activeHealth.sourceDistribution.missing += absentActiveCount;
   const activePriceCoverage = input.activePriceCoverage
     ?? evaluateStablecoinActivePriceCoverage(input.assets, undefined, {
@@ -615,7 +615,7 @@ export function buildStablecoinsSyncResult(input: {
   // review automatically re-alerts on the next sync. Scheduled closures are
   // counted separately; they are never acknowledgements. Absent catalog rows are
   // missing prices too and acknowledge the same way.
-  const resolvedGapReviews = resolveStablecoinPriceGapReviews([...ACTIVE_IDS], nowSec);
+  const resolvedGapReviews = resolveStablecoinPriceGapReviews([...WORKER_ACTIVE_IDS], nowSec);
   const scheduledClosures = new Set(activePriceCoverage.scheduledClosureGapIds);
   let acknowledgedMissingCount = 0;
   let scheduledClosureMissingCount = 0;
@@ -631,7 +631,7 @@ export function buildStablecoinsSyncResult(input: {
     supplyCoverage: activeHealth.supplyCoverage,
     acknowledgedMissingCount,
     scheduledClosureMissingCount,
-    totalAssets: ACTIVE_IDS.size,
+    totalAssets: WORKER_ACTIVE_IDS.size,
   };
   const pricingSourceAuditReport = buildPricingSourceAuditReport(input.assets, input.providerDiagnostics ?? []);
   const publicationCoverage = evaluateStablecoinPublicationCoverage(

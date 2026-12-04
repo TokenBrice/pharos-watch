@@ -68,18 +68,19 @@ export function decodeSuiClmmInspectResults(result: unknown, snapshot: SuiClmmSn
   if (!isRecord(result) || result.error != null || !isRecord(result.effects) || !isRecord(result.effects.status) || result.effects.status.status !== "success" || !Array.isArray(result.results) || result.results.length !== requests.length) throw new Error("sui-inspect-execution-failed");
   const expectedPool = snapshot.references.find((object) => object.objectId === snapshot.pool.poolId);
   const sharedPool = Array.isArray(result.effects.sharedObjects)
-    ? result.effects.sharedObjects.find((object) => isRecord(object) && object.objectId === snapshot.pool.poolId)
+    ? (result.effects.sharedObjects as unknown[]).find((object) => isRecord(object) && object.objectId === snapshot.pool.poolId)
     : null;
   if (!expectedPool || !isRecord(sharedPool) || suiUint(sharedPool.version).toString() !== expectedPool.version || sharedPool.digest !== expectedPool.digest) throw new Error("sui-inspect-state-changed");
   return result.results.map((item, index) => {
     if (!isRecord(item) || !Array.isArray(item.returnValues) || item.returnValues.length !== 1 || !Array.isArray(item.returnValues[0])) throw new Error("sui-inspect-return-missing");
-    const [raw, type] = item.returnValues[0];
+    const [raw, type] = item.returnValues[0] as unknown[];
     const expectedType = `${SUI_CLMM_DEPLOYMENTS[snapshot.pool.family].typePackage}::pool::${snapshot.pool.family === "cetus" ? "CalculatedSwapResult" : "SwapResult"}`;
     if (type !== expectedType || !Array.isArray(raw) || raw.some((byte) => !Number.isInteger(byte) || byte < 0 || byte > 255)) throw new Error("sui-inspect-return-identity-mismatch");
+    const bytes = raw as number[];
     function unsigned(offset: number, size: number): bigint {
-      if (offset + size > raw.length) throw new Error("sui-inspect-truncated-result");
+      if (offset + size > bytes.length) throw new Error("sui-inspect-truncated-result");
       let value = 0n;
-      for (let i = offset + size - 1; i >= offset; i--) value = value << 8n | BigInt(raw[i]);
+      for (let i = offset + size - 1; i >= offset; i--) value = value << 8n | BigInt(bytes[i]);
       return value;
     }
     let amountIn: bigint;

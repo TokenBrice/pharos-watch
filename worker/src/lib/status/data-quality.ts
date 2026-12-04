@@ -15,7 +15,7 @@ import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { isKinesisWrapperSupplyId } from "@shared/lib/onchain-supply-probe";
 import { isKinesisWrapperSupplyCutoverActive } from "@shared/lib/supply-perimeter-changes";
 import { isObservedPrice } from "@shared/lib/pricing-source-policy";
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import type { ActivePriceCoverageHealth, DataQuality, StablecoinPublicationHealth } from "@shared/types/status";
 import { NominalPriceReferenceSchema } from "@shared/types/price";
 import { logWorkerEvent } from "../structured-log";
@@ -105,7 +105,7 @@ export async function getDataQuality(
   // Counting either inflates the ratio and drives false degradations.
   // DefiLlama residuals and pre-launch canonical coins should not drive the
   // active canonical missing-price ratio.
-  const activeCanonicalAssets = stablecoinAssets.filter((asset) => ACTIVE_IDS.has(asset.id));
+  const activeCanonicalAssets = stablecoinAssets.filter((asset) => WORKER_ACTIVE_IDS.has(asset.id));
   let stablecoinPublication = options?.stablecoinPublication ?? unknownStablecoinPublicationHealth();
   if (options?.stablecoinPublication == null) {
     try {

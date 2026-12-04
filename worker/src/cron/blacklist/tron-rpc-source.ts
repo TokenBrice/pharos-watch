@@ -1,4 +1,5 @@
-import { decodeAddressWord, readDataWord, type RateLimitedFetch } from "../../lib/evm-logs";
+import { decodeStrictAddressWord } from "../../lib/evm-abi-codec";
+import { readDataWord, type RateLimitedFetch } from "../../lib/evm-logs";
 import type { ContractEventConfig } from "../../lib/blacklist-contracts";
 import type { BlacklistRow, TronScanTelemetry } from "../../lib/blacklist/shared";
 import type { BlacklistRunBudget } from "../../lib/blacklist/run-budget";
@@ -17,7 +18,7 @@ export function parseTronRpcEvent(
   if (!event) throw new TronRpcError("tron-rpc-unknown-event");
   const addressWord = log.topics[event.addressTopicIndex ?? 1];
   if (!/^0x0{24}[0-9a-f]{40}$/i.test(addressWord ?? "")) throw new TronRpcError("tron-rpc-invalid-event-address");
-  const address = decodeAddressWord(addressWord)!;
+  const address = decodeStrictAddressWord(`0x${addressWord!.slice(2)}`)!;
   const amountWord = event.hasAmount ? readDataWord(log.data, event.amountDataIndex ?? 0) : null;
   if (event.hasAmount && (amountWord == null || !/^0x[0-9a-f]{64}$/i.test(amountWord))) {
     throw new TronRpcError("tron-rpc-invalid-event-amount");

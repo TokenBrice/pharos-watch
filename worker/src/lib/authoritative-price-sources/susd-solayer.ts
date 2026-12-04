@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { PeggedAsset } from "../../cron/sync-stablecoins/enrich-prices-shared";
+import type { PeggedAsset } from "../pegged-asset";
 import { CIRCUIT_SOURCE } from "../constants";
 import { fetchJsonWithRetry } from "../fetch-retry";
 import { getRpcAuthHeaders, registryRpcUrls } from "../chain-registry";

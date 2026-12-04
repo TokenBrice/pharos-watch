@@ -1,5 +1,5 @@
 import { getCronJobMeta } from "@shared/lib/cron-jobs";
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { numberValue as finiteNumber } from "@shared/lib/type-guards";
 import { normalizeChainId } from "@shared/types/chain-identity";
 import { throwIfAborted } from "../../lib/abort";
@@ -58,7 +58,7 @@ export interface RoycoDawnSourceResult {
 
 export async function fetchRoycoDawnSources(signal?: AbortSignal): Promise<RoycoDawnSourceResult> {
   const budget = createOptionalSourceBudget("Royco Dawn sources", OPTIONAL_PROTOCOL_API_BUDGET_MS, signal);
-  const trackedByAddress = buildTrackedYieldAssetIndex(ACTIVE_STABLECOINS, YIELD_VARIANT_MAP);
+  const trackedByAddress = buildTrackedYieldAssetIndex(WORKER_ACTIVE_STABLECOINS, YIELD_VARIANT_MAP);
   const observedAt = Math.floor(Date.now() / 1000);
   const results: ResolvedYieldCandidate[] = [];
 

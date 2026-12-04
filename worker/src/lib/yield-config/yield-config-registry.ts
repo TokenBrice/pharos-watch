@@ -5,14 +5,14 @@ import type {
   YieldBenchmarkKey,
 } from "@shared/types/yield";
 import { buildOnChainSourceKey } from "../yield-utils";
-import { TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
+import { WORKER_TRACKED_META_BY_ID } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { findReviewedYieldSourceExclusion } from "./yield-opportunity-exclusions";
 
 export function isPriceDerivedYieldEligible(stablecoinId: string, intentionalGapReason?: string): boolean {
-  const meta = TRACKED_META_BY_ID.get(stablecoinId);
+  const meta = WORKER_TRACKED_META_BY_ID.get(stablecoinId);
   const yieldType = meta?.yieldConfig?.yieldType;
   const referenceCurrency = meta?.pegReferenceId
-    ? TRACKED_META_BY_ID.get(meta.pegReferenceId)?.flags.pegCurrency
+    ? WORKER_TRACKED_META_BY_ID.get(meta.pegReferenceId)?.flags.pegCurrency
     : meta?.flags.pegCurrency;
   return (yieldType === "nav-appreciation" || yieldType === "lending-vault")
     && referenceCurrency === "USD"

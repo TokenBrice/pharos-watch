@@ -1,4 +1,6 @@
+import { vi } from "vitest";
 import { buildStablecoinRegistryIndexes } from "@shared/lib/stablecoins/registry-indexes";
+import type * as WorkerRuntimeRegistry from "@shared/lib/stablecoins/worker-runtime-registry";
 
 /**
  * Factory for stubbing `@shared/lib/stablecoins/registry` in cron tests.
@@ -81,15 +83,17 @@ export function mockRegistry(options: MockRegistryOptions): MockRegistryExports 
 
 /** The same fixture universe exposed through the bounded Worker registry. */
 export function mockWorkerRuntimeRegistry(options: MockRegistryOptions) {
-  const registry = mockRegistry(options);
   return {
-    WORKER_TRACKED_STABLECOINS: registry.TRACKED_STABLECOINS,
-    WORKER_TRACKED_META_BY_ID: registry.TRACKED_META_BY_ID,
-    WORKER_ACTIVE_STABLECOINS: registry.ACTIVE_STABLECOINS,
-    WORKER_ACTIVE_IDS: registry.ACTIVE_IDS,
-    WORKER_ACTIVE_META_BY_ID: registry.ACTIVE_META_BY_ID,
-    WORKER_FROZEN_IDS: registry.FROZEN_IDS,
-    WORKER_READABLE_IDS: registry.READABLE_IDS,
+    ...Object.fromEntries(Object.entries(mockRegistry(options)).map(([key, value]) => [`WORKER_${key}`, value])) as
+      { [K in keyof MockRegistryExports as `WORKER_${K}`]: MockRegistryExports[K] },
     hasWorkerLiveReserves: (coin: MockRegistryStablecoin) => coin.liveReservesConfig != null,
   };
+}
+
+/** Fixture views; tracked lookups patch the real catalog that module-level price-source definitions read. */
+export async function mockWorkerFixture(options: MockRegistryOptions) {
+  const actual = await vi.importActual<typeof WorkerRuntimeRegistry>("@shared/lib/stablecoins/worker-runtime-registry");
+  const trackedMetaById = new Map<string, unknown>(actual.WORKER_TRACKED_META_BY_ID);
+  for (const [id, meta] of options.trackedMetaById ?? []) trackedMetaById.set(id, { ...actual.WORKER_TRACKED_META_BY_ID.get(id), ...meta as object });
+  return { ...actual, ...mockWorkerRuntimeRegistry({ ...options, trackedMetaById }) };
 }

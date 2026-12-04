@@ -8,9 +8,9 @@ import { round1 } from "@shared/lib/math";
 import type { StablecoinData } from "@shared/types/supply";
 import { getCirculatingRawOrNull, getPrevWeekRawOrNull, isOutageFallbackCarry } from "@shared/lib/supply";
 import { getDisplayedPsi } from "@shared/lib/psi-view-model";
-import { CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/aggregate-registry";
+import { WORKER_CORE_AGGREGATE_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-aggregate-registry";
 import { CORE_STABLECOIN_AGGREGATE_UNIVERSE } from "@shared/lib/stablecoins/aggregate-universe";
-import { ACTIVE_IDS } from "@shared/lib/stablecoins/registry";
+import { WORKER_ACTIVE_IDS } from "@shared/lib/stablecoins/worker-runtime-registry";
 import { bucketUnixSecondsToUtcDay } from "@shared/lib/time-buckets";
 import { getConditionBand } from "@shared/lib/psi-policy";
 import { loadStablecoinsCache } from "../../lib/stablecoins-cache";
@@ -170,7 +170,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
         digestVersion: 2,
         aggregateUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
         totalMcapUsd: 0,
-        supplyCoverage: { complete: false, observedCount: 0, unavailableCount: CORE_AGGREGATE_ACTIVE_IDS.size },
+        supplyCoverage: { complete: false, observedCount: 0, unavailableCount: WORKER_CORE_AGGREGATE_ACTIVE_IDS.size },
         mcap7dDelta: null,
         degradedSources: [stablecoinsCacheResult.reason],
         activeDepegCount: null,
@@ -199,9 +199,9 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   }
 
   const stablecoinAssets = stablecoinsCacheResult.payload.peggedAssets as StablecoinData[];
-  const trackedStablecoinAssets = stablecoinAssets.filter((coin) => ACTIVE_IDS.has(coin.id));
+  const trackedStablecoinAssets = stablecoinAssets.filter((coin) => WORKER_ACTIVE_IDS.has(coin.id));
   const coreAggregateStablecoinAssets = trackedStablecoinAssets.filter((coin) =>
-    CORE_AGGREGATE_ACTIVE_IDS.has(coin.id),
+    WORKER_CORE_AGGREGATE_ACTIVE_IDS.has(coin.id),
   );
   const stablecoinAssetById = new Map<string, StablecoinData>();
   const mcapById = new Map<string, number>();
@@ -265,9 +265,9 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     db,
     evidence,
     trackedStablecoinAssets,
-    trackedStablecoinIds: ACTIVE_IDS,
+    trackedStablecoinIds: WORKER_ACTIVE_IDS,
     coreAggregateStablecoinAssets,
-    coreAggregateStablecoinIds: CORE_AGGREGATE_ACTIVE_IDS,
+    coreAggregateStablecoinIds: WORKER_CORE_AGGREGATE_ACTIVE_IDS,
     stablecoinAssetById,
     mcapById,
     currentPegObservationById,
@@ -285,7 +285,7 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
   if (!ctx.stablecoinsCacheIsFresh) {
     collectorResults.push(collectorDegraded(undefined, "stablecoins-cache-stale"));
   }
-  if (coreCoinCount < CORE_AGGREGATE_ACTIVE_IDS.size) {
+  if (coreCoinCount < WORKER_CORE_AGGREGATE_ACTIVE_IDS.size) {
     collectorResults.push(collectorResult(undefined, [], ["supply-current-unavailable"]));
   }
   if (baselineCoinCount < coreCoinCount) {
@@ -437,20 +437,20 @@ export async function buildDailyDigestInput(db: D1Database): Promise<DailyDigest
     digestVersion: 2,
     aggregateUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
     totalMcapUsd,
-    supplyCoverage: { complete: coreCoinCount === CORE_AGGREGATE_ACTIVE_IDS.size,
+    supplyCoverage: { complete: coreCoinCount === WORKER_CORE_AGGREGATE_ACTIVE_IDS.size,
       observedCount: coreCoinCount,
-      unavailableCount: CORE_AGGREGATE_ACTIVE_IDS.size - coreCoinCount - carriedSupplyIds.length,
+      unavailableCount: WORKER_CORE_AGGREGATE_ACTIVE_IDS.size - coreCoinCount - carriedSupplyIds.length,
       ...(carriedSupplyIds.length > 0 ? {
         carriedCount: carriedSupplyIds.length,
         carriedIds: [...carriedSupplyIds].sort(),
       } : {}),
       memberFingerprint: await sha256Hex(JSON.stringify([
-        CORE_STABLECOIN_AGGREGATE_UNIVERSE, [...CORE_AGGREGATE_ACTIVE_IDS].sort(),
+        CORE_STABLECOIN_AGGREGATE_UNIVERSE, [...WORKER_CORE_AGGREGATE_ACTIVE_IDS].sort(),
       ])) },
     mcap7dDelta: baselineCoinCount === 0 ? null : baselineMcapUsd - totalPrevWeek,
     mcap7dDeltaCoverage: {
       coveredCoins: baselineCoinCount,
-      totalCoins: CORE_AGGREGATE_ACTIVE_IDS.size,
+      totalCoins: WORKER_CORE_AGGREGATE_ACTIVE_IDS.size,
       coveredMcapUsd: baselineMcapUsd,
     },
     totalMcapAth,

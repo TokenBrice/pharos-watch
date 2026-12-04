@@ -10,9 +10,9 @@ const pricingStageMocks = vi.hoisted(() => ({
   enrichMissingPrices: vi.fn(),
 }));
 
-vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@shared/lib/stablecoins/registry")>();
-  const TRACKED_META_BY_ID = new Map(actual.TRACKED_META_BY_ID);
+vi.mock("@shared/lib/stablecoins/worker-runtime-registry", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@shared/lib/stablecoins/worker-runtime-registry")>();
+  const TRACKED_META_BY_ID = new Map(actual.WORKER_TRACKED_META_BY_ID);
   TRACKED_META_BY_ID.set("usdt-tether", {
     ...TRACKED_META_BY_ID.get("usdt-tether"),
     geckoId: "canonical-usdt",
@@ -38,8 +38,8 @@ vi.mock("@shared/lib/stablecoins/registry", async (importOriginal) => {
 
   return {
     ...actual,
-    TRACKED_META_BY_ID,
-    ACTIVE_META_BY_ID,
+    WORKER_TRACKED_META_BY_ID: TRACKED_META_BY_ID,
+    WORKER_ACTIVE_META_BY_ID: ACTIVE_META_BY_ID,
   };
 });
 
