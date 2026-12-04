@@ -3,6 +3,7 @@ import {
   BUDGETS,
   capture,
   captureReleaseIdentity,
+  countFailedJsonRequests,
   LONG_DWELL_VIEWPORT,
   MAX_DIAGNOSTIC_BODY_BYTES,
   MAX_DIAGNOSTIC_ERRORS,
@@ -72,6 +73,20 @@ describe("production performance probe", () => {
     });
     expect(captureReleaseIdentity({ GITHUB_SHA: "  " })).toBeNull();
   });
+  it.each([
+    ["ignores a 200 abort after an earlier completed same-URL request", [{ status: 304 }, { status: 200, error: "net::ERR_ABORTED" }], 0, 1],
+    ["fails a first-request abort", [{ status: 200, error: "net::ERR_ABORTED" }], 1, 0],
+    ["fails a non-200 abort", [{ status: 200 }, { status: 503, error: "net::ERR_ABORTED" }], 1, 0],
+    ["fails a header-less abort", [{ status: 200 }, { error: "net::ERR_ABORTED" }], 1, 0],
+    ["fails an abort whose prior same-URL request failed", [{ status: 500 }, { status: 200, error: "net::ERR_ABORTED" }], 2, 0],
+    ["fails an abort whose prior same-URL request never finished", [{ status: 200, end: undefined }, { status: 200, error: "net::ERR_ABORTED" }], 2, 0],
+    ["fails other errors after a completed request", [{ status: 200 }, { status: 200, error: "net::ERR_FAILED" }], 1, 0],
+    ["fails an abort after a different URL completed", [{ status: 200, url: "/_site-data/b" }, { status: 200, error: "net::ERR_ABORTED" }], 1, 0],
+  ])("%s", (_name, rows, failedRequests, ignoredAbortedRequests) => {
+    const json = rows.map((row) => ({ url: "/_site-data/a", end: row.error ? undefined : 2, ...row }));
+    expect(countFailedJsonRequests(json)).toEqual({ failedRequests, ignoredAbortedRequests });
+  });
+
   it("uses largest CLS session instead of summing a long dwell", () => {
     expect(sessionCls([{ time: 100, value: 0.1 }, { time: 800, value: 0.1 }, { time: 3000, value: 0.15 }])).toBeCloseTo(0.2);
     expect(sessionCls(Array.from({ length: 8 }, (_, i) => ({ time: i * 900, value: 0.1 })))).toBeCloseTo(0.6);

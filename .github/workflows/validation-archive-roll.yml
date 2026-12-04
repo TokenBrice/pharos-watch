@@ -1,0 +1,194 @@
+name: Validation Archive Roll
+
+# Daily pre-cliff rolling validation archive (#2403): seal the previous UTC day
+# under pinned/validation/rolling/ and verify its manifest. Read-only against
+# production D1 (indexed SELECTs) and write-once into R2 (If-None-Match: *).
+# Both scheduled slots roll the same day in --from/--to range mode, which skips
+# an already-sealed day, so the second slot is a safe retry of the first.
+# Manual dispatch defaults to --dry-run; mode=baseline is the dispatch-only
+# pre-cliff baseline seal. Runbook: docs/process/pre-cliff-baseline.md
+
+on:
+  schedule:
+    - cron: "30 0 * * *"
+    - cron: "30 2 * * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "roll (daily archive) or baseline (pre-cliff seal; run after 08:00 UTC)"
+        required: true
+        default: roll
+        type: choice
+        options: [roll, baseline]
+      dry_run:
+        description: "Pass --dry-run (reads only, no R2 writes); clear to seal"
+        required: true
+        default: true
+        type: boolean
+      date:
+        description: "roll: first/only day (default previous UTC day); baseline: required capture date (YYYY-MM-DD)"
+        required: false
+        type: string
+      to:
+        description: "roll only: optional last day of a catch-up range (YYYY-MM-DD)"
+        required: false
+        type: string
+
+concurrency: {group: validation-archive-roll, cancel-in-progress: false}
+
+permissions:
+  contents: read
+
+jobs:
+  archive:
+    # Main-only before checkout or credential use: a feature-branch dispatch
+    # would otherwise run branch code with the repository Cloudflare token.
+    if: ${{ github.ref == 'refs/heads/main' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # verify reads the design doc at each baseline manifest gitSha.
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: $/.github/actions/setup-workspace
+      - name: Plan the archive run
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_MODE: ${{ inputs.mode }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+          INPUT_DATE: ${{ inputs.date }}
+          INPUT_TO: ${{ inputs.to }}
+          # Scheduled rolls cover archived days 2026-12-08..2027-04-18
+          # (first run 2026-12-09, last run 2027-04-19); dispatch is unbounded.
+          SCHEDULE_FIRST_DAY: "2026-12-08"
+          SCHEDULE_LAST_DAY: "2027-04-18"
+        shell: bash
+        run: |
+          set -euo pipefail
+          ymd='^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+          yesterday="$(date -u -d yesterday +%F)"
+          if [[ "$EVENT_NAME" == schedule ]]; then
+            mode=roll dry_run=false from="$yesterday" to="$yesterday"
+            if [[ "$yesterday" < "$SCHEDULE_FIRST_DAY" || "$yesterday" > "$SCHEDULE_LAST_DAY" ]]; then
+              echo "::notice::$yesterday is outside the scheduled window $SCHEDULE_FIRST_DAY..$SCHEDULE_LAST_DAY; nothing to roll."
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          else
+            mode="$INPUT_MODE" dry_run="$INPUT_DRY_RUN"
+            from="${INPUT_DATE:-$yesterday}" to="${INPUT_TO:-${INPUT_DATE:-$yesterday}}"
+            if [[ "$mode" == baseline && ( -z "${INPUT_DATE:-}" || -n "${INPUT_TO:-}" ) ]]; then
+              echo "::error::baseline requires date and does not take to."
+              exit 1
+            fi
+          fi
+          for value in "$from" "$to"; do
+            [[ "$value" =~ $ymd ]] || { echo "::error::Invalid date input (expected YYYY-MM-DD)."; exit 1; }
+          done
+          [[ "$mode" == roll || "$mode" == baseline ]] || { echo "::error::Invalid mode input (expected roll or baseline)."; exit 1; }
+          [[ "$dry_run" == true || "$dry_run" == false ]] || { echo "::error::Invalid dry_run input (expected true or false)."; exit 1; }
+          # Validate calendar dates, ordering, span, grace, and retention up front before any write.
+          node -e '
+            const [mode, from, to] = process.argv.slice(1);
+            const parseDay = (s) => {
+              const [y, m, d] = s.split("-").map(Number);
+              const dt = new Date(Date.UTC(y, m - 1, d));
+              if (dt.toISOString().slice(0, 10) !== s) throw new Error(`Invalid calendar date: ${s}`);
+              return Math.floor(dt.getTime() / 1000);
+            };
+            const fromSec = parseDay(from);
+            const toSec = parseDay(to);
+            if (mode === "roll") {
+              if (toSec < fromSec) throw new Error("roll to must be on or after from");
+              const span = Math.floor((toSec - fromSec) / 86400) + 1;
+              if (span > 180) throw new Error(`roll range exceeds 180 days (${span})`);
+              const now = new Date();
+              const nowSec = Math.floor(now.getTime() / 1000);
+              const todayUtc = now.toISOString().slice(0, 10);
+              for (let sec = fromSec; sec <= toSec; sec += 86400) {
+                const day = new Date(sec * 1000).toISOString().slice(0, 10);
+                if (day >= todayUtc) throw new Error(`roll day has not ended: ${day}`);
+                if (nowSec < sec + 86400 + 900) throw new Error(`roll day inside 15m grace window: ${day}`);
+                if (nowSec - sec > 30 * 86400) throw new Error(`roll day outside 30d D1 retention: ${day}`);
+              }
+            }
+          ' "$mode" "$from" "$to"
+          {
+            echo "run=true"
+            echo "mode=$mode"
+            echo "dry_run=$dry_run"
+            echo "from=$from"
+            echo "to=$to"
+          } >> "$GITHUB_OUTPUT"
+          echo "Planned $mode $from..$to (dry_run=$dry_run, event=$EVENT_NAME)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Roll and verify the rolling archive
+        if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'roll' }}
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_MONITOR_API_TOKEN || secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_MEASUREMENTS_ACCESS_KEY_ID: ${{ secrets.R2_MEASUREMENTS_ACCESS_KEY_ID }}
+          R2_MEASUREMENTS_SECRET_ACCESS_KEY: ${{ secrets.R2_MEASUREMENTS_SECRET_ACCESS_KEY }}
+          DRY_RUN: ${{ steps.plan.outputs.dry_run }}
+          FROM_DAY: ${{ steps.plan.outputs.from }}
+          TO_DAY: ${{ steps.plan.outputs.to }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli=(npx --no-install tsx scripts/maintenance/freeze-validation-archive.ts)
+          # Roll and verify each day independently (with --from D --to D so an already-sealed
+          # day is skipped, not a collision). Verifying each day immediately ensures a later
+          # day's uncaught transport error never leaves an earlier sealed manifest unverified.
+          overall_status=0
+          day="$FROM_DAY"
+          while [[ ! "$day" > "$TO_DAY" ]]; do
+            args=(roll --from "$day" --to "$day")
+            if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); fi
+            out="$RUNNER_TEMP/roll-$day.json"
+            day_status=0
+            "${cli[@]}" "${args[@]}" | tee "$out" || day_status=$?
+            { echo "### roll $day"; echo '```json'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            if [[ "$day_status" != 0 ]]; then
+              overall_status="$day_status"
+            elif [[ "$DRY_RUN" == true ]]; then
+              if [[ -s "$out" ]]; then
+                node -e '
+                  const fs = require("node:fs");
+                  const p = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                  const days = Array.isArray(p.days) ? p.days : [p];
+                  const roles = new Set(days.flatMap((d) => (d.objects || []).map((o) => o.role)));
+                  const required = ["regional-eligibility:kraken-eea-offerings", "regional-eligibility:coinbase-eea-mica"];
+                  const missing = required.filter((r) => !roles.has(r));
+                  if (missing.length > 0) console.log(`::warning::Dry-run missing live eligibility roles: ${missing.join(", ")}`);
+                  else console.log("::notice::Dry-run captured both Kraken and Coinbase regional-eligibility payloads.");
+                ' "$out" || true
+              fi
+            else
+              "${cli[@]}" verify --manifest "pinned/validation/rolling/manifests/$day.json" || overall_status=1
+            fi
+            day="$(date -u -d "$day + 1 day" +%F)"
+          done
+          exit "$overall_status"
+      - name: Seal and verify the pre-cliff baseline
+        if: ${{ steps.plan.outputs.run == 'true' && steps.plan.outputs.mode == 'baseline' }}
+        env:
+          PHAROS_API_KEY: ${{ secrets.PHAROS_API_KEY }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          R2_MEASUREMENTS_ACCESS_KEY_ID: ${{ secrets.R2_MEASUREMENTS_ACCESS_KEY_ID }}
+          R2_MEASUREMENTS_SECRET_ACCESS_KEY: ${{ secrets.R2_MEASUREMENTS_SECRET_ACCESS_KEY }}
+          DRY_RUN: ${{ steps.plan.outputs.dry_run }}
+          BASELINE_DATE: ${{ steps.plan.outputs.from }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          cli=(npx --no-install tsx scripts/maintenance/freeze-validation-archive.ts)
+          args=(baseline --date "$BASELINE_DATE")
+          if [[ "$DRY_RUN" == true ]]; then args+=(--dry-run); else args+=(--seal); fi
+          out="$RUNNER_TEMP/baseline.json"
+          status=0
+          "${cli[@]}" "${args[@]}" | tee "$out" || status=$?
+          { echo '### baseline'; echo '```json'; cat "$out"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$status" != 0 || "$DRY_RUN" == true ]]; then exit "$status"; fi
+          "${cli[@]}" verify --manifest "pinned/validation/pre-cliff-${BASELINE_DATE:0:7}/manifest.json"

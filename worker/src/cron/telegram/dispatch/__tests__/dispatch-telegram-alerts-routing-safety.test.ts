@@ -32,6 +32,24 @@ import * as dbCache from "../../../../lib/db-cache";
 import * as freezeJob from "../../jobs/freeze-job";
 import { TELEGRAM_DISPATCH_SOFT_DEADLINE_MS } from "../../../../telegram/common/constants";
 
+const nowS = () => Math.floor(Date.now() / 1000);
+const USDC = "usdc-circle";
+const dispatch = (harness: { db: D1Database }) => dispatchTelegramAlerts(harness.db, "bot-token");
+const expectNoSends = () => expect(telegramDeliveryTranscript).toEqual([]);
+const expectSentOnlyTo = (chatId: string) =>
+  expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId })]);
+
+const seedActiveChats = (harness: DispatchHarness, now: number, ...chatIds: string[]) =>
+  harness.seed({ subscribers: chatIds.map((chatId) => ({ chatId, lastActiveAt: now })) });
+
+/** telegram_jobs rows `[jobId, kind, payload, state]` created at `now`, expiring an hour later. */
+function insertJobs(harness: { sqlite: DispatchHarness["sqlite"] }, now: number, ...jobs: Array<[string, string, string, string]>) {
+  const insert = harness.sqlite.prepare(
+    "INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at) VALUES (?, ?, ?, ?, ?, ?)",
+  );
+  for (const [jobId, kind, payload, state] of jobs) insert.run(jobId, kind, payload, state, now, now + 3600);
+}
+
 // Routing scenarios require published DEWS; pointerless diagnostic rows are not alert sources.
 // Keep admission local so the base harness can still exercise unavailable publications.
 function createDispatchHarness() {
@@ -40,7 +58,7 @@ function createDispatchHarness() {
   harness.seed = (input) => {
     seed(input);
     if (input.dews?.length) {
-      const computedAt = Math.max(...input.dews.map((row) => row.computedAt ?? Math.floor(Date.now() / 1000)));
+      const computedAt = Math.max(...input.dews.map((row) => row.computedAt ?? nowS()));
       harness.cache("dews:published-generation", {
         updatedAt: computedAt,
         source: "compute-dews",
@@ -57,7 +75,7 @@ function direct(chatId: string, alerts: Record<string, boolean>, options: Record
     subscriptions: [
       {
         chatId,
-        stablecoinId: String(options.stablecoinId ?? "usdc-circle"),
+        stablecoinId: String(options.stablecoinId ?? USDC),
         alerts,
         ...((options.subscription as object | undefined) ?? {}),
       },
@@ -70,10 +88,7 @@ function global(chatId: string, alerts: Record<string, boolean>, options: Record
 }
 
 function queueBroadcastRow(harness: ReturnType<typeof createDispatchHarness>, now: number) {
-  harness.sqlite.prepare(
-    `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-     VALUES ('broadcast:queued', 'broadcast', '{}', 'ready', ?, ?)`,
-  ).run(now, now + 3600);
+  insertJobs(harness, now, ["broadcast:queued", "broadcast", "{}", "ready"]);
   harness.sqlite.prepare(
     `INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, state, next_attempt_at, expires_at, created_at)
      VALUES ('broadcast:queued', 'broadcast', '12345', 'notice', 'queued notice', 'h', 'pending', ?, ?, ?)`,
@@ -81,7 +96,7 @@ function queueBroadcastRow(harness: ReturnType<typeof createDispatchHarness>, no
 }
 
 async function dispatchWithMetadata(harness: { db: D1Database }) {
-  const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+  const result = await dispatch(harness);
   return { result, metadata: JSON.parse(result.metadata) };
 }
 
@@ -94,23 +109,20 @@ describe("dispatchTelegramAlerts", () => {
   afterEach(cleanupDispatchTelegramAlertsTest);
 
   it("detects DEWS/depeg/safety changes and fans out to subscribers", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
-      dews: { "usdc-circle": "CALM" },
-      safety: { "usdc-circle": { grade: "B", score: 78, methodologyVersion: "7.09" } },
-      safetySource: { "usdc-circle": { grade: "C", score: 61, methodologyVersion: "7.09" } },
+      dews: { [USDC]: "CALM" },
+      safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09" } },
+      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "7.09" } },
     });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle", signals: { supply: { value: 45, available: true } } }],
-      depegs: [{ stablecoinId: "usdc-circle" }],
-      safety: [{ stablecoinId: "usdc-circle", grade: "C", score: 61 }],
-      subscribers: [
-        { chatId: "12345", lastActiveAt: now },
-        { chatId: "unrelated", lastActiveAt: now },
-      ],
+      dews: [{ stablecoinId: USDC, signals: { supply: { value: 45, available: true } } }],
+      depegs: [{ stablecoinId: USDC }],
+      safety: [{ stablecoinId: USDC, grade: "C", score: 61 }],
+      subscribers: [{ chatId: "12345", lastActiveAt: now }, { chatId: "unrelated", lastActiveAt: now }],
       subscriptions: [
-        { chatId: "12345", stablecoinId: "usdc-circle", alerts: { dews: true, depeg: true, safety: true } },
+        { chatId: "12345", stablecoinId: USDC, alerts: { dews: true, depeg: true, safety: true } },
         { chatId: "unrelated", stablecoinId: "usdt-tether", alerts: { dews: true, depeg: true, safety: true } },
       ],
     });
@@ -137,32 +149,23 @@ describe("dispatchTelegramAlerts", () => {
     expect(harness.sqlite.prepare("SELECT kind, state FROM telegram_jobs").get()).toEqual({ kind: "alert", state: "done" });
     expect(harness.sqlite.prepare("SELECT chat_id, state FROM telegram_deliveries").all())
       .toEqual([{ chat_id: "12345", state: "sent" }]);
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
   });
 
   it("suppresses only safety alerts when the live safety source cache is from the wrong generation", async () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
-      dews: { "usdc-circle": "CALM" },
+      dews: { [USDC]: "CALM" },
       safety: makeSafetySnapshotCache(
-        { "usdc-circle": { grade: "B", score: 78, methodologyVersion: "7.08" } },
+        { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.08" } },
         "legacy-generation",
       ).value,
-      safetySource: {
-        "usdc-circle": { grade: "C", score: 61, methodologyVersion: "9.0" },
-      },
+      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "9.0" } },
     });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
+      dews: [{ stablecoinId: USDC }],
       safety: [
-        {
-          stablecoinId: "usdc-circle",
-          grade: "C",
-          score: 61,
-          prevGrade: "B",
-          prevScore: 78,
-          methodologyVersion: "7.09",
-        },
+        { stablecoinId: USDC, grade: "C", score: 61, prevGrade: "B", prevScore: 78, methodologyVersion: "7.09" },
       ],
       ...direct("12345", { dews: true, safety: true }),
     });
@@ -174,19 +177,17 @@ describe("dispatchTelegramAlerts", () => {
       safetyAlertSourceState: "ok",
       safetyAlertsSuppressed: true,
     });
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
   });
 
   it("keeps eventless degraded-safety runs on the queue path without capturing the subscriber cohort", async () => {
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       safety: makeSafetySnapshotCache(
-        { "usdc-circle": { grade: "B", score: 78, methodologyVersion: "9.0" } },
+        { [USDC]: { grade: "B", score: 78, methodologyVersion: "9.0" } },
         "legacy-generation",
       ).value,
-      safetySource: {
-        "usdc-circle": { grade: "C", score: 61, methodologyVersion: "9.0" },
-      },
+      safetySource: { [USDC]: { grade: "C", score: 61, methodologyVersion: "9.0" } },
     });
     harness.seed({ ...global("12345", { safety: true }) });
     const heldSafetySnapshot = readCacheValue(harness.sqlite, "alert:safety-snapshot");
@@ -201,11 +202,7 @@ describe("dispatchTelegramAlerts", () => {
       safetyAlertsSuppressed: true,
       messagesSent: 0,
     });
-    expect(second).toMatchObject({
-      eventlessFastPath: true,
-      safetyAlertsSuppressed: false,
-      messagesSent: 0,
-    });
+    expect(second).toMatchObject({ eventlessFastPath: true, safetyAlertsSuppressed: false, messagesSent: 0 });
     expect(
       harness.sqlite
         .prepare(
@@ -216,66 +213,54 @@ describe("dispatchTelegramAlerts", () => {
         .get(),
     ).toEqual({ jobs: 0, deliveries: 0 });
     expect(readCacheValue(harness.sqlite, "alert:safety-snapshot")).not.toBe(heldSafetySnapshot);
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("keeps global (all-stablecoin) DEWS follows roll-up only: no live send", async () => {
     const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
+    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle", signals: { supply: { value: 45, available: true } } }],
+      dews: [{ stablecoinId: USDC, signals: { supply: { value: 45, available: true } } }],
       ...global("777", { dews: true }),
     });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { dews: 1 }, subscribersNotified: 0, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("keeps global (all-stablecoin) safety follows roll-up only: no live send", async () => {
     const harness = createDispatchHarness();
-    const safety = { "usdc-circle": { grade: "C+", score: 66, methodologyVersion: "7.09" } };
+    const safety = { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } };
     seedDispatchSnapshots(harness, {
-      safety: { "usdc-circle": { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
       safetySource: safety,
     });
-    harness.seed({
-      safety: [{ stablecoinId: "usdc-circle", grade: "C+", score: 66 }],
-      ...global("777", { safety: true }),
-    });
+    harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...global("777", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { safety: 1 }, subscribersNotified: 0, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("isolates a fan-out failure: queued rows still drain and the run ends degraded", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }] });
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-       VALUES ('alert:corrupt', 'alert', '{', 'planning', ?, ?), ('broadcast:queued', 'broadcast', '{}', 'ready', ?, ?)`,
-    ).run(now, now + 3600, now, now + 3600);
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, state, next_attempt_at, expires_at, created_at)
-       VALUES ('broadcast:queued', 'broadcast', '12345', 'notice', 'queued notice', 'h', 'pending', ?, ?, ?)`,
-    ).run(now, now + 3600, now);
+    seedActiveChats(harness, now, "12345");
+    insertJobs(harness, now, ["alert:corrupt", "alert", "{", "planning"]);
+    queueBroadcastRow(harness, now);
     const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result).toMatchObject({ status: "degraded", error: expect.stringContaining("fanout:") });
     expect(metadata).toMatchObject({ messagesSent: 1, deliveryV2: { planningErrors: [expect.stringMatching(/^fanout:/)] } });
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
   });
 
   it("holds freeze rows (fail closed) when retraction checks fail, while other kinds still drain", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }, { chatId: "678", lastActiveAt: now }] });
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-       VALUES ('freeze:tape-x', 'freeze', '{}', 'ready', ?, ?), ('broadcast:queued', 'broadcast', '{}', 'ready', ?, ?)`,
-    ).run(now, now + 3600, now, now + 3600);
+    seedActiveChats(harness, now, "12345", "678");
+    insertJobs(harness, now, ["freeze:tape-x", "freeze", "{}", "ready"], ["broadcast:queued", "broadcast", "{}", "ready"]);
     const insert = harness.sqlite.prepare(
       `INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, state, next_attempt_at, expires_at, created_at)
        VALUES (?, ?, ?, ?, 'body', 'h', 'pending', ?, ?, ?)`,
@@ -289,7 +274,7 @@ describe("dispatchTelegramAlerts", () => {
     expect(result.status).toBe("degraded");
     expect(metadata.deliveryV2).toMatchObject({ heldKinds: ["freeze", "freeze_batch"] });
     expect(metadata.deliveryV2.planningErrors).toEqual(expect.arrayContaining([expect.stringMatching(/^freeze-retraction:/)]));
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
     expect(harness.sqlite.prepare("SELECT state FROM telegram_deliveries WHERE kind = 'freeze'").get())
       .toEqual({ state: "pending" });
   });
@@ -298,13 +283,10 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createDispatchHarness();
     mockRunTelegramRollupStep.mockRejectedValueOnce(new Error("roll-up down"));
     seedDispatchSnapshots(harness, {
-      safety: { "usdc-circle": { grade: "B", score: 70, methodologyVersion: "7.09" } },
-      safetySource: { "usdc-circle": { grade: "C+", score: 66, methodologyVersion: "7.09" } },
+      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safetySource: { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } },
     });
-    harness.seed({
-      safety: [{ stablecoinId: "usdc-circle", grade: "C+", score: 66 }],
-      ...direct("12345", { safety: true }),
-    });
+    harness.seed({ safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
 
     expect(mockRunTelegramRollupStep).toHaveBeenCalledOnce();
@@ -312,9 +294,9 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("names a thrown roll-up hook as the run's reason without inventing sub-step outcomes", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }] });
+    seedActiveChats(harness, now, "12345");
     queueBroadcastRow(harness, now);
     mockRunTelegramRollupStep.mockRejectedValueOnce(new Error("roll-up down"));
     const { result, metadata } = await dispatchWithMetadata(harness);
@@ -327,7 +309,7 @@ describe("dispatchTelegramAlerts", () => {
       messagesSent: 1,
     });
     // Unrelated live work and the sweep still run.
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
     expect(harness.sqlite.prepare("SELECT state FROM telegram_jobs WHERE job_id = 'broadcast:queued'").get())
       .toEqual({ state: "done" });
   });
@@ -363,15 +345,12 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("degrades a caught fan-out page failure that never throws out of fan-out", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }] });
+    seedActiveChats(harness, now, "12345");
     queueBroadcastRow(harness, now);
     // A page builder that throws is failed closed inside fan-out.
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-       VALUES ('freeze_batch:bad', 'freeze_batch', 'null', 'planning', ?, ?)`,
-    ).run(now, now + 3600);
+    insertJobs(harness, now, ["freeze_batch:bad", "freeze_batch", "null", "planning"]);
     const { result, metadata } = await dispatchWithMetadata(harness);
 
     expect(result.status).toBe("degraded");
@@ -386,12 +365,9 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("orders simultaneous stage failures deterministically, planning first", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-       VALUES ('freeze_batch:bad', 'freeze_batch', 'null', 'planning', ?, ?)`,
-    ).run(now, now + 3600);
+    insertJobs(harness, now, ["freeze_batch:bad", "freeze_batch", "null", "planning"]);
     harness.sqlite.exec("DROP TABLE tape_events");
     mockRunTelegramRollupStep.mockResolvedValueOnce({
       freezeBatch: { state: "failed", changes: 0 },
@@ -410,9 +386,9 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("cancels a queued batch whose freeze claim was retracted at its blacklist source after planning", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }, { chatId: "678", lastActiveAt: now }] });
+    seedActiveChats(harness, now, "12345", "678");
     queueBroadcastRow(harness, now);
     harness.sqlite.prepare(
       `INSERT INTO blacklist_events
@@ -425,31 +401,25 @@ describe("dispatchTelegramAlerts", () => {
       `INSERT INTO tape_events (event_id, type, severity, ts, title, summary, payload_json, source_table, source_row_id, transition, created_at)
        VALUES ('gone', 'freeze.blocked', 'warning', 1, 'x', 'x', '{}', 'blacklist_events', 'b-gone', 'opened', 1)`,
     ).run();
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-       VALUES ('freeze_batch:0-1', 'freeze_batch', '{}', 'ready', ?, ?)`,
-    ).run(now, now + 3600);
+    insertJobs(harness, now, ["freeze_batch:0-1", "freeze_batch", "{}", "ready"]);
     harness.sqlite.prepare(
       `INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, options_json, families, state, next_attempt_at, expires_at, created_at)
        VALUES ('freeze_batch:0-1', 'freeze_batch', '678', 'alert', 'USDC 1 freeze event, $5,000 known', 'h', ?, 'freeze', 'pending', ?, ?, ?)`,
     ).run(JSON.stringify({ freezeSourceKeys: ["freeze:gone"] }), now, now + 3600, now);
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+    const result = await dispatch(harness);
 
     expect(result.status).toBeUndefined();
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
     expect(harness.sqlite.prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '678'").get())
       .toEqual({ state: "cancelled", attempts: 0, reason: "freeze-claim-retracted" });
   });
 
   it("holds a freeze-bearing roll-up and degrades the run when freeze revalidation cannot read", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }, { chatId: "678", lastActiveAt: now }] });
+    seedActiveChats(harness, now, "12345", "678");
     queueBroadcastRow(harness, now);
-    harness.sqlite.prepare(
-      `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
-       VALUES ('rollup:2026-04-23:678', 'rollup', '{}', 'ready', ?, ?)`,
-    ).run(now, now + 3600);
+    insertJobs(harness, now, ["rollup:2026-04-23:678", "rollup", "{}", "ready"]);
     harness.sqlite.prepare(
       `INSERT INTO telegram_deliveries (job_id, kind, chat_id, audience, body, body_hash, options_json, families, state, next_attempt_at, expires_at, created_at)
        VALUES ('rollup:2026-04-23:678', 'rollup', '678', 'alert', 'Daily changes', 'h', ?, 'freeze', 'pending', ?, ?, ?)`,
@@ -460,29 +430,26 @@ describe("dispatchTelegramAlerts", () => {
     expect(result.status).toBe("degraded");
     expect(metadata.reason).toBe("telegram-planning-failed");
     expect(metadata.deliveryV2.planningErrors).toEqual(expect.arrayContaining([expect.stringMatching(/^freeze-revalidation:/)]));
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
     expect(harness.sqlite.prepare("SELECT state, attempts, reason FROM telegram_deliveries WHERE chat_id = '678'").get())
       .toEqual({ state: "retry", attempts: 0, reason: "freeze-retraction-read-failed" });
   });
 
   it("holds a fresh severe safety drop for the dwell, so a one-run flip never alerts", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
       // Baseline B with no pending move: the drop to D is first seen this run.
-      safety: { "usdc-circle": { grade: "B", score: 78, methodologyVersion: "7.09", pendingSinceSec: now } },
-      safetySource: { "usdc-circle": { grade: "D", score: 44, methodologyVersion: "7.09" } },
+      safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", pendingSinceSec: now } },
+      safetySource: { [USDC]: { grade: "D", score: 44, methodologyVersion: "7.09" } },
     });
-    harness.seed({
-      safety: [{ stablecoinId: "usdc-circle", grade: "D", score: 44 }],
-      ...direct("12345", { safety: true }),
-    });
+    harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { safety: 0 }, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     const baseline = JSON.parse(readCacheValue(harness.sqlite, "alert:safety-snapshot") ?? "{}");
-    expect(baseline.snapshot["usdc-circle"]).toMatchObject({
+    expect(baseline.snapshot[USDC]).toMatchObject({
       grade: "B",
       pendingKind: "severe-downgrade",
       pendingSinceSec: now,
@@ -490,45 +457,39 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("holds a settled severe drop inside the per-coin downgrade cooldown", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
-      safety: { "usdc-circle": { grade: "B", score: 78, methodologyVersion: "7.09", lastAlertedAtSec: now - 3600 } },
-      safetySource: { "usdc-circle": { grade: "D", score: 44, methodologyVersion: "7.09" } },
+      safety: { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09", lastAlertedAtSec: now - 3600 } },
+      safetySource: { [USDC]: { grade: "D", score: 44, methodologyVersion: "7.09" } },
     });
-    harness.seed({
-      safety: [{ stablecoinId: "usdc-circle", grade: "D", score: 44 }],
-      ...direct("12345", { safety: true }),
-    });
+    harness.seed({ safety: [{ stablecoinId: USDC, grade: "D", score: 44 }], ...direct("12345", { safety: true }) });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { safety: 0 }, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     // Held: the baseline keeps B, the pending clock and the cooldown clock, so
     // the drop is sent once the cooldown ends instead of being lost.
     const baseline = JSON.parse(readCacheValue(harness.sqlite, "alert:safety-snapshot") ?? "{}");
-    expect(baseline.snapshot["usdc-circle"]).toMatchObject({
+    expect(baseline.snapshot[USDC]).toMatchObject({
       grade: "B", pendingKind: "severe-downgrade", lastAlertedAtSec: now - 3600,
     });
   });
 
   it("holds a first-sighting DEWS escalation until a second computation", async () => {
     const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
-    harness.seed({
-      dews: [{ stablecoinId: "usdc-circle", firstComputation: true }],
-      ...direct("12345", { dews: true }),
-    });
+    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
+    harness.seed({ dews: [{ stablecoinId: USDC, firstComputation: true }], ...direct("12345", { dews: true }) });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { dews: 0 }, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
-    expect(JSON.parse(readCacheValue(harness.sqlite, "alert:dews-candidate-snapshot") ?? "{}")["usdc-circle"])
+    expectNoSends();
+    expect(JSON.parse(readCacheValue(harness.sqlite, "alert:dews-candidate-snapshot") ?? "{}")[USDC])
       .toMatchObject({ computations: 1 });
   });
 
   it("chunks resolved depeg IN queries above 100 changed coins", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const ids = Array.from({ length: 101 }, (_, index) => `synthetic-${index}`);
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
@@ -560,34 +521,34 @@ describe("dispatchTelegramAlerts", () => {
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs WHERE kind = 'alert'").get()).toEqual({
       count: 1,
     });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("lets a per-coin DEWS threshold override a global all-stablecoin follow", async () => {
     const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
+    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle", band: "ALERT" }],
+      dews: [{ stablecoinId: USDC, band: "ALERT" }],
       subscribers: [{ chatId: "777", global: { dews: true } }],
-      subscriptions: [{ chatId: "777", stablecoinId: "usdc-circle", alerts: { dews: true }, dewsMinBand: "WARNING" }],
+      subscriptions: [{ chatId: "777", stablecoinId: USDC, alerts: { dews: true }, dewsMinBand: "WARNING" }],
     });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ subscribersNotified: 0, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("lets a per-coin safety follow override the global material-only safety tier", async () => {
     const harness = createDispatchHarness();
-    const safety = { "usdc-circle": { grade: "C+", score: 64, methodologyVersion: "7.09" } };
+    const safety = { [USDC]: { grade: "C+", score: 64, methodologyVersion: "7.09" } };
     seedDispatchSnapshots(harness, {
-      safety: { "usdc-circle": { grade: "B", score: 65, methodologyVersion: "7.09" } },
+      safety: { [USDC]: { grade: "B", score: 65, methodologyVersion: "7.09" } },
       safetySource: safety,
     });
     harness.seed({
-      safety: [{ stablecoinId: "usdc-circle", grade: "C+", score: 64 }],
+      safety: [{ stablecoinId: USDC, grade: "C+", score: 64 }],
       subscribers: [{ chatId: "777", global: { safety: true } }],
-      subscriptions: [{ chatId: "777", stablecoinId: "usdc-circle", alerts: { safety: true } }],
+      subscriptions: [{ chatId: "777", stablecoinId: USDC, alerts: { safety: true } }],
     });
     const metadata = await dispatchMetadata(harness);
 
@@ -597,39 +558,37 @@ describe("dispatchTelegramAlerts", () => {
 
   it("lets a restrictive per-coin safety mode suppress the global safety tier", async () => {
     const harness = createDispatchHarness();
-    const safety = { "usdc-circle": { grade: "C+", score: 66, methodologyVersion: "7.09" } };
+    const safety = { [USDC]: { grade: "C+", score: 66, methodologyVersion: "7.09" } };
     seedDispatchSnapshots(harness, {
-      safety: { "usdc-circle": { grade: "B", score: 70, methodologyVersion: "7.09" } },
+      safety: { [USDC]: { grade: "B", score: 70, methodologyVersion: "7.09" } },
       safetySource: safety,
     });
     harness.seed({
-      safety: [{ stablecoinId: "usdc-circle", grade: "C+", score: 66 }],
+      safety: [{ stablecoinId: USDC, grade: "C+", score: 66 }],
       subscribers: [{ chatId: "777", global: { safety: true } }],
-      subscriptions: [
-        { chatId: "777", stablecoinId: "usdc-circle", alerts: { safety: true }, safetyMode: "upgrade-only" },
-      ],
+      subscriptions: [{ chatId: "777", stablecoinId: USDC, alerts: { safety: true }, safetyMode: "upgrade-only" }],
     });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ subscribersNotified: 0, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("treats first-seen ids in a partial legacy safety snapshot as seed-only without alerting", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const updatedAt = now - 3_600;
     const harness = createDispatchHarness();
     seedDispatchSnapshots(harness, {
-      safety: JSON.stringify({ "usdc-circle": { grade: "A", score: 84 } }),
+      safety: JSON.stringify({ [USDC]: { grade: "A", score: 84 } }),
       safetySource: {
-        "usdc-circle": { grade: "A", score: 84, methodologyVersion: "7.09" },
+        [USDC]: { grade: "A", score: 84, methodologyVersion: "7.09" },
         "bold-liquity": { grade: "B+", score: 79, methodologyVersion: "7.09" },
       },
       updatedAt,
     });
     harness.seed({
       safety: [
-        { stablecoinId: "usdc-circle", grade: "A", score: 84, recordedAt: updatedAt - 86_400 },
+        { stablecoinId: USDC, grade: "A", score: 84, recordedAt: updatedAt - 86_400 },
         {
           stablecoinId: "bold-liquity",
           grade: "B+",
@@ -645,7 +604,7 @@ describe("dispatchTelegramAlerts", () => {
 
     expect(metadata).toMatchObject({ eventsDetected: { safety: 0 }, subscribersNotified: 0 });
     expect(metadata).toMatchObject({ eventlessFastPath: true });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs").get()).toEqual({ count: 0 });
     expect(readCacheValue(harness.sqlite, "alert:safety-snapshot")).toContain('"bold-liquity"');
     expect(readCacheValue(harness.sqlite, "alert:safety-snapshot")).toContain('"usdc-circle"');
@@ -653,12 +612,12 @@ describe("dispatchTelegramAlerts", () => {
 
   it("ignores DEWS transitions to CALM/WATCH", async () => {
     const harness = createDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "ALERT" } });
-    harness.seed({ dews: [{ stablecoinId: "usdc-circle", score: 20, band: "WATCH" }] });
+    seedDispatchSnapshots(harness, { dews: { [USDC]: "ALERT" } });
+    harness.seed({ dews: [{ stablecoinId: USDC, score: 20, band: "WATCH" }] });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.eventsDetected.dews).toBe(0);
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("does not resend the same DEWS alert band after a silent WATCH/CALM dip", async () => {
@@ -668,7 +627,7 @@ describe("dispatchTelegramAlerts", () => {
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ eventsDetected: { dews: 0 }, messagesSent: 0 });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     expect(readCacheValue(harness.sqlite, "alert:dews-alertable-snapshot")).toContain('"uusd-youves":"ALERT"');
   });
 });
@@ -698,18 +657,10 @@ function sources(
 
 /** A fresh depeg baseline plus a preset follower whose membership needs the cache. */
 function seedPresetFollowerWithDepeg(harness: ReturnType<typeof createDispatchHarness>): void {
-  const now = Math.floor(Date.now() / 1000);
+  const now = nowS();
   sources(harness, { depeg: {} });
   harness.seed({
-    depegs: [
-      {
-        stablecoinId: "usdc-circle",
-        symbol: "USDC",
-        direction: "below",
-        peakDeviationBps: 125,
-        startedAt: now - 300,
-      },
-    ],
+    depegs: [{ stablecoinId: USDC, symbol: "USDC", direction: "below", peakDeviationBps: 125, startedAt: now - 300 }],
     subscribers: [{ chatId: "preset-chat" }],
     presets: [{ chatId: "preset-chat", presetId: "usd-top25", alerts: { depeg: true } }],
   });
@@ -717,10 +668,10 @@ function seedPresetFollowerWithDepeg(harness: ReturnType<typeof createDispatchHa
 
 function dewsDirect(chatId: string, options: Record<string, unknown> = {}) {
   return {
-    dews: [{ stablecoinId: "usdc-circle", signals: { supply: { value: 45, available: true } } }],
+    dews: [{ stablecoinId: USDC, signals: { supply: { value: 45, available: true } } }],
     subscribers: [{ chatId, ...((options.subscriber as object) ?? {}) }],
     subscriptions: [
-      { chatId, stablecoinId: "usdc-circle", alerts: { dews: true }, ...((options.subscription as object) ?? {}) },
+      { chatId, stablecoinId: USDC, alerts: { dews: true }, ...((options.subscription as object) ?? {}) },
     ],
   };
 }
@@ -731,9 +682,9 @@ describe("dispatchTelegramAlerts", () => {
 
   it("attaches snooze inline keyboard to every fresh subscriber alert", async () => {
     const harness = createDispatchHarness();
-    sources(harness, { dews: { "usdc-circle": "CALM" } });
+    sources(harness, { dews: { [USDC]: "CALM" } });
     harness.seed(dewsDirect("42"));
-    await dispatchTelegramAlerts(harness.db, "bot-token");
+    await dispatch(harness);
     const keyboard = telegramDeliveryTranscript[0]?.options.replyMarkup as {
       inline_keyboard?: Array<Array<{ callback_data?: string }>>;
     };
@@ -748,18 +699,15 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("skips a chat whose alert_snooze_until_ts is in the future and reports chatsWithActiveSnooze", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    sources(harness, { dews: { "usdc-circle": "CALM" } });
+    sources(harness, { dews: { [USDC]: "CALM" } });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
-      subscribers: [
-        { chatId: "A", snoozeUntil: now + 3_600 },
-        { chatId: "B" },
-      ],
+      dews: [{ stablecoinId: USDC }],
+      subscribers: [{ chatId: "A", snoozeUntil: now + 3_600 }, { chatId: "B" }],
       subscriptions: [
-        { chatId: "A", stablecoinId: "usdc-circle", alerts: { dews: true } },
-        { chatId: "B", stablecoinId: "usdc-circle", alerts: { dews: true } },
+        { chatId: "A", stablecoinId: USDC, alerts: { dews: true } },
+        { chatId: "B", stablecoinId: USDC, alerts: { dews: true } },
       ],
     });
     const metadata = await dispatchMetadata(harness);
@@ -769,27 +717,27 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("skips a global subscriber for a coin with an active per-coin snooze (P1-U10)", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    sources(harness, { dews: { "usdc-circle": "CALM" } });
+    sources(harness, { dews: { [USDC]: "CALM" } });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
+      dews: [{ stablecoinId: USDC }],
       subscribers: [{ chatId: "C", global: { dews: true } }],
-      subscriptions: [{ chatId: "C", stablecoinId: "usdc-circle", snoozeUntil: now + 3_600 }],
+      subscriptions: [{ chatId: "C", stablecoinId: USDC, snoozeUntil: now + 3_600 }],
     });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.messagesSent).toBe(0);
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("deduplicates 403 cleanup for a chat hit across multiple alert types", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    sources(harness, { dews: { "usdc-circle": "CALM" } });
+    sources(harness, { dews: { [USDC]: "CALM" } });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
-      depegs: [{ stablecoinId: "usdc-circle" }],
+      dews: [{ stablecoinId: USDC }],
+      depegs: [{ stablecoinId: USDC }],
       subscribers: [
         {
           chatId: "42",
@@ -820,7 +768,7 @@ describe("dispatchTelegramAlerts", () => {
   it("does not resolve dynamic presets when no preset subscriber rows exist", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     const harness = createDispatchHarness();
-    sources(harness, { dews: { "usdc-circle": "CALM" } });
+    sources(harness, { dews: { [USDC]: "CALM" } });
     harness.cache("stablecoins", STABLECOINS_CACHE_WITH_USDC);
     harness.seed(dewsDirect("direct-chat"));
     try {
@@ -865,7 +813,7 @@ describe("dispatchTelegramAlerts", () => {
   it("clears the preset failure counters on the next clean run", async () => {
     const harness = createDispatchHarness();
     seedPresetFollowerWithDepeg(harness);
-    await dispatchTelegramAlerts(harness.db, "bot-token");
+    await dispatch(harness);
     expect(readPersistedPresetFailureCount(harness)).toBeGreaterThanOrEqual(1);
 
     // The cache becomes readable again; the retried planning job loads presets cleanly.
@@ -881,7 +829,7 @@ describe("dispatchTelegramAlerts", () => {
   });
 
   it("chunks a 120-coin depeg fan-out for one chat without losing coin identities", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const stablecoinIds = Array.from({ length: 120 }, (_, index) => `scale-depeg-${index.toString().padStart(3, "0")}`);
     const harness = createDispatchHarness();
     sources(harness);
@@ -891,9 +839,7 @@ describe("dispatchTelegramAlerts", () => {
         symbol: `SD${index}`,
         peakDeviationBps: 150 + (index % 50),
       })),
-      subscribers: [
-        { chatId: "mega-chat", lastActiveAt: now },
-      ],
+      subscribers: [{ chatId: "mega-chat", lastActiveAt: now }],
       subscriptions: stablecoinIds.map((stablecoinId) => ({
         chatId: "mega-chat",
         stablecoinId,
@@ -933,40 +879,38 @@ describe("dispatchTelegramAlerts", () => {
   }, 90_000);
 
   it("never detects or sends retired launch alerts, even for legacy launch opt-ins", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
     sources(harness, { dewsAlertable: {} });
     // A legacy baseline that still lists a now-active coin as pre-launch.
-    harness.cache("alert:launch-snapshot", ["usdc-circle"], now - 60);
+    harness.cache("alert:launch-snapshot", [USDC], now - 60);
     harness.seed({
       subscribers: [{ chatId: "555", global: { launch: true } }],
-      subscriptions: [{ chatId: "555", stablecoinId: "usdc-circle", alerts: { launch: true } }],
+      subscriptions: [{ chatId: "555", stablecoinId: USDC, alerts: { launch: true } }],
     });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata).toMatchObject({ subscribersNotified: 0, messagesSent: 0 });
     expect(metadata.eventsDetected.launch ?? 0).toBe(0);
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     // The retired baseline key is left as-is (no longer read or written).
-    expect(JSON.parse(readCacheValue(harness.sqlite, "alert:launch-snapshot") ?? "[]")).toEqual(["usdc-circle"]);
+    expect(JSON.parse(readCacheValue(harness.sqlite, "alert:launch-snapshot") ?? "[]")).toEqual([USDC]);
   });
 
   it("does not reset the reserve baseline when the producer snapshot is corrupt", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
-    sources(harness, { dewsAlertable: {}, reserve: "{", reserveDispatched: ["usdc-circle"], safety: {} });
+    sources(harness, { dewsAlertable: {}, reserve: "{", reserveDispatched: [USDC], safety: {} });
     const cycle1 = await dispatchMetadata(harness);
     expect(cycle1).toMatchObject({
       eventlessFastPath: true,
       reserveSourceUnavailable: true,
       eventsDetected: { reserve: 0 },
     });
-    expect(JSON.parse(readCacheValue(harness.sqlite, "alert:reserve-dispatched-snapshot") ?? "[]")).toEqual([
-      "usdc-circle",
-    ]);
+    expect(JSON.parse(readCacheValue(harness.sqlite, "alert:reserve-dispatched-snapshot") ?? "[]")).toEqual([USDC]);
     harness.cache(
       "alert:reserve-snapshot",
-      { generation: ALERT_RESERVE_SOURCE_GENERATION, publishedAt: now, continuous: false, driftIds: ["usdc-circle"], observedSince: { "usdc-circle": now }, unavailableIds: [] },
+      { generation: ALERT_RESERVE_SOURCE_GENERATION, publishedAt: now, continuous: false, driftIds: [USDC], observedSince: { [USDC]: now }, unavailableIds: [] },
       now,
     );
     const cycle2 = await dispatchMetadata(harness);
@@ -977,16 +921,16 @@ describe("dispatchTelegramAlerts", () => {
       reserveAlertSourceState: "recovering",
       eventsDetected: { reserve: 0 },
     });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("delivers a new detected event when a depeg closes and reopens between snapshots", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createDispatchHarness();
     sources(harness, {
       depeg: {
-        "usdc-circle": {
-          stablecoinId: "usdc-circle",
+        [USDC]: {
+          stablecoinId: USDC,
           symbol: "USDC",
           direction: "below",
           deviationBps: 120,
@@ -999,7 +943,7 @@ describe("dispatchTelegramAlerts", () => {
     harness.seed({
       depegs: [
         {
-          stablecoinId: "usdc-circle",
+          stablecoinId: USDC,
           symbol: "USDC",
           direction: "below",
           peakDeviationBps: 120,
@@ -1008,7 +952,7 @@ describe("dispatchTelegramAlerts", () => {
           recoveryPrice: 1,
         },
         {
-          stablecoinId: "usdc-circle",
+          stablecoinId: USDC,
           symbol: "USDC",
           direction: "below",
           peakDeviationBps: 90,
@@ -1017,7 +961,7 @@ describe("dispatchTelegramAlerts", () => {
         },
       ],
       subscribers: [{ chatId: "12345" }],
-      subscriptions: [{ chatId: "12345", stablecoinId: "usdc-circle", alerts: { depeg: true } }],
+      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true } }],
     });
     const metadata = await dispatchMetadata(harness);
 
@@ -1026,7 +970,7 @@ describe("dispatchTelegramAlerts", () => {
       subscribersNotified: 1,
       messagesSent: 1,
     });
-    expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+    expectSentOnlyTo("12345");
     expect(
       harness.sqlite.prepare("SELECT kind, families, state FROM telegram_deliveries").get(),
     ).toMatchObject({ kind: "alert", families: "depeg", state: "sent" });
@@ -1036,13 +980,13 @@ describe("dispatchTelegramAlerts", () => {
 // These transport scenarios need accepted DEWS, not pointerless diagnostic rows.
 // Keep acceptance local to this suite so unavailable-source fixtures stay explicit.
 function seedLaunchSubscriber() {
-  const now = Math.floor(Date.now() / 1000);
+  const now = nowS();
   const harness = createBackoffDispatchHarness();
-  seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
+  seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
   harness.seed({
-    dews: [{ stablecoinId: "usdc-circle" }],
+    dews: [{ stablecoinId: USDC }],
     subscribers: [{ chatId: "99999", direct: { launch: true }, global: { launch: true }, consecutiveBlockCount: 1, consecutiveBlockFirstAt: now - 60 }],
-    subscriptions: [{ chatId: "99999", stablecoinId: "usdc-circle", alerts: { dews: true, launch: true } }],
+    subscriptions: [{ chatId: "99999", stablecoinId: USDC, alerts: { dews: true, launch: true } }],
   });
   expect(harness.sqlite.prepare("SELECT alert_launch, global_alert_launch FROM telegram_subscribers WHERE chat_id = '99999'").get())
     .toEqual({ alert_launch: 1, global_alert_launch: 1 });
@@ -1057,7 +1001,7 @@ function createBackoffDispatchHarness() {
   harness.seed = (input) => {
     seed(input);
     if (input.dews?.length) {
-      const computedAt = Math.max(...input.dews.map((row) => row.computedAt ?? Math.floor(Date.now() / 1000)));
+      const computedAt = Math.max(...input.dews.map((row) => row.computedAt ?? nowS()));
       harness.cache("dews:published-generation", {
         updatedAt: computedAt,
         source: "compute-dews",
@@ -1075,11 +1019,11 @@ describe("dispatchTelegramAlerts", () => {
 
   it("records a fresh-send chat_not_found first strike without deactivating the subscriber", async () => {
     const harness = createBackoffDispatchHarness();
-    seedDispatchSnapshots(harness, { dews: { "usdc-circle": "CALM" } });
+    seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" } });
     harness.seed({
-      dews: [{ stablecoinId: "usdc-circle" }],
+      dews: [{ stablecoinId: USDC }],
       subscribers: [{ chatId: "99999" }],
-      subscriptions: [{ chatId: "99999", stablecoinId: "usdc-circle", alerts: { dews: true } }],
+      subscriptions: [{ chatId: "99999", stablecoinId: USDC, alerts: { dews: true } }],
     });
     scriptTelegramDeliveries({
       ok: false,
@@ -1132,16 +1076,10 @@ describe("dispatchTelegramAlerts", () => {
 
     const attemptedAtDisable = mockSendToChat.mock.calls.length;
     vi.advanceTimersByTime(121_000);
-    harness.seed({
-      dews: [{ stablecoinId: "usdc-circle", score: 92, band: "DANGER", computedAt: now + 121 }],
-    });
+    harness.seed({ dews: [{ stablecoinId: USDC, score: 92, band: "DANGER", computedAt: now + 121 }] });
 
     const nextMetadata = await dispatchMetadata(harness);
-    expect(nextMetadata).toMatchObject({
-      eventsDetected: { dews: 1 },
-      subscribersNotified: 0,
-      messagesSent: 0,
-    });
+    expect(nextMetadata).toMatchObject({ eventsDetected: { dews: 1 }, subscribersNotified: 0, messagesSent: 0 });
     expect(mockSendToChat).toHaveBeenCalledTimes(attemptedAtDisable);
     expect(
       harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_deliveries WHERE chat_id = '99999' AND state IN ('pending', 'retry')").get(),
@@ -1162,8 +1100,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createBackoffDispatchHarness();
     seedDispatchSnapshots(harness, {
       depeg: {
-        "usdc-circle": {
-          stablecoinId: "usdc-circle",
+        [USDC]: {
+          stablecoinId: USDC,
           symbol: "USDC",
           direction: "below",
           deviationBps: 120,
@@ -1173,11 +1111,9 @@ describe("dispatchTelegramAlerts", () => {
       },
     });
     harness.seed({
-      depegs: [{ stablecoinId: "usdc-circle", peakDeviationBps: 260, startPrice: 0.974 }],
+      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
       subscribers: [{ chatId: "12345" }],
-      subscriptions: [
-        { chatId: "12345", stablecoinId: "usdc-circle", alerts: { depeg: true }, depegWorseningBpsStep: 100 },
-      ],
+      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
     });
     const metadata = await dispatchMetadata(harness);
 
@@ -1189,8 +1125,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createBackoffDispatchHarness();
     seedDispatchSnapshots(harness, {
       depeg: {
-        "usdc-circle": {
-          stablecoinId: "usdc-circle",
+        [USDC]: {
+          stablecoinId: USDC,
           symbol: "USDC",
           direction: "below",
           deviationBps: 3800,
@@ -1200,16 +1136,9 @@ describe("dispatchTelegramAlerts", () => {
       },
     });
     harness.seed({
-      depegs: [{
-        stablecoinId: "usdc-circle",
-        peakDeviationBps: -5940,
-        startPrice: 0.9884,
-        peakPrice: 0.406,
-      }],
+      depegs: [{ stablecoinId: USDC, peakDeviationBps: -5940, startPrice: 0.9884, peakPrice: 0.406 }],
       subscribers: [{ chatId: "12345" }],
-      subscriptions: [
-        { chatId: "12345", stablecoinId: "usdc-circle", alerts: { depeg: true }, depegWorseningBpsStep: 100 },
-      ],
+      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 100 }],
     });
 
     const metadata = await dispatchMetadata(harness);
@@ -1225,17 +1154,15 @@ describe("dispatchTelegramAlerts", () => {
     seedDispatchSnapshots(harness);
     harness.seed({
       depegs: [{
-        stablecoinId: "usdc-circle", symbol: "USDC", direction: "below",
+        stablecoinId: USDC, symbol: "USDC", direction: "below",
         peakDeviationBps: 510, startPrice: 0.949, peakPrice: 0.949,
       }],
       subscribers: [{ chatId: "12345" }],
-      subscriptions: [{
-        chatId: "12345", stablecoinId: "usdc-circle", alerts: { depeg: true }, depegWorseningBpsStep: 500,
-      }],
+      subscriptions: [{ chatId: "12345", stablecoinId: USDC, alerts: { depeg: true }, depegWorseningBpsStep: 500 }],
     });
 
     // 5.1% opens the 500 bps bucket: the chat is alerted at 5.1%.
-    await dispatchTelegramAlerts(harness.db, "bot-token");
+    await dispatch(harness);
     expect(telegramDeliveryTranscript).toHaveLength(1);
     expect(telegramDeliveryTranscript[0]?.html).toContain("5.1% below $1.00");
 
@@ -1243,8 +1170,8 @@ describe("dispatchTelegramAlerts", () => {
     vi.advanceTimersByTime(300_000);
     harness.sqlite
       .prepare("UPDATE depeg_events SET peak_deviation_bps = ?, peak_price = ? WHERE stablecoin_id = ?")
-      .run(990, 0.901, "usdc-circle");
-    await dispatchTelegramAlerts(harness.db, "bot-token");
+      .run(990, 0.901, USDC);
+    await dispatch(harness);
     expect(telegramDeliveryTranscript).toHaveLength(1);
 
     // 10.1% crosses the next bucket. 9.9% was observed but never sent to this
@@ -1252,8 +1179,8 @@ describe("dispatchTelegramAlerts", () => {
     vi.advanceTimersByTime(300_000);
     harness.sqlite
       .prepare("UPDATE depeg_events SET peak_deviation_bps = ?, peak_price = ? WHERE stablecoin_id = ?")
-      .run(1010, 0.899, "usdc-circle");
-    await dispatchTelegramAlerts(harness.db, "bot-token");
+      .run(1010, 0.899, USDC);
+    await dispatch(harness);
     expect(telegramDeliveryTranscript).toHaveLength(2);
     expect(telegramDeliveryTranscript[1]?.html).toContain("depeg deepened to 10.1% below $1.00");
     expect(telegramDeliveryTranscript[1]?.html).not.toContain("last alert");
@@ -1263,7 +1190,7 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createBackoffDispatchHarness();
     seedDispatchSnapshots(harness);
     harness.seed({
-      depegs: [{ stablecoinId: "usdc-circle", peakDeviationBps: 125 }],
+      depegs: [{ stablecoinId: USDC, peakDeviationBps: 125 }],
       subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 250 }],
     });
     const metadata = await dispatchMetadata(harness);
@@ -1273,14 +1200,14 @@ describe("dispatchTelegramAlerts", () => {
       messagesSent: 0,
       subscribersNotified: 0,
     });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it("sends fresh global depeg alerts when the configured bps step is met", async () => {
     const harness = createBackoffDispatchHarness();
     seedDispatchSnapshots(harness);
     harness.seed({
-      depegs: [{ stablecoinId: "usdc-circle", peakDeviationBps: 260, startPrice: 0.974 }],
+      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
       subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 250 }],
     });
     const metadata = await dispatchMetadata(harness);
@@ -1295,8 +1222,8 @@ describe("dispatchTelegramAlerts", () => {
     const harness = createBackoffDispatchHarness();
     seedDispatchSnapshots(harness, {
       depeg: {
-        "usdc-circle": {
-          stablecoinId: "usdc-circle",
+        [USDC]: {
+          stablecoinId: USDC,
           symbol: "USDC",
           direction: "below",
           deviationBps: 120,
@@ -1306,7 +1233,7 @@ describe("dispatchTelegramAlerts", () => {
       },
     });
     harness.seed({
-      depegs: [{ stablecoinId: "usdc-circle", peakDeviationBps: 260, startPrice: 0.974 }],
+      depegs: [{ stablecoinId: USDC, peakDeviationBps: 260, startPrice: 0.974 }],
       subscribers: [{ chatId: "global-123", global: { depeg: true }, globalDepegWorseningBpsStep: 100 }],
     });
     const metadata = await dispatchMetadata(harness);
@@ -1329,7 +1256,7 @@ describe("dispatchTelegramAlerts", () => {
       delivery: "blocked",
       retryAfterSec: null,
     });
-    await dispatchTelegramAlerts(harness.db, "bot-token");
+    await dispatch(harness);
 
     expect(
       harness.sqlite
@@ -1343,11 +1270,9 @@ describe("dispatchTelegramAlerts", () => {
   it("does not emit a worsening alert when an active depeg flips direction (same stablecoin_id)", async () => {
     const harness = createBackoffDispatchHarness();
     seedDispatchSnapshots(harness, {
-      depeg: { "usdc-circle": { symbol: "USDC", direction: "below", deviationBps: 50, price: 0.995, pegReference: 1 } },
+      depeg: { [USDC]: { symbol: "USDC", direction: "below", deviationBps: 50, price: 0.995, pegReference: 1 } },
     });
-    harness.seed({
-      depegs: [{ stablecoinId: "usdc-circle", direction: "above", peakDeviationBps: 100, startPrice: 1.01 }],
-    });
+    harness.seed({ depegs: [{ stablecoinId: USDC, direction: "above", peakDeviationBps: 100, startPrice: 1.01 }] });
     const metadata = await dispatchMetadata(harness);
 
     expect(metadata.eventsDetected).toMatchObject({ depegTriggered: 0, depegResolved: 0, depegWorsening: 0 });
@@ -1372,7 +1297,7 @@ function seedFreezeTapeObservation(harness: DispatchHarness, now: number): void 
       now * 1000,
       JSON.stringify({
         stablecoin: "USDC",
-        stablecoinId: "usdc-circle",
+        stablecoinId: USDC,
         chainName: "Ethereum",
         sourceEventId: "blacklist-observed",
       }),
@@ -1381,7 +1306,7 @@ function seedFreezeTapeObservation(harness: DispatchHarness, now: number): void 
 }
 
 function seedQueuedDelivery(harness: DispatchHarness, kind = "broadcast", attempts = 0) {
-  const now = Math.floor(Date.now() / 1000);
+  const now = nowS();
   harness.sqlite.prepare(
     `INSERT INTO telegram_jobs (job_id, kind, payload_json, state, created_at, expires_at)
      VALUES (?, ?, '{}', 'ready', ?, ?)`,
@@ -1397,12 +1322,10 @@ function healthySources(
   harness: DispatchHarness,
   dews: Array<{ stablecoinId: string; score?: number; band?: "CALM" | "WATCH" | "ALERT" | "WARNING" | "DANGER" }> = [],
 ) {
-  const now = Math.floor(Date.now() / 1000);
-  const safety = { "usdc-circle": { grade: "B", score: 78, methodologyVersion: "7.09" } };
+  const now = nowS();
+  const safety = { [USDC]: { grade: "B", score: 78, methodologyVersion: "7.09" } };
   harness.seed({ dews, cache: defaultDispatchCaches() });
-  seedDispatchSnapshots(harness, {
-    dews: { "usdc-circle": "CALM" }, safety, safetySource: safety, updatedAt: now - 60,
-  });
+  seedDispatchSnapshots(harness, { dews: { [USDC]: "CALM" }, safety, safetySource: safety, updatedAt: now - 60 });
 }
 
 describe("dispatchTelegramAlerts", () => {
@@ -1420,12 +1343,12 @@ describe("dispatchTelegramAlerts", () => {
     expect(metadata.snapshotSeeded).toBe(true);
     expect(metadata.deliveryV2).toMatchObject({ drainStoppedReason: "circuit-open", claimed: 0 });
     expect(result.itemCount).toBe(0);
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     expect(mockRecordOutcome).not.toHaveBeenCalled();
   });
 
   it("carries the freeze-outbox observation into the seed-path result", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createBaseDispatchHarness();
     seedFreezeTapeObservation(harness, now);
     const progressUpdates: CronProgressUpdate[] = [];
@@ -1452,7 +1375,7 @@ describe("dispatchTelegramAlerts", () => {
     });
 
     expect(mockRecordOutcome).not.toHaveBeenCalled();
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
   });
 
   it.each(["snooze", "cache", "deadline"])("continues independent stages after %s source failure", async (failure) => {
@@ -1465,7 +1388,7 @@ describe("dispatchTelegramAlerts", () => {
     seedQueuedDelivery(harness, "freeze");
     harness.sqlite.exec(`UPDATE telegram_jobs SET state = 'planning',
       payload_json = '{"scope":"all","messageHtml":"queued notice"}' WHERE kind = 'broadcast'`);
-    seedFreezeTapeObservation(harness, Math.floor(Date.now() / 1000));
+    seedFreezeTapeObservation(harness, nowS());
     const baselines = () => harness.sqlite.prepare("SELECT * FROM cache WHERE key LIKE '%snapshot' ORDER BY key").all();
     const before = baselines();
     const getCache = dbCache.getCache;
@@ -1475,7 +1398,7 @@ describe("dispatchTelegramAlerts", () => {
       return Promise.reject(error);
     });
     vi.spyOn(freezeJob, "cancelRetractedFreezeDeliveries").mockRejectedValue(error);
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+    const result = await dispatch(harness);
     const metadata = JSON.parse(result.metadata);
 
     expect(result).toMatchObject({ status: "degraded", itemCount: sent });
@@ -1502,7 +1425,7 @@ describe("dispatchTelegramAlerts", () => {
 
   it("seeds snapshots on first run", async () => {
     const harness = createBaseDispatchHarness();
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+    const result = await dispatch(harness);
     const metadata = JSON.parse(result.metadata);
 
     expect(result.itemCount).toBe(0);
@@ -1523,8 +1446,8 @@ describe("dispatchTelegramAlerts", () => {
 
   it("uses the eventless fast path without fan-out when snapshots are healthy and unchanged", async () => {
     const harness = createBaseDispatchHarness();
-    healthySources(harness, [{ stablecoinId: "usdc-circle", score: 12, band: "CALM" }]);
-    const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+    healthySources(harness, [{ stablecoinId: USDC, score: 12, band: "CALM" }]);
+    const result = await dispatch(harness);
     const metadata = JSON.parse(result.metadata);
 
     expect(result.itemCount).toBe(0);
@@ -1535,14 +1458,14 @@ describe("dispatchTelegramAlerts", () => {
       pendingAttempted: 0,
       noWorkRun: true,
     });
-    expect(telegramDeliveryTranscript).toEqual([]);
+    expectNoSends();
     expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM telegram_jobs").get()).toEqual({ count: 0 });
   });
 
   it("publishes a retry-ceiling drop as a max-attempts fallback, not a permanent failure", async () => {
-    const now = Math.floor(Date.now() / 1000);
+    const now = nowS();
     const harness = createBaseDispatchHarness();
-    harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }] });
+    seedActiveChats(harness, now, "12345");
     // Nineteen transient retries put the next 429 at the defensive ceiling, inside TTL.
     seedQueuedDelivery(harness, "broadcast", 19);
     scriptTelegramDeliveries({
@@ -1556,7 +1479,7 @@ describe("dispatchTelegramAlerts", () => {
       retryAfterSec: 1,
     });
 
-    const metadata = JSON.parse((await dispatchTelegramAlerts(harness.db, "bot-token")).metadata);
+    const metadata = JSON.parse((await dispatch(harness)).metadata);
 
     // The row really did exhaust transient retries rather than hit a permanent
     // Telegram rejection.
@@ -1573,11 +1496,11 @@ describe("dispatchTelegramAlerts", () => {
 
   describe("roll-up transitions commit with their baselines", () => {
     function seedDewsDeescalation(harness: DispatchHarness) {
-      const now = Math.floor(Date.now() / 1000);
-      healthySources(harness, [{ stablecoinId: "usdc-circle", score: 20, band: "WATCH" }]);
+      const now = nowS();
+      healthySources(harness, [{ stablecoinId: USDC, score: 20, band: "WATCH" }]);
       // ALERT was the observed and alerted band; WATCH is an unsent de-escalation.
       for (const key of ["alert:dews-snapshot", "alert:dews-alertable-snapshot"])
-        harness.cache(key, { "usdc-circle": "ALERT" }, now - 60);
+        harness.cache(key, { [USDC]: "ALERT" }, now - 60);
       harness.cache("dews:published-generation", { updatedAt: now, source: "compute-dews", publishStatus: "published" }, now);
     }
     const dewsBaseline = (harness: DispatchHarness) =>
@@ -1591,7 +1514,7 @@ describe("dispatchTelegramAlerts", () => {
       harness.sqlite.exec(
         "CREATE TRIGGER fail_change_log BEFORE INSERT ON telegram_change_log BEGIN SELECT RAISE(ABORT, 'change log unavailable'); END",
       );
-      const failed = await dispatchTelegramAlerts(harness.db, "bot-token");
+      const failed = await dispatch(harness);
       const failedMetadata = JSON.parse(failed.metadata);
 
       expect(failed.status).toBe("degraded");
@@ -1599,36 +1522,36 @@ describe("dispatchTelegramAlerts", () => {
       expect(failedMetadata.deliveryV2.planningErrors).toEqual([expect.stringMatching(/^alert-detection:/)]);
       expect(dewsRows(harness)).toEqual([]);
       // The baseline was not consumed, so recovery can re-detect the move.
-      expect(dewsBaseline(harness)).toEqual({ "usdc-circle": "ALERT" });
+      expect(dewsBaseline(harness)).toEqual({ [USDC]: "ALERT" });
 
       harness.sqlite.exec("DROP TRIGGER fail_change_log");
-      const recovered = await dispatchTelegramAlerts(harness.db, "bot-token");
+      const recovered = await dispatch(harness);
       expect(recovered.status).toBeUndefined();
       expect(JSON.parse(recovered.metadata)).toMatchObject({ eventlessFastPath: true });
-      expect(dewsRows(harness)).toEqual([{ kind: "dews", stablecoin_id: "usdc-circle" }]);
-      expect(dewsBaseline(harness)).toEqual({ "usdc-circle": "WATCH" });
+      expect(dewsRows(harness)).toEqual([{ kind: "dews", stablecoin_id: USDC }]);
+      expect(dewsBaseline(harness)).toEqual({ [USDC]: "WATCH" });
 
-      await dispatchTelegramAlerts(harness.db, "bot-token");
+      await dispatch(harness);
       expect(dewsRows(harness)).toHaveLength(1);
     });
 
     it("rolls back the whole batch when a later statement fails, and still drains queued rows", async () => {
-      const now = Math.floor(Date.now() / 1000);
+      const now = nowS();
       const harness = createBaseDispatchHarness();
       seedDewsDeescalation(harness);
-      harness.seed({ subscribers: [{ chatId: "12345", lastActiveAt: now }] });
+      seedActiveChats(harness, now, "12345");
       seedQueuedDelivery(harness);
       // The change-log insert succeeds; a snapshot upsert later in the batch fails.
       harness.sqlite.exec(
         `CREATE TRIGGER fail_snapshot BEFORE UPDATE ON cache WHEN NEW.key = 'alert:depeg-snapshot'
          BEGIN SELECT RAISE(ABORT, 'snapshot write unavailable'); END`,
       );
-      const result = await dispatchTelegramAlerts(harness.db, "bot-token");
+      const result = await dispatch(harness);
 
       expect(result.status).toBe("degraded");
       expect(dewsRows(harness)).toEqual([]);
-      expect(dewsBaseline(harness)).toEqual({ "usdc-circle": "ALERT" });
-      expect(telegramDeliveryTranscript).toEqual([expect.objectContaining({ chatId: "12345" })]);
+      expect(dewsBaseline(harness)).toEqual({ [USDC]: "ALERT" });
+      expectSentOnlyTo("12345");
     });
 
     it("keeps a committed but unacknowledged batch: no duplicate transition on recovery", async () => {
@@ -1656,7 +1579,7 @@ describe("dispatchTelegramAlerts", () => {
       expect(dewsRows(harness)).toHaveLength(1);
       await dispatchTelegramAlerts(lossy, "bot-token");
       expect(dewsRows(harness)).toHaveLength(1);
-      expect(dewsBaseline(harness)).toEqual({ "usdc-circle": "WATCH" });
+      expect(dewsBaseline(harness)).toEqual({ [USDC]: "WATCH" });
     });
 
     it("bounds the admitted change-log cohort within one atomic batch", () => {
@@ -1686,13 +1609,13 @@ describe("dispatchTelegramAlerts", () => {
   it.each(["seed", "eventless"])("does not claim an uncommitted %s snapshot write", async (stage) => {
     const harness = createBaseDispatchHarness();
     const seeding = stage === "seed";
-    if (!seeding) healthySources(harness, [{ stablecoinId: "usdc-circle", score: 12, band: "CALM" }]);
+    if (!seeding) healthySources(harness, [{ stablecoinId: USDC, score: 12, band: "CALM" }]);
     harness.sqlite.exec(
       `CREATE TRIGGER fail_write BEFORE ${seeding ? "INSERT" : "UPDATE"} ON cache
        ${seeding ? "" : "WHEN NEW.key = 'alert:depeg-snapshot'"}
        BEGIN SELECT RAISE(ABORT, 'cache write unavailable'); END`,
     );
-    const failed = await dispatchTelegramAlerts(harness.db, "bot-token");
+    const failed = await dispatch(harness);
     const metadata = JSON.parse(failed.metadata);
     expect(failed.status).toBe("degraded");
     expect(metadata.deliveryV2.planningErrors).toEqual([expect.stringMatching(/^alert-detection:/)]);
@@ -1700,7 +1623,7 @@ describe("dispatchTelegramAlerts", () => {
       expect(harness.sqlite.prepare("SELECT COUNT(*) AS count FROM cache").get()).toEqual({ count: 0 });
       expect(metadata.snapshotSeeded).toBe(false);
       harness.sqlite.exec("DROP TRIGGER fail_write");
-      const recovered = await dispatchTelegramAlerts(harness.db, "bot-token");
+      const recovered = await dispatch(harness);
       expect(JSON.parse(recovered.metadata).snapshotSeeded).toBe(true);
       expect(readCacheValue(harness.sqlite, "alert:depeg-snapshot")).not.toBeNull();
     } else {
