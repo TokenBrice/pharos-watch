@@ -124,7 +124,7 @@ jobs:
           set +e
           npx --no-install tsx worker/scripts/check-safety-score-v9-ledger-sentinels.ts \
             --registry agents/sweep/missing-data-registry.json \
-            --ledger .github/artifacts/safety-score-missing-data-reviewed-ledger.json \
+            --ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/ \
             --replay agents/sweep/replay.json \
             --output agents/sweep/sentinel-resolutions.json \
             --markdown agents/sweep/sentinel-resolutions.md 2>&1 | tee agents/sweep/sentinel-resolutions-command.log

@@ -49,7 +49,7 @@ describe("curation sweep executable workflow contract", () => {
     expect(sentinels.if).toContain("steps.registry.outcome == 'success'");
     expect(sentinels.run).toContain("worker/scripts/check-safety-score-v9-ledger-sentinels.ts");
     expect(sentinels.run).toContain("--registry agents/sweep/missing-data-registry.json");
-    expect(sentinels.run).toContain("--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger.json");
+    expect(sentinels.run).toContain("--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/");
     expect(sentinels.run).toContain("--replay agents/sweep/replay.json");
     expect(sentinels.run).toContain("--output agents/sweep/sentinel-resolutions.json");
     expect(sentinels.run).toContain("--markdown agents/sweep/sentinel-resolutions.md");

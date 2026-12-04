@@ -112,7 +112,7 @@ witnesses are all documentation-class gaps (policy `semantic.evidence.documentat
 §4a) are counted in the stream table and listed only when `--include-documentation`
 appends the non-scoring `DOC` band. Claim groups parked by the reviewed ledger's churn
 rule are hidden from every band; the worklist reads the ledger from `--ledger` (default
-`.github/artifacts/safety-score-missing-data-reviewed-ledger.json`). Neither exclusion
+`.github/artifacts/safety-score-missing-data-reviewed-ledger/`). Neither exclusion
 closes a fact: a documentation row re-enters the streams when its classification no
 longer holds, and a parked group returns to them only after a ledger `unpark`.
 
@@ -344,7 +344,7 @@ Finish every reviewed claim group as exactly one of:
   intermediate state never replaces the three-outcome decision itself.
 
 Append the decision through the ledger CLI (`ledger-append`), the single append
-path to `.github/artifacts/safety-score-missing-data-reviewed-ledger.json`:
+path to the segmented ledger `.github/artifacts/safety-score-missing-data-reviewed-ledger/`:
 
 ```bash
 npx tsx scripts/maintenance/ledger-append.ts --decisions <decisions.json> --write
@@ -425,7 +425,7 @@ same capture:
 NODE_OPTIONS=--max-old-space-size=12288 npx --no-install tsx \
   worker/scripts/check-safety-score-v9-ledger-sentinels.ts \
   --registry "${registry}" \
-  --ledger .github/artifacts/safety-score-missing-data-reviewed-ledger.json \
+  --ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/ \
   --replay "${replay}" \
   --output agents/sweep/sentinel-resolutions.json \
   --markdown agents/sweep/sentinel-resolutions.md
@@ -509,15 +509,16 @@ reviewer's `factsClosed`; the applier derives it.
 All ledger writes go through the same `ledger-append.ts` rules: append-only history,
 duplicate rejection, atomic write, optimistic SHA concurrency and the churn park rule.
 The latest decision per group is the greatest `reviewedAt`, ties to the later append (the
-checker uses the same selection). The ledger tooling (`ledger-append`, the sentinel
-checker, the applier and the worklist) also reads the segmented layout: a sibling
-`safety-score-missing-data-reviewed-ledger/` directory whose `0000.json` is the frozen
-single-file history (SHA-256 pinned in `ledger-append.ts`) and whose later `NNNN.json`
-v2 segments each hold one write's appends in the current work-type and resolution-mode
-vocabulary (the historical `DEPLOYMENT_CONTROL` spelling stays readable only in `0000`),
-read in segment order. The default path resolves to that directory once the single file
-is gone; a write only creates the next segment (a full sibling temporary hard-linked into
-place, never replacing a racing segment), and a modified `0000`, a `--ledger` naming one
+checker uses the same selection). The committed ledger is segmented: the ledger tooling
+(`ledger-append`, the sentinel checker, the applier and the worklist) reads the
+`safety-score-missing-data-reviewed-ledger/` directory, whose `0000.json` is the former
+single-file history moved verbatim (SHA-256 pinned in `ledger-append.ts`) and whose later
+`NNNN.json` v2 segments each hold one write's appends in the current work-type and
+resolution-mode vocabulary (the historical `DEPLOYMENT_CONTROL` spelling stays readable
+only in `0000`), read in segment order. The default path is that directory, and a legacy
+`safety-score-missing-data-reviewed-ledger.json` path resolves to it; a write only creates
+the next segment (a full sibling temporary hard-linked into place, never replacing a
+racing segment), and a modified `0000`, a `--ledger` naming one
 segment, a single file that is not one v1 envelope object, or a file and directory side by
 side (whichever is passed) fail closed. A fourth identical trailing outcome is rejected without
 `unpark`, and `unpark` is not part of the decision-field roster. Parked groups leave the

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -20,27 +20,6 @@ import {
   type CurationLedger,
   type LedgerAppendFailureReason,
 } from "../ledger-append";
-
-const fault = vi.hoisted(() => ({ armed: false, afterStage: null as ((p: string) => void) | null, exdevOnce: false }));
-vi.mock("node:fs", async (importOriginal) => {
-  const fs = await importOriginal<typeof import("node:fs")>();
-  const writeFileSync: typeof fs.writeFileSync = (path, data, options) => {
-    if (fault.armed) {
-      fault.armed = false;
-      fs.writeFileSync(path, String(data).slice(0, 8), options);
-      throw Object.assign(new Error("EFBIG: file too large"), { code: "EFBIG" });
-    }
-    const res = fs.writeFileSync(path, data, options);
-    const hook = fault.afterStage;
-    if (hook) { fault.afterStage = null; hook(String(path)); }
-    return res;
-  };
-  const linkSync: typeof fs.linkSync = (src, dst) => {
-    if (fault.exdevOnce) { fault.exdevOnce = false; throw Object.assign(new Error("EXDEV"), { code: "EXDEV" }); }
-    return fs.linkSync(src, dst);
-  };
-  return { ...fs, linkSync, writeFileSync };
-});
 
 const FIXTURE_GROUP = "RESERVE_SLICE:fixture";
 
@@ -103,6 +82,7 @@ function temporaryDirectory(): string {
 }
 
 afterEach(() => {
+  vi.restoreAllMocks();
   for (const directory of temporaryDirectories.splice(0)) {
     rmSync(directory, { recursive: true, force: true });
   }
@@ -251,21 +231,32 @@ describe("curation ledger append", () => {
     const read = readCurationLedger(dir, options);
     const ledger = appendCurationLedgerDecisions({ ledger: read.ledger, decisions: [datedDecision(2)] }).ledger;
     const write = () => writeCurationLedger({ ...options, path: dir, ledger, expectedSha256: read.sha256 });
-    fault.armed = true;
+    const realWrite = fs.writeFileSync.bind(fs);
+    vi.spyOn(fs, "writeFileSync").mockImplementationOnce((p, data, opts) => {
+      realWrite(p, String(data).slice(0, 8), opts);
+      throw Object.assign(new Error("EFBIG: file too large"), { code: "EFBIG" });
+    });
     expect(write).toThrow("EFBIG");
     expect(readdirSync(dir)).toEqual(["0000.json"]);
-    fault.afterStage = (p) => { expect(dirname(p)).toBe(dirname(dir)); expect(readCurationLedger(dir, options).ledger.decisions).toHaveLength(1); };
+    vi.spyOn(fs, "writeFileSync").mockImplementationOnce((p, data, opts) => {
+      realWrite(p, data, opts);
+      expect(dirname(String(p))).toBe(dirname(dir));
+      expect(readCurationLedger(dir, options).ledger.decisions).toHaveLength(1);
+    });
     write();
     expect(readCurationLedger(dir, options).ledger.decisions).toHaveLength(2);
     // Same-device bind mount (EXDEV on link): retries staged inside dir under strict UUID temp name.
     const mountDir = join(temporaryDirectory(), "bind-mount");
     mkdirSync(mountDir);
     writeFileSync(join(mountDir, "0000.json"), bytes);
-    fault.exdevOnce = true;
-    fault.afterStage = () => {
-      fault.afterStage = (p) => { expect(dirname(p)).toBe(mountDir); expect(readCurationLedger(mountDir, options).ledger.decisions).toHaveLength(1); };
-    };
+    vi.spyOn(fs, "linkSync").mockImplementationOnce(() => { throw Object.assign(new Error("EXDEV"), { code: "EXDEV" }); });
+    const stageSpy = vi.spyOn(fs, "writeFileSync").mockClear().mockImplementationOnce(realWrite).mockImplementationOnce((p, data, opts) => {
+      realWrite(p, data, opts);
+      expect(dirname(String(p))).toBe(mountDir);
+      expect(readCurationLedger(mountDir, options).ledger.decisions).toHaveLength(1);
+    });
     writeCurationLedger({ ...options, path: mountDir, ledger, expectedSha256: read.sha256 });
+    expect(stageSpy).toHaveBeenCalledTimes(2);
     expect(readCurationLedger(mountDir, options).ledger.decisions).toHaveLength(2);
     writeFileSync(join(mountDir, ".ledger-append-0001-123-a.tmp"), "");
     expectAppendReason(() => readCurationLedger(mountDir, options), "ledger-segment-invalid");

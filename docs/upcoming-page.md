@@ -26,7 +26,7 @@ Per-user launch alerts are retired. The header action is `Follow @pharoswatch` (
 
 ## Share Card
 
-The header `ShareButton`, canonical metadata and ordinary copy/download actions use `/upcoming/`'s generated immutable `/og/v2/` evergreen preview ([OG images](./og-images.md#1-route-cards)). SEO's build-month/count copy is separate from evergreen social copy. The former `/api/og/page/upcoming` request and `og-upcoming.png` metadata selection are retired; legacy URLs may still resolve, but neither is selected by this page. Upcoming has no numerical dated-scorecard action.
+The header `ShareButton`, canonical metadata and ordinary copy/download actions use `/upcoming/`'s generated immutable `/og/v2/` evergreen preview ([OG images](./og-images.md#1-route-cards)). SEO's build-month/count copy is separate from evergreen social copy. The former `/api/og/page/upcoming` request and `og-upcoming.png` metadata selection are retired; the retired API route redirects to the evergreen image and `/og-upcoming.png` 301-redirects to its permanent R2 `/og/v2/` identity ([OG images](./og-images.md#orphans-intentional)), but neither is selected by this page. Upcoming has no numerical dated-scorecard action.
 
 ## SEO And Crawlability
 

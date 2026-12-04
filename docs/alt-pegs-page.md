@@ -46,7 +46,7 @@ The marker census starts with the core non-USD registry, using registry names, s
 
 ## Share Card
 
-Canonical metadata and the ordinary Share menu use the generated immutable evergreen `/og/v2/` preview, not a live total or peg-share image ([OG images](./og-images.md#1-route-cards)). The retired `/api/og/page/alt-pegs` card now answers a permanent redirect to that image ([OG images](./og-images.md#8-dynamic-worker-cards-apiog)); legacy `og-alt-pegs.png` remains an inert compatibility asset, not this page's selection.
+Canonical metadata and the ordinary Share menu use the generated immutable evergreen `/og/v2/` preview, not a live total or peg-share image ([OG images](./og-images.md#1-route-cards)). The retired `/api/og/page/alt-pegs` card now answers a permanent redirect to that image ([OG images](./og-images.md#8-dynamic-worker-cards-apiog)); legacy `/og-alt-pegs.png` now 301-redirects to its permanent R2 `/og/v2/` identity ([OG images](./og-images.md#orphans-intentional)) and is not this page's selection.
 
 ## Crawlability And Discoverability
 

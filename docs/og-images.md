@@ -70,15 +70,15 @@ The Share menu uses one responsive control/state machine, including the compact 
 
 ## 2. Editorial content cards (`public/og-editorial-*.png`)
 
-Canonical metadata uses destination-specific evergreen previews. The existing `public/og-editorial-*.png` files are inert compatibility assets for cached HTML and external previews. Keep the published URLs and PNGs available under the same policy as the retired mechanism and case-study cards below.
+Canonical metadata uses destination-specific evergreen previews. The legacy `/og-editorial-*.png` URLs are no longer files in `public/`; for cached HTML and external previews each answers a permanent `301` to its R2 identity under the [legacy redirect policy](#orphans-intentional), as do the retired mechanism and case-study cards below.
 
 ## 3. Mechanism explainer cards (`public/og-learn-*.png`)
 
-Current mechanism pages use generated subject-specific evergreen previews. Existing `public/og-learn-<archetype>.png` files remain inert compatibility assets for old HTML and external previews. Their retired generators are not revived; on-page mechanism diagrams remain independently maintained.
+Current mechanism pages use generated subject-specific evergreen previews. Legacy `/og-learn-<archetype>.png` URLs redirect the same way for old HTML and external previews. Their retired generators are not revived; on-page mechanism diagrams remain independently maintained.
 
 ## 4. Case-study cards (`public/og-learn-case-*.png`)
 
-Current case-study metadata, Article JSON-LD and hub ItemList entries use each study's generated preview. Existing `public/og-learn-case-<slug>.png` files follow the inert-asset policy above. Article titles, canonicals and authored historical outcomes remain independent of those binaries.
+Current case-study metadata, Article JSON-LD and hub ItemList entries use each study's generated preview. Legacy `/og-learn-case-<slug>.png` URLs follow the same redirect policy. Article titles, canonicals and authored historical outcomes remain independent of those binaries.
 
 ## 5. Stablecoin Cemetery card (`public/og-cemetery.png`)
 
@@ -96,13 +96,13 @@ Regenerate after registered scene/data/atlas inputs change; composition changes 
 
 ## 6. Selector profile cards (`public/og-selector-*.png`)
 
-The Picker uses an evergreen profile-level card. The retained `og-selector-default.png` stays available for old links. [Screener snapshot sharing](./screener-page.md#snapshot-sharing) owns the no-answer/no-shortlist privacy contract; a Picker result never becomes an assessment scorecard.
+The Picker uses an evergreen profile-level card. The legacy `/og-selector-default.png` URL redirects to its R2 identity for old links. [Screener snapshot sharing](./screener-page.md#snapshot-sharing) owns the no-answer/no-shortlist privacy contract; a Picker result never becomes an assessment scorecard.
 
-## 7. Blog cards (`public/og-blog.png`, `public/blog/*-cover.png`)
+## 7. Blog cards (`/og-blog.png`, `public/blog/*-cover.png`)
 
 Posts with an authored `BlogPost.coverImage` preserve that artwork through an immutable social-image copy. Posts without a cover and the blog hub use destination-specific generated cards, not the old category fallback. On-page covers remain authored assets, with their authored alt text; follow [blog publishing](./process/blog-publishing.md).
 
-The old `og-blog.png` remains a compatibility asset. Do not attach unrelated methodology-version badges to new blog previews.
+The old `/og-blog.png` URL redirects to its R2 identity. Do not attach unrelated methodology-version badges to new blog previews.
 
 ## 8. Dynamic Worker cards (`/api/og/*`)
 
@@ -140,4 +140,4 @@ The OG descriptor remains exempt from API keys and denied on site-data, and the 
 
 ## Orphans (intentional)
 
-Legacy `og-*.png`, `og-card.svg` and retired mechanism/case-study images remain available for cached HTML/external references, and published `/og/v2/` URLs keep resolving from R2 after they leave the deployment. Do not remove them merely because current source no longer selects them. Any withdrawal requires explicit external-reference/retention review.
+`public/og-cemetery.png` is the only root `og-*.png` card left on disk. The 64 legacy `/og-*.png` URLs keyed in `scripts/ci/legacy-og-redirects.json` (the former `og-card.png`, route, editorial, mechanism, case-study, selector and blog cards) are no longer deployed files: `public/_redirects` answers each with a permanent `301` to the normalized 1200×630 R2 `/og/v2/image-<sha256>.png` identity the map names, and `seo:check` keeps map and rules in lockstep. `public/_routes.json` keeps excluding `/og-*.png` from Functions so those static `_redirects` rules answer them. `og-card.svg` remains available for cached HTML/external references, and published `/og/v2/` URLs keep resolving from R2 after they leave the deployment. Never retarget, regenerate or drop a legacy redirect, or withdraw a retained asset, without explicit external-reference/retention review.

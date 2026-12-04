@@ -19,7 +19,7 @@ npm run safety-score-v9:expiry-queue -- --replay <replay> --horizon <YYYY-MM-DD>
 
 - Append decisions only through `scripts/maintenance/ledger-append.ts` (append-only history; the churn park rule lives in [the typed registry step](../../../../docs/process/safety-score-curation-expiry-sweep.md#4a-generate-and-drain-the-typed-missing-data-registry)).
 - Check the reviewed ledger against the regenerated registry from the same capture with `worker/scripts/check-safety-score-v9-ledger-sentinels.ts`. It is report-only and needs the enlarged Node heap shown in the sweep doc.
-- Booking a closure is an operator PR made with `scripts/maintenance/apply-sentinel-closures.ts`; never hand-edit `.github/artifacts/safety-score-missing-data-reviewed-ledger.json`.
+- Booking a closure is an operator PR made with `scripts/maintenance/apply-sentinel-closures.ts`; never hand-edit the `.github/artifacts/safety-score-missing-data-reviewed-ledger/` segments.
 
 ## Curated Families
 

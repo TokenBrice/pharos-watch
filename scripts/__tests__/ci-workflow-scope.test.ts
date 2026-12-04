@@ -620,7 +620,7 @@ describe("CI workflow scope", () => {
     expect(issue.run).toContain("gh issue edit");
     for (const arg of [
       "worker/scripts/check-safety-score-v9-ledger-sentinels.ts", "--registry agents/sweep/missing-data-registry.json",
-      "--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger.json", "--replay agents/sweep/replay.json", "--markdown agents/sweep/sentinel-resolutions.md",
+      "--ledger .github/artifacts/safety-score-missing-data-reviewed-ledger/", "--replay agents/sweep/replay.json", "--markdown agents/sweep/sentinel-resolutions.md",
     ]) expect(sentinels.run).toContain(arg);
     expect(steps.indexOf(stepById(steps, "registry")!)).toBeLessThan(steps.indexOf(sentinels));
     expect(renewals.run).toContain("--days 14 --by-week");
