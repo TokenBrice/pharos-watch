@@ -560,7 +560,7 @@ export async function fetchGhoReserves(
 
   const [{ facilitators, warnings: facilitatorWarnings }, trackedResults] = await Promise.all([
     loadFacilitators(onchain, ghoToken),
-    Promise.all(params.gsmModules.map((trackedModule) => loadTrackedModule(trackedModule, onchain))),
+    mapWithConcurrency(params.gsmModules, 4, (trackedModule) => loadTrackedModule(trackedModule, onchain)),
   ]);
 
   const trackedModules = trackedResults.flatMap((result) => (result.module ? [result.module] : []));

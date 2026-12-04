@@ -4,6 +4,13 @@ import { CACHE_RETENTION_POLICIES } from "@shared/lib/retention-policy";
 import { ACTIVE_IDS, FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import { createSqliteD1 } from "@shared/test-utils/sqlite-d1";
+import { loadDetailWriteFailures } from "../cron-staleness-watchdog";
+import { runTelegramRetentionCleanup } from "../telegram/maintenance/telegram-retention-cleanup";
+import { prepareDeleteTelegramChatCacheStatements } from "../../telegram/store/subscriber-lifecycle";
+import { cleanupStaleLiveReserveArtifacts } from "../../lib/live-reserves/store-write";
+import { loadYieldHealthSummary } from "../../lib/status/yield-health";
+import { persistActiveNativeEventQuotes } from "../../lib/native-peg-quote-cache";
+import type { NativePegQuote } from "../../lib/native-peg-quotes";
 
 const fixtures = createLatestSchemaFixtureTracker();
 const createTestDb = fixtures.open;
@@ -157,6 +164,27 @@ describe("runPruneDetailCache", () => {
     expect(sqlite.prepare("SELECT key FROM cache WHERE key LIKE 'detail:%'").all()).toEqual([
       { key: `detail:${frozenId}` },
     ]);
+  });
+
+  it("seeks every cache prefix read and delete through the key index instead of scanning cache", async () => {
+    const { sqlite } = createTestDb();
+    const seen = new Set<string>();
+    const db = createSqliteD1(sqlite, { onAll: (sql) => seen.add(sql), onRun: (sql) => seen.add(sql) });
+    const nowSec = Math.floor(Date.now() / 1000);
+    await runPruneDetailCache(db);
+    await loadDetailWriteFailures(db, nowSec);
+    await runTelegramRetentionCleanup(db);
+    await db.batch(prepareDeleteTelegramChatCacheStatements(db, "42"));
+    await cleanupStaleLiveReserveArtifacts(db, [], new Set());
+    await loadYieldHealthSummary(db, nowSec, {});
+    await persistActiveNativeEventQuotes(db, new Map([["usdt-tether", {} as NativePegQuote]]));
+    const ranged = [...seen].filter((sql) => /FROM cache\b/.test(sql) && /\bkey >= /.test(sql));
+    expect(ranged.length).toBeGreaterThanOrEqual(10);
+    for (const sql of ranged) {
+      const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all().map((row) => String(row.detail)).join("\n");
+      expect(plan, sql).toMatch(/SEARCH cache USING (COVERING )?INDEX sqlite_autoindex_cache_1 \(key>\? AND key<\?\)/);
+      expect(plan, sql).not.toMatch(/\bSCAN cache\b/);
+    }
   });
 
   it("keyset-paginates through every detail-cache page", async () => {

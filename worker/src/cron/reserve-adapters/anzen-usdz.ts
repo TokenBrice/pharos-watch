@@ -3,6 +3,7 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
 import type { AdapterContext, AdapterResult } from "./types";
 import { encodeAddressCallData } from "../../lib/evm-selectors";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { fetchJsonWithRetry } from "./request";
 import {
   decodeMulticall3Aggregate3Result,
@@ -424,10 +425,10 @@ export async function fetchAnzenUsdzReserves(
   assertContractInventory(coin);
   const contracts = Object.fromEntries(SUPPLY_CHAINS.map((chain) => [chain, getRequiredContract(coin, chain)])) as Record<SupportedSupplyChain, { address: string; decimals: number }>;
   const rpcDeadlineMs = Date.now() + RPC_ATTEMPT_BUDGET_MS - RPC_DEADLINE_HEADROOM_MS;
-  const observations = await Promise.all([
-    fetchLayerZeroMetadata(signal, ctx),
-    ...SUPPLY_CHAINS.map((chain) => readChain(chain, contracts[chain], signal, rpcDeadlineMs, ctx)),
-  ]);
+  const observations = await mapWithConcurrency<() => Promise<unknown>, unknown>([
+    () => fetchLayerZeroMetadata(signal, ctx),
+    ...SUPPLY_CHAINS.map((chain) => () => readChain(chain, contracts[chain], signal, rpcDeadlineMs, ctx)),
+  ], 4, (read) => read());
   const chainObservations = observations.slice(1) as ChainObservation[];
   const ethereum = chainObservations.find((observation) => observation.chain === "ethereum");
   if (!ethereum) throw new Error(`${ADAPTER_KEY} Ethereum observation missing`);

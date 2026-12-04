@@ -318,7 +318,7 @@ describe("syncLiveReserves orchestrator run-budget behavior", () => {
       expect(db.getHistory().some((entry) =>
         entry.sql.includes("DELETE FROM reserve_composition_history"))).toBe(slice === 2);
       expect(db.getHistory().some((entry) =>
-        entry.sql.includes("SELECT key FROM cache WHERE key LIKE"))).toBe(slice === 2);
+        entry.sql.includes("SELECT key FROM cache WHERE key >= 'circuit:live-reserves:'"))).toBe(slice === 2);
       frontier = expectedDone;
     }
     expect(visited).toEqual(

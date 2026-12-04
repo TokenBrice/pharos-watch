@@ -23,7 +23,7 @@ import { CURVE_CHAINS } from "../constants";
 import { makeApiPool } from "./fetch-primary.test-support";
 import type { CurvePool, DexPriceObs, PoolEntry } from "../types";
 import { seedGeneration } from "../../measured-execution/__tests__/persistence.test-support";
-import { readPublicPriceRows, seedPublishedDexGeneration } from "./scoring-test-support";
+import { readPublicPriceRows, seedStagedDexGeneration } from "./scoring-test-support";
 import {
   CURVE_BLOCK_HASH,
   CURVE_BLOCK_NUMBER,
@@ -519,7 +519,7 @@ describe("refreshCurveStableswapNgNavPrices and scoring-stage corroboration", ()
   });
 
   it("corroborates staged $300K/$40K Curve candidate in scoring and preserves provider-specific measured pool binding", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: NOW });
+    const h = seedStagedDexGeneration({ nowSec: NOW });
     openDatabases.push(h.sqlite);
     const { target, profile } = makeStusdsMeasuredCorroboratorPacket({
       poolId: CORR_ID,
@@ -611,7 +611,7 @@ describe("refreshCurveStableswapNgNavPrices and scoring-stage corroboration", ()
   });
 
   it("captures Curve NAV rejections BEFORE filterRetainedPools so DL duplicates are quarantined", async () => {
-    const h = seedPublishedDexGeneration({ nowSec: NOW });
+    const h = seedStagedDexGeneration({ nowSec: NOW });
     openDatabases.push(h.sqlite);
     const rejectedCurve = makeCurveNgNavPool(NOW, {
       tvlUsd: 500,

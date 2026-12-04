@@ -2,6 +2,7 @@ import { STATUS_YIELD_DATA_COVERAGE_WATCH } from "@shared/lib/status-thresholds"
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { getCache, setCache } from "../lib/db-cache";
 import { logWorkerEventArgs } from "../lib/structured-log";
+import type { CronSentinelFreshnessRuleId } from "./cron-sentinel-rules";
 
 /**
  * Operator conditions for producers whose "ok" run can still publish a
@@ -11,7 +12,9 @@ import { logWorkerEventArgs } from "../lib/structured-log";
  */
 export interface DexYieldWatchCondition {
   section: "producer-quality";
-  id: string;
+  /** Doubles as the freshness sentinel rule id when active. */
+  id: Extract<CronSentinelFreshnessRuleId,
+    "yield-data-coverage" | "yield-supplemental-family-degraded" | "measured-execution-chain-coverage">;
   label?: string;
   active: boolean;
   unknown?: boolean;

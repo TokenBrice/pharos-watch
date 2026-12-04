@@ -4,7 +4,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { createLatestSchemaSqlite } from "@shared/test-utils/latest-schema-sqlite";
 import {
   CACHE_RETENTION_POLICIES, RETENTION_NON_APPEND_TABLES, retentionPolicyRegistry,
-  producerHistoryRetentionPolicy, retentionDeleteStatement,
+  producerHistoryRetentionPolicy, retentionDeleteStatement, type WindowedRetentionPolicy,
 } from "@shared/lib/retention-policy";
 import {
   RETENTION_DELETE_BATCH_LIMIT, RETENTION_DELETE_RUN_LIMIT,
@@ -79,9 +79,12 @@ describe("retention policy registry", () => {
     for (const table of ["api_key_donor_credits", "api_key_donor_transfer_credits"]) {
       expect(registered(table)).toMatchObject({ permanent: true, timestampColumn: "credited_at", windowSec: null });
     }
-    for (const table of ["mint_burn_writer_epoch_coverage", "mint_burn_writer_epoch_hours", "telegram_reference_alert_plans", "v9_eval_chunks"]) {
+    for (const table of ["mint_burn_writer_epoch_coverage", "telegram_reference_alert_plans", "v9_eval_chunks"]) {
       expect(RETENTION_NON_APPEND_TABLES[table]).toBeTruthy();
     }
+    expect(registered("mint_burn_writer_epoch_hours")).toMatchObject({
+      execution: "owner", timestampColumn: "hour_ts", owner: "worker/src/cron/mint-burn/retention.ts",
+    });
     for (const table of ["v9_eval_queue_executions", "v9_eval_runs"]) {
       expect(registered(table)).toMatchObject({ owner: "prune-cron-history", windowSec: 14 * 86_400, timestampColumn: "finished_at" });
     }
@@ -129,6 +132,17 @@ describe("retention policy registry", () => {
       const source = readFileSync(file, "utf8");
       for (const policy of retired) expect(source.includes(policy.key), `${file}: ${policy.key}`).toBe(false);
     }
+  });
+
+  it.each([
+    ["worker_repair_tasks", "idx_worker_repair_tasks_terminal_updated"],
+    ["api_key_monthly_usage", "idx_api_key_monthly_usage_month"],
+    ["worker_producer_history", "idx_worker_producer_history_calendar_completed"],
+  ])("seeks %s retention through %s without a scan or temp B-tree", (table, index) => {
+    const { sql } = retentionDeleteStatement(registered(table) as WindowedRetentionPolicy, 1_793_926_980);
+    const plan = sqlite.prepare(`EXPLAIN QUERY PLAN ${sql}`).all(0, 1).map((row) => String(row.detail)).join("\n");
+    expect(plan.split("\n").some((step) => step.startsWith(`SEARCH ${table} USING `) && step.includes(`INDEX ${index} (`))).toBe(true);
+    expect(plan).not.toMatch(/\bSCAN |TEMP B-TREE/);
   });
 
   it("adds a distinct logical-slot-clock prune index rather than reusing the actual-start index", () => {

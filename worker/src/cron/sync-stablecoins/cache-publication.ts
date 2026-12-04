@@ -285,6 +285,7 @@ export async function validateAndWriteStablecoinsCache(
     admission.payload.selectedPegReferences = selectedPegReferences(pegRates, generation, legacyFxPegSet);
   }
   const coverageGeneration = crypto.randomUUID();
+  // Assigned last, so the body ends with it: the generation fence's parse-free suffix match.
   admission.payload.fxAdmissionCoverageGeneration = coverageGeneration;
   const dexRows = await runWithOverloadRetry(() => db.prepare(
     "SELECT stablecoin_id, dex_price_usd, deviation_from_primary_bps, source_pool_count, source_total_tvl, updated_at, price_sources_json FROM dex_prices",

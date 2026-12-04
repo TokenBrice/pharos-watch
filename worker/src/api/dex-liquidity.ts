@@ -43,51 +43,41 @@ export const handleDexLiquidity = async (
 ): Promise<Response> => {
   const coinFilter = stablecoinId ? " AND stablecoin_id = ?" : "";
   const coinBindings = stablecoinId ? [stablecoinId] : [];
-  const [result, histResult, priceResult, deploymentResult, cronRead] = await Promise.all([
-    db
-      .prepare(
-        // SAFETY: projections, FROM/join shape, aliases and filters are fixed internal SQL; coin values are bound.
-        `SELECT ${tableProjection
-          ? "stablecoin_id, total_tvl_usd, liquidity_score, updated_at, coverage_class, coverage_confidence, methodology_version"
-          : "stablecoin_id, total_tvl_usd, total_volume_24h_usd, total_volume_7d_usd, total_volume_7d_measured, volume_availability_json, pool_count, pair_count, chain_count, protocol_tvl_json, chain_tvl_json, top_pools_json, liquidity_score, concentration_hhi, depth_stability, updated_at, effective_tvl_usd, avg_pool_stress, weighted_balance_ratio, organic_fraction, durability_score, score_components_json, locked_liquidity_pct, coverage_class, coverage_confidence, source_mix_json, balance_measured_tvl_usd, organic_measured_tvl_usd, methodology_version"}
-         , publication_generation_id${stablecoinId ? ", dataset.totalCount AS projection_total_count" : ""}
-         FROM ${stablecoinId ? `(SELECT COUNT(*) AS totalCount FROM dex_liquidity
-           WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}) dataset
-           LEFT JOIN dex_liquidity ON ${dexLiquidityPublishedRowFilter("dex_liquidity")}${coinFilter}` :
-           `dex_liquidity WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`}
-         ORDER BY liquidity_score DESC`,
-      )
-      .bind(...coinBindings)
-      .all<DexLiquidityRow & { publication_generation_id: string | null; projection_total_count?: number }>(),
-    tableProjection ? Promise.resolve({ results: [] as DexHistoryRow[] }) : db
-      .prepare(
-        `SELECT stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json
-         ${stablecoinId ? `, CASE WHEN snapshot_date = (
-           SELECT updated_at / ${DAY_SECONDS} * ${DAY_SECONDS} - ${WEEK_SECONDS} FROM dex_liquidity
-           WHERE stablecoin_id = ? AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
-         ) THEN exit_route_summary_json END AS exit_route_summary_json` : ""}
-         FROM dex_liquidity_history
-         WHERE snapshot_date >= (
-           SELECT MIN(updated_at) - 864000 FROM dex_liquidity WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
-         )${coinFilter}
-         ORDER BY snapshot_date DESC, stablecoin_id`,
-      )
-      .bind(...coinBindings, ...coinBindings)
-      .all<DexHistoryRow>(),
-    tableProjection ? Promise.resolve({ results: [] as DexPriceRow[] }) : db
-      .prepare(
-        `SELECT stablecoin_id, dex_price_usd, deviation_from_primary_bps, source_pool_count, source_total_tvl, price_sources_json, updated_at FROM dex_prices WHERE 1 = 1${coinFilter}`,
-      )
-      .bind(...coinBindings)
-      .all<DexPriceRow>()
-      .catch((err) => {
-        const msg = toErrorMessage(err);
-        if (isMissingTableError(err)) {
-          return { results: [] as DexPriceRow[] };
-        }
-        logWorkerEventArgs("api", "error", "[dex-liquidity] Unexpected error loading dex_prices:", msg);
-        throw err;
-      }),
+  const liquidityRead = db
+    .prepare(
+      // SAFETY: projections, FROM/join shape, aliases and filters are fixed internal SQL; coin values are bound.
+      `SELECT ${tableProjection
+        ? "stablecoin_id, total_tvl_usd, liquidity_score, updated_at, coverage_class, coverage_confidence, methodology_version"
+        : "stablecoin_id, total_tvl_usd, total_volume_24h_usd, total_volume_7d_usd, total_volume_7d_measured, volume_availability_json, pool_count, pair_count, chain_count, protocol_tvl_json, chain_tvl_json, top_pools_json, liquidity_score, concentration_hhi, depth_stability, updated_at, effective_tvl_usd, avg_pool_stress, weighted_balance_ratio, organic_fraction, durability_score, score_components_json, locked_liquidity_pct, coverage_class, coverage_confidence, source_mix_json, balance_measured_tvl_usd, organic_measured_tvl_usd, methodology_version"}
+       , publication_generation_id${stablecoinId ? ", dataset.totalCount AS projection_total_count" : ""}
+       FROM ${stablecoinId ? `(SELECT COUNT(*) AS totalCount FROM dex_liquidity
+         WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}) dataset
+         LEFT JOIN dex_liquidity ON ${dexLiquidityPublishedRowFilter("dex_liquidity")}${coinFilter}` :
+         `dex_liquidity WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}`}
+       ORDER BY liquidity_score DESC`,
+    )
+    .bind(...coinBindings);
+  const historyRead = db
+    .prepare(
+      `SELECT stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json
+       ${stablecoinId ? `, CASE WHEN snapshot_date = (
+         SELECT updated_at / ${DAY_SECONDS} * ${DAY_SECONDS} - ${WEEK_SECONDS} FROM dex_liquidity
+         WHERE stablecoin_id = ? AND ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
+       ) THEN exit_route_summary_json END AS exit_route_summary_json` : ""}
+       FROM dex_liquidity_history
+       WHERE snapshot_date >= (
+         SELECT MIN(updated_at) - 864000 FROM dex_liquidity WHERE ${DEX_LIQUIDITY_PUBLISHED_ROW_FILTER}
+       )${coinFilter}
+       ORDER BY snapshot_date DESC, stablecoin_id`,
+    )
+    .bind(...coinBindings, ...coinBindings);
+  const priceRead = db
+    .prepare(
+      `SELECT stablecoin_id, dex_price_usd, deviation_from_primary_bps, source_pool_count, source_total_tvl, price_sources_json, updated_at FROM dex_prices WHERE 1 = 1${coinFilter}`,
+    )
+    .bind(...coinBindings);
+  const [liquidityReads, deploymentResult, cronRead] = await Promise.all([
+    readDexLiquiditySnapshot(db, tableProjection ? [liquidityRead] : [liquidityRead, historyRead, priceRead]),
     tableProjection ? Promise.resolve({ results: [] as DexDeploymentOutcomeRow[] }) : db
       .prepare(
         `SELECT stablecoin_id, chain, contract_address, outcome, provider_set_json, reason,
@@ -120,6 +110,11 @@ export const handleDexLiquidity = async (
         return { kind: "unavailable" as const, reason: "dex-advisory-read-failed" as const };
       }),
   ]);
+  const [result, histResult = { results: [] as DexHistoryRow[] }, priceResult = { results: [] as DexPriceRow[] }] = liquidityReads as [
+    D1Result<DexLiquidityRow & { publication_generation_id: string | null; projection_total_count?: number }>,
+    D1Result<DexHistoryRow>?,
+    D1Result<DexPriceRow>?,
+  ];
   const latestCron = cronRead.kind === "ok" ? cronRead.value : null;
   const advisoryUnavailableReason = cronRead.kind === "unavailable" ? cronRead.reason : null;
   const advisoryUnavailableWarning = advisoryUnavailableReason
@@ -367,6 +362,25 @@ export const handleDexLiquidity = async (
     },
   } : map, headers);
 };
+
+/**
+ * Live liquidity, its history window and live prices come from one D1 batch,
+ * so a reader never pairs liquidity from one generation with prices from
+ * another while the producer's atomic cutover lands. A not-yet-deployed
+ * `dex_prices` table is read as "no prices"; any other failure stays fatal.
+ */
+async function readDexLiquiditySnapshot(db: D1Database, reads: D1PreparedStatement[]): Promise<D1Result[]> {
+  try {
+    return await db.batch(reads);
+  } catch (err) {
+    if (reads.length < 3 || !isMissingTableError(err)) throw err;
+    try {
+      return await db.batch(reads.slice(0, 2));
+    } catch {
+      throw err;
+    }
+  }
+}
 
 export async function handleDexLiquidityCoin(db: D1Database, url: URL): Promise<Response> {
   const id = readCoinProjectionId(url);

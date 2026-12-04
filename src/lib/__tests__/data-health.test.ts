@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ApiMeta } from "@/lib/api";
 import { ApiFetchError } from "@/lib/api";
-import { deriveDataHealth, formatDataHealthWarning, mergeHealthStates, parseDataHealthWarnings, type DataHealthInfo } from "@/lib/data-health";
+import { deriveDataHealth, formatDataHealthWarning, getDataHealthBoundaries, mergeHealthStates, parseDataHealthWarnings, type DataHealthInfo } from "@/lib/data-health";
 
 const NOW = Date.parse("2026-08-29T12:00:00.000Z");
 const STALE_TIME = 15 * 60_000;
@@ -123,6 +123,14 @@ describe("deriveDataHealth", () => {
     expect(stateAtAge(8 * STALE_TIME + 1)).toBe("degraded");
     expect(stateAtAge(12 * STALE_TIME)).toBe("degraded");
     expect(stateAtAge(12 * STALE_TIME + 1)).toBe("stale");
+  });
+
+  it.each([[7200, "degraded"], [7200.001, "stale"]] as const)("caps catch-up at 2x the stale budget (age %ss)", (ageSeconds, state) => {
+    const input = { label: "Chain Data", dataUpdatedAt: NOW, staleTime: 1_800_000, hasData: true,
+      meta: meta({ updatedAt: (NOW - ageSeconds * 1000) / 1000, freshBudgetSec: 1800, degradedBudgetSec: 3600 }),
+      catchUp: { observedAt: NOW / 1000, sources: [{ label: "Backfill", lastSucceededAt: null }] } };
+    expect(deriveDataHealth(input, NOW).state).toBe(state);
+    expect(getDataHealthBoundaries(input)).toContain(NOW - ageSeconds * 1000 + 7_200_001);
   });
 
   it.each([

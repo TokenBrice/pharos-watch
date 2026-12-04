@@ -144,6 +144,12 @@ function getUpdatedAtMs(input: QueryHealthInput): number {
       : input.dataUpdatedAt;
 }
 
+/**
+ * Catch-up may hold an aged coverage clock at `degraded` only up to this many
+ * public stale budgets: beyond it the lagging sources are a stall, not a backfill.
+ */
+const CATCH_UP_MAX_AGE_DEGRADED_BUDGETS = 2;
+
 /** First integer millisecond beyond each effective health budget (comparisons are inclusive). */
 export function getDataHealthBoundaries(input: QueryHealthInput): number[] {
   const updatedAt = getUpdatedAtMs(input);
@@ -151,6 +157,8 @@ export function getDataHealthBoundaries(input: QueryHealthInput): number[] {
   const freshBudget = getFreshBudgetMs(input.staleTime, input.meta);
   const boundaries = [updatedAt + freshBudget, updatedAt + getDegradedBudgetMs(input.staleTime, input.meta)];
   if (input.catchUp) {
+    // Catch-up stops masking a stale coverage clock past this age cap.
+    boundaries.push(updatedAt + CATCH_UP_MAX_AGE_DEGRADED_BUDGETS * getDegradedBudgetMs(input.staleTime, input.meta));
     boundaries.push(input.catchUp.observedAt * 1000 + freshBudget);
     for (const source of input.catchUp.sources) {
       if (source.lastSucceededAt != null) boundaries.push(source.lastSucceededAt * 1000 + freshBudget);
@@ -231,7 +239,9 @@ export function deriveDataHealth(input: QueryHealthInput, nowMs = Date.now()): D
   const ageOnly = classifiedState !== "fresh" && classifiedState !== "unavailable"
     && (!input.meta?.warning || input.meta.warning.startsWith("110 "))
     && Object.values(input.meta?.dependencies ?? {}).every((dependency) => dependency.status === "fresh");
-  if (input.catchUp && hasData && !input.error && ageOnly) {
+  const withinCatchUpAgeCap = ageMs !== null
+    && ageMs <= CATCH_UP_MAX_AGE_DEGRADED_BUDGETS * getDegradedBudgetMs(input.staleTime, input.meta);
+  if (input.catchUp && hasData && !input.error && ageOnly && withinCatchUpAgeCap) {
     const freshBudgetMs = getFreshBudgetMs(input.staleTime, input.meta);
     const observedAtMs = input.catchUp.observedAt * 1000;
     const laggingLabels = input.catchUp.sources

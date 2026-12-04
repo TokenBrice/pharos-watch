@@ -64,10 +64,11 @@ export function isLiquidityActivityNotRated(liq: DexLiquidityData): boolean {
 }
 
 export function getLiquidityEvidenceLabel(liq: DexLiquidityData): string | null {
-  if (liq.totalTvlUsd <= 0) return null;
+  const total = liq.totalTvlUsd;
+  if (total == null || total <= 0) return null;
   const measured = liq.balanceMeasuredTvlUsd;
-  if (measured == null || !Number.isFinite(measured) || measured < 0 || measured > liq.totalTvlUsd) {
+  if (measured == null || !Number.isFinite(measured) || measured < 0 || measured > total) {
     return "Measured balance coverage unavailable";
   }
-  return `Measured balances cover ${formatCurrency(measured, 3)} of ${formatCurrency(liq.totalTvlUsd, 3)} retained TVL (${formatCoverageRatio(measured / liq.totalTvlUsd)})`;
+  return `Measured balances cover ${formatCurrency(measured, 3)} of ${formatCurrency(total, 3)} retained TVL (${formatCoverageRatio(measured / total)})`;
 }

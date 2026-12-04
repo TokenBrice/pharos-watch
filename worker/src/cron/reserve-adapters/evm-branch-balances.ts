@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
 import { MATERIAL_UNKNOWN_EXPOSURE_PCT } from "@shared/types/live-reserve-adapter-policy";
@@ -182,7 +183,7 @@ export async function fetchEvmBranchBalancesReserves(
   const priceMapWarnings: LiveReserveWarning[] = [];
   const priceObservations = new Map<string, BranchPriceObservation>();
   const priceMap = params.priceOracle
-    ? new Map((await Promise.all(balances.map(async ({ branch, balanceRaw }) => {
+    ? new Map((await mapWithConcurrency(balances, 4, async ({ branch, balanceRaw }) => {
         if (balanceRaw == null || balanceRaw === 0n) return null;
         const oracle = params.priceOracle!;
         const raw = await onchain.uint256(
@@ -199,7 +200,7 @@ export async function fetchEvmBranchBalancesReserves(
         return raw != null && raw > 0n
           ? [branch.name, decimalNumberFromBigInt(raw, oracle.decimals)] as const
           : null;
-      }))).filter((entry): entry is readonly [string, number] => entry != null))
+      })).filter((entry): entry is readonly [string, number] => entry != null))
     : await fetchBranchPriceMap(balances, signal, priceMapWarnings, ctx, priceObservations);
 
   const baseMetadata = {

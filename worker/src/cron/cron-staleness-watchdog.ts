@@ -11,7 +11,7 @@ import type { CacheStatus } from "@shared/types/status";
 import { runWithOverloadRetry } from "../lib/d1-overload-retry";
 import { DETAIL_WRITE_FAILURE_KEY_PREFIX } from "../lib/detail-cache-generation";
 import type { CronResult } from "../lib/cron-logger";
-import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS, runChunkedInFilter } from "../lib/db";
+import { buildInClause, chunkArray, D1_MAX_BOUND_PARAMETERS, keyPrefixRange, runChunkedInFilter } from "../lib/db";
 import { buildCacheStatuses } from "../lib/status/cache-freshness";
 import { getCache, setCache } from "../lib/db-cache";
 import { escapeHtml, type TelegramCreds } from "../telegram/delivery/telegram";
@@ -30,10 +30,14 @@ import {
   confirmSupplyIntegrityConditions,
   loadSupplyIntegrityReport,
 } from "../lib/supply-integrity";
-import { deliverOperatorAlert } from "./cron-sentinel-rules";
+import { deliverOperatorAlert, type CronSentinelFreshnessRuleId } from "./cron-sentinel-rules";
 import { loadCanaryOperatorWatch } from "./operator-watch-canary";
 import { loadProbeOperatorWatch } from "./operator-watch-probe";
-import { buildPricingOperatorConditions, pricingOperatorRuleIds } from "./operator-watch-pricing";
+import {
+  buildPricingOperatorConditions,
+  pricingOperatorRuleIds,
+  pricingOperatorUnknownSections,
+} from "./operator-watch-pricing";
 import { loadBlacklistConfigWatchConditions } from "./operator-watch-blacklist";
 import { loadMintBurnStuckConfigWatchConditions } from "./operator-watch-mintburn";
 import { loadDexYieldWatchConditions } from "./operator-watch-dex-yield";
@@ -124,18 +128,19 @@ export async function loadDetailWriteFailures(
   db: D1Database,
   nowSec: number,
 ): Promise<DetailWriteFailureObservation[]> {
+  const markerRange = keyPrefixRange(DETAIL_WRITE_FAILURE_KEY_PREFIX);
   // Retain unresolved evidence for active coins, bounded to one row per ID.
   // Non-active and orphan markers expire; cap that cleanup independently of recovery.
   await runWithOverloadRetry(() =>
     db
       .prepare(
         `DELETE FROM cache WHERE rowid IN (
-           SELECT rowid FROM cache WHERE key LIKE ? AND updated_at < ?
+           SELECT rowid FROM cache WHERE key >= ? AND key < ? AND updated_at < ?
              AND key NOT IN (SELECT ? || value FROM json_each(?)) LIMIT ?
          )`,
       )
       .bind(
-        `${DETAIL_WRITE_FAILURE_KEY_PREFIX}%`,
+        ...markerRange,
         nowSec - DETAIL_WRITE_FAILURE_RETENTION_SEC,
         DETAIL_WRITE_FAILURE_KEY_PREFIX,
         JSON.stringify([...WORKER_ACTIVE_IDS]),
@@ -146,8 +151,8 @@ export async function loadDetailWriteFailures(
 
   const rows = await runWithOverloadRetry(() =>
     db
-      .prepare("SELECT key, value, updated_at FROM cache WHERE key LIKE ?")
-      .bind(`${DETAIL_WRITE_FAILURE_KEY_PREFIX}%`)
+      .prepare("SELECT key, value, updated_at FROM cache WHERE key >= ? AND key < ?")
+      .bind(...markerRange)
       .all<{ key: string; value: string; updated_at: number }>(),
   );
 
@@ -578,7 +583,9 @@ async function alertOnFreshnessTransitions(params: {
   }
 
   if (stale.length === 0 && recovered.length === 0) {
-    await setCache(params.db, WATCHDOG_STATE_KEY, JSON.stringify(next), params.signal);
+    // No reader keys on this row's clock, so an unchanged state needs no write.
+    const serialized = JSON.stringify(next);
+    if (serialized !== stateCache?.value) await setCache(params.db, WATCHDOG_STATE_KEY, serialized, params.signal);
     return { stale, recovered, sent: false, cooldown: false };
   }
   const lastAlertAt = Number(alertCache?.value);
@@ -638,7 +645,9 @@ async function alertOnDepegNoticeTransitions(params: {
     const ids = new Set(active.map((notice) => notice.id));
     const next = Object.fromEntries(Object.entries(previous).filter(([id]) => ids.has(id)));
     // Persist known exits even when delivery is blocked; new entries wait for successful delivery.
-    await setCache(params.db, stateKey, JSON.stringify(next), params.signal);
+    if (Object.keys(next).length !== Object.keys(previous).length || !state) {
+      await setCache(params.db, stateKey, JSON.stringify(next), params.signal);
+    }
     const entered = active.filter((notice) => !next[notice.id]);
     if (entered.length === 0) return { sent: false, pending: false, reason: null };
     if (params.defer) return held("operator-notice-deferred");
@@ -751,6 +760,7 @@ export async function runCronStalenessWatchdog(
     db,
     { caches: status.caches, nowSec },
   );
+  const pricingUnknownSections = pricingOperatorUnknownSections(pricingConditions);
   const blacklistConfigStale = blacklistConfigWatch.conditions.some((condition) => condition.active);
   const mintBurnConfigStuck = mintBurnStuckWatch.conditions.some((condition) => condition.active);
   const producerQualityConditions = dexYieldWatch?.conditions ?? [];
@@ -824,7 +834,7 @@ export async function runCronStalenessWatchdog(
       ...mintBurnStuckWatch.conditions,
       ...producerQualityConditions,
     ],
-    unknownSections,
+    unknownSections: [...unknownSections, ...pricingUnknownSections],
     nowSec,
     operatorTelegramCreds: options.operatorTelegramCreds ?? null,
     signal,
@@ -840,6 +850,7 @@ export async function runCronStalenessWatchdog(
     ...(mintBurnConfigStuck ? ["mint-burn-config-stuck"] : []),
     ...(blacklistConfigWatch.readFailed ? ["blacklist-config-watch-unavailable"] : []),
     ...(mintBurnStuckWatch.readFailed ? ["mint-burn-config-watch-unavailable"] : []),
+    ...(pricingUnknownSections.length > 0 ? ["fx-evidence-watch-unavailable"] : []),
     ...(producerQualityActive.length > 0 ? ["producer-quality-regression"] : []),
     ...(psiDailyCoverage.status === "shortfall" ? ["psi-daily-sample-coverage"] : []),
   ];
@@ -867,7 +878,9 @@ export async function runCronStalenessWatchdog(
   return {
     // Completed observations with confirmed findings are ok + metadata.quality
     // (ADR-31); only failed evidence reads or alert delivery degrade the run.
-    status: status.failures.length > 0 || operatorAlertDegraded || !supplyWatch.ok
+    // A disabled canary (`off`/`shadow`) is configuration and stays `ok`; only
+    // an enabled canary whose status read failed is missing evidence.
+    status: status.failures.length > 0 || operatorAlertDegraded || !supplyWatch.ok || canaryWatch.readFailed === true
       ? "degraded"
       : "ok",
     itemCount: stale.length + detailWriteFailures.length + activeSupplyConditions.length
@@ -876,25 +889,31 @@ export async function runCronStalenessWatchdog(
     metadata: JSON.stringify({
       ...(status.failures.length > 0 ? { reason: "freshness-evidence-read-failed" }
         : !supplyWatch.ok ? { reason: "supply-integrity-read-failed" }
+          : canaryWatch.readFailed === true ? { reason: "canary-watch-read-failed" }
           : alertTransitions.deliveryFailed ? { reason: "operator-alert-delivery-failed" }
             : operatorAlertDegraded ? { reason: "operator-alert-credentials-missing" } : {}),
       ...(qualityReasons.length > 0 ? { quality: { reasons: qualityReasons } } : {}),
       firedRuleIds: [
-        ...(stale.length > 0 ? ["producer-stale"] : []),
-        ...(detailWriteFailures.length > 0 ? ["detail-write-failure"] : []),
+        ...(stale.length > 0 ? ["producer-stale" as const] : []),
+        ...(detailWriteFailures.length > 0 ? ["detail-write-failure" as const] : []),
         ...(dependencyRecoveryChecks.some((check) => check.state === "root-recovered-dependent-stale")
-          ? ["dependency-recovery-lag"] : []),
-        ...(safetyPublicationHeld ? ["safety-publication-held"] : []),
-        ...(canaryWatch.conditions.some((condition) => condition.active) ? ["canary-finding"] : []),
-        ...(probeWatch.conditions.some((condition) => condition.active) ? ["probe-path-persistent-failure"] : []),
+          ? ["dependency-recovery-lag" as const] : []),
+        ...(safetyPublicationHeld ? ["safety-publication-held" as const] : []),
+        ...(canaryWatch.conditions.some((condition) => condition.active) ? ["canary-finding" as const] : []),
+        ...(probeWatch.conditions.some((condition) => condition.active) ? ["probe-path-persistent-failure" as const] : []),
         ...pricingOperatorRuleIds(pricingConditions),
-        ...activeSupplyConditions.map((condition) => `supply-${condition.id}`),
-        ...(blacklistConfigStale ? ["blacklist-config-stale"] : []),
-        ...(mintBurnConfigStuck ? ["mint-burn-config-stuck"] : []),
+        ...activeSupplyConditions.map((condition) => `supply-${condition.id}` as const),
+        ...(blacklistConfigStale ? ["blacklist-config-stale" as const] : []),
+        ...(mintBurnConfigStuck ? ["mint-burn-config-stuck" as const] : []),
         ...producerQualityActive.map((condition) => condition.id),
-        ...(psiDailyCoverage.status === "shortfall" ? ["psi-daily-coverage"] : []),
-      ],
-      canaryWatch: { active: canaryWatch.conditions.filter((condition) => condition.active).length, unknown: canaryWatch.unknown },
+        ...(psiDailyCoverage.status === "shortfall" ? ["psi-daily-coverage" as const] : []),
+      ] satisfies CronSentinelFreshnessRuleId[],
+      canaryWatch: {
+        active: canaryWatch.conditions.filter((condition) => condition.active).length,
+        unknown: canaryWatch.unknown,
+        ...(canaryWatch.disabled ? { disabled: true } : {}),
+        ...(canaryWatch.readFailed ? { readFailed: true } : {}),
+      },
       probeWatch: { active: probeWatch.conditions.length, unknown: probeWatch.unknown },
       alerting: alertReceipt,
       depegNoticeTransitions: noticeTransitions,

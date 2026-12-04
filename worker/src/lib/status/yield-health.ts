@@ -947,7 +947,7 @@ export async function loadYieldHealthSummary(
       `SELECT /* pharos:yield-rankings-health */ key, value, updated_at
        FROM cache
        WHERE key IN (${MATCHING_CACHE_VERSION_KEY_SQL}, 'yield-coverage-audit', ?)
-          OR key LIKE 'yield:supplemental-sources:v1:%'`,
+          OR (key >= 'yield:supplemental-sources:v1:' AND key < 'yield:supplemental-sources:v1;')`,
     )
     .bind(...YIELD_RANKINGS_READ_KEYS, getYieldSupplementalRunOutcomeCacheKey())
     .all<CacheRow>();

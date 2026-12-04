@@ -311,8 +311,9 @@ export function resolveDexVolumeView(
 }
 
 /** Volume/TVL ratio for display and sorting; null when volume is unavailable. */
-export function dexVolumeToTvlRatio(volumeUsd: number | null | undefined, tvlUsd: number): number | null {
-  if (typeof volumeUsd !== "number" || !Number.isFinite(volumeUsd)) return null;
+export function dexVolumeToTvlRatio(volumeUsd: number | null | undefined, tvlUsd: number | null): number | null {
+  // Unavailable TVL (a quarantined row) has no ratio; it is never a zero denominator.
+  if (typeof volumeUsd !== "number" || !Number.isFinite(volumeUsd) || tvlUsd == null) return null;
   return tvlUsd > 0 ? volumeUsd / tvlUsd : 0;
 }
 

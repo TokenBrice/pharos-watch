@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { pinnedBlockPlan } from "./evm-observation-plan";
 import { decodeAbiParameters } from "viem/utils";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -149,10 +150,10 @@ async function fetchLiquityV2Observations(
 ): Promise<Map<string, LiquityObservationValue>> {
   const batch = await fetchLiquityV2Batch(input, params, calls, signal, ctx);
   if (batch) return batch;
-  return new Map(await Promise.all(calls.map(async (call) => [
+  return new Map(await mapWithConcurrency(calls, 4, async (call) => [
     call.label,
     call.raw ? await onchain.raw(call.contract, call.data) : await onchain.uint256(call.contract, call.data),
-  ] as const)));
+  ] as const));
 }
 
 function decodeLiquityUint(value: LiquityObservationValue): bigint | null {
@@ -349,7 +350,7 @@ async function fetchBranchProtocolPriceMap(
     allowFailure: true,
   }));
   const rawByLabel = await fetchLiquityV2Batch(input, params, calls, signal, ctx);
-  await Promise.all(missingPricedBranches.map(async ({ branch }, index) => {
+  await mapWithConcurrency(missingPricedBranches, 4, async ({ branch }, index) => {
     const priceRaw = rawByLabel
       ? decodeLiquityUint(rawByLabel.get(`branch:protocol-price:${index}`))
       : await onchain.uint256(branch.holder, BRANCH_PRICE_SELECTOR);
@@ -358,7 +359,7 @@ async function fetchBranchProtocolPriceMap(
     if (Number.isFinite(priceUsd) && priceUsd > 0) {
       protocolPriceMap.set(branch.name, priceUsd);
     }
-  }));
+  });
 
   if (protocolPriceMap.size > 0) {
     warnings.push(reserveInfoWarning(

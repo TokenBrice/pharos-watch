@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -370,8 +371,10 @@ async function fetchChainCensus(
   for (let start = 0; start < bandCalls.length; start += LLAMMA_MULTICALL_BATCH_SIZE) {
     bandPages.push(bandCalls.slice(start, start + LLAMMA_MULTICALL_BATCH_SIZE));
   }
-  const pageResults = await Promise.all(
-    bandPages.map((page) => fetchChainMulticall(chain, page, "bands", signal, ctx, leg)),
+  const pageResults = await mapWithConcurrency(
+    bandPages,
+    4,
+    (page) => fetchChainMulticall(chain, page, "bands", signal, ctx, leg),
   );
   const bandResults = new Map<string, `0x${string}`>();
   for (const page of pageResults) {
@@ -540,22 +543,20 @@ export async function fetchMoneyReserves(
   // together so the shared I/O limiter (2 concurrent requests under the
   // runner) paces every leg. Each leg pins its own block, so a caller-supplied
   // `observedBlock` cannot apply here and is cleared per leg.
-  const legs = await Promise.all(
-    CHAIN_LEG_PLANS.map(async (leg) => {
-      throwIfAborted(signal);
-      const plan = await pinnedBlockPlan({
-        chain: leg.chain,
-        signal,
-        ctx: { ...attemptCtx, observedBlock: undefined },
-        rpcUrl: leg.rpcUrl,
-        fallbackRpcUrl: leg.fallbackRpcUrl,
-      });
-      const legWarnings: LiveReserveWarning[] = [];
-      const census = await fetchChainCensus(leg, signal, legWarnings, plan.ctx);
-      census.block = { number: plan.observedBlock.number, timestamp: plan.observedBlock.timestamp };
-      return { census, block: plan.observedBlock, warnings: legWarnings };
-    }),
-  );
+  const legs = await mapWithConcurrency(CHAIN_LEG_PLANS, 4, async (leg) => {
+    throwIfAborted(signal);
+    const plan = await pinnedBlockPlan({
+      chain: leg.chain,
+      signal,
+      ctx: { ...attemptCtx, observedBlock: undefined },
+      rpcUrl: leg.rpcUrl,
+      fallbackRpcUrl: leg.fallbackRpcUrl,
+    });
+    const legWarnings: LiveReserveWarning[] = [];
+    const census = await fetchChainCensus(leg, signal, legWarnings, plan.ctx);
+    census.block = { number: plan.observedBlock.number, timestamp: plan.observedBlock.timestamp };
+    return { census, block: plan.observedBlock, warnings: legWarnings };
+  });
   const censuses = legs.map((leg) => leg.census);
   const chainBlocks = legs.map((leg) => ({
     chain: leg.block.chain,

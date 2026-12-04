@@ -39,12 +39,9 @@ const FORWARDED_RESPONSE_HEADERS = [
   "X-Data-Updated-At",
   "X-Data-Freshness",
   "X-Data-Freshness-Reason",
-  "X-Data-Assessed-At",
   "X-Data-Freshness-Budget",
   "X-Safety-Score-Status",
-  "X-Safety-Score-Updated-At",
   "X-Safety-Score-Generation",
-  "X-Safety-Score-Assessed-At",
   "X-Safety-Score-Freshness-Budget",
   "X-Content-Type-Options",
   "Strict-Transport-Security",
@@ -162,6 +159,9 @@ export const onRequest = async (context: SiteDataProxyContext): Promise<Response
         headers: upstreamHeaders,
         label: "Site API",
         serviceBinding: env.SITE_API,
+        // Stream large reads (e.g. /api/report-cards/v9) instead of holding up to
+        // 24 MiB per request inside the 128 MiB Pages isolate.
+        streamBody: true,
       });
     },
     onFetchError: async (proxyContext, upstreamPath, errorKind, response) => {

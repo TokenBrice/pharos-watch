@@ -36,6 +36,7 @@ export const POST_DEPLOY_ROUTE_SWEEP_PATHS = Object.freeze([
   "/api/safety-score-history-v2?stablecoin=usdt-tether&days=3650",
   "/api/stability-index",
   "/api/report-cards/v9",
+  "/api/report-cards/v9-detail?stablecoin=usdt-tether",
   "/api/safety-grades",
   "/api/dependency-graph/v1",
   "/api/dependency-scenarios/v1",

@@ -1,4 +1,6 @@
 import { handleStablecoinHistoryRequest } from "../lib/api-history";
+import { buildCronFreshnessHeaders, getLatestSuccessfulCronTimestampResult } from "../lib/api-freshness";
+import { API_FRESHNESS_MAX_AGE_SEC } from "@shared/lib/api-freshness";
 import { API_CACHE_PROFILES as CACHE_PROFILES } from "@shared/lib/api-cache-profiles";
 import { normalizeDexLiquidityEvidence, type DexLiquidityRow, type NormalizedDexLiquidityEvidence } from "../lib/dex-liquidity";
 import { parseDexHistoryRouteSummary } from "../lib/dex-history-routes";
@@ -70,6 +72,13 @@ async function handleLiquidityHistory(db: D1Database, url: URL, includeRouteSumm
           ...(evidence == null ? {} : parseDexHistoryRouteSummary(row.exit_route_summary_json ?? null)),
         };
       },
+      // `sync-dex-liquidity` reconciles today's snapshot row on every confirmed run,
+      // so the served history is dated by that producer, never by the request.
+      buildHeaders: async ({ db: database }) => buildCronFreshnessHeaders(
+        await getLatestSuccessfulCronTimestampResult(database, "sync-dex-liquidity"),
+        API_FRESHNESS_MAX_AGE_SEC.dexLiquidity,
+        CACHE_PROFILES.slow,
+      ),
     });
 }
 

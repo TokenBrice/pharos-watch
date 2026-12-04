@@ -172,6 +172,28 @@ const MINT_BURN_DRAINED_HOURLY_SQL = `hourly.hour_ts < ?
        AND event.timestamp < hourly.hour_ts + 3600
   )`;
 
+/**
+ * Writer receipt with no remaining hourly, raw or debt sibling: deleting a
+ * hourly row re-inserts its receipt through trigger, so these accrue forever
+ * otherwise. A later sibling write recreates an unverified receipt. Bind: cutoff.
+ */
+const MINT_BURN_ORPHAN_EPOCH_HOUR_SQL = `epoch.hour_ts < ?
+  AND NOT EXISTS (
+    SELECT 1 FROM mint_burn_hourly hourly
+     WHERE hourly.stablecoin_id = epoch.stablecoin_id AND hourly.chain_id = epoch.chain_id
+       AND hourly.hour_ts = epoch.hour_ts
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM mint_burn_dirty_hours dirty
+     WHERE dirty.stablecoin_id = epoch.stablecoin_id AND dirty.chain_id = epoch.chain_id
+       AND dirty.hour_ts = epoch.hour_ts
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM mint_burn_events event
+     WHERE event.stablecoin_id = epoch.stablecoin_id AND event.chain_id = epoch.chain_id
+       AND event.timestamp >= epoch.hour_ts AND event.timestamp < epoch.hour_ts + 3600
+  )`;
+
 export interface MintBurnRetentionFamilyResult {
   cutoff: number;
   deletedRows: number;
@@ -187,6 +209,7 @@ export interface MintBurnRetentionResult {
   eventRows: MintBurnRetentionFamilyResult;
   hourlyRows: MintBurnRetentionFamilyResult;
   proofRows: MintBurnRetentionFamilyResult;
+  epochHourRows: MintBurnRetentionFamilyResult;
   frontierProtection: MintBurnFrontierProtectionResult;
   durationMs: number;
   error: string | null;
@@ -426,6 +449,34 @@ async function pruneProofRows(db: D1Database, nowSec: number, signal: AbortSigna
     cappedAtLimit: family.cappedAtLimit, durationMs: family.durationMs, error: family.error };
 }
 
+/** WITHOUT ROWID table: the composite primary key identifies each batch row. */
+async function pruneEpochHourRows(db: D1Database, nowSec: number, signal: AbortSignal | undefined,
+  batchLimit: number, runLimit: number): Promise<MintBurnRetentionFamilyResult> {
+  const cutoff = nowSec - MINT_BURN_HOURLY_RETENTION_SEC;
+  const family = await runCappedPruneFamily({
+    db, signal,
+    statements: { epochHours: {
+      sql: `/* pharos:mint-burn:epoch-hour-retention-delete */ DELETE FROM mint_burn_writer_epoch_hours
+        WHERE (stablecoin_id, chain_id, hour_ts) IN (
+          SELECT epoch.stablecoin_id, epoch.chain_id, epoch.hour_ts FROM mint_burn_writer_epoch_hours epoch
+           WHERE ${MINT_BURN_ORPHAN_EPOCH_HOUR_SQL} ORDER BY epoch.hour_ts ASC LIMIT ?)`,
+      bindsForLimit: (limit) => [cutoff, limit], batchLimit, runLimit,
+    } },
+    probes: {
+      oldestRemaining: { sql: "SELECT MIN(hour_ts) AS oldest_remaining_at FROM mint_burn_writer_epoch_hours" },
+      oldestEligible: {
+        sql: `SELECT MIN(epoch.hour_ts) AS oldest_eligible_at FROM mint_burn_writer_epoch_hours epoch
+          WHERE ${MINT_BURN_ORPHAN_EPOCH_HOUR_SQL}`,
+        binds: [cutoff],
+      },
+    },
+  });
+  return { cutoff, deletedRows: family.changedRows,
+    oldestRemainingAt: family.probes.oldestRemaining.oldest_remaining_at ?? null,
+    oldestEligibleAt: family.probes.oldestEligible.oldest_eligible_at ?? null,
+    cappedAtLimit: family.cappedAtLimit, durationMs: family.durationMs, error: family.error };
+}
+
 async function loadFrontierProtection(
   db: D1Database,
   nowSec: number,
@@ -558,6 +609,11 @@ export async function pruneMintBurnRetention(
     Math.min(options.proofBatchLimit ?? PROOF_DELETE_BATCH_LIMIT, proofRunLimit), proofRunLimit);
   throwIfAborted(signal);
   await pace(proofRows);
+  // Runs after the hourly drain so this pass also clears the receipts its deletes re-inserted.
+  const epochHourRows = await pruneEpochHourRows(db, nowSec, signal,
+    Math.min(hourlyBatchLimit, hourlyRunLimit), hourlyRunLimit);
+  throwIfAborted(signal);
+  await pace(epochHourRows);
   const frontierProtection = await loadFrontierProtection(db, nowSec, frontiersSql, signal);
 
   const errors = [
@@ -565,6 +621,7 @@ export async function pruneMintBurnRetention(
     eventRows.error ? `eventRows: ${eventRows.error}` : null,
     hourlyRows.error ? `hourlyRows: ${hourlyRows.error}` : null,
     proofRows.error ? `proofRows: ${proofRows.error}` : null,
+    epochHourRows.error ? `epochHourRows: ${epochHourRows.error}` : null,
     frontierProtection.error ? `frontierProtection: ${frontierProtection.error}` : null,
   ].filter((error): error is string => error !== null);
 
@@ -573,6 +630,7 @@ export async function pruneMintBurnRetention(
     eventRows,
     hourlyRows,
     proofRows,
+    epochHourRows,
     frontierProtection,
     durationMs: Math.max(0, Date.now() - startedAtMs),
     error: errors.length > 0 ? errors.join("; ").slice(0, 500) : null,

@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  buildSafetyScoreV9InputIdentity,
-} from "@shared/lib/safety-score-v9-input-identity";
+import { buildSafetyScoreV9InputIdentity } from "@shared/lib/safety-score-v9-input-identity";
 import { createNativeSafetyScoreV9FullRegistryInput } from "../../lib/__tests__/fixtures/safety-score-v9-full-registry-input";
 import { compactCronMetadataForPersistence } from "../../lib/cron-metadata-persistence";
 import type { NativeSafetyScoreV9Input } from "../../lib/safety-score-v9/native-input";
@@ -26,6 +24,35 @@ function fixtureIdentity(baseInputGenerationId: Parameters<typeof buildSafetySco
   return buildSafetyScoreV9InputIdentity({ methodologyVersion: fixedInput.methodologyVersion, baseInputGenerationId,
     publicationGenerationId: fixedInput.sourceGeneration });
 }
+
+type SafetyScoreIdentity = ReturnType<typeof buildSafetyScoreV9InputIdentity>;
+const pegSeed = (safetyScoreIdentity: SafetyScoreIdentity) =>
+  ({ sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec, safetyScoreIdentity, pegProvenanceById: {} });
+/** Bind both exact-input owners (fixed input and peg seed) to one identity. */
+function mockExactIdentity(identity: SafetyScoreIdentity) {
+  mocks.parseFixedInput.mockResolvedValue({ input: fixedInput, safetyScoreIdentity: identity });
+  mocks.parsePegSeed.mockReturnValue(pegSeed(identity));
+}
+
+/** The exact cache rows the consumer loads; the supply generation row is optional per case. */
+const exactCaches = (fixedInputValue = "fixed-input", withSupplyGeneration = true) => new Map<string, { value: string }>([
+  ["report-cards:fixed-input:exact", { value: fixedInputValue }],
+  ["report-cards:v9-peg-provenance-seed:exact", { value: "peg-seed" }],
+  ...(withSupplyGeneration ? [["safety-score-v9:supply-attribution-generation:v1", { value: "supply-generation" }] as const] : []),
+]);
+
+type CapturedPublicationRun = {
+  capturedInput: {
+    owner: { value: NativeSafetyScoreV9Input };
+    enrich: (input: NativeSafetyScoreV9Input, signal: AbortSignal) => Promise<NativeSafetyScoreV9Input>;
+  };
+};
+const prepareCaptured = (run: CapturedPublicationRun) =>
+  run.capturedInput.enrich(run.capturedInput.owner.value, new AbortController().signal);
+const FAILED_COMPILE = { status: "failed", attemptId: "attempt", stage: "compile", code: "fixture", message: "fixture" };
+const health = (status: "current" | "held", acceptedPublicationGenerationId: string, acceptedAtSec: number, attemptedAtSec = acceptedAtSec,
+  extra: { heldSinceSec?: number; reasons?: unknown[] } = {}) =>
+  ({ schemaVersion: 2, status, acceptedPublicationGenerationId, acceptedAtSec, attemptedAtSec, heldSinceSec: null, reasons: [], ...extra });
 
 const mocks = vi.hoisted(() => ({
   getCaches: vi.fn(),
@@ -54,53 +81,28 @@ vi.mock("../../lib/report-cards-snapshot", () => ({
   loadExactDexPublicationGeneration: mocks.loadDexGeneration,
 }));
 
-vi.mock("../../lib/safety-score-v9/native-input", async (importOriginal) => {
-  const original =
-    await importOriginal<
-      typeof import("../../lib/safety-score-v9/native-input")
-    >();
-  return {
-    ...original,
-    parseNativeV9InputCacheArtifact: mocks.parseFixedInput,
-  };
-});
+vi.mock("../../lib/safety-score-v9/native-input", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/safety-score-v9/native-input")>(),
+  parseNativeV9InputCacheArtifact: mocks.parseFixedInput,
+}));
 
-vi.mock("../../lib/safety-score-v9/peg-provenance", async (importOriginal) => {
-  const original =
-    await importOriginal<
-      typeof import("../../lib/safety-score-v9/peg-provenance")
-    >();
-  return {
-    ...original,
-    parseSafetyScoreV9PegProvenanceSeed: mocks.parsePegSeed,
-  };
-});
+vi.mock("../../lib/safety-score-v9/peg-provenance", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/safety-score-v9/peg-provenance")>(),
+  parseSafetyScoreV9PegProvenanceSeed: mocks.parsePegSeed,
+}));
 
-vi.mock(
-  "../../lib/safety-score-v9/supply-attribution-generation",
-  async (importOriginal) => {
-    const original =
-      await importOriginal<
-        typeof import("../../lib/safety-score-v9/supply-attribution-generation")
-      >();
-    return {
-      ...original,
-      applySafetyScoreV9SupplyAttributionGeneration:
-        mocks.applySupplyGeneration,
-      parseSafetyScoreV9SupplyAttributionGeneration:
-        mocks.parseSupplyGeneration,
-    };
-  },
-);
+vi.mock("../../lib/safety-score-v9/supply-attribution-generation", async (importOriginal) => ({
+  ...await importOriginal<typeof import("../../lib/safety-score-v9/supply-attribution-generation")>(),
+  applySafetyScoreV9SupplyAttributionGeneration: mocks.applySupplyGeneration,
+  parseSafetyScoreV9SupplyAttributionGeneration: mocks.parseSupplyGeneration,
+}));
 
 vi.mock("../../lib/report-card-evidence-journal-store", () => ({
-  loadReportCardEvidenceJournalByIdV1:
-    mocks.loadEvidenceJournalById,
+  loadReportCardEvidenceJournalByIdV1: mocks.loadEvidenceJournalById,
 }));
 
 vi.mock("../../lib/safety-score-v9/supply-attribution-journal-store", () => ({
-  loadSupplyAttributionJournalByIdV1:
-    mocks.loadSupplyAttributionJournalById,
+  loadSupplyAttributionJournalByIdV1: mocks.loadSupplyAttributionJournalById,
 }));
 
 vi.mock("../../lib/safety-score-v9/publication-runner", () => ({
@@ -124,12 +126,12 @@ let fixedInput: NativeSafetyScoreV9Input;
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
 
-function captureControlFixture() {
+function captureControlFixture(workerVersion = "worker-old") {
   return buildSafetyScoreV9CaptureControl({
     safetyScoreIdentity: fixtureIdentity(fixedInput.baseInputGenerationId),
     baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
     clockSec: fixedInput.clockSec, registryFingerprint: fixedInput.registryFingerprint,
-    workerVersion: "worker-old", workerUploadedAtSec: fixedInput.clockSec - 60,
+    workerVersion, workerUploadedAtSec: fixedInput.clockSec - 60,
   }, fixedInput.clockSec);
 }
 
@@ -140,27 +142,17 @@ async function installControl(control: SafetyScoreV9CaptureControl) {
 }
 
 function mockPublishedPreparation() {
-  mocks.runPublication.mockImplementation(async (input: {
-    capturedInput: {
-      owner: { value: NativeSafetyScoreV9Input };
-      enrich: (input: NativeSafetyScoreV9Input, signal: AbortSignal) => Promise<NativeSafetyScoreV9Input>;
-    };
-  }) => {
-    const prepared = await input.capturedInput.enrich(input.capturedInput.owner.value, new AbortController().signal);
+  mocks.runPublication.mockImplementation(async (input: CapturedPublicationRun) => {
+    const prepared = await prepareCaptured(input);
     expect(prepared.baseInputGenerationId).toBe(fixedInput.baseInputGenerationId);
     return publishedFixture(fixedInput.sourceGeneration, "full", []);
   });
 }
 describe("computeSafetyScoreV9", () => {
   beforeEach(() => {
-    fixedInput = {
-      ...validNativeInput,
-      pegDataById: {},
-    };
-    const safetyScoreIdentity = fixtureIdentity(fixedInput.baseInputGenerationId);
+    fixedInput = { ...validNativeInput, pegDataById: {} };
     const generation = {
-      generationId:
-        `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`,
+      generationId: `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`,
       sourceClockSec: fixedInput.clockSec,
       captureClockSec: fixedInput.clockSec,
       capturedAtSec: fixedInput.clockSec + 60,
@@ -168,54 +160,19 @@ describe("computeSafetyScoreV9", () => {
       rejectedAssetIds: [],
     };
 
-    mocks.getCaches.mockReset().mockImplementation(async () =>
-      new Map([
-        ["report-cards:fixed-input:exact", { value: "fixed-input" }],
-        [
-          "report-cards:v9-peg-provenance-seed:exact",
-          { value: "peg-seed" },
-        ],
-        [
-          "safety-score-v9:supply-attribution-generation:v1",
-          { value: "supply-generation" },
-        ],
-      ]),
-    );
-    mocks.getCacheUpdatedAt
-      .mockReset()
-      .mockResolvedValue(fixedInput.updatedAt);
-    mocks.loadDexGeneration
-      .mockReset()
-      .mockResolvedValue({ generationId: fixedInput.dexGenerationId });
-    mocks.parseFixedInput.mockReset().mockResolvedValue({
-      input: fixedInput,
-      safetyScoreIdentity,
+    mocks.getCaches.mockReset().mockImplementation(async () => exactCaches());
+    mocks.getCacheUpdatedAt.mockReset().mockResolvedValue(fixedInput.updatedAt);
+    mocks.loadDexGeneration.mockReset().mockResolvedValue({ generationId: fixedInput.dexGenerationId });
+    mocks.parseFixedInput.mockReset();
+    mocks.parsePegSeed.mockReset();
+    mockExactIdentity(fixtureIdentity(fixedInput.baseInputGenerationId));
+    mocks.parseSupplyGeneration.mockReset().mockReturnValue(generation);
+    mocks.applySupplyGeneration.mockReset().mockReturnValue({
+      status: "applied", generationId: generation.generationId, fixedInput,
+      acceptedAssetIds: ["xaut-tether"], rejectedAssetIds: [], invalidAssetIds: [],
     });
-    mocks.parsePegSeed.mockReset().mockReturnValue({
-      sourceGeneration: fixedInput.sourceGeneration,
-      clockSec: fixedInput.clockSec,
-      safetyScoreIdentity,
-      pegProvenanceById: {},
-    });
-    mocks.parseSupplyGeneration
-      .mockReset()
-      .mockReturnValue(generation);
-    mocks.applySupplyGeneration
-      .mockReset()
-      .mockReturnValue({
-        status: "applied",
-        generationId: generation.generationId,
-        fixedInput,
-        acceptedAssetIds: ["xaut-tether"],
-        rejectedAssetIds: [],
-        invalidAssetIds: [],
-      });
-    mocks.loadEvidenceJournalById
-      .mockReset()
-      .mockResolvedValue({});
-    mocks.loadSupplyAttributionJournalById
-      .mockReset()
-      .mockResolvedValue({});
+    mocks.loadEvidenceJournalById.mockReset().mockResolvedValue({});
+    mocks.loadSupplyAttributionJournalById.mockReset().mockResolvedValue({});
     mocks.runPublication.mockReset();
     mocks.loadPublicationHealth.mockReset().mockResolvedValue(null);
     mocks.retryMaterialization.mockReset().mockResolvedValue(null);
@@ -223,13 +180,8 @@ describe("computeSafetyScoreV9", () => {
 
   it.each([0, 1])("skips a capture no newer than accepted health (offset %s) before compiling", async offset => {
     const acceptedClockSec = fixedInput.clockSec + offset;
-    mocks.loadPublicationHealth.mockResolvedValue({
-      schemaVersion: 2, status: "current", acceptedPublicationGenerationId: fixedInput.sourceGeneration,
-      acceptedAtSec: acceptedClockSec, attemptedAtSec: acceptedClockSec, heldSinceSec: null, reasons: [],
-    });
-
+    mocks.loadPublicationHealth.mockResolvedValue(health("current", fixedInput.sourceGeneration, acceptedClockSec));
     const result = await runCompute();
-
     expect(result).toMatchObject({
       status: "skipped_neutral", itemCount: 0,
       productivity: { productive: false, reason: "v9-capture-already-accepted" },
@@ -245,42 +197,28 @@ describe("computeSafetyScoreV9", () => {
   });
 
   it("publishes a capture newer than accepted health", async () => {
-    mocks.loadPublicationHealth.mockResolvedValue({
-      schemaVersion: 2, status: "current", acceptedPublicationGenerationId: "prior-generation",
-      acceptedAtSec: fixedInput.clockSec - 1, attemptedAtSec: fixedInput.clockSec - 1,
-      heldSinceSec: null, reasons: [],
-    });
+    mocks.loadPublicationHealth.mockResolvedValue(health("current", "prior-generation", fixedInput.clockSec - 1));
     mockPublishedPreparation();
-
     const result = await runCompute();
-
     expect(result.status).toBe("ok");
     expect(mocks.runPublication).toHaveBeenCalledOnce();
   });
 
   it("continues the existing publication path when health cannot be read", async () => {
     mocks.loadPublicationHealth.mockRejectedValue(new Error("health read failed"));
-    mocks.runPublication.mockResolvedValue({
-      status: "failed", attemptId: "attempt", stage: "compile", code: "fixture", message: "fixture",
-    });
-
+    mocks.runPublication.mockResolvedValue(FAILED_COMPILE);
     const result = await runCompute();
-
     expect(mocks.runPublication).toHaveBeenCalledOnce();
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "v9-publication-failed:fixture" });
   });
 
   it("does not treat a held attempt clock as capture acceptance", async () => {
-    mocks.loadPublicationHealth.mockResolvedValue({
-      schemaVersion: 2, status: "held", acceptedPublicationGenerationId: "prior-generation",
-      acceptedAtSec: fixedInput.clockSec - 3_600, attemptedAtSec: fixedInput.clockSec + 1,
+    mocks.loadPublicationHealth.mockResolvedValue(health("held", "prior-generation", fixedInput.clockSec - 3_600, fixedInput.clockSec + 1, {
       heldSinceSec: fixedInput.clockSec + 1, reasons: [{ code: "dex-stale" }],
-    });
+    }));
     mockPublishedPreparation();
-
     const result = await runCompute();
-
     expect(result.status).toBe("ok");
     expect(mocks.runPublication).toHaveBeenCalledOnce();
   });
@@ -299,6 +237,17 @@ describe("computeSafetyScoreV9", () => {
     expect(mocks.runPublication.mock.calls[0]![0]).toMatchObject({ publicationDeadlineMs: deadlineMs });
   });
 
+  it("records present-but-malformed carry and transfer-materiality caches in metadata", async () => {
+    const keys = ["safety-score-v9:supply-attribution-last-admitted:v1", "safety-score-v9:transfer-materiality-generation:v1"];
+    const caches = await mocks.getCaches();
+    for (const key of keys) caches.set(key, { value: "{malformed" });
+    mocks.getCaches.mockImplementation(async () => new Map(caches));
+    mockPublishedPreparation();
+    const metadata = JSON.parse((await runCompute()).metadata!);
+    expect(mocks.applySupplyGeneration.mock.calls[0]![2]).toBeNull();
+    expect(metadata.malformedCaches).toEqual(keys);
+  });
+
   it("passes the last admitted supply packets to application and records carried assets (10.26)", async () => {
     const lastAdmitted = {
       schemaVersion: 1, generationId: `safety-score-v9-supply-attribution:v1:${"b".repeat(64)}`, attributionById: {},
@@ -315,9 +264,7 @@ describe("computeSafetyScoreV9", () => {
     });
     mocks.setCache.mockReset().mockRejectedValueOnce(new Error("d1 write failed"));
     mockPublishedPreparation();
-
     const result = await runCompute();
-
     expect(mocks.applySupplyGeneration.mock.calls[0]![2]).toEqual(lastAdmitted);
     expect(mocks.setCache).toHaveBeenCalledWith(
       expect.anything(), "safety-score-v9:supply-attribution-last-admitted:v1",
@@ -330,22 +277,15 @@ describe("computeSafetyScoreV9", () => {
   });
 
   it("always retains the canonical fixed input for accepted replay", async () => {
-    mocks.runPublication.mockResolvedValue({
-      status: "failed", attemptId: "attempt", stage: "compile", code: "fixture", message: "fixture",
-    });
+    mocks.runPublication.mockResolvedValue(FAILED_COMPILE);
     await runCompute();
     expect(mocks.runPublication.mock.calls[0][0].fixedInputCacheValue).toBe("fixed-input");
   });
 
   it("keeps accepted publication/archive metadata when the caller aborts during post-commit archiving", async () => {
     const caller = new AbortController();
-    mocks.runPublication.mockImplementationOnce(async (input: {
-      capturedInput: {
-        owner: { value: NativeSafetyScoreV9Input };
-        enrich: (input: NativeSafetyScoreV9Input, signal: AbortSignal) => Promise<NativeSafetyScoreV9Input>;
-      };
-    }) => {
-      await input.capturedInput.enrich(input.capturedInput.owner.value, new AbortController().signal);
+    mocks.runPublication.mockImplementationOnce(async (input: CapturedPublicationRun) => {
+      await prepareCaptured(input);
       caller.abort(new Error("post-commit cancellation"));
       return { status: "published", attemptId: "attempt", publicationGenerationId: fixedInput.sourceGeneration,
         candidateId: "candidate", outcome: "clean", quarantines: [], affectedAssetIds: [],
@@ -398,9 +338,7 @@ describe("computeSafetyScoreV9", () => {
         abortCause: { source: "caller", name: "TimeoutError" },
         phaseElapsedMs: { compile: 165_000, persist: null } },
     });
-    const compacted = compactCronMetadataForPersistence(JSON.stringify({
-      ...metadata, padding: "x".repeat(70_000),
-    }));
+    const compacted = compactCronMetadataForPersistence(JSON.stringify({ ...metadata, padding: "x".repeat(70_000) }));
     expect(compacted.compacted).toBe(true);
     expect(JSON.parse(compacted.metadata!)).toMatchObject({
       publication: { stage: "compile" },
@@ -424,17 +362,9 @@ describe("computeSafetyScoreV9", () => {
       pipelineGapByAssetId: { "usdc-circle": [failure] } });
     mocks.applySupplyGeneration.mockReturnValue({ status: "applied", generationId: "fixture-supply-generation",
       fixedInput, acceptedAssetIds: [], rejectedAssetIds: [], invalidAssetIds: [] });
-    const identity = fixtureIdentity(fixedInput.baseInputGenerationId);
-    mocks.parseFixedInput.mockResolvedValue({ input: fixedInput, safetyScoreIdentity: identity });
-    mocks.parsePegSeed.mockReturnValue({ sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec,
-      safetyScoreIdentity: identity, pegProvenanceById: {} });
-    mocks.runPublication.mockImplementationOnce(async (input: {
-      capturedInput: {
-        owner: { value: NativeSafetyScoreV9Input };
-        enrich: (input: NativeSafetyScoreV9Input, signal: AbortSignal) => Promise<NativeSafetyScoreV9Input>;
-      };
-    }) => {
-      const prepared = await input.capturedInput.enrich(input.capturedInput.owner.value, new AbortController().signal);
+    mockExactIdentity(fixtureIdentity(fixedInput.baseInputGenerationId));
+    mocks.runPublication.mockImplementationOnce(async (input: CapturedPublicationRun) => {
+      const prepared = await prepareCaptured(input);
       expect(normalizeNativeV9Input(prepared).baseInputGenerationId).toBe(fixedInput.baseInputGenerationId);
       const substituted = structuredClone(prepared);
       substituted.pipelineGapByAssetId!["usdc-circle"]![0]!.evidence.rejection!.reason = "Uncaptured current-store failure";
@@ -448,12 +378,7 @@ describe("computeSafetyScoreV9", () => {
   it("publishes aggregate-only input with bounded pending provenance instead of admitting future packets", async () => {
     vi.useFakeTimers();
     vi.setSystemTime(fixedInput.clockSec * 1_000);
-    const control = buildSafetyScoreV9CaptureControl({
-      safetyScoreIdentity: fixtureIdentity(fixedInput.baseInputGenerationId),
-      baseInputGenerationId: fixedInput.baseInputGenerationId, sourceGeneration: fixedInput.sourceGeneration,
-      clockSec: fixedInput.clockSec, registryFingerprint: fixedInput.registryFingerprint,
-      workerVersion: "capture-worker", workerUploadedAtSec: fixedInput.clockSec - 60,
-    }, fixedInput.clockSec);
+    const control = captureControlFixture("capture-worker");
     await installControl(control);
     mocks.applySupplyGeneration.mockReturnValue({
       status: "incompatible", reason: "capture-clock-after-consumer", generationId: "future",
@@ -464,8 +389,7 @@ describe("computeSafetyScoreV9", () => {
     expect(result.status).toBe("ok");
     expect(JSON.parse(result.metadata!)).toMatchObject({
       supplyAttributionGeneration: {
-        status: "pending", reason: "attribution-pending",
-        pendingUntilSec: control.attribution.pendingUntilSec,
+        status: "pending", reason: "attribution-pending", pendingUntilSec: control.attribution.pendingUntilSec,
         targetBaseInputGenerationId: fixedInput.baseInputGenerationId,
       },
     });
@@ -478,19 +402,14 @@ describe("computeSafetyScoreV9", () => {
     vi.setSystemTime((fixedInput.updatedAt + SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC) * 1_000);
     mocks.getCacheUpdatedAt.mockResolvedValueOnce(fixedInput.updatedAt + 3_600);
     mockPublishedPreparation();
-
     const result = await runCompute();
-
     // One missed hourly prepare plus one stablecoins interval.
     expect(SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC).toBe(4_500);
     expect(result.status).toBe("ok");
     expect(JSON.parse(result.metadata!)).toMatchObject({
       stablecoinsCapture: {
-        verdict: "lagging-within-budget",
-        capturedStablecoinsUpdatedAt: fixedInput.updatedAt,
-        latestStablecoinsUpdatedAt: fixedInput.updatedAt + 3_600,
-        captureAgeSec: 4_500,
-        captureMaxAgeSec: 4_500,
+        verdict: "lagging-within-budget", capturedStablecoinsUpdatedAt: fixedInput.updatedAt,
+        latestStablecoinsUpdatedAt: fixedInput.updatedAt + 3_600, captureAgeSec: 4_500, captureMaxAgeSec: 4_500,
       },
     });
     expect(mocks.runPublication).toHaveBeenCalledOnce();
@@ -502,26 +421,16 @@ describe("computeSafetyScoreV9", () => {
     vi.useFakeTimers();
     vi.setSystemTime((fixedInput.updatedAt + SAFETY_SCORE_V9_STABLECOINS_CAPTURE_MAX_AGE_SEC + 1) * 1_000);
     mocks.getCacheUpdatedAt.mockResolvedValueOnce(fixedInput.updatedAt + 900);
-
     const result = await runCompute();
-
     expect(result).toMatchObject({
-      status: "degraded",
-      itemCount: 0,
-      productivity: {
-        productive: false,
-        reason: "v9-publication-source-unavailable",
-      },
+      status: "degraded", itemCount: 0, productivity: { productive: false, reason: "v9-publication-source-unavailable" },
     });
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
       stage: "input-load",
       reason: "stablecoins-capture-out-of-budget",
       stablecoinsCapture: {
-        verdict: "out-of-budget",
-        capturedStablecoinsUpdatedAt: fixedInput.updatedAt,
-        latestStablecoinsUpdatedAt: fixedInput.updatedAt + 900,
-        captureAgeSec: 4_501,
-        captureMaxAgeSec: 4_500,
+        verdict: "out-of-budget", capturedStablecoinsUpdatedAt: fixedInput.updatedAt,
+        latestStablecoinsUpdatedAt: fixedInput.updatedAt + 900, captureAgeSec: 4_501, captureMaxAgeSec: 4_500,
       },
     });
     expect(mocks.loadDexGeneration).not.toHaveBeenCalled();
@@ -532,25 +441,19 @@ describe("computeSafetyScoreV9", () => {
     vi.useFakeTimers();
     vi.setSystemTime(fixedInput.updatedAt * 1_000);
     mocks.getCacheUpdatedAt.mockResolvedValueOnce(fixedInput.updatedAt - 900);
-
     const result = await runCompute();
-
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      reason: "stablecoins-generation-mismatch",
-      fixedInputStablecoinsUpdatedAt: fixedInput.updatedAt,
+      reason: "stablecoins-generation-mismatch", fixedInputStablecoinsUpdatedAt: fixedInput.updatedAt,
       latestStablecoinsUpdatedAt: fixedInput.updatedAt - 900,
     });
     expect(mocks.runPublication).not.toHaveBeenCalled();
   });
 
   it("degrades without publishing when the fixed-input cache row is still a v1 envelope (deploy-window overlap)", async () => {
-    const actualNativeInput = await vi.importActual<
-      typeof import("../../lib/safety-score-v9/native-input")
-    >("../../lib/safety-score-v9/native-input");
+    const actualNativeInput = await vi.importActual<typeof NativeInputModule>("../../lib/safety-score-v9/native-input");
     const validInput = validNativeInput;
     const identity = buildSafetyScoreV9InputIdentity({
-      methodologyVersion: validInput.methodologyVersion,
-      baseInputGenerationId: validInput.baseInputGenerationId,
+      methodologyVersion: validInput.methodologyVersion, baseInputGenerationId: validInput.baseInputGenerationId,
       publicationGenerationId: validInput.sourceGeneration,
     });
     const entry = await actualNativeInput.buildNativeV9InputCacheEntry(validInput, identity);
@@ -562,43 +465,16 @@ describe("computeSafetyScoreV9", () => {
     await expect(actualNativeInput.parseNativeV9InputCacheArtifact(JSON.stringify(legacyEnvelope)))
       .rejects.toMatchObject({ issues: [{ path: ["schemaVersion"], code: "invalid_value", values: [2] }] });
     mocks.parseFixedInput.mockImplementationOnce(actualNativeInput.parseNativeV9InputCacheArtifact);
-    mocks.getCaches.mockResolvedValueOnce(
-      new Map([
-        [
-          "report-cards:fixed-input:exact",
-          {
-            value: JSON.stringify(legacyEnvelope),
-          },
-        ],
-        [
-          "report-cards:v9-peg-provenance-seed:exact",
-          { value: "peg-seed" },
-        ],
-        [
-          "safety-score-v9:supply-attribution-generation:v1",
-          { value: "supply-generation" },
-        ],
-      ]),
-    );
-
+    mocks.getCaches.mockResolvedValueOnce(exactCaches(JSON.stringify(legacyEnvelope)));
     const result = await runCompute();
-
     expect(result.status).toBe("degraded");
-    expect(result.productivity).toMatchObject({
-      productive: false,
-      reason: "v9-publication-source-unavailable",
-    });
-    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      stage: "input-load",
-      reason: "exact-input-invalid",
-    });
+    expect(result.productivity).toMatchObject({ productive: false, reason: "v9-publication-source-unavailable" });
+    expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ stage: "input-load", reason: "exact-input-invalid" });
     expect(mocks.runPublication).not.toHaveBeenCalled();
   });
 
   it.each(["raw", "envelope"] as const)("rejects valid offline V3 %s input on live publication", async (format) => {
-    const actualNativeInput = await vi.importActual<typeof NativeInputModule>(
-      "../../lib/safety-score-v9/native-input",
-    );
+    const actualNativeInput = await vi.importActual<typeof NativeInputModule>("../../lib/safety-score-v9/native-input");
     const { baseInputGenerationId: _nativeGeneration, ...legacyDraft } = fixedInput;
     const legacy = createReportCardsFixedInput({
       ...legacyDraft,
@@ -619,11 +495,7 @@ describe("computeSafetyScoreV9", () => {
       : await actualNativeInput.parseSafetyScoreV9InputCacheValue(value);
     expect(offlineInput).toMatchObject({ schemaVersion: 3 });
     mocks.parseFixedInput.mockImplementationOnce(actualNativeInput.parseNativeV9InputCacheArtifact);
-    mocks.getCaches.mockResolvedValueOnce(new Map([
-      ["report-cards:fixed-input:exact", { value }],
-      ["report-cards:v9-peg-provenance-seed:exact", { value: "peg-seed" }],
-      ["safety-score-v9:supply-attribution-generation:v1", { value: "supply-generation" }],
-    ]));
+    mocks.getCaches.mockResolvedValueOnce(exactCaches(value));
     const result = await runCompute();
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({ stage: "input-load", reason: "exact-input-invalid" });
@@ -631,49 +503,22 @@ describe("computeSafetyScoreV9", () => {
   });
 
   it("keeps tolerated partial V9 publications green when supply attribution applied", async () => {
-    mocks.runPublication.mockImplementationOnce(async (input: {
-      capturedInput: {
-        owner: { value: unknown };
-        enrich?: (fixedInput: unknown, signal: AbortSignal) => Promise<unknown>;
-      };
-    }) => {
-      await input.capturedInput.enrich?.(
-        input.capturedInput.owner.value,
-        new AbortController().signal,
-      );
+    mocks.runPublication.mockImplementationOnce(async (input: CapturedPublicationRun) => {
+      await prepareCaptured(input);
       return publishedFixture("report-cards:v9:test", "partial", ["wm-m0"]);
     });
-
     const result = await runCompute();
-
     expect(result.status).toBe("ok");
-    expect(result.productivity?.reason).toBe(
-      "v9-publication-published-partial",
-    );
+    expect(result.productivity?.reason).toBe("v9-publication-published-partial");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      supplyAttributionGeneration: {
-        status: "applied",
-        acceptedCount: 1,
-        rejectedCount: 0,
-      },
-      publication: {
-        status: "published",
-        outcome: "partial",
-      },
+      supplyAttributionGeneration: { status: "applied", acceptedCount: 1, rejectedCount: 0 },
+      publication: { status: "published", outcome: "partial" },
     });
   });
 
   it("keeps the coverage-floor verdict readable after metadata compaction", async () => {
-    mocks.runPublication.mockImplementationOnce(async (input: {
-      capturedInput: {
-        owner: { value: unknown };
-        enrich?: (fixedInput: unknown, signal: AbortSignal) => Promise<unknown>;
-      };
-    }) => {
-      await input.capturedInput.enrich?.(
-        input.capturedInput.owner.value,
-        new AbortController().signal,
-      );
+    mocks.runPublication.mockImplementationOnce(async (input: CapturedPublicationRun) => {
+      await prepareCaptured(input);
       return {
         status: "held",
         attemptId: "safety-score-v9-publication:1790124736",
@@ -684,20 +529,8 @@ describe("computeSafetyScoreV9", () => {
             reasonCode: "missing-pillar-evidence", path: "asset-compilation", effect: "pipeline-gap" },
         ],
         coverageFloors: [
-          {
-            id: "active-result-count",
-            status: "pass",
-            observed: 332,
-            required: "= 332",
-            detail: "one result per active asset",
-          },
-          {
-            id: "minimum-rateable-assets",
-            status: "fail",
-            observed: 264,
-            required: ">= 271",
-            detail: "below the active-asset rateability floor",
-          },
+          { id: "active-result-count", status: "pass", observed: 332, required: "= 332", detail: "one result per active asset" },
+          { id: "minimum-rateable-assets", status: "fail", observed: 264, required: ">= 271", detail: "below the active-asset rateability floor" },
         ],
         quarantines: [],
         affectedAssetIds: [],
@@ -706,28 +539,19 @@ describe("computeSafetyScoreV9", () => {
     });
 
     const result = await runCompute();
-
     expect(result.status).toBe("degraded");
-    expect(result.productivity).toMatchObject({
-      productive: false,
-      reason: "v9-publication-held",
-    });
+    expect(result.productivity).toMatchObject({ productive: false, reason: "v9-publication-held" });
 
     // Production metadata for this producer is far past the 64 KiB cap, where the
     // compactor rewrites every array diagnostic as a `<key>Count` scalar. Pad the
     // payload to force that path and assert the floor verdict survives it.
     const padded = JSON.stringify({
       ...JSON.parse(result.metadata ?? "{}"),
-      bridgeJoinDiagnostics: Array.from({ length: 400 }, (_, index) => ({
-        assetId: `asset-${index}`,
-        path: "x".repeat(140),
-      })),
+      bridgeJoinDiagnostics: Array.from({ length: 400 }, (_, index) => ({ assetId: `asset-${index}`, path: "x".repeat(140) })),
     });
     const compacted = compactCronMetadataForPersistence(padded);
     expect(compacted.compacted).toBe(true);
-    const envelope = JSON.parse(compacted.metadata ?? "{}") as {
-      publication?: Record<string, unknown>;
-    };
+    const envelope = JSON.parse(compacted.metadata ?? "{}") as { publication?: Record<string, unknown> };
     expect(envelope.publication).toMatchObject({
       coverageFloorVerdicts:
         "active-result-count:pass:observed=332,required== 332;minimum-rateable-assets:fail:observed=264,required=>= 271",
@@ -737,37 +561,17 @@ describe("computeSafetyScoreV9", () => {
 
   it("degrades a published V9 attempt when supply attribution is incompatible", async () => {
     mocks.applySupplyGeneration.mockReturnValueOnce({
-      status: "incompatible",
-      generationId:
-        `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`,
-      fixedInput,
-      reason: "generation-stale",
+      status: "incompatible", generationId: `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`, fixedInput, reason: "generation-stale",
     });
-    mocks.runPublication.mockImplementationOnce(async (input: {
-      capturedInput: {
-        owner: { value: unknown };
-        enrich?: (fixedInput: unknown, signal: AbortSignal) => Promise<unknown>;
-      };
-    }) => {
-      await input.capturedInput.enrich?.(
-        input.capturedInput.owner.value,
-        new AbortController().signal,
-      );
+    mocks.runPublication.mockImplementationOnce(async (input: CapturedPublicationRun) => {
+      await prepareCaptured(input);
       return publishedFixture("report-cards:v9:test", "clean", []);
     });
-
     const result = await runCompute();
-
     expect(result.status).toBe("degraded");
     expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-      supplyAttributionGeneration: {
-        status: "incompatible",
-        reason: "generation-stale",
-      },
-      publication: {
-        status: "published",
-        outcome: "clean",
-      },
+      supplyAttributionGeneration: { status: "incompatible", reason: "generation-stale" },
+      publication: { status: "published", outcome: "clean" },
     });
   });
 
@@ -782,10 +586,7 @@ describe("computeSafetyScoreV9", () => {
       });
       expect(mocks.runPublication).not.toHaveBeenCalled();
       // The consumer removes loaded cache entries; each run needs its own map.
-      mocks.getCaches.mockResolvedValue(new Map([
-        ["report-cards:fixed-input:exact", { value: "fixed-input" }],
-        ["report-cards:v9-peg-provenance-seed:exact", { value: "peg-seed" }],
-      ]));
+      mocks.getCaches.mockResolvedValue(exactCaches("fixed-input", false));
     }
   });
 
@@ -801,13 +602,7 @@ describe("computeSafetyScoreV9", () => {
           dexLiquidity: { ...fixedInput.inputFreshness.dexLiquidity, updatedAt: dexUpdatedAt },
         },
       };
-      mocks.parseFixedInput.mockResolvedValue({
-        input,
-        safetyScoreIdentity: buildSafetyScoreV9InputIdentity({
-          methodologyVersion: input.methodologyVersion, baseInputGenerationId: input.baseInputGenerationId,
-          publicationGenerationId: input.sourceGeneration,
-        }),
-      });
+      mocks.parseFixedInput.mockResolvedValue({ input, safetyScoreIdentity: fixtureIdentity(input.baseInputGenerationId) });
       mocks.applySupplyGeneration.mockReturnValue({
         status: "applied", generationId: `safety-score-v9-supply-attribution:v1:${"a".repeat(64)}`,
         fixedInput: input, acceptedAssetIds: ["xaut-tether"], rejectedAssetIds: [], invalidAssetIds: [],
@@ -829,18 +624,11 @@ describe("computeSafetyScoreV9", () => {
         .mockResolvedValueOnce(boundary === 0 ? newer : captured)
         .mockResolvedValueOnce(newer);
       let prepared: NativeSafetyScoreV9Input | null = null;
-      mocks.runPublication.mockImplementation(async (run: {
-        capturedInput: {
-          owner: { value: NativeSafetyScoreV9Input };
-          enrich: (input: NativeSafetyScoreV9Input, signal: AbortSignal) => Promise<NativeSafetyScoreV9Input>;
-        };
-      }) => {
-        prepared = await run.capturedInput.enrich(run.capturedInput.owner.value, new AbortController().signal);
+      mocks.runPublication.mockImplementation(async (run: CapturedPublicationRun) => {
+        prepared = await prepareCaptured(run);
         return publishedFixture(input.sourceGeneration, "full", []);
       });
-
       const result = await runCompute();
-
       expect(result.status).toBe("ok");
       expect(mocks.loadDexGeneration).toHaveBeenCalledTimes(2);
       // Captured rows, ID and freshness stay the evaluated evidence.
@@ -862,9 +650,7 @@ describe("computeSafetyScoreV9", () => {
       mocks.getCacheUpdatedAt.mockResolvedValueOnce(fixedInput.updatedAt);
       mocks.loadDexGeneration.mockReset().mockResolvedValue({ generationId: fixedInput.dexGenerationId });
       mockPublishedPreparation();
-
       const result = await runCompute();
-
       expect(result.status).toBe("ok");
       expect(JSON.parse(result.metadata!).dexCapture).toMatchObject({ verdict: "current", admitted: true });
     });
@@ -881,10 +667,8 @@ describe("computeSafetyScoreV9", () => {
       const input = withCapturedDex(dexAgeBeforeUpdatedSec);
       mocks.loadDexGeneration.mockReset().mockResolvedValue(live(fixedInput.updatedAt));
       mockPublishedPreparation();
-
       const result = await runCompute();
       const metadata = JSON.parse(result.metadata!);
-
       expect(metadata.dexCapture).toMatchObject({
         verdict, admitted: verdict === "lagging-within-budget",
         stablecoinsCaptureAgeSec: stablecoinsAgeSec, dexCaptureAgeSec: stablecoinsAgeSec + dexAgeBeforeUpdatedSec,
@@ -910,9 +694,7 @@ describe("computeSafetyScoreV9", () => {
       vi.setSystemTime((fixedInput.updatedAt + 60) * 1_000);
       withCapturedDex(dexAgeBeforeUpdatedSec, generationId);
       mocks.loadDexGeneration.mockReset().mockResolvedValue(liveGeneration());
-
       const result = await runCompute();
-
       expect(result.status).toBe("degraded");
       expect(JSON.parse(result.metadata!)).toMatchObject({
         reason: "dex-generation-advanced", dexCapture: { verdict, admitted: false },
@@ -931,21 +713,14 @@ describe("computeSafetyScoreV9", () => {
           return live(fixedInput.updatedAt + 4_000);
         });
       let preparation: Promise<unknown> | null = null;
-      mocks.runPublication.mockImplementation(async (run: {
-        capturedInput: {
-          owner: { value: NativeSafetyScoreV9Input };
-          enrich: (input: NativeSafetyScoreV9Input, signal: AbortSignal) => Promise<NativeSafetyScoreV9Input>;
-        };
-      }) => {
-        preparation = run.capturedInput.enrich(run.capturedInput.owner.value, new AbortController().signal);
+      mocks.runPublication.mockImplementation(async (run: CapturedPublicationRun) => {
+        preparation = prepareCaptured(run);
         await expect(preparation).rejects.toThrow(/older than current .*\(out-of-budget\)/);
         return { status: "failed", stage: "v9-enrichment", code: "Error", message: "refused", attemptId: "attempt",
           phaseElapsedMs: {}, subphaseElapsedMs: {}, phaseTimingBasis: "workers-io-boundary-attributed", abortCause: null,
           journal: { status: "skipped", reason: "publication-failed", rows: 0 }, captureArchive: { status: "skipped", reason: "publication-failed" } };
       });
-
       const result = await runCompute();
-
       expect(preparation).not.toBeNull();
       expect(JSON.parse(result.metadata!).dexCapture).toMatchObject({ verdict: "out-of-budget", admitted: false });
     });
@@ -954,10 +729,7 @@ describe("computeSafetyScoreV9", () => {
   it.each(["base", "seed"] as const)("rejects mismatched %s identity independently", async (owner) => {
     const identity = fixtureIdentity(`report-cards-input:v1:${"b".repeat(64)}`);
     if (owner === "base") mocks.parseFixedInput.mockResolvedValueOnce({ input: fixedInput, safetyScoreIdentity: identity });
-    else mocks.parsePegSeed.mockReturnValueOnce({
-      sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec,
-      safetyScoreIdentity: identity, pegProvenanceById: {},
-    });
+    else mocks.parsePegSeed.mockReturnValueOnce(pegSeed(identity));
     const result = await runCompute();
     expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "base-v9-exact-identity-mismatch" });
     expect(mocks.runPublication).not.toHaveBeenCalled();
@@ -969,10 +741,7 @@ describe("computeSafetyScoreV9", () => {
       mocks.parsePegSeed.mockReturnValueOnce({
         ...seed, [field]: field === "clockSec" ? fixedInput.clockSec + 1 : "report-cards:other",
       });
-      mocks.getCaches.mockResolvedValueOnce(new Map([
-        ["report-cards:fixed-input:exact", { value: "fixed-input" }],
-        ["report-cards:v9-peg-provenance-seed:exact", { value: "peg-seed" }],
-      ]));
+      mocks.getCaches.mockResolvedValueOnce(exactCaches("fixed-input", false));
       const result = await runCompute();
       expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "base-v9-exact-identity-mismatch" });
       expect(mocks.runPublication).not.toHaveBeenCalled();
@@ -986,10 +755,7 @@ describe("computeSafetyScoreV9", () => {
       mocks.parsePegSeed.mockReturnValueOnce({ ...seed,
         pegProvenanceById: Object.fromEntries(ids.map((id) => [id, {}])),
       });
-      mocks.getCaches.mockResolvedValueOnce(new Map([
-        ["report-cards:fixed-input:exact", { value: "fixed-input" }],
-        ["report-cards:v9-peg-provenance-seed:exact", { value: "peg-seed" }],
-      ]));
+      mocks.getCaches.mockResolvedValueOnce(exactCaches("fixed-input", false));
       const result = await runCompute();
       expect(JSON.parse(result.metadata!)).toMatchObject({ reason: "v9-peg-provenance-incomplete",
         expectedCount: 1, presentCount: ids.length });
@@ -1002,9 +768,7 @@ describe("computeSafetyScoreV9", () => {
     const control = captureControlFixture();
     const identity = { ...control.capture.safetyScoreIdentity, evaluationBuildDigest: "0".repeat(64) };
     control.capture.safetyScoreIdentity = identity;
-    mocks.parseFixedInput.mockResolvedValue({ input: fixedInput, safetyScoreIdentity: identity });
-    mocks.parsePegSeed.mockReturnValue({ sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec,
-      safetyScoreIdentity: identity, pegProvenanceById: {} });
+    mockExactIdentity(identity);
     await installControl(control);
     const { db, sqlite } = fixtures.open();
     sqlite.prepare("INSERT INTO cache (key,value,updated_at) VALUES (?,?,?)")
@@ -1058,10 +822,7 @@ describe("computeSafetyScoreV9", () => {
   it("throws instead of claiming a neutral recapture when marker persistence fails", async () => {
     const control = captureControlFixture();
     control.capture.safetyScoreIdentity.evaluationBuildDigest = "0".repeat(64);
-    const identity = control.capture.safetyScoreIdentity;
-    mocks.parseFixedInput.mockResolvedValue({ input: fixedInput, safetyScoreIdentity: identity });
-    mocks.parsePegSeed.mockReturnValue({ sourceGeneration: fixedInput.sourceGeneration, clockSec: fixedInput.clockSec,
-      safetyScoreIdentity: identity, pegProvenanceById: {} });
+    mockExactIdentity(control.capture.safetyScoreIdentity);
     await installControl(control);
     const { db, sqlite } = fixtures.open();
     sqlite.prepare("INSERT INTO cache(key,value,updated_at) VALUES (?,?,?)")

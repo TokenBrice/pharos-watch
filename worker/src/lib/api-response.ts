@@ -80,6 +80,56 @@ export function isResponseWithinFreshLifetime(response: Response): boolean {
     && Number.isFinite(Number(budget)) && now < Number(updatedAt) + Number(budget));
 }
 
+/** Shared/edge lifetime ceiling for an otherwise cacheable 200 carrying a `199` advisory. */
+export const WARNED_RESPONSE_SHARED_TTL_SEC = 15;
+
+function parseHeaderNumber(value: string | null, min: number): number | null {
+  if (value === null || value.trim() === "") return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= min ? parsed : null;
+}
+
+/**
+ * Producer-clock invariant, applied after route warnings and before validators,
+ * conditional GET and edge-cache admission. A response that names a producer
+ * clock or budget must carry a valid clock and positive runway; every TTL stays
+ * inside that runway, and a `199` advisory caps the shared lifetime. Explicit
+ * no-store/no-cache/private policies, clock-free composite or immutable
+ * lifetimes, and non-200 responses pass through untouched.
+ */
+export function finalizeProducerClockResponse(response: Response, nowSec = Date.now() / 1000): Response {
+  const policy = response.headers.get("Cache-Control") ?? "";
+  if (response.status !== 200 || /\b(?:no-store|no-cache|private)\b/i.test(policy)
+    || !/\b(?:s-maxage|max-age)\s*=\s*\d/i.test(policy)) return response;
+  const clockHeader = response.headers.get("X-Data-Updated-At");
+  const budgetHeader = response.headers.get("X-Data-Freshness-Budget");
+  let runway = Infinity;
+  if (clockHeader !== null || budgetHeader !== null) {
+    const updatedAt = parseHeaderNumber(clockHeader, 0);
+    const budget = budgetHeader === null ? Infinity : parseHeaderNumber(budgetHeader, Number.MIN_VALUE);
+    if (updatedAt === null || budget === null) return noStoreResponse(response);
+    runway = Math.floor(updatedAt + budget - nowSec);
+    if (!(runway > 0)) return noStoreResponse(response);
+  }
+  const warned = /(?:^|,)\s*199\b/.test(response.headers.get("Warning") ?? "");
+  if (!warned && runway === Infinity) return response;
+  const sharedCap = warned ? Math.min(runway, WARNED_RESPONSE_SHARED_TTL_SEC) : runway;
+  const maxAge = policy.match(/\bmax-age\s*=\s*(\d+)/i);
+  let longestTtl = 0;
+  let bounded = policy.replace(/\b(s-maxage|max-age)\s*=\s*(\d+)/gi, (_, name: string, value: string) => {
+    const ttl = Math.min(Number(value), name.toLowerCase() === "s-maxage" ? sharedCap : runway);
+    longestTtl = Math.max(longestTtl, ttl);
+    return `${name}=${ttl}`;
+  });
+  // Without s-maxage, shared caches reuse max-age; the advisory cap needs its own directive.
+  if (warned && maxAge && !/\bs-maxage\s*=/i.test(policy)) {
+    bounded += `, s-maxage=${Math.min(Number(maxAge[1]), sharedCap)}`;
+  }
+  bounded = bounded.replace(/\bstale-while-revalidate\s*=\s*(\d+)/gi, (_, value: string) =>
+    `stale-while-revalidate=${Math.max(0, Math.min(Number(value), runway - longestTtl))}`);
+  return bounded === policy ? response : withResponseHeaders(response, { "Cache-Control": bounded });
+}
+
 /** A 304 keeps the original Date/Age and bounded policy; it never renews a verdict. */
 export function conditionalGetResponse(request: Request, response: Response, policy?: ResponseRepresentationPolicy): Response {
   if ((request.method !== "GET" && request.method !== "HEAD") || !isReusableResponse(response, policy)) return withoutValidators(response);

@@ -288,6 +288,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     durableTruth: "The D1 cache payload is authoritative; counters are diagnostic only.",
   },
   {
+    sourcePath: "worker/src/lib/cache-json.ts",
+    stateNames: ["SHARED_JSON_PARSES"],
+    owner: "Request-local shared cache-row JSON parse",
+    kind: "cache",
+    resetOrTtl: "WeakMap keyed by a cache-row object opted in with shareCachedJsonParse(); entries are garbage-collectable with that request-local row and reset with the isolate.",
+    durableTruth: "The D1 cache row is authoritative; each decoder still applies its own normalizer and admission to the shared parsed value.",
+  },
+  {
     sourcePath: "worker/src/lib/api-key-core.ts",
     stateNames: ["_ak"],
     owner: "API-key authentication and fallback limiting",
@@ -302,6 +310,14 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     kind: "key",
     resetOrTtl: "One non-extractable HMAC key per isolate, regenerated after isolate recycle.",
     durableTruth: "The compared request values remain authoritative; the key is only a local comparison primitive.",
+  },
+  {
+    sourcePath: "worker/src/lib/auth.ts",
+    stateNames: ["VERIFIED_OPS_API_ACCESS"],
+    owner: "Ops-api Access verdict forwarding",
+    kind: "coordination",
+    resetOrTtl: "WeakMap keyed by the routed Request that applyOpsApiAccessActor() constructs; entries are garbage-collectable with that request and reset with the isolate.",
+    durableTruth: "The presented Access JWT and current Access env are authoritative; host, header and env preconditions are rechecked on every read and any other request object is verified from scratch.",
   },
   {
     sourcePath: "worker/src/lib/circuit-breaker.ts",
@@ -451,6 +467,22 @@ export const ISOLATE_LOCAL_STATE_REGISTRY = [
     kind: "coordination",
     resetOrTtl: "WeakMaps keyed by each reserve-sync run's requestCache or AdapterContext; entries live only for that run and reset with the isolate.",
     durableTruth: "D1 cache row morpho:rate-limited and live Morpho Read API responses are authoritative; these WeakMaps only short-circuit repeat Morpho calls within one run.",
+  },
+  {
+    sourcePath: "worker/src/api/mcp.ts",
+    stateNames: ["mcpToolManifest"],
+    owner: "MCP tools/list manifest",
+    kind: "cache",
+    resetOrTtl: "Built lazily once per isolate from the static MCP_TOOL_DEFINITIONS JSON Schemas; resets on isolate recycle or deploy.",
+    durableTruth: "The deployed MCP_TOOL_DEFINITIONS and their zod argument parsers are authoritative; the manifest only memoizes their JSON Schema rendering.",
+  },
+  {
+    sourcePath: "worker/src/lib/blacklist-summary-service.ts",
+    stateNames: ["backgroundBlacklistSummaryRebuilds"],
+    owner: "Blacklist summary stale-while-rebuild coalescer",
+    kind: "coordination",
+    resetOrTtl: "WeakMap keyed by D1 binding holding at most one in-flight background stale-generation rebuild; the entry is removed when that rebuild settles and resets with the isolate.",
+    durableTruth: "The D1 blacklist summary snapshot and its rebuild claim are authoritative; this map only coalesces duplicate background rebuilds within one isolate.",
   },
 ] as const satisfies readonly IsolateLocalStateRegistryEntry[];
 

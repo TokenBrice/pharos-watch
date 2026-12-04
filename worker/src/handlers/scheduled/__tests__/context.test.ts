@@ -9,6 +9,8 @@ import { getCronSlotStartedAtForSchedule } from "@shared/lib/cron-jobs";
 import type { ScheduledExecutionFence } from "../../../lib/scheduled-execution-contract";
 import type { Env, HeavyEnv } from "../../../lib/env";
 import { loadProducerHeads } from "../../../lib/producer-history";
+const dbEnv = (DB: unknown) => ({ DB }) as Parameters<typeof createScheduledRuntimeContext>[0];
+const EXEC = {} as ExecutionContext;
 
 const fixtures = createLatestSchemaFixtureTracker();
 afterEach(() => { fixtures.closeAll(); vi.useRealTimers(); });
@@ -18,8 +20,8 @@ describe("scheduled runtime context", () => {
     vi.useFakeTimers();
     vi.setSystemTime(1_000_000);
     const runtime = createScheduledRuntimeContext(
-      { DB: makeCaptureDb([]) } as Parameters<typeof createScheduledRuntimeContext>[0],
-      {} as ExecutionContext,
+      dbEnv(makeCaptureDb([])),
+      EXEC,
       {
         cron: "10 * * * *",
         scheduleKey: "halfHourlyOffset",
@@ -38,8 +40,8 @@ describe("scheduled runtime context", () => {
 
   it("derives the canonical budget-only producer kind instead of the scheduled-job default", () => {
     const runtime = createScheduledRuntimeContext(
-      { DB: makeCaptureDb([]) } as Parameters<typeof createScheduledRuntimeContext>[0],
-      {} as ExecutionContext,
+      dbEnv(makeCaptureDb([])),
+      EXEC,
       { cron: "*/5 * * * *", scheduleKey: "digestTriggerPoll", scheduledTimeMs: null, slotStartedAt: 1_800_000_000 },
     );
     expect(getRuntimeProducerIdentity(runtime, "digest-trigger-poll")).toMatchObject({
@@ -52,8 +54,8 @@ describe("scheduled runtime context", () => {
 
   it("keeps an explicit non-default producer kind for a status-tracked task", () => {
     const runtime = createScheduledRuntimeContext(
-      { DB: makeCaptureDb([]) } as Parameters<typeof createScheduledRuntimeContext>[0],
-      {} as ExecutionContext,
+      dbEnv(makeCaptureDb([])),
+      EXEC,
       {
         cron: "11 */4 * * *", scheduleKey: "fourHourlyReserveSync", scheduledTimeMs: null,
         slotStartedAt: 1_800_000_000, producerKind: "scheduled-recovery",
@@ -71,8 +73,8 @@ describe("scheduled runtime context", () => {
       owner: "owner", generation: 7, workerRole: "public",
     };
     const runtime = createScheduledRuntimeContext(
-      { DB: makeCaptureDb([]) } as Parameters<typeof createScheduledRuntimeContext>[0],
-      {} as ExecutionContext,
+      dbEnv(makeCaptureDb([])),
+      EXEC,
       {
         cron: "11 */4 * * *",
         scheduleKey: "fourHourlyReserveSync",
@@ -93,7 +95,7 @@ describe("scheduled runtime context", () => {
       vi.useFakeTimers();
       vi.setSystemTime(new Date("2026-10-20T08:25:00Z"));
       const { db } = fixtures.open();
-      const runtime = createScheduledRuntimeContext(makeScheduledEnv({ DB: db }), {} as ExecutionContext, {
+      const runtime = createScheduledRuntimeContext(makeScheduledEnv({ DB: db }), EXEC, {
         cron: scheduleKey === "hourlyYieldSync" ? "55 * * * *" : "25 */4 * * *",
         scheduleKey, scheduledTimeMs: Date.now(), slotStartedAt: Math.floor(Date.now() / 1000),
       });
@@ -117,8 +119,8 @@ describe("scheduled runtime context", () => {
     const calls: DbCall[] = [];
     const db = makeCaptureDb(calls);
     const runtime = createScheduledRuntimeContext(
-      { DB: db } as Parameters<typeof createScheduledRuntimeContext>[0],
-      {} as ExecutionContext,
+      dbEnv(db),
+      EXEC,
       {
         cron: "*/15 * * * *",
         scheduleKey: "quarterHourly",
@@ -141,7 +143,7 @@ describe("scheduled runtime context", () => {
     const { db, sqlite } = fixtures.open();
     const slotStartedAt = getCronSlotStartedAtForSchedule("quarterHourly", Date.now());
     const runtime = createScheduledRuntimeContext(
-      { DB: db } as Parameters<typeof createScheduledRuntimeContext>[0], {} as ExecutionContext,
+      dbEnv(db), EXEC,
       { cron: "*/15 * * * *", scheduleKey: "quarterHourly", scheduledTimeMs: Date.now(), slotStartedAt },
     );
     const measurements = {
@@ -166,7 +168,7 @@ describe("scheduled runtime context", () => {
     const now = Math.floor(Date.now() / 1000);
     sqlite.prepare(`INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at)
       VALUES ('sync-live-reserves', 'existing-recovery', ?, ?, ?)`).run(now + 30, now, now);
-    const runtime = createScheduledRuntimeContext({ DB: db } as Parameters<typeof createScheduledRuntimeContext>[0], {} as ExecutionContext, {
+    const runtime = createScheduledRuntimeContext(dbEnv(db), EXEC, {
       cron: "11 */4 * * *", scheduleKey: "fourHourlyReserveSync", scheduledTimeMs: Date.now(),
       slotStartedAt: getCronSlotStartedAtForSchedule("fourHourlyReserveSync", Date.now()),
     });
@@ -181,12 +183,30 @@ describe("scheduled runtime context", () => {
     expect(JSON.parse(rows[0]!.metadata as string)).toMatchObject({ leaseWaitDurationMs: 31000, leaseAcquisitionAttempts: 4 });
   });
 
+  it.each([["fourHourlyReserveSync", "11 */4 * * *", "ok", 4], ["statusSelfCheckOffset", "9,24,39,54 * * * *", "skipped_locked", 1]] as const)(
+    "bounds the cron-sentinel lease wait to non-status modes (%s)", async (scheduleKey, cron, status, attempts) => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-10-07T00:11:00Z"));
+      const { db, sqlite } = fixtures.open();
+      const now = Math.floor(Date.now() / 1000);
+      sqlite.prepare(`INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at)
+        VALUES ('cron-sentinel', 'status-sentinel', ?, ?, ?)`).run(now + 5, now, now);
+      const runtime = createScheduledRuntimeContext(dbEnv(db), EXEC, {
+        cron, scheduleKey, scheduledTimeMs: Date.now(), slotStartedAt: getCronSlotStartedAtForSchedule(scheduleKey, Date.now()),
+      });
+      const pending = runtime.runLeasedCron("cron-sentinel", async () => ({ status: "ok" as const, itemCount: 1 }));
+      await vi.advanceTimersByTimeAsync(7000);
+      expect(await pending).toMatchObject({ status });
+      const row = sqlite.prepare("SELECT metadata FROM cron_runs WHERE job = 'cron-sentinel'").get()!;
+      expect(JSON.parse(row.metadata as string)).toMatchObject({ leaseAcquisitionAttempts: attempts });
+    });
+
   it.each([false, true])("never waits for a non-natural scheduled reserve runtime (%s)", async (recovery) => {
     const { db, sqlite } = fixtures.open();
     const now = Math.floor(Date.now() / 1000);
     sqlite.prepare(`INSERT INTO cron_leases (job, lease_owner, lease_until, heartbeat_at, updated_at)
       VALUES ('sync-live-reserves', 'existing-recovery', ?, ?, ?)`).run(now + 900, now, now);
-    const runtime = createScheduledRuntimeContext({ DB: db } as Parameters<typeof createScheduledRuntimeContext>[0], {} as ExecutionContext, {
+    const runtime = createScheduledRuntimeContext(dbEnv(db), EXEC, {
       cron: "11 */4 * * *", scheduleKey: "fourHourlyReserveSync", scheduledTimeMs: Date.now(),
       slotStartedAt: getCronSlotStartedAtForSchedule("fourHourlyReserveSync", Date.now()),
       producerKind: recovery ? "scheduled-recovery" : "operator",
@@ -207,7 +227,7 @@ describe("scheduled runtime context", () => {
     sqlite.prepare(`INSERT INTO cron_slot_executions (slot_key, slot_started_at, state, execution_owner,
       execution_generation, invocation_id, started_at, updated_at, child_marker_version)
       VALUES ('fiveMinuteReserveRecovery', 1000, 'running', 'owner', 7, 'executing', 1000, 1000, 1)`).run();
-    const runtime = createScheduledRuntimeContext({ DB: db } as Parameters<typeof createScheduledRuntimeContext>[0], {} as ExecutionContext, {
+    const runtime = createScheduledRuntimeContext(dbEnv(db), EXEC, {
       cron: "11 */4 * * *", scheduleKey: "fourHourlyReserveSync", scheduledTimeMs: 600_000, slotStartedAt: 600,
       executionFence, jobAttemptNo: 2, producerKind: "scheduled-recovery", deadline: createSlotDeadline(Date.now()),
     });

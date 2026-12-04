@@ -21,8 +21,12 @@ import {
 } from "../operator-watch-mintburn";
 import {
   buildPricingOperatorConditions,
+  FX_EVIDENCE_UNAVAILABLE_ID,
+  FX_OPERATOR_RULE_BY_CONDITION,
   pricingOperatorRuleIds,
+  pricingOperatorUnknownSections,
 } from "../operator-watch-pricing";
+import { CRON_SENTINEL_RULE_IDS } from "../cron-sentinel-rules";
 import { loadMintBurnStuckConfigs, MINT_BURN_EXTENDED_ATTEMPT_STATE_KEY } from "../mint-burn/run-state";
 import { loadProbeOperatorWatch } from "../operator-watch-probe";
 import { recordFxAdmissionCoverage } from "../../lib/fx-admission-coverage";
@@ -212,15 +216,26 @@ describe("loadCanaryOperatorWatch", () => {
       // A disabled canary evaluates nothing: prior findings must hold their
       // state rather than being reported as recovered (R2).
       expect(await loadCanaryOperatorWatch(unreadableDb(), NOW, mode)).toEqual({
-        conditions: [], unknown: true,
+        conditions: [], unknown: true, disabled: true,
       });
     },
   );
   it("keeps an unreadable canary status unknown", async () => {
     expect(await loadCanaryOperatorWatch(unreadableDb(), NOW, "status")).toEqual({
-      conditions: [], unknown: true,
+      conditions: [], unknown: true, readFailed: true,
     });
   });
+  it.each([[60, false], [86_400 * 30, true]] as const)(
+    "holds notice membership when depeg coverage is stale (age %ss)",
+    async (age, noticesUnknown) => {
+      const { db, sqlite } = seedCanaryChecks();
+      try {
+        expect(await loadCanaryOperatorWatch(db, NOW + age, "status")).toMatchObject({ noticesUnknown, unknown: false });
+      } finally {
+        sqlite.close();
+      }
+    },
+  );
   it("raises only a completed error finding and holds failed or unknown measurements", async () => {
     const { db, sqlite } = seedCanaryChecks();
     try {
@@ -496,6 +511,20 @@ describe("pricing operator conditions", () => {
     });
   });
 
+  it("holds fx-rates on unreadable FX evidence; every raisable rule is registered", async () => {
+    const db = mockD1([{ match: "FROM cache WHERE key IN", rows: [], throwError: new Error("D1") }, { match: "FROM cache AS", rows: [] }]);
+    const held = await buildPricingOperatorConditions(db, { caches: {}, nowSec: NOW });
+    expect(held).toContainEqual(expect.objectContaining({ id: FX_EVIDENCE_UNAVAILABLE_ID, unknown: true }));
+    expect(pricingOperatorUnknownSections(held)).toEqual(["fx-rates"]);
+    const keys = Object.keys(FX_OPERATOR_RULE_BY_CONDITION);
+    for (const { id } of (await conditionsFor({ [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: NOW } })).filter((c) => c.section === "fx-rates")) {
+      expect(keys).toContain(id.split(":")[0]);
+    }
+    const fired = pricingOperatorRuleIds([...keys, "d"].map((id) => ({ section: id === "d" ? "daily-lane" as const : "fx-rates" as const, id, active: true })));
+    expect(fired).toHaveLength(keys.length + 1);
+    expect(CRON_SENTINEL_RULE_IDS.freshness).toEqual(expect.arrayContaining(fired));
+  });
+
   it("keeps both FX conditions unknown when the cache carries no parsed state", async () => {
     const conditions = await conditionsFor({
       [CACHE_FRESHNESS_LANES.fxRates.cacheKey]: { publishedAt: null },
@@ -507,6 +536,8 @@ describe("pricing operator conditions", () => {
     expect(pricingOperatorRuleIds(conditions)).toEqual([]);
   });
 });
+
+const firstMeasured = async (db: D1Database) => (await loadMeasuredExecutionChainWatch(db)).conditions[0];
 
 describe("dex/yield operator watch", () => {
   interface CacheRow {
@@ -696,8 +727,7 @@ describe("dex/yield operator watch", () => {
         { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
       ],
     });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false });
+    expect(await firstMeasured(db)).toMatchObject({ active: false });
   });
 
   it("does not flag chains whose targets were budget-deferred at production scale", async () => {
@@ -726,8 +756,7 @@ describe("dex/yield operator watch", () => {
         { started_at: 1, lane: "active", chains_json: JSON.stringify(chains) },
       ],
     });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false });
+    expect(await firstMeasured(db)).toMatchObject({ active: false });
   });
 
   it("reports unknown when chain evidence is missing from a generation", async () => {
@@ -737,8 +766,7 @@ describe("dex/yield operator watch", () => {
         { started_at: 1, chains_json: JSON.stringify({ base: { scoreEligibleTargets: 4, measured: 2, failed: 2, deferred: 0 } }) },
       ],
     });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false, unknown: true });
+    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
   });
 
   it("reports unknown when a generation carries no chain evidence", async () => {
@@ -748,8 +776,7 @@ describe("dex/yield operator watch", () => {
         { started_at: 1, chains_json: "{}" },
       ],
     });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false, unknown: true });
+    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
   });
 
   it("reports unknown until two active generations exist", async () => {
@@ -757,8 +784,7 @@ describe("dex/yield operator watch", () => {
     const { db } = fakeDb({
       measuredRuns: [{ started_at: 1, lane: "active", chains_json: JSON.stringify(chains) }],
     });
-    const result = await loadMeasuredExecutionChainWatch(db);
-    expect(result.conditions[0]).toMatchObject({ active: false, unknown: true });
+    expect(await firstMeasured(db)).toMatchObject({ active: false, unknown: true });
   });
 
   it("pairs active generations instead of the daily shadow generation", async () => {

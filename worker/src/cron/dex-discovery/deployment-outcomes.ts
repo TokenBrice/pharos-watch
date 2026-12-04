@@ -264,9 +264,9 @@ export async function withholdContradictedEmptyCensuses(
   const ids = [...new Set(empty.map((outcome) => outcome.stablecoinId))];
   const staged = await db.prepare(
     `SELECT stablecoin_id AS stablecoinId, chain, source, base_token AS baseToken, quote_token AS quoteToken
-       FROM dex_pool_registry WHERE stablecoin_id IN (${ids.map(() => "?").join(", ")})
+       FROM dex_pool_registry WHERE stablecoin_id IN (SELECT value FROM json_each(?))
         AND refreshed_at BETWEEN ? AND ? AND (tvl_usd IS NULL OR tvl_usd > 0) AND source <> 'cg_tickers'`,
-  ).bind(...ids, nowSec - STAGED_POOL_FRESH_HOURS * 3600, nowSec)
+  ).bind(JSON.stringify(ids), nowSec - STAGED_POOL_FRESH_HOURS * 3600, nowSec)
     .all<StagedDeploymentPool & { stablecoinId: string }>();
   return outcomes.filter((outcome) => outcome.outcome !== "verified_no_pools" ||
     !staged.results.some((pool) => pool.stablecoinId === outcome.stablecoinId && matchesDeployment(pool, outcome)));
@@ -285,9 +285,9 @@ async function collectDeploymentCensusFlips(
       .prepare(
         `SELECT stablecoin_id, chain, contract_address, outcome
            FROM dex_deployment_outcomes
-          WHERE stablecoin_id IN (${stablecoinIds.map(() => "?").join(", ")})`,
+          WHERE stablecoin_id IN (SELECT value FROM json_each(?))`,
       )
-      .bind(...stablecoinIds)
+      .bind(JSON.stringify(stablecoinIds))
       .all<PriorDeploymentOutcomeRow>();
     const priorOutcomeByKey = new Map(
       (rows.results ?? []).map((row) => [

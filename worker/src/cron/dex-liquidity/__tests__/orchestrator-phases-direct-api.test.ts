@@ -13,7 +13,7 @@ import { buildChainAddressKey } from "../token-resolution";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
 import { computeDexPrices } from "../dex-price-publisher";
 import { filterRetainedPools, projectRetainedPoolPrice } from "../scoring-helpers";
-import { readPublicPriceRows, seedPublishedDexGeneration } from "./scoring-test-support";
+import { readPublicPriceRows, seedStagedDexGeneration } from "./scoring-test-support";
 
 const SOLANA_POOL_ADDRESS = "11111111111111111111111111111112";
 const SOLANA_USDC_MINT = "UsdcMint";
@@ -382,7 +382,7 @@ describe("integrateDirectApiLiquidityPhase", () => {
     expect(retained[0]?.priceCounterparty).toEqual(admitted ? counterpartyPrice : undefined);
     expect(projectRetainedPoolPrice(retained[0]!)).toEqual(admitted ? observation : null);
     expect(priceObservations.get("usdc-circle")).toEqual(admitted ? [observation] : undefined);
-    const { db, sqlite, generationId } = seedPublishedDexGeneration({ nowSec });
+    const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
     try {
       await computeDexPrices({ db, generationId, nowSec, retainedPoolsByStablecoin: new Map([["usdc-circle", retained]]),
         exactPriceEvidenceByStablecoin: priceObservations, primaryPrices: new Map([["usdc-circle", 1]]) });

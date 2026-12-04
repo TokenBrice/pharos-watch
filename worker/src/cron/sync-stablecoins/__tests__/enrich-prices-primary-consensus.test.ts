@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readPublicPriceRows, seedPublishedDexGeneration } from "../../dex-liquidity/__tests__/scoring-test-support";
+import { readPublicPriceRows, seedStagedDexGeneration } from "../../dex-liquidity/__tests__/scoring-test-support";
 import { makePricePoolMap } from "../../dex-liquidity/__tests__/scoring-test-builders";
 import { computeDexPrices } from "../../dex-liquidity/dex-price-publisher";
 import { aggregateProtocolSources, collapseDuplicateObservations } from "../../dex-liquidity/scoring-helpers";
@@ -104,7 +104,7 @@ describe("buildPrimaryConsensusResults", () => {
       });
       const evidence = extractPriceObservations(pools, assets, new Map(), forDexPriceCandidateCollection(refs), prices, nowSec);
       expect(evidence.get(id)?.map((row) => row.observedAt)).toEqual([at, at + 10]);
-      const { db, sqlite, generationId } = seedPublishedDexGeneration({ nowSec });
+      const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
       try {
         await computeDexPrices({ db, generationId, nowSec, references: refs, exactPriceEvidenceByStablecoin: evidence,
           primaryPrices: new Map([[id, 0.2]]), retainedPoolsByStablecoin: makePricePoolMap(pools.map((pool) => ({
@@ -164,7 +164,7 @@ describe("buildPrimaryConsensusResults", () => {
         expect(result).toMatchObject({ price: 0.98, agreeSources: [hardSource], confidence: "single-source" });
       }
     }
-    const { db, sqlite, generationId } = seedPublishedDexGeneration({ nowSec });
+    const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
     try {
       await computeDexPrices({ db, generationId, nowSec, primaryPrices: new Map([[id, 0.98]]),
         retainedPoolsByStablecoin: makePricePoolMap([tracked, untracked].map((pool) => ({
@@ -211,7 +211,7 @@ describe("buildPrimaryConsensusResults", () => {
     const fluidAddress = "0xf000000000000000000000000000000000000003";
     const stale = { ...sibling, project: "fluid", poolId: `ethereum:${fluidAddress}`, extra: activeFluidPool(fluidAddress, nowSec),
       tvlUsd: 2e6, priceObservedAt: nowSec - 36 * 60 };
-    const { db, sqlite, generationId } = seedPublishedDexGeneration({ nowSec });
+    const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
     try {
       const direct = { ...sibling, stablecoinId: "usdt-tether" };
       await computeDexPrices({ db, generationId, nowSec, retainedPoolsByStablecoin: makePricePoolMap([pool, sibling, stale, direct]),
@@ -243,7 +243,7 @@ describe("buildPrimaryConsensusResults", () => {
       ["bitstamp", 0.9601, "high", ["kraken", "aero-dex"]],
       ["kraken", 1, "single-source", ["coingecko", "defillama-list"]],
     ] as const) {
-      const { db, sqlite, generationId } = seedPublishedDexGeneration({ nowSec });
+      const { db, sqlite, generationId } = seedStagedDexGeneration({ nowSec });
       try {
         await computeDexPrices({ db, generationId, nowSec, primaryPrices: new Map([[id, 1]]),
           retainedPoolsByStablecoin: makePricePoolMap([{ stablecoinId: id, poolId, chain: "ink", project: "aero",

@@ -30,6 +30,7 @@ import { loadActiveSafetyScoreSource } from "../../lib/safety-score-active-sourc
 import { handleReportCardsV9 } from "../report-cards-v9";
 import { getRouteMatch } from "../../routes/registry";
 import { handleReportCardsV9Table, handleReportCardsV9Detail } from "../report-cards-v9-projections";
+import { handleMcp } from "../mcp";
 import * as publicationCodec from "../../lib/safety-score-v9/publication-codec";
 import { safetyScoreSnapshotHeaders, withSafetyScoreRepresentationEtag as withRepresentationEtag } from "../../lib/safety-score-v9/http-response";
 import { isFreshnessWarningHeader } from "@shared/lib/warning-headers";
@@ -250,6 +251,10 @@ describe("materialized V9 response", () => {
         const detailed = await handle(db, url);
         expect(detailed.headers.get("ETag")).not.toBe(optedIn.headers.get("ETag"));
         expect((await readCard(detailed)).breakdowns!.exit).toEqual(exit);
+        const mcp = await handleMcp(db, new Request(url, { method: "POST", body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call",
+          params: { name: "get_safety_report_card", arguments: Object.fromEntries(url.searchParams) } }) }), undefined, null, true);
+        const { _transport: _t, ...viaMcp } = (await mcp.json() as { result: { structuredContent: Record<string, unknown> } }).result.structuredContent;
+        expect(viaMcp).toEqual(await (await handle(db, url)).json()); // MCP forwards every keyed opt-in
       }
       for (const key of ["payoutAssets", "inputCapacityUsd", "testedNotionalUsd", "costEvidence"]) expect(servedExit.primaryRoute!.capacity).not.toHaveProperty(key);
       for (const key of ["conversion", "payoutAssets"]) expect(servedExit.alternatives[0]).not.toHaveProperty(key);
@@ -472,6 +477,7 @@ describe("materialized V9 response", () => {
       "Content-Type": "application/json",
       "X-Safety-Score-Generation": "generation-1",
       "X-Safety-Score-Freshness-Budget": "7200",
+      "X-Data-Freshness-Budget": "7200",
     };
     const staleHeaders = {
       ...baseHeaders,
@@ -484,6 +490,7 @@ describe("materialized V9 response", () => {
         ...baseHeaders,
         "Cache-Control": "public, s-maxage=300, max-age=60",
         "X-Safety-Score-Status": "current",
+        "X-Data-Freshness": "fresh",
         "X-Data-Age": "5",
         "X-Data-Updated-At": "1799999995",
         "Date": "Fri, 15 Jan 2027 08:00:00 GMT"
@@ -492,6 +499,7 @@ describe("materialized V9 response", () => {
         ...baseHeaders,
         "Cache-Control": "no-store",
         "X-Safety-Score-Status": "held",
+        "X-Data-Freshness": "fresh",
         "X-Data-Age": "5",
         "X-Data-Updated-At": "1799999995"
       },
@@ -797,8 +805,10 @@ describe("generation-bound compact Safety Scores", () => {
       expect(detail.cards).toEqual([card]);
       expect(detail.completeness).toEqual(source.snapshot.completeness);
     }
-    for (const path of ["/api/report-cards/v9-table", "/api/report-cards/v9-detail"]) {
-      expect(getRouteMatch(path)?.endpoint).toMatchObject({ publicApiAccess: "site-only", strictContract: true, cacheBypass: true });
+    for (const [path, publicApiAccess, probePath] of [["/api/report-cards/v9-table", "site-only", undefined],
+      ["/api/report-cards/v9-detail", "protected", "/api/report-cards/v9-detail?stablecoin=usdt-tether"]] as const) {
+      expect(getRouteMatch(path)?.endpoint).toMatchObject({ publicApiAccess, siteDataAccess: "allowed", strictContract: true, cacheBypass: true });
+      expect(getRouteMatch(path)?.endpoint?.probePath).toBe(probePath);
       expect(getRouteMatch(path)?.endpoint?.cacheKeyIgnoresQuery).not.toBe(true);
     }
   });

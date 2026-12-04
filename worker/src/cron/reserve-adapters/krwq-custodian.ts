@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { canonicalEvmAddress } from "@shared/lib/evm-address";
 import { getCanonicalReserveAssetRisk } from "@shared/lib/reserve-asset-risk";
 import { CHAIN_META } from "@shared/types/chain-identity";
@@ -172,18 +173,16 @@ async function aggregateKrwqSupply(
     .filter((contract) => CHAIN_META[contract.chain]?.type !== "evm")
     .map((contract) => contract.chain);
 
-  const reads = await Promise.all(
-    evmContracts.map(async (contract) => {
-      if (!isFixedDecimalDeployment(contract)) return { contract, raw: null };
-      const raw = await fetchErc20TotalSupply(
-        { kind: "onchain-evm", chain: contract.chain, rpcMode: "public-rpc" },
-        contract.address,
-        signal,
-        ctx,
-      );
-      return { contract, raw };
-    }),
-  );
+  const reads = await mapWithConcurrency(evmContracts, 4, async (contract) => {
+    if (!isFixedDecimalDeployment(contract)) return { contract, raw: null };
+    const raw = await fetchErc20TotalSupply(
+      { kind: "onchain-evm", chain: contract.chain, rpcMode: "public-rpc" },
+      contract.address,
+      signal,
+      ctx,
+    );
+    return { contract, raw };
+  });
 
   return {
     contributions: reads

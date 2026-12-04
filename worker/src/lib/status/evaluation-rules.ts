@@ -607,7 +607,7 @@ export function evaluateSchedulerLiveness(scheduler: PublicHealthAssessment["sch
       "availability", unavailable ? "scheduler_liveness_unavailable" : "scheduled_delivery_stalled",
       readFailed(scheduler) ? "info" : status === "stale" ? "critical" : "warning",
       unavailable ? `Scheduler delivery evidence unavailable (${scheduler.unavailableReason}; warning >${scheduler.warningAfterSec}s; stale >${scheduler.staleAfterSec}s).`
-        : `No five-minute lane has started for ${scheduler.ageSeconds}s (warning >${scheduler.warningAfterSec}s; stale >${scheduler.staleAfterSec}s).`,
+        : `A required five-minute lane has not started for ${scheduler.ageSeconds}s (all three must start; warning >${scheduler.warningAfterSec}s; stale >${scheduler.staleAfterSec}s).`,
       { metric: "schedulerDeliveryAgeSeconds", value: scheduler.ageSeconds ?? undefined, threshold: scheduler.warningAfterSec },
     ));
   }
@@ -625,8 +625,9 @@ export function evaluateSchedulerLiveness(scheduler: PublicHealthAssessment["sch
     ));
   }
   // Registry-derived lanes own their own budgets. The aggregate follows the
-  // most recent lane start, so it only names a public lane when it is itself
-  // reporting; otherwise a lone stalled lane would leave no cause at all.
+  // oldest of the three five-minute lane starts (Math.min), so it only names
+  // those lanes when it is itself reporting; otherwise a lone stalled lane
+  // would leave no cause at all.
   const coveredLanes = new Set([
     ...(scheduler.status === "healthy" ? [] : scheduler.lanes.map((lane) => lane.scheduleKey)),
     ...(heavy.scheduleKey ? [heavy.scheduleKey] : []),

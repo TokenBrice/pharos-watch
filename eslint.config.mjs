@@ -1247,6 +1247,28 @@ const eslintConfig = defineConfig([
     },
   },
   {
+    // Reserve adapters must bound dynamic fan-outs with mapWithConcurrency so
+    // one adapter cannot hold more than the six-connection trigger budget
+    // (docs/worker-and-api-limits.md#connection-budget-operating-assumption).
+    // Fixed 2-4 element tuples stay allowed. Flat config replaces duplicate
+    // rule keys, so the /api/ literal selectors are re-applied here.
+    files: ["worker/src/cron/reserve-adapters/**/*.ts"],
+    ignores: ["**/__tests__/**", "**/*.test.ts", "worker/src/cron/reserve-adapters/reserve-checkpoint.ts"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...apiPathRestrictedSyntax,
+        ...[
+          "CallExpression[callee.object.name='Promise'][callee.property.name='all'] > CallExpression.arguments[callee.property.name='map']",
+          "CallExpression[callee.object.name='Promise'][callee.property.name='all'] > ArrayExpression > SpreadElement > CallExpression[callee.property.name='map']",
+        ].map((selector) => ({
+          selector,
+          message: "Bound reserve-adapter fan-outs with mapWithConcurrency(items, 4, fn) from worker/src/lib/concurrency.ts.",
+        })),
+      ],
+    },
+  },
+  {
     // Generated registry artifacts publish through the atomic writer so a
     // crashed/parallel build cannot expose a half-written projection. The
     // lifecycle registry records the helper in the artifact's sourcePaths

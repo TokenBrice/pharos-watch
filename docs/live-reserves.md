@@ -139,6 +139,8 @@ Cache control:
 | `live-stale`                                | `public, s-maxage=1800, max-age=120` |
 | fallback / unavailable modes                | `public, s-maxage=300, max-age=60`   |
 
+Live modes then pass through the shared freshness headers: `X-Data-Updated-At` is the binding producer clock (the fetch clock, or the disclosure clock when only `source-age` is stale) and `X-Data-Freshness-Budget` its budget, with every TTL bounded by the fetch and source-age runways. A stale live generation is therefore served `no-store` with `X-Data-Freshness: stale` and `X-Data-Freshness-Reason` from `sync.freshness.staleReasons[0]`; a live mode without a valid fetch clock is `no-store` with reason `invalid-fetch-clock`. Fallback modes carry no producer clock.
+
 The optional `provenance` object is present only when the response is serving an authoritative `live` or `live-stale` snapshot:
 
 | Field             | Meaning                                                                               |

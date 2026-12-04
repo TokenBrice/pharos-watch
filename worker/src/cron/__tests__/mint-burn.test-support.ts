@@ -194,6 +194,7 @@ export function makeMintBurnDb(options: MintBurnDbOptions = {}): D1Database {
     { match: "DELETE FROM cache WHERE key >= ? AND key < ?", rows: [] },
     { match: "supply_history", rows: [] },
     { match: "mint_burn_hourly", rows: [] },
+    { match: "mint_burn_writer_epoch_hours", rows: [] },
     { match: "mint_burn_events", rows: [] },
     { match: "SELECT config_key, deferred_until FROM mint_burn_config_deferral", rows: [] },
     { match: "INSERT OR REPLACE INTO mint_burn_config_deferral", rows: [] },

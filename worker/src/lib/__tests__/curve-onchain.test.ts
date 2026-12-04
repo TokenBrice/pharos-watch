@@ -400,6 +400,20 @@ describe("fetchCurveOnchainPrices", () => {
     },
   );
 
+  it("settles every chain's block read before rethrowing the first rejection", async () => {
+    let settleBase!: (value: number) => void;
+    mockBlockNumber.mockImplementation((chain) => chain === "ethereum"
+      ? Promise.reject(new Error("rpc aborted"))
+      : new Promise<number>((resolve) => { settleBase = resolve; }));
+    let rejected = false;
+    const pending = fetchCurveOnchainPrices([makeCurveConfig(), makeCurveConfig({ chain: "base" })], PAR_MARK)
+      .catch((error: unknown) => { rejected = true; throw error; });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(rejected).toBe(false);
+    settleBase(FRESH_BLOCK_NUMBER);
+    await expect(pending).rejects.toThrow("rpc aborted");
+  });
+
   it("returns upstream-error when block number RPC fails", async () => {
     mockBlockNumber.mockResolvedValue(null);
     const outcome = await fetchCurveOnchainPrices([makeCurveConfig()], PAR_MARK);

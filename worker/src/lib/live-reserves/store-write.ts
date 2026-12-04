@@ -321,7 +321,7 @@ export async function cleanupStaleLiveReserveArtifacts(
     loadStringColumn(db, "SELECT stablecoin_id FROM reserve_composition", "stablecoin_id"),
     loadStringColumn(
       db,
-      "SELECT key FROM cache WHERE key LIKE 'circuit:live-reserves:%'",
+      "SELECT key FROM cache WHERE key >= 'circuit:live-reserves:' AND key < 'circuit:live-reserves;'",
       "key",
     ),
   ]);
@@ -367,18 +367,15 @@ async function deleteHistoryInBatches(
     deadlineMs?: number;
   },
 ): Promise<{ deleted: number; truncated: boolean }> {
-  const frozenIdsList = [...WORKER_FROZEN_IDS];
-  const frozenClause =
-    frozenIdsList.length > 0
-      ? `AND stablecoin_id NOT IN (${frozenIdsList.map(() => "?").join(",")})`
-      : "";
+  // One JSON bind keeps a growing frozen roster clear of D1's 100-bind ceiling.
+  const frozenIdsJson = JSON.stringify([...WORKER_FROZEN_IDS]);
   // SAFETY: table and column are TypeScript string literal union types; every call site passes a hardcoded allowlisted literal, not user input.
   // The status/admin gap checks and recovery fencing join history rows on the current
   // attempt_id regardless of age, so rows referenced by reserve_composition or
   // reserve_sync_state must survive the age cutoff (e.g. long-suspended feeds).
   const sql = `DELETE FROM ${table} WHERE rowid IN (
     SELECT t.rowid FROM ${table} t
-     WHERE t.${column} < ? ${frozenClause}
+     WHERE t.${column} < ? AND t.stablecoin_id NOT IN (SELECT value FROM json_each(?))
        AND NOT EXISTS (
          SELECT 1 FROM reserve_composition c
           WHERE c.stablecoin_id = t.stablecoin_id AND c.attempt_id = t.attempt_id
@@ -399,7 +396,7 @@ async function deleteHistoryInBatches(
     const result = await runWithOverloadRetry(
       () => db
         .prepare(sql)
-        .bind(cutoff, ...frozenIdsList, options.batchSize)
+        .bind(cutoff, frozenIdsJson, options.batchSize)
         .run(),
       3,
       options.signal,

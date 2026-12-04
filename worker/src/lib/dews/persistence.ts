@@ -484,9 +484,9 @@ export async function persistDewsResults(params: {
     });
   }
 
-  const frozenIdsList = [...FROZEN_IDS];
-  const frozenClause =
-    frozenIdsList.length > 0 ? `AND stablecoin_id NOT IN (${frozenIdsList.map(() => "?").join(",")})` : "";
+  // One JSON bind keeps a growing frozen roster clear of D1's 100-bind ceiling.
+  const frozenIdsJson = JSON.stringify([...FROZEN_IDS]);
+  const frozenClause = "AND stablecoin_id NOT IN (SELECT value FROM json_each(?))";
 
   const oldSignals = await runWithOverloadRetry(() =>
     params.db
@@ -502,7 +502,7 @@ export async function persistDewsResults(params: {
            WHERE ids.stablecoin_id IS NOT NULL ${frozenClause.replace("AND stablecoin_id", "AND ids.stablecoin_id")}
              AND s.stablecoin_id = ids.stablecoin_id AND s.computed_at < ?
         )`)
-      .bind(...frozenIdsList, params.nowSec - 7 * DAY_SECONDS)
+      .bind(frozenIdsJson, params.nowSec - 7 * DAY_SECONDS)
       .run(),
     3,
     params.signal,
@@ -512,7 +512,7 @@ export async function persistDewsResults(params: {
   const oldHistory = await runWithOverloadRetry(() =>
     params.db
       .prepare(`/* pharos:dews:stress-history-prune-old */ DELETE FROM stress_signal_history WHERE snapshot_date < ? ${frozenClause}`)
-      .bind(params.nowSec - 365 * DAY_SECONDS, ...frozenIdsList)
+      .bind(params.nowSec - 365 * DAY_SECONDS, frozenIdsJson)
       .run(),
     3,
     params.signal,

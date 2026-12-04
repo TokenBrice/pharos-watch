@@ -379,19 +379,20 @@ export function buildLiquidityExitRouteModel(
   aggregateStats?: Pick<LiquidityStatsData, "avgBalance" | "avgOrganic">,
 ): LiquidityExitRouteModel | null {
   const globalData = liquidityMap[DEX_GLOBAL_KEY];
-  if (!globalData || globalData.unavailableReason != null || globalData.totalTvlUsd <= 0) return null;
+  const totalTvlUsd = globalData?.totalTvlUsd;
+  if (!globalData || globalData.unavailableReason != null || totalTvlUsd == null || totalTvlUsd <= 0) return null;
 
   const { routes: protocolRoutes, tail: protocolTail } = buildExitRouteItems(globalData.protocolTvl ?? {}, {
     labelForKey: prettifyProtocol,
     colorHexForKey: (protocol) => PROTOCOL_HEX[protocol] ?? stableRouteAccentColor(`protocol:${protocol}`),
     logoForKey: protocolLogo,
-    denominatorUsd: globalData.totalTvlUsd,
+    denominatorUsd: totalTvlUsd,
   });
   const { routes: chainRoutes, tail: chainTail } = buildExitRouteItems(globalData.chainTvl ?? {}, {
     labelForKey: normalizeChain,
     colorHexForKey: (chain) => CHAIN_HEX[chain.toLowerCase()] ?? stableRouteAccentColor(`chain:${chain.toLowerCase()}`),
     logoForKey: chainLogo,
-    denominatorUsd: globalData.totalTvlUsd,
+    denominatorUsd: totalTvlUsd,
   });
   const concentrationHhi = globalData.concentrationHhi ?? computeHhi(globalData.protocolTvl ?? {});
   const weightedBalancePct =
@@ -406,7 +407,7 @@ export function buildLiquidityExitRouteModel(
     getHhiBand(concentrationHhi)?.interpretation ?? "Route concentration is not scored for this snapshot.";
 
   return {
-    totalTvlUsd: globalData.totalTvlUsd,
+    totalTvlUsd,
     totalVolume24hUsd: globalData.totalVolume24hUsd,
     protocolCount: Object.values(globalData.protocolTvl ?? {}).filter((value) => value > 0).length,
     chainCount: Object.values(globalData.chainTvl ?? {}).filter((value) => value > 0).length,

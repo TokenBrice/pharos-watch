@@ -84,13 +84,15 @@ export function buildLiquiditySocial(map: DexLiquidityMap, histories: Record<str
   const names = new Map(eligibleSocialAssets(assets, base.capturedAt).map((asset) => [asset.id, asset]));
   const candidates = Object.entries(map).flatMap(([id, current]) => {
     const asset = names.get(id);
-    if (!asset || !fresh(current.updatedAt, base.capturedAt) || !current.trendworthy || !current.hasMeasuredLiquidityEvidence || current.warning || current.totalTvlUsd <= 0) return [];
+    const tvl = current.totalTvlUsd;
+    // Unavailable (null) TVL is not a comparable observation on either side.
+    if (!asset || !fresh(current.updatedAt, base.capturedAt) || !current.trendworthy || !current.hasMeasuredLiquidityEvidence || current.warning || tvl == null || tvl <= 0) return [];
     const target = current.updatedAt - WEEK;
-    const previous = (histories[id] ?? []).filter((point) => point.trendworthy && point.hasMeasuredLiquidityEvidence && point.methodologyVersion === current.methodologyVersion && point.coverageClass === current.coverageClass && point.tvl > 0 && Math.abs(point.date - target) <= 36 * 3600)
+    const previous = (histories[id] ?? []).flatMap((point) => point.trendworthy && point.hasMeasuredLiquidityEvidence && point.methodologyVersion === current.methodologyVersion && point.coverageClass === current.coverageClass && point.tvl != null && point.tvl > 0 && Math.abs(point.date - target) <= 36 * 3600 ? [{ date: point.date, tvl: point.tvl }] : [])
       .sort((a, b) => Math.abs(a.date - target) - Math.abs(b.date - target))[0];
-    if (!previous || current.totalTvlUsd <= previous.tvl) return [];
-    return [{ id, name: asset.name, symbol: asset.symbol, value: current.totalTvlUsd - previous.tvl,
-      context: `${((current.totalTvlUsd / previous.tvl - 1) * 100).toFixed(2)}% · ${usd(current.totalTvlUsd)} liquidity`, observedAt: current.updatedAt }];
+    if (!previous || tvl <= previous.tvl) return [];
+    return [{ id, name: asset.name, symbol: asset.symbol, value: tvl - previous.tvl,
+      context: `${((tvl / previous.tvl - 1) * 100).toFixed(2)}% · ${usd(tvl)} liquidity`, observedAt: current.updatedAt }];
   }).sort((a, b) => b.value - a.value || a.id.localeCompare(b.id)).slice(0, 5);
   if (!candidates.length) throw new Error("No comparable positive liquidity growth");
   return finish({ ...base, asOf: Math.min(base.asOf, ...candidates.map((row) => row.observedAt)) }, { topic: "liquidity-growth", title: "Where DEX liquidity is growing", subtitle: "Approx. 7-day dollars added · comparable measured liquidity", unit: "usd",

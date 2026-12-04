@@ -87,9 +87,10 @@ describe("daily social source arithmetic", () => {
     const map = { a: row } as unknown as DexLiquidityMap;
     const previous = { date: now - 7 * 86400, tvl: 12e6, trendworthy: true, hasMeasuredLiquidityEvidence: true, methodologyVersion: "3", coverageClass: "primary" } as DexLiquidityHistoryPoint;
     expect(buildLiquiditySocial(map, { a: [previous] }, [asset("a", 30e6, 20e6)], base).rows[0].value).toBe(8e6);
-    for (const invalid of [{ ...previous, methodologyVersion: "2" }, { ...previous, date: now - 10 * 86400 }, { ...previous, trendworthy: false }]) {
+    for (const invalid of [{ ...previous, methodologyVersion: "2" }, { ...previous, date: now - 10 * 86400 }, { ...previous, trendworthy: false }, { ...previous, tvl: null }]) {
       expect(() => buildLiquiditySocial(map, { a: [invalid] }, [asset("a", 30e6, 20e6)], base)).toThrow();
     }
+    expect(() => buildLiquiditySocial({ a: { ...row, totalTvlUsd: null } } as unknown as DexLiquidityMap, { a: [previous] }, [asset("a", 30e6, 20e6)], base)).toThrow();
   });
   it("separates recoveries from coverage-loss closures and includes old ongoing incidents", () => {
     const event = { id: 1, startedAt: now - 86400, endedAt: now - 60, peakDeviationBps: 150, closeReason: "recovered-primary" } as DepegEvent;

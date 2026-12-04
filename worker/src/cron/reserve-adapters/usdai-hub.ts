@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -74,10 +75,10 @@ export async function fetchUsdaiHubReserves(
         uint256Observation({ label: "bridgedSupply()", contract: params.hubAddress, data: SELECTORS.bridgedSupply }),
         boolObservation({ label: "paused()", contract: params.hubAddress, data: SELECTORS.paused }),
       ],
-      read: (calls) => Promise.all(calls.map(async ({ label, contract, data }) => {
+      read: (calls) => mapWithConcurrency(calls, 4, async ({ label, contract, data }) => {
         const raw = await onchain.raw(contract, data);
         return { label, success: raw != null, returnData: (raw ?? "0x") as `0x${string}` };
-      })),
+      }),
       onFailure: (label) => {
         const kind = label === "baseToken()" ? "address" : label === "paused()" ? "bool" : "uint256";
         throw new Error(`${ADAPTER_KEY}: ${label} returned malformed ${kind} payload`);

@@ -14,7 +14,7 @@ import { applyOpsApiAccessActor } from "../../lib/auth";
 import { addCorsHeaders, handleCorsPreflight, resolveCorsOrigin } from "./cors";
 import { buildRouteContext } from "./context";
 import { EDGE_CACHE_NAMESPACE, createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "./edge-cache";
-import { conditionalGetResponse, jsonResponse, scopeResponseEtag, withResponseHeaders } from "../../lib/api-response";
+import { conditionalGetResponse, finalizeProducerClockResponse, jsonResponse, scopeResponseEtag, withResponseHeaders } from "../../lib/api-response";
 import {
   evaluateTelegramIngressAbuseGate,
   recordTelegramIngressHandlerResponse,
@@ -217,7 +217,7 @@ export async function handleHttpRequestImpl(
     );
   }
 
-  const response = await route(
+  const routeResponse = await route(
     buildRouteContext({
       request: routedRequest,
       url,
@@ -231,6 +231,8 @@ export async function handleHttpRequestImpl(
     resolvedRoute,
   );
 
+  // Route warnings are final here; bound the clock before validators and cache admission.
+  const response = finalizeProducerClockResponse(routeResponse);
   recordTelegramIngressHandlerResponse(routedRequest, url, response);
   recordRequestSource(isMcpPlanDeniedResponse(response));
   const cacheResponse = scopeResponseEtag(response, edgeCache.cacheKey.url, !edgeCache.skipCache, safetyScoreResponsePolicy(response));

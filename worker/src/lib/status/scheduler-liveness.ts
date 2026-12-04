@@ -175,12 +175,15 @@ export async function loadSchedulerLiveness(db: D1Database, now: number): Promis
       observation.unavailableReason = "slot-start-clock-invalid";
       return observation;
     }
+    // Every canonical five-minute lane must deliver: the gate clock is the
+    // oldest lane's latest start, so one live lane cannot mask another's
+    // silence. A lane with no retained start is missing evidence, not healthy.
     const delivered = starts.filter((clock): clock is number => clock != null);
-    if (row.last_any == null || delivered.length === 0) {
+    if (row.last_any == null || delivered.length < starts.length) {
       observation.unavailableReason = "five-minute-slot-start-evidence-missing";
       return observation;
     }
-    observation.lastFiveMinuteStartedAt = Math.max(...delivered);
+    observation.lastFiveMinuteStartedAt = Math.min(...delivered);
     observation.ageSeconds = observedAt - observation.lastFiveMinuteStartedAt;
     observation.status = observation.ageSeconds > observation.staleAfterSec ? "stale"
       : observation.ageSeconds > observation.warningAfterSec ? "degraded" : "healthy";

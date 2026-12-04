@@ -292,7 +292,7 @@ function renderWorkerRuntimeSnippet(toml: string): string {
   const textRule = rules.slice(textStart, textEnd < 0 ? undefined : textEnd);
   return [
     "\n```toml",
-    ...["compatibility_date", "compatibility_flags", "preview_urls", "minify", "keep_names", "upload_source_maps"].map((key) => field("root", key)),
+    ...["compatibility_date", "compatibility_flags", "workers_dev", "preview_urls", "minify", "keep_names", "upload_source_maps"].map((key) => field("root", key)),
     "", "[alias]", field("alias", "#pharos-full-catalog"),
     "", "[[rules]]", ...textRule.map(({ key, value }) => `${key} = ${value}`),
     "", "[limits]", field("limits", "cpu_ms"),

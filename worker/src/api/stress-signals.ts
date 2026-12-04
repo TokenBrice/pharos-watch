@@ -205,7 +205,8 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
             "Cache-Control": CACHE_PROFILES.standard,
           }, currentComputedAt, STRESS_SIGNALS_MAX_AGE_SEC, {
             assessedAt: nowSec,
-            freshBudgetSec: STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC,
+            freshBudgetSec: STRESS_SIGNALS_MAX_AGE_SEC,
+            degradedBudgetSec: STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC,
           })
         : buildUnavailableHeaders("DEWS current row unavailable");
 
@@ -337,7 +338,8 @@ export const handleStressSignals = async (db: D1Database, url: URL): Promise<Res
           "Cache-Control": CACHE_PROFILES.standard,
         }, updatedAt, STRESS_SIGNALS_MAX_AGE_SEC, {
           assessedAt: nowSec,
-          freshBudgetSec: STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC,
+          freshBudgetSec: STRESS_SIGNALS_MAX_AGE_SEC,
+          degradedBudgetSec: STRESS_SIGNALS_DEGRADED_MAX_AGE_SEC,
         })
       : buildUnavailableHeaders("DEWS current rows unavailable");
 

@@ -277,9 +277,18 @@ async function fetchWithRetryInternal<TResult>(
         timeoutReason: new DOMException(`fetch timed out after ${attemptTimeoutMs}ms`, "TimeoutError"),
         parentSignal: signal,
       });
+      // A rejected response must release its connection before a retry opens another.
+      const validateOrCancel = async (response: Response): Promise<void> => {
+        try {
+          options?.validateResponse?.(response);
+        } catch (error) {
+          await cancelResponseBodyQuietly(response);
+          throw error;
+        }
+      };
       const readFinalResponse = async (response: Response): Promise<Response | FetchWithRetryBodyResult<TResult>> => {
         if (!readBody) return response;
-        options?.validateResponse?.(response);
+        await validateOrCancel(response);
         const body = await readBody(response, perRequestTimeout.signal, maxResponseBytes);
         if (options?.deadlineMs != null && Date.now() >= options.deadlineMs) {
           throw new DOMException("fetch deadline exceeded", "TimeoutError");
@@ -298,7 +307,7 @@ async function fetchWithRetryInternal<TResult>(
         if (passthroughStatuses.has(res.status)) {
           const passthroughDelayMs = res.status === 429 ? getRetryDelayMs(res, i, maxRetryDelayMs) : null;
           if (passthroughDelayMs != null && options?.waitOnPassthrough429 !== false) {
-            options?.validateResponse?.(res);
+            await validateOrCancel(res);
             if (readBody) {
               const body = await readBody(res, perRequestTimeout.signal, maxResponseBytes);
               perRequestTimeout.dispose();

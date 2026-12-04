@@ -225,7 +225,7 @@ export function LiquidityTable({
                   <NotRatedScore reason={liq.liquidityScoreUnavailableReason ?? (liq.effectiveDepth?.coverage === "unavailable" ? "swap-availability-unverified" : null)} />
                 )}
               </TableCell>
-              <TableCell className="text-right pharos-numeric">{formatCurrency(liq.totalTvlUsd)}</TableCell>
+              <TableCell className="text-right pharos-numeric">{liq.totalTvlUsd == null ? "N/A" : formatCurrency(liq.totalTvlUsd)}</TableCell>
               <TableCell className="hidden md:table-cell text-right pharos-numeric text-sm">
                 {depthRatio != null ? (
                   depthRatio > 0 && depthRatio < 0.0005 ? "<0.1%" : formatPercent(depthRatio * 100, 1)

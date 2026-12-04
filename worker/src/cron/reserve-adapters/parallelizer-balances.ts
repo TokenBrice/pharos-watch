@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseLiveReserveAdapterParams } from "@shared/lib/live-reserve-adapters";
 import type { ReserveSlice } from "@shared/types/reserves";
@@ -308,8 +309,10 @@ export async function fetchParallelizerBalancesReserves(
 ): Promise<AdapterResult> {
   const primaryInput = requireOnchainInput(config.inputs.primary, ADAPTER_KEY);
   const params = parseLiveReserveAdapterParams(ADAPTER_KEY, config.params);
-  const deployments = await Promise.all(
-    params.deployments.map((deployment) => readDeployment(primaryInput, deployment, signal, ctx)),
+  const deployments = await mapWithConcurrency(
+    params.deployments,
+    4,
+    (deployment) => readDeployment(primaryInput, deployment, signal, ctx),
   );
   const observations = deployments.flatMap((deployment) => deployment.observations);
 

@@ -17,7 +17,7 @@ import {
   observeHttpResponse,
   type HttpResponseObservation,
 } from "@shared/test-utils/http-response-contract";
-import { verifyAccessJwt } from "@shared/lib/cloudflare-access-jwt";
+import { verifyAccessJwt, verifyAccessJwtClaims } from "@shared/lib/cloudflare-access-jwt";
 import { handleStatus } from "../api/status";
 import type * as StatusModule from "../api/status";
 import { handleStablecoins } from "../api/cache-handlers";
@@ -121,6 +121,7 @@ describe("worker.fetch", () => {
     cacheMatch.mockReset();
     cachePut.mockReset();
     vi.mocked(verifyAccessJwt).mockResolvedValue(false);
+    vi.mocked(verifyAccessJwtClaims).mockResolvedValue(null);
     vi.stubGlobal("caches", {
       default: {
         match: cacheMatch,
@@ -403,7 +404,7 @@ describe("worker.fetch", () => {
   });
 
   it("skips edge cache for cache-bypass endpoints", async () => {
-    vi.mocked(verifyAccessJwt).mockResolvedValueOnce(true);
+    vi.mocked(verifyAccessJwtClaims).mockResolvedValueOnce({ email: "operator@pharos.watch", commonName: null, sub: null });
     vi.mocked(handleStatus).mockResolvedValueOnce(Response.json({ status: "healthy", source: "handler" }));
     const env = makeEnv({
       CF_ACCESS_OPS_API_AUD: "ops-aud",

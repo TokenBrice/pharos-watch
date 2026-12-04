@@ -15,6 +15,8 @@ import { toErrorMessage } from "@shared/lib/error-utils";
 import { parseJsonObject } from "./json-parse";
 
 export const CRON_LEASE_TTL_ALLOWANCE_SEC = 60;
+/** Default sleep between `acquisitionWait` attempts (the long reserve-writer wait). */
+const DEFAULT_LEASE_ACQUISITION_POLL_MS = 15_000;
 
 export interface CronLeaseAdmissionPolicy<P extends { reason: string } = { reason: string }> {
   getPriority: (db: D1Database) => Promise<P | null>;
@@ -36,6 +38,8 @@ export interface CronLeaseOptions<T = unknown, P extends { reason: string } = { 
   settledAbortResult?: (result: T | undefined) => T | undefined;
   acquisitionWait?: {
     deadlineMs: number;
+    /** Sleep between acquisition attempts; defaults to `DEFAULT_LEASE_ACQUISITION_POLL_MS`. */
+    pollIntervalMs?: number;
     onWait?: (blockedBy: CronLeaseBlocker, attempts: number) => Promise<void> | void;
   };
 }
@@ -365,7 +369,8 @@ export async function runCronWithLease<T, P extends { reason: string } = { reaso
     if (!opts?.acquisitionWait || Date.now() >= waitDeadlineMs) return skipped();
     if (blockedBy) await opts.acquisitionWait.onWait?.(blockedBy, attempts);
     assertSlotDeadline(opts?.deadline);
-    await sleepWithSignal(Math.min(15_000, waitDeadlineMs - Date.now()), opts.abortSignal);
+    const pollIntervalMs = opts.acquisitionWait.pollIntervalMs ?? DEFAULT_LEASE_ACQUISITION_POLL_MS;
+    await sleepWithSignal(Math.min(pollIntervalMs, waitDeadlineMs - Date.now()), opts.abortSignal);
     assertSlotDeadline(opts?.deadline);
   }
   const leaseWaitDurationMs = Date.now() - acquisitionStartedMs;

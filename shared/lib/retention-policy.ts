@@ -75,8 +75,10 @@ export function cronHistoryRetentionPolicies(
   return {
     cronRuns: policy("cron_runs", "started_at", CRON_RUNS_RETENTION_SEC),
     producerHistory: producerHistoryRetentionPolicy(limits),
+    // The redundant IN names the partial terminal index's WHERE so SQLite can seek it;
+    // the equality keeps 'closed'-only semantics ('cancelled' rows stay forensic evidence).
     repairTasks: policy("worker_repair_tasks", "updated_at", 7 * DAY, {
-      predicate: "state = 'closed'", batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
+      predicate: "state = 'closed' AND state IN ('closed', 'cancelled')", batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit,
     }),
     canaryRuns: policy("worker_canary_runs", "observed_at", WORKER_CANARY_RUN_RETENTION_SEC, { batchLimit: limits.smallBatchLimit, runLimit: limits.smallRunLimit }),
     recoveryCheckpoints: policy("worker_scheduled_checkpoints", "updated_at", 14 * DAY, {
@@ -255,6 +257,7 @@ const OWNER_MANAGED_TABLES = [
   ["reserve_sync_attempt_history", "attempted_at", "worker/src/lib/live-reserves/store-write.ts", "LIVE_RESERVE_HISTORY_RETENTION_SEC (30 days)", "protect frozen IDs and current/referenced attempts; bounded batches"],
   ["mint_burn_events", "timestamp", "worker/src/cron/mint-burn/retention.ts", "8 days", "finalized pricing, Tape cursor and aggregate/frontier guards"],
   ["mint_burn_hourly", "hour_ts", "worker/src/cron/mint-burn/retention.ts", "95 days", "only once corresponding source rows are gone"],
+  ["mint_burn_writer_epoch_hours", "hour_ts", "worker/src/cron/mint-burn/retention.ts", "95 days", "only once no hourly, raw-event or materialization-debt sibling remains for the hour"],
   ["mint_burn_supply_proofs", "checked_at", "worker/src/cron/mint-burn/retention.ts", "8 days", "range end older than raw retention and no retained event references"],
   ["report_card_evidence_journal", "recorded_at", "worker/src/lib/bounded-journal-store.ts", "BOUNDED_JOURNAL_RETENTION_SEC (45 days)", "age plus 32 rows per asset"],
   ["safety_score_v9_supply_attribution_journal", "recorded_at", "worker/src/lib/bounded-journal-store.ts", "BOUNDED_JOURNAL_RETENTION_SEC (45 days)", "age plus 32 rows per asset"],
@@ -350,7 +353,6 @@ export const RETENTION_NON_APPEND_TABLES: Readonly<Record<string, string>> = {
   mint_burn_run_state: "current per-job cursor",
   mint_burn_sync_state: "current per-config cursor",
   mint_burn_writer_epoch_coverage: "merged per-config writer proof segments; compacted by the accepted scan writer",
-  mint_burn_writer_epoch_hours: "mutable per-hour writer receipt; legacy writes invalidate it and a rebuild can recertify it",
   mint_burn_supply_proof_configs: "durable current per-config supply-law fingerprint and removed-config tombstone; survives proof pruning",
   onchain_supply: "current per-chain supply state",
   price_cache: "current per-asset price state",

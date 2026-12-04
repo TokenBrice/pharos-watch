@@ -64,9 +64,12 @@ describe("Safety Score V9 compile admission", () => {
     [560, 397, true],
     [561, 397, false],
     [560, 398, false],
-  ])("admits catalog %i and active %i without slicing", (catalogAssets, activeAssets, admitted) => {
+    [560, 398, false, "off"],
+    [560, 560, true, "on"],
+    [560, 561, false, "on"],
+  ] as const)("admits catalog %i and active %i (queue %s) without slicing", (catalogAssets, activeAssets, admitted, queueMode?: "on" | "off") => {
     const result = assessSafetyScoreV9ResourceBudget({
-      catalogAssets, activeAssets, inputBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES,
+      catalogAssets, activeAssets, inputBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES, queueMode,
     });
     expect(result).toEqual({
       admitted, reason: admitted ? null : "resource-budget-exceeded",

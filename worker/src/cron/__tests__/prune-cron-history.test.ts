@@ -198,6 +198,7 @@ describe("runPruneCronHistory", () => {
 
   it("attributes a producer window failure in metadata and error", async () => {
     const { db } = createTestDb();
+    vi.setSystemTime(0); // Rotation day 0
     const execute = db.batch;
     let rounds = 0;
     vi.spyOn(db, "batch").mockImplementation((statements) => ++rounds === 3

@@ -375,6 +375,7 @@ export async function computeSafetyScoreV9(
   }
   const resourceAdmission = assessSafetyScoreV9ResourceBudget({
     catalogAssets: TRACKED_SOURCE_COINS.length, activeAssets: fixedInput.activeAssetIds.length, inputBytes,
+    queueMode: options.queueMode,
   });
   if (!resourceAdmission.admitted) return unavailable("resource-budget-exceeded", {
     stage: "compile-admission", activeAssets: fixedInput.activeAssetIds.length,
@@ -535,6 +536,13 @@ export async function computeSafetyScoreV9(
       transferMaterialityGeneration = null;
     }
   }
+  // Both caches fail closed to "nothing carried/known"; name a present-but-unparseable
+  // row so a silently ignored cache is visible in run metadata.
+  const malformedCaches = [
+    ...(lastAdmittedCache && lastAdmittedSupplyAttribution === null ? [SAFETY_SCORE_V9_SUPPLY_ATTRIBUTION_LAST_ADMITTED_CACHE_KEY] : []),
+    ...(transferMaterialityCache && transferMaterialityGeneration === null ? [SAFETY_SCORE_V9_TRANSFER_MATERIALITY_CACHE_KEY] : []),
+  ];
+  const malformedCacheMetadata = malformedCaches.length > 0 ? { malformedCaches } : {};
 
   if (options.executionWindow !== undefined) {
     // Intake consumes the same absolute window; recheck before publisher
@@ -737,6 +745,7 @@ export async function computeSafetyScoreV9(
         dexCapture,
         pegProvenance: { status: "applied", assetCount: inputSummary.pegProvenanceAssets },
         supplyAttributionGeneration: supplyAttributionGenerationState,
+        ...malformedCacheMetadata,
         resourcePressure: resourceAdmission.resourcePressure,
       }),
       productivity: {
@@ -837,6 +846,7 @@ export async function computeSafetyScoreV9(
         assetCount: inputSummary.pegProvenanceAssets,
       },
       supplyAttributionGeneration: supplyAttributionGenerationState,
+      ...malformedCacheMetadata,
       resourcePressure: resourceAdmission.resourcePressure,
       // `work` is emitted once, as the top-level `publicationWork` scalar map.
       publication: { ...publicationDiagnostics, work: undefined },

@@ -8,14 +8,27 @@ const StablecoinsReferenceEnvelopeSchema = StablecoinListResponseSchema.pick({
   fxReferenceObservations: true, selectedPegReferences: true, fxAdmissionCoverageGeneration: true,
 });
 
+/**
+ * Whether the `stablecoins` row `alias` holds valid JSON carrying `generationSql`.
+ * Only the canonical body is authoritative: no sibling row can see a rollback
+ * writer's equal-clock replacement, and `json_valid` prevents malformed JSON
+ * from matching or raising a SQLite parse error while keeping the multi-MB
+ * payload out of Worker JS memory.
+ */
+export function stablecoinsGenerationMatchesSql(alias: string, generationSql: string): string {
+  return `(json_valid(${alias}.value)
+    AND json_extract(${alias}.value, '$.fxAdmissionCoverageGeneration') = ${generationSql})`;
+}
+
 /** A delayed publisher cannot install a companion for a superseded equal-clock cohort. */
 export function prepareStablecoinsGenerationCompanion(
   db: D1Database, key: string, value: string, updatedAt: number, generation: string,
 ): D1PreparedStatement {
+  // SAFETY: the interpolated predicate is static SQL from this module; every value is bound.
   return db.prepare(`
     INSERT INTO cache (key, value, updated_at) SELECT ?, ?, ?
-    WHERE EXISTS (SELECT 1 FROM cache WHERE key = 'stablecoins' AND updated_at = ?
-      AND json_extract(value, '$.fxAdmissionCoverageGeneration') = ?)
+    WHERE EXISTS (SELECT 1 FROM cache AS base WHERE base.key = 'stablecoins' AND base.updated_at = ?
+      AND ${stablecoinsGenerationMatchesSql("base", "?")})
     ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
   `).bind(key, value, updatedAt, updatedAt, generation);
 }
@@ -81,6 +94,8 @@ export interface LoadStablecoinsCacheOptions {
   mode?: "strict" | "lenient";
   contract?: StablecoinsCacheContract;
   preloadedCache?: Awaited<ReturnType<typeof getCache>>;
+  /** Request-local canonical row read, used in place of `getCache` when nothing is preloaded. */
+  readCache?: (db: D1Database, cacheKey: "stablecoins") => ReturnType<typeof getCache>;
 }
 
 interface StablecoinsCacheDecodePayload {
@@ -208,7 +223,7 @@ export async function loadStablecoinsCache(
   const contract = options.contract ?? "critical-fields";
   let cacheRow = options.preloadedCache;
   try {
-    if (cacheRow === undefined) cacheRow = await getCache(db, "stablecoins");
+    if (cacheRow === undefined) cacheRow = await (options.readCache ?? getCache)(db, "stablecoins");
   } catch {
     return toFailure("cache-read-failed", null);
   }

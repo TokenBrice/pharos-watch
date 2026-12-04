@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import {
   parseLiveReserveAdapterParams,
   type LiveReserveAdapterParamsByKey,
@@ -311,17 +312,14 @@ export async function fetchIcpGldtReserves(
 
   const swapConfigs = parseIcpGldtSwapConfigs(decodeCandidReply(swapQuery.reply));
 
-  const balanceQueries = await Promise.all(
-    swapConfigs.map((config) =>
-      queryIcpCanister({
-        canisterId: config.canisterId,
-        methodName: "icrc7_balance_of",
-        arg: encodeIcpGldtBalanceOfArg(params.swapCanisterId),
-        signal,
-        ctx,
-      }),
-    ),
-  );
+  const balanceQueries = await mapWithConcurrency(swapConfigs, 4, (config) =>
+    queryIcpCanister({
+      canisterId: config.canisterId,
+      methodName: "icrc7_balance_of",
+      arg: encodeIcpGldtBalanceOfArg(params.swapCanisterId),
+      signal,
+      ctx,
+    }));
 
   const balances = balanceQueries.map((query, index) => {
     if (query.rejectMessage != null) {

@@ -21,6 +21,7 @@ name = "stablecoin-api"
 main = "src/index.ts"
 compatibility_date = "2026-04-18"
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
 preview_urls = false
 minify = true
 keep_names = true
@@ -121,11 +122,11 @@ describe("check-worker-wrangler-config", () => {
       expect(evaluateWorkerWranglerConfig(VALID_CONFIG.replace(block, mutation)).issues.some((issue) => issue.includes(name))).toBe(true);
     }
   });
-  it.each(["public", "heavy"] as const)("rejects enabled or omitted previews on %s", (workerRole) => {
+  it.each(["public", "heavy"] as const)("rejects enabled or omitted previews and workers.dev on %s", (workerRole) => {
     const toml = workerRole === "public" ? VALID_CONFIG : readFileSync("worker/wrangler.heavy.toml", "utf8");
-    for (const replacement of ["preview_urls = true", ""]) {
-      expect(evaluateWorkerWranglerConfig(toml.replace("preview_urls = false", replacement), { workerRole }).issues)
-        .toContain(`${workerRole} [root].preview_urls must be false.`);
+    for (const key of ["preview_urls", "workers_dev"]) for (const replacement of [`${key} = true`, ""]) {
+      expect(evaluateWorkerWranglerConfig(toml.replace(`${key} = false`, replacement), { workerRole }).issues)
+        .toContain(`${workerRole} [root].${key} must be false.`);
     }
   });
   it("bounds public Queue consumption and permits mode-only rollback", () => {

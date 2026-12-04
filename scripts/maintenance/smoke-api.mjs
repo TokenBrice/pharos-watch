@@ -18,9 +18,10 @@ import { ENDPOINT_DEFINITIONS } from "@shared/lib/api-endpoints/definitions";
 
 // Strict site-only transports keep router coverage, but the public API host
 // deliberately returns 404 for them, even with the smoke command's API key.
+// Query-required routes smoke their registered representative probe URL.
 export const STRICT_CONTRACT_SMOKE_PATHS = ENDPOINT_DEFINITIONS
   .filter((endpoint) => endpoint.strictContract && endpoint.publicApiAccess !== "site-only")
-  .map((endpoint) => endpoint.path);
+  .map((endpoint) => endpoint.probePath ?? endpoint.path);
 
 export const CANARY_CONTRACT_SMOKE_PATHS = [
   "/api/stablecoins",
@@ -286,6 +287,16 @@ export const ENDPOINT_ASSERTIONS = {
     );
     return `${body.cards.length} cards`;
   },
+  "/api/report-cards/v9-detail?stablecoin=usdt-tether": (result) => {
+    const label = "/api/report-cards/v9-detail";
+    assert(result.status === 200, `${label} returned ${result.status}`);
+    const body = stripMeta(result.body);
+    assert(body?.projection === "detail", `${label} missing detail projection`);
+    assert(body.coinId === "usdt-tether", `${label} returned coinId ${String(body.coinId)}; expected usdt-tether`);
+    assert(Array.isArray(body.cards) && body.cards.length === 1 && body.cards[0]?.id === "usdt-tether", `${label} must return exactly the usdt-tether card`);
+    assert(Array.isArray(body.neighborhood) && body.neighborhood.some((node) => node?.id === "usdt-tether"), `${label} neighborhood missing usdt-tether`);
+    return `${body.cards[0].ratingStatus} card, ${body.neighborhood.length} neighborhood nodes`;
+  },
   "/api/dependency-graph/v1": (result) => {
     assert(result.status === 200, `/api/dependency-graph/v1 returned ${result.status}`);
     const body = stripMeta(result.body);
@@ -364,8 +375,11 @@ export const ENDPOINT_ASSERTIONS = {
     assert(entries.length > 0, "/api/dex-liquidity returned empty map");
     const [, sample] = entries[0];
     assert(sample && typeof sample === "object", "/api/dex-liquidity sample item is invalid");
-    assert(isFiniteNumber(sample.totalTvlUsd), "/api/dex-liquidity sample missing finite totalTvlUsd");
-    assert(sample.totalTvlUsd >= 0, "/api/dex-liquidity sample totalTvlUsd is negative");
+    // A quarantined row may withhold its depth as null, always with its reason.
+    if (sample.totalTvlUsd !== null || sample.unavailableReason !== "invalid-coverage-evidence") {
+      assert(isFiniteNumber(sample.totalTvlUsd), "/api/dex-liquidity sample missing finite totalTvlUsd");
+      assert(sample.totalTvlUsd >= 0, "/api/dex-liquidity sample totalTvlUsd is negative");
+    }
     return `${entries.length} coins with liquidity`;
   },
   "/api/redemption-backstops": (result) => {

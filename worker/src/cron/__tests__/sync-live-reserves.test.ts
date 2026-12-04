@@ -359,7 +359,7 @@ describe("syncLiveReserves", () => {
     const db = mockD1([
       { match: "SELECT stablecoin_id FROM reserve_sync_state", rows: [{ stablecoin_id: "stale-sync-state" }, { stablecoin_id: keepId }] },
       { match: "SELECT stablecoin_id FROM reserve_composition", rows: [{ stablecoin_id: "stale-composition" }, { stablecoin_id: keepId }] },
-      { match: "SELECT key FROM cache WHERE key LIKE 'circuit:live-reserves:%'", rows: [{ key: "circuit:live-reserves:stale-breaker" }, { key: "circuit:live-reserves:infinifi" }] },
+      { match: "SELECT key FROM cache WHERE key >= 'circuit:live-reserves:'", rows: [{ key: "circuit:live-reserves:stale-breaker" }, { key: "circuit:live-reserves:infinifi" }] },
     ]);
     await runSync(db);
     const hist = db.getHistory();

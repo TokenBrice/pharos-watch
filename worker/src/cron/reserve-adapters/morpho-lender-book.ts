@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { keccak256, toFunctionSelector } from "viem/utils";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig } from "@shared/types/live-reserves";
@@ -225,12 +226,12 @@ class PinnedReader {
         cache.set(key(row), Promise.resolve(value));
       }
     }
-    return Promise.all(calls.map(async row => {
+    return mapWithConcurrency(calls, 4, async row => {
       if (local.has(key(row))) return local.get(key(row)) ?? null;
       const cached = await cache.get(key(row));
       if (cached !== null && typeof cached !== "string") fail("malformed");
       return cached;
-    }));
+    });
   }
   async required(calls: EvmMulticall3Call[], reason: LenderBookReason = "incomplete-census"): Promise<string[]> {
     const results = await this.read(calls);

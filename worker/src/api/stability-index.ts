@@ -191,7 +191,7 @@ export const handleStabilityIndex = async (db: D1Database, url: URL): Promise<Re
         changelogPath: PSI_METHODOLOGY_CHANGELOG_PATH,
         asOf: now,
       }),
-    }, { headers: { "Cache-Control": CACHE_PROFILES.standard } });
+    }, { noStore: true }); // An empty PSI has no producer clock to bound a shared lifetime.
   }
 
   const currentSource = latestSample ?? results[0];

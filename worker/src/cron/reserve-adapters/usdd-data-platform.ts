@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { createAdapterJsonRequestExecutor } from "./request";
 import type { ReserveRisk, ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -400,8 +401,10 @@ async function dateUsddCollateralBook(
   if (reconcileUsddItemizedCollateral(latest)?.reconciled !== true) return null;
   if (feeds.some((feed) => reconcileUsddItemizedCollateral(feed)?.reconciled !== true)) return null;
   // One read per chain, no wider than the collateral fan-out it follows.
-  const chainClocks = await Promise.all(
-    feeds.map((feed, index) => fetchUsddCollateralHistoryTimestamp(feedUrls[index]!, feed, signal, ctx)),
+  const chainClocks = await mapWithConcurrency(
+    feeds,
+    4,
+    (feed, index) => fetchUsddCollateralHistoryTimestamp(feedUrls[index]!, feed, signal, ctx),
   );
   let oldestSec: number | null = null;
   for (const sec of chainClocks) {
@@ -577,8 +580,10 @@ export async function fetchUsddDataPlatformReserves(
   const params = parseLiveReserveAdapterParams("usdd-data-platform", config.params);
   const timeout = 12_000;
   const feedUrls = [input.url, ...(params.additionalCollateralUrls ?? [])];
-  const feeds = await Promise.all(
-    feedUrls.map((url) => fetchJsonWithRetry<UsddLatestCollateralResponse>(url, signal, timeout, ctx)),
+  const feeds = await mapWithConcurrency(
+    feedUrls,
+    4,
+    (url) => fetchJsonWithRetry<UsddLatestCollateralResponse>(url, signal, timeout, ctx),
   );
   const latest = mergeUsddCollateralFeeds(feeds);
   const composition = adaptUsddLatestCollateral(latest);

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../edge-cache";
+import { EDGE_CACHE_NAMESPACE, createEdgeCacheContext, readEdgeCache, writeEdgeCache } from "../edge-cache";
+import { YIELD_METHODOLOGY_VERSION_LABEL } from "@shared/lib/methodology-versions/constants";
 import { addFreshnessHeaders } from "../../../lib/api-freshness-headers";
 
 function makeContext() {
@@ -48,80 +49,26 @@ describe("createEdgeCacheContext", () => {
     expect(tracked.cacheKey.url).toBe(bare.cacheKey.url);
   });
 
-  it("keeps only declared query parameters in a public-status-history cache key", () => {
-    const canonical = (url: string) => {
-      const request = new Request(url);
-      return createEdgeCacheContext(request, new URL(request.url)).cacheKey.url;
-    };
-
-    const baseline = canonical("https://api.pharos.watch/api/public-status-history?window=7d&limit=200");
-    expect(canonical("https://api.pharos.watch/api/public-status-history?window=7d&limit=200&bust=random"))
-      .toBe(baseline);
-    expect(canonical("https://api.pharos.watch/api/public-status-history?limit=200&window=7d"))
-      .toBe(baseline);
-    expect(canonical("https://api.pharos.watch/api/public-status-history?window=24h&limit=200"))
-      .not.toBe(baseline);
-    expect(canonical("https://api.pharos.watch/api/public-status-history?window=7d&window=24h&limit=200"))
-      .toBe(baseline);
-  });
-
-  it("coalesces tracking-query variants for dynamic routes declared query-free", () => {
-    const bare = createEdgeCacheContext(
-      new Request("https://api.pharos.watch/api/stablecoin/usdt-tether"),
-      new URL("https://api.pharos.watch/api/stablecoin/usdt-tether"),
-    );
-    const tracked = createEdgeCacheContext(
-      new Request("https://api.pharos.watch/api/stablecoin/usdt-tether?cb=random"),
-      new URL("https://api.pharos.watch/api/stablecoin/usdt-tether?cb=random"),
-    );
-    const liveSummary = createEdgeCacheContext(
-      new Request("https://api.pharos.watch/api/stablecoin-live-summary/usdt-tether?cb=random"),
-      new URL("https://api.pharos.watch/api/stablecoin-live-summary/usdt-tether?cb=random"),
-    );
-
-    expect(tracked.cacheKey.url).toBe(bare.cacheKey.url);
-    expect(liveSummary.cacheKey.url).toBe("https://api.pharos.watch/api/stablecoin-live-summary/usdt-tether");
-  });
-
-  it("preserves meaningful query parameters for parameterized routes", () => {
-    const usdtRequest = new Request("https://api.pharos.watch/api/depeg-events?stablecoin=usdt-tether");
-    const usdcRequest = new Request("https://api.pharos.watch/api/depeg-events?stablecoin=usdc-circle");
-
-    const usdt = createEdgeCacheContext(usdtRequest, new URL(usdtRequest.url));
-    const usdc = createEdgeCacheContext(usdcRequest, new URL(usdcRequest.url));
-
-    expect(usdt.cacheKey.url).not.toBe(usdc.cacheKey.url);
-  });
-
-  it("keeps the chains leaderboard and each chain detail on separate cache keys", () => {
-    const urls = [
-      "https://api.pharos.watch/api/chains",
-      "https://api.pharos.watch/api/chains?chain=ethereum",
-      "https://api.pharos.watch/api/chains?chain=tron",
-    ];
-    const keys = urls.map((url) => {
-      const request = new Request(url);
-      return createEdgeCacheContext(request, new URL(request.url)).cacheKey.url;
-    });
-
-    expect(new Set(keys).size).toBe(3);
-  });
-
-  it("honors dynamic cacheKeyQueryParams on /api/badge/:id.svg", () => {
-    const base = createEdgeCacheContext(
-      new Request("https://api.pharos.watch/api/badge/usdc-circle.svg?style=flat&theme=dark"),
-      new URL("https://api.pharos.watch/api/badge/usdc-circle.svg?style=flat&theme=dark"),
-    );
-    const tracked = createEdgeCacheContext(
-      new Request("https://api.pharos.watch/api/badge/usdc-circle.svg?theme=dark&style=flat&utm=foo"),
-      new URL("https://api.pharos.watch/api/badge/usdc-circle.svg?theme=dark&style=flat&utm=foo"),
-    );
-    const card = createEdgeCacheContext(
-      new Request("https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&theme=dark"),
-      new URL("https://api.pharos.watch/api/badge/usdc-circle.svg?style=card&theme=dark"),
-    );
-    expect(tracked.cacheKey.url).toBe(base.cacheKey.url);
-    expect(card.cacheKey.url).not.toBe(base.cacheKey.url);
+  it.each([
+    // Declared names only, sorted; first value unless the handler reads them all.
+    ["/api/public-status-history?window=7d&window=24h&limit=200&bust=random", "/api/public-status-history?limit=200&window=7d"],
+    ["/api/public-status-history?window=24h", "/api/public-status-history?window=24h"],
+    ["/api/stress-signals?stablecoin=usdt-tether&stablecoin=usdc-circle&cb=1", "/api/stress-signals?stablecoin=usdt-tether"],
+    ["/api/depeg-events?stablecoin=usdc-circle", "/api/depeg-events?stablecoin=usdc-circle"],
+    ["/api/chains?chain=tron&x=1", "/api/chains?chain=tron"],
+    ["/api/badge/usdc-circle.svg?theme=dark&style=flat&utm=foo", "/api/badge/usdc-circle.svg?style=flat&theme=dark"],
+    ["/api/stablecoin/usdt-tether?cb=random", "/api/stablecoin/usdt-tether"],
+    ["/api/stablecoin-live-summary/usdt-tether?cb=random", "/api/stablecoin-live-summary/usdt-tether"],
+    // Repeatable /api/events filters keep every value in order.
+    ["/api/events?coin=a&type=x&coin=b&q=1&q=2&utm=z", "/api/events?coin=a&coin=b&q=1&type=x"],
+    ["/api/events?coin=b&coin=a", "/api/events?coin=b&coin=a"],
+    // Rejecting singletons keep the duplicate, so a 400 request never shares the valid key.
+    ["/api/yield-rankings?projection=summary&projection=summary", `${EDGE_CACHE_NAMESPACE}/${YIELD_METHODOLOGY_VERSION_LABEL}/api/yield-rankings?projection=summary&projection=summary`],
+    ["/api/dex-liquidity-coin?stablecoin=usdt-tether&stablecoin=usdt-tether", "/api/dex-liquidity-coin?stablecoin=usdt-tether&stablecoin=usdt-tether"],
+    ["/api/redemption-backstop-coin?cb=1&stablecoin=usdt-tether", "/api/redemption-backstop-coin?stablecoin=usdt-tether"],
+  ])("normalizes the cache-key query of %s", (path, expected) => {
+    const request = new Request(`https://api.pharos.watch${path}`);
+    expect(createEdgeCacheContext(request, new URL(request.url)).cacheKey.url).toBe(`https://api.pharos.watch${expected}`);
   });
 });
 
@@ -164,7 +111,7 @@ describe("writeEdgeCache", () => {
 
   it.each([
     "/api/yield-rankings", "/api/yield-rankings?projection=summary",
-    "/api/yield-rankings-coin?stablecoin=bold-liquity", "/api/yield-history?stablecoin=sbold-k3-capital&days=30",
+    "/api/yield-rankings-coin?stablecoin=bold-liquity", "/api/yield-history?days=30&stablecoin=sbold-k3-capital",
   ])("misses a fresh pre-hold edge response for %s", async (path) => {
     const url = new URL(path, "https://site-api.pharos.watch");
     const cached = new Response("pre-hold", { headers: {

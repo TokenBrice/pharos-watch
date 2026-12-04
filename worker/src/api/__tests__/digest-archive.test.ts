@@ -27,8 +27,7 @@ it("forwards history/cursors through the lazy route and traverses tied timestamp
     insert.run("Hidden", 1_699_999_999, '{"internal":true,"type":"weekly"}');
     const route = PUBLIC_STATIC_ROUTES.find((entry) => entry.endpoint.key === "digest-archive")!;
     const load = async (cursor: string | null) => {
-      const url = new URL("https://api.example.com/api/digest-archive?history=all");
-      if (cursor) url.searchParams.set("cursor", cursor);
+      const url = new URL(`https://api.example.com/api/digest-archive?${cursor ? `cursor=${cursor}&` : ""}history=all`);
       expect(createEdgeCacheContext(new Request(url), url).cacheKey.url).toBe(url.toString());
       const response = await route.handler({
         url, db, request: new Request(url), trustedAdmin: false,

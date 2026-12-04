@@ -25,6 +25,20 @@ const SORTED_CSV_CACHE_QUERY_PARAMS: Readonly<Record<string, ReadonlySet<string>
   [API_PATHS.riskCheck()]: new Set(["ids", "contracts"]),
 };
 
+/**
+ * Names a handler reads with `getAll()`: every value, in request order, is
+ * identity. Repeatable `/api/events` filters keep their ordered values; a
+ * rejecting singleton keeps its duplicate so the 400 request can never read
+ * (or share) the valid single-value entry.
+ */
+const MULTI_VALUE_CACHE_QUERY_PARAMS: Readonly<Record<string, ReadonlySet<string>>> = {
+  [API_PATHS.events()]: new Set(["type", "class", "coin"]),
+  [API_PATHS.yieldRankings()]: new Set(["projection"]),
+  [API_PATHS.dexLiquidityCoin()]: new Set(["stablecoin"]),
+  [API_PATHS.yieldRankingsCoin()]: new Set(["stablecoin"]),
+  [API_PATHS.redemptionBackstopCoin()]: new Set(["stablecoin"]),
+};
+
 function canonicalizeCsvQueryValue(raw: string): string {
   return [...new Set(raw.split(",").map((part) => part.trim()).filter((part) => part.length > 0))]
     .sort()
@@ -55,12 +69,17 @@ function createCacheKeyRequest(request: Request, url: URL): Request {
     ?? findDynamicEndpointDescriptor(url.pathname)?.cacheKeyQueryParams
     ?? null;
   if (allowedQueryParams) {
-    // Mirror the handler's first-value reads: duplicates and unknown names are
-    // ignored, so they cannot mint fresh cache keys.
+    // Mirror the handler's reads: first value unless the handler reads them all;
+    // other duplicates and unknown names cannot mint fresh cache keys.
     canonicalUrl.search = "";
     canonicalUrl.hash = "";
     const sortedCsvParams = SORTED_CSV_CACHE_QUERY_PARAMS[url.pathname];
+    const multiValueParams = MULTI_VALUE_CACHE_QUERY_PARAMS[url.pathname];
     for (const name of [...allowedQueryParams].sort()) {
+      if (multiValueParams?.has(name)) {
+        for (const value of url.searchParams.getAll(name)) canonicalUrl.searchParams.append(name, value);
+        continue;
+      }
       const value = url.searchParams.get(name);
       if (value !== null) {
         canonicalUrl.searchParams.set(

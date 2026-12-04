@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { ReserveBoundedFactSchema } from "@shared/types/reserve-bounded-facts";
 import { domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { V9_CANDIDATE_POLICY_V1 } from "@shared/lib/safety-score-v9/policy";
@@ -55,7 +56,7 @@ export async function fetchOriginVaultBalancesReserves(
     fallbackRpcUrl: params.fallbackRpcUrl,
     timeoutMs,
   });
-  const values: OriginVaultAssetState[] = await Promise.all(params.assets.map(async (asset) => {
+  const values: OriginVaultAssetState[] = await mapWithConcurrency(params.assets, 4, async (asset) => {
     const [raw, idleRaw] = await Promise.all([
       onchain.uint256(params.vaultAddress, `${CHECK_BALANCE_SELECTOR}${encodeAddress(asset.address)}`),
       onchain.uint256(asset.address, encodeBalanceOfCallData(params.vaultAddress)),
@@ -76,7 +77,7 @@ export async function fetchOriginVaultBalancesReserves(
       ...(asset.coinId ? { coinId: asset.coinId } : {}),
       ...(asset.depType ? { depType: asset.depType } : {}),
     };
-  }));
+  });
 
   // `totalValue()` is denominated in the coin's own unit, and the vault contract exposes no
   // ERC-20 `decimals()` of its own (verified live against the reviewed OUSD vault), so the

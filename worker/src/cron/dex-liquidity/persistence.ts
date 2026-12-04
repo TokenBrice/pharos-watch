@@ -16,7 +16,7 @@ import {
 } from "@shared/types/dex-liquidity";
 import { rethrowIfAborted, throwIfAborted } from "../../lib/abort";
 import { batchExecute, executeAtomicBatch, prepareMultiRowInsertStatements } from "../../lib/db";
-import { writeFreshnessSentinel } from "../../lib/db-cache";
+import { buildFreshnessSentinelEntry } from "../../lib/db-cache";
 import { runWithOverloadRetry } from "../../lib/d1-overload-retry";
 import { POOL_CHALLENGE_MIN_TVL } from "../../lib/price-depeg-voting-policy";
 import { logWorkerEvent } from "../../lib/structured-log";
@@ -610,6 +610,20 @@ export function computeDexPruneSet(allDbIds: Set<string>, trackedIds: ReadonlySe
   return prune;
 }
 
+/** Gate shared by the liquidity upsert and manifest publication: this attempt's fence passed. */
+const DEX_PUBLICATION_FENCED_SQL = `EXISTS (
+  SELECT 1 FROM dex_liquidity_publication_generations fenced
+   WHERE fenced.generation_id = ? AND fenced.state = 'staged'
+     AND json_extract(fenced.metadata_json, '$.publicationAttemptId') = ?)`;
+
+/** Gate for the price and freshness cutover: this attempt published the generation and it is still live. */
+const DEX_PUBLICATION_CUT_OVER_SQL = `EXISTS (
+  SELECT 1 FROM dex_liquidity_publication_generations cut
+    JOIN dex_liquidity live_global
+      ON live_global.stablecoin_id = '__global__' AND live_global.publication_generation_id = cut.generation_id
+   WHERE cut.generation_id = ? AND cut.state = 'published'
+     AND json_extract(cut.metadata_json, '$.publicationAttemptId') = ?)`;
+
 const DEX_LIQUIDITY_RUN_ROW_INSERT_SQL = `INSERT OR REPLACE INTO dex_liquidity_run_rows
   (generation_id, ${DEX_LIQUIDITY_ROW_COLUMN_SQL})`;
 
@@ -617,7 +631,7 @@ const DEX_LIQUIDITY_PUBLISH_CURRENT_SQL = `INSERT INTO dex_liquidity
   (${DEX_LIQUIDITY_ROW_COLUMN_SQL}, publication_generation_id, publication_state)
 SELECT ${DEX_LIQUIDITY_ROW_COLUMN_SQL}, generation_id, 'published'
 FROM dex_liquidity_run_rows
-WHERE generation_id = ?
+WHERE generation_id = ? AND ${DEX_PUBLICATION_FENCED_SQL}
 ON CONFLICT(stablecoin_id) DO UPDATE SET
   ${DEX_LIQUIDITY_PUBLISH_CURRENT_SET_SQL},
   publication_generation_id = excluded.publication_generation_id,
@@ -865,93 +879,111 @@ function assertCandidateGenerationComplete(coverage: CandidateGenerationCoverage
   }
 }
 
-async function ensureNoNewerCurrentDexRows(
-  db: D1Database,
-  generationId: string,
-  nowSec: number,
-  signal?: AbortSignal,
-): Promise<void> {
-  throwIfAborted(signal);
-  const row = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `SELECT COUNT(*) AS cnt
-           FROM dex_liquidity
-           WHERE updated_at > ?
-             AND stablecoin_id IN (
-               SELECT stablecoin_id FROM dex_liquidity_run_rows WHERE generation_id = ?
-             )`,
-        )
-        .bind(nowSec, generationId)
-        .first<{ cnt: number | null }>(),
-    3,
-    signal,
-  );
-  throwIfAborted(signal);
-  if ((row?.cnt ?? 0) > 0) {
-    throw new Error(`Refusing to publish stale DEX liquidity generation ${generationId}; newer current rows exist`);
-  }
+export interface DexPublicationCommitResult {
+  /** `already-published`: an earlier attempt published this generation; this attempt changed nothing. */
+  outcome: "published" | "already-published";
+  currentGenerationRows: number;
 }
 
-async function publishDexLiquidityGeneration(
+/**
+ * Cut the staged liquidity and price generations over together in one D1
+ * transaction. The fence stamps a per-attempt id only when both stages are
+ * complete and no live liquidity, price or freshness row is newer; every later
+ * statement is gated on that stamp, so a failed fence changes nothing and the
+ * HTTP reader never sees liquidity from one generation beside prices from
+ * another. Tracked frozen rows are not staged and so are never touched.
+ */
+export async function commitDexLiquidityPublication(
   db: D1Database,
-  params: {
-    generationId: string;
-    nowSec: number;
-    expectedRowCount: number;
-    signal?: AbortSignal;
-  },
-): Promise<number> {
-  await ensureNoNewerCurrentDexRows(db, params.generationId, params.nowSec, params.signal);
-  throwIfAborted(params.signal);
-  await batchExecute(
-    db,
-    [
-      db.prepare(DEX_LIQUIDITY_PUBLISH_CURRENT_SQL).bind(params.generationId),
-      db
-        .prepare(
-          `UPDATE dex_liquidity_publication_generations
-         SET state = 'published',
-             published_at = ?,
-             failed_at = NULL,
-             failure_reason = NULL,
-             written_row_count = (
-               SELECT COUNT(*) FROM dex_liquidity_run_rows WHERE generation_id = ?
-             ),
-             current_row_count = (
-               SELECT COUNT(*) FROM dex_liquidity
-               WHERE publication_generation_id = ? AND publication_state = 'published'
-             )
-         WHERE generation_id = ?`,
-        )
-        .bind(params.nowSec, params.generationId, params.generationId, params.generationId),
-    ],
-    { signal: params.signal },
-  );
-  throwIfAborted(params.signal);
+  params: { generationId: string; nowSec: number; priceRowCount: number; signal?: AbortSignal },
+): Promise<DexPublicationCommitResult> {
+  const { generationId: g, nowSec, priceRowCount, signal } = params;
+  const expectedRowCount = ACTIVE_STABLECOINS.length + 1;
+  const attemptId = crypto.randomUUID();
+  const sentinel = buildFreshnessSentinelEntry("dex-liquidity", nowSec, g);
+  throwIfAborted(signal);
+  const results = await executeAtomicBatch(db, [
+    db.prepare(
+      `/* pharos:dex-liquidity:publication-fence */
+       UPDATE dex_liquidity_publication_generations
+          SET metadata_json = json_set(COALESCE(metadata_json, '{}'), '$.publicationAttemptId', ?)
+        WHERE generation_id = ? AND state = 'staged' AND expected_row_count = ?
+          AND (SELECT COUNT(*) FROM dex_liquidity_run_rows staged WHERE staged.generation_id = ?) = ?
+          AND (SELECT COUNT(*) FROM dex_liquidity_run_rows staged
+                WHERE staged.generation_id = ? AND staged.stablecoin_id = '__global__') = 1
+          AND (SELECT COUNT(*) FROM dex_price_run_rows price_stage WHERE price_stage.generation_id = ?) = ?
+          AND NOT EXISTS (
+            SELECT 1 FROM dex_liquidity live
+              JOIN dex_liquidity_run_rows staged ON staged.stablecoin_id = live.stablecoin_id
+             WHERE staged.generation_id = ? AND live.updated_at > ?)
+          AND NOT EXISTS (SELECT 1 FROM dex_prices live_price WHERE live_price.updated_at > ?)
+          AND NOT EXISTS (SELECT 1 FROM cache WHERE cache.key = ? AND cache.updated_at > ?)`,
+    ).bind(attemptId, g, expectedRowCount, g, expectedRowCount, g, g, priceRowCount, g, nowSec, nowSec, sentinel.key, nowSec),
+    db.prepare(DEX_LIQUIDITY_PUBLISH_CURRENT_SQL).bind(g, g, attemptId),
+    db.prepare(
+      `UPDATE dex_liquidity_publication_generations
+          SET state = 'published', published_at = ?, failed_at = NULL, failure_reason = NULL,
+              written_row_count = (SELECT COUNT(*) FROM dex_liquidity_run_rows WHERE generation_id = ?),
+              current_row_count = (SELECT COUNT(*) FROM dex_liquidity
+                                    WHERE publication_generation_id = ? AND publication_state = 'published')
+        WHERE generation_id = ? AND ${DEX_PUBLICATION_FENCED_SQL}
+          AND (SELECT COUNT(*) FROM dex_liquidity
+                WHERE publication_generation_id = ? AND publication_state = 'published') = expected_row_count`,
+    ).bind(nowSec, g, g, g, g, attemptId, g),
+    db.prepare(`DELETE FROM dex_prices WHERE ${DEX_PUBLICATION_CUT_OVER_SQL}`).bind(g, attemptId),
+    db.prepare(
+      `INSERT INTO dex_prices
+         (stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl,
+          deviation_from_primary_bps, primary_price_at_calc, price_sources_json, updated_at)
+       SELECT stablecoin_id, symbol, dex_price_usd, source_pool_count, source_total_tvl,
+              deviation_from_primary_bps, primary_price_at_calc, price_sources_json, updated_at
+         FROM dex_price_run_rows staged_price
+        WHERE staged_price.generation_id = ? AND ${DEX_PUBLICATION_CUT_OVER_SQL}
+        ORDER BY staged_price.stablecoin_id`,
+    ).bind(g, g, attemptId),
+    db.prepare(
+      `INSERT INTO cache (key, value, updated_at)
+       SELECT ?, ?, ? WHERE ${DEX_PUBLICATION_CUT_OVER_SQL}
+       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at
+       WHERE cache.updated_at <= excluded.updated_at`,
+    ).bind(sentinel.key, sentinel.value, nowSec, g, attemptId),
+  ], { signal, returnResults: true });
+  const changes = (index: number) => Number(results[index]?.meta?.changes ?? 0);
+  if (changes(0) === 1 && changes(2) === 1) return { outcome: "published", currentGenerationRows: expectedRowCount };
 
-  const current = await runWithOverloadRetry(
-    () =>
-      db
-        .prepare(
-          `SELECT current_row_count
-           FROM dex_liquidity_publication_generations
-           WHERE generation_id = ? AND state = 'published'`,
-        )
-        .bind(params.generationId)
-        .first<{ current_row_count: number | null }>(),
-    3,
-    params.signal,
+  // A rejected fence or a replayed batch: read what this generation's manifest now says.
+  const manifest = await db
+    .prepare(
+      `SELECT state, current_row_count, json_extract(metadata_json, '$.publicationAttemptId') AS attempt_id
+         FROM dex_liquidity_publication_generations WHERE generation_id = ?`,
+    )
+    .bind(g)
+    .first<{ state: string; current_row_count: number | null; attempt_id: string | null }>();
+  throwIfAborted(signal);
+  if (manifest?.state === "published") {
+    return {
+      outcome: manifest.attempt_id === attemptId ? "published" : "already-published",
+      currentGenerationRows: manifest.current_row_count ?? 0,
+    };
+  }
+  throw new Error(
+    `DEX publication fence rejected generation ${g} (state=${manifest?.state ?? "missing"}, prices=${priceRowCount}):` +
+      " the staged cohort is incomplete or newer live DEX data exists",
   );
-  throwIfAborted(params.signal);
-  const currentRows = current?.current_row_count ?? 0;
-  dexLiquidityGenerationStore.assertTransition(
-    currentRows,
-    params.expectedRowCount,
-    `DEX liquidity generation ${params.generationId} published ${currentRows}/${params.expectedRowCount} current rows`,
-  );
-  return currentRows;
+}
+
+/** Best-effort failure stamp; a published generation is never demoted. */
+export async function markDexLiquidityGenerationFailed(
+  db: D1Database,
+  generationId: string,
+  error: unknown,
+  failedAt: number,
+): Promise<void> {
+  try {
+    await dexLiquidityGenerationStore.markFailed(db, generationId, error, { failedAt });
+  } catch {
+    // Diagnostics only; preserve the original publication error.
+  }
 }
 
 export async function pruneOldDexLiquidityGenerations(
@@ -982,7 +1014,12 @@ async function pruneOldDexLiquidityHistory(db: D1Database, nowSec: number, signa
   return Number(result?.meta?.changes ?? 0);
 }
 
-/** Persist liquidity scores to D1 (both data rows and zero-score rows). */
+/**
+ * Stage liquidity scores (data rows, zero-score placeholders and the global
+ * row) as a candidate generation. Nothing live changes here:
+ * `computeDexPrices()` stages the matching prices and
+ * `commitDexLiquidityPublication()` cuts both over in one transaction.
+ */
 export async function persistScores(
   db: D1Database,
   metrics: Map<string, LiquidityMetrics>,
@@ -1155,7 +1192,6 @@ export async function persistScores(
   };
 
   let candidateRowsWritten = 0;
-  let currentGenerationRows = 0;
   try {
     for (const [id, m] of metrics) {
       throwIfAborted(signal);
@@ -1405,35 +1441,20 @@ export async function persistScores(
     const coverage = await loadCandidateGenerationCoverage(db, generationId, signal);
     assertCandidateGenerationComplete(coverage, expectedRowCount);
     candidateRowsWritten = coverage.rowCount;
-    currentGenerationRows = await publishDexLiquidityGeneration(db, {
-      generationId,
-      nowSec,
-      expectedRowCount,
-      signal,
-    });
-    throwIfAborted(signal);
-    await writeFreshnessSentinel(db, "dex-liquidity", nowSec, generationId, signal);
   } catch (err) {
-    if (!signal?.aborted) {
-      try {
-        await dexLiquidityGenerationStore.markFailed(db, generationId, err, { failedAt: nowSec });
-      } catch {
-        // Best-effort diagnostics only; preserve the original publication error.
-      }
-    }
+    if (!signal?.aborted) await markDexLiquidityGenerationFailed(db, generationId, err, nowSec);
     rethrowIfAborted(err, signal);
     throw err;
   }
   const retention = await pruneOldDexLiquidityGenerations(db, nowSec, signal);
 
   logWorkerEventArgs("handler", "info",
-    `[dex-liquidity] Published ${currentGenerationRows} current rows from ${generationId} (${activeMetricsCount} active with data, ${placeholderCount} zero, ${inactiveMetricIdsSkipped.length} inactive skipped, 1 global)`,
+    `[dex-liquidity] Staged ${candidateRowsWritten} candidate rows for ${generationId} (${activeMetricsCount} active with data, ${placeholderCount} zero, ${inactiveMetricIdsSkipped.length} inactive skipped, 1 global)`,
   );
   return {
     generationId,
     expectedRowCount,
     candidateRowsWritten,
-    currentGenerationRows,
     placeholderCount,
     inactiveMetricRowsSkipped: inactiveMetricIdsSkipped.length,
     inactiveMetricIdsSkipped,

@@ -259,6 +259,7 @@ describe("handleStabilityIndex contract tests", () => {
     ]);
     const response = await getStabilityIndex(db);
     expect(await readJsonResponse(response, 200)).toMatchObject({ current: null, history: [] });
+    expect(response.headers.get("Cache-Control")).toBe("no-store");
   });
 
   it("detail mode drops malformed historical component rows and reports malformedRows", async () => {

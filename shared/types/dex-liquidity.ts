@@ -297,7 +297,9 @@ const DexLiquidityDataSchema = z
     warning: z.string().nullable().optional(),
     advisoryUnavailableReason: z.literal("dex-advisory-read-failed").nullable().optional(),
     unavailableReason: z.literal("invalid-coverage-evidence").nullable().optional(),
-    totalTvlUsd: z.number(),
+    // Nullable for readers ahead of the announced wire change: a quarantined
+    // (`invalid-coverage-evidence`) row will publish null TVL instead of raw depth.
+    totalTvlUsd: z.number().nullable(),
     // Full-window measured sums: null unless the matching availability is complete.
     totalVolume24hUsd: z.number().nullable(),
     totalVolume7dUsd: z.number().nullable(),
@@ -330,7 +332,7 @@ const DexLiquidityDataSchema = z
     priceSourceCount: z.number().nullable(),
     priceSourceTvl: z.number().nullable(),
     priceSources: z.array(DexPriceSourceSchema).nullable(),
-    effectiveTvlUsd: z.number(),
+    effectiveTvlUsd: z.number().nullable(),
     effectiveDepth: DexEffectiveDepthSchema.optional(),
     avgPoolStress: z.number().min(0).max(100).nullable(),
     weightedBalanceRatio: z.number().nullable(),
@@ -368,7 +370,8 @@ export type DexLiquidityData = z.infer<typeof DexLiquidityDataSchema>;
 
 export const DexLiquidityHistoryPointSchema = z
   .object({
-    tvl: z.number(),
+    // Null once quarantined snapshots stop publishing raw depth (see `totalTvlUsd`).
+    tvl: z.number().nullable(),
     // Null unless the snapshot's 24h window was complete; legacy rows keep their number.
     volume24h: z.number().nullable(),
     volume24hAvailability: DexVolumeAvailabilitySchema.optional(),

@@ -5,6 +5,7 @@ import {
   getCache,
   prepareCacheUpsert,
   readCacheWithPolicy,
+  reportCacheRowSize,
   setCacheIfAbsent,
   setCacheIfNewer,
   setCachesAt,
@@ -19,6 +20,7 @@ import {
   buildPaginatedQuery,
   chunkArray,
   executeAtomicBatch,
+  keyPrefixRange,
   prepareMultiRowInsertStatements,
 } from "../db";
 import { getFirstSeenDates } from "../supply-history-db";
@@ -50,6 +52,25 @@ describe("setCacheIfAbsent", () => {
     expect(sqlite.prepare(
       "SELECT value, updated_at FROM cache WHERE key = 'write-once'",
     ).get()).toEqual({ value: "first", updated_at: 100 });
+  });
+});
+
+describe("reportCacheRowSize", () => {
+  afterEach(() => vi.restoreAllMocks());
+  it.each([
+    ["a", 1_799_999, null], ["a", 1_800_000, "warn"], ["é", 900_000, "warn"], ["a", 2_000_000, "error"],
+  ] as const)("logs %s x %i at %s", (char, count, level) => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    reportCacheRowSize("k", char.repeat(count));
+    expect([warn.mock.calls.length, error.mock.calls.length]).toEqual([+(level === "warn"), +(level === "error")]);
+    if (level) expect(JSON.parse(String((level === "warn" ? warn : error).mock.calls[0]![0])))
+      .toMatchObject({ event: "cache_row_size_near_limit", metadata: { key: "k", bytes: count * (char === "a" ? 1 : 2) } });
+  });
+
+  it("bounds key prefixes as half-open ranges", () => {
+    expect(keyPrefixRange("detail:")).toEqual(["detail:", "detail;"]);
+    for (const prefix of ["", "a\uffff"]) expect(() => keyPrefixRange(prefix)).toThrow(RangeError);
   });
 });
 

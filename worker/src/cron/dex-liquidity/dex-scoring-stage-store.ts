@@ -1,4 +1,3 @@
-import { ACTIVE_STABLECOINS } from "@shared/lib/stablecoins/registry";
 import { bucketUnixMillisecondsToUtcDay } from "@shared/lib/time-buckets";
 import { parseDexVolumeAvailabilityRecord, readStoredDexTurnover24h } from "@shared/lib/dex-volume-availability";
 import { LIQUIDITY_STRONG_HISTORY_CONFIDENCE_MIN, liquidityTvlBasisEpoch } from "@shared/lib/dex-liquidity-evidence";
@@ -10,17 +9,8 @@ import { normalizeDexLiquidityEvidence } from "../../lib/dex-liquidity";
 /** Limit the lifetime of prepared statements carrying serialized price/depth data. */
 export const DEX_LIQUIDITY_SCORING_BATCH_SIZE = 25;
 
-const DEX_LIQUIDITY_EXPECTED_GENERATION_ROWS = ACTIVE_STABLECOINS.length + 1;
 const DEX_PRICE_STAGE_RETENTION_SEC = 3 * 60 * 60;
 export const DEX_PRICE_STAGE_RETENTION_GENERATIONS_PER_RUN = 8;
-
-interface DexScoringGenerationCoverage {
-  state: string;
-  expected_row_count: number;
-  current_row_count: number | null;
-  staged_row_count: number;
-  public_row_count: number;
-}
 
 export interface LatestPublishedDexGenerationSummary {
   generationId: string;
@@ -89,61 +79,6 @@ export async function loadLatestPublishedDexGenerationSummary(
     }
   }
   return { generationId, publishedAt, methodologyVersion, curveIdentityStatus };
-}
-
-export async function assertCurrentDexScoringGeneration(
-  db: D1Database,
-  generationId: string,
-  signal?: AbortSignal,
-  options?: {
-    /**
-     * Publish-path callers authored the generation's rows under the running
-     * bundle's roster in this same run, so they additionally pin the
-     * generation's expectation to the build-time roster count. Reuse-path
-     * callers omit this: a published generation from a pre-roster-change
-     * deploy stays valid until the next publication slot replaces it.
-     */
-    requireRosterExpectation?: boolean;
-  },
-): Promise<void> {
-  throwIfAborted(signal);
-  const coverage = await db
-    .prepare(
-      `/* pharos:dex-scoring:current-generation */
-       SELECT generation.state,
-              generation.expected_row_count,
-              generation.current_row_count,
-              (SELECT COUNT(*)
-               FROM dex_liquidity_run_rows staged
-               WHERE staged.generation_id = generation.generation_id) AS staged_row_count,
-              (SELECT COUNT(*)
-               FROM dex_liquidity current
-               WHERE current.publication_generation_id = generation.generation_id
-                 AND current.publication_state = 'published') AS public_row_count
-       FROM dex_liquidity_publication_generations generation
-       WHERE generation.generation_id = ?`,
-    )
-    .bind(generationId)
-    .first<DexScoringGenerationCoverage>();
-  throwIfAborted(signal);
-
-  if (
-    coverage?.state !== "published" ||
-    coverage.expected_row_count <= 0 ||
-    coverage.current_row_count !== coverage.expected_row_count ||
-    coverage.staged_row_count !== coverage.expected_row_count ||
-    coverage.public_row_count !== coverage.expected_row_count ||
-    (options?.requireRosterExpectation === true &&
-      coverage.expected_row_count !== DEX_LIQUIDITY_EXPECTED_GENERATION_ROWS)
-  ) {
-    throw new Error(
-      `DEX scoring generation ${generationId} is not the complete current publication` +
-        ` (state=${coverage?.state ?? "missing"}, expected=${coverage?.expected_row_count ?? 0},` +
-        ` current=${coverage?.current_row_count ?? 0}, staged=${coverage?.staged_row_count ?? 0},` +
-        ` public=${coverage?.public_row_count ?? 0},` +
-        ` rosterExpected=${DEX_LIQUIDITY_EXPECTED_GENERATION_ROWS})`,
-    );
-  }
 }
 
 /** @internal Exported for focused retention tests. */

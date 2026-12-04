@@ -41,29 +41,14 @@ function makeRedemptionBody(overrides: Record<string, unknown> = {}) {
         routeStatusSource: "static-config",
         holderEligibility: "any-holder",
         capacityConfidence: "heuristic",
-        capacityProfile: {
-          immediateUsd: 10_000_000,
-          dailyLimitUsd: 5_000_000,
-          queuedUsd: 12_000_000,
-          eventualUsd: null,
-          scoringUsd: 5_000_000,
-          scoringHorizon: "daily",
-          capacityProfileConfidence: "heuristic",
-          modeledExitSizeUsd: 1_000_000,
-        },
+        capacityProfile: { immediateUsd: 10_000_000, dailyLimitUsd: 5_000_000, queuedUsd: 12_000_000, eventualUsd: null,
+          scoringUsd: 5_000_000, scoringHorizon: "daily", capacityProfileConfidence: "heuristic", modeledExitSizeUsd: 1_000_000 },
         capacityKind: "live-proxy-validated",
         freshnessKind: "verified-source-timestamp",
         capacityBasis: "issuer-term-redemption",
         capacitySemantics: "eventual-only",
-        confidenceDetails: {
-          capacityEvidenceQuality: 40,
-          feeEvidenceQuality: 50,
-          routeStatusFreshness: 60,
-          holderCohortBreadth: 70,
-          sourceQuality: 80,
-          reviewedDocAgeDays: 30,
-          reasons: ["heuristic capacity"],
-        },
+        confidenceDetails: { capacityEvidenceQuality: 40, feeEvidenceQuality: 50, routeStatusFreshness: 60, holderCohortBreadth: 70,
+          sourceQuality: 80, reviewedDocAgeDays: 30, reasons: ["heuristic capacity"] },
         sourceTimestamp: 1_699_999_900,
         sourceUrls: ["https://example.com/redemption.json"],
         settlementDelaySec: 3600,
@@ -78,112 +63,53 @@ function makeRedemptionBody(overrides: Record<string, unknown> = {}) {
         immediateCapacityRatio: 1,
         eventualRedeemabilityScore: 72,
         feeBps: null,
-        costScenarioScores: {
-          retail: 30,
-          activeUser: 40,
-          institutional: null,
-        },
+        costScenarioScores: { retail: 30, activeUser: 40, institutional: null },
         routeExitCorrelation: "independent-issuer-rail",
         queueEnabled: false,
         methodologyVersion: "1.1",
         updatedAt: 1_700_000_000,
-        docs: {
-          sources: [
-            {
-              label: "Docs",
-              url: "https://example.com/docs",
-              supports: ["route", "capacity"],
-            },
-          ],
-        },
+        docs: { sources: [{ label: "Docs", url: "https://example.com/docs", supports: ["route", "capacity"] }] },
         ...overrides,
       },
     },
     methodology: {
-      version: "1.1",
-      versionLabel: "v1.1",
-      currentVersion: "1.1",
-      currentVersionLabel: "v1.1",
-      changelogPath: "/methodology/redemption-backstops",
-      asOf: 1_700_000_000,
-      isCurrent: true,
-      componentWeights: {
-        access: 0.15,
-        settlement: 0.15,
-        executionCertainty: 0.2,
-        capacity: 0.25,
-        outputAssetQuality: 0.15,
-        cost: 0.1,
-      },
-      routeFamilyCaps: {
-        queueRedeem: 80,
-        offchainIssuer: 65,
-      },
+      version: "1.1", versionLabel: "v1.1", currentVersion: "1.1", currentVersionLabel: "v1.1",
+      changelogPath: "/methodology/redemption-backstops", asOf: 1_700_000_000, isCurrent: true,
+      componentWeights: { access: 0.15, settlement: 0.15, executionCertainty: 0.2, capacity: 0.25, outputAssetQuality: 0.15, cost: 0.1 },
+      routeFamilyCaps: { queueRedeem: 80, offchainIssuer: 65 },
     },
     updatedAt: 1_700_000_000,
   };
 }
 
 describe("smoke-api redemption backstop assertion", () => {
-  it("accepts a valid redemption-backstops response", () => {
-    expect(
-      ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-        status: 200,
-        body: makeRedemptionBody(),
-      }),
-    ).toBe("1 redemption entries");
+  const assertRedemption = (body: unknown) => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({ status: 200, body });
+  const entry = makeRedemptionBody().coins["cusd-cap"];
+  const elevenCoins = { ...makeRedemptionBody(), coins: Object.fromEntries(Array.from({ length: 11 }, (_, index) =>
+    [`coin-${index}`, { ...entry, stablecoinId: index === 10 ? "mismatched-id" : `coin-${index}` }])) };
+
+  it.each([{}, { resolutionState: "failed", score: null }])("accepts a valid response %#", (overrides) => {
+    expect(assertRedemption(makeRedemptionBody(overrides))).toBe("1 redemption entries");
   });
 
-  it("rejects invalid enum values", () => {
-    expect(() =>
-      ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-        status: 200,
-        body: makeRedemptionBody({ routeFamily: "bad-family" }),
-      }),
-    ).toThrow("routeFamily");
-  });
-
-  it("rejects malformed docs URLs", () => {
-    expect(() =>
-      ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-        status: 200,
-        body: makeRedemptionBody({
-          docs: {
-            sources: [
-              {
-                label: "Docs",
-                url: "not-a-url",
-                supports: ["route"],
-              },
-            ],
-          },
-        }),
-      }),
-    ).toThrow();
-  });
-
-  it("rejects non-http source URLs", () => {
-    expect(() =>
-      ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-        status: 200,
-        body: makeRedemptionBody({
-          sourceUrls: ["ftp://example.com/redemption.json"],
-        }),
-      }),
-    ).toThrow("http(s)");
+  it.each([
+    [makeRedemptionBody({ routeFamily: "bad-family" }), "routeFamily"],
+    [makeRedemptionBody({ docs: { sources: [{ label: "Docs", url: "not-a-url", supports: ["route"] }] } }), undefined],
+    [makeRedemptionBody({ sourceUrls: ["ftp://example.com/redemption.json"] }), "http(s)"],
+    [makeRedemptionBody({ provider: "" }), "provider"],
+    [makeRedemptionBody({ methodologyVersion: "" }), "methodologyVersion"],
+    [makeRedemptionBody({ docs: { sources: [{ label: "", url: "https://example.com/docs" }] } }), "docs.sources[0].label"],
+    [elevenCoins, "coins.coin-10.stablecoinId does not match map key"],
+    [{ ...makeRedemptionBody(), coins: {} }, "empty coins map"],
+    [{ ...makeRedemptionBody(), methodology: { ...makeRedemptionBody().methodology, version: "" } }, "methodology.version"],
+  ])("rejects invalid body %#", (body, error) => {
+    expect(() => assertRedemption(body)).toThrow(error);
   });
 
   it("rejects a failed route carrying an aggregate score through both smoke and the canonical schema", () => {
     const body = makeRedemptionBody({ resolutionState: "failed", score: 80 });
     expect(RedemptionBackstopsResponseSchema.safeParse(body).success).toBe(false);
-    expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({ status: 200, body }))
-      .toThrow("/api/redemption-backstops.coins.cusd-cap.score");
-  });
-
-  it("accepts a failed route with a null aggregate score", () => {
-    expect(ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-      status: 200, body: makeRedemptionBody({ resolutionState: "failed", score: null }),
-    })).toBe("1 redemption entries");
+    expect(() => assertRedemption(body)).toThrow("/api/redemption-backstops.coins.cusd-cap.score");
   });
 
   it.each(["routeStatus", "routeStatusSource", "holderEligibility"])(
@@ -191,45 +117,9 @@ describe("smoke-api redemption backstop assertion", () => {
     (field) => {
       const body = makeRedemptionBody({ [field]: undefined });
       expect(RedemptionBackstopsResponseSchema.safeParse(body).success).toBe(true);
-      expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({ status: 200, body })).toThrow(field);
+      expect(() => assertRedemption(body)).toThrow(field);
     },
   );
-
-  it.each(["provider", "methodologyVersion"])("rejects an empty %s", (field) => {
-    expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-      status: 200, body: makeRedemptionBody({ [field]: "" }),
-    })).toThrow(field);
-  });
-
-  it("rejects an empty docs source label", () => {
-    expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-      status: 200,
-      body: makeRedemptionBody({ docs: { sources: [{ label: "", url: "https://example.com/docs" }] } }),
-    })).toThrow("docs.sources[0].label");
-  });
-
-  it("checks map-key identity beyond the former ten-entry sample", () => {
-    const entry = makeRedemptionBody().coins["cusd-cap"];
-    const body = {
-      ...makeRedemptionBody(),
-      coins: Object.fromEntries(Array.from({ length: 11 }, (_, index) => {
-        const id = `coin-${index}`;
-        return [id, { ...entry, stablecoinId: index === 10 ? "mismatched-id" : id }];
-      })),
-    };
-    expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({ status: 200, body }))
-      .toThrow("coins.coin-10.stablecoinId does not match map key");
-  });
-
-  it("rejects an empty coins map and methodology version", () => {
-    const body = makeRedemptionBody();
-    expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-      status: 200, body: { ...body, coins: {} },
-    })).toThrow("empty coins map");
-    expect(() => ENDPOINT_ASSERTIONS["/api/redemption-backstops"]({
-      status: 200, body: { ...body, methodology: { ...body.methodology, version: "" } },
-    })).toThrow("methodology.version");
-  });
 
   it.each([
     { label: "valid", overrides: {}, status: 0 },
@@ -250,40 +140,14 @@ describe("smoke-api redemption backstop assertion", () => {
 
 describe("smoke-api depeg resolver review assertion", () => {
   const validReviewBody = {
-    summary: {
-      headline: {
-        recoveryLikelihoodScoredCount: 2,
-        durationScoredCount: 1,
-      },
-    },
-    rows: [],
-    methodology: {
-      version: "2.0",
-    },
+    summary: { headline: { recoveryLikelihoodScoredCount: 2, durationScoredCount: 1 } }, rows: [], methodology: { version: "2.0" },
   };
 
-  it("accepts the v2 nested headline metrics", () => {
-    expect(
-      ENDPOINT_ASSERTIONS["/api/depeg-resolver-review"]({
-        status: 200,
-        body: validReviewBody,
-      }),
-    ).toBe("0 reviewed");
-  });
+  const assertReview = (body: unknown) => ENDPOINT_ASSERTIONS["/api/depeg-resolver-review"]({ status: 200, body });
 
-  it("rejects legacy top-level summary metrics", () => {
-    expect(() =>
-      ENDPOINT_ASSERTIONS["/api/depeg-resolver-review"]({
-        status: 200,
-        body: {
-          ...validReviewBody,
-          summary: {
-            recoveryLikelihoodScoredCount: 2,
-            durationScoredCount: 1,
-          },
-        },
-      }),
-    ).toThrow("summary.headline");
+  it("accepts the v2 nested headline metrics and rejects legacy top-level summary metrics", () => {
+    expect(assertReview(validReviewBody)).toBe("0 reviewed");
+    expect(() => assertReview({ ...validReviewBody, summary: validReviewBody.summary.headline })).toThrow("summary.headline");
   });
 });
 
@@ -292,7 +156,7 @@ describe("smoke-api path scopes", () => {
     const publicPaths = resolveContractSmokePaths("full");
     expect(publicPaths).toEqual(ENDPOINT_DEFINITIONS
       .filter((endpoint) => endpoint.strictContract && endpoint.publicApiAccess !== "site-only")
-      .map((endpoint) => endpoint.path));
+      .map((endpoint) => endpoint.probePath ?? endpoint.path));
     const siteOnlyPaths = ENDPOINT_DEFINITIONS
       .filter((endpoint) => endpoint.strictContract && endpoint.publicApiAccess === "site-only")
       .map((endpoint) => endpoint.path);
@@ -301,6 +165,17 @@ describe("smoke-api path scopes", () => {
       expect(STRICT_CONTRACT_PATHS_LIST).toContain(path);
       expect(publicPaths).not.toContain(path);
       expect(ENDPOINT_ASSERTIONS).not.toHaveProperty(path);
+    }
+  });
+
+  it("smokes the keyed V9 detail by its USDT probe URL and asserts the detail projection", () => {
+    const probe = "/api/report-cards/v9-detail?stablecoin=usdt-tether";
+    expect(resolveContractSmokePaths("full")).toContain(probe);
+    const body = { projection: "detail", coinId: "usdt-tether", cards: [{ id: "usdt-tether", ratingStatus: "rated" }], neighborhood: [{ id: "usdt-tether" }] };
+    expect(ENDPOINT_ASSERTIONS[probe]({ status: 200, body })).toBe("rated card, 1 neighborhood nodes");
+    for (const [patch, error] of [[{ projection: "table" }, "detail projection"], [{ coinId: "usdc-circle" }, "expected usdt-tether"],
+      [{ cards: [] }, "exactly the usdt-tether card"]] as const) {
+      expect(() => ENDPOINT_ASSERTIONS[probe]({ status: 200, body: { ...body, ...patch } })).toThrow(error);
     }
   });
 
@@ -319,14 +194,9 @@ describe("smoke-api path scopes", () => {
 
 describe("fetchOpsUiProxyStatus", () => {
   it("retries the proxied status request with a bootstrapped Access cookie after a 401", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({ error: "Unauthorized" }, 401, { "set-cookie": "CF_Authorization=ui-session; Expires=Sun, 05 Apr 2026 12:51:17 GMT; Path=/; Secure; SameSite=none" }),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({ overallStatus: "degraded" }, 200),
-      );
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401, { "set-cookie": "CF_Authorization=ui-session; Expires=Sun, 05 Apr 2026 12:51:17 GMT; Path=/; Secure; SameSite=none" }))
+      .mockResolvedValueOnce(jsonResponse({ overallStatus: "degraded" }, 200));
 
     const result = await fetchOpsUiProxyStatus(
       "https://ops.pharos.watch/api/admin/status",
@@ -353,9 +223,7 @@ describe("fetchOpsUiProxyStatus", () => {
   });
 
   it("does not retry a 401 when only non-Access cookies are present", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse({ error: "Unauthorized" }, 401, { "set-cookie": "cf_clearance=bot-cookie; Path=/; Secure" }),
-    );
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401, { "set-cookie": "cf_clearance=bot-cookie; Path=/; Secure" }));
 
     const result = await fetchOpsUiProxyStatus(
       "https://ops.pharos.watch/api/admin/status",
@@ -374,14 +242,9 @@ describe("fetchOpsUiProxyStatusWithRetry", () => {
     { status: 502, body: "bad gateway" },
     { status: 504, body: "gateway timeout" },
   ])("retries a transient proxied $status once before failing the smoke", async ({ status, body }) => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        textResponse(body, status),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({ overallStatus: "degraded" }, 200),
-      );
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(textResponse(body, status))
+      .mockResolvedValueOnce(jsonResponse({ overallStatus: "degraded" }, 200));
     const sleepMock = vi.fn().mockResolvedValue(undefined);
     const onRetry = vi.fn();
 
@@ -400,35 +263,20 @@ describe("fetchOpsUiProxyStatusWithRetry", () => {
     expect(result.proxiedStatus.response.status).toBe(200);
     expect(fetchMock).toHaveBeenCalledTimes(2);
     expect(sleepMock).toHaveBeenCalledWith(2_000);
-    expect(onRetry).toHaveBeenCalledWith({
-      attemptNumber: 1,
-      retryCount: 1,
-      retryDelayMs: 2_000,
-      status,
-    });
+    expect(onRetry).toHaveBeenCalledWith({ attemptNumber: 1, retryCount: 1, retryDelayMs: 2_000, status });
   });
 
   it("uses the default retry budget when proxied 504s persist", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        textResponse("gateway timeout", 504),
-      )
-      .mockResolvedValueOnce(
-        textResponse("gateway timeout", 504),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({ overallStatus: "healthy" }, 200),
-      );
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
+      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
+      .mockResolvedValueOnce(jsonResponse({ overallStatus: "healthy" }, 200));
     const sleepMock = vi.fn().mockResolvedValue(undefined);
 
     const result = await fetchOpsUiProxyStatusWithRetry(
       "https://ops.pharos.watch/api/admin/status",
       ACCESS_HEADERS,
-      {
-        fetchImpl: fetchMock,
-        sleepImpl: sleepMock,
-      },
+      { fetchImpl: fetchMock, sleepImpl: sleepMock },
     );
 
     expect(result.proxiedStatus.response.status).toBe(200);
@@ -439,17 +287,10 @@ describe("fetchOpsUiProxyStatusWithRetry", () => {
   });
 
   it("still returns the last failure when the proxied 504 persists after the retry budget", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        textResponse("gateway timeout", 504),
-      )
-      .mockResolvedValueOnce(
-        textResponse("gateway timeout", 504),
-      )
-      .mockResolvedValueOnce(
-        textResponse("gateway timeout", 504),
-      );
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
+      .mockResolvedValueOnce(textResponse("gateway timeout", 504))
+      .mockResolvedValueOnce(textResponse("gateway timeout", 504));
     const sleepMock = vi.fn().mockResolvedValue(undefined);
 
     const result = await fetchOpsUiProxyStatusWithRetry(
@@ -470,14 +311,9 @@ describe("fetchOpsUiProxyStatusWithRetry", () => {
 
 describe("fetchJsonWithRetry", () => {
   it("retries transient direct ops 500 responses before returning success", async () => {
-    const fetchMock = vi
-      .fn()
-      .mockResolvedValueOnce(
-        jsonResponse({ error: "warming" }, 500),
-      )
-      .mockResolvedValueOnce(
-        jsonResponse({ dryRun: true }, 200),
-      );
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(jsonResponse({ error: "warming" }, 500))
+      .mockResolvedValueOnce(jsonResponse({ dryRun: true }, 200));
     const sleepMock = vi.fn().mockResolvedValue(undefined);
     const onRetry = vi.fn();
 
@@ -513,9 +349,7 @@ describe("fetchJsonWithRetry", () => {
   });
 
   it("does not retry direct ops authorization failures", async () => {
-    const fetchMock = vi.fn().mockResolvedValueOnce(
-      jsonResponse({ error: "Unauthorized" }, 401),
-    );
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse({ error: "Unauthorized" }, 401));
     const sleepMock = vi.fn().mockResolvedValue(undefined);
 
     const result = await fetchJsonWithRetry(

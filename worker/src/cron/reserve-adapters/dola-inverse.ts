@@ -23,6 +23,7 @@ import {
 import { accumulateBucketedExposure } from "./classification";
 import { decodeStrictAddressWord } from "./abi-decode";
 import { rethrowIfAborted } from "../../lib/abort";
+import { mapWithConcurrency } from "../../lib/concurrency";
 import { encodeAddressCallData } from "../../lib/evm-selectors";
 
 export interface FirmMarket {
@@ -363,11 +364,14 @@ interface InversePsmProbe {
 async function probeInversePsm(signal: AbortSignal, ctx?: AdapterContext): Promise<InversePsmProbe | null> {
   const onchain = makeOnchainCallers({ chain: "ethereum" }, { signal, ctx });
   try {
-    const [vaultHex, collateralHex, dolaHex, fedHex, supplyRaw, maxWithdrawRaw] = await Promise.all([
-      onchain.raw(INVERSE_PSM_ADDRESS, PSM_VAULT_SELECTOR),
-      onchain.raw(INVERSE_PSM_ADDRESS, PSM_COLLATERAL_SELECTOR),
-      onchain.raw(INVERSE_PSM_ADDRESS, PSM_DOLA_SELECTOR),
-      onchain.raw(INVERSE_PSM_ADDRESS, PSM_FED_SELECTOR),
+    // Six reads would exceed the four-in-flight adapter fan-out bound; identity
+    // words first, then the two capacity legs.
+    const [vaultHex, collateralHex, dolaHex, fedHex] = await mapWithConcurrency(
+      [PSM_VAULT_SELECTOR, PSM_COLLATERAL_SELECTOR, PSM_DOLA_SELECTOR, PSM_FED_SELECTOR],
+      4,
+      (selector) => onchain.raw(INVERSE_PSM_ADDRESS, selector),
+    );
+    const [supplyRaw, maxWithdrawRaw] = await Promise.all([
       onchain.uint256(INVERSE_PSM_ADDRESS, PSM_SUPPLY_SELECTOR),
       onchain.uint256(
         INVERSE_PSM_VAULT_ADDRESS,

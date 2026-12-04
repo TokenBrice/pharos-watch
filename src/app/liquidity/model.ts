@@ -99,7 +99,7 @@ function isUnavailableDexEvidence(liq: DexLiquidityData): boolean {
  * observed: an NR score is a missing activity reading, not a missing market.
  */
 function isObservedOnDex(liq: DexLiquidityData): boolean {
-  return !isUnavailableDexEvidence(liq) && liq.poolCount > 0 && liq.totalTvlUsd > 0 &&
+  return !isUnavailableDexEvidence(liq) && liq.poolCount > 0 && liq.totalTvlUsd != null && liq.totalTvlUsd > 0 &&
     liq.coverageClass != null && liq.coverageClass !== "unobserved" &&
     liq.liquidityEvidenceClass != null && liq.liquidityEvidenceClass !== "unobserved";
 }
@@ -162,7 +162,7 @@ function computeLiquidityStats(
         depthToMcapValues.push(coinDepthRatio);
       }
     }
-    if (liq.tvlChange7d != null && Number.isFinite(liq.tvlChange7d) && liq.totalTvlUsd > 0) {
+    if (liq.tvlChange7d != null && Number.isFinite(liq.tvlChange7d) && liq.totalTvlUsd != null && liq.totalTvlUsd > 0) {
       change7dValues.push(liq.tvlChange7d);
       // A published -100.00% (any >99.996% collapse) has no invertible prior
       // value; adding Infinity would turn the whole aggregate into NaN.

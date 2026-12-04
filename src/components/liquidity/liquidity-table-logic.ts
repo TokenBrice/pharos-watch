@@ -31,11 +31,11 @@ export interface LiquidityRow {
  * Unavailable or non-positive supply returns null (never 0% or Infinity).
  */
 export function computeDepthToMcapRatio(
-  totalTvlUsd: number,
+  totalTvlUsd: number | null,
   mcapUsd: number | null | undefined,
 ): number | null {
   if (mcapUsd == null || !Number.isFinite(mcapUsd) || mcapUsd <= 0) return null;
-  if (!Number.isFinite(totalTvlUsd) || totalTvlUsd < 0) return null;
+  if (totalTvlUsd == null || !Number.isFinite(totalTvlUsd) || totalTvlUsd < 0) return null;
   return totalTvlUsd / mcapUsd;
 }
 

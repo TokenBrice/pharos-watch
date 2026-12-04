@@ -443,6 +443,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     path: API_PATHS.blacklist(),
     strictContract: true,
     probeGroup: "public",
+    cacheKeyQueryParams: ["stablecoin", "chain", "chainId", "eventType", "q", "sortBy", "sortDirection", "limit", "offset", "includeTotal", "cursor"],
   }),
   publicGet({
     key: "blacklist-summary",
@@ -463,6 +464,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     path: API_PATHS.events(),
     strictContract: true,
     probeGroup: "public",
+    cacheKeyQueryParams: ["event", "type", "class", "severityFloor", "since", "until", "limit", "includeTotal", "cursor", "coin", "pegCurrency", "chain", "q"],
   }),
   publicGet({
     key: "usds-status",
@@ -482,6 +484,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     path: API_PATHS.dexLiquidityCoin(),
     publicApiAccess: "site-only",
     strictContract: true,
+    cacheKeyQueryParams: ["stablecoin"],
   }),
   publicGet({
     key: "dex-liquidity-table",
@@ -498,18 +501,21 @@ const BASE_ENDPOINT_DEFINITIONS = [
     // Multi-megabyte executable-route evidence stays on the keyed public API;
     // the frontend reads the evidence-free chart-history route instead.
     siteDataAccess: "denied",
+    cacheKeyQueryParams: ["stablecoin", "days"],
   }),
   publicGet({
     key: "dex-liquidity-chart-history",
     path: API_PATHS.dexLiquidityChartHistoryBase(),
     publicApiAccess: "site-only",
     strictContract: true,
+    cacheKeyQueryParams: ["stablecoin", "days"],
   }),
   publicGet({
     key: "supply-history",
     path: API_PATHS.supplyHistoryBase(),
     probeGroup: "public",
     probePath: API_PATHS.supplyHistory("usdt-tether"),
+    cacheKeyQueryParams: ["stablecoin", "days", "range"],
   }),
   publicGet({
     key: "daily-digest",
@@ -521,6 +527,7 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "digest-archive",
     path: API_PATHS.digestArchive(),
     probeGroup: "public",
+    cacheKeyQueryParams: ["history", "cursor"],
   }),
   publicGet({
     key: "digest-promo",
@@ -533,11 +540,13 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "digest-snapshot",
     path: API_PATHS.digestSnapshotBase(),
     // Requires a date-specific snapshot that is not stable enough for a generic canary probe.
+    cacheKeyQueryParams: ["date"],
   }),
   publicGet({
     key: "snapshots-index",
     path: API_PATHS.snapshotsIndex(),
     probeGroup: "public",
+    cacheKeyQueryParams: ["cursor", "limit"],
   }),
   publicGet({
     // Dynamic shape; runtime routing is registered via DYNAMIC_ENDPOINT_DESCRIPTORS.
@@ -557,12 +566,14 @@ const BASE_ENDPOINT_DEFINITIONS = [
     key: "yield-rankings",
     path: API_PATHS.yieldRankings(),
     probeGroup: "public",
+    cacheKeyQueryParams: ["projection"],
   }),
   publicGet({
     key: "yield-rankings-coin",
     path: API_PATHS.yieldRankingsCoin(),
     publicApiAccess: "site-only",
     strictContract: true,
+    cacheKeyQueryParams: ["stablecoin"],
   }),
   publicGet({
     key: "yield-adapter-manifest",
@@ -575,24 +586,28 @@ const BASE_ENDPOINT_DEFINITIONS = [
     path: API_PATHS.yieldHistoryBase(),
     probeGroup: "public",
     probePath: API_PATHS.yieldHistoryProbe("usdt-tether"),
+    cacheKeyQueryParams: ["stablecoin", "days", "mode", "sourceKey"],
   }),
   publicGet({
     key: "safety-score-history",
     path: API_PATHS.safetyScoreHistoryBase(),
     probeGroup: "public",
     probePath: API_PATHS.safetyScoreHistoryProbe("usdt-tether"),
+    cacheKeyQueryParams: ["stablecoin", "days"],
   }),
   publicGet({
     key: "safety-score-history-v2",
     path: API_PATHS.safetyScoreHistoryV2Base(),
     probeGroup: "public",
     probePath: API_PATHS.safetyScoreHistoryV2("usdt-tether"),
+    cacheKeyQueryParams: ["stablecoin", "days"],
   }),
   publicGet({
     key: "stability-index",
     path: API_PATHS.stabilityIndex(),
     strictContract: true,
     probeGroup: "public",
+    cacheKeyQueryParams: ["detail", "days"],
   }),
   publicGet({
     key: "report-cards-v9",
@@ -611,9 +626,10 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "report-cards-v9-detail",
     path: API_PATHS.reportCardsV9Detail(),
-    publicApiAccess: "site-only",
     cacheBypass: true,
     strictContract: true,
+    probeGroup: "public",
+    probePath: API_PATHS.reportCardsV9Detail("usdt-tether"),
   }),
   // Free lane: grade-only projection of the V9 publication, no X-API-Key.
   publicGet({
@@ -709,35 +725,41 @@ const BASE_ENDPOINT_DEFINITIONS = [
     path: API_PATHS.redemptionBackstopCoin(),
     publicApiAccess: "site-only",
     strictContract: true,
+    cacheKeyQueryParams: ["stablecoin"],
   }),
   publicGet({
     key: "mint-burn-flows",
     path: API_PATHS.mintBurnFlowsBase(),
     strictContract: true,
     probeGroup: "public",
+    cacheKeyQueryParams: ["stablecoin", "hours"],
   }),
   publicGet({
     key: "mint-burn-events",
     path: API_PATHS.mintBurnEventsBase(),
     probeGroup: "public",
     probePath: API_PATHS.mintBurnEvents({ stablecoin: "usdt-tether" }),
+    cacheKeyQueryParams: ["stablecoin", "direction", "chain", "burnType", "scope", "minAmount", "limit", "offset", "includeTotal", "cursor"],
   }),
   publicGet({
     key: "stress-signals",
     path: API_PATHS.stressSignalsBase(),
     strictContract: true,
     probeGroup: "public",
+    cacheKeyQueryParams: ["stablecoin", "days"],
   }),
   publicGet({
     key: "chains",
     path: API_PATHS.chains(),
     probeGroup: "public",
+    cacheKeyQueryParams: ["chain"],
   }),
   publicGet({
     key: "non-usd-share",
     path: API_PATHS.nonUsdShareBase(),
     probeGroup: "public",
     probePath: API_PATHS.nonUsdShare(90),
+    cacheKeyQueryParams: ["days"],
   }),
   publicGet({
     key: "telegram-pulse",

@@ -5,6 +5,7 @@ compatibility_date = "2026-04-18"
 # Without global fetch semantics those same-Worker self-fetches can return
 # Cloudflare 522s from inside the Worker even when external clients are healthy.
 compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
+workers_dev = false
 preview_urls = false
 minify = true
 keep_names = true

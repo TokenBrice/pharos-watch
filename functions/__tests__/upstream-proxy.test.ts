@@ -15,6 +15,9 @@ const PROXY_OPTIONS = {
   fetchFailedMessage: "upstream fetch failed",
 };
 
+const run = (overrides: Partial<Parameters<typeof fetchUpstreamProxy>[1]> = {}, request = new Request("https://pharos.watch/proxy")) =>
+  fetchUpstreamProxy(request, { ...PROXY_OPTIONS, ...overrides });
+
 describe("fetchUpstreamProxy", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -35,10 +38,7 @@ describe("fetchUpstreamProxy", () => {
       },
     }));
 
-    const result = await fetchUpstreamProxy(
-      new Request("https://pharos.watch/proxy"),
-      PROXY_OPTIONS,
-    );
+    const result = await run();
 
     expect(result.ok).toBe(true);
     if (!result.ok) return;
@@ -61,10 +61,7 @@ describe("fetchUpstreamProxy", () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => undefined);
     vi.spyOn(globalThis, "fetch").mockRejectedValue(new TypeError("network down"));
 
-    const result = await fetchUpstreamProxy(
-      new Request("https://pharos.watch/proxy"),
-      PROXY_OPTIONS,
-    );
+    const result = await run();
 
     expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
     expect(warnSpy).toHaveBeenCalledOnce();
@@ -84,10 +81,7 @@ describe("fetchUpstreamProxy", () => {
     });
     vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
 
-    const result = await fetchUpstreamProxy(
-      new Request("https://pharos.watch/proxy"),
-      PROXY_OPTIONS,
-    );
+    const result = await run();
 
     expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
     if (result.ok) return;
@@ -108,10 +102,7 @@ describe("fetchUpstreamProxy", () => {
     }));
     vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
 
-    const result = await fetchUpstreamProxy(
-      new Request("https://pharos.watch/proxy"),
-      PROXY_OPTIONS,
-    );
+    const result = await run();
 
     expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
     if (result.ok) return;
@@ -137,10 +128,7 @@ describe("fetchUpstreamProxy", () => {
       headers: lengthKind === "declared" ? { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) } : {},
     });
     const binding = { fetch: vi.fn(async (_request: Request) => upstream) };
-    const result = await fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), {
-      ...PROXY_OPTIONS,
-      serviceBinding: binding,
-    });
+    const result = await run({ serviceBinding: binding });
     expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
     expect(result.response.status).toBe(502);
     expect(cancel).toHaveBeenCalledWith(expect.objectContaining({ name: "ProxyResponseTooLargeError" }));
@@ -153,10 +141,7 @@ describe("fetchUpstreamProxy", () => {
       status: 304,
       headers: { ETag: '"generation-1"', Age: "59" },
     })) };
-    const result = await fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), {
-      ...PROXY_OPTIONS,
-      serviceBinding: binding,
-    });
+    const result = await run({ serviceBinding: binding });
     expect(result.ok).toBe(true);
     expect(result.response.status).toBe(304);
     expect(result.response.body).toBeNull();
@@ -174,11 +159,7 @@ describe("fetchUpstreamProxy", () => {
       })),
     };
     let settled = false;
-    const pending = fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), {
-      ...PROXY_OPTIONS,
-      serviceBinding: binding,
-      timeoutMs: 100,
-    }).then((result) => { settled = true; return result; });
+    const pending = run({ serviceBinding: binding, timeoutMs: 100 }).then((result) => { settled = true; return result; });
     await vi.advanceTimersByTimeAsync(99);
     expect(settled).toBe(false);
     expect(binding.fetch.mock.calls[0][0].signal.aborted).toBe(false);
@@ -204,10 +185,7 @@ describe("fetchUpstreamProxy", () => {
       });
     });
     let settled = false;
-    const pending = fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), {
-      ...PROXY_OPTIONS,
-      timeoutMs: 100,
-    }).then((result) => {
+    const pending = run({ timeoutMs: 100 }).then((result) => {
       settled = true;
       return result;
     });
@@ -234,14 +212,14 @@ describe("fetchUpstreamProxy", () => {
         controller.close();
       },
     })));
-    const result = await fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), PROXY_OPTIONS);
+    const result = await run();
     expect(result.ok).toBe(true);
     const buffered = await result.response.arrayBuffer();
     expect(buffered.byteLength).toBe(MAX_PROXY_RESPONSE_BODY_BYTES);
     expect(Buffer.from(buffered).equals(Buffer.from(bytes.buffer))).toBe(true);
   });
 
-  it("rejects a safe declared cap-plus-one without pulling content", async () => {
+  it.each([false, true])("rejects a safe declared cap-plus-one pre-header without pulling content (streamBody=%s)", async (streamBody) => {
     const pull = vi.fn();
     const cancel = vi.fn();
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream({
@@ -250,7 +228,7 @@ describe("fetchUpstreamProxy", () => {
     }, { highWaterMark: 0 }), {
       headers: { "Content-Length": String(MAX_PROXY_RESPONSE_BODY_BYTES + 1) },
     }));
-    const result = await fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), PROXY_OPTIONS);
+    const result = await run({ streamBody });
     expect(result).toMatchObject({ ok: false, errorKind: "fetch-error" });
     expect(result.response.status).toBe(502);
     expect(pull).not.toHaveBeenCalled();
@@ -259,7 +237,7 @@ describe("fetchUpstreamProxy", () => {
 
   it("preserves a bodyless 204 response", async () => {
     vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(null, { status: 204 }));
-    const result = await fetchUpstreamProxy(new Request("https://pharos.watch/proxy"), PROXY_OPTIONS);
+    const result = await run();
     expect(result.ok).toBe(true);
     expect(result.response.status).toBe(204);
     expect(result.response.body).toBeNull();
@@ -287,7 +265,7 @@ describe("fetchUpstreamProxy", () => {
     const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValue(response);
     const requestController = new AbortController();
     const request = new Request("https://pharos.watch/proxy", { signal: requestController.signal });
-    const resultPromise = fetchUpstreamProxy(request, { ...PROXY_OPTIONS, timeoutMs: 100 });
+    const resultPromise = run({ timeoutMs: 100 }, request);
     const abortReason = new DOMException("client disconnected", "AbortError");
 
     await readStarted;
@@ -304,5 +282,49 @@ describe("fetchUpstreamProxy", () => {
     expect(fetchSpy.mock.calls[0]?.[1]?.signal?.reason).toBe(abortReason);
     await vi.advanceTimersByTimeAsync(1);
     expect(vi.getTimerCount()).toBe(0);
+  });
+  describe("streamBody", () => {
+    const STREAM = { streamBody: true, timeoutMs: 100 };
+
+    it("passes the body through with Retry-After and releases the deadline at EOF or for a bodyless 304", async () => {
+      vi.useFakeTimers();
+      vi.spyOn(globalThis, "fetch")
+        .mockResolvedValueOnce(new Response("busy", { status: 503, headers: { "Retry-After": "45" } }))
+        .mockResolvedValueOnce(new Response(null, { status: 304, headers: { ETag: '"g1"' } }));
+      const streamed = await run(STREAM);
+      expect(streamed).toMatchObject({ ok: true, response: { status: 503 } });
+      expect(streamed.response.headers.get("Retry-After")).toBe("45");
+      expect(vi.getTimerCount()).toBe(1);
+      await expect(streamed.response.text()).resolves.toBe("busy");
+      expect(vi.getTimerCount()).toBe(0);
+      const notModified = await run(STREAM);
+      expect(notModified.response.status).toBe(304);
+      expect(notModified.response.body).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it.each(["overflow", "deadline"] as const)("errors the committed body stream on %s and cancels upstream", async (failure) => {
+      vi.useFakeTimers();
+      const cancel = vi.fn();
+      vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(new ReadableStream<Uint8Array>({
+        start(controller) {
+          if (failure === "overflow") {
+            controller.enqueue(new Uint8Array(MAX_PROXY_RESPONSE_BODY_BYTES));
+            controller.enqueue(new Uint8Array([1]));
+          }
+        },
+        cancel,
+      })));
+      const result = await run(STREAM);
+      expect(result).toMatchObject({ ok: true, response: { status: 200 } });
+      const body = result.response.arrayBuffer();
+      const settled = expect(body).rejects.toMatchObject({
+        name: failure === "overflow" ? "ProxyResponseTooLargeError" : "TimeoutError",
+      });
+      await vi.advanceTimersByTimeAsync(100);
+      await settled;
+      expect(cancel).toHaveBeenCalledOnce();
+      expect(vi.getTimerCount()).toBe(0);
+    });
   });
 });

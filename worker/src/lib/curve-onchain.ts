@@ -104,7 +104,9 @@ export async function fetchCurveOnchainPrices(
   type ChainResolution =
     | { chain: string; blockNumber: number; blockTimestamp: number }
     | { chain: string; error: string };
-  const chainResolutions: ChainResolution[] = await Promise.all(
+  // allSettled: a rejected chain must not leave sibling RPCs in flight while the
+  // caller opens more fetches; the first rejection is still rethrown once all settle.
+  const settledResolutions = await Promise.allSettled(
     chains.map(async (chain): Promise<ChainResolution> => {
       const blockNumber = await fetchEvmBlockNumber(chain, { chainRpcs, signal });
       if (blockNumber == null) return { chain, error: `eth_blockNumber unavailable for ${chain}` };
@@ -113,6 +115,10 @@ export async function fetchCurveOnchainPrices(
       return { chain, blockNumber, blockTimestamp };
     }),
   );
+  const chainResolutions: ChainResolution[] = settledResolutions.map((settled) => {
+    if (settled.status === "rejected") throw settled.reason;
+    return settled.value;
+  });
   for (const entry of chainResolutions) {
     if ("error" in entry) {
       return { kind: "upstream-error", value: emptyBatch, reason: entry.error };

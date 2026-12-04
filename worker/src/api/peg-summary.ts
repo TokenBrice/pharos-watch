@@ -20,7 +20,7 @@ import { buildMethodologyEnvelope } from "../lib/api-methodology";
 import { getDepegThresholdBpsForPegCurrency, MAX_OPEN_DEPEG_EVENTS } from "../lib/depeg-threshold-policy";
 import { rowPriceCoverage, type DepegRow } from "../lib/depeg-helpers";
 import { parseJson } from "../lib/json-parse";
-import { loadStablecoinsCache } from "../lib/stablecoins-cache";
+import { loadStablecoinsCache, type LoadStablecoinsCacheOptions } from "../lib/stablecoins-cache";
 import {
   derivePegAnalyticsSnapshot,
   pickPrimaryOpenIncidentAtClock,
@@ -399,8 +399,11 @@ type DexPriceReadResult =
   | { kind: "ok"; results: DexPriceRow[] }
   | { kind: "degraded"; reason: "dex-prices-read-failed"; results: DexPriceRow[] };
 
-export const handlePegSummary = async (db: D1Database): Promise<Response> => {
-  const stablecoinsCache = await loadStablecoinsCache(db, { mode: "strict" });
+export const handlePegSummary = async (
+  db: D1Database,
+  overrides: Pick<LoadStablecoinsCacheOptions, "readCache"> = {},
+): Promise<Response> => {
+  const stablecoinsCache = await loadStablecoinsCache(db, { mode: "strict", readCache: overrides.readCache });
   if (stablecoinsCache.kind !== "ok") {
     if (stablecoinsCache.reason === "missing-cache") {
       return errorResponse(503, "Data not yet available");

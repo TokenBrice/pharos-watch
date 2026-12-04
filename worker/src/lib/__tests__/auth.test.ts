@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { verifyAccessJwtClaims } from "@shared/lib/cloudflare-access-jwt";
+import { verifyAccessJwt, verifyAccessJwtClaims } from "@shared/lib/cloudflare-access-jwt";
 import {
   applyOpsApiAccessActor,
   hasValidAdminCredential,
@@ -39,20 +39,9 @@ describe("auth helpers", () => {
     expect(result?.status).toBe(401);
   });
 
-  it("rejects ops-api requests when no env configured", async () => {
-    const request = new Request("https://ops-api.pharos.watch/api/status", {
-      headers: { "Cf-Access-Jwt-Assertion": "some-jwt" },
-    });
-    const result = await hasValidAdminCredential(request, false, {});
-    expect(result).toBe(false);
-  });
-
-  it("rejects ops-api requests when the audience is configured but the team domain is missing", async () => {
-    const request = new Request("https://ops-api.pharos.watch/api/status", {
-      headers: { "Cf-Access-Jwt-Assertion": "some-jwt" },
-    });
-    const result = await hasValidAdminCredential(request, false, { CF_ACCESS_OPS_API_AUD: "test-aud" });
-    expect(result).toBe(false);
+  it.each([[{}, "some-jwt"], [{ CF_ACCESS_OPS_API_AUD: "test-aud" }, "some-jwt"], [TEST_ENV, null]])("rejects ops-api requests with env %j and JWT %s", async (env, jwt) => {
+    const request = new Request("https://ops-api.pharos.watch/api/status", { headers: jwt ? { "Cf-Access-Jwt-Assertion": jwt } : {} });
+    expect(await hasValidAdminCredential(request, false, env)).toBe(false);
   });
 
   it("rejects malformed admin request URLs", async () => {
@@ -61,12 +50,6 @@ describe("auth helpers", () => {
       headers: new Headers({ "Cf-Access-Jwt-Assertion": "some-jwt" }),
     } as unknown as Request;
     expect(await hasValidAdminCredential(malformed, false, TEST_ENV)).toBe(false);
-  });
-
-  it("rejects ops-api requests without JWT header", async () => {
-    const request = new Request("https://ops-api.pharos.watch/api/status");
-    const result = await hasValidAdminCredential(request, false, TEST_ENV);
-    expect(result).toBe(false);
   });
 
   it("accepts ops-api request with valid JWT", async () => {
@@ -240,6 +223,14 @@ describe("auth helpers", () => {
 
       const publicRequest = new Request("https://api.pharos.watch/api/stablecoins");
       expect(await applyOpsApiAccessActor(publicRequest, TEST_ENV)).toBe(publicRequest);
+    });
+
+    it.each([["human-jwt", true], ["monitor-jwt", true], ["invalid-jwt", false]])("forwards the %s verdict to the admin gate once", async (token, admin) => {
+      const routed = await apply(token) as Request;
+      vi.mocked(verifyAccessJwt).mockClear();
+      expect([await hasValidAdminCredential(routed, false, TEST_ENV), await hasValidAdminCredential(routed),
+        await hasValidAdminCredential(new Request(routed), false, TEST_ENV)]).toEqual([admin, false, false]);
+      expect(verifyAccessJwt).toHaveBeenCalledTimes(1);
     });
   });
 

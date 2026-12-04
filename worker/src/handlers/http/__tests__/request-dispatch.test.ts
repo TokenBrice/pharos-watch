@@ -180,6 +180,19 @@ describe("handleHttpRequestImpl", () => {
     expect(mocks.writeEdgeCache.mock.calls[1][1].headers.get("ETag")).toBe(etag);
   });
 
+  it.each([
+    [{ Warning: '199 - "advisory"', "X-Data-Updated-At": "now" }, "public, s-maxage=15, max-age=60, stale-while-revalidate=300"],
+    [{ "X-Data-Updated-At": "unknown" }, "no-store"],
+  ])("finalizes the producer clock before validators and cache admission %#", async (headers, expected) => {
+    mocks.route.mockResolvedValue(new Response("{}", { headers: {
+      "Cache-Control": "public, s-maxage=300, max-age=60, stale-while-revalidate=300",
+      ...headers, "X-Data-Updated-At": headers["X-Data-Updated-At"].replace("now", String(Math.floor(Date.now() / 1000))),
+    } }));
+    const response = await handleHttpRequestImpl(new Request("https://api.pharos.watch/api/stablecoins"), makeEnv(), makeCtx());
+    expect(mocks.writeEdgeCache.mock.calls[0][1].headers.get("Cache-Control")).toBe(expected);
+    expect(response.headers.get("ETag") === null).toBe(expected === "no-store");
+  });
+
   it("does not return 304 when delayed homepage composition crosses a producer deadline", async () => {
     const now = 1_800_000_000;
     const clock = vi.spyOn(Date, "now").mockReturnValue(now * 1000);

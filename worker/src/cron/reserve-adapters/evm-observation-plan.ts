@@ -1,3 +1,4 @@
+import { mapWithConcurrency } from "../../lib/concurrency";
 import type { EvmCodeIdentityCheckResult } from "../../lib/evm-code-identity-error";
 import { toErrorMessage } from "@shared/lib/error-utils";
 import type { LiveReserveWarning } from "@shared/types/live-reserves";
@@ -404,7 +405,7 @@ export async function codeIdentityChecks<
   };
 
   if (options.parallel) {
-    const observedCodes = await Promise.all(codeEntries.map(readCode));
+    const observedCodes = await mapWithConcurrency(codeEntries, 4, readCode);
     const unavailable = observedCodes.find((entry) => entry.code == null);
     if (unavailable) {
       return inspectCode(unavailable, unavailable.code)!;
@@ -413,7 +414,7 @@ export async function codeIdentityChecks<
       const failure = inspectCode(entry, entry.code);
       if (failure) return failure;
     }
-    const observedSlots = await Promise.all(proxies.map(readSlot));
+    const observedSlots = await mapWithConcurrency(proxies, 4, readSlot);
     const unavailableSlot = observedSlots.find(({ slot }) => implementationAddressFromSlot(slot) == null);
     if (unavailableSlot) {
       return inspectSlot(unavailableSlot.identity, unavailableSlot.slot)!;
