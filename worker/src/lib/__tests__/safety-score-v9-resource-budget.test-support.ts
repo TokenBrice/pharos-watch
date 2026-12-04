@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { spawn, spawnSync } from "node:child_process";
-import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
+import { appendFileSync, copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, relative, resolve } from "node:path";
 import { hostname, release } from "node:os";
@@ -21,6 +21,11 @@ export const RESOURCE_MEASUREMENT_DEADLINE_MS = 300_000;
 const DEADLINE_ERROR = "overall-resource-measurement-deadline-exceeded";
 class ResourceWallTimeout extends Error {
   constructor() { super(DEADLINE_ERROR); }
+}
+/** Rethrows after every sibling settled, preferring the shared wall-timeout verdict. */
+function throwFirstRejection(outcomes: readonly PromiseSettledResult<unknown>[]) {
+  const reasons = outcomes.flatMap((outcome) => outcome.status === "rejected" ? [outcome.reason] : []);
+  if (reasons.length) throw reasons.find((reason) => reason instanceof ResourceWallTimeout) ?? reasons[0];
 }
 export function readHeavyProbeBuildSettings(root: string) {
   const path = resolve(root, "worker/wrangler.heavy.toml");
@@ -295,12 +300,22 @@ export function runResourceChild(root: string, entry: string, protocol: Record<s
   }, result.stdout ?? "", result.stderr ?? "", !!result.error && "code" in result.error && result.error.code === "ETIMEDOUT");
 }
 
+const activeResourceChildren = new Set<ChildProcess>();
+/** Suite teardown: SIGKILL every spawned child and wait for its evidence files before the directory goes. */
+export async function killActiveResourceChildren(): Promise<void> {
+  await Promise.all([...activeResourceChildren].map((childProcess) => new Promise<void>((resolveClosed) => {
+    childProcess.once("close", () => resolveClosed());
+    childProcess.kill("SIGKILL");
+  })));
+}
+
 /** Async twin of runResourceChild so the live and natural children can overlap. */
 export function runResourceChildAsync(root: string, entry: string, protocol: Record<string, string>, flags: string[], directory: string, name: string, deadline = Date.now() + RESOURCE_MEASUREMENT_DEADLINE_MS): Promise<ChildResult> {
   const remaining = deadline - Date.now();
   if (remaining <= 0) return Promise.resolve(timedOutBeforeSpawn());
   return new Promise((resolveChild) => {
     const childProcess = spawn(process.execPath, ["--import", OFFLINE_PRELOAD, ...flags, entry], { cwd: root, env: resourceChildEnvironment(protocol), stdio: ["ignore", "pipe", "pipe"] });
+    activeResourceChildren.add(childProcess);
     let stdout = "";
     let stderr = "";
     let overflow = false;
@@ -313,11 +328,130 @@ export function runResourceChildAsync(root: string, entry: string, protocol: Rec
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      activeResourceChildren.delete(childProcess);
       resolveChild(childReport(directory, name, { status, signal, error }, stdout, stderr, timedOut, overflow));
     };
     childProcess.on("error", (error) => finish(null, null, error.message));
     childProcess.on("close", (status, signal) => finish(status, signal, null));
   });
+}
+
+/** Best-effort LPT gate: highest registered priority first, FIFO among ties. */
+export function createPriorityConcurrencyGate(limit: number, batchWindowMs = 20) {
+  let active = 0;
+  let timer: NodeJS.Timeout | undefined;
+  const waiters: Array<{ priority: number; start: () => void }> = [];
+  function dispatch() {
+    while (active < limit && waiters.length) {
+      let best = 0;
+      for (let index = 1; index < waiters.length; index += 1) if (waiters[index].priority > waiters[best].priority) best = index;
+      active += 1;
+      waiters.splice(best, 1)[0].start();
+    }
+  }
+  async function run<T>(priority: number, work: () => Promise<T>): Promise<T> {
+    await new Promise<void>((start) => {
+      waiters.push({ priority, start });
+      if (timer) return;
+      // The first idle submission waits one window so concurrently registered tests are all ranked.
+      if (active === 0) timer = setTimeout(() => { timer = undefined; dispatch(); }, batchWindowMs);
+      else dispatch();
+    });
+    try {
+      return await work();
+    } finally {
+      active -= 1;
+      dispatch();
+    }
+  }
+  return Object.assign(run, { dispose() { clearTimeout(timer); timer = undefined; } });
+}
+
+/** Queue lane width; invalid explicit values fail closed instead of silently widening. */
+export function resolveQueueConcurrency(raw = process.env.PHAROS_V9_QUEUE_CONCURRENCY): number {
+  if (raw === undefined || raw === "") return 4;
+  if (!/^[1-8]$/u.test(raw)) throw new Error(`invalid-queue-concurrency:${JSON.stringify(raw)} (expected integer 1..8)`);
+  return Number(raw);
+}
+
+const QUEUE_CHILD_LIMIT_MS = 180_000;
+const PARITY_CHILD_LIMIT_MS = 120_000;
+const FAILURE_TAIL_BYTES = 64 * 1024;
+// Longest-processing-time first: every 128 MiB Queue child outranks every 512 MiB parity child.
+const QUEUE_PRIORITY: Record<string, number> = { "343-commit-expiry-default": 280, "343-eval-default": 270, "560-none-default": 260, "450-none-640": 255, "343-none-default": 240 };
+const PARITY_PRIORITY: Record<string, number> = { "560-none-default": 140, "450-none-640": 135, "343-commit-expiry-default": 130, "343-eval-default": 125, "343-none-default": 120 };
+
+function readTail(path: string): Buffer {
+  try { return readFileSync(path).subarray(-FAILURE_TAIL_BYTES); } catch { return Buffer.alloc(0); }
+}
+function telemetryLine(directory: string, name: string, prefix: string): Record<string, unknown> | null {
+  const line = readTail(resolve(directory, `${name}.stdout`)).toString().split("\n").find((candidate) => candidate.startsWith(`${prefix}: `));
+  try { return line ? JSON.parse(line.slice(prefix.length + 2)) : null; } catch { return null; }
+}
+
+/**
+ * Queue-lane setup for the Vitest suite: validated gate width, cached latest-schema
+ * template, instrumented probe bundle, and a suite deadline 15 s inside the describe timeout.
+ */
+export async function prepareV9QueueLane(root: string, directory: string, describeTimeoutMs: number) {
+  const concurrency = resolveQueueConcurrency();
+  const schema = await import("@shared/test-utils/latest-schema-sqlite");
+  const template = resolve(directory, "queue-template.sqlite");
+  writeFileSync(template, schema.readLatestSchemaTemplateCache(schema.latestSchemaTemplateCachePath(schema.latestSchemaTemplateKey())) ?? schema.buildLatestSchemaTemplate());
+  const { outfile: probe } = await buildResourceProbe(root, directory, "queue");
+  return { root, directory, template, probe, gate: createPriorityConcurrencyGate(concurrency), suiteDeadlineMs: Date.now() + describeTimeoutMs - 15_000 };
+}
+
+/**
+ * Runs one Queue cohort and its monolithic parity child as independent gated children
+ * (each seeds its own DB; kill guards start on dispatch), then writes one parent-owned
+ * telemetry record so failed cohorts and parity timings always reach the lane artifact.
+ */
+export async function runV9QueueParityCohort(lane: Awaited<ReturnType<typeof prepareV9QueueLane>>, count: number, escalation: string, catalog: string) {
+  const { root, probe, template, directory, gate, suiteDeadlineMs } = lane;
+  const cohort = `${count}-${escalation}-${catalog}`;
+  const name = `queue-${cohort}`;
+  const protocol = {
+    PHAROS_QUEUE_TEMPLATE: template, PHAROS_QUEUE_ASSETS: String(count),
+    ...(catalog === "default" ? {} : { PHAROS_QUEUE_CATALOG: catalog }),
+    PHAROS_QUEUE_ESCALATION: escalation,
+    PHAROS_QUEUE_DB: resolve(directory, `${name}-queue.sqlite`), PHAROS_QUEUE_MONO_DB: resolve(directory, `${name}-mono.sqlite`),
+  };
+  const children = [
+    { kind: "queue", child: name, priority: QUEUE_PRIORITY[cohort] ?? 0, limitMs: QUEUE_CHILD_LIMIT_MS, flags: ["--max-old-space-size=128", "--max-semi-space-size=2"] },
+    { kind: "parity", child: `${name}-parity`, priority: PARITY_PRIORITY[cohort] ?? 0, limitMs: PARITY_CHILD_LIMIT_MS, flags: ["--max-old-space-size=512"] },
+  ] as const;
+  const outcomes = await Promise.allSettled(children.map(({ kind, child, priority, limitMs, flags }) => gate(priority, () =>
+    runResourceChildAsync(root, probe, { ...protocol, PHAROS_QUEUE_MODE: kind }, [...flags], directory, child,
+      Math.min(Date.now() + limitMs, suiteDeadlineMs)))));
+  const [queue, parity] = children.map(({ kind, child }, index) => {
+    const outcome = outcomes[index];
+    const result = outcome.status === "fulfilled" ? outcome.value : null;
+    const telemetry = telemetryLine(directory, child, `${kind}-telemetry`);
+    if (telemetry) console.info(`${kind}-telemetry: ${JSON.stringify(telemetry)}`);
+    const status = result?.status ?? null;
+    const failureDirectory = process.env.PHAROS_V9_RESOURCE_FAILURE_DIR;
+    if ((status !== 0 || !telemetry) && failureDirectory) {
+      try {
+        mkdirSync(failureDirectory, { recursive: true });
+        for (const stream of ["stdout", "stderr"]) writeFileSync(resolve(failureDirectory, `${child}.${stream}`), readTail(resolve(directory, `${child}.${stream}`)));
+      } catch { /* Forensic copy is best-effort; the assertion below still fails the cohort. */ }
+    }
+    const error = outcome.status === "rejected" ? String(outcome.reason) : result?.error ?? null;
+    return { status, signal: result?.signal ?? null, telemetry, stderr: `${error ?? ""}${readTail(resolve(directory, `${child}.stderr`)).toString()}` };
+  });
+  const queueSha = typeof queue.telemetry?.sha === "string" ? queue.telemetry.sha : null;
+  const paritySha = typeof parity.telemetry?.sha === "string" ? parity.telemetry.sha : null;
+  const telemetryPath = process.env.PHAROS_V9_RESOURCE_QUEUE_TELEMETRY;
+  if (telemetryPath) {
+    appendFileSync(telemetryPath, `${JSON.stringify({
+      ...(queue.telemetry ?? {}), cohort, count, escalation,
+      queueStatus: queue.status, queueSignal: queue.signal, parityStatus: parity.status, paritySignal: parity.signal,
+      parityMs: parity.telemetry?.parityMs ?? null, paritySha, shaMatch: queueSha !== null && queueSha === paritySha,
+      missingTelemetry: !queue.telemetry || !parity.telemetry,
+    })}\n`);
+  }
+  return { queue, parity, queueSha, paritySha };
 }
 
 export async function measureV9Resource(root: string, profile: ResourceProfile, runs: number, manifest: PhaseManifest, options: { directory?: string; policyPath?: string; invocationId?: string; allowUnqualifiedPolicy?: boolean; deadlineMs?: number; publicationCycles?: number } = {}) {
@@ -345,22 +479,22 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
     return name.startsWith("live") ? "live" : "natural";
   }
   function recordStage(name: string, durationMs: number, failed: number) {
-    const stage = stages[stageFor(name)];
-    stage.durationMs += durationMs;
+    const stageName = stageFor(name);
+    const stage = stages[stageName];
+    // Parallel correctness children share one wall, recorded around the whole batch.
+    if (stageName !== "correctness") stage.durationMs += durationMs;
     stage.children = (stage.children ?? 0) + 1;
     stage.failed = (stage.failed ?? 0) + failed;
   }
   async function buildBeforeDeadline(mode: "setup" | "live" | "hard-cap") {
     const remaining = deadline - Date.now();
     if (remaining <= 0) throw new ResourceWallTimeout();
-    const started = Date.now();
     let timer: NodeJS.Timeout | undefined;
     try {
       const built = await Promise.race([
         buildResourceProbe(root, directory, mode, profile),
         new Promise<never>((_resolve, reject) => { timer = setTimeout(() => reject(new ResourceWallTimeout()), remaining); }),
       ]);
-      stages.bundle.durationMs += Date.now() - started;
       stages.bundle.builds = (stages.bundle.builds ?? 0) + 1;
       return built;
     } finally { clearTimeout(timer); }
@@ -398,8 +532,13 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
     catch { return [file, null]; }
   }));
   try {
-    const setup = await buildBeforeDeadline("setup");
-    const live = await buildBeforeDeadline("live");
+    const bundleStarted = Date.now();
+    let builds: PromiseSettledResult<Awaited<ReturnType<typeof buildBeforeDeadline>>>[];
+    try {
+      builds = await Promise.allSettled([buildBeforeDeadline("setup"), buildBeforeDeadline("live")]);
+    } finally { stages.bundle.durationMs += Date.now() - bundleStarted; }
+    throwFirstRejection(builds);
+    const [setup, live] = builds.map((build) => (build as PromiseFulfilledResult<Awaited<ReturnType<typeof buildBeforeDeadline>>>).value);
     report.bundle = { esbuildVersion: live.esbuildVersion, wranglerVersion: live.wranglerVersion, settings: live.settings, sha256: live.sha256 };
     const fixturePath = resolve(directory, "fixture.sqlite");
     const fixtureManifest = resolve(directory, "fixture.json");
@@ -463,7 +602,9 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
           PHAROS_RESOURCE_PROFILE: profile, PHAROS_RESOURCE_CYCLES: cyclesEnv, ...env,
         }, [...heap], name),
       })));
-      for (const outcome of outcomes) if (outcome.status === "rejected") throw outcome.reason;
+      throwFirstRejection(outcomes);
+      // Correctness inspection starts only after both measured children exited.
+      const inspectTargets: Array<{ mode: "live" | "hard-cap"; name: string; database: string }> = [];
       for (const outcome of outcomes) {
         if (outcome.status !== "fulfilled") continue;
         const { mode, name, database, output, result } = outcome.value;
@@ -478,9 +619,23 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
         }));
         entry[mode] = { ...result, phaseMaxima, cycles: samples.filter((sample) => sample.type === "cycle-result"), archives: samples.find((sample) => sample.type === "complete")?.archives ?? null };
         entry.violations.push(...result.reasons.map((reason) => ({ ...reason, mode })));
-        flush();
-        if (result.status === 0) {
-          const check = await runFixture(database, "inspect", `${name}-correctness`);
+        if (result.status === 0) inspectTargets.push({ mode, name, database });
+      }
+      flush();
+      if (inspectTargets.length) {
+        const correctnessStarted = Date.now();
+        let checks: PromiseSettledResult<ChildResult>[];
+        try {
+          checks = await Promise.allSettled(inspectTargets.map(({ name, database }) => runFixture(database, "inspect", `${name}-correctness`)));
+        } finally { stages.correctness.durationMs += Date.now() - correctnessStarted; }
+        // Record every sibling's evidence before any wall-timeout propagates.
+        checks.forEach((outcome, index) => {
+          const { mode, name } = inspectTargets[index];
+          if (outcome.status === "rejected") {
+            entry.violations.push({ reason: "correctness-failed", mode, error: String(outcome.reason) });
+            return;
+          }
+          const check = outcome.value;
           if (!check.reasons.length) {
             try {
               const lines = readFileSync(resolve(directory, `${name}-correctness.stdout`), "utf8").trim().split("\n");
@@ -489,7 +644,9 @@ export async function measureV9Resource(root: string, profile: ResourceProfile, 
             } catch (error) { entry.violations.push({ reason: "correctness-protocol-fault", mode, detail: String(error) }); }
           }
           if (check.reasons.length) entry.violations.push({ reason: "correctness-failed", mode, ...check });
-        }
+        });
+        flush();
+        throwFirstRejection(checks);
       }
       const liveCycles = entry.live!.cycles.map((cycle) => cycle.metadata?.publication?.publicationGenerationId);
       const naturalCycles = entry["hard-cap"]!.cycles.map((cycle) => cycle.metadata?.publication?.publicationGenerationId);

@@ -88,24 +88,33 @@ async function seedCycle(cycle: number, clockSec: number) {
     (stablecoin_id, symbol, updated_at, publication_generation_id, publication_state, liquidity_score, coverage_class,
      coverage_confidence, methodology_version, pool_count, chain_count, effective_tvl_usd, balance_measured_tvl_usd,
      organic_measured_tvl_usd, score_components_json) VALUES (?, ?, ?, ?, 'published', 80, 'primary', 1, 'resource-fixture', 1, 1, 10000000, 10000000, 10000000, ?)`);
-  for (const coin of ACTIVE_STABLECOINS) {
-    dexRow.run(coin.id, coin.symbol, dexAt, normalized.dexGenerationId, JSON.stringify({ exitRouteObservations: normalized.dexLiqMap[coin.id].exitRouteObservations,
-      exitRouteObservationCoverage: normalized.dexLiqMap[coin.id].exitRouteObservationCoverage }));
-    sqlite.prepare("INSERT OR REPLACE INTO reserve_composition (stablecoin_id, slices, fetched_at, source) VALUES (?, ?, ?, ?)")
-      .run(coin.id, JSON.stringify(normalized.liveReserveMap[coin.id]), dexAt, "resource-fixture");
-    for (let index = 0; index < (ACTIVE_STABLECOINS.indexOf(coin) < 100 ? 2 : 1); index += 1) {
-      const journal = createReportCardEvidenceJournalV1({ schemaVersion: 1, lane: "reserve", assetId: coin.id,
-        attemptId: `resource-reserve:${clockSec}:${index}`, sourceId: "resource-reserve-adapter", sourceOriginClass: "onchain-observation",
-        attemptCode: "reserve.collector.attempted", admissionCode: "reserve.admission.accepted", fallbackCode: "reserve.fallback.not-used",
-        attemptedAtSec: clockSec - 20 + index, completedAtSec: clockSec - 10 + index, sourceTimestampSec: clockSec - 20 + index,
-        sourceBlock: null, contentSha256: "a".repeat(64), sidecarMaterializationSha256: null });
-      const payload = JSON.stringify(journal);
-      sqlite.prepare(`INSERT INTO report_card_evidence_journal (journal_id, schema_version, lane, asset_id, attempt_id,
-        attempted_at, completed_at, source_id, attempt_code, admission_code, fallback_code, payload_json, payload_bytes, recorded_at)
-        VALUES (?, 1, 'reserve', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(journal.journalId, coin.id, journal.attemptId,
-          journal.attemptedAtSec, journal.completedAtSec, journal.sourceId, journal.attemptCode, journal.admissionCode,
-          journal.fallbackCode, payload, Buffer.byteLength(payload), clockSec);
+  const reserveRow = sqlite.prepare("INSERT OR REPLACE INTO reserve_composition (stablecoin_id, slices, fetched_at, source) VALUES (?, ?, ?, ?)");
+  const journalRow = sqlite.prepare(`INSERT INTO report_card_evidence_journal (journal_id, schema_version, lane, asset_id, attempt_id,
+    attempted_at, completed_at, source_id, attempt_code, admission_code, fallback_code, payload_json, payload_bytes, recorded_at)
+    VALUES (?, 1, 'reserve', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  // One synchronous transaction; the awaited D1 batches stay outside it so they never nest.
+  sqlite.exec("BEGIN");
+  try {
+    for (let coinIndex = 0; coinIndex < ACTIVE_STABLECOINS.length; coinIndex += 1) {
+      const coin = ACTIVE_STABLECOINS[coinIndex];
+      dexRow.run(coin.id, coin.symbol, dexAt, normalized.dexGenerationId, JSON.stringify({ exitRouteObservations: normalized.dexLiqMap[coin.id].exitRouteObservations,
+        exitRouteObservationCoverage: normalized.dexLiqMap[coin.id].exitRouteObservationCoverage }));
+      reserveRow.run(coin.id, JSON.stringify(normalized.liveReserveMap[coin.id]), dexAt, "resource-fixture");
+      for (let index = 0; index < (coinIndex < 100 ? 2 : 1); index += 1) {
+        const journal = createReportCardEvidenceJournalV1({ schemaVersion: 1, lane: "reserve", assetId: coin.id,
+          attemptId: `resource-reserve:${clockSec}:${index}`, sourceId: "resource-reserve-adapter", sourceOriginClass: "onchain-observation",
+          attemptCode: "reserve.collector.attempted", admissionCode: "reserve.admission.accepted", fallbackCode: "reserve.fallback.not-used",
+          attemptedAtSec: clockSec - 20 + index, completedAtSec: clockSec - 10 + index, sourceTimestampSec: clockSec - 20 + index,
+          sourceBlock: null, contentSha256: "a".repeat(64), sidecarMaterializationSha256: null });
+        const payload = JSON.stringify(journal);
+        journalRow.run(journal.journalId, coin.id, journal.attemptId, journal.attemptedAtSec, journal.completedAtSec, journal.sourceId,
+          journal.attemptCode, journal.admissionCode, journal.fallbackCode, payload, Buffer.byteLength(payload), clockSec);
+      }
     }
+    sqlite.exec("COMMIT");
+  } catch (error) {
+    sqlite.exec("ROLLBACK");
+    throw error;
   }
   await appendSupplyAttributionJournalV1(db, [createSupplyAttributionJournalV1({ schemaVersion: 1, lane: "supply-attribution", assetId: "wm-m0",
     attemptId: `resource-supply:${clockSec}`, sourceId: "wm.reviewed-deployment-unit-partition.v1", sourceOriginClass: "onchain-observation",
@@ -117,16 +126,18 @@ async function seedCycle(cycle: number, clockSec: number) {
   if (cycle > 0) {
     sqlite.prepare("INSERT INTO resource_fixture_cache SELECT ?, key, value, updated_at FROM cache WHERE key IN (?, ?, ?, 'stablecoins')")
       .run(cycle, entry.key, seed.key, "report-cards:v9:capture-control:v1");
-    sqlite.prepare("INSERT INTO resource_fixture_sql VALUES (?, 0, ?)").run(cycle,
-      `UPDATE dex_liquidity SET updated_at = ${dexAt}, publication_generation_id = '${normalized.dexGenerationId}'; UPDATE reserve_composition SET fetched_at = ${dexAt};`);
+    sqlite.prepare("INSERT INTO resource_fixture_sql VALUES (?, 0, ?)").run(cycle, `UPDATE reserve_composition SET fetched_at = ${dexAt};`);
     sqlite.prepare("INSERT INTO resource_fixture_clocks VALUES (?, ?)").run(cycle, clockSec);
-    for (const [index, table] of ["report_card_evidence_journal", "safety_score_v9_supply_attribution_journal"].entries()) {
+    // Restore this cycle's exact seeded rows: children delete before parents, parents insert before children.
+    const tables = ["dex_liquidity_publication_generations", "dex_liquidity", "report_card_evidence_journal", "safety_score_v9_supply_attribution_journal"];
+    const inserts = tables.map((table) => {
       sqlite.exec(`CREATE TABLE IF NOT EXISTS resource_fixture_${table} AS SELECT 0 AS cycle, * FROM ${table} WHERE 0`);
       sqlite.prepare(`INSERT INTO resource_fixture_${table} SELECT ?, * FROM ${table}`).run(cycle);
       const columns = sqlite.prepare(`PRAGMA table_info(${table})`).all().map((row) => `"${row.name}"`).join(", ");
-      sqlite.prepare("INSERT INTO resource_fixture_sql VALUES (?, ?, ?)").run(cycle, index + 1,
-        `DELETE FROM ${table}; INSERT INTO ${table} (${columns}) SELECT ${columns} FROM resource_fixture_${table} WHERE cycle = ${cycle};`);
-    }
+      return `INSERT INTO ${table} (${columns}) SELECT ${columns} FROM resource_fixture_${table} WHERE cycle = ${cycle};`;
+    });
+    sqlite.prepare("INSERT INTO resource_fixture_sql VALUES (?, 1, ?)").run(cycle,
+      `${[...tables].reverse().map((table) => `DELETE FROM ${table};`).join(" ")} ${inserts.join(" ")}`);
   }
   return { cycle, clockSec, identity, registryFingerprint: normalized.registryFingerprint, activeAssets: normalized.activeAssetIds.length,
     nativeStoredBytes: Buffer.byteLength(entry.value), nativePayloadSha256: createHash("sha256").update(entry.value).digest("hex") };
@@ -205,6 +216,8 @@ try {
       witnessTextSavingsBytes, factVocabularySavingsBytes, witnessViewBytes, pillarFreshnessBytes,
       expandedWitnessCandidateBytes: envelope.uncompressedBytes + witnessTextSavingsBytes + factVocabularySavingsBytes }));
   } else {
+    // Setup-only durability shortcut; measured children reopen with SQLite defaults.
+    sqlite.exec("PRAGMA synchronous = OFF; PRAGMA journal_mode = MEMORY;");
     for (const name of readdirSync(resolve(process.cwd(), "worker/migrations")).filter((name) => /^\d+.*\.sql$/.test(name)).sort()) sqlite.exec(readFileSync(resolve(process.cwd(), "worker/migrations", name), "utf8"));
     sqlite.exec("CREATE TABLE resource_fixture_cache (cycle INTEGER, key TEXT, value TEXT, updated_at INTEGER); CREATE TABLE resource_fixture_sql (cycle INTEGER, ordinal INTEGER, sql TEXT); CREATE TABLE resource_fixture_clocks (cycle INTEGER, clock INTEGER)");
     const baseClock = Math.ceil(FULL_REGISTRY_CLOCK_SEC / 1800) * 1800 + 22 * 60;
@@ -218,7 +231,8 @@ try {
     assert(publication);
     const current = requireCurrentSafetyScoreV9Publication(publication);
     const rawBytes = Number(JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(SAFETY_SCORE_V9_CACHE_KEYS.publication)!.value)).uncompressedBytes);
-    const cycles = [await seedCycle(1, baseClock + 1800), await seedCycle(2, baseClock + 3600)].slice(0, publicationCycles);
+    const cycles = [await seedCycle(1, baseClock + 1800)];
+    if (publicationCycles > 1) cycles.push(await seedCycle(2, baseClock + 3600));
     writeFileSync(process.env.PHAROS_RESOURCE_MANIFEST!, JSON.stringify({ prior, cycles, fixtureRawPublicationBytes: rawBytes,
       publicationBytes: measurePublicationByteBudget(current, rawBytes),
       reserveJournalAssets: ACTIVE_STABLECOINS.length, reserveJournalRows: ACTIVE_STABLECOINS.length + 100, supplyJournalAssets: 1 }));

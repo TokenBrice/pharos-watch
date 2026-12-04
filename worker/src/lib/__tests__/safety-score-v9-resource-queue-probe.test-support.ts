@@ -76,6 +76,41 @@ function openFastSqlite(path: string): DatabaseSync {
 
 let injected = false;
 
+// Each child seeds and deletes only its own isolated DB, so queue and parity can run concurrently.
+async function seedInputsOnDisk(targetDbPath: string): Promise<number> {
+  const input = makePublishableV9Input(createNativeSafetyScoreV9FullRegistryInput(undefined, ids));
+  const payload = await prepareV9SeedPayload(input);
+  copyFileSync(process.env.PHAROS_QUEUE_TEMPLATE!, targetDbPath);
+  const seedSqlite = new DatabaseSync(targetDbPath);
+  try {
+    seedSqlite.exec("PRAGMA synchronous = OFF; PRAGMA journal_mode = OFF;");
+    const destination = createSqliteD1(seedSqlite);
+    if (escalation === "commit-expiry") {
+      const publishedAtSec = input.clockSec - 1_800;
+      const accepted = makeWorkerSafetyScoreV9Publication({
+        cards: [makeReportCardsV9PipelineGapCard(null, "A", { id: target })],
+        publishedAtSec, asOfSec: publishedAtSec,
+      });
+      await persistSafetyScoreV9Publication(destination, {
+        ...currentInput(accepted),
+        deferPublicMaterialization: true,
+        buildAcceptedProjections: (publication) => buildSafetyScoreV9AcceptedProjections(publication, {
+          [target]: [{
+            routeId: input.dexLiqMap[target]!.exitRouteObservations![0]!.routeId,
+            dexGenerationId: input.dexGenerationId,
+            observationWindowEndedAt: input.clockSec - getDexMeasuredExecutionFreshnessMaxSec() - 1,
+            freshnessMaxSec: getDexMeasuredExecutionFreshnessMaxSec(),
+          }],
+        }),
+      });
+    }
+    await seedPreparedV9Db(destination, payload);
+  } finally {
+    seedSqlite.close();
+  }
+  return input.clockSec;
+}
+
 if (mode === "parity") {
   Object.assign(globalThis, {
     __pharosResourcePhase(phase: string, detail?: unknown) {
@@ -85,67 +120,34 @@ if (mode === "parity") {
       }
     },
   });
-  const expectedSha = process.env.PHAROS_QUEUE_EXPECTED_SHA!;
-  assert.match(expectedSha, /^[0-9a-f]{64}$/u);
-  const monoSqlite = openFastSqlite(monoDbPath);
+  let monoSqlite: DatabaseSync | undefined;
   try {
+    await seedInputsOnDisk(monoDbPath);
+    monoSqlite = openFastSqlite(monoDbPath);
     const mono = createSqliteD1(monoSqlite);
     const monoRes = await computeSafetyScoreV9(mono, undefined, undefined, { ...options, queueMode: "off" });
     assert.equal(JSON.parse(monoRes.metadata!).publication.status, "published", monoRes.metadata ?? "Monolithic publication failed");
-    assert.equal(canonicalSha(monoSqlite), expectedSha);
+    const sha = String(canonicalSha(monoSqlite));
+    assert.match(sha, /^[0-9a-f]{64}$/u);
     assert.equal(injected, escalation === "eval");
     console.info(`parity-telemetry: ${JSON.stringify({
-      count, catalog: TRACKED_SOURCE_COINS.length, escalation, parityMs: Math.round(performance.now() - startedAt),
+      count, catalog: TRACKED_SOURCE_COINS.length, escalation, parityMs: Math.round(performance.now() - startedAt), sha,
     })}`);
   } finally {
-    if (monoSqlite.isOpen) monoSqlite.close();
+    if (monoSqlite?.isOpen) monoSqlite.close();
     rmSync(monoDbPath, { force: true });
   }
 } else {
   assert.ok(process.execArgv.includes("--max-old-space-size=128"));
   assert.ok(process.execArgv.includes("--max-semi-space-size=2"));
 
-  async function seedInputsOnDisk() {
-    const input = makePublishableV9Input(createNativeSafetyScoreV9FullRegistryInput(undefined, ids));
-    const payload = await prepareV9SeedPayload(input);
-    copyFileSync(process.env.PHAROS_QUEUE_TEMPLATE!, monoDbPath);
-    const seedSqlite = new DatabaseSync(monoDbPath);
-    try {
-      seedSqlite.exec("PRAGMA synchronous = OFF; PRAGMA journal_mode = OFF;");
-      const destination = createSqliteD1(seedSqlite);
-      if (escalation === "commit-expiry") {
-        const publishedAtSec = input.clockSec - 1_800;
-        const accepted = makeWorkerSafetyScoreV9Publication({
-          cards: [makeReportCardsV9PipelineGapCard(null, "A", { id: target })],
-          publishedAtSec, asOfSec: publishedAtSec,
-        });
-        await persistSafetyScoreV9Publication(destination, {
-          ...currentInput(accepted),
-          deferPublicMaterialization: true,
-          buildAcceptedProjections: (publication) => buildSafetyScoreV9AcceptedProjections(publication, {
-            [target]: [{
-              routeId: input.dexLiqMap[target]!.exitRouteObservations![0]!.routeId,
-              dexGenerationId: input.dexGenerationId,
-              observationWindowEndedAt: input.clockSec - getDexMeasuredExecutionFreshnessMaxSec() - 1,
-              freshnessMaxSec: getDexMeasuredExecutionFreshnessMaxSec(),
-            }],
-          }),
-        });
-      }
-      await seedPreparedV9Db(destination, payload);
-    } finally {
-      seedSqlite.close();
-    }
-    copyFileSync(monoDbPath, queueDbPath);
-    return input.clockSec;
-  }
-
-  const peaks: Record<string, { heap: number; arrayBuffers: number; combined: number; rss: number; jsonBytes: number; fixedInputBytes: number; rowBytes: number }> = {};
+  const peaks: Record<string, { heap: number; arrayBuffers: number; combined: number; rss: number; jsonBytes: number; fixedInputBytes: number; rowBytes: number; sampleCount: number }> = {};
   const phaseHits = new Set<string>();
   let stage = "";
   function sample() {
     if (!stage) return;
-    const peak = peaks[stage] ??= { heap: 0, arrayBuffers: 0, combined: 0, rss: 0, jsonBytes: 0, fixedInputBytes: 0, rowBytes: 0 };
+    const peak = peaks[stage] ??= { heap: 0, arrayBuffers: 0, combined: 0, rss: 0, jsonBytes: 0, fixedInputBytes: 0, rowBytes: 0, sampleCount: 0 };
+    peak.sampleCount += 1;
     const { heapUsed, arrayBuffers, rss } = process.memoryUsage();
     peak.heap = Math.max(peak.heap, heapUsed);
     peak.arrayBuffers = Math.max(peak.arrayBuffers, arrayBuffers);
@@ -176,7 +178,7 @@ if (mode === "parity") {
   const sampler = setInterval(sample, 10);
   sampler.unref();
   try {
-    const clockSec = await seedInputsOnDisk().catch((error: unknown) => {
+    const clockSec = await seedInputsOnDisk(queueDbPath).catch((error: unknown) => {
       throw new Error(`Queue resource setup failed: ${String(error)}`);
     });
     queueSqlite = openFastSqlite(queueDbPath);

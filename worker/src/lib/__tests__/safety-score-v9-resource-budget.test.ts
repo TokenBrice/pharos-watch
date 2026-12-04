@@ -1,8 +1,6 @@
 import {
-  appendFileSync,
   mkdtempSync,
   readFileSync,
-  writeFileSync,
   rmSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -19,7 +17,9 @@ import { assessSafetyScoreV9ResourceBudget } from "../safety-score-v9/resource-b
 import { buildResourcePressure } from "../cron-resource-pressure";
 import { REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES } from "../report-cards-fixed-input-cache-codec";
 import { createResourceProbeEnv } from "./safety-score-v9-resource-env.test-support";
-import { buildResourceProbe, buildSafetyScoreV9ContagionProbe, runResourceChildAsync } from "./safety-score-v9-resource-budget.test-support";
+import {
+  buildSafetyScoreV9ContagionProbe, killActiveResourceChildren, prepareV9QueueLane, runResourceChildAsync, runV9QueueParityCohort,
+} from "./safety-score-v9-resource-budget.test-support";
 import { hasV9ContagionInput } from "../../../scripts/lib/v9-resource-policy";
 import { measurePublicationByteBudget, PublicationByteMetricsSchema, RESOURCE_PUBLICATION_CARD_UNIT_MAX_BYTES, RESOURCE_PUBLICATION_STREAMED_TOTAL_REGRESSION_MAX_BYTES } from "@shared/lib/safety-score-v9-resource-bytes";
 import { SAFETY_SCORE_V9_PUBLICATION_MAX_WRITE_UNCOMPRESSED_BYTES } from "@shared/lib/safety-score-v9-publication-limits";
@@ -173,48 +173,32 @@ const CONTAGION_HEAP_LIMIT_MIB = 256;
 const CONTAGION_WALL_BUDGET_MS = 90_000;
 let temporaryDirectory = "";
 let bundledProbe = "";
-let queueTemplate = "";
-let queueProbe = "";
 let bundledInputs: string[] = [];
-
-function createConcurrencyGate(limit: number) {
-  let active = 0;
-  const waiters: Array<() => void> = [];
-  return async <T>(work: () => Promise<T>): Promise<T> => {
-    if (active >= limit) await new Promise<void>((resolveWaiter) => waiters.push(resolveWaiter));
-    active += 1;
-    try {
-      return await work();
-    } finally {
-      active -= 1;
-      waiters.shift()?.();
-    }
-  };
-}
-const runQueueSlot = createConcurrencyGate(2);
+let queueLane: Awaited<ReturnType<typeof prepareV9QueueLane>> | undefined;
+// The PR lane runs guard and queue parts in separate jobs; contagion may be preclassified away.
+const RESOURCE_PART = process.env.PHAROS_V9_RESOURCE_PART ?? "all";
+const SKIP_CONTAGION = RESOURCE_PART === "queue" || process.env.PHAROS_V9_RESOURCE_SKIP_CONTAGION === "1";
+// PR Queue part must finish inside its 7-minute job; nightly keeps the 12-minute envelope.
+const QUEUE_DESCRIBE_TIMEOUT_MS = process.env.PHAROS_V9_RESOURCE_EXTENDED === "0" ? 330_000 : 420_000;
 
 describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 contagion and historical capture resource budgets", {
   // Bounded by the 130-second contagion kill guard; Queue children use their own describe timeout.
   timeout: 150_000,
 }, () => {
   beforeAll(async () => {
+    if (!["all", "guard", "queue"].includes(RESOURCE_PART)) throw new Error(`invalid PHAROS_V9_RESOURCE_PART: ${RESOURCE_PART}`);
     temporaryDirectory = mkdtempSync(join(tmpdir(), "pharos-v9-resource-"));
-    const built = buildSafetyScoreV9ContagionProbe(ROOT, temporaryDirectory);
-    bundledProbe = built.outfile;
-    bundledInputs = built.inputs;
-    queueTemplate = join(temporaryDirectory, "queue-template.sqlite");
-    const { buildLatestSchemaTemplate } = await import("@shared/test-utils/latest-schema-sqlite");
-    writeFileSync(queueTemplate, buildLatestSchemaTemplate());
-    queueProbe = (await buildResourceProbe(ROOT, temporaryDirectory, "queue")).outfile;
+    if (!SKIP_CONTAGION) ({ outfile: bundledProbe, inputs: bundledInputs } = buildSafetyScoreV9ContagionProbe(ROOT, temporaryDirectory));
+    if (RESOURCE_PART !== "guard") queueLane = await prepareV9QueueLane(ROOT, temporaryDirectory, QUEUE_DESCRIBE_TIMEOUT_MS);
   }, 60_000);
 
-  afterAll(() => {
-    if (temporaryDirectory) {
-      rmSync(temporaryDirectory, { recursive: true, force: true });
-    }
+  afterAll(async () => {
+    queueLane?.gate.dispose();
+    await killActiveResourceChildren();
+    if (temporaryDirectory) rmSync(temporaryDirectory, { recursive: true, force: true });
   });
 
-  it("selects the contagion matrix for every input the nine-scenario probe bundles", () => {
+  it.skipIf(SKIP_CONTAGION)("selects the contagion matrix for every input the nine-scenario probe bundles", () => {
     const root = resolve(import.meta.dirname, "../../../..");
     // Third-party modules are pinned by the lockfiles, themselves contagion
     // inputs; CI checks out node_modules inside the repo, local worktrees may not.
@@ -232,7 +216,7 @@ describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 co
     expect(inputs.filter((input) => !hasV9ContagionInput([input]))).toEqual([]);
   });
 
-  it("excludes broad schema barrels and sync-cron helpers from publication", () => {
+  it.skipIf(SKIP_CONTAGION)("excludes broad schema barrels and sync-cron helpers from publication", () => {
     for (const path of [
       "shared/types/market.ts",
       "worker/src/cron/sync-stablecoins/shared.ts",
@@ -244,7 +228,7 @@ describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 co
 
 
   // Historical capture byte-size measurement only; the faithful compute harness owns the current guard.
-  it.skipIf(!process.env.SAFETY_SCORE_V9_RESOURCE_CAPTURE)("keeps the frozen same-capture production envelope within both byte budgets", () => {
+  it.skipIf(SKIP_CONTAGION || !process.env.SAFETY_SCORE_V9_RESOURCE_CAPTURE)("keeps the frozen same-capture production envelope within both byte budgets", () => {
     const result = spawnSync(process.execPath, [
       `--max-old-space-size=${CONTAGION_HEAP_LIMIT_MIB}`, "--expose-gc", bundledProbe,
     ], {
@@ -259,7 +243,7 @@ describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 co
       candidateBytes: output.candidateBytes, deltaBytes: output.candidateBytes - FROZEN_BASE.bytes });
   });
 
-  it(`evaluates a bounded nine-scenario matrix within ${CONTAGION_HEAP_LIMIT_MIB} MiB of old-space`, async () => {
+  it.skipIf(SKIP_CONTAGION)(`evaluates a bounded nine-scenario matrix within ${CONTAGION_HEAP_LIMIT_MIB} MiB of old-space`, async () => {
     const result = await runResourceChildAsync(ROOT, bundledProbe, { CONTAGION_MATRIX: "1" },
       [`--max-old-space-size=${CONTAGION_HEAP_LIMIT_MIB}`, "--expose-gc"], temporaryDirectory, "contagion", Date.now() + 130_000);
     expect(result.status, readFileSync(join(temporaryDirectory, "contagion.stderr"), "utf8")).toBe(0);
@@ -281,54 +265,19 @@ describe.skipIf(process.env.PHAROS_V9_RESOURCE_LANE !== "1")("Safety Score V9 co
     expect(output.wallMs, `nine-scenario matrix wallMs=${output.wallMs}`).toBeLessThan(CONTAGION_WALL_BUDGET_MS);
   });
 
-  describe("Queue stage resource and canonical parity gates", { timeout: 420_000 }, () => {
-    // Cap concurrency to 2 after solo contagion so 4-vCPU hosted runners avoid contention.
-    // Run the heaviest cohorts first to minimize total makespan.
-    // The 450/640 qualification cohort (#1827) runs only outside PR validation (8-minute PR job).
+  describe.skipIf(RESOURCE_PART === "guard")("Queue stage resource and canonical parity gates", { timeout: QUEUE_DESCRIBE_TIMEOUT_MS }, () => {
+    // Queue and parity children are scheduled LPT-first through the shared gate (default width 4).
+    // The 450/640 qualification cohort (#1827) runs only outside PR validation.
     const queueCohorts = ([[343, "commit-expiry", "default"], [560, "none", "default"], [343, "eval", "default"], [450, "none", "640"], [343, "none", "default"]] as const)
       .filter(([, , catalog]) => catalog === "default" || process.env.PHAROS_V9_RESOURCE_EXTENDED !== "0");
     it.concurrent.each(queueCohorts)(
       "bounds Queue stage resources and matches canonical publication at %i assets (escalation=%s, catalog=%s)",
-      async (count, escalation, catalog) => runQueueSlot(async () => {
-        const name = `queue-${count}-${escalation}-${catalog}`;
-        const queueDb = join(temporaryDirectory, `${name}-queue.sqlite`);
-        const monoDb = join(temporaryDirectory, `${name}-mono.sqlite`);
-        const sharedProtocol = {
-          PHAROS_QUEUE_TEMPLATE: queueTemplate,
-          PHAROS_QUEUE_ASSETS: String(count),
-          ...(catalog === "default" ? {} : { PHAROS_QUEUE_CATALOG: catalog }),
-          PHAROS_QUEUE_ESCALATION: escalation,
-          PHAROS_QUEUE_DB: queueDb,
-          PHAROS_QUEUE_MONO_DB: monoDb,
-        };
-        const queueResult = await runResourceChildAsync(
-          ROOT, queueProbe, { ...sharedProtocol, PHAROS_QUEUE_MODE: "queue" },
-          ["--max-old-space-size=128", "--max-semi-space-size=2"],
-          temporaryDirectory, name, Date.now() + 180_000,
-        );
-        const stdout = readFileSync(join(temporaryDirectory, `${name}.stdout`), "utf8");
-        const telemetry = stdout.split("\n").find(line => line.startsWith("queue-telemetry:"));
-        if (telemetry) {
-          console.info(telemetry);
-          if (process.env.PHAROS_V9_RESOURCE_QUEUE_TELEMETRY) {
-            appendFileSync(process.env.PHAROS_V9_RESOURCE_QUEUE_TELEMETRY, `${telemetry.slice("queue-telemetry: ".length)}\n`);
-          }
-        }
-        expect(queueResult.status, readFileSync(join(temporaryDirectory, `${name}.stderr`), "utf8")).toBe(0);
-        expect(telemetry).toBeDefined();
-        const parsed = JSON.parse(telemetry!.slice("queue-telemetry: ".length)) as { sha: string };
-        const parityName = `${name}-parity`;
-        const parityResult = await runResourceChildAsync(
-          ROOT, queueProbe, { ...sharedProtocol, PHAROS_QUEUE_MODE: "parity", PHAROS_QUEUE_EXPECTED_SHA: parsed.sha },
-          ["--max-old-space-size=512"],
-          temporaryDirectory, parityName, Date.now() + 90_000,
-        );
-        const parityStdout = readFileSync(join(temporaryDirectory, `${parityName}.stdout`), "utf8");
-        const parityTelemetry = parityStdout.split("\n").find(line => line.startsWith("parity-telemetry:"));
-        if (parityTelemetry) console.info(parityTelemetry);
-        expect(parityResult.status, readFileSync(join(temporaryDirectory, `${parityName}.stderr`), "utf8")).toBe(0);
-        expect(parityTelemetry).toBeDefined();
-      }),
+      async (count, escalation, catalog) => {
+        const { queue, parity, queueSha, paritySha } = await runV9QueueParityCohort(queueLane!, count, escalation, catalog);
+        expect(queue.status, queue.stderr).toBe(0);
+        expect(parity.status, parity.stderr).toBe(0);
+        expect([queueSha, paritySha]).toEqual([expect.stringMatching(/^[0-9a-f]{64}$/u), queueSha]);
+      },
     );
   });
 });

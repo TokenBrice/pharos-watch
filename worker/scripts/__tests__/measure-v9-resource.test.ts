@@ -2,7 +2,7 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { buildSafetyScoreV9ContagionProbe, measureV9Resource, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
+import { buildSafetyScoreV9ContagionProbe, createPriorityConcurrencyGate, measureV9Resource, resolveQueueConcurrency, runResourceChild, validateResourceSamples } from "../../src/lib/__tests__/safety-score-v9-resource-budget.test-support";
 import { calibrateV9Resource } from "../calibrate-v9-resource";
 // Static edge so any change in the contagion closure selects this tripwire.
 import { evaluateV9ContagionScenario } from "@shared/lib/safety-score-v9/contagion";
@@ -85,6 +85,23 @@ describe("V9 resource diagnostic failure modes", () => {
     expect(() => readFileSync(marker)).toThrow();
   });
 
+});
+
+describe("V9 Queue lane scheduling", () => {
+  it("ranks gate work by priority then FIFO, frees rejected slots, disposes its timer and validates width", async () => {
+    const started: string[] = [];
+    const task = (label: string) => async () => { started.push(label); if (label === "top") throw new Error(label); };
+    const gate = createPriorityConcurrencyGate(1, 1);
+    const results = await Promise.allSettled([gate(1, task("low")), gate(3, task("top")), gate(2, task("mid")), gate(3, task("tie"))]);
+    expect([started, results.map((result) => result.status)]).toEqual([["top", "tie", "mid", "low"], ["fulfilled", "rejected", "fulfilled", "fulfilled"]]);
+    const disposed = createPriorityConcurrencyGate(1, 1);
+    void disposed(1, task("never"));
+    disposed.dispose();
+    await new Promise((resolveWait) => setTimeout(resolveWait, 20));
+    expect(started).not.toContain("never");
+    expect([undefined, "", "1", "8"].map((raw) => resolveQueueConcurrency(raw))).toEqual([4, 4, 1, 8]);
+    for (const raw of ["0", "9", "2.5", " 3", "four"]) expect(() => resolveQueueConcurrency(raw), raw).toThrow("invalid-queue-concurrency");
+  });
 });
 
 describe("V9 contagion input decision", () => {
