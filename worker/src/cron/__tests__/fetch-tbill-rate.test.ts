@@ -1014,17 +1014,18 @@ describe("fetchTbillRate", () => {
     expect(calls.some(url => url.includes("sgs.1178/"))).toBe(false);
   });
 
-  const relayAt = FROZEN_NOW.getTime() / 1000 - 7200;
+  const nowSec = FROZEN_NOW.getTime() / 1000, relayAt = nowSec - 7200;
   const relayRow = (overrides = {}) => ({
     schemaVersion: 1, rate: 13.65, recordDate: "2026-06-24", upstreamSeries: "bcb-selic-1178",
     upstreamUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1178/dados/ultimos/1?formato=json",
     fetchedAtSec: relayAt, relayOrigin: "github-actions-bcb-selic-relay", workflowRunId: "42", ...overrides,
   });
   it.each([
-    [relayRow(), null], [relayRow({ fetchedAtSec: relayAt - 46 * 3600 - 1 }), "stale-record"],
-    [relayRow({ recordDate: "2026-06-19" }), "stale-record"], [relayRow({ fetchedAtSec: relayAt + 7501 }), "future-record"],
-    [relayRow({ upstreamSeries: "bcb-cdi" }), "parse-failed"], [relayRow({ upstreamSeries: "bcb-selic" }), "parse-failed"],
-    [relayRow({ x: 1 }), "parse-failed"], ["<", "parse-failed"],
+    [relayRow(), null], [relayRow({ fetchedAtSec: nowSec + 300 }), null],
+    [relayRow({ fetchedAtSec: relayAt - 46 * 3600 - 1 }), "stale-record"],
+    [relayRow({ recordDate: "2026-06-19" }), "stale-record"], [relayRow({ fetchedAtSec: nowSec + 301 }), "future-record"],
+    [relayRow({ rate: 0 }), "parse-failed"], [relayRow({ upstreamSeries: "bcb-cdi" }), "parse-failed"],
+    [relayRow({ upstreamSeries: "bcb-selic" }), "parse-failed"], [relayRow({ x: 1 }), "parse-failed"], ["<", "parse-failed"],
   ])("admits only a valid, fresh SGS relay row; bounds direct MIME (%#)", async (row, failure) => {
     const mime = `text/${"x".repeat(200)}`;
     mockTbillByUrl({ "api.bcb.gov.br": new Response(bcbFixtures.html, { headers: { "Content-Type": `${mime}; charset=utf-8` } }) });
@@ -1036,18 +1037,20 @@ describe("fetchTbillRate", () => {
     const attempts = metadata.brlResponseAttempts as Array<Record<string, unknown>>;
     expect(attempts.map(attempt => [attempt.failure, attempt.contentType])).toEqual([...Array(2).fill(["html-body", mime.slice(0, 100)]), [failure, null]]);
     expect([result.status, attempts[2].provider, result.metadata?.includes("<html>")]).toEqual([failure ? "degraded" : "ok", "bcb-selic-relay", false]);
+    const rawFetched = typeof row === "object" ? row.fetchedAtSec : relayAt;
+    const clampedFetched = Math.min(rawFetched, nowSec);
     expect(writtenBenchmarks().BRL).toMatchObject(failure ? { rate: 14.9, fallbackMode: "bcb-selic-failed-retained" }
-      : { rate: 13.65, fetchedAt: relayAt, lastMarketFetchedAt: relayAt, fallbackMode: null });
+      : { rate: 13.65, fetchedAt: clampedFetched, lastMarketFetchedAt: clampedFetched, fallbackMode: null });
     if (failure) return;
-    expect(attempts[2]).toMatchObject({ upstreamSeries: "bcb-selic-1178", relayFetchedAt: relayAt, relayWorkflowRunId: "42" });
-    installCacheByKey(vi.mocked(getCache), { risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), relayAt) });
+    expect(attempts[2]).toMatchObject({ upstreamSeries: "bcb-selic-1178", relayFetchedAt: rawFetched, relayWorkflowRunId: "42" });
+    installCacheByKey(vi.mocked(getCache), { risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), clampedFetched) });
     const brl = (await loadRiskFreeRateRegistryWithState(db)).registry.BRL!;
-    expect([brl.source, brl.ageSeconds, classifyYieldBenchmarkFreshness(brl, { recordDate: brl.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL })]).toEqual(["bcb-selic-1178-relay", 7200, "healthy"]);
+    expect([brl.source, brl.ageSeconds, classifyYieldBenchmarkFreshness(brl, { recordDate: brl.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL })]).toEqual(["bcb-selic-1178-relay", nowSec - clampedFetched, "healthy"]);
   });
 
   it("relays only admissible SGS into the row the Worker admits", async () => {
     const run = (recordDate: string) => runBcbSelicRelay(["--workflow-run-id", "42"], {
-      client: { queryRaw: sql => String(sqlite.exec(sql)), query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[] },
+      client: { query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[] },
       stdout: { write: () => true }, nowSec: () => relayAt,
       fetchers: [["bcb-selic", async () => null], ["bcb-selic-1178", async () => ({ rate: 13.65, recordDate })]],
     });

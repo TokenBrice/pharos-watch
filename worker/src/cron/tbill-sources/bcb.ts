@@ -172,7 +172,7 @@ const BCB_SELIC_RELAY_UPSTREAM_URLS = {
 export const BcbSelicRelayPayloadSchema = z.strictObject({
   schemaVersion: z.literal(1),
   /** Annual percent after the series' own unit handling; never re-annualized by readers. */
-  rate: z.number().refine(isValidBenchmarkRate),
+  rate: z.number().positive().refine(isValidBenchmarkRate),
   recordDate: z.string().refine(isValidIsoDateOnly),
   upstreamSeries: z.enum(["bcb-selic", "bcb-selic-1178"]),
   upstreamUrl: z.string(),
@@ -240,7 +240,8 @@ export async function tryBcbSelicRelay(
     return null;
   }
   const payload = parsed.data;
-  const failure = classifyBcbSelicObservation(payload.recordDate, Math.floor(Date.now() / 1000), payload.fetchedAtSec);
+  const nowSec = Math.floor(Date.now() / 1000);
+  const failure = classifyBcbSelicObservation(payload.recordDate, nowSec, payload.fetchedAtSec);
   onDiagnostic?.({
     ...empty, bodyBytes, parsed: true, recordDate: payload.recordDate, failure,
     upstreamSeries: payload.upstreamSeries, relayFetchedAt: payload.fetchedAtSec,
@@ -250,7 +251,7 @@ export async function tryBcbSelicRelay(
   return {
     rate: payload.rate,
     recordDate: payload.recordDate,
-    fetchedAt: payload.fetchedAtSec,
+    fetchedAt: Math.min(payload.fetchedAtSec, nowSec),
     source: `${payload.upstreamSeries}-relay`,
   };
 }

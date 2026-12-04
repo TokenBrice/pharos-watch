@@ -76,27 +76,14 @@ describe("loadDlStablecoinPools", () => {
   });
 
   it("rejects and counts pools above the APY envelope", async () => {
-    // B12 — a 1000% single-exposure stablecoin pool is not a yield observation.
-    vi.mocked(getCache).mockResolvedValue({
-      updatedAt: nowSec - 60,
-      value: buildDlStablecoinPoolsCache([
-        makeDlYieldPool({ pool: "plausible", apy: 8, apyBase: 8 }),
-        makeDlYieldPool({ pool: "absurd", apy: 1000, apyBase: 1000 }),
-      ], nowSec - 60),
-    });
-
-    const result = await loadDlStablecoinPools({} as D1Database);
-    expect(result.pools.map((pool) => pool.pool)).toEqual(["plausible"]);
-
-    const parsed = parseDlStablecoinPoolsCache(
-      buildDlStablecoinPoolsCache([
-        makeDlYieldPool({ pool: "plausible", apy: 8, apyBase: 8 }),
-        makeDlYieldPool({ pool: "absurd", apy: 1000, apyBase: 1000 }),
-      ], nowSec - 60),
-      nowSec,
-    );
-    expect(parsed?.pools.map((pool) => pool.pool)).toEqual(["plausible"]);
-    expect(parsed?.envelopeRejectedCount).toBe(1);
+    const value = buildDlStablecoinPoolsCache([
+      makeDlYieldPool({ pool: "plausible", apy: 8, apyBase: 8 }),
+      makeDlYieldPool({ pool: "absurd", apy: 1000, apyBase: 1000 }),
+    ], nowSec - 60);
+    vi.mocked(getCache).mockResolvedValue({ updatedAt: nowSec - 60, value });
+    expect((await loadDlStablecoinPools({} as D1Database)).pools.map((p) => p.pool)).toEqual(["plausible"]);
+    const parsed = parseDlStablecoinPoolsCache(value, nowSec);
+    expect([parsed?.pools.map((p) => p.pool), parsed?.envelopeRejectedCount]).toEqual([["plausible"], 1]);
   });
 
   it.each(["dex-cache", "direct-fetch"] as const)(

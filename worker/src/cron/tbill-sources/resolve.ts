@@ -228,7 +228,7 @@ export async function resolveBenchmarkProvider(params: {
     await recordOutcome(db, circuitSource, parsed != null);
   }
   const meta = parsed
-    ? buildResolvedBenchmark({ key, rate: parsed.rate, recordDate: parsed.recordDate, fetchedAt: parsed.fetchedAt ?? fetchedAt, nowSec: fetchedAt, source: source! })
+    ? buildResolvedBenchmark({ key, rate: parsed.rate, recordDate: parsed.recordDate, fetchedAt: parsed.fetchedAt != null ? Math.min(parsed.fetchedAt, fetchedAt) : fetchedAt, nowSec: fetchedAt, source: source! })
     : buildRetainedBenchmark(previousBenchmark, fallbackMode, rejected)
       ?? (policy.terminalFallback === "hardcoded-usd" ? buildHardcodedUsdBenchmark(fallbackMode) : null);
   if (recordThisOutcome && policy.outcomeTiming === "after-meta") {

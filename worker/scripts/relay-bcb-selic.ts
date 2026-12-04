@@ -19,7 +19,7 @@ upserts the ${BCB_SELIC_RELAY_CACHE_KEY} D1 cache row and verifies it by readbac
 
 type SelicFetcher = typeof tryBcbSelic;
 type Dependencies = {
-  client?: { queryRaw(sql: string): string; query<T>(sql: string): T[] };
+  client?: { query<T>(sql: string): T[] };
   fetchers?: ReadonlyArray<readonly [BcbSelicRelayPayload["upstreamSeries"], SelicFetcher]>;
   nowSec?: () => number;
   stdout?: { write(text: string): unknown };
@@ -71,7 +71,7 @@ export async function runBcbSelicRelay(argv: readonly string[], dependencies: De
   );
   const key = sqlString(BCB_SELIC_RELAY_CACHE_KEY);
   // SAFETY: the key is a module constant and the value is schema-validated JSON, both quoted by sqlString; fetchedAtSec is a validated integer.
-  client.queryRaw(`INSERT INTO cache (key, value, updated_at) VALUES (${key}, ${sqlString(value)}, ${payload.fetchedAtSec}) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`);
+  client.query(`INSERT INTO cache (key, value, updated_at) VALUES (${key}, ${sqlString(value)}, ${payload.fetchedAtSec}) ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`);
   // SAFETY: the key is a module constant quoted by sqlString.
   const [row] = client.query<{ value: string; updated_at: number }>(`SELECT value, updated_at FROM cache WHERE key = ${key}`);
   if (row?.value !== value || Number(row.updated_at) !== payload.fetchedAtSec) {
