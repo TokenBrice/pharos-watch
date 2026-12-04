@@ -936,7 +936,7 @@ describe("adaptEthenaWhitelabel", () => {
     ]);
   });
 
-  it("degrades-warns and buckets an unmapped custodian asset instead of failing closed", () => {
+  it.each(["ethereum", "coinbase_prime"])("degrades-warns and buckets an unmapped %s custodian asset once instead of failing closed", (network) => {
     const withUnknownAsset: EthenaWhitelabelPayload = {
       data: [
         {
@@ -945,7 +945,7 @@ describe("adaptEthenaWhitelabel", () => {
           collateralizationRatio: (TOTAL_RESERVE_USD + 1_000_000) / SUPPLY_USD,
           custodians: [
             ...SUIUSDE_ENTRY.custodians,
-            { custodian: "Test Custodian", network: "ethereum", address: "0xaaaa", asset: "DAI", amount: 1_000_000 },
+            { custodian: "Test Custodian", network, address: "0xaaaa", asset: "DAI", amount: 1_000_000 },
           ],
         },
       ],
@@ -962,6 +962,9 @@ describe("adaptEthenaWhitelabel", () => {
       expect.objectContaining({ name: "Unmapped suiUSDe backing assets", risk: "high" }),
     );
     expect(result.metadata?.unknownExposurePct).toBeCloseTo((1_000_000 / (TOTAL_RESERVE_USD + 1_000_000)) * 100, 3);
+    // Custody never relabels the asset: the off-chain slice keeps only the reviewed USDC row.
+    expect(result.slices.find((slice) => slice.sourceKey === "ethena-whitelabel:off-chain")?.pct)
+      .toBeCloseTo((2901.362187 / (TOTAL_RESERVE_USD + 1_000_000)) * 100, 8);
   });
 
   it("throws when the payload has no entry for the requested stablecoin slug", () => {

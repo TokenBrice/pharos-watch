@@ -265,6 +265,15 @@ describe("adaptKavaCdpState", () => {
     // Every non-zero collateral type is priced today, so no warnings fire; the
     // zero-balance legacy types (HARD/SWP) are simply absent from the mix.
     expect(result.warnings ?? []).toEqual([]);
+    expect(result.metadata?.unknownExposurePct).toBe(0);
+  });
+
+  it("counts a priced but unreviewed denom as unknown exposure", () => {
+    const state = makeState();
+    for (const row of [...state.params.params.collateral_params.filter((p) => p.denom === "hbtc"), ...state.collateral.total_collateral.map((c) => c.amount).filter((a) => a.denom === "hbtc")]) row.denom = "ibc/NEW";
+    const result = adaptKavaCdpState(state);
+    expect(result.metadata?.unknownExposurePct).toBeCloseTo(80.21670453644833, 9);
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "unreviewed-collateral-denom" }));
   });
 
   it("withholds the whole book when a positive collateral type has no price market", () => {

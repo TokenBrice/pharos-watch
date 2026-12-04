@@ -201,6 +201,24 @@ async function aggregateKrwqSupply(
   };
 }
 
+const KRWQ_PAYLOAD_KEYS: ReadonlySet<string> = new Set([
+  ...KRWQ_LEGS.map((leg) => leg.key), "totalKrwqMinted", "totalKrwqMintedRaw", "reserveRatio", "timestamp",
+]);
+
+/** An object leg with any asset amount that is not a confirmed zero. */
+function isPossiblyPositiveLeg(leg: unknown): boolean {
+  if (leg == null || typeof leg !== "object" || Array.isArray(leg)) return false;
+  return (["totalAssets", "totalAssetsRaw", "usdValue", "usdValueRaw"] as const).some((field) => {
+    const value = (leg as Record<string, unknown>)[field];
+    if (value == null) return false;
+    try {
+      return parseStrictAmount(value as string | number, field) !== 0;
+    } catch {
+      return true;
+    }
+  });
+}
+
 export function adaptKrwqCustodian(
   payload: KrwqCustodianPayload,
   onchain: KrwqOnchainBalances,
@@ -278,6 +296,17 @@ export function adaptKrwqCustodian(
   }
 
   const totalReserveUsd = sliceInputs.reduce((sum, slice) => sum + slice.value, 0);
+  // An extra leg's asset and unit are unreviewed, so it cannot be valued into
+  // the mix: its share of reserves is undeterminable, never an implicit zero.
+  const unrecognizedLegs = Object.entries(payload as Record<string, unknown>)
+    .filter(([key, leg]) => !KRWQ_PAYLOAD_KEYS.has(key) && isPossiblyPositiveLeg(leg))
+    .map(([key]) => key);
+  if (unrecognizedLegs.length > 0) {
+    warnings.push(reserveDegradedWarning(
+      "krwq-unrecognized-reserve-leg",
+      `Custodian payload reports unreviewed reserve leg(s) ${unrecognizedLegs.sort().join(", ")}; unknown exposure cannot be measured`,
+    ));
+  }
 
   if (supply.omittedNonEvmChains.length > 0) {
     warnings.push(reserveInfoWarning(
@@ -303,8 +332,9 @@ export function adaptKrwqCustodian(
     metadata: {
       ...verifiedFreshnessMetadata(sourceTimestamp),
       totalReserveUsd,
-      // Closed set: every reviewed custodian leg is required above.
-      unknownExposurePct: 0,
+      // Every reviewed custodian leg is required above; an unreviewed extra
+      // leg leaves the unknown share unavailable.
+      ...(unrecognizedLegs.length === 0 ? { unknownExposurePct: 0 } : {}),
       // Gross cross-chain KRWQ is neither USD nor reconciled circulating
       // liabilities. Keep it diagnostic until FX and bridge exclusions agree.
       details: {

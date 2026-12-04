@@ -71,10 +71,16 @@ const MONEY_ERC20_METADATA_ABI = parseAbi([
 ]);
 
 // Reviewed slice identities. WBTC/WETH/wstETH join the canonical reserve
-// taxonomy; every other accepted collateral is measured and priced but grouped
-// under a single reviewed "other" bucket (ARB, GMX, LINK, PENDLE, OP, …). The
-// grouped keys match the reviewed sidecar rows.
-function classifyCollateral(symbol: string): { name: string; sourceKey: string; risk: ReserveSlice["risk"] } {
+// taxonomy; every other accepted collateral is measured and priced under a
+// per-symbol "other" bucket. Only the symbols below match reviewed sidecar rows;
+// any other symbol is a new, unreviewed collateral and counts as unknown exposure.
+const REVIEWED_OTHER_COLLATERAL_SYMBOLS: ReadonlySet<string> = new Set([
+  "AERO", "ARB", "CBBTC", "CBETH", "GMX", "OP", "PENDLE", "RDNT", "VELO",
+]);
+
+function classifyCollateral(symbol: string): {
+  name: string; sourceKey: string; risk: ReserveSlice["risk"]; unreviewed?: true;
+} {
   const upper = symbol.toUpperCase();
   if (upper === "WBTC") {
     return { name: "Custodied BTC (WBTC)", sourceKey: `${ADAPTER_KEY}:wbtc`, risk: getCanonicalReserveAssetRisk("WBTC") ?? "medium" };
@@ -89,6 +95,7 @@ function classifyCollateral(symbol: string): { name: string; sourceKey: string; 
     name: `Other LLAMMA collateral (${upper})`,
     sourceKey: `${ADAPTER_KEY}:other-${upper.toLowerCase()}`,
     risk: "high",
+    ...(REVIEWED_OTHER_COLLATERAL_SYMBOLS.has(upper) ? {} : { unreviewed: true as const }),
   };
 }
 
@@ -439,6 +446,7 @@ function adaptMoneyCensuses(
 
   const buckets = new Map<string, { name: string; usd: number; risk: ReserveSlice["risk"] }>();
   let totalCollateralUsd = 0;
+  let unreviewedCollateralUsd = 0;
   let totalDebtTokens = 0;
   let softLiquidatedMoneyTokens = 0;
   let bandReadCount = 0;
@@ -452,6 +460,7 @@ function adaptMoneyCensuses(
       totalDebtTokens += market.debtTokens;
       softLiquidatedMoneyTokens += market.softLiquidatedMoneyTokens;
       const classified = classifyCollateral(market.symbol);
+      if (classified.unreviewed) unreviewedCollateralUsd += market.collateralUsd;
       const existing = buckets.get(classified.sourceKey);
       if (existing) {
         existing.usd += market.collateralUsd;
@@ -506,8 +515,9 @@ function adaptMoneyCensuses(
       totalLiabilitiesTokens: totalDebtTokens,
       supplyTokens,
       marketCount,
-      // Closed set: every market's collateral is priced or the attempt fails.
-      unknownExposurePct: 0,
+      // Every market's collateral is priced or the attempt fails; symbols
+      // outside the reviewed set are the only unknown exposure.
+      unknownExposurePct: (unreviewedCollateralUsd / totalCollateralUsd) * 100,
       ...(collateralizationRatio !== undefined
         ? { collateralizationRatio }
         : { ratioUnavailableReason: softLiquidatedMoneyTokens > 0 ? "not-comparable" : "zero-liability-denominator" }),

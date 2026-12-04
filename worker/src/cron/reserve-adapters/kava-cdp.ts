@@ -139,6 +139,7 @@ interface PricedCollateralDenom {
   name: string;
   risk: ReserveSlice["risk"];
   valueUsd: number;
+  unreviewed?: true;
 }
 
 export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
@@ -237,6 +238,7 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
         name: meta?.name ?? param.denom.split("/").pop()!.toUpperCase(),
         risk: meta?.risk ?? "high",
         valueUsd,
+        ...(meta ? {} : { unreviewed: true as const }),
       });
     }
   }
@@ -248,6 +250,10 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
     }
   }
   const totalCollateralUsd = [...pricedByDenom.values()].reduce((sum, row) => sum + row.valueUsd, 0);
+  // A priced denom without reviewed slice metadata is valued but unclassified:
+  // its conservative fallback bucket is still unknown exposure.
+  const unreviewedCollateralUsd = [...pricedByDenom.values()]
+    .reduce((sum, row) => sum + (row.unreviewed ? row.valueUsd : 0), 0);
   if (unpricedTypes.length > 0) {
     return {
       slices: [],
@@ -322,8 +328,9 @@ export function adaptKavaCdpState(state: KavaCdpState): AdapterResult {
       totalLiabilitiesUsd,
       supplyTokens,
       supplyUsd: supplyTokens * usdxPrice,
-      // Closed set: an unpriced collateral type fails the attempt above.
-      unknownExposurePct: 0,
+      // An unpriced collateral type fails the attempt above; priced denoms
+      // without reviewed slice metadata are the only unknown exposure.
+      unknownExposurePct: (unreviewedCollateralUsd / totalCollateralUsd) * 100,
       ...(collateralizationRatio !== undefined ? { collateralizationRatio } : {}),
     },
   };

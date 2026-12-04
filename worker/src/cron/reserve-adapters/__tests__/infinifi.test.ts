@@ -381,6 +381,16 @@ describe("adaptInfiniFi", () => {
     expect(result.slices).toEqual(expect.arrayContaining([
       { sourceKey: "infinifi:tvl-gap", name: "InfiniFi protocol-level reserve positions", pct: 20, risk: "high" },
     ]));
+    // The PROTOCOL rows attribute the whole gap, so none of it is unknown.
+    expect(result.unknownExposurePct).toBe(0);
+  });
+
+  it("counts an unattributed TVL gap once beside an unlisted farm", () => {
+    const result = adaptInfiniFi(farmResponse([
+      { name: "spark-sUSDC-refcode", label: "Spark sUSDC", assetsNormalized: 94, type: "LIQUID" },
+      { name: "unlisted-farm", label: "Unlisted", assetsNormalized: 3, type: "ILLIQUID" },
+    ], 100));
+    expect([result.sourceTotalGapPct, result.unknownExposurePct]).toEqual([expect.closeTo(3, 9), expect.closeTo(6, 9)]);
   });
 
 });
