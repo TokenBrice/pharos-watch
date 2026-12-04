@@ -226,7 +226,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/live-reserve-freshness.ts",
-      "sha256": "7f9f2028e21751a14d549985754cc24a424689b838bd74b06e9bacbde8b5441f"
+      "sha256": "ed5cd82cde955a5df846a8ffb4e0e17271131ee36e8c7d8c255daf1a929bc5ea"
     },
     {
       "path": "shared/lib/math.ts",
@@ -822,7 +822,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/date-primitives.ts",
-      "sha256": "ebc61f14d9b35e3da28dd262cc8a4b1fd141012a16298843a14c3e020215a6ff"
+      "sha256": "5beee3eef9e42d23659a2dc9cbbc112c0765910055df78caa2bdc8b82fd5a94a"
     },
     {
       "path": "shared/types/depeg-audit.ts",
@@ -882,7 +882,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
-      "sha256": "c3c6c6dc36d1119bb93eca020d738df6b17646463b021fb50604d5ca7dbeb51d"
+      "sha256": "a428406c50b7e03b4aad3e8d1afad48fae64397af64538540d5df09cd4b1eb68"
     },
     {
       "path": "shared/types/live-reserve-core.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "341df45eadf620d1a3f1c912a49ce0211f818bcc7503f32cc36479a582ee91db"
+  "digest": "6a569d805b94f7ce4a1b7b4a2308f5321cf143dfdf857241a214049a4ec04791"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

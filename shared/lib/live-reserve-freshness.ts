@@ -1,5 +1,5 @@
 import type { ReserveFreshnessView } from "../types/reserve-input";
-import { LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC } from "../types/date-primitives";
+import { LAGGED_QUARTERLY_ATTESTATION_SOURCE_MAX_AGE_SEC } from "../types/live-reserve-adapter-policy";
 
 /** Upstream clocks may lead Worker time; Worker fetch clocks have no allowance. */
 export const MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC = 10 * 60;
