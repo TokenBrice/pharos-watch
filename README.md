@@ -15,7 +15,7 @@ Pharos is research infrastructure, not financial advice. Data can be delayed, in
 - **Status:** [pharos.watch/status](https://pharos.watch/status/)
 - **Discuss:** [GitHub Discussions](https://github.com/TokenBrice/pharos-watch/discussions)
 
-![Pharos dashboard preview](./public/og-card.png)
+![Pharos dashboard preview](https://pharos.watch/og/v2/image-ba5462f67eeed59513d80474286854de6ac70fe926ce442057cfb1dd30372477.png)
 
 ## What Pharos Tracks
 
