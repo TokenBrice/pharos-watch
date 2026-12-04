@@ -230,6 +230,40 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     reviewedAt: Date.parse("2026-11-13T20:10:00Z") / 1000,
     evidenceUrl: "https://stablecoins.llama.fi/stablecoin/20",
   },
+  // 2026-12-04 10:45 UTC: finalized Ethereum block 26556172 (hash 0xd06d40...0dac) reads 2,147,961.181 XUSD,
+  // matching the list's $2,148,027 Ethereum row; DefiLlama id 290's Ethereum chart fell by exactly 10M into
+  // its 12-01 point while BSC block 137364969 reads 34,983,843.16 XUSD. The list aggregate ($37.13M) matches the
+  // held $37.12M total, so the $12.14M Ethereum baseline is pre-move, never added back.
+  {
+    assetId: "xusd-straitsx", chainId: "ethereum",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-04T10:45:00Z") / 1000,
+    reviewedChainUsdRange: [1_500_000, 3_500_000],
+    evidenceUrl: "https://etherscan.io/token/0xc08e7e23c235073c6807c2efe7021304cb7c2815",
+  },
+  // 2026-12-04 10:45 UTC: finalized Ethereum block 26556172 reads $M totalSupply() 287,468,273.42, of which
+  // HubPortal 0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd locks 177,395,442.90 for spokes. DefiLlama id 213's
+  // aggregate ($287,466,822) equals hub supply and its $113.9M Ethereum row nets out the Solana, Monad, Noble
+  // and Arbitrum rows, so the $248.09M Ethereum baseline is stock since bridged out, counted once by its spoke.
+  {
+    assetId: "m-m0", chainId: "ethereum",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-04T10:45:00Z") / 1000,
+    reviewedChainUsdRange: [90_000_000, 140_000_000],
+    evidenceUrl: "https://etherscan.io/token/0x866a2bf4e572cbcf37d5071a7a58503bfb36be1b?a=0xd925c84b55e4e44a53749ff5f2a5a13f63d128fd",
+  },
+  // 2026-12-04 10:45 UTC: finalized Ethereum block 26556172 reads 1,454,436.03 fUSD totalSupply(). DefiLlama
+  // id 390 reports that minted stock less ~$0.95M bridged to Avalanche and Monad: Ethereum circulating is
+  // ~$502.6K on every daily point except 2026-12-02, which counted all 1,454,041 minted. The retired $1.454M
+  // baseline (observed 2026-12-02 07:00:37 UTC) is that one-point double count, never a circulating level;
+  // the pair re-bootstraps from the list's ~$502.6K prev-day, below the $1M guard floor.
+  {
+    assetId: "fusd-finchain", chainId: "ethereum",
+    policy: "retire-baseline",
+    reviewedAt: Date.parse("2026-12-04T10:45:00Z") / 1000,
+    baselineObservedAt: 1796194837, baselineUsd: 1454090.5752626013,
+    evidenceUrl: "https://stablecoins.llama.fi/stablecoin/390",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

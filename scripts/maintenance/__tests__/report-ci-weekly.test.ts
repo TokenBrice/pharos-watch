@@ -107,6 +107,7 @@ const sampleIssues: IssueHygieneInput = {
     { number: 10, title: "Owner policy call", labels: ["ops:decision"] },
     { number: 11, title: "Imminent calendar check", labels: ["ops:calendar"], due: "2026-11-05" },
     { number: 12, title: "Post-deploy first-execution failure", labels: ["ops:followup"], due: null },
+    { number: 13, title: "Weekly validation is red", labels: ["ci:weekly-red"] },
   ],
 };
 
@@ -236,7 +237,7 @@ describe("weekly CI report", () => {
 
   it("deduplicates and classifies 7-day issue hygiene without double-counting queues", () => {
     expect(summarizeIssueHygiene(sampleIssues, "2026-10-26T00:00:00Z", "2026-11-02T00:00:00Z")).toEqual({
-      opened: 2, closed: 3, net: -1, openTotal: 12, standingTrackers: 7, calendarOpen: 1, upstreamWaitOpen: 1, actionableOpen: 3,
+      opened: 2, closed: 3, net: -1, openTotal: 13, standingTrackers: 8, calendarOpen: 1, upstreamWaitOpen: 1, actionableOpen: 3,
       byLabel: { "ops:followup": 2, "ops:calendar": 3, "ops:upstream-wait": 2, "ops:decision": 1, bug: 1 },
     });
   });
@@ -290,7 +291,7 @@ describe("weekly CI report", () => {
     expect(markdown).toContain("| worker-api | 76000 | 1 | 2 |");
     expect(markdown).toMatch(/src\/components\/a.tsx[^\n]+200 B over ceiling\.[\s\S]+worker\/src\/api\/a.ts[^\n]+1 B over ceiling\./);
     expect(markdown).toContain("## Issue hygiene (7d)");
-    expect(markdown).toContain("Opened 2, closed 3 (currently closed, latest closure in window; net -1); 12 open total (3 actionable, 7 standing tracker(s), 1 calendar >7d, 1 upstream-wait).");
+    expect(markdown).toContain("Opened 2, closed 3 (currently closed, latest closure in window; net -1); 13 open total (3 actionable, 8 standing tracker(s), 1 calendar >7d, 1 upstream-wait).");
     expect(markdown).toContain("| `ops:followup` | 2 |");
     expect(markdown).toContain("| `ops:calendar` | 3 |");
     expect(markdown).toContain("| `ops:upstream-wait` | 2 |");

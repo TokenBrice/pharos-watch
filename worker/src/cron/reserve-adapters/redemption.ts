@@ -66,7 +66,15 @@ export function buildDocumentedRedemptionTelemetry(
 export function buildRedemptionSnapshotMetadata(
   options: BuildRedemptionSnapshotMetadataOptions,
 ): Pick<LiveReserveSnapshotMetadata, "redemption"> {
-  const { feeBps, routeObserved, routeStatusSource, ...redemption } = options;
+  const { feeBps, routeObserved, routeStatusSource, capacityRatioOfSupply, ...redemption } = options;
+  // A finite share above 1 is a real observation the unit-ratio wire field cannot
+  // carry; clamping would publish a capped statistic (R7), so omit only the share
+  // and keep capacityUsd. Non-finite or negative shares pass through to fatal
+  // output validation rather than being filtered into a valid claim.
+  const publishedCapacityRatio =
+    capacityRatioOfSupply != null && Number.isFinite(capacityRatioOfSupply) && capacityRatioOfSupply > 1
+      ? undefined
+      : capacityRatioOfSupply;
   // Preserve malformed arrays for fatal output validation; never filter bad evidence into a valid claim.
   if (redemption.sourceUrls !== undefined &&
     LiveReserveRedemptionTelemetrySchema.shape.sourceUrls.safeParse(redemption.sourceUrls).success) {
@@ -86,6 +94,7 @@ export function buildRedemptionSnapshotMetadata(
   return {
     redemption: {
       ...redemption,
+      ...(publishedCapacityRatio !== undefined ? { capacityRatioOfSupply: publishedCapacityRatio } : {}),
       ...(routeStatusSource != null && (!routeStatusSourceRequiresObservation || routeObserved === true)
         ? { routeStatusSource }
         : {}),

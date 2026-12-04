@@ -8,7 +8,7 @@ Modeled redemption-route coverage for tracked stablecoins. This subsystem estima
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-redemption-backstop -->`v4.59`<!-- GENERATED-END: methodology-version-redemption-backstop -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-redemption-backstop -->`v4.60`<!-- GENERATED-END: methodology-version-redemption-backstop -->
 - **Public methodology anchor:** `/methodology/#redemption-backstop-methodology`
 - **Canonical source files:** `shared/lib/redemption-backstops.ts`, `shared/lib/redemption-backstop-configs/*`, `shared/lib/exit-route-scoring.ts`, `shared/lib/redemption-backstop-scoring.ts`, `shared/lib/methodology-versions/registry.ts`
 - **Structured changelog:** `shared/data/methodology-changelogs/redemption-backstop/`
@@ -229,7 +229,7 @@ Queued requests, funded owner-claimable receipts and operator processing are dis
 
 Rows may include `capacityProfile`, which separates `immediateUsd`, `dailyLimitUsd`, `queuedUsd`, `eventualUsd`, `scoringUsd`, `scoringHorizon`, and `capacityProfileConfidence`. Legacy `immediateCapacityUsd`, `immediateCapacityRatio`, and `capacityScore` remain populated for compatibility. Reserve-sync backing or total supply is not evidence that the holder route can eventually redeem all supply; eventual capacity therefore remains absent unless that route-level claim passes the explicit reviewed opt-in.
 
-For positive supply, `immediateCapacityRatio = immediateCapacityUsd / supplyUsd` after the supply bound; `scoringCapacityRatio = scoringCapacityUsd / supplyUsd` after supply and daily-limit bounds. Daily limits constrain scoring capacity, not the immediate inventory. An issuer-reported ratio is nested diagnostic telemetry: it may infer an omitted USD amount but never overrides the finalized amount's ratio. Missing or zero supply leaves ratios unavailable. V9 does not consume CDP capacity ratios.
+For positive supply, `immediateCapacityRatio = immediateCapacityUsd / supplyUsd` after the supply bound; `scoringCapacityRatio = scoringCapacityUsd / supplyUsd` after supply and daily-limit bounds. Daily limits constrain scoring capacity, not the immediate inventory. An issuer-reported ratio is nested diagnostic telemetry: it may infer an omitted USD amount but never overrides the finalized amount's ratio. Live producers build that ratio through `buildRedemptionSnapshotMetadata`; a finite observed share above 1 is omitted rather than clamped while `capacityUsd` is retained, and an exact 1 still publishes. Missing or zero supply leaves ratios unavailable. V9 does not consume CDP capacity ratios.
 
 Absent, empty or wholly invalid supply buckets remain null; explicit finite zero remains observed zero. Independently measured/fixed absolute USD buffers remain visible when supply is unavailable, with ratios unavailable and existing absolute-tier scoring; supply-full/ratio models cannot invent a denominator or redeemable zero.
 

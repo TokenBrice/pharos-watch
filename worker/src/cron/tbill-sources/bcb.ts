@@ -1,5 +1,4 @@
-import { BCB_SELIC_URL, BCB_SELIC_ANNUALIZED_URL } from "./shared";
-import { USER_AGENT } from "../../lib/constants";
+import { BCB_SELIC_URL, BCB_SELIC_ANNUALIZED_URL, BCB_BROWSER_REQUEST_HEADERS } from "./shared";
 import {
   fetchAndParseBenchmark,
   isValidBenchmarkRate,
@@ -99,7 +98,7 @@ async function fetchSelic(
   let htmlBody = false;
   return fetchAndParseBenchmark({
     url,
-    headers: { "User-Agent": USER_AGENT, Accept: "application/json" },
+    headers: { ...BCB_BROWSER_REQUEST_HEADERS },
     maxResponseBytes: BCB_SELIC_MAX_RESPONSE_BYTES,
     returnFinalResponse: true,
     parse: body => {

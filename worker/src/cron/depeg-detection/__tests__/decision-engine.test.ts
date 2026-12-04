@@ -260,6 +260,10 @@ describe("decideDepegAsset", () => {
     const d = decide({ ...clockedBenchmark("peggedGBP", 1.3, T0), now: T0, asset, meta });
     expect(d.commands).toEqual([]);
     expect(d.observation).toEqual({ kind: "unavailable", reason: "invalid-reference" });
+    const existing = makeUsdEvent({ stablecoin_id: meta.id, symbol: "EURC" }, false);
+    expect(decide({ ...clockedBenchmark("peggedGBP", 1.3, T0), now: T0, asset, meta, existing })).toMatchObject({
+      seenEventIds: [existing.id], observation: { kind: "unavailable", reason: "invalid-reference" },
+    });
   });
 
   it.each(["matched", "missing", "wrong-quote", "future-block", "wrong-generation", "prior-day"] as const)("uses the %s XAGm entitlement for event and peer pricing", (mode) => {
@@ -426,6 +430,13 @@ describe("decideDepegAsset", () => {
       ["invalid-reference", { peggedREAL: "median" as const }, { peggedREAL: 4 }, { peggedREAL: 0 }],
     ])("records the %s peg-signal rejection", (reason, pegRateSources, pegRateCounts, pegRates) => {
       expect(decide({ now: T0, asset: brzAsset(0.19), meta: brlMeta, pegRates, pegRateSources, pegRateCounts }).observation).toEqual({ kind: "unavailable", reason });
+    });
+
+    it("records a variable-peg rejection without a scheduled reference market", () => {
+      const meta = makeMeta("fixture-var", "FVAR", "VAR");
+      expect(runUsd0({ id: meta.id, symbol: meta.symbol, pegType: undefined }, { meta })).toMatchObject({
+        commands: [], observation: { kind: "unavailable", reason: "non-authoritative-reference" },
+      });
     });
 
     it("records a native-domain event without a native quote as native-quote-unavailable", () => {
@@ -699,7 +710,11 @@ describe("decideDepegAsset", () => {
     const d = runUsd({ price: 0.993 }, { existing: makeUsdEvent({ recovery_first_seen_at: 1_750_259_500 }) });
     expect(d.seenEventIds).toEqual([7]);
     expect(d.commands).toEqual([{ type: "clear-recovery", id: 7 }]);
+    // An opposite-direction deadband reading clears the partial recovery without seeding escalation.
+    const opposite = runUsd({ price: 1.007 }, { existing: makeUsdEvent({ recovery_first_seen_at: 1_750_259_500 }) });
+    expect(opposite).toMatchObject({ seenEventIds: [7], commands: [{ type: "clear-recovery", id: 7 }] });
   });
+
 
   it("updates a native-peg event peak from the native quote domain", () => {
     const d = runBrl(0.1879, { existing: brzNativeEvent(), nativePegQuote: brzQuote(0.97, T1_60) });

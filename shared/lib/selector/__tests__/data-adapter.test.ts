@@ -216,6 +216,11 @@ describe("buildSelectorRows", () => {
       .toEqual([null, "critical-notice"]);
   });
 
+  it("keeps a list entry's build-resolved archetype instead of re-inheriting its parent's", () => {
+    // gtUSDC overrides its USDC parent's fiat-cash archetype; the compact list keeps the override.
+    expect(buildSelectorRows(EMPTY_ARGS).rows.get("gtusdc-gauntlet")!.mechanismArchetype).toBe("protocol-position");
+  });
+
   it("keeps an unread supply distinct from an explicit zero", () => {
     const rows = buildSelectorRows({
       ...EMPTY_ARGS,

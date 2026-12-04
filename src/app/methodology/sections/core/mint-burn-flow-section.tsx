@@ -199,7 +199,8 @@ export function MintBurnFlowMethodologySection() {
                 </p>
                 <p>
                   When an established leg is isolated or paused, surviving admitted-leg net and
-                  gross totals remain published with partial windows and coverage. Never-admitted additions
+                  gross totals remain published with partial windows and coverage; the coin detail total
+                  withholds its whole-coin signed net while admitted chain rows keep theirs. Never-admitted additions
                   do not make the incumbent partial. A partial coin has no full-coin direction or pressure;
                   its otherwise eligible admitted-chain weight is withheld from the gauge and disclosed with
                   the existing partial inputs, while the score re-weights over scored coins. FTQ keeps the

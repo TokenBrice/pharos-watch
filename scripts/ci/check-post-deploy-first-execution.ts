@@ -12,7 +12,8 @@ const WORKER_JOBS = {
   "stablecoin-api": ["sync-stablecoins"],
   "stablecoin-heavy": ["sync-dex-liquidity", "compute-safety-score-v9"],
 } as const;
-const LOOKBACK_SEC = 6 * 3600;
+// GitHub delivers scheduled runs hours late, so a six-hour window let deployments age out unobserved.
+const LOOKBACK_SEC = 36 * 3600;
 const GRACE_SEC = 15 * 60;
 const ROW_LIMIT = 100;
 
@@ -24,6 +25,9 @@ const minimumLookbackSec = Math.max(...scopedJobs.map(({ job }) => CRON_INTERVAL
 
 type Deployment = { deploySha: string | null; workerVersion: string; activationAtSec: number };
 type ServingWindow = { deployment: Deployment; until: number; active: boolean };
+// first: activation within the lookback; recover: an older active version with an open issue;
+// unconfirmed: an older active version, graded only until it records a confirmed attempt.
+type Mode = "first" | "recover" | "unconfirmed";
 type ExecutionVerdict = { outcome: FirstExecutionAcceptanceResult["outcome"] | "unavailable" | "skip" | "recovered"; reason: string };
 type JobVerdict = ExecutionVerdict & { worker: Worker; job: Job; deployment: Deployment | null; active: boolean };
 type Issue = { jobs: Job[]; due: string | null };
@@ -88,13 +92,23 @@ function readServingWindows(history: unknown, since: number, nowSec: number): Se
   return windows;
 }
 
-function readCronRuns(input: unknown, job: Job) {
-  const rows = isRecord(input) ? input[job] : null;
-  // A full page can be truncated. It cannot prove all matching attempts were read.
-  if (!Array.isArray(rows) || rows.length >= ROW_LIMIT) return null;
+function readCronRuns(input: unknown, job: Job, since: number) {
+  const evidence = isRecord(input) ? input[job] : null;
+  // One page must be complete. Split pages hold the first attempts from the oldest
+  // graded activation and the latest attempts in the lookback; rows between them may be unread.
+  const split = isRecord(evidence) && Array.isArray(evidence.first) && Array.isArray(evidence.latest);
+  const pages: unknown[][] | null = Array.isArray(evidence) ? (evidence.length < ROW_LIMIT ? [evidence] : null)
+    : split && [evidence.first, evidence.latest].every((page) => Array.isArray(page) && page.length <= ROW_LIMIT)
+      ? [evidence.first as unknown[], evidence.latest as unknown[]] : null;
+  if (!pages) return null;
+  // D1 row ids identify a run across pages; synthetic rows without one fall back to their content.
+  const key = (row: unknown) => isRecord(row) && Number.isSafeInteger(row.id) ? `id:${row.id}` : JSON.stringify(row);
+  const keys = pages.map((page) => new Set(page.map(key)));
+  const rows = [...new Map(pages.flat().map((row) => [key(row), row])).values()];
   const runs = [];
   for (const row of rows) {
     if (!isRecord(row) || row.job !== job || !isTimestamp(row.started_at) ||
+        (row.id != null && (!Number.isSafeInteger(row.id) || (row.id as number) < 1)) ||
         typeof row.duration_ms !== "number" || !Number.isSafeInteger(row.duration_ms) || row.duration_ms < 0 ||
         typeof row.status !== "string" || !row.status.trim()) return null;
     const metadata: unknown = typeof row.metadata === "string" ? parseJson(row.metadata) : row.metadata;
@@ -103,6 +117,7 @@ function readCronRuns(input: unknown, job: Job) {
     const workerVersion = row.worker_version ?? fields.workerVersion;
     if (workerVersion != null && typeof workerVersion !== "string") return null;
     runs.push({
+      id: typeof row.id === "number" ? row.id : null,
       job, startedAt: row.started_at, durationMs: row.duration_ms, status: row.status,
       metadata: {
         workerVersion, reason: fields.reason, syncStartSec: fields.syncStartSec,
@@ -113,10 +128,20 @@ function readCronRuns(input: unknown, job: Job) {
       queueRun: { state: row.v9_state, version: row.v9_worker_version, generation: row.v9_generation, finishedAt: row.v9_finished_at },
     });
   }
-  return runs.sort((a, b) => a.startedAt - b.startedAt);
+  // Same-second runs keep D1's (started_at, id) order, so the latest attempt is the newest row.
+  runs.sort((a, b) => a.startedAt - b.startedAt || (a.id ?? 0) - (b.id ?? 0));
+  let gap: { from: number; to: number } | null = null;
+  if (pages.length === 2 && pages[0].length === ROW_LIMIT && ![...keys[1]].some((entry) => keys[0].has(entry))) {
+    const startedAt = (page: unknown[]) => page.map((row) => (row as { started_at: number }).started_at);
+    const from = Math.max(...startedAt(pages[0]));
+    const to = pages[1].length === ROW_LIMIT ? Math.min(...startedAt(pages[1])) : since - 1;
+    if (from <= to) gap = { from, to };
+  }
+  return { runs, gap };
 }
 
-type CronRun = NonNullable<ReturnType<typeof readCronRuns>>[number];
+type CronEvidence = NonNullable<ReturnType<typeof readCronRuns>>;
+type CronRun = CronEvidence["runs"][number];
 
 function neutralSkip(run: CronRun): boolean {
   if (run.job === "sync-stablecoins") return run.status === "skipped_locked";
@@ -146,11 +171,15 @@ function firstScheduledOpportunity(job: Job, from: number): number {
     : next(schedule.offsetSec);
 }
 
-function evaluateJob(input: MonitorInput, job: Job, window: ServingWindow, runs: CronRun[], since: number): ExecutionVerdict {
+function evaluateJob(
+  input: MonitorInput, job: Job, window: ServingWindow, { runs, gap }: CronEvidence, since: number, mode: Mode,
+): ExecutionVerdict | null {
   const { workerVersion, activationAtSec } = window.deployment;
-  const recovering = activationAtSec < since;
-  const attempts = runs.filter((run) => run.startedAt >= Math.max(activationAtSec, since) && run.startedAt < window.until &&
-    (run.metadata.workerVersion === workerVersion || !run.metadata.workerVersion)).filter((run) => !neutralSkip(run));
+  const recovering = mode === "recover";
+  const from = recovering ? since : activationAtSec;
+  const served = runs.filter((run) => run.startedAt >= activationAtSec && run.startedAt < window.until &&
+    (run.metadata.workerVersion === workerVersion || !run.metadata.workerVersion) && !neutralSkip(run));
+  const attempts = served.filter((run) => run.startedAt >= from);
   const evaluate = (run: CronRun | undefined, requirePublication = false) => evaluateFirstExecutionAcceptance({
     job, workerVersion, notBefore: activationAtSec,
     status: { timestamp: input.nowSec, job, cron: { runs: run ? [run] : [] } },
@@ -178,13 +207,29 @@ function evaluateJob(input: MonitorInput, job: Job, window: ServingWindow, runs:
       ? { outcome: "passed", reason: "v9-queue-publication-confirmed" }
       : { outcome: "failed", reason: "v9-queue-publication-failed" };
   };
-  // Recent activations retain failures anywhere in their serving window. An old
-  // activation is revisited only for an open issue, using its latest execution.
+  const attributed = (run: CronRun) => run.metadata.workerVersion === workerVersion;
+  // A qualifying execution is confirmed end to end: sync-stablecoins must also have
+  // written the generation that is served now.
+  const qualifies = (run: CronRun) => attributed(run) && inspect(run).outcome === "passed" &&
+    (job !== "sync-stablecoins" || evaluate(run, true).outcome === "passed");
+  // Rows between split pages are unread, so no verdict that rests on a missing
+  // confirmation may treat them as absent.
+  const unreadFrom = (start: number) => gap !== null && gap.to >= start && gap.from < window.until;
+  const truncated: ExecutionVerdict = { outcome: "unavailable", reason: "cron-runs-truncated" };
+  // Recent activations retain failures in their read serving window. An old active
+  // activation is revisited for an open issue, using its latest execution, or until
+  // one of its executions qualifies; a qualifying one is not re-graded.
   const candidates = recovering ? attempts.slice(-1) : attempts;
-  const inspected = candidates.map(inspect);
-  const failure = inspected.find(({ outcome }) => outcome === "failed");
+  if (mode === "unconfirmed" && candidates.some(qualifies)) return null;
+  if (mode === "unconfirmed" && unreadFrom(activationAtSec)) return truncated;
+  if (recovering && unreadFrom(Math.max(from, candidates.at(-1)?.startedAt ?? from))) return truncated;
+  const failure = candidates.map(inspect).find(({ outcome }) => outcome === "failed");
   if (failure) return failure;
-  const first = candidates.find((run) => run.metadata.workerVersion === workerVersion);
+  const first = candidates.find(attributed);
+  // A recent activation's first execution must lie in read rows, not between split pages.
+  if (mode === "first" && gap && gap.to >= activationAtSec && gap.from <= (first?.startedAt ?? window.until - 1)) {
+    return { outcome: "unavailable", reason: "cron-runs-truncated" };
+  }
   let verdict = first ? inspect(first) : evaluate(undefined);
   if (first && verdict.outcome === "passed" && job === "sync-stablecoins") {
     const payload = input.publishedStablecoins;
@@ -200,7 +245,11 @@ function evaluateJob(input: MonitorInput, job: Job, window: ServingWindow, runs:
       const publisher = attempts.find((attempt) => attempt.metadata.syncStartSec === generation && attempt.status === "ok" &&
         attempt.metadata.workerVersion === workerVersion);
       if (publisher) verdict = evaluate(publisher, true);
-      else if (!window.active) return { outcome: "skip", reason: "superseded-publication-advanced" };
+      else if (!window.active) {
+        return unreadFrom(first.startedAt)
+          ? truncated
+          : { outcome: "skip", reason: "superseded-publication-advanced" };
+      }
     }
   }
   if (verdict.outcome !== "pending") return verdict;
@@ -208,11 +257,36 @@ function evaluateJob(input: MonitorInput, job: Job, window: ServingWindow, runs:
     return { outcome: "skip", reason: "superseded-before-first-slot" };
   }
   const observedUntil = window.active ? input.nowSec : window.until;
+  // A recovering deployment is timed from the start of its uninterrupted unconfirmed
+  // period, never from a later unconfirmed attempt: the first attempt after its last
+  // qualifying one, the slot after that one when none followed, or activation.
+  // Unread rows can only move that start up to the first read attempt after them.
+  let unconfirmedSince = activationAtSec;
+  let recoveryGapAmbiguous = false;
+  if (recovering) {
+    const confirmedIndex = served.findLastIndex(qualifies);
+    const confirmed = confirmedIndex >= 0 ? served[confirmedIndex] : undefined;
+    if (confirmed) {
+      unconfirmedSince = served[confirmedIndex + 1]?.startedAt ?? confirmed.startedAt + CRON_INTERVALS[job];
+    }
+    if (gap && unreadFrom(confirmed?.startedAt ?? activationAtSec)) {
+      const readAfterGap = served.find((run) => run.startedAt > gap.to)?.startedAt;
+      const withoutGapOverdue = observedUntil >= unconfirmedSince + CRON_INTERVALS[job] + GRACE_SEC;
+      if (readAfterGap === undefined) return truncated;
+      if (withoutGapOverdue && observedUntil < readAfterGap + CRON_INTERVALS[job] + GRACE_SEC) {
+        recoveryGapAmbiguous = true;
+      } else if (withoutGapOverdue) {
+        unconfirmedSince = Math.max(unconfirmedSince, readAfterGap);
+      }
+    }
+  }
+  if (recoveryGapAmbiguous) return truncated;
   const deadline = verdict.reason === "v9-queue-publication-pending" && first
     ? first.startedAt + CRON_INTERVALS[job]
-    : activationAtSec + CRON_INTERVALS[job] + GRACE_SEC;
-  if (!recovering && observedUntil >= deadline) {
-    return { ...verdict, outcome: "failed" };
+    : unconfirmedSince + CRON_INTERVALS[job] + GRACE_SEC;
+  if (observedUntil >= deadline) {
+    // A recent activation's confirmation (e.g. its publisher) may lie in unread rows.
+    return !recovering && unreadFrom(activationAtSec) ? truncated : { ...verdict, outcome: "failed" };
   }
   return window.active ? verdict : { outcome: "skip", reason: "superseded-before-confirmation" };
 }
@@ -242,14 +316,14 @@ export function evaluatePostDeployFirstExecutions(input: MonitorInput): Verdict 
     const workerHasIssue = trackedJobs.some((job) => issue.jobs.includes(job));
     const workerJobs: JobVerdict[] = [];
     for (const job of trackedJobs) {
-      const applicable = windows.filter(({ deployment, active }) =>
-        deployment.activationAtSec >= since || (active && workerHasIssue));
-      if (!applicable.length) continue;
-      const runs = readCronRuns(input.cronRuns, job);
-      for (const window of applicable) {
-        const verdict = runs ? evaluateJob(input, job, window, runs, since)
+      const runs = readCronRuns(input.cronRuns, job, since);
+      for (const window of windows) {
+        const mode: Mode | null = window.deployment.activationAtSec >= since ? "first"
+          : !window.active ? null : workerHasIssue ? "recover" : "unconfirmed";
+        if (!mode) continue;
+        const verdict = runs ? evaluateJob(input, job, window, runs, since, mode)
           : { outcome: "unavailable" as const, reason: "cron-runs-input-unavailable" };
-        workerJobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict });
+        if (verdict) workerJobs.push({ worker, job, deployment: window.deployment, active: window.active, ...verdict });
       }
     }
     const activeJobs = workerJobs.filter(({ active }) => active);
@@ -313,7 +387,6 @@ export async function collectPostDeployCloudflareEvidence(directory: string): Pr
     [worker, await fetchWorkerDeployments(process.env, fetchRead, worker).catch(() => null)] as const));
   const nowSec = Math.floor(Date.now() / 1000);
   const since = nowSec - LOOKBACK_SEC;
-  const issue = readOpenIssue(readJson(directory, "issue.json") ?? null);
   const cronRuns: Partial<Record<Job, unknown>> = {};
   try {
     const config = readFileSync("worker/wrangler.toml", "utf8");
@@ -322,30 +395,35 @@ export async function collectPostDeployCloudflareEvidence(directory: string): Pr
     const id = db?.match(/^database_id\s*=\s*"([0-9a-f-]+)"\s*$/m)?.[1];
     if (id) {
       const account = encodeURIComponent(process.env.CLOUDFLARE_ACCOUNT_ID ?? "");
+      const query = async (job: Job, from: number, order: "ASC" | "DESC"): Promise<unknown[] | null> => {
+        const v9 = job === "compute-safety-score-v9";
+        const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            sql: "SELECT c.id, c.job, c.started_at, c.duration_ms, c.status, c.metadata, c.worker_version, c.productive"
+              + (v9 ? ", v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation,"
+                + " v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata)"
+                + " THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END"
+                : " FROM cron_runs c")
+              + ` WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ${order}, c.id ${order} LIMIT ?`,
+            params: [job, String(from), String(ROW_LIMIT)],
+          }),
+        });
+        const payload = response.ok ? await response.json() : null;
+        const result = payload?.result?.[0];
+        return payload?.success === true && result?.success === true && Array.isArray(result.results) ? result.results : null;
+      };
       await Promise.all(histories.flatMap(([worker, history]) => {
         const windows = readServingWindows(history, since, nowSec);
         if (!windows) return [];
+        // The active deployment is always gradeable, even when it activated before the lookback.
         const oldest = windows[windows.length - 1].deployment.activationAtSec;
-        const workerHasIssue = WORKER_JOBS[worker].some((job) => issue?.jobs.includes(job));
-        return WORKER_JOBS[worker].filter(() => oldest >= since || workerHasIssue).map(async (job) => {
+        return WORKER_JOBS[worker].map(async (job) => {
           try {
-            const v9 = job === "compute-safety-score-v9";
-            const response = await fetchRead(`https://api.cloudflare.com/client/v4/accounts/${account}/d1/database/${id}/query`, {
-              method: "POST",
-              headers: { Authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}`, "Content-Type": "application/json" },
-              body: JSON.stringify({
-                sql: "SELECT c.job, c.started_at, c.duration_ms, c.status, c.metadata, c.worker_version, c.productive"
-                  + (v9 ? ", v.state AS v9_state, v.worker_version AS v9_worker_version, v.publication_generation_id AS v9_generation,"
-                    + " v.finished_at AS v9_finished_at FROM cron_runs c LEFT JOIN v9_eval_runs v ON v.run_id = CASE WHEN json_valid(c.metadata)"
-                    + " THEN coalesce(json_extract(c.metadata, '$.runId'), json_extract(c.metadata, '$.queueRunId')) END"
-                    : " FROM cron_runs c")
-                  + " WHERE c.job = ? AND c.started_at >= ? ORDER BY c.started_at ASC, c.id ASC LIMIT ?",
-                params: [job, String(Math.max(oldest, since)), String(ROW_LIMIT)],
-              }),
-            });
-            const payload = response.ok ? await response.json() : null;
-            const query = payload?.result?.[0];
-            if (payload?.success === true && query?.success === true && Array.isArray(query.results)) cronRuns[job] = query.results;
+            const first = await query(job, oldest, "ASC");
+            const latest = first && first.length >= ROW_LIMIT ? await query(job, since, "DESC") : [];
+            if (first && latest) cronRuns[job] = { first, latest };
           } catch {
             // Missing results are graded without exposing provider errors.
           }

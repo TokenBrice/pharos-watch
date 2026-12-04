@@ -1,10 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  LIVE_RESERVE_ADAPTER_DEFINITIONS,
-  LiveReservesConfigSchema,
-} from "@shared/lib/live-reserve-adapters";
+import { LIVE_RESERVE_ADAPTER_DEFINITIONS } from "@shared/lib/live-reserve-adapters";
 import { CHAIN_META } from "../../types/chain-identity";
 import { ACTIVE_STABLECOINS, TRACKED_META_BY_ID } from "@shared/lib/stablecoins/registry";
 import type { LiabilityScope } from "@shared/types/live-reserve-adapter-declarations";
@@ -66,27 +63,10 @@ function getErc4626SidecarKeys(): Map<string, string[]> {
 
 
 describe("live reserve catalog integrity", () => {
-  // Nightly tier: the three whole-catalog sweeps below re-read and parse every coin
-  // source. The PR tier keeps `npm run check:stablecoin-data`
-  // (scripts/ci/check-stablecoin-data.ts), which parses each source through
-  // LiveReservesConfigSchema (adapter policy and source-age cap) and rejects an
-  // unsuspended binding on a frozen or delisted row before publication.
-  it("rejects invalid authored configs even when suspended or outside the active catalog", { tags: ["nightly"] }, () => {
-    const failures = [...getCoinSources()].flatMap(([id, source]) => {
-      const config = source.liveReservesConfig;
-      return config && !LiveReservesConfigSchema.safeParse(config).success ? [id] : [];
-    });
-    expect(failures).toEqual([]);
-  });
-
-  it("has no executable binding on terminal-lifecycle source entries", { tags: ["nightly"] }, () => {
-    const deadBindings = [...getCoinSources()].filter(([, source]) =>
-      (source.status === "frozen" || source.status === "delisted")
-      && source.liveReservesConfig && !source.liveReservesConfig.suspended,
-    ).map(([id]) => id);
-    expect(deadBindings).toEqual([]);
-  });
-
+  // Schema validity of every authored liveReservesConfig (shared/lib/stablecoins/schema.ts)
+  // and the terminal-lifecycle unsuspended-binding ban (getTerminalLiveReserveConfigIssue)
+  // are enforced per source by `npm run check:stablecoin-data`
+  // (scripts/ci/check-stablecoin-data.ts). The nightly sweep below re-reads every coin source.
   it("withholds the wrong-identity bnUSD producer and every v2-derived legacy fallback claim", () => {
     const config = getCoinSources().get("bnusd-balanced")?.liveReservesConfig;
     expect(config?.suspended).toBeDefined();

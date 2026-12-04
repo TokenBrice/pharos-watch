@@ -45,6 +45,15 @@ export const BANXICO_CETES_28D_URL = "https://www.banxico.org.mx/SieAPIRest/serv
 export const BCB_SELIC_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.11/dados/ultimos/1?formato=json";
 /** Same effective SELIC over instrument, already annualized on a 252-business-day basis. */
 export const BCB_SELIC_ANNUALIZED_URL = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1178/dados/ultimos/1?formato=json";
+/**
+ * The SGS host answers Worker-egress requests carrying the Pharos UA with an HTML 403;
+ * send browser-compatible headers instead, mirroring `SIX_BROWSER_USER_AGENT`.
+ */
+export const BCB_BROWSER_REQUEST_HEADERS: Readonly<Record<string, string>> = {
+  "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.0.0 Safari/537.36",
+  Accept: "application/json, text/plain, */*",
+  "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+};
 /** Bank of Canada Valet — overnight repo rate (V122530), latest observation as JSON. */
 export const BOC_CORRA_URL = "https://www.bankofcanada.ca/valet/observations/V122530/json?recent=1";
 /** Central Bank of Russia DailyInfo SOAP endpoint for KeyRateXML observations. */

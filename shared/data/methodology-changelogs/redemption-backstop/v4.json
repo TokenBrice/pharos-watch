@@ -1,5 +1,20 @@
 [
   {
+    "version": "4.60",
+    "title": "Unclamped live capacity shares above supply omitted",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "Live reserve producers now omit `redemption.capacityRatioOfSupply` when the observed capacity share exceeds 1 while retaining `capacityUsd`, instead of emitting an out-of-range unit ratio that fails snapshot validation. Yamato and GHO move onto the shared redemption metadata builder so the rule applies once for every builder-backed adapter.",
+    "impact": [
+      "`buildRedemptionSnapshotMetadata` drops a finite capacity share strictly above 1: the wire field is a unit ratio, and clamping would publish a capped statistic (R7). An exact 1 remains valid; negative or non-finite shares still reach fatal output validation rather than being filtered into a valid claim.",
+      "Yamato CJPY (`yamato`) previously emitted `redeemableCap / totalDebt` and GHO (`gho`) emitted unclamped tracked GSM backing over total supply inline. Either above 1 rejected the whole live snapshot as `invalid-redemption-capacity-ratio`; both now publish the measured `capacityUsd` with the share withheld. Route status, fee, holder eligibility, and settlement telemetry are unchanged.",
+      "Other live adapters that emit a capacity share either already use the builder or clamp at the source (`ratioFromRaw`, `ratioFromTokenAmounts`, Mento, escrow-balance, Reserve Protocol DTF, 3Jane).",
+      "Component weights, score ladders, and freshness budgets are unchanged. A route whose share is withheld keeps USD capacity, so supply-relative scoring derives its ratio from `capacityUsd` and current supply. Provisional activation is 2026-12-04 00:00 UTC (1796342400)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "4.59",
     "title": "Alchemix alUSD V3 Transmuter term queue replacement",
     "date": "2026-12-03",

@@ -972,6 +972,11 @@ describe("fetchTbillRate", () => {
       ]);
       for (const request of vi.mocked(fetchWithRetry).mock.calls.filter(([url]) => String(url).includes("api.bcb.gov.br"))) {
         expect(request[3]).toMatchObject({ maxResponseBytes: 16 * 1024 });
+        expect(request[1]?.headers).toEqual({
+          "User-Agent": expect.stringMatching(/^Mozilla\/5\.0 \(.+Chrome\/[\d.]+ Safari\/[\d.]+$/),
+          Accept: "application/json, text/plain, */*",
+          "Accept-Language": "pt-BR,pt;q=0.9,en;q=0.8",
+        });
       }
       expect(vi.mocked(recordOutcome).mock.calls.filter(([, key]) => key === "TREASURY_RATES:BRL"))
         .toEqual([[db, "TREASURY_RATES:BRL", true]]);

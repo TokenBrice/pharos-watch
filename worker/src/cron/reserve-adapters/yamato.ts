@@ -6,6 +6,7 @@ import type { LiveReserveWarning, LiveReservesConfig } from "@shared/types/live-
 import { decodeFunctionResult, encodeFunctionData, parseAbi } from "viem/utils";
 import type { AdapterContext, AdapterResult } from "./types";
 import {
+  buildRedemptionSnapshotMetadata,
   decimalNumberFromBigInt,
   fetchDefiLlamaPrices,
   makeOnchainCallers,
@@ -269,7 +270,11 @@ export function adaptYamatoStates(states: YamatoStates, options: YamatoAdaptOpti
   // Capacity is the protocol's own redeemable cap, converted through the price
   // redeem() itself uses and then floored by the collateral actually measured.
   let capacityMetadata: Record<string, unknown> = {};
-  let redemptionCapacityMetadata: Record<string, unknown> = {};
+  let redemptionCapacityMetadata: {
+    capacityUsd?: number;
+    capacityKind?: "live-direct-bounded";
+    capacityRatioOfSupply?: number;
+  } = {};
   if (probe && options.ethJpyPriceRaw != null && options.ethJpyPriceRaw > 0n) {
     const redeemableCapJpy = decimalNumberFromBigInt(probe.redeemableCapJpyRaw, YAMATO_VALUE_DECIMALS);
     const capacityEthRaw =
@@ -304,6 +309,17 @@ export function adaptYamatoStates(states: YamatoStates, options: YamatoAdaptOpti
     };
   }
 
+  const redemptionMetadata = {
+    ...redemptionCapacityMetadata,
+    freshnessKind: "same-run-onchain" as const,
+    holderEligibility: "any-holder" as const,
+    settlementDelaySec: 0,
+    sourceUrls: [
+      "https://docs.yamato.fi/v/en",
+      "https://github.com/DeFiGeek-Community/yamato",
+    ],
+  };
+
   return {
     slices: [
       {
@@ -329,25 +345,17 @@ export function adaptYamatoStates(states: YamatoStates, options: YamatoAdaptOpti
       ...thresholdMetadata,
       ...priceMetadata,
       ...capacityMetadata,
-      redemption: {
-        ...redemptionCapacityMetadata,
-        freshnessKind: "same-run-onchain",
-        // `routeStatus` is only claimable from a same-run paused() observation;
-        // a null probe withholds it rather than asserting an unobserved "open".
-        ...(probe
-          ? {
-              routeStatus,
-              routeStatusSource: "onchain",
-              ...(routeStatusReason ? { routeStatusReason } : {}),
-            }
-          : {}),
-        holderEligibility: "any-holder",
-        settlementDelaySec: 0,
-        sourceUrls: [
-          "https://docs.yamato.fi/v/en",
-          "https://github.com/DeFiGeek-Community/yamato",
-        ],
-      },
+      // `routeStatus` is only claimable from a same-run paused() observation;
+      // a null probe withholds it rather than asserting an unobserved "open".
+      ...buildRedemptionSnapshotMetadata(probe
+        ? {
+            ...redemptionMetadata,
+            routeStatus,
+            routeStatusSource: "onchain",
+            routeObserved: true,
+            ...(routeStatusReason ? { routeStatusReason } : {}),
+          }
+        : redemptionMetadata),
     },
   };
 }
