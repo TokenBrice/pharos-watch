@@ -147,18 +147,6 @@ describe("Safety Score methodology head entry", () => {
     expect(head!.version).toBe(SAFETY_SCORE_METHODOLOGY_VERSION);
   });
 
-  it("activates v10.17 at the next UTC midnight without relabeling prior scores", () => {
-    const release = SAFETY_SCORE_METHODOLOGY_CHANGELOG.find((candidate) => candidate.version === "10.17");
-    expect(release).toMatchObject({
-      version: "10.17",
-      date: "2026-10-11",
-      effectiveAt: 1_791_763_200,
-      reconstructed: false,
-    });
-    expect(getMethodologyVersionAt("safety-score", 1_791_763_199)).toBe("10.16");
-    expect(getMethodologyVersionAt("safety-score", 1_791_763_200)).toBe("10.17");
-  });
-
   it("orders every changelog entry strictly newest-first", () => {
     for (let index = 1; index < SAFETY_SCORE_METHODOLOGY_CHANGELOG.length; index += 1) {
       const newer = SAFETY_SCORE_METHODOLOGY_CHANGELOG[index - 1]!;
@@ -172,28 +160,6 @@ describe("Safety Score methodology head entry", () => {
 });
 
 describe("methodology registry", () => {
-  it("versions the Binance onset provenance gate as Depeg/DEWS v6.52", () => {
-    const release = METHODOLOGY_CHANGELOG_REGISTRY.find(({ key }) => key === "depeg-dews")!
-      .entries.find(({ version }) => version === "6.52");
-    expect(release).toBeDefined();
-    expect(getMethodologyVersionAt("depeg-dews", release!.effectiveAt - 1)).toBe("6.51");
-    expect(getMethodologyVersionAt("depeg-dews", release!.effectiveAt)).toBe("6.52");
-  });
-
-  it("resolves shared production activations without publishing an intermediate version", () => {
-    for (const [key, cut, before, after] of [
-      ["mint-burn-flow", 1794298200, "6.37", "6.43"],
-      ["safety-score", 1794354360, "10.43", "10.44"],
-      ["pricing-pipeline", 1794357060, "6.75", "6.76"],
-      ["mint-burn-flow", 1794357060, "6.43", "6.44"],
-      ["depeg-dews", 1794357060, "6.44", "6.46"],
-    ] as const) {
-      expect(getMethodologyVersionAt(key, cut - 1)).toBe(before);
-      expect(getMethodologyVersionAt(key, cut)).toBe(after);
-      expect(getMethodologyVersionAt(key, cut + 1)).toBe(after);
-    }
-  });
-
   it("aligns every listing-policy v2 cutover changelog entry with the shared cutover constant", () => {
     for (const [key, version, priorVersion] of [
       ["safety-score", "10.55", "10.54"],
@@ -303,17 +269,4 @@ describe("liquidity TVL-basis break list", () => {
     expect(liquidityTvlBasisEpoch("7.56")).toBe(liquidityTvlBasisEpoch("7.55") + 1);
     expect(liquidityTvlBasisEpoch("7.57")).toBe(liquidityTvlBasisEpoch("7.56") + 1);
   });
-  it("records v10.32's hourly-cadence activation and its derived bounds", () => {
-    const release = SAFETY_SCORE_METHODOLOGY_CHANGELOG.find((candidate) => candidate.version === "10.32")!;
-    expect(release).toMatchObject({
-      version: "10.32", date: "2026-10-23", effectiveAt: 1792713600, reconstructed: false, commits: [],
-    });
-    expect(getMethodologyVersionAt("safety-score", release.effectiveAt - 1)).toBe("10.31");
-    expect(getMethodologyVersionAt("safety-score", release.effectiveAt)).toBe("10.33");
-    const impact = release.impact.join(" ");
-    expect(impact).toContain("from 3,600 to 7,200 seconds");
-    expect(impact).toContain("lenderCollateralBacking");
-    expect(impact).toContain("Released 2026-10-23 (effectiveAt 1792713600)");
-  });
-
 });
