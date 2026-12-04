@@ -55,7 +55,7 @@ const REPORTED_SLOW_FILES = 10;
 const REPORTED_ADDED_FILES = 10;
 const CODE_EXTENSIONS = new Set([".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".mts", ".cts"]);
 const FAILED_RUN_CONCLUSIONS = new Set(["failure", "timed_out", "startup_failure"]);
-const STANDING_TRACKER_LABELS = new Set(["ci:weekly-report", "ci:nightly-red"]);
+const STANDING_TRACKER_LABELS = new Set(["ci:weekly-report", "ci:nightly-red", "ci:weekly-red"]);
 const STANDING_TRACKER_TITLES = new Set([
   "Safety Score curation expiry sweep",
   "Agent maintenance candidates",

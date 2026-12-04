@@ -99,8 +99,40 @@ describe("post-deploy first-execution monitor", () => {
   const check = (patch: Partial<Parameters<typeof monitor>[0]> = {}) =>
     monitor({ nowSec, lookbackSec: 21_600, deployments, cronRuns, publishedStablecoins: publication(), ...patch });
 
-  it.each([[4_499, "pending"], [4_500, "failed"], [21_601, "skip"]] as const)("grades missing runs at age %s", (age, status) => {
+  // An active version past the lookback stays graded until it records a confirmed execution.
+  it.each([[4_499, "pending"], [4_500, "failed"], [21_601, "failed"]] as const)("grades missing runs at age %s", (age, status) => {
     expect(check({ nowSec: notBefore + age, cronRuns: byJob(coins, v9, { ...dex, worker_version: workerVersion }) }).status).toBe(status);
+  });
+
+  it("grades split first and latest pages beyond one 100-row page", () => {
+    const page = (row: object, from: number) => Array.from({ length: 100 }, (_, i) => ({ ...row, started_at: from + i * 300 }));
+    const now = startedAt + 100_000;
+    const split = (row: object, first = row) => ({ first: page(first, startedAt), latest: page(row, now - 29_700) });
+    const pages = { [job]: split(coins), [dex.job]: split(dex), [v9.job]: split(v9) };
+    expect(check({ nowSec: now, lookbackSec: 129_600, cronRuns: pages }).status).toBe("passed");
+    expect(check({ nowSec: now, lookbackSec: 129_600, cronRuns: { ...pages, [dex.job]: split(dex, { ...dex, worker_version: null }) } }).jobs)
+      .toContainEqual(expect.objectContaining({ job: dex.job, outcome: "unavailable", reason: "cron-runs-truncated" }));
+    // A confirmed aged version is not re-graded on later failures.
+    expect(check({ nowSec: now, cronRuns: { ...pages, [dex.job]: split({ ...dex, status: "error" }, dex) } })).toMatchObject({ status: "skip", jobs: [] });
+    // Its qualifying execution may lie between the pages when both hold only neutral rows.
+    const neutral = { ...dex, status: "skipped_neutral", metadata: { reason: "liquidity-cadence-reuse" } };
+    expect(check({ nowSec: now, cronRuns: { ...pages, [dex.job]: split(neutral) } }).jobs)
+      .toEqual([expect.objectContaining({ job: dex.job, outcome: "unavailable", reason: "cron-runs-truncated" })]);
+  });
+
+  it("retires an aged version only after a qualifying execution and times recovery from the unconfirmed period", () => {
+    const later = notBefore + 3 * 86_400;
+    const unwritten = { ...coins, metadata: { ...metadata, cacheWriteSucceeded: false } };
+    expect(check({ nowSec: later, cronRuns: byJob(coins, dex, v9) })).toMatchObject({ status: "skip", jobs: [] });
+    expect(check({ nowSec: later, cronRuns: byJob(unwritten, dex, v9) }).jobs)
+      .toEqual([expect.objectContaining({ job, outcome: "failed", reason: "publication-write-unconfirmed" })]);
+    const openIssue = { number: 10, body: "<!-- post-deploy-failed-jobs: stablecoin-api:sync-stablecoins -->" };
+    const newer = (at: number) => ({ ...coins, started_at: at, metadata: { ...metadata, syncStartSec: at, cacheWriteMode: "skipped-newer" } });
+    const skips = Array.from({ length: 20 }, (_, i) => newer(later - 60 - i * 900));
+    expect(check({ nowSec: later, openIssue, cronRuns: byJob(coins, ...skips, dex, v9) }).status).toBe("failed");
+    const fresh = { nowSec: later, openIssue, publishedStablecoins: publication(later - 960) };
+    expect(check({ ...fresh, cronRuns: byJob({ ...newer(later - 960), metadata: { ...metadata, syncStartSec: later - 960 } },
+      newer(later - 60), dex, v9) }).status).toBe("pending");
   });
 
   it("uses the first eligible execution and the visible generation", () => {
@@ -179,7 +211,7 @@ describe("post-deploy first-execution monitor", () => {
     const error = { ...dex, started_at: later, status: "error" };
     const state = (rows: typeof cronRuns) => check({ ...args, cronRuns: rows });
     expect(state({ ...byJob(recent), [dex.job]: [], [v9.job]: [] }).canCloseIssue).toBe(false);
-    const failure = state({ ...byJob(recent, error), [v9.job]: [] });
+    const failure = state(byJob(recent, error, { ...v9, started_at: later }));
     expect(failure.status).toBe("failed");
     expect(render(failure, later)).toContain(openIssue.body.split("\n")[0]);
     expect(render(failure, later)).toContain(openIssue.body.split("\n")[1]);
@@ -187,6 +219,37 @@ describe("post-deploy first-execution monitor", () => {
     // Even for a DEX-only issue, every tracked job on the affected Worker must pass before closing.
     expect(state({ ...byJob(recent, error, healthy), [v9.job]: [] }).canCloseIssue).toBe(false);
     expect(state(byJob(recent, error, healthy, { ...v9, started_at: later })).canCloseIssue).toBe(true);
+    // Same-second runs follow D1's id order: a newer error outranks an older success.
+    expect(state(byJob(recent, error, { ...healthy, id: 2, status: "error" }, { ...healthy, id: 1 }, { ...v9, started_at: later })))
+      .toMatchObject({ status: "failed", canCloseIssue: false });
+    // Same-second higher-ID skipped-newer after a confirmed write starts the recovery timer immediately.
+    const apiIssue = { number: 11, body: "<!-- post-deploy-failed-jobs: stablecoin-api:sync-stablecoins -->" };
+    const sameSecSkip = { ...coins, id: 2, started_at: later, metadata: { ...metadata, syncStartSec: later, cacheWriteSucceeded: false, cacheWriteReason: "skipped-newer" } };
+    expect(check({
+      deployments: { ...deployments, "stablecoin-api": [deploy(workerVersion, notBefore)] }, openIssue: apiIssue,
+      nowSec: later + 2_000, publishedStablecoins: publication(later),
+      cronRuns: byJob({ ...recent, id: 1 }, sameSecSkip, { ...dex, started_at: later }, { ...v9, started_at: later }),
+    })).toMatchObject({ status: "failed", canCloseIssue: false });
+    // An unread gap between split pages that makes recovery overdue-vs-pending ambiguous reports cron-runs-truncated.
+    const locked = Array.from({ length: 99 }, (_, i) => ({ ...coins, id: 1000 + i, started_at: later + i, status: "skipped_locked", metadata: { workerVersion } }));
+    const lateSkip = { ...coins, id: 2000, started_at: later + 500, metadata: { ...metadata, syncStartSec: later + 500, cacheWriteSucceeded: false, cacheWriteReason: "skipped-newer" } };
+    expect(check({
+      deployments: { ...deployments, "stablecoin-api": [deploy(workerVersion, notBefore)] }, openIssue: apiIssue,
+      nowSec: later + 2_000, publishedStablecoins: publication(later),
+      cronRuns: { ...byJob({ ...dex, started_at: later }, { ...v9, started_at: later }),
+        [job]: { first: Array.from({ length: 100 }, (_, i) => ({ ...coins, id: i + 1, started_at: notBefore + i, status: "skipped_locked", metadata: { workerVersion } })), latest: [...locked, lateSkip] } },
+    })).toMatchObject({ status: "unavailable", canCloseIssue: false, jobs: expect.arrayContaining([expect.objectContaining({ job, reason: "cron-runs-truncated" })]) });
+    // Superseded deployment whose newer generation could lie in an unread gap reports cron-runs-truncated instead of skip.
+    const nextApi = workerVersion.replace("aaaa", "cccc");
+    expect(check({
+      deployments: { ...deployments, "stablecoin-api": [deploy(nextApi, later + 600), deploy(workerVersion, later + 100)] },
+      nowSec: later + 700, publishedStablecoins: publication(later + 400),
+      cronRuns: { ...byJob({ ...dex, started_at: later + 650 }, { ...v9, started_at: later + 650 }),
+        [job]: { first: [{ ...coins, id: 1, started_at: later + 150, metadata: { ...metadata, syncStartSec: later + 150 } },
+            ...Array.from({ length: 99 }, (_, i) => ({ ...coins, id: i + 2, started_at: later + 160 + i, status: "skipped_locked", metadata: { workerVersion } }))],
+          latest: [...Array.from({ length: 99 }, (_, i) => ({ ...coins, id: 400 + i, worker_version: nextApi, started_at: later + 500 + i, status: "skipped_locked", metadata: { workerVersion: nextApi } })),
+            { ...coins, id: 500, worker_version: nextApi, started_at: later + 650, metadata: { ...metadata, workerVersion: nextApi, syncStartSec: later + 650 } }] } },
+    })).toMatchObject({ status: "unavailable", jobs: expect.arrayContaining([expect.objectContaining({ job, reason: "cron-runs-truncated" })]) });
     expect(check({ ...args, publishedStablecoins: null, cronRuns: byJob(recent, error, healthy, { ...v9, started_at: later }) }))
       .toMatchObject({ status: "unavailable", reason: "publication-input-unavailable", canCloseIssue: false });
   });

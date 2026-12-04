@@ -4,7 +4,7 @@
 
 Use this runbook for failed GitHub Actions validation, deployment, and scheduled automation runs. Workflow YAML defines required jobs, advisory jobs, and intentionally skipped surfaces; the owning producer or deployment runbook defines operational acceptance.
 
-Nightly validation upserts and closes one `ci:nightly-red` issue and the weekly run replaces one `ci:weekly-report` report issue in place; no other workflow failure creates or reconciles GitHub incident issues. Domain-specific issue automation remains independent: scheduled-delivery incidents, curation review worklists, and agent-maintenance candidates retain their own owners and handling.
+Nightly and weekly validation each upsert and close one red issue (`ci:nightly-red`, `ci:weekly-red`), and the weekly run replaces one `ci:weekly-report` report issue in place; no other workflow failure creates or reconciles GitHub incident issues. Domain-specific issue automation remains independent: scheduled-delivery incidents, curation review worklists, and agent-maintenance candidates retain their own owners and handling.
 
 ## Notification channel
 

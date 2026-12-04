@@ -447,3 +447,124 @@ jobs:
           include-hidden-files: true
           retention-days: 30
           if-no-files-found: warn
+
+  weekly-red:
+    name: Weekly red issue
+    # Blocking weekly leaves only: the advisory node26-proof and the ci-report
+    # telemetry job (which must keep no dependents) are deliberately absent.
+    needs: [audit, html-fixture-age, gitleaks, all-critical-ratchet, compare-account-state, dependency-coverage]
+    if: ${{ always() && github.ref == 'refs/heads/main' }}
+    # Overlapping scheduled and manual runs reconcile one at a time, so they
+    # cannot race to open duplicate trackers.
+    concurrency:
+      group: weekly-validation-red-publication
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.run_id }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      AUDIT_RESULT: ${{ needs.audit.result }}
+      HTML_FIXTURE_AGE_RESULT: ${{ needs.html-fixture-age.result }}
+      GITLEAKS_RESULT: ${{ needs.gitleaks.result }}
+      ALL_CRITICAL_RATCHET_RESULT: ${{ needs.all-critical-ratchet.result }}
+      COMPARE_ACCOUNT_STATE_RESULT: ${{ needs.compare-account-state.result }}
+      DEPENDENCY_COVERAGE_RESULT: ${{ needs.dependency-coverage.result }}
+    steps:
+      - name: Upsert the weekly-red issue
+        # Mirrors ci:nightly-red: one owned issue gets a comment listing failed
+        # leaves for each red run, and a green run closes it with the run link.
+        run: |
+          set -u
+          failed=()
+          cancelled=false
+          for entry in \
+            "audit:${AUDIT_RESULT}" \
+            "html-fixture-age:${HTML_FIXTURE_AGE_RESULT}" \
+            "gitleaks:${GITLEAKS_RESULT}" \
+            "all-critical-ratchet:${ALL_CRITICAL_RATCHET_RESULT}" \
+            "compare-account-state:${COMPARE_ACCOUNT_STATE_RESULT}" \
+            "dependency-coverage:${DEPENDENCY_COVERAGE_RESULT}"; do
+            job="${entry%:*}"
+            result="${entry##*:}"
+            case "${result}" in
+              success|skipped) ;;
+              # A cancelled run is incomplete evidence: neither open nor close.
+              cancelled) cancelled=true ;;
+              *) failed+=("${job} (${result})") ;;
+            esac
+          done
+          if [[ "${cancelled}" == "true" ]]; then
+            echo "Weekly run was cancelled; leaving the ci:weekly-red issue unchanged."
+            exit 0
+          fi
+          # A newer completed (non-cancelled) weekly run on main owns the tracker; an in-progress run does not suppress a completed failure.
+          newer="$(gh run list --workflow weekly-validation.yml --branch main --limit 20 --json databaseId,status,conclusion \
+            --jq "[.[] | select(.databaseId > ${RUN_ID} and .status == \"completed\" and .conclusion != \"cancelled\")] | length")" || newer=""
+          if [[ ! "${newer}" =~ ^[0-9]+$ ]]; then
+            echo "::error::Could not list weekly runs; leaving the ci:weekly-red issue unchanged."
+            exit 1
+          fi
+          if (( newer > 0 )); then
+            echo "A newer weekly run on main owns the ci:weekly-red issue; leaving it unchanged."
+            exit 0
+          fi
+          gh label create "ci:weekly-red" --color B60205 \
+            --description "Weekly validation is failing" --force >/dev/null 2>&1 || true
+          # Only github-actions[bot] trackers are reconciled, never a human-authored
+          # issue. Each records the newest run that reconciled it.
+          trackers="$(gh api "repos/${GH_REPO}/issues?labels=ci:weekly-red&state=all&per_page=30" --jq '.[]
+            | select(.pull_request == null and .title == "Weekly validation is red" and .user.login == "github-actions[bot]")
+            | "\(.number) \(.state) \(((.body // "") | capture("<!-- weekly-red-run: (?<id>[0-9]+) -->") | .id) // "0")"')" || {
+            echo "::error::Could not list ci:weekly-red issues; leaving them unchanged."
+            exit 1
+          }
+          open_issues=""
+          while read -r number state recorded; do
+            [[ -n "${number}" ]] || continue
+            # An older run never overrides a newer run's red or green reconciliation.
+            if (( recorded > RUN_ID )); then
+              echo "Run ${recorded} already reconciled #${number}; leaving the ci:weekly-red issue unchanged."
+              exit 0
+            fi
+            if [[ "${state}" == "open" ]]; then open_issues+="${number}"$'\n'; fi
+          done <<< "${trackers}"
+          state_file="${RUNNER_TEMP}/weekly-red-state.md"
+          {
+            echo "Weekly validation is failing on main. Each red run comments its failed jobs; the next green run closes this issue."
+            echo
+            echo "Latest reconciled run: ${RUN_URL}"
+            echo "<!-- weekly-red-run: ${RUN_ID} -->"
+          } > "${state_file}"
+          body_file="${RUNNER_TEMP}/weekly-red.md"
+          if (( ${#failed[@]} > 0 )); then
+            {
+              echo "Weekly validation failed."
+              echo
+              echo "Failed jobs:"
+              for job in "${failed[@]}"; do echo "- ${job}"; done
+              echo
+              echo "Run: ${RUN_URL}"
+            } > "${body_file}"
+            if [[ -z "${open_issues}" ]]; then
+              open_issues="$(gh issue create --title "Weekly validation is red" --label ci:weekly-red --body-file "${state_file}")"
+            fi
+            while IFS= read -r issue_number; do
+              [[ -n "${issue_number}" ]] || continue
+              gh issue edit "${issue_number}" --body-file "${state_file}"
+              gh issue comment "${issue_number}" --body-file "${body_file}"
+            done <<< "${open_issues}"
+          else
+            while IFS= read -r issue_number; do
+              [[ -n "${issue_number}" ]] || continue
+              # Record this green run first, so an older red run cannot reopen it.
+              gh issue edit "${issue_number}" --body-file "${state_file}"
+              gh issue close "${issue_number}" --comment "Weekly validation is green again: ${RUN_URL}"
+            done <<< "${open_issues}"
+          fi
