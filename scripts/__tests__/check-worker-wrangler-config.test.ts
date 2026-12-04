@@ -512,6 +512,20 @@ describe("check-worker-package", () => {
   });
 
   it.each([
+    ["worker.js.map", "../../src/lib/full-stablecoin-catalog.ts"],
+    ["worker.js.map", "../../shared/lib/stablecoins/registry.ts"],
+    ["a-coins.worker-full.generated.json", ""],
+  ])("rejects public full-catalog reachability via %s %s", (file, source) => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const run = vi.fn((_command: string, args: string[]) => {
+      const result = emit(args);
+      if (args.includes("wrangler.toml")) writeFileSync(join(args.at(-1)!, file), JSON.stringify({ sources: [source] }));
+      return result;
+    });
+    expect(checkWorkerPackage({ run })).toEqual({ status: 1 });
+  });
+
+  it.each([
     "../../shared/lib/api-endpoints/definitions.ts",
     "./.././shared/lib/api-endpoints/definitions.ts",
     "../../shared/lib/api-freshness.ts",
