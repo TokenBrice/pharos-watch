@@ -58,6 +58,13 @@ export interface UsePortfolioOptions {
   ignoreUrl?: boolean;
 }
 
+function readLocationPortfolioParam(): string | undefined {
+  return mergeCoinsParam(
+    parseStringSearchParam(window.location.search, "p"),
+    parseStringSearchParam(window.location.search, "coins"),
+  );
+}
+
 function getInitialPortfolioState(
   initialUrlParam?: string | null,
   ignoreUrl = false,
@@ -72,11 +79,7 @@ function getInitialPortfolioState(
   if (!ignoreUrl) {
     // Prefer a router-sourced param from the caller; fall back to the location
     // bar only when the caller does not supply one.
-    const urlParam =
-      initialUrlParam ?? mergeCoinsParam(
-        parseStringSearchParam(window.location.search, "p"),
-        parseStringSearchParam(window.location.search, "coins"),
-      );
+    const urlParam = initialUrlParam ?? readLocationPortfolioParam();
     if (urlParam) {
       return {
         holdings: parsePortfolioUrlParam(urlParam),
@@ -103,8 +106,27 @@ export function usePortfolio(
     getInitialPortfolioState(urlReady ? initialUrlParam : undefined, ignoreUrl),
   );
   const [holdings, setHoldings] = useState<PortfolioHolding[]>(bootState.holdings);
-  const [isFromUrl] = useState(bootState.isFromUrl);
+  const [isFromUrl, setIsFromUrl] = useState(bootState.isFromUrl);
   const initialized = bootState.initialized && urlReady;
+
+  // Back/forward moves between a shared `?p=`/`?coins=` entry and the plain
+  // locally owned route. Ownership and holdings switch in one batch so a
+  // shared link never overwrites localStorage and local holdings reload.
+  useEffect(() => {
+    if (ignoreUrl) return;
+    const handlePopState = () => {
+      const urlParam = readLocationPortfolioParam();
+      if (urlParam) {
+        setHoldings(parsePortfolioUrlParam(urlParam));
+        setIsFromUrl(true);
+      } else {
+        setHoldings(loadFromStorage());
+        setIsFromUrl(false);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, [ignoreUrl]);
 
   // Persist to localStorage when holdings change (only if NOT from URL)
   useEffect(() => {

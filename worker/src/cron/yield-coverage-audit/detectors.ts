@@ -107,8 +107,11 @@ interface IdentifyStaleAutoLendingOverrideOptions {
   stablecoinSupplyById?: Map<string, number>;
   stablecoinSupplyMapState?: "ok" | "missing" | "malformed";
   safetyScores?: Map<string, { score: number }>;
-  /** Provider rows read this run but rejected by the APY envelope. */
-  envelopeRejectedPoolIds?: ReadonlySet<string>;
+  /**
+   * Identifiable provider rows read this run but rejected by validation (APY
+   * envelope, missing symbol, exposure, ...): their pin is unavailable, not missing.
+   */
+  rejectedPoolIds?: ReadonlySet<string>;
 }
 
 /** Registry that pins a curated DeFiLlama yield surface for one asset (B20). */
@@ -141,9 +144,10 @@ export interface IdentifyDeadCuratedPinsOptions {
   /** Stablecoin ids present in the latest published yield rankings cache. */
   publishedStablecoinIds?: ReadonlySet<string>;
   /**
-   * Curated pools whose provider row was read this run but rejected by the APY
-   * envelope. Their absence from the accepted snapshot is unavailable evidence,
-   * not proof that the pin is dead (R2/R6).
+   * Curated pools whose provider row was read this run but rejected by
+   * validation (APY envelope, missing symbol, null TVL, ...). Their absence from
+   * the accepted snapshot is unavailable evidence, not proof that the pin is
+   * dead (R2/R6).
    */
   unavailablePoolIds?: ReadonlySet<string>;
 }
@@ -908,12 +912,12 @@ export function identifyStaleAutoLendingOverrides(
   const staleOverrides: StaleAutoLendingOverride[] = [];
   const stablecoinSupplyById = options.stablecoinSupplyById ?? new Map();
   const safetyScores = options.safetyScores;
-  const envelopeRejectedPoolIds = options.envelopeRejectedPoolIds;
+  const rejectedPoolIds = options.rejectedPoolIds;
 
   for (const [stablecoinId, poolId] of Object.entries(AUTO_LENDING_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
     const pool = poolById.get(poolId);
     if (!pool) {
-      if (envelopeRejectedPoolIds?.has(poolId)) continue;
+      if (rejectedPoolIds?.has(poolId)) continue;
       staleOverrides.push({
         stablecoinId,
         pool: poolId,
@@ -982,7 +986,7 @@ export function identifyDeadCuratedPins(
   const pins: DeadCuratedPin[] = [];
 
   for (const [stablecoinId, poolId] of Object.entries(YIELD_POOL_MAP).sort(([a], [b]) => a.localeCompare(b))) {
-    // A pin whose provider row was read but rejected by the APY envelope is
+    // A pin whose provider row was read but rejected by validation is
     // unavailable this run, not absent from the provider (R2/R6).
     if (snapshotPoolIds.has(poolId) || unavailablePoolIds?.has(poolId)) continue;
     pins.push({

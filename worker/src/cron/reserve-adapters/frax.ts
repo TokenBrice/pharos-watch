@@ -971,7 +971,10 @@ export function adaptFraxBalanceSheet(
     }
   }
 
+  // The validator's exposure gate reads the same unmapped share the slices carry.
+  let unknownExposurePct = 0;
   if (unknownUsd > 0) {
+    unknownExposurePct += (unknownUsd / shareBasisUsd) * 100;
     slices.push({
       sourceKey: "frax-balance-sheet:unknown",
       name: "Unmapped Frax balance-sheet assets",
@@ -989,6 +992,7 @@ export function adaptFraxBalanceSheet(
   }
 
   if (reconciliation.gapPct > SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT) {
+    unknownExposurePct += reconciliation.gapPct;
     slices.push({
       sourceKey: "frax-balance-sheet:source-total-gap",
       name: "Unmapped Frax balance-sheet total-assets gap",
@@ -1050,6 +1054,7 @@ export function adaptFraxBalanceSheet(
       totalCollateralUsd: total,
       categorizedAssetTotalUsd: categorizedAssetTotal,
       sourceTotalAssetsUsd: sourceTotal,
+      unknownExposurePct,
       ...(reconciliation.gapPct > 0 ? { sourceTotalGapPct: reconciliation.gapPct } : {}),
       ...(recoveredFerryPositions.length > 0
         ? {

@@ -12,7 +12,8 @@ export class BlacklistDecodeError extends Error {
 /** Three distinct scan observations, matching mint/burn's decode retry bound. */
 const BLACKLIST_DECODE_RETRY_LIMIT = 3;
 
-function boundedEvidence(evidence: unknown): { fields: Record<string, string | number | boolean>; truncated: boolean } {
+/** Bounded identity/payload evidence shared by every durable decode-retry receipt. */
+export function boundedEvidence(evidence: unknown): { fields: Record<string, string | number | boolean>; truncated: boolean } {
   const fields: Record<string, string | number | boolean> = {};
   let truncated = false;
   if (evidence == null || typeof evidence !== "object") return { fields, truncated: evidence != null };

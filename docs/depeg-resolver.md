@@ -15,7 +15,7 @@ DDR is **not investment advice and not a credit rating.** A "Terminal evidence" 
 
 ## Methodology Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-resolver -->`v5.2`<!-- GENERATED-END: methodology-version-depeg-resolver -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-depeg-resolver -->`v5.3`<!-- GENERATED-END: methodology-version-depeg-resolver -->
 - **Public changelog page:** `/methodology/depeg-resolver-changelog/`
 - **Canonical source:** `shared/lib/methodology-versions/depeg-resolver.ts`, with shared constants in `shared/lib/methodology-versions/constants.ts` and changelog entries in `shared/data/methodology-changelogs/depeg-resolver/`
 - **Structured changelog:** `shared/data/methodology-changelogs/depeg-resolver/`
@@ -393,7 +393,7 @@ It walks every finalized v1/v2/reference manifest, reconstructs each original pa
 
 The operator must approve the complete packet, exported archive identity, row/byte bounds and pre-window bookmark, deploy/replay the bridge and establish that release as the rollback floor **before** the integration owner registers the reviewed additive import. Apply the proposal atomically with pre-write tuple/source checks; rehearse and re-export/reconcile full canonical equality, including corrected previously missing DDRR outcomes (not falsely labelled equivalent). The tool does not export production, approve the floor, execute import or demonstrate production completeness. Do not remove v1 latest/token/sequence/membership or first-claim suppression paths until import is executed and verified, current latest manifests are v2/ref, two DDR runs/next DDRR plus 24h are healthy. Keep shared reconstruction/hash/errata and sequence guards.
 
-The runtime-neutral reviewer lives in `shared/lib/depeg-resolver-review/`, with shared schemas in `shared/types/depeg-resolver-review.ts`. The worker snapshot builder lives in `worker/src/cron/compute-depeg-resolver-review.ts`; its public cache helper and endpoint are `worker/src/lib/depeg-resolver-review-snapshot-cache.ts` and `worker/src/api/depeg-resolver-review.ts`. When an accidental duplicate incident is superseded by a canonical incident, DDRR follows the superseded alias to the effective current source event before classifying the canonical prediction outcome.
+The runtime-neutral reviewer lives in `shared/lib/depeg-resolver-review/`, with shared schemas in `shared/types/depeg-resolver-review.ts`. The worker snapshot builder lives in `worker/src/cron/compute-depeg-resolver-review.ts`; its public cache helper and endpoint are `worker/src/lib/depeg-resolver-review-snapshot-cache.ts` and `worker/src/api/depeg-resolver-review.ts`. When an accidental duplicate incident is superseded by a canonical incident, DDRR follows the superseded alias to the effective current source event before classifying the canonical prediction outcome. Since DDR `v5.3`, the effective fragment is the latest by `(current_started_at, current_event_id)` descending, the same order as the public event projection (`effectiveAliasIncidentKeySql` in `worker/src/lib/depeg-event-projection.ts`), independent of store order.
 
 `worker/src/cron/depeg-resolver/context.ts` owns bounded context reads:
 - Supply starts at `min(min(active startedAt) - 7d, nowSec - 30d)` with two earlier rows per coin, preserving all four nearest-earlier lookup targets and the two-observation guard without a post-target fallback.

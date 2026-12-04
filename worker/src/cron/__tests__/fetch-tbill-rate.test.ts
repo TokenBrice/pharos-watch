@@ -57,6 +57,8 @@ import { fetchWithRetry } from "../../lib/fetch-retry";
 import { getCache } from "../../lib/db-cache";
 import { logCronEvent } from "../../lib/cron-logger";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
+import { runBcbSelicRelay } from "../../../scripts/relay-bcb-selic";
+import { classifyBcbSelicObservation } from "../tbill-sources/bcb";
 
 // ALFRED graph CSV uses the same observation shape with a date-stamped series column.
 const ALFRED_SONIA_COMPOUNDED_INDEX_CSV_SNIPPET = "observation_date,IUDZOS2_20260625\n2026-03-26,100\n2026-06-24,101\n";
@@ -830,30 +832,16 @@ describe("fetchTbillRate", () => {
     metadata: Record<string, unknown>, contentType: string, body: string,
     rate: number, recordDate: string, observedAt: number,
   ) {
-    const retained = {
-      rate: rate,
-      recordDate: recordDate,
-      fetchedAt: observedAt,
-      source: "bcb-selic",
-      isFallback: true,
-      fallbackMode: "bcb-selic-failed-retained",
-      lastMarketRate: rate,
-      lastMarketRecordDate: recordDate,
-      lastMarketFetchedAt: observedAt,
-      lastMarketSource: "bcb-selic",
-    };
+    const json = contentType === "application/json";
     expect(metadata.reason).toBe("brl:bcb-selic-failed-retained");
-    expect(metadata.brlResponseAttempts).toEqual(["bcb-selic", "bcb-selic-1178"].map(provider => ({
-      provider,
-      status: 200,
-      contentType,
-      bodyBytes: new TextEncoder().encode(body).length,
-      parsed: false,
-      recordDate: null,
-      failure: contentType === "application/json" ? "upstream-error" : "html-body",
-      ...(contentType === "application/json" ? { upstreamStatus: 500 } : {}),
-    })));
-    expect(writtenBenchmarks().BRL).toMatchObject(retained);
+    expect(metadata.brlResponseAttempts).toEqual([...["bcb-selic", "bcb-selic-1178"].map(provider => ({
+      provider, status: 200, contentType, bodyBytes: new TextEncoder().encode(body).length, parsed: false, recordDate: null,
+      failure: json ? "upstream-error" : "html-body", ...(json ? { upstreamStatus: 500 } : {}),
+    })), expect.objectContaining({ provider: "bcb-selic-relay", failure: "relay-missing" })]);
+    expect(writtenBenchmarks().BRL).toMatchObject({
+      rate, recordDate, fetchedAt: observedAt, source: "bcb-selic", isFallback: true, fallbackMode: "bcb-selic-failed-retained",
+      lastMarketRate: rate, lastMarketRecordDate: recordDate, lastMarketFetchedAt: observedAt, lastMarketSource: "bcb-selic",
+    });
     expect(metadata.retainedFallbackBenchmarks).toEqual([
       expect.objectContaining({ key: "BRL", retained: true, fetchedAt: observedAt }),
     ]);
@@ -989,22 +977,6 @@ describe("fetchTbillRate", () => {
         lastMarketRate: 13.65, lastMarketSource: "bcb-selic-1178",
         fetchedAt: FROZEN_NOW.getTime() / 1000, lastMarketFetchedAt: FROZEN_NOW.getTime() / 1000,
       });
-      // Round-trip through the real registry reader and shared freshness authority.
-      installCacheByKey(vi.mocked(getCache), {
-        risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), FROZEN_NOW.getTime() / 1000),
-      });
-      const loaded = await loadRiskFreeRateRegistryWithState(db);
-      expect(loaded.registry.BRL?.source).toBe("bcb-selic-1178");
-      expect(loaded.cacheState).toBe("valid");
-      const benchmark = loaded.registry.BRL!;
-      const freshnessOptions = {
-        recordDate: benchmark.recordDate,
-        maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL,
-        nowSec: Date.now() / 1000,
-      };
-      expect(classifyYieldBenchmarkFreshness(benchmark, freshnessOptions)).toBe("healthy");
-      expect(classifyYieldBenchmarkFreshness({ ...benchmark, ageSeconds: 48 * 3600 }, freshnessOptions)).toBe("healthy");
-      expect(classifyYieldBenchmarkFreshness({ ...benchmark, ageSeconds: 48 * 3600 + 1 }, freshnessOptions)).toBe("stale");
     },
   );
 
@@ -1030,43 +1002,62 @@ describe("fetchTbillRate", () => {
     expect(recordOutcome).toHaveBeenCalledWith(db, "TREASURY_RATES:BRL", false);
   });
 
-  it("admits the inclusive five-day publisher boundary and skips SGS1178", async () => {
+  it("gates BRL evidence on one inclusive five-day bound with the shared five-minute skew, skipping SGS1178", async () => {
+    const at = (iso: string) => Date.parse(iso) / 1000;
+    expect([["2026-06-20", "2026-06-25T00:00:00Z"], ["2026-06-20", "2026-06-25T00:00:01Z"], ["2026-06-26", "2026-06-25T23:55:00Z"],
+      ["2026-06-26", "2026-06-25T23:54:59Z"]].map(([date, now]) => classifyBcbSelicObservation(date, at(now))))
+      .toEqual([null, "stale-record", null, "future-record"]);
     vi.setSystemTime(new Date("2026-06-25T00:00:00Z"));
     const calls: string[] = [];
     mockTbillByUrl({ "api.bcb.gov.br": Response.json([{ data: "20/06/2026", valor: "0.050747" }]) }, calls);
-    const result = await runBenchmarks();
-    expect(runMetadata(result).brlSource).toBe("bcb-selic");
+    expect(runMetadata(await runBenchmarks()).brlSource).toBe("bcb-selic");
     expect(calls.some(url => url.includes("sgs.1178/"))).toBe(false);
-    expect(classifyYieldBenchmarkFreshness(
-      { ageSeconds: 0, isFallback: false, fallbackMode: null },
-      { recordDate: "2026-06-20", nowSec: Date.now() / 1000 + 1, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL },
-    )).toBe("stale");
   });
 
+  const nowSec = FROZEN_NOW.getTime() / 1000, relayAt = nowSec - 7200;
+  const relayRow = (overrides = {}) => ({
+    schemaVersion: 1, rate: 13.65, recordDate: "2026-06-24", upstreamSeries: "bcb-selic-1178",
+    upstreamUrl: "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1178/dados/ultimos/1?formato=json",
+    fetchedAtSec: relayAt, relayOrigin: "github-actions-bcb-selic-relay", workflowRunId: "42", ...overrides,
+  });
   it.each([
-    ["2026-06-25T23:55:00Z", "bcb-selic-1178"],
-    ["2026-06-25T23:54:59Z", null],
-  ])("uses the shared five-minute future-skew allowance at %s", async (now, source) => {
-    vi.setSystemTime(new Date(now));
-    mockTbillByUrl({
-      "api.bcb.gov.br": url => url.includes("sgs.1178/") ? Response.json([{ data: "26/06/2026", valor: "13.65" }]) : null,
-    });
-    const result = await runBenchmarks();
-    expect(runMetadata(result).brlSource).toBe(source);
-  });
-
-  it("bounds response MIME diagnostics and never persists an error body", async () => {
+    [relayRow(), null], [relayRow({ fetchedAtSec: nowSec + 300 }), null],
+    [relayRow({ fetchedAtSec: relayAt - 46 * 3600 - 1 }), "stale-record"],
+    [relayRow({ recordDate: "2026-06-19" }), "stale-record"], [relayRow({ fetchedAtSec: nowSec + 301 }), "future-record"],
+    [relayRow({ rate: 0 }), "parse-failed"], [relayRow({ upstreamSeries: "bcb-cdi" }), "parse-failed"],
+    [relayRow({ upstreamSeries: "bcb-selic" }), "parse-failed"], [relayRow({ x: 1 }), "parse-failed"], ["<", "parse-failed"],
+  ])("admits only a valid, fresh SGS relay row; bounds direct MIME (%#)", async (row, failure) => {
     const mime = `text/${"x".repeat(200)}`;
-    mockTbillByUrl({
-      "api.bcb.gov.br": new Response(bcbFixtures.html, { headers: { "Content-Type": `${mime}; charset=utf-8` } }),
+    mockTbillByUrl({ "api.bcb.gov.br": new Response(bcbFixtures.html, { headers: { "Content-Type": `${mime}; charset=utf-8` } }) });
+    installCacheByKey(vi.mocked(getCache), {
+      risk_free_rates: makeRiskFreeRatesCacheRow({ BRL: makeBenchmarkCacheEntry({ key: "BRL", rate: 14.9, source: "bcb-selic" }) }, 1782216000),
+      "risk_free_rate_relay:bcb_selic": makeCacheRow(row, relayAt),
     });
     const { result, metadata } = await runBenchmarksWithMetadata();
-    expect(metadata.brlResponseAttempts).toHaveLength(2);
-    for (const attempt of metadata.brlResponseAttempts as unknown[]) {
-      expect(attempt).toMatchObject({ failure: "html-body", contentType: mime.slice(0, 100) });
-    }
-    expect(result.metadata).not.toContain("<html>");
-    expect(result.metadata).not.toContain("suporte.ti");
+    const attempts = metadata.brlResponseAttempts as Array<Record<string, unknown>>;
+    expect(attempts.map(attempt => [attempt.failure, attempt.contentType])).toEqual([...Array(2).fill(["html-body", mime.slice(0, 100)]), [failure, null]]);
+    expect([result.status, attempts[2].provider, result.metadata?.includes("<html>")]).toEqual([failure ? "degraded" : "ok", "bcb-selic-relay", false]);
+    const rawFetched = typeof row === "object" ? row.fetchedAtSec : relayAt;
+    const clampedFetched = Math.min(rawFetched, nowSec);
+    expect(writtenBenchmarks().BRL).toMatchObject(failure ? { rate: 14.9, fallbackMode: "bcb-selic-failed-retained" }
+      : { rate: 13.65, fetchedAt: clampedFetched, lastMarketFetchedAt: clampedFetched, fallbackMode: null });
+    if (failure) return;
+    expect(attempts[2]).toMatchObject({ upstreamSeries: "bcb-selic-1178", relayFetchedAt: rawFetched, relayWorkflowRunId: "42" });
+    installCacheByKey(vi.mocked(getCache), { risk_free_rates: makeCacheRow(cacheWritePayload("risk_free_rates"), clampedFetched) });
+    const brl = (await loadRiskFreeRateRegistryWithState(db)).registry.BRL!;
+    expect([brl.source, brl.ageSeconds, classifyYieldBenchmarkFreshness(brl, { recordDate: brl.recordDate, maxRecordAgeSec: YIELD_BENCHMARK_RECORD_MAX_AGE_SEC.BRL })]).toEqual(["bcb-selic-1178-relay", nowSec - clampedFetched, "healthy"]);
+  });
+
+  it("relays only admissible SGS into the row the Worker admits", async () => {
+    const run = (recordDate: string) => runBcbSelicRelay(["--workflow-run-id", "42"], {
+      client: { query: <T,>(sql: string) => sqlite.prepare(sql).all() as T[] },
+      stdout: { write: () => true }, nowSec: () => relayAt,
+      fetchers: [["bcb-selic", async () => null], ["bcb-selic-1178", async () => ({ rate: 13.65, recordDate })]],
+    });
+    await expect(run("2026-06-10")).rejects.toThrow("bcb-selic-relay-no-admissible-observation");
+    await run("2026-06-24");
+    expect(sqlite.prepare("SELECT key, value, updated_at FROM cache").all())
+      .toEqual([{ key: "risk_free_rate_relay:bcb_selic", value: JSON.stringify(relayRow()), updated_at: relayAt }]);
   });
 
   it("does not start SGS1178 or publish when the inherited deadline aborts SGS11", async () => {
@@ -1101,7 +1092,7 @@ describe("fetchTbillRate", () => {
       responseDiagnostics: Array(4).fill({ ...diagnostic, provider: BENCHMARK_RESOLUTION_POLICIES[key].orderedProviders[0].source }),
     })));
     const legacy = Object.fromEntries(([
-      ["gbpResponseAttempts", 3, "alfred-sonia-compounded-index"], ["brlResponseAttempts", 2, "bcb-selic-1178"],
+      ["gbpResponseAttempts", 3, "alfred-sonia-compounded-index"], ["brlResponseAttempts", 3, "bcb-selic-relay"],
     ] as const).map(([key, count, provider]) => [key, Array(count).fill({ ...diagnostic, provider })]));
     const valid = { ...metadata, ...legacy, schedulerAttemptKey: "x".repeat(200) };
     expect(new TextEncoder().encode(JSON.stringify(valid)).length).toBeLessThanOrEqual(8192);

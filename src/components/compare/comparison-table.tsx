@@ -31,7 +31,6 @@ import { isClientTokenizedFundId } from "@shared/lib/stablecoins/aggregate-clien
 import { getSupplyChangePercent } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import { getVariantAccessibleLabel } from "@shared/lib/variant-display";
 import { projectTopDriver } from "@shared/lib/safety-score-v9/public-top-driver";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { StablecoinLogo } from "@/components/stablecoin-logo";
 import { CoinStateChip } from "@/components/coin-state-chip";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
@@ -49,7 +48,7 @@ import { MethodologyLabel } from "@/components/methodology-hint";
 import { resolveMintAuthorityStatus } from "@/lib/mint-authority-display";
 import { humanizeSafetyScoreV9Value } from "@/lib/stablecoin-safety-score-v9-presentation";
 import { buildStablecoinUrl } from "@shared/lib/urls";
-import type { ComparisonCoinEntry } from "@/lib/compare-derive";
+import { getComparisonSupplyAmount, type ComparisonCoinEntry } from "@/lib/compare-derive";
 import { stablecoinLabel } from "@/lib/stablecoin-label";
 import { FlowSignedNetValue } from "@/components/mint-burn/flow-valuation-value";
 import {
@@ -198,10 +197,20 @@ function score100Key(value: number | null | undefined): string {
   return value == null ? NULL_KEY : formatScore(value, { trimInteger: true });
 }
 
-/** Every exceptional state, the top one with its specifics; "None" only once the live state inputs have loaded. */
+/**
+ * DEWS scores every non-NAV, non-frozen asset (as `useCoinStates` resolves it): such an asset with no
+ * stress row has an unobserved DEWS band, so an empty state list cannot claim it is calm.
+ */
+function isDewsUnobserved(coin: ComparisonCoinEntry): boolean {
+  return coin.meta.flags.navToken !== true && coin.meta.status !== "frozen" && coin.stress == null;
+}
+
+/** Every exceptional state, the top one with its specifics; "None" only once the live state inputs, including this asset's DEWS band, have loaded. */
 function renderCoinStates(coin: ComparisonCoinEntry): ReactNode {
   if (coin.coinStates == null) return NULL_VALUE;
-  if (coin.coinStates.length === 0) return <span className="text-muted-foreground">None</span>;
+  if (coin.coinStates.length === 0) {
+    return isDewsUnobserved(coin) ? NULL_VALUE : <span className="text-muted-foreground">None</span>;
+  }
   return (
     <span className="flex flex-col items-center gap-1">
       {coin.coinStates.map((state, index) => (
@@ -213,7 +222,7 @@ function renderCoinStates(coin: ComparisonCoinEntry): ReactNode {
 
 function coinStatesKey(coin: ComparisonCoinEntry): string {
   if (coin.coinStates == null) return NULL_KEY;
-  if (coin.coinStates.length === 0) return "none";
+  if (coin.coinStates.length === 0) return isDewsUnobserved(coin) ? NULL_KEY : "none";
   return coin.coinStates.map((state) => JSON.stringify(state)).join("|");
 }
 
@@ -248,7 +257,7 @@ function pegScoreKey(coin: ComparisonCoinEntry): string {
 }
 
 function formatCurrentSupplyText(coin: ComparisonCoinEntry): string | null {
-  const current = getCirculatingRawOrNull(coin.data);
+  const current = getComparisonSupplyAmount(coin.data);
   return current == null ? null : formatCurrency(current);
 }
 

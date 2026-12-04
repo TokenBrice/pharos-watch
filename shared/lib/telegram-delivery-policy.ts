@@ -78,9 +78,6 @@ export const TELEGRAM_ALERT_TTL_SEC = {
   adminBroadcast: 45 * 60,
 } as const;
 
-/** Defaults retained only for rows written before alert-family attribution was explicit. */
-export const TELEGRAM_HISTORICAL_SOURCE_TTL_SEC = PENDING_TTL_SEC;
-
 /**
  * The dedicated Telegram alert dispatcher's cadence. `cron-jobs.ts` is the
  * only cadence authority; capacity, drain and timeout models derive from it.
@@ -177,9 +174,6 @@ export const TELEGRAM_PENDING_PRIORITY = {
   riskAlert: 30,
   adminBroadcast: 90,
 } as const;
-
-/** Priority retained only for rows written before alert-family attribution was explicit. */
-export const TELEGRAM_HISTORICAL_SOURCE_PRIORITY = 50;
 
 /**
  * Sentinel `alert_snooze_until_ts` value marking a chat as durably "Paused"

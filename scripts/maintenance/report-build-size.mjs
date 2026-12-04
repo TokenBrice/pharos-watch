@@ -94,7 +94,12 @@ const DEFAULT_BUDGETS = {
   heavyDetailPageTxtBytes: 248_000,
   // Counting SSR preloads adds 15,205 B to the 2026-12-03 detail measurement
   // (916,764 B total). Preserve the previous narrow headroom, rounded to 1 KB.
-  representativeDetailEagerJsGzipBytes: 921_000,
+  // Re-baselined 2026-12-04 from 921,000 B: main (8bb4f8596) already measured
+  // 920,723 B (-277 B / 0.03% headroom), and Phase 1's shared detail helpers
+  // (`nominalBlockIntervalSec` in `CHAIN_META`, `formatRedemptionRouteStatusReason`,
+  // and `isExpiredCuratedReviewedComposition`) added +683 B (921,406 B on
+  // 02263f747). Move to 930,000 B (~0.9% headroom).
+  representativeDetailEagerJsGzipBytes: 930_000,
   // Delisted first load measured 901,559 B gzip on the same export (~2% headroom).
   jpyscSbiStartaleEagerJsGzipBytes: 920_000,
   // Initial homepage ceilings are deliberately conservative; ratchet after the

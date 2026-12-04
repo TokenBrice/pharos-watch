@@ -324,11 +324,18 @@ describe("adaptKrwqCustodian", () => {
       sourceTimestamp: Math.floor(Date.parse("2026-09-09T15:57:21.603Z") / 1000),
       freshnessMode: "verified",
       totalReserveUsd: expect.closeTo(KRWQ_TOTAL_RESERVE_USD, 5),
+      unknownExposurePct: 0,
     });
     expect(result.metadata?.supplyUsd).toBeUndefined();
     expect(result.metadata?.collateralizationRatio).toBeUndefined();
     expect(result.metadata?.details).toMatchObject({ grossSupplyTokens: SUPPLY_TOKENS, supplyUnit: "KRWQ" });
     expectValidAdapterOutput("krwq-custodian", result);
+  });
+
+  it.each([[{ totalAssets: 97 }, undefined], [{ totalAssets: "0" }, 0]])("leaves unknown exposure unmeasured beside an unreviewed positive leg %o", (newCustodian, unknown) => {
+    const result = adaptKrwqCustodian({ ...PAYLOAD, newCustodian } as never, ONCHAIN_MATCH, SUPPLY, VERIFIED_BINDINGS);
+    expect([result.metadata?.unknownExposurePct, result.metadata?.totalReserveUsd]).toEqual([unknown, expect.closeTo(KRWQ_TOTAL_RESERVE_USD, 5)]);
+    expect((result.warnings ?? []).some((w) => w.code === "krwq-unrecognized-reserve-leg")).toBe(unknown === undefined);
   });
 
   it("still accepts ungrouped numbers and numeric strings", () => {

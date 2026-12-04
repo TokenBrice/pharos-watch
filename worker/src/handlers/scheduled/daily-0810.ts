@@ -1,5 +1,5 @@
 /**
- * Daily 08:10 UTC trigger (10 8 * * *):
+ * Weekly recap trigger, 08:33 UTC (33 8 * * *; slot key `daily0810Utc`):
  *   weekly-recap (1)             ← Monday-only
  *   sync-cl-exit-depth shadow (3) ← daily, independent task
  *
@@ -27,5 +27,5 @@ export function buildDaily0810SlotGroups(runtime: ScheduledRuntimeContext) {
 }
 
 export async function runDaily0810Slot(runtime: ScheduledRuntimeContext) {
-  return runScheduledSlotGroups(runtime, "daily 08:10 slot", buildDaily0810SlotGroups(runtime));
+  return runScheduledSlotGroups(runtime, "daily 08:33 slot", buildDaily0810SlotGroups(runtime));
 }

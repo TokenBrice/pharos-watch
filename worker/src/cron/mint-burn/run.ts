@@ -358,6 +358,7 @@ export class MintBurnRun {
       lastBlocksAfterRun,
       pendingCursorUpdates,
       pendingScanCoverage,
+      pendingDecodeQuarantineAdvances: new Set<string>(),
       pendingAdmissionKeys,
       reactivationKeys,
       maxScanRange: MAX_SCAN_RANGE,

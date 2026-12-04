@@ -126,15 +126,19 @@ vi.mock("../../lib/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/db")>()),
   batchExecute: vi.fn(async (_db, stmts: D1PreparedStatement[]) => stmts.length),
 }));
-vi.mock("@shared/types/chain-identity", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@shared/types/chain-identity")>()),
-  CHAIN_META: {
-    ethereum: { name: "Ethereum", evmChainId: 1, explorerUrl: "https://etherscan.io", type: "evm" },
-    tron: { name: "Tron", evmChainId: null, explorerUrl: "https://tronscan.org", type: "tron" },
-  },
-  resolveChainId: (chain: string) => chain.trim().toLowerCase(),
-  normalizeChainId: (chain: string) => chain.trim().toLowerCase(),
-}));
+vi.mock("@shared/types/chain-identity", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@shared/types/chain-identity")>();
+  return {
+    ...actual,
+    CHAIN_META: {
+      ethereum: { name: "Ethereum", evmChainId: 1, explorerUrl: "https://etherscan.io", type: "evm" },
+      tron: { name: "Tron", evmChainId: null, explorerUrl: "https://tronscan.org", type: "tron" },
+    },
+    resolveChainId: (chain: string | number) =>
+      typeof chain === "number" ? actual.resolveChainId(chain) : chain.trim().toLowerCase(),
+    normalizeChainId: (chain: string) => chain.trim().toLowerCase(),
+  };
+});
 
 import { compactCronMetadataForPersistence, getCronMetadataBudgetBytes } from "../../lib/cron-metadata-persistence";
 import { syncBlacklist, type SyncBlacklistOptions } from "../sync-blacklist";

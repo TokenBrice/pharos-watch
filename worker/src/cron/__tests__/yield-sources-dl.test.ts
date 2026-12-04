@@ -17,9 +17,11 @@ import { getCache } from "../../lib/db-cache";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { loadDlStablecoinPools } from "../yield-sync/sources-dl";
-import { buildDlStablecoinPoolsCache, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, isDlStablecoinPoolsCacheRow, parseDlStablecoinPoolsCache } from "../yield-sync/cache";
 import { STALE_THRESHOLD_MS } from "../../lib/yield-ranking-helpers";
 import { makeDlYieldPool } from "./yield-resolve.test-support";
+import { YIELD_POOL_MAP } from "../../lib/yield-config/yield-config-pools";
+import { identifyDeadCuratedPins } from "../yield-coverage-audit/detectors";
 
 describe("loadDlStablecoinPools", () => {
   const nowSec = 1_710_500_000;
@@ -41,39 +43,11 @@ describe("loadDlStablecoinPools", () => {
     vi.mocked(getCache).mockResolvedValue({
       updatedAt: nowSec - 60,
       value: buildDlStablecoinPoolsCache([
-        {
-          pool: "relevant",
-          chain: "Ethereum",
-          project: "maker",
-          symbol: "sDAI",
-          tvlUsd: 100_000_000,
-          apy: 5,
-          apyBase: 5,
-          apyReward: null,
-          apyMean30d: 5,
-          stablecoin: true,
-          exposure: "single",
-          underlyingTokens: null,
-        },
-        {
-          pool: "irrelevant",
-          chain: "Ethereum",
-          project: "curve",
-          symbol: "ETH",
-          tvlUsd: 100_000_000,
-          apy: 2,
-          apyBase: 2,
-          apyReward: null,
-          apyMean30d: 2,
-          stablecoin: false,
-          exposure: "multi",
-          underlyingTokens: null,
-        },
+        makeDlYieldPool({ pool: "relevant", project: "maker", symbol: "sDAI", tvlUsd: 100_000_000, apy: 5, apyBase: 5, apyMean30d: 5 }),
+        makeDlYieldPool({ pool: "irrelevant", project: "curve", symbol: "ETH", tvlUsd: 100_000_000, apy: 2, apyBase: 2, apyMean30d: 2, stablecoin: false, exposure: "multi" }),
       ], nowSec - 60),
     });
-
     const result = await loadDlStablecoinPools({} as D1Database);
-
     expect(result.pools.map((pool) => pool.pool)).toEqual(["relevant"]);
     expect(result.meta.poolCount).toBe(1);
     expect(shouldAttemptFetch).not.toHaveBeenCalled();
@@ -102,28 +76,41 @@ describe("loadDlStablecoinPools", () => {
   });
 
   it("rejects and counts pools above the APY envelope", async () => {
-    // B12 — a 1000% single-exposure stablecoin pool is not a yield observation.
-    vi.mocked(getCache).mockResolvedValue({
-      updatedAt: nowSec - 60,
-      value: buildDlStablecoinPoolsCache([
-        makeDlYieldPool({ pool: "plausible", apy: 8, apyBase: 8 }),
-        makeDlYieldPool({ pool: "absurd", apy: 1000, apyBase: 1000 }),
-      ], nowSec - 60),
-    });
-
-    const result = await loadDlStablecoinPools({} as D1Database);
-    expect(result.pools.map((pool) => pool.pool)).toEqual(["plausible"]);
-
-    const parsed = parseDlStablecoinPoolsCache(
-      buildDlStablecoinPoolsCache([
-        makeDlYieldPool({ pool: "plausible", apy: 8, apyBase: 8 }),
-        makeDlYieldPool({ pool: "absurd", apy: 1000, apyBase: 1000 }),
-      ], nowSec - 60),
-      nowSec,
-    );
-    expect(parsed?.pools.map((pool) => pool.pool)).toEqual(["plausible"]);
-    expect(parsed?.envelopeRejectedCount).toBe(1);
+    const value = buildDlStablecoinPoolsCache([
+      makeDlYieldPool({ pool: "plausible", apy: 8, apyBase: 8 }),
+      makeDlYieldPool({ pool: "absurd", apy: 1000, apyBase: 1000 }),
+    ], nowSec - 60);
+    vi.mocked(getCache).mockResolvedValue({ updatedAt: nowSec - 60, value });
+    expect((await loadDlStablecoinPools({} as D1Database)).pools.map((p) => p.pool)).toEqual(["plausible"]);
+    const parsed = parseDlStablecoinPoolsCache(value, nowSec);
+    expect([parsed?.pools.map((p) => p.pool), parsed?.envelopeRejectedCount]).toEqual([["plausible"], 1]);
   });
+
+  it.each(["dex-cache", "direct-fetch"] as const)(
+    "names a malformed pinned row as unavailable, not a dead pin, via %s",
+    async (mode) => {
+      const pinnedPool = YIELD_POOL_MAP["susde-ethena"]!;
+      // The DEX producer keeps a relevant row whose symbol is missing (and TVL
+      // null) and an identifiable row without `exposure`; either ingestion path
+      // then rejects both with their ids named.
+      const { symbol: _symbol, ...malformed } = makeDlYieldPool({ pool: pinnedPool, stablecoin: false });
+      const { exposure: _exposure, ...noExposure } = makeDlYieldPool({ pool: "no-exposure" });
+      const rows = [makeDlYieldPool({ pool: "valid" }), { ...malformed, tvlUsd: null }, noExposure, { symbol: "anonymous" }];
+      if (mode === "dex-cache") {
+        const data = rows.filter(isDlStablecoinPoolsCacheRow);
+        vi.mocked(getCache).mockResolvedValue({ value: JSON.stringify({ updatedAt: nowSec, data }), updatedAt: nowSec });
+      } else {
+        vi.mocked(fetchJsonWithRetry).mockResolvedValue({ response: new Response(), body: { data: rows } });
+      }
+
+      const result = await loadDlStablecoinPools({} as D1Database);
+      expect(result.meta.mode).toBe(mode);
+      expect(result.pools.map((pool) => pool.pool)).toEqual(["valid"]);
+      expect(result).toMatchObject({ rejectedPoolIds: [pinnedPool, "no-exposure"], envelopeRejectedCount: 0, envelopeRejectedPoolIds: [] });
+      const pins = identifyDeadCuratedPins(result.pools, { unavailablePoolIds: new Set(result.rejectedPoolIds) });
+      expect(pins.some((pin) => pin.missingPoolIds.includes(pinnedPool))).toBe(false);
+    },
+  );
 
   it("recovers malformed and irrelevant-only caches through direct fetch", async () => {
     for (const [value, fallbackMode] of [

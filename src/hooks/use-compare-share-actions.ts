@@ -8,12 +8,11 @@ import { triggerBlobDownload } from "@/lib/exports/download";
 import type { ShareCoinData, ShareRadarData } from "@/lib/compare-share-image";
 import { formatCurrency } from "@shared/lib/format";
 import { formatComparisonPrice } from "@/lib/current-peg";
-import { getCirculatingRawOrNull } from "@shared/lib/supply";
 import { GOVERNANCE_LABELS_SHORT, BACKING_LABELS_SHORT } from "@shared/lib/classification";
 import { getSupplyChangePercent } from "@/components/stablecoin-directory/stablecoin-table-logic";
 import type { StablecoinData } from "@shared/types/supply";
 import type { PegSummaryCoin } from "@shared/types/peg";
-import type { ComparisonMeta } from "@/lib/compare-derive";
+import { getComparisonSupplyAmount, type ComparisonMeta } from "@/lib/compare-derive";
 import type { SafetyScoreV9CurrentCard } from "@shared/types/safety-score-v9-public";
 
 interface CompareCoinForShare {
@@ -88,7 +87,7 @@ export function useCompareShareActions({
     );
 
     const shareCoins: ShareCoinData[] = comparisonCoins.map((coin, index) => {
-      const cap = getCirculatingRawOrNull(coin.data);
+      const cap = getComparisonSupplyAmount(coin.data);
       const weeklyPct = getSupplyChangePercent(coin.data, "week");
       const navReference = coin.meta.flags.navToken ? coin.navPriceReference ?? null : undefined;
 

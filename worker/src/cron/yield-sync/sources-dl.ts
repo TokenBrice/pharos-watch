@@ -51,6 +51,8 @@ export async function loadDlStablecoinPools(
   meta: YieldSourceInputMeta;
   envelopeRejectedCount?: number;
   envelopeRejectedPoolIds?: string[];
+  /** Every identifiable row rejected by validation, a superset of the envelope ids. */
+  rejectedPoolIds?: string[];
 }> {
   const nowSec = Math.floor(Date.now() / 1000);
   let dlPools: DlPool[] = [];
@@ -61,12 +63,14 @@ export async function loadDlStablecoinPools(
   // pin-coverage consumers distinguish an unavailable row from an absent one.
   let envelopeRejectedCount = 0;
   let envelopeRejectedPoolIds: string[] = [];
+  let rejectedPoolIds: string[] = [];
   const cachedPools = await getCache(db, "dl-stablecoin-pools");
   const parsed = cachedPools ? parseDlStablecoinPoolsCache(cachedPools.value, nowSec) : null;
   const unavailableResult = (pools: DlPool[] = []) => ({
     pools,
     envelopeRejectedCount,
     envelopeRejectedPoolIds,
+    rejectedPoolIds,
     meta: {
       mode: "unavailable" as const,
       updatedAt: parsed?.meta.updatedAt ?? null,
@@ -92,6 +96,7 @@ export async function loadDlStablecoinPools(
         dlPools = parsed.pools.filter(isYieldRelevantDlPool);
         envelopeRejectedCount = parsed.envelopeRejectedCount;
         envelopeRejectedPoolIds = parsed.envelopeRejectedPoolIds;
+        rejectedPoolIds = parsed.rejectedPoolIds;
         const droppedNonRelevantCount = parsed.pools.length - dlPools.length;
         if (droppedNonRelevantCount > 0) {
           logWorkerEvent({
@@ -118,6 +123,7 @@ export async function loadDlStablecoinPools(
             pools: dlPools,
             envelopeRejectedCount,
             envelopeRejectedPoolIds,
+            rejectedPoolIds,
             meta: {
               ...parsed.meta,
               poolCount: dlPools.length,
@@ -160,6 +166,7 @@ export async function loadDlStablecoinPools(
         const validated = filterValidDlPools(body.data, "direct DeFiLlama yields fetch");
         envelopeRejectedCount = validated.envelopeRejectedCount;
         envelopeRejectedPoolIds = validated.envelopeRejectedPoolIds;
+        rejectedPoolIds = validated.rejectedPoolIds;
         dlPools = validated.pools.filter(isYieldRelevantDlPool);
         if (dlPools.length === 0) {
           logWorkerEvent({
@@ -178,6 +185,7 @@ export async function loadDlStablecoinPools(
           pools: dlPools,
           envelopeRejectedCount,
           envelopeRejectedPoolIds,
+          rejectedPoolIds,
           meta: {
             mode: "direct-fetch",
             updatedAt: nowSec,

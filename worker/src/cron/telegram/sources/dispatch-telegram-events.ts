@@ -137,6 +137,57 @@ export function countSuppressedSafetyChangesAtSeed(
     : 0;
 }
 
+/**
+ * Same-family supersession: when the incident's effective fragment moves to a
+ * new event, the baseline follows it silently (no new-depeg, no recovery). The
+ * family is the canonical incident key, read through the append-only link
+ * table. A failed read throws so the run retries instead of announcing a new
+ * episode (R2). Distinct families keep the closed-episode recovery path, and a
+ * reviewed false positive never reaches the active rows, so it retires without
+ * a recovery notice.
+ */
+async function transferSameFamilyDepegBaselines(
+  db: D1Database,
+  previousSnapshot: DepegSnapshot,
+  currentRowByStablecoinId: ReadonlyMap<string, DispatchSourceData["activeDepegRows"][number]>,
+  signal?: AbortSignal,
+): Promise<DepegSnapshot> {
+  const transfers = Object.entries(previousSnapshot).flatMap(([stablecoinId, previous]) => {
+    const current = currentRowByStablecoinId.get(stablecoinId);
+    return previous.eventId != null && current && current.event_id !== previous.eventId
+      ? [{ stablecoinId, previousEventId: previous.eventId, currentEventId: current.event_id }]
+      : [];
+  });
+  if (transfers.length === 0) return previousSnapshot;
+  const familyKeysByEventId = new Map<number, Set<string>>();
+  const eventIds = [...new Set(transfers.flatMap((transfer) => [transfer.previousEventId, transfer.currentEventId]))];
+  for (const eventIdChunk of chunkArray(eventIds)) {
+    throwIfAborted(signal);
+    const inClause = buildInClause(eventIdChunk);
+    const rows = await db.prepare(
+      `SELECT /* pharos:telegram-dispatch:depeg-incident-families */
+         links.event_id, COALESCE(owner.superseded_by_incident_key, owner.incident_key) AS family_key
+         FROM depeg_resolver_incident_event_links links
+         JOIN depeg_resolver_incidents owner ON owner.incident_key = links.incident_key
+        WHERE links.event_id IN (${inClause.sql})`,
+    ).bind(...inClause.binds).all<{ event_id: number; family_key: string }>();
+    for (const row of rows.results ?? []) {
+      const keys = familyKeysByEventId.get(row.event_id) ?? new Set<string>();
+      keys.add(row.family_key);
+      familyKeysByEventId.set(row.event_id, keys);
+    }
+  }
+  const nextSnapshot = { ...previousSnapshot };
+  for (const { stablecoinId, previousEventId, currentEventId } of transfers) {
+    const previousFamilies = familyKeysByEventId.get(previousEventId);
+    const currentFamilies = familyKeysByEventId.get(currentEventId);
+    if (!previousFamilies || !currentFamilies || ![...previousFamilies].some((key) => currentFamilies.has(key))) continue;
+    const { recoveryPending: _recoveryPending, ...previous } = previousSnapshot[stablecoinId];
+    nextSnapshot[stablecoinId] = { ...previous, eventId: currentEventId };
+  }
+  return nextSnapshot;
+}
+
 export async function buildTelegramDispatchEvents(
   db: D1Database,
   sourceData: DispatchSourceData,
@@ -150,7 +201,6 @@ export async function buildTelegramDispatchEvents(
   } = sourceData;
   const {
     currentSafetySnapshot,
-    safeDepegSnapshot,
     safeDewsAlertable,
     safeDewsCandidates,
     safeDewsSnapshot,
@@ -183,30 +233,41 @@ export async function buildTelegramDispatchEvents(
     });
   }
 
-  const previousActiveIds = new Set(Object.keys(safeDepegSnapshot));
-
   const currentRowByStablecoinId = new Map(
     activeDepegRows.map((row) => [row.stablecoin_id, row] as const),
   );
+  const safeDepegSnapshot = await transferSameFamilyDepegBaselines(
+    db, snapshotState.safeDepegSnapshot, currentRowByStablecoinId, signal,
+  );
+  const previousActiveIds = new Set(Object.keys(safeDepegSnapshot));
+
+  // A baseline is comparable when it tracks the same event (or a same-family
+  // transfer of it) in the same direction on the same peak basis.
+  const comparableBaseline = (row: DispatchSourceData["activeDepegRows"][number]) => {
+    const previous = safeDepegSnapshot[row.stablecoin_id];
+    if (
+      !previous ||
+      (previous.eventId != null && previous.eventId !== row.event_id) ||
+      previous.direction !== row.direction
+    ) {
+      return null;
+    }
+    const peak = projectDepegPeakPrice(row);
+    // Main-era snapshots omitted both basis and currency even for a native event.
+    const legacyNativePeak = previous.peakBasis == null && previous.priceCurrency == null &&
+      previous.eventId != null && previous.pegReference === 1 &&
+      peak.peakBasis === "native-peg" && peak.priceCurrency != null && peak.priceCurrency !== "USD" &&
+      isNativePegEvent(row);
+    // The regular snapshot write keeps this peak as the next baseline even when comparison is skipped.
+    if (previous.peakBasis !== peak.peakBasis && !legacyNativePeak) return null;
+    return { previous, peak };
+  };
 
   const depegWorsening: DepegWorsening[] = activeDepegRows
     .flatMap((row) => {
-      const previous = safeDepegSnapshot[row.stablecoin_id];
-      if (
-        !previous ||
-        (previous.eventId != null && previous.eventId !== row.event_id) ||
-        previous.direction !== row.direction
-      ) {
-        return [];
-      }
-      const peak = projectDepegPeakPrice(row);
-      // Main-era snapshots omitted both basis and currency even for a native event.
-      const legacyNativePeak = previous.peakBasis == null && previous.priceCurrency == null &&
-        previous.eventId != null && previous.pegReference === 1 &&
-        peak.peakBasis === "native-peg" && peak.priceCurrency != null && peak.priceCurrency !== "USD" &&
-        isNativePegEvent(row);
-      // The regular snapshot write keeps this peak as the next baseline even when comparison is skipped.
-      if (previous.peakBasis !== peak.peakBasis && !legacyNativePeak) return [];
+      const comparable = comparableBaseline(row);
+      if (!comparable) return [];
+      const { previous, peak } = comparable;
       const currentDeviationBps = Math.abs(Number(row.peak_deviation_bps ?? 0));
       if (currentDeviationBps <= previous.deviationBps) return [];
       const crossesSupportedStep = TELEGRAM_DEPEG_STEPS.some((step) =>
@@ -224,6 +285,16 @@ export async function buildTelegramDispatchEvents(
     });
 
   const nextDepegSnapshot = { ...snapshotState.currentSnapshots.depeg };
+  // A same-family successor fragment restarts its own peak below the incident's
+  // alerted severity; keep the higher watermark so a later drift between the two
+  // is not announced as worsening.
+  for (const row of activeDepegRows) {
+    const previous = comparableBaseline(row)?.previous;
+    const next = nextDepegSnapshot[row.stablecoin_id];
+    if (previous && next && previous.deviationBps > next.deviationBps) {
+      nextDepegSnapshot[row.stablecoin_id] = { ...next, deviationBps: previous.deviationBps };
+    }
+  }
   const depegResolved: DepegResolved[] = [];
   const reopenedAfterMinutesByStablecoinId = new Map<string, number>();
   const resolvedCandidateIds = [...previousActiveIds].filter((stablecoinId) => {

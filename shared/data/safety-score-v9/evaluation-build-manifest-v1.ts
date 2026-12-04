@@ -138,11 +138,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/cron-cadences.ts",
-      "sha256": "2032af484341e444202b6a8acdcf15490ec08b0934db8aafb0faa3f3e1d57267"
+      "sha256": "49615d29778e7b4ab173252ae65ce8210677432d9a9409b78c802931ea85b775"
     },
     {
       "path": "shared/lib/cron-jobs.ts",
-      "sha256": "0548ab46dc1d565fbab655cf89e99fdb448f3eb3d2316fe0d6bc5aa6f79c0c10"
+      "sha256": "38c2961ad64256413428e78254111fb56bf70596a6d506d8b5d4af8bf03671f1"
     },
     {
       "path": "shared/lib/curve-composite-identities.ts",
@@ -198,7 +198,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/exit-route-capacity-point.ts",
-      "sha256": "d4df487aeeedc429c2614ff79ca52cf8a7e8d0e7e256de35f5082d7e0cddf542"
+      "sha256": "ea95e0bb349c279d315f46eaa239fa25c5a44e2061319f7118e83fb5635ff816"
     },
     {
       "path": "shared/lib/exit-route-output.ts",
@@ -226,7 +226,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/live-reserve-freshness.ts",
-      "sha256": "9b51c0d1d2ea1cb6a6badbfe497deabab976d8488b7b20a5e558a21396f9e5a9"
+      "sha256": "ed5cd82cde955a5df846a8ffb4e0e17271131ee36e8c7d8c255daf1a929bc5ea"
     },
     {
       "path": "shared/lib/math.ts",
@@ -250,7 +250,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/p4-exit-route-measured-profile-validation.ts",
-      "sha256": "47aef1d2c3d29c3c576dd5f5f1e7a09d148dcacc64dc6eda5165ecb9399c3e61"
+      "sha256": "9d66f8b1a764edeb5f448cb4409c2d029a0edc06fb9c44e9f4d073d00db6710b"
     },
     {
       "path": "shared/lib/p4-exit-route-observation-assembly.ts",
@@ -522,7 +522,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/compile.ts",
-      "sha256": "7b17194135b274818a013d52c82084e45e535bc95d7c244e32e61d73feffa2ec"
+      "sha256": "11edb4c4c3183d2d081731310c010012a97dbb3a2cfc2177cb787e008a6c4ec6"
     },
     {
       "path": "shared/lib/safety-score-v9/control-bridge-join.ts",
@@ -586,7 +586,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/safety-score-v9/facts.ts",
-      "sha256": "b2c87c7f402526f8ff76c5585188a55f46ae5302f4af07c255046e3e581d2878"
+      "sha256": "960fe0fa4de56a4ce10cdeb8f92e5d9459c8ea113a58a48b5a654fbdad171ad1"
     },
     {
       "path": "shared/lib/safety-score-v9/formula.ts",
@@ -802,7 +802,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/chain-identity.ts",
-      "sha256": "9b1d1c1b6aefdb0703ed3e339a379c4f4a9890f84e2ede87f6735382b92a62f5"
+      "sha256": "aef980157620d1ce6bbfe1cf741288ea31421f2bc7bad3485b54ba224d7c6453"
     },
     {
       "path": "shared/types/coin-projection.ts",
@@ -870,7 +870,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/exit-route.ts",
-      "sha256": "ae0ad5a8e00e4f5cde2e9c3843595bdd277716563e323374a153db5c2e97eb6f"
+      "sha256": "0531468ea4cc41cd2a9e62c1c01a219d76d08b22b3919557134c69fecd95f61f"
     },
     {
       "path": "shared/types/fx-reference.ts",
@@ -882,7 +882,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/live-reserve-adapter-policy.ts",
-      "sha256": "79fe193b2fb6f82e849b8e8cc9cde64750c223f06fa4cf0b14faa2e3d2d344e7"
+      "sha256": "a428406c50b7e03b4aad3e8d1afad48fae64397af64538540d5df09cd4b1eb68"
     },
     {
       "path": "shared/types/live-reserve-core.ts",
@@ -890,7 +890,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/measured-execution.ts",
-      "sha256": "d761e8367b88b2a26d3ea3fe6ff71298f8c13cd7c346c8e30889a73dad93ea09"
+      "sha256": "aac86ec9f6a110ff120f704c3f143da99663a7ecbaf8e86f415a3b01b48ca8a3"
     },
     {
       "path": "shared/types/methodology-envelope.ts",
@@ -1006,7 +1006,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-facts.ts",
-      "sha256": "9185643bd70041500de05b673569891282a4e90f4a0ab3bc55ba1e9ec0392f1a"
+      "sha256": "e8edbdf58975735366ad5d55bc71cd84a9508c5f98eaf60aee482deae628cd91"
     },
     {
       "path": "shared/types/safety-score-v9-grade.ts",
@@ -1042,7 +1042,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/types/safety-score-v9-operational-resilience-primitives.ts",
-      "sha256": "9423a15be874eefa020f6c18a1f99a163c9385dd3638527c782453c97b2b18f1"
+      "sha256": "e3c62381c3d88e036df02ab779bf950ef6364fc4734bd3f95e08e0db1cc49d0d"
     },
     {
       "path": "shared/types/safety-score-v9-public-attribution.ts",
@@ -1266,7 +1266,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-routes.ts",
-      "sha256": "ceb2421bc6909ba4a9d62e5566e1cf73ca22a5788615981c86253bb373c3637d"
+      "sha256": "e13cd600149cf9b13efd34896ef854461017264a4ed05d5cc876650010340e64"
     },
     {
       "path": "worker/src/lib/safety-score-v9/extension-shared.ts",
@@ -1374,7 +1374,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "worker/src/lib/safety-score-v9/supply-attribution.ts",
-      "sha256": "8ada878c2931295b4c464bd20895ac2cf9bddb265a27b8e41b0bcc100212529a"
+      "sha256": "397350beaeae45d4f8ca548df70eeac9a7d04b74441b64af974e51b0fae4f2ab"
     },
     {
       "path": "worker/src/lib/safety-score-v9/transfer-materiality.ts",
@@ -1407,7 +1407,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "cf68fa820c37ab2252fabdda8f5549c5540c4dda608a7c4ddb730401c4c7980b"
+  "digest": "6a569d805b94f7ce4a1b7b4a2308f5321cf143dfdf857241a214049a4ec04791"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

@@ -11,6 +11,11 @@ vi.mock("../../../lib/digest-safety-context", async (importOriginal) => {
   };
 });
 
+vi.mock("../../delivery/telegram", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("../../delivery/telegram")>();
+  return { ...actual, sendToChat: vi.fn(actual.sendToChat) };
+});
+
 import {
   TELEGRAM_DIGEST_OUTBOX_CLAIM_TTL_SEC,
   deliverTelegramDigestEdition,
@@ -18,6 +23,7 @@ import {
   enqueueTelegramDigestEdition,
 } from "../digest-outbox";
 import { checkDigestSafetyContextForDelivery } from "../../../lib/digest-safety-context";
+import { sendToChat } from "../../delivery/telegram";
 import { prepareTelegramDigestAppendices, queuePendingTrackedStablecoinAdditions } from "../../digest/digest-appendices";
 
 interface StoredEdition {
@@ -465,6 +471,18 @@ describe("Telegram digest outbox", () => {
     expect(retry).toMatchObject({ due: 0, attempted: 0, retainedExecutionUnknown: 1 });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(sqlite.prepare("SELECT value FROM cache WHERE key = ?").get(successActions[0]!.key)).toBeUndefined();
+  });
+
+  it("returns a positively unsent request to pending instead of fencing it", async () => {
+    const { sqlite, db } = fixtures.open();
+    await enqueueDaily(db);
+    vi.mocked(sendToChat).mockResolvedValueOnce({
+      ok: false, blocked: false, retryable: true, permanentFailure: false, statusCode: null,
+      errorClass: "timeout", delivery: "retryable_failure", retryAfterSec: null, definitelyUnsent: true,
+    });
+
+    expect(await deliverDaily(db)).toMatchObject({ outcome: "pending", errorClass: "timeout" });
+    expect(loadEdition(sqlite)).toMatchObject({ state: "pending", next_chunk_index: 0, last_status_code: null });
   });
 
   it("bounds retained review counts to the terminal operator-review window while keeping forensic totals", async () => {

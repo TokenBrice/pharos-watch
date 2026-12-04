@@ -1763,8 +1763,9 @@ const V9AssetFactsBaseFields = {
  * The asset-fact fields every fact-set version shares.
  *
  * The engine describes its current shape with this type rather than with
- * `V9AssetFactsV2`: V2 is the retained replay arm, not the contract the
- * evaluator is written against. V3 narrows `dependencies` and
+ * `V9AssetFactsV2`: V2 survives only as a shared authoring sub-shape (no V2
+ * fact set is compiled or parsed), not the contract the evaluator is written
+ * against. V3 narrows `dependencies` and
  * `wrapperLocalFacts` and carries a V3 gap array; both remain structurally
  * assignable here.
  */
@@ -1777,13 +1778,7 @@ export type V9AssetFactsBase = Omit<
   dependencies: V9EffectiveDependenciesV2 | V9EffectiveDependenciesV3;
 };
 
-const V9AssetFactsV2ObjectSchema = z
-  .object({
-    ...V9AssetFactsBaseFields,
-    gaps: canonicalArrayBy(V9FactGapV2Schema, (gap) => gap.gapId),
-  })
-  .strict();
-type V9AssetFactsV2Object = z.infer<typeof V9AssetFactsV2ObjectSchema>;
+type V9AssetFactsV2Object = z.infer<z.ZodObject<typeof V9AssetFactsBaseFields>> & { gaps: V9FactGapV2[] };
 type V9AssetFactsValidationInput = Omit<V9AssetFactsV2Object, "dependencies"> & {
   dependencies: V9EffectiveDependenciesV2 | V9EffectiveDependenciesV3;
 };
@@ -1867,8 +1862,7 @@ function validateAssetFacts(asset: V9AssetFactsValidationInput, ctx: z.Refinemen
   }
 }
 
-const V9AssetFactsV2Schema = V9AssetFactsV2ObjectSchema.superRefine(validateAssetFacts);
-export type V9AssetFactsV2 = z.infer<typeof V9AssetFactsV2Schema>;
+export type V9AssetFactsV2 = V9AssetFactsV2Object;
 
 const V9AssetFactsV3ObjectSchema = z
   .object({
@@ -2076,15 +2070,6 @@ const V9FactSetCoreBaseFields = {
   activeAssetIds: CanonicalStringArraySchema.pipe(z.array(CanonicalTextSchema).min(1)),
 };
 
-const V9FactSetCoreV2Fields = {
-  schemaVersion: z.literal(2),
-  ...V9FactSetCoreBaseFields,
-  assets: canonicalArrayBy(V9AssetFactsV2Schema, (asset) => asset.assetId),
-};
-
-const V9FactSetCoreV2ObjectSchema = z.object(V9FactSetCoreV2Fields).strict();
-export type V9FactSetCoreV2 = z.infer<typeof V9FactSetCoreV2ObjectSchema>;
-
 const V9FactSetCoreV3Fields = {
   schemaVersion: z.literal(4),
   ...V9FactSetCoreBaseFields,
@@ -2160,12 +2145,9 @@ export function factStatuses(asset: V9AssetFactsBase): Array<{ label: string; st
 }
 
 function validateAssetReferences(
-  // Reads `gaps`, which each schema version types differently, so it keeps the
-  // explicit union rather than the shared base.
-  asset: V9AssetFactsV2 | V9AssetFactsV3,
+  asset: V9AssetFactsV3,
   activeAssetIds: ReadonlySet<string>,
   assetIndex: number,
-  schemaVersion: 2 | 4,
   ctx: z.RefinementCtx,
 ): void {
   const evidenceById = new Map(asset.evidence.map((reference) => [reference.evidenceId, reference]));
@@ -2317,17 +2299,11 @@ function validateAssetReferences(
 
   const edgeKeys = new Set<string>();
   for (const [edgeIndex, edge] of asset.dependencies.edges.entries()) {
-    const expectedKey =
-      schemaVersion === 2
-        ? `${edge.dependencyType}:${edge.upstreamAssetId}`
-        : `${edge.economicRole}:${edge.dependencyType}:${edge.upstreamAssetId}`;
+    const expectedKey = `${edge.economicRole}:${edge.dependencyType}:${edge.upstreamAssetId}`;
     if (edge.edgeKey !== expectedKey) {
       issue(ctx, ["assets", assetIndex, "dependencies", "edges", edgeIndex, "edgeKey"], `Expected ${expectedKey}`);
     }
-    const relationKey =
-      schemaVersion === 2
-        ? `${edge.upstreamAssetId}:${edge.dependencyType}`
-        : `${edge.upstreamAssetId}:${edge.dependencyType}:${edge.economicRole}`;
+    const relationKey = `${edge.upstreamAssetId}:${edge.dependencyType}:${edge.economicRole}`;
     if (edgeKeys.has(relationKey)) {
       issue(ctx, ["assets", assetIndex, "dependencies", "edges", edgeIndex], `Duplicate dependency ${relationKey}`);
     }
@@ -2343,32 +2319,6 @@ function validateAssetReferences(
   const exposures = new Set(asset.reserveExposures.map((exposure) => exposure.exposureKey));
   const routes = new Set(asset.exitRoutes.map((route) => route.routeKey));
   const controls = new Map(asset.controls.map((control) => [control.controlKey, control]));
-  // Historic V2 treated all selected routes as one allocation. Current facts
-  // retain overlapping alternatives; the portfolio solver enforces joint budgets.
-  if (schemaVersion === 2) {
-    const resourceOwners = new Map<string, string>();
-    for (const route of asset.exitRoutes) {
-      if (!route.scoreEligible) continue;
-      if (route.status.observationState === "known" &&
-          (route.holderAccess === "unknown" || route.executionModel === "unknown" ||
-           route.executionCertainty === "unknown" || route.observationConfidence === "unknown" ||
-           route.modelConfidence === "unknown" || route.settlementModel === "unknown" ||
-           route.capacityCurve.some((point) => point.executionCostBps === null))) {
-        issue(ctx, ["assets", assetIndex, "exitRoutes"], "Historic score-eligible routes require explicit access, execution, observation, settlement and cost facts");
-      }
-      for (const resourceKey of route.physicalResourceKeys) {
-        const existingRoute = resourceOwners.get(resourceKey);
-        if (existingRoute && existingRoute !== route.routeKey) {
-          issue(
-                      ctx,
-                      ["assets", assetIndex, "exitRoutes"],
-                      `Physical resource ${resourceKey} is reused by score-bearing routes`,
-                    );
-        }
-        resourceOwners.set(resourceKey, route.routeKey);
-      }
-    }
-  }
   for (const [gapIndex, gap] of asset.gaps.entries()) {
     const path = gap.path;
     if (path.kind === "serial-dependency") {
@@ -2399,7 +2349,7 @@ function validateAssetReferences(
   }
 }
 
-function validateFactSetHeader(value: Omit<V9FactSetCoreV2 | V9FactSetCoreV3, "assets">, ctx: z.RefinementCtx): void {
+function validateFactSetHeader(value: Omit<V9FactSetCoreV3, "assets">, ctx: z.RefinementCtx): void {
   if (value.compiledAtSec < value.asOfSec) {
     issue(ctx, ["compiledAtSec"], "compiledAtSec cannot predate asOfSec");
   }
@@ -2415,20 +2365,20 @@ export const V9FactSetHeaderV3Schema = V9FactSetCoreV3ObjectSchema.omit({ assets
   .superRefine(validateFactSetHeader);
 
 export function validateFactSetAsset(
-  value: Omit<V9FactSetCoreV2 | V9FactSetCoreV3, "assets">,
-  asset: V9FactSetCoreV2["assets"][number] | V9AssetFactsV3,
+  value: Omit<V9FactSetCoreV3, "assets">,
+  asset: V9AssetFactsV3,
   activeAssetIds: ReadonlySet<string>,
   assetIndex: number,
   ctx: z.RefinementCtx,
 ): void {
-  if (value.schemaVersion === 4 && "reserveResiduals" in asset) {
+  if ("reserveResiduals" in asset) {
     validateReserveFactorStatuses(asset, ctx, ["assets", assetIndex]);
   }
   const claimGraph = asset.accessReview.freeze.claimGraph;
   if (claimGraph && (claimGraph.clockSec !== value.asOfSec || claimGraph.generationId !== value.baseInputGenerationId)) {
     issue(ctx, ["assets", assetIndex, "accessReview", "freeze", "claimGraph"], "Access graph must match the admitted clock and input generation");
   }
-  if (value.schemaVersion === 4 && "reserveResiduals" in asset) {
+  if ("reserveResiduals" in asset) {
     const evidenceById = new Map<string, V9EvidenceReferenceV2>();
     for (const reference of asset.evidence) evidenceById.set(reference.evidenceId, reference);
     for (const [gapIndex, gap] of asset.gaps.entries()) {
@@ -2584,10 +2534,10 @@ export function validateFactSetAsset(
             "Supply provenance generation is inconsistent",
           );
   }
-  validateAssetReferences(asset, activeAssetIds, assetIndex, value.schemaVersion, ctx);
+  validateAssetReferences(asset, activeAssetIds, assetIndex, ctx);
 }
 
-function validateFactSetCore(value: V9FactSetCoreV2 | V9FactSetCoreV3, ctx: z.RefinementCtx): void {
+function validateFactSetCore(value: V9FactSetCoreV3, ctx: z.RefinementCtx): void {
   validateFactSetHeader(value, ctx);
   const assetIds = value.assets.map((asset) => asset.assetId);
   if (JSON.stringify(assetIds) !== JSON.stringify(value.activeAssetIds)) {
@@ -2601,16 +2551,6 @@ function validateFactSetCore(value: V9FactSetCoreV2 | V9FactSetCoreV3, ctx: z.Re
     validateFactSetAsset(value, asset, activeAssetIds, index, ctx);
   }
 }
-
-export const V9FactSetCoreV2Schema = V9FactSetCoreV2ObjectSchema.superRefine((value, ctx) =>
-  validateFactSetCore(value, ctx),
-);
-
-export const CompiledV9FactSetV2Schema = z
-  .object({ ...V9FactSetCoreV2Fields, v9FactSetDigest: Sha256Schema })
-  .strict()
-  .superRefine((value, ctx) => validateFactSetCore(value, ctx));
-export type CompiledV9FactSetV2 = z.infer<typeof CompiledV9FactSetV2Schema>;
 
 export const V9FactSetCoreV3Schema = V9FactSetCoreV3ObjectSchema.superRefine((value, ctx) =>
   validateFactSetCore(value, ctx),

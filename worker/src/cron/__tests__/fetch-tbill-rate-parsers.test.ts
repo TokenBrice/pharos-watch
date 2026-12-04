@@ -298,64 +298,17 @@ describe("parseBanxicoSeries", () => {
 });
 
 
-describe("parseBcbSelicSeries", () => {
-  it("annualizes the most recent daily SELIC observation", () => {
-    const payload = JSON.stringify([{ data: "18/06/2026", valor: "0.050747" }]);
-    expect(parseBcbSelicSeries(payload)).toEqual({
-      rate: 13.638253562615565,
-      recordDate: "2026-06-18",
-    });
-  });
-  it("returns null for a single-row zero daily SELIC placeholder", () => {
-    const payload = JSON.stringify([{ data: "18/06/2026", valor: "0.00" }]);
-    expect(parseBcbSelicSeries(payload)).toBeNull();
-  });
-
-  it("skips implausible annualized SELIC observations", () => {
-    const payload = JSON.stringify([
-      { data: "17/06/2026", valor: "0.050747" },
-      { data: "18/06/2026", valor: "12.75" },
-    ]);
-    expect(parseBcbSelicSeries(payload)).toEqual({
-      rate: 13.638253562615565,
-      recordDate: "2026-06-17",
-    });
-  });
-
-  it("skips impossible negative daily SELIC observations before annualization", () => {
-    const payload = JSON.stringify([
-      { data: "17/06/2026", valor: "0.050747" },
-      { data: "18/06/2026", valor: "-200.05" },
-    ]);
-    expect(parseBcbSelicSeries(payload)).toEqual({
-      rate: 13.638253562615565,
-      recordDate: "2026-06-17",
-    });
-  });
-
-  it("returns null when every SELIC observation has an impossible negative daily rate", () => {
-    const payload = JSON.stringify([{ data: "18/06/2026", valor: "-200.05" }]);
-    expect(parseBcbSelicSeries(payload)).toBeNull();
-  });
-
-  it("returns null when array is empty", () => {
-    expect(parseBcbSelicSeries("[]")).toBeNull();
-  });
-
+describe("BCB SELIC parsers", () => {
+  const sgs = (...rows: Array<[unknown, string]>) => JSON.stringify(rows.map(([data, valor]) => ({ data, valor })));
   it.each([
-    JSON.stringify({ erro: { statusCode: 500, detail: "Internal error" } }),
-    "<html><title>Bad request!</title><body>Your request was rejected.</body></html>",
-  ])("rejects an HTTP-200 provider error body instead of inventing a rate: %s", (payload) => {
-    expect(parseBcbSelicSeries(payload)).toBeNull();
+    [sgs(["18/06/2026", "0.050747"]), "2026-06-18"],
+    [sgs(["17/06/2026", "0.050747"], ["18/06/2026", "12.75"]), "2026-06-17"],
+    [sgs(["17/06/2026", "0.050747"], ["18/06/2026", "-200.05"]), "2026-06-17"],
+  ])("annualizes the latest valid daily SGS11 row, skipping implausible or negative rows (%#)", (payload, recordDate) => {
+    expect(parseBcbSelicSeries(payload)).toEqual({ rate: 13.638253562615565, recordDate });
   });
 
-  it("returns null on malformed JSON", () => {
-    expect(parseBcbSelicSeries("not json")).toBeNull();
-  });
-});
-
-describe("SGS1178 effective annualized Selic", () => {
-  it("keeps annual percent units and does not compound a second time", () => {
+  it("keeps SGS1178 annual percent units and does not compound a second time", () => {
     expect(parseBcbSelicAnnualizedSeries(JSON.stringify(bcbFixtures.annualized))).toEqual({
       recordDate: "2026-06-24", rate: 13.65,
     });
@@ -365,29 +318,18 @@ describe("SGS1178 effective annualized Selic", () => {
 
   it.each(["0", "-1", "20.01", "13.65garbage", "13.65%", "1e1", "1,234.56", "", ".13", "13.", ",13", "13,", "13..65", "13,,65"])(
     "rejects placeholders, out-of-bounds rates and ambiguous units: %s", value => {
-      expect(parseBcbSelicAnnualizedSeries(JSON.stringify([{ data: "24/06/2026", valor: value }]))).toBeNull();
+      expect(parseBcbSelicAnnualizedSeries(sgs(["24/06/2026", value]))).toBeNull();
     },
   );
 
-  it("rejects a long malformed decimal with either source-unit parser", () => {
-    const payload = JSON.stringify([{ data: "24/06/2026", valor: `${"1".repeat(16 * 1024)}x` }]);
-    expect(parseBcbSelicSeries(payload)).toBeNull();
-    expect(parseBcbSelicAnnualizedSeries(payload)).toBeNull();
+  it.each([
+    sgs(["18/06/2026", "0.00"]), sgs(["18/06/2026", "-200.05"]), sgs(["24/06/2026", `${"1".repeat(16 * 1024)}x`]),
+    JSON.stringify(bcbFixtures.errorEnvelope), bcbFixtures.html, "not json", "[]",
+    "<html><title>Bad request!</title><body>Your request was rejected.</body></html>",
+    ...["31/02/2026", "29/02/2026", "32/06/2026", "24/13/2026", "2026-06-24", "", null].map(data => sgs([data, "0.050747"])),
+  ])("fails closed with either source-unit parser for placeholders, error bodies and bad dates (%#)", body => {
+    expect([parseBcbSelicSeries(body), parseBcbSelicAnnualizedSeries(body)]).toEqual([null, null]);
   });
-
-  it.each(["31/02/2026", "29/02/2026", "32/06/2026", "24/13/2026", "2026-06-24", "", null])(
-    "rejects malformed or missing publisher dates: %s", data => {
-      for (const parse of [parseBcbSelicSeries, parseBcbSelicAnnualizedSeries]) {
-        expect(parse(JSON.stringify([{ data, valor: "0.050747" }]))).toBeNull();
-      }
-    },
-  );
-
-  it.each([JSON.stringify(bcbFixtures.errorEnvelope), bcbFixtures.html, "not json", "[]"])(
-    "fails closed for recorded error shapes and malformed bodies", body => {
-      expect(parseBcbSelicAnnualizedSeries(body)).toBeNull();
-    },
-  );
 });
 
 describe("parseBocValetSeries", () => {

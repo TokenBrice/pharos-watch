@@ -146,7 +146,6 @@ const RedemptionFeeComponentSchema = z.strictObject({
     }
   });
 });
-export type RedemptionFeeComponent = z.infer<typeof RedemptionFeeComponentSchema>;
 
 const RedemptionCostShapeSchema = {
   minFeeUsd: NonNegativeNumberSchema.optional(),

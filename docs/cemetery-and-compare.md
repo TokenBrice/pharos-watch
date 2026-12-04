@@ -204,7 +204,7 @@ An empty comparison admits only the stablecoin list used by its selector. Metric
 
 Compare uses the current stablecoins quote and resolves its display reference against the matching peg-summary observation.
 
-In Normalized % mode, a displayed range that reaches a reviewed supply perimeter change (its adoption time or the ambiguous change-day label) resets that asset’s anchor to its first positive, unambiguous observation at or after adoption; earlier observations are unavailable (no tooltip value, a dash in the accessible table), while absolute mode and unaffected series retain their observations.
+In Normalized % mode, a displayed range that reaches a reviewed supply perimeter change (its adoption time or the ambiguous change-day label) resets that asset’s anchor to its first positive, unambiguous observation at or after adoption; earlier observations are unavailable (no tooltip value, a dash in the accessible table), while absolute mode and unaffected series retain their observations. Supply history separates amount from change completeness (`classifySupplyAmountCoverage` vs `classifySupplyCoverage` in `shared/lib/supply-provenance.ts`): a recorded partial-chain remainder is omitted from both modes, while a day whose chain gap stays below the guard's materiality bound plots in absolute mode but is unavailable in Normalized % mode and never anchors it.
 
 The safety radar baseline counts only rated cards with all three plotted pillars. Peg/mechanism cohorts below three usable members fall back to all usable rated cards; the displayed count and median use this same population. NR, pipeline-gap, and incomplete-pillar cards contribute neither counts nor scores. Fewer than three usable cards suppresses the median. A selected rated card missing one pillar is still drawn: its measured pillars plot as open segments, and the missing axis is a dashed "Unknown" spoke whose tooltip names the scoring assumption; the imputed value is never plotted.
 
@@ -218,7 +218,7 @@ Compare includes client-side share/export rendering:
 - The card footer appends the oldest loaded producer generation (`stablecoins`, `pegSummary`, `dexLiquidity`, `reportCards`) as `As of DD Mon YYYY, HH:MM UTC`; an unknown contributing clock omits it, and the browser fetch clock is never used
 - Supports clipboard image copy + Twitter intent flow
 - Supports PNG download from the generated canvas
-- The share card uses the table's market cap and 7-day market-cap change. An unavailable value renders `—`.
+- The share card uses the table's market cap and 7-day market-cap change. An unavailable value renders `—`. Both read `getComparisonSupplyAmount()` (`src/lib/compare-derive.ts`), so a partial-chain remainder or unreadable amount coverage is unavailable, never a whole-asset market cap.
 
 ### Compare table context
 
@@ -228,7 +228,7 @@ The horizontally scrollable matrix is the comparable-field surface at every widt
 
 The reserve cell names the scoped report as the denominator for measured selected-slice shares and uses the reviewed display label for own-liability claims. XO's share describes measured holdings in its observed Solana vault. Alto DUSD's cell names the reviewed nominal issuance paths as its denominator. Unweighted selected holdings show a scope label without ranking or percentages. A selected-slice review with entirely unknown allocation shows `Allocation unavailable`.
 
-Overview opens with `Current state`: each coin's exceptional states, the top one with its specifics. `None` appears only once the live peg summary has loaded; before that a coin without a curated state shows a dash. Under a critical or paused state, a Peg Score whose current price is unavailable, unusable or inherited is muted with that reason, since the score reads recorded history, not today's peg. `How to read this set` names the members in an exceptional state, most decision-critical first, and a same-peg set is told to read those states before the substitution read.
+Overview opens with `Current state`: each coin's exceptional states, the top one with its specifics. `None` appears only once the live peg summary and DEWS bands have loaded and, for an asset DEWS scores (not a NAV token or frozen), its own DEWS band was observed; otherwise a coin without a state shows a dash. Under a critical or paused state, a Peg Score whose current price is unavailable, unusable or inherited is muted with that reason, since the score reads recorded history, not today's peg. `How to read this set` names the members in an exceptional state, most decision-critical first, and a same-peg set is told to read those states before the substitution read.
 
 The matrix uses the shared contextual methodology labels for Peg Score, Liquidity Score, and Safety. Missing source coverage renders as a dash rather than zero. Time at peg · up to 90d renders `recent90d` occupancy; only a partial-coverage window adds an inline whole-day basis marker (`· 2d`, full basis in its tooltip), described by the section's record-derived caveat; missing stats stay a dash and a null occupancy never reads as 100% or 0%. Directional fields such as issuance flow, market-cap change, and yield are not styled as universal winners because their desirability depends on the comparison task.
 

@@ -69,6 +69,29 @@ export function resetHorizonDiscoveryStateForTests(): void {
   horizonRequestState.reset();
 }
 
+function isValidStellarAccountStrKey(address: string): boolean {
+  if (!/^G[A-Z2-7]{55}$/.test(address)) return false;
+  const bytes: number[] = [];
+  let bits = 0;
+  let value = 0;
+  for (const char of address) {
+    value = (value << 5) | "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567".indexOf(char);
+    bits += 5;
+    if (bits >= 8) {
+      bits -= 8;
+      bytes.push((value >>> bits) & 255);
+    }
+  }
+  let crc = 0;
+  for (const byte of bytes.slice(0, 33)) {
+    crc ^= byte << 8;
+    for (let bit = 0; bit < 8; bit++) {
+      crc = ((crc << 1) ^ (crc & 0x8000 ? 0x1021 : 0)) & 0xffff;
+    }
+  }
+  return bytes.length === 35 && bytes[0] === 48 && bytes[33] === (crc & 255) && bytes[34] === (crc >>> 8);
+}
+
 function toRepoStellarAsset(asset: string): string | null {
   if (asset === "native") return "native";
   const tracked = trackedClassicAssets.get(asset);
@@ -77,7 +100,7 @@ function toRepoStellarAsset(asset: string): string | null {
   if (separator <= 0) return null;
   const code = asset.slice(0, separator);
   const issuer = asset.slice(separator + 1);
-  if (!/^[A-Za-z0-9]{1,12}$/.test(code) || !/^G[A-Z2-7]{55}$/.test(issuer)) return null;
+  if (!/^[A-Za-z0-9]{1,12}$/.test(code) || !isValidStellarAccountStrKey(issuer)) return null;
   return `${code}-${issuer}`;
 }
 
@@ -106,6 +129,12 @@ function parseHorizonPool(value: unknown, trackedAsset: string): HorizonLiquidit
   if (reserves.some((reserve) => reserve == null)) return null;
   const parsedReserves = reserves as [HorizonReserve, HorizonReserve];
   if (parsedReserves.filter((reserve) => reserve.asset === trackedAsset).length !== 1) return null;
+  // Both Stellar asset identifiers must be valid before the row is counted as
+  // observed: an unidentifiable counterparty is a quarantined record, never a
+  // silently skipped pool inside a certified-complete inventory.
+  if (parsedReserves.some((reserve) => reserve.asset !== trackedAsset && toRepoStellarAsset(reserve.asset) == null)) {
+    return null;
+  }
   return { id: row.id, feeBp, type: row.type, reserves: parsedReserves };
 }
 
@@ -189,6 +218,7 @@ async function crawlHorizonAssetPages(
 
   let nextUrl: string | null = url.toString();
   let observedPoolCount = 0;
+  let quarantinedRecordCount = 0;
   let pagesRead = 0;
   let paginationComplete = false;
 
@@ -222,12 +252,15 @@ async function crawlHorizonAssetPages(
       if (!Array.isArray(records)) {
         return makeDexDeploymentProviderCheck(target, "horizon", "failure", { retryable: true });
       }
-      const pools = records.map((record) => parseHorizonPool(record, horizonAsset));
-      if (pools.some((pool) => pool == null)) {
-        return makeDexDeploymentProviderCheck(target, "horizon", "failure", { retryable: true });
-      }
+      // One malformed record quarantines itself, not the page: healthy pools
+      // stay observed while the check can no longer certify the inventory.
+      const pools = records.flatMap((record) => {
+        const pool = parseHorizonPool(record, horizonAsset);
+        if (pool == null) quarantinedRecordCount++;
+        return pool == null ? [] : [pool];
+      });
 
-      for (const pool of pools as HorizonLiquidityPool[]) {
+      for (const pool of pools) {
         const poolId = canonicalExitRouteScopedKey(target.chain, pool.id);
         if (context.hasKnownPool(poolId)) continue;
         const trackedIndex = pool.reserves.findIndex((reserve) => reserve.asset === horizonAsset);
@@ -262,7 +295,7 @@ async function crawlHorizonAssetPages(
           }),
         );
       }
-      observedPoolCount += records.length;
+      observedPoolCount += pools.length;
       pagesRead++;
 
       if (records.length < HORIZON_PAGE_LIMIT) {
@@ -283,7 +316,7 @@ async function crawlHorizonAssetPages(
   return makeDexDeploymentProviderCheck(
     target,
     "horizon",
-    paginationComplete ? "success" : "degraded",
+    paginationComplete && quarantinedRecordCount === 0 ? "success" : "degraded",
     { observedPoolCount, paginationComplete },
   );
 }

@@ -164,7 +164,7 @@ function HeroPortfolioAction({
   triggerClassName: string;
 }) {
   const hydrated = useHydrated();
-  const portfolio = usePortfolio("");
+  const portfolio = usePortfolio("", true, { ignoreUrl: true });
   const [open, setOpen] = useState(false);
   const [amountInput, setAmountInput] = useState("10000");
 

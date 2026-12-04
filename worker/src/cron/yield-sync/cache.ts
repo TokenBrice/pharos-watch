@@ -48,8 +48,14 @@ import {
 import { getRankingStaleThresholdMs, readDefiLlamaBatchTimestamp } from "../../lib/yield-ranking-helpers";
 import { MORPHO_RATE_LIMIT_BACKOFF_REASON, MORPHO_RATE_LIMIT_CACHE_KEY } from "../../lib/morpho-rate-limit";
 
+/**
+ * The cache producer applies this to raw provider rows before validation, so a
+ * malformed symbol must not hide a stablecoin or pinned row: it reaches
+ * `filterValidDlPools`, which names its id as unavailable rather than letting
+ * the pin read as absent (R2/R6).
+ */
 export function isYieldRelevantDlPool(
-  pool: Pick<DlPool, "pool" | "symbol" | "stablecoin" | "exposure">,
+  pool: Pick<DlPool, "pool" | "stablecoin" | "exposure"> & { symbol?: unknown },
 ): boolean {
   if (pool.exposure !== "single") return false;
   if (pool.stablecoin) return true;
@@ -57,6 +63,7 @@ export function isYieldRelevantDlPool(
   if (Object.values(EXPLICIT_YIELD_SOURCE_POOL_MAP).flat().some((config) => config.poolId === pool.pool)) {
     return true;
   }
+  if (typeof pool.symbol !== "string") return false;
   const normalizedSymbol = pool.symbol.toLowerCase();
   return Object.values(YIELD_VARIANT_MAP)
     .some((variant) => variant.variantSymbol.toLowerCase() === normalizedSymbol);
@@ -506,6 +513,17 @@ function isValidDlPool(value: unknown): value is DlPool {
   return true;
 }
 
+/**
+ * Cache-producer admission: yield-relevant rows plus every identifiable row the
+ * reader's validator rejects (e.g. a pinned row without `exposure`), so the
+ * cached path names the same `rejectedPoolIds` as a direct fetch (R2/R6).
+ */
+export function isDlStablecoinPoolsCacheRow(row: unknown): boolean {
+  if (!isRecord(row)) return false;
+  if (typeof row.pool === "string" && row.pool.trim() !== "" && !isValidDlPool(row)) return true;
+  return isYieldRelevantDlPool(row as Parameters<typeof isYieldRelevantDlPool>[0]);
+}
+
 export function filterValidDlPools(
   rows: unknown[],
   context: string,
@@ -515,6 +533,7 @@ export function filterValidDlPools(
   rejectedExamples: string[];
   envelopeRejectedCount: number;
   envelopeRejectedPoolIds: string[];
+  rejectedPoolIds: string[];
 } {
   const pools: DlPool[] = [];
   const rejected: unknown[] = [];
@@ -526,6 +545,8 @@ export function filterValidDlPools(
     }
   }
   const envelopeRejected = rejected.filter((row) => isRecord(row) && exceedsDlPoolApyEnvelope(row));
+  const identifiablePoolIds = (rows: unknown[]) => rows.flatMap((row) =>
+    isRecord(row) && typeof row.pool === "string" && row.pool.trim() !== "" ? [row.pool] : []);
   const rejectedExamples = summarizeInvalidRows(rejected, (row, index) => {
     if (isRecord(row) && typeof row.pool === "string") return row.pool;
     return `row-${index}`;
@@ -553,8 +574,10 @@ export function filterValidDlPools(
     // Envelope-rejected rows were read this run but are not publishable
     // evidence. Consumers that treat an absent curated pin as a dead config
     // need their ids to distinguish unavailable from missing (R2/R6).
-    envelopeRejectedPoolIds: envelopeRejected.flatMap((row) =>
-      isRecord(row) && typeof row.pool === "string" && row.pool.trim() !== "" ? [row.pool] : []),
+    envelopeRejectedPoolIds: identifiablePoolIds(envelopeRejected),
+    // Every identifiable rejected row (envelope, missing symbol, null TVL, ...)
+    // was read this run; a curated pin among them is unavailable, not dead.
+    rejectedPoolIds: identifiablePoolIds(rejected),
   };
 }
 
@@ -579,6 +602,7 @@ export function parseDlStablecoinPoolsCache(
   meta: YieldSourceInputMeta;
   envelopeRejectedCount: number;
   envelopeRejectedPoolIds: string[];
+  rejectedPoolIds: string[];
 } | null {
   try {
     const parsed = JSON.parse(raw) as unknown;
@@ -588,7 +612,7 @@ export function parseDlStablecoinPoolsCache(
         logWorkerEventArgs("handler", "warn", "[yield-sync] Rejected DL pools cache with missing or invalid batch timestamp");
         return null;
       }
-      const { pools, envelopeRejectedCount, envelopeRejectedPoolIds } = filterValidDlPools(
+      const { pools, envelopeRejectedCount, envelopeRejectedPoolIds, rejectedPoolIds } = filterValidDlPools(
         parsed.data,
         "structured dl-stablecoin-pools cache",
       );
@@ -596,6 +620,7 @@ export function parseDlStablecoinPoolsCache(
         pools,
         envelopeRejectedCount,
         envelopeRejectedPoolIds,
+        rejectedPoolIds,
         meta: {
           mode: "dex-cache",
           updatedAt,

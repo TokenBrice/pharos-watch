@@ -94,6 +94,10 @@ export async function completeMintBurnRun(input: CompleteMintBurnRunInput): Prom
     summary.advanceReason === "scan-coverage-unproven").length;
   const admittedScanCoverageUnproven = admittedBreakdown.filter((summary) =>
     summary.advanceReason === "scan-coverage-unproven").length;
+  // Completed cursor work over a disclosed, permanently unproved hole: an input-quality
+  // finding (R4), never silent success and never a forever-unproven degraded signal.
+  const decodeQuarantineAdvances = [...phase.configBreakdown, ...(phase.coverageRepairs ?? [])].filter((summary) =>
+    summary.advanceReason === "decode-quarantine-advance").length;
   const admittedApiErrors = phase.admittedApiErrors ?? phase.apiErrors;
   const finalityUnavailableChains = [...new Set(input.configs
     .filter((config) => !input.chainHeads.has(config.chain.chainId))
@@ -335,11 +339,13 @@ export async function completeMintBurnRun(input: CompleteMintBurnRunInput): Prom
   const qualityReasons = [
     ...(capacityOnlyRepairDebt ? ["mint-burn-capacity-only-repair-debt"] : []),
     ...(nullPriceBacklogError != null ? ["mint-burn-null-price-backlog-unavailable"] : []),
+    ...(decodeQuarantineAdvances > 0 ? ["mint-burn-decode-quarantine-advanced"] : []),
   ];
   const metadata = withBudgetMetadata(input.budget, {
     ...(qualityReasons.length > 0 ? { quality: { reasons: qualityReasons } } : {}),
     scanCoverageUnproven,
     admittedScanCoverageUnproven,
+    decodeQuarantineAdvances,
     outputPublishedAt: status !== "error" && !materializationFailure && admittedBreakdown.some((summary) =>
       summary.rowsInserted > 0
       || (summary.advancedTo != null && summary.scanFrom != null && summary.advancedTo >= summary.scanFrom)

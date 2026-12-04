@@ -80,7 +80,8 @@ describe("fetchBeefySources", () => {
     expect(results).toStrictEqual([{
       symbol: "USDC", chain: "avalanche", address: "0x123",
       yield: {
-        currentApy: 3.6999999999999997, apyBase: 3.6999999999999997, apyReward: null,
+        // `/apy` is total-only: the base/reward split stays unknown, not reward-free.
+        currentApy: 3.6999999999999997, apyBase: null, apyReward: null,
         sourcePool: "Aave-USDC", sourceTvlUsd: 12_500_000, dataSource: "protocol-api",
         exchangeRate: null, sourceKey: "protocol-api:beefy:avalanche:Aave-USDC",
         yieldSource: "Beefy: Aave USDC", yieldType: "lending-opportunity",
@@ -768,6 +769,20 @@ describe("fetchPendleMarketSources", () => {
     await expect(fetchPendleMarketSources()).resolves.toEqual({ candidates: [], degraded: true });
   });
 
+  it.each([
+    { label: "an empty page", secondPage: { total: 150, results: [] } },
+    { label: "a short page", secondPage: { total: 150, results: [pendleMarket({ address: "0xdef" })] } },
+  ])("keeps rows but marks the family incomplete when pagination stops before total on $label", async ({ secondPage }) => {
+    mockYieldSourceRoutes([
+      { match: "/core/v1/1/markets?limit=100&skip=0&", body: { total: 150, results: Array.from({ length: 100 }, () => pendleMarket()) } },
+      { match: "/core/v1/1/markets?limit=100&skip=100&", body: secondPage },
+      { match: "/core/v1/", body: { total: 0, results: [] } },
+    ], { requireMatch: true });
+    const result = await fetchPendleMarketSources();
+    expect(result.degraded).toBe(true);
+    expect(result.candidates.length).toBeGreaterThanOrEqual(100);
+  });
+
   it("keeps first-chain rows and continues after a second-chain parse failure", async () => {
     const market = pendleMarket({ impliedApy: 0.05, underlyingAsset: { symbol: "USDC", address: "0xdef" }, assetRepresentation: "USDC", protocol: "Test", liquidity: { usd: 2_000_000 }, id: undefined, underlyingApy: undefined, aggregatedApy: undefined });
     const fetch = mockYieldSourceRoutes([
@@ -1078,6 +1093,20 @@ describe("fetchYearnKongSources", () => {
     ]);
     expect(candidates.map((result) => result.yield.sourceObservedAt)).toEqual([1_790_121_000, 1_790_121_000]);
     expect(candidates.map((result) => result.yield.sourceFetchedAt)).toEqual([1_790_121_601, 1_790_121_602]);
+  });
+
+  it.each([
+    { label: "a vaults field error", errors: [{ message: "resolver failed", path: ["vaults", 4, "tvl"] }], degraded: true },
+    { label: "a pathless error", errors: [{ message: "partial" }], degraded: true },
+    { label: "an unrelated field error", errors: [{ message: "x", path: ["prices"] }], degraded: false },
+  ])("keeps partial vaults and marks completeness from $label", async ({ errors, degraded }) => {
+    mockYieldSourceRoutes([
+      { match: "kong.yearn.fi", matchBody: '"chainId":1}', body: { data: { vaults: [kongVault()] }, errors } },
+      { match: "kong.yearn.fi", body: { data: { vaults: [] } } },
+    ]);
+    const result = await fetchYearnKongSources();
+    expect(result.degraded).toBe(degraded);
+    expect(result.candidates).toHaveLength(1);
   });
 
   it("reports a degraded fetch when a chain query fails", async () => {

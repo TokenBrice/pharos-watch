@@ -214,7 +214,7 @@ function adaptBatch(batch: XprReadBatch, params: XprAccountBalancesParams): Adap
       supplyTokens: supply,
       supplyUsd: supply,
       totalReserveUsd: holdings,
-      ...(unknownExposurePct > 0 ? { unknownExposurePct } : {}),
+      unknownExposurePct,
       collateralizationRatio,
       details: {
         ...batch.chainInfo,

@@ -4,7 +4,7 @@ FreezeWatch tracks observed stablecoin blacklist, freeze, release and destroy ev
 
 ## Methodology And Ownership
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.65`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-blacklist-tracker -->`v4.66`<!-- GENERATED-END: methodology-version-blacklist-tracker -->
 - **Public changelog:** [Blacklist Tracker history](https://pharos.watch/methodology/blacklist-tracker-changelog/)
 
 ## Public Exposure Contract
@@ -109,6 +109,10 @@ Circle mirror actions are suppressed only when an emitted event-time zero proves
 ### Coverage and limitations
 
 Coverage advances only through contiguous evidence across every required event family. A bounded scan, incomplete pagination, provider failure or unresolved frontier is not full catch-up. Freshness uses the oldest required deployment's proven full-coverage success; rebuilding a summary or finishing a run cannot renew that observation clock. A deployment that has never succeeded leaves coverage freshness unavailable. Observations from other deployments can still contribute to the summary. If a finalized-header read fails while extending a scan, the weekly recap retains the previously verified interval when its generation, contract roster and scan bounds still match. The extension requires fresh header evidence.
+
+EVM scans stop 15 minutes behind the observed chain head. `getEvmSafeHead()` converts that margin to blocks with the reviewed `nominalBlockIntervalSec` in `CHAIN_META` (`shared/types/chain-identity.ts`); unreviewed chains fall back to 2 seconds. Since v4.66, BSC uses its 0.45-second post-Fermi interval, so the margin is 2,000 blocks rather than 300. Base keeps its 2-second canonical block: Flashblocks' 200 ms preconfirmations do not advance block numbers. The interval is head-relative arithmetic only and never dates an event.
+
+The separate USDS status producer reads the proxy's ERC-1967 implementation slot through Etherscan. For an implementation outside the reviewed no-freeze set it calls `isBlocked(address(0))`: a 32-byte word publishes freeze capability, and a proven execution revert publishes its absence. Transport, HTTP, RPC-error and malformed answers stay unavailable and preserve the cached status. A missing Etherscan key reports `missing-api-key` without charging the Etherscan circuit.
 
 Tron event scans prefer admitted Dwellir JSON-RPC, with TronGrid fallback. The provider change preserves the configured event families and historical event identities. RPC scans retain the 15-minute indexing margin and cannot pass a validated solidified head no older than ten minutes; stale head evidence cannot certify catch-up. Block hashes bind event timestamps, and complete block-log context proves transaction-local identities and execution order. An emitted destroy amount can resolve that event's quantity, while amountless freezes still require the confirmed transfer-replay evidence above.
 

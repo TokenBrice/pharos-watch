@@ -274,7 +274,9 @@ export function buildEffectiveIncidentByKey(incidents: readonly DdrCanonicalInci
   const effective = new Map(byKey);
   // The effective entry only replaces the source event, so re-reading its
   // `startedAt` would compare every later alias against the canonical's own
-  // start and let array order pick the tail. Track the selected tail instead.
+  // start and let array order pick the tail. Track the selected tail instead,
+  // ordered strictly by (currentStartedAt, currentEventId) descending like the
+  // public projection's `effectiveAliasIncidentKeySql`.
   const bestByCanonical = new Map<string, { startedAt: number; currentEventId: number }>();
 
   for (const alias of incidents) {
@@ -283,7 +285,8 @@ export function buildEffectiveIncidentByKey(incidents: readonly DdrCanonicalInci
     if (!canonical || canonical.incidentState === "superseded") continue;
     const best = bestByCanonical.get(canonical.incidentKey)
       ?? { startedAt: canonical.startedAt, currentEventId: canonical.currentEventId };
-    if (alias.startedAt <= best.startedAt && alias.currentEventId <= best.currentEventId) continue;
+    if (alias.startedAt < best.startedAt ||
+        (alias.startedAt === best.startedAt && alias.currentEventId <= best.currentEventId)) continue;
     bestByCanonical.set(canonical.incidentKey, {
       startedAt: alias.startedAt,
       currentEventId: alias.currentEventId,

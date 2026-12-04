@@ -86,9 +86,6 @@ export function safetyScoreV9ChainSupplyObservedAtSec(
 export const SAFETY_SCORE_V9_CHAIN_SUPPLY_LOCK_MINT_SOURCE_ID = "safety-score-v9-lock-mint-attribution";
 export const SAFETY_SCORE_V9_CHAIN_SUPPLY_REVIEWED_DEPLOYMENT_SOURCE_ID = "safety-score-v9-reviewed-deployment-attribution";
 
-/** Evidence source id of the v10.38 per-deployment supply census bounds. */
-export const SAFETY_SCORE_V9_CHAIN_SUPPLY_DEPLOYMENT_CENSUS_SOURCE_ID = "deployment-supply-census-v1";
-
 /**
  * Evaluation-time ceiling for one census bound (PLAN §4.6 R3, OP-R0 S-14).
  * The store and the consumer read the one declared per-source chain-supply

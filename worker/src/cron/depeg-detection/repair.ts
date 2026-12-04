@@ -1,9 +1,10 @@
 import { readPendingObservationReceipt } from "../../lib/depeg-pending";
 import { FROZEN_IDS } from "@shared/lib/stablecoins/registry";
 import { isNativePegEvent } from "@shared/lib/depeg-quote-domain";
-import { isPairedDepegPeak, parsePendingReason, rowPriceCoverage, serializeDepegPriceCoverage, type DepegRow } from "../../lib/depeg-helpers";
+import { isPairedDepegPeak, parsePendingReason, readDepegCoverageLedger, rowPriceCoverage, serializeDepegPriceCoverage, type DepegRow } from "../../lib/depeg-helpers";
 import { mergeDepegIntervals } from "@shared/lib/peg-utils";
 import { maxNullableInt } from "../../lib/depeg-escalation-metadata";
+import type { DepegAdmittedCoverage, DepegPriceCoverage } from "@shared/types/peg";
 import type { DepegDetectionRow, DepegDiagnostic, DepegPersistenceCommand } from "./types";
 
 export interface OrphanDepegRow {
@@ -139,6 +140,7 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
             });
       const initialCoverageComparable = normalizeCoverageForCompare(initialCoverage);
       let coverageChanged = false;
+      let repairedCoverage: DepegPriceCoverage | undefined;
       if (cleanDupes.length > 0) {
         const coverages = [initialCoverage, ...cleanDupes.map(rowPriceCoverage)].filter((coverage) => coverage != null);
         if (coverages.length > 0) {
@@ -176,15 +178,36 @@ export function buildDuplicateOpenEventRepair<T extends DepegRow>(
           keeper.last_trusted_price_at = nextLastTrusted;
           keeper.price_coverage_gap_started_at = nextGapStarted;
           keeper.price_coverage_json = serializedCoverage;
-          if (coverageChanged) {
-            commands.push({
-              type: "record-price-coverage",
-              id: keeper.id,
-              coverage,
-            });
-          }
+          if (coverageChanged) repairedCoverage = coverage;
         }
       }
+      // Admitted coverage is compared independently of price coverage. Only a readable keeper ledger
+      // absorbs readable ledgers from clean duplicates with the same disposition; a legacy or unreadable
+      // ledger on either side is not verified evidence and leaves the keeper's ledger unchanged.
+      const keeperLedger = readDepegCoverageLedger(keeper);
+      const donorLedgers = keeperLedger == null ? [] : cleanDupes.flatMap((dupe) => {
+        const ledger = (dupe.disposition ?? null) === (keeper.disposition ?? null) ? readDepegCoverageLedger(dupe) : null;
+        return ledger == null ? [] : [ledger];
+      });
+      let repairedAdmitted: DepegAdmittedCoverage | undefined;
+      if (keeperLedger != null && donorLedgers.length > 0) {
+        const merged = mergeDepegIntervals([keeperLedger, ...donorLedgers].flatMap((ledger) =>
+          ledger.map(({ fromSec, toSec }): [number, number] => [fromSec, toSec])))
+          .map(([fromSec, toSec]) => ({ fromSec, toSec }));
+        if (JSON.stringify(merged) !== JSON.stringify(keeperLedger)) {
+          repairedAdmitted = merged;
+          keeper.admitted_coverage_json = JSON.stringify(merged);
+        }
+      }
+      // The repair write never touches the keeper's reference hold; admitted coverage alone
+      // changes only its own column.
+      if (repairedCoverage) {
+        commands.push({ type: "repair-coverage", id: keeper.id, coverage: repairedCoverage,
+          ...(repairedAdmitted ? { admittedCoverage: repairedAdmitted } : {}) });
+      } else if (repairedAdmitted) {
+        commands.push({ type: "repair-coverage", id: keeper.id, admittedCoverage: repairedAdmitted });
+      }
+      coverageChanged ||= repairedAdmitted !== undefined;
 
       let peakReceipt: string | undefined;
       let peakChanged = false;

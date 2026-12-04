@@ -2,7 +2,7 @@
 
 Chain Health Score is the 0-100 composite used by `GET /api/chains`, `/chains/`, and `/chains/[chain]/` to summarize the quality and concentration of stablecoin supply on each supported chain.
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-chain-health -->`v1.91`<!-- GENERATED-END: methodology-version-chain-health -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-chain-health -->`v1.92`<!-- GENERATED-END: methodology-version-chain-health -->
 - **Runtime source:** `shared/lib/chains/health.ts` (the canonical implementation; no compatibility shim is retained)
 - **Version source:** `shared/lib/methodology-versions/registry.ts` (shared constants: `shared/lib/methodology-versions/constants.ts`)
 - **API source:** `worker/src/api/chains.ts`
@@ -20,7 +20,7 @@ The response reports the V9 dependency as degraded, stale, or unavailable as app
 
 The frontend chain profile reads `GET /api/chains?chain=<chainId>` through `useChainDetail()`. Its summary, composition, backing breakdown, and stablecoin table use that single Worker-owned generation; it does not fetch or reconcile a separate `/api/stablecoins` snapshot.
 
-`chain_supply_history` is an internal forward-only baseline, not an `/api/chains` input; [Supply Snapshot](./supply-snapshot.md#chain_supply_history) owns collection and the public-activation gate, including approval of an explicit UTC baseline strictly after 2026-04-08.
+`chain_supply_history` is an internal forward-only baseline, not an `/api/chains` input; [Supply Snapshot](./supply-snapshot.md#chain_supply_history) owns collection and the public-activation gate, including approval of an explicit UTC baseline strictly after 2026-04-08. Since v1.92 that history labels each row `complete` or `partial` (with named missing contributors); readers admit only complete or legacy `NULL` rows, and the live score is unchanged.
 
 ## Formula
 

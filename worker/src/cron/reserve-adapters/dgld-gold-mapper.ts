@@ -176,7 +176,7 @@ export function adaptDgldGoldMapperState(
       totalReserveQuantity: reserveOz,
       supplyTokens,
       collateralizationRatio,
-      ...(unknownExposurePct > 0 ? { unknownExposurePct } : {}),
+      unknownExposurePct,
       details: {
         proofKind: "dgld-gold-mapper-bar-registry",
         reserveUnit: "troy-oz",

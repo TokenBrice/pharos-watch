@@ -489,6 +489,11 @@ describe("P4 DEX exit route observations", () => {
       expect(result.coverage.unsupportedReasons[reason]).toBeGreaterThan(0);
       expect(isDexExitRouteCoverageComplete(result.coverage)).toBe(false);
     }
+    // A marginal quote at the exact 200 bps bound (float noise inside the ±1e-6 band) still admits capacity.
+    const boundary = observe([retainedPool("defillama-yields-uuid", "uniswap-v3", "ethereum", 2_000_000, "USDC-USDT", "uniswap-v3", "dl", {
+      measuredExecution: { ...makeMeasuredProfile(T_MEASURED - 60), marginalOutputRatio: 0.98 - 1e-12 }, measuredExecutionPhysicalPoolId: PHYS_POOL,
+    })], T_MEASURED);
+    expect(boundary.coverage.unsupportedReasons["invalidMeasuredExecution:marginal-failure-with-positive-capacity"]).toBeUndefined();
   });
 
   it("requires an explicit capability denominator before production-shaped coverage can be complete", () => {

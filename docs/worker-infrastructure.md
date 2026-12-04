@@ -204,8 +204,8 @@ Interval / offset are logical-slot seconds, not job freshness or delivery eviden
 | `digestTriggerPoll` | `*/5 * * * *` | 300 / 0 | `*/5 * * * *` | public |
 | `daily0300Utc` | `0 3 * * *` | 86400 / 10800 | `3 3 * * *` | public |
 | `daily0800Utc` | `0 8 * * *` | 86400 / 28800 | `0 8 * * *` | public |
-| `daily0805Utc` | `5 8 * * *` | 86400 / 29100 | `5 8 * * *` | public |
-| `daily0810Utc` | `10 8 * * *` | 86400 / 29400 | `10 8 * * *` | public |
+| `daily0805Utc` | `29 8 * * *` | 86400 / 30540 | `29 8 * * *` | public |
+| `daily0810Utc` | `33 8 * * *` | 86400 / 30780 | `33 8 * * *` | public |
 | `monthlyYieldAudit` | `0 6 1 * *` | 2592000 / 21600 | `0 6 1 * *` | public |
 
 <!-- GENERATED-END: cron-doc-view -->

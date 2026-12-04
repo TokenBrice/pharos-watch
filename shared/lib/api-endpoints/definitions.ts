@@ -597,7 +597,6 @@ const BASE_ENDPOINT_DEFINITIONS = [
   publicGet({
     key: "report-cards-v9",
     path: API_PATHS.reportCardsV9(),
-    cacheKeyIgnoresQuery: false,
     cacheBypass: true,
     strictContract: true,
     probeGroup: "public",
@@ -861,7 +860,6 @@ const BASE_ENDPOINT_DEFINITIONS = [
   adminAction({
     key: "trigger-digest",
     path: API_PATHS.triggerDigest(),
-    cacheBypass: false,
   }, {
       label: "Trigger Digest",
       confirm: "Trigger daily digest? Bypasses 1h dedup window.",
@@ -877,7 +875,6 @@ const BASE_ENDPOINT_DEFINITIONS = [
   adminAction({
     key: "trigger-yield-coverage-audit",
     path: API_PATHS.triggerYieldCoverageAudit(),
-    cacheBypass: false,
     opsProxyTimeoutMs: 330_000,
     routeDependencies: ["chainRpcs"],
   }, {
@@ -896,7 +893,6 @@ const BASE_ENDPOINT_DEFINITIONS = [
   adminAction({
     key: "reset-blacklist-sync",
     path: API_PATHS.resetBlacklistSync(),
-    cacheBypass: false,
   }, {
       label: "Reset Blacklist Sync",
       confirm: "Reset blacklist sync? Rolls back EVM 50k blocks, Tron 7 days.",

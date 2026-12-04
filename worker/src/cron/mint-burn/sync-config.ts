@@ -11,7 +11,7 @@ import { budgetExhausted, createBudget, decodeUint256AtSlotOrNull } from "../../
 import type { MintBurnTxContext } from "../../lib/mint-burn-bridge-classifier";
 import { classifyBridgeBurnRows, reconcileReviewedSupplyBurns } from "../../lib/mint-burn-pipeline/classification";
 import { parseMintBurnLogs } from "../../lib/mint-burn-pipeline/parse";
-import { DECODE_QUARANTINE_REASON, mintBurnSuccessfulScanFrontier, shouldQuarantineDecodeFailure } from "../../lib/mint-burn-pipeline/scan-policy";
+import { DECODE_QUARANTINE_REASON, isDurableMintBurnDecodeReceipt, mintBurnSuccessfulScanFrontier, shouldQuarantineDecodeFailure } from "../../lib/mint-burn-pipeline/scan-policy";
 import { persistMintBurnRows } from "../../lib/mint-burn-pipeline/persistence";
 import { reconcileAtomicRoundtripGroups } from "../../lib/mint-burn-pipeline/roundtrip-detection";
 import { mintBurnScanFingerprint, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
@@ -55,6 +55,9 @@ export interface MintBurnConfigSummary {
     logIndex: string;
     reason: typeof DECODE_QUARANTINE_REASON;
     attempts: number;
+    /** The durable `mint-burn:decode-retry:*` receipt outcome carried to cursor and repair decisions. */
+    disposition: "decode-retry-exhausted";
+    blockTimestamp: number | null;
   }>;
   supplyProofStatus?: "proven" | "residual" | "unavailable";
   supplyProofReason?: string;
@@ -80,6 +83,8 @@ export interface MintBurnConfigSummary {
     | "partial-frontier"
     | "no-safe-frontier"
     | "scan-coverage-unproven"
+    /** Cursor-only advance past durable decode receipts; the range stays without scan proof. */
+    | "decode-quarantine-advance"
     | null;
   missingTimestampCount: number;
   earliestMissingTimestampBlock: number | null;
@@ -137,7 +142,8 @@ export function hasTerminalMintBurnRpcFailure(outcome: Pick<SyncMintBurnConfigRe
   "rpcEvidenceIncomplete" | "newLastBlock" | "scanCoverage"> & { summary: Pick<MintBurnConfigSummary, "advanceReason"> }): boolean {
   return outcome.rpcEvidenceIncomplete === true
     && !(outcome.newLastBlock != null && outcome.scanCoverage?.toBlock === outcome.newLastBlock)
-    && outcome.summary.advanceReason !== "full-success-events" && outcome.summary.advanceReason !== "full-success-empty";
+    && outcome.summary.advanceReason !== "full-success-events" && outcome.summary.advanceReason !== "full-success-empty"
+    && outcome.summary.advanceReason !== "decode-quarantine-advance";
 }
 
 function logRpcEvidenceIncomplete(result: Awaited<ReturnType<typeof fetchMintBurnLogs>>): boolean {
@@ -208,7 +214,8 @@ function timestampRequiredBlockForLog(
 ): number | null {
   const slot = eventDef.amountEncoding === "nth-data-uint256" ? (eventDef.dataSlot ?? 0) : 0;
   const amount = decodeUint256AtSlotOrNull(log.data, slot, config.decimals);
-  if (amount == null || amount <= 0) return null;
+  // An undecodable log still needs its header: a durable decode receipt names its block hour.
+  if (amount != null && amount <= 0) return null;
 
   const blockNum = parseInt(log.blockNumber, 16);
   const logIndex = parseInt(log.logIndex, 16);
@@ -414,13 +421,14 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
         continue;
       }
 
-      const retry = await shouldQuarantineDecodeFailure(db, key, log, runTimestamp);
+      const blockNumber = parseInt(log.blockNumber, 16);
+      const blockTimestamp = blockTimestamps.get(blockNumber) ?? null;
+      const retry = await shouldQuarantineDecodeFailure(db, key, log, runTimestamp, blockTimestamp);
       if (!retry.quarantined) {
         parseableLogs.push(log);
         continue;
       }
 
-      const blockNumber = parseInt(log.blockNumber, 16);
       summary.rowsDroppedDecode++;
       summary.rowsQuarantinedDecode = (summary.rowsQuarantinedDecode ?? 0) + 1;
       summary.decodeQuarantines?.push({
@@ -429,6 +437,8 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
         logIndex: log.logIndex,
         reason: DECODE_QUARANTINE_REASON,
         attempts: retry.attempts,
+        disposition: "decode-retry-exhausted",
+        blockTimestamp,
       });
       logWorkerEventArgs("handler", "warn",
         `[sync-mint-burn] ${config.symbol} on ${config.chain.chainName}: quarantined undecodable log ` +
@@ -756,8 +766,17 @@ export async function syncMintBurnConfig(input: SyncMintBurnConfigInput): Promis
     }
   }
   // Event/topic success alone is not durable scan proof. Hold the frontier on
-  // missing headers, decode quarantine or partial results so the next run retries.
-  if (newLastBlock != null && scanCoverage?.toBlock !== newLastBlock) {
+  // missing headers, unreceipted decode failures or partial results so the next run retries.
+  // A range whose only shortfall is durably receipted decode quarantine advances the cursor
+  // without proof: scan coverage, conservation and writer-epoch hours stay uncertified.
+  const quarantines = summary.decodeQuarantines ?? [];
+  const receiptAdvance = newLastBlock === scanTo && scanCoverage == null && fullEventCoverage
+    && config.events.length > 0 && quarantines.length > 0 && quarantines.every(isDurableMintBurnDecodeReceipt)
+    && summary.rowsDroppedDecode === quarantines.length && summary.missingTimestampCount === 0
+    && summary.txContextShortfalls === 0 && !conservationFence && summary.headFailureReason == null;
+  if (receiptAdvance) {
+    summary.advanceReason = "decode-quarantine-advance";
+  } else if (newLastBlock != null && scanCoverage?.toBlock !== newLastBlock) {
     newLastBlock = null;
     summary.advancedTo = null;
     summary.advanceReason = "scan-coverage-unproven";

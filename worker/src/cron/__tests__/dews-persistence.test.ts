@@ -239,7 +239,7 @@ describe("persistDewsResults", () => {
     const snapshotDate = 1_800_000_000;
     const initial = ["unchanged", "changed", "departed"].map((id) => buildDewsRow(id));
     try {
-      await reconcileDailyDewsHistorySnapshot(db, initial, snapshotDate);
+      await reconcileDailyDewsHistorySnapshot(db, initial, snapshotDate, undefined, undefined, snapshotDate + 60);
       const unchanged = sqlite.prepare("SELECT rowid, * FROM stress_signal_history WHERE stablecoin_id = 'unchanged'").get();
       sqlite.exec(`CREATE TABLE daily_write_audit (operation TEXT NOT NULL, stablecoin_id TEXT NOT NULL);
         CREATE TRIGGER audit_daily_update AFTER UPDATE ON stress_signal_history BEGIN
@@ -253,7 +253,7 @@ describe("persistDewsResults", () => {
       if (field === "band") changed.band = "ALERT";
       if (field === "signals") changed.signals = { ...changed.signals, supply: { value: 22, available: true } };
       const results = [buildDewsRow("unchanged"), changed, buildDewsRow("new")];
-      expect(await reconcileDailyDewsHistorySnapshot(db, results, snapshotDate)).toEqual({
+      expect(await reconcileDailyDewsHistorySnapshot(db, results, snapshotDate, undefined, undefined, snapshotDate + 120)).toEqual({
         rewritten: true, previousOwnedRowCount: 3, sealedRowCount: 3,
       });
       expect(readDailyHistoryIds(sqlite, snapshotDate)).toEqual(["changed", "new", "unchanged"]);
@@ -271,6 +271,13 @@ describe("persistDewsResults", () => {
       results[1] = buildDewsRow("changed", 99);
       expect(await reconcileDailyDewsHistorySnapshot(db, results, snapshotDate)).toMatchObject({ rewritten: false });
       expect(sqlite.prepare("SELECT COUNT(*) AS count FROM daily_write_audit").get()).toEqual({ count: 3 });
+      const clocks = () => sqlite.prepare("SELECT stablecoin_id, observed_at FROM stress_signal_history ORDER BY stablecoin_id").all();
+      expect(clocks()).toEqual([{ stablecoin_id: "changed", observed_at: snapshotDate + 120 },
+        { stablecoin_id: "new", observed_at: snapshotDate + 120 }, { stablecoin_id: "unchanged", observed_at: snapshotDate + 60 }]);
+      // A same-second material rewrite (or a pre-0325 writer) leaves the clock unknown.
+      await reconcileDailyDewsHistorySnapshot(db, [...results, buildDewsRow("later")], snapshotDate, undefined, undefined, snapshotDate + 120);
+      expect(clocks()).toEqual([{ stablecoin_id: "changed", observed_at: null }, { stablecoin_id: "later", observed_at: snapshotDate + 120 },
+        { stablecoin_id: "new", observed_at: snapshotDate + 120 }, { stablecoin_id: "unchanged", observed_at: snapshotDate + 60 }]);
     } finally {
       sqlite.close();
     }
@@ -288,7 +295,7 @@ describe("persistDewsResults", () => {
       expect(await reconcileDailyDewsHistorySnapshot(db, rows, 1_800_000_000))
         .toMatchObject({ rewritten: true, sealedRowCount: 41 });
       expect(statements).toHaveLength(3);
-      expect(statements.map((sql) => sql.match(/\?/g)?.length)).toEqual([100, 100, 5]);
+      expect(statements.map((sql) => sql.match(/\?/g)?.length)).toEqual([96, 96, 54]);
       expect(readDailyHistoryIds(sqlite, 1_800_000_000)).toHaveLength(41);
     } finally {
       sqlite.close();

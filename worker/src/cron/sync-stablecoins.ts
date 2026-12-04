@@ -20,6 +20,9 @@ import { loadStablecoinsIntake } from "./sync-stablecoins/intake";
 import { deriveExactParListNativeQuantities } from "./sync-stablecoins/phase-helpers";
 import { syncViaCoingeckoFallback } from "./sync-stablecoins/fallback";
 
+// Dormant dual path (intentionally off since the 2026-11-19 owner decision, #2118):
+// review by 2027-03-04 and either enable it or retire the clocked-evidence branch so
+// legacy `fxFallbackRates` stays the only publication path.
 const PUBLISH_FX_REFERENCE_EVIDENCE = false;
 
 export interface SyncStablecoinsOptions {

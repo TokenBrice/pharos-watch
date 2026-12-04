@@ -2,8 +2,9 @@ name: Rebuild Pages
 
 on:
   schedule:
-    # Refresh after the 08:05 UTC digest run.
-    - cron: "17 8 * * *"
+    # Refresh after the 08:29 UTC digest and the 08:33 Monday weekly recap,
+    # whose 14-minute budget can run to 08:47 UTC.
+    - cron: "50 8 * * *"
   workflow_dispatch:
 
 concurrency:

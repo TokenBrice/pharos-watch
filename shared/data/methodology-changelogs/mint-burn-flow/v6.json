@@ -1,5 +1,19 @@
 [
   {
+    "version": "6.50",
+    "title": "Permanent decode quarantine advances past its receipt",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342401,
+    "summary": "A log whose amount stays undecodable across three separate scans now gets a durable receipt that lets ingestion move past it, while the affected range stays explicitly unproven instead of stalling the leg forever.",
+    "impact": [
+      "The live cursor advances past a receipted log without scan proof and without certifying the hour that contains it, so windows spanning that block keep signed net, direction, pressure and conservation unavailable.",
+      "Coverage repair proves the neighbouring blocks around the receipt instead of rescanning it, retries within one scan no longer count as new observations, and a failed receipt write keeps the log retryable.",
+      "Cron metadata reports each receipted advance as a quality finding; it is neither unproven-coverage degradation nor silent success."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.49",
     "title": "Partial-scope per-coin signed net withheld",
     "date": "2026-12-04",

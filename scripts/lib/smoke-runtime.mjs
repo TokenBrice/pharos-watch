@@ -365,11 +365,3 @@ export async function waitForStaticExportServer(
 export function formatError(error) {
   return error instanceof Error ? error.message : String(error);
 }
-
-/**
- * Returns true if `--check` appears in `argv`. Standard convention across
- * maintenance scripts that support a no-op verification mode.
- */
-export function parseCheckMode(argv) {
-  return argv.includes("--check");
-}

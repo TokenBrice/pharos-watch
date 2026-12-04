@@ -1,4 +1,4 @@
-import { DEX_MEASURED_MAX_COST_BPS, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
+import { dexMeasuredQuoteCost, type DexMeasuredExecutionTarget } from "@shared/types/measured-execution";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { throwIfAborted } from "../../lib/abort";
 import { mapWithConcurrency } from "../../lib/concurrency";
@@ -261,7 +261,8 @@ export function materializeEvmQuotePoint(input: {
     input.tokenOut.referencePriceUsd,
   );
   if (inputUsd == null || inputUsd <= 0 || outputUsd == null || outputUsd < 0) return null;
-  const costBps = Math.max(0, (1 - outputUsd / inputUsd) * 10_000);
+  const cost = dexMeasuredQuoteCost(inputUsd, outputUsd);
+  if (cost == null) return null;
   return {
     amountInRaw: input.amountInRaw.toString(),
     amountOutRaw: input.amountOutRaw.toString(),
@@ -269,8 +270,8 @@ export function materializeEvmQuotePoint(input: {
     returnData: input.returnData.toLowerCase() as `0x${string}`,
     inputUsd,
     outputUsd,
-    costBps,
-    passesCostBound: costBps <= DEX_MEASURED_MAX_COST_BPS,
+    costBps: cost.costBps,
+    passesCostBound: cost.passesCostBound,
     ...(input.reverted ? { reverted: true } : {}),
     adapterMetadata: input.adapterMetadata,
   };

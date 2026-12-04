@@ -4,6 +4,7 @@ import { D1_HEAVY_STATEMENT_IDLE_RATIO, D1_RESOURCE_WINDOW_MS, isD1ResourceWindo
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
 import { fetchConservationBoundaries, needsMintBurnConservationBoundaries } from "../../lib/mint-burn-conservation";
 import { mintBurnScanFingerprint, type MintBurnScanCoverage } from "../../lib/mint-burn-pipeline/scan-coverage";
+import { isDurableMintBurnDecodeReceipt, loadMintBurnDecodeQuarantineReceipts } from "../../lib/mint-burn-pipeline/scan-policy";
 import { mintBurnConfigKey } from "../../lib/mint-burn-contract-identity";
 import type { MintBurnContractConfig } from "../../lib/mint-burn-contracts";
 import { setCacheIfNewer } from "../../lib/db-cache";
@@ -49,6 +50,8 @@ export function mintBurnRetainedHourlyFloor(now: number): number {
 /** The replay floor is a whole raw-retained hour, not the 95-day hourly retention.
  * Rebuilding older hours from a partial surviving raw set would erase history.
  * Old-fingerprint boundaries locate work only; only a fresh scan can certify it.
+ * A durable decode-quarantine receipt block is a permanent, disclosed hole: it bounds
+ * gaps like coverage so repair proves its neighbours instead of re-scanning it forever.
  */
 export async function loadMintBurnCoverageGaps(
   db: D1Database, configs: readonly MintBurnContractConfig[], cursors: ReadonlyMap<string, number>, now: number,
@@ -71,6 +74,10 @@ export async function loadMintBurnCoverageGaps(
     ORDER BY c.config_key, c.from_block
   `).bind(cutoff, JSON.stringify(configs.map((config) => [mintBurnConfigKey(config), config.chain.chainId])), cutoff)
     .all<CoverageRow>();
+  const receiptBlocks = new Map<string, number[]>();
+  for (const receipt of await loadMintBurnDecodeQuarantineReceipts(db, new Set(configs.map(mintBurnConfigKey)))) {
+    receiptBlocks.set(receipt.configKey, [...receiptBlocks.get(receipt.configKey) ?? [], receipt.blockNumber]);
+  }
   const byKey = new Map<string, CoverageRow[]>();
   for (const row of rows.results ?? []) {
     const list = byKey.get(row.config_key) ?? [];
@@ -94,7 +101,14 @@ export async function loadMintBurnCoverageGaps(
     }
     const retainedFloor = Math.max(config.startBlock, segments[0]!.from_block, fromBlock);
     const fingerprint = mintBurnScanFingerprint(config);
-    const current = segments.filter((segment) => segment.config_fingerprint === fingerprint);
+    const proven: Array<Pick<CoverageRow, "from_block" | "to_block">> = segments
+      .filter((segment) => segment.config_fingerprint === fingerprint);
+    // Receipts bound gaps anywhere in the retained range, including below current
+    // coverage, or a backward gap would keep re-scanning the receipted block.
+    const current = [...proven, ...(receiptBlocks.get(key) ?? [])
+      .filter((block) => block >= retainedFloor && block <= lastBlock)
+      .map((block) => ({ from_block: block, to_block: block }))]
+      .sort((a, b) => a.from_block - b.from_block);
     const liveIndex = current.findIndex((segment) => segment.from_block <= lastBlock && segment.to_block >= lastBlock);
     if (liveIndex >= 0) {
       const end = current[liveIndex]!.from_block - 1;
@@ -136,17 +150,21 @@ export async function loadMintBurnCoverageGaps(
 export interface MintBurnCoverageRepairSummary extends MintBurnConfigSummary {
   repairReason: "proof-staged" | "scan-coverage-unproven" | "repair-scan-failed" | "repair-budget-exhausted"
     | "repair-runtime-exhausted" | "finality-head-unavailable" | "provider-deferred"
-    | "proof-committed" | "materialization-failed";
+    | "proof-committed" | "materialization-failed"
+    /** The range's only shortfall is a durably receipted decode quarantine: neither failure nor debt. */
+    | "decode-quarantined";
 }
 
-/** Historical scheduling debt is neutral to live health only with no evidence failure. */
+/** Historical scheduling debt is neutral to live health only with no evidence failure.
+ * Durably receipted decode quarantines are a disposition, not evidence failure; only
+ * unreceipted decode drops disqualify the debt. */
 export function isMintBurnCapacityOnlyRepairDebt(summary: MintBurnCoverageRepairSummary): boolean {
   if (!["scan-coverage-unproven", "repair-runtime-exhausted", "repair-budget-exhausted", "proof-staged", "proof-committed"].includes(summary.repairReason)
     || summary.conservationFailure || summary.conservationStatus === "mismatch"
     || summary.supplyProofStatus === "residual" || summary.rpcEvidenceIncomplete
     || summary.sourceFailureReason || summary.headFailureReason
-    || summary.rowsDroppedDecode > 0 || (summary.rowsQuarantinedDecode ?? 0) > 0
-    || (summary.decodeQuarantines?.length ?? 0) > 0 || summary.missingTimestampCount > 0
+    || summary.rowsDroppedDecode > (summary.decodeQuarantines ?? []).filter(isDurableMintBurnDecodeReceipt).length
+    || summary.missingTimestampCount > 0
     || (summary.conservationStatus === "unavailable" && summary.conservationReason != null
       && !["incomplete-event-persistence-context", "persisted-event-readback-deadline"].includes(summary.conservationReason))
     || (summary.supplyProofReason != null && summary.supplyProofReason !== "persisted-event-readback-deadline")) return false;
@@ -309,6 +327,9 @@ export async function repairMintBurnCoverage(
       if (result.scanCoverage?.toBlock === toBlock && result.newLastBlock === toBlock) {
         pendingProofs.push(result.scanCoverage);
         summary.repairReason = "proof-staged";
+      } else if (result.newLastBlock === toBlock && result.summary.advanceReason === "decode-quarantine-advance") {
+        // The receipt now bounds this gap; the next discovery splits around it.
+        summary.repairReason = "decode-quarantined";
       }
       // Scheduling state is not certified progress. Keep the cursor behind the
       // caller's materialization fence, including after partially persisted work.

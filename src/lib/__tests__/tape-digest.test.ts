@@ -6,7 +6,7 @@ import {
 } from "@/lib/tape-digest";
 import type { TapeEvent, TapeEventSeverity } from "@shared/types/tape-event";
 import { PSI_CONDITION_BANDS } from "@shared/lib/psi-policy";
-import { collapseByCoinClass, collapseForCoinNews } from "@/lib/tape-collapse";
+import { collapseByCoinClass, lowBandDirection } from "@/lib/tape-collapse";
 import { makeTapeEvent } from "@shared/test-utils/tape-event";
 import { projectTapeEventForReader, projectTapeEventsForReader, formatTapeEventSummary, formatTapeEventTitle } from "../tape-derive";
 
@@ -452,85 +452,14 @@ describe("Tape collapse", () => {
     });
   }
 
-  describe("collapseForCoinNews", () => {
-    it("groups five same-coin reversals into one entry with directional counts and range", () => {
-      const events = [
-        lowBand("up", { id: "r5", ts: 5_000 }),
-        lowBand("down", { id: "r4", ts: 4_000 }),
-        lowBand("up", { id: "r3", ts: 3_000 }),
-        lowBand("down", { id: "r2", ts: 2_000 }),
-        lowBand("up", { id: "r1", ts: 1_000 }),
-        makeEvent({ id: "other", ts: 500 }),
-      ];
-      const entries = collapseForCoinNews(events);
-
-      expect(entries.map((entry) => entry.event.id)).toEqual(["r5", "other"]);
-      expect(entries[0]!.event).toBe(events[0]);
-      expect(entries[0]!.lowBand).toEqual({ calmToWatch: 3, watchToCalm: 2, oldestTs: 1_000, loadedEventCount: 6 });
-      expect(entries[1]!.lowBand).toBeUndefined();
-    });
-
-    it("keeps separate coins in separate groups", () => {
-      const entries = collapseForCoinNews([
-        lowBand("up", { id: "a2" }),
-        lowBand("up", { id: "b2", coinId: "usdc-circle" }),
-        lowBand("down", { id: "a1" }),
-        lowBand("down", { id: "b1", coinId: "usdc-circle" }),
-      ]);
-
-      expect(entries.map((entry) => [entry.event.id, entry.lowBand?.calmToWatch, entry.lowBand?.watchToCalm])).toEqual([
-        ["a2", 1, 1],
-        ["b2", 1, 1],
-      ]);
-    });
-
-    it("renders a singleton as an ordinary entry and accepts empty input", () => {
-      expect(collapseForCoinNews([])).toEqual([]);
-      const entries = collapseForCoinNews([lowBand("up", { id: "only" }), makeEvent({ id: "other" })]);
-      expect(entries.map((entry) => entry.event.id)).toEqual(["only", "other"]);
-      expect(entries.every((entry) => entry.lowBand === undefined)).toBe(true);
-    });
-
-    it("keeps malformed, mismatched and serious transitions individual and in order", () => {
-      const events = [
-        lowBand("up", { id: "low-3" }),
-        makeEvent({ id: "serious", type: "dews.escalated", payload: { prevBand: "WATCH", newBand: "ALERT" } }),
-        lowBand("up", { id: "missing-payload", payload: {} }),
-        lowBand("up", { id: "wrong-type", type: "dews.deescalated" }),
-        lowBand("down", { id: "no-coin", coinId: null }),
-        lowBand("down", { id: "low-2" }),
-        makeEvent({ id: "serious-down", type: "dews.deescalated", payload: { prevBand: "ALERT", newBand: "WATCH" } }),
-        lowBand("up", { id: "low-1" }),
-      ];
-      const entries = collapseForCoinNews(events);
-
-      expect(entries.map((entry) => entry.event.id)).toEqual([
-        "low-3",
-        "serious",
-        "missing-payload",
-        "wrong-type",
-        "no-coin",
-        "serious-down",
-      ]);
-      expect(entries[0]!.lowBand).toMatchObject({ calmToWatch: 2, watchToCalm: 1 });
-      expect(entries.slice(1).every((entry) => entry.lowBand === undefined)).toBe(true);
-    });
-
-    it("does not mutate input events", () => {
-      const events = [lowBand("up"), lowBand("down")];
-      const snapshot = structuredClone(events);
-      collapseForCoinNews(events);
-      expect(events).toEqual(snapshot);
-    });
-
-    it("collapses before the caller caps entries so older stories surface", () => {
-      const reversals = Array.from({ length: 52 }, (_, i) => lowBand(i % 2 === 0 ? "up" : "down", { id: `r${i}` }));
-      const others = Array.from({ length: 4 }, (_, i) => makeEvent({ id: `o${i}`, type: `score.upgraded`, transition: "updated" }));
-      const visible = collapseForCoinNews([...reversals, ...others]).slice(0, 5);
-
-      expect(visible.map((entry) => entry.event.id)).toEqual(["r0", "o0", "o1", "o2", "o3"]);
-      expect(visible[0]!.lowBand).toMatchObject({ calmToWatch: 26, watchToCalm: 26, loadedEventCount: 56 });
-    });
+  it("classifies only exact same-coin Calm/Watch reversals as low-band", () => {
+    expect([lowBand("up"), lowBand("down")].map(lowBandDirection)).toEqual(["calm-to-watch", "watch-to-calm"]);
+    expect([
+      makeEvent({ type: "dews.escalated", payload: { prevBand: "WATCH", newBand: "ALERT" } }),
+      lowBand("up", { payload: {} }),
+      lowBand("up", { type: "dews.deescalated" }),
+      lowBand("down", { coinId: null }),
+    ].map(lowBandDirection)).toEqual([null, null, null, null]);
   });
 });
 

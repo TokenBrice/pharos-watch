@@ -61,7 +61,7 @@ describe("capacity projections", () => {
   it("defaults an unread queue to the zeroed snapshot", () => {
     const result = buildDispatchResult({ snapshotSeeded: true });
 
-    expect(result.pendingCapacityBefore).toEqual(emptyPendingCapacitySnapshot());
+    expect(result.pendingCapacityBefore).toBeNull();
     expect(result.pendingCapacityAfter).toEqual(emptyPendingCapacitySnapshot());
     expect(result.pendingTotal).toBe(0);
     expect(result).toMatchObject({ chatsWithActiveSnooze: null, suppressedSafetyChangesAtSeed: null,

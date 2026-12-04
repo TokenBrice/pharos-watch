@@ -261,12 +261,6 @@ const WORK_TYPE_DEFINITIONS: Record<V9MissingDataWorkType, WorkTypeDefinition> =
   (Object.keys(WORK_TYPES) as V9MissingDataWorkType[]).map((workType) => [workType, workTypeDefinition(workType)]),
 ) as Record<V9MissingDataWorkType, WorkTypeDefinition>;
 
-export function classifyV9MissingDataWorkType(
-  entry: Pick<V9EvidenceGapQueueEntryV3, "reasonCode" | "path">,
-): V9MissingDataWorkType {
-  return workTypeForDescriptor(descriptorForReason(entry.reasonCode, entry.path));
-}
-
 // missing-pillar-evidence routes only by its compiled fact-gap local-component
 // path (see descriptorForReason). Card projections carry no such path; the
 // compiled gap queue, including the asset-compilation quarantine gap, owns it.

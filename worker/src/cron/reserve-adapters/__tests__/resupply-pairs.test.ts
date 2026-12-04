@@ -561,6 +561,8 @@ interface MoneyNetworkOptions {
     bandY: (band: number) => bigint;
     bandX: (band: number) => bigint;
   };
+  /** Relabel the arbitrum WBTC market's collateral symbol. */
+  wbtcSymbol?: string;
 }
 
 const ARB_SUPPLY = 5_000_000n * 10n ** 18n;
@@ -596,7 +598,7 @@ function moneyNetwork(
   put("arbitrum", OP1, OPERATOR_ABI, "COLLATERAL_TOKEN", [], addressWord(WBTC));
   put("arbitrum", OP1, OPERATOR_ABI, "AMM", [], addressWord(AMM1));
   put("arbitrum", OP1, OPERATOR_ABI, "total_debt", [], word(arbDebt1));
-  put("arbitrum", WBTC, ERC20_ABI, "symbol", [], stringWord("WBTC"));
+  put("arbitrum", WBTC, ERC20_ABI, "symbol", [], stringWord(options.wbtcSymbol ?? "WBTC"));
   put("arbitrum", WBTC, ERC20_ABI, "decimals", [], word(8n));
   put("arbitrum", AMM1, LLAMMA_ABI, "min_band", [], intWord(0n));
   const { wbtc } = options;
@@ -719,6 +721,7 @@ describe("money-llamma adapter", () => {
       supplyUsd: 10_000_100,
       moneyPriceUsd: 1,
       marketCount: 3,
+      unknownExposurePct: 0,
       observedBlock: { chain: "arbitrum", number: expect.any(Number), timestamp: 1_757_000_000 },
     });
     expect(output.metadata?.collateralizationRatio).toBeUndefined();
@@ -774,6 +777,12 @@ describe("money-llamma adapter", () => {
       expect(output.metadata?.details?.coverageUnavailableReason).toBe("soft-liquidation-debt-unmatched");
       expectWarnings(output, []);
     }
+  });
+
+  it.each([["ARB", 0], ["LINK", 150_000 / 380_000 * 100]])("counts unreviewed other-bucket collateral %s as unknown exposure", async (symbol, unknown) => {
+    const run = await runAdapter("money-llamma", "money-defi-money", { network: moneyNetwork({}, 2, { wbtcSymbol: symbol }), nowSec: MONEY_NOW_SEC });
+    expect(run.result.slices.map((slice) => slice.sourceKey)).toContain(`money-llamma:other-${symbol.toLowerCase()}`);
+    expect(run.result.metadata?.unknownExposurePct).toBeCloseTo(unknown, 9);
   });
 
   it("fails closed when a collateral token has no DefiLlama price", async () => {

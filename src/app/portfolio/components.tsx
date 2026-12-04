@@ -263,9 +263,14 @@ function HoldingRow({
     }
     setEditing(false);
     const parsed = parseUsdInput(rawValue);
+    // Invalid text keeps the last accepted amount instead of zeroing it.
+    if (parsed === null) {
+      setRawValue(amount > 0 ? formatDecimal(amount) : "");
+      return;
+    }
     onSetAmount(coinId, parsed);
     setRawValue(parsed > 0 ? formatDecimal(parsed) : "");
-  }, [rawValue, coinId, onSetAmount]);
+  }, [rawValue, amount, coinId, onSetAmount]);
 
   const handleChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -274,7 +279,8 @@ function HoldingRow({
       if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
       debounceTimerRef.current = setTimeout(() => {
         debounceTimerRef.current = null;
-        onSetAmount(coinId, parseUsdInput(nextRaw));
+        const parsed = parseUsdInput(nextRaw);
+        if (parsed !== null) onSetAmount(coinId, parsed);
       }, AMOUNT_DEBOUNCE_MS);
     },
     [coinId, onSetAmount],

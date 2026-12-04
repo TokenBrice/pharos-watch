@@ -23,7 +23,7 @@ import { V9_REVIEW_EVIDENCE_MAX_AGE_SEC } from "@shared/lib/safety-score-v9/evid
 import { compareText, domainDigest } from "@shared/lib/safety-score-v9/primitives";
 import { resolveRedemptionFiatReference, REDEMPTION_FIAT_REFERENCE_MAX_AGE_SEC } from "@shared/lib/redemption-fiat-reference";
 import executionModelReviews from "@shared/data/safety-score-v9/exit-execution-model-reviews-v1.json";
-import { ExitExecutionModelReviewSchema, type ExitRouteObservation, type ExitRouteOutput } from "@shared/types/exit-route";
+import { ExitExecutionModelReviewSchema, exitRouteCostBpsAtBound, type ExitRouteObservation, type ExitRouteOutput } from "@shared/types/exit-route";
 import { exitExecutionEurVaultReviewDigest, selectBindingExitExecutionPriceLegFreshness } from "@shared/lib/safety-score-v9/exit-execution";
 import { exitRawUsd, exitUsdBoundary } from "@shared/lib/safety-score-v9/exit-execution-units";
 import { canonicalV9ExecutionCostKey } from "@shared/types/safety-score-v9-fact-primitives";
@@ -75,8 +75,11 @@ function canonicalExecutionCosts(
     .map((point) => ({
       requestedNotionalUsd: point.requestedNotionalUsd,
       maxCostBps: point.maxCostBps,
-      executionCostBps:
-        point.executionCostBps ?? resolveCostBps(point) ?? point.maxCostBps,
+      // Stored measured points may carry fixed-point residue above the bound;
+      // V9's strict cost checks read the admitted value as the bound.
+      executionCostBps: point.executionCostBps != null
+        ? exitRouteCostBpsAtBound(point.executionCostBps, point.maxCostBps)
+        : resolveCostBps(point) ?? point.maxCostBps,
     }))
     .sort((left, right) =>
       compareText(canonicalV9ExecutionCostKey(left), canonicalV9ExecutionCostKey(right)),

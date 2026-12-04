@@ -360,7 +360,8 @@ function historicalBacktestResponse(
       truePositives: detections.length,
       tpRate: evaluableEvents === 0 ? null : `${Math.round(detections.length / evaluableEvents * 100)}%`,
       avgLeadTimeDays,
-      note: "Backtest uses supply_history + dex_liquidity_history only. Pool balance, price confidence, blacklist, and flow signals are unavailable for historical data.",
+      reconstruction: "diagnostic",
+      note: "Diagnostic reconstruction, not the scores DEWS published at the time: it recomputes from supply_history + dex_liquidity_history (liquidity bounded to each prediction cutoff) only. Pool balance, price confidence, blacklist, and flow signals are unavailable for historical data. Use mode=backtest-metrics for stored generations with recorded observation clocks.",
     },
     events: results,
   });
@@ -469,7 +470,8 @@ async function handleHistoricalBacktest(db: D1Database): Promise<Response> {
        WHERE snapshot_date BETWEEN ? AND ?
        ORDER BY snapshot_date ASC`,
     )
-    .bind(liquidityHistoryStart, historyEndDay)
+    // Liquidity evidence never extends past the latest prediction cutoff (onset).
+    .bind(liquidityHistoryStart, Math.min(historyEndDay, lastTarget.started_at))
     .all<{
       stablecoin_id: string;
       snapshot_date: number;
@@ -535,13 +537,15 @@ async function handleHistoricalBacktest(db: D1Database): Promise<Response> {
       }
       if (d > 0 && (!dayAvailable || !weekAvailable)) evaluationReasons.add("supply-anchor-unavailable");
 
-      const liqNow = selectLiquidityObservation(coinLiq, dayMidnight, liquidityTolerance);
-      const liq7dScore = selectLiquidityObservation(coinLiq, dayMidnight - 7 * DAY_SECONDS, liquidityTolerance);
+      // Only liquidity rows dated at or before this day's prediction cutoff are eligible.
+      const liqAtCutoff = coinLiq.filter((row) => row.snapshot_date <= targetDay);
+      const liqNow = selectLiquidityObservation(liqAtCutoff, dayMidnight, liquidityTolerance);
+      const liq7dScore = selectLiquidityObservation(liqAtCutoff, dayMidnight - 7 * DAY_SECONDS, liquidityTolerance);
       const capture = liqNow ? getDexTvlObservedAt(
         parseDexVolumeAvailabilityRecord(liqNow.volume_availability_json), targetDay,
       ) : null;
       const liq7d = liqNow
-        ? assessObservedTrendBaseline(coinLiq, capture, 7 * DAY_SECONDS, liquidityTolerance, liqNow.methodology_version)
+        ? assessObservedTrendBaseline(liqAtCutoff, capture, 7 * DAY_SECONDS, liquidityTolerance, liqNow.methodology_version)
         : null;
 
       const input: HistoricalDEWSInput = {
@@ -624,26 +628,40 @@ interface BacktestWindowEvaluation {
 async function readBacktestWindow(db: D1Database, stablecoinId: string, windowStart: number, windowEnd: number) {
   const rows = await db
     .prepare(
-      "SELECT snapshot_date, score, band FROM stress_signal_history WHERE stablecoin_id = ? AND snapshot_date >= ? AND snapshot_date <= ? ORDER BY snapshot_date ASC",
+      "SELECT snapshot_date, score, band, observed_at FROM stress_signal_history WHERE stablecoin_id = ? AND snapshot_date >= ? AND snapshot_date <= ? ORDER BY snapshot_date ASC",
     )
     .bind(stablecoinId, windowStart, windowEnd)
-    .all<{ snapshot_date: number; score: number; band: string }>();
-  // Daily history is sealed at UTC midnight; only midnights inside the exact
-  // inclusive window are required (an intraday onset does not add a prior day).
+    .all<{ snapshot_date: number; score: number; band: string; observed_at: number | null }>();
+  // Daily history is keyed by UTC midnight. The cutoff's own UTC day is still open
+  // at the cutoff and its row is resealed by later runs that day, so only strictly
+  // prior full days are required; the cutoff-day row is scored only when its known
+  // clock is at or before the cutoff and never makes the window incomplete.
   const firstDay = Math.ceil(windowStart / DAY_SECONDS) * DAY_SECONDS;
-  const lastDay = bucketUnixSecondsToUtcDay(windowEnd);
-  const expectedDays = Math.max(0, (lastDay - firstDay) / DAY_SECONDS + 1);
-  const observations = rows.results.filter((row) =>
+  const cutoffDay = bucketUnixSecondsToUtcDay(windowEnd);
+  const expectedDays = Math.max(0, (cutoffDay - firstDay) / DAY_SECONDS);
+  const wellFormed = rows.results.filter((row) =>
     row.snapshot_date % DAY_SECONDS === 0 &&
     Number.isFinite(row.score) && row.score >= 0 && row.score <= 100 &&
     isThreatBand(row.band),
   );
-  const observedDays = observations.length; // Primary key guarantees one row per coin/day.
-  const complete = expectedDays > 0 && observedDays === expectedDays;
+  // A row counts as a prediction only when its recorded generation clock is at or
+  // before the cutoff. Legacy rows (NULL clock) and clocks before their own day are
+  // unknown, never inferred from snapshot_date.
+  const clockKnown = (row: typeof wellFormed[number]): row is typeof row & { observed_at: number } =>
+    row.observed_at != null && row.observed_at >= row.snapshot_date;
+  const observations = wellFormed.filter(clockKnown).filter((row) => row.observed_at <= windowEnd);
+  const required = wellFormed.filter((row) => row.snapshot_date < cutoffDay);
+  // Primary key guarantees one row per coin/day.
+  const complete = expectedDays > 0 &&
+    observations.filter((row) => row.snapshot_date < cutoffDay).length === expectedDays;
   const evaluation: BacktestWindowEvaluation = {
-    availability: complete ? "available" : observedDays > 0 ? "partial" : "unavailable",
-    reasons: complete ? [] : [rows.results.length === 0 ? "history-unavailable" : "incomplete-daily-history"],
-    observedDays,
+    availability: complete ? "available" : observations.length > 0 ? "partial" : "unavailable",
+    reasons: complete ? [] : rows.results.length === 0 ? ["history-unavailable"] : [
+      ...(required.some((row) => !clockKnown(row)) ? ["observation-clock-unavailable"] : []),
+      ...(required.some((row) => clockKnown(row) && row.observed_at > windowEnd) ? ["observed-after-cutoff"] : []),
+      ...(required.length < expectedDays ? ["incomplete-daily-history"] : []),
+    ],
+    observedDays: observations.length,
     expectedDays,
   };
   return { alertRows: observations.filter((row) => isDewsAlertBand(row.band)), evaluation };
@@ -664,7 +682,7 @@ async function handleBacktestMetrics(db: D1Database): Promise<Response> {
         stablecoinId: anchor.stablecoinId,
         onsetAt: anchor.onsetAt,
         detected,
-        leadTimeDays: detected === true && row ? (anchor.onsetAt - row.snapshot_date) / DAY_SECONDS : null,
+        leadTimeDays: detected === true && row ? (anchor.onsetAt - row.observed_at) / DAY_SECONDS : null,
         firstAlertBand: row?.band ?? null,
         alertDays: alertRows.length,
         bandTransitions,

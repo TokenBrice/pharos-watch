@@ -73,17 +73,18 @@ function isGroupedDecimal(value: string): boolean {
   return groups.slice(1).every((group) => group.length === 3 && isDigitString(group));
 }
 
-export function parseUsdInput(raw: string): number {
+/** Empty input clears to 0; invalid text is rejected as null, never coerced to 0. */
+export function parseUsdInput(raw: string): number | null {
   const trimmed = raw.trim();
   if (trimmed === "") return 0;
 
   const withoutCurrency = trimmed.startsWith("$") ? trimmed.slice(1).trimStart() : trimmed;
   if (!isPlainDecimal(withoutCurrency) && !isGroupedDecimal(withoutCurrency)) {
-    return 0;
+    return null;
   }
 
   const num = Number(withoutCurrency.replaceAll(",", ""));
-  return Number.isFinite(num) && num >= 0 ? num : 0;
+  return Number.isFinite(num) && num >= 0 ? num : null;
 }
 
 export function buildHeldCardIds(holdings: readonly PortfolioHolding[]): Set<string> {

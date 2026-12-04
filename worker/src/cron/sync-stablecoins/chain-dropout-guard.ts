@@ -67,6 +67,10 @@ const PairStateSchema = z.object({
   heldTotalUsd: z.number().finite().nonnegative().nullable().optional(),
   // An incomplete fill-default perimeter stays blocked until a clean observation or complete native replacement.
   fillDefaultCarryBlocked: z.literal(true).optional(),
+  // Since Pricing v7.61 an upward move is held here, never in `baselineUsd`, until a second distinct run confirms it
+  // (`acceptHealthyObservation`). Rollback: older Workers reject these keys (strict schema), so strip them first.
+  pendingIncreaseUsd: z.number().finite().nonnegative().optional(),
+  pendingIncreaseAt: TimestampSchema.optional(),
 }).strict();
 export const ChainDropoutStateSchema = z.object({ version: z.literal(1), pairs: z.record(z.string(), PairStateSchema) }).strict();
 export type ChainDropoutState = z.infer<typeof ChainDropoutStateSchema>;
@@ -120,6 +124,28 @@ interface Candidate {
   resolved: boolean;
   /** First-detection clock of the pair's current flag; survives a release that is later withheld. */
   firstFlaggedAt: number;
+}
+
+/**
+ * A healthy observation moves the baseline down at once, but up only on confirmation: a one-run provider spike
+ * admitted as the baseline would make the next honest observation read as a collapse (#2519). The first higher
+ * observation is held as pending; a later run within two sync intervals that again observes the chain above the
+ * baseline raises it to the lower of the two observations (with that observation's clock) and holds any remaining
+ * rise as the next pending step. No provider history (`prevDay`) or aggregate conservation confirms a rise.
+ */
+function acceptHealthyObservation(pair: PairState, current: number, pending: { valueUsd: number; at: number } | null, now: number): void {
+  if (current > pair.baselineUsd) {
+    if (!pending || pending.at >= now || now - pending.at > 2 * CRON_INTERVALS["sync-stablecoins"]) {
+      pair.pendingIncreaseUsd = current;
+      pair.pendingIncreaseAt = now;
+      return;
+    }
+    const confirmed = Math.min(pending.valueUsd, current);
+    Object.assign(pair, { baselineUsd: confirmed, baselineObservedAt: confirmed === current ? now : pending.at, baselineSource: "state" });
+    if (current > confirmed) Object.assign(pair, { pendingIncreaseUsd: current, pendingIncreaseAt: now });
+    return;
+  }
+  Object.assign(pair, { baselineUsd: current, baselineObservedAt: now, baselineSource: "state" });
 }
 
 function setChainCurrent(candidate: Candidate, value: number | null): void {
@@ -454,6 +480,11 @@ export async function guardChainDropouts(input: {
       const baseline = previous?.baselineUsd ?? (fillDefaultAssets.has(asset) ? undefined : observation.circulatingPrevDay);
       const baselineSource = previous ? "state" : "list-prev-day";
       const pair: PairState = previous ?? { assetId: meta.id, chainLabel: label, ...(group.chainId ? { chainId: group.chainId } : {}), baselineUsd: baseline ?? 0, baselineObservedAt: Math.max(0, now - 86400), baselineSource, quarantinedSince: null };
+      // Every path below either re-arms or discards an unconfirmed rise; only a healthy observation can confirm it.
+      const pendingIncrease = pair.pendingIncreaseUsd != null && pair.pendingIncreaseAt != null
+        ? { valueUsd: pair.pendingIncreaseUsd, at: pair.pendingIncreaseAt } : null;
+      delete pair.pendingIncreaseUsd;
+      delete pair.pendingIncreaseAt;
       const reviewed = REVIEWED_CHAIN_SUPPLY_COLLAPSES.find((entry) => entry.assetId === meta.id && entry.chainId === group.chainId
         && entry.policy !== "retire-baseline" && entry.reviewedAt >= (pair.quarantinedSince ?? now) && entry.reviewedAt <= now);
       if (observation.current == null && reviewed?.policy === "exclude-omitted" && now < reviewed.excludeOmittedUntil) {
@@ -479,9 +510,7 @@ export async function guardChainDropouts(input: {
       conservation.set(asset, totals);
       if (!flagged) {
         if (observation.current != null && !fillDefaultAssets.has(asset)) {
-          pair.baselineUsd = observation.current;
-          pair.baselineObservedAt = now;
-          pair.baselineSource = "state";
+          acceptHealthyObservation(pair, observation.current, pendingIncrease, now);
           pair.quarantinedSince = null;
           delete pair.chartPoint;
           delete pair.chartAttemptedAt;
@@ -563,6 +592,8 @@ export async function guardChainDropouts(input: {
       pair.releasedAt = observed.observedAt;
       delete pair.ambiguousSince;
       delete pair.heldTotalUsd;
+      delete pair.pendingIncreaseUsd;
+      delete pair.pendingIncreaseAt;
     }
     result.repaired += affected.length;
     nativeRecovered.add(asset);
@@ -878,8 +909,10 @@ export async function guardChainDropouts(input: {
       if (ageDays < 31) row.circulatingPrevMonth = null;
     }
   }
+  // A sub-$1M pair holding a material pending rise stays persisted, or that rise could never be confirmed.
   for (const [key, pair] of Object.entries(state.pairs)) {
-    if (pair.baselineUsd < CHAIN_DROPOUT_POLICY.minBaselineUsd && pair.quarantinedSince == null && pair.releasedAt == null) delete state.pairs[key];
+    if (pair.baselineUsd < CHAIN_DROPOUT_POLICY.minBaselineUsd && pair.quarantinedSince == null && pair.releasedAt == null
+      && !((pair.pendingIncreaseUsd ?? 0) >= CHAIN_DROPOUT_POLICY.minBaselineUsd)) delete state.pairs[key];
   }
   if (result.flagged > 0) warn("supply-chain-dropout", "Guarded anomalous DefiLlama chain supply observations", { reason: "supply-chain-dropout", flagged: result.flagged, repaired: result.repaired, quarantinedAssetIds: result.quarantinedAssetIds, unavailableAssetIds: result.unavailableAssetIds, historyFetches: result.historyFetches, stateReadFailed: result.stateReadFailed });
   return result;

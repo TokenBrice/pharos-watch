@@ -247,6 +247,7 @@ export async function runYieldCoverageAudit(
     meta: poolMeta,
     envelopeRejectedCount: dlApyEnvelopeRejectedCount = 0,
     envelopeRejectedPoolIds = [],
+    rejectedPoolIds = [],
   } = await loadDlStablecoinPools(db, signal);
   await reportAuditProgress("pool-load", "Loaded DeFiLlama stablecoin yield pools", 1, {
     providerFamilies: ["defillama-yields"],
@@ -402,16 +403,18 @@ export async function runYieldCoverageAudit(
       metadata: { reason, stablecoinSupplyMapState: supplySnapshot.state },
     });
   }
-  const envelopeRejectedPoolIdSet = new Set(envelopeRejectedPoolIds);
+  // Every identifiable row the validator rejected (envelope, missing symbol,
+  // null TVL, ...) was read this run, so its pin is unavailable rather than dead.
+  const unavailablePoolIds = new Set([...envelopeRejectedPoolIds, ...rejectedPoolIds]);
   const staleAutoLendingOverrides = identifyStaleAutoLendingOverrides(dlPools, {
     stablecoinSupplyById,
     stablecoinSupplyMapState: supplySnapshot.state,
     safetyScores: safetySnapshot.scores,
-    envelopeRejectedPoolIds: envelopeRejectedPoolIdSet,
+    rejectedPoolIds: unavailablePoolIds,
   });
   const deadCuratedPins = identifyDeadCuratedPins(dlPools, {
     publishedStablecoinIds: publishedYieldIds,
-    unavailablePoolIds: envelopeRejectedPoolIdSet,
+    unavailablePoolIds,
   });
   const manifestById = new Map(YIELD_ADAPTER_MANIFEST.map((entry) => [entry.stablecoinId, entry]));
   const manifestMissingIds = ACTIVE_YIELD_BEARING_STABLECOINS

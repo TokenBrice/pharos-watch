@@ -242,6 +242,8 @@ describe("CI workflow scope", () => {
     }
     expect(curation.on.schedule).toEqual([{ cron: "45 5 * * 2" }]);
     expect(scenarios.on.schedule).toEqual([{ cron: "17 2 * * *" }]);
+    const relay = readWorkflow("bcb-selic-relay.yml");
+    expect([relay.on.schedule, relay.concurrency]).toEqual([[{ cron: "17 11 * * *" }, { cron: "17 22 * * *" }], { group: "bcb-selic-relay", "cancel-in-progress": false }]);
     expect(Object.keys(map.jobs)).toEqual(["plan"]);
     const steps = map.jobs.plan.steps as WorkflowStep[];
     expect(steps.filter((step) => step.uses?.startsWith("actions/checkout@"))).toHaveLength(1);

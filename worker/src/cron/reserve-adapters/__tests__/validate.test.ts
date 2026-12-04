@@ -100,10 +100,21 @@ describe("validateAdapterOutput redemption telemetry", () => {
   });
 
   it("allows the upstream source-skew boundary without extending the source-age cap", () => {
-    const result = validateAdapterOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_800 } },
+    const result = validateAdapterOutput({ slices, metadata: { freshnessMode: "verified", sourceTimestamp: 1_790_467_800, unknownExposurePct: 0 } },
       { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")!, maxSourceAgeSec: 3600 });
     expect(result.valid).toBe(true);
     expect(result.warnings.some((warning) => warning.effect === "degraded")).toBe(false);
+  });
+
+  it.each([[undefined, true], [0, false], [Number.NaN, true]])("marks a declared exposure cap with unknownExposurePct=%s undeterminable (%s)", (unknownExposurePct, flagged) => {
+    const result = validateAdapterOutput({ slices, metadata: { freshnessMode: "not-applicable", unknownExposurePct } as never },
+      { now: 1_790_467_200, adapter: getReserveAdapter("infinifi")! });
+    expect(result.valid).toBe(true);
+    expect(result.warnings.filter((warning) => warning.code === "unknown-exposure-undeterminable"))
+      .toEqual(flagged ? [expect.objectContaining({ effect: "degraded" })] : []);
+    expect(validateAdapterOutput({ slices, metadata: { freshnessMode: "not-applicable" } },
+      { now: 1_790_467_200, adapter: getReserveAdapter("tether-transparency")! }).warnings)
+      .not.toContainEqual(expect.objectContaining({ code: "unknown-exposure-undeterminable" }));
   });
 
   it("retains raw upstream percentage drift after slices have been normalized", () => {

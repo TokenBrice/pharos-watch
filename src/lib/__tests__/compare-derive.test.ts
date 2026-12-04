@@ -3,6 +3,7 @@ import {
   buildCompareRadarCohortBaseline,
   deriveComparisonCoins,
   deriveSupplySeries,
+  getComparisonSupplyAmount,
   normalizeSupplyComparisonData,
   deriveFlowSeries,
   deriveFlowCardData,
@@ -318,6 +319,32 @@ describe("deriveSupplySeries", () => {
       metaMap: new Map(),
     });
     expect(result).toEqual([]);
+  });
+
+  it("plots a complete amount across an immaterial gap but never compares a change across it", () => {
+    const immaterial = { ...partialProvenance, supplyChainGuard: makeChainGapGuard() };
+    const [series] = deriveSupplySeries({
+      selectedIds: ["frxusd-frax"],
+      histories: [[
+        { date: 1700000000, circulatingUsd: 900_000, price: 1.0, supplyProvenance: immaterial },
+        { date: 1700086400, circulatingUsd: 1_000_000, price: 1.0, supplyProvenance: null },
+        { date: 1700172800, circulatingUsd: 1_100_000, price: 1.0, supplyProvenance: immaterial },
+        { date: 1700259200, circulatingUsd: 1_200_000, price: 1.0, supplyProvenance: null },
+      ]],
+      metaMap: new Map(),
+    });
+    expect(series.data.map((point) => point.value)).toEqual([900_000, 1_000_000, 1_100_000, 1_200_000]);
+    const rows = series.data.map((point) => ({ ts: point.ts, "frxusd-frax": point.value }));
+    const normalized = normalizeSupplyComparisonData(rows, [series]).map((row) => row["frxusd-frax"]);
+    expect(normalized.map((value) => value == null ? null : Math.round(value))).toEqual([null, 0, null, 20]);
+  });
+
+  it("reads Compare and share market caps only from complete current amounts", () => {
+    const asset = makeAsset("usdt-tether");
+    expect(getComparisonSupplyAmount(asset)).toBe(1_000_000);
+    expect(getComparisonSupplyAmount({ ...asset, supplyChainGuard: makeChainGapGuard() })).toBe(1_000_000);
+    expect(getComparisonSupplyAmount({ ...asset, supplyChainGuard: makeChainGapGuard(true) })).toBeNull();
+    expect(getComparisonSupplyAmount({ ...asset, supplyChainGuard: { malformed: true } as never })).toBeNull();
   });
 });
 

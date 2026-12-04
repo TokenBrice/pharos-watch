@@ -16,6 +16,7 @@ import type {
   RedemptionRouteStatus,
   RedemptionRouteStatusSource,
 } from "@shared/types/redemption";
+import { ADVERSE_ROUTE_STATUS_STALE_REASON } from "@shared/lib/classification/redemption";
 import { decodeLiveReserveRedemptionTelemetry, type LiveReserveRedemptionTelemetry, type LiveReserveRedemptionTelemetryKnownFields } from "@shared/types/live-reserves";
 import type { LiveReserveRedemptionOutputValuation, LiveReserveWarning } from "@shared/types/live-reserves";
 import {
@@ -63,6 +64,12 @@ export interface RedemptionBackstopLiveMetadata {
   v9SfrxusdCrosschainRouteState: SfrxusdCrosschainV9RouteState | null;
   v9OutputValuation?: LiveReserveRedemptionOutputValuation | null;
   outputAssetKeys?: string[] | null;
+  /**
+   * The evidence names payout output(s) that omit the route's required output.
+   * Tracked independently of freshness: a stale contradiction is still known
+   * adverse evidence, so it can never be replaced by configured fallback capacity.
+   */
+  routeOutputContradicted?: boolean;
   sharedResourceKey?: string | null;
 }
 
@@ -395,6 +402,40 @@ function resolveRouteStatus(redemptionTelemetry: LiveReserveRedemptionTelemetryK
   };
 }
 
+/**
+ * Withholds every payout-bound term of evidence whose route output identity was
+ * rejected. A shared input-token/facility pause remains adverse independently
+ * of payout terms; cohort restrictions belong to the exact output path and
+ * cannot cross a rejected payout identity (approved M output versus public wM).
+ */
+export function maskUnboundRouteOutput(metadata: RedemptionBackstopLiveMetadata): RedemptionBackstopLiveMetadata {
+  const preserveAdverseStatus = metadata.routeStatus === "paused" && metadata.routeStatusSource != null;
+  return {
+    ...metadata,
+    canUseCapacity: false,
+    canUseFee: false,
+    capacityReason: "route-output-identity-unobserved",
+    capacityRejectionReason: "route-output-identity-unobserved",
+    feeReason: "route-output-identity-unobserved",
+    immediateRedeemableUsd: null,
+    immediateRedeemableRatio: null,
+    settlementDelaySec: null,
+    dailyLimitUsd: null,
+    queueDepthUsd: null,
+    minRedeemUsd: null,
+    redemptionFeeBps: null,
+    buyFeeBpsMin: null,
+    buyFeeBpsMax: null,
+    routeStatus: preserveAdverseStatus ? metadata.routeStatus : null,
+    routeStatusSource: preserveAdverseStatus ? metadata.routeStatusSource : null,
+    routeStatusReason: preserveAdverseStatus ? metadata.routeStatusReason : null,
+    routeStatusReviewedAt: preserveAdverseStatus ? metadata.routeStatusReviewedAt : null,
+    liveHolderEligibility: null,
+    v9SfrxusdCrosschainRouteState: null,
+    v9OutputValuation: null,
+  };
+}
+
 export function readRedemptionBackstopLiveMetadata(
   stablecoinId: string,
   snapshotMetadata: ReserveSnapshotMetadataRecord | null | undefined,
@@ -496,6 +537,8 @@ export function readRedemptionBackstopLiveMetadata(
     ? model.requiredOutputAssetKeys : undefined;
   const outputIdentityMissing = !!requiredOutputs?.length &&
     !requiredOutputs.every((key) => redemptionTelemetry.outputAssetKeys?.includes(key));
+  // Missing output identity is absent evidence; a named different output is a contradiction.
+  const routeOutputContradicted = outputIdentityMissing && (redemptionTelemetry.outputAssetKeys?.length ?? 0) > 0;
   const settlementBoundCapacityUnavailable = settlementBoundUnproven &&
     !(resolvedRouteStatus.routeStatus === "paused" && (nestedCapacityUsd ?? nestedCapacityRatio) === 0);
   const capacityRejectionReason: RedemptionCapacityRejectionReason | null = admission.rejectionReason ??
@@ -550,6 +593,12 @@ export function readRedemptionBackstopLiveMetadata(
   // route impairment, daily limit, or asynchronous settlement constraint.
   const preserveRouteStatus = preserveEvidence ||
     (resolvedRouteStatus.routeStatus != null && resolvedRouteStatus.routeStatus !== "open");
+  // An expired pause or impairment stays adverse (a failed refresh never
+  // becomes a positive claim, R2), but its stale reason must not read as a
+  // current observation; capacity stays unavailable via the rejection above.
+  const adverseStatusStale = !preserveEvidence &&
+    (resolvedRouteStatus.routeStatus === "paused" || resolvedRouteStatus.routeStatus === "degraded") &&
+    (!isFresh || capacityRejectionReason === "stale" || capacityRejectionReason === "stale-source-timestamp");
 
   const outputAssetKeys = redemptionTelemetry.outputAssetKeys ?? null;
   return {
@@ -559,6 +608,7 @@ export function readRedemptionBackstopLiveMetadata(
     hasBlockingWarnings,
     capacityNotes: [...telemetryWarnings, ...capacityNotes],
     outputAssetKeys,
+    ...(routeOutputContradicted ? { routeOutputContradicted: true } : {}),
     capacityConfidence:
       capacityTelemetryInvalid
         ? null
@@ -593,7 +643,9 @@ export function readRedemptionBackstopLiveMetadata(
     buyFeeBpsMax: buyFeeBpsMax.value,
     routeStatus: preserveRouteStatus ? resolvedRouteStatus.routeStatus : null,
     routeStatusSource: preserveRouteStatus ? resolvedRouteStatus.routeStatusSource : null,
-    routeStatusReason: preserveRouteStatus ? resolvedRouteStatus.routeStatusReason : null,
+    routeStatusReason: adverseStatusStale
+      ? ADVERSE_ROUTE_STATUS_STALE_REASON
+      : preserveRouteStatus ? resolvedRouteStatus.routeStatusReason : null,
     routeStatusReviewedAt: preserveRouteStatus ? resolvedRouteStatus.routeStatusReviewedAt : null,
     v9SfrxusdCrosschainRouteState:
       hasScoringEligibleFreshness &&

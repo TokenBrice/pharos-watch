@@ -493,6 +493,11 @@ describe("buildRedemptionBackstopCardViewModel", () => {
       routeStatusLabel: "paused",
       resolutionSummary: "Issuer paused primary redemption while reserves are reconciled.",
     });
+    const stale = buildRedemptionBackstopCardViewModel(entry({
+      resolutionState: "impaired", routeStatus: "paused", routeStatusReason: "adverse-status-stale", notes: ["adverse-status-stale"],
+    }));
+    expect(stale.resolutionSummary).toContain("not been re-confirmed by fresh evidence");
+    expect(JSON.stringify(stale)).not.toContain("adverse-status-stale");
   });
 
   it("states the producer's route modality for an unproven settlement bound instead of a generic capacity gap", () => {

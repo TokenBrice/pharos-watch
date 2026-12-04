@@ -53,6 +53,12 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.59 quarantines a malformed Curve or Horizon row without discarding the rest of its response.
+          While a chain&apos;s Curve census is incomplete, no pool there is matched by coin-set fingerprint. Organic
+          fraction uses any positive total APY. A measured quote at exactly 200 bps execution cost now passes the
+          cost bound, decided in fixed point.
+        </p>
+        <p>
           Liquidity v7.58 requires independent token-market marks for the CJPY and KRWQ legs of the reviewed crvUSD/CJPY
           and frxUSD/KRWQ Curve pools. Without a qualifying quote, the route stays out of scoring and continuity holds.
           Uniswap V4 accounts for one raw input unit of rounding when checking execution costs across trade sizes.

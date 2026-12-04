@@ -113,8 +113,16 @@ describe("snapshotChainSupply", () => {
     expect(fresh.supplyObservedAt).toBe(nowSec - 10);
     put.run("stablecoins", JSON.stringify({ peggedAssets: [previous.peggedAssets[0], fresh] }), nowSec);
     const result = await snapshotChainSupply(db, undefined, { nowSec, requiredActiveIds: DEFAULT_REQUIRED_IDS });
-    expect(JSON.parse(result.metadata!)).toMatchObject({ deferredChains: { ethereum: ["usdc-circle"] } });
-    expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history WHERE chain_id = 'ethereum'").all()).toEqual([]);
+    expect(JSON.parse(result.metadata!)).toMatchObject({
+      deferredChains: { ethereum: ["usdc-circle"] }, partialChainIds: ["ethereum"],
+    });
+    expect(sqlite.prepare(
+      "SELECT chain_id, total_usd, coverage_status, missing_contributors_json FROM chain_supply_history WHERE chain_id = 'ethereum'",
+    ).all()).toEqual([
+      { chain_id: "ethereum", total_usd: 60, coverage_status: "partial", missing_contributors_json: "[\"usdc-circle\"]" },
+    ]);
+    expect(JSON.parse(String(sqlite.prepare("SELECT value FROM cache WHERE key = 'snapshot-chain-supply:last-write'")
+      .get()!.value)).ownedRowIds).toEqual(["bsc", "citrea"]);
   });
 
   it("rejects daily chain subtotals for an omitted quarantined contributor with preserved null identity", async () => {
@@ -131,7 +139,10 @@ describe("snapshotChainSupply", () => {
     expect(JSON.parse(result.metadata!)).toMatchObject({
       restoredOnlyIds: ["usdc-circle"], deferredChains: { sonic: ["usdc-circle"], ethereum: ["usdc-circle"] },
     });
-    expect(sqlite.prepare("SELECT chain_id FROM chain_supply_history WHERE chain_id IN ('sonic', 'ethereum')").all()).toEqual([]);
+    // Sonic has no observed contributor: no partial row, never a zero.
+    expect(sqlite.prepare(
+      "SELECT chain_id, coverage_status FROM chain_supply_history WHERE chain_id IN ('sonic', 'ethereum')",
+    ).all()).toEqual([{ chain_id: "ethereum", coverage_status: "partial" }]);
   });
   it.each([false, true])(
     "publishes unaffected chains for a restored small-asset cohort and recovers same-day (prior row: %s)",
@@ -188,8 +199,14 @@ describe("snapshotChainSupply", () => {
           ethereum: ["pgold-pleasing"], pharos: ["pgold-pleasing"],
         },
       });
+      // Readers admit complete and legacy (NULL) rows only.
       const rows = () => sqlite.prepare(
-        "SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history ORDER BY chain_id",
+        "SELECT chain_id, total_usd, stablecoin_count FROM chain_supply_history"
+          + " WHERE coverage_status IS NULL OR coverage_status = 'complete' ORDER BY chain_id",
+      ).all();
+      const partials = () => sqlite.prepare(
+        "SELECT chain_id, total_usd, missing_contributors_json FROM chain_supply_history"
+          + " WHERE coverage_status = 'partial' ORDER BY chain_id",
       ).all();
       expect(rows()).toEqual([
         ...healthyChains.filter((chainId) => !["ethereum", "arbitrum"].includes(chainId)).map((chain_id) => ({
@@ -201,6 +218,14 @@ describe("snapshotChainSupply", () => {
         "SELECT value FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
       ).get()!.value));
       expect(marker().chainObservationAdmissionVersion).toBeUndefined();
+      expect(marker().ownedRowIds).not.toContain("arbitrum");
+      // A legacy NULL row is complete evidence: the partial never replaces it.
+      expect(partials()).toEqual([
+        { chain_id: "arbitrum", total_usd: 1_000_000_000, missing_contributors_json: "[\"pgold-pleasing\"]" },
+        ...(hasPriorRow ? [] : [{
+          chain_id: "ethereum", total_usd: 21_000_000_000, missing_contributors_json: "[\"pgold-pleasing\"]",
+        }]),
+      ]);
       // Later slots must not move already-admitted chains to later observations.
       payload.peggedAssets[0]!.chainCirculating = Object.fromEntries(
         healthyChains.map((chainId) => [chainId, { chainId, current: chainId === "base" ? 2_000_000_000 : 1_000_000_000 }]),
@@ -226,6 +251,10 @@ describe("snapshotChainSupply", () => {
         { chain_id: "pharos", total_usd: 4_000_000, stablecoin_count: 1 },
       ]);
       expect(marker().chainObservationAdmissionVersion).toBe(1);
+      expect(partials()).toEqual([]);
+      expect(sqlite.prepare(
+        "SELECT DISTINCT coverage_status, missing_contributors_json FROM chain_supply_history",
+      ).all()).toEqual([{ coverage_status: "complete", missing_contributors_json: null }]);
       expect(JSON.parse((await snapshotChainSupply(
         db, undefined, { nowSec: nowSec + 60, requiredActiveIds },
       )).metadata!).reason).toBe("already_written_today");
@@ -242,6 +271,7 @@ describe("snapshotChainSupply", () => {
       expect(JSON.parse(laterPartial.metadata!).reason).toBe("already_written_today");
       expect(laterPartial.itemCount).toBe(0);
       expect(rows()).toEqual(sealedRows);
+      expect(partials()).toEqual([]);
       expect(sqlite.prepare(
         "SELECT value, updated_at FROM cache WHERE key = 'snapshot-chain-supply:last-write'",
       ).get()).toEqual(sealedMarker);
@@ -370,9 +400,10 @@ describe("snapshotChainSupply", () => {
       .getHistory()
       .filter((entry) => entry.sql.includes("INSERT OR REPLACE INTO chain_supply_history"));
     expect(inserts).toHaveLength(1);
-    expect(inserts[0]!.binds.filter((_, index) => index % 4 === 0)).toEqual(["ethereum", "bsc", "citrea"]);
-    expect(inserts[0]!.binds.filter((_, index) => index % 4 === 2)).toEqual([60, 40, 10]);
-    expect(inserts[0]!.binds.filter((_, index) => index % 4 === 3)).toEqual([1, 1, 1]);
+    expect(inserts[0]!.binds.filter((_, index) => index % 6 === 0)).toEqual(["ethereum", "bsc", "citrea"]);
+    expect(inserts[0]!.binds.filter((_, index) => index % 6 === 2)).toEqual([60, 40, 10]);
+    expect(inserts[0]!.binds.filter((_, index) => index % 6 === 3)).toEqual([1, 1, 1]);
+    expect(inserts[0]!.binds.filter((_, index) => index % 6 >= 4)).toEqual(["complete", null, "complete", null, "complete", null]);
   });
 
   it("skips once the stablecoins cache is older than two producer intervals (>1800s)", async () => {
@@ -498,8 +529,16 @@ describe("snapshotChainSupply", () => {
       reason: "chain_observations_partially_deferred",
       quality: { coverage: "partial", ...gapReason },
     });
-    expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history").all())
-      .toEqual([{ chain_id: "citrea", total_usd: 10 }]);
+    const coverageRows = () => sqlite.prepare(
+      "SELECT chain_id, total_usd, coverage_status, missing_contributors_json FROM chain_supply_history ORDER BY chain_id",
+    ).all();
+    const partial = (chain_id: string, total_usd: number) => ({
+      chain_id, total_usd, coverage_status: "partial", missing_contributors_json: "[\"missing-coin\"]",
+    });
+    const complete = (chain_id: string, total_usd: number) => ({
+      chain_id, total_usd, coverage_status: "complete", missing_contributors_json: null,
+    });
+    expect(coverageRows()).toEqual([partial("bsc", 40), complete("citrea", 10), partial("ethereum", 60)]);
     const saved = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = ?")
       .get("snapshot-chain-supply:last-write")!;
     expect(JSON.parse(String(saved.value))).toMatchObject({
@@ -523,14 +562,15 @@ describe("snapshotChainSupply", () => {
     payload.peggedAssets.push(makeSnapshotAsset({
       id: "missing-coin", chainCirculating: { Ethereum: { current: 50 }, BSC: { current: 5 } },
     }));
+    // An already-admitted chain never takes a partial row, even when deferred.
+    Object.assign(payload.peggedAssets[2]!, { supplyRestored: true, chainCirculating: { "Citrea Mainnet": { current: 5 } } });
     put.run("stablecoins", JSON.stringify(payload), nowSec + 120);
     const recovered = await snapshotChainSupply(db, undefined, { ...options, nowSec: nowSec + 120 });
     expect(recovered.itemCount).toBe(2);
-    expect(sqlite.prepare("SELECT chain_id, total_usd FROM chain_supply_history ORDER BY chain_id").all()).toEqual([
-      { chain_id: "bsc", total_usd: 45 },
-      { chain_id: "citrea", total_usd: 10 },
-      { chain_id: "ethereum", total_usd: 120 },
-    ]);
+    expect(JSON.parse(recovered.metadata!)).toMatchObject({ deferredChainIds: ["citrea"] });
+    expect(JSON.parse(recovered.metadata!).partialChainIds).toBeUndefined();
+    // Same-day admission upgrades partial rows in place.
+    expect(coverageRows()).toEqual([complete("bsc", 45), complete("citrea", 10), complete("ethereum", 120)]);
     expect(sqlite.prepare("SELECT updated_at FROM cache WHERE key = ?")
       .get("snapshot-chain-supply:last-write")).toEqual({ updated_at: nowSec + 120 });
   });

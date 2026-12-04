@@ -30,6 +30,15 @@ function buildDepegPersistenceStatement(
       ).bind(serializeDepegPriceCoverage(command.coverage), command.coverage.lastTrustedObservationAt, command.coverage.gapStartedAt,
         command.referenceHold ? JSON.stringify(command.referenceHold) : null,
         command.admittedCoverage ? JSON.stringify(command.admittedCoverage) : null, command.id);
+    case "repair-coverage":
+      if (command.coverage === undefined) {
+        return db.prepare("UPDATE depeg_events SET admitted_coverage_json = ? WHERE id = ?")
+          .bind(JSON.stringify(command.admittedCoverage), command.id);
+      }
+      return db.prepare(
+        "UPDATE depeg_events SET price_coverage_json = ?, last_trusted_price_at = ?, price_coverage_gap_started_at = ?, admitted_coverage_json = COALESCE(?, admitted_coverage_json) WHERE id = ?",
+      ).bind(serializeDepegPriceCoverage(command.coverage), command.coverage.lastTrustedObservationAt, command.coverage.gapStartedAt,
+        command.admittedCoverage ? JSON.stringify(command.admittedCoverage) : null, command.id);
     case "begin-recovery":
       return db
         .prepare("UPDATE depeg_events SET recovery_first_seen_at = ?, recovery_last_seen_at = ?, recovery_evidence_source = ?, recovery_usd_first_seen_at = ?, recovery_usd_observed_at = ? WHERE id = ?")

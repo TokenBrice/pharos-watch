@@ -1,5 +1,21 @@
 [
   {
+    "version": "7.59",
+    "title": "Curve census isolation, organic APY and exact 200 bps execution boundary",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "One malformed Curve or Horizon row no longer discards its whole response. Small positive APYs keep a measured organic fraction. A measured quote at exactly 200 bps execution cost now passes the cost bound.",
+    "impact": [
+      "A malformed Curve pool row, including a missing amplification coefficient, fewer than two coins or a non-text registry id, is quarantined on its own before it enters any lookup, and the rest of that chain's pools stay indexed. A row whose coin addresses are incomplete keeps its exact-address entry but also leaves the census incomplete. While a chain's Curve census is incomplete, no pool on it is matched by coin-set fingerprint, for CryptoSwap or StableSwap. Exact-address joins are unchanged.",
+      "Organic fraction divides `apyBase` by any positive total APY. The former 0.01% (1 bp) total-APY floor no longer sends low-yield pools to the all-or-nothing fallback.",
+      "A malformed Horizon liquidity-pool record, including one whose counterparty is not a valid Stellar asset, is quarantined without failing its page. Only identifiable pools count toward the observed census, and a page with a quarantined record cannot certify the inventory.",
+      "Measured execution decides the 200 bps cost bound in fixed point on micro-USD quote legs, so an output of exactly 98% passes. Proof replay, capacity curves, observation history, the capacity-point schema and the P4 marginal guard all apply the same boundary. Earlier profiles stay valid when they recorded either verdict for a cost within 0.000001 bps of the bound, and a recorded pass there is rebuilt into the capacity curve and history like any other. An admitted cost at the bound is published as exactly 200 bps.",
+      "The release refines admission and keeps the existing retained-TVL comparison epoch."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.58",
     "title": "Independent Curve fiat-token valuation and Uniswap V4 quote precision",
     "date": "2026-11-28",

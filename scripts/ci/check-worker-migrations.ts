@@ -600,6 +600,11 @@ function seedPreMigrationFixture(db: DatabaseSync, targets: readonly string[]): 
         VALUES ('usdt-tether', 172800, 100000000, 1.05, 172860);`);
       continue;
     }
+    if (target === "stress_signal_history") {
+      db.exec(`INSERT INTO stress_signal_history (stablecoin_id, snapshot_date, score, band, signals_json)
+        VALUES ('usdt-tether', 172800, 12, 'CALM', '{}');`);
+      continue;
+    }
     if (target === "mint_burn_events") {
       db.exec(`
         INSERT INTO mint_burn_events (id, stablecoin_id, symbol, chain_id, direction, amount, amount_usd,

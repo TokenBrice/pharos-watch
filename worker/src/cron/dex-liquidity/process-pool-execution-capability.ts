@@ -638,6 +638,13 @@ export function uniqueCandidateByTvl(
   );
   return matching.length === 1 ? matching[0]! : null;
 }
+/** A coin-set fingerprint proves no physical pool on a chain whose Curve census lost a row. */
+export function isCurveFingerprintCensusIncomplete(
+  context: Pick<PoolProcessingContext, "curveIncompleteCensusChains">,
+  chainNorm: string,
+): boolean {
+  return context.curveIncompleteCensusChains?.has(canonicalExitRouteChain(chainNorm)) === true;
+}
 export function resolveActiveCurveCryptoSwapCandidateByTvl(
   candidates: readonly CurvePoolEntry[],
   retainedTvlUsd: number,
@@ -694,7 +701,8 @@ export function buildPoolExecutionCapability(
   const curveStableswapExecutionMatch =
     protocol === "curve" &&
     !curveAddressMatch &&
-    identity.fpCurveKey != null
+    identity.fpCurveKey != null &&
+    !isCurveFingerprintCensusIncomplete(context, chainNorm)
       ? resolveCurveStableswapCandidateByTvl(
           (context.curvePoolCandidatesByFingerprint.get(identity.fpCurveKey) ?? []).filter(
             (candidate) =>

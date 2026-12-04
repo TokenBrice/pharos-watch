@@ -5,6 +5,7 @@ import {
   type DexMeasuredExecutionProfile,
 } from "@shared/types/measured-execution";
 import { buildExitRouteCapacityPoint } from "@shared/lib/exit-route-capacity-point";
+import { acceptedExitRouteCostBpsAtBound, acceptedExitRouteCostVerdict } from "@shared/types/exit-route";
 import { hasCurveFiatMarketValuation } from "./valuation-admission";
 
 export interface DexMeasuredExecutionHistoryCycle {
@@ -37,7 +38,7 @@ function supportingQuoteCostBps(
       (quote) =>
         quote.passesCostBound &&
         Math.abs(quote.inputUsd - executableUsd) <= 0.02 &&
-        quote.costBps <= point.maxCostBps,
+        acceptedExitRouteCostVerdict(quote.passesCostBound, quote.costBps, point.maxCostBps),
     )
     .map((quote) => quote.costBps);
   if (proofCosts.length > 0) return Math.max(...proofCosts);
@@ -71,7 +72,7 @@ function conservativeCurve(
       requestedNotionalUsd: point.requestedNotionalUsd,
       maxCostBps: point.maxCostBps,
       capacityUsd: executableUsd,
-      ...(executionCostBps == null ? {} : { executionCostBps }),
+      ...(executionCostBps == null ? {} : { executionCostBps: acceptedExitRouteCostBpsAtBound(executionCostBps, point.maxCostBps) }),
     }, { clampNegativeCapacity: true, usdDecimals: null, ratioDecimals: null });
   });
   return result.some((point) => point === null)

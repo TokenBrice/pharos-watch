@@ -34,7 +34,7 @@ const CANONICAL_COMMAND_HANDLERS: Record<TelegramCanonicalCommand, WebhookComman
   "/sample": handleSample,
 };
 
-export const LEGACY_COMMAND_HANDLERS = buildLegacyCommandHandlers(CANONICAL_COMMAND_HANDLERS);
+const LEGACY_COMMAND_HANDLERS = buildLegacyCommandHandlers(CANONICAL_COMMAND_HANDLERS);
 
 export const COMMAND_HANDLERS: Record<string, WebhookCommandHandler> = {
   ...LEGACY_COMMAND_HANDLERS,

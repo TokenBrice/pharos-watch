@@ -173,6 +173,20 @@ describe("adaptTetherTransparency", () => {
     })).toThrow();
   });
 
+  it.each([149, 151])("degrades USDT's reviewed mix %i days past its as-of date while keeping chain telemetry (A2)", (days) => {
+    const now = Math.floor(Date.parse("2026-09-30T00:00:00Z") / 1000) + days * 86_400;
+    const result = adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, USDT_PARAMS, now);
+    const expired = (result.warnings ?? []).filter((warning) => warning.code === "stale-source-data");
+    expect(expired).toEqual(days > 150 ? [expect.objectContaining({ effect: "degraded", message: expect.stringContaining("2026-09-30") })] : []);
+    // Slices and chain details stay stored: empty slices fail validation and decoding.
+    expect(result.slices).toHaveLength(11);
+    expect(result.metadata?.details).toHaveProperty("chains");
+    expect(validateAdapterOutput(result, { adapter: getReserveAdapter("tether-transparency")!, now }).valid).toBe(true);
+    // XAUT's undated reviewed-config mix is not gated.
+    expect(adaptTetherTransparency(TETHER_TRANSPARENCY_FIXTURE, XAUT_PARAMS, now).warnings ?? [])
+      .not.toContainEqual(expect.objectContaining({ code: "stale-source-data" }));
+  });
+
   it.each(["2026-02-30", "2026-6-30"])("rejects unsupported legacy composition date %s", (compositionAsOf) => {
     expect(() => parseLiveReserveAdapterParams("tether-transparency", {
       ...XAUT_PARAMS, compositionAsOf,

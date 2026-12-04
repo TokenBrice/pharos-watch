@@ -33,7 +33,7 @@ USDFC is included in the reviewed CoinGecko low-volume fallback cohort. Its exac
 
 ## Versioning
 
-- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.6`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
+- **Current methodology version:** <!-- GENERATED-START: methodology-version-pricing-pipeline -->`v7.61`<!-- GENERATED-END: methodology-version-pricing-pipeline -->
 - **Canonical version module:** `shared/lib/methodology-versions/registry.ts`
 - **Public changelog route:** `/methodology/pricing-pipeline-changelog/`
 - **Longform methodology section:** `/methodology/#pricing-pipeline-methodology`
@@ -95,6 +95,8 @@ Pricing v7.4 switches Initia iUSD to the tracked Circle USDC price after the vau
 Pricing v7.5 adopts DefiLlama's issuer-reconciled DOLA circulating perimeter and adds an exact Ethereum contract quote to Makina dUSD supplemental supply valuation when the ordinary quote is unavailable. The quote retains its upstream clock and must pass symbol, confidence, freshness, fill-default and publication checks. A failed replay-cache read withholds the exact-contract fallback. The provisional v7.5 activation is `2026-11-30 12:00 UTC` (`1796040000`). The [supply contract](supply-snapshot.md#chain-dropout-guard) owns the DOLA release criteria and the historical comparison fence.
 
 Pricing v7.6 narrows `wm-m0`'s `marketPriceWins` guard in `worker/src/lib/authoritative-price-sources/inherited-tracked.ts` so an own incumbent wM quote suppresses inheritance of a fresh trusted `m-m0` parent only when it is not `fallback` confidence and its original observation age is at most `DEPEG_PRIMARY_PRICE_MAX_AGE_SEC` (1,800 seconds). A stale 7-day-budget `coingecko-low-volume` row can no longer block a fresh trusted M parent, while fresh non-fallback own wM markets stay visible. Other `marketPriceWins` assets keep their existing source-budget rules. The same release adds the guarded missing-only `hydration-stableswap` route for Hydrated Dollar (`hollar-hydrated`): `worker/src/lib/authoritative-price-sources/hollar-hydration-stableswap.ts` reads Hydration's canonical HOLLAR/aUSDC (pool 110) and HOLLAR/aUSDT (pool 111) Stableswap pools from one genesis-pinned, finalized Substrate head per attempt, recomputes 1,000- and 100,000-HOLLAR sells with Hydration's exact Stableswap math, and values the 1,000-HOLLAR proceeds at each pool's fresh trusted USDC or USDT parent. Qualifying pools must agree within 500 bps and publish TVL-weighted at fallback confidence; the [deterministic recovery appendix](process/pricing-pipeline-appendix.md) owns the guards. The provisional v7.6 activation is `2026-12-02 00:00 UTC` (`1796169600`).
+
+Pricing v7.61 makes the chain-dropout guard confirm an upward chain baseline move on a second distinct `sync-stablecoins` observation within two intervals, raising it only to the lower of the two observations, while decreases still apply at once. A one-run DefiLlama chain spike, such as fUSD's 2026-12-02 Ethereum read, can therefore no longer become the baseline that quarantines the next honest observation. Provider `prevDay` history and aggregate conservation confirm nothing. The [supply contract](supply-snapshot.md#chain-dropout-guard) owns the rule and the rollback procedure for its strict persisted state. The provisional v7.61 activation is `2026-12-04 00:00 UTC` (`1796342400`).
 
 ### Release obligations
 

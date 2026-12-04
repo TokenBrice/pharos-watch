@@ -101,12 +101,15 @@ export function PortfolioClient({ scenarioCoinIds = EMPTY_SCENARIO_COIN_IDS }: {
     toastTimerRef.current = setTimeout(() => setToast(null), 2500);
   }, []);
 
+  // Only URL-owned holdings live in the address bar (normalized `?p=`, with
+  // the `?coins=` handoff consumed). Locally owned portfolios stay on plain
+  // `/portfolio`; Share builds `?p=` on demand via `shareUrl()`.
   useEffect(() => {
-    if (!portfolio.initialized) return;
+    if (!portfolio.initialized || !portfolio.isFromUrl) return;
 
     const encoded = encodePortfolioHoldings(portfolio.holdings);
     setParams({ p: encoded, coins: "" });
-  }, [portfolio.holdings, portfolio.initialized, setParams]);
+  }, [portfolio.holdings, portfolio.initialized, portfolio.isFromUrl, setParams]);
 
   const heldCardIds = useMemo(() => buildHeldCardIds(portfolio.holdings), [portfolio.holdings]);
 

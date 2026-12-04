@@ -1,4 +1,5 @@
 import { CRON_INTERVALS } from "@shared/lib/cron-jobs";
+import { reviewedDepegDisputeSql } from "@shared/data/depegs/reviewed-depeg-disposition-sql";
 import {
   ReserveAlertObservationsSchema,
   type AlertSafetySnapshotEnvelope,
@@ -12,6 +13,7 @@ import {
   type AlertSafetySourceAssessment,
 } from "../../../lib/alert-safety-source-cache";
 import { getCache, getCaches, setCache } from "../../../lib/db-cache";
+import { EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL } from "../../../lib/depeg-event-projection";
 import { loadPresetQueryFailureCount, PRESET_QUERY_FAILURE_CACHE_KEY } from "../../../lib/status/telegram-preset-failure-count";
 import { loadSafetyScoreV9PublicationAttempt, type V9PublicationAttempt } from "../../../lib/safety-score-v9/publication-attempts";
 import { SAFETY_SCORE_V9_CONSUMER_MAX_AGE_SEC } from "../../../lib/safety-score-v9/consumer-freshness";
@@ -190,12 +192,15 @@ export async function loadDispatchSourceData(db: D1Database): Promise<DispatchSo
     loadDewsRows(db, snoozeNowSec),
     db
       .prepare(
-        // The active rows are bounded by the open incident set. Read the observation
-        // fields when 0307 exists and continue serving legacy alerts before it lands.
+        // The active rows are bounded by the open incident set. Alerts follow the
+        // public projection: one effective fragment per incident, and a reviewed
+        // false positive retires its baseline without a recovery notice.
         `SELECT /* pharos:telegram-dispatch:active-depegs */
-           depeg.*, depeg.id AS event_id, provenance.quote_mode
-         FROM depeg_events depeg LEFT JOIN depeg_event_provenance provenance ON provenance.event_id = depeg.id
-         WHERE depeg.ended_at IS NULL`,
+           e.*, e.id AS event_id, provenance.quote_mode
+         FROM depeg_events e LEFT JOIN depeg_event_provenance provenance ON provenance.event_id = e.id
+         WHERE e.ended_at IS NULL
+           AND ${EXCLUDE_SUPERSEDED_ACTIVE_INCIDENT_EVENTS_SQL}
+           AND NOT ${reviewedDepegDisputeSql("e")}`,
       )
       .all<ActiveDepegRowWithEventId>()
       .then((result) => result.results ?? []),

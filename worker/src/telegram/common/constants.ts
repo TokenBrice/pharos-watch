@@ -9,13 +9,6 @@
  * location for backward compatibility — no callers need to change imports.
  */
 
-import {
-  TELEGRAM_ALERT_TTL_SEC as SHARED_TELEGRAM_ALERT_TTL_SEC,
-  TELEGRAM_HISTORICAL_SOURCE_PRIORITY,
-  TELEGRAM_HISTORICAL_SOURCE_TTL_SEC,
-  TELEGRAM_PENDING_PRIORITY as SHARED_TELEGRAM_PENDING_PRIORITY,
-} from "@shared/lib/telegram-delivery-policy";
-
 /** Snooze callback arg → duration in seconds. */
 export const SNOOZE_SECONDS = {
   "1h": 60 * 60,
@@ -32,19 +25,6 @@ export const TELEGRAM_SPLIT_VERSION = 4;
 
 export const TELEGRAM_CHAT_BACKOFF_CACHE_PREFIX = "telegram:chat-send-backoff:";
 
-// Preserve the established Worker import surface while the policy itself stays
-// runtime-neutral.
-/** Compatibility defaults for historical pending rows, not active alert families. */
-export const TELEGRAM_ALERT_TTL_SEC = {
-  ...SHARED_TELEGRAM_ALERT_TTL_SEC,
-  legacy: TELEGRAM_HISTORICAL_SOURCE_TTL_SEC,
-} as const;
-/** Compatibility defaults for historical pending rows, not active alert families. */
-export const TELEGRAM_PENDING_PRIORITY = {
-  ...SHARED_TELEGRAM_PENDING_PRIORITY,
-  legacy: TELEGRAM_HISTORICAL_SOURCE_PRIORITY,
-} as const;
-
 export {
   BLOCK_STRIKE_WINDOW_SEC,
   PENDING_BACKOFF_SCHEDULE_SEC,
@@ -54,6 +34,7 @@ export {
   PENDING_OLD_AGE_ALERT_SEC,
   PENDING_TTL_SEC,
   SEND_BATCH_SIZE,
+  TELEGRAM_ALERT_TTL_SEC,
   TELEGRAM_ALERTS_PER_MESSAGE_CHUNK_ESTIMATE,
   TELEGRAM_DISPATCH_INTERVAL_SEC,
   TELEGRAM_DISPATCH_SOFT_DEADLINE_MS,

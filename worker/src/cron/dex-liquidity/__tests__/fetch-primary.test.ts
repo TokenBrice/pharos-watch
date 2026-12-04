@@ -267,11 +267,15 @@ describe("fetchDataSources", () => {
       project: "fallback-only-project",
       exposure: "multi",
     });
+    // A relevant row with a malformed symbol stays in the yield cache so the
+    // reader names its id as unavailable instead of the pin reading as dead.
+    const symbolLessPool = { ...makePool({ pool: "symbol-less", stablecoin: true }), symbol: undefined } as unknown as LlamaPool;
     const rawPools = [
       trackedPool,
       yieldCacheOnlyPool,
       fallbackOnlyPool,
-      ...Array.from({ length: 998 }, (_, index) => makePool({ pool: `untracked-${index}` })),
+      symbolLessPool,
+      ...Array.from({ length: 997 }, (_, index) => makePool({ pool: `untracked-${index}` })),
     ];
     const chainAddressToId = new Map([[`ethereum:${trackedAddress}`, "tracked-coin"]]);
     const lookupGetSpy = vi.spyOn(chainAddressToId, "get");
@@ -294,6 +298,7 @@ describe("fetchDataSources", () => {
     expect(result!.dexProjects).toContain("fallback-only-project");
     expect(vi.mocked(buildDlStablecoinPoolsCache)).toHaveBeenCalledWith([
       expect.objectContaining({ pool: "yield-cache-only" }),
+      expect.objectContaining({ pool: "symbol-less", symbol: undefined }),
     ]);
   });
 
@@ -671,6 +676,35 @@ describe("buildCurveLookups", () => {
     expect(priceObservations.get("usd-coin")).toEqual(
       expect.arrayContaining([expect.objectContaining({ poolKey: `ethereum:${p2}`, identityConfidence: "exact" })]),
     );
+  });
+
+  it("quarantines malformed Curve rows individually and marks the chain census incomplete", async () => {
+    const x = (c: string) => `0x${c.repeat(40)}`;
+    const good = makeApiPool(x("1"), [{ symbol: "USDC", address: x("a") }, { symbol: "USDT", address: x("b") }]);
+    const later = makeApiPool(x("2"), [{ symbol: "USDC", address: x("a") }, { symbol: "DAI", address: x("c") }]);
+    const throwing = makeApiPool(x("3"), [{ symbol: "A", address: 5 }, { symbol: "B", address: 6 }]);
+    const { curvePoolMap, curveIncompleteCensusChains } = await buildCurveLookups(
+      [{ data: { poolData: [good, null, { ...good, address: 42 }, { ...good, coins: "bad" }, throwing, later] } }] as never,
+      new Map(), new Map(), new Map(),
+    );
+    expect([x("1"), x("2"), x("3")].map((address) => curvePoolMap.has(`ethereum:${address}`))).toEqual([true, true, false]);
+    expect([...curveIncompleteCensusChains]).toEqual(["ethereum"]);
+    const twin = makeApiPool(x("4"), good.coins), fp = `fp:ethereum:curve:${x("a")}:${x("b")}`;
+    const clean = await buildCurveLookups(
+      [{ data: { poolData: [good, { ...twin, isBroken: true, amplificationCoefficient: null }] } }] as never,
+      new Map(), new Map(), new Map(),
+    );
+    expect(clean.curveIncompleteCensusChains.size).toBe(0);
+    // Malformed A (null or trailing junk) or numeric registryId is quarantined before any map mutation.
+    for (const bad of [
+      { ...twin, amplificationCoefficient: null },
+      { ...twin, amplificationCoefficient: "100oops" },
+      { ...twin, registryId: 42 },
+    ]) {
+      const out = await buildCurveLookups([{ data: { poolData: [good, bad] } }] as never, new Map(), new Map(), new Map());
+      expect([[...out.curvePoolMap.keys()].filter((key) => key.includes(x("4")) || key.startsWith("fp:")), [...out.curveIncompleteCensusChains],
+        out.curvePoolCandidatesByFingerprint.get(fp)?.map((c) => c.poolAddress)]).toEqual([[fp], ["ethereum"], [x("1")]]);
+    }
   });
 
   it("indexes pools by coin-set fingerprint and fails closed on duplicates", async () => {

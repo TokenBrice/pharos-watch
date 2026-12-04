@@ -14,7 +14,7 @@ import { formatObservedPrice } from "../current-peg";
 import { makeV9Card as v9 } from "@/test/fixtures/safety-score-v9";
 import { makePublishedProcessDiagnostic } from "@shared/lib/__tests__/safety-score-v9-fixtures.test-support";
 import { buildStablecoinDetailViewModel as buildVM } from "../stablecoin-detail-view-model";
-import { deriveIndicativeDeviationBps as devBps, deriveSupplyFromMarketCap as supplyFromCap } from "../stablecoin-detail-derive";
+import { deriveSupplyFromMarketCap as supplyFromCap } from "../stablecoin-detail-derive";
 import { makeBuildStablecoinDetailViewModelParams as vmParams, makeReadyDetailParams as readyParams } from "./fixtures/stablecoin-detail-view-model";
 import { buildDetailMarketSnapshot as mktSnap, buildDetailPegPriceSnapshot as pegSnap, buildDetailStaleQueries as staleQs, buildDetailFeatureSnapshot as featSnap, resolveDetailGradeRead as gradeRead } from "../stablecoin-detail-query-view-model";
 import { makeDexLiquidityData } from "@/test/fixtures/dex-liquidity";
@@ -411,6 +411,9 @@ describe("stablecoin detail view-model builder", () => {
     expect(buildVM(vmParams({ core: { id: USDT, coin: coinOf(USDT) }, queries: { liveSummary: { data: undefined, dataUpdatedAt: 1 } } }))).toMatchObject({ status: "list-error", listError: new Error("Stablecoin list data unavailable") });
     const fb = ready({ id: "iusd-infinifi", asset: { price: 1, ...caps(USD, 100, 90, 80, 70) }, queries: { supplyHistory: hist(null) }, supplemental: { reserves: { error: new Error("reserve api failed") }, nowMs: T0 * 1000 } });
     expect([fb.reserves?.mode, fb.reserveFetchError instanceof Error]).toEqual(["curated-fallback", true]);
+    const curated = (id: string, day: string) => ready({ id, coin: buildStablecoinDetailClientCoin(coinOf(id)), supplemental: { reserves: { error: offline() }, nowMs: Date.parse(`${day}T00:00:00Z`) } }).reserves;
+    expect([curated(USDT, "2027-03-01"), curated(USDT, "2027-02-15")?.reserves.length, curated("xaut-tether", "2027-03-01")?.mode])
+      .toEqual([{ reserves: [], estimated: false, mode: "unavailable" }, 11, "curated-fallback"]);
   });
 });
 
@@ -464,11 +467,5 @@ describe("stablecoin detail derive helpers", () => {
   it("derives supply from market cap and preserves explicit zero", () => {
     for (const [m, p, e] of [[250e6, 2.5, 100e6], [0, 1, 0], [0, 2.5, 0], [0, 0, null], [100, 0, null]] as const) expect(supplyFromCap(m, p)).toBe(e);
     for (const bad of [null, undefined, -1, Number.NaN, Number.POSITIVE_INFINITY]) expect([supplyFromCap(100, bad), supplyFromCap(bad, 1)]).toEqual([null, null]);
-  });
-
-  it("derives indicative deviation bps and rejects invalid price or reference", () => {
-    for (const [p, e] of [[1.0125, 125], [0.9975, -25], [1, 0]] as const) expect(devBps(p, 1)).toBe(e);
-    for (const bad of [null, undefined, Number.NaN]) expect(devBps(bad, 1)).toBeNull();
-    for (const bad of [null, 0, -1, Number.NaN]) expect(devBps(1.01, bad)).toBeNull();
   });
 });

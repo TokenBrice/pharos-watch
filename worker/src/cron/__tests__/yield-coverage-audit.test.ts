@@ -325,13 +325,18 @@ describe("runYieldCoverageAudit", () => {
     expect(report.queueTotals.byKind["ranking-missing"]).toBe(1);
   });
 
-  it("does not report an envelope-rejected curated pin as a missing pool", async () => {
+  it.each([
+    { label: "envelope-rejected", envelopeRejectedCount: 1, rejection: "envelopeRejectedPoolIds" },
+    { label: "malformed (missing symbol)", envelopeRejectedCount: 0, rejection: "rejectedPoolIds" },
+  ] as const)("does not report a $label curated pin as a missing pool", async ({ envelopeRejectedCount, rejection }) => {
     const pinnedCoin = "susde-ethena";
     const pinnedPool = YIELD_POOL_MAP[pinnedCoin]!;
+    // The u-united-stables auto-lending override was likewise read but rejected.
+    const overridePool = AUTO_LENDING_POOL_MAP["u-united-stables"]!;
     const pools: DlPool[] = [];
     const seenPoolIds = new Set<string>();
     for (const poolId of [...Object.values(YIELD_POOL_MAP), ...Object.values(AUTO_LENDING_POOL_MAP)]) {
-      if (poolId === pinnedPool || seenPoolIds.has(poolId)) continue;
+      if (poolId === pinnedPool || poolId === overridePool || seenPoolIds.has(poolId)) continue;
       seenPoolIds.add(poolId);
       pools.push(lendingPool({ pool: poolId, project: "curated-lending", symbol: "PINNED", tvlUsd: 1_000_000 }));
     }
@@ -345,9 +350,9 @@ describe("runYieldCoverageAudit", () => {
     }
     mockLoadDlStablecoinPools.mockResolvedValue({
       pools,
-      envelopeRejectedCount: 1,
-      // The sUSDe pin was read but rejected above the 300% APY envelope.
-      envelopeRejectedPoolIds: [pinnedPool],
+      envelopeRejectedCount,
+      // The sUSDe pin was read but rejected by validation this run.
+      [rejection]: [pinnedPool, overridePool],
       meta: dexCacheMeta(pools.length),
     });
     mockGetCache.mockImplementation(async (_db, key) => {
@@ -368,20 +373,22 @@ describe("runYieldCoverageAudit", () => {
     const cacheCall = mockSetCache.mock.calls.find((call) => call[1] === "yield-coverage-audit");
     const report = JSON.parse(String(cacheCall?.[2])) as {
       dlApyEnvelopeRejectedCount: number;
+      staleAutoLendingOverrides: Array<{ stablecoinId: string; reasons: string[] }>;
       deadCuratedPins: Array<{
         stablecoinId: string;
         registry: string;
         reasons: string[];
       }>;
     };
-    // A row read but rejected by the APY envelope is unavailable evidence, not
-    // proof that the curated pin disappeared (R2/R6).
-    expect(report.dlApyEnvelopeRejectedCount).toBe(1);
+    // A row read but rejected by validation is unavailable evidence, not proof
+    // that the curated pin disappeared (R2/R6); the envelope count stays separate.
+    expect(report.dlApyEnvelopeRejectedCount).toBe(envelopeRejectedCount);
     expect(report.deadCuratedPins.find(
       (pin) => pin.registry === "native-pool"
         && pin.stablecoinId === pinnedCoin
         && pin.reasons.includes("missing-pool"),
     )).toBeUndefined();
+    expect(report.staleAutoLendingOverrides.find((row) => row.stablecoinId === "u-united-stables")).toBeUndefined();
   });
 
   it("names the yield-rankings generation behind dead-pin coverage verdicts", async () => {

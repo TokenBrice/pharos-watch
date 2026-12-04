@@ -252,5 +252,10 @@ describe("EVM quote-plan executor", () => {
       callData: "0xabcd",
       returnData: "0xef",
     });
+    // Exactly 98% output passes the 200 bps bound although the float cost reads above it.
+    expect(materializeEvmQuotePoint({
+      amountInRaw: 100_000_000_000n, amountOutRaw: 98_000_000_000n, callData: "0x01", returnData: "0x02",
+      tokenIn: { decimals: 6, referencePriceUsd: 1 }, tokenOut: { decimals: 6, referencePriceUsd: 1 }, adapterMetadata: {},
+    })).toMatchObject({ inputUsd: 100_000, outputUsd: 98_000, costBps: expect.closeTo(200, 9), passesCostBound: true });
   });
 });

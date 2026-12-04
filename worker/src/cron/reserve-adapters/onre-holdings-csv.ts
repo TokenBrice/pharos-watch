@@ -473,7 +473,7 @@ export function adaptOnReSchedule(schedule: OnReSchedule): AdapterResult {
     metadata: {
       totalReserveUsd: amountSum,
       referenceNavUsd: declaredAum,
-      ...(unknownExposurePct > 0 ? { unknownExposurePct } : {}),
+      unknownExposurePct,
       ...freshness,
       details: {
         ...("details" in freshness ? freshness.details : {}),

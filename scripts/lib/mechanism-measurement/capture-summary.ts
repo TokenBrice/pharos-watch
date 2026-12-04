@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { basename, dirname, relative, resolve } from "node:path";
+import { basename, relative, resolve } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { z } from "zod";
 import { createR2MeasurementsClient } from "../r2-measurements-client";
@@ -195,12 +195,4 @@ export function parseMechanismCaptureSummary(value: unknown, path = "capture sum
   const parsed = MechanismCaptureSummarySchema.safeParse(value);
   if (!parsed.success) throw new Error(`${path} is invalid: ${parsed.error.message}`);
   return parsed.data;
-}
-
-export function isMechanismCaptureSummaryPath(path: string): boolean {
-  return path.endsWith(CAPTURE_SUMMARY_SUFFIX);
-}
-
-export function captureSummaryDirectory(summaryPath: string): string {
-  return dirname(summaryPath);
 }

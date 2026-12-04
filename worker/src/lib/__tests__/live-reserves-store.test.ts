@@ -104,6 +104,41 @@ describe("live-reserves-store", () => {
     }
   });
 
+  it.each([[149, "live"], [151, "unavailable"]] as const)(
+    "withholds USDT's reviewed mix once %i days past its as-of date (A2)", async (days, mode) => {
+      const asOfSec = Math.floor(Date.parse("2026-09-30T00:00:00Z") / 1000);
+      const now = asOfSec + days * 86_400;
+      const dated = [{ name: "U.S. Treasury bills", pct: 100, risk: "very-low" as const }];
+      const metadata = { freshnessMode: "verified", sourceTimestamp: now - 3_600, details: {
+        compositionSource: "reviewed-report-dollars", compositionAsOf: "2026-09-30", chains: [{ name: "Tron", issued: 1 }],
+      } };
+      const row = reserveCompositionRow({ stablecoin_id: "usdt-tether", source: "tether-transparency", fetched_at: now - 60,
+        slices: JSON.stringify(dated), metadata: JSON.stringify(metadata), adapter_source_model: "dynamic-mix", adapter_evidence_class: "independent" });
+      const state = reserveSyncRow({ stablecoin_id: "usdt-tether", adapter_key: "tether-transparency", last_success_at: now - 60, last_attempted_at: now - 60 });
+      const db = mockD1([{ match: "FROM reserve_composition", rows: [row], first: row }, { match: "FROM reserve_sync_state", rows: [state], first: state }]);
+      const detail = await resolveReserveResult(db, "usdt-tether", now);
+      expect(detail?.mode).toBe(mode);
+      const admission = evaluateLiveReserveAdmission(reserveCompositionInput("a", {
+        stablecoinId: "usdt-tether", source: "tether-transparency", fetchedAt: now - 60, slices: dated, metadata: metadata as never,
+      }), reserveSyncStateInput("a", { lastSuccessAt: now - 60 }), WORKER_TRACKED_META_BY_ID.get("usdt-tether"), now);
+      expect(admission.reasons.includes("degraded-snapshot")).toBe(mode !== "live");
+      if (mode === "live") return;
+      // Neither the live row nor the curated baseline (the same dated mix) is replayed as current.
+      expect(detail?.reserves).toEqual([]);
+      expect(detail?.metadata).toBeUndefined();
+      expect(detail?.sync).toMatchObject({ status: "degraded", lastError: expect.stringContaining("attestation budget") });
+    },
+  );
+
+  it("gates the curated USDT mix on its own date when D1 holds no row, leaving XAUT's curated fallback alone", async () => {
+    const at = (day: string) => Math.floor(Date.parse(`${day}T00:00:00Z`) / 1000);
+    const empty = mockD1([{ match: "FROM reserve_composition", rows: [] }, { match: "FROM reserve_sync_state", rows: [] }]);
+    const expired = await resolveReserveResult(empty, "usdt-tether", at("2027-03-01"));
+    expect([expired?.mode, expired?.reserves, expired?.sync?.warnings]).toEqual(["unavailable", [], [expect.stringContaining("attestation budget")]]);
+    expect((await resolveReserveResult(empty, "usdt-tether", at("2027-02-15")))?.reserves).toHaveLength(11);
+    expect((await resolveReserveResult(empty, "xaut-tether", at("2027-03-01")))?.mode).toBe("curated-fallback");
+  });
+
   it.each([
     ["not-json", 1], ["{}", 0], ["null", 0], ['[{"code":"material-unknown-exposure","effect":"degraded"}]', 1],
     ['[{"code":"gap","message":"gap","severity":"broken"}]', 1], ["[]", 1],

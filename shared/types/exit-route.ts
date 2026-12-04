@@ -110,6 +110,38 @@ export const ExitRouteOutputSchema = z.object({
 });
 export type ExitRouteOutput = z.infer<typeof ExitRouteOutputSchema>;
 
+/** Execution costs are decided at micro-bps fixed point, so float noise never moves the exact bound. */
+const EXIT_ROUTE_COST_MICRO_BPS = 1_000_000;
+/** Prior generations compared floating cost; inside this band either recorded verdict stays valid. */
+const EXIT_ROUTE_LEGACY_COST_VERDICT_TOLERANCE_BPS = 0.000001;
+
+/** Exact-boundary admission: a cost equal to the bound at micro-bps resolution passes. */
+export function exitRouteCostBpsWithinBound(costBps: number, maxCostBps: number): boolean {
+  return Math.round(costBps * EXIT_ROUTE_COST_MICRO_BPS) <= Math.round(maxCostBps * EXIT_ROUTE_COST_MICRO_BPS);
+}
+
+/** An admitted cost equal to the bound at fixed point is published as the bound, never float noise above it. */
+export function exitRouteCostBpsAtBound(costBps: number, maxCostBps: number): number {
+  return costBps > maxCostBps && exitRouteCostBpsWithinBound(costBps, maxCostBps) ? maxCostBps : costBps;
+}
+
+/** The verdict a validator accepts: the recorded one inside the legacy band, else the fixed-point one. */
+export function acceptedExitRouteCostVerdict(recordedPasses: boolean, costBps: number, maxCostBps: number): boolean {
+  return Math.abs(costBps - maxCostBps) <= EXIT_ROUTE_LEGACY_COST_VERDICT_TOLERANCE_BPS
+    ? recordedPasses
+    : exitRouteCostBpsWithinBound(costBps, maxCostBps);
+}
+
+/**
+ * Publication form of a cost whose passing verdict was already accepted (fixed
+ * point or a recorded legacy pass): residue above the bound becomes the bound,
+ * so strict `<= maxCostBps` consumers never see an admitted cost as a breach.
+ * It never admits anything; new quotes stay on the fixed-point rule.
+ */
+export function acceptedExitRouteCostBpsAtBound(costBps: number, maxCostBps: number): number {
+  return costBps > maxCostBps && acceptedExitRouteCostVerdict(true, costBps, maxCostBps) ? maxCostBps : costBps;
+}
+
 export const ExitRouteCapacityPointSchema = z
   .object({
     requestedNotionalUsd: z.number().finite().positive(),
@@ -120,7 +152,7 @@ export const ExitRouteCapacityPointSchema = z
     executionCostBps: z.number().finite().nonnegative().optional(),
   })
   .superRefine((point, ctx) => {
-    if (point.executionCostBps != null && point.executionCostBps > point.maxCostBps) {
+    if (point.executionCostBps != null && !exitRouteCostBpsWithinBound(point.executionCostBps, point.maxCostBps)) {
       ctx.addIssue({
         code: "custom",
         path: ["executionCostBps"],

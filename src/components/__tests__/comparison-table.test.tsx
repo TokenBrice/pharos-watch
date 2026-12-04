@@ -159,6 +159,13 @@ describe("ComparisonTable", () => {
     const html = renderToStaticMarkup(<ComparisonTable coins={[halted, calm, unknown]} logos={{}} />);
     const firstRow = html.split("</tr>").find((chunk) => chunk.includes('scope="row"'));
     for (const text of ["Current state", "Critical notice · Initia chain halted", ">None<", "No comparable data available"]) expect(firstRow).toContain(text);
+    // An asset DEWS scores but has no observed band cannot read calm; a NAV token outside DEWS still can.
+    const unobservedDews = { ...calm, stress: null };
+    const nav = { ...unobservedDews, meta: { ...calm.meta, flags: { ...calm.meta.flags, navToken: true } } };
+    const stateRow = (coin: ComparisonCoinEntry) => renderSingleCoin(coin).split("</tr>").find((chunk) => chunk.includes('scope="row"'));
+    expect(stateRow(unobservedDews)).not.toContain(">None<");
+    expect(stateRow(unobservedDews)).toContain("No comparable data available");
+    expect(stateRow(nav)).toContain(">None<");
     const pegScore = metricRow(html, "Peg Score");
     expect(pegScore?.match(/>no usable current price</g)).toHaveLength(1);
     for (const text of ["100/100", "95/100"]) expect(pegScore).toContain(text);
@@ -344,10 +351,13 @@ describe("ComparisonTable", () => {
     expect(html).not.toContain("Supply change ·");
   });
 
-  it("withholds market-cap deltas when current supply is a partial-coverage remainder", () => {
+  it("withholds market cap and its deltas when current supply is a partial-coverage remainder", () => {
     const coin = makeCoin("test", "TST");
     coin.data = { ...coin.data, supplyChainGuard: makeChainGapGuard(true) };
     const html = renderToStaticMarkup(<ComparisonTable coins={[coin]} />);
+    const marketCap = metricRow(html, ">Market cap<");
+    expect(marketCap).toContain("No comparable data available");
+    expect(marketCap).not.toContain("$100");
     const rows = html.match(/<tr\b[^>]*>[\s\S]*?<\/tr>/g)?.filter((row) => row.includes("Market-cap change ·"));
     expect(rows).toHaveLength(3);
     for (const row of rows ?? []) {

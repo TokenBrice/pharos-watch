@@ -1,7 +1,11 @@
 import type { RedemptionBackstopEntry } from "@shared/types/redemption";
 import type { RedemptionRouteFamily } from "@shared/types/redemption";
 import type { CoverageStatus } from "@/lib/coverage-types";
-import { REDEMPTION_MODELED_ROUTE_DISPLAY, REDEMPTION_ROUTE_FAMILY_DISPLAY } from "@shared/lib/classification";
+import {
+  formatRedemptionRouteStatusReason,
+  REDEMPTION_MODELED_ROUTE_DISPLAY,
+  REDEMPTION_ROUTE_FAMILY_DISPLAY,
+} from "@shared/lib/classification";
 import {
   createDataUnavailableStatus,
   createPresetStatus,
@@ -111,7 +115,7 @@ function resolveRedemption(entry: RedemptionBackstopEntry | null | undefined, da
     routeStatus === "cohort-limited"
   ) {
     const impaired = createPresetStatus(REDEMPTION_STATE_STATUS_PRESETS.impaired);
-    return { ...impaired, detail: entry.routeStatusReason ?? impaired.detail };
+    return { ...impaired, detail: formatRedemptionRouteStatusReason(entry.routeStatusReason) ?? impaired.detail };
   }
 
   if (entry.resolutionState !== "resolved") {

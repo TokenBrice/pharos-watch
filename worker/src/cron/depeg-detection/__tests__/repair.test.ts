@@ -90,6 +90,40 @@ describe("buildDuplicateOpenEventRepair", () => {
     expect(mergeDepegSeconds(repaired, 0, 500)).toBe(instrumented ? 100 : 0); expect(mergeUnknownDepegSeconds(repaired, 0, 500)).toBe(instrumented ? 350 : 450);
   });
 
+  it.each([400, 500])("merges compatible admitted ledgers and keeps the keeper hold when the donor's last trusted clock is %i", async (donorTrusted) => {
+    const { sqlite, db } = sqliteFixtures.open();
+    const cov = (end: number) => JSON.stringify({ intervals: [[100, end]], lastObservationKind: "trusted-off-peg" });
+    const hold = '{"source":"keeper-hold"}';
+    for (const row of <Record<string, string | number | null>[]>[
+      { id: 1, started_at: 100, admitted_coverage_json: '[{"fromSec":100,"toSec":200}]', reference_hold_json: hold },
+      { id: 2, started_at: 150, admitted_coverage_json: '[{"fromSec":150,"toSec":300}]', price_coverage_json: cov(donorTrusted), last_trusted_price_at: donorTrusted },
+      { id: 3, started_at: 160, admitted_coverage_json: '[{"fromSec":350,"toSec":400}]', disposition: "repaired" },
+      { id: 4, started_at: 170, admitted_coverage_json: "not-json" },
+      { id: 5, started_at: 180 },
+    ]) seedOpenEvent(sqlite, { price_coverage_json: cov(400), last_trusted_price_at: 400, ...row });
+    const open = (sqlite.prepare("SELECT * FROM depeg_events ORDER BY id").all() as unknown as DepegRow[]).map((r) => ({ ...r, reviewed_disputed: false }));
+    const { commands, openEvents } = buildDuplicateOpenEventRepair(open);
+    const admittedCoverage = [{ fromSec: 100, toSec: 300 }];
+    expect(commands.filter((c) => c.type === "repair-coverage")).toEqual([donorTrusted === 400
+      ? { type: "repair-coverage", id: 1, admittedCoverage }
+      : { type: "repair-coverage", id: 1, admittedCoverage, coverage: expect.objectContaining({ lastTrustedObservationAt: 500 }) }]);
+    expect(openEvents.get("usdt-tether")).toMatchObject({ admitted_coverage_json: JSON.stringify(admittedCoverage), reference_hold_json: hold });
+    await persistDepegCommands(db, commands);
+    expect(sqlite.prepare("SELECT id, admitted_coverage_json, reference_hold_json, last_trusted_price_at FROM depeg_events").all())
+      .toEqual([{ id: 1, admitted_coverage_json: JSON.stringify(admittedCoverage), reference_hold_json: hold, last_trusted_price_at: donorTrusted }]);
+    // A legacy keeper ledger is not verified evidence for absorbing a donor ledger.
+    const legacy = buildDuplicateOpenEventRepair([{ ...open[0]!, admitted_coverage_json: null }, open[1]!]);
+    expect(legacy.commands.some((c) => c.type === "repair-coverage" && c.admittedCoverage)).toBe(false);
+  });
+
+  it("defers unverified same-direction duplicates and unverified opposite directions without commands", () => {
+    const clean = makeOpenRow({ id: 1, started_at: 100 });
+    const { reviewed_disputed: _unverified, ...unverified } = makeOpenRow({ id: 2, started_at: 200 });
+    expect(buildDuplicateOpenEventRepair([clean, unverified])).toEqual({ commands: [], openEvents: new Map([["usdt-tether", clean]]) });
+    const opposite = buildDuplicateOpenEventRepair([clean, { ...unverified, direction: "above" }]);
+    expect([opposite.commands, opposite.openEvents.get("usdt-tether")?.id]).toEqual([[], 2]);
+  });
+
   it("does not absorb a native-domain peak onto a USD-domain keeper", () => {
     const result = buildDuplicateOpenEventRepair([
       makeOpenRow({ id: 1, stablecoin_id: "pht-pht", symbol: "PHT", peg_type: "peggedPHP", direction: "below", peak_deviation_bps: -159, peak_price: 0.9841, peg_reference: 1, started_at: 100 }),
@@ -182,7 +216,7 @@ describe("buildDuplicateOpenEventRepair", () => {
     expect(disputedOnly.commands).toEqual([{ type: "delete-event", id: 3 }]);
     const sameEvidence = buildDuplicateOpenEventRepair([{ ...r1 }, { ...r1, id: 9, started_at: t0 - 39 * D, incident_started_at: t0 - 50 * D, carry_forward_escalation_anchor_bps: 400 }]);
     expect(sameEvidence.openEvents.get("usdt-tether")).toMatchObject({ peak_escalation_candidate_at: t0, peak_escalation_candidate_seen_at: t0 });
-    expect(sameEvidence.commands.some((c) => c.type === "update-escalation" || c.type === "record-price-coverage")).toBe(false);
+    expect(sameEvidence.commands.some((c) => c.type === "update-escalation" || c.type === "repair-coverage")).toBe(false);
     // Indeterminate keeper (incident_started_at undefined) must never inherit a younger duplicate's onset.
     expect(buildDuplicateOpenEventRepair([{ ...r1, incident_started_at: undefined }, { ...r2, started_at: t0 - 5 * D, incident_started_at: t0 - 5 * D }]).openEvents.get("usdt-tether")?.incident_started_at).toBeUndefined();
     const result = buildDuplicateOpenEventRepair(hydrated);

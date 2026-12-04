@@ -134,17 +134,16 @@ export function adaptEthenaWhitelabel(
     }
     custodyIdentities.add(identity);
     if (amount === 0) continue;
-    if (OFF_CHAIN_NETWORKS[network]) {
-      offChainUsd += amount;
-      if (typeof custodian?.custodian === "string" && custodian.custodian.trim() !== "") {
-        offChainCustodians.add(custodian.custodian);
-      }
+    // Asset identity is classified before custody: an off-chain custodian
+    // never vouches for an unreviewed asset, which counts once as unknown.
+    if (!ON_CHAIN_ASSET_CONFIG[asset]) {
+      unmappedAssets.add(asset);
+      unmappedUsd += amount;
       continue;
     }
-
-    if (!asset || !ON_CHAIN_ASSET_CONFIG[asset]) {
-      unmappedAssets.add(asset || "unknown");
-      unmappedUsd += amount;
+    if (OFF_CHAIN_NETWORKS[network]) {
+      offChainUsd += amount;
+      offChainCustodians.add(custodyName);
       continue;
     }
 
@@ -211,7 +210,7 @@ export function adaptEthenaWhitelabel(
       totalReserveUsd,
       supplyUsd,
       collateralizationRatio,
-      ...(unmappedUsd > 0 ? { unknownExposurePct } : {}),
+      unknownExposurePct,
       details: { lastUpdated: entry.lastUpdated, sourceTotalBackingUsd, sourceCollateralizationRatio },
     },
   };

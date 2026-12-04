@@ -1,8 +1,8 @@
 /**
- * Daily 08:05 UTC trigger (5 8 * * *):
+ * Daily digest trigger, 08:29 UTC (29 8 * * *; slot key `daily0805Utc`):
  *   daily-digest (1)
  *
- * Weekly recap runs in the separate 08:10 UTC slot so both LLM jobs receive
+ * Weekly recap runs in the separate 08:33 UTC slot so both LLM jobs receive
  * their full scheduled-event runtime budget on Mondays.
  * Connection budget: 1/6 peak.
  */
@@ -16,7 +16,7 @@ import {
 import type { ScheduledRuntimeContext } from "./context";
 import { bindScheduledSlotPlan, runScheduledSlotGroups } from "./slot-groups";
 
-const SLOT_LABEL = "daily 08:05 slot";
+const SLOT_LABEL = "daily 08:29 slot";
 
 function buildDaily0805SlotGroups(runtime: ScheduledRuntimeContext) {
   return bindScheduledSlotPlan("daily0805Utc", {

@@ -540,29 +540,6 @@ function formatUiSummary(summary) {
   return `title="${summary.title}", rows=${summary.rows}, knownTicker=${summary.hasKnownTicker}, markers=${markerSummary}, recentEvents=(${formatRecentEventsSmoke(summary.recentEvents)}), preview="${preview}"`;
 }
 
-export function hasGaConfigInit(html, expectedGaId) {
-  const compactHtml = html.replace(/\s+/g, "").replace(/\\"/g, '"').replace(/\\'/g, "'");
-  const callHeads = [
-    `gtag('config','${expectedGaId}')`,
-    `gtag('config',"${expectedGaId}")`,
-    `gtag("config",'${expectedGaId}')`,
-    `gtag("config","${expectedGaId}")`,
-  ];
-  const callHeadsWithOptions = callHeads.map((callHead) => callHead.slice(0, -1) + ",");
-  return [...callHeads, ...callHeadsWithOptions].some((candidate) => compactHtml.includes(candidate));
-}
-
-export function getAnalyticsPayloadUrls(url) {
-  const parsed = new URL(url);
-  return Array.from(
-    new Set([
-      new URL("index.txt", parsed).toString(),
-      new URL("__next._index.txt", parsed).toString(),
-      new URL("__next._full.txt", parsed).toString(),
-    ]),
-  );
-}
-
 export function isExpectedGaCollectUrl(url, expectedGaId) {
   if (!expectedGaId) return false;
   let collectUrl;
@@ -631,15 +608,6 @@ export function getUnexpectedGaCspViolations(violations, expectedGaId) {
 
 export function hasExpectedGaRuntimeState(runtime) {
   return runtime?.gtagType === "function" && runtime.hasExpectedConfig === true && runtime.hasPageView === true;
-}
-
-export function hasAnyGaAnalyticsSignal(network) {
-  return (
-    (Array.isArray(network?.requests) && network.requests.length > 0) ||
-    (Array.isArray(network?.responses) && network.responses.length > 0) ||
-    (Array.isArray(network?.failures) && network.failures.length > 0) ||
-    (Array.isArray(network?.violations) && network.violations.length > 0)
-  );
 }
 
 export function hasRetryBlockingGaAnalyticsSignal(network, expectedGaId) {

@@ -21,13 +21,11 @@ import {
   type ReviewedDeploymentEvmObserverDependencies,
   type SafetyScoreV9SolanaRpcFetcher,
   type ReviewedDeploymentObservationAttempt,
-  type ReviewedDeploymentObservationRejectionCode,
   type ReviewedDeploymentObservationResult,
 } from "./supply-observation-primitives";
 
 const WARDS_SELECTOR = "0xbf353dbb";
 const ZERO_STORAGE_WORD = `0x${"0".repeat(64)}`;
-export type CentrifugeReviewedDeploymentRejectionCode = ReviewedDeploymentObservationRejectionCode;
 export type CentrifugeReviewedDeploymentObservationAttempt = ReviewedDeploymentObservationAttempt;
 
 interface CentrifugeObserverDependencies extends ReviewedDeploymentEvmObserverDependencies {

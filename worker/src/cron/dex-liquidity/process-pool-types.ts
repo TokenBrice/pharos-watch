@@ -41,6 +41,8 @@ export interface ProcessPoolMetricsInput {
   validationReferences?: PriceValidationReferences;
   curvePoolCandidatesByFingerprint?: ReadonlyMap<string, readonly CurvePoolEntry[]>;
   curveBelowFloorTwinFingerprints?: ReadonlySet<string>;
+  /** Canonical chains whose Curve census is incomplete; no coin-set fingerprint join is inferred there. */
+  curveIncompleteCensusChains?: ReadonlySet<string>;
   uniswapV4ExecutionCandidates?: ReadonlyMap<
     string,
     readonly UniswapV4ExecutionCandidate[]

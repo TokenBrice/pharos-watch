@@ -449,6 +449,42 @@ describe("Portfolio storage", () => {
       expect(result.current.holdings).toEqual([{ coinId: "usde-ethena", amount: 500 }]);
     });
 
+    it("switches between URL-owned and locally owned holdings on back/forward navigation", () => {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify([{ coinId: "usdt-tether", amount: 50 }]));
+      const { result, unmount } = renderHook(() => usePortfolio());
+      expect(result.current.isFromUrl).toBe(false);
+
+      const navigate = (path: string) => act(() => {
+        window.history.pushState(null, "", path);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+
+      navigate("/portfolio/?p=usdt-tether:25&coins=usdc-circle");
+      expect(result.current.isFromUrl).toBe(true);
+      expect(result.current.holdings).toEqual([
+        { coinId: "usdt-tether", amount: 25 },
+        { coinId: "usdc-circle", amount: 0 },
+      ]);
+      act(() => {
+        result.current.setAmount("usdc-circle", 10);
+      });
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual([
+        { coinId: "usdt-tether", amount: 50 },
+      ]);
+
+      navigate("/portfolio/");
+      expect(result.current.isFromUrl).toBe(false);
+      expect(result.current.holdings).toEqual([{ coinId: "usdt-tether", amount: 50 }]);
+      act(() => {
+        result.current.addCoin("usdc-circle", 5);
+      });
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toEqual(result.current.holdings);
+
+      unmount();
+      navigate("/portfolio/?p=usdc-circle:1");
+      expect(JSON.parse(window.localStorage.getItem(STORAGE_KEY) ?? "null")).toHaveLength(2);
+    });
+
     it("strips ?coins= from shareUrl() after removing or clearing handoff holdings", () => {
       window.history.replaceState(null, "", "/portfolio/?coins=usdc-circle,usdt-tether");
       const { result } = renderHook(() => usePortfolio());

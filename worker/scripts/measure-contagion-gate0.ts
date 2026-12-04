@@ -8,6 +8,10 @@ import { loadV9CandidateMethodologyPolicy } from "@shared/lib/safety-score-v9/po
 import { compileV9FactSetV3 } from "@shared/lib/safety-score-v9/compile";
 import { createV9ContagionScenarioEvaluator } from "@shared/lib/safety-score-v9/contagion";
 import type { ContagionShock } from "@shared/types/contagion";
+import { z } from "zod";
+import { DependencyGraphNodeSchema } from "@shared/types/dependency-graph";
+import { ReportCardsV9DependencyGraphSchema } from "@shared/types/report-cards-v9";
+import { buildDirectHubExposures } from "@shared/lib/dependency-exposure";
 import { setImmediate as yieldTurn } from "node:timers/promises";
 import { assertCliUsage, parseStrictCliArgs, runCliEntrypoint, writeCliHelpIfRequested } from "../../scripts/lib/cli-args.mjs";
 
@@ -26,7 +30,9 @@ if (writeCliHelpIfRequested(values, USAGE)) return;
 assertCliUsage(typeof values.graph === "string" && values.graph.trim().length > 0, "--graph is required");
 assertCliUsage(typeof values["out-dir"] === "string" && values["out-dir"].trim().length > 0, "--out-dir is required");
 const root = process.cwd();
-const graph = JSON.parse(readFileSync(resolve(root, values.graph), "utf8"));
+// The hub cohort needs only the published edges and node supply; envelope fields are ignored.
+const graph = z.object({ edges: ReportCardsV9DependencyGraphSchema.shape.edges, nodes: z.array(DependencyGraphNodeSchema) })
+  .parse(JSON.parse(readFileSync(resolve(root, values.graph), "utf8")));
 const directory = resolve(root, values["out-dir"]);
 mkdirSync(directory, { recursive: true });
 if (existsSync(resolve(root, ".env.local"))) process.loadEnvFile(resolve(root, ".env.local"));
@@ -52,12 +58,15 @@ const captureIdentity = { clockSec: fixedInput.clockSec, cacheUpdatedAt: exporte
 // The scenario input is the retained raw compiler core. Do not deserialize compiled facts.
 replay = null as unknown as typeof replay;
 const policy = loadV9CandidateMethodologyPolicy(fixedInput.clockSec);
-const exposure = new Map<string, number>();
-for (const edge of graph.edges) {
-  const share = edge.kind === "serial" ? 1 : edge.weight;
-  if (share !== null && typeof edge.toMcapUsd === "number") exposure.set(edge.from, (exposure.get(edge.from) ?? 0) + share * edge.toMcapUsd);
-}
-const hubs = [...exposure].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 15);
+// Hub cohort: direct exposure from each dependent node's published circulating supply.
+const nodeById = new Map(graph.nodes.map((node) => [node.id, node]));
+const hubs = buildDirectHubExposures(graph.edges, (id) => {
+  const node = nodeById.get(id);
+  return node?.circulatingUsdAtEvaluation == null ? null
+    : { usd: node.circulatingUsdAtEvaluation, asOf: node.supplyAsOfSec, basis: "publication-circulating" };
+}, { sharedBooks: { bookIdOf: (id) => nodeById.get(id)?.sharedBookId ?? null, measuredHoldingUsd: () => null },
+  familyOf: () => null, wrapperFormOf: () => "unknown" })
+  .slice(0, 15).map((hub) => [hub.hubId, hub.direct.knownUsd] as const);
 const measurements = [];
 const startCpu = process.cpuUsage();
 const start = performance.now();
@@ -66,7 +75,7 @@ const recompileCpu = process.cpuUsage();
 compileV9FactSetV3(rawCompileInput);
 const recompile = { wallMs: performance.now() - recompileStart, cpuMs: (process.cpuUsage(recompileCpu).user + process.cpuUsage(recompileCpu).system) / 1000 };
 const evaluateScenario = createV9ContagionScenarioEvaluator({ rawCompileInput, policy, clock: fixedInput.clockSec, publicationGenerationId });
-for (const [assetId, directExposureMarketCapProxyUsd] of hubs) {
+for (const [assetId, directExposureUsd] of hubs) {
   const shocks: ContagionShock[] = [
     { kind: "score-limit", assetId, dimension: "final", limit: 40 },
     { kind: "depeg", assetId, activeDepegBps: 1000, template: "one-day-history-and-exit-held" },
@@ -80,7 +89,7 @@ for (const [assetId, directExposureMarketCapProxyUsd] of hubs) {
     const result = evaluateScenario({ id: `gate0:${assetId}:${shock.kind}`, shocks: [shock] });
     const cpuUsed = process.cpuUsage(cpu);
     const memoryAfter = process.memoryUsage();
-    measurements.push({ assetId, directExposureMarketCapProxyUsd, shock, cpuMs: (cpuUsed.user + cpuUsed.system) / 1000, wallMs: performance.now() - started,
+    measurements.push({ assetId, directExposureUsd, shock, cpuMs: (cpuUsed.user + cpuUsed.system) / 1000, wallMs: performance.now() - started,
       memoryBefore, memoryAfter, processPeakRssBytes: process.resourceUsage().maxRSS * 1024,
       manifest: result.manifest, changed: result.rows.filter((row) => row.changedDimensions.length > 0).length });
     await yieldTurn();

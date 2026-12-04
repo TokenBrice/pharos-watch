@@ -42,17 +42,4 @@ export const SCANNER_BLIND_SPOT_EXPORTS: Record<string, string> = {};
 export const DEBT_MODULES: Record<string, string> = {};
 
 /** Unreferenced exports kept on purpose; deletion is a separate pass. */
-export const DEBT_EXPORTS: Record<string, string> = {
-  "shared/types/safety-score-v9-operational-resilience-primitives.ts::V9OperationalResilienceSourceConfidenceSchema":
-    "Orphaned when the retired operational-resilience overlay schema was deleted. The module is a V9 evaluation-build source (scripts/lib/safety-score-v9-evaluation-inputs.mts), so deleting these rotates evaluationBuildDigest: remove them in the next PR that already regenerates the evaluation build.",
-  "shared/types/safety-score-v9-operational-resilience-primitives.ts::V9OperationalResilienceStressSettlementSchema":
-    "Orphaned when the retired operational-resilience overlay schema was deleted. The module is a V9 evaluation-build source (scripts/lib/safety-score-v9-evaluation-inputs.mts), so deleting these rotates evaluationBuildDigest: remove them in the next PR that already regenerates the evaluation build.",
-  "shared/types/safety-score-v9-operational-resilience-primitives.ts::V9OperationalResilienceStressEpisodeSchema":
-    "Orphaned when the retired operational-resilience overlay schema was deleted. The module is a V9 evaluation-build source (scripts/lib/safety-score-v9-evaluation-inputs.mts), so deleting these rotates evaluationBuildDigest: remove them in the next PR that already regenerates the evaluation build.",
-  "shared/types/safety-score-v9-operational-resilience-primitives.ts::V9OperationalResilienceReportHistorySchema":
-    "Orphaned when the retired operational-resilience overlay schema was deleted. The module is a V9 evaluation-build source (scripts/lib/safety-score-v9-evaluation-inputs.mts), so deleting these rotates evaluationBuildDigest: remove them in the next PR that already regenerates the evaluation build.",
-  "shared/types/safety-score-v9-operational-resilience-primitives.ts::V9OperationalResilienceLatestAssuranceSchema":
-    "Orphaned when the retired operational-resilience overlay schema was deleted. The module is a V9 evaluation-build source (scripts/lib/safety-score-v9-evaluation-inputs.mts), so deleting these rotates evaluationBuildDigest: remove them in the next PR that already regenerates the evaluation build.",
-  "shared/types/safety-score-v9-operational-resilience-primitives.ts::V9OperationalResilienceReconciliationProceduresSchema":
-    "Orphaned when the retired operational-resilience overlay schema was deleted. The module is a V9 evaluation-build source (scripts/lib/safety-score-v9-evaluation-inputs.mts), so deleting these rotates evaluationBuildDigest: remove them in the next PR that already regenerates the evaluation build.",
-};
+export const DEBT_EXPORTS: Record<string, string> = {};

@@ -159,6 +159,12 @@ describe("coverage helpers", () => {
     if (kind === "impaired") expect(st.detail).toContain("Active severe depeg");
   });
 
+  it("labels an expired adverse route status instead of echoing its machine code", () => {
+    const st = redemption.resolve(mkRed({ score: null, resolutionState: "impaired", routeStatus: "paused", routeStatusSource: "onchain", routeStatusReason: "adverse-status-stale" }));
+    expect(st.detail).toContain("not been re-confirmed by fresh evidence");
+    expect(st.detail).not.toContain("adverse-status-stale");
+  });
+
   it("maps flows, blacklist, MiCA, and GENIUS states cleanly", () => {
     expect([flows.resolve("full").label, flows.resolve("partial-history").label, flows.resolve("unknown").label, flows.resolve(null).available]).toEqual(["Full", "Partial", "Unknown", false]);
     match(flows.resolve("bootstrapping"), { kind: "bootstrapping", spokenLabel: "Bootstrapping" });

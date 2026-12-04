@@ -703,7 +703,7 @@ Chain-level stablecoin aggregates with Chain Health Scores; pass `chain` for ful
 
 ```json
 {
-  "healthMethodologyVersion": "1.91"
+  "healthMethodologyVersion": "1.92"
 }
 ```
 
@@ -741,8 +741,8 @@ Normalized issuer freeze, unfreeze, blacklist, and destruction events with optio
 
 ```json
 {
-  "currentVersion": "4.65",
-  "currentVersionLabel": "v4.65"
+  "currentVersion": "4.66",
+  "currentVersionLabel": "v4.66"
 }
 ```
 
@@ -770,7 +770,7 @@ Historical and active depeg incidents with constituent threshold-crossing counts
 
 ```json
 {
-  "currentVersion": "6.58"
+  "currentVersion": "6.60"
 }
 ```
 
@@ -808,7 +808,7 @@ Per-coin peg scores, reference evidence, coverage-aware recent metrics, and aggr
 
 ```json
 {
-  "currentVersion": "6.58"
+  "currentVersion": "6.60"
 }
 ```
 
@@ -1002,8 +1002,8 @@ PSI and history, with optional `current.aggregateUniverse` (`core-stablecoins-v1
 
 ```json
 {
-  "currentVersion": "3.71",
-  "methodologyVersion": "3.71"
+  "currentVersion": "3.72",
+  "methodologyVersion": "3.72"
 }
 ```
 
@@ -1080,10 +1080,10 @@ Modeled issuer/protocol redemption routes and effective-exit scoring for configu
 {
   "coins": {},
   "methodology": {
-    "version": "4.60",
-    "versionLabel": "v4.60",
-    "currentVersion": "4.60",
-    "currentVersionLabel": "v4.60",
+    "version": "4.61",
+    "versionLabel": "v4.61",
+    "currentVersion": "4.61",
+    "currentVersionLabel": "v4.61",
     "changelogPath": "/methodology/redemption-backstop-changelog/",
     "asOf": 0,
     "isCurrent": true,
@@ -1141,7 +1141,7 @@ Yield-bearing stablecoin rankings with safety, benchmark-aware context, and opti
 
 ```json
 {
-  "currentVersion": "8.63",
+  "currentVersion": "8.65",
   "methodologyVersion": "10.60"
 }
 ```
@@ -1160,7 +1160,7 @@ Machine-readable source-list manifest for every yield-bearing asset, including a
 
 ```json
 {
-  "methodologyVersion": "8.63"
+  "methodologyVersion": "8.65"
 }
 ```
 
@@ -1178,8 +1178,8 @@ Historical yield observations for a stablecoin, with optional publication/source
 
 ```json
 {
-  "currentVersion": "8.63",
-  "methodologyVersion": "8.63"
+  "currentVersion": "8.65",
+  "methodologyVersion": "8.65"
 }
 ```
 
@@ -1219,8 +1219,8 @@ Freshness threshold: 3600 s.
 
 ```json
 {
-  "currentVersion": "6.58",
-  "methodologyVersion": "6.58"
+  "currentVersion": "6.60",
+  "methodologyVersion": "6.60"
 }
 ```
 

@@ -406,7 +406,7 @@ describe("dex liquidity scoring stage cycle", () => {
       expect([dRes.pools, cRes.pools]).toEqual([[], []]);
       return srcData;
     });
-    vm(buildCurve).mockResolvedValueOnce({ curvePoolMap, curvePoolCandidatesByFingerprint: new Map(), curveBelowFloorTwinFingerprints: new Set(), priceObservations: new Map() });
+    vm(buildCurve).mockResolvedValueOnce({ curvePoolMap, curvePoolCandidatesByFingerprint: new Map(), curveBelowFloorTwinFingerprints: new Set(), curveIncompleteCensusChains: new Set(), priceObservations: new Map() });
     vm(fetchV3).mockResolvedValueOnce({ uniV3PoolFees, uniV3SymbolFees: new Map(), uniV3PriceObs: new Map(), uniV3ExecutionCandidates, failedChains: [], failedChainReasons: {}, chainFailures: [] });
     vm(mergeStaged).mockImplementationOnce(async (_db, m, _k, now, _t, _r, conf, _c, _s, obs) => {
       expect([srcData.pools, srcData.dexProjects.size, dRes.pools, cRes.pools, curvePoolMap.size, uniV3PoolFees.size, uniV3ExecutionCandidates.size]).toEqual([[], 0, [], [], 1, 1, 1]);

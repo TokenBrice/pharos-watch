@@ -202,7 +202,7 @@ describe("runDigestTriggerPollSlot", () => {
       const start = slot - i * 900;
       insert.run("quarterHourly", start, start, start);
     }
-    const delayedSlot = Date.parse("2027-01-14T08:10:00Z") / 1_000;
+    const delayedSlot = Date.parse("2027-01-14T08:33:00Z") / 1_000;
     const previousDay = delayedSlot - 86_400;
     insert.run("daily0810Utc", previousDay, previousDay, previousDay);
     insert.run("daily0810Utc", delayedSlot, delayedSlot, slot + 1);
@@ -623,11 +623,11 @@ describe("runDigestTriggerPollSlot", () => {
   });
 
   it.each([
-    ["2026-08-31T08:24:59Z", "2026-08-31T08:24:59Z", 0],
-    ["2026-08-31T08:25:00Z", "2026-08-31T08:25:00Z", 1],
-    ["2026-08-31T08:10:00Z", "2026-09-01T00:05:00Z", 0],
-    ["2026-08-31T08:25:00Z", "2026-09-01T00:05:00Z", 1],
-    ["2026-09-01T08:25:00Z", "2026-09-01T08:25:00Z", 0],
+    ["2026-08-31T08:47:59Z", "2026-08-31T08:47:59Z", 0],
+    ["2026-08-31T08:48:00Z", "2026-08-31T08:48:00Z", 1],
+    ["2026-08-31T08:33:00Z", "2026-09-01T00:05:00Z", 0],
+    ["2026-08-31T08:48:00Z", "2026-09-01T00:05:00Z", 1],
+    ["2026-09-01T08:48:00Z", "2026-09-01T08:48:00Z", 0],
   ])("reserves the primary weekly budget by scheduled time (%s delivered %s -> %i resumes)", async (scheduledAt, deliveredAt, expectedResumes) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date(deliveredAt));

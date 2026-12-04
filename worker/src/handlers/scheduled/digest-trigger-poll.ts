@@ -39,7 +39,7 @@ import {
   summarizeSkippedScheduledJob,
   summarizeThrownScheduledJob,
 } from "./slot-summary";
-import { NON_BLOCKED_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
+import { DIGEST_META_TYPE_SQL, NON_BLOCKED_DIGEST_SQL_FILTER } from "../../lib/digest-sql-filters";
 import { runWeeklyRecapForRuntime } from "./weekly-recap-invocation";
 import { SCHEDULED_SLOT_PLANS } from "@shared/lib/scheduled-runner-registry";
 import { CRON_SCHEDULE_CADENCES } from "@shared/lib/cron-cadences";
@@ -62,7 +62,7 @@ export const MAX_ATTEMPTS = 3;
  */
 const DIGEST_FORCE_RUN_RUNNING_DEADLINE_SEC = 15 * 60;
 /**
- * Weekly recap generations per edition day, counting the 08:10 slot. A failed
+ * Weekly recap generations per edition day, counting the 08:33 slot. A failed
  * weekly (refusal, truncation, blocked quality gate) leaves no non-blocked row,
  * so without a cap every five-minute poll would regenerate and re-bill it for
  * the rest of Monday. Matches the three-attempt bound on forced daily runs.
@@ -365,7 +365,7 @@ async function runWeeklyResumeIfDue(
          FROM daily_digest
         WHERE generated_at >= ?
           AND generated_at < ?
-          AND json_extract(digest_meta, '$.type') = 'weekly'
+          AND ${DIGEST_META_TYPE_SQL} = 'weekly'
           AND (${NON_BLOCKED_DIGEST_SQL_FILTER})
         LIMIT 1`,
     )

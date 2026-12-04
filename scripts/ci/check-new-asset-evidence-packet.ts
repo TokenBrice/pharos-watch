@@ -757,15 +757,6 @@ async function loadNewAssetRegistryState(): Promise<{
   };
 }
 
-/**
- * The PR checkout's registry fingerprint, recomputed from the loaded registry —
- * the same authority the replay snapshot uses. Loaded lazily so importing this
- * module (tests, helper reuse) never materializes the full catalog.
- */
-export async function computeNewAssetRegistryFingerprint(): Promise<string> {
-  return (await loadNewAssetRegistryState()).registryFingerprint;
-}
-
 const VerifyChildResponseSchema = z.discriminatedUnion("ok", [
   z.object({ ok: z.literal(true) }),
   z.object({

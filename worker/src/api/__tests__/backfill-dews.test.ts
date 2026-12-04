@@ -257,8 +257,9 @@ describe("handleBackfillDEWS", () => {
     expect(historyReads.every((entry) => entry.binds.length === 2)).toBe(true);
     expect(historyReads.find((entry) => entry.sql.includes("FROM supply_history"))?.binds)
       .toEqual([day - 14 * 86400, day + 2 * 86400]);
+    // Liquidity reads stop at the latest prediction cutoff (onset); supply keeps its day buckets.
     expect(historyReads.find((entry) => entry.sql.includes("FROM dex_liquidity_history"))?.binds)
-      .toEqual([day - 16.5 * 86400, day + 2 * 86400]);
+      .toEqual([day - 16.5 * 86400, startedAt]);
   });
 
   it.each([0.5, 0.499, null])("replays the earliest weekly anchor with confidence %s and unchanged supply bounds", async (confidence) => {
@@ -282,7 +283,7 @@ describe("handleBackfillDEWS", () => {
       tvl7dAgo: confidence === 0.5 ? 100 : null,
     }));
     const history = db.getHistory();
-    expect(history.find((entry) => entry.sql.includes("FROM dex_liquidity_history"))?.binds).toEqual([day - 16.5 * 86400, day + 2 * 86400]);
+    expect(history.find((entry) => entry.sql.includes("FROM dex_liquidity_history"))?.binds).toEqual([day - 16.5 * 86400, day + 3600]);
     expect(history.find((entry) => entry.sql.includes("FROM supply_history"))?.binds).toEqual([day - 14 * 86400, day + 2 * 86400]);
   });
 

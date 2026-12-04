@@ -1,5 +1,32 @@
 [
   {
+    "version": "6.60",
+    "title": "Record the DEWS generation clock and make backtests causal",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342401,
+    "summary": "Daily DEWS history now records the generation clock that sealed each row (migration 0325, `observed_at`), and the backtest-metrics harness admits a stored row as a prediction only when that clock is at or before the anchor's onset, measuring lead time from it. Legacy rows keep an unknown clock. Supply velocity reports no percentage change from an observed $0 baseline. Live DEWS formulas, weights, bands and thresholds are unchanged.",
+    "impact": [
+      "Daily seal (`worker/src/lib/dews/persistence.ts`): rows inserted or materially changed record the accepted generation's `nowSec` as `observed_at`, the UTC day is derived from that same clock, and identical rows keep their first clock. Upserts bind six values per row in chunks of 16 rows (96 binds) under D1's 100-parameter limit. A trigger resets the clock to NULL when score, band or signals change without the clock advancing (a pre-0325 Worker or a same-second rewrite).",
+      "Backtest metrics (`GET /api/backfill-dews?mode=backtest-metrics`): a daily row counts as an observation only when `observed_at` is known and at or before the window cutoff, and lead time is `onsetAt - observed_at`. Coverage requires only the strictly prior full UTC days: the cutoff day's row is resealed by later runs that day, so it is scored when sealed at or before the cutoff and otherwise neither scored nor counted as missing. NULL legacy clocks and clocks after the cutoff on a required day report `observation-clock-unavailable` and `observed-after-cutoff`, so windows built on pre-0325 history, including the curated April anchors, become partial or unavailable instead of being scored. The default reconstruction is labeled `reconstruction: \"diagnostic\"` and bounds liquidity reads to each prediction cutoff.",
+      "Supply velocity (`worker/src/lib/dews/signal-families.ts`): an observed $0 previous-day or previous-week anchor stays admitted with zero contraction stress, but its `delta1d`/`delta7d` is now null instead of a measured 0%. Provisional activation is 2026-12-04 00:00:01 UTC (1796342401), one second after v6.59."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
+    "version": "6.59",
+    "title": "Duplicate repair keeps admitted coverage and the keeper's reference hold",
+    "date": "2026-12-04",
+    "effectiveAt": 1796342400,
+    "summary": "Duplicate open-event repair now merges admitted-coverage ledgers on their own comparison, independently of trusted price coverage, and its coverage write no longer clears the keeper's reference-closure hold. Event opening, confirmation and recovery rules and the PegScore, Safety Score V10, PSI, DEWS and DDR/DDRR core formulas are unchanged, but repaired admitted coverage can change an affected asset's PegScore duration and active-depeg eligibility.",
+    "impact": [
+      "Duplicate open-event repair (`worker/src/cron/depeg-detection/repair.ts`): a readable keeper ledger absorbs the readable admitted-coverage ledgers of verified-clean duplicates with the same disposition. A legacy, unreadable or differently disposed ledger on either side is not verified evidence and leaves the keeper's ledger unchanged. A change to admitted coverage alone is written even when trusted price coverage is unchanged, updates the in-memory keeper and counts as changed evidence for an armed re-escalation candidate.",
+      "The dedicated `repair-coverage` write (`worker/src/cron/depeg-detection/persistence.ts`) updates price coverage and admitted coverage only. It never binds the keeper's `reference_hold_json` to `NULL`; an admitted-only change touches only `admitted_coverage_json`. Gap ordering, peak absorption and the incident-reference deletion guard are unchanged. Provisional activation is 2026-12-04 00:00 UTC (1796342400)."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "6.58",
     "title": "Use the assessment clock for liquidity erosion inputs",
     "date": "2026-11-28",

@@ -751,7 +751,7 @@ describe("buildDepegResolverReviewSnapshot", () => {
     expect(snapshot.summary.headline.recoveryLikelihoodScoredCount).toBe(0);
   });
 
-  it("follows the newest superseded duplicate tail whatever order the store returns", async () => {
+  it("follows the newest superseded duplicate tail by (currentStartedAt, currentEventId) whatever order the store returns", async () => {
     const originalStartedAt = STARTED_AT;
     const lockedAt = originalStartedAt + 86_400;
     const olderTailStartedAt = lockedAt + 2 * 86_400;
@@ -786,19 +786,25 @@ describe("buildDepegResolverReviewSnapshot", () => {
       incidentState: "superseded",
       supersededByIncidentKey: canonical.incidentKey,
     });
+    // Same current start as the newest tail: the higher current event ID wins the tie.
+    const tiedAlias = { ...newestAlias, incidentKey: "ddr2:tied-duplicate-tail", eventId: 92, currentEventId: 92 };
+    // A higher event ID never outranks a later current start.
+    const lateIdAlias = { ...olderAlias, incidentKey: "ddr2:late-id-duplicate-tail", eventId: 99, currentEventId: 99 };
     const db = reviewDb([
       eventRow({ id: 43, started_at: originalStartedAt }),
       eventRow({ id: 88, started_at: olderTailStartedAt, ended_at: olderTailStartedAt + 3_600, recovery_price: 1 }),
       eventRow({ id: 90, started_at: newestTailStartedAt }),
+      eventRow({ id: 92, started_at: newestTailStartedAt }),
+      eventRow({ id: 99, started_at: olderTailStartedAt, ended_at: olderTailStartedAt + 3_600, recovery_price: 1 }),
     ]);
 
     // Store order is `ORDER BY first_started_at DESC`, so later duplicates
     // arrive before the canonical incident; every permutation must select the
-    // newest tail (event 90) instead of the last one iterated.
+    // newest tail (event 92) instead of the last one iterated.
     for (const order of [
-      [newestAlias, olderAlias, canonical],
-      [olderAlias, newestAlias, canonical],
-      [canonical, olderAlias, newestAlias],
+      [newestAlias, tiedAlias, lateIdAlias, olderAlias, canonical],
+      [olderAlias, lateIdAlias, tiedAlias, newestAlias, canonical],
+      [canonical, tiedAlias, olderAlias, newestAlias, lateIdAlias],
     ]) {
       const stores = durableStores({
         loadCanonicalIncidents: vi.fn(async () => order),
@@ -810,8 +816,8 @@ describe("buildDepegResolverReviewSnapshot", () => {
 
       expect(row).toMatchObject({
         kind: "coverage",
-        eventId: 90,
-        currentEventId: 90,
+        eventId: 92,
+        currentEventId: 92,
         sourceEventState: "active",
         actualOutcome: "still_open",
         predictionState: "lock_deferred",

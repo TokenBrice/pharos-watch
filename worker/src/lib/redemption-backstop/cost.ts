@@ -83,6 +83,9 @@ export function resolveCostScenarioScores(
 }
 
 
+/** A non-USD fee component without a fresh fiat reference scores at the fallback, never at a guessed rate. */
+export const REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE = "redemption-cost-fiat-reference-unavailable";
+
 function resolveRedemptionCost(
   stablecoinId: string,
   costModel: RedemptionCostModel,
@@ -123,7 +126,7 @@ function resolveRedemptionCost(
         notes.push("redemption-cost-percentage-ceiling-absent");
       } else if (costModel.feeComponents.some((component) =>
         resolveRedemptionFiatUsdRate(component.currency, fiatReferences) === null)) {
-        notes.push("redemption-cost-fiat-reference-unavailable");
+        notes.push(REDEMPTION_COST_FIAT_REFERENCE_UNAVAILABLE_NOTE);
       }
     }
     return buildCost({

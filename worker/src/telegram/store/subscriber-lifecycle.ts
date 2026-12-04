@@ -175,7 +175,6 @@ const CHAT_CACHE_PREFIX_BUILDERS = [
   // Includes the Mini App `mini-app:session` and `mini-app:stale:*` keys.
   (chatId: string) => `telegram:command-cooldown:${chatId}:`,
   (chatId: string) => `telegram:command-cooldown:inline:${chatId}:`,
-  (chatId: string) => `telegram:chat-member:${chatId}:`,
 ] as const;
 
 export function prepareDeleteTelegramChatCacheStatements(

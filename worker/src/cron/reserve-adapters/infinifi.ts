@@ -293,6 +293,10 @@ export function adaptInfiniFi(payload: InfiniFiProtocolData): AdaptInfiniFiResul
   }
 
   if (sourceTotalGapPct > SOURCE_TOTAL_RECONCILIATION_THRESHOLD_PCT) {
+    // The published gap slice is unknown exposure except for the named
+    // PROTOCOL farm rows it carries; count the unattributed remainder once.
+    const excludedProtocolUsd = excludedProtocolFarms.reduce((sum, farm) => sum + farm.assetsNormalized, 0);
+    unknownExposurePct += (Math.max(0, sourceTotalGapUsd - excludedProtocolUsd) / tvl) * 100;
     rawSlices.push({
       sourceKey: "infinifi:tvl-gap",
       name: excludedProtocolFarms.length > 0

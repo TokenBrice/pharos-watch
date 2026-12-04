@@ -1,17 +1,18 @@
 import { CURVE_LITE_DEPLOYMENTS } from "@shared/lib/dex-deployment-coverage";
+import { canonicalExitRouteChain } from "@shared/types/exit-route-identity";
 import { fetchJsonWithRetry } from "../../lib/fetch-retry";
 import { mapWithConcurrency } from "../../lib/concurrency";
 import { setCache } from "../../lib/db-cache";
 import { USER_AGENT, CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
 import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
-import { buildDlStablecoinPoolsCache } from "../yield-sync/cache";
-import { isYieldRelevantDlPool } from "../yield-sync/cache";
+import { buildDlStablecoinPoolsCache, isDlStablecoinPoolsCacheRow } from "../yield-sync/cache";
 import { normalizeDexSymbol, trackedSideBalanceRatio } from "../../lib/dex-cron-constants";
 import type {
   LlamaPool,
   CurveApiPayload,
   CurveIdentityAttachment,
+  CurvePool,
   CurvePoolEntry,
   DexPriceObs,
   DataSources,
@@ -214,11 +215,13 @@ export async function fetchDataSources(
             metadata: { rawPoolCount },
           });
 
-          // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch)
+          // Cache minimal stablecoin pool data for yield sync (avoids redundant 13MB re-fetch).
+          // Every identifiable row the reader's `filterValidDlPools` rejects (malformed
+          // symbol, TVL, exposure, ...) stays in the payload, so the cached path names
+          // the same unavailable pin ids as a direct fetch instead of the pin vanishing
+          // here and reading as dead (R2/R6).
           try {
-            const minimalPools = rawPools.filter((pool) =>
-              pool != null && typeof pool.symbol === "string" && isYieldRelevantDlPool(pool),
-            ).map((p) => ({
+            const minimalPools = rawPools.filter(isDlStablecoinPoolsCacheRow).map((p) => ({
               pool: p.pool,
               chain: p.chain,
               project: p.project,
@@ -548,6 +551,43 @@ export async function fetchDataSources(
   };
 }
 
+function parseCurveAmplification(value: unknown): number | null {
+  if (typeof value === "number") return Number.isFinite(value) ? value : null;
+  return parseStrictFiniteDecimal(value);
+}
+
+/**
+ * Full row validation that runs before any lookup map is touched: a row that
+ * could change pool identity or coin-set uniqueness is quarantined whole and
+ * marks its chain census incomplete instead of being skipped silently.
+ */
+function isMalformedCurveApiRow(pool: unknown): boolean {
+  const isObjectArray = (value: unknown) =>
+    Array.isArray(value) && value.every((entry) => entry != null && typeof entry === "object");
+  const optional = (value: unknown, type: "string" | "number" | "boolean") =>
+    value == null || typeof value === type;
+  if (pool == null || typeof pool !== "object") return true;
+  const row = pool as Partial<Record<keyof CurvePool, unknown>>;
+  return (
+    typeof row.address !== "string" ||
+    row.address.trim().length === 0 ||
+    !isObjectArray(row.coins) ||
+    (row.coins as unknown[]).length < 2 ||
+    (row.coins as Record<string, unknown>[]).some(
+      (coin) => typeof coin.symbol !== "string" || !optional(coin.address, "string"),
+    ) ||
+    (row.underlyingCoins != null && !isObjectArray(row.underlyingCoins)) ||
+    parseCurveAmplification(row.amplificationCoefficient) == null ||
+    typeof row.usdTotal !== "number" ||
+    !Number.isFinite(row.usdTotal) ||
+    !optional(row.registryId, "string") ||
+    !optional(row.isMetaPool, "boolean") ||
+    !optional(row.isBroken, "boolean") ||
+    !optional(row.basePoolAddress, "string") ||
+    !optional(row.creationTs, "number")
+  );
+}
+
 /** Parse Curve API responses into pool lookup maps and per-token price observations. */
 export async function buildCurveLookups(
   curvePayloads: (CurveApiPayload | null)[],
@@ -568,18 +608,60 @@ export async function buildCurveLookups(
   const aboveFloorAddressesByFp = new Map<string, Set<string>>();
   const belowFloorAddressesByFp = new Map<string, Set<string>>();
 
+  // A chain whose census lost a row cannot prove a coin-set fingerprint is
+  // unique, so consumers must not infer a physical pool from it.
+  const curveIncompleteCensusChains = new Set<string>();
+  const quarantinedRowsByChain: Record<string, number> = {};
+  const parseErrorLoggedChains = new Set<string>();
+  const quarantineRow = (chain: string, error?: unknown) => {
+    curveIncompleteCensusChains.add(canonicalExitRouteChain(chain));
+    quarantinedRowsByChain[chain] = (quarantinedRowsByChain[chain] ?? 0) + 1;
+    // One sample error per chain; the census summary below carries the counts.
+    if (error !== undefined && !parseErrorLoggedChains.has(chain)) {
+      parseErrorLoggedChains.add(chain);
+      logWorkerEvent({
+        scope: "lib",
+        job: "sync-dex-liquidity",
+        level: "warn",
+        event: "curve-pool-row-parse-failed",
+        message: "Quarantined a Curve pool row that failed to parse",
+        metadata: { chain },
+        error,
+      });
+    }
+  };
+
   for (let i = 0; i < CURVE_CHAINS.length; i++) {
     const json = curvePayloads[i];
     if (!json) continue;
-    try {
-      const curvePools = json.data?.poolData ?? [];
-      for (const pool of curvePools) {
-        const chain = CURVE_CHAINS[i];
-        if (!pool.coins || pool.coins.length < 2) continue;
-        // v2: skip broken/deprecated pools
-        if (pool.isBroken) continue;
-        const A = parseInt(pool.amplificationCoefficient, 10);
-        if (isNaN(A)) continue;
+    const chain = CURVE_CHAINS[i];
+    const curvePools: unknown = json.data?.poolData;
+    if (!Array.isArray(curvePools)) {
+      quarantineRow(chain);
+      continue;
+    }
+    for (const pool of curvePools as CurvePool[]) {
+      // v2: skip broken/deprecated pools before active-pool field validation.
+      if (pool != null && typeof pool === "object" && (pool as { isBroken?: unknown }).isBroken === true) continue;
+      if (isMalformedCurveApiRow(pool)) {
+        quarantineRow(chain);
+        continue;
+      }
+      // Everything is derived before any lookup map is mutated, so a row that
+      // throws mid-way never leaves a partial address/symbol/fingerprint trace.
+      let prepared: {
+        entry: CurvePoolEntry;
+        lowerAddress: string;
+        coinSymbols: string;
+        fingerprintKey: string | null;
+        observations: [string, DexPriceObs][];
+      };
+      try {
+        const A = parseCurveAmplification(pool.amplificationCoefficient);
+        if (A == null) {
+          quarantineRow(chain);
+          continue;
+        }
 
         const lite = CURVE_LITE_DEPLOYMENTS.has(chain);
         const coinBalances = pool.coins.map(curveApiCoinBalance);
@@ -745,7 +827,6 @@ export async function buildCurveLookups(
             : {}),
         };
         const lowerAddress = pool.address.toLowerCase();
-        curvePoolMap.set(`${chain}:${lowerAddress}`, entry);
         const curveCoinAddresses = pool.coins.map((coin) => coin.address);
         const hasCompleteCurveCoinAddresses = curveCoinAddresses.every(
           (address): address is string => typeof address === "string" && address.trim().length > 0,
@@ -753,64 +834,7 @@ export async function buildCurveLookups(
         const fingerprintKey = hasCompleteCurveCoinAddresses
           ? buildPoolFingerprint(chain, "curve", curveCoinAddresses)
           : null;
-        if (fingerprintKey) {
-          const targetAddressesByFp = pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD
-            ? aboveFloorAddressesByFp
-            : belowFloorAddressesByFp;
-          const addresses = targetAddressesByFp.get(fingerprintKey) ?? new Set<string>();
-          addresses.add(lowerAddress);
-          targetAddressesByFp.set(fingerprintKey, addresses);
-        }
-        if (
-          fingerprintKey &&
-          pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD &&
-          !ambiguousFingerprints.has(fingerprintKey)
-        ) {
-          const candidates = curvePoolCandidatesByFingerprint.get(fingerprintKey) ?? [];
-          const existingPhysicalPoolIndex = candidates.findIndex(
-            (candidate) => candidate.poolAddress?.toLowerCase() === lowerAddress,
-          );
-          if (existingPhysicalPoolIndex >= 0) {
-            // Curve may expose one physical pool through more than one registry
-            // view. Keep the latest address-key winner as one candidate instead
-            // of turning registry aliases into a false coin-set collision.
-            candidates[existingPhysicalPoolIndex] = entry;
-          } else {
-            candidates.push(entry);
-          }
-          curvePoolCandidatesByFingerprint.set(fingerprintKey, candidates);
-          if (existingPhysicalPoolIndex >= 0) {
-            curvePoolMap.set(fingerprintKey, entry);
-          } else if (curvePoolMap.has(fingerprintKey)) {
-            curvePoolMap.delete(fingerprintKey);
-            ambiguousFingerprints.add(fingerprintKey);
-          } else {
-            curvePoolMap.set(fingerprintKey, entry);
-          }
-        } else if (fingerprintKey && pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD) {
-          const candidates = curvePoolCandidatesByFingerprint.get(fingerprintKey) ?? [];
-          const existingPhysicalPoolIndex = candidates.findIndex(
-            (candidate) => candidate.poolAddress?.toLowerCase() === lowerAddress,
-          );
-          if (existingPhysicalPoolIndex >= 0) candidates[existingPhysicalPoolIndex] = entry;
-          else candidates.push(entry);
-          curvePoolCandidatesByFingerprint.set(fingerprintKey, candidates);
-        }
-        // Only >=$10k pools may populate symbol fallback; distinct >=$10k pools
-        // sharing a symbol key fail closed so dust clones never overwrite live pools.
-        if (pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD) {
-          const symbolKey = `${chain}:${coinSymbols}`;
-          if (!ambiguousSymbolKeys.has(symbolKey)) {
-            const existingSymEntry = curvePoolMap.get(symbolKey);
-            if (!existingSymEntry || existingSymEntry.poolAddress?.toLowerCase() === lowerAddress) {
-              curvePoolMap.set(symbolKey, entry);
-            } else {
-              curvePoolMap.delete(symbolKey);
-              ambiguousSymbolKeys.add(symbolKey);
-            }
-          }
-        }
-
+        const observations: [string, DexPriceObs][] = [];
         // Extract per-token price observations for DEX cross-validation
         // Filter: pool TVL >= $50K, balance ratio >= 0.3, coin has valid usdPrice
         // API Core can infer its USD prices from this same pool, without an observation clock.
@@ -831,8 +855,7 @@ export async function buildCurveLookups(
             );
             if (resolved.status !== "matched" || !resolved.stablecoinId) continue;
             if (!isPlausibleDexObservationPrice(resolved.stablecoinId, coin.usdPrice, references)) continue;
-            const obs = priceObservations.get(resolved.stablecoinId) ?? [];
-            obs.push({
+            observations.push([resolved.stablecoinId, {
               price: coin.usdPrice,
               observedAt: null,
               tvl: pool.usdTotal,
@@ -840,22 +863,93 @@ export async function buildCurveLookups(
               protocol: "curve",
               ...buildDexPriceObservationIdentity(identity),
               sourceFamily: "dl",
-            });
-            priceObservations.set(resolved.stablecoinId, obs);
+            }]);
+          }
+        }
+        prepared = { entry, lowerAddress, coinSymbols, fingerprintKey, observations };
+      } catch (err) {
+        quarantineRow(chain, err);
+        continue;
+      }
+      const { entry, lowerAddress, coinSymbols, fingerprintKey, observations } = prepared;
+      curvePoolMap.set(`${chain}:${lowerAddress}`, entry);
+      // A row without a complete coin-address set never enters the fingerprint
+      // census, so no sibling on its chain can be proven unique by coin set.
+      if (!fingerprintKey) curveIncompleteCensusChains.add(canonicalExitRouteChain(chain));
+      if (fingerprintKey) {
+        const targetAddressesByFp = pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD
+          ? aboveFloorAddressesByFp
+          : belowFloorAddressesByFp;
+        const addresses = targetAddressesByFp.get(fingerprintKey) ?? new Set<string>();
+        addresses.add(lowerAddress);
+        targetAddressesByFp.set(fingerprintKey, addresses);
+      }
+      if (
+        fingerprintKey &&
+        pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD &&
+        !ambiguousFingerprints.has(fingerprintKey)
+      ) {
+        const candidates = curvePoolCandidatesByFingerprint.get(fingerprintKey) ?? [];
+        const existingPhysicalPoolIndex = candidates.findIndex(
+          (candidate) => candidate.poolAddress?.toLowerCase() === lowerAddress,
+        );
+        if (existingPhysicalPoolIndex >= 0) {
+          // Curve may expose one physical pool through more than one registry
+          // view. Keep the latest address-key winner as one candidate instead
+          // of turning registry aliases into a false coin-set collision.
+          candidates[existingPhysicalPoolIndex] = entry;
+        } else {
+          candidates.push(entry);
+        }
+        curvePoolCandidatesByFingerprint.set(fingerprintKey, candidates);
+        if (existingPhysicalPoolIndex >= 0) {
+          curvePoolMap.set(fingerprintKey, entry);
+        } else if (curvePoolMap.has(fingerprintKey)) {
+          curvePoolMap.delete(fingerprintKey);
+          ambiguousFingerprints.add(fingerprintKey);
+        } else {
+          curvePoolMap.set(fingerprintKey, entry);
+        }
+      } else if (fingerprintKey && pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD) {
+        const candidates = curvePoolCandidatesByFingerprint.get(fingerprintKey) ?? [];
+        const existingPhysicalPoolIndex = candidates.findIndex(
+          (candidate) => candidate.poolAddress?.toLowerCase() === lowerAddress,
+        );
+        if (existingPhysicalPoolIndex >= 0) candidates[existingPhysicalPoolIndex] = entry;
+        else candidates.push(entry);
+        curvePoolCandidatesByFingerprint.set(fingerprintKey, candidates);
+      }
+      // Only >=$10k pools may populate symbol fallback; distinct >=$10k pools
+      // sharing a symbol key fail closed so dust clones never overwrite live pools.
+      if (pool.usdTotal >= DEX_LIQUIDITY_POOL_MIN_TVL_USD) {
+        const symbolKey = `${chain}:${coinSymbols}`;
+        if (!ambiguousSymbolKeys.has(symbolKey)) {
+          const existingSymEntry = curvePoolMap.get(symbolKey);
+          if (!existingSymEntry || existingSymEntry.poolAddress?.toLowerCase() === lowerAddress) {
+            curvePoolMap.set(symbolKey, entry);
+          } else {
+            curvePoolMap.delete(symbolKey);
+            ambiguousSymbolKeys.add(symbolKey);
           }
         }
       }
-    } catch (err) {
-      logWorkerEvent({
-        scope: "lib",
-        job: "sync-dex-liquidity",
-        level: "warn",
-        event: "curve-payload-parse-failed",
-        message: "Failed to parse Curve payload",
-        metadata: { chain: CURVE_CHAINS[i] },
-        error: err,
-      });
+
+      for (const [stablecoinId, observation] of observations) {
+        const obs = priceObservations.get(stablecoinId) ?? [];
+        obs.push(observation);
+        priceObservations.set(stablecoinId, obs);
+      }
     }
+  }
+  if (curveIncompleteCensusChains.size > 0) {
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-dex-liquidity",
+      level: "warn",
+      event: "curve-census-incomplete",
+      message: "Quarantined malformed Curve rows; coin-set fingerprint joins are suppressed on these chains",
+      metadata: { quarantinedRowsByChain },
+    });
   }
   const curveBelowFloorTwinFingerprints = new Set<string>();
   for (const [fingerprintKey, belowAddresses] of belowFloorAddressesByFp) {
@@ -881,6 +975,7 @@ export async function buildCurveLookups(
     curvePoolMap,
     curvePoolCandidatesByFingerprint,
     curveBelowFloorTwinFingerprints,
+    curveIncompleteCensusChains,
     priceObservations,
   };
 }

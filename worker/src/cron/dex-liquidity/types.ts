@@ -503,6 +503,8 @@ export interface CurveLookups {
   curvePoolCandidatesByFingerprint: Map<string, CurvePoolEntry[]>;
   /** Fingerprints with >=1 >=$10k pool and >=1 distinct-address <$10k non-broken sibling. */
   curveBelowFloorTwinFingerprints: Set<string>;
+  /** Canonical chains whose Curve census quarantined a row or payload; fingerprint joins are unproven there. */
+  curveIncompleteCensusChains: Set<string>;
   priceObservations: Map<string, DexPriceObs[]>;
 }
 

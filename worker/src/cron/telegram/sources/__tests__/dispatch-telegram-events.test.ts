@@ -216,6 +216,59 @@ describe("buildTelegramDispatchEvents", () => {
     }
   });
 
+  it.each(["same-family supersession", "reviewed false positive", "distinct closed episode"] as const)(
+    "applies the %s baseline transition", async (transition) => {
+      const { sqlite, db } = createClosedDepegFixture("recovered-primary");
+      try {
+        const incident = sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency,
+          direction, first_event_id, current_event_id, first_started_at, current_started_at, first_observed_peak_bucket_bps,
+          incident_state, superseded_by_incident_key, source_fingerprint, created_at, updated_at)
+          VALUES (?, 'coin-depeg', 'USD', 'below', ?, ?, ?, ?, 300, ?, ?, ?, 1000, 1900)`);
+        const link = sqlite.prepare(`INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at)
+          VALUES (?, ?, 'observed', 1900)`);
+        const [root, alias] = [`ddr2:${"a".repeat(32)}`, `ddr2:${"b".repeat(32)}`];
+        link.run(root, 2);
+        link.run(alias, 1);
+        incident.run(root, 2, 2, 1900, 1900, "active", null, "a".repeat(64));
+        const superseded = transition === "same-family supersession";
+        incident.run(alias, 1, 1, 1000, 1000, superseded ? "superseded" : "active", superseded ? root : null, "b".repeat(64));
+        if (transition === "reviewed false positive") {
+          sqlite.exec(`INSERT INTO depeg_event_provenance (event_id, source_kind, audit_verdict, created_at, updated_at)
+            VALUES (1, 'live', 'false_positive', 1600, 1600)`);
+        }
+        // A reviewed false positive's family never reaches the active rows.
+        const rows = transition === "reviewed false positive" ? [] : [activeDepeg(150)];
+        const prior = priorDepeg();
+        prior["coin-depeg"].deviationBps = 400;
+        const state = eventSnapshots({ safeDepegSnapshot: prior });
+        state.currentSnapshots.depeg = buildDepegSnapshot(rows);
+        const { events, nextDepegSnapshot } = await buildTelegramDispatchEvents(
+          db, eventSources({ activeDepegRows: rows }), state, () => "DPG",
+        );
+        expect(events.depegResolved).toEqual([]);
+        expect(events.depegWorsening).toEqual([]);
+        expect(events.depegTriggered).toEqual(transition === "distinct closed episode"
+          ? [expect.objectContaining({ stablecoinId: "coin-depeg", reopenedAfterMinutes: 5 })]
+          : []);
+        // The successor fragment's lower own peak keeps the incident's alerted watermark.
+        expect(nextDepegSnapshot).toEqual(superseded
+          ? { "coin-depeg": { ...state.currentSnapshots.depeg["coin-depeg"], deviationBps: 400 } }
+          : state.currentSnapshots.depeg);
+        if (superseded) {
+          const tick3 = eventSnapshots({ safeDepegSnapshot: nextDepegSnapshot });
+          tick3.currentSnapshots.depeg = buildDepegSnapshot([activeDepeg(260)]);
+          const next = await buildTelegramDispatchEvents(
+            preparingD1(), eventSources({ activeDepegRows: [activeDepeg(260)] }), tick3, () => "DPG",
+          );
+          expect(next.events.depegWorsening).toEqual([]);
+          expect(next.nextDepegSnapshot["coin-depeg"].deviationBps).toBe(400);
+        }
+      } finally {
+        sqlite.close();
+      }
+    },
+  );
+
   it("preserves stablecoin-only diffing for legacy snapshots without event IDs", async () => {
     const { events } = await buildTelegramDispatchEvents(
       preparingD1(),

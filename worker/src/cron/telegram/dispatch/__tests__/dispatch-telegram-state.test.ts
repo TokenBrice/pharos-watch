@@ -23,6 +23,7 @@ import { buildReserveTransitions, buildSafetyChanges, planDewsAlerts } from "../
 import {
   buildDispatchSnapshotState,
   loadDewsRows,
+  loadDispatchSourceData,
   readPresetFailureCount,
   type DispatchSourceData,
 } from "../dispatch-telegram-state";
@@ -161,6 +162,37 @@ describe("loadDewsRows", () => {
     ]);
 
     await expect(loadDewsRows(db, nowSec)).resolves.toEqual([row]);
+  });
+});
+
+describe("loadDispatchSourceData", () => {
+  it("reads one effective fragment per active incident and drops reviewed false positives", async () => {
+    const { sqlite, db } = createLatestSchemaSqlite();
+    try {
+      const event = sqlite.prepare(`INSERT INTO depeg_events (id, stablecoin_id, symbol, peg_type, direction,
+        peak_deviation_bps, started_at, start_price, peg_reference) VALUES (?, ?, 'DPG', 'peggedUSD', 'below', 300, ?, 0.97, 1)`);
+      const link = sqlite.prepare(`INSERT INTO depeg_resolver_incident_event_links (incident_key, event_id, relation, linked_at)
+        VALUES (?, ?, 'observed', 2000)`);
+      const incident = sqlite.prepare(`INSERT INTO depeg_resolver_incidents (incident_key, stablecoin_id, peg_currency,
+        direction, first_event_id, current_event_id, first_started_at, current_started_at, first_observed_peak_bucket_bps,
+        incident_state, superseded_by_incident_key, source_fingerprint, created_at, updated_at)
+        VALUES (?, 'coin-a', 'USD', 'below', ?, ?, ?, ?, 300, ?, ?, ?, 1000, 2000)`);
+      const [root, alias] = [`ddr2:${"a".repeat(32)}`, `ddr2:${"b".repeat(32)}`];
+      event.run(1, "coin-a", 1000);
+      event.run(2, "coin-a", 2000);
+      event.run(3, "coin-b", 2000);
+      event.run(4, "coin-c", 2000);
+      link.run(alias, 1);
+      link.run(root, 2);
+      incident.run(root, 2, 2, 2000, 2000, "active", null, "a".repeat(64));
+      incident.run(alias, 1, 1, 1000, 1000, "superseded", root, "b".repeat(64));
+      sqlite.exec(`INSERT INTO depeg_event_provenance (event_id, source_kind, audit_verdict, created_at, updated_at)
+        VALUES (3, 'live', 'false_positive', 2000, 2000)`);
+      const { activeDepegRows } = await loadDispatchSourceData(db);
+      expect(activeDepegRows.map((row) => row.event_id).sort()).toEqual([2, 4]);
+    } finally {
+      sqlite.close();
+    }
   });
 });
 

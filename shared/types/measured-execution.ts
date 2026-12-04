@@ -1,6 +1,11 @@
 import { z } from "zod";
 
-import { ExitRouteCapacityPointSchema, ExitRouteObservationHistorySchema } from "./exit-route";
+import {
+  acceptedExitRouteCostBpsAtBound,
+  acceptedExitRouteCostVerdict,
+  ExitRouteCapacityPointSchema,
+  ExitRouteObservationHistorySchema,
+} from "./exit-route";
 import { canonicalExitRouteScopedId } from "./exit-route-identity";
 import { FxSourceCadenceSchema } from "./fx-reference";
 import type { SolanaDexNativePoint } from "./solana-dex-bank";
@@ -604,6 +609,26 @@ function rawAmountToUsd(rawAmount: string, decimals: number, referencePriceUsd: 
   }
 }
 
+/**
+ * Quote cost and cost-bound verdict. The verdict is decided on the micro-USD
+ * legs in integers, so an output of exactly 98% passes the 200 bps bound even
+ * when the floating cost reads 200.00000000000003.
+ */
+export function dexMeasuredQuoteCost(inputUsd: number, outputUsd: number): { costBps: number; passesCostBound: boolean } | null {
+  if (!Number.isFinite(inputUsd) || !Number.isFinite(outputUsd) || inputUsd <= 0 || outputUsd < 0) return null;
+  const inputMicroUsd = Math.round(inputUsd * 1_000_000);
+  const outputMicroUsd = Math.round(outputUsd * 1_000_000);
+  // Extreme finite legs overflow the micro-USD scale; that is not a quote.
+  if (!Number.isFinite(inputMicroUsd) || !Number.isFinite(outputMicroUsd)) return null;
+  const input = BigInt(inputMicroUsd);
+  const output = BigInt(outputMicroUsd);
+  if (input <= 0n) return null;
+  return {
+    costBps: Math.max(0, (1 - outputUsd / inputUsd) * 10_000),
+    passesCostBound: output * 10_000n >= input * BigInt(10_000 - DEX_MEASURED_MAX_COST_BPS),
+  };
+}
+
 /** Build fixed P4 points from quoted passing inputs only; never interpolates. */
 export function buildDexMeasuredCapacityCurve(
   proof: readonly Pick<DexMeasuredExecutionQuotePointProof, "inputUsd" | "costBps" | "passesCostBound">[],
@@ -618,7 +643,9 @@ export function buildDexMeasuredCapacityCurve(
         point.inputUsd > 0 &&
         Number.isFinite(point.costBps) &&
         point.costBps >= 0 &&
-        point.costBps <= DEX_MEASURED_MAX_COST_BPS,
+        // A recorded legacy pass inside the tolerance band stays a pass here,
+        // exactly as the quote-proof check accepted it.
+        acceptedExitRouteCostVerdict(point.passesCostBound, point.costBps, DEX_MEASURED_MAX_COST_BPS),
     )
     .sort((left, right) => left.inputUsd - right.inputUsd || right.costBps - left.costBps);
 
@@ -639,7 +666,7 @@ export function buildDexMeasuredCapacityCurve(
       maxCostBps: DEX_MEASURED_MAX_COST_BPS,
       executableUsd,
       completionRatio: roundRatio(executableUsd / requestedNotionalUsd),
-      ...(definingQuote ? { executionCostBps: definingQuote.costBps } : {}),
+      ...(definingQuote ? { executionCostBps: acceptedExitRouteCostBpsAtBound(definingQuote.costBps, DEX_MEASURED_MAX_COST_BPS) } : {}),
     };
   });
 }
@@ -769,12 +796,13 @@ export function validateDexMeasuredExecutionProfile(input: {
     const inputUsd = rawAmountToUsd(point.amountInRaw, profile.tokenIn.decimals, profile.tokenIn.referencePriceUsd);
     const outputUsd = rawAmountToUsd(point.amountOutRaw, profile.tokenOut.decimals, profile.tokenOut.referencePriceUsd);
     if (inputUsd == null || outputUsd == null || inputUsd <= 0) return null;
-    const costBps = Math.max(0, (1 - outputUsd / inputUsd) * 10_000);
+    const cost = dexMeasuredQuoteCost(inputUsd, outputUsd);
+    if (cost == null) return null;
     return {
       inputUsd,
       outputUsd,
-      costBps,
-      passesCostBound: costBps <= profile.maxCostBps,
+      costBps: cost.costBps,
+      passesCostBound: acceptedExitRouteCostVerdict(point.passesCostBound, cost.costBps, profile.maxCostBps),
     };
   });
   if (
@@ -837,7 +865,8 @@ export function validateDexMeasuredExecutionProfile(input: {
   if (
     Math.abs((sortedProof[0]?.inputUsd ?? 0) - DEX_MEASURED_MARGINAL_NOTIONAL_USD) > 0.02 ||
     sortedProof.some((point, index) => index > 0 && point.inputUsd <= sortedProof[index - 1]!.inputUsd) ||
-    sortedProof.some((point) => point.passesCostBound !== (point.costBps <= profile.maxCostBps + 0.000001))
+    sortedProof.some((point) =>
+      point.passesCostBound !== acceptedExitRouteCostVerdict(point.passesCostBound, point.costBps, profile.maxCostBps))
   ) issues.add("invalid-quote-proof");
 
   const probeCeiling = probeNotionals[probeNotionals.length - 1] ?? 0;
