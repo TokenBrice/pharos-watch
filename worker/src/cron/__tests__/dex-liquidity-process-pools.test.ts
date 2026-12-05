@@ -8,6 +8,7 @@ import { createKnownPoolIdentityIndex } from "../dex-liquidity/pool-identity";
 import { makeStagedPoolRow } from "../dex-liquidity/__tests__/staging-merge.test-support";
 import { makeApiPool } from "../dex-liquidity/__tests__/fetch-primary.test-support";
 import { buildCurveLookups } from "../dex-liquidity/fetch-primary";
+import { attachDefiLlamaCurvePoolIdentities } from "../dex-liquidity/defillama-curve-identity";
 import { makeNoopD1 } from "../../test-helpers/noop-d1";
 import { assessPoolRejectionCoverage, processPoolMetrics, scopePoolRejections } from "../dex-liquidity/process-pools";
 import { dexLiquidityDegradedReason } from "../dex-liquidity/orchestrator-metadata";
@@ -245,7 +246,7 @@ describe("processPoolMetrics", () => {
     }
   });
 
-  it.each([true, false])("keeps reviewed sUSDat twins distinct (NG observed: %s)", async (ngObserved) => {
+  it.each([true, false])("keeps poolsPro-attached sUSDat twins distinct (NG observed: %s)", async (ngObserved) => {
     const large = "0x04710a7b238386da58efad8b65e150e5e17aa522";
     const small = "0x6206ca315c2fcdd2a857b47efb285aa12c529a7a";
     const coins = [
@@ -256,12 +257,13 @@ describe("processPoolMetrics", () => {
     if (ngObserved) poolData.push(makeApiPool(small, coins, 4_549));
     const lookups = await buildCurveLookups([{ data: { poolData: poolData as CurvePool[] } }], new Map(), new Map(), new Map());
     const row = { project: "curve-dex", symbol: "USDC-SUSDAT", underlyingTokens: coins.map((coin) => coin.address) };
-    const smallId = "a5ed9aac-3cec-4c88-b996-94b6cc76c2fe";
+    // #2142 twins resolve only through general poolsPro identity attachment.
+    const twins = [["21d224c9-fe8d-571f-89e4-b234858a0aae", large, 2_190_317], ["a5ed9aac-3cec-4c88-b996-94b6cc76c2fe", small, 13_401]] as const;
+    const pools = twins.map(([pool, , tvlUsd]) => makePool({ ...row, pool, tvlUsd }));
+    expect(attachDefiLlamaCurvePoolIdentities(pools, { data: twins.map(([pool, address]) => (
+      { ...row, pool, chain: "Ethereum", pool_old: `${address}-ethereum` })) })).toBe(2);
     const { metrics, rejections } = processPoolMetrics({
-      pools: [
-        makePool({ ...row, pool: "21d224c9-fe8d-571f-89e4-b234858a0aae", tvlUsd: 2_190_317 }),
-        makePool({ ...row, pool: smallId, tvlUsd: 13_401 }),
-      ],
+      pools,
       dexProjects: new Set([row.project]), symbolToChainScopedIds: new Map(),
       chainAddressToId: new Map([[`ethereum:${coins[0].address}`, "usdc-circle"], [`ethereum:${coins[1].address}`, "susdat-saturn"]]),
       ...lookups, ...noV3(),

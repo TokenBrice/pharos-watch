@@ -708,9 +708,7 @@ describe("evaluateStablecoinActivePriceCoverage", () => {
   });
 
   it.each([
-    ["hollar-hydrated", 7],
     ["zsd-zephyr-protocol", 3],
-    ["bnbusd-sigma-money", 7],
   ] as const)("acknowledges %s's missing price for %d days", (id, days) => {
     const review = reviewFor(id);
     const geckoId = TRACKED_META_BY_ID.get(id)!.geckoId!;

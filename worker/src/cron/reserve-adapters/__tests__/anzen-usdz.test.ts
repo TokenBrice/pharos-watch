@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { encodeAbiParameters } from "viem/utils";
 import type { StablecoinMeta } from "@shared/types/stablecoin-meta-schemas";
+import { HALTED_CHAIN_LIABILITIES, reconcileUsdzLiability } from "../anzen-usdz";
 import { adapterCoins, expectValidAdapterOutput, installAdapterNetwork, runAdapter, type AdapterRpcCall, type AdapterRpcValue, type AdapterRpcWord } from "./reserve-adapter.test-support";
 
 const EXPECTED_HASHES: Record<string, string> = {
   "0x6000": "0x362165471d41a934b39e4b4ae9f54b35faa8835087f182881c2ba79756183ebd",
   "0x6001": "0x313c96fdfbc97ae74b42b004cfb2f42384221747fc9d4e4dc983c75e5797350c",
   "0x6002": "0x6ff74d8b44325ccad039711f6301af381f62a10a113d97fd8ae262dcd197fbeb",
-  "0x6003": "0xc873093927468efb942cd20c27b87ffb3df6f5c74e7db1467c3fe18619eb16ab",
   "0x6004": "0x7991d52bae7602ae657da20ec722afa2e060aa0c76486c2e409619d2743e6eab",
   "0x7000": "0xe72ed6f9f3222f61a7901b61e2a44bd7869bf79ac4146c777a97226137baeeaf",
 };
@@ -44,9 +44,10 @@ const supplies = [
   806422803388436303620608n,
   6695168794918140000000000n,
   77436723139500000000000n,
-  41012515268560000000000n,
+  40491917559850000000000n,
   500165777909000000000000n,
 ] as const;
+const LIVE_CHAINS = ["ethereum", "base", "arbitrum", "manta"] as const;
 const liability = supplies.reduce((sum, value) => sum + value, 0n);
 const pooled = liability + 86_77219n * 10n ** 13n;
 
@@ -166,7 +167,7 @@ function installAnzenNetwork({
 
   const code: Record<string, string> = {};
   for (const [chainIndex, [chain, address]] of chains.map((chain, index) => [chain, contracts[index]!] as const).entries()) {
-    code[`${chain}:${address}`] = codeDrift && chain === "blast" ? "0xdead" : `0x600${chainIndex}`;
+    code[`${chain}:${address}`] = codeDrift && chain === "manta" ? "0xdead" : `0x600${chainIndex}`;
   }
   code[`ethereum:${SPCT}`] = "0x7000";
   code[`ethereum:${ORACLE}`] = "0x7001";
@@ -174,7 +175,6 @@ function installAnzenNetwork({
 
   return installAdapterNetwork({
     chains: {
-      blast: "https://rpc.blast.io",
       manta: "https://pacific-rpc.manta.network/http",
     },
     json: { [LAYERZERO_METADATA_URL]: metadataPayload },
@@ -200,31 +200,33 @@ async function runAnzen(options: AnzenRunOptions = {}) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("fetchAnzenUsdzReserves", () => {
-  it("uses pooled SPCT, held SPCT, and bridge-adjusted five-chain liabilities", async () => {
-    const { result, network } = await runAnzen();
+  it("uses pooled SPCT, held SPCT, four live liabilities and Blast's frozen pin", async () => {
+    const { result, network } = await runAnzen({ chainSupplies: supplies.map((supply, index) => index === 3 ? 1n : supply) });
 
     expect(result.slices).toEqual([{ sourceKey: "anzen-usdz:spct", name: "SPCT (Secured Private Credit Token)", pct: 100, risk: "high", blacklistable: true }]);
     expect(result.metadata).toMatchObject({
       freshnessMode: "not-applicable",
       details: {
-        proofKind: "multichain-usdz-pooled-spct-v2",
+        proofKind: "multichain-usdz-pooled-spct-live-plus-frozen-v1",
+        supplySourceLabel: expect.stringContaining("frozen post-halt"),
         accountedSpctRaw: pooled.toString(),
         heldSpctRaw: pooled.toString(),
         liabilityRaw: liability.toString(),
+        frozenLiabilityRaw: supplies[3].toString(),
+        supplyChains: LIVE_CHAINS,
+        haltedChains: { blast: { status: "frozen", rawSupply: supplies[3].toString(), haltedAt: "2026-11-04" } },
       },
     });
+    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "halted-chain-frozen-liability", effect: "info" }));
     expect(result.metadata?.totalReserveUsd).toBeCloseTo(Number(pooled) / 1e18, 7);
     expect(result.metadata?.supplyUsd).toBeCloseTo(Number(liability) / 1e18, 7);
     expect(network.rpcCalls.some((call) => call.chain === "ethereum" && call.viaMulticall)).toBe(true);
-    expect(network.rpcCalls.map((call) => call.chain)).toEqual(
-      expect.arrayContaining(["ethereum", "base", "arbitrum", "blast", "manta"]),
-    );
+    expect(new Set(network.rpcCalls.map((call) => call.chain))).toEqual(new Set(LIVE_CHAINS));
     expectValidAdapterOutput("anzen-usdz", result);
   });
 
-  it.each(["ethereum", "base", "arbitrum", "blast", "manta"])("accepts measured zero supply on %s while aggregating funded deployments", async (chain) => {
-    const chains = ["ethereum", "base", "arbitrum", "blast", "manta"];
-    const chainSupplies: readonly bigint[] = supplies.map((supply, index) => chains[index] === chain ? 0n : supply);
+  it.each([[0, "ethereum"], [1, "base"], [2, "arbitrum"], [4, "manta"]] as const)("accepts measured zero supply at index %s (%s)", async (zero, chain) => {
+    const chainSupplies = supplies.map((supply, index): bigint => index === zero ? 0n : supply);
     const { result } = await runAnzen({ chainSupplies });
     const expectedLiability = chainSupplies.reduce((sum, supply) => sum + supply, 0n);
     expect(result.metadata?.supplyUsd).toBeCloseTo(Number(expectedLiability) / 1e18, 7);
@@ -236,32 +238,25 @@ describe("fetchAnzenUsdzReserves", () => {
     expectValidAdapterOutput("anzen-usdz", result);
   });
 
-  it("retains measured backing and degrades all-zero liabilities without a quotient", async () => {
-    const { result } = await runAnzen({ chainSupplies: supplies.map(() => 0n) });
-    expect(result.metadata?.supplyUsd).toBe(0);
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(Number(pooled) / 1e18, 7);
-    expect(result.metadata?.collateralizationRatio).toBeUndefined();
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
-    expectValidAdapterOutput("anzen-usdz", result);
+  it("refuses an unverified pin, a non-four live read set, or a double-counted chain", () => {
+    const live = LIVE_CHAINS.map((chain, index) => ({ chain, rawSupply: supplies[index === 3 ? 4 : index]! }));
+    expect(reconcileUsdzLiability(live).liabilityRaw).toBe(liability);
+    const pin = HALTED_CHAIN_LIABILITIES[0]!;
+    expect(() => reconcileUsdzLiability(live, [{ ...pin, rawSupply: pin.rawSupply + 1n }])).toThrow("pin is unverified");
+    expect(() => reconcileUsdzLiability(live.slice(1))).toThrow("four-chain set");
+    expect(() => reconcileUsdzLiability([...live.slice(1), { chain: "blast", rawSupply: 1n }])).toThrow("four-chain set");
+    expect(() => reconcileUsdzLiability(live, [])).toThrow("exactly once");
   });
 
   it.each([
     { 4: word(liability - WAD) },
     { 13: word(liability - WAD) },
-  ])("publishes pooled or held SPCT shortfalls", async (overrides) => {
+    { 21: word(WAD * 9n / 10n) },
+  ])("publishes pooled, held or oracle-valued SPCT shortfalls", async (overrides) => {
     const { result } = await runAnzen({ overrides });
     expect(result.slices[0].pct).toBe(100);
     expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
-    expectValidAdapterOutput("anzen-usdz", result);
-  });
-
-  it("values SPCT at its oracle price and publishes an oracle-driven shortfall", async () => {
-    const { result } = await runAnzen({ overrides: { 21: word(WAD * 9n / 10n) } });
-    expect(result.metadata?.totalReserveUsd).toBeCloseTo(Number(pooled) / 1e18 * 0.9, 7);
-    expect(result.metadata?.collateralizationRatio).toBeLessThan(1);
-    expect(result.warnings).toContainEqual(expect.objectContaining({ code: "reserve-undercollateralized", effect: "degraded" }));
-    expect(result.slices[0].blacklistable).toBe(true);
     expectValidAdapterOutput("anzen-usdz", result);
   });
 
@@ -279,16 +274,16 @@ describe("fetchAnzenUsdzReserves", () => {
       coin: { contracts: bound.contracts?.filter((entry) => entry.chain !== "blast") },
     })).rejects.toThrow("contract set");
 
+    // A failed or drifted live chain refuses the run rather than dropping that chain.
     await expect(runAnzen({ codeDrift: true })).rejects.toThrow("code hash drifted");
     await expect(runAnzen({ overrides: { 5: word("0x1111111111111111111111111111111111111111") } })).rejects.toThrow("spct() identity");
   });
 
-  it("fails closed when the USDz totalSupply field is dropped from the RPC batch", async () => {
-    await expect(runAnzen({ dropSelector: "0x18160ddd" })).rejects.toThrow(/total-supply|unanswered/i);
-  });
-
-  it("fails closed when SPCT decimals drift", async () => {
-    await expect(runAnzen({ overrides: { 22: word(6n) } })).rejects.toThrow(/SPCT decimals drifted/);
+  it.each([
+    [{ dropSelector: "0x18160ddd" }, /total-supply|unanswered/i],
+    [{ overrides: { 22: word(6n) } }, /SPCT decimals drifted/],
+  ] as const)("fails closed on a dropped totalSupply or drifted SPCT decimals", async (options, error) => {
+    await expect(runAnzen(options)).rejects.toThrow(error);
   });
 
   it("bounds redemption by either reserve USD or combined settlement balances, including zero", async () => {

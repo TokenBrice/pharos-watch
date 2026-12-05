@@ -20,6 +20,8 @@ export interface ContractEventConfig {
   contractAddress: string;
   decimals: number;        // Token decimals (6 for USDC/USDT/XAUT, 18 for PAXG)
   startBlock?: number;     // Optional deployment/start block for initial sync bootstrapping
+  /** Inclusive contiguous bootstrap windows from `startBlock`; see BlacklistContractSpec. */
+  bootstrapWindows?: readonly (readonly [number, number])[];
   events: BlacklistEventDef[];
 }
 
@@ -616,6 +618,18 @@ const FALCON_RESTRICTION_FAMILY: readonly BlacklistEventDef[] = [
   },
 ];
 
+// --- Usual USD0 event definitions ---
+// Verified Ethereum implementation emits Blacklist(address) / UnBlacklist(address)
+// with the account unindexed in data word 0 (topics carry only topic0).
+
+const USUAL_BLACKLIST_TOPIC = "0x7811ed4e4b787e4f0f046ffb4a5ec1e064b0eb6d191ffabb66270ed8be89b325"; // Blacklist(address)
+const USUAL_UNBLACKLIST_TOPIC = "0xc653d95790bb2472667b557ef27642a37cac57b69d6d5fddcaacef8f62589dcb"; // UnBlacklist(address)
+
+const USUAL_BLACKLIST_FAMILY: readonly BlacklistEventDef[] = [
+  { signature: "Blacklist(address)", topicHash: USUAL_BLACKLIST_TOPIC, eventType: "blacklist", hasAmount: false, addressDataIndex: 0 },
+  { signature: "UnBlacklist(address)", topicHash: USUAL_UNBLACKLIST_TOPIC, eventType: "unblacklist", hasAmount: false, addressDataIndex: 0 },
+];
+
 const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly BlacklistEventDef[]> = {
   usdc: USDC_EVENT_FAMILY,
   usdt: USDT_EVENT_FAMILY,
@@ -641,6 +655,7 @@ const BLACKLIST_EVENT_FAMILIES: Record<BlacklistEventFamilyId, readonly Blacklis
   trueusd: TRUEUSD_EVENT_FAMILY,
   "centre-blocklisted": CENTRE_BLOCKLISTED_FAMILY,
   "falcon-restriction": FALCON_RESTRICTION_FAMILY,
+  "usual-blacklist": USUAL_BLACKLIST_FAMILY,
 };
 
 const BLACKLIST_STABLECOIN_SET = new Set<BlacklistStablecoin>(BLACKLIST_STABLECOINS);
@@ -655,9 +670,22 @@ function resolveBlacklistStablecoinSymbol(
   return symbol;
 }
 
+function validateBootstrapWindows(spec: BlacklistContractSpec): void {
+  const windows = spec.bootstrapWindows;
+  if (!windows) return;
+  let expectedFrom = spec.startBlock;
+  for (const [from, to] of windows) {
+    if (from !== expectedFrom || !Number.isSafeInteger(from) || !Number.isSafeInteger(to) || to < from) {
+      throw new Error(`Bootstrap windows for ${spec.stablecoinId} on ${spec.chainId} must be contiguous from startBlock`);
+    }
+    expectedFrom = to + 1;
+  }
+}
+
 function resolveBlacklistContractConfig(
   spec: BlacklistContractSpec,
 ): ContractEventConfig {
+  validateBootstrapWindows(spec);
   const chain = BLACKLIST_CHAIN_CONFIGS[spec.chainId];
   const resolvedContract = resolveRequiredTrackedContractConfig(spec.stablecoinId, spec.chainId, {
     source: spec.contractSource,
@@ -673,6 +701,7 @@ function resolveBlacklistContractConfig(
     contractAddress: resolvedContract.contractAddress,
     decimals: resolvedContract.decimals,
     startBlock: spec.startBlock,
+    ...(spec.bootstrapWindows ? { bootstrapWindows: spec.bootstrapWindows } : {}),
     events: [...BLACKLIST_EVENT_FAMILIES[spec.eventFamily]],
   };
 }

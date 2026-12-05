@@ -405,11 +405,10 @@ const structural: Review = { ...review, durability: "structural", expiresAt: rev
 
 describe("reserve feed review policy", () => {
   it("pins the #2353 cohort and keeps each StraitsX 403 bound to its own endpoint", async () => {
-    const expiry = Date.UTC(2026, 11, 6, 12, 38) / 1000;
+    const expiry = Date.UTC(2026, 11, 18, 21, 23) / 1000;
     expect(RESERVE_FEED_REVIEWS.map((r) => [r.stablecoinId, r.adapterKey, r.errorClass ?? null, r.warningCodes, r.expiresAt])).toEqual([
       ["xsgd-straitsx", "straitsx-independent-assurance", "http-403", [], expiry],
       ["xusd-straitsx", "straitsx-independent-assurance", "http-403", [], expiry],
-      ["apxusd-apyx", "accountable", null, ["reserve-undercollateralized"], expiry],
     ]);
     const [xsgd, xusd] = RESERVE_FEED_REVIEWS;
     await check(state(xsgd, { lastError: reviewedHttp["xusd-straitsx"] }), xsgd, null);
@@ -417,7 +416,8 @@ describe("reserve feed review policy", () => {
     await check(state(xsgd, { lastError: reviewedHttp["xsgd-straitsx"].replace("403", "429") }), xsgd, null);
   });
   it("matches authored findings; rejects changed, corrupt, fatal and expired evidence", async () => {
-    for (const r of [review, structural, ...RESERVE_FEED_REVIEWS]) {
+    const warningOnly: Review = { ...review, failureCategory: null, warningCodes: ["reserve-undercollateralized"], errorPrefix: null };
+    for (const r of [review, structural, warningOnly, ...RESERVE_FEED_REVIEWS]) {
       const s = state(r);
       await check(s, r);
       const mutations: Partial<State>[] = [

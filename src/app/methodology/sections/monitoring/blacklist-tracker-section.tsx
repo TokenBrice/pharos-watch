@@ -28,9 +28,9 @@ export function BlacklistTrackerMethodologySection() {
       changelogClassName={METHODOLOGY_SECTION_ACCENT_CLASSES.blacklist.changelogHover}
     >
       <p>
-        The Blacklist Tracker monitors issuer intervention events across 34 live-monitored stablecoins (USDC, USDT,
+        The Blacklist Tracker monitors issuer intervention events across 35 live-monitored stablecoins (USDC, USDT,
         PAXG, XAUT, PYUSD, USD1, USDG, RLUSD, U, USDtb, A7A5, FDUSD, BRZ, AUSD, EURI, USDQ, USDO, USDX, AID, tGBP,
-        EURC, BUIDL, USDP, TUSD, NUSD, EURCV, USAT, XUSD, XAUm, JPYC, FRXUSD, FIDD, USDf, and USDGO), including
+        EURC, BUIDL, USDP, TUSD, NUSD, EURCV, USAT, XUSD, XAUm, JPYC, FRXUSD, FIDD, USDf, USDGO, and USD0), including
         blacklist, unblacklist, block/unblock, account pause/unpause, and destroy/wipe actions across supported EVM
         and Tron networks, while retired identities retain their recorded ledger history without live scans.
       </p>

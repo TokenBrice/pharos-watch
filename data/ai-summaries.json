@@ -1257,17 +1257,17 @@
   },
   "usde-ethena": {
     "title": "Ethena's hedged dollar, now mostly cash and credit",
-    "text": "Ethena's USDe was built as a tokenized {{term:basis-trade}}basis trade{{/term}}: hold crypto and short the same amount in {{term:perpetual}}perpetual{{/term}} futures so the price moves cancel out. Ethena's October 1, 2026 collateral disclosure shows that trade is now the minority of backing. About four fifths sat in a basket Ethena calls Liquid Cash: stablecoins, DeFi lending, tokenized funds, and institutional loans. Ethena publishes that category split but not the weights inside the basket. The hedged remainder, led by BTC and ETH, sits with the custodians Copper, Ceffu, and Fireblocks while its short positions run on centralized exchanges. The {{grade}} overall grade reflects that mix: exit is the strongest of its three pillars and economic control the weakest. That pillar asks who can change minting, pricing, and bridges. Here a 5-of-10 multisig can replace the contract allowed to mint USDe after a one-day delay, and Pharos has not resolved the controls on many of its bridged versions. On TON, the token administrator can also lock a holder's wallet or move and burn its balance, a power the Ethereum token lacks. The peg record is clean, with a handful of brief deviations in under three years of tracking. A live dashboard shows the split, but custodian reports arrive monthly and every mint is approved by Ethena's own off-chain signer. The token's market price reveals nothing about those custodians, exchanges, or basket holdings, so holders rely on Ethena's reporting to see what backs each USDe.",
-    "updatedAt": "2026-10-19",
+    "text": "Ethena's USDe was built as a tokenized {{term:basis-trade}}basis trade{{/term}}: hold crypto and short the same amount in {{term:perpetual}}perpetual{{/term}} futures so the price moves cancel out. Ethena's late-October 2026 collateral disclosure shows that trade is now the minority of backing. About four fifths sat in a basket Ethena calls Liquid Cash: stablecoins, DeFi lending, tokenized funds, and institutional loans. Ethena publishes the category split, not the basket's internal weights. Outside it, BTC and ETH are the largest hedged positions, with short legs on centralized exchanges. Ethena names Copper, Ceffu, and Fireblocks as off-exchange settlement providers without disclosing each one's share. The {{grade}} overall grade reflects that mix: exit is the strongest of its three pillars and economic control the weakest. That pillar asks who can change minting, pricing, and bridges. Here a 5-of-10 Safe can replace USDe's minter after a one-day delay; its guard requires a whitelisted relayer for normal scheduling and cancellation, and Pharos has not resolved controls on many bridged versions. On TON, the token administrator can also lock a holder's wallet or move and burn its balance, a power the Ethereum token lacks. The peg record is clean, with a handful of brief deviations in under three years of tracking. A live dashboard shows the split, but custodian reports arrive monthly and every mint is approved by Ethena's own off-chain signer. The token's market price reveals nothing about those custodians, exchanges, or basket holdings, so holders rely on Ethena's reporting to see what backs each USDe.",
+    "updatedAt": "2026-12-04",
     "authoredBy": "ai",
     "model": "claude-opus-5-5",
-    "factsAsOf": "2026-10-19",
+    "factsAsOf": "2026-12-04",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-19"
+        "factsAsOf": "2026-12-04"
       }
     ]
   },
@@ -2128,18 +2128,18 @@
     ]
   },
   "cusd-cap": {
-    "title": "Basket wrapper, mostly USDC",
-    "text": "cUSD is Cap's dollar minted against a governance-whitelisted vault of regulated stablecoins and tokenized {{term:treasury}}Treasury{{/term}} {{term:money-market-fund}}money-market funds{{/term}}, with borrowers underwritten through shared security networks such as EigenLayer and Symbiotic. Pharos's reviewed vault read found only two assets, roughly nine-tenths USDC and the rest WisdomTree's WTGXX fund shares, so the basket is concentrated in USDC rather than diversified across {{term:rwa}}RWA{{/term}} holdings, and backing is the strongest pillar on the card. Cap's October 26, 2026 announcement says anyone can now mint and redeem cUSD 1:1 with USDC, 24/7, without fees, whitelists or delays. The protocol documentation still describes minting at oracle-determined value under dynamic fees and basket {{term:redemption}}redemption{{/term}} for a fixed fee, and that payout returns a proportional slice of every underlying asset, socialising any single reserve depeg across all redeemers. That same design leaves the exit pillar weak, because a basket payout carries no explicit same-notional dollar value for Pharos to score. The {{grade}} overall grade comes from economic control, the weakest of the three: a Safe-rooted one-day timelock can add assets, replace mint logic, or authorize a Tempo issuer with no effective supply cap. cUSD's backing therefore rests mostly on Circle's USDC, plus whatever the vault's credit strategies do with idle capital.",
-    "updatedAt": "2026-10-29",
+    "title": "USDC vault lent out to underwritten borrowers",
+    "text": "cUSD is Cap's dollar minted against a governance-whitelisted vault, with borrowers underwritten through shared security networks such as EigenLayer and Symbiotic. Governance removed wrapped WisdomTree {{term:money-market-fund}}money-market fund{{/term}} shares from the vault on October 22, 2026, so USDC is now the only listed Ethereum vault asset. Pharos's October and November vault reads found most of that USDC lent to borrowers rather than held as idle cash. Cap now mints and redeems cUSD 1:1 against USDC at zero fee, and exit is the strongest of the three pillars on the card. That {{term:redemption}}redemption{{/term}} still draws on the unborrowed balance, so a large withdrawal depends on available assets, strategy divestment and protocol pause controls. Economic control is the weakest pillar and constrains the {{grade}} overall grade: the same 3-of-5 Safe runs two separate one-day timelocks, one that can add vault assets or replace mint logic on Ethereum and one that can authorize a Tempo issuer with no effective supply cap. cUSD's backing therefore rests on Circle's USDC and on borrowers repaying what they draw from the vault.",
+    "updatedAt": "2026-12-04",
     "authoredBy": "ai",
-    "model": "glm-5.3",
-    "factsAsOf": "2026-10-29",
+    "model": "claude-opus-5-5",
+    "factsAsOf": "2026-12-04",
     "claimTokens": [
       {
         "token": "grade",
         "placeholder": "{{grade}}",
         "source": "report-card.grade",
-        "factsAsOf": "2026-10-29"
+        "factsAsOf": "2026-12-04"
       }
     ]
   },

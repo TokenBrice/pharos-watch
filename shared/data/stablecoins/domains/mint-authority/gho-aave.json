@@ -1227,8 +1227,8 @@
         "safe": {
           "version": "1.4.1",
           "owners": [
-            "0x4b752551fc6345a7de82f76fd7a5015ca16d1a74",
-            "0xb291232f480f41c75802c4a60f1d2ac03404afef",
+            "0x2b99790c35a401be873fa7eb514d9220736bb1ca",
+            "0x0341f189e9a56bd146e6fc4f6295ced38b6a8e3c",
             "0x9de1d45e2786b03498289959203f25b29b4d1193"
           ],
           "threshold": 2,
@@ -1237,8 +1237,8 @@
           "moduleGuard": null,
           "fallbackHandler": "0xfd0732dc9e303f09fcef3a7388ad10a83459ec99",
           "masterCopy": "0x41675c099f32341bf84bfc5382af534df5c7461a",
-          "observedBlock": 26356956,
-          "observedAt": "2026-11-06",
+          "observedBlock": 26559395,
+          "observedAt": "2026-12-04",
           "source": "onchain"
         },
         "directMintAbility": "cap-limited",
@@ -1267,12 +1267,20 @@
         ],
         "executionScope": {
           "controllerDeployment": "ethereum:0x8513e6f37dbc52de87b166980fa3f50639694b60",
-          "reviewedAt": "2026-11-06",
-          "observedAt": "2026-11-06",
-          "expiresAt": "2026-12-06",
-          "reviewer": "Safety unknowns campaign 2026-11-06 — k-fsa",
+          "reviewedAt": "2026-12-04",
+          "observedAt": "2026-12-04",
+          "expiresAt": "2027-01-03",
+          "reviewer": "Pharos #945 execution-scope renewal 2026-12-04 (re-read of the 2026-11-06 k-fsa scope; signer rotation recorded)",
           "confidence": "verified",
           "sources": [
+            {
+              "label": "Pinned Ethereum 26559395, hash 0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9, 2026-12-04T21:10:47Z; re-read of all 23 gho-council-20261106 reads (runtime codes, getOwners, getThreshold, VERSION, modules, singleton/guard/fallback slots, facilitator role, steward and bucket reads); retrieved 2026-12-04T21:29:36.630Z",
+              "url": "https://api-ethereum-mainnet.n.dwellir.com"
+            },
+            {
+              "label": "Risk Council owner swaps: Ethereum tx 0xdbd17bd6fe83c2dafe87940dc8ce086845beea40c80b0aee28a33464545802bc (block 26444030, 2026-11-18T19:25:35Z) and 0xdaf47cd79622775689961281d58971123c4e68a4744f04f93ddde4d033ecc952 (block 26445286, 2026-11-18T23:37:23Z)",
+              "url": "https://etherscan.io/tx/0xdaf47cd79622775689961281d58971123c4e68a4744f04f93ddde4d033ecc952"
+            },
             {
               "label": "Verified source and exact pinned runtime at Ethereum 26356956: GnosisSafeProxy",
               "url": "https://eth.blockscout.com/api/v2/smart-contracts/0x8513e6f37dbc52de87b166980fa3f50639694b60"
@@ -1303,16 +1311,16 @@
             }
           ],
           "pin": {
-            "position": "26356956",
-            "hash": "0xe915a6037efb1de7125583b807d9d7b8ea178937bf88fa8d200904dc9ac6076b",
+            "position": "26559395",
+            "hash": "0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9",
             "runtimeIdentity": "sha256:5b8bff324e02136edb0775bd77aa0fe773c1e23092305fe63f50a9e92f5b8faf;implementation:0x41675c099f32341bf84bfc5382af534df5c7461a",
-            "signerIdentity": "2-of-3 Safe: 0x4b752551fc6345a7de82f76fd7a5015ca16d1a74,0xb291232f480f41c75802c4a60f1d2ac03404afef,0x9de1d45e2786b03498289959203f25b29b4d1193; singleton 0x41675c099f32341bf84bfc5382af534df5c7461a; no enabled modules; guard 0x0; fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; all mutable execution retained adversely, no signer-independence claim"
+            "signerIdentity": "2-of-3 Safe: 0x2b99790c35a401be873fa7eb514d9220736bb1ca,0x0341f189e9a56bd146e6fc4f6295ced38b6a8e3c,0x9de1d45e2786b03498289959203f25b29b4d1193; singleton 0x41675c099f32341bf84bfc5382af534df5c7461a; no enabled modules; guard 0x0; fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; all mutable execution retained adversely, no signer-independence claim"
           },
           "observedState": {
-            "position": "26356956",
-            "hash": "0xe915a6037efb1de7125583b807d9d7b8ea178937bf88fa8d200904dc9ac6076b",
+            "position": "26559395",
+            "hash": "0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9",
             "runtimeIdentity": "sha256:5b8bff324e02136edb0775bd77aa0fe773c1e23092305fe63f50a9e92f5b8faf;implementation:0x41675c099f32341bf84bfc5382af534df5c7461a",
-            "signerIdentity": "2-of-3 Safe: 0x4b752551fc6345a7de82f76fd7a5015ca16d1a74,0xb291232f480f41c75802c4a60f1d2ac03404afef,0x9de1d45e2786b03498289959203f25b29b4d1193; singleton 0x41675c099f32341bf84bfc5382af534df5c7461a; no enabled modules; guard 0x0; fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; all mutable execution retained adversely, no signer-independence claim"
+            "signerIdentity": "2-of-3 Safe: 0x2b99790c35a401be873fa7eb514d9220736bb1ca,0x0341f189e9a56bd146e6fc4f6295ced38b6a8e3c,0x9de1d45e2786b03498289959203f25b29b4d1193; singleton 0x41675c099f32341bf84bfc5382af534df5c7461a; no enabled modules; guard 0x0; fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; all mutable execution retained adversely, no signer-independence claim"
           },
           "inventory": "complete",
           "closure": {
@@ -1438,10 +1446,10 @@
                 "arbitraryCallVerified": true,
                 "sourceRuntimeCorrespondence": "verified",
                 "executorPin": {
-                  "position": "26356956",
-                  "hash": "0xe915a6037efb1de7125583b807d9d7b8ea178937bf88fa8d200904dc9ac6076b",
+                  "position": "26559395",
+                  "hash": "0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9",
                   "runtimeIdentity": "sha256:5b8bff324e02136edb0775bd77aa0fe773c1e23092305fe63f50a9e92f5b8faf;implementation:0x41675c099f32341bf84bfc5382af534df5c7461a",
-                  "signerIdentity": "2-of-3 Safe: 0x4b752551fc6345a7de82f76fd7a5015ca16d1a74,0xb291232f480f41c75802c4a60f1d2ac03404afef,0x9de1d45e2786b03498289959203f25b29b4d1193; singleton 0x41675c099f32341bf84bfc5382af534df5c7461a; no enabled modules; guard 0x0; fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; all mutable execution retained adversely, no signer-independence claim"
+                  "signerIdentity": "2-of-3 Safe: 0x2b99790c35a401be873fa7eb514d9220736bb1ca,0x0341f189e9a56bd146e6fc4f6295ced38b6a8e3c,0x9de1d45e2786b03498289959203f25b29b4d1193; singleton 0x41675c099f32341bf84bfc5382af534df5c7461a; no enabled modules; guard 0x0; fallback 0xfd0732dc9e303f09fcef3a7388ad10a83459ec99; all mutable execution retained adversely, no signer-independence claim"
                 },
                 "sourceRuntimeIdentity": "sha256:79756c276443953adde61bbc2bfa134c03b35cf45181dab9d4f9503df22f45c8",
                 "observedSourceRuntimeIdentity": "sha256:79756c276443953adde61bbc2bfa134c03b35cf45181dab9d4f9503df22f45c8",
@@ -1470,7 +1478,7 @@
             ]
           }
         },
-        "evidence": "At Ethereum block 26112822 (hash 0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a), full RoleGranted/RoleRevoked reconstruction and hasRole(MINTER_ROLE,council) identify this independent live minter at mainnet GhoDirectFacilitator 0xe9ac5231faecb633da0fe85fcb2785b8363427d2. Verified bytecode-matched mint(account,amount) checks only MINTER_ROLE before calling GHO_TOKEN.mint; it requires no asset deposit. getThreshold() is 2, getOwners() returns three owners, VERSION() is 1.4.1, the pinned singleton is 0x41675c099f32341bf84bfc5382af534df5c7461a, module pagination terminates empty and guard/module-guard slots are zero. Pinned eth_call from this Council to Bucket Steward.updateFacilitatorBucketCapacity(mainnetGSM,311000000e18) succeeded against the current 310000000e18 capacity. This is a positive non-governor unbacked issuance route, not an allegation of compromise. The partial executionScope does not certify the entire Safe/upstream closure. Campaign adverse-path refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): 0xe9ac5231faecb633da0fe85fcb2785b8363427d2 hasRole(MINTER_ROLE,Council) 0x91d14854 and verified mint(account,amount) 0x40c10f19 retain a chosen-recipient, deposit-free path independent of ordinary governance. 0x46aa1063e5265b43663e81329333b47c517a5409 updateFacilitatorBucketCapacity(address,uint128) 0x5e107b9c remains Council-only, maximum 2x capacity per already-eligible update with per-facilitator elapsed time strictly >86400 seconds. This limits repeat growth, not prospective notice or lifetime stock; Council route delay remains zero. See executionCertificates proofs gho-council-gsm-mint / gho-council-bucket-growth and their pinned raw reads/source locations."
+        "evidence": "Execution-scope renewal at Ethereum block 26559395 (0x2cd2e7742e511ce79a66846e73209a11e459873d3ec7557aa10ee42333ae10e9, 2026-12-04T21:10:47Z): all 23 reads behind executionCertificates gho-council-20261106-00 through -22 were repeated at this pin. Twenty-two return byte-identical results: the Safe proxy, Safe singleton, GhoDirectFacilitator, GhoBucketSteward, CompatibilityFallbackHandler and GhoToken runtimes keep their recorded SHA-256 identities; getThreshold() is 2, VERSION() is 1.4.1, module pagination terminates empty, the singleton slot is unchanged and the guard slot is zero; hasRole(MINTER_ROLE,council), RISK_COUNCIL(), GHO_TOKEN(), owner(), MINIMUM_DELAY(), getControlledFacilitators(), the steward's BUCKET_MANAGER_ROLE, getFacilitatorsList() and the direct facilitator bucket are unchanged. getOwners() differs: two of the three signers were rotated on 2026-11-18 through Safe swapOwner executions (tx 0xdbd17bd6fe83c2dafe87940dc8ce086845beea40c80b0aee28a33464545802bc at block 26444030 replaced 0xb291232f480f41c75802c4a60f1d2ac03404afef with 0x0341f189e9a56bd146e6fc4f6295ced38b6a8e3c; tx 0xdaf47cd79622775689961281d58971123c4e68a4744f04f93ddde4d033ecc952 at block 26445286 replaced 0x4b752551fc6345a7de82f76fd7a5015ca16d1a74 with 0x2b99790c35a401be873fa7eb514d9220736bb1ca). The Safe's returned logs from block 26356956 to the pin contain the approvals and executions of these two swaps plus one further Council execution at block 26542851 (a MultiSendCallOnly batch of stataUSDC GSM parameter updates, no owner, threshold, module or guard event); returned logs are not an absence proof; the pinned threshold, module, guard, singleton and fallback reads themselves show no change. The 2-of-3 threshold and the conservative maximal adverse execution envelope are unchanged, and the new signer identity grants no signer-independence credit. Previous review: At Ethereum block 26112822 (hash 0x9a43012d71f59ade74c58a438ae4cf7eba960288f5357ddd8203d3a0ac51042a), full RoleGranted/RoleRevoked reconstruction and hasRole(MINTER_ROLE,council) identify this independent live minter at mainnet GhoDirectFacilitator 0xe9ac5231faecb633da0fe85fcb2785b8363427d2. Verified bytecode-matched mint(account,amount) checks only MINTER_ROLE before calling GHO_TOKEN.mint; it requires no asset deposit. getThreshold() is 2, getOwners() returns three owners, VERSION() is 1.4.1, the pinned singleton is 0x41675c099f32341bf84bfc5382af534df5c7461a, module pagination terminates empty and guard/module-guard slots are zero. Pinned eth_call from this Council to Bucket Steward.updateFacilitatorBucketCapacity(mainnetGSM,311000000e18) succeeded against the current 310000000e18 capacity. This is a positive non-governor unbacked issuance route, not an allegation of compromise. The partial executionScope does not certify the entire Safe/upstream closure. Campaign adverse-path refresh at Ethereum block 26118754 (hash 0x46fd43392d650fe2bc04e7c1549d6982a476b9e11d4aa0996323c90f6328ab10, 2026-10-04T11:41:11Z): 0xe9ac5231faecb633da0fe85fcb2785b8363427d2 hasRole(MINTER_ROLE,Council) 0x91d14854 and verified mint(account,amount) 0x40c10f19 retain a chosen-recipient, deposit-free path independent of ordinary governance. 0x46aa1063e5265b43663e81329333b47c517a5409 updateFacilitatorBucketCapacity(address,uint128) 0x5e107b9c remains Council-only, maximum 2x capacity per already-eligible update with per-facilitator elapsed time strictly >86400 seconds. This limits repeat growth, not prospective notice or lifetime stock; Council route delay remains zero. See executionCertificates proofs gho-council-gsm-mint / gho-council-bucket-growth and their pinned raw reads/source locations."
       }
     ],
     "economicCapSemantics": "unbounded",

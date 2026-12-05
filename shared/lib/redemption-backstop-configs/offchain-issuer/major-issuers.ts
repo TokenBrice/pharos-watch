@@ -231,18 +231,18 @@ export const MAJOR_ISSUER_OFFCHAIN_CONFIGS: Record<string, RedemptionBackstopCon
     ...reviewedDirectRedemptionSupplyFull,
     settlementModel: "days",
     costModel: documentedVariableFee("EEA burn fee is 0 bps; other Circle redemption fees may vary", "documented-variable"),
-    v9RouteCostTerms: { feeBpsMax: 10 },
+    v9RouteCostTerms: { feeBpsMax: 5 },
     docs: [
       sourceRef("Circle Mint", "https://www.circle.com/circle-mint", ["route", "capacity", "access", "settlement"]),
       sourceRefRouteCapacity("Circle EURC", "https://www.circle.com/eurc"),
-      sourceRef("Circle redemption structure (effective March 15, 2026)", "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644", ["fees"]),
+      sourceRef("Circle redemption structure (effective October 19, 2026; reviewed 2026-12-04)", "https://help.circle.com/support/en/usdc-eurc-redemption-structure?id=kb_article_view&sysparm_article=KB0010644", ["fees"]),
       sourceRef("Circle published KB0010644 direct Knowledge API (reviewed 2026-10-07)", "https://help.circle.com/api/sn_km_api/knowledge/articles/KB0010644?fields=number%2Cshort_description%2Ctext%2Cworkflow_state%2Csys_updated_on", ["fees"]),
       sourceRef("Circle product fee schedule", "https://help.circle.com/support/en/circle-product-fee-schedule?id=kb_article_view&sysparm_article=KB0010626", ["fees"]),
     ],
     notes: [
-      "Sol unknown-resolver wave 2026-10-07 (EXIT_ROUTE_3): the Circle USDC/EURC redemption structure effective March 15, 2026 has at most 5 bps daily base fee plus 5 bps marginal monthly net-redemption overage. The V9-only 10 bps issuer-fee ceiling is conservative across the published tiers; it does not assert that the zero-burn-fee EEA cohort pays 10 bps or assume fee credits.",
+      "Catalog correction 2026-12-04: Circle's USDC/EURC redemption structure effective on or after October 19, 2026 charges no Circle fee on Standard (formerly Basic) redemptions and 5 bps on gross Express (formerly Institutional) redemptions, retires the prior Standard tier and removes the Net Redemption Overage from all tiers. The V9-only 5 bps issuer-fee ceiling covers the Express maximum without assuming Net Mint Redemption Credits or that the zero-burn-fee EEA cohort pays it. The March 15, 2026 schedule's 5 bps base plus 5 bps overage no longer applies.",
       "Circle and its banking partners charge no outgoing redemption-wire fee; any receiving-bank fee is a third-party cost outside the issuer-fee ceiling, not asserted zero. No capacity, holder cohort or settlement promise changes. Fresh producer evidence is required to replace captured undisclosed fee evidence.",
-      "Basic has no daily fee but marginal monthly overage; Standard has a $2M/day allowance and 5 bps on net redemptions; Institutional charges 5 bps on gross redemption plus up to 5 bps marginal monthly overage. EEA zero-burn-fee scope and conditional credits do not establish universal fee zero. The KB's near-instant labels describe processing, not guaranteed completed payout.",
+      "Circle quotes Standard processing as two business days before bank settlement; Express processes near-instantly, also before bank settlement, and its fee is on gross redemption. Net Mint Redemption Credits are conditional on net minting and are not a universal exemption. Near-instant processing does not establish final bank-receipt timing.",
     ],
   },
   "usdc-circle": {

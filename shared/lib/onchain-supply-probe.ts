@@ -858,17 +858,22 @@ export const REVIEWED_ONCHAIN_SUPPLY_PLANS: Readonly<Record<string, ReviewedOnch
   },
   // Reviewed 2026-10-25 (updated 2026-11-23 cur-chains): sUSN locks shares in its
   // Ethereum token contract; conserve canonical totalSupply and isolate self-escrow
-  // beyond read satellites. Retain deprecated Sophon/TAC stock until burned; BSC
+  // beyond read satellites. Retain deprecated TAC stock until burned; BSC
   // reads zero at pin (allowZeroSupply), and Sui LayerZero OFT stays in
   // unreadableDeployments / escrowResidual until a reviewed Sui supply reader lands.
+  // Reviewed 2026-12-04 (#2394): Sophon mainnet shut down on 2026-11-30 and
+  // rpc.sophon.xyz no longer resolves, so the Sophon leg moves to
+  // unreadableDeployments like Sui. The canonical Ethereum totalSupply and
+  // self-escrow read are unchanged; former Sophon stock now stays inside the
+  // unattributed escrow residual until Noon's recovery log settles it.
   "susn-noon": {
     unreadableDeployments: [
+      { chain: "sophon", address: "0xb87dbe27db932bacaaa96478443b6519d52c5004" },
       { chain: "sui", address: "0x0a672389b7b73df60d40666ac9545433d59d3128086b9e3a425a66bbffdf4dc5::susn::SUSN" },
     ],
     aggregateContracts: [
       { chain: "ethereum" },
       supplyProbeChain("zksync"),
-      supplyProbeChain("sophon"),
       { chain: "starknet" },
       supplyProbeChain("hyperevm"),
       { chain: "base" },

@@ -672,7 +672,7 @@ describe("curation-expanded complete supply rosters", () => {
     { id: "syrupusdc-maple", canonical: "ethereum", supplies: { ethereum: 100, base: 10, arbitrum: 10, solana: 10, ink: 10, monad: 10, robinhood: 10, tempo: 10, arc: 10 } },
     { id: "syzusd-yuzu", canonical: "plasma", supplies: { plasma: 100, ethereum: 10, monad: 10, hyperevm: 10, sei: 10, pharos: 10, berachain: 10, aptos: 0.25, base: 10 } },
     { id: "susdc-spark-v1", supplies: { ethereum: 100, arbitrum: 10, base: 20, optimism: 30, unichain: 40 } },
-    { id: "susn-noon", canonical: "ethereum", supplies: { ethereum: 100, zksync: 5, sophon: 5, starknet: 5, hyperevm: 5, base: 5, citrea: 5, berachain: 5, tac: 5, solana: 5, bsc: 0 } },
+    { id: "susn-noon", canonical: "ethereum", supplies: { ethereum: 100, zksync: 5, starknet: 5, hyperevm: 5, base: 5, citrea: 5, berachain: 5, tac: 5, solana: 5, bsc: 0 } },
     { id: "apyusd-apyx", canonical: "ethereum", supplies: { ethereum: 100, base: 10, bsc: 10, monad: 10, solana: 10 } },
     { id: "uty-xsy", canonical: "base", supplies: { base: 100, avalanche: 10, katana: 20 } },
     { id: "mxne-real-mxn", supplies: { base: 100, solana: 10, stellar: 0 } },
@@ -690,14 +690,14 @@ describe("curation-expanded complete supply rosters", () => {
   });
 
   function installSupplyReads(meta: StablecoinMeta, supplies: Record<string, number>, unreadable?: string) {
-    const raw = (chain: string) => {
+    const raw = vi.fn((chain: string) => {
       if (chain === unreadable) return null;
       const contract = meta.contracts?.find((contract) => contract.chain === chain);
       if (!contract || !isFixedDecimalDeployment(contract)) {
         throw new Error(`Supply fixture requires fixed decimals for ${chain}`);
       }
       return BigInt(supplies[chain] * 10 ** contract.decimals);
-    };
+    });
     probeTrackedTokenSupplyMock.mockImplementation(async (_meta, input) =>
       raw(input.kind === "onchain-solana" ? "solana" : input.chain),
     );
@@ -712,6 +712,7 @@ describe("curation-expanded complete supply rosters", () => {
       const rawSupply = raw("aptos");
       return rawSupply == null ? null : { rawSupply, decimals: 6, ledgerVersion: "7439737313" };
     });
+    return raw;
   }
 
   it.each([undefined, "0x20c000000000000000000000e09a4cfec804f102", "0x20c000000000000000000000383a23bacb546ab9"])(
@@ -753,7 +754,7 @@ describe("curation-expanded complete supply rosters", () => {
 
   it.each(cases)("publishes $id's complete partition without double-counting representations", async ({ id, canonical, supplies }) => {
     const meta = TRACKED_META_BY_ID.get(id)!;
-    installSupplyReads(meta, supplies);
+    const read = installSupplyReads(meta, supplies);
     const price = 1.25;
     const result = await fetchCuratedAggregateOnChainMcap(meta, price, buildChainRpcs());
     const total = canonical ? supplies[canonical] : Object.values(supplies).reduce((sum, value) => sum + value, 0);
@@ -776,6 +777,7 @@ describe("curation-expanded complete supply rosters", () => {
         chain: canonical, data: `0x70a08231${residual.escrowAddress.slice(2).padStart(64, "0")}`,
       });
     } else expect(fetchOnchainUint256Mock).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalledWith("sophon");
   });
 
   it.each(cases.flatMap(({ id, supplies }) => Object.keys(supplies).map((unreadable) => ({ id, supplies, unreadable }))))(

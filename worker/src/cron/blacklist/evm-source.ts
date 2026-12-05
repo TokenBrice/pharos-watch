@@ -24,7 +24,12 @@ import {
   type RateLimitedFetch,
 } from "../../lib/evm-logs";
 import { buildBlacklistRow, type BlacklistRow, type BlacklistScanCoverageOutcome } from "../../lib/blacklist/shared";
-import { blacklistRuntimeBudgetReached, blacklistSubrequestBudgetReached, type BlacklistRunBudget } from "../../lib/blacklist/run-budget";
+import {
+  blacklistRuntimeBudgetReached,
+  blacklistShouldStopBeforeNextConfig,
+  blacklistSubrequestBudgetReached,
+  type BlacklistRunBudget,
+} from "../../lib/blacklist/run-budget";
 
 const RPC_LOG_SCAN_CHAIN_IDS = new Set(["base", "optimism", "avalanche", "bsc", "gnosis"]);
 const INDEXING_SAFETY_SEC = 15 * 60;
@@ -300,6 +305,39 @@ async function resolveRpcLogTarget(
   return null;
 }
 
+function mergeBootstrapWindow(
+  prev: FetchEvmEventsIncrementalResult,
+  next: FetchEvmEventsIncrementalResult,
+): FetchEvmEventsIncrementalResult {
+  const merged: FetchEvmEventsIncrementalResult = {
+    ...next,
+    rows: [...prev.rows, ...next.rows],
+    maxBlock: Math.max(prev.maxBlock, next.maxBlock),
+    usedRpcLogs: prev.usedRpcLogs || next.usedRpcLogs,
+    providerCalls: prev.providerCalls + next.providerCalls,
+    maxSplitDepth: Math.max(prev.maxSplitDepth, next.maxSplitDepth),
+    failureSamples: [...prev.failureSamples, ...next.failureSamples].slice(0, 4),
+  };
+  if (next.coveredTopicCount === next.topicCount) {
+    // Match single-range semantics: a successful scan that returned rows is complete, not quiet.
+    return next.coverageOutcome === "quiet" && merged.rows.length > 0
+      ? { ...merged, coverageOutcome: "complete" } : merged;
+  }
+  // Every topic still covers the completed windows; keep that frontier as the cursor. A runtime or
+  // subrequest budget stop mid-topics stays "incomplete"; only a provider gap is "partial".
+  return { ...merged, rows: prev.rows, maxBlock: prev.maxBlock, coveredTopicCount: next.topicCount,
+    scannedToBlock: prev.scannedToBlock, coverageOutcome: next.incomplete && !next.apiError ? "incomplete" : "partial" };
+}
+
+/**
+ * Scan from `fromBlock` to the safe head. Configs with bootstrap windows scan
+ * one window at a time; the returned frontier is the last contiguous block
+ * proven for every topic. The caller persists it only at config finalization:
+ * a hard crash before finalization replays from the prior durable cursor, while
+ * a handled provider gap or budget stop (`minimumConfigWindowMs` reserve or
+ * subrequest budget, checked between windows) checkpoints that frontier, so the
+ * next run resumes there instead of rescanning the dense range.
+ */
 export async function fetchEvmEventsIncremental(
   db: D1Database,
   config: ContractEventConfig,
@@ -311,6 +349,40 @@ export async function fetchEvmEventsIncremental(
   signal?: AbortSignal,
   chainRpcs?: Map<string, ChainRpcConfig>,
   knownChainHead?: number | null,
+): Promise<FetchEvmEventsIncrementalResult> {
+  const ceilings: (number | null)[] = [
+    ...(config.bootstrapWindows ?? []).map(([, to]) => to).filter((to) => to >= fromBlock),
+    null,
+  ];
+  let cursor = fromBlock;
+  let chainHead = knownChainHead ?? null;
+  let merged: FetchEvmEventsIncrementalResult | null = null;
+  for (const ceiling of ceilings) {
+    if (merged && (blacklistShouldStopBeforeNextConfig(runBudget) || blacklistSubrequestBudgetReached(runBudget))) {
+      return { ...merged, incomplete: true, coverageOutcome: "incomplete" };
+    }
+    const result = await scanEvmEventRange(db, config, apiKey, cursor, timestampCache, runBudget, rateLimit,
+      signal, chainRpcs, chainHead, ceiling);
+    merged = merged ? mergeBootstrapWindow(merged, result) : result;
+    chainHead = result.chainHead ?? chainHead;
+    if (ceiling == null || result.apiError || result.incomplete || result.scannedToBlock !== ceiling) return merged;
+    cursor = ceiling + 1;
+  }
+  return merged!;
+}
+
+async function scanEvmEventRange(
+  db: D1Database,
+  config: ContractEventConfig,
+  apiKey: string | null,
+  fromBlock: number,
+  timestampCache: Map<string, number>,
+  runBudget: BlacklistRunBudget,
+  rateLimit: RateLimitedFetch,
+  signal: AbortSignal | undefined,
+  chainRpcs: Map<string, ChainRpcConfig> | undefined,
+  knownChainHead: number | null | undefined,
+  ceilingBlock: number | null,
 ): Promise<FetchEvmEventsIncrementalResult> {
   const evmChainId = config.chain.evmChainId;
   if (evmChainId == null) {
@@ -362,7 +434,7 @@ export async function fetchEvmEventsIncremental(
     const observedSafeHead = getEvmSafeHead(evmChainId, target.chainHead);
     const targetSafeHead = safeHead ?? observedSafeHead;
     // A lagging fallback still cannot prove the original target was covered.
-    const availableSafeHead = Math.min(targetSafeHead, observedSafeHead);
+    const availableSafeHead = Math.min(targetSafeHead, observedSafeHead, ceilingBlock ?? Infinity);
     const scanToBlock = target.scanWindowBlocks != null
       ? Math.min(availableSafeHead, fromBlock + target.scanWindowBlocks - 1)
       : availableSafeHead;
@@ -456,7 +528,8 @@ export async function fetchEvmEventsIncremental(
 
     if (!preferRpcLogs && !explorerUnavailable && safeHead != null) {
       const explorerWindow = EXPLORER_LOG_SCAN_WINDOWS[config.chain.chainId];
-      const scanToBlock = explorerWindow == null ? safeHead : Math.min(safeHead, fromBlock + explorerWindow - 1);
+      const scanToBlock = Math.min(safeHead, ceilingBlock ?? Infinity,
+        explorerWindow == null ? Infinity : fromBlock + explorerWindow - 1);
       if (fromBlock > scanToBlock) {
         fetched = true;
         noRangeRequired = true;
@@ -639,8 +712,9 @@ export async function fetchEvmEventsIncremental(
       ? []
       : allRows.filter((row) => row.block_number <= minCoveredScannedToBlock);
   const coveredMaxBlock = coveredRows.reduce((max, row) => Math.max(max, row.block_number), fromBlock - 1);
+  const targetHead = safeHead == null ? null : Math.min(safeHead, ceilingBlock ?? Infinity);
   if (!incomplete && !apiError && coveredTopicCount === topicHashes.length
-    && (safeHead == null || minCoveredScannedToBlock == null || minCoveredScannedToBlock < safeHead)) {
+    && (targetHead == null || minCoveredScannedToBlock == null || minCoveredScannedToBlock < targetHead)) {
     incomplete = true;
     failureSamples.push("behind-safe-head");
   }

@@ -1030,12 +1030,12 @@ describe("escrow and unmatched-supply evidence log citations (#1683)", () => {
     expect(row("susde-ethena").reasonCodes.filter((code) => code.includes("bridge-supply"))).toEqual([]);
   });
 
-  it("keeps sUSN's probe at ethereum plus ten probed representation legs (with Sui in escrow residual)", () => {
+  it("pins sUSN's ten-leg probe (Sophon, Sui in escrow residual)", () => {
     // The probe roster is the reviewed plan matched against the catalog, not
     // the catalog's contracts list alone; pin what the probe actually reads.
     const probe = selectCuratedAggregateOnchainSupplyProbeContracts(ACTIVE_META_BY_ID.get("susn-noon")!)!;
     expect(probe.map(({ contract }) => contract.chain)).toEqual([
-      "ethereum", "zksync", "sophon", "starknet", "hyperevm", "base", "citrea", "berachain", "tac", "solana", "bsc",
+      "ethereum", "zksync", "starknet", "hyperevm", "base", "citrea", "berachain", "tac", "solana", "bsc",
     ]);
     expect(CURATED_AGGREGATE_ESCROW_RESIDUALS["susn-noon"]).toEqual({
       escrowAddress: "0xe24a3dc889621612422a64e6388927901608b91d",

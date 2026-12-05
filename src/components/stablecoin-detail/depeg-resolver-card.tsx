@@ -3,9 +3,10 @@
 import { useId } from "react";
 import { ArrowDown } from "lucide-react";
 import { ActiveDepegAlert } from "@/components/coin-notice";
-import { DDR_VERDICT_CLASSES, DEPEG_LIVE_PING_CLASS } from "@shared/lib/classification";
+import { DDR_VERDICT_CLASSES, DEPEG_LIVE_PING_CLASS, OPEN_INCIDENT_TIER_BADGES } from "@shared/lib/classification";
+import { DEPEG_LONG_RUNNING_AGE_DAYS } from "@shared/lib/depeg-config";
 import { formatDeviationBps } from "@shared/lib/format";
-import { isResolverBookAvailable } from "@/components/depeg/depeg-resolver-book-summary";
+import { isResolverBookAvailable, resolveResolverRowIncidentTier } from "@/components/depeg/depeg-resolver-book-summary";
 import {
   SEVERITY_WEIGHT,
   SUPPRESSED_REASON_LABELS,
@@ -28,7 +29,8 @@ import { StablecoinDepegResolverRows } from "@/components/depeg/depeg-resolver-r
 import { describeDdrVerdict } from "@/components/depeg/depeg-resolver-row-card-state";
 import { QueryStateNotice } from "@/components/query-error-notice";
 import { StaleDataBanner } from "@/components/stale-data-banner";
-import { useDepegResolver } from "@/hooks/api-hooks";
+import { useDepegResolver, usePegSummary } from "@/hooks/api-hooks";
+import { useMinuteClockSec, useOpenIncidentHorizonClock } from "@/hooks/use-minute-clock-sec";
 import { isDepegResolverEnabled } from "@/lib/feature-flags";
 import { SEVERITY_TONE_CLASS } from "@/lib/severity-tone";
 import { cn } from "@/lib/utils";
@@ -61,6 +63,19 @@ function formatUtcDate(sec: number): string {
 export function ActiveDepegOutlook({ stablecoinId, symbol, deviationBps }: ActiveDepegOutlookProps) {
   const enabled = isDepegResolverEnabled();
   const resolver = useDepegResolver({ enabled });
+  // The shared peg-summary query (the dossier already reads it) carries the canonical onset
+  // and re-escalation clock behind the homepage and /depeg/ long-running split.
+  const pegSummary = usePegSummary({ enabled });
+  const nowSec = useMinuteClockSec();
+  const openIncidentsAsOfSec = pegSummary.data?.openIncidentsAsOfSec;
+  // Same boundary contract as the homepage and /depeg/: hold the server clock while a crossing
+  // revalidates the shared peg summary, then fail closed (no badge) on an inconclusive refresh.
+  const horizonClockSec = useOpenIncidentHorizonClock(
+    pegSummary.data?.openIncidents,
+    openIncidentsAsOfSec,
+    nowSec > 0 ? nowSec : (openIncidentsAsOfSec ?? 0),
+    pegSummary.refetch,
+  );
   const headingId = useId();
 
   if (!enabled) return <ActiveDepegAlert symbol={symbol} deviationBps={deviationBps} forecast={null} />;
@@ -115,6 +130,10 @@ export function ActiveDepegOutlook({ stablecoinId, symbol, deviationBps }: Activ
   const blurb = resolution.tier === "recovery_likely" && (row.direction === "above" || kills.length > 0) ? null : meta.blurb;
   const factors = (kills.length > 0 ? kills : resolution.factors).slice().sort(bySeverity).slice(0, 3);
   const ageLabel = ageSec == null ? null : ageSec >= 2 * 86_400 ? `${Math.round(ageSec / 86_400)} days` : formatDurationSec(ageSec);
+  // One assessment clock (R3): the shared horizon clock above. Unmatched or unclocked incidents
+  // get no label rather than a guessed one.
+  const horizonTier = resolveResolverRowIncidentTier(row, pegSummary.data?.openIncidents, horizonClockSec);
+  const horizonBadge = horizonTier === "long_running" || horizonTier === "escalating" ? OPEN_INCIDENT_TIER_BADGES[horizonTier] : null;
 
   // Severity follows the verdict: a break the resolver expects to heal is a watch, not an alarm.
   const severe = resolution.tier === "recovery_unlikely" || resolution.tier === "at_risk";
@@ -140,6 +159,17 @@ export function ActiveDepegOutlook({ stablecoinId, symbol, deviationBps }: Activ
             Active depeg
             {ageLabel ? (
               <span className="font-medium text-foreground/70">· {ageLabel} so far</span>
+            ) : null}
+            {horizonBadge ? (
+              <span
+                data-open-incident-tier={horizonTier}
+                title={horizonTier === "escalating"
+                  ? `Re-escalated incident older than ${DEPEG_LONG_RUNNING_AGE_DAYS} days`
+                  : `Open incident older than ${DEPEG_LONG_RUNNING_AGE_DAYS} days`}
+                className={cn("inline-flex items-center rounded-full border px-2 py-0.5 text-2xs font-semibold leading-none", horizonBadge.className)}
+              >
+                {horizonBadge.label}
+              </span>
             ) : null}
           </p>
           <h2 id={headingId} className="mt-1.5 text-pretty text-lg font-semibold leading-snug text-foreground sm:text-xl">
