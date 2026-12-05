@@ -3,18 +3,18 @@
   "product": "USAT",
   "profile": "usat-v1",
   "officialIndexUrl": "https://www.anchorage.com/platform/usat-reserve-attestations",
-  "reportUrl": "https://learn.anchorage.com/09.30.26_USAT-Stablecoin-Attestation-Report-signed.pdf",
-  "reportSha256": "25e7eb881d9bd44fc835aa030af0f11d902f7261f2928bfb7740227bbf0f227c",
-  "reportByteLength": 408962,
-  "reportDate": "2026-09-30",
-  "reportAsOf": "2026-09-30T23:59:59Z",
+  "reportUrl": "https://learn.anchorage.com/10.31.26_USAT-Stablecoin-Attestation-Report.pdf",
+  "reportSha256": "3e41cecb74a43e4586ff71d6bed0d660adb829c17725e6444d170867693da78b",
+  "reportByteLength": 409046,
+  "reportDate": "2026-10-31",
+  "reportAsOf": "2026-10-31T23:59:59Z",
   "reportTimeZone": "UTC",
-  "reportIssuedAt": "2026-10-26T23:59:00Z",
+  "reportIssuedAt": "2026-11-20T23:59:00Z",
   "attestor": "Deloitte & Touche LLP",
   "attestorIdentification": {
     "method": "reviewed-inference",
     "evidence": [
-      "The September report's rendered first page names Deloitte & Touche LLP on the letterhead and bears its handwritten signature; reviewed visually on 2026-11-03.",
+      "The October report's rendered first page names Deloitte & Touche LLP on the letterhead and bears its handwritten signature; reviewed visually on 2026-12-05.",
       "The letterhead is an image and the examiner name is absent from the Poppler text extraction."
     ],
     "reReviewTrigger": "Re-review the rendered letterhead and signature for each new report or if the examiner identity changes."
@@ -26,33 +26,33 @@
     {
       "code": "cash",
       "label": "Cash",
-      "amount": "17630250"
+      "amount": "15683872"
     },
     {
       "code": "reverse-repo",
       "label": "Reverse repurchase agreements collateralized by U.S. Treasury securities, at fair value",
-      "amount": "159247000"
+      "amount": "159696000"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "Ethereum USAT redeemable tokens",
-      "amount": "175984519"
+      "amount": "174472997"
     },
     {
       "code": "celo",
       "label": "Celo USAT redeemable tokens",
-      "amount": "231545"
+      "amount": "227792"
     }
   ],
-  "reportedAssetTotal": "176877250",
-  "computedAssetTotal": "176877250",
-  "reportedLiabilityTotal": "176216064",
+  "reportedAssetTotal": "175379872",
+  "computedAssetTotal": "175379872",
+  "reportedLiabilityTotal": "174700789",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.10.0",
-    "normalizedTextSha256": "ebe870f7545551b11a8e99b7043430e0a20104a6d2bafd01b009be95414f67ca",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "7a510589506fe0efdce4a343f28617b69edcf8d494918aa0b99f39e255746f07",
     "pageCount": 8
   },
   "assuranceTier": "independent-assurance"

@@ -29,6 +29,31 @@ const cronRun = (status: string, metadata: unknown): MockTableConfig =>
   ({ match: "cron_runs", rows: [], first: { status, metadata: metadata == null ? null : JSON.stringify(metadata) } });
 
 type CoinMap = Record<string, Record<string, unknown>>;
+type Sqlite = ReturnType<typeof createLatestSchemaSqlite>["sqlite"];
+type Db = ReturnType<typeof createLatestSchemaSqlite>["db"];
+const CRON_SQL = "INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 1, ?, ?)";
+
+/** Pin the clock (when given), open a latest-schema SQLite and always close it. */
+async function withSqlite(now: number | null, run: (sqlite: Sqlite, db: Db) => Promise<void>) {
+  if (now != null) vi.spyOn(Date, "now").mockReturnValue(now * 1000);
+  const { sqlite, db } = createLatestSchemaSqlite();
+  try {
+    await run(sqlite, db);
+  } finally {
+    sqlite.close();
+  }
+}
+
+/** Day-ago and week-ago history rows for one coin, anchored on its own observation. */
+function insertTrend(sqlite: Sqlite, id: string, observedAt: number, dayTvl: number, weekTvl: number, version: string) {
+  const snapshotDate = Math.floor(observedAt / 86_400) * 86_400;
+  const insert = sqlite.prepare(`INSERT INTO dex_liquidity_history
+    (stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json)
+    VALUES (?, ?, ?, 'primary', 0.9, ?, ?)`);
+  for (const [days, tvl] of [[1, dayTvl], [7, weekTvl]]) {
+    insert.run(id, tvl, snapshotDate - days * 86_400, version, recordedVolume(observedAt - days * 86_400, 0));
+  }
+}
 const nowSecond = () => Math.floor(Date.now() / 1000);
 
 function recordedVolume(asOfSec: number, volume24hUsd: number | null) {
@@ -61,34 +86,47 @@ describe("handleDexLiquidity", () => {
   ] as const)("serves only same-epoch day/week TVL trends (%s vs %s)", async (current, historical, day, week) => {
     const now = 1_790_000_000;
     const observedAt = now - 600;
-    const snapshotDate = Math.floor(observedAt / 86_400) * 86_400;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
+    await withSqlite(now, async (sqlite, db) => {
       sqlite.prepare(`INSERT INTO dex_liquidity
         (stablecoin_id, symbol, total_tvl_usd, total_volume_24h_usd, liquidity_score, updated_at,
          coverage_class, coverage_confidence, methodology_version, volume_availability_json)
         VALUES ('usdt-tether', 'USDT', 400, 123, 80, ?, 'primary', 0.9, ?, ?)`)
         .run(now, current, recordedVolume(observedAt, 123));
-      const insertHistory = sqlite.prepare(`INSERT INTO dex_liquidity_history
-        (stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json)
-        VALUES ('usdt-tether', ?, ?, 'primary', 0.9, ?, ?)`);
-      insertHistory.run(200, snapshotDate - 86_400, historical, recordedVolume(observedAt - 86_400, 0));
-      insertHistory.run(100, snapshotDate - 7 * 86_400, historical, recordedVolume(observedAt - 7 * 86_400, 0));
+      insertTrend(sqlite, "usdt-tether", observedAt, 200, 100, historical);
       const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
       expect(body["usdt-tether"]).toMatchObject({ tvlChange24h: day, tvlChange7d: week, liquidityScore: 80, totalVolume24hUsd: 123 });
-    } finally {
-      sqlite.close();
-    }
+    });
+  });
+
+  it("bounds each coin's history read by its own clock, so a stale published row cannot widen the scan", async () => {
+    const now = 1_790_000_000;
+    const staleAt = now - 200 * 86_400;
+    await withSqlite(now, async (sqlite, db) => {
+      const insertPublished = sqlite.prepare(`INSERT INTO dex_liquidity
+        (stablecoin_id, symbol, total_tvl_usd, liquidity_score, updated_at, coverage_class, coverage_confidence, methodology_version, volume_availability_json)
+        VALUES (?, ?, 400, 80, ?, 'primary', 0.9, ?, ?)`);
+      for (const [id, at] of [["usdt-tether", now], ["usr-resolv", staleAt]] as const) {
+        insertPublished.run(id, id, at, LIQUIDITY_METHODOLOGY_VERSION, recordedVolume(at - 600, 0));
+        insertTrend(sqlite, id, at - 600, 200, 100, LIQUIDITY_METHODOLOGY_VERSION);
+      }
+      // Fresh-coin history that the stale orphan's clock used to drag into every read.
+      sqlite.prepare(`INSERT INTO dex_liquidity_history (stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence,
+        methodology_version, volume_availability_json) VALUES ('usdt-tether', 1, ?, 'primary', 0.9, ?, NULL)`).run(Math.floor(staleAt / 86_400) * 86_400, LIQUIDITY_METHODOLOGY_VERSION);
+      const batch = vi.spyOn(db, "batch");
+
+      const body = DexLiquidityMapSchema.parse(await (await handleDexLiquidity(db)).json());
+      const [, history] = await batch.mock.results[0]!.value as D1Result<{ stablecoin_id: string; snapshot_date: number }>[];
+      expect(history!.results).toHaveLength(4);
+      expect(history!.results.every((row) => row.stablecoin_id === "usr-resolv" || row.snapshot_date > staleAt)).toBe(true);
+      // The stale coin still trends against its own window.
+      for (const id of ["usdt-tether", "usr-resolv"]) expect(body[id]).toMatchObject({ tvlChange24h: 100, tvlChange7d: 300 });
+    });
   });
 
   it("publishes no TVL trend for an unobserved zero-pool placeholder row", async () => {
     const now = 1_790_000_000;
     const observedAt = now - 600;
-    const snapshotDate = Math.floor(observedAt / 86_400) * 86_400;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
+    await withSqlite(now, async (sqlite, db) => {
       const insertPublished = sqlite.prepare(
         `INSERT INTO dex_liquidity
            (stablecoin_id, symbol, total_tvl_usd, total_volume_24h_usd, total_volume_7d_usd,
@@ -101,15 +139,8 @@ describe("handleDexLiquidity", () => {
       insertPublished.run("usdc-circle", "USDC", 0, null, 0, "unobserved", 0, LIQUIDITY_METHODOLOGY_VERSION, now, recordedVolume(observedAt, null));
       // Control: a measured coin with the same history shape still trends.
       insertPublished.run("usdt-tether", "USDT", 6_000_000_000, 90, 5_400_000_000, "primary", 0.9, LIQUIDITY_METHODOLOGY_VERSION, now, recordedVolume(observedAt, 0));
-      const insertHistory = sqlite.prepare(
-        `INSERT INTO dex_liquidity_history
-           (stablecoin_id, total_tvl_usd, snapshot_date, coverage_class, coverage_confidence, methodology_version, volume_availability_json)
-         VALUES (?, ?, ?, 'primary', 0.9, ?, ?)`,
-      );
-      for (const [id, dayTvl, weekTvl] of [["usdc-circle", 5_000_000_000, 4_800_000_000], ["usdt-tether", 5_000_000_000, 4_000_000_000]] as const) {
-        insertHistory.run(id, dayTvl, snapshotDate - 86_400, LIQUIDITY_METHODOLOGY_VERSION, recordedVolume(observedAt - 86_400, 0));
-        insertHistory.run(id, weekTvl, snapshotDate - 7 * 86_400, LIQUIDITY_METHODOLOGY_VERSION, recordedVolume(observedAt - 7 * 86_400, 0));
-      }
+      insertTrend(sqlite, "usdc-circle", observedAt, 5_000_000_000, 4_800_000_000, LIQUIDITY_METHODOLOGY_VERSION);
+      insertTrend(sqlite, "usdt-tether", observedAt, 5_000_000_000, 4_000_000_000, LIQUIDITY_METHODOLOGY_VERSION);
 
       const body = await (await handleDexLiquidity(db)).json() as CoinMap;
       expect(body["usdt-tether"]).toMatchObject({ tvlChange24h: 20, tvlChange7d: 50 });
@@ -120,9 +151,7 @@ describe("handleDexLiquidity", () => {
       // collapse beside trendworthy=false (ADR-28 R1, ADR-29 R2).
       expect(body["usdc-circle"].tvlChange24h).toBeNull();
       expect(body["usdc-circle"].tvlChange7d).toBeNull();
-    } finally {
-      sqlite.close();
-    }
+    });
   });
 
   it("withholds TVL trends when a current version projection is omitted", async () => {
@@ -150,17 +179,11 @@ describe("handleDexLiquidity", () => {
 
   it.each([null, -120, -3 * 86400] as const)("never timestamps an empty DEX table with render time (producer offset %s)", async (offset) => {
     const now = 1_790_000_000;
-    vi.spyOn(Date, "now").mockReturnValue(now * 1000);
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      if (offset != null) {
-        const publishedAt = now + offset;
-        sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 1, 'ok', ?)")
-          .run(publishedAt, JSON.stringify({ outputPublishedAt: publishedAt }));
-      }
+    await withSqlite(now, async (sqlite, db) => {
+      const insert = sqlite.prepare(CRON_SQL);
+      if (offset != null) insert.run(now + offset, "ok", JSON.stringify({ outputPublishedAt: now + offset }));
       // A successful no-output attempt does not replace the served generation.
-      sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 1, 'ok', ?)")
-        .run(now, JSON.stringify({ outputPublishedAt: null }));
+      insert.run(now, "ok", JSON.stringify({ outputPublishedAt: null }));
       const res = await handleDexLiquidity(db);
       expect(await res.json()).toEqual({});
       if (offset == null) {
@@ -173,9 +196,7 @@ describe("handleDexLiquidity", () => {
         expect(res.headers.get("X-Data-Age")).toBe(String(-offset));
         expect(res.headers.get("Warning")?.includes("stale") ?? false).toBe(offset === -3 * 86400);
       }
-    } finally {
-      sqlite.close();
-    }
+    });
   });
 
   it.each([false, true])("distinguishes an empty producer advisory read from failure=%s", async (failed) => {
@@ -259,9 +280,8 @@ describe("handleDexLiquidity", () => {
   });
 
   it("retains a quality warning across skipped runs and clears it after a successful clean run", async () => {
-    const { sqlite, db } = createLatestSchemaSqlite();
-    try {
-      const insert = sqlite.prepare("INSERT INTO cron_runs (job, started_at, duration_ms, status, metadata) VALUES ('sync-dex-liquidity', ?, 1, ?, ?)");
+    await withSqlite(null, async (sqlite, db) => {
+      const insert = sqlite.prepare(CRON_SQL);
       insert.run(100, "ok", JSON.stringify({ sourceCoverage: { qualityDriftSeverity: "medium", qualityDriftFlags: ["staged-merge-drop"] } }));
       insert.run(200, "skipped_neutral", null);
       insert.run(300, "skipped_locked", null);
@@ -270,9 +290,7 @@ describe("handleDexLiquidity", () => {
       const publishedAt = nowSecond();
       insert.run(publishedAt, "ok", JSON.stringify({ outputPublishedAt: publishedAt }));
       expect((await handleDexLiquidity(db)).headers.get("Warning")).toBeNull();
-    } finally {
-      sqlite.close();
-    }
+    });
   });
 
   it.each([
@@ -415,7 +433,7 @@ describe("handleDexLiquidity", () => {
     const db = dexDb([row]);
     const batch = vi.spyOn(db, "batch");
     await readJsonResponse(await handleDexLiquidity(db), 200);
-    expect(batch.mock.calls.map(([reads]) => reads.map((read) => /FROM (dex_\w+)/.exec((read as unknown as { sql: string }).sql)?.[1])))
+    expect(batch.mock.calls.map(([reads]) => reads.map((read) => /(?:FROM|CROSS JOIN) (dex_\w+)(?![\s\S]*CROSS JOIN)/.exec((read as unknown as { sql: string }).sql)?.[1])))
       .toEqual([["dex_liquidity", "dex_liquidity_history", "dex_prices"]]);
   });
 

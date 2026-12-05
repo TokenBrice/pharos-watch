@@ -30,6 +30,12 @@ export interface DexDeploymentOutcomeWrite {
   outcome: DexDeploymentOutcome;
   providers: string[];
   certifyingProviders?: string[];
+  /**
+   * Certifying providers that returned rows for this deployment which Pharos's
+   * own admission gates rejected: the census is empty of eligible pools, but
+   * the provider did not return an empty census.
+   */
+  admissionRejectedProviders?: string[];
   reason: string;
   observedPoolCount: number;
   observedAt: number;
@@ -40,7 +46,10 @@ export interface DexDeploymentCensusFlip {
   stablecoinId: string;
   chain: string;
   address: string;
+  /** Certifying providers that returned no rows: the only provider-empty attribution. */
   providers: string[];
+  /** Certifying providers whose returned rows were all rejected by Pharos admission. */
+  admissionRejectedProviders?: string[];
 }
 
 export interface DexDeploymentOutcomeWriteDiagnostics {
@@ -173,6 +182,9 @@ export function classifyDexDeploymentOutcomes(params: {
       .filter((check) => providers.includes(check.provider) && deploymentKey(check.chain, check.address) === key)
       .map((check) => check.provider))];
     const exhaustiveSucceeded = certifyingProviders.length > 0;
+    const admissionRejectedProviders = certifyingProviders.filter((provider) => exhaustiveSuccessfulChecks.some((check) =>
+      check.provider === provider && deploymentKey(check.chain, check.address) === key &&
+      (check.providerReturnedRows ?? 0) > 0));
     const gateOpen = providers.every((provider) =>
       !DEX_DISCOVERY_EMPTY_CENSUS_GATES.has(provider) || cleanGateChecks.has(`${provider}|${key}`));
     const stagedPoolCount = params.pools.filter((pool) => matchesDeployment(pool, deployment)).length;
@@ -196,6 +208,9 @@ export function classifyDexDeploymentOutcomes(params: {
       ...legacyCensusColumns(attempt.attemptResult, attempt.legacyReason),
       providers,
       ...(attempt.attemptResult === "verified_no_pools" ? { certifyingProviders } : {}),
+      ...(attempt.attemptResult === "verified_no_pools" && admissionRejectedProviders.length > 0
+        ? { admissionRejectedProviders }
+        : {}),
       observedPoolCount,
       observedAt: params.nowSec,
     };
@@ -299,11 +314,15 @@ async function collectDeploymentCensusFlips(
       if (outcome.outcome !== "verified_no_pools") continue;
       const address = canonicalExitRouteScopedId(outcome.chain, outcome.address);
       if (priorOutcomeByKey.get(`${outcome.stablecoinId}|${outcome.chain}|${address}`) !== "observed_pools") continue;
+      // Attribute the flip only to providers that returned nothing; Pharos
+      // rejecting every returned pool is not a provider census collapse.
+      const admissionRejected = outcome.admissionRejectedProviders ?? [];
       diagnostics.censusFlips.push({
         stablecoinId: outcome.stablecoinId,
         chain: outcome.chain,
         address,
-        providers: outcome.certifyingProviders ?? [],
+        providers: (outcome.certifyingProviders ?? []).filter((provider) => !admissionRejected.includes(provider)),
+        ...(admissionRejected.length > 0 ? { admissionRejectedProviders: admissionRejected } : {}),
       });
     }
   } catch {

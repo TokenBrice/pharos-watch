@@ -27,10 +27,7 @@ const fetchIcrcLedgerTotalSupplyMock = vi.fn();
 const fetchMoveFungibleAssetSupplyMock = vi.fn();
 const fetchStellarSupplyMock = vi.hoisted(() => vi.fn());
 const observeStellarSupplyMock = vi.hoisted(() => vi.fn());
-vi.mock("../stellar-supply", () => ({
-  fetchStellarSupply: fetchStellarSupplyMock,
-  observeStellarSupply: observeStellarSupplyMock,
-}));
+vi.mock("../stellar-supply", () => ({ fetchStellarSupply: fetchStellarSupplyMock, observeStellarSupply: observeStellarSupplyMock }));
 
 vi.mock("../../../reserve-adapters/helpers", () => ({
   fetchErc20TotalSupply: (...args: unknown[]) => fetchErc20TotalSupplyMock(...args),
@@ -79,9 +76,7 @@ describe("supply deployment failure reasons", () => {
     await expect(fetchCuratedAggregateOnChainMcap(meta, 1.04, buildChainRpcs())).resolves.toBeNull();
   });
 
-  it.each([
-    "onyc-onre", "thbill-theo", "ustb-superstate", "gtusdcp-gauntlet",
-  ])("keeps %s outside preferred on-chain replacement", (id) => {
+  it.each(["onyc-onre", "thbill-theo", "ustb-superstate", "gtusdcp-gauntlet"])("keeps %s outside preferred on-chain replacement", (id) => {
     const meta = TRACKED_META_BY_ID.get(id);
     expect(meta).toBeDefined();
     expect(prefersOnChainSupplyMcap(meta!)).toBe(false);
@@ -154,9 +149,7 @@ describe("joined EVM supply observations", () => {
     const read = vi.spyOn(nativeSupply, "observeSolanaTokenSupply").mockResolvedValue({
       rawSupply: 100n * 10n ** BigInt(solana.decimals), slot: 456, observedAt: at,
     });
-    await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toMatchObject({
-      mcap: 900000, nativeSupply: 300, observedAt: at,
-    });
+    await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toMatchObject({ mcap: 900000, nativeSupply: 300, observedAt: at });
     expect(vi.mocked(evmRpc.fetchEvmUint256AtBlock).mock.calls.map(([chain]) => chain)).toEqual(["ethereum", "base"]);
     read.mockResolvedValue(null);
     await expect(fetchCuratedAggregateOnChainMcap(meta, 3000)).resolves.toBeNull();
@@ -218,7 +211,6 @@ describe("joined EVM supply observations", () => {
     await expect(fetchOnChainMcap(meta, 1)).resolves.toBeNull();
   });
 });
-
 
 function makeMeta(input: Pick<StablecoinMeta, "id" | "name" | "symbol" | "contracts">
   & { detailProvider?: StablecoinMeta["detailProvider"]; flags?: Partial<StablecoinMeta["flags"]> }): StablecoinMeta {
@@ -349,11 +341,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
   it("applies asymmetric Movement xReserve bounds (0 bps deficit fail-closed, 500 bps excess) and forwards chainRpcs", async () => {
     const chainRpcs = movementChainRpcs();
-    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({
-      rawSupply: 562_714_444_846n,
-      decimals: 6,
-      ledgerVersion: "240627708",
-    });
+    fetchMoveFungibleAssetSupplyMock.mockResolvedValue({ rawSupply: 562_714_444_846n, decimals: 6, ledgerVersion: "240627708" });
     // Live 2026-11-22 excess backing (+101.19 bps) must be admitted with ctx.chainRpcs forwarded.
     fetchOnchainUint256Mock.mockResolvedValueOnce(568_408_465_646n);
     const admitted = await fetchCuratedAggregateOnChainMcap(makeMovementMeta(), 1, chainRpcs);
@@ -372,9 +360,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
   it("fails Movement USDCx closed when its ledger observation is unavailable", async () => {
     fetchMoveFungibleAssetSupplyMock.mockResolvedValue(null);
 
-    await expect(fetchCuratedAggregateOnChainMcap(
-      makeMovementMeta(), 1, movementChainRpcs(),
-    )).resolves.toBeNull();
+    await expect(fetchCuratedAggregateOnChainMcap(makeMovementMeta(), 1, movementChainRpcs())).resolves.toBeNull();
     expect(fetchOnchainUint256Mock).not.toHaveBeenCalled();
   });
   beforeEach(() => {
@@ -435,15 +421,12 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     await expect(fetchCuratedAggregateOnChainMcap(makeSkyMeta(), 1)).resolves.toBeNull();
   });
 
+  /** CHFAU's Ethereum stock plus zero Polygon/Tempo legs; unlisted chains read as unavailable. */
+  const mockChfauErc20 = (supplies: Record<string, bigint | null>) => fetchErc20TotalSupplyMock.mockImplementation(async (input) =>
+    ({ ethereum: 49_680_021_921_656n, polygon: 0n, tempo: 0n, ...supplies } as Record<string, bigint | null>)[input?.chain ?? ""] ?? null);
+
   it("keeps CHFAU aggregate supply when reviewed native deployments have zero supply", async () => {
-    fetchErc20TotalSupplyMock.mockImplementation(async (input) => {
-      if (input?.chain === "ethereum") return 49_680_021_921_656n;
-      if (input?.chain === "polygon") return 0n;
-      if (input?.chain === "base") return 0n;
-      if (input?.chain === "tempo") return 0n;
-      if (input?.chain === "arc") return 0n;
-      return null;
-    });
+    mockChfauErc20({ base: 0n, arc: 0n });
     fetchSolanaTokenSupplyMock.mockResolvedValue(0n);
 
     const result = await fetchCuratedAggregateOnChainMcap(makeChfauMeta(), 1.12);
@@ -451,22 +434,12 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.supplySource).toBe("onchain-total-supply");
     expect(result?.mcap).toBeCloseTo(55_641_624.55225472, 6);
     expect(result?.chainCirculating?.Ethereum?.current).toBeCloseTo(55_641_624.55225472, 6);
-    expect(result?.chainCirculating?.Polygon?.current).toBe(0);
-    expect(result?.chainCirculating?.Base?.current).toBe(0);
-    expect(result?.chainCirculating?.Tempo?.current).toBe(0);
-    expect(result?.chainCirculating?.Solana?.current).toBe(0);
-    expect(result?.chainCirculating?.Arc?.current).toBe(0);
+    for (const chain of ["Polygon", "Base", "Tempo", "Solana", "Arc"]) expect(result?.chainCirculating?.[chain]?.current).toBe(0);
     expect(fetchErc20TotalSupplyMock).toHaveBeenCalledTimes(5);
   });
 
   it("fails CHFAU aggregate supply closed when a reviewed native deployment cannot be read", async () => {
-    fetchErc20TotalSupplyMock.mockImplementation(async (input) => {
-      if (input?.chain === "ethereum") return 49_680_021_921_656n;
-      if (input?.chain === "polygon") return 0n;
-      if (input?.chain === "base") return null;
-      if (input?.chain === "tempo") return 0n;
-      return null;
-    });
+    mockChfauErc20({ base: null });
 
     await expect(fetchCuratedAggregateOnChainMcap(makeChfauMeta(), 1.12)).resolves.toBeNull();
   });
@@ -615,9 +588,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
     expect(result?.chainCirculating?.Base?.current).toBeCloseTo(5_345.40392636, 6);
     expect(result?.chainCirculating?.Ethereum?.current).toBeCloseTo(7.64444464, 6);
     expect(result?.chainCirculating?.Arbitrum?.current).toBe(0);
-    expect(fetchIcrcLedgerTotalSupplyMock.mock.calls[0]?.[0]).toMatchObject({
-      canisterId: "6c7su-kiaaa-aaaar-qaira-cai",
-    });
+    expect(fetchIcrcLedgerTotalSupplyMock.mock.calls[0]?.[0]).toMatchObject({ canisterId: "6c7su-kiaaa-aaaar-qaira-cai" });
   });
 
   it("reads hbUSDT's HyperEVM-only supply through its reviewed pin when the Worker registry has no HyperEVM RPC", async () => {
@@ -632,10 +603,7 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
 
     const result = await fetchCuratedAggregateOnChainMcap(TRACKED_META_BY_ID.get("hbusdt-hyperbeat")!, 1.13, chainRpcs);
 
-    expect(result).toMatchObject({
-      supplySource: "onchain-total-supply",
-      chainCirculating: { HyperEVM: { chainId: "hyperevm" } },
-    });
+    expect(result).toMatchObject({ supplySource: "onchain-total-supply", chainCirculating: { HyperEVM: { chainId: "hyperevm" } } });
     expect(result?.mcap).toBeCloseTo(3_621_063.53, 2);
   });
 
@@ -664,7 +632,6 @@ describe("fetchCuratedAggregateOnChainMcap", () => {
       .resolves.toEqual({ reason: "partition-invalid", ratio: null });
   });
 });
-
 
 describe("curation-expanded complete supply rosters", () => {
   const cases: { id: string; canonical?: string; supplies: Record<string, number> }[] = [
@@ -811,6 +778,18 @@ describe("curation-expanded complete supply rosters", () => {
     },
   );
 
+  // At $1, 0.1 + 0.2 priced separately exceeds 0.3 in IEEE-754; raw stock is exactly conserved.
+  it.each(["uty-xsy", "strusd-tori"])("admits %s when escrow exactly equals the represented remote stock", async (id) => {
+    const meta = TRACKED_META_BY_ID.get(id)!;
+    const [canonical, first, second] = Object.keys(cases.find((entry) => entry.id === id)!.supplies);
+    installSupplyReads(meta, { [canonical]: 100, [first]: 0.1, [second]: 0.2 });
+    fetchOnchainUint256Mock.mockResolvedValue(3n * 10n ** 17n);
+    const result = await fetchCuratedAggregateOnChainMcap(meta, 1, buildChainRpcs());
+    expect(result?.mcap).toBe(100);
+    expect(Object.values(result!.chainCirculating!).find((row) => row.chainId === canonical)?.current).toBe(99.7);
+    expect(result?.chainCirculating?.[CURATED_AGGREGATE_ESCROW_RESIDUALS[id]!.unattributedChainLabel]).toBeUndefined();
+  });
+
   it.each(["ethereum", "arbitrum", "base", "optimism", "unichain"])(
     "retains an observed zero for Legacy sUSDC on %s",
     async (chain) => {
@@ -887,16 +866,12 @@ describe("discovery native supply aggregates", () => {
   it.each(cases)("rejects $id if any native leg is unreadable", async ({ id, contracts, supplies }) => {
     for (const missingIndex of supplies.keys()) {
       installReads(contracts, supplies.map((supply, index) => index === missingIndex ? null : supply));
-      await expect(fetchCuratedAggregateOnChainMcap(
-        makeMeta({ id, name: id, symbol: id, contracts }), 1.25,
-      )).resolves.toBeNull();
+      await expect(fetchCuratedAggregateOnChainMcap(makeMeta({ id, name: id, symbol: id, contracts }), 1.25)).resolves.toBeNull();
       if (id === "pyusdx-moonpay") {
         // The first failed leg must be named, never silently published as a partial aggregate.
         const failedChain = contracts[missingIndex].chain;
         const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
-        await expect(fetchCuratedAggregateOnChainMcap(
-          makeMeta({ id, name: id, symbol: id, contracts }), 1.25,
-        )).resolves.toBeNull();
+        await expect(fetchCuratedAggregateOnChainMcap(makeMeta({ id, name: id, symbol: id, contracts }), 1.25)).resolves.toBeNull();
         expectWithheld(warn, { stablecoinId: id, chain: failedChain, reason: "total-supply-read-unavailable" });
         warn.mockRestore();
       }

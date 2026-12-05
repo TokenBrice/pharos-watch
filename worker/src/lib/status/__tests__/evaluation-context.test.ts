@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DataQuality, StatusResponse } from "@shared/types/status";
 import { createLatestSchemaFixtureTracker } from "@shared/test-utils/latest-schema-sqlite";
 import type { PublicHealthAssessment } from "../../public-health-assessment";
@@ -106,11 +106,37 @@ describe("reserve checkpoint read availability", () => {
       inProgressCoins: null, deferredCoins: null, runBudgetTruncated: null,
     });
     expect(sections.sectionErrors.reserveComposition?.code).toBe("reserve_composition_query_failed");
+    expect(sections.reserveCompositionQueryErrorClass).toBe("unknown");
+  });
+
+  it.each([1, Infinity])("retries %s overloaded checkpoint read(s), naming only a terminal one by sanitized class", async (overloads) => {
+    vi.useFakeTimers();
+    try {
+      const db = mockReserveD1();
+      const prepare = db.prepare.bind(db);
+      let remaining = overloads;
+      db.prepare = ((sql: string) => {
+        const statement = prepare(sql);
+        if (!sql.includes("FROM worker_scheduled_checkpoints c") || remaining-- <= 0) return statement;
+        return Object.assign(statement, {
+          first: async () => { throw new Error("D1_ERROR: D1 DB is overloaded. Too many resources consumed within a 10 second window. secret-ref-123"); },
+        });
+      }) as typeof db.prepare;
+      const pending = loadSupplementalStatusSections(db, 10_000);
+      await vi.runAllTimersAsync();
+      const sections = await pending;
+      expect(sections.reserveCompositionQueryFailed).toBe(overloads !== 1);
+      expect(sections.reserveCompositionQueryErrorClass).toBe(overloads === 1 ? null : "d1-resource-window");
+      expect(JSON.stringify(sections)).not.toContain("secret-ref-123");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps successfully absent checkpoint distinct from unreadable checkpoint", async () => {
     const sections = await loadSupplementalStatusSections(mockReserveD1(), 10_000);
     expect(sections.reserveCompositionQueryFailed).toBe(false);
+    expect(sections.reserveCompositionQueryErrorClass).toBeNull();
     expect(sections.sectionErrors.reserveComposition).toBeUndefined();
     expect(sections.reserveComposition.inProgressCoins).toBe(0);
   });

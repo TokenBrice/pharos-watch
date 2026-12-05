@@ -77,6 +77,12 @@ export interface DexDeploymentProviderCheck {
   provider: DexDiscoveryProvider;
   status: DexDeploymentProviderCheckStatus;
   observedPoolCount?: number;
+  /**
+   * Rows the provider returned for the tracked deployment before Pharos's own
+   * admission gates. A positive count beside an empty admitted census means
+   * Pharos rejected the provider's pools, not that the provider went empty.
+   */
+  providerReturnedRows?: number;
   /** Timeout, 429, or other transport miss — do not persist as a hard provider outage. */
   retryable?: boolean;
   /**
@@ -91,7 +97,7 @@ export function makeDexDeploymentProviderCheck(
   target: Pick<ContractDeployment, "chain" | "address">,
   provider: DexDeploymentProviderCheck["provider"],
   status: DexDeploymentProviderCheck["status"],
-  extras?: Pick<DexDeploymentProviderCheck, "observedPoolCount" | "retryable" | "paginationComplete">,
+  extras?: Pick<DexDeploymentProviderCheck, "observedPoolCount" | "providerReturnedRows" | "retryable" | "paginationComplete">,
 ): DexDeploymentProviderCheck {
   return {
     chain: target.chain,
@@ -99,6 +105,7 @@ export function makeDexDeploymentProviderCheck(
     provider,
     status,
     ...(extras?.observedPoolCount !== undefined ? { observedPoolCount: extras.observedPoolCount } : {}),
+    ...(extras?.providerReturnedRows !== undefined ? { providerReturnedRows: extras.providerReturnedRows } : {}),
     ...(extras?.retryable === true ? { retryable: true } : {}),
     ...(extras?.paginationComplete !== undefined ? { paginationComplete: extras.paginationComplete } : {}),
   };

@@ -264,6 +264,27 @@ export const REVIEWED_CHAIN_SUPPLY_COLLAPSES: readonly ReviewedChainSupplyCollap
     baselineObservedAt: 1796194837, baselineUsd: 1454090.5752626013,
     evidenceUrl: "https://stablecoins.llama.fi/stablecoin/390",
   },
+  // 2026-12-05 16:01 UTC: a conserved Ethereum -> Avalanche bridge move after a mint, not a dropout (#2519 class).
+  // Ethereum hub block 26565035 reads 4,633,484.89 fUSD totalSupply(), equal to the list total; Avalanche block
+  // 102303607 reads 3,691,645.03, Monad 128192669 437,024.80 and Sonic 83648639 2,056.91. The remainder is the
+  // list's ~$502.8K Ethereum row, so the quarantined ~$3.68M Ethereum baseline (2026-12-04) is stock now on Avalanche.
+  {
+    assetId: "fusd-finchain", chainId: "ethereum",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-05T16:01:00Z") / 1000,
+    reviewedChainUsdRange: [300_000, 800_000],
+    evidenceUrl: "https://etherscan.io/token/0x9f6714c302ffe3c3bafaf2ccb44201ff64f6371c",
+  },
+  // 2026-12-05 16:01 UTC: Tempo block 52380100 reads 2,116,180.522684 pathUSD totalSupply() at
+  // 0x20c0000000000000000000000000000000000000, matching DefiLlama id 385. The 93% burn from ~30.1M is real
+  // (senpathUSD vault redemptions); the $30.12M baseline carried since 10:55 UTC is a disproven pre-burn level.
+  {
+    assetId: "pathusd-bridge", chainId: "tempo",
+    policy: "accept-observed-collapse",
+    reviewedAt: Date.parse("2026-12-05T16:01:00Z") / 1000,
+    reviewedChainUsdRange: [1_500_000, 3_000_000],
+    evidenceUrl: "https://explore.tempo.xyz/token/0x20c0000000000000000000000000000000000000",
+  },
   // GHO, 2026-11-13: not a dropout. DefiLlama peggedassets-server PR #987 (merged 2026-11-12
   // 08:05 UTC) reports GHO pre-minted into Aave's GhoReserve contracts and unborrowed
   // GhoDirectMinter liquidity as unreleased. Recomputed from chain state at Ethereum block 26404723,

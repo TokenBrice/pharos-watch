@@ -493,6 +493,12 @@ export const DEPEG_BLIND_EVENT_REVIEWS: readonly z.infer<typeof DepegBlindEventR
     sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?stablecoin=alusd-alchemix&limit=40"],
     reviewedAt: Date.UTC(2026, 10, 28, 23, 26) / 1000, expiresAt: Date.UTC(2026, 11, 12, 23, 26) / 1000,
   },
+  {
+    eventId: 89787, stablecoinId: "pmusd-precious-metals", owner: "ops", durability: "standard",
+    reason: "Reviewed 2026-12-05 16:00 UTC. Event 89787 remains open and blind (15:54:07 UTC canary, actionable blindAge 6,711s; last trusted observation 13:45:19 UTC, gap start 14:02:16 UTC). curve-onchain low-confidence $0.333852 (-6,661 bps displayed) is confirm_required; CoinGecko $0.331102 (16:00:24 UTC) falls outside the agreeing cluster. DEX reports missing-price with unavailable priced-contributor TVL and family count: $4.48M of the $4.54M retained sits in three DefiLlama-sourced Curve pools whose prices carry no observation clock (#2366), so no $1M/two-family aggregate is reachable. Structural blind coverage only, never recovery; the sustained ~67% depeg since 2026-05-02 still awaits an owner lifecycle (freeze) decision that this review neither satisfies nor extends.",
+    sources: ["https://api.pharos.watch/api/peg-summary", "https://api.pharos.watch/api/dex-liquidity", "https://api.pharos.watch/api/depeg-events?active=true", "https://github.com/TokenBrice/pharos-watch/issues/2366"],
+    reviewedAt: Date.UTC(2026, 11, 5, 16, 0) / 1000, expiresAt: Date.UTC(2026, 11, 19, 16, 0) / 1000,
+  },
 ];
 
 export function resolveDepegBlindEventReviews(nowSec: number, reviews: readonly unknown[] = DEPEG_BLIND_EVENT_REVIEWS) {

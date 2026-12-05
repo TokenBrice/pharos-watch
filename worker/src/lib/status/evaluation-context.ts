@@ -19,6 +19,27 @@ import {
 } from "./onchain-data-quality";
 import { getStatusSectionMessage } from "./section-errors";
 import { logWorkerEvent } from "../structured-log";
+import { isD1ResourceWindowError, isRetriableD1OverloadError } from "../d1-overload-retry";
+
+/**
+ * Closed vocabulary for a failed reserve overview read. Operators can attribute
+ * `reserve_composition_query_failed` from cron metadata; raw error text stays
+ * in Worker logs and never reaches a public payload.
+ */
+export type ReserveCompositionQueryErrorClass =
+  | "d1-resource-window"
+  | "d1-overloaded"
+  | "d1-error"
+  | "invalid-evidence"
+  | "unknown";
+
+function classifyReserveCompositionQueryError(error: unknown): ReserveCompositionQueryErrorClass {
+  if (isD1ResourceWindowError(error)) return "d1-resource-window";
+  if (isRetriableD1OverloadError(error)) return "d1-overloaded";
+  if (String(error).includes("D1_ERROR")) return "d1-error";
+  const name = error instanceof Error ? error.name : null;
+  return name === "ZodError" || name === "SyntaxError" ? "invalid-evidence" : "unknown";
+}
 
 export interface SupplementalStatusSections {
   sectionErrors: StatusResponse["sectionErrors"];
@@ -26,6 +47,8 @@ export interface SupplementalStatusSections {
   datasetFreshness: StatusResponse["datasetFreshness"];
   reserveComposition: StatusResponse["reserveComposition"];
   reserveCompositionQueryFailed: boolean;
+  /** Set only with `reserveCompositionQueryFailed`; self-check metadata only. */
+  reserveCompositionQueryErrorClass: ReserveCompositionQueryErrorClass | null;
 }
 
 export async function loadSupplementalStatusSections(
@@ -55,6 +78,7 @@ export async function loadSupplementalStatusSections(
   const datasetFreshness = await getDatasetFreshness(db);
   let reserveComposition: StatusResponse["reserveComposition"] = emptyReserveComposition();
   let reserveCompositionQueryFailed = false;
+  let reserveCompositionQueryErrorClass: ReserveCompositionQueryErrorClass | null = null;
   try {
     const reserveOverviewData = await computeReserveCompositionOverview(db, now, resolveScheduledSlotPolicy("fourHourlyReserveSync"));
     const reserveAssessment = evaluateReserveCompositionStatus({
@@ -69,6 +93,7 @@ export async function loadSupplementalStatusSections(
     };
   } catch (err) {
     reserveCompositionQueryFailed = true;
+    reserveCompositionQueryErrorClass = classifyReserveCompositionQueryError(err);
     reserveComposition = unavailableReserveComposition();
     logWorkerEvent({
       scope: "status",
@@ -77,6 +102,7 @@ export async function loadSupplementalStatusSections(
       route: "status",
       source: "reserve_composition",
       message: "Reserve composition overview unavailable",
+      metadata: { errorClass: reserveCompositionQueryErrorClass },
       error: err,
     });
     sectionErrors.reserveComposition = {
@@ -91,6 +117,7 @@ export async function loadSupplementalStatusSections(
     datasetFreshness,
     reserveComposition,
     reserveCompositionQueryFailed,
+    reserveCompositionQueryErrorClass,
   };
 }
 

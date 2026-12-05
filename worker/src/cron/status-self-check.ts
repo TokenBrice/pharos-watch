@@ -1000,6 +1000,8 @@ export async function runStatusSelfCheck(db: D1Database, options: StatusSelfChec
       ...(failedOutputReads.size > 0 ? { failedOutputReads: [...failedOutputReads] } : {}),
       evidenceReadFailures,
       confirmedReadFailures,
+      ...(raw.reserveCompositionQueryErrorClass
+        ? { reserveCompositionQueryErrorClass: raw.reserveCompositionQueryErrorClass } : {}),
       ...(unreadablePublicSections.length > 0 ? { unreadablePublicSections } : {}),
       ...(heldPublicComponents.length > 0 ? { heldPublicComponents } : {}),
       ...(operatorHeld ? { operatorStatusHeld: operatorHeld } : {}),

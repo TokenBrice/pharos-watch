@@ -14,7 +14,7 @@ import {
 } from "../lib/safety-score-v9/supply-attribution-source-contract";
 import { buildSafetyScoreV9SupplyAttributionSource } from "../lib/safety-score-v9/supply-attribution-source";
 import { loadStablecoinsCache, type StablecoinsCacheLoadResult } from "../lib/stablecoins-cache";
-import { runWithOverloadRetry } from "../lib/d1-overload-retry";
+import { isRetriableD1OverloadError, runWithOverloadRetry } from "../lib/d1-overload-retry";
 import {
   buildSafetyScoreV9PegProvenanceSeedCacheEntry,
   captureSafetyScoreV9PegProvenanceById,
@@ -33,7 +33,9 @@ import { loadMatchingCoreStablecoinsPublishedAt } from "../lib/v9-slot-window";
 import { safeErrorMessage } from "../lib/safe-error-message";
 
 export const V9_INPUT_STABLECOINS_SETTLE_MAX_WAIT_MS = 3 * 60_000;
-const V9_INPUT_STABLECOINS_SETTLE_POLL_MS = 2_500;
+// The settle poll runs in the busiest minutes of the hour (:15-:19); 5 s halves
+// its D1 query load against the 3-minute cap at negligible readiness latency.
+const V9_INPUT_STABLECOINS_SETTLE_POLL_MS = 5_000;
 
 interface ActiveStablecoinsProgressRow {
   started_at: number;
@@ -56,6 +58,10 @@ type StablecoinsCacheReadiness =
       cacheUpdatedAt: number | null;
       pendingStartedAt: number | null;
       pendingStage: string | null;
+      /** Polls whose readiness reads D1 rejected as overloaded. */
+      overloadedPolls: number;
+      /** The final poll could not read readiness evidence at all. */
+      lastPollReadFailure: "d1-overloaded" | null;
     };
 
 async function readActiveStablecoinsProgress(
@@ -103,35 +109,52 @@ async function waitForStablecoinsCacheReadiness(
   const pollMs = options.pollMs ?? V9_INPUT_STABLECOINS_SETTLE_POLL_MS;
   const waitStartedAt = Date.now();
   let pendingStartedAt: number | null = null;
+  let cacheUpdatedAt: number | null = null;
+  let pendingStage: string | null = null;
+  let overloadedPolls = 0;
+  let lastPollReadFailure: "d1-overloaded" | null = null;
 
   while (true) {
     throwIfAborted(signal);
-    const [cacheUpdatedAt, progress, admittedPublishedAt] = await Promise.all([
-      getCacheUpdatedAt(db, "stablecoins"),
-      readActiveStablecoinsProgress(db, signal),
-      options.expectedSlotStartedAt === undefined
-        ? Promise.resolve(null)
-        : loadMatchingCoreStablecoinsPublishedAt(db, options.expectedSlotStartedAt, signal),
-    ]);
-    throwIfAborted(signal);
-    pendingStartedAt = progress?.started_at ?? pendingStartedAt;
+    try {
+      const [polledCacheUpdatedAt, progress, admittedPublishedAt] = await Promise.all([
+        getCacheUpdatedAt(db, "stablecoins"),
+        readActiveStablecoinsProgress(db, signal),
+        options.expectedSlotStartedAt === undefined
+          ? Promise.resolve(null)
+          : loadMatchingCoreStablecoinsPublishedAt(db, options.expectedSlotStartedAt, signal),
+      ]);
+      throwIfAborted(signal);
+      cacheUpdatedAt = polledCacheUpdatedAt;
+      pendingStage = progress?.stage ?? null;
+      pendingStartedAt = progress?.started_at ?? pendingStartedAt;
+      lastPollReadFailure = null;
 
-    // Absence of a lease does not prove that the due producer has started.
-    // Require its live-cache publication evidence, retaining the active-run fence.
-    const expectedSlotReady = options.expectedSlotStartedAt === undefined
-      || (admittedPublishedAt != null && admittedPublishedAt === cacheUpdatedAt);
-    if (expectedSlotReady && (pendingStartedAt == null
-      || (cacheUpdatedAt != null && cacheUpdatedAt >= pendingStartedAt))) {
-      const cache = await loadStablecoinsCache(db, { mode: "strict", contract: "published" });
-      if (options.expectedSlotStartedAt === undefined
-        || (cache.kind === "ok" && cache.updatedAt === admittedPublishedAt)) {
-        return {
-          status: "ready",
-          cache,
-          waitedMs: Date.now() - waitStartedAt,
-          pendingStartedAt,
-        };
+      // Absence of a lease does not prove that the due producer has started.
+      // Require its live-cache publication evidence, retaining the active-run fence.
+      const expectedSlotReady = options.expectedSlotStartedAt === undefined
+        || (admittedPublishedAt != null && admittedPublishedAt === cacheUpdatedAt);
+      if (expectedSlotReady && (pendingStartedAt == null
+        || (cacheUpdatedAt != null && cacheUpdatedAt >= pendingStartedAt))) {
+        const cache = await loadStablecoinsCache(db, { mode: "strict", contract: "published" });
+        if (options.expectedSlotStartedAt === undefined
+          || (cache.kind === "ok" && cache.updatedAt === admittedPublishedAt)) {
+          return {
+            status: "ready",
+            cache,
+            waitedMs: Date.now() - waitStartedAt,
+            pendingStartedAt,
+          };
+        }
       }
+    } catch (error) {
+      rethrowIfAborted(error, signal);
+      // A 10 s D1 resource window outlasts the per-read sub-second retries.
+      // Readiness is unconfirmed, never assumed: keep polling, and at the cap
+      // fall through to the pending (prior fixed input preserved) result.
+      if (!isRetriableD1OverloadError(error)) throw error;
+      overloadedPolls++;
+      lastPollReadFailure = "d1-overloaded";
     }
 
     const waitedMs = Date.now() - waitStartedAt;
@@ -141,7 +164,9 @@ async function waitForStablecoinsCacheReadiness(
         waitedMs,
         cacheUpdatedAt,
         pendingStartedAt,
-        pendingStage: progress?.stage ?? null,
+        pendingStage,
+        overloadedPolls,
+        lastPollReadFailure,
       };
     }
 
@@ -195,6 +220,8 @@ export async function prepareSafetyScoreV9Input(
         cacheUpdatedAt: stablecoinsReadiness.cacheUpdatedAt,
         pendingStablecoinsStartedAt: stablecoinsReadiness.pendingStartedAt,
         pendingStablecoinsStage: stablecoinsReadiness.pendingStage,
+        readinessOverloadedPolls: stablecoinsReadiness.overloadedPolls,
+        readinessLastPollReadFailure: stablecoinsReadiness.lastPollReadFailure,
       },
     });
   }

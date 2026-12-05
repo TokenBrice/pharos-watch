@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { mockRegistry } from "../../../test-helpers/cron";
 import type { DiscoveryRunCheckpoint } from "../types";
 import { makeNoopD1 } from "../../../test-helpers/noop-d1";
+import { mockD1 } from "@shared/test-utils/mock-d1";
 
 vi.mock("@shared/lib/stablecoins/worker-runtime-registry", () => {
   const stablecoins = [
@@ -164,42 +165,47 @@ describe("syncDexDiscovery", () => {
     } finally { spy.mockRestore(); }
   });
 
-  it("degrades and names the provider when two deployments flip to verified-empty", async () => {
+  it.each([false, true])(
+    "attributes two observed-to-empty flips to the provider only when it returned no rows (admission-rejected: %s)",
+    async (admissionRejected) => {
     const nowSec = 1_700_000_000;
     vi.mocked(crawlCoin).mockResolvedValueOnce({
       pools: [],
       unresolvedChains: [],
       checkedDeploymentKeys: [],
-      deploymentOutcomes: [
-        {
-          stablecoinId: "coin-a", chain: "ethereum", address: "0xaaa", outcome: "verified_no_pools",
-          providers: ["coingecko", "dexscreener", "curve"], certifyingProviders: ["coingecko"], reason: "empty", observedPoolCount: 0, observedAt: nowSec,
-        },
-        {
-          stablecoinId: "coin-a", chain: "ethereum", address: "0xbbb", outcome: "verified_no_pools",
-          providers: ["coingecko", "dexscreener", "curve"], certifyingProviders: ["coingecko"], reason: "empty", observedPoolCount: 0, observedAt: nowSec,
-        },
-      ],
+      deploymentOutcomes: ["0xaaa", "0xbbb"].map((address) => ({
+        stablecoinId: "coin-a", chain: "ethereum", address, outcome: "verified_no_pools" as const,
+        providers: ["coingecko", "dexscreener", "curve"], certifyingProviders: ["coingecko"],
+        // CoinGecko returned each deployment's only pool; the price-coherence gate rejected it.
+        ...(admissionRejected ? { admissionRejectedProviders: ["coingecko"] } : {}),
+        reason: "empty", observedPoolCount: 0, observedAt: nowSec,
+      })),
     });
-    // The first upsert is the static-inaccessible batch; the crawl batch
-    // carries the diagnostics collector.
+    // The first upsert is the static-inaccessible batch; the crawl batch runs
+    // the real flip collector against two prior observed_pools rows.
     vi.mocked(upsertDexDeploymentOutcomes)
       .mockImplementationOnce(async (_db, rows) => rows.length)
-      .mockImplementationOnce(async (_db, rows, _signal, diagnostics) => {
-        for (const row of rows) {
-          diagnostics?.censusFlips.push({
-            stablecoinId: row.stablecoinId,
-            chain: row.chain,
-            address: row.address,
-            providers: row.certifyingProviders ?? [],
-          });
-        }
-        return rows.length;
+      .mockImplementationOnce(async (_db, rows, signal, diagnostics) => {
+        const actual = await vi.importActual<typeof import("../deployment-outcomes")>("../deployment-outcomes");
+        return actual.upsertDexDeploymentOutcomes(mockD1([
+          { match: "FROM dex_deployment_outcomes", rows: rows.map((row) => ({
+            stablecoin_id: row.stablecoinId, chain: row.chain, contract_address: row.address, outcome: "observed_pools",
+          })) },
+          { match: "INSERT INTO dex_deployment_outcomes", rows: [], runMeta: { changes: 1 } },
+        ]), rows, signal, diagnostics);
       });
 
     const result = await syncDexDiscovery(db, null);
     const metadata = JSON.parse(result.metadata ?? "{}");
 
+    expect(metadata.censusFlipCount).toBe(2);
+    if (admissionRejected) {
+      expect(result.status).toBe("ok");
+      expect(metadata.quality?.reasons ?? []).not.toContain("dex-discovery-census-collapse:coingecko");
+      expect([metadata.censusFlipProviderCounts, metadata.censusCollapseProviders]).toEqual([{}, []]);
+      expect(metadata.censusFlipExamples[0]).toMatchObject({ providers: [], admissionRejectedProviders: ["coingecko"] });
+      return;
+    }
     expect(result.status).toBe("degraded");
     expect(metadata.reason).toBe("dex-discovery-census-collapse");
     expect(metadata.quality.reasons).toContain("dex-discovery-census-collapse:coingecko");
