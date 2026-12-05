@@ -271,6 +271,10 @@ export async function crawlCoinGeckoPoolsStage({
         { maxRetries: 0, timeoutMs: DISCOVERY_STAGE_TIMEOUT_MS.cgOnchain },
       );
       let schemaDegraded = result.schemaDegraded;
+      const trackedAddress = canonicalExitRouteScopedId(chain, address);
+      // Readable rows naming the tracked leg, counted before known-pool dedupe and
+      // admission: Pharos rejecting every returned pool is not a provider-empty census.
+      let providerReturnedRows = 0;
       for (const pool of result.pools) {
         let parsed: ParsedPool | null;
         try {
@@ -286,6 +290,10 @@ export async function crawlCoinGeckoPoolsStage({
           continue;
         }
 
+        if (parsed.baseTokenAddress === trackedAddress || parsed.quoteTokenAddress === trackedAddress) {
+          providerReturnedRows++;
+        }
+
         const poolId = canonicalExitRouteScopedKey(chain, parsed.poolAddress);
         if (context.hasKnownPool(poolId)) continue;
 
@@ -294,7 +302,7 @@ export async function crawlCoinGeckoPoolsStage({
           parsed,
           poolId,
           chain,
-          trackedAddress: canonicalExitRouteScopedId(chain, address),
+          trackedAddress,
           context,
           coherence: coherenceRejections,
         });
@@ -314,7 +322,12 @@ export async function crawlCoinGeckoPoolsStage({
           { chain, address },
           "coingecko",
           classification.status,
-          { retryable: classification.retryable, paginationComplete: result.complete },
+          {
+            retryable: classification.retryable,
+            paginationComplete: result.complete,
+            // A failed or degraded read is no row count (R1).
+            ...(classification.status === "success" ? { providerReturnedRows } : {}),
+          },
         ),
         ...(classification.error ? { error: classification.error } : {}),
       });

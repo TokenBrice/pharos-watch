@@ -2,7 +2,7 @@ import { isBlockedDexId } from "../../lib/dex-cron-constants";
 import { logWorkerEventArgs } from "../../lib/structured-log";
 import { canonicalExitRouteScopedId, canonicalExitRouteScopedKey } from "@shared/types/exit-route-identity";
 import { throwIfAborted } from "../../lib/abort";
-import { shouldAttemptFetch, recordOutcome } from "../../lib/circuit-breaker";
+import { shouldAttemptFetch, recordOutcome, type CircuitOutcomeDecision } from "../../lib/circuit-breaker";
 import { DS_CHAIN_MAP } from "../../lib/chain-registry";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import { DEX_PRICE_OBSERVATION_MIN_TVL_USD } from "../../lib/dex-cron-constants";
@@ -65,21 +65,39 @@ export function createDexScreenerDiscoveryRunState(): DexScreenerDiscoveryRunSta
   };
 }
 
+const CLOUDFLARE_RATE_LIMIT_1015 = /\berror code:\s*1015\b/i;
+
+/**
+ * A hard refusal poisons the whole run even when earlier requests succeeded:
+ * the provider refused us, so a success count is no longer evidence that it is
+ * healthy. Recording those successes let intermittent 429/1015 traffic heal the
+ * circuit forever, so the run kept paying the pacing delay per target.
+ *
+ * A Cloudflare 1015 HTTP 429 before any request succeeded is neutral instead:
+ * DexScreener's zone throttles the Worker's shared egress IP before Pharos did
+ * any provider work, so it is no evidence about DexScreener's health. Neutral
+ * neither heals nor trips the breaker; other refusals (403, challenge pages,
+ * 5xx, a 1015 body under 2xx) stay failures.
+ */
+export function classifyDexScreenerDiscoveryOutcome(runState: DexScreenerDiscoveryRunState): CircuitOutcomeDecision {
+  const refusal = runState.hardRefusal;
+  if (refusal == null) return runState.successfulRequests > 0 ? "success" : "failure";
+  return runState.successfulRequests === 0 && refusal.status === 429 &&
+    CLOUDFLARE_RATE_LIMIT_1015.test(refusal.error ?? "")
+    ? "neutral"
+    : "failure";
+}
+
 export async function finalizeDexScreenerDiscoveryRun(
   db: D1Database,
   runState: DexScreenerDiscoveryRunState,
   dependencies = defaultDexScreenerPoolsStageDependencies,
 ): Promise<void> {
   if (runState.outcomeRecorded || runState.attemptedRequests === 0) return;
-  // A hard refusal poisons the whole run even when earlier requests succeeded:
-  // the provider refused us, so a success count is no longer evidence that it
-  // is healthy. Recording those successes let intermittent 429/1015 traffic heal
-  // the circuit forever, so the run kept paying the pacing delay per target.
-  await dependencies.recordOutcome(
-    db,
-    DEXSCREENER_LIQUIDITY_CIRCUIT,
-    runState.successfulRequests > 0 && runState.hardRefusal == null,
-  );
+  const outcome = classifyDexScreenerDiscoveryOutcome(runState);
+  if (outcome !== "neutral") {
+    await dependencies.recordOutcome(db, DEXSCREENER_LIQUIDITY_CIRCUIT, outcome === "success");
+  }
   runState.outcomeRecorded = true;
 }
 

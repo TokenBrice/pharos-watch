@@ -6,42 +6,27 @@ import type * as DexScreener from "../../../lib/dexscreener";
 
 const fetchDsTokenPairsWithStatusMock = vi.hoisted(() => vi.fn());
 const fetchDsTokenPoolsWithStatusMock = vi.hoisted(() => vi.fn());
-const censusStageMocks = vi.hoisted(() => ({
-  aquarius: vi.fn(),
-  tezos: vi.fn(),
-  iconBalanced: vi.fn(),
-  kavaSwap: vi.fn(),
-}));
+const censusStageMocks = vi.hoisted(() => ({ aquarius: vi.fn(), tezos: vi.fn(), iconBalanced: vi.fn(), kavaSwap: vi.fn() }));
 
 vi.mock("../../dex-liquidity/crawl-helpers", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../../dex-liquidity/crawl-helpers")>();
-  return {
-    ...actual,
-    crawlTokenPools: vi.fn().mockResolvedValue({ stoppedEarly: false }),
-  };
+  return { ...actual, crawlTokenPools: vi.fn().mockResolvedValue({ stoppedEarly: false }) };
 });
 
 vi.mock("../../../lib/abort", async () => {
   const actual = await vi.importActual<typeof import("../../../lib/abort")>("../../../lib/abort");
-  return {
-    ...actual,
-    sleepWithSignal: vi.fn(async () => {}),
-  };
+  return { ...actual, sleepWithSignal: vi.fn(async () => {}) };
 });
 
 vi.mock("../../../lib/coingecko-onchain", async () => {
-  const actual = await vi.importActual<typeof import("../../../lib/coingecko-onchain")>(
-    "../../../lib/coingecko-onchain",
-  );
+  const actual = await vi.importActual<typeof import("../../../lib/coingecko-onchain")>("../../../lib/coingecko-onchain");
   return {
     ...actual,
     fetchCgTokenPoolsWithStatus: vi.fn(async () => ({ transportOk: true, schemaDegraded: false, complete: true, pools: [] })),
   };
 });
 
-vi.mock("../../../lib/fetch-retry", () => ({
-  fetchJsonWithRetry: vi.fn(),
-}));
+vi.mock("../../../lib/fetch-retry", () => ({ fetchJsonWithRetry: vi.fn() }));
 
 vi.mock("../../../lib/dexscreener", async (importOriginal) => ({
   ...(await importOriginal<typeof DexScreener>()),
@@ -56,21 +41,13 @@ vi.mock("../../../lib/circuit-breaker", () => ({
   recordOutcomeSafe: vi.fn(async () => null),
 }));
 
-vi.mock("../crawl-soroban-pools", () => ({
-  crawlSorobanPoolsStage: censusStageMocks.aquarius,
-}));
+vi.mock("../crawl-soroban-pools", () => ({ crawlSorobanPoolsStage: censusStageMocks.aquarius }));
 
-vi.mock("../crawl-tezos-pools", () => ({
-  crawlTezosPoolsStage: censusStageMocks.tezos,
-}));
+vi.mock("../crawl-tezos-pools", () => ({ crawlTezosPoolsStage: censusStageMocks.tezos }));
 
-vi.mock("../crawl-icon-balanced-pools", () => ({
-  crawlIconBalancedPoolsStage: censusStageMocks.iconBalanced,
-}));
+vi.mock("../crawl-icon-balanced-pools", () => ({ crawlIconBalancedPoolsStage: censusStageMocks.iconBalanced }));
 
-vi.mock("../crawl-kava-swap-pools", () => ({
-  crawlKavaSwapPoolsStage: censusStageMocks.kavaSwap,
-}));
+vi.mock("../crawl-kava-swap-pools", () => ({ crawlKavaSwapPoolsStage: censusStageMocks.kavaSwap }));
 
 import { crawlCoin } from "../crawl-sources";
 import { crawlSundaeSwapPoolsStage } from "../crawl-sundaeswap-pools";
@@ -78,6 +55,7 @@ import { crawlCoinGeckoPoolsStage } from "../crawl-coingecko-pools";
 import {
   crawlDexScreenerPoolsStage,
   createDexScreenerDiscoveryRunState,
+  classifyDexScreenerDiscoveryOutcome,
   finalizeDexScreenerDiscoveryRun,
 } from "../crawl-dexscreener-pools";
 import { createCrawlStageContext, knownPoolIdKey } from "../staged-pool";
@@ -93,11 +71,7 @@ import { QUALITY_MULTIPLIERS } from "../../../lib/dex-cron-constants";
 function createMockDb(): D1Database {
   return makeNoopD1({
     prepare: () => ({
-      bind: () => ({
-        all: async () => ({ results: [] }),
-        first: async () => null,
-        run: async () => ({ success: true, meta: {} }),
-      }),
+      bind: () => ({ all: async () => ({ results: [] }), first: async () => null, run: async () => ({ success: true, meta: {} }) }),
       all: async () => ({ results: [] }),
       first: async () => null,
       run: async () => ({ success: true, meta: {} }),
@@ -108,17 +82,18 @@ function createMockDb(): D1Database {
   });
 }
 
-const crawlFixtureCoin = () => crawlCoin(
-  createMockDb(), "test-coin", [{ chain: "ethereum", address: "0xAbC", decimals: 18 }], null, new Set(),
-);
+const at = (chain: string, address: string, decimals = 18) => ({ chain, address, decimals });
+const crawl = (id: string, targets: Parameters<typeof crawlCoin>[2], apiKey: string | null = null, known = new Set<string>()) =>
+  crawlCoin(createMockDb(), id, targets, apiKey, known);
+const cgPools = (pools: unknown[]) => ({ transportOk: true, schemaDegraded: false, complete: true, pools: pools as never[] });
+const crawlTwoCoins = async (db: D1Database, runState: ReturnType<typeof createDexScreenerDiscoveryRunState>) => {
+  await crawlCoin(db, "first-test-coin", [at("ethereum", "0xabc")], null, new Set(), undefined, undefined, undefined, runState);
+  await crawlCoin(db, "second-test-coin", [at("bsc", "0xdef")], null, new Set(), undefined, undefined, undefined, runState);
+};
+const crawlFixtureCoin = () => crawl("test-coin", [at("ethereum", "0xAbC")]);
 
 function createCoinGeckoStageContext() {
-  return createCrawlStageContext({
-    stablecoinId: "usdc-circle",
-    knownPoolIds: new Set(),
-    nowSec: 1_800_000_000,
-    pools: [],
-  });
+  return createCrawlStageContext({ stablecoinId: "usdc-circle", knownPoolIds: new Set(), nowSec: 1_800_000_000, pools: [] });
 }
 
 describe("crawlCoin DexScreener hardening", () => {
@@ -164,9 +139,7 @@ describe("crawlCoin DexScreener hardening", () => {
         volume: { h24: 1000, h6: 0, h1: 0, m5: 0 }, pairCreatedAt: null,
       }],
     });
-    const context = createCrawlStageContext({
-      stablecoinId: "test-coin", knownPoolIds: new Set(), nowSec: 1_800_000_000, pools: [],
-    });
+    const context = createCrawlStageContext({ stablecoinId: "test-coin", knownPoolIds: new Set(), nowSec: 1_800_000_000, pools: [] });
     const result = await crawlDexScreenerPoolsStage({
       db: createMockDb(), targets: [["solana", "MintCase"]], context,
       runState: createDexScreenerDiscoveryRunState(),
@@ -207,10 +180,7 @@ describe("crawlCoin DexScreener hardening", () => {
     expect(malformedLog).toMatchObject({
       message: expect.stringContaining("[dex-discovery] dexscreener malformed pair for ethereum:0xAbC"),
       metadata: { arguments: [expect.objectContaining({
-        pairAddress: "0xbadpool",
-        dexId: "uniswap-v3",
-        baseToken: null,
-        quoteToken: "0xquote",
+        pairAddress: "0xbadpool", dexId: "uniswap-v3", baseToken: null, quoteToken: "0xquote",
       })] },
     });
   });
@@ -230,21 +200,13 @@ describe("crawlCoin DexScreener hardening", () => {
     }) as never;
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValueOnce({
       ok: true,
-      pairs: [
-        pair("0xabsent", null),
-        pair("0xmissingh24", { h6: 1, h1: 0, m5: 0 }),
-        pair("0xzero", { h24: 0, h6: 0, h1: 0, m5: 0 }),
-      ],
+      pairs: [pair("0xabsent", null), pair("0xmissingh24", { h6: 1, h1: 0, m5: 0 }), pair("0xzero", { h24: 0, h6: 0, h1: 0, m5: 0 })],
     });
 
     const result = await crawlFixtureCoin();
 
     const volumeByPool = Object.fromEntries(result.pools.map((pool) => [pool.poolId, pool.volume24h]));
-    expect(volumeByPool).toEqual({
-      "ethereum:0xabsent": null,
-      "ethereum:0xmissingh24": null,
-      "ethereum:0xzero": 0,
-    });
+    expect(volumeByPool).toEqual({ "ethereum:0xabsent": null, "ethereum:0xmissingh24": null, "ethereum:0xzero": 0 });
   });
 
   it("reports every eligible DexScreener pair in the deployment census, including known pools, not blocked venues", async () => {
@@ -268,19 +230,10 @@ describe("crawlCoin DexScreener hardening", () => {
       ],
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [{ chain: "ethereum", address: "0xabc", decimals: 18 }],
-      null,
-      new Set([knownPoolIdKey("test-coin", "ethereum:0xknownpool")]),
-    );
+    const result = await crawl("test-coin", [at("ethereum", "0xabc")], null, new Set([knownPoolIdKey("test-coin", "ethereum:0xknownpool")]));
 
     expect(result.pools.map((pool) => pool.poolId)).toEqual(["ethereum:0xnewpool"]);
-    expect(result.deploymentOutcomes[0]).toMatchObject({
-      outcome: "observed_pools",
-      observedPoolCount: 2,
-    });
+    expect(result.deploymentOutcomes[0]).toMatchObject({ outcome: "observed_pools", observedPoolCount: 2 });
   });
 
   it("records one DexScreener failure for a crawl with only target errors", async () => {
@@ -288,13 +241,7 @@ describe("crawlCoin DexScreener hardening", () => {
 
     vi.mocked(fetchDsTokenPairsWithStatus).mockRejectedValueOnce(new Error("DexScreener boom"));
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [{ chain: "ethereum", address: "0xabc", decimals: 18 }],
-      null,
-      new Set(),
-    );
+    const result = await crawl("test-coin", [at("ethereum", "0xabc")]);
 
     expect(result).toMatchObject({ pools: [], unresolvedChains: [] });
     expect(result.deploymentOutcomes[0]).toMatchObject({ outcome: "provider_inaccessible" });
@@ -305,21 +252,9 @@ describe("crawlCoin DexScreener hardening", () => {
   it("records DexScreener discovery success when any target request reaches the source", async () => {
     vi.mocked(fetchDsTokenPairsWithStatus)
       .mockRejectedValueOnce(new Error("first target failed"))
-      .mockResolvedValueOnce({
-        ok: true,
-        pairs: [],
-      });
+      .mockResolvedValueOnce({ ok: true, pairs: [] });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [
-        { chain: "ethereum", address: "0xabc", decimals: 18 },
-        { chain: "bsc", address: "0xdef", decimals: 18 },
-      ],
-      null,
-      new Set(),
-    );
+    const result = await crawl("test-coin", [at("ethereum", "0xabc"), at("bsc", "0xdef")]);
 
     expect(result).toMatchObject({ pools: [], unresolvedChains: [] });
     expect(recordOutcome).toHaveBeenCalledTimes(1);
@@ -336,75 +271,35 @@ describe("crawlCoin DexScreener hardening", () => {
       return { ok: true, pairs: [] };
     });
 
-    await crawlCoin(
-      createMockDb(),
-      "first-test-coin",
-      [{ chain: "ethereum", address: "0xabc", decimals: 18 }],
-      null,
-      new Set(),
-    );
-    await crawlCoin(
-      createMockDb(),
-      "second-test-coin",
-      [{ chain: "bsc", address: "0xdef", decimals: 18 }],
-      null,
-      new Set(),
-    );
+    await crawl("first-test-coin", [at("ethereum", "0xabc")]);
+    await crawl("second-test-coin", [at("bsc", "0xdef")]);
 
     expect(events).toEqual(["pace", "fetch", "pace", "fetch"]);
     expect(dsRateLimit).toHaveBeenCalledTimes(2);
   });
 
-  it("latches a hard refusal across coin crawls and records one run-level failure", async () => {
+  it.each([
+    // A first-request Cloudflare 1015 throttles the shared egress IP: neutral, neither heals nor trips.
+    [429, "HTTP 429; body starts with: error code: 1015", "neutral"],
+    [403, "HTTP 403; body starts with: <!DOCTYPE html> Just a moment...", "failure"],
+  ] as const)("latches a %s hard refusal across coin crawls and records one run-level %s", async (status, error, outcome) => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValueOnce({
-      ok: false,
-      pairs: [],
-      status: 429,
-      contentType: "text/plain",
-      error: "HTTP 429; body starts with: error code: 1015",
-      hardRefusal: true,
+      ok: false, pairs: [], status, contentType: "text/plain", error, hardRefusal: true,
     });
     const db = createMockDb();
     const runState = createDexScreenerDiscoveryRunState();
 
-    await crawlCoin(
-      db,
-      "first-test-coin",
-      [{ chain: "ethereum", address: "0xabc", decimals: 18 }],
-      null,
-      new Set(),
-      undefined,
-      undefined,
-      undefined,
-      runState,
-    );
-    await crawlCoin(
-      db,
-      "second-test-coin",
-      [{ chain: "bsc", address: "0xdef", decimals: 18 }],
-      null,
-      new Set(),
-      undefined,
-      undefined,
-      undefined,
-      runState,
-    );
+    await crawlTwoCoins(db, runState);
     await finalizeDexScreenerDiscoveryRun(db, runState);
 
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(1);
     expect(fetchDsTokenPoolsWithStatus).not.toHaveBeenCalled();
     expect(shouldAttemptFetch).toHaveBeenCalledTimes(1);
-    expect(recordOutcome).toHaveBeenCalledTimes(1);
-    expect(recordOutcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false);
+    expect(classifyDexScreenerDiscoveryOutcome(runState)).toBe(outcome);
+    expect(vi.mocked(recordOutcome).mock.calls).toEqual(outcome === "neutral" ? [] : [[db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false]]);
     expect(runState).toMatchObject({
-      attemptedRequests: 1,
-      successfulRequests: 0,
-      hardRefusal: {
-        status: 429,
-        contentType: "text/plain",
-        error: expect.stringContaining("1015"),
-      },
+      attemptedRequests: 1, successfulRequests: 0, outcomeRecorded: true, hardRefusal: { status, contentType: "text/plain", error },
     });
     const hardRefusalLog = warnSpy.mock.calls.find(
       ([message]) =>
@@ -412,12 +307,8 @@ describe("crawlCoin DexScreener hardening", () => {
         message.includes('"event":"dex_discovery.dexscreener_hard_refusal"'),
     )?.[0];
     expect(JSON.parse(String(hardRefusalLog))).toMatchObject({
-      scope: "lib",
-      level: "warn",
-      event: "dex_discovery.dexscreener_hard_refusal",
-      job: "sync-dex-discovery",
-      provider: "dexscreener",
-      status: 429,
+      scope: "lib", level: "warn", event: "dex_discovery.dexscreener_hard_refusal", job: "sync-dex-discovery", provider: "dexscreener",
+      status,
     });
   });
 
@@ -426,85 +317,37 @@ describe("crawlCoin DexScreener hardening", () => {
     vi.mocked(fetchDsTokenPairsWithStatus)
       .mockResolvedValueOnce({ ok: true, pairs: [] })
       .mockResolvedValueOnce({
-        ok: false,
-        pairs: [],
-        status: 429,
-        contentType: "text/plain",
-        error: "HTTP 429; body starts with: error code: 1015",
+        ok: false, pairs: [], status: 429, contentType: "text/plain", error: "HTTP 429; body starts with: error code: 1015",
         hardRefusal: true,
       });
     const db = createMockDb();
     const runState = createDexScreenerDiscoveryRunState();
 
-    await crawlCoin(
-      db,
-      "first-test-coin",
-      [{ chain: "ethereum", address: "0xabc", decimals: 18 }],
-      null,
-      new Set(),
-      undefined,
-      undefined,
-      undefined,
-      runState,
-    );
-    await crawlCoin(
-      db,
-      "second-test-coin",
-      [{ chain: "bsc", address: "0xdef", decimals: 18 }],
-      null,
-      new Set(),
-      undefined,
-      undefined,
-      undefined,
-      runState,
-    );
+    await crawlTwoCoins(db, runState);
     await finalizeDexScreenerDiscoveryRun(db, runState);
 
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(2);
     expect(recordOutcome).toHaveBeenCalledTimes(1);
     // The refusal poisons the run: an earlier success is not evidence of health.
     expect(recordOutcome).toHaveBeenCalledWith(db, CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false);
-    expect(runState).toMatchObject({
-      attemptedRequests: 2,
-      successfulRequests: 1,
-      hardRefusal: { status: 429 },
-      outcomeRecorded: true,
-    });
+    expect(runState).toMatchObject({ attemptedRequests: 2, successfulRequests: 1, hardRefusal: { status: 429 }, outcomeRecorded: true });
   });
 
   it("stops later targets after a refusal and records the failure immediately", async () => {
     vi.spyOn(console, "warn").mockImplementation(() => {});
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValueOnce({
-      ok: false,
-      pairs: [],
-      status: 429,
-      contentType: "text/plain",
-      error: "HTTP 429",
-      hardRefusal: true,
+      ok: false, pairs: [], status: 429, contentType: "text/plain", error: "HTTP 429", hardRefusal: true,
     });
     const runState = createDexScreenerDiscoveryRunState();
-    const context = createCrawlStageContext({
-      stablecoinId: "test-coin",
-      knownPoolIds: new Set(),
-      nowSec: 1_800_000_000,
-      pools: [],
-    });
+    const context = createCrawlStageContext({ stablecoinId: "test-coin", knownPoolIds: new Set(), nowSec: 1_800_000_000, pools: [] });
 
     const { providerChecks, stoppedEarly } = await crawlDexScreenerPoolsStage({
-      db: createMockDb(),
-      targets: [
-        ["ethereum", "0xabc"],
-        ["bsc", "0xdef"],
-      ],
-      context,
-      runState,
+      db: createMockDb(), targets: [["ethereum", "0xabc"], ["bsc", "0xdef"]], context, runState,
     });
 
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(1);
     expect(stoppedEarly).toBe(false);
-    expect(providerChecks).toEqual([
-      expect.objectContaining({ provider: "dexscreener", status: "failure", retryable: true }),
-    ]);
+    expect(providerChecks).toEqual([expect.objectContaining({ provider: "dexscreener", status: "failure", retryable: true })]);
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.DEXSCREENER_LIQUIDITY, false);
     expect(runState).toMatchObject({ outcomeRecorded: true, successfulRequests: 0 });
   });
@@ -516,46 +359,21 @@ describe("crawlCoin DexScreener hardening", () => {
   });
 
   it("keeps CoinGecko onchain staging output aligned with current discovery rows, past a blocked venue", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([
         coinGeckoPool({ id: "intents", address: "0xIntents", dex: "near-intents" }) as never,
         coinGeckoPool() as never,
         coinGeckoPool({ id: "rhea", address: "0xRhea", dex: "rhea-finance" }) as never,
-      ],
-    });
+      ]));
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "ethereum", address: "0xAbC", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key");
 
     expect(result.unresolvedChains).toEqual([]);
     expect(result.pools.map((pool) => pool.poolId)).toEqual(["ethereum:0xpool", "ethereum:0xrhea"]);
     expect(result.pools[0]).toMatchObject({
-      poolId: "ethereum:0xpool",
-      stablecoinId: "usdc-circle",
-      source: "cg_onchain",
-      chain: "ethereum",
-      protocol: "uniswap-v3",
-      dexId: "uniswap-v3",
-      symbol: "USDC / USDT",
-      tvlUsd: 220000,
-      volume24h: 18000,
-      qualityMultiplier: QUALITY_MULTIPLIERS["generic"],
-      poolType: "cg-concentrated",
-      feeTier: null,
-      balanceRatio: null,
-      baseToken: "0xabc",
-      quoteToken: "0xquote",
-      quoteSymbol: null,
-      priceUsd: 1.0002,
-      lockedLiqPct: null,
+      poolId: "ethereum:0xpool", stablecoinId: "usdc-circle", source: "cg_onchain", chain: "ethereum", protocol: "uniswap-v3",
+      dexId: "uniswap-v3", symbol: "USDC / USDT", tvlUsd: 220000, volume24h: 18000, qualityMultiplier: QUALITY_MULTIPLIERS["generic"],
+      poolType: "cg-concentrated", feeTier: null, balanceRatio: null, baseToken: "0xabc", quoteToken: "0xquote", quoteSymbol: null,
+      priceUsd: 1.0002, lockedLiqPct: null,
     });
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, true);
     expect(crawlTokenPools).not.toHaveBeenCalled();
@@ -569,39 +387,18 @@ describe("crawlCoin DexScreener hardening", () => {
   });
 
   it("preserves non-EVM CoinGecko pool and token identities from provider ingress", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([
         coinGeckoPool({
           id: "solana_PoolCase", address: "PoolCase", name: "EUSD / USDC", network: "solana",
           baseToken: "MintCase", quoteToken: "QuoteCase", dex: "raydium", basePrice: "1", quotePrice: "1",
         }) as never,
-      ],
-    });
+      ]));
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "eusd-telcoin",
-      [{ chain: "solana", address: "MintCase", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("eusd-telcoin", [at("solana", "MintCase", 6)], "test-key");
 
-    expect(fetchCgTokenPoolsWithStatus).toHaveBeenCalledWith(
-      "solana",
-      "MintCase",
-      expect.any(AbortSignal),
-      "test-key",
-      expect.any(Object),
-    );
+    expect(fetchCgTokenPoolsWithStatus).toHaveBeenCalledWith("solana", "MintCase", expect.any(AbortSignal), "test-key", expect.any(Object));
     expect(result.pools).toHaveLength(1);
-    expect(result.pools[0]).toMatchObject({
-      poolId: "solana:PoolCase",
-      baseToken: "MintCase",
-      quoteToken: "QuoteCase",
-    });
+    expect(result.pools[0]).toMatchObject({ poolId: "solana:PoolCase", baseToken: "MintCase", quoteToken: "QuoteCase" });
   });
 
   it("preserves non-EVM DexScreener identities and rejects case-distinct token matches", async () => {
@@ -619,50 +416,22 @@ describe("crawlCoin DexScreener hardening", () => {
       })),
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [{ chain: "solana", address: "MintCase", decimals: 6 }],
-      null,
-      new Set(),
-    );
+    const result = await crawl("test-coin", [at("solana", "MintCase", 6)]);
 
-    expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledWith(
-      "solana",
-      "MintCase",
-      expect.any(AbortSignal),
-      expect.any(Number),
-      0,
-    );
+    expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledWith("solana", "MintCase", expect.any(AbortSignal), expect.any(Number), 0);
     expect(result.pools).toHaveLength(1);
-    expect(result.pools[0]).toMatchObject({
-      poolId: "solana:PoolCase",
-      baseToken: "MintCase",
-      quoteToken: "QuoteCase",
-    });
+    expect(result.pools[0]).toMatchObject({ poolId: "solana:PoolCase", baseToken: "MintCase", quoteToken: "QuoteCase" });
   });
 
   it("keeps shared CoinGecko onchain pools distinct across stablecoins", async () => {
     const sharedPool = coinGeckoPool() as never;
     vi.mocked(fetchCgTokenPoolsWithStatus)
-      .mockResolvedValueOnce({ transportOk: true, schemaDegraded: false, complete: true, pools: [sharedPool] })
-      .mockResolvedValueOnce({ transportOk: true, schemaDegraded: false, complete: true, pools: [sharedPool] });
+      .mockResolvedValueOnce(cgPools([sharedPool]))
+      .mockResolvedValueOnce(cgPools([sharedPool]));
 
     const knownPoolIds = new Set<string>();
-    const usdcResult = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "ethereum", address: "0xAbC", decimals: 6 }],
-      "test-key",
-      knownPoolIds,
-    );
-    const usdtResult = await crawlCoin(
-      createMockDb(),
-      "usdt-tether",
-      [{ chain: "ethereum", address: "0xQuote", decimals: 6 }],
-      "test-key",
-      knownPoolIds,
-    );
+    const usdcResult = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key", knownPoolIds);
+    const usdtResult = await crawl("usdt-tether", [at("ethereum", "0xQuote", 6)], "test-key", knownPoolIds);
 
     expect(usdcResult.pools.map((pool) => pool.poolId)).toEqual(["ethereum:0xpool"]);
     expect(usdtResult.pools.map((pool) => pool.poolId)).toEqual(["ethereum:0xpool"]);
@@ -672,11 +441,7 @@ describe("crawlCoin DexScreener hardening", () => {
   });
 
   it("rejects CoinGecko onchain pools whose tracked token price is implausible", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([
         coinGeckoPool({
           id: "eth_0xc537e898cd774e2dcba3b14ea6f34c93d5ea45e1-2236",
           address: "0xc537e898cd774e2dcba3b14ea6f34c93d5ea45e1-2236", name: "XAUt / sUSDS",
@@ -686,16 +451,9 @@ describe("crawlCoin DexScreener hardening", () => {
           baseToken: "0x68749665ff8d2d112fa859aa293f07a622782f38",
           quoteToken: "0xa3931d71877c0e7a3148cb7eb4463524fec27fbd", dex: "carbon-defi-ethereum",
         }) as never,
-      ],
-    });
+      ]));
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "xaut-tether",
-      [{ chain: "ethereum", address: "0x68749665ff8d2d112fa859aa293f07a622782f38", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("xaut-tether", [at("ethereum", "0x68749665ff8d2d112fa859aa293f07a622782f38", 6)], "test-key");
 
     expect(result.pools).toEqual([]);
   });
@@ -716,20 +474,9 @@ describe("crawlCoin DexScreener hardening", () => {
       base_token_price_native_currency: "0.0", quote_token_price_native_currency: "0.0",
       base_token_price_quote_token: null, quote_token_price_base_token: null,
     });
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [brokenPool],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([brokenPool]));
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usn-noon",
-      [{ chain: "sophon", address: "0xc1aa99", decimals: 18 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("usn-noon", [at("sophon", "0xc1aa99")], "test-key");
 
     expect(result.pools).toEqual([]);
   });
@@ -744,20 +491,9 @@ describe("crawlCoin DexScreener hardening", () => {
       base_token_price_quote_token: "1.0005451588", quote_token_price_base_token: "0.9994551383",
       base_token_price_native_currency: "0.000401420873955884", quote_token_price_native_currency: "0.000401202155087959",
     });
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [coherentPool],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce(cgPools([coherentPool]));
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "test-coin",
-      [{ chain: "zksync", address: "0xusn", decimals: 18 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("test-coin", [at("zksync", "0xusn")], "test-key");
 
     expect(result.pools).toHaveLength(1);
     expect(result.pools[0]).toMatchObject({ poolId: "zksync:0xpool", priceUsd: 1.0018122159 });
@@ -771,9 +507,12 @@ describe("crawlCoin DexScreener hardening", () => {
     ["known invalid", "bad", true], ["mixed valid/unreadable", "mixed", false],
     ["zero", "0", false], ["sub-floor", "999", false],
     ["blocked venue", "blocked", false], ["explicit empty", "empty", false],
+    ["incoherent pair", "75000", false],
   ])("inspects CG required evidence before census/dedupe: %s %s", async (kind, tvl, known) => {
     const row = coinGeckoPool();
     Object.assign(row.attributes, { reserve_in_usd: kind === "identity" ? "75000" : tvl });
+    // A 576 bps pair-ratio divergence (the drained cUSDO/YUSD/wM shape) fails price coherence.
+    if (kind === "incoherent pair") Object.assign(row.attributes, { base_token_price_quote_token: "0.9455" });
     if (kind.startsWith("dex ")) {
       row.attributes.reserve_in_usd = "75000";
       Object.assign(row.relationships.dex.data, { id: tvl });
@@ -788,25 +527,24 @@ describe("crawlCoin DexScreener hardening", () => {
     }
     const pools = kind === "null row" ? [null] : kind === "throwing parse" ? [{}]
       : tvl === "empty" ? [] : tvl === "mixed" ? [null, coinGeckoPool()] : [row];
-    const degraded = !["zero", "sub-floor", "blocked venue", "explicit empty"].includes(kind);
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue({
-      transportOk: true, schemaDegraded: false, complete: true, pools: pools as never,
-    });
+    const degraded = !["zero", "sub-floor", "blocked venue", "explicit empty", "incoherent pair"].includes(kind);
+    // Admission-rejected rows are provider-returned, not a provider-empty census.
+    const returnedRows = ["zero", "sub-floor", "blocked venue", "incoherent pair"].includes(kind) ? 1 : 0;
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools(pools));
     const context = createCoinGeckoStageContext();
     const knownIds = new Set(known ? [knownPoolIdKey("usdc-circle", "ethereum:0xpool")] : []);
     for (const id of knownIds) context.knownPoolIds.add(id);
     const stage = await crawlCoinGeckoPoolsStage({
-      db: createMockDb(), coinTargets: [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
+      db: createMockDb(), coinTargets: [at("ethereum", "0xabc", 6)],
       cgApiKey: "test-key", context,
     });
     expect(stage.providerChecks).toEqual([expect.objectContaining({
       status: degraded ? "degraded" : "success", paginationComplete: true,
-      ...(degraded ? { error: "coingecko-malformed-payload" } : {}),
+      ...(degraded ? { error: "coingecko-malformed-payload" } : { providerReturnedRows: returnedRows }),
     })]);
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, true);
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValue({ ok: true, degraded: true, pairs: [] });
-    const result = await crawlCoin(createMockDb(), "usdc-circle",
-      [{ chain: "ethereum", address: "0xabc", decimals: 6 }], "test-key", knownIds);
+    const result = await crawl("usdc-circle", [at("ethereum", "0xabc", 6)], "test-key", knownIds);
     expect(crawlTokenPools).toHaveBeenCalledTimes(degraded ? 1 : 0);
     expect(fetchDsTokenPairsWithStatus).toHaveBeenCalledTimes(degraded ? 1 : 0);
     expect(result.pools).toHaveLength(tvl === "mixed" ? 1 : 0);
@@ -814,45 +552,30 @@ describe("crawlCoin DexScreener hardening", () => {
       outcome: tvl === "mixed" ? "observed_pools" : degraded ? "provider_inaccessible" : "verified_no_pools",
       ...(degraded && tvl !== "mixed" ? { reason: "Provider census is not exhaustive for this chain" } : {}),
     });
+    expect(result.deploymentOutcomes[0]?.admissionRejectedProviders).toEqual(returnedRows > 0 ? ["coingecko"] : undefined);
   });
 
   it("records bad responses as CoinGecko transport failures, retryable with a provider-specific class", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue({
-      transportOk: false,
-      schemaDegraded: false,
-      complete: false,
-      pools: [],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue({ transportOk: false, schemaDegraded: false, complete: false, pools: [] });
 
     const result = await crawlCoinGeckoPoolsStage({
       db: createMockDb(),
-      coinTargets: [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
+      coinTargets: [at("ethereum", "0xabc", 6)],
       cgApiKey: "test-key",
       context: createCoinGeckoStageContext(),
     });
 
     expect(result.providerChecks).toEqual([
       {
-        chain: "ethereum",
-        address: "0xabc",
-        provider: "coingecko",
-        status: "failure",
-        retryable: true,
-        paginationComplete: false,
+        chain: "ethereum", address: "0xabc", provider: "coingecko", status: "failure", retryable: true, paginationComplete: false,
         error: "coingecko-transport-failure",
       },
     ]);
 
     vi.mocked(recordOutcome).mockClear();
-    const crawl = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "ethereum", address: "0xAbC", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const crawled = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key");
 
-    expect(crawl.pools).toEqual([]);
+    expect(crawled.pools).toEqual([]);
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, false);
   });
 
@@ -861,75 +584,30 @@ describe("crawlCoin DexScreener hardening", () => {
       .mockRejectedValueOnce(new DOMException("request timed out", "TimeoutError"))
       .mockRejectedValueOnce(new TypeError("network failed"))
       .mockRejectedValueOnce(new SyntaxError("Unexpected token"))
-      .mockResolvedValueOnce({
-        transportOk: true,
-        schemaDegraded: true,
-        complete: true,
-        pools: [],
-      });
+      .mockResolvedValueOnce({ transportOk: true, schemaDegraded: true, complete: true, pools: [] });
 
     const result = await crawlCoinGeckoPoolsStage({
       db: createMockDb(),
-      coinTargets: [
-        { chain: "ethereum", address: "0xabc", decimals: 6 },
-        { chain: "ethereum", address: "0xdef", decimals: 6 },
-        { chain: "ethereum", address: "0xghi", decimals: 6 },
-        { chain: "ethereum", address: "0xjkl", decimals: 6 },
-      ],
+      coinTargets: ["0xabc", "0xdef", "0xghi", "0xjkl"].map((address) => at("ethereum", address, 6)),
       cgApiKey: "test-key",
       context: createCoinGeckoStageContext(),
     });
 
     expect(result.providerChecks).toEqual([
+      { chain: "ethereum", address: "0xabc", provider: "coingecko", status: "failure", retryable: true, error: "coingecko-timeout" },
+      { chain: "ethereum", address: "0xdef", provider: "coingecko", status: "failure", retryable: true, error: "coingecko-fetch-error" },
+      { chain: "ethereum", address: "0xghi", provider: "coingecko", status: "degraded", error: "coingecko-malformed-payload" },
       {
-        chain: "ethereum",
-        address: "0xabc",
-        provider: "coingecko",
-        status: "failure",
-        retryable: true,
-        error: "coingecko-timeout",
-      },
-      {
-        chain: "ethereum",
-        address: "0xdef",
-        provider: "coingecko",
-        status: "failure",
-        retryable: true,
-        error: "coingecko-fetch-error",
-      },
-      {
-        chain: "ethereum",
-        address: "0xghi",
-        provider: "coingecko",
-        status: "degraded",
-        error: "coingecko-malformed-payload",
-      },
-      {
-        chain: "ethereum",
-        address: "0xjkl",
-        provider: "coingecko",
-        status: "degraded",
-        paginationComplete: true,
+        chain: "ethereum", address: "0xjkl", provider: "coingecko", status: "degraded", paginationComplete: true,
         error: "coingecko-malformed-payload",
       },
     ]);
   });
 
   it("keeps CoinGecko schema-degraded responses out of circuit failure accounting", async () => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true,
-      schemaDegraded: true,
-      complete: true,
-      pools: [],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({ transportOk: true, schemaDegraded: true, complete: true, pools: [] });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "ethereum", address: "0xAbC", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key");
 
     expect(result.pools).toEqual([]);
     expect(recordOutcome).toHaveBeenCalledWith(expect.anything(), CIRCUIT_SOURCE.CG_ONCHAIN, true);
@@ -940,9 +618,7 @@ describe("crawlCoin DexScreener hardening", () => {
   });
 
   it.each([false, true, "unreadable"] as const)("allows fallback after a capped CG census and only complete GT suppresses DexScreener: %s", async (gtComplete) => {
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({
-      transportOk: true, schemaDegraded: false, complete: false, pools: [],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValueOnce({ transportOk: true, schemaDegraded: false, complete: false, pools: [] });
     vi.mocked(crawlTokenPools).mockImplementationOnce(async (config) => {
       if (gtComplete === "unreadable") {
         const actual = await vi.importActual<typeof import("../../dex-liquidity/crawl-helpers")>("../../dex-liquidity/crawl-helpers");
@@ -957,7 +633,7 @@ describe("crawlCoin DexScreener hardening", () => {
       return { stoppedEarly: false };
     });
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValue({ ok: true, degraded: true, pairs: [] });
-    const result = await crawlCoin(createMockDb(), "usdc-circle", [{ chain: "ethereum", address: "0xAbC", decimals: 6 }], "test-key", new Set());
+    const result = await crawl("usdc-circle", [at("ethereum", "0xAbC", 6)], "test-key");
     expect(crawlTokenPools).toHaveBeenCalledTimes(1);
     if (gtComplete === "unreadable") expect(result.deploymentOutcomes[0]).toMatchObject({
       outcome: "provider_inaccessible", reason: "Provider census is not exhaustive for this chain",
@@ -969,24 +645,11 @@ describe("crawlCoin DexScreener hardening", () => {
   it("preserves non-EVM token case in GeckoTerminal requests", async () => {
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValueOnce({ ok: true, pairs: [] });
     vi.mocked(crawlTokenPools).mockImplementationOnce(async (config) => {
-      expect(config.tokens).toEqual([
-        {
-          sourceChain: "solana",
-          ourChain: "solana",
-          address: "MintCase",
-          stablecoinId: "eusd-telcoin",
-        },
-      ]);
+      expect(config.tokens).toEqual([{ sourceChain: "solana", ourChain: "solana", address: "MintCase", stablecoinId: "eusd-telcoin" }]);
       return { stoppedEarly: false };
     });
 
-    await crawlCoin(
-      createMockDb(),
-      "eusd-telcoin",
-      [{ chain: "solana", address: "MintCase", decimals: 6 }],
-      null,
-      new Set(),
-    );
+    await crawl("eusd-telcoin", [at("solana", "MintCase", 6)]);
 
     expect(crawlTokenPools).toHaveBeenCalledTimes(1);
   });
@@ -1015,10 +678,7 @@ describe("crawlCoin DexScreener hardening", () => {
     vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) => {
       const isCurve = String(url).includes("api.curve.finance");
       events.push(isCurve ? "curve" : "tickers");
-      return {
-        response: new Response(null, { status: 200 }),
-        body: isCurve ? { data: { poolData: [] } } : { tickers: [] },
-      };
+      return { response: new Response(null, { status: 200 }), body: isCurve ? { data: { poolData: [] } } : { tickers: [] } };
     });
     censusStageMocks.aquarius.mockImplementation(async () => {
       events.push("aquarius");
@@ -1037,21 +697,9 @@ describe("crawlCoin DexScreener hardening", () => {
       return { providerChecks: [] };
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [
-        { chain: "ethereum", address: "0xabc", decimals: 6 },
-        { chain: "plasma", address: "0xdef", decimals: 6 },
-      ],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("usdc-circle", [at("ethereum", "0xabc", 6), at("plasma", "0xdef", 6)], "test-key");
 
-    expect(result).toMatchObject({
-      pools: [],
-      unresolvedChains: [],
-    });
+    expect(result).toMatchObject({ pools: [], unresolvedChains: [] });
     expect(events).toEqual([
       "cg:eth",
       "cg:plasma",
@@ -1100,7 +748,7 @@ describe("crawlCoin DexScreener hardening", () => {
         });
         const onProviderStage = vi.fn(async (_provider: string) => {});
         await crawlCoin(
-          createMockDb(), "usdc-circle", [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
+          createMockDb(), "usdc-circle", [at("ethereum", "0xabc", 6)],
           "test-key", new Set(), undefined, undefined, undefined, undefined, onProviderStage,
         );
         expect(vi.mocked(fetchJsonWithRetry).mock.calls.filter(([url]) => String(url).includes("/tickers")), name)
@@ -1114,7 +762,7 @@ describe("crawlCoin DexScreener hardening", () => {
   it("honors an early stop between the serial census stages", async () => {
     censusStageMocks.tezos.mockResolvedValueOnce({ providerChecks: [], stoppedEarly: true });
 
-    const result = await crawlCoin(createMockDb(), "usdc-circle", [], "test-key", new Set());
+    const result = await crawl("usdc-circle", [], "test-key");
 
     expect(result).toMatchObject({ pools: [], unresolvedChains: [] });
     expect(censusStageMocks.aquarius).toHaveBeenCalledTimes(1);
@@ -1126,61 +774,28 @@ describe("crawlCoin DexScreener hardening", () => {
   it("contains optional Curve timeouts without failing the coin crawl", async () => {
     const timeout = new DOMException("The operation was aborted due to timeout", "TimeoutError");
 
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([]));
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValue({ ok: true, pairs: [] });
     vi.mocked(fetchJsonWithRetry).mockImplementation(async (url) => {
       if (String(url).includes("api.curve.finance")) throw timeout;
-      return {
-        response: new Response(null, { status: 200 }),
-        body: { tickers: [] },
-      };
+      return { response: new Response(null, { status: 200 }), body: { tickers: [] } };
     });
 
     await expect(
-      crawlCoin(
-        createMockDb(),
-        "usdc-circle",
-        [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
-        "test-key",
-        new Set(),
-      ),
-    ).resolves.toMatchObject({
-      pools: [],
-      unresolvedChains: [],
-    });
+      crawl("usdc-circle", [at("ethereum", "0xabc", 6)], "test-key"),
+    ).resolves.toMatchObject({ pools: [], unresolvedChains: [] });
   });
 
   it("reports chains unsupported by every discovery pool provider", async () => {
     const warnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
 
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue({
-      transportOk: true,
-      schemaDegraded: false,
-      complete: true,
-      pools: [],
-    });
-    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({
-      response: new Response(null, { status: 200 }),
-      body: { tickers: [] },
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([]));
+    vi.mocked(fetchJsonWithRetry).mockResolvedValueOnce({ response: new Response(null, { status: 200 }), body: { tickers: [] } });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "unsupported-chain", address: "0xabc", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("usdc-circle", [at("unsupported-chain", "0xabc", 6)], "test-key");
 
     expect(result.unresolvedChains).toEqual(["unsupported-chain"]);
-    expect(warnSpy).toHaveBeenCalledWith(
-      expect.stringContaining("unsupported-chain"),
-    );
+    expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining("unsupported-chain"));
   });
 
   it("persists CoinGecko ticker price-only records without synthetic pool metrics", async () => {
@@ -1200,37 +815,14 @@ describe("crawlCoin DexScreener hardening", () => {
       },
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
-      null,
-      new Set(),
-    );
+    const result = await crawl("usdc-circle", [at("ethereum", "0xabc", 6)]);
 
     expect(result.pools).toEqual([
       {
-        poolId: "orderbook:kinesis:usdc-circle",
-        stablecoinId: "usdc-circle",
-        source: "cg_tickers",
-        chain: "orderbook",
-        protocol: "kinesis",
-        dexId: "kinesis",
-        symbol: "USDC / USD",
-        tvlUsd: null,
-        volume24h: 30_000,
-        qualityMultiplier: null,
-        poolType: null,
-        feeTier: null,
-        balanceRatio: null,
-        isStable: null,
-        baseToken: null,
-        quoteToken: null,
-        quoteSymbol: "USD",
-        priceUsd: (1.001 * 20_000 + 0.999 * 10_000) / 30_000,
-        lockedLiqPct: null,
-        rawJson: null,
-        discoveredAt: expect.any(Number),
+        poolId: "orderbook:kinesis:usdc-circle", stablecoinId: "usdc-circle", source: "cg_tickers", chain: "orderbook", protocol: "kinesis",
+        dexId: "kinesis", symbol: "USDC / USD", tvlUsd: null, volume24h: 30_000, qualityMultiplier: null, poolType: null, feeTier: null,
+        balanceRatio: null, isStable: null, baseToken: null, quoteToken: null, quoteSymbol: "USD",
+        priceUsd: (1.001 * 20_000 + 0.999 * 10_000) / 30_000, lockedLiqPct: null, rawJson: null, discoveredAt: expect.any(Number),
         refreshedAt: 1_699_992_800,
       },
     ]);
@@ -1248,38 +840,17 @@ describe("crawlCoin DexScreener hardening", () => {
       body: {
         tickers: [
           {
-            base: "USD",
-            target: "USD",
-            market: { name: "Kinesis", identifier: "kinesis" },
-            last_traded_at: "2023-11-14T20:13:20Z",
-            converted_last: { usd: 1 },
-            converted_volume: { usd: 20_000 },
-            cost_to_move_down_usd: 40_000,
-            cost_to_move_up_usd: 45_000,
-            target_coin_id: undefined,
-            is_anomaly: false,
-            is_stale: false,
-            trust_score: null,
+            base: "USD", target: "USD", market: { name: "Kinesis", identifier: "kinesis" }, last_traded_at: "2023-11-14T20:13:20Z",
+            converted_last: { usd: 1 }, converted_volume: { usd: 20_000 }, cost_to_move_down_usd: 40_000, cost_to_move_up_usd: 45_000,
+            target_coin_id: undefined, is_anomaly: false, is_stale: false, trust_score: null,
           },
         ],
       },
     }));
 
     const knownPoolIds = new Set<string>();
-    const usdcResult = await crawlCoin(
-      createMockDb(),
-      "usdc-circle",
-      [{ chain: "ethereum", address: "0xabc", decimals: 6 }],
-      null,
-      knownPoolIds,
-    );
-    const usdtResult = await crawlCoin(
-      createMockDb(),
-      "usdt-tether",
-      [{ chain: "ethereum", address: "0xdef", decimals: 6 }],
-      null,
-      knownPoolIds,
-    );
+    const usdcResult = await crawl("usdc-circle", [at("ethereum", "0xabc", 6)], null, knownPoolIds);
+    const usdtResult = await crawl("usdt-tether", [at("ethereum", "0xdef", 6)], null, knownPoolIds);
 
     expect(usdcResult.pools.map((pool) => pool.poolId)).toEqual(["orderbook:kinesis:usdc-circle"]);
     expect(usdtResult.pools.map((pool) => pool.poolId)).toEqual(["orderbook:kinesis:usdt-tether"]);
@@ -1297,28 +868,17 @@ describe("crawlCoin DexScreener hardening", () => {
     // successful empty lookup there is not a census of this token. Only the
     // chain-native x/swap read can observe it; when that read fails the run is
     // inaccessible, never verified_no_pools.
-    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue({
-      transportOk: true, schemaDegraded: false, complete: true, pools: [],
-    });
+    vi.mocked(fetchCgTokenPoolsWithStatus).mockResolvedValue(cgPools([]));
     vi.mocked(fetchDsTokenPairsWithStatus).mockResolvedValue({ ok: true, pairs: [] });
     vi.mocked(fetchJsonWithRetry).mockImplementation(async () => ({
       response: new Response(null, { status: 200 }),
       body: { tickers: [], data: { poolData: [] } },
     }));
     censusStageMocks.kavaSwap.mockResolvedValue({
-      providerChecks: [{
-        chain: "kava", address: "usdx", provider: "kava-swap",
-        status: "failure", retryable: true,
-      }],
+      providerChecks: [{ chain: "kava", address: "usdx", provider: "kava-swap", status: "failure", retryable: true }],
     });
 
-    const result = await crawlCoin(
-      createMockDb(),
-      "usdx-kava",
-      [{ kind: "native-denom", chain: "kava", address: "usdx", decimals: 6 }],
-      "test-key",
-      new Set(),
-    );
+    const result = await crawl("usdx-kava", [{ kind: "native-denom", chain: "kava", address: "usdx", decimals: 6 }], "test-key");
 
     const row = result.deploymentOutcomes.find((outcome) => outcome.chain === "kava");
     expect(row?.providers).toEqual(["curve", "kava-swap"]);
