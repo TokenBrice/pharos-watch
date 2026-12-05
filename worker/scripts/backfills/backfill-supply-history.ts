@@ -23,6 +23,8 @@ import {
   isKinesisWrapperSupplyId,
   isProviderBackfillFencedByNativeCutover,
   onchainSupplyProbeFamily,
+  REVIEWED_ONCHAIN_SUPPLY_PLANS,
+  selectCuratedAggregateOnchainSupplyProbeContracts,
 } from "@shared/lib/onchain-supply-probe";
 import { D1_BATCH_SIZE, DEFILLAMA_BASE, DEFILLAMA_API, DEFILLAMA_COINS, USER_AGENT } from "../../src/lib/constants";
 import { chunkArray } from "@shared/lib/collections";
@@ -36,6 +38,8 @@ import { buildAdminJobSummary, noAdminTargetsResponse } from "../../src/lib/admi
 import { fetchJsonWithRetry } from "../../src/lib/fetch-retry";
 import { rethrowIfAborted, throwIfAborted } from "../../src/lib/abort";
 import {
+  fetchEvmBlockTimestamp,
+  fetchEvmCodeStatusAtBlock,
   fetchEvmUint256AtBlock,
   resolveClosestBlockAtOrBeforeTimestamp,
   type EvmBlockSearchCache,
@@ -58,6 +62,10 @@ const HISTORICAL_ONCHAIN_TOTAL_SUPPLY_IDS = new Set([
   "autousd-auto-finance",
   "bd-basedollar",
   "eearn-ember",
+  // Issue #2540: dated CoinGecko caps diverge from the reviewed on-chain roster in both
+  // directions (IDRT 291B against 251B; MXNB 3.9M against 6.4M-14M), so history replays the roster.
+  "idrt-rupiah-token",
+  "mxnb-juno",
 ]);
 // Base Dollar documents direct $1 redemption, so its native supply may use the
 // explicit par policy when no replay-safe historical market price exists.
@@ -238,6 +246,27 @@ function selectSingleHistoricalEvmContract(contracts?: ContractDeployment[]): Co
   if (contracts?.length !== 1) return null;
   const [contract] = contracts;
   return onchainSupplyProbeFamily(contract) === "evm" ? contract : null;
+}
+
+interface HistoricalEvmLeg {
+  contract: ContractDeployment;
+  allowZeroSupply?: boolean;
+}
+
+/**
+ * Complete roster a historical totalSupply replay may speak for: the single supported EVM
+ * deployment, or every leg of a reviewed plan that only sums plain EVM totalSupply() reads.
+ */
+function selectHistoricalEvmRoster(meta: Pick<(typeof PSI_ELIGIBLE_STABLECOINS)[number], "id" | "contracts">): HistoricalEvmLeg[] | null {
+  const single = selectSingleHistoricalEvmContract(meta.contracts);
+  if (single) return [{ contract: single }];
+  const plan = REVIEWED_ONCHAIN_SUPPLY_PLANS[meta.id];
+  const legs = selectCuratedAggregateOnchainSupplyProbeContracts(meta);
+  if (!plan || !legs || plan.canonicalSupplyChain != null || plan.excludedRepresentations != null || plan.escrowResidual != null ||
+    plan.excludedBalances != null || plan.nativeWorkflow != null || plan.aggregateContracts?.some((leg) => leg.reader != null)) return null;
+  return legs.every(({ contract }) => onchainSupplyProbeFamily(contract) === "evm")
+    ? legs.map(({ contract, config }) => ({ contract, allowZeroSupply: config.allowZeroSupply }))
+    : null;
 }
 
 function isWithinBackfillWindow(snapshotDate: number, window?: SupplyBackfillWindow): boolean {
@@ -449,8 +478,7 @@ interface HistoricalEvmSupplyOptions extends SupplyWriteOptions {
 async function runHistoricalEvmSupplyDays(
   db: D1Database,
   stablecoinId: string,
-  contract: ContractDeployment,
-  decimals: number,
+  legs: readonly (HistoricalEvmLeg & { decimals: number })[],
   range: { startDay: number; endDay: number },
   options: HistoricalEvmSupplyOptions,
   includeSnapshotDate: (snapshotDate: number) => boolean,
@@ -473,16 +501,62 @@ async function runHistoricalEvmSupplyDays(
     return interpolated && interpolated > 0 ? interpolated : null;
   }
 
-  const blockSearchCache = getBlockSearchCacheForChain(options.blockSearchCachesByChain, contract.chain);
   const stmts: D1PreparedStatement[] = [];
   let blockMisses = 0;
   let supplyMisses = 0;
   let priceMisses = 0;
-  const rpcOptions = {
-    chainRpcs: options.chainRpcs,
-    extraRpcUrls: getPublicFallbackRpcUrls(contract.chain),
-    timeoutMs: 15_000,
-    signal: options.signal,
+  const wrapper = isKinesisWrapperSupplyId(stablecoinId);
+  const multiLeg = legs.length > 1;
+  const blockSearchCachesByChain: EvmBlockSearchCacheByChain = options.blockSearchCachesByChain ?? new Map();
+  const firstBlockTimestampByChain = new Map<string, number | null>();
+
+  /**
+   * One leg at its chain's day-close block. In a multi-leg roster only a reviewed zero leg, a
+   * contract without code at that block, or a chain that had not started is an observed zero
+   * (`observedAt: null` when no block dates it); every other miss rejects the day.
+   */
+  const readLeg = async (
+    { contract, decimals, allowZeroSupply }: (typeof legs)[number],
+    targetTimestamp: number,
+  ): Promise<{ supply: number; observedAt: number | null | undefined } | "block-miss" | "supply-miss"> => {
+    const blockSearchCache = getBlockSearchCacheForChain(blockSearchCachesByChain, contract.chain);
+    const rpcOptions = {
+      chainRpcs: options.chainRpcs,
+      extraRpcUrls: getPublicFallbackRpcUrls(contract.chain),
+      timeoutMs: 15_000,
+      signal: options.signal,
+    };
+    if (multiLeg) {
+      if (!firstBlockTimestampByChain.has(contract.chain)) {
+        firstBlockTimestampByChain.set(contract.chain, await fetchEvmBlockTimestamp(contract.chain, 1, rpcOptions));
+      }
+      const firstBlockTimestamp = firstBlockTimestampByChain.get(contract.chain);
+      if (firstBlockTimestamp != null && firstBlockTimestamp > targetTimestamp) return { supply: 0, observedAt: null };
+    }
+    const blockNumber = await resolveClosestBlockAtOrBeforeTimestamp(
+      contract.chain,
+      targetTimestamp,
+      blockSearchCache,
+      rpcOptions,
+    );
+    if (blockNumber == null) return "block-miss";
+    const observedAt = blockSearchCache.blockTimestampByNumber.get(blockNumber);
+    const raw = loadRawSupply
+      ? await loadRawSupply(blockNumber)
+      : await fetchEvmUint256AtBlock(
+          contract.chain,
+          contract.address,
+          TOTAL_SUPPLY_SELECTOR,
+          blockNumber,
+          rpcOptions,
+        );
+    if (raw == null && multiLeg) {
+      const code = await fetchEvmCodeStatusAtBlock(contract.chain, contract.address, blockNumber, rpcOptions);
+      return code.status === "absent" ? { supply: 0, observedAt } : "supply-miss";
+    }
+    if (raw == null || raw < 0n || (raw === 0n && !wrapper && !allowZeroSupply)) return "supply-miss";
+    const supply = raw === 0n ? 0 : toTokenUnits(raw, decimals);
+    return supply == null ? "supply-miss" : { supply, observedAt };
   };
 
   for (let snapshotDate = range.startDay; snapshotDate <= range.endDay; snapshotDate += DAY_SECONDS) {
@@ -497,37 +571,30 @@ async function runHistoricalEvmSupplyDays(
     }
 
     const targetTimestamp = snapshotDate + DAY_SECONDS - 1;
-    const blockNumber = await resolveClosestBlockAtOrBeforeTimestamp(
-      contract.chain,
-      targetTimestamp,
-      blockSearchCache,
-      rpcOptions,
-    );
-    if (blockNumber == null) {
+    let supply = 0;
+    // The roster is dated by its oldest leg; one undated leg leaves the whole stock undated.
+    let blockObservedAt: number | undefined;
+    let undated = false;
+    let miss: "block-miss" | "supply-miss" | null = null;
+    for (const leg of legs) {
+      const read = await readLeg(leg, targetTimestamp);
+      if (typeof read === "string") {
+        miss = read;
+        break;
+      }
+      supply += read.supply;
+      if (read.observedAt === undefined) undated = true;
+      else if (read.observedAt !== null) blockObservedAt = Math.min(blockObservedAt ?? read.observedAt, read.observedAt);
+    }
+    if (miss === "block-miss") {
       blockMisses += 1;
       continue;
     }
-
-    const raw = loadRawSupply
-      ? await loadRawSupply(blockNumber)
-      : await fetchEvmUint256AtBlock(
-          contract.chain,
-          contract.address,
-          TOTAL_SUPPLY_SELECTOR,
-          blockNumber,
-          rpcOptions,
-        );
-    const wrapper = isKinesisWrapperSupplyId(stablecoinId);
-    if (raw == null || raw < 0n || (raw === 0n && !wrapper)) {
+    if (miss === "supply-miss") {
       supplyMisses += 1;
       continue;
     }
-
-    const supply = wrapper && raw === 0n ? 0 : toTokenUnits(raw, decimals);
-    if (supply == null) {
-      supplyMisses += 1;
-      continue;
-    }
+    if (undated) blockObservedAt = undefined;
 
     const circulatingUsd = supply * price;
     if (!Number.isFinite(circulatingUsd) || (circulatingUsd === 0 && !wrapper) || circulatingUsd < 0) {
@@ -535,7 +602,6 @@ async function runHistoricalEvmSupplyDays(
       continue;
     }
 
-    const blockObservedAt = blockSearchCache.blockTimestampByNumber.get(blockNumber);
     if (wrapper && (!quote || blockObservedAt == null || blockObservedAt < snapshotDate || blockObservedAt > targetTimestamp)) {
       supplyMisses += 1;
       continue;
@@ -582,8 +648,7 @@ async function backfillHistoricalOnChainSupply(
   const { stmts, blockMisses, supplyMisses, priceMisses } = await runHistoricalEvmSupplyDays(
     db,
     meta.id,
-    contract,
-    decimals,
+    [{ contract, decimals }],
     { startDay, endDay },
     options,
     (snapshotDate) => isWithinBackfillWindow(snapshotDate, options.window),
@@ -631,13 +696,14 @@ async function backfillHistoricalTotalSupply(
   }
 
   const wrapper = isKinesisWrapperSupplyId(meta.id);
-  const contract = selectSingleHistoricalEvmContract(wrapper ? meta.contracts?.filter(({ chain }) => chain === "ethereum") : meta.contracts);
-  if (!contract) {
-    return { rows: 0, error: "unsupported-complete-roster: historical totalSupply backfill requires exactly one supported EVM deployment in the complete roster" };
+  const wrapperContract = wrapper ? selectSingleHistoricalEvmContract(meta.contracts?.filter(({ chain }) => chain === "ethereum")) : null;
+  const roster = wrapper ? wrapperContract && [{ contract: wrapperContract }] : selectHistoricalEvmRoster(meta);
+  if (!roster) {
+    return { rows: 0, error: "unsupported-complete-roster: historical totalSupply backfill requires exactly one supported EVM deployment or a reviewed all-EVM additive roster" };
   }
 
-  const decimals = contract.decimals;
-  if (decimals == null) {
+  const legs = roster.flatMap((leg) => leg.contract.decimals == null ? [] : [{ ...leg, decimals: leg.contract.decimals }]);
+  if (legs.length !== roster.length) {
     logWorkerEventArgs("api", "warn",
       `[backfill-supply] ${meta.symbol}: skipping historical totalSupply backfill because contract decimals are missing`,
     );
@@ -659,8 +725,7 @@ async function backfillHistoricalTotalSupply(
   const { stmts, blockMisses, supplyMisses, priceMisses } = await runHistoricalEvmSupplyDays(
     db,
     meta.id,
-    contract,
-    decimals,
+    legs,
     { startDay, endDay },
     options,
     (snapshotDate) =>
