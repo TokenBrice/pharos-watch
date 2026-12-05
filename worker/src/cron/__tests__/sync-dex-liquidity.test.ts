@@ -76,7 +76,6 @@ vi.mock("../dex-liquidity/scoring-stage", async () => {
 vi.mock("../dex-liquidity/challenger-publish", async () => ({ ...(await vi.importActual<typeof import("../dex-liquidity/challenger-publish")>("../dex-liquidity/challenger-publish")), publishDexPriceChallengerSnapshots: vi.fn(async () => fx.current.challenger) }));
 vi.mock("../dex-liquidity/fetch-fallbacks", () => ({ getFallbackTargets: vi.fn(() => []) }));
 vi.mock("../dex-liquidity/fetch-fluid", () => ({ fetchFluidPools: vi.fn(async () => directRes()) }));
-vi.mock("../dex-liquidity/fetch-balancer", () => ({ fetchBalancerPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-raydium", () => ({ fetchRaydiumPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-orca", () => ({ fetchOrcaPools: vi.fn(async () => directRes()) }));
 vi.mock("../dex-liquidity/fetch-meteora", () => ({ fetchMeteoraPools: vi.fn(async () => directRes()) }));
@@ -95,7 +94,6 @@ import { convertToGtNewPools as convGt, extractPriceObservations as extObs } fro
 import { buildCurveLookups as buildCurve, fetchDataSources as fetchSrcs, buildKnownPoolAddresses as buildKnown } from "../dex-liquidity/fetch-primary";
 import { fetchUniV3Data as fetchV3, fetchUniswapV4Data } from "../dex-liquidity/subgraph-source-families";
 import { fetchFluidPools as fetchFluid } from "../dex-liquidity/fetch-fluid";
-import { fetchBalancerPools as fetchBal } from "../dex-liquidity/fetch-balancer";
 import { fetchRaydiumPools as fetchRay } from "../dex-liquidity/fetch-raydium";
 import { fetchOrcaPools as fetchOrca } from "../dex-liquidity/fetch-orca";
 import { fetchMeteoraPools as fetchMet } from "../dex-liquidity/fetch-meteora";
@@ -402,7 +400,7 @@ describe("dex liquidity scoring stage cycle", () => {
     const curvePoolMap = new Map([["curve-key", {} as never]]), uniV3PoolFees = new Map([["fee-key", 500]]), uniV3ExecutionCandidates = new Map([["candidate-key", []]]);
     vm(fetchFluid).mockResolvedValueOnce(dRes); vm(fetchCake).mockResolvedValueOnce(cRes); vm(fetchRay).mockResolvedValueOnce(apiRes([], { warnings: ["release-warning"] }));
     vm(fetchSrcs).mockImplementationOnce(async () => {
-      for (const fn of [fetchFluid, fetchBal, fetchCake, fetchMet, fetchRay, fetchOrca, fetchSlip]) expect(fn).toHaveBeenCalledOnce();
+      for (const fn of [fetchFluid, fetchCake, fetchMet, fetchRay, fetchOrca, fetchSlip]) expect(fn).toHaveBeenCalledOnce();
       expect([dRes.pools, cRes.pools]).toEqual([[], []]);
       return srcData;
     });

@@ -471,7 +471,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       "worker/src/cron/dex-liquidity/direct-api-policy.ts",
       "worker/src/cron/dex-liquidity/direct-api-json.ts",
       "worker/src/cron/dex-liquidity/fetch-fluid.ts",
-      "worker/src/cron/dex-liquidity/fetch-balancer.ts",
       "worker/src/cron/dex-liquidity/fetch-pancakeswap.ts",
       "worker/src/cron/dex-liquidity/fetch-meteora.ts",
       "worker/src/cron/dex-liquidity/fetch-raydium.ts",
@@ -482,7 +481,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
     ],
     tests: [
       "worker/src/cron/dex-liquidity/__tests__/direct-api-paginated.test.ts",
-      "worker/src/cron/dex-liquidity/__tests__/fetch-balancer.test.ts",
       "worker/src/cron/dex-liquidity/__tests__/orchestrator-phases-direct-api-fetch.test.ts",
     ],
     allowBareFetch: true,
@@ -495,7 +493,6 @@ export const PROVIDER_RESILIENCE_REGISTRY = [
       body: "Provider phase declares stream policy while adapter helpers cancel non-OK bodies and parse through readDexApiJson().",
       circuitSources: [
         "CIRCUIT_SOURCE.FLUID_DEX_API",
-        "CIRCUIT_SOURCE.BALANCER_API",
         "CIRCUIT_SOURCE.PANCAKESWAP_API",
         "CIRCUIT_SOURCE.METEORA_API",
         "CIRCUIT_SOURCE.RAYDIUM_API",

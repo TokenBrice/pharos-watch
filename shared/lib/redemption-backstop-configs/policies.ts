@@ -92,6 +92,14 @@ export const REDEMPTION_BACKSTOP_POLICY_ENTRIES: readonly RedemptionBackstopPoli
   },
   {
     kind: "unused-live-redemption-telemetry",
+    stablecoinId: "sfrxusd-frax",
+    reason:
+      "Owner decision D8 (#2480): the cross-chain RemoteHop route stays fail-closed while the Ethereum frxUSD/sfrxUSD OFT and both Fraxtal lockbox implementations drift from their pins, so the unquantified route must not consume the withheld reserve telemetry. Restore reserve-sync-metadata and retire this entry once all four contracts are reviewed and re-pinned.",
+    owner: POLICY_OWNER,
+    reviewedAt: "2026-12-05",
+  },
+  {
+    kind: "unused-live-redemption-telemetry",
     stablecoinId: "usdr-rise",
     reason:
       "The M-wrapper producer measures native-M backing and a sampled approved-swapper cohort, not executable wM output through the reviewed same-chain holder route. Native-M telemetry must not be attributed to the configured USDR-to-wM route; exact wM output capacity requires separate producer evidence.",

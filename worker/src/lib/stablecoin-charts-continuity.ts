@@ -117,6 +117,8 @@ export interface ChartContinuityFinding {
   previous: number;
   next: number;
   bucket?: string;
+  /** Date of the bucket's last accepted observation (the comparison baseline). */
+  baselineDate?: number;
 }
 
 export interface ChartContinuityOptions {
@@ -130,6 +132,8 @@ export interface ChartContinuityAssessment {
   blockingFindings: ChartContinuityFinding[];
   acceptedCutoverFindings: ChartContinuityFinding[];
   acceptedRebaselineFindings: ChartContinuityFinding[];
+  /** Unreviewed non-USD drift: withheld per bucket while the rest of the chart publishes (R8). */
+  quarantinedFindings: ChartContinuityFinding[];
 }
 
 function latestPoint(points: readonly StablecoinChartPoint[]): StablecoinChartPoint | null {
@@ -141,14 +145,61 @@ function latestPoint(points: readonly StablecoinChartPoint[]): StablecoinChartPo
 }
 
 /**
+ * The last positive observation per bucket of the previous latest point. A
+ * withheld (null) latest value falls back to its last accepted observation,
+ * so a quarantine persists until upstream returns to the band or a reviewed
+ * re-baseline matches it.
+ */
+function previousBucketBaselines(
+  previous: readonly StablecoinChartPoint[],
+  previousLatest: StablecoinChartPoint,
+): [string, number, number][] {
+  const isPositive = (value: number | null | undefined): value is number =>
+    value != null && Number.isFinite(value) && value > 0;
+  const byDateDesc = [...previous].sort((a, b) => b.date - a.date);
+  return Object.entries(previousLatest.totalCirculatingUSD).flatMap(([bucket, value]): [string, number, number][] => {
+    if (isPositive(value)) return [[bucket, value, previousLatest.date]];
+    if (value !== null) return [];
+    for (const point of byDateDesc) {
+      const accepted = point.totalCirculatingUSD[bucket];
+      if (isPositive(accepted)) return [[bucket, accepted, point.date]];
+    }
+    return [];
+  });
+}
+
+/**
+ * R1/R8: publish each quarantined bucket as unavailable (null) after its last
+ * accepted observation, never as a carried value, so aggregates over that
+ * point inherit unavailability while every other bucket stays fresh.
+ */
+export function withholdQuarantinedChartBuckets(
+  points: StablecoinChartPoint[],
+  findings: readonly ChartContinuityFinding[],
+): StablecoinChartPoint[] {
+  if (findings.length === 0) return points;
+  return points.map((point) => {
+    const withheld = findings.filter(({ bucket, baselineDate }) =>
+      bucket != null && baselineDate != null && point.date > baselineDate && bucket in point.totalCirculatingUSD);
+    if (withheld.length === 0) return point;
+    const nextBuckets: Record<string, number | null> = { ...point.totalCirculatingUSD };
+    for (const { bucket } of withheld) {
+      if (bucket != null) nextBuckets[bucket] = null;
+    }
+    return { ...point, totalCirculatingUSD: nextBuckets };
+  });
+}
+
+/**
  * Compare a candidate publication with the previously published payload.
  * A forward `core-stablecoins-v1` -> `core-stablecoins-v2` cutover accepts
  * finite non-negative non-USD bucket-value drift and non-USD bucket removals
  * once. A dated re-baseline can accept a specific non-USD value change within
  * `core-stablecoins-v2` when the latest date and previously positive buckets
- * are preserved. Truncation, point-count collapse,
- * invalid bucket values, `peggedUSD` disappearance or drift, and backward
- * `v2` -> `v1` universe regressions always remain blocking.
+ * are preserved. Other non-USD drift is quarantined per bucket. Truncation,
+ * point-count collapse, invalid bucket values, bucket disappearance,
+ * `peggedUSD` drift, and backward `v2` -> `v1` universe regressions always
+ * remain blocking.
  */
 export function assessStablecoinChartContinuityWithCutover(
   previous: readonly StablecoinChartPoint[],
@@ -159,8 +210,9 @@ export function assessStablecoinChartContinuityWithCutover(
     blockingFindings: [],
     acceptedCutoverFindings: [],
     acceptedRebaselineFindings: [],
+    quarantinedFindings: [],
   };
-  const { blockingFindings, acceptedCutoverFindings, acceptedRebaselineFindings } = assessment;
+  const { blockingFindings, acceptedCutoverFindings, acceptedRebaselineFindings, quarantinedFindings } = assessment;
   if (previous.length === 0) return assessment;
   if (next.length === 0) {
     blockingFindings.push({ code: "point-count-collapse", previous: previous.length, next: 0 });
@@ -188,11 +240,7 @@ export function assessStablecoinChartContinuityWithCutover(
   const previousLatest = latestPoint(previous);
   const nextLatest = latestPoint(next);
   if (previousLatest && nextLatest) {
-    const previousPositiveBuckets = Object.entries(previousLatest.totalCirculatingUSD)
-      .filter((entry): entry is [string, number] => {
-        const value = entry[1];
-        return value != null && Number.isFinite(value) && value > 0;
-      });
+    const previousPositiveBuckets = previousBucketBaselines(previous, previousLatest);
     const nextBuckets = nextLatest.totalCirculatingUSD;
     const canRebaseline = isCurrentPerimeter
       && nextLatest.date >= previousLatest.date
@@ -201,7 +249,7 @@ export function assessStablecoinChartContinuityWithCutover(
         return value != null && Number.isFinite(value) && value >= 0;
       });
 
-    for (const [bucket, previousValue] of previousPositiveBuckets) {
+    for (const [bucket, previousValue, baselineDate] of previousPositiveBuckets) {
       const nextValue = nextBuckets[bucket];
       if (nextValue === undefined || (nextValue === null && bucket === "peggedUSD")) {
         const finding: ChartContinuityFinding = { code: "bucket-missing", previous: 1, next: 0, bucket };
@@ -234,6 +282,8 @@ export function assessStablecoinChartContinuityWithCutover(
           && nextValue <= review.baselineUsd * (1 + REVIEWED_CHART_BUCKET_REBASELINE_TOLERANCE)
         )) {
           acceptedRebaselineFindings.push(finding);
+        } else if (bucket !== "peggedUSD") {
+          quarantinedFindings.push({ ...finding, baselineDate });
         } else {
           blockingFindings.push(finding);
         }

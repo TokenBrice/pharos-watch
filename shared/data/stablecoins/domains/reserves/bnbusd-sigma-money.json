@@ -2,9 +2,28 @@
   "id": "bnbusd-sigma-money",
   "reserves": [
     {
+      "sourceKey": "evm-branch-balances:bsc:0x55d398326f99059ff775485246999027b3197955",
+      "name": "USDT (bnbUSD token stableReserve from USDT-repaid liquidations)",
+      "pct": 97.06,
+      "risk": "low",
+      "assetClass": "stablecoin",
+      "coinId": "usdt-tether",
+      "depType": "collateral",
+      "issuerOrObligor": "Tether (USDT) on BNB Smart Chain, held by the upgradeable bnbUSD token contract",
+      "riskFactors": [
+        "counterparty",
+        "liquidity",
+        "custody",
+        "legal",
+        "smart-contract",
+        "concentration"
+      ],
+      "liquidityHorizon": "immediate"
+    },
+    {
       "sourceKey": "evm-branch-balances:bsc:0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c",
       "name": "WBNB (PoolManager long-pool collateral)",
-      "pct": 86.39,
+      "pct": 0.27,
       "risk": "medium",
       "assetClass": "cryptoasset",
       "issuerOrObligor": "BNB Chain native wrapped BNB (WBNB)",
@@ -19,7 +38,7 @@
     {
       "sourceKey": "evm-branch-balances:bsc:0x8b98563d66b74e5a644bff78fc72c86bba847a29",
       "name": "SY-clisBNB / slisBNB (PoolManager long-pool collateral)",
-      "pct": 13.61,
+      "pct": 2.67,
       "risk": "high",
       "assetClass": "protocol-position",
       "issuerOrObligor": "Lista DAO slisBNB wrapped in SigmaClisBNBSY",
@@ -35,13 +54,17 @@
     }
   ],
   "reserveReview": {
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos listing v2 Wave 1A review 2026-11-27",
+    "reviewedAt": "2026-12-05",
+    "reviewer": "Pharos health pass 2026-12-05 Wave 3 Track 5 (reserve-research)",
     "confidence": "verified",
     "sources": [
       {
-        "label": "Pinned BSC PoolManager and long-pool reads at block 136026125 (2026-11-27T10:54:42Z, hash 0xdbaac2f825105d7159c5eb16b8dff59da18d424377cf7de0eab7dae63282577b): WBNB.balanceOf(PM) 592.630959, SY.balanceOf(PM) 90.001398, wbnbPool debt 309474.44, syPool debt 38131.78, bnbUSD totalSupply 347648.32",
-        "url": "https://bscscan.com/address/0x0a43ca87954ed1799b7b072f6e9d51d88cca600e#readProxyContract"
+        "label": "Pinned BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf): USDT.balanceOf(bnbUSD) 228776.833848, bnbUSD.stableReserve() owned 228776.833848 / managed 228416.712330, WBNB.balanceOf(PoolManager) 1.493318, SY.balanceOf(PoolManager) 14.445701, WBNB pool raw debt 56961.24 / collateral 0.515773 WBNB, SY pool raw debt 4356.29 / collateral 14.758584 SY, bnbUSD totalSupply 289776.34",
+        "url": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265#readProxyContract"
+      },
+      {
+        "label": "bnbUSD L2FxUSD implementation (0x4429ee0c…) exact-match verified source on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
       },
       {
         "label": "Sigma Money PoolManager exact-match verified source on Sourcify",
@@ -50,23 +73,24 @@
       {
         "label": "Sigma Money smart contracts directory",
         "url": "https://docs.sigma.money/other/resources/smart-contracts"
-      },
-      {
-        "label": "Sigma Money idle asset strategy (sunset) documentation",
-        "url": "https://docs.sigma.money/sigma-money-mechanism/protocol-revenue-and-distribution/idle-asset-strategy-sunset"
       }
     ],
-    "rationale": "At BSC blocks 136026125 to 136026382 (2026-11-27T10:54:42Z to 10:56:37Z), Sigma Money's PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e) directly held 592.630959489545409660 WBNB (333,455.59 USD at 562.67 USD/WBNB, 86.39%) and 90.001398405087421594 SY-clisBNB (52,530.96 USD at 583.67 USD/SY-clisBNB, 13.61%), totalling 385,986.55 USD against bnbUSD totalSupply of 347,648.321911941000961794 (111.03% on-chain collateralization). Accounting reconciles completely across both registered SigmaLongPool markets: WBNB long pool (0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb) recorded 597.331914 WBNB collateral and 309,474.44 bnbUSD debt, with the 4.70 WBNB above PoolManager's idle balance accounted for by 4.601916 WBNB lent to ShortPoolManager (0x8e473cdcdeb8dfaa41f92e3b4a284e134ac4acb2) and 0.10 WBNB in YieldStrategy (0xd69a0ab6dfe41ba46e9f75e49a5349c8a2daa0ca); SY-clisBNB long pool (0xe8a16f808412c4341f692b49c81d64c374187b7d) recorded 90.101398 SY-clisBNB collateral (93.629231 BNB equivalent via Lista StakeManager rate 1.039784) and 38,131.78 bnbUSD debt, with 0.10 SY-clisBNB in its allocation contract. Pool debt sums to 347,606.22 bnbUSD (99.988% of totalSupply; 42.10 bnbUSD residual). Sigma's documented Lista DAO idle-asset yield strategy (ListaStrategyV2 0x6dbc0204fd0bb1e7941f08392d13963534936668) is marked sunset in official docs and read principal=0 and totalSupply=0 at the pin. The live evm-branch-balances adapter monitors direct PoolManager WBNB and SY-clisBNB balances against bnbUSD.totalSupply() every run, conservatively excluding the small short-pool and YieldStrategy allocations.",
-    "compositionBasis": "Pinned BSC evm-branch-balances read at block 136026382: PoolManager WBNB and SY-clisBNB ERC-20 balances valued via DefiLlama BSC contract prices and reconciled against both SigmaLongPool debt totals and bnbUSD.totalSupply()",
-    "compositionAsOf": "2026-11-27",
+    "rationale": "At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf), the bnbUSD token contract (0x5519a479da8ce3af7f373c16f14870bbeafda265, L2FxUSD implementation 0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998) held 228,776.833848 BSC USDT, equal to stableReserve().owned; stableReserve().managed recorded 228,416.712330 bnbUSD of pool debt repaid with that USDT. In the verified source, PoolManager liquidation and rebalance send USDT repayments to the token and call onRebalanceWithStable instead of burning bnbUSD, and PegKeeper can spend the reserve only through buyback(), which burns the bnbUSD it buys. PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e) held 1.493318 WBNB and 14.445701 SY-clisBNB. At DefiLlama BSC prices observed 2026-12-05T17:35Z (USDT 0.99918, WBNB 428.21, SY-clisBNB 435.14), measured backing was 228,588.60 USD in USDT (97.06%), 639.45 USD in WBNB (0.27%) and 6,285.94 USD in SY-clisBNB (2.67%), totalling 235,513.99 USD against bnbUSD totalSupply 289,776.343527 (81.27%; 54,262.36 USD shortfall). Liabilities reconcile: WBNB long pool (0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb) debt 56,961.235173 against PoolManager-recorded collateral 0.515773 WBNB (about 221 USD), SY-clisBNB long pool (0xe8a16f808412c4341f692b49c81d64c374187b7d) debt 4,356.291686 against 14.265298 SY-clisBNB (about 6,207 USD), plus stableReserve managed 228,416.712330, sum 289,734.24 (42.10 bnbUSD residual, unchanged since 2026-11-27). The WBNB pool debt is effectively uncollateralized bad debt that has not been socialised. Stability pool 0x2b9c1f069ddcd873275b3363986081bda94a3aa3 held 2.36 USDT and 0.51 bnbUSD, ReservePool 0x490ed661bd1ba7d401a313fc9e60fcc1f642b0fd and PegKeeper 0xee3f89a14ddd6f77dee050aa4f9d3a52947373f6 held none of the four tokens, and ShortPoolManager 0x8e473cdcdeb8dfaa41f92e3b4a284e134ac4acb2 held 3,991.53 bnbUSD, which is the subject token rather than backing; none is counted. PoolManager's WBNB balance exceeds recorded pool collateral by 0.98 WBNB (about 419 USD, 0.14% of supply), which may be accrued protocol fees; the live adapter counts the whole balance.",
+    "compositionBasis": "Pinned BSC evm-branch-balances read at block 137611700: bnbUSD token USDT balance, PoolManager WBNB and SY-clisBNB ERC-20 balances valued via DefiLlama BSC contract prices, reconciled against both SigmaLongPool debt totals, bnbUSD.stableReserve() and bnbUSD.totalSupply()",
+    "compositionAsOf": "2026-12-05",
     "compositionSource": "live-adapter",
     "scope": "full-composition",
-    "knownUnknownExposure": "Both registered long-pool collateral tokens (WBNB and SY-clisBNB over Lista slisBNB) are identified and measured on-chain with zero unclassified residual; the live adapter conservatively excludes 4.60 WBNB lent to the short pool and 0.10 WBNB / 0.10 SY-clisBNB in YieldStrategy allocations. Open items outside composition gaps: PoolManager and SigmaClisBNBSY are upgradeable under a 6-of-9 Safe with no timelock; idle assets could be reallocated via PoolManager.alloc() / manage() (up to 80% documented cap in prior Lista strategy); and no independent reserve attestation exists.",
+    "knownUnknownExposure": "All three measured backing assets are identified on-chain with zero unclassified residual. The composition describes measured backing, which covered 81.27% of bnbUSD supply at the pin: the WBNB long pool's 56,961 bnbUSD of debt is backed by about 221 USD of collateral. Open items: the bnbUSD token, PoolManager and SigmaClisBNBSY are upgradeable under ProxyAdmin 0x2f0927654de5856bfada529c800eba78cc032c11 owned by a 6-of-9 Safe with no timelock; the replacement pool oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7 has no verified source; and no independent reserve attestation exists.",
     "knownUnknownExposurePct": 0,
     "nonLinkDispositions": []
   },
   "custodyProfile": {
     "providers": [
+      {
+        "name": "bnbUSD token contract 0x5519a479da8ce3af7f373c16f14870bbeafda265 stableReserve (upgradeable proxy under the same 6-of-9 Safe)",
+        "role": "other",
+        "jurisdiction": "BSC"
+      },
       {
         "name": "Sigma Money PoolManager 0x0a43ca87954ed1799b7b072f6e9d51d88cca600e (upgradeable proxy under 6-of-9 Safe)",
         "role": "other",
@@ -76,10 +100,18 @@
     "segregation": "unknown",
     "bankruptcyRemoteness": "unknown",
     "rehypothecation": "unknown",
-    "reviewedAt": "2026-11-27",
-    "reviewer": "Pharos listing v2 Wave 1A review 2026-11-27",
+    "reviewedAt": "2026-12-05",
+    "reviewer": "Pharos health pass 2026-12-05 Wave 3 Track 5 (reserve-research)",
     "confidence": "verified",
     "sources": [
+      {
+        "label": "Pinned BSC bnbUSD token USDT holdings and stableReserve at block 137611700",
+        "url": "https://bscscan.com/address/0x5519a479da8ce3af7f373c16f14870bbeafda265"
+      },
+      {
+        "label": "bnbUSD L2FxUSD implementation exact-match verified source on Sourcify",
+        "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
+      },
       {
         "label": "Pinned BSC PoolManager collateral holdings at block 136026125",
         "url": "https://bscscan.com/address/0x0a43ca87954ed1799b7b072f6e9d51d88cca600e"
@@ -93,7 +125,7 @@
         "url": "https://docs.sigma.money/sigma-money-mechanism/protocol-revenue-and-distribution/idle-asset-strategy-sunset"
       }
     ],
-    "uncertainty": "Collateral sits in an upgradeable on-chain PoolManager contract controlled by a 6-of-9 Safe with zero timelock rather than a regulated custodian; legal segregation, bankruptcy remoteness and rehypothecation restrictions are absent. PoolManager also supports allocating collateral to external yield strategies and lending WBNB to the ShortPoolManager counterparty.",
+    "uncertainty": "USDT sits in the upgradeable bnbUSD token contract and collateral sits in the upgradeable PoolManager, both behind ProxyAdmin 0x2f0927654de5856bfada529c800eba78cc032c11 owned by a 6-of-9 Safe with zero timelock, rather than with a regulated custodian; legal segregation, bankruptcy remoteness and rehypothecation restrictions are absent. Tether can freeze USDT held by the token contract. PoolManager also supports allocating collateral to external yield strategies and lending WBNB to the ShortPoolManager counterparty.",
     "knownUnknownExposurePct": 100
   }
 }

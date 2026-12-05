@@ -7,7 +7,7 @@ import { canonicalExitRouteChain, canonicalExitRouteScopedId } from "@shared/typ
 import { createTimeoutSignal } from "@shared/lib/timeout-signal";
 import { CG_CHAIN_MAP } from "../../lib/chain-registry";
 import { recordOutcome, shouldAttemptFetch } from "../../lib/circuit-breaker";
-import { CG_ONCHAIN_MIN_RESERVE_USD, fetchCgPoolsByAddressesWithStatus, fitsCgPoolBatch, isAddressableCgPoolId, onchainRateLimit, type CgPoolsByAddressResult } from "../../lib/coingecko-onchain";
+import { CG_ONCHAIN_MIN_RESERVE_USD, fetchCgPoolsByAddressesWithStatus, fetchCgPoolTradesWithStatus, fitsCgPoolBatch, isAddressableCgPoolId, onchainRateLimit, type CgPoolTrade, type CgPoolTradesResult, type CgPoolsByAddressResult } from "../../lib/coingecko-onchain";
 import { CIRCUIT_SOURCE } from "../../lib/constants";
 import type { SlotDeadline } from "../../lib/cron-timeouts";
 import type { PriceValidationReferences } from "../../lib/price-validation";
@@ -30,6 +30,13 @@ const PRICE_REFRESH_POLICY = {
   requestTimeoutMs: 8_000,
   maxRequests: 125,
   maxConsecutiveFailures: 3,
+  // A pool read has no market clock (R3/R6), so a screened quote is clocked only by the newest
+  // exact-pair CoinGecko trade at or above the dust floor. Trade probes are one request per pool:
+  // 40 at ~0.5 s plus 250 ms pacing fit inside the shared budget/deadline checks; the rest defer.
+  maxTradeRequests: 40,
+  minTradeUsd: 1_000,
+  // Trade prices are execution prints (fees/slippage); a qualifying print must sit within this band of the screened pool quote.
+  maxTradeSpotDivergenceBps: 50,
 } as const;
 
 export function priceRefreshDeadlines(readinessDeadlineMs = Infinity, deadline?: SlotDeadline) {
@@ -64,6 +71,22 @@ interface Batch {
   network: string;
   candidates: Candidate[];
   split?: true;
+}
+
+interface ProbeEntry {
+  contributor: Contributor;
+  side: "base" | "quote";
+  spot: number;
+  support: number;
+}
+interface Probe {
+  candidate: Candidate;
+  network: string;
+  tokenIds: string[];
+  poolReadAt: number;
+  rank: number;
+  support: number;
+  entries: ProbeEntry[];
 }
 
 type PriceRefreshStopReason = "completed" | "request-cap" | "budget" | "deadline" | "consecutive-failures" | "aborted";
@@ -230,6 +253,7 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     freshnessBudgetSec: DEX_FRESHNESS_SEC,
     demand: measurePriceRefreshDemand(input, plan),
     requests: 0,
+    tradeRequests: 0,
     breakerWrites: 0,
     refreshed: 0,
     unchangedByReason: {} as Record<string, number>,
@@ -292,17 +316,36 @@ export async function refreshPoolPrices(input: RefreshGraph & {
     }
     return null;
   }
+  async function acquireRead(): Promise<string | null> {
+    if (admissionFailure()) return admissionFailure();
+    try {
+      await onchainRateLimit(summary.requests, input.signal);
+    } catch {
+      blockedReason = "pacing-failed";
+    }
+    return admissionFailure();
+  }
+  /** Returns false when the run aborted; otherwise records the provider outcome on the shared breaker. */
+  async function settleRead(success: boolean): Promise<boolean> {
+    if (input.signal?.aborted) {
+      blockedReason = "aborted";
+      summary.stopReason = "aborted";
+      return false;
+    }
+    consecutiveFailures = success ? 0 : consecutiveFailures + 1;
+    try {
+      const outcome = await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, success);
+      summary.breakerWrites++;
+      if (outcome.after.state === "open") blockedReason = "circuit-open";
+    } catch {
+      blockedReason = "breaker-write-failed";
+    }
+    return true;
+  }
+  const probes = new Map<Candidate, Probe>();
   for (let index = 0; index < plan.batches.length; index++) {
     const batch = plan.batches[index]!;
-    let deferredReason = admissionFailure();
-    if (!deferredReason) {
-      try {
-        await onchainRateLimit(summary.requests, input.signal);
-      } catch {
-        blockedReason = "pacing-failed";
-      }
-      deferredReason = admissionFailure();
-    }
+    const deferredReason = await acquireRead();
     if (deferredReason) {
       for (const candidate of batch.candidates) for (const contributor of candidate.contributors) unchanged(contributor, deferredReason);
       continue;
@@ -331,21 +374,9 @@ export async function refreshPoolPrices(input: RefreshGraph & {
       for (const candidate of batch.candidates) for (const contributor of candidate.contributors) unchanged(contributor, "unaddressable-pool");
       continue;
     }
-    if (input.signal?.aborted) {
+    if (!await settleRead(result.transportOk && !result.schemaDegraded)) {
       transportReason = "aborted";
-      blockedReason = "aborted";
       result = { transportOk: false, schemaDegraded: false, pools: [] };
-      summary.stopReason = "aborted";
-    } else {
-      const success = result.transportOk && !result.schemaDegraded;
-      consecutiveFailures = success ? 0 : consecutiveFailures + 1;
-      try {
-        const outcome = await recordOutcome(input.db, CIRCUIT_SOURCE.CG_ONCHAIN, success);
-        summary.breakerWrites++;
-        if (outcome.after.state === "open") blockedReason = "circuit-open";
-      } catch {
-        blockedReason = "breaker-write-failed";
-      }
     }
     if (result.batchRejected) {
       const reason = batch.split ? "split-batch-rejected" : "coingecko-batch-rejected";
@@ -377,6 +408,8 @@ export async function refreshPoolPrices(input: RefreshGraph & {
         cgPoolId(candidate.chain, batch.network, row.id) === candidate.address &&
         tokenIds.every((id) => id && (CHAIN_META[candidate.chain]?.type === "evm" ? canonicalEvmAddress(id)
           : candidate.chain === "sui" ? suiCoinType(id) : true));
+      const h1 = row?.attributes.volume_usd?.h1;
+      const volumeH1Usd = typeof h1 === "string" ? Number(h1) : NaN;
       for (const contributor of candidate.contributors) {
         let reason = result.rejectedAddresses?.includes(candidate.address) ? "unaddressable-pool"
           : !result.transportOk ? transportReason
@@ -398,10 +431,89 @@ export async function refreshPoolPrices(input: RefreshGraph & {
               : !Number.isFinite(parsed.tvlUsd) || parsed.tvlUsd < CG_ONCHAIN_MIN_RESERVE_USD ? "invalid-support-tvl"
                 : evaluatePoolPriceCoherence(side, parsed).verdict === "reject" ? "incoherent-price"
                   : !isPlausibleDexObservationPrice(contributor.stablecoinId, price, input.references) ? "implausible-price"
-                    : "market-observation-unverified";
+                    // No recent above-floor volume: no trade can clock this read, so spend no probe on it.
+                    : !(volumeH1Usd >= PRICE_REFRESH_POLICY.minTradeUsd) ? "market-observation-unverified" : null;
+          if (!reason) {
+            const probe = probes.get(candidate) ?? { candidate, network: batch.network, tokenIds: tokenIds as string[], poolReadAt, rank: Infinity, support: 0, entries: [] };
+            const support = Math.min(contributor.pool.tvlUsd, contributor.evidence.tvl, parsed.tvlUsd);
+            probe.entries.push({ contributor, side: side!, spot: price, support });
+            probe.support = Math.max(probe.support, support);
+            probes.set(candidate, probe);
+          }
         }
         if (reason) unchanged(contributor, reason, poolReadAt);
       }
+    }
+  }
+  // Each coin's best-supported screened pool is probed before any coin's second (then support, then oldest clock).
+  const byCoin = new Map<string, Array<{ probe: Probe; support: number }>>();
+  for (const probe of probes.values()) for (const entry of probe.entries) {
+    const rows = byCoin.get(entry.contributor.stablecoinId) ?? [];
+    rows.push({ probe, support: entry.support });
+    byCoin.set(entry.contributor.stablecoinId, rows);
+  }
+  for (const rows of byCoin.values()) {
+    rows.sort((a, b) => b.support - a.support).forEach((row, rank) => { row.probe.rank = Math.min(row.probe.rank, rank); });
+  }
+  const ranked = [...probes.values()].sort((a, b) => a.rank - b.rank || b.support - a.support || oldestFirst(a.candidate, b.candidate));
+  function admitTrade(probe: Probe, entry: ProbeEntry, trades: readonly CgPoolTrade[], nowSec: number): string | null {
+    const scoped = (id: string) => canonicalExitRouteScopedId(probe.candidate.chain, id);
+    const [tracked, counter] = entry.side === "base" ? probe.tokenIds : [...probe.tokenIds].reverse();
+    // Exact pair legs only; NaN volume fails the dust floor. Newest block clock wins, larger print breaks ties.
+    const latest = trades.filter((trade) => trade.volumeUsd >= PRICE_REFRESH_POLICY.minTradeUsd &&
+      [scoped(trade.fromToken), scoped(trade.toToken)].sort().join(" ") === [tracked, counter].sort().join(" "))
+      .sort((a, b) => b.blockTimestampSec - a.blockTimestampSec || b.volumeUsd - a.volumeUsd)[0];
+    const { pool, evidence } = entry.contributor;
+    const prior = Math.max(evidence.observedAt ?? -Infinity, pool.priceObservedAt ?? -Infinity);
+    if (!latest) return "no-qualifying-trade";
+    if (latest.anomalous) return "anomalous-trade";
+    if (!Number.isSafeInteger(latest.blockTimestampSec) || latest.blockTimestampSec > nowSec) return "invalid-trade-clock";
+    if (latest.blockTimestampSec <= prior || nowSec - latest.blockTimestampSec > DEX_FRESHNESS_SEC) return "no-qualifying-trade";
+    const price = scoped(latest.fromToken) === tracked ? latest.priceFromUsd : latest.priceToUsd;
+    if (!Number.isFinite(price) || price <= 0) return "invalid-price";
+    if (Math.abs(price / entry.spot - 1) * 10_000 > PRICE_REFRESH_POLICY.maxTradeSpotDivergenceBps) return "incoherent-trade-price";
+    if (!isPlausibleDexObservationPrice(entry.contributor.stablecoinId, price, input.references)) return "implausible-price";
+    // The trade replaces the retained quote, so the old quote's lineage cannot travel with it (R6).
+    delete pool.priceCounterparty;
+    delete pool.curveNavSpotQuote;
+    Object.assign(pool, { price, priceObservedAt: latest.blockTimestampSec, priceSource: "cg_onchain", priceEvidenceTvlUsd: entry.support });
+    summary.refreshed++;
+    return null;
+  }
+  for (const [index, probe] of ranked.entries()) {
+    const deferredReason = index >= PRICE_REFRESH_POLICY.maxTradeRequests ? "trade-probe-deferred" : await acquireRead();
+    if (deferredReason) {
+      for (const entry of probe.entries) unchanged(entry.contributor, deferredReason, probe.poolReadAt);
+      continue;
+    }
+    const timeout = createTimeoutSignal({
+      timeoutMs: PRICE_REFRESH_POLICY.requestTimeoutMs,
+      timeoutReason: new DOMException("DEX trade probe timed out", "TimeoutError"),
+      parentSignal: input.signal,
+    });
+    summary.requests++;
+    summary.tradeRequests++;
+    let result: CgPoolTradesResult;
+    let transportReason = "coingecko-transport-failure";
+    try {
+      result = await fetchCgPoolTradesWithStatus(probe.network, probe.candidate.address, PRICE_REFRESH_POLICY.minTradeUsd, timeout.signal,
+        input.apiKey, { timeoutMs: PRICE_REFRESH_POLICY.requestTimeoutMs, maxRetries: 0 });
+    } catch (error) {
+      transportReason = error instanceof SyntaxError ? "malformed-payload"
+        : timeout.isTimedOut() ? "request-timeout" : transportReason;
+      result = { transportOk: false, schemaDegraded: false, trades: [] };
+    } finally {
+      timeout.dispose();
+    }
+    if (!await settleRead(result.transportOk && !result.schemaDegraded)) {
+      transportReason = "aborted";
+      result = { transportOk: false, schemaDegraded: false, trades: [] };
+    }
+    const nowSec = Math.floor(Date.now() / 1000);
+    for (const entry of probe.entries) {
+      const reason = !result.transportOk ? transportReason : result.schemaDegraded ? "malformed-payload"
+        : admitTrade(probe, entry, result.trades, nowSec);
+      if (reason) unchanged(entry.contributor, reason, probe.poolReadAt);
     }
   }
   summary.elapsedMs = Date.now() - startedAtMs;

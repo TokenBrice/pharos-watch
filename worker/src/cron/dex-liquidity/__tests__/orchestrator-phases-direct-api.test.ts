@@ -635,7 +635,6 @@ describe("direct API census scope declarations", () => {
   // Completion must describe this run, never a resumed multi-run rotation.
   const contracts: { name: string; censusScope: DirectApiCensusScope; stop: string }[] = [
     { name: "Fluid", censusScope: "bounded-sample", stop: "tracked-token extract" },
-    { name: "Balancer", censusScope: "exhaustive", stop: "short page; full page at cap is partial" },
     { name: "PancakeSwap", censusScope: "bounded-sample", stop: "head plus two rotating tail pages" },
     { name: "Meteora", censusScope: "bounded-sample", stop: "three-page head sample" },
     { name: "Raydium", censusScope: "exhaustive", stop: "short page or below admission floor; cap is partial" },

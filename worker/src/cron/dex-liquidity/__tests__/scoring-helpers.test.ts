@@ -136,6 +136,22 @@ describe("source-stage exact-pool price refresh", () => {
     expect(pools[1]).toEqual(original);
   });
 
+  it.each([
+    [null, {}], ["no-qualifying-trade", { volume_in_usd: "999" }], ["no-qualifying-trade", { block_timestamp: now - 6 * 3600 }],
+    ["anomalous-trade", { is_anomalous: true }], ["invalid-trade-clock", { block_timestamp: now + 60 }], ["incoherent-trade-price", { price_from_in_usd: "0.99" }],
+  ] as const)("clocks a screened quote only by its newest exact-pair trade: %s", async (reason, { block_timestamp = now - 600, ...trade }: { block_timestamp?: number } & Record<string, unknown>) => {
+    const p = pool(0);
+    const fetch = vi.fn(async (url: string) => reply(url.includes("/trades") ? [{ type: "trade", attributes: {
+      block_timestamp: new Date(block_timestamp * 1000).toISOString().replace(".000", ""), from_token_address: token("usdc-circle"),
+      to_token_address: token("usdt-tether"), price_from_in_usd: "1.0021", price_to_in_usd: "0.998", volume_in_usd: "5000", ...trade } }]
+      : [row(0, { volume_usd: { h24: "1", h1: "5000" } })]));
+    vi.stubGlobal("fetch", fetch);
+    expect(await run(graph([p]))).toMatchObject(reason ? { refreshed: 0, unchangedByReason: { [reason]: 1 } } : { refreshed: 1, requests: 2, tradeRequests: 1 });
+    expect(fetch.mock.calls[1]![0]).toContain(`/pools/${address(0)}/trades?trade_volume_in_usd_greater_than=1000`);
+    expect(p).toMatchObject(reason ? { price: 0.99, priceObservedAt: now - 6 * 3600 }
+      : { price: 1.0021, priceObservedAt: now - 600, priceSource: "cg_onchain", priceEvidenceTvlUsd: 30_000 });
+  });
+
   it.each([429, 500])("preserves clocks on HTTP %i, consumes bodies and stops after three failures", async (status) => {
     const pools = Array.from({ length: 91 }, (_, i) => pool(i));
     const originals = structuredClone(pools);

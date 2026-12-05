@@ -30,6 +30,7 @@ import {
   STABLECOIN_CHART_CONTINUITY_THRESHOLDS,
   STABLECOIN_CHARTS_PERIMETER_CACHE_KEY,
   type StablecoinChartsPerimeterRecord,
+  withholdQuarantinedChartBuckets,
 } from "../lib/stablecoin-charts-continuity";
 import {
   mergeStructuralSupplementalHistoryIntoCharts,
@@ -425,6 +426,22 @@ async function runStablecoinChartsPublication(
     });
   }
 
+  // R8: unreviewed non-USD drift withholds only that bucket after its last
+  // accepted observation; peggedUSD and the other buckets publish fresh.
+  const quarantinedFindings = continuityAssessment.quarantinedFindings;
+  const quarantinedBuckets = [...new Set(quarantinedFindings.flatMap((finding) => finding.bucket ?? []))];
+  const publishedPayload = withholdQuarantinedChartBuckets(payload, quarantinedFindings);
+  if (quarantinedFindings.length > 0) {
+    logWorkerEvent({
+      scope: "lib",
+      job: "sync-stablecoin-charts",
+      level: "warn",
+      event: "chart-bucket-drift-quarantined",
+      message: "Withheld drifting non-USD chart buckets; publishing the rest",
+      metadata: { findings: quarantinedFindings.slice(0, 10) },
+    });
+  }
+
   const isPerimeterCutover = isPlannedChartPerimeterCutover(previousUniverse, candidateUniverse);
   const acceptedCutoverFindings = continuityAssessment.acceptedCutoverFindings;
   if (isPerimeterCutover) {
@@ -453,7 +470,7 @@ async function runStablecoinChartsPublication(
   throwIfAborted(signal);
   const chartWriteStmt = prepareCacheUpsert(
     db,
-    { key: "stablecoin-charts", value: JSON.stringify(payload), updatedAt: syncStartSec },
+    { key: "stablecoin-charts", value: JSON.stringify(publishedPayload), updatedAt: syncStartSec },
     "if-newer",
   );
   // Persist payload and perimeter identity in one atomic D1 batch so a failed
@@ -581,6 +598,13 @@ async function runStablecoinChartsPublication(
       ...(cacheResult.written && continuityAssessment.acceptedRebaselineFindings.length > 0
         ? { acceptedRebaselineFindings: continuityAssessment.acceptedRebaselineFindings.slice(0, 20).map((finding) =>
           [finding.code, finding.previous, finding.next, finding.bucket ?? null] as const) }
+        : {}),
+      ...(cacheResult.written && quarantinedBuckets.length > 0
+        ? {
+          quality: { reason: "chart-bucket-drift-quarantined", codes: ["bucket-value-drift"], buckets: quarantinedBuckets },
+          quarantinedBucketFindings: quarantinedFindings.slice(0, 20).map((finding) =>
+            [finding.code, finding.previous, finding.next, finding.bucket ?? null, finding.baselineDate ?? null] as const),
+        }
         : {}),
       cacheKey: "stablecoin-charts",
       syncStartSec,

@@ -370,7 +370,7 @@ Ripple groups RLUSD reports by archive year. Discovery reads explicit month-day-
 
 ### Regional and issuer report manifests
 
-AUDD AUP, AUDM issuer/AUP and BRLV signer credentials provide no independent opinion; hash-pinned reconciliation stays static-validated/issuer-attested. USDGO examined scope beats issuer cross-checks; self-custodied BUIDL is not historical wallet replay. Visual examiner/financial rows are exact-artifact-bound; new bytes need new review. FIDD negative liabilities are not positive asset rows; BRLA corporate repos are not sovereign. FDUSD dates from the reporting filename, and AUSD mirror aliases must preserve exact identity. SBC examiner-data limitations/rounding remain manifest-owned.
+AUDD AUP, AUDM issuer/AUP and BRLV signer credentials provide no independent opinion; hash-pinned reconciliation stays static-validated/issuer-attested. USDGO examined scope beats issuer cross-checks; the issuer `assets[]` cross-check withholds itself on an unknown, duplicate, missing or negative row. Self-custodied BUIDL is not historical wallet replay. Visual examiner/financial rows are exact-artifact-bound; new bytes need new review. FIDD negative liabilities are not positive asset rows; BRLA corporate repos are not sovereign. FDUSD dates from the reporting filename, and AUSD mirror aliases must preserve exact identity. SBC examiner-data limitations/rounding remain manifest-owned.
 
 CADD uses the month-end date from the index label for discovery and pins the examined date to the exact reviewed PDF URL when those dates differ. Gemini keeps the Contentful index key separate from the examined instant used for freshness. The AUDX index can retry one HTTP 429 after the first body is handled, with a three-second Retry-After cap and the original attempt deadline.
 
@@ -474,7 +474,7 @@ Completeness, unit and binding-version summaries are owned by [adapter-specific 
 
 ### Observation clocks and units
 
-Circle retains the chart's own report clock. Undated JupUSD holdings are contextual. Use measured silver entitlement as the XAGm coverage denominator. Withhold unsupported DJED and MONEY solvency amounts.
+Circle retains the chart's own report clock. JupUSD `/api/data` is undated, so it borrows the newest `/api/snapshots` epoch-millisecond clock only when that clock is at most ten minutes ahead, within the three-day dashboard source-age budget, and the snapshot's supply and holdings each match `/api/data` within 0.5%. That clock publishes as `verified` with `freshnessSource: "jupusd-snapshot-parity"`. A failed, empty, malformed, seconds-scale, future, over-age or divergent snapshot leaves the book `unverified` with the named reason, which keeps `stale-source-undeterminable`. Use measured silver entitlement as the XAGm coverage denominator. Withhold unsupported DJED and MONEY solvency amounts.
 
 Reserve facts use their own material observation clocks, never a newer collection envelope. Solstice requires the selected timeline point's `ts`/`date`; envelope time remains diagnostic. Zephyr uses the oldest completely covered amount, selected price and coverage clock while retaining `capturedAt` separately; an unused alternative price cannot age or rescue the selected fact. Solstice version-two and Zephyr version-three bindings reject legacy packets that cannot establish these clock boundaries. Gemini report ordering and reviewed-date admission compare parsed instants; equivalent newest instants remain ambiguous when multiple entries claim them.
 

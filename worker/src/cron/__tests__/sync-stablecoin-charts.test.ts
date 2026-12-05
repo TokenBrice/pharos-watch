@@ -10,7 +10,7 @@ import { syncStablecoinCharts } from "../sync-stablecoin-charts";
 import {
   STRUCTURAL_SUPPLEMENTAL_CHART_OVERLAYS,
 } from "../../lib/stablecoin-charts-reconciliation";
-import { STABLECOIN_CHARTS_PERIMETER_CACHE_KEY } from "../../lib/stablecoin-charts-continuity";
+import { REVIEWED_CHART_BUCKET_REBASELINES, STABLECOIN_CHARTS_PERIMETER_CACHE_KEY } from "../../lib/stablecoin-charts-continuity";
 import {
   CORE_STABLECOIN_AGGREGATE_UNIVERSE,
   CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
@@ -622,7 +622,7 @@ describe("syncStablecoinCharts", () => {
       acceptedAt: cutoverNowSec,
     });
 
-    // Second run with the same v2 perimeter recorded: ordinary bucket drift now trips.
+    // Second run with the same v2 perimeter recorded: ordinary non-USD drift is quarantined per bucket (R8).
     const nextRunDb = mockD1([
       fxPairRead(cutoverNowSec, { peggedUSD: 1, peggedEUR: 1, peggedGBP: 1 }),
       chartCacheQuery({ value: JSON.stringify(previousPoints), updated_at: cutoverNowSec - 3_600 }),
@@ -634,15 +634,16 @@ describe("syncStablecoinCharts", () => {
       },
     ]);
     const nextRunResult = await syncStablecoinCharts(nextRunDb);
-    expect(nextRunResult.status).toBe("degraded");
+    expect(nextRunResult.status).toBeUndefined();
     expect(JSON.parse(nextRunResult.metadata ?? "{}")).toMatchObject({
-      reason: "chart-history-truncated",
-      quality: { codes: ["bucket-value-drift"] },
+      cacheWriteMode: "published",
+      quality: { reason: "chart-bucket-drift-quarantined", codes: ["bucket-value-drift"], buckets: ["peggedEUR", "peggedGBP"] },
     });
-    expect(getCacheInsert(nextRunDb)).toBeUndefined();
+    expect(JSON.parse(String(getCacheInsert(nextRunDb)?.binds[1])).at(-1).totalCirculatingUSD)
+      .toEqual({ peggedUSD: 240_000_000, peggedEUR: null, peggedGBP: null });
   });
 
-  it("preserves the cache for damaged CAD re-baseline candidates and advances it for a healthy one", async () => {
+  it("quarantines unreviewed CAD drift, preserves the cache for damaged candidates and releases it on re-baseline", async () => {
     const nowSec = Date.UTC(2026, 11, 5, 17) / 1000;
     const chartDate = Date.UTC(2026, 11, 5) / 1000;
     const previousUsd = 16_042_762.22;
@@ -664,29 +665,28 @@ describe("syncStablecoinCharts", () => {
       cutoverDate: CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_DATE,
     }), nowSec - 3600);
     const readChart = sqlite.prepare("SELECT value, updated_at FROM cache WHERE key = 'stablecoin-charts'");
+    const upstreamPoints = [...previousPoints, { date: chartDate, totalCirculatingUSD: { peggedUSD: 1_090_000, peggedCAD: baselineUsd } }];
+
+    // Before the review is active, only peggedCAD is withheld; peggedUSD publishes fresh.
+    vi.setSystemTime(new Date((REVIEWED_CHART_BUCKET_REBASELINES[0]!.reviewedAt - 30) * 1000));
+    mockFetch([{ match: "stablecoincharts/all", body: upstreamPoints }]);
+    const quarantined = await syncStablecoinCharts(db);
+    expect(quarantined.status).toBeUndefined();
+    expect(JSON.parse(quarantined.metadata ?? "{}")).toMatchObject({
+      quality: { reason: "chart-bucket-drift-quarantined", buckets: ["peggedCAD"] },
+      quarantinedBucketFindings: [[...rebaselineDrift, previousPoints.at(-1)!.date]],
+    });
+    const quarantinedChart = readChart.get() as { value: string };
+    expect(JSON.parse(quarantinedChart.value).at(-1).totalCirculatingUSD).toEqual({ peggedUSD: 1_090_000, peggedCAD: null });
 
     vi.setSystemTime(new Date(nowSec * 1000));
-    for (const [count, peggedUSD, otherFindings] of [
-      [previousPoints.length, -1, [["bucket-missing", 1, 0, "peggedUSD"]]],
-      [previousPoints.length - 1, 1_090_000, []],
-    ] as const) {
-      const candidate = previousPoints.slice(0, count - 1);
-      const buckets = { peggedUSD, peggedCAD: baselineUsd };
-      candidate.push({
-        date: previousPoints[count - 1].date,
-        totalCirculatingUSD: buckets,
-      });
-      mockFetch([{ match: "stablecoincharts/all", body: candidate }]);
-      const result = await syncStablecoinCharts(db);
-      expect(result.status).toBe("degraded");
-      expect(JSON.parse(result.metadata ?? "{}")).toMatchObject({
-        reason: "chart-history-truncated",
-        continuityFindings: [...otherFindings, rebaselineDrift],
-      });
-      expect(readChart.get()).toEqual(previousChart);
-    }
-
-    const upstreamPoints = [...previousPoints];
+    const damaged = [...previousPoints.slice(0, -1), { date: previousPoints.at(-1)!.date, totalCirculatingUSD: { peggedUSD: -1, peggedCAD: baselineUsd } }];
+    mockFetch([{ match: "stablecoincharts/all", body: damaged }]);
+    expect(JSON.parse((await syncStablecoinCharts(db)).metadata ?? "{}")).toMatchObject({
+      reason: "chart-history-truncated", continuityFindings: [["bucket-missing", 1, 0, "peggedUSD"]],
+    });
+    expect(readChart.get()).toEqual(quarantinedChart);
+    upstreamPoints.pop();
 
     for (const [runOffset, nextUsd] of [[0, baselineUsd], [86_400, baselineUsd * 1.01]] as const) {
       const runSec = nowSec + runOffset;
@@ -805,7 +805,7 @@ describe("syncStablecoinCharts", () => {
     });
     expect(getCacheInsert(usdDriftDb)).toBeUndefined();
 
-    // 3. Missing perimeter row on a baseline strictly past cutover day never re-arms the cutover waiver.
+    // 3. Missing perimeter row on a baseline strictly past cutover day never re-arms the cutover waiver (drift stays quarantined).
     const postCutoverSec = CORE_STABLECOIN_AGGREGATE_V2_CUTOVER_SEC + 3 * 86_400;
     vi.setSystemTime(new Date((postCutoverSec + 3_600) * 1000));
     const prevPostCutover = sampleHistoricalDatePoints(
@@ -818,12 +818,11 @@ describe("syncStablecoinCharts", () => {
       chartCacheQuery({ value: JSON.stringify(prevPostCutover), updated_at: postCutoverSec }),
     ]);
     const missingPostResult = await syncStablecoinCharts(missingPostDb);
-    expect(missingPostResult.status).toBe("degraded");
     expect(JSON.parse(missingPostResult.metadata ?? "{}")).toMatchObject({
-      reason: "chart-history-truncated",
+      perimeterCutover: null,
       previousPerimeterUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE,
+      quality: { reason: "chart-bucket-drift-quarantined", buckets: ["peggedEUR"] },
     });
-    expect(getCacheInsert(missingPostDb)).toBeUndefined();
 
     // 4. Unconfirmed perimeter write degrades without advancing cadence.
     vi.setSystemTime(new Date(cutoverNowSec * 1000));

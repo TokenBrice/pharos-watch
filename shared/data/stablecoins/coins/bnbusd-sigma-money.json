@@ -9,8 +9,8 @@
     "backing": "crypto-backed",
     "governance": "centralized-dependent"
   },
-  "collateral": "Overcollateralized WBNB (0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c) and Lista slisBNB wrapped as SY-clisBNB (0x8b98563d66b74e5a644bff78fc72c86bba847a29) held by PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e) across two SigmaLongPool markets on BSC. Small residual allocations sit in YieldStrategy contracts (0.1 WBNB and 0.1 SY-clisBNB) and WBNB short-pool lending (4.60 WBNB); Sigma's earlier Lista DAO idle-asset yield strategy is marked sunset in protocol docs and holds zero principal in ListaStrategyV2.",
-  "pegMechanism": "Borrowers open leveraged xBNB or sigmaClisBNBSY long positions (1.1x to 7x) in PoolManager to mint bnbUSD against WBNB or SY-clisBNB collateral, priced by dual-source BNBPriceOracle contracts that combine Chainlink BNB/USD and Binance Oracle BNB/USD with a 1% on-chain deviation clamp (2% in docs). Positions rebalance at 88% LTV (2.5% bounty) and liquidate at 95% LTV (4% bounty) through BnbUSDBasePool (Stability Pool) and ReservePool, with residual bad debt socialised via the pool debt index. PegKeeper arbitrages the Curve bnbUSD/USDT pool around a 0.998 downward threshold, and PoolManager.redeem() permits bnbUSD holders to redeem for pool collateral at a 0.5% fee (up to 20% per tick) when PoolConfiguration.isRedeemAllowed() is active during below-peg states. Both BNBPriceOracle contracts revert with expired whenever either Chainlink or Binance Oracle exceeds its 810,000-second heartbeat.",
+  "collateral": "BSC USDT (0x55d398326f99059ff775485246999027b3197955) held by the bnbUSD token contract (0x5519a479da8ce3af7f373c16f14870bbeafda265) as its stableReserve, plus WBNB (0xbb4cdb9cbd36b01bd1cbaebf2de08d9173bc095c) and Lista slisBNB wrapped as SY-clisBNB (0x8b98563d66b74e5a644bff78fc72c86bba847a29) held by PoolManager (0x0a43ca87954ed1799b7b072f6e9d51d88cca600e) across two SigmaLongPool markets on BSC. The USDT entered the token contract when liquidations repaid pool debt in USDT rather than burning bnbUSD. At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf) the USDT reserve was about 97% of measured backing, and measured backing covered about 81% of bnbUSD supply because the WBNB long pool carried 56,961 bnbUSD of debt against 0.52 WBNB of collateral.",
+  "pegMechanism": "Borrowers open leveraged xBNB or sigmaClisBNBSY long positions (1.1x to 7x) in PoolManager to mint bnbUSD against WBNB or SY-clisBNB collateral, priced by a governance-replaceable pool oracle; the original dual-source BNBPriceOracle contracts combined Chainlink BNB/USD and Binance Oracle BNB/USD with a 1% on-chain deviation clamp (2% in docs). Positions rebalance at 88% LTV (2.5% bounty) and liquidate at 95% LTV (4% bounty) through BnbUSDBasePool (Stability Pool) and ReservePool, with residual bad debt socialised via the pool debt index. PegKeeper arbitrages the Curve bnbUSD/USDT pool around a 0.998 downward threshold, and PoolManager.redeem() permits bnbUSD holders to redeem for pool collateral at a 0.5% fee (up to 20% per tick) when PoolConfiguration.isRedeemAllowed() is active during below-peg states. When liquidations repay debt with USDT, PoolManager sends the USDT to the bnbUSD token's stableReserve and the matching bnbUSD stays outstanding; PegKeeper can spend that reserve only to buy back and burn bnbUSD. At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf) both pools priced through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, while the original BNBPriceOracle contracts still reverted with expired because Binance Oracle BNB/USD had exceeded its 810,000-second heartbeat.",
   "mechanismArchetype": "cdp",
   "llamaId": "293",
   "detailProvider": "defillama",
@@ -55,7 +55,7 @@
     "breakerScope": "bnbusd-sigma-money",
     "display": {
       "url": "https://sigma.money/",
-      "label": "Sigma Money PoolManager"
+      "label": "Sigma Money PoolManager and bnbUSD stable reserve"
     },
     "inputs": {
       "primary": {
@@ -72,13 +72,26 @@
       "debtDecimals": 18,
       "census": {
         "kind": "reviewed-roster",
-        "reviewedAt": "2026-11-27",
+        "reviewedAt": "2026-12-05",
         "sourceUrls": [
           "https://docs.sigma.money/other/resources/smart-contracts",
-          "https://sourcify.dev/server/v2/contract/56/0xa9cab826b5b471bdcae7186cfe988327fe873929?fields=sources"
+          "https://sourcify.dev/server/v2/contract/56/0xa9cab826b5b471bdcae7186cfe988327fe873929?fields=sources",
+          "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
         ]
       },
       "branches": [
+        {
+          "name": "USDT (bnbUSD token stableReserve from USDT-repaid liquidations)",
+          "holder": "0x5519a479da8ce3af7f373c16f14870bbeafda265",
+          "token": {
+            "chain": "bsc",
+            "address": "0x55d398326f99059ff775485246999027b3197955",
+            "decimals": 18
+          },
+          "risk": "low",
+          "coinId": "usdt-tether",
+          "depType": "collateral"
+        },
         {
           "name": "WBNB (PoolManager long-pool collateral)",
           "holder": "0x0a43ca87954ed1799b7b072f6e9d51d88cca600e",
@@ -105,21 +118,25 @@
   "notices": [
     {
       "type": "warning",
-      "title": "Stale Binance Oracle reverts pool pricing calls",
-      "message": "Both Sigma BNBPriceOracle contracts require fresh answers from Chainlink and Binance Oracle within an 810,000-second heartbeat. On November 27, 2026, the Binance Oracle BNB/USD feed had not updated since October 14, 2026, causing getPrice(), liquidations, and collateral redemptions to revert until governance replaces the oracle or the feed resumes.",
-      "asOf": "2026-11-27",
+      "title": "WBNB pool bad debt leaves bnbUSD about 81% backed",
+      "message": "At BSC block 137611700 (2026-12-05T17:33:50Z, hash 0xacdb5e8be464c2c1e1d8711e6190fe6a38e35b98c6a8050453a2fbe2a54c3adf), Sigma's WBNB long pool recorded 56,961.24 bnbUSD of debt against 0.52 WBNB (about 221 USD) of collateral. Measured backing was 228,776.83 USDT in the bnbUSD token's stableReserve plus 1.49 WBNB and 14.45 SY-clisBNB in PoolManager, about 235,514 USD against 289,776.34 bnbUSD supply (81.3%). Both pools now price collateral through replacement oracle 0x98d381b4eebc6394274a1f8edbc70a710d9072b7, which returned the Chainlink BNB/USD answer of 428.90 USD at that block. Its source is not verified on Sourcify. The original BNBPriceOracle contracts still revert with expired because the Binance Oracle BNB/USD feed has not updated since 2026-10-14.",
+      "asOf": "2026-12-05",
       "sources": [
         {
-          "label": "Sigma BNBPriceOracle verified source (SY-clisBNB pool)",
-          "url": "https://sourcify.dev/server/v2/contract/56/0x45dcdfce8c0d163708eaa47ab5e72280af3efa3e?fields=sources"
+          "label": "Sigma WBNB long pool (0x31c464cf…) getTotalRawDebts and priceOracle reads",
+          "url": "https://bscscan.com/address/0x31c464cfe506d44ceaa86c05cdbb94b5c94f70fb#readProxyContract"
         },
         {
-          "label": "Sigma BNBPriceOracle verified source (WBNB pool)",
+          "label": "bnbUSD L2FxUSD implementation exact-match verified source (stableReserve)",
+          "url": "https://sourcify.dev/server/v2/contract/56/0x4429ee0c38b8cbc9c1d6d8bab5751618b0751998?fields=sources"
+        },
+        {
+          "label": "Replacement pool oracle (unverified source)",
+          "url": "https://bscscan.com/address/0x98d381b4eebc6394274a1f8edbc70a710d9072b7"
+        },
+        {
+          "label": "Sigma BNBPriceOracle verified source (WBNB pool, original)",
           "url": "https://sourcify.dev/server/v2/contract/56/0xfd1de9bfda269c68a9bc332ccfaa55c55d0c2746?fields=sources"
-        },
-        {
-          "label": "Sigma Oracle documentation",
-          "url": "https://docs.sigma.money/risk-management/oracle-for-bnb-and-wbnb-price"
         }
       ]
     }

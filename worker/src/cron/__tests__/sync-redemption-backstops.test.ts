@@ -763,6 +763,12 @@ describe("syncRedemptionBackstops", () => {
       providerMissingCapacityBy: { "reserve-sync-metadata": 2, "unquantified-model": 5 },
     });
     expect(meta.quality).toBeUndefined();
+    // Owner decision D8 (#2480): fail-closed sfrxUSD is a structural, not runtime, gap.
+    const { REDEMPTION_BACKSTOP_CONFIGS } = await import("@shared/lib/redemption-backstops");
+    const { getProviderIdForCapacityModelKind } = await import("@shared/lib/redemption-backstop-providers");
+    const { structuralMissingCapacityKind } = await import("../sync-redemption-backstops");
+    const provider = getProviderIdForCapacityModelKind(REDEMPTION_BACKSTOP_CONFIGS["sfrxusd-frax"]!.capacityModel.kind);
+    expect(structuralMissingCapacityKind({ provider } as RedemptionBackstopEntry)).toBe("unquantified-model");
   });
 
   it("materializes failed rows instead of leaving the coin absent from the new snapshot", async () => {

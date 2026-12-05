@@ -65,18 +65,6 @@ export function makeOrcaPool(address: string, overrides: Partial<{
   };
 }
 
-export function makeBalancerPool(overrides: {
-  id: string; address?: string; type?: string; chain?: string;
-  dynamicData?: { totalLiquidity: string; volume24h: string; swapFee: string };
-  poolTokens: Array<{ address: string; symbol: string; decimals: number; balance: string; balanceUSD: string }>;
-}) {
-  return {
-    type: "STABLE", chain: "MAINNET",
-    dynamicData: { totalLiquidity: "100000", volume24h: "1000", swapFee: "0.0001" },
-    ...overrides,
-  };
-}
-
 export function makeCursorDb(cursor: string, failWriteAttempt?: number) {
   const state = { cursor, writeAttempts: 0, persistedCursors: [] as string[] };
   const db = makeNoopD1({

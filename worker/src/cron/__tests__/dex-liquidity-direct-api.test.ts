@@ -1,14 +1,12 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ChainRpcConfig } from "../../lib/chain-registry";
 import { makeChainRpcConfig } from "../../test-helpers/chain-rpc-fixtures.test-support";
-import { fetchBalancerPools } from "../dex-liquidity/fetch-balancer";
 import { fetchFluidPools } from "../dex-liquidity/fetch-fluid";
 import { fetchOrcaPools } from "../dex-liquidity/fetch-orca";
 import { fetchRaydiumPools } from "../dex-liquidity/fetch-raydium";
 import { jsonResponse, mockFetch as createFetchMock } from "@shared/test-utils/mock-fetch";
 import {
   fetchDirectApiFixture,
-  makeBalancerPool,
   makeCursorDb,
   makeFluidRpcResponse,
   makeFluidTicker,
@@ -69,13 +67,6 @@ function makeRaydiumPool(overrides: Record<string, unknown> = {}) {
 
 function raydiumPage(rows: unknown[]) {
   return jsonResponse({ success: true, data: { count: rows.length, data: rows } });
-}
-
-function balancerTokens(a = "0xa", b = "0xb") {
-  return [
-    { address: a, symbol: "USDC", decimals: 6, balance: "50000", balanceUSD: "50000" },
-    { address: b, symbol: "USDT", decimals: 6, balance: "50000", balanceUSD: "50000" },
-  ];
 }
 
 function orcaResponse(data: unknown[], next: string | null = null) {
@@ -247,155 +238,6 @@ describe("fetchFluidPools", () => {
     ]);
     const invalidPrice = await fetchFluidPools();
     expect(invalidPrice.pools[0]).toMatchObject({ price: null, feeRate: null, balances: null });
-  });
-});
-
-describe("fetchBalancerPools", () => {
-  afterEach(() => {
-    mockFetch = createFetchMock([], { requireMatch: true });
-  });
-
-  it("fetches stable pools, prefers exact address over 32-byte vault id, and classifies weighted/stable variants", async () => {
-    mockJsonFetch({
-      data: {
-        poolGetPools: [
-          makeBalancerPool({
-            id: "0x4e415957aa4fd703ad701e43ee5335d1d7891d8300020000000000000000053b",
-            address: "0x4e415957aa4fd703ad701e43ee5335d1d7891d83",
-            dynamicData: { totalLiquidity: "1000000", volume24h: "50000", swapFee: "0.0001" },
-            poolTokens: [
-              { address: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48", symbol: "USDC", decimals: 6, balance: "500000", balanceUSD: "500000" },
-              { address: "0x40D16FC0246aD3160Ccc09B8D0D3A2cD28aE6C2f", symbol: "GHO", decimals: 18, balance: "500000", balanceUSD: "500000" },
-            ],
-          }),
-          makeBalancerPool({
-            id: "0xweighted",
-            type: "WEIGHTED",
-            chain: "ARBITRUM",
-            dynamicData: { totalLiquidity: "200000", volume24h: "10000", swapFee: "0.003" },
-            poolTokens: balancerTokens("0xtoken1", "0xtoken2"),
-          }),
-        ],
-      },
-    });
-    const pools = await fetchBalancerPools();
-    expect(pools.pools).toHaveLength(2);
-    expect(pools.pools[0]).toMatchObject({
-      source: "balancer",
-      poolType: "balancer-stable",
-      tvlUsd: 1_000_000,
-      poolAddress: "0x4e415957aa4fd703ad701e43ee5335d1d7891d83",
-      balances: [500_000, 500_000],
-      balancesNormalized: true,
-    });
-    expect(pools.pools[0].feeRate).toBeCloseTo(0.0001);
-    expect(pools.pools[1].poolType).toBe("balancer-weighted");
-
-    const stableTypes = ["STABLE", "COMPOSABLE_STABLE", "META_STABLE", "PHANTOM_STABLE", "GYRO", "GYROE"];
-    mockJsonFetch({
-      data: {
-        poolGetPools: stableTypes.map((type, i) => makeBalancerPool({
-          id: `0xpool${i}`,
-          type,
-          poolTokens: balancerTokens(`0xtoken${i}a`, `0xtoken${i}b`),
-        })),
-      },
-    });
-    const stableResult = await fetchBalancerPools();
-    expect(stableResult.pools).toHaveLength(stableTypes.length);
-    for (const pool of stableResult.pools) {
-      expect(pool.poolType).toBe("balancer-stable");
-    }
-  });
-
-  it("derives per-token priceUsd, nulls zero-balance prices, and maps chain enums", async () => {
-    mockJsonFetch({
-      data: {
-        poolGetPools: [
-          makeBalancerPool({
-            id: "0xp1",
-            chain: "MAINNET",
-            poolTokens: [
-              { address: "0xa", symbol: "USDC", decimals: 6, balance: "100000", balanceUSD: "100050" },
-              { address: "0xb", symbol: "DAI", decimals: 18, balance: "99950", balanceUSD: "99950" },
-            ],
-          }),
-          makeBalancerPool({
-            id: "0xp2",
-            chain: "POLYGON",
-            poolTokens: [
-              { address: "0xa", symbol: "USDC", decimals: 6, balance: "0", balanceUSD: "0" },
-              { address: "0xb", symbol: "DAI", decimals: 18, balance: "50000", balanceUSD: "50000" },
-            ],
-          }),
-        ],
-      },
-    });
-    const pools = await fetchBalancerPools();
-    expect(pools.pools[0].chain).toBe("ethereum");
-    expect(pools.pools[0].tokens[0].priceUsd).toBeCloseTo(100_050 / 100_000);
-    expect(pools.pools[0].tokens[1].priceUsd).toBeCloseTo(1.0);
-    expect(pools.pools[1].chain).toBe("polygon");
-    expect(pools.pools[1].tokens[0].priceUsd).toBeNull();
-    expect(pools.pools[1].tokens[1].priceUsd).toBeCloseTo(1.0);
-  });
-
-  it("paginates through multiple pages", async () => {
-    const page1 = Array.from({ length: 1000 }, (_, i) => makeBalancerPool({
-      id: `0xpool${i}`,
-      poolTokens: balancerTokens(`0xa${i}`, `0xb${i}`),
-    }));
-    const page2 = [makeBalancerPool({
-      id: "0xpoolLast",
-      type: "WEIGHTED",
-      chain: "BASE",
-      poolTokens: balancerTokens("0xlast1", "0xlast2"),
-    })];
-    mockFetch
-      .mockResolvedValueOnce(jsonResponse({ data: { poolGetPools: page1 } }))
-      .mockResolvedValueOnce(jsonResponse({ data: { poolGetPools: page2 } }))
-      .mockResolvedValueOnce(new Response(null, { status: 404 }));
-
-    const pools = await fetchBalancerPools();
-    expect(pools.pools.length).toBe(1001);
-    expect(mockFetch).toHaveBeenCalledTimes(2);
-  });
-
-  it.each([
-    { label: "unknown chain", pool: makeBalancerPool({ id: "0xpool", chain: "UNKNOWN_CHAIN", poolTokens: balancerTokens().slice(0, 1) }) },
-    { label: "zero TVL", pool: makeBalancerPool({ id: "0xpool", dynamicData: { totalLiquidity: "0", volume24h: "0", swapFee: "0.0001" }, poolTokens: balancerTokens().slice(0, 1) }) },
-  ])("skips pools with $label without degrading", async ({ pool }) => {
-    mockJsonFetch({ data: { poolGetPools: [pool] } });
-    const pools = await fetchBalancerPools();
-    expect(pools).toMatchObject({ pools: [], ok: true, degraded: false });
-  });
-
-  it.each([
-    { label: "HTTP 500", setup: () => mockTextFetch("Internal Server Error", 500), err: undefined },
-    { label: "missing poolGetPools", setup: () => mockJsonFetch({ data: {} }), err: undefined },
-    { label: "invalid JSON", setup: () => mockFetch.mockResolvedValueOnce(new Response("{bad-json", { status: 200 })), err: "invalid JSON" },
-    { label: "null JSON root", setup: () => mockFetch.mockResolvedValueOnce(new Response("null", { status: 200 })), err: "non-object JSON root" },
-  ])("returns degraded empty result on $label", async ({ setup, err }) => {
-    setup();
-    const pools = await fetchBalancerPools();
-    expect(pools).toMatchObject({ pools: [], ok: false, degraded: true });
-    if (err) expect(pools.errors[0]).toContain(err);
-  });
-
-  it("skips malformed Balancer pool rows while preserving valid rows from the same page", async () => {
-    mockJsonFetch({
-      data: {
-        poolGetPools: [
-          { id: "0xbroken", type: "STABLE", chain: "MAINNET", poolTokens: balancerTokens().slice(0, 1) },
-          makeBalancerPool({ id: "0xvalid", poolTokens: balancerTokens("0xb", "0xc") }),
-        ],
-      },
-    });
-    const pools = await fetchBalancerPools();
-    expect(pools).toMatchObject({ ok: true, degraded: false });
-    expect(pools.pools).toHaveLength(1);
-    expect(pools.pools[0].poolAddress).toBe("0xvalid");
-    expect(pools.warnings).toContain("page 1 skipped 1 malformed pool rows");
   });
 });
 

@@ -1446,27 +1446,19 @@ describe("fetchJupUsdReserves", () => {
     });
   });
 
-  it("does not use independently fetched history to date the reserve book", async () => {
-    const { result, network: observed } = await runAdapter("jupusd", makeCoin(), {
-      network: network({
-        snapshots: {
-          snapshots: [
-            { timestamp: 1775900000 },
-            { timestamp: "1776100000" },
-            { timestamp: 1776000000 },
-          ],
-        },
-      }),
-      nowSec: 1_776_103_600,
-    });
-
-    expect(result.metadata).toMatchObject({
-      freshnessMode: "unverified",
-      details: { freshnessSource: "jupusd-transparency-api", freshnessReason: expect.any(String) },
-    });
-    expect(result.metadata).not.toHaveProperty("sourceTimestamp");
-    expect(result.metadata?.redemption).not.toHaveProperty("sourceTimestamp");
-    expect(observed.requests).not.toContainEqual(expect.objectContaining({ url: snapshotsUrl }));
+  it.each([
+    ["a fresh matching snapshot", {}, null],
+    ["a stale snapshot", { timestamp: 1_775_000_000_000 }, "s old"],
+    ["a divergent snapshot", { totalSupply: "1100000" }, "diverges"],
+    ["a seconds-scale clock", { timestamp: 1_776_000_000 }, "milliseconds"],
+    ["a failed snapshots fetch", { status: 502, body: "down" }, "unavailable"],
+  ] as const)("dates the book only from %s", async (_label, patch, reason) => {
+    const snapshots = "status" in patch ? patch : { snapshots: [{ timestamp: 1_776_000_000_000, ...dataPayload, ...patch }] };
+    const { result } = await runAdapterWithFakeTimers(() => runAdapter("jupusd", makeCoin(), { network: network({ snapshots }), nowSec: 1_776_003_600 }));
+    expect(result.metadata).toMatchObject(reason
+      ? { freshnessMode: "unverified", details: { freshnessSource: "jupusd-transparency-api", freshnessReason: expect.stringContaining(reason) } }
+      : { freshnessMode: "verified", sourceTimestamp: 1_776_000_000, details: { freshnessSource: "jupusd-snapshot-parity" } });
+    if (reason) expect(result.metadata).not.toHaveProperty("sourceTimestamp");
   });
 
   it("labels core transparency data fetch failures with the failing fetch", async () => {

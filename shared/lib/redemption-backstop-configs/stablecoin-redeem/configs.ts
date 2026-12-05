@@ -572,7 +572,10 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
   }),
   "sfrxusd-frax": defineStablecoinRedeemConfig({
     outputAssets: ["frxusd-frax"],
-    capacityModel: { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" },
+    // Owner decision D8 (#2480, 2026-12-04), applied 2026-12-05: unquantified
+    // while four implementations drift from their pins. Reversible: restore
+    // { kind: "reserve-sync-metadata", basis: "live-direct-telemetry" } after review.
+    capacityModel: { kind: "unquantified" },
     settlementModel: "queued",
     executionModel: "rules-based-nav",
     costModel: documentedVariableFee(
@@ -603,7 +606,8 @@ const RAW_STABLECOIN_REDEEM_BACKSTOP_CONFIGS: Record<string, RedemptionBackstopC
     notes: [
       "Ethereum sfrxUSD has local ERC-4626 withdrawals disabled. The modeled holder route sends sfrxUSD through Frax's permissionless Ethereum RemoteHop, redeems it against the Fraxtal MintRedeemer, and returns frxUSD to Ethereum.",
       "Fresh reserve telemetry fails closed unless finalized state on both chains matches every pinned proxy implementation, runtime bytecode, LayerZero peer, OFT and lockbox identity, token decimal, oracle bound, return-message funding check, fee bound, and Fraxtal frxUSD inventory view.",
-      "Capacity is the current frxUSD inventory that the Fraxtal MintRedeemer reports as withdrawable, capped by the Ethereum sfrxUSD supply. The route remains non-scoreable because no primary-source or measured completion-time upper bound and no all-in transaction-gas cost are available; the conservative queued legacy label is not a settlement SLA.",
+      "Owner decision D8 (#2480; reclassified 2026-12-05): capacity is unquantified because the Ethereum frxUSD and sfrxUSD OFT implementations and both Fraxtal lockbox implementations drifted from their pins, so the reserve snapshot stays fail-closed (implementation-drift). Reversible: restore reserve-sync-metadata capacity once all four upgraded contracts are reviewed and re-pinned.",
+      "When re-admitted, capacity is the current frxUSD inventory that the Fraxtal MintRedeemer reports as withdrawable, capped by the Ethereum sfrxUSD supply. The route remains non-scoreable because no primary-source or measured completion-time upper bound and no all-in transaction-gas cost are available; the conservative queued legacy label is not a settlement SLA.",
     ],
   }),
   "scrvusd-curve": erc4626InstantConfig({
