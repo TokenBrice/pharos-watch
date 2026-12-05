@@ -100,7 +100,7 @@ For `supply_value_drift`, edit `REVIEWED_SUPPLY_VALUE_REBASELINES` in `worker/sr
 
 For `bucket-value-drift` from `sync-stablecoin-charts`, edit `REVIEWED_CHART_BUCKET_REBASELINES` in `worker/src/lib/stablecoin-charts-continuity.ts` after verifying a genuine non-USD bucket change within the current chart perimeter. Record the exact bucket, previous and new USD totals, HTTPS evidence, a specific reason, and a nonfuture review time with an expiry up to 14 days later. Both observed totals must be within 2% of their reviewed values, including the endpoints. The incoming latest date must be at least as recent as the cached latest date, and every previously positive bucket must still have a finite non-negative value.
 
-Other continuity findings still block publication. On success, `acceptedRebaselineFindings` records the matched drift and the published chart becomes the next baseline. The ordinary drift check applies at expiry. Verify fresh evidence before renewing. [Cache first checks](./stablecoins-cache.md#first-checks).
+Until a matching review is active, unreviewed non-USD drift is quarantined (`chart_bucket_drift_quarantined`): the chart publishes with only that bucket withheld after its last accepted value, which stays the comparison baseline. Other continuity findings still block publication. On success, `acceptedRebaselineFindings` records the matched drift, the withheld points are released, and the published chart becomes the next baseline. The ordinary drift check applies at expiry. Verify fresh evidence before renewing. [Cache first checks](./stablecoins-cache.md#first-checks).
 
 ### DEX chain-TVL dispositions
 

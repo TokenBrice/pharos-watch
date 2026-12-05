@@ -328,6 +328,8 @@ export interface SupplyAvailabilityIntegrityReport {
     reason: string | null;
     runStartedAt: number | null;
     codes: string[];
+    /** Non-USD buckets the published generation withheld for unreviewed drift. */
+    quarantinedBuckets?: string[];
     maxAgeSec: number;
   };
 }
@@ -381,6 +383,7 @@ interface ChartsContinuityEvidence {
   reason: string | null;
   runStartedAt: number | null;
   codes: string[];
+  quarantinedBuckets?: string[];
 }
 
 function parseChartsRuns(rows: ChartsRunRow[], nowSec: number): ChartsContinuityEvidence {
@@ -399,7 +402,7 @@ function parseChartsRuns(rows: ChartsRunRow[], nowSec: number): ChartsContinuity
     reason?: unknown;
     cacheWriteMode?: unknown;
     lastWriteAdvanced?: unknown;
-    quality?: { reason?: unknown; codes?: unknown };
+    quality?: { reason?: unknown; codes?: unknown; buckets?: unknown };
   };
   const reason = typeof metadata.reason === "string"
     ? metadata.reason
@@ -424,7 +427,10 @@ function parseChartsRuns(rows: ChartsRunRow[], nowSec: number): ChartsContinuity
     if (row.started_at > nowSec || nowSec - row.started_at > CHARTS_PUBLICATION_MAX_AGE_SEC) {
       return { status: "unknown", reason: "sync-stablecoin-charts-publication-stale", runStartedAt: row.started_at, codes };
     }
-    return { status: "ok", reason: null, runStartedAt: row.started_at, codes };
+    const quarantinedBuckets = reason === "chart-bucket-drift-quarantined" && Array.isArray(metadata.quality?.buckets)
+      ? metadata.quality.buckets.filter((bucket): bucket is string => typeof bucket === "string").slice(0, 10)
+      : [];
+    return { status: "ok", reason: null, runStartedAt: row.started_at, codes, quarantinedBuckets };
   }
   return {
     status: "unknown",

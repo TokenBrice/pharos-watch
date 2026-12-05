@@ -10,6 +10,7 @@ import {
   parseStablecoinChartsPerimeterRecord,
   REVIEWED_CHART_BUCKET_REBASELINES,
   STABLECOIN_CHART_CONTINUITY_THRESHOLDS,
+  withholdQuarantinedChartBuckets,
 } from "../stablecoin-charts-continuity";
 import type { StablecoinChartPoint } from "@shared/types/supply";
 import { StablecoinChartResponseSchema } from "@shared/types/supply";
@@ -95,15 +96,14 @@ describe("stablecoin chart continuity", () => {
       expect.objectContaining({ code: "bucket-missing", bucket: "peggedCHF" }),
     ]));
 
-    // Same universe (next run after cutover): identical drift blocks.
+    // Same universe (next run after cutover): drift is quarantined per bucket, removal blocks.
     const sameUniverse = assessStablecoinChartContinuityWithCutover(previous, next, {
       previousUniverse: "core-stablecoins-v2",
       nextUniverse: "core-stablecoins-v2",
     });
     expect(sameUniverse.acceptedCutoverFindings).toEqual([]);
-    expect(sameUniverse.blockingFindings.map((f) => f.bucket)).toEqual(
-      expect.arrayContaining(["peggedEUR", "peggedGBP", "peggedCHF"]),
-    );
+    expect(sameUniverse.blockingFindings.map((f) => f.bucket)).toEqual(["peggedCHF"]);
+    expect(sameUniverse.quarantinedFindings.map((f) => f.bucket)).toEqual(["peggedEUR", "peggedGBP"]);
 
     // Backward v2 -> v1 regression blocks unconditionally (with or without bucket drift).
     const reverseCalm = assessStablecoinChartContinuityWithCutover(previous, points(61, NOW - 60 * DAY, { peggedUSD: 250, peggedEUR: 100, peggedGBP: 50, peggedCHF: 10 }), {
@@ -121,9 +121,7 @@ describe("stablecoin chart continuity", () => {
       nextUniverse: "core-stablecoins-v1",
     });
     expect(reverseDrift.acceptedCutoverFindings).toEqual([]);
-    expect(reverseDrift.blockingFindings.map((f) => f.code)).toEqual(
-      expect.arrayContaining(["perimeter-universe-regression", "bucket-value-drift", "bucket-missing"]),
-    );
+    expect(reverseDrift.blockingFindings.map((f) => f.code)).toEqual(["perimeter-universe-regression", "bucket-missing"]);
 
     // peggedUSD value drift stays fail-closed even on the forward v1 -> v2 cutover.
     const usdCollapse = assessStablecoinChartContinuityWithCutover(
@@ -186,7 +184,9 @@ describe("stablecoin chart continuity", () => {
       blockingFindings: [],
       acceptedCutoverFindings: [],
       acceptedRebaselineFindings: [drift],
+      quarantinedFindings: [],
     });
+    const quarantined = [{ ...drift, baselineDate: NOW - DAY }];
     for (const inactive of [
       { nowSec: review.reviewedAt - 1 },
       { nowSec: review.expiresAt },
@@ -195,8 +195,9 @@ describe("stablecoin chart continuity", () => {
       { rebaselines: [{ ...review, baselineUsd: Infinity }] },
     ]) {
       expect(assessStablecoinChartContinuityWithCutover(previous, next, { ...options, ...inactive })).toMatchObject({
-        blockingFindings: [drift],
+        blockingFindings: [],
         acceptedRebaselineFindings: [],
+        quarantinedFindings: quarantined,
       });
     }
     const truncated = points(10, NOW - 10 * DAY, { peggedUSD: 40, peggedCAD: drift.next });
@@ -210,7 +211,6 @@ describe("stablecoin chart continuity", () => {
         { code: "point-count-collapse" },
         { code: "history-start-truncated" },
         { code: "bucket-value-drift", bucket: "peggedUSD" },
-        drift,
         { code: "bucket-missing", bucket: "peggedEUR" },
       ],
     });
@@ -219,15 +219,29 @@ describe("stablecoin chart continuity", () => {
       points(61, NOW - 60 * DAY, { peggedUSD: 100, peggedCAD: drift.next, peggedEUR: null }),
       options,
     )).toMatchObject({
-      blockingFindings: [drift],
+      blockingFindings: [],
       acceptedRebaselineFindings: [],
+      quarantinedFindings: quarantined,
     });
     expect(assessStablecoinChartContinuityWithCutover(previous, next, {
       ...options, nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE_V1,
     })).toMatchObject({
-      blockingFindings: [{ code: "perimeter-universe-regression" }, drift],
+      blockingFindings: [{ code: "perimeter-universe-regression" }],
       acceptedRebaselineFindings: [],
     });
+  });
+
+  it("keeps withheld non-USD drift quarantined against its last accepted value", () => {
+    const options = { previousUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE, nextUniverse: CORE_STABLECOIN_AGGREGATE_UNIVERSE };
+    const previous = points(60, NOW - 60 * DAY, { peggedUSD: 1, peggedCAD: 10 });
+    const next = [...previous, ...points(2, NOW, { peggedUSD: 2, peggedCAD: 4 })];
+    const publish = (baseline: StablecoinChartPoint[]) =>
+      withholdQuarantinedChartBuckets(next, assessStablecoinChartContinuityWithCutover(baseline, next, options).quarantinedFindings);
+    const first = publish(previous);
+    expect(first.slice(-3).map((point) => point.totalCirculatingUSD)).toEqual([
+      { peggedUSD: 1, peggedCAD: 10 }, { peggedUSD: 2, peggedCAD: null }, { peggedUSD: 2, peggedCAD: null },
+    ]);
+    expect(publish(first)).toEqual(first);
   });
 
   it("includes the exact 2% bounds for both chart re-baseline totals", () => {
@@ -253,7 +267,8 @@ describe("stablecoin chart continuity", () => {
         options,
       );
       const drift = { code: "bucket-value-drift", bucket: review.bucket, previous, next };
-      expect(assessment.blockingFindings).toEqual(accepted ? [] : [drift]);
+      expect(assessment.blockingFindings).toEqual([]);
+      expect(assessment.quarantinedFindings).toEqual(accepted ? [] : [{ ...drift, baselineDate: NOW }]);
       expect(assessment.acceptedRebaselineFindings).toEqual(accepted ? [drift] : []);
     }
   });

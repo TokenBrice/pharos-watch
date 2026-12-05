@@ -5,6 +5,7 @@ import {
 } from "@shared/lib/status-thresholds";
 import type { StatusCause, StatusHealthValue } from "@shared/types/status";
 import { STABLECOIN_PUBLICATION_GAP_ROUTINE_MAX_SHARE } from "../stablecoin-publication-coverage";
+import { STABLECOIN_CHART_CONTINUITY_THRESHOLDS } from "../stablecoin-charts-continuity";
 import type { SupplyIntegrityReport } from "../supply-integrity";
 import { expiringReviews } from "./evaluation-causes";
 
@@ -192,6 +193,18 @@ export function assessSupplyIntegrityQuality(
     degrade();
   } else if (charts.status === "unknown" && charts.runStartedAt != null) {
     unknownReasons.push(`chart continuity (${charts.reason ?? "unknown"})`);
+  } else if (charts.status === "ok" && charts.quarantinedBuckets?.length) {
+    // R8: the chart published; only the named buckets are withheld, so this
+    // stays a warning until a reviewed re-baseline releases them.
+    causes.push(cause(
+      "chart_bucket_drift_quarantined",
+      "warning",
+      `Chart bucket(s) ${charts.quarantinedBuckets.join(", ")} moved outside `
+        + `${STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioFloor}-${STABLECOIN_CHART_CONTINUITY_THRESHOLDS.perBucketRatioCeiling}x `
+        + `of the last accepted value and are withheld as unavailable; the rest of the chart published. `
+        + `Producer sync-stablecoin-charts, generation ${isoInstant(charts.runStartedAt)}; verify and re-baseline.`,
+      { metric: "chartQuarantinedBuckets", value: charts.quarantinedBuckets.length },
+    ));
   }
 
   const snapshot = report.snapshot;

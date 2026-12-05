@@ -283,6 +283,14 @@ describe("supply integrity", () => {
         ...(codes == null ? {} : { codes }),
       });
     }
+    sqlite.exec("DELETE FROM cron_runs");
+    const q = run({ cacheWriteMode: "published", quality: { reason: "chart-bucket-drift-quarantined", buckets: ["peggedCAD"] } });
+    insert.run(q.startedAt, q.status, q.metadata);
+    const quarantined = await loadSupplyIntegrityReport(db, NOW);
+    expect(quarantined.availability.charts).toMatchObject({ status: "ok", quarantinedBuckets: ["peggedCAD"] });
+    expect(assessSupplyIntegrityQuality(quarantined)).toMatchObject({
+      status: "healthy", causes: expect.arrayContaining([expect.objectContaining({ code: "chart_bucket_drift_quarantined", value: 1 })]),
+    });
     const failed = await loadSupplyIntegrityReport(mockD1([
       { match: "WHERE job = 'sync-stablecoin-charts'", rows: [], throwError: new Error("D1_ERROR") },
     ]), NOW);

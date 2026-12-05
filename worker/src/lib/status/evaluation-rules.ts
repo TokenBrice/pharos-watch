@@ -1302,6 +1302,7 @@ const RUNBOOK_BY_CODE: Record<string, string> = {
   supply_snapshot_partial: `${RUNBOOK_BASE}/stablecoins-cache.md`,
   supply_integrity_unknown: `${RUNBOOK_BASE}/stablecoins-cache.md`,
   chart_history_truncated: `${RUNBOOK_BASE}/stablecoins-cache.md`,
+  chart_bucket_drift_quarantined: `${RUNBOOK_BASE}/review-renewal.md#chart-bucket-re-baselines`,
   d1_capacity_watch: `${RUNBOOK_BASE}/db-connectivity.md#capacity-signals`,
   d1_capacity_warning: `${RUNBOOK_BASE}/db-connectivity.md#capacity-signals`,
   d1_capacity_critical: `${RUNBOOK_BASE}/db-connectivity.md#capacity-signals`,
