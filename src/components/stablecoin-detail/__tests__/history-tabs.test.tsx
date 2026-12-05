@@ -7,13 +7,11 @@ import { renderToString } from "react-dom/server";
 import { HistoryTabs as DetailHistoryTabs } from "@/app/stablecoin/[id]/detail-lazy-sections";
 
 const hooks = vi.hoisted(() => ({
-  legacy: vi.fn(),
   v2: vi.fn(),
   ddr: vi.fn(),
 }));
 
 vi.mock("@/hooks/api-hooks", () => ({
-  useSafetyScoreHistory: hooks.legacy,
   useSafetyScoreHistoryV2: hooks.v2,
   useDepegResolverReview: hooks.ddr,
 }));
@@ -37,13 +35,10 @@ const preview = <div data-testid="depeg-preview">Latest 6 of 248 archived incide
 
 function mockHooks({
   grade = [{ date: 1, grade: "A" }] as unknown[],
-  gradeLoading = false,
-  gradeError = null as Error | null,
   ddrData = undefined as unknown,
   ddrError = null as Error | null,
 } = {}) {
-  hooks.legacy.mockReturnValue({ isLoading: gradeLoading, error: gradeError, data: grade });
-  hooks.v2.mockReturnValue({ isLoading: gradeLoading, error: gradeError, data: { history: [] } });
+  hooks.v2.mockReturnValue({ isLoading: false, error: null, data: { history: [], legacyHistory: grade } });
   hooks.ddr.mockReturnValue({ error: ddrError, data: ddrData });
 }
 
@@ -62,7 +57,6 @@ describe("HistoryTabs", () => {
     expect(renderToString(<DetailHistoryTabs {...props} depegHistoryPreview={null} />)).toBe(
       '<div data-lazy-section="" style="min-height:390px"></div>',
     );
-    expect(hooks.legacy).not.toHaveBeenCalled();
     expect(hooks.v2).not.toHaveBeenCalled();
     expect(hooks.ddr).not.toHaveBeenCalled();
   });
@@ -80,7 +74,6 @@ describe("HistoryTabs", () => {
     expect(container.querySelectorAll("#depeg-history")).toHaveLength(1);
     expect(container.querySelector("#depeg-history")?.hasAttribute("hidden")).toBe(true);
     // No live availability read, grade query or event crawl before the gate.
-    expect(hooks.legacy).not.toHaveBeenCalled();
     expect(hooks.v2).not.toHaveBeenCalled();
     expect(hooks.ddr).not.toHaveBeenCalled();
   });
@@ -93,7 +86,7 @@ describe("HistoryTabs", () => {
 
     expect(await screen.findByTestId("grade-panel")).toBeTruthy();
     expect(screen.queryByTestId("depeg-panel")).toBeNull();
-    expect(hooks.legacy).toHaveBeenCalledWith("usdc-circle");
+    expect(hooks.v2).toHaveBeenCalledWith("usdc-circle");
 
     fireEvent.click(screen.getByRole("tab", { name: "Depeg" }));
     expect(await screen.findByTestId("depeg-panel")).toBeTruthy();
@@ -115,7 +108,12 @@ describe("HistoryTabs", () => {
     expect(screen.getByTestId("depeg-preview")).toBeTruthy();
   });
 
-  it.each(["legacy", "v2"] as const)("restores NAV history from %s after an empty result without mounting its preview", async (source) => {
+  it.each([
+    ["legacy rows", { history: [], legacyHistory: [{}] }],
+    ["V2 rows", { history: [{}], legacyHistory: [] }],
+    ["a body without legacyHistory (unknown, not empty)", { history: [] }],
+    ["malformedRows > 0", { history: [], legacyHistory: [], malformedRows: 1 }],
+  ])("restores NAV history from %s after an empty result without mounting its preview", async (_source, data) => {
     mockHooks({ grade: [] });
     const props = { stablecoinId: "nav", isNavToken: true, historyActive: true, depegHistoryPreview: preview, ...depegProps };
     const { container, rerender } = render(<HistoryTabs {...props} />);
@@ -123,7 +121,7 @@ describe("HistoryTabs", () => {
     await waitFor(() => expect(container.firstElementChild?.innerHTML).toBe(""));
     expect(container.firstElementChild?.hasAttribute("hidden")).toBe(true);
     expect(screen.queryByTestId("depeg-preview")).toBeNull();
-    hooks[source].mockReturnValue({ isLoading: false, error: null, data: source === "legacy" ? [{}] : { history: [{}] } });
+    hooks.v2.mockReturnValue({ isLoading: false, error: null, data });
     rerender(<HistoryTabs {...props} />);
     expect(await screen.findByTestId("grade-panel")).toBeTruthy();
     expect(container.firstElementChild?.hasAttribute("hidden")).toBe(false);
@@ -131,6 +129,18 @@ describe("HistoryTabs", () => {
     expect(screen.queryByTestId("depeg-panel")).toBeNull();
     expect(screen.queryByTestId("ddr-panel")).toBeNull();
     expect(screen.queryByTestId("depeg-preview")).toBeNull();
+  });
+
+  it("keeps Grade tab on first-load error but stays hidden on refresh error over known-empty data", async () => {
+    hooks.v2.mockReturnValue({ isLoading: false, error: new Error("down"), data: undefined });
+    hooks.ddr.mockReturnValue({ error: null, data: undefined });
+    const props = { stablecoinId: "usdc-circle", isNavToken: false, historyActive: true, depegHistoryPreview: preview, ...depegProps };
+    const { rerender } = render(<HistoryTabs {...props} />);
+    expect(await screen.findByTestId("grade-panel")).toBeTruthy();
+
+    hooks.v2.mockReturnValue({ isLoading: false, error: new Error("refresh failed"), data: { history: [], legacyHistory: [] } });
+    rerender(<HistoryTabs {...props} />);
+    await waitFor(() => expect(screen.queryByTestId("grade-panel")).toBeNull());
   });
 
   it("reveals the Depeg panel for a hash naming the panel", () => {

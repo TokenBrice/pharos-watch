@@ -8,7 +8,7 @@ import { DetailModuleCard } from "@/components/stablecoin-detail/module-title";
 import { FreshnessIndicator } from "@/components/status/freshness-indicator";
 import { StaleDataBanner } from "@/components/stale-data-banner";
 import { SafetyGradeBadge } from "@/components/safety-scores/safety-grade-badge";
-import { useSafetyScoreHistory, useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
+import { useSafetyScoreHistoryV2 } from "@/hooks/api-hooks";
 import { CRON_SAFETY_GRADE_HISTORY } from "@/lib/cron-intervals";
 import { getSafetyGradeMetadata } from "@/lib/report-card-ui";
 import { formatChartDate, formatDuration, formatTrackingSpanDays } from "@shared/lib/format";
@@ -19,6 +19,7 @@ import type {
 import type {
   SafetyScoreHistoryPoint,
   SafetyScoreHistoryV2Point,
+  SafetyScoreHistoryV2Response,
   SafetyScoreHistoryV2TransitionKind,
 } from "@shared/types/safety-score-history";
 import { MethodologyLabel } from "@/components/methodology-hint";
@@ -203,14 +204,14 @@ interface SafetyScoreHistorySectionProps {
 }
 
 interface HistoryLane {
-  data?: unknown;
+  data?: SafetyScoreHistoryV2Response;
   error?: unknown;
   isLoading?: boolean;
   dataUpdatedAt?: number;
   meta?: { updatedAt?: number | null } | null;
 }
 
-/** A lane's producer generation in seconds; a missing or null clock is unknown, never receipt time. */
+/** The read's producer generation in seconds; a missing or null clock is unknown, never receipt time. */
 function laneGeneration(lane: HistoryLane): number | null {
   const updatedAt = lane.meta?.updatedAt;
   return updatedAt != null && updatedAt > 0 ? updatedAt : null;
@@ -222,24 +223,22 @@ function formatUtcMinute(sec: number): string {
 
 /**
  * The latest instant the merged history supports. Grade streaks and the open timeline segment end
- * here, never at "now": identity-aware coverage must be readable, no lane may still be loading or
- * missing after a failed read, and every retained lane's generation must be known. The oldest
- * generation bounds the claim. An asset with no grade in the current publication ends at its last
- * observation instead: the grade-history clock is job-wide, so it cannot date a carried-forward grade.
+ * here, never at "now": the read must be retained with both series complete (a body without
+ * `legacyHistory` or with producer-rejected `malformedRows > 0` is an incomplete series) and a
+ * known generation, which bounds the claim. An asset with no grade in the current publication
+ * ends at its last observation instead: the grade-history clock is job-wide, so it cannot date a
+ * carried-forward grade.
  */
-function resolveClaimEndpoint(
-  legacy: HistoryLane,
-  identityAware: HistoryLane,
-  nowSec: number,
-  currentlyRated: boolean | null,
-): number | null {
-  if (currentlyRated === false) return null;
-  if (identityAware.data === undefined) return null;
-  const lanes = [legacy, identityAware];
-  if (lanes.some((lane) => lane.isLoading || (lane.error != null && lane.data === undefined))) return null;
-  const generations = lanes.filter((lane) => lane.data !== undefined).map(laneGeneration);
-  if (generations.some((generation) => generation === null)) return null;
-  return Math.min(nowSec, ...(generations as number[]));
+function resolveClaimEndpoint(lane: HistoryLane, nowSec: number, currentlyRated: boolean | null): number | null {
+  if (
+    currentlyRated === false
+    || lane.data?.legacyHistory === undefined
+    || (lane.data?.malformedRows ?? 0) > 0
+  ) {
+    return null;
+  }
+  const generation = laneGeneration(lane);
+  return generation === null ? null : Math.min(nowSec, generation);
 }
 
 export function SafetyScoreHistorySection({
@@ -247,26 +246,32 @@ export function SafetyScoreHistorySection({
   currentlyRated = null,
   liveGrade = null,
 }: SafetyScoreHistorySectionProps) {
-  const legacyQuery = useSafetyScoreHistory(stablecoinId, 3650);
-  const identityAwareQuery = useSafetyScoreHistoryV2(stablecoinId, 3650);
+  const query = useSafetyScoreHistoryV2(stablecoinId, 3650);
+  // One read carries both series. A retained body without `legacyHistory` (an older Worker or an
+  // edge-cached copy) leaves pre-V2 history unknown, never empty (R1). Producer-rejected rows
+  // (`malformedRows > 0`) also leave the timeline incomplete, so all-time extremes and streaks stay hidden.
+  const legacyUnavailable = query.data !== undefined && query.data.legacyHistory === undefined;
+  const malformedRows = query.data?.malformedRows ?? 0;
+  const historyIncomplete = legacyUnavailable || malformedRows > 0;
   const [expanded, setExpanded] = useState(false);
 
   // Computed once per mount — fresh on each page navigation, avoids module-level staleness
   const [nowSec] = useState(() => Math.floor(Date.now() / 1000));
 
   const history = useMemo(
-    () => mergeGradeHistory(legacyQuery.data ?? [], identityAwareQuery.data?.history ?? []),
-    [identityAwareQuery.data, legacyQuery.data],
+    () => mergeGradeHistory(query.data?.legacyHistory ?? [], query.data?.history ?? []),
+    [query.data],
   );
   const lastDate = history.length > 0 ? history[history.length - 1].date : null;
-  const rawEndpoint = resolveClaimEndpoint(legacyQuery, identityAwareQuery, nowSec, currentlyRated);
+  const rawEndpoint = resolveClaimEndpoint(query, nowSec, currentlyRated);
   // A segment bounded before its own start has no defensible duration.
   const endpoint = rawEndpoint != null && lastDate != null && rawEndpoint >= lastDate ? rawEndpoint : null;
 
   const blips = useMemo(() => findMethodologyBlips(history), [history]);
 
   const stats = useMemo(() => {
-    if (history.length === 0) return null;
+    // Best and lowest over an incomplete series would be unfounded all-time extremes.
+    if (history.length === 0 || historyIncomplete) return null;
 
     // NR is not a grade: an all-NR history has no best or lowest grade to name.
     const graded = history.flatMap((point, index) => (point.grade === "NR" ? [] : [{ point, index }]));
@@ -293,7 +298,7 @@ export function SafetyScoreHistorySection({
     const streakDays = endpoint == null ? null : Math.max(0, Math.floor((endpoint - lastEntry.date) / DAY_SECONDS));
 
     return { best, worst, lowerBlips, higherBlips, lastEntry, streakDays };
-  }, [blips, endpoint, history]);
+  }, [blips, endpoint, history, historyIncomplete]);
 
   const segments = useMemo(() => {
     if (history.length === 0) return [];
@@ -340,56 +345,66 @@ export function SafetyScoreHistorySection({
   const visibleEntries = expanded ? reversed : reversed.slice(0, VISIBLE_CAP);
   const hiddenCount = reversed.length - VISIBLE_CAP;
 
-  // Each lane keeps its own clock and health; a retained lane's failed refresh stays silent.
-  const laneQueries = [
-    { query: identityAwareQuery, label: "Safety Score history", hasData: identityAwareQuery.data !== undefined },
-    { query: legacyQuery, label: "Legacy history", hasData: legacyQuery.data !== undefined },
-  ].map(({ query, label, hasData }) => ({
-    label,
+  // A retained read's failed refresh stays silent.
+  const laneQueries = [{
+    label: "Safety Score history",
     staleTime: CRON_SAFETY_GRADE_HISTORY,
     dataUpdatedAt: query.dataUpdatedAt ?? 0,
     error: query.error,
-    hasData,
+    hasData: query.data !== undefined,
     isLoading: query.isLoading,
     meta: query.meta ?? null,
-  }));
-  const laneStamps = [
-    { label: "Safety Score history", generation: laneGeneration(identityAwareQuery) },
-    { label: "Legacy history", generation: laneGeneration(legacyQuery) },
-  ].filter((lane): lane is { label: string; generation: number } => lane.generation !== null);
+  }];
+  const generation = laneGeneration(query);
+
+  const incompleteNote = historyIncomplete ? (
+    <p
+      className="mt-2 text-xs text-muted-foreground"
+      {...(legacyUnavailable ? { "data-grade-history-legacy-unavailable": "" } : {})}
+      {...(malformedRows > 0 ? { "data-grade-history-malformed-rows": String(malformedRows) } : {})}
+    >
+      {legacyUnavailable && malformedRows > 0
+        ? `Pre-V2 grade history is unavailable and ${malformedRows} malformed row${malformedRows === 1 ? " was" : "s were"} omitted, so no best grade, lowest grade or streak is shown.`
+        : legacyUnavailable
+          ? "Grade history recorded before identity-aware tracking is unavailable right now, so no best grade, lowest grade or streak is shown."
+          : `${malformedRows} grade history row${malformedRows === 1 ? " was" : "s were"} omitted because of malformed producer data, so no best grade, lowest grade or streak is shown.`}
+    </p>
+  ) : null;
+  const title = <MethodologyLabel topic="safetyScore">Grade History</MethodologyLabel>;
+  const headerRight = (
+    <div className="flex flex-wrap items-center gap-2">
+      <HistorySwitcherSlot />
+      {generation !== null ? (
+        // The age chip every module header carries; the producer
+        // generation stays readable to assistive tech.
+        <>
+          <FreshnessIndicator
+            compact
+            updatedAtMs={generation * 1000}
+            staleAfterMs={CRON_SAFETY_GRADE_HISTORY}
+            labelPrefix="Updated"
+          />
+          <span className="sr-only">{`Safety Score history as of ${formatUtcMinute(generation)}`}</span>
+        </>
+      ) : null}
+    </div>
+  );
 
   if (history.length === 0) {
-    if (legacyQuery.isLoading || identityAwareQuery.isLoading) return null;
-    // Successful empty lanes omit the module; a failed lane with nothing retained is named.
-    return laneQueries.some((lane) => lane.error && !lane.hasData)
-      ? <StaleDataBanner queries={laneQueries} />
-      : null;
+    if (query.isLoading) return null;
+    // An empty series with missing legacy coverage or dropped malformed rows is incomplete, not "no history".
+    if (incompleteNote) return <DetailModuleCard title={title} headerRight={headerRight}>{incompleteNote}</DetailModuleCard>;
+    // A successful empty read omits the module; a failed read with nothing retained is named.
+    return query.error && query.data === undefined ? <StaleDataBanner queries={laneQueries} /> : null;
   }
 
-  const laneProvenance = laneStamps.map((lane) => `${lane.label} as of ${formatUtcMinute(lane.generation)}`);
   return (
     <DetailModuleCard
-      title={<MethodologyLabel topic="safetyScore">Grade History</MethodologyLabel>}
-      headerRight={
-        <div className="flex flex-wrap items-center gap-2">
-          <HistorySwitcherSlot />
-          {laneStamps.length > 0 ? (
-            // The age chip every module header carries; each lane's own
-            // generation stays readable to assistive tech.
-            <>
-              <FreshnessIndicator
-                compact
-                updatedAtMs={laneStamps[0].generation * 1000}
-                staleAfterMs={CRON_SAFETY_GRADE_HISTORY}
-                labelPrefix="Updated"
-              />
-              <span className="sr-only">{laneProvenance.join(". ")}</span>
-            </>
-          ) : null}
-        </div>
-      }
+      title={title}
+      headerRight={headerRight}
     >
         <StaleDataBanner queries={laneQueries} />
+        {incompleteNote}
         {stats && (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {stats.best && stats.worst ? (
