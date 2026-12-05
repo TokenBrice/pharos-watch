@@ -14,6 +14,7 @@ import {
 import { getVerifiedDocFiles } from "../lib/doc-files.mts";
 import { createOwnershipGlobMatcher, enumerateDocReferences, type DocReference as StructuredDocReference, type ReadingSelector } from "../lib/doc-ownership-registry.mts";
 import { assertExecutableTestFiles } from "../lib/critical-ownership.mts";
+import { parseArchitectureAdrs } from "../lib/architecture-adrs.mts";
 
 const REPO_ROOT = resolve(import.meta.dirname, "../..");
 const COVERAGE_ROOTS = ["src/", "shared/", "worker/", "functions/", "scripts/", "docs/", ".github/"];
@@ -40,15 +41,10 @@ type OwnershipRegistry = {
   taskFamilies?: unknown;
 };
 
-const ownership = JSON.parse(
-  readFileSync(resolve(REPO_ROOT, "docs/doc-ownership.json"), "utf8"),
-) as OwnershipRegistry;
+const ownership = JSON.parse(readFileSync(resolve(REPO_ROOT, "docs/doc-ownership.json"), "utf8")) as OwnershipRegistry;
 const mappings = ownership.mappings ?? [];
 const exclusions = ownership.exclusions ?? [];
-const trackedFiles = execFileSync("git", ["ls-files", "-z"], {
-  cwd: REPO_ROOT,
-  encoding: "utf8",
-}).split("\0").filter(Boolean);
+const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "utf8" }).split("\0").filter(Boolean);
 
 const matcherCache = new Map<readonly string[], (file: string) => boolean>();
 const singleSourceMatchers = new Map<string, (file: string) => boolean>();
@@ -142,9 +138,7 @@ describe("Markdown section ranges", () => {
     const child = resolveMarkdownSectionRange(document, "child");
     const two = resolveMarkdownSectionRange(document, "two");
     const original = { ...one };
-    expect(mergeMarkdownSectionRanges([two, child, one, one])).toEqual([
-      { ...one, end: two.end, endLine: two.endLine },
-    ]);
+    expect(mergeMarkdownSectionRanges([two, child, one, one])).toEqual([{ ...one, end: two.end, endLine: two.endLine }]);
     expect(one).toEqual(original);
     expect(mergeMarkdownSectionRanges([child, document.whole, two])).toEqual([document.whole]);
     expect(mergeMarkdownSectionRanges([])).toEqual([]);
@@ -242,10 +236,7 @@ describe("doc-ownership registry integrity", () => {
   });
 
   const references: Array<{ path: string; anchor?: string }> = [
-    ...mappings.flatMap((mapping) => [
-      ...enumerateDocReferences(mapping),
-      ...(mapping.alsoRead ?? []).map((path) => ({ path })),
-    ]),
+    ...mappings.flatMap((mapping) => [...enumerateDocReferences(mapping), ...(mapping.alsoRead ?? []).map((path) => ({ path }))]),
   ];
 
   it.each([...new Set(references.map((reference) => reference.path))])("keeps document, scoped context, and anchors present: %s", (path) => {
@@ -267,12 +258,14 @@ describe("doc-ownership registry integrity", () => {
       if (bounded) expect(reference.anchor, `${path} requires a bounded anchor`).toBeTruthy();
     }
   });
-  it("routes every verified doc under docs through a primary or background reference", () => {
-    const routedDocs = new Set(mappings.flatMap((mapping) => enumerateDocReferences(mapping)).map((reference) => reference.path));
-    const unrouted = getVerifiedDocFiles(REPO_ROOT)
-      .map((path) => relative(REPO_ROOT, path))
-      .filter((path) => path.startsWith("docs/") && !routedDocs.has(path));
+  it("routes every verified doc, every active ADR and no tombstone through a primary or background reference", () => {
+    const routed = mappings.flatMap((mapping) => enumerateDocReferences(mapping)), routedDocs = new Set(routed.map((reference) => reference.path));
+    const unrouted = getVerifiedDocFiles(REPO_ROOT).map((path) => relative(REPO_ROOT, path)).filter((path) => path.startsWith("docs/") && !routedDocs.has(path));
     expect(unrouted, "Every verified doc needs a docs/background/reading/required owner, not just a source glob").toEqual([]);
+    const anchors = new Set(routed.filter((reference) => reference.path === "docs/architecture.md").map((reference) => reference.anchor));
+    const adrs = parseArchitectureAdrs(readFileSync(resolve(REPO_ROOT, "docs/architecture.md"), "utf8"));
+    expect(adrs.filter((adr) => !adr.tombstone && !anchors.has(`adr-${adr.id}`)).map((adr) => adr.id), "unrouted active ADRs").toEqual([]);
+    expect(adrs.filter((adr) => adr.tombstone && anchors.has(`adr-${adr.id}`)).map((adr) => adr.id), "routed tombstones").toEqual([]);
   });
   it("reports primary Markdown sections over their advisory 25KB budget", () => {
     // Byte budgets are advisory: overruns are listed in the output but never
@@ -325,10 +318,7 @@ describe("doc-ownership registry integrity", () => {
         for (const source of declaration.sources) {
           const matcher = getSourceMatcher(source);
           const prefix = sourceGlobPrefix(source);
-          expect(
-            trackedFiles.some((file) => file.startsWith(prefix) && matcher(file)),
-            `${mapping.id}: ${source}`,
-          ).toBe(true);
+          expect(trackedFiles.some((file) => file.startsWith(prefix) && matcher(file)), `${mapping.id}: ${source}`).toBe(true);
         }
         expect(() => assertExecutableTestFiles(declaration.tests, { cwd: REPO_ROOT })).not.toThrow();
       }
@@ -358,35 +348,15 @@ describe("doc-ownership registry integrity", () => {
     const fallbackOnly: string[] = [];
     const uncovered: string[] = [];
     for (const file of inScope) {
-      const excluded = exclusionMatchers.some((matcher) => matcher(file));
-      let specific = false;
-      for (const matcher of specificMatchers) {
-        if (matcher(file)) {
-          specific = true;
-          break;
-        }
-      }
-      if (specific || excluded) {
-        specificallyCoveredCount += 1;
-        continue;
-      }
-      if (fallbackMatchers.some((matcher) => matcher(file))) {
-        fallbackOnly.push(file);
-      } else {
-        uncovered.push(file);
-      }
+      if (specificMatchers.some((matcher) => matcher(file)) || exclusionMatchers.some((matcher) => matcher(file))) specificallyCoveredCount += 1;
+      else (fallbackMatchers.some((matcher) => matcher(file)) ? fallbackOnly : uncovered).push(file);
     }
     const specificCoverage = (specificallyCoveredCount / inScope.length) * 100;
     const fallbackInclusiveCoverage = ((inScope.length - uncovered.length) / inScope.length) * 100;
-    console.info(
-      `doc-ownership coverage: specific ${specificCoverage.toFixed(2)}%; ` +
-      `fallback-inclusive ${fallbackInclusiveCoverage.toFixed(2)}% ` +
-      `(${fallbackOnly.length} fallback-only, ${uncovered.length} uncovered)`,
-    );
-    expect(
-      specificCoverage,
-      `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`,
-    ).toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
+    console.info(`doc-ownership coverage: specific ${specificCoverage.toFixed(2)}%; fallback-inclusive ${fallbackInclusiveCoverage.toFixed(2)}% `
+      + `(${fallbackOnly.length} fallback-only, ${uncovered.length} uncovered)`);
+    expect(specificCoverage, `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`)
+      .toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
     expect(fallbackInclusiveCoverage, `Uncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(95);
   });
 

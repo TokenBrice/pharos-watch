@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { execFileSync } from "node:child_process";
 
-import { collectAdrNavigationViolations, collectLinkViolations, collectNavigationBlockViolations, collectSkillReferenceViolations, collectSourcePathViolations } from "../ci/check-verified-doc-links.ts";
+import { collectAdrMetadataViolations, collectAdrNavigationViolations, collectLinkViolations, collectNavigationBlockViolations, collectSkillReferenceViolations, collectSourcePathViolations } from "../ci/check-verified-doc-links.ts";
 import { createTempRepoTracker } from "./helpers/test-state";
 
 const { cleanup, makeRoot, writeText } = createTempRepoTracker("pharos-doc-navigation");
@@ -20,11 +20,7 @@ describe("verified documentation navigation blocks", () => {
 
   it("accepts a qualifying fixture with the navigation block near the top", () => {
     const root = makeRoot();
-    writeText(
-      root,
-      "docs/large.md",
-      ["# Large Doc", "", "> **Agent navigation** — Overview · Details.", ...Array(397).fill("content")].join("\n"),
-    );
+    writeText(root, "docs/large.md", ["# Large Doc", "", "> **Agent navigation** — Overview · Details.", ...Array(397).fill("content")].join("\n"));
 
     expect(collectNavigationBlockViolations([`${root}/docs/large.md`], root)).toEqual([]);
   });
@@ -43,17 +39,31 @@ describe("architectural decision quick-nav", () => {
   const quickNav = "Read an individual decision rather than the entire record collection:";
 
   it("rejects a heading missing from quick-nav even when linked elsewhere", () => {
-    const content = [
-      `${quickNav} [ADR-1](#adr-1).`,
-      "#### ADR-1",
-      "#### ADR-5",
-      "A related decision: [ADR-5](#adr-5).",
-    ].join("\n");
-    expect(collectAdrNavigationViolations(content)).toEqual([
-      "docs/architecture.md: ADR-5 heading is missing from the ADR quick-nav",
-    ]);
+    const content = [`${quickNav} [ADR-1](#adr-1) · [ADR-12](#adr-12).`, "#### ADR-1", "#### ADR-5", "A related decision: [ADR-5](#adr-5).", "#### ADR-12"].join("\n");
+    expect(collectAdrNavigationViolations(content)).toEqual(["docs/architecture.md: ADR-5 heading is missing from the ADR quick-nav",
+      "docs/architecture.md: ADR-12 is a reserved never-used ID"]);
   });
+});
 
+describe("architectural decision metadata", () => {
+  const catalog = { npmScripts: new Set(["check:x"]), eslintRules: new Set(["pharos/x"]), exists: (path: string) => path === "scripts/x.ts" };
+  const adr = (id: number, meta: string, body = "- Decision.") => `#### ADR-${id}\n\n${meta}\n\n${body}`;
+  const ok = (meta = "") => `${meta}${meta && " · "}**Enforcement:** \`npm run check:x\`, \`pharos/x\`, \`scripts/x.ts\``;
+  const tomb = (body = "Moved to [owner](process/x.md).") => adr(2, "**Status:** Superseded by [ADR-1](#adr-1)", body);
+  it.each<[string, string[], string[]]>([
+    ["valid records and reciprocal pair", [adr(1, ok("**Relations:** narrows [ADR-3](#adr-3)")), tomb(), adr(3, ok("**Relations:** narrowed by [ADR-1](#adr-1)"))], []],
+    ["retired metadata", [adr(1, `${ok()} · **Acceptance:** a · **Approval:** b`)], ["uses retired Acceptance: metadata", "uses retired Approval: metadata"]],
+    ["missing metadata and Enforcement", [adr(1, "- Decision.")], ["needs a metadata line", "needs an Enforcement:"]],
+    ["late metadata line", [adr(1, ok(), "- Decision.\n**Evidence:** `abc`")], ["has a late metadata line 6"]],
+    ["unverified Enforcement", [adr(1, "**Enforcement:** `npm run check:no`, `pharos/no`, `scripts/no.ts`")],
+      ["npm script check:no does not exist", "ESLint rule pharos/no is not configured", "scripts/no.ts does not exist", "needs an Enforcement:"]],
+    ["unknown Status and segment", [adr(1, ok("**Status:** Draft · **Owner:** x"))], ['unknown metadata segment "Owner"', 'unknown Status "Draft"']],
+    ["missing reciprocity", [adr(1, ok("**Relations:** supersedes [ADR-2](#adr-2)")), adr(2, ok())], ['ADR-1 "supersedes" ADR-2 lacks the reciprocal "superseded by" ADR-1']],
+    ["self-reference and range", [adr(1, ok("**Relations:** applies [ADR-1](#adr-1)–[ADR-2](#adr-2)")), adr(2, ok())], ["links itself in Relations:", "uses an ADR range"]],
+    ["unlinked long tombstone", [adr(1, ok()), tomb(`${"word ".repeat(40)}https://example.com.`)], ["needs a relative Markdown link", "tombstone has 41 words (max 40)"]],
+  ])("%s", (_name, records, expected) => {
+    expect(collectAdrMetadataViolations(records.join("\n\n"), catalog)).toEqual(expected.map((message) => expect.stringContaining(message)));
+  });
 });
 
 describe("rendered documentation links", () => {
@@ -91,8 +101,7 @@ describe("rendered documentation links", () => {
     const root = makeRoot();
     writeText(root, "docs/depeg-detection.md", "# Depeg Detection\n\n## Stage 2 -- Confirmation");
     writeText(root, "docs/source.md", [
-      "[valid](https://pharos.watch/docs/depeg-detection/#stage-2----confirmation)",
-      "[page](https://pharos.watch/docs/depeg-detection/)",
+      "[valid](https://pharos.watch/docs/depeg-detection/#stage-2----confirmation)", "[page](https://pharos.watch/docs/depeg-detection/)",
       "[query](https://pharos.watch/docs/depeg-detection/?ref=guide#stage-2----confirmation)",
       "[no trailing slash](https://pharos.watch/docs/depeg-detection#stage-2----confirmation)",
     ].join("\n"));
@@ -103,8 +112,7 @@ describe("rendered documentation links", () => {
     const root = makeRoot();
     writeText(root, "docs/depeg-detection.md", "# Repeated\n\n## Repeated");
     writeText(root, "docs/source.md", [
-      "[relative](depeg-detection.md#repeated-1)",
-      "[public](https://pharos.watch/docs/depeg-detection/#repeated)",
+      "[relative](depeg-detection.md#repeated-1)", "[public](https://pharos.watch/docs/depeg-detection/#repeated)",
       "[removed title](https://pharos.watch/docs/depeg-detection/#repeated-1)",
     ].join("\n"));
     expect(collectLinkViolations([`${root}/docs/source.md`], root)).toEqual([
@@ -115,8 +123,7 @@ describe("rendered documentation links", () => {
   it("leaves other HTTPS URLs external", () => {
     const root = makeRoot();
     writeText(root, "docs/source.md", [
-      "[external](https://example.com/docs/unknown/#missing)",
-      "[other Pharos page](https://pharos.watch/methodology/#missing)",
+      "[external](https://example.com/docs/unknown/#missing)", "[other Pharos page](https://pharos.watch/methodology/#missing)",
       "[different host](https://pharos.watch.example.com/docs/unknown/#missing)",
     ].join("\n"));
     expect(collectLinkViolations([`${root}/docs/source.md`], root)).toEqual([]);
@@ -129,9 +136,7 @@ describe("documentation source paths", () => {
     const root = makeRoot();
     writeText(root, "src/present.ts", "");
     writeText(root, "docs/source.md", "`src/present.ts:12:3` `src/missing.ts#section` `src/*.ts` `src/<name>.ts`");
-    expect(collectSourcePathViolations([`${root}/docs/source.md`], root)).toEqual([
-      "docs/source.md:1: src/missing.ts does not exist",
-    ]);
+    expect(collectSourcePathViolations([`${root}/docs/source.md`], root)).toEqual(["docs/source.md:1: src/missing.ts does not exist"]);
   });
 
   it("resolves historical references in the supplied repository, not the checkout", () => {
@@ -142,9 +147,7 @@ describe("documentation source paths", () => {
     execFileSync("git", ["-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "--quiet", "-m", "fixture"], { cwd: root });
     const revision = execFileSync("git", ["rev-parse", "HEAD"], { cwd: root, encoding: "utf8" }).trim();
     writeText(root, "docs/source.md", `\`git:${revision}:src/historical.ts\` \`git:${revision}:src/absent.ts\``);
-    expect(collectSourcePathViolations([`${root}/docs/source.md`], root)).toEqual([
-      `docs/source.md:1: ${revision}:src/absent.ts does not exist`,
-    ]);
+    expect(collectSourcePathViolations([`${root}/docs/source.md`], root)).toEqual([`docs/source.md:1: ${revision}:src/absent.ts does not exist`]);
   });
 
   it("checks the scripts, artifact ids and symbol homes a skill cites", () => {
