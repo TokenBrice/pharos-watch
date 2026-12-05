@@ -24,7 +24,6 @@ import {
 } from "../../../lib/dex-api-common";
 import { resolveStablecoinIdForDexApiToken } from "../../../lib/dex-api-token-pricing";
 import { fetchFluidPools } from "../fetch-fluid";
-import { fetchBalancerPools } from "../fetch-balancer";
 import { fetchRaydiumPools } from "../fetch-raydium";
 import { fetchOrcaPools } from "../fetch-orca";
 import { fetchMeteoraPools } from "../fetch-meteora";
@@ -289,31 +288,6 @@ export function buildDexDirectApiFetchers(params: {
       // absent pool means "not resolved here", not "does not exist".
       censusScope: "bounded-sample",
       fn: (signal) => fetchFluidPools(signal, params.chainRpcs, params.fallbackCounters),
-    },
-    {
-      name: "Balancer",
-      circuitKey: CIRCUIT_SOURCE.BALANCER_API,
-      normalizedProtocol: "balancer",
-      supportedChains: [
-        "ethereum",
-        "arbitrum",
-        "base",
-        "polygon",
-        "optimism",
-        "gnosis",
-        "avalanche",
-        "sonic",
-        "fantom",
-        "fraxtal",
-        "mode",
-        "polygon-zkevm",
-        "plasma",
-        "monad",
-        "hyperevm",
-        "xlayer",
-      ],
-      censusScope: "exhaustive",
-      fn: fetchBalancerPools,
     },
     {
       name: "PancakeSwap",

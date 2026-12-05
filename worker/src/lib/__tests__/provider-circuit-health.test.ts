@@ -23,7 +23,7 @@ describe("provider-circuit-health", () => {
         match: "FROM cache WHERE key IN",
         rows: [
           {
-            key: `circuit:${CIRCUIT_SOURCE.BALANCER_API}`,
+            key: `circuit:${CIRCUIT_SOURCE.FLUID_DEX_API}`,
             value: JSON.stringify(circuit({
               state: "open",
               consecutiveFailures: 4,
@@ -52,11 +52,11 @@ describe("provider-circuit-health", () => {
     expect(health.openCount).toBe(1);
     expect(health.halfOpenCount).toBe(1);
     expect(health.openProviders.map((entry) => entry.providerId)).toEqual([
-      CIRCUIT_SOURCE.BALANCER_API,
+      CIRCUIT_SOURCE.FLUID_DEX_API,
       CIRCUIT_SOURCE.ORCA_API,
     ]);
     expect(health.openProviders[0]).toMatchObject({
-      family: "balancer",
+      family: "fluid",
       openAgeSec: 200,
     });
     expect(db.getHistory()[0]?.binds.every((key) => typeof key === "string" && key.startsWith("circuit:"))).toBe(true);
@@ -94,11 +94,11 @@ describe("provider-circuit-health", () => {
   it("distinguishes malformed stored evidence from absent initial closed state", async () => {
     const health = await loadProviderCircuitHealth(mockD1([{
       match: "FROM cache WHERE key IN",
-      rows: [{ key: `circuit:${CIRCUIT_SOURCE.BALANCER_API}`, value: "{", updated_at: 1_900 }],
+      rows: [{ key: `circuit:${CIRCUIT_SOURCE.FLUID_DEX_API}`, value: "{", updated_at: 1_900 }],
     }]), 2_000);
     expect(health.status).toBe("unknown");
     expect(health.invalidCount).toBe(1);
     expect(health.closedCount).toBe(health.totalTracked - 1);
-    expect(health.invalidProviders).toEqual([{ providerId: CIRCUIT_SOURCE.BALANCER_API, reason: "malformed-circuit-record" }]);
+    expect(health.invalidProviders).toEqual([{ providerId: CIRCUIT_SOURCE.FLUID_DEX_API, reason: "malformed-circuit-record" }]);
   });
 });

@@ -457,14 +457,18 @@ describe("filterRetainedPools exclusion counters", () => {
     const counters = initLiquidityFallbackCounters();
     const retained = makePoolEntry({ poolId: "keep" });
     const blocked = makePoolEntry({ poolId: "blocked", project: "bunni" });
+    // BIP-928: paused-Vault Balancer v3 chains are blocked; Ethereum v3 and v2 are not.
+    const pausedV3 = makePoolEntry({ poolId: "paused-v3", project: "balancer-v3-plasma" });
+    const liveV3 = makePoolEntry({ poolId: "live-v3", project: "balancer-v3-ethereum" });
+    const v2 = makePoolEntry({ poolId: "v2", project: "balancer_ethereum" });
     const churny = makePoolEntry({ poolId: "churn", tvlUsd: 1_000, volumeUsd1d: 60_000 });
     const stale = makePoolEntry({ poolId: "stale", tvlUsd: 150_000_000, volumeUsd1d: 1_000 });
-    const pools = [retained, blocked, churny, stale];
+    const pools = [retained, blocked, pausedV3, liveV3, v2, churny, stale];
 
     const result = filterRetainedPools(pools, counters);
     expect(result).toEqual(filterRetainedPools(pools));
-    expect(result.map((pool) => pool.poolId)).toEqual(["keep"]);
-    expect(counters.retainedExclusionBlockedDex).toBe(1);
+    expect(result.map((pool) => pool.poolId)).toEqual(["keep", "live-v3", "v2"]);
+    expect(counters.retainedExclusionBlockedDex).toBe(2);
     expect(counters.retainedExclusionVolTvlRatio).toBe(1);
     expect(counters.retainedExclusionLargePoolLowVolume).toBe(1);
   });

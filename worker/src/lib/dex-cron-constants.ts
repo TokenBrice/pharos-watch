@@ -173,8 +173,26 @@ export const COMPOSITE_POOL_NAMES: Record<string, string[]> = {
  * executable depth. `near-intents` is the NEAR Intents settlement verifier:
  * GeckoTerminal/CoinGecko Onchain price every pair from the `intents.near`
  * contract's shared custody of the quote asset, not from a pool of the pair.
+ * `balancer-v3-*` ids name chains whose Balancer v3 Vault is paused under the
+ * BIP-928 winddown (`isVaultPaused() == true`, read 2026-12-05): swaps revert,
+ * so indexed reserves are not exit depth. Ethereum's v3 Vault and v2 pools are
+ * not paused and stay admitted.
  */
-const BLOCKED_DEX_IDS = new Set(["retro", "retro-finance", "retro-finance-v3", "bunni", "near-intents"]);
+const BLOCKED_DEX_IDS = new Set([
+  "retro",
+  "retro-finance",
+  "retro-finance-v3",
+  "bunni",
+  "near-intents",
+  "balancer-v3-arbitrum",
+  "balancer-v3-avalanche",
+  "balancer-v3-base",
+  "balancer-v3-gnosis",
+  "balancer-v3-hyperevm",
+  "balancer-v3-monad",
+  "balancer-v3-optimism",
+  "balancer-v3-plasma",
+]);
 
 const BLOCKED_DEX_PREFIXES = ["bunni-"];
 

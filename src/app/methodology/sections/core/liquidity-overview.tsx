@@ -54,6 +54,13 @@ export function LiquidityOverview() {
           zero capacity. Carried spots cannot manufacture current output value.
         </p>
         <p>
+          Liquidity v7.62 stops counting Balancer v3 pools on chains where the Balancer winddown paused the v3 Vault
+          (Arbitrum, Avalanche, Base, Gnosis, HyperEVM, Monad, Optimism and Plasma), because swaps there revert even
+          though indexers still report reserves. Ethereum v3, Beets on Sonic and Balancer v2 pools stay admitted. The
+          offline Balancer API is retired as a direct source. TVL trends start a new comparison epoch so the removal is not
+          read as a market move.
+        </p>
+        <p>
           Liquidity v7.61 makes closed-session mark eligibility self-verifying. Each current and historical mark
           qualifies on its own as multi-family hard-market consensus or a matching-peg FX reference within its allowed
           cadence, instead of requiring the same source string across the three-hour history window. Observation history

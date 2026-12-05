@@ -1,5 +1,19 @@
 [
   {
+    "version": "7.62",
+    "title": "Retire the Balancer API census and exclude paused Balancer v3 venues",
+    "date": "2026-12-05",
+    "effectiveAt": 1796486400,
+    "summary": "The Balancer direct-API source is retired after its upstream went offline with the BIP-928 winddown, and Balancer v3 DEX venues on chains whose v3 Vault is paused no longer count as exit liquidity.",
+    "impact": [
+      "The `api-v3.balancer.fi` GraphQL census has been unreachable (Cloudflare 522) since the Balancer v3 Vault pause on 2026-11-30. Liquidity no longer fetches it, and its `balancer-api` breaker is retired so a dead upstream is not reported as a provider outage. Without that exhaustive census, staged Balancer and Beets fallback rows no longer need same-run exact-id confirmation, which was already the case while the census failed.",
+      "CoinGecko Onchain and DexScreener kept reporting reserves for paused Balancer v3 pools whose swaps revert. The v3 DEX ids on Arbitrum, Avalanche, Base, Gnosis, HyperEVM, Monad, Optimism and Plasma are now blocked venues, each verified on 2026-12-05 by an on-chain `isVaultPaused() == true` read of the v3 Vault. Discovery skips them, stale-pool refresh stops re-reading them and scoring excludes already-staged rows from retained liquidity, protocol totals and DEX price evidence.",
+      "Ethereum's Balancer v3 Vault, Beets v3 on Sonic and Balancer v2 pools are not paused and stay admitted, pending a separate per-pool review of non-pausable v2 pools. As with the v6.91 NEAR Intents exclusion, removing a venue's reserves changes what retained TVL measures, so the TVL-basis break list appends 7.62 and trend consumers do not read the step (for example USDai's paused Plasma pool) as a market move. The scoring-stage payload is unchanged."
+    ],
+    "commits": [],
+    "reconstructed": false
+  },
+  {
     "version": "7.61",
     "title": "Self-verifying closed-session DEX valuation and session-boundary history",
     "date": "2026-12-05",

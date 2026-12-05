@@ -492,7 +492,6 @@ describe("runDirectApiFetchPhase", () => {
     });
     expect(fetchers.map(({ name, circuitKey, censusScope }) => [name, circuitKey, censusScope])).toEqual([
       ["Fluid", "fluid-dex-api", "bounded-sample"],
-      ["Balancer", "balancer-api", "exhaustive"],
       ["PancakeSwap", "pancakeswap-api", "bounded-sample"],
       ["Meteora", "meteora-api", "bounded-sample"],
       ["Raydium", "raydium-api", "exhaustive"],

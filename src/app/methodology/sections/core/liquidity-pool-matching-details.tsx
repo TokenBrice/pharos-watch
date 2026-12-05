@@ -8,11 +8,13 @@ export function LiquidityPoolMatchingDetails() {
     <MethodologyDetails summary="Pool matching & deduplication">
       <div className="space-y-3">
         <p>
-          Dedicated protocol-native sources (Fluid, Balancer, Raydium, Orca, Meteora, PancakeSwap V3, Aerodrome
+          Dedicated protocol-native sources (Fluid, Raydium, Orca, Meteora, PancakeSwap V3, Aerodrome
           Slipstream, and Aero Slipstream and basic pools) are treated as primary-grade inputs and
           enter scoring before staged or
           fallback discovery sources are merged. Optimism Velodrome Slipstream&apos;s direct reader was retired in
-          Liquidity v7.3; its surviving CoinGecko Onchain and GeckoTerminal pools keep the venue&apos;s tiers.
+          Liquidity v7.3; its surviving CoinGecko Onchain and GeckoTerminal pools keep the venue&apos;s tiers. The
+          Balancer API was retired in Liquidity v7.62 after it went offline in the Balancer winddown; Balancer pools
+          now arrive through DeFiLlama and discovery feeds.
         </p>
         <p>
           Discovery coverage is less page-fragile now: CoinGecko Onchain and GeckoTerminal token crawls read multiple
@@ -57,8 +59,8 @@ export function LiquidityPoolMatchingDetails() {
           dropped instead of being remapped by symbol. A token pair is a matching candidate, not a pool identity:
           opaque provider IDs remain distinct chain-scoped deployments until a physical match is proven.
           Identical exact repeats count once; conflicting exact observations are quarantined with a named reason.
-          One physical pool attributed to several stablecoins counts once globally. Balancer uses its real pool
-          address, not the vault pool ID; candidate fingerprints support guarded unique joins, never TVL aggregates.
+          One physical pool attributed to several stablecoins counts once globally. Candidate fingerprints support
+          guarded unique joins, never TVL aggregates.
         </p>
         <p>
           Direct-source precedence is also measurement-aware. A protocol-native pool normally replaces an overlapping
@@ -74,7 +76,7 @@ export function LiquidityPoolMatchingDetails() {
         </p>
         <p>
           Discovery rows also need authoritative confirmation when they claim a protocol family that already has a clean
-          protocol-native fetch on that chain. In practice, GT/CG/DS staging cannot invent new Balancer, Fluid, Raydium,
+          protocol-native fetch on that chain. In practice, GT/CG/DS staging cannot invent new Fluid, Raydium,
           Orca, Meteora, PancakeSwap, or Aerodrome pools after the native source succeeded; if that native
           fetch is degraded or unavailable, the scorer fails open and still allows staged recovery rows through.
         </p>
@@ -84,9 +86,8 @@ export function LiquidityPoolMatchingDetails() {
           row collapse against one primary row without collapsing parallel same-pair pools.
         </p>
         <p>
-          When protocol-native sources expose pool inventory, Balancer, Raydium, Orca, Meteora, PancakeSwap V3, and the
-          Slipstream integrations now contribute measured balances and fee detail instead of neutral placeholders.
-          Balancer weighted pools are normalized against target token weights before the balance ratio is computed. Fluid
+          When protocol-native sources expose pool inventory, Raydium, Orca, Meteora, PancakeSwap V3, and the
+          Slipstream integrations now contribute measured balances and fee detail instead of neutral placeholders. Fluid
           reads reserves and fee detail from the official DexReservesResolver on Ethereum, Arbitrum, Base, and Polygon,
           while Aerodrome Slipstream reads pool state from the on-chain Sugar view contract on Base. Aero, which
           publishes no Sugar view, is enumerated straight from its factories on Base, Ethereum,
@@ -147,9 +148,7 @@ export function LiquidityPoolMatchingDetails() {
           DEX price aggregation. Exact direct price evidence can rejoin only when the same canonical pool survives final
           scoring and both records clear the price-observation floor; derived or mismatched identities remain excluded. A
           separate challenger snapshot preserves the full retained pool set for depeg checks, instead of relying on the
-          visible top-pools subset. Balancer stablecoin pools also get a narrow stable-pair identity fallback when
-          DeFiLlama omits the subtype in <code>balancer-v3</code>, preventing direct-API stable pools from being double-counted as faux
-          weighted rows.
+          visible top-pools subset.
         </p>
         <p>
           Reviewed native prices use independently admitted quote-token USD values: USDA&apos;s verified PancakeSwap V2
