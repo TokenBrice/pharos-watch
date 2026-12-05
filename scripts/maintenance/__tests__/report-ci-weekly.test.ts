@@ -258,7 +258,7 @@ describe("weekly CI report", () => {
       ],
     }));
     expect(markdown).toContain("| tests | 200 | 240 | 280 | 3 | 2 |");
-    expect(markdown).toContain("Over budget at p50: v9-resource-guard (240s vs 180s), v9-resource-queue (220s vs 200s), static-guards (130s vs 120s), tests (240s vs 200s), pages-artifact (360s vs 250s)");
+    expect(markdown).toContain("Over budget at p50: v9-resource-guard (240s vs 180s), v9-resource-queue (220s vs 200s), static-guards (130s vs 120s), tests (240s vs 200s), pages-artifact (360s vs 200s)");
     expect(markdown).toContain("failure rate 66.7 %");
     expect(markdown).toContain("Unavailable — no nightly test-timings artifact");
     expect(markdown).toContain("Unavailable — the added-file log");

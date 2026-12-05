@@ -535,8 +535,8 @@ In both modes, `card` is the `openEvidence.byCard[]` row for the asset — proje
 
 The gate fails an asset when:
 
-- active registry cardinality exceeds `SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS` (397; `active-capacity-exceeded`, no override);
-- tracked catalog cardinality exceeds `SAFETY_SCORE_V9_CATALOG_MAX_ASSETS` (560; `catalog-capacity-exceeded`, no override);
+- active registry cardinality exceeds `SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS` (450; `active-capacity-exceeded`, no override);
+- tracked catalog cardinality exceeds `SAFETY_SCORE_V9_CATALOG_MAX_ASSETS` (640; `catalog-capacity-exceeded`, no override);
 - either count is not a non-negative integer. This fails closed under the same kind, but the message names an unverifiable registry count rather than a cap to raise. Both caps apply to any added coin file, including pre-launch stubs. A diff with no gated candidate reports each failing cap once, as `active` or `catalog` (origin `catalog`);
 - the receipt is missing, is not valid JSON, fails the schema, or names another asset;
 - the receipt uses historical `schemaVersion: 1` or `2` instead of `schemaVersion: 3`, or its `evaluationBuildDigest` differs from the checkout's `SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST` (`stale-evaluation-build`);

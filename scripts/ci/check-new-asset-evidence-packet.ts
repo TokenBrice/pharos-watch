@@ -12,9 +12,9 @@
  * or `production-capture` mode (replayed against a production capture).
  *
  * Gate contract:
- *  - active registry cardinality ≤ `SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS` (397)
+ *  - active registry cardinality ≤ `SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS` (450)
  *    and tracked catalog cardinality ≤ `SAFETY_SCORE_V9_CATALOG_MAX_ASSETS`
- *    (560); no override, checked for any added coin file including pre-launch
+ *    (640); no override, checked for any added coin file including pre-launch
  *    stubs, and a non-integer or negative count fails closed as unverifiable;
  *  - ≤ `NEW_ASSET_OPEN_QUESTION_LIMIT` own open questions rooted at the asset;
  *  - zero own non-documentation `missing-mint-authority` datums (U2; no

@@ -43,13 +43,13 @@ describe("Safety Score V9 incremental publication byte budgets", () => {
 });
 
 describe("Safety Score V9 compile admission", () => {
-  it.each([[560, 397, true], [561, 397, false], [560, 398, false], [560, 398, false, "off"], [560, 560, true, "on"], [560, 561, false, "on"]] as const)(
+  it.each([[640, 397, true], [641, 397, false], [640, 398, false], [640, 398, false, "off"], [640, 450, true, "on"], [640, 451, false, "on"], [641, 450, false, "on"]] as const)(
     "admits catalog %i and active %i (queue %s) without slicing", (catalogAssets, activeAssets, admitted, queueMode?: "on" | "off") => {
       expect(assessSafetyScoreV9ResourceBudget({ catalogAssets, activeAssets, inputBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES, queueMode })).toEqual({
         admitted, reason: admitted ? null : "resource-budget-exceeded",
         resourcePressure: {
           phase: "compile-admission", observedAt: expect.any(Number), bodyCapBytes: null, cacheCapBytes: null, cacheEntryCapBytes: null,
-          maxConcurrentDecodes: null, inputCapBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES, catalogMaxAssets: 560,
+          maxConcurrentDecodes: null, inputCapBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES, catalogMaxAssets: 640,
           intakeBytes: null, cacheBytes: null, rejectedBodies: null, inputBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES,
           catalogAssets, intakeBasis: "unavailable", cacheBasis: "unavailable", platformOutcome: null, platformOutcomeSource: null,
           heapUsedBytes: null, heapUnavailableReason: "workers-runtime-no-heap-api",
@@ -59,13 +59,13 @@ describe("Safety Score V9 compile admission", () => {
     });
 
   it("uses the codec expanded-byte ceiling and preserves unknown measurement", () => {
-    expect(assessSafetyScoreV9ResourceBudget({ catalogAssets: 560, activeAssets: 397, inputBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES + 1 })).toMatchObject({ admitted: false, reason: "resource-budget-exceeded" });
-    expect(assessSafetyScoreV9ResourceBudget({ catalogAssets: 560, activeAssets: 397, inputBytes: null })).toMatchObject({ admitted: true, resourcePressure: { inputBytes: null } });
+    expect(assessSafetyScoreV9ResourceBudget({ catalogAssets: 640, activeAssets: 397, inputBytes: REPORT_CARDS_FIXED_INPUT_MAX_UNCOMPRESSED_BYTES + 1 })).toMatchObject({ admitted: false, reason: "resource-budget-exceeded" });
+    expect(assessSafetyScoreV9ResourceBudget({ catalogAssets: 640, activeAssets: 397, inputBytes: null })).toMatchObject({ admitted: true, resourcePressure: { inputBytes: null } });
   });
 
   it.each([[null, true, "within-policy"], [5_999_999, true, "within-policy"], [6_000_000, true, "approaching-resource-budget"], [8_000_000, true, "approaching-resource-budget"], [8_000_001, false, "resource-budget-exceeded"]] as const)(
     "reports input headroom at %s bytes without weakening admission", (inputBytes, admitted, guard) => {
-      expect(assessSafetyScoreV9ResourceBudget({ catalogAssets: 560, activeAssets: 397, inputBytes })).toMatchObject({ admitted, reason: admitted ? null : "resource-budget-exceeded", resourcePressure: { inputBytes, guard } });
+      expect(assessSafetyScoreV9ResourceBudget({ catalogAssets: 640, activeAssets: 397, inputBytes })).toMatchObject({ admitted, reason: admitted ? null : "resource-budget-exceeded", resourcePressure: { inputBytes, guard } });
     });
 
   it("keeps unmeasured producer fields null and assembles intake evidence", () => {

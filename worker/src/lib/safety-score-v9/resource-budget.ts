@@ -10,12 +10,18 @@ const SAFETY_SCORE_V9_INPUT_WARNING_RATIO = 0.75;
 
 /**
  * Off (monolithic) mode evaluates every active asset in one invocation, so it
- * stays capped at the reviewed 397 active assets (Decision A6). The chunked
- * queue bounds per-invocation work by chunk, so only the reviewed full-catalog
- * ceiling applies there.
+ * stays capped at the reviewed 397 active assets (Decision A6) even after
+ * Release 3 raised the listing cap. Rolling back to "off" above this cap
+ * withholds publication (`resource-budget-exceeded`) instead of slicing.
+ */
+const SAFETY_SCORE_V9_MONOLITHIC_ACTIVE_MAX_ASSETS = 397;
+
+/**
+ * The chunked queue bounds per-invocation work by chunk, so it admits the
+ * reviewed Release 3 active listing cap (Owner Decision D2).
  */
 function getSafetyScoreV9ActiveAssetCap(queueMode: "on" | "off" = "off"): number {
-  return queueMode === "on" ? SAFETY_SCORE_V9_CATALOG_MAX_ASSETS : SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS;
+  return queueMode === "on" ? SAFETY_SCORE_V9_ACTIVE_MAX_ASSETS : SAFETY_SCORE_V9_MONOLITHIC_ACTIVE_MAX_ASSETS;
 }
 
 export function assessSafetyScoreV9ResourceBudget(input: {

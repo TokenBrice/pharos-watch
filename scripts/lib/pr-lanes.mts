@@ -100,8 +100,8 @@ export const PR_LOCAL_V9_RESOURCE_COMMAND: PrLaneCommandDefinition = {
 
 /**
  * Lane budgets are the owner's measured PR targets (test shard 200 s, Pages
- * 250 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, OG render 120 s,
- * compile 150 s), not timeouts. `preflight` and `gate` are seconds-long
+ * 200 s, V9 guard 180 s, V9 queue 200 s, guards 120 s, OG render 120 s,
+ * compile 140 s), not timeouts. `preflight` and `gate` are seconds-long
  * bookkeeping jobs and carry none.
  */
 export const PR_LANES: readonly PrLaneDefinition[] = [
@@ -165,14 +165,14 @@ export const PR_LANES: readonly PrLaneDefinition[] = [
   {
     id: "static-compile",
     selector: "code",
-    budgetSeconds: 150,
+    budgetSeconds: 140,
     timeoutMinutes: 20,
     commands: [{ id: "pr-static-compile", program: "npm", args: ["run", "check:pr:static", "--", "--group=compile"] }],
   },
   {
     id: "pages-artifact",
     selector: "pages-artifact",
-    budgetSeconds: 250,
+    budgetSeconds: 200,
     get timeoutMinutes() { return hostedTimeoutMinutes("pages-artifact"); },
     commands: [{ id: "pages-artifact", program: "npm", args: ["run", "check:pages-artifact"] }],
   },
