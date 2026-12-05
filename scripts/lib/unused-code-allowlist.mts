@@ -30,7 +30,7 @@
 /** Modules whose only importers are invisible to the static scan. */
 export const SCANNER_BLIND_SPOT_MODULES: Record<string, string> = {
   "shared/lib/pharosville-api-contract.ts":
-    "External consumer contract: the standalone PharosVille app (docs/architecture.md) validates against these schemas, so no local production importer is expected; local references are tests and deploy path-filter metadata.",
+    "External consumer contract: the standalone PharosVille app (docs/frontend-runtime-and-seo.md#standalone-pharosville) validates against these schemas, so no local production importer is expected; local references are tests and deploy path-filter metadata.",
   "shared/types/pharosville.ts":
     "Payload schema and version of the external PharosVille API contract. Its only local importer is shared/lib/pharosville-api-contract.ts, which the standalone app consumes (entry above), so no production import edge exists.",
   "worker/src/lib/og-harfbuzz.ts":

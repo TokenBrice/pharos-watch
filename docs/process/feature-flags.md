@@ -101,7 +101,7 @@ does not change the static bundle.
 build inputs that this inventory does not govern. One of them,
 `NEXT_PUBLIC_FORCE_SITE_DATA_PROXY`, is hardcoded to `true` in that
 workflow rather than read from a Variable, so `gh variable set` cannot
-flip it; see [Architecture](../architecture.md) for what it switches.
+flip it; see [Frontend Runtime And SEO](../frontend-runtime-and-seo.md#runtime-host-and-env-rules) for what it switches.
 
 Set or roll back one flag at a time, then trigger the manual `Rebuild Pages`
 workflow so the new value is built, checked, and published:

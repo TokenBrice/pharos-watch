@@ -213,10 +213,6 @@ describe("doc-ownership registry integrity", () => {
     ["pricing-pipeline", ["worker/src/lib/stablecoin-publication-coverage.ts"], [
       { path: "docs/process/pricing-pipeline-appendix.md", anchor: "active-price-coverage-health" },
     ]],
-    ["frontend-routes", ["public/llms.txt"], [
-      { path: "docs/architecture.md", anchor: "frontend-runtime-and-seo-surface" },
-      { path: "docs/stablecoin-detail-page.md", anchor: "route-shape" },
-    ]],
     ["about-page", ["LICENSE", "src/lib/about-principles-content.ts"], []],
   ] as const)("routes %s sources to their selected owner sections", (id, files, docs) => {
     const owner = mappings.find((mapping) => mapping.id === id);
@@ -234,7 +230,7 @@ describe("doc-ownership registry integrity", () => {
     expect(policy?.sources).toContain("functions/**");
     expect(policy?.checks).toContain("npx vitest run scripts/__tests__");
     const generic = policy?.reading?.find((selector) => selector.sources.includes("functions/**"));
-    expect(generic?.local).toContainEqual({ path: "docs/architecture.md", anchor: "pages-function-endpoints-not-worker-api" });
+    expect(generic?.local).toContainEqual({ path: "docs/frontend-runtime-and-seo.md", anchor: "pages-function-endpoints" });
     expect(generic?.local).toContainEqual({ path: "docs/worker-infrastructure.md", anchor: "http-request-handling-entry" });
     const refs = enumerateDocReferences(policy!);
     expect(refs).toEqual(expect.arrayContaining([

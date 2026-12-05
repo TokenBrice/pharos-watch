@@ -7,6 +7,7 @@ Pharos documentation entry point. Code, schemas, registries and checked runtime 
 - [../README.md](../README.md) - repository overview, local setup, and contribution/security pointers
 - [process/agent-start-here.md](./process/agent-start-here.md) - canonical routing, harness workflow, and handoff guidance
 - [architecture.md](./architecture.md) - runtime boundaries, host model, and architectural decisions
+- [frontend-runtime-and-seo.md](./frontend-runtime-and-seo.md) - frontend chrome/loading, runtime host and env rules, metadata/crawl ownership, Pages Function endpoints and static feeds
 - [data-flow-map.md](./data-flow-map.md) - source-to-cron-to-API-to-page flow map
 - [process/agent-artifacts.md](./process/agent-artifacts.md) - durable documentation versus temporary research
 
