@@ -28,7 +28,7 @@ function makeMarket(symbol: string, totalDebt = 1_000_000): FirmMarket {
 
 const expectValidDola = (result: Parameters<typeof expectValidAdapterOutput>[1]) => expectValidAdapterOutput("dola-inverse", result);
 const firm = (...markets: FirmMarket[]) => ({ markets, timestamp: 1000 });
-const bySource = (result: { slices: { sourceKey?: string }[] }, key: string) =>
+const bySource = <T extends { sourceKey?: string }>(result: { slices: T[] }, key: string) =>
   result.slices.find((row) => row.sourceKey === `dola-inverse:${key}`);
 
 const PSM_ADDRESS = "0x1d02f2841afa3cc20435a8c804c24deac5f30dfa";

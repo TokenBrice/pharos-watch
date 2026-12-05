@@ -1013,7 +1013,7 @@ describe("adaptAccountableDashboard collateralization reconciliation", () => {
   it("states the denominator basis on the undercollateralization warning and flags protocol-owned reserves", () => {
     const result = adaptAccountableDashboard({ ...APYX_2026_07_27_PAYLOAD }, { ...APYX_RESERVE_PARAMS });
 
-    expect(codes(result).sort()).toEqual(["protocol-owned-bucket", "reserve-undercollateralized"]);
+    expect(codes(result)?.sort()).toEqual(["protocol-owned-bucket", "reserve-undercollateralized"]);
     expect(result.warnings).toContainEqual({
       code: "reserve-undercollateralized",
       message:

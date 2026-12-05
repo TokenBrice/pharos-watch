@@ -33,7 +33,7 @@ export type ReserveCompositionQueryErrorClass =
   | "invalid-evidence"
   | "unknown";
 
-export function classifyReserveCompositionQueryError(error: unknown): ReserveCompositionQueryErrorClass {
+function classifyReserveCompositionQueryError(error: unknown): ReserveCompositionQueryErrorClass {
   if (isD1ResourceWindowError(error)) return "d1-resource-window";
   if (isRetriableD1OverloadError(error)) return "d1-overloaded";
   if (String(error).includes("D1_ERROR")) return "d1-error";
