@@ -7,6 +7,7 @@ import {
   resolveBaseSymbol,
   bucketForAsset,
   adaptFirmMarkets,
+  dolaGrossClaimsBasis,
   fetchDolaInverseReserves,
   listUnexpectedDolaAssets,
   type FirmMarket,
@@ -24,6 +25,11 @@ const firmLedgerCapture = readGzipJsonFixture<FirmLedgerCapture>(new URL("./fixt
 function makeMarket(symbol: string, totalDebt = 1_000_000): FirmMarket {
   return { name: `${symbol} Market`, underlying: { symbol }, totalDebt, dolaLiquidity: 0, borrowPaused: false };
 }
+
+const expectValidDola = (result: Parameters<typeof expectValidAdapterOutput>[1]) => expectValidAdapterOutput("dola-inverse", result);
+const firm = (...markets: FirmMarket[]) => ({ markets, timestamp: 1000 });
+const bySource = (result: { slices: { sourceKey?: string }[] }, key: string) =>
+  result.slices.find((row) => row.sourceKey === `dola-inverse:${key}`);
 
 const PSM_ADDRESS = "0x1d02f2841afa3cc20435a8c804c24deac5f30dfa";
 const FED_ADDRESS = "0x67fc21332d24fc5250a3b7fc988191ad7f38f9cc";
@@ -62,13 +68,15 @@ function dolaNetwork(options: {
   markets?: FirmMarket[];
   marketRpc?: Record<string, bigint | null>;
 } = {}) {
+  // Destructuring defaults apply only to `undefined`, so an explicit `null` still models a failed read.
+  const {
+    vault = word(SUSDS_ADDRESS), collateral = word(USDS_ADDRESS), dola = word(DOLA_ADDRESS), fed = word(FED_ADDRESS),
+    sellFeeBps = 20n, maxWithdraw = 0n, supply = 0n,
+  } = options;
   return installAdapterNetwork({
     chains: { ethereum: "https://rpc.example" },
     json: {
-      [DOLA_ENDPOINT]: {
-        markets: options.markets ?? [makeMarket("wstETH", 1_000_000)],
-        timestamp: 1_776_330_494,
-      },
+      [DOLA_ENDPOINT]: { markets: options.markets ?? [makeMarket("wstETH", 1_000_000)], timestamp: 1_776_330_494 },
       [REPAYMENTS_ENDPOINT]: options.repayments ?? {
         timestamp: 1_776_330_494,
         lastBlock: 23_000_000,
@@ -76,33 +84,27 @@ function dolaNetwork(options: {
       },
     },
     rpc: {
-      [`${PSM_ADDRESS}:${VAULT_SELECTOR}`]: options.vault === undefined ? word(SUSDS_ADDRESS) : options.vault,
-      [`${PSM_ADDRESS}:${COLLATERAL_SELECTOR}`]:
-        options.collateral === undefined ? word(USDS_ADDRESS) : options.collateral,
-      [`${PSM_ADDRESS}:${DOLA_SELECTOR}`]: options.dola === undefined ? word(DOLA_ADDRESS) : options.dola,
-      [`${PSM_ADDRESS}:${FED_SELECTOR}`]: options.fed === undefined ? word(FED_ADDRESS) : options.fed,
-      [`${PSM_ADDRESS}:${SELL_FEE_BPS_SELECTOR}`]: options.sellFeeBps === undefined ? 20n : options.sellFeeBps,
-      [`${SUSDS_ADDRESS}:${MAX_WITHDRAW_DATA}`]:
-        options.maxWithdraw === undefined ? 0n : options.maxWithdraw,
-      [`${PSM_ADDRESS}:${SUPPLY_SELECTOR}`]: options.supply === undefined ? 0n : options.supply,
-      ...options.marketRpc,
+      [`${PSM_ADDRESS}:${VAULT_SELECTOR}`]: vault, [`${PSM_ADDRESS}:${COLLATERAL_SELECTOR}`]: collateral,
+      [`${PSM_ADDRESS}:${DOLA_SELECTOR}`]: dola, [`${PSM_ADDRESS}:${FED_SELECTOR}`]: fed,
+      [`${PSM_ADDRESS}:${SELL_FEE_BPS_SELECTOR}`]: sellFeeBps, [`${SUSDS_ADDRESS}:${MAX_WITHDRAW_DATA}`]: maxWithdraw,
+      [`${PSM_ADDRESS}:${SUPPLY_SELECTOR}`]: supply, ...options.marketRpc,
     },
   });
 }
 
-async function runDola(options: Parameters<typeof dolaNetwork>[0] = {}, db?: D1Database) {
+async function runDola(options: Parameters<typeof dolaNetwork>[0] = {}, db?: D1Database, nowSec = 1_776_330_494) {
   const network = dolaNetwork(options);
   const result = await fetchDolaInverseReserves(
     { id: "dola-inverse-finance" } as never,
     DOLA_LIVE_CONFIG,
     new AbortController().signal,
-    { chainRpcs: network.chainRpcs, nowSec: 1_776_330_494, db },
+    { chainRpcs: network.chainRpcs, nowSec, db },
   );
   return { result, network };
 }
 
 /** Stablecoins-cache D1 fixture keyed the way the registry publishes DOLA. */
-function dolaCacheDb(circulating: number, price: number | null = 1) {
+function dolaCacheDb(circulating: number, price: number | null = 1, updatedAt = 1_776_330_494 - 600) {
   return mockD1Strict([{
     match: "SELECT value, updated_at FROM cache WHERE key = ?",
     matchBinds: ["stablecoins"],
@@ -111,7 +113,7 @@ function dolaCacheDb(circulating: number, price: number | null = 1) {
       value: JSON.stringify({
         peggedAssets: [{ id: "dola-inverse-finance", symbol: "DOLA", price, circulating: { peggedUSD: circulating } }],
       }),
-      updated_at: 1_776_330_494 - 600,
+      updated_at: updatedAt,
     }],
   }]);
 }
@@ -163,41 +165,24 @@ describe("adaptFirmMarkets", () => {
   });
 
   it("recognizes sinvUSD without treating its governance backing as generic stable collateral", () => {
-    const payload = {
-      markets: [makeMarket("sinvUSD", 80), makeMarket("UNKNOWN", 20)],
-      timestamp: 1_776_330_494,
-    };
+    const payload = { markets: [makeMarket("sinvUSD", 80), makeMarket("UNKNOWN", 20)], timestamp: 1_776_330_494 };
     const result = adaptFirmMarkets(payload, 100);
     expect(result.slices).toContainEqual({
-      sourceKey: "dola-inverse:sinvusd",
-      name: "sinvUSD collateral (sINV-backed stablecoin vault)",
-      pct: 80,
-      risk: "high",
+      sourceKey: "dola-inverse:sinvusd", name: "sinvUSD collateral (sINV-backed stablecoin vault)", pct: 80, risk: "high",
     });
     expect(result.metadata?.unknownExposurePct).toBe(20);
     expect(listUnexpectedDolaAssets(payload)).toEqual(["UNKNOWN"]);
   });
 
   it("produces correct bucket slices from mixed collateral", () => {
-    const result = adaptFirmMarkets({
-      markets: [
-        makeMarket("wstETH", 5_000_000),
-        makeMarket("sUSDe", 3_000_000),
-        makeMarket("WBTC", 2_000_000),
-      ],
-      timestamp: 1000,
-    });
+    const result = adaptFirmMarkets(firm(makeMarket("wstETH", 5_000_000), makeMarket("sUSDe", 3_000_000), makeMarket("WBTC", 2_000_000)));
 
     expect(result.slices).toHaveLength(3);
     const ethSlice = result.slices.find((s) => s.name.includes("ETH"));
     const stableSlice = result.slices.find((s) => s.name === "sUSDe collateral");
     const btcSlice = result.slices.find((s) => s.name.includes("BTC"));
     expect(ethSlice?.pct).toBe(50);
-    expect(stableSlice).toMatchObject({
-      pct: 30,
-      coinId: "susde-ethena",
-      depType: "collateral",
-    });
+    expect(stableSlice).toMatchObject({ pct: 30, coinId: "susde-ethena", depType: "collateral" });
     expect(btcSlice?.pct).toBe(20);
   });
 
@@ -241,11 +226,11 @@ describe("adaptFirmMarkets", () => {
     });
     expect(debt + frontier + residual + idle).toBeCloseTo(gross, 6);
     expect(residual).toBeCloseTo(537_392.03701814, 6);
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:unattributed")).toMatchObject({
+    expect(bySource(result, "unattributed")).toMatchObject({
       name: "Unresolved issuance and backing reconciliation residual", pct: expect.closeTo(0.720406785876396, 8),
       unclassifiedResidual: true, residualReason: "insufficient-evidence",
     });
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:lp:dola-susde")?.pct).toBeCloseTo(71.39872033224877, 8);
+    expect(bySource(result, "lp:dola-susde")?.pct).toBeCloseTo(71.39872033224877, 8);
     expect(result.slices.some(row => /idle|non-FiRM/i.test(row.name))).toBe(false);
     expect(result.slices.reduce((sum, row) => sum + row.pct, 0)).toBeCloseTo(100, 1);
     expect(result.metadata).not.toHaveProperty("totalReserveUsd");
@@ -253,9 +238,7 @@ describe("adaptFirmMarkets", () => {
 
   it.each([undefined, -1, Number.NaN, Number.POSITIVE_INFINITY])(
     "withholds inventory netting for an unreadable market balance (%s)", (dolaLiquidity) => {
-      const result = adaptFirmMarkets({
-        markets: [{ ...makeMarket("wstETH", 60), dolaLiquidity }], timestamp: 1000,
-      }, 100);
+      const result = adaptFirmMarkets(firm({ ...makeMarket("wstETH", 60), dolaLiquidity }), 100);
       expect(result.metadata?.firmIdleDola).toBeNull();
       expect(result.metadata?.nettedOwnDola).toBe(0);
       expect(result.metadata?.netClaimsDola).toBe(100);
@@ -264,25 +247,36 @@ describe("adaptFirmMarkets", () => {
   );
 
   it("does not clamp excessive inventory into a favorable net denominator", () => {
-    const result = adaptFirmMarkets({
-      markets: [{ ...makeMarket("wstETH", 60), dolaLiquidity: 41 }], timestamp: 1000,
-    }, 100);
+    const result = adaptFirmMarkets(firm({ ...makeMarket("wstETH", 60), dolaLiquidity: 41 }), 100);
     expect(result.metadata?.inventoryReconciled).toBe(false);
     expect(result.metadata?.nettedOwnDola).toBe(0);
     expect(result.metadata?.unclassifiedResidualUsd).toBe(40);
   });
 
+  it.each([
+    ["provider-gross-issuance", 100, false, 40],
+    ["provider-net-of-firm-idle", 100, true, 40],
+    ["provider-net-of-firm-idle", 50, false, 0],
+  ] as const)("reconciles %s claims of %s against debt without double-netting FiRM idle", (basis, gross, reconciled, residual) => {
+    const result = adaptFirmMarkets(firm({ ...makeMarket("wstETH", 60), dolaLiquidity: 79 }), gross, null, basis);
+    expect(result.metadata).toMatchObject({
+      grossClaimsBasis: basis, inventoryReconciled: reconciled, nettedOwnDola: 0,
+      netClaimsDola: gross, unclassifiedResidualUsd: residual,
+    });
+  });
+
+  it("switches to the provider-net basis only for supply observed at the reviewed perimeter cutover", () => {
+    const cutover = Date.parse("2026-11-30T12:00:00Z") / 1000;
+    expect(dolaGrossClaimsBasis(cutover - 1)).toBe("provider-gross-issuance");
+    expect(dolaGrossClaimsBasis(cutover)).toBe("provider-net-of-firm-idle");
+    expect(dolaGrossClaimsBasis(null)).toBe("provider-gross-issuance");
+  });
+
   it("does not turn LP symbols or Yearn LP wrappers into direct stablecoin claims", () => {
-    const result = adaptFirmMarkets({
-      markets: [
-        makeMarket("reUSD-sDOLA clp", 150),
-        makeMarket("yv-reUSD-sDOLA", 50),
-        makeMarket("sDOLA-scrvUSD clp", 200),
-        makeMarket("reUSD", 100),
-        { ...makeMarket("sSwanUSD", 100), underlying: { symbol: "sSwanUSD", isLP: true } },
-      ],
-      timestamp: 1000,
-    }, 600);
+    const result = adaptFirmMarkets(firm(
+      makeMarket("reUSD-sDOLA clp", 150), makeMarket("yv-reUSD-sDOLA", 50), makeMarket("sDOLA-scrvUSD clp", 200), makeMarket("reUSD", 100),
+      { ...makeMarket("sSwanUSD", 100), underlying: { symbol: "sSwanUSD", isLP: true } },
+    ), 600);
     expect(result.slices.filter((slice) => slice.coinId)).toEqual([
       expect.objectContaining({ coinId: "reusd-resupply", pct: expect.closeTo(100 / 6, 8) }),
     ]);
@@ -290,22 +284,20 @@ describe("adaptFirmMarkets", () => {
   });
 
   it("keeps unresolved issuance in unknown exposure rather than normalizing it away", () => {
-    const result = adaptFirmMarkets({ markets: [makeMarket("wstETH", 60)], timestamp: 1000 }, 100);
+    const result = adaptFirmMarkets(firm(makeMarket("wstETH", 60)), 100);
     expect(result.metadata?.unknownExposurePct).toBe(40);
     expect(result.metadata?.frontierBadDebtUsd).toBeNull();
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:unattributed")?.pct).toBe(40);
-    expect(result.slices.some(row => row.sourceKey === "dola-inverse:frontier-bad-debt")).toBe(false);
+    expect(bySource(result, "unattributed")?.pct).toBe(40);
+    expect(bySource(result, "frontier-bad-debt")).toBeUndefined();
   });
 
   it("splits only measured Frontier bad debt against the same supply denominator", () => {
-    const result = adaptFirmMarkets({ markets: [makeMarket("wstETH", 60)], timestamp: 1000 }, 100, 7);
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:frontier-bad-debt")).toMatchObject({
+    const result = adaptFirmMarkets(firm(makeMarket("wstETH", 60)), 100, 7);
+    expect(bySource(result, "frontier-bad-debt")).toMatchObject({
       pct: expect.closeTo(7, 8), risk: "very-high", assetClass: "private-credit",
     });
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:unattributed")).toMatchObject({
-      unclassifiedResidual: true, residualReason: "insufficient-evidence",
-    });
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:unattributed")?.pct).toBe(33);
+    expect(bySource(result, "unattributed")).toMatchObject({ unclassifiedResidual: true, residualReason: "insufficient-evidence" });
+    expect(bySource(result, "unattributed")?.pct).toBe(33);
     expect(result.metadata?.unknownExposurePct).toBe(33);
     expect(result.metadata?.unclassifiedResidualDisposition).toBe("insufficient-evidence");
   });
@@ -313,22 +305,16 @@ describe("adaptFirmMarkets", () => {
   it.each([null, -1, Number.NaN, Number.POSITIVE_INFINITY, 41])(
     "keeps the whole unresolved tail unknown for an invalid or unreconciled debt balance (%s)",
     (balance) => {
-      const result = adaptFirmMarkets({ markets: [makeMarket("wstETH", 60)], timestamp: 1000 }, 100, balance);
+      const result = adaptFirmMarkets(firm(makeMarket("wstETH", 60)), 100, balance);
       expect(result.metadata?.frontierBadDebtUsd).toBeNull();
       expect(result.metadata?.unknownExposurePct).toBe(40);
-      expect(result.slices.find(row => row.sourceKey === "dola-inverse:unattributed")?.pct).toBe(40);
-      expect(result.slices.some(row => row.sourceKey === "dola-inverse:frontier-bad-debt")).toBe(false);
+      expect(bySource(result, "unattributed")?.pct).toBe(40);
+      expect(bySource(result, "frontier-bad-debt")).toBeUndefined();
     },
   );
 
   it("filters out zero-debt markets", () => {
-    const result = adaptFirmMarkets({
-      markets: [
-        makeMarket("wstETH", 1_000_000),
-        makeMarket("WBTC", 0),
-      ],
-      timestamp: 1000,
-    });
+    const result = adaptFirmMarkets(firm(makeMarket("wstETH", 1_000_000), makeMarket("WBTC", 0)));
 
     expect(result.slices).toHaveLength(1);
     expect(result.slices[0].name).toContain("ETH");
@@ -336,27 +322,16 @@ describe("adaptFirmMarkets", () => {
   });
 
   it("normalizes millisecond API timestamps before validation", () => {
-    const result = adaptFirmMarkets({
-      markets: [makeMarket("wstETH", 1_000_000)],
-      timestamp: 1_776_330_494_053,
-    });
+    const result = adaptFirmMarkets({ markets: [makeMarket("wstETH", 1_000_000)], timestamp: 1_776_330_494_053 });
 
     expect(result.metadata?.timestamp).toBe(1_776_330_494);
     expect(result.metadata?.sourceTimestamp).toBe(1_776_330_494);
     expect(result.metadata?.freshnessMode).toBe("verified");
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 
   it("assigns correct risk levels to each bucket", () => {
-    const result = adaptFirmMarkets({
-      markets: [
-        makeMarket("sUSDe", 1_000_000),
-        makeMarket("wstETH", 1_000_000),
-        makeMarket("WBTC", 1_000_000),
-        makeMarket("INV", 1_000_000),
-      ],
-      timestamp: 1000,
-    });
+    const result = adaptFirmMarkets(firm(...["sUSDe", "wstETH", "WBTC", "INV"].map((symbol) => makeMarket(symbol, 1_000_000))));
 
     const riskByPrefix: Record<string, string> = {};
     for (const s of result.slices) {
@@ -370,31 +345,14 @@ describe("adaptFirmMarkets", () => {
   });
 
   it("treats prototype-key symbols as unknown collateral instead of tracked stablecoins", () => {
-    const result = adaptFirmMarkets({
-      markets: [
-        makeMarket("toString", 1_000_000),
-        makeMarket("sUSDe", 1_000_000),
-      ],
-      timestamp: 1000,
-    });
+    const result = adaptFirmMarkets(firm(makeMarket("toString", 1_000_000), makeMarket("sUSDe", 1_000_000)));
 
     expect(result.slices).toEqual(expect.arrayContaining([
-      expect.objectContaining({
-        sourceKey: "dola-inverse:susde",
-        name: "sUSDe collateral",
-        pct: 50,
-        risk: "high",
-        coinId: "susde-ethena",
-      }),
-      expect.objectContaining({
-        sourceKey: "dola-inverse:other",
-        name: "Other collateral",
-        pct: 50,
-        risk: "high",
-      }),
+      expect.objectContaining({ sourceKey: "dola-inverse:susde", name: "sUSDe collateral", pct: 50, risk: "high", coinId: "susde-ethena" }),
+      expect.objectContaining({ sourceKey: "dola-inverse:other", name: "Other collateral", pct: 50, risk: "high" }),
     ]));
     expect(result.slices.find((slice) => slice.name === "toString collateral")).toBeUndefined();
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 });
 
@@ -417,9 +375,10 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "dola-price-unavailable", effect: "degraded" }));
   });
 
+  const address = "0xc0086ff652c67f43f00f0f9c69ef6c33640c8ccf";
+  const balanceData = `0x70a08231${address.slice(2).padStart(64, "0")}`;
+
   it("repairs the issuer's invalid-feed zero debt and omitted inventory using both contract reads", async () => {
-    const address = "0xc0086ff652c67f43f00f0f9c69ef6c33640c8ccf";
-    const balanceData = `0x70a08231${address.slice(2).padStart(64, "0")}`;
     const { result } = await runDola({
       markets: [{ ...makeMarket("yv-DOLA-USR", 0), address, hasNowInvalidFeed: true, dolaLiquidity: undefined }],
       marketRpc: {
@@ -433,14 +392,28 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
   });
 
   it("does not treat an unreadable masked feed as zero inventory", async () => {
-    const address = "0xc0086ff652c67f43f00f0f9c69ef6c33640c8ccf";
-    const balanceData = `0x70a08231${address.slice(2).padStart(64, "0")}`;
     const { result } = await runDola({
       markets: [{ ...makeMarket("yv-DOLA-USR", 0), address, hasNowInvalidFeed: true }],
       marketRpc: { [`${address}:0xfc7b9c18`]: null, [`${DOLA_ADDRESS}:${balanceData}`]: 0n },
     }, dolaCacheDb(1_500_000));
     expect(result.metadata).toMatchObject({ repairedFeedMarkets: 0, inventoryComplete: false, nettedOwnDola: 0 });
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "dola-inventory-unreconciled", effect: "degraded" }));
+  });
+
+  it.each([
+    [53_760_000, false],
+    [49_000_000, true],
+  ])("reconciles post-cutover provider-net claims of %s without netting FiRM idle (degraded: %s)", async (circulating, degraded) => {
+    const nowSec = Date.parse("2026-12-05T12:13:00Z") / 1000;
+    const { result } = await runDola({
+      markets: [{ ...makeMarket("wstETH", 50_010_000), dolaLiquidity: 79_040_000 }],
+    }, dolaCacheDb(circulating, 1, nowSec - 600), nowSec);
+    expect(result.metadata).toMatchObject({
+      grossClaimsBasis: "provider-net-of-firm-idle", inventoryReconciled: !degraded,
+      nettedOwnDola: 0, netClaimsDola: circulating,
+    });
+    expect(result.warnings?.some((warning) => warning.code === "dola-inventory-unreconciled" && warning.effect === "degraded"))
+      .toBe(degraded);
   });
 
   it("publishes the measured zero capacity without claiming the route is open", async () => {
@@ -450,35 +423,27 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
       psmSupplyRaw: "0",
       psmVaultWithdrawableRaw: "0",
       redemption: {
-        capacityUsd: 0,
-        capacityKind: "live-direct",
-        freshnessKind: "same-run-onchain",
-        holderEligibility: "any-holder",
-        settlementDelaySec: 0,
-        feeBps: 20,
+        capacityUsd: 0, capacityKind: "live-direct", freshnessKind: "same-run-onchain", holderEligibility: "any-holder",
+        settlementDelaySec: 0, feeBps: 20,
       },
     });
     expect(result.metadata?.redemption?.routeStatus).toBeUndefined();
     expect(result.metadata?.redemption?.routeStatusSource).toBeUndefined();
     expect(result.metadata?.redemption?.routeStatusReason).toBeUndefined();
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 
   it("reports the route open and binds capacity to the lower of supply() and vault maxWithdraw()", async () => {
     const { result } = await runDola({ supply: 5_000n * 10n ** 18n, maxWithdraw: 8_000n * 10n ** 18n });
 
     expect(result.metadata?.redemption).toMatchObject({
-      capacityUsd: 5_000,
-      capacityKind: "live-direct",
-      routeStatus: "open",
-      routeStatusSource: "onchain",
-      feeBps: 20,
+      capacityUsd: 5_000, capacityKind: "live-direct", routeStatus: "open", routeStatusSource: "onchain", feeBps: 20,
     });
     expect(result.metadata?.redemption?.routeStatusReason).toContain("supply()");
     expect(result.metadata?.redemption?.sourceUrls).toContain(
       "https://docs.inverse.finance/inverse-finance/inverse-finance/products/peg-stability-module",
     );
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 
   it("binds capacity to the vault leg when the sUSDS vault cannot pay out the full accounted supply", async () => {
@@ -486,32 +451,18 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     expect(result.metadata?.redemption?.capacityUsd).toBe(1_500);
   });
 
-  it("withholds the whole redemption block when the PSM vault identity no longer matches sUSDS", async () => {
-    const { result } = await runDola({
-      vault: word("0x1111111111111111111111111111111111111111"),
-      supply: 5_000n * 10n ** 18n,
-    });
+  it.each([
+    ["the PSM vault identity no longer matches sUSDS", { vault: word("0x1111111111111111111111111111111111111111") }],
+    ["fed() names a retired PSM Fed generation", { fed: word("0x400510611bcbf9171f0e548f1c3dca7159e60d28") }],
+  ])("withholds the whole redemption block when %s", async (_reason, identity) => {
+    const { result } = await runDola({ ...identity, supply: 5_000n * 10n ** 18n });
 
     expect(result.metadata?.redemption).toBeUndefined();
     expect(result.metadata?.psmSupplyRaw).toBeUndefined();
     expect(result.warnings ?? []).toEqual(
       expect.arrayContaining([expect.objectContaining({ code: "dola-psm-unreadable", effect: "info" })]),
     );
-    expectValidAdapterOutput("dola-inverse", result);
-  });
-
-  it("withholds the whole redemption block when fed() names a retired PSM Fed generation", async () => {
-    const { result } = await runDola({
-      fed: word("0x400510611bcbf9171f0e548f1c3dca7159e60d28"),
-      supply: 5_000n * 10n ** 18n,
-    });
-
-    expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.metadata?.psmSupplyRaw).toBeUndefined();
-    expect(result.warnings ?? []).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "dola-psm-unreadable", effect: "info" })]),
-    );
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 
   it("measures non-FiRM issuance from the fresh stablecoins cache instead of degrading", async () => {
@@ -521,7 +472,7 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     expect(result.metadata).toMatchObject({ supplyUsd: 1_500_000 });
     expect(result.slices.find((slice) => slice.sourceKey === "dola-inverse:unattributed")?.pct).toBeCloseTo(26.7, 1);
     expect(result.slices.find((slice) => slice.sourceKey === "dola-inverse:frontier-bad-debt")?.pct).toBeCloseTo(6.7, 1);
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 
   it.each([
@@ -533,9 +484,9 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
   ])("fails closed to the whole unknown tail for an unusable repayments response %#", async (repayments) => {
     const { result } = await runDola({ repayments }, dolaCacheDb(1_500_000));
     expect(result.metadata?.frontierBadDebtUsd).toBeNull();
-    expect(result.slices.some(row => row.sourceKey === "dola-inverse:frontier-bad-debt")).toBe(false);
+    expect(bySource(result, "frontier-bad-debt")).toBeUndefined();
     expect(result.metadata?.unknownExposurePct).toBeCloseTo(100 / 3);
-    expect(result.slices.find(row => row.sourceKey === "dola-inverse:unattributed")?.pct).toBeCloseTo(33.3, 1);
+    expect(bySource(result, "unattributed")?.pct).toBeCloseTo(33.3, 1);
     expect(result.warnings).toContainEqual(expect.objectContaining({ code: "dola-frontier-bad-debt-unavailable" }));
   });
 
@@ -543,29 +494,19 @@ describe("fetchDolaInverseReserves PSM redemption telemetry", () => {
     const { result } = await runDola({ supply: null });
 
     expect(result.metadata?.redemption).toBeUndefined();
-    expect(result.warnings ?? []).toEqual(
-      expect.arrayContaining([expect.objectContaining({ code: "dola-psm-unreadable" })]),
-    );
+    expect(result.warnings ?? []).toEqual(expect.arrayContaining([expect.objectContaining({ code: "dola-psm-unreadable" })]));
   });
 
   it("still publishes capacity when the sellFeeBps() read fails", async () => {
-    const { result } = await runDola({
-      supply: 5_000n * 10n ** 18n,
-      maxWithdraw: 5_000n * 10n ** 18n,
-      sellFeeBps: null,
-    });
+    const { result } = await runDola({ supply: 5_000n * 10n ** 18n, maxWithdraw: 5_000n * 10n ** 18n, sellFeeBps: null });
 
     expect(result.metadata?.redemption).toMatchObject({ capacityUsd: 5_000, routeStatus: "open" });
     expect(result.metadata?.redemption?.feeBps).toBeUndefined();
-    expectValidAdapterOutput("dola-inverse", result);
+    expectValidDola(result);
   });
 
   it("rejects a sellFeeBps() reading outside the contract's own bps denominator", async () => {
-    const { result } = await runDola({
-      supply: 5_000n * 10n ** 18n,
-      maxWithdraw: 5_000n * 10n ** 18n,
-      sellFeeBps: 10_001n,
-    });
+    const { result } = await runDola({ supply: 5_000n * 10n ** 18n, maxWithdraw: 5_000n * 10n ** 18n, sellFeeBps: 10_001n });
 
     expect(result.metadata?.redemption?.feeBps).toBeUndefined();
   });

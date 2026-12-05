@@ -4,7 +4,7 @@ import { fetchIndependentAssuranceReserves } from "../independent-assurance";
 import { USDGO_INDEPENDENT_ASSURANCE_PROFILE } from "../usdgo-transparency";
 import { runAdapter, type AdapterNetworkSpec } from "./reserve-adapter.test-support";
 
-const REPORT_TIMESTAMP = 1_790_812_799;
+const REPORT_TIMESTAMP = 1_793_491_199;
 const ISSUER_URL = "https://www.usdgo.com/api/lark-bitable";
 
 vi.mock("../independent-assurance", async () => {
@@ -20,7 +20,7 @@ function issuerNetwork(overrides: Record<string, unknown> = {}): AdapterNetworkS
         data: {
           buidlUsdM: "359.37", gsUsdM: "99.50", jltxxUsdM: "689.14", usdUsdM: "11.82",
           backingAssetsM: "1159.83", circulationSupplyMFormatted: "1157.62",
-          collateralizationRatio: 100.192, lastUpdated: "Oct 11, 2026", ...overrides,
+          collateralizationRatio: 100.192, lastUpdated: "Nov 11, 2026", ...overrides,
         },
       },
     },
@@ -31,15 +31,15 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.mocked(fetchIndependentAssuranceReserves).mockResolvedValue({
     slices: [
-      { name: "FDIC-insured bank cash", pct: 4.279431, risk: "very-low", assetClass: "bank-deposit" },
-      { name: "BlackRock BUIDL", pct: 43.260761, risk: "low", coinId: "buidl-blackrock", depType: "collateral", assetClass: "fund-share" },
-      { name: "Goldman Sachs STBXX (CUSIP 38151N205)", pct: 8.390349, risk: "low", assetClass: "money-market-fund" },
-      { name: "JPMorgan JLTXX (CUSIP 46655R119)", pct: 44.069459, risk: "low", coinId: "jltxx-jpmorgan", depType: "collateral", assetClass: "money-market-fund" },
+      { name: "FDIC-insured bank cash", pct: 3.955066, risk: "very-low", assetClass: "bank-deposit" },
+      { name: "BlackRock BUIDL", pct: 29.697435, risk: "low", coinId: "buidl-blackrock", depType: "collateral", assetClass: "fund-share" },
+      { name: "Goldman Sachs STBXX (CUSIP 38151N205)", pct: 7.912087, risk: "low", assetClass: "money-market-fund" },
+      { name: "JPMorgan JLTXX (CUSIP 46655R119)", pct: 58.435412, risk: "low", coinId: "jltxx-jpmorgan", depType: "collateral", assetClass: "money-market-fund" },
     ],
     metadata: {
       sourceTimestamp: REPORT_TIMESTAMP, freshnessMode: "verified",
-      collateralizationRatio: 1_191_693_796 / 1_186_633_562,
-      details: { assurance: { reportUrl: "https://learn.anchorage.com/09.30.26_USDGO-Stablecoin-Attestation-Report-signed.pdf" } },
+      collateralizationRatio: 1_267_727_572 / 1_262_567_933,
+      details: { assurance: { reportUrl: "https://learn.anchorage.com/10.31.26_USDGO-Stablecoin-Attestation-Report.pdf" } },
     },
   });
 });
@@ -53,9 +53,9 @@ describe("usdgo-transparency", () => {
     expect(result.metadata).not.toHaveProperty("buidlOnchain");
     expect(result.metadata).toMatchObject({
       sourceTimestamp: REPORT_TIMESTAMP, freshnessMode: "verified",
-      totalReserveUsd: 1_191_693_796, totalAssetsUsd: 1_191_693_796, totalLiabilitiesUsd: 1_186_633_562,
-      supplyUsd: 1_186_633_562, shareholderEquityUsd: 5_060_234, unknownExposurePct: 0,
-      details: { authoritativeBasis: "Deloitte examination report; issuer API is cross-check only", reportSurplusUsd: 5_060_234 },
+      totalReserveUsd: 1_267_727_572, totalAssetsUsd: 1_267_727_572, totalLiabilitiesUsd: 1_262_567_933,
+      supplyUsd: 1_262_567_933, shareholderEquityUsd: 5_159_639, unknownExposurePct: 0,
+      details: { authoritativeBasis: "Deloitte examination report; issuer API is cross-check only", reportSurplusUsd: 5_159_639 },
     });
     expect(result.metadata?.issuerCrossCheck).toMatchObject({ sourceTimestamp: expect.any(Number) });
     expect(result.warnings).toEqual([expect.objectContaining({ code: "usdgo-issuer-cross-check-newer-period", severity: "info" })]);
@@ -70,7 +70,7 @@ describe("usdgo-transparency", () => {
 
   it("rejects same-period issuer disagreement", async () => {
     await expect(runAdapter("usdgo-transparency", "usdgo-osl", {
-      network: issuerNetwork({ buidlUsdM: "150", backingAssetsM: "950.46", circulationSupplyMFormatted: "859.224943", lastUpdated: "Sep 30, 2026" }),
+      network: issuerNetwork({ buidlUsdM: "150", backingAssetsM: "950.46", circulationSupplyMFormatted: "859.224943", lastUpdated: "Oct 31, 2026" }),
       nowSec: REPORT_TIMESTAMP + 3_600, validate: false,
     })).rejects.toThrow("issuer cross-check disagrees");
   });

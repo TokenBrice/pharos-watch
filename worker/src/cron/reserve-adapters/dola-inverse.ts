@@ -1,4 +1,5 @@
 import { getCirculatingRawOrNull } from "@shared/lib/supply";
+import { SUPPLY_PERIMETER_CHANGES } from "@shared/lib/supply-perimeter-changes";
 import { hasUsableStablecoinsPayload, loadStablecoinsCache } from "../../lib/stablecoins-cache";
 import type { ReserveSlice } from "@shared/types/reserves";
 import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
@@ -139,10 +140,31 @@ function lpSymbol(market: FirmMarket): string | null {
   return symbol.replace(/^yv-/, "").replace(/ (?:clp|lp)$/, "");
 }
 
+/**
+ * What provider circulation already counts. DefiLlama PR #1036 removed unborrowed
+ * FiRM liquidity from DOLA circulation at the reviewed perimeter cutover, so supply
+ * observed from then on is already net of FiRM idle inventory and must not be netted
+ * again. A missing perimeter record keeps the gross basis, whose stricter
+ * reconciliation fails closed.
+ */
+export type DolaGrossClaimsBasis = "provider-gross-issuance" | "provider-net-of-firm-idle";
+
+const DOLA_FIRM_IDLE_SUPPLY_CUTOVER_SEC = SUPPLY_PERIMETER_CHANGES.find((change) =>
+  change.stablecoinId === "dola-inverse-finance"
+  && change.evidenceUrl === "https://github.com/DefiLlama/peggedassets-server/pull/1036",
+)?.changedAt ?? null;
+
+export function dolaGrossClaimsBasis(supplyObservedAtSec: number | null | undefined): DolaGrossClaimsBasis {
+  return DOLA_FIRM_IDLE_SUPPLY_CUTOVER_SEC != null && supplyObservedAtSec != null
+    && supplyObservedAtSec >= DOLA_FIRM_IDLE_SUPPLY_CUTOVER_SEC
+    ? "provider-net-of-firm-idle" : "provider-gross-issuance";
+}
+
 export function adaptFirmMarkets(
   payload: FirmMarketsResponse,
   grossClaimsDola?: number,
   frontierBadDebtBalance?: number | null,
+  grossClaimsBasis: DolaGrossClaimsBasis = "provider-gross-issuance",
 ): AdapterResult {
   const sourceTimestamp = parseTimestampLikeToUnixSeconds(payload.timestamp);
   const {
@@ -177,15 +199,18 @@ export function adaptFirmMarkets(
   const trackedStableTotal = Array.from(trackedStableValues.values()).reduce((sum, value) => sum + value, 0);
   // Own DOLA is not external backing. Remove exactly the same measured amount
   // from the gross claim map and liability denominator, including idle markets.
-  // Missing inventory is not a zero balance and cannot authorize netting.
+  // Missing inventory is not a zero balance and cannot authorize netting; a
+  // complete inventory still gates reconciliation because it proves masked-feed
+  // debt was repaired. Claims already net of FiRM idle are never netted twice.
   const inventoryComplete = payload.markets.length > 0 && payload.markets.every(
     (market) => Number.isFinite(market.dolaLiquidity) && market.dolaLiquidity! >= 0,
   );
   const firmIdleDola = inventoryComplete
     ? payload.markets.reduce((sum, market) => sum + market.dolaLiquidity!, 0) : null;
+  const claimsNetOfFirmIdle = grossClaimsBasis === "provider-net-of-firm-idle";
   const inventoryReconciled = firmIdleDola != null && grossClaimsDola != null
-    && grossClaimsDola - firmIdleDola >= totalDebt;
-  const nettedOwnDola = inventoryReconciled ? firmIdleDola : 0;
+    && grossClaimsDola - (claimsNetOfFirmIdle ? 0 : firmIdleDola) >= totalDebt;
+  const nettedOwnDola = inventoryReconciled && !claimsNetOfFirmIdle ? firmIdleDola : 0;
   const netClaimsDola = grossClaimsDola != null ? grossClaimsDola - nettedOwnDola : null;
   const unattributedUsd = netClaimsDola != null ? Math.max(0, netClaimsDola - totalDebt) : 0;
   const frontierBadDebtUsd = frontierBadDebtBalance != null && Number.isFinite(frontierBadDebtBalance)
@@ -287,6 +312,7 @@ export function adaptFirmMarkets(
           )),
       totalDebtDola: totalDebt,
       grossClaimsDola: grossClaimsDola ?? null,
+      grossClaimsBasis,
       firmIdleDola,
       inventoryComplete,
       inventoryReconciled,
@@ -521,7 +547,9 @@ export async function fetchDolaInverseReserves(
   const dolaPriceUsd = supplyCoin?.price;
   const grossClaimsDola = supplyUsd != null && dolaPriceUsd != null
     && Number.isFinite(dolaPriceUsd) && dolaPriceUsd > 0 ? supplyUsd / dolaPriceUsd : undefined;
-  const adapted = adaptFirmMarkets(inventory.payload, grossClaimsDola, frontierBadDebtBalance);
+  const adapted = adaptFirmMarkets(
+    inventory.payload, grossClaimsDola, frontierBadDebtBalance, dolaGrossClaimsBasis(supplyCoin ? cached?.updatedAt : null),
+  );
   const warnings: LiveReserveWarning[] = listUnexpectedDolaAssets(inventory.payload).map((asset) => reserveDegradedWarning(
     "unknown-asset",
     `DOLA FiRM asset bucketed into other: ${asset}`,
@@ -535,7 +563,9 @@ export async function fetchDolaInverseReserves(
   if (!adapted.metadata?.inventoryComplete || (grossClaimsDola != null && !adapted.metadata?.inventoryReconciled)) {
     warnings.push(reserveDegradedWarning(
       "dola-inventory-unreconciled",
-      "Complete FiRM idle inventory did not reconcile to gross claims and debt; own-token netting withheld and unresolved claims retained",
+      adapted.metadata?.grossClaimsBasis === "provider-net-of-firm-idle"
+        ? "FiRM inventory was incomplete or provider claims (already net of FiRM idle DOLA) did not cover FiRM debt; unresolved claims retained"
+        : "Complete FiRM idle inventory did not reconcile to gross claims and debt; own-token netting withheld and unresolved claims retained",
     ));
   }
   if (supplyUsd != null && adapted.metadata?.frontierBadDebtUsd == null) {

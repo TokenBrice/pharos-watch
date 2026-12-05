@@ -3,11 +3,11 @@
   "product": "AUDM",
   "profile": "audm-v1",
   "officialIndexUrl": "https://www.macropod.com/transparency",
-  "reportUrl": "https://docs.macropod.com/legal/reserve-verification-report-31st-october-2026.pdf",
-  "reportSha256": "ec0b147d9ac7f02d09b57daea8d0f3e8745ee4f55f7a2cfc6712aef2c65f896f",
-  "reportByteLength": 85726,
-  "reportDate": "2026-10-31",
-  "reportAsOf": "2026-10-31T23:59:59+10:00",
+  "reportUrl": "https://docs.macropod.com/legal/reserve-verification-report-30th-november-2026.pdf",
+  "reportSha256": "fe4acefe38a22b86e9025abb0e9e3c12faf4cf77822831e0811a3db191ddb74a",
+  "reportByteLength": 85651,
+  "reportDate": "2026-11-30",
+  "reportAsOf": "2026-11-30T23:59:59+10:00",
   "reportTimeZone": "Australian Eastern Standard Time (AEST, UTC+10)",
   "attestor": "Catena Digital Pty Ltd (trading as Macropod Global) — issuer CEO",
   "engagement": "Issuer self-attestation under paragraph 12 of ASIC Corporations (Stablecoin and Wrapped Token Relief) Instrument 2025/867; not an independent examination",
@@ -17,38 +17,38 @@
     {
       "code": "cash",
       "label": "Cash held at Westpac Banking Corporation in the AUDM Trust Class A Reserve",
-      "amount": "3487442.07"
+      "amount": "3485797.79"
     }
   ],
   "liabilities": [
     {
       "code": "ethereum",
       "label": "Ethereum AUDM on-chain supply",
-      "amount": "3362065.37"
+      "amount": "3486817.78"
     },
     {
       "code": "redbelly",
       "label": "Redbelly AUDM on-chain supply",
-      "amount": "51012.00"
+      "amount": "80.00"
     },
     {
       "code": "solana",
       "label": "Solana AUDM on-chain supply",
-      "amount": "2462.00"
+      "amount": "15.00"
     },
     {
       "code": "base",
       "label": "Base AUDM on-chain supply",
-      "amount": "71155.00"
+      "amount": "0"
     }
   ],
-  "reportedAssetTotal": "3487442.07",
-  "computedAssetTotal": "3487442.07",
-  "reportedLiabilityTotal": "3486694.37",
+  "reportedAssetTotal": "3485797.79",
+  "computedAssetTotal": "3485797.79",
+  "reportedLiabilityTotal": "3486912.78",
   "extraction": {
     "tool": "Poppler pdftotext -layout",
-    "parserVersion": "26.10.0",
-    "normalizedTextSha256": "5929a5fca43f9997a289303886740868b3957c6af7f21310e749971470a64b4c",
+    "parserVersion": "26.11.0",
+    "normalizedTextSha256": "2af0a15919e7881fddbd3689ce5e6a5e0a9453f55a9722843ff2bc30f1ff6ff2",
     "pageCount": 2
   },
   "assuranceTier": "issuer-attested"

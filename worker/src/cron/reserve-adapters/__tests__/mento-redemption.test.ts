@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import source from "@shared/data/stablecoins/coins/cusd-celo.json";
 import gbpmSource from "@shared/data/stablecoins/coins/gbpm-mento.json";
 import type { LiveReserveAdapterParamsByKey } from "@shared/lib/live-reserve-adapters";
+import { TRACKED_SOURCE_COINS } from "@shared/lib/stablecoins/registry";
 import {
   mentoSpreadToFeeBps,
   MENTO_POOL_SPREAD_FIXIDITY_SCALE,
@@ -14,17 +15,14 @@ import { fetchMentoRedemptionMetadata as fetchRedemptionForAsset, MentoFxMarketC
 import { fetchErc20TotalSupply, fetchOnchainMulticall3, fetchOnchainRateBps, fetchOnchainRawCall, fetchOnchainUint256 } from "../helpers";
 import type { AdapterContext } from "../types";
 import { pinnedBlockPlan, readObservationBlockHeader } from "../evm-observation-plan";
+import { mentoFpmmIds } from "../../../lib/redemption-backstop-capacity/mento-phase";
 import type * as HelpersModule from "../helpers";
 import type * as ObservationPlanModule from "../evm-observation-plan";
 
 import { brokerGuardFixture, brokerFixtureResponse, BROKER_FEED, BROKER_PRICING_MODULE } from "./mento-broker.test-support";
 vi.mock("../helpers", async (original) => ({
-  ...await original<typeof HelpersModule>(),
-  fetchOnchainMulticall3: vi.fn(),
-  fetchOnchainUint256: vi.fn(),
-  fetchOnchainRawCall: vi.fn(),
-  fetchOnchainRateBps: vi.fn(),
-  fetchErc20TotalSupply: vi.fn(),
+  ...await original<typeof HelpersModule>(), fetchOnchainMulticall3: vi.fn(), fetchOnchainUint256: vi.fn(), fetchOnchainRawCall: vi.fn(),
+  fetchOnchainRateBps: vi.fn(), fetchErc20TotalSupply: vi.fn(),
 }));
 vi.mock("../evm-observation-plan", async (original) => ({
   ...await original<typeof ObservationPlanModule>(),
@@ -32,11 +30,8 @@ vi.mock("../evm-observation-plan", async (original) => ({
   readObservationBlockHeader: vi.fn(),
 }));
 type RedemptionParams = NonNullable<LiveReserveAdapterParamsByKey["mento"]["redemption"]>;
-function fetchMentoRedemptionMetadata(
-  params: RedemptionParams, signal: AbortSignal, ctx: AdapterContext | undefined, stablecoinId = source.id,
-) {
-  return fetchRedemptionForAsset(stablecoinId, params, signal, ctx);
-}
+const fetchMeta = (params: RedemptionParams, ctx?: AdapterContext, stablecoinId = source.id, signal = new AbortController().signal) =>
+  fetchRedemptionForAsset(stablecoinId, params, signal, ctx);
 const config = source.liveReservesConfig.params.redemption as Extract<RedemptionParams, { kind: "fpmm-pools" }>;
 const liquity = gbpmSource.liveReservesConfig.params.redemption as Extract<RedemptionParams, { kind: "liquity-v2-cr" }>;
 const pools = source.liveReservesConfig.params.redemption.pools;
@@ -55,6 +50,7 @@ const diagnosticOracle = "0x0000000000000000000000000000000000001001";
 const hash = `0x${"12".repeat(32)}` as const;
 const observedBlock = { chain: "celo", number: 123, timestamp: 1789431241, blockHash: hash };
 const fxWeekendBlock = { chain: "celo", number: 456, timestamp: Date.UTC(2026, 9, 31, 12) / 1_000, blockHash: hash };
+const weekendCtx = (observedBlock = fxWeekendBlock): AdapterContext => ({ requestCache: new Map(), observedBlock });
 const fxWeekendReopen = Date.UTC(2026, 10, 1, 23) / 1_000;
 function setupPlan() {
   vi.mocked(pinnedBlockPlan).mockImplementation(async ({ ctx }) => {
@@ -95,7 +91,7 @@ describe("Mento spread fee conversion", () => {
 describe("USDm V3 output pools", () => {
   it("sums distinct six-decimal outputs below inventory, checks both directions at one block", async () => {
     setup();
-    const result = await fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined);
+    const result = await fetchMeta(config);
     expect(result.redemption).toMatchObject({
       capacityUsd: 1999.999998, feeBps: 2, routeStatus: "open",
       blockNumber: observedBlock.number, sourceTimestamp: observedBlock.timestamp,
@@ -127,7 +123,7 @@ describe("USDm V3 output pools", () => {
     ["unreset flow consumes headroom", { outputLimits: limits(6, 2000n * 10n ** 15n, -1500n * 10n ** 15n) }],
   ] as const)("fails closed for %s", async (_label, change) => {
     setup(change);
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(config)).rejects.toThrow();
   });
   function failUnitQuoteWith(selector: `0x${string}`, poolIndex?: number) {
     const implementation = vi.mocked(fetchOnchainMulticall3).getMockImplementation()!;
@@ -144,7 +140,7 @@ describe("USDm V3 output pools", () => {
   it("keeps open pools measurable and publishes the pause when one pool is breaker-suspended", async () => {
     setup();
     failUnitQuoteWith("0x4ac30c22", 1);
-    const result = await fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined);
+    const result = await fetchMeta(config);
     expect(result.redemption).toMatchObject({
       capacityUsd: 999.999999, feeBps: 2, routeStatus: "open",
       routeStatusReason: expect.stringContaining("1 of 2 configured FPMM pool(s)"),
@@ -153,7 +149,7 @@ describe("USDm V3 output pools", () => {
   it("publishes paused zero capacity when every configured pool is breaker-suspended", async () => {
     setup();
     failUnitQuoteWith("0x4ac30c22");
-    const result = await fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined);
+    const result = await fetchMeta(config);
     expect(result.redemption).toMatchObject({
       capacityUsd: 0, routeStatus: "paused", routeStatusSource: "onchain",
       routeStatusReason: expect.stringContaining("2 of 2"),
@@ -162,7 +158,7 @@ describe("USDm V3 output pools", () => {
   it("names a measured FX market closure without emitting reserve-based capacity", async () => {
     setup();
     failUnitQuoteWith("0xa407143a");
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined))
+    await expect(fetchMeta(config))
       .rejects.toBeInstanceOf(MentoFxMarketClosedError);
     expect(fetchOnchainUint256).not.toHaveBeenCalled();
   });
@@ -172,8 +168,7 @@ describe("USDm V3 output pools", () => {
   ])("withholds a scheduled bound for %s at the pinned block", async (_reason, stablecoinId, timestamp) => {
     setup();
     failUnitQuoteWith("0xa407143a");
-    const ctx: AdapterContext = { requestCache: new Map(), observedBlock: { ...fxWeekendBlock, timestamp } };
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, ctx, stablecoinId))
+    await expect(fetchMeta(config, weekendCtx({ ...fxWeekendBlock, timestamp }), stablecoinId))
       .rejects.toBeInstanceOf(MentoFxMarketClosedError);
     expect(fetchOnchainMulticall3).toHaveBeenCalledTimes(1);
     expect(fetchOnchainUint256).not.toHaveBeenCalled();
@@ -181,8 +176,8 @@ describe("USDm V3 output pools", () => {
   it.each([0, 1])("checks the same-block diagnostic and keeps trading mode %d effective on a weekend", async (mode) => {
     setup({ rate: diagnosticRate(mode, false, 2n, 1n), inputLimits: limits(18, 600n * 10n ** 15n) });
     failUnitQuoteWith("0xa407143a");
-    const ctx: AdapterContext = { requestCache: new Map(), observedBlock: fxWeekendBlock };
-    const result = await fetchMentoRedemptionMetadata(config, new AbortController().signal, ctx, "chfm-mento");
+    const ctx = weekendCtx();
+    const result = await fetchMeta(config, ctx, "chfm-mento");
     expect(result.redemption).toMatchObject({
       capacityUsd: mode === 0 ? 1999.999998 : 0, routeStatus: mode === 0 ? "open" : "paused",
       capacityKind: mode === 0 ? "documented-bound" : "live-direct-bounded",
@@ -197,49 +192,61 @@ describe("USDm V3 output pools", () => {
     expect(fetchOnchainUint256).not.toHaveBeenCalled();
   });
 
+  it("enrolls every non-USD FPMM redemption in the FX calendar independently of price lanes", () => {
+    const fpmm = TRACKED_SOURCE_COINS.filter(({ liveReservesConfig }) => liveReservesConfig?.adapter === "mento"
+      && (liveReservesConfig.params as { redemption?: { kind?: string } } | undefined)?.redemption?.kind === "fpmm-pools");
+    expect(fpmm.map(({ id }) => id)).toEqual(expect.arrayContaining(["ceur-celo", "cusd-celo"]));
+    for (const coin of fpmm) expect([coin.id, mentoFpmmIds.has(coin.id)]).toEqual([coin.id, (coin.flags.pegCurrency ?? "USD") !== "USD"]);
+  });
+
+  it("defers a cEUR weekend FX closure to the scheduled reopen instead of dropping redemption", async () => {
+    setup({ rate: diagnosticRate(0, false, 2n, 1n), inputLimits: limits(18, 600n * 10n ** 15n) });
+    failUnitQuoteWith("0xa407143a");
+    const result = await fetchMeta(config, weekendCtx(), "ceur-celo");
+    expect(result.redemption).toMatchObject({
+      routeStatus: "open", capacityKind: "documented-bound", settlementDelaySec: fxWeekendReopen - fxWeekendBlock.timestamp,
+    });
+  });
+
   it.each([null, diagnosticRate(0, true), diagnosticRate(0, false, 0n)])("withholds a scheduled bound when the diagnostic is missing or contradictory (%s)", async (rate) => {
     setup({ rate });
     failUnitQuoteWith("0xa407143a");
-    const ctx: AdapterContext = { requestCache: new Map(), observedBlock: fxWeekendBlock };
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, ctx, "chfm-mento")).rejects.toThrow();
+    await expect(fetchMeta(config, weekendCtx(), "chfm-mento")).rejects.toThrow();
   });
 
   it("rejects a zero input reserve even when its balance matches", async () => {
     setup({
       inputBalance: uint(0n),
-      reserves: encodeAbiParameters(
-        [{ type: "uint256" }, { type: "uint256" }, { type: "uint256" }],
-        [0n, 1_000_000_000n, 1n],
-      ),
+      reserves: encodeAbiParameters([{ type: "uint256" }, { type: "uint256" }, { type: "uint256" }], [0n, 1_000_000_000n, 1n]),
     });
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow("empty input reserve");
+    await expect(fetchMeta(config)).rejects.toThrow("empty input reserve");
   });
   it("rejects duplicate pools before any RPC", async () => {
     setup();
-    await expect(fetchMentoRedemptionMetadata({ ...config, pools: [pools[0], pools[0]] } as typeof config, new AbortController().signal, undefined)).rejects.toThrow("duplicate");
+    await expect(fetchMeta({ ...config, pools: [pools[0], pools[0]] } as typeof config)).rejects.toThrow("duplicate");
     expect(pinnedBlockPlan).not.toHaveBeenCalled();
   });
   it("rejects an actual quote above the output reserve", async () => {
     setup();
     vi.mocked(fetchOnchainUint256).mockResolvedValue(1_000_000_000n);
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow("quote");
+    await expect(fetchMeta(config)).rejects.toThrow("quote");
   });
   it("rejects a failed final quote rather than admitting partial inventory", async () => {
     setup();
     vi.mocked(fetchOnchainUint256).mockResolvedValueOnce(999_999_999n).mockResolvedValueOnce(null);
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow("quote");
+    await expect(fetchMeta(config)).rejects.toThrow("quote");
   });
   it("retains a successful zero executable quote rather than treating it as unreadable", async () => {
     setup();
     vi.mocked(fetchOnchainUint256).mockResolvedValue(0n);
-    const result = await fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined);
+    const result = await fetchMeta(config);
     expect(result.redemption).toMatchObject({
       capacityUsd: 0, routeStatus: "open", blockNumber: observedBlock.number, sourceTimestamp: observedBlock.timestamp,
     });
   });
   it.each([0n, 1n])("retains verified zero strict output inventory (%s) only with complete guards", async (inventory) => {
     setup({}, inventory);
-    const result = await fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined);
+    const result = await fetchMeta(config);
     expect(result.redemption?.capacityUsd).toBe(0);
     expect(fetchOnchainUint256).not.toHaveBeenCalled();
   });
@@ -252,11 +259,11 @@ describe("USDm V3 output pools", () => {
     { token1: address(self) },
   ] as const)("does not turn zero inventory with incomplete guards into observed zero (%s)", async (change) => {
     setup(change, 0n);
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(config)).rejects.toThrow();
   });
   it("rejects a rounded-to-zero input rather than claiming a measured zero", async () => {
     setup({ unitQuote: uint(10n ** 70n) });
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow("quote");
+    await expect(fetchMeta(config)).rejects.toThrow("quote");
     expect(fetchOnchainUint256).not.toHaveBeenCalled();
   });
   it.each(["duplicate", "unknown", "missing"] as const)("rejects %s labeled results instead of trusting a partial pool", async (shape) => {
@@ -269,7 +276,7 @@ describe("USDm V3 output pools", () => {
         ? { ...row, label: shape === "duplicate" ? rows[1].label : "unknown" }
         : row);
     });
-    await expect(fetchMentoRedemptionMetadata(config, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(config)).rejects.toThrow();
   });
 });
 
@@ -283,7 +290,7 @@ describe("Mento Liquity branch guards", () => {
   }
   it("binds debt, guard, supply and fee to the source block and clock", async () => {
     setupLiquity();
-    const result = await fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined);
+    const result = await fetchMeta(liquity);
     expect(result.redemption).toMatchObject({
       capacityRatioOfSupply: 0.5, feeBps: 50, routeStatus: "open",
       blockNumber: observedBlock.number, sourceTimestamp: observedBlock.timestamp,
@@ -297,17 +304,17 @@ describe("Mento Liquity branch guards", () => {
   it.each([null, "0x", "0x00", `${uint(0n)}00`, `0x${"g".repeat(64)}`])(
     "withholds positive debt when the shutdown guard is unreadable or malformed (%s)", async (shutdown) => {
       setupLiquity(shutdown);
-      await expect(fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined)).rejects.toThrow();
+      await expect(fetchMeta(liquity)).rejects.toThrow();
     },
   );
   it("withholds telemetry on a failed shutdown guard transport", async () => {
     setupLiquity();
     vi.mocked(fetchOnchainRawCall).mockRejectedValue(new Error("RPC guard failure"));
-    await expect(fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(liquity)).rejects.toThrow();
   });
   it("keeps measured shutdown adverse and bounds its executable capacity to zero", async () => {
     setupLiquity(uint(BigInt(observedBlock.timestamp)));
-    const result = await fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined);
+    const result = await fetchMeta(liquity);
     expect(result.redemption).toMatchObject({
       capacityRatioOfSupply: 0, routeStatus: "degraded", routeStatusSource: "onchain",
       blockNumber: observedBlock.number, sourceTimestamp: observedBlock.timestamp,
@@ -315,21 +322,21 @@ describe("Mento Liquity branch guards", () => {
   });
   it("preserves a measured zero debt only with a readable open guard", async () => {
     setupLiquity(uint(0n), 0n);
-    const result = await fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined);
+    const result = await fetchMeta(liquity);
     expect(result.redemption).toMatchObject({ capacityRatioOfSupply: 0, routeStatus: "open" });
     vi.mocked(fetchOnchainRawCall).mockResolvedValue(null);
-    await expect(fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(liquity)).rejects.toThrow();
   });
   it("retains independently proven capacity without assigning a missing fee zero cost", async () => {
     setupLiquity(uint(0n), 500n * 10n ** 18n, null);
-    const result = await fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined);
+    const result = await fetchMeta(liquity);
     expect(result.redemption?.capacityRatioOfSupply).toBe(0.5);
     expect(result.redemption?.feeBps).toBeUndefined();
   });
   it.each([null, 0n])("rejects unavailable/nonpositive supply (%s), not measured zero capacity", async (supply) => {
     setupLiquity();
     vi.mocked(fetchErc20TotalSupply).mockResolvedValue(supply);
-    await expect(fetchMentoRedemptionMetadata(liquity, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(liquity)).rejects.toThrow();
   });
 });
 
@@ -339,7 +346,7 @@ describe("Mento Broker anchored inventory", () => {
     pools: [{ selfTokenAddress: self, counterAsset: { address: pools[0].counterAsset.address } }],
   };
   const exchangeId = `0x${"11".repeat(32)}` as const;
-  const fetchBroker = () => fetchMentoRedemptionMetadata(broker, new AbortController().signal, undefined);
+  const fetchBroker = () => fetchMeta(broker);
   function poolExchange(capacity: bigint) {
     return encodeAbiParameters(MENTO_POOL_EXCHANGE_ABI_PARAMETERS, [{
       asset0: self as `0x${string}`, asset1: pools[0].counterAsset.address as `0x${string}`,
@@ -430,8 +437,7 @@ describe("Mento Broker anchored inventory", () => {
       oracleTime: uint(BigInt(fxWeekendBlock.timestamp - 7_200)),
       outputConfig: measuredOutputConfig,
     }, fxWeekendBlock);
-    const ctx: AdapterContext = { requestCache: new Map(), observedBlock: fxWeekendBlock };
-    const result = await fetchMentoRedemptionMetadata(broker, new AbortController().signal, ctx);
+    const result = await fetchMeta(broker, weekendCtx());
     expect(result.redemption).toMatchObject({
       capacityUsd: 50, routeStatus: "open",
       settlementDelaySec: fxWeekendReopen - fxWeekendBlock.timestamp,
@@ -441,10 +447,7 @@ describe("Mento Broker anchored inventory", () => {
   });
 
   it("keeps an unexecutable Broker rate outside the reviewed closure impaired", async () => {
-    setupBroker(100n * 10n ** 18n, {
-      oracleTime: uint(BigInt(observedBlock.timestamp - 7_200)),
-      outputConfig: measuredOutputConfig,
-    });
+    setupBroker(100n * 10n ** 18n, { oracleTime: uint(BigInt(observedBlock.timestamp - 7_200)), outputConfig: measuredOutputConfig });
     const result = await fetchBroker();
     expect(result.redemption).toMatchObject({
       capacityUsd: 0, routeStatus: "degraded", routeStatusReason: "Broker reference rate is not executable",
@@ -489,27 +492,25 @@ describe("Mento Broker anchored inventory", () => {
       ...broker.pools,
       { selfTokenAddress: self, counterAsset: { address: pools[1].counterAsset.address } },
     ] };
-    await expect(fetchMentoRedemptionMetadata(partial, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(partial)).rejects.toThrow();
   });
   it("rechecks executable guards even when inventory is cached and carries each changed block", async () => {
     setupBroker(100n * 10n ** 18n);
-    const ctx: AdapterContext = { requestCache: new Map(), observedBlock };
+    const ctx = weekendCtx(observedBlock);
     const signal = new AbortController().signal;
-    const first = await fetchMentoRedemptionMetadata(broker, signal, ctx);
+    const first = await fetchMeta(broker, ctx, source.id, signal);
     setupBroker(200n * 10n ** 18n);
-    const same = await fetchMentoRedemptionMetadata(broker, signal, ctx);
+    const same = await fetchMeta(broker, ctx, source.id, signal);
     const nextBlock = { ...observedBlock, number: observedBlock.number + 1, timestamp: observedBlock.timestamp + 1 };
-    const next = await fetchMentoRedemptionMetadata(broker, signal, { ...ctx, observedBlock: nextBlock });
+    const next = await fetchMeta(broker, { ...ctx, observedBlock: nextBlock }, source.id, signal);
     expect(first.redemption?.capacityUsd).toBe(100);
     expect(same.redemption?.capacityUsd).toBe(200);
-    expect(next.redemption).toMatchObject({
-      capacityUsd: 200, blockNumber: nextBlock.number, sourceTimestamp: nextBlock.timestamp,
-    });
+    expect(next.redemption).toMatchObject({ capacityUsd: 200, blockNumber: nextBlock.number, sourceTimestamp: nextBlock.timestamp });
   });
   it.each([broker, liquity, config])("withholds every branch when its source anchor fails (%s)", async (params) => {
     setupBroker(100n * 10n ** 18n);
     vi.mocked(pinnedBlockPlan).mockRejectedValue(new Error("missing numbered header"));
-    await expect(fetchMentoRedemptionMetadata(params, new AbortController().signal, undefined)).rejects.toThrow();
+    await expect(fetchMeta(params)).rejects.toThrow();
     expect(fetchOnchainRawCall).not.toHaveBeenCalled();
     expect(fetchOnchainMulticall3).not.toHaveBeenCalled();
     expect(fetchOnchainUint256).not.toHaveBeenCalled();

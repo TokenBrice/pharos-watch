@@ -488,6 +488,13 @@ const APYX_SOURCE_PROFILE = {
   requestReferer: "https://accountable.apyx.fi/",
 } as const;
 
+/** The Unitas dashboard API answers its own dashboard origin; non-browser egress can get a non-ok envelope. */
+const UNITAS_XGLD_REQUEST_PROFILE = {
+  coinId: "xgld-unitas",
+  requestOrigin: "https://accountable.unitas.so",
+  requestReferer: "https://accountable.unitas.so/",
+} as const;
+
 /** Reviewed Apyx non-reserve own claims: https://docs.apyx.fi/collateral-and-custody/accountable-dashboard */
 function reconcileApyxExternalReserves(
   reserves: NonNullable<NonNullable<AccountableDashboardResponse["data"]>["reserves"]>,
@@ -533,9 +540,10 @@ export function adaptAccountableDashboard(
   if (!isRecord(payload)) throw invalidEnvelope("expected a JSON object");
   if (payload.res !== "ok") {
     const status = payload.res;
-    const knownStatus = status === "error" || status === "fail" || status === "unauthorized" || status === "forbidden";
+    // Name short status words (err, error, fail, forbidden); never echo arbitrary upstream text.
+    const statusToken = typeof status === "string" && /^[a-z]{1,16}$/.test(status) ? status : null;
     throw invalidEnvelope(status === undefined ? "missing res status" :
-      `non-ok res status (${knownStatus ? status : status === null ? "null" : typeof status})`);
+      `non-ok res status (${statusToken ?? (status === null ? "null" : typeof status)})`);
   }
   if (!isRecord(payload.data)) throw invalidEnvelope("missing or non-object data field");
   if (!isRecord(payload.data.reserves)) throw invalidEnvelope("missing or non-object data.reserves field");
@@ -803,14 +811,17 @@ export async function fetchAccountableReserves(
     ctx,
     coin.id === APYX_SOURCE_PROFILE.coinId
       ? { headers: buildBrowserHeaders(APYX_SOURCE_PROFILE.requestOrigin, APYX_SOURCE_PROFILE.requestReferer) }
-      : coin.id === "xgld-unitas"
-        ? { onResponse: (response) => {
-            const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
-            const kind = mediaType === "text/html" ? "HTML" :
-              mediaType === "application/json" || mediaType?.endsWith("+json") ? "JSON" :
-                mediaType ? "other content type" : "no content type";
-            responseContext = ` (HTTP ${response.status}, ${kind})`;
-          } }
+      : coin.id === UNITAS_XGLD_REQUEST_PROFILE.coinId
+        ? {
+            headers: buildBrowserHeaders(UNITAS_XGLD_REQUEST_PROFILE.requestOrigin, UNITAS_XGLD_REQUEST_PROFILE.requestReferer),
+            onResponse: (response) => {
+              const mediaType = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();
+              const kind = mediaType === "text/html" ? "HTML" :
+                mediaType === "application/json" || mediaType?.endsWith("+json") ? "JSON" :
+                  mediaType ? "other content type" : "no content type";
+              responseContext = ` (HTTP ${response.status}, ${kind})`;
+            },
+          }
         : undefined,
   ).catch((error: unknown) => {
     if (responseContext && error instanceof Error) {

@@ -32,7 +32,8 @@ import {
 } from "./helpers";
 import { throwIfAborted } from "../../lib/abort";
 import type { EvmRpcOptions } from "../../lib/evm-rpc";
-import { resolveMentoFxMarketReopen, resolveStablecoinScheduledPriceClosures } from "../../lib/stablecoin-publication-coverage";
+import { resolveMentoFxMarketReopen } from "../../lib/stablecoin-publication-coverage";
+import { isReviewedMentoFpmmClosure } from "../../lib/redemption-backstop-capacity/mento-phase";
 import { getCachedRequest } from "./request";
 import { BALANCE_OF_SELECTOR, DECIMALS_SELECTOR, GET_RESERVES_SELECTOR, TOKEN0_SELECTOR, TOKEN1_SELECTOR } from "../../lib/evm-selectors";
 
@@ -619,13 +620,12 @@ async function fetchMentoFpmmPoolsRedemption(
       read: async (calls) => {
         const rows = await read(calls);
         // getAmountOut's oracle check rejects routine weekend/holiday closure.
-        // On the reviewed calendar that is a delayed route, not a zero; outside
-        // it, preserve the named market-closed rejection.
+        // For an enrolled FX pool on the reviewed calendar that is a delayed
+        // route, not a zero; outside it, preserve the named market-closed rejection.
         const quoteFailure = rows?.find((row) => row.label === "unitQuote" && !row.success);
         if (quoteFailure?.returnData.toLowerCase() === "0xa407143a") {
           const at = plan.observedBlock.timestamp;
-          const review = resolveStablecoinScheduledPriceClosures([stablecoinId], at).get(stablecoinId);
-          scheduledReopenSec = review?.lane === "mento-fpmm" ? resolveMentoFxMarketReopen(at) : null;
+          scheduledReopenSec = isReviewedMentoFpmmClosure(stablecoinId, at) ? resolveMentoFxMarketReopen(at) : null;
           if (scheduledReopenSec == null) throw new MentoFxMarketClosedError();
         }
         if (quoteFailure?.returnData.toLowerCase() === FPMM_TRADING_SUSPENDED_SELECTOR) {

@@ -3,12 +3,24 @@ import type { RedemptionBackstopEntry, RedemptionBackstopSnapshotEntry } from "@
 import { LIVE_RESERVE_FRESHNESS_SEC } from "../live-reserve-policy";
 import {
   resolveMentoFxMarketReopen,
-  resolveStablecoinScheduledPriceClosures,
   STABLECOIN_MARKET_HOURS_CALENDARS,
 } from "../stablecoin-publication-coverage";
 
 export const mentoReview = STABLECOIN_MARKET_HOURS_CALENDARS.find(({ calendarId }) => calendarId === "mento-fx");
-export const mentoFpmmIds = new Set<string>(mentoReview?.assets.filter(({ lane }) => lane === "mento-fpmm").map(({ stablecoinId }) => stablecoinId));
+/** Reviewed redemption enrollment for FX FPMM pools quoted through the `mento-fx`
+ * MarketHoursBreaker. It is independent of the price calendar's asset list, which
+ * names only assets whose sole admitted price routes close: cEUR keeps other price
+ * lanes, but its FPMM redemption route still closes on the same schedule.
+ * USD-pair FPMM pools (cUSD) are not enrolled and keep the named closure rejection. */
+export const mentoFpmmIds: ReadonlySet<string> = new Set(["ceur-celo", "chfm-mento", "jpym-mento"]);
+
+/** A scheduled closure is a delayed route only for an enrolled pool, inside the
+ * standing `mento-fx` source review window. */
+export function isReviewedMentoFpmmClosure(stablecoinId: string, at: number): boolean {
+  return mentoFpmmIds.has(stablecoinId) && mentoReview != null
+    && mentoReview.reviewedAt <= at && at < mentoReview.reviewDeadline
+    && resolveMentoFxMarketReopen(at) != null;
+}
 
 export function nextMentoHour(now: number): number {
   return (Math.floor(now / HOUR_SECONDS) + 1) * HOUR_SECONDS;
@@ -37,8 +49,7 @@ export function resolveMentoFpmmDelay(
   if (reopening != null) {
     if (observedReopening !== reopening || resolveMentoFxMarketReopen(delayAsOf) !== reopening ||
         evidence.capacityKind !== "documented-bound" || evidence.settlementDelaySec !== reopening - delayAsOf) return null;
-    const reviewed = [observedAt, now].every(at =>
-      resolveStablecoinScheduledPriceClosures([stablecoinId], at).get(stablecoinId)?.lane === "mento-fpmm");
+    const reviewed = [observedAt, now].every(at => isReviewedMentoFpmmClosure(stablecoinId, at));
     return reviewed ? reopening - now : null;
   }
 
