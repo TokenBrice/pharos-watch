@@ -141,15 +141,14 @@
   "launchDate": "2025-01-27",
   "notices": [
     {
-      "type": "warning",
-      "title": "Sophon mainnet shuts down",
-      "message": "Sophon mainnet shuts down on November 30, 2026 after a November 25 recommended withdrawal cutoff, with stuck bridge exits already logged on Noon's recovery forum. Holders of sUSN on Sophon should withdraw or follow Noon's reconciliation log; deployments on other networks are unaffected.",
-      "kind": "deadline",
-      "deadline": "2026-11-30",
+      "type": "info",
+      "title": "Sophon mainnet shut down",
+      "message": "Sophon mainnet shut down on November 30, 2026, after a November 25 recommended withdrawal cutoff. Noon logs stuck Sophon bridge exits on its recovery forum, where claims logged since November 23 still await recovery proposals as of December 4. Deployments on other networks are unaffected.",
+      "kind": "history",
       "chains": [
         "sophon"
       ],
-      "asOf": "2026-11-26",
+      "asOf": "2026-12-04",
       "sources": [
         {
           "label": "Sophon: shutdown notice",

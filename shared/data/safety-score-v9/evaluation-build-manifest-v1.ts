@@ -30,11 +30,11 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/safety-score-v9/incident-reviews-v1.json",
-      "sha256": "39f67c5e9a9e6035f85d51943f53cf0955016437c1a65dc1b6e07dadc7b15b44"
+      "sha256": "f12080f735e7645e3fc6edb428d503f5d8e42d44752e854f93506abd197f04a5"
     },
     {
       "path": "shared/data/safety-score-v9/incident-runtime-v1.generated.json",
-      "sha256": "2e7352e27409727d5bcd6d157c8a124b968b7f9eb4bcdcc1dd80ddd547ee321b"
+      "sha256": "84c613e9616190f7c4b7ff14fed286615a17c3fa7dd6cfddca9d749ddd2076b8"
     },
     {
       "path": "shared/data/safety-score-v9/lane-emitter-descriptors-v1.generated.json",
@@ -82,15 +82,15 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/data/stablecoins/coins.generated.json",
-      "sha256": "6fcae5914c1eed1b049954f64d82df0373f5f919d921c868f17d74611e2295b1"
+      "sha256": "1798bbb19a939142f353299fcc8034f9a597bac4d25ce69a5bf619ddcc93c8c9"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-full.generated.json",
-      "sha256": "8d0d9c78b21f7559c1d455d9d83b9a4b7ad0e92a5e4f9d7cb45636018208a6e8"
+      "sha256": "fb990b3e1007bc2e6afb2117d7b265504b121cce0b26bc600e88d7b90529633c"
     },
     {
       "path": "shared/data/stablecoins/coins.worker-runtime.generated.json",
-      "sha256": "b1f1ba2de1913426c6c462a8ec04705e603668a39a9a123361140407f14e1c73"
+      "sha256": "ef5c6da7bf3ca94258923e280a4329b4ad6d37320442f30aaa67f4624a349be2"
     },
     {
       "path": "shared/data/stablecoins/listing-decisions.json",
@@ -350,7 +350,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/major-issuers.ts",
-      "sha256": "9ab8fde5e909e5979dad37ea7fa4258d3563632c63caa9c88250cd342781b88f"
+      "sha256": "119d438b0b7b689abb87a669a836e928f6f4bc04400e5fbff0e500519d44e412"
     },
     {
       "path": "shared/lib/redemption-backstop-configs/offchain-issuer/non-usd-and-tokenized.ts",
@@ -1411,7 +1411,7 @@ export const SAFETY_SCORE_V9_EVALUATION_BUILD_MANIFEST = {
       "r2Key": "captures/lusd-liquity/2026-12-04-block-26554424-shock-coverage.json.gz"
     }
   ],
-  "digest": "5493a3e267c82d1f8f80af6c50ca579bba89acd47fca0de6b21f110bd360f8d3"
+  "digest": "40643b140765fefb99114538045edc423739817a679fdca3e6a9fd32941aebc5"
 } as const;
 
 export const SAFETY_SCORE_V9_EVALUATION_BUILD_DIGEST =

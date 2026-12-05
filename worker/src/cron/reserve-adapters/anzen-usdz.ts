@@ -31,10 +31,14 @@ import { reserveDegradedWarning, reserveInfoWarning } from "./warnings";
 const ADAPTER_KEY = "anzen-usdz";
 const SPCT_POOL_CONTRACT = "0xf30a29F1C540724Fd8c5c4Be1AF604a6C6800D29";
 const EXPECTED_SPCT_DECIMALS = 18;
-const SUPPLY_CHAINS = ["ethereum", "base", "arbitrum", "blast", "manta"] as const;
+// The reviewed five-chain contract inventory. Blast is a halted chain: its
+// liability is carried as a frozen pin below and never read live.
+const REVIEWED_CHAINS = ["ethereum", "base", "arbitrum", "blast", "manta"] as const;
+type ReviewedChain = (typeof REVIEWED_CHAINS)[number];
+const SUPPLY_CHAINS = ["ethereum", "base", "arbitrum", "manta"] as const;
 type SupportedSupplyChain = (typeof SUPPLY_CHAINS)[number];
 
-const EXPECTED_DEPLOYMENTS: Record<SupportedSupplyChain, {
+const EXPECTED_DEPLOYMENTS: Record<ReviewedChain, {
   address: string;
   decimals: number;
   runtimeCodeHash: string;
@@ -65,6 +69,45 @@ const EXPECTED_DEPLOYMENTS: Record<SupportedSupplyChain, {
     runtimeCodeHash: "0x7991d52bae7602ae657da20ec722afa2e060aa0c76486c2e409619d2743e6eab",
   },
 };
+
+export interface HaltedChainLiability {
+  chain: Exclude<ReviewedChain, SupportedSupplyChain>;
+  rawSupply: bigint;
+  haltedAt: string;
+  observedAt: string;
+  reason: string;
+  sourceAttemptId: string;
+  /** The source run's exact liabilityRaw and the four live chains' raw supplies at its blocks. */
+  snapshotLiabilityRaw: bigint;
+  liveRawAtSnapshot: Record<SupportedSupplyChain, bigint>;
+  liveBlocksAtSnapshot: Record<SupportedSupplyChain, number>;
+}
+
+// Blast halted on 2026-11-04 and no reviewed Blast RPC serves state (#2481).
+// Its USDz liability is the last successful five-chain run's Blast
+// totalSupply(), recovered without rounding as that run's exact liabilityRaw
+// minus archive totalSupply() reads of the four live chains at the run's blocks
+// (each unchanged across a 12-minute window with no mint or burn logs). It is
+// never zeroed or dropped; re-review on evidence of Blast claim settlement,
+// chain resumption or a burn of the stranded supply.
+export const HALTED_CHAIN_LIABILITIES: readonly HaltedChainLiability[] = [{
+  chain: "blast",
+  rawSupply: 40_491_917_559_850_000_000_000n,
+  haltedAt: "2026-11-04",
+  observedAt: "2026-11-29T20:13:46Z",
+  reason: "Blast halted on 2026-11-04 and no reviewed Blast RPC serves state; liability is carried at the last observed post-halt totalSupply()",
+  sourceAttemptId: "usdz-anzen:f1e1b9c6-e551-48cc-8d66-8a8f1a6198df",
+  snapshotLiabilityRaw: 8_119_627_623_244_926_303_620_608n,
+  liveRawAtSnapshot: {
+    ethereum: 803_008_278_016_476_303_620_608n,
+    base: 6_698_495_049_644_440_000_000_000n,
+    arbitrum: 77_466_600_115_160_000_000_000n,
+    manta: 500_165_777_909_000_000_000_000n,
+  },
+  liveBlocksAtSnapshot: { ethereum: 26_523_232, base: 63_964_256, arbitrum: 528_646_959, manta: 10_175_926 },
+}];
+const SUPPLY_SOURCE_LABEL =
+  "USDz totalSupply() read live on Ethereum, Base, Arbitrum and Manta plus Blast's frozen post-halt totalSupply() (observed 2026-11-29)";
 
 // USDz's Ethereum/Base OFT pair is the only LayerZero graph accepted here.
 const LAYERZERO_METADATA_URL = "https://metadata.layerzero-api.com/v1/metadata/experiment/ofts/list?symbols=USDz";
@@ -135,7 +178,7 @@ interface LayerZeroMetadata {
   }>;
 }
 
-function getRequiredContract(coin: ReserveAdapterCoin, chain: SupportedSupplyChain): { address: string; decimals: number } {
+function getRequiredContract(coin: ReserveAdapterCoin, chain: ReviewedChain): { address: string; decimals: number } {
   const contract = coin.contracts?.find((entry) => entry.chain === chain);
   if (!contract) throw new Error(`${ADAPTER_KEY} missing ${chain} contract metadata for ${coin.id}`);
   const expected = EXPECTED_DEPLOYMENTS[chain];
@@ -148,10 +191,43 @@ function getRequiredContract(coin: ReserveAdapterCoin, chain: SupportedSupplyCha
 function assertContractInventory(coin: ReserveAdapterCoin): void {
   const contracts = coin.contracts ?? [];
   const actual = contracts.map((entry) => `${entry.chain}:${entry.address.toLowerCase()}`).sort();
-  const expected = SUPPLY_CHAINS.map((chain) => `${chain}:${EXPECTED_DEPLOYMENTS[chain].address}`).sort();
+  const expected = REVIEWED_CHAINS.map((chain) => `${chain}:${EXPECTED_DEPLOYMENTS[chain].address}`).sort();
   if (actual.length !== expected.length || actual.some((value, index) => value !== expected[index])) {
     throw new Error(`${ADAPTER_KEY} configured coin-contract set is not the reviewed five-chain set`);
   }
+}
+
+/**
+ * Mixed live + frozen liability: exactly the four live reads plus each verified
+ * halted-chain pin, every reviewed chain counted once. Refuses an unverified pin,
+ * a missing or extra live chain, or any break in total = live + frozen.
+ */
+export function reconcileUsdzLiability(
+  observations: readonly { chain: string; rawSupply: bigint }[],
+  halted: readonly HaltedChainLiability[] = HALTED_CHAIN_LIABILITIES,
+): { liveLiabilityRaw: bigint; frozenLiabilityRaw: bigint; liabilityRaw: bigint } {
+  const observedChains = observations.map((observation) => observation.chain);
+  if (observedChains.length !== SUPPLY_CHAINS.length || SUPPLY_CHAINS.some((chain) => !observedChains.includes(chain))) {
+    throw new Error(`${ADAPTER_KEY} live supply reads are not exactly the reviewed four-chain set`);
+  }
+  for (const pin of halted) {
+    const pinnedLiveRaw = SUPPLY_CHAINS.reduce((sum, chain) => sum + pin.liveRawAtSnapshot[chain], 0n);
+    if (pin.rawSupply <= 0n || pin.rawSupply + pinnedLiveRaw !== pin.snapshotLiabilityRaw) {
+      throw new Error(`${ADAPTER_KEY} ${pin.chain} halted-chain pin is unverified`);
+    }
+  }
+  const counted = [...observedChains, ...halted.map((pin) => pin.chain)];
+  if (counted.length !== REVIEWED_CHAINS.length || REVIEWED_CHAINS.some((chain) => !counted.includes(chain))) {
+    throw new Error(`${ADAPTER_KEY} live and halted chains do not cover the reviewed five-chain set exactly once`);
+  }
+  const liveLiabilityRaw = observations.reduce((sum, observation) => sum + observation.rawSupply, 0n);
+  const frozenLiabilityRaw = halted.reduce((sum, pin) => sum + pin.rawSupply, 0n);
+  const liabilityRaw = [...observations.map((observation) => observation.rawSupply), ...halted.map((pin) => pin.rawSupply)]
+    .reduce((sum, raw) => sum + raw, 0n);
+  if (liabilityRaw !== liveLiabilityRaw + frozenLiabilityRaw) {
+    throw new Error(`${ADAPTER_KEY} liability does not equal live plus frozen supply`);
+  }
+  return { liveLiabilityRaw, frozenLiabilityRaw, liabilityRaw };
 }
 
 function getAdapterRpcUrls(chain: SupportedSupplyChain): string[] {
@@ -419,7 +495,7 @@ export async function fetchAnzenUsdzReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   assertContractInventory(coin);
-  const contracts = Object.fromEntries(SUPPLY_CHAINS.map((chain) => [chain, getRequiredContract(coin, chain)])) as Record<SupportedSupplyChain, { address: string; decimals: number }>;
+  const contracts = Object.fromEntries(REVIEWED_CHAINS.map((chain) => [chain, getRequiredContract(coin, chain)])) as Record<ReviewedChain, { address: string; decimals: number }>;
   const rpcDeadlineMs = Date.now() + RPC_ATTEMPT_BUDGET_MS - RPC_DEADLINE_HEADROOM_MS;
   const observations = await mapWithConcurrency<() => Promise<unknown>, unknown>([
     () => fetchLayerZeroMetadata(signal, ctx),
@@ -431,7 +507,7 @@ export async function fetchAnzenUsdzReserves(
   const redemption = observeAnzenRedemption(ethereum.values);
   const pooledSpctRaw = ethereum.values["usdz:total-pooled-spct"];
   const heldSpctRaw = ethereum.values["spct:balance-of-usdz"];
-  const liabilityRaw = chainObservations.reduce((sum, observation) => sum + observation.rawSupply, 0n);
+  const { liveLiabilityRaw, frozenLiabilityRaw, liabilityRaw } = reconcileUsdzLiability(chainObservations);
   const oraclePriceRaw = ethereum.values["oracle:price"];
   const backedSpctRaw = heldSpctRaw < pooledSpctRaw ? heldSpctRaw : pooledSpctRaw;
   // getPrice() is USD per SPCT at 18 decimals, matching collateralRate().
@@ -453,6 +529,12 @@ export async function fetchAnzenUsdzReserves(
   if (redemption.routePaused) {
     warnings.push(reserveDegradedWarning("route-paused", "USDz redemption route is paused or blocked by its on-chain prerequisites"));
   }
+  for (const pin of HALTED_CHAIN_LIABILITIES) {
+    warnings.push(reserveInfoWarning(
+      "halted-chain-frozen-liability",
+      `USDz liability includes ${pin.chain}'s frozen totalSupply() ${pin.rawSupply} (observed ${pin.observedAt}, chain halted ${pin.haltedAt}); it is not read live`,
+    ));
+  }
 
   const supplyByChainUsd = Object.fromEntries(chainObservations.map((observation) => [
     observation.chain,
@@ -469,17 +551,18 @@ export async function fetchAnzenUsdzReserves(
     ...(warnings.length > 0 ? { warnings } : {}),
     metadata: {
       ...notApplicableFreshnessMetadata({
-        proofKind: "multichain-usdz-pooled-spct-v2",
+        proofKind: "multichain-usdz-pooled-spct-live-plus-frozen-v1",
         reserveSourceLabel: "Oracle-valued USDz totalPooledSPCT() reconciled to held SPCT",
-        supplySourceLabel: "USDz totalSupply() across reviewed OFT/native deployments",
+        supplySourceLabel: SUPPLY_SOURCE_LABEL,
       }),
       totalReserveUsd,
       supplyUsd,
       ...(supplyUsd > 0 ? { collateralizationRatio: totalReserveUsd / supplyUsd } : {}),
       details: {
-        proofKind: "multichain-usdz-pooled-spct-v2",
+        proofKind: "multichain-usdz-pooled-spct-live-plus-frozen-v1",
         reserveSourceLabel: "Oracle-valued USDz totalPooledSPCT() reconciled to held SPCT",
-        supplySourceLabel: "USDz totalSupply() across reviewed OFT/native deployments",
+        supplySourceLabel: SUPPLY_SOURCE_LABEL,
+        liabilityBasis: "live-plus-frozen-halted-chain",
         reserveContract: SPCT_POOL_CONTRACT,
         reserveChain: "ethereum",
         accountedSpctRaw: pooledSpctRaw.toString(),
@@ -487,10 +570,22 @@ export async function fetchAnzenUsdzReserves(
         oraclePriceRaw: oraclePriceRaw.toString(),
         oraclePriceDecimals: 18,
         liabilityRaw: liabilityRaw.toString(),
+        liveLiabilityRaw: liveLiabilityRaw.toString(),
+        frozenLiabilityRaw: frozenLiabilityRaw.toString(),
         surplusSpct: decimalNumberFromBigInt(surplusRaw, EXPECTED_SPCT_DECIMALS),
         underlyingLoanBookScope: "outside adapter composition scope",
         supplyByChainUsd,
         supplyChains: SUPPLY_CHAINS,
+        haltedChains: Object.fromEntries(HALTED_CHAIN_LIABILITIES.map((pin) => [pin.chain, {
+          status: "frozen",
+          rawSupply: pin.rawSupply.toString(),
+          decimals: EXPECTED_DEPLOYMENTS[pin.chain].decimals,
+          supplyUsd: decimalNumberFromBigInt(pin.rawSupply, EXPECTED_DEPLOYMENTS[pin.chain].decimals),
+          observedAt: pin.observedAt,
+          haltedAt: pin.haltedAt,
+          reason: pin.reason,
+          sourceAttemptId: pin.sourceAttemptId,
+        }])),
         redemption: {
           proofKind: "usdz-redeem-spct-reserve-and-usdc-settlement",
           spctReserveUsdRaw: redemption.reserveUsdRaw,

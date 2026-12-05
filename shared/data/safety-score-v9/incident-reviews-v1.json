@@ -1970,9 +1970,14 @@
         "measuredUnwind": "high"
       },
       "realizedHolderLossPct": 99.9,
-      "reviewedAt": "2026-11-20",
-      "reviewer": "Safety Score incident review #2106 (re-review on K3's next recovery update or by 2026-11-26)",
+      "reviewedAt": "2026-12-04",
+      "reviewer": "Safety Score incident review #2106, re-reviewed 2026-12-04 (re-review on K3's next recovery update or by 2026-12-18)",
       "primarySources": [
+        {
+          "label": "Ethereum block 26558853 (2026-12-04T19:22:11Z, hash 0xdb1cd2712d125325f50acfcebcd6768896d767553c56c05bb49d3cb6d09c6cd2). Dwellir archive read on 2026-12-04 at 21:31:24 UTC: paused() = true, totalAssets() = 4.587666954802354427 BOLD against 4.372e19 sBOLD shares, and convertToAssets(10^18) = 0",
+          "url": "https://etherscan.io/block/26558853",
+          "publishedAt": "2026-12-04"
+        },
         {
           "label": "Ethereum block 26443076 (2026-11-18T16:14:47Z, hash 0xd4fe302b911cb5b52e88a852faacfc3f9ebb9697c6853e3e7323cbc683812fab). Alchemy archive read on 2026-11-20 at 00:22:40 UTC: the sBOLD vault returned paused() = true and convertToAssets(10^18) = 0",
           "url": "https://etherscan.io/block/26443076",
@@ -1992,8 +1997,8 @@
       "finding": "A residual token approval in K3 Capital's Ethereum sBOLD vault swap integration enabled extraction of approximately 3.43 million BOLD on 2026-11-18. K3 reports loss of 99.9% of vault assets. The pinned post-drain conversion quote rounds to zero BOLD per sBOLD against K3's pre-drain value of 1.0961 BOLD, supporting at least 99.9% impairment of an existing sBOLD share before recovery. The loss belongs to K3's wrapper claim. Liquity confirms its V2 protocol and BOLD are unaffected.",
       "remediation": {
         "state": "in-progress",
-        "lastVerifiedAt": "2026-11-19",
-        "summary": "K3 paused the vault at 13:05 UTC on November 18 and is coordinating partial recovery. K3 plans to convert returned ETH into BOLD and redeem affected holders case by case. Re-review on new recovery evidence or by 2026-11-26. Verified holder redemptions, reconciled backing and an independently reviewed fix are needed to assess resolution.",
+        "lastVerifiedAt": "2026-12-04",
+        "summary": "K3 paused the vault at 13:05 UTC on November 18 and is coordinating partial recovery. K3 plans to convert returned ETH into BOLD and redeem affected holders case by case. At Ethereum block 26558853 on December 4 the vault was still paused with about 4.59 BOLD of assets and a zero conversion quote, and no recovery, compensation or payout update newer than the November 19 post-mortem was found. Re-review on new recovery evidence or by 2026-12-18. Verified holder redemptions, reconciled backing and an independently reviewed fix are needed to assess resolution.",
         "sources": [
           {
             "label": "K3 Capital sBOLD vault exploit post-mortem and recovery plan",
