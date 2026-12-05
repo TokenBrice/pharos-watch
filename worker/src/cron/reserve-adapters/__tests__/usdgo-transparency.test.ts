@@ -12,15 +12,17 @@ vi.mock("../independent-assurance", async () => {
   return { ...actual, fetchIndependentAssuranceReserves: vi.fn() };
 });
 
+const ISSUER_ASSETS = [["jpm_reserves", "678.24"], ["buidl_reserves", "116.19"], ["gs_reserves", "125.61"],
+  ["us_bank_treasuries_sma", "10.03"], ["usd_reserves", "52.40"]].map(([fieldKey, amountM]) => ({ fieldKey, amountM }));
+
 function issuerNetwork(overrides: Record<string, unknown> = {}): AdapterNetworkSpec {
   return {
     json: {
       [ISSUER_URL]: {
         ok: true,
         data: {
-          buidlUsdM: "359.37", gsUsdM: "99.50", jltxxUsdM: "689.14", usdUsdM: "11.82",
-          backingAssetsM: "1159.83", circulationSupplyMFormatted: "1157.62",
-          collateralizationRatio: 100.192, lastUpdated: "Nov 11, 2026", ...overrides,
+          collateralizationRatio: 100.507, assets: ISSUER_ASSETS, backingAssetsM: "982.47",
+          circulationSupplyMFormatted: "977.52", lastUpdated: "Dec 3, 2026", circulationChains: [], ...overrides,
         },
       },
     },
@@ -57,7 +59,7 @@ describe("usdgo-transparency", () => {
       supplyUsd: 1_262_567_933, shareholderEquityUsd: 5_159_639, unknownExposurePct: 0,
       details: { authoritativeBasis: "Deloitte examination report; issuer API is cross-check only", reportSurplusUsd: 5_159_639 },
     });
-    expect(result.metadata?.issuerCrossCheck).toMatchObject({ sourceTimestamp: expect.any(Number) });
+    expect(result.metadata?.issuerCrossCheck).toMatchObject({ values: { buidlUsd: 116_190_000, treasurySmaUsd: 10_030_000, totalReserveUsd: 982_470_000 } });
     expect(result.warnings).toEqual([expect.objectContaining({ code: "usdgo-issuer-cross-check-newer-period", severity: "info" })]);
   });
 
@@ -70,8 +72,16 @@ describe("usdgo-transparency", () => {
 
   it("rejects same-period issuer disagreement", async () => {
     await expect(runAdapter("usdgo-transparency", "usdgo-osl", {
-      network: issuerNetwork({ buidlUsdM: "150", backingAssetsM: "950.46", circulationSupplyMFormatted: "859.224943", lastUpdated: "Oct 31, 2026" }),
+      network: issuerNetwork({ lastUpdated: "Oct 31, 2026" }),
       nowSec: REPORT_TIMESTAMP + 3_600, validate: false,
     })).rejects.toThrow("issuer cross-check disagrees");
+  });
+
+  it("fails the issuer cross-check closed on malformed assets[]", async () => {
+    for (const assets of [[...ISSUER_ASSETS.slice(1), { fieldKey: "jpm_reserves", amountM: "-1" }], [...ISSUER_ASSETS, { fieldKey: "x", amountM: "1" }]]) {
+      const { result } = await runAdapter("usdgo-transparency", "usdgo-osl", { network: issuerNetwork({ assets }), nowSec: REPORT_TIMESTAMP + 3_600 });
+      expect(result.metadata).not.toHaveProperty("issuerCrossCheck");
+      expect(result.warnings).toEqual([expect.objectContaining({ code: "usdgo-issuer-cross-check-unavailable", severity: "info" })]);
+    }
   });
 });

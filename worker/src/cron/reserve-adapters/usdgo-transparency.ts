@@ -73,31 +73,48 @@ function parseMillionUsd(value: unknown, label: string): number {
   return parsed * 1_000_000;
 }
 
+// Issuer `assets[]` fieldKey -> cross-check value. Unknown or duplicate keys
+// fail closed so a new reserve category is never silently dropped.
+const ISSUER_ASSET_FIELDS: ReadonlyMap<string, string> = new Map([
+  ["buidl_reserves", "buidlUsd"],
+  ["gs_reserves", "stbxxUsd"],
+  ["jpm_reserves", "jltxxUsd"],
+  ["usd_reserves", "cashUsd"],
+  ["us_bank_treasuries_sma", "treasurySmaUsd"],
+]);
+const REQUIRED_ISSUER_ASSET_FIELDS = ["buidl_reserves", "gs_reserves", "jpm_reserves", "usd_reserves"];
+
 function requireIssuerData(payload: UsdgoIssuerCrossCheckPayload): Record<string, unknown> {
   if (payload.ok !== true || !payload.data || typeof payload.data !== "object") {
     throw new Error(`${ADAPTER_KEY}: issuer cross-check returned an invalid response`);
   }
   const data = payload.data;
-  const knownKeys = new Set([
-    "collateralizationRatio",
-    "buidlUsdM",
-    "gsUsdM",
-    "jltxxUsdM",
-    "usdUsdM",
-    "backingAssetsM",
-    "circulationSupplyMFormatted",
-    "lastUpdated",
-    "assetPhrases",
-    "transparencyUrl",
-    "circulationChains",
-  ]);
+  const knownNumericKeys = new Set(["collateralizationRatio", "backingAssetsM", "circulationSupplyMFormatted"]);
   for (const [key, value] of Object.entries(data)) {
-    if (knownKeys.has(key)) continue;
+    if (knownNumericKeys.has(key)) continue;
     if (typeof value === "number" || (typeof value === "string" && value.trim() !== "" && Number.isFinite(Number(value)))) {
       throw new Error(`${ADAPTER_KEY}: issuer cross-check exposed unknown numeric field ${key}`);
     }
   }
   return data;
+}
+
+function parseIssuerAssets(assets: unknown): Record<string, number> {
+  if (!Array.isArray(assets) || assets.length === 0) throw new Error(`${ADAPTER_KEY}: issuer cross-check assets[] is missing`);
+  const values: Record<string, number> = { treasurySmaUsd: 0 };
+  const seen = new Set<string>();
+  for (const asset of assets) {
+    const { fieldKey, amountM } = (asset && typeof asset === "object" ? asset : {}) as { fieldKey?: unknown; amountM?: unknown };
+    const valueKey = typeof fieldKey === "string" ? ISSUER_ASSET_FIELDS.get(fieldKey) : undefined;
+    if (typeof fieldKey !== "string" || !valueKey || seen.has(fieldKey)) {
+      throw new Error(`${ADAPTER_KEY}: issuer cross-check has unknown or duplicate asset ${String(fieldKey)}`);
+    }
+    seen.add(fieldKey);
+    values[valueKey] = parseMillionUsd(amountM, `${fieldKey} amountM`);
+  }
+  const missing = REQUIRED_ISSUER_ASSET_FIELDS.filter((key) => !seen.has(key));
+  if (missing.length > 0) throw new Error(`${ADAPTER_KEY}: issuer cross-check missing assets ${missing.join(",")}`);
+  return values;
 }
 
 async function readIssuerCrossCheck(
@@ -107,15 +124,13 @@ async function readIssuerCrossCheck(
 ): Promise<{ sourceTimestamp: number; values: Record<string, number>; source: string }> {
   const payload = await fetchJsonWithRetry<UsdgoIssuerCrossCheckPayload>(url, signal, 8_000, ctx);
   const data = requireIssuerData(payload);
+  const assetValues = parseIssuerAssets(data.assets);
   const values = {
-    buidlUsd: parseMillionUsd(data.buidlUsdM, "buidlUsdM"),
-    stbxxUsd: parseMillionUsd(data.gsUsdM, "gsUsdM"),
-    jltxxUsd: parseMillionUsd(data.jltxxUsdM, "jltxxUsdM"),
-    cashUsd: parseMillionUsd(data.usdUsdM, "usdUsdM"),
+    ...assetValues,
     totalReserveUsd: parseMillionUsd(data.backingAssetsM, "backingAssetsM"),
     supplyUsd: parseMillionUsd(data.circulationSupplyMFormatted, "circulationSupplyMFormatted"),
   };
-  const componentTotalUsd = values.buidlUsd + values.stbxxUsd + values.jltxxUsd + values.cashUsd;
+  const componentTotalUsd = Object.values(assetValues).reduce((sum, value) => sum + value, 0);
   if (values.totalReserveUsd <= 0 || values.supplyUsd <= 0 || Math.abs(componentTotalUsd - values.totalReserveUsd) / values.totalReserveUsd > 0.01) {
     throw new Error(`${ADAPTER_KEY}: issuer cross-check components do not reconcile`);
   }
@@ -148,7 +163,7 @@ function compareCrossCheck(
       details,
     };
   }
-  for (const key of ["buidlUsd", "stbxxUsd", "jltxxUsd", "cashUsd", "totalReserveUsd", "supplyUsd"] as const) {
+  for (const key of ["buidlUsd", "stbxxUsd", "jltxxUsd", "cashUsd", "treasurySmaUsd", "totalReserveUsd", "supplyUsd"] as const) {
     const reportValue = report.values[key];
     const crossValue = crossCheck.values[key];
     const denominator = Math.max(Math.abs(reportValue), 1);
@@ -173,6 +188,9 @@ export async function fetchUsdgoTransparencyReserves(
     stbxxUsd: Number(manifest.assets.find((asset) => asset.code === "stbxx")?.amount ?? 0),
     jltxxUsd: Number(manifest.assets.find((asset) => asset.code === "jltxx")?.amount ?? 0),
     cashUsd: Number(manifest.assets.find((asset) => asset.code === "cash")?.amount ?? 0),
+    // The reviewed usdgo-v1 report has no Treasury SMA row; a same-period
+    // issuer SMA balance therefore disagrees until a report adds one.
+    treasurySmaUsd: 0,
     totalReserveUsd: Number(manifest.reportedAssetTotal),
     supplyUsd: Number(manifest.reportedLiabilityTotal),
   };
