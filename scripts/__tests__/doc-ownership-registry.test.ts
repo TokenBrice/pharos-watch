@@ -42,57 +42,31 @@ type OwnershipRegistry = {
 };
 
 const ownership = JSON.parse(readFileSync(resolve(REPO_ROOT, "docs/doc-ownership.json"), "utf8")) as OwnershipRegistry;
-const mappings = ownership.mappings ?? [];
-const exclusions = ownership.exclusions ?? [];
+const mappings = ownership.mappings ?? [], exclusions = ownership.exclusions ?? [];
 const trackedFiles = execFileSync("git", ["ls-files", "-z"], { cwd: REPO_ROOT, encoding: "utf8" }).split("\0").filter(Boolean);
-
-const matcherCache = new Map<readonly string[], (file: string) => boolean>();
-const singleSourceMatchers = new Map<string, (file: string) => boolean>();
+const matcherCache = new Map<readonly string[], (f: string) => boolean>();
+const singleSourceMatchers = new Map<string, (f: string) => boolean>();
 const documentCache = new Map<string, MarkdownSections>();
-
-function matchesAny(file: string, patterns: readonly string[]): boolean {
-  let match = matcherCache.get(patterns);
-  if (!match) {
-    match = getMappingMatcher(patterns);
-    matcherCache.set(patterns, match);
-  }
-  return match(file);
-}
-
-function getMappingMatcher(sources: readonly string[]): (file: string) => boolean {
-  const matchers = sources.map(createOwnershipGlobMatcher);
-  return (file: string) => matchers.some((matcher) => matcher(file));
-}
-
-/** One renderer pass per document, shared by the anchor and section checks. */
-function markdownDocument(path: string): MarkdownSections {
-  let document = documentCache.get(path);
-  if (!document) {
-    document = parseMarkdownSections(readFileSync(resolve(REPO_ROOT, path), "utf8"));
-    documentCache.set(path, document);
-  }
-  return document;
-}
-
-function getSourceMatcher(source: string): (file: string) => boolean {
-  let matcher = singleSourceMatchers.get(source);
-  if (!matcher) {
-    matcher = createOwnershipGlobMatcher(source);
-    singleSourceMatchers.set(source, matcher);
-  }
-  return matcher;
-}
-
-/** Literal directory prefix every match of a source glob must share. */
-function sourceGlobPrefix(source: string): string {
-  const wildcard = source.search(/[*?[{]/);
-  const literal = wildcard === -1 ? source : source.slice(0, wildcard);
-  return literal.slice(0, literal.lastIndexOf("/") + 1);
-}
-
-function collectFailure(failures: string[], label: string, assertion: () => void): void {
-  try { assertion(); } catch (error) { failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`); }
-}
+const readRepo = (p: string) => readFileSync(resolve(REPO_ROOT, p), "utf8");
+const matchesAny = (f: string, patterns: readonly string[]): boolean => {
+  let m = matcherCache.get(patterns);
+  if (!m) { const ms = patterns.map(createOwnershipGlobMatcher); m = (x) => ms.some((fn) => fn(x)); matcherCache.set(patterns, m); }
+  return m(f);
+};
+const markdownDocument = (p: string): MarkdownSections => {
+  let d = documentCache.get(p);
+  if (!d) { d = parseMarkdownSections(readRepo(p)); documentCache.set(p, d); }
+  return d;
+};
+const getSourceMatcher = (s: string): (f: string) => boolean => {
+  let m = singleSourceMatchers.get(s);
+  if (!m) { m = createOwnershipGlobMatcher(s); singleSourceMatchers.set(s, m); }
+  return m;
+};
+const sourceGlobPrefix = (s: string) => { const w = s.search(/[*?[{]/), lit = w === -1 ? s : s.slice(0, w); return lit.slice(0, lit.lastIndexOf("/") + 1); };
+const collectFailure = (failures: string[], label: string, fn: () => void) => {
+  try { fn(); } catch (e) { failures.push(`${label}: ${e instanceof Error ? e.message : String(e)}`); }
+};
 
 describe("Markdown section ranges", () => {
   it("uses renderer slugs, UTF-8 source, nested sections, and global duplicate headings", () => {
@@ -259,46 +233,40 @@ describe("doc-ownership registry integrity", () => {
     }
   });
   it("routes every verified doc, every active ADR and no tombstone through a primary or background reference", () => {
-    const routed = mappings.flatMap((mapping) => enumerateDocReferences(mapping)), routedDocs = new Set(routed.map((reference) => reference.path));
-    const unrouted = getVerifiedDocFiles(REPO_ROOT).map((path) => relative(REPO_ROOT, path)).filter((path) => path.startsWith("docs/") && !routedDocs.has(path));
+    const routed = mappings.flatMap((m) => enumerateDocReferences(m)), routedDocs = new Set(routed.map((r) => r.path));
+    const unrouted = getVerifiedDocFiles(REPO_ROOT).map((p) => relative(REPO_ROOT, p)).filter((p) => p.startsWith("docs/") && !routedDocs.has(p));
     expect(unrouted, "Every verified doc needs a docs/background/reading/required owner, not just a source glob").toEqual([]);
-    const anchors = new Set(routed.filter((reference) => reference.path === "docs/architecture.md").map((reference) => reference.anchor));
+    const anchors = new Set(routed.filter((r) => r.path === "docs/architecture.md").map((r) => r.anchor));
     const adrs = parseArchitectureAdrs(readFileSync(resolve(REPO_ROOT, "docs/architecture.md"), "utf8"));
-    expect(adrs.filter((adr) => !adr.tombstone && !anchors.has(`adr-${adr.id}`)).map((adr) => adr.id), "unrouted active ADRs").toEqual([]);
-    expect(adrs.filter((adr) => adr.tombstone && anchors.has(`adr-${adr.id}`)).map((adr) => adr.id), "routed tombstones").toEqual([]);
+    const ids = new Set(adrs.map((a) => a.id));
+    expect(Array.from({ length: Math.max(...ids) }, (_, i) => i + 1).filter((n) => (n < 11 || n > 18) && !ids.has(n)), "missing ADR IDs").toEqual([]);
+    expect(adrs.filter((a) => !a.tombstone && !anchors.has(`adr-${a.id}`)).map((a) => a.id), "unrouted active ADRs").toEqual([]);
+    expect(adrs.filter((a) => a.tombstone && anchors.has(`adr-${a.id}`)).map((a) => a.id), "routed tombstones").toEqual([]);
+    for (const [file, req] of [["functions/api/admin/[[path]].ts", ["adr-4", "adr-48"]], ["worker/src/cron/stability-index.ts", ["adr-45"]], [".github/workflows/deploy-cloudflare.yml", ["adr-6"]]] as const) {
+      const hit = new Set(mappings.filter((m) => matchesAny(file, m.sources)).flatMap((m) => enumerateDocReferences(m)).filter((r) => r.path === "docs/architecture.md").map((r) => r.anchor));
+      for (const a of req) expect(hit.has(a), `${file} -> ${a}`).toBe(true);
+    }
   });
   it("reports primary Markdown sections over their advisory 25KB budget", () => {
-    // Byte budgets are advisory: overruns are listed in the output but never
-    // fail this registry check. Missing documents or anchors still fail.
-    const domainIds = [
-      "live-reserves", "yield-intelligence", "homepage", "about-page",
-      "coverage-page", "start-page", "feedback-pipeline", "compliance", "worker-admin-api",
-    ];
-    const failures: string[] = [];
-    const warnings = new Set<string>();
-    // Every section is visited before reporting; an unreadable document or
-    // anchor is reported with its path and never counted as an in-budget section.
-    const check = (label: string, assertion: () => void) => collectFailure(failures, label, assertion);
-    for (const mapping of mappings) {
-      const newDomain = domainIds.includes(mapping.id);
-      if (newDomain) check(mapping.id, () => expect(mapping.checks ?? [], mapping.id).toEqual([]));
-      for (const reference of enumerateDocReferences(mapping, { includeBackground: false })) {
-        if (!reference.path.endsWith(".md")) continue;
-        if (newDomain) check(mapping.id, () => expect(reference.anchor, mapping.id).toBeTruthy());
-        const key = reference.path + (reference.anchor ? `#${reference.anchor}` : "");
+    const domainIds = ["live-reserves", "yield-intelligence", "homepage", "about-page", "coverage-page", "start-page", "feedback-pipeline", "compliance", "worker-admin-api"];
+    const failures: string[] = [], warnings = new Set<string>();
+    const check = (label: string, fn: () => void) => collectFailure(failures, label, fn);
+    for (const m of mappings) {
+      const isNew = domainIds.includes(m.id);
+      if (isNew) check(m.id, () => expect(m.checks ?? [], m.id).toEqual([]));
+      for (const r of enumerateDocReferences(m, { includeBackground: false })) {
+        if (!r.path.endsWith(".md")) continue;
+        if (isNew) check(m.id, () => expect(r.anchor, m.id).toBeTruthy());
+        const key = r.path + (r.anchor ? `#${r.anchor}` : "");
         let bytes: number | undefined;
         check(key, () => {
-          const document = markdownDocument(reference.path);
-          const range = resolveMarkdownSectionRange(document, reference.anchor);
-          // Keep the historic byte ratchet: joining selected split lines omits
-          // the separator before the next heading, unlike route payload bytes.
-          bytes = Buffer.byteLength(document.lines.slice(range.startLine, range.endLine).join("\n"));
+          const doc = markdownDocument(r.path), range = resolveMarkdownSectionRange(doc, r.anchor);
+          bytes = Buffer.byteLength(doc.lines.slice(range.startLine, range.endLine).join("\n"));
         });
-        if (bytes === undefined) continue;
-        if (bytes > 25_000) warnings.add(`${key}: ${bytes} B > 25000 B section budget`);
+        if (bytes !== undefined && bytes > 25_000) warnings.add(`${key}: ${bytes} B > 25000 B section budget`);
       }
     }
-    for (const warning of warnings) console.warn(`[doc-budget] ${warning}`);
+    for (const w of warnings) console.warn(`[doc-budget] ${w}`);
     expect(failures, failures.join("\n")).toEqual([]);
   });
   it("collects every failing assertion instead of stopping at the first", () => {
@@ -308,64 +276,51 @@ describe("doc-ownership registry integrity", () => {
     collectFailure(failures, "oversized-c", () => expect(26_000, "c").toBeLessThanOrEqual(25_000));
     collectFailure(failures, "fits-d", () => expect(1_000, "d").toBeLessThanOrEqual(25_000));
     expect(failures).toHaveLength(3);
-    expect(failures.map((failure) => failure.split(":")[0])).toEqual(["oversized-a", "missing-b", "oversized-c"]);
+    expect(failures.map((f) => f.split(":")[0])).toEqual(["oversized-a", "missing-b", "oversized-c"]);
     expect(failures[1]).toContain("docs/missing.md");
   });
   it("keeps declared invariant inputs live and their tests executable", () => {
-    for (const mapping of mappings) {
-      for (const declaration of mapping.testOwnership ?? []) {
-        expect(declaration.sources.length, mapping.id).toBeGreaterThan(0);
-        for (const source of declaration.sources) {
-          const matcher = getSourceMatcher(source);
-          const prefix = sourceGlobPrefix(source);
-          expect(trackedFiles.some((file) => file.startsWith(prefix) && matcher(file)), `${mapping.id}: ${source}`).toBe(true);
+    for (const m of mappings) {
+      for (const d of m.testOwnership ?? []) {
+        expect(d.sources.length, m.id).toBeGreaterThan(0);
+        for (const s of d.sources) {
+          const match = getSourceMatcher(s), prefix = sourceGlobPrefix(s);
+          expect(trackedFiles.some((f) => f.startsWith(prefix) && match(f)), `${m.id}: ${s}`).toBe(true);
         }
-        expect(() => assertExecutableTestFiles(declaration.tests, { cwd: REPO_ROOT })).not.toThrow();
+        expect(() => assertExecutableTestFiles(d.tests, { cwd: REPO_ROOT })).not.toThrow();
       }
     }
   });
-
-  it.each([
-    "live-reserves", "dex-liquidity", "worker-infrastructure", "report-cards", "pricing-pipeline",
-  ])("reports the current %s contract against its advisory 40KB budget with a navigable appendix", (name) => {
-    const contract = readFileSync(resolve(REPO_ROOT, `docs/${name}.md`), "utf8");
-    const appendixPath = `docs/process/${name}-appendix.md`;
-    const appendix = readFileSync(resolve(REPO_ROOT, appendixPath), "utf8");
-    const bytes = Buffer.byteLength(contract, "utf8");
-    if (bytes >= 40_000) console.warn(`[doc-budget] docs/${name}.md: ${bytes} B >= 40000 B contract budget`);
-    expect(collectMarkdownReferences(contract).links.some((link) => link.includes(appendixPath.slice(5)))).toBe(true);
-    expect(appendix).toMatch(/^> \*\*Agent navigation\*\*/m);
-  });
-
+  it.each(["live-reserves", "dex-liquidity", "worker-infrastructure", "report-cards", "pricing-pipeline"])(
+    "reports the current %s contract against its advisory 40KB budget with a navigable appendix",
+    (name) => {
+      const contract = readRepo(`docs/${name}.md`), appendixPath = `docs/process/${name}-appendix.md`, appendix = readRepo(appendixPath);
+      const bytes = Buffer.byteLength(contract, "utf8");
+      if (bytes >= 40_000) console.warn(`[doc-budget] docs/${name}.md: ${bytes} B >= 40000 B contract budget`);
+      expect(collectMarkdownReferences(contract).links.some((l) => l.includes(appendixPath.slice(5)))).toBe(true);
+      expect(appendix).toMatch(/^> \*\*Agent navigation\*\*/m);
+    },
+  );
   it("reports fallback-inclusive coverage while enforcing honest specific coverage", () => {
-    const inScope = trackedFiles.filter((file) => COVERAGE_ROOTS.some((root) => file.startsWith(root)));
-    const specificMappings = mappings.filter((mapping) => mapping.tier !== "fallback");
-    const fallbackMappings = mappings.filter((mapping) => mapping.tier === "fallback");
-    const specificMatchers = specificMappings.map((mapping) => (file: string) => matchesAny(file, mapping.sources));
-    const fallbackMatchers = fallbackMappings.map((mapping) => (file: string) => matchesAny(file, mapping.sources));
-    const exclusionMatchers = exclusions.map((exclusion) => (file: string) => matchesAny(file, exclusion.sources));
-    let specificallyCoveredCount = 0;
-    const fallbackOnly: string[] = [];
-    const uncovered: string[] = [];
-    for (const file of inScope) {
-      if (specificMatchers.some((matcher) => matcher(file)) || exclusionMatchers.some((matcher) => matcher(file))) specificallyCoveredCount += 1;
-      else (fallbackMatchers.some((matcher) => matcher(file)) ? fallbackOnly : uncovered).push(file);
+    const inScope = trackedFiles.filter((f) => COVERAGE_ROOTS.some((r) => f.startsWith(r)));
+    const spec = mappings.filter((m) => m.tier !== "fallback").map((m) => (f: string) => matchesAny(f, m.sources));
+    const fb = mappings.filter((m) => m.tier === "fallback").map((m) => (f: string) => matchesAny(f, m.sources));
+    const excl = exclusions.map((e) => (f: string) => matchesAny(f, e.sources));
+    let specCount = 0;
+    const fallbackOnly: string[] = [], uncovered: string[] = [];
+    for (const f of inScope) {
+      if (spec.some((fn) => fn(f)) || excl.some((fn) => fn(f))) specCount += 1;
+      else (fb.some((fn) => fn(f)) ? fallbackOnly : uncovered).push(f);
     }
-    const specificCoverage = (specificallyCoveredCount / inScope.length) * 100;
-    const fallbackInclusiveCoverage = ((inScope.length - uncovered.length) / inScope.length) * 100;
-    console.info(`doc-ownership coverage: specific ${specificCoverage.toFixed(2)}%; fallback-inclusive ${fallbackInclusiveCoverage.toFixed(2)}% `
-      + `(${fallbackOnly.length} fallback-only, ${uncovered.length} uncovered)`);
-    expect(specificCoverage, `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`)
-      .toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
-    expect(fallbackInclusiveCoverage, `Uncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(95);
+    const specPct = (specCount / inScope.length) * 100, fbPct = ((inScope.length - uncovered.length) / inScope.length) * 100;
+    console.info(`doc-ownership coverage: specific ${specPct.toFixed(2)}%; fallback-inclusive ${fbPct.toFixed(2)}% (${fallbackOnly.length} fallback-only, ${uncovered.length} uncovered)`);
+    expect(specPct, `Fallback-only files:\n${fallbackOnly.join("\n")}\n\nUncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(SPECIFIC_COVERAGE_THRESHOLD);
+    expect(fbPct, `Uncovered files:\n${uncovered.join("\n")}`).toBeGreaterThanOrEqual(95);
   });
-
   it("hints only skills that exist, on sources that still match tracked files", () => {
-    const stale = (ownership.skills ?? []).flatMap((hint) => [
-      ...(existsSync(resolve(REPO_ROOT, ".codex/skills", hint.skill, "SKILL.md")) ? [] : [`${hint.skill}: no such skill`]),
-      ...hint.sources
-        .filter((source) => !trackedFiles.some((file) => matchesAny(file, [source])))
-        .map((source) => `${hint.skill}: ${source} matches no tracked file`),
+    const stale = (ownership.skills ?? []).flatMap((h) => [
+      ...(existsSync(resolve(REPO_ROOT, ".codex/skills", h.skill, "SKILL.md")) ? [] : [`${h.skill}: no such skill`]),
+      ...h.sources.filter((s) => !trackedFiles.some((f) => matchesAny(f, [s]))).map((s) => `${h.skill}: ${s} matches no tracked file`),
     ]);
     expect(stale).toEqual([]);
   });

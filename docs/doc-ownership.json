@@ -799,6 +799,7 @@
         { "path": "docs/architecture.md", "anchor": "adr-10" },
         { "path": "docs/architecture.md", "anchor": "adr-26" },
         { "path": "docs/architecture.md", "anchor": "adr-38" },
+        { "path": "docs/architecture.md", "anchor": "adr-45" },
         "docs/process/adr-20-25-cron-incident-evidence.md",
         {"path": "docs/worker-and-api-limits.md", "anchor": "connection-budget-operating-assumption"},
         {"path": "docs/data-flow-map.md", "anchor": "risk-and-reserve-flows"},
@@ -1114,6 +1115,7 @@
       ],
       "background": [
         { "path": "docs/architecture.md", "anchor": "adr-3" },
+        { "path": "docs/architecture.md", "anchor": "adr-45" },
         {"path": "docs/depeg-detection.md", "anchor": "thresholds--constants"},
         {"path": "docs/dews.md", "anchor": "score-formula"},
         {"path": "docs/dews.md", "anchor": "threat-bands"},
@@ -1607,7 +1609,7 @@
           ]
         }
       ],
-      "background": [{ "path": "docs/testing.md", "anchor": "ci-pipeline" }, { "path": "docs/testing.md", "anchor": "critical-coverage-gate" }, { "path": "docs/deployment-process.md", "anchor": "ci-deploy-sequence" }, { "path": "docs/scripts.md", "anchor": "pr-and-release-gates" }, {"path": "docs/architecture.md", "anchor": "file-tree-guide"}, "docs/process/feature-flags.md", "docs/process/boundary-waivers.md", { "path": "docs/runbooks/workflow-incidents.md", "runbook": { "label": "Workflow failure triage", "kind": "symptom" } }],
+      "background": [{ "path": "docs/architecture.md", "anchor": "adr-4" }, { "path": "docs/architecture.md", "anchor": "adr-6" }, { "path": "docs/architecture.md", "anchor": "adr-48" }, { "path": "docs/architecture.md", "anchor": "adr-51" }, { "path": "docs/testing.md", "anchor": "ci-pipeline" }, { "path": "docs/testing.md", "anchor": "critical-coverage-gate" }, { "path": "docs/deployment-process.md", "anchor": "ci-deploy-sequence" }, { "path": "docs/scripts.md", "anchor": "pr-and-release-gates" }, {"path": "docs/architecture.md", "anchor": "file-tree-guide"}, "docs/process/feature-flags.md", "docs/process/boundary-waivers.md", { "path": "docs/runbooks/workflow-incidents.md", "runbook": { "label": "Workflow failure triage", "kind": "symptom" } }],
       "checks": ["npx vitest run scripts/__tests__"],
       "rules": [
         "Keep deploy-surface classification aligned with GitHub deploy behavior.",

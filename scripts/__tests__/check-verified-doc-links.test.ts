@@ -39,9 +39,16 @@ describe("architectural decision quick-nav", () => {
   const quickNav = "Read an individual decision rather than the entire record collection:";
 
   it("rejects a heading missing from quick-nav even when linked elsewhere", () => {
-    const content = [`${quickNav} [ADR-1](#adr-1) · [ADR-12](#adr-12).`, "#### ADR-1", "#### ADR-5", "A related decision: [ADR-5](#adr-5).", "#### ADR-12"].join("\n");
-    expect(collectAdrNavigationViolations(content)).toEqual(["docs/architecture.md: ADR-5 heading is missing from the ADR quick-nav",
-      "docs/architecture.md: ADR-12 is a reserved never-used ID"]);
+    const content = [
+      `${quickNav} [ADR-1](#adr-1) · [ADR-12](#adr-12).`, "#### ADR-1", "#### ADR-5",
+      "A related decision: [ADR-5](#adr-5).", "#### ADR-12", "#### ADR-99 (Draft)",
+      "```md", "#### ADR-98", "```",
+    ].join("\n");
+    expect(collectAdrNavigationViolations(content)).toEqual([
+      'docs/architecture.md:6: malformed ADR heading "#### ADR-99 (Draft)" (must be "#### ADR-N")',
+      "docs/architecture.md: ADR-5 heading is missing from the ADR quick-nav",
+      "docs/architecture.md: ADR-12 is a reserved never-used ID",
+    ]);
   });
 });
 
@@ -51,16 +58,16 @@ describe("architectural decision metadata", () => {
   const ok = (meta = "") => `${meta}${meta && " · "}**Enforcement:** \`npm run check:x\`, \`pharos/x\`, \`scripts/x.ts\``;
   const tomb = (body = "Moved to [owner](process/x.md).") => adr(2, "**Status:** Superseded by [ADR-1](#adr-1)", body);
   it.each<[string, string[], string[]]>([
-    ["valid records and reciprocal pair", [adr(1, ok("**Relations:** narrows [ADR-3](#adr-3)")), tomb(), adr(3, ok("**Relations:** narrowed by [ADR-1](#adr-1)"))], []],
-    ["retired metadata", [adr(1, `${ok()} · **Acceptance:** a · **Approval:** b`)], ["uses retired Acceptance: metadata", "uses retired Approval: metadata"]],
-    ["missing metadata and Enforcement", [adr(1, "- Decision.")], ["needs a metadata line", "needs an Enforcement:"]],
+    ["valid records and reciprocal pair", [adr(1, ok("**Relations:** narrows [ADR-3](#adr-3)"), "- Decision.\n```md\n**Status:** example\n```"), tomb(), adr(3, ok("**Relations:** narrowed by [ADR-1](#adr-1)"))], []],
+    ["retired and unsplit metadata", [adr(1, `${ok()} · **Acceptance:** a · **Approval:** b`), adr(2, `${ok()} | **Acceptance:** c`)], ["uses retired Acceptance: metadata", "uses retired Approval: metadata", "unsplit metadata segment"]],
+    ["missing metadata, bullet and Enforcement", [adr(1, "- Decision."), adr(2, ok(), "No bullet.")], ["needs a metadata line", "needs an Enforcement:", "needs a decision bullet"]],
     ["late metadata line", [adr(1, ok(), "- Decision.\n**Evidence:** `abc`")], ["has a late metadata line 6"]],
-    ["unverified Enforcement", [adr(1, "**Enforcement:** `npm run check:no`, `pharos/no`, `scripts/no.ts`")],
-      ["npm script check:no does not exist", "ESLint rule pharos/no is not configured", "scripts/no.ts does not exist", "needs an Enforcement:"]],
-    ["unknown Status and segment", [adr(1, ok("**Status:** Draft · **Owner:** x"))], ['unknown metadata segment "Owner"', 'unknown Status "Draft"']],
-    ["missing reciprocity", [adr(1, ok("**Relations:** supersedes [ADR-2](#adr-2)")), adr(2, ok())], ['ADR-1 "supersedes" ADR-2 lacks the reciprocal "superseded by" ADR-1']],
+    ["unverified Enforcement", [adr(1, "**Enforcement:** `npm run check:no`, `npm run check:x && npm run check:no`, `pharos/no`, `scripts/no.ts`")],
+      ["npm script check:no does not exist", 'invalid npm run command', "ESLint rule pharos/no is not configured", "scripts/no.ts does not exist", "needs an Enforcement:"]],
+    ["unknown Status and segment", [adr(1, ok("**Status:** Draft · **Owner:** x")), adr(2, ok("**Status:** Partially superseded-bad"))], ['unknown metadata segment "Owner"', 'unknown Status "Draft"', 'unknown Status "Partially superseded-bad"']],
+    ["missing reciprocity, case and verb rules", [adr(1, ok("**Relations:** Supersedes [ADR-2](#adr-2); [ADR-3](#adr-3); paired with [ADR-2](#adr-2), narrows [ADR-3](#adr-3)")), adr(2, ok()), adr(3, ok())], ['needs a leading relation verb', 'mixes multiple verbs', 'ADR-1 "supersedes" ADR-2 lacks the reciprocal "superseded by" ADR-1']],
     ["self-reference and range", [adr(1, ok("**Relations:** applies [ADR-1](#adr-1)–[ADR-2](#adr-2)")), adr(2, ok())], ["links itself in Relations:", "uses an ADR range"]],
-    ["unlinked long tombstone", [adr(1, ok()), tomb(`${"word ".repeat(40)}https://example.com.`)], ["needs a relative Markdown link", "tombstone has 41 words (max 40)"]],
+    ["unlinked long tombstone and Status link", [adr(1, ok()), tomb(`${"word ".repeat(40)}[x](HTTPS://example.com)`), adr(3, "**Status:** Demoted to `docs/x.md`", "Moved to [ADR-1](#adr-1).")], ["needs a relative Markdown link", "tombstone has 41 words (max 40)", "Status: tombstone target needs a relative Markdown link"]],
   ])("%s", (_name, records, expected) => {
     expect(collectAdrMetadataViolations(records.join("\n\n"), catalog)).toEqual(expected.map((message) => expect.stringContaining(message)));
   });

@@ -78,7 +78,7 @@ Checklist target 1 surfaces through `shared/lib/methodology-versions/registry.ts
 - `evaluateReferenceAdmission` (`shared/lib/reference-admission.ts`, schema in `shared/types/reference-admission.ts`) returns `ReferenceAdmission` and its signed `admittedDeviationBps`. Verdicts are `admitted` (live, qualifying traded median or permitted detection exception), `held-closed-session`, `stale-reference` (before reopen, over budget, unpaired, not repriced or daily-only) and `unavailable` (missing or invalid evidence, insufficient contributors), with machine reason, source, cadence, reference and quote clocks, decision time, session start, budget, generation and policy version as available. Absence of the optional verdict selects legacy behavior; a present verdict is authoritative for its observation.
 - A reviewed source market-hours closure never publishes a price, establishes fresh evidence or resets a missing streak ([market-hours calendar](pricing-pipeline-appendix.md#active-price-coverage-health)). Supply moves and quantity-based stress or recovery factors use comparable native units; capitalization uses dated USD snapshots; a dollar expression of a quantity change uses one eligible valuation price; missing quantity, reference or coverage stays unavailable.
 
-- Further guard: `shared/lib/__tests__/reference-market-hours.test.ts`.
+- Further guard: `shared/lib/__tests__/reference-market-hours.test.ts`. Completed production readout (observed FX/metals session behavior and reference-admission verdicts): [#2116](https://github.com/TokenBrice/pharos-watch/issues/2116).
 
 ## ADR-50 applications
 
