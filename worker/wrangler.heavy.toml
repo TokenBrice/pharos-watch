@@ -69,7 +69,7 @@ SAFETY_V9_DEFERRED_MATERIALIZATION = "on"
 # Active ("on") at the 397-asset cap after bounded 4-stage pipeline (#2390),
 # hosted nightly v9-resource pass, and same-build acceptance; set "off" to roll
 # back to monolithic :22/:52 evaluation.
-WORKER_V9_QUEUE_MODE = "off"
+WORKER_V9_QUEUE_MODE = "on"
 
 [[d1_databases]]
 binding = "DB"
