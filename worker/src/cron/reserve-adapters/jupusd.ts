@@ -118,7 +118,7 @@ function parseAmount(amount: string | undefined, decimals: number | null | undef
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
-function sumHoldings(holdings: readonly JupUsdHolding[] | undefined): number | null {
+function sumHoldings(holdings: JupUsdHolding[] | undefined): number | null {
   if (!Array.isArray(holdings)) return null;
   let total = 0;
   for (const holding of holdings) {

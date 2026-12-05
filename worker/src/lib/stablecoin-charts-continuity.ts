@@ -181,10 +181,12 @@ export function withholdQuarantinedChartBuckets(
   return points.map((point) => {
     const withheld = findings.filter(({ bucket, baselineDate }) =>
       bucket != null && baselineDate != null && point.date > baselineDate && bucket in point.totalCirculatingUSD);
-    return withheld.length === 0 ? point : {
-      ...point,
-      totalCirculatingUSD: { ...point.totalCirculatingUSD, ...Object.fromEntries(withheld.map(({ bucket }) => [bucket, null])) },
-    };
+    if (withheld.length === 0) return point;
+    const nextBuckets: Record<string, number | null> = { ...point.totalCirculatingUSD };
+    for (const { bucket } of withheld) {
+      if (bucket != null) nextBuckets[bucket] = null;
+    }
+    return { ...point, totalCirculatingUSD: nextBuckets };
   });
 }
 
