@@ -148,7 +148,7 @@ Detection, freeze jobs and fan-out run even while the generic `telegram-api` cir
 Structural boundaries:
 
 - Alert pages reuse the existing subscriber, preset and global SQL (`dispatch-telegram-subscribers.ts`, `telegram-preset-subscriber-store.ts`), routing (`buildTelegramAlertsByChat`) and formatter (`formatPlannedSubscribers`, `expandSubscriberChunks`). Preset membership is resolved for each page and fails closed.
-- The whole five-minute import graph uses `shared/lib/stablecoins/worker-runtime-registry.ts`, never the full stablecoin registry. Safety grade/score/publication identity comes only from the thin alert envelope via `loadActiveAlertSafetySourceAssessment`. `npm run check:runtime-reachability` protects this boundary ([ADR-24](./architecture.md#adr-24)).
+- The whole five-minute import graph uses `shared/lib/stablecoins/worker-runtime-registry.ts`, never the full stablecoin registry. Safety grade/score/publication identity comes only from the thin alert envelope via `loadActiveAlertSafetySourceAssessment`. `npm run check:runtime-reachability` protects this boundary ([ADR-37](./architecture.md#adr-37)).
 - `shared/types/status/telegram.ts` owns the thin safety row, explanation and envelope schemas.
 - Reserve dispatch consumes the producer's versioned D1 envelope and performs no reserve-adapter I/O.
 - Freeze source suppression wins until the send boundary: each run cancels pending rows and `planning` jobs whose Tape event is retracted (`freeze-claim-retracted`), and the drain revalidates freeze-bearing messages before every send wave through the dispatcher's `validateFreezeClaims` callback. Sent and unknown rows are never edited or re-sent. [Tape source reconciliation](./tape-page.md#source-reconciliation) owns the policy.
