@@ -474,7 +474,7 @@ Completeness, unit and binding-version summaries are owned by [adapter-specific 
 
 ### Observation clocks and units
 
-Circle retains the chart's own report clock. Undated JupUSD holdings are contextual. Use measured silver entitlement as the XAGm coverage denominator. Withhold unsupported DJED and MONEY solvency amounts.
+Circle retains the chart's own report clock. JupUSD `/api/data` is undated, so it borrows the newest `/api/snapshots` epoch-millisecond clock only when that clock is at most ten minutes ahead, within the three-day dashboard source-age budget, and the snapshot's supply and holdings each match `/api/data` within 0.5%. That clock publishes as `verified` with `freshnessSource: "jupusd-snapshot-parity"`. A failed, empty, malformed, seconds-scale, future, over-age or divergent snapshot leaves the book `unverified` with the named reason, which keeps `stale-source-undeterminable`. Use measured silver entitlement as the XAGm coverage denominator. Withhold unsupported DJED and MONEY solvency amounts.
 
 Reserve facts use their own material observation clocks, never a newer collection envelope. Solstice requires the selected timeline point's `ts`/`date`; envelope time remains diagnostic. Zephyr uses the oldest completely covered amount, selected price and coverage clock while retaining `capturedAt` separately; an unused alternative price cannot age or rescue the selected fact. Solstice version-two and Zephyr version-three bindings reject legacy packets that cannot establish these clock boundaries. Gemini report ordering and reviewed-date admission compare parsed instants; equivalent newest instants remain ambiguous when multiple entries claim them.
 

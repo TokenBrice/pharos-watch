@@ -5,6 +5,8 @@ import type { ReserveAdapterCoin } from "@shared/types/stablecoin-meta-schemas";
 import type { LiveReservesConfig, LiveReserveWarning } from "@shared/types/live-reserves";
 import type { AdapterContext, AdapterResult } from "./types";
 import { toErrorMessage } from "@shared/lib/error-utils";
+import { MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC } from "@shared/lib/live-reserve-freshness";
+import { DASHBOARD_SOURCE_MAX_AGE_SEC } from "@shared/types/live-reserve-adapter-policy";
 import {
   buildCoverageShortfallWarnings,
   buildRedemptionSnapshotMetadata,
@@ -17,6 +19,7 @@ import {
   reserveDegradedWarning,
   reserveFatalWarning,
   unverifiedFreshnessMetadata,
+  verifiedFreshnessMetadata,
 } from "./helpers";
 
 const ADAPTER_KEY = "jupusd";
@@ -39,6 +42,20 @@ const JupUsdOraclePayloadSchema = z.object({
 });
 
 type JupUsdOraclePayload = z.output<typeof JupUsdOraclePayloadSchema>;
+
+// `/api/snapshots` lists dated (epoch-ms) copies of the `/api/data` book.
+const JupUsdSnapshotsPayloadSchema = z.object({
+  snapshots: z.array(z.object({
+    timestamp: z.number().int(),
+    totalSupply: z.string(),
+    holdings: z.array(z.object({ amount: z.string(), decimals: z.number().nullable().optional() }).passthrough()),
+  }).passthrough()).min(1),
+});
+
+/** A dated snapshot may date `/api/data` only while both books agree within this share. */
+const JUPUSD_SNAPSHOT_PARITY_TOLERANCE = 0.005;
+
+type JupUsdFreshness = { sourceTimestamp: number } | { reason: string };
 
 type JupUsdParams = LiveReserveAdapterParamsByKey["jupusd"];
 
@@ -66,6 +83,7 @@ interface JupUsdFetchBudget {
 // instead of a bare "adapter-timeout".
 const JUPUSD_DATA_BUDGET: JupUsdFetchBudget = { perAttemptTimeoutMs: 8_000, totalTimeoutMs: 16_000 };
 const JUPUSD_ORACLE_BUDGET: JupUsdFetchBudget = { perAttemptTimeoutMs: 4_000, totalTimeoutMs: 8_000 };
+const JUPUSD_SNAPSHOTS_BUDGET: JupUsdFetchBudget = { perAttemptTimeoutMs: 6_000, totalTimeoutMs: 10_000 };
 
 async function fetchJupUsdJson<T>(
   label: string,
@@ -100,6 +118,53 @@ function parseAmount(amount: string | undefined, decimals: number | null | undef
   return Number.isFinite(parsed) && parsed >= 0 ? parsed : null;
 }
 
+function sumHoldings(holdings: readonly JupUsdHolding[] | undefined): number | null {
+  if (!Array.isArray(holdings)) return null;
+  let total = 0;
+  for (const holding of holdings) {
+    const value = parseAmount(holding.amount, holding.decimals);
+    if (value == null) return null;
+    total += value;
+  }
+  return total;
+}
+
+function withinParity(snapshot: number | null, live: number | null): boolean {
+  return snapshot != null && live != null && live > 0
+    && Math.abs(snapshot - live) <= live * JUPUSD_SNAPSHOT_PARITY_TOLERANCE;
+}
+
+/**
+ * `/api/data` carries no clock. Its book inherits the newest snapshot's clock
+ * only when that clock is a sane, in-budget epoch-ms instant and the snapshot's
+ * supply and holdings match the live book; anything else stays undated.
+ */
+function resolveJupUsdSnapshotFreshness(
+  payload: unknown,
+  data: JupUsdDataPayload,
+  nowSec: number,
+): JupUsdFreshness {
+  const parsed = JupUsdSnapshotsPayloadSchema.safeParse(payload);
+  if (!parsed.success) return { reason: "JupUSD snapshots payload is empty or malformed" };
+  const latest = parsed.data.snapshots.reduce((a, b) => (b.timestamp > a.timestamp ? b : a));
+  // Epoch-ms only: a seconds-scale value is a unit error, not a 1970 clock.
+  if (latest.timestamp < 1_000_000_000_000) return { reason: "JupUSD snapshot timestamp is not epoch milliseconds" };
+  const sourceTimestamp = Math.floor(latest.timestamp / 1000);
+  if (sourceTimestamp - nowSec > MAX_FUTURE_SOURCE_TIMESTAMP_SKEW_SEC) {
+    return { reason: `JupUSD latest snapshot timestamp ${sourceTimestamp} is in the future` };
+  }
+  if (nowSec - sourceTimestamp > DASHBOARD_SOURCE_MAX_AGE_SEC) {
+    return { reason: `JupUSD latest snapshot is ${nowSec - sourceTimestamp}s old (max ${DASHBOARD_SOURCE_MAX_AGE_SEC}s)` };
+  }
+  if (
+    !withinParity(parseAmount(latest.totalSupply, 6), parseAmount(data.totalSupply, 6))
+    || !withinParity(sumHoldings(latest.holdings), sumHoldings(data.holdings))
+  ) {
+    return { reason: `JupUSD latest snapshot diverges from /api/data by more than ${JUPUSD_SNAPSHOT_PARITY_TOLERANCE * 100}%` };
+  }
+  return { sourceTimestamp };
+}
+
 function resolveHoldingMeta(name: string): Pick<JupUsdHoldingValue, "risk" | "coinId" | "depType" | "unknown"> {
   return HOLDING_META[name] ?? { risk: "high", unknown: true };
 }
@@ -110,6 +175,7 @@ export function adaptJupUsdData(
     oracle?: JupUsdOraclePayload | null;
     oracleUrl?: string;
     extraWarnings?: readonly LiveReserveWarning[];
+    freshness?: JupUsdFreshness;
   } = {},
 ): AdapterResult {
   const values = new Map<string, JupUsdHoldingValue>();
@@ -223,10 +289,15 @@ export function adaptJupUsdData(
         ...(routeStatusReason ? { routeStatusReason } : {}),
         holderEligibility: "whitelisted-primary",
       }),
-      ...unverifiedFreshnessMetadata(
-        "jupusd-transparency-api",
-        "JupUSD holdings and supply have no verified source timestamp",
-      ),
+      ...(options.freshness && "sourceTimestamp" in options.freshness
+        ? {
+            ...verifiedFreshnessMetadata(options.freshness.sourceTimestamp),
+            details: { freshnessSource: "jupusd-snapshot-parity" },
+          }
+        : unverifiedFreshnessMetadata(
+            "jupusd-transparency-api",
+            options.freshness?.reason ?? "JupUSD holdings and supply have no verified source timestamp",
+          )),
     },
   };
 }
@@ -242,9 +313,9 @@ export async function fetchJupUsdReserves(
   ctx?: AdapterContext,
 ): Promise<AdapterResult> {
   const input = requireJsonInput(config.inputs.primary, ADAPTER_KEY);
-  const { oracleUrl } = readParams(config);
+  const { oracleUrl, snapshotsUrl } = readParams(config);
   const extraWarnings: LiveReserveWarning[] = [];
-  const [payload, oracle] = await Promise.all([
+  const [payload, oracle, snapshots] = await Promise.all([
     fetchJupUsdJson<JupUsdDataPayload>("transparency data", input.url, signal, JUPUSD_DATA_BUDGET, ctx),
     oracleUrl
       ? fetchJupUsdJson<unknown>(
@@ -262,6 +333,16 @@ export async function fetchJupUsdReserves(
           return null;
         })
       : Promise.resolve(null),
+    snapshotsUrl
+      ? fetchJupUsdJson<unknown>("snapshots", snapshotsUrl, signal, JUPUSD_SNAPSHOTS_BUDGET, ctx)
+          .catch((error: unknown) => {
+            if (signal.aborted) throw error;
+            return new Error(toErrorMessage(error));
+          })
+      : Promise.resolve(new Error("JupUSD snapshotsUrl is not configured")),
   ]);
-  return adaptJupUsdData(payload, { oracleUrl, oracle, extraWarnings });
+  const freshness: JupUsdFreshness = snapshots instanceof Error
+    ? { reason: `JupUSD snapshots unavailable: ${snapshots.message}` }
+    : resolveJupUsdSnapshotFreshness(snapshots, payload, ctx?.nowSec ?? Math.floor(Date.now() / 1000));
+  return adaptJupUsdData(payload, { oracleUrl, oracle, extraWarnings, freshness });
 }
