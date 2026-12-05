@@ -1561,7 +1561,7 @@
         {
           "sources": ["functions/**"],
           "local": [
-            { "path": "docs/architecture.md", "anchor": "pages-function-endpoints-not-worker-api" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "pages-function-endpoints" },
             { "path": "docs/worker-infrastructure.md", "anchor": "http-request-handling-entry" }
           ]
         },
@@ -1832,6 +1832,7 @@
         "docs/data-visualization.md",
         "docs/design-tokens.md",
         "docs/editorial-style.md",
+        "docs/frontend-runtime-and-seo.md",
         "docs/funding-page.md",
         "docs/learn-page.md",
         "docs/og-images.md",
@@ -1845,7 +1846,11 @@
         "docs/stablecoin-taxonomy-pages.md",
         "docs/upcoming-page.md"
       ],
-      "docs": [{ "path": "docs/architecture.md", "anchor": "frontend-runtime-and-seo-surface" }],
+      "docs": [
+        { "path": "docs/frontend-runtime-and-seo.md", "anchor": "chrome-and-loading" },
+        { "path": "docs/frontend-runtime-and-seo.md", "anchor": "runtime-host-and-env-rules" },
+        { "path": "docs/frontend-runtime-and-seo.md", "anchor": "standalone-pharosville" }
+      ],
       "reading": [
         {
           "sources": ["public/og-editorial-*.png"],
@@ -1862,8 +1867,19 @@
         {
           "sources": ["public/llms.txt"],
           "local": [
-            { "path": "docs/architecture.md", "anchor": "frontend-runtime-and-seo-surface" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" },
             { "path": "docs/stablecoin-detail-page.md", "anchor": "route-shape" }
+          ]
+        },
+        {
+          "sources": ["src/app/layout.tsx", "src/app/sitemap.ts", "src/app/robots.ts", "src/lib/page-metadata.ts", "src/lib/site-identity.ts", "src/lib/public-route-inventory.ts", "src/lib/*json-ld.ts", "src/lib/*json-ld.tsx"],
+          "local": [{ "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" }]
+        },
+        {
+          "sources": ["src/app/feed/**"],
+          "local": [
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "static-feed-route-handlers" },
+            { "path": "docs/frontend-runtime-and-seo.md", "anchor": "metadata-and-crawl-ownership" }
           ]
         },
         {

@@ -48,7 +48,7 @@ const USDT_RECORD = "shared/data/stablecoins/coins/usdt-tether.json";
 const TELEGRAM_MIGRATION = "worker/migrations/0268_telegram_planning_lookup_indexes.sql";
 const REPORT_APPENDIX = "docs/process/report-cards-appendix.md";
 const OPAQUE_DENIAL = "opaque shell construct around a guarded command; run it directly";
-const CI_PIPELINE_DOC = "docs/testing.md#ci-pipeline";
+const CI_PIPELINE_DOC = "docs/testing.md#ci-pipeline", FR = "docs/frontend-runtime-and-seo.md";
 const INTEGRITY_DOCS = Array.from({ length: 8 }, (_, index) => `docs/architecture.md#adr-${index + 28}`);
 const focusedCommands = (files: string[]) => buildFocusedCheckPlan(files).checks.map(({ command }) => command);
 const mappingIds = (contract: ChangeContract) => contract.mappings.map(({ id }) => id);
@@ -486,8 +486,10 @@ describe("reading selectors and context modes", () => {
     const catalog = USDT_RECORD;
     const frontend = "src/lib/status-dashboard-model.ts", loader = "worker/src/lib/status/derived-data.ts";
     for (const [file, id, path, local, extra] of [
-      ["src/components/ui/button.tsx", "frontend-routes", "docs/architecture.md", [], []],
-      ["src/app/layout.tsx", "frontend-routes", "docs/architecture.md", ["frontend-runtime-and-seo-surface"], []],
+      ["src/components/ui/button.tsx", "frontend-routes", FR, [], []],
+      ["src/app/error.tsx", "frontend-routes", FR, ["chrome-and-loading", "runtime-host-and-env-rules", "standalone-pharosville"], []],
+      ["src/app/layout.tsx", "frontend-routes", FR, ["metadata-and-crawl-ownership"], []],
+      ["src/app/feed/blog.xml/route.ts", "frontend-routes", FR, ["static-feed-route-handlers", "metadata-and-crawl-ownership"], []],
       [frontend, "status-and-runbooks", "docs/status-dashboard.md", ["frontend-flow", "public-status-projection", "rendering-and-refresh-contract"], ["backend-contract-get-apistatus", "timestamp-admission", "overall-status"]],
       [loader, "status-and-runbooks", "docs/status-dashboard.md", ["backend-contract-get-apistatus", "timestamp-admission", "mintburn-reconciliation-card"], ["public-status-projection"]],
     ] as const) {
@@ -570,7 +572,7 @@ describe("reading selectors and context modes", () => {
     ["data/ai-summaries.json", "stablecoin-registry", ["docs/process/adding-a-stablecoin.md#6b-editorial-summary", "docs/editorial-style.md#registers-by-surface"], false, []],
     ["src/lib/compliance-model.ts", "compliance", ["docs/compliance-page.md#data-projection", "docs/mica-tracker.md#status-criteria", "docs/genius-tracker.md#sourcing--source-kinds"], false, []],
     ["public/critical-css-loader.js", "", ["docs/scripts.md#build-and-generated-artifacts"], false, ["scripts/__tests__/inline-homepage-critical-css.test.ts"]],
-    ["public/llms.txt", "frontend-routes", ["docs/architecture.md#frontend-runtime-and-seo-surface", "docs/stablecoin-detail-page.md#route-shape"], true, []],
+    ["public/llms.txt", "frontend-routes", [`${FR}#metadata-and-crawl-ownership`, "docs/stablecoin-detail-page.md#route-shape"], true, []],
     ...["top-stablecoins", "depeg-history", "scores-latest", "peg-mechanism-distribution"].map((name) =>
       [`public/datasets/${name}/2026-10-28.json`, "scripts-tooling", datasetDocs, true, []] as const),
     ...["scripts/maintenance/generate-public-datasets.ts", "scripts/lib/public-dataset-artifacts.ts", "src/lib/datasets/public-dataset-current.ts"].map((file) =>
@@ -606,7 +608,7 @@ describe("reading selectors and context modes", () => {
     const file = `functions/safety-scores/map.${extension}.ts`;
     const contract = classifyChangedFiles([file]);
     expect(docKeys(contract).slice(0, 3)).toEqual([
-      "docs/architecture.md#pages-function-endpoints-not-worker-api",
+      `${FR}#pages-function-endpoints`,
       "docs/worker-infrastructure.md#http-request-handling-entry",
       "docs/safety-score-map.md#serving",
     ]);

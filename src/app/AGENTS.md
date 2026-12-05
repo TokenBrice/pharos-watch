@@ -5,7 +5,7 @@ Applies to `src/app/` route entrypoints, layouts, metadata, and route-local UI.
 ## Read First
 
 - Read the owning page spec returned by the router; use [the docs index](../../docs/README.md) only to locate an unmatched route.
-- [Frontend runtime and SEO](../../docs/architecture.md#frontend-runtime-and-seo-surface)
+- [Frontend runtime and SEO](../../docs/frontend-runtime-and-seo.md): [chrome/loading](../../docs/frontend-runtime-and-seo.md#chrome-and-loading), [runtime host/env](../../docs/frontend-runtime-and-seo.md#runtime-host-and-env-rules), [metadata/crawl](../../docs/frontend-runtime-and-seo.md#metadata-and-crawl-ownership)
 
 ## Invariants
 
