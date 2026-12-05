@@ -29,8 +29,8 @@ export interface CgPoolAttributes {
   h24_volume_usd?: string | null;
   pool_fee_percentage?: string | null;
   locked_liquidity_percentage?: string | null;
-  // GT-compat fields (CG onchain returns the same shape)
-  volume_usd?: { h24: string | null } | null;
+  // GT-compat fields (CG onchain returns the same shape); `h1` is unvalidated, read only as a trade-probe screen.
+  volume_usd?: { h24: string | null; h1?: unknown } | null;
   /** Unvalidated: read only as zero-volume corroboration by `cgPoolVolume24hReading`. */
   transactions?: { h24?: { buys?: unknown; sells?: unknown } | null } | null;
 }
@@ -296,6 +296,68 @@ export async function fetchCgPoolsByAddressesWithStatus(
     return valid;
   });
   return { transportOk: true, schemaDegraded, pools, ...rejected };
+}
+
+/** One schema-admitted swap; prices and volume stay NaN when unparseable so callers fail closed. */
+export interface CgPoolTrade {
+  blockTimestampSec: number;
+  fromToken: string;
+  toToken: string;
+  priceFromUsd: number;
+  priceToUsd: number;
+  volumeUsd: number;
+  anomalous: boolean;
+}
+
+export interface CgPoolTradesResult {
+  transportOk: boolean;
+  schemaDegraded: boolean;
+  trades: CgPoolTrade[];
+}
+
+function parseCgPoolTrade(value: unknown): CgPoolTrade | null {
+  if (!isRecord(value) || value.type !== "trade" || !isRecord(value.attributes)) return null;
+  const a = value.attributes;
+  const fields = [a.block_timestamp, a.from_token_address, a.to_token_address, a.price_from_in_usd, a.price_to_in_usd, a.volume_in_usd];
+  if (!fields.every((field) => typeof field === "string") || (a.is_anomalous !== undefined && typeof a.is_anomalous !== "boolean")) return null;
+  const [clock, fromToken, toToken, priceFrom, priceTo, volume] = fields as string[];
+  const ms = /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(clock!) ? Date.parse(clock!) : NaN;
+  if (!Number.isFinite(ms)) return null;
+  return {
+    blockTimestampSec: ms / 1000, fromToken: fromToken!, toToken: toToken!,
+    priceFromUsd: Number(priceFrom), priceToUsd: Number(priceTo), volumeUsd: Number(volume), anomalous: a.is_anomalous === true,
+  };
+}
+
+/**
+ * Fetch the pool's recent swaps (newest first, last 24h) at or above a USD size floor.
+ * GET /onchain/networks/{network}/pools/{address}/trades
+ * `block_timestamp` is the upstream market clock; an unindexed pool (404) is an empty read.
+ */
+export async function fetchCgPoolTradesWithStatus(
+  network: string,
+  address: string,
+  minVolumeUsd: number,
+  signal?: AbortSignal,
+  apiKey: string | null = null,
+  options?: CgFetchOptions,
+): Promise<CgPoolTradesResult> {
+  const url = cgUrl(`/onchain/networks/${network}/pools/${encodeURIComponent(address)}/trades?trade_volume_in_usd_greater_than=${minVolumeUsd}`, apiKey);
+  const res = await fetchWithRetry(url, {
+    headers: cgHeaders({ "User-Agent": USER_AGENT, Accept: "application/json" }, apiKey),
+    signal,
+  }, options?.maxRetries ?? 1, { timeoutMs: options?.timeoutMs, passthroughStatuses: [404] });
+  if (!res?.ok) {
+    if (res?.status === 404) {
+      await cancelResponseBodyQuietly(res);
+      return { transportOk: true, schemaDegraded: false, trades: [] };
+    }
+    return { transportOk: false, schemaDegraded: false, trades: [] };
+  }
+  const json = await readCgOnchainJsonBody<{ data?: unknown }>(res, options?.timeoutMs ?? CG_ONCHAIN_DEFAULT_TIMEOUT_MS, signal);
+  if (!Array.isArray(json.data)) return { transportOk: true, schemaDegraded: true, trades: [] };
+  const trades = json.data.map(parseCgPoolTrade);
+  return { transportOk: true, schemaDegraded: trades.includes(null), trades: trades.filter((row) => row !== null) };
 }
 
 /**

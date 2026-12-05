@@ -447,7 +447,7 @@ describe("DEX liquidity scoring stage", () => {
     pool.priceRefresh = {
       sourceStartedAtSec: 1, freshnessBudgetSec: 4500,
       demand: { networks: [], pools: 0, requests: 0, unsupportedAttributions: 0, observedThisRun: 0 },
-      requests: 0, breakerWrites: 0, refreshed: 0, unchangedByReason: { "not-returned": 1 },
+      requests: 0, tradeRequests: 0, breakerWrites: 0, refreshed: 0, unchangedByReason: { "not-returned": 1 },
       elapsedMs: 0, stopReason: "completed", byCoin: {}, byCoinOmitted: 0,
       batchFailures: {}, batchSplits: 0, failures: [], failuresOmitted: 0,
     };
